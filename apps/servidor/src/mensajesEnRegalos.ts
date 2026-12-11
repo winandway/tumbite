@@ -247,4 +247,8 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Escribe el motivo del cambio: queda en la auditoría con tu nombre.',
     'Write the reason for the change: it goes into the audit log with your name.',
   ],
+  [
+    'Escribe el motivo: queda en la auditoría con tu nombre.',
+    'Write the reason: it goes into the audit log with your name.',
+  ],
 ];

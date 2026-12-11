@@ -419,6 +419,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/saldo-regalos/reglas': 'dinero.configurar',
   'GET /admin/saldo-regalos/corte-bono': 'dinero.ver',
   'PUT /admin/saldo-regalos/corte-bono': 'dinero.configurar',
+  // C-PROMO-VENCE-ZONA: el saldo de promoción que vence por zona y campaña (solo el dueño cambia).
+  'GET /admin/saldo-regalos/promo-vence': 'dinero.ver',
+  'PUT /admin/saldo-regalos/promo-vence': 'dinero.configurar',
+  'POST /admin/saldo-regalos/promo-vence/:id/revertir': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -1105,6 +1109,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/saldo-regalos/reglas': DINERO,
   'GET /admin/saldo-regalos/corte-bono': DINERO,
   'PUT /admin/saldo-regalos/corte-bono': DINERO,
+  'GET /admin/saldo-regalos/promo-vence': DINERO,
+  'PUT /admin/saldo-regalos/promo-vence': DINERO,
+  'POST /admin/saldo-regalos/promo-vence/:id/revertir': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

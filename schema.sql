@@ -6723,6 +6723,30 @@ CREATE TABLE IF NOT EXISTS saldo_cliente_consumos (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS saldo_cliente_consumos_ref ON saldo_cliente_consumos(referencia, lote_id);
 CREATE INDEX IF NOT EXISTS saldo_cliente_consumos_operacion ON saldo_cliente_consumos(operacion_id) WHERE operacion_id IS NOT NULL;
+-- C-PROMO-VENCE-ZONA (11 dic 2026, Richard: el saldo de promoción de Puerto Ordaz y San Félix vence el
+-- 15 dic): cada lote de regalo (cliente) o regalo de arranque (conductor) que una regla de
+-- `config.promo_vence_zonas` recortó, con su fecha de ANTES, para que el dueño lo pueda revertir.
+CREATE TABLE IF NOT EXISTS promo_vence_lotes (
+  regla_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('cliente', 'conductor')),
+  lote_id TEXT NOT NULL,
+  cuenta_id TEXT NOT NULL,
+  vence_antes TEXT,
+  revertido_en TEXT,
+  revertido_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (regla_id, lote_id)
+);
+CREATE INDEX IF NOT EXISTS promo_vence_lotes_lote ON promo_vence_lotes(lote_id);
+CREATE INDEX IF NOT EXISTS promo_vence_lotes_cuenta ON promo_vence_lotes(cuenta_id, regla_id);
+-- Los avisos al celular de cada regla: uno por cuenta y por hora de aviso (numero = su lugar en la lista).
+CREATE TABLE IF NOT EXISTS promo_vence_avisos (
+  regla_id TEXT NOT NULL,
+  cuenta_id TEXT NOT NULL,
+  numero INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (regla_id, cuenta_id, numero)
+);
 -- C-SALDO-BIENVENIDA y C-SALDO-FIDELIDAD: las reglas por ciudad de los regalos automáticos. Nacen
 -- APAGADAS. Bienvenida: X a cada cliente nuevo al confirmar su celular (presupuesto total y tope de 24 h).
 -- Fidelidad: M cada N viajes reales (presupuesto del mes y premios por persona al mes).

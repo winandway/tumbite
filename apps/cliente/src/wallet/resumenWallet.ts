@@ -14,6 +14,10 @@ export type SaldoWallet = {
   regalo?: number;
   prepago?: number;
   proximoVence?: { monto: number; venceEn: string } | null;
+  /** C-PROMO-VENCE-ZONA: el aviso del servidor (ya en el idioma de la persona) o null. */
+  avisoVence?: { texto: string; cuenta: string } | null;
+  /** C-PROMO-TERMINADA: «Promoción de lanzamiento terminada» y su agradecimiento, o null. */
+  promoTerminada?: { titulo: string; cuerpo: string } | null;
   moneda: string;
   movimientos: { id: string; monto: number; concepto: string; creadoEn: string }[];
 };
@@ -29,7 +33,7 @@ const CONCEPTO: Record<Idioma, Map<string, string>> = {
       devolucion: 'Devolución',
       ajuste: 'Ajuste del equipo',
       cierre_cuenta: 'Cierre de la cuenta',
-      vencimiento: 'Venció un regalo',
+      vencimiento: 'Promoción terminada',
     }),
   ),
   en: new Map(
@@ -40,7 +44,7 @@ const CONCEPTO: Record<Idioma, Map<string, string>> = {
       devolucion: 'Refund',
       ajuste: 'Team adjustment',
       cierre_cuenta: 'Account closed',
-      vencimiento: 'A gift expired',
+      vencimiento: 'Promotion ended',
     }),
   ),
 };
@@ -68,6 +72,9 @@ export type ResumenWallet = {
   detalle: string | null;
   /** «Tu regalo de 5,00 US$ vence el 29 dic». */
   vence: string | null;
+  /** C-PROMO-VENCE-ZONA: «Vence en 3 días» + «Tu saldo de promoción de … vence el 15 de diciembre». */
+  aviso: { texto: string; cuenta: string } | null;
+  terminada: { titulo: string; cuerpo: string } | null;
   movimientos: { id: string; texto: string; monto: string; entra: boolean; fecha: string }[];
 };
 
@@ -97,7 +104,10 @@ export function resumenWallet(s: SaldoWallet | null, idioma: Idioma): ResumenWal
     mostrar: s.habilitado || s.disponible > 0 || s.movimientos.length > 0,
     total: dinero(Math.max(0, s.disponible)),
     detalle,
-    vence,
+    // Con el aviso de la regla, la línea de «vence el …» sobra (el aviso dice lo mismo, más claro).
+    vence: s.avisoVence ? null : vence,
+    aviso: s.avisoVence ?? null,
+    terminada: s.promoTerminada ?? null,
     movimientos: s.movimientos.map((m) => ({
       id: m.id,
       texto: conceptos.get(m.concepto) ?? conceptos.get('ajuste') ?? '',

@@ -10,6 +10,7 @@ import { cuentaDeConductor, cobroComoCliente } from './saldoConductores';
 import { regaloVigenteConductor } from './regaloConductorVence';
 import { SQL_ANTES_DEL_FIN, bonoCerradoPara, tipoBonoDeRol } from './finBono';
 import { entregarPromo, promoPendiente } from './promoCarreras';
+import { avisoVenceDeCuenta } from './promoVenceZona';
 
 /**
  * C-REGALO-TODAS (1 dic 2026, decisión de Richard): «todas las cuentas deben de tener $5. Todas,
@@ -277,6 +278,24 @@ export async function regaloDeCuenta(
   db: D1Database,
   id: string,
   idioma: 'es' | 'en' = 'es',
+): Promise<RegaloCuenta | null> {
+  const r = await regaloDeCuentaSinAviso(env, db, id, idioma);
+  if (!r || r.estado === 'por_recibir') return r;
+  // C-PROMO-VENCE-ZONA: si su saldo de promoción vence por una regla de su zona, la tarjeta lo dice.
+  const rol = await db
+    .prepare('SELECT rol FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<{ rol: string }>();
+  if (rol?.rol !== 'cliente' && rol?.rol !== 'repartidor') return r;
+  const a = await avisoVenceDeCuenta(db, { id, rol: rol.rol }, idioma);
+  return a ? { ...r, venceEn: a.venceEn, aviso: { texto: a.texto, cuenta: a.cuenta } } : r;
+}
+
+async function regaloDeCuentaSinAviso(
+  env: Env | undefined,
+  db: D1Database,
+  id: string,
+  idioma: 'es' | 'en',
 ): Promise<RegaloCuenta | null> {
   const c = await leerCuenta(db, id);
   if (!c) return null;

@@ -1,5 +1,7 @@
 import { avisarSaldoRecargado } from '../avisoSaldo';
 import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConductorVence';
+import { avisoVenceDeCuenta } from '../promoVenceZona';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { anotarCambioDinero } from './dinero';
 import { cargasDeConductor } from '../saldoConductores';
 import { porCobrarRegalos, regalosEnRevision } from '../regalosDivoox';
@@ -353,6 +355,12 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     reservado: await saldoLibro(db, u.id, 'reservado', pais, moneda),
     // C-REGALO-CONDUCTOR-TOPE-VENCE: cuánto del saldo es regalo de arranque y cuándo vence.
     regaloArranque: await regaloVigenteConductor(db, u.id),
+    // C-PROMO-VENCE-ZONA: el aviso de que su regalo de promoción vence (con los días que faltan).
+    avisoVence: await avisoVenceDeCuenta(
+      db,
+      { id: u.id, rol: 'repartidor' },
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    ),
     comisionTipica,
     carrerasAlcanzan: carreras,
     saldoBajo: carreras != null && carreras < CARRERAS_SALDO_BAJO,
