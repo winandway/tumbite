@@ -9,16 +9,16 @@ import {
   soloEnVivo,
 } from '@tumbite/compartido';
 import { ORIGEN_CCS, abrirCaracas, subirA } from '../pruebas/motoVe';
-import { mundo } from '../pruebas/ayuda';
+import { mundo, darPermisoIa } from '../pruebas/ayuda';
 import { recordarPlazos } from '../plazoPapeles';
 import { fotoSoloEnVivo } from './verificacionConductor';
 import {
   type LlamadaIa,
-  SALIDA_MAXIMA_GEMINI,
+  SALIDA_MAXIMA_IA,
   colorDeCaras,
   colorDeFoto,
-  cuerpoGemini,
-  leerRespuestaGemini,
+  cuerpoIa,
+  leerRespuestaIa,
   saludVerificacionIa,
   usarModeloVerificacion,
 } from '../verificacionIa';
@@ -27,7 +27,7 @@ import {
  * C-PLAZO-PAPELES, C-VERIFICACION-ASISTENTE y C-VERIFICACION-IA (19 nov 2026, decisiones de Richard).
  * El modelo es SIEMPRE de mentira: ninguna prueba llama a Gemini.
  */
-const LLAVE = { GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
+const LLAVE = { DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' };
 
 afterEach(() => usarModeloVerificacion(null));
 
@@ -65,10 +65,7 @@ async function conductorNuevo(pais: 'VE' | 'US' = 'VE', extra: Record<string, un
   if (pais === 'VE')
     expect((await yo('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id })).estado).toBe(200);
   // C-PERMISO-IA: estas pruebas son de un conductor que dio su permiso; las de sin permiso lo quitan.
-  if (pais === 'VE')
-    expect(
-      (await yo('POST', '/datos/conductor/verificacion/permiso-ia', { acepto: true })).estado,
-    ).toBe(200);
+  if (pais === 'VE') await darPermisoIa(m.DB, rep.id);
   const foto = (paso: string, origen = 'camara') =>
     subirA(e, `/datos/conductor/verificacion/foto/${paso}?origen=${origen}`, rep.token) as Promise<{
       estado: number;
@@ -432,7 +429,7 @@ describe('C-PERMISO-IA: sin permiso explícito ninguna foto sale hacia la IA', (
     const sinContestar = await c.foto('doc_frente');
     expect(sinContestar.estado).toBe(201);
     expect(sinContestar.datos.ia).toEqual({ color: 'sin_ia', aviso: '' });
-    await c.yo('POST', '/datos/conductor/verificacion/permiso-ia', { acepto: false });
+    await darPermisoIa(c.m.DB, c.rep.id, false);
     expect((await c.yo('GET', '/datos/conductor/verificacion')).datos.permisoIa).toBe(false);
     expect((await c.foto('doc_frente')).datos.ia.color).toBe('sin_ia');
     expect(m.llamadas).toBe(0);
@@ -441,7 +438,7 @@ describe('C-PERMISO-IA: sin permiso explícito ninguna foto sale hacia la IA', (
     ).first<{ ia_color: string; ia_json: string }>();
     expect(f).toEqual({ ia_color: 'sin_ia', ia_json: '' });
     // Con el «sí», la siguiente foto ya pasa por la IA.
-    await c.yo('POST', '/datos/conductor/verificacion/permiso-ia', { acepto: true });
+    await darPermisoIa(c.m.DB, c.rep.id);
     expect((await c.foto('doc_frente')).datos.ia.color).toBe('verde');
     expect(m.llamadas).toBe(1);
   });
@@ -503,21 +500,28 @@ describe('C-VERIFICACION-IA: la IA adelanta, nunca bloquea, y tiene tope', () =>
     expect(g).toEqual({ llamadas: 0, fallos: 1 });
   });
 
-  it('C-VERIFICACION-IA-RESPONDE: la consulta va con el «pensar» apagado y salida de sobra', () => {
-    const cuerpo = cuerpoGemini({ sistema: 's', texto: 't', imagenes: [], json: {} });
-    expect(cuerpo.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
-    expect(cuerpo.generationConfig.maxOutputTokens).toBe(SALIDA_MAXIMA_GEMINI);
-    expect(SALIDA_MAXIMA_GEMINI).toBeGreaterThanOrEqual(1024);
+  it('C-VERIFICACION-IA-RESPONDE: la consulta va con el «pensar» apagado, salida de sobra y la foto', () => {
+    const cuerpo = cuerpoIa({
+      sistema: 's',
+      texto: 't',
+      imagenes: [{ bytes: new Uint8Array([1, 2, 3]), mime: 'image/jpeg' }],
+      json: {},
+    });
+    expect(cuerpo.model).toBe('deepseek-flash');
+    expect(cuerpo.thinking).toEqual({ type: 'disabled' });
+    expect(cuerpo.max_tokens).toBe(SALIDA_MAXIMA_IA);
+    expect(SALIDA_MAXIMA_IA).toBeGreaterThanOrEqual(1024);
+    expect(JSON.stringify(cuerpo.messages[1])).toContain('data:image/jpeg;base64,AQID');
   });
 
   it('C-VERIFICACION-IA-RESPONDE: una respuesta que no terminó se reconoce como cortada', () => {
-    const cortada = leerRespuestaGemini({
-      candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"cl' }] } }],
-      usageMetadata: { promptTokenCount: 1149, candidatesTokenCount: 2, thoughtsTokenCount: 383 },
+    const cortada = leerRespuestaIa({
+      choices: [{ finish_reason: 'length', message: { content: '{"cl' } }],
+      usage: { prompt_tokens: 1149, completion_tokens: 385 },
     });
     expect(cortada).toMatchObject({ cortada: true, entrada: 1149, salida: 385 });
-    const entera = leerRespuestaGemini({
-      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{}' }] } }],
+    const entera = leerRespuestaIa({
+      choices: [{ finish_reason: 'stop', message: { content: '{}' } }],
     });
     expect(entera.cortada).toBe(false);
   });
@@ -545,11 +549,11 @@ describe('C-VERIFICACION-IA: la IA adelanta, nunca bloquea, y tiene tope', () =>
 
   it('con el tope del día alcanzado no se llama al modelo', async () => {
     const c = await conductorNuevo('VE', { ...LLAVE, TOPE_VERIFICACION_IA_CENTAVOS: '1' });
-    // Una llamada grande de mentira (13.000 fichas de entrada) pasa sola el tope de 1 centavo.
+    // Una llamada grande de mentira (40.000 fichas de entrada) pasa sola el tope de 1 centavo.
     let llamadas = 0;
     usarModeloVerificacion(async () => {
       llamadas++;
-      return { texto: JSON.stringify(lectura('identidad_frente')), entrada: 13_000, salida: 150 };
+      return { texto: JSON.stringify(lectura('identidad_frente')), entrada: 40_000, salida: 150 };
     });
     expect((await c.foto('doc_frente')).datos.ia.color).toBe('verde');
     const segunda = await c.foto('doc_frente');

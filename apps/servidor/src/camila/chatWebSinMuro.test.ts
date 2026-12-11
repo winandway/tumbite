@@ -122,7 +122,7 @@ describe('C-CHAT-WEB-SIN-MURO: iPhone, Android y las apps publicadas no cambian'
     const cerebro = readFileSync(join(__dirname, 'cerebro.ts'), 'utf8');
     expect(cerebro).toMatch(/enPantalla && Number\(persona\.permiso_ia \?\? -1\) !== 1/);
     const ruta = readFileSync(join(__dirname, '..', 'rutas', 'camila.ts'), 'utf8');
-    expect(ruta).toMatch(/esMarcaLineaIa\(/);
+    expect(ruta).toMatch(/d\.avisoIa === marcaLineaIa\('web'\)/);
     expect(ruta).toMatch(/permiso_ia IS NULL/);
   });
 });

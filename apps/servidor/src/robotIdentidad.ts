@@ -1,7 +1,7 @@
 import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
-import { consultaPagina, filaDeBandeja } from './rutas/kycBandeja';
+import { ACCION_CORRIGE_ROBOT, ROBOT_ID, consultaPagina, filaDeBandeja } from './rutas/kycBandeja';
 import { crucesDePagina, decidirKyc } from './rutas/kyc';
 import { enviarUno } from './whatsappFalta';
 import { personaDe } from './rutas/whatsappFalta';
@@ -25,7 +25,7 @@ import { personaDe } from './rutas/whatsappFalta';
  *   activo; si quedó activo, el de «Tu cuenta fue activada» ya sale de `decidirKyc`).
  * - Una muestra diaria de lo que aprobó, para que una persona la mire.
  */
-export const ROBOT_ID = 'robot-verificacion';
+export { ROBOT_ID };
 export const ROBOT_NOMBRE = 'Robot de verificación';
 const CLAVE_CONFIG = 'robot_identidad';
 
@@ -129,6 +129,9 @@ async function marcados(db: D1Database, ids: string[]): Promise<Set<string>> {
                               OR (b.tipo = 'telefono' AND b.valor = u.telefono)
                               OR b.usuario_origen = u.id)
                OR EXISTS (SELECT 1 FROM regalos_en_revision r WHERE r.conductor_id = u.id OR r.cliente_id = u.id)
+               -- C-CORREGIR-AL-ROBOT: a quien el equipo le quitó una aprobación, lo mira una persona.
+               OR EXISTS (SELECT 1 FROM auditoria_admin aa
+                           WHERE aa.objeto = 'usuario:' || u.id AND aa.accion = '${ACCION_CORRIGE_ROBOT}')
                -- C-AVISO-IA-ROBOT: solo con el permiso dado con el aviso de HOY, que dice que una
                -- revisión automática puede aprobar sin una persona.
                OR NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia p

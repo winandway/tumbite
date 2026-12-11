@@ -11,7 +11,7 @@ import { leerPlacaDeVehiculo } from './verificacionIa';
  */
 describe('C-PLACA-CON-PERMISO: la placa va a la IA solo con el permiso vigente', () => {
   const db = crearBasePruebas();
-  const env = { GEMINI_API_KEY: 'llave-de-prueba' } as unknown as Env;
+  const env = { DEEPSEEK_API_KEY: 'llave-de-prueba' } as unknown as Env;
   const imagen = { bytes: new Uint8Array([1, 2, 3]), mime: 'image/jpeg' };
   afterEach(() => vi.unstubAllGlobals());
 

@@ -202,9 +202,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       cuentas: 'reales',
       orden: 'llegada',
       lista: 'en_revision',
+      revision: '',
     },
-    // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas las ciudades» (no se recuerda).
-    { alEntrar: ['zona'] },
+    // C-FILTROS-AL-ENTRAR: la ciudad arranca siempre en «Todas las ciudades» (no se recuerda), y la
+    // revisión automática en «Todas»: un filtro olvidado escondería gente por revisar.
+    { alEntrar: ['zona', 'revision'] },
   );
   const orden = pref.valores.orden === 'cerca' ? 'cerca' : 'llegada';
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
@@ -224,6 +226,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const tv = enIdioma(T_VEHICULOS, idioma);
   const zona = pref.valores.zona ?? '';
   const cuentas = pref.valores.cuentas || 'reales';
+  // C-REVISION-AUTOMATICA-A-LA-VISTA: lo que decidió sola o lo que marcó, junto y a la vista.
+  const revision =
+    pref.valores.revision === 'aprobo' || pref.valores.revision === 'dudas'
+      ? pref.valores.revision
+      : '';
   const [texto, setTexto] = useState('');
   const [q, setQ] = useState('');
   const [resultado, setResultado] = useState<{
@@ -260,12 +267,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       const p = new URLSearchParams({ estado, cuentas, tipo });
       if (estado === 'por_revisar' && orden === 'cerca') p.set('orden', 'cerca');
       if (zona) p.set('zona', zona);
+      if (revision) p.set('revision', revision);
       parametrosLugar(lugar, p);
       if (q) p.set('q', q);
       if (despues) p.set('despues', despues);
       return p.toString();
     },
-    [estado, cuentas, zona, q, orden, tipo, lugar],
+    [estado, cuentas, zona, q, orden, tipo, lugar, revision],
   );
 
   const consulta = parametros();
@@ -508,7 +516,29 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           cambiar={(v) => pref.cambiar('cuentas', v)}
           idioma={idioma}
         />
+        {tipo === 'conductores' && !enVehiculos ? (
+          <select
+            value={revision}
+            onChange={(e) => pref.cambiar('revision', e.target.value)}
+            aria-label={t.revision}
+          >
+            <option value="">
+              {t.revision}: {t.revisionTodas}
+            </option>
+            <option value="aprobo">
+              {t.revision}: {t.revisionAprobo}
+            </option>
+            <option value="dudas">
+              {t.revision}: {t.revisionDudas}
+            </option>
+          </select>
+        ) : null}
       </div>
+      {revision && !enVehiculos ? (
+        <p className="pista">
+          {revision === 'aprobo' ? t.revisionAproboAyuda : t.revisionDudasAyuda}
+        </p>
+      ) : null}
       {pestana === 'por_revisar' ? (
         <div className="fila-botones kyc-verdes">
           <label>

@@ -187,3 +187,4 @@ export * from './carrocerias';
 export * from './motorraton';
 export * from './carga';
 export * from './tabuladorTexto';
+export * from './avisoIaVersion';

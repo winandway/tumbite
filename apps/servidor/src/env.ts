@@ -25,9 +25,7 @@ export const esquemaEnv = z.object({
   YAD_TOKEN: z.string().min(32).optional(),
   /** C-GERENTE-TICKETS: el secreto del gerente de correo (variable del panel, nunca en el código). */
   GERENTE_SECRETO: z.string().min(40).optional(),
-  /** Llave de Gemini (prepago): la verificación de fotos y la lectura de catálogo. */
-  GEMINI_API_KEY: z.string().min(20).optional(),
-  /** C-CAMILA-DEEPSEEK: llave (prepago) del texto de Camila. Sin ella contesta sin IA (Docs y lo aprobado). */
+  /** C-CAMILA-DEEPSEEK: llave (prepago) de la IA (Camila, fotos y catálogo). Sin ella todo sigue sin IA. */
   DEEPSEEK_API_KEY: z.string().min(20).optional(),
   /** C-CAMILA-FALLOS: el token con el que las sesiones de desarrollo leen los fallos reportados. */
   /** C-CAMILA-RAFAGA: cuánto espera Camila antes de contestar un WhatsApp (ms; de fábrica 8000). */

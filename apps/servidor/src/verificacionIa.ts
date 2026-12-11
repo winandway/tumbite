@@ -13,10 +13,10 @@ import { normalizarPlaca } from './placaCruzada';
 import type { Env } from './env';
 
 /**
- * C-VERIFICACION-IA (19 nov 2026, decisión de Richard: «con código y con Gemini», sin proveedor
- * externo de verificación) — todos los países.
+ * C-VERIFICACION-IA (19 nov 2026, decisión de Richard: «con código y con IA», sin proveedor
+ * externo de verificación; desde el 10 dic 2026 con DeepSeek, C-FOTOS-DEEPSEEK) — todos los países.
  *
- * Cada foto del asistente se le enseña a Gemini Flash con una pregunta cerrada (respuesta en JSON,
+ * Cada foto del asistente se le enseña a DeepSeek V4.1 Flash con una pregunta cerrada (respuesta en JSON,
  * validada con zod): ¿qué es?, ¿se lee?, ¿está vencida?, ¿de qué país?, y los datos que se alcanzan a
  * leer. Al final, la cara en vivo se compara con la foto del documento. La IA ADELANTA; la persona
  * DECIDE: la IA nunca rechaza en definitiva ni bloquea al conductor.
@@ -27,11 +27,14 @@ import type { Env } from './env';
  * - TOPE DIARIO EN CÓDIGO: se mira lo gastado hoy ANTES de cada llamada (tabla
  *   `verificacion_ia_gasto`, en millonésimas de dólar). Además, 3 llamadas por foto y conductor.
  * - Los datos leídos sirven para comprobar y para el revisor. NO rellenan el formulario (Richard).
- * - En las pruebas el modelo es de mentira (`usarModeloVerificacion`): nunca se llama a Gemini.
+ * - En las pruebas el modelo es de mentira (`usarModeloVerificacion`): nunca se llama al proveedor.
  */
 
-/** Precio oficial leído el 17 nov 2026 (USD por millón de fichas; la salida incluye el razonamiento). */
-export const MODELO_VERIFICACION = { id: 'gemini-3.6-flash', entrada: 0.75, salida: 3.75 } as const;
+/**
+ * C-FOTOS-DEEPSEEK (10 dic 2026, decisión de Richard) — todos los países. Las fotos van a DeepSeek
+ * V4.1 Flash. Precio de hora pico leído ese día en api-docs.deepseek.com (USD por millón de fichas).
+ */
+export const MODELO_VERIFICACION = { id: 'deepseek-flash', entrada: 0.3, salida: 1.2 } as const;
 
 /** 2 USD al día de fábrica; el secreto TOPE_VERIFICACION_IA_CENTAVOS lo cambia, nunca sobre 10 USD. */
 export const TOPE_VERIFICACION_CENTAVOS = 200;
@@ -68,79 +71,75 @@ function aBase64(bytes: Uint8Array): string {
 }
 
 /** Fichas de salida de sobra para el JSON (ocupa unas 60); el tope solo corta un desvarío. */
-export const SALIDA_MAXIMA_GEMINI = 1024;
+export const SALIDA_MAXIMA_IA = 1024;
 
 /**
- * C-VERIFICACION-IA-RESPONDE (20 nov 2026) — todos los países. El cuerpo de la consulta, aparte para
- * que lleve su prueba: el «pensar» del modelo va APAGADO (`thinkingBudget: 0`). Con él encendido
- * gastaba unas 380 fichas de las 400 de salida antes de escribir, la respuesta llegaba cortada y la
- * foto quedaba «A mano» pagando igual la consulta (29 de 33 en un día). No tocar sin medir otra vez.
+ * C-VERIFICACION-IA-RESPONDE — todos los países. El cuerpo de la consulta, aparte para que lleve su
+ * prueba: el razonamiento va APAGADO (encendido se come la salida y la respuesta llega cortada). La
+ * forma de salida se escribe en las instrucciones y se pide JSON.
  */
-export function cuerpoGemini(p: PedidoIa) {
+export function cuerpoIa(p: PedidoIa) {
   return {
-    systemInstruction: { parts: [{ text: p.sistema }] },
-    contents: [
+    model: MODELO_VERIFICACION.id,
+    messages: [
+      {
+        role: 'system',
+        content: `${p.sistema}\n\nResponde SOLO con un objeto JSON válido con esta forma:\n${JSON.stringify(p.json)}`,
+      },
       {
         role: 'user',
-        parts: [
+        content: [
           ...p.imagenes.map((i) => ({
-            inlineData: { mimeType: i.mime, data: aBase64(i.bytes) },
+            type: 'image_url',
+            image_url: { url: `data:${i.mime};base64,${aBase64(i.bytes)}` },
           })),
-          { text: p.texto },
+          { type: 'text', text: p.texto },
         ],
       },
     ],
-    generationConfig: {
-      temperature: 0,
-      maxOutputTokens: SALIDA_MAXIMA_GEMINI,
-      thinkingConfig: { thinkingBudget: 0 },
-      responseMimeType: 'application/json',
-      responseSchema: p.json,
-    },
+    thinking: { type: 'disabled' },
+    temperature: 0,
+    max_tokens: SALIDA_MAXIMA_IA,
+    response_format: { type: 'json_object' },
   };
 }
 
-type CrudoGemini = {
-  candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
-  usageMetadata?: {
-    promptTokenCount?: number;
-    candidatesTokenCount?: number;
-    thoughtsTokenCount?: number;
-  };
+type CrudoIa = {
+  choices?: { finish_reason?: string; message?: { content?: string | null } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
 };
 
-/** Lo que contestó Gemini, con lo que costó. `cortada` = no terminó de escribir (se paga igual). */
-export function leerRespuestaGemini(crudo: unknown): RespuestaIa & { cortada: boolean } {
-  const d = (crudo ?? {}) as CrudoGemini;
-  const u = d.usageMetadata ?? {};
-  const c = d.candidates?.[0];
+/** Lo que contestó el modelo, con lo que costó. `cortada` = no terminó de escribir (se paga igual). */
+export function leerRespuestaIa(crudo: unknown): RespuestaIa & { cortada: boolean } {
+  const d = (crudo ?? {}) as CrudoIa;
+  const c = d.choices?.[0];
   return {
-    texto: (c?.content?.parts ?? []).map((x) => x.text ?? '').join(''),
-    entrada: u.promptTokenCount ?? 0,
-    salida: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
-    cortada: c?.finishReason !== 'STOP',
+    texto: c?.message?.content ?? '',
+    entrada: d.usage?.prompt_tokens ?? 0,
+    salida: d.usage?.completion_tokens ?? 0,
+    cortada: c?.finish_reason !== 'stop',
   };
 }
 
-async function llamarGemini(env: Env, p: PedidoIa): Promise<RespuestaIa> {
+async function llamarDeepSeek(env: Env, p: PedidoIa): Promise<RespuestaIa> {
   asegurarModeloVerificacion(MODELO_VERIFICACION.id);
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODELO_VERIFICACION.id}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY ?? '' },
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify(cuerpoGemini(p)),
+  const res = await fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${env.DEEPSEEK_API_KEY ?? ''}`,
     },
-  );
-  if (!res.ok) throw new Error(`Gemini respondió ${res.status}`);
-  return leerRespuestaGemini(await res.json());
+    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify(cuerpoIa(p)),
+  });
+  if (!res.ok) throw new Error(`DeepSeek respondió ${res.status}`);
+  return leerRespuestaIa(await res.json());
 }
 
-let llamada: LlamadaIa = llamarGemini;
-/** Pruebas: un modelo de mentira (null vuelve al de verdad). Nunca se llama a Gemini en una prueba. */
+let llamada: LlamadaIa = llamarDeepSeek;
+/** Pruebas: un modelo de mentira (null vuelve al de verdad). Nunca se llama al proveedor en una prueba. */
 export function usarModeloVerificacion(f: LlamadaIa | null) {
-  llamada = f ?? llamarGemini;
+  llamada = f ?? llamarDeepSeek;
 }
 
 /** C-CATALOGO-FOTO: la misma llamada (y el mismo modelo de mentira en las pruebas) para leer productos. */
@@ -162,7 +161,7 @@ export async function gastoVerificacionHoy(db: D1Database) {
 
 /** Una llamada contada. null = no se pudo preguntar (sin llave, tope del día o fallo del modelo). */
 async function preguntar(env: Env, db: D1Database, p: PedidoIa): Promise<unknown> {
-  if (!env.GEMINI_API_KEY) return null;
+  if (!env.DEEPSEEK_API_KEY) return null;
   const g = await gastoVerificacionHoy(db);
   if (g.microdolares >= topeVerificacionMicro(env)) return null;
   try {

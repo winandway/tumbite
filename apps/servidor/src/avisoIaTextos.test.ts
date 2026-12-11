@@ -18,6 +18,8 @@ const ARCHIVOS = [
   'apps/panel/src/sitio/docs/guias.ts',
   'apps/panel/src/sitio/legales.ts',
   'apps/servidor/src/camila/docsPublicos.ts',
+  // La cabecera de Verificaciones del superadmin: el equipo tiene que saber que puede aprobar sola.
+  'apps/panel/src/panel/KycPiezas.tsx',
 ];
 const PROMESAS_VIEJAS = [
   /la decisi[oó]n (siempre la toma|la toma siempre) una persona/i,
@@ -25,6 +27,8 @@ const PROMESAS_VIEJAS = [
   /decision is always made by a person/i,
   /no una m[aá]quina\./i,
   /not a machine\./i,
+  /siempre decide una persona/i,
+  /a person always decides/i,
 ];
 
 describe('C-AVISO-IA-ROBOT: ningún texto promete que siempre decide una persona', () => {

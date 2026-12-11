@@ -29,14 +29,22 @@ async function escenario() {
   };
   usarModeloVerificacion(f);
   const m = mundo(
-    { GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' },
+    { DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' },
     { host: 'staging.tumbite.com' },
   );
   const c = await m.cuenta('repartidor', 'Conductor Ejemplo');
   const pendiente = async () =>
-    (await m.llamar('GET', '/datos/conductor/verificacion', undefined, c.token)).datos
-      .avisoIaPendiente as boolean;
-  const aviso = (cuerpo: object) => m.llamar('POST', '/datos/conductor/aviso-ia', cuerpo, c.token);
+    (
+      await m.llamar(
+        'GET',
+        `/datos/conductor/verificacion?aviso=${VERSION_AVISO_IA}`,
+        undefined,
+        c.token,
+      )
+    ).datos.avisoIaPendiente as boolean;
+  // La app de hoy dice qué texto mostró.
+  const aviso = (cuerpo: object) =>
+    m.llamar('POST', '/datos/conductor/aviso-ia', { aviso: VERSION_AVISO_IA, ...cuerpo }, c.token);
   return { m, c, llamadas, pendiente, aviso };
 }
 
@@ -87,6 +95,26 @@ describe('C-AVISO-IA-UNICO', () => {
       expect((await e.aviso({ acepto: true, plataforma: 'android' })).estado).toBe(200);
       expect(await e.pendiente()).toBe(false);
     }
+  });
+
+  it('C-AVISO-QUE-SE-VIO: la app ya publicada no ve el texto nuevo en bucle ni su «sí» vale para el proveedor', async () => {
+    const e = await escenario();
+    const vieja = () => e.m.llamar('GET', '/datos/conductor/verificacion', undefined, e.c.token);
+    await e.m.llamar(
+      'POST',
+      '/datos/conductor/aviso-ia',
+      { acepto: true, plataforma: 'android' },
+      e.c.token,
+    );
+    expect((await vieja()).datos.avisoIaPendiente).toBe(false);
+    expect(await e.pendiente()).toBe(true);
+    const r = await e.m.crudo('/datos/kyc/foto/doc_frente', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${e.c.token}`, 'content-type': 'image/jpeg' },
+      body: JPEG,
+    });
+    expect(r.status).toBe(201);
+    expect(e.llamadas.n).toBe(0);
   });
 
   it('al aceptar, las fotos ya subidas sin permiso pasan por la IA y quedan en la ficha', async () => {

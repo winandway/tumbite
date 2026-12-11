@@ -32,7 +32,13 @@ import {
   unirConCorreo,
 } from '../camila/memoria';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
-import { alcanceEsTotal, correoCanonico, esMarcaLineaIa } from '@tumbite/compartido';
+import {
+  VERSION_PERMISO_IA_CHAT,
+  VERSION_PERMISO_IA_CHAT_ANTERIOR,
+  alcanceEsTotal,
+  correoCanonico,
+  marcaLineaIa,
+} from '@tumbite/compartido';
 import {
   CODIGOS_POR_CORREO_DIA,
   LARGO_MENSAJE_ANONIMO,
@@ -104,7 +110,9 @@ const personaQueEscribe = async (c: Ctx) => (await personaDelChat(c)) as Persona
 // C-CAMILA-FALLOS: la ruta de la captura usa la misma regla para saber de quién es el chat.
 usarPersonaDelChat(personaDelChat);
 
-async function hiloPublico(db: D1Database, p: Persona) {
+const aSiONo = (v: number | null | undefined) => (v == null ? null : Number(v) === 1);
+
+async function hiloPublico(db: D1Database, p: Persona, versionDeLaApp = '') {
   const { results } = await db
     .prepare(
       `SELECT m.id, m.autor, m.texto, m.creado_en, m.reportado_en IS NOT NULL AS reportado,
@@ -136,7 +144,11 @@ async function hiloPublico(db: D1Database, p: Persona) {
     verificada: Boolean(p.usuario_id || p.correo),
     equipoAtendiendo: humanoActivo(p),
     // C-PERMISO-IA-CHAT: null = todavía no contestó (la pantalla le pregunta antes del primer mensaje).
-    permisoIa: p.permiso_ia == null ? null : Number(p.permiso_ia) === 1,
+    // C-PERMISO-DEL-TEXTO-DE-HOY: solo se le vuelve a preguntar a la pantalla que ya trae el texto
+    // de hoy; la app vieja enseñaría el anterior una y otra vez.
+    permisoIa: aSiONo(
+      versionDeLaApp === VERSION_PERMISO_IA_CHAT ? p.permiso_ia : p.permiso_ia_respondido,
+    ),
     mensajes: results.reverse().map((m) => ({ ...m, reportado: Number(m.reportado) === 1 })),
   };
 }
@@ -154,7 +166,7 @@ camila.get('/camila/hilo', async (c) => {
       permisoIa: null,
       mensajes: [],
     });
-  return c.json(await hiloPublico(base(c), p));
+  return c.json(await hiloPublico(base(c), p, c.req.query('version')));
 });
 
 /**
@@ -162,9 +174,16 @@ camila.get('/camila/hilo', async (c) => {
  * de ayuda se procese con la IA de un proveedor. Lo contesta antes de su primer mensaje y lo puede
  * cambiar cuando quiera (Ajustes). Una escritura, solo si cambia.
  */
-export const VERSION_PERMISO_IA_CHAT = '2026-11-21';
 camila.post('/camila/permiso-ia', async (c) => {
-  const d = await leerCuerpo(c, z.object({ acepto: z.boolean() }));
+  // `version` = la del texto que la pantalla mostró (las apps ya publicadas no la mandan).
+  const d = await leerCuerpo(
+    c,
+    z.object({ acepto: z.boolean(), version: z.string().max(20).optional() }),
+  );
+  const version =
+    d.version === VERSION_PERMISO_IA_CHAT
+      ? VERSION_PERMISO_IA_CHAT
+      : VERSION_PERMISO_IA_CHAT_ANTERIOR;
   const p = await personaQueEscribe(c);
   const valor = d.acepto ? 1 : 0;
   if (p.permiso_ia == null || Number(p.permiso_ia) !== valor)
@@ -172,7 +191,7 @@ camila.post('/camila/permiso-ia', async (c) => {
       .prepare(
         "UPDATE camila_personas SET permiso_ia = ?, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ?",
       )
-      .bind(valor, `explicito-${VERSION_PERMISO_IA_CHAT}`, p.id)
+      .bind(valor, `explicito-${version}`, p.id)
       .run();
   return c.json({ ok: true, permisoIa: d.acepto });
 });
@@ -238,10 +257,10 @@ camila.post('/camila/mensaje', async (c) => {
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
   // guarda UNA vez cuándo y con qué versión se le informó. Un «no» (prefiero una persona) no se toca.
   // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
-  if (p.permiso_ia == null && esMarcaLineaIa(d.avisoIa)) {
+  if (p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db
       .prepare(
-        "UPDATE camila_personas SET permiso_ia = 1, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ? AND permiso_ia IS NULL",
+        "UPDATE camila_personas SET permiso_ia = 1, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ? AND (permiso_ia IS NULL OR permiso_ia = 1)",
       )
       .bind(d.avisoIa, p.id)
       .run();

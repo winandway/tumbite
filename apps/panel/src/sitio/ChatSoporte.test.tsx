@@ -111,7 +111,7 @@ describe('C-CAMILA-CHAT: la burbuja de soporte de la web', () => {
     expect(envio.cuerpo).toEqual({
       texto: '¿Cómo recargo mi saldo?',
       canal: 'web',
-      avisoIa: 'linea-2026-11-23/web',
+      avisoIa: 'linea-2026-12-10/web',
     });
     const visita = envio.cabeceras.get('x-camila-visita');
     expect(esVisitaCamila(visita)).toBe(true);
@@ -315,8 +315,8 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
   };
 
   it.each([
-    ['es', 'Privacidad', /servicio de inteligencia artificial/, 'https://divoox.com/es/privacy'],
-    ['en', 'Privacy', /artificial intelligence service/, 'https://divoox.com/privacy'],
+    ['es', 'Privacidad', /inteligencia artificial/, 'https://divoox.com/es/privacy'],
+    ['en', 'Privacy', /artificial intelligence/, 'https://divoox.com/privacy'],
   ] as const)(
     'en %s: sin muro, la casilla está desde el principio y la línea discreta enlaza la privacidad',
     async (idioma, privacidad, proveedor, enlace) => {
@@ -354,7 +354,7 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toMatchObject({
         texto: '¿Cómo pago?',
         canal: 'web',
-        avisoIa: 'linea-2026-11-23/web',
+        avisoIa: 'linea-2026-12-10/web',
       }),
     );
   });
@@ -371,6 +371,7 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     await waitFor(() =>
       expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
         acepto: false,
+        version: '2026-12-10',
       }),
     );
     expect(await screen.findByTestId('chat-ajuste-ia-abrir')).toHaveTextContent('No permitido');
@@ -398,6 +399,7 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     expect(screen.queryByTestId('chat-ajuste-ia-abrir')).toBeNull();
     expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
       acepto: true,
+      version: '2026-12-10',
     });
   });
 });

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type LlamadaIa, usarModeloVerificacion } from './verificacionIa';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS, crucesDocumento } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
-import { mundo } from './pruebas/ayuda';
+import { mundo, darPermisoIa } from './pruebas/ayuda';
 import {
   REQUISITO_EDAD,
   edadMinimaDe,
@@ -356,12 +356,12 @@ describe('C-FECHA-GUARDADA: al leer la cédula, lo leído pasa a la cuenta en es
     });
     usarModeloVerificacion(f);
     const m = mundo(
-      { GEMINI_API_KEY: 'llave-de-mentira-para-pruebas-000000' },
+      { DEEPSEEK_API_KEY: 'llave-de-mentira-para-pruebas-000000' },
       { host: 'staging.tumbite.com' },
     );
     const c = await m.cuenta('repartidor', 'Conductor Ejemplo');
     await m.DB.prepare('UPDATE usuarios SET fecha_nacimiento = NULL WHERE id = ?').bind(c.id).run();
-    await m.llamar('POST', '/datos/conductor/verificacion/permiso-ia', { acepto: true }, c.token);
+    await darPermisoIa(m.DB, c.id);
     const r = await m.crudo('/datos/kyc/foto/doc_frente', {
       method: 'POST',
       headers: { authorization: `Bearer ${c.token}`, 'content-type': 'image/jpeg' },

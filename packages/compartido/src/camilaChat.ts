@@ -309,6 +309,16 @@ export function problemaDeCaptura(
  * después en Ajustes. El servidor lo hace cumplir. Este aviso y la política de privacidad son los
  * únicos textos que nombran la IA: Camila conserva su nombre y su trato en la conversación.
  */
+/**
+ * C-PERMISO-DEL-TEXTO-DE-HOY (10 dic 2026) — todos los países. La versión de este texto. Un «sí» dado
+ * a un texto anterior (no decía que el proveedor puede guardar los mensajes en China) no vale.
+ * - 2026-11-21: el permiso explícito.
+ * - 2026-12-10: dice que el proveedor puede guardarlo fuera del país, incluida China.
+ */
+export const VERSION_PERMISO_IA_CHAT = '2026-12-10';
+/** La que se guarda si la app no dice qué texto mostró (las ya publicadas). */
+export const VERSION_PERMISO_IA_CHAT_ANTERIOR = '2026-11-21';
+
 const PERMISO_IA_CHAT = {
   es: {
     titulo: 'Antes de escribirnos: tu permiso',
@@ -320,7 +330,7 @@ const PERMISO_IA_CHAT = {
     error: 'No se pudo guardar tu respuesta. Revisa tu conexión e inténtalo otra vez.',
     ajuste: 'Ayuda con inteligencia artificial',
     ajusteAyuda:
-      'Con tu permiso, lo que escribes en el chat de ayuda y las capturas que adjuntas se procesan con un servicio de inteligencia artificial de un proveedor externo, para responderte más rápido. Sin tu permiso, te atiende una persona de nuestro equipo.',
+      'Con tu permiso, lo que escribes en el chat de ayuda y las capturas que adjuntas se procesan con un servicio de inteligencia artificial de un proveedor externo, que puede guardarlo fuera de tu país, incluida China, para responderte más rápido. Sin tu permiso, te atiende una persona de nuestro equipo.',
     permitido: 'Permitido',
     noPermitido: 'No permitido',
     sinContestar: 'Todavía no has contestado',
@@ -337,7 +347,7 @@ const PERMISO_IA_CHAT = {
     error: 'Couldn’t save your answer. Check your connection and try again.',
     ajuste: 'Help with artificial intelligence',
     ajusteAyuda:
-      'With your permission, what you write in the help chat and the screenshots you attach are processed with an artificial intelligence service from an outside provider, to answer you faster. Without your permission, a person on our team helps you.',
+      'With your permission, what you write in the help chat and the screenshots you attach are processed with an artificial intelligence service from an outside provider, which may store it outside your country, including in China, to answer you faster. Without your permission, a person on our team helps you.',
     permitido: 'Allowed',
     noPermitido: 'Not allowed',
     sinContestar: 'You haven’t answered yet',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Api, ErrorApi, type Idioma, VERSION_AVISO_IA } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
 import { textoCara } from '../piezas/esperaCiudadTextos';
 import { useMiniaturas } from './AsistentePapeles';
@@ -28,7 +28,10 @@ export function usePapeles(api: Api) {
   const recargar = useCallback(async () => {
     setCargando(true);
     try {
-      const r = await api.pedir<Verificacion>('GET', '/datos/conductor/verificacion?opcionales=1');
+      const r = await api.pedir<Verificacion>(
+        'GET',
+        `/datos/conductor/verificacion?opcionales=1&aviso=${VERSION_AVISO_IA}`,
+      );
       if (vivo.current) {
         setV(r);
         setError('');

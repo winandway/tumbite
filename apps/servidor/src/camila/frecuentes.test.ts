@@ -1,3 +1,4 @@
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
@@ -43,9 +44,9 @@ async function escenario({ permiso = true, extra = {} as Record<string, unknown>
     .bind(`+${NUMERO}`, NUMERO, rep.id)
     .run();
   await m.DB.prepare(
-    "UPDATE camila_personas SET idioma = 'es', pais = 'VE', permiso_ia = ? WHERE usuario_id = ?",
+    "UPDATE camila_personas SET idioma = 'es', pais = 'VE', permiso_ia = ?, permiso_ia_version = ? WHERE usuario_id = ?",
   )
-    .bind(permiso ? 1 : null, rep.id)
+    .bind(permiso ? 1 : null, `explicito-${VERSION_PERMISO_IA_CHAT}`, rep.id)
     .run();
   let n = 0;
   const escribe = (texto: string, tipo = 'text') => {

@@ -79,6 +79,9 @@ import {
   filaSinEnviar,
   juntarSinEnviar,
   leerEstadoBandeja,
+  ACCION_CORRIGE_ROBOT,
+  ROBOT_ID,
+  leerRevision,
   leerTipoBandeja,
   resumenCara,
   comprobacionReal,
@@ -120,6 +123,8 @@ type FilaKyc = {
   estado: 'sin_enviar' | 'pendiente' | 'aprobado' | 'rechazado';
   motivo: string;
   doc_tipo: string;
+  /** Quién decidió: una persona del equipo o la cuenta de la revisión automática. */
+  revisado_por?: string | null;
   doc_frente: string | null;
   doc_reverso: string | null;
   selfie: string | null;
@@ -634,6 +639,7 @@ kyc.get('/admin/kyc', async (c) => {
     cuentas: c.req.query('cuentas'),
     q: c.req.query('q') ?? '',
     tipo: leerTipoBandeja(c.req.query('tipo')),
+    revision: leerRevision(c.req.query('revision')),
     // C-PERMISOS-FINOS: las verificaciones de las personas de su alcance (también los totales).
     alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'k.usuario_id'),
     // C-CIUDADES-MUNICIPIOS: dónde vive (estado; ciudad y municipio del catálogo de ciudades).
@@ -927,6 +933,8 @@ kyc.get('/admin/kyc/:id', async (c) => {
     kyc: {
       ...aKyc(f),
       lejos: lejosLocal,
+      // C-CORREGIR-AL-ROBOT: la ficha ofrece quitar la aprobación solo si la dio la revisión automática.
+      porRobot: f?.revisado_por === ROBOT_ID && f?.estado === 'aprobado',
     },
     comprobaciones: (
       [
@@ -1529,6 +1537,41 @@ kyc.patch('/admin/kyc/:id', async (c) => {
     throw new ErrorDatos('Escribe el motivo: le llega a la persona para que lo corrija.', 'motivo');
   const r = await decidirKyc(c.env, base(c), admin.id, c.req.param('id'), d);
   return c.json({ ok: true, nacimiento: r.nacimiento });
+});
+
+/**
+ * C-CORREGIR-AL-ROBOT (11 dic 2026, Richard: «si falla, soy yo el que la va a dirigir»): el equipo
+ * quita una identidad que aprobó sola la revisión automática. Sigue el mismo camino que un rechazo de
+ * una persona (requisito, correo, tablero de acierto) y a esa persona ya no la aprueba el robot.
+ */
+const esquemaCorreccion = z.object({ motivo: z.string().trim().min(3).max(500) });
+
+kyc.post('/admin/kyc/:id/corregir', async (c) => {
+  const admin = exigir(c, 'admin');
+  const { motivo } = await leerCuerpo(c, esquemaCorreccion);
+  const id = c.req.param('id');
+  const db = base(c);
+  // El cambio es condicional: lo que ya decidió una persona no se toca por aquí.
+  const r = await db
+    .prepare(
+      "UPDATE kyc SET estado = 'pendiente' WHERE usuario_id = ? AND estado = 'aprobado' AND revisado_por = ?",
+    )
+    .bind(id, ROBOT_ID)
+    .run();
+  if (!r.meta.changes)
+    throw new ErrorDatos(
+      'Esa verificación no la aprobó la revisión automática o ya se corrigió.',
+      undefined,
+      409,
+    );
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(admin.id, ACCION_CORRIGE_ROBOT, `usuario:${id}`, '{}', JSON.stringify({ motivo }))
+    .run();
+  await decidirKyc(c.env, db, admin.id, id, { estado: 'rechazado', motivo });
+  return c.json({ ok: true });
 });
 
 /**

@@ -14,6 +14,7 @@ import {
   cronometroDeEscritura,
   problemaDeCaptura,
   useBorrador,
+  VERSION_PERMISO_IA_CHAT,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -95,7 +96,10 @@ export function ChatSoporteApp() {
 
   const cargar = useCallback(async () => {
     try {
-      const h = await api.pedir<HiloCamila>('GET', '/datos/camila/hilo');
+      const h = await api.pedir<HiloCamila>(
+        'GET',
+        `/datos/camila/hilo?version=${VERSION_PERMISO_IA_CHAT}`,
+      );
       setHilo(h);
       // La captura que quedó en el borrador vuelve con el hilo (si no se quitó aquí).
       const pendienteDelHilo = h.adjuntoPendiente;

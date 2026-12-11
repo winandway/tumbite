@@ -1,3 +1,4 @@
+import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 import { FOTO_PRUEBA, mundo } from './pruebas/ayuda';
@@ -24,7 +25,7 @@ const META = {
   META_WHATSAPP_TOKEN: 'token-meta-de-prueba',
   META_WHATSAPP_PHONE_ID: '1000000000000001',
   META_APP_SECRET: SECRETO,
-  GEMINI_API_KEY: undefined,
+  DEEPSEEK_API_KEY: undefined,
   WHATSAPP_HUELLA_SECRETO: 'huella-de-prueba-'.repeat(3),
 };
 
@@ -145,8 +146,10 @@ describe('C-WHATSAPP-ENTRANTE', () => {
   it('con su permiso de IA, Camila le contesta por el mismo canal', async () => {
     const s = await escenario();
     const salidas = simularMeta();
-    await s.m.DB.prepare('UPDATE camila_personas SET permiso_ia = 1 WHERE usuario_id = ?')
-      .bind(s.rep.id)
+    await s.m.DB.prepare(
+      'UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = ? WHERE usuario_id = ?',
+    )
+      .bind(`explicito-${VERSION_PERMISO_IA_CHAT}`, s.rep.id)
       .run();
     await s.entra([
       { id: 'wamid.uno', type: 'text', text: { body: '¿Cómo envío mi moto a revisión?' } },

@@ -30,7 +30,7 @@ describe('C-CAMILA-CHAT en Driver', () => {
     expect(inicio).toContain("vista === 'ayuda'");
     const chat = leer('soporte', 'ChatSoporteApp.tsx');
     expect(chat).toContain("canal: 'app'");
-    expect(chat).toContain("'/datos/camila/hilo'");
+    expect(chat).toContain('/datos/camila/hilo?version=');
     // Lo escrito se guarda como borrador del teléfono, por cuenta.
     expect(chat).toMatch(/useBorrador\(\{[\s\S]*?almacen: almacenTelefono/);
     // Los nombres de Camila y del equipo salen de la pieza compartida.

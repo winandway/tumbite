@@ -22,7 +22,7 @@ const ENV = {
   META_APP_SECRET: SECRETO,
   WHATSAPP_NUMERO_OFICIAL: OFICIAL,
   WHATSAPP_HUELLA_SECRETO: 'huella-de-prueba-'.repeat(3),
-  GEMINI_API_KEY: undefined,
+  DEEPSEEK_API_KEY: undefined,
 };
 
 type Salida = { para: string; texto: string };

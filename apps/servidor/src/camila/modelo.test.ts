@@ -109,7 +109,7 @@ describe('C-CAMILA-DEEPSEEK: el texto de Camila va a DeepSeek', () => {
     expect(respuesta).toEqual({ role: 'tool', tool_call_id: id, content: '{"ok":1}' });
   });
 
-  it('el reporte pide JSON y la captura nunca sale hacia el proveedor', async () => {
+  it('el reporte pide JSON y la captura que recibe viaja como imagen', async () => {
     const { env, db } = await montar();
     const red = simular({ content: '{"ok":true}' });
     await preguntarAlModelo(
@@ -129,7 +129,7 @@ describe('C-CAMILA-DEEPSEEK: el texto de Camila va a DeepSeek', () => {
     const c = cuerpoDe(red);
     expect(c.response_format).toEqual({ type: 'json_object' });
     expect(String(c.messages[0]?.content)).toContain('JSON');
-    expect(JSON.stringify(c)).not.toContain('QUJD');
+    expect(JSON.stringify(c.messages[1])).toContain('data:image/png;base64,QUJD');
   });
 
   it('un fallo del proveedor (sin saldo) se lanza con su código, para que quede anotado', async () => {

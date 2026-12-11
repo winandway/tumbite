@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { ErrorApi } from '@tumbite/compartido';
+import { ErrorApi, VERSION_AVISO_IA } from '@tumbite/compartido';
 import { Boton, C, Text, e, useSesion } from '@tumbite/movil';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
 
@@ -61,6 +61,7 @@ export function AjusteIaChat() {
         acepto,
         plataforma: plataformaAviso(Platform.OS),
         desde: 'perfil',
+        aviso: VERSION_AVISO_IA,
       });
       setPermiso(r.permisoIa);
     } catch (x) {

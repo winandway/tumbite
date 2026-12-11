@@ -239,6 +239,8 @@ export type FiltrosBandeja = {
   tipo?: TipoBandeja;
   /** C-ROBOT-IDENTIDAD: solo esta persona (el robot al instante, tras su envío). */
   soloId?: string;
+  /** C-REVISION-AUTOMATICA-A-LA-VISTA: «aprobo» = lo que aprobó sola; «dudas» = lo que marcó. */
+  revision?: RevisionAutomatica;
   /**
    * C-KYC-UN-SOLO-LUGAR: quiénes pueden trabajar (lista en JSON de `quienesPuedenTrabajar`, la regla
    * única de la ficha). Sin ella, nadie cuenta como «puede trabajar».
@@ -249,6 +251,21 @@ export type FiltrosBandeja = {
    * armada sobre `u` (la arma la ruta con `condicionLugarBandeja`).
    */
   lugar?: { sql: string; valores: unknown[] };
+};
+
+/** La cuenta de sistema del robot de verificación y la marca de que alguien le corrigió una persona. */
+export const ROBOT_ID = 'robot-verificacion';
+export const ACCION_CORRIGE_ROBOT = 'kyc.corrige_robot';
+
+export type RevisionAutomatica = 'aprobo' | 'dudas' | '';
+export const leerRevision = (v: string | undefined | null): RevisionAutomatica =>
+  v === 'aprobo' || v === 'dudas' ? v : '';
+const REVISION_SQL = {
+  aprobo: `k.revisado_por = '${ROBOT_ID}' AND k.estado = 'aprobado'`,
+  dudas: `(EXISTS (SELECT 1 FROM verificacion_fotos vf WHERE vf.conductor_id = k.usuario_id
+      AND vf.estado IN ('vigente', 'repetir') AND vf.ia_color IN ('amarillo', 'rojo'))
+    OR EXISTS (SELECT 1 FROM verificacion_caras vx WHERE vx.conductor_id = k.usuario_id
+      AND vx.resultado IN ('distinta', 'dudoso')))`,
 };
 
 export const TIPOS_BANDEJA = ['conductores', 'negocios'] as const;
@@ -280,6 +297,8 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
     sql.push(`${persona} = ?`);
     valores.push(f.soloId);
   }
+  // «Sin enviar» sale de las cuentas: ahí la revisión automática todavía no decidió nada.
+  if (f.revision) sql.push(persona === 'k.usuario_id' ? REVISION_SQL[f.revision] : '0');
   if (f.alcance.sql) {
     sql.push(f.alcance.sql.replace(/^ AND /, ''));
     valores.push(...f.alcance.valores);
@@ -398,7 +417,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
     : `${fecha} DESC, k.usuario_id DESC`;
   const sql = `SELECT k.usuario_id AS id, k.estado, k.doc_tipo AS docTipo, k.enviado_en AS enviado,
       k.revisado_en AS revisado, k.motivo, k.local_distancia_m AS distancia, k.proxima_revision AS proxima,
-      k.revisado_por = 'robot-verificacion' AS por_robot,
+      k.revisado_por = '${ROBOT_ID}' AS por_robot,
       k.doc_frente IS NOT NULL AS con_doc_frente, k.doc_reverso IS NOT NULL AS con_doc_reverso,
       k.selfie IS NOT NULL AS con_selfie, k.local IS NOT NULL AS con_local,
       k.selfie_miniatura IS NOT NULL AS con_miniatura,

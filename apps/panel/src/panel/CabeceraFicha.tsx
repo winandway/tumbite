@@ -96,6 +96,12 @@ function DatoCopiar({
 }) {
   const t = enIdioma(T, idioma);
   const [copiado, setCopiado] = useState(false);
+  // El «Copiado» se apaga solo; al cerrar la ficha, su reloj se apaga con ella.
+  useEffect(() => {
+    if (!copiado) return;
+    const reloj = setTimeout(() => setCopiado(false), 1600);
+    return () => clearTimeout(reloj);
+  }, [copiado]);
   const limpio = valor.trim();
   if (limpio && TAPADO.test(limpio))
     return (
@@ -120,10 +126,7 @@ function DatoCopiar({
           title={copiado ? t.copiado : t.copiar(que)}
           onClick={() => {
             void navigator.clipboard?.writeText(limpio).then(
-              () => {
-                setCopiado(true);
-                setTimeout(() => setCopiado(false), 1600);
-              },
+              () => setCopiado(true),
               () => undefined,
             );
           }}

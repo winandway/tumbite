@@ -11,7 +11,7 @@ export const T_VERIFICACIONES = {
   es: {
     titulo: 'Verificaciones',
     detalle:
-      'La comprobación automática de cada foto solo adelanta trabajo: siempre decide una persona.',
+      'La revisión automática mira cada foto y puede aprobar sola una identidad. Nunca rechaza. En la ficha puedes quitar lo que aprobó.',
     configuracion: 'Configuración',
     // C-MERCHANT-PESTANA: conductores y negocios, cada uno en su pestaña.
     tipos: { conductores: 'Divoox Driver', negocios: 'Divoox Merchant' } as Record<string, string>,
@@ -136,6 +136,14 @@ export const T_VERIFICACIONES = {
     regaloFallo: (e: string) => `No se pudo dar el regalo: ${e}`,
     enVerde: 'En verde',
     porRobot: 'Aprobada por el robot',
+    revision: 'Revisión automática',
+    revisionTodas: 'Todas',
+    revisionAprobo: 'Aprobó sola',
+    revisionDudas: 'Marcó dudas',
+    revisionAproboAyuda:
+      'Aprobó sola porque cada foto salió en verde y la cara coincide con la del documento. Toca el nombre para ver las fotos y, si falló, quitar la aprobación.',
+    revisionDudasAyuda:
+      'La revisión automática marcó algo en estas personas: debajo de cada nombre dice qué. Toca el nombre para ver las fotos y decidir.',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Aprobar 1 identidad en verde' : `Aprobar ${n} identidades en verde`,
     aprobarVerdesAyuda:
@@ -211,7 +219,8 @@ export const T_VERIFICACIONES = {
   },
   en: {
     titulo: 'Verifications',
-    detalle: 'The automatic check of each photo only saves work: a person always decides.',
+    detalle:
+      'An automatic check looks at every photo and can approve an identity on its own. It never rejects. On the profile you can remove what it approved.',
     configuracion: 'Settings',
     tipos: { conductores: 'Divoox Driver', negocios: 'Divoox Merchant' } as Record<string, string>,
     tipoDetalle: {
@@ -331,6 +340,14 @@ export const T_VERIFICACIONES = {
     regaloFallo: (e: string) => `The gift couldn’t be given: ${e}`,
     enVerde: 'In green',
     porRobot: 'Approved by the robot',
+    revision: 'Automatic check',
+    revisionTodas: 'All',
+    revisionAprobo: 'Approved on its own',
+    revisionDudas: 'Flagged doubts',
+    revisionAproboAyuda:
+      'It approved these on its own because every photo came out green and the face matches the ID. Tap the name to see the photos and, if it got it wrong, remove the approval.',
+    revisionDudasAyuda:
+      'The automatic check flagged something for these people: each name says what below. Tap the name to see the photos and decide.',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Approve 1 identity in green' : `Approve ${n} identities in green`,
     aprobarVerdesAyuda:

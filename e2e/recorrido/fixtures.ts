@@ -5,6 +5,7 @@ import {
   type Page,
   test as base,
 } from '@playwright/test';
+import { VERSION_AVISO_IA } from '../../packages/compartido/src/avisoIaVersion';
 import { anunciosVistos } from './anunciosVistos';
 import { LUGAR_MIAMI } from './registroPorPasos';
 
@@ -107,7 +108,9 @@ async function avisoIaContestado(c: BrowserContext) {
               ...(cabeceras.cookie ? { cookie: cabeceras.cookie } : {}),
               'content-type': 'application/json',
             },
-            data: { acepto: true, plataforma: 'web', desde: 'aviso' },
+            // C-PERMISO-DEL-TEXTO-DE-HOY: contesta como la app de hoy, diciendo qué texto mostró.
+            // Sin la versión, el servidor lo toma por un permiso viejo y Camila no usa la IA.
+            data: { acepto: true, plataforma: 'web', desde: 'aviso', aviso: VERSION_AVISO_IA },
           })
           .catch(() => null);
         if (!ok) return;
