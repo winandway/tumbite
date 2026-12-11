@@ -98,3 +98,28 @@ describe('C-BARRA-LIGERA: la barra de Docs prearmada no repite todas las guías'
     );
   });
 });
+
+describe('C-BARRA-LIGERA: los dibujos de la página no repiten lo que el navegador no necesita', () => {
+  it('quita el «xmlns» de cada dibujo escrito en la página y deja el resto igual', () => {
+    // 738 páginas con unos 70 dibujos cada una: esa línea sola pesaba casi 2 MB (10 dic 2026).
+    const xmlns = 'xmlns="http://www.w3.org/2000/svg"';
+    const dentroDeUnaImagen = `<img src='data:image/svg+xml;utf8,%3Csvg ${xmlns}%3E%3C/svg%3E'>`;
+    const html = barraLigera(
+      `<main><svg ${xmlns} width="18"><path d="M1 1"></path></svg>${dentroDeUnaImagen}</main>`,
+    );
+    expect(html).toBe(
+      `<main><svg width="18"><path d="M1 1"></path></svg>${dentroDeUnaImagen}</main>`,
+    );
+  });
+});
+
+describe('C-BARRA-LIGERA: la lámina de íconos viaja sin etiquetas que nadie lee', () => {
+  it('dentro de cada símbolo se quitan la clase y «aria-hidden»; el dibujo queda igual', () => {
+    const lamina = (adentro: string) =>
+      `<svg aria-hidden="true"><symbol id="ig-Bell" viewBox="0 0 24 24">${adentro}</symbol></svg>`;
+    const html = barraLigera(
+      `<div>${lamina('<svg width="24" fill="none" class="lucide lucide-bell" aria-hidden="true"><path d="M1 1"></path></svg>')}${pagina()}</div>`,
+    );
+    expect(html).toContain(lamina('<svg width="24" fill="none"><path d="M1 1"></path></svg>'));
+  });
+});
