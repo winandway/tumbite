@@ -23,7 +23,6 @@ export const TEXTOS_ZONAS = {
     conectados: 'Conectados',
     enCarrera: 'En carrera',
     retiros: 'Retiros por pagar',
-    codigo: 'Código',
     total: 'Total',
     abrir: 'Abrir',
     enMano: 'Dinero de Divoox en tu mano',
@@ -40,7 +39,6 @@ export const TEXTOS_ZONAS = {
     conectados: 'Online',
     enCarrera: 'On a trip',
     retiros: 'Payouts to pay',
-    codigo: 'Code',
     total: 'Total',
     abrir: 'Open',
     enMano: 'Divoox money in your hands',
@@ -81,7 +79,6 @@ export function SelectorZona({
 
 type Resumen = {
   zona: ZonaPanel;
-  codigo: string | null;
   registrados: number;
   conectados: number;
   trabajando: number;
@@ -92,7 +89,6 @@ type Resumen = {
 
 type Equipo = {
   equipo: {
-    codigo: string;
     contadores: { registrados: number; conectados: number; trabajando: number };
   } | null;
 };
@@ -122,7 +118,6 @@ export function TodasLasZonas({
           const c = e.equipo?.contadores;
           return {
             zona,
-            codigo: e.equipo?.codigo ?? null,
             registrados: c?.registrados ?? 0,
             conectados: c?.conectados ?? 0,
             trabajando: c?.trabajando ?? 0,
@@ -133,7 +128,6 @@ export function TodasLasZonas({
         } catch {
           return {
             zona,
-            codigo: null,
             registrados: 0,
             conectados: 0,
             trabajando: 0,
@@ -186,11 +180,6 @@ export function TodasLasZonas({
           >
             <span role="cell">
               <strong>{f.zona.nombre}</strong>
-              {f.codigo ? (
-                <small>
-                  {t.codigo} {f.codigo}
-                </small>
-              ) : null}
               {f.fallo ? <small className="peligro">{t.fallo}</small> : null}
             </span>
             <span role="cell" data-etiqueta={t.enEquipo}>
