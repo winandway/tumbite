@@ -1,5 +1,6 @@
 import {
   type ComisionRestaurante,
+  PRIORIDAD_COMISION_GENERAL_FIJA,
   comisionRestaurante,
   elegirPolitica,
   inicioComisionRestaurante,
@@ -12,6 +13,9 @@ import { ahoraSql, type FilaPolitica, filaAPolitica } from './finanzas/politicas
  * restaurantes de cada zona (Configuración, Finanzas: servicio comida, cuenta restaurante, prepago,
  * porcentaje parejo, con la ciudad = id de la zona). Es la MISMA política que elige el cobro del
  * saldo (`reglaComisionRestaurante`), así lo que se muestra y lo que se cobra no se separan. Solo lee.
+ *
+ * C-COMISIONES-POR-CIUDAD (11 dic 2026): el general FIJO de un país (regla sin ciudad con la
+ * prioridad `PRIORIDAD_COMISION_GENERAL_FIJA`) vale para sus ciudades sin regla propia.
  */
 export async function comisionesFijasPorZona(
   db: D1Database,
@@ -20,13 +24,14 @@ export async function comisionesFijasPorZona(
   const { results } = await db
     .prepare(
       `SELECT * FROM politicas_financieras
-        WHERE servicio = 'food' AND tipo_cuenta = 'restaurante' AND ciudad IS NOT NULL AND activa = 1`,
+        WHERE servicio = 'food' AND tipo_cuenta = 'restaurante' AND activa = 1`,
     )
     .all<FilaPolitica>();
   const lista = results.map(filaAPolitica).filter((p) => p !== null);
   const fijas = new Map<string, number>();
   for (const p of lista) {
-    const zona = p.ciudad!.trim().toLowerCase();
+    if (!p.ciudad) continue;
+    const zona = p.ciudad.trim().toLowerCase();
     if (fijas.has(zona)) continue;
     const rige = elegirPolitica(lista, {
       servicio: 'food',
@@ -43,6 +48,38 @@ export async function comisionesFijasPorZona(
       rige.regla.pb > 0
     )
       fijas.set(zona, rige.regla.pb);
+  }
+  const paises = new Set(
+    lista
+      .filter((p) => !p.ciudad && p.pais !== '*' && p.prioridad >= PRIORIDAD_COMISION_GENERAL_FIJA)
+      .map((p) => p.pais),
+  );
+  for (const pais of paises) {
+    const { results: zonas } = await db
+      .prepare('SELECT id, moneda FROM zonas WHERE pais = ?')
+      .bind(pais)
+      .all<{ id: string; moneda: string }>();
+    for (const z of zonas) {
+      const zona = z.id.trim().toLowerCase();
+      if (fijas.has(zona)) continue;
+      const rige = elegirPolitica(lista, {
+        servicio: 'food',
+        tipoCuenta: 'restaurante',
+        pais,
+        ciudad: zona,
+        moneda: z.moneda,
+        en,
+      });
+      if (
+        rige &&
+        !rige.ciudad &&
+        rige.prioridad >= PRIORIDAD_COMISION_GENERAL_FIJA &&
+        rige.modalidad === 'prepago' &&
+        rige.regla.tipo === 'porcentaje' &&
+        rige.regla.pb > 0
+      )
+        fijas.set(zona, rige.regla.pb);
+    }
   }
   return fijas;
 }

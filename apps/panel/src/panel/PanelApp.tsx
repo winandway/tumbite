@@ -113,6 +113,7 @@ import { SuperViaje } from './SuperViaje';
 import { SuperEmbudo } from './SuperEmbudo';
 import { CiudadesMunicipios } from './CiudadesMunicipios';
 import { SuperEsperaCiudad } from './SuperEsperaCiudad';
+import { SuperComisiones } from './SuperComisiones';
 import { SuperConfiguracion } from './SuperConfiguracion';
 import { ProveedorHorario } from './horario';
 import { SuperMoto } from './SuperMoto';
@@ -223,6 +224,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-HORARIO-EMPLEADO: Configuración del superadmin (Horario; «Equipo interno» se suma aquí).
   if (sub === '/configuration')
     return <SuperConfiguracion idioma={idioma} base={base} miId={usuario.id} />;
+  // C-COMISIONES-POR-CIUDAD: los porcentajes de Divoox, dentro de Configuración.
+  if (sub === '/configuration/commissions') return <SuperComisiones base={base} idioma={idioma} />;
   // C-GASTOS-ENVIOS: cuánto se gasta en envíos (solo calcula).
   if (sub === '/costs') return <SuperGastos idioma={idioma} />;
   if (sub === '/moto') return <SuperMoto base={base} idioma={idioma} />;

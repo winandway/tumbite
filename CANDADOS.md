@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-COMISIONES-POR-CIUDAD · Configuración → «Comisiones por ciudad»: ciudad, porcentaje, guardar (11 dic 2026, Richard) — todos los países · panel y servidor
+
+- **Qué pidió Richard:** no encontraba dónde se mueven los porcentajes (estaban solo en «Flex · Dinero») y quería verlos por ciudad, incluida una que esté abriendo.
+- **Dónde:** `apps/panel/src/panel/SuperComisiones.tsx` (`/configuration/commissions`, tarjeta arriba en Configuración). La lectura de «qué rige y de dónde sale» es la pieza pura `packages/compartido/src/comisionesCiudad.ts`, sobre `elegirPolitica`. Escribe las MISMAS reglas que cobran, por las rutas de siempre (`POST /admin/finanzas/politicas` y `…/cerrar`): crea la nueva y después cierra la anterior (nunca queda un hueco). Ver: `dinero.ver`; cambiar: `dinero.configurar`.
+- **Servicios:** moto y envíos comparten número (`ride`); carro y camiones también (`car`); comercios es `food`/`restaurante`.
+- **General fijo de comercios:** una regla del país SIN ciudad con prioridad `PRIORIDAD_COMISION_GENERAL_FIJA` (90) es el porcentaje de todas las ciudades sin regla propia (`comisionesFijasPorZona`). Sin ella, la regla del país solo enciende el cobro y rige 10/13. «Volver a la automática» cierra solo la fija.
+- **Cómo comprobar:** `apps/servidor/src/comisionesCiudad.test.ts` (en rojo comprobado sin el general fijo en el servidor) y `apps/panel/src/panel/SuperComisiones.test.tsx`. Capturas de la ayuda: `scripts/recorrido/capturas-comisiones-ciudad.mjs`.
+- **Qué NO tocar:** la pantalla nunca enciende un cobro en un país sin reglas de prepago con revisión legal (la regla nueva hereda esa nota; sin ella no hay casilla). No crear otra tabla ni otra ruta para porcentajes. No usar la prioridad 90 para otra cosa en comercios.
+
 ## C-COMISION-ZONA-FIJA · en El Vigía, Aragua y Carabobo todo cobra 15 % desde el primer día (9 dic 2026, orden de Richard por Gerencia) — Venezuela
 
 - **Qué pidió Richard:** en El Vigía (VE-MER-ELVIGIA), Aragua (VE-ARA-MARACAY) y Carabobo (VE-CAR-VALENCIA) TODOS los servicios cobran 15 %: moto, carro, carga, envíos y todo comercio (restaurantes, tiendas, ferreterías), sin el 10 % de los tres primeros meses ni el 13 % después. Guayana, Upata y Tucaní siguen en 10 %.
