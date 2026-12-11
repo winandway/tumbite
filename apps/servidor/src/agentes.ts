@@ -13,7 +13,7 @@ import { notificar } from './notificaciones';
 import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
-import { fondoBsDelGerente } from './fondoBsGerente';
+import { avisarFondoBsBajo, fondoBsDelGerente } from './fondoBsGerente';
 import { ErrorDatos } from './validar';
 import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 import { esCorreoInterno } from './agentesEntrada';
@@ -428,6 +428,8 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     fondo,
     fondoBajo: fondo <= Number(a.aviso_fondo),
     fondoBs: bs ? { disponible: bs.disponible, bajo: bs.bajo, enRevision: bs.enRevision } : null,
+    // C-COBRO-BS-SIN-DOLARES: se paga con el fondo de la moneda en que paga la ciudad.
+    hayFondo: bs ? bs.disponible > 0 : fondo > 0,
     deuda: Number(f?.deuda ?? 0),
     pagadoHoy: Number(f?.pagado_hoy ?? 0),
     vendidoHoy: Number(f?.vendido_hoy ?? 0),
@@ -514,7 +516,11 @@ export async function buscarCobro(db: D1Database, a: Agente, escrito: string, ip
   if (Number(a.codigos_fallidos) > 0)
     await db.prepare('UPDATE agentes SET codigos_fallidos = 0 WHERE id = ?').bind(a.id).run();
   await anotarAccion(db, a.id, 'codigo_visto', f.id, '', ip);
-  const fondo = await saldoAgente(db, a.id, 'fondo');
+  // C-COBRO-BS-SIN-DOLARES: la misma cuenta que hace `pagarCobro`.
+  const alcanzaFondo =
+    f.paga_en === 'VES'
+      ? (await fondoBsDelGerente(db, a.id)).disponible >= Number(f.ref_monto ?? 0)
+      : (await saldoAgente(db, a.id, 'fondo')) >= Number(f.monto);
   return {
     id: f.id,
     monto: Number(f.monto),
@@ -525,7 +531,7 @@ export async function buscarCobro(db: D1Database, a: Agente, escrito: string, ip
     refMonto: f.ref_monto == null ? null : Number(f.ref_monto),
     expiraEn: f.expira_en,
     conductor: { nombre: f.nombre, telefonoFinal: finalDe(f.telefono), conFoto: Boolean(f.selfie) },
-    alcanzaFondo: fondo >= Number(f.monto),
+    alcanzaFondo,
     pasaTope: Number(f.monto) > Number(a.tope_pago),
   };
 }
@@ -653,7 +659,8 @@ export async function pagarCobro(
           },
     ).catch((e: unknown) => console.error('agente: aviso de pago', e));
   }
-  await avisarFondoBajo(env, db, a.id).catch((e: unknown) =>
+  // C-COBRO-BS-SIN-DOLARES: se avisa del fondo del que salió el pago.
+  await (enBs ? avisarFondoBsBajo(db, a.id) : avisarFondoBajo(env, db, a.id)).catch((e: unknown) =>
     console.error('agente: aviso de fondo bajo', e),
   );
   return recibo;
@@ -680,6 +687,7 @@ async function reciboPago(db: D1Database, agenteId: string, cobroId: string) {
       nombre: string;
     }>();
   if (!f) return null;
+  const enBs = f.paga_en === 'VES';
   return {
     tipo: 'pago' as const,
     numero: numeroRecibo(f.id),
@@ -690,7 +698,9 @@ async function reciboPago(db: D1Database, agenteId: string, cobroId: string) {
     refMonto: f.ref_monto == null ? null : Number(f.ref_monto),
     cuando: f.pagado_en,
     conductor: f.nombre,
-    fondo: await saldoAgente(db, agenteId, 'fondo'),
+    // Lo que queda, en la caja de la que salió el pago.
+    fondo: enBs ? null : await saldoAgente(db, agenteId, 'fondo'),
+    fondoBs: enBs ? (await fondoBsDelGerente(db, agenteId)).disponible : null,
   };
 }
 
@@ -1237,6 +1247,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNAS_AGENTE}, (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) AS con_clave, a.creado_en, z.nombre AS ciudad,
+         (SELECT c.paga_en FROM agentes_ciudad c WHERE c.zona_id = a.zona_id) AS paga_en,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo') AS fondo,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'deuda') AS deuda,
          (SELECT COALESCE(SUM(monto), 0) FROM agente_libro WHERE agente_id = a.id AND cuenta = 'fondo' AND monto > 0 AND concepto NOT IN ('pago_desde_fondo_bs', 'venta_prepagada_anulada')) AS fondo_recibido,
@@ -1274,7 +1285,8 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
     lng: a.lng == null ? null : Number(a.lng),
     avisoFondo: Number(a.aviso_fondo),
     fondo: Number(a.fondo),
-    fondoBajo: Number(a.fondo) <= Number(a.aviso_fondo),
+    // Donde se paga en bolívares los dólares no son para pagar: su fondo bajo es el de bolívares.
+    fondoBajo: a.paga_en !== 'VES' && Number(a.fondo) <= Number(a.aviso_fondo),
     deuda: Number(a.deuda),
     fondoRecibido: Number(a.fondo_recibido),
     pagado: Number(a.pagado),

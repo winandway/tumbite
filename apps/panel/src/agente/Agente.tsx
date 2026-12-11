@@ -118,7 +118,8 @@ type Recibo = {
   refMonto: number | null;
   cuando: string;
   conductor: string;
-  fondo?: number;
+  fondo?: number | null;
+  fondoBs?: number | null;
   saldoConductor?: number;
   deuda?: number;
 };
@@ -834,7 +835,8 @@ function Inicio({
   promo: EstadoPromo | null;
   equipo: VistaEquipo | null;
 }) {
-  const sinFondo = yo.fondo <= 0;
+  // C-COBRO-BS-SIN-DOLARES: donde se paga en bolívares manda el fondo en bolívares.
+  const sinFondo = yo.fondoBs ? yo.fondoBs.disponible <= 0 : yo.fondo <= 0;
   return (
     <section data-testid="agente-inicio">
       <TarjetaEnVivo
@@ -851,6 +853,11 @@ function Inicio({
       {yo.pagosBloqueados ? (
         <p className="agente-aviso peligro" role="alert">
           {t.bloqueado}
+        </p>
+      ) : null}
+      {sinFondo && yo.servicioActivo && !yo.pagosBloqueados ? (
+        <p className="agente-aviso" role="status" data-testid="agente-sin-fondo">
+          {t.sinFondo}
         </p>
       ) : null}
       <div className="agente-trabajos">
@@ -1583,6 +1590,12 @@ function VerRecibo({
           <div>
             <dt>{t.fondoQueda}</dt>
             <dd>{dinero(r.fondo)}</dd>
+          </div>
+        ) : null}
+        {r.fondoBs != null ? (
+          <div>
+            <dt>{t.fondoQueda}</dt>
+            <dd>{formatearMonto(r.fondoBs, 'VES', idioma)}</dd>
           </div>
         ) : null}
         {r.saldoConductor != null ? (

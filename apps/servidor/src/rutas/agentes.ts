@@ -233,6 +233,7 @@ function reciboPara<T extends Record<string, unknown> | null>(a: QuienOpera, r: 
   if (!r || !a.operador) return r;
   const copia: Record<string, unknown> = { ...r };
   delete copia.fondo;
+  delete copia.fondoBs;
   delete copia.deuda;
   return copia as T;
 }
@@ -675,7 +676,7 @@ agentes.get('/agent/me', async (c) => {
         ventaMinima: r.ventaMinima,
         pagosBloqueados: r.pagosBloqueados,
       },
-      r.fondo > 0,
+      r.hayFondo,
     ),
   });
 });
