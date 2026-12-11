@@ -172,6 +172,18 @@ CREATE TABLE IF NOT EXISTS sesiones (
   actua_como TEXT
 );
 CREATE INDEX IF NOT EXISTS sesiones_usuario ON sesiones(usuario_id);
+-- C-BASE-POR-PAIS (9 dic 2026): directorio CENTRAL de cuentas. Solo se llena en la base central: en qué
+-- celda (estado o país) vive cada cuenta creada en una celda, para entrar sin sesión con su correo o
+-- su celular. Sin llave a usuarios: la cuenta vive en la base de su celda. Sin fila = vive en la central.
+CREATE TABLE IF NOT EXISTS directorio_cuentas (
+  usuario_id TEXT PRIMARY KEY,
+  celda TEXT NOT NULL,
+  correo TEXT NOT NULL COLLATE NOCASE,
+  telefono TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS directorio_cuentas_correo ON directorio_cuentas(correo);
+CREATE INDEX IF NOT EXISTS directorio_cuentas_telefono ON directorio_cuentas(telefono) WHERE telefono IS NOT NULL;
 -- C-PUENTE-PANEL (2 nov 2026): código de un solo uso para abrir el panel dentro de la app con la sesión.
 CREATE TABLE IF NOT EXISTS puentes_sesion (
   id TEXT PRIMARY KEY,

@@ -22,7 +22,10 @@ it('banco de visitante contra el modelo real', { timeout: 900_000 }, async () =>
   const m = mundo({
     YAD_TOKEN: 'tok',
     ADMIN_CORREOS: 'equipo@windoce.com',
-    GEMINI_API_KEY: readFileSync(join(homedir(), '.config/tumbite/gemini-api-key'), 'utf8').trim(),
+    DEEPSEEK_API_KEY: readFileSync(
+      join(homedir(), '.config/tumbite/deepseek-api-key'),
+      'utf8',
+    ).trim(),
   });
   const filas: string[] = [];
   let n = 0;

@@ -74,6 +74,8 @@ jobs:
           STRIPE_PUBLISHABLE_KEY_PRUEBA: ${{ secrets.STRIPE_PUBLISHABLE_KEY_PRUEBA }}
           # C-STRIPE-AVISOS-PODA: para saber qué ramas ya están enteras en main (poda de avisos).
           GH_TOKEN: ${{ github.token }}
+          # C-BASE-POR-PAIS: con «si», la vista previa abre también la celda de EE. UU. (<nombre>-us).
+          VISTA_PREVIA_CELDAS: ${{ vars.VISTA_PREVIA_CELDAS }}
         run: node scripts/vista-previa/vista-previa.mjs abrir "${{ github.ref_name }}"
       - name: Semáforo — la vista previa sirve esta versión y responde 200
         env:

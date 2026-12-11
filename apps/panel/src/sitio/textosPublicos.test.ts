@@ -114,6 +114,7 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
       'apps/panel/src/sitio/docs/sinonimos.ts',
       'apps/servidor/src/camila/papeles.ts',
       'apps/servidor/src/camila/herramientas.ts',
+      'apps/servidor/src/camila/frecuentes.ts',
     ];
     const prohibido =
       /mototaxistas?|\btaxistas?\b|\bconductor(es)? de (moto|carro)\b|\bmoto drivers?\b|\btaxi drivers?\b/i;

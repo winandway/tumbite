@@ -20,6 +20,9 @@ const RECLAMOS: readonly RegExp[] = [
   /\b(devuelvan|devuelveme|devuelvanme|regresenme|reintegr\w+|reembols\w+) .{0,40}\b(dinero|plata|pago|saldo|cobro)\b/,
   /\bquiero (mi |un |el )?(reembolso|devolucion|reintegro)\b/,
   /\bno me (han pagado|pagaron|pagan|llego (el|mi) pago|llego (el|mi) dinero)\b/,
+  // Tiene el monto en la app y no lo puede sacar.
+  /\b(aparece|tengo)\b.{0,60}\bno (lo |la )?puedo (pasar|retirar|sacar|cobrar)\b/,
+  /\bretir\w+\b.{0,50}\bno (estan?|esta) disponibles?\b/,
   // Inglés.
   /\b(topped up|paid|sent|transferred|deposited)\b.{0,90}\b(not|n t|never) (show|there|appear|arriv|reflect|credit)/,
   /\b(charged|billed)\b.{0,40}\b(twice|double|too much|extra|more than|wrong)/,

@@ -37,7 +37,7 @@ async function escenario() {
   const m = mundo({
     BUCKET: almacen.bucket,
     ADMIN_CORREOS: 'equipo@windoce.com',
-    GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234',
+    DEEPSEEK_API_KEY: 'llave-de-prueba-de-gemini-1234',
   });
   const cliente = await m.cuenta('cliente', 'Paula Persona');
   const decir = (texto: string, token = cliente.token, canal: 'web' | 'app' = 'app') =>

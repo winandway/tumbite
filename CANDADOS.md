@@ -15,6 +15,19 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** como cliente de Guayana, «no recibí mi regalo» en el chat de Camila → «terminó el 8 de diciembre de 2026 a las 16:17». Un ticket así desde la app queda cerrado con la nota «Respondió Camila».
 - **Qué NO tocar:** no escribir cifras ni fechas por ciudad en los textos de Camila (salen de `saldo_reglas_regalo`, `campana_cupos` y `config`); no contestar esto a conductores ni comercios; no prometer el regalo en «revisar»; Camila y la entrega leen el corte de la misma pieza.
 
+## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
+
+- **Qué pidió Richard (por Gerencia):** preparar Divoox para un millón de usuarios separando la base por país. Ficha: `docs/investigaciones-rea/2026-12-09-base-por-pais.md`.
+- **Cómo quedó (fase 0):** celdas completas, como AWS, DoorDash y GitLab: cada país con celda tiene SU base con el esquema entero. La única pieza que elige la base es `apps/servidor/src/celdas.ts`, en la entrada del Worker (`index.ts` exporta `crearEntrada(app)`): por cada petición mira el país (prefijo del token «us.…» → subdominio `us.divoox.com` → cabecera `x-divoox-celda` solo en pruebas, la computadora y las vistas previas) y le pasa a la app una COPIA del env con `DB` = la base de su país y `CELDA` = el país. Las 1.372 llamadas a `base(c)` no cambian.
+- **Celdas hoy (fase 1, 9 dic, por estado):** `US → DB_US`, `VE-MER → DB_VE_MERIDA`, `VE-BOL → DB_VE_BOLIVAR`, `VE-ARA → DB_VE_ARAGUA`, `VE-CAR → DB_VE_CARABOBO`. La zona decide la celda (`celdaDeZona`). La principal (`DB`) es la central (directorio `directorio_cuentas`, equipo, configuración) y la celda heredada de lo que aún no tiene base. Con sesión manda SOLO el token (sin prefijo = central); sin sesión: subdominio → `x-divoox-zona` → cabecera de pruebas; entrar sin sesión busca la celda en el directorio, solo con alguna celda encendida. Al borrar la cuenta se borra su fila del directorio.
+- **Interruptor:** variable `CELDAS_ENCENDIDAS` (`US`). Sin ella, producción queda IDÉNTICA. Encendida y sin su base conectada: 503 y la app no corre (nunca un país en la base de otro). Volver atrás: quitar el país de la variable.
+- **Sesión:** la abierta en una celda lleva su prefijo (`abrirSesion` en `rutas/cuentas.ts`, `prefijoDeSesion`); los tokens viejos no llevan punto (base64url) y van a la principal.
+- **Estado por celda:** la migración del esquema (`asegurarEsquema`, `estadosEsquema`), la reparación de países (`estadosReparacion`) y la marca confirmada de la vista previa (`confirmadas`) van por celda. Antes eran una marca por proceso: la segunda base nunca habría creado sus tablas.
+- **Vista previa:** con la variable de GitHub `VISTA_PREVIA_CELDAS=si`, el guion abre también `divoox-preview-<rama>-us` (conectada como `DB_US`, con su marca, borrada con la rama). Apagado por defecto. La celda exige su propia marca (`<nombre>-us`).
+- **Pruebas:** `apps/servidor/src/celdas.test.ts` (en ROJO quitando cada pieza: la celda en `asegurarEsquema`, la celda en la reparación, el prefijo de la sesión, la marca por base y el 503) y `apps/servidor/src/vistaPreviaGuion.test.ts` («C-BASE-POR-PAIS»).
+- **Falta (fases 1 a 4 de la ficha):** crear `DB_US` en pruebas y producción (lo pide Gerencia a Richard), directorio global de cuentas, respaldo y salud por celda, superadmin que lee las celdas, cachés en memoria por celda. Producción NO se enciende antes de la fase 2.
+- **No tocar:** nunca mutar `env` (lo comparten las peticiones del proceso: siempre una copia); nunca aceptar la cabecera de celda en producción; nunca caer a la base principal cuando la celda está encendida y su base falta; nunca una marca de estado por proceso para algo que es de cada base.
+
 ## C-OPERACIONES-DESDE-SUPERADMIN · el equipo de Divoox agrega Gerentes de Operaciones desde la ficha del Gerente de Zona, sin depender de él (10 dic 2026, orden de Richard) — todos los países · servidor y superadmin
 
 - **Qué faltaba:** solo el Gerente de Zona podía agregar a sus Gerentes de Operaciones (desde su panel, con su PIN). Si el Gerente no entraba, nadie podía dar de alta a quien opera su zona; la ficha del superadmin solo miraba.
@@ -10754,3 +10767,19 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** la vuelta del reloj las devuelve a la fila UNA sola vez (marca `bienvenida_rescate_8dic` en `config`): clientes reales de esas dos ciudades creados entre el 8 y el 10 dic, con el celular confirmado y sin bienvenida. La entrega usa las mismas llaves y el mismo cupo de siempre. Nada a mano.
 - **Prueba:** `apps/servidor/src/regaloAnuncio.test.ts`.
 - **Qué NO tocar:** no borrar la marca (volvería a barrer).
+
+## C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
+
+- **Qué se rompió.** Se repasaron todas las conversaciones reales. (1) Varios mensajes cortos seguidos por WhatsApp recibían una respuesta cada uno, con el mismo traspaso al equipo repetido. (2) Sin IA (el proveedor respondió 402 por saldo prepago agotado) o sin permiso de IA, lo más preguntado caía en el menú genérico. (3) A un conductor se le contestaban los pasos de pedir un viaje o el regalo de clientes. (4) Las respuestas automáticas de otros negocios abrían casos de soporte y recibían «seguimos pendientes de tu caso». (5) El modelo decía que había avisado o que iba a escribir después, y ninguna herramienta lo hacía.
+- **Qué se hizo.** `camila/frecuentes.ts` (respuestas desde el código, solo con hechos de la app; las prendas y distintivos los confirma el equipo), `camila/rafaga.ts` (por WhatsApp espera 8 s y contesta una vez todo junto; no manda dos veces lo mismo; `CAMILA_RAFAGA_MS` cambia la espera), silencio y sin caso para stickers, reacciones, caritas y respuestas automáticas, `guiasPara` sin guías de pasajero para el conductor, regalo según el papel y filtro de promesas en `cuidarTono`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/frecuentes.test.ts` (visto en rojo quitando cada arreglo).
+- **Qué NO tocar.** No quitar la espera de la ráfaga. Sin permiso de IA no se llama al proveedor: lo frecuente sale del código. No escribir en una respuesta fija nada que no esté en la app. Los ejemplos de las pruebas son inventados: el repositorio es público.
+- **Aviso.** La salud muestra `camila: atrasado` cuando el proveedor de IA falla; el saldo es prepago y lo recarga solo Richard.
+
+## C-CAMILA-DEEPSEEK (10 dic 2026, orden de Richard) — todos los países · servidor
+
+- **Qué se rompió.** El saldo prepago de Gemini se agotó (402) y Camila quedó en el menú genérico. Richard no lo recarga: el texto de Camila (y «Mejorar redacción» de los tickets, que usa su mismo modelo) pasa a DeepSeek V4.1 Flash.
+- **Qué se hizo.** `camila/modelo.ts` llama a `deepseek-flash` sin razonamiento, con la variable secreta `DEEPSEEK_API_KEY`. Mismos topes (C-CAMILA-TOPE), con precios de hora pico: 0,30 de entrada y 1,20 de salida por millón. Las capturas NO se mandan al proveedor. La privacidad y el permiso del chat dicen que el proveedor puede guardar el texto en China.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/modelo.test.ts`. Sin la variable, Camila contesta sin IA.
+- **Qué NO tocar.** La verificación de cédulas, rostros, placas y vehículos (`verificacionIa.ts`) y la lectura de catálogo siguen en Gemini: no se pasan a otro proveedor sin decisión de Richard. No mandar imágenes a DeepSeek. Con Gemini sin saldo esos papeles quedan «sin IA» y los revisa una persona.
+- **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.

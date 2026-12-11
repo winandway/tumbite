@@ -313,7 +313,7 @@ const PERMISO_IA_CHAT = {
   es: {
     titulo: 'Antes de escribirnos: tu permiso',
     texto:
-      'Para responderte más rápido, lo que escribas aquí y las capturas que adjuntes se procesan con un servicio de inteligencia artificial de un proveedor externo, por encargo nuestro y solo para atenderte. Puedes decir que no.',
+      'Para responderte más rápido, lo que escribas aquí y las capturas que adjuntes se procesan con un servicio de inteligencia artificial de un proveedor externo, por encargo nuestro y para atenderte. Ese proveedor puede guardarlo fuera de tu país, incluida China. Puedes decir que no.',
     si: 'Sí, doy mi permiso',
     no: 'No, que me atienda una persona',
     nota: 'Si eliges que no, nada de lo que escribas se envía a ese servicio: tu mensaje llega a nuestro equipo y una persona te responde aquí mismo. Puedes cambiarlo cuando quieras en Ajustes.',
@@ -330,7 +330,7 @@ const PERMISO_IA_CHAT = {
   en: {
     titulo: 'Before you write to us: your permission',
     texto:
-      'To answer you faster, what you write here and the screenshots you attach are processed with an artificial intelligence service from an outside provider, on our behalf and only to help you. You can say no.',
+      'To answer you faster, what you write here and the screenshots you attach are processed with an artificial intelligence service from an outside provider, on our behalf, to help you. That provider may store it outside your country, including in China. You can say no.',
     si: 'Yes, I give my permission',
     no: 'No, have a person help me',
     nota: 'If you choose no, nothing you write is sent to that service: your message goes to our team and a person replies right here. You can change this anytime in Settings.',

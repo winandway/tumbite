@@ -3,7 +3,7 @@ import { hoy, topeEnMicro } from './modelo';
 
 /**
  * Pieza «camila» del canario (C-CAMILA-TOPE): «tope» si hoy llegó al tope de IA (sigue contestando
- * sin IA; no es un fallo), «atrasado» si el modelo de IA falló en la última hora (Gemini caído, modelo
+ * sin IA; no es un fallo), «atrasado» si el modelo de IA falló en la última hora (proveedor caído, modelo
  * retirado o sin saldo: Camila sigue contestando sin IA, por eso no es «error» ni tumba la salud),
  * «error» si el gasto pasó el tope en más de un 10 % o si dio más regalos de arranque que su tope del
  * día (no debe pasar nunca), «ok» en lo demás.
