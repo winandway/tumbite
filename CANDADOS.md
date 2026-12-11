@@ -35,6 +35,19 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** como cliente de Guayana, «no recibí mi regalo» en el chat de Camila → «terminó el 8 de diciembre de 2026 a las 16:17». Un ticket así desde la app queda cerrado con la nota «Respondió Camila».
 - **Qué NO tocar:** no escribir cifras ni fechas por ciudad en los textos de Camila (salen de `saldo_reglas_regalo`, `campana_cupos` y `config`); no contestar esto a conductores ni comercios; no prometer el regalo en «revisar»; Camila y la entrega leen el corte de la misma pieza.
 
+## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
+
+- **Qué pidió Richard (por Gerencia):** preparar Divoox para un millón de usuarios separando la base por país. Ficha: `docs/investigaciones-rea/2026-12-09-base-por-pais.md`.
+- **Cómo quedó (fase 0):** celdas completas, como AWS, DoorDash y GitLab: cada país con celda tiene SU base con el esquema entero. La única pieza que elige la base es `apps/servidor/src/celdas.ts`, en la entrada del Worker (`index.ts` exporta `crearEntrada(app)`): por cada petición mira el país (prefijo del token «us.…» → subdominio `us.divoox.com` → cabecera `x-divoox-celda` solo en pruebas, la computadora y las vistas previas) y le pasa a la app una COPIA del env con `DB` = la base de su país y `CELDA` = el país. Las 1.372 llamadas a `base(c)` no cambian.
+- **Celdas hoy (fase 1, 9 dic, por estado):** `US → DB_US`, `VE-MER → DB_VE_MERIDA`, `VE-BOL → DB_VE_BOLIVAR`, `VE-ARA → DB_VE_ARAGUA`, `VE-CAR → DB_VE_CARABOBO`. La zona decide la celda (`celdaDeZona`). La principal (`DB`) es la central (directorio `directorio_cuentas`, equipo, configuración) y la celda heredada de lo que aún no tiene base. Con sesión manda SOLO el token (sin prefijo = central); sin sesión: subdominio → `x-divoox-zona` → cabecera de pruebas; entrar sin sesión busca la celda en el directorio, solo con alguna celda encendida. Al borrar la cuenta se borra su fila del directorio.
+- **Interruptor:** variable `CELDAS_ENCENDIDAS` (`US`). Sin ella, producción queda IDÉNTICA. Encendida y sin su base conectada: 503 y la app no corre (nunca un país en la base de otro). Volver atrás: quitar el país de la variable.
+- **Sesión:** la abierta en una celda lleva su prefijo (`abrirSesion` en `rutas/cuentas.ts`, `prefijoDeSesion`); los tokens viejos no llevan punto (base64url) y van a la principal.
+- **Estado por celda:** la migración del esquema (`asegurarEsquema`, `estadosEsquema`), la reparación de países (`estadosReparacion`) y la marca confirmada de la vista previa (`confirmadas`) van por celda. Antes eran una marca por proceso: la segunda base nunca habría creado sus tablas.
+- **Vista previa:** con la variable de GitHub `VISTA_PREVIA_CELDAS=si`, el guion abre también `divoox-preview-<rama>-us` (conectada como `DB_US`, con su marca, borrada con la rama). Apagado por defecto. La celda exige su propia marca (`<nombre>-us`).
+- **Pruebas:** `apps/servidor/src/celdas.test.ts` (en ROJO quitando cada pieza: la celda en `asegurarEsquema`, la celda en la reparación, el prefijo de la sesión, la marca por base y el 503) y `apps/servidor/src/vistaPreviaGuion.test.ts` («C-BASE-POR-PAIS»).
+- **Falta (fases 1 a 4 de la ficha):** crear `DB_US` en pruebas y producción (lo pide Gerencia a Richard), directorio global de cuentas, respaldo y salud por celda, superadmin que lee las celdas, cachés en memoria por celda. Producción NO se enciende antes de la fase 2.
+- **No tocar:** nunca mutar `env` (lo comparten las peticiones del proceso: siempre una copia); nunca aceptar la cabecera de celda en producción; nunca caer a la base principal cuando la celda está encendida y su base falta; nunca una marca de estado por proceso para algo que es de cada base.
+
 ## C-OPERACIONES-DESDE-SUPERADMIN · el equipo de Divoox agrega Gerentes de Operaciones desde la ficha del Gerente de Zona, sin depender de él (10 dic 2026, orden de Richard) — todos los países · servidor y superadmin
 
 - **Qué faltaba:** solo el Gerente de Zona podía agregar a sus Gerentes de Operaciones (desde su panel, con su PIN). Si el Gerente no entraba, nadie podía dar de alta a quien opera su zona; la ficha del superadmin solo miraba.
@@ -10824,6 +10837,22 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Quién revisa:** solo el equipo (superadmin con `kyc.decidir`). El Gerente de Zona no revisa verificaciones hoy, así que tampoco esto.
 - **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
 - **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.
+
+## C-REGALO-ANUNCIO-VIVO · se anuncia el regalo que está encendido, no uno escrito a mano (10 dic 2026, Richard) — todos los países
+
+- **Qué pidió:** 2 US$ a las primeras 500 cuentas nuevas de clientes en Valencia y en Maracay, y nada en las demás ciudades. Ya quedó encendido en producción con las reglas por zona y sin corte general.
+- **Qué se habría roto:** sin corte general, la portada, los videos y las condiciones volvían a anunciar los 5 US$ en todas partes.
+- **Cómo funciona:** `bienvenidasAbiertas` (reglas de bienvenida encendidas, con lugar en el cupo y sin corte) es la única fuente de `/datos/publico.bienvenidaCiudades` (portada y condiciones) y de lo que dice Camila. La campaña de 5 US$ solo sale si alguna ciudad regala de verdad 5 US$. La app ya muestra el monto de la regla.
+- **Para cambiar ciudades o montos:** solo las reglas en Dinero → Regalos. Ningún texto se toca.
+- **Prueba:** `apps/servidor/src/regaloAnuncio.test.ts`, `apps/panel/src/sitio/regaloCiudad.test.tsx` y `scripts/staging/probar-bienvenida-ciudad.mjs` (vista previa).
+- **Qué NO tocar:** no escribir montos ni ciudades del regalo en los textos. Un corte general vacío NO significa «hay regalo de 5 US$».
+
+## C-REGALO-RESCATE-8DIC · quien confirmó el celular con el corte puesto recibe su bienvenida (10 dic 2026) — Venezuela
+
+- **Qué se rompió:** al confirmar con el corte general puesto, la cuenta salía de la fila de pendientes. Al reabrir Valencia y Maracay, esas cuentas quedaban fuera para siempre (el 10 dic: dos de Valencia).
+- **Qué se hizo:** la vuelta del reloj las devuelve a la fila UNA sola vez (marca `bienvenida_rescate_8dic` en `config`): clientes reales de esas dos ciudades creados entre el 8 y el 10 dic, con el celular confirmado y sin bienvenida. La entrega usa las mismas llaves y el mismo cupo de siempre. Nada a mano.
+- **Prueba:** `apps/servidor/src/regaloAnuncio.test.ts`.
+- **Qué NO tocar:** no borrar la marca (volvería a barrer).
 
 ## C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
 

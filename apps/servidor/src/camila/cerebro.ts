@@ -1,4 +1,4 @@
-import { FIN_BONO_BIENVENIDA_SQL } from '@tumbite/compartido';
+import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
@@ -26,7 +26,7 @@ import {
   respuestaDeRedes,
 } from './redes';
 import { noLeLlegaElCodigo, respuestaCodigoNoLlega } from './codigoNoLlega';
-import { ciudadesConBienvenidaAbierta } from '../bienvenidaZona';
+import { type BienvenidaAbierta, bienvenidasAbiertas } from '../bienvenidaZona';
 import {
   estadoRegaloCliente,
   nombreDeCuenta,
@@ -213,8 +213,20 @@ export function regaloDeBienvenidaHoy(
   ahora: Date = new Date(),
   fin: string | null = FIN_BONO_BIENVENIDA_SQL,
   /** C-CAMILA-REGALO-CLIENTE: las ciudades con la bienvenida encendida (solo cuenta sin corte vigente). */
-  abiertas: readonly string[] = [],
+  /** C-REGALO-ANUNCIO-VIVO: las ciudades abiertas hoy; sin pasarla, no se sabe cuáles son. */
+  abiertas?: readonly BienvenidaAbierta[],
 ): string {
+  if (abiertas?.length)
+    return `- Regalo de bienvenida de los CLIENTES hoy: ${abiertas
+      .map(
+        (a) =>
+          `en ${a.ciudad}, las primeras ${a.personas} cuentas nuevas reciben ${formatearMonto(a.monto, a.moneda, 'es')} de Saldo Divoox al confirmar su celular, hasta agotar existencias`,
+      )
+      .join(
+        '; ',
+      )}. Solo en esas ciudades: en cualquier otra no hay regalo y no lo prometas. El regalo anterior de 5 US$ ya terminó. El regalo de arranque de los conductores es aparte.`;
+  if (!fin && abiertas)
+    return '- Regalo de bienvenida de los CLIENTES: hoy ninguna ciudad lo tiene abierto. No lo prometas ni des montos. El regalo de arranque de los conductores es aparte.';
   if (!fin)
     return '- Regalo de bienvenida: las cuentas nuevas de clientes reciben un regalo de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. No des montos ni fechas.';
   const cuando = new Date(`${fin.replace(' ', 'T')}Z`);
@@ -232,15 +244,11 @@ export function regaloDeBienvenidaHoy(
   });
   return ahora.getTime() < cuando.getTime()
     ? `- Regalo de bienvenida: hasta el ${dia} (${hora}, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.`
-    : `- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el ${dia} a las ${hora}, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.${
-        abiertas.length
-          ? ` EXCEPCIÓN: en ${abiertas.join(', ')} el regalo de bienvenida de clientes SIGUE abierto para las primeras cuentas nuevas, hasta agotar existencias (no des la cantidad).`
-          : ''
-      }`;
+    : `- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el ${dia} a las ${hora}, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.`;
 }
 
 export const REGALO_PARA_CONDUCTOR =
-  '- El regalo de 5 US$ para cuentas nuevas es SOLO de clientes. Con un conductor, «el regalo» o «los 5» es su regalo de arranque de conductor: usa dar_regalo_arranque o explícale que se ve en su saldo cuando le corresponde. Nunca le contestes con el de clientes.';
+  '- El regalo de bienvenida para cuentas nuevas es SOLO de clientes. Con un conductor, «el regalo» o «los 5» es su regalo de arranque de conductor: usa dar_regalo_arranque o explícale que se ve en su saldo cuando le corresponde. Nunca le contestes con el de clientes.';
 
 export function instrucciones(
   idioma: IdiomaCamila,
@@ -552,7 +560,7 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   const bono = regaloDeBienvenidaHoy(
     new Date(),
     (await corteBono(c.db, 'clientes')).fin,
-    await ciudadesConBienvenidaAbierta(c.db),
+    await bienvenidasAbiertas(c.db),
   );
   for (let vuelta = 0; vuelta < LLAMADAS_POR_MENSAJE; vuelta++) {
     const r = await preguntarAlModelo(c.env, c.db, tope, {

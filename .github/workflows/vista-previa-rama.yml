@@ -109,6 +109,12 @@ jobs:
           URL_PRUEBAS: ${{ steps.vp.outputs.url }}
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
         run: node scripts/staging/probar-regalo-viaje-real.mjs
+      - name: Bienvenida de 2 US$ en Valencia y Maracay de punta a punta (C-REGALO-ANUNCIO-VIVO)
+        if: ${{ !cancelled() }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+        run: node scripts/staging/probar-bienvenida-ciudad.mjs
       - name: Comida en Venezuela de punta a punta (El Vigía, efectivo, pago móvil, sin saldo, cancelación)
         if: ${{ !cancelled() }}
         env:

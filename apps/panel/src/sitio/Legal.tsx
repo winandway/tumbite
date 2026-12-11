@@ -1,6 +1,6 @@
 import { type Idioma, FIN_BONO_BIENVENIDA_SQL, bonoBienvenidaVigente } from '@tumbite/compartido';
-import { FIN_BONO_LEGAL, type DocumentoLegal } from './legales';
-import { useFinBono } from './finBonoWeb';
+import { CIUDAD_BONO_LEGAL, FIN_BONO_LEGAL, type DocumentoLegal } from './legales';
+import { fraseCiudadConRegalo, useCiudadesConRegalo, useFinBono } from './finBonoWeb';
 import { Enlace } from '../Enlace';
 
 /**
@@ -24,8 +24,8 @@ export function textoFinBono(idioma: Idioma, fin: string | null, ahora = new Dat
   });
   const sigue = bonoBienvenidaVigente(ahora, fin);
   return idioma === 'en'
-    ? `The welcome gift ${sigue ? 'ends' : 'ended'} on ${fecha}, Venezuela time: accounts created from that moment on no longer receive it.`
-    : `El regalo de bienvenida ${sigue ? 'termina' : 'terminó'} el ${fecha}, hora de Venezuela: las cuentas creadas desde ese momento ya no lo reciben.`;
+    ? `The $5 welcome gift ${sigue ? 'ends' : 'ended'} on ${fecha}, Venezuela time: accounts created from that moment on no longer receive it.`
+    : `El regalo de bienvenida de 5 US$ ${sigue ? 'termina' : 'terminó'} el ${fecha}, hora de Venezuela: las cuentas creadas desde ese momento ya no lo reciben.`;
 }
 
 export function Legal({
@@ -38,10 +38,24 @@ export function Legal({
   idioma?: Idioma;
 }) {
   const fin = useFinBono();
+  const conRegalo = useCiudadesConRegalo();
+  const porCiudad = conRegalo
+    .map((c) => {
+      const frase = fraseCiudadConRegalo(c, idioma);
+      return idioma === 'en'
+        ? `${frase} Only in ${c.ciudad}, for new accounts, one per person, phone number and device. It expires ${c.vigenciaDias} days after you receive it.`
+        : `${frase} Solo en ${c.ciudad}, para cuentas nuevas, uno por persona, número y teléfono. Vence a los ${c.vigenciaDias} días de recibirlo.`;
+    })
+    .join(' ');
+  const hoy = porCiudad
+    ? `${idioma === 'en' ? 'Welcome gift in effect today:' : 'Regalo de bienvenida vigente hoy:'} ${porCiudad}`
+    : '';
   const parrafo = (p: string) =>
     p === FIN_BONO_LEGAL
       ? textoFinBono(idioma, fin === undefined ? FIN_BONO_BIENVENIDA_SQL : fin)
-      : p;
+      : p === CIUDAD_BONO_LEGAL
+        ? hoy
+        : p;
   return (
     <main className="legal">
       <Enlace a="/">{volver}</Enlace>
@@ -60,9 +74,7 @@ export function Legal({
         // El id permite enlazar directo a una sección (Google pide resaltar la de borrar datos).
         <section key={s.titulo} id={s.id}>
           <h2>{s.titulo}</h2>
-          {s.parrafos.map((p) => (
-            <p key={p}>{parrafo(p)}</p>
-          ))}
+          {s.parrafos.map((p) => (parrafo(p) ? <p key={p}>{parrafo(p)}</p> : null))}
         </section>
       ))}
     </main>
