@@ -10725,3 +10725,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/modelo.test.ts`. Sin la variable, Camila contesta sin IA.
 - **Qué NO tocar.** La verificación de cédulas, rostros, placas y vehículos (`verificacionIa.ts`) y la lectura de catálogo siguen en Gemini: no se pasan a otro proveedor sin decisión de Richard. No mandar imágenes a DeepSeek. Con Gemini sin saldo esos papeles quedan «sin IA» y los revisa una persona.
 - **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.
+
+## C-NUNCA-MIAMI-POR-DEFECTO · Un conductor con ciudad nunca queda en Miami (11 dic 2026, Richard) — todos los países · servidor
+
+**Qué se rompió.** 7 conductores de Valencia y Maracay con la ficha en Miami. Uno mandó su ubicación y Miami pasó a ser «su ciudad»: ID `US-MIA-000020`, «bono no le toca», pánico de Miami, y el panel no dejaba corregirlo (lo trataba como cambio de país y tenía papeles).
+
+**Causa real.** `repartidores.zona_id` nace con `US-FL-MIAMI` (valor por defecto de la tabla). Había caminos que creaban la ficha sin ciudad (el panel al listar conductores, el perfil) y la regla de «zona real» daba por buena cualquier ficha con `ubicacion_en`, aunque el punto fuera de Venezuela o no hubiera punto.
+
+**Qué se hizo.**
+
+- `apps/servidor/src/zonaPorDefecto.ts`: la regla en un solo sitio y dos disparadores (`zona_conductor_nace`, `zona_conductor_sigue_a_su_cuenta`) que cubren cualquier alta presente o futura.
+- `zonaRealSql` (`cuentaPais.ts`): el Miami por defecto solo vale si se eligió o si el punto guardado está en el sur de Florida; si no, manda la ciudad de la cuenta.
+- Reparación `reparacionCiudadMiami.ts` (marca `reparacion:ciudad-miami:v1`, por el reloj, cada minuto un tramo de 40 conductores, auditada como `conductor.ciudad_reparada`, sin tocar dinero; el ID viejo queda en `codigos_repartidor_anteriores`).
+- «Cambiar ciudad» del panel: sin ciudad real, el país sale de donde vive o del celular; confirmar la ciudad de la cuenta corrige la ficha y el ID.
+
+**Cómo comprobar.** `npx vitest run src/ciudadMiami.test.ts` (en `apps/servidor`). En producción, solo lectura: ningún conductor con `usuarios.zona_id` de Venezuela y `repartidores.zona_id = 'US-FL-MIAMI'`, y ningún ID `US-` en ellos.
+
+**Qué NO tocar.** No volver a dar por real la zona de una ficha solo porque tiene `ubicacion_en`. No decidir país ni ciudad con `COALESCE(..., 'US-FL-MIAMI')` sin pasar por `zonaRealSql`.

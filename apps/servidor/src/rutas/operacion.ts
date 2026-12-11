@@ -224,6 +224,7 @@ import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
+import { PRESUPUESTO_REPARACION_MIAMI, repararCiudadMiami } from '../reparacionCiudadMiami';
 import { PRESUPUESTO_CIERRE_CASOS, cerrarCasosSinNoticias } from '../camila/cierreCasos';
 import {
   abrirPase,
@@ -3804,6 +3805,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: PRESUPUESTO_REPARACION_CIUDAD,
     correr: async (env, db) => {
       await repararCiudades(env, db, { produccion: env.SITIO_DE_PRUEBAS !== 'si' });
+    },
+  },
+  // C-NUNCA-MIAMI-POR-DEFECTO: los conductores que quedaron en Miami con su cuenta en otra ciudad.
+  // Una sola vez por base; un tramo de conductores por vuelta.
+  {
+    nombre: 'reparacion_ciudad_miami',
+    critica: false,
+    escriturasEsperadas: PRESUPUESTO_REPARACION_MIAMI,
+    correr: async (env, db) => {
+      await repararCiudadMiami(env, db);
     },
   },
   // C-PEDIR-NO-QUITA-VERDE: lo pedido de nuevo cuyo plazo venció sin reemplazo pasa a pausar al

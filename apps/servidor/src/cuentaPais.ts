@@ -6,6 +6,7 @@ import {
   telefonoCanonico,
 } from '@tumbite/compartido';
 import { cobertura } from './territorio';
+import { ZONA_POR_DEFECTO_TABLA, puntoEnMiamiSql } from './zonaPorDefecto';
 
 /**
  * C-ID-DEL-PAIS y C-PAIS-DE-LA-CUENTA (21 nov 2026, caso del primer líder real de El Vigía).
@@ -19,20 +20,16 @@ import { cobertura } from './territorio';
  * nunca del valor por defecto. Sin ciudad real todavía no hay ID: se le da en cuanto se sabe.
  */
 
-/**
- * El valor por defecto de la columna `repartidores.zona_id` (no se puede quitar en SQLite sin rehacer la
- * tabla). Para el sistema NO es una ciudad: una fila con este valor y sin ubicación ni elección es una
- * cuenta «sin zona», que el equipo ve con su aviso en el panel (C-SIN-ZONA-VISIBLE).
- */
-export const ZONA_POR_DEFECTO_TABLA = 'US-FL-MIAMI';
+export { ZONA_POR_DEFECTO_TABLA };
 
 /**
- * La zona real del conductor en SQL (alias `u` = usuarios, `r` = repartidores): la de su ficha solo
- * si salió de una ubicación o de su elección; si no, la de su cuenta (la elegida o la de su
- * invitación). NULL si todavía no se sabe.
+ * La zona real del conductor en SQL (alias `u` = usuarios, `r` = repartidores): la de su ficha solo si
+ * la eligió o no es el valor por defecto; si no, la de su cuenta (la elegida o la de su invitación). El
+ * Miami por defecto solo vale si su punto guardado está de verdad allí (C-NUNCA-MIAMI-POR-DEFECTO: mandar
+ * ubicación desde otro lado no lo convierte en su ciudad). NULL si todavía no se sabe.
  */
 export const zonaRealSql = (r = 'r', u = 'u') =>
-  `COALESCE(CASE WHEN ${r}.ubicacion_en IS NOT NULL OR ${r}.ciudad_elegida_en IS NOT NULL OR ${r}.zona_id <> '${ZONA_POR_DEFECTO_TABLA}' THEN ${r}.zona_id END, ${u}.zona_id)`;
+  `COALESCE(CASE WHEN ${r}.ciudad_elegida_en IS NOT NULL OR ${r}.zona_id <> '${ZONA_POR_DEFECTO_TABLA}' THEN ${r}.zona_id END, ${u}.zona_id, CASE WHEN ${puntoEnMiamiSql(r)} THEN ${r}.zona_id END)`;
 export const ZONA_REAL_SQL = zonaRealSql();
 
 /**

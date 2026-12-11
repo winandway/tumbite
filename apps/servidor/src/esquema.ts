@@ -64,6 +64,7 @@ import {
   repararServiciosVehiculo,
 } from './reparacionServiciosVehiculo';
 import { ESQUEMA_CUENTA_UNICA } from './esquemaCuentaUnica';
+import { ESQUEMA_ZONA_CONDUCTOR } from './zonaPorDefecto';
 import { ESQUEMA_CONTRATOS } from './esquemaContratos';
 import {
   DISPARADORES_RASTRO,
@@ -915,6 +916,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     // C-RETIRO-PAGO-MOVIL: apartar y devolver el retiro que paga el Gerente de Zona.
     ...ESQUEMA_RETIROS_PAGO_MOVIL,
     ...ESQUEMA_CUENTA_UNICA,
+    // C-NUNCA-MIAMI-POR-DEFECTO: la ficha del conductor nace con la ciudad de su cuenta.
+    ...ESQUEMA_ZONA_CONDUCTOR,
     // C-CONTRATO-FIRMA: lo firmado no se edita ni se borra.
     ...ESQUEMA_CONTRATOS,
     // C-SALDO-CLIENTE: el libro del Saldo Divoox, inmutable y nunca en negativo.
@@ -995,6 +998,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_AGENTES,
         ESQUEMA_RETIROS_PAGO_MOVIL,
         ESQUEMA_CUENTA_UNICA,
+        ESQUEMA_ZONA_CONDUCTOR,
         ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,
         MOVIMIENTOS_DDL,

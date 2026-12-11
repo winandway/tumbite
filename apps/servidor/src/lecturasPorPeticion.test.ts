@@ -456,11 +456,15 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // puntos (dos tablas, una lectura por cuenta y tabla, por su índice).
       // +14 (8 dic 2026, C-CARGA): un servicio más en el catálogo; la prueba recorre sus filas por
       // cuenta al borrar las siete cuentas (dos lecturas por cuenta).
-      ['migraciones-prueba', 3_105],
+      // +6 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): los dos disparadores nuevos (ficha del conductor y
+      // su cuenta) cuentan en la estimación por cada fila escrita en esas tablas.
+      ['migraciones-prueba', 3_111],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.
-      ['f2', 76_600],
+      // 76.600 → 76.800 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): la reparación revisa 40 fichas de
+      // conductor por vuelta, con su cuenta, hasta pasarlas todas; después lee una sola fila.
+      ['f2', 76_800],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];

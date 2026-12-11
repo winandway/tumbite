@@ -1,5 +1,10 @@
 import { avisarSiQuedoActivo } from '../activacion';
-import { ZONA_CONDUCTOR_SQL, zonaRealSql } from '../cuentaPais';
+import {
+  PAIS_CONDUCTOR_SQL,
+  ZONA_CONDUCTOR_SQL,
+  asegurarCodigoRepartidor,
+  zonaRealSql,
+} from '../cuentaPais';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -7,6 +12,7 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   perfilPasajeros,
   requisitosQueCumple,
+  paisUnicoDelCelular,
 } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -210,20 +216,16 @@ conductorPapeles.put('/conductor/ciudad', async (c) => {
     throw new ErrorDatos('Termina tu viaje en curso antes de cambiar de ciudad.', undefined, 409);
   if (!ahora?.ciudad_elegida_en) {
     // C-CIUDAD-PRIMERA-APROBADO: la primera elección es libre solo para quien todavía no fue
-    // aprobado. Con la identidad o un papel ya aprobados, también exige el país de su cuenta.
-    // Revisión del 13 nov 2026: el país sale de la cuenta (`usuarios.zona_id`, sin valor por
-    // defecto). La zona de la fila de repartidor solo cuenta si salió de una ubicación real
-    // (`ubicacion_en`): sin eso vale Miami por el DEFAULT del esquema y haría pasar a un venezolano
-    // por EE. UU. Sin ningún dato, la de siempre (Miami, EE. UU.).
+    // aprobado. Con la identidad o un papel ya aprobados, también exige el país de su cuenta: el de su
+    // ciudad real y, sin ella, el de donde vive (C-REGISTRO-TODO-EL-PAIS), nunca el del Miami por
+    // defecto. Sin ningún dato, el de siempre (el de su ficha).
     const cuenta = await db
       .prepare(
-        // C-REGISTRO-TODO-EL-PAIS: sin ninguna ciudad real, el país donde vive (no el de Miami).
-        `SELECT CASE WHEN u.zona_id IS NULL AND NOT EXISTS (SELECT 1 FROM repartidores r WHERE r.usuario_id = u.id AND r.ubicacion_en IS NOT NULL)
-                  THEN COALESCE(u.lugar_pais, z.pais) ELSE z.pais END AS pais,
+        `SELECT ${PAIS_CONDUCTOR_SQL} AS pais,
            (EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = u.id AND k.estado = 'aprobado')
             OR EXISTS (SELECT 1 FROM cumplimientos cu WHERE cu.conductor_id = u.id AND cu.estado = 'aprobado')) AS aprobado
-          FROM usuarios u JOIN zonas z ON z.id = COALESCE(u.zona_id,
-            (SELECT r.zona_id FROM repartidores r WHERE r.usuario_id = u.id AND r.ubicacion_en IS NOT NULL), 'US-FL-MIAMI')
+          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+          JOIN zonas z ON z.id = ${ZONA_CONDUCTOR_SQL}
          WHERE u.id = ?`,
       )
       .bind(u.id)
@@ -354,11 +356,21 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
       .first<{ id: string; pais: string | null; nombre: string; codigo_ciudad: string | null }>(),
     db
       .prepare(
-        `SELECT u.id, r.conectado, r.codigo FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+        `SELECT u.id, u.telefono, u.lugar_pais, r.conectado, r.codigo, r.zona_id AS zona_fila,
+                ${zonaRealSql('r', 'u')} AS zona_real
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
           WHERE u.id = ? AND u.rol = 'repartidor'`,
       )
       .bind(id)
-      .first<{ id: string; conectado: number | null; codigo: string | null }>(),
+      .first<{
+        id: string;
+        telefono: string | null;
+        lugar_pais: string | null;
+        conectado: number | null;
+        codigo: string | null;
+        zona_fila: string | null;
+        zona_real: string | null;
+      }>(),
   ]);
   if (!persona) throw new ErrorDatos('No encontramos a esa persona.', undefined, 404);
   if (!zona || (enProduccion(c) && ZONA_DE_PRUEBA.test(zona.nombre)))
@@ -375,25 +387,31 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
   )
     throw new ErrorDatos('Esa ciudad no está en tu zona de trabajo.', 'zonaId', 403);
   const antes = await paisDelConductor(db, id);
+  // C-NUNCA-MIAMI-POR-DEFECTO: sin ciudad real, su país es el de donde vive o el de su celular, nunca
+  // el del Miami por defecto de la ficha (si no, sus papeles de Venezuela parecían «de otro país»).
+  if (!persona.zona_real)
+    antes.pais = (
+      persona.lugar_pais ??
+      paisUnicoDelCelular(persona.telefono) ??
+      antes.pais
+    ).toUpperCase();
   // C-REGISTRO-TODO-EL-PAIS: quien espera su ciudad en otro país (fila en Miami por defecto, lugar en
   // Venezuela) no «confirma» Miami: es un cambio de país y va por el camino de abajo.
   if (antes.zona_id === zona.id && antes.pais === (zona.pais ?? 'US').toUpperCase()) {
     // C-CONTADORES-DE-TAREA (23 nov 2026): un conductor «sin zona» cae en la ciudad por defecto. Si de
     // verdad vive ahí, el equipo tiene que poder CONFIRMARLA (antes decía «Ya está en esa ciudad» y el
     // número de «Repartidores» no bajaba nunca). Se confirma sin cambiarle el código.
-    const real = await db
-      .prepare(
-        `SELECT ${zonaRealSql('r', 'u')} AS zona FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
-      )
-      .bind(id)
-      .first<{ zona: string | null }>();
-    if (!real || real.zona) throw new ErrorDatos('Ya está en esa ciudad.', 'zonaId', 409);
+    // C-NUNCA-MIAMI-POR-DEFECTO: la cuenta ya dice esa ciudad pero la ficha quedó en otra: se corrige.
+    if (!persona.zona_fila || (persona.zona_real && persona.zona_fila === zona.id))
+      throw new ErrorDatos('Ya está en esa ciudad.', 'zonaId', 409);
     await db.batch([
       db
         .prepare(
-          "UPDATE repartidores SET ciudad_elegida_en = datetime('now') WHERE usuario_id = ? AND ciudad_elegida_en IS NULL",
+          `UPDATE repartidores SET area_id = CASE WHEN zona_id = ?1 THEN area_id END, zona_id = ?1,
+             zona_base_id = ?1, ciudad_elegida_en = COALESCE(ciudad_elegida_en, datetime('now'))
+           WHERE usuario_id = ?2`,
         )
-        .bind(id),
+        .bind(zona.id, id),
       db
         .prepare('UPDATE usuarios SET zona_id = ?1, lugar_espera = NULL WHERE id = ?2')
         .bind(zona.id, id),
@@ -415,7 +433,9 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
           }),
         ),
     ]);
-    return c.json({ ok: true, zonaId: zona.id, codigo: persona.codigo, confirmada: true });
+    // Y su ID, si era de otro país (el anterior se sigue encontrando en el buscador).
+    const codigoAhora = await asegurarCodigoRepartidor(db, id);
+    return c.json({ ok: true, zonaId: zona.id, codigo: codigoAhora, confirmada: true });
   }
   if (Number(persona.conectado) === 1)
     throw new ErrorDatos(
