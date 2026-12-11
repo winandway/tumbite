@@ -459,6 +459,7 @@ export async function appVieja(env: Env, db: D1Database, id: string): Promise<bo
   const f = await db
     .prepare(
       `SELECT version FROM rastro_cuenta WHERE usuario_id = ? AND app = 'repartidor' AND version IS NOT NULL
+          AND (plataforma IS NULL OR plataforma NOT LIKE 'web%')
         ORDER BY creado_en DESC LIMIT 1`,
     )
     .bind(id)

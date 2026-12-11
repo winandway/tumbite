@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { DESDE_OBLIGATORIO, esHostDeProduccion, esInstaladorViejo } from './instaladorViejo';
+import { esVersionViejaDriver } from './sinConductoresCerca';
 
 /**
  * C-INSTALADOR-VIEJO (6 dic 2026, Gerencia) — todos los países. El instalador directo de Driver del
@@ -23,6 +24,40 @@ async function conectar(m: ReturnType<typeof mundo>, token: string, cab: Record<
 
 describe('C-INSTALADOR-VIEJO', () => {
   afterEach(() => vi.useRealTimers());
+
+  // C-COMPUERTA-SOLO-ANDROID (11 dic 2026, emergencia): la web de Driver se arma con la versión de
+  // app.json («0.1.0», sin número de tienda) y mandaba «repartidor/0.1.0 web». Desde el 10 dic la
+  // compuerta la frenaba y nadie podía crear su cuenta de conductor desde la página (los de iPhone
+  // no tienen otra vía). La compuerta es solo para el instalador Android viejo.
+  it('C-COMPUERTA-SOLO-ANDROID: la web y el iPhone nunca son el instalador viejo', () => {
+    expect(esInstaladorViejo('repartidor/0.1.0 web')).toBe(false);
+    expect(esInstaladorViejo('repartidor/0.1.0 ios')).toBe(false);
+    expect(esInstaladorViejo('repartidor/0.0.0 web')).toBe(false);
+    // El instalador del 16 nov no decía plataforma; uno Android sin número sí se frena.
+    expect(esInstaladorViejo('repartidor/0.1.0')).toBe(true);
+    expect(esInstaladorViejo('repartidor/0.1.0 android')).toBe(true);
+    // El aviso por SMS de «actualiza desde Google Play» tampoco va a quien entró por la web o iPhone.
+    expect(esVersionViejaDriver('0.1.0', 'web (iphone)')).toBe(false);
+    expect(esVersionViejaDriver('0.1.0', 'web')).toBe(false);
+    expect(esVersionViejaDriver('0.1.0', 'ios')).toBe(false);
+    expect(esVersionViejaDriver('0.1.0', 'android')).toBe(true);
+    expect(esVersionViejaDriver('0.1.0', null)).toBe(true);
+  });
+
+  it('C-COMPUERTA-SOLO-ANDROID: en producción, desde la fecha, la web de Driver registra y trabaja', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(Date.parse(DESDE_OBLIGATORIO) + 60_000));
+    const m = mundo({}, { host: 'divoox.com' });
+    for (const app of ['repartidor/0.1.0 web', 'repartidor/0.1.0 ios']) {
+      const cab = { 'x-tumbite-app': app, 'x-idioma': 'es' };
+      const zonas = await m.llamar('GET', '/datos/zonas', undefined, undefined, cab);
+      expect(zonas.estado).not.toBe(426);
+      const rep = await m.cuenta('repartidor', `Soporte Conductor ${app.split(' ')[1]}`);
+      const r = await conectar(m, rep.token, cab);
+      expect(r.estado).toBe(200);
+      expect(String(r.datos.avisoComida ?? '')).not.toMatch(/Google Play/);
+    }
+  });
 
   it('solo el instalador sin número de tienda es «viejo»; producción es divoox.com y tumbite.com', () => {
     expect(esInstaladorViejo('repartidor/0.1.0')).toBe(true);

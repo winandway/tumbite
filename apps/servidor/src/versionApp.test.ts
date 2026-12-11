@@ -6,6 +6,11 @@ import { esMenor, leerCabeceraApp, minimosDe } from './versionApp';
 
 const raiz = join(__dirname, '..', '..', '..');
 
+async function app_request(cabecera: string, env: Record<string, string>) {
+  const r = await app.request('/datos/cuentas/yo', { headers: { 'x-tumbite-app': cabecera } }, env);
+  return r.status;
+}
+
 /** F16 de la auditoría final: las apps dicen quiénes son y el servidor puede pedir «actualiza» (C-VERSION-APP). */
 describe('versión mínima de las apps (C-VERSION-APP)', () => {
   it('lee la cabecera y los mínimos, y compara versiones', () => {
@@ -56,6 +61,16 @@ describe('versión mínima de las apps (C-VERSION-APP)', () => {
         )
       ).status,
     ).not.toBe(426);
+  });
+
+  it('C-COMPUERTA-SOLO-ANDROID: la web de las tres apps nunca recibe «actualiza la app»', async () => {
+    // La web se arma con la versión de app.json (sin número de tienda) y siempre es la última.
+    const env = { APP_VERSION_MINIMA: '0.5.0' };
+    for (const app of ['cliente', 'repartidor', 'restaurante']) {
+      const web = await app_request(`${app}/0.1.0 web`, env);
+      expect(web).not.toBe(426);
+      expect(await app_request(`${app}/0.1.0 android`, env)).toBe(426);
+    }
   });
 
   it('las apps mandan su nombre y versión, y el idioma elegido llega a la cuenta', () => {

@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import type { Env } from './env';
 import type { Variables } from './sesion';
-import { esMenor, leerCabeceraApp } from './versionApp';
+import { esMenor, leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 
 /**
@@ -28,10 +28,24 @@ export const MENSAJE_INSTALADOR_VIEJO =
 export const MENSAJE_INSTALADOR_BLOQUEADO =
   'Esta versión de Divoox Driver ya no funciona. Instala la nueva desde Google Play (busca «Divoox Driver») para seguir recibiendo viajes.';
 
+/**
+ * C-COMPUERTA-SOLO-ANDROID (11 dic 2026, emergencia): el instalador viejo es Android. Era el del
+ * 16 nov, que no decía plataforma. La web de Driver («repartidor/0.1.0 web», arma su versión con
+ * app.json) y el iPhone NUNCA lo son: el 10 dic la compuerta dejó sin poder registrarse a quien
+ * entraba por la página.
+ */
+export function esPlataformaDelInstaladorViejo(plataforma: string | null | undefined): boolean {
+  return plataforma == null || plataforma === 'android';
+}
+
 /** ¿La petición viene del instalador directo viejo de Driver? */
 export function esInstaladorViejo(cabecera: string | undefined): boolean {
   const c = leerCabeceraApp(cabecera);
-  return c?.app === 'repartidor' && esMenor(c.version, MINIMO);
+  return (
+    c?.app === 'repartidor' &&
+    esMenor(c.version, MINIMO) &&
+    esPlataformaDelInstaladorViejo(plataformaDeCabeceraApp(cabecera))
+  );
 }
 
 /** Producción: divoox.com o tumbite.com, nunca el sitio de pruebas ni una vista previa. */

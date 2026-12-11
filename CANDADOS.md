@@ -10207,6 +10207,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Pruebas:** `apps/servidor/src/instaladorViejo.test.ts` (aviso al conectarse, 426 desde la fecha solo en producción, versiones de tienda intactas) y `apps/repartidor/src/piezas/bajarAppLogica.test.ts`. Las dos comprobadas en ROJO.
 - **Qué NO tocar:** no adelantar la fecha sin orden de Gerencia; no aplicar la compuerta a versiones con número de tienda; no volver a publicar el instalador directo.
 
+## C-COMPUERTA-SOLO-ANDROID: la compuerta del instalador viejo nunca frena la web ni el iPhone (11 dic 2026, emergencia) — todos los países
+
+- **Qué se rompió:** desde el 10 dic a las 10:00 UTC, quien se registraba como conductor desde la página web (sobre todo los de iPhone, que no tienen otra vía) veía «Esta versión de Divoox Driver ya no funciona…» en «Revisa tus datos» y no podía crear su cuenta.
+- **Causa real:** la web de Driver arma la cabecera `x-tumbite-app` con la versión de `apps/repartidor/app.json` («0.1.0», sin número de tienda) y manda `repartidor/0.1.0 web`. C-INSTALADOR-VIEJO solo miraba app y versión, así que la web caía en la compuerta pensada para el instalador Android del 16 nov. `versionMinimaApp` (F16) tenía el mismo agujero para la web de las tres apps, y el SMS de «hay un cliente cerca» les pedía Google Play a conductores de web e iPhone.
+- **Qué se hizo:** la compuerta mira la plataforma que dice la cabecera (`plataformaDeCabeceraApp` en `versionApp.ts`). El instalador viejo es solo Android: sin plataforma (el del 16 nov no la decía) o `android` (`esPlataformaDelInstaladorViejo` en `instaladorViejo.ts`). La web y el iPhone nunca. `versionMinimaApp` deja pasar siempre la web (siempre es la última publicada). El SMS (`esVersionViejaDriver` con la plataforma del último rastro) y el WhatsApp (`appVieja`) no tratan como viejo a quien entró por la web. Se eligió el servidor y no cambiar la cabecera de la web porque arregla al instante a todos, también a quien tenga la página vieja abierta.
+- **Pruebas (comprobadas en ROJO con el código del 11 dic):** `apps/servidor/src/instaladorViejo.test.ts` (C-COMPUERTA-SOLO-ANDROID: web e iOS no son viejos; en producción y después de la fecha la web registra y se conecta) y `apps/servidor/src/versionApp.test.ts` (la web de las tres apps nunca recibe 426).
+- **Cómo comprobar en vivo:** `curl -s -o /dev/null -w '%{http_code}' -H 'x-tumbite-app: repartidor/0.1.0 web' https://divoox.com/datos/zonas` da 200; con `repartidor/0.1.0` (sin plataforma) sigue en 426.
+- **Qué NO tocar:** no quitar la mirada a la plataforma; no frenar nunca a la web ni al iPhone por versión; el instalador Android viejo sigue frenado.
+
 ## C-BATERIA-AL-CONECTAR: Driver pide dejar la app sin ahorro de batería al conectarse (6 dic 2026, Gerencia) — todos los países, Android
 
 - **Por qué:** con el ahorro de batería encendido, Xiaomi, Tecno, Infinix y Samsung cortan la ubicación de Driver con la pantalla apagada y el conductor queda «conectado fantasma» (ver C-CONECTADO-REAL). Uber Driver y DoorDash Dasher lo piden igual.

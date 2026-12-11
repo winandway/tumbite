@@ -382,10 +382,10 @@ describe('C-SIN-CONDUCTORES-CERCA · textos', () => {
   });
 
   it('solo «0.1.0» (sin número de tienda) es el instalador viejo', () => {
-    expect(esVersionViejaDriver('0.1.0')).toBe(true);
-    expect(esVersionViejaDriver('0.1.1')).toBe(false);
-    expect(esVersionViejaDriver('0.1.48')).toBe(false);
-    expect(esVersionViejaDriver(null)).toBe(false);
+    expect(esVersionViejaDriver('0.1.0', 'android')).toBe(true);
+    expect(esVersionViejaDriver('0.1.1', 'android')).toBe(false);
+    expect(esVersionViejaDriver('0.1.48', 'android')).toBe(false);
+    expect(esVersionViejaDriver(null, null)).toBe(false);
   });
 
   it('las plantillas son IDÉNTICAS a las del guion que las creó en Meta', async () => {
