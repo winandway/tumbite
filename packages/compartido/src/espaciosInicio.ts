@@ -351,7 +351,8 @@ export const SECCIONES_ESPACIOS: readonly SeccionEspacios[] = [
     id: 'bebidas',
     titulo: { es: 'Agua y bebidas', en: 'Water and drinks' },
     gratis: true,
-    tipos: ['licores'],
+    // C-AGUA-RECARGA: la recargadora (tipo «agua») ocupa el cuadrito del botellón.
+    tipos: ['licores', 'agua'],
     espacios: [
       e(
         'botellon',

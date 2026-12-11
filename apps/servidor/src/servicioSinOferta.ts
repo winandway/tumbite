@@ -104,6 +104,8 @@ export const COMERCIOS_DE_SERVICIO: ReadonlyMap<string, readonly string[]> = new
   ['mercado', ['mercado', 'conveniencia']],
   ['farmacia', ['farmacia']],
   ['licores', ['licores']],
+  // C-AGUA-RECARGA: Agua en botellón, solo donde hay una recargadora o distribuidora aprobada.
+  ['agua', ['agua']],
 ]);
 
 /** ¿Hay en la zona algún comercio aprobado de ese servicio? Una lectura por el índice de la zona. */

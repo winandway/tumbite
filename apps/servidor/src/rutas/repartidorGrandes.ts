@@ -1,5 +1,6 @@
 import { avisarPasoComida } from '../avisosComida';
 import { CONCEPTOS_RECARGA } from '../avisoSaldo';
+import { recargaDe } from '../agua';
 import { Hono } from 'hono';
 import {
   DIAS_AVISOS_GUARDADOS,
@@ -649,6 +650,14 @@ repartidorGrandes.post('/repartidor/pedidos/:id/llegue', async (c) => {
     .bind(c.req.param('id'), u.id)
     .first<{ estado: string; lat: number | null; lng: number | null }>();
   if (!p) throw new ErrorDatos('Este pedido no está contigo.', undefined, 409);
+  // C-AGUA-RECARGA: la primera parada de una recarga es la casa del cliente, no la recargadora.
+  const etapa = (await recargaDe(db, c.req.param('id')))?.etapa;
+  if (etapa === 'ir_cliente' || etapa === 'sin_recarga')
+    throw new ErrorDatos(
+      'Primero recoge los botellones vacíos en la casa del cliente.',
+      undefined,
+      409,
+    );
   if (p.lat == null || p.lng == null)
     throw new ErrorDatos('El restaurante no tiene ubicación en el mapa.', undefined, 409);
   const metros = Math.round(metrosEntre(d, { lat: p.lat, lng: p.lng }));

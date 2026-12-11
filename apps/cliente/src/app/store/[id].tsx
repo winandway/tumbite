@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Image, Platform, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { type Plato, formatearMonto } from '@tumbite/compartido';
+import { type Plato, formatearMonto, textosRecarga } from '@tumbite/compartido';
 import { C, useSesion, Text } from '@tumbite/movil';
 import { useCarrito } from '../../carrito';
 import {
@@ -15,7 +15,7 @@ import {
   sombra,
 } from '../../comida/piezas';
 import { textosComida } from '../../comida/textos';
-import { IMG } from '../../inicio/recursos';
+import { DIBUJO_SERVICIO, IMG } from '../../inicio/recursos';
 import { textosTiendas } from '../../tiendas/textos';
 import {
   type FichaTienda,
@@ -51,6 +51,7 @@ export default function Tienda() {
   const conCuenta = useConCuenta();
   const t = textosTiendas(idioma);
   const tc = textosComida(idioma);
+  const tr = textosRecarga(idioma);
   const { agregar, vaciar, cantidadTotal, carrito } = useCarrito();
   const [ficha, setFicha] = useState<FichaTienda | null>(null);
   const [pasillos, setPasillos] = useState<{ nombre: string; n: number }[]>([]);
@@ -147,6 +148,11 @@ export default function Tienda() {
       lng: ficha.lng,
       moneda: ficha.moneda,
       esTienda: true,
+      // C-AGUA-RECARGA: la recarga es ida y vuelta (dos tramos) y lleva hasta cuatro botellones.
+      recarga:
+        ficha.agua?.modo === 'recarga'
+          ? { maxBotellones: ficha.agua.maxBotellones, tramos: ficha.agua.tramos }
+          : null,
     };
     const plato = {
       id: p.id,
@@ -157,7 +163,12 @@ export default function Tienda() {
       pesable: p.vendidoPor === 'weight',
       requiereEdad: p.restriccion === 'alcohol' || p.restriccion === 'tobacco',
     } as Plato & { pesable: boolean };
-    if (agregar(rest, plato) === 'otro-restaurante') {
+    const r = agregar(rest, plato);
+    if (r === 'tope') {
+      setError(tr.tope(ficha.agua?.maxBotellones ?? 4));
+      return;
+    }
+    if (r === 'otro-restaurante') {
       if (!(await confirmar(t.otraTienda, t.vaciarYAgregar, tc.volver))) return;
       vaciar();
       setTimeout(() => agregar(rest, plato), 0);
@@ -234,7 +245,27 @@ export default function Tienda() {
                 {idioma === 'en' ? 'Back to the group order →' : 'Volver al pedido en grupo →'}
               </Text>
             </View>
-          ) : (
+          ) : ficha.agua?.modo === 'recarga' ? (
+            // C-AGUA-RECARGA: cómo funciona la recarga, antes de elegir los botellones.
+            <View
+              testID="aviso-recarga"
+              style={{
+                marginTop: 10,
+                padding: 12,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: '#2a2a2a',
+                backgroundColor: '#fff',
+                gap: 4,
+              }}
+            >
+              <Text style={{ fontWeight: '700', color: C.secundario }}>{tr.titulo}</Text>
+              <Text style={{ color: '#666B73', fontSize: 14 }}>
+                {tr.avisoTienda(ficha.agua.maxBotellones)}
+              </Text>
+              {error ? <Text style={{ color: C.primario, fontWeight: '700' }}>{error}</Text> : null}
+            </View>
+          ) : ficha.agua ? null : (
             <Text
               style={{ color: C.primario, fontWeight: '700', marginTop: 8 }}
               onPress={() => conCuenta(() => void crearGrupo())}
@@ -326,6 +357,15 @@ export default function Tienda() {
                   <Image
                     source={{ uri: foto }}
                     style={{ width: '100%', height: '100%' }}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : ficha?.agua ? (
+                  // C-AGUA-RECARGA: un botellón sin foto del comercio lleva el dibujo del botellón.
+                  <Image
+                    testID="botellon-sin-foto"
+                    source={DIBUJO_SERVICIO.get('agua')}
+                    style={{ width: '80%', height: '90%' }}
                     resizeMode="contain"
                     accessibilityIgnoresInvertColors
                   />

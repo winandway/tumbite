@@ -182,3 +182,9 @@ Uber Eats / Uber Direct
 - Divoox desde el 15 nov: «Tomar foto de la entrega» sube la foto como evidencia sin cerrar; después
   «Desliza para completar», que el servidor acepta solo con la foto y el GPS en la puerta.
   Ficha: `docs/investigaciones-rea/2026-11-15-cerrar-entrega-deslizar.md`. Sin brecha pendiente.
+
+## Recarga de agua en botellón: un pedido de dos tramos (9 dic 2026)
+
+- [REA] En Estados Unidos, Culligan reparte botellones de 5 galones (18,9 L) con canje: deja los llenos y se lleva los vacíos en la misma visita. El mínimo típico es de tres por pedido. Evidencia: `investigaciones-rea/evidencia-rea-2026-12-09-agua-botellon.json.gz`.
+- [OBS] En Venezuela el cliente es dueño de su botellón y la recargadora llena ese mismo botellón. El pedido de comida de siempre (una recogida, una entrega) no alcanza.
+- Divoox lo resuelve con UNA operación de tres paradas encima del mismo pedido: recoger los vacíos, recargadora y entrega. Envío y pago al repartidor por dos tramos. Ficha y decisión: `investigaciones-rea/2026-12-09-agua-botellon-recarga.md` (candado C-AGUA-RECARGA).

@@ -20,6 +20,7 @@ import { TraerDivoox } from './TraerDivoox';
 import { Campo } from './CampoClave';
 import { Horarios } from './Horarios';
 import { Cierres } from './Cierres';
+import { ConfigAgua } from './ConfigAgua';
 import { pedir } from './api';
 import { SubirFoto } from './SubirFoto';
 import { ClavesPos } from './ClavesPos';
@@ -281,7 +282,11 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
           )}
         </div>
       )}
-      <CuentaSaldoRestaurante idioma={idioma} usuarioId={usuario.id} />
+      <CuentaSaldoRestaurante
+        idioma={idioma}
+        usuarioId={usuario.id}
+        tienda={Boolean(rest?.tipoComercio && rest.tipoComercio !== 'restaurante')}
+      />
       {rest?.activacion && (
         <div className="activacion" aria-label={t.activacion}>
           <h2>{t.activacion}</h2>
@@ -436,6 +441,8 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
       ) : null}
       {rest ? (
         <>
+          {/* C-AGUA-RECARGA: modo y precios de los botellones (solo si el negocio es de agua). */}
+          <ConfigAgua idioma={idioma} />
           <Horarios restaurante={rest} cuenta={usuario.id} idioma={idioma} alGuardar={setRest} />
           <Cierres idioma={idioma} />
           <ClavesPos idioma={idioma} />

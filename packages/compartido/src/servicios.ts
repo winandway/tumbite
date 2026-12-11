@@ -12,6 +12,8 @@ export const ORDEN_SERVICIOS = [
   'mercado',
   'farmacia',
   'licores',
+  // C-AGUA-RECARGA (9 dic 2026): agua en botellón (recarga de ida y vuelta o venta del lleno).
+  'agua',
   'mas',
 ] as const;
 export type IdServicio = (typeof ORDEN_SERVICIOS)[number];
@@ -52,7 +54,7 @@ export function ordenarServicios<T extends { id: string; orden: number }>(lista:
  */
 export const GRUPOS_EXPLORAR = [
   { id: 'viajes', servicios: ['moto', 'carro'] },
-  { id: 'pedidos', servicios: ['comida', 'mercado', 'farmacia', 'licores'] },
+  { id: 'pedidos', servicios: ['comida', 'mercado', 'farmacia', 'licores', 'agua'] },
   { id: 'envios', servicios: ['envios'] },
 ] as const;
 

@@ -11,6 +11,7 @@ import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
+import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
 
 /**
  * Los mensajes que el servidor le muestra a la persona, en inglés (el idioma principal de
@@ -355,6 +356,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Esa solicitud ya se decidió o cambió. Vuelve a cargar.',
     'That request was already decided or changed. Reload the page.',
   ],
+  ...MENSAJES_EN_AGUA,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -3198,6 +3200,11 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-AGUA-RECARGA (9 dic 2026)
+  [
+    /^En un viaje caben de 1 a (\d+) botellones\. Ajusta la cantidad\.$/,
+    (m) => `One trip carries 1 to ${m[1]} jugs. Adjust the quantity.`,
+  ],
   // C-VIAJE-TERCERO (6 dic 2026): los mensajes con el nombre de la persona o de quien pidió.
   [
     /^Para pagar en efectivo tienes que estar con (.+) cuando la recojan\. Si no, elige saldo o pago móvil\.$/,

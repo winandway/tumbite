@@ -14,7 +14,8 @@ export function FotoPedido({
   pie,
 }: {
   pedidoId: string;
-  tipo: 'recogida' | 'entrega';
+  /** C-AGUA-RECARGA: también la foto de los botellones vacíos y la de los devueltos. */
+  tipo: 'recogida' | 'entrega' | 'vacios' | 'devueltos';
   /** Cambia cuando se toma una foto nueva (por ejemplo, la fecha en que se tomó). */
   version: string;
   pie?: string;
@@ -24,7 +25,11 @@ export function FotoPedido({
   useEffect(() => {
     let vivo = true;
     api
-      .verFoto(`/datos/pedidos/${pedidoId}/evidencia/${tipo}?v=${encodeURIComponent(version)}`)
+      .verFoto(
+        tipo === 'vacios' || tipo === 'devueltos'
+          ? `/datos/pedidos/${pedidoId}/recarga/foto/${tipo}?v=${encodeURIComponent(version)}`
+          : `/datos/pedidos/${pedidoId}/evidencia/${tipo}?v=${encodeURIComponent(version)}`,
+      )
       .then((u) => vivo && setUri(u))
       .catch(() => undefined);
     return () => {

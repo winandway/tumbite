@@ -8238,6 +8238,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo se comprueba:** `apps/panel/src/sitio/docs/barraLigera.test.ts` (5 pruebas: secciones cerradas como enlace, prefijo `/es`, nada fuera de la barra cambia, solo los íconos usados, una sección que no se entiende DETIENE la compilación, y el prearmado la usa). `scripts/verificar-paquete.mjs` frena la publicación si las páginas pasan de 30 MB (`PAGINAS_TOPE_MB`) o si una página trae la barra entera; pruebas en `apps/servidor/src/publicacion.test.ts`. Todas vistas en ROJO antes del arreglo. Visto en el navegador con y sin JavaScript, en escritorio y a 375 px: sin JavaScript, seis secciones como enlace y la abierta completa; con JavaScript, la barra de siempre (206 enlaces), sin saltos y sin errores.
 - **7 dic 2026:** las páginas volvieron a pasar el tope (30,7 MB, 696 páginas) y la vista previa no publicaba. Los dibujos grandes del pie (redes sociales) ya no viajan en la página prearmada: la app los dibuja al cargar. Prueba nueva en `barraLigera.test.ts`, vista en ROJO.
 - **Qué NO tocar:** no quitar `barraLigera` del prearmado; no pasar la app a `hydrateRoot` sin rehacer esto (el HTML prearmado dejaría de coincidir); no subir los topes para que pase una publicación. Lo que queda por adelgazar si hiciera falta: imágenes de Docs (39 MB) y fuentes (6 MB).
+- **10 dic 2026 (rama del agua):** las páginas llegaron a 30,1 MB y la vista previa no se publicó. Cada dibujo viajaba con «xmlns» y, en la lámina, con clase y «aria-hidden» que nadie lee: quitados, quedan en 28,9 MB. El margen es corto (1 MB): si vuelve a pasar, lo siguiente es la lista de la sección abierta de la barra, que es lo que más pesa.
 
 ## C-FOTO-RECOGIDA: las fotos de la entrada también sirven al pedir un mototaxi o un viaje (21 nov 2026, orden de Richard) — todos los países
 
@@ -10717,6 +10718,35 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `apps/servidor/src/grupoZona.test.ts` (sin enlace no sale; sale una sola vez a cliente y conductor; otra zona no lo ve; cuenta vieja no ve la ventana pero sí el grupo; wa.me da 400; el Gerente lo carga y gana el último; el Gerente nunca ve la bienvenida; un cliente no puede tocar la ruta de admin). ROJO comprobado quitando la condición de «ya la vio». `packages/movil/src/GrupoZona.test.ts` (sin «beta», «pronto», «piloto», «startup» ni «línea»), ROJO comprobado. Candado visual `driver-bienvenida-grupo` y `cliente-bienvenida-grupo`.
 - **Qué NO tocar.** No mostrar la ventana sin enlace ni más de una vez. No aceptar enlaces de chat (wa.me): solo grupos. No decir «línea» ni «dueño»: es el equipo del Gerente de Zona (C-MODELO-GERENTE-ZONA). No sacar la espera de la hoja «¿Dónde vives?» (una hoja a la vez).
 
+## C-AGUA-RECARGA · agua en botellón: recarga de ida y vuelta en UNA operación con tres paradas, o venta directa (9 dic 2026, orden de Richard por Gerencia) — todos los países, Venezuela primero · servidor, cliente, Driver, Merchant y panel
+
+- **Qué se hizo.** Tipo de comercio `agua`. El vendedor elige el modo en Merchant (Más → Configuración) y en el panel (Mi negocio): «Recarga», que es ida y vuelta, o «Venta directa», que es un pedido normal. Modos y tamaños por país en UNA pieza: `AGUA_POR_PAIS` en `packages/compartido/src/agua.ts`. Venezuela, Colombia y Perú tienen recarga y venta; Estados Unidos solo venta. La recarga vive en la tabla `recargas_pedido`, encima del pedido de siempre. Etapas: `ir_cliente` → `vacios_recogidos` → `en_recargadora` → `llenos` (o `sin_recarga` → devueltos → cancelado; o `cancelada`). Un disparador de la base rechaza cualquier otro salto. Rutas en `apps/servidor/src/rutas/agua.ts`. El envío y el pago mínimo del repartidor van por dos tramos (`TRAMOS_RECARGA`), y el cliente calcula igual que el servidor. Tope: de uno a cuatro botellones por viaje (`MAX_BOTELLONES_VIAJE`). Recogida con foto de los vacíos o con el código de cuatro números del cliente. Aviso a la recargadora cuando los vacíos van en camino. «Listo» del comercio = «Ya están llenos», y solo aparece en `en_recargadora`.
+- **Cancelación por parada.** El cliente cancela gratis hasta la puerta. Después del «No me entregó» del repartidor (tras la espera del país) se aplica el cargo de no presentarse. Cuando los vacíos ya van a la recargadora, no se cancela. «No pude recargar» del comercio: devolver con foto, el cliente no paga, el viaje lo paga la recargadora de su saldo, y si no alcanza queda la incidencia `recarga_sin_saldo_comercio`.
+- **Cómo comprobar.** `apps/servidor/src/aguaRecarga.test.ts`: cuatro casos (tope y dos tramos, las tres paradas con pago en mano, recarga fallida, cancelación y disparador). ROJO comprobado quitando la multiplicación del envío por los tramos. `accionFijaLogica.test.ts` (Driver: sin deslizador antes de los llenos).
+- **Qué NO tocar.** No mostrar «Listo» ni el deslizador de entrega antes de `llenos`. No dejar cancelar al cliente después de la recogida. No cobrar al cliente una recarga fallida. El bloque de tablas de `schema.sql` va ANTES de C-BONO-UNA-VEZ y C-EQUIPO-GERENTE-DIRECTO, que tienen que quedar pegados al final. Ficha: `docs/investigaciones-rea/2026-12-09-agua-botellon-recarga.md`.
+
+## C-PAGO-COMERCIO-PALABRAS · el pago directo de una tienda no dice «comida» ni «restaurante» (9 dic 2026) — todos los países con pago directo (Venezuela)
+
+- **Qué se rompió:** los textos del pago directo al comercio (pago móvil) nacieron para restaurantes. Un mercado, una farmacia o una recargadora de agua leían «Pago de la comida», «el restaurante confirmó» y «no prepares todavía» en el cliente, Merchant, el panel y Driver. Se vio en las capturas de la recarga de agua.
+- **Causa real:** `TEXTOS_PAGO_COMIDA_*` no sabían el tipo del comercio.
+- **Qué se hizo:** `vistaPagoComida` devuelve `tienda` (el comercio no es restaurante, `conMenu`). Una sola pieza, `textosPagoParaComercio` en `packages/compartido/src/pagoComidaVista.ts`, cambia «comida» por «compra» y «restaurante» por «comercio» (y en inglés «food» y «restaurant») en todas las pantallas del pago directo.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/pagoComercioPalabras.test.ts` (se vio en rojo quitando el cambio).
+- **Qué NO tocar:** un restaurante sigue leyendo sus textos de siempre (la pieza devuelve el mismo objeto). Toda pantalla nueva del pago directo pasa por `textosPagoParaComercio(`.
+
+### C-AGUA-RECARGA · detalles vistos en las capturas del 9 dic (todos los países)
+
+- La dirección de una recarga no se cambia (409): los botellones se buscan y se devuelven en la misma puerta. El cliente no ve la tarjeta de cambiar dirección.
+- Con los llenos, el cliente ve la parada dos hecha.
+- Driver no muestra la entrega de siempre mientras lleva los vacíos, y en una tienda dice «Agua» o «Tienda», no «Comida».
+- Estados Unidos: pasillo «Bottled water» y tamaños en galones.
+- La recargadora (tipo `agua`) ocupa el cuadrito del botellón en «Agua y bebidas» del inicio (`espaciosInicio.test.ts`).
+- Pruebas: `aguaRecarga.test.ts`, `aguaPais.test.ts`, `recargaPantalla.test.ts`.
+
+## C-TIENDA-SIN-ALERGIAS · el carrito de una tienda no pide alergias (9 dic 2026) — todos los países
+
+- **Qué se rompió:** el carrito de un mercado, farmacia o recargadora pedía «Alergias (maní, mariscos…)».
+- **Qué se hizo:** `cart.tsx` esconde la casilla si `carrito.esTienda` y no manda las de un borrador viejo. Prueba `tiendaSinAlergias.test.ts` (vista en rojo).
+
 ## C-BONO-CONDUCTOR-CANDADO y C-BONO-CONDUCTOR-CANARIO · el bono de 5 $ del conductor no se vuelve a romper (8 dic 2026, Richard: «eso es sagrado… nunca va a parar… eso no puede fallar») — todos los países con regalo
 
 - **Qué se rompió.** El arreglo C-BONO-PASA-A-CONDUCTOR quedó terminado el 7 dic en una rama que chocó con main y nunca se publicó. El 8 dic, nueve conductores de Guayana (los ocho del primer reclamo y Marcos Medina) seguían con «Bono de bienvenida: 5 USD pendiente» y saldo en cero. En la ficha de Verificaciones de José Rangel, la línea decía «pendiente» y la carga a mano respondía «ya recibió su bono»: dos cálculos distintos que se contradecían.
@@ -10855,3 +10885,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** las guías `account/` reciben el mismo empuje que la sección de quien pregunta.
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/camila` (489 en verde). En rojo comprobado: sin el cambio, «¿cómo borro mi cuenta?» → `ordering/door-photos`.
 - **Qué NO tocar:** no quitar `account/` del empuje; no «arreglarlo» cambiando el texto de la guía de las fotos.
+
+## C-CALIFICAR-TIENDA · al calificar una tienda no se habla de comida, y una recarga entregada dice «Entregados» (11 dic 2026) — todos los países
+
+- **Qué se rompió:** en la prueba del agua en la vista previa, la calificación preguntaba por «La comida» (con elogios y motivos de platos) y el pedido entregado seguía diciendo «Llenos, de regreso».
+- **Qué se hizo:** la pantalla del pedido usa «Tu compra» y las etiquetas de tienda (`listaEtiquetas(…, true)`, mismos códigos); `textosRecarga().etapa` recibe el estado del pedido.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/calificacionTienda.test.ts`.
+- **Qué NO tocar:** no inventar códigos nuevos de etiqueta para tiendas: el servidor valida los de siempre.

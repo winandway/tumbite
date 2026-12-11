@@ -4744,6 +4744,30 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "en"
   ],
+  "agua_comercios": [
+    "comercio_id",
+    "modo",
+    "actualizado_en"
+  ],
+  "recargas_pedido": [
+    "pedido_id",
+    "botellones",
+    "etapa",
+    "codigo",
+    "llego_cliente_en",
+    "vacios_en",
+    "vacios_metros",
+    "foto_vacios",
+    "recargadora_en",
+    "llenos_en",
+    "sin_recarga_en",
+    "devueltos_en",
+    "foto_devueltos",
+    "cancelada_en",
+    "motivo",
+    "cargo",
+    "creado_en"
+  ],
   "historial_conexion": [
     "id",
     "conductor_id",

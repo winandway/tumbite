@@ -56,6 +56,7 @@ import {
   margenPesables,
   textoFijarEnMapa,
   textosPuntoExacto,
+  textosRecarga,
 } from '@tumbite/compartido';
 import { useCarrito } from '../carrito';
 import { TEXTOS } from '../textos';
@@ -106,6 +107,9 @@ const TE = {
     comidaTitulo: '¿Cómo pagas el envío?',
     comidaAviso:
       'La comida se la pagas al restaurante por pago móvil, cuando ya tengamos un conductor para tu pedido. Te mostramos sus datos y el monto exacto en bolívares. El envío se lo pagas al conductor al recibir.',
+    // En una tienda (mercado, farmacia, agua…) la compra se le paga al comercio, no al restaurante.
+    comidaAvisoTienda:
+      'Tu compra se la pagas al comercio por pago móvil, cuando ya tengamos un conductor para tu pedido. Te mostramos sus datos y el monto exacto en bolívares. El envío se lo pagas al conductor al recibir.',
     comidaEfectivo: 'Envío en efectivo',
     comidaTransfer: 'Envío por pago móvil al conductor',
     comidaTransferAyuda: 'Verás el nombre y la cuenta del conductor en el seguimiento.',
@@ -152,6 +156,8 @@ const TE = {
     comidaTitulo: 'How do you pay for delivery?',
     comidaAviso:
       'You pay the restaurant for your food by mobile payment, once we have a driver for your order. We show you its details and the exact amount in bolívares. You pay the delivery fee to the driver on arrival.',
+    comidaAvisoTienda:
+      'You pay the store for your purchase by mobile payment, once we have a driver for your order. We show you its details and the exact amount in bolívares. You pay the delivery fee to the driver on arrival.',
     comidaEfectivo: 'Delivery fee in cash',
     comidaTransfer: 'Delivery fee by mobile payment to the driver',
     comidaTransferAyuda: 'You’ll see the driver’s name and account in the tracking screen.',
@@ -322,6 +328,36 @@ function PantallaCarrito() {
         setPromociones([]);
       });
   }, [api, carrito.restauranteId]);
+
+  // C-AGUA-RECARGA: si la tienda es una recargadora, el envío va por los dos tramos (ida y vuelta),
+  // como lo calcula el servidor. Se lee de la tienda (también vale para «Pedir otra vez»).
+  const [aguaLeida, setAguaLeida] = useState<{
+    id: string;
+    agua: { modo: string; tramos: number } | null;
+  } | null>(null);
+  // Solo vale la lectura de la tienda que está en el carrito.
+  const aguaTienda =
+    carrito.esTienda && aguaLeida?.id === carrito.restauranteId ? aguaLeida.agua : null;
+  useEffect(() => {
+    const tienda = carrito.restauranteId;
+    if (!tienda || !carrito.esTienda) return;
+    api
+      .pedir<{ tienda: { agua?: { modo: string; tramos: number } | null } }>(
+        'GET',
+        `/datos/tiendas/${tienda}`,
+      )
+      .then((r) => setAguaLeida({ id: tienda, agua: r.tienda.agua ?? null }))
+      .catch((e: unknown) => {
+        // Sin la ficha queda lo que guardó el carrito; el servidor rechaza un total que no cuadre.
+        console.warn('carrito: no se pudo leer la tienda', e);
+      });
+  }, [api, carrito.restauranteId, carrito.esTienda]);
+  const esRecarga = aguaTienda ? aguaTienda.modo === 'recarga' : Boolean(carrito.recarga);
+  const tramos = esRecarga ? (aguaTienda?.tramos ?? carrito.recarga?.tramos ?? 2) : 1;
+  const tr = textosRecarga(idioma);
+  useEffect(() => {
+    if (esRecarga && b.valores.entrega === 'recoger') cambiarEntrega('entrega', 'puerta');
+  }, [esRecarga, b.valores.entrega, cambiarEntrega]);
 
   // C-PEDIDO-PROGRAMADO: las franjas las da el servidor (horario y festivos del comercio).
   const [franjas, setFranjas] = useState<{ inicio: string; es: string; en: string }[]>([]);
@@ -587,6 +623,7 @@ function PantallaCarrito() {
     distanciaKm: km,
     config,
     regalo,
+    tramos,
   };
   const conTarjeta = (b.valores.metodoPago || 'tarjeta') === 'tarjeta';
   const previo = carrito.lineas.length
@@ -726,7 +763,8 @@ function PantallaCarrito() {
     usarSaldoRegalo: usoRegalo > 0,
     usarSaldoDivoox: conSaldoDivoox && usarSaldoDivoox,
     pagoMovilParte: divide && planDividido ? planDividido.parte : null,
-    valores: b.valores,
+    // C-TIENDA-SIN-ALERGIAS: un borrador viejo no manda alergias a una tienda.
+    valores: carrito.esTienda ? { ...b.valores, alergias: '' } : b.valores,
     comoRegalo,
     metodoPago,
     cupon: cupon?.codigo,
@@ -1111,44 +1149,51 @@ function PantallaCarrito() {
 
       {/* Cómo recibir: en la puerta (el repartidor deja foto), en mano o recoger en el local. */}
       {titulo(te.como)}
+      {esRecarga ? (
+        <Text testID="nota-recarga" style={{ color: '#666B73', fontSize: 13, marginBottom: 8 }}>
+          {tr.tenVacios}
+        </Text>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-        {(['puerta', 'mano', 'recoger'] as const).map((modo) => {
-          const activo = modoActual === modo;
-          const apagado = conEdad && modo === 'puerta';
-          return (
-            <Pressable
-              key={modo}
-              onPress={() => b.cambiar('entrega', modo)}
-              disabled={apagado}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: activo, disabled: apagado }}
-              aria-checked={activo}
-              accessibilityLabel={
-                modo === 'recoger' ? te.recoger : modo === 'mano' ? te.mano : te.puerta
-              }
-              style={{
-                flex: 1,
-                padding: 12,
-                borderRadius: 14,
-                borderWidth: activo ? 2 : 1,
-                borderColor: activo ? C.primario : '#D6D8DC',
-                backgroundColor: '#fff',
-                opacity: apagado ? 0.45 : 1,
-              }}
-            >
-              <Text style={{ fontWeight: '700', color: activo ? C.acento : C.secundario }}>
-                {modo === 'recoger' ? te.recoger : modo === 'mano' ? te.mano : te.puerta}
-              </Text>
-              <Text style={{ color: '#666B73', fontSize: 12, marginTop: 2 }}>
-                {modo === 'recoger'
-                  ? te.recogerAyuda
-                  : modo === 'mano'
-                    ? te.manoAyuda
-                    : te.puertaAyuda}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {(esRecarga ? (['puerta', 'mano'] as const) : (['puerta', 'mano', 'recoger'] as const)).map(
+          (modo) => {
+            const activo = modoActual === modo;
+            const apagado = conEdad && modo === 'puerta';
+            return (
+              <Pressable
+                key={modo}
+                onPress={() => b.cambiar('entrega', modo)}
+                disabled={apagado}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: activo, disabled: apagado }}
+                aria-checked={activo}
+                accessibilityLabel={
+                  modo === 'recoger' ? te.recoger : modo === 'mano' ? te.mano : te.puerta
+                }
+                style={{
+                  flex: 1,
+                  padding: 12,
+                  borderRadius: 14,
+                  borderWidth: activo ? 2 : 1,
+                  borderColor: activo ? C.primario : '#D6D8DC',
+                  backgroundColor: '#fff',
+                  opacity: apagado ? 0.45 : 1,
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: activo ? C.acento : C.secundario }}>
+                  {modo === 'recoger' ? te.recoger : modo === 'mano' ? te.mano : te.puerta}
+                </Text>
+                <Text style={{ color: '#666B73', fontSize: 12, marginTop: 2 }}>
+                  {modo === 'recoger'
+                    ? te.recogerAyuda
+                    : modo === 'mano'
+                      ? te.manoAyuda
+                      : te.puertaAyuda}
+                </Text>
+              </Pressable>
+            );
+          },
+        )}
       </View>
       {conEdad ? (
         <Text style={{ color: '#666B73', fontSize: 13, marginTop: -4, marginBottom: 12 }}>
@@ -1210,7 +1255,7 @@ function PantallaCarrito() {
               testID="carrito-pago-restaurante"
               style={{ color: C.secundario, fontSize: 13, marginBottom: 8 }}
             >
-              {te.comidaAviso}
+              {carrito.esTienda ? te.comidaAvisoTienda : te.comidaAviso}
             </Text>
           ) : null}
           <View style={{ gap: 8, marginBottom: 12 }}>
@@ -1484,16 +1529,19 @@ function PantallaCarrito() {
           ) : null}
         </Tarjeta>
       ) : null}
-      {/* C-ALERGIAS: casilla aparte de las indicaciones, como «Allergy requests» de Uber Eats. */}
-      <Campo
-        etiqueta={t.alergias}
-        value={b.valores.alergias}
-        onChangeText={(x) => b.cambiar('alergias', x)}
-        placeholder={t.alergiasAyuda}
-        maxLength={200}
-        testID="carrito-alergias"
-      />
-      {b.valores.alergias.trim() ? (
+      {/* C-ALERGIAS: casilla aparte de las indicaciones, como «Allergy requests» de Uber Eats. Solo
+          en la comida: una tienda (mercado, farmacia, agua) no cocina (C-TIENDA-SIN-ALERGIAS). */}
+      {carrito.esTienda ? null : (
+        <Campo
+          etiqueta={t.alergias}
+          value={b.valores.alergias}
+          onChangeText={(x) => b.cambiar('alergias', x)}
+          placeholder={t.alergiasAyuda}
+          maxLength={200}
+          testID="carrito-alergias"
+        />
+      )}
+      {!carrito.esTienda && b.valores.alergias.trim() ? (
         <Text style={{ color: '#666B73', fontSize: 13, marginTop: -4, marginBottom: 8 }}>
           {t.alergiasNota}
         </Text>
@@ -1633,7 +1681,9 @@ function PantallaCarrito() {
           {usoRegalo > 0 && fila(idioma === 'en' ? 'Gift card' : 'Tarjeta de regalo', -usoRegalo)}
           {/* C-COMIDA-VE-QUIEN-PAGA: un cargo en cero no se pinta (Venezuela no tiene tarifa de
               servicio; la recogida en el local no tiene envío). */}
-          {d.envio > 0 && fila(t.envio, d.envio)}
+          {/* C-AGUA-RECARGA: en la recarga el envío es de ida y vuelta (dos tramos). */}
+          {!esRecarga && d.envio > 0 && fila(t.envio, d.envio)}
+          {esRecarga && d.envio > 0 && fila(tr.envioIdaVuelta, d.envio)}
           {d.servicio > 0 && fila(t.servicio, d.servicio)}
           {d.cargoPedidoPequeno > 0 && fila(t.pequeno, d.cargoPedidoPequeno)}
           {d.impuesto > 0 && fila(t.impuesto, d.impuesto)}

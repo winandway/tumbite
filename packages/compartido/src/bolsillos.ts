@@ -115,6 +115,12 @@ export function calcularPedido(p: {
    * paga la comida completa al restaurante y Divoox gana solo con el envío y el servicio.
    */
   comisionRestaurantePb?: number;
+  /**
+   * C-AGUA-RECARGA (9 dic 2026): tramos del viaje. La recarga de agua es ida y vuelta (casa del
+   * cliente → recargadora → casa del cliente): el envío se cobra por los dos tramos y el pago del
+   * repartidor los cubre. Por defecto, 1 (un pedido normal).
+   */
+  tramos?: number;
 }): Desglose {
   const c = p.config ?? CONFIG_DINERO_INICIAL;
   entero(p.propina, 'propina');
@@ -130,7 +136,10 @@ export function calcularPedido(p: {
   if (subtotal === 0) throw new Error('calcularPedido: el pedido está vacío');
   const aCobrar = Math.max(0, subtotal - regalo);
 
-  const envio = p.recogida ? 0 : calcularEnvio(c, p.distanciaKm);
+  const tramos = p.tramos ?? 1;
+  if (!Number.isInteger(tramos) || tramos < 1 || tramos > 2)
+    throw new Error('calcularPedido: tramos inválidos');
+  const envio = p.recogida ? 0 : calcularEnvio(c, p.distanciaKm) * tramos;
   const servicio = Math.min(
     Math.max(porcentajeDe(aCobrar, c.servicioPb), c.servicioMinimo),
     c.servicioMaximo,
@@ -169,7 +178,10 @@ export function calcularPedido(p: {
 
   const pagoRestaurante =
     aCobrar - comisionRestaurante - descuentoRestaurante + (p.recogida ? p.propina : 0);
-  const complementoRepartidor = p.recogida ? 0 : Math.max(0, c.pagoMinimoRepartidor - envio);
+  // El pago mínimo es por tramo: en la recarga (dos tramos) el repartidor nunca gana menos de dos mínimos.
+  const complementoRepartidor = p.recogida
+    ? 0
+    : Math.max(0, c.pagoMinimoRepartidor * tramos - envio);
   const pagoRepartidor = p.recogida ? 0 : envio + complementoRepartidor + p.propina;
   const gananciaPlataforma =
     comisionRestaurante + servicio + cargoPedidoPequeno - complementoRepartidor - descuento;

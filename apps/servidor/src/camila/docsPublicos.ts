@@ -965,6 +965,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/water-jug-refill",
+  "titulo": "Pedir agua en botellón: recarga o botellón lleno",
+  "resumen": "Pide la recarga de tus propios botellones: el repartidor los recoge vacíos en tu puerta, los lleva a la recargadora y te los trae llenos.",
+  "preguntas": [
+   "¿Cómo pido la recarga de mis botellones?",
+   "¿Cuántos botellones puedo pedir a la vez?",
+   "¿Por qué el envío de la recarga es de ida y vuelta?",
+   "¿Qué hago con el código de botellones?",
+   "¿Qué pasa si la recargadora no puede llenarlos?"
+  ],
+  "pasos": [
+   "En el inicio, toca «Agua en botellón» y elige una recargadora.",
+   "Toca «Agregar» en la recarga del tamaño de tu botellón, una vez por cada botellón.",
+   "Abre el carrito, revisa el envío de ida y vuelta y confirma el pedido.",
+   "Deja tus botellones vacíos en la puerta y dale tu código al repartidor.",
+   "Sigue las tres paradas hasta que te entreguen los botellones llenos."
+  ],
+  "cuerpo": "En el inicio de Divoox, toca «Agua en botellón» y elige una recargadora cerca de ti. Cada una dice si hace recarga, vende botellones llenos o las dos cosas. En la recarga, el repartidor va primero a tu casa por tus botellones vacíos, los lleva a la recargadora y te los devuelve llenos. Es un solo pedido con tres paradas y lo sigues paso a paso. Pides de uno a cuatro botellones por viaje y eliges el tamaño. El envío cubre los dos tramos, la ida y la vuelta, y lo ves en el carrito antes de pedir. En tu seguimiento ves un código de cuatro números. Cuando le entregues los vacíos al repartidor, díselo, o deja que tome una foto de los botellones. Puedes cancelar gratis hasta que el repartidor llega a tu puerta. Si la recargadora no puede llenarlos, te devolvemos tus botellones y no pagas la recarga."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/cargo-and-moving",
   "titulo": "Carga y mudanzas: pide una pick-up, una van o un camión",
   "resumen": "Eliges el vehículo según lo que llevas, sumas ayudantes si hace falta y ves el precio antes de pedir. Un conductor con ese vehículo, o uno más grande, va por tu carga.",
@@ -2276,6 +2297,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sube los papeles y las fotos, y envíalos a revisión."
   ],
   "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, la póliza, la que cubre a los pasajeros donde tu país la pide, y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. Donde Carga y mudanzas está abierta, la activas en tus servicios: recibes los pedidos de tu tamaño y, si quieres, también los de vehículos más chicos. Cada pedido dice qué vehículo pidieron y cuántos ayudantes van. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/driver-water-refill",
+  "titulo": "Llevar una recarga de botellones",
+  "resumen": "Una recarga es un solo viaje con tres paradas: recoges los vacíos en la casa del cliente, los dejas en la recargadora y entregas los llenos.",
+  "preguntas": [
+   "¿Cómo funciona un viaje de recarga de botellones?",
+   "¿Cuánto me pagan por una recarga?",
+   "¿Qué hago si el cliente no me da el código?",
+   "¿Qué hago si la recargadora no puede llenar los botellones?"
+  ],
+  "pasos": [
+   "Acepta la oferta de recarga.",
+   "En la casa del cliente, toca «Llegué a la puerta» y recoge los vacíos con foto o código.",
+   "En la recargadora, toca «Los dejé en la recargadora» y espera.",
+   "Cuando estén llenos, llévalos al cliente y cierra la entrega con foto y el deslizador."
+  ],
+  "cuerpo": "La oferta dice que es una recarga y cuántos botellones son, de uno a cuatro. El pago cubre los dos tramos: la ida a la recargadora y la vuelta al cliente. Parada uno: ve a la puerta del cliente, toca «Llegué a la puerta» y recoge los vacíos. Toma una foto de los botellones o escribe el código de cuatro números que te dice el cliente. Parada dos: lleva los vacíos a la recargadora y toca «Los dejé en la recargadora». Espera a que los llenen: cuando marcan «Ya están llenos», la app te lo dice. Parada tres: lleva los botellones llenos al cliente y cierra la entrega como siempre, con la foto y el deslizador. Si el cliente no te entrega los vacíos después de la espera, toca «No me entregó los vacíos». Si la recargadora no puede llenarlos, devuélvele los vacíos al cliente con una foto: tu viaje se paga igual."
  },
  {
   "idioma": "es",
@@ -4278,6 +4318,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/water-jug-refill",
+  "titulo": "Order bottled water jugs",
+  "resumen": "Order full 5-gallon or 3-gallon water jugs from a store near you and get them delivered to your door.",
+  "preguntas": [
+   "How do I order water jugs?",
+   "What jug sizes can I order?",
+   "Can I get my own jugs refilled?"
+  ],
+  "pasos": [
+   "On the home screen, tap “Bottled water” and choose a store.",
+   "Tap “Add” on the jug size you want, once for each jug.",
+   "Open your cart, check the total, and place the order.",
+   "Track your order until the jugs reach your door."
+  ],
+  "cuerpo": "On the Divoox home screen, tap “Bottled water” and choose a store near you. Each store lists the jug sizes it sells and their prices. Add the jugs you want to your cart. You see the delivery fee and the total before you place the order. Your driver picks up the full jugs at the store and brings them to your door, like any other order. In some Latin American cities, stores also refill your own empty jugs: the driver picks them up at your door and brings them back full. Where refills aren’t offered, you order full jugs."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/cargo-and-moving",
   "titulo": "Cargo and moving: request a pickup, a van or a truck",
   "resumen": "Choose the vehicle that fits what you are moving, add helpers if you need them and see the price before you request. A driver with that vehicle, or a bigger one, picks up your load.",
@@ -5584,6 +5642,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Upload the documents and photos, and send them for review."
   ],
   "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, the insurance policy, the rider coverage where your state requires it, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. Where Cargo and moving is open, you turn it on in your services: you get requests for your size and, if you want, for smaller vehicles too. Each request shows the vehicle asked for and how many helpers go along. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/driver-water-refill",
+  "titulo": "Deliver water jugs",
+  "resumen": "A water jug order is picked up at the store and delivered to the customer’s door, like any other delivery.",
+  "preguntas": [
+   "How do water jug deliveries work?",
+   "How do I carry heavy water jugs safely?",
+   "What is a water jug refill trip?"
+  ],
+  "pasos": [
+   "Accept the water jug offer.",
+   "Pick up the full jugs at the store.",
+   "Take them to the customer’s door.",
+   "Complete the delivery with a photo and the slider."
+  ],
+  "cuerpo": "The offer shows the store, how many jugs there are, and what you earn. At the store, pick up the full jugs and confirm the pickup in Divoox Driver. At the customer’s door, complete the delivery as usual, with a photo and the slider. In some Latin American cities, stores also refill the customer’s own jugs. Those trips have three stops and pay for both legs. Where refills aren’t offered, you only get full-jug deliveries."
  },
  {
   "idioma": "en",

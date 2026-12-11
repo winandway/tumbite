@@ -6,7 +6,12 @@
 
 /** Devuelve el HTML con la barra ligera. Lo que está fuera de la barra de Docs no se toca. */
 export function barraLigera(pagina) {
-  const html = pieLigero(sinRelleno(pagina));
+  // Dentro de una página, el navegador no necesita «xmlns» en cada <svg> escrito en ella (las imágenes
+  // en «data:» van codificadas y no se tocan). Con cientos de páginas eran casi 2 MB.
+  const html = pieLigero(pagina).replace(
+    /(<svg\b[^>]*?) xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g,
+    '$1',
+  );
   const inicio = html.indexOf('<aside class="docs-barra');
   if (inicio === -1) return html;
   const fin = html.indexOf('</aside>', inicio);
@@ -28,23 +33,14 @@ export function barraLigera(pagina) {
 }
 
 /**
- * 11 dic 2026: cada dibujo en línea repetía `xmlns` (36 bytes, decenas por página). En HTML no hace
- * falta, y la app arranca con `createRoot`, que no reutiliza este HTML. Quitarlo ahorra unos 0,7 MB
- * entre las páginas prearmadas (tope de 30 MB en verificar-paquete). Los `<!-- -->` de React NO se
- * quitan: el corrector de idioma del prearmado los usa para separar textos.
- */
-function sinRelleno(html) {
-  return html.replaceAll(' xmlns="http://www.w3.org/2000/svg"', '');
-}
-
-/**
  * La lámina de íconos de las guías (un dibujo por ícono, unos 19 KB) también se repetía entera en cada
  * página. Con la barra ligera la página usa menos de la mitad: los dibujos que nadie usa no viajan.
  */
 function soloIconosUsados(html) {
   const usados = new Set([...html.matchAll(/href="#(ig-[A-Za-z0-9]+)"/g)].map((m) => m[1]));
   return html.replace(/<symbol id="(ig-[A-Za-z0-9]+)"[^>]*>[\s\S]*?<\/symbol>/g, (dibujo, id) =>
-    usados.has(id) ? dibujo : '',
+    // La clase y «aria-hidden» de adentro no los lee nadie: la lámina ya va oculta entera.
+    usados.has(id) ? dibujo.replace(/ (class="lucide[^"]*"|aria-hidden="true")/g, '') : '',
   );
 }
 

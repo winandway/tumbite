@@ -211,6 +211,7 @@ import { lineasDeTienda } from './tiendas';
 import { AVISOS, notificar } from '../notificaciones';
 import { crearStripe } from '../stripe';
 import { anotarEvento, cancelarConReembolso, vigilarPedidos } from '../manager';
+import { pasarEtapa, recargaDe, recargasDe, vistaRecarga } from '../agua';
 import { anotarSenal, pausarSinSenal } from '../pausa';
 import {
   esEntregaRepetida,
@@ -603,7 +604,8 @@ async function registrarHitos(
   const { results: activos } = await db
     .prepare(
       `SELECT p.id, p.estado, p.lat, p.lng, r.lat AS rest_lat, r.lng AS rest_lng,
-        (SELECT modo FROM preferencias_entrega pe WHERE pe.pedido_id = p.id) AS entrega
+        (SELECT modo FROM preferencias_entrega pe WHERE pe.pedido_id = p.id) AS entrega,
+        (SELECT etapa FROM recargas_pedido rp WHERE rp.pedido_id = p.id) AS recarga
        FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
       WHERE p.repartidor_id = ? AND p.estado IN ('aceptado','listo','en_camino') LIMIT 5`,
     )
@@ -616,8 +618,13 @@ async function registrarHitos(
       rest_lat: number | null;
       rest_lng: number | null;
       entrega: string | null;
+      recarga: string | null;
     }>();
-  for (const p of activos) await hitosDeUno(env, db, p, donde, muestras);
+  // C-AGUA-RECARGA: mientras va por los vacíos a la casa del cliente (o se los devuelve), pasar cerca
+  // de la recargadora no es «llegó al comercio»: esas paradas se marcan con sus botones.
+  for (const p of activos)
+    if (p.recarga !== 'ir_cliente' && p.recarga !== 'sin_recarga')
+      await hitosDeUno(env, db, p, donde, muestras);
 }
 
 async function hitosDeUno(
@@ -724,11 +731,17 @@ operacion.get('/restaurante/pedidos', async (c) => {
     base(c),
     results.map((f) => String(f.id)),
   );
+  // C-AGUA-RECARGA: la etapa de cada recarga (una lectura para toda la lista; sin el código).
+  const recargas = await recargasDe(
+    base(c),
+    results.map((f) => String(f.id)),
+  );
   return c.json({
     pedidos: [
       ...prueba,
       ...results.map((f) => ({
         ...aPedido(f),
+        recarga: ((r) => (r ? vistaRecarga(r, 'comercio') : null))(recargas.get(String(f.id))),
         pagoComida: ((pc) => (pc ? vistaPagoComida(pc, 'restaurante') : null))(
           pagos.get(String(f.id)),
         ),
@@ -911,13 +924,35 @@ export async function aceptarSiEsAutomatico(env: Env, db: D1Database, pedidoId: 
 /** Marcar listo (panel, app y API de punto de venta). */
 export async function marcarListo(env: Env, db: D1Database, pedidoId: string, rid: string) {
   await sinAjustePendiente(db, pedidoId);
+  // C-AGUA-RECARGA: en una recarga, «Listo» es «Llenos»: solo cuando el repartidor ya dejó los vacíos.
+  const recarga = await recargaDe(db, pedidoId);
+  if (recarga && recarga.etapa !== 'en_recargadora' && recarga.etapa !== 'llenos')
+    throw new ErrorDatos(
+      'Todavía no tienes los botellones vacíos de este pedido. Márcalos llenos cuando el repartidor te los entregue.',
+      undefined,
+      409,
+    );
   // C-COMIDA-PAGO-RESTAURANTE: con pago directo, la cocina arranca con «Me llegó», nunca antes.
   await exigirPagoComidaConfirmado(db, pedidoId);
   if (
     !(await cambiarEstado(db, pedidoId, rid, ['aceptado'], 'listo', ", listo_en = datetime('now')"))
   )
     return;
-  await avisarAlCliente(env, db, pedidoId, (i, f) => AVISOS.listo(i, f.restaurante));
+  if (recarga)
+    await pasarEtapa(db, pedidoId, 'en_recargadora', 'llenos', ", llenos_en = datetime('now')");
+  await avisarAlCliente(env, db, pedidoId, (i, f) =>
+    recarga
+      ? i === 'en'
+        ? {
+            titulo: 'Your water is ready',
+            cuerpo: `${f.restaurante} filled your jugs. Your courier is bringing them back.`,
+          }
+        : {
+            titulo: 'Tu agua está lista',
+            cuerpo: `${f.restaurante} llenó tus botellones. Tu repartidor te los lleva.`,
+          }
+      : AVISOS.listo(i, f.restaurante),
+  );
   await avisarAlRepartidor(env, db, pedidoId, (i, f) => AVISOS.repListo(i, f.restaurante));
 }
 
@@ -1414,7 +1449,7 @@ export async function miFicha(c: Ctx) {
 async function entregaActiva(db: D1Database, repartidorId: string) {
   return db
     .prepare(
-      `SELECT p.*, ${CON_EVIDENCIAS}, ${CON_HITOS}, ${CON_EXCEPCION}, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono
+      `SELECT p.*, ${CON_EVIDENCIAS}, ${CON_HITOS}, ${CON_EXCEPCION}, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, r.tipo_comercio AS restaurante_tipo
       FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id WHERE p.repartidor_id = ? AND p.estado IN ('aceptado','listo','en_camino')
       ORDER BY (SELECT MIN(o.rowid) FROM ofertas o WHERE o.pedido_id = p.id AND o.repartidor_id = p.repartidor_id), p.creado_en, p.id LIMIT 1`,
     )
@@ -1427,7 +1462,7 @@ async function agrupadosDe(db: D1Database, repartidorId: string, activo: FilaPed
   if (!activo?.grupo_id) return [];
   const { results } = await db
     .prepare(
-      `SELECT p.*, ${CON_EVIDENCIAS}, ${CON_HITOS}, ${CON_EXCEPCION}, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono
+      `SELECT p.*, ${CON_EVIDENCIAS}, ${CON_HITOS}, ${CON_EXCEPCION}, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, r.tipo_comercio AS restaurante_tipo
       FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id JOIN grupos_pedido g ON g.pedido_id = p.id
       WHERE p.repartidor_id = ? AND g.grupo_id = ? AND p.id != ? AND p.estado IN ('aceptado','listo','en_camino') ORDER BY p.creado_en`,
     )
@@ -1645,6 +1680,10 @@ operacion.get('/repartidor/estado', async (c) => {
           ),
           // «Espera: el cliente está pagando» o «ya puedes ir al restaurante».
           pagoComida: pagoActivo ? vistaPagoComida(pagoActivo, 'conductor') : null,
+          // C-AGUA-RECARGA: las paradas de la recarga (sin el código: lo dicta el cliente).
+          recarga: await recargaDe(db, String(activo.id)).then((r) =>
+            r ? vistaRecarga(r, 'repartidor') : null,
+          ),
         }
       : await practicaActiva(db, u.id),
     agrupados: await agrupadosDe(db, u.id, activo),
@@ -2345,6 +2384,8 @@ async function agrupablesPara(db: D1Database, pedidoId: string): Promise<Libre[]
        JOIN repartidores d ON d.usuario_id = q.repartidor_id
        WHERE p.id = ? AND q.estado IN ('aceptado','listo') AND q.repartidor_id IS NOT NULL
        AND d.conectado = 1 AND d.lat IS NOT NULL
+       -- C-AGUA-RECARGA: una recarga ocupa al repartidor como UNA operación (nunca se agrupa).
+       AND NOT EXISTS (SELECT 1 FROM recargas_pedido rp WHERE rp.pedido_id IN (p.id, q.id))
        AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = q.id)
        AND NOT EXISTS (SELECT 1 FROM grupos_pedido g WHERE g.pedido_id = q.id)
        AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.repartidor_id = d.usuario_id AND o.estado = 'ofrecida')
@@ -2392,7 +2433,8 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       `SELECT p.id, p.zona_id, p.pago_repartidor, p.moneda, p.estado, p.aceptado_en, p.tiempo_prep_min, r.lat, r.lng, r.geohash,
         EXISTS (SELECT 1 FROM pagos_comida pc WHERE pc.pedido_id = p.id) AS pago_directo,
         p.lat AS e_lat, p.lng AS e_lng, p.restaurante_id, r.flota_modo, r.flota_respaldo, r.dueno_id, p.flota_aviso_en, p.cliente_id,
-        CAST((julianday(p.programado_para) - julianday('now')) * 1440 AS INTEGER) AS min_franja
+        CAST((julianday(p.programado_para) - julianday('now')) * 1440 AS INTEGER) AS min_franja,
+        EXISTS (SELECT 1 FROM recargas_pedido rp WHERE rp.pedido_id = p.id) AS recarga
       FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
       WHERE p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)
@@ -2421,6 +2463,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       flota_aviso_en: string | null;
       cliente_id: string;
       pago_directo: number;
+      recarga: number;
     }>();
   if (!pendientes.length) return;
   // C-MODERACION: el pedido de un cliente nunca se le ofrece a un repartidor que él bloqueó (ni a
@@ -2456,8 +2499,10 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
     // C-PEDIDO-PROGRAMADO: la comida debe estar lista 15 minutos antes de la franja, no antes.
     // C-COMIDA-PAGO-RESTAURANTE: con pago directo, el conductor se asegura ANTES de que el cliente
     // pague y la cocina no arranca sin ese pago: la oferta sale de inmediato.
+    // C-AGUA-RECARGA: la recarga empieza en la casa del cliente (no hay nada que esperar): sale ya.
+    const esRecarga = Number(p.recarga) === 1;
     const faltan =
-      Number(p.pago_directo) === 1
+      Number(p.pago_directo) === 1 || esRecarga
         ? 0
         : Math.max(
             minutosParaListo(p.estado, p.aceptado_en, p.tiempo_prep_min),
@@ -2471,13 +2516,16 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
           (d) =>
             !excluir.has(d.id) && !ocupados.has(d.id) && !noVa?.has(d.id) && d.id !== p.cliente_id,
         )
-        .map((d) => ({
-          ...d,
-          km:
-            p.lat != null && p.lng != null
-              ? distanciaKm({ lat: d.lat, lng: d.lng }, { lat: p.lat, lng: p.lng })
-              : 0,
-        }))
+        .map((d) => {
+          // C-AGUA-RECARGA: la primera parada de la recarga es la casa del cliente: se mide hasta allá.
+          const ref =
+            esRecarga && p.e_lat != null && p.e_lng != null
+              ? { lat: Number(p.e_lat), lng: Number(p.e_lng) }
+              : p.lat != null && p.lng != null
+                ? { lat: p.lat, lng: p.lng }
+                : null;
+          return { ...d, km: ref ? distanciaKm({ lat: d.lat, lng: d.lng }, ref) : 0 };
+        })
         .filter((d) => d.km <= 15 && debeOfrecer(faltan, d.km))
         // C-FLOTA-PROPIA: un repartidor propio solo recibe los pedidos de su restaurante.
         .filter((d) => (flotas.get(d.id) ?? p.restaurante_id) === p.restaurante_id)
@@ -2546,7 +2594,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
           );
         // Agrupar: un repartidor que todavía no recogió otro pedido de este MISMO restaurante y cuya
         // entrega queda cerca de esta (desvío menor a 5 minutos) se lo lleva en el mismo viaje.
-        if (!candidatos.length) candidatos = ordenar(await agrupablesPara(db, p.id));
+        if (!candidatos.length && !esRecarga) candidatos = ordenar(await agrupablesPara(db, p.id));
       } else {
         // C-DESPACHO-CATALOGO (NXT-6, NXT-6x): con el interruptor de la zona encendido, solo quien
         // está activado para Comida según el catálogo, revisado EN CADA ETAPA antes de decidir si se
@@ -2571,7 +2619,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
             memoCatalogo,
             saldo,
           );
-        if (!candidatos.length)
+        if (!candidatos.length && !esRecarga)
           candidatos = await filtrarPorCatalogo(
             db,
             ordenar(await agrupablesPara(db, p.id)),
@@ -2663,7 +2711,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
 }
 
 /** Aviso al celular del cliente de un pedido, en su idioma. Nunca frena la operación. */
-async function avisarAlCliente(
+export async function avisarAlCliente(
   env: Env,
   db: D1Database,
   pedidoId: string,
@@ -2722,6 +2770,8 @@ function conDatosRestaurante(f: FilaPedido) {
       telefono: String(f.restaurante_telefono ?? ''),
       lat: f.rest_lat == null ? null : Number(f.rest_lat),
       lng: f.rest_lng == null ? null : Number(f.rest_lng),
+      // C-AGUA-RECARGA: Driver dice «Agua» o «Tienda» en vez de «Comida» si no es un restaurante.
+      tipo: String(f.restaurante_tipo ?? 'restaurante'),
     },
     // El bono de la oferta abierta se suma a lo que gana (lo paga Divoox al entregar).
     pagoRepartidor: Number(f.pago_repartidor) + Number(f.bono ?? 0),
@@ -2753,7 +2803,7 @@ operacion.get('/repartidor/ofertas', async (c) => {
   await repartirOfertas(db, c.env);
   const { results } = await db
     .prepare(
-      `SELECT p.*, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, o.creada_en AS oferta_en
+      `SELECT p.*, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, r.tipo_comercio AS restaurante_tipo, o.creada_en AS oferta_en
       FROM ofertas o JOIN pedidos p ON p.id = o.pedido_id JOIN restaurantes r ON r.id = p.restaurante_id
       WHERE o.repartidor_id = ? AND o.estado = 'ofrecida' AND p.repartidor_id IS NULL`,
     )
@@ -3025,7 +3075,7 @@ operacion.post('/repartidor/ofertas/:id/rechazar', async (c) => {
 });
 
 /** La foto que manda el celular y dónde estaba al tomarla (en la dirección: ?lat=…&lng=…). */
-async function leerFoto(c: Ctx) {
+export async function leerFoto(c: Ctx) {
   if (!c.env.BUCKET)
     throw new ErrorDatos(
       'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
@@ -3075,7 +3125,7 @@ async function guardarEvidencia(
     .run();
 }
 
-const lejos = (metros: number | null) => metros != null && metros > RADIO_LLEGADA_M;
+export const lejos = (metros: number | null) => metros != null && metros > RADIO_LLEGADA_M;
 /**
  * Las cuentas de los revisores de las tiendas prueban desde otra ciudad: sin regla de distancia.
  * Vienen de la variable CORREOS_REVISOR o de la tabla «revisores» (el botón del superadmin).
@@ -4405,6 +4455,10 @@ operacion.get('/pedidos/:id/seguimiento', async (c) => {
       llegaAMasTardar,
       llegadaRango,
       llegadaEnVivo,
+      // C-AGUA-RECARGA: las tres paradas de la recarga y el código que el cliente dicta en la puerta.
+      recarga: await recargaDe(base(c), String(f.id)).then((r) =>
+        r ? vistaRecarga(r, f.cliente_id === u.id ? 'cliente' : 'equipo') : null,
+      ),
       // Solo el cliente ve su PIN: se lo da a quien reciba el pedido.
       pin:
         f.cliente_id === u.id

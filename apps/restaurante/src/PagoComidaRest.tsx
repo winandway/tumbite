@@ -5,6 +5,7 @@ import {
   ErrorApi,
   REFERENCIA_PAGO_VALIDA,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
+  textosPagoParaComercio,
   type VistaPagoComida,
   enIdioma,
   formatearMonto,
@@ -48,10 +49,16 @@ const caja = {
 const mensaje = (x: unknown) =>
   x instanceof ErrorApi || x instanceof Error ? x.message : String(x);
 
-function useTextos() {
+function useTextos(tienda = false) {
   const { api, idioma: idiomaSesion, usuario } = useSesion();
   const idioma = idiomaSesion === 'en' ? ('en' as const) : ('es' as const);
-  return { api, idioma, usuario, t: enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, idioma) };
+  // C-PAGO-COMERCIO-PALABRAS: en una tienda, «la compra» y «el comercio».
+  const t = textosPagoParaComercio(
+    enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, idioma),
+    idioma,
+    tienda,
+  );
+  return { api, idioma, usuario, t };
 }
 
 /** En la tarjeta de cada pedido: el estado del pago y «Me llegó / No me llegó». */
@@ -64,7 +71,7 @@ export function PagoComidaPedido({
   pago: VistaPagoComida;
   alCambiar: () => void;
 }) {
-  const { api, idioma, usuario, t } = useTextos();
+  const { api, idioma, usuario, t } = useTextos(Boolean(pago.tienda));
   const [enviando, setEnviando] = useState(false);
   const [dudando, setDudando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -251,11 +258,14 @@ const CUENTA_VACIA = { banco: '', telefono: '', documento: '', titular: '' };
 /** La cuenta de pago móvil donde los clientes le pagan la comida. Solo en países de pago directo. */
 export function CuentaCobroRestaurante({
   alSaber,
+  tienda = false,
 }: {
   /** Le dice al inicio si este país usa el pago directo (para mostrar el saldo). */
   alSaber?: (exigida: boolean) => void;
+  /** C-PAGO-COMERCIO-PALABRAS: el comercio no es un restaurante. */
+  tienda?: boolean;
 }) {
-  const { api, idioma, usuario, t } = useTextos();
+  const { api, idioma, usuario, t } = useTextos(tienda);
   const [datos, setDatos] = useState<{
     exigida: boolean;
     cuenta: CuentaRest | null;
@@ -429,8 +439,15 @@ type Saldo = {
 const RECARGA_VACIA = { monto: '', referencia: '', banco: '' };
 
 /** El saldo prepago del restaurante y su recarga, igual que el del conductor. Hoy la comisión es 0 %. */
-export function SaldoRestaurante({ visible }: { visible: boolean }) {
-  const { api, idioma, usuario, t } = useTextos();
+export function SaldoRestaurante({
+  visible,
+  tienda = false,
+}: {
+  visible: boolean;
+  /** C-PAGO-COMERCIO-PALABRAS: el comercio no es un restaurante. */
+  tienda?: boolean;
+}) {
+  const { api, idioma, usuario, t } = useTextos(tienda);
   const [saldo, setSaldo] = useState<Saldo | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [foto, setFoto] = useState<Blob | null>(null);

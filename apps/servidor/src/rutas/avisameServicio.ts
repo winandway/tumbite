@@ -21,6 +21,8 @@ export const SERVICIOS_AVISAME = [
   'carro',
   'moto',
   'envios',
+  // C-AGUA-RECARGA (9 dic 2026)
+  'agua',
   // C-CARGA-SE-VE (7 dic 2026): los vehículos de carga que todavía no se pueden pedir.
   'carga_pickup',
   'carga_van',

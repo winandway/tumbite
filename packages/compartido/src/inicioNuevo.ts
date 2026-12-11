@@ -76,7 +76,7 @@ export function rutaDeServicio(id: string): RutaApp | null {
   if (id === 'comida') return { pathname: '/restaurants' };
   if (id === 'moto' || id === 'carro' || id === 'envios')
     return { pathname: '/ride', params: { servicio: id } };
-  if (id === 'mercado' || id === 'farmacia' || id === 'licores')
+  if (id === 'mercado' || id === 'farmacia' || id === 'licores' || id === 'agua')
     return { pathname: '/stores', params: { servicio: id } };
   return null;
 }

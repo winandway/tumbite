@@ -290,3 +290,13 @@ describe('C-INICIO-ESPACIOS-GRATIS · los nombres de muestra no se confunden con
     expect(nombres.filter((n) => casillas.test(n))).toEqual([]);
   });
 });
+
+describe('C-AGUA-RECARGA: la recargadora ocupa el cuadrito del botellón', () => {
+  it('un comercio de tipo «agua» sale en «Agua y bebidas», en el botellón y con su foto', () => {
+    const c = { id: 'a1', nombre: 'Recargadora La Fuente', tipo: 'agua', categoria: 'Agua' };
+    const fila = filasDelInicio([c as never]).find((f) => f.seccion.id === 'bebidas')!;
+    expect(fila.reales).toBe(1);
+    expect(fila.cuadritos.some((q) => q.clave === 'libre-botellon')).toBe(false);
+    expect(fotoDeComercio(c)).toBe('botellon');
+  });
+});

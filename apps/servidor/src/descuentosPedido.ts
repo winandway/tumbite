@@ -3,6 +3,7 @@ import {
   type PromocionRestaurante,
   calcularConPromocion,
   calcularPedido,
+  TRAMOS_RECARGA,
   descuentoPlus,
   porcentajeDe,
   saldoAplicable,
@@ -37,6 +38,7 @@ type Guardados = {
   tipo: string | null;
   valor: number | null;
   pago_directo?: number | null;
+  recarga?: number | null;
 };
 
 export async function recalcularConDescuentos(
@@ -53,12 +55,15 @@ export async function recalcularConDescuentos(
         (SELECT centavos FROM pedidos_saldo_regalo WHERE pedido_id = ?1) AS regalo,
         (SELECT tipo FROM cupones WHERE codigo = ?2) AS tipo,
         (SELECT valor FROM cupones WHERE codigo = ?2) AS valor,
-        (SELECT 1 FROM pagos_comida WHERE pedido_id = ?1) AS pago_directo`,
+        (SELECT 1 FROM pagos_comida WHERE pedido_id = ?1) AS pago_directo,
+        (SELECT 1 FROM recargas_pedido WHERE pedido_id = ?1) AS recarga`,
     )
     .bind(pedido.id, pedido.cupon ? String(pedido.cupon) : '')
     .first<Guardados>();
   // C-COMIDA-PAGO-RESTAURANTE: con pago directo al restaurante, su comisión sigue en 0 al recalcular.
-  const p = g?.pago_directo ? { ...entrada, comisionRestaurantePb: 0 } : entrada;
+  const conComision = g?.pago_directo ? { ...entrada, comisionRestaurantePb: 0 } : entrada;
+  // C-AGUA-RECARGA: una recarga sigue cobrando el envío por sus dos tramos al recalcular.
+  const p = g?.recarga ? { ...conComision, tramos: TRAMOS_RECARGA } : conComision;
   const plusAntes = Math.max(0, Number(g?.plus ?? 0));
   const regaloAntes = Math.max(0, Number(g?.regalo ?? 0));
   const cuponAntes = Math.max(0, Number(pedido.descuento ?? 0) - plusAntes - regaloAntes);

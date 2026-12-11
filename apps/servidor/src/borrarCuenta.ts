@@ -135,6 +135,18 @@ export async function borrarCuenta(
         .all<{ clave: string }>()
     ).results.map((f) => f.clave),
   );
+  // C-AGUA-RECARGA: las fotos de los botellones vacíos (recogidos y devueltos) de sus recargas.
+  fotosServicios.push(
+    ...(
+      await db
+        .prepare(
+          `SELECT foto_vacios AS clave FROM recargas_pedido WHERE foto_vacios IS NOT NULL AND pedido_id IN (${misPedidos})
+           UNION SELECT foto_devueltos FROM recargas_pedido WHERE foto_devueltos IS NOT NULL AND pedido_id IN (${misPedidos})`,
+        )
+        .bind(u.id)
+        .all<{ clave: string }>()
+    ).results.map((f) => f.clave),
+  );
   const comoPasajero = 'SELECT id FROM operaciones WHERE cliente_id = ?1';
   // C-BORRADO-SERVICIOS, tercera vuelta: el correo y el teléfono canónicos, para encontrar las
   // invitaciones de empresas y restaurantes que lo nombran aunque no las haya aceptado.
@@ -417,6 +429,12 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE evidencias SET clave = '', lat = NULL, lng = NULL, nota = '' WHERE pedido_id IN (${misPedidos})`,
+      )
+      .bind(u.id),
+    // C-AGUA-RECARGA: la recarga queda como historial por número (sin fotos ni código).
+    db
+      .prepare(
+        `UPDATE recargas_pedido SET foto_vacios = NULL, foto_devueltos = NULL, codigo = '' WHERE pedido_id IN (${misPedidos})`,
       )
       .bind(u.id),
     db
