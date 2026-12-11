@@ -84,6 +84,7 @@ describe('C-OPERACIONES-DESDE-SUPERADMIN en el panel', () => {
     await u.clear(screen.getByLabelText(/Su parte/));
     await u.type(screen.getByLabelText(/Su parte/), '12.5');
     await u.type(screen.getByLabelText('Tope de ventas del día'), '500');
+    await u.selectOptions(screen.getByTestId('super-op-vehiculo'), 'moto');
     await u.click(screen.getByTestId('super-operaciones-guardar'));
     await waitFor(() => expect(screen.getByText('Carla Mendoza')).toBeTruthy());
     expect(pedidos).toHaveLength(1);
@@ -92,6 +93,7 @@ describe('C-OPERACIONES-DESDE-SUPERADMIN en el panel', () => {
       ruta: '/datos/admin/agentes/ag1/operaciones',
       cuerpo: {
         nombre: 'Carla Mendoza',
+        vehiculo: 'moto',
         parteBp: 1_250,
         topeVentaDia: 50_000,
         topePagoDia: null,

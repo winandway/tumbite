@@ -1,3 +1,4 @@
+import { esCodigoDeGerente } from '../ciudadDeSuGerente';
 import { gerenteParaDriver } from '../gerentesZona';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -150,6 +151,9 @@ programaReferidos.get('/admin/equipos/:id', async (c) => {
 programaReferidos.get('/publico/invitacion/:codigo', limiteIntentos(30, 60_000), async (c) => {
   const r = await resolverCodigo(base(c), c.req.param('codigo'));
   if (!r) return c.json({ invitacion: null }, 404);
+  // C-GERENTE-POR-CIUDAD: el enlace viejo de un Gerente solo dice que manda la ciudad (sin su nombre).
+  if (await esCodigoDeGerente(base(c), r.codigo))
+    return c.json({ invitacion: null, porCiudad: true });
   const linea = r.equipoId ? await esLinea(base(c), r.equipoId) : false;
   // C-EQUIPO-GERENTE-DIRECTO: el equipo de un Gerente de Zona se une directo (nunca «línea»).
   const gerente = linea && r.equipoId ? await esEquipoDeGerente(base(c), r.equipoId) : false;
@@ -179,8 +183,18 @@ programaReferidos.get('/repartidor/invitaciones', async (c) => {
 programaReferidos.get('/repartidor/mi-equipo', async (c) => {
   const u = exigir(c, 'repartidor');
   const vista = await equipoDelLider(base(c), u.id, c.env, c.req.query('equipo') ?? null);
+  // C-GERENTE-POR-CIUDAD: al equipo del Gerente de Zona se llega por la ciudad, sin código.
+  const porCiudad = vista ? await esCodigoDeGerente(base(c), vista.codigo) : false;
   return c.json({
-    equipo: vista ? { ...vista, enlace: `${sitioPublico(c)}/join/${vista.codigo}` } : null,
+    equipo: vista
+      ? {
+          ...vista,
+          porCiudad,
+          enlace: porCiudad
+            ? `${sitioPublico(c)}/download`
+            : `${sitioPublico(c)}/join/${vista.codigo}`,
+        }
+      : null,
     // C-GERENTE-ZONA: su cargo, sus porcentajes, su acuerdo y sus ganancias (null si no es gerente).
     // C-ACUERDO-FUNDADOR: la app nueva pide el texto del acuerdo al servidor (`?acuerdo=2`).
     gerente: await gerenteParaDriver(base(c), u.id, c.req.query('acuerdo') === '2'),

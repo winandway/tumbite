@@ -164,7 +164,8 @@ describe('C-MODELO-GERENTE-ZONA · el modelo de líneas con jefe está apagado',
   });
 
   it('el mensaje del camino nuevo existe en los dos idiomas', () => {
-    expect(MENSAJE_EQUIPO_DE_ZONA.es).toMatch(/Gerente de Zona.*Mi equipo e invitaciones/);
-    expect(MENSAJE_EQUIPO_DE_ZONA.en).toMatch(/Zone Manager.*My team and invitations/);
+    // C-GERENTE-POR-CIUDAD (11 dic): el equipo es el de la ciudad, sin código.
+    expect(MENSAJE_EQUIPO_DE_ZONA.es).toMatch(/Gerente de Zona.*tu ciudad.*ningún código/);
+    expect(MENSAJE_EQUIPO_DE_ZONA.en).toMatch(/Zone Manager.*your city.*any code/);
   });
 });

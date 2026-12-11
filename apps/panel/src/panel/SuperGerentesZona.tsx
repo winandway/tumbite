@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
@@ -457,31 +456,6 @@ function EditarPorcentajes({
   );
 }
 
-/** El QR del enlace del equipo, para descargarlo e imprimirlo o mandarlo. */
-function QrEquipo({ enlace, codigo, t }: { enlace: string; codigo: string; t: Textos }) {
-  const [qr, setQr] = useState('');
-  useEffect(() => {
-    let vivo = true;
-    QRCode.toDataURL(enlace, { margin: 1, width: 360 })
-      .then((u) => {
-        if (vivo) setQr(u);
-      })
-      .catch((e: unknown) => console.warn('gerentes: no se pudo dibujar el QR', e));
-    return () => {
-      vivo = false;
-    };
-  }, [enlace]);
-  if (!qr) return null;
-  return (
-    <div className="gz-qr">
-      <img src={qr} alt={t.qr(codigo)} width={120} height={120} />
-      <a className="boton secundario chico" href={qr} download={`divoox-equipo-${codigo}.png`}>
-        {t.descargarQr}
-      </a>
-    </div>
-  );
-}
-
 function Cifra({ etiqueta, n }: { etiqueta: string; n: number }) {
   return (
     <div className="gz-cifra">
@@ -561,14 +535,6 @@ function TarjetaGerente({
     if (!window.confirm(t.confirmarQuitarPregunta(g.nombre))) return;
     void accion('quitar', { motivo: motivo.trim() }, t.quitado);
   };
-  const copiar = async (enlace: string) => {
-    try {
-      await navigator.clipboard.writeText(enlace);
-      setAviso({ ok: true, texto: t.copiado });
-    } catch {
-      setAviso({ ok: false, texto: enlace });
-    }
-  };
   const cargo = new Map(Object.entries(t.cargos)).get(g.cargo) ?? g.cargo;
   const sinPanel = !g.finEn && Boolean(g.panel) && g.panel?.estado !== 'listo';
   return (
@@ -623,24 +589,6 @@ function TarjetaGerente({
             <Cifra etiqueta={t.registrados} n={g.equipo.registrados} />
             <Cifra etiqueta={t.aprobados} n={g.equipo.aprobados} />
             <Cifra etiqueta={t.activos} n={g.equipo.activos} />
-          </div>
-          <div className="gz-codigo">
-            <div>
-              <p>
-                {t.codigo}: <strong>{g.equipo.codigo}</strong>
-              </p>
-              <p className="gz-enlace">
-                {t.enlace}: <code>{g.equipo.enlace}</code>
-              </p>
-              <button
-                type="button"
-                className="boton secundario chico"
-                onClick={() => void copiar(g.equipo?.enlace ?? '')}
-              >
-                {t.copiar}
-              </button>
-            </div>
-            <QrEquipo enlace={g.equipo.enlace} codigo={g.equipo.codigo} t={t} />
           </div>
         </section>
       ) : null}

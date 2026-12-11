@@ -63,8 +63,7 @@ const T = {
       listos: 'Listos',
       conectados: 'Conectados',
     } as Record<string, string>,
-    sinGente:
-      'Todavía no hay nadie en tu equipo. Comparte tu código y aquí verás a cada persona desde que se registra.',
+    sinGente: 'Todavía no hay nadie en tu equipo. Aquí verás a cada persona desde que se registra.',
     sinFiltro: 'Nadie en este grupo ahora.',
     conectado: 'Conectado ahora',
     desconectado: 'Desconectado',
@@ -81,6 +80,10 @@ const T = {
     compartir: 'Compartir mi enlace',
     mensaje: (enlace: string, codigo: string) =>
       `Trabaja conmigo en Divoox. Baja Divoox Driver y al registrarte escribe mi código ${codigo}: ${enlace}`,
+    porCiudad: 'Todo el que se registra en tu ciudad queda en tu equipo.',
+    compartirApp: 'Compartir la app',
+    mensajeApp: (enlace: string) =>
+      `Trabaja conmigo en Divoox. Baja Divoox Driver, regístrate y elige tu ciudad: ${enlace}`,
     // C-EQUIPO-CONTACTAR (6 dic 2026)
     filtrosEquipo: {
       todos: 'Todos',
@@ -116,8 +119,8 @@ const T = {
     // C-CLIENTES-GERENTE-OFICIAL
     clientes: (n: number) => `Clientes de tu ciudad (${n})`,
     clientesAyuda:
-      'Llegaron a Divoox sin código en tu ciudad. Ayúdales a confirmar su celular y a hacer su primer viaje.',
-    sinClientes: 'Todavía no llegó ningún cliente nuevo sin código a tu ciudad.',
+      'Se registraron en tu ciudad. Ayúdales a confirmar su celular y a hacer su primer viaje.',
+    sinClientes: 'Todavía no llegó ningún cliente nuevo a tu ciudad.',
     confirmaron: (n: number) => `Confirmaron su celular: ${n}`,
     primerViaje: (n: number) => `Hicieron su primer viaje: ${n}`,
     celularOk: 'Celular confirmado',
@@ -161,6 +164,10 @@ const T = {
     compartir: 'Share my link',
     mensaje: (enlace: string, codigo: string) =>
       `Work with me on Divoox. Get Divoox Driver and enter my code ${codigo} when you sign up: ${enlace}`,
+    porCiudad: 'Everyone who signs up in your city is on your team.',
+    compartirApp: 'Share the app',
+    mensajeApp: (enlace: string) =>
+      `Work with me on Divoox. Get Divoox Driver, sign up and choose your city: ${enlace}`,
     filtrosEquipo: {
       todos: 'All',
       conectados: 'Online now',
@@ -192,8 +199,8 @@ const T = {
       `Signed up: ${r} · Working: ${t} · Direct: ${d}`,
     clientes: (n: number) => `Customers in your city (${n})`,
     clientesAyuda:
-      'They joined Divoox in your city without a code. Help them confirm their phone and take their first trip.',
-    sinClientes: 'No new customers without a code have joined in your city yet.',
+      'They joined Divoox in your city. Help them confirm their phone and take their first trip.',
+    sinClientes: 'No new customers have joined in your city yet.',
     confirmaron: (n: number) => `Confirmed their phone: ${n}`,
     primerViaje: (n: number) => `Took their first trip: ${n}`,
     celularOk: 'Phone confirmed',
@@ -258,6 +265,8 @@ export type EquipoLider = {
   nombre: string;
   codigo: string;
   enlace: string;
+  /** C-GERENTE-POR-CIUDAD: equipo de Gerente de Zona; se arma por la ciudad, sin código. */
+  porCiudad?: boolean;
   ciudad?: string;
   contadores?: ContadoresEquipo;
   personas?: PersonaEquipo[];
@@ -706,11 +715,23 @@ export function EquipoDelLider({
       {/* C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta. */}
       {equipo.comercios ? <MisComercios comercios={equipo.comercios} idioma={idioma} /> : null}
       <View style={[tarjeta, { alignItems: 'center' }]} testID="equipo-invitar">
-        <Text style={{ color: GRIS }}>{t.codigo}</Text>
-        <CodigoQR texto={equipo.enlace} numero={equipo.codigo} tamano={180} />
+        <Text style={{ color: GRIS, textAlign: 'center' }}>
+          {equipo.porCiudad ? t.porCiudad : t.codigo}
+        </Text>
+        <CodigoQR
+          texto={equipo.enlace}
+          numero={equipo.porCiudad ? 'divoox.com/download' : equipo.codigo}
+          tamano={180}
+        />
         <Boton
-          texto={t.compartir}
-          alTocar={() => void Share.share({ message: t.mensaje(equipo.enlace, equipo.codigo) })}
+          texto={equipo.porCiudad ? t.compartirApp : t.compartir}
+          alTocar={() =>
+            void Share.share({
+              message: equipo.porCiudad
+                ? t.mensajeApp(equipo.enlace)
+                : t.mensaje(equipo.enlace, equipo.codigo),
+            })
+          }
         />
       </View>
     </View>

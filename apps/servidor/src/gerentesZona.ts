@@ -1,3 +1,4 @@
+import { repartirCiudad } from './ciudadDeSuGerente';
 import {
   ACUERDO_GERENTE_ANTERIOR,
   ACUERDO_GERENTE_VERSION,
@@ -959,6 +960,7 @@ export async function nombrarGerente(
     }
     throw e;
   }
+  await repartirCiudad(db, d.zonaId);
   if (env)
     await notificar(
       env,
@@ -1070,6 +1072,7 @@ export async function agregarZonaGerente(
       throw new ErrorDatos('Este Gerente ya tiene esa zona.', 'zonaId', 409, 'ya_tiene_la_zona');
     throw e;
   }
+  await repartirCiudad(db, zonaId);
   // Su panel: el mismo (si le faltaba, nace en su zona principal).
   await asegurarPanelGerente(undefined, db, {
     usuarioId: u.id,

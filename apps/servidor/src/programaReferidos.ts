@@ -1,3 +1,4 @@
+import { esCodigoDeGerente } from './ciudadDeSuGerente';
 import { nuevoId, sha256 } from './cripto';
 import type { Env } from './env';
 import { telefonoCanonico } from '@tumbite/compartido';
@@ -622,6 +623,8 @@ export async function vincularCliente(
   escrito: string,
   zonaId: string | null,
 ) {
+  // C-GERENTE-POR-CIUDAD: un código de Gerente guardado en un enlace viejo no hace ni pide nada.
+  if (await esCodigoDeGerente(db, escrito)) return { porCiudad: true as const };
   const c = await codigoPara(db, 'cliente', escrito);
   if (c.invitadorId === invitadoId)
     throw new ErrorDatos('No puedes usar tu propio código.', 'codigo', 409);
@@ -1135,7 +1138,10 @@ export async function misInvitaciones(
           codigo: vista.codigo,
           ciudad: vista.ciudad,
           linea: vista.linea,
-          enlace: `${sitio}/join/${vista.codigo}`,
+          // C-GERENTE-POR-CIUDAD: el equipo de un Gerente de Zona se arma por la ciudad, sin código.
+          ...((await esCodigoDeGerente(db, vista.codigo))
+            ? { porCiudad: true, enlace: `${sitio}/download` }
+            : { porCiudad: false, enlace: `${sitio}/join/${vista.codigo}` }),
           registrados: vista.contadores.registrados,
           aprobados: vista.contadores.aprobados,
           activos: vista.contadores.activos,

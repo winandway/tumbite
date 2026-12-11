@@ -112,7 +112,7 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     vi.restoreAllMocks();
   });
 
-  it('cada Gerente en su tarjeta: chulito, zona, cargo, equipo, código, enlace, QR, caja y ganancias', async () => {
+  it('cada Gerente en su tarjeta: chulito, zona, cargo, equipo, caja y ganancias, sin código', async () => {
     servidor({ 'GET /datos/admin/gerentes-zona': () => [200, LISTA()] });
     render(<SuperGerentesZona base="/panel/x" idioma="es" />);
     const tarjeta = await screen.findByTestId('gerente-gz-1');
@@ -120,17 +120,16 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     expect(t.getByText('Persona Ejemplo')).toBeTruthy();
     expect(t.getByRole('img', { name: 'Gerente de Zona' })).toBeTruthy();
     expect(tarjeta.textContent).toContain('Zona Uno');
-    expect(tarjeta.textContent).toContain('EJEMPLO01');
-    expect(tarjeta.textContent).toContain('https://divoox.com/join/EJEMPLO01');
+    // C-GERENTE-POR-CIUDAD: ni código, ni enlace, ni QR.
+    expect(tarjeta.textContent).not.toContain('EJEMPLO01');
+    expect(tarjeta.textContent).not.toContain('/join/');
+    expect(t.queryByRole('link', { name: 'Descargar el QR' })).toBeNull();
     expect(tarjeta.textContent).toMatch(/Registrados\s*12/);
     expect(tarjeta.textContent).toMatch(/Aprobados\s*8/);
     expect(tarjeta.textContent).toMatch(/Activos\s*5/);
     expect(tarjeta.textContent).toContain('Punto Ejemplo');
     // Semana en curso: el 10 % del saldo y el 15 % del equipo, con su total.
     expect(tarjeta.textContent).toMatch(/130[.,]00/);
-    const qr = await t.findByRole('link', { name: 'Descargar el QR' });
-    expect(qr.getAttribute('href')).toBe('data:image/png;base64,QR');
-    expect(qr.getAttribute('download')).toBe('divoox-equipo-EJEMPLO01.png');
     // Nada de «línea» en lo que se ve.
     expect(document.body.textContent).not.toMatch(/línea/i);
   });

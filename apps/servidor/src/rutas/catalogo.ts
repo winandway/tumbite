@@ -1,3 +1,4 @@
+import { anotarComercioDeGerente } from '../ciudadDeSuGerente';
 import { avisarComidaAbierta } from '../servicioSinOferta';
 import { SQL_COMERCIO_PARA_PERSONA, revisarComercio } from '../revisorComercios';
 import { darRegaloComercioNuevo } from '../regaloComercio';
@@ -920,6 +921,10 @@ catalogo.put('/mi-restaurante', async (c) => {
   // C-COMERCIOS-REVISOR: con cada registro o cambio, el revisor lo aprueba solo o le pide lo que falta.
   const guardado = (await miRestaurante(db, u.id)) as FilaRest;
   await revisarComercio(c.env, db, String(guardado.id));
+  // C-GERENTE-POR-CIUDAD: el comercio queda con el Gerente de la ciudad de su tienda.
+  await anotarComercioDeGerente(db, u.id, guardado.zona_id as string | null).catch((e: unknown) =>
+    console.error('tienda: comercio del Gerente', e),
+  );
   const f = (await miRestaurante(db, u.id)) as FilaRest;
   const [conH] = await conHorarios(db, [f]);
   // C-DISPONIBLE-MUNDO: el registro nunca se limita por país; solo se le dice si su ciudad ya

@@ -47,6 +47,7 @@ type Persona = {
   bloqueado: boolean;
   conPin: boolean;
   parteBp: number;
+  vehiculo: '' | 'moto' | 'carro' | 'camion';
   topeVentaDia: number | null;
   topePagoDia: number | null;
   hoy: { vendido: number; pagado: number };
@@ -110,6 +111,38 @@ const tituloDia = (dia: string, idioma: Idioma) =>
     month: 'long',
     timeZone: 'UTC',
   });
+
+/** Moto, carro o camión: cada Gerente de Operaciones atiende a los conductores de uno. */
+function SelectorTipo({
+  idioma,
+  id,
+  valor,
+  cambiar,
+}: {
+  idioma: Idioma;
+  id: string;
+  valor: string;
+  cambiar: (v: string) => void;
+}) {
+  const t = textosOperaciones(idioma);
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{t.tipoVehiculo}</label>
+      <select id={id} data-testid={id} value={valor} onChange={(e) => cambiar(e.target.value)}>
+        <option value="">{t.elegirTipo}</option>
+        {(['moto', 'carro', 'camion'] as const).map((x) => (
+          <option key={x} value={x}>
+            {x === 'moto'
+              ? t.tiposVehiculo.moto
+              : x === 'carro'
+                ? t.tiposVehiculo.carro
+                : t.tiposVehiculo.camion}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 function Conexion({
   idioma,
@@ -321,6 +354,18 @@ function TarjetaOperador({
       </div>
       <dl className="agente-op-datos">
         <div>
+          <dt>{t.atiende}</dt>
+          <dd data-testid="agente-op-tipo">
+            {p.vehiculo === 'moto'
+              ? t.tiposVehiculo.moto
+              : p.vehiculo === 'carro'
+                ? t.tiposVehiculo.carro
+                : p.vehiculo === 'camion'
+                  ? t.tiposVehiculo.camion
+                  : t.tiposVehiculo.todos}
+          </dd>
+        </div>
+        <div>
           <dt>{t.suParte}</dt>
           <dd>{porcentaje(p.parteBp, idioma)}</dd>
         </div>
@@ -415,6 +460,7 @@ function AccionOperador({
   const [monto, setMonto] = useState('');
   const [parte, setParte] = useState(String(p.parteBp / 100));
   const [nombre, setNombre] = useState(p.nombre);
+  const [vehiculo, setVehiculo] = useState<string>(p.vehiculo);
   const [celular, setCelular] = useState('');
   const [topeVenta, setTopeVenta] = useState(aDolares(p.topeVentaDia));
   const [topePago, setTopePago] = useState(aDolares(p.topePagoDia));
@@ -446,7 +492,7 @@ function AccionOperador({
           const v = aCentavos(topeVenta);
           const pg = aCentavos(topePago);
           if (Number.isNaN(bp) || Number.isNaN(v) || Number.isNaN(pg)) throw new Error(t.parte);
-          Object.assign(cuerpo, { parteBp: bp, topeVentaDia: v, topePagoDia: pg });
+          Object.assign(cuerpo, { parteBp: bp, topeVentaDia: v, topePagoDia: pg, vehiculo });
           if (nombre.trim() && nombre.trim() !== p.nombre) cuerpo.nombre = nombre.trim();
           if (celular.trim()) cuerpo.telefono = celular.trim();
         }
@@ -494,6 +540,12 @@ function AccionOperador({
             idioma={idioma}
           />
           <p className="pista">{t.celularNuevoAyuda}</p>
+          <SelectorTipo
+            idioma={idioma}
+            id="agente-op-tipo-nuevo"
+            valor={vehiculo}
+            cambiar={setVehiculo}
+          />
           <Campo etiqueta={t.parte} valor={parte} cambiar={setParte} modoTeclado="numeric" />
           <Campo
             casilla="monto"
@@ -865,6 +917,7 @@ function AgregarOperador({
     inicial: {
       nombre: '',
       telefono: '',
+      vehiculo: '',
       zonaId: ciudades.length === 1 ? (ciudades[0]?.id ?? '') : '',
     },
     almacen: almacenNavegador,
@@ -883,6 +936,7 @@ function AgregarOperador({
         nombre: v.nombre,
         telefono: v.telefono,
         zonaId: v.zonaId,
+        vehiculo: v.vehiculo,
         idioma: idioma === 'en' ? 'en' : 'es',
         pin,
       });
@@ -938,6 +992,12 @@ function AgregarOperador({
             ))}
           </select>
         </div>
+        <SelectorTipo
+          idioma={idioma}
+          id="agente-op-vehiculo"
+          valor={v.vehiculo}
+          cambiar={(x) => b.cambiar('vehiculo', x)}
+        />
         <p className="pista">{t.agregarDespues}</p>
         <CampoPin
           id="agente-pin-op-agregar"
@@ -956,7 +1016,12 @@ function AgregarOperador({
             className="boton"
             data-testid="agente-op-guardar"
             disabled={
-              ocupado || pin.length !== 4 || !v.nombre.trim() || !v.telefono.trim() || !v.zonaId
+              ocupado ||
+              pin.length !== 4 ||
+              !v.nombre.trim() ||
+              !v.telefono.trim() ||
+              !v.zonaId ||
+              !v.vehiculo
             }
           >
             {ocupado ? t.guardando : t.guardar}

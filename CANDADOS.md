@@ -1704,6 +1704,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **La regla:** las pantallas del alta de conductor (crear cuenta, verificar el celular, papeles, cara, vehículo y moto, plazo) NO cambian de aspecto ni de orden. Solo se arreglan fallos, y ningún arreglo mueve botones ni cambia textos aprendidos. Un cambio necesita el permiso de Gerencia ANTES, y se anota aquí quién lo autorizó. Falta escribirla en el CLAUDE.md del proyecto: Richard tiene que pedirlo directo, no por otra sesión.
 - **Candado:** `apps/repartidor/src/altaCongelada.test.ts` guarda los textos visibles de `packages/movil/src/Acceso.tsx`, `apps/repartidor/src/ConfirmarTelefono.tsx` y `apps/repartidor/src/viajes/AltaPasajeros.tsx`, y el orden de las casillas de «Tu moto» (marca, modelo, año, color, placa). Visto en ROJO cambiando «Guardar mi moto». Con permiso de Gerencia se actualiza la foto con `npx vitest run apps/repartidor/src/altaCongelada.test.ts -u`. No mide colores ni tamaños.
 - **Cambios ya autorizados por Gerencia el 27 nov:** C-CASILLA-CON-SU-TIPO (nombre arriba de cada casilla y su aviso debajo) y C-CASILLA-SE-LEE.
+- **Autorizado por Gerencia el 11 dic (orden de Richard):** quitar el código de invitación de gerentes del registro (C-GERENTE-POR-CIUDAD): la casilla ya no la ve el comercio, y la ayuda dice «Si un amigo te invitó». Nada cambia de orden.
 
 ## C-CASILLA-SE-LEE · El texto de fondo de toda casilla se lee en cualquier Android (27 nov 2026, emergencia de Tucaní) — todos los países · necesita compilar las tres apps
 
@@ -10709,3 +10710,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Quién revisa:** solo el equipo (superadmin con `kyc.decidir`). El Gerente de Zona no revisa verificaciones hoy, así que tampoco esto.
 - **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
 - **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.
+
+## C-GERENTE-POR-CIUDAD · El Gerente de Zona lo decide la ciudad, sin código (11 dic 2026, orden de Richard por Gerencia) — todos los países · necesita compilar las apps
+
+- **Qué pidió:** eliminar el código de invitación de los Gerentes de Zona. «El código ahora va a ser la ciudad». Y Gerentes de Operaciones por tipo de vehículo.
+- **Cómo funciona:** `apps/servidor/src/ciudadDeSuGerente.ts`. Al registrarse (cliente, conductor, comercio), al crear la tienda y al elegir ciudad, la persona queda con el Gerente activo de su ciudad (si hay varios, el oficial). Al nombrar un Gerente, agregarle zona o marcar el oficial se reparte la ciudad; la tarea del reloj `reparto_por_ciudad` hace una vez el reparto de lo ya registrado. Un código de Gerente escrito o en un enlace viejo se ignora sin error. Los códigos de amigo siguen. Gerentes de Operaciones: columna `gerentes_operaciones.vehiculo` ('' = todos), solo ven y atienden conductores de su tipo (`tipoOperador.ts`).
+- **Dinero:** no se recalcula ni se mueve nada ya liquidado. El reparto solo suma conductores SIN equipo; nadie cambia de equipo solo.
+- **Prueba:** `apps/servidor/src/gerentePorCiudad.test.ts` y `operadorPorVehiculo.test.ts`, vistas en ROJO antes del arreglo.
+- **No tocar:** no volver a pedir ni mostrar un código de Gerente (registro, enlaces, QR, textos, Docs, Camila, correos). No mover de equipo a quien ya tiene uno sin orden.

@@ -126,8 +126,8 @@ export const CONOCIMIENTO_DOCS: readonly EntradaDocs[] = [
       ...['entrar a una linea', 'cambiar de linea', 'esperando que el lider', 'qr de la linea'],
       ...['my line', 'line code', 'leader', 'join a line', 'change line', 'my group'],
     ],
-    es: 'En Divoox cada zona tiene un Gerente de Zona y los conductores trabajan en su equipo. Si trabajas en una línea de taxis o mototaxis, tú y tu gente se unen a ese equipo con el código del Gerente de Zona: lo escribes al crear tu cuenta o después en «Mi equipo e invitaciones», dentro de tu perfil de Divoox Driver. Si no sabes quién es el Gerente de Zona de tu ciudad, te lo digo.',
-    en: 'On Divoox every zone has a Zone Manager and drivers work on their team. If you work in a taxi or moto-taxi line, you and your people join that team with the Zone Manager’s code: you enter it when you create your account or later under “My team and invitations” in your Divoox Driver profile. If you do not know who your city’s Zone Manager is, I can tell you.',
+    es: 'En Divoox cada zona tiene un Gerente de Zona y los conductores trabajan en su equipo. Si trabajas en una línea de taxis o mototaxis, tú y tu gente quedan en ese equipo al registrarse y elegir su ciudad: no hace falta ningún código. Si no sabes quién es el Gerente de Zona de tu ciudad, te lo digo.',
+    en: 'On Divoox every zone has a Zone Manager and drivers work on their team. If you work in a taxi or moto-taxi line, you and your people are on that team as soon as you sign up and choose your city: no code is needed. If you do not know who your city’s Zone Manager is, I can tell you.',
   },
   {
     id: 'regalo-del-pasajero',

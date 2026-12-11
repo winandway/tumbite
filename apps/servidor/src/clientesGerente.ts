@@ -1,17 +1,13 @@
+import { gerenteDeLaZona } from './ciudadDeSuGerente';
+
 /**
- * C-CLIENTES-GERENTE-OFICIAL (2 dic 2026, Gerencia con Richard) — todos los países.
- *
- * En una ciudad con Gerente OFICIAL (C-GERENTE-OFICIAL, `config` `gerente_oficial:<zona>`), el CLIENTE
- * nuevo que llega SIN código queda anotado bajo ese Gerente, para que lo vea en «Mi equipo» y le ayude a
- * hacer su primer viaje. Reglas:
+ * C-CLIENTES-GERENTE-OFICIAL (2 dic 2026) y C-GERENTE-POR-CIUDAD (11 dic 2026, Richard) — todos los
+ * países. El CLIENTE de una ciudad con Gerente de Zona queda anotado bajo él (el único o, si hay
+ * varios, el oficial), para que lo vea en «Mi equipo» y le ayude. Reglas:
  * - NO entra a `miembros_equipo` (esa tabla cuenta conductores y la comisión del equipo sale de sus
- *   operaciones): vive en `clientes_de_gerente` y NO da ganancias. La comisión por clientes la decide
- *   Richard aparte; la pantalla no promete nada.
- * - Con código (invitación de un amigo o el código de un equipo en el enlace del anuncio) no se toca: lo
- *   que decidió esa persona manda.
- * - Nunca una cuenta de prueba o nuestra (Soporte, @windoce.com).
- * - Una sola escritura y solo cuando aplica (`INSERT … SELECT` que no escribe nada si no aplica). Si el
- *   cliente ya está anotado, no cambia (el primero que lo recibió se queda con él).
+ *   operaciones): vive en `clientes_de_gerente` y NO da ganancias; la pantalla no promete nada.
+ * - Con código viejo o enlace de otro Gerente manda la ciudad. Nunca una cuenta de prueba o nuestra.
+ * - Si ya está anotado no cambia (el primero que lo recibió se queda con él).
  * - El Gerente ve lo útil para ayudar: el nombre, si confirmó su celular y si ya hizo su primer viaje.
  *   Nada de dinero, ni correo, ni celular, ni direcciones.
  */
@@ -28,20 +24,18 @@ export async function anotarClienteDeGerente(
   clienteId: string,
   zonaId: string | null | undefined,
 ): Promise<boolean> {
-  if (!zonaId) return false;
+  const g = await gerenteDeLaZona(db, zonaId);
+  if (!g) return false;
   const r = await db
     .prepare(
       `INSERT OR IGNORE INTO clientes_de_gerente (cliente_id, gerente_id, zona_id)
-       SELECT u.id, c.valor, ?2 FROM usuarios u
-         JOIN config c ON c.clave = 'gerente_oficial:' || ?2 AND c.valor <> ''
+       SELECT u.id, ?2, ?3 FROM usuarios u
         WHERE u.id = ?1 AND u.rol = 'cliente' AND u.activo = 1
-          AND u.team_code IS NULL
-          AND NOT EXISTS (SELECT 1 FROM referidos r WHERE r.invitado_id = u.id)
           AND u.es_prueba = 0 AND lower(u.correo) NOT LIKE '%@windoce.com'
           AND lower(u.nombre) NOT LIKE '%soporte%'
-          AND u.id <> c.valor`,
+          AND u.id <> ?2`,
     )
-    .bind(clienteId, zonaId)
+    .bind(clienteId, g.usuarioId, zonaId)
     .run();
   return Boolean(r.meta.changes);
 }

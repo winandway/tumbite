@@ -44,6 +44,7 @@ export type Operador = {
   telefono: string;
   idioma: string;
   parte_bp: number;
+  vehiculo: string;
   tope_venta_dia: number | null;
   tope_pago_dia: number | null;
   estado: 'activo' | 'pausado' | 'quitado';
@@ -52,7 +53,7 @@ export type Operador = {
 };
 
 export const COLUMNAS_OPERADOR =
-  'o.id, o.agente_id, o.nombre, o.telefono, o.idioma, o.parte_bp, o.tope_venta_dia, o.tope_pago_dia, o.estado, o.bloqueado_en, o.creado_en';
+  'o.id, o.agente_id, o.nombre, o.telefono, o.idioma, o.parte_bp, o.vehiculo, o.tope_venta_dia, o.tope_pago_dia, o.estado, o.bloqueado_en, o.creado_en';
 
 /** La sesión del panel: el Gerente de Zona (operador null) o uno de sus Gerentes de Operaciones. */
 export type QuienOpera = Agente & { operador: Operador | null };
@@ -613,6 +614,7 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
       bloqueado: Boolean(o.bloqueado_en),
       conPin: Number(o.con_pin) === 1,
       parteBp: Number(o.parte_bp),
+      vehiculo: o.vehiculo,
       topeVentaDia: o.tope_venta_dia == null ? null : Number(o.tope_venta_dia),
       topePagoDia: o.tope_pago_dia == null ? null : Number(o.tope_pago_dia),
       hoy: { vendido: hoy.vendido, pagado: hoy.pagado + hoy.retiros },
@@ -667,6 +669,7 @@ export type DatosOperador = {
   topeVentaDia: number | null;
   topePagoDia: number | null;
   idioma: 'es' | 'en';
+  vehiculo: string;
 };
 
 function exigirParteYTopes(d: Partial<DatosOperador>) {
@@ -713,8 +716,8 @@ export async function agregarOperador(db: D1Database, a: QuienOpera, d: DatosOpe
   await db.batch([
     db
       .prepare(
-        `INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono, idioma, parte_bp, tope_venta_dia, tope_pago_dia)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono, idioma, parte_bp, tope_venta_dia, tope_pago_dia, vehiculo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -725,6 +728,7 @@ export async function agregarOperador(db: D1Database, a: QuienOpera, d: DatosOpe
         Math.trunc(d.parteBp),
         d.topeVentaDia,
         d.topePagoDia,
+        d.vehiculo,
       ),
     crearPerfil(db, id, a.id, d.zonaId),
   ]);
@@ -760,6 +764,7 @@ export async function cambiarOperador(
     topeVentaDia?: number | null;
     topePagoDia?: number | null;
     nuevoPin?: boolean;
+    vehiculo?: string;
   },
 ) {
   if (a.operador)
@@ -801,6 +806,10 @@ export async function cambiarOperador(
     sets.push('estado = ?');
     vals.push(c.estado);
     if (c.estado === 'activo') sets.push('bloqueado_en = NULL', 'pin_fallidos = 0');
+  }
+  if (c.vehiculo !== undefined) {
+    sets.push('vehiculo = ?');
+    vals.push(c.vehiculo);
   }
   if (c.parteBp !== undefined) {
     sets.push('parte_bp = ?');
@@ -903,6 +912,7 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
       estado: o.estado,
       bloqueado: Boolean(o.bloqueado_en),
       parteBp: Number(o.parte_bp),
+      vehiculo: o.vehiculo,
       topeVentaDia: o.tope_venta_dia,
       topePagoDia: o.tope_pago_dia,
       efectivoEnMano: await efectivoEnMano(db, o.id),
@@ -1187,6 +1197,7 @@ export async function fichaOperador(db: D1Database, a: QuienOpera, id: string) {
       bloqueado: Boolean(o.bloqueado_en),
       conPin,
       parteBp: Number(o.parte_bp),
+      vehiculo: o.vehiculo,
       topeVentaDia: o.tope_venta_dia == null ? null : Number(o.tope_venta_dia),
       topePagoDia: o.tope_pago_dia == null ? null : Number(o.tope_pago_dia),
       creadoEn: o.creado_en,

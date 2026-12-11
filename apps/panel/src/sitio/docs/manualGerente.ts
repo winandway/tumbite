@@ -59,7 +59,7 @@ const es: Guia[] = [
     indice: INDICE_MANUAL_GERENTE,
     explicacion: [
       'Como Gerente de Zona trabajas con dos herramientas. La primera es tu panel de Gerente de Zona, en divoox.com/es/gerente: ahí ves a tu equipo en vivo, registras y verificas a conductores nuevos, vendes saldo, pagas ganancias en efectivo y llevas tu caja. Entras con tu celular y un código que te llega por WhatsApp, y cada operación se confirma con tu PIN de 4 números.',
-      'La segunda es Divoox Driver, la app de los conductores. En «Mi equipo» ves a tu gente, la invitas con tu código, la contactas con un toque y sigues tus ganancias de Gerente de Zona.',
+      'La segunda es Divoox Driver, la app de los conductores. En «Mi equipo» ves a tu gente, le compartes la app, la contactas con un toque y sigues tus ganancias de Gerente de Zona.',
       'Lee las partes en orden la primera vez. Después, vuelve a la que necesites: cada una tiene sus pasos y capturas de la pantalla real.',
     ],
     capturas: [
@@ -95,7 +95,7 @@ const es: Guia[] = [
       'Al entrar a tu panel ves primero «En vivo»: cuántos de tu equipo están conectados ahora, cuántos están en una carrera, cuántos pueden trabajar y cuántos son en total. En «Ver mi equipo» está cada persona con lo que le falta y un botón para escribirle o llamarla.',
     explicacion: [
       '«En vivo» es lo primero de tu inicio. El número grande en verde es «Conectados ahora»: la gente de tu equipo que está recibiendo carreras en este momento. Al lado ves cuántos están en una carrera, cuántos pueden trabajar y cuántos hay en tu equipo. Se actualiza solo cada 30 segundos.',
-      'En «Ver mi equipo», o en la pestaña «En vivo», está tu código de equipo con su enlace para compartirlo, y la lista de tu gente: primero los conectados. Cada persona trae su vehículo y su placa, cómo está («En una carrera», «Conectado ahora», «Puede trabajar») o, en rojo, lo que le falta para trabajar.',
+      'En «Ver mi equipo», o en la pestaña «En vivo», está el botón para compartir la app y la lista de tu gente (todo el que se registra en tu ciudad entra solo): primero los conectados. Cada persona trae su vehículo y su placa, cómo está («En una carrera», «Conectado ahora», «Puede trabajar») o, en rojo, lo que le falta para trabajar.',
       'Con los filtros ves solo a los conectados o solo a quienes les falta algo, y con el buscador encuentras a alguien por su nombre o su placa. Los botones «WhatsApp» y «Llamar» abren la conversación o la llamada con esa persona.',
       'Aquí no ves documentos ni saldos de nadie: solo lo que necesitas para organizar a tu gente.',
     ],
@@ -107,7 +107,7 @@ const es: Guia[] = [
       },
       {
         src: '/docs/gerente-mi-equipo-es.webp',
-        alt: 'La lista de tu equipo con las cifras, tu código de equipo para compartir, los filtros y cada persona con su vehículo, su estado y los botones WhatsApp y Llamar.',
+        alt: 'La lista de tu equipo con las cifras, el botón para compartir la app, los filtros y cada persona con su vehículo, su estado y los botones WhatsApp y Llamar.',
         pie: 'Tu equipo: primero los conectados, con WhatsApp y llamar a un toque. Datos de ejemplo.',
       },
     ],
@@ -205,7 +205,7 @@ const es: Guia[] = [
     resumen:
       'Si Divoox te nombra Gerente de más de una zona, todo sigue en un solo panel. Arriba aparece el selector de zona: eliges la zona en la que trabajas, o «Todas mis zonas» para ver el resumen de cada una y la suma. En cada zona tienes tu propio equipo y tu propio código.',
     explicacion: [
-      'Cada zona es tuya por separado: tiene su equipo, su código para invitar conductores y sus ganancias. Tu 15 % de lo que Divoox gana con tu equipo se cuenta zona por zona, y el saldo que vendes cuenta en la zona donde lo vendiste.',
+      'Cada zona es tuya por separado: tiene su equipo (quien se registra en esa ciudad) y sus ganancias. Tu 15 % de lo que Divoox gana con tu equipo se cuenta zona por zona, y el saldo que vendes cuenta en la zona donde lo vendiste.',
       'Arriba del panel, toca el selector de zona y elige una. Desde ese momento todo lo que ves y haces es de esa zona: «En vivo», «Mi equipo», registrar y verificar conductores, vender saldo, pagar ganancias y los retiros por pagar.',
       'Elige «Todas mis zonas» para ver, de cada zona, cuántas personas tienes en tu equipo, cuántas están conectadas, cuántas en carrera y cuántos retiros esperan pago, con el total abajo. Toca «Abrir» en una zona para trabajar en ella.',
       'El dinero de Divoox que tienes en la mano es uno solo para todas tus zonas: aparece una vez, arriba del resumen.',
@@ -219,7 +219,7 @@ const es: Guia[] = [
       },
       {
         src: '/docs/gerente-zonas-todas-es.webp',
-        alt: 'Todas mis zonas: el dinero de Divoox en tu mano y una tarjeta por zona con su código, su equipo, conectados, en carrera y retiros por pagar.',
+        alt: 'Todas mis zonas: el dinero de Divoox en tu mano y una tarjeta por zona con su equipo, conectados, en carrera y retiros por pagar.',
         pie: '«Todas mis zonas»: cada zona con sus números y el botón «Abrir». Datos de ejemplo.',
       },
     ],
@@ -573,7 +573,7 @@ const es: Guia[] = [
       'Tu Gerente de Operaciones trabaja con las mismas herramientas que tú: vende saldo, paga ganancias en efectivo, paga los retiros por pago móvil con su captura, registra y verifica conductores en persona, da saldo promocional, ve a tu equipo en vivo y atiende el soporte.',
       'Nunca ve tu dinero: ni tus ganancias, ni tu porcentaje, ni lo que entra a la zona, ni lo que debes a Divoox, ni tu entrega semanal, ni las comisiones. En su panel solo ve «Tu parte esta semana», el monto, sin la base del cálculo.',
       'Su parte es un porcentaje de tus ganancias que tú eliges con «Cambiar» en su tarjeta; al agregarlo empieza en 0 %. Divoox la calcula y se la muestra a los dos cada semana. Se la pagas tú, de tu bolsillo: Divoox no mueve dinero nuevo ni cambia tu liquidación.',
-      'No tiene código propio. Los conductores que registra entran a tu equipo, con tu código: en cada zona sigue habiendo un solo Gerente de Zona y un solo código.',
+      'Los conductores que registra entran a tu equipo: en cada zona manda un solo Gerente de Zona y el equipo se arma por la ciudad, sin códigos.',
       'Para agregarlo te pide solo lo mínimo: su nombre y apellido, su WhatsApp (el número que ya usa, sin sacar una línea nueva) y la ciudad donde atiende. Entra a su propio panel con ese celular: le llega un código por WhatsApp y crea su propio PIN. Arriba ve «Gerente de Operaciones» y el nombre de tu equipo.',
       'Lo demás lo llena él mismo, en su panel, en «Mi perfil»: su foto, la foto de su cédula y de su RIF, su correo, la dirección donde atiende, su horario y su pago móvil para cobrar el saldo que vende (banco, teléfono afiliado, cédula y nombre del titular). En su inicio ve la tarjeta «Completa tu perfil» con su avance, por ejemplo 3 de 7. Cada foto se toma con la cámara o se elige de la galería, y lo que escribe se guarda solo mientras escribe.',
       'Nada de eso le impide entrar ni trabajar. Lo único que necesita es el pago móvil para vender saldo: sin él, todo lo demás sí lo puede hacer. En su tarjeta ves cuánto lleva, por ejemplo «Perfil 3 de 7», y en su ficha ves sus datos, sus fotos y lo que le falta. Sus fotos son privadas: solo las ven él y tú.',
@@ -675,7 +675,7 @@ const en: Guia[] = [
     indice: INDICE_MANUAL_GERENTE,
     explicacion: [
       'As a Zone Manager you work with two tools. The first is your Zone Manager panel, at divoox.com/manager: there you see your team live, register and verify new drivers, sell balance, pay out earnings in cash and keep your register. You sign in with your phone and a code sent to you on WhatsApp, and you confirm every transaction with your 4-digit PIN.',
-      'The second is Divoox Driver, the drivers’ app. In “My team” you see your people, invite them with your code, reach them with one tap and follow your Zone Manager earnings.',
+      'The second is Divoox Driver, the drivers’ app. In “My team” you see your people, share the app with them, reach them with one tap and follow your Zone Manager earnings.',
       'Read the parts in order the first time. After that, go back to the one you need: each has its steps and screenshots of the real screen.',
     ],
     capturas: [
@@ -711,7 +711,7 @@ const en: Guia[] = [
       'When you open your panel you first see “Live”: how many people on your team are online now, how many are on a trip, how many are ready to work and how many there are in total. “See my team” shows each person, what they are missing and a button to message or call them.',
     explicacion: [
       '“Live” is the first thing on your home screen. The big green number is “Online now”: the people on your team getting trips right now. Next to it you see how many are on a trip, how many are ready to work and how many are on your team. It updates on its own every 30 seconds.',
-      'In “See my team,” or the “Live” tab, you have your team code with its link to share, and the list of your people: online first. Each person shows their vehicle and plate, their status (“On a trip,” “Online now,” “Ready to work”) or, in red, what they still need to work.',
+      'In “See my team,” or the “Live” tab, you have the button to share the app and the list of your people (everyone who signs up in your city joins on their own): online first. Each person shows their vehicle and plate, their status (“On a trip,” “Online now,” “Ready to work”) or, in red, what they still need to work.',
       'Use the filters to see only those online or only those missing something, and the search box to find someone by name or plate. The “WhatsApp” and “Call” buttons open the chat or the call with that person.',
       'You never see anyone’s documents or balances here: only what you need to organize your people.',
     ],
@@ -723,7 +723,7 @@ const en: Guia[] = [
       },
       {
         src: '/docs/gerente-mi-equipo-en.webp',
-        alt: 'Your team list with the figures, your team code to share, the filters and each person with their vehicle, status and the WhatsApp and Call buttons.',
+        alt: 'Your team list with the figures, the button to share the app, the filters and each person with their vehicle, status and the WhatsApp and Call buttons.',
         pie: 'Your team: online first, with WhatsApp and call in one tap. Sample details.',
       },
     ],
@@ -819,9 +819,9 @@ const en: Guia[] = [
     id: 'zone-manager-several-zones',
     titulo: 'If you run several zones',
     resumen:
-      'If Divoox appoints you Zone Manager of more than one zone, everything stays in one panel. The zone picker shows up at the top: pick the zone you are working in, or “All my zones” to see each zone’s summary and the total. In each zone you have your own team and your own code.',
+      'If Divoox appoints you Zone Manager of more than one zone, everything stays in one panel. The zone picker shows up at the top: pick the zone you are working in, or “All my zones” to see each zone’s summary and the total. In each zone you have your own team.',
     explicacion: [
-      'Each zone is yours separately: it has its team, its code to invite drivers and its earnings. Your 15% of what Divoox earns with your team is counted zone by zone, and the balance you sell counts in the zone where you sold it.',
+      'Each zone is yours separately: it has its team (whoever signs up in that city) and its earnings. Your 15% of what Divoox earns with your team is counted zone by zone, and the balance you sell counts in the zone where you sold it.',
       'At the top of the panel, tap the zone picker and choose one. From then on everything you see and do belongs to that zone: “Live,” “My team,” registering and verifying drivers, selling balance, paying out earnings and the payouts waiting to be paid.',
       'Choose “All my zones” to see, for each zone, how many people are on your team, how many are online, how many are on a trip and how many payouts are waiting, with the total at the bottom. Tap “Open” on a zone to work in it.',
       'The Divoox money in your hands is one amount for all your zones: it shows once, above the summary.',
@@ -835,7 +835,7 @@ const en: Guia[] = [
       },
       {
         src: '/docs/gerente-zonas-todas-en.webp',
-        alt: 'All my zones: the Divoox money in your hands and one card per zone with its code, team, online, on a trip and payouts to pay.',
+        alt: 'All my zones: the Divoox money in your hands and one card per zone with its team, online, on a trip and payouts to pay.',
         pie: '“All my zones”: each zone with its numbers and the “Open” button. Sample data.',
       },
     ],
@@ -1189,7 +1189,7 @@ const en: Guia[] = [
       'Your Operations Manager works with the same tools you do: they sell balance, pay out earnings in cash, register and verify drivers in person, give promotional balance, see your team live and handle support.',
       'They never see your money: not your earnings, your percentage, what comes into the zone, what you owe Divoox, your weekly settlement or the commissions. In their panel they only see “Your share this week”, the amount, without the base of the calculation.',
       'Their share is a percentage of your earnings that you set with “Edit” on their card; it starts at 0% when you add them. Divoox calculates it and shows it to both of you every week. You pay it, out of your own pocket: Divoox moves no new money and your settlement does not change.',
-      'They have no code of their own. The drivers they register join your team, with your code: each zone still has one Zone Manager and one code.',
+      'The drivers they register join your team: each zone has one Zone Manager and the team is built from the city, with no codes.',
       'Adding them takes only the basics: their first and last name, their WhatsApp (the number they already use, no new line needed) and the city where they work. They sign in to their own panel with that number: they get a code on WhatsApp and create their own PIN. At the top they see “Operations Manager” and the name of your team.',
       'They fill in everything else themselves, in their panel, under “My profile”: their photo, a photo of their ID, their email, the address where they work and their hours. On their home screen they see the “Complete your profile” card with their progress, for example 2 of 5. Each photo can be taken with the camera or picked from the gallery, and what they type is saved as they type.',
       'None of this stops them from signing in or working. On their card you see how far along they are, for example “Profile 4 of 5”, and in their profile you see their details, their photos and what’s missing. Their photos are private: only they and you can see them.',

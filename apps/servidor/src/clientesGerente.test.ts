@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anotarClienteDeGerente } from './clientesGerente';
 import { EL_VIGIA, abrirComida, escenarioVe } from './pruebas/comidaVe';
 
 /**
@@ -91,26 +90,16 @@ describe('C-CLIENTES-GERENTE-OFICIAL', () => {
       expect(texto).not.toContain(prohibido);
   });
 
-  it('con código no se toca: ni con el código de un equipo en su enlace ni con el de un amigo', async () => {
-    const { m, registrarCliente } = await escenario();
-    const r = await registrarCliente('Beto Cliente');
-    await m.DB.prepare('DELETE FROM clientes_de_gerente WHERE cliente_id = ?')
-      .bind(r.datos.usuario.id)
-      .run();
-    await m.DB.prepare("UPDATE usuarios SET team_code = 'EQOTRO' WHERE id = ?")
-      .bind(r.datos.usuario.id)
-      .run();
-    expect(await anotarClienteDeGerente(m.DB, r.datos.usuario.id, EL_VIGIA.id)).toBe(false);
-    const amigo = await registrarCliente('Dora Cliente');
-    await m.DB.batch([
-      m.DB.prepare('DELETE FROM clientes_de_gerente WHERE cliente_id = ?').bind(
-        amigo.datos.usuario.id,
-      ),
-      m.DB.prepare(
-        "INSERT INTO referidos (id, invitado_id, invitador_id, estado) VALUES ('ref1', ?, ?, 'pendiente')",
-      ).bind(amigo.datos.usuario.id, r.datos.usuario.id),
-    ]);
-    expect(await anotarClienteDeGerente(m.DB, amigo.datos.usuario.id, EL_VIGIA.id)).toBe(false);
+  it('con un código de Gerente o de un amigo manda la ciudad: queda bajo el de su ciudad', async () => {
+    const { m, elensi, registrarCliente } = await escenario();
+    const conCodigo = await registrarCliente('Beto Cliente', { invitacion: 'EQOTRO' });
+    expect(conCodigo.estado, JSON.stringify(conCodigo.datos)).toBe(201);
+    const fila = await m.DB.prepare(
+      'SELECT gerente_id FROM clientes_de_gerente WHERE cliente_id = ?',
+    )
+      .bind(conCodigo.datos.usuario.id)
+      .first<{ gerente_id: string }>();
+    expect(fila?.gerente_id).toBe(elensi.id);
   });
 
   it('ciudad sin Gerente oficial: nadie queda anotado y el Gerente no ve la sección de clientes', async () => {
