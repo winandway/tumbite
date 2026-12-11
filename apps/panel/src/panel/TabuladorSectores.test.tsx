@@ -149,6 +149,32 @@ describe('C-TABULADOR-SECTORES · Tarifas por país o ciudad', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Ya cobra así en la app');
   });
 
+  // C-TABULADOR-NO-BORRA-LO-ESCRITO (11 dic 2026): la pantalla carga dos veces al abrir (la lista y,
+  // después, la ciudad elegida). Si la segunda respuesta llegaba DESPUÉS de que la persona escribía un
+  // precio, lo borraba en silencio y «Guardar cambios» no mandaba nada (en la nube fallaba de vez en
+  // cuando). Aquí la segunda carga llega tarde a propósito.
+  it('un precio escrito antes de que termine de cargar la ciudad no se pierde', async () => {
+    const llamadas = servidor();
+    const original = globalThis.fetch;
+    let soltar: () => void = () => {};
+    const espera = new Promise<void>((r) => (soltar = r));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (String(url).includes('?zona=') && (init?.method ?? 'GET') === 'GET') await espera;
+      return original(url, init);
+    });
+    render(<TabuladorSectores idioma="es" />);
+    const casilla = await screen.findByLabelText('Moto · Core 8');
+    await userEvent.clear(casilla);
+    await userEvent.type(casilla, '5,20');
+    soltar();
+    await waitFor(() => expect(llamadas.filter((l) => l.url.includes('?zona=')).length).toBe(1));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === 'PUT')).toBe(true));
+    expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toMatchObject({
+      sectores: [{ nombre: 'Core 8', moto: 520 }],
+    });
+  });
+
   it('importar muestra qué cambia y las líneas malas, y solo guarda lo que cambia al tocar «Guardar»', async () => {
     const llamadas = servidor();
     render(<TabuladorSectores idioma="es" />);

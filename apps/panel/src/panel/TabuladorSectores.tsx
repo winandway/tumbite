@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -238,6 +238,7 @@ export function TabuladorSectores({ idioma }: { idioma: Idioma }) {
   const dinero = (c: number | null | undefined) =>
     c == null ? '—' : formatearMonto(c, moneda, idioma);
 
+  const zonaMostrada = useRef<string | undefined>(undefined);
   const cargar = useCallback(
     (id: string) =>
       pedir<Vista>(
@@ -246,7 +247,11 @@ export function TabuladorSectores({ idioma }: { idioma: Idioma }) {
       )
         .then((d) => {
           setVista(d);
-          setEdiciones({});
+          // C-TABULADOR-NO-BORRA-LO-ESCRITO: lo escrito se borra solo al CAMBIAR de ciudad. Al abrir, la
+          // pantalla carga dos veces (la lista y después la ciudad elegida, que suele ser la misma): si la
+          // segunda llegaba tarde, borraba en silencio el precio que la persona ya había escrito.
+          if (zonaMostrada.current !== d.zona?.id) setEdiciones({});
+          zonaMostrada.current = d.zona?.id;
           if (!id) {
             const primera =
               d.ciudades.find((c) => c.id === PREFERIDA) ??
