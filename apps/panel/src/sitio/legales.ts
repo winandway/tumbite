@@ -6,6 +6,8 @@ import { CONTACTO } from './textos';
  * cambia por la fecha que fija Richard en el panel (la del servidor, `/datos/publico`).
  */
 export const FIN_BONO_LEGAL = '{{fin-bono-bienvenida}}';
+/** C-REGALO-ANUNCIO-VIVO: las ciudades donde hoy se regala; sin ninguna, el párrafo no sale. */
+export const CIUDAD_BONO_LEGAL = '{{bienvenida-por-ciudad}}';
 
 /**
  * Textos legales de divoox.com. Escritos para cumplir las guías de Apple (5.1.1, 5.1.2, 5.1.5)
@@ -956,7 +958,7 @@ export const SOPORTE: Record<Idioma, DocumentoLegal> = {
 export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   es: {
     titulo: 'Condiciones de las promociones de bienvenida',
-    actualizado: 'Actualizado: 8 de diciembre de 2026',
+    actualizado: 'Actualizado: 10 de diciembre de 2026',
     intro:
       'Estas son las condiciones de los regalos de bienvenida de Divoox: los 5 US$ de Saldo Divoox que recibieron las cuentas nuevas mientras la promoción estuvo vigente (ya terminó) y el regalo de primer viaje en Divoox Moto. Se suman a los Términos de uso.',
     secciones: [
@@ -969,6 +971,7 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
           // C-FIN-BONO-12DIC y C-PROMOCIONES-PANEL: la fecha de fin la pone la página con la MISMA que
           // corta la entrega en el servidor (Richard la fija en el panel): nunca escrita aquí.
           FIN_BONO_LEGAL,
+          CIUDAD_BONO_LEGAL,
         ],
       },
       {
@@ -1020,7 +1023,7 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
   },
   en: {
     titulo: 'Welcome promotion terms',
-    actualizado: 'Last updated: December 8, 2026',
+    actualizado: 'Last updated: December 10, 2026',
     intro:
       'These are the terms of the Divoox welcome gifts: the $5 of Divoox Balance that new accounts received while the promotion was running (it has ended) and the first-ride gift on Divoox Moto. They are in addition to the Terms of Use.',
     secciones: [
@@ -1031,6 +1034,7 @@ export const CONDICIONES_PROMO: Record<Idioma, DocumentoLegal> = {
           'One gift per person, per phone number and per device, for new accounts only. It expires 30 days after it was received. The gift balance is used to pay for your rides in the app; it cannot be exchanged for cash or transferred to someone else.',
           'The promotion has a budget: when it runs out in a city, the gift is no longer given there. Divoox may void gifts obtained with duplicate accounts, repeated numbers or devices, simulated rides or any other misuse.',
           FIN_BONO_LEGAL,
+          CIUDAD_BONO_LEGAL,
         ],
       },
       {

@@ -10738,3 +10738,19 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Quién revisa:** solo el equipo (superadmin con `kyc.decidir`). El Gerente de Zona no revisa verificaciones hoy, así que tampoco esto.
 - **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
 - **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.
+
+## C-REGALO-ANUNCIO-VIVO · se anuncia el regalo que está encendido, no uno escrito a mano (10 dic 2026, Richard) — todos los países
+
+- **Qué pidió:** 2 US$ a las primeras 500 cuentas nuevas de clientes en Valencia y en Maracay, y nada en las demás ciudades. Ya quedó encendido en producción con las reglas por zona y sin corte general.
+- **Qué se habría roto:** sin corte general, la portada, los videos y las condiciones volvían a anunciar los 5 US$ en todas partes.
+- **Cómo funciona:** `bienvenidasAbiertas` (reglas de bienvenida encendidas, con lugar en el cupo y sin corte) es la única fuente de `/datos/publico.bienvenidaCiudades` (portada y condiciones) y de lo que dice Camila. La campaña de 5 US$ solo sale si alguna ciudad regala de verdad 5 US$. La app ya muestra el monto de la regla.
+- **Para cambiar ciudades o montos:** solo las reglas en Dinero → Regalos. Ningún texto se toca.
+- **Prueba:** `apps/servidor/src/regaloAnuncio.test.ts`, `apps/panel/src/sitio/regaloCiudad.test.tsx` y `scripts/staging/probar-bienvenida-ciudad.mjs` (vista previa).
+- **Qué NO tocar:** no escribir montos ni ciudades del regalo en los textos. Un corte general vacío NO significa «hay regalo de 5 US$».
+
+## C-REGALO-RESCATE-8DIC · quien confirmó el celular con el corte puesto recibe su bienvenida (10 dic 2026) — Venezuela
+
+- **Qué se rompió:** al confirmar con el corte general puesto, la cuenta salía de la fila de pendientes. Al reabrir Valencia y Maracay, esas cuentas quedaban fuera para siempre (el 10 dic: dos de Valencia).
+- **Qué se hizo:** la vuelta del reloj las devuelve a la fila UNA sola vez (marca `bienvenida_rescate_8dic` en `config`): clientes reales de esas dos ciudades creados entre el 8 y el 10 dic, con el celular confirmado y sin bienvenida. La entrega usa las mismas llaves y el mismo cupo de siempre. Nada a mano.
+- **Prueba:** `apps/servidor/src/regaloAnuncio.test.ts`.
+- **Qué NO tocar:** no borrar la marca (volvería a barrer).

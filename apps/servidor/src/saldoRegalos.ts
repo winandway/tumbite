@@ -6,7 +6,7 @@ import { notificar } from './notificaciones';
 import { alerta, huellaTelefono, medirViajeReal } from './regalosDivoox';
 import { asegurarLotes, fechaVence } from './saldoLotes';
 import { zonaPorUbicacionDelRegistro } from './cuentaPais';
-import { bonoCerradoPara } from './finBono';
+import { bonoCerradoPara, corteBono, motivoFinBono } from './finBono';
 
 /**
  * Los regalos AUTOMÁTICOS del Saldo Divoox (26 nov 2026, todos los países; encendido por ciudad,
@@ -582,6 +582,43 @@ export async function bienvenidaPendiente(
   }
 }
 
+/** Marca en `config`: el rescate del 8 al 10 de diciembre ya se hizo. */
+export const CLAVE_RESCATE_8DIC = 'bienvenida_rescate_8dic';
+
+/**
+ * C-REGALO-RESCATE-8DIC (10 dic 2026, por Gerencia) — Venezuela. Las cuentas de Valencia y Maracay que
+ * confirmaron su celular mientras el corte general estaba puesto salieron de la fila y no lo recibirían
+ * nunca. Con la regla de su ciudad encendida y sin corte, vuelven a la fila UNA sola vez; la entrega la
+ * hace `acreditarBienvenida`, con sus mismas llaves (persona, número, aparato y cupo).
+ */
+async function rescatarBienvenidas8Dic(db: D1Database) {
+  const hecho = await db
+    .prepare('SELECT 1 AS si FROM config WHERE clave = ?')
+    .bind(CLAVE_RESCATE_8DIC)
+    .first<{ si: number }>();
+  if (hecho) return;
+  const ahora = new Date();
+  if (motivoFinBono(ahora.toISOString(), await corteBono(db, 'clientes'), ahora)) return;
+  const abierta = `SELECT r.zona_id FROM saldo_reglas_regalo r
+    WHERE r.tipo = 'bienvenida' AND r.encendida = 1 AND r.zona_id IN ('VE-CAR-VALENCIA', 'VE-ARA-MARACAY')`;
+  if (!(await db.prepare(`${abierta} LIMIT 1`).first())) return;
+  await db.batch([
+    db.prepare(
+      `INSERT OR IGNORE INTO saldo_bienvenida_pendiente (cliente_id)
+       SELECT u.id FROM usuarios u
+        WHERE u.rol = 'cliente' AND u.activo = 1 AND u.es_prueba = 0
+          AND u.telefono_verificado_en IS NOT NULL
+          AND u.creado_en >= '2026-12-08 20:17:16' AND u.creado_en < '2026-12-11 04:00:00'
+          AND u.zona_id IN (${abierta})
+          AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = u.id)
+        LIMIT 100`,
+    ),
+    db
+      .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, '1')")
+      .bind(CLAVE_RESCATE_8DIC),
+  ]);
+}
+
 /**
  * C-BIENVENIDA-LLEGA: la vuelta del reloj (cada hora, de a 25) acredita la bienvenida pendiente de quien
  * ya tiene ciudad (la eligió al entrar, la puso el equipo o la reparación de ciudades). Así nadie se
@@ -592,6 +629,9 @@ export async function bienvenidasPendientesConCiudad(
   db: D1Database,
   limite = 25,
 ) {
+  await rescatarBienvenidas8Dic(db).catch((e: unknown) =>
+    console.error('saldo: rescate de bienvenidas del 8 dic', String(e)),
+  );
   const filas = (
     await db
       .prepare(

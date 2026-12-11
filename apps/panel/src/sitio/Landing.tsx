@@ -5,7 +5,7 @@ import { Buscador } from './Buscador';
 import { Icono, type NombreIcono } from './Icono';
 import { BotonDescargas, BotonGooglePlay, TEXTOS_TIENDAS } from './Tiendas';
 import { CONTACTO, TEXTOS_SITIO } from './textos';
-import { useFinBono } from './finBonoWeb';
+import { fraseCiudadConRegalo, useCiudadesConRegalo, useFinBono } from './finBonoWeb';
 import './portada.css';
 import { FranjaVideos } from './RedesSociales';
 import { Lanzamientos } from './Lanzamientos';
@@ -136,6 +136,7 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
   // de anunciar los 5 US$ sola (la sección y su pregunta frecuente). Nadie tiene que tocar la web.
   // C-PROMOCIONES-PANEL: con la fecha que Richard fija en el panel (la misma del servidor).
   const finBono = useFinBono();
+  const conRegalo = useCiudadesConRegalo();
   const bono =
     finBono === undefined
       ? bonoBienvenidaVigente(ahora ?? new Date())
@@ -189,6 +190,16 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
 
       {/* C-PORTADA-LANZAMIENTOS: las ciudades con fecha confirmada y la invitación a Gerente de Zona. */}
       <Lanzamientos idioma={idioma} />
+
+      {/* C-BIENVENIDA-UNA-CIUDAD: solo la ciudad que el dueño abrió, y solo mientras tiene cupo. */}
+      {conRegalo.map((c) => (
+        <p key={c.ciudad} className="ld-regalo-ciudad" data-testid="regalo-ciudad">
+          {fraseCiudadConRegalo(c, idioma)}{' '}
+          <a href={idioma === 'es' ? '/es/promo-terms' : '/promo-terms'}>
+            {idioma === 'en' ? 'Terms' : 'Condiciones'}
+          </a>
+        </p>
+      ))}
 
       {/* Los tres caminos, claros y arriba: nadie tiene que adivinar ni bajar. */}
       <section className="ld-entradas" aria-label={t.hero.pedir}>

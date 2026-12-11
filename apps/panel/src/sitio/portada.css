@@ -591,3 +591,19 @@ html.en-app-ios .boton-tienda {
   padding: 10px;
   cursor: pointer;
 }
+
+/* C-BIENVENIDA-UNA-CIUDAD: el aviso de la ciudad con regalo abierto (sobrio, sin franjas). */
+.ld-regalo-ciudad {
+  max-width: 62rem;
+  margin: 1rem auto;
+  padding: 0.9rem 1.2rem;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #fff;
+  color: #101010;
+  text-align: center;
+  font-weight: 600;
+}
+.ld-regalo-ciudad a {
+  color: #f20d20;
+}

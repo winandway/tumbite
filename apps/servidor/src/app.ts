@@ -1,4 +1,5 @@
 import { bonoClientesPublico } from './promocionesPanel';
+import { bienvenidasAbiertas } from './bienvenidaZona';
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
 import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
@@ -857,6 +858,8 @@ app.get('/datos/publico', async (c) =>
       // C-PROMOCIONES-PANEL (C-FIN-BONO-12DIC): la web anuncia el regalo de bienvenida solo mientras la
       // fecha que Richard fija en el panel no haya pasado (la misma con que el servidor corta la entrega).
       bonoBienvenida: c.env.DB ? await bonoClientesPublico(c.env.DB).catch(() => null) : null,
+      // C-REGALO-ANUNCIO-VIVO: las ciudades donde hoy se regala (la web y las condiciones las anuncian).
+      bienvenidaCiudades: c.env.DB ? await bienvenidasAbiertas(c.env.DB).catch(() => []) : [],
       whatsapp: c.env.WHATSAPP_SOPORTE ?? '',
       whatsappVentas: c.env.WHATSAPP_VENTAS ?? '',
       correoSoporte: CORREOS_SOPORTE.divoox,

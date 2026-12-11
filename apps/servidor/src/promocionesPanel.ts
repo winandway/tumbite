@@ -1,4 +1,6 @@
 import { ErrorDatos } from './validar';
+import { FIN_BONO_BIENVENIDA_SQL } from '@tumbite/compartido';
+import { bienvenidasAbiertas } from './bienvenidaZona';
 import { CLAVES_FIN_BONO, CLAVE_GRACIA_BONO, type TipoBono, corteBono } from './finBono';
 import { listarReglas } from './saldoRegalos';
 import { leerRegalosConductorNuevo } from './saldoConductores';
@@ -118,5 +120,11 @@ export async function guardarCorte(
 /** Lo que la web y las apps leen sin sesión: si el regalo de bienvenida de clientes sigue y hasta cuándo. */
 export async function bonoClientesPublico(db: D1Database, ahora = new Date()) {
   const { fin } = await corteBono(db, 'clientes');
-  return { vigente: !fin || ahoraSql(ahora) < fin, fin };
+  // C-REGALO-ANUNCIO-VIVO: lo que este dato enciende en la web es la campaña de 5 US$ (portada, videos y
+  // condiciones). Con otro monto encendido, o sin corte y sin ninguna ciudad de 5 US$, ya terminó.
+  const abiertas = await bienvenidasAbiertas(db, ahora);
+  const cinco = abiertas.some((a) => a.moneda === 'USD' && a.monto === 500);
+  const pasado = !!fin && fin <= ahoraSql(ahora);
+  if (!pasado && (cinco || (!!fin && abiertas.length === 0))) return { vigente: true, fin };
+  return { vigente: false, fin: pasado ? fin : FIN_BONO_BIENVENIDA_SQL };
 }
