@@ -477,19 +477,38 @@ const zonasConConductoresReales = (db: D1Database) =>
     .bind(ZONA_REVISION_TIENDAS)
     .all<{ id: string; nombre: string; t: string | null }>();
 const MS_MEMORIA_SALUD = 60_000;
-let memoriaSalud: { db: D1Database; en: number; estado: 'ok' | 'error' } | null = null;
+let memoriaSalud: { db: D1Database; en: number; estado: 'ok' | 'espera' | 'error' } | null = null;
 /** Al cambiar el responsable de una zona, la salud se vuelve a mirar en la próxima llamada. */
 export const olvidarSaludPanico = () => {
   memoriaSalud = null;
 };
 
-export async function saludPanicoZonas(db: D1Database): Promise<'ok' | 'error'> {
+/**
+ * C-SEMAFORO-ESPERA-DUENO (11 dic 2026, Gerencia) — Venezuela. Zonas cuyo responsable de pánico espera
+ * el permiso de su dueño: Richard decidió (11 dic) dejar Valencia y Maracay sin teléfono hasta que
+ * alguien acepte recibir esas emergencias (nunca se pone un número sin consentimiento). Se ven como
+ * «espera» (aviso), no como «error» (roto). Cualquier OTRA zona sin responsable sigue en rojo. Al
+ * ponerles teléfono salen solas de aquí (la pieza pasa a «ok»); quitar una de la lista la vuelve rojo.
+ */
+export const ZONAS_PANICO_ESPERAN_DUENO: ReadonlySet<string> = new Set([
+  'VE-CAR-VALENCIA',
+  'VE-ARA-MARACAY',
+]);
+
+/** Qué zonas tiene la última revisión de la pieza (solo ids de zona, nada de personas). */
+export let detallePanicoZonas: { sinResponsable: string[]; esperanDueno: string[] } | null = null;
+
+export async function saludPanicoZonas(db: D1Database): Promise<'ok' | 'espera' | 'error'> {
   // El canario se llama a menudo: el resultado se guarda en memoria un minuto (sin escribir nada).
   const ahora = Date.now();
   if (memoriaSalud && memoriaSalud.db === db && ahora - memoriaSalud.en < MS_MEMORIA_SALUD)
     return memoriaSalud.estado;
   const { results } = await zonasConConductoresReales(db);
-  const estado = results.some((z) => !telefonoE164(z.t)) ? 'error' : 'ok';
+  const sin = results.filter((z) => !telefonoE164(z.t)).map((z) => z.id);
+  const esperanDueno = sin.filter((id) => ZONAS_PANICO_ESPERAN_DUENO.has(id));
+  const sinResponsable = sin.filter((id) => !ZONAS_PANICO_ESPERAN_DUENO.has(id));
+  const estado = sinResponsable.length ? 'error' : esperanDueno.length ? 'espera' : 'ok';
+  detallePanicoZonas = sin.length ? { sinResponsable, esperanDueno } : null;
   memoriaSalud = { db, en: ahora, estado };
   return estado;
 }

@@ -83,7 +83,7 @@ import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
 import { pedidoCompartido } from './rutas/pedidoCompartido';
 import { seguridadRepartidor } from './rutas/seguridadRepartidor';
-import { saludPanicoZonas } from './panicoZona';
+import { detallePanicoZonas, saludPanicoZonas } from './panicoZona';
 import { apiPos } from './rutas/apiPos';
 import { gerente } from './rutas/gerente';
 import { tickets } from './rutas/tickets';
@@ -484,8 +484,10 @@ app.use('/datos/admin/*', permisosInternos);
  * si una pieza se cae, aquí se ve.
  */
 app.get('/datos/salud', async (c) => {
-  const piezas: Record<string, 'ok' | 'error' | 'pendiente' | 'atrasado' | 'estimada' | 'tope'> =
-    {};
+  const piezas: Record<
+    string,
+    'ok' | 'error' | 'pendiente' | 'atrasado' | 'estimada' | 'tope' | 'espera'
+  > = {};
 
   if (!c.env.DB) {
     piezas.base = 'pendiente';
@@ -840,8 +842,12 @@ app.get('/datos/salud', async (c) => {
               },
             }
           : {}),
-        ...(piezas.saldo_clientes === 'error' && detalleSaldoClientes
+        ...(piezas.saldo_clientes !== 'ok' && detalleSaldoClientes
           ? { saldo_clientes: detalleSaldoClientes }
+          : {}),
+        // C-SEMAFORO-ESPERA-DUENO: qué zonas esperan a su dueño y cuáles están rotas de verdad.
+        ...(piezas.panicoZonas !== 'ok' && detallePanicoZonas
+          ? { panicoZonas: detallePanicoZonas }
           : {}),
       },
       version: VERSION_SERVIDOR,

@@ -1116,7 +1116,7 @@ export const TAREA_SALDO_LOTES = {
  */
 export let detalleSaldoClientes: Record<string, number> | null = null;
 
-export async function saludSaldoClientes(db: D1Database): Promise<'ok' | 'error'> {
+export async function saludSaldoClientes(db: D1Database): Promise<'ok' | 'espera' | 'error'> {
   const f = await db
     .prepare(
       `SELECT
@@ -1211,7 +1211,12 @@ export async function saludSaldoClientes(db: D1Database): Promise<'ok' | 'error'
           revisionesOlvidadas: Number(f?.olvidadas ?? 0),
         }
       : null;
-  return malos > 0 ? 'error' : 'ok';
+  // C-SEMAFORO-ESPERA-DUENO (11 dic 2026, Gerencia): una revisión de más de 7 días espera la decisión
+  // del dueño (no es una rotura del dinero): se ve como «espera», con su conteo, y no pone el sitio en
+  // 503. Todo lo demás (negativos, colgados, sin crédito, descuadre) sigue en rojo.
+  const olvidadas = Number(f?.olvidadas ?? 0);
+  if (malos === 0) return 'ok';
+  return malos - olvidadas > 0 ? 'error' : 'espera';
 }
 
 /** Resumen para el panel: cuánto saldo hay en manos de los clientes y cuánto está apartado. */

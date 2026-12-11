@@ -67,7 +67,16 @@ describe('C-SEMAFORO-DICE-LA-CAUSA: la salud dice por qué está en rojo', () =>
     expect(sinFreno.datos.piezas.saldo_clientes).toBe('ok');
     await olvidada('op-real', real.id);
     const conFreno = await m.llamar('GET', '/datos/salud');
-    expect(conFreno.datos.piezas.saldo_clientes).toBe('error');
+    // C-SEMAFORO-ESPERA-DUENO (11 dic 2026): la revisión olvidada espera la decisión del dueño: se ve
+    // como «espera» con su conteo, no como rojo, y no pone el sitio en 503.
+    expect(conFreno.datos.piezas.saldo_clientes).toBe('espera');
     expect(conFreno.datos.detalles.saldo_clientes).toMatchObject({ revisionesOlvidadas: 1 });
+    // Una rotura de verdad en la misma pieza (la pasada a lotes falló) sigue en rojo y en 503.
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('saldo_lotes_migracion', '{\"ok\":false}')",
+    ).run();
+    const rota = await m.llamar('GET', '/datos/salud');
+    expect(rota.datos.piezas.saldo_clientes).toBe('error');
+    expect(rota.estado).toBe(503);
   });
 });

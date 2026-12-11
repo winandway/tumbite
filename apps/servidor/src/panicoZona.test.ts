@@ -556,6 +556,40 @@ describe('Revisión del 24 nov: el pánico sin fallos silenciosos, sin silenciad
   });
 });
 
+describe('C-SEMAFORO-ESPERA-DUENO · la zona que espera el permiso de su dueño es aviso, no rojo', () => {
+  it('Valencia sin responsable sale en «espera»; otra zona sin responsable sigue en «error»', async () => {
+    capturarTodo();
+    const m = mundo(TWILIO, { host: 'staging.tumbite.com' });
+    await equipoConTelefono(m);
+    const c = await conductorDeMoto(m, ORIGEN);
+    const { saludPanicoZonas, olvidarSaludPanico, ZONAS_PANICO_ESPERAN_DUENO } =
+      await import('./panicoZona');
+    expect(ZONAS_PANICO_ESPERAN_DUENO.has('VE-CAR-VALENCIA')).toBe(true);
+    await m.DB.prepare(
+      `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, lat, lng, activa)
+       VALUES ('VE-CAR-VALENCIA', 'Valencia', 'VE', 'USD', 10.16, -68.0, 1)`,
+    ).run();
+    await m.DB.prepare(
+      "UPDATE zonas SET activa = 1, responsable_telefono = '' WHERE id = 'VE-CAR-VALENCIA'",
+    ).run();
+    await m.DB.prepare("UPDATE repartidores SET zona_id = 'VE-CAR-VALENCIA' WHERE usuario_id = ?")
+      .bind(c.id)
+      .run();
+    olvidarSaludPanico();
+    expect(await saludPanicoZonas(m.DB)).toBe('espera');
+    const s = await m.llamar('GET', '/datos/salud');
+    expect(s.datos.piezas.panicoZonas).toBe('espera');
+    expect(s.datos.detalles.panicoZonas).toEqual({
+      sinResponsable: [],
+      esperanDueno: ['VE-CAR-VALENCIA'],
+    });
+    // Un conductor real en otra zona sin responsable: eso sí está roto.
+    await conductorDeMoto(m, ORIGEN);
+    olvidarSaludPanico();
+    expect(await saludPanicoZonas(m.DB)).toBe('error');
+  });
+});
+
 describe('C-PANICO-SOLO-REALES · la alarma de pánico cuenta solo zonas con conductores reales', () => {
   const q = (m: ReturnType<typeof mundo>, sql: string, ...v: unknown[]) =>
     m.DB.prepare(sql)

@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-SEMAFORO-ESPERA-DUENO · lo que espera a Richard se ve como «espera», no como rojo (11 dic 2026, Gerencia) — todos los países · servidor (salud)
+
+- **Qué se rompió:** el semáforo de producción salió en rojo dos publicaciones seguidas (8aba69d y e295e63): la salud respondía 503 sin parar. La causa era `saldo_clientes` con `revisionesOlvidadas: 2`, dos pagos de saldo en revisión que esperan la decisión de Richard (no una rotura). Y `panicoZonas` en rojo por Valencia y Maracay, que Richard decidió dejar sin teléfono hasta tener el permiso de su dueño. Un rojo permanente por algo sabido esconde un fallo de verdad.
+- **Qué se hizo:** estado nuevo «espera» en la salud (aviso: se ve, no pone el sitio en 503). `saludSaldoClientes` da «espera» cuando lo único malo son revisiones de más de 7 días; negativos, colgados, sin crédito o descuadre siguen en «error». `saludPanicoZonas` da «espera» si las zonas sin responsable son solo las de `ZONAS_PANICO_ESPERAN_DUENO` (Valencia y Maracay); cualquier otra zona sin responsable sigue en «error». `detalles` dice el conteo de revisiones y qué zonas esperan y cuáles están rotas.
+- **Cómo comprobar (vistas en ROJO con el código de antes):** `npx vitest run apps/servidor/src/esquemaColumnaNueva.test.ts apps/servidor/src/panicoZona.test.ts`.
+- **Qué NO tocar:** nunca apagar una pieza ni sacarla de la salud. No meter en «espera» nada que no dependa de una decisión del dueño. Cuando Valencia o Maracay tengan responsable con permiso, quitarlas de `ZONAS_PANICO_ESPERAN_DUENO`. `verificacion_ia` «atrasado» (no da 503) venía del proveedor viejo de fotos sin saldo: con C-FOTOS-DEEPSEEK en este mismo tren debe volver a «ok».
+
 ## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
 
 ## C-COMISIONES-POR-CIUDAD · Configuración → «Comisiones por ciudad»: ciudad, porcentaje, guardar (11 dic 2026, Richard) — todos los países · panel y servidor
