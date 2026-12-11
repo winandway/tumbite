@@ -1,3 +1,5 @@
 import { app } from './app';
+import { crearEntrada } from './celdas';
 
-export default app;
+// C-BASE-POR-PAIS: la entrada elige la base del país de cada petición (celdas.ts).
+export default crearEntrada(app);

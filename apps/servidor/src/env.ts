@@ -285,6 +285,20 @@ export const esquemaEnv = z.object({
   /** C-SERVICIOS-RECORRIDO-LOCAL: «1» hace que el servidor LOCAL del recorrido declare los mismos
    * servicios en prueba que el sitio de pruebas (nunca cambia nada en un sitio publicado). */
   SERVICIOS_PRUEBA_LOCAL: z.enum(['0', '1']).optional(),
+  /**
+   * C-BASE-POR-PAIS (9 dic 2026): las celdas (su base aparte) que atienden, separadas por coma
+   * («US,VE-MER,VE-BOL,VE-ARA,VE-CAR»). Sin la variable, todo va a la base principal (celdas.ts).
+   */
+  CELDAS_ENCENDIDAS: z
+    .string()
+    .max(80)
+    .refine((v) =>
+      v.split(',').every((p) => {
+        const c = p.trim();
+        return !c || /^[A-Za-z]{2}$/.test(c) || /^[A-Za-z]{2}-[A-Za-z]{3}$/.test(c);
+      }),
+    )
+    .optional(),
   /** C-ALCOHOL-HORARIO: solo el recorrido local salta la hora legal del alcohol. */
   ALCOHOL_SIN_HORARIO: z.enum(['0', '1']).optional(),
   /**
@@ -308,6 +322,19 @@ export type Variables = z.infer<typeof esquemaEnv>;
 
 export interface Env extends Variables {
   DB?: D1Database;
+  /** C-BASE-POR-PAIS: las celdas (bases aparte del sitio, con ese nombre en el panel). */
+  DB_US?: D1Database;
+  DB_VE_MERIDA?: D1Database;
+  DB_VE_BOLIVAR?: D1Database;
+  DB_VE_ARAGUA?: D1Database;
+  DB_VE_CARABOBO?: D1Database;
+  /** C-BASE-POR-PAIS: la base central cuando la petición la atiende una celda (lo pone celdas.ts). */
+  DB_CENTRAL?: D1Database;
+  /**
+   * C-BASE-POR-PAIS: la celda que atiende la petición («US», «VE-MER»…; lo pone celdas.ts, nunca el
+   * panel). Sin valor, la petición la atiende la base principal.
+   */
+  CELDA?: string;
   /**
    * C-AVISOS-WEB: el waitUntil del contexto de ejecución de la petición (lo pone app.ts). Con él,
    * el trabajo que no hace falta para responder (los avisos web) va después de la respuesta.
