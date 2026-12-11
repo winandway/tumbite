@@ -499,8 +499,10 @@ export async function guardarRegaloConductorNuevo(
        ON CONFLICT(zona_id) DO UPDATE SET monto = excluded.monto, presupuesto = excluded.presupuesto,
          activo = excluded.activo, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
          tope_diario = excluded.tope_diario, vigencia_dias = excluded.vigencia_dias,
-         encendido_en = CASE WHEN excluded.activo = 0 THEN NULL
-                             WHEN regalo_conductor_nuevo.activo = 1 THEN regalo_conductor_nuevo.encendido_en
+         -- C-REGALO-ENCENDIDO-FIJO: «nuevo desde» es el PRIMER encendido de la ciudad; apagar y volver a
+         -- encender no lo mueve (antes dejaba sin regalo a quien se registró y se aprobó en medio).
+         encendido_en = CASE WHEN regalo_conductor_nuevo.encendido_en IS NOT NULL THEN regalo_conductor_nuevo.encendido_en
+                             WHEN excluded.activo = 0 THEN NULL
                              ELSE datetime('now') END`,
     )
     .bind(
