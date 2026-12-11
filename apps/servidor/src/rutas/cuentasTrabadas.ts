@@ -1,3 +1,4 @@
+import { etiquetarDesconexion, leerHistorialConexion } from '../historialConexion';
 import { Hono } from 'hono';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { listarCuentasTrabadas, revisarConductor } from '../cuentasTrabadas';
@@ -31,6 +32,17 @@ cuentasTrabadasRutas.get('/admin/cuentas-trabadas', async (c) => {
   const lista = await listarCuentasTrabadas(base(c), { sql: al.sql, valores: al.valores });
   c.header('Cache-Control', 'private, no-store');
   return c.json({ cuentas: lista });
+});
+
+/**
+ * C-HISTORIAL-DESCONEXIONES: las desconexiones y los avisos «¿Sigues conectado?» de las últimas 72
+ * horas, con motivo, origen y versión de la app, en el alcance de quien mira. Solo lee (por índice).
+ */
+cuentasTrabadasRutas.get('/admin/historial-conexion', async (c) => {
+  exigir(c, 'admin');
+  const filtro = alcanceObjetoSql(accesoDe(c), 'repartidor', 'h.conductor_id');
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ eventos: await leerHistorialConexion(base(c), { filtro }) });
 });
 
 async function auditar(
@@ -72,12 +84,14 @@ cuentasTrabadasRutas.post('/admin/repartidores/:id/trabada/desconectar', async (
       undefined,
       409,
     );
-  await db
-    .prepare(
-      "INSERT INTO conductor_desconexiones (id, conductor_id, motivo) VALUES (?, ?, 'equipo')",
-    )
-    .bind(nuevoId(), id)
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO conductor_desconexiones (id, conductor_id, motivo) VALUES (?, ?, 'equipo')",
+      )
+      .bind(nuevoId(), id),
+    etiquetarDesconexion(db, id, 'equipo', 'equipo'),
+  ]);
   await auditar(db, u.id, 'conductor.desconectar_trabado', `repartidor:${id}`, { conectado: 0 });
   return c.json({ ok: true, motivos: await revisarConductor(db, id) });
 });

@@ -211,8 +211,12 @@ export function configNativaEnlaces() {
  * C-ENLACE-MI-EQUIPO (30 nov 2026, orden de Richard por Gerencia): el clic directo que se le manda al
  * Gerente de Zona por WhatsApp. `divoox.com/driver/equipo` (o `/driver/team`) abre Divoox Driver en
  * «Mi equipo»: la app instalada (el enlace es de Driver) o la web; sin sesión, primero pide entrar.
+ * C-ANUNCIO-FLOTA-PESADA (9 dic 2026): `divoox.com/driver/camion` (o `/driver/truck`) abre el registro
+ * del vehículo con el camión de mudanza ya elegido (el botón «Registrar mi camión» del anuncio).
  */
-export function pantallaDeEnlaceDriver(enlace: string | null | undefined): 'miEquipo' | null {
+export function pantallaDeEnlaceDriver(
+  enlace: string | null | undefined,
+): 'miEquipo' | 'agregarCarga' | null {
   if (!enlace) return null;
   let ruta: string;
   try {
@@ -222,5 +226,7 @@ export function pantallaDeEnlaceDriver(enlace: string | null | undefined): 'miEq
   } catch {
     return null;
   }
-  return ruta === '/driver/equipo' || ruta === '/driver/team' ? 'miEquipo' : null;
+  if (ruta === '/driver/equipo' || ruta === '/driver/team') return 'miEquipo';
+  if (ruta === '/driver/camion' || ruta === '/driver/truck') return 'agregarCarga';
+  return null;
 }

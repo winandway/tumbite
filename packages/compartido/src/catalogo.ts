@@ -134,6 +134,8 @@ export type Restaurante = {
   nombre: string;
   /** C-TIENDAS (NXT-8): restaurante, mercado, farmacia, licores… (decide qué ve en «Más»). */
   tipoComercio?: string;
+  /** Cuándo se registró el comercio (UTC): «Nuevos negocios» del inicio. */
+  creadoEn?: string | null;
   /** Horarios por día; sin turnos, manda solo el botón de abrir/pausar. */
   horarios?: { dia: number; abre: string; cierra: string }[];
   zonaHoraria?: string;

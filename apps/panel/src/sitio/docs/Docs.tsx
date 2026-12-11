@@ -25,6 +25,36 @@ import { CIUDADES_CON_TARIFAS } from '../tarifasCiudades';
  * C-TARIFAS-PUBLICAS (25 nov 2026): Docs enlaza las páginas de precios de las ciudades que las
  * tienen (salen de los datos que cobra el sistema), en la portada y en la guía del precio de la zona.
  */
+type GuiaEn = { seccion: SeccionDocs; guia: Guia };
+
+/**
+ * C-DOCS-VOLVER-AL-MANUAL: la portada cuyo `indice` incluye esta guía («seccion/guia») y sus vecinas
+ * en el orden del manual (la primera parte tiene de anterior a la portada). null si no es de ningún manual.
+ */
+export function manualDe(
+  secciones: readonly SeccionDocs[],
+  ref: string,
+): { portada: GuiaEn; anterior?: GuiaEn; siguiente?: GuiaEn } | null {
+  const buscar = (r: string): GuiaEn | undefined => {
+    const [sid, gid] = r.split('/');
+    const s = secciones.find((x) => x.id === sid);
+    const g = s?.guias.find((x) => x.id === gid);
+    return s && g ? { seccion: s, guia: g } : undefined;
+  };
+  for (const s of secciones)
+    for (const g of s.guias) {
+      const i = g.indice?.indexOf(ref) ?? -1;
+      if (!g.indice || i < 0 || `${s.id}/${g.id}` === ref) continue;
+      const portada = { seccion: s, guia: g };
+      return {
+        portada,
+        anterior: i === 0 ? portada : buscar(g.indice[i - 1] as string),
+        siguiente: i + 1 < g.indice.length ? buscar(g.indice[i + 1] as string) : undefined,
+      };
+    }
+  return null;
+}
+
 function EnlacesTarifas({ idioma }: { idioma: Idioma }) {
   const ciudades = CIUDADES.filter((c) => c.clave && CIUDADES_CON_TARIFAS.includes(c.clave));
   if (!ciudades.length) return null;
@@ -544,17 +574,37 @@ function PaginaGuia({
       ancla={v === videos[0] ? 'video' : `video-${v.id}`}
     />
   );
-  const anterior = seccion.guias.at(i - 1 < 0 ? seccion.guias.length : i - 1);
-  const siguiente = seccion.guias.at(i + 1 >= seccion.guias.length ? -seccion.guias.length : i + 1);
+  // C-DOCS-VOLVER-AL-MANUAL (8 dic 2026, orden de Richard): si la guía es parte de un manual (sale en
+  // el `indice` de una portada), vuelve a ESA portada y sus pies siguen el orden del índice.
+  const manual = useMemo(
+    () => manualDe(secciones, `${seccion.id}/${guia.id}`),
+    [secciones, seccion, guia],
+  );
+  const enSeccion = (g?: Guia) => (g ? { seccion, guia: g } : undefined);
+  const anterior = manual
+    ? manual.anterior
+    : enSeccion(seccion.guias.at(i - 1 < 0 ? seccion.guias.length : i - 1));
+  const siguiente = manual
+    ? manual.siguiente
+    : enSeccion(seccion.guias.at(i + 1 >= seccion.guias.length ? -seccion.guias.length : i + 1));
   const relacionadas = useMemo(() => guiasRelacionadas(secciones, guia), [secciones, guia]);
   // C-DOCS-AL-GRANO: título, resumen y los pasos numerados primero; después las capturas, y recién
   // al final la explicación larga («Cómo funciona»), que antes enterraba los pasos.
   return (
     <article className="docs-guia">
       <nav className="docs-migas" aria-label={t.migas}>
-        <Enlace a="/docs" className="docs-volver">
-          {t.volver}
-        </Enlace>
+        {manual ? (
+          <Enlace
+            a={`/docs/${manual.portada.seccion.id}/${manual.portada.guia.id}`}
+            className="docs-volver"
+          >
+            ← {manual.portada.guia.titulo}
+          </Enlace>
+        ) : (
+          <Enlace a="/docs" className="docs-volver">
+            {t.volver}
+          </Enlace>
+        )}
         <span aria-hidden="true">›</span>
         <Enlace a={`/docs/${seccion.id}`}>{seccion.titulo}</Enlace>
       </nav>
@@ -657,14 +707,14 @@ function PaginaGuia({
         </section>
       )}
       <nav className="docs-pies" aria-label={t.enEstaSeccion}>
-        {anterior && anterior !== guia && (
-          <Enlace a={`/docs/${seccion.id}/${anterior.id}`}>
-            ← {t.anterior}: {anterior.titulo}
+        {anterior && anterior.guia !== guia && (
+          <Enlace a={`/docs/${anterior.seccion.id}/${anterior.guia.id}`}>
+            ← {t.anterior}: {anterior.guia.titulo}
           </Enlace>
         )}
-        {siguiente && siguiente !== guia && (
-          <Enlace a={`/docs/${seccion.id}/${siguiente.id}`}>
-            {t.siguiente}: {siguiente.titulo} →
+        {siguiente && siguiente.guia !== guia && (
+          <Enlace a={`/docs/${siguiente.seccion.id}/${siguiente.guia.id}`}>
+            {t.siguiente}: {siguiente.guia.titulo} →
           </Enlace>
         )}
       </nav>

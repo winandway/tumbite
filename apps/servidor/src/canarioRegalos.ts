@@ -1,5 +1,7 @@
 import { acreditarBienvenida } from './saldoRegalos';
-import { darRegaloConductorNuevo } from './saldoConductores';
+import { bonosDeVarios, darRegaloConductorNuevo } from './saldoConductores';
+import { barraActivacion } from './activacion';
+import type { Env } from './env';
 import { darRegaloComercioNuevo } from './regaloComercio';
 import { alerta } from './regalosDivoox';
 import { nuevoId } from './cripto';
@@ -107,4 +109,55 @@ export async function canarioRegalos(db: D1Database, o: { forzar?: boolean } = {
     filas.push({ ...r, resultado });
   }
   return { dia, corrio: true, filas };
+}
+
+/**
+ * C-BONO-CONDUCTOR-CANARIO (8 dic 2026, Richard: «eso es sagrado… nunca va a parar»): ocho conductores
+ * de Guayana quedaron con «5 USD pendiente» porque habían recibido sus 5 $ como cliente (causa:
+ * 323e7d0b6e del 7 dic, C-PRESUPUESTO-CIUDAD-PROPIO). Ese robot de arriba solo prueba cuentas NUEVAS:
+ * no veía a las reales. Este mira cada hora a los conductores REALES con la identidad aprobada hace más
+ * de una hora, sin su bono, cuya ficha dice «pendiente» (la MISMA lectura del panel, `bonosDeVarios`) y
+ * que ya podrían trabajar si tuvieran saldo (la MISMA barra del reparto). Esos son los que el sistema
+ * debió pagar y no pagó: deja una alerta por conductor y día. Solo lee; escribe solo la alerta.
+ */
+export async function canarioBonoPendiente(db: D1Database, env?: Env): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      // Por el índice `kyc_estado` (estado, enviado_en): solo las enviadas en los últimos 30 días.
+      // El bono es para cuentas nuevas; recorrer a todos los aprobados costaba lecturas cada hora.
+      `SELECT u.id, u.nombre FROM kyc k JOIN usuarios u ON u.id = k.usuario_id
+        WHERE k.estado = 'aprobado' AND k.enviado_en >= datetime('now', '-30 days')
+          AND COALESCE(k.revisado_en, k.enviado_en) <= datetime('now', '-1 hour')
+          AND u.rol = 'repartidor' AND u.activo = 1 AND COALESCE(u.es_prueba, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
+        LIMIT 60`,
+    )
+    .all<{ id: string; nombre: string }>();
+  if (!results.length) return [];
+  const bonos = await bonosDeVarios(
+    db,
+    results.map((r) => r.id),
+  );
+  const atascados: string[] = [];
+  for (const r of results) {
+    const b = bonos.get(r.id);
+    if (b?.estado !== 'pendiente' || b.motivo === 'tope_del_dia') continue;
+    const barra = await barraActivacion(db, r.id, env).catch(() => null);
+    if (!barra || !(barra.listo || barra.listoSinSaldo)) continue;
+    // Una alerta por conductor y día (se mira solo para los pocos que llegan hasta aquí).
+    const ya = await db
+      .prepare(
+        "SELECT 1 FROM alertas_regalo WHERE creado_en > datetime('now', '-1 day') AND tipo = 'bono_conductor_atascado' AND conductor_id = ? LIMIT 1",
+      )
+      .bind(r.id)
+      .first();
+    if (ya) continue;
+    atascados.push(r.id);
+    await alerta(db, {
+      tipo: 'bono_conductor_atascado',
+      conductorId: r.id,
+      detalle: `${r.nombre} tiene la identidad aprobada hace más de una hora, ya puede trabajar y su bono de bienvenida sigue pendiente.`,
+    }).catch((e: unknown) => console.error('canario bono conductor: alerta', e));
+  }
+  return atascados;
 }

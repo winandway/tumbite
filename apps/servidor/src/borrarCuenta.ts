@@ -278,6 +278,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM conductor_desconexiones WHERE conductor_id = ?').bind(u.id),
+    // C-HISTORIAL-DESCONEXIONES: después de pasarlo a desconectado (el disparador anota esa fila).
+    db.prepare('DELETE FROM historial_conexion WHERE conductor_id = ?').bind(u.id),
     // C-VERIFICACIONES-EN-VIVO: el aviso al equipo de su verificación.
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
@@ -386,6 +388,20 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE cambios_viaje SET paradas_json = '[]', destino_json = NULL WHERE operacion_id IN (${comoPasajero})`,
+      )
+      .bind(u.id),
+    // C-PIN-MATA-MAPA: dónde empezó de verdad cada viaje suyo (se guardan la distancia y el precio).
+    db
+      .prepare(
+        `UPDATE inicios_viaje SET lat = NULL, lng = NULL, propuesta_lat = NULL, propuesta_lng = NULL
+          WHERE operacion_id IN (${comoPasajero})`,
+      )
+      .bind(u.id),
+    // C-LLEGUE-LEJOS: dónde tocó «Llegué» el conductor (su posición; se guardan distancia y cobro).
+    db
+      .prepare(
+        `UPDATE llegadas_viaje SET lat = NULL, lng = NULL
+          WHERE operacion_id IN (SELECT id FROM operaciones WHERE conductor_id = ?)`,
       )
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),

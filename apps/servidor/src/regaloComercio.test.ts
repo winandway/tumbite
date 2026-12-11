@@ -36,7 +36,15 @@ async function preparar() {
     const x = await e.m.llamar(
       'PUT',
       `/datos/admin/regalo-comercio-nuevo/${EVG.id}`,
-      { monto: 500, presupuesto: 1000, topeDiario: 1000, vigenciaDias: 30, activo: true, ...d },
+      {
+        motivo: 'Prueba firmada por el dueño',
+        monto: 500,
+        presupuesto: 1000,
+        topeDiario: 1000,
+        vigenciaDias: 30,
+        activo: true,
+        ...d,
+      },
       e.admin.token,
     );
     expect(x.estado, JSON.stringify(x.datos)).toBe(200);
@@ -136,6 +144,7 @@ describe('C-CANARIO-REGALOS: el robot diario de los 5 $', () => {
       'PUT',
       '/datos/admin/saldo-regalos/reglas',
       {
+        motivo: 'Prueba firmada por el dueño',
         zonaId: EVG.id,
         tipo: 'bienvenida',
         monto: 500,
@@ -150,7 +159,14 @@ describe('C-CANARIO-REGALOS: el robot diario de los 5 $', () => {
     const r2 = await p.e.m.llamar(
       'PUT',
       `/datos/admin/regalo-conductor-nuevo/${EVG.id}`,
-      { monto: 500, presupuesto: 30000, topeDiario: 5000, vigenciaDias: 30, activo: true },
+      {
+        motivo: 'Prueba firmada por el dueño',
+        monto: 500,
+        presupuesto: 30000,
+        topeDiario: 5000,
+        vigenciaDias: 30,
+        activo: true,
+      },
       p.e.admin.token,
     );
     expect(r2.estado, JSON.stringify(r2.datos)).toBe(200);

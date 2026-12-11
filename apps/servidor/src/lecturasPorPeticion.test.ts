@@ -459,8 +459,12 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +14 (8 dic 2026, C-CARGA): un servicio más en el catálogo; la prueba recorre sus filas por
       // cuenta al borrar las siete cuentas (dos lecturas por cuenta).
       // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
+      // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
       ['migraciones-prueba', 3_119],
-      ['f2', 76_000],
+      // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
+      // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
+      // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.
+      ['f2', 76_600],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];

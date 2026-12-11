@@ -2411,6 +2411,49 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tipo",
     "destino_json"
   ],
+  "llamadas_viaje": [
+    "id",
+    "operacion_id",
+    "de_usuario",
+    "de_rol",
+    "estado",
+    "estado_viaje",
+    "creado_en"
+  ],
+  "inicios_viaje": [
+    "operacion_id",
+    "lat",
+    "lng",
+    "distancia_recogida_m",
+    "con_pin",
+    "precio_estado",
+    "propuesta_lat",
+    "propuesta_lng",
+    "propuesta_distancia_m",
+    "total_antes",
+    "total_nuevo",
+    "desglose_json",
+    "ruta_distancia_m",
+    "ruta_duracion_s",
+    "ruta_fuente",
+    "iniciado_en",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "llegadas_viaje": [
+    "operacion_id",
+    "lat",
+    "lng",
+    "distancia_m",
+    "precision_m",
+    "lejos",
+    "cargo_motivo",
+    "cargo_monto",
+    "cargo_moneda",
+    "cargo_estado",
+    "creado_en",
+    "actualizado_en"
+  ],
   "dinamica_zona": [
     "servicio_id",
     "zona_id",
@@ -3739,7 +3782,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "codigo_intentos",
     "creada_en",
     "vista_en",
-    "expira_en"
+    "expira_en",
+    "operador_id"
   ],
   "agentes_enlaces": [
     "id",
@@ -3797,6 +3841,60 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "autor_id",
     "referencia",
     "creado_en"
+  ],
+  "gerentes_operaciones": [
+    "id",
+    "agente_id",
+    "nombre",
+    "telefono",
+    "idioma",
+    "parte_bp",
+    "tope_venta_dia",
+    "tope_pago_dia",
+    "estado",
+    "pin_hash",
+    "pin_fallidos",
+    "bloqueado_en",
+    "creado_en",
+    "cambiado_en"
+  ],
+  "operaciones_firmas": [
+    "id",
+    "agente_id",
+    "operador_id",
+    "tipo",
+    "objeto",
+    "persona",
+    "monto",
+    "efectivo",
+    "creado_en"
+  ],
+  "operaciones_conexiones": [
+    "id",
+    "agente_id",
+    "operador_id",
+    "entrada_en",
+    "ultima_en",
+    "salida_en",
+    "motivo"
+  ],
+  "operaciones_perfil": [
+    "operador_id",
+    "agente_id",
+    "zona_id",
+    "foto",
+    "cedula_foto",
+    "rif_foto",
+    "correo",
+    "direccion",
+    "lat",
+    "lng",
+    "horario",
+    "pm_banco",
+    "pm_telefono",
+    "pm_documento",
+    "pm_titular",
+    "actualizado_en"
   ],
   "agentes_ciudad": [
     "zona_id",
@@ -4605,5 +4703,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "cargo",
     "creado_en"
+  ],
+  "historial_conexion": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "evento",
+    "motivo",
+    "origen",
+    "plataforma",
+    "version",
+    "en"
   ]
 };

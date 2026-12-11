@@ -109,6 +109,10 @@ describe('modo destino del repartidor (C-MODO-DESTINO)', () => {
     await e.m.DB.prepare(
       "UPDATE ubicaciones_recientes SET creado_en = datetime(creado_en, '-600 seconds')",
     ).run();
+    // C-GPS-LIBRE-SIN-MUESTRAS: sin trabajo, el salto se compara con la ficha; el tiempo pasa también ahí.
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, '-600 seconds')",
+    ).run();
     await e.m.ubicar(e.rep.token, { lat: 25.9015, lng: -80.2 });
     expect((await e.destino('GET')).datos).toMatchObject({ activo: false, motivo: 'llegada' });
   });

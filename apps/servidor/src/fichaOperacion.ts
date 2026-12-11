@@ -552,7 +552,7 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
   if (!o) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   const conductorId = texto(o.conductor_id);
   const esEnvio = String(o.tipo_operacion) === 'envio_paquete';
-  const [eventos, emergencias, oferta, envio, reclamos, destinos] = await Promise.all([
+  const [eventos, emergencias, oferta, envio, reclamos, destinos, llamadas] = await Promise.all([
     todas(
       db,
       `SELECT e.tipo, e.estado_anterior, e.estado_nuevo, e.actor_rol, e.creado_en, u.nombre AS quien,
@@ -595,13 +595,22 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
       'SELECT id, asunto, estado, tipo, creado_en FROM tickets WHERE operacion_id = ? ORDER BY creado_en DESC LIMIT 20',
       id,
     ),
-    // C-CAMBIAR-DESTINO: cada cambio de destino (de dónde a dónde y el precio antes y después).
+    // C-CAMBIAR-DESTINO y C-MOVER-RECOGIDA: cada cambio de destino o de recogida (de dónde a dónde y
+    // el precio antes y después).
     todas(
       db,
-      `SELECT actor, total_antes, total_despues, creado_en,
+      `SELECT tipo, actor, total_antes, total_despues, creado_en,
               json_extract(destino_json, '$.antes.direccion') AS antes,
               json_extract(destino_json, '$.despues.direccion') AS despues
-         FROM cambios_viaje WHERE operacion_id = ? AND tipo = 'destino' ORDER BY rowid`,
+         FROM cambios_viaje WHERE operacion_id = ? AND tipo IN ('destino', 'recogida') ORDER BY rowid`,
+      id,
+    ),
+    // C-MOVER-RECOGIDA: cada «Llamar» del viaje (quién llamó y si conectó).
+    todas(
+      db,
+      `SELECT l.de_rol, l.estado, l.creado_en, u.nombre AS quien
+         FROM llamadas_viaje l LEFT JOIN usuarios u ON u.id = l.de_usuario
+        WHERE l.operacion_id = ? ORDER BY l.creado_en`,
       id,
     ),
   ]);
@@ -703,11 +712,23 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
       : []),
     ...destinos.map((d) => ({
       tipo: 'estado' as const,
-      evento: 'destino_cambiado',
+      evento: d.tipo === 'recogida' ? 'recogida_cambiada' : 'destino_cambiado',
       fecha: String(d.creado_en),
       quien: d.actor === 'cliente' ? pasajeroNombre : null,
       rol: texto(d.actor),
-      detalle: `«${String(d.antes ?? '')}» → «${String(d.despues ?? '')}» · ${(Number(d.total_antes) / 100).toFixed(2)} → ${(Number(d.total_despues) / 100).toFixed(2)} ${String(o.moneda ?? 'USD')}`,
+      detalle:
+        d.tipo === 'recogida'
+          ? `«${String(d.antes ?? '')}» → «${String(d.despues ?? '')}»`
+          : `«${String(d.antes ?? '')}» → «${String(d.despues ?? '')}» · ${(Number(d.total_antes) / 100).toFixed(2)} → ${(Number(d.total_despues) / 100).toFixed(2)} ${String(o.moneda ?? 'USD')}`,
+      capa: 'principal' as const,
+    })),
+    ...llamadas.map((l) => ({
+      tipo: 'estado' as const,
+      evento: 'llamada',
+      fecha: String(l.creado_en),
+      quien: l.de_rol === 'cliente' ? pasajeroNombre : quienEs(l.quien),
+      rol: texto(l.de_rol),
+      detalle: texto(l.estado),
       capa: 'principal' as const,
     })),
     ...reclamos.map((t) => ({

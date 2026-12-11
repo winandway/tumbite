@@ -32,6 +32,7 @@ import {
   type PasoDeFormulario,
   errorCasilla,
   llaveBorrador,
+  seMovio,
 } from '@tumbite/compartido';
 import { MapaEntrega } from '../MapaEntrega';
 import {
@@ -344,6 +345,12 @@ export function PedirMoto({
 
   // C-FIJAR-EN-MAPA: la casilla ya tiene su punto en el mapa y su dirección.
   const recogidaFijada = recogida != null && v.recogida.trim().length > 0;
+  // C-MOVER-RECOGIDA, punto 4 (9 dic 2026): como «Confirm pickup» de Uber y DiDi, antes de pagar el
+  // pasajero confirma en el mapa el pin de la recogida (en una universidad o un centro comercial la
+  // calle sola no basta). Se recuerda el punto confirmado; si cambia, se vuelve a pedir.
+  const [recogidaConfirmada, setRecogidaConfirmada] = useState('');
+  const puntoRecogidaClave = recogida ? `${recogida.lat},${recogida.lng}` : '';
+  const [pagarAlConfirmar, setPagarAlConfirmar] = useState(false);
   const destinoFijado = destino != null && v.destino.trim().length > 0;
 
   // C-CARGA-PRECIO-VIGENTE: todo lo que cambia el precio, en una sola clave.
@@ -674,6 +681,10 @@ export function PedirMoto({
     if (estadoBoton === 'apagado') return;
     if (estadoBoton === 'cotizar') return void cotizar();
     setErrorPago('');
+    if (recogida && recogidaConfirmada !== puntoRecogidaClave) {
+      setPagarAlConfirmar(true);
+      return setMarcando('recogida');
+    }
     setVerPago(true);
   };
 
@@ -1012,16 +1023,33 @@ export function PedirMoto({
                     }
               }
               cerca={recogida}
-              volver={() => setMarcando(null)}
+              volver={() => {
+                setMarcando(null);
+                setPagarAlConfirmar(false);
+              }}
               confirmar={(p) => {
                 const de = marcando;
-                cambiar(`${de}Lat`, String(p.punto.lat));
-                cambiar(`${de}Lng`, String(p.punto.lng));
+                // C-MOVER-RECOGIDA: el pin de la recogida quedó confirmado en el mapa. Si no se movió,
+                // sigue al pago con el mismo precio; si se movió, se vuelve a cotizar.
+                const movido = seMovio(de === 'recogida' ? recogida : destino, p.punto);
+                // Sin mover, el punto queda tal cual (el precio no se vuelve a pedir por un temblor del mapa).
+                if (de === 'recogida')
+                  setRecogidaConfirmada(
+                    movido ? `${p.punto.lat},${p.punto.lng}` : puntoRecogidaClave,
+                  );
+                const seguirAlPago = de === 'recogida' && pagarAlConfirmar && !movido;
+                setPagarAlConfirmar(false);
+                if (movido) {
+                  cambiar(`${de}Lat`, String(p.punto.lat));
+                  cambiar(`${de}Lng`, String(p.punto.lng));
+                }
                 if (p.direccion) cambiar(de, p.direccion);
                 cambiar(de === 'recogida' ? 'recogidaRef' : 'destinoRef', p.referencia);
                 if (de === 'destino') cambiar('destinoApto', p.apto);
-                setCotizacion(null);
+                if (movido) setCotizacion(null);
                 setMarcando(null);
+                // Una hoja a la vez (C-NUNCA-EN-BLANCO): el pago se abre cuando el mapa ya se cerró.
+                if (seguirAlPago) setTimeout(() => setVerPago(true), 450);
               }}
             />
           ) : null}

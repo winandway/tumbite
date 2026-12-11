@@ -857,29 +857,6 @@
 }
 
 /* C-RETIRO-PAGO-MOVIL: «Retiros por pagar» del Gerente de Zona. */
-/* C-CAJA-GERENTE (8 dic 2026): el dinero de Divoox que el Gerente tiene en la mano. */
-.agente-en-mano {
-  background: #fff;
-  border: 1px solid #2a2a2a;
-  border-radius: 12px;
-  padding: 14px;
-  margin: 0 0 12px;
-  display: grid;
-  gap: 4px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
-}
-.agente-en-mano > span {
-  font-weight: 600;
-}
-.agente-en-mano strong {
-  font-family: Poppins, sans-serif;
-  font-size: 1.6rem;
-  font-variant-numeric: tabular-nums;
-}
-.agente-en-mano small.peligro {
-  color: #c20a1a;
-  font-weight: 600;
-}
 .agente-retiro {
   background: #fff;
   border: 1px solid #2a2a2a;
@@ -988,6 +965,455 @@
   }
 }
 
+/* C-GERENTE-OPERACIONES (8 dic 2026): con «Operaciones» el Gerente tiene siete pestañas. En el
+   celular la fila se desliza de lado (como las pestañas de las apps grandes) y cada palabra va
+   entera en un solo renglón: nunca «Operacio / nes». */
+@media (max-width: 560px) {
+  .agente-pestanas {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .agente-pestanas::-webkit-scrollbar {
+    display: none;
+  }
+  .agente-pestanas button {
+    flex: 1 0 auto;
+    min-width: 64px;
+    padding: 8px 6px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
+/* El equipo de operaciones del Gerente de Zona y el inicio del Gerente de Operaciones. */
+.agente-op-lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.agente-op-tarjeta,
+.agente-op-bloque,
+.agente-op-accion {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.agente-op-bloque {
+  margin: 12px 0;
+}
+.agente-op-bloque h2,
+.agente-op-bloque h3,
+.agente-op-accion h2,
+.agente-op-accion h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.agente-op-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agente-op-cabeza strong {
+  font-size: 16px;
+}
+.agente-op-estado {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.agente-op-estado.ok {
+  background: #e7f6ec;
+  color: #157a3b;
+}
+.agente-op-estado.pausa {
+  background: #f0f0f1;
+  color: #4a4e55;
+}
+.agente-op-estado.peligro {
+  background: #fdeaea;
+  color: #c20a1a;
+}
+.agente-op-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+.agente-op-datos div {
+  min-width: 0;
+}
+.agente-op-datos dt {
+  font-size: 12px;
+  color: #666b73;
+}
+.agente-op-datos dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+.agente-op-datos dd.verde,
+.agente-op-parte .verde {
+  color: #157a3b;
+}
+.agente-op-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.agente-op-botones .boton {
+  flex: 1 1 auto;
+}
+.boton.chico {
+  padding: 6px 12px;
+  font-size: 13px;
+  min-height: 36px;
+}
+.boton.peligro {
+  background: #fff;
+  color: #c20a1a;
+  border: 1px solid #c20a1a;
+}
+.agente-op-parte {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.agente-op-parte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.agente-op-parte strong,
+.agente-op-parte small,
+.agente-op-cabeza small {
+  display: block;
+}
+.agente-op-parte small,
+.agente-op-cabeza small {
+  color: #666b73;
+  font-size: 13px;
+}
+.agente-op-parte > span {
+  font-size: 24px;
+  font-weight: 700;
+  color: #157a3b;
+  white-space: nowrap;
+}
+.agente-op-nota {
+  font-size: 13px;
+  color: #666b73;
+}
+.agente-op-movs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agente-op-movs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid #eee;
+}
+.agente-aviso.exito {
+  border-color: #157a3b;
+  color: #157a3b;
+}
+
+/* Ficha, conexión y actividad del equipo de operaciones (solo el Gerente de Zona). */
+.agente-op-nombre {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #101010;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: left;
+}
+.agente-op-cabeza small.agente-op-conexion,
+small.agente-op-conexion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #666b73;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.agente-op-punto {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b9bcc2;
+}
+.agente-op-punto.ok {
+  background: #1aa34a;
+}
+.agente-op-seccion {
+  margin-top: 24px;
+}
+.agente-op-seccion h2,
+[data-testid='agente-op-ficha'] h2 {
+  font-size: 18px;
+  margin: 20px 0 6px;
+}
+.agente-op-actividad,
+.agente-op-dias,
+.agente-op-horas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agente-op-actividad > li {
+  padding: 10px 0;
+  border-top: 1px solid #eee;
+}
+.agente-op-act-cabeza,
+.agente-op-act-cuerpo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.agente-op-act-cabeza time {
+  font-size: 13px;
+  color: #666b73;
+  white-space: nowrap;
+}
+.agente-op-act-cuerpo {
+  margin-top: 2px;
+}
+.agente-op-act-cuerpo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agente-op-act-cuerpo strong {
+  white-space: nowrap;
+}
+.agente-op-captura {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #101010;
+}
+.agente-op-dias > li {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.agente-op-dia {
+  display: block;
+  margin-bottom: 4px;
+}
+.agente-op-dia::first-letter {
+  text-transform: uppercase;
+}
+.agente-op-horas li {
+  font-size: 14px;
+  padding: 2px 0;
+}
+
+/* C-OPERACIONES-PERFIL: «Mi perfil» del Gerente de Operaciones y lo que ve su Gerente. */
+.agente-perfil-tarjeta {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.agente-perfil-tarjeta .boton {
+  justify-self: start;
+}
+.agente-perfil-tarjeta .pista {
+  margin: 0;
+}
+.agente-perfil-avance {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.agente-perfil-avance-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.agente-perfil-avance-fila span {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.agente-perfil-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: #e6e7ea;
+  overflow: hidden;
+}
+.agente-perfil-barra span {
+  display: block;
+  height: 100%;
+  background: #1aa34a;
+  border-radius: inherit;
+}
+.agente-perfil-faltan {
+  margin: 0;
+  color: #666b73;
+  font-size: 14px;
+}
+.agente-perfil-faltan span {
+  color: #101010;
+  font-weight: 600;
+}
+.agente-perfil h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin: 22px 0 6px;
+}
+.agente-perfil-foto {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid #e6e7ea;
+}
+.agente-perfil-miniatura {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  border: 1px solid #d5d7db;
+  background: #f4f5f6;
+  color: #666b73;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.agente-perfil-miniatura.redonda {
+  border-radius: 50%;
+}
+.agente-perfil-miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.agente-perfil-foto-texto {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.agente-perfil-foto-texto small {
+  color: #666b73;
+}
+.agente-perfil-foto-texto .agente-botones {
+  margin-top: 6px;
+}
+small.agente-perfil-ok,
+.agente-perfil-foto-texto small.agente-perfil-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #157a3b;
+  font-weight: 600;
+}
+.agente-op-cabeza small.agente-op-perfil,
+small.agente-op-perfil {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f4f5f6;
+  border: 1px solid #d5d7db;
+  color: #101010;
+  font-size: 12px;
+  font-weight: 600;
+}
+small.agente-op-perfil.completo {
+  background: #e8f6ed;
+  border-color: #b7e1c4;
+  color: #157a3b;
+}
+.agente-perfil-ver {
+  margin: 12px 0 0;
+}
+.agente-perfil-ver img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 10px;
+  border: 1px solid #d5d7db;
+}
+.agente-perfil-ver figcaption {
+  color: #666b73;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.agente-perfil .campo-direccion {
+  display: block;
+  position: relative;
+}
+.agente-perfil .campo-direccion label {
+  display: block;
+}
+/* Su perfil en la ficha: una sola columna para que un correo largo no pise la casilla de al lado. */
+.agente-op-datos.agente-perfil-datos {
+  grid-template-columns: 1fr;
+}
+.agente-perfil-datos dd {
+  overflow-wrap: anywhere;
+}
+.agente-perfil-pm span {
+  display: block;
+}
+/* C-CAJA-GERENTE (8 dic 2026): el dinero de Divoox que el Gerente tiene en la mano. */
+.agente-en-mano {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 4px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.agente-en-mano > span {
+  font-weight: 600;
+}
+.agente-en-mano strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.agente-en-mano small.peligro {
+  color: #c20a1a;
+  font-weight: 600;
+}
+
 /* C-CUENTAS-TRABADAS: los de su ciudad que pueden trabajar y no trabajan, arriba de la lista. */
 .gerente-trabadas {
   display: grid;
@@ -999,4 +1425,101 @@
 }
 .gerente-trabadas > strong {
   color: #c20a1a;
+}
+/* C-GERENTE-DOS-ZONAS: el selector de zona y «Todas mis zonas». */
+.agente-zonas-barra {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 16px 0;
+}
+.agente-selector-zona {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #fff;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+.agente-selector-zona select {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding: 4px 2px;
+  min-width: 9rem;
+}
+.agente-todas h2 {
+  font-family: Poppins, sans-serif;
+  margin: 0 0 4px;
+}
+.agente-todas-tabla {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.agente-todas-fila {
+  display: grid;
+  grid-template-columns: minmax(9rem, 2fr) repeat(4, minmax(4.5rem, 1fr)) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid #e5e5e5;
+}
+.agente-todas-fila:first-child {
+  border-top: 0;
+}
+.agente-todas-fila.encabezado {
+  font-size: 0.8rem;
+  color: #666b73;
+  font-weight: 600;
+}
+.agente-todas-fila.total {
+  background: #f6f6f6;
+}
+.agente-todas-fila > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.agente-todas-fila small {
+  color: #666b73;
+}
+.agente-todas-fila small.peligro {
+  color: #c20a1a;
+}
+@media (max-width: 640px) {
+  /* En el celular cada zona es una tarjeta: su nombre arriba y sus cuatro números en dos columnas. */
+  .agente-todas-fila.encabezado {
+    display: none;
+  }
+  .agente-todas-fila {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 10px;
+    border-top: 1px solid #2a2a2a;
+  }
+  .agente-todas-fila:nth-child(2) {
+    border-top: 0;
+  }
+  .agente-todas-fila > span:first-child,
+  .agente-todas-fila > span:last-child {
+    grid-column: 1 / -1;
+  }
+  .agente-todas-fila > span[data-etiqueta] {
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: grid;
+  }
+  .agente-todas-fila > span[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #666b73;
+  }
+  .agente-todas-fila.total > span:last-child:empty {
+    display: none;
+  }
+  .agente-todas-fila .boton {
+    width: 100%;
+  }
 }

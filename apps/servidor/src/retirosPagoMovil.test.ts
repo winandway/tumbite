@@ -437,3 +437,64 @@ describe('C-TASA-DEL-PAGO: el pago al conductor usa la tasa del día del pago', 
     expect(f?.pago_monto_local).toBe(2_000 * 200);
   });
 });
+
+describe('C-RETIRO-REVISION-APARTADO: la cuenta de revisión de las tiendas', () => {
+  const marcarRevisor = async (m: Mundo, id: string) => {
+    const u = await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(id)
+      .first<{ correo: string }>();
+    await m.DB.prepare("INSERT INTO revisores (correo, rol) VALUES (?, 'repartidor')")
+      .bind(u?.correo)
+      .run();
+  };
+
+  it('su retiro se acepta, pero ningún Gerente lo ve ni lo paga; el equipo lo ve apartado y lo anula', async () => {
+    const m = await mundo();
+    const { a, c } = await listo(m);
+    await marcarRevisor(m, c.id);
+    const p = await pedir(m, c.token, 2_000);
+    expect(p.estado, JSON.stringify(p.datos)).toBe(201);
+    expect((await mio(m, c.token)).datos.pendiente).toMatchObject({ estado: 'pendiente' });
+    // La bandeja del Gerente real no lo trae y no puede adjuntar captura ni pagarlo.
+    expect((await m.como(a.cookie, 'GET', 'withdrawals')).datos.retiros).toHaveLength(0);
+    const id = p.datos.retiro.id;
+    expect((await subirCaptura(m, a.cookie, id)).estado).toBe(404);
+    expect(
+      (
+        await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+          captura: `foto:retiro-pm/${id}/x`,
+        })
+      ).estado,
+    ).not.toBe(200);
+    // El equipo lo ve marcado, sin rojo aunque pasen 72 horas, y lo anula devolviendo el monto.
+    await m.DB.prepare(
+      "UPDATE retiros_pago_movil SET creado_en = datetime('now', '-80 hours') WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+    const l = await m.admin('GET', 'retiros-pago-movil');
+    expect(l.datos.retiros[0]).toMatchObject({ id, deRevision: true, atrasado: false });
+    expect(l.datos.atrasados).toBe(0);
+    expect(
+      (await m.admin('POST', `retiros-pago-movil/${id}/anular`, { motivo: 'Revisión de tiendas' }))
+        .estado,
+    ).toBe(200);
+    expect(await saldoRetirable(m.DB, c.id)).toBe(3_000);
+  });
+
+  it('la puede probar aunque su zona no tenga Gerente', async () => {
+    const m = await mundo();
+    const c = await m.conductor('Cuenta de Revisión', 2_000);
+    await marcarRevisor(m, c.id);
+    expect((await mio(m, c.token)).datos).toMatchObject({ disponible: true });
+    expect((await pedir(m, c.token, 1_000)).estado).toBe(201);
+  });
+
+  it('un conductor normal sigue llegando a la bandeja del Gerente', async () => {
+    const m = await mundo();
+    const { a, c } = await listo(m);
+    await pedir(m, c.token, 2_000);
+    const r = await m.como(a.cookie, 'GET', 'withdrawals');
+    expect(r.datos.retiros).toHaveLength(1);
+  });
+});

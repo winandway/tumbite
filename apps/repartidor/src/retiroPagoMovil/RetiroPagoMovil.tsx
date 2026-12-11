@@ -414,7 +414,8 @@ export function RetiroPagoMovil({
         </View>
       ) : (
         <>
-          <Boton texto={t.retirar} alTocar={abrir} testID="retiro-pm-abrir" />
+          {/* C-GANANCIAS-A-SALDO: retirar sigue igual, pero el botón principal es «Pasar a mi saldo». */}
+          <Boton texto={t.retirar} secundario alTocar={abrir} testID="retiro-pm-abrir" />
           {oficina}
         </>
       )}
