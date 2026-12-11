@@ -232,4 +232,38 @@ describe('Divoox Carga (C-CARGA)', () => {
     await poner(e.m, c.vehiculo, 'pickup');
     expect((await carga())?.puedeActivar).toBe(true);
   });
+
+  it('sin ningún camión en la ciudad, un auto no hace que se ofrezca Carga (C-CARGA-PILOTO)', async () => {
+    const e = await encender();
+    const c = await conductorDeMoto(e.m, ORIGEN, 'US-FL-MIAMI', 'carga');
+    const carga = async () =>
+      (
+        (await e.m.llamar('GET', `/datos/servicios?lat=${ORIGEN.lat}&lng=${ORIGEN.lng}`)).datos
+          .servicios as { id: string; estado: string }[]
+      ).find((x) => x.id === 'carga')?.estado;
+    // El conductor del ayudante tiene un auto: nadie puede llevar un flete.
+    expect(await carga()).toBe('no_disponible_zona');
+    await poner(e.m, c.vehiculo, 'camion_350');
+    expect(await carga()).toBe('disponible');
+  });
+
+  it('el equipo ve Carga en la ficha de quien tiene camión y lo habilita (C-CARGA-PILOTO)', async () => {
+    const e = await encender();
+    const camion = await conductorDeMoto(e.m, ORIGEN, 'US-FL-MIAMI', 'carga');
+    const auto = await conductorDeMoto(e.m, ORIGEN, 'US-FL-MIAMI', 'carga');
+    await poner(e.m, camion.vehiculo, 'camion_350');
+    await e.m.DB.prepare('DELETE FROM habilitaciones').run();
+    const ficha = async (id: string) =>
+      (
+        await e.m.llamar(
+          'GET',
+          `/datos/admin/conductores/${id}/pasajeros`,
+          undefined,
+          e.admin.token,
+        )
+      ).datos.servicios as { servicioId: string; tieneVehiculo: boolean }[];
+    const delCamion = (await ficha(camion.id)).find((x) => x.servicioId === 'carga');
+    expect(delCamion).toMatchObject({ tieneVehiculo: true, habilitacionGuardada: null });
+    expect((await ficha(auto.id)).map((x) => x.servicioId)).not.toContain('carga');
+  });
 });

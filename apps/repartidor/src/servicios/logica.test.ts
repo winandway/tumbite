@@ -35,6 +35,12 @@ const s = (
 });
 
 describe('texto de pausa según lo que lleva', () => {
+  it('C-CARGA-PILOTO: llevando un flete se dice «carga», no «envío»', () => {
+    expect(tituloLlevando('envio', 'es', 'carga')).toBe('Estás llevando una carga');
+    expect(tituloLlevando('envio', 'en', 'carga')).toBe('You’re moving a load');
+    expect(tituloLlevando('envio', 'es', 'envios')).toBe('Estás llevando un envío');
+  });
+
   it('comida, envío y viaje tienen su título y su «hasta cuándo»', () => {
     expect(tituloLlevando('comida', 'es')).toBe('Estás llevando una comida');
     expect(tituloLlevando('envio', 'es')).toBe('Estás llevando un envío');

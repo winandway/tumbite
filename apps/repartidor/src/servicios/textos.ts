@@ -92,6 +92,7 @@ const es = {
   llevando: {
     comida: 'Estás llevando una comida',
     envio: 'Estás llevando un envío',
+    carga: 'Estás llevando una carga',
     viaje: 'Estás llevando un pasajero',
     ruta_flex: 'Estás haciendo una ruta de Flex',
   } as Record<string, string>,
@@ -102,6 +103,7 @@ const es = {
   hastaEntregar: {
     comida: 'No te llegan ofertas hasta entregar esta comida.',
     envio: 'No te llegan ofertas hasta entregar este envío.',
+    carga: 'No te llegan ofertas hasta entregar esta carga.',
     viaje: 'No te llegan ofertas hasta terminar este viaje.',
     ruta_flex: 'No te llegan ofertas hasta terminar la ruta.',
   } as Record<string, string>,
@@ -275,6 +277,7 @@ const en: typeof es = {
   llevando: {
     comida: 'You’re delivering a food order',
     envio: 'You’re delivering a package',
+    carga: 'You’re moving a load',
     viaje: 'You’re driving a rider',
     ruta_flex: 'You’re on a Flex route',
   },
@@ -285,6 +288,7 @@ const en: typeof es = {
   hastaEntregar: {
     comida: 'No offers until you finish this one.',
     envio: 'No offers until you finish this one.',
+    carga: 'No offers until you drop off this load.',
     viaje: 'No offers until you finish this ride.',
     ruta_flex: 'No offers until you finish the route.',
   },
