@@ -393,6 +393,36 @@ describe('C-VERIFICACION-UNICA: todo lo de un conductor se decide en una sola pi
     );
   });
 
+  it('C-CARGA-PILOTO: con un camión, la ficha trae Carga y se habilita con un botón', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas, {
+      servicios: [
+        {
+          servicioId: 'carga',
+          habilitacion: null,
+          habilitacionGuardada: null,
+          requisitosFaltantes: [],
+          puedeActivar: false,
+          motivo: 'sin_habilitacion',
+          tieneVehiculo: true,
+        },
+      ],
+    });
+    render(<RevisionConductor id="c1" base="/panel/control-x" idioma="es" />);
+    const detalle = await screen.findByTestId('detalle-conductor');
+    expect(
+      await within(detalle).findByRole('heading', { name: /Habilitación para Carga/ }),
+    ).toBeTruthy();
+    // El nombre del servicio nunca sale como «Moto» en la frase de Carga.
+    expect(within(detalle).getByTestId('frase-servicio-carga').textContent).toContain('Carga');
+    await userEvent.click(within(detalle).getByRole('button', { name: 'Habilitar para Carga' }));
+    await waitFor(() =>
+      expect(
+        llamadas.find((l) => l.metodo === 'PUT' && l.url.endsWith('/habilitaciones/c1/carga')),
+      ).toBeTruthy(),
+    );
+  });
+
   it('C-BARRA-IGUAL-REPARTO: sin carro registrado no dice «No le falta nada para Carro»', async () => {
     const llamadas: Llamada[] = [];
     servidor(llamadas, {

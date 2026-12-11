@@ -12,6 +12,12 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Piloto de Carga en Venezuela (11 dic 2026, orden de Richard por Gerencia) — Venezuela · rama `fase-carga-piloto`
+
+- [ ] [para: tiendas-lanzamientos] Compilar y subir Driver con Carga (la 0.1.96 registra el camión pero trata un flete como viaje de pasajeros). Cuando Google apruebe la revisión en curso (C-PLAY-NO-CANCELAR). Android y iPhone.
+- [ ] [para: desarrollador] El formulario de tarifas del superadmin no tiene la velocidad media y la devuelve a 24 al guardar (Carga trae 22). Que conserve lo que no muestra. Todos los países.
+- [ ] [para: desarrollador] Envíos tampoco tiene botón de habilitar en la ficha del conductor (pasado el plazo de papeles). Todos los países.
+
 ## Posición en vivo fuera de la base (9 dic 2026, decisión de Gerencia: salida 1 del informe de escrituras) — todos los países · rama propia, después de lo de dinero de la fila de main
 
 - [ ] [para: investigador] REA y ficha: cómo guardan los grandes la posición en vivo del conductor (en memoria, no en la base) y cómo encaja con el Worker `tumbite-tiempo-real` que ya existe. Punto de partida: `docs/ESCRITURAS-BASE-2026-12-09.md`. El GPS escribió 46.905 filas el 8 dic (60 %); la meta es casi cero en la base sin empeorar las ofertas.

@@ -418,7 +418,7 @@ export function AvisoLlevando({
         <Text
           style={{ fontFamily: FUENTE.titulo, fontSize: 16, lineHeight: 22, color: COLOR.blanco }}
         >
-          {tituloLlevando(tipo, idioma)}
+          {tituloLlevando(tipo, idioma, servicioId)}
         </Text>
         <Text style={{ fontSize: 13, lineHeight: 18, color: '#C9CACE' }}>
           {textoLlevando(tipo, idioma)}
