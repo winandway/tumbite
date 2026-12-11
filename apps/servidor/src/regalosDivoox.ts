@@ -608,12 +608,15 @@ export async function medirViajeReal(
   const v = await db
     .prepare(
       `SELECT v.destino_lat, v.destino_lng, COALESCE(v.distancia_m_real, 0) AS recorrido,
+              v.distancia_m_real IS NULL AS sin_traza, i.lat AS inicio_lat, i.lng AS inicio_lng,
+              v.fin_lat, v.fin_lng, v.fin_fuera_destino,
               v.pasajero_cerca, v.pasajero_lejos,
               CAST((julianday(COALESCE(v.terminado_en, 'now')) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS duracion,
               q.distancia_m, q.duracion_s, r.lat, r.lng,
               r.ubicacion_en > datetime('now', ?2) AS fresca
          FROM viajes v LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN repartidores r ON r.usuario_id = ?3
+         LEFT JOIN inicios_viaje i ON i.operacion_id = v.operacion_id
         WHERE v.operacion_id = ?1`,
     )
     .bind(p.operacionId, `-${UMBRALES_VIAJE_REAL.minutosUbicacion} minutes`, p.conductorId)
@@ -621,6 +624,12 @@ export async function medirViajeReal(
       destino_lat: number;
       destino_lng: number;
       recorrido: number;
+      sin_traza: number;
+      inicio_lat: number | null;
+      inicio_lng: number | null;
+      fin_lat: number | null;
+      fin_lng: number | null;
+      fin_fuera_destino: string | null;
       pasajero_cerca: number;
       pasajero_lejos: number;
       duracion: number | null;
@@ -632,10 +641,30 @@ export async function medirViajeReal(
     }>();
   if (!v || v.distancia_m == null || v.duracion_s == null) return null;
   const aqui = v.lat != null && v.lng != null && Number(v.fresca) === 1;
+  // C-VIAJE-REAL-SIN-TRAZA: sin ninguna ubicación guardada durante el viaje, el recorrido no es 0: es al
+  // menos la línea recta entre donde EMPEZÓ de verdad (la ubicación del conductor al «iniciar», no la
+  // recogida pedida: quien inicia con el código en el destino no suma nada) y donde terminó. Sin uno de
+  // los dos puntos, 0 como antes.
+  const estimado =
+    Number(v.sin_traza) === 1 &&
+    v.inicio_lat != null &&
+    v.inicio_lng != null &&
+    v.fin_lat != null &&
+    v.fin_lng != null;
+  const recorridoM = estimado
+    ? Math.round(
+        metrosEntre(
+          { lat: Number(v.inicio_lat), lng: Number(v.inicio_lng) },
+          { lat: Number(v.fin_lat), lng: Number(v.fin_lng) },
+        ),
+      )
+    : Number(v.recorrido);
   const medidas: MedidasViaje = {
     cotizadaM: Number(v.distancia_m),
     cotizadaS: Number(v.duracion_s),
-    recorridoM: Number(v.recorrido),
+    recorridoM,
+    ...(estimado ? { recorridoEstimado: true } : {}),
+    ...(v.fin_fuera_destino === 'pasajero_bajo_antes' ? { bajoAntes: true } : {}),
     duracionS: Number(v.duracion ?? 0),
     pasajeroCerca: Number(v.pasajero_cerca ?? 0),
     pasajeroLejos: Number(v.pasajero_lejos ?? 0),
@@ -857,7 +886,13 @@ export async function resolverRevisionRegalo(
 export async function regalosEnRevision(db: D1Database, conductorId: string) {
   const f = await db
     .prepare(
-      "SELECT COALESCE(SUM(monto), 0) AS monto, COUNT(*) AS viajes FROM regalos_en_revision WHERE conductor_id = ? AND estado = 'pendiente'",
+      // C-SALDO-EN-REVISION-A-LA-VISTA (11 dic 2026, Guayana): también los viajes pagados con Saldo
+      // Divoox que quedaron «en revisión». Antes el conductor no los veía en ningún total: «Hoy: 0,00 y
+      // 0 carreras» después de terminar el viaje.
+      `SELECT COALESCE(SUM(monto), 0) AS monto, COALESCE(SUM(viajes), 0) AS viajes FROM (
+         SELECT SUM(monto) AS monto, COUNT(*) AS viajes FROM regalos_en_revision WHERE conductor_id = ?1 AND estado = 'pendiente'
+         UNION ALL
+         SELECT SUM(monto), COUNT(*) FROM usos_saldo_divoox WHERE conductor_id = ?1 AND estado = 'en_revision')`,
     )
     .bind(conductorId)
     .first<{ monto: number; viajes: number }>();

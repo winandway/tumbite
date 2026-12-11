@@ -525,6 +525,9 @@ describe('C-SALDO-CLIENTE: al conductor solo se le paga un viaje real', () => {
       p.e.admin.token,
     );
     expect(lista.datos.revisiones[0]).toMatchObject({ operacionId: id, monto: q.total });
+    // C-SALDO-EN-REVISION-A-LA-VISTA: el conductor lo ve en su saldo como «en revisión».
+    const suyo = await c.yo('GET', '/datos/repartidor/saldo-prepago');
+    expect(suyo.datos.regalosEnRevision).toEqual({ monto: q.total, viajes: 1 });
     // Rechazado: el saldo vuelve al cliente y el conductor no recibe nada.
     const no = await p.e.m.llamar(
       'POST',

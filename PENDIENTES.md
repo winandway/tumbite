@@ -1,19 +1,31 @@
 # Tumbite — Pendientes
 
-## En cola (pedido por Richard el 23 oct 2026)
+## 👤 Solo Richard decide (repasado el 11 dic 2026)
 
-- [ ] 👤 **Celular de José Martínez, Gerente oficial de Valencia (6 dic 2026, C-ZONA-VALENCIA):** sin su número la zona queda abierta pero sin recibir conductores (falta el contacto de pánico). Con el número, Gerencia corre el paso único `activar --celular +58…` del guion de Valencia: crea su cuenta, lo nombra Gerente, enciende los cupos de campaña y abre la zona. Venezuela.
+Una línea por punto: por qué es suyo y qué se destraba. Lo demás de esta lista lo hace la IA sola.
+
+- [ ] 👤 **Regalo de 5 US$ a los conductores de Guayana que quedaron fuera** (dinero): el regalo se apagó el 9 dic y se volvió a encender el 11 dic, y eso los dejó fuera; el arreglo ya impide que vuelva a pasar (C-REGALO-ENCENDIDO-FIJO). Hoy son siete aptos (unos 35 US$); Larry Pina y marvy rodriguez entran cuando se apruebe su carro. Con su «sí» se les da con el botón «Dar regalo de arranque» de Verificaciones. Venezuela.
+- [ ] 👤 **Once viajes pagados con Saldo Divoox en revisión** (dinero: pagar al conductor o devolver al cliente). Tres eran viajes buenos donde el pasajero se bajó antes (la regla ya se corrigió, C-VIAJE-REAL-BAJO-ANTES); recomendado pagarlos. Los dos de El Vigía (Isabel → Juan Valero) y los dos de Rubén Aguilera duraron segundos: recomendado devolver. Los demás son viajes muy cortos: decide él. Pantalla: Saldo de clientes → Revisiones. Venezuela.
+- [ ] 👤 **Primer camión de Carga** (persona real): la página de alta y el servicio están listos en cuatro ciudades; falta un camionero que se registre para probarlo en la calle. Venezuela.
+- [ ] 👤 **Celular de José Martínez, Gerente de Valencia** (dato de una persona): sin él la zona no recibe conductores. Venezuela.
+- [ ] 👤 **Fernando Bustillo (Gerente de Operaciones de Valencia) nunca entró** (persona real): que entre una vez al panel del Gerente con su celular; el código le llega por WhatsApp y así queda comprobado su número. Venezuela.
+- [ ] 👤 **Promoción de lanzamiento** (dinero): elegir cuál se enciende (envío gratis, comisión 0 % por un tiempo u otra). Todos los países.
+- [ ] 👤 **Las ocho preguntas de Camila y lo legal** (texto legal y de marca): las respuestas que solo él da, en el informe de Camila de Entregas. Todos los países.
+- [ ] 👤 **Apple 5.6** (cuenta de Apple y respuesta firmada por la empresa): destraba las apps de iPhone. Todos los países.
+- [ ] 👤 **Search Console, cambio de dirección** (su cuenta de Google): acelera que Google pase tumbite.com a divoox.com. Paso exacto en `docs/SEARCH-CONSOLE-DIVOOX.md`.
+- [ ] 👤 **Solicitud de la marca en Venezuela** (firma y tasas): límite para conservar la prioridad, 14 de mayo de 2027.
+- [ ] 👤 **Comisión de comida en Venezuela y cobro en mano** (dinero y legal): aprobar las tarifas de partida y la validación legal. Destraba el primer pedido real de comida.
+
+## En cola
 
 - [ ] **Cambiar el destino con tarjeta: ampliar la autorización en Stripe (punto abierto, Novi · Estados Unidos, 2 dic 2026).** Con «Cambiar destino» (C-CAMBIAR-DESTINO), si el precio nuevo supera lo autorizado en la tarjeta, hoy se rechaza con un mensaje claro (lo mismo que con las paradas). Falta ampliar la autorización en Stripe para aceptarlo. En Venezuela se paga en efectivo y con saldo, y la prueba piloto de Richard en Novi es en efectivo: no la frena.
 
-- [ ] 👤 **Search Console, cambio de dirección (27 nov 2026, Progreso 42, C-TUMBITE-REDIRIGE):** con su cuenta de Google, propiedad tumbite.com → Ajustes → Cambio de dirección → divoox.com → Validar y actualizar → Confirmar. Paso exacto en `docs/SEARCH-CONSOLE-DIVOOX.md`. Los 301 ya están en el código; solo acelera que Google pase los resultados.
 - [ ] 👤 **Aprobar una moto o un carro sin su registro (25 nov 2026), decisión legal:** desde la ficha ya se aprueba un vehículo «sin enviar» que tiene fotos, placa y sus papeles (C-FICHA-VEHICULO-SIN-ENVIAR). Sin el registro (y, fuera del plazo de papeles, sin el seguro) la base no deja aprobar ningún vehículo motorizado; aflojar eso es decisión de Richard. Opciones: (a) dejarlo así (recomendado: el papel es la prueba de que la moto es suya); (b) permitir aprobar solo con fotos y placa dentro del plazo de papeles, y que el registro llegue después como hoy pasa con el seguro. Nada cambiado mientras tanto. Todos los países.
 - [ ] 👤 **Regreso con pasajero (25 nov 2026), decisión de dinero:** hoy el conductor que va de regreso gana lo mismo de siempre (no se tocó precio ni comisión). Si se quiere que gane distinto (descuento al pasajero, comisión menor) o publicar el regreso como un producto aparte para pasajeros («entre ciudades»), lo decide Richard. Nada encendido distinto. Todos los países.
 - [ ] 👤 **Comida en Venezuela (13 nov 2026), antes de la calle:** (1) aprobar o cambiar las tarifas de partida en dólares (envío 1,50 hasta 3 km, servicio 5 %, pedido pequeño 0,50, comisión al restaurante 15/18/20 %, propinas 0, 5, 10 y 15 %; ficha docs/investigaciones-rea/2026-11-13-comida-venezuela-tarifas.md); (2) un restaurante real de El Vigía y un repartidor del equipo para el piloto en la calle; (3) la validación legal de cobrar en mano en Venezuela sigue pendiente (docs/PILOTO-POR-PAIS.md). Destranca: el primer pedido real de comida en El Vigía. Nada encendido en producción. Venezuela.
 - [x] ✅ (hecha por la IA el 14 nov con el sí de Richard) **Llave del mapa de Google para la web (13 nov 2026):** crear en Google Cloud (proyecto divoox-apps) una llave de navegador solo para «Maps JavaScript API», restringida por sitio web (divoox.com, www.divoox.com, tumbite.com, staging.tumbite.com), con cuota de 300 cargas de mapa al día; guardarla como variable del repositorio GOOGLE_MAPS_WEB_KEY. Destranca: que las direcciones de Google se muestren en el mapa de Google en la web (riesgo de términos, C-MAPA-GOOGLE-WEB). Todos los países.
 - [x] HECHO 13 nov (comprobado con dos llamadas reales: Novi–Detroit y Caracas) **Habilitar Routes API en la llave del servidor de Google (13 nov, C-RUTA-POR-CALLES):** en Google Cloud, a la misma llave de Places agregarle «Routes API» y ponerle tope de 320 solicitudes al día. Sin eso la cotización de viajes sigue con la distancia estimada (funciona, pero no es por calles); el canario dice `rutas: estimada`. Todos los países.
 - [ ] 👤 **Apple rechazó las tres apps de iPhone por «spam» (4.3 y 4.2.6), 3 nov 11:58:** Richard confirma que Divoox es producto propio de Windoce LLC y da el «sí» para mandar la respuesta escrita en docs/tiendas/RESPUESTA-APPLE-4.3.md en cada envío (no se reenvían las apps). Todos los países.
-- [ ] 👤 **GitHub sin sesión en la computadora (2 nov, 12:40):** el token venció y `git push` y `gh` fallan; 18 cambios esperan subir (Equipo, red de seguridad, todo dentro de la app, referidos, arreglo de la publicación 299). Richard aprueba UNA vez el código que la IA le da en el chat (github.com/login/device). Todos los países.
 - [x] (23 oct, publicado con C-DOMINIO-DIVOOX; falta que Richard reenvíe el mapa 👤) **divoox.com en Google Search Console (Richard ya verificó el dominio):** quitar o redirigir los mapas del sitio viejos del dueño anterior (`/sitemap_index.xml` de 2024 y `http://www.divoox.com/sitemap.xml` de 2018), servir el nuestro en `https://divoox.com/sitemap.xml`, y que las direcciones canónicas apunten a divoox.com. Al terminar, avisarle a Richard para que vuelva a enviar el mapa del sitio.
 - [x] (23 oct, rama fase-divoox-fotos) **Portada más profesional:** menos rojo y más blanco y negro, con balance. Un banner delgado animado hecho con código, como un juego: pasa de derecha a izquierda una moto con su caja o un carro, con el anuncio y el logo de Divoox que se mueve. Va después de terminar la identidad visual.
 - [x] (23 oct) Fotos nuevas de marketing grandes en la portada: restaurante moderno y repartidora en bicicleta.
@@ -132,13 +144,11 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 - [ ] 👤 Número de WhatsApp de soporte (con prefijo, solo dígitos). Ya está todo cableado: la IA lo pone como variable `WHATSAPP_SOPORTE` y el botón aparece en la landing y las tres apps sin publicar código.
 - [x] (comprobado 13 nov 2026) **Llave de Google Maps para Android:** existe desde el 26 oct (`~/.config/tumbite/google-maps-android-key`) y EAS la entrega a las compilaciones como secreto (`GOOGLE_MAPS_ANDROID_KEY`, ver `apps/cliente/app.config.js`). No depende de Richard.
 - [ ] 👤 ¿Promociones de lanzamiento? Cupón de envío gratis para la lista de espera y comisión 0 % por 3 meses para restaurantes (sugerencias en docs/EXPANSION-Y-LANDING.md). Son decisiones de dinero.
-- [ ] 👤 ¿Lanzar también en Venezuela? Si sí: Pago Móvil y Zelle (Zelle no tiene API para comercios).
 - [x] ~~Plataforma no republica~~ resuelto. Texto viejo: **La plataforma no está republicando.** Desde las 21:12 (hora UTC) del 10 oct 2026 la rama `yapanel-build` recibió 4 publicaciones nuevas y tumbite.com sigue con la primera. Esa primera versión da error en todas las páginas menos la portada. Entrar a YaDominios Cloud → sitio tumbite → «Registro de errores», y volver a publicar. Con eso se ven la landing nueva, las páginas legales, el panel y el color nuevo.
 
 - [x] ~~Base de datos en vivo~~ resuelto (salud: base ok). `https://tumbite.com/datos/salud` dice `base: pendiente`: el sitio no tiene base de datos. Revisar en YaDominios Cloud → sitio tumbite que el plan incluya base de datos y mirar «Registro de errores». Sin esto, nada de cuentas ni pedidos funciona en vivo.
 - [x] (en pruebas desde el 28 oct: compras con 4242 de punta a punta) **Stripe de Windoce LLC** con Connect activado, y sus llaves de PRUEBA puestas en YaDominios Cloud → Variables de entorno: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITIO_URL`. Pasos exactos en `VERIFICAR-PAGOS.md`. Destranca la prueba del circuito de pagos.
 - [x] `ADMIN_CORREOS` (tumbite.com@gmail.com) y `ADMIN_SEMILLA` puestos (11 oct 2026; la semilla está en el llavero de esta Mac).
-- [ ] 👤 **Cuenta de administrador:** registrarse en tumbite.com/panel con tumbite.com@gmail.com y nombre «Soporte Tumbite»; la IA la vuelve administrador. Destranca aprobar restaurantes.
 - [x] Llave de IA de tumbite-pruebas recibida (11 oct 2026): variables puestas, correo en verde. Las llaves de prueba de Stripe se ponen ahí en cuanto lleguen.
 - [x] `staging.tumbite.com` conectado al sitio de pruebas (YaDominios lo arregló el 11 oct 2026, 19:26 UTC). El semáforo (`URL_PRUEBAS`) y `SITIO_URL` de pruebas apuntan ahí.
 - [ ] 👤 **Cuentas de desarrollador** de Apple y Google a nombre de Windoce LLC, y cuenta de Expo (EAS) de la empresa. Destranca la publicación en tiendas (`docs/TIENDAS.md`).
@@ -155,7 +165,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 ## Fase 1 (10 oct 2026, detalle en PLAN.md)
 
 - [x] Base y blindaje, landing con legales, cuentas, panel, tres apps, restaurantes y menús, carrito, cobros, ciclo del pedido, regalos, niveles, calificaciones, borrar cuenta, selector de idioma estilo Amazon, preparación de tiendas.
-- [ ] 🔴 Prueba del circuito de pagos de punta a punta (espera Stripe).
 
 ## Siguiente fila — en el orden de docs/ROADMAP.md (no se adelanta nada)
 
@@ -168,7 +177,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 - [x] Pie de página profesional con países, ciudades y comidas, cada uno con su página para SEO (12 oct 2026, candado C-PIE).
 - [x] Prerender: las 50 páginas públicas llegan armadas en HTML (12 oct 2026, candado C-PRERENDER).
 - [ ] 👤 **Franquicias por ciudad:** investigación en la sesión de Laboratorio AI (prompt entregado el 12 oct). Con el resultado se construye la página de franquicias y la calculadora por ciudad. Decisiones de dinero (cuota, porcentaje, derechos) son de Richard.
-- [ ] Etapa 1: prueba del circuito de pagos completo en el sitio de pruebas (espera Stripe).
 - [x] Etapa 2 (11 oct 2026): mapa en vivo del repartidor, pin de dirección en el mapa, WhatsApp cableado, avisos al celular preparados (candado C-ETAPA-2). Falta: ubicación del repartidor en segundo plano (requiere build propio).
 - [ ] Ubicación del repartidor en segundo plano (build propio con EAS + video para Apple). Revisado el 17 oct: hoy solo con la app abierta; es función nueva, espera orden.
 - [x] Fotos de restaurantes y platos (11 oct 2026; se adelantó a la Etapa 0).
@@ -179,7 +187,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 ## Fase 0 · Seguridad financiera (15 oct 2026)
 
 - [x] Retiros sin doble pago, bandera de seguridad, conciliación y pruebas (rama `fase-0-seguridad-financiera`, `docs/FASE-0-SEGURIDAD-FINANCIERA.md`).
-- [ ] 👤 Aprobar la Fase 0 para fusionarla a `main` y publicarla en producción.
 - [x] S2, S3, S5 y S7 en la base real del sitio de pruebas, sin compartir ningún token (corren desde GitHub con el secreto del reloj).
 - [x] «En proceso» en la app y en el panel; retiros apagados por defecto.
 - [x] Anulación del Manager verificada en Stripe antes de revivir un pedido (C-ANULACION-VERIFICADA).
@@ -189,7 +196,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 
 - [x] Catálogo de servicios, vehículos, habilitaciones, requisitos y preferencias, con Moto y Carro bloqueados (`docs/FASE-1-MULTISERVICIO.md`).
 - [x] Migraciones M4 y M5 preparadas y probadas sobre una base de prueba (no ejecutadas sobre datos reales).
-- [ ] 👤 Revisar la Fase 1 y decidir si se publica en el sitio de pruebas.
 - [ ] Prueba de los disparadores del catálogo en D1 real (después de publicar en pruebas).
 - [ ] M6: el despacho de Comida lee la elegibilidad (con bandera), más la edad por estado y la licencia y el seguro según el vehículo (brechas de los estudios).
 - [ ] Permisos finos y doble aprobación del panel (obligatorio antes de encender pasajeros).
@@ -198,7 +204,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 
 - [x] M5 corregida: identidad solo con verificación real, y la base lo exige siempre.
 - [x] Puerta interna firmada, reloj por minuto, lote de ubicaciones, pases cortos, Workers externos y conexión de apps con recuperación (`docs/FASE-2-TIEMPO-REAL.md`). Sin desplegar.
-- [ ] 👤 Revisar la Fase 2 y aprobar: publicar en pruebas y desplegar los dos Workers en la cuenta de Cloudflare de Tumbite, apuntando solo a pruebas.
 - [ ] Conectar las apps al tiempo real (repartidor y seguimiento del cliente) y los avisos de Comida, con el recorrido completo.
 
 ## Validación en staging de las fases 0, 1 y 2 (15 oct 2026, `docs/VALIDACION-STAGING-FASES-0-1-2.md`)
@@ -207,7 +212,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 - [x] Los dos relojes comparten el candado por minuto (C-RELOJ-UNA-VEZ).
 - [x] Sesión de Cloudflare de windoce1 en la sesión aparte; los dos Workers desplegados SOLO para pruebas (15 oct).
 - [x] Variables del tiempo real cargadas en el sitio de pruebas por su API; prueba en vivo en verde (15 oct).
-- [ ] 👤 Correr `bash scripts/staging/cargar-stripe-prueba.sh` y pegar las dos llaves de PRUEBA de Stripe (no se ven) → S11 y el recorrido de Comida en staging.
 - [ ] 👤 Revocar la llave de Acceso para IA del sitio de pruebas que pasó por el chat y crear otra cuando termine la validación.
 - [x] Con lo anterior: prueba en vivo del tiempo real, S11 y el recorrido de Comida en staging → decisión de empezar la Fase 3.
 
@@ -219,7 +223,6 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 ## Después de la validación (15 oct 2026)
 
 - [x] Validación en pruebas de las fases 0, 1 y 2: TODO EN VERDE (corrida 38812353874).
-- [ ] 👤 Aprobar publicar en producción la Fase 0 + el arreglo de `evidencias.modo/nota` (producción hoy no puede completar una entrega).
 - [x] Apps de pruebas con la dirección de pruebas: los perfiles de pruebas de las tres apps (eas.json) ya apuntan a staging.tumbite.com (comprobado el 29 oct 2026).
 - [ ] 👤 Twilio también en el sitio de pruebas (la llamada con número oculto no se prueba allí).
 - [x] 👤 Autorizar la Fase 3 (exclusividad y asignación). Autorizada el 15 oct; hecha en la rama fase-3-exclusividad, solo en el sitio de pruebas.
@@ -228,10 +231,7 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 
 - [x] Etapa A (corrección de publicación) validada en pruebas: corrida 38822612288, todo en verde.
 - [x] Respaldo completo de producción (51 tablas, 166 filas) y verificaciones de solo lectura.
-- [ ] 👤 Decidir el pedido abierto en «listo» desde el 12 oct (7,18 USD autorizados): recomendado cancelarlo antes de publicar.
-- [ ] 👤 Autorizar la publicación controlada (PLAN-PUBLICACION-PRODUCCION.md).
 - [x] Publicación controlada a producción (16 oct, versión f5b2b1a, docs/RESULTADO-PUBLICACION-CONTROLADA.md).
-- [ ] 👤 Revisar y aprobar la Fase 3 (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md) y autorizar, aparte, publicarla en producción.
 - [ ] 👤 Revocar y volver a crear la llave del sitio de pruebas que pasó por el chat.
 - [ ] 👤 Probar «Conectarme» en tumbite.com con una cuenta de repartidor suya (en producción no hay cuenta de prueba de repartidor).
 
@@ -279,12 +279,9 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 - [x] (28 oct) M9 Panel del superadmin «Moto · Viajes»: emergencias abiertas para atender, viajes recientes y tarifa por ciudad (versión nueva con motivo). (Los interruptores por ciudad —PIN de noche, selfie con casco, pausa del chat— quedan para después.)
 - [x] (28 oct) M10 Viaje de punta a punta en el sitio de pruebas en cada publicación (scripts/staging/probar-moto.mjs + herramienta interna moto/armar y limpiar), informe. Las guías públicas en Docs se escriben al encender Moto (antes prometerían algo que el público no puede usar).
 - [ ] Moto después de M10: pago con tarjeta (Stripe de prueba) y propina; cargo de cancelación al conductor afectado; contactos de emergencia, aviso de desvío, límite de horas, pausa del chat; interruptores por ciudad (PIN de noche, selfie con casco); oferta del pasajero tipo inDrive; Carro con lo mismo.
-- [ ] 👤 Primer mercado de Moto y aprobación legal de ese país.
 - [ ] 👤 Aseguradora para el seguro de accidentes del pasajero.
 - [ ] 👤 Tarifas y comisión reales por ciudad (el sistema arranca con valores de prueba).
-- [ ] 👤 Orden de encender Moto en producción.
 - [x] Versión 7 del Driver subida y enviada a revisión el 28 oct 2026 (Google ya había publicado la 6).
-- [ ] Cuando Google apruebe la 7: compilar y subir la versión 8 del Driver (cobro al entregar, reintento ante errores pasajeros, sugerencias de direcciones) y una versión nueva del Cliente.
 
 ## Divoox Flex · Fase 5: ubicación exacta, Venezuela y la web (28 oct 2026) — rama fase-flex-5
 
@@ -305,10 +302,8 @@ Ver `docs/RECONCILIACION-FASE-2.md`, sección 5: A (lo hace la IA), B (preparado
 - [x] Doble moneda en Venezuela (28 oct 2026, C-FLEX-TASA): tasa oficial del día del Banco Central y la propia de la empresa; la caja muestra todo en dólares.
 - [x] Retiro en un punto con plazo (28 oct 2026, C-FLEX-RETIRO): centro como agencia, 5 días hábiles, cédula o tercero autorizado, cobro al retirar, devolución al vencer.
 - [ ] Siguiente para Venezuela (de la investigación): pagos locales en la billetera (pago móvil, transferencia, Zelle, efectivo) con comprobante; seguro. (Los avisos al destinatario van por push con sonido propio desde el 28 oct, C-AVISO-PAQUETE; el SMS se descartó por costo.)
-- [ ] 👤 Llave de Google Places (API nueva) para buscar direcciones mientras se escribe (sin ella funciona el pin).
 
 - [x] (29 oct 2026) Versiones nuevas de las tres apps subidas a Google Play, a la revisión en curso: cliente versión 6 (tiendas, Moto, sugerencias de direcciones, entrega en mano con alcohol), restaurante versión 5 (faltantes de tienda), Driver versión 8 (cobro al entregar en Mi ruta y reintentos). Ninguna app está aprobada todavía: las tres siguen en su primera revisión desde el 27 oct.
-- [ ] 👤 Esperar la aprobación de Google de las tres apps (no depende de nosotros). Al aprobarse, revisar que en el celular aparezcan Mercado, Farmacia, Licores y Más como «muy pronto» y Moto apagado.
 
 - [x] 👤 HECHO 13 nov (C-RELOJ-PRODUCCION-CLOUDFLARE, Worker `tumbite-reloj-produccion` cada minuto). **Reloj de Cloudflare en producción (2 nov, 21:30):** GitHub deja huecos de 6 a 7 horas en el reloj de cada 5 minutos; mientras tanto se retrasan cobros al entregar, avisos del Manager y pedidos abandonados. Encenderlo es tu decisión (regla del proyecto). Con tu sí, la IA apunta el reloj ya probado en pruebas a producción. Todos los países.
 

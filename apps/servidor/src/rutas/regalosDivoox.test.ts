@@ -675,7 +675,16 @@ async function conRegalo(opciones: Record<string, unknown> = {}) {
 describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real', () => {
   it('terminar sin moverse deja el regalo en revisión: el viaje se termina y nada entra a ganancias', async () => {
     const { e, cond, p, id } = await conRegalo();
-    const fin = await hacerViaje(e, cond, p, id, async () => undefined);
+    // C-VIAJE-REAL-SIN-TRAZA: el engaño de verdad es iniciar con el código ya parado en el destino y
+    // terminar ahí mismo: sin traza y con la línea recta en cero.
+    const fin = await hacerViaje(e, cond, p, id, async () =>
+      e.m.DB.prepare(
+        `UPDATE inicios_viaje SET lat = (SELECT destino_lat FROM viajes WHERE operacion_id = ?1),
+                lng = (SELECT destino_lng FROM viajes WHERE operacion_id = ?1) WHERE operacion_id = ?1`,
+      )
+        .bind(id)
+        .run(),
+    );
     // El viaje se termina igual y el pasajero paga solo su parte.
     expect(fin.regaloEnRevision).toBe(true);
     expect(fin.regaloDivoox).toBe(300);
@@ -1066,5 +1075,67 @@ describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real',
     expect(
       evaluarViajeReal({ ...real, cotizadaM: 300, cotizadaS: 90, recorridoM: 160, duracionS: 95 }),
     ).toEqual([]);
+    // C-VIAJE-REAL-BAJO-ANTES (11 dic 2026, Guayana): el conductor confirmó que el pasajero se bajó
+    // antes y el viaje se hizo entero (recorrido y tiempo): terminar a 400 m del destino no es motivo.
+    expect(evaluarViajeReal({ ...real, alDestinoM: 676, bajoAntes: true })).toEqual([]);
+    // Pero si además fue corto, sí: se bajó a mitad de camino.
+    expect(
+      evaluarViajeReal({ ...real, recorridoM: 1_500, alDestinoM: 3_000, bajoAntes: true }),
+    ).toEqual(['muy_corto', 'lejos_destino']);
+    // Y el teléfono del pasajero lejos sigue contando.
+    expect(
+      evaluarViajeReal({
+        ...real,
+        alDestinoM: 908,
+        bajoAntes: true,
+        pasajeroCerca: 1,
+        pasajeroLejos: 4,
+      }),
+    ).toEqual(['pasajero_lejos']);
+  });
+});
+
+/**
+ * C-VIAJE-REAL-SIN-TRAZA (11 dic 2026, Guayana): un viaje sin ninguna ubicación guardada durante el
+ * recorrido decía «Terminó sin moverse: recorrió 0 m», aunque terminó a 155 m del destino y a kilómetros
+ * de la recogida. Sin traza, el recorrido es al menos la línea recta de la recogida al punto de fin.
+ */
+describe('C-VIAJE-REAL-SIN-TRAZA: sin traza del GPS se mide la línea recta', () => {
+  it('sin distancia medida pero terminó cerca del destino: no es «sin moverse»', async () => {
+    const { medirViajeReal } = await import('../regalosDivoox');
+    const { e, cond, p, id } = await conRegalo();
+    expect(await cond.paso(id, 'aceptar')).toBe(200);
+    // Empezó en la recogida (lo guarda «iniciar»).
+    await e.m.DB.prepare(
+      `INSERT INTO inicios_viaje (operacion_id, lat, lng, distancia_recogida_m, con_pin, iniciado_en)
+       SELECT operacion_id, origen_lat, origen_lng, 0, 1, datetime('now') FROM viajes WHERE operacion_id = ?`,
+    )
+      .bind(id)
+      .run();
+    await e.m.DB.prepare(
+      `UPDATE viajes SET distancia_m_real = NULL, iniciado_en = datetime('now', '-25 minutes'),
+              fin_lat = destino_lat, fin_lng = destino_lng, fin_distancia_destino_m = 0
+        WHERE operacion_id = ?`,
+    )
+      .bind(id)
+      .run();
+    const m = await medirViajeReal(e.m.DB, {
+      operacionId: id,
+      conductorId: cond.id,
+      alTerminar: false,
+    });
+    expect(m?.motivos).toEqual([]);
+    expect(m?.medidas.recorridoM).toBeGreaterThan(6_000);
+    // Sin traza y sin punto de fin: sigue siendo 0 y va a revisión (no hay con qué probarlo).
+    await e.m.DB.prepare('UPDATE viajes SET fin_lat = NULL, fin_lng = NULL WHERE operacion_id = ?')
+      .bind(id)
+      .run();
+    const sinFin = await medirViajeReal(e.m.DB, {
+      operacionId: id,
+      conductorId: cond.id,
+      alTerminar: false,
+    });
+    expect(sinFin?.motivos).toContain('sin_moverse');
+    void p;
   });
 });
