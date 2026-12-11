@@ -6616,46 +6616,182 @@ body.modo-tableta .cabecera {
     padding-top: 36px;
   }
 }
-.descargas-botones {
+/* C-DESCARGAS-TRES-FORMAS (9 dic 2026): las formas de tener cada app (Google Play, la app web en el
+   iPhone y, cuando exista el enlace, App Store), en la página de descargas y en la portada. */
+.tres-formas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  margin-top: auto;
+  text-align: left;
+}
+.tres-formas-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #e3e4e7;
+}
+.tres-formas-titulo {
+  font-family: Poppins, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #666b73;
+}
+.tres-formas-insignia span,
+.tres-formas-web span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  text-align: left;
+}
+.tres-formas-insignia small,
+.tres-formas-web small {
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+.tres-formas-insignia strong {
+  font-size: 1.05rem;
+}
+.tres-formas-insignia svg,
+.tres-formas-web svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.tres-formas-web {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #fff;
+  color: #101010;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgb(16 16 16 / 6%);
+}
+.tres-formas-web:hover {
+  background: #f4f4f5;
+}
+.tres-formas-web strong {
+  font-size: 0.98rem;
+  text-wrap: balance;
+}
+.tres-formas-web em {
+  font-style: normal;
+  font-size: 0.78rem;
+  color: #f20d20;
+  font-weight: 600;
+}
+.tres-formas-pasos {
+  margin: 0;
+  padding-left: 20px;
+  color: #4b4f56;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.tres-formas-guia {
+  color: #101010;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tres-formas-compacta {
+  margin-top: 10px;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.tres-formas-botones {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin-top: auto;
-  width: 100%;
 }
-.descargas-boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 150px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  text-decoration: none;
-  text-align: left;
+.ld-accion .tres-formas .boton-tienda {
+  margin-top: 0;
 }
-.descargas-boton span {
+.descargas-iphone-pasos {
+  margin: 56px auto 0;
+  padding: 32px 24px;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgb(16 16 16 / 6%);
+  text-align: center;
+  scroll-margin-top: 90px;
+}
+.descargas-iphone-pasos h2 {
+  font-family: Poppins, sans-serif;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  margin: 0 0 8px;
+  color: #101010;
+}
+.descargas-iphone-pasos > p {
+  color: #666b73;
+  max-width: 640px;
+  margin: 0 auto 24px;
+}
+.descargas-iphone-pasos ol {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 20px;
+}
+.descargas-iphone-pasos li {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  align-items: center;
+  gap: 10px;
 }
-.descargas-boton strong {
-  font-size: 1rem;
+.descargas-iphone-pasos img {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  border: 1px solid #2a2a2a;
+  border-radius: 22px;
+  box-shadow: 0 6px 18px rgb(16 16 16 / 10%);
 }
-.descargas-boton small {
-  font-size: 0.72rem;
-}
-.descargas-android {
-  background: #15803d;
+.descargas-paso-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #101010;
   color: #fff;
+  font-family: Poppins, sans-serif;
+  font-weight: 700;
 }
-.descargas-android:hover {
-  background: #116b33;
+.descargas-iphone-pasos li p {
+  margin: 0;
+  max-width: 230px;
+  color: #101010;
+  font-size: 0.95rem;
 }
-.descargas-iphone {
-  background: #eeeff1;
-  color: #8a8f97;
-  cursor: default;
+.descargas-iphone-pasos > a {
+  color: #101010;
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .descargas-iphone-pasos {
+    padding: 24px 16px;
+  }
+  .descargas-iphone-pasos ol {
+    grid-template-columns: 1fr;
+  }
+  .descargas-iphone-pasos img {
+    max-width: 240px;
+  }
 }
 
 /* C-AVENIDA-DIVOOX (4 nov 2026): la flota real cruza la avenida en dos carriles. El texto queda

@@ -129,6 +129,7 @@ test.describe('C-BURBUJA-NO-TAPA · la burbuja de ayuda no tapa texto al final d
   for (const ruta of [
     '',
     '/how-it-works',
+    '/download',
     '/docs',
     '/zone-managers',
     '/drivers',
@@ -173,6 +174,8 @@ test.describe('C-CANDADO-VISUAL · web pública', () => {
   for (const [nombre, ruta] of [
     ['web-portada', ''],
     ['web-como-funciona', '/how-it-works'],
+    // C-DESCARGAS-TRES-FORMAS: la página de descargas con las formas de cada app.
+    ['web-descargas', '/download'],
     ['web-docs', '/docs'],
   ] as const)
     test(nombre, async ({ page }) => {

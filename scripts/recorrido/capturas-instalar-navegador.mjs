@@ -5,7 +5,9 @@
 // capturar: se capturan las tres apps abiertas en el navegador y la zona de descargas con la nota del
 // iPhone. La pantalla completa (display-mode: standalone) no se puede emular en Chromium sin ventana
 // (el protocolo de depuración no acepta esa característica), así que no se inventa esa captura.
-// Uso: node scripts/recorrido/capturas-instalar-navegador.mjs
+// La página de descargas y los pasos del iPhone (Safari → Compartir → Agregar a Inicio) van con capturas
+// reales de un iPhone, en docs/capturas/iphone-web (C-DESCARGAS-TRES-FORMAS).
+// Uso: node scripts/recorrido/capturas-instalar-navegador.mjs   (SOLO=<nombre> para una sola toma)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,12 +19,12 @@ const carpeta = join(raiz, 'docs', 'capturas', 'recorrido');
 const publica = join(raiz, 'apps', 'panel', 'public', 'docs');
 mkdirSync(carpeta, { recursive: true });
 
-const TOMAS = [
+const TODAS = [
   { nombre: 'instalar-cliente-navegador', ruta: '/app/' },
   { nombre: 'instalar-driver-navegador', ruta: '/driver/' },
   { nombre: 'instalar-restaurante-navegador', ruta: '/restaurant/' },
-  { nombre: 'instalar-descargas', ruta: '/download', web: true },
 ];
+const TOMAS = process.env.SOLO ? TODAS.filter((t) => t.nombre === process.env.SOLO) : TODAS;
 
 const navegador = await chromium.launch();
 for (const idioma of ['es', 'en']) {
@@ -43,10 +45,8 @@ for (const idioma of ['es', 'en']) {
       }
     }, idioma);
     const pagina = await contexto.newPage();
-    const ruta = t.web && idioma === 'es' ? `/es${t.ruta}` : t.ruta;
-    await pagina.goto(`${base}${ruta}`, { waitUntil: 'networkidle' });
+    await pagina.goto(`${base}${t.ruta}`, { waitUntil: 'networkidle' });
     await pagina.waitForTimeout(1500);
-    if (t.web) await pagina.getByTestId('descargas-navegador').scrollIntoViewIfNeeded();
     const png = join(carpeta, `${t.nombre}-${idioma}.png`);
     await pagina.screenshot({ path: png });
     console.log(`captura: ${t.nombre}-${idioma}`);

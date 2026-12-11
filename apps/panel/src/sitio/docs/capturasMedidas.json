@@ -1209,8 +1209,6 @@
   "recorrido-web-calculadora-franquicia-es": [1100, 900],
   "recorrido-web-calculadora-restaurante-en": [1100, 900],
   "recorrido-web-calculadora-restaurante-es": [1100, 900],
-  "recorrido-web-franquicias-en": [1100, 900],
-  "recorrido-web-franquicias-es": [1100, 900],
   "recorrido-web-gerentes-enviado-en": [860, 318],
   "recorrido-web-gerentes-enviado-es": [860, 318],
   "recorrido-web-gerentes-formulario-en": [860, 605, 1280, 900, "47a15457"],
@@ -1387,5 +1385,15 @@
   "recorrido-agua-seguimiento-es": [540, 1099, 1082, 2202, "1504064a"],
   "recorrido-agua-seguimiento-llenos-es": [540, 1099, 1082, 2202, "6404e9cc"],
   "recorrido-agua-tienda-en": [540, 1099, 1082, 2202, "ab358c4f"],
-  "recorrido-agua-tienda-es": [540, 1099, 1082, 2202, "9af579a8"]
+  "recorrido-agua-tienda-es": [540, 1099, 1082, 2202, "9af579a8"],
+  "iphone-web-abrir-en": [440, 956],
+  "iphone-web-abrir-es": [440, 956],
+  "iphone-web-agregar-en": [440, 956],
+  "iphone-web-agregar-es": [440, 956],
+  "iphone-web-inicio-en": [440, 956],
+  "iphone-web-inicio-es": [440, 956],
+  "iphone-web-menu-en": [440, 956],
+  "iphone-web-menu-es": [440, 956],
+  "iphone-web-vermas-en": [440, 956],
+  "iphone-web-vermas-es": [440, 956]
 }
