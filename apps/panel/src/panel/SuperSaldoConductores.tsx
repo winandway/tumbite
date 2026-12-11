@@ -13,6 +13,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
 import { CuposCampana } from './CuposCampana';
 import { pedir } from './api';
+import { conFirmaDueno } from './firmaDueno';
 
 /**
  * C-SALDO-CONDUCTOR (17 nov 2026): los conductores de cada ciudad con su saldo y sus carreras, la
@@ -583,18 +584,23 @@ function RegaloArranque({
     e.preventDefault();
     setError('');
     try {
-      await pedir(
-        'PUT',
-        `/datos/admin/regalo-${tipo === 'comercio' ? 'comercio' : 'conductor'}-nuevo/${zonaId}`,
-        {
-          monto: aCentavos(b.valores.monto),
-          presupuesto: aCentavos(b.valores.presupuesto),
-          topeDiario: b.valores.topeDiario.trim() ? aCentavos(b.valores.topeDiario) : null,
-          vigenciaDias: b.valores.vigenciaDias.trim()
-            ? Math.round(Number(b.valores.vigenciaDias))
-            : null,
-          activo: b.valores.activo,
-        },
+      await conFirmaDueno(
+        (motivo) =>
+          pedir(
+            'PUT',
+            `/datos/admin/regalo-${tipo === 'comercio' ? 'comercio' : 'conductor'}-nuevo/${zonaId}`,
+            {
+              motivo,
+              monto: aCentavos(b.valores.monto),
+              presupuesto: aCentavos(b.valores.presupuesto),
+              topeDiario: b.valores.topeDiario.trim() ? aCentavos(b.valores.topeDiario) : null,
+              vigenciaDias: b.valores.vigenciaDias.trim()
+                ? Math.round(Number(b.valores.vigenciaDias))
+                : null,
+              activo: b.valores.activo,
+            },
+          ),
+        idioma,
       );
       await b.limpiar();
       alGuardar();

@@ -180,14 +180,31 @@ async function cargoActivo(db: D1Database, id: string): Promise<FilaCargo> {
   return g;
 }
 
-/** El cargo activo de una cuenta (o null). */
-export async function cargoDeUsuario(db: D1Database, usuarioId: string) {
+/**
+ * El cargo activo de una cuenta (o null). C-GERENTE-DOS-ZONAS: una persona puede tener un cargo por
+ * zona; sin `zonaId` devuelve el PRINCIPAL (el más antiguo), con `zonaId` el de esa zona.
+ */
+export async function cargoDeUsuario(db: D1Database, usuarioId: string, zonaId?: string | null) {
   return db
     .prepare(
-      `SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.usuario_id = ? AND g.fin_en IS NULL`,
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.usuario_id = ?1 AND g.fin_en IS NULL
+          AND (?2 IS NULL OR g.zona_id = ?2)
+        ORDER BY g.inicio_en, g.id LIMIT 1`,
+    )
+    .bind(usuarioId, zonaId ?? null)
+    .first<FilaCargo>();
+}
+
+/** C-GERENTE-DOS-ZONAS: todos los cargos activos de una cuenta (uno por zona), el principal primero. */
+export async function cargosDeUsuario(db: D1Database, usuarioId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.usuario_id = ? AND g.fin_en IS NULL
+        ORDER BY g.inicio_en, g.id`,
     )
     .bind(usuarioId)
-    .first<FilaCargo>();
+    .all<FilaCargo>();
+  return results;
 }
 
 /** C-GERENTE-OFICIAL: ¿su ciudad tiene varios Gerentes activos? ¿es él el oficial? */
@@ -298,14 +315,18 @@ async function calcularVentana(
 ): Promise<LiquidacionGerente[]> {
   if (desde >= hasta) return [];
   const ags = agentes ?? (await agentesDelGerente(db, g.usuario_id));
+  // C-GERENTE-DOS-ZONAS: con varias zonas, cada cargo cuenta solo lo vendido en SU zona (una venta no
+  // aparece en las dos). Con una sola, todo lo suyo (como siempre, aunque haya cambiado de zona).
+  const varias = (await cargosDeUsuario(db, g.usuario_id)).length > 1;
   const [ventas, equipo, promo] = await db.batch([
     db
       .prepare(
         `SELECT moneda, SUM(monto) AS total FROM ventas_saldo_agente
           WHERE agente_id IN (SELECT value FROM json_each(?1)) AND creado_en >= ?2 AND creado_en < ?3
+            AND (?4 = 0 OR zona_id = ?5)
           GROUP BY moneda`,
       )
-      .bind(JSON.stringify(ags.map((a) => a.id)), desde, hasta),
+      .bind(JSON.stringify(ags.map((a) => a.id)), desde, hasta, varias ? 1 : 0, g.zona_id),
     db
       .prepare(
         `SELECT l.moneda, SUM(l.monto) AS total FROM libro l
@@ -412,6 +433,22 @@ export async function semanaEnCurso(
 ) {
   const { desde, hasta } = ventanaSemana(g, lunesDe(ahora), p, ahora);
   return calcularVentana(db, g, desde, hasta, p);
+}
+
+/**
+ * C-GERENTE-OPERACIONES (8 dic 2026): lo que el Gerente de Zona va ganando esta semana por su equipo,
+ * por moneda (la misma cuenta de su liquidación). Sin cargo activo, nada. Solo lee.
+ */
+export async function equipoSemanaEnCurso(db: D1Database, usuarioId: string, ahora = new Date()) {
+  const g = await db
+    .prepare(
+      `SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.usuario_id = ? AND g.fin_en IS NULL`,
+    )
+    .bind(usuarioId)
+    .first<FilaCargo>();
+  if (!g) return [];
+  const filas = await semanaEnCurso(db, g, await leerPorcentajes(db), ahora);
+  return filas.map((l) => ({ moneda: l.moneda, monto: l.total }));
 }
 
 /**
@@ -947,6 +984,101 @@ export async function nombrarGerente(
   return { ...vista, panel: { estado: panel.estado, bienvenida: panel.bienvenida } };
 }
 
+/**
+ * C-GERENTE-DOS-ZONAS (8 dic 2026, orden de Richard) — todos los países. El superadmin le agrega OTRA
+ * zona a un Gerente de Zona: un cargo nuevo en esa zona con su propio equipo y su propio código (en cada
+ * zona sigue habiendo un solo código de ese Gerente), con su mismo cargo (gerente o director) y el
+ * acuerdo que ya aceptó. Su panel es el mismo: no se mueve de zona; el selector le muestra las dos.
+ */
+export async function agregarZonaGerente(
+  db: D1Database,
+  id: string,
+  zonaId: string,
+  actorId: string,
+) {
+  const g = await cargoActivo(db, id);
+  if (await cargoDeUsuario(db, g.usuario_id, zonaId))
+    throw new ErrorDatos('Este Gerente ya tiene esa zona.', 'zonaId', 409, 'ya_tiene_la_zona');
+  await exigirZonaLibre(db, zonaId);
+  const u = await db
+    .prepare('SELECT id, nombre FROM usuarios WHERE id = ? AND activo = 1')
+    .bind(g.usuario_id)
+    .first<{ id: string; nombre: string }>();
+  if (!u) throw new ErrorDatos('No encontramos esa cuenta.', undefined, 404);
+  // Su equipo de ESA zona si ya lo tenía (activo); si no, uno nuevo con su código.
+  let equipo = await db
+    .prepare(
+      'SELECT id FROM equipos WHERE lider_id = ? AND zona_id = ? AND activo = 1 ORDER BY creado_en LIMIT 1',
+    )
+    .bind(u.id, zonaId)
+    .first<{ id: string }>();
+  if (!equipo) {
+    const nombre = `Equipo ${String(u.nombre).trim().split(/\s+/)[0] ?? ''}`.trim();
+    for (let i = 0; i < 5 && !equipo; i++) {
+      const nuevo = nuevoId();
+      const r = await db
+        .prepare(
+          'INSERT OR IGNORE INTO equipos (id, nombre, zona_id, lider_id, codigo, creado_por) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .bind(nuevo, nombre, zonaId, u.id, codigoDeEquipo(nombre), actorId)
+        .run();
+      if (r.meta.changes) equipo = { id: nuevo };
+    }
+    if (!equipo)
+      throw new ErrorDatos('No pudimos crear su código. Intenta de nuevo.', undefined, 503);
+  }
+  const nuevoCargo = nuevoId();
+  try {
+    await db.batch([
+      db
+        .prepare("INSERT OR IGNORE INTO lineas (equipo_id, tipo) VALUES (?, 'ambos')")
+        .bind(equipo.id),
+      db
+        .prepare(
+          `UPDATE miembros_equipo SET equipo_id = ?1
+            WHERE usuario_id <> ?2 AND equipo_id IN (
+              SELECT e.id FROM equipos e WHERE e.zona_id = ?3 AND e.activo = 0 AND e.id <> ?1
+                AND (EXISTS (SELECT 1 FROM lineas l WHERE l.equipo_id = e.id)
+                  OR EXISTS (SELECT 1 FROM gerentes_zona x WHERE x.equipo_id = e.id)))`,
+        )
+        .bind(equipo.id, u.id, zonaId),
+      db
+        .prepare(
+          `INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en, nombrado_por,
+             acuerdo_version, acuerdo_aceptado_en)
+           VALUES (?, ?, ?, ?, ?, datetime('now'), ?, ?, ?)`,
+        )
+        .bind(
+          nuevoCargo,
+          u.id,
+          zonaId,
+          equipo.id,
+          g.cargo,
+          actorId,
+          g.acuerdo_version,
+          g.acuerdo_aceptado_en,
+        ),
+      auditar(db, actorId, 'gerente_agregar_zona', `gerente:${nuevoCargo}`, null, {
+        usuarioId: u.id,
+        zonaId,
+        equipoId: equipo.id,
+        cargoPrincipal: g.id,
+      }),
+    ]);
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e)))
+      throw new ErrorDatos('Este Gerente ya tiene esa zona.', 'zonaId', 409, 'ya_tiene_la_zona');
+    throw e;
+  }
+  // Su panel: el mismo (si le faltaba, nace en su zona principal).
+  await asegurarPanelGerente(undefined, db, {
+    usuarioId: u.id,
+    zonaId: g.zona_id,
+    actorId,
+  });
+  return vistaPorId(db, nuevoCargo);
+}
+
 export async function ascenderGerente(db: D1Database, id: string, actorId: string) {
   const g = await cargoActivo(db, id);
   await db.batch([
@@ -1002,6 +1134,21 @@ export async function quitarGerente(db: D1Database, id: string, motivo: string, 
       .bind(motivo, id),
     db.prepare('UPDATE equipos SET activo = 0 WHERE id = ?').bind(g.equipo_id),
     auditar(db, actorId, 'gerente_quitar', `gerente:${id}`, { activo: true }, { motivo }),
+    // C-GERENTE-DOS-ZONAS: si su panel estaba en la zona que se le quita y le queda otra, pasa a la
+    // otra (la más antigua de las que le quedan, de la misma moneda: su caja está en esa moneda).
+    db
+      .prepare(
+        `UPDATE agentes SET zona_id = (
+           SELECT x.zona_id FROM gerentes_zona x JOIN zonas zx ON zx.id = x.zona_id
+            WHERE x.usuario_id = ?1 AND x.fin_en IS NULL AND x.id <> ?2
+              AND zx.moneda = (SELECT moneda FROM zonas WHERE id = ?3)
+            ORDER BY x.inicio_en, x.id LIMIT 1)
+          WHERE usuario_id = ?1 AND zona_id = ?3 AND EXISTS (
+           SELECT 1 FROM gerentes_zona x JOIN zonas zx ON zx.id = x.zona_id
+            WHERE x.usuario_id = ?1 AND x.fin_en IS NULL AND x.id <> ?2
+              AND zx.moneda = (SELECT moneda FROM zonas WHERE id = ?3))`,
+      )
+      .bind(g.usuario_id, id, g.zona_id),
   ]);
   return vistaPorId(db, id);
 }

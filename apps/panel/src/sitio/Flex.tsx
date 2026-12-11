@@ -27,8 +27,18 @@ export const FLEX_EN_DOCS = new Set([
   'panel-ubicacion-app',
   'rastreo',
 ]);
-export const imgFlex = (n: string, i: Idioma) =>
-  FLEX_EN_DOCS.has(n) ? `/docs/flex-${n}-${i}.webp` : `/flex/${n}-${i}.webp`;
+/** C-PAQUETE-DIETA (10 dic): las que en Docs se llaman distinto también salen de allá. */
+const FLEX_EN_DOCS_OTRO_NOMBRE: Record<string, string> = {
+  'driver-cobrar-es': 'driver-cobrar-v2-es',
+  'driver-entrega-en': 'driver-cobrar-v2-en',
+  'panel-caja-es': 'panel-caja-v2-es',
+  'panel-inicio-es': 'panel-inicio-es',
+};
+export const imgFlex = (n: string, i: Idioma) => {
+  if (FLEX_EN_DOCS.has(n)) return `/docs/flex-${n}-${i}.webp`;
+  const otro = FLEX_EN_DOCS_OTRO_NOMBRE[`${n}-${i}`];
+  return otro ? `/docs/flex-${otro}.webp` : `/flex/${n}-${i}.webp`;
+};
 const img = imgFlex;
 /** Las capturas de celular se muestran a tamaño de celular (no estiradas al ancho). */
 const deCelular = (n: string) => /^(destinatario|rastreo|driver|app)-/.test(n);

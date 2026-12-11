@@ -4,6 +4,8 @@
 // Uso: YADOMINIOS_LLAVE=… node scripts/produccion/verificar-publicacion.mjs <antes|despues|despues-reloj> <version>
 // «despues-reloj» = «despues» + el reloj seguro: pieza «reloj» en ok o atrasado (NUNCA error) y la
 // última vuelta del reloj sin tareas críticas fallidas.
+import { serviciosConocidos } from './serviciosConocidos.mjs';
+
 const [modoPedido = 'antes', version = ''] = process.argv.slice(2);
 const conReloj = modoPedido === 'despues-reloj';
 const modo = conReloj ? 'despues' : modoPedido;
@@ -186,7 +188,7 @@ avisos.push(
 exigir(Number(m.abonos_fallidos) === 0, 'sin abonos fallidos');
 // Desde el piloto del 16 nov 2026 hay más servicios que Comida. Se exige que Comida siga puesta y
 // que no aparezca ningún servicio fuera de los que el código implementa.
-const SERVICIOS_CONOCIDOS = ['carro', 'comida', 'envios', 'moto'];
+const SERVICIOS_CONOCIDOS = serviciosConocidos();
 const implementados = String(m.implementados ?? '')
   .split(',')
   .filter(Boolean);

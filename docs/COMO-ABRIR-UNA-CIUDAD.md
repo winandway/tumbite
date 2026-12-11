@@ -28,6 +28,17 @@ Capturas reales del servidor local (El Vigía, datos de prueba), tomadas con `no
 
 El radio llega hasta cien kilómetros. Para cubrir algo más grande, como todo Michigan, se abre la ciudad con su centro y después, en la lista de ciudades, se entra a «Áreas de cobertura» y se dibuja el contorno del estado como un área. Un punto dentro de un área activa cuenta como dentro de la ciudad, aunque quede lejos del centro. Así, un viaje de Novi a Lansing cotiza igual que uno dentro de Detroit. Ojo: apenas la ciudad tiene un área publicada, deja de contar el círculo del radio y solo se atiende dentro de las áreas activas, así que el contorno tiene que cubrir todo lo que se quiere atender.
 
+## Un estado nuevo lleva su propia base de datos
+
+Desde el 9 de diciembre de 2026, cada estado de Venezuela (y cada país) vive en su propia base de datos (C-BASE-POR-PAIS, ficha del 9 de diciembre en las investigaciones). Abrir la primera ciudad de un estado que todavía no tiene base lleva estos pasos, en este orden y antes de encender ningún servicio:
+
+1. Richard crea la base en YaDominios Cloud, en los dos sitios (primero pruebas, después producción), con el nombre `DB_VE_<ESTADO>` sin acentos (por ejemplo `DB_VE_LARA`), y se vuelve a publicar cada sitio.
+2. Se agrega el estado a la lista de celdas del servidor (una línea en `apps/servidor/src/celdas.ts`) y la ciudad nueva queda marcada con su estado al crearla.
+3. Se prueba en el sitio de pruebas: una cuenta creada en esa ciudad vive solo en la base del estado.
+4. Se enciende el estado en la variable `CELDAS_ENCENDIDAS` de cada sitio y se vuelve a publicar.
+
+Mientras un estado no tenga su base, sus ciudades viven en la base central, como hasta hoy.
+
 ## Producción
 
 En el sitio de pruebas los servicios de viajes se encienden sin más. En producción no: Moto y Carro siguen apagados por candado y solo se encienden en un país que el superadmin abrió con su número de solicitud, en la sección de compuerta del país del mismo panel. En Estados Unidos no hay Moto. Nada de esto se enciende en producción sin la decisión de Richard.

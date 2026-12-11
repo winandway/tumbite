@@ -700,6 +700,27 @@ describe('C-SALDO-CLIENTE (revisión): regalo por código y saldo en el mismo vi
     expect(pasa.datos.monto).toBe(q.total);
   });
 
+  it('C-GANANCIAS-A-SALDO: pasa solo el monto que elige y el resto sigue en sus ganancias; nunca más de lo que tiene', async () => {
+    const p = await preparar();
+    await p.cargar(2000);
+    const c = await conductorListoVe(p.e, 2000);
+    const { id, q } = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
+    await recorrer(p, c.rep.id, id);
+    await c.paso(id, 'terminar');
+    const url = '/datos/repartidor/regalos/a-saldo';
+    const parte = await p.e.m.llamar('POST', url, { monto: 100 }, c.rep.token);
+    expect(parte.estado).toBe(200);
+    expect(parte.datos.monto).toBe(100);
+    const sp = await p.e.m.llamar('GET', '/datos/repartidor/saldo-prepago', undefined, c.rep.token);
+    expect(sp.datos.regalosPorCobrar).toBe(q.total - 100);
+    // Pide más de lo que le queda: pasa solo lo que tiene, nunca de más.
+    const resto = await p.e.m.llamar('POST', url, { monto: q.total * 10 }, c.rep.token);
+    expect(resto.estado).toBe(200);
+    expect(resto.datos.monto).toBe(q.total - 100);
+    expect((await p.e.m.llamar('POST', url, {}, c.rep.token)).estado).toBe(409);
+    expect((await p.e.m.llamar('POST', url, { monto: 0 }, c.rep.token)).estado).toBe(400);
+  });
+
   it('M2: si el regalo ya cubre todo, «saldo» no dice «no alcanza» ni suelta el regalo', async () => {
     const p = await preparar();
     await conRegaloCodigo(p, 2000);

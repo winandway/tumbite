@@ -10,7 +10,7 @@
 //
 // Uso (Node 24 o más nuevo; «--disable-warning=MODULE_TYPELESS_PACKAGE_JSON» calla el aviso de Node al
 // leer los .ts del servidor):
-//   node scripts/zonas/abrir-valencia.mjs --ensayo
+//   node scripts/zonas/abrir-valencia.mjs --ensayo   (con «--zona maracay» abre Maracay)
 //       → solo LEE producción (SELECT) y lista qué haría cada paso: [nuevo] o [ya está]
 //   AUTORIZACION_RICHARD="…sus palabras…" node scripts/zonas/abrir-valencia.mjs
 //       → aplica la apertura y comprueba el resultado
@@ -25,9 +25,25 @@ import {
   planApertura,
   verificacion,
 } from '../../apps/servidor/src/zonas/aperturaZona.ts';
-import { DATOS_VALENCIA, MODELO_VALENCIA } from '../../apps/servidor/src/zonas/datosValencia.ts';
+import { DATOS_MARACAY, MODELO_MARACAY } from '../../apps/servidor/src/zonas/datosMaracay.ts';
+import {
+  DATOS_VALENCIA as DATOS_DE_VALENCIA,
+  MODELO_VALENCIA as MODELO_DE_VALENCIA,
+} from '../../apps/servidor/src/zonas/datosValencia.ts';
 
 const args = process.argv.slice(2);
+// C-ZONA-MARACAY (8 dic 2026): «--zona maracay» abre Maracay con el mismo plan (modelo: Valencia).
+const ZONAS = {
+  valencia: [DATOS_DE_VALENCIA, MODELO_DE_VALENCIA],
+  maracay: [DATOS_MARACAY, MODELO_MARACAY],
+};
+const iz = args.indexOf('--zona');
+const cual = iz >= 0 ? String(args[iz + 1] ?? '').toLowerCase() : 'valencia';
+if (!Object.hasOwn(ZONAS, cual)) {
+  console.error(`Zona desconocida: ${cual}. Sirven: ${Object.keys(ZONAS).join(', ')}.`);
+  process.exit(2);
+}
+const [DATOS_VALENCIA, MODELO_VALENCIA] = cual === 'maracay' ? ZONAS.maracay : ZONAS.valencia;
 const ENSAYO = args.includes('--ensayo');
 const ACTIVAR = args[0] === 'activar';
 const AUTORIZACION = (process.env.AUTORIZACION_RICHARD ?? '').trim();

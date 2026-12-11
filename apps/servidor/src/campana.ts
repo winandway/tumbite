@@ -127,7 +127,9 @@ export type AvisoSuper = {
     | 'moderacion'
     | 'sin_zona'
     | 'registro'
-    | 'tabulador';
+    | 'tabulador'
+    | 'regalo'
+    | 'foto';
   id: string;
   /** Un dato corto para reconocerlo (el asunto, el nombre). */
   titulo: string;
@@ -255,7 +257,29 @@ export async function avisosSuperadmin(
        ORDER BY m.creado_en DESC LIMIT ${POR_TIPO}`,
       conductorD.valores,
     ],
+    // C-REGALOS-TOPE-ZONA: un programa de regalo que llegó al 80 % de su presupuesto, o una zona
+    // activada cuyos regalos esperan la firma del dueño. El dato corto es el nombre de la zona (igual en
+    // los dos idiomas; el texto lo pone el panel). Lleva a la vista de regalos por zona.
+    [
+      `SELECT 'regalo' AS tipo, a.id,
+        COALESCE((SELECT z.nombre FROM zonas z WHERE instr(a.codigo || ':', ':' || z.id || ':') > 0 LIMIT 1), '') AS titulo,
+        a.creado_en AS en, 0 AS resuelto
+       FROM alertas_regalo a
+       WHERE a.tipo IN ('regalo_80', 'regalo_firma', 'regalo_cupo_lleno') AND a.creado_en >= ${desde}
+       ORDER BY a.creado_en DESC LIMIT ${POR_TIPO}`,
+      [],
+    ],
   ];
+  // C-CAMBIAR-FOTO-PERFIL: un conductor pidió cambiar su foto de perfil.
+  partes.push([
+    `SELECT 'foto' AS tipo, k.usuario_id AS id, COALESCE(u.nombre, '') AS titulo,
+      k.pedida_en AS en, k.estado <> 'pendiente' AS resuelto
+     FROM cambios_foto k JOIN usuarios u ON u.id = k.usuario_id
+     WHERE k.estado IN ('pendiente', 'aprobada', 'rechazada') AND k.pedida_en >= ${desde}
+       AND u.es_prueba = 0${conductor.sql}
+     ORDER BY k.pedida_en DESC LIMIT ${POR_TIPO}`,
+    conductor.valores,
+  ]);
   const lotes = await db.batch(partes.map(([sql, valores]) => db.prepare(sql).bind(...valores)));
   const results = lotes.flatMap(
     (l) =>

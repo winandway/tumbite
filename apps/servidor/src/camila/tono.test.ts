@@ -150,7 +150,7 @@ async function escenario(extra: Record<string, unknown> = {}) {
   const m = mundo({
     YAD_TOKEN: 'tok',
     ADMIN_CORREOS: 'equipo@windoce.com',
-    GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234',
+    DEEPSEEK_API_KEY: 'llave-de-prueba-de-gemini-1234',
     ...extra,
   });
   await conPermisoIaDelChat(m.DB);
@@ -168,7 +168,7 @@ const modelo = (f: LlamadaModelo) => usarModeloCamila(f);
 
 describe('C-CAMILA-TONO: la conversación que leyó Richard, arreglada', () => {
   it('sin IA: «Hola Camila, ¿cómo pido una moto?» se contesta con la guía, sin presentarse, sin «asistente virtual» y sin ofrecer una persona', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const r = await e.decir('Hola Camila, ¿cómo pido una moto?');
     const texto = r.datos.respuesta as string;
     expect(texto).toMatch(/moto/i);
@@ -261,7 +261,7 @@ describe('C-CAMILA-TONO: la conversación que leyó Richard, arreglada', () => {
     expect(await e.casos()).toBe(0);
     // Sin IA: algo que no sabe. Primero pide que se lo cuenten de otra forma; a la segunda, pasa.
     usarModeloCamila(null);
-    const sinIa = await escenario({ GEMINI_API_KEY: undefined });
+    const sinIa = await escenario({ DEEPSEEK_API_KEY: undefined });
     const uno = (await sinIa.decir('¿dónde queda la oficina de Divoox?')).datos.respuesta as string;
     // Nunca «no te entendí»: dice qué es Divoox y ofrece tres temas.
     expect(uno).toBe(formatoDeChat(NO_ENTENDI.es));
@@ -306,7 +306,7 @@ describe('C-CAMILA-ENLACE-GUIA: toda respuesta que sale de una guía termina con
   it.each(TREINTA)(
     '«%s» termina con el enlace de su guía, en su idioma',
     async (pregunta, idioma, quien) => {
-      const e = await escenario({ GEMINI_API_KEY: undefined });
+      const e = await escenario({ DEEPSEEK_API_KEY: undefined });
       const token =
         quien === 'conductor'
           ? (await e.m.cuenta('repartidor', 'Diego Conductor')).token
@@ -479,7 +479,7 @@ describe('C-CAMILA-CORTESIA: un saludo se contesta con un saludo, nunca con «no
     ['bye', 'en', /^Bye!/],
   ];
   it.each(CASOS)('sin IA: «%s» (%s)', async (texto, idioma, espera) => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const r = (await e.decir(texto, undefined, idioma)).datos.respuesta as string;
     expect(r).toMatch(espera);
     expect(r).not.toMatch(NO);
@@ -505,7 +505,7 @@ describe('C-CAMILA-CORTESIA: un saludo se contesta con un saludo, nunca con «no
     },
   );
   it('saludar no cuenta como intento fallido ni abre un caso; y un saludo con pregunta sigue a la guía', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     for (const t of ['hola', 'buenas', 'ok', 'gracias', 'chao', 'hola'])
       expect((await e.decir(t)).datos.respuesta).not.toMatch(NO);
     expect(await e.casos()).toBe(0);
@@ -527,7 +527,7 @@ describe('C-CAMILA-VISITANTE: sin IA también se contesta la primera pregunta de
     ['what is Divoox?', 'en', /^Divoox is an app to request a moto or car ride/],
     ['where do you operate?', 'en', /El Vigía and Tucaní/],
   ] as const)('«%s» (%s)', async (pregunta, idioma, espera) => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const r = await e.m.llamar('POST', '/datos/camila/mensaje', { texto: pregunta }, undefined, {
       'x-camila-visita': 'visitante-del-telefono'.padEnd(40, 'v'),
       'x-idioma': idioma,

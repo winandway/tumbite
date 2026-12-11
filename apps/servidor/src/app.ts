@@ -98,6 +98,7 @@ import { fichaViajeRutas } from './rutas/fichaViaje';
 import { rastreoVivoRutas } from './rutas/rastreoVivo';
 import { preferenciasInternas } from './rutas/preferenciasInternas';
 import { kyc } from './rutas/kyc';
+import { cambioFoto } from './rutas/cambioFoto';
 import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
 import { diagnostico } from './rutas/diagnostico';
 import { ciudadPruebas } from './rutas/ciudadPruebas';
@@ -179,6 +180,9 @@ import { moderacion } from './rutas/moderacion';
 import { ayudaInterna } from './rutas/ayudaInterna';
 import { paradasViaje } from './rutas/paradasViaje';
 import { destinoViaje } from './rutas/destinoViaje';
+import { llamadaViaje } from './rutas/llamadaViaje';
+import { recogidaViaje } from './rutas/recogidaViaje';
+import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
 import { pruebasComidaVe } from './rutas/pruebasComidaVe';
@@ -456,6 +460,7 @@ app.use('/datos/*', async (c, next) => {
     await asegurarEsquema(
       c.env.DB,
       entornoDeServicios(entornoDe(c.req.url), c.env.SERVICIOS_PRUEBA_LOCAL),
+      c.env.CELDA,
     );
   // C-REPARACION-PAIS: una sola vez por base (lee una fila de config por servidor después de eso).
   if (c.env.DB) await repararCuentasDePaisUnaVez(c.env, c.env.DB);
@@ -1109,6 +1114,10 @@ app.route('/datos', ayudaInterna);
 // C-VIAJE-PARADAS y C-CARRO-DINAMICA (14 nov 2026).
 app.route('/datos', paradasViaje);
 app.route('/datos', destinoViaje);
+// C-MOVER-RECOGIDA: mover el punto de recogida (una vez, dentro del círculo) y «Llamar» del viaje.
+app.route('/datos', recogidaViaje);
+app.route('/datos', llamadaViaje);
+app.route('/datos', pinMataMapa);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).
@@ -1209,6 +1218,7 @@ app.route('/datos', gerentesZona);
 app.route('/datos', postulacionesGerente);
 app.route('/datos', stripeAvisos);
 app.route('/datos', kyc);
+app.route('/datos', cambioFoto);
 app.route('/datos', fotos);
 app.route('/', media);
 app.route('/datos', respaldo);

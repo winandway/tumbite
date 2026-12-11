@@ -128,7 +128,19 @@ export async function asegurarPanelGerente(
     .bind(cuenta.id)
     .first<{ id: string; estado: string; zona_id: string; moneda: string | null }>();
   if (suyo) {
-    if (suyo.zona_id !== zona.id && suyo.moneda === zona.moneda)
+    // C-GERENTE-DOS-ZONAS: con un cargo activo en la zona de su panel, el panel no se mueve (dirige
+    // varias zonas desde el mismo panel); sin él (cambió de zona), el panel se va con él.
+    const sigueAlli =
+      suyo.zona_id === zona.id ||
+      Boolean(
+        await db
+          .prepare(
+            'SELECT 1 FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',
+          )
+          .bind(cuenta.id, suyo.zona_id)
+          .first(),
+      );
+    if (!sigueAlli && suyo.moneda === zona.moneda)
       await db.prepare('UPDATE agentes SET zona_id = ? WHERE id = ?').bind(zona.id, suyo.id).run();
     return sinPanel(suyo.estado === 'activo' ? 'listo' : 'suspendido', suyo.id);
   }

@@ -20,6 +20,7 @@ const TEXTOS = {
     ticket: 'Ticket nuevo',
     camila: 'Caso nuevo de Camila',
     verificacion: 'Verificación enviada',
+    foto: 'Foto de perfil nueva por revisar',
     restaurante: 'Comercio nuevo por aprobar',
     linea: 'Solicitud de línea de conductores',
     aprobacion: 'Movimiento de dinero por aprobar',
@@ -28,6 +29,7 @@ const TEXTOS = {
     sin_zona: 'Conductor sin ciudad: ponle su ciudad',
     registro: 'Conductor parado: le toca al equipo',
     tabulador: 'Precio del tabulador de un Gerente de Zona',
+    regalo: 'Regalos de una zona: revisa el presupuesto',
     pedido: 'Pedido nuevo',
     incidencia: 'Incidencia en una entrega',
     otro: 'Aviso',
@@ -36,6 +38,7 @@ const TEXTOS = {
     ticket: 'New ticket',
     camila: 'New Camila case',
     verificacion: 'Verification submitted',
+    foto: 'New profile photo to review',
     restaurante: 'New merchant to approve',
     linea: 'Driver line request',
     aprobacion: 'Money movement to approve',
@@ -44,6 +47,7 @@ const TEXTOS = {
     sin_zona: 'Driver with no city: set their city',
     registro: 'Driver stuck: up to the team',
     tabulador: 'Zone Manager price list change',
+    regalo: 'Zone gifts: check the budget',
     pedido: 'New order',
     incidencia: 'Delivery issue',
     otro: 'Notification',
@@ -64,6 +68,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
       return `${raiz}/camila?view=bandeja&person=${id}`;
     case 'verificacion':
       return `${raiz}/verifications/${id}`;
+    // C-CAMBIAR-FOTO-PERFIL: las dos fotos están arriba en Verificaciones.
+    case 'foto':
+      return `${raiz}/verifications`;
     case 'restaurante':
       return `${raiz}/restaurants/${id}`;
     case 'linea':
@@ -83,6 +90,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     // C-TABULADOR-SERVIDOR: el precio que propuso un Gerente, donde están Aprobar y Deshacer.
     case 'tabulador':
       return `${raiz}/rides#tabulador`;
+    // C-REGALOS-TOPE-ZONA: la vista de regalos encendidos por zona, con lo gastado.
+    case 'regalo':
+      return `${raiz}/configuration#regalos-zona`;
     default:
       return raiz;
   }

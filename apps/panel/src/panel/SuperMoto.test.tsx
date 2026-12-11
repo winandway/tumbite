@@ -13,6 +13,7 @@ function servidor(
   llamadas: Llamada[],
   op: {
     abierto?: boolean;
+    servicioPais?: string;
     habilitar409?: boolean;
     papeles?: unknown[];
     vehiculos?: unknown[];
@@ -51,7 +52,7 @@ function servidor(
       return responder({
         paises: [
           {
-            servicio: 'moto',
+            servicio: op.servicioPais ?? 'moto',
             pais: 'VE',
             abierto: op.abierto ?? false,
             solicitudMarca: op.abierto ? 'SOL-1234' : null,
@@ -319,6 +320,17 @@ describe('C-MOTO-PANEL: la sección Moto del superadmin', () => {
       expect(put?.url).toMatch(/\/datos\/admin\/pasajeros-pais\/VE\/moto$/);
       expect(put?.cuerpo).toEqual({ abierto: true, confirmo: true, nota: '' });
     });
+  });
+
+  // C-PAIS-ABIERTO-NOMBRA-SERVICIO (10 dic 2026): al abrir Carga el aviso decía «para Moto».
+  it('el aviso de país abierto nombra el servicio que se abrió, no siempre Moto', async () => {
+    servidor([], { servicioPais: 'carga' });
+    render(<SuperMoto base="/panel/control-x" idioma="es" />);
+    const fila = await screen.findByTestId('pais-VE-carga');
+    await userEvent.click(within(fila).getByRole('button', { name: 'Abrir en producción' }));
+    await userEvent.click(within(fila).getByRole('button', { name: 'Sí, abrir' }));
+    expect(await within(fila).findByText(/El país quedó abierto para Carga/)).toBeTruthy();
+    expect(within(fila).queryByText(/abierto para Moto/)).toBeNull();
   });
 
   it('cancelar la confirmación no manda nada y vuelve el botón', async () => {

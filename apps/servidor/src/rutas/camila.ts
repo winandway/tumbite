@@ -712,7 +712,7 @@ camila.get('/admin/camila/ajustes', async (c) => {
       regalosPorDiaMaximo: REGALOS_POR_DIA_MAXIMO,
     },
     modelos: { normal: MODELOS_CAMILA.normal.id, dificil: MODELOS_CAMILA.dificil.id },
-    iaConectada: Boolean(c.env.GEMINI_API_KEY),
+    iaConectada: Boolean(c.env.DEEPSEEK_API_KEY),
   });
 });
 

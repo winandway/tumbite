@@ -34,6 +34,8 @@ const MAPA: [archivo: string, guia: string][] = [
   // C-SALDO-MASIVO y C-SALDO-BIENVENIDA
   ['SaldoCargaMasiva.tsx', 'customer-balance-bulk-gift'],
   ['SaldoRegalosAutomaticos.tsx', 'customer-balance-auto-gifts'],
+  // C-REGALOS-TOPE-ZONA
+  ['RegalosPorZona.tsx', 'zone-gift-limits'],
   ['RecargasRestaurantesAdmin.tsx', 'restaurant-balance-top-ups'],
   ['QuienPagaViajes.tsx', 'who-pays-ride-fee'],
   ['ComidaQuienPaga.tsx', 'food-who-pays-what'],
@@ -68,6 +70,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperConfiguracion.tsx', 'city-commissions'],
   // C-CONTRATO-FIRMA: la sección «Contratos».
   ['SuperContratos.tsx', 'zone-agreements'],
+  // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas en Verificaciones.
+  ['CambiosFoto.tsx', 'driver-profile-photo'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

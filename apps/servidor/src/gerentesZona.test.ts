@@ -95,7 +95,7 @@ describe('C-GERENTE-ZONA pieza 1: tablas, relleno y esGerenteSql', () => {
     expect(n).toEqual({ n: 1, activos: 0 });
   });
 
-  it('C-VARIOS-GERENTES: la base deja dos gerentes activos en una zona, pero nunca dos cargos activos a una persona', async () => {
+  it('C-VARIOS-GERENTES y C-GERENTE-DOS-ZONAS: dos gerentes en una zona sí; una persona con dos zonas sí; dos cargos de la misma persona en la MISMA zona, nunca', async () => {
     const { m, lider } = await conEquipoDeHoy();
     for (const s of bloqueRelleno()) await m.DB.prepare(s).run();
     const otro = await m.cuenta('repartidor', 'Otro Gerente');
@@ -109,6 +109,13 @@ describe('C-GERENTE-ZONA pieza 1: tablas, relleno y esGerenteSql', () => {
     await expect(
       m.DB.prepare(
         "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('x2', ?, 'VE-OTRA', 'eq-y', 'gerente', datetime('now'))",
+      )
+        .bind(lider.id)
+        .run(),
+    ).resolves.toBeTruthy();
+    await expect(
+      m.DB.prepare(
+        "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('x3', ?, 'VE-OTRA', 'eq-z', 'gerente', datetime('now'))",
       )
         .bind(lider.id)
         .run(),

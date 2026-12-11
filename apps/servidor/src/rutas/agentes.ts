@@ -2,7 +2,13 @@ import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { aE164, rutaPanelGerente, telefonoCanonico, zCelular } from '@tumbite/compartido';
+import {
+  aE164,
+  rutaPanelGerente,
+  telefonoCanonico,
+  zCelular,
+  zNombreCompleto,
+} from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
@@ -24,6 +30,7 @@ import {
   pagarCobro,
   pedirCobroEfectivo,
   resumenAgente,
+  zonasDelAgente,
   vencerCobros,
   venderSaldo,
 } from '../agentes';
@@ -52,6 +59,32 @@ import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
 import { alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
 import { anotarFondoBs, comprobanteBsUsado } from '../fondoBsGerente';
+import {
+  type Operador,
+  type QuienOpera,
+  MAX_OPERADORES_POR_GERENTE,
+  actividadOperaciones,
+  agregarOperador,
+  anotarEntradaOperador,
+  anotarUsoOperador,
+  cajaOperador,
+  cambiarOperador,
+  exigirPinOperador,
+  exigirTopeOperador,
+  fichaOperador,
+  firmar,
+  historialGerenteFirmado,
+  historialOperador,
+  moverEfectivo,
+  operacionesDelGerente,
+  operacionesParaElEquipo,
+  operadorDeSesion,
+  operadorPorCelular,
+  ponerPinOperador,
+  resumenOperador,
+  salidaOperador,
+  tienePinOperador,
+} from '../gerentesOperaciones';
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
 import { tasaVigente } from './tasasReferencia';
@@ -65,6 +98,16 @@ import {
   reportePromo,
 } from '../promoGerente';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import {
+  FOTOS_PERFIL,
+  esquemaPerfil,
+  exigirOperador,
+  exigirPagoMovilParaVender,
+  guardarPerfil,
+  servirFotoPerfil,
+  subirFotoPerfil,
+  vistaPerfil,
+} from '../perfilOperador';
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
@@ -117,32 +160,80 @@ const sitio = (c: C) => {
     : `https://${u.hostname}`;
 };
 
+/** C-GERENTE-DOS-ZONAS: la cabecera con la que el panel dice qué zona está mirando. */
+export const CABECERA_ZONA_AGENTE = 'x-divoox-zona';
+
 /** La sesión del agente: verificada, sin vencer, usada hace poco y con la cuenta activa. */
-export async function exigirAgente(c: C): Promise<Agente & { sesionId: string }> {
+export async function exigirAgente(c: C): Promise<QuienOpera & { sesionId: string }> {
   const token = tokenAgente(c);
   const db = base(c);
   if (!token) throw new ErrorDatos('Tu sesión terminó. Vuelve a entrar.', undefined, 401);
   const sesionId = await sha256(token);
   const f = await db
     .prepare(
-      `SELECT ${COLUMNAS_AGENTE}, s.vista_en < datetime('now', '-5 minutes') AS tocar
+      `SELECT ${COLUMNAS_AGENTE}, s.vista_en < datetime('now', '-5 minutes') AS tocar, s.operador_id
          FROM agentes_sesiones s JOIN agentes a ON a.id = s.agente_id
         WHERE s.id = ? AND s.verificada = 1 AND s.expira_en > datetime('now')
           AND s.vista_en > datetime('now', ?) AND a.estado = 'activo'`,
     )
     .bind(sesionId, `-${MINUTOS_INACTIVO_AGENTE} minutes`)
-    .first<Agente & { tocar: number }>();
-  if (!f) {
+    .first<Agente & { tocar: number; operador_id: string | null }>();
+  // C-GERENTE-OPERACIONES: la sesión de un Gerente de Operaciones solo vale mientras siga activo.
+  const operador = f?.operador_id ? await operadorDeSesion(db, f.id, f.operador_id) : null;
+  if (!f || (f.operador_id && !operador)) {
     c.header('Set-Cookie', cookie('', 0));
     throw new ErrorDatos('Tu sesión terminó. Vuelve a entrar.', undefined, 401);
   }
   // Una escritura cada cinco minutos como mucho (mirar el panel no escribe en cada petición).
-  if (f.tocar)
+  if (f.tocar) {
     await db
       .prepare("UPDATE agentes_sesiones SET vista_en = datetime('now') WHERE id = ?")
       .bind(sesionId)
       .run();
-  return { ...f, sesionId };
+    // C-GERENTE-OPERACIONES: su Gerente ve si está conectado y hasta cuándo usó el panel.
+    if (operador) await anotarUsoOperador(db, sesionId);
+  }
+  const agente: Omit<typeof f, 'tocar' | 'operador_id'> & Partial<typeof f> = { ...f };
+  delete agente.tocar;
+  delete agente.operador_id;
+  const limpio = agente as Omit<typeof f, 'tocar' | 'operador_id'>;
+  // C-GERENTE-DOS-ZONAS: el panel dice qué zona está mirando (`x-divoox-zona`). Solo vale una de SUS
+  // zonas; con ella, todo lo que filtra por la zona del panel trabaja en esa. Otra zona: 403, siempre.
+  const pedida = (c.req.header(CABECERA_ZONA_AGENTE) ?? '').trim();
+  if (pedida && pedida !== f.zona_id) {
+    const suyas = await zonasDelAgente(db, f);
+    if (!suyas.some((z) => z.id === pedida))
+      throw new ErrorDatos('Esa zona no es tuya.', undefined, 403, 'zona_ajena');
+    return { ...limpio, zona_id: pedida, operador, sesionId };
+  }
+  return { ...limpio, operador, sesionId };
+}
+
+/** C-GERENTE-OPERACIONES: lo que solo el Gerente de Zona hace (su equipo de operaciones). */
+function soloGerente(a: QuienOpera) {
+  if (a.operador)
+    throw new ErrorDatos(
+      'Solo el Gerente de Zona maneja su equipo de operaciones.',
+      undefined,
+      403,
+    );
+}
+
+const esOperador = (a: QuienOpera): a is QuienOpera & { operador: Operador } => Boolean(a.operador);
+
+/** El PIN de quien está en el panel: el del Gerente o el del Gerente de Operaciones. */
+async function exigirPinDeSesion(db: D1Database, a: QuienOpera, pin: string | undefined) {
+  if (esOperador(a)) return exigirPinOperador(db, a, pin);
+  return exigirPin(db, a, pin);
+}
+
+/** Un recibo para el Gerente de Operaciones: sin el fondo ni la deuda del Gerente. */
+function reciboPara<T extends Record<string, unknown> | null>(a: QuienOpera, r: T): T {
+  if (!r || !a.operador) return r;
+  const copia: Record<string, unknown> = { ...r };
+  delete copia.fondo;
+  delete copia.deuda;
+  return copia as T;
 }
 
 // C-SIN-PROMESA-COMPARTIDA: se guarda el hash ya hecho, nunca la promesa de hacerlo.
@@ -199,13 +290,19 @@ const COLUMNAS_ENTRADA =
  * envío queda anotado a su cuenta o, si no nació de una, a quien lo nombró (sms_enviados exige una
  * cuenta del sistema). Si WhatsApp no sale y tiene un correo de verdad, por correo.
  */
-async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular = false) {
+async function abrirConCodigo(
+  c: C,
+  db: D1Database,
+  a: AgenteEntrada,
+  porCelular = false,
+  operadorId: string | null = null,
+) {
   const token = nuevoToken();
   const codigo = String(100_000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 900_000));
   await db
     .prepare(
-      `INSERT INTO agentes_sesiones (id, agente_id, verificada, codigo_hash, codigo_expira_en, expira_en)
-       VALUES (?, ?, 0, ?, datetime('now', ?), datetime('now', ?))`,
+      `INSERT INTO agentes_sesiones (id, agente_id, verificada, codigo_hash, codigo_expira_en, expira_en, operador_id)
+       VALUES (?, ?, 0, ?, datetime('now', ?), datetime('now', ?), ?)`,
     )
     .bind(
       await sha256(token),
@@ -213,6 +310,7 @@ async function abrirConCodigo(c: C, db: D1Database, a: AgenteEntrada, porCelular
       await sha256(codigo),
       `+${MINUTOS_CODIGO} minutes`,
       `+${MINUTOS_CODIGO} minutes`,
+      operadorId,
     )
     .run();
   const en = a.idioma !== 'es';
@@ -280,7 +378,35 @@ agentes.post('/agent/login/phone', limiteIntentos(10, 60_000), async (c) => {
   await escudoAgente(c);
   const d = await leerCuerpo(c, z.object({ telefono: z.string().trim().min(7).max(30) }));
   const db = base(c);
-  const a = (await agentePorCelular(db, d.telefono)) ?? (await gerenteSinPanel(c, db, d.telefono));
+  let a = await agentePorCelular(db, d.telefono);
+  // C-GERENTE-OPERACIONES: si el celular es de un Gerente de Operaciones, entra a su panel (el del
+  // Gerente para el que trabaja) con su propio código y su propio PIN.
+  if (!a) {
+    const op = await operadorPorCelular(db, d.telefono);
+    if (op && op.estado === 'activo' && op.agente_estado === 'activo') {
+      const g = await db
+        .prepare(`SELECT ${COLUMNAS_ENTRADA} FROM agentes WHERE id = ?`)
+        .bind(op.agente_id)
+        .first<AgenteEntrada>();
+      if (g)
+        return abrirConCodigo(
+          c,
+          db,
+          {
+            ...g,
+            nombre: op.nombre,
+            idioma: op.idioma,
+            telefono: op.telefono,
+            usuario_id: op.anotar_a,
+            pin_hash: op.pin_hash,
+          },
+          true,
+          op.id,
+        );
+    }
+    if (op) await anotarAccion(db, op.agente_id, 'entrada_fallida', op.id, 'operaciones', ipDe(c));
+  }
+  a = a ?? (await gerenteSinPanel(c, db, d.telefono));
   if (!a || a.estado !== 'activo') {
     if (a) await anotarAccion(db, a.id, 'entrada_fallida', '', 'suspendido', ipDe(c));
     c.header('Set-Cookie', cookie(nuevoToken(), MINUTOS_CODIGO * 60));
@@ -374,10 +500,10 @@ agentes.post('/agent/verify', async (c) => {
         WHERE id = ? AND verificada = 0 AND codigo_hash IS NOT NULL AND codigo_intentos < 5
           AND codigo_expira_en > datetime('now')
           AND EXISTS (SELECT 1 FROM agentes a WHERE a.id = agentes_sesiones.agente_id AND a.estado = 'activo')
-        RETURNING agente_id, codigo_hash`,
+        RETURNING agente_id, codigo_hash, operador_id`,
     )
     .bind(sesionId)
-    .first<{ agente_id: string; codigo_hash: string }>();
+    .first<{ agente_id: string; codigo_hash: string; operador_id: string | null }>();
   if (!s) {
     // Vencido, gastado (5 intentos) o inexistente: la sesión a medias se borra.
     await db
@@ -399,12 +525,26 @@ agentes.post('/agent/verify', async (c) => {
     .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
     .bind(s.agente_id)
     .first<Agente>();
-  if (ag && (await tienePin(db, ag.id))) await exigirPin(db, ag, pin);
+  // C-GERENTE-OPERACIONES: el Gerente de Operaciones confirma con SU PIN.
+  const op = ag && s.operador_id ? await operadorDeSesion(db, ag.id, s.operador_id) : null;
+  if (s.operador_id && !op) {
+    await db.prepare('DELETE FROM agentes_sesiones WHERE id = ?').bind(sesionId).run();
+    throw new ErrorDatos(
+      'Ese código ya no sirve. Vuelve a entrar para recibir uno nuevo.',
+      'codigo',
+      410,
+    );
+  }
+  if (ag && op) {
+    if (await tienePinOperador(db, op.id))
+      await exigirPinOperador(db, { ...ag, operador: op }, pin);
+  } else if (ag && (await tienePin(db, ag.id))) await exigirPin(db, ag, pin);
   await db.batch([
-    // Una sola sesión a la vez: entrar en otro aparato cierra la anterior.
+    // Una sola sesión a la vez POR PERSONA: entrar en otro aparato cierra la anterior (la del Gerente
+    // no cierra la de sus Gerentes de Operaciones, ni al revés).
     db
-      .prepare('DELETE FROM agentes_sesiones WHERE agente_id = ? AND id <> ?')
-      .bind(s.agente_id, sesionId),
+      .prepare('DELETE FROM agentes_sesiones WHERE agente_id = ? AND id <> ? AND operador_id IS ?')
+      .bind(s.agente_id, sesionId, s.operador_id),
     db
       .prepare(
         `UPDATE agentes_sesiones SET verificada = 1, codigo_hash = NULL, codigo_expira_en = NULL,
@@ -412,7 +552,8 @@ agentes.post('/agent/verify', async (c) => {
       )
       .bind(`+${HORAS_SESION_AGENTE} hours`, sesionId),
   ]);
-  await anotarAccion(db, s.agente_id, 'entrada', '', '', ipDe(c));
+  await anotarAccion(db, s.agente_id, 'entrada', s.operador_id ?? '', '', ipDe(c));
+  if (op) await anotarEntradaOperador(db, s.agente_id, op.id, sesionId);
   c.header('Set-Cookie', cookie(token ?? '', HORAS_SESION_AGENTE * 3600));
   return c.json({ ok: true });
 });
@@ -422,11 +563,12 @@ agentes.post('/agent/logout', async (c) => {
   if (token && c.env.DB) {
     const id = await sha256(token);
     const s = await c.env.DB.prepare(
-      'DELETE FROM agentes_sesiones WHERE id = ? RETURNING agente_id',
+      'DELETE FROM agentes_sesiones WHERE id = ? RETURNING agente_id, operador_id',
     )
       .bind(id)
-      .first<{ agente_id: string }>();
-    if (s) await anotarAccion(c.env.DB, s.agente_id, 'salida', '', '', ipDe(c));
+      .first<{ agente_id: string; operador_id: string | null }>();
+    if (s) await anotarAccion(c.env.DB, s.agente_id, 'salida', s.operador_id ?? '', '', ipDe(c));
+    if (s?.operador_id) await salidaOperador(c.env.DB, { sesionId: id }, 'salio').run();
   }
   c.header('Set-Cookie', cookie('', 0));
   return c.json({ ok: true });
@@ -499,8 +641,10 @@ agentes.post('/agent/password', async (c) => {
     db
       .prepare('UPDATE agentes SET clave_hash = ? WHERE id = ?')
       .bind(await hashClave(d.clave), e.agente_id),
-    // Cambiar la contraseña cierra todas las sesiones abiertas.
-    db.prepare('DELETE FROM agentes_sesiones WHERE agente_id = ?').bind(e.agente_id),
+    // Cambiar la contraseña cierra todas las sesiones abiertas del Gerente.
+    db
+      .prepare('DELETE FROM agentes_sesiones WHERE agente_id = ? AND operador_id IS NULL')
+      .bind(e.agente_id),
   ]);
   await anotarAccion(db, e.agente_id, 'clave_creada', '', '', ipDe(c));
   return c.json({ ok: true });
@@ -510,13 +654,40 @@ agentes.post('/agent/password', async (c) => {
 
 agentes.get('/agent/me', async (c) => {
   const a = await exigirAgente(c);
-  return c.json({ agente: await resumenAgente(base(c), a) });
+  const db = base(c);
+  const r = await resumenAgente(db, a);
+  if (!esOperador(a)) return c.json({ agente: r });
+  // C-GERENTE-OPERACIONES: lo del Gerente de Operaciones, sin nada del dinero del Gerente.
+  return c.json({
+    agente: await resumenOperador(
+      db,
+      a,
+      {
+        ciudad: r.ciudad,
+        pais: r.pais,
+        servicioActivo: r.servicioActivo,
+        moneda: r.moneda,
+        pagaEn: r.pagaEn,
+        tasa: r.tasa,
+        topePago: r.topePago,
+        topeVenta: r.topeVenta,
+        ventaMinima: r.ventaMinima,
+        pagosBloqueados: r.pagosBloqueados,
+      },
+      r.fondo > 0,
+    ),
+  });
 });
 
 agentes.put('/agent/language', async (c) => {
   const a = await exigirAgente(c);
   const { idioma } = await leerCuerpo(c, z.object({ idioma: z.enum(['es', 'en']) }));
-  await base(c).prepare('UPDATE agentes SET idioma = ? WHERE id = ?').bind(idioma, a.id).run();
+  if (a.operador)
+    await base(c)
+      .prepare('UPDATE gerentes_operaciones SET idioma = ? WHERE id = ?')
+      .bind(idioma, a.operador.id)
+      .run();
+  else await base(c).prepare('UPDATE agentes SET idioma = ? WHERE id = ?').bind(idioma, a.id).run();
   return c.json({ ok: true });
 });
 
@@ -546,9 +717,14 @@ agentes.get('/agent/team', async (c) => {
     .bind(a.zona_id)
     .first<{ id: string; nombre: string; pais: string }>();
   const esGerente = await gerenteActivo(db, a);
-  const equipo = esGerente && a.usuario_id ? await equipoDelLider(db, a.usuario_id, c.env) : null;
+  const equipo =
+    esGerente && a.usuario_id
+      ? await equipoDelLider(db, a.usuario_id, c.env, null, a.zona_id)
+      : null;
   return c.json({
     esGerente,
+    // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
+    esOperaciones: Boolean(a.operador),
     zona: zona
       ? {
           id: zona.id,
@@ -576,6 +752,18 @@ agentes.get('/agent/team/stuck', async (c) => {
   return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas: [a.zona_id] }) });
 });
 
+/**
+ * C-HISTORIAL-DESCONEXIONES: el Gerente de Zona ve quién de SU ciudad se desconectó, por qué, desde
+ * dónde y con qué versión de la app (últimas 72 horas). Solo lee.
+ */
+agentes.get('/agent/team/disconnections', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ eventos: [] });
+  const { leerHistorialConexion } = await import('../historialConexion');
+  return c.json({ eventos: await leerHistorialConexion(db, { zonas: [a.zona_id] }) });
+});
+
 /** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */
 agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
@@ -585,7 +773,18 @@ agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) =>
       undefined,
       403,
     );
-  return altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
+  const res = await altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
+  if (res.status === 201) {
+    const r = (await res.clone().json()) as { id?: string };
+    const nombre = r.id
+      ? await base(c)
+          .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+          .bind(r.id)
+          .first<{ nombre: string }>()
+      : null;
+    await firmar(base(c), a, { tipo: 'registro', objeto: r.id ?? '', persona: nombre?.nombre });
+  }
+  return res;
 });
 
 /** C-GERENTE-COMPLETA-VERIFICACION: en qué va la verificación de un conductor de su ciudad. */
@@ -608,7 +807,13 @@ agentes.post('/agent/drivers/:id/verification', limiteIntentos(20, 60_000), asyn
   } catch {
     throw new ErrorDatos('No llegaron las fotos.', undefined, 400);
   }
-  return c.json(await completarVerificacion(c.env, db, a, c.req.param('id'), forma));
+  const r = await completarVerificacion(c.env, db, a, c.req.param('id'), forma);
+  const nombre = await db
+    .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ nombre: string }>();
+  await firmar(db, a, { tipo: 'verificacion', persona: nombre?.nombre });
+  return c.json(r);
 });
 
 agentes.post('/agent/payouts/lookup', limiteIntentos(20, 60_000), async (c) => {
@@ -624,7 +829,8 @@ agentes.post('/agent/pin', limiteIntentos(10, 60_000), async (c) => {
     c,
     z.object({ pin: z.string().regex(/^\d{4}$/), actual: z.string().max(4).optional() }),
   );
-  await ponerPin(base(c), a, d.pin, d.actual);
+  if (esOperador(a)) await ponerPinOperador(base(c), a, d.pin, d.actual);
+  else await ponerPin(base(c), a, d.pin, d.actual);
   return c.json({ ok: true });
 });
 
@@ -636,13 +842,26 @@ agentes.post('/agent/payouts/:id/pay', limiteIntentos(20, 60_000), async (c) => 
     c,
     z.object({ codigo: z.string().trim().min(1).max(40), pin: zPin }),
   );
-  await exigirPin(base(c), a, pin);
-  const recibo = await pagarCobro(c.env, base(c), a, {
-    cobroId: c.req.param('id'),
-    codigo,
-    ip: ipDe(c),
-  });
-  return c.json({ recibo });
+  const db = base(c);
+  await exigirPinDeSesion(db, a, pin);
+  const cobroId = c.req.param('id');
+  if (a.operador) {
+    const cobro = await db
+      .prepare('SELECT monto FROM cobros_efectivo WHERE id = ? AND zona_id = ?')
+      .bind(cobroId, a.zona_id)
+      .first<{ monto: number }>();
+    if (cobro) await exigirTopeOperador(db, a, 'pago', Number(cobro.monto));
+  }
+  const recibo = await pagarCobro(c.env, db, a, { cobroId, codigo, ip: ipDe(c) });
+  if (recibo)
+    await firmar(db, a, {
+      tipo: 'pago',
+      objeto: cobroId,
+      persona: recibo.conductor,
+      monto: recibo.monto,
+      efectivo: -recibo.monto,
+    });
+  return c.json({ recibo: reciboPara(a, recibo) });
 });
 
 agentes.post('/agent/drivers/find', limiteIntentos(12, 60_000), async (c) => {
@@ -673,19 +892,25 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
       pin: zPin,
     }),
   );
-  await exigirPin(base(c), a, d.pin);
-  return c.json(
-    {
-      recibo: await venderSaldo(c.env, base(c), a, {
-        conductorId: d.conductorId,
-        monto: d.monto,
-        idem: d.idem,
-        medio: d.medio,
-        ip: ipDe(c),
-      }),
-    },
-    201,
-  );
+  const db = base(c);
+  await exigirPinDeSesion(db, a, d.pin);
+  await exigirPagoMovilParaVender(db, a);
+  await exigirTopeOperador(db, a, 'venta', d.monto);
+  const recibo = await venderSaldo(c.env, db, a, {
+    conductorId: d.conductorId,
+    monto: d.monto,
+    idem: d.idem,
+    medio: d.medio,
+    ip: ipDe(c),
+  });
+  await firmar(db, a, {
+    tipo: 'venta',
+    objeto: recibo.ventaId,
+    persona: recibo.conductor,
+    monto: recibo.monto,
+    efectivo: d.medio === 'pago_movil' ? 0 : recibo.monto,
+  });
+  return c.json({ recibo: reciboPara(a, recibo) }, 201);
 });
 
 /** C-VENTA-COMERCIO: los comercios de su equipo a los que puede venderles saldo. */
@@ -707,19 +932,25 @@ agentes.post('/agent/business-sales', limiteIntentos(20, 60_000), async (c) => {
       pin: zPin,
     }),
   );
-  await exigirPin(base(c), a, d.pin);
-  return c.json(
-    {
-      recibo: await venderSaldoComercio(base(c), a, {
-        usuarioId: d.usuarioId,
-        monto: d.monto,
-        idem: d.idem,
-        medio: d.medio,
-        ip: ipDe(c),
-      }),
-    },
-    201,
-  );
+  const db = base(c);
+  await exigirPinDeSesion(db, a, d.pin);
+  await exigirPagoMovilParaVender(db, a);
+  await exigirTopeOperador(db, a, 'venta', d.monto);
+  const recibo = await venderSaldoComercio(db, a, {
+    usuarioId: d.usuarioId,
+    monto: d.monto,
+    idem: d.idem,
+    medio: d.medio,
+    ip: ipDe(c),
+  });
+  await firmar(db, a, {
+    tipo: 'venta_comercio',
+    objeto: recibo.ventaId,
+    persona: recibo.conductor,
+    monto: recibo.monto,
+    efectivo: d.medio === 'pago_movil' ? 0 : recibo.monto,
+  });
+  return c.json({ recibo: reciboPara(a, recibo) }, 201);
 });
 
 /** C-AGENTE-DESHACER: anular una venta suya en sus primeros 10 minutos. */
@@ -730,20 +961,57 @@ agentes.post('/agent/sales/:id/undo', limiteIntentos(10, 60_000), async (c) => {
     z.object({ pin: zPin, motivo: z.string().trim().max(120).default('') }),
   );
   const db = base(c);
-  await exigirPin(db, a, d.pin);
-  const r = await deshacerVenta(c.env, db, a, {
-    ventaId: c.req.param('id'),
-    motivo: d.motivo,
-    ip: ipDe(c),
-  });
-  return c.json({ anulada: r, historial: await historialAgente(db, a.id) });
+  await exigirPinDeSesion(db, a, d.pin);
+  const ventaId = c.req.param('id');
+  // C-GERENTE-OPERACIONES: la firma de la venta (quién la hizo y cuánto entró en efectivo).
+  const venta = await db
+    .prepare(
+      'SELECT operador_id, monto, efectivo, persona FROM operaciones_firmas WHERE id = ? AND agente_id = ?',
+    )
+    .bind(`venta:${ventaId}`, a.id)
+    .first<{ operador_id: string | null; monto: number; efectivo: number; persona: string }>();
+  // El Gerente de Operaciones solo anula SUS ventas.
+  if (a.operador && venta?.operador_id !== a.operador.id)
+    throw new ErrorDatos('Solo puedes anular las ventas que hiciste tú.', undefined, 403);
+  const r = await deshacerVenta(c.env, db, a, { ventaId, motivo: d.motivo, ip: ipDe(c) });
+  if (venta)
+    await firmar(db, a, {
+      tipo: 'anulacion',
+      objeto: ventaId,
+      persona: venta.persona,
+      monto: Number(venta.monto),
+      efectivo: -Number(venta.efectivo),
+      operadorId: venta.operador_id,
+    });
+  return c.json({ anulada: r, historial: await historialDeSesion(db, a) });
 });
 
 /** C-PROMO-GERENTE: su saldo promocional (aparte de lo que vende) y lo que dio. */
 agentes.get('/agent/promo', async (c) => {
   const a = await exigirAgente(c);
-  return c.json(await promoDelGerente(base(c), a));
+  return c.json(await promoDeSesion(base(c), a));
 });
+
+/**
+ * C-GERENTE-OPERACIONES: el Gerente de Operaciones ve lo que hay para dar y SOLO lo que dio él (ni lo
+ * que Divoox le cargó al Gerente ni lo que dieron otros).
+ */
+async function promoDeSesion(db: D1Database, a: QuienOpera) {
+  const p = await promoDelGerente(db, a);
+  if (!a.operador) return p;
+  const suyas = await db
+    .prepare("SELECT objeto FROM operaciones_firmas WHERE operador_id = ? AND tipo = 'promo'")
+    .bind(a.operador.id)
+    .all<{ objeto: string }>();
+  const ids = new Set(suyas.results.map((x) => x.objeto));
+  return { ...p, movimientos: p.movimientos.filter((m) => ids.has(m.id)) };
+}
+
+/** El historial de quien está en el panel: el Gerente lo ve todo firmado; el otro, solo lo suyo. */
+async function historialDeSesion(db: D1Database, a: QuienOpera) {
+  if (esOperador(a)) return historialOperador(db, a);
+  return historialGerenteFirmado(db, a, await historialAgente(db, a.id));
+}
 
 agentes.post('/agent/promo/find', limiteIntentos(12, 60_000), async (c) => {
   const a = await exigirAgente(c);
@@ -797,28 +1065,31 @@ agentes.post('/agent/promo/grants', limiteIntentos(20, 60_000), async (c) => {
     }),
   );
   const db = base(c);
-  await exigirPin(db, a, d.pin);
-  return c.json(
-    {
-      recibo: await darPromo(c.env, db, a, {
-        personaId: d.personaId,
-        tipo: d.tipo,
-        monto: d.monto,
-        motivo: d.motivo,
-        prueba: d.prueba,
-        idem: d.idem,
-        ip: ipDe(c),
-      }),
-      promo: await promoDelGerente(db, a),
-    },
-    201,
-  );
+  await exigirPinDeSesion(db, a, d.pin);
+  const recibo = await darPromo(c.env, db, a, {
+    personaId: d.personaId,
+    tipo: d.tipo,
+    monto: d.monto,
+    motivo: d.motivo,
+    prueba: d.prueba,
+    idem: d.idem,
+    ip: ipDe(c),
+  });
+  await firmar(db, a, {
+    tipo: 'promo',
+    objeto: recibo.id,
+    persona: recibo.nombre,
+    monto: recibo.monto,
+  });
+  return c.json({ recibo, promo: await promoDeSesion(db, a) }, 201);
 });
 
 /** C-AGENTE-CAJA: su caja, sus liquidaciones y sus últimos cierres. */
 agentes.get('/agent/cash', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
+  // C-GERENTE-OPERACIONES: «Mi caja» del Gerente de Operaciones (su efectivo, nunca el del Gerente).
+  if (esOperador(a)) return c.json({ caja: await cajaOperador(db, a) });
   await asegurarLiquidacion(db, a.id, a.zona_id);
   return c.json({
     caja: await cajaAgente(db, a),
@@ -832,6 +1103,9 @@ agentes.post('/agent/close-day', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
   const { pin } = await leerCuerpo(c, z.object({ pin: zPin }));
   const db = base(c);
+  // C-GERENTE-OPERACIONES: el cierre es una foto de la caja del Gerente (fondo y deuda): solo él.
+  if (a.operador)
+    throw new ErrorDatos('El cierre del día lo hace tu Gerente de Zona.', undefined, 403);
   await exigirPin(db, a, pin);
   const cierre = await cerrarDia(db, a);
   await anotarAccion(db, a.id, 'cierre_dia', cierre?.dia ?? '', '', ipDe(c)).catch(() => undefined);
@@ -840,7 +1114,152 @@ agentes.post('/agent/close-day', limiteIntentos(10, 60_000), async (c) => {
 
 agentes.get('/agent/history', async (c) => {
   const a = await exigirAgente(c);
-  return c.json({ historial: await historialAgente(base(c), a.id) });
+  return c.json({ historial: await historialDeSesion(base(c), a) });
+});
+
+// ───────────────── C-GERENTE-OPERACIONES: la pestaña «Operaciones» del Gerente ─────────────────
+
+// ── C-OPERACIONES-PERFIL: «Mi perfil» del Gerente de Operaciones ──────────────────────────────
+
+// La lista va escrita aquí: importarla de perfilOperador al cargar el módulo choca con un ciclo de
+// importaciones (llega sin definir). FOTOS_PERFIL la sigue validando por tipo.
+const zFotoPerfil = z.enum(['foto', 'cedula', 'rif'] as const satisfies typeof FOTOS_PERFIL);
+
+agentes.get('/agent/profile', async (c) => {
+  const a = await exigirAgente(c);
+  exigirOperador(a);
+  return c.json(await vistaPerfil(base(c), a.operador.id, a.zona_id));
+});
+
+agentes.put('/agent/profile', limiteIntentos(30, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const d = await leerCuerpo(c, esquemaPerfil);
+  const db = base(c);
+  await guardarPerfil(db, a, d);
+  exigirOperador(a);
+  return c.json(await vistaPerfil(db, a.operador.id, a.zona_id));
+});
+
+agentes.post('/agent/profile/photo/:tipo', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const tipo = zFotoPerfil.safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  const db = base(c);
+  await subirFotoPerfil(c.env, db, a, tipo.data, new Uint8Array(await c.req.arrayBuffer()));
+  exigirOperador(a);
+  return c.json(await vistaPerfil(db, a.operador.id, a.zona_id), 201);
+});
+
+agentes.get('/agent/profile/photo/:tipo', limiteIntentos(40, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  exigirOperador(a);
+  const tipo = zFotoPerfil.safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  return servirFotoPerfil(c.env, base(c), a.operador.id, tipo.data);
+});
+
+/** El Gerente de Zona ve las fotos del perfil de uno de los suyos (nunca las de otro Gerente). */
+agentes.get('/agent/operations/:id/photo/:tipo', limiteIntentos(40, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const tipo = zFotoPerfil.safeParse(c.req.param('tipo'));
+  if (!tipo.success) throw new ErrorDatos('Esa foto no existe.', undefined, 404);
+  const db = base(c);
+  const suyo = await db
+    .prepare('SELECT id FROM gerentes_operaciones WHERE id = ? AND agente_id = ?')
+    .bind(c.req.param('id'), a.id)
+    .first<{ id: string }>();
+  if (!suyo) throw new ErrorDatos('Esa persona no es de tu equipo.', undefined, 404);
+  return servirFotoPerfil(c.env, db, suyo.id, tipo.data);
+});
+
+agentes.get('/agent/operations', async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  return c.json(await operacionesDelGerente(base(c), a));
+});
+
+/** Todo lo que hizo su equipo de operaciones, con fecha y hora; se filtra por persona. */
+agentes.get('/agent/operations/activity', async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const operador = c.req.query('operador') || null;
+  return c.json(await actividadOperaciones(base(c), a, operador));
+});
+
+/** La ficha de una persona: conexión, dinero por día y por semana, y su actividad. */
+agentes.get('/agent/operations/:id', async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  return c.json(await fichaOperador(base(c), a, c.req.param('id')));
+});
+
+const zTopeDia = z.number().int().min(100).max(TOPES_AGENTE.diaMaximo).nullable();
+
+agentes.post('/agent/operations', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      // C-OPERACIONES-PERFIL: el alta pide SOLO nombre y apellido, su WhatsApp y la ciudad; la parte
+      // y los topes se ponen después en «Cambiar» (sin parte = 0 %, sin topes = los del Gerente).
+      nombre: zNombreCompleto(),
+      telefono: zCelular().pipe(z.string().trim().min(7).max(30)),
+      zonaId: z.string().trim().min(1).max(64),
+      parteBp: z.number().int().min(0).max(5_000).default(0),
+      topeVentaDia: zTopeDia.default(null),
+      topePagoDia: zTopeDia.default(null),
+      idioma: z.enum(['es', 'en']).default('es'),
+      pin: zPin,
+    }),
+  );
+  const db = base(c);
+  await exigirPin(db, a, d.pin);
+  const id = await agregarOperador(db, a, d);
+  return c.json({ id, ...(await operacionesDelGerente(db, a)) }, 201);
+});
+
+agentes.patch('/agent/operations/:id', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      estado: z.enum(['activo', 'pausado', 'quitado']).optional(),
+      nombre: z.string().trim().min(3).max(80).optional(),
+      telefono: z.string().trim().min(7).max(20).optional(),
+      parteBp: z.number().int().min(0).max(5_000).optional(),
+      topeVentaDia: zTopeDia.optional(),
+      topePagoDia: zTopeDia.optional(),
+      nuevoPin: z.boolean().optional(),
+      pin: zPin,
+    }),
+  );
+  const db = base(c);
+  await exigirPin(db, a, d.pin);
+  const cambios: Partial<typeof d> = { ...d };
+  delete cambios.pin;
+  await cambiarOperador(db, a, c.req.param('id'), cambios);
+  return c.json(await operacionesDelGerente(db, a));
+});
+
+/** «Recibí su efectivo» o «Le di efectivo para pagar», con el PIN del Gerente. */
+agentes.post('/agent/operations/:id/cash', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      tipo: z.enum(['entrega', 'adelanto']),
+      monto: z.number().int().min(1).max(TOPES_AGENTE.anotacionMaxima),
+      pin: zPin,
+    }),
+  );
+  const db = base(c);
+  await exigirPin(db, a, d.pin);
+  await moverEfectivo(db, a, c.req.param('id'), d.tipo, d.monto);
+  return c.json(await operacionesDelGerente(db, a));
 });
 
 /**
@@ -1191,9 +1610,12 @@ agentes.get('/admin/agentes/:id', async (c) => {
     .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
     .bind(agente.id)
     .first<Agente>();
+  const historial = await historialAgente(db, agente.id, false);
   return c.json({
     agente,
-    historial: await historialAgente(db, agente.id, false),
+    // C-GERENTE-OPERACIONES: el historial con quién hizo cada cosa, y su equipo de operaciones.
+    historial: fila ? await historialGerenteFirmado(db, fila, historial) : historial,
+    operaciones: await operacionesParaElEquipo(db, agente.id),
     acciones: await accionesDeAgente(db, agente.id),
     caja: fila ? await cajaAgente(db, fila) : null,
     liquidaciones: await liquidacionesDe(db, agente.id),
@@ -1330,6 +1752,66 @@ agentes.post('/admin/agentes/:id/enlace', async (c) => {
   if (!a) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
   await auditar(db, u.id, 'agente.enlace', `agente:${a.id}`, {}).run();
   return c.json({ enlace: await mandarEnlaceClave(c, a) });
+});
+
+/**
+ * C-OPERACIONES-DESDE-SUPERADMIN (10 dic 2026, orden de Richard) — todos los países. El equipo de
+ * Divoox agrega un Gerente de Operaciones desde la ficha del Gerente de Zona, sin esperar a que el
+ * Gerente entre a su panel. Mismas reglas que el alta del Gerente (`agregarOperador`): nombre y
+ * apellido, celular con su tipo y sin repetir, la ciudad del Gerente, parte 0 % y sin topes si no se
+ * dicen. El Gerente lo sigue pausando, quitando y editando desde su panel. Queda en la auditoría.
+ */
+agentes.post('/admin/agentes/:id/operaciones', limiteIntentos(20, 60_000), async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      nombre: zNombreCompleto(),
+      telefono: zCelular().pipe(z.string().trim().min(7).max(30)),
+      parteBp: z.number().int().min(0).max(5_000).default(0),
+      topeVentaDia: zTopeDia.default(null),
+      topePagoDia: zTopeDia.default(null),
+      idioma: z.enum(['es', 'en']).optional(),
+    }),
+  );
+  const db = base(c);
+  const g = await db
+    .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
+    .bind(c.req.param('id'))
+    .first<Agente>();
+  if (!g) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  if (g.estado !== 'activo')
+    throw new ErrorDatos(
+      'Ese Gerente de Zona está suspendido. Reactívalo antes de agregarle un Gerente de Operaciones.',
+      undefined,
+      409,
+    );
+  const n = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM gerentes_operaciones WHERE agente_id = ? AND estado <> 'quitado'",
+    )
+    .bind(g.id)
+    .first<{ n: number }>();
+  if (Number(n?.n ?? 0) >= MAX_OPERADORES_POR_GERENTE)
+    throw new ErrorDatos(
+      'Este Gerente de Zona ya tiene el máximo de Gerentes de Operaciones.',
+      undefined,
+      409,
+    );
+  const operador = await agregarOperador(
+    db,
+    { ...g, operador: null },
+    { ...d, zonaId: g.zona_id, idioma: d.idioma ?? (g.idioma === 'en' ? 'en' : 'es') },
+  );
+  await auditar(db, u.id, 'agente.operaciones.agregar', `agente:${g.id}`, {
+    operador,
+    nombre: d.nombre,
+    telefonoFinal: d.telefono.replace(/\D/g, '').slice(-4),
+    parteBp: d.parteBp,
+    topeVentaDia: d.topeVentaDia,
+    topePagoDia: d.topePagoDia,
+  }).run();
+  return c.json({ id: operador, operaciones: await operacionesParaElEquipo(db, g.id) }, 201);
 });
 
 /** Anotar el fondo, una devolución, una entrega de lo vendido o una compensación. */

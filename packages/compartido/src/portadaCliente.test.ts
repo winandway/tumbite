@@ -23,7 +23,7 @@ describe('portada del cliente como los grandes', () => {
       '<Buscador',
       '<CuadriculaServicios',
       '<CarruselPromos',
-      '<RestaurantesCerca',
+      '<FilaEspacios',
     ].map((x) => inicio.indexOf(x));
     expect(orden.every((x) => x > 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);

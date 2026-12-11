@@ -200,8 +200,11 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
-    expect(PRIVACIDAD.es.actualizado).toContain('8 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 8, 2026');
+    // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
+    expect(PRIVACIDAD.es.actualizado).toContain('10 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 10, 2026');
+    expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
+    expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -379,8 +382,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 8 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 8, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 10 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 10, 2026');
   });
 });
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
-import MapView, { type Region } from 'react-native-maps';
+import MapView, { Circle, type Region } from 'react-native-maps';
 import {
   type PuntoConfirmado,
+  distanciaKm,
   type TipoPunto,
   limpiarDetalles,
   seMovio,
@@ -30,6 +31,7 @@ export function PuntoExacto({
   cerca,
   conDetalles = true,
   conApto = true,
+  limite,
   confirmar,
   volver,
 }: {
@@ -40,6 +42,11 @@ export function PuntoExacto({
   conDetalles?: boolean;
   /** «Casa o apartamento»: sí en la entrega y en los envíos; no en el punto de encuentro. */
   conApto?: boolean;
+  /**
+   * C-MOVER-RECOGIDA: el punto solo vale dentro de este círculo (el «círculo gris» de Uber al mover la
+   * recogida después de pedir); fuera, se dice qué hacer y no se confirma.
+   */
+  limite?: { centro: Punto; radioM: number; fuera: string };
   confirmar: (p: PuntoConfirmado) => void;
   volver: () => void;
 }) {
@@ -188,7 +195,17 @@ export function PuntoExacto({
             rotateEnabled={false}
             accessibilityLabel={t.mapa}
             {...coloresMapa}
-          />
+          >
+            {limite ? (
+              <Circle
+                center={{ latitude: limite.centro.lat, longitude: limite.centro.lng }}
+                radius={limite.radioM}
+                strokeColor="rgba(102,107,115,0.9)"
+                strokeWidth={2}
+                fillColor="rgba(102,107,115,0.15)"
+              />
+            ) : null}
+          </MapView>
         ) : (
           // C-PUNTO-SIN-MAPA: sin ubicación ni punto no hay mapa que mover: se dice qué hacer.
           <View
@@ -335,6 +352,8 @@ export function PuntoExacto({
           alTocar={() => {
             const p = centro ?? abre;
             if (!p) return setAviso(t.sinMapa);
+            if (limite && distanciaKm(limite.centro, p) * 1000 > limite.radioM)
+              return setAviso(limite.fuera);
             confirmar({
               punto: p,
               direccion:

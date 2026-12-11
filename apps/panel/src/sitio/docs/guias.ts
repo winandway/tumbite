@@ -3,6 +3,7 @@ import type { NombreIcono } from '../Icono';
 import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
+import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
 import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
@@ -12,6 +13,8 @@ import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificar
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
+import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
+import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
@@ -964,14 +967,19 @@ const es: SeccionDocs[] = [
         id: 'home-screen',
         titulo: 'La pantalla de inicio: qué hay y qué hace cada cosa',
         resumen:
-          'Arriba, una portada con lo nuevo de tu ciudad; encima de ella, a dónde te llevamos el pedido y el buscador. Debajo, los servicios de Divoox en cuatro columnas, las promociones que pasan solas y los restaurantes cerca de ti.',
+          'Arriba, una portada con lo nuevo de tu ciudad; encima de ella, a dónde te llevamos el pedido y el buscador. Debajo, los servicios de Divoox en cuatro columnas, las promociones que pasan solas y las filas de restaurantes, supermercados, farmacias, tiendas y servicios de tu ciudad.',
         explicacion: [
           'La portada: arriba, sobre fondo oscuro, el logo de Divoox, la campana de avisos y el idioma (español o inglés). Debajo, una imagen con un titular de lo que hay en tu ciudad. Cambia cada vez que abres la app; tócala y te lleva a ese servicio o a esa promoción.',
           '«Entregar en»: la tarjeta blanca encima de la portada dice a dónde te llevamos el pedido (tu ubicación actual o la dirección que elegiste). Tócala para cambiarla. Debajo está el buscador de comida, tiendas y productos.',
           'Los servicios: siempre los ocho, en cuatro columnas: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Si uno todavía no llega a tu zona, al tocarlo te lo decimos y puedes pedir que te avisemos. Cuando los usas varias veces, se ordenan solos por lo que más usas y lo ves escrito arriba.',
           'Cada servicio abre directo su pantalla, sin pasos de más: Comida abre los restaurantes; Moto y Viajes, el formulario del viaje; Envíos, el envío de A a B; Mercado, Farmacia y Licores, las tiendas cercanas.',
           'Promociones: tarjetas rojas que pasan solas, con la oferta y su código. Solo salen promociones reales de tu ciudad; si hoy no hay ninguna, no ocupan espacio.',
-          'Restaurantes cerca de ti: los abiertos más cercanos, con su nota y el tiempo de entrega. «Ver todos» abre la lista completa.',
+          'Nuevos negocios: cuando un comercio de tu ciudad se registra, sale primero en esta fila durante un mes y además en su categoría. Si no hay comercios nuevos, la fila no aparece.',
+          'Entre las filas verás banners grandes: primero los de comercios reales; los demás son espacios libres para el que quiera anunciar su negocio, y al tocarlos te explican cómo.',
+          'Restaurantes cerca de ti: los abiertos más cercanos van primero, con su nota y el tiempo de entrega, y un puntito verde en la foto. «Ver todos» abre la lista completa. Desliza la fila de lado para ver más.',
+          'Después vienen las filas de Supermercados, Agua y bebidas, Farmacias, Ferreterías, Más tiendas y Viajes, entradas y servicios. Cada negocio real de tu ciudad lleva su puntito verde.',
+          'Los cuadritos con un puntito gris y «Disponible · Gratis» son espacios libres: están esperando a un negocio de tu ciudad. Si tienes uno, tócalo: te decimos cómo subir tu negocio gratis a Divoox Merchant y ocupar ese lugar con tu foto y tu nombre.',
+          'En «Viajes, entradas y servicios» van los negocios que no hacen entregas (agencias de viajes, hoteles, clínicas, gimnasios, talleres). Ahí el espacio cuesta 360 dólares al año, con contrato de un año y un mes de regalo; el botón te deja escribirnos.',
           'Barra de abajo: Inicio, Pedidos, Favoritos, Wallet (tus tarjetas de regalo y tu saldo) y Mi cuenta.',
           'Si cierras la app con un viaje o un envío en curso, al abrirla vuelves directo a ese viaje, no al inicio.',
         ],
@@ -981,16 +989,30 @@ const es: SeccionDocs[] = [
             alt: 'Inicio de la app de Divoox: portada oscura con el logo, la campana y el idioma, el titular y el dibujo de una moto; encima, «Entregar en · Ubicación actual», el buscador y los servicios en cuatro columnas.',
             pie: 'La portada cambia cada vez que abres la app; los servicios van a la vista.',
           },
+          {
+            src: '/docs/inicio-espacios-es.webp',
+            alt: 'Inicio de la app de Divoox: «Restaurantes cerca de ti» con cuadritos de foto, el recuadro «Este espacio puede ser tuyo» y la fila de Supermercados.',
+            pie: 'Los negocios reales llevan el puntito verde; los espacios libres, el gris y «Disponible · Gratis».',
+          },
+          {
+            src: '/docs/inicio-espacios-hoja-es.webp',
+            alt: 'Hoja de un espacio libre: foto de una pizza, «Este espacio está disponible para una pizzería, totalmente gratis» y el botón «Subir mi pizzería gratis».',
+            pie: 'Al tocar un espacio libre, el dueño de un negocio ve cómo ocuparlo gratis.',
+          },
         ],
         preguntas: [
           '¿Qué significa cada cosa del inicio?',
           '¿Cómo cambio la dirección de entrega?',
           '¿Por qué no veo todos los servicios?',
+          '¿Qué significa «Disponible · Gratis» en el inicio?',
+          '¿Cómo pongo mi negocio en el inicio de Divoox?',
         ],
         pasos: [
           'Revisa en «Entregar en» que la dirección sea la correcta; si no, tócala y cámbiala.',
           'Toca el servicio que necesitas: se abre directo su pantalla.',
           'O busca lo que se te antoja en el buscador.',
+          'Baja para ver las filas de restaurantes, tiendas y servicios; desliza cada una de lado.',
+          '¿Tienes un negocio? Toca un espacio «Disponible · Gratis» de tu categoría y sigue el botón para subirlo.',
           'Usa la barra de abajo para ir a tus pedidos, tus favoritos, tu Wallet o tu cuenta.',
         ],
       },
@@ -3898,7 +3920,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Cuando un cliente recibe su comida, quiere saber que quien toca su puerta es la persona que dice ser. Por eso todo repartidor de Divoox pasa por una verificación de identidad antes de repartir.',
           'Solo necesitas tu documento y una foto de tu cara. El documento lo ve el equipo de Divoox que revisa las verificaciones y, si das tu permiso en el aviso «Cómo revisamos tus documentos», que sale una sola vez antes de la primera foto, también lo analiza un servicio de inteligencia artificial que ayuda a revisarlo. No se publica y se borra si cierras tu cuenta.',
-          'La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. Si diste tu permiso de inteligencia artificial, ese servicio también la compara con tu documento. Fuera de eso, no se muestra a nadie. Como es la foto verificada, no la puedes cambiar desde la app; si necesitas una nueva, escríbenos y la revisamos otra vez.',
+          'La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. Si diste tu permiso de inteligencia artificial, ese servicio también la compara con tu documento. Fuera de eso, no se muestra a nadie. Si quieres otra, la cambias desde la app y la revisamos antes de ponerla (guía «Cambiar tu foto de perfil»).',
           'Si repartes en carro o en moto, en «Mis datos y vehículo» también escribes tu licencia y tu seguro, cada uno con su fecha de vencimiento. Tienen que estar vigentes para conectarte: si uno vence, la app te avisa al conectarte y te dice dónde actualizarlo. A pie o en bicicleta no se pide ninguno de los dos.',
           'La edad mínima para repartir depende de dónde y en qué repartes, como en las demás apps de reparto: 18 años en general, 19 en Florida y Texas, 21 en California, y 19 si repartes en moto o en carro. Para llevar pasajeros depende del país: en Venezuela, 18 años; en Estados Unidos, 21. Tu edad sale de la fecha de nacimiento de tu documento.',
         ],
@@ -3916,6 +3938,40 @@ const es: SeccionDocs[] = [
           'Toma la foto del frente y la del reverso (el pasaporte solo lleva el frente). En Venezuela la cédula se fotografía solo por delante, porque por detrás no tiene datos. De la licencia basta el frente; si tiene parte de atrás, puedes subirla también. Que se lean bien los datos, sin reflejos.',
           'Toma la foto de tu cara: de frente, con buena luz, sin gorra ni lentes oscuros.',
           'En cuanto están tu documento y la foto de tu cara, nos llegan solas; no hace falta tocar nada más (si quieres, «Enviar para revisión» también funciona). Te avisamos por correo cuando esté aprobada, o qué foto repetir si hace falta.',
+        ],
+      },
+      {
+        id: 'change-profile-photo',
+        titulo: 'Cambiar tu foto de perfil',
+        resumen:
+          'Toma una foto nueva desde la app. La revisamos y, si todo está bien, pasa a ser tu foto de perfil. Mientras tanto sigues trabajando igual.',
+        explicacion: [
+          'Tu foto de perfil es la que ve el cliente de cada pedido y el pasajero de cada viaje. Si no te gusta la que tienes, o cambiaste mucho, toma otra desde la app.',
+          'La foto se toma en el momento, con la cámara; no se puede subir una de la galería. Antes de ponerla, una persona del equipo la compara con la que tienes hoy para confirmar que eres tú.',
+          'Mientras la revisamos no cambia nada: se sigue viendo la foto de hoy, tu verificación sigue aprobada y recibes pedidos y viajes igual. Solo puede haber una foto en revisión a la vez.',
+          'Si no la aceptamos, te avisamos con el motivo, se queda la de hoy y puedes tomar otra.',
+        ],
+        capturas: [
+          {
+            src: '/docs/driver-photo-perfil-es.webp',
+            alt: 'Mi perfil en la app de repartidores, con la foto verificada y el botón «Tomar una foto nueva».',
+            pie: 'El botón está en «Mi perfil», junto a tu foto.',
+          },
+          {
+            src: '/docs/driver-photo-revision-es.webp',
+            alt: 'Mi perfil con el aviso «Tu foto nueva está en revisión».',
+            pie: 'Mientras la revisamos sigues trabajando igual.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo cambio mi foto de perfil?',
+          '¿Puedo trabajar mientras revisan mi foto nueva?',
+        ],
+        pasos: [
+          'Abre la app de repartidores y entra a «Mi perfil».',
+          'Toca «Tomar una foto nueva».',
+          'Tómala de frente, con buena luz, con camisa, sin gorra ni lentes oscuros, y confírmala.',
+          'Espera el aviso. Si la aceptamos, ya es tu foto de perfil; si no, lee el motivo y toma otra.',
         ],
       },
       {
@@ -7222,14 +7278,19 @@ const en: SeccionDocs[] = [
         id: 'home-screen',
         titulo: 'The home screen: what’s there and what each part does',
         resumen:
-          'At the top, a banner with what’s new in your city; on top of it, where we deliver and the search bar. Below, Divoox services in four columns, deals that rotate on their own and restaurants near you.',
+          'At the top, a banner with what’s new in your city; on top of it, where we deliver and the search bar. Below, Divoox services in four columns, deals that rotate on their own and rows of restaurants, grocery, pharmacy, stores and services in your city.',
         explicacion: [
           'The banner: on a dark background, the Divoox logo, the notifications bell and the language (English or Spanish). Below them, an image with a headline about your city. It changes every time you open the app; tap it to go to that service or deal.',
           '“Deliver to”: the white card on top of the banner shows where we deliver (your current location or the address you chose). Tap it to change it. Below it is the search bar for food, stores and products.',
           'Services: always all eight, in four columns: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. If one hasn’t reached your area yet, tapping it tells you so and lets you ask us to let you know. After you use them a few times, they sort themselves by what you use most, and it says so above them.',
           'Each service opens its own screen right away, with no extra steps: Food opens restaurants; Moto and Rides open the trip form; Delivery opens A-to-B delivery; Grocery, Pharmacy and Liquor show nearby stores.',
           'Deals: red cards that rotate on their own, with the offer and its code. Only real deals in your city show up; if there are none today, they take no space.',
-          'Restaurants near you: the closest open restaurants, with their rating and delivery time. “See all” opens the full list.',
+          'New businesses: when a business in your city signs up, it shows up first in this row for a month, and also in its category. If there are no new businesses, the row doesn’t appear.',
+          'Between the rows you’ll see large banners: real businesses come first; the rest are open spots for anyone who wants to promote a business, and tapping one explains how.',
+          'Restaurants near you: the closest open restaurants come first, with their rating, delivery time and a green dot on the photo. “See all” opens the full list. Swipe the row sideways to see more.',
+          'Then come the rows for Grocery, Water and drinks, Pharmacy and beauty, Hardware and electronics, More stores, and Travel, tickets and services. Every real business in your city has its green dot.',
+          'Tiles with a gray dot and “Available · Free” are open spots waiting for a business in your city. If you own one, tap it: we show you how to add your business to Divoox Merchant for free and take that spot with your photo and your name.',
+          '“Travel, tickets and services” is for businesses that don’t deliver (travel agencies, hotels, clinics, gyms, auto repair). There, a spot costs $360 a year, with a one-year contract and one month free; the button lets you email us.',
           'Bottom bar: Home, Orders, Favorites, Wallet (your gift cards and balance) and Account.',
           'If you close the app during a trip or a delivery, it opens right back on that trip, not on the home screen.',
         ],
@@ -7239,16 +7300,30 @@ const en: SeccionDocs[] = [
             alt: 'Divoox app home screen: dark banner with the logo, the bell and the language, a headline and a moto illustration; on top of it, “Deliver to · Current location”, the search bar and the services in four columns.',
             pie: 'The banner changes every time you open the app; services are in plain view.',
           },
+          {
+            src: '/docs/inicio-espacios-en.webp',
+            alt: 'Divoox app home screen: “Restaurants near you” with photo tiles, the “This spot can be yours” card and the Grocery row.',
+            pie: 'Real businesses have a green dot; open spots have a gray dot and “Available · Free”.',
+          },
+          {
+            src: '/docs/inicio-espacios-hoja-en.webp',
+            alt: 'Open spot sheet: a pizza photo, “This spot is available for a pizzeria, totally free” and the “Add my pizzeria for free” button.',
+            pie: 'Tapping an open spot shows a business owner how to take it for free.',
+          },
         ],
         preguntas: [
           'What does each part of the home screen do?',
           'How do I change the delivery address?',
           'Why don’t I see every service?',
+          'What does “Available · Free” mean on the home screen?',
+          'How do I put my business on the Divoox home screen?',
         ],
         pasos: [
           'Check “Deliver to” shows the right address; if not, tap it and change it.',
           'Tap the service you need: its screen opens right away.',
           'Or search for what you’re craving.',
+          'Scroll down for the rows of restaurants, stores and services; swipe each one sideways.',
+          'Own a business? Tap an “Available · Free” spot in your category and follow the button to add it.',
           'Use the bottom bar to go to your orders, favorites, Wallet or account.',
         ],
       },
@@ -10138,7 +10213,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'When customers get their food, they want to know the person at their door is who they say they are. That’s why every Divoox driver goes through an identity check before delivering.',
           'All you need is your ID and a photo of your face. The Divoox team that reviews verifications sees your ID and, if you give your permission on the “How we check your documents” notice, shown once before the first photo, an artificial intelligence service analyzes it too, to help review it. It’s never published and it’s deleted if you close your account.',
-          'Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. If you gave your artificial intelligence permission, that service compares it with your ID too. Beyond that, it isn’t shown to anyone. Since it’s your verified photo, you can’t change it from the app; if you need a new one, contact us and we’ll review it again.',
+          'Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. If you gave your artificial intelligence permission, that service compares it with your ID too. Beyond that, it isn’t shown to anyone. If you want a different one, change it in the app and we’ll review it before it goes live (guide “Change your profile photo”).',
           'If you deliver by car or motorcycle, under “My details and vehicle” you also enter your license and your insurance, each with its expiration date. They must be valid to go online: if one expires, the app tells you when you go online and where to update it. On foot or by bike, neither is required.',
           'The minimum age to deliver depends on where and how you deliver, like other delivery apps: 18 in general, 19 in Florida and Texas, 21 in California, and 19 if you deliver by motorcycle or car. To carry passengers in the United States, it’s 21. Your age comes from the date of birth on your ID.',
         ],
@@ -10156,6 +10231,40 @@ const en: SeccionDocs[] = [
           'Take the photo of the front and the back (a passport only needs the front). If your country’s ID card has no details on the back, the app only asks for the front. Where the front of the driver’s license is enough, the back is optional: you can upload it too. Make sure the details are readable, with no glare.',
           'Take the photo of your face: straight on, in good light, no cap or sunglasses.',
           'Once your ID and your face photo are in, they reach us on their own; you don’t need to tap anything else (“Send for review” still works if you tap it). We email you when it’s approved, or tell you which photo to retake.',
+        ],
+      },
+      {
+        id: 'change-profile-photo',
+        titulo: 'Change your profile photo',
+        resumen:
+          'Take a new photo in the app. We review it and, if everything looks right, it becomes your profile photo. Meanwhile you keep working as usual.',
+        explicacion: [
+          'Your profile photo is what the customer of each order and the rider of each trip see. If you don’t like the one you have, or you look different now, take another one in the app.',
+          'The photo is taken on the spot with the camera; you can’t upload one from your gallery. Before it goes live, a person on our team compares it with your current one to confirm it’s you.',
+          'While we review it nothing changes: your current photo is still shown, your verification stays approved and you keep getting orders and trips. Only one photo can be under review at a time.',
+          'If we don’t accept it, we tell you why, your current photo stays and you can take another one.',
+        ],
+        capturas: [
+          {
+            src: '/docs/driver-photo-perfil-en.webp',
+            alt: 'My profile in the driver app, with the verified photo and the “Take a new photo” button.',
+            pie: 'The button is in “My profile,” next to your photo.',
+          },
+          {
+            src: '/docs/driver-photo-revision-en.webp',
+            alt: 'My profile with the notice “Your new photo is under review.”',
+            pie: 'While we review it you keep working as usual.',
+          },
+        ],
+        preguntas: [
+          'How do I change my profile photo?',
+          'Can I work while my new photo is reviewed?',
+        ],
+        pasos: [
+          'Open the driver app and go to “My profile.”',
+          'Tap “Take a new photo.”',
+          'Face forward, good light, wearing a shirt, no cap or sunglasses, then confirm.',
+          'Wait for the notice. If we accept it, it’s your profile photo; if not, read the reason and take another one.',
         ],
       },
       {
@@ -12608,10 +12717,22 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-MOVER-RECOGIDA: mover el punto de recogida (pasajero) y el aviso (conductor).
+  const mr = idioma === 'es' ? GUIAS_MOVER_RECOGIDA.es : GUIAS_MOVER_RECOGIDA.en;
+  const recogidaPasajero = MOVER_RECOGIDA_PUBLICADA ? [mr.pasajero] : [];
+  const recogidaConductor = MOVER_RECOGIDA_PUBLICADA ? [mr.conductor] : [];
+  // C-PIN-MATA-MAPA: con el PIN del pasajero, el mapa no bloquea el inicio.
+  const pm = idioma === 'es' ? GUIAS_PIN_MATA_MAPA.es : GUIAS_PIN_MATA_MAPA.en;
+  const pinPasajero = PIN_MATA_MAPA_PUBLICADA ? [pm.pasajero] : [];
+  const pinConductor = PIN_MATA_MAPA_PUBLICADA ? [pm.conductor] : [];
   // C-CAMIONETA: pedir una Camioneta (pasajero) y registrar camioneta, van o camión (conductor).
   const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
   const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
   const camionetaConductor = CAMIONETA_PUBLICADA ? [cam.conductor] : [];
+  // C-ANUNCIO-FLOTA-PESADA: registrar el camión para mudanzas y fletes (el anuncio y su botón).
+  const anuncioFlota = ANUNCIO_FLOTA_PUBLICADA
+    ? [idioma === 'es' ? GUIA_ANUNCIO_FLOTA.es : GUIA_ANUNCIO_FLOTA.en]
+    : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -12631,6 +12752,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...camionetaPasajero,
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...destinoPasajero,
+          ...recogidaPasajero,
+          ...pinPasajero,
           ...paraOtraPersona,
           espera,
           avisosViaje,
@@ -12655,7 +12778,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.conductor,
           ...carro.conductor,
           ...camionetaConductor,
+          ...anuncioFlota,
           ...destinoConductor,
+          ...recogidaConductor,
+          ...pinConductor,
           ...mapaSinSenal,
           ...tarifaConductor,
           ...fijosConductor,

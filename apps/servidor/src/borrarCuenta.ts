@@ -1,3 +1,4 @@
+import { baseCentral } from './celdas';
 import type { Env } from './env';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
 import { ErrorDatos } from './validar';
@@ -13,7 +14,7 @@ import { vencerLotes } from './saldoLotes';
  * curso no se borra (409).
  */
 export async function borrarCuenta(
-  env: Pick<Env, 'BUCKET'>,
+  env: Pick<Env, 'BUCKET' | 'DB' | 'DB_CENTRAL'>,
   db: D1Database,
   u: { id: string; correo: string },
   /**
@@ -266,6 +267,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM conductor_desconexiones WHERE conductor_id = ?').bind(u.id),
+    // C-HISTORIAL-DESCONEXIONES: después de pasarlo a desconectado (el disparador anota esa fila).
+    db.prepare('DELETE FROM historial_conexion WHERE conductor_id = ?').bind(u.id),
     // C-VERIFICACIONES-EN-VIVO: el aviso al equipo de su verificación.
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
@@ -374,6 +377,20 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE cambios_viaje SET paradas_json = '[]', destino_json = NULL WHERE operacion_id IN (${comoPasajero})`,
+      )
+      .bind(u.id),
+    // C-PIN-MATA-MAPA: dónde empezó de verdad cada viaje suyo (se guardan la distancia y el precio).
+    db
+      .prepare(
+        `UPDATE inicios_viaje SET lat = NULL, lng = NULL, propuesta_lat = NULL, propuesta_lng = NULL
+          WHERE operacion_id IN (${comoPasajero})`,
+      )
+      .bind(u.id),
+    // C-LLEGUE-LEJOS: dónde tocó «Llegué» el conductor (su posición; se guardan distancia y cobro).
+    db
+      .prepare(
+        `UPDATE llegadas_viaje SET lat = NULL, lng = NULL
+          WHERE operacion_id IN (SELECT id FROM operaciones WHERE conductor_id = ?)`,
       )
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
@@ -531,6 +548,8 @@ export async function borrarCuenta(
     // Verificación de identidad y datos del vehículo, licencia y seguro: se borran con la cuenta.
     db.prepare('DELETE FROM kyc WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM kyc_piezas WHERE usuario_id = ?').bind(u.id),
+    // C-CAMBIAR-FOTO-PERFIL: sus solicitudes (los archivos se van con la carpeta kyc/<id>/).
+    db.prepare('DELETE FROM cambios_foto WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM repartidor_datos WHERE usuario_id = ?').bind(u.id),
     // C-BORRADO-PAPELES (20 nov 2026): todo lo del asistente de papeles. Las fotos tienen lo que la
     // IA leyó del documento (nombre, número, vencimiento); la cara, su comparación; y el perfil que
@@ -706,6 +725,11 @@ export async function borrarCuenta(
   }
   // Y los archivos de las fotos de la puerta (puertas/<usuario>/…), del almacén privado.
   await borrarPuertasDeUsuario(env, u.id);
+  // C-BASE-POR-PAIS: su fila del directorio central (correo y celular → celda) también se va.
+  await baseCentral(env)
+    ?.prepare('DELETE FROM directorio_cuentas WHERE usuario_id = ?')
+    .bind(u.id)
+    .run();
 }
 
 /** El lote del borrado se cayó porque el saldo cambió en medio: 409 en palabras, nunca un 500. */

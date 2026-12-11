@@ -25,6 +25,7 @@ import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
+import { topeRegalos } from './topeRegalos';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
@@ -1411,6 +1412,65 @@ const cambiarCiudad: Record<IdiomaAyuda, Guia> = {
 
 // ───────────────────────── Regalos Divoox (C-CUPON-DIVOOX, 17 nov 2026) ─────────────────────────
 
+// ───────────────────────── Fotos de perfil nuevas (C-CAMBIAR-FOTO-PERFIL, 10 dic 2026) ─────────
+
+const fotoPerfil: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'driver-profile-photo',
+    titulo: 'Revisar la foto de perfil nueva de un conductor',
+    resumen:
+      'Un conductor aprobado puede pedir cambiar su foto. En Verificaciones ves la de hoy y la nueva lado a lado y la apruebas o la rechazas con un motivo.',
+    explicacion: [
+      'La foto nueva se toma con la cámara desde Driver y queda esperando. Mientras tanto no cambia nada: se sigue viendo la de hoy, su verificación sigue aprobada y trabaja igual. Solo puede haber una esperando por conductor.',
+      'Aprueba solo si es claramente la misma persona de la foto de hoy y la nueva se ve bien: de frente, con luz, con camisa, sin gorra ni lentes oscuros. Si dudas de que sea la misma persona, recházala y, si hace falta, abre su ficha y compárala con su documento.',
+      'Al aprobar, la nueva pasa a ser su foto de perfil (la que ven clientes y pasajeros). Al rechazar se queda la de hoy y el conductor recibe tu motivo: escríbelo claro y con respeto. La foto anterior nunca se borra al aprobar: queda como evidencia, y cada decisión queda en el registro con tu nombre.',
+    ],
+    capturas: [
+      {
+        archivo: 'foto-perfil-revisar-es.webp',
+        alt: 'Verificaciones con el bloque Fotos de perfil nuevas: la foto de hoy y la foto nueva del conductor lado a lado, con los botones Aprobar y Rechazar.',
+        pie: 'Compara las dos y decide.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo apruebo la foto de perfil nueva de un conductor?',
+      '¿Qué pasa con su foto anterior?',
+    ],
+    pasos: [
+      'Abre Verificaciones. Si hay fotos nuevas, salen arriba de la lista (la campana también avisa).',
+      'Toca cada foto para verla en grande y comprueba que sea la misma persona.',
+      'Toca «Aprobar», o «Rechazar», elige o escribe el motivo y toca «Confirmar rechazo».',
+    ],
+  },
+  en: {
+    id: 'driver-profile-photo',
+    titulo: 'Review a driver’s new profile photo',
+    resumen:
+      'An approved driver can ask to change their photo. In Verifications you see the current and the new one side by side and approve it or reject it with a reason.',
+    explicacion: [
+      'The new photo is taken with the camera in Driver and waits for review. Meanwhile nothing changes: the current one is still shown, their verification stays approved and they keep working. Only one can be waiting per driver.',
+      'Approve only if it’s clearly the same person as in the current photo and the new one looks right: facing the camera, good light, wearing a shirt, no cap or sunglasses. If you doubt it’s the same person, reject it and, if needed, open their page and compare with their ID.',
+      'When you approve, the new one becomes their profile photo (the one customers and riders see). When you reject, the current one stays and the driver receives your reason: write it clearly and respectfully. The previous photo isn’t deleted on approval: it’s kept as evidence, and every decision is logged with your name.',
+    ],
+    capturas: [
+      {
+        archivo: 'foto-perfil-revisar-en.webp',
+        alt: 'Verifications with the New profile photos block: the driver’s current photo and new photo side by side, with the Approve and Reject buttons.',
+        pie: 'Compare both and decide.',
+      },
+    ],
+    preguntas: [
+      'How do I approve a driver’s new profile photo?',
+      'What happens to their previous photo?',
+    ],
+    pasos: [
+      'Open Verifications. If there are new photos, they show above the list (the bell also tells you).',
+      'Tap each photo to see it large and check it’s the same person.',
+      'Tap “Approve,” or “Reject,” pick or write the reason and tap “Confirm rejection.”',
+    ],
+  },
+};
+
 const capRegalo = (
   nombre: string,
   idioma: IdiomaAyuda,
@@ -1658,7 +1718,8 @@ const saldoRegalosAuto: Record<IdiomaAyuda, Guia> = {
       'Bienvenida: «<Ciudad>: X de Saldo Divoox a cada cliente nuevo». Se acredita una sola vez, cuando el cliente confirma su celular con el código por SMS. Una por persona, por número y por aparato: si el mismo celular o el mismo teléfono ya la recibió con otra cuenta, no se repite y queda una alerta para el equipo.',
       'Si la cuenta no tiene ciudad al confirmar el celular (lo normal en un cliente), la bienvenida se decide en su primera cotización, con la ciudad de ese viaje.',
       'Por viajes: «cada N viajes, M de Saldo Divoox». Solo cuentan los viajes que se comprobaron como reales. Tiene presupuesto del mes y un tope de regalos por persona al mes.',
-      'Presupuesto: cada regla muestra lo gastado y lo disponible. Lo gastado es lo entregado menos lo que venció sin usarse. Cuando el presupuesto (o el tope de 24 horas de la bienvenida) no alcanza para un regalo más, ese cliente no lo recibe y queda una alerta. Nunca se pasa, aunque muchos confirmen a la vez.',
+      'Presupuesto: cada regla muestra lo gastado y lo disponible. En la de por viajes, lo gastado es lo entregado menos lo que venció sin usarse. En la bienvenida el presupuesto es un cupo de personas: cuenta todo lo entregado, aunque venza, y cuando no alcanza para una persona más la regla se apaga sola y avisa en la campana. Nunca se pasa, aunque muchos confirmen a la vez.',
+      'Corte de la bienvenida: debajo de las reglas está la fecha de corte. Las cuentas creadas desde esa fecha no reciben la bienvenida; vacía, la reciben todas las nuevas dentro del cupo de su ciudad. También está la fecha en que vence el saldo de bienvenida. Todo el equipo las ve; solo el dueño las cambia, con un motivo que queda en la auditoría.',
       'Vencimiento: el regalo vence a los días que pongas (30 por defecto). El cliente recibe un aviso 3 días antes y el día que vence. El prepago del cliente nunca vence.',
       'Al pagar un viaje con saldo, primero se usa el regalo que vence antes, después el regalo sin fecha y al final lo que el cliente prepagó. Al conductor se le paga como siempre (solo viaje real).',
       'Cada cambio de una regla queda en la auditoría con tu nombre.',
@@ -1693,7 +1754,8 @@ const saldoRegalosAuto: Record<IdiomaAyuda, Guia> = {
       'Welcome: “<City>: X of Divoox Balance to every new customer.” It’s given once, when the customer confirms their mobile number with the SMS code. One per person, per number and per device: if the same number or the same phone already got it with another account, it isn’t repeated and the team gets an alert.',
       'If the account has no city when they confirm their number (usual for a customer), the welcome gift is decided at their first quote, with that ride’s city.',
       'For rides: “every N rides, M of Divoox Balance.” Only rides confirmed as real count. It has a monthly budget and a limit of gifts per person each month.',
-      'Budget: each rule shows what’s spent and what’s available. Spent is what was given minus what expired unused. When the budget (or the welcome gift’s 24-hour limit) can’t cover one more gift, that customer doesn’t get it and an alert is recorded. It’s never exceeded, even if many confirm at once.',
+      'Budget: each rule shows what’s spent and what’s available. For ride gifts, spent is what was given minus what expired unused. For the welcome gift the budget is a quota of people: everything given counts, even if it expires, and when it can’t cover one more person the rule turns itself off and alerts the bell. It’s never exceeded, even if many confirm at once.',
+      'Welcome cutoff: below the rules is the cutoff date. Accounts created from that date on don’t get the welcome gift; when it’s empty, every new account gets it within its city’s quota. The date the welcome credit expires is there too. The whole team can see them; only the owner can change them, with a reason that goes into the audit log.',
       'Expiration: the gift expires after the days you set (30 by default). The customer gets a notice 3 days before and on the day it expires. A customer’s prepayment never expires.',
       'When a ride is paid with balance, the gift that expires first is used first, then gifts with no date, and the customer’s prepayment last. The driver is paid as always (real rides only).',
       'Every rule change is recorded in the audit log under your name.',
@@ -3212,10 +3274,11 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'En cada zona manda UN Gerente de Zona. Se nombra desde la ficha de la persona con «Hacer Gerente de Zona»: nace con su equipo, su código y su QR, y solo se le pide su identidad. Aquí se ve cada Gerente con su equipo, su caja y sus ganancias, y se marcan pagadas sus liquidaciones.',
     explicacion: [
       'Modelo (Richard, 30 nov 2026): el Gerente de Zona es un empresario con local que recibe a todos los conductores de su zona, los organiza y resuelve problemas en sitio. Cada Gerente tiene su propio código y su equipo; una zona puede tener varios Gerentes (C-VARIOS-GERENTES, 30 nov 2026). No hay líneas ni franquicias.',
-      'Para nombrarlo: abre su ficha en Verificaciones o en Repartidores, toca «Hacer Gerente de Zona» y elige la zona con el selector País, Estado y Ciudad. Si la zona ya tiene Gerente, lo dice y no deja elegirla. A un Gerente solo se le pide celular, cara y cédula; nunca vehículo, licencia, seguro, papeles ni saldo.',
+      'Para nombrarlo: abre su ficha en Verificaciones, en Repartidores o en Clientes, toca «Hacer Gerente de Zona» y elige la zona con el selector País, Estado y Ciudad. Si la zona ya tiene Gerente, lo dice y no deja elegirla. A un Gerente solo se le pide celular, cara y cédula; nunca vehículo, licencia, seguro, papeles ni saldo.',
       'Sus ganancias: el porcentaje del saldo que vende su Punto Divoox (unido por su celular) más el porcentaje de lo que Divoox gana con los conductores de SU equipo, desde que cada uno entró y durante los meses del cargo. Los porcentajes se cambian arriba de esta sección. Cada lunes se calcula la semana anterior y queda «por pagar»; nada se paga solo.',
       'Para pagar: en la tarjeta del Gerente, en sus liquidaciones, toca «Marcar pagada» y escribe la referencia del pago. Si todavía no aceptó su acuerdo en la app, no deja marcarla.',
       '«Ascender a Director de Zona» le suma el extra del Director. «Cambiar de zona» mueve su cargo y su equipo. «Quitar el cargo» pide el motivo: deja de ganar ese día, lo ya ganado se le paga y su equipo pasa al próximo Gerente que se nombre en esa zona.',
+      '«Agregar otra zona» hace que la misma persona dirija también otra zona (C-GERENTE-DOS-ZONAS): allí nace su propio equipo con su propio código, cuenta su 15 % aparte y la ve en el mismo panel con el selector de zona arriba («Todas mis zonas» le suma todo). Cada zona aparece como su propia tarjeta en esta lista; «Quitar el cargo» en una tarjeta le quita solo esa zona. Nunca ve una zona que no es suya.',
       'En todas las listas del panel, el chulito azul junto al nombre marca a los Gerentes de Zona.',
     ],
     capturas: [
@@ -3238,7 +3301,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       '¿Qué pasa con su equipo si le quito el cargo?',
     ],
     pasos: [
-      'Abre la ficha de la persona en Verificaciones o en Repartidores.',
+      'Abre la ficha de la persona en Verificaciones, en Repartidores o en Clientes.',
       'Toca «Hacer Gerente de Zona», elige su zona y toca «Nombrar Gerente de Zona».',
       'Abre «Gerentes de Zona» en el menú de Personas para ver su equipo, su código, su QR y sus ganancias.',
       'Para pagar una semana: en sus liquidaciones toca «Marcar pagada» y escribe la referencia.',
@@ -3252,10 +3315,11 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Each zone is led by ONE Zone Manager. You appoint them from the person’s profile with “Make Zone Manager”: they get their team, their code and their QR, and only their identity is required. Here you see each Manager with their team, their cash and their earnings, and mark their payouts as paid.',
     explicacion: [
       'Model (Richard, November 30, 2026): the Zone Manager is an entrepreneur with a place of business who welcomes every driver in their zone, organizes them and solves problems on site. Each Manager has their own code and team; a zone can have several Managers. There are no lines and no franchises.',
-      'To appoint one: open their profile in Verifications or Drivers, tap “Make Zone Manager” and choose the zone with the Country, State and City selector. If the zone already has a Manager, it says so and won’t let you pick it. A Manager only needs their phone, face and ID; never a vehicle, license, insurance, documents or balance.',
+      'To appoint one: open their profile in Verifications, Drivers or Customers, tap “Make Zone Manager” and choose the zone with the Country, State and City selector. If the zone already has a Manager, it says so and won’t let you pick it. A Manager only needs their phone, face and ID; never a vehicle, license, insurance, documents or balance.',
       'Their earnings: the share of the balance their Divoox Point sells (linked by their phone) plus the share of what Divoox earns with the drivers on THEIR team, from the day each one joined and for the months of the role. Percentages are changed at the top of this section. Every Monday the previous week is calculated and left “to pay”; nothing is paid automatically.',
       'To pay: on the Manager’s card, in their payouts, tap “Mark as paid” and enter the payment reference. If they haven’t accepted their agreement in the app yet, it won’t let you.',
       '“Promote to Zone Director” adds the Director’s extra. “Change zone” moves their role and their team. “Remove the role” asks for a reason: they stop earning that day, what they already earned is paid and their team goes to the next Manager appointed in that zone.',
+      '“Add another zone” makes the same person run another zone too (C-GERENTE-DOS-ZONAS): their own team and code are created there, their 15% is counted separately, and they see it in the same panel with the zone picker at the top (“All my zones” adds it all up). Each zone shows as its own card in this list; “Remove the role” on a card removes only that zone. They never see a zone that isn’t theirs.',
       'In every list of the panel, the blue check next to the name marks Zone Managers.',
     ],
     capturas: [
@@ -3278,7 +3342,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'What happens to their team if I remove the role?',
     ],
     pasos: [
-      'Open the person’s profile in Verifications or Drivers.',
+      'Open the person’s profile in Verifications, Drivers or Customers.',
       'Tap “Make Zone Manager”, choose their zone and tap “Appoint Zone Manager.”',
       'Open “Zone Managers” in the People menu to see their team, code, QR and earnings.',
       'To pay a week: in their payouts tap “Mark as paid” and enter the reference.',
@@ -4140,6 +4204,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
         de(dobleFirma),
         de(cambiarCiudad),
+        de(fotoPerfil),
         de(perfilTienda),
         // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad y «Poner su ciudad».
         de(esperaCiudad),
@@ -4177,6 +4242,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(saldoClientes),
         de(saldoCargaMasiva),
         de(saldoRegalosAuto),
+        // C-REGALOS-TOPE-ZONA: quién enciende los regalos de una zona y cuánto pueden gastar.
+        de(topeRegalos),
         de(saldoRestaurantes),
         de(quienPagaViajes),
         // Lugares propios de tu ciudad (Viajes · Emergencias y tarifas).

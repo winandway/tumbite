@@ -32,6 +32,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // 0.5b-3: las metas las arma el equipo; los premios son dinero (el presupuesto se cuenta con ellos).
   metas_bono: 'equipo',
   metas_bono_premios: 'dinero',
+  // C-MOVER-RECOGIDA: cada llamada del viaje (quién llamó, cuándo y en qué estado), por número
+  // interno y sin teléfonos ni audio.
+  llamadas_viaje: 'historial',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.
   versiones_app: 'equipo',
   // Configuración, catálogo, contadores o registros técnicos
@@ -360,6 +363,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   agentes_sesiones: 'agente',
   agente_cierres: 'agente',
   agente_alertas: 'agente',
+  // C-GERENTE-OPERACIONES: los Gerentes de Operaciones de un Gerente y la firma de cada movimiento.
+  gerentes_operaciones: 'agente',
+  operaciones_firmas: 'dinero',
+  operaciones_conexiones: 'agente',
+  operaciones_perfil: 'agente',
   agente_fondos_por_firmar: 'agente',
   agente_liquidaciones: 'dinero',
   ventas_saldo_agente_anuladas: 'dinero',

@@ -73,6 +73,7 @@ export function aRestaurante(f: FilaRest, minutosPausa = PAUSA_SIN_SENAL_MINUTOS
     id: String(f.id),
     nombre: String(f.nombre),
     tipoComercio: String(f.tipo_comercio ?? 'restaurante'),
+    creadoEn: (f.creado_en as string | null) ?? null,
     horarios,
     zonaHoraria,
     // C-PAUSA-SIN-SENAL: abierto, en horario y con su app o panel escuchando pedidos.

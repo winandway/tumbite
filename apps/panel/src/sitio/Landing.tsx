@@ -9,6 +9,7 @@ import './portada.css';
 import { FranjaVideos } from './RedesSociales';
 import { Lanzamientos } from './Lanzamientos';
 import { CarruselShorts } from './CarruselShorts';
+import { AnuncioInternoWeb } from './AnuncioInternoWeb';
 
 /**
  * Fotos del kit de marca aprobado (public/marca) y, para las pantallas de la app, SOLO capturas
@@ -146,6 +147,8 @@ export function Landing({ idioma, ahora }: { idioma: Idioma; ahora?: Date }) {
   }, []);
   return (
     <main className="ld">
+      {/* C-ANUNCIO-INTERNO: el anuncio del día (una vez al día por navegador; se cierra con un toque). */}
+      <AnuncioInternoWeb idioma={idioma} ahora={ahora} />
       {/* 1 · Portada estilo Uber Eats: titular, buscador de dirección y la app con pizzas */}
       {/* C-DESFILE-FLOTA (4 nov): el desfile de la flota con el lema de Divoox arriba. */}
       <DesfileFlota lema={t.hero.etiqueta} servicios={a.servicios} />

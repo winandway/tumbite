@@ -25,9 +25,16 @@ export const esquemaEnv = z.object({
   YAD_TOKEN: z.string().min(32).optional(),
   /** C-GERENTE-TICKETS: el secreto del gerente de correo (variable del panel, nunca en el código). */
   GERENTE_SECRETO: z.string().min(40).optional(),
-  /** C-CAMILA-TOPE: llave de Gemini (prepago) de Camila. Sin ella, Camila contesta sin IA (Docs y lo aprobado). */
+  /** Llave de Gemini (prepago): la verificación de fotos y la lectura de catálogo. */
   GEMINI_API_KEY: z.string().min(20).optional(),
+  /** C-CAMILA-DEEPSEEK: llave (prepago) del texto de Camila. Sin ella contesta sin IA (Docs y lo aprobado). */
+  DEEPSEEK_API_KEY: z.string().min(20).optional(),
   /** C-CAMILA-FALLOS: el token con el que las sesiones de desarrollo leen los fallos reportados. */
+  /** C-CAMILA-RAFAGA: cuánto espera Camila antes de contestar un WhatsApp (ms; de fábrica 8000). */
+  CAMILA_RAFAGA_MS: z
+    .string()
+    .regex(/^\d{1,5}$/)
+    .optional(),
   CAMILA_FALLOS_TOKEN: z.string().min(40).optional(),
   /** C-CASOS-CAPTURAS: llave para firmar los enlaces de las capturas de los casos de ayuda. */
   ARCHIVOS_FIRMA: z.string().min(40).optional(),
@@ -285,6 +292,20 @@ export const esquemaEnv = z.object({
   /** C-SERVICIOS-RECORRIDO-LOCAL: «1» hace que el servidor LOCAL del recorrido declare los mismos
    * servicios en prueba que el sitio de pruebas (nunca cambia nada en un sitio publicado). */
   SERVICIOS_PRUEBA_LOCAL: z.enum(['0', '1']).optional(),
+  /**
+   * C-BASE-POR-PAIS (9 dic 2026): las celdas (su base aparte) que atienden, separadas por coma
+   * («US,VE-MER,VE-BOL,VE-ARA,VE-CAR»). Sin la variable, todo va a la base principal (celdas.ts).
+   */
+  CELDAS_ENCENDIDAS: z
+    .string()
+    .max(80)
+    .refine((v) =>
+      v.split(',').every((p) => {
+        const c = p.trim();
+        return !c || /^[A-Za-z]{2}$/.test(c) || /^[A-Za-z]{2}-[A-Za-z]{3}$/.test(c);
+      }),
+    )
+    .optional(),
   /** C-ALCOHOL-HORARIO: solo el recorrido local salta la hora legal del alcohol. */
   ALCOHOL_SIN_HORARIO: z.enum(['0', '1']).optional(),
   /**
@@ -308,6 +329,19 @@ export type Variables = z.infer<typeof esquemaEnv>;
 
 export interface Env extends Variables {
   DB?: D1Database;
+  /** C-BASE-POR-PAIS: las celdas (bases aparte del sitio, con ese nombre en el panel). */
+  DB_US?: D1Database;
+  DB_VE_MERIDA?: D1Database;
+  DB_VE_BOLIVAR?: D1Database;
+  DB_VE_ARAGUA?: D1Database;
+  DB_VE_CARABOBO?: D1Database;
+  /** C-BASE-POR-PAIS: la base central cuando la petición la atiende una celda (lo pone celdas.ts). */
+  DB_CENTRAL?: D1Database;
+  /**
+   * C-BASE-POR-PAIS: la celda que atiende la petición («US», «VE-MER»…; lo pone celdas.ts, nunca el
+   * panel). Sin valor, la petición la atiende la base principal.
+   */
+  CELDA?: string;
   /**
    * C-AVISOS-WEB: el waitUntil del contexto de ejecución de la petición (lo pone app.ts). Con él,
    * el trabajo que no hace falta para responder (los avisos web) va después de la respuesta.

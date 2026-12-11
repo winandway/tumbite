@@ -39,7 +39,15 @@ function servidor(respuestas: (p: Pedido) => unknown) {
       cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined,
     };
     pedidos.push(p);
-    return new Response(JSON.stringify(respuestas(p)), { status: 200 });
+    // C-CORTE-BONO-RUTA: la tarjeta del corte vive en la misma pantalla.
+    const r = p.ruta.includes('/corte-bono')
+      ? {
+          finClientes: { valor: null, efectivo: null, actualizadoEn: null },
+          saldoVence: { valor: null, actualizadoEn: null },
+          dueno: false,
+        }
+      : respuestas(p);
+    return new Response(JSON.stringify(r), { status: 200 });
   });
   return pedidos;
 }

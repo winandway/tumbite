@@ -110,7 +110,7 @@ const T = {
     // 2. Compuerta del país
     compuerta: 'Producción por país',
     compuertaAyuda:
-      'En el sitio de pruebas no hace falta abrir el país: Moto se prueba sin esta compuerta. En producción, Moto solo funciona en un país abierto aquí.',
+      'En el sitio de pruebas no hace falta abrir el país: se prueba sin esta compuerta. En producción, cada servicio funciona solo en un país abierto aquí.',
     abiertoEstado: 'Abierto',
     cerradoEstado: 'Cerrado',
     servicioMoto: 'Moto',
@@ -123,12 +123,12 @@ const T = {
     confirmarCerrar: (servicio: string, pais: string) =>
       `¿Cerrar ${servicio} en ${pais}? Deja de funcionar en todas las ciudades de ese país en producción.`,
     siAbrir: 'Sí, abrir',
-    paisAbierto: 'El país quedó abierto para Moto en producción.',
+    paisAbierto: (servicio: string) => `El país quedó abierto para ${servicio} en producción.`,
     opcionesPais: 'Más opciones del país',
     cerrarPais: 'Cerrar en producción',
     confirmarCierre: 'Confirmar el cierre',
     cancelar: 'Cancelar',
-    paisCerrado: 'El país quedó cerrado para Moto en producción.',
+    paisCerrado: (servicio: string) => `El país quedó cerrado para ${servicio} en producción.`,
     sinPaises: 'Ningún país se puede abrir todavía para pasajeros.',
     // 3. Papeles
     papeles: 'Papeles de los conductores',
@@ -383,7 +383,7 @@ const T = {
     numeroInvalido: 'Check the latitude, longitude and radius: they must be numbers.',
     compuerta: 'Production by country',
     compuertaAyuda:
-      'On the test site you don’t need to open the country: Moto is tested without this gate. In production, Moto only works in a country opened here.',
+      'On the test site you don’t need to open the country: it is tested without this gate. In production, each service only works in a country opened here.',
     abiertoEstado: 'Open',
     cerradoEstado: 'Closed',
     servicioMoto: 'Moto',
@@ -396,12 +396,12 @@ const T = {
     confirmarCerrar: (servicio: string, pais: string) =>
       `Close ${servicio} in ${pais}? It stops working in every city of that country in production.`,
     siAbrir: 'Yes, open',
-    paisAbierto: 'The country is now open for Moto in production.',
+    paisAbierto: (servicio: string) => `The country is now open for ${servicio} in production.`,
     opcionesPais: 'More country options',
     cerrarPais: 'Close in production',
     confirmarCierre: 'Confirm closing',
     cancelar: 'Cancel',
-    paisCerrado: 'The country is now closed for Moto in production.',
+    paisCerrado: (servicio: string) => `The country is now closed for ${servicio} in production.`,
     sinPaises: 'No country can be opened for passengers yet.',
     papeles: 'Driver documents',
     pendientes: 'To review',
@@ -979,7 +979,7 @@ function FilaPais({ p, t, alCambiar }: { p: PaisPasajeros; t: Textos; alCambiar:
         nota: '',
       });
       setConfirmando(null);
-      setOk(abierto ? t.paisAbierto : t.paisCerrado);
+      setOk((abierto ? t.paisAbierto : t.paisCerrado)(enPalabras(t.nombresServicio, p.servicio)));
       alCambiar();
     } catch (x) {
       setError(mensaje(x));

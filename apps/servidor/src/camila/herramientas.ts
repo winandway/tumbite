@@ -209,6 +209,8 @@ export function rolDeLaConversacion(
 const HABLA_DE_CONDUCIR =
   /\b(conductor\w*|conducir|manejar|manejo|trabajar|trabajo|repartir|repartidor\w*|mototaxista|taxista|motodriver|autodriver|driver|drive|driving|courier)\b/;
 
+const HABLA_DE_PEDIR = /\b(pido|pedir|solicito|solicitar|order|ordering|request)\b/;
+
 /**
  * C-CAMILA-PAPEL: las guías de Docs para quien pregunta. A un pasajero no se le contesta con las
  * guías del conductor (su «saldo» es el Saldo Divoox, no el saldo para comisiones), salvo que
@@ -223,10 +225,13 @@ export function guiasPara(c: Pick<Contexto, 'rol' | 'persona' | 'idioma'>, texto
     papel === 'conductor' ? 'drivers' : 'ordering',
   );
   const sinConductor = papel === 'pasajero' && !HABLA_DE_CONDUCIR.test(normalizar(texto));
-  return (sinConductor ? guias.filter((g) => !g.guia.ruta.startsWith('drivers/')) : guias).slice(
-    0,
-    max,
-  );
+  // C-CAMILA-CONDUCTOR-SIN-PASOS-DE-PASAJERO: al conductor no se le contesta con cómo pedir un
+  // viaje, salvo que pregunte por pedir.
+  const sinPasajero = papel === 'conductor' && !HABLA_DE_PEDIR.test(normalizar(texto));
+  return guias
+    .filter((g) => !sinConductor || !g.guia.ruta.startsWith('drivers/'))
+    .filter((g) => !sinPasajero || !g.guia.ruta.startsWith('ordering/'))
+    .slice(0, max);
 }
 
 /** El Saldo Divoox del PASAJERO que escribe (su crédito para pagar viajes). Nada de conductor. */

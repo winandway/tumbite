@@ -74,6 +74,8 @@ jobs:
           STRIPE_PUBLISHABLE_KEY_PRUEBA: ${{ secrets.STRIPE_PUBLISHABLE_KEY_PRUEBA }}
           # C-STRIPE-AVISOS-PODA: para saber qué ramas ya están enteras en main (poda de avisos).
           GH_TOKEN: ${{ github.token }}
+          # C-BASE-POR-PAIS: con «si», la vista previa abre también la celda de EE. UU. (<nombre>-us).
+          VISTA_PREVIA_CELDAS: ${{ vars.VISTA_PREVIA_CELDAS }}
         run: node scripts/vista-previa/vista-previa.mjs abrir "${{ github.ref_name }}"
       - name: Semáforo — la vista previa sirve esta versión y responde 200
         env:
@@ -135,6 +137,13 @@ jobs:
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
           VUELTA_PRUEBAS: rama-carro-${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/staging/probar-carro.mjs
+      - name: Carga en Venezuela de punta a punta (pick-up y camión, efectivo y Saldo Divoox)
+        if: ${{ !cancelled() }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+          VUELTA_PRUEBAS: rama-carga-${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/staging/probar-carga-venezuela.mjs
       - name: Pruebas S de la Fase 0 (S2–S5, S7, S11)
         if: ${{ !cancelled() && steps.vp.outputs.stripe == 'si' }}
         env:
