@@ -9060,7 +9060,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 ## C-REGALO-AL-MIRAR · El conductor que termina lo suyo recibe el regalo de arranque al abrir Driver (30 nov 2026) — todos los países · servidor
 
 - **Qué se rompió.** En la prueba real, el conductor activó él mismo su moto y quedó con «Te falta: Recarga saldo para la comisión». El regalo solo se daba en una decisión del equipo o en la vuelta del reloj de cada hora (y esa vuelta no mira cuentas de prueba): el conductor real esperaba hasta una hora viendo que le pedían recargar.
-- **Qué se hizo.** `GET /datos/conductor/que-te-falta` (lo pide Driver al entrar y al volver al inicio): si en la lista está `sin_saldo`, llama a `regaloSiSoloFaltaSaldo` (las mismas reglas: una vez en la vida, presupuesto, tope del día, solo cuentas nuevas) y, si lo entregó, devuelve la lista ya sin el saldo. Sin `sin_saldo`, solo lee.
+- **Qué se hizo.** `GET /datos/conductor/que-te-falta` (lo pide Driver al entrar y al volver al inicio): si en la lista está `sin_saldo`, llama a `regaloAlAprobar` (las mismas reglas: una vez en la vida, presupuesto, tope del día, solo cuentas nuevas) y, si lo entregó, devuelve la lista ya sin el saldo. Sin `sin_saldo`, solo lee.
 - **Candado.** `kycSimple.test.ts`, «C-REGALO-AL-MIRAR». Rojo: sin la llamada en la ruta → falla.
 
 ## C-VEHICULO-DIRECTO · «Registrar mi vehículo» lleva al alta del vehículo (30 nov 2026) — todos los países · Driver
@@ -10709,3 +10709,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Quién revisa:** solo el equipo (superadmin con `kyc.decidir`). El Gerente de Zona no revisa verificaciones hoy, así que tampoco esto.
 - **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
 - **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.
+
+## C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
+
+- **Qué se rompió.** Con el regalo encendido en El Vigía, seis conductores nuevos se cargaron a mano el 10 dic segundos o minutos después de «Tu cuenta fue activada».
+- **Causa real.** Tres cosas. (1) La entrega se negaba a quien ya salía «listo» (`b.listo`), y con Comida abierta en la ciudad salía listo sin un centavo: Comida no pide saldo, Moto y Envíos sí. (2) La vuelta de cada hora tomaba las 25 cuentas sin regalo más viejas ANTES de mirar quién estaba aprobado: 27 cuentas a medio registro en El Vigía la ocupaban entera. (3) «Mi equipo» del Gerente mandaba a «Recargar saldo» a quien tenía su regalo esperándolo.
+- **Qué se hizo.** `regaloAlAprobar` (antes `regaloSiSoloFaltaSaldo`) entrega a todo el que el reparto tomaría con saldo, salga o no «listo». `regalosAtrasados` corta el lote DESPUÉS de mirar quién está aprobado. `faltanDeBarra` no pide saldo que el regalo va a cubrir mientras falte otra cosa. Mismas reglas de dinero: una vez en la vida, presupuesto, tope del día, C-FIN-BONO y C-REGALOS-TOPE-ZONA; no enciende ni sube ningún regalo.
+- **Cómo comprobar.** `apps/servidor/src/regaloAlAprobar.test.ts` (rojo comprobado en las tres causas con el código anterior).
+- **Qué NO tocar.** No volver a mirar `listo` para negar el regalo; no poner `LIMIT` antes de saber quién está aprobado; no entregar a quien todavía no envió su vehículo.
