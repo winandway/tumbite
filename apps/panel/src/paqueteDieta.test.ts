@@ -22,7 +22,13 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // 8 dic 2026 (C-GERENTE-OPERACIONES): con las ocho capturas de «Agregar un Gerente de Operaciones»
 // (0,29 MB, ya a calidad 62) llega a 47,05 MB. Sube a 48: el paquete entero sigue muy por debajo del
 // límite de la plataforma (C-PAQUETE-TOPE). Lo próximo grande va al almacén.
-const TOPE_PUBLICO_MB = 48;
+// 9 dic 2026 (vagón del crédito del conductor): 47,5 MB con las 14 capturas nuevas de «Crédito» y
+// «Pasar ganancias a tu saldo» (ya en WebP; recomprimirlas daba 0,09 MB perdiendo nitidez). Se quitaron
+// 4 copias exactas de public/flex (FLEX_COPIA_DE_DOCS).
+// 11 dic 2026 (sexto tren): con el crédito y las capturas de Operaciones juntos llega a 48,4 MB. Sube a
+// 49; el paquete sigue muy por debajo del límite de la plataforma (C-PAQUETE-TOPE). Queda en FILA.md
+// quitar las 13 capturas de Docs que son copias exactas de otra (mismos bytes, otro nombre).
+const TOPE_PUBLICO_MB = 49;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

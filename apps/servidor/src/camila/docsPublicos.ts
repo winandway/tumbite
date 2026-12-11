@@ -1562,15 +1562,35 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "¿Por qué no me llegan carreras?",
    "¿Cuánto me descuentan por carrera?",
-   "¿Cómo recargo mi saldo?"
+   "¿Cómo recargo mi saldo?",
+   "¿Puedo usar mis ganancias como saldo?"
   ],
   "pasos": [
    "Mira tu saldo en el inicio de la app; tócalo para ver el detalle en Ganancias, «Saldo para comisiones».",
    "Si te queda poco, recarga con un código o pídele al equipo de tu ciudad que te cargue el saldo.",
    "Acepta la carrera: la comisión se aparta. Al terminar, se descuenta.",
-   "Si tienes regalos por cobrar, toca «Pasar a mi saldo»."
+   "Si tienes ganancias, toca «Pasar a mi saldo», elige «Pasar todo» o el monto, y confirma."
   ],
   "cuerpo": "Tienes dos billeteras. Tu «saldo» es el dinero que recargas para pagar la comisión de Divoox. Tus «ganancias» son lo que Divoox te debe, por ejemplo lo que cubren los regalos de tus pasajeros. El pasajero te paga la carrera completa en mano, en efectivo o por pago móvil. Divoox no toca ese dinero. Lo que cobras en mano se suma a tu total de hoy, de la semana y del mes en Ganancias, en dólares y con lo que recibiste en bolívares. Debajo ves cada carrera cobrada en mano. Para recibir pagos móviles, carga tus datos en Ganancias, «Dónde te pagan los pasajeros»: banco, titular, teléfono y cédula. El pasajero los ve cuando elige pago móvil. Al aceptar una carrera, la comisión de Divoox se aparta de tu saldo. Al terminar, se descuenta. Si la carrera se cancela, no se hace o la sueltas, lo apartado vuelve a tu saldo entero. Nunca se cobra dos veces. La comisión es un porcentaje del precio de la carrera. Por ejemplo, con una comisión del 10 %, en una carrera de 2,00 dólares se descuentan 0,20. En Ganancias, «Saldo para comisiones», ves cuánto tienes y para cuántas carreras te alcanza. Sin saldo para la comisión no te llegan carreras. Cuando te queda poco, la app te avisa. Tu saldo para comisiones está a la vista en el inicio de Divoox Driver: en verde cuando te alcanza y en rojo, con el aviso, cuando se está acabando. Tócalo para ir a Ganancias y recargar. Para recargar: compra un código en un punto de venta autorizado y canjéalo en Ganancias, «Saldo para comisiones». También puedes pagarle al equipo de Divoox de tu ciudad por pago móvil: el equipo te carga el saldo y lo ves en «Ca…"
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/driver-credit",
+  "titulo": "Crédito de Divoox para tus comisiones: sigue trabajando aunque se te acabe el saldo",
+  "resumen": "Si tu saldo no alcanza para la comisión de una carrera, Divoox te la presta hasta el límite de tu ciudad. Tus ganancias la pagan primero y nunca se cobra el precio del viaje.",
+  "preguntas": [
+   "¿Qué pasa si se me acaba el saldo?",
+   "¿Divoox me presta el precio del viaje?",
+   "¿Cómo pago lo que le debo a Divoox?",
+   "¿Por qué no me llegan carreras si tengo crédito?"
+  ],
+  "pasos": [
+   "Acepta la carrera: la comisión sale de tu saldo, después de tus ganancias y al final del crédito.",
+   "Mira en el inicio cuánto debes y cuánto crédito te queda.",
+   "Toca «Pagar con mis ganancias» o «Recargar» para bajar la deuda.",
+   "Si llegaste al límite, paga o recarga y vuelven a llegarte carreras."
+  ],
+  "cuerpo": "Divoox solo te presta la comisión de la carrera, nunca el precio del viaje. El pasajero te sigue pagando todo a ti. Cuando aceptas una carrera, la comisión sale primero de tu saldo. Si no alcanza, sale de tus ganancias en la app, solas, sin que tengas que tocar nada. Lo que todavía falte, Divoox te lo presta. Cada ciudad tiene su límite de crédito. Mientras no lo pases, sigues tomando carreras aunque tu saldo quede en negativo. Con deuda, arriba en el inicio ves cuánto le debes a Divoox y cuánto crédito te queda. Si tienes ganancias, toca «Pagar con mis ganancias» y la deuda baja al momento. También puedes tocar «Recargar». Cada ganancia nueva paga primero tu deuda. Así se va saldando sola mientras trabajas. Si llegas al límite, la app te lo dice claro y no te llegan carreras nuevas hasta que bajes la deuda, con tus ganancias o con una recarga. El crédito no es dinero tuyo: no se retira ni se pasa a tu banco. No aplica si tienes un retiro en proceso, si tu cuenta está en revisión o si nunca tuviste saldo. Para empezar, recarga tu saldo o usa tu regalo de arranque."
  },
  {
   "idioma": "es",
@@ -4908,15 +4928,35 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "preguntas": [
    "Why am I not getting trips?",
    "How much is taken off per trip?",
-   "How do I top up my balance?"
+   "How do I top up my balance?",
+   "Can I use my earnings as balance?"
   ],
   "pasos": [
    "Check your balance on the app’s home screen; tap it to see the details under Earnings, “Balance for fees.”",
    "If you’re running low, top up with a code or ask your city team to add balance.",
    "Accept the trip: the commission is set aside. When you finish, it’s charged.",
-   "If you have gifts to collect, tap “Move to my balance.”"
+   "If you have earnings, tap “Move to my balance,” choose “Move all” or the amount, and confirm."
   ],
   "cuerpo": "You have two wallets. Your “balance” is the money you top up to pay the Divoox commission. Your “earnings” are what Divoox owes you, for example what your riders’ gifts cover. The rider pays you the full trip in person. Divoox never touches that money. What you collect in hand is added to your total for today, the week and the month under Earnings, in dollars and, where it applies, with what you received in local currency. Below it you see each trip collected in hand. Where riders can pay you by transfer from their phone, add your details under Earnings, “Where riders pay you”. The rider sees them when they choose that way to pay. When you accept a trip, the Divoox commission is set aside from your balance. When you finish, it’s charged. If the trip is canceled, doesn’t happen or you drop it, what was set aside goes back to your balance in full. It’s never charged twice. The commission is a percentage of the trip price. For example, with a 10% commission, a 2.00-dollar trip takes off 0.20. Under Earnings, “Balance for fees,” you see how much you have and how many trips it covers. Without balance for the commission you don’t get trips. When you’re running low, the app tells you. Your balance for fees is always on the Divoox Driver home screen: green when you have enough, and red with a notice when it’s running low. Tap it to go to Earnings and top up. To top up: buy a code at an authorized sales point and redeem it under Earnings, “Balance for fees.” The Divoox team in your city can also add balance for you, and you see it under “Balance top-ups and gifts.” When you sign up…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/driver-credit",
+  "titulo": "Divoox credit for your fees: keep working even when your balance runs out",
+  "resumen": "If your balance doesn’t cover a ride’s fee, Divoox lends it up to your city’s limit. Your earnings pay it back first, and it never covers the trip price.",
+  "preguntas": [
+   "What happens if my balance runs out?",
+   "Does Divoox lend me the trip price?",
+   "How do I pay what I owe Divoox?",
+   "Why am I not getting rides if I have credit?"
+  ],
+  "pasos": [
+   "Accept the ride: the fee comes from your balance, then your earnings, and last from credit.",
+   "Check on the home screen how much you owe and how much credit is left.",
+   "Tap “Pay with my earnings” or “Top up” to lower the debt.",
+   "If you reached the limit, pay or top up and rides start coming again."
+  ],
+  "cuerpo": "Divoox only lends you the ride’s fee, never the trip price. The rider still pays the whole trip to you. When you accept a ride, the fee comes from your balance first. If that’s not enough, it comes from your earnings in the app, automatically. Whatever is still missing, Divoox lends you. Each city has its own credit limit. As long as you stay under it, you keep taking rides even if your balance goes below zero. When you owe, the top of the home screen shows how much you owe Divoox and how much credit you have left. If you have earnings, tap “Pay with my earnings” and the debt goes down right away. You can also tap “Top up”. Every new earning pays your debt first, so it clears on its own while you work. If you reach the limit, the app tells you clearly and you won’t get new rides until the debt goes down, with your earnings or a top-up. Credit isn’t your money: it can’t be withdrawn or sent to your bank. It doesn’t apply if you have a withdrawal in progress, your account is under review, or you never had a balance. To start, top up your balance or use your welcome gift."
  },
  {
   "idioma": "en",

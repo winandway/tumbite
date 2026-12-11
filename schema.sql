@@ -5197,6 +5197,16 @@ CREATE TABLE IF NOT EXISTS cargas_saldo_conductor (
 CREATE INDEX IF NOT EXISTS cargas_saldo_conductor_quien ON cargas_saldo_conductor(conductor_id, creado_en);
 -- Un solo regalo de arranque por conductor, para siempre.
 CREATE UNIQUE INDEX IF NOT EXISTS cargas_saldo_regalo_nuevo ON cargas_saldo_conductor(conductor_id) WHERE tipo = 'regalo_nuevo';
+-- C-CREDITO-CONDUCTOR (8 dic 2026, Richard): hasta cuánto puede quedar en negativo el saldo prepago de
+-- un conductor de la ciudad para pagar la COMISIÓN de una carrera. Sin fila: el límite de fábrica
+-- (10 USD donde el saldo va en dólares; 0 en otra moneda). 0 apaga el crédito en la ciudad.
+CREATE TABLE IF NOT EXISTS credito_conductor_ciudad (
+  zona_id TEXT PRIMARY KEY,
+  limite INTEGER NOT NULL CHECK (limite >= 0),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS regalo_conductor_nuevo (
   zona_id TEXT PRIMARY KEY,
   monto INTEGER NOT NULL CHECK (monto > 0),

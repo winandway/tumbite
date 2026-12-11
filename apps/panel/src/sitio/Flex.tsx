@@ -27,18 +27,23 @@ export const FLEX_EN_DOCS = new Set([
   'panel-ubicacion-app',
   'rastreo',
 ]);
-/** C-PAQUETE-DIETA (10 dic): las que en Docs se llaman distinto también salen de allá. */
-const FLEX_EN_DOCS_OTRO_NOMBRE: Record<string, string> = {
-  'driver-cobrar-es': 'driver-cobrar-v2-es',
-  'driver-entrega-en': 'driver-cobrar-v2-en',
-  'panel-caja-es': 'panel-caja-v2-es',
-  'panel-inicio-es': 'panel-inicio-es',
+/**
+ * C-PAQUETE-DIETA (9 y 10 dic 2026): capturas de public/flex que eran copias exactas (mismos bytes) de
+ * una captura de Docs con otro nombre. Se sirven desde Docs y la copia se borró de public/flex.
+ */
+export const FLEX_COPIA_DE_DOCS: Readonly<Record<string, string>> = {
+  'driver-cobrar-es': '/docs/flex-driver-cobrar-v2-es.webp',
+  'driver-entrega-en': '/docs/flex-driver-cobrar-v2-en.webp',
+  'panel-caja-es': '/docs/flex-panel-caja-v2-es.webp',
+  'panel-inicio-es': '/docs/flex-panel-inicio-es.webp',
+  'panel-retiro-es': '/docs/flex-panel-retiro-v2-es.webp',
+  'panel-cobro-envio-es': '/docs/flex-panel-cobro-envio-v2-es.webp',
+  'panel-etiqueta-cobro-es': '/docs/flex-panel-etiqueta-cobro-es.webp',
 };
-export const imgFlex = (n: string, i: Idioma) => {
-  if (FLEX_EN_DOCS.has(n)) return `/docs/flex-${n}-${i}.webp`;
-  const otro = FLEX_EN_DOCS_OTRO_NOMBRE[`${n}-${i}`];
-  return otro ? `/docs/flex-${otro}.webp` : `/flex/${n}-${i}.webp`;
-};
+export const imgFlex = (n: string, i: Idioma) =>
+  FLEX_EN_DOCS.has(n)
+    ? `/docs/flex-${n}-${i}.webp`
+    : (new Map(Object.entries(FLEX_COPIA_DE_DOCS)).get(`${n}-${i}`) ?? `/flex/${n}-${i}.webp`);
 const img = imgFlex;
 /** Las capturas de celular se muestran a tamaño de celular (no estiradas al ancho). */
 const deCelular = (n: string) => /^(destinatario|rastreo|driver|app)-/.test(n);

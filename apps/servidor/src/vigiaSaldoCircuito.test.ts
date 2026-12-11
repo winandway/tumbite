@@ -439,6 +439,10 @@ describe('C-VIGIA-SALDO-CIRCUITO: tabulador de El Vigía + Saldo Divoox + Métod
       .bind(pobre.rep.id)
       .run();
     expect((await prepago(pobre)).disponible).toBe(0);
+    // C-CREDITO-CONDUCTOR: con crédito en la ciudad la tomaría a crédito; aquí se mira el caso sin él.
+    await v.e.m.DB.prepare(
+      'INSERT OR REPLACE INTO credito_conductor_ciudad (zona_id, limite) SELECT id, 0 FROM zonas',
+    ).run();
     const r = await pobre.paso(id, 'aceptar');
     expect(r.estado).toBe(409);
     expect(String(r.datos.error)).toMatch(/prepago|prepaid/);

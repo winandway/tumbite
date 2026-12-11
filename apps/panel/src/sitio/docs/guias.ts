@@ -3346,7 +3346,10 @@ const es: SeccionDocs[] = [
           'Tu saldo para comisiones está a la vista en el inicio de Divoox Driver: en verde cuando te alcanza y en rojo, con el aviso, cuando se está acabando. Tócalo para ir a Ganancias y recargar.',
           'Para recargar: compra un código en un punto de venta autorizado y canjéalo en Ganancias, «Saldo para comisiones». También puedes pagarle al equipo de Divoox de tu ciudad por pago móvil: el equipo te carga el saldo y lo ves en «Cargas y regalos de saldo».',
           'Al registrarte, Divoox puede darte un regalo de arranque: saldo para tus primeras carreras. Te llega solo, una sola vez, cuando tu cuenta queda lista para trabajar, y lo ves en tu saldo con la fecha en que vence. El regalo se usa primero; si no lo usas antes de esa fecha, lo que quede sin usar se retira. Tu propio dinero nunca se toca.',
-          'Si tu pasajero usó un regalo de Divoox, te paga menos en mano y Divoox te paga la diferencia en tus ganancias. Desde Ganancias puedes pasarlo a tu saldo con «Pasar a mi saldo», o Divoox te lo paga por pago móvil.',
+          'Si tu pasajero usó un regalo de Divoox, te paga menos en mano y Divoox te paga la diferencia en tus ganancias.',
+          'Usa tus ganancias como saldo y sigue trabajando sin comprar recarga. Cuando tienes ganancias, el inicio de Divoox Driver te lo dice en una tarjeta con el botón «Pasar a mi saldo». El mismo botón está en Ganancias y arriba de todo en la Billetera.',
+          'Toca «Pasar a mi saldo». Elige «Pasar todo» o escribe cuánto quieres pasar, y confirma. Al instante ves «Tus $X ya están en tu saldo para trabajar», y tu saldo para comisiones sube.',
+          'Es tu dinero: si prefieres retirarlo, «Retirar a mi banco» sigue en la Billetera, igual que siempre.',
         ],
         capturas: [
           {
@@ -3360,6 +3363,21 @@ const es: SeccionDocs[] = [
             pie: 'Tu saldo, lo apartado, los regalos por cobrar y tus cargas de saldo.',
           },
           {
+            src: '/docs/ganancias-a-saldo-inicio-es.webp',
+            alt: 'Inicio de Divoox Driver con la tarjeta «Tienes $25,00 en ganancias», el texto «Usa tus $25,00 como saldo y sigue trabajando sin comprar recarga» y el botón verde «Pasar a mi saldo».',
+            pie: 'Con ganancias, el inicio te ofrece usarlas como saldo. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/ganancias-a-saldo-monto-es.webp',
+            alt: 'Billetera de Divoox Driver con «¿Cuánto pasas a tu saldo?», el monto, «Pasar todo» y el botón verde para confirmar.',
+            pie: 'Pasa todo o el monto que quieras, y confirma.',
+          },
+          {
+            src: '/docs/ganancias-a-saldo-listo-es.webp',
+            alt: 'Billetera de Divoox Driver con el aviso en verde «Tus $25,00 ya están en tu saldo para trabajar».',
+            pie: 'Listo: tus ganancias ya son saldo para trabajar.',
+          },
+          {
             src: '/docs/regalos-divoox-conductor-viaje-es.webp',
             alt: 'Carrera en Divoox Driver con «Cobra en efectivo» y lo que paga Divoox por el regalo del pasajero.',
             pie: 'En cada carrera ves cuánto cobras en mano.',
@@ -3369,12 +3387,59 @@ const es: SeccionDocs[] = [
           '¿Por qué no me llegan carreras?',
           '¿Cuánto me descuentan por carrera?',
           '¿Cómo recargo mi saldo?',
+          '¿Puedo usar mis ganancias como saldo?',
         ],
         pasos: [
           'Mira tu saldo en el inicio de la app; tócalo para ver el detalle en Ganancias, «Saldo para comisiones».',
           'Si te queda poco, recarga con un código o pídele al equipo de tu ciudad que te cargue el saldo.',
           'Acepta la carrera: la comisión se aparta. Al terminar, se descuenta.',
-          'Si tienes regalos por cobrar, toca «Pasar a mi saldo».',
+          'Si tienes ganancias, toca «Pasar a mi saldo», elige «Pasar todo» o el monto, y confirma.',
+        ],
+      },
+      {
+        id: 'driver-credit',
+        titulo:
+          'Crédito de Divoox para tus comisiones: sigue trabajando aunque se te acabe el saldo',
+        resumen:
+          'Si tu saldo no alcanza para la comisión de una carrera, Divoox te la presta hasta el límite de tu ciudad. Tus ganancias la pagan primero y nunca se cobra el precio del viaje.',
+        explicacion: [
+          'Divoox solo te presta la comisión de la carrera, nunca el precio del viaje. El pasajero te sigue pagando todo a ti.',
+          'Cuando aceptas una carrera, la comisión sale primero de tu saldo. Si no alcanza, sale de tus ganancias en la app, solas, sin que tengas que tocar nada. Lo que todavía falte, Divoox te lo presta.',
+          'Cada ciudad tiene su límite de crédito. Mientras no lo pases, sigues tomando carreras aunque tu saldo quede en negativo.',
+          'Con deuda, arriba en el inicio ves cuánto le debes a Divoox y cuánto crédito te queda. Si tienes ganancias, toca «Pagar con mis ganancias» y la deuda baja al momento. También puedes tocar «Recargar».',
+          'Cada ganancia nueva paga primero tu deuda. Así se va saldando sola mientras trabajas.',
+          'Si llegas al límite, la app te lo dice claro y no te llegan carreras nuevas hasta que bajes la deuda, con tus ganancias o con una recarga.',
+          'El crédito no es dinero tuyo: no se retira ni se pasa a tu banco.',
+          'No aplica si tienes un retiro en proceso, si tu cuenta está en revisión o si nunca tuviste saldo. Para empezar, recarga tu saldo o usa tu regalo de arranque.',
+        ],
+        capturas: [
+          {
+            src: '/docs/credito-debe-es.webp',
+            alt: 'Inicio de Divoox Driver con el aviso «Le debes a Divoox», el crédito que queda y los botones «Pagar con mis ganancias» y «Recargar».',
+            pie: 'Con deuda, ves cuánto debes y cuánto crédito te queda.',
+          },
+          {
+            src: '/docs/credito-pagado-es.webp',
+            alt: 'Aviso en Divoox Driver que confirma que la deuda se pagó con las ganancias.',
+            pie: 'Un toque y tus ganancias pagan la deuda.',
+          },
+          {
+            src: '/docs/credito-limite-es.webp',
+            alt: 'Aviso en Divoox Driver «Llegaste al límite de tu crédito», con lo que se debe y el botón «Recargar».',
+            pie: 'Al llegar al límite, la app te dice qué hacer para seguir.',
+          },
+        ],
+        preguntas: [
+          '¿Qué pasa si se me acaba el saldo?',
+          '¿Divoox me presta el precio del viaje?',
+          '¿Cómo pago lo que le debo a Divoox?',
+          '¿Por qué no me llegan carreras si tengo crédito?',
+        ],
+        pasos: [
+          'Acepta la carrera: la comisión sale de tu saldo, después de tus ganancias y al final del crédito.',
+          'Mira en el inicio cuánto debes y cuánto crédito te queda.',
+          'Toca «Pagar con mis ganancias» o «Recargar» para bajar la deuda.',
+          'Si llegaste al límite, paga o recarga y vuelven a llegarte carreras.',
         ],
       },
       {
@@ -9780,7 +9845,10 @@ const en: SeccionDocs[] = [
           'Your balance for fees is always on the Divoox Driver home screen: green when you have enough, and red with a notice when it’s running low. Tap it to go to Earnings and top up.',
           'To top up: buy a code at an authorized sales point and redeem it under Earnings, “Balance for fees.” The Divoox team in your city can also add balance for you, and you see it under “Balance top-ups and gifts.”',
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
-          'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings. From Earnings you can move it to your balance with “Move to my balance,” or Divoox pays it out to you.',
+          'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
+          'Use your earnings as balance and keep driving without buying a top-up. When you have earnings, the Divoox Driver home screen shows a card with the “Move to my balance” button. The same button is in Earnings and at the top of your Wallet.',
+          'Tap “Move to my balance.” Choose “Move all” or type how much you want to move, and confirm. You instantly see “Your $X is now in your balance to drive,” and your balance for fees goes up.',
+          'It’s your money: if you’d rather withdraw it, “Withdraw to my bank” is still in your Wallet, same as always.',
         ],
         capturas: [
           {
@@ -9794,6 +9862,21 @@ const en: SeccionDocs[] = [
             pie: 'Your balance, what’s set aside, gifts to collect and your top-ups.',
           },
           {
+            src: '/docs/ganancias-a-saldo-inicio-en.webp',
+            alt: 'Divoox Driver home screen with the card “You have $25.00 in earnings,” the text “Use your $25.00 as balance and keep driving without buying a top-up,” and the green “Move to my balance” button.',
+            pie: 'When you have earnings, the home screen offers to use them as balance. Sample data.',
+          },
+          {
+            src: '/docs/ganancias-a-saldo-monto-en.webp',
+            alt: 'Divoox Driver Wallet with “How much do you move to your balance?”, the amount, “Move all,” and the green button to confirm.',
+            pie: 'Move all or the amount you want, and confirm.',
+          },
+          {
+            src: '/docs/ganancias-a-saldo-listo-en.webp',
+            alt: 'Divoox Driver Wallet with the green message “Your $25.00 is now in your balance to drive.”',
+            pie: 'Done: your earnings are now balance to drive.',
+          },
+          {
             src: '/docs/regalos-divoox-conductor-viaje-en.webp',
             alt: 'Trip in Divoox Driver with “Collect in cash” and what Divoox pays for the rider’s gift.',
             pie: 'On every trip you see how much you collect in person.',
@@ -9803,12 +9886,58 @@ const en: SeccionDocs[] = [
           'Why am I not getting trips?',
           'How much is taken off per trip?',
           'How do I top up my balance?',
+          'Can I use my earnings as balance?',
         ],
         pasos: [
           'Check your balance on the app’s home screen; tap it to see the details under Earnings, “Balance for fees.”',
           'If you’re running low, top up with a code or ask your city team to add balance.',
           'Accept the trip: the commission is set aside. When you finish, it’s charged.',
-          'If you have gifts to collect, tap “Move to my balance.”',
+          'If you have earnings, tap “Move to my balance,” choose “Move all” or the amount, and confirm.',
+        ],
+      },
+      {
+        id: 'driver-credit',
+        titulo: 'Divoox credit for your fees: keep working even when your balance runs out',
+        resumen:
+          'If your balance doesn’t cover a ride’s fee, Divoox lends it up to your city’s limit. Your earnings pay it back first, and it never covers the trip price.',
+        explicacion: [
+          'Divoox only lends you the ride’s fee, never the trip price. The rider still pays the whole trip to you.',
+          'When you accept a ride, the fee comes from your balance first. If that’s not enough, it comes from your earnings in the app, automatically. Whatever is still missing, Divoox lends you.',
+          'Each city has its own credit limit. As long as you stay under it, you keep taking rides even if your balance goes below zero.',
+          'When you owe, the top of the home screen shows how much you owe Divoox and how much credit you have left. If you have earnings, tap “Pay with my earnings” and the debt goes down right away. You can also tap “Top up”.',
+          'Every new earning pays your debt first, so it clears on its own while you work.',
+          'If you reach the limit, the app tells you clearly and you won’t get new rides until the debt goes down, with your earnings or a top-up.',
+          'Credit isn’t your money: it can’t be withdrawn or sent to your bank.',
+          'It doesn’t apply if you have a withdrawal in progress, your account is under review, or you never had a balance. To start, top up your balance or use your welcome gift.',
+        ],
+        capturas: [
+          {
+            src: '/docs/credito-debe-en.webp',
+            alt: 'Divoox Driver home with the “You owe Divoox” notice, the credit left and the “Pay with my earnings” and “Top up” buttons.',
+            pie: 'When you owe, you see how much and the credit you have left.',
+          },
+          {
+            src: '/docs/credito-pagado-en.webp',
+            alt: 'Divoox Driver notice confirming the debt was paid with earnings.',
+            pie: 'One tap and your earnings pay the debt.',
+          },
+          {
+            src: '/docs/credito-limite-en.webp',
+            alt: 'Divoox Driver notice “You reached your credit limit”, with the amount owed and the “Top up” button.',
+            pie: 'At the limit, the app tells you how to keep going.',
+          },
+        ],
+        preguntas: [
+          'What happens if my balance runs out?',
+          'Does Divoox lend me the trip price?',
+          'How do I pay what I owe Divoox?',
+          'Why am I not getting rides if I have credit?',
+        ],
+        pasos: [
+          'Accept the ride: the fee comes from your balance, then your earnings, and last from credit.',
+          'Check on the home screen how much you owe and how much credit is left.',
+          'Tap “Pay with my earnings” or “Top up” to lower the debt.',
+          'If you reached the limit, pay or top up and rides start coming again.',
         ],
       },
       {

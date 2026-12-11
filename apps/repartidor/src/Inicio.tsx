@@ -124,6 +124,8 @@ import { ResumenDia } from './piezas/ResumenDia';
 import { palabraDeHoy } from './piezas/resumenDiaLogica';
 import { SaldoInicio } from './piezas/SaldoInicio';
 import { PasarASaldo } from './pasarASaldo/PasarASaldo';
+import { BannerCredito } from './credito/BannerCredito';
+import type { Credito } from './credito/logica';
 import { IMG } from './piezas/recursos';
 import { textosDriver } from './piezas/textos';
 import { Oferta } from './grandes/Oferta';
@@ -1915,6 +1917,8 @@ export function Inicio() {
     regalosPorCobrar?: number;
     /** C-REGALO-VIAJE-REAL: regalos de viajes que Divoox todavía está revisando. */
     regalosEnRevision?: { monto: number; viajes: number };
+    /** C-CREDITO-CONDUCTOR: lo que debe a Divoox por comisiones, su límite y lo que le queda. */
+    credito?: Credito;
     cargas?: { id: string; monto: number; tipo: string; motivo: string; creadoEn: string }[];
   } | null>(null);
   // C-REGALO-TODAS: la tarjeta regalo (se vuelve a leer cuando cambia el saldo).
@@ -2728,6 +2732,20 @@ export function Inicio() {
           </>
         ) : (
           <>
+            {/* C-CREDITO-CONDUCTOR: con deuda, lo que debe y cómo pagarlo. */}
+            {prepago ? (
+              <BannerCredito
+                api={api}
+                idioma={idioma}
+                credito={prepago.credito}
+                moneda={prepago.moneda ?? 'USD'}
+                comisionTipica={prepago.comisionTipica ?? 0}
+                alPagado={() => {
+                  void cargarPrepago();
+                  void cargar();
+                }}
+              />
+            ) : null}
             {/* C-GANANCIAS-A-SALDO: lo primero de la billetera es usar las ganancias como saldo;
                 «Retirar» sigue abajo, igual que siempre. */}
             {prepago ? (
@@ -2776,6 +2794,13 @@ export function Inicio() {
               >
                 <Text style={{ fontWeight: '800', color: C.secundario }}>{tg.prepago.titulo}</Text>
                 <Text style={{ color: '#666B73', fontSize: 12 }}>{tg.prepago.ayuda}</Text>
+                {(prepago.credito?.limite ?? 0) > 0 ? (
+                  <Text testID="credito-ayuda" style={{ color: '#666B73', fontSize: 12 }}>
+                    {tg.prepago.creditoAyuda(
+                      formatearMonto(prepago.credito?.limite ?? 0, prepago.moneda, idioma),
+                    )}
+                  </Text>
+                ) : null}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Text style={{ color: C.secundario }}>{tg.prepago.disponible}</Text>
                   <Text
@@ -4576,6 +4601,18 @@ export function Inicio() {
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
+      {/* C-CREDITO-CONDUCTOR: con deuda, lo que debe y cómo pagarlo, arriba de todo. */}
+      {!estado?.activo && prepago ? (
+        <BannerCredito
+          api={api}
+          idioma={idioma}
+          credito={prepago.credito}
+          moneda={prepago.moneda ?? 'USD'}
+          comisionTipica={prepago.comisionTipica ?? 0}
+          alRecargar={() => verBilletera()}
+          alPagado={() => void cargarPrepago()}
+        />
+      ) : null}
       {/* C-GANANCIAS-A-SALDO: con ganancias por pasar, la tarjeta arriba del saldo. */}
       {!estado?.activo && prepago ? (
         <PasarASaldo

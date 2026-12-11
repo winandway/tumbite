@@ -1,3 +1,4 @@
+import { estadoCredito } from '../creditoConductor';
 import { avisarSaldoRecargado } from '../avisoSaldo';
 import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConductorVence';
 import { anotarCambioDinero } from './dinero';
@@ -345,7 +346,12 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     cfg.efectivoActivo || cfg.transferenciaRepartidorActiva
       ? await comisionTipicaComidaDe(db, pais, moneda)
       : 0;
+  // C-CREDITO-CONDUCTOR: lo que debe a Divoox, su límite y lo que puede usar para una comisión (saldo,
+  // ganancias y crédito). «Sin saldo» solo cuando ni con eso le alcanza.
+  const credito = await estadoCredito(db, u.id, pais, moneda);
+  const puede = Math.max(0, disponible) + credito.ganancias + credito.disponible;
   return c.json({
+    credito,
     pais,
     moneda,
     decimales: cfg.decimales,
@@ -356,11 +362,11 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     comisionTipica,
     carrerasAlcanzan: carreras,
     saldoBajo: carreras != null && carreras < CARRERAS_SALDO_BAJO,
-    sinSaldo: comisionTipica > 0 && disponible < comisionTipica,
+    sinSaldo: comisionTipica > 0 && puede < comisionTipica,
     // C-COMIDA-VE-CIRCUITO: lo mismo para los pedidos de comida en mano (efectivo o pago móvil).
     comisionTipicaComida,
     pedidosAlcanzan: carrerasQueAlcanzan(disponible, comisionTipicaComida),
-    sinSaldoComida: comisionTipicaComida > 0 && disponible < comisionTipicaComida,
+    sinSaldoComida: comisionTipicaComida > 0 && puede < comisionTipicaComida,
     // C-COMIDA-VE-QUIEN-PAGA: con pago directo y 0 % sobre el envío, la comida no le cobra nada del saldo.
     comidaEnvioEntero:
       cfg.comidaPagoRestaurante === true &&

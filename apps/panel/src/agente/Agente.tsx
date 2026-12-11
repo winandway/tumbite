@@ -50,6 +50,7 @@ import {
   PestanaOperaciones,
   textosOperaciones,
 } from './Operaciones';
+import { Deudores } from './Deudores';
 import './agente.css';
 
 /**
@@ -804,7 +805,11 @@ function Dentro({
       ) : vista === 'perfil' && op ? (
         <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
-        <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+        <>
+          <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+          {/* C-CREDITO-CONDUCTOR: quién de su zona le debe a Divoox por comisiones. */}
+          <Deudores idioma={idioma} />
+        </>
       ) : vista === 'caja' && op ? (
         <CajaOperador idioma={idioma} pagoMovil={yo.pais === 'VE'} />
       ) : vista === 'caja' ? (

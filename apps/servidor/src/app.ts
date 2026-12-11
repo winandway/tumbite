@@ -1,5 +1,6 @@
 import { bonoClientesPublico } from './promocionesPanel';
 import { bienvenidasAbiertas } from './bienvenidaZona';
+import { creditoConductor } from './rutas/creditoConductor';
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
 import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
@@ -1212,6 +1213,7 @@ app.route('/datos', programaReferidos);
 app.route('/datos', agentes);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
+app.route('/datos', creditoConductor);
 app.route('/datos', direcciones);
 app.route('/datos', fotoPuerta);
 app.route('/datos', videosAyuda);

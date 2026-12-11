@@ -11,6 +11,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
+import { CreditoConductores } from './CreditoConductores';
 import { CuposCampana } from './CuposCampana';
 import { pedir } from './api';
 import { conFirmaDueno } from './firmaDueno';
@@ -347,6 +348,12 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
               </table>
             </div>
           )}
+          {/* C-CREDITO-CONDUCTOR: el límite de crédito de la ciudad y quién debe. */}
+          <CreditoConductores
+            key={`credito-${ciudad.zonaId}`}
+            zonaId={ciudad.zonaId}
+            idioma={idioma}
+          />
           <RegaloArranque
             key={ciudad.zonaId}
             zonaId={ciudad.zonaId}

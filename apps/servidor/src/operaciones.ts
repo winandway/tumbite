@@ -1,3 +1,4 @@
+import { poderParaComision } from './creditoConductor';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
 import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
@@ -349,7 +350,10 @@ export async function candidatosParaOperacion(
   return { candidatos: lista, fuente: 'base' };
 }
 
-/** De estos conductores, los que NO tienen saldo prepago para `comision` (una sola consulta). */
+/**
+ * De estos conductores, los que NO pueden pagar `comision` (una sola consulta). C-CREDITO-CONDUCTOR:
+ * cuenta su saldo, sus ganancias en la app y el crédito de su ciudad (la misma regla que al aceptar).
+ */
 export async function sinSaldoPara(
   db: D1Database,
   ids: string[],
@@ -358,16 +362,8 @@ export async function sinSaldoPara(
   comision: number,
 ): Promise<Set<string>> {
   if (!ids.length) return new Set();
-  const { results } = await db
-    .prepare(
-      `SELECT cuenta_id, COALESCE(SUM(monto), 0) AS saldo FROM libro
-        WHERE bolsillo = 'prepago' AND pais = ? AND moneda = ? AND cuenta_id IN (${ids.map(() => '?').join(',')})
-        GROUP BY cuenta_id`,
-    )
-    .bind(pais, moneda, ...ids)
-    .all<{ cuenta_id: string; saldo: number }>();
-  const saldo = new Map(results.map((r) => [r.cuenta_id, Number(r.saldo)]));
-  return new Set(ids.filter((id) => (saldo.get(id) ?? 0) < comision));
+  const poder = await poderParaComision(db, ids, pais, moneda);
+  return new Set(ids.filter((id) => (poder.get(id) ?? 0) < comision));
 }
 
 /** De estos conductores, los que tienen una cuenta de pago móvil activa en ese país. */

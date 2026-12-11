@@ -81,6 +81,8 @@ const FINANZAS = [
   'contratos',
   'comercios-equipo',
   'regalo-conductor-nuevo',
+  // C-CREDITO-CONDUCTOR: el crédito para comisiones por ciudad y quién debe.
+  'credito-conductores',
   // C-REGALO-COMERCIO-NUEVO: el regalo del negocio nuevo, como el del conductor.
   'regalo-comercio-nuevo',
   // C-REGALO-ARRANQUE-LOTE: el regalo de arranque dado a varios conductores desde Verificaciones.

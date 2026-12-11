@@ -98,6 +98,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   programas_referido: 'sin_persona',
   promociones_restaurante: 'sin_persona',
   regalo_conductor_nuevo: 'sin_persona',
+  credito_conductor_ciudad: 'sin_persona',
   regalo_comercio_nuevo: 'sin_persona',
   // C-CUPOS-REGALO-ZONA: los cupos de campaña por zona (configuración, sin persona).
   campana_cupos: 'sin_persona',
