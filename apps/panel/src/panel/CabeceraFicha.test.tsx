@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { CabeceraFicha, PildoraLuz, iniciales } from './CabeceraFicha';
 
 // C-FICHA-CABECERA: correo y teléfono completos con copiar; si llegan tapados, nunca se copia lo tapado.
@@ -26,6 +26,24 @@ describe('C-FICHA-CABECERA · la cabecera fija', () => {
     expect(within(correo).queryByRole('button', { name: /Copiar/ })).toBeNull();
     expect(correo).toHaveTextContent('v···@ejemplo.com');
     expect(screen.getByTestId('cabecera-telefono')).toHaveTextContent('Sin teléfono');
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  // El aviso «Copiado» se apaga solo; si la ficha se cierra antes, no queda ningún reloj suelto (en la
+  // nube tumbaba una tanda entera con «window is not defined»).
+  it('cerrar la ficha después de copiar no deja el reloj corriendo', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.resolve() } });
+    const apagados = vi.spyOn(window, 'clearTimeout');
+    const puestos = vi.spyOn(window, 'setTimeout');
+    const r = render(<CabeceraFicha {...base} correo="valeria@ejemplo.com" telefono="" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar el correo' }));
+    await screen.findByRole('button', { name: 'Copiado' });
+    const i = puestos.mock.calls.findIndex((l) => l[1] === 1600);
+    const reloj = puestos.mock.results[i]?.value as number;
+    r.unmount();
+    expect(apagados).toHaveBeenCalledWith(reloj);
+    vi.restoreAllMocks();
   });
 
   it('el dato completo trae «Copiar»', () => {
