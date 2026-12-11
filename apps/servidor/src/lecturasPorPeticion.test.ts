@@ -460,14 +460,18 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // cuenta al borrar las siete cuentas (dos lecturas por cuenta).
       // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
       // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
-      ['migraciones-prueba', 3_119],
+      // +6 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): los dos disparadores nuevos (ficha del conductor y
+      // su cuenta) cuentan en la estimación por cada fila escrita en esas tablas.
+      ['migraciones-prueba', 3_125],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.
       // +1.400 (10 dic 2026, C-REGALO-AL-APROBAR): la vuelta del regalo de arranque revisa las cuentas
       // NUEVAS de las ciudades con regalo (tres filas por cuenta, por índice; 467 en este volumen) antes
       // de cortar el lote. Cortándolo antes, las 25 más viejas a medio registro la tapaban para siempre.
-      ['f2', 78_000],
+      // +200 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): la reparación revisa 40 fichas de conductor por
+      // vuelta, con su cuenta, hasta pasarlas todas; después lee una sola fila.
+      ['f2', 78_200],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];

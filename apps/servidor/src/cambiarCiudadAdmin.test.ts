@@ -13,7 +13,7 @@ async function preparar() {
   const c = await e.m.cuenta('repartidor', 'Conductor Piloto');
   await e.m.DB.prepare(
     // C-ID-DEL-PAIS: un conductor de Miami de verdad (se conectó allí), con su ID de Miami.
-    "INSERT INTO repartidores (usuario_id, zona_id, ubicacion_en) VALUES (?, 'US-FL-MIAMI', datetime('now')) ON CONFLICT(usuario_id) DO UPDATE SET zona_id = 'US-FL-MIAMI', ubicacion_en = datetime('now')",
+    "INSERT INTO repartidores (usuario_id, zona_id, ubicacion_en, lat, lng) VALUES (?, 'US-FL-MIAMI', datetime('now'), 25.77, -80.19) ON CONFLICT(usuario_id) DO UPDATE SET zona_id = 'US-FL-MIAMI', ubicacion_en = datetime('now'), lat = 25.77, lng = -80.19",
   )
     .bind(c.id)
     .run();
