@@ -18,10 +18,11 @@ export type NombreMovimiento = { titulo: string; explicacion: string | null };
 
 type Textos = {
   cancelacion: string;
-  /** Pago en mano (efectivo o a su celular): el pasajero se la entregó al conductor. */
+  /** Pago en mano (efectivo, a su celular o la diferencia del saldo): se la entregó al conductor. */
   cancelacionEnMano: (dia: string) => string;
-  /** Tarjeta o Saldo Divoox: no pasó por sus manos, venía en el total. */
-  cancelacionEnTotal: (dia: string) => string;
+  /** Tarjeta: la autorización es solo por el viaje; no se afirma que el pasajero la pagó. */
+  cancelacionTarjeta: string;
+  cancelacionTarjetaDetalle: (dia: string) => string;
   origenes: Record<string, [string, string]>;
   cobroDevuelto: [string, string];
   retiroDevuelto: [string, string];
@@ -36,8 +37,9 @@ const T: Record<Idioma, Textos> = {
     cancelacion: 'Cancelación que cobraste para Divoox',
     cancelacionEnMano: (dia) =>
       `En tu viaje${dia}, el pasajero debía una cancelación anterior y te la pagó junto con la carrera. Ese monto es de Divoox; el resto es tuyo.`,
-    cancelacionEnTotal: (dia) =>
-      `En tu viaje${dia}, el pasajero debía una cancelación anterior y venía sumada al total de ese viaje. Ese monto es de Divoox; el resto es tuyo.`,
+    cancelacionTarjeta: 'Cancelación anterior anotada en tu saldo',
+    cancelacionTarjetaDetalle: (dia) =>
+      `En tu viaje${dia}, pagado con tarjeta, se anotó una cancelación que el pasajero debía. Escríbenos desde Ayuda para revisarlo.`,
     origenes: {
       cancelacion_pagada: [
         'Cancelación que te pagaron',
@@ -58,7 +60,7 @@ const T: Record<Idioma, Textos> = {
         'Salió de tus ganancias y está en tu saldo para trabajar.',
       ],
       regalo_pagado: ['Regalos que Divoox te pagó', 'Ya lo recibiste, así que sale de tu saldo.'],
-      cobro_efectivo: ['Cobro en efectivo', 'Apartado para cobrarlo en efectivo.'],
+      cobro_efectivo: ['Cobro en efectivo', 'Salió de tu saldo para cobrarlo en efectivo.'],
     },
     cobroDevuelto: ['Cobro en efectivo anulado', 'El dinero volvió a tu saldo.'],
     retiroDevuelto: ['Retiro anulado: volvió a tu saldo', 'El dinero volvió a tu saldo.'],
@@ -76,8 +78,9 @@ const T: Record<Idioma, Textos> = {
     cancelacion: 'Cancellation fee you collected for Divoox',
     cancelacionEnMano: (dia) =>
       `On your trip${dia}, the rider owed an earlier cancellation fee and paid it to you along with the fare. That amount belongs to Divoox; the rest is yours.`,
-    cancelacionEnTotal: (dia) =>
-      `On your trip${dia}, the rider owed an earlier cancellation fee and it was added to that trip’s total. That amount belongs to Divoox; the rest is yours.`,
+    cancelacionTarjeta: 'Earlier cancellation fee noted on your balance',
+    cancelacionTarjetaDetalle: (dia) =>
+      `On your trip${dia}, paid by card, a cancellation fee the rider owed was noted on your balance. Message us from Help so we can review it.`,
     origenes: {
       cancelacion_pagada: [
         'Cancellation fee paid to you',
@@ -101,7 +104,7 @@ const T: Record<Idioma, Textos> = {
         'Gifts Divoox paid you',
         'You already received it, so it leaves your balance.',
       ],
-      cobro_efectivo: ['Cash pickup', 'Set aside so you can collect it in cash.'],
+      cobro_efectivo: ['Cash pickup', 'It left your balance so you can collect it in cash.'],
     },
     cobroDevuelto: ['Cash pickup canceled', 'The money is back in your balance.'],
     retiroDevuelto: [
@@ -119,8 +122,6 @@ const T: Record<Idioma, Textos> = {
       'These are Divoox charges; each one is under “Activity.” They come out of the next money Divoox adds here. You don’t have to pay anything now.',
   },
 };
-
-const EN_MANO = new Set(['efectivo', 'pago_movil', 'yape', 'plin']);
 
 const dia = (fecha: string | null | undefined, idioma: Idioma): string => {
   if (!fecha) return '';
@@ -144,8 +145,10 @@ export function nombrarMovimiento(m: MovimientoNombrable, idioma: Idioma): Nombr
   const t = textos(idioma);
   const par = ([titulo, explicacion]: [string, string]) => ({ titulo, explicacion });
   if (m.origen === 'cancelacion_cobrada') {
-    const frase = EN_MANO.has(m.metodoViaje ?? '') ? t.cancelacionEnMano : t.cancelacionEnTotal;
-    return { titulo: t.cancelacion, explicacion: frase(dia(m.viajeFecha, idioma)) };
+    const cuando = dia(m.viajeFecha, idioma);
+    return m.metodoViaje === 'tarjeta'
+      ? { titulo: t.cancelacionTarjeta, explicacion: t.cancelacionTarjetaDetalle(cuando) }
+      : { titulo: t.cancelacion, explicacion: t.cancelacionEnMano(cuando) };
   }
   if (m.origen === 'cobro_efectivo' && m.monto > 0) return par(t.cobroDevuelto);
   const conocido = m.origen ? t.origenes[m.origen] : undefined;
@@ -177,7 +180,8 @@ export function explicarNegativo(
   const t = textos(idioma);
   const cargos = movimientos.filter((m) => m.monto < 0 && m.concepto !== 'retiro');
   const soloCancelaciones =
-    cargos.length > 0 && cargos.every((m) => m.origen === 'cancelacion_cobrada');
+    cargos.length > 0 &&
+    cargos.every((m) => m.origen === 'cancelacion_cobrada' && m.metodoViaje !== 'tarjeta');
   return {
     titulo: t.negativoTitulo,
     texto: soloCancelaciones ? t.negativoCancelaciones : t.negativoOtros,

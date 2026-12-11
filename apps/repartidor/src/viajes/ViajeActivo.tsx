@@ -398,11 +398,10 @@ export function ViajeActivo({
     const local = final ? (referenciaFinal ?? viaje.referencia) : viaje.referencia;
     return { monto, moneda: viaje.moneda ?? 'USD', local: local ?? null, sinTasa: false };
   };
-  const desglose = desgloseCancelacion(
-    respuesta?.totalFinal,
-    respuesta?.deudaAnterior,
-    idiomaCorto,
-  );
+  // Con tarjeta no se muestra: la autorización es solo por el viaje y esa deuda no se le cobra ahí.
+  const desglose = cobraEnManoMetodo
+    ? desgloseCancelacion(respuesta?.totalFinal, respuesta?.deudaAnterior, idiomaCorto)
+    : null;
   const estrellas = cierre?.estrellas ?? 0;
   const setEstrellas = (n: number) => {
     if (cierre) alCierre({ ...cierre, estrellas: n });
@@ -586,7 +585,7 @@ export function ViajeActivo({
             </View>
           ) : null}
           {cierre.final === 'terminado' && desglose ? (
-            // C-AJUSTE-CON-NOMBRE: con cualquier forma de pago, qué parte del total no es suya.
+            // C-AJUSTE-CON-NOMBRE: de lo que cobra, qué parte es de Divoox.
             <View
               testID="viaje-cierre-cancelacion"
               style={{

@@ -25,10 +25,22 @@ describe('nombre de cada movimiento', () => {
     expect(en.explicacion).toContain('December 10');
   });
 
-  it('con tarjeta o saldo no dice que lo tiene en la mano', () => {
-    const t = nombreMovimiento({ ...deuda, metodoViaje: 'tarjeta' }, 'es').explicacion;
-    expect(t).toContain('venía sumada al total de ese viaje');
-    expect(t).not.toContain('te la pagó');
+  // La autorización de la tarjeta es solo por el precio del viaje: la cancelación anterior no se le
+  // cobra al pasajero. No se puede decir que venía en el total ni que el conductor la cobró.
+  it('con tarjeta no afirma que la cobró: dice que se anotó y que escriba para revisarlo', () => {
+    const m = { ...deuda, metodoViaje: 'tarjeta' };
+    const es = nombreMovimiento(m, 'es');
+    expect(es.titulo).toBe('Cancelación anterior anotada en tu saldo');
+    expect(es.explicacion).toContain('Escríbenos desde Ayuda');
+    expect(es.explicacion).not.toMatch(/te la pagó|venía sumada|el resto es tuyo/);
+    expect(nombreMovimiento(m, 'en').titulo).toBe('Earlier cancellation fee noted on your balance');
+    expect(explicarNegativo(-143, [m], 'es')?.texto).not.toContain('que cobraste');
+  });
+
+  it('pagando con Saldo Divoox, la cancelación va en lo que el pasajero le da en mano', () => {
+    expect(nombreMovimiento({ ...deuda, metodoViaje: 'saldo' }, 'es').explicacion).toContain(
+      'te la pagó junto con la carrera',
+    );
   });
 
   it('ningún origen conocido se llama «Ajuste»', () => {
