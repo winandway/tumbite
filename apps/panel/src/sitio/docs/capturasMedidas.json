@@ -1362,5 +1362,9 @@
   "invita-clientes-en": [540, 1170],
   "invita-clientes-es": [540, 1170],
   "invita-clientes-ganado-en": [540, 1170],
-  "invita-clientes-ganado-es": [540, 1170]
+  "invita-clientes-ganado-es": [540, 1170],
+  "movimientos-billetera-en": [750, 1624],
+  "movimientos-billetera-es": [750, 1624],
+  "movimientos-cierre-en": [750, 1624],
+  "movimientos-cierre-es": [750, 1624]
 }

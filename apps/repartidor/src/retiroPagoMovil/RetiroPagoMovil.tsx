@@ -155,6 +155,7 @@ export function RetiroPagoMovil({
   cuenta,
   alCambiar,
   alPreferirOficina,
+  enRojo,
 }: {
   api: Api;
   idioma: Idioma;
@@ -166,6 +167,8 @@ export function RetiroPagoMovil({
    * Gerente (el cobro en efectivo que ya existe). Solo llega si la ciudad lo tiene.
    */
   alPreferirOficina?: () => void;
+  /** C-AJUSTE-CON-NOMBRE: el saldo está en negativo (no se le dice «necesitas al menos…»). */
+  enRojo?: boolean;
 }) {
   const t = enIdioma(T, idioma);
   const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
@@ -302,7 +305,10 @@ export function RetiroPagoMovil({
       ) : !e.disponible ? (
         <Text style={{ color: '#666B73' }}>{t.sinGerente}</Text>
       ) : e.maximo < e.minimo ? (
-        <Text style={{ color: '#666B73' }}>{t.pocas(dinero(e.minimo))}</Text>
+        // C-AJUSTE-CON-NOMBRE: con saldo negativo la tarjeta de arriba ya lo explica.
+        enRojo ? null : (
+          <Text style={{ color: '#666B73' }}>{t.pocas(dinero(e.minimo))}</Text>
+        )
       ) : abierto ? (
         <View style={tarjeta} testID="retiro-pm-formulario">
           <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>{t.titulo}</Text>

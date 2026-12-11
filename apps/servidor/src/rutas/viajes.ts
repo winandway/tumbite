@@ -1246,10 +1246,17 @@ viajes.post(
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.
       const enMano = (await cobroEnManoDeViaje(db, id))?.enMano ?? null;
+      // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
+      // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
+      const anterior = await db
+        .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
+        .bind(id)
+        .first<{ s: number }>();
       return c.json({
         ok: true,
         estado: paso.hacia,
         totalFinal,
+        deudaAnterior: Number(anterior?.s ?? 0),
         regaloDivoox,
         regaloEnRevision: cierre.enRevision || saldo.enRevision,
         // C-SALDO-CLIENTE: lo que se revisa es el pago con Saldo Divoox (Driver lo dice así).

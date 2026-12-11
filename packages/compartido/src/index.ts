@@ -1,6 +1,7 @@
 export * from './marca';
 export * from './idiomas';
 export * from './dinero';
+export * from './movimientos';
 export * from './esquemas';
 export * from './appDeCuenta';
 export * from './api';
