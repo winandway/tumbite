@@ -200,8 +200,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
-    expect(PRIVACIDAD.es.actualizado).toContain('8 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 8, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('10 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 10, 2026');
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -379,8 +379,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 8 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 8, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 10 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 10, 2026');
   });
 });
 
@@ -497,5 +497,19 @@ describe('C-RETIRO-PAGO-MOVIL · la política cuenta el retiro con el Gerente', 
     );
     expect(es).toMatch(/foto de tu vehículo muestre de verdad un vehículo/);
     expect(en).toMatch(/photo of your vehicle really shows a vehicle/);
+  });
+});
+
+describe('C-OPERACIONES-EN-PRIVACIDAD: la política dice qué ven los gerentes de la zona', () => {
+  // 10 dic 2026, auditor de tiendas: el Gerente de Operaciones ve los retiros y la actividad de la zona.
+  it('en los dos idiomas', () => {
+    const es = JSON.stringify(PRIVACIDAD.es);
+    const en = JSON.stringify(PRIVACIDAD.en);
+    expect(es).toMatch(/Gerentes de Operaciones:.*nombre, banco, cédula o RIF y celular/);
+    expect(es).toMatch(/Actividad de la zona:.*aunque no sean de su equipo.*72 horas/);
+    expect(es).toContain('salvo lo que dice «Actividad de la zona»');
+    expect(en).toMatch(/Operations Managers:.*name, bank, ID or tax ID number and phone/);
+    expect(en).toMatch(/Zone activity:.*not on their team.*72 hours/);
+    expect(en).toContain('except as described under “Zone activity”');
   });
 });
