@@ -57,6 +57,10 @@ const T = {
     equipoAyuda:
       'Quién entra al panel, con qué plantilla de puesto y en qué ciudades; invitaciones, registro de lo que hizo y vio cada persona, y tus avisos por correo.',
     abrirEquipo: 'Abrir Equipo interno',
+    comisiones: 'Comisiones por ciudad',
+    comisionesAyuda:
+      'El porcentaje de Divoox en cada ciudad: moto, carro, envíos, camiones y comercios. Y el general de cada país.',
+    abrirComisiones: 'Abrir Comisiones por ciudad',
   },
   en: {
     titulo: 'Configuration',
@@ -89,6 +93,10 @@ const T = {
     equipo: 'Internal team',
     equipoAyuda:
       'Who can sign in to the panel, with which role template and in which cities; invitations, the log of what each person did and viewed, and your email alerts.',
+    comisiones: 'Commissions by city',
+    comisionesAyuda:
+      'Divoox’s percentage in each city: moto, car, deliveries, trucks and businesses. And each country’s default.',
+    abrirComisiones: 'Open Commissions by city',
     abrirEquipo: 'Open Internal team',
   },
 };
@@ -152,6 +160,19 @@ export function SuperConfiguracion({
     <section className="super">
       <h1>{t.titulo}</h1>
       <p>{t.intro}</p>
+      {/* C-COMISIONES-POR-CIUDAD: los porcentajes por ciudad, lo primero (Richard no los encontraba). */}
+      {base && puedeVer('dinero.ver') ? (
+        <section className="tarjeta-form" aria-labelledby="comisiones-titulo">
+          <h2 id="comisiones-titulo">
+            {t.comisiones}
+            <AyudaAqui guia="city-commissions" idioma={idioma} />
+          </h2>
+          <p className="ficha-nota">{t.comisionesAyuda}</p>
+          <Enlace a={`${base}/configuration/commissions`} className="boton secundario">
+            {t.abrirComisiones}
+          </Enlace>
+        </section>
+      ) : null}
       <section className="tarjeta-form" aria-labelledby="alarma-titulo" data-testid="ajuste-alarma">
         <h2 id="alarma-titulo">{t.alarma}</h2>
         <p className="ficha-nota">{t.alarmaAyuda}</p>

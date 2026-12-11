@@ -70,6 +70,8 @@ finanzasAdmin.get('/admin/finanzas/politicas', async (c) => {
       servicio: c.req.query('servicio') || undefined,
       pais: c.req.query('pais') || undefined,
     }),
+    // C-COMISIONES-POR-CIUDAD: la hora del servidor, para decir qué rige sin el reloj del navegador.
+    ahora: ahoraSql(),
   });
 });
 

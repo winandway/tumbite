@@ -1,0 +1,45 @@
+/* C-COMISIONES-POR-CIUDAD: cabe a 375 px; la casilla y los botones bajan de renglón. */
+.comisiones .tarjeta-form {
+  max-width: 560px;
+}
+.comisiones select {
+  width: 100%;
+  min-width: 0;
+}
+.comisiones-fila {
+  border-top: 1px solid #e3e3e3;
+  padding-top: 12px;
+  margin-top: 16px;
+}
+.comisiones-fila h3 {
+  margin: 0 0 2px;
+}
+.comisiones-hoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.comisiones-hoy strong {
+  font-size: 1.2rem;
+}
+.comisiones-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.comisiones-form .campo {
+  margin: 0;
+}
+.comisiones-casilla {
+  /* El estilo del panel estira la casilla al 100 %: el ancho lo pone su caja. */
+  max-width: 10rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.comisiones-ok {
+  color: #1d7a3a;
+  font-weight: 600;
+}

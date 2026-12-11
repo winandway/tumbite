@@ -49,6 +49,7 @@ export * from './filtrosComida';
 export * from './flex';
 export * from './flexOptimizar';
 export * from './finanzas';
+export * from './comisionesCiudad';
 export * from './viajes';
 export * from './quienPaga';
 export * from './flexPaises';

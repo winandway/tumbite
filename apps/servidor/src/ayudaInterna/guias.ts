@@ -33,6 +33,7 @@ import { operacionCiudad } from './operacionCiudad';
 import { cuentasTrabadas } from './cuentasTrabadas';
 import { contratosZona } from './contratosZona';
 import { grupoZonaAyuda } from './grupoZona';
+import { comisionesCiudad } from './comisionesCiudad';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4373,6 +4374,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       guias: [
         // C-MENU-POR-USO: cómo está ordenado el menú y dónde quedó cada cosa.
         de(menuPorUso),
+        // C-COMISIONES-POR-CIUDAD: el porcentaje de Divoox en cada ciudad y el general de cada país.
+        de(comisionesCiudad),
         ...tomar(['time-zone-clock', 'add-team-members-permissions']),
         de(banners),
         de(cuentasPrueba),

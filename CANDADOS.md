@@ -4,6 +4,17 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 
 ## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
 
+## C-COMISIONES-POR-CIUDAD · Configuración → «Comisiones por ciudad»: ciudad, porcentaje, guardar (11 dic 2026, Richard) — todos los países · panel y servidor
+
+- **Qué pidió Richard:** no encontraba dónde se mueven los porcentajes (estaban solo en «Flex · Dinero») y quería verlos por ciudad, incluida una que esté abriendo.
+- **Dónde:** `apps/panel/src/panel/SuperComisiones.tsx` (`/configuration/commissions`, tarjeta arriba en Configuración). La lectura de «qué rige y de dónde sale» es la pieza pura `packages/compartido/src/comisionesCiudad.ts`, sobre `elegirPolitica`. Escribe las MISMAS reglas que cobran, por las rutas de siempre (`POST /admin/finanzas/politicas` y `…/cerrar`): crea la nueva y después cierra la anterior (nunca queda un hueco). Ver: `dinero.ver`; cambiar: `dinero.configurar`.
+- **Servicios:** moto y envíos comparten número (`ride`); carro y camiones también (`car`); comercios es `food`/`restaurante`.
+- **General fijo de comercios:** una regla del país SIN ciudad con prioridad `PRIORIDAD_COMISION_GENERAL_FIJA` (90) es el porcentaje de todas las ciudades sin regla propia (`comisionesFijasPorZona`). Sin ella, la regla del país solo enciende el cobro y rige 10/13. «Volver a la automática» cierra solo la fija.
+- **Cómo comprobar:** `apps/servidor/src/comisionesCiudad.test.ts` (en rojo comprobado sin el general fijo en el servidor) y `apps/panel/src/panel/SuperComisiones.test.tsx`. Capturas de la ayuda: `scripts/recorrido/capturas-comisiones-ciudad.mjs`.
+- **Qué NO tocar:** la pantalla nunca enciende un cobro en un país sin reglas de prepago con revisión legal (la regla nueva hereda esa nota; sin ella no hay casilla). No crear otra tabla ni otra ruta para porcentajes. No usar la prioridad 90 para otra cosa en comercios.
+
+## C-COMISION-ZONA-FIJA · en El Vigía, Aragua y Carabobo todo cobra 15 % desde el primer día (9 dic 2026, orden de Richard por Gerencia) — Venezuela
+
 - **Qué pidió Richard (por Gerencia):** preparar Divoox para un millón de usuarios separando la base por país. Ficha: `docs/investigaciones-rea/2026-12-09-base-por-pais.md`.
 - **Cómo quedó (fase 0):** celdas completas, como AWS, DoorDash y GitLab: cada país con celda tiene SU base con el esquema entero. La única pieza que elige la base es `apps/servidor/src/celdas.ts`, en la entrada del Worker (`index.ts` exporta `crearEntrada(app)`): por cada petición mira el país (prefijo del token «us.…» → subdominio `us.divoox.com` → cabecera `x-divoox-celda` solo en pruebas, la computadora y las vistas previas) y le pasa a la app una COPIA del env con `DB` = la base de su país y `CELDA` = el país. Las 1.372 llamadas a `base(c)` no cambian.
 - **Celdas hoy (fase 1, 9 dic, por estado):** `US → DB_US`, `VE-MER → DB_VE_MERIDA`, `VE-BOL → DB_VE_BOLIVAR`, `VE-ARA → DB_VE_ARAGUA`, `VE-CAR → DB_VE_CARABOBO`. La zona decide la celda (`celdaDeZona`). La principal (`DB`) es la central (directorio `directorio_cuentas`, equipo, configuración) y la celda heredada de lo que aún no tiene base. Con sesión manda SOLO el token (sin prefijo = central); sin sesión: subdominio → `x-divoox-zona` → cabecera de pruebas; entrar sin sesión busca la celda en el directorio, solo con alguna celda encendida. Al borrar la cuenta se borra su fila del directorio.
@@ -34,6 +45,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Candados:** `apps/servidor/src/camila/regaloCliente.test.ts` (11 pruebas; sin el arreglo fallan 8: Guayana cerrado en español e inglés, El Vigía que califica, que no confirmó, número repetido, ticket cerrado y reabierto, ticket abierto para el equipo, y Camila igual a la entrega con y sin corte).
 - **Cómo comprobar:** como cliente de Guayana, «no recibí mi regalo» en el chat de Camila → «terminó el 8 de diciembre de 2026 a las 16:17». Un ticket así desde la app queda cerrado con la nota «Respondió Camila».
 - **Qué NO tocar:** no escribir cifras ni fechas por ciudad en los textos de Camila (salen de `saldo_reglas_regalo`, `campana_cupos` y `config`); no contestar esto a conductores ni comercios; no prometer el regalo en «revisar»; Camila y la entrega leen el corte de la misma pieza.
+
+- **Qué es:** la comisión de todo restaurante y comercio la decide el sistema solo por su tiempo con Divoox: 10 % sus tres primeros meses desde la aprobación (`restaurantes.aprobado_en`, columna nueva en COLUMNAS) y 13 % desde el cuarto mes. Los comercios de antes de la regla cuentan sus tres meses desde el 7 dic 2026 (`INICIO_REGLA_COMISION_10_13`): nadie salta directo al 13 %.
+- **El 3 % se devuelve en tres cosas, automáticas:** publicidad; prioridad en la lista de restaurantes y en la búsqueda, dentro de los abiertos (`conPrioridad`, `apps/servidor/src/prioridadComercio.ts`); y un banner automático del negocio en el carrusel de promociones (`bannersDeComercios`, después de los del equipo, máximo seis por ciudad, rotan por día, sin escribir en la base).
+- **Pieza única:** `packages/compartido/src/comisionRestaurante.ts` (cifras y fechas) y `apps/servidor/src/comisionComercio.ts` (lee la fecha del comercio). Al pedir se pasa `comisionRestaurantePb`; los recálculos usan la que regía en la fecha del pedido. Reemplaza los planes Inicial/Crece/Élite y el 5 % de recogida (la columna `plan` queda guardada pero ya no decide nada; los campos por plan salieron de Configuración y de Tarifas por país).
+- **Venezuela, pago directo:** la comida va al restaurante y la comisión sale de su saldo prepago solo si la palanca del país está encendida; encendida, el porcentaje es el 10/13 por tiempo (ya no el número fijo de la palanca). En 0 % sigue gratis.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/comisionRestaurante.test.ts apps/servidor/src/prioridadComercio.test.ts apps/panel/src/sitio/legales.test.tsx apps/panel/src/sitio/textosPublicos.test.ts`. Rojo comprobado cambiando el 13 % por 12 % y quitando la prioridad.
+- **No tocar:** las cifras salen solo de `comisionRestaurante.ts`; ningún texto público vuelve a nombrar planes ni «la mitad de comisión».
 
 ## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
 
