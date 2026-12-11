@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Banknote,
+  Briefcase,
   Calculator,
   CircleHelp,
   History,
@@ -11,6 +12,7 @@ import {
   ShieldCheck,
   Users,
   Wallet,
+  UserRound,
 } from 'lucide-react';
 import {
   ErrorApi,
@@ -25,7 +27,8 @@ import {
 import { SelectorIdioma } from '../SelectorIdioma';
 import { Campo, CampoClave } from '../panel/CampoClave';
 import { Turnstile, reiniciarTurnstile } from '../panel/Turnstile';
-import { pedir } from '../panel/api';
+import { pedir, ponerZonaAgente } from './zonaPanel';
+import { SelectorZona, TodasLasZonas, ZONA_TODAS, type ZonaPanel } from './Zonas';
 import { hacerInstalable } from './instalable';
 import { ir } from '../ruta';
 import { rutaPanelGerente } from '@tumbite/compartido';
@@ -37,6 +40,16 @@ import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } f
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
+import { MiPerfil, TarjetaPerfil } from './Perfil';
+import { textosPerfil } from './textosPerfil';
+import {
+  AyudaOperador,
+  CajaOperador,
+  type DatosOperaciones,
+  InicioOperador,
+  PestanaOperaciones,
+  textosOperaciones,
+} from './Operaciones';
 import './agente.css';
 
 /**
@@ -72,6 +85,15 @@ type Yo = {
   /** C-AGENTE-PIN: sin PIN el panel le pide crearlo antes de mover dinero. */
   tienePin?: boolean;
   pais?: string;
+  /** C-GERENTE-DOS-ZONAS: la zona que mira y todas sus zonas (el selector, con dos o más). */
+  zona?: string;
+  zonas?: ZonaPanel[];
+  /**
+   * C-GERENTE-OPERACIONES: solo si quien entró es un Gerente de Operaciones. Entonces el servidor NO
+   * manda fondo, deuda ni topes de deuda: solo si se puede pagar (`hayFondo`).
+   */
+  operaciones?: DatosOperaciones;
+  hayFondo?: boolean;
 };
 type Cobro = {
   id: string;
@@ -114,6 +136,8 @@ type Movimiento = {
   cuando: string;
   conductor: string;
   concepto: string;
+  /** C-GERENTE-OPERACIONES: «Carlos R.» (Operaciones), '' (el Gerente) o null (de antes). */
+  hechoPor?: string | null;
 };
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
@@ -148,6 +172,9 @@ export function Agente({
   // C-CODIGO-EN-PRUEBAS (7 dic 2026): SOLO el sitio de pruebas devuelve el código (el servidor lo decide
   // por el dominio); ahí se muestra para entrar a las cuentas de demostración sin WhatsApp.
   const [codigoPrueba, setCodigoPrueba] = useState('');
+  // C-GERENTE-DOS-ZONAS: qué zona mira (vacío = la principal; «todas» = el resumen de todas).
+  const [zonaSel, setZonaSel] = useState('');
+  const zonas = yo?.zonas ?? [];
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<{ agente: Yo }>('GET', '/datos/agent/me');
@@ -158,6 +185,11 @@ export function Agente({
       setPaso((p) => (p === 'codigo' ? p : 'entrar'));
     }
   }, []);
+  const elegirZona = (z: string) => {
+    setZonaSel(z);
+    ponerZonaAgente(z === ZONA_TODAS ? null : z);
+    if (z !== ZONA_TODAS) void cargar();
+  };
   // C-AGENTE-INSTALABLE: el panel se puede agregar a la pantalla de inicio como aplicación.
   useEffect(() => hacerInstalable(document, idioma === 'en' ? 'en' : 'es'), [idioma]);
   useEffect(() => {
@@ -190,10 +222,16 @@ export function Agente({
       <header className="agente-cabecera">
         <div className="agente-marca">
           <img src="/marca/divoox-logo-oscuro.svg" alt="Divoox" width="104" height="28" />
-          <span>{t.marca}</span>
+          <span>{yo?.operaciones ? textosOperaciones(idioma).marcaOperador : t.marca}</span>
         </div>
         <div className="agente-cabecera-lado">
-          {yo ? <span className="agente-quien">{`${yo.nombre} · ${yo.ciudad}`}</span> : null}
+          {yo ? (
+            <span className="agente-quien" data-testid="agente-quien">
+              {yo.operaciones
+                ? `${yo.nombre} · ${textosOperaciones(idioma).equipoDe(yo.operaciones.gerente)}`
+                : `${yo.nombre} · ${yo.ciudad}`}
+            </span>
+          ) : null}
           <SelectorIdioma idioma={idioma} cambiar={cambiarIdioma} />
           {yo ? (
             <button type="button" className="agente-salir" onClick={() => void salir()}>
@@ -232,7 +270,25 @@ export function Agente({
           alVolver={() => setPaso('entrar')}
         />
       ) : yo ? (
-        <Dentro t={t} idioma={idioma} yo={yo} recargar={cargar} />
+        <>
+          {zonas.length > 1 ? (
+            <div className="agente-zonas-barra sin-imprimir">
+              <SelectorZona
+                idioma={idioma}
+                zonas={zonas}
+                valor={zonaSel || yo.zona || zonas[0]?.id || ''}
+                alCambiar={elegirZona}
+              />
+            </div>
+          ) : null}
+          {zonaSel === ZONA_TODAS ? (
+            <main className="agente-dentro">
+              <TodasLasZonas idioma={idioma} zonas={zonas} alAbrir={elegirZona} />
+            </main>
+          ) : (
+            <Dentro key={zonaSel || 'principal'} t={t} idioma={idioma} yo={yo} recargar={cargar} />
+          )}
+        </>
       ) : null}
       <footer className="agente-pie sin-imprimir">
         © {new Date().getFullYear()} divoox.com | {t.derechos} {t.desarrollo}{' '}
@@ -544,8 +600,12 @@ function Dentro({
     | 'historial'
     | 'caja'
     | 'retiros'
+    | 'operaciones'
+    | 'perfil'
     | 'ayuda'
   >('inicio');
+  const to = textosOperaciones(idioma);
+  const op = yo.operaciones ?? null;
   // C-GERENTE-COMPLETA-VERIFICACION: el conductor cuya verificación está abierta.
   const [verificando, setVerificando] = useState<string | null>(null);
   const verificar = (id: string) => {
@@ -570,9 +630,13 @@ function Dentro({
   const pestanas = [
     ['inicio', t.inicio, House],
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
+    // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
+    ...(!op && equipo.vista?.esGerente ? ([['operaciones', to.pestana, Briefcase]] as const) : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
+    // C-OPERACIONES-PERFIL: «Mi perfil», solo del Gerente de Operaciones.
+    ...(op ? ([['perfil', textosPerfil(idioma).pestana, UserRound]] as const) : []),
     ['ayuda', t.ayuda, CircleHelp],
   ] as const;
   // C-AGENTE-PIN: sin PIN no se mueve dinero; la primera vez lo crea aquí.
@@ -617,6 +681,50 @@ function Dentro({
             setRecibo(null);
             setVista('inicio');
           }}
+        />
+      ) : vista === 'inicio' && op ? (
+        <InicioOperador
+          idioma={idioma}
+          nombre={yo.nombre}
+          op={op}
+          dinero={dinero}
+          servicioActivo={yo.servicioActivo}
+          pagosBloqueados={yo.pagosBloqueados}
+          hayFondo={yo.hayFondo !== false}
+          vendidoHoy={yo.vendidoHoy}
+          pagadoHoy={yo.pagadoHoy}
+          retirosPorPagar={retiros.porPagar}
+          alPagar={() => setVista('pagar')}
+          alVender={() => setVista('vender')}
+          etiquetas={{
+            vender: t.vender,
+            pagar: t.pagar,
+            vendidoHoy: t.vendidoHoy,
+            pagadoHoy: t.pagadoHoy,
+          }}
+          arriba={
+            <>
+              <TarjetaPerfil
+                idioma={idioma}
+                avance={op.perfil}
+                alAbrir={() => setVista('perfil')}
+              />
+              <TarjetaEnVivo
+                idioma={idioma}
+                vista={equipo.vista}
+                alVer={() => setVista('equipo')}
+                alRegistrar={() => setVista('registrar')}
+              />
+            </>
+          }
+          abajo={
+            <TarjetaPromo
+              idioma={idioma}
+              promo={promo}
+              alDar={() => setVista('promo')}
+              sinEntrega
+            />
+          }
         />
       ) : vista === 'inicio' ? (
         <Inicio
@@ -683,11 +791,25 @@ function Dentro({
           alVolver={() => setVista('inicio')}
         />
       ) : vista === 'historial' ? (
-        <Historial t={t} idioma={idioma} dinero={dinero} alCambiar={() => void recargar()} />
+        <Historial
+          t={t}
+          idioma={idioma}
+          dinero={dinero}
+          alCambiar={() => void recargar()}
+          conQuien={!op}
+        />
+      ) : vista === 'operaciones' && !op ? (
+        <PestanaOperaciones idioma={idioma} />
+      ) : vista === 'perfil' && op ? (
+        <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
         <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+      ) : vista === 'caja' && op ? (
+        <CajaOperador idioma={idioma} pagoMovil={yo.pais === 'VE'} />
       ) : vista === 'caja' ? (
         <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
+      ) : op ? (
+        <AyudaOperador idioma={idioma} />
       ) : (
         <Ayuda t={t} idioma={idioma} />
       )}
@@ -1494,15 +1616,20 @@ function Historial({
   idioma,
   dinero,
   alCambiar,
+  conQuien,
 }: {
   t: T;
   idioma: Idioma;
   dinero: (c: number) => string;
   alCambiar: () => void;
+  /** C-GERENTE-OPERACIONES: el Gerente ve quién hizo cada cosa (el otro solo ve lo suyo). */
+  conQuien: boolean;
 }) {
   const [filas, setFilas] = useState<Movimiento[] | null>(null);
   const [error, setError] = useState('');
   const tc = textosCaja(idioma);
+  const to = textosOperaciones(idioma);
+  const quien = (m: Movimiento) => (m.hechoPor ? to.deOperaciones(m.hechoPor) : to.tu);
   const cargar = useCallback(() => {
     pedir<{ historial: Movimiento[] }>('GET', '/datos/agent/history')
       .then((r) => setFilas(r.historial))
@@ -1514,10 +1641,17 @@ function Historial({
   const nombre = (m: Movimiento) =>
     m.tipo === 'venta_anulada'
       ? `${t.tipos.venta ?? ''} · ${tc.anulada}`
-      : (t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ?? m.concepto);
-  // Lo que sale del fondo (un pago) va con signo menos; lo que entra, sin signo.
+      : (t.tipos[m.tipo === 'pago' || m.tipo === 'venta' ? m.tipo : m.concepto] ??
+        to.tipos[m.concepto] ??
+        m.concepto);
+  // Lo que sale (un pago o un retiro) va con signo menos; lo que entra, sin signo. Registrar y
+  // verificar no mueven dinero: sin monto.
   const monto = (m: Movimiento) =>
-    m.tipo === 'pago' ? `−${dinero(m.monto)}` : dinero(Math.abs(m.monto));
+    m.concepto === 'firma_registro' || m.concepto === 'firma_verificacion'
+      ? ''
+      : m.tipo === 'pago' || m.tipo === 'retiro'
+        ? `−${dinero(m.monto)}`
+        : dinero(Math.abs(m.monto));
   return (
     <section data-testid="agente-historial">
       <h1>{t.historial}</h1>
@@ -1539,6 +1673,7 @@ function Historial({
                 <th>{t.conductor}</th>
                 <th>{t.monto}</th>
                 <th>{t.recibo}</th>
+                {conQuien ? <th>{to.hechoPor}</th> : null}
                 <th aria-label={tc.anular} />
               </tr>
             </thead>
@@ -1550,6 +1685,7 @@ function Historial({
                   <td>{m.conductor}</td>
                   <td>{monto(m)}</td>
                   <td>{m.numero}</td>
+                  {conQuien ? <td data-testid="agente-historial-quien">{quien(m)}</td> : null}
                   <td>
                     {m.anulable && m.ventaId ? (
                       <AnularVenta

@@ -191,7 +191,6 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
     // inglés no enseña el cobro contra entrega (allá no existe): dice que no se usa y muestra la
     // recarga con tarjeta y la parada sin nada que cobrar, con capturas de Novi.
     const { paises, ...resto } = TEXTOS_FLEX.en;
-    const flexEs = readdirSync(join(PUBLICO, 'flex'));
     const ingles = JSON.stringify(resto).toLowerCase();
     for (const ajeno of [...AJENO_EN_INGLES, 'caracas', 'bcv', 'cédula', 'national id'])
       expect(ingles, `flex: ${ajeno}`).not.toContain(ajeno);
@@ -213,8 +212,9 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
     // El español sigue enseñando el cobro contra entrega de Venezuela, con sus capturas.
     expect(TEXTOS_FLEX.es.cobro.img2).toBe('driver-cobrar');
     expect(TEXTOS_FLEX.es.cobro.texto).toMatch(/En Venezuela el cliente paga al recibir/);
-    expect(flexEs).toContain('panel-caja-es.webp');
-    expect(flexEs).toContain('driver-cobrar-es.webp');
+    // C-PAQUETE-DIETA (10 dic): esas dos salen de la carpeta de las guías, ya no copiadas.
+    for (const n of ['panel-caja', 'driver-cobrar'])
+      expect(existsSync(join(PUBLICO, imgFlex(n, 'es'))), n).toBe(true);
     // …y esas no existen en inglés en la carpeta de la web: nadie las puede volver a enlazar.
     const flex = readdirSync(join(PUBLICO, 'flex'));
     for (const vieja of [
@@ -225,6 +225,9 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
       'panel-retiro',
     ])
       expect(flex, vieja).not.toContain(`${vieja}-en.webp`);
+    // C-PAQUETE-DIETA (9 dic 2026): ni en español las que la página de Flex no enseña (viven en Docs).
+    for (const sobra of ['panel-cobro-envio', 'panel-etiqueta-cobro', 'panel-retiro'])
+      expect(flex, sobra).not.toContain(`${sobra}-es.webp`);
     // Cada imagen que la página de Flex muestra en inglés existe.
     const en = TEXTOS_FLEX.en;
     for (const n of [

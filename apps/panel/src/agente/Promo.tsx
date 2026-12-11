@@ -9,7 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { Campo } from '../panel/CampoClave';
-import { api, pedir } from '../panel/api';
+import { pedir, subirFotoAgente } from './zonaPanel';
 import { CampoPin, textosCaja } from './Caja';
 import { TEXTOS_AGENTE } from './textos';
 import { TEXTOS_PROMO } from './textosPromo';
@@ -77,10 +77,13 @@ export function TarjetaPromo({
   idioma,
   promo,
   alDar,
+  sinEntrega = false,
 }: {
   idioma: Idioma;
   promo: EstadoPromo | null;
   alDar: () => void;
+  /** C-GERENTE-OPERACIONES: el Gerente de Operaciones no ve nada de la entrega del Gerente. */
+  sinEntrega?: boolean;
 }) {
   const t = enIdioma(TEXTOS_PROMO, idioma);
   if (!promo) return null;
@@ -94,7 +97,7 @@ export function TarjetaPromo({
         <strong data-testid="agente-promo-disponible">
           {formatearMonto(promo.disponible, promo.moneda, idioma)}
         </strong>
-        <small>{t.tarjetaAyuda}</small>
+        <small>{sinEntrega ? t.tarjetaAyudaOperaciones : t.tarjetaAyuda}</small>
       </div>
       <button
         type="button"
@@ -170,7 +173,7 @@ export function DarPromo({
     setError('');
     setSubiendo(true);
     try {
-      const r = await api.subirFotoCon<{ prueba: string }>(archivo, '/datos/agent/promo/proof');
+      const r = await subirFotoAgente<{ prueba: string }>(archivo, '/datos/agent/promo/proof');
       setFoto(r.prueba);
     } catch (x) {
       setError(mensaje(x));

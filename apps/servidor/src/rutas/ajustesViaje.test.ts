@@ -71,11 +71,14 @@ describe('interruptores de Moto por ciudad (C-MOTO-CIUDAD)', () => {
     expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(400);
   });
 
-  it('con «nunca», el pasajero no ve código y el viaje empieza sin pedirlo', async () => {
+  // C-PIN-MATA-MAPA (8 dic 2026): el pasajero ve su PIN también con «nunca» (no se le pide cerca del
+  // punto, pero con él el conductor empieza si no lo dejan entrar hasta el punto del mapa).
+  it('con «nunca», el viaje empieza sin pedir código (el pasajero igual ve su PIN)', async () => {
     const v = await preparar({ pin: 'nunca', selfieCasco: false });
-    expect(
-      (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token)).datos.viaje.pin,
-    ).toBeNull();
+    const visto = (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token))
+      .datos.viaje;
+    expect(visto.pin).toMatch(/^\d{4}$/);
+    expect(visto.pinRequerido).toBe(false);
     expect(await v.cond.paso(v.id, 'aceptar')).toBe(200);
     const actual = (
       await v.m.llamar('GET', '/datos/conductor/operaciones/actual', undefined, v.cond.token)

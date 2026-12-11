@@ -197,7 +197,7 @@ const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la pe
 export function regaloDeBienvenidaHoy(
   ahora: Date = new Date(),
   fin: string | null = FIN_BONO_BIENVENIDA_SQL,
-  /** C-BIENVENIDA-CIUDAD-REABIERTA: las ciudades que volvieron a abrir su regalo después del corte. */
+  /** C-CAMILA-REGALO-CLIENTE: las ciudades con la bienvenida encendida (solo cuenta sin corte vigente). */
   abiertas: readonly string[] = [],
 ): string {
   if (!fin)

@@ -38,6 +38,8 @@ export const PEDIDOS = {
   aliados: `a charming modern small local storefront facade with a red awning, a display window with bread, fruit and groceries, a potted plant by the glass door, miniature diorama style but realistic materials, three-quarter view, blank sign without letters. ${FOTO}`,
   comida: `a whole fresh pepperoni pizza with melted mozzarella on a wooden board with one slice pulled out with stretching cheese, appetizing. ${FOTO}`,
   mercado: `a red plastic grocery shopping basket with handles filled with fresh fruit, vegetables, a baguette, a carton of eggs and a bottle of milk with blank label, generic unbranded. ${FOTO}`,
+  // C-ANUNCIO-FLOTA-PESADA (9 dic 2026): la foto del anuncio interno «flota pesada desde el 15 de enero».
+  'camion-mudanza': `a medium-duty white box moving truck with a tall closed cargo box and a rear roll-up door, cab-over style work truck common in Latin America, three-quarter front view facing left, clean and new, realistic proportions, unbranded generic truck without any badge, emblem or lettering, blank license plate. ${FOTO}`,
   'icono-moto': `a modern 150cc naked street commuter motorcycle, glossy red fuel tank and red body panels with black engine and black seat, round headlight, alloy wheels, rear grab rail, sturdy realistic motorcycle taxi, unbranded. ${ICONO}`,
 };
 

@@ -147,6 +147,14 @@ export const TEXTOS_VIAJE = {
       destinoCambiadoAntes: 'Antes',
       destinoCambiadoPrecio: 'Precio nuevo del viaje',
       destinoCambiadoEntendido: 'Entendido',
+      // C-MOVER-RECOGIDA
+      recogidaCambiadaTitulo: 'Tu pasajero movió el punto de recogida',
+      recogidaCambiadaNueva: 'Recogida nueva',
+      recogidaCambiadaAntes: 'Antes',
+      recogidaCambiadaMapa: 'Tu mapa y «Navegar» ya van al punto nuevo.',
+      recogidaCambiadaEntendido: 'Entendido',
+      llamarPasajero: 'Llamar al pasajero',
+      llamando: 'Te estamos llamando para conectarte.',
       soltar: 'Soltar el viaje',
       esperaGratis: 'Espera gratis',
       esperaTerminada: 'La espera gratis terminó',
@@ -156,6 +164,11 @@ export const TEXTOS_VIAJE = {
       codigo: 'Código del pasajero',
       codigoAyuda: 'Pídele a tu pasajero el código de 4 dígitos que ve en su app.',
       intentos: 'intentos',
+      // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto, el PIN del pasajero basta para empezar.
+      pinLejosTitulo: '¿Ya estás con el pasajero? Pídele su PIN',
+      pinLejosAyuda:
+        'Si no te dejan entrar (universidad, residencia o conjunto), espera en la entrada. Con su PIN empiezas desde donde están.',
+      pinLejosBoton: '¿Ya estás con el pasajero? Empieza con su PIN',
       // C-CODIGO-A-LA-VISTA (24 nov 2026).
       avisoCodigo: 'Pídele el código al pasajero',
       avisoCodigoEntrega: 'Pídele el código de entrega',
@@ -382,6 +395,14 @@ export const TEXTOS_VIAJE = {
       destinoCambiadoAntes: 'Before',
       destinoCambiadoPrecio: 'New ride price',
       destinoCambiadoEntendido: 'Got it',
+      // C-MOVER-RECOGIDA
+      recogidaCambiadaTitulo: 'Your rider moved the pickup point',
+      recogidaCambiadaNueva: 'New pickup',
+      recogidaCambiadaAntes: 'Before',
+      recogidaCambiadaMapa: 'Your map and “Navigate” already go to the new point.',
+      recogidaCambiadaEntendido: 'Got it',
+      llamarPasajero: 'Call the rider',
+      llamando: 'We’re calling you to connect the call.',
       soltar: 'Unassign this ride',
       esperaGratis: 'Free waiting time',
       esperaTerminada: 'Free waiting time is over',
@@ -391,6 +412,11 @@ export const TEXTOS_VIAJE = {
       codigo: 'Rider’s code',
       codigoAyuda: 'Ask your rider for the 4-digit code shown in their app.',
       intentos: 'attempts left',
+      // C-PIN-MATA-MAPA (8 dic 2026).
+      pinLejosTitulo: 'Already with your rider? Ask for their PIN',
+      pinLejosAyuda:
+        'If you can’t get in (campus, dorm or gated community), wait at the entrance. With their PIN you start from where you are.',
+      pinLejosBoton: 'Already with your rider? Start with their PIN',
       // C-CODIGO-A-LA-VISTA (24 nov 2026).
       avisoCodigo: 'Ask your rider for their code',
       avisoCodigoEntrega: 'Ask for the delivery code',

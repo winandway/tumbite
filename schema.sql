@@ -1072,8 +1072,9 @@ CREATE INDEX IF NOT EXISTS opciones_grupo ON opciones(grupo_id, orden);
 
 -- Últimas ubicaciones del repartidor (con la precisión que reporta el celular): para decir «llegó»
 -- hacen falta dos lecturas coherentes y precisas, no una sola. Se limpian solas (2 minutos).
+-- C-UBICACIONES-SIN-AUTOINCREMENTO: sin AUTOINCREMENT (cada punto escribía también sqlite_sequence).
 CREATE TABLE IF NOT EXISTS ubicaciones_recientes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id INTEGER PRIMARY KEY,
   usuario_id TEXT NOT NULL REFERENCES usuarios(id),
   lat REAL NOT NULL,
   lng REAL NOT NULL,
@@ -3825,6 +3826,64 @@ CREATE TABLE IF NOT EXISTS cambios_viaje (
 );
 CREATE INDEX IF NOT EXISTS cambios_viaje_operacion ON cambios_viaje(operacion_id);
 
+-- C-MOVER-RECOGIDA (9 dic 2026): cada «Llamar» del viaje (número oculto), para auditar el viaje.
+CREATE TABLE IF NOT EXISTS llamadas_viaje (
+  id TEXT PRIMARY KEY,
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id),
+  de_usuario TEXT NOT NULL REFERENCES usuarios(id),
+  de_rol TEXT NOT NULL CHECK (de_rol IN ('cliente', 'conductor')),
+  estado TEXT NOT NULL,
+  estado_viaje TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS llamadas_viaje_operacion ON llamadas_viaje(operacion_id);
+
+-- C-PIN-MATA-MAPA (8 dic 2026, orden de Richard, todos los países): dónde empezó de verdad un viaje
+-- de pasajeros y a qué distancia del punto marcado. Con el PIN correcto del pasajero el viaje
+-- empieza a cualquier distancia (el PIN prueba que el conductor está con la persona correcta). Si
+-- empieza a más de 1 km, el precio se recalcula desde el punto real con la tarifa del viaje y el
+-- pasajero lo acepta en su app antes de empezar (precio_estado). Una fila por viaje.
+CREATE TABLE IF NOT EXISTS inicios_viaje (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  lat REAL,
+  lng REAL,
+  distancia_recogida_m INTEGER,
+  con_pin INTEGER NOT NULL DEFAULT 0,
+  precio_estado TEXT CHECK (precio_estado IN ('pendiente', 'aceptado', 'rechazado')),
+  propuesta_lat REAL,
+  propuesta_lng REAL,
+  propuesta_distancia_m INTEGER,
+  total_antes INTEGER,
+  total_nuevo INTEGER,
+  desglose_json TEXT,
+  ruta_distancia_m INTEGER,
+  ruta_duracion_s INTEGER,
+  ruta_fuente TEXT,
+  iniciado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, todos los países): «Llegué» se puede tocar aunque el
+-- GPS diga que el conductor está lejos del punto (un GPS del pasajero metido en un monte, un campus).
+-- Aquí queda dónde lo tocó y a qué distancia. Si fue a más de 300 m y el viaje NO empieza con el
+-- PIN, el cobro por cancelación o «no se presentó» no sale solo: queda aquí para revisión del equipo
+-- (cargo_estado 'revision'). Una fila por viaje.
+CREATE TABLE IF NOT EXISTS llegadas_viaje (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  lat REAL,
+  lng REAL,
+  distancia_m INTEGER,
+  precision_m INTEGER,
+  lejos INTEGER NOT NULL DEFAULT 0,
+  cargo_motivo TEXT CHECK (cargo_motivo IN ('cancelacion', 'no_se_presento')),
+  cargo_monto INTEGER,
+  cargo_moneda TEXT,
+  cargo_estado TEXT CHECK (cargo_estado IN ('revision', 'cobrado', 'perdonado')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-CARRO-DINAMICA (14 nov 2026, todos los países): el multiplicador de la tarifa dinámica de un
 -- servicio en una ciudad. UNA fila por servicio y ciudad; el reloj la escribe SOLO cuando el
 -- multiplicador cambia (nunca por mirar), y el equipo puede fijarla a mano por un rato o apagarla.
@@ -5729,7 +5788,10 @@ CREATE TABLE IF NOT EXISTS agentes_sesiones (
   codigo_intentos INTEGER NOT NULL DEFAULT 0,
   creada_en TEXT NOT NULL DEFAULT (datetime('now')),
   vista_en TEXT NOT NULL DEFAULT (datetime('now')),
-  expira_en TEXT NOT NULL
+  expira_en TEXT NOT NULL,
+  -- C-GERENTE-OPERACIONES (8 dic 2026): la sesión es de un Gerente de Operaciones de ese Gerente
+  -- (sin valor = la del propio Gerente de Zona).
+  operador_id TEXT
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS agentes_sesiones_agente ON agentes_sesiones(agente_id);
 
@@ -5815,6 +5877,88 @@ CREATE TABLE IF NOT EXISTS promo_gerente_libro (
 );
 CREATE INDEX IF NOT EXISTS promo_gerente_libro_agente ON promo_gerente_libro(agente_id, creado_en);
 CREATE INDEX IF NOT EXISTS promo_gerente_libro_persona ON promo_gerente_libro(persona_id, creado_en);
+
+-- C-GERENTE-OPERACIONES (8 dic 2026, orden de Richard) — todos los países. El Gerente de Operaciones
+-- trabaja para un Gerente de Zona y opera su zona con sus mismas herramientas, pero nunca ve el dinero
+-- del Gerente (ganancias, comisiones, deuda con Divoox, entrega semanal). Entra con su propio celular,
+-- código por WhatsApp y su propio PIN. No tiene código de equipo propio. `parte_bp`: su parte de las
+-- ganancias semanales del Gerente en puntos básicos (1000 = 10 %); la paga el Gerente de su bolsillo.
+-- Topes diarios opcionales (sin valor = sin tope propio). Quitar no borra: estado 'quitado'.
+CREATE TABLE IF NOT EXISTS gerentes_operaciones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  idioma TEXT NOT NULL DEFAULT 'es',
+  parte_bp INTEGER NOT NULL DEFAULT 0 CHECK (parte_bp BETWEEN 0 AND 5000),
+  tope_venta_dia INTEGER CHECK (tope_venta_dia IS NULL OR tope_venta_dia > 0),
+  tope_pago_dia INTEGER CHECK (tope_pago_dia IS NULL OR tope_pago_dia > 0),
+  estado TEXT NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'pausado', 'quitado')),
+  pin_hash TEXT,
+  pin_fallidos INTEGER NOT NULL DEFAULT 0,
+  bloqueado_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cambiado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS gerentes_operaciones_agente ON gerentes_operaciones(agente_id, estado);
+
+-- La firma de cada movimiento del panel del Gerente: quién lo hizo (`operador_id` sin valor = el propio
+-- Gerente de Zona). `efectivo`: lo que cambia el efectivo en mano de esa persona (+ venta en efectivo,
+-- − pago en efectivo, − entrega al Gerente, + efectivo que el Gerente le da). Solo crece.
+CREATE TABLE IF NOT EXISTS operaciones_firmas (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  operador_id TEXT,
+  tipo TEXT NOT NULL CHECK (tipo IN ('venta', 'venta_comercio', 'pago', 'retiro', 'promo', 'registro', 'verificacion', 'anulacion', 'entrega', 'adelanto')),
+  objeto TEXT NOT NULL DEFAULT '',
+  persona TEXT NOT NULL DEFAULT '',
+  monto INTEGER NOT NULL DEFAULT 0,
+  efectivo INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS operaciones_firmas_agente ON operaciones_firmas(agente_id, creado_en);
+CREATE INDEX IF NOT EXISTS operaciones_firmas_operador ON operaciones_firmas(operador_id, creado_en);
+CREATE INDEX IF NOT EXISTS operaciones_firmas_objeto ON operaciones_firmas(objeto);
+
+-- C-GERENTE-OPERACIONES (8 dic 2026): cuándo entra y sale cada Gerente de Operaciones. Una fila por
+-- sesión: la entrada, su último uso (se toca cada cinco minutos como mucho) y la salida con su motivo
+-- (salió, otro aparato, pausado, quitado, PIN nuevo, celular cambiado). Sin salida y con uso reciente
+-- = conectado ahora. Solo lo ve su Gerente de Zona.
+CREATE TABLE IF NOT EXISTS operaciones_conexiones (
+  id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  operador_id TEXT NOT NULL,
+  entrada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now')),
+  salida_en TEXT,
+  motivo TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS operaciones_conexiones_operador ON operaciones_conexiones(operador_id, entrada_en);
+
+-- C-OPERACIONES-PERFIL (8 dic 2026, Richard): el alta pide solo nombre, WhatsApp y ciudad; lo demás lo
+-- llena el Gerente de Operaciones en «Mi perfil»: su foto, la foto de su cédula y de su RIF (claves del
+-- almacén, privadas), correo, dirección donde atiende con su punto, horario y su pago móvil para cobrar
+-- el saldo que vende (banco, teléfono afiliado, cédula y titular). Nada bloquea entrar ni trabajar; sin
+-- pago móvil (donde el país lo usa) no vende saldo. Una fila por persona.
+CREATE TABLE IF NOT EXISTS operaciones_perfil (
+  operador_id TEXT PRIMARY KEY,
+  agente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  foto TEXT,
+  cedula_foto TEXT,
+  rif_foto TEXT,
+  correo TEXT,
+  direccion TEXT,
+  lat REAL,
+  lng REAL,
+  horario TEXT,
+  pm_banco TEXT,
+  pm_telefono TEXT,
+  pm_documento TEXT,
+  pm_titular TEXT,
+  actualizado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS operaciones_perfil_agente ON operaciones_perfil(agente_id);
 
 -- El servicio se enciende por ciudad (apagado de fábrica). Mínimo del cobro y tope diario por conductor.
 CREATE TABLE IF NOT EXISTS agentes_ciudad (
@@ -6797,7 +6941,10 @@ CREATE TABLE IF NOT EXISTS gerentes_zona (
   acuerdo_aceptado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_activa ON gerentes_zona(usuario_id) WHERE fin_en IS NULL;
+-- C-GERENTE-DOS-ZONAS (8 dic 2026, Richard: el Gerente de Valencia dirige también Maracay): una persona
+-- puede tener un cargo activo POR ZONA (antes, uno solo en total). El índice viejo
+-- `gerentes_zona_persona_activa` lo retira la migración de arranque (indicesRetirados.ts).
+CREATE UNIQUE INDEX IF NOT EXISTS gerentes_zona_persona_zona_activa ON gerentes_zona(usuario_id, zona_id) WHERE fin_en IS NULL;
 -- C-VARIOS-GERENTES (30 nov 2026): una zona puede tener varios Gerentes de Zona. El índice único
 -- `gerentes_zona_zona_activa` se quitó (en producción, con DROP INDEX aparte; ver CANDADOS.md).
 CREATE INDEX IF NOT EXISTS gerentes_zona_zona ON gerentes_zona(zona_id) WHERE fin_en IS NULL;
@@ -7084,6 +7231,26 @@ CREATE TABLE IF NOT EXISTS conductor_desconexiones (
   en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS conductor_desconexiones_conductor ON conductor_desconexiones(conductor_id, en);
+
+-- C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana: los conductores se desconectaban solos
+-- y nadie sabía por qué). Cada desconexión, y cada aviso «¿Sigues conectado?» que la precede, queda
+-- con su motivo, su origen (servidor, app, el conductor o el equipo) y la versión de la app que tenía.
+-- Lo leen el superadmin y el Gerente de Zona (lectura por índice; mirar no escribe).
+CREATE TABLE IF NOT EXISTS historial_conexion (
+  id INTEGER PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  evento TEXT NOT NULL CHECK (evento IN ('aviso_senal', 'desconectado')),
+  motivo TEXT NOT NULL,
+  origen TEXT NOT NULL CHECK (origen IN ('servidor', 'app', 'conductor', 'equipo')),
+  plataforma TEXT,
+  version TEXT,
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS historial_conexion_conductor ON historial_conexion(conductor_id, en);
+CREATE INDEX IF NOT EXISTS historial_conexion_zona ON historial_conexion(zona_id, en);
+-- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
+-- bloque solo lleva tablas e índices.
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

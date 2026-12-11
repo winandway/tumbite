@@ -82,7 +82,7 @@ const T = {
     cargoAyudante:
       'Por ayudante: monto fijo por cada ayudante, que es del conductor (vacío o 0 = sin ayudantes)',
     malFactorCarga: 'Los factores de los vehículos de carga van de 1 a 6 (o déjalos vacíos).',
-    valorMaximo: 'Envíos: valor máximo declarado de un paquete (vacío = 100)',
+    valorMaximo: 'Envíos y Carga: valor máximo declarado (vacío = 100 en Envíos y 2.000 en Carga)',
     // C-DESTINO-EN-EL-PAIS: el destino puede estar en cualquier punto del país.
     kmMaximo:
       'Distancia máxima de un viaje, en km (vacío = 1500; el destino puede estar en todo el país)',
@@ -166,7 +166,8 @@ const T = {
     cargoAyudante:
       'Per helper: fixed amount for each helper, which goes to the driver (empty or 0 = no helpers)',
     malFactorCarga: 'Cargo vehicle multipliers go from 1 to 6 (or leave them empty).',
-    valorMaximo: 'Delivery: maximum declared value of a package (empty = 100)',
+    valorMaximo:
+      'Delivery and Cargo: maximum declared value (empty = 100 for Delivery, 2,000 for Cargo)',
     kmMaximo:
       'Maximum trip distance, in km (empty = 1500; the drop-off can be anywhere in the country)',
     umbralZona:

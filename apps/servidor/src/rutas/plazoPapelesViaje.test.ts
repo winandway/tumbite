@@ -37,7 +37,7 @@ async function nuevoEnCaracas() {
       await e.m.llamar(
         'PUT',
         `/datos/admin/regalo-conductor-nuevo/${CCS.id}`,
-        { monto: 300, presupuesto: 3000, activo: true },
+        { motivo: 'Prueba firmada por el dueño', monto: 300, presupuesto: 3000, activo: true },
         e.admin.token,
       )
     ).estado,

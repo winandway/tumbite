@@ -9,6 +9,7 @@ import {
   ErrorApi,
   type Idioma,
   type DestinoCambiado,
+  type RecogidaCambiada,
   type MontoEnMano as Monto,
   type Referencia,
   enIdioma,
@@ -64,6 +65,7 @@ import {
   textosActivoDe,
 } from './carga';
 import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
+import { AvisoRecogidaCambiada } from './AvisoRecogidaCambiada';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar } from '@tumbite/movil';
@@ -144,6 +146,9 @@ export type ViajeConductor = {
   espera_parada_gratis_s?: number;
   /** C-CAMBIAR-DESTINO: el último cambio de destino que hizo el pasajero (la franja del aviso). */
   destino_cambiado?: DestinoCambiado | null;
+  /** C-MOVER-RECOGIDA: el último cambio de recogida del pasajero y si hay «Llamar» (número oculto). */
+  recogida_cambiada?: RecogidaCambiada | null;
+  llamada_oculta?: boolean;
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
@@ -230,6 +235,8 @@ export function ViajeActivo({
   const t = textosActivoDe(textos, viaje.servicio_id);
   const [pin, setPin] = useState('');
   const [cascoMarcado, setCasco] = useState(false);
+  // C-MOVER-RECOGIDA: lo que respondió «Llamar al pasajero».
+  const [avisoLlamada, setAvisoLlamada] = useState('');
   // C-CARRO-PRUEBAS / C-ENVIOS: el casco del pasajero solo se confirma en Moto.
   const enMoto = viaje.servicio_id === 'moto' || !viaje.servicio_id;
   const esEnvio = esServicioConEnvio(viaje.servicio_id);
@@ -299,6 +306,12 @@ export function ViajeActivo({
   const casco = cascoMarcado || !enMoto;
   // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, no se pide.
   const conCodigo = viaje.pin_requerido !== 0;
+  // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto (un campus o una residencia que no deja entrar),
+  // el PIN del pasajero basta para empezar; el mapa ya no bloquea. Se abre con el botón o cuando el
+  // servidor dice que está lejos. Los envíos no: llevan la foto del paquete al recoger.
+  const [conPinLejos, setConPinLejos] = useState(false);
+  const pinLejos = conPinLejos && !esEnvio;
+  const pidePin = conCodigo || pinLejos;
   const [error, setError] = useState('');
   // C-VIAJE-PARADAS: «Saltar parada» pide un segundo toque.
   const [saltar, setSaltar] = useState(false);
@@ -434,6 +447,7 @@ export function ViajeActivo({
           setPreguntaBajoAntes(true);
           return;
         }
+        if (x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR') setConPinLejos(true);
         setError(x instanceof ErrorApi ? x.message : String(x));
         // C-CODIGO-A-LA-VISTA: tras un código equivocado se relee el viaje (los intentos que quedan).
         if (!final) alCambiar();
@@ -649,10 +663,17 @@ export function ViajeActivo({
         />
         <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
         {/* C-CODIGO-A-LA-VISTA: el código se pide arriba, sin bajar, con los intentos que quedan. */}
-        {viaje.estado === 'conductor_llego' && conCodigo ? (
+        {(viaje.estado === 'conductor_llego' && pidePin) ||
+        (viaje.estado === 'asignado' && pinLejos) ? (
           <CodigoALaVistaDriver
-            titulo={tercero ? tt.pideCodigo(tercero.nombre) : t.avisoCodigo}
-            ayuda={t.codigoAyuda}
+            titulo={
+              pinLejos && (viaje.estado === 'asignado' || !conCodigo)
+                ? t.pinLejosTitulo
+                : tercero
+                  ? tt.pideCodigo(tercero.nombre)
+                  : t.avisoCodigo
+            }
+            ayuda={pinLejos ? t.pinLejosAyuda : t.codigoAyuda}
             error={error || null}
             intentos={
               error || viaje.intentos_pin_quedan < INTENTOS_PIN_DE_FABRICA
@@ -692,6 +713,35 @@ export function ViajeActivo({
               style={[estiloCasillaCodigo, { fontSize: 24 }]}
             />
           </CodigoALaVistaDriver>
+        ) : null}
+        {/* C-MOVER-RECOGIDA: el pasajero movió la recogida; el mapa, «Navegar» y «Llegué» ya van al
+            punto nuevo. Solo mientras va a buscarlo. */}
+        {viaje.estado === 'asignado' ? (
+          <AvisoRecogidaCambiada cambio={viaje.recogida_cambiada} idioma={idioma} />
+        ) : null}
+        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto; la llamada queda en el viaje. */}
+        {viaje.llamada_oculta ? (
+          <View style={{ gap: 4 }}>
+            <Boton
+              texto={t.llamarPasajero}
+              secundario
+              testID="viaje-llamar-pasajero"
+              alTocar={() => {
+                setAvisoLlamada('');
+                void api
+                  .pedir('POST', `/datos/viajes/${viaje.id}/llamar`, {})
+                  .then(() => setAvisoLlamada(t.llamando))
+                  .catch((x: unknown) =>
+                    setAvisoLlamada(x instanceof Error ? x.message : String(x)),
+                  );
+              }}
+            />
+            {avisoLlamada ? (
+              <Text accessibilityRole="alert" style={{ color: '#666B73', fontWeight: '700' }}>
+                {avisoLlamada}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
         {/* C-CAMBIAR-DESTINO: el pasajero cambió el destino; el mapa y «Navegar» ya van al nuevo. */}
         {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
@@ -927,21 +977,73 @@ export function ViajeActivo({
             secundario
           />
         ) : null}
+        {viaje.estado === 'asignado' && pinLejos && enMoto ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Switch
+              value={cascoMarcado}
+              onValueChange={setCasco}
+              accessibilityLabel={t.casco}
+              testID="viaje-casco-pin"
+            />
+            <Text style={{ flex: 1, color: C.secundario, fontWeight: '700' }}>{t.casco}</Text>
+          </View>
+        ) : null}
         {viaje.estado === 'asignado' ? (
           <>
-            {/* C-PASOS-DESLIZANDO: «Llegué» se desliza (como Uber Driver): un toque no lo marca. */}
-            <AccionFija testID="accion-fija-viaje-llegue">
-              <Deslizador
-                variante="accion"
-                tono={esEnvio ? 'logistica' : 'neutro'}
-                testID="viaje-llegue"
-                texto={t.deslizarLlegue}
-                accionLector={t.llegue}
-                ocupado={enviando}
-                confirmar={t.confirmarLlegue}
-                alConfirmar={() => paso('llegue')}
-              />
-            </AccionFija>
+            {pinLejos ? (
+              // C-PIN-MATA-MAPA: con el PIN del pasajero empieza desde donde están (sin «Llegué»).
+              casco && pin.length === 4 && pagoListoTercero ? (
+                <AccionFija testID="accion-fija-viaje-iniciar-pin">
+                  <Deslizador
+                    variante="accion"
+                    tono="neutro"
+                    testID="viaje-iniciar-pin"
+                    texto={t.deslizarIniciar}
+                    accionLector={t.iniciar}
+                    ocupado={enviando}
+                    confirmar={t.confirmarIniciar}
+                    alConfirmar={() =>
+                      paso('iniciar', {
+                        pin,
+                        ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
+                      })
+                    }
+                  />
+                </AccionFija>
+              ) : null
+            ) : (
+              // C-PASOS-DESLIZANDO: «Llegué» se desliza (como Uber Driver): un toque no lo marca.
+              <AccionFija testID="accion-fija-viaje-llegue">
+                <Deslizador
+                  variante="accion"
+                  tono={esEnvio ? 'logistica' : 'neutro'}
+                  testID="viaje-llegue"
+                  texto={t.deslizarLlegue}
+                  accionLector={t.llegue}
+                  ocupado={enviando}
+                  confirmar={t.confirmarLlegue}
+                  alConfirmar={() => paso('llegue')}
+                />
+              </AccionFija>
+            )}
+            {!esEnvio && !pinLejos ? (
+              <Pressable
+                onPress={() => setConPinLejos(true)}
+                accessibilityRole="button"
+                testID="viaje-empezar-con-pin"
+              >
+                <Text
+                  style={{
+                    textAlign: 'center',
+                    color: C.secundario,
+                    fontWeight: '700',
+                    padding: 8,
+                  }}
+                >
+                  {t.pinLejosBoton}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => void paso('liberar', { motivo: 'conductor_suelta' })}
               accessibilityRole="button"
@@ -982,7 +1084,7 @@ export function ViajeActivo({
                 <Text style={{ color: '#666B73', fontSize: 12 }}>{t.cascoAviso}</Text>
               </>
             ) : null}
-            {casco && (!conCodigo || pin.length === 4) && pagoListoTercero ? (
+            {casco && (!pidePin || pin.length === 4) && pagoListoTercero ? (
               // C-PASOS-DESLIZANDO: iniciar el viaje (o «recogí el paquete») se desliza.
               <AccionFija testID="accion-fija-viaje-iniciar">
                 <Deslizador
@@ -995,7 +1097,7 @@ export function ViajeActivo({
                   confirmar={t.confirmarIniciar}
                   alConfirmar={() =>
                     paso('iniciar', {
-                      ...(conCodigo ? { pin } : {}),
+                      ...(pidePin ? { pin } : {}),
                       ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
                     })
                   }

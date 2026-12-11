@@ -10,14 +10,18 @@ import type { Env } from './env';
  *
  * Solo escribe lo que falta (INSERT OR IGNORE): una ciudad que ya existía, o un regalo que el equipo ya
  * configuró o apagó a propósito, nunca se toca. Se llama SOLO cuando la ciudad acaba de crearse.
+ *
+ * C-REGALOS-TOPE-ZONA (9 dic 2026): desde la bola de nieve de Guayana, los tres regalos nacen
+ * PREPARADOS PERO APAGADOS, y entre los tres caben en el tope de la zona (100 USD de presupuesto y
+ * 25 USD al día). Los enciende solo el dueño, con su firma y su motivo (`topeRegalosZona.ts`).
  */
 export const REGALOS_DE_FABRICA = {
   /** 5 US$ en centavos, 30 días de vigencia. */
   monto: 500,
   vigenciaDias: 30,
-  cliente: { presupuesto: 30000, topeDiario: 5000 },
-  conductor: { presupuesto: 30000, topeDiario: 5000 },
-  negocio: { presupuesto: 10000, topeDiario: 2500 },
+  cliente: { presupuesto: 4000, topeDiario: 1000 },
+  conductor: { presupuesto: 4000, topeDiario: 1000 },
+  negocio: { presupuesto: 2000, topeDiario: 500 },
 } as const;
 
 export async function encenderRegalosDeFabrica(
@@ -38,7 +42,7 @@ export async function encenderRegalosDeFabrica(
       .prepare(
         `INSERT OR IGNORE INTO saldo_reglas_regalo (id, tipo, zona_id, monto, moneda, vigencia_dias, encendida,
                                                     presupuesto, tope_diario, actualizado_por)
-         VALUES (?1, 'bienvenida', ?2, ?3, '${MONEDA_SALDO_DIVOOX}', ?4, 1, ?5, ?6, ?7)`,
+         VALUES (?1, 'bienvenida', ?2, ?3, '${MONEDA_SALDO_DIVOOX}', ?4, 0, ?5, ?6, ?7)`,
       )
       .bind(
         `bienvenida:${zonaId}`,
@@ -52,8 +56,8 @@ export async function encenderRegalosDeFabrica(
     db
       .prepare(
         `INSERT OR IGNORE INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, actualizado_por,
-                                                       tope_diario, vigencia_dias, encendido_en)
-         VALUES (?, ?, ?, 1, ?, ?, ?, datetime('now'))`,
+                                                       tope_diario, vigencia_dias)
+         VALUES (?, ?, ?, 0, ?, ?, ?)`,
       )
       .bind(
         zonaId,
@@ -66,8 +70,8 @@ export async function encenderRegalosDeFabrica(
     db
       .prepare(
         `INSERT OR IGNORE INTO regalo_comercio_nuevo (zona_id, monto, presupuesto, activo, actualizado_por,
-                                                      tope_diario, vigencia_dias, encendido_en)
-         VALUES (?, ?, ?, 1, ?, ?, ?, datetime('now'))`,
+                                                      tope_diario, vigencia_dias)
+         VALUES (?, ?, ?, 0, ?, ?, ?)`,
       )
       .bind(zonaId, r.monto, r.negocio.presupuesto, autorId, r.negocio.topeDiario, r.vigenciaDias),
   ]);

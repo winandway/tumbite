@@ -105,3 +105,65 @@ export const SQL_ANTES_DEL_FIN = (rol: string, creado: string) => `(
     WHEN 'repartidor' THEN (SELECT NULLIF(TRIM(c.valor), '') FROM config c WHERE c.clave = '${CLAVES_FIN_BONO.conductores}')
     WHEN 'restaurante' THEN (SELECT NULLIF(TRIM(c.valor), '') FROM config c WHERE c.clave = '${CLAVES_FIN_BONO.comercios}')
   END)`;
+
+/**
+ * C-CORTE-BONO-RUTA (9 dic 2026, orden de Richard por Gerencia): el corte de la bienvenida de clientes
+ * y el vencimiento de su saldo se leen y se cambian por una ruta de admin, solo el DUEÑO y con motivo,
+ * nunca con SQL a mano. Cada cambio deja en `auditoria_admin` quién, cuándo (creado_en), el valor de
+ * antes, el de después y el motivo. Valor vacío = sin corte / sin vencimiento.
+ */
+export const CLAVES_CORTE_EDITABLES = {
+  fin_clientes: CLAVES_FIN_BONO.clientes,
+  saldo_vence: 'bono_bienvenida_saldo_vence',
+} as const;
+export type CorteEditable = keyof typeof CLAVES_CORTE_EDITABLES;
+
+export async function leerCortesBono(db: D1Database) {
+  const { results } = await db
+    .prepare('SELECT clave, valor, actualizado_en FROM config WHERE clave IN (?, ?)')
+    .bind(CLAVES_CORTE_EDITABLES.fin_clientes, CLAVES_CORTE_EDITABLES.saldo_vence)
+    .all<{ clave: string; valor: string; actualizado_en: string }>();
+  const de = (clave: string) => results.find((r) => r.clave === clave) ?? null;
+  const fin = de(CLAVES_CORTE_EDITABLES.fin_clientes);
+  const vence = de(CLAVES_CORTE_EDITABLES.saldo_vence);
+  return {
+    finClientes: {
+      valor: fin ? fin.valor : null,
+      // Sin fila rige la fecha de fábrica.
+      efectivo: (await corteBono(db, 'clientes')).fin,
+      actualizadoEn: fin?.actualizado_en ?? null,
+    },
+    saldoVence: { valor: vence ? vence.valor : null, actualizadoEn: vence?.actualizado_en ?? null },
+  };
+}
+
+export async function cambiarCorteBono(
+  db: D1Database,
+  actorId: string,
+  d: { clave: CorteEditable; valor: string; motivo: string },
+) {
+  const clave = CLAVES_CORTE_EDITABLES[d.clave];
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(clave)
+    .first<{ valor: string }>();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor, actualizado_en) VALUES (?1, ?2, datetime('now'))
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = excluded.actualizado_en`,
+      )
+      .bind(clave, d.valor),
+    db
+      .prepare(
+        "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, 'corte_bono', ?, ?, ?)",
+      )
+      .bind(
+        actorId,
+        clave,
+        JSON.stringify({ valor: antes ? antes.valor : null }),
+        JSON.stringify({ valor: d.valor, motivo: d.motivo }),
+      ),
+  ]);
+  return leerCortesBono(db);
+}

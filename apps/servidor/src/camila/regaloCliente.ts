@@ -1,5 +1,5 @@
 import { formatearMonto } from '@tumbite/compartido';
-import { reabiertaTrasCorte, reglaBienvenida } from '../bienvenidaZona';
+import { reglaBienvenida } from '../bienvenidaZona';
 import { corteBono, motivoFinBono } from '../finBono';
 import { huellaTelefono } from '../regalosDivoox';
 import { normalizar } from './conocimiento';
@@ -173,8 +173,17 @@ export async function estadoRegaloCliente(
     cupo && Number(cupo.encendido) === 1 && Number(cupo.dados) < Number(cupo.cupo),
   );
   const cortePara = motivoFinBono(u.creado_en, corte, ahora);
-  const reglaAbierta =
-    Boolean(regla?.encendida) && (!cortePara || reabiertaTrasCorte(regla, corte.fin));
+  // El corte general manda sobre la regla de la ciudad (igual que la entrega: C-FIN-BONO-12DIC).
+  const reglaAbierta = Boolean(regla?.encendida) && !cortePara;
+  // Lo entregado por la regla a cuentas reales (sin restar lo vencido: C-CUPO-EXACTO).
+  const dadosRegla = async (reglaId: string) =>
+    db
+      .prepare(
+        `SELECT COALESCE(SUM(l.monto_inicial), 0) AS usado, COUNT(*) AS dados FROM saldo_cliente_lotes l
+          WHERE l.regla_id = ? AND l.cliente_id NOT IN (SELECT id FROM usuarios WHERE es_prueba = 1)`,
+      )
+      .bind(reglaId)
+      .first<{ usado: number; dados: number }>();
   const verificado = sql(u.telefono_verificado_en);
 
   if (reglaAbierta || cupoAbierto) {
@@ -183,13 +192,7 @@ export async function estadoRegaloCliente(
     if (!verificado) return { caso: 'confirmar_celular', monto, moneda, ciudad };
     // La regla de la ciudad: lo entregado contra su presupuesto (sin las cuentas de prueba).
     if (reglaAbierta && regla) {
-      const usado = await db
-        .prepare(
-          `SELECT COALESCE(SUM(l.monto_inicial - l.vencido), 0) AS usado, COUNT(*) AS dados FROM saldo_cliente_lotes l
-            WHERE l.regla_id = ? AND l.cliente_id NOT IN (SELECT id FROM usuarios WHERE es_prueba = 1)`,
-        )
-        .bind(regla.id)
-        .first<{ usado: number; dados: number }>();
+      const usado = await dadosRegla(regla.id);
       const lleno = Number(usado?.usado ?? 0) + regla.monto > regla.presupuesto;
       if (lleno && !cupoAbierto)
         return {
@@ -229,18 +232,22 @@ export async function estadoRegaloCliente(
     };
   // Cuándo terminó PARA ESTA CUENTA: el corte general si nació desde el corte; si no, el plazo de
   // gracia; si la ciudad se apagó, cuando se apagó; si se llenó el cupo de la campaña, cuántos se dieron.
+  // C-CUPO-EXACTO: la regla que se apagó sola al llenarse se explica con los regalos dados.
   let hasta: string | null = null;
+  let dados: number | null = null;
   if (cortePara === 'bono_terminado') hasta = corte.fin;
   else if (cortePara === 'plazo_vencido') hasta = corte.gracia;
+  else if (regla && !regla.encendida && regla.actualizadoPor === 'sistema:cupo-lleno')
+    dados = Number((await dadosRegla(regla.id))?.dados ?? 0);
   else if (regla && !regla.encendida) hasta = sql(regla.actualizadoEn);
-  const porCupo = !hasta && cupo && Number(cupo.dados) >= Number(cupo.cupo);
+  else if (cupo && Number(cupo.dados) >= Number(cupo.cupo)) dados = Number(cupo.dados);
   return {
     caso: 'cerrado',
     ciudad,
     monto: regla?.monto ?? (cupo ? Number(cupo.monto) : null),
     moneda: regla?.moneda ?? 'USD',
     hasta,
-    dados: porCupo ? Number(cupo?.dados) : null,
+    dados,
     tz,
   };
 }

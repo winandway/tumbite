@@ -5,6 +5,7 @@ import {
   type Page,
   test as base,
 } from '@playwright/test';
+import { anunciosVistos } from './anunciosVistos';
 import { LUGAR_MIAMI } from './registroPorPasos';
 
 /**
@@ -150,6 +151,7 @@ export const test = base.extend<object, { browser: Browser }>({
   page: async ({ page }, usar) => {
     await avisoIaContestado(page.context());
     await preguntaLugarHecha(page.context());
+    await anunciosVistos(page.context());
     await usar(conNavegacionReintentada(page));
   },
   browser: [
@@ -159,6 +161,7 @@ export const test = base.extend<object, { browser: Browser }>({
         const c = await nuevo(opciones);
         await avisoIaContestado(c);
         await preguntaLugarHecha(c);
+        await anunciosVistos(c);
         return contextoReintentado(c);
       };
       await usar(browser);

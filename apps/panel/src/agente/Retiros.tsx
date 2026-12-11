@@ -1,8 +1,9 @@
+import { textosOperaciones } from './Operaciones';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { BotonCamara } from '../panel/camara';
-import { api, pedir } from '../panel/api';
+import { pedir, subirFotoAgente, verFotoAgente } from './zonaPanel';
 
 /**
  * C-RETIRO-PAGO-MOVIL (7 dic 2026, orden de Richard) — todos los países sin retiro por Stripe (hoy
@@ -139,6 +140,8 @@ type Retiro = {
   atrasado: boolean;
   conductor: string;
   gerente: string | null;
+  /** C-GERENTE-OPERACIONES: si lo pagó un Gerente de Operaciones, su nombre corto. */
+  hechoPor?: string | null;
   montoLocal: number | null;
 };
 type Lista = {
@@ -346,7 +349,7 @@ function PorPagar({
     setError('');
     setSubiendo(true);
     try {
-      const x = await api.subirFotoCon<{ captura: string }>(
+      const x = await subirFotoAgente<{ captura: string }>(
         archivo,
         `/datos/agent/withdrawals/${r.id}/proof`,
       );
@@ -497,7 +500,11 @@ function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
     <li>
       <span>{r.conductor}</span>
       <em className={r.estado === 'pagado' ? 'ok' : 'pendiente'}>
-        {r.estado === 'pagado' ? t.pagadoPor(r.gerente ?? '') : t.anulado}
+        {r.estado !== 'pagado'
+          ? t.anulado
+          : r.hechoPor
+            ? textosOperaciones(idioma).pagadoPorOperaciones(r.hechoPor)
+            : t.pagadoPor(r.gerente ?? '')}
       </em>
       <strong>{formatearMonto(r.monto, r.moneda, idioma)}</strong>
       {r.conCaptura ? (
@@ -507,8 +514,7 @@ function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
             className="enlace"
             onClick={() => {
               if (imagen) return setImagen('');
-              void api
-                .verFoto(`/datos/agent/withdrawals/${r.id}/proof`)
+              void verFotoAgente(`/datos/agent/withdrawals/${r.id}/proof`)
                 .then(setImagen)
                 .catch(() => undefined);
             }}

@@ -619,8 +619,10 @@ export async function cargasDeConductor(db: D1Database, conductorId: string) {
  * El conductor pasa a su saldo, con un toque, lo que Divoox le debe por los regalos de sus pasajeros
  * (está en «ganancias»). Sale de ganancias y entra al saldo prepago, una sola vez por pedido y nunca
  * más de lo que tiene por cobrar de regalos.
+ * C-GANANCIAS-A-SALDO (8 dic 2026, Richard): con `pedido` pasa solo esa parte («Pasar todo» o el monto
+ * que escribe); si pide más de lo que tiene, pasa lo que tiene, nunca de más.
  */
-export async function regalosASaldo(db: D1Database, conductorId: string) {
+export async function regalosASaldo(db: D1Database, conductorId: string, pedido?: number) {
   const { porCobrarRegalos, COBRADO_POR_DIVOOX } = await import('./regalosDivoox');
   const pendiente = await porCobrarRegalos(db, conductorId);
   if (!pendiente || pendiente.monto <= 0)
@@ -633,7 +635,11 @@ export async function regalosASaldo(db: D1Database, conductorId: string) {
     .prepare(`SELECT ${sqlGanancias('?1')} AS ganancias`)
     .bind(conductorId)
     .first<{ ganancias: number }>();
-  const m = Math.min(pendiente.monto, Math.max(0, Number(g?.ganancias ?? 0)));
+  const m = Math.min(
+    pendiente.monto,
+    Math.max(0, Number(g?.ganancias ?? 0)),
+    pedido && pedido > 0 ? Math.floor(pedido) : Number.POSITIVE_INFINITY,
+  );
   if (m <= 0) throw new ErrorDatos('Lo de tus regalos ya salió de tus ganancias.', undefined, 409);
   // C-SALDO-CLIENTE: lo acreditado suma los regalos por código Y lo cubierto por el Saldo Divoox.
   // La carga nace SOLO si lo acreditado menos lo ya pagado o pasado sigue cubriendo el monto: dos

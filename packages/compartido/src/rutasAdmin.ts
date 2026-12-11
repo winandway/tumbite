@@ -30,6 +30,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
   // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
   'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  // C-HISTORIAL-DESCONEXIONES: quién se desconectó, por qué, desde dónde y con qué versión (solo lee).
+  'GET /admin/historial-conexion': 'repartidores.ver',
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
@@ -381,6 +383,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-GERENTE-OFICIAL: marcar al Gerente oficial de una ciudad con varios.
   'POST /admin/gerentes-zona/:id/oficial': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/zona': 'dinero.configurar',
+  'POST /admin/gerentes-zona/:id/zonas': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/quitar': 'dinero.configurar',
   'PUT /admin/gerentes-zona/porcentajes': 'dinero.configurar',
   'POST /admin/gerentes-zona/liquidaciones/:id/pagada': 'dinero.configurar',
@@ -410,6 +413,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-SALDO-BIENVENIDA / C-SALDO-FIDELIDAD (Configuración) y C-SALDO-MASIVO (Saldo de clientes).
   'GET /admin/saldo-regalos/reglas': 'dinero.ver',
   'PUT /admin/saldo-regalos/reglas': 'dinero.configurar',
+  'GET /admin/saldo-regalos/corte-bono': 'dinero.ver',
+  'PUT /admin/saldo-regalos/corte-bono': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -447,12 +452,16 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/campana-cupos/:zona/:tipo': 'dinero.configurar',
   'GET /admin/regalo-comercio-nuevo': 'dinero.ver',
   'PUT /admin/regalo-comercio-nuevo/:zona': 'dinero.configurar',
+  // C-REGALOS-TOPE-ZONA: los programas de regalo encendidos por zona, con lo gastado (solo lee).
+  'GET /admin/regalos-zona': 'dinero.ver',
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo (fondo, topes y conciliación).
   'GET /admin/agentes': 'dinero.ver',
   'POST /admin/agentes': 'dinero.configurar',
   'GET /admin/agentes/:id': 'dinero.ver',
   'PATCH /admin/agentes/:id': 'dinero.configurar',
   'POST /admin/agentes/:id/enlace': 'dinero.configurar',
+  // C-OPERACIONES-DESDE-SUPERADMIN: agregar un Gerente de Operaciones desde la ficha del Gerente.
+  'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
   'POST /admin/agentes/:id/captura': 'dinero.reembolsar',
   'GET /admin/agentes/:id/captura/:archivo': 'dinero.ver',
@@ -768,6 +777,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
+  'GET /admin/historial-conexion': CONSULTA,
   'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': ficha('repartidor'),
@@ -1057,6 +1067,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/gerentes-zona/:id/ascender': DINERO,
   'POST /admin/gerentes-zona/:id/oficial': DINERO,
   'POST /admin/gerentes-zona/:id/zona': DINERO,
+  'POST /admin/gerentes-zona/:id/zonas': DINERO,
   'POST /admin/gerentes-zona/:id/quitar': DINERO,
   'PUT /admin/gerentes-zona/porcentajes': DINERO,
   'POST /admin/gerentes-zona/liquidaciones/:id/pagada': DINERO,
@@ -1082,6 +1093,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/saldo-clientes/revisiones/:op': DINERO,
   'GET /admin/saldo-regalos/reglas': DINERO,
   'PUT /admin/saldo-regalos/reglas': DINERO,
+  'GET /admin/saldo-regalos/corte-bono': DINERO,
+  'PUT /admin/saldo-regalos/corte-bono': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,
@@ -1108,11 +1121,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/campana-cupos/:zona/:tipo': DINERO,
   'GET /admin/regalo-comercio-nuevo': DINERO,
   'PUT /admin/regalo-comercio-nuevo/:zona': DINERO,
+  'GET /admin/regalos-zona': DINERO,
   'GET /admin/agentes': DINERO,
   'POST /admin/agentes': DINERO,
   'GET /admin/agentes/:id': DINERO,
   'PATCH /admin/agentes/:id': DINERO,
   'POST /admin/agentes/:id/enlace': DINERO,
+  'POST /admin/agentes/:id/operaciones': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,
   'GET /admin/agentes/:id/captura/:archivo': DINERO,

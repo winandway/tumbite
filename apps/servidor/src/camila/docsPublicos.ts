@@ -356,19 +356,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "ordering/home-screen",
   "titulo": "La pantalla de inicio: qué hay y qué hace cada cosa",
-  "resumen": "Arriba, una portada con lo nuevo de tu ciudad; encima de ella, a dónde te llevamos el pedido y el buscador. Debajo, los servicios de Divoox en cuatro columnas, las promociones que pasan solas y los restaurantes cerca de ti.",
+  "resumen": "Arriba, una portada con lo nuevo de tu ciudad; encima de ella, a dónde te llevamos el pedido y el buscador. Debajo, los servicios de Divoox en cuatro columnas, las promociones que pasan solas y las filas de restaurantes, supermercados, farmacias, tiendas y servicios de tu ciudad.",
   "preguntas": [
    "¿Qué significa cada cosa del inicio?",
    "¿Cómo cambio la dirección de entrega?",
-   "¿Por qué no veo todos los servicios?"
+   "¿Por qué no veo todos los servicios?",
+   "¿Qué significa «Disponible · Gratis» en el inicio?",
+   "¿Cómo pongo mi negocio en el inicio de Divoox?"
   ],
   "pasos": [
    "Revisa en «Entregar en» que la dirección sea la correcta; si no, tócala y cámbiala.",
    "Toca el servicio que necesitas: se abre directo su pantalla.",
    "O busca lo que se te antoja en el buscador.",
+   "Baja para ver las filas de restaurantes, tiendas y servicios; desliza cada una de lado.",
+   "¿Tienes un negocio? Toca un espacio «Disponible · Gratis» de tu categoría y sigue el botón para subirlo.",
    "Usa la barra de abajo para ir a tus pedidos, tus favoritos, tu Wallet o tu cuenta."
   ],
-  "cuerpo": "La portada: arriba, sobre fondo oscuro, el logo de Divoox, la campana de avisos y el idioma (español o inglés). Debajo, una imagen con un titular de lo que hay en tu ciudad. Cambia cada vez que abres la app; tócala y te lleva a ese servicio o a esa promoción. «Entregar en»: la tarjeta blanca encima de la portada dice a dónde te llevamos el pedido (tu ubicación actual o la dirección que elegiste). Tócala para cambiarla. Debajo está el buscador de comida, tiendas y productos. Los servicios: siempre los ocho, en cuatro columnas: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Si uno todavía no llega a tu zona, al tocarlo te lo decimos y puedes pedir que te avisemos. Cuando los usas varias veces, se ordenan solos por lo que más usas y lo ves escrito arriba. Cada servicio abre directo su pantalla, sin pasos de más: Comida abre los restaurantes; Moto y Viajes, el formulario del viaje; Envíos, el envío de A a B; Mercado, Farmacia y Licores, las tiendas cercanas. Promociones: tarjetas rojas que pasan solas, con la oferta y su código. Solo salen promociones reales de tu ciudad; si hoy no hay ninguna, no ocupan espacio. Restaurantes cerca de ti: los abiertos más cercanos, con su nota y el tiempo de entrega. «Ver todos» abre la lista completa. Barra de abajo: Inicio, Pedidos, Favoritos, Wallet (tus tarjetas de regalo y tu saldo) y Mi cuenta. Si cierras la app con un viaje o un envío en curso, al abrirla vuelves directo a ese viaje, no al inicio."
+  "cuerpo": "La portada: arriba, sobre fondo oscuro, el logo de Divoox, la campana de avisos y el idioma (español o inglés). Debajo, una imagen con un titular de lo que hay en tu ciudad. Cambia cada vez que abres la app; tócala y te lleva a ese servicio o a esa promoción. «Entregar en»: la tarjeta blanca encima de la portada dice a dónde te llevamos el pedido (tu ubicación actual o la dirección que elegiste). Tócala para cambiarla. Debajo está el buscador de comida, tiendas y productos. Los servicios: siempre los ocho, en cuatro columnas: Comida, Mercado, Farmacia, Licores, Viajes (Carro), Moto, Envíos (Express) y Más servicios. Si uno todavía no llega a tu zona, al tocarlo te lo decimos y puedes pedir que te avisemos. Cuando los usas varias veces, se ordenan solos por lo que más usas y lo ves escrito arriba. Cada servicio abre directo su pantalla, sin pasos de más: Comida abre los restaurantes; Moto y Viajes, el formulario del viaje; Envíos, el envío de A a B; Mercado, Farmacia y Licores, las tiendas cercanas. Promociones: tarjetas rojas que pasan solas, con la oferta y su código. Solo salen promociones reales de tu ciudad; si hoy no hay ninguna, no ocupan espacio. Nuevos negocios: cuando un comercio de tu ciudad se registra, sale primero en esta fila durante un mes y además en su categoría. Si no hay comercios nuevos, la fila no aparece. Entre las filas verás banners grandes: primero los de comercios reales; los demás son espacios libres para el que quiera anunciar su negocio, y al tocarlos te explican cómo. Restaurantes cerca de ti: los abiertos más cercanos van primero, con su nota…"
  },
  {
   "idioma": "es",
@@ -996,6 +1000,43 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Confirmar cambio». Tu conductor ya va al destino nuevo."
   ],
   "cuerpo": "Si cambias de planes, no tienes que cancelar ni pedir otro viaje. Mientras se busca conductor, cuando ya viene a recogerte o con el viaje en marcha, toca «Cambiar destino» debajo del destino. Escribe la dirección nueva y elígela de la lista de sugerencias. Toca «Ver precio nuevo»: la app te muestra cuánto queda el viaje con ese destino y cuánto costaba antes. El precio sale de la misma tarifa con la que pediste el viaje. Nada cambia hasta que tocas «Confirmar cambio». En ese momento tu conductor recibe un aviso y su mapa y su navegación van al destino nuevo. Si tu viaje tiene paradas, se quedan como están y entran en el precio nuevo. Pagas el precio nuevo: en efectivo o pago móvil se lo pagas al conductor al llegar. Si pagas con tarjeta, el precio no puede subir después de pedir: puedes cambiar a un destino que cueste lo mismo o menos, y se cobra el precio nuevo. Puedes cambiar el destino hasta cinco veces por viaje. Un envío de paquete y un viaje con precio de la zona no cambian de destino: si necesitas otra dirección, pide otro."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/ride-move-pickup",
+  "titulo": "Mueve el punto de recogida",
+  "resumen": "Si el pin quedó en el lugar equivocado, no tienes que cancelar. Mueve el punto de recogida una vez, cerca de donde pediste, y tu conductor va al punto nuevo. El precio no cambia.",
+  "preguntas": [
+   "¿Puedo cambiar el punto de recogida después de pedir?",
+   "¿Cuesta más mover el punto de recogida?",
+   "¿Cuántas veces puedo mover el punto de recogida?",
+   "¿Mi conductor se entera de que moví el punto?"
+  ],
+  "pasos": [
+   "En la pantalla de tu viaje, toca «Mover el punto de recogida».",
+   "Mueve el mapa hasta el punto correcto, dentro del círculo gris.",
+   "Toca «Confirmar este punto». Tu conductor ya va al punto nuevo."
+  ],
+  "cuerpo": "Antes de pagar, la app te muestra el mapa con el pin de la recogida para que confirmes que es ahí. En lugares grandes, como una universidad o un centro comercial, mueve el mapa hasta la puerta exacta donde vas a esperar. Si ya pediste y ves que el pin quedó en el lugar equivocado, toca «Mover el punto de recogida» en la tarjeta de tu viaje. Se puede mientras se busca conductor y mientras viene a recogerte. Se abre el mapa con el pin fijo y un círculo gris. Mueve el mapa hasta el punto correcto, dentro del círculo, y toca «Confirmar este punto». Tu conductor recibe un aviso al momento y su mapa y su navegación van al punto nuevo. El precio del viaje es el mismo. Puedes moverlo una vez por viaje. Cuando tu conductor llega al punto, ya no se puede mover: escríbele por el chat del viaje. Si el lugar donde estás queda fuera del círculo, cancela y pide otro viaje desde ahí. Un envío de paquete no mueve su punto de recogida."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/ride-pin-at-the-entrance",
+  "titulo": "Si no dejan entrar a tu conductor: sal con tu PIN",
+  "resumen": "En universidades, residencias y conjuntos cerrados muchas veces no dejan entrar al conductor. Sal a la entrada y dale tu PIN: con él empieza el viaje desde ahí.",
+  "preguntas": [
+   "¿Qué hago si no dejan entrar al conductor a mi universidad?",
+   "¿Dónde veo mi PIN del viaje?",
+   "¿Cómo le aviso al conductor que estoy afuera?",
+   "¿Cambia el precio si el viaje empieza lejos de mi punto?"
+  ],
+  "pasos": [
+   "Mientras tu conductor viene, toca «Voy a la entrada» o «Estoy afuera».",
+   "Sal a la entrada y busca a tu conductor.",
+   "Dile tu PIN de 4 números en persona.",
+   "Si empiezan a más de 1 km de tu punto, revisa el precio y toca «Aceptar el precio»."
+  ],
+  "cuerpo": "Por ejemplo: pides una moto desde tu salón en una universidad de El Vigía y al motorizado no lo dejan pasar. No tiene que llegar hasta tu salón. Mientras tu conductor viene, la pantalla de tu viaje muestra tu PIN de 4 números en grande. Debajo tienes dos botones: «Voy a la entrada» y «Estoy afuera». Con un toque le llega un aviso a tu conductor en su app, y el mensaje queda en el chat del viaje. Cuando se encuentren, dile tu PIN. Con tu PIN correcto el viaje empieza aunque tu conductor esté lejos del punto que marcaste en el mapa. El PIN es la prueba de que va con la persona correcta. Si empiezan a menos de 1 km del punto que marcaste, el precio no cambia. Si empiezan más lejos, el viaje se cobra desde donde están, con la misma tarifa: en tu pantalla ves el precio nuevo y el de antes, y nada cambia hasta que tocas «Aceptar el precio». Si prefieres que te busque en tu punto, toca «No, búscame en el punto». Cuando tu conductor marca que llegó, te llega un aviso con sonido: «Tu conductor ya llegó». Desde ese momento corre el tiempo de espera, y en tu pantalla ves la cuenta regresiva de la espera gratis. Si tardas más, se cobra la espera. Tu PIN es solo para tu conductor: díselo en persona, nunca por mensaje."
  },
  {
   "idioma": "es",
@@ -2183,6 +2224,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/drive-register-truck",
+  "titulo": "Registrar tu camión para mudanzas y fletes",
+  "resumen": "Registra ya tu camión o tu pick-up de carga en Divoox Driver para hacer mudanzas y fletes.",
+  "preguntas": [
+   "¿Cómo registro mi camión en Divoox?",
+   "¿Cómo pido un camión para una mudanza?",
+   "¿Puedo registrar una pick-up de carga?",
+   "¿Cómo cierro el aviso del camión?"
+  ],
+  "pasos": [
+   "Toca «Registrar mi camión» en el aviso, o en Divoox Driver entra a «Cuenta» y a tu vehículo para registrar uno nuevo.",
+   "Revisa el tipo: camión de mudanza ya viene elegido; cámbialo si el tuyo es otro.",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Sube los papeles y las fotos, y envíalos a revisión."
+  ],
+  "cuerpo": "Divoox Carga hace mudanzas y fletes con precio fijo en las ciudades donde está activa; allí el aviso dice además que ya puedes pedir camiones. Los pedidos los reciben los conductores con pick-up, van o camión registrados y aprobados. Al abrir Divoox Driver, la app Divoox o la web ves el aviso «¿Tienes un camión o una camioneta de carga?» una vez al día. Se cierra con un toque. Su botón «Registrar mi camión» abre el registro del vehículo con el camión de mudanza ya elegido. Si el tuyo es otro, eliges pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas o camión cerrado. Escribes la marca, el modelo, el año, el color y la placa, y subes los papeles y las fotos. Nuestro equipo los revisa y tu vehículo queda listo para recibir pedidos de Carga."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/drive-destination-changed",
   "titulo": "Cuando el pasajero cambia el destino",
   "resumen": "Si el pasajero cambia el destino, te llega un aviso y la pantalla del viaje te muestra el destino nuevo y el precio nuevo. El mapa y «Navegar» ya van al destino nuevo.",
@@ -2196,6 +2256,40 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sigue la navegación al destino nuevo y cobra el precio que ves en la pantalla."
   ],
   "cuerpo": "El pasajero puede cambiar a dónde va mientras vas a recogerlo o con el viaje en marcha, como en las apps de viajes más grandes. Te llega un aviso al celular: «El pasajero cambió el destino». En la pantalla del viaje aparece un recuadro con el destino nuevo, el de antes y el precio nuevo del viaje. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al destino nuevo. Si el viaje tiene paradas, siguen igual. Lo que cobras es el precio nuevo: en efectivo o pago móvil, cobras el total que ves en la pantalla. Lo que ganas se calcula con ese precio."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-pickup-moved",
+  "titulo": "Cuando el pasajero mueve el punto de recogida",
+  "resumen": "Si el pasajero mueve el punto de recogida, te llega un aviso y la pantalla del viaje te muestra el punto nuevo. El mapa, «Navegar» y «Llegué» ya usan el punto nuevo.",
+  "preguntas": [
+   "¿Qué hago si el pasajero mueve el punto de recogida?",
+   "¿Dónde marco «Llegué» si el pasajero movió el punto?"
+  ],
+  "pasos": [
+   "Lee el recuadro «Tu pasajero movió el punto de recogida».",
+   "Toca «Entendido».",
+   "Sigue la navegación al punto nuevo y toca «Llegué» cuando estés ahí."
+  ],
+  "cuerpo": "El pasajero puede mover la recogida una vez, cerca de donde pidió, mientras vas a buscarlo, como en las apps de viajes más grandes. Te llega un aviso al celular: «Tu pasajero movió el punto de recogida». En la pantalla del viaje aparece un recuadro con el punto nuevo y el de antes. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al punto nuevo. «Llegué» y «No se presentó» se marcan en el punto nuevo. El precio del viaje no cambia. Cuando tocas «Llegué», el punto queda fijo y el pasajero ya no lo puede mover."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-start-with-pin",
+  "titulo": "Empieza el viaje con el PIN del pasajero",
+  "resumen": "Si no te dejan entrar hasta el punto del mapa (una universidad, una residencia o un conjunto), espera en la entrada y pídele su PIN al pasajero. Con el PIN correcto empiezas desde donde están.",
+  "preguntas": [
+   "¿Qué hago si no me dejan entrar a la universidad a recoger al pasajero?",
+   "¿Puedo empezar el viaje lejos del punto de recogida?",
+   "¿Cambia el precio si empiezo lejos del punto?"
+  ],
+  "pasos": [
+   "Espera en la entrada y escríbele al pasajero por el chat si hace falta.",
+   "Toca «¿Ya estás con el pasajero? Empieza con su PIN».",
+   "Escribe el PIN que te dice el pasajero.",
+   "Desliza para iniciar el viaje."
+  ],
+  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. En moto, marca que llevas casco y le ofreciste uno. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
  },
  {
   "idioma": "es",
@@ -3496,19 +3590,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "ordering/home-screen",
   "titulo": "The home screen: what’s there and what each part does",
-  "resumen": "At the top, a banner with what’s new in your city; on top of it, where we deliver and the search bar. Below, Divoox services in four columns, deals that rotate on their own and restaurants near you.",
+  "resumen": "At the top, a banner with what’s new in your city; on top of it, where we deliver and the search bar. Below, Divoox services in four columns, deals that rotate on their own and rows of restaurants, grocery, pharmacy, stores and services in your city.",
   "preguntas": [
    "What does each part of the home screen do?",
    "How do I change the delivery address?",
-   "Why don’t I see every service?"
+   "Why don’t I see every service?",
+   "What does “Available · Free” mean on the home screen?",
+   "How do I put my business on the Divoox home screen?"
   ],
   "pasos": [
    "Check “Deliver to” shows the right address; if not, tap it and change it.",
    "Tap the service you need: its screen opens right away.",
    "Or search for what you’re craving.",
+   "Scroll down for the rows of restaurants, stores and services; swipe each one sideways.",
+   "Own a business? Tap an “Available · Free” spot in your category and follow the button to add it.",
    "Use the bottom bar to go to your orders, favorites, Wallet or account."
   ],
-  "cuerpo": "The banner: on a dark background, the Divoox logo, the notifications bell and the language (English or Spanish). Below them, an image with a headline about your city. It changes every time you open the app; tap it to go to that service or deal. “Deliver to”: the white card on top of the banner shows where we deliver (your current location or the address you chose). Tap it to change it. Below it is the search bar for food, stores and products. Services: always all eight, in four columns: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. If one hasn’t reached your area yet, tapping it tells you so and lets you ask us to let you know. After you use them a few times, they sort themselves by what you use most, and it says so above them. Each service opens its own screen right away, with no extra steps: Food opens restaurants; Moto and Rides open the trip form; Delivery opens A-to-B delivery; Grocery, Pharmacy and Liquor show nearby stores. Deals: red cards that rotate on their own, with the offer and its code. Only real deals in your city show up; if there are none today, they take no space. Restaurants near you: the closest open restaurants, with their rating and delivery time. “See all” opens the full list. Bottom bar: Home, Orders, Favorites, Wallet (your gift cards and balance) and Account. If you close the app during a trip or a delivery, it opens right back on that trip, not on the home screen."
+  "cuerpo": "The banner: on a dark background, the Divoox logo, the notifications bell and the language (English or Spanish). Below them, an image with a headline about your city. It changes every time you open the app; tap it to go to that service or deal. “Deliver to”: the white card on top of the banner shows where we deliver (your current location or the address you chose). Tap it to change it. Below it is the search bar for food, stores and products. Services: always all eight, in four columns: Food, Grocery, Pharmacy, Liquor, Rides (Car), Moto, Delivery (Express) and More services. If one hasn’t reached your area yet, tapping it tells you so and lets you ask us to let you know. After you use them a few times, they sort themselves by what you use most, and it says so above them. Each service opens its own screen right away, with no extra steps: Food opens restaurants; Moto and Rides open the trip form; Delivery opens A-to-B delivery; Grocery, Pharmacy and Liquor show nearby stores. Deals: red cards that rotate on their own, with the offer and its code. Only real deals in your city show up; if there are none today, they take no space. New businesses: when a business in your city signs up, it shows up first in this row for a month, and also in its category. If there are no new businesses, the row doesn’t appear. Between the rows you’ll see large banners: real businesses come first; the rest are open spots for anyone who wants to promote a business, and tapping one explains how. Restaurants near you: the closest open restaurants come first, with their rating, delivery time and a gree…"
  },
  {
   "idioma": "en",
@@ -4125,6 +4223,43 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Confirm change.” Your driver is now heading to the new destination."
   ],
   "cuerpo": "If your plans change, you don’t need to cancel or request another ride. While we find a driver, while your driver is on the way, or during the ride, tap “Change destination” under the destination. Type the new address and pick it from the suggestions. Tap “See new price”: the app shows the new ride total with that destination and what it was before. The price comes from the same rates you requested the ride with. Nothing changes until you tap “Confirm change.” At that moment your driver gets a notification, and their map and navigation go to the new destination. If your ride has stops, they stay as they are and are included in the new price. You pay the new price: in cash, you pay your driver when you arrive. If you pay by card, the price can’t go up after you request: you can switch to a destination that costs the same or less, and the new price is charged. You can change the destination up to five times per ride. Package deliveries and rides with a local fixed price can’t change destination: if you need another address, request a new one."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-move-pickup",
+  "titulo": "Move your pickup point",
+  "resumen": "If the pin ended up in the wrong place, you don’t need to cancel. Move your pickup point once, near where you requested, and your driver heads to the new point. The price stays the same.",
+  "preguntas": [
+   "Can I change my pickup point after I request?",
+   "Does moving my pickup point cost more?",
+   "How many times can I move my pickup point?",
+   "Does my driver know I moved the pickup point?"
+  ],
+  "pasos": [
+   "On your ride screen, tap “Move the pickup point.”",
+   "Move the map to the right spot, inside the gray circle.",
+   "Tap “Confirm this point.” Your driver is heading to the new point."
+  ],
+  "cuerpo": "Before you pay, the app shows the map with your pickup pin so you can confirm it’s right. In large places, like a campus or a mall, move the map to the exact entrance where you’ll wait. If you already requested and the pin is in the wrong place, tap “Move the pickup point” on your ride card. You can do it while we find a driver and while your driver is on the way. The map opens with a fixed pin and a gray circle. Move the map to the right spot, inside the circle, and tap “Confirm this point.” Your driver gets a notification right away, and their map and navigation go to the new point. The ride price stays the same. You can move it once per ride. Once your driver arrives at the point, it can’t be moved: message them in the ride chat. If you’re outside the circle, cancel and request a new ride from where you are. Package deliveries can’t move their pickup point."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-pin-at-the-entrance",
+  "titulo": "If your driver can’t get in: meet them with your PIN",
+  "resumen": "Campuses, dorms and gated communities often don’t let drivers in. Go to the entrance and give your driver your PIN: with it, the ride starts from there.",
+  "preguntas": [
+   "What do I do if my driver can’t get onto campus?",
+   "Where do I see my ride PIN?",
+   "How do I tell my driver I’m outside?",
+   "Does the price change if the ride starts far from my point?"
+  ],
+  "pasos": [
+   "While your driver is on the way, tap “Heading to the entrance” or “I’m outside.”",
+   "Go to the entrance and look for your driver.",
+   "Tell them your 4-digit PIN in person.",
+   "If you start more than 1 km from your point, check the price and tap “Accept the price.”"
+  ],
+  "cuerpo": "For example: you request a ride from your class on a campus in Michigan and the driver can’t get past the gate. They don’t need to reach your classroom. While your driver is on the way, your ride screen shows your 4-digit PIN in large numbers. Below it you have two buttons: “Heading to the entrance” and “I’m outside.” One tap sends your driver an alert in their app, and the message stays in the ride chat. When you meet, tell them your PIN. With your correct PIN the ride starts even if your driver is far from the point you set on the map. The PIN proves they are with the right person. If you start less than 1 km (about 0.6 mi) from the point you set, the price doesn’t change. If you start farther away, the ride is charged from where you are, with the same rates: your screen shows the new price and the previous one, and nothing changes until you tap “Accept the price.” If you’d rather be picked up at your point, tap “No, pick me up at the point.” When your driver marks that they’ve arrived, you get an alert with sound: “Your driver has arrived.” From that moment your wait time starts, and your screen shows the countdown of the free wait. If you take longer, waiting is charged. Your PIN is only for your driver: say it in person, never by message."
  },
  {
   "idioma": "en",
@@ -5307,6 +5442,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/drive-register-truck",
+  "titulo": "Register your truck for moves and freight",
+  "resumen": "Register your truck or cargo pickup in Divoox Driver today for moves and freight.",
+  "preguntas": [
+   "How do I register my truck with Divoox?",
+   "How do I request a truck for a move?",
+   "Can I register a cargo pickup?",
+   "How do I close the truck notice?"
+  ],
+  "pasos": [
+   "Tap “Register my truck” on the notice, or in Divoox Driver open “Account” and your vehicle to register a new one.",
+   "Check the type: Moving truck comes selected; change it if yours is different.",
+   "Enter the make, model, year, color, and license plate.",
+   "Upload the documents and photos, and send them for review."
+  ],
+  "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, the Divoox app, or the website, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/drive-destination-changed",
   "titulo": "When the rider changes the destination",
   "resumen": "If the rider changes the destination, you get a notification and the ride screen shows the new destination and the new price. The map and “Navigate” already go to the new destination.",
@@ -5320,6 +5474,40 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Follow navigation to the new destination and collect the price you see on screen."
   ],
   "cuerpo": "The rider can change where they are going while you head to the pickup or during the ride, as in the largest ride apps. You get a notification on your phone: “The rider changed the destination.” On the ride screen, a box shows the new destination, the previous one and the new ride price. Tap “Got it” to dismiss it. The map and the “Navigate” button already take you to the new destination. If the ride has stops, they stay the same. You collect the new price: in cash, you collect the total you see on screen. Your earnings are calculated from that price."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-pickup-moved",
+  "titulo": "When the rider moves the pickup point",
+  "resumen": "If the rider moves the pickup point, you get a notification and the ride screen shows the new point. The map, “Navigate” and “I’m here” already use the new point.",
+  "preguntas": [
+   "What do I do if the rider moves the pickup point?",
+   "Where do I tap “I’m here” if the rider moved the point?"
+  ],
+  "pasos": [
+   "Read the “Your rider moved the pickup point” box.",
+   "Tap “Got it.”",
+   "Follow the navigation to the new point and tap “I’m here” when you get there."
+  ],
+  "cuerpo": "The rider can move the pickup once, near where they requested, while you’re on the way, just like the largest ride apps. You get a notification: “Your rider moved the pickup point.” The ride screen shows a box with the new point and the previous one. Tap “Got it” to close it. The map and the “Navigate” button already take you to the new point. “I’m here” and “No-show” are marked at the new point. The ride price doesn’t change. Once you tap “I’m here,” the point is locked and the rider can’t move it anymore."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-start-with-pin",
+  "titulo": "Start the ride with the rider’s PIN",
+  "resumen": "If you can’t get to the point on the map (a campus, a dorm or a gated community), wait at the entrance and ask the rider for their PIN. With the correct PIN you start from where you are.",
+  "preguntas": [
+   "What do I do if I can’t get onto campus to pick up my rider?",
+   "Can I start the ride away from the pickup point?",
+   "Does the price change if I start away from the pickup point?"
+  ],
+  "pasos": [
+   "Wait at the entrance and message the rider in the chat if needed.",
+   "Tap “Already with your rider? Start with their PIN.”",
+   "Type the PIN the rider tells you.",
+   "Slide to start the ride."
+  ],
+  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. On a motorcycle, confirm you’re wearing a helmet and offered one. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
  },
  {
   "idioma": "en",

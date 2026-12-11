@@ -14,6 +14,7 @@ import { darRegaloConductorNuevo } from './saldoConductores';
 async function escenario() {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  await m.hacerDueno(admin.id);
   const cliente0 = await m.cuenta('cliente', 'Pasajero de ejemplo');
   expect((await abrirCaracas({ m, admin, cliente: cliente0 })).estado).toBe(201);
   let n = 0;
@@ -46,7 +47,7 @@ async function escenario() {
     m.llamar(
       'PUT',
       `/datos/admin/campana-cupos/${CCS.id}/${tipo}`,
-      { monto: 500, cupo, vigenciaDias: 30, encendido },
+      { motivo: 'Prueba firmada por el dueño', monto: 500, cupo, vigenciaDias: 30, encendido },
       admin.token,
     );
   const contador = async () => {
@@ -293,7 +294,7 @@ describe('C-CUPOS-REGALO-ZONA', () => {
         await e.m.llamar(
           'PUT',
           `/datos/admin/campana-cupos/${CCS.id}/barcos`,
-          { monto: 500, cupo: 1, encendido: true },
+          { motivo: 'Prueba firmada por el dueño', monto: 500, cupo: 1, encendido: true },
           e.admin.token,
         )
       ).estado,
@@ -302,7 +303,7 @@ describe('C-CUPOS-REGALO-ZONA', () => {
     const caro = await e.m.llamar(
       'PUT',
       `/datos/admin/campana-cupos/${CCS.id}/motos`,
-      { monto: 5000, cupo: 10, encendido: true },
+      { motivo: 'Prueba firmada por el dueño', monto: 5000, cupo: 10, encendido: true },
       e.admin.token,
     );
     expect(caro.estado).toBe(400);

@@ -114,14 +114,19 @@ export type VistaEquipoLider = {
 };
 
 /** El equipo activo del que es líder (uno por líder). */
-export async function equipoDe(db: D1Database, liderId: string) {
+/**
+ * El equipo activo de un líder. C-GERENTE-DOS-ZONAS: un Gerente de varias zonas tiene un equipo por
+ * zona; con `zonaId` se toma el de esa zona, sin ella el más antiguo (su zona principal).
+ */
+export async function equipoDe(db: D1Database, liderId: string, zonaId?: string | null) {
   return db
     .prepare(
       `SELECT e.id, e.nombre, e.codigo, e.zona_id, (SELECT nombre FROM zonas WHERE id = e.zona_id) AS ciudad,
          EXISTS (SELECT 1 FROM lineas l WHERE l.equipo_id = e.id) AS linea
-         FROM equipos e WHERE e.lider_id = ? AND e.activo = 1 ORDER BY e.creado_en LIMIT 1`,
+         FROM equipos e WHERE e.lider_id = ?1 AND e.activo = 1 AND (?2 IS NULL OR e.zona_id = ?2)
+        ORDER BY e.creado_en LIMIT 1`,
     )
-    .bind(liderId)
+    .bind(liderId, zonaId ?? null)
     .first<{
       id: string;
       nombre: string;
@@ -141,8 +146,18 @@ export async function equipoDelLider(
   liderId: string,
   env?: Env,
   pedido?: string | null,
+  zonaId?: string | null,
 ): Promise<VistaEquipoLider | null> {
-  const e = await equipoDe(db, liderId);
+  // C-GERENTE-DOS-ZONAS: si pide un equipo suyo (de cualquiera de sus zonas), se toma ese.
+  const zonaPedida = pedido
+    ? (
+        await db
+          .prepare('SELECT zona_id FROM equipos WHERE id = ? AND lider_id = ? AND activo = 1')
+          .bind(pedido, liderId)
+          .first<{ zona_id: string }>()
+      )?.zona_id
+    : null;
+  const e = await equipoDe(db, liderId, zonaPedida ?? zonaId);
   if (pedido && pedido !== e?.id)
     throw new ErrorDatos('Solo puedes ver a tu propio equipo.', undefined, 403);
   if (!e) return null;

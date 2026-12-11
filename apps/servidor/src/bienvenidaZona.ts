@@ -1,14 +1,12 @@
 import { corteBono, motivoFinBono } from './finBono';
 
 /**
- * C-BIENVENIDA-CIUDAD-REABIERTA (9 dic 2026, orden de Richard por Gerencia) — Venezuela primero, todos
- * los países por zona. El corte general del regalo de bienvenida de los clientes (8 dic) cerró las
- * ciudades que lo tenían; después, el equipo lo volvió a encender desde el panel en El Vigía, Valencia y
- * Maracay, cada una con su presupuesto. El corte seguía mandando y esas ciudades no le daban nada a
- * nadie. Desde aquí: una ciudad cuya regla de bienvenida está ENCENDIDA y se encendió (o se tocó) desde
- * el corte es su propio programa, y el corte general no la cierra. Las ciudades apagadas siguen
- * cerradas. Una sola pieza para los dos lados: la que entrega el regalo y la que se lo explica al
- * cliente (Camila), para que nunca digan cosas distintas.
+ * C-CAMILA-REGALO-CLIENTE (9 dic 2026): la regla de bienvenida de una ciudad y el corte general, leídos
+ * igual por quien entrega el regalo y por quien se lo explica al cliente (Camila), para que nunca digan
+ * cosas distintas. El corte general manda (C-FIN-BONO-12DIC, C-CUPO-EXACTO): con una fecha puesta,
+ * ninguna cuenta nueva recibe la bienvenida aunque la regla de su ciudad esté encendida; esa fecha la
+ * cambia solo el dueño por su ruta (C-CORTE-BONO-RUTA), y encender una regla lo firma el dueño
+ * (C-REGALOS-TOPE-ZONA).
  */
 export type ReglaBienvenida = {
   id: string;
@@ -17,6 +15,7 @@ export type ReglaBienvenida = {
   presupuesto: number;
   encendida: boolean;
   actualizadoEn: string;
+  actualizadoPor: string | null;
 };
 
 export async function reglaBienvenida(
@@ -25,7 +24,7 @@ export async function reglaBienvenida(
 ): Promise<ReglaBienvenida | null> {
   const r = await db
     .prepare(
-      "SELECT id, monto, moneda, presupuesto, encendida, actualizado_en FROM saldo_reglas_regalo WHERE tipo = 'bienvenida' AND zona_id = ?",
+      "SELECT id, monto, moneda, presupuesto, encendida, actualizado_en, actualizado_por FROM saldo_reglas_regalo WHERE tipo = 'bienvenida' AND zona_id = ?",
     )
     .bind(zonaId)
     .first<{
@@ -35,6 +34,7 @@ export async function reglaBienvenida(
       presupuesto: number;
       encendida: number;
       actualizado_en: string;
+      actualizado_por: string | null;
     }>();
   return r
     ? {
@@ -44,43 +44,35 @@ export async function reglaBienvenida(
         presupuesto: Number(r.presupuesto),
         encendida: Number(r.encendida) === 1,
         actualizadoEn: String(r.actualizado_en ?? ''),
+        actualizadoPor: r.actualizado_por,
       }
     : null;
 }
 
-/** ¿La ciudad volvió a abrir su regalo después del corte general? (encendida y tocada desde el corte) */
-export function reabiertaTrasCorte(regla: ReglaBienvenida | null, fin: string | null): boolean {
-  return Boolean(regla?.encendida && fin && regla.actualizadoEn.slice(0, 19) >= fin);
-}
-
-/**
- * Por qué esta cuenta de cliente ya no recibe el regalo de bienvenida de su ciudad, o null si todavía
- * puede: el corte general (`bono_terminado` o `plazo_vencido`), salvo que su ciudad lo haya vuelto a
- * abrir después del corte. Sin ciudad manda el corte general.
- */
+/** Por qué esta cuenta de cliente ya no recibe la bienvenida (el corte general), o null si puede. */
 export async function corteBienvenidaCliente(
   db: D1Database,
-  zonaId: string | null | undefined,
   creadoEn: string | null | undefined,
   ahora: Date = new Date(),
 ): Promise<'bono_terminado' | 'plazo_vencido' | null> {
-  const corte = await corteBono(db, 'clientes');
-  const motivo = motivoFinBono(creadoEn, corte, ahora);
-  if (!motivo || !zonaId) return motivo;
-  return reabiertaTrasCorte(await reglaBienvenida(db, zonaId), corte.fin) ? null : motivo;
+  return motivoFinBono(creadoEn, await corteBono(db, 'clientes'), ahora);
 }
 
-/** Las ciudades con el regalo de bienvenida abierto hoy (para lo que Camila sabe de memoria). */
-export async function ciudadesConBienvenidaAbierta(db: D1Database): Promise<string[]> {
-  const corte = await corteBono(db, 'clientes');
+/**
+ * Las ciudades donde una cuenta NUEVA de cliente recibe hoy la bienvenida (para lo que Camila sabe de
+ * memoria): las de regla encendida, y ninguna mientras el corte general ya pasó.
+ */
+export async function ciudadesConBienvenidaAbierta(
+  db: D1Database,
+  ahora: Date = new Date(),
+): Promise<string[]> {
+  if (motivoFinBono(ahora.toISOString(), await corteBono(db, 'clientes'), ahora)) return [];
   const { results } = await db
     .prepare(
-      `SELECT COALESCE(z.nombre, r.zona_id) AS ciudad, r.actualizado_en
+      `SELECT COALESCE(z.nombre, r.zona_id) AS ciudad
          FROM saldo_reglas_regalo r LEFT JOIN zonas z ON z.id = r.zona_id
         WHERE r.tipo = 'bienvenida' AND r.encendida = 1 ORDER BY ciudad LIMIT 50`,
     )
-    .all<{ ciudad: string; actualizado_en: string }>();
-  return results
-    .filter((r) => !corte.fin || String(r.actualizado_en).slice(0, 19) >= corte.fin)
-    .map((r) => r.ciudad);
+    .all<{ ciudad: string }>();
+  return results.map((r) => r.ciudad);
 }

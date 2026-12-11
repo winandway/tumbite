@@ -129,6 +129,8 @@ const T = {
       cuentas_mismo_dia: 'Regalos con cuentas creadas el mismo día',
       fin_fuera_destino: 'Viaje terminado fuera del destino',
       inicio_fuera_recogida: 'Viaje iniciado lejos de la recogida',
+      llegue_fuera_recogida: '«Llegué» marcado lejos de la recogida',
+      cargo_en_revision: 'Cargo por espera o cancelación en revisión',
     } as Record<string, string>,
     revisiones: 'Regalos en revisión',
     revisionesAyuda:
@@ -260,6 +262,8 @@ const T = {
       cuentas_mismo_dia: 'Gifts with accounts created the same day',
       fin_fuera_destino: 'Trip completed away from the drop-off',
       inicio_fuera_recogida: 'Trip started away from the pickup',
+      llegue_fuera_recogida: '“Arrived” tapped away from the pickup',
+      cargo_en_revision: 'Wait or cancellation fee under review',
     } as Record<string, string>,
     revisiones: 'Gifts under review',
     revisionesAyuda:

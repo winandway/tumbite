@@ -5,8 +5,9 @@ import { mundo } from './pruebas/ayuda';
 
 /**
  * C-CIUDAD-NACE-CON-REGALOS (30 nov 2026, roadmap 0.46b): toda ciudad nueva en dólares nace con los tres
- * regalos de 5 US$ encendidos (cliente, conductor y negocio), con presupuesto y tope del día. Lo que ya
- * existía, o lo que el equipo configuró, no se toca.
+ * regalos de 5 US$ preparados (cliente, conductor y negocio), con presupuesto y tope del día. Lo que ya
+ * existía, o lo que el equipo configuró, no se toca. Desde C-REGALOS-TOPE-ZONA (9 dic 2026) nacen
+ * APAGADOS y entre los tres caben en el tope de la zona (100 USD, 25 USD al día): los enciende el dueño.
  */
 async function equipo() {
   const m = mundo({ REGALOS_CIUDAD_NUEVA: '1' }, { host: 'staging.tumbite.com' });
@@ -39,32 +40,32 @@ async function equipo() {
 }
 
 describe('C-CIUDAD-NACE-CON-REGALOS', () => {
-  it('la ciudad que se abre para viajes nace con los tres regalos encendidos', async () => {
+  it('la ciudad que se abre para viajes nace con los tres regalos preparados y apagados', async () => {
     const e = await equipo();
     expect((await abrirCaracas(e)).estado).toBe(201);
     const r = await e.regalos(CCS.id);
     expect(r.cliente).toMatchObject({
       monto: 500,
-      encendida: 1,
-      presupuesto: 30000,
-      tope_diario: 5000,
+      encendida: 0,
+      presupuesto: 4000,
+      tope_diario: 1000,
     });
     expect(r.conductor).toMatchObject({
       monto: 500,
-      activo: 1,
-      presupuesto: 30000,
-      tope_diario: 5000,
+      activo: 0,
+      presupuesto: 4000,
+      tope_diario: 1000,
     });
-    expect(r.conductor?.encendido_en).toBeTruthy();
+    expect(r.conductor?.encendido_en).toBeFalsy();
     expect(r.negocio).toMatchObject({
       monto: 500,
-      activo: 1,
-      presupuesto: 10000,
-      tope_diario: 2500,
+      activo: 0,
+      presupuesto: 2000,
+      tope_diario: 500,
     });
   });
 
-  it('la ciudad creada en el panel también, y editarla después no vuelve a encender lo apagado', async () => {
+  it('la ciudad creada en el panel también nace con ellos apagados, y editarla después no los enciende', async () => {
     const e = await equipo();
     const ciudad = {
       id: 'VE-BOL-PRUEBAREGALO',
@@ -78,11 +79,8 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
       idioma: 'es',
     };
     expect((await e.m.llamar('PUT', '/datos/admin/zonas', ciudad, e.admin.token)).estado).toBe(200);
-    expect((await e.regalos(ciudad.id)).negocio?.activo).toBe(1);
-    // El equipo apaga el regalo del negocio; editar la ciudad no lo vuelve a encender.
-    await e.m.DB.prepare('UPDATE regalo_comercio_nuevo SET activo = 0 WHERE zona_id = ?')
-      .bind(ciudad.id)
-      .run();
+    expect((await e.regalos(ciudad.id)).negocio).toMatchObject({ activo: 0, presupuesto: 2000 });
+    // Editar la ciudad no los enciende.
     expect(
       (
         await e.m.llamar(

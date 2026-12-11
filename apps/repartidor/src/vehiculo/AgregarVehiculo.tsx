@@ -3,7 +3,10 @@ import { Image, Pressable, View } from 'react-native';
 import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  anuncioVigente,
   ayudaCarroceria,
+  diaDelAnuncio,
+  textosAnuncio,
   esCarroceria,
   etiquetaCarroceria,
   plazasPorDefecto,
@@ -233,6 +236,7 @@ const de = (m: Record<string, string>, k: string) => new Map(Object.entries(m)).
 export function AgregarVehiculo({
   servicios,
   alSalir,
+  carroceriaInicial,
 }: {
   /**
    * Los servicios del conductor (comida, envios, moto, carro…). Los cinco tipos se ofrecen siempre;
@@ -240,15 +244,21 @@ export function AgregarVehiculo({
    */
   servicios?: readonly string[];
   alSalir: () => void;
+  /**
+   * C-ANUNCIO-FLOTA-PESADA (9 dic 2026): el registro nace con «Carro» y esta carrocería ya elegidos
+   * (el botón «Registrar mi camión»). Lleva su propio borrador, para que uno viejo de otra moto no
+   * lo tape; la persona cambia a pick-up u otro camión si el suyo es otro.
+   */
+  carroceriaInicial?: Carroceria;
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = idioma === 'en' ? T.en : T.es;
   const b = useBorrador({
-    formulario: 'driver-agregar-vehiculo',
+    formulario: carroceriaInicial ? 'driver-agregar-vehiculo-carga' : 'driver-agregar-vehiculo',
     cuenta: usuario?.id,
     inicial: {
       paso: 'tipo',
-      tipo: '',
+      tipo: carroceriaInicial ? 'carro' : '',
       vehiculoId: '',
       marca: '',
       modelo: '',
@@ -256,8 +266,8 @@ export function AgregarVehiculo({
       color: '',
       placa: '',
       placaEstado: '',
-      carroceria: 'auto',
-      plazas: '',
+      carroceria: (carroceriaInicial ?? 'auto') as string,
+      plazas: carroceriaInicial ? String(plazasPorDefecto(carroceriaInicial)) : '',
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -314,6 +324,8 @@ export function AgregarVehiculo({
   const pais = papeles?.ciudad.pais ?? null;
   const placaNacional = Boolean(papeles?.perfil.placaNacional);
   const carroceria: Carroceria = esCarroceria(v.carroceria) ? v.carroceria : 'auto';
+  const anuncioCarga = anuncioVigente('conductores', diaDelAnuncio());
+  const pistaCarga = anuncioCarga ? textosAnuncio(anuncioCarga, idioma).pistaRegistro : undefined;
   // C-CAMIONETA: «Datos de tu camioneta de pasajeros», «Your SUV details».
   const nombre =
     tipo === 'carro' && carroceria !== 'auto'
@@ -661,6 +673,16 @@ export function AgregarVehiculo({
         {tipo === 'carro' ? (
           <View style={{ gap: 10 }} testID="vehiculo-carrocerias">
             <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 16 }}>{t.queCarro}</Text>
+            {pistaCarga ? (
+              // C-ANUNCIO-FLOTA-PESADA: mientras dura el anuncio, el que registra un carro ve que
+              // también puede registrar su camión o su pick-up de carga.
+              <Text
+                style={[LETRA.secundario, { color: COLOR.texto }]}
+                testID="vehiculo-pista-carga"
+              >
+                {pistaCarga}
+              </Text>
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {carroceriasDelCarro().map((c) => {
                 const elegida = carroceria === c;

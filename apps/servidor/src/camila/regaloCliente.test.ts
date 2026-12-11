@@ -8,13 +8,13 @@ import { usarModeloCamila } from './modelo';
 import { preguntaPorRegalo } from './regaloCliente';
 
 /**
- * C-CAMILA-REGALO-CLIENTE y C-BIENVENIDA-CIUDAD-REABIERTA (9 dic 2026, orden de Richard por Gerencia)
+ * C-CAMILA-REGALO-CLIENTE (9 dic 2026, orden de Richard por Gerencia)
  * — todos los países, Venezuela primero.
  * - «No recibí mi regalo» de un CLIENTE lo contesta Camila con el estado real de su cuenta y de su
  *   ciudad, en el chat y en los tickets; a un conductor no.
  * - Ciudad cerrada (Guayana): que terminó, con la fecha y la hora REALES; nunca una cifra inventada.
  * - Ciudad abierta (El Vigía): qué le falta, o si calificaba y no le llegó, al equipo sin promesas.
- * - La ciudad que volvió a encender su regalo después del corte general lo da de verdad.
+ * - Camila dice lo mismo que hace la entrega: el corte general manda sobre la regla de la ciudad.
  * - El ticket que Camila contesta queda cerrado; si el cliente vuelve a escribir, se reabre.
  */
 const CORTE = '2026-12-08 20:17:16';
@@ -92,7 +92,12 @@ async function escenario() {
         n: number;
       }>()
     )?.n;
-  return { m, admin, regla, cliente, decir, casos, correos };
+  /** Sin corte general (lo vacía el dueño por su ruta para una campaña: C-CORTE-BONO-RUTA). */
+  const sinCorte = () =>
+    m.DB.prepare(
+      "UPDATE config SET valor = '' WHERE clave IN ('bono_bienvenida_fin_clientes', 'bono_bienvenida_gracia_hasta')",
+    ).run();
+  return { m, admin, regla, sinCorte, cliente, decir, casos, correos };
 }
 
 describe('C-CAMILA-REGALO-CLIENTE: Camila y «no recibí mi regalo»', () => {
@@ -143,6 +148,7 @@ describe('C-CAMILA-REGALO-CLIENTE: Camila y «no recibí mi regalo»', () => {
 
   it('El Vigía abierto y califica pero no le llegó: el caso va al equipo y al cliente no se le promete nada', async () => {
     const e = await escenario();
+    await e.sinCorte();
     await e.regla(true, '2026-12-09 20:34:35');
     const c = await e.cliente('Luis Rojas');
     const r = await e.decir(c.token, 'no me llegó mi regalo');
@@ -157,6 +163,7 @@ describe('C-CAMILA-REGALO-CLIENTE: Camila y «no recibí mi regalo»', () => {
 
   it('El Vigía abierto y no califica todavía: le falta confirmar el celular, y se lo dice', async () => {
     const e = await escenario();
+    await e.sinCorte();
     await e.regla(true, '2026-12-09 20:34:35');
     const c = await e.cliente('Luis Rojas', { verificado: null });
     const r = await e.decir(c.token, 'no me llegó mi regalo');
@@ -166,6 +173,7 @@ describe('C-CAMILA-REGALO-CLIENTE: Camila y «no recibí mi regalo»', () => {
 
   it('El Vigía abierto y no califica: ese número ya lo recibió con otra cuenta', async () => {
     const e = await escenario();
+    await e.sinCorte();
     await e.regla(true, '2026-12-09 20:34:35');
     const primero = await e.cliente('Primera Cuenta');
     expect(
@@ -247,6 +255,7 @@ describe('C-CAMILA-REGALO-CLIENTE en los tickets', () => {
 
   it('calificaba y no le llegó: el ticket queda abierto para el equipo con la explicación', async () => {
     const e = await escenario();
+    await e.sinCorte();
     await e.regla(true, '2026-12-09 20:34:35');
     const c = await e.cliente('Luis Rojas');
     expect((await queja(e, c.token, 'no me llegó mi regalo de 5 dólares')).estado).toBe(201);
@@ -271,27 +280,33 @@ describe('C-CAMILA-REGALO-CLIENTE en los tickets', () => {
   });
 });
 
-describe('C-BIENVENIDA-CIUDAD-REABIERTA: la ciudad que volvió a abrir su regalo lo da de verdad', () => {
-  it('encendida después del corte general: la cuenta nueva lo recibe; apagada: no', async () => {
+describe('C-CAMILA-REGALO-CLIENTE: Camila dice lo mismo que hace la entrega', () => {
+  it('con la regla de la ciudad encendida pero el corte general puesto, la entrega no lo da y Camila dice que terminó', async () => {
     const e = await escenario();
     await e.regla(true, '2026-12-09 20:34:35');
-    const nueva = await e.cliente('Cuenta Nueva');
+    const c = await e.cliente('Cuenta Nueva');
     expect(
       await acreditarBienvenida(undefined, e.m.DB, {
-        clienteId: nueva.id,
+        clienteId: c.id,
+        zonaId: CCS.id,
+        aparato: 'a-1',
+      }),
+    ).toBe('bono_terminado');
+    expect(await e.decir(c.token, 'no me llegó mi regalo')).toContain(
+      'terminó el 8 de diciembre de 2026 a las 16:17',
+    );
+    expect(await e.casos()).toBe(0);
+    // Sin el corte (el dueño lo vació para la campaña), la entrega sí lo da y Camila lo ve dado.
+    await e.sinCorte();
+    expect(
+      await acreditarBienvenida(undefined, e.m.DB, {
+        clienteId: c.id,
         zonaId: CCS.id,
         aparato: 'a-1',
       }),
     ).toBe('acreditada');
-    // La misma ciudad con su regla encendida desde ANTES del corte (nadie la volvió a abrir): cerrada.
-    await e.regla(true, '2026-12-01 10:00:00');
-    const otra = await e.cliente('Otra Cuenta');
-    expect(
-      await acreditarBienvenida(undefined, e.m.DB, {
-        clienteId: otra.id,
-        zonaId: CCS.id,
-        aparato: 'a-2',
-      }),
-    ).toBe('bono_terminado');
+    expect(await e.decir(c.token, 'no me llegó mi regalo')).toContain(
+      'Ya recibiste tu regalo de bienvenida',
+    );
   });
 });
