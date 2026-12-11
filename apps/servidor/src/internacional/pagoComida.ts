@@ -4,6 +4,7 @@ import {
   equivalenteLocal,
   esquemaRegla,
   tasaGuardada,
+  conMenu,
 } from '@tumbite/compartido';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -68,6 +69,8 @@ export const tiemposDe = (cfg: ConfigPais): TiemposPagoComida => ({
 
 type FilaPago = {
   pedido_id: string;
+  /** C-PAGO-COMERCIO-PALABRAS: el tipo del comercio (los textos dicen «compra» y «comercio» en una tienda). */
+  tipo_comercio?: string | null;
   restaurante_id: string;
   cliente_id: string;
   estado: string;
@@ -105,7 +108,7 @@ type FilaPago = {
   repartidor_id?: string | null;
 };
 
-const SELECT_PAGO = `SELECT pc.*, p.zona_id, p.estado AS pedido_estado, p.total, p.propina, p.repartidor_id, r.dueno_id,
+const SELECT_PAGO = `SELECT pc.*, p.zona_id, p.estado AS pedido_estado, p.total, p.propina, p.repartidor_id, r.dueno_id, r.tipo_comercio,
     CAST((julianday(pc.vence_en) - julianday('now')) * 86400 AS INTEGER) AS segundos_vence,
     (pc.no_llego_en > datetime('now', '-${MINUTOS_CORREGIR_PAGO_MOVIL} minutes')) AS a_tiempo_restaurante
   FROM pagos_comida pc JOIN pedidos p ON p.id = pc.pedido_id JOIN restaurantes r ON r.id = pc.restaurante_id`;
@@ -1073,6 +1076,8 @@ export function vistaPagoComida(f: FilaPago, rol: RolVista) {
   const enMano = Number(f.total ?? 0) - Number(f.propina ?? 0) - f.monto;
   return {
     estado: f.estado as EstadoPagoComida,
+    // C-PAGO-COMERCIO-PALABRAS: un mercado, una farmacia o una recargadora no venden «comida».
+    tienda: !conMenu(f.tipo_comercio),
     moneda: f.moneda,
     comida: f.monto,
     envioAlConductor: Math.max(0, enMano),

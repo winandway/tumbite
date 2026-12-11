@@ -7,6 +7,7 @@ export * from './api';
 export * from './borrador';
 export * from './formularioPorPasos';
 export * from './catalogo';
+export * from './agua';
 export * from './bolsillos';
 export * from './niveles';
 export * from './geohash';

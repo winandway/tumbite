@@ -158,4 +158,15 @@ describe('C-BOTON-SOBRE-BARRA: todas las hojas con acción principal usan la pie
     const medir = leer('mediciones', 'PuntosPorMedir.tsx');
     expect(medir).toContain('<AccionFija testID="accion-fija-estoy-aqui">');
   });
+
+  it('C-AGUA-RECARGA: sin los botellones llenos no hay «Llegué»; con los llenos, el flujo de siempre', () => {
+    for (const etapa of ['ir_cliente', 'vacios_recogidos', 'en_recargadora', 'sin_recarga'])
+      expect(accionDelPedido({ estado: 'aceptado', recarga: { etapa } }, true)).toBeNull();
+    expect(
+      accionDelPedido(
+        { estado: 'listo', llegoRestaurante: false, recarga: { etapa: 'llenos' } },
+        true,
+      ),
+    ).toBe('llegue');
+  });
 });

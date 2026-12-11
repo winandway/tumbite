@@ -10458,3 +10458,31 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Piezas.** `scripts/marca/qrApps.mjs` (dibujo), `generar-qr-apps.mjs` (deja los archivos en `.marca-kit/`, el .zip y las entradas de `centroMarcaArchivos.json`), `comprobar-qr-apps.mjs` (lectura), `subir-centro-marca.mjs <sitio|todos> divoox-qr-` (al almacén; se sirven en `/media/marca/`). `generar-centro-marca.mjs` también los arma al rehacer el kit entero. Sección «Códigos QR de las apps» en `CentroMarca.tsx`.
 - **Cómo comprobar.** `node scripts/marca/comprobar-qr-apps.mjs .marca-kit`: ZXing y jsQR deben dar el enlace exacto en 80 de 80 lecturas (SVG, PNG, transparente sobre camiseta clara y oscura, y simulados impresos a 5 cm con tinta corrida, pocos píxeles y JPEG). ROJO comprobado cambiando los archivos de una app por los de otra (20 fallas, sale con error). En la página: `CentroMarca.test.tsx` (C-QR-APPS), en ROJO comprobado escondiendo la sección.
 - **Qué NO tocar.** No agrandar el isotipo del centro sin volver a correr la comprobación (tapa ~5 % del QR; el nivel H aguanta hasta 30 %, pero la simulación a 5 cm es la que manda). No poner rojo en los módulos ni en los ojos de la versión oscura. Nada de QR en el paquete del sitio, ni las vistas previas (C-PAQUETE-DIETA, tope 47 MB): la página muestra el SVG claro del almacén. Si cambia el paquete de una app, se regeneran y se vuelven a imprimir.
+
+## C-AGUA-RECARGA · agua en botellón: recarga de ida y vuelta en UNA operación con tres paradas, o venta directa (9 dic 2026, orden de Richard por Gerencia) — todos los países, Venezuela primero · servidor, cliente, Driver, Merchant y panel
+
+- **Qué se hizo.** Tipo de comercio `agua`. El vendedor elige el modo en Merchant (Más → Configuración) y en el panel (Mi negocio): «Recarga», que es ida y vuelta, o «Venta directa», que es un pedido normal. Modos y tamaños por país en UNA pieza: `AGUA_POR_PAIS` en `packages/compartido/src/agua.ts`. Venezuela, Colombia y Perú tienen recarga y venta; Estados Unidos solo venta. La recarga vive en la tabla `recargas_pedido`, encima del pedido de siempre. Etapas: `ir_cliente` → `vacios_recogidos` → `en_recargadora` → `llenos` (o `sin_recarga` → devueltos → cancelado; o `cancelada`). Un disparador de la base rechaza cualquier otro salto. Rutas en `apps/servidor/src/rutas/agua.ts`. El envío y el pago mínimo del repartidor van por dos tramos (`TRAMOS_RECARGA`), y el cliente calcula igual que el servidor. Tope: de uno a cuatro botellones por viaje (`MAX_BOTELLONES_VIAJE`). Recogida con foto de los vacíos o con el código de cuatro números del cliente. Aviso a la recargadora cuando los vacíos van en camino. «Listo» del comercio = «Ya están llenos», y solo aparece en `en_recargadora`.
+- **Cancelación por parada.** El cliente cancela gratis hasta la puerta. Después del «No me entregó» del repartidor (tras la espera del país) se aplica el cargo de no presentarse. Cuando los vacíos ya van a la recargadora, no se cancela. «No pude recargar» del comercio: devolver con foto, el cliente no paga, el viaje lo paga la recargadora de su saldo, y si no alcanza queda la incidencia `recarga_sin_saldo_comercio`.
+- **Cómo comprobar.** `apps/servidor/src/aguaRecarga.test.ts`: cuatro casos (tope y dos tramos, las tres paradas con pago en mano, recarga fallida, cancelación y disparador). ROJO comprobado quitando la multiplicación del envío por los tramos. `accionFijaLogica.test.ts` (Driver: sin deslizador antes de los llenos).
+- **Qué NO tocar.** No mostrar «Listo» ni el deslizador de entrega antes de `llenos`. No dejar cancelar al cliente después de la recogida. No cobrar al cliente una recarga fallida. El bloque de tablas de `schema.sql` va ANTES de C-BONO-UNA-VEZ y C-EQUIPO-GERENTE-DIRECTO, que tienen que quedar pegados al final. Ficha: `docs/investigaciones-rea/2026-12-09-agua-botellon-recarga.md`.
+
+## C-PAGO-COMERCIO-PALABRAS · el pago directo de una tienda no dice «comida» ni «restaurante» (9 dic 2026) — todos los países con pago directo (Venezuela)
+
+- **Qué se rompió:** los textos del pago directo al comercio (pago móvil) nacieron para restaurantes. Un mercado, una farmacia o una recargadora de agua leían «Pago de la comida», «el restaurante confirmó» y «no prepares todavía» en el cliente, Merchant, el panel y Driver. Se vio en las capturas de la recarga de agua.
+- **Causa real:** `TEXTOS_PAGO_COMIDA_*` no sabían el tipo del comercio.
+- **Qué se hizo:** `vistaPagoComida` devuelve `tienda` (el comercio no es restaurante, `conMenu`). Una sola pieza, `textosPagoParaComercio` en `packages/compartido/src/pagoComidaVista.ts`, cambia «comida» por «compra» y «restaurante» por «comercio» (y en inglés «food» y «restaurant») en todas las pantallas del pago directo.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/pagoComercioPalabras.test.ts` (se vio en rojo quitando el cambio).
+- **Qué NO tocar:** un restaurante sigue leyendo sus textos de siempre (la pieza devuelve el mismo objeto). Toda pantalla nueva del pago directo pasa por `textosPagoParaComercio(`.
+
+### C-AGUA-RECARGA · detalles vistos en las capturas del 9 dic (todos los países)
+
+- La dirección de una recarga no se cambia (409): los botellones se buscan y se devuelven en la misma puerta. El cliente no ve la tarjeta de cambiar dirección.
+- Con los llenos, el cliente ve la parada dos hecha.
+- Driver no muestra la entrega de siempre mientras lleva los vacíos, y en una tienda dice «Agua» o «Tienda», no «Comida».
+- Estados Unidos: pasillo «Bottled water» y tamaños en galones.
+- Pruebas: `aguaRecarga.test.ts`, `aguaPais.test.ts`, `recargaPantalla.test.ts`.
+
+## C-TIENDA-SIN-ALERGIAS · el carrito de una tienda no pide alergias (9 dic 2026) — todos los países
+
+- **Qué se rompió:** el carrito de un mercado, farmacia o recargadora pedía «Alergias (maní, mariscos…)».
+- **Qué se hizo:** `cart.tsx` esconde la casilla si `carrito.esTienda` y no manda las de un borrador viejo. Prueba `tiendaSinAlergias.test.ts` (vista en rojo).

@@ -22,6 +22,8 @@ export type CuentaPagoComida = {
 
 export type VistaPagoComida = {
   estado: EstadoPagoComida;
+  /** C-PAGO-COMERCIO-PALABRAS: el pago es a un comercio que no es restaurante. */
+  tienda?: boolean;
   moneda: string;
   comida: number;
   envioAlConductor: number;
@@ -315,3 +317,50 @@ export const TEXTOS_PAGO_COMIDA_CONDUCTOR = {
     cobras: 'On delivery you collect only the delivery fee from the customer.',
   },
 };
+
+/**
+ * C-PAGO-COMERCIO-PALABRAS (9 dic 2026) — todos los países con pago directo al comercio (Venezuela).
+ * Los textos del pago directo nacieron para restaurantes («la comida», «el restaurante»). En un
+ * mercado, una farmacia o una recargadora de agua dicen «la compra» y «el comercio». Una sola pieza
+ * para el cliente, Merchant, el panel y Driver: se le pasan los textos y si es tienda.
+ */
+const CAMBIOS_TIENDA: Record<'es' | 'en', [RegExp, string][]> = {
+  es: [
+    [/\bLa comida\b/g, 'La compra'],
+    [/\bla comida\b/g, 'la compra'],
+    [/\bComida\b/g, 'Compra'],
+    [/\bcomida\b/g, 'compra'],
+    [/\bRestaurantes\b/g, 'Comercios'],
+    [/\brestaurantes\b/g, 'comercios'],
+    [/\bRestaurante\b/g, 'Comercio'],
+    [/\brestaurante\b/g, 'comercio'],
+  ],
+  en: [
+    [/\bthe food\b/g, 'the purchase'],
+    [/\bThe food\b/g, 'The purchase'],
+    [/\bFood\b/g, 'Purchase'],
+    [/\bfood\b/g, 'purchase'],
+    [/\bRestaurants\b/g, 'Stores'],
+    [/\brestaurants\b/g, 'stores'],
+    [/\bRestaurant\b/g, 'Store'],
+    [/\brestaurant\b/g, 'store'],
+  ],
+};
+
+function cambiarTexto(x: string, cambios: [RegExp, string][]): string {
+  return cambios.reduce((t, [de, a]) => t.replace(de, a), x);
+}
+
+export function textosPagoParaComercio<T>(textos: T, idioma: 'es' | 'en', tienda: boolean): T {
+  if (!tienda) return textos;
+  const cambios = idioma === 'en' ? CAMBIOS_TIENDA.en : CAMBIOS_TIENDA.es;
+  const cambiar = (v: unknown): unknown => {
+    if (typeof v === 'string') return cambiarTexto(v, cambios);
+    if (typeof v === 'function')
+      return (...a: unknown[]) => cambiar((v as (...b: unknown[]) => unknown)(...a));
+    if (v && typeof v === 'object')
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cambiar(x)]));
+    return v;
+  };
+  return cambiar(textos) as T;
+}

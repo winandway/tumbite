@@ -21,11 +21,13 @@ import {
   type AnchoComanda,
   escposPrueba,
   type VistaPagoComida,
+  textosRecarga,
 } from '@tumbite/compartido';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { ReportarPanel } from './ReportarPanel';
 import { PedirCancelacion } from './PedirCancelacion';
 import { PagoComidaPanel } from './PagoComidaPanel';
+import { RecargaPedido, type RecargaVista } from './RecargaPedido';
 import { LuzSemaforo } from './LuzSemaforo';
 import QRCode from 'qrcode';
 import { pedir } from './api';
@@ -55,6 +57,8 @@ const leerImprimir = () => {
 type Pedido = {
   id: string;
   estado: string;
+  /** C-AGUA-RECARGA: recarga de agua (ida y vuelta) y en qué parada va. */
+  recarga?: RecargaVista | null;
   /** C-COMIDA-PAGO-RESTAURANTE: el cliente le paga la comida directo al restaurante. */
   pagoComida?: VistaPagoComida | null;
   /** C-CANCELAR-LISTO: estado de la última solicitud de cancelación a soporte, si hubo. */
@@ -941,6 +945,16 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
                   </button>
                 </div>
               )}
+              {p.recarga ? (
+                <RecargaPedido
+                  pedidoId={p.id}
+                  estado={p.estado}
+                  recarga={p.recarga}
+                  comercio={restaurante?.nombre ?? ''}
+                  idioma={idioma}
+                  accion={accion}
+                />
+              ) : null}
               {p.pagoComida ? (
                 <PagoComidaPanel
                   pedidoId={p.id}
@@ -975,13 +989,14 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
               {/* C-LISTO-SIN-AJUSTE: mientras el cliente decide el plato que falta, no hay «Listo». */}
               {p.estado === 'aceptado' &&
                 p.ajuste?.estado !== 'pendiente' &&
-                (!p.pagoComida || p.pagoComida.estado === 'confirmado') && (
+                (!p.pagoComida || p.pagoComida.estado === 'confirmado') &&
+                (!p.recarga || p.recarga.etapa === 'en_recargadora') && (
                   <button
                     type="button"
-                    className="boton"
+                    className={p.recarga ? 'boton exito' : 'boton'}
                     onClick={() => void accion(`/datos/restaurante/pedidos/${p.id}/listo`)}
                   >
-                    {t.listo}
+                    {p.recarga ? textosRecarga(idioma).marcarLlenos : t.listo}
                   </button>
                 )}
               {p.prueba && p.estado === 'listo' ? (
@@ -993,7 +1008,7 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
                   {t.pruebaTerminar}
                 </button>
               ) : null}
-              {p.estado === 'aceptado' && !p.repartidor && !p.prueba && (
+              {p.estado === 'aceptado' && !p.repartidor && !p.prueba && !p.recarga && (
                 <button
                   type="button"
                   className="boton secundario"

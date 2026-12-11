@@ -88,6 +88,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
       'mercado',
       'farmacia',
       'licores',
+      // C-AGUA-RECARGA (9 dic 2026): agua en botellón, sobre las tiendas, solo en pruebas.
+      'agua',
       'mas',
     ]);
     expect((await e.m.llamar('GET', '/datos/salud')).datos.piezas.servicios).toBe('ok');

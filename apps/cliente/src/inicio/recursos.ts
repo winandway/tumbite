@@ -25,6 +25,8 @@ import servicioMoto from '../../assets/inicio/servicio-moto.png';
 import servicioLicores from '../../assets/inicio/servicio-licores.png';
 import servicioCarro from '../../assets/inicio/servicio-carro.png';
 import servicioMas from '../../assets/inicio/servicio-mas.png';
+// C-AGUA-RECARGA (9 dic 2026): el botellón retornable (Seedream 4, misma familia de dibujos).
+import servicioAgua from '../../assets/inicio/servicio-agua.png';
 // Fase cero (16 nov 2026): dibujos de los mosaicos, todos de la misma familia. Carro y moto, de la
 // flota de marca de la web; el resto, generados con Seedream 4 (scripts/marca/generar-ilustraciones-servicio.mjs).
 import flotaCarro from '../../assets/inicio/flota-carro.webp';
@@ -33,6 +35,7 @@ import ilustracionComida from '../../assets/inicio/ilustracion-comida.png';
 import ilustracionMercado from '../../assets/inicio/ilustracion-mercado.png';
 import ilustracionFarmacia from '../../assets/inicio/ilustracion-farmacia.png';
 import ilustracionEnvios from '../../assets/inicio/ilustracion-envios.png';
+import ilustracionAgua from '../../assets/inicio/ilustracion-agua.png';
 import rellenoCombo from '../../assets/inicio/relleno-combo-familiar.png';
 import rellenoOfertaHamburguesa from '../../assets/inicio/relleno-oferta-hamburguesa.png';
 import rellenoOfertaSushi from '../../assets/inicio/relleno-oferta-sushi.png';
@@ -59,6 +62,7 @@ export const IMG = {
     moto: servicioMoto,
     licores: servicioLicores,
     carro: servicioCarro,
+    agua: servicioAgua,
     mas: servicioMas,
   },
   relleno: {
@@ -99,4 +103,5 @@ export const DIBUJO_SERVICIO = new Map<string, number>([
   ['mercado', ilustracionMercado],
   ['farmacia', ilustracionFarmacia],
   ['envios', ilustracionEnvios],
+  ['agua', ilustracionAgua],
 ]);

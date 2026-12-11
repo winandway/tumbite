@@ -190,6 +190,7 @@ import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
 import { lugares } from './rutas/lugares';
+import { agua } from './rutas/agua';
 import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
@@ -1131,6 +1132,8 @@ app.route('/datos', ajustesViaje);
 app.route('/datos', versionesApp);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
+// C-AGUA-RECARGA (9 dic 2026): agua en botellón (modo del comercio y las paradas de la recarga).
+app.route('/datos', agua);
 app.route('/datos', tiendasPeso);
 app.route('/datos', interno);
 app.route('/datos', pagoComidaRutas);

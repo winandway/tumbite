@@ -186,6 +186,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   habilitaciones_historial: 'historial',
   historial_estados: 'historial',
   hitos_pedido: 'historial',
+  // C-AGUA-RECARGA: el modo (recarga o venta) de un comercio de agua.
+  agua_comercios: 'empresa',
   llamadas: 'historial',
   ofertas: 'historial',
   ofertas_operacion: 'historial',

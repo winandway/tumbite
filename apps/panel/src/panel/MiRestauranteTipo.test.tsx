@@ -61,6 +61,7 @@ describe('C-MERCHANT-TIPO · el alta del comercio', () => {
       'mercado',
       'farmacia',
       'licores',
+      'agua',
       'ferreteria',
       'tienda',
       'otro',

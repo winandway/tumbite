@@ -15,6 +15,8 @@ export const TIPOS_COMERCIO = [
   'conveniencia',
   'farmacia',
   'licores',
+  // C-AGUA-RECARGA (9 dic 2026): recargadoras y distribuidoras de agua en botellón.
+  'agua',
   'ferreteria',
   'mascotas',
   'belleza',
@@ -30,6 +32,7 @@ export function servicioDeComercio(tipo: string): string {
   if (tipo === 'mercado' || tipo === 'conveniencia') return 'mercado';
   if (tipo === 'farmacia') return 'farmacia';
   if (tipo === 'licores') return 'licores';
+  if (tipo === 'agua') return 'agua';
   return 'mas';
 }
 
@@ -39,6 +42,7 @@ export const NOMBRES_COMERCIO: Record<TipoComercio, { es: string; en: string }> 
   conveniencia: { es: 'Tienda de conveniencia', en: 'Convenience store' },
   farmacia: { es: 'Farmacia', en: 'Pharmacy' },
   licores: { es: 'Licorería', en: 'Liquor store' },
+  agua: { es: 'Agua en botellón', en: 'Bottled water' },
   ferreteria: { es: 'Ferretería', en: 'Hardware store' },
   mascotas: { es: 'Tienda de mascotas', en: 'Pet store' },
   belleza: { es: 'Belleza y cuidado personal', en: 'Beauty and personal care' },
@@ -392,7 +396,7 @@ export function leerPlanillaProductos(
 }
 
 /** Los servicios de tienda (todos menos comida) y qué tipos de comercio entran en cada uno. */
-export const SERVICIOS_TIENDA = ['mercado', 'farmacia', 'licores', 'mas'] as const;
+export const SERVICIOS_TIENDA = ['mercado', 'farmacia', 'licores', 'agua', 'mas'] as const;
 export const tiposDeServicio = (servicio: string): TipoComercio[] =>
   TIPOS_COMERCIO.filter((t) => t !== 'restaurante' && servicioDeComercio(t) === servicio);
 

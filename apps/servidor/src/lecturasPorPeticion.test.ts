@@ -440,7 +440,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // y en el resumen de servicios que la ruta lee.
       // +2 (8 dic 2026, C-CIUDADES-MUNICIPIOS): las marcas de las semillas de Aragua y Carabobo en
       // `config`, que la ruta recorre (una fila cada una).
-      ['f1', 554 + 2 * objetosEsquema],
+      // +15 (9 dic 2026, C-AGUA-RECARGA): un servicio más en el catálogo (Agua en botellón) suma su
+      // fila en cada zona y en el resumen de servicios que la ruta lee (igual que Carga).
+      ['f1', 569 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -456,7 +458,8 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // puntos (dos tablas, una lectura por cuenta y tabla, por su índice).
       // +14 (8 dic 2026, C-CARGA): un servicio más en el catálogo; la prueba recorre sus filas por
       // cuenta al borrar las siete cuentas (dos lecturas por cuenta).
-      ['migraciones-prueba', 3_105],
+      // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
+      ['migraciones-prueba', 3_119],
       ['f2', 76_000],
       ['reloj', 25_500],
     ];

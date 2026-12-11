@@ -3,6 +3,7 @@ import type { NombreIcono } from '../Icono';
 import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
+import { AGUA_PUBLICADA, GUIAS_AGUA } from './agua';
 import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
@@ -12612,6 +12613,11 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cam = idioma === 'es' ? GUIAS_CAMIONETA.es : GUIAS_CAMIONETA.en;
   const camionetaPasajero = CAMIONETA_PUBLICADA ? [cam.pasajero] : [];
   const camionetaConductor = CAMIONETA_PUBLICADA ? [cam.conductor] : [];
+  // C-AGUA-RECARGA: el agua en botellón (cliente, comercio y Driver), con capturas reales.
+  const ag = idioma === 'es' ? GUIAS_AGUA.es : GUIAS_AGUA.en;
+  const aguaCliente = AGUA_PUBLICADA ? [ag.cliente] : [];
+  const aguaComercio = AGUA_PUBLICADA ? [ag.comercio] : [];
+  const aguaDriver = AGUA_PUBLICADA ? [ag.driver] : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -12629,6 +12635,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.pasajero,
           ...carro.pasajero,
           ...camionetaPasajero,
+          ...aguaCliente,
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...destinoPasajero,
           ...paraOtraPersona,
@@ -12655,6 +12662,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.conductor,
           ...carro.conductor,
           ...camionetaConductor,
+          ...aguaDriver,
           ...destinoConductor,
           ...mapaSinSenal,
           ...tarifaConductor,
@@ -12667,7 +12675,13 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
     if (s.id === 'restaurants')
       return {
         ...s,
-        guias: [...s.guias, avisosActor.restaurante, ...restaurantesUnica, ...de(s.id)],
+        guias: [
+          ...s.guias,
+          avisosActor.restaurante,
+          ...restaurantesUnica,
+          ...aguaComercio,
+          ...de(s.id),
+        ],
       };
     // C-DOCS-LUPA (15 nov 2026): cómo buscar en Docs y ampliar una captura, al final de «Tu cuenta».
     if (s.id === 'account')

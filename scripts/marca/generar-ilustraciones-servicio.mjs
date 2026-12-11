@@ -27,6 +27,8 @@ const OBJETOS = {
     'a red plastic grocery shopping basket with white handles filled with fresh fruit and vegetables',
   farmacia: 'a white first aid kit case with a red cross on the front and a red handle',
   envios: 'a closed white cardboard shipping box with a red tape strip across the top',
+  // C-AGUA-RECARGA (9 dic 2026): el botellón retornable de 5 galones.
+  agua: 'a large clear blue-tinted 5-gallon returnable water jug full of water with a red screw cap and a red carry handle',
 };
 
 async function fal(modelo, cuerpo) {

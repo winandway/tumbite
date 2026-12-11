@@ -83,6 +83,7 @@ import {
   errorCasilla,
   tecladoDe,
   LINEAS_CON_JEFE_ACTIVAS,
+  conMenu,
 } from '@tumbite/compartido';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -151,6 +152,8 @@ import { AyudaPedido } from './grandes/Ayuda';
 import { AyudaDriver } from './soporte/AyudaDriver';
 import { textosSoporte } from './soporte/textos';
 import { PagoEnLocal } from './grandes/PagoEnLocal';
+import { PanelRecarga, type RecargaActiva } from './grandes/PanelRecarga';
+import { etapaAntesDeLlenos } from './piezas/accionFijaLogica';
 import { SalidaPagoComida } from './grandes/SalidaPagoComida';
 import { Alta } from './grandes/Alta';
 import { textosGrandes } from './grandes/textos';
@@ -242,6 +245,7 @@ import {
 } from '@tumbite/movil';
 import {
   COLOR_TEXTO_DE_FONDO,
+  Icono,
   TarjetaRegalo,
   useEnlaceEntrante,
   useRegaloCuenta,
@@ -271,6 +275,8 @@ type Lugar = {
   telefono: string;
   lat: number | null;
   lng: number | null;
+  /** C-AGUA-RECARGA: el tipo del comercio («restaurante», «agua», «mercado»…). */
+  tipo?: string;
 };
 type Pedido = {
   /** C-DISTANCIA-POR-PAIS: país del pedido (millas en EE. UU.). */
@@ -293,6 +299,8 @@ type Pedido = {
   verificado?: boolean;
   llegoRestaurante?: boolean;
   llegoCliente?: boolean;
+  /** C-AGUA-RECARGA: recarga de agua (ida y vuelta) con sus paradas. */
+  recarga?: RecargaActiva | null;
   /** C-DESLIZAR-ENTREGA: la foto de la puerta ya está en el servidor; falta deslizar. */
   fotoEntregaLista?: boolean;
   distanciaAlLocalKm?: number | null;
@@ -3443,6 +3451,12 @@ export function Inicio() {
   if (activo) {
     const casaActivo =
       activo.lat != null && activo.lng != null ? { lat: activo.lat, lng: activo.lng } : null;
+    // C-AGUA-RECARGA: en la parada 1 (y al devolver los vacíos) el destino es la casa del cliente;
+    // hasta tener los botellones llenos no hay «Llegué al restaurante» ni pago en el local.
+    const rc = activo.recarga ?? null;
+    const recargaAntes = rc ? etapaAntesDeLlenos(rc.etapa) : false;
+    const haciaCliente =
+      activo.estado === 'en_camino' || rc?.etapa === 'ir_cliente' || rc?.etapa === 'sin_recarga';
     const restActivo =
       activo.restaurante.lat != null && activo.restaurante.lng != null
         ? { lat: activo.restaurante.lat, lng: activo.restaurante.lng }
@@ -3452,10 +3466,10 @@ export function Inicio() {
       <View>
         <View style={{ backgroundColor: C.secundario, paddingHorizontal: 16, paddingVertical: 14 }}>
           <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800' }}>
-            {distanciaTexto || (activo.estado === 'en_camino' ? td.entregaEn : td.recogeEn)}
+            {distanciaTexto || (haciaCliente ? td.entregaEn : td.recogeEn)}
           </Text>
           <Text style={{ color: '#fff', fontWeight: '700' }} numberOfLines={1}>
-            {activo.estado === 'en_camino' ? activo.direccion : activo.restaurante.direccion}
+            {haciaCliente ? activo.direccion : activo.restaurante.direccion}
           </Text>
         </View>
         {/* C-SERVICIOS-CONECTADOS (pantalla 02): sobre el mapa, «Estás llevando una comida». */}
@@ -3463,10 +3477,8 @@ export function Inicio() {
           <Mapa
             yo={aqui}
             restaurante={restActivo}
-            casa={activo.estado === 'en_camino' ? casaActivo : null}
-            direccionDestino={
-              activo.estado === 'en_camino' ? activo.direccion : activo.restaurante.direccion
-            }
+            casa={haciaCliente ? casaActivo : null}
+            direccionDestino={haciaCliente ? activo.direccion : activo.restaurante.direccion}
             alto={220}
             etiquetas={etiquetasMapa}
           />
@@ -3492,12 +3504,34 @@ export function Inicio() {
               notas={activo.notas || ''}
               idioma={idioma}
               respaldo={
-                <Image
-                  source={IMG.comida}
-                  style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: '#F6F6F6' }}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
-                />
+                conMenu(activo.restaurante.tipo) ? (
+                  <Image
+                    source={IMG.comida}
+                    style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: '#F6F6F6' }}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  // C-AGUA-RECARGA: una tienda no lleva el dibujo de la comida.
+                  <View
+                    style={{
+                      width: 54,
+                      height: 54,
+                      borderRadius: 12,
+                      backgroundColor: '#F6F6F6',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icono
+                      nombre={
+                        activo.restaurante.tipo === 'agua' ? 'water-outline' : 'basket-outline'
+                      }
+                      tamano={28}
+                      color={C.secundario}
+                    />
+                  </View>
+                )
               }
             />
             <View style={{ flex: 1 }}>
@@ -3560,7 +3594,7 @@ export function Inicio() {
               alTocar={() => setMostrarChat((x) => !x)}
             />
           </View>
-          <Progreso idioma={idioma} paso={pasoActivo} />
+          <Progreso idioma={idioma} paso={pasoActivo} tipoComercio={activo.restaurante.tipo} />
         </View>
         <View style={{ padding: 16 }}>
           {/* C-CODIGO-A-LA-VISTA: al entregar con PIN, el aviso y la casilla arriba de todo. */}
@@ -3606,7 +3640,33 @@ export function Inicio() {
                   {l.cantidad} × {textoLinea(l, idioma)}
                 </Text>
               ))}
-              {activo.estado !== 'en_camino' && !activo.llegoRestaurante
+              {rc ? (
+                <PanelRecarga
+                  api={api}
+                  idioma={idioma}
+                  pedidoId={activo.id}
+                  estadoPedido={activo.estado}
+                  recarga={rc}
+                  comercio={activo.restaurante.nombre}
+                  ubicar={async () => {
+                    const p = await ubicacionConLimite();
+                    return p ? { lat: p.coords.latitude, lng: p.coords.longitude } : null;
+                  }}
+                  tomarFoto={(ruta) => tomarFoto(ruta)}
+                  comoLlegarCliente={() => abrirMapa(activo.lat, activo.lng, activo.direccion)}
+                  comoLlegarComercio={() =>
+                    abrirMapa(
+                      activo.restaurante.lat,
+                      activo.restaurante.lng,
+                      activo.restaurante.direccion,
+                    )
+                  }
+                  alCambio={() => void cargar()}
+                  alError={setError}
+                  subiendo={subiendo}
+                />
+              ) : null}
+              {activo.estado !== 'en_camino' && !activo.llegoRestaurante && !recargaAntes
                 ? // C-PASOS-DESLIZANDO: llegar al restaurante se desliza (como DoorDash Dasher).
                   fija(
                     'llegue',
@@ -3621,7 +3681,7 @@ export function Inicio() {
                     />,
                   )
                 : null}
-              {activo.estado === 'aceptado' && activo.llegoRestaurante ? (
+              {activo.estado === 'aceptado' && activo.llegoRestaurante && !rc ? (
                 <Boton
                   texto={tg.pedido.noListo}
                   alTocar={() =>
@@ -3645,7 +3705,12 @@ export function Inicio() {
               ) : (
                 <Boton texto={tg.pedido.ayuda} alTocar={() => setAyudaAbierta(true)} secundario />
               )}
-              {activo.estado !== 'en_camino' ? (
+              {/* C-AGUA-RECARGA: con los vacíos (o al devolverlos) manda el panel de la recarga: ni la
+                  recogida en el local ni la entrega de siempre se muestran todavía. */}
+              {rc &&
+              ['ir_cliente', 'vacios_recogidos', 'sin_recarga'].includes(
+                rc.etapa,
+              ) ? null : activo.estado !== 'en_camino' ? (
                 <>
                   <Text style={{ marginTop: 10, fontWeight: '700' }}>
                     {t.recoger}: {activo.restaurante.nombre}
@@ -3669,7 +3734,9 @@ export function Inicio() {
                       secundario
                     />
                   ) : null}
+                  {/* C-AGUA-RECARGA: mientras busca los vacíos no espera el pago: va a la casa. */}
                   {activo.pagoComida &&
+                  !recargaAntes &&
                   (activo.estado === 'aceptado' || activo.estado === 'listo') ? (
                     <SalidaPagoComida pago={activo.pagoComida} idioma={idioma} />
                   ) : null}

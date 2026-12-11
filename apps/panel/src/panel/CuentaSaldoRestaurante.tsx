@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
+  textosPagoParaComercio,
   type Idioma,
   almacenNavegador,
   enIdioma,
@@ -46,12 +47,15 @@ const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 export function CuentaSaldoRestaurante({
   idioma,
   usuarioId,
+  tienda = false,
 }: {
   idioma: Idioma;
   usuarioId: string;
+  /** C-PAGO-COMERCIO-PALABRAS: el comercio no es un restaurante. */
+  tienda?: boolean;
 }) {
   const es = idioma === 'en' ? 'en' : 'es';
-  const t = enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, es);
+  const t = textosPagoParaComercio(enIdioma(TEXTOS_PAGO_COMIDA_RESTAURANTE, es), es, tienda);
   const tp = enIdioma(PROPIOS, es);
   const [datos, setDatos] = useState<{ exigida: boolean; cuenta: Cuenta | null } | null>(null);
   const [saldo, setSaldo] = useState<Saldo | null>(null);
