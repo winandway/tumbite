@@ -6,7 +6,7 @@
 
 /** Devuelve el HTML con la barra ligera. Lo que está fuera de la barra de Docs no se toca. */
 export function barraLigera(pagina) {
-  const html = pieLigero(pagina);
+  const html = pieLigero(sinRelleno(pagina));
   const inicio = html.indexOf('<aside class="docs-barra');
   if (inicio === -1) return html;
   const fin = html.indexOf('</aside>', inicio);
@@ -25,6 +25,16 @@ export function barraLigera(pagina) {
     },
   );
   return soloIconosUsados(html.slice(0, inicio) + ligera + html.slice(fin));
+}
+
+/**
+ * 11 dic 2026: cada dibujo en línea repetía `xmlns` (36 bytes, decenas por página). En HTML no hace
+ * falta, y la app arranca con `createRoot`, que no reutiliza este HTML. Quitarlo ahorra unos 0,7 MB
+ * entre las páginas prearmadas (tope de 30 MB en verificar-paquete). Los `<!-- -->` de React NO se
+ * quitan: el corrector de idioma del prearmado los usa para separar textos.
+ */
+function sinRelleno(html) {
+  return html.replaceAll(' xmlns="http://www.w3.org/2000/svg"', '');
 }
 
 /**

@@ -242,6 +242,8 @@ import {
   useHojaSinAvisos,
   useAvisoActivarVisible,
   useHojaLugar,
+  BienvenidaGrupoZona,
+  useGrupoZona,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -1017,6 +1019,9 @@ export function Inicio() {
   const miGerente = useMiGerente(api);
   // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
   const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
+  // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona (la bienvenida sale una vez; la fila, siempre).
+  const grupoZona = useGrupoZona();
+  const bienvenidaGrupoPendiente = Boolean(grupoZona.datos?.bienvenida && grupoZona.datos.grupoUrl);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -2488,6 +2493,20 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
+          {/* C-BIENVENIDA-GRUPO-ZONA: al terminar el registro, una sola vez, el grupo de su zona. Va antes
+            que la pregunta de la ubicación (una hoja a la vez). */}
+          <BienvenidaGrupoZona
+            rol="repartidor"
+            visible={
+              vista === 'inicio' &&
+              !estado?.activo &&
+              !viajeActivo &&
+              !ofertaViaje &&
+              !ofertaComida &&
+              !hojaSinAvisos.abierta &&
+              !bateria.ver
+            }
+          />
           {/* C-GERENTE-VE-CON-PERMISO: en el inicio, sin viaje ni oferta, y una hoja a la vez. */}
           <PreguntaUbicacionLider
             estado={ubicacionLider}
@@ -2499,7 +2518,8 @@ export function Inicio() {
               !ofertaViaje &&
               !ofertaComida &&
               !hojaSinAvisos.abierta &&
-              !bateria.ver
+              !bateria.ver &&
+              !bienvenidaGrupoPendiente
             }
           />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}

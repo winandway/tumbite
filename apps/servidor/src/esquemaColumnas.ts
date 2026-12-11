@@ -4627,6 +4627,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_en",
     "aviso_completar_en"
   ],
+  "zona_grupo_whatsapp": [
+    "zona_id",
+    "grupo_url",
+    "fuente",
+    "cargado_por",
+    "actualizado_en"
+  ],
+  "bienvenida_grupo_vista": [
+    "usuario_id",
+    "zona_id",
+    "visto_en"
+  ],
   "gerente_liquidaciones": [
     "id",
     "gerente_id",

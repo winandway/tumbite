@@ -3247,6 +3247,43 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'zone-group',
+        titulo: 'Grupo de tu zona: la bienvenida al registrarte en Divoox Driver',
+        resumen:
+          'Al terminar tu registro en Divoox Driver, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Grupo de tu zona».',
+        explicacion: [
+          'Cuando terminas de crear tu cuenta, el Inicio te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo.',
+          'Toca «Entrar al grupo»: se abre WhatsApp con el grupo de tu zona. Ahí el Gerente de Zona explica cómo empezar a recibir viajes, qué papeles subir y dónde comprar saldo.',
+          'Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en tu teléfono ni en otro.',
+          'El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba de todo.',
+          'La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada: te atiende tu Gerente de Zona o Soporte Divoox desde «Mi equipo».',
+        ],
+        capturas: [
+          {
+            src: '/docs/bienvenida-grupo-driver-es.webp',
+            alt: 'La bienvenida en Divoox Driver al terminar el registro: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto que invita al grupo de la zona y los botones «Entrar al grupo» y «Ahora no».',
+            pie: 'Sale una sola vez, al terminar tu registro. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/bienvenida-grupo-driver-cuenta-es.webp',
+            alt: 'La pantalla Cuenta de Divoox Driver con «Grupo de tu zona» arriba de todo, con el ícono de WhatsApp y «Divoox en Ciudad Ejemplo, en WhatsApp».',
+            pie: 'Siempre en Cuenta: «Grupo de tu zona».',
+          },
+        ],
+        preguntas: [
+          '¿Cómo entro al grupo de WhatsApp de mi zona?',
+          '¿Dónde está el grupo de mi ciudad?',
+          '¿Por qué no me salió la bienvenida del grupo?',
+          '¿Cómo empiezo a trabajar con Divoox en mi ciudad?',
+        ],
+        pasos: [
+          'Termina tu registro en Divoox Driver.',
+          'En la bienvenida, toca «Entrar al grupo».',
+          'En WhatsApp, únete al grupo y lee cómo empezar.',
+          'Para volver al grupo: Cuenta → «Grupo de tu zona».',
+        ],
+      },
+      {
         id: 'zone-manager-team-details',
         titulo:
           'Gerente de Zona: carga los datos para tu equipo (WhatsApp, grupo, dónde vendes saldo y pago)',
@@ -3254,7 +3291,8 @@ const es: SeccionDocs[] = [
           'En tu panel, «Datos para mi equipo» guarda tu teléfono, tu WhatsApp, el enlace del grupo de tu equipo, dónde vendes saldo y cómo te pagan. Cada conductor de tu equipo lo ve en Divoox Driver desde que se registra.',
         explicacion: [
           'Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo».',
-          'Llena tu teléfono para llamadas y tu WhatsApp. Pega el enlace de invitación del grupo de WhatsApp de tu equipo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento.',
+          'Llena tu teléfono para llamadas y tu WhatsApp. En «Grupo de WhatsApp de la zona», pega el enlace de invitación del grupo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento.',
+          'Ese grupo es la bienvenida de tu zona: cada persona que se registra en tu ciudad, conductor o cliente, ve una sola vez «Te damos la bienvenida a Divoox en» tu ciudad, con el botón «Entrar al grupo». Ahí le explicas cómo empezar. Sin enlace, la bienvenida no sale.',
           'En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario.',
           'En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia.',
           'Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar».',
@@ -3265,6 +3303,11 @@ const es: SeccionDocs[] = [
             src: '/docs/tu-gerente-panel-es.webp',
             alt: 'Datos para mi equipo en el panel del Gerente de Zona: contacto, enlace del grupo de WhatsApp validado, dónde comprar saldo, pago móvil y, a la derecha, la vista previa de cómo lo ve el equipo en Divoox Driver.',
             pie: 'A la izquierda tus datos; a la derecha, en vivo, cómo los ve tu equipo. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/bienvenida-grupo-driver-es.webp',
+            alt: 'La bienvenida que ve quien se registra en tu zona: «Te damos la bienvenida a Divoox en Ciudad Ejemplo» con los botones «Entrar al grupo» y «Ahora no».',
+            pie: 'Así invita la bienvenida a tu grupo de la zona. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-es.webp',
@@ -6023,6 +6066,41 @@ const es: SeccionDocs[] = [
           'Para tu restaurante: entra a divoox.com, toca «Panel», luego «¿Tu restaurante aún no está en Divoox? Crea tu cuenta», y completa tus datos.',
           'Para repartir: abre la app Divoox Driver, toca «¿Eres nuevo? Crea tu cuenta» y completa tus datos.',
           'El correo se confirma en segundo plano. Mientras tanto, ya puedes usar Divoox.',
+        ],
+      },
+      {
+        id: 'zone-group',
+        titulo: 'Grupo de tu zona: la bienvenida al crear tu cuenta en la app Divoox',
+        resumen:
+          'Al crear tu cuenta en la app Divoox o en la web, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde te explicamos cómo empezar. Después lo tienes en «Mi cuenta», en «Grupo de tu zona».',
+        explicacion: [
+          'Cuando terminas de crear tu cuenta, la app te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad, con la invitación al grupo de WhatsApp de tu zona.',
+          'Toca «Entrar al grupo»: se abre WhatsApp con el grupo. Ahí el equipo de Divoox en tu ciudad, con el Gerente de Zona, te explica cómo pedir, qué servicios hay y las novedades de tu zona.',
+          'Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en la app ni en la web.',
+          'El grupo queda siempre a mano: abre «Mi cuenta» y toca «Grupo de tu zona».',
+          'La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada y la app funciona igual.',
+        ],
+        capturas: [
+          {
+            src: '/docs/bienvenida-grupo-app-es.webp',
+            alt: 'La bienvenida en la app Divoox al crear la cuenta: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», la invitación al grupo y los botones «Entrar al grupo» y «Ahora no».',
+            pie: 'Sale una sola vez, al crear tu cuenta. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/bienvenida-grupo-app-cuenta-es.webp',
+            alt: '«Mi cuenta» en la app Divoox con «Grupo de tu zona» arriba, con el ícono de WhatsApp y «Divoox en Ciudad Ejemplo, en WhatsApp».',
+            pie: 'Siempre en «Mi cuenta»: «Grupo de tu zona».',
+          },
+        ],
+        preguntas: [
+          '¿Cómo entro al grupo de WhatsApp de Divoox en mi ciudad?',
+          '¿Dónde encuentro el grupo de mi zona?',
+          '¿Por qué no me salió la invitación al grupo?',
+        ],
+        pasos: [
+          'Crea tu cuenta en la app Divoox o en la web.',
+          'En la bienvenida, toca «Entrar al grupo».',
+          'Para volver al grupo: «Mi cuenta» → «Grupo de tu zona».',
         ],
       },
       {
@@ -9583,6 +9661,43 @@ const en: SeccionDocs[] = [
         ],
       },
       {
+        id: 'zone-group',
+        titulo: 'Your zone group: the welcome when you sign up for Divoox Driver',
+        resumen:
+          'When you finish signing up for Divoox Driver, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in "Your zone group".',
+        explicacion: [
+          'When you finish creating your account, Home shows "Welcome to Divoox in" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team.',
+          'Tap "Join the group": WhatsApp opens with your zone group. There the Zone Manager explains how to start getting trips, which documents to upload and where to buy balance.',
+          'If you would rather join later, tap "Not now". The screen does not show again, on your phone or any other.',
+          'The group is always at hand: open Account and tap "Your zone group", at the top.',
+          'The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing: your Zone Manager or Divoox Support helps you from "My team".',
+        ],
+        capturas: [
+          {
+            src: '/docs/bienvenida-grupo-driver-en.webp',
+            alt: 'The welcome in Divoox Driver after sign-up: the WhatsApp icon, "Welcome to Divoox in Sample City", the text inviting you to the zone group and the "Join the group" and "Not now" buttons.',
+            pie: 'It shows once, when you finish signing up. The data in the image is sample data.',
+          },
+          {
+            src: '/docs/bienvenida-grupo-driver-cuenta-en.webp',
+            alt: 'The Account screen in Divoox Driver with "Your zone group" at the top, with the WhatsApp icon and "Divoox Sample City, on WhatsApp".',
+            pie: 'Always under Account: "Your zone group".',
+          },
+        ],
+        preguntas: [
+          'How do I join my zone WhatsApp group?',
+          'Where is the group for my city?',
+          'Why did the group welcome not show up?',
+          'How do I start working with Divoox in my city?',
+        ],
+        pasos: [
+          'Finish signing up in Divoox Driver.',
+          'On the welcome screen, tap "Join the group".',
+          'In WhatsApp, join the group and read how to get started.',
+          'To go back to the group: Account → "Your zone group".',
+        ],
+      },
+      {
         id: 'zone-manager-team-details',
         titulo:
           'Zone Manager: enter the details for your team (WhatsApp, group, where you sell balance and payment)',
@@ -9590,7 +9705,8 @@ const en: SeccionDocs[] = [
           'In your panel, "Details for my team" saves your phone, your WhatsApp, your team group link, where you sell balance and how you get paid. Every driver on your team sees it in Divoox Driver from the moment they sign up.',
         explicacion: [
           'Sign in to your panel at divoox.com/panel and open "Details for my team". You also get there from Divoox Driver: Account → "My team" → "Edit details for my team".',
-          'Enter your phone for calls and your WhatsApp. Paste the invite link of your team WhatsApp group: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away.',
+          'Enter your phone for calls and your WhatsApp. Under "Zone WhatsApp group", paste the group invite link: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away.',
+          'That group is the welcome of your zone: everyone who signs up in your city, driver or customer, sees "Welcome to Divoox in" your city once, with the "Join the group" button. That is where you explain how to get started. Without a link, the welcome does not show.',
           'Under "Where to buy balance", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours.',
           'Check what you accept in person: cash, card or bank transfer.',
           'What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap "Save and publish".',
@@ -9601,6 +9717,11 @@ const en: SeccionDocs[] = [
             src: '/docs/tu-gerente-panel-en.webp',
             alt: 'Details for my team in the Zone Manager panel: contact, checked WhatsApp group link, where to buy balance, how the team pays, and on the right the live preview of how the team sees it in Divoox Driver.',
             pie: 'Your details on the left; on the right, live, how your team sees them. Sample data.',
+          },
+          {
+            src: '/docs/bienvenida-grupo-driver-en.webp',
+            alt: 'The welcome people who sign up in your zone see: "Welcome to Divoox in Sample City" with the "Join the group" and "Not now" buttons.',
+            pie: 'This is how the welcome invites people to your zone group. Sample data.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-en.webp',
@@ -12347,6 +12468,41 @@ const en: SeccionDocs[] = [
           'For your restaurant: go to divoox.com, tap “Dashboard,” then “Restaurant not on Divoox yet? Create your account,” and fill in your details.',
           'To deliver: open the Divoox Driver app, tap “New here? Create your account,” and fill in your details.',
           'Your email is confirmed in the background. Meanwhile, you can already use Divoox.',
+        ],
+      },
+      {
+        id: 'zone-group',
+        titulo: 'Your zone group: the welcome when you create your Divoox account',
+        resumen:
+          'When you create your account in the Divoox app or on the web, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where we explain how to get started. After that it is under "My account", in "Your zone group".',
+        explicacion: [
+          'When you finish creating your account, the app shows "Welcome to Divoox in" and your city name, once, with the invitation to your zone WhatsApp group.',
+          'Tap "Join the group": WhatsApp opens with the group. There the Divoox team in your city, with the Zone Manager, explains how to order, which services are available and what is new in your zone.',
+          'If you would rather join later, tap "Not now". The screen does not show again, in the app or on the web.',
+          'The group is always at hand: open "My account" and tap "Your zone group".',
+          'The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing and the app works the same.',
+        ],
+        capturas: [
+          {
+            src: '/docs/bienvenida-grupo-app-en.webp',
+            alt: 'The welcome in the Divoox app after creating the account: the WhatsApp icon, "Welcome to Divoox in Sample City", the invitation to the group and the "Join the group" and "Not now" buttons.',
+            pie: 'It shows once, when you create your account. The data in the image is sample data.',
+          },
+          {
+            src: '/docs/bienvenida-grupo-app-cuenta-en.webp',
+            alt: '"My account" in the Divoox app with "Your zone group" at the top, with the WhatsApp icon and "Divoox Sample City, on WhatsApp".',
+            pie: 'Always under "My account": "Your zone group".',
+          },
+        ],
+        preguntas: [
+          'How do I join the Divoox WhatsApp group in my city?',
+          'Where do I find my zone group?',
+          'Why did the group invitation not show up?',
+        ],
+        pasos: [
+          'Create your account in the Divoox app or on the web.',
+          'On the welcome screen, tap "Join the group".',
+          'To go back to the group: "My account" → "Your zone group".',
         ],
       },
       {

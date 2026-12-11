@@ -88,6 +88,15 @@ describe('C-BARRA-LIGERA: la barra de Docs prearmada no repite todas las guías'
     expect(html).toContain(chico);
   });
 
+  it('los dibujos prearmados no repiten la declaración xmlns y conservan los separadores de texto', () => {
+    const dibujo =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="18" class="lucide"><path d="M1 1"></path></svg>';
+    const html = barraLigera(`<main>${dibujo} <!-- -->Texto</main>`);
+    expect(html).toBe(
+      '<main><svg width="18" class="lucide"><path d="M1 1"></path></svg> <!-- -->Texto</main>',
+    );
+  });
+
   it('el prearmado la usa y la barra ligera tiene su estilo', () => {
     const raiz = join(__dirname, '..', '..', '..');
     const prerender = readFileSync(join(raiz, 'scripts', 'prerender.mjs'), 'utf8');

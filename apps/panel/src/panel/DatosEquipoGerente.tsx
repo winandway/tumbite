@@ -86,7 +86,9 @@ const T = {
     contacto: 'Contacto',
     telefono: 'Tu teléfono para llamadas',
     whatsapp: 'Tu WhatsApp',
-    grupo: 'Enlace del grupo de WhatsApp del equipo',
+    grupo: 'Grupo de WhatsApp de la zona',
+    grupoAyuda:
+      'Cada persona que se registra en tu zona, conductor o cliente, ve una bienvenida con este grupo. Ahí le explicas cómo empezar.',
     grupoBien: 'Es un enlace de grupo de WhatsApp.',
     grupoMal:
       'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
@@ -126,7 +128,9 @@ const T = {
     contacto: 'Contact',
     telefono: 'Your phone for calls',
     whatsapp: 'Your WhatsApp',
-    grupo: 'Team WhatsApp group link',
+    grupo: 'Zone WhatsApp group',
+    grupoAyuda:
+      'Everyone who signs up in your zone, driver or customer, sees a welcome with this group. That is where you explain how to get started.',
     grupoBien: 'This is a WhatsApp group link.',
     grupoMal:
       'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',
@@ -303,6 +307,7 @@ export function DatosEquipoGerente({
           </label>
           <label className="campo">
             <span>{t.grupo}</span>
+            <small className="pista">{t.grupoAyuda}</small>
             <input
               type="url"
               inputMode="url"

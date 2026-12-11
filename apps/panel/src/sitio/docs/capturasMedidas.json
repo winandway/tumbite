@@ -1366,5 +1366,13 @@
   "movimientos-billetera-en": [750, 1624],
   "movimientos-billetera-es": [750, 1624],
   "movimientos-cierre-en": [750, 1624],
-  "movimientos-cierre-es": [750, 1624]
+  "movimientos-cierre-es": [750, 1624],
+  "bienvenida-grupo-app-cuenta-en": [540, 1170],
+  "bienvenida-grupo-app-cuenta-es": [540, 1170],
+  "bienvenida-grupo-app-en": [540, 1170],
+  "bienvenida-grupo-app-es": [540, 1170],
+  "bienvenida-grupo-driver-cuenta-en": [540, 1170],
+  "bienvenida-grupo-driver-cuenta-es": [540, 1170],
+  "bienvenida-grupo-driver-en": [540, 1170],
+  "bienvenida-grupo-driver-es": [540, 1170]
 }

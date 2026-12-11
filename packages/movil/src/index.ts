@@ -73,3 +73,4 @@ export * from './AsiSeVeElLugar';
 export * from './RedesSociales';
 export * from './medicionMeta';
 export * from './abrirOtraApp';
+export * from './GrupoZona';

@@ -12,6 +12,12 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Bienvenida con el grupo de la zona (9 dic 2026, orden de Richard) — todos los países · rama `fase-bienvenida-grupo-zona`
+
+- [ ] [para: tiendas-lanzamientos] C-BIENVENIDA-GRUPO-ZONA en Driver y en la app Divoox: va en la próxima compilación de cada una, cuando Google apruebe la que está en revisión (C-PLAY-NO-CANCELAR). La web ya la tiene al publicar.
+- [ ] Cargar el enlace del grupo de WhatsApp en Valencia, Maracay y El Vigía (lo hace el Gerente de Zona en su panel o el superadmin en la ficha de la zona): sin enlace la bienvenida no sale.
+- [ ] C-PAQUETE-DIETA: el tope está en 48 MB. Adelgazar quitando las capturas repetidas byte por byte en `apps/panel/public` (unos 0,8 MB: varias `docs/*` iguales entre sí y `docs/flex-*` = `flex/*`), apuntando las guías a una sola copia, y volver a bajar el tope.
+
 ## Posición en vivo fuera de la base (9 dic 2026, decisión de Gerencia: salida 1 del informe de escrituras) — todos los países · rama propia, después de lo de dinero de la fila de main
 
 - [ ] [para: investigador] REA y ficha: cómo guardan los grandes la posición en vivo del conductor (en memoria, no en la base) y cómo encaja con el Worker `tumbite-tiempo-real` que ya existe. Punto de partida: `docs/ESCRITURAS-BASE-2026-12-09.md`. El GPS escribió 46.905 filas el 8 dic (60 %); la meta es casi cero en la base sin empeorar las ofertas.

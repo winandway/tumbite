@@ -7002,6 +7002,21 @@ CREATE TABLE IF NOT EXISTS gerente_contacto (
   actualizado_en TEXT,
   aviso_completar_en TEXT
 );
+-- C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): el enlace del grupo de WhatsApp de cada zona (uno por zona).
+-- Lo carga el Gerente de la zona (fuente «gerente») o el superadmin (fuente «equipo»); gana el último.
+CREATE TABLE IF NOT EXISTS zona_grupo_whatsapp (
+  zona_id TEXT PRIMARY KEY,
+  grupo_url TEXT,
+  fuente TEXT NOT NULL DEFAULT 'equipo',
+  cargado_por TEXT,
+  actualizado_en TEXT
+);
+-- C-BIENVENIDA-GRUPO-ZONA: quién ya vio la bienvenida con el grupo de su zona (sale una sola vez).
+CREATE TABLE IF NOT EXISTS bienvenida_grupo_vista (
+  usuario_id TEXT PRIMARY KEY,
+  zona_id TEXT,
+  visto_en TEXT NOT NULL
+);
 -- Lo que gana cada semana (lunes UTC) y moneda, en centavos, con los porcentajes que se usaron. Se
 -- calcula sola el lunes; el equipo la marca «pagada» con su referencia. Ningún dinero se mueve solo.
 CREATE TABLE IF NOT EXISTS gerente_liquidaciones (

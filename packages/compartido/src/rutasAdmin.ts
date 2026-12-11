@@ -596,6 +596,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PATCH /admin/areas/:id': 'config.editar',
   // C-REGISTRO-TODO-EL-PAIS: los que esperan en la ciudad pasan a la zona abierta.
   'POST /admin/zonas/:id/pasar-espera': 'config.editar',
+  // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de la zona.
+  'GET /admin/zonas/:id/grupo-whatsapp': 'config.ver',
+  'PUT /admin/zonas/:id/grupo-whatsapp': 'config.editar',
   // C-ESPERA-APERTURA y C-ESPERA-LUGAR-REAL (2 dic 2026): avisos de apertura (solo confirmados por el
   // equipo), pendientes para contactar y completar la ciudad real de la lista de espera.
   'GET /admin/aperturas': 'monitoreo.ver',
@@ -1257,6 +1260,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/zonas/:id/areas': CONFIG,
   'PATCH /admin/areas/:id': CONFIG,
   'POST /admin/zonas/:id/pasar-espera': CONFIG,
+  'GET /admin/zonas/:id/grupo-whatsapp': CONFIG,
+  'PUT /admin/zonas/:id/grupo-whatsapp': CONFIG,
   'GET /admin/aperturas': CONFIG,
   'GET /admin/aperturas/:zona/contactos': CONFIG,
   'POST /admin/aperturas/:zona/avisar': CONFIG,

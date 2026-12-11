@@ -3,6 +3,13 @@ import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esq
 import type { HitoDesdeApp } from './rastro';
 import type { LugarCuenta } from './lugarCuenta';
 
+/** C-BIENVENIDA-GRUPO-ZONA: lo que responde `GET /datos/cuentas/grupo-zona`. */
+export type RespuestaGrupoZona = {
+  zona: { id: string; ciudad: string } | null;
+  grupoUrl: string | null;
+  bienvenida: boolean;
+};
+
 /** C-REGISTRO-TODO-EL-PAIS: lo que responden GET y PUT /datos/cuentas/lugar. */
 export type RespuestaLugarCuenta = {
   lugar: LugarCuenta | null;
@@ -408,6 +415,10 @@ export function crearApi(op: OpcionesApi) {
     /** C-REGISTRO-TODO-EL-PAIS: cambia dónde vive. Nunca responde «no disponible». */
     cambiarLugarCuenta: (lugar: LugarCuenta) =>
       pedir<RespuestaLugarCuenta>('PUT', '/datos/cuentas/lugar', { lugar }),
+    /** C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona y si toca la bienvenida (una vez). */
+    grupoZona: () => pedir<RespuestaGrupoZona>('GET', '/datos/cuentas/grupo-zona'),
+    /** C-BIENVENIDA-GRUPO-ZONA: ya vio la bienvenida; no vuelve a salir en ningún aparato. */
+    grupoZonaVista: () => pedir<{ ok: boolean }>('POST', '/datos/cuentas/grupo-zona/vista', {}),
   };
 }
 
