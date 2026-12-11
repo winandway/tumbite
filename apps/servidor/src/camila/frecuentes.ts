@@ -1,5 +1,6 @@
-import { guiaPorRuta, respuestaDeGuia } from './buscadorDocs';
+import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia } from './buscadorDocs';
 import { normalizar } from './conocimiento';
+import { type Celular, lineasInstalar } from './enlacesApps';
 import type { IdiomaCamila } from './identidad';
 
 /**
@@ -10,7 +11,16 @@ import type { IdiomaCamila } from './identidad';
  * lo que no se sabe (prendas, accesorios con la marca) se dice que lo confirma el equipo.
  * Los ejemplos de las pruebas son inventados: aquí no va ningún texto real de nadie.
  */
-export type Tema = 'identificacion' | 'trabajar' | 'sin_carreras' | 'seguro' | 'pedir_viaje';
+export type Tema =
+  | 'identificacion'
+  | 'trabajar'
+  | 'sin_carreras'
+  | 'seguro'
+  | 'pedir_viaje'
+  // C-CAMILA-TICKETS (11 dic 2026): quién quiere unirse y con qué app.
+  | 'camion'
+  | 'comercio'
+  | 'usar_app';
 
 export type QuienPregunta = {
   papel?: 'pasajero' | 'conductor' | 'otro' | 'visitante';
@@ -28,7 +38,23 @@ const DE_LA_MARCA =
 const esDeLaMarca = (t: string) => t.split(' ').length <= 4 || DE_LA_MARCA.test(t);
 
 const QUIERE_TRABAJAR =
-  /\b(quiero|quisiera|deseo|me interesa|como (hago|se hace|puedo|me)|colp hago)\b.{0,40}\b(trabajar|trabajo|ser (conductor|chofer|motorizado|repartidor|mototaxista|taxista|delivery)|registrarme como|unirme|me uno|recibir (pedidos|carreras|viajes))\b|\b(como me uno|flota (de )?delivery|como (asi )?(como )?repartidor|de que (es|se trata) el trabajo|want to (drive|work)|become a (driver|courier))\b/;
+  /\b(quiero|quisiera|deseo|me interesa|como (hago|se hace|puedo|me|ago)|colp hago)\b.{0,40}\b(trabajar|trabajo|ser (conductor|chofer|motorizado|repartidor|mototaxista|taxista|delivery|moto ?delivery|moto ?taxi)|registrarme (como|para) (conductor|chofer|moto|mototaxi|moto taxi|repartidor|delivery)|agregarme (como|de) (conductor|chofer|repartidor)|unirme|me uno|recibir (pedidos|carreras|viajes))\b|\b(como me uno|flota (de )?delivery|como (asi )?(como )?repartidor|de que (es|se trata) el trabajo|afiliacion para mi (moto|carro)|afiliar mi (moto|carro)|quiero (trabajar|ser conductor)|want to (drive|work)|become a (driver|courier))\b|\btrabajar\b.{0,40}\b(como se hace|que (debo|tengo que) hacer)\b|\b(registr\w*|inscrib\w*|afili\w*)\b.{0,20}\b(como|para|de) (conductor|chofer|moto ?taxi\w*|mototaxi\w*|motorizado|repartidor|delivery|driver)\b/;
+
+/** C-CAMILA-TICKETS: un camión o pick-up de carga, con ganas de trabajar (no quien pide una mudanza). */
+const CAMION = /\b(camion(es)?|gandola|pick ?ups?|trucks?|camioneta de carga)\b/;
+const CAMION_TRABAJA =
+  /\b(trabaj\w*|registr\w*|afili\w*|unirme|me uno|mi camion|tengo (un )?camion|tengo (una )?pick ?up|ser (conductor|chofer)|drive|work|sign up)\b/;
+
+const NEGOCIO =
+  '(restaurantes?|restaurant|negocios?|comercios?|supermercados?|bodegas?|abastos?|panaderias?|farmacias?|licorerias?|charcuterias?|tiendas?|locales?|local|pizzerias?|areperas?|business|store|shop)';
+/** C-CAMILA-TICKETS: el dueño de un comercio que quiere vender en Divoox (no quien pide en uno). */
+const COMERCIO = new RegExp(
+  `\\b(mi|mis|nuestro|nuestra|nuestros|my|our)\\s+${NEGOCIO}\\b|\\b(tengo|tenemos|soy (el |la )?(dueno|duena|propietari\\w*) de|i own|we own|i have)\\s+(un |una |el |la |a |an )?(pequen[oa] )?${NEGOCIO}\\b|\\b(afili\\w+|registr\\w+|inscrib\\w+|agregar|sumar|publicar|list)\\s+(mi |nuestro |nuestra |un |una |el |la |my |our )?${NEGOCIO}\\b|\\b(vender (en|por|con) (divoox|ustedes|la app)|become a merchant|divoox merchant)\\b`,
+);
+
+/** C-CAMILA-TICKETS: el cliente que pregunta cómo bajar la app o crear su cuenta. */
+const USAR_APP =
+  /\b(como|donde|link|enlace)\b.{0,25}\b(descargo|descargar|bajo|bajar|instalo|instalar|consigo)\b.{0,15}\b(app|aplicacion|divoox)\b|\bcomo (me registro|me inscribo|creo (mi|una) cuenta|entro a la (app|aplicacion|plicasion))\b|\b(how do i|how to) (download|install|sign up|create an account)\b/;
 
 const SIN_CARRERAS =
   /\bno (me |nos )?(llega|llegan|entra|entran|cae|caen|sale|salen|suena|han llegado|ha llegado)\w*\b.{0,30}\b(pedidos?|carreras?|carreritas?|viajes?|solicitud(es)?|servicios?|notificacion(es)?|ofertas?|nada)\b|\b(pedidos?|carreras?|carreritas?|solicitud(es)?|notificacion(es)?)\b.{0,25}\bno (me )?(llega|llegan|suena|suenan)\b|\b(no suena nada|no (me )?llegan (pedidos|carreras|viajes)|no (trips|rides|offers))\b/;
@@ -37,7 +63,7 @@ const SEGURO =
   /\b(rcv|poliza|seguro)\b.{0,50}\b(pasajeros?|acompanantes?|dos|2|aparte|mismo|otro)\b|\b(pasajeros?|dos|2)\b.{0,30}\b(rcv|poliza|seguro)\b/;
 
 const PEDIR_VIAJE =
-  /\b(como (hago para )?(pido|pedir|solicito|solicitar|uso)\b.{0,30}\b(taxi|moto|carro|viaje|carrera)|no se como (usarl[oa]|pedir))\b/;
+  /\b(como (hago para )?(pido|pedir|solicito|solicitar|uso)\b.{0,30}\b(taxi|moto|carro|viaje|carrera)|no se como (usarl[oa]|pedir))\b|\b(un servicio|taxi|moto|carro|viaje|carrera)\b.{0,40}\bcomo (puedo |hago para )?(pedirl\w*|solicitarl\w*)\b/;
 
 /** El tema del mensaje, por palabras. Null = no es uno de los frecuentes. */
 export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | null {
@@ -47,8 +73,11 @@ export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | 
     return 'identificacion';
   if (SIN_CARRERAS.test(t) && quien.papel !== 'pasajero') return 'sin_carreras';
   if (SEGURO.test(t) && quien.pais === 'VE') return 'seguro';
+  if (COMERCIO.test(t) && quien.papel !== 'conductor') return 'comercio';
+  if (CAMION.test(t) && CAMION_TRABAJA.test(t)) return 'camion';
   if (PEDIR_VIAJE.test(t)) return 'pedir_viaje';
   if (QUIERE_TRABAJAR.test(t)) return 'trabajar';
+  if (USAR_APP.test(t) && quien.papel !== 'conductor') return 'usar_app';
   return null;
 }
 
@@ -68,16 +97,11 @@ export function temaConContexto(
   return temaFrecuente(`${anterior} ${texto}`, quien);
 }
 
-const DRIVER = 'https://play.google.com/store/apps/details?id=com.windoce.tumbite.driver';
-
-const RESPUESTAS: Record<Exclude<Tema, 'pedir_viaje'>, { es: string; en: string }> = {
+type Fijas = Exclude<Tema, 'pedir_viaje' | 'trabajar' | 'camion' | 'comercio' | 'usar_app'>;
+const RESPUESTAS: Record<Fijas, { es: string; en: string }> = {
   identificacion: {
     es: 'Sobre bolsos, ropa, cascos o distintivos con la marca de Divoox, eso lo confirma el equipo: ya les pasé tu pregunta.\n\nHoy lo que te identifica ante el pasajero está en la app: él ve tu nombre, tu vehículo y tu placa.\n\nSi vas en moto, la app te pide casco para el pasajero.',
     en: 'About bags, clothing, helmets or badges with the Divoox brand, the team has to confirm that: I passed them your question.\n\nToday what identifies you to the rider is in the app: they see your name, your vehicle and your plate.\n\nIf you ride a motorcycle, the app asks for a helmet for your passenger.',
-  },
-  trabajar: {
-    es: `Como conductor o repartidor llevas pasajeros en moto o en carro, o entregas comida y envíos, con tu propio vehículo y sin horario fijo.\n\nPara empezar:\n1. Descarga Divoox Driver: ${DRIVER}\n2. Crea tu cuenta.\n3. En «Empieza a repartir», manda tu documento, tu foto y los datos de tu vehículo.\n4. Cuando el equipo te apruebe, desliza para conectarte.`,
-    en: `As a driver or courier you carry riders by motorcycle or car, or deliver food and packages, with your own vehicle and no fixed schedule.\n\nTo get started:\n1. Download Divoox Driver: ${DRIVER}\n2. Create your account.\n3. Under “Start driving,” send your document, your photo and your vehicle details.\n4. Once the team approves you, slide to go online.`,
   },
   sin_carreras: {
     es: 'Revisa esto en tu celular:\n1. Actualiza Divoox Driver en Google Play.\n2. Desliza para conectarte.\n3. Permite la ubicación «Todo el tiempo» y las notificaciones con sonido.\n4. Mira que tengas saldo para comisiones.\n5. Mira que tu cuenta esté activada para ese servicio.\n\nSi todo está bien, depende de que haya clientes pidiendo cerca de ti.',
@@ -89,12 +113,99 @@ const RESPUESTAS: Record<Exclude<Tema, 'pedir_viaje'>, { es: string; en: string 
   },
 };
 
+/**
+ * C-CAMILA-TICKETS (11 dic 2026, orden de Richard): cómo instalar, cómo registrarse y qué se pide,
+ * con el enlace de SU app y de SU celular (C-CAMILA-ENLACES-APPS). Solo pasos que existen en la app.
+ */
+function unirse(
+  tema: 'trabajar' | 'camion' | 'comercio' | 'usar_app',
+  idioma: IdiomaCamila,
+  celular: Celular,
+) {
+  const en = idioma === 'en';
+  switch (tema) {
+    case 'trabajar':
+      return [
+        en
+          ? 'To work with Divoox as a motorcycle or car driver, or as a courier:'
+          : 'Para trabajar con Divoox como conductor de moto o carro, o como repartidor:',
+        `1. ${lineasInstalar('driver', celular, idioma)}`,
+        en
+          ? '2. Create your account with your email and your phone number. If you already have a Divoox customer account, sign in with the same details: you do not need another account.'
+          : '2. Crea tu cuenta con tu correo y tu celular. Si ya tienes cuenta de Divoox como cliente, entra con los mismos datos: no hace falta otra cuenta.',
+        en
+          ? '3. Under “Start driving,” send what the app asks for: your ID, your driver’s license, a photo of your face, and your vehicle’s details and papers. The app tells you one by one what is missing.'
+          : '3. En «Empieza a repartir», manda lo que te pide la app: tu documento de identidad, tu licencia, una foto de tu cara y los datos y papeles de tu vehículo. La app te dice uno por uno qué te falta.',
+        en
+          ? '4. Once the team approves you, slide to go online and receive trips.'
+          : '4. Cuando el equipo te apruebe, desliza para conectarte y recibir carreras.',
+        '',
+        enlaceDeGuia('drivers/get-started', idioma),
+      ].join('\n');
+    case 'camion':
+      return [
+        en
+          ? 'To work with your truck or cargo pickup (moving and freight):'
+          : 'Para trabajar con tu camión o tu pick-up de carga (mudanzas y fletes):',
+        `1. ${lineasInstalar('camion', celular, idioma)}`,
+        en
+          ? '2. Create your account with your email and your phone number. If you already have a Divoox account, sign in with the same details.'
+          : '2. Crea tu cuenta con tu correo y tu celular. Si ya tienes cuenta de Divoox, entra con los mismos datos.',
+        en
+          ? '3. Register your truck: make, model, year, color and plate, and upload its papers and photos. If you open https://divoox.com/driver/camion, the moving truck is already selected.'
+          : '3. Registra tu camión: marca, modelo, año, color y placa, y sube sus papeles y sus fotos. Si abres https://divoox.com/driver/camion, el camión de mudanza ya viene elegido.',
+        en
+          ? '4. Send it for review. We let you know in the app when it is approved.'
+          : '4. Envíalo a revisión. Te avisamos en la app cuando esté aprobado.',
+        '',
+        enlaceDeGuia('drivers/drive-register-truck', idioma),
+      ].join('\n');
+    case 'comercio':
+      return [
+        en
+          ? 'To sell on Divoox with your restaurant, supermarket or store:'
+          : 'Para vender en Divoox con tu restaurante, supermercado o comercio:',
+        `1. ${lineasInstalar('merchant', celular, idioma)}`,
+        en
+          ? '2. Tap “New here? Create your account” and fill in the details of your business.'
+          : '2. Toca «¿Eres nuevo? Crea tu cuenta» y completa los datos de tu negocio.',
+        en
+          ? '3. Add your menu or your products with their prices and photos.'
+          : '3. Carga tu menú o tus productos con sus precios y sus fotos.',
+        en
+          ? '4. Once the team reviews your business, customers in your city can order from you.'
+          : '4. Cuando el equipo revise tu negocio, los clientes de tu ciudad ya te pueden pedir.',
+        '',
+        en
+          ? 'A person on our team will also contact you to help you get started.'
+          : 'Además, una persona de nuestro equipo te contacta para acompañarte en el arranque.',
+      ].join('\n');
+    default:
+      return [
+        en
+          ? 'To order with Divoox (motorcycle and car rides, food and deliveries):'
+          : 'Para pedir con Divoox (moto, carro, comida y envíos):',
+        `1. ${lineasInstalar('cliente', celular, idioma)}`,
+        en
+          ? '2. Tap “New here? Create your account,” fill in your details and confirm your phone with the code we send you by WhatsApp.'
+          : '2. Toca «¿Eres nuevo? Crea tu cuenta», completa tus datos y confirma tu celular con el código que te llega por WhatsApp.',
+        en
+          ? '3. Enter your address and choose what you need.'
+          : '3. Pon tu dirección y elige lo que necesitas.',
+        '',
+        enlaceDeGuia('account/create-account', idioma),
+      ].join('\n');
+  }
+}
+
 /** Cómo pedir ya está en su guía de Docs, con su enlace. */
-export const respuestaFrecuente = (tema: Tema, idioma: IdiomaCamila) => {
+export const respuestaFrecuente = (tema: Tema, idioma: IdiomaCamila, celular: Celular = null) => {
   if (tema === 'pedir_viaje') {
     const guia = guiaPorRuta('ordering/ride-moto', idioma);
     return guia ? respuestaDeGuia(guia, idioma) : '';
   }
+  if (tema === 'trabajar' || tema === 'camion' || tema === 'comercio' || tema === 'usar_app')
+    return unirse(tema, idioma, celular);
   // eslint-disable-next-line security/detect-object-injection -- «tema» es de la lista cerrada Tema
   const r = RESPUESTAS[tema];
   return idioma === 'en' ? r.en : r.es;
