@@ -109,3 +109,20 @@ describe('C-GERENTE-ZONA · la pantalla «Mi equipo» del Gerente', () => {
     expect(textos).toContain("'My Zone Manager earnings'");
   });
 });
+
+// C-REPARTO-ZONA (9 dic 2026): con puntos de cada viaje o toda la zona, la app dice su parte en palabras.
+describe('C-REPARTO-ZONA · «Mis ganancias» con la parte del servidor', () => {
+  it('Elensi: 5 puntos de cada viaje de toda la zona; sin parte especial, lo de siempre', () => {
+    const parteEquipo = {
+      es: '5 puntos de cada viaje de toda la zona (la comisión es del 15 %)',
+      en: '5 points of every trip in the whole zone (the commission is 15%)',
+    };
+    expect(textoGana(G({ venceEn: null, pctSaldo: 10, pctEquipo: 33, parteEquipo }), 'es')).toBe(
+      'Ganas el 10 % del saldo que vendes y 5 puntos de cada viaje de toda la zona (la comisión es del 15 %), sin fecha de vencimiento.',
+    );
+    expect(textoGana(G({ venceEn: null, pctSaldo: 10, pctEquipo: 33, parteEquipo }), 'en')).toBe(
+      'You earn 10% of the balance you sell and 5 points of every trip in the whole zone (the commission is 15%), with no end date.',
+    );
+    expect(textoGana(G({ venceEn: null, parteEquipo: null }), 'es')).not.toContain('puntos');
+  });
+});

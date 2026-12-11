@@ -397,11 +397,16 @@ export const comisionDe = (monto: number, bp: number | null) => {
   return b <= 0 ? 0 : Math.floor((monto * b) / 10_000);
 };
 
-/** La comisión que rige para un agente: la suya, si no la de su ciudad, si no la de fábrica. */
+/**
+ * La comisión que rige para un agente: la del contrato de su Gerente (C-PORCENTAJE-POR-GERENTE: «lo
+ * firmado manda», y así nunca cobra dos veces si su contrato ya la incluye), si no la suya, si no la
+ * de su ciudad, si no la de fábrica.
+ */
 export async function comisionBpDe(db: D1Database, agenteId: string): Promise<number> {
   const f = await db
     .prepare(
-      `SELECT COALESCE(a.comision_bp, c.comision_bp, ?2) AS bp FROM agentes a
+      `SELECT COALESCE(gp.saldo * 100, a.comision_bp, c.comision_bp, ?2) AS bp FROM agentes a
+         LEFT JOIN gerente_porcentajes gp ON gp.usuario_id = a.usuario_id
          LEFT JOIN agentes_ciudad c ON c.zona_id = a.zona_id WHERE a.id = ?1`,
     )
     // Sin valor propio ni de su ciudad: el «del saldo que vende (%)» del Gerente de Zona (una sola

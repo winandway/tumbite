@@ -7038,6 +7038,15 @@ CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
   monto_equipo INTEGER NOT NULL DEFAULT 0,
   total INTEGER NOT NULL DEFAULT 0,
   estado TEXT NOT NULL DEFAULT 'por_pagar' CHECK (estado IN ('por_pagar', 'pagada')),
+  -- C-PORCENTAJE-POR-GERENTE: lo que Divoox cobró a los comercios de su equipo, su % y su parte.
+  comision_comercios INTEGER NOT NULL DEFAULT 0,
+  pct_comercios INTEGER NOT NULL DEFAULT 0,
+  monto_comercios INTEGER NOT NULL DEFAULT 0,
+  -- C-REPARTO-ZONA: con qué se calculó su parte del equipo (puntos de cada viaje y comisión, en
+  -- centésimas, o NULL si fue en %) y si fue de su equipo o de toda la zona.
+  puntos_viaje INTEGER,
+  tasa_viaje INTEGER,
+  alcance TEXT NOT NULL DEFAULT 'equipo',
   pagada_en TEXT,
   pagada_por TEXT,
   referencia_pago TEXT,
@@ -7045,6 +7054,22 @@ CREATE TABLE IF NOT EXISTS gerente_liquidaciones (
   UNIQUE (gerente_id, semana, moneda)
 );
 CREATE INDEX IF NOT EXISTS gerente_liquidaciones_estado ON gerente_liquidaciones(estado, semana);
+-- C-PORCENTAJE-POR-GERENTE (9 dic 2026, Richard por Gerencia: «lo firmado manda»): los porcentajes
+-- propios de un Gerente de Zona, los de su contrato. NULL = rige el general (la clave
+-- `gerentes:porcentajes` o los de fábrica). Uno por persona: lo sigue aunque cambie de zona.
+CREATE TABLE IF NOT EXISTS gerente_porcentajes (
+  usuario_id TEXT PRIMARY KEY,
+  equipo INTEGER CHECK (equipo IS NULL OR (equipo >= 0 AND equipo <= 100)),
+  saldo INTEGER CHECK (saldo IS NULL OR (saldo >= 0 AND saldo <= 100)),
+  restaurantes INTEGER CHECK (restaurantes IS NULL OR (restaurantes >= 0 AND restaurantes <= 100)),
+  -- C-REPARTO-ZONA: su parte en PUNTOS de cada viaje (centésimas: 500 = 5 puntos) sobre una comisión de
+  -- `tasa_viaje` (centésimas: 1500 = 15 %); manda sobre `equipo`. `alcance`: su equipo o toda su zona.
+  puntos_viaje INTEGER CHECK (puntos_viaje IS NULL OR (puntos_viaje >= 0 AND puntos_viaje <= 10000)),
+  tasa_viaje INTEGER CHECK (tasa_viaje IS NULL OR (tasa_viaje > 0 AND tasa_viaje <= 10000)),
+  alcance TEXT CHECK (alcance IS NULL OR alcance IN ('equipo', 'zona')),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- C-GERENTE-ZONA-RELLENO: los equipos de gerente de hoy (equipo activo con fila en `lineas`) entran
 -- como Gerente de Zona desde el día de su equipo. INSERT OR IGNORE y solo equipos sin cargo anotado:
 -- un cargo quitado no vuelve, y si la zona o la persona ya tienen cargo activo no se pisa.

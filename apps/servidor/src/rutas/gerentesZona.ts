@@ -8,6 +8,7 @@ import {
   ascenderGerente,
   cambiarZonaGerente,
   guardarPorcentajes,
+  guardarPropios,
   liquidacionesDe,
   listarGerentes,
   marcarPagada,
@@ -103,6 +104,42 @@ gerentesZona.put('/admin/gerentes-zona/porcentajes', async (c) => {
   const u = exigir(c, 'admin');
   const d = await leerCuerpo(c, z.object({ saldo: pct, equipo: pct, extraDirector: pct }));
   return c.json({ porcentajes: await guardarPorcentajes(base(c), u.id, d) });
+});
+
+// C-PORCENTAJE-POR-GERENTE: los porcentajes del contrato de UN Gerente (null = rige el general).
+const pctPropio = z
+  .number({ error: 'Escribe un número entero de 0 a 100.' })
+  .int({ error: 'Escribe un número entero de 0 a 100.' })
+  .min(0, { error: 'Escribe un número entero de 0 a 100.' })
+  .max(100, { error: 'Escribe un número entero de 0 a 100.' })
+  .nullable();
+
+const centesimas = z
+  .number({ error: 'Escribe los puntos con hasta dos decimales.' })
+  .int({ error: 'Escribe los puntos con hasta dos decimales.' })
+  .min(0, { error: 'Escribe los puntos con hasta dos decimales.' })
+  .max(10_000, { error: 'Escribe los puntos con hasta dos decimales.' })
+  .nullable();
+
+gerentesZona.put('/admin/gerentes-zona/:id/porcentajes', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      equipo: pctPropio,
+      saldo: pctPropio,
+      restaurantes: pctPropio,
+      // C-REPARTO-ZONA: puntos de cada viaje y comisión del viaje, en centésimas (500 = 5 puntos).
+      puntosViaje: centesimas.optional(),
+      tasaViaje: centesimas.optional(),
+      alcance: z
+        .enum(['equipo', 'zona'], { error: 'Elige de quién cobra: su equipo o toda la zona.' })
+        .nullable()
+        .optional(),
+    }),
+  );
+  const gerente = await guardarPropios(base(c), c.req.param('id'), u.id, d);
+  return c.json({ gerente });
 });
 
 gerentesZona.post('/admin/gerentes-zona/liquidaciones/:id/pagada', async (c) => {

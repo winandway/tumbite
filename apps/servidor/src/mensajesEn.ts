@@ -190,6 +190,24 @@ export const MENSAJES_EN = new Map<string, string>([
     'The Zone Manager has to accept their agreement in the app before they can be paid.',
   ],
   ['Escribe un número entero de 0 a 50.', 'Enter a whole number from 0 to 50.'],
+  ['Escribe un número entero de 0 a 100.', 'Enter a whole number from 0 to 100.'],
+  ['Escribe los puntos con hasta dos decimales.', 'Enter the points with up to two decimals.'],
+  [
+    'Elige de quién cobra: su equipo o toda la zona.',
+    'Choose what they earn from: their team or the whole zone.',
+  ],
+  [
+    'Escribe los puntos de cada viaje y la comisión del viaje, los dos.',
+    'Enter both the points of every trip and the trip commission.',
+  ],
+  [
+    'Los puntos de cada viaje no pueden pasar la comisión del viaje.',
+    'The points of every trip cannot exceed the trip commission.',
+  ],
+  [
+    'Con esos porcentajes, los Gerentes de esta zona se llevarían más del 100 % de la comisión de un viaje. Bájalos.',
+    'With those percentages, the Managers of this zone would take more than 100% of a trip’s commission. Lower them.',
+  ],
   ['Elige una zona.', 'Choose a zone.'],
   ['Elige a la persona.', 'Choose the person.'],
   ['Escribe la referencia del pago.', 'Enter the payment reference.'],

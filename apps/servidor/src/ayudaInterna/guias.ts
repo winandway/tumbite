@@ -3381,6 +3381,8 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Modelo (Richard, 30 nov 2026): el Gerente de Zona es un empresario con local que recibe a todos los conductores de su zona, los organiza y resuelve problemas en sitio. Cada Gerente tiene su propio código y su equipo; una zona puede tener varios Gerentes (C-VARIOS-GERENTES, 30 nov 2026). No hay líneas ni franquicias.',
       'Para nombrarlo: abre su ficha en Verificaciones, en Repartidores o en Clientes, toca «Hacer Gerente de Zona» y elige la zona con el selector País, Estado y Ciudad. Si la zona ya tiene Gerente, lo dice y no deja elegirla. A un Gerente solo se le pide celular, cara y cédula; nunca vehículo, licencia, seguro, papeles ni saldo.',
       'Sus ganancias: el porcentaje del saldo que vende su Punto Divoox (unido por su celular) más el porcentaje de lo que Divoox gana con los conductores de SU equipo, desde que cada uno entró y durante los meses del cargo. Los porcentajes se cambian arriba de esta sección. Cada lunes se calcula la semana anterior y queda «por pagar»; nada se paga solo.',
+      'Si un Gerente firmó un contrato con otros porcentajes, se los pones a él solo en «Sus porcentajes» de su tarjeta (C-PORCENTAJE-POR-GERENTE, 9 dic 2026: lo firmado manda): de lo que Divoox gana con su equipo, del saldo que vende aparte y de lo que Divoox cobra a sus comercios. Lo que dejes vacío sigue con el general. La insignia dice «De su contrato» o «Los generales». A los demás Gerentes no les cambia nada.',
+      'Si el contrato habla de puntos de cada viaje (C-REPARTO-ZONA, 9 dic 2026: en El Vigía, 5 puntos de una comisión del 15 %), escribe los puntos y la comisión del viaje. En «De quién cobra», «Toda la zona» le paga de cada viaje de su ciudad, no solo de su equipo. Entre todos los Gerentes de una zona nunca pasan el 100 % de la comisión: si lo pasan, no deja guardar.',
       'Para pagar: en la tarjeta del Gerente, en sus liquidaciones, toca «Marcar pagada» y escribe la referencia del pago. Si todavía no aceptó su acuerdo en la app, no deja marcarla.',
       '«Ascender a Director de Zona» le suma el extra del Director. «Cambiar de zona» mueve su cargo y su equipo. «Quitar el cargo» pide el motivo: deja de ganar ese día, lo ya ganado se le paga y su equipo pasa al próximo Gerente que se nombre en esa zona.',
       '«Agregar otra zona» hace que la misma persona dirija también otra zona (C-GERENTE-DOS-ZONAS): allí nace su propio equipo con su propio código, cuenta su 15 % aparte y la ve en el mismo panel con el selector de zona arriba («Todas mis zonas» le suma todo). Cada zona aparece como su propia tarjeta en esta lista; «Quitar el cargo» en una tarjeta le quita solo esa zona. Nunca ve una zona que no es suya.',
@@ -3411,6 +3413,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Abre «Gerentes de Zona» en el menú de Personas para ver su equipo, su código, su QR y sus ganancias.',
       'Para pagar una semana: en sus liquidaciones toca «Marcar pagada» y escribe la referencia.',
       'Para cambiar los porcentajes: edítalos arriba de la sección y guarda. Queda en la auditoría.',
+      'Para los porcentajes del contrato de UN Gerente: en su tarjeta toca «Cambiar sus porcentajes», escribe los de su contrato, toca «Guardar sus porcentajes» y confirma. Para quitárselos, «Volver a los generales».',
     ],
   },
   en: {
@@ -3422,6 +3425,8 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Model (Richard, November 30, 2026): the Zone Manager is an entrepreneur with a place of business who welcomes every driver in their zone, organizes them and solves problems on site. Each Manager has their own code and team; a zone can have several Managers. There are no lines and no franchises.',
       'To appoint one: open their profile in Verifications, Drivers or Customers, tap “Make Zone Manager” and choose the zone with the Country, State and City selector. If the zone already has a Manager, it says so and won’t let you pick it. A Manager only needs their phone, face and ID; never a vehicle, license, insurance, documents or balance.',
       'Their earnings: the share of the balance their Divoox Point sells (linked by their phone) plus the share of what Divoox earns with the drivers on THEIR team, from the day each one joined and for the months of the role. Percentages are changed at the top of this section. Every Monday the previous week is calculated and left “to pay”; nothing is paid automatically.',
+      'If a Manager signed a contract with other percentages, set them for that Manager only under “Their percentages” on their card (C-PORCENTAJE-POR-GERENTE, December 9, 2026: what is signed rules): of what Divoox earns with their team, of the balance they sell on top, and of what Divoox charges their businesses. Whatever you leave blank keeps the general one. The badge says “From their contract” or “The general ones”. Nothing changes for the other Managers.',
+      'If the contract speaks of points of every trip (C-REPARTO-ZONA, December 9, 2026: in El Vigía, 5 points of a 15% commission), enter the points and the trip commission. In “What they earn from”, “The whole zone” pays them from every trip in their city, not only their team. Together, a zone’s Managers never go over 100% of the commission: if they would, it won’t save.',
       'To pay: on the Manager’s card, in their payouts, tap “Mark as paid” and enter the payment reference. If they haven’t accepted their agreement in the app yet, it won’t let you.',
       '“Promote to Zone Director” adds the Director’s extra. “Change zone” moves their role and their team. “Remove the role” asks for a reason: they stop earning that day, what they already earned is paid and their team goes to the next Manager appointed in that zone.',
       '“Add another zone” makes the same person run another zone too (C-GERENTE-DOS-ZONAS): their own team and code are created there, their 15% is counted separately, and they see it in the same panel with the zone picker at the top (“All my zones” adds it all up). Each zone shows as its own card in this list; “Remove the role” on a card removes only that zone. They never see a zone that isn’t theirs.',
@@ -3452,6 +3457,7 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Open “Zone Managers” in the People menu to see their team, code, QR and earnings.',
       'To pay a week: in their payouts tap “Mark as paid” and enter the reference.',
       'To change the percentages: edit them at the top of the section and save. It goes into the audit log.',
+      'For ONE Manager’s contract percentages: on their card tap “Change their percentages”, enter the ones in their contract, tap “Save their percentages” and confirm. To remove them, “Back to the general ones”.',
     ],
   },
 };

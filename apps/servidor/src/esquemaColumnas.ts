@@ -4652,10 +4652,27 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "monto_equipo",
     "total",
     "estado",
+    "comision_comercios",
+    "pct_comercios",
+    "monto_comercios",
+    "puntos_viaje",
+    "tasa_viaje",
+    "alcance",
     "pagada_en",
     "pagada_por",
     "referencia_pago",
     "creado_en"
+  ],
+  "gerente_porcentajes": [
+    "usuario_id",
+    "equipo",
+    "saldo",
+    "restaurantes",
+    "puntos_viaje",
+    "tasa_viaje",
+    "alcance",
+    "actualizado_por",
+    "actualizado_en"
   ],
   "camila_formularios": [
     "persona_id",

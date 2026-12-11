@@ -48,7 +48,15 @@ export type LiquidacionGerente = {
   pctEquipo: number;
   montoSaldo: number;
   montoEquipo: number;
+  /** C-PORCENTAJE-POR-GERENTE: lo que Divoox cobró a los comercios de su equipo, su % y su parte. */
+  comisionComercios: number;
+  pctComercios: number;
+  montoComercios: number;
   total: number;
+  /** C-REPARTO-ZONA: con qué se calculó la parte del equipo (puntos de cada viaje) y su alcance. */
+  puntosViaje?: number | null;
+  tasaViaje?: number | null;
+  alcance?: AlcanceGerente;
 };
 
 /**
@@ -66,16 +74,132 @@ const ACUERDO = {
 /** El texto corto del acuerdo, con sus porcentajes (el del equipo ya con el extra si es Director). */
 export function textoAcuerdoGerente(
   idioma: 'es' | 'en',
-  p: { saldo: number; equipo: number; meses?: number },
+  p: { saldo: number; equipo: number; meses?: number; parte?: string },
 ): string {
-  return (idioma === 'en' ? ACUERDO.en : ACUERDO.es)
-    .replace('{saldo}', String(p.saldo))
-    .replace('{equipo}', String(p.equipo));
+  const base = idioma === 'en' ? ACUERDO.en : ACUERDO.es;
+  // C-REPARTO-ZONA: con puntos de cada viaje o toda la zona, la cláusula dice su parte en palabras.
+  const conParte = p.parte
+    ? base.replace(
+        idioma === 'en'
+          ? '{equipo}% of what Divoox earns from the drivers on your team'
+          : 'el {equipo} % de lo que Divoox gana con los conductores de tu equipo',
+        p.parte,
+      )
+    : base;
+  return conParte.replace('{saldo}', String(p.saldo)).replace('{equipo}', String(p.equipo));
 }
 
 /** El % del equipo según el cargo. */
 export const pctEquipoDe = (p: PorcentajesGerente, cargo: CargoGerente) =>
   p.equipo + (cargo === 'director' ? p.extraDirector : 0);
+
+/**
+ * C-PORCENTAJE-POR-GERENTE (9 dic 2026, Richard por Gerencia: «lo firmado manda») — todos los países.
+ * Los porcentajes propios de un Gerente, los de su contrato. `null` = rige el general (la clave
+ * `gerentes:porcentajes` o los de fábrica), así a los demás no les cambia nada.
+ */
+export type PorcentajesPropiosGerente = {
+  /** % de lo que Divoox gana con los conductores de su equipo (ya es el total: no suma el extra de Director). */
+  equipo: number | null;
+  /** % del saldo que vende en su caja (0 = no gana aparte por vender saldo). */
+  saldo: number | null;
+  /** % de lo que Divoox cobra a los comercios de su equipo. */
+  restaurantes: number | null;
+  /**
+   * C-REPARTO-ZONA: su parte como PUNTOS de cada viaje (centésimas: 500 = 5 puntos), sobre una comisión
+   * de `tasaViaje` (centésimas: 1500 = 15 %). Si está, manda sobre `equipo`: de una comisión de 1,50 sobre
+   * 10,00, 5 puntos son 0,50 (un tercio exacto, sin redondear el porcentaje).
+   */
+  puntosViaje?: number | null;
+  tasaViaje?: number | null;
+  /** «equipo» (los conductores de SU equipo) o «zona» (todas las operaciones de su zona). */
+  alcance?: AlcanceGerente | null;
+};
+
+export type AlcanceGerente = 'equipo' | 'zona';
+
+/** De fábrica nadie gana por los comercios de su equipo: solo quien lo tiene en su contrato. */
+export const PCT_COMERCIOS_FABRICA = 0;
+
+/** Los porcentajes que rigen para UN Gerente, y si son los suyos propios. */
+export type PorcentajesDeGerente = {
+  /** % de la comisión, redondeado (para mostrar); el cálculo usa la fracción exacta. */
+  equipo: number;
+  saldo: number;
+  restaurantes: number;
+  propios: boolean;
+  alcance: AlcanceGerente;
+  /** La fracción exacta de la comisión: numerador / denominador. */
+  fraccion: { num: number; den: number };
+  /** Si su parte es en puntos de cada viaje: los puntos y la comisión sobre la que se cuentan (centésimas). */
+  puntosViaje: number | null;
+  tasaViaje: number | null;
+};
+
+export function porcentajesDeGerente(
+  general: PorcentajesGerente,
+  cargo: CargoGerente,
+  propios: PorcentajesPropiosGerente | null | undefined,
+): PorcentajesDeGerente {
+  const puntos = propios?.puntosViaje ?? null;
+  const tasa = propios?.tasaViaje ?? null;
+  const enPuntos = puntos != null && tasa != null && tasa > 0;
+  const pct = propios?.equipo ?? pctEquipoDe(general, cargo);
+  const fraccion = enPuntos ? { num: puntos, den: tasa } : { num: pct, den: 100 };
+  return {
+    equipo: enPuntos ? Math.round((puntos * 100) / tasa) : pct,
+    saldo: propios?.saldo ?? general.saldo,
+    restaurantes: propios?.restaurantes ?? PCT_COMERCIOS_FABRICA,
+    propios: Boolean(
+      propios &&
+      (propios.equipo != null ||
+        propios.saldo != null ||
+        propios.restaurantes != null ||
+        enPuntos ||
+        propios.alcance != null),
+    ),
+    alcance: propios?.alcance ?? 'equipo',
+    fraccion,
+    puntosViaje: enPuntos ? puntos : null,
+    tasaViaje: enPuntos ? tasa : null,
+  };
+}
+
+/** Lo que le toca de un monto (centavos) por una fracción exacta, hacia abajo: nunca se paga de más. */
+export const parteFraccion = (monto: number, f: { num: number; den: number }) =>
+  f.den > 0 ? Math.floor((monto * f.num) / f.den) : 0;
+
+/** «5 puntos», «2,25 puntos»: centésimas de punto en palabras cortas. */
+export function textoPuntos(centesimas: number, idioma: 'es' | 'en') {
+  const n = centesimas / 100;
+  const t = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, '');
+  return idioma === 'en' ? t : t.replace('.', ',');
+}
+
+/**
+ * C-REPARTO-ZONA: la parte de un Gerente en palabras, para su panel, su app y su acuerdo:
+ * «5 puntos de cada viaje de toda la zona (la comisión es del 15 %)» o «el 15 % de la comisión de su equipo».
+ */
+export function textoParteGerente(
+  pg: Pick<PorcentajesDeGerente, 'equipo' | 'alcance' | 'puntosViaje' | 'tasaViaje'>,
+  idioma: 'es' | 'en',
+): string {
+  const zona = pg.alcance === 'zona';
+  if (pg.puntosViaje != null && pg.tasaViaje != null) {
+    const p = textoPuntos(pg.puntosViaje, idioma);
+    const t = textoPuntos(pg.tasaViaje, idioma);
+    return idioma === 'en'
+      ? `${p} points of every trip ${zona ? 'in the whole zone' : 'of your team'} (the commission is ${t}%)`
+      : `${p} puntos de cada viaje ${zona ? 'de toda la zona' : 'de tu equipo'} (la comisión es del ${t} %)`;
+  }
+  return idioma === 'en'
+    ? `${pg.equipo}% of the commission ${zona ? 'of every trip in the whole zone' : 'of your team'}`
+    : `el ${pg.equipo} % de la comisión ${zona ? 'de cada viaje de toda la zona' : 'de tu equipo'}`;
+}
+
+/** La fracción de la comisión que se lleva un Gerente, entre 0 y 1. */
+export const fraccionDe = (pg: Pick<PorcentajesDeGerente, 'fraccion'>) =>
+  pg.fraccion.den > 0 ? pg.fraccion.num / pg.fraccion.den : 0;
 
 /** Lo que le toca de un monto (centavos), redondeado hacia abajo: nunca se paga de más. */
 export const parteDe = (monto: number, pct: number) => Math.floor((monto * pct) / 100);

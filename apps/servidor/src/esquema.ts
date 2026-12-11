@@ -93,6 +93,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['agentes', 'lng', 'REAL'],
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
+  // C-PORCENTAJE-POR-GERENTE (9 dic 2026): la parte del Gerente en los comercios de su equipo.
+  ['gerente_liquidaciones', 'comision_comercios', 'INTEGER NOT NULL DEFAULT 0'],
+  ['gerente_liquidaciones', 'pct_comercios', 'INTEGER NOT NULL DEFAULT 0'],
+  ['gerente_liquidaciones', 'monto_comercios', 'INTEGER NOT NULL DEFAULT 0'],
+  // C-REPARTO-ZONA (9 dic 2026): con qué se calculó la parte del equipo y su alcance.
+  ['gerente_liquidaciones', 'puntos_viaje', 'INTEGER'],
+  ['gerente_liquidaciones', 'tasa_viaje', 'INTEGER'],
+  ['gerente_liquidaciones', 'alcance', "TEXT NOT NULL DEFAULT 'equipo'"],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
   // C-GERENTE-OPERACIONES (8 dic 2026): la sesión de un Gerente de Operaciones (sin valor = el Gerente).
   ['agentes_sesiones', 'operador_id', 'TEXT'],
