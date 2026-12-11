@@ -21,6 +21,7 @@ import {
   historialCuentas,
 } from '../internacional/cuentasCobro';
 import { verificarClave } from '../cripto';
+import { zonaRealSql } from '../cuentaPais';
 import { crearTicket } from './tickets';
 import { Hono } from 'hono';
 import {
@@ -81,7 +82,8 @@ export async function paisDelRepartidor(db: D1Database, repartidorId: string) {
   // C-PAPELES-CONDUCTOR: antes de conectarse, la ciudad que eligió el conductor (usuarios.zona_id).
   const d = await db
     .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS zona_id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      // C-SALDO-SIGUE-AL-CONDUCTOR: la zona real (la fila nace con Miami por defecto del esquema).
+      `SELECT ${zonaRealSql('r', 'u')} AS zona_id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(repartidorId)
     .first<{ zona_id: string | null }>();
