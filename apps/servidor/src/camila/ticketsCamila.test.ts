@@ -3,6 +3,7 @@ import { usarTransporteCorreo } from '../correo';
 import { mundo } from '../pruebas/ayuda';
 import { camilaTicketsAtrasados } from '../rutas/tickets';
 import { PLAY, TODOS_LOS_ENLACES, WEB_APP, lineasInstalar } from './enlacesApps';
+import { respuestaFrecuente } from './frecuentes';
 import { usarModeloCamila } from './modelo';
 import { celularDe, decidirPorReglas } from './ticketsCamila';
 
@@ -126,6 +127,19 @@ describe('C-CAMILA-TICKETS: quién es y qué quiere, sin IA', () => {
 });
 
 describe('C-CAMILA-ENLACES-APPS: el enlace de su app y de su celular', () => {
+  it('C-MOTODRIVER: las respuestas de unirse nunca dicen «mototaxista» ni «conductor de moto»', () => {
+    const prohibido =
+      /mototaxistas?|\btaxistas?\b|\bconductor(es)? de (moto|carro)\b|\bmoto drivers?\b|\btaxi drivers?\b|motorcycle or car driver/i;
+    for (const tema of ['trabajar', 'camion', 'comercio', 'usar_app'] as const)
+      for (const idioma of ['es', 'en'] as const)
+        for (const celular of ['android', 'iphone', null] as const) {
+          const texto = respuestaFrecuente(tema, idioma, celular) ?? '';
+          expect(texto.length, `${tema} ${idioma}`).toBeGreaterThan(20);
+          expect(texto, `${tema} ${idioma} ${celular}`).not.toMatch(prohibido);
+        }
+    expect(respuestaFrecuente('trabajar', 'es')).toMatch(/Motodriver o Autodriver/);
+  });
+
   it('reconoce el celular por la app o el navegador', () => {
     expect(celularDe(IPHONE)).toBe('iphone');
     expect(celularDe('Divoox/42 CFNetwork/1568 Darwin/24.0.0')).toBe('iphone');

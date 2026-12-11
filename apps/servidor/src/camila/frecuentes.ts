@@ -127,8 +127,8 @@ function unirse(
     case 'trabajar':
       return [
         en
-          ? 'To work with Divoox as a motorcycle or car driver, or as a courier:'
-          : 'Para trabajar con Divoox como conductor de moto o carro, o como repartidor:',
+          ? 'To work with Divoox as a Motodriver or Autodriver (motorcycle or car), or as a courier:'
+          : 'Para trabajar con Divoox como Motodriver o Autodriver (en moto o en carro), o como repartidor:',
         `1. ${lineasInstalar('driver', celular, idioma)}`,
         en
           ? '2. Create your account with your email and your phone number. If you already have a Divoox customer account, sign in with the same details: you do not need another account.'

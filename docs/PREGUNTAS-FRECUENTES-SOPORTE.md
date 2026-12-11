@@ -38,7 +38,7 @@ Los 25 casos abiertos de «Camila · Soporte» eran casi todos de WhatsApp de pe
 
 Camila mira quién es (su cuenta, lo que eligió en el formulario o lo que dice) y qué quiere.
 
-- **Conductor de moto o carro, o repartidor:** cómo instalar Divoox Driver, crear la cuenta (con los mismos datos si ya es cliente), qué pide la app (documento de identidad, licencia, foto de la cara, datos y papeles del vehículo) y la guía «Empezar a repartir».
+- **Motodriver o Autodriver (moto o carro), o repartidor:** cómo instalar Divoox Driver, crear la cuenta (con los mismos datos si ya es cliente), qué pide la app (documento de identidad, licencia, foto de la cara, datos y papeles del vehículo) y la guía «Empezar a repartir».
 - **Camión o pick-up de carga:** Divoox Driver, registrar el camión (con el enlace que ya trae el camión elegido) y la guía del camión.
 - **Restaurante, supermercado o comercio:** Divoox Merchant, crear la cuenta, cargar el menú o los productos. Además el ticket queda con prioridad alta para que el equipo lo acompañe.
 - **Cliente o pasajero:** cómo instalar Divoox, crear la cuenta y confirmar el celular, y la guía «Crear tu cuenta».

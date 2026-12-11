@@ -199,7 +199,7 @@ type Categoria = (typeof CATEGORIAS)[number];
 
 export const INSTRUCCIONES_CLASIFICAR = `Clasifica el mensaje de soporte de una app de viajes, comida y envíos.
 Responde SOLO con una de estas palabras, sin nada más:
-trabajar = quiere trabajar como conductor de moto o carro, o repartidor, y pregunta cómo empezar o registrarse.
+trabajar = quiere trabajar como Motodriver o Autodriver (en moto o en carro), o como repartidor, y pregunta cómo empezar o registrarse.
 camion = quiere trabajar con su camión o pick-up de carga.
 comercio = tiene un restaurante, supermercado o comercio y quiere vender en la app.
 usar_app = es cliente y pregunta cómo descargar la app o crear su cuenta.
