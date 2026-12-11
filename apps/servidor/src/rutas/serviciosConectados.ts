@@ -1,4 +1,4 @@
-import { regaloSiSoloFaltaSaldo } from '../activacion';
+import { regaloAlAprobar } from '../activacion';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -159,10 +159,7 @@ serviciosConectados.get('/conductor/que-te-falta', async (c) => {
   const db = base(c);
   c.header('cache-control', 'private, no-store');
   const r = await queTeFalta(db, u.id, c.env);
-  if (
-    r.faltas.some((f) => f.clave === 'sin_saldo') &&
-    (await regaloSiSoloFaltaSaldo(c.env, db, u.id)) > 0
-  )
+  if (r.faltas.some((f) => f.clave === 'sin_saldo') && (await regaloAlAprobar(c.env, db, u.id)) > 0)
     return c.json(await queTeFalta(db, u.id, c.env));
   return c.json(r);
 });
