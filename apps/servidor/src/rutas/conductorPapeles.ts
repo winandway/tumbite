@@ -1,3 +1,4 @@
+import { traerSaldoAlPaisActual } from '../saldoSigueAlConductor';
 import { avisarSiQuedoActivo } from '../activacion';
 import {
   PAIS_CONDUCTOR_SQL,
@@ -259,6 +260,7 @@ conductorPapeles.put('/conductor/ciudad', async (c) => {
   if (!(await zonaRecibeConductores(db, zona.id)))
     throw new ErrorDatos(MENSAJE_ZONA_SIN_CONDUCTORES, 'zonaId', 409, 'zona_sin_conductores');
   await asignarCiudadElegida(c.env, db, u.id, zona.id);
+  await traerSaldoAlPaisActual(db, u.id); // C-SALDO-SIGUE-AL-CONDUCTOR
   return c.json({ zonaId: zona.id });
 });
 
@@ -439,6 +441,7 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
     ]);
     // Y su ID, si era de otro país (el anterior se sigue encontrando en el buscador).
     const codigoAhora = await asegurarCodigoRepartidor(db, id);
+    await traerSaldoAlPaisActual(db, id); // C-SALDO-SIGUE-AL-CONDUCTOR
     return c.json({ ok: true, zonaId: zona.id, codigo: codigoAhora, confirmada: true });
   }
   if (Number(persona.conectado) === 1)
@@ -568,6 +571,7 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
   // C-PANICO-ANTES-DE-ACTIVAR: cambiar de ciudad nunca se frena; si quedó sin responsable, se hereda
   // el de la ciudad más cercana del mismo país y el panel lo dice.
   const heredado = (await heredarResponsablesPanico(db, zona.id)).find((h) => h.zonaId === zona.id);
+  await traerSaldoAlPaisActual(db, id); // C-SALDO-SIGUE-AL-CONDUCTOR
   return c.json({ zonaId: zona.id, codigo, responsableHeredadoDe: heredado?.deNombre ?? '' });
 });
 

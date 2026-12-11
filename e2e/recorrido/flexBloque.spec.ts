@@ -27,6 +27,8 @@ const LUGARES = {
       nombre: 'Novi Warehouse',
       direccion: '43000 Grand River Ave, Novi, MI 48375',
       ciudad: 'Novi',
+      estado: 'MI',
+      municipio: 'Oakland',
       lat: 42.4775,
       lng: -83.4766,
     },
@@ -55,6 +57,8 @@ const LUGARES = {
       nombre: 'Centro Doral',
       direccion: '8400 NW 36th St, Doral, FL 33166',
       ciudad: 'Doral',
+      estado: 'FL',
+      municipio: 'Miami-Dade',
       lat: 25.8098,
       lng: -80.3345,
     },
@@ -93,13 +97,18 @@ for (const idioma of ['es', 'en'] as const)
     let ip = 0;
     const ctxApi = await browser.newContext();
     const api = ctxApi.request;
-    const pedir = async (metodo: 'GET' | 'POST', ruta: string, token: string, data?: unknown) => {
+    const pedir = async (
+      metodo: 'GET' | 'POST' | 'PUT',
+      ruta: string,
+      token: string,
+      data?: unknown,
+    ) => {
       const r = await api.fetch(ruta, {
         method: metodo,
         headers: {
           authorization: `Bearer ${token}`,
           'cf-connecting-ip': `10.98.${Math.floor(++ip / 250) % 90}.${ip % 250}`,
-          ...(metodo === 'POST' ? { 'idempotency-key': crypto.randomUUID() } : {}),
+          ...(metodo !== 'GET' ? { 'idempotency-key': crypto.randomUUID() } : {}),
         },
         data,
       });
@@ -122,6 +131,24 @@ for (const idioma of ['es', 'en'] as const)
     // ───── La empresa de EE. UU. con su centro en Novi y su conductor propio
     const dueno = await cuenta('cliente', L.dueno);
     const cond = await cuenta('repartidor', L.conductor);
+    // La ciudad del centro de Novi, como en las demás pruebas de EE. UU. (la de Doral es Miami).
+    if (idioma === 'en')
+      sqlLocalTexto(`INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, idioma)
+        VALUES ('US-MI-NOVI', 'Novi', 'US', 'USD', 'America/Detroit', 42.4806, -83.4755, 15, 1, 'en')`);
+    // C-NUNCA-MIAMI-POR-DEFECTO: la ficha ya no nace en Miami; el conductor elige su ciudad (la del
+    // centro), como en la app. Sin esto, la tarjeta «¿Dónde vives?» queda sobre el bloque.
+    const lugar = await pedir('PUT', '/datos/cuentas/lugar', cond.token, {
+      lugar: {
+        pais: 'US',
+        estado: L.centro.estado,
+        municipio: L.centro.municipio,
+        ciudad: L.centro.ciudad,
+        lugarId: `gn:${L.centro.ciudad.toLowerCase()}`,
+        lat: L.centro.lat,
+        lng: L.centro.lng,
+      },
+    });
+    expect(lugar.estado, JSON.stringify(lugar.datos)).toBe(200);
     // La foto de control al conectarse no es parte de esta prueba: ya está tomada esta semana.
     sqlLocalTexto(
       `INSERT INTO selfies_control (id, usuario_id, pedida_en, tomada_en) VALUES ('sc-${id}', '${cond.id}', datetime('now'), datetime('now'))`,

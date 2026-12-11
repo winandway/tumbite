@@ -56,6 +56,13 @@ export type MedidasViaje = {
   /** Lecturas del teléfono del pasajero durante el viaje: junto al conductor y lejos de él. */
   pasajeroCerca: number;
   pasajeroLejos: number;
+  /**
+   * C-VIAJE-REAL-BAJO-ANTES: el conductor confirmó en la app que el pasajero se bajó antes del destino
+   * (C-VIAJE-DESTINO-TOLERANTE). Con el viaje hecho entero, terminar lejos del destino no es motivo.
+   */
+  bajoAntes?: boolean;
+  /** C-VIAJE-REAL-SIN-TRAZA: el recorrido es la línea recta de la recogida al fin (no hubo traza). */
+  recorridoEstimado?: boolean;
 };
 
 /** Los motivos por los que este regalo pasa a revisión. Vacío: el viaje fue real y se acredita. */
@@ -72,7 +79,12 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
     motivos.push('muy_corto');
   // Sin moverse y además en un suspiro: se dice lo más grave, una sola vez.
   if (m.alDestinoM === null) motivos.push('sin_ubicacion');
-  else if (m.alDestinoM !== undefined && m.alDestinoM > U.radioDestinoM)
+  else if (
+    m.alDestinoM !== undefined &&
+    m.alDestinoM > U.radioDestinoM &&
+    // C-VIAJE-REAL-BAJO-ANTES: se bajó antes con el viaje hecho entero (como en Uber, no se castiga).
+    !(m.bajoAntes === true && motivos.length === 0)
+  )
     motivos.push('lejos_destino');
   if (m.pasajeroCerca + m.pasajeroLejos >= U.lecturasPasajero && m.pasajeroLejos > m.pasajeroCerca)
     motivos.push('pasajero_lejos');
@@ -80,13 +92,15 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
 }
 
 const metros = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} km` : `${Math.round(n)} m`);
+const recorrido = (m: MedidasViaje) =>
+  `${metros(m.recorridoM)}${m.recorridoEstimado ? ' en línea recta' : ''}`;
 const minutos = (s: number) => (s >= 90 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`);
 
 /** El motivo en palabras del equipo, con lo medido (para el reporte del superadmin). */
 export function detalleRevision(motivos: MotivoRevision[], m: MedidasViaje): string {
   const frases: Record<MotivoRevision, string> = {
-    sin_moverse: `Terminó sin moverse: recorrió ${metros(m.recorridoM)} de ${metros(m.cotizadaM)} cotizados.`,
-    muy_corto: `Demasiado corto: ${metros(m.recorridoM)} en ${minutos(m.duracionS)}, contra ${metros(m.cotizadaM)} y ${minutos(m.cotizadaS)} cotizados.`,
+    sin_moverse: `Terminó sin moverse: recorrió ${recorrido(m)} de ${metros(m.cotizadaM)} cotizados.`,
+    muy_corto: `Demasiado corto: ${recorrido(m)} en ${minutos(m.duracionS)}, contra ${metros(m.cotizadaM)} y ${minutos(m.cotizadaS)} cotizados.`,
     lejos_destino: `Terminó a ${metros(m.alDestinoM ?? 0)} del destino.`,
     sin_ubicacion: 'Terminó sin una ubicación reciente del conductor.',
     pasajero_lejos: `El teléfono del pasajero estuvo lejos del conductor (${m.pasajeroLejos} de ${m.pasajeroCerca + m.pasajeroLejos} lecturas).`,

@@ -84,6 +84,32 @@ describe('C-REGALO-COMERCIO-NUEVO: 5 $ al negocio nuevo aprobado', () => {
     expect(aviso?.titulo_es).toMatch(/^Te regalamos .*5[.,]00.* de saldo$/);
   });
 
+  it('C-REGALO-ENCENDIDO-FIJO: apagarlo y volver a encenderlo no deja fuera al negocio de en medio', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const mientras = await p.negocio();
+    await p.regla({ activo: false });
+    const pausa = await p.negocio();
+    // En la vida real el reencendido llega horas después: las fechas quedan atrás.
+    await p.db
+      .prepare(
+        "UPDATE restaurantes SET creado_en = datetime(creado_en, '-1 hour') WHERE id IN (?, ?)",
+      )
+      .bind(mientras, pausa)
+      .run();
+    await p.db
+      .prepare(
+        "UPDATE regalo_comercio_nuevo SET encendido_en = datetime(encendido_en, '-1 day') WHERE zona_id = ?",
+      )
+      .bind(EVG.id)
+      .run();
+    await p.regla({ activo: true });
+    expect((await p.aprobar(mientras)).estado).toBe(200);
+    expect((await p.aprobar(pausa)).estado).toBe(200);
+    expect(await p.saldo(mientras)).toBe(500);
+    expect(await p.saldo(pausa)).toBe(500);
+  });
+
   it('apagado o negocio de antes de encenderlo: no regala', async () => {
     const p = await preparar();
     const viejo = await p.negocio();

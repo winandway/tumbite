@@ -361,6 +361,63 @@ describe('C-REGALO-CONDUCTOR-TOPE-VENCE: tope del día, solo nuevos y vencimient
     expect(JSON.parse(aud?.despues_json ?? '{}')).toMatchObject({ monto: 500, topeDiario: 1_000 });
   });
 
+  /**
+   * C-REGALO-ENCENDIDO-FIJO (11 dic 2026, Guayana: nueve conductores sin sus 5 US$). Apagar el regalo y
+   * volver a encenderlo movía la fecha de «nuevo desde» al momento del reencendido: quien se registró
+   * mientras el regalo estaba encendido (o en la pausa) y se aprobó después quedaba como «viejo» para
+   * siempre. La fecha es la del PRIMER encendido de la ciudad y ni el apagado ni el reencendido la mueven.
+   */
+  it('C-REGALO-ENCENDIDO-FIJO: apagar y volver a encender no deja fuera a quien se registró antes', async () => {
+    const { e, conductor } = await mundo();
+    expect((await encender(e)).estado).toBe(200);
+    const primero = await e.m.DB.prepare(
+      'SELECT encendido_en AS en FROM regalo_conductor_nuevo WHERE zona_id = ?',
+    )
+      .bind(EL_VIGIA.id)
+      .first<{ en: string }>();
+    // Se registra con el regalo encendido; todavía no lo aprueban.
+    const mientras = await conductor('Mientras Prueba');
+    // El equipo lo apaga, y otro conductor se registra durante la pausa.
+    expect((await encender(e, { activo: false })).estado).toBe(200);
+    const pausa = await conductor('Pausa Prueba');
+    // Las cuentas nacieron antes del reencendido (un día después, en la vida real).
+    await e.m.DB.prepare(
+      "UPDATE usuarios SET creado_en = datetime(creado_en, '-1 minute') WHERE id IN (?, ?)",
+    )
+      .bind(mientras.id, pausa.id)
+      .run();
+    await e.m.DB.prepare(
+      "UPDATE regalo_conductor_nuevo SET encendido_en = datetime(encendido_en, '-1 day') WHERE zona_id = ?",
+    )
+      .bind(EL_VIGIA.id)
+      .run();
+    const fijo = await e.m.DB.prepare(
+      'SELECT encendido_en AS en FROM regalo_conductor_nuevo WHERE zona_id = ?',
+    )
+      .bind(EL_VIGIA.id)
+      .first<{ en: string | null }>();
+    // Apagado conserva la fecha del primer encendido.
+    expect(fijo?.en).not.toBeNull();
+    expect(fijo?.en && primero?.en && fijo.en < primero.en).toBe(true);
+    // Se vuelve a encender: la fecha no se mueve al reencendido.
+    expect((await encender(e)).estado).toBe(200);
+    const despues = await e.m.DB.prepare(
+      'SELECT encendido_en AS en FROM regalo_conductor_nuevo WHERE zona_id = ?',
+    )
+      .bind(EL_VIGIA.id)
+      .first<{ en: string }>();
+    expect(despues?.en).toBe(fijo?.en);
+    // Los dos lo reciben al aprobarse.
+    expect(await darRegaloConductorNuevo(e.m.DB, mientras.id)).toBe(500);
+    expect(await darRegaloConductorNuevo(e.m.DB, pausa.id)).toBe(500);
+    // Quien ya estaba antes del PRIMER encendido sigue sin regalo.
+    const viejo = await conductor('Viejo Prueba');
+    await e.m.DB.prepare("UPDATE usuarios SET creado_en = datetime('now', '-5 days') WHERE id = ?")
+      .bind(viejo.id)
+      .run();
+    expect(await darRegaloConductorNuevo(e.m.DB, viejo.id)).toBe(0);
+  });
+
   it('al vencer se retira solo lo que no usó, nunca su propio dinero; una vez', async () => {
     const { vencerRegaloConductor } = await import('../regaloConductorVence');
     const { reservarComision } = await import('../internacional/libro');

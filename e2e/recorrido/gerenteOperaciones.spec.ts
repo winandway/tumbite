@@ -245,11 +245,13 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(form).toBeVisible();
     const casillas = form.locator('input');
     const celularOp = `${C.prefijoOp}${sufijo}`;
-    // C-OPERACIONES-PERFIL: solo nombre, su WhatsApp y la ciudad (ya elegida: la de su zona).
+    // C-OPERACIONES-PERFIL: solo nombre, su WhatsApp y la ciudad (ya elegida: la de su zona), más el tipo de vehículo.
     await expect(casillas).toHaveCount(3);
     await casillas.nth(0).fill(C.operador);
     await casillas.nth(1).fill(celularOp);
     await expect(form.getByTestId('agente-op-ciudad')).toHaveValue(C.zona.id);
+    // C-GERENTE-POR-CIUDAD: cada Gerente de Operaciones atiende un tipo de vehículo.
+    await form.getByTestId('agente-op-vehiculo').selectOption('moto');
     await form.getByTestId('agente-pin-op-agregar').fill(PIN_GZ);
     await sinDesborde(pg, 'Agregar');
     await foto(pg, 'agregar');

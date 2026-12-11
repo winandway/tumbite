@@ -7,6 +7,7 @@ import { ErrorDatos } from './validar';
 import { sqlGanancias } from './retirable';
 import { paisDeZona } from './internacional/paises';
 import { saldoLibro } from './internacional/libro';
+import { zonaRealSql } from './cuentaPais';
 import { type CorteBono, bonoCerradoPara, corteBono, motivoFinBono } from './finBono';
 
 /**
@@ -59,7 +60,10 @@ export const topesSaldoDe = (moneda: string | null | undefined) =>
 export async function cuentaDeConductor(db: D1Database, conductorId: string) {
   const f = await db
     .prepare(
-      `SELECT u.id, COALESCE(r.zona_id, u.zona_id) AS zona_id FROM usuarios u
+      // C-SALDO-SIGUE-AL-CONDUCTOR: la zona REAL. La fila de repartidor nace con Miami por defecto del
+      // esquema: con COALESCE(r.zona_id, …) un venezolano recién registrado recibía su regalo en el
+      // bolsillo de Estados Unidos.
+      `SELECT u.id, ${zonaRealSql('r', 'u')} AS zona_id FROM usuarios u
          LEFT JOIN repartidores r ON r.usuario_id = u.id
         WHERE u.id = ? AND u.rol = 'repartidor'`,
     )
@@ -499,8 +503,10 @@ export async function guardarRegaloConductorNuevo(
        ON CONFLICT(zona_id) DO UPDATE SET monto = excluded.monto, presupuesto = excluded.presupuesto,
          activo = excluded.activo, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
          tope_diario = excluded.tope_diario, vigencia_dias = excluded.vigencia_dias,
-         encendido_en = CASE WHEN excluded.activo = 0 THEN NULL
-                             WHEN regalo_conductor_nuevo.activo = 1 THEN regalo_conductor_nuevo.encendido_en
+         -- C-REGALO-ENCENDIDO-FIJO: «nuevo desde» es el PRIMER encendido de la ciudad; apagar y volver a
+         -- encender no lo mueve (antes dejaba sin regalo a quien se registró y se aprobó en medio).
+         encendido_en = CASE WHEN regalo_conductor_nuevo.encendido_en IS NOT NULL THEN regalo_conductor_nuevo.encendido_en
+                             WHEN excluded.activo = 0 THEN NULL
                              ELSE datetime('now') END`,
     )
     .bind(
@@ -779,7 +785,7 @@ export async function bonoBienvenidaDe(
 ): Promise<BonoBienvenida> {
   const f = await db
     .prepare(
-      `SELECT ${bonoSql('u.id', 'COALESCE(r.zona_id, u.zona_id)')} AS bono
+      `SELECT ${bonoSql('u.id', zonaRealSql('r', 'u'))} AS bono
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(conductorId)
@@ -801,7 +807,7 @@ export async function bonosDeVarios(
     .prepare(
       // Entra por la lista de ids (json_each): nunca recorre a todos los conductores.
       // (CROSS JOIN fija el orden en SQLite; el rol se mira después para no usar su índice.)
-      `SELECT u.id, u.rol, ${bonoSql('u.id', 'COALESCE(r.zona_id, u.zona_id)')} AS bono
+      `SELECT u.id, u.rol, ${bonoSql('u.id', zonaRealSql('r', 'u'))} AS bono
          FROM json_each(?) j CROSS JOIN usuarios u ON u.id = j.value
          LEFT JOIN repartidores r ON r.usuario_id = u.id`,
     )

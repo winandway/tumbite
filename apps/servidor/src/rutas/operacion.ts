@@ -4031,6 +4031,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (env, db) => {
       // C-REGALO-VENEZUELA: primero la ciudad nueva sin su regalo; después quien lo está esperando.
       await regaloConductorVenezuela(env, db);
+      // C-SALDO-SIGUE-AL-CONDUCTOR: el saldo que quedó en otro país pasa al de su ciudad de hoy.
+      await (await import('../saldoSigueAlConductor')).traerSaldoAlPaisActual(db);
       await regalosAtrasados(env, db);
     },
   },
