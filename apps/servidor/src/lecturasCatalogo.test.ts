@@ -72,6 +72,8 @@ async function listadoViejo(db: D1Database, q: { lat?: number; lng?: number; zon
           (a.distanciaKm ?? 999) - (b.distanciaKm ?? 999),
       );
   }
+  // C-COMISION-10-13: los abiertos primero y, entre ellos, los que pagan publicidad. Sin esto la
+  // copia vieja solo coincidía cuando todos estaban abiertos o todos cerrados (según la hora del día).
   lista = conPrioridad(lista, idsConPublicidad(results));
   const conAnuncios = await conPatrocinados(db, lista);
   const promos = await promocionesVigentes(
