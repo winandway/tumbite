@@ -10,4 +10,4 @@ en el idioma del correo y termina con la firma y «Puedes responder a este corre
 
 Cómo se corre: copiar `banco-correo.prueba.ts` a `apps/servidor/src/camila/_banco.test.ts`, correr
 `SALIDA=/ruta/salida.md npx vitest run apps/servidor/src/camila/_banco.test.ts` desde la raíz y borrar
-la copia. La llave se lee de `~/.config/tumbite/gemini-api-key`.
+la copia. La llave se lee de `~/.config/tumbite/deepseek-api-key`.

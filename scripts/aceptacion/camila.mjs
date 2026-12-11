@@ -8,7 +8,7 @@
 // producto: se anota en rojo con la respuesta de Camila, para que el equipo se lo enseñe.
 //
 // C-ROBOTS-SOLO-PRUEBAS: solo el sitio de pruebas, cuentas @robots.invalid, nunca las de las tiendas.
-// No toca el código de Camila. Gasta IA real de Gemini en el sitio de pruebas: unos centavos
+// No toca el código de Camila. Gasta IA real en el sitio de pruebas: unos centavos
 // (ver «Presupuesto» abajo) y se frena solo antes de acercarse al tope diario de Camila.
 //
 // Uso:  node scripts/aceptacion/camila.mjs

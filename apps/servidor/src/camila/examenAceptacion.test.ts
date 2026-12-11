@@ -41,7 +41,7 @@ const recibido = (p: Pedido | undefined) =>
 
 async function escenario(extra: Record<string, unknown> = {}) {
   const m = mundo(
-    { GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234', ADMIN_CORREOS: '', ...extra },
+    { DEEPSEEK_API_KEY: 'llave-de-prueba-de-gemini-1234', ADMIN_CORREOS: '', ...extra },
     { host: 'staging.tumbite.com' },
   );
   await conPermisoIaDelChat(m.DB);
@@ -186,7 +186,7 @@ describe('C-CAMILA-TARIFAS-DE-LA-BASE: el tabulador y la tarifa nocturna salen d
   });
 
   it('sin IA también contesta con el precio de la base, y nunca con una ruta marcada «revisar»', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const pasajero = await e.persona('cliente', 'Luis Pasajero');
     const r = await e.decir(pasajero.token, '¿Cuánto cuesta una moto hasta KM 9?');
     const dia = await e.precioDe('KM 9');
@@ -379,7 +379,7 @@ describe('C-CAMILA-PAPEL: pasajero y conductor nunca se mezclan', () => {
   });
 
   it('sin IA: al pasajero su Saldo Divoox y al conductor su saldo para comisiones, cada uno con lo suyo', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const pasajero = await e.persona('cliente', 'Luis Pasajero');
     const conductor = await e.persona('repartidor', 'Ana Conductora');
     const p = await e.decir(pasajero.token, '¿Cuánto saldo tengo?');

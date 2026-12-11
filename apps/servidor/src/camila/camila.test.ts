@@ -71,7 +71,7 @@ async function escenario(extra: Record<string, unknown> = {}) {
   const m = mundo({
     YAD_TOKEN: 'tok_prueba',
     ADMIN_CORREOS: 'equipo@windoce.com',
-    GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234',
+    DEEPSEEK_API_KEY: 'llave-de-prueba-de-gemini-1234',
     ...extra,
   });
   await conPermisoIaDelChat(m.DB);
@@ -185,7 +185,7 @@ describe('C-CAMILA-SIN-AVISO: Camila nunca dice por su cuenta que es una asisten
   ] as const;
 
   it('en el chat: ni en Michigan, ni en California, ni en Europa, ni en Venezuela; aunque haya quedado guardado un ajuste viejo que lo encendía', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     // Lo que quedó guardado en producción cuando el aviso estuvo encendido para todo Estados Unidos.
     await e.m.DB.prepare(
       "INSERT INTO config (clave, valor) VALUES ('camila', ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor",
@@ -231,7 +231,7 @@ describe('C-CAMILA-SIN-AVISO: Camila nunca dice por su cuenta que es una asisten
   });
 
   it('el correo y el chat de bienvenida, en cualquier lugar: se presenta UNA vez («del equipo de soporte»), sin «asistente virtual» y sin ofrecer una persona', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const registrar = async (nombre: string, pais: string, region: string, idioma: 'es' | 'en') => {
       const correo = `${nombre.toLowerCase()}-${Math.random().toString(36).slice(2)}@conductores.test`;
       const r = await e.m.llamar(
@@ -332,10 +332,10 @@ describe('C-CAMILA-TOPE: tope diario de IA en código', () => {
     const g = await e.m.DB.prepare('SELECT microdolares, llamadas FROM camila_gasto WHERE dia = ?')
       .bind(hoy())
       .first<{ microdolares: number; llamadas: number }>();
-    expect(g).toEqual({ microdolares: 4 * (2000 * 0.25 + 100 * 1.5), llamadas: 4 });
+    expect(g).toEqual({ microdolares: 4 * (2000 * 0.3 + 100 * 1.2), llamadas: 4 });
   });
 
-  it('el tope no se puede subir por encima del máximo del código y solo hay dos modelos', async () => {
+  it('el tope no se puede subir por encima del máximo del código y solo corre el modelo aprobado', async () => {
     const e = await escenario();
     const r = await e.m.llamar(
       'PUT',
@@ -350,8 +350,8 @@ describe('C-CAMILA-TOPE: tope diario de IA en código', () => {
     expect(r.estado).toBe(400);
     expect(() => assertModelo('gemini-3.8-pro')).toThrow();
     expect(Object.values(MODELOS_CAMILA).map((x) => x.id)).toEqual([
-      'gemini-3.1-flash-lite',
-      'gemini-3.6-flash',
+      'deepseek-flash',
+      'deepseek-flash',
     ]);
   });
 
@@ -405,7 +405,7 @@ describe('C-CAMILA-HERRAMIENTAS: atadas a la persona, el dinero solo dentro de s
   });
 
   it('dentro del plazo de papeles Camila no dice «cuando te aprueben»: el regalo llega al conectarse con la cara (C-PLAZO-PAPELES)', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     await e.regaloCiudad(200, 10_000);
     const a = await e.conductor();
     const plazo = await e.m.llamar(
@@ -422,7 +422,7 @@ describe('C-CAMILA-HERRAMIENTAS: atadas a la persona, el dinero solo dentro de s
   });
 
   it('sin IA, por intención: el regalo, el estado de la cuenta y el tope de regalos por día de Camila', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     await e.regaloCiudad(200, 10_000);
     await e.m.llamar(
       'PUT',
@@ -448,7 +448,7 @@ describe('C-CAMILA-HERRAMIENTAS: atadas a la persona, el dinero solo dentro de s
   });
 
   it('sin IA entiende las formas comunes de preguntar cómo empezar, en los dos idiomas, sin abrir un caso', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const preguntar = async (t: string, idioma: string, n: string) =>
       (
         await e.m.llamar('POST', '/datos/camila/mensaje', { texto: t }, undefined, {
@@ -469,7 +469,7 @@ describe('C-CAMILA-HERRAMIENTAS: atadas a la persona, el dinero solo dentro de s
   });
 
   it('una ficha anónima del chat no puede ver ninguna cuenta', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const visita = { 'x-camila-visita': 'v'.repeat(40) };
     const r = await e.m.llamar(
       'POST',
@@ -533,7 +533,7 @@ describe('C-CAMILA: el equipo responde en el mismo hilo y Camila no lo pisa', ()
 
 describe('C-CAMILA-APRENDE: solo lo aprobado', () => {
   it('lo que no supo queda anotado; la propuesta no se usa; aprobada (en dos idiomas) sí', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor();
     const pregunta = '¿Dónde queda la oficina de Divoox en El Vigía?';
     // Primer intento: pide que se lo cuenten de otra forma (no pasa a nadie todavía).
@@ -596,7 +596,7 @@ describe('C-CAMILA-APRENDE: solo lo aprobado', () => {
 
 describe('C-CAMILA-MEMORIA: una persona, una memoria', () => {
   it('lo que escribió por correo y lo que escribe en el chat de la app es el mismo hilo', async () => {
-    const e = await escenario({ GERENTE_SECRETO: 's'.repeat(48), GEMINI_API_KEY: undefined });
+    const e = await escenario({ GERENTE_SECRETO: 's'.repeat(48), DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor();
     // C-CAMILA-CORREO-HILO: por correo, Camila solo trata como conductor al correo CONFIRMADO de la cuenta.
     await e.m.confirmarCorreo(a.id);
@@ -630,7 +630,7 @@ describe('C-CAMILA-MEMORIA: una persona, una memoria', () => {
   });
 
   it('el chat anónimo que verifica su correo se une a su cuenta, con sus mensajes', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor();
     const visita = { 'x-camila-visita': 'w'.repeat(40) };
     await e.m.llamar(
@@ -666,7 +666,7 @@ describe('C-CAMILA-MEMORIA: una persona, una memoria', () => {
   });
 
   it('abrir el chat de la web sin escribir no crea nada en la base (mirar no escribe)', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const contar = async () =>
       (await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_personas').first<{ n: number }>())?.n;
     const antes = await contar();
@@ -679,7 +679,7 @@ describe('C-CAMILA-MEMORIA: una persona, una memoria', () => {
   });
 
   it('un mensaje cabe en su presupuesto de filas', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor();
     for (let i = 0; i < 20; i++) await e.decir(a.token, `mensaje ${i} sobre mi saldo`);
     const antes = await escrituras(e);
@@ -697,7 +697,7 @@ async function escrituras(e: Awaited<ReturnType<typeof escenario>>) {
 
 describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anónimo', () => {
   it('C-CAMILA-BORRADO: al borrar la cuenta no queda nada suyo en Camila', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor('Ana Borrada');
     await e.decir(a.token, 'quiero hablar con una persona');
     await e.decir(a.token, '¿dónde queda la oficina de Divoox en El Vigía?');
@@ -815,7 +815,7 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
   });
 
   it('el código para unir el chat no sirve para llenarle el buzón a un tercero', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const cab = (n: number) => ({ 'x-camila-visita': `otra-${n}`.padEnd(40, 'y') });
     const pedir = (n: number, correo = 'victima@conductores.test') =>
       e.m.llamar('POST', '/datos/camila/verificar', { correo }, undefined, cab(n));
@@ -835,7 +835,7 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
   });
 
   it('si el correo del código no sale, el cupo del día de esa dirección se devuelve', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     usarTransporteCorreo(async () => new Response('fallo', { status: 500 }), {
       omitirDePrueba: false,
     });
@@ -855,7 +855,7 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
   });
 
   it('la limpieza diaria borra los contadores de días anteriores y los códigos vencidos', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     await e.m.DB.batch([
       e.m.DB.prepare(
         "INSERT INTO camila_codigos_dia (correo, dia, enviados) VALUES ('a@conductores.test', '2026-01-01', 3), ('a@conductores.test', ?, 1)",
@@ -889,7 +889,7 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
   });
 
   it('una ficha que solo tiene el teléfono de la persona también se borra con su cuenta', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor('Ana Telefono');
     await e.m.DB.batch([
       e.m.DB.prepare("UPDATE usuarios SET telefono_canonico = '+584145550100' WHERE id = ?").bind(
@@ -936,7 +936,7 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
 
 describe('C-CAMILA-REPORTAR: cada respuesta de Camila se puede reportar desde el chat', () => {
   it('el reporte marca la respuesta, deja un caso en la bandeja y solo vale para respuestas de Camila del propio hilo', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor();
     const b = await e.conductor('Beto Conductor');
     const r = await e.decir(a.token, '¿cómo recargo mi saldo?');
@@ -987,7 +987,7 @@ describe('C-CAMILA-REPORTAR: cada respuesta de Camila se puede reportar desde el
 
 describe('C-CAMILA-LIDER: Camila acompaña al líder sobre la pieza única de equipos', () => {
   it('al crear su equipo recibe el plan; cada registro y cada aprobación le llegan con el contador', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const lider = await e.conductor('Luis Líder');
     const r = await e.m.llamar(
       'POST',

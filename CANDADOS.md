@@ -10711,6 +10711,22 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
 - **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.
 
+## C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
+
+- **Qué se rompió.** Se repasaron todas las conversaciones reales. (1) Varios mensajes cortos seguidos por WhatsApp recibían una respuesta cada uno, con el mismo traspaso al equipo repetido. (2) Sin IA (el proveedor respondió 402 por saldo prepago agotado) o sin permiso de IA, lo más preguntado caía en el menú genérico. (3) A un conductor se le contestaban los pasos de pedir un viaje o el regalo de clientes. (4) Las respuestas automáticas de otros negocios abrían casos de soporte y recibían «seguimos pendientes de tu caso». (5) El modelo decía que había avisado o que iba a escribir después, y ninguna herramienta lo hacía.
+- **Qué se hizo.** `camila/frecuentes.ts` (respuestas desde el código, solo con hechos de la app; las prendas y distintivos los confirma el equipo), `camila/rafaga.ts` (por WhatsApp espera 8 s y contesta una vez todo junto; no manda dos veces lo mismo; `CAMILA_RAFAGA_MS` cambia la espera), silencio y sin caso para stickers, reacciones, caritas y respuestas automáticas, `guiasPara` sin guías de pasajero para el conductor, regalo según el papel y filtro de promesas en `cuidarTono`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/frecuentes.test.ts` (visto en rojo quitando cada arreglo).
+- **Qué NO tocar.** No quitar la espera de la ráfaga. Sin permiso de IA no se llama al proveedor: lo frecuente sale del código. No escribir en una respuesta fija nada que no esté en la app. Los ejemplos de las pruebas son inventados: el repositorio es público.
+- **Aviso.** La salud muestra `camila: atrasado` cuando el proveedor de IA falla; el saldo es prepago y lo recarga solo Richard.
+
+## C-CAMILA-DEEPSEEK (10 dic 2026, orden de Richard) — todos los países · servidor
+
+- **Qué se rompió.** El saldo prepago de Gemini se agotó (402) y Camila quedó en el menú genérico. Richard no lo recarga: el texto de Camila (y «Mejorar redacción» de los tickets, que usa su mismo modelo) pasa a DeepSeek V4.1 Flash.
+- **Qué se hizo.** `camila/modelo.ts` llama a `deepseek-flash` sin razonamiento, con la variable secreta `DEEPSEEK_API_KEY`. Mismos topes (C-CAMILA-TOPE), con precios de hora pico: 0,30 de entrada y 1,20 de salida por millón. Las capturas NO se mandan al proveedor. La privacidad y el permiso del chat dicen que el proveedor puede guardar el texto en China.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/modelo.test.ts`. Sin la variable, Camila contesta sin IA.
+- **Qué NO tocar.** La verificación de cédulas, rostros, placas y vehículos (`verificacionIa.ts`) y la lectura de catálogo siguen en Gemini: no se pasan a otro proveedor sin decisión de Richard. No mandar imágenes a DeepSeek. Con Gemini sin saldo esos papeles quedan «sin IA» y los revisa una persona.
+- **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.
+
 ## C-GERENTE-POR-CIUDAD · El Gerente de Zona lo decide la ciudad, sin código (11 dic 2026, orden de Richard por Gerencia) — todos los países · necesita compilar las apps
 
 - **Qué pidió:** eliminar el código de invitación de los Gerentes de Zona. «El código ahora va a ser la ciudad». Y Gerentes de Operaciones por tipo de vehículo.

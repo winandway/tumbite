@@ -21,7 +21,7 @@ async function escenario() {
   const m = mundo({
     YAD_TOKEN: 'tok_prueba',
     ADMIN_CORREOS: 'equipo@windoce.com',
-    GEMINI_API_KEY: undefined,
+    DEEPSEEK_API_KEY: undefined,
   });
   await m.DB.prepare(
     "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, 'Ciudad Ejemplo', 'VE', 'USD', 'America/Caracas', 8.6, -71.6, 15, 1)",
