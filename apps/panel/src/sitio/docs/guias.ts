@@ -2431,7 +2431,7 @@ const es: SeccionDocs[] = [
             pie: 'Al entrar, «Completar mi restaurante» abre tu ficha ahí mismo.',
           },
           {
-            src: '/docs/recorrido-restaurante-ficha-es.webp',
+            src: '/docs/recorrido-restaurante-activacion-es.webp',
             alt: 'Pantalla «Mi restaurante» con el nombre, el tipo de comida, el teléfono, la dirección y la descripción en los dos idiomas, en revisión.',
             pie: 'Completas tu ficha y queda en revisión hasta que nuestro equipo la aprueba.',
           },
@@ -4240,7 +4240,7 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-ganancias-es.webp',
+            src: '/docs/recorrido-repartidor-billetera-es.webp',
             alt: 'Pestaña Ganancias de la app de repartidores con el total del periodo separado en pago base, bonos y propinas, y un pedido con su desglose abierto.',
             pie: 'Cada pedido con su pago base, su bono y su propina.',
           },
@@ -4716,7 +4716,7 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/driver-ganar-por-tiempo-es.webp',
+            src: '/docs/driver-ganar-por-tiempo-elegido-es.webp',
             alt: 'La tarjeta «¿Cómo quieres cobrar hoy?» en el inicio de Divoox Driver, con «Por oferta» elegido.',
             pie: 'Antes de conectarte eliges cómo cobrar.',
           },
@@ -4929,7 +4929,7 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-llamar-es.webp',
+            src: '/docs/recorrido-repartidor-en-camino-es.webp',
             alt: 'App del repartidor en camino con el botón «Llamar al cliente (número oculto)» y el aviso «Te estamos llamando. Contesta y te conectamos con el cliente».',
             pie: 'Divoox te llama y te conecta: nadie ve el número del otro.',
           },
@@ -8931,7 +8931,7 @@ const en: SeccionDocs[] = [
             pie: 'Once you’re in, “Complete my restaurant” opens your profile right there.',
           },
           {
-            src: '/docs/recorrido-restaurante-ficha-en.webp',
+            src: '/docs/recorrido-restaurante-activacion-en.webp',
             alt: '“My restaurant” screen with the name, cuisine, phone, address, and description in both languages, under review.',
             pie: 'You fill in your profile and it stays under review until our team approves it.',
           },
@@ -9711,7 +9711,7 @@ const en: SeccionDocs[] = [
             pie: 'Always under Account → My team: your Manager, the team group and where to buy balance.',
           },
           {
-            src: '/docs/tu-gerente-pago-en.webp',
+            src: '/docs/tu-gerente-mi-equipo-en.webp',
             alt: 'How you pay your Manager in Divoox Driver: cash or card, in person at their sales point.',
             pie: 'How your Manager gets paid, in person at their sales point.',
           },
@@ -10305,7 +10305,7 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-sin-gps-en.webp',
+            src: '/docs/recorrido-repartidor-llamar-en.webp',
             alt: 'Location-off warning in Divoox Driver.',
             pie: 'The app warns you if location is off.',
           },
@@ -11208,7 +11208,7 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/driver-ganar-por-tiempo-en.webp',
+            src: '/docs/driver-ganar-por-tiempo-elegido-en.webp',
             alt: 'The “How do you want to earn today?” card on the Divoox Driver home screen, with “Per offer” selected.',
             pie: 'Before going online you choose how to earn.',
           },
@@ -11531,7 +11531,7 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-sin-gps-en.webp',
+            src: '/docs/recorrido-repartidor-llamar-en.webp',
             alt: 'Driver app on the way: under “Directions,” the notice “Support is reviewing your case” after requesting the “I can’t confirm my location” exception.',
             pie: 'You requested the exception: support reviews and authorizes it.',
           },
