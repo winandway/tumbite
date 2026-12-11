@@ -4,7 +4,7 @@ import { rutaSuperadmin } from './rutaSuperadmin';
 import type { Page } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
 import { sqlLocal } from './sqlLocal';
-import { SQL_TASA_EJEMPLO, TASA_EJEMPLO } from './tasaEjemplo';
+import { SQL_TASA_EJEMPLO } from './tasaEjemplo';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): el Agente Divoox en las pantallas de verdad, de punta a punta.
@@ -200,21 +200,15 @@ for (const idioma of ['es', 'en'] as const) {
     // C-GERENTE-DOS-CAJAS: donde se paga en bolívares, los dólares se ven en «Saldo para vender (USD)».
     const TARJETA_FONDO = C.pagaEn === 'VES' ? 'agente-saldo-vender' : 'agente-fondo';
     await expect(libro.locator('select').first()).toHaveValue('fondo');
-    if (idioma === 'es') {
-      // C-GERENTE-DOS-CAJAS: estos 200 dólares van al saldo para vender, pagados en bolívares.
-      await libro.getByTestId('agente-libro-caja').selectOption('vender');
-      await libro.getByTestId('agente-libro-moneda').selectOption('VES');
-      await libro.getByTestId('agente-libro-bolivares').fill(String(200 * TASA_EJEMPLO));
-      await expect(libro.getByTestId('agente-libro-conversion')).toContainText('$200.00');
-      await libro.getByLabel('Referencia del pago móvil o de la transferencia').fill('PM-0001');
-    } else {
-      await libro.getByLabel('Amount (dollars)').fill('200');
-      await libro.getByLabel('Receipt (transfer or receipt reference)').fill('TRF-0001');
-    }
-    // C-CAJA-GERENTE: todo envío de Divoox lleva la captura del pago (sin ella no se anota).
+    // C-SALDO-VENDER-SIN-CAPTURA: el saldo para vender es digital; su carga es una recarga directa
+    // en dólares, con monto y nota, sin comprobante ni captura.
+    if (idioma === 'es') await libro.getByTestId('agente-libro-caja').selectOption('vender');
+    await expect(libro.getByTestId('agente-libro-recarga')).toBeVisible();
+    await expect(libro.getByTestId('agente-libro-captura')).toHaveCount(0);
+    await libro.getByTestId('agente-libro-monto').fill('200');
     await libro
-      .getByTestId('agente-libro-captura')
-      .setInputFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', `comprobante-pago-${idioma}.jpg`));
+      .getByLabel(idioma === 'es' ? 'Nota (opcional)' : 'Note (optional)')
+      .fill(idioma === 'es' ? 'Recarga de la semana' : 'Weekly top-up');
     await foto(libro, 'super-cargar-saldo');
     await libro.locator('button[type="submit"]').click();
     await expect(sp.getByTestId('agente-libro-confirmar')).toBeVisible();
@@ -621,8 +615,12 @@ for (const idioma of ['es', 'en'] as const) {
     // que debe tener en la mano.
     const cajaGerente = sp.getByTestId('caja-gerente');
     await expect(cajaGerente.getByTestId('caja-gerente-envios')).toContainText('$200.00');
+    // C-SALDO-VENDER-SIN-CAPTURA: la recarga del saldo para vender no lleva captura ni la pide.
     await expect(cajaGerente.getByTestId('caja-gerente-envios')).toContainText(
-      idioma === 'es' ? 'Ver captura' : 'View screenshot',
+      idioma === 'es' ? 'Recarga directa (saldo digital)' : 'Direct top-up (digital balance)',
+    );
+    await expect(cajaGerente.getByTestId('caja-gerente-envios')).not.toContainText(
+      idioma === 'es' ? 'Falta captura' : 'Missing screenshot',
     );
     await cajaGerente.scrollIntoViewIfNeeded();
     await foto(cajaGerente, 'super-caja-gerente');

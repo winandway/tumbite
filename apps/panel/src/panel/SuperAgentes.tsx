@@ -29,6 +29,7 @@ import {
   TEXTOS_CARGAR_SALDO,
   cargarDeLaDireccion,
   dolaresDeBs,
+  nuevaClave,
   textoConversion,
   textoConversionABs,
 } from './CargarSaldoGerente';
@@ -1385,10 +1386,18 @@ function FormLibro({
   const conCajas = (v.concepto === 'fondo' || v.concepto === 'devolucion_fondo') && Boolean(tasa);
   const caja: 'pagar' | 'vender' = conCajas && v.caja !== 'vender' ? 'pagar' : 'vender';
   const monedaCaja = caja === 'pagar' ? 'VES' : 'USD';
+  // C-SALDO-VENDER-SIN-CAPTURA (9 dic 2026, Richard): el saldo para vender es digital y lo emite
+  // Divoox. Su carga es una recarga directa en dólares: monto y nota, sin comprobante ni captura.
+  const recargaDirecta = v.concepto === 'fondo' && caja === 'vender';
   const moneda =
-    conCajas && v.concepto === 'fondo' && (v.moneda === 'VES' || v.moneda === 'USD')
+    conCajas &&
+    v.concepto === 'fondo' &&
+    !recargaDirecta &&
+    (v.moneda === 'VES' || v.moneda === 'USD')
       ? v.moneda
       : monedaCaja;
+  // La clave de la recarga: una por cada «Revisar», para que un doble toque no la anote dos veces.
+  const claveRecarga = useRef('');
   const enBs = moneda === 'VES';
   const bolivares = enBs ? aCentavos(v.bolivares) : 0;
   const usdEscrito = enBs ? 0 : aCentavos(v.monto);
@@ -1415,7 +1424,7 @@ function FormLibro({
     setEnviando(true);
     try {
       let archivo: string | undefined;
-      if (captura) {
+      if (captura && !recargaDirecta) {
         const subida = await api.subirArchivo<{ captura: string }>(
           captura,
           `/datos/admin/agentes/${a.id}/captura`,
@@ -1429,7 +1438,7 @@ function FormLibro({
           concepto: v.concepto,
           ...(conCajas ? { caja } : {}),
           ...(enBs ? { bolivares } : { monto: usdEscrito }),
-          comprobante: v.comprobante,
+          comprobante: recargaDirecta ? claveRecarga.current : v.comprobante,
           motivo: v.motivo,
           ...(archivo ? { captura: archivo } : {}),
         },
@@ -1460,9 +1469,11 @@ function FormLibro({
         <>
           <p data-testid="agente-libro-confirmar">
             {t.confirmarTexto(
-              conCajas
-                ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
-                : (t.conceptos[v.concepto] ?? v.concepto),
+              recargaDirecta
+                ? `${tc.recarga} · ${tc.cajas.vender}`
+                : conCajas
+                  ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
+                  : (t.conceptos[v.concepto] ?? v.concepto),
               enSuMoneda(monto),
               a.nombre,
             )}
@@ -1494,8 +1505,12 @@ function FormLibro({
             e.preventDefault();
             setError('');
             if (monto <= 0) return setError(t.monto);
+            if (recargaDirecta) {
+              claveRecarga.current = `RECARGA-${nuevaClave()}`;
+              return setRevisando(true);
+            }
             if (v.comprobante.trim().length < 3) return setError(t.comprobante);
-            // C-CAJA-GERENTE: todo envío de Divoox al Gerente lleva su captura.
+            // C-CAJA-GERENTE: el dinero que sí sale (fondo para pagar conductores) lleva su captura.
             if (v.concepto === 'fondo' && !captura) return setError(tc.faltaCaptura);
             setRevisando(true);
           }}
@@ -1527,7 +1542,12 @@ function FormLibro({
               </select>
             </label>
           ) : null}
-          {conCajas && v.concepto === 'fondo' ? (
+          {recargaDirecta ? (
+            <p className="pista" data-testid="agente-libro-recarga">
+              {tc.recargaAyuda}
+            </p>
+          ) : null}
+          {conCajas && v.concepto === 'fondo' && !recargaDirecta ? (
             <label className="campo">
               {tc.moneda}
               <select
@@ -1583,14 +1603,16 @@ function FormLibro({
               ) : null}
             </>
           )}
-          <label className="campo">
-            {enBs ? tc.comprobanteBs : t.comprobante}
-            <input
-              value={v.comprobante}
-              onChange={(e) => b.cambiar('comprobante', e.target.value)}
-            />
-          </label>
-          {v.concepto === 'fondo' ? (
+          {recargaDirecta ? null : (
+            <label className="campo">
+              {enBs ? tc.comprobanteBs : t.comprobante}
+              <input
+                value={v.comprobante}
+                onChange={(e) => b.cambiar('comprobante', e.target.value)}
+              />
+            </label>
+          )}
+          {v.concepto === 'fondo' && !recargaDirecta ? (
             <label className="campo">
               {tc.captura}
               <input

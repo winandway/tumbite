@@ -28,6 +28,15 @@ import { ErrorDatos } from './validar';
 
 type EstadoCaptura = ReturnType<typeof EstadoCapturaFn>;
 
+/**
+ * C-SALDO-VENDER-SIN-CAPTURA (9 dic 2026, Richard): la recarga del saldo para vender es digital y no
+ * lleva comprobante ni captura. Su referencia empieza con este prefijo; la caja no la cuenta como un
+ * envío al que le falta la captura.
+ */
+export const PREFIJO_RECARGA = 'RECARGA-';
+export const esRecargaDirecta = (referenciaVisible: string) =>
+  referenciaVisible.toUpperCase().startsWith(PREFIJO_RECARGA);
+
 /** Horas que un retiro puede esperar mientras el Gerente tiene dinero de Divoox en la mano. */
 export const HORAS_ALERTA_CAJA = 24;
 
@@ -42,6 +51,8 @@ export type LineaEnvio = {
   motivo: string;
   conCaptura: boolean;
   captura: string | null;
+  /** C-SALDO-VENDER-SIN-CAPTURA: recarga directa de saldo digital (nunca lleva captura). */
+  recargaDirecta: boolean;
 };
 export type LineaPago = {
   id: string;
@@ -135,6 +146,7 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     captura: l.captura
       ? `/datos/admin/agentes/${agenteId}/captura/${l.captura.split('/').pop() ?? ''}`
       : null,
+    recargaDirecta: l.concepto === 'fondo' && esRecargaDirecta(referenciaVisible(l.referencia)),
   }));
   const pagos: LineaPago[] = (
     (pagados?.results ?? []) as {
@@ -215,7 +227,9 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
       enRevision,
       noCoincide,
       enMano,
-      enviosSinCaptura: envios.filter((x) => x.concepto === 'fondo' && !x.conCaptura).length,
+      enviosSinCaptura: envios.filter(
+        (x) => x.concepto === 'fondo' && !x.conCaptura && !x.recargaDirecta,
+      ).length,
     },
     esperando: {
       retiros: Number(e.n ?? 0),
@@ -310,7 +324,7 @@ export function cajaEnCsv(c: CajaGerente, origen: string) {
       dinero(e.bolivares),
       e.tasa,
       e.referencia,
-      e.conCaptura ? 'Con captura' : 'Falta captura',
+      e.recargaDirecta ? 'Recarga directa' : e.conCaptura ? 'Con captura' : 'Falta captura',
       e.captura ? `${origen}${e.captura}` : '',
     ]),
     ...c.pagos.map((p) => [
