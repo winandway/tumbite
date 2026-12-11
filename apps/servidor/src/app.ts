@@ -460,6 +460,7 @@ app.use('/datos/*', async (c, next) => {
     await asegurarEsquema(
       c.env.DB,
       entornoDeServicios(entornoDe(c.req.url), c.env.SERVICIOS_PRUEBA_LOCAL),
+      c.env.CELDA,
     );
   // C-REPARACION-PAIS: una sola vez por base (lee una fila de config por servidor después de eso).
   if (c.env.DB) await repararCuentasDePaisUnaVez(c.env, c.env.DB);

@@ -108,6 +108,16 @@ cd /Users/windocellc/Divoox && node scripts/vista-previa/vista-previa.mjs cerrar
   135 segundos por rama, todo en verde. Antes, cada rama esperaba su turno en el sitio compartido
   (horas en los días de mucho trabajo).
 
+## La celda de EE. UU. (C-BASE-POR-PAIS, 9 dic 2026)
+
+Con la variable del repositorio `VISTA_PREVIA_CELDAS = si`, cada vista previa abre además una segunda
+base, `divoox-preview-<rama>-us`, conectada como `DB_US`, con su propia marca
+(`config.vista_previa_base = divoox-preview-<rama>-us`), y el worker recibe `CELDAS_ENCENDIDAS = US`.
+Así Venezuela (la base de siempre) y EE. UU. quedan separados también en la rama. Un guion elige la
+celda con la cabecera `x-divoox-celda: US` (solo vale fuera de producción); la sesión que nace allí
+lleva el prefijo «us.» y vuelve sola a su base. Al cerrar la rama se borran las dos bases. Sin la
+variable, nada cambia. Ficha: `docs/investigaciones-rea/2026-12-09-base-por-pais.md`.
+
 ## Lo que no va en la vista previa
 
 - **Tiempo real** (los Workers `tumbite-tiempo-real` y `tumbite-reloj` con Durable Objects): siguen
