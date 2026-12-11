@@ -27,6 +27,7 @@ const T = {
     driver: 'Bajar Divoox Driver',
     cliente: 'Bajar Divoox',
     otras: 'Otras formas de bajar las apps',
+    porCiudad: 'Regístrate y elige tu ciudad. Tu Gerente de Zona es el de tu ciudad.',
     noExiste: 'Este enlace de invitación no existe o ya no está activo.',
     cargando: 'Cargando…',
     // C-REFERIDOS-CLIENTES-CONDUCTOR: el enlace que un conductor le pasa a sus pasajeros.
@@ -52,6 +53,7 @@ const T = {
     driver: 'Get Divoox Driver',
     cliente: 'Get Divoox',
     otras: 'Other ways to get the apps',
+    porCiudad: 'Sign up and choose your city. Your Zone Manager is the one in your city.',
     noExiste: 'This invitation link doesn’t exist or is no longer active.',
     cargando: 'Loading…',
     clienteDe: (n: string) => `${n}, a Divoox driver, invited you to book your rides on Divoox.`,
@@ -86,12 +88,17 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
   const t = enIdioma(T, idioma);
   const [inv, setInv] = useState<Invitacion | null | undefined>(undefined);
   const [cliente] = useState(paraCliente);
+  // C-GERENTE-POR-CIUDAD: un enlace viejo de un Gerente no pide nada: manda la ciudad.
+  const [porCiudad, setPorCiudad] = useState(false);
   useEffect(() => {
     let vivo = true;
     fetch(`/datos/publico/invitacion/${encodeURIComponent(codigo)}`)
-      .then(async (r) =>
-        r.ok ? ((await r.json()) as { invitacion: Invitacion }).invitacion : null,
-      )
+      .then(async (r) => {
+        if (!r.ok) return null;
+        const d = (await r.json()) as { invitacion: Invitacion | null; porCiudad?: boolean };
+        if (vivo) setPorCiudad(Boolean(d.porCiudad));
+        return d.invitacion;
+      })
       .then((x) => {
         if (vivo) setInv(x);
       })
@@ -106,7 +113,30 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
     <section className="descargas-cabeza invitacion" data-testid="invitacion">
       <h1>{t.titulo}</h1>
       {inv === undefined ? <p className="pista">{t.cargando}</p> : null}
-      {inv === null ? <p role="alert">{t.noExiste}</p> : null}
+      {inv === null && !porCiudad ? <p role="alert">{t.noExiste}</p> : null}
+      {porCiudad ? (
+        <>
+          <p style={{ fontSize: 20 }} data-testid="invitacion-ciudad">
+            {t.porCiudad}
+          </p>
+          <div className="fila-botones">
+            <a className="boton" href="/driver/">
+              {t.web}
+            </a>
+            <a
+              className="boton secundario"
+              href={GOOGLE_PLAY.cliente}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.cliente}
+            </a>
+          </div>
+          <p>
+            <Enlace a="/download">{t.otras}</Enlace>
+          </p>
+        </>
+      ) : null}
       {inv ? (
         <>
           <p style={{ fontSize: 20 }} data-testid="invitacion-de">

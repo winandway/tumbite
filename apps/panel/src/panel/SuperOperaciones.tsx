@@ -29,6 +29,7 @@ export type OperadorEquipo = {
   estado: 'activo' | 'pausado' | 'quitado';
   bloqueado: boolean;
   parteBp: number;
+  vehiculo?: string;
   topeVentaDia: number | null;
   topePagoDia: number | null;
   efectivoEnMano: number;
@@ -47,6 +48,10 @@ export const TEXTOS_SUPER_OPERACIONES = {
     celular: 'Celular',
     estado: 'Estado',
     parte: 'Su parte',
+    atiende: 'Atiende',
+    vehiculo: 'Vehículo que atiende',
+    elegirTipo: 'Elige el vehículo',
+    tipos: { moto: 'Motos', carro: 'Carros', camion: 'Camiones', todos: 'Todos' },
     topes: 'Topes del día (venta / pago)',
     enMano: 'Efectivo en mano',
     perfil: 'Perfil',
@@ -89,6 +94,10 @@ export const TEXTOS_SUPER_OPERACIONES = {
     celular: 'Phone',
     estado: 'Status',
     parte: 'Their share',
+    atiende: 'Takes care of',
+    vehiculo: 'Vehicle they take care of',
+    elegirTipo: 'Choose the vehicle',
+    tipos: { moto: 'Motorcycles', carro: 'Cars', camion: 'Trucks', todos: 'All' },
     topes: 'Daily limits (sales / payouts)',
     enMano: 'Cash on hand',
     perfil: 'Profile',
@@ -206,6 +215,7 @@ export function OperadoresDelGerente({
                 <th>{t.nombre}</th>
                 <th>{t.celular}</th>
                 <th>{t.estado}</th>
+                <th>{t.atiende}</th>
                 <th>{t.parte}</th>
                 <th>{t.topes}</th>
                 <th>{t.enMano}</th>
@@ -218,6 +228,15 @@ export function OperadoresDelGerente({
                   <td>{o.nombre}</td>
                   <td>{o.telefono}</td>
                   <td>{estado(o)}</td>
+                  <td>
+                    {o.vehiculo === 'moto'
+                      ? t.tipos.moto
+                      : o.vehiculo === 'carro'
+                        ? t.tipos.carro
+                        : o.vehiculo === 'camion'
+                          ? t.tipos.camion
+                          : t.tipos.todos}
+                  </td>
                   <td>{parte(o.parteBp)}</td>
                   <td>{`${tope(o.topeVentaDia)} / ${tope(o.topePagoDia)}`}</td>
                   <td>{dinero(o.efectivoEnMano)}</td>
@@ -259,7 +278,7 @@ function AgregarOperadorSuper({
   // reglas-formularios: lo escrito se guarda solo, por Gerente (no se mezcla con la ficha de otro).
   const b = useBorrador({
     formulario: `super-operaciones-agregar:${agenteId}`,
-    inicial: { nombre: '', telefono: '', parte: '0', topeVenta: '', topePago: '' },
+    inicial: { nombre: '', telefono: '', vehiculo: '', parte: '0', topeVenta: '', topePago: '' },
     almacen: almacenNavegador,
   });
   const v = b.valores;
@@ -288,6 +307,7 @@ function AgregarOperadorSuper({
         {
           nombre: v.nombre,
           telefono: v.telefono,
+          vehiculo: v.vehiculo,
           parteBp: bp,
           topeVentaDia: tope(v.topeVenta),
           topePagoDia: tope(v.topePago),
@@ -336,6 +356,20 @@ function AgregarOperadorSuper({
         idioma={idioma}
         obligatorio
       />
+      <div className="campo">
+        <label htmlFor={`super-op-vehiculo-${agenteId}`}>{t.vehiculo}</label>
+        <select
+          id={`super-op-vehiculo-${agenteId}`}
+          data-testid="super-op-vehiculo"
+          value={v.vehiculo}
+          onChange={(e) => b.cambiar('vehiculo', e.target.value)}
+        >
+          <option value="">{t.elegirTipo}</option>
+          <option value="moto">{t.tipos.moto}</option>
+          <option value="carro">{t.tipos.carro}</option>
+          <option value="camion">{t.tipos.camion}</option>
+        </select>
+      </div>
       <Campo
         etiqueta={t.parteCampo}
         valor={v.parte}
@@ -377,7 +411,14 @@ function AgregarOperadorSuper({
           type="submit"
           className="boton"
           data-testid="super-operaciones-guardar"
-          disabled={ocupado || bp === null || topeMal || !v.nombre.trim() || !v.telefono.trim()}
+          disabled={
+            ocupado ||
+            bp === null ||
+            topeMal ||
+            !v.nombre.trim() ||
+            !v.telefono.trim() ||
+            !v.vehiculo
+          }
         >
           {ocupado ? t.guardando : t.guardar}
         </button>

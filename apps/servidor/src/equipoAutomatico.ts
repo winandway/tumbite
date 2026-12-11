@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { gerenteDeLaZona, repartirCiudad } from './ciudadDeSuGerente';
 import { notificar } from './notificaciones';
 import { ErrorDatos } from './validar';
 
@@ -22,14 +23,14 @@ export async function entrarAlUnicoGerente(
 ): Promise<string | null> {
   const ficha = await db
     .prepare(
-      `SELECT d.zona_id,
-         EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = d.usuario_id) AS tiene,
-         EXISTS (SELECT 1 FROM pedidos_linea p WHERE p.usuario_id = d.usuario_id) AS historia,
-         EXISTS (SELECT 1 FROM equipos e WHERE e.lider_id = d.usuario_id AND e.activo = 1) AS lidera,
+      `SELECT COALESCE(d.zona_id, u.zona_id) AS zona_id,
+         EXISTS (SELECT 1 FROM miembros_equipo m WHERE m.usuario_id = u.id) AS tiene,
+         EXISTS (SELECT 1 FROM pedidos_linea p WHERE p.usuario_id = u.id) AS historia,
+         EXISTS (SELECT 1 FROM equipos e WHERE e.lider_id = u.id AND e.activo = 1) AS lidera,
          -- Cuentas de prueba y nuestras (Soporte, @windoce.com), como SQL_CUENTA_INTERNA: nunca solas.
          (u.es_prueba = 1 OR lower(u.correo) LIKE '%@windoce.com' OR lower(u.nombre) LIKE '%soporte%') AS interna
-       FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id
-       WHERE d.usuario_id = ? AND u.rol = 'repartidor' AND u.activo = 1`,
+       FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id
+       WHERE u.id = ? AND u.rol = 'repartidor' AND u.activo = 1`,
     )
     .bind(usuarioId)
     .first<{
@@ -41,25 +42,18 @@ export async function entrarAlUnicoGerente(
     }>();
   if (!ficha?.zona_id || ficha.tiene || ficha.historia || ficha.lidera || ficha.interna)
     return null;
-  // Los equipos de Gerente de Zona de su ciudad (como los ofrece «Asignar a un equipo»).
-  const { results } = await db
-    .prepare(
-      `SELECT e.id, e.nombre, e.lider_id FROM equipos e
-        WHERE e.zona_id = ? AND e.activo = 1 AND e.lider_id <> ?
-          AND (EXISTS (SELECT 1 FROM lineas x WHERE x.equipo_id = e.id)
-            OR EXISTS (SELECT 1 FROM gerentes_zona g WHERE g.equipo_id = e.id AND g.fin_en IS NULL))
-        LIMIT 20`,
-    )
-    .bind(ficha.zona_id, usuarioId)
-    .all<{ id: string; nombre: string; lider_id: string }>();
-  let equipo = results.length === 1 ? results[0]! : null;
-  let motivo = 'unico_gerente_de_su_ciudad';
-  if (!equipo && results.length > 1) {
-    const oficial = await gerenteOficialDe(db, ficha.zona_id);
-    equipo = results.find((e) => e.lider_id === oficial) ?? null;
-    motivo = 'gerente_oficial_de_su_ciudad';
-  }
+  // C-GERENTE-POR-CIUDAD: el Gerente de su ciudad (el único o el oficial).
+  const g = await gerenteDeLaZona(db, ficha.zona_id);
+  if (!g || g.usuarioId === usuarioId) return null;
+  const equipo = await db
+    .prepare('SELECT id, nombre, lider_id FROM equipos WHERE id = ?')
+    .bind(g.equipoId)
+    .first<{ id: string; nombre: string; lider_id: string }>();
   if (!equipo) return null;
+  const motivo =
+    (await gerenteOficialDe(db, ficha.zona_id)) === g.usuarioId
+      ? 'gerente_oficial_de_su_ciudad'
+      : 'unico_gerente_de_su_ciudad';
   const r = await db.batch([
     db
       .prepare('INSERT OR IGNORE INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, ?)')
@@ -149,6 +143,7 @@ export async function marcarGerenteOficial(
         JSON.stringify({ oficial: g.usuario_id, zona: g.zona_id }),
       ),
   ]);
+  // C-GERENTE-POR-CIUDAD: sus clientes y comercios también (los conductores se cuentan abajo).
   const { results } = await db
     .prepare(
       `SELECT d.usuario_id FROM repartidores d
@@ -159,5 +154,6 @@ export async function marcarGerenteOficial(
     .all<{ usuario_id: string }>();
   let movidos = 0;
   for (const r of results) if (await entrarAlUnicoGerente(env, db, r.usuario_id)) movidos++;
+  await repartirCiudad(db, g.zona_id);
   return { zonaId: g.zona_id, usuarioId: g.usuario_id, movidos };
 }

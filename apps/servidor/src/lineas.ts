@@ -1,3 +1,5 @@
+import { esCodigoDeGerente } from './ciudadDeSuGerente';
+import { entrarAlUnicoGerente } from './equipoAutomatico';
 import { LINEAS_CON_JEFE_ACTIVAS, pareceTelefono, telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId, nuevoToken } from './cripto';
 import { sqlFiltroCuentas } from './rutas/cuentaPrueba';
@@ -1020,6 +1022,17 @@ export async function usarCodigoDeConductor(
   escrito: string,
 ) {
   const c = await resolverCodigo(db, escrito);
+  // C-GERENTE-POR-CIUDAD: el código de un Gerente ya no hace nada solo: el equipo lo decide la ciudad.
+  if (c && (await esCodigoDeGerente(db, c.codigo))) {
+    await entrarAlUnicoGerente(env, db, usuarioId);
+    const suyo = await db
+      .prepare(
+        'SELECT e.nombre FROM miembros_equipo m JOIN equipos e ON e.id = m.equipo_id WHERE m.usuario_id = ?',
+      )
+      .bind(usuarioId)
+      .first<{ nombre: string }>();
+    return { ...c, equipo: suyo?.nombre ?? null, linea: null as string | null, directo: false };
+  }
   if (c?.equipoId && (await esLinea(db, c.equipoId))) {
     if (c.invitadorId === usuarioId)
       throw new ErrorDatos('No puedes usar tu propio código.', 'codigo', 409);

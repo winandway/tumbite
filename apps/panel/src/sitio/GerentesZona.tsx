@@ -20,7 +20,7 @@ import { PAISES } from './cobertura';
  * C-POSTULACION-GERENTE (30 nov 2026, orden de Richard por Gerencia): la página pública del cargo
  * «Gerente de Zona» (/zone-managers y /es/zone-managers; /gerentes lleva aquí) y su formulario de
  * postulación. Fuente única del cargo: MODELO-GERENTE-DE-ZONA (un Gerente por zona, empresario
- * neutral, un solo código). Cómo gana se dice SIN números: se conversa con la Gerencia.
+ * neutral; el equipo se arma por la ciudad, sin código). Cómo gana se dice SIN números: se conversa con la Gerencia.
  */
 type Punto = [NombreIcono, string, string];
 
@@ -73,8 +73,8 @@ const T = {
     como: [
       [
         'nivel',
-        'Su código de equipo',
-        'Cada persona que se registra con su código entra a su equipo: conductores, dueños de motos y líneas de taxi o mototaxi que quieran trabajar con Divoox.',
+        'Su equipo es su ciudad',
+        'Cada persona que se registra en su ciudad entra a su equipo: conductores, dueños de motos y líneas de taxi o mototaxi que quieran trabajar con Divoox.',
       ],
       [
         'resumen',
@@ -86,11 +86,7 @@ const T = {
         'Apoyo de la Gerencia de Divoox',
         'Capacitación, soporte directo y acompañamiento en cada paso.',
       ],
-      [
-        'presentacion',
-        'Publicidad con su nombre',
-        'Piezas para su zona con su nombre, su foto y su código.',
-      ],
+      ['presentacion', 'Publicidad con su nombre', 'Piezas para su zona con su nombre y su foto.'],
     ] as Punto[],
     inviertoTitulo: 'Un empresario que invierte en su zona',
     invierte:
@@ -154,8 +150,8 @@ const T = {
     como: [
       [
         'nivel',
-        'Their own team code',
-        'Everyone who signs up with their code joins their team: drivers, motorbike owners, and taxi or moto-taxi lines that want to work with Divoox.',
+        'Their team is their city',
+        'Everyone who signs up in their city joins their team: drivers, motorbike owners, and taxi or moto-taxi lines that want to work with Divoox.',
       ],
       [
         'resumen',
@@ -170,7 +166,7 @@ const T = {
       [
         'presentacion',
         'Advertising with their name',
-        'Materials for their area with their name, photo and code.',
+        'Materials for their area with their name and photo.',
       ],
     ] as Punto[],
     inviertoTitulo: 'An entrepreneur who invests in their area',

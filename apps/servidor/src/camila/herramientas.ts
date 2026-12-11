@@ -452,6 +452,16 @@ export async function miEquipo(c: Contexto): Promise<ResultadoHerramienta> {
         'You do not have a team in your name yet. If you want to be a Zone Manager, I will pass your request to the Divoox team.',
       ),
     };
+  if (n.porCiudad)
+    return {
+      ok: true,
+      texto: t(
+        c.idioma,
+        `Tu equipo «${n.equipo}»: ${n.registrados} registrados y ${n.activos} aprobados. Todo el que se registra en tu ciudad queda en tu equipo, sin códigos. Para bajar la app: ${n.enlace}.`,
+        `Your team “${n.equipo}”: ${n.registrados} signed up and ${n.activos} approved. Everyone who signs up in your city is on your team, with no codes. To get the app: ${n.enlace}.`,
+      ),
+      datos: { ...n, codigo: undefined },
+    };
   return {
     ok: true,
     texto: t(

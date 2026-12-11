@@ -1,3 +1,4 @@
+import { esCodigoDeGerente } from '../ciudadDeSuGerente';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
 import { CORREOS_SOPORTE } from '@tumbite/compartido';
@@ -52,7 +53,10 @@ export async function contadorDelLider(
     equipo: e.nombre,
     registrados: Number(e.registrados),
     activos: Number(e.activos),
-    enlace: enlaceLider(env, e.codigo, e.idioma === 'en' ? 'en' : 'es'),
+    // C-GERENTE-POR-CIUDAD: al equipo de un Gerente de Zona se llega por la ciudad, sin código.
+    ...((await esCodigoDeGerente(db, e.codigo))
+      ? { porCiudad: true, enlace: `${sitio(env)}/download` }
+      : { porCiudad: false, enlace: enlaceLider(env, e.codigo, e.idioma === 'en' ? 'en' : 'es') }),
   };
 }
 

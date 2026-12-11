@@ -4,7 +4,8 @@ import { Enlace } from '../Enlace';
 /**
  * C-MODELO-GERENTE-ZONA (30 nov 2026): la dirección vieja /register-line («Registra tu línea») ya no
  * registra líneas con jefe. En cada zona manda UN Gerente de Zona y las líneas de taxi y mototaxi se
- * INVITAN a unirse a su equipo con su código. Esta página dice eso y lleva a crear la cuenta de
+ * INVITAN a unirse a su equipo.
+ * C-GERENTE-POR-CIUDAD (11 dic 2026): sin código; el Gerente lo decide la ciudad. Esta página dice eso y lleva a crear la cuenta de
  * conductor. Fuente única: docs/MODELO-GERENTE-DE-ZONA.md.
  */
 const T = {
@@ -13,10 +14,9 @@ const T = {
     texto:
       'En Divoox cada zona tiene un Gerente de Zona: recibe a todos los conductores, los organiza y los atiende en su oficina. Si tienes una línea de taxis o mototaxis, tú y tu gente son bienvenidos en su equipo.',
     pasos: 'Cómo unirte',
-    paso1: 'Pídele el código de su equipo al Gerente de Zona de tu ciudad.',
-    paso2: 'Crea tu cuenta en Divoox Driver y escribe ese código al registrarte.',
-    paso3:
-      'Si ya tienes tu cuenta, escribe el código en «Mi equipo e invitaciones», dentro de tu perfil.',
+    paso1: 'Baja Divoox Driver o crea tu cuenta de conductor aquí en la web.',
+    paso2: 'Elige tu ciudad al registrarte.',
+    paso3: 'Listo: quedas en el equipo del Gerente de Zona de tu ciudad.',
     crear: 'Crear mi cuenta de conductor',
     bajar: 'Bajar Divoox Driver',
     ayuda: '¿No sabes quién es el Gerente de Zona de tu ciudad? Escríbenos',
@@ -27,10 +27,9 @@ const T = {
     texto:
       'On Divoox every zone has a Zone Manager: they welcome every driver, organize the team and support them from their office. If you run a taxi or mototaxi line, you and your people are welcome on their team.',
     pasos: 'How to join',
-    paso1: 'Ask your city’s Zone Manager for their team code.',
-    paso2: 'Create your Divoox Driver account and enter that code when you sign up.',
-    paso3:
-      'If you already have an account, enter the code under “My team and invitations” in your profile.',
+    paso1: 'Get Divoox Driver or create your driver account right here on the web.',
+    paso2: 'Choose your city when you sign up.',
+    paso3: 'Done: you are on the team of your city’s Zone Manager.',
     crear: 'Create my driver account',
     bajar: 'Get Divoox Driver',
     ayuda: 'Don’t know who your city’s Zone Manager is? Contact us',

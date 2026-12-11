@@ -112,7 +112,10 @@ describe('C-PANEL-GERENTE · «En vivo» y «Mi equipo»', () => {
     expect(quedan).toHaveLength(1);
     expect(quedan[0]?.textContent).toContain('Carla Pendiente');
     expect(quedan[0]?.textContent).toMatch(/Le falta:/);
-    expect(screen.getByTestId('gerente-codigo').textContent).toBe('EJEMPLO01');
+    // C-GERENTE-POR-CIUDAD: ya no hay código; el equipo se arma por la ciudad.
+    expect(screen.queryByTestId('gerente-codigo')).toBeNull();
+    expect(screen.getByTestId('gerente-por-ciudad').textContent).toContain('ciudad');
+    expect(screen.getByTestId('gerente-equipo').textContent).not.toContain('EJEMPLO01');
   });
 
   it('en inglés todo se dice en inglés', () => {

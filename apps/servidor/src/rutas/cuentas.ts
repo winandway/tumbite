@@ -1,5 +1,6 @@
 import { anotarEnDirectorio, prefijoDeSesion } from '../celdas';
 import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
+import { anotarComercioDeGerente, esCodigoDeGerente } from '../ciudadDeSuGerente';
 import { anotarClienteDeGerente } from '../clientesGerente';
 import { alRegistrarseConductor } from '../camila/bienvenida';
 import { anotarPaso, anotarRastro, origenDePeticion } from '../rastro';
@@ -511,15 +512,18 @@ cuentas.post('/registro', async (c) => {
   const rol: Rol = d.rol;
   // C-REFERIDOS-SIN-TRAMPA: un código de invitación que no existe o que es de otro tipo de cuenta se
   // dice ANTES de crear la cuenta, en su casilla; la persona lo corrige o lo borra y sigue.
+  // C-GERENTE-POR-CIUDAD: el código de un Gerente (campo viejo o enlace viejo) se ignora: decide la ciudad.
+  const deGerente = Boolean(d.invitacion) && (await esCodigoDeGerente(db, d.invitacion!));
+  const codigoEscrito = deGerente ? undefined : d.invitacion;
   const codigoInvitacion =
-    d.invitacion && (rol === 'repartidor' || rol === 'cliente')
-      ? await codigoPara(db, rol, d.invitacion, 'invitacion')
+    codigoEscrito && (rol === 'repartidor' || rol === 'cliente')
+      ? await codigoPara(db, rol, codigoEscrito, 'invitacion')
       : null;
   // C-MIS-COMERCIOS: un comercio entra con el código del EQUIPO de su Gerente de Zona (se comprueba
   // antes de crear la cuenta, en su casilla, como los demás).
   const codigoComercio =
-    d.invitacion && rol === 'restaurante'
-      ? await codigoDeEquipoParaComercio(db, d.invitacion)
+    codigoEscrito && rol === 'restaurante'
+      ? await codigoDeEquipoParaComercio(db, codigoEscrito)
       : null;
   const id = nuevoId();
   // C-REGISTRO-TODO-EL-PAIS: si su ciudad cae dentro de una zona abierta, esa es su ciudad (como
@@ -580,7 +584,7 @@ cuentas.post('/registro', async (c) => {
     origenDeCadena(leerCookie(c.req.header('cookie'), 'divoox_origen')),
   );
   const equipoOrigen =
-    codigoInvitacion || codigoComercio
+    codigoInvitacion || codigoComercio || deGerente
       ? (d.invitacion ?? '').trim().toUpperCase() || null
       : origenCuenta.team_code;
   await db
@@ -632,7 +636,7 @@ cuentas.post('/registro', async (c) => {
   if (rol === 'repartidor' && !invitacion && zonaLugar && zonaCuenta === zonaLugar.id)
     // C-EQUIPO-UNICO-GERENTE: con código, el equipo lo decide su código (se aplica más abajo).
     await asignarCiudadElegida(c.env, db, id, zonaLugar.id, {
-      conCodigo: Boolean(d.invitacion),
+      conCodigo: Boolean(codigoEscrito),
     }).catch((e: unknown) => console.error('registro: ciudad del lugar', e));
   // C-TERMINOS-ACTUALIZADOS: al crear la cuenta acepta los términos vigentes (casilla del registro).
   // C-CUENTA-UNICA: y los términos de SU papel, aparte (si después activa otro, acepta los de ese).
@@ -667,12 +671,12 @@ cuentas.post('/registro', async (c) => {
       console.error('registro: comercio al equipo', e);
       await guardarError(db, 'POST', '/datos/cuentas/registro#comercio', e, id).catch(() => {});
     });
-  if (d.invitacion && rol !== 'restaurante')
+  if (codigoEscrito && rol !== 'restaurante')
     await (
       rol === 'repartidor'
-        ? usarCodigoDeConductor(c.env, db, id, d.invitacion)
+        ? usarCodigoDeConductor(c.env, db, id, codigoEscrito)
         : rol === 'cliente'
-          ? vincularCliente(db, id, d.invitacion, null)
+          ? vincularCliente(db, id, codigoEscrito, null)
           : Promise.resolve(null)
     ).catch(async (e: unknown) => {
       // C-EQUIPO-CODIGO-NO-SE-PIERDE: si algo falla aquí, queda en el registro de errores (lo ve el
@@ -685,6 +689,12 @@ cuentas.post('/registro', async (c) => {
   if (rol === 'cliente')
     await anotarClienteDeGerente(db, id, zonaCuenta).catch(async (e: unknown) => {
       console.error('registro: cliente del Gerente oficial', e);
+      await guardarError(db, 'POST', '/datos/cuentas/registro#gerente', e, id).catch(() => {});
+    });
+  // C-GERENTE-POR-CIUDAD: el comercio de una ciudad con Gerente queda entre sus comercios.
+  if (rol === 'restaurante')
+    await anotarComercioDeGerente(db, id, zonaCuenta).catch(async (e: unknown) => {
+      console.error('registro: comercio del Gerente', e);
       await guardarError(db, 'POST', '/datos/cuentas/registro#gerente', e, id).catch(() => {});
     });
   // C-LINEA-SE-UNE-SOLA (21 nov 2026): la línea que esperaba a este correo o celular se crea en este

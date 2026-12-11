@@ -1,4 +1,5 @@
 import { comisionDelComercio } from '../comisionComercio';
+import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
@@ -4182,6 +4183,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       const r = await conciliarAyer(env, db);
       return r ? { dia: r.dia, cuadra: r.cuadra } : null;
     },
+  },
+  // C-GERENTE-POR-CIUDAD: una sola vez, pasa a su Gerente a quienes ya estaban en la ciudad. Después
+  // de hecho solo lee su marca.
+  {
+    nombre: 'reparto_por_ciudad',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 2000,
+    correr: (_env, db) => repartirPorCiudadUnaVez(db),
   },
   // Fase 0: retiros dudosos o atascados se reintentan (misma clave) y una vez al día se concilian.
   {

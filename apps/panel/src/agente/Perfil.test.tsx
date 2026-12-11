@@ -100,7 +100,7 @@ describe('C-OPERACIONES-PERFIL en el panel', () => {
     vi.unstubAllGlobals();
   });
 
-  it('el alta pide solo nombre, WhatsApp y ciudad (sin parte ni topes)', async () => {
+  it('el alta pide solo nombre, WhatsApp, ciudad y su vehículo (sin parte ni topes)', async () => {
     const pedidos = servidor((ruta, metodo) =>
       ruta === '/datos/agent/operations' && metodo === 'POST' ? { id: 'op2', ...LISTA } : LISTA,
     );
@@ -113,6 +113,7 @@ describe('C-OPERACIONES-PERFIL en el panel', () => {
     const [nombre, whatsapp] = Array.from(form.querySelectorAll('input'));
     await u.type(nombre as HTMLInputElement, 'Ana Pérez');
     await u.type(whatsapp as HTMLInputElement, '04145550199');
+    await u.selectOptions(screen.getByTestId('agente-op-vehiculo'), 'moto');
     await u.type(screen.getByLabelText(/PIN/), '2580');
     await u.click(screen.getByTestId('agente-op-guardar'));
     await waitFor(() =>
@@ -120,6 +121,7 @@ describe('C-OPERACIONES-PERFIL en el panel', () => {
         nombre: 'Ana Pérez',
         telefono: expect.stringMatching(/555/),
         zonaId: 'zona1',
+        vehiculo: 'moto',
         idioma: 'es',
         pin: '2580',
       }),

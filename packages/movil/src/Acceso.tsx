@@ -660,19 +660,21 @@ export function Acceso({
         testID="registro-lugar"
       />
     ) : null;
-  const campoInvitacion = registro ? (
-    <Campo
-      etiqueta={t.invitacion}
-      value={v.invitacion}
-      onChangeText={(x) => cambiar('invitacion', x.toUpperCase())}
-      autoCapitalize="characters"
-      autoCorrect={false}
-      autoFocus={enfocar === 'invitacion'}
-      placeholder={t.invitacionAyuda}
-      testID="registro-invitacion"
-      error={errorDe('invitacion')}
-    />
-  ) : null;
+  // C-GERENTE-POR-CIUDAD: un comercio no tiene código que escribir; manda su ciudad.
+  const campoInvitacion =
+    registro && rolRegistro !== 'restaurante' ? (
+      <Campo
+        etiqueta={t.invitacion}
+        value={v.invitacion}
+        onChangeText={(x) => cambiar('invitacion', x.toUpperCase())}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        autoFocus={enfocar === 'invitacion'}
+        placeholder={t.invitacionAyuda}
+        testID="registro-invitacion"
+        error={errorDe('invitacion')}
+      />
+    ) : null;
   const campoCumple =
     registro && pideCumple ? (
       // C-FECHA-MODERNA: opcional de verdad; vacía o a medias no impide crear la cuenta.
@@ -1061,7 +1063,7 @@ const TEXTOS_PASOS_REGISTRO = {
     clave: 'Crea tu contraseña',
     claveAyuda: 'Al menos 8 caracteres. Toca el ojito para verla.',
     final: 'Último paso',
-    finalAyuda: 'Si alguien te invitó, escribe su código. Después revisas tus datos.',
+    finalAyuda: 'Si un amigo te invitó, escribe su código. Después revisas tus datos.',
   },
   en: {
     nombre: 'What’s your name?',
@@ -1074,6 +1076,6 @@ const TEXTOS_PASOS_REGISTRO = {
     clave: 'Create your password',
     claveAyuda: 'At least 8 characters. Tap the eye to see it.',
     final: 'Last step',
-    finalAyuda: 'If someone invited you, enter their code. Then you’ll review your details.',
+    finalAyuda: 'If a friend invited you, enter their code. Then you’ll review your details.',
   },
 };

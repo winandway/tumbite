@@ -22,8 +22,8 @@ export const LINEAS_CON_JEFE_ACTIVAS = false;
 
 /** Lo que se le dice a quien llega por un camino del modelo viejo (app vieja, enlace viejo). */
 export const MENSAJE_EQUIPO_DE_ZONA = {
-  es: 'En Divoox cada zona tiene un Gerente de Zona. Únete a su equipo con su código desde «Mi equipo e invitaciones».',
-  en: 'On Divoox every zone has a Zone Manager. Join their team with their code from “My team and invitations.”',
+  es: 'En Divoox cada zona tiene un Gerente de Zona. Tu equipo es el de tu ciudad: no necesitas ningún código.',
+  en: 'On Divoox every zone has a Zone Manager. Your team is the one in your city: you don’t need any code.',
 } as const;
 
 /**

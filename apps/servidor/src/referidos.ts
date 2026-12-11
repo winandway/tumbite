@@ -141,7 +141,8 @@ referidos.post('/referidos/canjear', limiteIntentos(10, 60_000), async (c) => {
     (await programaVigente(db, 'cliente', zona))?.activo
   ) {
     const r = await vincularCliente(db, u.id, d.codigo, zona);
-    return c.json({ ok: true, credito: r.regalo }, 201);
+    // C-GERENTE-POR-CIUDAD: un código de Gerente no da nada ni pide nada.
+    return c.json({ ok: true, credito: 'regalo' in r ? r.regalo : 0 }, 201);
   }
   const a = await leerReferidos(db);
   if (!a.activos) throw new ErrorDatos('Las invitaciones no están activas.', undefined, 409);

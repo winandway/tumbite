@@ -219,6 +219,10 @@ for (const idioma of ['es', 'en']) {
         return dentro ? json({ agente: d.me }) : json({ error: 'Tu sesión terminó.' }, 401);
       if (u.pathname === '/datos/agent/promo') return json(d.promo);
       if (u.pathname === '/datos/agent/team') return json(d.team);
+      if (u.pathname === '/datos/agent/team/disconnections') return json({ eventos: [] });
+      if (u.pathname === '/datos/agent/team/stuck') return json({ cuentas: [] });
+      if (u.pathname === '/datos/agent/cities') return json({ ciudades: [] });
+      if (u.pathname === '/datos/agent/withdrawals') return json({ retiros: [] });
       if (u.pathname.endsWith('/verification')) return json(d.verif);
       if (u.pathname === '/datos/agent/login/phone')
         return json({ paso: 'codigo', canal: 'whatsapp', pidePin: true });

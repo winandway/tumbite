@@ -86,10 +86,11 @@ export const TEXTOS_EQUIPO = {
     filtroConectados: 'Conectados',
     filtroFalta: 'Les falta algo',
     buscar: 'Buscar por nombre o placa',
-    vacio: 'Todavía no hay nadie en tu equipo. Comparte tu código para que se unan.',
+    vacio: 'Todavía no hay nadie en tu equipo. Quien se registre en tu ciudad aparece aquí.',
     nadie: 'Nadie coincide con ese filtro.',
-    tuCodigo: 'Tu código de equipo',
-    compartir: 'Compartir enlace',
+    tuCiudad: 'Tu equipo se arma por tu ciudad',
+    porCiudad: 'Todo el que se registra en tu ciudad queda contigo.',
+    compartir: 'Compartir la app',
     copiado: 'Enlace copiado',
     estadoCarrera: 'En una carrera',
     estadoConectado: 'Conectado ahora',
@@ -102,8 +103,8 @@ export const TEXTOS_EQUIPO = {
     sinEquipo:
       'Tu equipo aparece aquí en cuanto Divoox te nombra Gerente de Zona. Escríbenos si ya lo eres y no lo ves.',
     error: 'No pudimos cargar tu equipo. Revisa tu internet.',
-    mensajeUnete: (codigo: string) =>
-      `Únete a mi equipo en Divoox y empieza a ganar con tu moto o tu carro: https://divoox.com/join/${codigo}`,
+    mensajeUnete:
+      'Trabaja conmigo en Divoox con tu moto o tu carro. Baja la app, regístrate y elige tu ciudad: https://divoox.com/download',
   },
   en: {
     enVivo: 'Live',
@@ -122,10 +123,11 @@ export const TEXTOS_EQUIPO = {
     filtroConectados: 'Online',
     filtroFalta: 'Missing something',
     buscar: 'Search by name or plate',
-    vacio: 'Nobody is on your team yet. Share your code so they can join.',
+    vacio: 'Nobody is on your team yet. Anyone who signs up in your city shows up here.',
     nadie: 'Nobody matches that filter.',
-    tuCodigo: 'Your team code',
-    compartir: 'Share link',
+    tuCiudad: 'Your team is built from your city',
+    porCiudad: 'Everyone who signs up in your city is yours.',
+    compartir: 'Share the app',
     copiado: 'Link copied',
     estadoCarrera: 'On a trip',
     estadoConectado: 'Online now',
@@ -138,8 +140,8 @@ export const TEXTOS_EQUIPO = {
     sinEquipo:
       'Your team shows up here as soon as Divoox names you Zone Manager. Write to us if you already are and don’t see it.',
     error: 'We couldn’t load your team. Check your internet.',
-    mensajeUnete: (codigo: string) =>
-      `Join my team on Divoox and start earning with your motorcycle or car: https://divoox.com/join/${codigo}`,
+    mensajeUnete:
+      'Work with me on Divoox with your motorcycle or car. Get the app, sign up and choose your city: https://divoox.com/download',
   },
 };
 
@@ -277,8 +279,7 @@ export function MiEquipo({
         {t.sinEquipo}
       </p>
     );
-  const { codigo, contadores: c, personas } = vista.equipo;
-  const enlace = `https://divoox.com/join/${codigo}`;
+  const { contadores: c, personas } = vista.equipo;
   const texto = busca.trim().toLowerCase();
   const lista = personas
     .filter((p) =>
@@ -292,7 +293,7 @@ export function MiEquipo({
     )
     .sort((a, b) => Number(b.conectado) - Number(a.conectado) || Number(b.puede) - Number(a.puede));
   async function compartir() {
-    const mensaje = t.mensajeUnete(codigo);
+    const mensaje = t.mensajeUnete;
     if (navigator.share) {
       await navigator.share({ text: mensaje }).catch(() => undefined);
       return;
@@ -329,9 +330,8 @@ export function MiEquipo({
       </div>
       <div className="gerente-codigo">
         <div>
-          <small>{t.tuCodigo}</small>
-          <strong data-testid="gerente-codigo">{codigo}</strong>
-          <span>{enlace.replace('https://', '')}</span>
+          <small>{t.tuCiudad}</small>
+          <span data-testid="gerente-por-ciudad">{t.porCiudad}</span>
         </div>
         <button type="button" className="boton secundario" onClick={() => void compartir()}>
           <Share2 size={16} aria-hidden="true" />

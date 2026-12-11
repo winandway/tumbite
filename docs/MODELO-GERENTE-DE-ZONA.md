@@ -5,21 +5,31 @@
 Todo video, pantalla, guía, texto o encargo de Divoox se revisa contra este documento ANTES de hacerse.
 Si un pedido lo contradice, se para y se dice en una línea qué regla choca.
 
-## Lo que SÍ es
+## La ciudad es el código (Richard, 11 dic 2026)
+
+> Sus palabras: «vamos a eliminar… el código de invitación de los gerentes de zona… El código ahora va a ser la ciudad. ¿Qué gerente de zona está en esa ciudad?… ese usuario le pertenece a él y punto… Y cae también debajo del gerente de operaciones de esa ciudad».
+
+Reemplaza la regla «un solo código por zona».
+
+- No hay código, enlace ni QR de Gerente de Zona. La persona elige su ciudad y queda con el Gerente de Zona de esa ciudad: clientes, motos, carros, camiones y comercios.
+- Los ya registrados en una ciudad con Gerente pasan a ser suyos de ahí en adelante. No se recalcula ni se mueve dinero ya liquidado. Una ciudad sin Gerente queda sin dueño hasta que se nombre uno.
+- Un enlace viejo con código no rompe ni pide nada.
+- Gerente de Operaciones: puede haber varios por ciudad y cada uno es de un tipo de vehículo (moto, carro o camión).
+- Los códigos de amigo (invita a un amigo) siguen igual.
 
 - En cada zona manda UN Gerente de Zona. Es empresario, neutral, con local,
   ganas y capacidad de organizar. NO es taxista ni mototaxista ni dueño de línea.
 - Hace lo que hace el coordinador de zona de Uber: recibe a todos, organiza, atiende la oficina,
   resuelve problemas en sitio (comida fría, reclamo en un restaurante, una pelea).
-- UN solo código por zona: el del Gerente, con su enlace divoox.com/join/<código>. (Quién es el Gerente de cada zona, su código y su teléfono están en la fuente de Gerencia, fuera de este repositorio público.)
-- Conductores, dueños de motos y jefes de líneas que quieran trabajar se UNEN AL EQUIPO DEL GERENTE con su código.
+- (Quién es el Gerente de cada zona y su teléfono están en la fuente de Gerencia, fuera de este repositorio público.)
+- Conductores, dueños de motos y jefes de líneas que quieran trabajar quedan EN EL EQUIPO DEL GERENTE por su ciudad.
 - Palabras: «equipo», «Gerente de Zona», «únete al equipo de …». Nunca «línea» como algo que Divoox le da a alguien.
 
 ## Cómo se presenta lo que invierte el Gerente (Richard, 30 nov 2026)
 
 - El Gerente de Zona es empresario: invierte su tiempo y sus propios recursos en su operación
   (movilidad, combustible, local u oficina, reuniones, comida, publicidad local). Cuanto más invierte y mueve
-  a su equipo, más escaneos de su código, más gente trabajando con él y más gana.
+  a su equipo, más gente trabajando con él y más gana.
 - NUNCA se publica «gratis», «sin costo» ni «no se te cobra nada»: da la idea de que no hay que hacer nada.
 - Interno (no se publica): Divoox no le cobra una cuota de entrada al Gerente; lo que invierte va a su propia operación.
 

@@ -390,4 +390,9 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.',
     'Your fund to pay drivers isn’t enough for this payout. Ask Divoox to top it up.',
   ],
+  // C-GERENTE-POR-CIUDAD (11 dic 2026).
+  [
+    'Ese conductor no es de tu tipo de vehículo. Lo atiende tu Gerente de Zona.',
+    'That driver is not your vehicle type. Your Zone Manager takes care of them.',
+  ],
 ];

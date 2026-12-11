@@ -10,6 +10,15 @@ import { mundo } from './pruebas/ayuda';
  * y qué le falta. Solo los de su equipo.
  */
 const MIAMI = 'US-FL-MIAMI';
+const MIAMI_LUGAR = {
+  pais: 'US',
+  estado: 'FL',
+  municipio: 'Miami-Dade',
+  ciudad: 'Miami',
+  lugarId: 'gn:4164138',
+  lat: 25.7743,
+  lng: -80.1937,
+};
 
 async function conGerente() {
   const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' }, { host: 'staging.tumbite.com' });
@@ -30,6 +39,8 @@ async function conGerente() {
       clave: 'clave-segura-1',
       rol: 'restaurante',
       telefono: '+13055550777',
+      // C-GERENTE-POR-CIUDAD: el comercio queda con el Gerente de su ciudad, sin código.
+      lugar: MIAMI_LUGAR,
       ...extra,
     });
   const comercios = async () =>
@@ -59,7 +70,7 @@ describe('C-MIS-COMERCIOS', () => {
       nombre: 'Carla Comercio',
       telefono: '+13055550777',
       telefonoVerificado: false,
-      origen: 'codigo',
+      origen: 'equipo',
       tienda: null,
       productos: 0,
       pedidos: 0,

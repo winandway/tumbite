@@ -1767,6 +1767,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Candado:** `apps/repartidor/src/altaCongelada.test.ts` guarda los textos visibles de `packages/movil/src/Acceso.tsx`, `apps/repartidor/src/ConfirmarTelefono.tsx` y `apps/repartidor/src/viajes/AltaPasajeros.tsx`, y el orden de las casillas de «Tu moto» (marca, modelo, año, color, placa). Visto en ROJO cambiando «Guardar mi moto». Con permiso de Gerencia se actualiza la foto con `npx vitest run apps/repartidor/src/altaCongelada.test.ts -u`. No mide colores ni tamaños.
 - **Cambios ya autorizados por Gerencia el 27 nov:** C-CASILLA-CON-SU-TIPO (nombre arriba de cada casilla y su aviso debajo) y C-CASILLA-SE-LEE.
 - **Autorizado por Gerencia el 9 dic 2026 (encargo C-MOTORRATON, que pide «Moto, Motorratón…» al elegir el vehículo):** en «Tu moto», debajo de la placa y solo en los países que lo ofrecen (Venezuela), se suma la elección «Tipo de moto: Moto / Motorratón». No cambia ningún texto ni el orden de las casillas de antes.
+- **Autorizado por Gerencia el 11 dic (orden de Richard):** quitar el código de invitación de gerentes del registro (C-GERENTE-POR-CIUDAD): la casilla ya no la ve el comercio, y la ayuda dice «Si un amigo te invitó». Nada cambia de orden.
 
 ## C-CASILLA-SE-LEE · El texto de fondo de toda casilla se lee en cualquier Android (27 nov 2026, emergencia de Tucaní) — todos los países · necesita compilar las tres apps
 
@@ -10923,6 +10924,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar:** no inventar códigos nuevos de etiqueta para tiendas: el servidor valida los de siempre.
 
 - **11 dic 2026 · el video de la moto en el recorrido de Camila (tren 5) — todos los países.** El recorrido «el enlace a la guía se toca y abre la guía» exigía siempre un video junto a la guía de la moto. El único video general de esa guía («Regalo para tu primer viaje») anuncia el regalo de bienvenida; con el regalo terminado (C-SIN-PROMESA-REGALO adelantó el fin al 8 dic) Camila ya no lo ofrece, y la prueba salió en rojo en la nube. En main habría fallado sola el 12 dic a las 04:00 UTC. Ahora la prueba pregunta al catálogo (`videoDeGuia`) si hay video vigente y espera uno o ninguno. No tocar: no volver a fijar «1» a mano.
+
 ## C-FOTOS-DEEPSEEK y C-AVISO-QUE-SE-VIO (10 dic 2026, decisión de Richard) — todos los países · servidor y Driver
 
 - **Qué se rompió.** Gemini sin saldo (402): ninguna foto se leía. Richard decidió no pagarlo más: todo pasa a DeepSeek V4.1 Flash.
@@ -10947,3 +10949,13 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** En la ficha, «Quitar la aprobación» con motivo (`POST /datos/admin/kyc/:id/corregir`): pasa a rechazada, queda en el tablero de acierto y a esa persona ya no la aprueba el robot. En Verificaciones, filtro «Revisión automática»: «Aprobó sola» y «Marcó dudas».
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/robotIdentidad.test.ts apps/panel/src/panel/SuperKyc.test.tsx`.
 - **Qué NO tocar.** La corrección solo vale para lo que aprobó el robot. Un regalo ya entregado no se descuenta solo.
+
+## C-GERENTE-POR-CIUDAD · El Gerente de Zona lo decide la ciudad, sin código (11 dic 2026, orden de Richard por Gerencia) — todos los países · necesita compilar las apps
+
+- **Qué pidió:** eliminar el código de invitación de los Gerentes de Zona. «El código ahora va a ser la ciudad». Y Gerentes de Operaciones por tipo de vehículo.
+- **Cómo funciona:** `apps/servidor/src/ciudadDeSuGerente.ts`. Al registrarse (cliente, conductor, comercio), al crear la tienda y al elegir ciudad, la persona queda con el Gerente activo de su ciudad (si hay varios, el oficial). Al nombrar un Gerente, agregarle zona o marcar el oficial se reparte la ciudad; la tarea del reloj `reparto_por_ciudad` hace una vez el reparto de lo ya registrado. Un código de Gerente escrito o en un enlace viejo se ignora sin error. Los códigos de amigo siguen. Gerentes de Operaciones: columna `gerentes_operaciones.vehiculo` ('' = todos), solo ven y atienden conductores de su tipo (`tipoOperador.ts`).
+- **Dinero:** no se recalcula ni se mueve nada ya liquidado. El reparto solo suma conductores SIN equipo; nadie cambia de equipo solo.
+- **Prueba:** `apps/servidor/src/gerentePorCiudad.test.ts` y `operadorPorVehiculo.test.ts`, vistas en ROJO antes del arreglo.
+- **No tocar:** no volver a pedir ni mostrar un código de Gerente (registro, enlaces, QR, textos, Docs, Camila, correos). No mover de equipo a quien ya tiene uno sin orden.
+
+- **11 dic 2026 · la copia vieja del listado ordena como el nuevo (C-LECTURAS-CATALOGO con C-COMISION-10-13) — todos los países.** Con la comisión 10/13 el listado de restaurantes pone primero los abiertos y, entre ellos, los que pagan publicidad (`conPrioridad`). La copia vieja de `lecturasCatalogo.test.ts` no lo hacía: la prueba pasaba cuando todos estaban abiertos o todos cerrados y fallaba a ciertas horas (main en rojo desde las 13:00 UTC del 11 dic, sin ningún cambio). Ahora la copia aplica la misma prioridad. Rojo comprobado sobre main limpio. No tocar: no quitar la prioridad de la copia.

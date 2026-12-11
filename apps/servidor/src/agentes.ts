@@ -1,3 +1,4 @@
+import { conductorDelTipo } from './tipoOperador';
 import { equivalenteLocal, telefonoCanonico } from '@tumbite/compartido';
 import { correosEquipo } from './avisosEquipo';
 import { cuantosHay, disparadoresPresentes } from './canarioLecturas';
@@ -803,6 +804,14 @@ export async function buscarConductor(
         .bind(id, a.zona_id)
         .first<{ id: string; nombre: string; telefono: string | null; selfie: string | null }>()
     : null;
+  // C-GERENTE-POR-CIUDAD: el Gerente de Operaciones solo atiende a los de su tipo de vehículo.
+  const tipo = (a as { operador?: { vehiculo?: string } | null }).operador?.vehiculo ?? '';
+  if (f && !(await conductorDelTipo(db, f.id, tipo)))
+    throw new ErrorDatos(
+      'Ese conductor no es de tu tipo de vehículo. Lo atiende tu Gerente de Zona.',
+      'conductor',
+      404,
+    );
   if (!f) {
     await anotarAccion(db, a.id, 'conductor_no_encontrado', '', '', p.ip);
     throw new ErrorDatos(

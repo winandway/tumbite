@@ -177,9 +177,9 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
     expect(g.equipo.enlace).toBe(`https://divoox.com/join/${g.equipo.codigo}`);
     // C-ACUERDO-FUNDADOR: el acuerdo de fundador no vence.
     expect(g.venceEn).toBeNull();
-    // Su código une directo al equipo del Gerente (nunca «línea»).
+    // C-GERENTE-POR-CIUDAD: su código ya no hace nada; el enlace viejo dice que manda la ciudad.
     const pub = await m.llamar('GET', `/datos/publico/invitacion/${g.equipo.codigo}`);
-    expect(pub.datos.invitacion).toMatchObject({ gerente: true, linea: false });
+    expect(pub.datos).toEqual({ invitacion: null, porCiudad: true });
     const lista = await equipo('GET', '/datos/admin/gerentes-zona');
     expect(lista.estado).toBe(200);
     expect(lista.datos.porcentajes).toEqual({ saldo: 10, equipo: 15, extraDirector: 5, meses: 0 });
@@ -271,6 +271,10 @@ describe('C-GERENTE-ZONA pieza 2: el equipo de Divoox nombra, asciende, cambia d
       await equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: a.id, zonaId: OTRA })
     ).datos.gerente;
     const conductor = await m.cuenta('repartidor', 'Nico Nuevo');
+    // C-GERENTE-POR-CIUDAD: el equipo lo decide su ciudad.
+    await m.DB.prepare('UPDATE usuarios SET zona_id = ? WHERE id = ?')
+      .bind(OTRA, conductor.id)
+      .run();
     expect(
       (
         await m.llamar(

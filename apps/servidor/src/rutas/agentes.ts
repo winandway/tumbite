@@ -1,3 +1,4 @@
+import { TIPOS_OPERADOR, conductorDelTipo } from '../tipoOperador';
 import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -721,6 +722,13 @@ agentes.get('/agent/team', async (c) => {
     esGerente && a.usuario_id
       ? await equipoDelLider(db, a.usuario_id, c.env, null, a.zona_id)
       : null;
+  // C-GERENTE-POR-CIUDAD: el Gerente de Operaciones ve a los de su tipo de vehículo.
+  if (equipo && a.operador?.vehiculo) {
+    const suyas = [];
+    for (const p of equipo.personas)
+      if (await conductorDelTipo(db, p.id, a.operador.vehiculo)) suyas.push(p);
+    equipo.personas = suyas;
+  }
   return c.json({
     esGerente,
     // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
@@ -1211,6 +1219,7 @@ agentes.post('/agent/operations', limiteIntentos(10, 60_000), async (c) => {
       topeVentaDia: zTopeDia.default(null),
       topePagoDia: zTopeDia.default(null),
       idioma: z.enum(['es', 'en']).default('es'),
+      vehiculo: z.enum(['', ...TIPOS_OPERADOR]).default(''),
       pin: zPin,
     }),
   );
@@ -1233,6 +1242,7 @@ agentes.patch('/agent/operations/:id', limiteIntentos(20, 60_000), async (c) => 
       topeVentaDia: zTopeDia.optional(),
       topePagoDia: zTopeDia.optional(),
       nuevoPin: z.boolean().optional(),
+      vehiculo: z.enum(['', ...TIPOS_OPERADOR]).optional(),
       pin: zPin,
     }),
   );
@@ -1772,6 +1782,7 @@ agentes.post('/admin/agentes/:id/operaciones', limiteIntentos(20, 60_000), async
       topeVentaDia: zTopeDia.default(null),
       topePagoDia: zTopeDia.default(null),
       idioma: z.enum(['es', 'en']).optional(),
+      vehiculo: z.enum(['', ...TIPOS_OPERADOR]).default(''),
     }),
   );
   const db = base(c);

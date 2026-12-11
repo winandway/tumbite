@@ -258,12 +258,12 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
     es: {
       titulo: '¿Tienes moto en Tucaní? Únete al equipo de Heriberto',
       resumen:
-        'Divoox suma Motodrivers para el lanzamiento del 12 de diciembre. Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas. Te unes al equipo de Heriberto Montes creando tu cuenta en Divoox Driver con el código EQUIPOKHX.',
+        'Divoox suma Motodrivers para el lanzamiento del 12 de diciembre. Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas. Te unes al equipo de Heriberto Montes creando tu cuenta en Divoox Driver y eligiendo tu ciudad.',
     },
     en: {
       titulo: 'Got a motorbike in Tucaní? Join Heriberto’s team',
       resumen:
-        'Divoox is adding Motodrivers for the December 12 launch. Rides reach you when you are near the customer, and you choose which ones to take. Join Heriberto Montes’ team by creating your Divoox Driver account with code EQUIPOKHX. The video is in Spanish.',
+        'Divoox is adding Motodrivers for the December 12 launch. Rides reach you when you are near the customer, and you choose which ones to take. Join Heriberto Montes’ team by creating your Divoox Driver account and choosing your city. The video is in Spanish.',
     },
     dice: [
       '¿Tienes moto en Tucaní? Divoox suma Motodrivers para el lanzamiento del 12 de diciembre.',
@@ -289,12 +289,12 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
     es: {
       titulo: 'Motodriver de Tucaní: Heriberto te está buscando',
       resumen:
-        'Heriberto Montes, Gerente de Zona de Divoox, suma conductores a su equipo en Tucaní, Tucanizón, Nueva Bolivia, Caja Seca y Caño Zancudo. Te registras en Divoox Driver con su código EQUIPOKHX, ves cada carrera antes de aceptarla y decides cuáles tomas.',
+        'Heriberto Montes, Gerente de Zona de Divoox, suma conductores a su equipo en Tucaní, Tucanizón, Nueva Bolivia, Caja Seca y Caño Zancudo. Te registras en Divoox Driver, eliges tu ciudad, ves cada carrera antes de aceptarla y decides cuáles tomas.',
     },
     en: {
       titulo: 'Tucaní Motodrivers: Heriberto is looking for you',
       resumen:
-        'Heriberto Montes, Divoox Zone Manager, is adding drivers to his team in Tucaní, Tucanizón, Nueva Bolivia, Caja Seca and Caño Zancudo. Sign up in Divoox Driver with his code EQUIPOKHX, see each ride before accepting it, and choose which ones to take. The video is in Spanish.',
+        'Heriberto Montes, Divoox Zone Manager, is adding drivers to his team in Tucaní, Tucanizón, Nueva Bolivia, Caja Seca and Caño Zancudo. Sign up in Divoox Driver, choose your city, see each ride before accepting it, and choose which ones to take. The video is in Spanish.',
     },
     dice: [
       'Motodriver de Tucaní, Tucanizón, Nueva Bolivia, Caja Seca o Caño Zancudo: Heriberto Montes te está buscando para su equipo.',
@@ -473,12 +473,12 @@ export const VIDEOS_PUBLICADOS: readonly VideoPublicado[] = [
     es: {
       titulo: 'Llega Divoox a Ciudad Guayana: únete al equipo del Gerente de Zona',
       resumen:
-        'Divoox llega a Puerto Ordaz y San Félix. Si tienes moto o carro, te registras como conductor con el código de equipo de tu Gerente de Zona, que te ayuda con todo el registro. Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas.',
+        'Divoox llega a Puerto Ordaz y San Félix. Si tienes moto o carro, te registras como conductor y eliges tu ciudad; tu Gerente de Zona te ayuda con todo el registro. Las carreras te llegan cuando estás cerca del cliente y tú decides cuáles tomas.',
     },
     en: {
       titulo: 'Divoox comes to Ciudad Guayana: join the Zone Manager’s team',
       resumen:
-        'Divoox arrives in Puerto Ordaz and San Félix. If you have a motorbike or a car, sign up as a driver with your Zone Manager’s team code; they help you through the whole sign-up. Rides reach you when you are close to the customer, and you choose which ones to take. The video is in Spanish.',
+        'Divoox arrives in Puerto Ordaz and San Félix. If you have a motorbike or a car, sign up as a driver and choose your city; your Zone Manager helps you through the whole sign-up. Rides reach you when you are close to the customer, and you choose which ones to take. The video is in Spanish.',
     },
     dice: [
       '¡Hola, Guayana! Llega Divoox a Puerto Ordaz y San Félix.',
