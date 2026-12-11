@@ -1,3 +1,4 @@
+import { SQL_PALANCA_KYC_INICIAL, sembrarPalancaKyc } from './palancaKyc';
 import { CONFIG_DINERO_ANTERIOR, CONFIG_DINERO_INICIAL, type Entorno } from '@tumbite/compartido';
 import { COLUMNAS_DEL_ESQUEMA } from './esquemaColumnas';
 import { aperturasVigentes } from './pasajerosPais';
@@ -107,6 +108,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['agentes_sesiones', 'operador_id', 'TEXT'],
   // C-GERENTE-POR-CIUDAD (11 dic 2026): moto, carro o camion; '' = todos.
   ['gerentes_operaciones', 'vehiculo', "TEXT NOT NULL DEFAULT ''"],
+  // C-PALANCA-KYC (11 dic 2026): «Puede verificar conductores (KYC)», por persona. El Gerente de
+  // Zona nace encendido; el gerente de operaciones, apagado.
+  ['agentes', 'puede_kyc', 'INTEGER NOT NULL DEFAULT 1'],
+  ['gerentes_operaciones', 'puede_kyc', 'INTEGER NOT NULL DEFAULT 0'],
   // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
   // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.
   ['agente_libro', 'captura', 'TEXT'],
@@ -1048,6 +1053,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(repararLlegaSoloARevision),
         SQL_CANDIDATOS_LLEGA_SOLO,
         String(repararVehiculoActivo),
+        String(sembrarPalancaKyc),
+        SQL_PALANCA_KYC_INICIAL.join(';'),
         SQL_CANDIDATOS_VEHICULO_ACTIVO,
         String(repararVehiculosDeReparto),
         SQL_CANDIDATOS_VEHICULOS_DE_REPARTO,
@@ -1234,6 +1241,10 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-LLEGA-SOLO-A-REVISION: una sola vez, los conductores que ya tenían todo y no tocaron «Enviar».
   await repararLlegaSoloARevision(db).catch((e: unknown) =>
     console.error('esquema: la reparación «llega solo a revisión» falló', e),
+  );
+  // C-PALANCA-KYC: una sola vez, los valores iniciales de «Puede verificar conductores (KYC)».
+  await sembrarPalancaKyc(db).catch((e: unknown) =>
+    console.error('esquema: los valores iniciales de la palanca de KYC fallaron', e),
   );
   // C-VEHICULO-ACTIVO-SOLO: una sola vez, el único vehículo aprobado queda activo.
   await repararVehiculoActivo(db).catch((e: unknown) =>

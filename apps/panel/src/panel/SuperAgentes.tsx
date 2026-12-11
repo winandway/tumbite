@@ -1,3 +1,4 @@
+import { PalancaKyc } from './PalancaKyc';
 import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
@@ -286,6 +287,8 @@ type Textos = (typeof TEXTOS_SUPER_AGENTES)['es'];
 
 type Ag = {
   id: string;
+  /** C-PALANCA-KYC: «Puede verificar conductores (KYC)». */
+  puedeKyc?: boolean;
   nombre: string;
   correo: string;
   telefono: string | null;
@@ -1227,6 +1230,13 @@ function FichaAgente({
               setOk(m);
               recargar();
             }}
+          />
+          {/* C-PALANCA-KYC: la palanca del Gerente, junto a la de cada gerente de operaciones. */}
+          <PalancaKyc
+            idioma={idioma}
+            agenteId={a.id}
+            nombre={a.nombre}
+            valor={a.puedeKyc !== false}
           />
           {/* C-OPERACIONES-DESDE-SUPERADMIN: el equipo también agrega Gerentes de Operaciones aquí. */}
           <OperadoresDelGerente

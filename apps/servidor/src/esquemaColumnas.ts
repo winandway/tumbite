@@ -3829,7 +3829,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "usuario_id",
     "comision_bp",
     "lat",
-    "lng"
+    "lng",
+    "puede_kyc"
   ],
   "agentes_sesiones": [
     "id",
@@ -3914,7 +3915,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pin_fallidos",
     "bloqueado_en",
     "creado_en",
-    "cambiado_en"
+    "cambiado_en",
+    "puede_kyc"
   ],
   "operaciones_firmas": [
     "id",

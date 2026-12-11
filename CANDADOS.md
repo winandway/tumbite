@@ -2,6 +2,16 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-PALANCA-KYC · «Puede verificar conductores (KYC)», una palanca por persona (11 dic 2026, Richard por Gerencia) — todos los países · servidor y paneles
+
+- **Qué pidió Richard:** «yo necesito autorizar desde aquí quién sí y quién no». Antes, todo Gerente de Zona y todo Gerente de Operaciones podía registrar y verificar conductores en persona.
+- **Qué se hizo:** columna `agentes.puede_kyc` (nace en 1) y `gerentes_operaciones.puede_kyc` (nace en 0), las dos en `schema.sql` y en `COLUMNAS`. Pieza única `apps/servidor/src/palancaKyc.ts`: `puedeKyc`, `exigirPalancaKyc` (403, código `sin_permiso_kyc`), `ponerKycGerente` y `ponerKycOperador` (con auditoría `agente.kyc` y `agente.operaciones.kyc`, antes y después, y quién). El guard está en las tres puertas del panel del Gerente: `POST /agent/drivers/register`, `GET` y `POST /agent/drivers/:id/verification`. `/agent/me` y `/agent/team` devuelven `puedeKyc` y el panel esconde «Registrar conductor» y «Verificación».
+- **Dónde se mueve:** solo el superadministrador (`PUT /admin/agentes/:id/kyc` y `PUT /admin/agentes/:id/operaciones/:operador/kyc`, permiso `dinero.configurar`). Pieza `apps/panel/src/panel/PalancaKyc.tsx`, en la tarjeta de cada Gerente (Gerentes de Zona → «Su caja»), en su ficha y en la última columna de la lista de sus Gerentes de Operaciones.
+- **Valores iniciales (en la migración, una sola vez, clave `palanca-kyc:iniciales:1` en `config`):** Gerentes de Zona encendidos; Gerentes de Operaciones de Valencia encendidos; el Gerente de El Vigía que solo vende saldo, apagado (por el id de su panel, sin nombres: el repositorio es público); los Gerentes de Operaciones nuevos nacen apagados. Lo que el superadministrador cambie después no se pisa en la siguiente publicación.
+- **Cada quien con la suya:** la palanca del Gerente de Operaciones no depende de la de su Gerente.
+- **Cómo comprobar (visto en ROJO quitando el guard de las tres rutas: 3 pruebas fallan):** `npx vitest run apps/servidor/src/palancaKyc.test.ts apps/panel/src/panel/PalancaKyc.test.tsx apps/panel/src/agente/Equipo.test.tsx`.
+- **Qué NO tocar:** no esconder solo el botón (el servidor tiene que rechazar). No tocar `/agent/photo` (la selfie para identificar al conductor al pagar o venderle saldo es parte de vender saldo, no de la verificación). No cambiar el valor de fábrica del Gerente de Operaciones a encendido. No volver a correr la siembra cambiando la clave sin orden de Richard. Si se agrega otra puerta de verificación al panel del Gerente, lleva `exigirPalancaKyc`.
+
 ## C-SEMAFORO-ESPERA-DUENO · lo que espera a Richard se ve como «espera», no como rojo (11 dic 2026, Gerencia) — todos los países · servidor (salud)
 
 - **Qué se rompió:** el semáforo de producción salió en rojo dos publicaciones seguidas (8aba69d y e295e63): la salud respondía 503 sin parar. La causa era `saldo_clientes` con `revisionesOlvidadas: 2`, dos pagos de saldo en revisión que esperan la decisión de Richard (no una rotura). Y `panicoZonas` en rojo por Valencia y Maracay, que Richard decidió dejar sin teléfono hasta tener el permiso de su dueño. Un rojo permanente por algo sabido esconde un fallo de verdad.

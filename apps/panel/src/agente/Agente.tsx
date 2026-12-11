@@ -616,6 +616,8 @@ function Dentro({
   };
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
   const equipo = useEquipo();
+  // C-PALANCA-KYC: sin el permiso no hay «Registrar conductor» ni «Verificación».
+  const puedeKyc = equipo.vista?.puedeKyc !== false;
   const te = enIdioma(TEXTOS_EQUIPO, idioma);
   // C-PROMO-GERENTE: su saldo promocional, aparte del de venta.
   const { promo, setPromo } = usePromo();
@@ -743,9 +745,9 @@ function Dentro({
           idioma={idioma}
           vista={equipo.vista}
           fallo={equipo.fallo}
-          alVerificar={equipo.vista?.zona ? verificar : undefined}
+          alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
         />
-      ) : vista === 'registrar' && equipo.vista?.zona ? (
+      ) : vista === 'registrar' && equipo.vista?.zona && puedeKyc ? (
         <RegistrarGerente
           idioma={idioma}
           zona={equipo.vista.zona}
@@ -753,7 +755,7 @@ function Dentro({
           alVolver={() => setVista('inicio')}
           alCompletar={verificar}
         />
-      ) : vista === 'verificar' && verificando && equipo.vista?.zona ? (
+      ) : vista === 'verificar' && verificando && equipo.vista?.zona && puedeKyc ? (
         <VerificacionConductor
           key={verificando}
           idioma={idioma}

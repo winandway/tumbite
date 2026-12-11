@@ -64,6 +64,11 @@ export type ZonaGerente = {
 };
 export type VistaEquipo = {
   esGerente: boolean;
+  /**
+   * C-PALANCA-KYC: «Puede verificar conductores (KYC)». Con `false` no hay «Registrar conductor» ni
+   * «Verificación» (el servidor también lo rechaza). Sin el dato (servidor de antes), se muestra.
+   */
+  puedeKyc?: boolean;
   zona: ZonaGerente | null;
   equipo: { codigo: string; contadores: Contadores; personas: PersonaEquipo[] } | null;
 };
@@ -231,7 +236,7 @@ export function TarjetaEnVivo({
           <Users size={18} aria-hidden="true" />
           {t.verEquipo}
         </button>
-        {vista.zona?.recibeConductores ? (
+        {vista.zona?.recibeConductores && vista.puedeKyc !== false ? (
           <button
             type="button"
             className="boton secundario"

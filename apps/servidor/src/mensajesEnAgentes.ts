@@ -168,6 +168,13 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   ],
   ['Escribe el número del comprobante.', 'Enter the receipt number.'],
   ['Ese Gerente de Zona no vende saldo.', 'That Zone Manager doesn’t sell balance.'],
+  // C-PALANCA-KYC
+  [
+    'Tu cuenta no tiene permiso para registrar ni verificar conductores. Si lo necesitas, pídeselo a Divoox.',
+    'Your account doesn’t have permission to register or verify drivers. If you need it, ask Divoox.',
+  ],
+  ['Ese Gerente de Zona no tiene panel.', 'That Zone Manager doesn’t have a panel.'],
+  ['Ese gerente de operaciones no existe.', 'That Operations Manager doesn’t exist.'],
   [
     'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
     'That receipt was already used for this Zone Manager. Enter the number of the new payment.',
