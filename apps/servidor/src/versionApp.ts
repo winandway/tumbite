@@ -13,6 +13,14 @@ export function leerCabeceraApp(valor: string | undefined) {
   return { app: m[1]!, version: [Number(m[2]), Number(m[3]), Number(m[4])] as const };
 }
 
+/**
+ * C-COMPUERTA-SOLO-ANDROID: la plataforma que dice la cabecera («cliente/0.1.0 web» → 'web'), o null
+ * si no la dice (el instalador Android del 16 nov no la mandaba).
+ */
+export function plataformaDeCabeceraApp(valor: string | undefined): string | null {
+  return /\s(android|ios|web)\b/.exec(valor ?? '')?.[1] ?? null;
+}
+
 /** «cliente=0.2.0,repartidor=0.1.5» (o «0.2.0» para todas) → mínimo por app. */
 export function minimosDe(
   valor: string | undefined,
@@ -48,8 +56,12 @@ export const versionMinimaApp: MiddlewareHandler<{
 }> = async (c, next) => {
   const minimos = minimosDe(c.env.APP_VERSION_MINIMA);
   if (!minimos.size) return next();
-  const cab = leerCabeceraApp(c.req.header('x-tumbite-app'));
+  const cabecera = c.req.header('x-tumbite-app');
+  const cab = leerCabeceraApp(cabecera);
   if (!cab) return next();
+  // C-COMPUERTA-SOLO-ANDROID: la web se arma con la versión de app.json (sin número de tienda) y
+  // siempre es la última publicada: nunca se le pide «actualiza la app».
+  if (plataformaDeCabeceraApp(cabecera) === 'web') return next();
   const minimo = minimos.get(cab.app) ?? minimos.get('*');
   if (!minimo || !esMenor(cab.version, minimo)) return next();
   return c.json(

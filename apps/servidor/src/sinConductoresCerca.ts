@@ -8,6 +8,7 @@ import type { Env } from './env';
 import { leerAjustesLlamado } from './llamadoConectarse';
 import { notificar } from './notificaciones';
 import { KM_MAXIMO_OFERTA, MINUTOS_UBICACION_VIGENTE, sinSaldoPara } from './operaciones';
+import { esPlataformaDelInstaladorViejo } from './instaladorViejo';
 import { esMenor } from './versionApp';
 import { AVISO, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
@@ -230,7 +231,12 @@ export function textoClienteCerca(idioma: 'es' | 'en', km: number, instaladorVie
 }
 
 /** C-INSTALADOR-VIEJO: la última entrada a Driver fue con el instalador directo sin número de tienda. */
-export function esVersionViejaDriver(version: string | null | undefined): boolean {
+export function esVersionViejaDriver(
+  version: string | null | undefined,
+  plataforma: string | null | undefined,
+): boolean {
+  // C-COMPUERTA-SOLO-ANDROID: a quien entró por la web o el iPhone no se le pide Google Play.
+  if (!esPlataformaDelInstaladorViejo(plataforma)) return false;
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '');
   return m != null && esMenor([Number(m[1]), Number(m[2]), Number(m[3])], MINIMO_TIENDA);
 }
@@ -282,7 +288,9 @@ export async function llamarConductoresCerca(
          UNION SELECT id FROM usuarios WHERE rol = 'repartidor' AND zona_id = ?1)
        SELECT DISTINCT a.conductor_id, d.lat, d.lng,
               (SELECT k.version FROM rastro_cuenta k WHERE k.usuario_id = a.conductor_id
-                  AND k.app = 'repartidor' ORDER BY k.creado_en DESC, k.id DESC LIMIT 1) AS version
+                  AND k.app = 'repartidor' ORDER BY k.creado_en DESC, k.id DESC LIMIT 1) AS version,
+              (SELECT k.plataforma FROM rastro_cuenta k WHERE k.usuario_id = a.conductor_id
+                  AND k.app = 'repartidor' ORDER BY k.creado_en DESC, k.id DESC LIMIT 1) AS plataforma
          FROM (${sqlAptos(undefined, 'de_la_zona')}) a
          JOIN repartidores d ON d.usuario_id = a.conductor_id
          JOIN usuarios u ON u.id = a.conductor_id
@@ -297,7 +305,13 @@ export async function llamarConductoresCerca(
         LIMIT 200`,
     )
     .bind(op.zonaId, op.servicioId, op.id, `-${MINUTOS_TOPE_CONDUCTOR} minutes`)
-    .all<{ conductor_id: string; lat: number; lng: number; version: string | null }>();
+    .all<{
+      conductor_id: string;
+      lat: number;
+      lng: number;
+      version: string | null;
+      plataforma: string | null;
+    }>();
   if (!results.length) return 0;
   // C-SALDO-OFERTAS: la MISMA regla del despacho; a quien no le alcanza, no se lo llama.
   const sinSaldo =
@@ -316,7 +330,7 @@ export async function llamarConductoresCerca(
     .map((r) => ({
       id: r.conductor_id,
       km: distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, recogida),
-      viejo: esVersionViejaDriver(r.version),
+      viejo: esVersionViejaDriver(r.version, r.plataforma),
     }))
     .sort((a, b) => a.km - b.km || a.id.localeCompare(b.id))
     .slice(0, POR_TANDA);
