@@ -11117,6 +11117,8 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 **Qué NO tocar.** No volver a dar por real la zona de una ficha solo porque tiene `ubicacion_en`. No decidir país ni ciudad con `COALESCE(..., 'US-FL-MIAMI')` sin pasar por `zonaRealSql`.
 
+**Pasajeros (mismo día, mismo candado).** Un pasajero venezolano recién registrado no tiene ciudad (`usuarios.zona_id` vacío; en producción 46 cuentas de Venezuela así el 11 dic) y la app, antes del GPS, pregunta sin coordenadas. `/datos/servicios` y `/datos/buscar` le daban la ciudad inicial (Miami) y `/datos/pais` y `/datos/mi-deuda` le daban Estados Unidos y dólares. Ahora `admiteCiudadInicial` (en `cuentaPais.ts`) solo deja la ciudad inicial sin sesión o a quien es de ese país, y `paisYMonedaDeCliente` saca el país de donde vive o de su celular. Prueba: `npx vitest run src/pasajeroNuncaMiami.test.ts` (4 en rojo sin el arreglo). No tocar: no volver a usar `ZONA_INICIAL` ni `'US-FL-MIAMI'` como respaldo de una cuenta con sesión sin pasar por esas dos funciones.
+
 ## C-COBRO-BS-SIN-DOLARES (11 dic 2026) — Venezuela (todo país que paga en su moneda)
 
 - **Qué se rompió:** el Gerente de Zona de Ciudad Guayana tenía unos 122.000 Bs de fondo para pagar y 0 de saldo para vender en dólares. «Pagar» salía apagado sin decir por qué, y la pantalla del cobro decía que no alcanzaba. Un conductor se quedó esperando su efectivo. En producción no se había pagado ni un solo código.

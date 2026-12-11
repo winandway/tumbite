@@ -34,6 +34,7 @@ import {
   telefonoPeruValido,
 } from '@tumbite/compartido';
 import { comisionTipicaMoto } from './viajesPasajero';
+import { paisYMonedaDeCliente } from '../cuentaPais';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -760,7 +761,8 @@ internacional.get('/mi-deuda', async (c) => {
     .prepare('SELECT zona_id FROM usuarios WHERE id = ?')
     .bind(u.id)
     .first<{ zona_id: string | null }>();
-  const { pais, moneda } = await paisDeZona(db, z?.zona_id ?? 'US-FL-MIAMI');
+  // C-NUNCA-MIAMI-POR-DEFECTO: sin ciudad, el país de la cuenta (no Estados Unidos por defecto).
+  const { pais, moneda } = await paisYMonedaDeCliente(db, u.id, z?.zona_id);
   return c.json({ pais, moneda, deuda: await deudaCliente(db, u.id, pais, moneda) });
 });
 
@@ -897,7 +899,10 @@ internacional.get('/pais', async (c) => {
           .bind(u.id)
           .first<{ zona_id: string | null }>()
       : null;
-  const { pais, moneda } = await paisDeZona(db, z?.zona_id ?? 'US-FL-MIAMI');
+  // C-NUNCA-MIAMI-POR-DEFECTO: el pasajero sin ciudad ve las formas de pago de su país.
+  const { pais, moneda } = deRest?.zona_id
+    ? await paisDeZona(db, deRest.zona_id)
+    : await paisYMonedaDeCliente(db, u?.id, z?.zona_id);
   const cfg = await leerConfigPais(db, pais);
   return c.json({
     pais,
