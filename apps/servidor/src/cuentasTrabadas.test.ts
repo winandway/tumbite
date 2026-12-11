@@ -8,7 +8,9 @@ import {
   revisarConductor,
   revisarCuentasTrabadas,
 } from './cuentasTrabadas';
+import type { Env } from './env';
 import { repartirOperaciones } from './operaciones';
+import { seguirTrabadas } from './trabadasAuto';
 
 /**
  * C-CUENTAS-TRABADAS y C-OFERTAS-SIN-RESPUESTA (8 dic 2026, emergencia de Fabián en Guayana) — todos
@@ -267,6 +269,12 @@ describe('C-CUENTAS-TRABADAS: el número del menú, la lista del equipo y la del
     const admin = await m.cuenta('admin');
     const sinAvisos = await conductor(m, { aparato: false });
     await revisarCuentasTrabadas(undefined, m.DB, await detectarTrabadas(m.DB, [sinAvisos.id]));
+    // C-TRABADAS-AUTO: el menú cuenta SOLO lo que necesita a una persona. Sin celular confirmado por
+    // WhatsApp y sin la app con avisos no hay por dónde avisarle solo: pasa a una persona de una vez.
+    const env = { DB: m.DB, ...m.extra } as unknown as Env;
+    const seguir = (horas = 0) =>
+      seguirTrabadas(env, m.DB, { ahora: new Date(Date.now() + horas * 3_600_000) });
+    await seguir();
     const menu = async () =>
       ((await m.llamar('GET', '/datos/panel/avisos', undefined, admin.token)).datos.menu ?? []) as {
         clave: string;
@@ -284,6 +292,12 @@ describe('C-CUENTAS-TRABADAS: el número del menú, la lista del equipo y la del
       m.DB,
       await detectarTrabadas(m.DB, [sinAvisos.id, ciego.id]),
     );
+    // Al que sí tiene la app se le avisa solo: mientras tanto no cuenta en el menú.
+    await seguir();
+    expect((await menu()).find((x) => x.clave === 'stuck-accounts')).toMatchObject({ cantidad: 1 });
+    // Dos avisos, un día entre cada uno, y sigue igual: ahora sí lo mira una persona.
+    await seguir(25);
+    await seguir(50);
     expect((await menu()).find((x) => x.clave === 'stuck-accounts')).toMatchObject({
       cantidad: 2,
       tono: 'urgente',

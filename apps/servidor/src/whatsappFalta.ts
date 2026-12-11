@@ -298,6 +298,13 @@ export const FALTAS_WHATSAPP = [
   'conectarse',
   // C-PEDIR-NO-QUITA-VERDE: lo que el equipo pidió de nuevo (una foto o un documento).
   'pedido',
+  // C-TRABADAS-AUTO: el aviso al conductor trabado mientras Meta aprueba su plantilla propia.
+  'trabada_solicitudes',
+  'trabada_actualiza',
+  'trabada_avisos',
+  'trabada_conectate',
+  'trabada_sin_conexion',
+  'trabada_viaje',
 ] as const;
 export type FaltaWhatsapp = (typeof FALTAS_WHATSAPP)[number];
 
@@ -1004,6 +1011,26 @@ export async function enviarUno(
   return {
     evaluacion,
     resultado: await enviar(env, db, evaluacion, { origen: 'manual', actorId: o.actorId }),
+  };
+}
+
+/**
+ * C-TRABADAS-AUTO (11 dic 2026): la plantilla «te falta» ya aprobada, con un texto fijo, mandada por
+ * el reloj (sin persona detrás). Los MISMOS candados de siempre, sin saltarse ninguno: consentimiento,
+ * una cada 24 horas por persona, tres por paso, plantilla aprobada, país y presupuesto del día.
+ */
+export async function enviarFaltaFijaAuto(
+  env: Env,
+  db: D1Database,
+  p: Persona,
+  falta: { clave: FaltaWhatsapp; texto: string },
+  ahora?: Date,
+): Promise<{ evaluacion: Evaluacion; resultado: ResultadoEnvio | null }> {
+  const { evaluacion } = await evaluarUno(env, db, p, { ahora, faltaFija: falta });
+  if (!evaluacion.puede) return { evaluacion, resultado: null };
+  return {
+    evaluacion,
+    resultado: await enviar(env, db, evaluacion, { origen: 'auto', actorId: null }),
   };
 }
 

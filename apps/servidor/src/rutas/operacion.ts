@@ -3845,10 +3845,14 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'cuentas_trabadas',
     critica: false,
     cada: 'hora',
-    escriturasEsperadas: 200,
+    escriturasEsperadas: 500,
     correr: async (env, db) => {
       const { revisarCuentasTrabadas } = await import('../cuentasTrabadas');
-      return revisarCuentasTrabadas(env, db);
+      const lista = await revisarCuentasTrabadas(env, db);
+      // C-TRABADAS-AUTO: con la lista al día, el seguimiento automático de cada caso (cierra lo
+      // destrabado, avisa por el WhatsApp oficial y pasa a una persona lo que sigue igual).
+      const { seguirTrabadas } = await import('../trabadasAuto');
+      return { ...lista, seguimiento: await seguirTrabadas(env, db) };
     },
   },
   // C-SIN-CIUDAD-NO-EXISTE: le da su ciudad, UNA vez por base y de a 25 por hora, a cada cuenta que

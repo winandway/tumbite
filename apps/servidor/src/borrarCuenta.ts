@@ -280,6 +280,8 @@ export async function borrarCuenta(
     // C-CUENTAS-TRABADAS y C-OFERTAS-SIN-RESPUESTA: su fila en la lista, sus alertas y sus desconexiones.
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),
+    // C-TRABADAS-AUTO: el seguimiento automático de su caso.
+    db.prepare('DELETE FROM trabadas_seguimiento WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM conductor_desconexiones WHERE conductor_id = ?').bind(u.id),
     // C-HISTORIAL-DESCONEXIONES: después de pasarlo a desconectado (el disparador anota esa fila).
     db.prepare('DELETE FROM historial_conexion WHERE conductor_id = ?').bind(u.id),
