@@ -372,6 +372,28 @@ const finalDe = (telefono: string | null) => {
 };
 
 /** Lo que el agente ve de sí mismo: su fondo, lo que debe, sus topes y lo que lleva hoy. */
+/**
+ * C-GERENTE-DOS-ZONAS (8 dic 2026) — todos los países. Las zonas que el panel de este agente puede
+ * mirar: la de su panel (la principal) y las de cada cargo activo de Gerente de Zona de su cuenta. Nada
+ * más: el selector del panel solo ofrece estas y el servidor rechaza cualquier otra (`exigirAgente`).
+ */
+export async function zonasDelAgente(
+  db: D1Database,
+  a: Pick<Agente, 'zona_id' | 'usuario_id'>,
+): Promise<{ id: string; nombre: string }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT z.id, z.nombre, MIN(x.orden) AS orden FROM (
+         SELECT ?1 AS zona_id, '' AS orden
+         UNION ALL
+         SELECT g.zona_id, g.inicio_en FROM gerentes_zona g WHERE g.usuario_id = ?2 AND g.fin_en IS NULL
+       ) x JOIN zonas z ON z.id = x.zona_id GROUP BY z.id, z.nombre ORDER BY orden, z.nombre`,
+    )
+    .bind(a.zona_id, a.usuario_id ?? '')
+    .all<{ id: string; nombre: string }>();
+  return results.map((r) => ({ id: r.id, nombre: r.nombre }));
+}
+
 export async function resumenAgente(db: D1Database, a: Agente) {
   const ciudad = await ciudadAgentes(db, a.zona_id);
   const f = await db
@@ -391,6 +413,9 @@ export async function resumenAgente(db: D1Database, a: Agente) {
   const bs = ciudad.pagaEn === 'VES' ? await fondoBsDelGerente(db, a.id) : null;
   return {
     nombre: a.nombre,
+    // C-GERENTE-DOS-ZONAS: la zona que mira ahora y todas las suyas (el selector del panel).
+    zona: a.zona_id,
+    zonas: await zonasDelAgente(db, a),
     correo: esCorreoInterno(a.correo) ? '' : a.correo,
     idioma: a.idioma,
     ciudad: ciudad.nombre,

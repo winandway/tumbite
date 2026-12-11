@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type FilaPenetracion, type Idioma, enIdioma } from '@tumbite/compartido';
-import { pedir } from '../panel/api';
+import { pedir } from './zonaPanel';
 import { TablaPenetracion } from '../panel/TablaPenetracion';
 
 /**

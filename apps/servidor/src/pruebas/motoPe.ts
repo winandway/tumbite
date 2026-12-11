@@ -30,6 +30,8 @@ export async function escenarioPe(host = 'staging.tumbite.com') {
   });
   const m = mundo({ STRIPE_SECRET_KEY: 'sk_test_x' }, { host });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  // C-REGALOS-TOPE-ZONA: el superadmin del escenario es el dueño (firma encender los regalos).
+  await m.hacerDueno(admin.id);
   const cliente = await m.cuenta('cliente', 'Pasajero Ica');
   return { m, admin, cliente, aStripe };
 }

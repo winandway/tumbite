@@ -497,3 +497,97 @@ html.en-app-ios .cabecera-tienda,
 html.en-app-ios .boton-tienda {
   display: none !important;
 }
+
+/* C-ANUNCIO-INTERNO (9 dic 2026): la ventana del anuncio interno de la portada. Colores de Divoox,
+   tarjeta con borde fino gris oscuro (sin franjas de color), se cierra con un toque. */
+.ld-anuncio-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(16, 16, 16, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.ld-anuncio {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border: 1px solid #2a2a2a;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+}
+.ld-anuncio-foto {
+  position: relative;
+  background: #f6f6f6;
+  padding: 18px 24px 8px;
+}
+.ld-anuncio-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+  object-fit: contain;
+}
+.ld-anuncio-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffff;
+  color: #101010;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ld-anuncio-texto {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ld-anuncio-texto h2 {
+  margin: 0;
+  font-family: Poppins, sans-serif;
+  font-size: 21px;
+  line-height: 1.25;
+  color: #101010;
+}
+.ld-anuncio-texto p {
+  margin: 0;
+  font-family: Montserrat, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #666b73;
+}
+.ld-anuncio-boton {
+  margin-top: 6px;
+  display: block;
+  text-align: center;
+  background: #f20d20;
+  color: #ffffff;
+  font-family: Poppins, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.ld-anuncio-boton:hover {
+  background: #c20a1a;
+}
+.ld-anuncio-cerrar {
+  border: 0;
+  background: transparent;
+  color: #101010;
+  font-family: Poppins, sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 10px;
+  cursor: pointer;
+}

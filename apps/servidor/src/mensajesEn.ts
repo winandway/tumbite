@@ -178,6 +178,9 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esta zona ya tiene Gerente de Zona.', 'This zone already has a Zone Manager.'],
   ['No encontramos esa cuenta.', 'We couldn’t find that account.'],
   ['Esta persona ya es Gerente de Zona.', 'This person is already a Zone Manager.'],
+  // C-GERENTE-DOS-ZONAS
+  ['Este Gerente ya tiene esa zona.', 'This Zone Manager already has that zone.'],
+  ['Esa zona no es tuya.', 'That zone isn’t yours.'],
   ['No pudimos crear su código. Intenta de nuevo.', 'We couldn’t create their code. Try again.'],
   ['No encontramos esa liquidación.', 'We couldn’t find that settlement.'],
   ['Esta liquidación ya está pagada.', 'This settlement is already paid.'],
@@ -360,6 +363,38 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Con tarjeta, el precio no puede subir después de pedir el viaje. Elige un destino que no suba el precio o pide otro viaje.',
     'With a card, the price can’t go up after you request the ride. Choose a destination that doesn’t raise the price, or request another ride.',
+  ],
+  [
+    'Ese punto está demasiado lejos de donde pediste el viaje. Elige un punto dentro del círculo o cancela y pide otro viaje.',
+    'That point is too far from where you requested the ride. Choose a point inside the circle, or cancel and request another ride.',
+  ],
+  [
+    'Tu conductor ya llegó al punto de recogida: ya no se puede mover. Escríbele por el chat.',
+    'Your driver is already at the pickup point, so it can’t be moved anymore. Message them in the chat.',
+  ],
+  [
+    'Ya moviste el punto de recogida de este viaje. Si necesitas otro cambio, escríbele a tu conductor por el chat.',
+    'You already moved this ride’s pickup point. If you need another change, message your driver in the chat.',
+  ],
+  [
+    'El viaje cambió mientras movías el punto. Revísalo y vuelve a intentarlo.',
+    'The ride changed while you were moving the point. Check it and try again.',
+  ],
+  [
+    'Un envío no admite mover el punto de recogida. Si necesitas otro, cancela y pide otro envío.',
+    'A delivery can’t move its pickup point. If you need another one, cancel and request a new delivery.',
+  ],
+  [
+    'Este viaje ya no admite mover el punto de recogida.',
+    'This ride can no longer move its pickup point.',
+  ],
+  [
+    'La llamada no está disponible en este viaje. Escríbele por el chat del viaje.',
+    'Calling isn’t available on this ride. Send a message in the ride chat.',
+  ],
+  [
+    'La otra persona no tiene celular registrado. Escríbele por el chat del viaje.',
+    'The other person has no phone number on file. Send a message in the ride chat.',
   ],
   [
     'Ya cambiaste el destino de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
@@ -2873,6 +2908,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe los topes de comida de este país.', 'Enter this country’s food limits.'],
   // C-PAPELES-CONDUCTOR (13 nov 2026).
   ['Esa ciudad no está disponible.', 'That city isn’t available.'],
+  ['Falta el viaje o los segundos (1 a 3600).', 'The trip or the seconds (1 to 3600) are missing.'],
+  ['Ese viaje no es del conductor de pruebas.', "That trip doesn't belong to the test driver."],
   ['Primero hay que abrir la ciudad de pruebas.', 'Open the test city first.'],
   [
     'El conductor de pruebas tiene un viaje abierto: ciérralo primero.',
@@ -2972,6 +3009,38 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
     'You’re not at the pickup point yet. Get closer and try again.',
+  ],
+  // C-PIN-MATA-MAPA
+  [
+    'Estás lejos del punto de recogida. Si ya estás con tu pasajero, pídele su PIN para empezar.',
+    'You’re far from the pickup point. If you’re already with your rider, ask for their PIN to start.',
+  ],
+  [
+    'Empiezas a más de 1 km del punto marcado: tu pasajero tiene que aceptar el precio desde aquí en su app. Pídele que lo confirme y vuelve a deslizar.',
+    'You’re starting more than 1 km from the pickup point: your rider has to accept the price from here in their app. Ask them to confirm it and slide again.',
+  ],
+  [
+    'Tu pasajero no aceptó el precio desde aquí. Empieza a menos de 1 km del punto marcado, con el mismo precio, o suelta el viaje.',
+    'Your rider didn’t accept the price from here. Start within 1 km of the pickup point, at the same price, or release the ride.',
+  ],
+  [
+    'Ya no hay un precio por confirmar en este viaje.',
+    'There’s no price left to confirm on this ride.',
+  ],
+  [
+    'El precio cambió. Revísalo y confirma otra vez.',
+    'The price changed. Check it and confirm again.',
+  ],
+  ['Este viaje ya no admite cambiar la recogida.', 'This ride can no longer change its pickup.'],
+  [
+    'El viaje cambió mientras lo confirmabas. Vuelve a intentarlo.',
+    'The ride changed while you were confirming. Try again.',
+  ],
+  ['Tu conductor todavía no está en camino.', 'Your driver isn’t on the way yet.'],
+  ['Ese aviso no existe.', 'That alert doesn’t exist.'],
+  [
+    'Desde aquí el viaje es demasiado largo para este servicio.',
+    'From here the ride is too long for this service.',
   ],
   [
     'Estás lejos del punto de recogida. Vuelve a donde te espera tu pasajero para iniciar el viaje.',

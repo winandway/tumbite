@@ -131,6 +131,8 @@ const MINUTOS_UBICACION_LLEGADA = 2;
  */
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
 import { ultimoCambioDestino } from './destinoViaje';
+import { llamadaOcultaDisponible } from './llamadaViaje';
+import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoRegreso } from '../modoDestino';
 import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido } from '../unViajeUnConductor';
 import {
@@ -141,6 +143,15 @@ import {
   textoPagoMovilNoLlego,
 } from '../viajeTercero';
 import { acreditarPuntos } from '../puntos';
+import {
+  CODIGO_PIN_PARA_INICIAR,
+  PIN_PARA_INICIAR,
+  cargoARevision,
+  guardarInicioViaje,
+  guardarLlegada,
+  llegadaLejosSinPin,
+  precioDesdePuntoReal,
+} from './pinMataMapa';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -563,6 +574,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       paradas: await paradasDe(base(c), String(f.id)),
       // C-CAMBIAR-DESTINO: el último cambio de destino del pasajero (la franja del aviso).
       destino_cambiado: await ultimoCambioDestino(base(c), String(f.id)),
+      // C-MOVER-RECOGIDA: el último cambio de recogida del pasajero (la franja) y si hay «Llamar».
+      recogida_cambiada: await ultimoCambioRecogida(base(c), String(f.id)),
+      llamada_oculta: llamadaOcultaDisponible(c.env, str(f.pais), String(f.estado)),
       espera_parada_gratis_s:
         f.espera_parada_gratis_s == null ? 120 : Number(f.espera_parada_gratis_s),
       espera_gratis_s:
@@ -804,6 +818,8 @@ export function decidirInicioViaje(
   yo: { lat: number; lng: number; precision_m: number | null } | null | undefined,
   origen: { lat: number; lng: number },
   conCodigo: boolean,
+  /** C-PIN-MATA-MAPA: en un viaje de pasajeros el 409 le dice al conductor que pida el PIN. */
+  pinPosible = false,
 ): InicioViaje {
   const distanciaM = yo ? metrosEntre(yo, origen) : null;
   if (yo && distanciaM != null && distanciaM <= radioConPrecision(RADIO_LLEGADA_M, yo.precision_m))
@@ -811,6 +827,7 @@ export function decidirInicioViaje(
   if (conCodigo) return { distanciaM, fuera: 'con_codigo' };
   if (distanciaM == null || distanciaM <= RADIO_INICIO_SIN_CODIGO_M)
     return { distanciaM, fuera: 'sin_codigo' };
+  if (pinPosible) throw new ErrorDatos(PIN_PARA_INICIAR, 'pin', 409, CODIGO_PIN_PARA_INICIAR);
   throw new ErrorDatos(LEJOS_PARA_INICIAR, undefined, 409);
 }
 
@@ -879,7 +896,26 @@ viajes.post(
         .first<{ lat: number; lng: number; precision_m: number | null }>();
     // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, viaje 7F6C43 de Guayana): «no se presentó» también exige
     // estar en el punto de recogida, como Uber; antes se marcaba a 1,4 km y al pasajero se le cobraba.
-    if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
+    // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): en un viaje de pasajeros «Llegué» se acepta
+    // aunque el GPS diga que está lejos (como Uber y DiDi). Queda guardado dónde lo tocó; si fue a más
+    // de 300 m y el viaje no empieza con el PIN, el cobro por espera o cancelación va a revisión.
+    let llegadaLejos: { distanciaM: number | null } | null = null;
+    if (
+      nombre === 'llegue' &&
+      op.estado === paso.desde &&
+      op.tipo_operacion === 'viaje_pasajero' &&
+      op.origen_lat != null
+    ) {
+      const yo = await ubicacionFresca();
+      const distanciaM = yo ? metrosEntre(yo, { lat: op.origen_lat, lng: op.origen_lng }) : null;
+      const lejos = await guardarLlegada(db, id, {
+        lat: yo?.lat ?? null,
+        lng: yo?.lng ?? null,
+        distanciaM,
+        precisionM: yo?.precision_m ?? null,
+      });
+      if (lejos) llegadaLejos = { distanciaM };
+    } else if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
       const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
       if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
@@ -887,17 +923,88 @@ viajes.post(
           'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
           undefined,
           409,
+          // C-PIN-MATA-MAPA: Driver ofrece «¿Ya estás con el pasajero? Pídele su PIN».
+          nombre === 'llegue' && op.tipo_operacion === 'viaje_pasajero'
+            ? CODIGO_PIN_PARA_INICIAR
+            : undefined,
         );
     }
-    // C-INICIO-FUERA-DEL-PUNTO: «Iniciar» lejos de la recogida se acepta con el código del pasajero
-    // (se valida abajo) o, sin código, hasta 1 km; queda marcado para revisión.
+    // C-PIN-MATA-MAPA (8 dic 2026, orden de Richard): el PIN del pasajero se comprueba ANTES de
+    // mirar el mapa. Con el PIN correcto el viaje empieza a cualquier distancia del punto, también
+    // sin haber marcado «Llegué» (un campus o una residencia que no deja entrar al conductor). En las
+    // ciudades sin código el PIN es opcional y sirve igual cuando el conductor está lejos.
+    const esPasajero = op.tipo_operacion === 'viaje_pasajero';
+    const saltaLlegue = nombre === 'iniciar' && esPasajero && op.estado === 'asignado';
+    let pinBueno = false;
+    if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
+      const cuerpo = (await c.req.json().catch(() => ({}))) as { pin?: unknown };
+      const pinMandado =
+        typeof cuerpo?.pin === 'string' && /^\d{4}$/.test(cuerpo.pin) ? cuerpo.pin : null;
+      if (!pinMandado && saltaLlegue)
+        throw new ErrorDatos(PIN_PARA_INICIAR, 'pin', 409, CODIGO_PIN_PARA_INICIAR);
+      // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, el viaje empieza sin pedirlo.
+      if (!pinMandado && op.pin_requerido)
+        await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
+      if (pinMandado && (op.pin_requerido || esPasajero)) {
+        if (op.intentos_pin >= INTENTOS_PIN_MAXIMOS)
+          throw new ErrorDatos(
+            'Demasiados intentos con el código. Llama a soporte desde la app.',
+            'pin',
+            429,
+          );
+        if (pinMandado !== op.pin_recogida) {
+          await db
+            .prepare('UPDATE viajes SET intentos_pin = intentos_pin + 1 WHERE operacion_id = ?')
+            .bind(id)
+            .run();
+          throw new ErrorDatos(
+            'El código no coincide. Pídeselo otra vez a tu pasajero.',
+            'pin',
+            409,
+          );
+        }
+        pinBueno = true;
+      }
+    }
+    // C-INICIO-FUERA-DEL-PUNTO: «Iniciar» lejos de la recogida se acepta con el PIN del pasajero
+    // o, sin PIN, hasta 1 km; queda marcado para revisión.
     let inicioViaje: InicioViaje | null = null;
-    if (nombre === 'iniciar' && op.estado === paso.desde && op.origen_lat != null)
-      inicioViaje = decidirInicioViaje(
-        await ubicacionFresca(),
-        { lat: op.origen_lat, lng: op.origen_lng },
-        Boolean(op.pin_requerido),
-      );
+    let yoAlIniciar: { lat: number; lng: number; precision_m: number | null } | null = null;
+    let notaPrecio: string | null = null;
+    if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
+      yoAlIniciar = (await ubicacionFresca()) ?? null;
+      if (op.origen_lat != null)
+        inicioViaje = decidirInicioViaje(
+          yoAlIniciar,
+          { lat: op.origen_lat, lng: op.origen_lng },
+          pinBueno,
+          esPasajero,
+        );
+      // C-PIN-MATA-MAPA: a más de 1 km se cobra desde el punto real; el pasajero lo acepta antes.
+      if (pinBueno && yoAlIniciar && inicioViaje?.distanciaM != null)
+        notaPrecio = await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
+      // «Llegué» no traba el inicio con PIN: el paso se marca por dentro (la base guarda la hora).
+      // C-AVISOS-VIAJE: sin aviso — el pasajero está con el conductor y en el mismo paso recibe
+      // «Tu viaje empezó» (avisarPasoViaje de «iniciar», más abajo).
+      if (saltaLlegue) {
+        const llegado = await cambiarEstadoViaje(db, {
+          operacionId: id,
+          desde: 'asignado',
+          hacia: 'conductor_llego',
+          actor: 'conductor',
+          actorId: u.id,
+          clave: `${clave}:pin`,
+          motivo: 'inicio con el PIN del pasajero',
+        });
+        if (!llegado)
+          throw new ErrorDatos(
+            'Este paso ya no corresponde. Actualiza la pantalla.',
+            undefined,
+            409,
+          );
+        op.estado = 'conductor_llego';
+      }
+    }
     let finViaje: FinViaje | null = null;
     if (
       nombre === 'terminar' &&
@@ -930,29 +1037,9 @@ viajes.post(
           409,
         );
     }
-    // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, el viaje empieza sin pedirlo.
-    if (nombre === 'iniciar' && op.pin_requerido) {
-      const { pin } = await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
-      if (op.estado === paso.desde) {
-        if (op.intentos_pin >= INTENTOS_PIN_MAXIMOS)
-          throw new ErrorDatos(
-            'Demasiados intentos con el código. Llama a soporte desde la app.',
-            'pin',
-            429,
-          );
-        if (pin !== op.pin_recogida) {
-          await db
-            .prepare('UPDATE viajes SET intentos_pin = intentos_pin + 1 WHERE operacion_id = ?')
-            .bind(id)
-            .run();
-          throw new ErrorDatos(
-            'El código no coincide. Pídeselo otra vez a tu pasajero.',
-            'pin',
-            409,
-          );
-        }
-      }
-    }
+    // El reintento de un viaje que ya empezó (con código) sigue pidiendo el PIN bien escrito.
+    if (nombre === 'iniciar' && op.pin_requerido && op.estado !== paso.desde)
+      await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
     // C-VIAJE-TERCERO: en un viaje para otra persona, la persona sube con el viaje ya pagado. Con
     // pago móvil, el conductor confirma ANTES que le llegó; con efectivo, que se lo cobró a quien
     // pidió (que está en el punto). Sin eso, el viaje no arranca.
@@ -1040,6 +1127,14 @@ viajes.post(
       await avisarContactos(c, id).catch((e: unknown) =>
         console.error('viajes: aviso a contactos de confianza', e),
       );
+    // C-PIN-MATA-MAPA: dónde empezó de verdad y a qué distancia del punto (para revisión).
+    if (nombre === 'iniciar' && inicioViaje)
+      await guardarInicioViaje(db, id, {
+        lat: yoAlIniciar?.lat ?? null,
+        lng: yoAlIniciar?.lng ?? null,
+        distanciaM: inicioViaje.distanciaM,
+        conPin: pinBueno,
+      }).catch((e: unknown) => console.error('viajes: inicio real del viaje', id, e));
     if (nombre === 'iniciar' && inicioViaje?.fuera)
       await alerta(db, {
         tipo: 'inicio_fuera_recogida',
@@ -1047,10 +1142,23 @@ viajes.post(
         conductorId: u.id,
         detalle: `Viaje iniciado lejos de la recogida ${
           inicioViaje.fuera === 'con_codigo' ? 'con el código del pasajero' : 'sin código'
-        }${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}.`,
+        }${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}${
+          saltaLlegue ? ', sin marcar «Llegué»' : ''
+        }${notaPrecio ? `; ${notaPrecio}` : ''}.`,
       }).catch((e: unknown) =>
         console.error('viajes: alerta de inicio fuera de la recogida', id, e),
       );
+    if (nombre === 'llegue' && llegadaLejos)
+      await alerta(db, {
+        tipo: 'llegue_fuera_recogida',
+        operacionId: id,
+        conductorId: u.id,
+        detalle: `«Llegué» marcado lejos de la recogida${
+          llegadaLejos.distanciaM != null
+            ? ` (a ${Math.round(llegadaLejos.distanciaM)} m)`
+            : ' (sin ubicación reciente)'
+        }. Si el viaje no empieza con el PIN, el cobro por espera o cancelación queda en revisión.`,
+      }).catch((e: unknown) => console.error('viajes: alerta de «Llegué» lejos', id, e));
     if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
       const totalFinal = await cerrarCuentaViaje(c, id, u.id);
@@ -1163,6 +1271,32 @@ viajes.post(
       .prepare("SELECT 1 AS t FROM cobros_viaje WHERE operacion_id = ? AND estado = 'autorizado'")
       .bind(id)
       .first<{ t: number }>();
+    // C-LLEGUE-LEJOS: si «Llegué» se tocó lejos y el viaje no empezó con el PIN, el cargo no sale
+    // solo: se calcula igual, queda en revisión del equipo y la tarjeta se suelta sin cobrar.
+    const enRevision = nombre === 'no-se-presento' ? await llegadaLejosSinPin(db, id) : undefined;
+    if (nombre === 'no-se-presento' && enRevision) {
+      const q = await db
+        .prepare(
+          `SELECT json_extract(q.tarifa_json, '$.cargoNoSePresento') AS cargo, q.moneda FROM viajes v
+             JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE v.operacion_id = ?`,
+        )
+        .bind(id)
+        .first<{ cargo: number | null; moneda: string | null }>();
+      const monto = Math.max(0, Number(q?.cargo ?? 0));
+      if (tarjeta) await soltarCobroViaje(c.env, db, id, 0);
+      if (monto > 0 && q?.moneda) {
+        await cargoARevision(db, id, { motivo: 'no_se_presento', monto, moneda: q.moneda });
+        await alerta(db, {
+          tipo: 'cargo_en_revision',
+          operacionId: id,
+          conductorId: u.id,
+          detalle: `«No se presentó» con «Llegué» marcado lejos${
+            enRevision.distanciaM != null ? ` (a ${enRevision.distanciaM} m)` : ''
+          }: el cargo de ${monto} ${q.moneda} (centavos) no se cobró solo; queda en revisión.`,
+        }).catch((e: unknown) => console.error('viajes: alerta de cargo en revisión', id, e));
+      }
+      return c.json({ ok: true, estado: paso.hacia, cargoEnRevision: true });
+    }
     if (nombre === 'no-se-presento' && tarjeta) {
       const q = await db
         .prepare(
@@ -1544,8 +1678,13 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   let espera = 0;
   try {
     const tarifa = esquemaTarifaViaje.parse(JSON.parse(f.tarifa_json ?? '{}'));
+    // C-LLEGUE-LEJOS: con «Llegué» marcado lejos y un viaje que empezó sin el PIN, la espera de la
+    // recogida no se cobra (no hay prueba de que el conductor esperara en el punto).
+    const esperaRecogida = (await llegadaLejosSinPin(db, operacionId))
+      ? 0
+      : cargoEspera(tarifa, f.espera_s ?? 0);
     // C-VIAJE-PARADAS: la espera de más en cada parada se cobra igual que la de la recogida.
-    espera = cargoEspera(tarifa, f.espera_s ?? 0) + (await cargoParadasDe(db, operacionId, tarifa));
+    espera = esperaRecogida + (await cargoParadasDe(db, operacionId, tarifa));
     // C-RECARGO-NOCHE: un viaje de noche cobra la espera con el mismo recargo que el viaje.
     espera += recargoNocheDe(espera, {
       recargoNochePb: Number(f.recargo_noche_pb ?? 0),

@@ -100,12 +100,12 @@ export const regaloArranqueLote: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'starter-gift-batch',
     titulo: 'Dar el regalo de arranque a varios conductores',
     resumen:
-      'En Verificaciones marcas varios conductores y les das el regalo de arranque de su ciudad de una vez. Y cada ciudad nueva en dólares nace con sus tres regalos de 5 dólares encendidos.',
+      'En Verificaciones marcas varios conductores y les das el regalo de arranque de su ciudad de una vez. Y cada ciudad nueva en dólares nace con sus tres regalos de 5 dólares preparados, pero apagados.',
     explicacion: [
       'Sirve para quien quedó sin su regalo: por ejemplo, una cuenta creada antes de que su ciudad lo encendiera, o un conductor que el equipo quiere ayudar a arrancar.',
       'Cada conductor lo recibe una sola vez en la vida y sale del presupuesto de su ciudad. El tope del día no lo frena: lo decidió una persona y queda en el registro con su nombre.',
       'El resultado dice a cuántos se les dio, cuántos ya lo tenían y cuántos no lo recibieron porque su ciudad no tiene el regalo encendido o se acabó el presupuesto.',
-      'Toda ciudad nueva en dólares nace con los tres regalos de 5 dólares encendidos: el del cliente nuevo, el del conductor nuevo y el del negocio nuevo, con su presupuesto y su tope del día. Una ciudad en otra moneda nace sin regalos: su monto lo pones tú en Dinero → Saldo de conductores. Editar una ciudad que ya existía no toca sus regalos.',
+      'Toda ciudad nueva en dólares nace con los tres regalos de 5 dólares preparados pero APAGADOS: el del cliente nuevo, el del conductor nuevo y el del negocio nuevo. Entre los tres caben en el tope de la zona: 100 dólares de presupuesto y 25 al día. Los enciende solo el dueño de Divoox, con su motivo (mira «Tope de los regalos por zona»). Una ciudad en otra moneda nace sin regalos. Editar una ciudad que ya existía no toca sus regalos.',
     ],
     capturas: [
       cap(
@@ -118,7 +118,7 @@ export const regaloArranqueLote: Record<IdiomaAyuda, GuiaAyuda> = {
     preguntas: [
       '¿Cómo le doy el regalo de arranque a varios conductores a la vez?',
       '¿Por qué un conductor no recibió el regalo en lote?',
-      '¿Las ciudades nuevas nacen con los regalos de 5 dólares?',
+      '¿Las ciudades nuevas nacen con los regalos de 5 dólares encendidos?',
     ],
     pasos: [
       'Abre Verificaciones (Divoox Driver).',
@@ -131,12 +131,12 @@ export const regaloArranqueLote: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'starter-gift-batch',
     titulo: 'Giving the starter gift to several drivers',
     resumen:
-      'In Verifications you select several drivers and give them their city’s starter gift at once. And every new city in dollars starts with its three 5-dollar gifts turned on.',
+      'In Verifications you select several drivers and give them their city’s starter gift at once. And every new city in dollars starts with its three 5-dollar gifts set up, but turned off.',
     explicacion: [
       'Use it for someone who was left without their gift: for example, an account created before their city turned it on, or a driver the team wants to help get started.',
       'Each driver gets it once in a lifetime and it comes out of their city’s budget. The daily cap doesn’t stop it: a person decided it and the log keeps their name.',
       'The result says how many got it, how many already had it and how many didn’t get it because their city has no gift turned on or the budget ran out.',
-      'Every new city in dollars starts with its three 5-dollar gifts turned on: the new customer’s, the new driver’s and the new business’s, with their budget and daily cap. A city in another currency starts without gifts: you set the amount in Money → Driver balance. Editing a city that already existed doesn’t touch its gifts.',
+      'Every new city in dollars starts with its three 5-dollar gifts set up but turned OFF: the new customer’s, the new driver’s and the new business’s. Together they fit the zone limit: 100 dollars of budget and 25 a day. Only the Divoox owner turns them on, with a reason (see “Gift limits by zone”). A city in another currency starts without gifts. Editing a city that already existed doesn’t touch its gifts.',
     ],
     capturas: [
       cap(
@@ -149,7 +149,7 @@ export const regaloArranqueLote: Record<IdiomaAyuda, GuiaAyuda> = {
     preguntas: [
       'How do I give the starter gift to several drivers at once?',
       'Why didn’t a driver get the batch gift?',
-      'Do new cities start with the 5-dollar gifts?',
+      'Do new cities start with the 5-dollar gifts turned on?',
     ],
     pasos: [
       'Open Verifications (Divoox Driver).',

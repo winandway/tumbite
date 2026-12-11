@@ -253,6 +253,11 @@ for (const idioma of ['es', 'en'] as const) {
         await precio.screenshot({ path: join(CARPETA, `cliente-precio-${idioma}.png`) });
       // C-METODO-PAGO-PANTALLA: «Continuar» abre «Método de pago» y ahí se solicita.
       await p.getByTestId('pedir-boton').click();
+      // C-MOVER-RECOGIDA: antes de pagar se confirma el pin de la recogida en el mapa.
+      await p
+        .getByTestId('punto-exacto-confirmar')
+        .click({ timeout: 8_000 })
+        .catch(() => undefined);
       await p.getByTestId('pago-solicitar').click();
       // El viaje en curso muestra lo que paga Divoox y lo que paga en mano.
       await expect(p.getByTestId('regalo-divoox')).toBeVisible({ timeout: 30_000 });

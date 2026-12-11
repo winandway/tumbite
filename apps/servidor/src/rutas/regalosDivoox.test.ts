@@ -986,7 +986,8 @@ describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real',
     const sin = await pasajero(e);
     const v0 = await pedirViaje(e, sin);
     expect(v0.cot.regalo ?? null).toBeNull();
-    expect((await sin.llamar('GET', '/datos/viajes/actual')).datos.viaje.pin ?? null).toBeNull();
+    // C-PIN-MATA-MAPA: el pasajero ve su PIN igual, pero no es obligatorio.
+    expect((await sin.llamar('GET', '/datos/viajes/actual')).datos.viaje.pinRequerido).toBe(false);
     const cancelado = await sin.llamar(
       'POST',
       `/datos/viajes/${v0.id}/cancelar`,

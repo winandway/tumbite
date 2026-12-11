@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import {
   aceptarAcuerdo,
+  agregarZonaGerente,
   ascenderGerente,
   cambiarZonaGerente,
   guardarPorcentajes,
@@ -137,6 +138,16 @@ gerentesZona.post('/admin/gerentes-zona/:id/zona', async (c) => {
   return c.json({
     gerente: await cambiarZonaGerente(base(c), c.req.param('id'), d.zonaId, u.id),
   });
+});
+
+// C-GERENTE-DOS-ZONAS: agregarle otra zona a un Gerente (cargo, equipo y código propios en ella).
+gerentesZona.post('/admin/gerentes-zona/:id/zonas', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ zonaId }));
+  return c.json(
+    { gerente: await agregarZonaGerente(base(c), c.req.param('id'), d.zonaId, u.id) },
+    201,
+  );
 });
 
 gerentesZona.post('/admin/gerentes-zona/:id/quitar', async (c) => {

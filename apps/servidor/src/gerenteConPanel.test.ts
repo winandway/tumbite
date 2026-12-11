@@ -32,13 +32,13 @@ function simularMeta() {
 }
 afterEach(() => vi.unstubAllGlobals());
 
-async function escenario() {
+async function escenario(rol: 'repartidor' | 'cliente' = 'repartidor') {
   const enviados = simularMeta();
   const m = mundo(META, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Cliente El Vigía');
   expect((await abrirComida({ m, admin, cliente })).estado).toBe(201);
-  const persona = await m.cuenta('repartidor', 'Gerente Nuevo');
+  const persona = await m.cuenta(rol, 'Gerente Nuevo');
   const ponerCelular = (tel: string) =>
     m.DB.prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
       .bind(tel, tel.replace(/\D/g, ''), persona.id)
@@ -144,5 +144,37 @@ describe('C-GERENTE-CON-PANEL · al nombrar un Gerente de Zona nace su panel', (
       n: number;
     }>();
     expect(despues?.n).toBe(antes?.n);
+  });
+});
+
+/**
+ * C-GERENTE-DESDE-CLIENTE (9 dic 2026, José en Valencia): un Gerente de Zona que viene de una cuenta de
+ * cliente (no es conductor) nace igual con su panel y entra con su celular y el código por WhatsApp.
+ */
+describe('C-GERENTE-DESDE-CLIENTE · una cuenta de cliente se nombra Gerente y entra a su panel', () => {
+  it('nombrar a un cliente crea su panel y su celular recibe el código', async () => {
+    const x = await escenario('cliente');
+    await x.ponerCelular(CELULAR);
+    const r = await x.nombrar();
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    expect(r.datos.gerente.panel.estado).toBe('listo');
+    expect(await x.filas()).toHaveLength(1);
+    // Queda en la auditoría como cualquier nombramiento.
+    const a = await x.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion LIKE '%gerente%'",
+    ).first<{ n: number }>();
+    expect(Number(a?.n)).toBeGreaterThan(0);
+    x.enviados.length = 0;
+    const e = await x.entrar(CELULAR);
+    expect(e.datos).toMatchObject({ paso: 'codigo', canal: 'whatsapp' });
+    expect(x.enviados).toEqual(['584141238801']);
+    const v = await x.m.llamar(
+      'POST',
+      '/datos/agent/verify',
+      { codigo: e.datos.codigoPrueba },
+      undefined,
+      { cookie: x.galleta(e.res) },
+    );
+    expect(v.estado, JSON.stringify(v.datos)).toBe(200);
   });
 });

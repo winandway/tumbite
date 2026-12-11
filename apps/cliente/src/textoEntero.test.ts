@@ -12,9 +12,12 @@ const leer = (r: string) => readFileSync(join(import.meta.dirname, r), 'utf8');
 
 describe('los textos del inicio no se cortan', () => {
   it('nombre y tiempo de los restaurantes cercanos: hasta dos renglones', () => {
-    const s = leer('inicio/PiezasInicio.tsx');
-    const i = s.lastIndexOf('{r.nombre}\n');
+    // C-INICIO-ESPACIOS-GRATIS (9 dic 2026): los cercanos van en los cuadritos de EspaciosInicio.
+    const s = leer('inicio/EspaciosInicio.tsx');
+    const i = s.indexOf('{r.nombre}\n', s.indexOf('C-TEXTO-ENTERO'));
     expect(s.slice(i - 200, i)).toContain('numberOfLines={2}');
+    const d = s.indexOf('{r.detalle}\n');
+    expect(s.slice(d - 200, d)).toContain('numberOfLines={2}');
     expect(s).not.toMatch(
       /<Text numberOfLines=\{1\} style=\{\{ fontWeight: '700', fontSize: 14 \}\}>/,
     );

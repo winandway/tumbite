@@ -8,6 +8,7 @@ import {
   anularRetiroPagoMovil,
   revisarCapturaRetiro,
   capturaDe,
+  correosRevisorExtra,
   estadoRetiroPagoMovil,
   pagarRetiroPagoMovil,
   pedirRetiroPagoMovil,
@@ -22,6 +23,7 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirAgente } from './agentes';
+import { exigirTopeOperador, firmar, nombreCorto } from '../gerentesOperaciones';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 
 /**
@@ -47,7 +49,7 @@ async function servirCaptura(env: Env, clave: string | null) {
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await estadoRetiroPagoMovil(base(c), u.id));
+  return c.json(await estadoRetiroPagoMovil(base(c), u.id, correosRevisorExtra(c.env)));
 });
 
 retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000), async (c) => {
@@ -61,7 +63,10 @@ retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000
       telefono: z.string().trim().min(1).max(20),
     }),
   );
-  return c.json({ retiro: await pedirRetiroPagoMovil(base(c), u.id, d) }, 201);
+  return c.json(
+    { retiro: await pedirRetiroPagoMovil(base(c), u.id, d, correosRevisorExtra(c.env)) },
+    201,
+  );
 });
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
@@ -73,17 +78,30 @@ retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
 
 retirosPagoMovil.get('/agent/withdrawals', async (c) => {
   const a = await exigirAgente(c);
-  // C-CAJA-GERENTE: el dinero de Divoox que el Gerente tiene en la mano, a la vista en sus retiros.
+  const db = base(c);
+  const r = await retirosDeLaZona(db, a, correosRevisorExtra(c.env));
+  // C-GERENTE-OPERACIONES: quién pagó cada uno («Carlos R.» de Operaciones o el Gerente).
+  const firmas = await db
+    .prepare(
+      `SELECT f.objeto, o.nombre FROM operaciones_firmas f JOIN gerentes_operaciones o ON o.id = f.operador_id
+        WHERE f.agente_id = ? AND f.tipo = 'retiro' AND f.creado_en > datetime('now', '-31 days')`,
+    )
+    .bind(a.id)
+    .all<{ objeto: string; nombre: string }>();
+  const quien = new Map(firmas.results.map((f) => [f.objeto, nombreCorto(f.nombre)]));
   return c.json({
-    ...(await retirosDeLaZona(base(c), a)),
-    caja: await enManoDelGerente(base(c), a.id),
+    ...r,
+    // C-GERENTE-OPERACIONES: el dinero de Divoox en la mano del Gerente nunca va a su Gerente de
+    // Operaciones (él lleva su propia caja en «Mi caja»).
+    caja: a.operador ? undefined : await enManoDelGerente(db, a.id),
+    retiros: r.retiros.map((x) => ({ ...x, hechoPor: quien.get(x.id) ?? null })),
   });
 });
 
 /** La captura de la transferencia (obligatoria): privada, y solo vale para ESE retiro. */
 retirosPagoMovil.post('/agent/withdrawals/:id/proof', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);
-  const f = await retiroDeZona(base(c), a, c.req.param('id'));
+  const f = await retiroDeZona(base(c), a, c.req.param('id'), correosRevisorExtra(c.env));
   if (f.estado !== 'pendiente')
     throw new ErrorDatos('Ese retiro ya no está por pagar.', undefined, 409);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
@@ -115,9 +133,30 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
     }),
   );
-  const retiro = await pagarRetiroPagoMovil(c.env, base(c), a, { id: c.req.param('id'), ...d });
+  const db = base(c);
+  const id = c.req.param('id');
+  // C-GERENTE-OPERACIONES: su tope de pagos del día (si el Gerente le puso uno) y su firma.
+  if (a.operador) {
+    const f = await retiroDeZona(db, a, id);
+    if (f.estado === 'pendiente') await exigirTopeOperador(db, a, 'pago', Number(f.monto));
+  }
+  const retiro = await pagarRetiroPagoMovil(c.env, db, a, { id, ...d });
+  if (retiro.estado === 'pagado') {
+    const persona = await db
+      .prepare(
+        'SELECT u.nombre FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id WHERE r.id = ?',
+      )
+      .bind(id)
+      .first<{ nombre: string }>();
+    await firmar(db, a, {
+      tipo: 'retiro',
+      objeto: id,
+      persona: persona?.nombre,
+      monto: retiro.monto,
+    });
+  }
   // C-GERENTE-DOS-CAJAS: si su fondo en bolívares quedó bajo, el equipo lo ve. Nunca frena el pago.
-  await avisarFondoBsBajo(base(c), a.id).catch((e: unknown) =>
+  await avisarFondoBsBajo(db, a.id).catch((e: unknown) =>
     console.error('gerente: aviso de fondo bajo en bolívares', e),
   );
   return c.json({ retiro });
@@ -137,6 +176,7 @@ retirosPagoMovil.get('/admin/retiros-pago-movil', async (c) => {
     await retirosParaElEquipo(
       base(c),
       estado && ['pendiente', 'pagado', 'anulado'].includes(estado) ? estado : undefined,
+      correosRevisorExtra(c.env),
     ),
   );
 });
@@ -172,5 +212,5 @@ retirosPagoMovil.post('/admin/retiros-pago-movil/:id/anular', async (c) => {
     )
     .bind(u.id, 'retiro_pago_movil_anular', c.req.param('id'), JSON.stringify({ motivo }))
     .run();
-  return c.json(await retirosParaElEquipo(db));
+  return c.json(await retirosParaElEquipo(db, undefined, correosRevisorExtra(c.env)));
 });

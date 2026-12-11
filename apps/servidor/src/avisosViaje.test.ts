@@ -123,7 +123,7 @@ describe('C-AVISOS-VIAJE · el pasajero recibe cada paso de su viaje', () => {
     // Un reintento del mismo paso (respuesta perdida, doble toque) no repite el aviso.
     expect(await cond.paso(id, 'llegue')).toBe(200);
     expect(await avisos(cliente.id, 'llego')).toHaveLength(1);
-    expect((await avisos(cliente.id, 'llego'))[0]?.titulo_es).toBe('Tu conductor llegó');
+    expect((await avisos(cliente.id, 'llego'))[0]?.titulo_es).toBe('Tu conductor ya llegó');
 
     const p = await pin();
     expect(await cond.paso(id, 'iniciar', p ? { pin: p } : {})).toBe(200);
@@ -151,7 +151,7 @@ describe('C-AVISOS-VIAJE · el pasajero recibe cada paso de su viaje', () => {
       (a) => a.tipo === 'aviso' && a.datos?.tipo === 'viaje',
     );
     expect(deViaje.map((a) => a.titulo)).toEqual(
-      expect.arrayContaining(['Tu conductor aceptó y va por ti', 'Tu conductor llegó']),
+      expect.arrayContaining(['Tu conductor aceptó y va por ti', 'Tu conductor ya llegó']),
     );
     expect(deViaje.every((a) => a.leido === false)).toBe(true);
     expect(Number(antes.sinLeer)).toBeGreaterThanOrEqual(2);
@@ -303,7 +303,7 @@ describe('C-AVISOS-VIAJE · los textos', () => {
     expect(
       textoAvisoViaje('llego', { envio: false, conductor: '', vehiculo: '', placa: '' }, 'en')
         .cuerpo,
-    ).toBe('Head to your pickup spot.');
+    ).toBe('Your wait time starts now; if you take long, waiting is charged.');
   });
 });
 

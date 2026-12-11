@@ -18,9 +18,9 @@ const principal = viaje.slice(viaje.indexOf('<TituloPasoDriver'));
 describe('C-CODIGO-A-LA-VISTA', () => {
   it('al llegar, el aviso «Pídele el código al pasajero» con la casilla va arriba (antes del precio y del mapa)', () => {
     // C-VIAJE-TERCERO: si el viaje es para otra persona, el aviso dice su nombre.
-    const aviso = principal.indexOf(
-      'titulo={tercero ? tt.pideCodigo(tercero.nombre) : t.avisoCodigo}',
-    );
+    // C-PIN-MATA-MAPA: lejos del punto, el mismo aviso dice «¿Ya estás con el pasajero? Pídele su PIN».
+    const aviso = principal.indexOf('tt.pideCodigo(tercero.nombre)');
+    expect(principal.slice(aviso - 300, aviso)).toContain('t.pinLejosTitulo');
     expect(aviso).toBeGreaterThan(0);
     expect(aviso).toBeLessThan(principal.indexOf('testID="viaje-precio"'));
     expect(aviso).toBeLessThan(principal.indexOf('testID="viaje-mapa"'));

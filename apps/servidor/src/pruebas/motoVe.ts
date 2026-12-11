@@ -13,6 +13,8 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 
 export async function escenarioVe(host = 'staging.tumbite.com') {
   const m = mundo({}, { host });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  // C-REGALOS-TOPE-ZONA: el superadmin del escenario es el dueño (firma encender los regalos).
+  await m.hacerDueno(admin.id);
   const cliente = await m.cuenta('cliente', 'Pasajero Caracas');
   return { m, admin, cliente };
 }

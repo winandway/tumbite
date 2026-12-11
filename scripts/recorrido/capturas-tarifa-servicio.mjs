@@ -202,6 +202,11 @@ try {
     );
     // C-METODO-PAGO-PANTALLA: «Continuar» abre «Método de pago» y ahí se solicita en efectivo.
     await c.getByTestId('pedir-boton').click();
+    // C-MOVER-RECOGIDA: antes de pagar se confirma el pin de la recogida en el mapa.
+    await c
+      .getByTestId('punto-exacto-confirmar')
+      .click({ timeout: 8_000 })
+      .catch(() => undefined);
     await c.getByTestId('metodo-pago').waitFor({ timeout: 30_000 });
     await espera(600);
     // Con Saldo Divoox que cubre todo no hay formas de pago a la vista: se apaga para pagar en mano.

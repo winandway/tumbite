@@ -6,6 +6,7 @@ import {
   fijarPantallaCarga,
   SesionProvider,
   AvisoVersion,
+  AnuncioInterno,
   SobreLosBotones,
   PantallaConFallo,
   registrarAtrapaFallos,
@@ -82,6 +83,8 @@ export default function Raiz() {
             <Stack screenOptions={{ headerShown: false }} />
             {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
             <AvisoVersion app="cliente" />
+            {/* C-ANUNCIO-INTERNO: el anuncio del día; su botón abre Driver (o su web) en el registro. */}
+            <AnuncioInterno publico="clientes" />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
             <HojaFoto />
             {/* C-AVISOS-PARA-TODOS: para qué son los avisos, antes de la ventana del sistema. */}

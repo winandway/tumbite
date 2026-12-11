@@ -3,7 +3,8 @@
  * originales en progreso/borrador-inicio/img). Comida = pizza (regla de marca).
  */
 import logoOscuro from '../../assets/inicio-nuevo/logo-oscuro.png';
-import comida from '../../assets/inicio-nuevo/comida.webp';
+// La pizza sale una sola vez (su cuadrito): el mosaico «Comida» lleva la hamburguesa.
+import comida from '../../assets/inicio/servicio-comida.png';
 import mercado from '../../assets/inicio-nuevo/mercado.webp';
 import farmacia from '../../assets/inicio-nuevo/farmacia.webp';
 import licores from '../../assets/inicio-nuevo/licores.webp';
@@ -14,7 +15,9 @@ import moto from '../../assets/inicio-nuevo/moto.webp';
 import envios from '../../assets/inicio-nuevo/envios.webp';
 import flex from '../../assets/inicio-nuevo/flex.webp';
 import heroeMoto from '../../assets/inicio-nuevo/heroe-moto.webp';
-import heroeComida from '../../assets/inicio-nuevo/heroe-comida.webp';
+// NINGUNA FOTO SE REPITE (9 dic): la pizza sale solo en su cuadrito; la cabecera de Comida lleva la
+// bolsa de entrega.
+import heroeComida from '../../assets/inicio/ilustracion-comida.png';
 import heroeMercado from '../../assets/inicio-nuevo/heroe-mercado.webp';
 // C-CABECERAS-MARCA (27 nov 2026): Seedream 4 + BiRefNet; fuentes en docs/disenos/cabeceras-27nov.
 import heroeCarro from '../../assets/inicio-nuevo/heroe-carro.webp';
@@ -24,7 +27,7 @@ import heroeFerreteria from '../../assets/inicio-nuevo/heroe-ferreteria.webp';
 import heroeEnvios from '../../assets/inicio-nuevo/heroe-envios.webp';
 import heroeBilletera from '../../assets/inicio-nuevo/heroe-billetera.webp';
 import heroeAliados from '../../assets/inicio-nuevo/heroe-aliados.webp';
-import ofertaPizza from '../../assets/inicio-nuevo/oferta-pizza.webp';
+import ofertaSinFoto from '../../assets/inicio/relleno-oferta-hamburguesa.webp';
 import fotoPizza from '../../assets/inicio-nuevo/foto-pizza.webp';
 
 import type { ImagenCabecera } from '@tumbite/compartido';
@@ -49,6 +52,6 @@ export const IMG_NUEVO = {
     'heroe-billetera': heroeBilletera,
     'heroe-aliados': heroeAliados,
   } satisfies Record<ImagenCabecera, number>,
-  ofertaPizza,
+  ofertaSinFoto,
   fotoPizza,
 };

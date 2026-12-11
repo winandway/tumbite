@@ -1,5 +1,6 @@
 import { type ComercioEquipo, comerciosDelEquipo } from './comerciosEquipo';
 import { barraActivacion } from './activacion';
+import { agrupador } from './agrupador';
 import { type ClientesDelGerente, clientesDelGerente } from './clientesGerente';
 import { gerenteOficialDe } from './equipoAutomatico';
 import type { Env } from './env';
@@ -113,14 +114,19 @@ export type VistaEquipoLider = {
 };
 
 /** El equipo activo del que es líder (uno por líder). */
-export async function equipoDe(db: D1Database, liderId: string) {
+/**
+ * El equipo activo de un líder. C-GERENTE-DOS-ZONAS: un Gerente de varias zonas tiene un equipo por
+ * zona; con `zonaId` se toma el de esa zona, sin ella el más antiguo (su zona principal).
+ */
+export async function equipoDe(db: D1Database, liderId: string, zonaId?: string | null) {
   return db
     .prepare(
       `SELECT e.id, e.nombre, e.codigo, e.zona_id, (SELECT nombre FROM zonas WHERE id = e.zona_id) AS ciudad,
          EXISTS (SELECT 1 FROM lineas l WHERE l.equipo_id = e.id) AS linea
-         FROM equipos e WHERE e.lider_id = ? AND e.activo = 1 ORDER BY e.creado_en LIMIT 1`,
+         FROM equipos e WHERE e.lider_id = ?1 AND e.activo = 1 AND (?2 IS NULL OR e.zona_id = ?2)
+        ORDER BY e.creado_en LIMIT 1`,
     )
-    .bind(liderId)
+    .bind(liderId, zonaId ?? null)
     .first<{
       id: string;
       nombre: string;
@@ -140,11 +146,58 @@ export async function equipoDelLider(
   liderId: string,
   env?: Env,
   pedido?: string | null,
+  zonaId?: string | null,
 ): Promise<VistaEquipoLider | null> {
-  const e = await equipoDe(db, liderId);
+  // C-GERENTE-DOS-ZONAS: si pide un equipo suyo (de cualquiera de sus zonas), se toma ese.
+  const zonaPedida = pedido
+    ? (
+        await db
+          .prepare('SELECT zona_id FROM equipos WHERE id = ? AND lider_id = ? AND activo = 1')
+          .bind(pedido, liderId)
+          .first<{ zona_id: string }>()
+      )?.zona_id
+    : null;
+  const e = await equipoDe(db, liderId, zonaPedida ?? zonaId);
   if (pedido && pedido !== e?.id)
     throw new ErrorDatos('Solo puedes ver a tu propio equipo.', undefined, 403);
   if (!e) return null;
+  // C-EQUIPO-SIN-N-MAS-1: la vista del equipo se guarda un minuto (por equipo, en la memoria del
+  // servidor; mirar no escribe en la base). El panel del Gerente, el mapa y Driver la piden seguido.
+  const guardada = guardadas(db).get(e.id);
+  if (guardada && guardada.hasta > Date.now()) return guardada.vista;
+  const vista = await armarVista(db, liderId, e, env);
+  guardadas(db).set(e.id, { hasta: Date.now() + MS_VISTA_GUARDADA, vista });
+  return vista;
+}
+
+/** C-EQUIPO-SIN-N-MAS-1: cuánto se guarda la vista de un equipo. */
+export const MS_VISTA_GUARDADA = 60_000;
+const memoria = new WeakMap<D1Database, Map<string, { hasta: number; vista: VistaEquipoLider }>>();
+function guardadas(db: D1Database) {
+  let m = memoria.get(db);
+  if (!m) memoria.set(db, (m = new Map()));
+  return m;
+}
+
+/**
+ * C-EQUIPO-SIN-N-MAS-1: olvida la vista guardada de un equipo (después de un cambio que el Gerente
+ * hace él mismo, para que lo vea al instante).
+ */
+export function olvidarVistaEquipo(db: D1Database, equipoId: string) {
+  memoria.get(db)?.delete(equipoId);
+}
+
+/** Olvida todas las vistas guardadas de una base (lo usan las pruebas). */
+export function olvidarVistasEquipo(db: D1Database) {
+  memoria.delete(db);
+}
+
+async function armarVista(
+  db: D1Database,
+  liderId: string,
+  e: NonNullable<Awaited<ReturnType<typeof equipoDe>>>,
+  env?: Env,
+): Promise<VistaEquipoLider> {
   const { results } = await db
     .prepare(
       `WITH gente AS (
@@ -155,17 +208,24 @@ export async function equipoDelLider(
          -- instante; una solicitud vieja que quedara «pendiente» se muestra como miembro, nunca «por aceptar».
          SELECT p.usuario_id, 'miembro', p.creado_en FROM pedidos_linea p
           WHERE p.equipo_id = ?1 AND p.estado = 'pendiente'
-            AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id))
+            AND NOT EXISTS (SELECT 1 FROM miembros_equipo x WHERE x.usuario_id = p.usuario_id)),
+       -- C-EQUIPO-SIN-N-MAS-1: las carreras de todo el equipo en UNA lectura agrupada, no una por persona.
+       ops AS (
+         SELECT o.conductor_id,
+           SUM(o.estado_general = 'terminada') AS carreras,
+           SUM(o.estado_general = 'terminada' AND o.actualizado_en > datetime('now', '-7 days')) AS carreras_7d,
+           MAX(o.estado_general IN ('asignada', 'en_curso')) AS trabajando
+           FROM operaciones o WHERE o.conductor_id IN (SELECT id FROM gente)
+          GROUP BY o.conductor_id)
        -- «Se registró el …» es el día que creó su cuenta, no el día que entró al equipo (alguien
        -- asignado desde su ficha días después seguía con la fecha de la asignación).
        SELECT g.id, g.estado, u.creado_en AS desde, u.nombre, u.telefono_canonico AS tel,
-         (SELECT d.ubicacion_en FROM repartidores d WHERE d.usuario_id = g.id) AS visto,
+         d.ubicacion_en AS visto,
          -- C-EQUIPO-CONTACTAR: su ubicación solo si es reciente y en la ciudad del equipo (se decide abajo
          -- con «conectado» y «trabajando»; si no aplica, ni se manda).
-         (SELECT CASE WHEN d.zona_id = ?3 AND d.lat IS NOT NULL AND d.lng IS NOT NULL
-                       AND d.ubicacion_en > datetime('now', '-15 minutes')
-                  THEN d.lat || ',' || d.lng END
-            FROM repartidores d WHERE d.usuario_id = g.id) AS donde,
+         CASE WHEN d.zona_id = ?3 AND d.lat IS NOT NULL AND d.lng IS NOT NULL
+                AND d.ubicacion_en > datetime('now', '-15 minutes')
+           THEN d.lat || ',' || d.lng END AS donde,
          -- C-GERENTE-VE-CON-PERMISO: solo cuenta el permiso dado a ESTE equipo.
          EXISTS (SELECT 1 FROM permisos_ubicacion_equipo p WHERE p.conductor_id = g.id
             AND p.equipo_id = ?1 AND p.permitido = 1) AS permite,
@@ -173,15 +233,15 @@ export async function equipoDelLider(
            WHERE v.conductor_id = g.id AND v.estado NOT IN ('retirado', 'rechazado')
            ORDER BY (v.estado = 'aprobado') DESC, v.creado_en DESC LIMIT 1) AS vehiculo,
          EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = g.id AND h.estado = 'aprobada') AS aprobado,
-         (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada') AS carreras,
-         (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = g.id AND o.estado_general = 'terminada'
-            AND o.actualizado_en > datetime('now', '-7 days')) AS carreras_7d,
+         COALESCE(ops.carreras, 0) AS carreras,
+         COALESCE(ops.carreras_7d, 0) AS carreras_7d,
          -- C-FICHA-FALTA: en una carrera ahora mismo, y si entró con el código del Gerente.
-         EXISTS (SELECT 1 FROM operaciones o WHERE o.conductor_id = g.id
-            AND o.estado_general IN ('asignada', 'en_curso')) AS trabajando,
+         COALESCE(ops.trabajando, 0) AS trabajando,
          (EXISTS (SELECT 1 FROM referidos_conductor rc WHERE rc.invitado_id = g.id AND rc.equipo_id = ?1)
           OR EXISTS (SELECT 1 FROM pedidos_linea pl WHERE pl.usuario_id = g.id AND pl.equipo_id = ?1)) AS directo
          FROM gente g JOIN usuarios u ON u.id = g.id
+         LEFT JOIN repartidores d ON d.usuario_id = g.id
+         LEFT JOIN ops ON ops.conductor_id = g.id
         WHERE g.id <> ?2
         ORDER BY g.desde DESC LIMIT ${TOPE_PERSONAS_EQUIPO}`,
     )
@@ -202,13 +262,12 @@ export async function equipoDelLider(
       trabajando: number;
       directo: number;
     }>();
-  // La luz de cada uno: la MISMA barra del superadmin y del reparto, de a diez a la vez.
-  const barras = new Map<string, Awaited<ReturnType<typeof barraActivacion>>>();
-  for (let i = 0; i < results.length; i += 10) {
-    const lote = results.slice(i, i + 10);
-    const b = await Promise.all(lote.map((r) => barraActivacion(db, r.id, env)));
-    lote.forEach((r, j) => barras.set(r.id, b.at(j)!));
-  }
+  // La luz de cada uno: la MISMA barra del superadmin y del reparto. C-EQUIPO-SIN-N-MAS-1: todas a la
+  // vez sobre una base que junta cada paso de las 133 barras en UNA tanda (antes, unas 1.700 consultas
+  // sueltas por vista).
+  const juntas = agrupador(db);
+  const lista = await Promise.all(results.map((r) => barraActivacion(juntas, r.id, env)));
+  const barras = new Map(results.map((r, i) => [r.id, lista.at(i)!] as const));
   const personas: PersonaEquipo[] = results.map((r) => {
     const b = barras.get(r.id)!;
     const tel = String(r.tel ?? '').replace(/\D/g, '');
