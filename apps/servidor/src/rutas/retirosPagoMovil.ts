@@ -49,7 +49,7 @@ async function servirCaptura(env: Env, clave: string | null) {
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await estadoRetiroPagoMovil(base(c), u.id, correosRevisorExtra(c.env)));
+  return c.json(await estadoRetiroPagoMovil(base(c), u.id));
 });
 
 retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000), async (c) => {
@@ -63,10 +63,7 @@ retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000
       telefono: z.string().trim().min(1).max(20),
     }),
   );
-  return c.json(
-    { retiro: await pedirRetiroPagoMovil(base(c), u.id, d, correosRevisorExtra(c.env)) },
-    201,
-  );
+  return c.json({ retiro: await pedirRetiroPagoMovil(base(c), u.id, d) }, 201);
 });
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {

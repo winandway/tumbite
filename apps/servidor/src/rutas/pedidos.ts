@@ -78,11 +78,7 @@ import {
   hayRepartidorDisponible,
   zonaExigeRepartidor,
 } from '../disponibilidadEntrega';
-import {
-  MENSAJE_SOLO_REVISION,
-  esComercioDeRevision,
-  veRestauranteDeRevision,
-} from '../revisionAislada';
+import { MENSAJE_SOLO_REVISION, esComercioDeRevision } from '../revisionAislada';
 import { conHorarios, gruposDe, ventanasDe } from './catalogo';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
@@ -871,15 +867,12 @@ pedidos.post('/pedidos', async (c) => {
       undefined,
       409,
     );
-  // C-REVISION-AISLADA: una cuenta normal no le pide al restaurante de revisión (antes de cobrar).
-  if ((await esComercioDeRevision(c, rest)) && !(await veRestauranteDeRevision(c)))
+  // C-REVISOR-SIN-TRATO-ESPECIAL: nadie le pide al comercio de revisión (antes de cobrar), tampoco la
+  // cuenta de revisión: la misma regla para todas las cuentas.
+  if (await esComercioDeRevision(c, rest))
     throw new ErrorDatos(MENSAJE_SOLO_REVISION, undefined, 409);
   // C-PAUSA-SIN-SENAL: si su app o su panel no están escuchando, el pedido no le llegaría a nadie.
-  if (
-    !programado &&
-    Number(rest.revision_sin_senal ?? 0) !== 1 &&
-    !conSenal(rest.senal_en as string | null, new Date(), await minutosPausa(db))
-  )
+  if (!programado && !conSenal(rest.senal_en as string | null, new Date(), await minutosPausa(db)))
     throw new ErrorDatos(
       'El restaurante no está recibiendo pedidos en este momento. Intenta en unos minutos.',
       undefined,

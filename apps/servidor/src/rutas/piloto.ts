@@ -12,9 +12,18 @@ import { SERVICIOS_PILOTO } from '../esquema';
  */
 export const piloto = new Hono<{ Bindings: Env; Variables: Variables }>();
 
+/**
+ * C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026): una cuenta de revisión de las tiendas NUNCA cuenta como
+ * participante, aunque alguien la agregue a la lista: el piloto no le abre nada que no vea cualquier
+ * usuario de su zona. Igual en todas las plataformas.
+ */
 export async function esParticipante(db: D1Database, usuarioId: string): Promise<boolean> {
   const f = await db
-    .prepare('SELECT 1 AS si FROM piloto_participantes WHERE usuario_id = ?')
+    .prepare(
+      `SELECT 1 AS si FROM piloto_participantes p WHERE p.usuario_id = ?
+         AND NOT EXISTS (SELECT 1 FROM revisores rv JOIN usuarios u ON lower(u.correo) = lower(rv.correo)
+                          WHERE u.id = p.usuario_id)`,
+    )
     .bind(usuarioId)
     .first<{ si: number }>();
   return Boolean(f);

@@ -34,7 +34,7 @@ function stripeContador() {
   return { llamadas, aStripe };
 }
 
-const MENSAJE_EN = 'only for app store review';
+const MENSAJE_EN = 'isn’t taking orders';
 
 type M = ReturnType<typeof mundo>;
 
@@ -118,7 +118,7 @@ describe('C-REVISION-NO-COBRA: el comercio de revisión nunca cobra a una cuenta
   afterEach(() => vi.unstubAllGlobals());
 
   // Vía 1a: listado.
-  it('1a. el listado no lo muestra a una cuenta normal (sí a sin cuenta y a revisión)', async () => {
+  it('1a. el listado no lo muestra a nadie: ni a una cuenta normal, ni sin cuenta, ni a la de revisión', async () => {
     const { m, normal, revisor, cocina, comun } = await escenario();
     const ids = async (t?: string) =>
       ((await m.llamar('GET', LISTA, undefined, t)).datos.restaurantes as { id: string }[]).map(
@@ -126,12 +126,13 @@ describe('C-REVISION-NO-COBRA: el comercio de revisión nunca cobra a una cuenta
       );
     expect(await ids(normal.token)).not.toContain(cocina.rid);
     expect(await ids(normal.token)).toContain(comun.rid);
-    expect(await ids()).toContain(cocina.rid);
-    expect(await ids(revisor.token)).toContain(cocina.rid);
+    // C-REVISOR-SIN-TRATO-ESPECIAL: todos ven el mismo listado.
+    expect(await ids()).not.toContain(cocina.rid);
+    expect(await ids(revisor.token)).not.toContain(cocina.rid);
   });
 
   // Vía 1b: búsqueda (restaurantes y platos).
-  it('1b. la búsqueda no lo muestra a una cuenta normal, ni sus platos', async () => {
+  it('1b. la búsqueda no lo muestra a nadie, ni sus platos', async () => {
     const { m, normal, revisor, cocina } = await escenario();
     const buscar = async (q: string, t?: string) =>
       (await m.llamar('GET', `/datos/buscar?q=${q}&lat=25.77&lng=-80.19`, undefined, t)).datos;
@@ -141,10 +142,10 @@ describe('C-REVISION-NO-COBRA: el comercio de revisión nunca cobra a una cuenta
     // Por nombre del comercio y por nombre del plato.
     expect(rest(await buscar('Review', normal.token))).not.toContain(cocina.rid);
     expect(plat(await buscar('Pizza', normal.token))).not.toContain(cocina.rid);
-    // El revisor y quien explora sin cuenta lo siguen viendo, como pide la revisión de las tiendas.
-    expect(rest(await buscar('Review', revisor.token))).toContain(cocina.rid);
-    expect(plat(await buscar('Pizza', revisor.token))).toContain(cocina.rid);
-    expect(rest(await buscar('Review'))).toContain(cocina.rid);
+    // C-REVISOR-SIN-TRATO-ESPECIAL: el revisor y quien explora sin cuenta ven lo mismo que todos.
+    expect(rest(await buscar('Review', revisor.token))).not.toContain(cocina.rid);
+    expect(plat(await buscar('Pizza', revisor.token))).not.toContain(cocina.rid);
+    expect(rest(await buscar('Review'))).not.toContain(cocina.rid);
   });
 
   // Vías 2 y 6: ficha y menú por enlace directo (y deep link): se abren, pero NO se puede pagar.
@@ -241,20 +242,16 @@ describe('C-REVISION-NO-COBRA: el comercio de revisión nunca cobra a una cuenta
     expect(await pedidosDe(m, cocina.rid)).toBe(0);
   });
 
-  it('7b. quien SÍ puede pedir (revisión) y repite el pedido recibe el mismo cobro, no dos', async () => {
+  it('7b. C-REVISOR-SIN-TRATO-ESPECIAL: la cuenta de revisión tampoco puede pedir: 409, cero Stripe, cero pedidos', async () => {
     const llamadas = stripeContador();
     const { m, revisor, cocina } = await escenario();
     const a = await m.llamar('POST', '/datos/pedidos', cocina.pedido, revisor.token);
     const b = await m.llamar('POST', '/datos/pedidos', cocina.pedido, revisor.token);
-    expect(a.estado).toBe(201);
-    expect(b.estado).toBe(201);
-    expect(b.datos.pedidoId).toBe(a.datos.pedidoId);
-    expect(
-      llamadas.aStripe().filter((l) => l.metodo === 'POST' && l.url.endsWith('/payment_intents')),
-    ).toHaveLength(1);
-    expect(
-      await cuenta(m, "SELECT COUNT(*) AS n FROM pedidos WHERE estado = 'pago_pendiente'"),
-    ).toBe(1);
+    expect(a.estado).toBe(409);
+    expect(b.estado).toBe(409);
+    expect(a.datos.error).toContain(MENSAJE_EN);
+    expect(llamadas.aStripe()).toHaveLength(0);
+    expect(await cuenta(m, 'SELECT COUNT(*) AS n FROM pedidos')).toBe(0);
   });
 
   // Vía 4 (las demás rutas de Stripe): solo operan sobre un pedido guardado; sin pedido, nada que cobrar.

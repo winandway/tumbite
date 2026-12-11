@@ -60,7 +60,7 @@ import { tasaVigente } from './tasasReferencia';
 import { leerConfigDinero } from './dinero';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { sqlFiltroCuentas } from './cuentaPrueba';
-import { esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
+import { esDeRevision } from '../revisionAislada';
 
 export const catalogo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -82,9 +82,8 @@ export function aRestaurante(f: FilaRest, minutosPausa = PAUSA_SIN_SENAL_MINUTOS
       Number(f.abierto) === 1 &&
       !((f.cierres as string[] | undefined) ?? []).includes(fechaLocal(zonaHoraria)) &&
       abiertoPorHorario(horarios, zonaHoraria) &&
-      // C-REVISION-SIN-SENAL: el restaurante de revisión de las tiendas no depende de la señal.
-      (Number(f.revision_sin_senal ?? 0) === 1 ||
-        conSenal(f.senal_en as string | null, new Date(), minutosPausa)),
+      // C-REVISOR-SIN-TRATO-ESPECIAL: sin excepción de señal para ningún comercio.
+      conSenal(f.senal_en as string | null, new Date(), minutosPausa),
     descripcionEs: String(f.descripcion_es ?? ''),
     descripcionEn: String(f.descripcion_en ?? ''),
     categoria: String(f.categoria ?? ''),
@@ -429,9 +428,9 @@ catalogo.get('/restaurantes', async (c) => {
     )
     .bind(zona.id)
     .all<FilaRest>();
-  // C-REVISION-AISLADA: el restaurante de revisión no sale para una cuenta normal.
-  const veRevision = results.some(esDeRevision) ? await veRestauranteDeRevision(c) : true;
-  const filas = veRevision ? results : results.filter((f) => !esDeRevision(f));
+  // C-REVISOR-SIN-TRATO-ESPECIAL: el comercio de revisión no sale para NADIE (ni sin sesión ni para la
+  // cuenta de revisión): todos ven el mismo listado.
+  const filas = results.filter((f) => !esDeRevision(f));
   const minutos = await minutosPausa(db);
   let lista = (await turnosDelListado(db, filas)).map((f) => ({
     ...aRestaurante(f, minutos),

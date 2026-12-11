@@ -193,7 +193,6 @@ import { entornoDe } from '../entorno';
 import { nuevoId } from '../cripto';
 import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
-import { ofertasPractica, practicaActiva } from '../entregaPractica';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
@@ -1471,13 +1470,11 @@ async function agrupadosDe(db: D1Database, repartidorId: string, activo: FilaPed
   return results.map(conDatosRestaurante);
 }
 
-/** La versión de los términos que le falta aceptar (null si ya la aceptó; al revisor nunca). */
-async function terminosPorAceptar(
-  db: D1Database,
-  usuarioId: string,
-  revisor: boolean,
-): Promise<string | null> {
-  if (revisor) return null;
+/**
+ * La versión de los términos que le falta aceptar (null si ya la aceptó). Igual para todas las cuentas:
+ * la de revisión de las tiendas también los acepta (C-REVISOR-SIN-TRATO-ESPECIAL).
+ */
+async function terminosPorAceptar(db: D1Database, usuarioId: string): Promise<string | null> {
   const ya = await db
     .prepare('SELECT 1 FROM terminos_aceptados WHERE usuario_id = ? AND version = ?')
     .bind(usuarioId, VERSION_TERMINOS)
@@ -1573,7 +1570,7 @@ operacion.get('/repartidor/estado', async (c) => {
     .prepare('SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
     .bind(u.id)
     .first<{ clave: string }>();
-  const terminos = await terminosPorAceptar(db, u.id, await esRevisor(c, u.correo));
+  const terminos = await terminosPorAceptar(db, u.id);
   // Días sin conectarse (desde su última ubicación), solo si son DIAS_PARA_VERIFICAR_AL_VOLVER o más.
   const ultima = ficha.ubicacion_en ? Date.parse(`${String(ficha.ubicacion_en)}Z`) : NaN;
   const dias = Number.isFinite(ultima) ? Math.floor((Date.now() - ultima) / 86_400_000) : 0;
@@ -1601,9 +1598,7 @@ operacion.get('/repartidor/estado', async (c) => {
       Number(ficha.conectado) !== 1 && dias >= DIAS_PARA_VERIFICAR_AL_VOLVER ? dias : null,
     selfieControlPendiente: Boolean(selfiePendiente),
     // C-TELEFONO-VUELTA: los últimos 4 del teléfono que hay que confirmar por SMS (o null).
-    telefonoPorVerificar: (await esRevisor(c, u.correo))
-      ? null
-      : await telefonoPorVerificar(c.env, db, u.id),
+    telefonoPorVerificar: await telefonoPorVerificar(c.env, db, u.id),
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
@@ -1639,7 +1634,7 @@ operacion.get('/repartidor/estado', async (c) => {
     reputacion:
       (await reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id)) ??
       undefined,
-    // C-ENTREGA-PRACTICA: sin entrega real, la de práctica de la cuenta de revisión (o null).
+    // C-REVISOR-SIN-TRATO-ESPECIAL: sin entrega real, null para todos (ya no hay entrega de práctica).
     activo: activo
       ? {
           ...conDatosRestaurante(activo),
@@ -1685,7 +1680,7 @@ operacion.get('/repartidor/estado', async (c) => {
             r ? vistaRecarga(r, 'repartidor') : null,
           ),
         }
-      : await practicaActiva(db, u.id),
+      : null,
     agrupados: await agrupadosDe(db, u.id, activo),
     // C-OCUPADO-VISIBLE (BRF-1): si una ruta Flex o un viaje lo ocupa, no le llegan pedidos de
     // comida (C-FLEX-OCUPACION); la app lo dice en vez de «Buscando pedidos cerca de ti…».
@@ -1848,7 +1843,7 @@ export async function conectarRepartidor(
   if (d.conectado) await alSaberseLaCiudad(c.env, db, u.id);
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026): quien espera su ciudad (dijo dónde vive y ahí todavía no
   // hay zona) no se conecta: sin ciudad abierta no hay viajes. Se le dice eso, no un error raro.
-  if (d.conectado && !(await esRevisor(c, u.correo))) {
+  if (d.conectado) {
     const espera = await db
       .prepare(
         `SELECT 1 FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
@@ -1929,16 +1924,16 @@ export async function conectarRepartidor(
     if (z) sinComida = await frenoAlConectar(db, u.id, z.zona_id);
   }
   // C-TERMINOS-ACTUALIZADOS (31 oct 2026, como DoorDash): si cambiaron, se aceptan antes.
-  if (d.conectado && (await terminosPorAceptar(db, u.id, await esRevisor(c, u.correo))))
+  if (d.conectado && (await terminosPorAceptar(db, u.id)))
     throw new ErrorDatos(
       'Actualizamos los términos para conductores. Léelos y acéptalos para conectarte.',
       'terminos',
       409,
     );
   // C-TELEFONO-VUELTA (D8, como DoorDash): tras 14 días sin conectarse, el teléfono se confirma
-  // por SMS. Solo donde el SMS sale; al revisor de las tiendas no se le pide.
+  // por SMS. Solo donde el SMS sale. C-REVISOR-SIN-TRATO-ESPECIAL: también a la cuenta de revisión.
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva tampoco se conecta sin confirmar su celular.
-  if (d.conectado && !(await esRevisor(c, u.correo))) {
+  if (d.conectado) {
     const puerta = await puertaTelefono(c.env, db, u.id);
     if (puerta?.obligatorio)
       throw new ErrorDatos(
@@ -1950,9 +1945,9 @@ export async function conectarRepartidor(
       );
   }
   // Identidad continua: al conectarse, a algunos se les pide una selfie de control (al azar, no
-  // más de una por semana). Mientras esté pendiente, no se conecta. Al revisor de las tiendas no
-  // se le pide (27 oct 2026): probaría la app y se quedaría trancado en una selfie.
-  if (d.conectado && !(await esRevisor(c, u.correo))) {
+  // más de una por semana). Mientras esté pendiente, no se conecta. Igual para todas las cuentas,
+  // también la de revisión de las tiendas (C-REVISOR-SIN-TRATO-ESPECIAL, 11 dic 2026).
+  if (d.conectado) {
     const pendiente = await db
       .prepare('SELECT 1 FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
       .bind(u.id)
@@ -2815,8 +2810,6 @@ operacion.get('/repartidor/ofertas', async (c) => {
     ficha.lat != null && ficha.lng != null
       ? { lat: Number(ficha.lat), lng: Number(ficha.lng) }
       : null;
-  // C-ENTREGA-PRACTICA: a una cuenta de revisión sin ofertas reales le llega la de práctica.
-  const practica = results.length ? [] : await ofertasPractica(c, esRevisor, SEGUNDOS_OFERTA);
   // C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: si el cliente paga en mano, cuánto cobra (sin propina), en
   // dólares y, donde aplica, en bolívares con la tasa del pedido; el mismo número del pedido activo.
   // Solo lee (nada se escribe por mirar la oferta). Con tarjeta no hay nada en mano (null). En otra
@@ -2887,7 +2880,6 @@ operacion.get('/repartidor/ofertas', async (c) => {
           ),
         };
       }),
-      ...practica,
     ],
   });
 });
@@ -3126,31 +3118,6 @@ async function guardarEvidencia(
 }
 
 export const lejos = (metros: number | null) => metros != null && metros > RADIO_LLEGADA_M;
-/**
- * Las cuentas de los revisores de las tiendas prueban desde otra ciudad: sin regla de distancia.
- * Vienen de la variable CORREOS_REVISOR o de la tabla «revisores» (el botón del superadmin).
- */
-export async function esRevisor(c: Ctx, correo: string): Promise<boolean> {
-  // Solo con el correo confirmado (C-FRANQUICIA-CORREO-CONFIRMADO): las cuentas que crea el
-  // superadmin para los revisores nacen confirmadas; una cuenta registrada con un correo de la
-  // lista, sin confirmarlo, no se salta la regla de distancia.
-  const confirmada = await base(c)
-    .prepare('SELECT 1 FROM usuarios WHERE correo = ? AND correo_confirmado_en IS NOT NULL')
-    .bind(correo)
-    .first();
-  if (!confirmada) return false;
-  const porVariable = (c.env.CORREOS_REVISOR ?? '')
-    .split(',')
-    .map((x) => x.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(correo.toLowerCase());
-  if (porVariable) return true;
-  const fila = await base(c)
-    .prepare('SELECT 1 FROM revisores WHERE correo = ?')
-    .bind(correo)
-    .first();
-  return Boolean(fila);
-}
 const comoPunto = (lat: unknown, lng: unknown) =>
   lat == null || lng == null ? null : { lat: Number(lat), lng: Number(lng) };
 

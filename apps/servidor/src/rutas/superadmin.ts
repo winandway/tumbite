@@ -1985,8 +1985,8 @@ export const CUENTAS_REVISOR = [
 /**
  * La SEGUNDA cuenta de revisión de Driver (21 nov 2026, auditor de tiendas): está en una zona con plazo
  * de papeles y asistente, para que el revisor vea el asistente, la cámara con marco y el permiso de IA.
- * Va aparte de CUENTAS_REVISOR a propósito: esa lista tiene una cuenta por rol (así rota su clave) y
- * sus cuentas reciben la entrega de práctica; esta es un conductor nuevo corriente. Se creó a mano en
+ * Va aparte de CUENTAS_REVISOR a propósito: esa lista tiene una cuenta por rol (así rota su clave);
+ * esta es un conductor nuevo corriente. Se creó a mano en
  * producción; su correo y su clave están en ~/.config/tumbite/revisores-tiendas, línea `repartidor2`
  * (el correo no va aquí: C-CORREO-DIVOOX no deja direcciones de ese dominio en el código).
  */
@@ -1996,7 +1996,12 @@ export const CUENTA_REVISOR_ASISTENTE = {
   zona: 'VE-ZZ-REVIEW',
 } as const;
 
-/** Crea solo cuentas nuevas, en un único lote atómico. Repetir nunca cambia claves. */
+/**
+ * Crea solo cuentas nuevas, en un único lote atómico. Repetir nunca cambia claves.
+ * C-REVISOR-SIN-TRATO-ESPECIAL: la marca en `revisores` sirve SOLO para exclusiones internas que la
+ * cuenta no ve (no contarla en métricas, no pagarle un retiro de verdad, no vender su comercio). No
+ * cambia nada de lo que la cuenta ve o puede hacer.
+ */
 superadmin.post('/admin/revisores', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
@@ -2025,7 +2030,7 @@ superadmin.post('/admin/revisores', async (c) => {
           409,
         );
       // Cuentas de revisión creadas antes del candado C-FRANQUICIA-CORREO-CONFIRMADO (27 oct 2026)
-      // quedaron sin el correo confirmado y `esRevisor` ya no las reconoce: se confirman aquí, SOLO
+      // quedaron sin el correo confirmado: se confirman aquí, SOLO
       // si están marcadas como revisor con ese mismo rol (nunca una cuenta ajena). Idempotente.
       lote.push(
         db
@@ -2040,7 +2045,7 @@ superadmin.post('/admin/revisores', async (c) => {
     lote.push(
       db
         .prepare(
-          // Las crea el superadmin: nacen con el correo confirmado (esRevisor lo exige).
+          // Las crea el superadmin: nacen con el correo confirmado (el buzón es del equipo).
           "INSERT INTO usuarios (id, correo, nombre, rol, idioma, clave_hash, correo_confirmado_en) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
         )
         .bind(id, r.correo, r.nombre, r.rol, 'en', await hashClave(clave)),
@@ -2050,69 +2055,10 @@ superadmin.post('/admin/revisores', async (c) => {
         .prepare('INSERT OR IGNORE INTO revisores (correo, rol) VALUES (?, ?)')
         .bind(r.correo, r.rol),
     );
-    if (r.rol === 'repartidor') {
-      lote.push(db.prepare(ALTA_REPARTIDOR).bind(id));
-      lote.push(
-        db.prepare(
-          "INSERT INTO contadores (clave, n) VALUES ('repartidor:US-REV', 1) ON CONFLICT(clave) DO UPDATE SET n = n + 1",
-        ),
-      );
-      lote.push(
-        db
-          .prepare(
-            "UPDATE repartidores SET codigo = 'US-REV-' || printf('%06d', (SELECT n FROM contadores WHERE clave = 'repartidor:US-REV')) WHERE usuario_id = ? AND codigo IS NULL",
-          )
-          .bind(id),
-      );
-      lote.push(
-        db
-          .prepare(
-            "INSERT INTO kyc (usuario_id, estado, doc_tipo, enviado_en, revisado_en, revisado_por) VALUES (?, 'aprobado', 'licencia', datetime('now'), datetime('now'), 'revisores') ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado', motivo = '', revisado_en = datetime('now'), proxima_revision = NULL",
-          )
-          .bind(id),
-      );
-      lote.push(
-        db
-          .prepare(
-            "INSERT INTO repartidor_datos (usuario_id, vehiculo_tipo, marca, modelo, color, placa, antecedentes, antecedentes_fecha) VALUES (?, 'carro', 'Review', 'Vehicle', 'White', 'REVIEW1', 'aprobado', date('now')) ON CONFLICT(usuario_id) DO UPDATE SET antecedentes = 'aprobado', antecedentes_fecha = date('now')",
-          )
-          .bind(id),
-      );
-    }
-    if (r.rol === 'restaurante') {
-      const rest = await db
-        .prepare('SELECT id FROM restaurantes WHERE dueno_id = ?')
-        .bind(id)
-        .first<{ id: string }>();
-      if (rest)
-        lote.push(
-          db
-            .prepare(
-              "UPDATE restaurantes SET estado = 'aprobado', abierto = 0, aprobado_en = COALESCE(aprobado_en, datetime('now')) WHERE id = ?",
-            )
-            .bind(rest.id),
-        );
-      else
-        lote.push(
-          db
-            .prepare(
-              "INSERT INTO restaurantes (id, dueno_id, nombre, descripcion_es, descripcion_en, categoria, telefono, direccion, lat, lng, estado, abierto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'aprobado', 0)",
-            )
-            .bind(
-              nuevoId(),
-              id,
-              'Divoox Review Kitchen (Soporte)',
-              'Restaurante de prueba para los revisores de las tiendas.',
-              'Test restaurant for the app store reviewers.',
-              'Pizza',
-              // C-REVISION-EN-NOVI: Novi, Michigan, como el restaurante de revisión vivo (21 nov 2026).
-              '+1 866 569 5258',
-              '27500 Novi Rd, Novi, MI 48377',
-              42.4906,
-              -83.4705,
-            ),
-        );
-    }
+    // C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026): la cuenta nace como la de cualquier registro. Sin
+    // identidad ni antecedentes aprobados, sin vehículo inventado, sin código propio y sin comercio
+    // sembrado: cada paso lo hace la cuenta por el camino de todos.
+    if (r.rol === 'repartidor') lote.push(db.prepare(ALTA_REPARTIDOR).bind(id));
     cuentas.push({ rol: r.rol, correo: r.correo, clave });
   }
   if (lote.length) {

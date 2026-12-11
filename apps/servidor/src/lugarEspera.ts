@@ -362,7 +362,7 @@ async function cajaDeZona(
 const FILTRO_ESPERA = `lugar_id IS NOT NULL AND rol IN ('repartidor', 'cliente') AND lugar_pais = ?
   AND lugar_espera = 1 AND zona_id IS NULL AND activo = 1
   AND lugar_lat BETWEEN ? AND ? AND lugar_lng BETWEEN ? AND ?
-  AND NOT ${SQL_CUENTA_INTERNA('usuarios')} AND correo NOT IN (SELECT correo FROM revisores)`;
+  AND NOT ${SQL_CUENTA_INTERNA('usuarios')}`;
 
 export const CLAVE_ULTIMO_PASO = 'espera_ultimo_paso';
 
@@ -370,7 +370,8 @@ export const CLAVE_ULTIMO_PASO = 'espera_ultimo_paso';
  * Pasa a la zona `zonaId` (abierta) las cuentas que esperan su ciudad y viven dentro de ella: de a
  * LOTE_ESPERA por llamada, ordenadas por id. Idempotente: cada cuenta pasa UNA vez (la escritura lleva
  * la condición «todavía en espera») y solo a quien pasó se le avisa. No toca las cuentas de prueba ni
- * las nuestras ni las de los revisores de las tiendas, ni la zona de revisión.
+ * las nuestras, ni la zona de revisión. C-REVISOR-SIN-TRATO-ESPECIAL: una cuenta de revisión de las
+ * tiendas pasa como cualquier otra (antes quedaba en espera para siempre).
  */
 export async function pasarEspera(
   env: Env,
@@ -417,18 +418,11 @@ export async function pasarEspera(
     )
     .bind(...filtro, desde, tope + 1)
     .all<Candidato>();
-  const revisores = new Set(
-    (env.CORREOS_REVISOR ?? '')
-      .split(',')
-      .map((x) => x.trim().toLowerCase())
-      .filter(Boolean),
-  );
   const lote = results.slice(0, tope);
   const pasados: Candidato[] = [];
   let fallaron = 0;
   let primerError: unknown = null;
   for (const cand of lote) {
-    if (revisores.has(cand.correo.toLowerCase())) continue;
     // Cada cuenta por su lado: si una falla, queda en el registro de errores y en el canario, sigue en
     // espera (su escritura es un solo lote: o pasa entera o no pasa) y el paso sigue con la siguiente.
     try {
