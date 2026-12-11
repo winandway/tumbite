@@ -3950,6 +3950,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await activacionesPedidas(env, db);
     },
   },
+  // C-PANICO-SIN-COPIA: Valencia y Maracay reciben conductores, sin número de pánico copiado (una vez).
+  // Hecha, una lectura por la llave.
+  {
+    nombre: 'valencia_maracay_al_dia',
+    critica: false,
+    escriturasEsperadas: 10,
+    correr: async (_env, db) => {
+      const { repararValenciaMaracay } = await import('../reparacionValenciaMaracay');
+      await repararValenciaMaracay(db);
+    },
+  },
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de
   // apertura (config «espera_pedida:<zona>»), por tandas.
   {
