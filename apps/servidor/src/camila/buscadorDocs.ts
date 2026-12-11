@@ -439,7 +439,14 @@ export function buscarGuias(
     if (fuertes >= minimo && puntos > 0)
       encontradas.push({
         guia: f.guia,
-        puntos: f.guia.ruta.startsWith(`${seccion}/`) ? puntos * 1.25 : puntos,
+        // C-CAMILA-CUENTA-ES-DE-TODOS (11 dic 2026): las guías de «account/» (borrar la cuenta, cambiar
+        // el celular…) son de clientes Y de conductores: reciben el mismo empuje que la sección de quien
+        // pregunta. Sin esto, «¿cómo borro mi cuenta?» lo ganaba la guía de las fotos de la puerta
+        // («¿qué pasa con mis fotos si borro mi cuenta?») solo por estar en «ordering/».
+        puntos:
+          f.guia.ruta.startsWith(`${seccion}/`) || f.guia.ruta.startsWith('account/')
+            ? puntos * 1.25
+            : puntos,
       });
   }
   encontradas.sort((a, b) => b.puntos - a.puntos);

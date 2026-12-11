@@ -10839,6 +10839,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** dos párrafos en la sección 4 de la política (`apps/panel/src/sitio/legales.ts`), en los dos idiomas, y la fecha.
 - **Cómo comprobar:** `legales.test.tsx` (C-OPERACIONES-EN-PRIVACIDAD, comprobado en rojo) y `/privacy`, `/es/privacy`.
 - **Regla:** si un gerente (de Zona o de Operaciones) pasa a ver un dato nuevo, la política se actualiza en el mismo trabajo.
+
 ## C-REGALO-VENEZUELA · Toda ciudad de Venezuela nace con el regalo del conductor encendido (10 dic 2026, orden de Richard) — Venezuela · servidor
 
 - **Qué pidió.** «Todo conductor nuevo de toda Venezuela recibe 5 US$ hasta nuevo aviso», sin que nadie cree el regalo a mano en cada ciudad.
@@ -10846,3 +10847,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Excepción a C-REGALOS-TOPE-ZONA:** solo el conductor y solo Venezuela. Cliente y negocio siguen apagados; el aviso del 80 % sigue.
 - **Cómo se detiene.** `config.regalo_conductor_ve` = '0' (las ciudades nuevas dejan de nacer encendidas) y apagar en el panel las que ya están. Una fila apagada nunca se reenciende sola.
 - **Prueba.** `apps/servidor/src/regalosCiudadNueva.test.ts`.
+
+## C-CAMILA-CUENTA-ES-DE-TODOS · «¿cómo borro mi cuenta?» lleva a la guía de borrar la cuenta (11 dic 2026, tren 5) — todos los países · servidor (Camila)
+
+- **Qué se rompió:** al juntar el quinto tren (cinco guías nuevas de Docs), Camila contestaba «¿cómo borro mi cuenta?» con la guía de las fotos de la puerta. Las pruebas C-CAMILA-CONOCIMIENTO (`tono.test.ts`) y C-CAMILA-CORREO-HILO (`correoEntrante.test.ts`) se pusieron en rojo en la compuerta del empuje.
+- **Causa real:** el buscador (`buscarGuias`, `camila/buscadorDocs.ts`) multiplica por 1,25 las guías de la sección de quien pregunta (`ordering/` o `drivers/`). Las de `account/` no recibían ese empuje, aunque son de clientes y de conductores. La guía de las fotos tiene la pregunta «¿Qué pasa con mis fotos si borro mi cuenta?» y quedaba a una milésima de la de borrar la cuenta: cualquier guía nueva que cambiara la rareza de las palabras la ponía delante.
+- **Qué se hizo:** las guías `account/` reciben el mismo empuje que la sección de quien pregunta.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/camila` (489 en verde). En rojo comprobado: sin el cambio, «¿cómo borro mi cuenta?» → `ordering/door-photos`.
+- **Qué NO tocar:** no quitar `account/` del empuje; no «arreglarlo» cambiando el texto de la guía de las fotos.
