@@ -10,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { conFirmaDueno } from './firmaDueno';
 
 /**
  * C-CUPOS-REGALO-ZONA (6 dic 2026): los cupos de regalo de campaña de la ciudad elegida, dentro de
@@ -178,12 +179,17 @@ function UnCupo({
     if (!(monto > 0)) return setError(t.montoMal);
     if (!(personas > 0)) return setError(t.cupoMal);
     try {
-      await pedir('PUT', `/datos/admin/campana-cupos/${encodeURIComponent(zonaId)}/${tipo}`, {
-        monto,
-        cupo: personas,
-        vigenciaDias: Math.max(1, Math.round(Number(b.valores.vigenciaDias) || 30)),
-        encendido: b.valores.encendido,
-      });
+      await conFirmaDueno(
+        (motivo) =>
+          pedir('PUT', `/datos/admin/campana-cupos/${encodeURIComponent(zonaId)}/${tipo}`, {
+            motivo,
+            monto,
+            cupo: personas,
+            vigenciaDias: Math.max(1, Math.round(Number(b.valores.vigenciaDias) || 30)),
+            encendido: b.valores.encendido,
+          }),
+        idioma,
+      );
       await b.limpiar();
       alGuardar();
     } catch (x) {

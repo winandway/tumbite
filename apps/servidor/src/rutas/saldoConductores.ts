@@ -1,5 +1,12 @@
 import { gerentesDeVarios } from '../gerentesZona';
 import { Hono } from 'hono';
+import {
+  TOPE_REGALOS_ZONA,
+  anotarFirmaTope,
+  exigirFirmaTope,
+  programasDeRegalo,
+} from '../topeRegalosZona';
+import { esDueno } from '../accesoInterno';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -102,6 +109,8 @@ saldoConductores.put('/admin/regalo-conductor-nuevo/:zona', async (c) => {
         .max(VIGENCIA_REGALO_MAXIMA_DIAS)
         .nullable()
         .default(null),
+      // C-REGALOS-TOPE-ZONA: el motivo del dueño cuando el cambio pide su firma.
+      motivo: z.string().trim().max(300).nullable().optional(),
     }),
   );
   const ciudad = await base(c)
@@ -117,19 +126,64 @@ saldoConductores.put('/admin/regalo-conductor-nuevo/:zona', async (c) => {
     );
   if (d.presupuesto > topes.presupuestoRegaloNuevoMaximo)
     throw new ErrorDatos('Ese presupuesto pasa el máximo permitido de Divoox.', 'presupuesto', 400);
+  const db = base(c);
+  const { motivo, ...datos } = d;
+  const firma = await exigirFirmaTope(c.env, db, u, {
+    programa: 'conductor_nuevo',
+    zonaId: c.req.param('zona'),
+    motivo,
+    despues: {
+      activo: d.activo,
+      monto: d.monto,
+      presupuesto: d.presupuesto,
+      diario: d.topeDiario,
+      moneda: (ciudad?.moneda ?? 'USD').toUpperCase(),
+    },
+  });
+  const regalo = await guardarRegaloConductorNuevo(db, {
+    zonaId: c.req.param('zona'),
+    ...datos,
+    autorId: u.id,
+  });
+  await anotarFirmaTope(db, u.id, firma);
+  return c.json({ regalo });
+});
+
+/**
+ * C-REGALOS-TOPE-ZONA: qué programas de regalo hay encendidos en cada zona, con lo gastado, la suma de
+ * la zona frente al tope (100 USD, 25 USD al día) y si quien mira es el dueño (el único que firma).
+ * Solo lee.
+ */
+saldoConductores.get('/admin/regalos-zona', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  c.header('cache-control', 'private, no-store');
+  const [programas, zonas] = await Promise.all([
+    programasDeRegalo(db),
+    db
+      .prepare('SELECT id, nombre, pais, moneda FROM zonas LIMIT 500')
+      .all<{ id: string; nombre: string; pais: string; moneda: string | null }>()
+      .then((r) => r.results),
+  ]);
   return c.json({
-    regalo: await guardarRegaloConductorNuevo(base(c), {
-      zonaId: c.req.param('zona'),
-      ...d,
-      autorId: u.id,
-    }),
+    programas,
+    zonas,
+    tope: TOPE_REGALOS_ZONA,
+    dueno: esDueno(c.env, u.correo),
   });
 });
 
-/** El conductor pasa a su saldo, con un toque, lo que Divoox le debe por regalos de pasajeros. */
+/**
+ * El conductor pasa a su saldo, con un toque, lo que Divoox le debe por regalos de pasajeros.
+ * C-GANANCIAS-A-SALDO: `monto` (centavos) pasa solo esa parte; sin él, todo.
+ */
 saldoConductores.post('/repartidor/regalos/a-saldo', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await regalosASaldo(base(c), u.id));
+  const d = await leerCuerpo(
+    c,
+    z.object({ monto: z.number().int().min(1).max(100_000_000).optional() }),
+  );
+  return c.json(await regalosASaldo(base(c), u.id, d.monto));
 });
 
 // C-REGALO-COMERCIO-NUEVO: el regalo de bienvenida del negocio por ciudad (mismas reglas que el del
@@ -155,15 +209,35 @@ saldoConductores.put('/admin/regalo-comercio-nuevo/:zona', async (c) => {
         .max(VIGENCIA_REGALO_MAXIMA_DIAS)
         .nullable()
         .default(null),
+      // C-REGALOS-TOPE-ZONA: el motivo del dueño cuando el cambio pide su firma.
+      motivo: z.string().trim().max(300).nullable().optional(),
     }),
   );
-  return c.json({
-    regalo: await guardarRegaloComercio(base(c), {
-      zonaId: c.req.param('zona'),
-      ...d,
-      autorId: u.id,
-    }),
+  const db = base(c);
+  const { motivo, ...datos } = d;
+  const zonaCom = await db
+    .prepare('SELECT moneda FROM zonas WHERE id = ?')
+    .bind(c.req.param('zona'))
+    .first<{ moneda: string }>();
+  const firma = await exigirFirmaTope(c.env, db, u, {
+    programa: 'comercio_nuevo',
+    zonaId: c.req.param('zona'),
+    motivo,
+    despues: {
+      activo: d.activo,
+      monto: d.monto,
+      presupuesto: d.presupuesto,
+      diario: d.topeDiario,
+      moneda: (zonaCom?.moneda ?? 'USD').toUpperCase(),
+    },
   });
+  const regalo = await guardarRegaloComercio(db, {
+    zonaId: c.req.param('zona'),
+    ...datos,
+    autorId: u.id,
+  });
+  await anotarFirmaTope(db, u.id, firma);
+  return c.json({ regalo });
 });
 
 /**

@@ -19,7 +19,10 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // adelgazar: 26 capturas de public/flex son copias exactas de public/docs/flex-* (1,06 MB).
 // 7 dic 2026: hecho (C-PAQUETE-DIETA en Flex.tsx, FLEX_EN_DOCS); con las capturas del panel del Gerente
 // quedó en 46,5 MB.
-const TOPE_PUBLICO_MB = 47;
+// 8 dic 2026 (C-GERENTE-OPERACIONES): con las ocho capturas de «Agregar un Gerente de Operaciones»
+// (0,29 MB, ya a calidad 62) llega a 47,05 MB. Sube a 48: el paquete entero sigue muy por debajo del
+// límite de la plataforma (C-PAQUETE-TOPE). Lo próximo grande va al almacén.
+const TOPE_PUBLICO_MB = 48;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

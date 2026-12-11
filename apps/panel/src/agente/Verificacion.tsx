@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
-import { pedir } from '../panel/api';
+import { pedir } from './zonaPanel';
 import { CasillaFoto, FOTOS_REGISTRO, T_REGISTRAR } from '../panel/RegistrarConductor';
 import type { ZonaGerente } from './Equipo';
 import '../panel/registrarConductor.css';

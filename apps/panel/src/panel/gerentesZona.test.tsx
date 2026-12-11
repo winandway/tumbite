@@ -363,6 +363,25 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     expect(await within(tarjeta).findByText(/Esa zona ya tiene Gerente de Zona/)).toBeTruthy();
   });
 
+  it('C-GERENTE-DOS-ZONAS: «Agregar otra zona» elige la zona y llama a su ruta', async () => {
+    const llamadas = servidor({
+      'GET /datos/admin/gerentes-zona': () => [200, LISTA([G()])],
+      'POST /datos/admin/gerentes-zona/gz-1/zonas': () => [201, { gerente: G({ id: 'gz-9' }) }],
+    });
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const tarjeta = await screen.findByTestId('gerente-gz-1');
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Agregar otra zona' }));
+    expect(tarjeta.textContent).toContain('su propio equipo y su propio código');
+    await elegirCiudad('Ciudad Tres');
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Agregar la zona' }));
+    await waitFor(() =>
+      expect(llamadas.find((c) => c.ruta.endsWith('/gz-1/zonas'))?.cuerpo).toEqual({
+        zonaId: 'VE-EJ-TRES',
+      }),
+    );
+    expect(await within(tarjeta).findByText(/ya dirige también esa zona/)).toBeTruthy();
+  });
+
   it('en inglés dice Zone Manager y Zone Director', async () => {
     servidor({
       'GET /datos/admin/gerentes-zona': () => [200, LISTA([G({ cargo: 'director' })])],
@@ -479,6 +498,19 @@ describe('C-GERENTE-ZONA · el chulito azul, uno solo para todas las listas', ()
   it('el botón «Hacer Gerente de Zona» está en las dos fichas', () => {
     expect(fuente('SuperKycFicha.tsx')).toMatch(/<HacerGerente\b/);
     expect(fuente('SuperFichas.tsx')).toMatch(/<HacerGerente\b/);
+  });
+
+  // C-GERENTE-DESDE-CLIENTE (9 dic 2026, José en Valencia): una cuenta de cliente no tenía cómo
+  // nombrarse Gerente; el botón va también en la ficha de cliente.
+  it('el botón «Hacer Gerente de Zona» está en la ficha de cliente y en la de repartidor', () => {
+    const f = fuente('SuperFichas.tsx');
+    const cuerpo = (nombre: string) => {
+      const i = f.indexOf(`export function ${nombre}(`);
+      const j = f.indexOf('\nexport function ', i + 1);
+      return f.slice(i, j < 0 ? undefined : j);
+    };
+    expect(cuerpo('SuperCliente')).toMatch(/<HacerGerente\b[^>]*usuarioId=\{c\.id\}/);
+    expect(cuerpo('SuperRepartidor')).toMatch(/<HacerGerente\b/);
   });
 });
 

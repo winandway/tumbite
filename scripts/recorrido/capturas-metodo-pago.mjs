@@ -196,6 +196,11 @@ async function pantallaDePago(idioma, lugar, nombre, antes) {
   await c.getByTestId('moto-precio').waitFor({ timeout: 60_000 });
   // Algo de la pantalla (un aviso de arriba) puede quedar encima del botón: se toca el botón mismo.
   await c.getByTestId('pedir-boton').evaluate((b) => b.click());
+  // C-MOVER-RECOGIDA: antes de pagar se confirma el pin de la recogida en el mapa.
+  await c
+    .getByTestId('punto-exacto-confirmar')
+    .click({ timeout: 8_000 })
+    .catch(() => undefined);
   const pantalla = c.getByTestId('metodo-pago');
   await pantalla.waitFor({ timeout: 30_000 }).catch(async (x) => {
     await c.screenshot({

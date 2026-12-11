@@ -40,6 +40,19 @@ export const MOTO_PE = {
   vehiculoSinSaldo: 'zz-mtpe-vs',
 } as const;
 
+/**
+ * Divoox Carga en El Vigía (C-CARGA-PUNTA-A-PUNTA, 9 dic 2026): las mismas rutas para el guion
+ * scripts/staging/probar-carga-venezuela.mjs (pick-up y camión del mismo conductor), con sus cuentas
+ * fijas. El alta del conductor vuelve a empezar con un carro (no una moto).
+ */
+export const CARGA_VE = {
+  cliente: 'zz-cgve-c',
+  conductor: 'zz-cgve-k',
+  sinSaldo: 'zz-cgve-s',
+  equipo: 'zz-cgve-a',
+  vehiculoSinSaldo: 'zz-cgve-vs',
+} as const;
+
 type App = Hono<{ Bindings: Env; Variables: Variables }>;
 type Cuentas = { [K in keyof typeof MOTO_VE]: string };
 type PaisDePruebas = {
@@ -52,6 +65,8 @@ type PaisDePruebas = {
   placaSinSaldo: string;
   /** La comisión del país nace sin aprobar: el guion la necesita aprobada en la base de pruebas. */
   aprobarComision?: boolean;
+  /** El vehículo con que vuelve a empezar el alta (Moto: moto; Carga: carro). */
+  vehiculoTipo?: 'moto' | 'carro';
 };
 
 export function rutasMotoVenezuela(diagnostico: App) {
@@ -69,6 +84,14 @@ export function rutasMotoVenezuela(diagnostico: App) {
     zonaPorDefecto: CIUDAD_ICA.id,
     placaSinSaldo: 'ZZPE01',
     aprobarComision: true,
+  });
+  rutasMotoDePais(diagnostico, {
+    ruta: 'carga-ve',
+    pais: 'VE',
+    cuentas: CARGA_VE,
+    zonaPorDefecto: CIUDAD_PRUEBAS_VENEZUELA.id,
+    placaSinSaldo: 'ZZVE0002',
+    vehiculoTipo: 'carro',
   });
 }
 
@@ -183,11 +206,11 @@ function rutasMotoDePais(diagnostico: App, p: PaisDePruebas) {
       db
         .prepare(
           `INSERT INTO repartidor_datos (usuario_id, vehiculo_tipo, licencia_numero, licencia_vence, seguro_aseguradora, seguro_poliza, seguro_vence)
-           VALUES (?, 'moto', 'PRUEBA-0000', date('now', '+1 year'), 'Aseguradora de prueba', 'POLIZA-0000', date('now', '+1 year'))
-           ON CONFLICT(usuario_id) DO UPDATE SET vehiculo_tipo = 'moto', licencia_vence = excluded.licencia_vence,
+           VALUES (?, ?, 'PRUEBA-0000', date('now', '+1 year'), 'Aseguradora de prueba', 'POLIZA-0000', date('now', '+1 year'))
+           ON CONFLICT(usuario_id) DO UPDATE SET vehiculo_tipo = excluded.vehiculo_tipo, licencia_vence = excluded.licencia_vence,
              seguro_vence = excluded.seguro_vence`,
         )
-        .bind(conductor),
+        .bind(conductor, p.vehiculoTipo ?? 'moto'),
     ]);
     return c.json({ ok: true });
   });
@@ -281,6 +304,38 @@ function rutasMotoDePais(diagnostico: App, p: PaisDePruebas) {
         .bind(sinSaldo),
     ]);
     return c.json({ ok: true, punto: { lat: z.lat, lng: z.lng } });
+  });
+
+  /**
+   * El tiempo pasa: la asignación de un viaje del conductor de pruebas queda `segundos` atrás (para
+   * probar la cancelación tardía sin esperar diez minutos). Solo viajes de estas cuentas.
+   */
+  diagnostico.post(`/interno/diagnostico/${p.ruta}/pasar-tiempo`, async (c) => {
+    const cuerpo = (await c.req.json().catch(() => ({}))) as {
+      operacionId?: unknown;
+      segundos?: unknown;
+    };
+    const segundos = Number(cuerpo.segundos);
+    if (typeof cuerpo.operacionId !== 'string' || !(segundos > 0 && segundos <= 3600))
+      throw new ErrorDatos('Falta el viaje o los segundos (1 a 3600).', undefined, 422);
+    const r = await base(c)
+      .prepare(
+        `UPDATE viajes SET asignado_en = datetime(asignado_en, ?) WHERE operacion_id = ?
+           AND operacion_id IN (SELECT id FROM operaciones WHERE conductor_id = ?)`,
+      )
+      .bind(`-${Math.round(segundos)} seconds`, cuerpo.operacionId, CUENTAS.conductor)
+      .run();
+    if (!r.meta.changes)
+      throw new ErrorDatos('Ese viaje no es del conductor de pruebas.', undefined, 404);
+    // Cuántas cancelaciones ya cobró hoy: con el tope del día lleno, la siguiente no cobra.
+    const f = await base(c)
+      .prepare(
+        `SELECT COUNT(*) AS n FROM deudas_pasajero
+          WHERE conductor_id = ? AND creado_en >= date('now')`,
+      )
+      .bind(CUENTAS.conductor)
+      .first<{ n: number }>();
+    return c.json({ ok: true, cobradasHoy: Number(f?.n ?? 0) });
   });
 
   /** Fin de la vuelta: nadie queda conectado ni con sesión. El saldo, el libro y los viajes se quedan. */

@@ -26,6 +26,7 @@ import {
   asegurarResumenCatalogo,
 } from './resumenCatalogo';
 import { rehacerConductorDocumentos } from './esquemaPapeles';
+import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
 import { rehacerPoliticasFinancieras } from './esquemaPoliticas';
 import {
@@ -92,6 +93,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['ventas_saldo_agente', 'medio', "TEXT NOT NULL DEFAULT 'efectivo'"],
   ['agentes_ciudad', 'comision_bp', 'INTEGER'],
   ['agentes_ciudad', 'doble_firma_desde', 'INTEGER'],
+  // C-GERENTE-OPERACIONES (8 dic 2026): la sesión de un Gerente de Operaciones (sin valor = el Gerente).
+  ['agentes_sesiones', 'operador_id', 'TEXT'],
   // C-CARGAR-SALDO-GERENTE (8 dic 2026): la captura del pago y, si fue en bolívares, el monto y la tasa
   // del día con que se convirtió, en cada fondo anotado y en el que espera la segunda firma.
   ['agente_libro', 'captura', 'TEXT'],
@@ -1005,6 +1008,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerFlex),
         String(rehacerAprobacionesDinero),
         String(rehacerConductorDocumentos),
+        String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
         String(rehacerPoliticasFinancieras),
         DISPARADORES_HABILITACION,
@@ -1171,6 +1175,8 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   await rehacerAprobacionesDinero(db);
   // C-CARRO-PAPELES-PAIS: la licencia de conducir del Autodriver en los papeles del conductor.
   await rehacerConductorDocumentos(db);
+  // C-UBICACIONES-SIN-AUTOINCREMENTO: el búfer del GPS ya no escribe el contador interno en cada punto.
+  await rehacerUbicacionesRecientes(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).
   await rehacerCuentasCobro(db);
   // C-QUIEN-PAGA-SERVICIO: la regla de quién paga por servicio (clave primaria nueva).

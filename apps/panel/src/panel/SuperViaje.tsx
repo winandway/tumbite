@@ -103,6 +103,8 @@ const T = {
       emergencia: 'Emergencia',
       paquete_recogido: 'Paquete recogido',
       destino_cambiado: 'El pasajero cambió el destino',
+      recogida_cambiada: 'El pasajero movió el punto de recogida',
+      llamada: 'Llamada con número oculto',
       reclamo_abierto: 'Se abrió un reclamo',
       // C-UN-VIAJE-UN-CONDUCTOR: el aviso informativo al conductor a los 3 minutos sin ubicación.
       aviso_sigues_en_camino: 'Preguntamos al conductor si sigue en camino (sin ubicación)',
@@ -186,6 +188,8 @@ const T = {
       emergencia: 'Emergency',
       paquete_recogido: 'Package picked up',
       destino_cambiado: 'The rider changed the destination',
+      recogida_cambiada: 'The rider moved the pickup point',
+      llamada: 'Masked phone call',
       reclamo_abierto: 'A claim was opened',
       aviso_sigues_en_camino: 'We asked the driver if they’re still on the way (no location)',
     } as Record<string, string>,

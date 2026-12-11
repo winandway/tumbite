@@ -12,8 +12,15 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Posición en vivo fuera de la base (9 dic 2026, decisión de Gerencia: salida 1 del informe de escrituras) — todos los países · rama propia, después de lo de dinero de la fila de main
+
+- [ ] [para: investigador] REA y ficha: cómo guardan los grandes la posición en vivo del conductor (en memoria, no en la base) y cómo encaja con el Worker `tumbite-tiempo-real` que ya existe. Punto de partida: `docs/ESCRITURAS-BASE-2026-12-09.md`. El GPS escribió 46.905 filas el 8 dic (60 %); la meta es casi cero en la base sin empeorar las ofertas.
+- [ ] [para: desarrollador] Rama propia: la posición en vivo (búfer de dos minutos y ficha del conductor) vive en `tumbite-tiempo-real`. La base guarda solo lo del dinero y el historial (inicio y fin del viaje, kilómetros). Prueba en rojo que cuente las escrituras por punto, candado y vista previa. Antes de conectarlo a producción, comprobar la cuenta y el perímetro: hoy el Worker solo está conectado a staging. Subir el tope diario de la regla de costos solo como puente mientras tanto. La salida 2 (ficha menos seguido) NO va: daña el despacho.
+
 ## Radio de despacho por tiempo y pago de recogida larga (8 dic 2026, caso de Guayana) — todos los países
 
+- [ ] [para: tiendas-lanzamientos] C-MOVER-RECOGIDA en Divoox y Driver (mover la recogida, confirmar el pin antes de pagar, franja del conductor y «Llamar»): compilar las dos apps con el APTO del auditor; si hay una revisión en curso no se cancela (C-PLAY-NO-CANCELAR) y entra en la próxima.
+- [ ] [para: investigador] Voz con número oculto fuera de EE. UU. (Venezuela, Perú): proveedor y costo para encender «Llamar» en `PAISES_LLAMADA_OCULTA` (C-MOVER-RECOGIDA). Mientras, el chat del viaje.
 - [ ] [para: tiendas-lanzamientos] C-OFERTA-NO-DISPONIBLE en Driver (el aviso tocado dice «Este viaje ya no está disponible»): va en la próxima compilación de Driver, cuando Google apruebe la 0.1.96 (en revisión desde el 8 dic, C-PLAY-NO-CANCELAR). La campana ya lo dice desde el servidor sin compilar.
 - [ ] [para: investigador] REA y ficha: radio por servicio en minutos de manejo y «recogida larga» como Uber (`docs/investigaciones-rea/2026-12-08-radio-despacho-oferta.md`). Hoy: 15 km en línea recta para todo y la ida no se paga.
 

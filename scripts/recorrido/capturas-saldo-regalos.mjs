@@ -169,6 +169,11 @@ async function pantallaDePago(idioma) {
   await c.goto('/app/ride');
   await c.getByTestId('moto-precio').waitFor({ timeout: 60_000 });
   await c.getByTestId('pedir-boton').click();
+  // C-MOVER-RECOGIDA: antes de pagar se confirma el pin de la recogida en el mapa.
+  await c
+    .getByTestId('punto-exacto-confirmar')
+    .click({ timeout: 8_000 })
+    .catch(() => undefined);
   await c.getByTestId('metodo-pago').waitFor({ timeout: 30_000 });
   await c.getByTestId('pago-saldo-vence').waitFor({ timeout: 30_000 });
   await espera(900);

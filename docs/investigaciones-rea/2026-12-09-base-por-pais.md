@@ -441,17 +441,17 @@ principal).
 
 ### 7.8 Fases con fechas
 
-| Fase | Fechas        | Qué                                                                                                                                                                                   | Depende de                              |
-| ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| G    | 10–12 dic     | **GPS fuera de D1, primero.** La rama `fase-escrituras-gps` (una muestra por minuto) entra al tren; después la posición en vivo pasa al Worker de tiempo real                         | El tren; la sesión que la lleve         |
-| 0    | hecha (9 dic) | Enrutador por país, apagado (esta rama)                                                                                                                                               | —                                       |
-| 1    | 9 dic         | **Hecha el 9 dic.** Celda = estado (`celdaDeZona`), directorio central (`directorio_cuentas`), token `vemer.`, entrar sin sesión por el directorio, vista previa con las cinco celdas | —                                       |
-| 2    | 11–14 dic     | Cruce entre estados (§7.3), Gerente con dos estados y superadmin (§7.4), respaldo y salud por base (§7.5), cachés por celda                                                           | —                                       |
-| 3    | 14–16 dic     | Ensayo completo en `tumbite-pruebas`: migrar Mérida, verificar saldo por saldo, volver atrás                                                                                          | Las 5 bases de pruebas (para el 13 dic) |
-| 4a   | 16 dic        | Producción: Aragua y Carabobo (0 cuentas: no hay que mudar nada; las cuentas nuevas nacen allá)                                                                                       | Las 5 bases de producción (15 dic)      |
-| 4b   | 17 dic        | Producción: EE. UU. (61 cuentas)                                                                                                                                                      | 4a en verde                             |
-| 4c   | 18 dic        | Producción: Mérida (168 cuentas)                                                                                                                                                      | 4b en verde                             |
-| 4d   | 20 dic        | Producción: Bolívar (765 cuentas), en la hora de menos movimiento                                                                                                                     | 4c en verde                             |
+| Fase | Fechas        | Qué                                                                                                                                                                                              | Depende de                              |
+| ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| G    | 10–12 dic     | **GPS fuera de D1, primero.** Hecho en `fase-gps-libre` (C-GPS-LIBRE-SIN-MUESTRAS), ya en main: el conductor libre no guarda muestras; después la posición en vivo pasa al Worker de tiempo real | El tren; la sesión que la lleve         |
+| 0    | hecha (9 dic) | Enrutador por país, apagado (esta rama)                                                                                                                                                          | —                                       |
+| 1    | 9 dic         | **Hecha el 9 dic.** Celda = estado (`celdaDeZona`), directorio central (`directorio_cuentas`), token `vemer.`, entrar sin sesión por el directorio, vista previa con las cinco celdas            | —                                       |
+| 2    | 11–14 dic     | Cruce entre estados (§7.3), Gerente con dos estados y superadmin (§7.4), respaldo y salud por base (§7.5), cachés por celda                                                                      | —                                       |
+| 3    | 14–16 dic     | Ensayo completo en `tumbite-pruebas`: migrar Mérida, verificar saldo por saldo, volver atrás                                                                                                     | Las 5 bases de pruebas (para el 13 dic) |
+| 4a   | 16 dic        | Producción: Aragua y Carabobo (0 cuentas: no hay que mudar nada; las cuentas nuevas nacen allá)                                                                                                  | Las 5 bases de producción (15 dic)      |
+| 4b   | 17 dic        | Producción: EE. UU. (61 cuentas)                                                                                                                                                                 | 4a en verde                             |
+| 4c   | 18 dic        | Producción: Mérida (168 cuentas)                                                                                                                                                                 | 4b en verde                             |
+| 4d   | 20 dic        | Producción: Bolívar (765 cuentas), en la hora de menos movimiento                                                                                                                                | 4c en verde                             |
 
 Cada fase entra a main por el tren, nunca sola.
 

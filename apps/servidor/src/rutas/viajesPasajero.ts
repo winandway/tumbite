@@ -1,4 +1,5 @@
 import { entornoDeHost } from '@tumbite/compartido';
+import { cargoARevision, llegadaLejosSinPin, recogidaRealParaPasajero } from './pinMataMapa';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -37,6 +38,7 @@ import {
   type PaqueteEnvio,
   type PedidoCotizacion,
   telefonoCanonico,
+  TARIFA_CARGA_VENEZUELA,
   VALOR_MAXIMO_ENVIO_POR_DEFECTO,
   tarifaDeCategoria,
   categoriasOfrecidas,
@@ -114,6 +116,7 @@ import {
   COLUMNAS_REGALO_PASAJERO,
   type FilaRegaloPasajero,
   JOIN_REGALO_PASAJERO,
+  alerta,
   apartarRegalo,
   conRegalo,
   liberarRegalo,
@@ -122,6 +125,8 @@ import {
 } from '../regalosDivoox';
 import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 import { marcasVerificadoSql } from '../marcasVerificado';
+import { llamadaOcultaDisponible } from './llamadaViaje';
+import { recogidaParaPasajero } from './recogidaViaje';
 
 /**
  * Divoox Moto · Fase M1 (docs/PLAN-MOTO-PASAJEROS.md): la tarifa por ciudad que guarda el
@@ -1180,7 +1185,12 @@ viajesPasajero.post('/viajes', async (c) => {
   const tipo = esEnvio ? 'envio_paquete' : 'viaje_pasajero';
   if (esEnvio) {
     if (!d.paquete) throw new ErrorDatos('Cuéntanos qué envías y quién lo recibe.', 'paquete', 422);
-    const tope = tarifaDeCopia(cot.tarifa_json)?.valorMaximo ?? VALOR_MAXIMO_ENVIO_POR_DEFECTO;
+    // Una tarifa de Carga sin tope no cae en el de un paquete (100): un sofá ya lo pasa.
+    const tope =
+      tarifaDeCopia(cot.tarifa_json)?.valorMaximo ??
+      (cot.servicio_id === 'carga'
+        ? TARIFA_CARGA_VENEZUELA.valorMaximo
+        : VALOR_MAXIMO_ENVIO_POR_DEFECTO);
     if (d.paquete.valorDeclarado > tope)
       throw new ErrorDatos(
         'El valor de lo que envías pasa el máximo permitido en tu ciudad.',
@@ -1519,6 +1529,7 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   destino_lat: number;
   destino_lng: number;
   segundos_asignado: number | null;
+  segundos_esperando: number | null;
   total: number | null;
   moneda: string | null;
   tarifa_json: string | null;
@@ -1566,6 +1577,7 @@ async function viajeDelCliente(
       `SELECT o.id, o.servicio_id, v.estado, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.origen_direccion,
               v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(v.asignado_en)) * 86400 AS INTEGER) AS segundos_asignado,
+              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
               q.total, q.moneda, q.tarifa_json, q.multiplicador_pb,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
@@ -1689,10 +1701,24 @@ function viajePublico(f: FilaViajeCliente) {
     // C-PRECIO-ZONA: con precio de la zona no se cambian las paradas (la app no ofrece hacerlo).
     precioZona: f.precio_zona != null,
     estado: f.estado,
-    // El código solo lo ve el pasajero, y solo hasta que empieza el viaje.
+    // El código solo lo ve el pasajero, y solo hasta que empieza el viaje. C-PIN-MATA-MAPA: en un
+    // viaje de pasajeros lo ve SIEMPRE (también en las ciudades sin código): con él, el conductor
+    // empieza aunque no lo dejen entrar hasta el punto del mapa.
     pin:
-      f.pin_requerido && ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
+      (f.pin_requerido || !esServicioDeEnvio(f.servicio_id)) &&
+      ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
         ? f.pin_recogida
+        : null,
+    pinRequerido: Boolean(f.pin_requerido),
+    // C-LLEGUE-LEJOS: con el conductor en el punto, la cuenta regresiva de la espera gratis (como
+    // Uber y DiDi): cuánto lleva esperando, cuánto es gratis y cuánto cuesta cada minuto de más.
+    espera:
+      f.estado === 'conductor_llego' && t
+        ? {
+            segundos: Math.max(0, Number(f.segundos_esperando ?? 0)),
+            gratisS: t.esperaGratisS,
+            porMinuto: t.porMinutoEspera,
+          }
         : null,
     metodoPago: f.metodo_pago,
     // C-VIAJE-TERCERO: para quién es el viaje (el celular no se devuelve: solo si lo tiene).
@@ -1899,6 +1925,11 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         ...(await resumenChatViaje(db, f.id, u.id)),
         // C-SIN-CONDUCTORES-CERCA: a los 60 segundos sin que nadie reciba la oferta, se le dice.
         sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
+        // C-MOVER-RECOGIDA: si puede mover la recogida (y su círculo) y si hay «Llamar».
+        recogida: await recogidaParaPasajero(db, f.id),
+        llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
+        // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
+        recogidaReal: await recogidaRealParaPasajero(db, f.id),
       }
     : null;
   return c.json({
@@ -1936,6 +1967,10 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     ...(await resumenChatViaje(db, f.id, u.id)),
     // C-SIN-CONDUCTORES-CERCA: también aquí.
     sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
+    recogida: await recogidaParaPasajero(db, f.id),
+    llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
+    // C-PIN-MATA-MAPA: también aquí.
+    recogidaReal: await recogidaRealParaPasajero(db, f.id),
   };
   return c.json({
     viaje,
@@ -2054,6 +2089,10 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
       undefined,
       409,
     );
+  // C-LLEGUE-LEJOS: si el conductor marcó «Llegué» lejos del punto y el viaje no empezó con el PIN,
+  // el cargo no se cobra solo: queda en revisión del equipo (el pasajero no paga nada ahora).
+  const revision =
+    f.estado === 'conductor_llego' && cargo > 0 ? await llegadaLejosSinPin(db, id) : undefined;
   const ok = await cambiarEstadoViaje(db, {
     operacionId: id,
     desde: f.estado,
@@ -2079,6 +2118,22 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   await liberarRegalo(db, id, 'cancelado_por_pasajero');
   // C-SALDO-CLIENTE: el Saldo Divoox apartado vuelve entero a su cuenta.
   await liberarSaldoViaje(db, id, 'cancelado_por_pasajero');
+  if (revision) {
+    if (f.moneda) {
+      await cargoARevision(db, id, { motivo: 'cancelacion', monto: cargo, moneda: f.moneda });
+      await alerta(db, {
+        tipo: 'cargo_en_revision',
+        operacionId: id,
+        clienteId: u.id,
+        detalle: `Cancelado por el pasajero con «Llegué» marcado lejos${
+          revision.distanciaM != null ? ` (a ${revision.distanciaM} m)` : ''
+        }: el cargo de ${cargo} ${f.moneda} (centavos) no se cobró solo; queda en revisión.`,
+      }).catch((e: unknown) => console.error('viajes: alerta de cargo en revisión', id, e));
+    }
+    if (f.metodo_pago === 'tarjeta') await soltarCobroViaje(c.env, db, id, 0);
+    await avisarConductor(0);
+    return c.json({ ok: true, cargo: 0, cargoEnRevision: true });
+  }
   // C-VIAJE-TARJETA: con tarjeta, el cargo se cobra de la autorización (o se anula si no hay cargo).
   if (f.metodo_pago === 'tarjeta') {
     const cobrado = await soltarCobroViaje(c.env, db, id, cargo);

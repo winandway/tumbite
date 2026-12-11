@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
-import { MINUTOS_CONECTADO_SIN_UBICACION, desconectarSinUbicacion } from './conectadosReales';
+import {
+  MINUTOS_AVISO_SIN_SENAL,
+  MINUTOS_CONECTADO_SIN_UBICACION,
+  MINUTOS_PARA_RESPONDER,
+  desconectarSinUbicacion,
+} from './conectadosReales';
 
 /**
  * C-CONECTADO-REAL (6 dic 2026, Guayana: 8 de 10 «conectados» llevaban horas sin mandar ubicación)
@@ -32,11 +37,46 @@ const conectado = async (m: M, id: string) =>
       .first<{ conectado: number }>()
   )?.conectado;
 
-describe('C-CONECTADO-REAL: conectado es tener la marca Y ubicación reciente', () => {
-  it('quien lleva más de 5 minutos sin ubicación pasa solo a desconectado y recibe el aviso', async () => {
+const historial = async (m: M, id: string) =>
+  (
+    await m.DB.prepare(
+      'SELECT evento, motivo, origen, plataforma, version FROM historial_conexion WHERE conductor_id = ? ORDER BY id',
+    )
+      .bind(id)
+      .all<{
+        evento: string;
+        motivo: string;
+        origen: string;
+        plataforma: string | null;
+        version: string | null;
+      }>()
+  ).results;
+
+/** Lleva el reloj hacia atrás: el aviso se dio hace `minutos` minutos (y la ubicación, antes). */
+async function avisoHace(m: M, id: string, minutos: number) {
+  await m.DB.batch([
+    m.DB.prepare(
+      `UPDATE historial_conexion SET en = datetime('now', '-${minutos} minutes') WHERE conductor_id = ? AND evento = 'aviso_senal'`,
+    ).bind(id),
+    m.DB.prepare(
+      `UPDATE repartidores SET ubicacion_en = datetime('now', '-${minutos + MINUTOS_AVISO_SIN_SENAL} minutes') WHERE usuario_id = ?`,
+    ).bind(id),
+  ]);
+}
+
+describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado?» y solo después se desconecta', () => {
+  it('sale al mapa unos minutos (Jefferson, 9 dic): sigue conectado, sin aviso', async () => {
     const m = mundo();
-    const fantasma = await conductor(m, 60 * 20);
-    const justo = await conductor(m, MINUTOS_CONECTADO_SIN_UBICACION + 1);
+    const jefferson = await conductor(m, MINUTOS_CONECTADO_SIN_UBICACION + 2);
+    const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    expect(r).toEqual({ avisados: 0, desconectados: 0 });
+    expect(await conectado(m, jefferson)).toBe(1);
+    expect(await historial(m, jefferson)).toEqual([]);
+  });
+
+  it('con 10 minutos sin señal se le avisa al celular y SIGUE conectado', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
     const real = await conductor(m, 1);
     const ocupado = await conductor(m, 60);
     await m.DB.prepare(
@@ -46,27 +86,103 @@ describe('C-CONECTADO-REAL: conectado es tener la marca Y ubicación reciente', 
       .run();
 
     const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
-
-    expect(r.desconectados).toBe(2);
-    expect(await conectado(m, fantasma)).toBe(0);
-    expect(await conectado(m, justo)).toBe(0);
+    expect(r).toEqual({ avisados: 1, desconectados: 0 });
+    expect(await conectado(m, id)).toBe(1);
     expect(await conectado(m, real)).toBe(1);
     // Con un trabajo en curso no se le corta: la recuperación «sin señal» del servicio se encarga.
     expect(await conectado(m, ocupado)).toBe(1);
-
+    expect(await historial(m, ocupado)).toEqual([]);
     const aviso = await m.DB.prepare(
-      "SELECT titulo_es, cuerpo_es, titulo_en FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'desconectado_sin_ubicacion'",
+      "SELECT titulo_es, cuerpo_es, titulo_en FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'sigues_conectado'",
     )
-      .bind(fantasma)
+      .bind(id)
       .first<{ titulo_es: string; cuerpo_es: string; titulo_en: string }>();
+    expect(aviso?.titulo_es).toBe('¿Sigues conectado?');
+    expect(aviso?.titulo_en).toBe('Still online?');
+    expect((await historial(m, id)).map((h) => h.evento)).toEqual(['aviso_senal']);
+
+    // La vuelta siguiente no repite el aviso ni lo desconecta (todavía tiene tiempo para responder).
+    expect(await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).toEqual({
+      avisados: 0,
+      desconectados: 0,
+    });
+  });
+
+  it('si no responde, se desconecta con motivo, origen y versión de la app en el historial', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
+    await m.DB.prepare(
+      "INSERT INTO dispositivos (token, usuario_id, plataforma, app, version) VALUES ('t-1', ?, 'android', 'repartidor', '0.1.96')",
+    )
+      .bind(id)
+      .run();
+    await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    await avisoHace(m, id, MINUTOS_PARA_RESPONDER + 1);
+
+    const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    expect(r.desconectados).toBe(1);
+    expect(await conectado(m, id)).toBe(0);
+    expect(await historial(m, id)).toEqual([
+      {
+        evento: 'aviso_senal',
+        motivo: 'sin_senal',
+        origen: 'servidor',
+        plataforma: 'android',
+        version: '0.1.96',
+      },
+      {
+        evento: 'desconectado',
+        motivo: 'sin_senal',
+        origen: 'servidor',
+        plataforma: 'android',
+        version: '0.1.96',
+      },
+    ]);
+    const aviso = await m.DB.prepare(
+      "SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'desconectado_sin_ubicacion'",
+    )
+      .bind(id)
+      .first<{ titulo_es: string; cuerpo_es: string }>();
     expect(aviso?.titulo_es).toBe('Te desconectamos');
     expect(aviso?.cuerpo_es).toMatch(/Abre Divoox Driver y conéctate/);
-    expect(aviso?.titulo_en).toBe('You’re offline');
-
-    // Una segunda vuelta no hace nada (ni repite el aviso).
     expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).desconectados).toBe(0);
   });
 
+  it('si responde (llega una ubicación después del aviso), no se le desconecta', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
+    await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    await avisoHace(m, id, MINUTOS_PARA_RESPONDER + 1);
+    await m.DB.prepare(
+      "UPDATE repartidores SET ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(id)
+      .run();
+    expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).desconectados).toBe(0);
+    expect(await conectado(m, id)).toBe(1);
+  });
+});
+
+describe('C-HISTORIAL-DESCONEXIONES: ninguna desconexión queda sin fila', () => {
+  it('cualquier camino que desconecta deja su fila, aunque no diga el motivo', async () => {
+    const m = mundo();
+    const id = await conductor(m, 1);
+    await m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(id).run();
+    // Ya desconectado: una segunda escritura no suma otra fila.
+    await m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(id).run();
+    expect(await historial(m, id)).toEqual([
+      {
+        evento: 'desconectado',
+        motivo: 'sin_motivo',
+        origen: 'servidor',
+        plataforma: null,
+        version: null,
+      },
+    ]);
+  });
+});
+
+describe('C-CONECTADO-REAL: ningún despacho ofrece a quien no manda ubicación', () => {
   it('ningún despacho acepta una ubicación más vieja que la regla de conectado', () => {
     // Antes: comida y el conductor de confianza aceptaban 10 minutos, y se le ofrecía a un fantasma.
     const raiz = join(__dirname);

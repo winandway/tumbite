@@ -640,7 +640,13 @@ for (const idioma of ['es', 'en'] as const) {
       }
       await sp.setViewportSize({ width: 1280, height: 900 });
     }
-    await expect(sp.getByTestId('agente-historial').locator('tbody tr')).toHaveCount(3);
+    // C-GERENTE-OPERACIONES: el historial firmado también lista el saldo promocional que dio
+    // (C-PROMO-GERENTE), con quién lo hizo: venta, promocional, pago y fondo.
+    const filas = sp.getByTestId('agente-historial').locator('tbody tr');
+    await expect(filas).toHaveCount(4);
+    await expect(
+      filas.filter({ hasText: idioma === 'es' ? 'Saldo promocional' : 'Promotional balance' }),
+    ).toHaveCount(1);
 
     // ── Salir cierra de verdad la sesión del agente. ──
     await pa.getByRole('button', { name: idioma === 'es' ? 'Salir' : 'Sign out' }).click();

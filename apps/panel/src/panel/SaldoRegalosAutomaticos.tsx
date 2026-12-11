@@ -9,8 +9,10 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
+import { CorteBienvenida } from './CorteBienvenida';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
+import { conFirmaDueno } from './firmaDueno';
 
 /**
  * C-SALDO-BIENVENIDA y C-SALDO-FIDELIDAD (26 nov 2026, todos los países; Venezuela primero). El bloque
@@ -236,6 +238,7 @@ export function SaldoRegalosAutomaticos({ idioma }: { idioma: Idioma }) {
               setVuelta((n) => n + 1);
             }}
           />
+          <CorteBienvenida idioma={idioma} />
         </>
       )}
     </section>
@@ -282,20 +285,25 @@ function FormRegla({
     setError('');
     if (!v.zonaId) return setError(t.faltaCiudad);
     try {
-      await pedir('PUT', '/datos/admin/saldo-regalos/reglas', {
-        tipo,
-        zonaId: v.zonaId,
-        monto: aCentavos(v.monto),
-        vigenciaDias: Math.floor(Number(v.vigencia) || 30),
-        encendida: v.encendida === '1',
-        presupuesto: aCentavos(v.presupuesto),
-        ...(tipo === 'bienvenida'
-          ? { topeDiario: aCentavos(v.topeDiario) || null }
-          : {
-              cadaViajes: Math.floor(Number(v.cadaViajes) || 0) || null,
-              topePersonaMes: Math.floor(Number(v.topePersona) || 0) || null,
-            }),
-      });
+      await conFirmaDueno(
+        (motivo) =>
+          pedir('PUT', '/datos/admin/saldo-regalos/reglas', {
+            motivo,
+            tipo,
+            zonaId: v.zonaId,
+            monto: aCentavos(v.monto),
+            vigenciaDias: Math.floor(Number(v.vigencia) || 30),
+            encendida: v.encendida === '1',
+            presupuesto: aCentavos(v.presupuesto),
+            ...(tipo === 'bienvenida'
+              ? { topeDiario: aCentavos(v.topeDiario) || null }
+              : {
+                  cadaViajes: Math.floor(Number(v.cadaViajes) || 0) || null,
+                  topePersonaMes: Math.floor(Number(v.topePersona) || 0) || null,
+                }),
+          }),
+        idioma,
+      );
       await b.limpiar();
       alGuardar();
     } catch (x) {

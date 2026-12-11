@@ -34,6 +34,8 @@ const MAPA: [archivo: string, guia: string][] = [
   // C-SALDO-MASIVO y C-SALDO-BIENVENIDA
   ['SaldoCargaMasiva.tsx', 'customer-balance-bulk-gift'],
   ['SaldoRegalosAutomaticos.tsx', 'customer-balance-auto-gifts'],
+  // C-REGALOS-TOPE-ZONA
+  ['RegalosPorZona.tsx', 'zone-gift-limits'],
   ['RecargasRestaurantesAdmin.tsx', 'restaurant-balance-top-ups'],
   ['QuienPagaViajes.tsx', 'who-pays-ride-fee'],
   ['ComidaQuienPaga.tsx', 'food-who-pays-what'],

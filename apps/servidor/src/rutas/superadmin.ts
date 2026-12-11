@@ -1,3 +1,4 @@
+import { etiquetarDesconexion } from '../historialConexion';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { SQL_SIN_VERIFICAR } from '../verificarCelularEnlace';
 import { cargoDeUsuario, esGerenteSql } from '../gerentesZona';
@@ -1482,6 +1483,7 @@ superadmin.patch('/admin/usuarios/:id', async (c) => {
       : personas.flatMap((p) => [
           db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(p),
           db.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(p),
+          etiquetarDesconexion(db, p, 'cuenta_suspendida', 'equipo'),
           // La persona suspendida por fraude o seguridad pierde también sus restaurantes.
           ...(fraude ? sentenciasSuspenderNegociosDe(db, p) : []),
         ])),
