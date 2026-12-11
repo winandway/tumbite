@@ -927,7 +927,7 @@ export function Acceso({
         clave: 'final',
         casillas: ['invitacion'],
         titulo: tp.final,
-        ayuda: rolRegistro === 'restaurante' ? tp.finalComercio : tp.finalAyuda,
+        ayuda: tp.finalAyuda,
         contenido: (
           <>
             {campoInvitacion}
@@ -1064,7 +1064,6 @@ const TEXTOS_PASOS_REGISTRO = {
     claveAyuda: 'Al menos 8 caracteres. Toca el ojito para verla.',
     final: 'Último paso',
     finalAyuda: 'Si un amigo te invitó, escribe su código. Después revisas tus datos.',
-    finalComercio: 'Después revisas tus datos.',
   },
   en: {
     nombre: 'What’s your name?',
@@ -1078,6 +1077,5 @@ const TEXTOS_PASOS_REGISTRO = {
     claveAyuda: 'At least 8 characters. Tap the eye to see it.',
     final: 'Last step',
     finalAyuda: 'If a friend invited you, enter their code. Then you’ll review your details.',
-    finalComercio: 'Then you’ll review your details.',
   },
 };
