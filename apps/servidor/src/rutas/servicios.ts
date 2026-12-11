@@ -5,7 +5,7 @@ import {
   hayQuienLoTome,
 } from '../servicioSinOferta';
 import { avisarSiQuedoActivo } from '../activacion';
-import { ZONA_CONDUCTOR_SQL } from '../cuentaPais';
+import { ZONA_CONDUCTOR_SQL, admiteCiudadInicial } from '../cuentaPais';
 import { cuantosHay } from '../canarioLecturas';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import {
@@ -429,7 +429,8 @@ servicios.get('/servicios', async (c) => {
   }
   // Sin ubicación (la web sin permiso de GPS), la ciudad inicial: lo mismo que /datos/restaurantes,
   // así el inicio no marca «Pronto» a Comida mientras la lista de restaurantes sí carga.
-  if (!zona && lat == null && lng == null) {
+  // C-NUNCA-MIAMI-POR-DEFECTO: nunca a un pasajero de otro país (queda sin zona hasta su ubicación).
+  if (!zona && lat == null && lng == null && (await admiteCiudadInicial(db, u?.id))) {
     const f = await db
       .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
       .bind(ZONA_INICIAL)

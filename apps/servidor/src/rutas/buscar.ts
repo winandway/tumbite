@@ -8,6 +8,7 @@ import { ErrorDatos } from '../validar';
 import { minutosPausa } from '../pausa';
 import { aRestaurante, conCalificaciones, conHorarios } from './catalogo';
 import { ZONA_INICIAL, zonaPara } from './zonas';
+import { admiteCiudadInicial } from '../cuentaPais';
 import { enTrozos } from '../trozos';
 import { esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
 
@@ -60,7 +61,8 @@ buscar.get('/buscar', async (c) => {
     if (f) zona = f;
   }
   // Sin ubicación (la web sin permiso de GPS), la ciudad inicial, igual que /datos/restaurantes.
-  if (!zona && q.data.lat == null) {
+  // C-NUNCA-MIAMI-POR-DEFECTO: nunca a un pasajero de otro país.
+  if (!zona && q.data.lat == null && (await admiteCiudadInicial(db, u?.id))) {
     const f = await db
       .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
       .bind(ZONA_INICIAL)
