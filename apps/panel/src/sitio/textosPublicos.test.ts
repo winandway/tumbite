@@ -142,3 +142,45 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
     expect(JSON.stringify(DOCS)).toMatch(/Motodriver/);
   });
 });
+
+/**
+ * C-COMISION-10-13 (7 dic 2026, orden de Richard) — todos los países. La web y Docs dicen un solo
+ * modelo para los comercios (10 % los tres primeros meses, 13 % desde el cuarto, con 3 puntos para
+ * publicidad). Nada de los planes viejos, del 5 % de la recogida ni de «la mitad de comisión».
+ */
+describe('C-COMISION-10-13 · la comisión de los comercios en la web y Docs', () => {
+  const PLANES_VIEJOS =
+    /plan (Inicial|Crece|Élite)|Inicial, Crece|Starter plan|Starter, Growth|\b7[.,]5 ?%|\b12[.,]5 ?%|mitad de (la )?comisi|half the commission|5 ?% de comisión|5% commission/i;
+
+  it('ni la portada, ni «Cómo funciona», ni las guías nombran los planes viejos', () => {
+    expect(JSON.stringify(TEXTOS_SITIO)).not.toMatch(PLANES_VIEJOS);
+    expect(sinComentarios(comoFunciona)).not.toMatch(PLANES_VIEJOS);
+    for (const g of docs) expect(g.texto, g.id).not.toMatch(PLANES_VIEJOS);
+  });
+
+  it('la sección de comercios de la portada muestra el 10 %, el 13 % y la publicidad, en los dos idiomas', () => {
+    const es = JSON.stringify(TEXTOS_SITIO.es.restaurantes);
+    const en = JSON.stringify(TEXTOS_SITIO.en.restaurantes);
+    expect(es).toMatch(/10 %.*13 %.*publicidad.*prioridad.*banner/);
+    expect(en).toMatch(/10%.*13%.*advertising.*priority.*banner/);
+    expect(es).toMatch(/tres primeros meses/);
+    expect(en).toMatch(/first three months/);
+  });
+
+  it('«Cómo funciona» explica las dos etapas y la publicidad, y su ejemplo cuadra con el 10 %', () => {
+    const f = sinComentarios(comoFunciona);
+    expect(f).toMatch(/10 % tus tres primeros meses.*13 % desde el cuarto mes/);
+    expect(f).toMatch(/10% for your first three months.*13% from month four/);
+    expect(f).toMatch(
+      /se invierten completos en tres cosas para ti: publicidad.*prioridad en el posicionamiento.*banner de tu negocio/,
+    );
+    expect(f).toMatch(
+      /go entirely into three things for you: advertising.*priority placement.*banner for your business/,
+    );
+    // 30 de comida al 10 %: 27,00 al restaurante; 9,00 al repartidor; 3,98 a Divoox = 39,98.
+    expect(f).toContain("'27,00 USD'");
+    expect(f).toContain("'3,98 USD'");
+    expect(f).toContain("'$27.00'");
+    expect(f).toContain("'$3.98'");
+  });
+});

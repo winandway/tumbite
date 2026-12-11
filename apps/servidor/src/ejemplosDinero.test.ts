@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { calcularPedido } from '@tumbite/compartido';
+import { COMISION_RESTAURANTE_ARRANQUE_PB, calcularPedido } from '@tumbite/compartido';
 
 /**
  * Candado C-EJEMPLOS-AL-DIA (13 oct 2026, pedido de Richard: «actualizar toda la información que
@@ -15,12 +15,13 @@ const es = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 const en = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 describe('los ejemplos de dinero publicados están al día', () => {
-  it('«Cómo funciona»: pedido de 30 dólares, plan Inicial, 2 km, propina de 4', () => {
+  it('«Cómo funciona»: pedido de 30 dólares, primeros tres meses (10 %), 2 km, propina de 4', () => {
     const d = calcularPedido({
       lineas: [{ precioCentavos: 3000, cantidad: 1 }],
       plan: 'inicial',
       propina: 400,
       distanciaKm: 2,
+      comisionRestaurantePb: COMISION_RESTAURANTE_ARRANQUE_PB,
     });
     const pagina = leer('apps', 'panel', 'src', 'sitio', 'ComoFunciona.tsx');
     for (const monto of [
@@ -45,13 +46,14 @@ describe('los ejemplos de dinero publicados están al día', () => {
       plan: 'inicial',
       propina: 370,
       distanciaKm: 2,
+      comisionRestaurantePb: COMISION_RESTAURANTE_ARRANQUE_PB,
     });
     const guias = leer('apps', 'panel', 'src', 'sitio', 'docs', 'guias.ts');
     const punto = (c: number) => (c / 100).toFixed(2);
-    expect(guias).toContain(`el cliente pagó ${punto(d.totalCliente)} dólares`);
+    expect(guias).toContain(`el cliente paga ${punto(d.totalCliente)} dólares`);
     expect(guias).toContain(`envío ${punto(d.envio)}, servicio ${punto(d.servicio)}`);
-    expect(guias).toContain(`recibió ${punto(d.pagoRestaurante)}`);
-    expect(guias).toContain(`Divoox se quedó con ${punto(d.gananciaPlataforma)}`);
-    expect(guias).toContain(`the customer paid ${en(d.totalCliente)}`);
+    expect(guias).toContain(`recibe ${punto(d.pagoRestaurante)}`);
+    expect(guias).toContain(`Divoox se queda con ${punto(d.gananciaPlataforma)}`);
+    expect(guias).toContain(`the customer pays ${en(d.totalCliente)}`);
   });
 });

@@ -262,6 +262,7 @@ comidaQuienPaga.put(RUTA, async (c) => {
   }
 
   // Restaurante: se cierran desde ahora las políticas que rigen y, si hay comisión, nace la nueva.
+  // C-COMISION-ZONA-FIJA: solo las del país (sin ciudad); las de una zona (15 % fijo) no se tocan.
   const sentencias: D1PreparedStatement[] = [];
   let politicaNueva: string | null = null;
   if (d.restaurante) {
@@ -270,7 +271,7 @@ comidaQuienPaga.put(RUTA, async (c) => {
       .prepare(
         `SELECT id, vigente_desde FROM politicas_financieras
           WHERE servicio = 'food' AND tipo_cuenta = 'restaurante' AND pais = ? AND moneda = ? AND activa = 1
-            AND (vigente_hasta IS NULL OR vigente_hasta > ?)
+            AND ciudad IS NULL AND (vigente_hasta IS NULL OR vigente_hasta > ?)
           LIMIT 50`,
       )
       .bind(d.pais, cfg.moneda, ahora)

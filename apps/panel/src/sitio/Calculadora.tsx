@@ -1,18 +1,20 @@
 import { DesfileFlota } from './DesfileFlota';
 import { useEffect, useState } from 'react';
 import {
+  COMISION_RESTAURANTE_ARRANQUE_PB,
+  COMISION_RESTAURANTE_PB,
+  COMPETENCIA,
   CONFIG_DINERO_INICIAL,
+  type Centavos,
   type ConfigDinero,
   type Idioma,
-  type Plan,
   SERVICIO_DOORDASH_PCT,
   SUPUESTOS_MERCADO,
   ahorroCliente,
   almacenNavegador,
-  compararRestaurante,
   enIdioma,
   formatearDolares,
-  planesEquivalentes,
+  porcentajeDe,
   proyectarCiudad,
   proyectarRepartidor,
   useBorrador,
@@ -47,13 +49,14 @@ const T = {
     empezar: 'Empezar de nuevo',
     // Restaurante
     ventasMes: 'Tus ventas por apps de reparto al mes (dólares)',
-    plan: 'Plan de Divoox',
-    planes: { inicial: 'Inicial', crece: 'Crece', elite: 'Élite' },
     teQueda: 'Lo que te queda al mes',
-    conTumbite: 'Con Divoox',
+    conArranque: (p: string) => `Con Divoox, tus tres primeros meses (${p} %)`,
+    conTumbite: (p: string) => `Con Divoox, desde el cuarto mes (${p} %)`,
     masAlMes: (a: string, b: string) =>
-      `Con Divoox te quedan ${a} más al mes que con DoorDash y ${b} más que con Uber Eats.`,
+      `Aun desde el cuarto mes, con Divoox te quedan ${a} más al mes que con DoorDash y ${b} más que con Uber Eats.`,
     masAlAno: (a: string) => `En un año: ${a} más que con DoorDash.`,
+    publicidad: (p: string, v: string) =>
+      `Desde el cuarto mes, ${p} puntos de tu comisión (unos ${v} al mes con estas ventas) se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. Un solo modelo para todos, con todas las funciones incluidas.`,
     pedidosNuevos: 'Pedidos que Divoox te puede traer',
     pedidosNuevosAyuda:
       'Con el tamaño de tu ciudad, cuántos restaurantes hay en Divoox y qué parte del mercado logramos allí.',
@@ -108,7 +111,7 @@ const T = {
     // Fuentes
     fuentesTitulo: 'De dónde salen los números',
     fuentes: [
-      'Precios de Divoox: los de la app hoy (envío desde 3,99 dólares, servicio del 5 % con mínimo de 1,99, pago mínimo de 5 dólares por entrega al repartidor y comisión del 7,5 al 15 % al restaurante).',
+      'Precios de Divoox: los de la app hoy (envío desde 3,99 dólares, servicio del 5 % con mínimo de 1,99, pago mínimo de 5 dólares por entrega al repartidor y comisión al restaurante del 10 % los tres primeros meses desde su aprobación y del 13 % desde el cuarto mes, con 3 puntos para su publicidad, su prioridad en las listas y búsquedas de la app y un banner de su negocio).',
       'Comisiones de DoorDash y Uber Eats y la tarifa de servicio del 15 % de DoorDash: sus páginas oficiales, consultadas en octubre de 2026.',
       'Personas que piden por apps: encuesta de YouGov de enero de 2025 (28,2 % de los adultos de EE.UU. las usa al menos una vez por semana).',
       'Pedidos al mes y valor del pedido: informe anual 2025 de DoorDash (3.172 millones de pedidos, 56 millones de usuarios activos al mes, unos 32 dólares por pedido con tarifas y propina).',
@@ -131,13 +134,14 @@ const T = {
     recuperado: 'We restored the numbers you had.',
     empezar: 'Start over',
     ventasMes: 'Your monthly sales on delivery apps (dollars)',
-    plan: 'Divoox plan',
-    planes: { inicial: 'Starter', crece: 'Growth', elite: 'Elite' },
     teQueda: 'What you keep each month',
-    conTumbite: 'With Divoox',
+    conArranque: (p: string) => `With Divoox, your first three months (${p}%)`,
+    conTumbite: (p: string) => `With Divoox, from month four (${p}%)`,
     masAlMes: (a: string, b: string) =>
-      `With Divoox you keep ${a} more per month than with DoorDash and ${b} more than with Uber Eats.`,
+      `Even from month four, with Divoox you keep ${a} more per month than with DoorDash and ${b} more than with Uber Eats.`,
     masAlAno: (a: string) => `Over a year: ${a} more than with DoorDash.`,
+    publicidad: (p: string, v: string) =>
+      `From month four, ${p} points of your commission (about ${v} a month at these sales) are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. One model for everyone, with every feature included.`,
     pedidosNuevos: 'Orders Divoox can bring you',
     pedidosNuevosAyuda:
       'Based on your city’s size, how many restaurants are on Divoox, and the share of the market we reach there.',
@@ -185,7 +189,7 @@ const T = {
     pedidosUsuario: 'Orders per person per month',
     fuentesTitulo: 'Where the numbers come from',
     fuentes: [
-      'Divoox prices: the ones in the app today (delivery from $3.99, a 5% service fee with a $1.99 minimum, a $5 minimum per delivery for drivers, and a 7.5% to 15% commission for restaurants).',
+      'Divoox prices: the ones in the app today (delivery from $3.99, a 5% service fee with a $1.99 minimum, a $5 minimum per delivery for drivers, and a restaurant commission of 10% for the first three months after approval and 13% from month four, with 3 points for its advertising, priority placement in app lists and search, and a banner for its business).',
       'DoorDash and Uber Eats commissions and DoorDash’s 15% service fee: their official pages, checked in October 2026.',
       'People who order on apps: YouGov survey, January 2025 (28.2% of US adults use them at least once a week).',
       'Orders per month and order value: DoorDash 2025 annual report (3,172 million orders, 56 million monthly active users, about $32 per order with fees and tip).',
@@ -196,7 +200,6 @@ const T = {
 
 const INICIAL = {
   ventasMes: '10000',
-  plan: 'inicial',
   poblacion: '100000',
   restaurantes: '100',
   cuota: '5',
@@ -217,6 +220,8 @@ const num = (x: string) => {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 };
 const aCentavos = (x: string) => Math.round(num(x) * 100);
+/** C-COMISION-10-13: lo que le queda al comercio de sus ventas con una comisión dada (puntos base). */
+const queda = (ventas: Centavos, pb: number) => ventas - porcentajeDe(ventas, pb);
 
 export function Calculadora({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
@@ -252,8 +257,6 @@ export function Calculadora({ idioma }: { idioma: Idioma }) {
     new Intl.NumberFormat(idioma === 'en' ? 'en-US' : 'es-US', { maximumFractionDigits: 1 }).format(
       pb / 100,
     );
-  const nombrePlan = (p: Plan) =>
-    `${new Map(Object.entries(t.planes)).get(p) ?? p} (${pct(new Map(Object.entries(config.comisionPb)).get(p) ?? 0)} %)`;
   const n = (x: number) => new Intl.NumberFormat(idioma === 'en' ? 'en-US' : 'es-US').format(x);
   const campo = (
     clave: keyof typeof INICIAL,
@@ -270,7 +273,6 @@ export function Calculadora({ idioma }: { idioma: Idioma }) {
       />
     </label>
   );
-  const plan = (['inicial', 'crece', 'elite'].includes(v.plan) ? v.plan : 'inicial') as Plan;
   const ciudad = proyectarCiudad(
     {
       poblacion: num(v.poblacion),
@@ -279,7 +281,7 @@ export function Calculadora({ idioma }: { idioma: Idioma }) {
       usuariosAppsPct: num(v.usuariosPct),
       pedidosPorUsuarioMes: num(v.pedidosUsuario),
       ticket: aCentavos(v.ticket),
-      plan,
+      plan: 'inicial',
     },
     config,
   );
@@ -324,42 +326,45 @@ export function Calculadora({ idioma }: { idioma: Idioma }) {
         <section className="calc-panel" role="tabpanel" aria-label={nombrePestana(pestana)}>
           {pestana === 'restaurants' &&
             (() => {
-              const c = compararRestaurante(aCentavos(v.ventasMes), plan, config);
-              const eq = planesEquivalentes(plan);
+              // C-COMISION-10-13: un solo modelo para todos (10 % y luego 13 %), comparado con el plan
+              // más básico que publican DoorDash y Uber Eats.
+              const ventas = aCentavos(v.ventasMes);
+              const c = {
+                arranque: queda(ventas, COMISION_RESTAURANTE_ARRANQUE_PB),
+                tumbite: queda(ventas, COMISION_RESTAURANTE_PB),
+                doordash: queda(ventas, COMPETENCIA.doordash.pb.inicial),
+                ubereats: queda(ventas, COMPETENCIA.ubereats.pb.inicial),
+              };
+              const publicidadPb = COMISION_RESTAURANTE_PB - COMISION_RESTAURANTE_ARRANQUE_PB;
               const ventasExtra = ciudad.pedidosPorRestauranteMes * aCentavos(v.ticket);
               return (
                 <>
-                  <div className="calc-campos">
-                    {campo('ventasMes', t.ventasMes)}
-                    <label className="campo">
-                      <span>{t.plan}</span>
-                      <select value={plan} onChange={(e) => b.cambiar('plan', e.target.value)}>
-                        {(['inicial', 'crece', 'elite'] as const).map((p) => (
-                          <option key={p} value={p}>
-                            {nombrePlan(p)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
+                  <div className="calc-campos">{campo('ventasMes', t.ventasMes)}</div>
                   <h2>{t.teQueda}</h2>
                   <ul className="calc-lista">
                     <li className="propio">
-                      <span>{t.conTumbite}</span>
+                      <span>{t.conArranque(pct(COMISION_RESTAURANTE_ARRANQUE_PB))}</span>
+                      <strong>{$(c.arranque)}</strong>
+                    </li>
+                    <li className="propio">
+                      <span>{t.conTumbite(pct(COMISION_RESTAURANTE_PB))}</span>
                       <strong>{$(c.tumbite)}</strong>
                     </li>
                     <li>
-                      <span>DoorDash {eq.doordash}</span>
+                      <span>DoorDash {COMPETENCIA.doordash.planes.inicial}</span>
                       <strong>{$(c.doordash)}</strong>
                     </li>
                     <li>
-                      <span>Uber Eats {eq.ubereats}</span>
+                      <span>Uber Eats {COMPETENCIA.ubereats.planes.inicial}</span>
                       <strong>{$(c.ubereats)}</strong>
                     </li>
                   </ul>
                   <p className="calc-resultado">
                     {t.masAlMes($(c.tumbite - c.doordash), $(c.tumbite - c.ubereats))}{' '}
                     {t.masAlAno($((c.tumbite - c.doordash) * 12))}
+                  </p>
+                  <p className="calc-resultado">
+                    {t.publicidad(pct(publicidadPb), $(porcentajeDe(ventas, publicidadPb)))}
                   </p>
                   <h2>{t.pedidosNuevos}</h2>
                   <p>{t.pedidosNuevosAyuda}</p>

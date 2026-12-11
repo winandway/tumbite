@@ -39,8 +39,9 @@ const T = {
           alt: 'Pantalla real de la app Divoox Merchant con un pedido nuevo y el tiempo para aceptarlo',
           titulo: 'Si tienes un restaurante',
           puntos: [
-            'Pagas hasta la mitad de comisión que en otras plataformas: 7,5 %, 12,5 % o 15 % según tu plan.',
-            'Sin contratos de permanencia. Cada pedido trae el desglose exacto de lo que pagó el cliente y lo que recibes.',
+            'Comisión baja y clara, igual para todos: 10 % tus tres primeros meses para ayudarte a conseguir clientes, y 13 % desde el cuarto mes. Las grandes plataformas cobran del 15 al 30 %.',
+            'Esos 3 puntos de más se invierten completos en tres cosas para ti: publicidad que te trae más clientes, de más calidad, y muchas más ventas; prioridad en el posicionamiento dentro de la app, más arriba en las listas y en las búsquedas; y un banner de tu negocio en la app.',
+            'Todas las funciones incluidas y sin contratos de permanencia. Cada pedido trae el desglose exacto de lo que pagó el cliente y lo que recibes.',
             'Los pedidos llegan a una tablet con una alarma que suena hasta que alguien los acepta.',
             'Ves lo que te toca en cada pedido. Los pagos van por Stripe: tus datos bancarios nunca pasan por nosotros.',
             '¿Se acabó un plato de un pedido? Se lo preguntas al cliente desde la app y esperas su respuesta antes de marcarlo listo.',
@@ -66,9 +67,9 @@ const T = {
     dinero: {
       titulo: 'A dónde va cada dólar',
       texto:
-        'La transparencia es nuestra ventaja. Así se reparte un pedido típico de 30 dólares de comida en un restaurante del plan Inicial, a 2 km y con 4 dólares de propina. El cliente paga 39,98 USD: comida 30,00, envío 3,99, servicio 1,99 y propina 4,00.',
+        'La transparencia es nuestra ventaja. Así se reparte un pedido típico de 30 dólares de comida en un restaurante en sus tres primeros meses (10 % de comisión), a 2 km y con 4 dólares de propina. El cliente paga 39,98 USD: comida 30,00, envío 3,99, servicio 1,99 y propina 4,00.',
       filas: [
-        ['El restaurante recibe', 'la comida menos su comisión del 7,5 %', '27,75 USD'],
+        ['El restaurante recibe', 'la comida menos su comisión del 10 %', '27,00 USD'],
         [
           'El repartidor recibe',
           'su pago mínimo de 5 dólares más el 100 % de la propina',
@@ -77,10 +78,10 @@ const T = {
         [
           'Divoox recibe',
           'la comisión y el servicio, menos lo que completa al repartidor (de ahí paga la tarjeta)',
-          '3,23 USD',
+          '3,98 USD',
         ],
       ],
-      nota: 'Ejemplo con los valores de lanzamiento. Cada pedido muestra su propio desglose antes de pagar.',
+      nota: 'Desde el cuarto mes la comisión es del 13 %: el restaurante recibe 26,10 USD y los 0,90 USD de diferencia se invierten en publicidad para traerle más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de su negocio en la app. Cada pedido muestra su propio desglose antes de pagar.',
     },
     frio: {
       titulo: 'El arranque en frío, paso a paso',
@@ -118,7 +119,10 @@ const T = {
     distintos: {
       titulo: 'Lo que nos hace distintos',
       items: [
-        ['Comisiones justas', 'Hasta la mitad de lo que cobran las grandes plataformas.'],
+        [
+          'Comisión baja, con publicidad y prioridad incluidas',
+          '10 % los tres primeros meses y 13 % después, con 3 puntos que van a publicidad, prioridad en la app y un banner para el restaurante.',
+        ],
         ['El 100 % de la propina', 'Es del repartidor. Siempre.'],
         [
           'Fidelidad pagada por el restaurante',
@@ -136,7 +140,7 @@ const T = {
         ],
         [
           '¿Cuánto cobra Divoox a los restaurantes?',
-          'Según el plan: 7,5 %, 12,5 % o 15 % de comisión, sin contratos de permanencia.',
+          'Lo mismo a todos: 10 % de comisión los tres primeros meses desde que tu comercio queda aprobado y 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. El cambio es automático y no hay contratos de permanencia.',
         ],
         [
           '¿El repartidor se queda con la propina?',
@@ -183,8 +187,9 @@ const T = {
           alt: 'Real Divoox Merchant app screen with a new order and the time to accept it',
           titulo: 'If you own a restaurant',
           puntos: [
-            'Pay up to half the commission of other platforms: 7.5%, 12.5%, or 15% depending on your plan.',
-            'No long-term contracts. Every order shows exactly what the customer paid and what you receive.',
+            'A low, clear commission, the same for everyone: 10% for your first three months to help you build your customer base, and 13% from month four. The big platforms charge 15% to 30%.',
+            'Those extra 3 points go entirely into three things for you: advertising that brings you more customers, better customers, and a lot more sales; priority placement in the app, higher in lists and search results; and a banner for your business in the app.',
+            'Every feature included and no long-term contracts. Every order shows exactly what the customer paid and what you receive.',
             'Orders arrive on a tablet with an alarm that keeps ringing until someone accepts.',
             'See what you’re owed on every order. Payments go through Stripe: your bank details never go through us.',
             'Out of an item in an order? Ask the customer from the app and wait for their answer before marking it ready.',
@@ -210,17 +215,17 @@ const T = {
     dinero: {
       titulo: 'Where every dollar goes',
       texto:
-        'Transparency is our edge. Here’s how a typical $30 food order from a Starter-plan restaurant, 2 km away with a $4 tip, is split. The customer pays $39.98: food $30.00, delivery $3.99, service $1.99, and a $4.00 tip.',
+        'Transparency is our edge. Here’s how a typical $30 food order from a restaurant in its first three months (10% commission), 2 km away with a $4 tip, is split. The customer pays $39.98: food $30.00, delivery $3.99, service $1.99, and a $4.00 tip.',
       filas: [
-        ['The restaurant gets', 'the food minus its 7.5% commission', '$27.75'],
+        ['The restaurant gets', 'the food minus its 10% commission', '$27.00'],
         ['The driver gets', 'their $5 minimum pay plus 100% of the tip', '$9.00'],
         [
           'Divoox gets',
           'the commission and service fee, minus what it adds to the driver’s pay (card processing comes out of this)',
-          '$3.23',
+          '$3.98',
         ],
       ],
-      nota: 'Example with launch values. Every order shows its own breakdown before you pay.',
+      nota: 'From month four the commission is 13%: the restaurant gets $26.10, and the $0.90 difference is invested in advertising to bring it more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for its business in the app. Every order shows its own breakdown before you pay.',
     },
     frio: {
       titulo: 'The cold start, step by step',
@@ -258,7 +263,10 @@ const T = {
     distintos: {
       titulo: 'What makes us different',
       items: [
-        ['Fair commissions', 'Up to half of what the big platforms charge.'],
+        [
+          'Low commission, advertising and priority included',
+          '10% for the first three months and 13% after that, with 3 points invested in advertising, priority placement, and an in-app banner for the restaurant.',
+        ],
         ['100% of the tip', 'It belongs to the driver. Always.'],
         [
           'Loyalty funded by the restaurant',
@@ -276,7 +284,7 @@ const T = {
         ],
         [
           'How much does Divoox charge restaurants?',
-          'Depending on the plan: 7.5%, 12.5%, or 15% commission, with no long-term contracts.',
+          'The same for everyone: a 10% commission for the first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The change is automatic, with no long-term contracts.',
         ],
         [
           'Does the driver keep the tip?',

@@ -620,6 +620,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'fin_lng', 'REAL'],
   ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
   ['viajes', 'fin_fuera_destino', 'TEXT'],
+  // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
+  // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
+  ['restaurantes', 'aprobado_en', 'TEXT'],
 ];
 
 /**

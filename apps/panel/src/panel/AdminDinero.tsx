@@ -27,6 +27,8 @@ const T = {
     ayuda:
       'Estos valores mandan sobre todos los pedidos nuevos. Los porcentajes van en %, los montos en dólares.',
     comision: 'Comisión al restaurante',
+    comisionAutomatica:
+      'Automática para todos los comercios: 10 % sus tres primeros meses desde la aprobación y 13 % después. El 3 % adicional paga su publicidad, su prioridad en la app y su banner.',
     inicial: 'Plan Inicial',
     crece: 'Plan Crece',
     elite: 'Plan Élite',
@@ -63,6 +65,8 @@ const T = {
     titulo: 'Money',
     ayuda: 'These values apply to every new order. Percentages in %, amounts in dollars.',
     comision: 'Restaurant commission',
+    comisionAutomatica:
+      'Automatic for every merchant: 10% for their first three months after approval and 13% after that. The extra 3% pays for their advertising, their priority in the app, and their banner.',
     inicial: 'Starter plan',
     crece: 'Growth plan',
     elite: 'Elite plan',
@@ -249,9 +253,10 @@ export function AdminDinero({ usuario, idioma }: { usuario: Usuario; idioma: Idi
       <form onSubmit={guardar} className="dinero">
         <fieldset>
           <legend>{t.comision}</legend>
-          {campo('inicial', t.inicial, '%')}
-          {campo('crece', t.crece, '%')}
-          {campo('elite', t.elite, '%')}
+          {/* C-COMISION-10-13: la pone el sistema solo; ya no se edita por plan. */}
+          <p className="ayuda" data-testid="comision-automatica">
+            {t.comisionAutomatica}
+          </p>
         </fieldset>
         <fieldset>
           <legend>{t.envio}</legend>

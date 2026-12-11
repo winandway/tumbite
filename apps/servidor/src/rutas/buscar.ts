@@ -1,3 +1,4 @@
+import { conPrioridad, idsConPublicidad } from '../prioridadComercio';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { ETIQUETAS_DIETA, leerEtiquetasDieta, normalizar } from '@tumbite/compartido';
@@ -85,9 +86,13 @@ buscar.get('/buscar', async (c) => {
   const porId = new Map(todos.map((r) => [r.id, r]));
   const abiertoPrimero = (a: { abiertoAhora?: boolean }, b: { abiertoAhora?: boolean }) =>
     Number(Boolean(b.abiertoAhora)) - Number(Boolean(a.abiertoAhora));
-  let restaurantes = todos
-    .filter((r) => dieta || normalizar(`${r.nombre} ${r.categoria}`).includes(texto))
-    .sort(abiertoPrimero);
+  // C-COMISION-10-13: dentro de los abiertos, primero los comercios en su etapa del 13 %.
+  let restaurantes = conPrioridad(
+    todos
+      .filter((r) => dieta || normalizar(`${r.nombre} ${r.categoria}`).includes(texto))
+      .sort(abiertoPrimero),
+    idsConPublicidad(filas),
+  );
 
   let platos: {
     id: string;

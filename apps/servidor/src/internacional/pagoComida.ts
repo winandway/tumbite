@@ -1,3 +1,4 @@
+import { comisionDelComercio } from '../comisionComercio';
 import {
   type ReglaComision,
   calcularComision,
@@ -260,7 +261,7 @@ export async function exigirCuentaRestaurante(db: D1Database, rid: string, pais:
  */
 export async function comisionRestauranteDe(
   db: D1Database,
-  c: { pais: string; moneda: string; comida: number },
+  c: { pais: string; moneda: string; comida: number; rid?: string },
 ): Promise<number> {
   return comisionConRegla(await reglaComisionRestaurante(db, c), c.comida);
 }
@@ -274,15 +275,34 @@ export type ComisionCongelada = { regla: ReglaComision; descuentoPb: number } | 
 
 export async function reglaComisionRestaurante(
   db: D1Database,
-  c: { pais: string; moneda: string },
+  c: { pais: string; moneda: string; rid?: string },
 ): Promise<ComisionCongelada> {
+  // C-COMISION-ZONA-FIJA: la zona del comercio, para que una política de su zona (15 % fijo en El
+  // Vigía, Aragua y Carabobo) gane a la del país.
+  const zona = c.rid
+    ? ((
+        await db
+          .prepare('SELECT zona_id FROM restaurantes WHERE id = ?')
+          .bind(c.rid)
+          .first<{ zona_id: string | null }>()
+      )?.zona_id ?? null)
+    : null;
   const pol = await politicaVigente(db, {
     servicio: 'food',
     tipoCuenta: 'restaurante',
     pais: c.pais,
+    ciudad: zona,
     moneda: c.moneda,
   });
   if (!pol || pol.modalidad !== 'prepago') return null;
+  // C-COMISION-10-13: con el cobro encendido (porcentaje mayor que cero), el porcentaje lo decide el
+  // tiempo del comercio con Divoox: 10 % sus tres primeros meses y 13 % después. La palanca del
+  // país solo enciende o apaga el cobro del saldo prepago (en 0 % sigue gratis).
+  if (c.rid && pol.regla.tipo === 'porcentaje' && pol.regla.pb > 0)
+    return {
+      regla: { ...pol.regla, pb: (await comisionDelComercio(db, c.rid)).pb },
+      descuentoPb: pol.descuentoPb,
+    };
   return { regla: pol.regla, descuentoPb: pol.descuentoPb };
 }
 
@@ -325,7 +345,7 @@ export async function exigirSaldoRestaurante(
   db: D1Database,
   p: { rid: string; pais: string; moneda: string; comida: number },
 ): Promise<ComisionCongelada> {
-  const regla = await reglaComisionRestaurante(db, p);
+  const regla = await reglaComisionRestaurante(db, { ...p, rid: p.rid });
   const comision = comisionConRegla(regla, p.comida);
   if (comision <= 0) return regla;
   if ((await saldoRestaurante(db, p.rid, p.pais, p.moneda)) >= comision) return regla;

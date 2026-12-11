@@ -67,6 +67,7 @@ export async function resumenSaldoRestaurante(db: D1Database, rid: string, idiom
   const disponible = await saldoRestaurante(db, rid, r.pais, r.moneda);
   // La comisión de un pedido típico de 10 (unidad mayor) para decir si alcanza.
   const comisionTipica = await comisionRestauranteDe(db, {
+    rid,
     pais: r.pais,
     moneda: r.moneda,
     comida: 1000,

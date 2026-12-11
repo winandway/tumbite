@@ -200,7 +200,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "geohash",
     "categorias_orden",
     "creado_en",
-    "tipo_comercio"
+    "tipo_comercio",
+    "aprobado_en"
   ],
   "revision_comercios": [
     "restaurante_id",

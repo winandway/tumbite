@@ -29,13 +29,8 @@ const MONTOS_TARIFA = [
   'cargoPedidoPequeno',
   'pagoMinimoRepartidor',
 ] as const;
-const PORCENTAJES = [
-  'comision.inicial',
-  'comision.crece',
-  'comision.elite',
-  'servicioPb',
-  'impuestoPb',
-] as const;
+// C-COMISION-10-13: la comisión al comercio ya no se fija por país ni por plan (la pone el sistema).
+const PORCENTAJES = ['servicioPb', 'impuestoPb'] as const;
 const TOPES = [
   'bonoOfertaAbierta',
   'opcionPrecioMax',
@@ -201,11 +196,8 @@ export function TarifasTopesPais({
         envioKmIncluidos: km,
         servicioPb: de(pcts, 'servicioPb'),
         impuestoPb: de(pcts, 'impuestoPb'),
-        comisionPb: {
-          inicial: de(pcts, 'comision.inicial') as number,
-          crece: de(pcts, 'comision.crece') as number,
-          elite: de(pcts, 'comision.elite') as number,
-        },
+        // C-COMISION-10-13: se conserva lo guardado (ya no decide ningún cobro).
+        comisionPb: tarifas?.comisionPb ?? { inicial: 1000, crece: 1000, elite: 1000 },
       };
     if (llenos(tps)) cambios.topes = tps as TopesPais;
     try {

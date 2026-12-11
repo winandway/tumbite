@@ -1,3 +1,5 @@
+import { conPrioridad, idsConPublicidad } from '../prioridadComercio';
+import { comisionesFijasPorZona, fijaDeZona } from '../comisionComercio';
 import { avisarComidaAbierta } from '../servicioSinOferta';
 import { SQL_COMERCIO_PARA_PERSONA, revisarComercio } from '../revisorComercios';
 import { darRegaloComercioNuevo } from '../regaloComercio';
@@ -37,6 +39,8 @@ import {
   paisDelCodigoZona,
   contarMasPedidos,
   resumenGusto,
+  comisionRestaurante,
+  inicioComisionRestaurante,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
@@ -450,6 +454,8 @@ catalogo.get('/restaurantes', async (c) => {
           (a.distanciaKm ?? 999) - (b.distanciaKm ?? 999),
       );
   }
+  // C-COMISION-10-13: los comercios en su etapa del 13 % suben solos (prioridad pagada con ese 3 %).
+  lista = conPrioridad(lista, idsConPublicidad(filas));
   // C-ANUNCIOS: hasta dos patrocinados primero, con su etiqueta (apagado con precio en cero).
   const conAnuncios = await conPatrocinados(db, lista);
   const vista = limite ? conAnuncios.slice(desde, desde + limite) : conAnuncios;
@@ -1279,6 +1285,8 @@ catalogo.get('/admin/restaurantes', async (c) => {
     )
     .bind(...valores)
     .all<FilaRest>();
+  // C-COMISION-ZONA-FIJA: las zonas con comisión fija (15 % en El Vigía, Aragua y Carabobo).
+  const fijas = await comisionesFijasPorZona(base(c));
   return c.json({
     restaurantes: results.map((f) => ({
       ...aRestaurante(f),
@@ -1286,6 +1294,15 @@ catalogo.get('/admin/restaurantes', async (c) => {
       duenoNombre: String(f.dueno_nombre),
       duenoId: String((f as FilaRest & { dueno_usuario?: string }).dueno_usuario ?? ''),
       esPrueba: Number((f as FilaRest & { dueno_prueba?: number }).dueno_prueba) === 1,
+      // C-COMISION-10-13: la comisión que el sistema le aplica hoy (10 % o 13 %) y cuándo cambia.
+      comision: comisionRestaurante(
+        inicioComisionRestaurante(
+          (f.aprobado_en as string | null) ?? null,
+          (f.creado_en as string | null) ?? null,
+        ),
+        undefined,
+        fijaDeZona(fijas, f.zona_id),
+      ),
       // C-COMERCIOS-REVISOR: lo que dijo el revisor automático (solo de los que están en revisión).
       revision:
         f.estado === 'pendiente'
@@ -1333,7 +1350,11 @@ catalogo.patch('/admin/restaurantes/:id', async (c) => {
   const estado = d.estado ?? f.estado;
   const abierto = estado === 'aprobado' ? Number(f.abierto) : 0;
   await db
-    .prepare('UPDATE restaurantes SET estado=?, plan=?, abierto=? WHERE id=?')
+    .prepare(
+      `UPDATE restaurantes SET estado=?1, plan=?2, abierto=?3,
+         aprobado_en = CASE WHEN ?1 = 'aprobado' THEN COALESCE(aprobado_en, datetime('now')) ELSE aprobado_en END
+       WHERE id=?4`,
+    )
     .bind(estado, d.plan ?? f.plan, abierto, f.id)
     .run();
   // C-SERVICIO-SIN-OFERTA: el primer restaurante aprobado de la zona trae Comida a Driver (aparece

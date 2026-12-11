@@ -8,6 +8,7 @@ export * from './borrador';
 export * from './formularioPorPasos';
 export * from './catalogo';
 export * from './bolsillos';
+export * from './comisionRestaurante';
 export * from './niveles';
 export * from './geohash';
 export * from './espera';
