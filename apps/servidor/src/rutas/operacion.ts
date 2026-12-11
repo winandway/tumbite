@@ -4023,6 +4023,28 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await (await import('../robotIdentidad')).correrRobotIdentidad(env, db);
     },
   },
+  // C-KYC-AUTO: la licencia y el seguro avisan antes de vencer (30 y 7 días) y quien empezó y no envió
+  // nada recibe su recordatorio (día 1 y día 3). Sin nada que avisar, solo leen. Cada aviso de
+  // vencimiento son dos escrituras (su marca y el aviso guardado), 50 por vuelta; cada recordatorio,
+  // una fila por canal y su hilo de soporte, 15 por vuelta.
+  {
+    nombre: 'kyc_vencimientos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 150,
+    correr: async (env, db) => {
+      await (await import('../kycAvisos')).avisarVencimientos(env, db);
+    },
+  },
+  {
+    nombre: 'kyc_recordatorios',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 90,
+    correr: async (env, db) => {
+      await (await import('../kycAvisos')).recordarSinEnviar(env, db);
+    },
+  },
   {
     nombre: 'regalos_atrasados',
     critica: false,

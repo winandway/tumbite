@@ -5,7 +5,7 @@
 //   ~/Divoox-privado/ayuda-interna/capturas/robot-regalo-lote-<es|en>.webp
 //   ~/Divoox-privado/ayuda-interna/capturas/robot-embudo-tiempos-<es|en>.webp
 // Antes: npm run build -w @tumbite/panel
-// Uso: node scripts/recorrido/capturas-robot-regalos.mjs
+// Uso: node scripts/recorrido/capturas-robot-regalos.mjs   (SOLO=config: solo la tarjeta de Configuración)
 /* global window */
 /* eslint-disable security/detect-non-literal-fs-filename -- guion local: carpetas fijas */
 import { execFileSync } from 'node:child_process';
@@ -96,9 +96,33 @@ function datos(idioma, ruta, metodo) {
   if (ruta.startsWith('/datos/admin/panico')) return { cantidad: 0, ultimo: null };
   if (ruta.startsWith('/datos/admin/robot-identidad'))
     return {
-      config: { activo: true, topeHora: 20, muestraDia: 5 },
+      // C-KYC-AUTO: el interruptor por país y por ciudad, los topes y lo que hace sola. Cada idioma
+      // con su país de ejemplo (C-CAPTURAS-POR-IDIOMA).
+      config: {
+        activo: true,
+        topeHora: 20,
+        topeDia: 100,
+        muestraDia: 5,
+        paises: es ? { VE: true, CO: false } : { US: true, CA: false },
+        zonas: {},
+        vehiculo: true,
+        pedirFotos: true,
+        avisosVencimiento: true,
+        recordatorios: true,
+      },
+      zonas: es
+        ? [
+            { id: 'XX-EJ-CIUDAD', nombre: 'Ciudad de ejemplo', pais: 'VE' },
+            { id: 'XX-EJ-OTRA', nombre: 'Otra ciudad de ejemplo', pais: 'CO' },
+          ]
+        : [
+            { id: 'XX-EJ-CIUDAD', nombre: 'Sample city', pais: 'US' },
+            { id: 'XX-EJ-OTRA', nombre: 'Another sample city', pais: 'CA' },
+          ],
+      ia: 'ok',
       aprobadas24h: 12,
       aprobadasUltimaHora: 3,
+      pedidas24h: 4,
       muestra: [
         {
           id: 'a',
@@ -249,9 +273,19 @@ try {
     await p.goto(`${ORIGEN}${BASE}/verifications/settings`);
     await p.getByTestId('robot-identidad').waitFor();
     await p.getByTestId('robot-muestra').waitFor();
+    // La tarjeta es más alta que la pantalla: se agranda para que la barra fija no tape el título.
+    const antes = p.viewportSize();
+    await p.setViewportSize({ width: antes?.width ?? 1280, height: 1700 });
+    await p.evaluate(() => window.scrollTo(0, 0));
     let png = join(ORIGINALES_PRIVADAS, `robot-identidad-config-${idioma}.png`);
     await p.getByTestId('robot-identidad').screenshot({ path: png });
     webp(png, `robot-identidad-config-${idioma}`);
+    if (antes) await p.setViewportSize(antes);
+    // SOLO=config rehace nada más la tarjeta de Configuración (C-KYC-AUTO, 11 dic 2026).
+    if (process.env.SOLO === 'config') {
+      await ctx.close();
+      continue;
+    }
 
     // 2. «Aprobada por el robot» en la pestaña Aprobadas.
     await p.goto(`${ORIGEN}${BASE}/verifications`);

@@ -6449,6 +6449,32 @@ CREATE INDEX IF NOT EXISTS whatsapp_entrantes_numero ON whatsapp_entrantes(numer
 -- La limpieza de lo de más de 7 días y el tope general sin huella van por fecha.
 CREATE INDEX IF NOT EXISTS whatsapp_entrantes_dia ON whatsapp_entrantes(creado_en);
 
+-- C-KYC-AUTO (11 dic 2026): lo que decidió sola la verificación automática de conductores. Una fila
+-- por conductor al que le aprobó algo («aprobo»: qué documentos, en `detalle`) y una por cada foto
+-- mala que le pidió otra vez («pidio»: el documento en `clave`, el motivo en `detalle`). De aquí salen
+-- los topes por hora y por día, la muestra del panel y la regla de «se pide sola una sola vez».
+-- Sin REFERENCES a propósito (C-LECTURAS-VUELTA-RUTAS).
+CREATE TABLE IF NOT EXISTS kyc_auto_decisiones (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  que TEXT NOT NULL CHECK (que IN ('aprobo', 'pidio')),
+  clave TEXT NOT NULL DEFAULT '',
+  detalle TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_dia ON kyc_auto_decisiones(que, creado_en);
+CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_conductor ON kyc_auto_decisiones(conductor_id, que);
+
+-- C-KYC-AUTO: el aviso de que la licencia o el seguro están por vencer (30 y 7 días antes). Uno solo
+-- por documento y por plazo. Sin REFERENCES a propósito.
+CREATE TABLE IF NOT EXISTS avisos_vencimiento (
+  documento_id TEXT NOT NULL,
+  dias INTEGER NOT NULL,
+  conductor_id TEXT NOT NULL,
+  enviado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (documento_id, dias)
+);
+
 -- Quien pidió no recibir más recordatorios de su registro (enlace al pie del correo).
 CREATE TABLE IF NOT EXISTS rezagados_bajas (
   usuario_id TEXT PRIMARY KEY,
