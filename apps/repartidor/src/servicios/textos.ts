@@ -158,6 +158,8 @@ const es = {
   miCarro: 'Mi carro',
   vehiculoDe: {
     moto: 'Mi moto',
+    // C-MOTORRATON: la moto pequeña tipo scooter (es una moto con su marca).
+    motorraton: 'Mi motorratón',
     carro: 'Mi carro',
     scooter: 'Mi scooter',
     bicicleta: 'Mi bicicleta',
@@ -338,6 +340,7 @@ const en: typeof es = {
   miCarro: 'My car',
   vehiculoDe: {
     moto: 'My motorcycle',
+    motorraton: 'My scooter / small motorcycle',
     carro: 'My car',
     scooter: 'My scooter',
     bicicleta: 'My bike',

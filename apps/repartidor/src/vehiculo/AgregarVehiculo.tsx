@@ -4,6 +4,8 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
   anuncioVigente,
+  MOTORRATON,
+  ayudaMotorraton,
   ayudaCarroceria,
   diaDelAnuncio,
   textosAnuncio,
@@ -48,8 +50,10 @@ import {
   fotosQueFaltan,
   papelesDeAlta,
   serviciosParaActivar,
-  tiposDisponibles,
-  type TipoVehiculo,
+  opcionDeVehiculo,
+  opcionesDeVehiculo,
+  tipoDeOpcion,
+  type OpcionVehiculo,
 } from './tiposVehiculo';
 
 /**
@@ -82,7 +86,12 @@ type Vehiculo = {
 };
 type Papeles = {
   ciudad: { pais: string };
-  perfil: { placaNacional?: boolean; documentosVehiculo?: Partial<Record<string, string[]>> };
+  perfil: {
+    placaNacional?: boolean;
+    documentosVehiculo?: Partial<Record<string, string[]>>;
+    /** C-MOTORRATON: su país ofrece «Motorratón» al registrar el vehículo. */
+    motorraton?: boolean;
+  };
 };
 
 const T = {
@@ -91,6 +100,7 @@ const T = {
     ayudaTipo: 'Toca una opción. Puedes agregar otro vehículo después.',
     tipos: {
       moto: 'Moto',
+      motorraton: 'Motorratón',
       carro: 'Carro',
       scooter: 'Scooter',
       bicicleta: 'Bicicleta',
@@ -98,12 +108,14 @@ const T = {
     } as Record<string, string>,
     nombres: {
       moto: 'moto',
+      motorraton: 'motorratón',
       carro: 'carro',
       scooter: 'scooter',
       bicicleta: 'bicicleta',
       a_pie: 'vehículo',
     } as Record<string, string>,
     enRevision: 'En revisión',
+    motorraton: (a: string) => `${a}. Es una moto más: haces viajes de Moto y envíos.`,
     queCarro: '¿Qué tipo de vehículo de cuatro ruedas?',
     plazas: 'Plazas para pasajeros (sin contarte a ti)',
     avisoCarga:
@@ -157,6 +169,7 @@ const T = {
     ayudaTipo: 'Tap one. You can add another vehicle later.',
     tipos: {
       moto: 'Motorbike',
+      motorraton: 'Scooter / small motorcycle',
       carro: 'Car',
       scooter: 'Scooter',
       bicicleta: 'Bicycle',
@@ -164,12 +177,15 @@ const T = {
     } as Record<string, string>,
     nombres: {
       moto: 'motorbike',
+      motorraton: 'scooter',
       carro: 'car',
       scooter: 'scooter',
       bicicleta: 'bicycle',
       a_pie: 'vehicle',
     } as Record<string, string>,
     enRevision: 'Under review',
+    motorraton: (a: string) =>
+      `${a}. It counts as a motorbike: you do motorbike rides and deliveries.`,
     queCarro: 'What kind of four-wheel vehicle?',
     plazas: 'Passenger seats (not counting you)',
     avisoCarga: 'Cargo vehicles don’t carry riders: they get Cargo & moving jobs.',
@@ -318,7 +334,9 @@ export function AgregarVehiculo({
     if (sinVehiculoEnFotos) cambiar('paso', 'datos');
   }, [sinVehiculoEnFotos, cambiar]);
 
-  const tipo = v.tipo;
+  // C-MOTORRATON: la tarjeta elegida («motorraton» se guarda como moto) y el tipo que se guarda.
+  const opcion = v.tipo;
+  const tipo = tipoDeOpcion(opcion);
   const conMotor = esMotorizado(tipo);
   const pasos: PasoVisible[] = [];
   const pais = papeles?.ciudad.pais ?? null;
@@ -332,7 +350,7 @@ export function AgregarVehiculo({
       ? idioma === 'en' && carroceria === 'camioneta'
         ? etiquetaCarroceria(carroceria, 'en')
         : etiquetaCarroceria(carroceria, idioma).toLowerCase()
-      : (de(t.nombres, tipo) ?? t.nombres.moto ?? '');
+      : (de(t.nombres, opcion) ?? t.nombres.moto ?? '');
   const guardado = vehiculos.find((x) => x.id === v.vehiculoId) ?? null;
   const delServicio: ServicioPasajeros = tipo === 'carro' ? 'carro' : 'moto';
   const porServicio = tipo === 'carro' ? POR_SERVICIO.carro : POR_SERVICIO.moto;
@@ -356,11 +374,12 @@ export function AgregarVehiculo({
   };
 
   /** Elegir el tipo: si ya hay uno guardado sin enviar, se retoman sus datos (no se duplica). */
-  function elegir(nuevo: TipoVehiculo) {
+  function elegir(nuevo: OpcionVehiculo) {
     b.cambiar('tipo', nuevo);
     setPorQue('');
     const previo = vehiculos.find(
-      (x) => x.tipo === nuevo && (x.estado === 'registrado' || x.estado === 'rechazado'),
+      (x) =>
+        opcionDeVehiculo(x) === nuevo && (x.estado === 'registrado' || x.estado === 'rechazado'),
     );
     if (previo) {
       b.cambiar('vehiculoId', previo.id);
@@ -376,7 +395,7 @@ export function AgregarVehiculo({
           b.cambiar('plazas', previo.plazas ? String(previo.plazas) : '');
         }
       }
-    } else if (guardado && guardado.tipo !== nuevo) b.cambiar('vehiculoId', '');
+    } else if (guardado && opcionDeVehiculo(guardado) !== nuevo) b.cambiar('vehiculoId', '');
   }
 
   function validarDatos(): boolean {
@@ -412,6 +431,8 @@ export function AgregarVehiculo({
             plazas: Number(v.plazas) || plazasPorDefecto(carroceria),
           }
         : {}),
+      // C-MOTORRATON: la moto pequeña tipo scooter va como moto con su marca.
+      ...(opcion === 'motorraton' ? { carroceria: MOTORRATON } : {}),
     };
     const editable =
       guardado && (guardado.estado === 'registrado' || guardado.estado === 'rechazado');
@@ -473,6 +494,7 @@ export function AgregarVehiculo({
     if (tipo === 'a_pie') return t.guardadoAPie;
     const masculino =
       tipo === 'scooter' ||
+      opcion === 'motorraton' ||
       (tipo === 'carro' && (carroceria === 'auto' || carroceria.startsWith('camion')));
     return masculino ? t.guardadoMasc(nombre) : t.guardado(nombre);
   }
@@ -571,7 +593,7 @@ export function AgregarVehiculo({
     );
 
   // ───── Los pasos ─────
-  const disponibles = tiposDisponibles();
+  const disponibles = opcionesDeVehiculo(Boolean(papeles?.perfil.motorraton));
   const suyos = servicios ? [...servicios, ...pedidos] : undefined;
   const paraActivar = tipo ? serviciosParaActivar(tipo, suyos, carroceria) : [];
   const lista = (ids: readonly string[]) => {
@@ -609,9 +631,18 @@ export function AgregarVehiculo({
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} testID="vehiculo-tipos">
           {disponibles.map((id) => {
-            const elegido = tipo === id;
-            const enRevision = vehiculos.some((x) => x.tipo === id && x.estado === 'en_revision');
-            const imagen = id === 'moto' ? IMG.flotaMoto : id === 'carro' ? IMG.flotaCarro : null;
+            const elegido = opcion === id;
+            const enRevision = vehiculos.some(
+              (x) => opcionDeVehiculo(x) === id && x.estado === 'en_revision',
+            );
+            const imagen =
+              id === 'moto'
+                ? IMG.flotaMoto
+                : id === 'motorraton'
+                  ? IMG.flotaMotorraton
+                  : id === 'carro'
+                    ? IMG.flotaCarro
+                    : null;
             return (
               <Pressable
                 key={id}
@@ -654,9 +685,10 @@ export function AgregarVehiculo({
                     color={COLOR.texto}
                   />
                 )}
+                {/* «Scooter / small motorcycle» baja a dos renglones, nunca se corta. */}
                 <Text
                   style={{ fontFamily: FUENTE.tituloMedio, fontSize: 15, textAlign: 'center' }}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {de(t.tipos, id) ?? id}
                 </Text>
@@ -670,6 +702,24 @@ export function AgregarVehiculo({
             );
           })}
         </View>
+        {opcion === 'motorraton' ? (
+          <View
+            testID="vehiculo-aviso-motorraton"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              borderWidth: 1,
+              borderColor: COLOR.borde,
+              borderRadius: RADIO.l,
+              backgroundColor: COLOR.superficie,
+              padding: 12,
+            }}
+          >
+            <Icono nombre="information-circle-outline" tamano={22} color={COLOR.texto} />
+            <Text style={[LETRA.cuerpo, { flex: 1 }]}>{t.motorraton(ayudaMotorraton(idioma))}</Text>
+          </View>
+        ) : null}
         {tipo === 'carro' ? (
           <View style={{ gap: 10 }} testID="vehiculo-carrocerias">
             <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 16 }}>{t.queCarro}</Text>

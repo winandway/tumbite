@@ -13,6 +13,8 @@ import {
   CIUDAD_EL_VIGIA,
   almacenNavegador,
   enIdioma,
+  esMotorraton,
+  nombreMotorraton,
   formatearFechaHora,
   formatearMonto,
   nombrePapelPais,
@@ -2077,6 +2079,8 @@ export type Moto = {
   placa: string;
   placa_estado: string;
   plazas?: number | null;
+  /** C-CAMIONETA y C-MOTORRATON: la carrocería del carro o «motorraton» en una moto. */
+  carroceria?: string | null;
   estado: string;
   /** C-PAPELES-POR-PAIS: el país de la ciudad del conductor. */
   pais?: string | null;
@@ -2156,7 +2160,8 @@ export function FilaMoto({
           {m.color ? ` · ${m.color}` : ''}
         </strong>
         <span>
-          {enPalabras(t.tiposVehiculo, m.tipo)}
+          {/* C-MOTORRATON: el motorratón se revisa y se aprueba como una moto; solo cambia su nombre. */}
+          {esMotorraton(m) ? nombreMotorraton(idioma) : enPalabras(t.tiposVehiculo, m.tipo)}
           {esCarro && m.plazas ? ` · ${t.plazas(m.plazas)}` : ''} · {m.conductor} · {t.placa}:{' '}
           {m.placa}
           {m.placa_estado ? ` (${m.placa_estado})` : ''}

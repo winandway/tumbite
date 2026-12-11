@@ -16,6 +16,8 @@ import iconoMensaje from '../../assets/driver/icono-mensaje.png';
 // C-SERVICIOS-CONECTADOS: la flota de la marca (los mismos dibujos de la web) para «Mi vehículo».
 import flotaMoto from '../../assets/driver/flota-moto.webp';
 import flotaCarro from '../../assets/driver/flota-carro.webp';
+// C-MOTORRATON: la moto pequeña tipo scooter (scripts/marca/generar-motorraton.mjs).
+import flotaMotorraton from '../../assets/driver/flota-motorraton.webp';
 
 export const IMG = {
   logo,
@@ -33,4 +35,5 @@ export const IMG = {
   iconoMensaje,
   flotaMoto,
   flotaCarro,
+  flotaMotorraton,
 } as const;

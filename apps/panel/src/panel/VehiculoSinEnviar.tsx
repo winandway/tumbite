@@ -4,7 +4,9 @@ import {
   type FaltaSinEnviar,
   type Idioma,
   enIdioma,
+  esMotorraton,
   faltaParaAprobarSinEnviar,
+  nombreMotorraton,
   nombrePapelPais,
 } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -130,6 +132,10 @@ export function VehiculoSinEnviar({
 }) {
   const t = enIdioma(T_SIN_ENVIAR, idioma);
   const tm = enIdioma(T_MOTO, idioma);
+  // C-MOTORRATON: «Motorratón» en vez de «Moto» (se aprueba igual que una moto).
+  const tipoVisible = esMotorraton(v)
+    ? nombreMotorraton(idioma)
+    : palabra(tm.tiposVehiculo, v.tipo);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -191,11 +197,11 @@ export function VehiculoSinEnviar({
       <p className="lista-texto">
         <strong>
           {[v.marca, v.modelo, v.anio ? String(v.anio) : ''].filter(Boolean).join(' ') ||
-            palabra(tm.tiposVehiculo, v.tipo)}
+            tipoVisible}
           {v.color ? ` · ${v.color}` : ''}
         </strong>
         <span>
-          {palabra(tm.tiposVehiculo, v.tipo)} · {t.placa}: {v.placa || t.sinPlaca}
+          {tipoVisible} · {t.placa}: {v.placa || t.sinPlaca}
           {v.placa_estado ? ` (${v.placa_estado})` : ''}
         </span>
       </p>
