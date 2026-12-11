@@ -350,6 +350,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['zonas', 'responsable_telefono', "TEXT NOT NULL DEFAULT ''"],
   // C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026): de qué zona se copió el responsable (vacío = el propio).
   ['zonas', 'responsable_heredado_de', "TEXT NOT NULL DEFAULT ''"],
+  // C-GRUPO-SOPORTE-ZONA (11 dic 2026): el nombre del grupo de WhatsApp de la zona («Grupo de soporte
+  // de Valencia · Gerente de Operaciones»). Vacío = los textos de siempre («Grupo de tu zona»).
+  ['zona_grupo_whatsapp', 'nombre', "TEXT NOT NULL DEFAULT ''"],
+  ['zona_grupo_whatsapp', 'nombre_en', "TEXT NOT NULL DEFAULT ''"],
   // C-OPCIONES-ANIDADAS: la opción abre otro grupo del mismo plato (combo → bebida → tamaño).
   ['opciones', 'abre_grupo_id', 'TEXT'],
   // C-CHAT-FOTOS: foto dentro del chat del pedido (privada, en chat/<pedido>/…).

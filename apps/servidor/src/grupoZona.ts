@@ -51,6 +51,10 @@ export async function gerenteDeLaZona(db: D1Database, zonaId: string): Promise<s
 
 export type GrupoDeZona = {
   url: string;
+  /** C-GRUPO-SOPORTE-ZONA: el nombre que ve la gente; vacío = «Grupo de tu zona». */
+  nombre: string;
+  /** El mismo nombre en inglés (vacío = se usa el de español). */
+  nombreEn: string;
   /** Quién lo cargó: el Gerente de Zona o el equipo de Divoox. */
   fuente: 'gerente' | 'equipo';
   actualizadoEn: string | null;
@@ -66,14 +70,24 @@ export async function grupoDeZona(
 ): Promise<GrupoDeZona | null> {
   if (!zonaId) return null;
   const fila = await db
-    .prepare('SELECT grupo_url, fuente, actualizado_en FROM zona_grupo_whatsapp WHERE zona_id = ?')
+    .prepare(
+      'SELECT grupo_url, nombre, nombre_en, fuente, actualizado_en FROM zona_grupo_whatsapp WHERE zona_id = ?',
+    )
     .bind(zonaId)
-    .first<{ grupo_url: string | null; fuente: string; actualizado_en: string | null }>();
+    .first<{
+      grupo_url: string | null;
+      nombre: string | null;
+      nombre_en: string | null;
+      fuente: string;
+      actualizado_en: string | null;
+    }>();
   if (fila) {
     const url = normalizarGrupoWhatsapp(fila.grupo_url);
     return url
       ? {
           url,
+          nombre: String(fila.nombre ?? '').trim(),
+          nombreEn: String(fila.nombre_en ?? '').trim(),
           fuente: fila.fuente === 'gerente' ? 'gerente' : 'equipo',
           actualizadoEn: fila.actualizado_en,
         }
@@ -86,12 +100,14 @@ export async function grupoDeZona(
     .bind(gerente)
     .first<{ grupo_url: string | null; actualizado_en: string | null }>();
   const url = normalizarGrupoWhatsapp(c?.grupo_url);
-  return url ? { url, fuente: 'gerente', actualizadoEn: c?.actualizado_en ?? null } : null;
+  return url
+    ? { url, nombre: '', nombreEn: '', fuente: 'gerente', actualizadoEn: c?.actualizado_en ?? null }
+    : null;
 }
 
 /**
  * Guarda (o quita, con `url` null) el enlace del grupo de una zona. Una sola fila por zona: gana el
- * último que guardó. Devuelve el enlace ya normalizado.
+ * último que guardó. `nombre` sin dar (el Gerente desde «Datos para mi equipo») deja el que tenía.
  */
 export function sentenciaGrupoZona(
   db: D1Database,
@@ -99,15 +115,18 @@ export function sentenciaGrupoZona(
   url: string | null,
   fuente: 'gerente' | 'equipo',
   quien: string,
+  nombre?: { es: string; en: string },
 ) {
   return db
     .prepare(
-      `INSERT INTO zona_grupo_whatsapp (zona_id, grupo_url, fuente, cargado_por, actualizado_en)
-       VALUES (?, ?, ?, ?, datetime('now'))
+      `INSERT INTO zona_grupo_whatsapp (zona_id, grupo_url, fuente, cargado_por, actualizado_en, nombre, nombre_en)
+       VALUES (?1, ?2, ?3, ?4, datetime('now'), COALESCE(?5, ''), COALESCE(?6, ''))
        ON CONFLICT (zona_id) DO UPDATE SET grupo_url = excluded.grupo_url, fuente = excluded.fuente,
-         cargado_por = excluded.cargado_por, actualizado_en = excluded.actualizado_en`,
+         cargado_por = excluded.cargado_por, actualizado_en = excluded.actualizado_en,
+         nombre = CASE WHEN ?5 IS NULL THEN zona_grupo_whatsapp.nombre ELSE excluded.nombre END,
+         nombre_en = CASE WHEN ?6 IS NULL THEN zona_grupo_whatsapp.nombre_en ELSE excluded.nombre_en END`,
     )
-    .bind(zonaId, url, fuente, quien);
+    .bind(zonaId, url, fuente, quien, nombre?.es ?? null, nombre?.en ?? null);
 }
 
 /** Lee un enlace escrito: vacío = quitarlo; un enlace que no es de grupo = 400 con su motivo. */
@@ -145,13 +164,22 @@ export async function grupoDeLaCuenta(db: D1Database, usuarioId: string) {
     )
     .bind(`-${DIAS_BIENVENIDA_GRUPO} days`, usuarioId)
     .first<Cuenta>();
-  const vacio = { zona: null, grupoUrl: null, bienvenida: false } as const;
+  const vacio = {
+    zona: null,
+    grupoUrl: null,
+    grupoNombre: null,
+    grupoNombreEn: null,
+    bienvenida: false,
+  } as const;
   if (!c?.zona || !c.zona_nombre || !ROLES_BIENVENIDA.has(c.rol)) return vacio;
   const grupo = await grupoDeZona(db, c.zona);
   if (!grupo) return { ...vacio, zona: { id: c.zona, ciudad: ciudadDeZona(c.zona_nombre) } };
   return {
     zona: { id: c.zona, ciudad: ciudadDeZona(c.zona_nombre) },
     grupoUrl: grupo.url,
+    // C-GRUPO-SOPORTE-ZONA: el nombre del grupo (null = los textos de siempre).
+    grupoNombre: grupo.nombre || null,
+    grupoNombreEn: grupo.nombreEn || grupo.nombre || null,
     // Una sola vez, a la cuenta recién creada; nunca al propio Gerente ni a las cuentas internas.
     bienvenida:
       Number(c.nueva) === 1 && !c.visto && Number(c.es_gerente) !== 1 && Number(c.interna) !== 1,
@@ -219,8 +247,20 @@ grupoZona.put('/admin/zonas/:id/grupo-whatsapp', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   if (!(await existeZona(db, id))) throw new ErrorDatos('Esa zona no existe.', undefined, 404);
-  const d = await leerCuerpo(c, z.object({ grupoUrl: z.string().trim().max(300).nullish() }));
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      grupoUrl: z.string().trim().max(300).nullish(),
+      // C-GRUPO-SOPORTE-ZONA: sin dar, se quedan los que tenía; vacíos los quitan.
+      nombre: z.string().trim().max(80).optional(),
+      nombreEn: z.string().trim().max(80).optional(),
+    }),
+  );
   const url = leerEnlaceGrupo(d.grupoUrl);
-  await sentenciaGrupoZona(db, id, url, 'equipo', yo.id).run();
+  const nombre =
+    d.nombre === undefined && d.nombreEn === undefined
+      ? undefined
+      : { es: d.nombre ?? '', en: d.nombreEn ?? '' };
+  await sentenciaGrupoZona(db, id, url, 'equipo', yo.id, nombre).run();
   return c.json(await respuestaAdmin(db, id));
 });

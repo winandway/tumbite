@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma } from '@tumbite/compartido';
 import {
   AnchoDriver,
   DK,
@@ -8,7 +8,7 @@ import {
   ListaDriver,
   PerfilCabeceraDriver,
   SelectorIdioma,
-  TEXTOS_GRUPO_ZONA,
+  textosDelGrupo,
   TarjetaRegalo,
   abrirGrupoZona,
   Text,
@@ -146,7 +146,15 @@ export function CuentaDriver({
   // C-REGALO-TODAS: la tarjeta regalo también en Cuenta (Richard, 1 dic 2026).
   const regalo = useRegaloCuenta();
   const grupoZona = useGrupoZona();
-  const tz = enIdioma(TEXTOS_GRUPO_ZONA, idioma);
+  // C-GRUPO-SOPORTE-ZONA: con nombre del grupo, la fila dice ese nombre y «Únete para recibir ayuda…».
+  const tz =
+    grupoZona.datos?.zona != null
+      ? textosDelGrupo(
+          { ...grupoZona.datos, ciudad: grupoZona.datos.zona.ciudad },
+          idioma,
+          'repartidor',
+        )
+      : null;
   const datos = [
     ...(puntaje ? [{ fuerte: puntaje }] : []),
     ...(nivel ? [{ fuerte: nivel, texto: '' }] : []),
@@ -157,14 +165,14 @@ export function CuentaDriver({
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
         <TarjetaRegalo regalo={regalo} quien="conductor" />
         {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano y arriba. */}
-        {grupoZona.datos?.grupoUrl && grupoZona.datos.zona ? (
+        {grupoZona.datos?.grupoUrl && tz ? (
           <ListaDriver testID="cuenta-lista-grupo-zona">
             <FilaDriver
               primera
               icono="logo-whatsapp"
               colorIcono="#25D366"
               titulo={tz.fila}
-              detalle={tz.filaDetalle(grupoZona.datos.zona.ciudad)}
+              detalle={tz.filaDetalle}
               alTocar={() => abrirGrupoZona(grupoZona.datos?.grupoUrl ?? '')}
               testID="ir-grupo-zona"
             />
