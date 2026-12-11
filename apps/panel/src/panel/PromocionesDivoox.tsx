@@ -10,6 +10,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
+import { ConductorFundador } from './ConductorFundador';
 import { pedir } from './api';
 
 /**
@@ -391,6 +392,9 @@ export function PromocionesDivoox({ idioma }: { idioma: Idioma }) {
         <FormClientes key={p.ambito} p={p} t={t} dinero={dinero} hacer={hacer} />
       ))}
       <NuevoProgramaCiudad datos={datos} t={t} hacer={hacer} />
+
+      {/* C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox». */}
+      <ConductorFundador idioma={idioma} />
     </section>
   );
 }

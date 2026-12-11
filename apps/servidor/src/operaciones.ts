@@ -2,6 +2,7 @@ import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
 import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
 import { liberarRegalo } from './regalosDivoox';
+import { conductoresParaInvitada } from './fundador';
 import { liberarSaldoViaje } from './saldoCliente';
 import type { Env } from './env';
 import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
@@ -367,7 +368,17 @@ export async function sinSaldoPara(
     .bind(pais, moneda, ...ids)
     .all<{ cuenta_id: string; saldo: number }>();
   const saldo = new Map(results.map((r) => [r.cuenta_id, Number(r.saldo)]));
-  return new Set(ids.filter((id) => (saldo.get(id) ?? 0) < comision));
+  // C-PROMO-CONDUCTOR-FUNDADOR: en sus días sin cobro (Bronce) Divoox no le cobra nada: recibe viajes
+  // aunque su prepago esté en cero (no tiene que recargar).
+  const { results: libres } = await db
+    .prepare(
+      `SELECT conductor_id FROM fundador_conductores WHERE conductor_id IN (${ids.map(() => '?').join(',')})
+          AND sin_cobro_desde <= datetime('now') AND sin_cobro_hasta > datetime('now')`,
+    )
+    .bind(...ids)
+    .all<{ conductor_id: string }>();
+  const sinCobro = new Set(libres.map((r) => r.conductor_id));
+  return new Set(ids.filter((id) => !sinCobro.has(id) && (saldo.get(id) ?? 0) < comision));
 }
 
 /** De estos conductores, los que tienen una cuenta de pago móvil activa en ese país. */
@@ -780,7 +791,8 @@ export async function repartirOperaciones(
     .prepare(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
-              v.conductor_preferido_id, v.programado_para, v.menor_nombre
+              v.conductor_preferido_id, v.programado_para, v.menor_nombre,
+              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -807,6 +819,7 @@ export async function repartirOperaciones(
       conductor_preferido_id: string | null;
       programado_para: string | null;
       menor_nombre: string | null;
+      invitada: number;
     }>();
   let ofrecidas = 0;
   const yaOfrecidos = new Set<string>();
@@ -825,10 +838,19 @@ export async function repartirOperaciones(
     ? await destinosActivos(db, true)
     : new Map<string, DestinoActivo>();
   for (const op of buscando) {
+    // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca va al conductor de confianza si él no
+    // está apuntado (o ya llegó a su tope del día): pasa directo al reparto entre apuntados.
+    const confianzaInvitada =
+      !op.invitada ||
+      !op.conductor_preferido_id ||
+      (await conductoresParaInvitada(db, [op.conductor_preferido_id], op.zona_id)).has(
+        op.conductor_preferido_id,
+      );
     // C-CONDUCTOR-CONFIANZA: primero, y solo a él, el conductor de confianza del cliente.
-    const confianza = op.conductor_preferido_id
-      ? await turnoDeConfianza(env, db, op, bloqueadas, yaOfrecidos, hacer)
-      : 'libre';
+    const confianza =
+      op.conductor_preferido_id && confianzaInvitada
+        ? await turnoDeConfianza(env, db, op, bloqueadas, yaOfrecidos, hacer)
+        : 'libre';
     if (confianza === 'ofrecida') {
       ofrecidas++;
       continue;
@@ -878,6 +900,15 @@ export async function repartirOperaciones(
             comision,
           )
         : new Set<string>();
+    // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada SOLO va a conductores apuntados y por debajo de
+    // su tope del día (la oferta llega sin marca). A los demás nunca les llega.
+    const paraInvitada = op.invitada
+      ? await conductoresParaInvitada(
+          db,
+          candidatos.map((c) => c.conductorId),
+          op.zona_id,
+        )
+      : null;
     // C-PAGO-MOVIL-VIAJE: un viaje con pago móvil va a quien tiene su pago móvil cargado.
     const conPagoMovil =
       esPagoACelular(op.metodo_pago) && op.pais
@@ -926,6 +957,7 @@ export async function repartirOperaciones(
         if (!v || !vehiculoLlevaPaquete(op.tamano, v)) return false;
       }
       if (sinSaldo.has(c.conductorId)) return false;
+      if (paraInvitada && !paraInvitada.has(c.conductorId)) return false;
       if (conPagoMovil && !conPagoMovil.has(c.conductorId)) return false;
       const destino = destinos.get(c.conductorId);
       if (!destino) return true;

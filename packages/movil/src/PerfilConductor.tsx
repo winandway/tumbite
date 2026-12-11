@@ -23,6 +23,9 @@ const ICONO_FILA: Record<'linea' | 'idiomas' | 'dato', NombreIcono> = {
 
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
+/** C-PROMO-CONDUCTOR-FUNDADOR: los tonos del nivel Bronce (color de nivel, no de marca). */
+const BRONCE = { fondo: '#3B2414', aro: '#C8874B', suave: '#F6E7D8', texto: '#8A5A2B' } as const;
+
 export function PerfilConductor({
   perfil,
   idioma,
@@ -47,12 +50,16 @@ export function PerfilConductor({
   testID?: string;
 }) {
   const v = vistaPerfilConductor(perfil, { idioma, propio });
-  const aro = v.fotoVerificada ? COLOR.exitoVivo : COLOR.bordeOscuro;
+  // C-PROMO-CONDUCTOR-FUNDADOR: el Conductor Fundador Bronce tiene su perfil distinto (cabecera y aro
+  // de bronce); el de Inicio lleva su sello con chulito.
+  const bronce = v.fundador === 'bronce';
+  const aro = bronce ? BRONCE.aro : v.fotoVerificada ? COLOR.exitoVivo : COLOR.bordeOscuro;
   return (
     <View testID={testID} style={{ backgroundColor: COLOR.blanco }}>
       <View
+        testID={bronce ? `${testID}-bronce` : undefined}
         style={{
-          backgroundColor: COLOR.negro,
+          backgroundColor: bronce ? BRONCE.fondo : COLOR.negro,
           alignItems: 'center',
           paddingHorizontal: ESPACIO.xl,
           paddingTop: ESPACIO.l,
@@ -214,17 +221,31 @@ export function PerfilConductor({
                     borderRadius: RADIO.pildora,
                     paddingHorizontal: 11,
                     paddingVertical: 6,
-                    backgroundColor: s.verificado ? COLOR.exitoSuave : COLOR.superficie,
+                    backgroundColor:
+                      s.clave === 'fundador' && bronce
+                        ? BRONCE.suave
+                        : s.verificado
+                          ? COLOR.exitoSuave
+                          : COLOR.superficie,
                   }}
                 >
                   {s.verificado ? (
-                    <Icono nombre="checkmark" tamano={14} color={COLOR.exito} />
+                    <Icono
+                      nombre="checkmark"
+                      tamano={14}
+                      color={s.clave === 'fundador' && bronce ? BRONCE.texto : COLOR.exito}
+                    />
                   ) : null}
                   <Text
                     style={{
                       fontSize: 12.5,
                       fontWeight: '700',
-                      color: s.verificado ? COLOR.exito : COLOR.textoSuave,
+                      color:
+                        s.clave === 'fundador' && bronce
+                          ? BRONCE.texto
+                          : s.verificado
+                            ? COLOR.exito
+                            : COLOR.textoSuave,
                     }}
                   >
                     {s.texto}

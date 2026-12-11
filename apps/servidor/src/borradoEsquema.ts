@@ -292,6 +292,13 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // al borrar la cuenta quedan en cero con su movimiento «cierre_cuenta» (contabilidad).
   saldo_cliente_lotes: 'dinero',
   saldo_cliente_consumos: 'dinero',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa por número interno (puestos, carreras invitadas, puntos y
+  // días sin cobro); el puesto guarda solo la huella del celular, no el número.
+  fundador_zonas: 'sin_persona',
+  fundador_clientes: 'antifraude',
+  fundador_viajes: 'dinero',
+  fundador_conductores: 'historial',
+  fundador_puntos: 'historial',
   // C-SALDO-MASIVO / C-SALDO-FIDELIDAD: cargas del equipo y viajes contados, por número interno.
   saldo_cargas_masivas: 'equipo',
   saldo_fidelidad_viajes: 'dinero',

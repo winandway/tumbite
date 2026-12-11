@@ -140,6 +140,7 @@ import { regaloTodas } from './rutas/regaloTodas';
 import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
+import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
@@ -1207,6 +1208,8 @@ app.route('/datos', regaloTodas);
 app.route('/datos', cuposCampanaRutas);
 app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
+// C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox» (conductor y panel).
+app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);

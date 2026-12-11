@@ -419,6 +419,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/saldo-regalos/reglas': 'dinero.configurar',
   'GET /admin/saldo-regalos/corte-bono': 'dinero.ver',
   'PUT /admin/saldo-regalos/corte-bono': 'dinero.configurar',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «Tu primera carrera va por Divoox».
+  'GET /admin/fundador': 'dinero.ver',
+  'PUT /admin/fundador/zonas/:zona': 'dinero.configurar',
+  'POST /admin/fundador/bronce': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -1105,6 +1109,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/saldo-regalos/reglas': DINERO,
   'GET /admin/saldo-regalos/corte-bono': DINERO,
   'PUT /admin/saldo-regalos/corte-bono': DINERO,
+  'GET /admin/fundador': DINERO,
+  'PUT /admin/fundador/zonas/:zona': DINERO,
+  'POST /admin/fundador/bronce': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

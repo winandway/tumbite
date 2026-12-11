@@ -99,6 +99,7 @@ import { ClientesFijos } from './viajes/ClientesFijos';
 import { ConfirmarTelefono } from './ConfirmarTelefono';
 import { InvitacionesEmpresa } from './flex/InvitacionesEmpresa';
 import { InvitacionesFlota } from './InvitacionesFlota';
+import { TarjetaFundador } from './fundador/TarjetaFundador';
 import { UnidadDistancia, useUnidadDistancia } from './piezas/UnidadDistancia';
 import { ModoPago } from './piezas/ModoPago';
 import { ModoDestino } from './piezas/ModoDestino';
@@ -4573,6 +4574,8 @@ export function Inicio() {
       ) : null}
       {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
+      {/* C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox» (se apunta él; sin salida). */}
+      {!estado?.activo ? <TarjetaFundador api={api} idioma={idioma} /> : null}
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
