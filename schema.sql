@@ -3293,6 +3293,8 @@ CREATE INDEX IF NOT EXISTS libro_pedido ON libro(pedido_id);
 CREATE UNIQUE INDEX IF NOT EXISTS libro_referencia_unica ON libro(referencia) WHERE referencia IS NOT NULL;
 -- C-LECTURAS-SALUD: solo el dinero «directo» (cobro en mano): excedentes y comida sin entregar.
 CREATE INDEX IF NOT EXISTS libro_directo ON libro(concepto, pedido_id) WHERE bolsillo = 'directo';
+-- C-PUNTOS-QUIEN-PAGA: la puesta al día de los puntos entra solo por las tarifas de servicio de viaje.
+CREATE INDEX IF NOT EXISTS libro_tarifa_servicio ON libro(concepto, cuenta_id) WHERE concepto = 'tarifa_servicio_viaje' AND bolsillo = 'reservado';
 
 -- Puntos de venta de recargas: compran saldo a Tumbite por adelantado y lo venden en códigos.
 CREATE TABLE IF NOT EXISTS puntos_venta (
