@@ -147,7 +147,7 @@ const T = {
     nacimientoDudosa: 'Confianza baja: no se guarda sola. Compárala con la foto del documento.',
     decision: 'Decisión',
     decisionNota:
-      'Si apruebas, la selfie queda como su foto de perfil y no la puede cambiar. Si rechazas, le llega el motivo para que lo corrija.',
+      'Si apruebas, la selfie queda como su foto de perfil. Si rechazas, le llega el motivo para que lo corrija.',
     aprobar: 'Aprobar',
     rechazar: 'Rechazar',
     motivo: 'Motivo del rechazo (le llega a la persona)',
@@ -237,7 +237,7 @@ const T = {
     nacimientoDudosa: 'Low confidence: not saved automatically. Compare it with the ID photo.',
     decision: 'Decision',
     decisionNota:
-      'If you approve, the selfie becomes their profile photo and they can’t change it. If you reject, they get the reason so they can fix it.',
+      'If you approve, the selfie becomes their profile photo. If you reject, they get the reason so they can fix it.',
     aprobar: 'Approve',
     rechazar: 'Reject',
     motivo: 'Rejection reason (the person receives it)',

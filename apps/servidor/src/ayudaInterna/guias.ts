@@ -1412,6 +1412,65 @@ const cambiarCiudad: Record<IdiomaAyuda, Guia> = {
 
 // ───────────────────────── Regalos Divoox (C-CUPON-DIVOOX, 17 nov 2026) ─────────────────────────
 
+// ───────────────────────── Fotos de perfil nuevas (C-CAMBIAR-FOTO-PERFIL, 10 dic 2026) ─────────
+
+const fotoPerfil: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'driver-profile-photo',
+    titulo: 'Revisar la foto de perfil nueva de un conductor',
+    resumen:
+      'Un conductor aprobado puede pedir cambiar su foto. En Verificaciones ves la de hoy y la nueva lado a lado y la apruebas o la rechazas con un motivo.',
+    explicacion: [
+      'La foto nueva se toma con la cámara desde Driver y queda esperando. Mientras tanto no cambia nada: se sigue viendo la de hoy, su verificación sigue aprobada y trabaja igual. Solo puede haber una esperando por conductor.',
+      'Aprueba solo si es claramente la misma persona de la foto de hoy y la nueva se ve bien: de frente, con luz, con camisa, sin gorra ni lentes oscuros. Si dudas de que sea la misma persona, recházala y, si hace falta, abre su ficha y compárala con su documento.',
+      'Al aprobar, la nueva pasa a ser su foto de perfil (la que ven clientes y pasajeros). Al rechazar se queda la de hoy y el conductor recibe tu motivo: escríbelo claro y con respeto. La foto anterior nunca se borra al aprobar: queda como evidencia, y cada decisión queda en el registro con tu nombre.',
+    ],
+    capturas: [
+      {
+        archivo: 'foto-perfil-revisar-es.webp',
+        alt: 'Verificaciones con el bloque Fotos de perfil nuevas: la foto de hoy y la foto nueva del conductor lado a lado, con los botones Aprobar y Rechazar.',
+        pie: 'Compara las dos y decide.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo apruebo la foto de perfil nueva de un conductor?',
+      '¿Qué pasa con su foto anterior?',
+    ],
+    pasos: [
+      'Abre Verificaciones. Si hay fotos nuevas, salen arriba de la lista (la campana también avisa).',
+      'Toca cada foto para verla en grande y comprueba que sea la misma persona.',
+      'Toca «Aprobar», o «Rechazar», elige o escribe el motivo y toca «Confirmar rechazo».',
+    ],
+  },
+  en: {
+    id: 'driver-profile-photo',
+    titulo: 'Review a driver’s new profile photo',
+    resumen:
+      'An approved driver can ask to change their photo. In Verifications you see the current and the new one side by side and approve it or reject it with a reason.',
+    explicacion: [
+      'The new photo is taken with the camera in Driver and waits for review. Meanwhile nothing changes: the current one is still shown, their verification stays approved and they keep working. Only one can be waiting per driver.',
+      'Approve only if it’s clearly the same person as in the current photo and the new one looks right: facing the camera, good light, wearing a shirt, no cap or sunglasses. If you doubt it’s the same person, reject it and, if needed, open their page and compare with their ID.',
+      'When you approve, the new one becomes their profile photo (the one customers and riders see). When you reject, the current one stays and the driver receives your reason: write it clearly and respectfully. The previous photo isn’t deleted on approval: it’s kept as evidence, and every decision is logged with your name.',
+    ],
+    capturas: [
+      {
+        archivo: 'foto-perfil-revisar-en.webp',
+        alt: 'Verifications with the New profile photos block: the driver’s current photo and new photo side by side, with the Approve and Reject buttons.',
+        pie: 'Compare both and decide.',
+      },
+    ],
+    preguntas: [
+      'How do I approve a driver’s new profile photo?',
+      'What happens to their previous photo?',
+    ],
+    pasos: [
+      'Open Verifications. If there are new photos, they show above the list (the bell also tells you).',
+      'Tap each photo to see it large and check it’s the same person.',
+      'Tap “Approve,” or “Reject,” pick or write the reason and tap “Confirm rejection.”',
+    ],
+  },
+};
+
 const capRegalo = (
   nombre: string,
   idioma: IdiomaAyuda,
@@ -4145,6 +4204,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         ...tomar(['link-support-ticket', 'flagged-content', 'resolve-expired-card-authorization']),
         de(dobleFirma),
         de(cambiarCiudad),
+        de(fotoPerfil),
         de(perfilTienda),
         // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad y «Poner su ciudad».
         de(esperaCiudad),

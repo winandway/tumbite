@@ -549,6 +549,8 @@ export async function borrarCuenta(
     // Verificación de identidad y datos del vehículo, licencia y seguro: se borran con la cuenta.
     db.prepare('DELETE FROM kyc WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM kyc_piezas WHERE usuario_id = ?').bind(u.id),
+    // C-CAMBIAR-FOTO-PERFIL: sus solicitudes (los archivos se van con la carpeta kyc/<id>/).
+    db.prepare('DELETE FROM cambios_foto WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM repartidor_datos WHERE usuario_id = ?').bind(u.id),
     // C-BORRADO-PAPELES (20 nov 2026): todo lo del asistente de papeles. Las fotos tienen lo que la
     // IA leyó del documento (nombre, número, vencimiento); la cara, su comparación; y el perfil que

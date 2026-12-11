@@ -860,6 +860,25 @@ CREATE TABLE IF NOT EXISTS kyc (
 );
 CREATE INDEX IF NOT EXISTS kyc_estado ON kyc(estado, enviado_en);
 
+-- C-CAMBIAR-FOTO-PERFIL (10 dic 2026): la foto nueva que un conductor pidió para su perfil. Queda
+-- «pendiente» hasta que el equipo la decide; la foto anterior se conserva como evidencia.
+CREATE TABLE IF NOT EXISTS cambios_foto (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  clave_anterior TEXT NOT NULL,
+  miniatura TEXT,
+  miniatura_anterior TEXT,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobada', 'rechazada')),
+  motivo TEXT NOT NULL DEFAULT '',
+  pedida_en TEXT NOT NULL DEFAULT (datetime('now')),
+  decidida_en TEXT,
+  decidida_por TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS cambios_foto_una_pendiente ON cambios_foto(usuario_id) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS cambios_foto_persona ON cambios_foto(usuario_id, pedida_en);
+CREATE INDEX IF NOT EXISTS cambios_foto_estado ON cambios_foto(estado, pedida_en);
+
 -- C-MERCHANT-POR-FOTO (29 nov 2026, Richard): la decisión del equipo sobre CADA foto de la verificación
 -- de un negocio (documento del dueño, cara y local). «aprobado» o «repetir» (pedida de nuevo, con su
 -- motivo). Cuando todas las fotos están aprobadas y el negocio tiene zona, la verificación queda

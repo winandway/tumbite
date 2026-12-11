@@ -3,6 +3,7 @@ import { Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CALIDAD_FOTO_DOCUMENTO, type Api, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, abrirPagina, Text } from '@tumbite/movil';
+import { CambiarFotoPerfil } from './CambiarFotoPerfil';
 
 const T = {
   es: {
@@ -31,9 +32,9 @@ const T = {
     reverso: 'Foto del documento (reverso)',
     selfie: 'Foto de tu cara',
     selfieAyuda:
-      'De frente, con buena luz, sin gorra ni lentes oscuros. Es tu foto de perfil: la ve el cliente de cada pedido y no se puede cambiar después de aprobada.',
+      'De frente, con buena luz, sin gorra ni lentes oscuros. Es tu foto de perfil: la ve el cliente de cada pedido.',
     fotoPerfil:
-      'Tu foto de perfil verificada. La ve el cliente de cada pedido. Si necesitas una nueva, escríbenos a soporte.',
+      'Tu foto de perfil verificada. La ve el cliente de cada pedido. Si quieres otra, tómala aquí y la revisamos.',
     tomar: 'Tomar foto',
     otra: 'Tomar otra',
     lista: 'Lista',
@@ -82,9 +83,9 @@ const T = {
     reverso: 'Photo of your document (back)',
     selfie: 'Photo of your face',
     selfieAyuda:
-      'Face forward, good light, no cap or sunglasses. It’s your profile photo: customers see it on each order and it can’t be changed once approved.',
+      'Face forward, good light, no cap or sunglasses. It’s your profile photo: customers see it on each order.',
     fotoPerfil:
-      'Your verified profile photo. Customers see it on each order. If you need a new one, contact support.',
+      'Your verified profile photo. Customers see it on each order. Want a different one? Take it here and we’ll review it.',
     tomar: 'Take photo',
     otra: 'Retake',
     lista: 'Done',
@@ -270,7 +271,12 @@ export function Verificacion() {
           {resultado}
         </Text>
       ) : null}
-      {k.estado === 'aprobado' ? <MiFotoVerificada api={api} texto={t.fotoPerfil} /> : null}
+      {k.estado === 'aprobado' ? (
+        <>
+          <MiFotoVerificada api={api} texto={t.fotoPerfil} />
+          <CambiarFotoPerfil />
+        </>
+      ) : null}
       {!listo ? (
         <>
           <Text style={{ color: '#666B73', marginBottom: 8 }}>{t.ayuda}</Text>
@@ -370,7 +376,7 @@ export function Verificacion() {
   );
 }
 
-/** C-FOTO-VERIFICADA: la selfie aprobada es su foto de perfil; no se cambia desde la app. */
+/** C-FOTO-VERIFICADA: la selfie aprobada es su foto de perfil. Cambiarla pasa por revisión. */
 function MiFotoVerificada({ api, texto }: { api: Api; texto: string }) {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {

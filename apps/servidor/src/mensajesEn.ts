@@ -342,6 +342,19 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
+  // C-CAMBIAR-FOTO-PERFIL (10 dic 2026).
+  [
+    'Ya tienes una foto en revisión. Te avisamos cuando la veamos.',
+    'You already have a photo under review. We’ll let you know when we’ve checked it.',
+  ],
+  [
+    'Podrás cambiar tu foto cuando tu verificación esté aprobada.',
+    'You can change your photo once your verification is approved.',
+  ],
+  [
+    'Esa solicitud ya se decidió o cambió. Vuelve a cargar.',
+    'That request was already decided or changed. Reload the page.',
+  ],
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',

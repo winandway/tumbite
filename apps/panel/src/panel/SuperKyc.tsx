@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CrucesDocumento } from './CrucesDocumento';
+import { CambiosFoto } from './CambiosFoto';
 import type { BonoBienvenida, CruceDocumento } from '@tumbite/compartido';
 import { Settings } from 'lucide-react';
 import { type Idioma, enIdioma, tramoCoincidente } from '@tumbite/compartido';
@@ -428,6 +429,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         </Enlace>
       </EncabezadoPagina>
 
+      {/* C-CAMBIAR-FOTO-PERFIL: arriba, porque es corto y alguien está esperando. */}
+      <CambiosFoto idioma={idioma} vuelta={vuelta} alCambiar={() => setVuelta((v) => v + 1)} />
       <div className="super-filtros kyc-tipos" role="tablist" aria-label={t.titulo}>
         {(['conductores', 'negocios'] as const).map((x) => (
           <button
