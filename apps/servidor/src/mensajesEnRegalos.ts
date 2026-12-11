@@ -5,8 +5,8 @@
 export const MENSAJES_EN_REGALOS: [string, string][] = [
   // C-FIN-BONO-12DIC
   [
-    'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta ya no lo recibe.',
-    'The welcome gift ended on December 12, 2026: this account no longer receives it.',
+    'El regalo de bienvenida ya terminó: esta cuenta ya no lo recibe.',
+    'The welcome gift has ended: this account no longer receives it.',
   ],
   [
     'No puedes tomar un viaje con regalo de Divoox pedido desde tu propia cuenta o tu propio teléfono.',
@@ -207,6 +207,25 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Ese comercio no es de tu equipo, no tiene su tienda en tu ciudad o pasaste tu tope del día.',
     'That business isn’t on your team, doesn’t have its store in your city, or you reached your daily limit.',
   ],
+  [
+    'El mínimo para acreditar no puede pasar el tope del mes.',
+    'The minimum to credit can’t be more than the monthly limit.',
+  ],
+  [
+    'Para encenderlo, el presupuesto tiene que alcanzar al menos para un pago.',
+    'To turn it on, the budget has to cover at least one payment.',
+  ],
+  ['Ese país o esa ciudad no existe.', 'That country or city doesn’t exist.'],
+  [
+    'El código es solo para tu primer viaje o pedido.',
+    'The code is only for your first trip or order.',
+  ],
+  ['Escribe la fecha y la hora completas.', 'Enter the full date and time.'],
+  [
+    'El plazo para lo prometido no puede terminar antes del corte.',
+    'The deadline for what was promised can’t end before the cutoff.',
+  ],
+  ['Ese tipo de cuenta no existe.', 'That account type doesn’t exist.'],
   // C-REGALOS-TOPE-ZONA: encender o subir un regalo de zona lo firma solo el dueño, con su motivo.
   [
     'Encender o subir un regalo, o pasar de 100 USD por zona (25 USD al día), lo firma solo el dueño de Divoox. Pídeselo.',

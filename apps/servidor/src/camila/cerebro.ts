@@ -1,4 +1,5 @@
-import { bonoBienvenidaVigente } from '@tumbite/compartido';
+import { FIN_BONO_BIENVENIDA_SQL } from '@tumbite/compartido';
+import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
@@ -12,6 +13,13 @@ import {
   respuestaDeRedes,
 } from './redes';
 import { noLeLlegaElCodigo, respuestaCodigoNoLlega } from './codigoNoLlega';
+import { ciudadesConBienvenidaAbierta } from '../bienvenidaZona';
+import {
+  estadoRegaloCliente,
+  nombreDeCuenta,
+  preguntaPorRegalo,
+  respuestaRegalo,
+} from './regaloCliente';
 import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { type Salida, enviarPorCanal } from './canales';
@@ -181,20 +189,51 @@ const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la pe
 - Sin emojis. NO firmes ni te despidas con tu nombre: la firma la pone el sistema. NO escribas el asunto.`;
 
 /**
- * C-FIN-BONO-12DIC (orden de Richard): lo que Camila sabe hoy del regalo de bienvenida de 5 US$. Cambia
- * solo el 12 dic 2026 a las 00:00 de Venezuela, sin que nadie toque su conocimiento.
+ * C-FIN-BONO-12DIC y C-PROMOCIONES-PANEL: lo que Camila sabe hoy del regalo de bienvenida de los
+ * clientes. La fecha sale de la MISMA configuración con que el servidor corta la entrega (Richard la
+ * cambia en Dinero → Regalos): nunca de una constante. `fin` en UTC («AAAA-MM-DD HH:MM:SS»); null =
+ * sin corte. Sin pasarla, la de fábrica.
  */
-export function regaloDeBienvenidaHoy(ahora: Date = new Date()): string {
-  return bonoBienvenidaVigente(ahora)
-    ? '- Regalo de bienvenida: hasta el 12 de diciembre de 2026 (00:00, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.'
-    : '- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el 12 de diciembre de 2026 a las 00:00, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.';
+export function regaloDeBienvenidaHoy(
+  ahora: Date = new Date(),
+  fin: string | null = FIN_BONO_BIENVENIDA_SQL,
+  /** C-CAMILA-REGALO-CLIENTE: las ciudades con la bienvenida encendida (solo cuenta sin corte vigente). */
+  abiertas: readonly string[] = [],
+): string {
+  if (!fin)
+    return '- Regalo de bienvenida: las cuentas nuevas de clientes reciben un regalo de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. No des montos ni fechas.';
+  const cuando = new Date(`${fin.replace(' ', 'T')}Z`);
+  const dia = cuando.toLocaleDateString('es-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Caracas',
+  });
+  const hora = cuando.toLocaleTimeString('es-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'America/Caracas',
+  });
+  return ahora.getTime() < cuando.getTime()
+    ? `- Regalo de bienvenida: hasta el ${dia} (${hora}, hora de Venezuela), las cuentas nuevas de clientes reciben 5 US$ de Saldo Divoox al confirmar su celular, en las ciudades que lo tienen. Las cuentas creadas desde ese momento ya no lo reciben.`
+    : `- Regalo de bienvenida de los CLIENTES: el regalo de 5 US$ para cuentas nuevas de clientes TERMINÓ el ${dia} a las ${hora}, hora de Venezuela. Las cuentas de clientes creadas desde ese momento no lo reciben: si alguien pregunta, díselo con amabilidad y nunca lo prometas. A quien se registró antes y todavía lo espera, el sistema se lo sigue dando solo (no prometas fechas ni montos). El regalo de arranque de los conductores es aparte: no digas que terminó.${
+        abiertas.length
+          ? ` EXCEPCIÓN: en ${abiertas.join(', ')} el regalo de bienvenida de clientes SIGUE abierto para las primeras cuentas nuevas, hasta agotar existencias (no des la cantidad).`
+          : ''
+      }`;
 }
 
-function instrucciones(idioma: IdiomaCamila, porCorreo = false, promo = '') {
+function instrucciones(
+  idioma: IdiomaCamila,
+  porCorreo = false,
+  promo = '',
+  bono = regaloDeBienvenidaHoy(),
+) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
 ${QUE_ES_DIVOOX}
-${regaloDeBienvenidaHoy()}${promo ? `\n${promo}` : ''}
+${bono}${promo ? `\n${promo}` : ''}
 
 Cómo hablas:
 ${porCorreo ? COMO_HABLA_POR_CORREO : `- Como una persona amable del equipo que escribe por chat: frases cortas y cálidas, sin sonar a robot ni a manual. Dos o tres frases, o los pasos numerados si hacen falta. Sin emojis y sin firmar.\n${COMO_ESCRIBE_EN_CHAT}`}
@@ -472,10 +511,15 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   const herramientas = herramientasPara(c);
   const nivel = nivelDe(c.pregunta);
   const promo = await promoParaCamila(c.db);
+  const bono = regaloDeBienvenidaHoy(
+    new Date(),
+    (await corteBono(c.db, 'clientes')).fin,
+    await ciudadesConBienvenidaAbierta(c.db),
+  );
   for (let vuelta = 0; vuelta < LLAMADAS_POR_MENSAJE; vuelta++) {
     const r = await preguntarAlModelo(c.env, c.db, tope, {
       nivel,
-      sistema: instrucciones(c.idioma, c.porCorreo, promo),
+      sistema: instrucciones(c.idioma, c.porCorreo, promo, bono),
       turnos,
       herramientas,
     });
@@ -700,10 +744,16 @@ export async function recibirMensaje(
   // C-CAMILA-PAPEL: manda la app desde la que escribe (un conductor en la app de clientes es pasajero).
   const rolAqui = rolDeLaConversacion(rol, opciones.peticion?.app);
   const molesta = estaMolesta(escrito);
+  // C-CAMILA-REGALO-CLIENTE: «no recibí mi regalo» de una cuenta de CLIENTE se contesta con el estado
+  // real de su cuenta y de su ciudad, desde el código (a los conductores no: siguen su camino).
+  const regalo =
+    persona.usuario_id && !sinCuenta && rol === 'cliente' && preguntaPorRegalo(escrito)
+      ? await estadoRegaloCliente(db, persona.usuario_id)
+      : null;
   // C-CAMILA-DINERO-AL-EQUIPO: un reclamo de dinero va al equipo a la primera, desde el código.
-  const dinero = esCasoDeDinero(escrito);
+  const dinero = !regalo && esCasoDeDinero(escrito);
   // C-CAMILA-SIN-CUPONES: pedir un cupón o una promoción se contesta desde el código.
-  const cupon = !dinero && pideCupon(escrito);
+  const cupon = !regalo && !dinero && pideCupon(escrito);
   const c: Contexto = {
     env,
     db,
@@ -797,17 +847,28 @@ export async function recibirMensaje(
   // C-CAMILA-REPORTE-CONVERSADO: si el mensaje abre o continúa un reporte de fallo, lo lleva su
   // conversación (el modelo sin herramientas: lo que la persona escribe solo se guarda).
   // C-CAMILA-ESTADO-DE-LA-BASE: el conductor que pregunta por su estado recibe el de la base.
-  const suEstado = !molesta && papelDe(c) === 'conductor' && preguntaPorSuEstado(escrito);
+  const suEstado =
+    !regalo && !molesta && papelDe(c) === 'conductor' && preguntaPorSuEstado(escrito);
   // C-CAMILA-PAPELES-DE-LA-BASE: «¿qué papeles necesito?» se contesta con la base, desde el código.
-  const papeles = !molesta && !dinero && !cupon && !suEstado ? await papelesDelMensaje(c) : null;
+  const papeles =
+    !regalo && !molesta && !dinero && !cupon && !suEstado ? await papelesDelMensaje(c) : null;
   // C-CAMILA-REDES-VIDEOS: «¿tienen YouTube / redes?» se contesta desde las listas únicas, sin modelo.
-  const redes = !molesta && !dinero && !cupon && !suEstado && !papeles && preguntaPorRedes(escrito);
+  const redes =
+    !regalo && !molesta && !dinero && !cupon && !suEstado && !papeles && preguntaPorRedes(escrito);
   // C-CODIGO-LLEGA: «no me llega el código» se contesta con «Verificar por WhatsApp», sin reporte.
   const codigoNoLlega =
-    !molesta && !dinero && !cupon && !suEstado && !papeles && !redes && noLeLlegaElCodigo(escrito);
+    !regalo &&
+    !molesta &&
+    !dinero &&
+    !cupon &&
+    !suEstado &&
+    !papeles &&
+    !redes &&
+    noLeLlegaElCodigo(escrito);
   const especial =
     preguntaSiEsHumana(escrito) ||
     pideHumano(escrito) ||
+    Boolean(regalo) ||
     molesta ||
     dinero ||
     cupon ||
@@ -853,6 +914,12 @@ export async function recibirMensaje(
   else if (pideHumano(escrito)) {
     await abrirCaso(c, texto, 'pide_persona');
     respuesta = segun(PASO_A_PERSONA, idioma);
+  } else if (regalo) {
+    // C-CAMILA-REGALO-CLIENTE: si calificaba y no le llegó, el caso va al equipo con la explicación y
+    // al cliente no se le promete nada.
+    if (regalo.caso === 'revisar') await abrirCaso(c, regalo.nota, 'regalo');
+    respuesta = respuestaRegalo(regalo, idioma, await nombreDeCuenta(db, persona.usuario_id!));
+    marca = 'regalo';
   } else if (dinero) {
     // No pasa por el modelo ni por el reporte de fallos: caso abierto y una persona lo revisa.
     await abrirCaso(c, texto, 'dinero');

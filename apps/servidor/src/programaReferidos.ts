@@ -292,7 +292,7 @@ async function alertaReferido(
 }
 
 /** La misma alerta (tipo y detalle) sale una sola vez al día: el reloj no la repite cada hora. */
-async function alertaUnaVez(
+export async function alertaUnaVez(
   db: D1Database,
   tipo: string,
   clienteId: string | null,
@@ -311,7 +311,7 @@ async function alertaUnaVez(
 }
 
 /** ¿El invitado es la misma persona que quien invita (teléfono, aparato o cuenta de cobro)? */
-async function esLaMismaPersona(db: D1Database, invitadoId: string, invitadorId: string) {
+export async function esLaMismaPersona(db: D1Database, invitadoId: string, invitadorId: string) {
   const f = await db
     .prepare(
       `SELECT
@@ -530,7 +530,9 @@ export async function codigoPara(
   // clientes casi siempre quería manejar (le pasaron el enlace del líder). Se le dice dónde va.
   if (rol === 'cliente' && c.equipoId)
     throw new ErrorDatos(MENSAJE_CODIGO_EQUIPO_EN_CLIENTES, campo, 409);
-  if (rol === 'cliente' && c.rol !== 'cliente')
+  // C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026): el código PERSONAL de un conductor sí vale en la app de
+  // clientes: el cliente queda unido a ese conductor (sus clientes). El de un equipo sigue sin valer.
+  if (rol === 'cliente' && c.rol !== 'cliente' && c.rol !== 'repartidor')
     throw new ErrorDatos(
       'Ese código es para conductores. Pídele su código a un amigo que ya use Divoox.',
       campo,
@@ -625,6 +627,15 @@ export async function vincularCliente(
   const c = await codigoPara(db, 'cliente', escrito);
   if (c.invitadorId === invitadoId)
     throw new ErrorDatos('No puedes usar tu propio código.', 'codigo', 409);
+  if (c.rol === 'repartidor') {
+    const { vincularClienteDeConductor } = await import('./clientesConductor');
+    await vincularClienteDeConductor(db, {
+      clienteId: invitadoId,
+      conductorId: c.invitadorId,
+      zonaId: zonaId ?? c.zonaId,
+    });
+    return { ...c, regalo: 0 };
+  }
   const yaPidio = await db
     .prepare(
       `SELECT EXISTS (SELECT 1 FROM pedidos WHERE cliente_id = ?1 AND estado <> 'cancelado')

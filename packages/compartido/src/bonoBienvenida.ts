@@ -148,11 +148,11 @@ export function partesBono(
       ? 'Their city has no welcome bonus turned on.'
       : 'Su ciudad no tiene el bono encendido.',
     bono_terminado: en
-      ? 'The welcome gift ended on December 12, 2026: this account was created afterwards.'
-      : 'El regalo de bienvenida terminó el 12 dic 2026: esta cuenta se creó después.',
+      ? 'The welcome gift has ended: this account was created afterwards.'
+      : 'El regalo de bienvenida ya terminó: esta cuenta se creó después.',
     plazo_vencido: en
-      ? 'The welcome gift ended on December 12, 2026 and the deadline to claim it has passed.'
-      : 'El regalo de bienvenida terminó el 12 dic 2026 y ya venció el plazo para reclamarlo.',
+      ? 'The welcome gift has ended and the deadline to claim it has passed.'
+      : 'El regalo de bienvenida ya terminó y venció el plazo para reclamarlo.',
   }[b.motivo];
   const cabeza =
     b.motivo === 'presupuesto_agotado'

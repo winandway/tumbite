@@ -3398,6 +3398,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "referencia",
     "creado_en"
   ],
+  "programa_clientes_conductor": [
+    "ambito",
+    "activo",
+    "porcentaje",
+    "meses",
+    "tope_mes",
+    "minimo",
+    "presupuesto",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "clientes_de_conductor": [
+    "cliente_id",
+    "conductor_id",
+    "zona_id",
+    "estado",
+    "motivo",
+    "creado_en"
+  ],
+  "ganancias_clientes_conductor": [
+    "operacion_id",
+    "conductor_id",
+    "cliente_id",
+    "ambito",
+    "pais",
+    "moneda",
+    "comision",
+    "parte",
+    "mes",
+    "creado_en"
+  ],
   "referidos_conductor": [
     "invitado_id",
     "invitador_id",

@@ -563,7 +563,10 @@ export const redesEnTexto = (idioma: Idioma) => {
 };
 
 /** C-FIN-BONO-12DIC: las piezas que se pueden ofrecer hoy (sin las que prometen el regalo terminado). */
-export function videosVigentes(ahora: Date = new Date()): readonly VideoPublicado[] {
-  const bono = bonoBienvenidaVigente(ahora);
+export function videosVigentes(
+  ahora: Date = new Date(),
+  fin?: string | null,
+): readonly VideoPublicado[] {
+  const bono = fin === undefined ? bonoBienvenidaVigente(ahora) : bonoBienvenidaVigente(ahora, fin);
   return VIDEOS_PUBLICADOS.filter((v) => bono || !v.anunciaBono);
 }

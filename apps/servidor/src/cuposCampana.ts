@@ -95,6 +95,23 @@ export async function leerCupos(db: D1Database, zonaId: string): Promise<CupoCam
   return results.map(aCupo);
 }
 
+/**
+ * C-BONO-CUPO-CIUDAD (8 dic 2026): todos los cupos de todas las zonas, con el nombre de la ciudad, para
+ * el panel de Promociones (contador de cada ciudad a la vista). Una sola lectura.
+ */
+export async function leerTodosLosCupos(
+  db: D1Database,
+): Promise<(CupoCampana & { ciudad: string })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT x.*, COALESCE(z.nombre, x.zona_id) AS ciudad FROM (${SQL_CUPOS}) x
+         LEFT JOIN zonas z ON z.id = x.zona_id
+        ORDER BY ciudad, CASE x.tipo WHEN 'clientes' THEN 0 WHEN 'motos' THEN 1 ELSE 2 END LIMIT 300`,
+    )
+    .all<FilaCupo & { ciudad: string }>();
+  return results.map((f) => ({ ...aCupo(f), ciudad: f.ciudad }));
+}
+
 /** Todas las zonas con algún cupo (para elegir la zona en el panel). */
 export async function zonasConCupos(db: D1Database): Promise<string[]> {
   const { results } = await db

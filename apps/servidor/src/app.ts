@@ -1,3 +1,4 @@
+import { bonoClientesPublico } from './promocionesPanel';
 import { saludEspera } from './lugarEspera';
 import { lugarCuenta } from './rutas/lugarCuenta';
 import { ciudadesCatalogoRutas } from './rutas/ciudadesCatalogo';
@@ -850,9 +851,12 @@ app.get('/datos/version', (c) =>
 );
 
 /** Datos públicos que la landing y las apps leen sin sesión (el WhatsApp de soporte, por ahora). */
-app.get('/datos/publico', (c) =>
+app.get('/datos/publico', async (c) =>
   c.json(
     {
+      // C-PROMOCIONES-PANEL (C-FIN-BONO-12DIC): la web anuncia el regalo de bienvenida solo mientras la
+      // fecha que Richard fija en el panel no haya pasado (la misma con que el servidor corta la entrega).
+      bonoBienvenida: c.env.DB ? await bonoClientesPublico(c.env.DB).catch(() => null) : null,
       whatsapp: c.env.WHATSAPP_SOPORTE ?? '',
       whatsappVentas: c.env.WHATSAPP_VENTAS ?? '',
       correoSoporte: CORREOS_SOPORTE.divoox,

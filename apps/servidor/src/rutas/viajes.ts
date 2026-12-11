@@ -1,4 +1,5 @@
 import { contarViajePromo } from '../promoCarreras';
+import { contarViajeClienteConductor } from '../clientesConductor';
 import {
   SEGUNDOS_OFERTA_COMIDA,
   leerEstadoOfertaOperacion,
@@ -1238,6 +1239,9 @@ viajes.post(
       await contarViajeFidelidad(c.env, db, { operacionId: id, conductorId: u.id });
       // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
       await contarViajePromo(c.env, db, { operacionId: id, conductorId: u.id });
+      // C-REFERIDOS-CLIENTES-CONDUCTOR: si el pasajero es cliente de un conductor, ese conductor gana su
+      // parte de la comisión de este viaje (si el programa está encendido). Nunca frena el cierre.
+      await contarViajeClienteConductor(c.env, db, id);
       // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
       // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
       // tarjeta no hay nada en mano: ni bolívares ni monto guardado.
