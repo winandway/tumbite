@@ -2224,6 +2224,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/drive-small-motorcycle",
+  "titulo": "Registrar tu motorratón",
+  "resumen": "Si trabajas con una moto pequeña tipo scooter, elige «Motorratón» al agregar tu vehículo: es una moto más y recibes viajes de Moto y envíos.",
+  "preguntas": [
+   "¿Cómo registro mi motorratón?",
+   "¿Qué hago si mi modelo de moto no aparece?",
+   "¿Con un motorratón puedo hacer viajes de Moto?"
+  ],
+  "pasos": [
+   "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para agregar uno nuevo.",
+   "Toca «Motorratón» y luego «Siguiente».",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Toma la foto del frente y la de la placa, sube los papeles y envíalos a revisión."
+  ],
+  "cuerpo": "En Divoox Driver, al agregar tu vehículo, junto a Moto aparece «Motorratón»: la moto pequeña tipo scooter, de 100 a 150 cc. El motorratón es una moto más: haces viajes de Moto y envíos, y te pedimos los mismos papeles y fotos que a cualquier moto. La marca y el modelo los escribes tú, tal como salen en el título o carnet de circulación. No hay una lista cerrada: si tu modelo es poco conocido, igual lo registras. «Motorratón» aparece en los países donde Divoox lo ofrece. Si no lo ves, elige «Moto»."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/drive-destination-changed",
   "titulo": "Cuando el pasajero cambia el destino",
   "resumen": "Si el pasajero cambia el destino, te llega un aviso y la pantalla del viaje te muestra el destino nuevo y el precio nuevo. El mapa y «Navegar» ya van al destino nuevo.",
@@ -5420,6 +5438,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Upload the documents and photos, and send them for review."
   ],
   "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, the Divoox app, or the website, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-small-motorcycle",
+  "titulo": "Register a scooter or small motorcycle",
+  "resumen": "If you ride a small step-through motorcycle or scooter, choose “Scooter / small motorcycle” when you add your vehicle, in the countries where it is offered: it counts as a motorbike for rides and deliveries.",
+  "preguntas": [
+   "How do I register a scooter or small motorcycle?",
+   "What do I do if my motorbike model isn’t listed?",
+   "Can I do motorbike rides with a small motorcycle?"
+  ],
+  "pasos": [
+   "In Divoox Driver, tap “Account” and open your vehicle to add a new one.",
+   "Tap “Scooter / small motorcycle” (in the United States, “Motorbike”) and then “Next.”",
+   "Enter the make, model, year, color, and license plate.",
+   "Take the front and plate photos, upload the documents, and send them for review."
+  ],
+  "cuerpo": "In Divoox Driver, in the countries where it is offered, when you add your vehicle, “Scooter / small motorcycle” shows up next to Motorbike: a small step-through motorcycle or scooter, 100 to 150 cc. It counts as a motorbike: you do motorbike rides and deliveries, and it needs the same documents and photos as any motorbike. You type the make and model yourself, as they appear on the registration. There is no closed list: a less common model can be registered too. The option shows up only in the countries where Divoox offers it. In the United States, choose Motorbike."
  },
  {
   "idioma": "en",

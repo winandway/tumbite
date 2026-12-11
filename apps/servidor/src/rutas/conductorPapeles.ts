@@ -125,6 +125,8 @@ conductorPapeles.get('/conductor/papeles', async (c) => {
         servicio: 'moto',
       }),
       placaNacional: perfil.placaNacional,
+      // C-MOTORRATON: si su país ofrece «Motorratón» al registrar el vehículo.
+      motorraton: perfil.motorraton === true,
       documentos: perfil.documentosConductor,
       // C-CARRO-PAPELES-PAIS: lo que pide su país para cada servicio de pasajeros.
       documentosPorServicio: { moto: perfil.documentosConductor, carro: perfil.documentosCarro },

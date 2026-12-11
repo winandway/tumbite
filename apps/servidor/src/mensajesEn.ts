@@ -445,6 +445,10 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-CAMIONETA: corregir la carrocería de un vehículo que no es carro.
   ['Solo un carro tiene carrocería.', 'Only a car has a body type.'],
   [
+    'Solo una moto puede registrarse como motorratón.',
+    'Only a motorbike can be registered as a scooter or small motorcycle.',
+  ],
+  [
     'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
     'A crew-cab pickup has at least 3 passenger seats. If it has 2 doors, choose “Single-cab pickup”.',
   ],

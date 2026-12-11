@@ -94,6 +94,11 @@ export type PerfilPasajeros = {
   saldoDivoox: boolean;
   /** La placa es nacional (no hay «estado que la emitió»): se guarda con el código del país. */
   placaNacional: boolean;
+  /**
+   * C-MOTORRATON (9 dic 2026): al registrar el vehículo se ofrece «Motorratón» (moto pequeña tipo
+   * scooter, una moto más para Moto y envíos chicos). Sin valor, no se ofrece.
+   */
+  motorraton?: boolean;
   /** Papeles del Motodriver que se piden en ese país. */
   documentosConductor: readonly DocumentoConductor[];
   /** C-CARRO-PAPELES-PAIS: papeles del Autodriver que se piden en ese país. */
@@ -187,6 +192,8 @@ const VENEZUELA: PerfilPasajeros = {
   monedaViajes: 'USD',
   saldoDivoox: true,
   placaNacional: true,
+  // C-MOTORRATON: la moto pequeña tipo scooter es de las más usadas (y alquiladas) en Venezuela.
+  motorraton: true,
   // C-PLAZO-PAPELES (Richard, 19 nov 2026): en Venezuela NO se piden antecedentes penales ni se
   // muestran como requisito. Quien ya subió su certificado lo conserva (el mapa de abajo sigue).
   documentosConductor: ['licencia_moto'],

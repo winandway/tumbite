@@ -10,6 +10,7 @@ import {
   carroceriaHaceCarga,
   carroceriaRecibePasajeros,
   esCarroceria,
+  esMotorraton,
   plazasPorDefecto,
 } from '@tumbite/compartido';
 
@@ -37,6 +38,31 @@ export const esMotorizado = (tipo: string): boolean => CON_MOTOR.has(tipo);
 export function tiposDisponibles(): TipoVehiculo[] {
   return [...TODOS_LOS_TIPOS];
 }
+
+/**
+ * C-MOTORRATON (9 dic 2026, orden de Richard por Gerencia; Venezuela): lo que se elige en la primera
+ * pantalla. «Motorratón» (moto pequeña tipo scooter) es una tarjeta propia, pero se guarda como una
+ * moto con la marca `carroceria = 'motorraton'`: recibe viajes de Moto y envíos chicos.
+ */
+export type OpcionVehiculo = TipoVehiculo | 'motorraton';
+
+/**
+ * Las tarjetas de la primera pantalla: los cinco tipos SIEMPRE (C-AGREGA-TU-VEHICULO) y, si su país
+ * lo ofrece (`perfil.motorraton`), «Motorratón» justo después de «Moto».
+ */
+export function opcionesDeVehiculo(conMotorraton: boolean): OpcionVehiculo[] {
+  const tipos: OpcionVehiculo[] = tiposDisponibles();
+  if (!conMotorraton) return tipos;
+  const i = tipos.indexOf('moto');
+  return [...tipos.slice(0, i + 1), 'motorraton', ...tipos.slice(i + 1)];
+}
+
+/** El tipo que se guarda para una opción (el motorratón es una moto). */
+export const tipoDeOpcion = (opcion: string): string => (opcion === 'motorraton' ? 'moto' : opcion);
+
+/** La opción que corresponde a un vehículo ya guardado. */
+export const opcionDeVehiculo = (v: { tipo: string; carroceria?: string | null }): string =>
+  esMotorraton(v) ? 'motorraton' : v.tipo;
 
 /** Con qué servicios trabaja cada vehículo. */
 const SIRVE_PARA: Readonly<Record<TipoVehiculo, readonly string[]>> = {

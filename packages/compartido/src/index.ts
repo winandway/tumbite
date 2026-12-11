@@ -181,5 +181,6 @@ export * from './enVivo';
 export * from './rutasCortasAdmin';
 export * from './panelGerente';
 export * from './carrocerias';
+export * from './motorraton';
 export * from './carga';
 export * from './tabuladorTexto';

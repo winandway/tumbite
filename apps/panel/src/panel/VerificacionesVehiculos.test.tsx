@@ -131,6 +131,43 @@ describe('C-VERIFICACIONES-VEHICULOS: la pestaña «Vehículos» de Verificacion
   });
 });
 
+/**
+ * C-MOTORRATON (9 dic 2026, Venezuela): la moto pequeña tipo scooter llega a Verificaciones como una
+ * moto con su nombre, «Motorratón», y se aprueba con el mismo botón de la moto.
+ */
+describe('C-MOTORRATON: el motorratón en Verificaciones', () => {
+  it('se ve como «Motorratón» y se aprueba como una moto', async () => {
+    let aprobado = false;
+    const llamadas = servidor((url, metodo) => {
+      if (url.startsWith('/datos/admin/kyc?'))
+        return { solicitudes: [], siguiente: null, totales: { pendiente: 0 } };
+      if (url.startsWith('/datos/admin/vehiculos?'))
+        return {
+          vehiculos:
+            aprobado || url.includes('estado=registrado')
+              ? []
+              : [moto({ carroceria: 'motorraton', marca: 'Empire', modelo: 'Arsen 150' })],
+          totales: { en_revision: aprobado ? 0 : 1, registrado: 0 },
+        };
+      if (metodo === 'PUT' && url === '/datos/admin/vehiculos/veh-1') aprobado = true;
+      if (url.includes('/horario/ciudades')) return { ciudades: [] };
+      if (url.includes('/preferencias/')) return { valor: {}, guardada: false };
+      return {};
+    });
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    await userEvent.click(await screen.findByTestId('pestana-vehiculos'));
+    const fila = await screen.findByTestId('vehiculo-fila');
+    expect(within(fila).getByText(/Motorratón/)).toBeTruthy();
+    expect(within(fila).queryByText(/^Moto ·/)).toBeNull();
+    await userEvent.click(within(fila).getByRole('button', { name: 'Aprobar la moto' }));
+    await waitFor(() =>
+      expect(
+        llamadas.some((l) => l.metodo === 'PUT' && l.url === '/datos/admin/vehiculos/veh-1'),
+      ).toBe(true),
+    );
+  });
+});
+
 describe('C-FOTO-DICE-LA-VERDAD y C-DOCUMENTO-VENCIDO-CLARO: la tarjeta de papeles', () => {
   const verificacion = {
     nombre: 'Conductor Uno',

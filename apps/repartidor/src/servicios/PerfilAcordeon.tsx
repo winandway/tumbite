@@ -5,6 +5,7 @@ import {
   CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  esMotorraton,
   etiquetaCarroceria,
   type Idioma,
 } from '@tumbite/compartido';
@@ -659,8 +660,9 @@ export function PerfilAcordeon({
                 const docs = papelesDe(v);
                 const abiertaTarjeta = tarjeta === v.id;
                 const aprobados = docs.filter((d) => d.estado === 'aprobado').length;
-                const imagen =
-                  v.tipo === 'moto' || v.tipo === 'scooter'
+                const imagen = esMotorraton(v)
+                  ? IMG.flotaMotorraton
+                  : v.tipo === 'moto' || v.tipo === 'scooter'
                     ? IMG.flotaMoto
                     : v.tipo === 'carro'
                       ? IMG.flotaCarro
@@ -707,7 +709,7 @@ export function PerfilAcordeon({
                         <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 17 }}>
                           {v.tipo === 'carro' && v.carroceria && v.carroceria !== 'auto'
                             ? etiquetaCarroceria(v.carroceria, idioma === 'en' ? 'en' : 'es')
-                            : (de(t.vehiculoDe, v.tipo) ?? v.tipo)}
+                            : (de(t.vehiculoDe, esMotorraton(v) ? 'motorraton' : v.tipo) ?? v.tipo)}
                           {v.id === activoId ? (
                             <Text style={{ color: COLOR.exito, fontSize: 13 }}>
                               {'  '}· {t.vehiculoEnUso}

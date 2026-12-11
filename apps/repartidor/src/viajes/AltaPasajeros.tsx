@@ -6,6 +6,9 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
   CARROCERIAS_PASAJEROS,
+  MOTORRATON,
+  esMotorraton,
+  nombreMotorraton,
   ayudaSeguroPais,
   esCarroceria,
   etiquetaCarroceria,
@@ -56,6 +59,8 @@ type Vehiculo = {
   placa: string;
   placaEstado?: string;
   plazas: number | null;
+  /** C-CAMIONETA y C-MOTORRATON: la carrocería del carro o «motorraton» en una moto. */
+  carroceria?: string;
   estado: string;
   motivo: string;
   documentos: Doc[];
@@ -78,6 +83,8 @@ type Papeles = {
     antecedentes: string;
     edadMinima: number;
     placaNacional: boolean;
+    /** C-MOTORRATON: su país ofrece «Motorratón» (moto pequeña tipo scooter). */
+    motorraton?: boolean;
     documentos: string[];
     documentosPorServicio?: Partial<Record<ServicioPasajeros, string[]>>;
     documentosVehiculo?: Partial<Record<ServicioPasajeros, string[]>>;
@@ -115,6 +122,8 @@ const COMUN = {
     estadoPlaca: 'Estado de la placa (dos letras)',
     plazas: 'Plazas para pasajeros',
     tipoCarro: 'Tipo de vehículo',
+    tipoMoto: 'Tipo de moto',
+    motoNormal: 'Moto',
     cajon: 'Mi moto tiene cajón o baúl (llevo paquetes medianos, hasta 15 kg)',
     papelesTuyos: 'Tus papeles',
     subir: 'Subir',
@@ -147,6 +156,8 @@ const COMUN = {
     estadoPlaca: 'Plate state (two letters)',
     plazas: 'Passenger seats',
     tipoCarro: 'Vehicle type',
+    tipoMoto: 'Motorbike type',
+    motoNormal: 'Motorbike',
     cajon: 'My motorcycle has a delivery box (I carry medium packages, up to 15 kg / 33 lb)',
     papelesTuyos: 'Your documents',
     subir: 'Upload',
@@ -461,6 +472,8 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
       carroceria: 'auto',
       // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
       cajon: 'no',
+      // C-MOTORRATON: «si» si la moto es un motorratón (moto pequeña tipo scooter).
+      motorraton: 'no',
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -575,6 +588,9 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
             }
           : {}),
         ...(servicio === 'moto' ? { conCajon: v.cajon === 'si' } : {}),
+        ...(servicio === 'moto' && v.motorraton === 'si' && papeles?.perfil.motorraton
+          ? { carroceria: MOTORRATON }
+          : {}),
       });
       // Solo se borra lo escrito cuando el servidor confirmó que el vehículo quedó guardado.
       await b.limpiar();
@@ -650,7 +666,13 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
         {vehiculo ? (
           <>
             <Text style={{ color: C.secundario }}>
-              {[vehiculo.marca, vehiculo.modelo, vehiculo.anio, vehiculo.color]
+              {[
+                esMotorraton(vehiculo) ? nombreMotorraton(idioma === 'en' ? 'en' : 'es') : '',
+                vehiculo.marca,
+                vehiculo.modelo,
+                vehiculo.anio,
+                vehiculo.color,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
@@ -845,6 +867,40 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
                       >
                         <Text style={{ fontWeight: '700', color: elegido ? '#fff' : C.secundario }}>
                           {n}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+            {servicio === 'moto' && papeles?.perfil.motorraton ? (
+              <View testID="moto-tipo">
+                <Text style={{ color: '#666B73', fontSize: 12 }}>{tc.tipoMoto}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                  {(['no', 'si'] as const).map((x) => {
+                    const elegida = (b.valores.motorraton || 'no') === x;
+                    const nombre =
+                      x === 'si' ? nombreMotorraton(idioma === 'en' ? 'en' : 'es') : tc.motoNormal;
+                    return (
+                      <Pressable
+                        key={x}
+                        testID={x === 'si' ? 'moto-tipo-motorraton' : 'moto-tipo-moto'}
+                        onPress={() => b.cambiar('motorraton', x)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: elegida }}
+                        accessibilityLabel={nombre}
+                        style={{
+                          borderWidth: 1,
+                          borderColor: elegida ? C.secundario : '#C9CDD3',
+                          backgroundColor: elegida ? C.secundario : 'transparent',
+                          borderRadius: 999,
+                          paddingHorizontal: 14,
+                          paddingVertical: 8,
+                        }}
+                      >
+                        <Text style={{ fontWeight: '700', color: elegida ? '#fff' : C.secundario }}>
+                          {nombre}
                         </Text>
                       </Pressable>
                     );

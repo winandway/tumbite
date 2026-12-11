@@ -4,6 +4,7 @@ import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
 import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
+import { GUIA_MOTORRATON, MOTORRATON_PUBLICADA } from './motorraton';
 import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
@@ -12665,6 +12666,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const anuncioFlota = ANUNCIO_FLOTA_PUBLICADA
     ? [idioma === 'es' ? GUIA_ANUNCIO_FLOTA.es : GUIA_ANUNCIO_FLOTA.en]
     : [];
+  // C-MOTORRATON: registrar la moto pequeña tipo scooter (Venezuela), con capturas reales.
+  const motorraton = MOTORRATON_PUBLICADA
+    ? [idioma === 'es' ? GUIA_MOTORRATON.es : GUIA_MOTORRATON.en]
+    : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -12711,6 +12716,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...carro.conductor,
           ...camionetaConductor,
           ...anuncioFlota,
+          ...motorraton,
           ...destinoConductor,
           ...recogidaConductor,
           ...pinConductor,

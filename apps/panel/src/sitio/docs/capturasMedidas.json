@@ -1350,5 +1350,9 @@
   "inicio-espacios-es": [440, 953],
   "inicio-espacios-en": [440, 953],
   "inicio-espacios-hoja-en": [440, 953],
-  "inicio-espacios-hoja-es": [440, 953]
+  "inicio-espacios-hoja-es": [440, 953],
+  "recorrido-motorraton-datos-en": [540, 1099, 1082, 2202, "d5c46af8"],
+  "recorrido-motorraton-datos-es": [540, 1099, 1082, 2202, "e770f02c"],
+  "recorrido-motorraton-tipos-en": [540, 1099, 1082, 2202, "46fbec3e"],
+  "recorrido-motorraton-tipos-es": [540, 1099, 1082, 2202, "ad57d12c"]
 }
