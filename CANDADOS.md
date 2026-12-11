@@ -2,6 +2,19 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
+
+- **Qué pidió Richard (por Gerencia):** preparar Divoox para un millón de usuarios separando la base por país. Ficha: `docs/investigaciones-rea/2026-12-09-base-por-pais.md`.
+- **Cómo quedó (fase 0):** celdas completas, como AWS, DoorDash y GitLab: cada país con celda tiene SU base con el esquema entero. La única pieza que elige la base es `apps/servidor/src/celdas.ts`, en la entrada del Worker (`index.ts` exporta `crearEntrada(app)`): por cada petición mira el país (prefijo del token «us.…» → subdominio `us.divoox.com` → cabecera `x-divoox-celda` solo en pruebas, la computadora y las vistas previas) y le pasa a la app una COPIA del env con `DB` = la base de su país y `CELDA` = el país. Las 1.372 llamadas a `base(c)` no cambian.
+- **Celdas hoy (fase 1, 9 dic, por estado):** `US → DB_US`, `VE-MER → DB_VE_MERIDA`, `VE-BOL → DB_VE_BOLIVAR`, `VE-ARA → DB_VE_ARAGUA`, `VE-CAR → DB_VE_CARABOBO`. La zona decide la celda (`celdaDeZona`). La principal (`DB`) es la central (directorio `directorio_cuentas`, equipo, configuración) y la celda heredada de lo que aún no tiene base. Con sesión manda SOLO el token (sin prefijo = central); sin sesión: subdominio → `x-divoox-zona` → cabecera de pruebas; entrar sin sesión busca la celda en el directorio, solo con alguna celda encendida. Al borrar la cuenta se borra su fila del directorio.
+- **Interruptor:** variable `CELDAS_ENCENDIDAS` (`US`). Sin ella, producción queda IDÉNTICA. Encendida y sin su base conectada: 503 y la app no corre (nunca un país en la base de otro). Volver atrás: quitar el país de la variable.
+- **Sesión:** la abierta en una celda lleva su prefijo (`abrirSesion` en `rutas/cuentas.ts`, `prefijoDeSesion`); los tokens viejos no llevan punto (base64url) y van a la principal.
+- **Estado por celda:** la migración del esquema (`asegurarEsquema`, `estadosEsquema`), la reparación de países (`estadosReparacion`) y la marca confirmada de la vista previa (`confirmadas`) van por celda. Antes eran una marca por proceso: la segunda base nunca habría creado sus tablas.
+- **Vista previa:** con la variable de GitHub `VISTA_PREVIA_CELDAS=si`, el guion abre también `divoox-preview-<rama>-us` (conectada como `DB_US`, con su marca, borrada con la rama). Apagado por defecto. La celda exige su propia marca (`<nombre>-us`).
+- **Pruebas:** `apps/servidor/src/celdas.test.ts` (en ROJO quitando cada pieza: la celda en `asegurarEsquema`, la celda en la reparación, el prefijo de la sesión, la marca por base y el 503) y `apps/servidor/src/vistaPreviaGuion.test.ts` («C-BASE-POR-PAIS»).
+- **Falta (fases 1 a 4 de la ficha):** crear `DB_US` en pruebas y producción (lo pide Gerencia a Richard), directorio global de cuentas, respaldo y salud por celda, superadmin que lee las celdas, cachés en memoria por celda. Producción NO se enciende antes de la fase 2.
+- **No tocar:** nunca mutar `env` (lo comparten las peticiones del proceso: siempre una copia); nunca aceptar la cabecera de celda en producción; nunca caer a la base principal cuando la celda está encendida y su base falta; nunca una marca de estado por proceso para algo que es de cada base.
+
 ## C-OPERACIONES-DESDE-SUPERADMIN · el equipo de Divoox agrega Gerentes de Operaciones desde la ficha del Gerente de Zona, sin depender de él (10 dic 2026, orden de Richard) — todos los países · servidor y superadmin
 
 - **Qué faltaba:** solo el Gerente de Zona podía agregar a sus Gerentes de Operaciones (desde su panel, con su PIN). Si el Gerente no entraba, nadie podía dar de alta a quien opera su zona; la ficha del superadmin solo miraba.
@@ -4059,7 +4072,7 @@ La anulación de códigos ya iba en un lote (C-RIESGOS-19OCT). Las llamadas a St
 
 ## C-FOTO-VERIFICADA y C-IDENTIDAD-UNICA (29 oct 2026, pedido de Richard) — todos los países
 
-- **Foto verificada (como Uber):** la selfie de la verificación, una vez aprobada contra el documento, es la foto de perfil del repartidor. La ve él (`GET /datos/kyc/mi-foto`), el cliente de un pedido que lleva (`GET /datos/pedidos/:id/repartidor/foto`, también en el seguimiento como `repartidor.foto`) y el equipo; nadie más. No se puede reemplazar desde la app; soporte la libera con motivo (`POST /datos/admin/kyc/:id/liberar-foto`), vuelve a verificación y queda en `auditoria_admin`. App del cliente (`FotoRepartidor.tsx`), Driver (`Verificacion.tsx`), panel (`SuperKyc.tsx`), Docs («verify»).
+- **Foto verificada (como Uber):** la selfie de la verificación, una vez aprobada contra el documento, es la foto de perfil del repartidor. La ve él (`GET /datos/kyc/mi-foto`), el cliente de un pedido que lleva (`GET /datos/pedidos/:id/repartidor/foto`, también en el seguimiento como `repartidor.foto`) y el equipo; nadie más. Desde el 10 dic 2026 el conductor puede pedir cambiarla y el equipo lo decide (C-CAMBIAR-FOTO-PERFIL); soporte también puede liberarla con motivo (`POST /datos/admin/kyc/:id/liberar-foto`), vuelve a verificación y queda en `auditoria_admin`. App del cliente (`FotoRepartidor.tsx`), Driver (`Verificacion.tsx`), panel (`SuperKyc.tsx`), Docs («verify»).
 - **Identidad única:** `correoCanonico` y `telefonoCanonico` (`packages/compartido/src/identidadUnica.ts`); columnas `usuarios.correo_canonico` y `telefono_canonico`. Al registrarse: el mismo correo escrito de otra forma no entra; el mismo teléfono no abre dos cuentas del mismo tipo (un repartidor sí puede pedir como cliente). Tabla `bloqueos_identidad`: «Cerrar por mala conducta» en la ficha del superadmin guarda su correo y su teléfono; con ellos no se vuelve a registrar. Borrar la cuenta borra también las formas únicas.
 - **Pendiente (K5, decide Richard):** comparar caras con IA (selfie contra documento y contra los bloqueados). Ficha: `docs/investigaciones-rea/2026-10-29-identidad-repartidores.md`.
 - **Prueba:** `apps/servidor/src/identidadRepartidores.test.ts` (rojo comprobado quitando las comprobaciones) y `compartido/identidadUnica.test.ts`.
@@ -10688,6 +10701,14 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se rompió:** en main 535516a1dd, Configuración se salía 159 px a lo ancho a 375 px: la insignia «Puedes apagar o bajar un regalo. Para encenderlo o subirlo, pídeselo al dueño.» medía 534 px en un solo renglón.
 - **Qué se hizo:** la insignia lleva `clase="frase-larga"` (baja de línea), como la de comercios. Prueba en `RegalosPorZona.test.tsx`.
 - **Regla:** toda insignia que diga una frase lleva `frase-larga`.
+
+## C-CAMBIAR-FOTO-PERFIL · El conductor cambia su foto de perfil, con revisión (10 dic 2026, Richard) — todos los países
+
+- **Qué pidió:** hay conductores que se tomaron la selfie sin camisa. La toman otra vez con la cámara y el equipo ve la vieja y la nueva; si es otra persona, no se acepta.
+- **Cómo funciona:** Driver (`CambiarFotoPerfil.tsx`, en la verificación y en «Mi perfil») sube a `POST /datos/kyc/foto-perfil/cambio`; queda en `cambios_foto` como pendiente (índice único: una a la vez). No toca `kyc`: sigue la vieja y sigue trabajando. En Verificaciones (`CambiosFoto.tsx`) se decide en `POST /datos/admin/kyc/:id/cambio-foto`: aprobar exige la miniatura WebP (la hace el navegador) y cambia `selfie` y `selfie_miniatura` en el mismo lote; rechazar exige motivo, que llega al conductor. La anterior queda en el almacén y en `clave_anterior`. Se audita (`foto_perfil_aprobada` / `foto_perfil_rechazada`), sale en la campana del equipo y suma al número de Verificaciones. «Liberar foto» cierra la pendiente.
+- **Quién revisa:** solo el equipo (superadmin con `kyc.decidir`). El Gerente de Zona no revisa verificaciones hoy, así que tampoco esto.
+- **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
+- **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.
 
 ## C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
 

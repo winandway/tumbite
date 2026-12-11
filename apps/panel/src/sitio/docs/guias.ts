@@ -3920,7 +3920,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Cuando un cliente recibe su comida, quiere saber que quien toca su puerta es la persona que dice ser. Por eso todo repartidor de Divoox pasa por una verificación de identidad antes de repartir.',
           'Solo necesitas tu documento y una foto de tu cara. El documento lo ve el equipo de Divoox que revisa las verificaciones y, si das tu permiso en el aviso «Cómo revisamos tus documentos», que sale una sola vez antes de la primera foto, también lo analiza un servicio de inteligencia artificial que ayuda a revisarlo. No se publica y se borra si cierras tu cuenta.',
-          'La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. Si diste tu permiso de inteligencia artificial, ese servicio también la compara con tu documento. Fuera de eso, no se muestra a nadie. Como es la foto verificada, no la puedes cambiar desde la app; si necesitas una nueva, escríbenos y la revisamos otra vez.',
+          'La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. Si diste tu permiso de inteligencia artificial, ese servicio también la compara con tu documento. Fuera de eso, no se muestra a nadie. Si quieres otra, la cambias desde la app y la revisamos antes de ponerla (guía «Cambiar tu foto de perfil»).',
           'Si repartes en carro o en moto, en «Mis datos y vehículo» también escribes tu licencia y tu seguro, cada uno con su fecha de vencimiento. Tienen que estar vigentes para conectarte: si uno vence, la app te avisa al conectarte y te dice dónde actualizarlo. A pie o en bicicleta no se pide ninguno de los dos.',
           'La edad mínima para repartir depende de dónde y en qué repartes, como en las demás apps de reparto: 18 años en general, 19 en Florida y Texas, 21 en California, y 19 si repartes en moto o en carro. Para llevar pasajeros depende del país: en Venezuela, 18 años; en Estados Unidos, 21. Tu edad sale de la fecha de nacimiento de tu documento.',
         ],
@@ -3938,6 +3938,40 @@ const es: SeccionDocs[] = [
           'Toma la foto del frente y la del reverso (el pasaporte solo lleva el frente). En Venezuela la cédula se fotografía solo por delante, porque por detrás no tiene datos. De la licencia basta el frente; si tiene parte de atrás, puedes subirla también. Que se lean bien los datos, sin reflejos.',
           'Toma la foto de tu cara: de frente, con buena luz, sin gorra ni lentes oscuros.',
           'En cuanto están tu documento y la foto de tu cara, nos llegan solas; no hace falta tocar nada más (si quieres, «Enviar para revisión» también funciona). Te avisamos por correo cuando esté aprobada, o qué foto repetir si hace falta.',
+        ],
+      },
+      {
+        id: 'change-profile-photo',
+        titulo: 'Cambiar tu foto de perfil',
+        resumen:
+          'Toma una foto nueva desde la app. La revisamos y, si todo está bien, pasa a ser tu foto de perfil. Mientras tanto sigues trabajando igual.',
+        explicacion: [
+          'Tu foto de perfil es la que ve el cliente de cada pedido y el pasajero de cada viaje. Si no te gusta la que tienes, o cambiaste mucho, toma otra desde la app.',
+          'La foto se toma en el momento, con la cámara; no se puede subir una de la galería. Antes de ponerla, una persona del equipo la compara con la que tienes hoy para confirmar que eres tú.',
+          'Mientras la revisamos no cambia nada: se sigue viendo la foto de hoy, tu verificación sigue aprobada y recibes pedidos y viajes igual. Solo puede haber una foto en revisión a la vez.',
+          'Si no la aceptamos, te avisamos con el motivo, se queda la de hoy y puedes tomar otra.',
+        ],
+        capturas: [
+          {
+            src: '/docs/driver-photo-perfil-es.webp',
+            alt: 'Mi perfil en la app de repartidores, con la foto verificada y el botón «Tomar una foto nueva».',
+            pie: 'El botón está en «Mi perfil», junto a tu foto.',
+          },
+          {
+            src: '/docs/driver-photo-revision-es.webp',
+            alt: 'Mi perfil con el aviso «Tu foto nueva está en revisión».',
+            pie: 'Mientras la revisamos sigues trabajando igual.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo cambio mi foto de perfil?',
+          '¿Puedo trabajar mientras revisan mi foto nueva?',
+        ],
+        pasos: [
+          'Abre la app de repartidores y entra a «Mi perfil».',
+          'Toca «Tomar una foto nueva».',
+          'Tómala de frente, con buena luz, con camisa, sin gorra ni lentes oscuros, y confírmala.',
+          'Espera el aviso. Si la aceptamos, ya es tu foto de perfil; si no, lee el motivo y toma otra.',
         ],
       },
       {
@@ -10179,7 +10213,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'When customers get their food, they want to know the person at their door is who they say they are. That’s why every Divoox driver goes through an identity check before delivering.',
           'All you need is your ID and a photo of your face. The Divoox team that reviews verifications sees your ID and, if you give your permission on the “How we check your documents” notice, shown once before the first photo, an artificial intelligence service analyzes it too, to help review it. It’s never published and it’s deleted if you close your account.',
-          'Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. If you gave your artificial intelligence permission, that service compares it with your ID too. Beyond that, it isn’t shown to anyone. Since it’s your verified photo, you can’t change it from the app; if you need a new one, contact us and we’ll review it again.',
+          'Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. If you gave your artificial intelligence permission, that service compares it with your ID too. Beyond that, it isn’t shown to anyone. If you want a different one, change it in the app and we’ll review it before it goes live (guide “Change your profile photo”).',
           'If you deliver by car or motorcycle, under “My details and vehicle” you also enter your license and your insurance, each with its expiration date. They must be valid to go online: if one expires, the app tells you when you go online and where to update it. On foot or by bike, neither is required.',
           'The minimum age to deliver depends on where and how you deliver, like other delivery apps: 18 in general, 19 in Florida and Texas, 21 in California, and 19 if you deliver by motorcycle or car. To carry passengers in the United States, it’s 21. Your age comes from the date of birth on your ID.',
         ],
@@ -10197,6 +10231,40 @@ const en: SeccionDocs[] = [
           'Take the photo of the front and the back (a passport only needs the front). If your country’s ID card has no details on the back, the app only asks for the front. Where the front of the driver’s license is enough, the back is optional: you can upload it too. Make sure the details are readable, with no glare.',
           'Take the photo of your face: straight on, in good light, no cap or sunglasses.',
           'Once your ID and your face photo are in, they reach us on their own; you don’t need to tap anything else (“Send for review” still works if you tap it). We email you when it’s approved, or tell you which photo to retake.',
+        ],
+      },
+      {
+        id: 'change-profile-photo',
+        titulo: 'Change your profile photo',
+        resumen:
+          'Take a new photo in the app. We review it and, if everything looks right, it becomes your profile photo. Meanwhile you keep working as usual.',
+        explicacion: [
+          'Your profile photo is what the customer of each order and the rider of each trip see. If you don’t like the one you have, or you look different now, take another one in the app.',
+          'The photo is taken on the spot with the camera; you can’t upload one from your gallery. Before it goes live, a person on our team compares it with your current one to confirm it’s you.',
+          'While we review it nothing changes: your current photo is still shown, your verification stays approved and you keep getting orders and trips. Only one photo can be under review at a time.',
+          'If we don’t accept it, we tell you why, your current photo stays and you can take another one.',
+        ],
+        capturas: [
+          {
+            src: '/docs/driver-photo-perfil-en.webp',
+            alt: 'My profile in the driver app, with the verified photo and the “Take a new photo” button.',
+            pie: 'The button is in “My profile,” next to your photo.',
+          },
+          {
+            src: '/docs/driver-photo-revision-en.webp',
+            alt: 'My profile with the notice “Your new photo is under review.”',
+            pie: 'While we review it you keep working as usual.',
+          },
+        ],
+        preguntas: [
+          'How do I change my profile photo?',
+          'Can I work while my new photo is reviewed?',
+        ],
+        pasos: [
+          'Open the driver app and go to “My profile.”',
+          'Tap “Take a new photo.”',
+          'Face forward, good light, wearing a shirt, no cap or sunglasses, then confirm.',
+          'Wait for the notice. If we accept it, it’s your profile photo; if not, read the reason and take another one.',
         ],
       },
       {

@@ -124,6 +124,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "papel",
     "actua_como"
   ],
+  "directorio_cuentas": [
+    "usuario_id",
+    "celda",
+    "correo",
+    "telefono",
+    "creado_en"
+  ],
   "puentes_sesion": [
     "id",
     "usuario_id",
@@ -625,6 +632,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revisado_en",
     "revisado_por",
     "proxima_revision"
+  ],
+  "cambios_foto": [
+    "id",
+    "usuario_id",
+    "clave",
+    "clave_anterior",
+    "miniatura",
+    "miniatura_anterior",
+    "estado",
+    "motivo",
+    "pedida_en",
+    "decidida_en",
+    "decidida_por"
   ],
   "kyc_piezas": [
     "usuario_id",

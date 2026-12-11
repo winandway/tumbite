@@ -261,6 +261,8 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/piloto/clientes',
   // C-FOTO-CONDUCTOR-SE-VE: solo ids, con el alcance sobre la persona (como la bandeja).
   'GET /admin/kyc/miniaturas-faltantes',
+  // C-CAMBIAR-FOTO-PERFIL: la lista va con el alcance sobre la persona en la consulta.
+  'GET /admin/cambios-foto',
   // C-RASTRO: contadores con el alcance en la consulta (prueba propia en rastro.test.ts).
   'GET /admin/embudo',
   // C-CAMPANA-PANEL: números de la campaña, con el alcance en la consulta (prueba propia en campana.test.ts).

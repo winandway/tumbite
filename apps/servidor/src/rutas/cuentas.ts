@@ -1,3 +1,4 @@
+import { anotarEnDirectorio, prefijoDeSesion } from '../celdas';
 import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
 import { anotarClienteDeGerente } from '../clientesGerente';
 import { alRegistrarseConductor } from '../camila/bienvenida';
@@ -257,13 +258,15 @@ function esAdmin(correo: string, lista: string | undefined): boolean {
 }
 
 async function abrirSesion(
+  c: Ctx,
   db: D1Database,
   usuarioId: string,
   permisosJson: string | null = null,
   /** C-CUENTA-UNICA: el papel con el que actúa la sesión (el de la app que la abre). */
   papel: string | null = null,
 ): Promise<string> {
-  const token = nuevoToken();
+  // C-BASE-POR-PAIS: la sesión abierta en una celda lleva su país («us.…»): vuelve sola a su base.
+  const token = `${prefijoDeSesion(c.env)}${nuevoToken()}`;
   // C-PERMISOS-FINOS: una cuenta del equipo entra con sus permisos ya calculados (en la misma fila).
   await db
     .prepare(
@@ -622,6 +625,9 @@ cuentas.post('/registro', async (c) => {
       origenCuenta.install_referrer,
     )
     .run();
+  // C-BASE-POR-PAIS: creada en una celda, el directorio central anota dónde vive (para entrar sin
+  // sesión con su correo o su celular). En la central no escribe nada.
+  await anotarEnDirectorio(c.env, { id, correo: d.correo, telefono: tel.telefono });
   // Su ciudad salió de su lugar: queda como ciudad elegida, con su ID y su plazo (como en Driver).
   if (rol === 'repartidor' && !invitacion && zonaLugar && zonaCuenta === zonaLugar.id)
     // C-EQUIPO-UNICO-GERENTE: con código, el equipo lo decide su código (se aplica más abajo).
@@ -638,7 +644,7 @@ cuentas.post('/registro', async (c) => {
   ]);
   // C-SMS-CONSENTIMIENTO: solo si marcó la casilla de SMS (aparte de los términos y sin marcar).
   if (d.smsConsentimiento) await guardarConsentimientoSms(db, id, true, d.canal ?? 'web');
-  const token = await abrirSesion(db, id, null, papelDeLaApp(c.req.header('x-tumbite-app')));
+  const token = await abrirSesion(c, db, id, null, papelDeLaApp(c.req.header('x-tumbite-app')));
   // C-RASTRO: de dónde vino el alta (app, versión, plataforma y red aproximada) y el paso «cuenta».
   const origen = origenDePeticion(c.req);
   await anotarRastro(db, id, 'alta', origen).catch((e: unknown) =>
@@ -871,7 +877,7 @@ cuentas.post('/entrar', async (c) => {
       console.error('entrar: línea del líder invitado', e),
     );
   }
-  const token = await abrirSesion(db, fila.id, acceso ? JSON.stringify(acceso) : null, papelApp);
+  const token = await abrirSesion(c, db, fila.id, acceso ? JSON.stringify(acceso) : null, papelApp);
   // C-RASTRO: cada entrada queda con su app, versión, plataforma y red aproximada.
   await anotarRastro(db, fila.id, 'entrada', origenDePeticion(c.req)).catch((e: unknown) =>
     console.error('entrar: rastro', e),
@@ -1465,7 +1471,7 @@ cuentas.post('/entrar/verificar', async (c) => {
       console.error('entrar con celular: equipo del líder', e),
     );
   }
-  const token = await abrirSesion(db, fila.id, null, rolSesion);
+  const token = await abrirSesion(c, db, fila.id, null, rolSesion);
   await anotarRastro(db, fila.id, 'entrada', origenDePeticion(c.req)).catch((e: unknown) =>
     console.error('entrar con celular: rastro', e),
   );
@@ -1548,7 +1554,7 @@ cuentas.get('/pase-web/:codigo', async (c) => {
     .first<{ usuario_id: string }>();
   const ir = c.req.query('ir') ?? '/panel';
   const destino = DESTINO_PASE.has(ir) ? ir : '/panel';
-  if (f) c.header('Set-Cookie', cookie(await abrirSesion(db, f.usuario_id)));
+  if (f) c.header('Set-Cookie', cookie(await abrirSesion(c, db, f.usuario_id)));
   return c.redirect(destino, 302);
 });
 
@@ -2175,7 +2181,7 @@ cuentas.get('/puente/:codigo', limiteIntentos(30, 60_000), async (c) => {
     .first<{ usuario_id: string; papel: string | null }>();
   // Código usado, vencido o inventado: se llega a la página igual y el panel pide entrar.
   if (!fila) return c.redirect(destino, 302);
-  const token = await abrirSesion(db, fila.usuario_id, null, fila.papel);
+  const token = await abrirSesion(c, db, fila.usuario_id, null, fila.papel);
   c.header('Set-Cookie', cookie(token));
   c.header('Cache-Control', 'no-store');
   return c.redirect(destino, 302);

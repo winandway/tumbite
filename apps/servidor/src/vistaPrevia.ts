@@ -26,11 +26,12 @@ export function esHostDePruebasInternas(fijos: ReadonlySet<string>, host: string
   return fijos.has(host) || esHostVistaPrevia(host);
 }
 
-let confirmada: string | null = null;
+// C-BASE-POR-PAIS: una marca confirmada por base (cada celda tiene la suya: «…-us»).
+const confirmadas = new Set<string>();
 
 /** Solo para pruebas: olvida la base ya confirmada en este proceso. */
 export function olvidarVistaPreviaConfirmada(): void {
-  confirmada = null;
+  confirmadas.clear();
 }
 
 export async function baseDeVistaPreviaValida(
@@ -40,13 +41,13 @@ export async function baseDeVistaPreviaValida(
   if (!nombre.startsWith(PREFIJO_VISTA_PREVIA))
     return 'el worker no dice cuál es su base de vista previa';
   if (!env.DB) return 'la vista previa no tiene base';
-  if (confirmada === nombre) return null;
+  if (confirmadas.has(nombre)) return null;
   const fila = await env.DB.prepare('SELECT valor FROM config WHERE clave = ?')
     .bind(CLAVE_MARCA_VISTA_PREVIA)
     .first<{ valor: string }>()
     .catch(() => null);
   if (fila?.valor !== nombre) return 'la base conectada no es la base de esta vista previa';
-  confirmada = nombre;
+  confirmadas.add(nombre);
   return null;
 }
 

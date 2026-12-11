@@ -98,6 +98,7 @@ import { fichaViajeRutas } from './rutas/fichaViaje';
 import { rastreoVivoRutas } from './rutas/rastreoVivo';
 import { preferenciasInternas } from './rutas/preferenciasInternas';
 import { kyc } from './rutas/kyc';
+import { cambioFoto } from './rutas/cambioFoto';
 import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
 import { diagnostico } from './rutas/diagnostico';
 import { ciudadPruebas } from './rutas/ciudadPruebas';
@@ -459,6 +460,7 @@ app.use('/datos/*', async (c, next) => {
     await asegurarEsquema(
       c.env.DB,
       entornoDeServicios(entornoDe(c.req.url), c.env.SERVICIOS_PRUEBA_LOCAL),
+      c.env.CELDA,
     );
   // C-REPARACION-PAIS: una sola vez por base (lee una fila de config por servidor después de eso).
   if (c.env.DB) await repararCuentasDePaisUnaVez(c.env, c.env.DB);
@@ -1216,6 +1218,7 @@ app.route('/datos', gerentesZona);
 app.route('/datos', postulacionesGerente);
 app.route('/datos', stripeAvisos);
 app.route('/datos', kyc);
+app.route('/datos', cambioFoto);
 app.route('/datos', fotos);
 app.route('/', media);
 app.route('/datos', respaldo);

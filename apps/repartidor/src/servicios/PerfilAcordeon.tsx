@@ -28,6 +28,7 @@ import { BotonSubir, FilaPapel } from './FilaPapel';
 import { detallePapelVehiculo, faltaParaEnviar } from './papelesVehiculo';
 import { MisDatos } from '../MisDatos';
 import { Verificacion } from '../Verificacion';
+import { CambiarFotoPerfil } from '../CambiarFotoPerfil';
 import { POR_SERVICIO } from '../viajes/AltaPasajeros';
 import { MiCarro } from '../viajes/MiCarro';
 import { MiMoto } from '../viajes/MiMoto';
@@ -552,7 +553,7 @@ export function PerfilAcordeon({
               onError={() => setFotoMala(true)}
               onLoad={(ev) => {
                 const f = ev.nativeEvent.source;
-                if (!fotoSirveDeAvatar(f?.width, f?.height)) setFotoMala(true);
+                if (f && !fotoSirveDeAvatar(f.width, f.height)) setFotoMala(true);
               }}
               accessibilityIgnoresInvertColors
             />
@@ -634,6 +635,8 @@ export function PerfilAcordeon({
         </Pressable>
       </View>
       {menuCuenta ? <View style={{ paddingBottom: 12 }}>{menuCuenta}</View> : null}
+      {/* C-CAMBIAR-FOTO-PERFIL: junto a su foto verificada, en todos los países. */}
+      {identidadOk ? <CambiarFotoPerfil /> : null}
       {error ? (
         <Text style={{ color: COLOR.error, marginBottom: 8 }} accessibilityRole="alert">
           {error}
