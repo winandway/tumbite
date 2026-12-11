@@ -13,7 +13,13 @@ import { notificar } from './notificaciones';
 import { resolverCodigo } from './programaReferidos';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
-import { avisarFondoBsBajo, fondoBsDelGerente } from './fondoBsGerente';
+import {
+  avisarFaltaFondo,
+  avisarFondoBsBajo,
+  bsTexto,
+  fondoBsDelGerente,
+  sqlFondoBsDisponible,
+} from './fondoBsGerente';
 import { ErrorDatos } from './validar';
 import { COMISION_AGENTE_FABRICA_BP, MINUTOS_DESHACER, revisarVenta } from './agentesCaja';
 import { esCorreoInterno } from './agentesEntrada';
@@ -120,7 +126,7 @@ export async function saldoAgente(db: D1Database, agenteId: string, cuenta: 'fon
 export async function ciudadAgentes(db: D1Database, zonaId: string) {
   const f = await db
     .prepare(
-      `SELECT z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia, c.comision_saldo
+      `SELECT z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_saldo
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id WHERE z.id = ?`,
     )
     .bind(zonaId)
@@ -130,6 +136,7 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
       moneda: string;
       activo: number | null;
       paga_en: string | null;
+      efectivo_en: string | null;
       minimo: number | null;
       tope_conductor_dia: number | null;
       comision_saldo: string | null;
@@ -142,6 +149,13 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
     moneda: f.moneda,
     activo: Number(f.activo ?? 0) === 1,
     pagaEn: (f.paga_en === 'VES' ? 'VES' : 'USD') as 'USD' | 'VES',
+    // C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro. Sin valor propio
+    // hereda paga_en; paga_en sigue decidiendo la venta de saldo (y su modo prepago).
+    efectivoEn: (f.efectivo_en === 'VES' || f.efectivo_en === 'USD'
+      ? f.efectivo_en
+      : f.paga_en === 'VES'
+        ? 'VES'
+        : 'USD') as 'USD' | 'VES',
     minimo: Number(f.minimo ?? 500),
     topeConductorDia: Number(f.tope_conductor_dia ?? 20_000),
     comisionSaldo: modoComision(f.comision_saldo),
@@ -255,18 +269,20 @@ export async function estadoCobroEfectivo(db: D1Database, conductorId: string) {
     Math.max(0, ciudad.topeConductorDia - Number(sumas?.hoy ?? 0)),
   );
   // En dólares solo se entregan billetes enteros: el resto se queda en la billetera.
-  if (ciudad.pagaEn === 'USD') maximo -= maximo % 100;
-  const tasa = disponible && ciudad.pagaEn === 'VES' ? await tasaVigente(db, cuenta.pais) : null;
+  if (ciudad.efectivoEn === 'USD') maximo -= maximo % 100;
+  const tasa =
+    disponible && ciudad.efectivoEn === 'VES' ? await tasaVigente(db, cuenta.pais) : null;
   return {
     disponible,
     moneda: cuenta.moneda,
-    pagaEn: ciudad.pagaEn,
+    // C-EFECTIVO-EN: el conductor ve (y su código nace en) la moneda en que se entrega el efectivo.
+    pagaEn: ciudad.efectivoEn,
     minimo: ciudad.minimo,
     maximo,
     ganancias,
     horas: HORAS_COBRO,
     tasa: tasa ? { tasa: tasa.tasa, fecha: tasa.fecha } : null,
-    sinTasa: disponible && ciudad.pagaEn === 'VES' && !tasa,
+    sinTasa: disponible && ciudad.efectivoEn === 'VES' && !tasa,
     vivo: vivo ? aCobro(vivo, true) : null,
     agentes: disponible
       ? agentes.map((a) => ({
@@ -408,10 +424,21 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     .bind(a.id)
     .first<{ fondo: number; deuda: number; pagado_hoy: number; vendido_hoy: number }>();
   const cfg = await leerConfigPais(db, ciudad.pais);
-  const tasa = ciudad.pagaEn === 'VES' ? await tasaVigente(db, ciudad.pais) : null;
+  const tasa =
+    ciudad.pagaEn === 'VES' || ciudad.efectivoEn === 'VES' || ciudad.pais === 'VE'
+      ? await tasaVigente(db, ciudad.pais)
+      : null;
   const fondo = Number(f?.fondo ?? 0);
-  // C-GERENTE-DOS-CAJAS: donde se paga en bolívares, su fondo para pagar conductores va en bolívares.
-  const bs = ciudad.pagaEn === 'VES' ? await fondoBsDelGerente(db, a.id) : null;
+  // C-GERENTE-DOS-CAJAS: en Venezuela su fondo para pagar conductores va en bolívares (C-EFECTIVO-EN:
+  // también en una ciudad que vende saldo en dólares).
+  const bs = ciudad.pais === 'VE' ? await fondoBsDelGerente(db, a.id) : null;
+  // C-EFECTIVO-EN: su fondo está en una moneda y la ciudad entrega el efectivo en la otra.
+  const monedaCruzada =
+    bs && ciudad.efectivoEn === 'USD' && fondo <= 0 && bs.disponible > 0
+      ? ('fondo_bs_efectivo_usd' as const)
+      : bs && ciudad.efectivoEn === 'VES' && bs.cargado <= 0 && fondo > 0
+        ? ('fondo_usd_efectivo_bs' as const)
+        : null;
   return {
     nombre: a.nombre,
     // C-GERENTE-DOS-ZONAS: la zona que mira ahora y todas las suyas (el selector del panel).
@@ -424,10 +451,14 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     servicioActivo: ciudad.activo,
     moneda: ciudad.moneda,
     pagaEn: ciudad.pagaEn,
+    efectivoEn: ciudad.efectivoEn,
+    monedaCruzada,
     tasa: tasa ? { tasa: tasa.tasa, fecha: tasa.fecha } : null,
     fondo,
     fondoBajo: fondo <= Number(a.aviso_fondo),
-    fondoBs: bs ? { disponible: bs.disponible, bajo: bs.bajo, enRevision: bs.enRevision } : null,
+    fondoBs: bs
+      ? { disponible: bs.disponible, bajo: bs.bajo, enRevision: bs.enRevision, umbral: bs.umbral }
+      : null,
     // C-COBRO-BS-SIN-DOLARES: se paga con el fondo de la moneda en que paga la ciudad.
     hayFondo: bs ? bs.disponible > 0 : fondo > 0,
     deuda: Number(f?.deuda ?? 0),
@@ -563,12 +594,6 @@ export async function pagarCobro(
     )
     .bind(p.cobroId, codigo, a.zona_id)
     .first<{ ref_monto: number | null }>();
-  if (enBs && (await fondoBsDelGerente(db, a.id)).disponible < Number(enBs.ref_monto ?? 0))
-    throw new ErrorDatos(
-      'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.',
-      'fondo',
-      409,
-    );
   const [r] = await db.batch([
     db
       .prepare(
@@ -576,6 +601,8 @@ export async function pagarCobro(
         WHERE id = ?2 AND codigo = ?3 AND estado = 'activo' AND expira_en > ${ahoraSql} AND zona_id = ?4
           AND monto <= ?5
           AND (paga_en = 'VES' OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?1 AND l.cuenta = 'fondo') >= monto)
+          -- C-CAJA-SIN-NEGATIVO: en bolívares, el fondo en bolívares lo cubre en la misma sentencia.
+          AND (paga_en <> 'VES' OR ${sqlFondoBsDisponible('?1')} >= COALESCE(ref_monto, 0))
           AND (SELECT COALESCE(SUM(x.monto), 0) FROM cobros_efectivo x WHERE x.agente_id = ?1 AND x.estado = 'pagado' AND x.pagado_en > ${HOY}) + monto <= ?6
           AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo' AND g.bloqueado_en IS NULL)
           AND EXISTS (SELECT 1 FROM agentes_ciudad c WHERE c.zona_id = ?4 AND c.activo = 1)`,
@@ -626,12 +653,57 @@ export async function pagarCobro(
       throw new ErrorDatos('Ese código ya se venció o el conductor lo canceló.', 'codigo', 410);
     if (Number(c.monto) > Number(a.tope_pago))
       throw new ErrorDatos('Ese pago pasa tu tope por pago.', 'tope', 409);
-    if (!enBs && (await saldoAgente(db, a.id, 'fondo')) < Number(c.monto))
+    const fondoUsd = await saldoAgente(db, a.id, 'fondo');
+    const bs = await fondoBsDelGerente(db, a.id);
+    const necesitaBs = Number(enBs?.ref_monto ?? 0);
+    const faltaUsd = !enBs && fondoUsd < Number(c.monto);
+    const faltaBs = Boolean(enBs) && bs.disponible < necesitaBs;
+    if (faltaUsd || faltaBs) {
+      // C-EFECTIVO-EN: el fondo está en una moneda y la ciudad entrega el efectivo en la otra. Se dice
+      // claro y Divoox queda avisado para corregir la ciudad o la carga.
+      const otraMoneda = faltaUsd ? bs.disponible > 0 : fondoUsd >= Number(c.monto);
+      const usd = (Number(c.monto) / 100).toFixed(2);
+      await avisarFaltaFondo(
+        env,
+        db,
+        a.id,
+        `${otraMoneda ? 'moneda' : 'falta'}:${p.cobroId}`,
+        otraMoneda
+          ? faltaUsd
+            ? {
+                es: `Tu fondo está en bolívares, pero en tu ciudad el efectivo se entrega en dólares. No pudiste pagar un código de $${usd}. Divoox ya está avisado.`,
+                en: `Your float is in bolívares, but cash in your city is paid in dollars. You couldn’t pay a $${usd} code. Divoox has been notified.`,
+              }
+            : {
+                es: `Tu fondo está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No pudiste pagar un código de $${usd}. Divoox ya está avisado.`,
+                en: `Your float is in dollars, but cash in your city is paid in bolívares. You couldn’t pay a $${usd} code. Divoox has been notified.`,
+              }
+          : faltaBs
+            ? {
+                es: `No alcanza el fondo para pagar un código de ${bsTexto(necesitaBs)}: te quedan ${bsTexto(bs.disponible)}. Divoox ya está avisado.`,
+                en: `Your float doesn’t cover a ${bsTexto(necesitaBs)} code: you have ${bsTexto(bs.disponible)} left. Divoox has been notified.`,
+              }
+            : {
+                es: `No alcanza el fondo para pagar un código de $${usd}: te quedan $${(fondoUsd / 100).toFixed(2)}. Divoox ya está avisado.`,
+                en: `Your float doesn’t cover a $${usd} code: you have $${(fondoUsd / 100).toFixed(2)} left. Divoox has been notified.`,
+              },
+      ).catch((e: unknown) => console.error('agente: aviso de falta de fondo', e));
+      if (otraMoneda)
+        throw new ErrorDatos(
+          faltaUsd
+            ? 'Tu fondo para pagar está en bolívares, pero en tu ciudad el efectivo se entrega en dólares. No pagues este código: Divoox ya está avisado para arreglarlo.'
+            : 'Tu fondo para pagar está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No pagues este código: Divoox ya está avisado para arreglarlo.',
+          'moneda',
+          409,
+        );
       throw new ErrorDatos(
-        'Tu fondo no alcanza para este pago. Pídele a Divoox que te recargue el fondo.',
+        faltaBs
+          ? 'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.'
+          : 'Tu fondo no alcanza para este pago. Pídele a Divoox que te recargue el fondo.',
         'fondo',
         409,
       );
+    }
     throw new ErrorDatos('Ese pago pasa tu tope del día.', 'tope', 409);
   }
   const recibo = await reciboPago(db, a.id, p.cobroId);
@@ -1301,7 +1373,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
 export async function ciudadesAgentes(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo,
+      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo,
               (SELECT COUNT(*) FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo') AS agentes
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id
         WHERE z.activa = 1 ORDER BY z.pais DESC, z.nombre LIMIT 200`,
@@ -1314,6 +1386,8 @@ export async function ciudadesAgentes(db: D1Database) {
     moneda: String(z.moneda),
     activo: Number(z.activo ?? 0) === 1,
     pagaEn: z.paga_en === 'VES' ? 'VES' : 'USD',
+    // C-EFECTIVO-EN: null = hereda paga_en.
+    efectivoEn: z.efectivo_en === 'VES' || z.efectivo_en === 'USD' ? z.efectivo_en : null,
     minimo: Number(z.minimo ?? 500),
     topeConductorDia: Number(z.tope_conductor_dia ?? 20_000),
     // C-AGENTE-COMISION-10: sin valor propio rige la de fábrica (10 %, Richard 30 nov 2026).

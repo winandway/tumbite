@@ -30,6 +30,7 @@ const TEXTOS = {
     registro: 'Conductor parado: le toca al equipo',
     tabulador: 'Precio del tabulador de un Gerente de Zona',
     regalo: 'Regalos de una zona: revisa el presupuesto',
+    caja: 'Caja de un Gerente de Zona: falta fondo',
     pedido: 'Pedido nuevo',
     incidencia: 'Incidencia en una entrega',
     otro: 'Aviso',
@@ -48,6 +49,7 @@ const TEXTOS = {
     registro: 'Driver stuck: up to the team',
     tabulador: 'Zone Manager price list change',
     regalo: 'Zone gifts: check the budget',
+    caja: 'Zone Manager cash: fund running out',
     pedido: 'New order',
     incidencia: 'Delivery issue',
     otro: 'Notification',
@@ -93,6 +95,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     // C-REGALOS-TOPE-ZONA: la vista de regalos encendidos por zona, con lo gastado.
     case 'regalo':
       return `${raiz}/configuration#regalos-zona`;
+    // C-CAJA-SIN-NEGATIVO: falta fondo, fondo bajo o fondo en otra moneda; en Saldo de Gerentes.
+    case 'caja':
+      return `${raiz}/agents`;
     default:
       return raiz;
   }

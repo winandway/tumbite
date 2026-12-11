@@ -395,4 +395,17 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Ese conductor no es de tu tipo de vehículo. Lo atiende tu Gerente de Zona.',
     'That driver is not your vehicle type. Your Zone Manager takes care of them.',
   ],
+  // C-CAJA-SIN-NEGATIVO y C-EFECTIVO-EN (9 dic 2026)
+  [
+    'Tu fondo para pagar no alcanza para este retiro. No transfieras de tu bolsillo: el retiro espera y Divoox ya sabe que debe recargarte.',
+    'Your fund to pay drivers isn’t enough for this withdrawal. Don’t pay it out of your own pocket: the withdrawal waits and Divoox already knows it has to top you up.',
+  ],
+  [
+    'Tu fondo para pagar está en bolívares, pero en tu ciudad el efectivo se entrega en dólares. No pagues este código: Divoox ya está avisado para arreglarlo.',
+    'Your fund to pay drivers is in bolívares, but cash in your city is paid in dollars. Don’t pay this code: Divoox has been notified to fix it.',
+  ],
+  [
+    'Tu fondo para pagar está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No pagues este código: Divoox ya está avisado para arreglarlo.',
+    'Your fund to pay drivers is in dollars, but cash in your city is paid in bolívares. Don’t pay this code: Divoox has been notified to fix it.',
+  ],
 ];

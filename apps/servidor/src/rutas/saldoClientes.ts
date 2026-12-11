@@ -150,6 +150,8 @@ saldoClientes.post('/admin/saldo-clientes/revisiones/:op', async (c) => {
       aprobar: d.aprobar,
       autorId: u.id,
       nota: d.nota,
+      // C-REGALO-EN-REVISION-VISIBLE: el conductor recibe el aviso al aprobarlo o rechazarlo.
+      env: c.env,
     }),
   );
 });

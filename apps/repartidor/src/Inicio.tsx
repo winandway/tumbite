@@ -189,6 +189,7 @@ const RUTA_FLEX_ACTIVA = ['ofrecida', 'asignada', 'aceptada', 'en_carga', 'en_cu
 import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
 import { claveOferta, ofertaParaMostrar } from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
+import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
 import {
   PantallaViajePerdido,
@@ -1919,6 +1920,8 @@ export function Inicio() {
     regalosEnRevision?: { monto: number; viajes: number };
     /** C-CREDITO-CONDUCTOR: lo que debe a Divoox por comisiones, su límite y lo que le queda. */
     credito?: Credito;
+    /** C-REGALO-EN-REVISION-VISIBLE: el Saldo Divoox de sus pasajeros en revisión, carrera por carrera. */
+    saldoDivooxEnRevision?: (SaldoEnRevision & { operacionId: string })[];
     cargas?: { id: string; monto: number; tipo: string; motivo: string; creadoEn: string }[];
   } | null>(null);
   // C-REGALO-TODAS: la tarjeta regalo (se vuelve a leer cuando cambia el saldo).
@@ -2630,7 +2633,7 @@ export function Inicio() {
           : fechaDe(m) >= inicioMes,
     );
     // C-GANANCIAS-COHERENTES: un regalo de Divoox suma al total, no es una entrega.
-    const { partes, enMano, bolivares, entregas, carreras, regalos } = resumenConEnMano(
+    const { partes, enMano, bolivares, entregas, carreras, regalos, cupones } = resumenConEnMano(
       enPeriodo,
       cobrosDelPeriodo(cobrosEnMano, periodo, ahora),
     );
@@ -2713,6 +2716,21 @@ export function Inicio() {
                   {td.incluyeRegalos.replace('{monto}', formatearMonto(regalos, 'USD', idioma))}
                 </Text>
               ) : null}
+              {cupones > 0 ? (
+                <Text style={{ color: '#666B73' }} testID="ganancias-incluye-cupones">
+                  {td.incluyeCupones.replace('{monto}', formatearMonto(cupones, 'USD', idioma))}
+                </Text>
+              ) : null}
+              {/* C-REGALO-EN-REVISION-VISIBLE: lo que el equipo revisa no se esconde: cuánto y por qué. */}
+              {(prepago?.saldoDivooxEnRevision ?? []).map((s) => (
+                <Text
+                  key={s.operacionId}
+                  testID="ganancias-saldo-en-revision"
+                  style={{ color: '#8A5300', fontWeight: '600' }}
+                >
+                  {textoSaldoEnRevision(s, idioma)}
+                </Text>
+              ))}
             </View>
             {/* C-GANANCIAS-A-SALDO: en Ganancias, el mismo botón principal. */}
             {prepago ? (

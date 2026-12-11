@@ -635,6 +635,13 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],
+  // C-CAJA-SIN-NEGATIVO y C-EFECTIVO-EN (9 dic 2026).
+  ['agentes', 'aviso_fondo_bs', 'INTEGER'],
+  [
+    'agentes_ciudad',
+    'efectivo_en',
+    "TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES'))",
+  ],
 ];
 
 /**

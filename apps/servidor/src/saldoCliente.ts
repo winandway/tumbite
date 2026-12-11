@@ -9,7 +9,7 @@ import { nuevoId } from './cripto';
 import { ErrorDatos } from './validar';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { notificar } from './notificaciones';
-import { detalleRevision, type MotivoRevision } from './viajeReal';
+import { detalleParaConductor, detalleRevision, type MotivoRevision } from './viajeReal';
 import { medirViajeReal } from './regalosDivoox';
 import {
   DEVOLVER_TODO,
@@ -908,19 +908,118 @@ export async function revisionesSaldo(db: D1Database) {
 }
 
 /**
+ * C-REGALO-EN-REVISION-VISIBLE (9 dic 2026, Richard) — todos los países con Saldo Divoox. Lo que el
+ * CONDUCTOR tiene en revisión del Saldo Divoox de sus pasajeros, carrera por carrera, con el motivo
+ * en sus palabras y en los dos idiomas. Antes no lo veía en ningún lado y creía que la carrera «no
+ * aparecía». Solo lee (índice del conductor y estado): mirar no escribe. Con `operacionId`, solo esa
+ * carrera (el detalle del viaje).
+ */
+export type SaldoEnRevisionConductor = {
+  operacionId: string;
+  monto: number;
+  moneda: string;
+  detalle: { es: string; en: string };
+  creadoEn: string;
+};
+export async function saldoEnRevisionDeConductor(
+  db: D1Database,
+  conductorId: string,
+  operacionId?: string,
+): Promise<SaldoEnRevisionConductor[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT operacion_id, monto, moneda, detalle, creado_en FROM usos_saldo_divoox
+        WHERE conductor_id = ?1 AND estado = 'en_revision' AND monto > 0 AND (?2 IS NULL OR operacion_id = ?2)
+        ORDER BY creado_en DESC LIMIT 20`,
+    )
+    .bind(conductorId, operacionId ?? null)
+    .all<{
+      operacion_id: string;
+      monto: number;
+      moneda: string;
+      detalle: string | null;
+      creado_en: string;
+    }>();
+  return results.map((r) => ({
+    operacionId: r.operacion_id,
+    monto: Number(r.monto),
+    moneda: r.moneda || MONEDA_SALDO_DIVOOX,
+    detalle: {
+      es: detalleParaConductor(r.detalle ?? '', 'es'),
+      en: detalleParaConductor(r.detalle ?? '', 'en'),
+    },
+    creadoEn: r.creado_en,
+  }));
+}
+
+/**
+ * C-REGALO-EN-REVISION-VISIBLE: el aviso al conductor cuando el equipo resuelve el saldo en revisión
+ * de su carrera (aprobado: ya está en sus ganancias; rechazado: con el motivo, sin culparlo). Nunca
+ * frena la resolución: si el aviso no sale, queda en el registro.
+ */
+async function avisarRevisionResuelta(
+  env: Env | undefined,
+  db: D1Database,
+  p: { conductorId: string; monto: number; moneda: string; detalle: string; aprobado: boolean },
+) {
+  if (!env) return;
+  try {
+    await notificar(env, db, { id: p.conductorId, app: 'repartidor' }, (i) => {
+      const monto = formatearMonto(p.monto, p.moneda || MONEDA_SALDO_DIVOOX, i);
+      const motivo = detalleParaConductor(p.detalle, i);
+      if (p.aprobado)
+        return i === 'en'
+          ? {
+              titulo: 'Divoox Balance approved',
+              cuerpo: `We approved ${monto} of Divoox Balance from your trip. It’s now in your earnings.`,
+              canal: 'dinero',
+              datos: { tipo: 'saldo_divoox_revision' },
+            }
+          : {
+              titulo: 'Saldo Divoox aprobado',
+              cuerpo: `Aprobamos ${monto} del Saldo Divoox de tu carrera: ya está en tus ganancias.`,
+              canal: 'dinero',
+              datos: { tipo: 'saldo_divoox_revision' },
+            };
+      return i === 'en'
+        ? {
+            titulo: 'We couldn’t approve your Divoox Balance',
+            cuerpo: `We couldn’t approve ${monto} of Divoox Balance from your trip: ${motivo}. If you think this is a mistake, write to us from Help in the app and we’ll review it with you.`,
+            canal: 'dinero',
+            datos: { tipo: 'saldo_divoox_revision' },
+          }
+        : {
+            titulo: 'No pudimos aprobar tu Saldo Divoox',
+            cuerpo: `No pudimos aprobar ${monto} del Saldo Divoox de tu carrera: ${motivo}. Si crees que es un error, escríbenos desde Ayuda en la app y lo revisamos contigo.`,
+            canal: 'dinero',
+            datos: { tipo: 'saldo_divoox_revision' },
+          };
+    });
+  } catch (e) {
+    console.error('saldo cliente: no salió el aviso de la revisión al conductor', String(e));
+  }
+}
+
+/**
  * El equipo resuelve un saldo en revisión. Aprobado: se le acredita al conductor. Rechazado: el
  * saldo vuelve al cliente (Divoox no paga un viaje que no fue). Una sola vez; queda en la auditoría.
+ * C-REGALO-EN-REVISION-VISIBLE: con `env`, el conductor recibe el aviso en los dos casos.
  */
 export async function resolverRevisionSaldo(
   db: D1Database,
-  p: { operacionId: string; aprobar: boolean; autorId: string; nota: string },
+  p: { operacionId: string; aprobar: boolean; autorId: string; nota: string; env?: Env },
 ) {
   const u = await db
     .prepare(
-      "SELECT conductor_id, monto FROM usos_saldo_divoox WHERE operacion_id = ? AND estado = 'en_revision'",
+      "SELECT conductor_id, monto, moneda, detalle FROM usos_saldo_divoox WHERE operacion_id = ? AND estado = 'en_revision'",
     )
     .bind(p.operacionId)
-    .first<{ conductor_id: string | null; monto: number }>();
+    .first<{
+      conductor_id: string | null;
+      monto: number;
+      moneda: string | null;
+      detalle: string | null;
+    }>();
   if (!u || !u.conductor_id)
     throw new ErrorDatos('Este saldo ya fue revisado. Actualiza la pantalla.', undefined, 409);
   const auditoria = db
@@ -934,6 +1033,12 @@ export async function resolverRevisionSaldo(
       JSON.stringify({ estado: 'en_revision', monto: Number(u.monto) }),
       JSON.stringify({ nota: p.nota.slice(0, 200) }),
     );
+  const aviso = {
+    conductorId: u.conductor_id,
+    monto: Number(u.monto),
+    moneda: u.moneda ?? MONEDA_SALDO_DIVOOX,
+    detalle: u.detalle ?? '',
+  };
   if (p.aprobar) {
     const ok = await pagarSaldoAlConductor(db, {
       operacionId: p.operacionId,
@@ -944,6 +1049,7 @@ export async function resolverRevisionSaldo(
     if (!ok)
       throw new ErrorDatos('Este saldo ya fue revisado. Actualiza la pantalla.', undefined, 409);
     await auditoria.run();
+    await avisarRevisionResuelta(p.env, db, { ...aviso, aprobado: true });
     return { pagado: Number(u.monto) };
   }
   await asegurarLotesDeOperacion(db, p.operacionId);
@@ -977,6 +1083,7 @@ export async function resolverRevisionSaldo(
   const cambio = lote[lote.length - 3];
   if (!cambio?.meta.changes)
     throw new ErrorDatos('Este saldo ya fue revisado. Actualiza la pantalla.', undefined, 409);
+  await avisarRevisionResuelta(p.env, db, { ...aviso, aprobado: false });
   return { pagado: 0 };
 }
 

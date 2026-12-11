@@ -74,6 +74,8 @@ type Yo = {
   fondoBajo: boolean;
   /** C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares (solo donde se paga en bolívares). */
   fondoBs?: { disponible: number; bajo: boolean; enRevision: number } | null;
+  /** C-EFECTIVO-EN: su fondo está en una moneda y la ciudad entrega el efectivo en la otra. */
+  monedaCruzada?: 'fondo_bs_efectivo_usd' | 'fondo_usd_efectivo_bs' | null;
   deuda: number;
   pagadoHoy: number;
   vendidoHoy: number;
@@ -144,6 +146,25 @@ type Movimiento = {
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 /** Las fechas del servidor vienen en UTC («2026-11-18 14:05:00»). */
+/**
+ * C-EFECTIVO-EN (9 dic 2026): el aviso en rojo cuando su fondo está en una moneda y su ciudad entrega
+ * el efectivo en la otra. Divoox también lo ve en su campana al intentar pagar.
+ */
+const MONEDA_CRUZADA = {
+  es: {
+    fondo_bs_efectivo_usd:
+      'Tu fondo para pagar está en bolívares, pero en tu ciudad el efectivo se entrega en dólares. No vas a poder pagar códigos de cobro hasta que Divoox lo arregle. Avísale.',
+    fondo_usd_efectivo_bs:
+      'Tu fondo está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No vas a poder pagar códigos de cobro hasta que Divoox te cargue el fondo en bolívares. Avísale.',
+  },
+  en: {
+    fondo_bs_efectivo_usd:
+      'Your fund to pay drivers is in bolívares, but cash in your city is paid in dollars. You won’t be able to pay cash-out codes until Divoox fixes it. Let them know.',
+    fondo_usd_efectivo_bs:
+      'Your fund is in dollars, but cash in your city is paid in bolívares. You won’t be able to pay cash-out codes until Divoox loads your fund in bolívares. Let them know.',
+  },
+} as const;
+
 const fecha = (sql: string, idioma: Idioma, soloHora = false) => {
   const d = new Date(`${sql.replace(' ', 'T')}Z`);
   if (Number.isNaN(d.getTime())) return sql;
@@ -889,6 +910,11 @@ function Inicio({
           <span>{t.venderAyuda}</span>
         </button>
       </div>
+      {yo.monedaCruzada ? (
+        <p className="error-general" role="alert" data-testid="agente-moneda-cruzada">
+          {MONEDA_CRUZADA[idioma === 'es' ? 'es' : 'en'][yo.monedaCruzada]}
+        </p>
+      ) : null}
       <div className="agente-tarjetas">
         {yo.fondoBs ? (
           <>

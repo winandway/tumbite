@@ -1,6 +1,12 @@
 import { bancoVenezuela, equivalenteLocal } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
+import {
+  avisarFaltaFondo,
+  bsTexto,
+  fondoBsDelGerente,
+  sqlFondoBsDisponible,
+} from './fondoBsGerente';
 import { notificar } from './notificaciones';
 import { sqlRetirable } from './retirable';
 import { tasaVigente } from './rutas/tasasReferencia';
@@ -407,6 +413,10 @@ export async function pagarRetiroPagoMovil(
   const extra = correosRevisorExtra(env);
   const f = await retiroDeZona(db, a, p.id, extra);
   const tasa = await enLocal(db, f.pais, f.moneda);
+  const enBs = local(Number(f.monto), tasa);
+  // C-CAJA-SIN-NEGATIVO: en un país donde el Gerente paga de su fondo en bolívares, el retiro solo
+  // se marca pagado si ese fondo lo cubre, en la MISMA sentencia (nada de pagos «de su bolsillo»).
+  const conFondo = f.pais === 'VE' && enBs != null;
   const r = await db
     .prepare(
       `UPDATE retiros_pago_movil SET estado = 'pagado', agente_id = ?1, captura = ?2, referencia = ?3,
@@ -415,18 +425,20 @@ export async function pagarRetiroPagoMovil(
         WHERE id = ?6 AND zona_id = ?7 AND estado = 'pendiente'
           AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo')
           AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = retiros_pago_movil.conductor_id
-                            AND ${sqlDeRevision('u', '?9')})`,
+                            AND ${sqlDeRevision('u', '?9')})
+          AND (?10 = 0 OR ${sqlFondoBsDisponible('?1')} >= ?5)`,
     )
     .bind(
       a.id,
       clave,
       p.referencia.trim().slice(0, 40),
       tasa?.tasa ?? null,
-      local(Number(f.monto), tasa),
+      enBs,
       p.id,
       a.zona_id,
       p.montoCaptura,
       extra,
+      conFondo ? 1 : 0,
     )
     .run();
   const ahora = await retiroDeZona(db, a, p.id, extra);
@@ -435,6 +447,19 @@ export async function pagarRetiroPagoMovil(
     if (ahora.estado === 'pagado' && ahora.agente_id === a.id) return aRetiro(ahora);
     if (ahora.estado === 'pagado')
       throw new ErrorDatos('Ese retiro ya se pagó. No transfieras otra vez.', undefined, 409);
+    if (ahora.estado === 'pendiente' && conFondo && enBs != null) {
+      const fondo = await fondoBsDelGerente(db, a.id);
+      const falta = enBs - fondo.disponible;
+      await avisarFaltaFondo(env, db, a.id, `falta:${p.id}`, {
+        es: `No alcanza el fondo para pagar el retiro de ${bsTexto(enBs)}: te quedan ${bsTexto(fondo.disponible)}. Faltan ${bsTexto(falta)}. Divoox ya está avisado.`,
+        en: `Your float doesn’t cover the ${bsTexto(enBs)} withdrawal: you have ${bsTexto(fondo.disponible)} left. ${bsTexto(falta)} short. Divoox has been notified.`,
+      }).catch((e: unknown) => console.error('retiro pago móvil: aviso de falta de fondo', e));
+      throw new ErrorDatos(
+        'Tu fondo para pagar no alcanza para este retiro. No transfieras de tu bolsillo: el retiro espera y Divoox ya sabe que debe recargarte.',
+        'fondo',
+        409,
+      );
+    }
     throw new ErrorDatos('Ese retiro fue anulado por Divoox. No transfieras.', undefined, 409);
   }
   const usd = (Number(ahora.monto) / 100).toFixed(2);
