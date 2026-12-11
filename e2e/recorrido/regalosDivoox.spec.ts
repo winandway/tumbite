@@ -306,15 +306,15 @@ for (const idioma of ['es', 'en'] as const) {
       );
       expect((await paso('iniciar', { pin })).status()).toBe(200);
       // C-VIAJE-DESTINO: para cerrar tiene que estar en el destino. Se le pone la ubicación ahí
-      // directo en la base (como si hubiera llegado); el recorrido medido sigue en 0, que es lo que
-      // prueba C-REGALO-VIAJE-REAL.
+      // directo en la base (como si hubiera llegado), sin traza en el camino: es lo que prueba
+      // C-REGALO-VIAJE-REAL.
       const dest = sql(
         `SELECT destino_lat, destino_lng FROM viajes WHERE operacion_id = '${op}'`,
       )[0] as { destino_lat: number; destino_lng: number };
       sql(
         `UPDATE repartidores SET lat = ${dest.destino_lat}, lng = ${dest.destino_lng}, ubicacion_en = datetime('now') WHERE usuario_id = '${c}'`,
       );
-      // C-REGALO-VIAJE-REAL: el conductor termina sin haberse movido. El viaje se cierra y el
+      // C-REGALO-VIAJE-REAL: el conductor «llega» en segundos, sin haber recorrido el camino. El viaje se cierra y el
       // pasajero paga solo su parte, pero el regalo queda en revisión: nada entra a sus ganancias.
       const fin = await paso('terminar');
       expect(fin.status()).toBe(200);
@@ -362,9 +362,9 @@ for (const idioma of ['es', 'en'] as const) {
         await rv.goto(`/panel${rutaPanel ? `/${rutaPanel}` : ''}/gift-codes`);
         const tarjetaRev = rv.getByTestId('regalo-revision');
         await expect(tarjetaRev).toBeVisible({ timeout: 30_000 });
-        await expect(tarjetaRev).toContainText(
-          idioma === 'es' ? 'terminado sin moverse' : 'ended without moving',
-        );
+        // C-VIAJE-REAL-SIN-TRAZA: sin traza, el recorrido es la línea recta de donde inició a donde
+        // terminó (aquí, la recogida y el destino, en segundos): el motivo es «demasiado corto».
+        await expect(tarjetaRev).toContainText(idioma === 'es' ? 'demasiado corto' : 'too short');
         if (CAPTURAS) {
           await tarjetaRev.scrollIntoViewIfNeeded();
           await rv
