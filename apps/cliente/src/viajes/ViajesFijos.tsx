@@ -18,6 +18,7 @@ import {
 import { Aviso, HojaAbajo } from './ConductoresConfianza';
 import { type Rutina, diaYHoraEn, horaTexto, proximaSalida, textoDias } from './fijos';
 import { TEXTOS_FIJOS } from './textosFijos';
+import { SERVICIOS_FIJOS, SOLO_VIAJES } from '../variante';
 
 /** «2026-11-17» + n días. */
 function masDias(fecha: string, n: number): string {
@@ -182,7 +183,10 @@ export function ViajesFijos({
       .pedir<{ max: number; rutinas: Rutina[] }>('GET', '/datos/rutinas')
       .then((r) => {
         if (!vivo) return;
-        setLista(r.rutinas);
+        // C-IPHONE-SOLO-VIAJES: solo los viajes fijos de los servicios que lleva esta compilación.
+        setLista(
+          r.rutinas.filter((x) => (SERVICIOS_FIJOS as readonly string[]).includes(x.servicio)),
+        );
         setMax(r.max);
       })
       .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
@@ -240,7 +244,7 @@ export function ViajesFijos({
         <EstadoVacio
           icono="repeat-outline"
           titulo={t.fijos}
-          texto={t.fijosVacio}
+          texto={SOLO_VIAJES ? t.fijosVacioSoloViajes : t.fijosVacio}
           accion={<Boton texto={t.nuevo} icono="add" alTocar={alNuevo} testID="fijo-nuevo" />}
         />
       ) : null}

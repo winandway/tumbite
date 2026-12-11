@@ -17,6 +17,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { autorizarCompilacion, pidioNube } from './guardia-nube.mjs';
+import { entornoDeVariante } from './variante.mjs';
 
 const APPS = ['cliente', 'repartidor', 'restaurante'];
 const soloEnviar = process.argv.includes('--solo-enviar');
@@ -80,7 +81,8 @@ for (const app of apps) {
       ],
       {
         cwd: join(process.cwd(), 'apps', app),
-        env,
+        // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes va en la variante «viajes».
+        env: { ...env, ...entornoDeVariante(app, 'ios') },
         stdio: ['ignore', 'pipe', 'inherit'],
         encoding: 'utf8',
       },
@@ -105,7 +107,12 @@ for (const app of apps) {
         '--non-interactive',
         ...(local ? ['--local', '--output', archivo(app)] : ['--wait']),
       ],
-      { cwd: join(process.cwd(), 'apps', app), env, stdio: 'inherit' },
+      {
+        cwd: join(process.cwd(), 'apps', app),
+        // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes va en la variante «viajes».
+        env: { ...env, ...entornoDeVariante(app, 'ios') },
+        stdio: 'inherit',
+      },
     );
   if (pruebas) {
     // El número de esta compilación queda anotado ANTES de enviarla: nunca irá a revisión.
@@ -159,7 +166,12 @@ for (const app of apps) {
         'production',
         '--non-interactive',
       ],
-      { cwd: join(process.cwd(), 'apps', app), env, stdio: 'inherit' },
+      {
+        cwd: join(process.cwd(), 'apps', app),
+        // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes va en la variante «viajes».
+        env: { ...env, ...entornoDeVariante(app, 'ios') },
+        stdio: 'inherit',
+      },
     );
   } finally {
     writeFileSync(ruta, original);

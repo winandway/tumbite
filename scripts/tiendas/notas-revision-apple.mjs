@@ -38,13 +38,29 @@ SCREEN RECORDING: attached to this submission, recorded on a physical iPhone run
 Support: go@windoce.com · Developer: Windoce LLC`;
 
 const notas = {
-  // Divoox (cliente)
-  6829108108: `PURPOSE AND AUDIENCE: Divoox is a local delivery marketplace for consumers in the United States. People order food from nearby restaurants and get it delivered by independent drivers, with live order tracking. It solves "what's near me that can deliver now" and gives local restaurants a delivery channel with lower fees.
+  // Divoox (cliente). C-IPHONE-SOLO-VIAJES (11 dic 2026, dictamen del auditor de tiendas): la app de
+  // iPhone es solo de viajes en Moto y en Carro. NO lleva el bloque común (habla de restaurantes y de
+  // las tres apps). Sin entrega de práctica ni restaurante de revisión: el revisor ve lo mismo que
+  // cualquier persona. Solo se envía con el APTO del auditor y el sí de Richard, vía Gerencia.
+  6829108108: `PURPOSE AND AUDIENCE: Divoox is a ride app for adults. People request a ride on a motorcycle taxi (Moto) or in a car (Car) with an independent driver, see the price before requesting, and follow the driver on the map. This iPhone app offers rides only.
 
-HOW TO USE IT: 1) Open the app and sign in with the customer demo account below (or create an account with email). 2) Allow location or type a delivery address (it suggests real addresses). 3) Open Food, pick a restaurant, add dishes to the cart. 4) In the cart you see delivery fee, taxes and total; checkout pays by card with Stripe (Apple Pay where available). 5) After ordering, the order screen shows each step and the driver on the map. Paying is optional for review: everything up to the payment sheet can be reviewed without a charge. Purchases are physical goods and services delivered in person, so they use Stripe and not In-App Purchase.
+DEMO ACCOUNT (works in production from any location; it is a regular account with no special behavior): ${cuentas.cliente}
 
-ENTRANCE PHOTOS (optional): in a saved address the user can add photos of their entrance. Only the assigned driver sees them, and only while on the way (delivering an order or heading to a ride pickup). The user can delete them anytime.
-${comun}`,
+HOW TO USE IT: 1) Open the app and sign in with the demo account (or create an account). 2) The home screen shows Moto and Car; tap either one to open the ride screen. 3) Rides operate in cities in Venezuela. From any other location the ride screen says we do not serve that address yet, exactly as any user there would see. To review the full flow, tap the pickup field and type "Valencia, Venezuela", pick a suggestion, then type any destination in that city: the app shows the route, the price and the payment methods. 4) Please DO NOT request the ride: it is the live service and a real driver would be sent. Everything up to the "request" button can be reviewed without requesting. 5) "Rides" lists past and scheduled rides, "Wallet" shows the balance, and "My account" has saved cards, help, settings and account deletion.
+
+PAYMENTS: no in-app purchases. A ride is a physical service delivered in person, paid in cash, by local mobile payment or by card through Stripe, outside In-App Purchase.
+
+PERMISSIONS: location while using the app (to set the pickup point and show the driver on the map); camera and photos only when the user attaches a picture for support or adds a photo of their pickup spot; notifications for ride updates.
+
+PICKUP SPOT PHOTOS (optional): the user can add photos of their pickup spot. Only the assigned driver sees them, and only while heading to the pickup. The user can delete them anytime.
+
+REGIONS: the app is the same everywhere and for every account. What changes by country is only the currency, the distance unit and the payment methods of that market.
+
+ACCOUNT DELETION (inside the app): My account > the three-dot menu > "Delete my account". It asks for written confirmation and deletes the account and its personal data (web: https://divoox.com/delete-account).
+
+SCREEN RECORDING: attached to this submission, starting from launch.
+
+Support: go@windoce.com. Developer: Windoce LLC`,
   // Divoox Driver
   // Divoox Driver. Texto del dictamen del auditor de tiendas del 20 nov 2026 (bloqueo B6): las notas
   // del 31 oct afirmaban cosas que ya no son ciertas («no usa ningún servicio de IA», «solo EE. UU.»,

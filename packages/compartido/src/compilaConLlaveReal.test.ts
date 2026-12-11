@@ -8,7 +8,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 const RAIZ = join(__dirname, '../../..');
 const requerir = createRequire(join(RAIZ, 'package.json'));
 const LLAVE_FALSA = 'AIzaSyEJEMPLO_SOLO_PARA_PRUEBAS_0000';
-const VARIABLES = ['EAS_BUILD', 'EAS_BUILD_PLATFORM', 'GOOGLE_MAPS_ANDROID_KEY'] as const;
+const VARIABLES = [
+  'EAS_BUILD',
+  'EAS_BUILD_PLATFORM',
+  'GOOGLE_MAPS_ANDROID_KEY',
+  'EXPO_PUBLIC_DIVOOX_VARIANTE',
+] as const;
 const antes = Object.fromEntries(VARIABLES.map((v) => [v, process.env[v]]));
 
 type Config = { name?: string; android?: { config?: { googleMaps?: { apiKey?: string } } } };
@@ -46,7 +51,12 @@ describe('C-COMPILA-CON-LLAVE-REAL', () => {
     it(`${app}: fuera de una compilación (desarrollo) o en iPhone no estorba`, () => {
       poner({});
       expect(() => configFinal(app)).not.toThrow();
-      poner({ EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'ios' });
+      // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes se compila siempre en la variante «viajes».
+      poner({
+        EAS_BUILD: 'true',
+        EAS_BUILD_PLATFORM: 'ios',
+        ...(app === 'cliente' ? { EXPO_PUBLIC_DIVOOX_VARIANTE: 'viajes' } : {}),
+      });
       expect(() => configFinal(app)).not.toThrow();
     });
   }

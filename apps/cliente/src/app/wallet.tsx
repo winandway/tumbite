@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -7,6 +7,7 @@ import { e, useSesion, Text } from '@tumbite/movil';
 import { ANCHO_MAX, Encabezado, Tarjeta } from '../comida/piezas';
 import { conCuenta } from '../ConCuenta';
 import { type SaldoWallet, resumenWallet } from '../wallet/resumenWallet';
+import { SOLO_VIAJES } from '../variante';
 
 /**
  * C-WALLET-SALDO (30 nov 2026): la pestaña Wallet del cliente. Arriba el Saldo Divoox (lo que tiene,
@@ -34,7 +35,11 @@ const T = {
   },
 };
 
-function Wallet() {
+/**
+ * `pie`: lo que va pegado abajo. La variante «viajes» (C-IPHONE-SOLO-VIAJES) pone ahí su barra de
+ * pestañas, para que Wallet sea una pestaña más y no una pantalla suelta.
+ */
+export function WalletPantalla({ pie }: { pie?: ReactNode }) {
   const { api, idioma } = useSesion();
   const t = enIdioma(T, idioma);
   const [saldo, setSaldo] = useState<SaldoWallet | null>(null);
@@ -48,9 +53,12 @@ function Wallet() {
     try {
       const [s, g] = await Promise.all([
         api.pedir<SaldoWallet>('GET', '/datos/cliente/saldo-divoox'),
-        api
-          .pedir<{ activas: boolean }>('GET', '/datos/tarjetas-regalo')
-          .catch(() => ({ activas: false })),
+        // C-IPHONE-SOLO-VIAJES: la variante «viajes» no lleva tarjetas de regalo: ni pregunta.
+        SOLO_VIAJES
+          ? { activas: false }
+          : api
+              .pedir<{ activas: boolean }>('GET', '/datos/tarjetas-regalo')
+              .catch(() => ({ activas: false })),
       ]);
       setSaldo(s);
       setTarjetas(Boolean(g.activas));
@@ -68,7 +76,10 @@ function Wallet() {
   const r = resumenWallet(saldo, idioma === 'en' ? 'en' : 'es');
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F6F6' }}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: '#F6F6F6' }}
+      edges={pie ? ['top', 'left', 'right'] : undefined}
+    >
       <Encabezado titulo={t.titulo} alVolver={() => router.back()} etiquetaVolver="‹" />
       <ScrollView
         refreshControl={<RefreshControl refreshing={cargando} onRefresh={() => void cargar()} />}
@@ -135,7 +146,12 @@ function Wallet() {
         ) : null}
 
         {!cargando && !error && !r?.mostrar && !tarjetas ? (
-          <Text style={{ color: '#666B73' }}>{t.vacio}</Text>
+          <Tarjeta>
+            <View testID="wallet-vacio">
+              <Text style={{ fontWeight: '700', marginBottom: 4 }}>{t.saldo}</Text>
+              <Text style={{ color: '#666B73' }}>{t.vacio}</Text>
+            </View>
+          </Tarjeta>
         ) : null}
         {error ? (
           <>
@@ -148,8 +164,13 @@ function Wallet() {
           </>
         ) : null}
       </ScrollView>
+      {pie}
     </SafeAreaView>
   );
+}
+
+function Wallet() {
+  return <WalletPantalla />;
 }
 
 export default conCuenta(Wallet);

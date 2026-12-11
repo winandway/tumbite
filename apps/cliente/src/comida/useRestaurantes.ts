@@ -3,6 +3,15 @@ import { AppState } from 'react-native';
 import { type Api, type RespuestaRestaurantes, crearListaRestaurantes } from '@tumbite/compartido';
 import { almacenTelefono } from '@tumbite/movil';
 import { type Punto, miUbicacion, ubicacionSiHayPermiso } from '../ubicacion';
+import {
+  type DireccionEntrega,
+  LLAVE_DIRECCION,
+  direccionGuardada,
+  guardarUbicacion,
+  ubicacionGuardada,
+} from '../puntoGuardado';
+
+export { type DireccionEntrega, guardarUbicacion };
 
 /**
  * Hito 1 · C-CATALOGO-ESTABLE: el inicio y «Comida» comparten UNA lista de restaurantes
@@ -14,7 +23,6 @@ import { type Punto, miUbicacion, ubicacionSiHayPermiso } from '../ubicacion';
  * el teléfono (GPS o dirección elegida) y el GPS del momento. La lista sale enseguida con lo que
  * haya, sin esperar al GPS (C-UBICACION-NO-FRENA).
  */
-const LLAVE_UBICACION = 'tumbite.ubicacion';
 const GPS_CADA_MS = 5 * 60_000;
 
 let apiActual: Api | null = null;
@@ -27,55 +35,11 @@ const lista = crearListaRestaurantes({
 });
 let ultimoGps: { p: Punto; en: number } | null = null;
 
-export async function guardarUbicacion(p: Punto): Promise<void> {
-  try {
-    await almacenTelefono.guardar(LLAVE_UBICACION, JSON.stringify({ lat: p.lat, lng: p.lng }));
-  } catch (e) {
-    console.warn('ubicación: no se pudo guardar', e);
-  }
-}
-
-async function ubicacionGuardada(): Promise<Punto | null> {
-  try {
-    const v = JSON.parse((await almacenTelefono.leer(LLAVE_UBICACION)) ?? 'null') as Punto | null;
-    return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
 async function gpsReciente(): Promise<Punto | null> {
   if (ultimoGps && Date.now() - ultimoGps.en < GPS_CADA_MS) return ultimoGps.p;
   const p = await miUbicacion();
   if (p) ultimoGps = { p, en: Date.now() };
   return p;
-}
-
-/**
- * POR-1 (2 nov 2026): la dirección de entrega que la persona eligió a mano en el inicio («Entregar
- * en ▾»). Mientras exista, manda sobre el GPS (como DoorDash: la dirección elegida no se cambia
- * sola). Se guarda en el teléfono con su texto, para mostrarla arriba al volver.
- */
-const LLAVE_DIRECCION = 'tumbite.direccionEntrega';
-export type DireccionEntrega = {
-  texto: string;
-  punto: Punto;
-  /** C-PUNTO-EXACTO: «frente a la panadería» y la casa o apartamento, opcionales. */
-  referencia?: string;
-  apto?: string;
-};
-
-async function direccionGuardada(): Promise<DireccionEntrega | null> {
-  try {
-    const v = JSON.parse(
-      (await almacenTelefono.leer(LLAVE_DIRECCION)) ?? 'null',
-    ) as DireccionEntrega | null;
-    return v && v.texto && Number.isFinite(v.punto?.lat) && Number.isFinite(v.punto?.lng)
-      ? v
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

@@ -62,9 +62,9 @@ import { PedirPrimeroA } from './ConductoresConfianza';
 import { marcarRelleno, tomarRelleno } from './relleno';
 import { AvisoSinConductores } from './AvisoSinConductores';
 import { ElegirCuando, MisProgramados, Segmentos, horaCorta } from './Programar';
-import { IMG_NUEVO } from '../inicio/recursosNuevo';
+import { IMG_VIAJE } from './recursosViaje';
 import { BotonGrande } from './BotonGrande';
-import { CargaYMudanzas } from './CargaYMudanzas';
+import { CargaYMudanzas } from './cargaOpcional';
 import { DIBUJO_CARGA, ElegirCarga } from './ElegirCarga';
 import { BuscarDestino } from './BuscarDestino';
 import { LugaresFila } from './LugaresFila';
@@ -646,12 +646,12 @@ export function PedirMoto({
   const imagenServicio = esCarga
     ? (DIBUJO_CARGA.get(vehiculoCarga) ?? 0)
     : esEnvio
-      ? (IMG_NUEVO.servicios.envios ?? 0)
+      ? (IMG_VIAJE.envios ?? 0)
       : servicio === 'carro'
-        ? (new Map(Object.entries(IMG_NUEVO.carros)).get(categoria) ??
-          IMG_NUEVO.carros.estandar ??
+        ? (new Map(Object.entries(IMG_VIAJE.carros)).get(categoria) ??
+          IMG_VIAJE.carros.estandar ??
           0)
-        : (IMG_NUEVO.servicios.moto ?? 0);
+        : (IMG_VIAJE.moto ?? 0);
   const sinDestino = !destinoFijado;
   const estadoBoton = estadoBotonPedir({
     sinDestino,
@@ -1076,7 +1076,7 @@ export function PedirMoto({
                 <TarjetaTipo
                   key={o.categoria}
                   imagen={
-                    new Map(Object.entries(IMG_NUEVO.carros)).get(o.categoria) ?? imagenServicio
+                    new Map(Object.entries(IMG_VIAJE.carros)).get(o.categoria) ?? imagenServicio
                   }
                   titulo={t.categorias[o.categoria]}
                   detalle={t.categoriasAyuda[o.categoria]}
@@ -1154,7 +1154,7 @@ export function PedirMoto({
         )}
 
         {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
-        {!esEnvio ? <CargaYMudanzas punto={recogida} /> : null}
+        {!esEnvio && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
 
         {cotizacion && recogida && destino && ver('pagar') ? (
           // C-MAPA-PRECIO-PEDIR: como Uber, DiDi e inDrive, el recorrido en un mapa pequeño junto al
