@@ -1,3 +1,4 @@
+import { nuevoId } from './cripto';
 /* eslint-disable security/detect-object-injection -- claves de idioma (es/en) y tipos de Meta contra listas propias */
 import type { Env } from './env';
 import { guardarError } from './errores';
@@ -9,6 +10,8 @@ import { turnoDeFoto } from './camila/formulario';
 import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
+import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
+import { SIN_RESPUESTA, esperarRafaga, llegoOtro } from './camila/rafaga';
 import { type Persona, personaDeTelefono, sentenciaMensaje } from './camila/memoria';
 import {
   RESPUESTAS_VERIFICAR,
@@ -281,24 +284,44 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       );
       if (turno) {
         const respuesta = formatoDeChat(turno.respuesta);
-        await db.batch([
-          sentenciaMensaje(db, {
-            personaId: persona.id,
-            canal: 'whatsapp',
-            autor: 'persona',
-            texto,
-          }),
-          sentenciaMensaje(db, {
-            personaId: persona.id,
-            canal: 'whatsapp',
-            autor: 'camila',
-            texto: respuesta,
-            herramienta: turno.herramienta,
-          }),
-        ]);
+        // C-CAMILA-RAFAGA: varias fotos seguidas reciben UNA respuesta, la de la última.
+        const mensajeId = nuevoId();
+        await sentenciaMensaje(db, {
+          id: mensajeId,
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'persona',
+          texto,
+        }).run();
+        await esperarRafaga(env);
+        if (await llegoOtro(db, persona.id, mensajeId))
+          return { wamid, resultado: 'atendido', persona: persona.id };
+        await sentenciaMensaje(db, {
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'camila',
+          texto: respuesta,
+          herramienta: turno.herramienta,
+        }).run();
         await enviarPorCanal(env, db, persona, 'whatsapp', respuesta);
         return { wamid, resultado: 'atendido', persona: persona.id };
       }
+    }
+    // C-CAMILA-AUTOMATICOS: un sticker, una reacción, una carita o la respuesta automática de otro
+    // negocio se guardan y no se contestan (ni abren caso).
+    if (
+      m.type === 'sticker' ||
+      m.type === 'reaction' ||
+      (m.type === 'text' && (soloEmojis(texto) || esRespuestaAutomatica(texto)))
+    ) {
+      await sentenciaMensaje(db, {
+        personaId: persona.id,
+        canal: 'whatsapp',
+        autor: 'persona',
+        texto,
+        herramienta: SIN_RESPUESTA,
+      }).run();
+      return { wamid, resultado: 'atendido', persona: persona.id };
     }
     // C-CAMILA-ENLACES-RICHARD: Richard (y solo él, por su número) pide un enlace del panel y lo recibe
     // al momento, sin IA. Cualquier otro número sigue a Camila como siempre.

@@ -53,7 +53,7 @@ async function escenario(extra: Record<string, unknown> = {}) {
   const m = mundo({
     YAD_TOKEN: 'tok_prueba',
     ADMIN_CORREOS: 'equipo@windoce.com',
-    GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234',
+    DEEPSEEK_API_KEY: 'llave-de-prueba-de-gemini-1234',
     CAMILA_FALLOS_TOKEN: TOKEN,
     ...extra,
   });
@@ -639,7 +639,7 @@ describe('C-CAMILA-FALLOS: revisión de calidad del 18 nov', () => {
   });
 
   it('7 y 8 · «cancelar» dentro de una respuesta no cancela; un reporte sin movimiento suelta el chat', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor('Ana Uno');
     await e.decir(a.token, 'la app se cierra sola');
     expect((await e.decir(a.token, 'toqué cancelar el viaje y se cerró')).datos.respuesta).toMatch(
@@ -762,7 +762,7 @@ describe('C-CAMILA-FALLOS: revisión de calidad del 18 nov', () => {
       'the app keeps closing',
     ])
       expect(detectarFallo(frase), frase).not.toBeNull();
-    const e = await escenario({ GERENTE_SECRETO: 's'.repeat(48), GEMINI_API_KEY: undefined });
+    const e = await escenario({ GERENTE_SECRETO: 's'.repeat(48), DEEPSEEK_API_KEY: undefined });
     const a = await e.conductor('Ana Uno');
     const r = await e.m.crudo('/datos/gerente/camila/correo', {
       method: 'POST',
@@ -863,7 +863,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
   };
 
   it('LA CONVERSACIÓN DE RICHARD, tal cual (sin IA): la captura no se envía sola, su problema y su correo se anotan, y nunca sale el guion', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const v = visitante(e, 'richard');
     // 1. Adjunta la captura: queda en el BORRADOR, no se envía sola.
     const id = await v.adjuntar();
@@ -1065,7 +1065,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
   });
 
   it('si no quiere dar su nombre ni un contacto, se respeta, se anota y el reporte se cierra igual', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const v = visitante(e, 'reservada');
     await v.decir('la página no carga el menú del restaurante');
     expect((await v.decir('en la página de un restaurante')).datos.respuesta).toBe(
@@ -1083,7 +1083,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
   });
 
   it('MEMORIA: quien vuelve desde el mismo navegador no repite su nombre ni su contacto, y Camila recuerda su caso', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const v = visitante(e, 'vuelve');
     await v.decir('la página no carga el menú del restaurante');
     await v.decir('en la página de un restaurante');
@@ -1103,7 +1103,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
   });
 
   it('BORRADOR: la equis quita la captura, una nueva reemplaza a la anterior, y nadie manda la captura de otra persona', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const bucket = (e.m.extra as { BUCKET: R2Bucket }).BUCKET;
     const v = visitante(e, 'borrador');
     const otra = visitante(e, 'curiosa');
@@ -1132,7 +1132,7 @@ describe('C-CAMILA-REPORTE-CONVERSADO: el reporte es una conversación, no un gu
   });
 
   it('CERRAR EL CÍRCULO: después del cierre puede cambiar el contacto, y el aviso del arreglo sale a ese correo', async () => {
-    const e = await escenario({ GEMINI_API_KEY: undefined });
+    const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const v = visitante(e, 'avisada');
     await v.decir('la página no carga el menú del restaurante');
     await v.decir('en la página de un restaurante');

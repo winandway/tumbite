@@ -3,11 +3,12 @@ import type { Env } from '../env';
 /**
  * C-CAMILA-TOPE (17 nov 2026) — todos los países. El gasto de IA de Camila tiene TOPE DIARIO EN CÓDIGO.
  *
- * - Lo normal va con el modelo barato (Gemini 3.1 Flash-Lite); solo lo difícil con Gemini 3.6 Flash.
- *   Precios oficiales leídos el 17 nov 2026 en ai.google.dev/gemini-api/docs/pricing (USD por millón de
- *   fichas, la salida incluye el razonamiento). La serie 2.5 ya no se ofrece a cuentas nuevas.
- *   Ningún otro modelo puede correr: la lista es cerrada (MODELOS_CAMILA) y `assertModelo` va delante
- *   de cada llamada.
+ * - C-CAMILA-DEEPSEEK (10 dic 2026, orden de Richard): el TEXTO va a DeepSeek V4.1 Flash
+ *   (`deepseek-flash`), sin razonamiento. Precios oficiales de hora pico leídos ese día en
+ *   api-docs.deepseek.com (USD por millón de fichas): 0,30 de entrada y 1,20 de salida. Ningún otro
+ *   modelo puede correr: la lista es cerrada (MODELOS_CAMILA) y `assertModelo` va delante de cada
+ *   llamada. Las imágenes NO salen hacia este proveedor. La verificación de fotos (cédulas y rostros)
+ *   no es de aquí y no cambia.
  * - Antes de CADA llamada se mira lo gastado hoy (tabla camila_gasto, en millonésimas de dólar). Si
  *   llegó al tope, no se llama: Camila sigue contestando sin IA (Docs y respuestas aprobadas) hasta el
  *   día siguiente, y el equipo recibe UN aviso ese día.
@@ -15,8 +16,8 @@ import type { Env } from '../env';
  * - Una conversación tampoco puede hacer más de LLAMADAS_POR_MENSAJE llamadas por mensaje.
  */
 export const MODELOS_CAMILA = {
-  normal: { id: 'gemini-3.1-flash-lite', entrada: 0.25, salida: 1.5 },
-  dificil: { id: 'gemini-3.6-flash', entrada: 0.75, salida: 3.75 },
+  normal: { id: 'deepseek-flash', entrada: 0.3, salida: 1.2 },
+  dificil: { id: 'deepseek-flash', entrada: 0.3, salida: 1.2 },
 } as const;
 export type NivelModelo = keyof typeof MODELOS_CAMILA;
 
@@ -59,49 +60,138 @@ export type PedidoModelo = {
 export type RespuestaModelo = { partes: Parte[]; entrada: number; salida: number };
 export type LlamadaModelo = (env: Env, p: PedidoModelo) => Promise<RespuestaModelo>;
 
-async function llamarGemini(env: Env, p: PedidoModelo): Promise<RespuestaModelo> {
+type LlamadaHerramienta = {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+};
+type MensajeDs = {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string | null;
+  tool_calls?: LlamadaHerramienta[];
+  tool_call_id?: string;
+};
+
+const CAPTURA_NO_ENVIADA = '[Adjuntó una captura que no puedes ver: la revisa el equipo]';
+
+/**
+ * Los turnos de Camila en el formato de DeepSeek. Cada respuesta de herramienta va como mensaje `tool`
+ * con el identificador de su llamada. Una imagen NUNCA se manda: solo se dice que la hay.
+ */
+function mensajesDeepSeek(sistema: string, turnos: Turno[]): MensajeDs[] {
+  const mensajes: MensajeDs[] = [{ role: 'system', content: sistema }];
+  const pendientes: string[] = [];
+  let n = 0;
+  for (const t of turnos) {
+    const texto = t.parts
+      .map((p) => ('text' in p ? p.text : 'inlineData' in p ? CAPTURA_NO_ENVIADA : ''))
+      .filter(Boolean)
+      .join('\n');
+    if (t.role === 'model') {
+      const llamadas = t.parts.flatMap((p): LlamadaHerramienta[] => {
+        if (!('functionCall' in p)) return [];
+        const id = p.functionCall.id ?? `llamada_${++n}`;
+        pendientes.push(id);
+        return [
+          {
+            id,
+            type: 'function',
+            function: {
+              name: p.functionCall.name,
+              arguments: JSON.stringify(p.functionCall.args ?? {}),
+            },
+          },
+        ];
+      });
+      mensajes.push({
+        role: 'assistant',
+        content: texto || null,
+        ...(llamadas.length ? { tool_calls: llamadas } : {}),
+      });
+      continue;
+    }
+    for (const p of t.parts) {
+      if (!('functionResponse' in p)) continue;
+      const id = p.functionResponse.id ?? pendientes[0] ?? '';
+      const i = pendientes.indexOf(id);
+      if (i >= 0) pendientes.splice(i, 1);
+      mensajes.push({
+        role: 'tool',
+        tool_call_id: id,
+        content: JSON.stringify(p.functionResponse.response),
+      });
+    }
+    if (texto) mensajes.push({ role: 'user', content: texto });
+  }
+  return mensajes;
+}
+
+function argumentos(crudo: string): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(crudo || '{}');
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch (e) {
+    console.error('camila: el modelo mandó argumentos que no son JSON', e);
+    return {};
+  }
+}
+
+async function llamarDeepSeek(env: Env, p: PedidoModelo): Promise<RespuestaModelo> {
   const m = p.nivel === 'dificil' ? MODELOS_CAMILA.dificil : MODELOS_CAMILA.normal;
   assertModelo(m.id);
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY ?? '' },
-      signal: AbortSignal.timeout(20_000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: p.sistema }] },
-        contents: p.turnos,
-        tools: p.herramientas.length ? [{ functionDeclarations: p.herramientas }] : undefined,
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 700,
-          ...(p.json ? { responseMimeType: 'application/json', responseSchema: p.json } : {}),
-        },
-      }),
+  // El proveedor no recibe una forma de salida: se le escribe en las instrucciones y se le pide JSON.
+  const sistema = p.json
+    ? `${p.sistema}\n\nResponde SOLO con un objeto JSON válido con esta forma:\n${JSON.stringify(p.json)}`
+    : p.sistema;
+  const res = await fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${env.DEEPSEEK_API_KEY ?? ''}`,
     },
-  );
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      model: m.id,
+      messages: mensajesDeepSeek(sistema, p.turnos),
+      tools: p.herramientas.length
+        ? p.herramientas.map((h) => ({
+            type: 'function',
+            function: {
+              name: h.name,
+              description: h.description,
+              parameters: h.parameters ?? { type: 'object', properties: {} },
+            },
+          }))
+        : undefined,
+      thinking: { type: 'disabled' },
+      temperature: 0.3,
+      max_tokens: 700,
+      ...(p.json ? { response_format: { type: 'json_object' } } : {}),
+    }),
+  });
   if (!res.ok)
-    throw new Error(`Gemini respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    throw new Error(`DeepSeek respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const d = (await res.json()) as {
-    candidates?: { content?: { parts?: Parte[] } }[];
-    usageMetadata?: {
-      promptTokenCount?: number;
-      candidatesTokenCount?: number;
-      thoughtsTokenCount?: number;
-    };
+    choices?: { message?: { content?: string | null; tool_calls?: LlamadaHerramienta[] } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
-  const u = d.usageMetadata ?? {};
+  const msg = d.choices?.[0]?.message;
+  const partes: Parte[] = msg?.content ? [{ text: msg.content }] : [];
+  for (const l of msg?.tool_calls ?? [])
+    partes.push({
+      functionCall: { name: l.function.name, args: argumentos(l.function.arguments), id: l.id },
+    });
   return {
-    partes: d.candidates?.[0]?.content?.parts ?? [],
-    entrada: u.promptTokenCount ?? 0,
-    salida: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+    partes,
+    entrada: d.usage?.prompt_tokens ?? 0,
+    salida: d.usage?.completion_tokens ?? 0,
   };
 }
 
-let llamada: LlamadaModelo = llamarGemini;
-/** Pruebas: un modelo de mentira (null vuelve al de verdad). Nunca se le pega a Gemini en una prueba. */
+let llamada: LlamadaModelo = llamarDeepSeek;
+/** Pruebas: un modelo de mentira (null vuelve al de verdad). Nunca se le pega al proveedor en una prueba. */
 export function usarModeloCamila(f: LlamadaModelo | null) {
-  llamada = f ?? llamarGemini;
+  llamada = f ?? llamarDeepSeek;
 }
 
 export const hoy = () => new Date().toISOString().slice(0, 10);
@@ -129,7 +219,7 @@ export async function iaDisponible(
   topeCentavos: number,
   encendida: boolean,
 ) {
-  if (!encendida || !env.GEMINI_API_KEY) return { ok: false as const, motivo: 'sin_ia' as const };
+  if (!encendida || !env.DEEPSEEK_API_KEY) return { ok: false as const, motivo: 'sin_ia' as const };
   const g = await gastoDeHoy(db);
   if (g.microdolares >= topeEnMicro(topeCentavos))
     return { ok: false as const, motivo: 'tope' as const, avisado: g.avisado };

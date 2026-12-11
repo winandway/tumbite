@@ -67,7 +67,10 @@ it('banco de correo contra el modelo real', { timeout: 900_000 }, async () => {
     ADMIN_CORREOS: 'equipo@windoce.com',
     GERENTE_SECRETO: SECRETO,
     SITIO_URL: 'https://divoox.com',
-    GEMINI_API_KEY: readFileSync(join(homedir(), '.config/tumbite/gemini-api-key'), 'utf8').trim(),
+    DEEPSEEK_API_KEY: readFileSync(
+      join(homedir(), '.config/tumbite/deepseek-api-key'),
+      'utf8',
+    ).trim(),
   });
   const filas: string[] = [];
   let n = 0;
