@@ -55,9 +55,32 @@ const LISTAS = new Map<string, Map<string, Texto>>(
     ),
   ),
 );
+// C-CALIFICAR-TIENDA: en una tienda (mercado, farmacia, agua) no se habla de comida. Los códigos son
+// los mismos; lo que solo tiene sentido en un plato no se ofrece (null) y el resto cambia de texto.
+const EN_TIENDA = new Map<string, Texto | null>([
+  ['cuido_comida', { es: 'Cuidó el pedido', en: 'Handled the order with care' }],
+  ['comida_maltratada', { es: 'El pedido llegó maltratado', en: 'The order was damaged' }],
+  ['equivocado', { es: 'Producto equivocado', en: 'Wrong item' }],
+  ['porciones', null],
+  ['sabor', null],
+  ['caliente', null],
+  ['fria', null],
+  ['porcion', null],
+  ['sabor_malo', null],
+]);
+
 /** Las etiquetas de un destinatario y un tipo, en orden: [código, texto]. */
-export function listaEtiquetas(para: ParaEtiqueta, tipo: TipoEtiquetas): [string, Texto][] {
-  return [...(LISTAS.get(`${para}:${tipo}`) ?? new Map<string, Texto>())];
+export function listaEtiquetas(
+  para: ParaEtiqueta,
+  tipo: TipoEtiquetas,
+  tienda = false,
+): [string, Texto][] {
+  const lista = [...(LISTAS.get(`${para}:${tipo}`) ?? new Map<string, Texto>())];
+  if (!tienda) return lista;
+  return lista.flatMap(([codigo, texto]): [string, Texto][] => {
+    const otro = EN_TIENDA.get(codigo);
+    return otro === null ? [] : [[codigo, otro ?? texto]];
+  });
 }
 
 /** 5 estrellas abre elogios; 3 o menos, «¿Qué salió mal?»; 4 (o sin nota) no abre nada. */

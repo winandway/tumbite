@@ -815,7 +815,7 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
               <dl className="super-dl" data-testid="ficha-pedido-recarga">
                 <dt>{idioma === 'en' ? 'Stage' : 'Etapa'}</dt>
                 <dd>
-                  {textosRecarga(idioma).etapa(p.recarga.etapa) || p.recarga.etapa} ·{' '}
+                  {textosRecarga(idioma).etapa(p.recarga.etapa, p.estado) || p.recarga.etapa} ·{' '}
                   {p.recarga.botellones}
                 </dd>
                 {p.recarga.codigo ? (

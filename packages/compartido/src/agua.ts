@@ -278,13 +278,20 @@ export function textosRecarga(idioma: Idioma) {
     noPude: en ? 'Couldn’t refill' : 'No pude recargar',
     noPudeMotivo: en ? 'Why couldn’t you refill them?' : '¿Por qué no pudiste recargarlos?',
     /** El nombre de cada etapa (vacío si no existe). */
-    etapa: (e: string) =>
+    etapa: (e: string, pedidoEstado?: string) =>
       new Map<string, string>(
         Object.entries({
           ir_cliente: en ? 'Picking up the empty jugs' : 'Recogiendo los vacíos',
           vacios_recogidos: en ? 'Empty jugs on the way' : 'Vacíos en camino',
           en_recargadora: en ? 'At the refill station' : 'En la recargadora',
-          llenos: en ? 'Full, on the way back' : 'Llenos, de regreso',
+          llenos:
+            pedidoEstado === 'entregado'
+              ? en
+                ? 'Delivered'
+                : 'Entregados'
+              : en
+                ? 'Full, on the way back'
+                : 'Llenos, de regreso',
           sin_recarga: en ? 'Not refilled: returning them' : 'Sin recarga: se devuelven',
           cancelada: en ? 'Canceled' : 'Cancelada',
         }),

@@ -340,6 +340,9 @@ const T = {
     elRestaurante: 'El restaurante',
     calificar: '¿Qué tal todo?',
     restaurante: 'La comida',
+    compra: 'Tu compra',
+    productosTitulo: '¿Qué tal cada producto?',
+    culpaTienda: 'El problema fue del producto o la demora del comercio',
     culpa: 'El problema fue de la comida o la demora del restaurante',
     platosTitulo: '¿Qué tal cada plato?',
     auditiva: (n: string) =>
@@ -494,6 +497,9 @@ const T = {
     elRestaurante: 'The restaurant',
     calificar: 'How was everything?',
     restaurante: 'The food',
+    compra: 'Your order',
+    productosTitulo: 'How was each item?',
+    culpaTienda: 'The problem was the product or the store’s delay',
     culpa: 'The problem was the food or the restaurant’s delay',
     platosTitulo: 'How was each item?',
     auditiva: (n: string) =>
@@ -569,16 +575,18 @@ function Etiquetas({
   elegidas,
   cambiar,
   idioma,
+  tienda,
 }: {
   para: ParaEtiqueta;
   estrellas: number;
   elegidas: string[];
   cambiar: (x: string[]) => void;
   idioma: 'es' | 'en';
+  tienda: boolean;
 }) {
   const tipo = tipoEtiquetas(estrellas);
   if (!tipo) return null;
-  const lista = listaEtiquetas(para, tipo);
+  const lista = listaEtiquetas(para, tipo, tienda);
   return (
     <View style={{ marginBottom: 6 }} testID={`etiquetas-${para}`}>
       <Text style={{ fontWeight: '700', color: '#101010', marginBottom: 6 }}>
@@ -824,6 +832,8 @@ function SeguirPedido() {
   const sinSenal = Boolean(p?.repartidor?.senalPerdida) || senalPerdida(haceRep);
   const numero = `#${String(id).slice(0, 4).toUpperCase()}`;
   const esTienda = Boolean(p?.lineas.some((l) => l.sustitucion));
+  // C-CALIFICAR-TIENDA: al calificar un mercado, una farmacia o el agua no se habla de comida.
+  const deTienda = esTienda || Boolean(p?.recarga);
   const estadoTexto = p
     ? ((p.estado === 'cancelado' && p.metodoPago && p.metodoPago !== 'tarjeta'
         ? t.motivosDirecto[p.motivoCancelacion ?? 'otro']
@@ -1399,7 +1409,7 @@ function SeguirPedido() {
           // C-AGUA-RECARGA: las tres paradas, el código para entregar los vacíos y las fotos.
           <Tarjeta style={{ borderWidth: 1, borderColor: '#2A2A2A' }}>
             <Text style={{ fontWeight: '700', fontSize: 17, marginBottom: 10 }}>
-              {tr.titulo} · {tr.etapa(p.recarga.etapa) || ''}
+              {tr.titulo} · {tr.etapa(p.recarga.etapa, p.estado) || ''}
             </Text>
             <ParadasRecarga
               etapa={p.recarga.etapa}
@@ -1587,7 +1597,7 @@ function SeguirPedido() {
                     setEstRest(n);
                     setEtqRest([]);
                   }}
-                  etiqueta={t.restaurante}
+                  etiqueta={deTienda ? t.compra : t.restaurante}
                   idioma={idioma}
                 />
                 <Etiquetas
@@ -1596,10 +1606,13 @@ function SeguirPedido() {
                   elegidas={etqRest}
                   cambiar={setEtqRest}
                   idioma={idioma}
+                  tienda={deTienda}
                 />
                 {estRest > 0 && p.lineas.length ? (
                   <View style={{ marginTop: 8, gap: 8 }}>
-                    <Text style={{ fontWeight: '700', color: C.secundario }}>{t.platosTitulo}</Text>
+                    <Text style={{ fontWeight: '700', color: C.secundario }}>
+                      {deTienda ? t.productosTitulo : t.platosTitulo}
+                    </Text>
                     {[...new Map(p.lineas.map((l) => [l.platoId, l])).values()].map((l) => (
                       <View
                         key={l.platoId}
@@ -1663,13 +1676,18 @@ function SeguirPedido() {
                       elegidas={etqRep}
                       cambiar={setEtqRep}
                       idioma={idioma}
+                      tienda={deTienda}
                     />
                   </>
                 )}
                 {estRep > 0 && estRep < 4 && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Switch value={culpa} onValueChange={setCulpa} accessibilityLabel={t.culpa} />
-                    <Text style={{ flex: 1 }}>{t.culpa}</Text>
+                    <Switch
+                      value={culpa}
+                      onValueChange={setCulpa}
+                      accessibilityLabel={deTienda ? t.culpaTienda : t.culpa}
+                    />
+                    <Text style={{ flex: 1 }}>{deTienda ? t.culpaTienda : t.culpa}</Text>
                   </View>
                 )}
                 {estRest > 0 ? (

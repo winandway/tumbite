@@ -10718,3 +10718,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se rompió:** en main 535516a1dd, Configuración se salía 159 px a lo ancho a 375 px: la insignia «Puedes apagar o bajar un regalo. Para encenderlo o subirlo, pídeselo al dueño.» medía 534 px en un solo renglón.
 - **Qué se hizo:** la insignia lleva `clase="frase-larga"` (baja de línea), como la de comercios. Prueba en `RegalosPorZona.test.tsx`.
 - **Regla:** toda insignia que diga una frase lleva `frase-larga`.
+
+## C-CALIFICAR-TIENDA · al calificar una tienda no se habla de comida, y una recarga entregada dice «Entregados» (11 dic 2026) — todos los países
+
+- **Qué se rompió:** en la prueba del agua en la vista previa, la calificación preguntaba por «La comida» (con elogios y motivos de platos) y el pedido entregado seguía diciendo «Llenos, de regreso».
+- **Qué se hizo:** la pantalla del pedido usa «Tu compra» y las etiquetas de tienda (`listaEtiquetas(…, true)`, mismos códigos); `textosRecarga().etapa` recibe el estado del pedido.
+- **Cómo comprobar:** `npx vitest run packages/compartido/src/calificacionTienda.test.ts`.
+- **Qué NO tocar:** no inventar códigos nuevos de etiqueta para tiendas: el servidor valida los de siempre.

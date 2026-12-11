@@ -1311,7 +1311,7 @@ export function Inicio() {
               testID="recarga-titulo"
               style={{ fontWeight: '800', fontSize: 17, marginBottom: 8 }}
             >
-              {ta.titulo} · {ta.etapa(p.recarga.etapa) || ''}
+              {ta.titulo} · {ta.etapa(p.recarga.etapa, p.estado) || ''}
             </Text>
             <ParadasRecarga
               etapa={p.recarga.etapa}

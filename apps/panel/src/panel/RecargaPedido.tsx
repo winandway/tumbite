@@ -38,7 +38,7 @@ export function RecargaPedido({
   return (
     <div className="tarjeta" data-testid="recarga-pedido" style={{ marginTop: 8 }}>
       <strong>
-        {t.titulo} · {t.etapa(recarga.etapa) || ''}
+        {t.titulo} · {t.etapa(recarga.etapa, estado) || ''}
       </strong>
       <ol style={{ margin: '8px 0', paddingLeft: 20 }}>
         {paradas.map((p) => (
