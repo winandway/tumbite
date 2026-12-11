@@ -348,7 +348,7 @@ export function App() {
     <Sitio idioma={idioma} cambiar={cambiar}>
       {legal ? (
         <>
-          <Legal doc={enIdioma(legal, idioma)} volver={volver} />
+          <Legal doc={enIdioma(legal, idioma)} volver={volver} idioma={idioma} />
           {/* C-CONTACTO: en Soporte, el formulario reemplaza al correo suelto. */}
           {ruta === '/support' ? (
             <main className="legal contacto">

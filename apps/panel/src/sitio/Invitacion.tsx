@@ -29,6 +29,10 @@ const T = {
     otras: 'Otras formas de bajar las apps',
     noExiste: 'Este enlace de invitación no existe o ya no está activo.',
     cargando: 'Cargando…',
+    // C-REFERIDOS-CLIENTES-CONDUCTOR: el enlace que un conductor le pasa a sus pasajeros.
+    clienteDe: (n: string) => `${n}, conductor de Divoox, te invitó a pedir tus viajes en Divoox.`,
+    clientePaso1: 'Baja la app Divoox (la de pedir viajes y comida).',
+    clientePaso3: 'Listo: pide tu viaje cuando quieras. Puede tocarte el mismo conductor.',
   },
   en: {
     titulo: 'You’re invited to Divoox',
@@ -50,6 +54,9 @@ const T = {
     otras: 'Other ways to get the apps',
     noExiste: 'This invitation link doesn’t exist or is no longer active.',
     cargando: 'Loading…',
+    clienteDe: (n: string) => `${n}, a Divoox driver, invited you to book your rides on Divoox.`,
+    clientePaso1: 'Get the Divoox app (the one for booking rides and ordering food).',
+    clientePaso3: 'Done: book your ride whenever you want. You may even get the same driver.',
   },
 };
 
@@ -60,7 +67,14 @@ type Invitacion = {
   ciudad: string | null;
   linea?: boolean;
   gerente?: boolean;
+  /** Código personal de un conductor (sin equipo): con `?para=cliente`, la página habla al pasajero. */
+  deConductor?: boolean;
 };
+
+/** `?para=cliente`: el enlace de «Invita a tus clientes» de Driver. */
+const paraCliente = () =>
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('para') === 'cliente';
 
 /** «YUSWALDO» → «Yuswaldo»: el nombre como se escribe, aunque la cuenta lo tenga en mayúsculas. */
 const comoNombre = (n: string) =>
@@ -71,6 +85,7 @@ const comoNombre = (n: string) =>
 export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string }) {
   const t = enIdioma(T, idioma);
   const [inv, setInv] = useState<Invitacion | null | undefined>(undefined);
+  const [cliente] = useState(paraCliente);
   useEffect(() => {
     let vivo = true;
     fetch(`/datos/publico/invitacion/${encodeURIComponent(codigo)}`)
@@ -94,7 +109,11 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
       {inv === null ? <p role="alert">{t.noExiste}</p> : null}
       {inv ? (
         <>
-          <p style={{ fontSize: 20 }}>{t.de(comoNombre(inv.nombre))}</p>
+          <p style={{ fontSize: 20 }} data-testid="invitacion-de">
+            {cliente && inv.deConductor
+              ? t.clienteDe(comoNombre(inv.nombre))
+              : t.de(comoNombre(inv.nombre))}
+          </p>
           {inv.equipo ? (
             <p style={{ fontSize: 18 }} data-testid="invitacion-equipo">
               {inv.gerente
@@ -104,7 +123,9 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
           ) : null}
           <h2>{t.pasos}</h2>
           <ol>
-            <li>{inv.equipo ? t.paso1Equipo : t.paso1}</li>
+            <li>
+              {inv.equipo ? t.paso1Equipo : cliente && inv.deConductor ? t.clientePaso1 : t.paso1}
+            </li>
             <li>
               {t.paso2}
               <p
@@ -114,7 +135,7 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
                 {inv.codigo}
               </p>
             </li>
-            <li>{t.paso3}</li>
+            <li>{cliente && inv.deConductor ? t.clientePaso3 : t.paso3}</li>
           </ol>
           {/* C-EQUIPO-JOIN-WEB (29 nov 2026): el código de un equipo es para manejar. Con el botón
               de la app de pedir, la gente del líder se registraba como cliente y su código se perdía.
@@ -135,6 +156,18 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
                 rel="noopener noreferrer"
               >
                 {t.driver}
+              </a>
+            </div>
+          ) : cliente && inv.deConductor ? (
+            <div className="fila-botones">
+              <a
+                className="boton"
+                href={GOOGLE_PLAY.cliente}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="invitacion-bajar-cliente"
+              >
+                {t.cliente}
               </a>
             </div>
           ) : (

@@ -21,6 +21,7 @@ export type DestinoCuenta =
   | 'turnos'
   | 'clientesFijos'
   | 'miEquipo'
+  | 'invitaClientes'
   | 'puntosPorMedir'
   | 'calificaciones'
   | 'asiTeVen'
@@ -44,6 +45,8 @@ const T = {
     turnosDetalle: 'Reserva tus horas',
     fijos: 'Clientes fijos',
     fijosDetalle: 'Quién te eligió y tus viajes fijos',
+    invitaClientes: 'Invita a tus clientes',
+    invitaClientesDetalle: 'Gana con cada viaje de los pasajeros que traes',
     equipo: 'Mi equipo e invitaciones',
     equipoDetalle: 'Tu Gerente de Zona, tu código y tu gente',
     equipoGerente: 'Mi equipo',
@@ -76,6 +79,8 @@ const T = {
     turnosDetalle: 'Book your hours',
     fijos: 'Regular riders',
     fijosDetalle: 'Who picked you and your regular rides',
+    invitaClientes: 'Invite your riders',
+    invitaClientesDetalle: 'Earn on every ride of the riders you bring',
     equipo: 'My team and invitations',
     equipoDetalle: 'Your Zone Manager, your code and your people',
     equipoGerente: 'My team',
@@ -112,6 +117,7 @@ export function CuentaDriver({
   alIr,
   puntosPorMedir = null,
   gerente = false,
+  invitaClientes = false,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -129,6 +135,8 @@ export function CuentaDriver({
    * Gerente, «Mi equipo» va arriba de todo, en su propia lista, y no se repite abajo.
    */
   gerente?: boolean;
+  /** C-REFERIDOS-CLIENTES-CONDUCTOR: el programa está encendido en su ciudad. */
+  invitaClientes?: boolean;
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
@@ -242,6 +250,16 @@ export function CuentaDriver({
             alTocar={() => alIr('asiTeVen')}
             testID="cuenta-asi-te-ven"
           />
+          {/* C-REFERIDOS-CLIENTES-CONDUCTOR: solo con el programa encendido en su ciudad. */}
+          {invitaClientes ? (
+            <FilaDriver
+              icono="gift-outline"
+              titulo={t.invitaClientes}
+              detalle={t.invitaClientesDetalle}
+              alTocar={() => alIr('invitaClientes')}
+              testID="cuenta-invita-clientes"
+            />
+          ) : null}
           {gerente ? null : (
             <FilaDriver
               icono="people-outline"

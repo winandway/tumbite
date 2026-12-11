@@ -69,6 +69,8 @@ const FINANZAS = [
   // C-REFERIDOS-EQUIPOS: los programas de referidos y los equipos.
   'referidos-programas',
   'equipos',
+  // C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026): el programa de clientes de conductores.
+  'clientes-conductor',
   // C-LINEAS-TAXI: las líneas de taxi y mototaxi y sus solicitudes, como los equipos.
   'lineas',
   'lineas-solicitudes',

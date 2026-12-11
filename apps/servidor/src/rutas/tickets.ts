@@ -1,4 +1,10 @@
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
+import {
+  estadoRegaloCliente,
+  nombreDeCuenta,
+  preguntaPorRegalo,
+  respuestaRegalo,
+} from '../camila/regaloCliente';
 import { guardarFoto } from '../fotoLimpia';
 import { topesDeZona } from '../internacional/tarifas';
 import { devolverParcial, leerConfigQuejas } from '../devoluciones';
@@ -203,7 +209,81 @@ export async function crearTicket(
       asunto: `Nuevo ticket · ${NOMBRE_TIPO[t.tipo].es} · ${t.nombre}`,
       texto: resumen,
     });
+  // C-CAMILA-REGALO-CLIENTE: «no recibí mi regalo» de un cliente lo contesta Camila con el estado real.
+  // Si falla, el ticket queda como siempre para el equipo (nunca en silencio: queda en el registro).
+  await camilaRespondeRegalo(env, db, { id, codigo }, t).catch((e: unknown) =>
+    console.error('tickets: Camila no pudo responder el regalo', id, e),
+  );
   return { id, codigo };
+}
+
+/**
+ * C-CAMILA-REGALO-CLIENTE (9 dic 2026, orden de Richard por Gerencia) — todos los países. Un ticket de
+ * una cuenta de CLIENTE que dice «no recibí mi regalo» lo contesta Camila con el estado real de su
+ * cuenta y de su ciudad: el ticket queda CERRADO con su respuesta a la vista del equipo (si el cliente
+ * vuelve a escribir, se reabre solo). Si calificaba y no le llegó, no promete nada: le dice que el equipo
+ * lo revisa y el ticket queda ABIERTO con la nota de Camila para el equipo. Conductores y comercios: no.
+ */
+async function camilaRespondeRegalo(
+  env: Env,
+  db: D1Database,
+  tk: { id: string; codigo: string },
+  t: NuevoTicket,
+) {
+  if ((t.tipo !== 'queja' && t.tipo !== 'soporte') || !preguntaPorRegalo(t.mensaje)) return;
+  const usuarioId =
+    t.usuarioId ??
+    (
+      await db
+        .prepare(
+          "SELECT id FROM usuarios WHERE correo = ? COLLATE NOCASE AND rol = 'cliente' LIMIT 1",
+        )
+        .bind(t.correo)
+        .first<{ id: string }>()
+    )?.id ??
+    null;
+  if (!usuarioId) return;
+  const estado = await estadoRegaloCliente(db, usuarioId);
+  if (!estado) return;
+  const en = t.idioma === 'en';
+  const nombre = (await nombreDeCuenta(db, usuarioId)) || t.nombre.trim().split(/\s+/)[0] || '';
+  const texto = `${respuestaRegalo(estado, en ? 'en' : 'es', nombre)}\n\n${
+    en ? '— Camila, Divoox support team' : '— Camila, del equipo de soporte de Divoox'
+  }`;
+  const revisar = estado.caso === 'revisar';
+  const nota = revisar
+    ? estado.nota
+    : `Respondió Camila y cerró el ticket (regalo de bienvenida: ${estado.caso}). Si el cliente vuelve a escribir, se reabre.`;
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto) VALUES (?, ?, 'equipo', ?)",
+      )
+      .bind(nuevoId(), tk.id, texto),
+    db
+      .prepare(
+        `UPDATE tickets SET estado = ?, actualizado_en = datetime('now'),
+                datos_json = json_set(CASE WHEN json_valid(datos_json) THEN datos_json ELSE '{}' END, '$.camila', json(?))
+          WHERE id = ?`,
+      )
+      .bind(revisar ? 'abierto' : 'cerrado', JSON.stringify({ caso: estado.caso, nota }), tk.id),
+  ]);
+  await enviarCorreo(env, {
+    de: REMITENTE_DE[t.tipo],
+    para: t.correo,
+    historial: false,
+    asunto: en ? `New reply · ${t.asunto}` : `Nueva respuesta · ${t.asunto}`,
+    texto: [
+      en ? `Hi ${t.nombre},` : `Hola, ${t.nombre}.`,
+      '',
+      en ? 'Our team replied:' : 'Nuestro equipo te respondió:',
+      '',
+      texto,
+      '',
+      en ? 'Reply here:' : 'Responde aquí:',
+      enlacePublico(tk.codigo),
+    ].join('\n'),
+  });
 }
 
 type FilaTicket = {

@@ -445,6 +445,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/regalo-todas': 'dinero.ver',
   'PUT /admin/regalo-todas': 'dinero.configurar',
   'PUT /admin/regalos-divoox/promo': 'dinero.configurar',
+  // C-PROMOCIONES-PANEL y C-REFERIDOS-CLIENTES-CONDUCTOR (8 dic 2026).
+  'GET /admin/regalos-divoox/promociones': 'dinero.ver',
+  'PUT /admin/regalos-divoox/promociones/corte/:tipo': 'dinero.configurar',
+  'GET /admin/clientes-conductor': 'dinero.ver',
+  'PUT /admin/clientes-conductor/:ambito': 'dinero.configurar',
   'POST /admin/regalo-todas/entregar': 'dinero.reembolsar',
   // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.
   'GET /admin/campana-cupos': 'dinero.ver',
@@ -1157,6 +1162,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': DINERO,
   'POST /admin/regalos-divoox/revisiones/:id': DINERO,
   'PUT /admin/regalos-divoox/promo': DINERO,
+  'GET /admin/regalos-divoox/promociones': DINERO,
+  'PUT /admin/regalos-divoox/promociones/corte/:tipo': DINERO,
+  'GET /admin/clientes-conductor': DINERO,
+  'PUT /admin/clientes-conductor/:ambito': DINERO,
   'POST /admin/codigos-recarga/:id/anular': DINERO,
   'GET /admin/fiscal/1099': DINERO,
   'GET /admin/libro/comisiones/:pais': DINERO,

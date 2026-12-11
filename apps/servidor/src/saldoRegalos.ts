@@ -283,14 +283,18 @@ export async function bienvenidaPorConfirmar(
 ): Promise<number | null> {
   const r = await db
     .prepare(
-      `SELECT r.monto FROM saldo_reglas_regalo r JOIN usuarios u ON u.id = ?
+      `SELECT r.monto, u.creado_en FROM saldo_reglas_regalo r JOIN usuarios u ON u.id = ?
         WHERE r.tipo = 'bienvenida' AND r.zona_id = ? AND r.encendida = 1
           AND u.rol = 'cliente' AND u.telefono_verificado_en IS NULL
           AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = u.id)`,
     )
     .bind(clienteId, zonaId)
-    .first<{ monto: number }>();
-  return r ? Number(r.monto) : null;
+    .first<{ monto: number; creado_en: string | null }>();
+  if (!r) return null;
+  // C-SIN-PROMESA-REGALO (8 dic 2026): no se ofrece lo que ya no va a llegar. La cuenta del otro lado
+  // del corte (o con el plazo vencido) no ve «confirma tu celular y recibe…».
+  if (await bonoCerradoPara(db, 'clientes', r.creado_en)) return null;
+  return Number(r.monto);
 }
 
 export type ResultadoBienvenida =

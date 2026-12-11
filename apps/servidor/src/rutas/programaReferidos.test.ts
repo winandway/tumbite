@@ -664,8 +664,16 @@ describe('C-REFERIDOS-SIN-TRAMPA', () => {
     const noExiste = await intento('repartidor', 'NOEXISTE99', 'nuevo-a@ejemplo.com');
     expect(noExiste.estado).toBe(404);
     expect(noExiste.datos.campo).toBe('invitacion');
-    // El código personal de un conductor no sirve para un cliente, ni al revés.
-    expect((await intento('cliente', codigoConductor, 'nuevo-b@ejemplo.com')).estado).toBe(409);
+    // El código de un cliente no sirve para un conductor. El personal de un conductor SÍ sirve para un
+    // cliente desde el 8 dic 2026 (C-REFERIDOS-CLIENTES-CONDUCTOR): queda unido a ese conductor.
+    const deConductor = await intento('cliente', codigoConductor, 'unido-b@ejemplo.com');
+    expect(deConductor.estado).toBe(201);
+    const unido = await e.m.DB.prepare(
+      'SELECT conductor_id FROM clientes_de_conductor WHERE cliente_id = ?',
+    )
+      .bind(deConductor.datos.usuario.id)
+      .first<{ conductor_id: string }>();
+    expect(unido?.conductor_id).toBe(conductor.id);
     if (codigoCliente)
       expect((await intento('repartidor', codigoCliente, 'nuevo-c@ejemplo.com')).estado).toBe(409);
     const creadas = await e.m.DB.prepare(
