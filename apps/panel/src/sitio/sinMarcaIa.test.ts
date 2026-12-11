@@ -28,7 +28,7 @@ const sinComentarios = (fuente: string) =>
 describe('C-IA-SIN-MARCA · la gente no lee la marca del proveedor de IA', () => {
   it.each(TEXTOS)('%s no nombra Gemini', (archivo) => {
     const texto = sinComentarios(readFileSync(join(RAIZ, archivo), 'utf8'));
-    expect(texto).not.toMatch(/Gemini/);
+    expect(texto).not.toMatch(/Gemini|DeepSeek/);
   });
 
   it('el aviso de Driver sigue diciendo que es inteligencia artificial de un proveedor externo y que nunca rechaza una máquina', () => {
@@ -50,10 +50,10 @@ describe('C-IA-SIN-MARCA · la gente no lee la marca del proveedor de IA', () =>
       'packages/movil/src',
       'apps/servidor/src',
     ];
-    const MARCA = /Gemini|OpenAI|ChatGPT|Anthropic|\bClaude\b/;
+    const MARCA = /Gemini|DeepSeek|OpenAI|ChatGPT|Anthropic|\bClaude\b/;
     // Nombres de funciones y de variables del código que llama al modelo (no los lee la gente).
     const CODIGO =
-      /llamarGemini|cuerpoGemini|leerRespuestaGemini|CrudoGemini|GEMINI_|Gemini respondió|gemini-/;
+      /llamarGemini|cuerpoGemini|leerRespuestaGemini|CrudoGemini|GEMINI_|Gemini respondió|gemini-|llamarDeepSeek|mensajesDeepSeek|DEEPSEEK_|DeepSeek respondió|deepseek-|api\.deepseek\.com/;
     const archivos: string[] = [];
     const recorrer = (dir: string) => {
       for (const n of readdirSync(dir)) {

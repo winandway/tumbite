@@ -33,6 +33,8 @@ export function mundo(
     SELFIE_CONTROL_SIEMPRE: '0',
     EXIGIR_REPARTIDOR_AL_PEDIR: '0',
     REGALOS_CIUDAD_NUEVA: '0',
+    // C-CAMILA-RAFAGA: en las pruebas Camila no espera (la prueban sus pruebas).
+    CAMILA_RAFAGA_MS: '0',
     ...extraDado,
   };
   let ip = 0;

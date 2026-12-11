@@ -253,6 +253,10 @@ const PIDE_HUMANO = [
   'real agent',
   'live agent',
   'human agent',
+  'via telefonica',
+  'conversar con alguien',
+  'conversar con una persona',
+  'hablar por telefono',
   'a representative',
 ] as const;
 export const pideHumano = (t: string) => contiene(t, PIDE_HUMANO);

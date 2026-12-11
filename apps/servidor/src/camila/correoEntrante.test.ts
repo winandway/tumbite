@@ -92,7 +92,7 @@ function escenario(
     {
       YAD_TOKEN: 'tok_prueba',
       ADMIN_CORREOS: 'equipo@windoce.com',
-      GEMINI_API_KEY: 'llave-de-prueba-de-gemini-1234',
+      DEEPSEEK_API_KEY: 'llave-de-prueba-de-gemini-1234',
       GERENTE_SECRETO: SECRETO,
       SITIO_URL: 'https://divoox.com',
       CORREO_HILO_URL: HILO_URL,
@@ -469,7 +469,7 @@ describe('C-CAMILA-CORREO-PERSONA: lo que Camila no resuelve pasa a una persona,
 
 describe('C-CAMILA-CORREO-ADJUNTO: la imagen adjunta se acepta como en el chat', () => {
   it('la imagen queda guardada, privada, unida a su mensaje; lo que no es una imagen se descarta', async () => {
-    const e = escenario({ GEMINI_API_KEY: undefined });
+    const e = escenario({ DEEPSEEK_API_KEY: undefined });
     const base64 = btoa(String.fromCharCode(...FOTO_PRUEBA));
     const r = await e.llega({
       de: 'luis@correo.test',

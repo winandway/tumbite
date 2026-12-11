@@ -157,7 +157,7 @@ describe('«Mejorar redacción» (C-MEJORAR-REDACCION)', () => {
 
   it('devuelve el texto mejorado en el idioma de la persona, sin mandar nada y contando el gasto', async () => {
     silencio();
-    const m = mundo({ ...ENV, GEMINI_API_KEY: 'llave-de-prueba' });
+    const m = mundo({ ...ENV, DEEPSEEK_API_KEY: 'llave-de-prueba' });
     await anotarse(m, 'ann@ejemplo.com', 'en');
     const admin = await m.cuenta('admin');
     const id = (await m.llamar('GET', '/datos/admin/tickets', undefined, admin.token)).datos

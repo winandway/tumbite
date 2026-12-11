@@ -9,4 +9,4 @@ ya dio ni decirse «asistente virtual»; todas terminan con su número de caso.
 
 Cómo se corre: copiar `banco-reporte.prueba.ts` a `apps/servidor/src/camila/_banco.test.ts`, correr
 `SALIDA=/ruta/salida.md npx vitest run src/camila/_banco.test.ts` dentro de `apps/servidor` y borrar
-la copia. La llave se lee de `~/.config/tumbite/gemini-api-key`.
+la copia. La llave se lee de `~/.config/tumbite/deepseek-api-key`.
