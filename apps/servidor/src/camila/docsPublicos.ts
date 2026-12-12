@@ -1201,7 +1201,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Elige efectivo o Pago Móvil y pide tu carrera.",
    "Si la app te dice que tu invitación te espera, pídela más tarde: no la pierdes."
   ],
-  "cuerpo": "El Aguinaldo Divoox es el regalo de diciembre de los Conductores Fundadores de tu ciudad: ellos invitan la primera carrera de los clientes nuevos. Lo ves en una tarjeta negra al abrir la app: «El Aguinaldo Divoox · tu primera carrera, hasta 2 dólares». Pides tu carrera como siempre, en Moto o en Carro, y la pagas en efectivo o Pago Móvil. Al cotizar ya ves el precio tachado: hasta 2 dólares no pagas nada, y si la carrera cuesta más, le pagas al conductor solo la diferencia. No hay vuelto: si la carrera cuesta menos, no recibes dinero de regreso. Es una sola vez por persona y por número de celular, y solo para la primera carrera de una cuenta nueva con el celular confirmado. Tu carrera invitada la lleva un Conductor Fundador. Si en ese momento no hay uno libre cerca, la app te lo dice con calma: tu invitación te espera y no la pierdes. Puedes pedirla más tarde o viajar normal ahora. La promoción termina cuando los Conductores Fundadores completan sus carreras o en su fecha de cierre. Ese día, la tarjeta dice «Promoción terminada»."
+  "cuerpo": "El Aguinaldo Divoox es el regalo de diciembre de los Conductores Fundadores de tu ciudad: ellos invitan la primera carrera de los clientes nuevos. Lo ves en una tarjeta negra al abrir la app: «El Aguinaldo Divoox · tu primera carrera, hasta 2 dólares». Pides tu carrera como siempre, en Moto o en Carro, y la pagas en efectivo o Pago Móvil. Al cotizar ya ves el precio tachado: hasta 2 dólares no pagas nada, y si la carrera cuesta más, le pagas al conductor solo la diferencia. No hay vuelto: si la carrera cuesta menos, no recibes dinero de regreso. Es una sola vez por persona y por número de celular, y solo para la primera carrera de una cuenta nueva con el celular confirmado. Tu carrera invitada la lleva un Conductor Fundador. Si en ese momento no hay uno libre cerca, la app te lo dice con calma: tu invitación te espera y no la pierdes. Puedes pedirla más tarde o viajar normal ahora. La promoción termina cuando se entregan todos los premios de los Conductores Fundadores o en su fecha de cierre. Ese día, la tarjeta dice «Promoción terminada»."
  },
  {
   "idioma": "es",
@@ -2470,24 +2470,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "drivers/founding-driver-aguinaldo",
   "titulo": "Conductor Fundador y El Aguinaldo Divoox",
-  "resumen": "En las ciudades donde está activa, puedes apuntarte como Conductor Fundador: invitas la primera carrera de clientes nuevos, ganas tu título y puntos, y al completar tus 20 carreras recibes tu aguinaldo: 15 días sin que Divoox te cobre nada.",
+  "resumen": "En las ciudades donde Divoox te invita, puedes ser Conductor Fundador: lo aceptas en Divoox Driver con la casilla «Quiero ser Conductor Fundador». Invitas la primera carrera de clientes nuevos, ganas tu título y tus puntos, y si estás entre los primeros en completar tus 20 carreras recibes tu aguinaldo: 15 días sin que Divoox te cobre nada.",
   "preguntas": [
    "¿Qué es un Conductor Fundador?",
+   "¿Cómo acepto ser Conductor Fundador?",
+   "¿Divoox me paga por las carreras invitadas?",
    "¿Cuántas carreras invitadas recibo?",
-   "¿Divoox me cobra comisión en la carrera invitada?",
    "¿Qué es el aguinaldo del Conductor Fundador?",
-   "¿Qué pasa si la promoción termina antes de que complete mis 20 carreras?",
-   "¿Me puedo salir del programa?"
+   "¿Qué pasa si toco «Ahora no»?",
+   "¿Cómo dejo de participar?"
   ],
   "pasos": [
-   "Abre Divoox Driver y busca en el inicio la tarjeta «Conductor Fundador».",
-   "Toca «Quiero ser Conductor Fundador».",
-   "Lee todas las condiciones con calma.",
-   "Si estás de acuerdo, toca «Acepto y me apunto».",
+   "Abre Divoox Driver: en el inicio ves el aviso de Conductor Fundador.",
+   "Lee lo que ganas, cómo funciona y las condiciones.",
+   "Marca la casilla «Quiero ser Conductor Fundador» y toca «Aceptar».",
    "Conéctate como siempre: las carreras invitadas llegan como cualquier otra.",
    "Mira en la tarjeta cuántas llevas de 20 y tus puntos."
   ],
-  "cuerpo": "En el inicio de Divoox Driver ves la tarjeta «Conductor Fundador» con El Aguinaldo Divoox y cuántos cupos quedan en tu ciudad. Los cupos son limitados: cuando se llenan, la tarjeta lo dice y ya nadie más se puede apuntar. Antes de apuntarte, la app te muestra todas las condiciones. Invitas la primera carrera de clientes nuevos, hasta 2 dólares cada una; si cuesta más, el cliente te paga la diferencia en mano. Recibes como máximo 20 carreras invitadas en total y 6 por día. No sabrás cuál es la invitada: llega como cualquier otra. Una vez apuntado, no puedes salirte. En la parte invitada de la carrera, Divoox no te cobra comisión. Por cada carrera invitada ganas 100 puntos y desde la primera tu perfil muestra «Conductor Fundador · Inicio». Al completar tus 20 carreras invitadas subes a Conductor Fundador Bronce y recibes tu aguinaldo: 15 días sin que Divoox te cobre nada, una sola vez. Desde ahí ya no recibes más carreras invitadas. La promoción termina en su fecha de cierre, que ves en las condiciones, o antes si todos los cupos completan sus carreras. Si para entonces no llegaste a 20, conservas tu título y tus puntos, pero los 15 días sin cobro son solo para quien completa las 20. Si tu aguinaldo ya empezó, corre completo."
+  "cuerpo": "Cuando El Aguinaldo Divoox llega a tu ciudad, te avisamos al celular. Al abrir Divoox Driver ves en el inicio el aviso «¿Quieres ser Conductor Fundador de tu ciudad?» con todo lo que ganas, cómo funciona y las condiciones. Lo que ganas: el título Conductor Fundador en tu perfil, con su chulito verde que ven tus clientes, desde tu primera carrera de la promoción; 100 puntos por cada una; al completar 20 subes a Conductor Fundador Bronce; y los primeros de tu ciudad en completar sus 20, hasta el número de premios que ves en el aviso, reciben su aguinaldo: 15 días sin que Divoox les cobre nada, una sola vez. Cómo funciona: son carreras de clientes nuevos. Tú les invitas su primera carrera, hasta 2 dólares; si cuesta más, el cliente te paga la diferencia en mano. Divoox no te paga dinero por estas carreras y, en la parte invitada, no te cobra comisión. Recibes como máximo 20 carreras invitadas en total y 6 por día. No sabrás cuál es la invitada: llega como cualquier otra. Para aceptar, marca la casilla «Quiero ser Conductor Fundador» y toca «Aceptar». Si todavía no te decides, toca «Ahora no»: la tarjeta queda en tu inicio con «Ver la promoción» para aceptar cuando quieras. Si aceptas antes de que la promoción abra para los clientes de tu ciudad, ya eres Conductor Fundador y las carreras invitadas empiezan ese día. La promoción dura un tiempo limitado. Si termina antes de que completes tus 20, conservas tu título y tus puntos, pero los 15 días sin cobro son solo para quien gana su premio Bronce. Si tu aguinaldo ya empezó, corre completo. Si aceptas, no puedes salirte por tu cu…"
  },
  {
   "idioma": "es",
@@ -4618,7 +4618,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Choose cash and request your ride.",
    "If the app says your invitation is waiting, request it later: you won’t lose it."
   ],
-  "cuerpo": "The Divoox Aguinaldo is a December gift from your city’s Founding Drivers: they treat new customers to their first ride. You see it on a black card when you open the app: “The Divoox Aguinaldo · your first ride, up to 2 dollars.” You request your ride as usual, by Moto or Car, and pay in cash. When you get your price you already see it crossed out: up to 2 dollars you pay nothing, and if the ride costs more, you only pay the driver the difference. There’s no change: if the ride costs less, you don’t get money back. It’s once per person and per phone number, and only for the first ride of a new account with a confirmed phone number. A Founding Driver takes your treated ride. If none is free nearby at that moment, the app tells you: your invitation waits for you and you won’t lose it. You can request it later or ride as usual now. The promotion ends when the Founding Drivers complete their rides or on its end date. That day, the card says “Promotion ended.”"
+  "cuerpo": "The Divoox Aguinaldo is a December gift from your city’s Founding Drivers: they treat new customers to their first ride. You see it on a black card when you open the app: “The Divoox Aguinaldo · your first ride, up to 2 dollars.” You request your ride as usual, by Moto or Car, and pay in cash. When you get your price you already see it crossed out: up to 2 dollars you pay nothing, and if the ride costs more, you only pay the driver the difference. There’s no change: if the ride costs less, you don’t get money back. It’s once per person and per phone number, and only for the first ride of a new account with a confirmed phone number. A Founding Driver takes your treated ride. If none is free nearby at that moment, the app tells you: your invitation waits for you and you won’t lose it. You can request it later or ride as usual now. The promotion ends once every Founding Driver award has been given or on its end date. That day, the card says “Promotion ended.”"
  },
  {
   "idioma": "en",
@@ -5881,24 +5881,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/founding-driver-aguinaldo",
   "titulo": "Founding Driver and The Divoox Aguinaldo",
-  "resumen": "In cities where it’s active, you can join as a Founding Driver: you treat new customers to their first ride, earn your title and points, and when you complete your 20 rides you get your aguinaldo (a December gift): 15 days with no Divoox fees.",
+  "resumen": "In cities where Divoox invites you, you can become a Founding Driver: you accept it in Divoox Driver with the “I want to be a Founding Driver” box. You treat new customers to their first ride, earn your title and your points, and if you’re among the first to complete your 20 rides you get your aguinaldo (a December gift): 15 days with no Divoox fees.",
   "preguntas": [
    "What is a Founding Driver?",
+   "How do I accept being a Founding Driver?",
+   "Does Divoox pay me for treated rides?",
    "How many treated rides do I get?",
-   "Does Divoox charge me commission on the treated ride?",
    "What is the Founding Driver aguinaldo?",
-   "What happens if the promotion ends before I complete my 20 rides?",
-   "Can I leave the program?"
+   "What happens if I tap “Not now”?",
+   "How do I stop taking part?"
   ],
   "pasos": [
-   "Open Divoox Driver and find the “Founding Driver” card on the home screen.",
-   "Tap “I want to be a Founding Driver.”",
-   "Read all the conditions carefully.",
-   "If you agree, tap “I accept and join.”",
+   "Open Divoox Driver: the home screen shows the Founding Driver notice.",
+   "Read what you get, how it works, and the conditions.",
+   "Check “I want to be a Founding Driver” and tap “Accept.”",
    "Go online as usual: treated rides come in like any other.",
    "Check the card to see how many of your 20 you’ve done and your points."
   ],
-  "cuerpo": "On the Divoox Driver home screen you see the “Founding Driver” card with The Divoox Aguinaldo and how many spots are left in your city. Spots are limited: when they fill up, the card says so and no one else can join. Before you join, the app shows you all the conditions. You treat new customers to their first ride, up to 2 dollars each; if it costs more, the customer pays you the difference in hand. You get at most 20 treated rides in total and 6 per day. You won’t know which ride is the treated one: it comes in like any other. Once you join, you can’t leave. Divoox charges you no commission on the treated part of the ride. Each treated ride earns you 100 points, and from the first one your profile shows “Founding Driver · Starter.” When you complete your 20 treated rides, you move up to Founding Driver Bronze and get your aguinaldo: 15 days with no Divoox fees, once. From then on you no longer get treated rides. The promotion ends on its end date, which you see in the conditions, or earlier if every spot completes its rides. If you haven’t reached 20 by then, you keep your title and your points, but the 15 fee-free days are only for those who complete all 20. If your aguinaldo already started, it runs in full."
+  "cuerpo": "When The Divoox Aguinaldo comes to your city, we send you a phone notification. When you open Divoox Driver, the home screen shows “Do you want to be a Founding Driver in your city?” with everything you get, how it works, and the conditions. What you get: the Founding Driver title on your profile, with the green check your customers see, from your first promotion ride; 100 points for each one; when you complete 20 you move up to Founding Driver Bronze; and the first in your city to complete their 20, up to the number of awards shown, get their aguinaldo: 15 days with no Divoox fees, once. How it works: these are rides from new customers. You treat them to their first ride, up to 2 dollars; if it costs more, the customer pays you the difference in hand. Divoox doesn’t pay you money for these rides and charges you no commission on the treated part. You get at most 20 treated rides in total and 6 per day. You won’t know which ride is the treated one: it comes in like any other. To accept, check “I want to be a Founding Driver” and tap “Accept.” If you haven’t decided yet, tap “Not now”: the card stays on your home screen with “See the promotion” so you can accept whenever you want. If you accept before the promotion opens to customers in your city, you’re already a Founding Driver and treated rides start that day. The promotion runs for a limited time. If it ends before you complete your 20, you keep your title and your points, but the 15 fee-free days are only for those who win a Bronze award. If your aguinaldo already started, it runs in full. If you accept, you can’t leave…"
  },
  {
   "idioma": "en",
