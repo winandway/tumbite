@@ -46,7 +46,7 @@ const notas = {
   // viajes y cómo se paga de verdad un viaje en Venezuela. No se ejecuta sin su APTO.
   6829108108: `PURPOSE AND AUDIENCE: Divoox is a ride app for adults. People request a motorcycle taxi ride (Moto) or a car ride (Car) with an independent driver, see the price before requesting, and follow the driver on the map. The iOS build includes ride services only (Moto and Car).
 
-DEMO ACCOUNT: ${cuentas.cliente}. It was created through the normal sign-up and has no special settings; every account sees the same app.
+DEMO ACCOUNT: ${cuentas.cliente}. It is a company-owned customer account kept for App Review. The app and our servers treat it like any customer account and it sees the same screens, with one difference: as a company account it is not eligible for promotional credit (the welcome gift).
 
 HOW TO USE IT: 1) Sign in with the demo account (or create your own). 2) Home shows Moto and Car; tap either one. 3) Rides currently operate in cities in Venezuela. From other locations the ride screen says we do not serve that address yet, exactly as it would for any user there. To see the full flow, tap the pickup field, type "Valencia, Venezuela" and choose a suggestion, then type any destination in Valencia: the app shows the route, the price and the payment methods. 4) Please do not tap "Request": rides are live and a real driver would be dispatched. Everything before that button can be reviewed. 5) "Rides" lists past and recurring rides, "Wallet" shows the Divoox balance and promotional credit, and "Account" has saved cards, help, settings and account deletion.
 

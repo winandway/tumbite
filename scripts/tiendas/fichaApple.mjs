@@ -127,6 +127,9 @@ export const TOPES_FICHA = {
 
 const BOOLEANOS = new Set([
   'advertising',
+  // Preguntas nuevas de Apple (dic 2026): son de sí o no.
+  'datingAndRelationships',
+  'sharedLocation',
   'gambling',
   'lootBox',
   'healthOrWellnessTopics',
@@ -159,6 +162,9 @@ export function respuestasDeEdad(app, claves) {
       .map((k) => [k, BOOLEANOS.has(k) ? false : 'NONE']),
   );
   respuestas.messagingAndChat = true;
+  // En un viaje o una entrega, la ubicación se comparte entre la persona y su conductor.
+  if ('sharedLocation' in respuestas && app.nombre !== 'restaurante')
+    respuestas.sharedLocation = true;
   if (app.nombre === 'restaurante') respuestas.userGeneratedContent = true;
   return respuestas;
 }
