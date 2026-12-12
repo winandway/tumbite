@@ -74,6 +74,8 @@ type FilaFoto = {
   ia_clase: string;
   ia_confianza: number | null;
   ia_json: string;
+  /** C-SIN-LECTURA-CON-MOTIVO: por qué no pasó por la lectura automática ('' = sí pasó). */
+  ia_motivo: string;
   decision: string;
   creado_en: string;
 };
@@ -145,7 +147,7 @@ export async function estadoVerificacion(db: D1Database, conductorId: string) {
     db
       .prepare(
         `SELECT id, paso, clave, estado, motivo, insistio, ia_color, ia_clase, ia_confianza, ia_json,
-                decision, creado_en
+                ia_motivo, decision, creado_en
            FROM verificacion_fotos WHERE conductor_id = ? AND estado IN ('vigente', 'repetir')
           ORDER BY creado_en`,
       )

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { VERSION_AVISO_IA } from './avisoIaVersion';
+import { fichaKyc, motivoParaFicha } from './kycSimple';
 import { mundo } from './pruebas/ayuda';
 import {
   FalloIa,
@@ -67,6 +68,19 @@ describe('C-SIN-LECTURA-CON-MOTIVO', () => {
     await e.subir();
     expect(e.llamadas.n).toBe(0);
     expect(await e.foto()).toEqual({ color: 'sin_ia', motivo: 'aviso_anterior' });
+    // La ficha del panel lo dice (antes solo «sin lectura automática»).
+    const cedula = (await fichaKyc(e.m.DB, e.c.id)).documentos.find((d) => d.clave === 'cedula');
+    expect(cedula?.ia).toMatchObject({ color: 'sin_ia', motivo: 'aviso_anterior' });
+  });
+
+  it('la ficha agrupa los motivos en lo que el equipo necesita leer', () => {
+    expect(motivoParaFicha('aviso_anterior')).toBe('aviso_anterior');
+    expect(motivoParaFicha('sin_permiso')).toBe('sin_permiso');
+    expect(motivoParaFicha('tope_dia')).toBe('tope_dia');
+    for (const m of ['tiempo', 'red', 'cortada', 'json', 'forma', 'proveedor_402', 'sin_llave'])
+      expect(motivoParaFicha(m)).toBe('proveedor');
+    for (const m of ['', 'a_mano', 'no_se_pide', 'sin_foto', null])
+      expect(motivoParaFicha(m)).toBeNull();
   });
 
   it('quien no contestó el aviso queda con «sin_permiso»', async () => {
