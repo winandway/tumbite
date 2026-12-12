@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { type Idioma, MARCA, enIdioma } from '@tumbite/compartido';
 import ARCHIVOS from './centroMarcaArchivos.json';
 import { Icono } from './Icono';
@@ -190,6 +191,7 @@ const T = {
     texto:
       'Logotipo, isotipo, emblemas, colores, tipografías y piezas listas para publicar. Úsalos tal cual: así Divoox se ve igual en todas partes.',
     todo: 'Descargar todo (.zip)',
+    atajoCamisa: 'Ir a la camisa oficial',
     grupos: { logo: 'Logotipo', isotipo: 'Isotipo', emblemas: 'Emblemas de las apps' },
     gruposTexto: {
       logo: 'El logo completo es la firma de Divoox. El logotipo es solo la palabra.',
@@ -242,6 +244,7 @@ const T = {
     texto:
       'Logo, symbol, app emblems, colors, typefaces and ready-to-post pieces. Use them as they are, so Divoox looks the same everywhere.',
     todo: 'Download all (.zip)',
+    atajoCamisa: 'Go to the official shirt',
     grupos: { logo: 'Logo', isotipo: 'Symbol', emblemas: 'App emblems' },
     gruposTexto: {
       logo: 'The full logo is the Divoox signature. The wordmark is the word only.',
@@ -375,6 +378,180 @@ function Muestra({
   );
 }
 
+/**
+ * C-CAMISA-OFICIAL (12 dic 2026, orden de Richard): la camisa oficial, para que quien manda a hacer
+ * camisas baje el modelo y lo lleve a la imprenta. Es una sola: negra, de manga larga. Se voltea al
+ * pasarle el mouse, al tocarla y con el botón «Ver espalda» (teclado). Las vistas y el arte los arma
+ * scripts/marca/generar-camisa.mjs y viven en el almacén, como los QR (C-PAQUETE-DIETA).
+ */
+const T_CAMISA = {
+  es: {
+    titulo: 'Camisa oficial Divoox',
+    texto:
+      'Es una sola: negra, de manga larga. Descarga los archivos y llévalos a quien te hace las camisas: ya traen cada pieza en su tamaño y en su lugar.',
+    ayuda: 'Pasa el mouse sobre la camisa o tócala para voltearla.',
+    frente: 'Frente',
+    espalda: 'Espalda',
+    verEspalda: 'Ver espalda',
+    verFrente: 'Ver frente',
+    altFrente:
+      'Camisa oficial Divoox, negra de manga larga, de frente: el logo en blanco en el pecho y, debajo, los QR de las tres apps y divoox.com.',
+    altEspalda:
+      'Camisa oficial Divoox, de espalda: tres franjas verticales al centro, una roja entre dos blancas, cortadas por el logo en blanco.',
+    puntos: [
+      'El pecho lleva el logo en blanco y, debajo, los QR de las tres apps.',
+      'La espalda lleva las tres franjas y el logo. Debajo no va ningún texto.',
+      'Cada QR se imprime a 5 cm o más, para que la cámara del celular lo lea.',
+      'Antes de hacerlas todas, imprime una y prueba los QR con tu celular.',
+    ],
+    arteFrente: 'Arte del frente',
+    arteEspalda: 'Arte de la espalda',
+    sinFondo: 'PNG sin fondo',
+    medidas: 'Hoja de medidas y colores (PDF)',
+    medidasTexto: 'Cuánto mide cada pieza, dónde va y los colores exactos.',
+    todo: 'Todo para la imprenta (.zip)',
+  },
+  en: {
+    titulo: 'Official Divoox shirt',
+    texto:
+      'There is only one: black, long sleeve. Download the files and take them to your print shop: every piece already comes at its size and in its place.',
+    ayuda: 'Hover over the shirt or tap it to flip it.',
+    frente: 'Front',
+    espalda: 'Back',
+    verEspalda: 'See the back',
+    verFrente: 'See the front',
+    altFrente:
+      'Official Divoox shirt, black with long sleeves, front: the white logo on the chest and, below it, the QR codes of the three apps and divoox.com.',
+    altEspalda:
+      'Official Divoox shirt, back: three vertical stripes down the center, one red between two white, cut by the white logo.',
+    puntos: [
+      'The chest carries the white logo and, below it, the QR codes of the three apps.',
+      'The back carries the three stripes and the logo. No text goes under them.',
+      'Print each QR code at 5 cm (2 in) or larger, so phone cameras can read it.',
+      'Before making them all, print one and test the QR codes with your phone.',
+    ],
+    arteFrente: 'Front artwork',
+    arteEspalda: 'Back artwork',
+    sinFondo: 'PNG, no background',
+    medidas: 'Size and color sheet (PDF)',
+    medidasTexto: 'How big each piece is, where it goes and the exact colors.',
+    todo: 'Everything for the print shop (.zip)',
+  },
+};
+
+/** Las descargas del arte de un lado: SVG, PDF y PNG sin fondo, solo si el kit las trae. */
+function ArteFormatos({ base, sinFondo }: { base: string; sinFondo: string }) {
+  const opciones = [
+    { archivo: `${base}.svg`, nombre: 'SVG' },
+    { archivo: `${base}.pdf`, nombre: 'PDF' },
+    { archivo: `${base}.png`, nombre: sinFondo },
+  ];
+  return (
+    <div className="marca-formatos">
+      {opciones.map(({ archivo, nombre }) => {
+        const bytes = KIT.get(archivo);
+        return bytes ? (
+          <a key={archivo} href={`${ENLACE_KIT}${archivo}`} download={archivo}>
+            {nombre} <small>{peso(bytes)}</small>
+          </a>
+        ) : null;
+      })}
+    </div>
+  );
+}
+
+function CamisaOficial({ idioma }: { idioma: Idioma }) {
+  const t = enIdioma(T_CAMISA, idioma);
+  // Fijada: la dejó de espalda con el botón o tocándola. Encima: el mouse está sobre la camisa.
+  const [fijada, setFijada] = useState(false);
+  const [encima, setEncima] = useState(false);
+  const espalda = fijada || encima;
+  const vistaFrente = `${ENLACE_KIT}divoox-camisa-vista-frente-${idioma}.svg`;
+  const vistaEspalda = `${ENLACE_KIT}divoox-camisa-vista-espalda.svg`;
+  const medidas = `divoox-camisa-medidas-${idioma}.pdf`;
+  const todo = 'divoox-camisa-oficial.zip';
+  return (
+    <section className="ld-seccion camisa" id="shirt" data-testid="marca-camisa">
+      <h2>{t.titulo}</h2>
+      <p>{t.texto}</p>
+      <div className="camisa-cuerpo">
+        <div className="camisa-mesa">
+          <div
+            className="camisa-escena"
+            data-testid="camisa-escena"
+            data-lado={espalda ? 'espalda' : 'frente'}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setEncima(true)}
+            onPointerLeave={() => setEncima(false)}
+            onPointerUp={(e) => e.pointerType !== 'mouse' && setFijada((f) => !f)}
+          >
+            <div className="camisa-giro">
+              <img
+                className="camisa-cara"
+                src={vistaFrente}
+                alt={t.altFrente}
+                aria-hidden={espalda}
+              />
+              <img
+                className="camisa-cara camisa-cara-espalda"
+                src={vistaEspalda}
+                alt={t.altEspalda}
+                aria-hidden={!espalda}
+              />
+            </div>
+          </div>
+          <div className="camisa-controles">
+            <strong aria-live="polite">{espalda ? t.espalda : t.frente}</strong>
+            <button
+              type="button"
+              className="camisa-voltear"
+              data-testid="camisa-voltear"
+              onClick={() => {
+                setFijada(!espalda);
+                setEncima(false);
+              }}
+            >
+              <Icono nombre="ver" tamano={18} /> {espalda ? t.verFrente : t.verEspalda}
+            </button>
+          </div>
+          <small className="camisa-ayuda">{t.ayuda}</small>
+        </div>
+
+        <div className="camisa-datos">
+          <ul className="camisa-puntos">
+            {t.puntos.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <div className="marca-qr-version">
+            <span>{t.arteFrente}</span>
+            <ArteFormatos base={`divoox-camisa-frente-${idioma}`} sinFondo={t.sinFondo} />
+          </div>
+          <div className="marca-qr-version">
+            <span>{t.arteEspalda}</span>
+            <ArteFormatos base="divoox-camisa-espalda" sinFondo={t.sinFondo} />
+          </div>
+          <div className="marca-qr-version">
+            <span>{t.medidasTexto}</span>
+            <div className="marca-formatos">
+              <a href={`${ENLACE_KIT}${medidas}`} download={medidas}>
+                {t.medidas} <small>{peso(KIT.get(medidas) ?? 0)}</small>
+              </a>
+            </div>
+          </div>
+          <a
+            className="boton camisa-todo"
+            href={`${ENLACE_KIT}${todo}`}
+            download={todo}
+            data-testid="camisa-todo"
+          >
+            {t.todo} · {peso(KIT.get(todo) ?? 0)}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function CentroMarca({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const zip = (a: string) => `${ENLACE_KIT}${a}`;
@@ -392,6 +569,13 @@ export function CentroMarca({ idioma }: { idioma: Idioma }) {
         >
           {t.todo} · {peso(KIT.get('divoox-marca.zip') ?? 0)}
         </a>
+        {KIT.has('divoox-camisa-oficial.zip') ? (
+          <div className="marca-formatos marca-atajos">
+            <a href="#shirt" data-testid="marca-atajo-camisa">
+              {t.atajoCamisa}
+            </a>
+          </div>
+        ) : null}
       </section>
 
       {PIEZAS.map(({ grupo, piezas }) => (
@@ -420,6 +604,8 @@ export function CentroMarca({ idioma }: { idioma: Idioma }) {
           </ul>
         </section>
       ))}
+
+      {KIT.has('divoox-camisa-oficial.zip') ? <CamisaOficial idioma={idioma} /> : null}
 
       {KIT.has('divoox-qr-apps.zip') ? (
         <section className="ld-seccion" data-testid="marca-qr">

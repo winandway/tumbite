@@ -322,6 +322,12 @@ describe('C-DOCS-BUSCADOR: el buscador encuentra con palabras normales', () => {
     );
     expect(buscar('en', 'track package')).toEqual(expect.arrayContaining(['flex-tracking-page']));
   });
+
+  it('C-CAMISA-OFICIAL: camisa, camiseta, franela, uniforme y shirt llevan a la camisa oficial', () => {
+    for (const idioma of ['es', 'en'] as const)
+      for (const q of ['camisa', 'camiseta', 'franela', 'uniforme', 'shirt', 'camisas', 'T-shirt'])
+        expect(buscar(idioma, q).slice(0, 3), `${idioma}: ${q}`).toContain('official-shirt');
+  });
 });
 
 /**

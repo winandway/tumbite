@@ -140,7 +140,7 @@ function cargarLetra(ruta) {
 }
 
 /** El texto como un solo trazo SVG, centrado en `cx` con la línea base en `base`. */
-function textoATrazo(letra, texto, tam, cx, base) {
+export function textoATrazo(letra, texto, tam, cx, base) {
   const e = tam / letra.unidades;
   const glifos = [...texto].map((c) => letra.glifo(c.codePointAt(0)));
   const ancho = glifos.reduce((s, g) => s + letra.avance(g), 0) * e;
@@ -179,7 +179,7 @@ function textoATrazo(letra, texto, tam, cx, base) {
 }
 
 let letraCache;
-const letra = () =>
+export const letra = () =>
   (letraCache ??= cargarLetra(
     requerir.resolve('@expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.ttf'),
   ));

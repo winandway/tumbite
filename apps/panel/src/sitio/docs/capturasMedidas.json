@@ -1404,5 +1404,11 @@
   "aguinaldo-driver-avance-en": [540, 214],
   "aguinaldo-driver-avance-es": [540, 243],
   "aguinaldo-driver-condiciones-en": [540, 1150],
-  "aguinaldo-driver-condiciones-es": [540, 1182]
+  "aguinaldo-driver-condiciones-es": [540, 1182],
+  "camisa-oficial-celular-espalda-en": [540, 1910],
+  "camisa-oficial-espalda-en": [1000, 678],
+  "camisa-oficial-frente-en": [1000, 663],
+  "camisa-oficial-celular-espalda-es": [540, 1870],
+  "camisa-oficial-espalda-es": [1000, 678],
+  "camisa-oficial-frente-es": [1000, 663]
 }

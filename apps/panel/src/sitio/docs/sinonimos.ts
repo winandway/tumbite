@@ -12,6 +12,23 @@
  */
 export const SINONIMOS: readonly (readonly string[])[] = [
   ['wallet', 'billetera', 'monedero', 'cartera'],
+  // C-CAMISA-OFICIAL: como le digan a la prenda, lleva a la guía de la camisa oficial.
+  [
+    'camisa',
+    'camisas',
+    'camiseta',
+    'camisetas',
+    'franela',
+    'franelas',
+    'uniforme',
+    'uniformes',
+    'shirt',
+    'shirts',
+    't-shirt',
+    'tshirt',
+    'jersey',
+    'uniform',
+  ],
   ['balance', 'saldo'],
   ['tracking', 'track', 'rastreo', 'rastrear', 'seguimiento', 'seguir', 'localizar'],
   ['top up', 'topup', 'top-up', 'reload', 'recargar', 'recarga', 'recargas'],
