@@ -11585,6 +11585,14 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar:** no volver a contar todos los casos en el menú; no quitar el índice único de un caso abierto por conductor; no avisar a quien pidió baja ni a cuentas internas; no subir `MAX_AVISOS_TRABADA` sin orden de Richard; no meter un modelo de IA ni SMS aquí; el botón manual de WhatsApp se queda como respaldo.
 - **Pendiente fuera del código:** las seis plantillas nuevas hay que mandarlas a aprobación de Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo <nombre>`). Mientras tanto el aviso sale por «te falta» o por la app.
 
+## C-CARRERA-MINIMA · Un precio fijo de la zona nunca baja del mínimo de la tarifa de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor
+
+- **Qué pidió Richard:** «mínimo $1 en Valencia para arrancar… se acaba eso de 0.60, 0.68».
+- **Qué se encontró (solo lectura de producción, 12 dic):** en Valencia ninguna cotización ni oferta de Divoox bajó de un dólar. La moto más barata le cuesta 1,15 al pasajero y le muestra 1,00 al conductor; el carro, 2,88 y 2,50. Las carreras de 0,60 y 0,68 no salen de Divoox. El hueco que sí existía: un precio fijo de la zona (lista, tabulador del Gerente o encuesta) se cobraba tal cual, sin el mínimo de la tarifa; el tabulador acepta hasta la mitad de lo calculado, así que un sector de 1,30 podía quedar en 0,65.
+- **Qué se hizo:** `conPrecioZona` (`apps/servidor/src/precioZona.ts`) recibe el mínimo de la tarifa y nunca devuelve menos, también con el tabulador exacto. `viajesPasajero.ts` le pasa `t.minimo`. Hoy ninguna ruta activa está por debajo del mínimo de su ciudad, así que nada cambia de precio.
+- **Cómo comprobar:** `npx vitest run --project servidor apps/servidor/src/precioZona.test.ts` (bloque C-CARRERA-MINIMA). Visto en rojo sin el arreglo: «expected 60 to be 100».
+- **Qué NO tocar:** no quitar el `minimo` de la llamada ni el `Math.max` del precio fijo.
+
 ## C-PENDIENTE-UNA-FUENTE · El Resumen y el número del menú cuentan lo mismo, con una sola condición (12 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
 
 - **Qué pasó.** El Resumen del superadmin decía en Comercios «1 por aprobar» y el menú «Comercios» no tenía número; la lista tampoco lo destacaba. Richard no se enteró de que un negocio esperaba, ni desde cuándo. Sus palabras: «cuando haya un comercio allí, a mí me salga que hay uno, que hay dos, que hay tres comercios para aceptar». El negocio era «Moto taxi», de Nueva Bolivia: se registró el 12 dic a las 11:54 (hora del servidor), el revisor le pidió la foto y el horario, y la cuenta Soporte Divoox lo aprobó a mano a las 17:50.
