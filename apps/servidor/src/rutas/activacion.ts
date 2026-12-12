@@ -144,12 +144,40 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   await esConductor(db, id);
+  return c.json({
+    ok: true,
+    ...(await pedirDeNuevo(c.env, db, admin.id, id, {
+      clave: d.clave,
+      motivo: d.motivo,
+      bloquear: Boolean(d.bloquear),
+    })),
+  });
+});
+
+/**
+ * «Pedir de nuevo» un documento o una foto. Una sola pieza para el botón de la ficha y para la
+ * verificación automática (C-KYC-AUTO): el pedido con su plazo, la foto del asistente en «repetir»,
+ * la auditoría, el aviso a la app con el motivo y el WhatsApp de «te falta» con sus candados.
+ */
+export async function pedirDeNuevo(
+  env: Env,
+  db: D1Database,
+  actorId: string,
+  id: string,
+  d: {
+    clave: ClaveDoc;
+    motivo: string;
+    bloquear: boolean;
+    /** El motivo en los dos idiomas (lo automático): el aviso sale en el idioma de cada aparato. */
+    motivos?: { es: string; en: string };
+  },
+) {
   const pedido = await abrirPedido(db, {
     conductorId: id,
     clave: d.clave,
     motivo: d.motivo,
-    bloquear: Boolean(d.bloquear),
-    actorId: admin.id,
+    bloquear: d.bloquear,
+    actorId,
   });
   const pasos = PASOS_DE_PEDIDO[d.clave] ?? [];
   if (pasos.length)
@@ -164,12 +192,22 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
     .prepare(
       'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
     )
-    .bind(admin.id, 'kyc.pedir_de_nuevo', `conductor:${id}`, '{}', JSON.stringify(d))
+    .bind(
+      actorId,
+      'kyc.pedir_de_nuevo',
+      `conductor:${id}`,
+      '{}',
+      JSON.stringify({ clave: d.clave, motivo: d.motivo, bloquear: d.bloquear }),
+    )
     .run();
   const nombre = NOMBRE_PEDIDO[d.clave];
   const textos = textoPedido(nombre, d.motivo, pedido.dias, pedido.bloqueado);
-  await notificar(c.env, db, { id, app: 'repartidor' }, (i) => ({
-    ...textos[i === 'en' ? 'en' : 'es'],
+  const enIdioma = (i: 'es' | 'en') =>
+    d.motivos
+      ? textoPedido(nombre, i === 'en' ? d.motivos.en : d.motivos.es, pedido.dias, pedido.bloqueado)
+      : textos;
+  await notificar(env, db, { id, app: 'repartidor' }, (i) => ({
+    ...enIdioma(i === 'en' ? 'en' : 'es')[i === 'en' ? 'en' : 'es'],
     datos: { tipo: 'papeles', documento: d.clave },
   })).catch((err: unknown) => console.error('kyc: aviso de pedir de nuevo', String(err)));
   // Y por WhatsApp, con la plantilla «te falta» ya aprobada (consentimiento, topes y país: los de
@@ -177,22 +215,16 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
   let whatsapp = 'no';
   try {
     const p = await personaDe(db, id);
-    const { resultado, evaluacion } = await enviarUno(c.env, db, p, {
-      actorId: admin.id,
-      faltaFija: { clave: 'pedido', texto: textos.falta[p.idioma] },
+    const { resultado, evaluacion } = await enviarUno(env, db, p, {
+      actorId,
+      faltaFija: { clave: 'pedido', texto: enIdioma(p.idioma).falta[p.idioma] },
     });
     whatsapp = resultado?.estado ?? evaluacion.motivo ?? 'no';
   } catch (err) {
     console.error('kyc: WhatsApp de pedir de nuevo', String(err));
   }
-  return c.json({
-    ok: true,
-    venceEn: pedido.venceEn,
-    dias: pedido.dias,
-    bloqueado: pedido.bloqueado,
-    whatsapp,
-  });
-});
+  return { venceEn: pedido.venceEn, dias: pedido.dias, bloqueado: pedido.bloqueado, whatsapp };
+}
 
 /** Los textos del pedido: el aviso de la app y la frase de WhatsApp (va en «te falta: …»). */
 export function textoPedido(

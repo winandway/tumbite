@@ -935,8 +935,6 @@ conductorPapeles.get('/admin/papeles-conductor/:id/archivo', async (c) => {
 
 conductorPapeles.put('/admin/papeles-conductor/:id', async (c) => {
   const admin = exigir(c, 'admin');
-  const db = base(c);
-  const id = c.req.param('id');
   const d = await leerCuerpo(
     c,
     z.object({
@@ -949,6 +947,22 @@ conductorPapeles.put('/admin/papeles-conductor/:id', async (c) => {
         .optional(),
     }),
   );
+  return c.json(await decidirPapelConductor(c.env, base(c), admin.id, c.req.param('id'), d));
+});
+
+/**
+ * La decisión sobre un papel del conductor (la licencia). Una sola pieza para el botón de la ficha y
+ * para la verificación automática (C-KYC-AUTO): mismo requisito cumplido, misma auditoría, la misma
+ * marca de quién decidió junto a lo que leyó la IA y el mismo aviso de cuenta activa.
+ */
+export async function decidirPapelConductor(
+  env: Env,
+  db: D1Database,
+  adminId: string,
+  id: string,
+  d: { estado: 'aprobado' | 'rechazado'; motivo: string; venceEn?: string | null | undefined },
+): Promise<{ estado: 'aprobado' | 'rechazado'; requisitos: string[] }> {
+  const admin = { id: adminId };
   if (d.estado === 'rechazado' && !d.motivo)
     throw new ErrorDatos('Escribe el motivo para que la persona sepa qué corregir.', 'motivo', 422);
   const doc = await db
@@ -996,13 +1010,13 @@ conductorPapeles.put('/admin/papeles-conductor/:id', async (c) => {
   ]);
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (doc.tipo === 'licencia_moto' || doc.tipo === 'licencia_conducir')
-    await anotarDecisionHumana(c.env, db, {
+    await anotarDecisionHumana(env, db, {
       conductorId: doc.conductor_id,
       papel: ['licencia'],
       decision: d.estado,
       por: admin.id,
     });
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
-  if (d.estado === 'aprobado') await avisarSiQuedoActivo(c.env, db, doc.conductor_id);
-  return c.json({ estado: d.estado, requisitos });
-});
+  if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, doc.conductor_id);
+  return { estado: d.estado, requisitos };
+}

@@ -56,10 +56,28 @@ async function escenario() {
       ['doc_frente', `kyc/${r.id}/doc`],
       ['cara', `kyc/${r.id}/cara`],
     ] as const)
+      // C-KYC-AUTO: la lectura completa, como la deja la IA (confianza alta y el número leído; cada
+      // conductor con su propia cédula).
       await m.DB.prepare(
-        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color) VALUES (?, ?, ?, ?, 'VE', ?)`,
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
+         VALUES (?, ?, ?, ?, 'VE', ?, ?, 95, ?)`,
       )
-        .bind(crypto.randomUUID(), r.id, paso, clave, o.color ?? 'verde')
+        .bind(
+          crypto.randomUUID(),
+          r.id,
+          paso,
+          clave,
+          o.color ?? 'verde',
+          paso === 'cara' ? 'cara' : 'identidad_frente',
+          JSON.stringify({
+            clase: paso === 'cara' ? 'cara' : 'identidad_frente',
+            legible: true,
+            vencido: 'no',
+            numero:
+              paso === 'cara' ? '' : `V-${r.id.replace(/\D/g, '').slice(0, 8).padEnd(8, '7')}`,
+            confianza: 95,
+          }),
+        )
         .run();
     await m.DB.prepare(
       "INSERT INTO verificacion_caras (conductor_id, resultado, confianza, color) VALUES (?, ?, 95, 'verde')",

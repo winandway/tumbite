@@ -582,6 +582,9 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_caras WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
+    // C-KYC-AUTO: lo que la verificación automática anotó de esta persona se va con su cuenta.
+    db.prepare('DELETE FROM kyc_auto_decisiones WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM avisos_vencimiento WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM permisos_ubicacion_equipo WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(u.id),
     db

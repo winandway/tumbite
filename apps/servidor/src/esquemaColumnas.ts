@@ -4255,6 +4255,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "intentos",
     "creado_en"
   ],
+  "kyc_auto_decisiones": [
+    "id",
+    "conductor_id",
+    "que",
+    "clave",
+    "detalle",
+    "creado_en"
+  ],
+  "avisos_vencimiento": [
+    "documento_id",
+    "dias",
+    "conductor_id",
+    "enviado_en"
+  ],
   "rezagados_bajas": [
     "usuario_id",
     "canal",
