@@ -6,6 +6,7 @@ import { enviarCorreo, usarTransporteCorreo } from './correo';
 import { enviarSms } from './sms';
 import { notificar } from './notificaciones';
 import { textoSeguro } from './comunicaciones';
+import { sinIdentificadores } from './pruebas/sinIdentificadores';
 
 /**
  * C-HISTORIAL-COMUNICACIONES (2 dic 2026, Richard vía Gerencia; todos los países): «para uno saber
@@ -134,7 +135,7 @@ describe('C-HISTORIAL-COMUNICACIONES', () => {
     const lista = await mensajes(m, admin.token, `/datos/admin/repartidores/${u.id}/mensajes`);
     const sms = lista.find((x) => x.canal === 'sms');
     expect(sms?.texto).toBe('Tu código de Divoox es ••••••');
-    expect(JSON.stringify(lista)).not.toContain('483920');
+    expect(sinIdentificadores(lista)).not.toContain('483920');
   });
 
   it('una sola lista con avisos, tickets y chat del pedido, del más nuevo al más viejo, y con filtro por canal', async () => {

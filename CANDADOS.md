@@ -11375,6 +11375,13 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Prueba (vista en rojo):** `apps/servidor/src/publicacion.test.ts`, describe C-PAQUETE-MARGEN.
 - **La salida de raíz** (propuesta, sin construir): `docs/CICD-SIN-FILA.md`, sección «El peso del paquete».
 
+## C-PRUEBAS-SIN-AZAR · buscar un dato reservado no tropieza con un identificador al azar (12 dic 2026) — todos los países · pruebas del servidor
+
+- **Qué se rompió:** el 12 dic la verificación completa salió en rojo por `fichaOperacion.test.ts` sin que nada estuviera mal. La prueba comprueba que el PIN (8642) no viaja en la ficha buscando esas cifras en todo el texto, y el identificador al azar del pasajero terminó en «…018642». Falla una vez cada tantas corridas y tumba un tren entero.
+- **Dónde más vivía:** el mismo patrón en `comunicaciones.test.ts` (código del SMS), `lugaresInicio.test.ts` y `buscadorInterno.test.ts` (tres cifras de un teléfono: el más expuesto).
+- **Qué se hizo:** `apps/servidor/src/pruebas/sinIdentificadores.ts` da el texto sin los identificadores al azar; las cuatro pruebas lo usan. El dato reservado se sigue buscando igual: no se bajó ninguna exigencia.
+- **Prueba (vista en rojo con el caso real):** `apps/servidor/src/pruebas/sinIdentificadores.test.ts`; además recorre las pruebas del servidor y falla si alguna vuelve a buscar cifras en el texto crudo.
+
 ## C-GRUPO-SOPORTE-ZONA (11 dic 2026, orden de Richard por Gerencia) — todos los países
 
 - Qué se pidió: el grupo de WhatsApp de soporte de Valencia (lo creó Oriana, Gerente de Operaciones) en la cuenta de cada persona de la zona, con su nombre propio, «Únete para recibir ayuda y novedades» y el botón «Unirme al grupo de WhatsApp», en español e inglés. Configurable por zona desde el panel, nunca escrito en el código, para repetirlo en Maracay, Guayana y El Vigía.

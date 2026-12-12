@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
+import { sinIdentificadores } from '../pruebas/sinIdentificadores';
 
 /**
  * C-LUGARES-GUARDADOS, C-DESTINO-RECIENTES y C-DESTINO-POPULARES (17 nov 2026) — todos los países.
@@ -238,7 +239,7 @@ describe('Recientes y Populares de «¿A dónde vas?»', () => {
     );
     expect(diez.datos.lugares).toHaveLength(1);
     expect(diez.datos.lugares[0].titulo).toBe('Grand River Ave');
-    expect(JSON.stringify(diez.datos)).not.toContain('43381');
+    expect(sinIdentificadores(diez.datos)).not.toContain('43381');
   });
 
   it('sin datos ni buscador, «ninguno» también se guarda una hora (no repite la consulta en cada apertura)', async () => {
