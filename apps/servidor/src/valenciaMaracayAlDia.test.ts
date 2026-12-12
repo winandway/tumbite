@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { abrirZonasDeConductores } from './zonasAutomaticas';
 import { heredarResponsablesPanico } from './panicoZona';
-import { MARCA_VALENCIA_MARACAY, repararValenciaMaracay } from './reparacionValenciaMaracay';
+import {
+  MARCA_VALENCIA_MARACAY,
+  borrarCopiasDePanico,
+  repararValenciaMaracay,
+} from './reparacionValenciaMaracay';
 import { claveExigePanico, zonaRecibeConductores } from './zonaRecibeConductores';
 import { PREFIJO_ESPERA_PEDIDA } from './esperaPedida';
 import { conductorDeMoto } from './pruebas/conductorMoto';
@@ -219,5 +223,39 @@ describe('C-PANICO-SIN-COPIA · reparación única de Valencia y Maracay', () =>
     await exigePanico(m, VALENCIA);
     expect(await repararValenciaMaracay(m.DB)).toBe(false);
     expect(await zonaRecibeConductores(m.DB, VALENCIA)).toBe(false);
+  });
+});
+
+describe('C-PANICO-SIN-COPIA · reparación única de todas las zonas', () => {
+  it('borra toda copia de otra ciudad, nunca un número puesto a mano, y no deja sin conductores a quien exige pánico', async () => {
+    const m = await preparar();
+    const copia = (de: string) =>
+      `UPDATE zonas SET responsable_nombre = 'Gerente Ejemplo', responsable_telefono = '+584121112233', responsable_heredado_de = '${de}' WHERE id = ?`;
+    await zona(m, 'VE-EJ-GUACARA', 'Guacara', 10.23, -67.88, copia(VALENCIA));
+    await zona(m, 'VE-EJ-GUASIPATI', 'Guasipati', 7.47, -61.9, copia('VE-BOL-GUAYANA'));
+    await zona(
+      m,
+      'VE-EJ-PROPIA',
+      'Propia',
+      9.0,
+      -70.0,
+      "UPDATE zonas SET responsable_telefono = '+584149998877' WHERE id = ?",
+    );
+    await zona(m, 'VE-EJ-EXIGE', 'Exige', 8.5, -71.0, copia(VALENCIA));
+    await exigePanico(m, 'VE-EJ-EXIGE');
+    expect(await borrarCopiasDePanico(m.DB)).toBe(2);
+    const tel = async (id: string) =>
+      await m.DB.prepare(
+        'SELECT responsable_telefono AS t, responsable_heredado_de AS h FROM zonas WHERE id = ?',
+      )
+        .bind(id)
+        .first<{ t: string; h: string }>();
+    expect(await tel('VE-EJ-GUACARA')).toEqual({ t: '', h: '' });
+    expect(await tel('VE-EJ-GUASIPATI')).toEqual({ t: '', h: '' });
+    expect((await tel('VE-EJ-PROPIA'))?.t).toBe('+584149998877');
+    expect(await zonaRecibeConductores(m.DB, 'VE-EJ-EXIGE')).toBe(true);
+    // Una sola vez.
+    await zona(m, 'VE-EJ-OTRA', 'Otra', 8.0, -66.0, copia(VALENCIA));
+    expect(await borrarCopiasDePanico(m.DB)).toBe(-1);
   });
 });

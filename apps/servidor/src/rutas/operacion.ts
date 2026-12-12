@@ -4028,10 +4028,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   {
     nombre: 'valencia_maracay_al_dia',
     critica: false,
-    escriturasEsperadas: 10,
+    escriturasEsperadas: 20,
     correr: async (_env, db) => {
-      const { repararValenciaMaracay } = await import('../reparacionValenciaMaracay');
+      const { repararValenciaMaracay, borrarCopiasDePanico } =
+        await import('../reparacionValenciaMaracay');
       await repararValenciaMaracay(db);
+      // C-PANICO-SIN-COPIA: las copias que quedaron en otras zonas, una sola vez.
+      await borrarCopiasDePanico(db);
     },
   },
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de
