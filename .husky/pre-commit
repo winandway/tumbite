@@ -1,2 +1,6 @@
-# C-COMPUERTA-EN-FILA: la compuerta del commit, en la misma fila única de la máquina.
-node scripts/verify/en-fila.mjs sh scripts/verify/compuerta-commit.sh
+# C-COMPUERTA-EN-FILA: la compuerta del commit corre completa y de a una (lint-staged, secretos y las
+# pruebas de lo que cambió).
+# C-COMMIT-CARRIL-LIGERO (12 dic 2026): espera en el carril ligero de la máquina, el mismo del empuje,
+# no detrás de una verificación completa de otra sesión. Un commit con la fila ocupada tardó casi
+# trece minutos; lo suyo es menos de uno. No se quita ni se acorta ningún paso.
+DIVOOX_COMPUERTA_CANDADO="$HOME/.cache/divoox-prepush-ligero.lock" node scripts/verify/en-fila.mjs sh scripts/verify/compuerta-commit.sh
