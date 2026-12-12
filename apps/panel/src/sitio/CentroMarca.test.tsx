@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MARCA, direccionNueva, enIdiomaDireccion } from '@tumbite/compartido';
 import { App } from '../App';
 import ARCHIVOS from './centroMarcaArchivos.json';
@@ -111,6 +111,79 @@ describe('C-CENTRO-MARCA', () => {
       expect(seccion).toHaveTextContent(idioma === 'es' ? 'Descarga Divoox' : 'Download Divoox');
       unmount();
     }
+  });
+
+  it('C-CAMISA-OFICIAL: la camisa se voltea y ofrece el arte, la hoja de medidas y el .zip, en los dos idiomas', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const { unmount } = render(<CentroMarca idioma={idioma} />);
+      const seccion = screen.getByTestId('marca-camisa');
+      expect(seccion).toHaveTextContent(
+        idioma === 'es' ? 'Camisa oficial Divoox' : 'Official Divoox shirt',
+      );
+      // Arranca de frente; el botón (alcanzable con el teclado) la voltea y cambia su texto.
+      const escena = screen.getByTestId('camisa-escena');
+      const boton = screen.getByTestId('camisa-voltear');
+      expect(boton.tagName).toBe('BUTTON');
+      expect(escena).toHaveAttribute('data-lado', 'frente');
+      expect(boton).toHaveTextContent(idioma === 'es' ? 'Ver espalda' : 'See the back');
+      fireEvent.click(boton);
+      expect(escena).toHaveAttribute('data-lado', 'espalda');
+      expect(boton).toHaveTextContent(idioma === 'es' ? 'Ver frente' : 'See the front');
+      fireEvent.click(boton);
+      expect(escena).toHaveAttribute('data-lado', 'frente');
+      // Con el mouse encima se ve la espalda; al quitarlo, vuelve el frente.
+      fireEvent.pointerEnter(escena, { pointerType: 'mouse' });
+      expect(escena).toHaveAttribute('data-lado', 'espalda');
+      fireEvent.pointerLeave(escena, { pointerType: 'mouse' });
+      expect(escena).toHaveAttribute('data-lado', 'frente');
+      // En el celular, un toque la voltea y otro la devuelve.
+      fireEvent.pointerUp(escena, { pointerType: 'touch' });
+      expect(escena).toHaveAttribute('data-lado', 'espalda');
+      fireEvent.pointerUp(escena, { pointerType: 'touch' });
+      expect(escena).toHaveAttribute('data-lado', 'frente');
+
+      // La camisa es una sola, negra: no hay selector de color ni archivos de otra tela.
+      expect(seccion.querySelector('input[type="radio"]')).toBeNull();
+      expect([...KIT].filter((k) => /camisa.*(blanca|roja|negra)/.test(k))).toEqual([]);
+      expect(seccion).toHaveTextContent(
+        idioma === 'es' ? 'negra, de manga larga' : 'black, long sleeve',
+      );
+      // Sus dos vistas vienen del almacén (C-PAQUETE-DIETA) y el arte, en SVG, PDF y PNG.
+      for (const vista of [
+        `divoox-camisa-vista-frente-${idioma}.svg`,
+        'divoox-camisa-vista-espalda.svg',
+      ]) {
+        expect(seccion.querySelector(`img[src="/media/marca/${vista}"]`), vista).not.toBeNull();
+        expect(KIT).toContain(vista);
+      }
+      const enlaces = [...seccion.querySelectorAll('a[download]')].map(
+        (a) => a.getAttribute('href') ?? '',
+      );
+      for (const ext of ['svg', 'pdf', 'png']) {
+        expect(enlaces).toContain(`/media/marca/divoox-camisa-frente-${idioma}.${ext}`);
+        expect(enlaces).toContain(`/media/marca/divoox-camisa-espalda.${ext}`);
+      }
+      expect(enlaces).toContain(`/media/marca/divoox-camisa-medidas-${idioma}.pdf`);
+      expect(enlaces).toContain('/media/marca/divoox-camisa-oficial.zip');
+      // Ningún botón ofrece un archivo que el kit no trae, ni la opción del pecho que espera a Richard.
+      for (const e of enlaces) expect(KIT).toContain(e.replace('/media/marca/', ''));
+      expect([...KIT].filter((k) => k.includes('opcion'))).toEqual([]);
+      // Arriba de la página hay un atajo que baja hasta la camisa.
+      expect(screen.getByTestId('marca-atajo-camisa')).toHaveAttribute('href', '#shirt');
+      expect(seccion).toHaveAttribute('id', 'shirt');
+      // El QR a 5 cm o más está dicho en la página, y los QR de las apps siguen en su sección.
+      expect(seccion).toHaveTextContent(idioma === 'es' ? '5 cm o más' : '5 cm (2 in) or larger');
+      expect(screen.getByTestId('marca-qr')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('C-CAMISA-OFICIAL: con «reducir movimiento» la camisa cambia de lado sin girar', () => {
+    const css = readFileSync(join(__dirname, '..', 'estilos.css'), 'utf8');
+    const reducido = css.slice(css.indexOf('Con «reducir movimiento» la camisa no gira'));
+    expect(reducido).toMatch(
+      /prefers-reduced-motion: reduce\) \{\s*\.camisa-giro \{\s*transition: none;\s*transform: none !important;/,
+    );
   });
 
   it('la vista previa usa los vectores del sitio y la página entra al mapa del sitio', () => {

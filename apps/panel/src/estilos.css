@@ -8983,6 +8983,130 @@ body.modo-tableta .cabecera {
   width: 62%;
   height: 62%;
 }
+/* C-CAMISA-OFICIAL (12 dic 2026): la camisa oficial en el centro de marca. La camisa va sobre una mesa
+   gris clara (así se ven la negra, la blanca y la roja) y se voltea sobre su eje, como en la mano. */
+.marca-atajos {
+  justify-content: center;
+  margin-top: 14px;
+}
+.camisa {
+  scroll-margin-top: 96px;
+}
+.camisa-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 16px;
+}
+.camisa-mesa {
+  background: #ecedef;
+  border: 1px solid #d9dbe0;
+  border-radius: 12px;
+  padding: 20px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.camisa-escena {
+  perspective: 1600px;
+  aspect-ratio: 920 / 880;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.camisa-giro {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.camisa-escena[data-lado='espalda'] .camisa-giro {
+  transform: rotateY(180deg);
+}
+.camisa-cara {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.camisa-cara-espalda {
+  transform: rotateY(180deg);
+}
+.camisa-controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.camisa-controles strong {
+  font-family: Poppins, sans-serif;
+  font-size: 1.05rem;
+}
+.camisa-voltear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #101010;
+  border-radius: 999px;
+  background: #101010;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.camisa-voltear:hover {
+  background: #2a2a2a;
+}
+.camisa-voltear:focus-visible {
+  outline: 3px solid #f20d20;
+  outline-offset: 2px;
+}
+.camisa-ayuda {
+  color: #666b73;
+}
+.camisa-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.camisa-puntos {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.camisa-todo {
+  align-self: flex-start;
+}
+@media (max-width: 820px) {
+  .camisa-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .camisa-mesa {
+    padding: 12px 12px 12px;
+  }
+}
+/* Con «reducir movimiento» la camisa no gira: cambia de lado de una vez. */
+@media (prefers-reduced-motion: reduce) {
+  .camisa-giro {
+    transition: none;
+    transform: none !important;
+  }
+  .camisa-cara-espalda {
+    transform: none;
+  }
+  .camisa-escena[data-lado='frente'] .camisa-cara-espalda,
+  .camisa-escena[data-lado='espalda'] .camisa-cara:not(.camisa-cara-espalda) {
+    visibility: hidden;
+  }
+}
 /* C-QR-APPS (8 dic 2026): los QR de las apps, en grande y sobre blanco para poder probarlos. */
 .marca-vista-qr {
   height: 260px;

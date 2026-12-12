@@ -31,6 +31,7 @@ import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
+import { GUIA_CAMISA_OFICIAL } from './camisaOficial';
 import { GUIA_FIRMAR_CONTRATO } from './firmarContrato';
 
 /**
@@ -13260,6 +13261,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...partes,
           // C-CONTRATO-FIRMA: cómo firma el Gerente de Zona su contrato en línea.
           idioma === 'es' ? GUIA_FIRMAR_CONTRATO.es : GUIA_FIRMAR_CONTRATO.en,
+          // C-CAMISA-OFICIAL: dónde baja el Gerente el modelo de la camisa de sus conductores.
+          idioma === 'es' ? GUIA_CAMISA_OFICIAL.es : GUIA_CAMISA_OFICIAL.en,
           ...s.guias.slice(i + 1),
           ...de(s.id),
         ],
