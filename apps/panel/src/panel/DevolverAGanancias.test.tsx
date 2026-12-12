@@ -45,6 +45,13 @@ describe('C-DEVOLVER-A-GANANCIAS · la ficha del conductor', () => {
     // El ya devuelto no tiene botón: no se puede repetir.
     expect(screen.getByTestId('traspaso-t-153').querySelector('button')).toBeNull();
     expect(screen.getByTestId('traspaso-t-153').textContent).toContain('Devuelto a sus ganancias');
+    // Cada texto en su renglón y la fecha entera, sin partirse (12 dic 2026, visto a 375 px).
+    const textos = screen.getByTestId('traspaso-t-153').querySelectorAll('.traspaso-texto');
+    expect(textos).toHaveLength(2);
+    expect([...textos].map((x) => x.querySelector('.sin-cortar')?.textContent)).toEqual([
+      '2026-12-09',
+      '2026-12-12',
+    ]);
     const boton = fila.querySelector('button')!;
     expect(boton.textContent).toMatch(/Devolver .*4[.,]58.* a sus ganancias/);
     fireEvent.click(boton);
