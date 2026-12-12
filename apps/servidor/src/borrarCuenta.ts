@@ -409,6 +409,10 @@ export async function borrarCuenta(
           WHERE operacion_id IN (SELECT id FROM operaciones WHERE conductor_id = ?)`,
       )
       .bind(u.id),
+    // C-VIAJE-SIN-SENAL: las lecturas guardadas de sus pasos sin conexión (queda la distancia).
+    db
+      .prepare('UPDATE pasos_sin_senal SET lat = NULL, lng = NULL WHERE conductor_id = ?')
+      .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),

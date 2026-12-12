@@ -19,6 +19,7 @@ import {
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
+import { CerrarViajeSinEmpezar } from './CerrarViajeSinEmpezar';
 import { HistorialDesconexiones } from './HistorialDesconexiones';
 import { haceCuanto } from './armazon/Campana';
 import {
@@ -111,12 +112,9 @@ const T = {
     conectado: 'Conectado',
     revisar: 'Volver a revisar',
     desconectar: 'Desconectarlo',
-    cerrarViaje: 'Cerrar el viaje trabado',
     whatsapp: 'WhatsApp',
     whatsappA: (n: string) => `Escribir por WhatsApp a ${n}`,
     sinPermisoTel: 'Tu acceso no incluye su número.',
-    confirmarCerrar:
-      '¿Cerrar este viaje? Se cancela sin cargo para nadie y el conductor queda libre. Hazlo solo si el viaje no se hizo.',
     hecho: 'Listo. La lista ya se actualizó.',
     sinCiudad: 'Sin ciudad',
     persona: 'Necesitan a una persona',
@@ -153,12 +151,9 @@ const T = {
     conectado: 'Online',
     revisar: 'Check again',
     desconectar: 'Take offline',
-    cerrarViaje: 'Close the stuck trip',
     whatsapp: 'WhatsApp',
     whatsappA: (n: string) => `WhatsApp ${n}`,
     sinPermisoTel: 'Your access doesn’t include their number.',
-    confirmarCerrar:
-      'Close this trip? It’s canceled at no charge for anyone and the driver is free. Only do it if the trip didn’t happen.',
     hecho: 'Done. The list is up to date.',
     sinCiudad: 'No city',
     persona: 'Need a person',
@@ -264,14 +259,14 @@ function Acciones({
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const motivos = new Set(c.motivos.map((m) => m.motivo));
-  async function hacer(accion: 'revisar' | 'desconectar' | 'cerrar-viaje') {
-    if (accion === 'cerrar-viaje' && !window.confirm(t.confirmarCerrar)) return;
+  async function hacer(accion: 'revisar' | 'desconectar' | 'cerrar-viaje', hecho = false) {
     setOcupado(true);
     setError('');
     try {
       await pedir(
         'POST',
         `/datos/admin/repartidores/${encodeURIComponent(c.conductorId)}/trabada/${accion}`,
+        accion === 'cerrar-viaje' ? { hecho } : undefined,
       );
       alCambiar(t.hecho);
     } catch (x) {
@@ -283,14 +278,12 @@ function Acciones({
   return (
     <span className="trabadas-acciones">
       {motivos.has('viaje_trabado') && puedeVer('pedidos.reasignar') ? (
-        <button
-          type="button"
-          className="boton chico"
-          disabled={ocupado}
-          onClick={() => void hacer('cerrar-viaje')}
-        >
-          {t.cerrarViaje}
-        </button>
+        <CerrarViajeSinEmpezar
+          idioma={idioma}
+          ocupado={ocupado}
+          testid={`trabada-cerrar-${c.conductorId}`}
+          enviar={(hecho) => hacer('cerrar-viaje', hecho)}
+        />
       ) : null}
       {motivos.has('ofertas_sin_respuesta') && c.conectado && puedeVer('repartidores.editar') ? (
         <button

@@ -17,7 +17,18 @@ import {
   esPagoACelular,
   formatearMonto,
   nombreFormaPago,
+  INTENTOS_CODIGO_SIN_SENAL,
+  type LecturaPaso,
+  type PasoGuardado,
+  RADIO_DESTINO_VIAJE_M,
+  codigoCoincide,
+  textosSinSenal,
+  esPasoGuardable,
+  metrosDeLectura,
+  radioConPrecision,
+  textoPasoGuardado,
 } from '@tumbite/compartido';
+import { guardarPaso } from './pasosSinSenal';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
@@ -114,6 +125,9 @@ export type ViajeConductor = {
   ultimoMensaje?: UltimoMensajeViaje | null;
   /** C-MOTO-CIUDAD: 0 si en esta ciudad (u hora) el viaje empieza sin código. */
   pin_requerido?: number;
+  /** C-VIAJE-SIN-SENAL: la huella del código del pasajero y del PIN de entrega (nunca el código). */
+  codigo_huella?: string | null;
+  entrega_huella?: string | null;
   total: number | null;
   moneda: string | null;
   pasajero: string;
@@ -165,6 +179,8 @@ export type ViajeConductor = {
 
 /** Lo que devuelve el servidor al cerrar un viaje (el cobro final). */
 export type RespuestaCierre = {
+  /** C-VIAJE-SIN-SENAL: el cierre se guardó sin conexión (todavía no hay respuesta del servidor). */
+  sinSenal?: boolean;
   totalFinal?: number | null;
   /** C-AJUSTE-CON-NOMBRE: cuánto del total es una cancelación anterior del pasajero (de Divoox). */
   deudaAnterior?: number;
@@ -201,6 +217,8 @@ const estiloCasillaCodigo = {
 };
 
 const clave = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+/** C-VIAJE-SIN-SENAL: la hora del teléfono al deslizar un paso. */
+const ahoraMs = () => Date.now();
 
 const reloj = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
@@ -220,6 +238,7 @@ export function ViajeActivo({
   alCierre = () => undefined,
   yo = null,
   abrirChat = 0,
+  sinSenal,
 }: {
   api: Api;
   idioma: Idioma;
@@ -236,6 +255,15 @@ export function ViajeActivo({
   yo?: { lat: number; lng: number } | null;
   /** C-CHAT-VIAJE-LLEGA: cada vez que se toca un aviso de mensaje cambia y el chat se abre. */
   abrirChat?: number;
+  /**
+   * C-VIAJE-SIN-SENAL: cuántos pasos de este viaje esperan señal, la lectura del GPS de ahora (con
+   * su hora y su precisión) y el aviso al inicio de que la fila cambió.
+   */
+  sinSenal?: {
+    pendientes: number;
+    tomarLectura: () => Promise<LecturaPaso | null>;
+    alGuardar: (fila: PasoGuardado[]) => void;
+  };
 }) {
   const textos = enIdioma(TEXTOS_VIAJE, idioma);
   // C-ENVIO-TEXTOS: en un envío cada botón habla del paquete y de quien envía; C-CARGA: en una
@@ -255,6 +283,15 @@ export function ViajeActivo({
   const dibujoCarga = carga ? DIBUJO_VEHICULO_CARGA.get(carga.vehiculo) : undefined;
   const [pinEntrega, setPinEntrega] = useState('');
   const [subiendoFoto, setSubiendoFoto] = useState(false);
+  // C-VIAJE-SIN-SENAL: los textos, lo último que se guardó sin conexión, la foto del paquete que
+  // espera señal y los intentos del código hechos sin conexión.
+  const ts = textosSinSenal(idioma);
+  const [avisoGuardado, setAvisoGuardado] = useState('');
+  const [fotoLocal, setFotoLocal] = useState<string | null>(null);
+  const [intentosSinSenal, setIntentosSinSenal] = useState(0);
+  /** Un fallo de conexión nunca se le muestra al conductor como un error suyo. */
+  const mensajeDe = (x: unknown) =>
+    x instanceof ErrorApi ? (x.sinConexion ? ts.sinSenalAhora : x.message) : String(x);
   /** C-ENVIOS: la foto del paquete al recogerlo, antes de salir. */
   async function fotoPaquete() {
     setError('');
@@ -266,13 +303,19 @@ export function ViajeActivo({
     setSubiendoFoto(true);
     try {
       // C-FOTO-EVIDENCIA-LIVIANA: achicada en el teléfono antes de subir.
-      const blob = await (
-        await fetch(await achicarFotoEvidencia(foto, manipulateAsync, SaveFormat.JPEG))
-      ).blob();
-      await api.subirFoto(blob, `/datos/conductor/operaciones/${viaje.id}/foto-paquete`);
-      alCambiar();
+      const achicada = await achicarFotoEvidencia(foto, manipulateAsync, SaveFormat.JPEG);
+      try {
+        const blob = await (await fetch(achicada)).blob();
+        await api.subirFoto(blob, `/datos/conductor/operaciones/${viaje.id}/foto-paquete`);
+        alCambiar();
+      } catch (x) {
+        // C-VIAJE-SIN-SENAL: sin conexión la foto se queda en el teléfono y sale con la recogida.
+        if (!(x instanceof ErrorApi && x.sinConexion)) throw x;
+        setFotoLocal(achicada);
+        setAvisoGuardado(ts.fotoGuardada);
+      }
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeDe(x));
     } finally {
       setSubiendoFoto(false);
     }
@@ -306,7 +349,7 @@ export function ViajeActivo({
       );
       setFotoEntregaLista(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeDe(x));
     } finally {
       setSubiendoFoto(false);
     }
@@ -455,6 +498,10 @@ export function ViajeActivo({
     async (nombrePaso: string, cuerpo: unknown = {}, final?: 'terminado' | 'no_show') => {
       setEnviando(true);
       setError('');
+      setAvisoGuardado('');
+      // C-VIAJE-SIN-SENAL: la hora de ESTE momento, por si no hay conexión.
+      const hechoEn = ahoraMs();
+      const llave = clave();
       // C-CIERRE-VIAJE-QUEDA: el cierre se guarda en el inicio ANTES de mandar el paso final; si el
       // sondeo deja de ver el viaje antes de la respuesta, el inicio no lo suelta.
       const enCierre = final ? empezarCierre<ViajeConductor, RespuestaCierre>(viaje, final) : null;
@@ -464,12 +511,73 @@ export function ViajeActivo({
           'POST',
           `/datos/conductor/operaciones/${viaje.id}/${nombrePaso}`,
           cuerpo,
-          { cabeceras: { 'idempotency-key': clave() } },
+          { cabeceras: { 'idempotency-key': llave } },
         );
         // C-CUPON-DIVOOX: lo que cobra en mano ya descuenta el regalo que paga Divoox.
         if (enCierre) alCierre(cierreConRespuesta(enCierre, r ?? {}));
         else alCambiar();
       } catch (x) {
+        // C-VIAJE-SIN-SENAL: sin conexión el paso no se pierde ni se le devuelve al conductor: se
+        // guarda en el teléfono con su lectura y la pantalla sigue. Sale solo al volver la señal.
+        if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion) {
+          const datos = (cuerpo ?? {}) as Record<string, unknown>;
+          // La lectura es la que se tomó para ESTE paso, justo antes de intentar mandarlo.
+          const lectura = await sinSenal.tomarLectura().catch(() => null);
+          const frenar = (mensaje: string) => {
+            if (final) alCierre(null);
+            setError(mensaje);
+          };
+          // El código se comprueba aquí mismo con su huella (el servidor lo vuelve a comparar).
+          const escrito =
+            nombrePaso === 'iniciar' && typeof datos.pin === 'string'
+              ? { codigo: datos.pin, huella: viaje.codigo_huella, uso: 'recogida' as const }
+              : nombrePaso === 'terminar' && typeof datos.pinEntrega === 'string'
+                ? {
+                    codigo: datos.pinEntrega,
+                    huella: viaje.entrega_huella,
+                    uso: 'entrega' as const,
+                  }
+                : null;
+          if (escrito) {
+            if (intentosSinSenal >= INTENTOS_CODIGO_SIN_SENAL) return frenar(ts.codigoTope);
+            if (codigoCoincide(escrito.huella, viaje.id, escrito.codigo, escrito.uso) === false) {
+              setIntentosSinSenal((n) => n + 1);
+              return frenar(escrito.uso === 'entrega' ? ts.codigoEntregaMal : ts.codigoMal);
+            }
+          }
+          // C-ENVIOS: la foto del paquete se toma igual (la cámara no necesita señal).
+          if (nombrePaso === 'iniciar' && esEnvio && !viaje.paquete_foto && !fotoLocal)
+            return frenar(ts.fotoAntes);
+          // C-VIAJE-DESTINO-TOLERANTE: lejos del destino, la misma pregunta de siempre, aquí.
+          if (nombrePaso === 'terminar' && datos.fueraDestino === 'preguntar') {
+            const metros = metrosDeLectura(lectura, {
+              lat: viaje.destino_lat,
+              lng: viaje.destino_lng,
+            });
+            if (
+              metros != null &&
+              metros > radioConPrecision(RADIO_DESTINO_VIAJE_M, lectura?.precisionM)
+            ) {
+              if (final) alCierre(null);
+              setPreguntaBajoAntes(true);
+              return;
+            }
+          }
+          const fila = await guardarPaso({
+            operacionId: viaje.id,
+            paso: nombrePaso,
+            cuerpo: datos,
+            clave: llave,
+            hechoEn,
+            lectura,
+            ...(nombrePaso === 'iniciar' && fotoLocal ? { fotoUri: fotoLocal } : {}),
+          });
+          sinSenal.alGuardar(fila);
+          setAvisoGuardado(textoPasoGuardado(nombrePaso, idioma === 'en' ? 'en' : 'es'));
+          // El cierre se pinta con lo que la app ya sabe; el monto final llega con la señal.
+          if (enCierre) alCierre(cierreConRespuesta(enCierre, { sinSenal: true }));
+          return;
+        }
         // El paso no se hizo: el cierre se suelta y vuelve el viaje en curso (o el inicio).
         if (final) alCierre(null);
         if (x instanceof ErrorApi && x.campo === 'confirmar_fuera_destino') {
@@ -477,14 +585,15 @@ export function ViajeActivo({
           return;
         }
         if (x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR') setConPinLejos(true);
-        setError(x instanceof ErrorApi ? x.message : String(x));
+        setError(mensajeDe(x));
         // C-CODIGO-A-LA-VISTA: tras un código equivocado se relee el viaje (los intentos que quedan).
         if (!final) alCambiar();
       } finally {
         setEnviando(false);
       }
     },
-    [api, viaje, alCambiar, alCierre],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ts` y `mensajeDe` salen del idioma.
+    [api, viaje, alCambiar, alCierre, sinSenal, fotoLocal, intentosSinSenal, esEnvio, idioma],
   );
 
   // C-PAGO-DIVIDIDO: el pasajero paga una parte por Pago Móvil y el resto en efectivo; el
@@ -506,7 +615,7 @@ export function ViajeActivo({
       );
       setEfectivo(r.estado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeDe(x));
     }
   }
   // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla). En un
@@ -535,9 +644,33 @@ export function ViajeActivo({
       );
       setPagoMovil(r.estado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      // C-VIAJE-SIN-SENAL: sin conexión, «me llegó» antes de que suba no lo deja atrapado.
+      if (x instanceof ErrorApi && x.sinConexion && recibido && antesDeSubir && sinSenal) {
+        setPagoMovil('recibido');
+        return;
+      }
+      setError(mensajeDe(x));
     }
   }
+
+  const franjaGuardado = (
+    <View
+      testID="viaje-guardado-sin-senal"
+      accessible
+      accessibilityRole="alert"
+      style={{ backgroundColor: COLOR.avisoSuave, borderRadius: 10, padding: 12, gap: 2 }}
+    >
+      <Text style={{ color: COLOR.aviso, fontWeight: '800', fontSize: 16 }}>
+        {ts.guardadoTitulo}
+      </Text>
+      <Text style={{ color: COLOR.aviso, fontSize: 13 }}>{ts.guardadoTexto}</Text>
+    </View>
+  );
+  // C-VIAJE-SIN-SENAL: el viaje ya se cerró en el teléfono y espera señal (sin el cierre a la vista).
+  if ((viaje.estado === 'terminado' || viaje.estado === 'no_show') && cierre?.viaje.id !== viaje.id)
+    return (
+      <AnchoDriver estilo={{ padding: 18, paddingTop: 34, gap: 14 }}>{franjaGuardado}</AnchoDriver>
+    );
 
   // C-CIERRE-VIAJE-QUEDA: con el cierre de este viaje ya respondido, la pantalla arranca en él (aunque
   // se haya vuelto a montar).
@@ -545,6 +678,17 @@ export function ViajeActivo({
     return (
       <AnchoDriver estilo={{ padding: 18, paddingTop: 34, gap: 14 }}>
         <View testID="viaje-cerrado" style={{ gap: 14 }}>
+          {/* C-VIAJE-SIN-SENAL: cerrado sin conexión; el monto final se confirma al volver la señal. */}
+          {respuesta?.sinSenal && (sinSenal?.pendientes ?? 0) > 0 ? (
+            <>
+              {franjaGuardado}
+              <Text style={{ color: '#666B73', fontSize: 13 }}>{ts.cobroAlVolver}</Text>
+            </>
+          ) : respuesta?.sinSenal ? (
+            <Text testID="viaje-sin-senal-enviado" style={{ color: C.exito, fontWeight: '700' }}>
+              {ts.enviado}
+            </Text>
+          ) : null}
           {/* C-REDISENO-DRIVER: el círculo verde con la palomita y el título centrado. */}
           {cierre.final === 'terminado' ? (
             <View
@@ -719,6 +863,19 @@ export function ViajeActivo({
           paso={viaje.estado === 'asignado' ? 0 : viaje.estado === 'conductor_llego' ? 1 : 2}
         />
         <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
+        {/* C-VIAJE-SIN-SENAL: nunca un error; dice que se guardó y que sale solo. */}
+        {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 ? (
+          <View
+            testID="viaje-sin-senal"
+            accessible
+            accessibilityRole="alert"
+            style={{ backgroundColor: COLOR.avisoSuave, borderRadius: 10, padding: 10 }}
+          >
+            <Text style={{ color: COLOR.aviso, fontWeight: '700' }}>
+              {avisoGuardado || ts.franja}
+            </Text>
+          </View>
+        ) : null}
         {/* C-CODIGO-A-LA-VISTA: el código se pide arriba, sin bajar, con los intentos que quedan. */}
         {(viaje.estado === 'conductor_llego' && pidePin) ||
         (viaje.estado === 'asignado' && pinLejos) ? (
@@ -1170,6 +1327,21 @@ export function ViajeActivo({
                 secundario
               />
             ) : null}
+            {/* C-ESPERA-CON-TOPE: pasada la espera gratis, el conductor también puede soltar el viaje
+                (vuelve a buscar otro conductor): nunca queda atrapado en «esperando al pasajero». */}
+            {quedaGratis <= 0 ? (
+              <Pressable
+                onPress={() => void paso('liberar', { motivo: 'conductor_suelta_esperando' })}
+                accessibilityRole="button"
+                testID="viaje-soltar-esperando"
+              >
+                <Text
+                  style={{ textAlign: 'center', color: '#666B73', fontWeight: '700', padding: 8 }}
+                >
+                  {t.soltar}
+                </Text>
+              </Pressable>
+            ) : null}
           </>
         ) : null}
 
@@ -1213,10 +1385,10 @@ export function ViajeActivo({
         ) : null}
         {esEnvio && viaje.estado === 'conductor_llego' ? (
           <Boton
-            texto={viaje.paquete_foto ? t.fotoPaqueteLista : t.fotoPaquete}
+            texto={viaje.paquete_foto || fotoLocal ? t.fotoPaqueteLista : t.fotoPaquete}
             alTocar={() => void fotoPaquete()}
             cargando={subiendoFoto}
-            secundario={Boolean(viaje.paquete_foto)}
+            secundario={Boolean(viaje.paquete_foto || fotoLocal)}
           />
         ) : null}
         {viaje.estado === 'en_curso' && esEnvio ? (

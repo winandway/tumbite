@@ -131,6 +131,8 @@ const T = {
       inicio_fuera_recogida: 'Viaje iniciado lejos de la recogida',
       llegue_fuera_recogida: '«Llegué» marcado lejos de la recogida',
       cargo_en_revision: 'Cargo por espera o cancelación en revisión',
+      paso_sin_senal: 'Paso del viaje guardado sin conexión',
+      viaje_hecho_sin_iniciar: 'Viaje hecho sin poder iniciarse: revisar el pago',
     } as Record<string, string>,
     revisiones: 'Regalos en revisión',
     revisionesAyuda:
@@ -264,6 +266,8 @@ const T = {
       inicio_fuera_recogida: 'Trip started away from the pickup',
       llegue_fuera_recogida: '“Arrived” tapped away from the pickup',
       cargo_en_revision: 'Wait or cancellation fee under review',
+      paso_sin_senal: 'Trip step saved offline',
+      viaje_hecho_sin_iniciar: 'Trip done but never started: review the payment',
     } as Record<string, string>,
     revisiones: 'Gifts under review',
     revisionesAyuda:

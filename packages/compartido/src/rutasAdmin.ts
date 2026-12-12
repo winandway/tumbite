@@ -39,6 +39,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
+  // C-ESPERA-CON-TOPE: el mismo cierre desde la ficha del viaje (solo viajes que no empezaron).
+  'POST /admin/viajes/:id/cerrar-sin-empezar': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -850,6 +852,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id': ficha('viaje'),
   'GET /admin/viajes/:id/rastreo': ficha('viaje'),
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
+  'POST /admin/viajes/:id/cerrar-sin-empezar': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,

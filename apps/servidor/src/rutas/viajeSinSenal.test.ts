@@ -1,0 +1,324 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { huellaCodigo } from '@tumbite/compartido';
+import { mundo } from '../pruebas/ayuda';
+import { conductorDeMoto } from '../pruebas/conductorMoto';
+import { olvidarPaisesDePuntos } from '../destinoEnElPais';
+
+/**
+ * C-VIAJE-SIN-SENAL (12 dic 2026, orden de Richard: «que no vuelva a pasar más») — todos los países,
+ * Moto, Carro, Envíos y Camiones. Caso real (Ciudad Guayana, viaje fijo de 4,16 USD): el conductor
+ * llegó a una recogida sin internet, no pudo meter el código ni iniciar; llevó al pasajero y, ya con
+ * señal a 11 km, el servidor le pedía volver al punto o le proponía cobrar 1,35 «desde aquí».
+ * Regla: un paso guardado sin conexión se valida con la lectura del GPS de ESE momento.
+ */
+const ZONA = 'US-FL-MIAMI';
+const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Barrio sin señal, entrada' };
+const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Avenida principal' };
+const TARIFA = {
+  base: 300,
+  porKm: 120,
+  porMinuto: 25,
+  minimo: 800,
+  porMinutoEspera: 50,
+  cargoNoSePresento: 200,
+};
+/** Ya con señal, cerca del destino: a más de 6 km de la recogida. */
+const LEJOS = { lat: DESTINO.lat - 0.002, lng: DESTINO.lng };
+const MIN = 60_000;
+
+beforeEach(() => {
+  olvidarPaisesDePuntos();
+  vi.stubGlobal('fetch', async (url: string | URL | Request) => {
+    const u = String(url instanceof Request ? url.url : url);
+    if (u.includes('places:searchNearby'))
+      return Response.json({
+        places: [{ addressComponents: [{ shortText: 'US', types: ['country'] }] }],
+      });
+    return Response.json({ id: 'x', client_secret: 'cs' });
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function ciudad() {
+  const m = mundo(
+    { GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-0001' },
+    { host: 'staging.tumbite.com' },
+  );
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const cliente = await m.cuenta('cliente', 'Ana Pasajera');
+  await m.llamar('PUT', '/datos/admin/servicios/moto', { estado: 'disponible' }, admin.token);
+  await m.llamar(
+    'PUT',
+    `/datos/admin/servicios/moto/zonas/${ZONA}`,
+    { estado: 'disponible' },
+    admin.token,
+  );
+  const t = await m.llamar(
+    'POST',
+    '/datos/admin/viajes/tarifas',
+    { servicio: 'moto', zona: ZONA, tarifa: TARIFA, motivo: 'Tarifa de prueba' },
+    admin.token,
+  );
+  expect(t.estado).toBeLessThan(300);
+  const c = await conductorDeMoto(m, ORIGEN, ZONA, 'moto');
+  const cot = (
+    await m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      { servicio: 'moto', origen: ORIGEN, destino: DESTINO },
+      cliente.token,
+    )
+  ).datos.cotizacion as { id: string; total: number };
+  const r = await m.llamar(
+    'POST',
+    '/datos/viajes',
+    { cotizacionId: cot.id, metodoPago: 'efectivo' },
+    cliente.token,
+  );
+  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  const id = r.datos.viaje.id as string;
+  expect(await c.paso(id, 'aceptar')).toBe(200);
+  // El viaje se aceptó hace una hora (la hora real de un paso nunca queda antes del paso anterior).
+  await m.DB.prepare(
+    "UPDATE viajes SET asignado_en = datetime('now', '-60 minutes') WHERE operacion_id = ?",
+  )
+    .bind(id)
+    .run();
+  const pin = (
+    (await m.llamar('GET', `/datos/viajes/${id}`, undefined, cliente.token)).datos.viaje as {
+      pin: string;
+    }
+  ).pin;
+  let n = 0;
+  const paso = async (nombre: string, cuerpo: unknown = {}) => {
+    n++;
+    const res = await m.crudo(`/datos/conductor/operaciones/${id}/${nombre}`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${c.token}`,
+        'content-type': 'application/json',
+        'idempotency-key': `sin-senal-${nombre}-${n}`,
+      },
+      body: JSON.stringify(cuerpo),
+    });
+    return {
+      estado: res.status,
+      datos: (await res.json().catch(() => ({}))) as { error?: string; codigo?: string },
+    };
+  };
+  const ir = (p: { lat: number; lng: number }) =>
+    m.DB.prepare(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(p.lat, p.lng, c.id)
+      .run();
+  const fila = async () =>
+    m.DB.prepare(
+      `SELECT estado, CAST((julianday('now') - julianday(llego_en)) * 86400 AS INTEGER) AS hace_llego,
+              CAST((julianday('now') - julianday(iniciado_en)) * 86400 AS INTEGER) AS hace_inicio,
+              CAST((julianday(iniciado_en) - julianday(llego_en)) * 86400 AS INTEGER) AS espera
+         FROM viajes WHERE operacion_id = ?`,
+    )
+      .bind(id)
+      .first<{ estado: string; hace_llego: number; hace_inicio: number; espera: number }>();
+  /** La prueba de un paso deslizado hace `minutos`, con la lectura tomada en `donde`. */
+  const guardado = (
+    minutos: number,
+    donde: { lat: number; lng: number } | null,
+    extra: Record<string, unknown> = {},
+  ) => {
+    const ahora = Date.now();
+    const hechoEn = ahora - minutos * MIN;
+    return {
+      sinSenal: {
+        hechoEn,
+        enviadoEn: ahora,
+        lectura: donde ? { ...donde, precisionM: 12, tomadaEn: hechoEn - 2000, ...extra } : null,
+      },
+    };
+  };
+  return { m, c, id, cot, pin, paso, ir, fila, guardado };
+}
+
+describe(
+  'C-VIAJE-SIN-SENAL: el paso guardado sin conexión se valida con su lectura',
+  { timeout: 30_000 },
+  () => {
+    it('el caso de Guayana: llegó e inició sin señal en el punto; al sincronizar a kilómetros, el viaje empieza con su precio', async () => {
+      const e = await ciudad();
+      // Cuando vuelve la señal el conductor ya está lejos, con el pasajero a bordo.
+      await e.ir(LEJOS);
+      const llegue = await e.paso('llegue', e.guardado(40, ORIGEN));
+      expect(llegue.estado, JSON.stringify(llegue.datos)).toBe(200);
+      const inicio = await e.paso('iniciar', { pin: e.pin, ...e.guardado(30, ORIGEN) });
+      expect(inicio.estado, JSON.stringify(inicio.datos)).toBe(200);
+      const v = await e.fila();
+      expect(v?.estado).toBe('en_curso');
+      // Las horas son las de cuando deslizó, no las de cuando volvió la señal.
+      expect(v?.hace_llego).toBeGreaterThan(39 * 60);
+      expect(v?.hace_inicio).toBeGreaterThan(29 * 60);
+      expect(v?.espera).toBeGreaterThan(9 * 60);
+      expect(v?.espera).toBeLessThan(11 * 60);
+      // La llegada y el inicio quedan en el punto (no «lejos») y el precio no se toca.
+      const llegada = await e.m.DB.prepare(
+        'SELECT lejos, distancia_m FROM llegadas_viaje WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{ lejos: number; distancia_m: number }>();
+      expect(llegada?.lejos).toBe(0);
+      const ini = await e.m.DB.prepare(
+        'SELECT distancia_recogida_m, precio_estado, con_pin FROM inicios_viaje WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{ distancia_recogida_m: number; precio_estado: string | null; con_pin: number }>();
+      expect(ini?.distancia_recogida_m).toBeLessThan(50);
+      expect(ini?.precio_estado).toBeNull();
+      expect(ini?.con_pin).toBe(1);
+      // Queda marcado para la revisión del equipo, con su lectura y su demora.
+      const pasos = await e.m.DB.prepare(
+        'SELECT paso, calidad, distancia_m, demora_s FROM pasos_sin_senal WHERE operacion_id = ? ORDER BY id',
+      )
+        .bind(e.id)
+        .all<{ paso: string; calidad: string; distancia_m: number; demora_s: number }>();
+      expect(pasos.results.map((p) => p.paso)).toEqual(['llegue', 'iniciar']);
+      expect(pasos.results.every((p) => p.calidad === 'ok' && p.distancia_m < 50)).toBe(true);
+      const alertas = await e.m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'paso_sin_senal' AND operacion_id = ?",
+      )
+        .bind(e.id)
+        .first<{ n: number }>();
+      expect(alertas?.n).toBe(2);
+    });
+
+    it('la hora real nunca retrocede más allá del paso anterior (un reloj mentiroso no regala espera)', async () => {
+      const e = await ciudad();
+      await e.ir(LEJOS);
+      // Dice que llegó hace 5 horas, pero aceptó el viaje hace una: la llegada queda en la aceptación.
+      expect((await e.paso('llegue', e.guardado(300, ORIGEN))).estado).toBe(200);
+      const v = await e.fila();
+      expect(v?.hace_llego).toBeGreaterThan(59 * 60);
+      expect(v?.hace_llego).toBeLessThan(61 * 60);
+    });
+
+    it('sin el paso guardado sigue la regla de siempre: lejos y sin código no empieza', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      await e.ir(LEJOS);
+      const r = await e.paso('iniciar');
+      expect(r.estado).toBeGreaterThanOrEqual(400);
+      expect((await e.fila())?.estado).toBe('conductor_llego');
+      // Un cuerpo `sinSenal` que llegó enseguida (sin demora real) no cambia nada.
+      const ahora = Date.now();
+      const enseguida = await e.paso('iniciar', {
+        sinSenal: {
+          hechoEn: ahora - 5000,
+          enviadoEn: ahora,
+          lectura: { ...ORIGEN, precisionM: 5, tomadaEn: ahora - 5000 },
+        },
+      });
+      expect(enseguida.estado).toBeGreaterThanOrEqual(400);
+      expect((await e.fila())?.estado).toBe('conductor_llego');
+    });
+
+    it('contra el fraude: una lectura vieja o simulada no prueba el punto, y el código errado sigue sin pasar', async () => {
+      const e = await ciudad();
+      await e.ir(LEJOS);
+      // Lectura tomada 20 minutos antes de deslizar: no vale como prueba; «Llegué» pasa marcado lejos.
+      const ahora = Date.now();
+      const vieja = await e.paso('llegue', {
+        sinSenal: {
+          hechoEn: ahora - 10 * MIN,
+          enviadoEn: ahora,
+          lectura: { ...ORIGEN, precisionM: 5, tomadaEn: ahora - 30 * MIN },
+        },
+      });
+      expect(vieja.estado).toBe(200);
+      const llegada = await e.m.DB.prepare(
+        'SELECT lejos FROM llegadas_viaje WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{ lejos: number }>();
+      expect(llegada?.lejos).toBe(1);
+      // Ubicación simulada: tampoco vale; sin código no empieza… y con código errado tampoco.
+      const errado = await e.paso('iniciar', {
+        pin: e.pin === '0000' ? '1111' : '0000',
+        ...e.guardado(5, ORIGEN, { simulada: true }),
+      });
+      expect(errado.estado).toBe(409);
+      expect((await e.fila())?.estado).toBe('conductor_llego');
+      // Con el código correcto empieza, y la calidad de la lectura queda escrita para el equipo.
+      const bien = await e.paso('iniciar', {
+        pin: e.pin,
+        ...e.guardado(5, ORIGEN, { simulada: true }),
+      });
+      expect(bien.estado, JSON.stringify(bien.datos)).toBe(200);
+      const pasos = await e.m.DB.prepare(
+        'SELECT paso, calidad FROM pasos_sin_senal WHERE operacion_id = ? ORDER BY id',
+      )
+        .bind(e.id)
+        .all<{ paso: string; calidad: string }>();
+      expect(pasos.results).toEqual([
+        { paso: 'llegue', calidad: 'lectura_vieja' },
+        { paso: 'iniciar', calidad: 'simulada' },
+      ]);
+    });
+
+    it('«no se presentó» guardado sin conexión no obliga a volver; sin lectura en el punto, el cargo queda en revisión', async () => {
+      const e = await ciudad();
+      await e.ir(LEJOS);
+      expect((await e.paso('llegue', e.guardado(30, ORIGEN))).estado).toBe(200);
+      // Con la lectura en el punto y la espera cumplida: pasa normal.
+      const r = await e.paso('no-se-presento', e.guardado(10, null));
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      expect((await e.fila())?.estado).toBe('no_show');
+      const cargo = await e.m.DB.prepare(
+        'SELECT cargo_estado, cargo_motivo FROM llegadas_viaje WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{ cargo_estado: string | null; cargo_motivo: string | null }>();
+      expect(cargo?.cargo_estado).toBe('revision');
+      expect(cargo?.cargo_motivo).toBe('no_se_presento');
+    });
+
+    it('terminar guardado sin conexión usa la lectura del destino y no vuelve con una pregunta', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+      // Vuelve la señal lejos del destino (ya se fue); la lectura guardada es la del destino.
+      await e.ir(ORIGEN);
+      const fin = await e.paso('terminar', {
+        fueraDestino: 'preguntar',
+        ...e.guardado(15, DESTINO),
+      });
+      expect(fin.estado, JSON.stringify(fin.datos)).toBe(200);
+      const v = await e.m.DB.prepare(
+        'SELECT estado, fin_fuera_destino, fin_distancia_destino_m FROM viajes WHERE operacion_id = ?',
+      )
+        .bind(e.id)
+        .first<{
+          estado: string;
+          fin_fuera_destino: string | null;
+          fin_distancia_destino_m: number;
+        }>();
+      expect(v?.estado).toBe('terminado');
+      expect(v?.fin_fuera_destino).toBeNull();
+      expect(v?.fin_distancia_destino_m).toBeLessThan(50);
+    });
+
+    it('el viaje del conductor trae la huella del código, nunca el código', async () => {
+      const e = await ciudad();
+      const r = await e.m.llamar(
+        'GET',
+        '/datos/conductor/operaciones/actual',
+        undefined,
+        e.c.token,
+      );
+      const op = r.datos.operacion as Record<string, unknown>;
+      expect(op.codigo_huella).toBe(huellaCodigo(e.id, e.pin));
+      expect(JSON.stringify(op)).not.toContain(`"${e.pin}"`);
+      expect(op.pin_recogida).toBeUndefined();
+    });
+  },
+);

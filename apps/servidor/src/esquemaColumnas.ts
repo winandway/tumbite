@@ -2475,6 +2475,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "pasos_sin_senal": [
+    "id",
+    "operacion_id",
+    "conductor_id",
+    "paso",
+    "lat",
+    "lng",
+    "precision_m",
+    "distancia_m",
+    "demora_s",
+    "calidad",
+    "creado_en"
+  ],
   "dinamica_zona": [
     "servicio_id",
     "zona_id",

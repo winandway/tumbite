@@ -3925,6 +3925,25 @@ CREATE TABLE IF NOT EXISTS llegadas_viaje (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-VIAJE-SIN-SENAL (12 dic 2026, orden de Richard, todos los países y servicios con conductor): cada
+-- paso del viaje (llegué, iniciar, terminar, no se presentó) que la app guardó sin conexión y mandó
+-- cuando volvió la señal. Guarda la lectura del GPS de ESE momento (con su precisión), a cuántos
+-- metros quedó del punto, cuánto tardó en llegar y si la lectura servía. Es lo que revisa el equipo.
+CREATE TABLE IF NOT EXISTS pasos_sin_senal (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id),
+  conductor_id TEXT NOT NULL,
+  paso TEXT NOT NULL CHECK (paso IN ('llegue', 'iniciar', 'terminar', 'no-se-presento')),
+  lat REAL,
+  lng REAL,
+  precision_m INTEGER,
+  distancia_m INTEGER,
+  demora_s INTEGER NOT NULL,
+  calidad TEXT NOT NULL CHECK (calidad IN ('ok', 'sin_lectura', 'lectura_vieja', 'simulada')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_pasos_sin_senal_operacion ON pasos_sin_senal(operacion_id);
+
 -- C-CARRO-DINAMICA (14 nov 2026, todos los países): el multiplicador de la tarifa dinámica de un
 -- servicio en una ciudad. UNA fila por servicio y ciudad; el reloj la escribe SOLO cuando el
 -- multiplicador cambia (nunca por mirar), y el equipo puede fijarla a mano por un rato o apagarla.
