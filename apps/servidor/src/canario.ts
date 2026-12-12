@@ -56,9 +56,13 @@ export async function alertarCanario(
       : `La pieza «${pieza}» de /datos/salud volvió a «${estado}».`;
     destinos ??= await correosEquipo(env, 'sistema');
     for (const para of destinos)
-      await enviarCorreo(env, { de: 'avisos', para, asunto, texto }).catch((e: unknown) =>
-        console.error('canario: correo al equipo', e),
-      );
+      await enviarCorreo(env, {
+        de: 'avisos',
+        para,
+        asunto,
+        texto,
+        prioridad: 'indispensable',
+      }).catch((e: unknown) => console.error('canario: correo al equipo', e));
     // C-SMS-EQUIPO: la caída también por SMS (la recuperación basta con el correo).
     if (rojo)
       await smsEquipo(env, 'sistema', `Divoox: ${asunto}. Revisa el sitio.`).catch((e: unknown) =>

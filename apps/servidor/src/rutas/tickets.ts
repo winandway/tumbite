@@ -187,6 +187,9 @@ export async function crearTicket(
     para: t.correo,
     asunto: t.asuntoCorreo ?? `${t.asunto} · Divoox`,
     texto: confirmacion,
+    // C-CORREO-CUPO: la respuesta a un ticket es indispensable (el asunto lo escribe la persona).
+    prioridad: 'indispensable',
+    tipo: 'ticket recibido',
   });
 
   const admin = await enlaceAdmin(env, id);
@@ -273,6 +276,9 @@ async function camilaRespondeRegalo(
     para: t.correo,
     historial: false,
     asunto: en ? `New reply · ${t.asunto}` : `Nueva respuesta · ${t.asunto}`,
+    // C-CORREO-CUPO: la respuesta a un ticket es indispensable.
+    prioridad: 'indispensable',
+    tipo: 'respuesta a ticket',
     texto: [
       en ? `Hi ${t.nombre},` : `Hola, ${t.nombre}.`,
       '',
@@ -1150,6 +1156,9 @@ tickets.post('/admin/tickets/:id/mensajes', async (c) => {
     // C-HISTORIAL-COMUNICACIONES: la respuesta ya queda en el ticket (ticket_mensajes); no se repite.
     historial: false,
     asunto: en ? `New reply · ${t.asunto}` : `Nueva respuesta · ${t.asunto}`,
+    // C-CORREO-CUPO: la respuesta a un ticket es indispensable.
+    prioridad: 'indispensable',
+    tipo: 'respuesta a ticket',
     texto: [
       en ? `Hi ${t.nombre},` : `Hola, ${t.nombre}.`,
       '',

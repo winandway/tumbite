@@ -19,6 +19,30 @@ import { guardarAviso } from './avisosGuardados';
 const ENDPOINT = 'https://exp.host/--/api/v2/push/send';
 
 export let ultimoErrorAviso: { cuando: string; motivo: string } | null = null;
+/**
+ * C-AVISOS-DICE-LA-CAUSA (11 dic 2026): el último fallo de avisos, listo para la salud. Nunca lleva
+ * la llave de un teléfono (ExponentPushToken[…]); dice el motivo y de qué lado está el problema.
+ */
+export function detalleAviso(e: { cuando: string; motivo: string }): {
+  cuando: string;
+  motivo: string;
+  causa: 'credencial' | 'llave_expo' | 'limite' | 'red' | 'proveedor';
+} {
+  const motivo = e.motivo
+    .replace(/Expo(nent)?PushToken\[[^\]]*\]/g, 'ExponentPushToken[…]')
+    .replace(/"[A-Za-z0-9_:-]{40,}"/g, '"…"')
+    .slice(0, 300);
+  const causa = /InvalidCredentials|credential|FCM|APNs|apns|p8|server key/i.test(motivo)
+    ? 'credencial'
+    : /\b(401|403)\b|access token|unauthori[sz]ed|forbidden/i.test(motivo)
+      ? 'llave_expo'
+      : /\b429\b|rate|too many|MessageRateExceeded/i.test(motivo)
+        ? 'limite'
+        : /timeout|abort|fetch failed|network|ECONN/i.test(motivo)
+          ? 'red'
+          : 'proveedor';
+  return { cuando: e.cuando, motivo, causa };
+}
 /** C-AVISOS-GUARDADOS: el último aviso que no se pudo guardar para la campana (va a la salud). */
 export let ultimoErrorGuardarAviso: { cuando: string; motivo: string } | null = null;
 

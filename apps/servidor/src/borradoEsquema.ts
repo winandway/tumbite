@@ -74,6 +74,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   config: 'sin_persona',
   contadores: 'sin_persona',
   correo_fallos: 'sin_persona',
+  // C-CORREO-CUPO: contadores por tipo y día, sin direcciones.
+  correo_cuentas: 'sin_persona',
   cupones: 'sin_persona',
   cupones_divoox: 'sin_persona',
   despacho_catalogo_zonas: 'sin_persona',

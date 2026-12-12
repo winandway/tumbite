@@ -6260,6 +6260,30 @@ CREATE TABLE IF NOT EXISTS correo_fallos (
 );
 CREATE INDEX IF NOT EXISTS correo_fallos_tipo ON correo_fallos(tipo, creado_en);
 
+-- C-CORREO-CUPO (11 dic 2026, todos los países): cuántos correos salen por tipo y por día, cuántos
+-- se aplazaron y cuántos se omitieron, para ver quién gasta el cupo diario del plan. UNA fila por día
+-- y tipo (un contador, no una fila por correo). La fila «_proveedor» guarda lo que dice el servicio de
+-- correo: enviados_hoy (en `enviados`) y el cupo del plan (en `incluidos`). Se borra a los 60 días.
+CREATE TABLE IF NOT EXISTS correo_cuentas (
+  dia TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  enviados INTEGER NOT NULL DEFAULT 0,
+  aplazados INTEGER NOT NULL DEFAULT 0,
+  omitidos INTEGER NOT NULL DEFAULT 0,
+  incluidos INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, tipo)
+) WITHOUT ROWID;
+-- C-CORREO-CUPO: los correos que no son indispensables y llegaron con el cupo del día sobre el 80 %.
+-- Salen solos al día siguiente (reloj «correos_aplazados»); a los 3 días sin salir se dan por vencidos
+-- y quedan contados. `para` (en minúsculas) deja que el borrado de cuenta los quite.
+CREATE TABLE IF NOT EXISTS correos_aplazados (
+  id INTEGER PRIMARY KEY,
+  para TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  correo_json TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-CORREO-HONESTO: direcciones que no existen o que el proveedor bloqueó por rebote. No se les
 -- vuelve a escribir (cuidan la reputación del dominio y el cupo) y la app le dice a la persona que
 -- revise o cambie su correo, en vez de «Te lo mandamos otra vez».

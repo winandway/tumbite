@@ -4127,6 +4127,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "creado_en"
   ],
+  "correo_cuentas": [
+    "dia",
+    "tipo",
+    "enviados",
+    "aplazados",
+    "omitidos",
+    "incluidos"
+  ],
+  "correos_aplazados": [
+    "id",
+    "para",
+    "tipo",
+    "correo_json",
+    "creado_en"
+  ],
   "correos_rebotados": [
     "correo",
     "motivo",

@@ -204,7 +204,7 @@ import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
 import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
-import { ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
+import { detalleAviso, ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
 import { rutasAvisosWeb, saludAvisosWeb } from './avisosWeb';
 // C-TASA-BCV-AUTO (14 nov 2026): canario de la tasa oficial automática de Venezuela.
@@ -823,6 +823,8 @@ app.get('/datos/salud', async (c) => {
             cupoAlto: correo.cupoAlto,
             rebotes24h: correo.rebotes24h,
             enlaces24h: correo.enlaces24h,
+            // C-CORREO-CUPO: los totales del día (el detalle por tipo es del equipo, no público).
+            hoy: correo.hoy,
           }
         : null,
       correoEntrante,
@@ -841,6 +843,11 @@ app.get('/datos/salud', async (c) => {
           : {}),
         ...(piezas.saldo_clientes === 'error' && detalleSaldoClientes
           ? { saldo_clientes: detalleSaldoClientes }
+          : {}),
+        // C-AVISOS-DICE-LA-CAUSA (11 dic 2026): el motivo del último aviso al celular que falló, sin
+        // las llaves de los teléfonos. Antes la pieza se ponía roja sin decir por qué.
+        ...(piezas.avisosCelular === 'error' && ultimoErrorAviso
+          ? { avisosCelular: detalleAviso(ultimoErrorAviso) }
           : {}),
       },
       version: VERSION_SERVIDOR,

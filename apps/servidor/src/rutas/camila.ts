@@ -352,6 +352,9 @@ camila.post('/camila/verificar', async (c) => {
     para: d.correo,
     idioma: en ? 'en' : 'es',
     asunto: en ? `Your Divoox code: ${codigo}` : `Tu código de Divoox: ${codigo}`,
+    // C-CORREO-CUPO: el código para seguir con Camila es indispensable.
+    prioridad: 'indispensable',
+    tipo: 'codigo de camila',
     texto: en
       ? `Your code to continue the chat with Divoox Support is ${codigo}. It is valid for 15 minutes. If you did not ask for it, ignore this email.`
       : `Tu código para seguir el chat con el soporte de Divoox es ${codigo}. Vale por 15 minutos. Si no lo pediste, ignora este correo.`,
