@@ -217,7 +217,8 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la comisión del restaurante sale de su saldo'
     const pols = await w.e.m.DB.prepare(
       "SELECT COUNT(*) AS n FROM politicas_financieras WHERE tipo_cuenta = 'restaurante'",
     ).first<{ n: number }>();
-    expect(pols?.n).toBe(0);
+    // C-COMISION-VE-POR-DEFECTO: el 0 % del modelo aprobado es una regla (porcentaje 0), no la falta de una.
+    expect(pols?.n).toBe(1);
     expect((await leer(w)).datos.restaurante.comisionPb).toBe(0);
 
     const ok = await palanca(w, {
@@ -250,7 +251,9 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la comisión del restaurante sale de su saldo'
 
     // De vuelta a 0: se cierra la política y no se cobra más (sin pedir nota).
     expect((await palanca(w, { restaurante: { comisionPb: 0 } })).estado).toBe(200);
-    expect((await leer(w)).datos.restaurante).toMatchObject({ comisionPb: 0, politicaId: null });
+    // C-COMISION-VE-POR-DEFECTO: el 0 % queda como regla; sin ella regiría el 15 % por defecto.
+    expect((await leer(w)).datos.restaurante).toMatchObject({ comisionPb: 0 });
+    expect((await leer(w)).datos.restaurante.politicaId).toBeTruthy();
     const { id: id2 } = await deCabo(w, rep);
     expect(await libroDe(w, id2, 'comision_restaurante')).toEqual({ n: 0, s: 0 });
     expect(await saldoRest(w)).toBe(410);
@@ -258,7 +261,7 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la comisión del restaurante sale de su saldo'
     const cerradas = await w.e.m.DB.prepare(
       "SELECT COUNT(*) AS n FROM politicas_financieras WHERE tipo_cuenta = 'restaurante' AND (vigente_hasta IS NOT NULL OR activa = 0)",
     ).first<{ n: number }>();
-    expect(cerradas?.n).toBe(1);
+    expect(cerradas?.n).toBe(2);
   });
 });
 
@@ -286,8 +289,8 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la palanca del panel', () => {
       restaurante: {
         comisionPb: 0,
         preparadaPb: 1000,
-        revisionLegalAprobada: false,
-        politicaId: null,
+        revisionLegalAprobada: true,
+        politicaId: expect.any(String),
       },
       conductor: { comisionEnvioPb: 0 },
       deFabrica: {
@@ -298,6 +301,15 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la palanca del panel', () => {
     });
     expect((g.datos.paises as { pais: string }[]).map((p) => p.pais)).toContain('VE');
     expect((g.datos.paises as { pais: string }[]).map((p) => p.pais)).not.toContain('US');
+  });
+
+  it('C-COMISION-VE-POR-DEFECTO: sin ninguna regla la palanca dice el 15 % que se cobra, y en 0 % guarda la regla en 0', async () => {
+    const w = await mundoPago(true, { sinReglaComercio: true });
+    expect((await leer(w)).datos.restaurante).toMatchObject({ comisionPb: 1500, politicaId: null });
+    expect((await palanca(w, { restaurante: { comisionPb: 0 } })).estado).toBe(200);
+    const g = await leer(w);
+    expect(g.datos.restaurante.comisionPb).toBe(0);
+    expect(g.datos.restaurante.politicaId).toBeTruthy();
   });
 
   it('el PUT cambia lo del cliente y lo del conductor en la configuración del país, con su auditoría', async () => {
@@ -317,9 +329,10 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la palanca del panel', () => {
     // El resto de las tarifas no se toca.
     expect(cfg.datos.config.tarifas.envioBase).toBe(TARIFAS_COMIDA_VENEZUELA.envioBase);
     const fin = await w.e.m.DB.prepare(
-      "SELECT actor_id, objeto, detalle_json FROM finanzas_auditoria WHERE accion = 'comida_quien_paga.cambiar'",
+      "SELECT actor_id, objeto, detalle_json FROM finanzas_auditoria WHERE accion = 'comida_quien_paga.cambiar' ORDER BY rowid DESC",
     ).all<{ actor_id: string; objeto: string; detalle_json: string }>();
-    expect(fin.results).toHaveLength(1);
+    // La primera la dejó el mundo de pruebas (el restaurante al 0 %); la nueva va primero.
+    expect(fin.results).toHaveLength(2);
     expect(fin.results[0]).toMatchObject({ actor_id: w.e.admin.id, objeto: 'VE' });
     expect(JSON.parse(fin.results[0]!.detalle_json)).toMatchObject({
       motivo: 'Cambio de prueba',
@@ -485,7 +498,7 @@ describe('C-COMIDA-VE-QUIEN-PAGA: la comisión del restaurante se congela al ped
 
 describe('C-COMIDA-VE-QUIEN-PAGA: una política de todos los países no se esconde', () => {
   it('con una política global food/restaurante, la palanca no dice 0 %: el GET la muestra y el PUT a 0 responde 409 sin tocar nada', async () => {
-    const w = await mundoPago();
+    const w = await mundoPago(true, { sinReglaComercio: true });
     const global = await w.e.m.llamar(
       'POST',
       '/datos/admin/finanzas/politicas',

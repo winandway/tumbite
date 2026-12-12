@@ -191,6 +191,7 @@ import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
 import { pruebasComidaVe } from './rutas/pruebasComidaVe';
 import { saludComidaPaises } from './internacional/tarifas';
+import { saludComisionComercios } from './saludComisionComercios';
 import { saludPagoComida } from './internacional/pagoComida';
 import { pagoComidaRutas } from './rutas/pagoComida';
 import { viajesHistorial } from './rutas/viajesHistorial';
@@ -649,6 +650,12 @@ app.get('/datos/salud', async (c) => {
   if (c.env.DB)
     piezas.comidaPaises = await saludComidaPaises(c.env.DB).catch((e: unknown) => {
       console.error('salud: comida por país', e);
+      return 'error' as const;
+    });
+  // C-COMISION-VE-POR-DEFECTO: ninguna ciudad con comercios o abierta a registro queda sin comisión.
+  if (c.env.DB)
+    piezas.comisionComercios = await saludComisionComercios(c.env.DB).catch((e: unknown) => {
+      console.error('salud: comisión de comercios', e);
       return 'error' as const;
     });
   // C-COMIDA-PAGO-RESTAURANTE: ningún pago de la comida atascado (el vigilante los cierra a tiempo).
