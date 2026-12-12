@@ -11644,3 +11644,10 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/trabadasAuto.test.ts`. Rojo comprobado el 11 dic: quitando la espera de 24 horas y haciendo que el contador cuente a todos, fallan «manda la plantilla una sola vez» y «a las 24 horas, sin tercer aviso». En el panel, «Ajustes del automático» → «Comprobar ahora» dice cuántos salen por WhatsApp, cuántos por la app y cuántos van a una persona (solo lee).
 - **Qué NO tocar:** no volver a contar todos los casos en el menú; no quitar el índice único de un caso abierto por conductor; no avisar a quien pidió baja ni a cuentas internas; no subir `MAX_AVISOS_TRABADA` sin orden de Richard; no meter un modelo de IA ni SMS aquí; el botón manual de WhatsApp se queda como respaldo.
 - **Pendiente fuera del código:** las seis plantillas nuevas hay que mandarlas a aprobación de Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo <nombre>`). Mientras tanto el aviso sale por «te falta» o por la app.
+
+## C-GANCHO-CAE-COMPLETO · El empuje de una rama vieja no muere sin el guion ligero (12 dic 2026, orden de Gerencia) — todos los países · herramientas
+
+- **Qué se rompía (antes de encenderlo):** los ganchos de git de TODAS las carpetas de trabajo salen de la carpeta principal (`core.hooksPath`), pero el guion ligero de C-PREPUSH-LIGERO se busca en la carpeta de quien empuja. Al traer main a la carpeta principal, toda rama cortada antes de c27dd31552 (la mayoría el 12 dic) habría fallado al empujar con «no se encuentra el módulo prepush-ligero.mjs».
+- **Qué se hizo:** `.husky/pre-push` usa el guion ligero si la carpeta lo trae; si no, corre `npm run verify`, la verificación completa de siempre. No baja ninguna exigencia.
+- **Cómo comprobar:** `npx vitest run scripts/verify/cicd.test.mjs` corre el gancho de verdad en una carpeta de mentira con y sin el guion (vista en rojo sin el cambio: llamaba al guion ligero que no existe).
+- **Qué NO tocar:** no quitar la rama `else`. La carpeta principal no se trae a main hasta que esto esté en main y su dueña la suelte (Gerencia avisa).
