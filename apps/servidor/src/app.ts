@@ -127,6 +127,7 @@ import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
+import { contadorDesconexiones } from './historialConexion';
 import { versionMinimaApp } from './versionApp';
 import { compuertaInstaladorViejo } from './instaladorViejo';
 import { saludDisputas } from './disputas';
@@ -856,6 +857,13 @@ app.get('/datos/salud', async (c) => {
         : null,
       correoEntrante,
       esperaCiudades: espera?.ultimoPaso ?? null,
+      // C-SENAL-NO-DESCONECTA: desconexiones NO voluntarias de conductores en 24 horas (solo conteos).
+      desconexiones: c.env.DB
+        ? await contadorDesconexiones(c.env.DB).catch((e: unknown) => {
+            console.error('salud: desconexiones', e);
+            return null;
+          })
+        : null,
       ultimoRespaldo: fechaRespaldo,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.

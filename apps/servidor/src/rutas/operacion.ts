@@ -82,7 +82,7 @@ import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
 import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
-import { etiquetarDesconexion } from '../historialConexion';
+import { desconexionAjena, etiquetarDesconexion } from '../historialConexion';
 import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
@@ -1623,6 +1623,9 @@ operacion.get('/repartidor/estado', async (c) => {
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
+    // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
+    // el botón para volver). Conectado no se lee nada.
+    desconexion: Number(ficha.conectado) === 1 ? null : await desconexionAjena(db, u.id),
     // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi no encontraban su equipo): si es Gerente (lidera
     // un equipo activo), Driver le pone «Mi equipo» arriba en Cuenta y una tarjeta en Inicio. Solo lee.
     lideraEquipo: Boolean(

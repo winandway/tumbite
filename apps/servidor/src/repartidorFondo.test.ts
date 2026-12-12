@@ -47,7 +47,9 @@ describe('GPS en segundo plano del repartidor (C-GPS-FONDO)', () => {
     expect(inicio).toContain('iniciarUbicacionFondo(');
     expect(inicio).toContain('detenerUbicacionFondo()');
     expect(inicio).toMatch(
-      /\(\) => \(\) => \{\s*fijarModoRastreo\('apagado'\);\s*void detenerUbicacionFondo\(\);\s*\},\s*\[\],/,
+      // C-APP-NO-APAGA-EL-RASTREO (12 dic 2026): al desmontarse solo se apaga si ya no hay sesión
+      // (Android destruye la pantalla con la app detrás de otra y el conductor sigue conectado).
+      /if \(!apagarRastreoAlSalir\(Boolean\(token\)\)\) return;\s*fijarModoRastreo\('apagado'\);\s*void detenerUbicacionFondo\(\);/,
     );
     expect(
       JSON.parse(leer('apps/repartidor/package.json')).dependencies['expo-task-manager'],

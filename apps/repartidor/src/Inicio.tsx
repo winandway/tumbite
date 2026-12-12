@@ -36,6 +36,16 @@ import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
 import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
+import {
+  AvisoDesconectado,
+  AvisoWebSegundoPlano,
+  usePantallaEncendidaWeb,
+} from './piezas/AvisoDesconectado';
+import {
+  avisoWebSegundoPlano,
+  desconexionPorMostrar,
+  type DesconexionAjena,
+} from './piezas/desconexionLogica';
 import { estadoSinConectar, tituloActivacion } from './piezas/esperaCiudadTextos';
 import {
   type AccionFalta,
@@ -75,7 +85,8 @@ import {
   LATIDO_UBICACION_MS,
   cuerpoUbicacion,
   marcarRecibida,
-  modoRastreo,
+  apagarRastreoAlSalir,
+  modoRastreoSiSeSabe,
   tocaMandarSegunModo,
   type MontoEnMano as MontoEnManoTipo,
   type Referencia,
@@ -251,6 +262,7 @@ import {
   useHojaLugar,
   BienvenidaGrupoZona,
   useGrupoZona,
+  leerTokenGuardado,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -362,6 +374,8 @@ const miles = (n: number, idioma: string) => {
 
 type Estado = {
   conectado: boolean;
+  /** C-SENAL-NO-DESCONECTA: lo desconectó el sistema (motivo real). Un servidor viejo no lo manda. */
+  desconexion?: DesconexionAjena | null;
   /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
   lideraEquipo?: boolean;
   pausado?: boolean;
@@ -1072,6 +1086,22 @@ export function Inicio() {
   const [aviso, setAviso] = useState('');
   // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
   const bateria = usePedirBateria();
+  // C-SENAL-NO-DESCONECTA: el aviso grande de «te desconectamos» que el conductor ya cerró.
+  const [desconexionDescartada, setDesconexionDescartada] = useState<string | null>(null);
+  const desconexionVisible = desconexionPorMostrar({
+    cargado: estado !== null,
+    conectado: !!estado?.conectado,
+    desconexion: estado?.desconexion,
+    descartada: desconexionDescartada,
+  });
+  usePantallaEncendidaWeb(!!estado?.conectado);
+  // C-BATERIA-AL-CONECTAR: también quien ya venía conectado al abrir la app (antes solo al tocar
+  // «Conectarse»): si el ahorro de batería sigue encendido para Driver, se le pide quitarlo.
+  const yaConectado = !!estado?.conectado;
+  const revisarBateria = bateria.revisar;
+  useEffect(() => {
+    if (yaConectado) void revisarBateria();
+  }, [yaConectado, revisarBateria]);
   // Cola sin señal: lo que no se pudo mandar se guarda en el celular y se reintenta solo.
   const cola = useMemo(
     () =>
@@ -1297,10 +1327,17 @@ export function Inicio() {
   // Al salir de la pantalla (cerrar sesión, cambiar de cuenta) el GPS de fondo se apaga.
   // C-SESION-TERMINADA: también cuando la sesión vence (la app vuelve a entrar y el inicio se
   // desmonta): el modo queda «apagado» para que la tarea no se vuelva a armar sola.
+  // C-APP-NO-APAGA-EL-RASTREO (12 dic 2026): Android destruye esta pantalla cuando el conductor pasa a
+  // otra app en un celular con poca memoria; ahí NO se apaga nada (sigue conectado). Solo sin sesión.
   useEffect(
     () => () => {
-      fijarModoRastreo('apagado');
-      void detenerUbicacionFondo();
+      void leerTokenGuardado()
+        .catch(() => null)
+        .then((token) => {
+          if (!apagarRastreoAlSalir(Boolean(token))) return;
+          fijarModoRastreo('apagado');
+          void detenerUbicacionFondo();
+        });
     },
     [],
   );
@@ -1325,7 +1362,9 @@ export function Inicio() {
 
   // C-GPS-PANTALLA-APAGADA: se rastrea conectado o con un pedido, viaje o ruta en curso; nunca
   // desconectado sin trabajo. Activo manda cada 25 m; libre cada 250 m; quieto, el latido de 2 min.
-  const modoGps = modoRastreo({
+  // C-APP-NO-APAGA-EL-RASTREO: sin el estado del servidor todavía (app recién abierta, sin señal), el
+  // rastreo no se toca (null): antes contaba como «desconectado» y apagaba el servicio.
+  const modoGps = modoRastreoSiSeSabe(estado !== null, {
     conectado: !!estado?.conectado,
     pedidoActivo: !!estado?.activo,
     viajeActivo: !!viajeActivo,
@@ -1333,6 +1372,7 @@ export function Inicio() {
     rutaFlexActiva: rutaFlex?.estado === 'en_carga' || rutaFlex?.estado === 'en_curso',
   });
   useEffect(() => {
+    if (modoGps === null) return;
     fijarModoRastreo(modoGps);
     if (modoGps === 'apagado') {
       vigilante.current?.remove();
@@ -1388,8 +1428,23 @@ export function Inicio() {
         await mandar(p, true);
       })();
     }, LATIDO_UBICACION_MS);
+    // C-APP-NO-APAGA-EL-RASTREO: al volver a la app (estaba en WhatsApp, en el mapa o con la pantalla
+    // apagada) se vuelve a armar el servicio si Android lo apagó y se manda la posición YA, sin
+    // esperar el latido: el servidor lo vuelve a contar como disponible en el momento.
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e !== 'active' || !vivo) return;
+      void iniciarUbicacionFondo({ titulo: tg.fondo.titulo, cuerpo: tg.fondo.cuerpo });
+      void (async () => {
+        const p =
+          (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ?? ultimaLectura.current;
+        if (!vivo || !p) return;
+        ultimaLectura.current = p;
+        await mandar(p, true);
+      })();
+    });
     return () => {
       vivo = false;
+      alVolver.remove();
       clearInterval(latido);
       vigilante.current?.remove();
       vigilante.current = null;
@@ -4494,6 +4549,19 @@ export function Inicio() {
   ) : null;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
+      {/* C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, grande, con el motivo y el botón. */}
+      {desconexionVisible ? (
+        <AvisoDesconectado
+          desconexion={desconexionVisible}
+          idioma={idioma}
+          cargando={cambiando}
+          alVolver={() => void alternar()}
+          alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
+        />
+      ) : null}
+      {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
+        <AvisoWebSegundoPlano idioma={idioma} />
+      ) : null}
       {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
       <TarjetaGerenteInicio
         datos={miGerente}

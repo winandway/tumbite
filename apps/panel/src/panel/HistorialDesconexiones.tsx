@@ -35,7 +35,7 @@ const T = {
     app: 'App',
     sinVersion: 'versión desconocida',
     motivos: {
-      sin_senal: 'Sin ubicación por más de 10 minutos',
+      sin_senal: 'Sin recibir su ubicación',
       ofertas_sin_respuesta: 'No respondió 3 ofertas seguidas',
       conductor: 'Se desconectó por su cuenta',
       equipo: 'Lo desconectó el equipo',
@@ -63,7 +63,7 @@ const T = {
     app: 'App',
     sinVersion: 'unknown version',
     motivos: {
-      sin_senal: 'No location for more than 10 minutes',
+      sin_senal: 'Location not received',
       ofertas_sin_respuesta: 'Didn’t answer 3 requests in a row',
       conductor: 'Went offline themselves',
       equipo: 'Taken offline by the team',
