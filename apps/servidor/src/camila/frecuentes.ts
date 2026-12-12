@@ -56,6 +56,9 @@ const COMERCIO = new RegExp(
 const USAR_APP =
   /\b(como|donde|link|enlace)\b.{0,25}\b(descargo|descargar|bajo|bajar|instalo|instalar|consigo)\b.{0,15}\b(app|aplicacion|divoox)\b|\bcomo (me registro|me inscribo|creo (mi|una) cuenta|entro a la (app|aplicacion|plicasion))\b|\b(how do i|how to) (download|install|sign up|create an account)\b/;
 
+const PARA_TRABAJAR =
+  /\b(trabajar|repartidor\w*|conductor\w*|chofer|motorizado|driver|motodriver|autodriver|courier)\b/;
+
 const SIN_CARRERAS =
   /\bno (me |nos )?(llega|llegan|entra|entran|cae|caen|sale|salen|suena|han llegado|ha llegado)\w*\b.{0,30}\b(pedidos?|carreras?|carreritas?|viajes?|solicitud(es)?|servicios?|notificacion(es)?|ofertas?|nada)\b|\b(pedidos?|carreras?|carreritas?|solicitud(es)?|notificacion(es)?)\b.{0,25}\bno (me )?(llega|llegan|suena|suenan)\b|\b(no suena nada|no (me )?llegan (pedidos|carreras|viajes)|no (trips|rides|offers))\b/;
 
@@ -77,6 +80,8 @@ export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | 
   if (CAMION.test(t) && CAMION_TRABAJA.test(t)) return 'camion';
   if (PEDIR_VIAJE.test(t)) return 'pedir_viaje';
   if (QUIERE_TRABAJAR.test(t)) return 'trabajar';
+  // C-CAMILA-SOY: «cómo descargo la app para trabajar de repartidor» es Driver, no la de clientes.
+  if (USAR_APP.test(t) && PARA_TRABAJAR.test(t)) return 'trabajar';
   if (USAR_APP.test(t) && quien.papel !== 'conductor') return 'usar_app';
   return null;
 }

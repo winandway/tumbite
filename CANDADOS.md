@@ -8207,6 +8207,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - Sin la regla del 80 %, fallan 2.
   - Sin la marca indispensable de la confirmación, falla 1.
   - En producción: `/datos/salud` → `correo.hoy`; y en el panel, `GET /datos/admin/correo/cuentas`.
+- **Arreglo del 12 dic:** al juntar esta rama con la de Camila, el reloj de Camila mandaba su «Nueva respuesta» sin la marca de indispensable, y se contaba como «nueva respuesta». Con el día sobre el 80 %, la respuesta habría esperado a mañana. Ahora va marcada. La prueba «toda respuesta a un ticket sale como indispensable» revisa cada envío con «Nueva respuesta» de todo el servidor; se comprobó en rojo quitando la marca.
 - **Qué NO tocar:**
   - No marcar como indispensable un correo informativo: eso vuelve a dejar sin cupo a la confirmación.
   - Un correo nuevo que la persona necesita para entrar o proteger su cuenta lleva `prioridad: 'indispensable'` con su `tipo`, y se agrega a la lista de la prueba.
@@ -11065,6 +11066,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
   - Informe: `docs/PREGUNTAS-FRECUENTES-SOPORTE.md`.
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/ticketsCamila.test.ts` (rojo comprobado el 11 dic sin la llamada en `crearTicket`: 4 pruebas; y sin la regla de dinero: 2). `ticketCuenta.test.ts` y `tono.test.ts` cambiaron a propósito: la lista de espera queda «respondido» (nunca «cerrado»: cerrar sigue siendo de Soporte), y los enlaces de instalar sí van dentro del texto.
 - **Qué NO tocar.** Camila no contesta dinero, seguridad, reclamos ni cuentas trabadas. El texto de la respuesta sale del código, nunca del modelo. Sin permiso de IA no sale nada al proveedor. Si una app entra al App Store, se cambia SOLO en `enlacesApps.ts` y su prueba. Ningún enlace nuevo sin comprobarlo con 200.
+- **C-CAMILA-SOY (12 dic 2026, prueba en vivo):** un repartidor sin cuenta eligió «Soy: Repartidor» en el formulario de Soporte y preguntó cómo descargar la app para trabajar en su iPhone. Camila le mandó la app de clientes con el enlace de Google Play. Había dos causas. Sin cuenta, lo elegido en «Soy…» no contaba para el tema. Y el celular salía del navegador aunque la persona nombrara otro. Ahora pasa esto:
+  - La cuenta manda; sin cuenta (o con una del equipo), cuenta lo elegido en «Soy…».
+  - «Cómo descargo la app para trabajar de repartidor» es Driver en todos los canales.
+  - El celular que nombra el mensaje gana sobre el del navegador; si nombra los dos, se le dan los dos enlaces.
+  - Pruebas «C-CAMILA-SOY» en `camila/ticketsCamila.test.ts`, comprobadas en rojo quitando el arreglo.
 
 ## C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
 

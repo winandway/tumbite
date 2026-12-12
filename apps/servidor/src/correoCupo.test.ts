@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { enviarCorreo, enviarCorreosAplazados, usarTransporteCorreo } from './correo';
@@ -203,6 +203,29 @@ describe('C-CORREO-CUPO: quién gasta el cupo y qué sale cuando va alto', () =>
     }
     const emergencia = readFileSync(join(__dirname, 'avisos.ts'), 'utf8');
     expect(emergencia).toMatch(/EMERGENCIA en un viaje[\s\S]{0,200}prioridad: 'indispensable'/);
+  });
+
+  it('toda respuesta a un ticket sale como indispensable, también la del reloj de Camila', () => {
+    // Pasó el 12 dic: el reloj de Camila mandaba «Nueva respuesta» sin marca y, con el día sobre el
+    // 80 %, su respuesta habría esperado a mañana. Se revisa cada envío de todo el servidor.
+    const archivos = (readdirSync(__dirname, { recursive: true }) as string[]).filter(
+      (f) => f.endsWith('.ts') && !f.endsWith('.test.ts'),
+    );
+    let revisados = 0;
+    for (const archivo of archivos) {
+      const partes = readFileSync(join(__dirname, archivo), 'utf8').split(
+        /(?:enviar|entregar)Correo\(/,
+      );
+      for (const envio of partes.slice(1)) {
+        const llamada = envio.slice(0, envio.indexOf('});') + 1 || 900);
+        if (!llamada.includes('Nueva respuesta')) continue;
+        revisados++;
+        expect(llamada, `${archivo}: ${llamada.slice(0, 160)}`).toContain(
+          "prioridad: 'indispensable'",
+        );
+      }
+    }
+    expect(revisados).toBeGreaterThanOrEqual(3);
   });
 });
 
