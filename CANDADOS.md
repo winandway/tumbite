@@ -11266,3 +11266,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Docs y ayuda.** Guías públicas (cliente en «Para pedir», conductor en «Para conductores») en `apps/panel/src/sitio/docs/aguinaldo.ts`, con su prueba `aguinaldo.test.ts`; ayuda interna «?» `divoox-aguinaldo` en `apps/servidor/src/ayudaInterna/guias.ts`. Capturas reales: `node scripts/recorrido/capturas-aguinaldo.mjs` (español en El Vigía, inglés en Novi).
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/fundador.test.ts apps/panel/src/sitio/docs/aguinaldo.test.ts`.
 - **Qué NO tocar.** Nunca acreditar nada por la carrera invitada (ni `usos_cupon_divoox`, ni libro, ni saldo). Nunca marcar la oferta. No crear ruta para salirse. No ofrecer ni llamar a un no apuntado. Los puntos de aquí no son los puntos en dólares de `puntos.ts`.
+
+## C-GRUPO-SOPORTE-ZONA (11 dic 2026, orden de Richard por Gerencia) — todos los países
+
+- Qué se pidió: el grupo de WhatsApp de soporte de Valencia (lo creó Oriana, Gerente de Operaciones) en la cuenta de cada persona de la zona, con su nombre propio, «Únete para recibir ayuda y novedades» y el botón «Unirme al grupo de WhatsApp», en español e inglés. Configurable por zona desde el panel, nunca escrito en el código, para repetirlo en Maracay, Guayana y El Vigía.
+- Qué se hizo: la tabla `zona_grupo_whatsapp` ganó `nombre` y `nombre_en` (en COLUMNAS). La ficha de la zona del superadmin tiene las dos casillas de nombre. `/datos/cuentas/grupo-zona` devuelve `grupoNombre` y `grupoNombreEn`. La pieza `textosDelGrupo` (packages/movil) arma la tarjeta: con nombre usa el nombre, la invitación y el botón; sin nombre sigue la bienvenida de siempre con la ciudad.
+- Lo que NO se toca: cuando el Gerente cambia el enlace desde «Datos para mi equipo», el nombre se queda (la sentencia guarda el nombre viejo si no llega uno). Nunca se publica el número de nadie: solo el enlace del grupo. El enlace se guarda sin lo que va después de «?».
+- Las apps ya instaladas muestran el grupo hoy con los textos de siempre («Grupo de tu zona»), porque el enlace sale del servidor; el nombre propio llega con la próxima versión de cada app.
+- Cómo comprobar: `apps/servidor/src/grupoZona.test.ts` y `packages/movil/src/GrupoZona.test.ts` (fallan sin el cambio: probado el 11 dic).
