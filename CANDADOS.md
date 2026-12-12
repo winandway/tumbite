@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-LETRERO-BONO-POR-ZONA · el letrero «Bono pendiente: falta confirmar su celular» sale solo si la regla de la ciudad del cliente está encendida, y con el monto de esa regla (12 dic 2026, Gerencia) — todos los países · servidor
+
+- **Qué pasó:** en la lista de Clientes y en la ficha, clientes de El Vigía veían «Bono de 5 USD pendiente: falta confirmar su celular», aunque la regla de bienvenida de esa ciudad está apagada desde el 11 dic y hoy solo Valencia y Maracay regalan, y son 2 dólares.
+- **Causa real:** `bonosDeClientes` (`apps/servidor/src/clientesNuevos.ts`) daba por buena la ciudad con solo EXISTIR su regla (aunque estuviera apagada), y siempre decía el monto del regalo general, no el de la regla de la ciudad.
+- **Qué se hizo:** la regla de la ciudad cuenta solo si está encendida; el monto que se dice es el de esa regla (si no hay, el del regalo de todas las cuentas, cuando está activo). La misma pieza sirve a la lista y a la ficha. La tarjeta del regalo en las apps y Camila no tienen este fallo (se revisaron).
+- **Cómo comprobar:** `apps/servidor/src/rutas/bonoFaltaCelular.test.ts`, prueba C-LETRERO-BONO-POR-ZONA (en rojo sin el cambio).
+- **No tocar:** nunca prometer en pantalla un regalo cuya regla está apagada, ni un monto que no sea el de la regla que lo daría.
+
 ## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
 
 - **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.

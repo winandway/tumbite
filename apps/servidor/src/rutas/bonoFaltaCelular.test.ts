@@ -132,4 +132,50 @@ describe('C-BONO-FALTA-CELULAR', () => {
     expect(cliente.estado).toBe(403);
     expect(sms).toHaveLength(0);
   });
+
+  it('C-LETRERO-BONO-POR-ZONA: con la regla de su ciudad apagada no se promete nada; encendida, se dice el monto de ESA regla', async () => {
+    const { bonosDeClientes } = await import('../clientesNuevos');
+    const m = mundo(TWILIO);
+    // El regalo de todas las cuentas está apagado (como en producción): solo manda la regla de la ciudad.
+    const z = await m.DB.prepare('SELECT id FROM zonas LIMIT 1').first<{ id: string }>();
+    const zona = z!.id;
+    await m.DB.prepare(
+      `INSERT OR REPLACE INTO saldo_reglas_regalo (id, tipo, zona_id, monto, moneda, vigencia_dias, encendida,
+                                                   presupuesto, tope_diario)
+       VALUES (?, 'bienvenida', ?, 200, 'USD', 30, 0, 100000, 100000)`,
+    )
+      .bind(`bienvenida:${zona}`, zona)
+      .run();
+    const fila = {
+      id: 'c-ejemplo',
+      creado: null,
+      zona,
+      telefono: '+13055551234',
+      telefono_canonico: null,
+      verificado: 0,
+      en_espera: 0,
+      regalo_fecha: null,
+      regalo_monto: null,
+      regalo_moneda: null,
+    };
+    // Apagada: ningún letrero de «bono pendiente».
+    expect((await bonosDeClientes(m.DB, [fila])).get('c-ejemplo')).toEqual({
+      estado: 'sin_derecho',
+      motivo: 'regalo_apagado',
+    });
+    // Encendida: pendiente, con los 2 dólares de esa regla (no los 5 del regalo general).
+    await m.DB.prepare('UPDATE saldo_reglas_regalo SET encendida = 1 WHERE zona_id = ?')
+      .bind(zona)
+      .run();
+    expect((await bonosDeClientes(m.DB, [fila])).get('c-ejemplo')).toEqual({
+      estado: 'pendiente',
+      motivo: 'falta_celular',
+      monto: 200,
+      moneda: 'USD',
+    });
+    // Un cliente de otra ciudad, sin regla: tampoco se le promete.
+    expect(
+      (await bonosDeClientes(m.DB, [{ ...fila, id: 'c-otro', zona: null }])).get('c-otro'),
+    ).toMatchObject({ estado: 'sin_derecho' });
+  });
 });

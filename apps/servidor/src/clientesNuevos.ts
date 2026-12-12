@@ -283,7 +283,9 @@ export async function bonosDeClientes(
     (todas?.results?.[0] as { gastado?: number } | undefined)?.gastado ?? 0,
   );
   const todasCabe = cfg.activo && gastadoTodas + cfg.monto <= cfg.presupuesto;
-  const ciudadCabe = new Map<string, boolean>();
+  // C-LETRERO-BONO-POR-ZONA (12 dic 2026): la regla de la ciudad cuenta solo si está ENCENDIDA, y el
+  // monto que se promete es el de ESA regla. Una regla apagada (El Vigía desde el 11 dic) no promete nada.
+  const ciudadEncendida = new Map<string, number>();
   for (const r of reglasCiudad)
     for (const f of (r?.results ?? []) as {
       zona_id: string;
@@ -294,12 +296,7 @@ export async function bonosDeClientes(
       gastado: number;
       dia: number;
     }[])
-      ciudadCabe.set(
-        f.zona_id,
-        Number(f.encendida) === 1 &&
-          Number(f.gastado) + Number(f.monto) <= Number(f.presupuesto) &&
-          Number(f.dia) + Number(f.monto) <= Number(f.tope_diario ?? 0),
-      );
+      if (Number(f.encendida) === 1) ciudadEncendida.set(f.zona_id, Number(f.monto));
   // Los confirmados sin regalo: ¿su celular ya lo recibió en otra cuenta? (uno por número)
   const sinRegalo = lista.filter((f) => !f.regalo_fecha && f.verificado);
   const huellas = new Map<string, string>();
@@ -332,21 +329,23 @@ export async function bonosDeClientes(
     // C-FIN-BONO-12DIC: desde el corte (o con el plazo vencido) ya no le llega, y así se dice.
     const fin = motivoFinBono(f.creado, corte);
     if (fin) return { estado: 'sin_derecho', motivo: fin };
-    const hayCiudad = !!f.zona && ciudadCabe.has(f.zona);
-    if (!cfg.activo && !hayCiudad) return { estado: 'sin_derecho', motivo: 'regalo_apagado' };
+    const deCiudad = f.zona ? ciudadEncendida.get(f.zona) : undefined;
+    if (!cfg.activo && deCiudad === undefined)
+      return { estado: 'sin_derecho', motivo: 'regalo_apagado' };
+    // El monto real: el de la regla encendida de su ciudad; si no hay, el de todas las cuentas.
+    const monto = deCiudad ?? cfg.monto;
     if (!f.verificado)
-      return { estado: 'pendiente', motivo: 'falta_celular', monto: cfg.monto, moneda: 'USD' };
+      return { estado: 'pendiente', motivo: 'falta_celular', monto, moneda: 'USD' };
     if (usados.has(f.id))
-      return { estado: 'sin_derecho', motivo: 'celular_ya_usado', monto: cfg.monto, moneda: 'USD' };
+      return { estado: 'sin_derecho', motivo: 'celular_ya_usado', monto, moneda: 'USD' };
     // C-REGALO-EN-ESPERA: el tope del día de su ciudad estaba lleno; el reloj se lo da apenas quepa.
     if (Number(f.en_espera) === 1)
-      return { estado: 'pendiente', motivo: 'en_espera', monto: cfg.monto, moneda: 'USD' };
+      return { estado: 'pendiente', motivo: 'en_espera', monto, moneda: 'USD' };
     // El reloj entrega el de todas las cuentas cada minuto mientras quede presupuesto.
-    if (todasCabe)
-      return { estado: 'pendiente', motivo: 'en_camino', monto: cfg.monto, moneda: 'USD' };
+    if (todasCabe) return { estado: 'pendiente', motivo: 'en_camino', monto, moneda: 'USD' };
     // Confirmado y sin regalo, sin presupuesto para todas: el de su ciudad ya no alcanzó (tope de 24
     // horas o presupuesto) cuando confirmó. No llega solo.
-    return { estado: 'pendiente', motivo: 'tope_ciudad', monto: cfg.monto, moneda: 'USD' };
+    return { estado: 'pendiente', motivo: 'tope_ciudad', monto, moneda: 'USD' };
   };
 
   return new Map(lista.map((f) => [f.id, bonoDe(f)]));
