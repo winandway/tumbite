@@ -74,7 +74,24 @@ export type LecturaDoc = {
   vence: string | null;
   vencido: boolean;
   confianza: number | null;
+  /**
+   * C-SIN-LECTURA-CON-MOTIVO: en una foto sin lectura, por qué (para decirlo en la ficha en vez de
+   * «sin lectura automática»): `aviso_anterior`, `sin_permiso`, `tope_dia` o `proveedor`.
+   */
+  motivo?: MotivoFicha;
 };
+
+export type MotivoFicha = 'aviso_anterior' | 'sin_permiso' | 'tope_dia' | 'proveedor';
+
+/** El motivo guardado de la foto, agrupado en lo que el equipo necesita leer. Pura. */
+export function motivoParaFicha(guardado: string | null | undefined): MotivoFicha | null {
+  const m = String(guardado ?? '');
+  if (m === 'aviso_anterior' || m === 'sin_permiso' || m === 'tope_dia') return m;
+  // Lo demás que es un fallo de la lectura (tiempo, red, error del proveedor, respuesta cortada…).
+  if (['sin_llave', 'intentos', 'tiempo', 'red', 'cortada', 'json', 'forma'].includes(m))
+    return 'proveedor';
+  return m.startsWith('proveedor_') ? 'proveedor' : null;
+}
 
 export type DocKyc = {
   clave: ClaveDoc;
@@ -421,7 +438,9 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     // C-VENCIDO-POR-FECHA: un «vencido» que contradice su propia fecha se corrige al mostrarlo, y el
     // color que solo venía de ese error se vuelve a calcular.
     const l = lecturaGuardadaConFecha(cruda as Record<string, unknown> | null) as typeof cruda;
+    const motivo = (f.ia_color || 'sin_ia') === 'sin_ia' ? motivoParaFicha(f.ia_motivo) : null;
     return {
+      ...(motivo ? { motivo } : {}),
       color: colorGuardadoConFecha(
         paso,
         f.ia_color || 'sin_ia',

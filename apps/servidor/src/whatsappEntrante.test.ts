@@ -5,6 +5,8 @@ import { FOTO_PRUEBA, mundo } from './pruebas/ayuda';
 import { createHash } from 'node:crypto';
 import type { Env } from './env';
 import { correrRezagados } from './rezagados';
+import { retomarCasosDeCamila } from './camila/retomarCasos';
+import { NO_ENTENDI } from './camila/identidad';
 import { ENLACES_RICHARD, enlacesPedidos } from './camila/enlacesRichard';
 import { RUTAS_CORTAS_ADMIN, llevaABaseAdmin } from '@tumbite/compartido';
 import {
@@ -127,7 +129,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(salidas).toHaveLength(0);
   });
 
-  it('BANDEJA: el mensaje entra al hilo del conductor con canal WhatsApp; sin permiso de IA queda para el equipo con un aviso fijo', async () => {
+  it('BANDEJA: el mensaje entra al hilo del conductor con canal WhatsApp; sin permiso de IA, Camila contesta sin IA (C-CAMILA-CONTESTA-TODO)', async () => {
     const s = await escenario();
     const salidas = simularMeta();
     const r = await s.entra([
@@ -136,8 +138,11 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(r.status).toBe(200);
     const h = await s.hilo();
     expect(h[0]).toEqual({ autor: 'persona', canal: 'whatsapp', texto: '¿Cómo envío mi moto?' });
-    expect(await s.contar("camila_casos WHERE estado = 'abierto'")).toBe(1);
-    // El aviso fijo sale por WhatsApp como mensaje de sesión (sin plantilla) y sin la palabra prohibida.
+    // Ya no se pasa al equipo a la primera: Camila contesta (o pide que se lo cuente de otra forma).
+    expect(await s.contar("camila_casos WHERE estado = 'abierto'")).toBe(0);
+    expect(h[1]?.autor).toBe('camila');
+    expect(h[1]?.texto).not.toMatch(/persona de nuestro equipo te responder/i);
+    // La respuesta sale por WhatsApp como mensaje de sesión (sin plantilla) y sin la palabra prohibida.
     expect(salidas).toHaveLength(1);
     expect(salidas[0]).toMatchObject({ para: '584121234567', tipo: 'text' });
     expect(salidas[0]!.texto).not.toMatch(/asistente virtual/i);
@@ -203,7 +208,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(await s.contar('camila_casos')).toBe(0);
   });
 
-  it('NÚMERO DESCONOCIDO: deja su caso sin cuenta y no se le responde con datos', async () => {
+  it('NÚMERO DESCONOCIDO: se le contesta sin IA y sin datos de ninguna cuenta', async () => {
     const s = await escenario();
     const salidas = simularMeta();
     await s.entra([{ id: 'wamid.x', type: 'text', text: { body: '¿Cuál es mi saldo?' } }], {
@@ -213,9 +218,9 @@ describe('C-WHATSAPP-ENTRANTE', () => {
       "SELECT id, usuario_id FROM camila_personas WHERE telefono = '+584149990000'",
     ).first<{ id: string; usuario_id: string | null }>();
     expect(p?.usuario_id).toBeNull();
-    expect(await s.contar(`camila_casos WHERE persona_id = '${p!.id}'`)).toBe(1);
+    // Camila le contesta sin IA, pero nunca con datos de una cuenta (no tiene ninguna).
     expect(salidas).toHaveLength(1);
-    expect(salidas[0]!.texto).not.toMatch(/Marina|saldo|\d/);
+    expect(salidas[0]!.texto).not.toMatch(/Marina|persona de nuestro equipo te responder/);
   });
 
   it('VENTANA: el equipo responde dentro de las 24 h; fuera, no sale y lo dice', async () => {
@@ -292,9 +297,9 @@ describe('C-WHATSAPP-ENTRANTE', () => {
   it('FALLOS: un mensaje que siempre falla se intenta como mucho 3 veces, queda en errores y sus intentos cuentan para el tope', async () => {
     const s = await escenario();
     simularMeta();
-    // Algo dentro falla siempre (abrir el caso para el equipo).
+    // Algo dentro falla siempre (guardar la respuesta de Camila).
     await s.m.DB.prepare(
-      "CREATE TRIGGER sin_casos BEFORE INSERT ON camila_casos BEGIN SELECT RAISE(ABORT, 'casos caídos'); END",
+      "CREATE TRIGGER sin_respuestas BEFORE INSERT ON camila_mensajes WHEN NEW.autor = 'camila' BEGIN SELECT RAISE(ABORT, 'respuestas caídas'); END",
     ).run();
     const msg = [{ id: 'wamid.malo', type: 'text', text: { body: 'Hola' } }];
     const estados: number[] = [];
@@ -309,7 +314,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     ).first<{ n: number }>();
     expect(Number(e?.n)).toBe(1);
     // Los intentos cuentan: con 28 más llega al tope (3 + 27 = 30) y el siguiente ya no entra.
-    await s.m.DB.prepare('DROP TRIGGER sin_casos').run();
+    await s.m.DB.prepare('DROP TRIGGER sin_respuestas').run();
     await s.entra(
       Array.from({ length: 28 }, (_, i) => ({
         id: `wamid.u${i}`,
@@ -549,5 +554,268 @@ describe('C-CAMILA-DOCUMENTOS', () => {
       { id: 'wamid.d9', type: 'image', image: { id: 'media-9', mime_type: 'image/jpeg' } },
     ]);
     expect(bajadas).toHaveLength(0);
+  });
+});
+
+/**
+ * C-CAMILA-CONTESTA-TODO, C-CAMILA-CIERRA-SOLA, C-CAMILA-AUDIO y C-CAMILA-RETOMA (12 dic 2026, Richard
+ * vía Gerencia). Pasó en producción: por WhatsApp, «MUY buenos días cuando yo necesite un servicio como
+ * puedo pedirlo» de un conductor sin permiso de IA recibió «Una persona de nuestro equipo te
+ * responderá», y la bandeja llegó a 29 casos de preguntas que Camila sabía contestar.
+ */
+describe('C-CAMILA-CONTESTA-TODO: por WhatsApp sin permiso de IA, Camila contesta lo que sabe sin proveedor', () => {
+  const PREGUNTA = 'MUY buenos días cuando yo necesite un servicio como puedo pedirlo';
+  /** Además de Meta, anota a quién más se llamó (el proveedor de IA no debe aparecer). */
+  function conLlamadas() {
+    const salidas = simularMeta();
+    const meta = globalThis.fetch;
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) => {
+      urls.push(String(u));
+      return meta(u, i);
+    });
+    return { salidas, alProveedor: () => urls.filter((u) => !u.includes('graph.facebook.com')) };
+  }
+  const casos = (s: Awaited<ReturnType<typeof escenario>>) =>
+    s.m.DB.prepare('SELECT motivo, estado, cerrado_por FROM camila_casos ORDER BY creado_en').all<{
+      motivo: string;
+      estado: string;
+      cerrado_por: string | null;
+    }>();
+
+  it('«¿cómo pido un servicio?» se contesta, no abre caso y nada sale al proveedor de IA', async () => {
+    const s = await escenario({ DEEPSEEK_API_KEY: 'llave-de-prueba' });
+    const { salidas, alProveedor } = conLlamadas();
+    await s.entra([{ id: 'wamid.p1', type: 'text', text: { body: PREGUNTA } }]);
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]!.texto).not.toMatch(/persona de nuestro equipo te responder/i);
+    expect(salidas[0]!.texto).toContain('/docs/ordering/ride-moto');
+    expect(salidas[0]!.texto).not.toContain(NO_ENTENDI.es.slice(0, 40));
+    expect((await casos(s)).results).toHaveLength(0);
+    expect(alProveedor()).toEqual([]);
+  });
+
+  it('lo de dinero sigue yendo al equipo, con su caso', async () => {
+    const s = await escenario();
+    const { salidas } = conLlamadas();
+    await s.entra([
+      {
+        id: 'wamid.d1',
+        type: 'text',
+        text: { body: 'Me cobraron dos veces el viaje y quiero mi reembolso' },
+      },
+    ]);
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]!.texto).toMatch(/persona de nuestro equipo/i);
+    expect((await casos(s)).results.map((c) => c.estado)).toEqual(['abierto']);
+  });
+
+  it('C-CAMILA-AUDIO: un audio recibe el pedido de escribirlo, una vez, sin caso', async () => {
+    const s = await escenario();
+    const { salidas } = conLlamadas();
+    await s.entra([
+      { id: 'wamid.a1', type: 'audio', audio: { id: 'm-1', mime_type: 'audio/ogg' } },
+    ]);
+    await s.entra([
+      { id: 'wamid.a2', type: 'audio', audio: { id: 'm-2', mime_type: 'audio/ogg' } },
+    ]);
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]!.texto).toMatch(/escribes tu pregunta/);
+    expect((await casos(s)).results).toHaveLength(0);
+  });
+
+  it('C-CAMILA-CIERRA-SOLA: el caso que se abrió porque no podía se cierra cuando contesta; el de dinero no', async () => {
+    const s = await escenario();
+    conLlamadas();
+    const persona = await s.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .first<{ id: string }>();
+    await s.m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) VALUES ('k-viejo', ?, 'pregunta vieja', 'sin_permiso_ia')",
+    )
+      .bind(persona!.id)
+      .run();
+    await s.entra([{ id: 'wamid.c1', type: 'text', text: { body: PREGUNTA } }]);
+    expect((await casos(s)).results).toEqual([
+      { motivo: 'sin_permiso_ia', estado: 'cerrado', cerrado_por: 'camila' },
+    ]);
+    // Un caso de dinero abierto no lo cierra una respuesta a otra cosa.
+    await s.m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) VALUES ('k-dinero', ?, 'cobro doble', 'dinero')",
+    )
+      .bind(persona!.id)
+      .run();
+    await s.entra([{ id: 'wamid.c2', type: 'text', text: { body: '¿Cómo pido un carro?' } }]);
+    const r = (await casos(s)).results;
+    expect(r.find((c) => c.motivo === 'dinero')?.estado).toBe('abierto');
+  });
+});
+
+const envDe = (s: Awaited<ReturnType<typeof escenario>>) =>
+  ({ ...s.m.extra, DB: s.m.DB }) as unknown as Env;
+
+describe('C-CAMILA-RETOMA: la pasada sobre los casos viejos', () => {
+  async function conCasoViejo(o: { horas: number; equipoRespondio?: boolean }) {
+    const s = await escenario();
+    const salidas = simularMeta();
+    const p = await s.m.DB.prepare(
+      "UPDATE camila_personas SET canal_ultimo = 'whatsapp', telefono = '+584121234567' WHERE usuario_id = ? RETURNING id",
+    )
+      .bind(s.rep.id)
+      .first<{ id: string }>();
+    const hace = (min: number) => `datetime('now', '-${o.horas * 60 - min} minutes')`;
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES
+          ('m1', ?1, 'whatsapp', 'persona', 'MUY buenos días cuando yo necesite un servicio como puedo pedirlo', ${hace(0)}),
+          ('m2', ?1, 'whatsapp', 'camila', 'Recibimos tu mensaje. Una persona de nuestro equipo te responderá aquí mismo.', ${hace(1)}),
+          ('m3', ?1, 'whatsapp', 'persona', 'gracias', ${hace(2)})`,
+      ).bind(p!.id),
+      s.m.DB.prepare(
+        `INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k1', ?, 'pregunta', 'sin_permiso_ia', ${hace(1)})`,
+      ).bind(p!.id),
+      ...(o.equipoRespondio
+        ? [
+            s.m.DB.prepare(
+              `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('m4', ?, 'whatsapp', 'equipo', 'Hola, te ayudo', ${hace(3)})`,
+            ).bind(p!.id),
+          ]
+        : []),
+    ]);
+    const estado = async () =>
+      (
+        await s.m.DB.prepare("SELECT estado FROM camila_casos WHERE id = 'k1'").first<{
+          estado: string;
+        }>()
+      )?.estado;
+    return { s, salidas, estado };
+  }
+
+  it('dentro de la ventana: contesta UNA vez la pregunta y cierra el caso', async () => {
+    const { s, salidas, estado } = await conCasoViejo({ horas: 3 });
+    const r = await retomarCasosDeCamila(envDe(s), s.m.DB);
+    expect(r).toMatchObject({ revisados: 1, contestados: 1 });
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]!.texto).toContain('/docs/ordering/ride-moto');
+    expect(salidas[0]!.texto).not.toMatch(/persona de nuestro equipo/i);
+    expect(await estado()).toBe('cerrado');
+    // La segunda vuelta no repite nada.
+    await retomarCasosDeCamila(envDe(s), s.m.DB);
+    expect(salidas).toHaveLength(1);
+  });
+
+  it('fuera de las 24 horas de WhatsApp no se manda nada y el caso sigue', async () => {
+    const { s, salidas, estado } = await conCasoViejo({ horas: 30 });
+    expect((await retomarCasosDeCamila(envDe(s), s.m.DB)).contestados).toBe(0);
+    expect(salidas).toHaveLength(0);
+    expect(await estado()).toBe('abierto');
+  });
+
+  it('lo ya resuelto se cierra sin mandar nada, aunque esté fuera de la ventana', async () => {
+    // El equipo contestó y la persona solo dijo «gracias».
+    const a = await conCasoViejo({ horas: 30, equipoRespondio: true });
+    const p = await a.s.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(a.s.rep.id)
+      .first<{ id: string }>();
+    await a.s.m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('m5', ?, 'whatsapp', 'persona', 'Gracias', datetime('now', '-29 hours'))",
+    )
+      .bind(p!.id)
+      .run();
+    expect(await retomarCasosDeCamila(envDe(a.s), a.s.m.DB)).toMatchObject({ resueltos: 1 });
+    expect(a.salidas).toHaveLength(0);
+    expect(await a.estado()).toBe('cerrado');
+  });
+
+  it('un caso sin ninguna pregunta (respuesta automática de otro negocio) se cierra; un «hola» suelto no', async () => {
+    for (const [texto, queda] of [
+      ['Gracias por comunicarte con Ejemplo Limpieza. ¿Cómo podemos ayudarte?', 'cerrado'],
+      ['Hola', 'abierto'],
+    ] as const) {
+      const s = await escenario();
+      const salidas = simularMeta();
+      const p = await s.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+        .bind(s.rep.id)
+        .first<{ id: string }>();
+      await s.m.DB.batch([
+        s.m.DB.prepare(
+          "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('m1', ?, 'whatsapp', 'persona', ?, datetime('now', '-40 hours'))",
+        ).bind(p!.id, texto),
+        s.m.DB.prepare(
+          "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k1', ?, 'x', 'sin_permiso_ia', datetime('now', '-40 hours'))",
+        ).bind(p!.id),
+      ]);
+      await retomarCasosDeCamila(envDe(s), s.m.DB);
+      const k = await s.m.DB.prepare(
+        "SELECT estado, cerrado_por FROM camila_casos WHERE id = 'k1'",
+      ).first<{ estado: string; cerrado_por: string | null }>();
+      expect(k?.estado, texto).toBe(queda);
+      // El del contestador queda anotado como tal, para que el equipo lo vea.
+      expect(k?.cerrado_por, texto).toBe(queda === 'cerrado' ? 'respuesta_automatica' : null);
+      expect(salidas).toHaveLength(0);
+    }
+  });
+
+  it('si una persona del equipo ya le escribió, Camila no se mete', async () => {
+    const { s, salidas, estado } = await conCasoViejo({ horas: 3, equipoRespondio: true });
+    expect((await retomarCasosDeCamila(envDe(s), s.m.DB)).contestados).toBe(0);
+    expect(salidas).toHaveLength(0);
+    expect(await estado()).toBe('abierto');
+  });
+});
+
+/**
+ * C-CAMILA-AUTOMATICO-CIERRA (12 dic 2026, Richard: «Camila debe saber que ese WhatsApp envió un mensaje
+ * automático… lo lee y lo cierra»). Pasó en producción: al llegar el código de verificación, el
+ * contestador del negocio de la persona («Gracias por comunicarte con…») dejaba un caso «Esperando
+ * soporte» que nadie tenía que contestar.
+ */
+describe('C-CAMILA-AUTOMATICO-CIERRA: el contestador de un negocio cierra su caso sin respuesta', () => {
+  async function conCaso(primero: string) {
+    const s = await escenario();
+    const salidas = simularMeta();
+    const p = await s.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .first<{ id: string }>();
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('m0', ?, 'whatsapp', 'persona', ?, datetime('now', '-2 minutes'))",
+      ).bind(p!.id, primero),
+      s.m.DB.prepare(
+        "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k1', ?, 'x', 'sin_permiso_ia', datetime('now', '-2 minutes'))",
+      ).bind(p!.id),
+    ]);
+    const caso = () =>
+      s.m.DB.prepare("SELECT estado, cerrado_por FROM camila_casos WHERE id = 'k1'").first<{
+        estado: string;
+        cerrado_por: string | null;
+      }>();
+    return { s, salidas, caso };
+  }
+  const CONTESTADOR =
+    'Gracias por comunicarte con Ejemplo Repuestos. ¿Cómo podemos ayudarte? Horario de lunes a sábado.';
+
+  it('llega el contestador: el caso se cierra como «respuesta automática» y no se le contesta', async () => {
+    const { s, salidas, caso } = await conCaso('Mi código Divoox: 00000');
+    await s.entra([{ id: 'wamid.a1', type: 'text', text: { body: CONTESTADOR } }]);
+    expect(await caso()).toEqual({ estado: 'cerrado', cerrado_por: 'respuesta_automatica' });
+    expect(salidas).toHaveLength(0);
+  });
+
+  it('si la persona había preguntado algo propio, el contestador NO cierra su caso', async () => {
+    const { s, salidas, caso } = await conCaso('¿Por qué no me deja recargar mi saldo?');
+    await s.entra([{ id: 'wamid.a2', type: 'text', text: { body: CONTESTADOR } }]);
+    expect(await caso()).toEqual({ estado: 'abierto', cerrado_por: null });
+    expect(salidas).toHaveLength(0);
+  });
+
+  it('después del contestador, lo que escribe la persona se atiende como siempre', async () => {
+    const { s, salidas } = await conCaso('Mi código Divoox: 00000');
+    await s.entra([{ id: 'wamid.a3', type: 'text', text: { body: CONTESTADOR } }]);
+    expect(salidas).toHaveLength(0);
+    await s.entra([
+      { id: 'wamid.a4', type: 'text', text: { body: '¿Cómo hago para trabajar con mi moto?' } },
+    ]);
+    expect(salidas).toHaveLength(1);
   });
 });

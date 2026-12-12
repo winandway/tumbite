@@ -1,3 +1,4 @@
+import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
@@ -69,6 +70,7 @@ import {
   comprobarCodigo,
   mandarCodigo,
   puertaTelefono,
+  codigosEnCola,
   respaldosPendientes,
   telefonoPorVerificar,
 } from '../telefonoVuelta';
@@ -89,10 +91,14 @@ import {
   anotarTareas,
   correrTareas,
   esPrimeraDeLaHora,
-  esPrimeraDeLaMediaHora,
   esPrimeraDelDia,
+  TIEMPO_PERIODICAS_MS,
+  leerMarcasPeriodicas,
+  lePeriodicaToca,
+  marcarPeriodica,
   relojEnPausa,
   tomarMinuto,
+  turnoDe,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -3722,13 +3728,30 @@ export async function correrRelojUnaVez(
   if (!marcadas) return { ok: true as const, yaHecho: true as const, ventana };
   // La vuelta anterior: la más nueva de las marcadas que sea más vieja que esta.
   const anterior = marcadas.find((v) => v.ventana < ventana)?.ventana;
+  // La primera vuelta de la hora deja el latido en tareas_programadas y hace la limpieza diaria.
   const deLaHora = esPrimeraDeLaHora(ventana, anterior);
-  // Las limpiezas que pueden esperar (cada: 'hora') corren solo en la primera vuelta de la hora; las
-  // de cada media hora (cada: 'media_hora'), en la primera de cada media hora.
-  const deLaMediaHora = esPrimeraDeLaMediaHora(ventana, anterior);
-  const tareas = (prueba?.tareas ?? TAREAS_RELOJ).filter((t) =>
-    t.cada === 'hora' ? deLaHora : t.cada === 'media_hora' ? deLaMediaHora : true,
-  );
+  // C-RELOJ-HORARIAS: las de cada minuto siempre; después, con tiempo contado, las periódicas
+  // que no corrieron en su turno (hora o media hora). Lo que no cabe queda para la vuelta siguiente.
+  const inicio = Date.now();
+  const lista = prueba?.tareas ?? TAREAS_RELOJ;
+  const marcas = await leerMarcasPeriodicas(db, tarea);
+  const periodicas = lista
+    .filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } => Boolean(t.cada))
+    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)));
+  const tareas: TareaReloj[] = [
+    ...lista.filter((t) => !t.cada),
+    ...periodicas.map((t) => {
+      const turno = turnoDe(t.cada, ventana);
+      return {
+        ...t,
+        correr: async (e: Env, d: D1Database) => {
+          if (Date.now() - inicio > TIEMPO_PERIODICAS_MS) return { aplazada: true };
+          await marcarPeriodica(db, tarea, t.nombre, turno);
+          return t.correr(e, d);
+        },
+      };
+    }),
+  ];
   let resultado: Awaited<ReturnType<typeof correrReloj>>;
   try {
     // C-RELOJ-AISLADO: cada tarea con su propio manejo de errores; esto ya no lanza por una tarea.
@@ -3921,6 +3944,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await camilaTicketsAtrasados(env, db);
     },
   },
+  // C-CAMILA-RETOMA: los casos que Camila pasó al equipo solo porque no podía contestar se miran UNA
+  // vez con lo que sabe hoy; si los contesta, se cierran (de a 10 por hora, WhatsApp dentro de 24 h).
+  {
+    nombre: 'camila_retoma_casos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_RETOMA,
+    correr: async (env, db) => {
+      await retomarCasosDeCamila(env, db);
+    },
+  },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
   {
     nombre: 'bienvenidas_pendientes',
@@ -3995,10 +4029,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   {
     nombre: 'valencia_maracay_al_dia',
     critica: false,
-    escriturasEsperadas: 10,
+    escriturasEsperadas: 20,
     correr: async (_env, db) => {
-      const { repararValenciaMaracay } = await import('../reparacionValenciaMaracay');
+      const { repararValenciaMaracay, borrarCopiasDePanico } =
+        await import('../reparacionValenciaMaracay');
       await repararValenciaMaracay(db);
+      // C-PANICO-SIN-COPIA: las copias que quedaron en otras zonas, una sola vez.
+      await borrarCopiasDePanico(db);
     },
   },
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de
@@ -4130,6 +4167,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-WHATSAPP-ENTREGA: los códigos por WhatsApp sin «delivered» a los 30 segundos salen por SMS.
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
+  // C-CODIGOS-COLA: el código de las cuentas nuevas que se registraron con el tope del día lleno.
+  // Lee por índice; escribe solo cuando hay a quién mandar y cupo.
+  { nombre: 'codigos_cola', critica: false, correr: (env, db) => codigosEnCola(env, db) },
   // C-CODIGO-LLEGA: la tanda lenta del enlace «confirma tu celular». Sin tanda corriendo, una lectura;
   // con tanda, como mucho `porMinuto` mensajes (de fábrica 5) y una fila por cada uno.
   {

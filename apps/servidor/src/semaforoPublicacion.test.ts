@@ -34,7 +34,14 @@ describe('semáforo de la publicación', () => {
       join(__dirname, '..', '..', '..', '.github', 'workflows', 'verify.yml'),
       'utf8',
     );
-    expect(verify).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}");
+    // C-VERIFY-CADA-SUBIDA (12 dic 2026): en main (y en la cola de integración) ni se cancela ni se
+    // comparte grupo: cada versión lleva su commit en el grupo y ninguna deja a otra esperando.
+    expect(verify).toContain(
+      "cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/cola/') }}",
+    );
+    expect(verify).toContain(
+      "group: verify-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/cola/')) && github.sha || github.ref }}",
+    );
     expect(verify).not.toMatch(/cancel-in-progress: true/);
   });
 

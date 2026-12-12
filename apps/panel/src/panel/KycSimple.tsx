@@ -97,6 +97,8 @@ export type DocKyc = {
     numero: string | null;
     vence: string | null;
     vencido: boolean;
+    /** C-SIN-LECTURA-CON-MOTIVO: por qué no tuvo lectura automática. */
+    motivo?: string;
     confianza: number | null;
   } | null;
   motivo: string;
@@ -344,6 +346,15 @@ export const T_KYC = {
       rojo: 'No cuadra',
       sin_ia: 'Sin lectura automática: decide mirando la foto',
     } as Record<string, string>,
+    // C-SIN-LECTURA-CON-MOTIVO: por qué esta foto no tuvo lectura automática.
+    sinLectura: {
+      aviso_anterior:
+        'Sin lectura: dio su permiso con el aviso anterior de la app. Se lee sola cuando acepte el aviso de hoy (al actualizar Driver o entrando por la web). Mientras tanto, decide mirando la foto',
+      sin_permiso:
+        'Sin lectura: no ha dado su permiso para la lectura automática. Decide mirando la foto',
+      tope_dia: 'Sin lectura: hoy se alcanzó el tope de lecturas. Decide mirando la foto',
+      proveedor: 'Sin lectura: la lectura automática falló en esta foto. Decide mirando la foto',
+    } as Record<string, string>,
     clases: {
       coincide: 'Es la misma persona del documento',
       no_coincide: 'No parece la misma persona del documento',
@@ -491,6 +502,15 @@ export const T_KYC = {
       amarillo: 'Unsure: look carefully',
       rojo: 'Does not match',
       sin_ia: 'No automatic reading: decide by looking at the photo',
+    } as Record<string, string>,
+    sinLectura: {
+      aviso_anterior:
+        'No reading: they gave permission with the app’s previous notice. It is read on its own once they accept today’s notice (by updating Driver or signing in on the web). Meanwhile, decide by looking at the photo',
+      sin_permiso:
+        'No reading: they have not given permission for automatic reading. Decide by looking at the photo',
+      tope_dia: 'No reading: today’s reading limit was reached. Decide by looking at the photo',
+      proveedor:
+        'No reading: automatic reading failed on this photo. Decide by looking at the photo',
     } as Record<string, string>,
     clases: {
       coincide: 'Same person as the ID',
@@ -1105,7 +1125,12 @@ function TarjetaDoc({
       ) : null}
       {d.ia ? (
         <div className="kyc-doc-ia" data-color={d.ia.color}>
-          <span className="suave">{t.ia}:</span> <strong>{palabra(t.colores, d.ia.color)}</strong>
+          <span className="suave">{t.ia}:</span>{' '}
+          <strong data-testid="kyc-doc-lectura">
+            {d.ia.motivo && d.ia.color === 'sin_ia'
+              ? palabra(t.sinLectura, d.ia.motivo)
+              : palabra(t.colores, d.ia.color)}
+          </strong>
           {d.ia.clase && new Map(Object.entries(t.clases)).has(d.ia.clase) ? (
             <span> · {palabra(t.clases, d.ia.clase)}</span>
           ) : null}
