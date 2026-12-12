@@ -114,7 +114,7 @@ import { perfilTienda } from './rutas/perfilTienda';
 import { socios } from './rutas/socios';
 import { catalogoFoto } from './rutas/catalogoFoto';
 import { verificacionConductor } from './rutas/verificacionConductor';
-import { saludVerificacionIa } from './verificacionIa';
+import { detalleVerificacionIa, saludVerificacionIa } from './verificacionIa';
 import { serviciosConectados } from './rutas/serviciosConectados';
 import { tasasReferencia } from './rutas/tasasReferencia';
 import { buscar } from './rutas/buscar';
@@ -856,6 +856,10 @@ app.get('/datos/salud', async (c) => {
           : {}),
         ...(piezas.saldo_clientes !== 'ok' && detalleSaldoClientes
           ? { saldo_clientes: detalleSaldoClientes }
+          : {}),
+        // C-SIN-LECTURA-CON-MOTIVO: cuántas fotos de las últimas 24 horas se leyeron y por qué no las demás.
+        ...(detalleVerificacionIa && Object.keys(detalleVerificacionIa.sinLectura24h).length
+          ? { verificacion_ia: detalleVerificacionIa }
           : {}),
         // C-SEMAFORO-ESPERA-DUENO: qué zonas esperan a su dueño y cuáles están rotas de verdad.
         ...(piezas.panicoZonas !== 'ok' && detallePanicoZonas

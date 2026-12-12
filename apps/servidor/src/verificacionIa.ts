@@ -132,8 +132,42 @@ async function llamarDeepSeek(env: Env, p: PedidoIa): Promise<RespuestaIa> {
     signal: AbortSignal.timeout(15_000),
     body: JSON.stringify(cuerpoIa(p)),
   });
-  if (!res.ok) throw new Error(`DeepSeek respondió ${res.status}`);
+  if (!res.ok) throw new FalloIa(`proveedor_${res.status}`, `DeepSeek respondió ${res.status}`);
   return leerRespuestaIa(await res.json());
+}
+
+/**
+ * C-SIN-LECTURA-CON-MOTIVO (12 dic 2026, Gerencia) — todos los países. Una foto que no pasó por la IA
+ * guarda POR QUÉ (`verificacion_fotos.ia_motivo`) y el canario lo cuenta. Antes quedaba muda: `ia_json`
+ * vacío no decía si fue el permiso, el tope, el tiempo de espera o el proveedor. Los motivos son códigos
+ * cortos, sin datos de la persona:
+ *  - `aviso_anterior`: dio el permiso con un texto del aviso que ya no es el de hoy (la app publicada
+ *    todavía muestra el anterior). Por C-AVISO-QUE-SE-VIO esa foto NO sale hacia el proveedor.
+ *  - `sin_permiso`: no contestó el aviso o dijo que no.
+ *  - `sin_llave`, `tope_dia`, `intentos`: sin llave del proveedor, tope de gasto del día, o las tres
+ *    llamadas de esa foto ya gastadas.
+ *  - `tiempo`, `proveedor_<código>`, `red`, `cortada`, `json`: el proveedor tardó, contestó un error, no
+ *    se llegó a él, cortó la respuesta o no devolvió JSON.
+ *  - `forma`: contestó, pero no con la forma pedida.
+ *  - `no_se_pide`: el país no pide esa foto; `a_mano`: la subió el equipo; `sin_foto`: no se pudo leer
+ *    la foto guardada.
+ */
+export class FalloIa extends Error {
+  constructor(
+    readonly motivo: string,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}
+
+/** El código del motivo de un fallo al llamar al modelo. Pura (lleva su prueba). */
+export function motivoDeFallo(e: unknown): string {
+  if (e instanceof FalloIa) return e.motivo;
+  const nombre = e instanceof Error ? e.name : '';
+  if (nombre === 'TimeoutError' || nombre === 'AbortError') return 'tiempo';
+  if (e instanceof SyntaxError) return 'json';
+  return 'red';
 }
 
 let llamada: LlamadaIa = llamarDeepSeek;
@@ -159,11 +193,16 @@ export async function gastoVerificacionHoy(db: D1Database) {
   };
 }
 
-/** Una llamada contada. null = no se pudo preguntar (sin llave, tope del día o fallo del modelo). */
-async function preguntar(env: Env, db: D1Database, p: PedidoIa): Promise<unknown> {
-  if (!env.DEEPSEEK_API_KEY) return null;
+type Contestado = { dato: unknown; motivo: string };
+
+/**
+ * Una llamada contada. `dato` null = no se pudo preguntar, y `motivo` dice por qué (sin llave, tope del
+ * día o el fallo del modelo): C-SIN-LECTURA-CON-MOTIVO.
+ */
+async function preguntar(env: Env, db: D1Database, p: PedidoIa): Promise<Contestado> {
+  if (!env.DEEPSEEK_API_KEY) return { dato: null, motivo: 'sin_llave' };
   const g = await gastoVerificacionHoy(db);
-  if (g.microdolares >= topeVerificacionMicro(env)) return null;
+  if (g.microdolares >= topeVerificacionMicro(env)) return { dato: null, motivo: 'tope_dia' };
   try {
     const r = await llamada(env, p);
     await db
@@ -173,8 +212,8 @@ async function preguntar(env: Env, db: D1Database, p: PedidoIa): Promise<unknown
       )
       .bind(hoy(), costoMicroVerificacion(r.entrada, r.salida))
       .run();
-    if (r.cortada) throw new Error('la respuesta llegó cortada (se pagó y no sirve)');
-    return JSON.parse(r.texto) as unknown;
+    if (r.cortada) throw new FalloIa('cortada', 'la respuesta llegó cortada (se pagó y no sirve)');
+    return { dato: JSON.parse(r.texto) as unknown, motivo: '' };
   } catch (e) {
     // Fallo del modelo: queda contado para el canario y la foto la mira una persona.
     console.error('verificación con IA: el modelo falló', e instanceof Error ? e.message : e);
@@ -185,7 +224,7 @@ async function preguntar(env: Env, db: D1Database, p: PedidoIa): Promise<unknown
       )
       .bind(hoy())
       .run();
-    return null;
+    return { dato: null, motivo: motivoDeFallo(e) };
   }
 }
 
@@ -281,23 +320,22 @@ export type ResultadoFoto = {
   lectura: LecturaFoto | null;
   /** Lo que se le dice a la persona al momento (vacío si todo bien o si no hubo IA). */
   aviso: string;
+  /** C-SIN-LECTURA-CON-MOTIVO: por qué no hubo lectura (vacío si la hubo). */
+  motivo: string;
 };
 
+/** La foto que no pasó por la IA, con su motivo. */
+export const fotoSinIa = (motivo: string): ResultadoFoto => ({
+  color: 'sin_ia',
+  clase: '',
+  confianza: null,
+  lectura: null,
+  aviso: '',
+  motivo,
+});
+
 /** La foto que no pasó por la IA (sin permiso, sin llave, tope o fallo): la revisa una persona. */
-export const FOTO_SIN_IA: ResultadoFoto = {
-  color: 'sin_ia',
-  clase: '',
-  confianza: null,
-  lectura: null,
-  aviso: '',
-};
-const SIN_IA: ResultadoFoto = {
-  color: 'sin_ia',
-  clase: '',
-  confianza: null,
-  lectura: null,
-  aviso: '',
-};
+export const FOTO_SIN_IA: ResultadoFoto = fotoSinIa('sin_permiso');
 
 /** El color de una lectura frente a lo que el paso esperaba. Pura (lleva su prueba). */
 /** Lo que mira el color de una foto (la fecha de nacimiento no cuenta para el color). */
@@ -410,16 +448,16 @@ export async function comprobarFoto(
   db: D1Database,
   d: { paso: PasoVerificacion; pais: string; ingles: boolean; imagen: Imagen; intentos: number },
 ): Promise<ResultadoFoto> {
-  if (d.intentos >= INTENTOS_IA_POR_FOTO) return SIN_IA;
-  const r = esquemaFoto.safeParse(
-    await preguntar(env, db, {
-      sistema: SISTEMA_FOTO,
-      texto: `Fecha de hoy: ${hoy()}. País de la cuenta: ${d.pais}. Contesta el JSON.`,
-      imagenes: [d.imagen],
-      json: JSON_FOTO,
-    }),
-  );
-  if (!r.success) return SIN_IA;
+  if (d.intentos >= INTENTOS_IA_POR_FOTO) return fotoSinIa('intentos');
+  const contestado = await preguntar(env, db, {
+    sistema: SISTEMA_FOTO,
+    texto: `Fecha de hoy: ${hoy()}. País de la cuenta: ${d.pais}. Contesta el JSON.`,
+    imagenes: [d.imagen],
+    json: JSON_FOTO,
+  });
+  if (contestado.motivo) return fotoSinIa(contestado.motivo);
+  const r = esquemaFoto.safeParse(contestado.dato);
+  if (!r.success) return fotoSinIa('forma');
   const lectura = vencidoPorFecha(r.data, hoy());
   const color = colorDeFoto(d.paso, lectura);
   return {
@@ -428,6 +466,7 @@ export async function comprobarFoto(
     confianza: Math.round(lectura.confianza),
     lectura,
     aviso: avisoDeFoto(d.paso, lectura, color, d.pais, d.ingles),
+    motivo: '',
   };
 }
 
@@ -465,12 +504,14 @@ export async function compararCaras(
   d: { cara: Imagen; documento: Imagen },
 ): Promise<ResultadoCaras> {
   const r = esquemaCaras.safeParse(
-    await preguntar(env, db, {
-      sistema: SISTEMA_CARAS,
-      texto: '¿Son la misma persona? Contesta el JSON.',
-      imagenes: [d.cara, d.documento],
-      json: JSON_CARAS,
-    }),
+    (
+      await preguntar(env, db, {
+        sistema: SISTEMA_CARAS,
+        texto: '¿Son la misma persona? Contesta el JSON.',
+        imagenes: [d.cara, d.documento],
+        json: JSON_CARAS,
+      })
+    ).dato,
   );
   if (!r.success) return { resultado: 'sin_ia', confianza: null, color: 'sin_ia' };
   return {
@@ -495,11 +536,43 @@ export async function saludVerificacionIa(
   db: D1Database,
 ): Promise<'ok' | 'tope' | 'atrasado' | 'error'> {
   const g = await gastoVerificacionHoy(db);
+  // El por qué de lo que quedó sin lectura va al detalle; si no se puede contar, la pieza sigue igual.
+  await contarSinLectura(db).catch((e: unknown) => {
+    detalleVerificacionIa = null;
+    console.error('salud: motivos de las fotos sin lectura', e);
+  });
   const tope = topeVerificacionMicro(env);
   if (g.microdolares > tope * 1.1 + 10_000) return 'error';
   if (g.fallos >= 5 && g.fallos * 2 >= Math.max(g.llamadas, g.fallos)) return 'atrasado';
   if (tope > 0 && g.microdolares >= tope) return 'tope';
   return 'ok';
+}
+
+/**
+ * C-SIN-LECTURA-CON-MOTIVO: lo que el canario dice de las fotos de las últimas 24 horas: cuántas se
+ * leyeron y cuántas quedaron sin lectura, por motivo. Solo conteos (nada de personas). Una lectura por
+ * el índice de fecha; no escribe nada.
+ */
+export let detalleVerificacionIa: {
+  leidas24h: number;
+  sinLectura24h: Record<string, number>;
+} | null = null;
+export async function contarSinLectura(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT CASE WHEN ia_color = 'sin_ia' THEN CASE WHEN ia_motivo = '' THEN 'sin_dato' ELSE ia_motivo END
+                   ELSE '' END AS motivo, count(*) AS n
+         FROM verificacion_fotos WHERE creado_en >= datetime('now', '-1 day') GROUP BY 1`,
+    )
+    .all<{ motivo: string; n: number }>();
+  const sinLectura24h: Record<string, number> = {};
+  let leidas24h = 0;
+  for (const f of results) {
+    if (f.motivo) sinLectura24h[f.motivo] = Number(f.n);
+    else leidas24h = Number(f.n);
+  }
+  detalleVerificacionIa = { leidas24h, sinLectura24h };
+  return detalleVerificacionIa;
 }
 
 /**
@@ -567,13 +640,26 @@ export type LecturaPlaca = {
  * aviso vigente? Es la misma condición que usa la revisión automática de identidad (C-AVISO-IA-ROBOT).
  */
 export async function permisoIaVigente(db: D1Database, conductorId: string): Promise<boolean> {
+  return (await estadoPermisoIa(db, conductorId)) === 'vigente';
+}
+
+/**
+ * C-SIN-LECTURA-CON-MOTIVO: el mismo permiso, diciendo POR QUÉ no vale. Una sola lectura (la fila de
+ * esa persona). `aviso_anterior` = dijo que sí, pero con un texto del aviso que ya no es el de hoy.
+ */
+export type EstadoPermisoIa = 'vigente' | 'aviso_anterior' | 'sin_permiso';
+export async function estadoPermisoIa(
+  db: D1Database,
+  conductorId: string,
+): Promise<EstadoPermisoIa> {
   const f = await db
-    .prepare(
-      'SELECT 1 AS si FROM verificacion_permiso_ia WHERE conductor_id = ? AND acepto = 1 AND texto_version LIKE ?',
-    )
-    .bind(conductorId, `${VERSION_AVISO_IA}/%`)
-    .first<{ si: number }>();
-  return Boolean(f);
+    .prepare('SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?')
+    .bind(conductorId)
+    .first<{ acepto: number; texto_version: string | null }>();
+  if (!f || Number(f.acepto) !== 1) return 'sin_permiso';
+  return String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`)
+    ? 'vigente'
+    : 'aviso_anterior';
 }
 
 /**
@@ -588,12 +674,14 @@ export async function leerPlacaDeVehiculo(
 ): Promise<LecturaPlaca | null> {
   if (!(await permisoIaVigente(db, conductorId))) return null;
   const r = esquemaPlaca.safeParse(
-    await preguntar(env, db, {
-      sistema: SISTEMA_PLACA,
-      texto: 'Contesta el JSON.',
-      imagenes: [imagen],
-      json: JSON_PLACA,
-    }),
+    (
+      await preguntar(env, db, {
+        sistema: SISTEMA_PLACA,
+        texto: 'Contesta el JSON.',
+        imagenes: [imagen],
+        json: JSON_PLACA,
+      })
+    ).dato,
   );
   if (!r.success) return null;
   return {
@@ -684,12 +772,14 @@ export async function mirarFotoVehiculo(
 ): Promise<MiradaVehiculo | null> {
   if (!(await permisoIaVigente(db, conductorId))) return null;
   const r = esquemaVehiculo.safeParse(
-    await preguntar(env, db, {
-      sistema: SISTEMA_VEHICULO,
-      texto: 'Contesta el JSON.',
-      imagenes: [imagen],
-      json: JSON_VEHICULO,
-    }),
+    (
+      await preguntar(env, db, {
+        sistema: SISTEMA_VEHICULO,
+        texto: 'Contesta el JSON.',
+        imagenes: [imagen],
+        json: JSON_VEHICULO,
+      })
+    ).dato,
   );
   if (!r.success) return null;
   return { que: r.data.que, confianza: Math.round(r.data.confianza) };

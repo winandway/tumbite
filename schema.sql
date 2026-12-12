@@ -6372,12 +6372,16 @@ CREATE TABLE IF NOT EXISTS verificacion_fotos (
   ia_clase TEXT NOT NULL DEFAULT '',
   ia_confianza INTEGER,
   ia_json TEXT NOT NULL DEFAULT '',
+  -- C-SIN-LECTURA-CON-MOTIVO (12 dic 2026): por qué la foto quedó sin lectura (código corto; vacío si se leyó).
+  ia_motivo TEXT NOT NULL DEFAULT '',
   decision TEXT NOT NULL DEFAULT '' CHECK (decision IN ('', 'aprobado', 'rechazado')),
   decidido_por TEXT,
   decidido_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS verificacion_fotos_conductor ON verificacion_fotos(conductor_id, paso, estado);
+-- C-SIN-LECTURA-CON-MOTIVO: el canario cuenta las fotos del último día sin recorrer la tabla entera.
+CREATE INDEX IF NOT EXISTS verificacion_fotos_creado ON verificacion_fotos(creado_en);
 -- C-FECHA-GUARDADA (25 nov 2026): lo que la comprobación automática leyó del documento de la persona,
 -- guardado en su cuenta al momento de leerlo (propuesta) y confirmado al aprobar la identidad. Una fila
 -- por persona; la fecha de nacimiento con confianza en verde pasa a usuarios.fecha_nacimiento.

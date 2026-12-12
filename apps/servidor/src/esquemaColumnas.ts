@@ -4191,6 +4191,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ia_clase",
     "ia_confianza",
     "ia_json",
+    "ia_motivo",
     "decision",
     "decidido_por",
     "decidido_en",
