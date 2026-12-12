@@ -2,4 +2,11 @@
 # secretos), en un carril propio de la máquina que no espera a ninguna compuerta larga. La verificación
 # COMPLETA corre en la nube con el empuje (flujo «verify») y main solo acepta una versión con ese
 # verify en verde (C-MAIN-SOLO-VERDE). Para ver cómo va: node scripts/verify/nube.mjs estado
-DIVOOX_COMPUERTA_CANDADO="$HOME/.cache/divoox-prepush-ligero.lock" node scripts/verify/en-fila.mjs node scripts/verify/prepush-ligero.mjs
+# C-GANCHO-CAE-COMPLETO (12 dic 2026): el gancho sale de la carpeta principal, pero el guion se busca
+# en la carpeta de quien empuja. Una rama cortada antes del guion ligero no lo trae: corre la
+# verificación completa de siempre en vez de morir con «no se encuentra el módulo».
+if [ -f scripts/verify/prepush-ligero.mjs ]; then
+  DIVOOX_COMPUERTA_CANDADO="$HOME/.cache/divoox-prepush-ligero.lock" node scripts/verify/en-fila.mjs node scripts/verify/prepush-ligero.mjs
+else
+  npm run verify
+fi
