@@ -5413,6 +5413,50 @@ div.pswp .pswp__button--arrow .pswp__icn {
 .flex-tarjeta p {
   margin: 4px 0;
 }
+/* C-REVISION-EN-TARJETAS: cada acción de dinero en su propia tarjeta, separada de la siguiente. */
+.revision-lista {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 12px;
+}
+.revision-tarjeta {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.revision-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e3e4e6;
+}
+.revision-monto {
+  font-size: 1.25rem;
+}
+.revision-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+}
+.revision-datos dt {
+  font-size: 0.75rem;
+  color: #666b73;
+}
+.revision-datos dd {
+  margin: 0;
+  font-weight: 600;
+}
 .flex-secreto {
   display: block;
   padding: 10px;

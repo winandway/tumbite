@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LimitesPorMoneda, SuperAprobaciones, textoPendiente } from './SuperAprobaciones';
 
@@ -58,10 +58,17 @@ describe('C-CONTROL-DUAL en el panel', () => {
       recientes: [{ ...PENDIENTE, id: 'a0', estado: 'fallida', error: 'sin saldo' }],
     });
     render(<SuperAprobaciones idioma="es" miId="yo" />);
-    expect(await screen.findAllByText(/Ajuste de billetera/)).toHaveLength(2);
+    expect(
+      await screen.findAllByText(/Ajuste de billetera/, { ignore: 'script, style, button' }),
+    ).toHaveLength(2);
     expect(screen.getByText(/Soporte Pide/, { selector: 'p' })).toBeTruthy();
     await userEvent.type(screen.getByLabelText('Tu contraseña para aprobar'), 'clave-segura-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    // C-REVISION-EN-TARJETAS: el botón nombra el monto y nada sale sin la ventana de confirmación.
+    await userEvent.click(screen.getByRole('button', { name: /^Aprobar .*Ajuste de billetera/ }));
+    expect(llamadas.some((l) => l.url.endsWith('/a1/aprobar'))).toBe(false);
+    await userEvent.click(
+      within(screen.getByTestId('confirmar-dinero')).getByRole('button', { name: /^Sí, aprobar/ }),
+    );
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/a1/aprobar'))).toBe(true));
     expect(llamadas.find((l) => l.url.endsWith('/a1/aprobar'))!.cuerpo).toEqual({
       clave: 'clave-segura-1',
@@ -92,7 +99,10 @@ describe('C-CONTROL-DUAL en el panel', () => {
     render(<SuperAprobaciones idioma="en" miId="yo" />);
     await screen.findByText('It’s yours: someone else approves it.');
     await userEvent.type(screen.getByLabelText('Reason for rejecting'), 'Not agreed');
-    await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Reject / }));
+    await userEvent.click(
+      within(screen.getByTestId('confirmar-dinero')).getByRole('button', { name: /^Yes, reject/ }),
+    );
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/a1/rechazar'))).toBe(true));
     expect(llamadas.find((l) => l.url.endsWith('/a1/rechazar'))!.cuerpo).toEqual({
       nota: 'Not agreed',

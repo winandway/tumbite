@@ -12,6 +12,7 @@ import { textoPendiente } from './SuperAprobaciones';
 import { Resumen1099 } from './Resumen1099';
 import { ExcepcionesConciliacion } from './ExcepcionesConciliacion';
 import { pedir } from './api';
+import { ConfirmarDinero } from './ConfirmarDinero';
 import { type TarifasPais, type TopesPais, TarifasTopesPais } from './TarifasTopesPais';
 import { PoliticaPapelesPais } from './SuperPapeles';
 import { PapelesDelPais } from './PapelesDelPais';
@@ -46,6 +47,22 @@ const T = {
     error: 'Último error',
     reintentar: 'Reintentar ahora',
     confirmar: 'Ya está cobrado en Stripe',
+    reintentarDe: (monto: string) => `Reintentar el cobro de ${monto}`,
+    confirmarDe: (monto: string) => `Marcar ${monto} como ya cobrados en Stripe`,
+    preguntaReintentar: 'Confirma el reintento del cobro',
+    vasReintentar: (monto: string, pedido: string) =>
+      `Vas a reintentar ahora el cobro de ${monto} del pedido ${pedido}. Si pasa, el dinero se mueve en el momento.`,
+    siReintentar: (monto: string) => `Sí, reintentar ${monto}`,
+    preguntaConfirmar: 'Confirma que ya está cobrado',
+    vasConfirmar: (monto: string, pedido: string) =>
+      `Vas a marcar ${monto} del pedido ${pedido} como ya cobrados en Stripe. Divoox no vuelve a intentar ese cobro. Revisa antes en Stripe que el cobro existe.`,
+    siConfirmar: (monto: string) => `Sí, ${monto} ya están cobrados`,
+    fondearA: (punto: string) => `Cargar fondo a ${punto}`,
+    preguntaFondo: 'Confirma la carga de fondo',
+    vasFondear: (monto: string, punto: string, comprobante: string) =>
+      `Vas a cargar ${monto} de fondo a ${punto} (comprobante ${comprobante}).`,
+    siFondear: (monto: string, punto: string) => `Sí, cargar ${monto} a ${punto}`,
+    noMover: 'Cancelar',
     resultado: 'Resultado',
     abonos: 'Abonos rechazados por el banco',
     sinAbonos: 'Ningún abono rechazado.',
@@ -168,6 +185,22 @@ const T = {
     error: 'Last error',
     reintentar: 'Retry now',
     confirmar: 'Already charged in Stripe',
+    reintentarDe: (monto: string) => `Retry the ${monto} charge`,
+    confirmarDe: (monto: string) => `Mark ${monto} as already charged in Stripe`,
+    preguntaReintentar: 'Confirm the charge retry',
+    vasReintentar: (monto: string, pedido: string) =>
+      `You are about to retry the ${monto} charge of order ${pedido} now. If it goes through, the money moves right away.`,
+    siReintentar: (monto: string) => `Yes, retry ${monto}`,
+    preguntaConfirmar: 'Confirm it is already charged',
+    vasConfirmar: (monto: string, pedido: string) =>
+      `You are about to mark ${monto} of order ${pedido} as already charged in Stripe. Divoox will not try that charge again. First check in Stripe that the charge exists.`,
+    siConfirmar: (monto: string) => `Yes, ${monto} is already charged`,
+    fondearA: (punto: string) => `Load float to ${punto}`,
+    preguntaFondo: 'Confirm the float load',
+    vasFondear: (monto: string, punto: string, comprobante: string) =>
+      `You are about to load ${monto} of float to ${punto} (receipt ${comprobante}).`,
+    siFondear: (monto: string, punto: string) => `Yes, load ${monto} to ${punto}`,
+    noMover: 'Cancel',
     resultado: 'Result',
     abonos: 'Payouts rejected by the bank',
     sinAbonos: 'No rejected payouts.',
@@ -480,6 +513,13 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
   const dinero = (n: number) => (pais?.decimales === 0 ? String(n) : (n / 100).toFixed(2));
   const [base, setBase] = useState('');
   const [resultado, setResultado] = useState<Record<string, string>>({});
+  // C-REVISION-EN-TARJETAS: ningún botón de dinero de estas tablas sale sin su ventana de confirmación.
+  const [preguntaDinero, setPreguntaDinero] = useState<{
+    titulo: string;
+    texto: string;
+    si: string;
+    correr: () => void;
+  } | null>(null);
   const [error, setError] = useState('');
   // C-CONTROL-DUAL: el aviso de que un movimiento quedó esperando la segunda firma.
   const [avisoDual, setAvisoDual] = useState('');
@@ -541,6 +581,20 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
 
   return (
     <div className="control-dinero">
+      {preguntaDinero ? (
+        <ConfirmarDinero
+          titulo={preguntaDinero.titulo}
+          texto={preguntaDinero.texto}
+          si={preguntaDinero.si}
+          cancelar={t.noMover}
+          alCerrar={() => setPreguntaDinero(null)}
+          alConfirmar={() => {
+            const correr = preguntaDinero.correr;
+            setPreguntaDinero(null);
+            correr();
+          }}
+        />
+      ) : null}
       <h2>{t.retiros}</h2>
       {retiros ? (
         <div className={`estado ${retiros.activos ? 'estado-aprobado' : 'estado-pausado'}`}>
@@ -615,34 +669,52 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
                           type="button"
                           className="enlace"
                           onClick={() =>
-                            void hacer(async () => {
-                              const r = await pedir<{ estado: string }>(
-                                'POST',
-                                `/datos/admin/liquidaciones/${l.pedidoId}/reintentar`,
-                              );
-                              setResultado((x) => ({ ...x, [l.pedidoId]: r.estado }));
+                            setPreguntaDinero({
+                              titulo: t.preguntaReintentar,
+                              texto: t.vasReintentar(
+                                formatearMonto(l.monto, 'USD', idioma),
+                                l.pedidoId.slice(0, 8),
+                              ),
+                              si: t.siReintentar(formatearMonto(l.monto, 'USD', idioma)),
+                              correr: () =>
+                                void hacer(async () => {
+                                  const r = await pedir<{ estado: string }>(
+                                    'POST',
+                                    `/datos/admin/liquidaciones/${l.pedidoId}/reintentar`,
+                                  );
+                                  setResultado((x) => ({ ...x, [l.pedidoId]: r.estado }));
+                                }),
                             })
                           }
                         >
-                          {t.reintentar}
+                          {t.reintentarDe(formatearMonto(l.monto, 'USD', idioma))}
                         </button>{' '}
                         <button
                           type="button"
                           className="enlace"
                           onClick={() =>
-                            void hacer(async () => {
-                              const r = await pedir<{ estado?: string }>(
-                                'POST',
-                                `/datos/admin/liquidaciones/${l.pedidoId}/confirmar`,
-                              );
-                              setResultado((x) => ({
-                                ...x,
-                                [l.pedidoId]: textoPendiente(r, idioma) ?? r.estado ?? '',
-                              }));
+                            setPreguntaDinero({
+                              titulo: t.preguntaConfirmar,
+                              texto: t.vasConfirmar(
+                                formatearMonto(l.monto, 'USD', idioma),
+                                l.pedidoId.slice(0, 8),
+                              ),
+                              si: t.siConfirmar(formatearMonto(l.monto, 'USD', idioma)),
+                              correr: () =>
+                                void hacer(async () => {
+                                  const r = await pedir<{ estado?: string }>(
+                                    'POST',
+                                    `/datos/admin/liquidaciones/${l.pedidoId}/confirmar`,
+                                  );
+                                  setResultado((x) => ({
+                                    ...x,
+                                    [l.pedidoId]: textoPendiente(r, idioma) ?? r.estado ?? '',
+                                  }));
+                                }),
                             })
                           }
                         >
-                          {t.confirmar}
+                          {t.confirmarDe(formatearMonto(l.monto, 'USD', idioma))}
                         </button>
                         {new Map(Object.entries(resultado)).get(l.pedidoId) ? (
                           <span className="suave">
@@ -975,29 +1047,33 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
                       <button
                         type="button"
                         className="enlace"
-                        onClick={() =>
-                          void hacer(async () => {
-                            const r = await pedir(
-                              'POST',
-                              `/datos/admin/puntos-venta/${p.id}/fondo`,
-                              {
-                                monto: Math.round(
-                                  Number(f.monto.replace(',', '.')) *
-                                    (p.moneda === 'COP' ? 1 : 100),
-                                ),
-                                comprobante: f.comprobante,
-                              },
-                            );
-                            setFondoPunto({
-                              ...fondoPunto,
-                              [p.id]: { monto: '', comprobante: '' },
-                            });
-                            setAvisoDual(textoPendiente(r, idioma) ?? '');
-                            setRecargaPuntos((n) => n + 1);
-                          })
-                        }
+                        onClick={() => {
+                          const monto = Math.round(
+                            Number(f.monto.replace(',', '.')) * (p.moneda === 'COP' ? 1 : 100),
+                          );
+                          const texto = `${f.monto.trim() || '0'} ${p.moneda}`;
+                          setPreguntaDinero({
+                            titulo: t.preguntaFondo,
+                            texto: t.vasFondear(texto, p.nombre, f.comprobante.trim() || '—'),
+                            si: t.siFondear(texto, p.nombre),
+                            correr: () =>
+                              void hacer(async () => {
+                                const r = await pedir(
+                                  'POST',
+                                  `/datos/admin/puntos-venta/${p.id}/fondo`,
+                                  { monto, comprobante: f.comprobante },
+                                );
+                                setFondoPunto({
+                                  ...fondoPunto,
+                                  [p.id]: { monto: '', comprobante: '' },
+                                });
+                                setAvisoDual(textoPendiente(r, idioma) ?? '');
+                                setRecargaPuntos((n) => n + 1);
+                              }),
+                          });
+                        }}
                       >
-                        {t.fondear}
+                        {t.fondearA(p.nombre)}
                       </button>
                     </td>
                   </tr>

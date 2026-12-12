@@ -11,6 +11,7 @@ import {
 import { Campo } from './CampoClave';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { AyudaAqui } from './AyudaAqui';
+import { ConfirmarDinero } from './ConfirmarDinero';
 import { pedir } from './api';
 
 /**
@@ -27,6 +28,13 @@ const T = {
     sin: 'No hay recargas por revisar.',
     verFoto: 'Ver comprobante',
     acreditar: 'Acreditar',
+    acreditarA: (monto: string, nombre: string) => `Acreditar ${monto} a ${nombre}`,
+    rechazarDe: (nombre: string) => `Rechazar la recarga de ${nombre}`,
+    confirmaAcreditar: 'Confirma la recarga',
+    vasAcreditar: (monto: string, nombre: string, referencia: string) =>
+      `Vas a acreditar ${monto} al saldo de ${nombre} (referencia ${referencia}). Revisa antes que ese dinero entró al banco.`,
+    siAcreditar: (monto: string, nombre: string) => `Sí, acreditar ${monto} a ${nombre}`,
+    noAcreditar: 'Cancelar',
     acreditada: 'Recarga acreditada.',
     opciones: 'Más opciones',
     rechazar: 'Rechazar',
@@ -51,6 +59,13 @@ const T = {
     sin: 'No top-ups to review.',
     verFoto: 'View receipt',
     acreditar: 'Credit',
+    acreditarA: (monto: string, nombre: string) => `Credit ${monto} to ${nombre}`,
+    rechazarDe: (nombre: string) => `Decline ${nombre}’s top-up`,
+    confirmaAcreditar: 'Confirm the top-up',
+    vasAcreditar: (monto: string, nombre: string, referencia: string) =>
+      `You are about to credit ${monto} to ${nombre}’s balance (reference ${referencia}). First check that the money reached the bank.`,
+    siAcreditar: (monto: string, nombre: string) => `Yes, credit ${monto} to ${nombre}`,
+    noAcreditar: 'Cancel',
     acreditada: 'Top-up credited.',
     opciones: 'More options',
     rechazar: 'Reject',
@@ -107,9 +122,12 @@ export function RecargasRestaurantesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
   }, []);
   useEffect(cargar, [cargar]);
 
+  // C-REVISION-EN-TARJETAS: acreditar pasa primero por la ventana que repite monto y nombre.
+  const [porAcreditar, setPorAcreditar] = useState<string | null>(null);
   async function acreditar(id: string) {
     setError('');
     setOk('');
+    setPorAcreditar(null);
     try {
       // C-CONTROL-DUAL: por encima del umbral queda esperando a otra persona (202 con el aviso).
       const r = await pedir<{ pendiente?: boolean; mensaje?: string }>(
@@ -181,9 +199,9 @@ export function RecargasRestaurantesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
       {lista === null ? null : lista.length === 0 ? (
         <p className="pista">{t.sin}</p>
       ) : (
-        <ul className="super-lista">
+        <ul className="revision-lista" data-testid="recargas-pendientes">
           {lista.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className="revision-tarjeta" data-testid={`recarga-${r.id}`}>
               <strong>{r.restaurante ?? ''}</strong> · {formatearMonto(r.monto, r.moneda, idioma)} ·{' '}
               {r.referencia}
               {r.banco ? ` · ${r.banco}` : ''} · {fechaHoraLocal(r.creadoEn, idioma)} ·{' '}
@@ -194,13 +212,17 @@ export function RecargasRestaurantesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
               >
                 {t.verFoto}
               </a>{' '}
-              <button type="button" className="boton" onClick={() => void acreditar(r.id)}>
-                {t.acreditar}
+              <button type="button" className="boton exito" onClick={() => setPorAcreditar(r.id)}>
+                {t.acreditarA(formatearMonto(r.monto, r.moneda, idioma), r.restaurante ?? '')}
               </button>
               <MenuTresPuntos
                 etiqueta={t.opciones}
                 opciones={[
-                  { texto: t.rechazar, peligro: true, alTocar: () => setRechazando(r.id) },
+                  {
+                    texto: t.rechazarDe(r.restaurante ?? ''),
+                    peligro: true,
+                    alTocar: () => setRechazando(r.id),
+                  },
                 ]}
               />
               {rechazando === r.id ? (
@@ -225,6 +247,21 @@ export function RecargasRestaurantesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
           ))}
         </ul>
       )}
+      {(() => {
+        const r = lista?.find((x) => x.id === porAcreditar);
+        if (!r) return null;
+        const monto = formatearMonto(r.monto, r.moneda, idioma);
+        return (
+          <ConfirmarDinero
+            titulo={t.confirmaAcreditar}
+            texto={t.vasAcreditar(monto, r.restaurante ?? '', r.referencia)}
+            si={t.siAcreditar(monto, r.restaurante ?? '')}
+            cancelar={t.noAcreditar}
+            alCerrar={() => setPorAcreditar(null)}
+            alConfirmar={() => void acreditar(r.id)}
+          />
+        );
+      })()}
       <h3>{t.cargaTitulo}</h3>
       <form className="flex-form" noValidate onSubmit={(e) => void cargarSaldo(e)}>
         {cb.recuperado ? (

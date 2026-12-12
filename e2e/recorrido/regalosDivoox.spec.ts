@@ -375,6 +375,11 @@ for (const idioma of ['es', 'en'] as const) {
         await tarjetaRev
           .getByRole('button', { name: idioma === 'es' ? 'Rechazar' : 'Reject' })
           .click();
+        // C-REVISION-EN-TARJETAS: nada sale al servidor sin la ventana que repite el monto.
+        await rv
+          .getByTestId('confirmar-dinero')
+          .getByRole('button', { name: idioma === 'es' ? 'Sí, rechazar' : 'Yes, reject' })
+          .click();
         await expect(tarjetaRev.getByRole('alert')).toBeVisible();
         await expect(tarjetaRev).toBeVisible();
         await tarjetaRev
@@ -386,6 +391,10 @@ for (const idioma of ['es', 'en'] as const) {
           .getByRole('button', {
             name: idioma === 'es' ? 'Aprobar y acreditar' : 'Approve and credit',
           })
+          .click();
+        await rv
+          .getByTestId('confirmar-dinero')
+          .getByRole('button', { name: idioma === 'es' ? 'Sí, acreditar' : 'Yes, credit' })
           .click();
         await expect(rv.getByTestId('regalo-revision')).toHaveCount(0, { timeout: 30_000 });
         await ctxRev.close();

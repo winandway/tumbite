@@ -10,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { ConfirmarDinero } from './ConfirmarDinero';
 import { PromocionesDivoox } from './PromocionesDivoox';
 
 /**
@@ -140,8 +141,23 @@ const T = {
     nota: 'Nota de la revisión',
     notaPista: 'Qué comprobaste (obligatoria para rechazar)',
     bloquear: 'Si rechazo, esta cuenta no vuelve a usar este cupón',
-    aprobar: 'Aprobar y acreditar',
-    rechazar: 'Rechazar',
+    aprobar: (monto: string, quien: string) =>
+      quien ? `Aprobar y acreditar ${monto} a ${quien}` : `Aprobar y acreditar ${monto}`,
+    rechazar: (quien: string) => (quien ? `Rechazar el regalo de ${quien}` : 'Rechazar el regalo'),
+    confirmaAprobar: 'Confirma el regalo',
+    confirmaRechazar: 'Confirma el rechazo del regalo',
+    vasAprobar: (monto: string, codigo: string, personas: string) =>
+      `Vas a aprobar el regalo ${codigo} y acreditar ${monto}${personas ? ` (${personas})` : ''}. El dinero sale del presupuesto de regalos de Divoox.`,
+    vasRechazar: (monto: string, codigo: string, personas: string) =>
+      `Vas a rechazar el regalo ${codigo} de ${monto}${personas ? ` (${personas})` : ''}. No se acredita nada.`,
+    siAprobar: (monto: string) => `Sí, acreditar ${monto}`,
+    siRechazar: 'Sí, rechazar el regalo',
+    cancelar: 'Cancelar',
+    registrarPagoA: (nombre: string) => `Registrar pago a ${nombre}`,
+    confirmaPago: 'Confirma el pago móvil',
+    vasPagar: (monto: string, nombre: string, referencia: string) =>
+      `Vas a registrar un pago móvil de ${monto} a ${nombre} con la referencia ${referencia}. Queda anotado que ese dinero ya se le pagó.`,
+    siPagar: (monto: string, nombre: string) => `Sí, registrar ${monto} a ${nombre}`,
     estadosRevision: {
       pendiente: 'Por revisar',
       aprobado: 'Aprobado',
@@ -273,8 +289,23 @@ const T = {
     nota: 'Review note',
     notaPista: 'What you checked (required to reject)',
     bloquear: 'If I reject, this account can’t use this code again',
-    aprobar: 'Approve and credit',
-    rechazar: 'Reject',
+    aprobar: (monto: string, quien: string) =>
+      quien ? `Approve and credit ${monto} to ${quien}` : `Approve and credit ${monto}`,
+    rechazar: (quien: string) => (quien ? `Reject ${quien}’s gift` : 'Reject the gift'),
+    confirmaAprobar: 'Confirm the gift',
+    confirmaRechazar: 'Confirm the gift rejection',
+    vasAprobar: (monto: string, codigo: string, personas: string) =>
+      `You are about to approve gift ${codigo} and credit ${monto}${personas ? ` (${personas})` : ''}. The money comes out of Divoox’s gift budget.`,
+    vasRechazar: (monto: string, codigo: string, personas: string) =>
+      `You are about to reject gift ${codigo} of ${monto}${personas ? ` (${personas})` : ''}. Nothing is credited.`,
+    siAprobar: (monto: string) => `Yes, credit ${monto}`,
+    siRechazar: 'Yes, reject the gift',
+    cancelar: 'Cancel',
+    registrarPagoA: (nombre: string) => `Record payment to ${nombre}`,
+    confirmaPago: 'Confirm the mobile payment',
+    vasPagar: (monto: string, nombre: string, referencia: string) =>
+      `You are about to record a mobile payment of ${monto} to ${nombre} with reference ${referencia}. It records that this money was already paid.`,
+    siPagar: (monto: string, nombre: string) => `Yes, record ${monto} to ${nombre}`,
     estadosRevision: {
       pendiente: 'To review',
       aprobado: 'Approved',
@@ -854,7 +885,12 @@ function TarjetaRevision({
   const [enviando, setEnviando] = useState(false);
   // El error sale junto a los botones de ESTE regalo, no arriba de la página.
   const [fallo, setFallo] = useState('');
+  // C-REVISION-EN-TARJETAS: antes de acreditar o rechazar, una ventana repite el monto y las personas.
+  const [pregunta, setPregunta] = useState<boolean | null>(null);
+  const personas = [r.cliente, r.conductor].filter(Boolean).join(' → ');
+  const quien = r.conductor ?? r.cliente ?? '';
   async function resolver(aprobar: boolean) {
+    setPregunta(null);
     setError('');
     setFallo('');
     setOk('');
@@ -905,19 +941,35 @@ function TarjetaRevision({
           type="button"
           className="boton exito"
           disabled={enviando}
-          onClick={() => void resolver(true)}
+          onClick={() => setPregunta(true)}
         >
-          {t.aprobar}
+          {t.aprobar(dinero(r.monto, r.moneda), quien)}
         </button>
         <button
           type="button"
           className="boton secundario"
           disabled={enviando}
-          onClick={() => void resolver(false)}
+          onClick={() => setPregunta(false)}
         >
-          {t.rechazar}
+          {t.rechazar(quien)}
         </button>
       </div>
+      {pregunta === null ? null : (
+        <ConfirmarDinero
+          titulo={pregunta ? t.confirmaAprobar : t.confirmaRechazar}
+          texto={
+            pregunta
+              ? t.vasAprobar(dinero(r.monto, r.moneda), r.codigo, personas)
+              : t.vasRechazar(dinero(r.monto, r.moneda), r.codigo, personas)
+          }
+          si={pregunta ? t.siAprobar(dinero(r.monto, r.moneda)) : t.siRechazar}
+          cancelar={t.cancelar}
+          exito={pregunta}
+          ocupado={enviando}
+          alCerrar={() => setPregunta(null)}
+          alConfirmar={() => void resolver(pregunta)}
+        />
+      )}
       {fallo ? (
         <p className="error-general" role="alert">
           {fallo}
@@ -1107,8 +1159,10 @@ function FilaConductor({
     almacen: almacenNavegador,
   });
   const { monto, referencia } = f.valores;
-  async function pagar(e: React.FormEvent) {
-    e.preventDefault();
+  // C-REVISION-EN-TARJETAS: el pago se registra solo después de la ventana que repite monto y nombre.
+  const [confirmando, setConfirmando] = useState(false);
+  async function pagar() {
+    setConfirmando(false);
     setError('');
     setOk('');
     try {
@@ -1139,7 +1193,14 @@ function FilaConductor({
       <td>{dinero(x.porPagar, x.moneda)}</td>
       <td>
         {x.porPagar > 0 ? (
-          <form className="flex-form" onSubmit={(e) => void pagar(e)}>
+          <form
+            className="flex-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setError('');
+              setConfirmando(true);
+            }}
+          >
             <input
               aria-label={t.monto}
               type="number"
@@ -1157,8 +1218,18 @@ function FilaConductor({
               placeholder={t.referencia}
             />
             <button type="submit" className="boton secundario">
-              {t.registrarPago}
+              {t.registrarPagoA(x.nombre)}
             </button>
+            {confirmando ? (
+              <ConfirmarDinero
+                titulo={t.confirmaPago}
+                texto={t.vasPagar(dinero(aCentavos(monto), x.moneda), x.nombre, referencia.trim())}
+                si={t.siPagar(dinero(aCentavos(monto), x.moneda), x.nombre)}
+                cancelar={t.cancelar}
+                alCerrar={() => setConfirmando(false)}
+                alConfirmar={() => void pagar()}
+              />
+            ) : null}
           </form>
         ) : null}
       </td>

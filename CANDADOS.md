@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-REVISION-EN-TARJETAS · en toda lista del panel con botones que mueven dinero, cada elemento va en su tarjeta, el botón dice el monto y el nombre, y nada sale sin una ventana que los repite (12 dic 2026, Gerencia) — todos los países · panel
+
+- **Qué pasó:** en «Viajes pagados con saldo en revisión» cada viaje era un título, el motivo, una nota y dos botones, todo pegado. Richard creyó dos veces que el botón verde de encima de un título era el de ese viaje: era el del viaje anterior. Casi se paga un viaje equivocado.
+- **Causa real:** los elementos de la lista no tenían borde ni separación, los botones decían «Aprobar y pagar al conductor» sin nombre, y el toque mandaba la orden al servidor sin preguntar.
+- **Qué se hizo:** pieza única `ConfirmarDinero` (`apps/panel/src/panel/ConfirmarDinero.tsx`) y estilos `revision-lista` / `revision-tarjeta`. Corregidas con la misma regla: viajes en revisión (`SuperSaldoClientes`), fondos de agentes por firmar y liquidaciones del agente (`SuperAgentesExtra`), recargas de empresas (`flex/RecargaLocal`), recargas de negocios (`RecargasRestaurantesAdmin`), «Para aprobar» (`SuperAprobaciones`), regalos por revisar y pago móvil a conductores (`SuperRegalosDivoox`), liquidaciones en revisión y fondo de puntos de venta (`ControlDinero`). En los pagos del gerente (`CajaGerente`) el botón ahora dice el monto y el conductor (marca una revisión; no mueve dinero).
+- **Cómo comprobar:** `apps/panel/src/panel/SuperSaldoClientes.test.tsx` y `confirmarDinero.test.tsx` (en rojo con la pantalla vieja), más `SuperAprobaciones.test.tsx`, `ControlDinero.test.tsx` y `cajaGerente.test.tsx`.
+- **No tocar:** un botón nuevo que mueva dinero dentro de una lista usa `ConfirmarDinero`, va dentro de la tarjeta de su elemento y lleva el monto o el nombre en el texto. Nunca un «Aprobar» o «Pagar» genérico que mande directo.
+
 ## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
 
 - **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.

@@ -13,6 +13,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { Campo, CampoClave } from './CampoClave';
 import { pedir } from './api';
+import { ConfirmarDinero } from './ConfirmarDinero';
 import { detalleEnPalabras } from './detalleConciliacion';
 import { AyudaAqui } from './AyudaAqui';
 import { Enlace } from '../Enlace';
@@ -35,6 +36,17 @@ const T = {
     ver: 'Ver la contraseña',
     ocultar: 'Ocultar la contraseña',
     aprobar: 'Aprobar',
+    aprobarDe: (monto: string, que: string) => `Aprobar ${monto} · ${que}`,
+    rechazarDe: (monto: string, que: string) => `Rechazar ${monto} · ${que}`,
+    confirmaAprobar: 'Confirma la aprobación',
+    confirmaRechazar: 'Confirma el rechazo',
+    vasAprobar: (monto: string, que: string, quien: string) =>
+      `Vas a aprobar «${que}» por ${monto}, pedido por ${quien}. Al aprobar, el movimiento de dinero se hace en el momento.`,
+    vasRechazar: (monto: string, que: string, quien: string) =>
+      `Vas a rechazar «${que}» por ${monto}, pedido por ${quien}. El dinero no se mueve.`,
+    siAprobar: (monto: string) => `Sí, aprobar ${monto}`,
+    siRechazar: (monto: string) => `Sí, rechazar ${monto}`,
+    cancelar: 'Cancelar',
     nota: 'Motivo del rechazo',
     rechazar: 'Rechazar',
     retirar: 'Retirar mi solicitud',
@@ -84,6 +96,17 @@ const T = {
     ver: 'Show password',
     ocultar: 'Hide password',
     aprobar: 'Approve',
+    aprobarDe: (monto: string, que: string) => `Approve ${monto} · ${que}`,
+    rechazarDe: (monto: string, que: string) => `Reject ${monto} · ${que}`,
+    confirmaAprobar: 'Confirm the approval',
+    confirmaRechazar: 'Confirm the rejection',
+    vasAprobar: (monto: string, que: string, quien: string) =>
+      `You are about to approve “${que}” for ${monto}, requested by ${quien}. Once approved, the money moves right away.`,
+    vasRechazar: (monto: string, que: string, quien: string) =>
+      `You are about to reject “${que}” for ${monto}, requested by ${quien}. No money moves.`,
+    siAprobar: (monto: string) => `Yes, approve ${monto}`,
+    siRechazar: (monto: string) => `Yes, reject ${monto}`,
+    cancelar: 'Cancel',
     nota: 'Reason for rejecting',
     rechazar: 'Reject',
     retirar: 'Withdraw my request',
@@ -263,6 +286,8 @@ export function SuperAprobaciones({
 }) {
   const t = enIdioma(T, idioma);
   const [d, setD] = useState<Bandeja | null>(null);
+  // C-REVISION-EN-TARJETAS: la solicitud que espera su ventana de confirmación.
+  const [pregunta, setPregunta] = useState<{ id: string; aprobar: boolean } | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const b = useBorrador({
@@ -373,15 +398,19 @@ export function SuperAprobaciones({
                       </>
                     ) : d.puedoAprobar ? (
                       <>
-                        <button type="button" className="boton" onClick={() => void aprobar(s)}>
-                          {t.aprobar}
+                        <button
+                          type="button"
+                          className="boton exito"
+                          onClick={() => setPregunta({ id: s.id, aprobar: true })}
+                        >
+                          {t.aprobarDe(formatearMonto(s.monto, s.moneda, idioma), tipo(s))}
                         </button>
                         <button
                           type="button"
                           className="boton secundario"
-                          onClick={() => void rechazar(s)}
+                          onClick={() => setPregunta({ id: s.id, aprobar: false })}
                         >
-                          {t.rechazar}
+                          {t.rechazarDe(formatearMonto(s.monto, s.moneda, idioma), tipo(s))}
                         </button>
                       </>
                     ) : null}
@@ -390,6 +419,31 @@ export function SuperAprobaciones({
               );
             })}
           </ul>
+          {(() => {
+            // C-REVISION-EN-TARJETAS: la ventana repite qué se aprueba, cuánto y quién lo pidió.
+            const s = pregunta ? d.pendientes.find((x) => x.id === pregunta.id) : undefined;
+            if (!pregunta || !s) return null;
+            const monto = formatearMonto(s.monto, s.moneda, idioma);
+            const quien = s.pedidoPorNombre ?? '—';
+            return (
+              <ConfirmarDinero
+                titulo={pregunta.aprobar ? t.confirmaAprobar : t.confirmaRechazar}
+                texto={
+                  pregunta.aprobar
+                    ? t.vasAprobar(monto, tipo(s), quien)
+                    : t.vasRechazar(monto, tipo(s), quien)
+                }
+                si={pregunta.aprobar ? t.siAprobar(monto) : t.siRechazar(monto)}
+                cancelar={t.cancelar}
+                exito={pregunta.aprobar}
+                alCerrar={() => setPregunta(null)}
+                alConfirmar={() => {
+                  setPregunta(null);
+                  void (pregunta.aprobar ? aprobar(s) : rechazar(s));
+                }}
+              />
+            );
+          })()}
         </>
       )}
 

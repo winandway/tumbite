@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ControlDinero, propinasDeTexto } from './ControlDinero';
 
@@ -115,7 +115,14 @@ describe('control de dinero del superadmin (C-SUPER-DINERO)', () => {
       ).toEqual({ activos: true }),
     );
     expect(await screen.findByRole('button', { name: 'Apagar retiros' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar ahora' }));
+    // C-REVISION-EN-TARJETAS: el botón dice el monto y nada sale sin la ventana de confirmación.
+    await userEvent.click(screen.getByRole('button', { name: /^Reintentar el cobro de / }));
+    expect(llamadas.some((l) => l.url.endsWith('/p-revision-1/reintentar'))).toBe(false);
+    await userEvent.click(
+      within(screen.getByTestId('confirmar-dinero')).getByRole('button', {
+        name: /^Sí, reintentar /,
+      }),
+    );
     await waitFor(() =>
       expect(
         llamadas.some((l) => l.url.endsWith('/datos/admin/liquidaciones/p-revision-1/reintentar')),

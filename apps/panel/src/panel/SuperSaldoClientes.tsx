@@ -14,6 +14,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { Dialogo } from './SuperRezagados';
 import { SaldoCargaMasiva } from './SaldoCargaMasiva';
 
 /**
@@ -90,8 +91,20 @@ const T = {
       'El viaje no parece real (no se pudo comprobar el recorrido). Aprobado: Divoox le paga al conductor. Rechazado: el saldo vuelve al cliente.',
     sinRevisiones: 'No hay nada en revisión.',
     notaRevision: 'Nota de la revisión',
-    aprobar: 'Aprobar y pagar al conductor',
-    rechazar: 'Rechazar y devolver al cliente',
+    aprobar: (conductor: string) => `Aprobar y pagar a ${conductor}`,
+    rechazar: (cliente: string) => `Rechazar y devolver a ${cliente}`,
+    viajeDe: (cliente: string, conductor: string) => `Viaje de ${cliente} con ${conductor}`,
+    cliente: 'Cliente',
+    conductor: 'Conductor',
+    confirmarAprobar: 'Confirma el pago al conductor',
+    confirmarRechazar: 'Confirma la devolución al cliente',
+    vasAprobar: (monto: string, conductor: string, cliente: string) =>
+      `Vas a pagarle ${monto} a ${conductor} por el viaje de ${cliente}. El dinero sale de Divoox y entra al saldo del conductor.`,
+    vasRechazar: (monto: string, cliente: string, conductor: string) =>
+      `Vas a devolverle ${monto} a ${cliente}. ${conductor} no cobra este viaje.`,
+    siAprobar: (monto: string, conductor: string) => `Sí, pagar ${monto} a ${conductor}`,
+    siRechazar: (monto: string, cliente: string) => `Sí, devolver ${monto} a ${cliente}`,
+    cancelar: 'Cancelar',
     cargando: 'Cargando…',
   },
   en: {
@@ -159,8 +172,20 @@ const T = {
       'The ride doesn’t look real (the route couldn’t be confirmed). Approved: Divoox pays the driver. Declined: the balance goes back to the customer.',
     sinRevisiones: 'Nothing under review.',
     notaRevision: 'Review note',
-    aprobar: 'Approve and pay the driver',
-    rechazar: 'Decline and refund the customer',
+    aprobar: (conductor: string) => `Approve and pay ${conductor}`,
+    rechazar: (cliente: string) => `Decline and refund ${cliente}`,
+    viajeDe: (cliente: string, conductor: string) => `${cliente}’s ride with ${conductor}`,
+    cliente: 'Customer',
+    conductor: 'Driver',
+    confirmarAprobar: 'Confirm the payment to the driver',
+    confirmarRechazar: 'Confirm the refund to the customer',
+    vasAprobar: (monto: string, conductor: string, cliente: string) =>
+      `You are about to pay ${monto} to ${conductor} for ${cliente}’s ride. The money leaves Divoox and goes to the driver’s balance.`,
+    vasRechazar: (monto: string, cliente: string, conductor: string) =>
+      `You are about to refund ${monto} to ${cliente}. ${conductor} is not paid for this ride.`,
+    siAprobar: (monto: string, conductor: string) => `Yes, pay ${monto} to ${conductor}`,
+    siRechazar: (monto: string, cliente: string) => `Yes, refund ${monto} to ${cliente}`,
+    cancelar: 'Cancel',
     cargando: 'Loading…',
   },
 };
@@ -655,29 +680,43 @@ function FormCarga({
   );
 }
 
-function Revisiones({
+/**
+ * C-REVISION-EN-TARJETAS (12 dic 2026, Gerencia): cada viaje en revisión va en SU tarjeta, con el
+ * monto, el cliente, el conductor y la fecha arriba y sus dos botones adentro, con el nombre de la
+ * persona en el texto. Antes de mover el dinero, una ventana repite el monto y los nombres. Richard
+ * creyó dos veces que el botón verde de encima de un título era el de ese viaje: era el del anterior.
+ */
+export function Revisiones({
   datos,
   t,
   dinero,
   alResolver,
 }: {
-  datos: Datos;
+  datos: Pick<Datos, 'revisiones'>;
   t: Textos;
   dinero: (n: number) => string;
   alResolver: () => void;
 }) {
   const [nota, setNota] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState('');
+  const [pregunta, setPregunta] = useState<{ op: string; aprobar: boolean } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const viaje = pregunta ? datos.revisiones.find((r) => r.operacionId === pregunta.op) : undefined;
   async function resolver(op: string, aprobar: boolean) {
     setError('');
+    setEnviando(true);
     try {
       await pedir('POST', `/datos/admin/saldo-clientes/revisiones/${encodeURIComponent(op)}`, {
         aprobar,
         nota: nota.get(op) ?? '',
       });
+      setPregunta(null);
       alResolver();
     } catch (x) {
+      setPregunta(null);
       setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setEnviando(false);
     }
   }
   return (
@@ -685,37 +724,86 @@ function Revisiones({
       <h3>{t.revisionesTitulo}</h3>
       <p className="pista">{t.revisionesAyuda}</p>
       {datos.revisiones.length === 0 ? <p className="pista">{t.sinRevisiones}</p> : null}
-      {datos.revisiones.map((r) => (
-        <div key={r.operacionId} className="formulario">
+      <div className="revision-lista">
+        {datos.revisiones.map((r) => (
+          <article
+            key={r.operacionId}
+            className="revision-tarjeta"
+            data-testid={`revision-${r.operacionId}`}
+            aria-label={t.viajeDe(r.cliente, r.conductor)}
+          >
+            <header className="revision-cabeza">
+              <strong className="revision-monto">{dinero(r.monto)}</strong>
+              <dl className="revision-datos">
+                <div>
+                  <dt>{t.cliente}</dt>
+                  <dd>{r.cliente}</dd>
+                </div>
+                <div>
+                  <dt>{t.conductor}</dt>
+                  <dd>{r.conductor}</dd>
+                </div>
+                <div>
+                  <dt>{t.fecha}</dt>
+                  <dd>{r.creadoEn}</dd>
+                </div>
+              </dl>
+            </header>
+            <p className="pista">{r.detalle}</p>
+            <label className="campo">
+              {t.notaRevision}
+              <input
+                value={nota.get(r.operacionId) ?? ''}
+                onChange={(e) => setNota((n) => new Map(n).set(r.operacionId, e.target.value))}
+              />
+            </label>
+            <div className="fila-botones">
+              <button
+                type="button"
+                className="boton exito"
+                onClick={() => setPregunta({ op: r.operacionId, aprobar: true })}
+              >
+                {t.aprobar(r.conductor)}
+              </button>
+              <button
+                type="button"
+                className="boton secundario"
+                onClick={() => setPregunta({ op: r.operacionId, aprobar: false })}
+              >
+                {t.rechazar(r.cliente)}
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {pregunta && viaje ? (
+        <Dialogo
+          titulo={pregunta.aprobar ? t.confirmarAprobar : t.confirmarRechazar}
+          alCerrar={() => setPregunta(null)}
+          testId="revision-confirmar"
+        >
           <p>
-            <strong>{dinero(r.monto)}</strong> · {r.cliente} → {r.conductor} · {r.creadoEn}
+            {pregunta.aprobar
+              ? t.vasAprobar(dinero(viaje.monto), viaje.conductor, viaje.cliente)
+              : t.vasRechazar(dinero(viaje.monto), viaje.cliente, viaje.conductor)}
           </p>
-          <p className="pista">{r.detalle}</p>
-          <label className="campo">
-            {t.notaRevision}
-            <input
-              value={nota.get(r.operacionId) ?? ''}
-              onChange={(e) => setNota((n) => new Map(n).set(r.operacionId, e.target.value))}
-            />
-          </label>
           <div className="fila-botones">
             <button
               type="button"
-              className="boton exito"
-              onClick={() => void resolver(r.operacionId, true)}
+              className={pregunta.aprobar ? 'boton exito' : 'boton'}
+              disabled={enviando}
+              onClick={() => void resolver(pregunta.op, pregunta.aprobar)}
             >
-              {t.aprobar}
+              {pregunta.aprobar
+                ? t.siAprobar(dinero(viaje.monto), viaje.conductor)
+                : t.siRechazar(dinero(viaje.monto), viaje.cliente)}
             </button>
-            <button
-              type="button"
-              className="boton secundario"
-              onClick={() => void resolver(r.operacionId, false)}
-            >
-              {t.rechazar}
+            <button type="button" className="boton secundario" onClick={() => setPregunta(null)}>
+              {t.cancelar}
             </button>
           </div>
-        </div>
-      ))}
+        </Dialogo>
+      ) : null}
       {error ? (
         <p className="error-general" role="alert">
           {error}

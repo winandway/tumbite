@@ -7,6 +7,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { pedir } from './api';
+import { ConfirmarDinero } from './ConfirmarDinero';
 import type { Bienvenida } from './BienvenidaAgente';
 import { useHora } from './horario';
 
@@ -33,9 +34,19 @@ export const T_EXTRA = {
     porFirmar: 'Fondos que esperan la segunda firma',
     porFirmarAyuda:
       'Un fondo grande lo anota una persona y lo firma OTRA. Revisa el comprobante en el banco antes de firmar.',
-    firmar: 'Firmar',
-    rechazar: 'Rechazar',
+    firmar: (monto: string, agente: string) => `Firmar ${monto} para ${agente}`,
+    rechazar: (agente: string) => `Rechazar el fondo de ${agente}`,
+    confirmaFirma: 'Confirma la firma del fondo',
+    confirmaRechazo: 'Confirma el rechazo del fondo',
+    vasFirmar: (monto: string, agente: string, comprobante: string) =>
+      `Vas a firmar un fondo de ${monto} para ${agente} (comprobante ${comprobante}). Al firmar, ese saldo queda cargado en su cuenta.`,
+    vasRechazar: (monto: string, agente: string) =>
+      `Vas a rechazar el fondo de ${monto} de ${agente}. No se le carga nada.`,
+    siFirmar: (monto: string, agente: string) => `Sí, firmar ${monto} para ${agente}`,
+    siRechazar: (agente: string) => `Sí, rechazar el fondo de ${agente}`,
+    cancelar: 'Cancelar',
     comprobante: 'Comprobante',
+    gerente: 'Gerente de Zona',
     esperaFirma: 'Quedó esperando la segunda firma de otra persona del equipo.',
     nombrar: 'Nombrar al Gerente de Zona para vender saldo',
     nombrarAyuda:
@@ -68,6 +79,11 @@ export const T_EXTRA = {
     pagada: 'Pagada',
     referencia: 'Referencia del pago',
     marcarPagada: 'Marcar pagada',
+    marcarPagadaDe: (monto: string, semana: string) => `Marcar pagados ${monto} · ${semana}`,
+    confirmaPago: 'Confirma el pago de la liquidación',
+    vasPagar: (monto: string, semana: string, referencia: string) =>
+      `Vas a marcar como pagada la liquidación de ${monto} (${semana}) con la referencia ${referencia}. Queda anotado que ese dinero ya se le entregó.`,
+    siPagar: (monto: string) => `Sí, marcar pagados ${monto}`,
     cierres: 'Cierres del día',
     sinCierres: 'Todavía no cerró ningún día.',
     comisionCiudad: 'Comisión del Gerente de Zona (% del saldo vendido)',
@@ -100,9 +116,19 @@ export const T_EXTRA = {
     porFirmar: 'Floats waiting for a second signature',
     porFirmarAyuda:
       'A large float is entered by one person and signed by ANOTHER. Check the receipt at the bank before signing.',
-    firmar: 'Sign',
-    rechazar: 'Reject',
+    firmar: (monto: string, agente: string) => `Sign ${monto} for ${agente}`,
+    rechazar: (agente: string) => `Reject ${agente}’s float`,
+    confirmaFirma: 'Confirm the float signature',
+    confirmaRechazo: 'Confirm the float rejection',
+    vasFirmar: (monto: string, agente: string, comprobante: string) =>
+      `You are about to sign a float of ${monto} for ${agente} (receipt ${comprobante}). Once signed, that balance is loaded to their account.`,
+    vasRechazar: (monto: string, agente: string) =>
+      `You are about to reject the ${monto} float of ${agente}. Nothing is loaded.`,
+    siFirmar: (monto: string, agente: string) => `Yes, sign ${monto} for ${agente}`,
+    siRechazar: (agente: string) => `Yes, reject ${agente}’s float`,
+    cancelar: 'Cancel',
     comprobante: 'Receipt',
+    gerente: 'Zone Manager',
     esperaFirma: 'It is waiting for a second signature from another team member.',
     nombrar: 'Name the Zone Manager to sell balance',
     nombrarAyuda:
@@ -136,6 +162,11 @@ export const T_EXTRA = {
     pagada: 'Paid',
     referencia: 'Payment reference',
     marcarPagada: 'Mark as paid',
+    marcarPagadaDe: (monto: string, semana: string) => `Mark ${monto} as paid · ${semana}`,
+    confirmaPago: 'Confirm the settlement payment',
+    vasPagar: (monto: string, semana: string, referencia: string) =>
+      `You are about to mark the ${monto} settlement (${semana}) as paid with reference ${referencia}. It records that this money was already handed over.`,
+    siPagar: (monto: string) => `Yes, mark ${monto} as paid`,
     cierres: 'Day closings',
     sinCierres: 'No day closed yet.',
     comisionCiudad: 'Zone Manager commission (% of balance sold)',
@@ -201,11 +232,15 @@ export function BandejaAgentes({
   const diaCorto = useDiaCorto(idioma);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState('');
+  // C-REVISION-EN-TARJETAS: firmar o rechazar un fondo pasa primero por la ventana que lo repite.
+  const [pregunta, setPregunta] = useState<{ id: string; aprobar: boolean } | null>(null);
+  const fondo = pregunta ? porFirmar.find((f) => f.id === pregunta.id) : undefined;
   async function hacer(id: string, metodo: () => Promise<unknown>) {
     setError('');
     setOcupado(id);
     try {
       await metodo();
+      setPregunta(null);
       alCambiar();
     } catch (x) {
       setError(mensaje(x));
@@ -228,44 +263,70 @@ export function BandejaAgentes({
         <>
           <h4>{t.porFirmar}</h4>
           <p className="pista">{t.porFirmarAyuda}</p>
-          <ul className="lista-simple" data-testid="agentes-por-firmar">
+          <ul className="revision-lista" data-testid="agentes-por-firmar">
             {porFirmar.map((f) => (
-              <li key={f.id}>
-                <strong>{f.agente}</strong> · {dinero(f.monto)} · {t.comprobante} {f.comprobante}
-                {f.motivo ? ` · ${f.motivo}` : ''}
-                <span className="fila-botones">
+              <li key={f.id} className="revision-tarjeta" data-testid={`fondo-${f.id}`}>
+                <header className="revision-cabeza">
+                  <strong className="revision-monto">{dinero(f.monto)}</strong>
+                  <dl className="revision-datos">
+                    <div>
+                      <dt>{t.gerente}</dt>
+                      <dd>{f.agente}</dd>
+                    </div>
+                    <div>
+                      <dt>{t.comprobante}</dt>
+                      <dd>{f.comprobante}</dd>
+                    </div>
+                  </dl>
+                </header>
+                {f.motivo ? <p className="pista">{f.motivo}</p> : null}
+                <div className="fila-botones">
                   <button
                     type="button"
                     className="boton exito"
                     disabled={Boolean(ocupado)}
-                    onClick={() =>
-                      void hacer(f.id, () =>
-                        pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
-                          aprobar: true,
-                        }),
-                      )
-                    }
+                    onClick={() => setPregunta({ id: f.id, aprobar: true })}
                   >
-                    {t.firmar}
+                    {t.firmar(dinero(f.monto), f.agente)}
                   </button>
                   <button
                     type="button"
                     className="boton secundario"
                     disabled={Boolean(ocupado)}
-                    onClick={() =>
-                      void hacer(f.id, () =>
-                        pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
-                          aprobar: false,
-                        }),
-                      )
-                    }
+                    onClick={() => setPregunta({ id: f.id, aprobar: false })}
                   >
-                    {t.rechazar}
+                    {t.rechazar(f.agente)}
                   </button>
-                </span>
+                </div>
               </li>
             ))}
           </ul>
+          {pregunta && fondo ? (
+            <ConfirmarDinero
+              titulo={pregunta.aprobar ? t.confirmaFirma : t.confirmaRechazo}
+              texto={
+                pregunta.aprobar
+                  ? t.vasFirmar(dinero(fondo.monto), fondo.agente, fondo.comprobante)
+                  : t.vasRechazar(dinero(fondo.monto), fondo.agente)
+              }
+              si={
+                pregunta.aprobar
+                  ? t.siFirmar(dinero(fondo.monto), fondo.agente)
+                  : t.siRechazar(fondo.agente)
+              }
+              cancelar={t.cancelar}
+              exito={pregunta.aprobar}
+              ocupado={Boolean(ocupado)}
+              alCerrar={() => setPregunta(null)}
+              alConfirmar={() =>
+                void hacer(fondo.id, () =>
+                  pedir('POST', `/datos/admin/agentes/fondos/${fondo.id}/firmar`, {
+                    aprobar: pregunta.aprobar,
+                  }),
+                )
+              }
+            />
+          ) : null}
         </>
       ) : null}
       {alertas.length ? (
@@ -508,6 +569,9 @@ export function CajaDeAgente({
   const [referencia, setReferencia] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  // C-REVISION-EN-TARJETAS: con la referencia escrita, una ventana repite el monto y la semana.
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+  const porPagar = confirmando ? datos.liquidaciones.find((l) => l.id === confirmando) : undefined;
   async function pagar(lid: string) {
     setError('');
     setOcupado(true);
@@ -515,6 +579,7 @@ export function CajaDeAgente({
       await pedir('POST', `/datos/admin/agentes/${agenteId}/liquidaciones/${lid}/pagar`, {
         referencia,
       });
+      setConfirmando(null);
       setPagando(null);
       alCambiar();
     } catch (x) {
@@ -557,9 +622,9 @@ export function CajaDeAgente({
       {datos.liquidaciones.length === 0 ? (
         <p className="pista">{t.sinLiquidaciones}</p>
       ) : (
-        <ul className="lista-simple" data-testid="agente-liquidaciones-equipo">
+        <ul className="revision-lista" data-testid="agente-liquidaciones-equipo">
           {datos.liquidaciones.map((l) => (
-            <li key={l.id}>
+            <li key={l.id} className="revision-tarjeta">
               <strong>{t.semanaDel(diaCorto(l.semana))}</strong> · {dinero(l.aLiquidar)} ·{' '}
               {l.estado === 'pagada' ? `${t.pagada} · ${l.referencia ?? ''}` : t.pendiente}
               {l.estado === 'pendiente' ? (
@@ -575,9 +640,9 @@ export function CajaDeAgente({
                       type="button"
                       className="boton exito"
                       disabled={ocupado || referencia.trim().length < 3}
-                      onClick={() => void pagar(l.id)}
+                      onClick={() => setConfirmando(l.id)}
                     >
-                      {t.marcarPagada}
+                      {t.marcarPagadaDe(dinero(l.aLiquidar), t.semanaDel(diaCorto(l.semana)))}
                     </button>
                   </span>
                 ) : (
@@ -590,7 +655,7 @@ export function CajaDeAgente({
                         setPagando(l.id);
                       }}
                     >
-                      {t.marcarPagada}
+                      {t.marcarPagadaDe(dinero(l.aLiquidar), t.semanaDel(diaCorto(l.semana)))}
                     </button>
                   </span>
                 )
@@ -599,6 +664,21 @@ export function CajaDeAgente({
           ))}
         </ul>
       )}
+      {porPagar ? (
+        <ConfirmarDinero
+          titulo={t.confirmaPago}
+          texto={t.vasPagar(
+            dinero(porPagar.aLiquidar),
+            t.semanaDel(diaCorto(porPagar.semana)),
+            referencia.trim(),
+          )}
+          si={t.siPagar(dinero(porPagar.aLiquidar))}
+          cancelar={t.cancelar}
+          ocupado={ocupado}
+          alCerrar={() => setConfirmando(null)}
+          alConfirmar={() => void pagar(porPagar.id)}
+        />
+      ) : null}
       <h4>{t.cierres}</h4>
       {datos.cierres.length === 0 ? (
         <p className="pista">{t.sinCierres}</p>

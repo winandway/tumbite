@@ -149,7 +149,7 @@ describe('C-CAJA-GERENTE en el superadmin', () => {
     const llamadas = servidor();
     render(<CajaGerente agenteId="ag-1" idioma="es" />);
     const pago = await screen.findByTestId('caja-gerente-pago-r-1');
-    await userEvent.click(within(pago).getByRole('button', { name: 'Sí coincide' }));
+    await userEvent.click(within(pago).getByRole('button', { name: /^Sí coincide: / }));
     await waitFor(() =>
       expect(
         llamadas.find((l) => l.ruta.endsWith('/retiros-pago-movil/r-1/revision'))?.cuerpo,

@@ -52,6 +52,9 @@ export const TEXTOS_CAJA = {
     enRevision: 'En revisión',
     noCoincideEstado: 'No coincide',
     siCoincide: 'Sí coincide',
+    // C-REVISION-EN-TARJETAS: el botón dice de quién es el pago que se está marcando.
+    deQuien: (boton: string, monto: string, conductor: string) =>
+      `${boton}: ${monto} de ${conductor}`,
     noCoincideBoton: 'No coincide',
     sinEnvios: 'Divoox todavía no le ha enviado dinero.',
     sinPagos: 'Todavía no ha pagado retiros desde su panel.',
@@ -115,6 +118,8 @@ export const TEXTOS_CAJA = {
     enRevision: 'Under review',
     noCoincideEstado: 'Doesn’t match',
     siCoincide: 'It matches',
+    deQuien: (boton: string, monto: string, conductor: string) =>
+      `${boton}: ${monto} from ${conductor}`,
     noCoincideBoton: 'Doesn’t match',
     sinEnvios: 'Divoox hasn’t sent them any money yet.',
     sinPagos: 'They haven’t paid any payouts from their panel yet.',
@@ -517,14 +522,22 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                                 className="boton secundario"
                                 onClick={() => void revisar(p.id, 'ok')}
                               >
-                                {t.siCoincide}
+                                {t.deQuien(
+                                  t.siCoincide,
+                                  formatearMonto(p.monto, p.moneda, idioma),
+                                  p.conductor,
+                                )}
                               </button>
                               <button
                                 type="button"
                                 className="boton secundario"
                                 onClick={() => void revisar(p.id, 'no_coincide')}
                               >
-                                {t.noCoincideBoton}
+                                {t.deQuien(
+                                  t.noCoincideBoton,
+                                  formatearMonto(p.monto, p.moneda, idioma),
+                                  p.conductor,
+                                )}
                               </button>
                             </>
                           ) : null}
