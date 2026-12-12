@@ -10,6 +10,7 @@ import { agrupador } from './agrupador';
 import { cruceDePlacas } from './placaCruzada';
 import {
   type PasoVerificacion,
+  claseDePaso,
   faltaParaAprobarSinEnviar,
   fotosParaAprobar,
 } from '@tumbite/compartido';
@@ -18,6 +19,7 @@ import type { Env } from './env';
 import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
 import { pedidosAbiertos } from './pedidosReemplazo';
+import type { FotoAuto } from './kycAutoRegla';
 
 /**
  * C-KYC-SIMPLE (28 nov 2026, Richard con la ficha de un conductor de Venezuela: «para saber qué falta
@@ -86,6 +88,11 @@ export type DocKyc = {
   frena: boolean;
   fotos: { url: string; paso?: string }[];
   ia: LecturaDoc | null;
+  /**
+   * C-KYC-AUTO: la lectura guardada de cada foto del asistente de ese documento (cédula, cara,
+   * licencia, seguro), para la verificación automática. Solo lo que ya está guardado.
+   */
+  lecturas?: FotoAuto[];
   motivo: string;
   accion: AccionDoc | null;
   /**
@@ -431,6 +438,23 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   const pedidaDe = (pasos: readonly PasoVerificacion[]) =>
     pasos.map((p) => e.fotos.get(p)).find((f) => f?.estado === 'repetir');
   const todosPasos = [...e.pasos, ...e.opcionales];
+  /** C-KYC-AUTO: lo que la IA dejó guardado de cada foto de esos pasos (sin volver a llamarla). */
+  const lecturasDe = (pasos: readonly PasoVerificacion[]): FotoAuto[] =>
+    pasos.flatMap((paso) => {
+      const f = e.fotos.get(paso);
+      if (!f || f.estado !== 'vigente') return [];
+      const cruda = leer(f.ia_json) as Record<string, unknown> | null;
+      return [
+        {
+          paso,
+          color: colorGuardadoConFecha(paso, f.ia_color || 'sin_ia', cruda),
+          confianza: f.ia_confianza,
+          legible: typeof cruda?.legible === 'boolean' ? cruda.legible : null,
+          otraClase: Boolean(f.ia_clase) && f.ia_clase !== claseDePaso(paso),
+          opcional: e.opcionales.includes(paso),
+        },
+      ];
+    });
   const enPais = (...pasos: PasoVerificacion[]) => pasos.filter((p) => todosPasos.includes(p));
 
   const docs: DocKyc[] = [];
@@ -477,6 +501,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
               }
             : iaDe('cara')
           : iaDe('doc_frente'),
+      lecturas: lecturasDe(pasos),
       motivo: pedida?.motivo || (estadoKyc === 'rechazado' ? kyc?.motivo || '' : ''),
       accion: estado === 'revision' || fotos.length ? { tipo: 'identidad', paso: principal } : null,
     });
@@ -499,6 +524,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
         paso: 'licencia_frente',
         frena: pendienteEnBarra(FRENA.licencia),
       }),
+      lecturas: lecturasDe(pasosLic),
       // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta dice qué licencia aprueba (la de moto no se
       // llama «licencia de conducir», que es otro papel: el del servicio Carro).
       tipoLicencia: e.tipoLicencia,
@@ -512,15 +538,23 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
           },
         ]
       : fotosDe(enPais('seguro'));
-    docs.push(
-      docDePapel('seguro', ps?.estado, ps?.motivo ?? seg?.motivo ?? '', fotosSeg, iaDe('seguro'), {
-        fila: seg && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: seg.id } : null,
-        paso: 'seguro',
-        frena: pendienteEnBarra(FRENA.seguro),
-        // Sin vehículo el seguro no tiene dónde quedar: llega con su moto (le toca al conductor).
-        sinDonde: !vId,
-      }),
-    );
+    docs.push({
+      ...docDePapel(
+        'seguro',
+        ps?.estado,
+        ps?.motivo ?? seg?.motivo ?? '',
+        fotosSeg,
+        iaDe('seguro'),
+        {
+          fila: seg && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: seg.id } : null,
+          paso: 'seguro',
+          frena: pendienteEnBarra(FRENA.seguro),
+          // Sin vehículo el seguro no tiene dónde quedar: llega con su moto (le toca al conductor).
+          sinDonde: !vId,
+        },
+      ),
+      lecturas: lecturasDe(enPais('seguro')),
+    });
   }
 
   // 5. El vehículo, dentro de la misma lista. Su estado es el de la barra.

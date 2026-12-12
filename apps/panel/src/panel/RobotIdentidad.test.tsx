@@ -23,6 +23,12 @@ describe('C-ROBOT-IDENTIDAD · Configuración', () => {
       if (String(url) === '/datos/admin/robot-identidad')
         return json({
           config: { activo: puestos.length > 0, topeHora: 20, muestraDia: 5 },
+          zonas: [
+            { id: 'VE-UNO', nombre: 'Ciudad Norte', pais: 'VE' },
+            { id: 'CO-UNO', nombre: 'Ciudad Sur', pais: 'CO' },
+          ],
+          ia: 'atrasado',
+          pedidas24h: puestos.length ? 3 : 0,
           aprobadas24h: puestos.length ? 2 : 0,
           aprobadasUltimaHora: puestos.length ? 2 : 0,
           muestra: puestos.length
@@ -45,9 +51,35 @@ describe('C-ROBOT-IDENTIDAD · Configuración', () => {
     await userEvent.click(screen.getByTestId('robot-encendido'));
     await userEvent.clear(screen.getByTestId('robot-tope'));
     await userEvent.type(screen.getByTestId('robot-tope'), '30');
+    // C-KYC-AUTO: Venezuela nace encendida; se enciende otro país, se apaga una ciudad, se cambia el
+    // tope del día y se apaga una de las cosas que hace sola.
+    expect((screen.getByTestId('robot-pais-VE') as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId('robot-pais-CO') as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(screen.getByTestId('robot-pais-CO'));
+    await userEvent.selectOptions(screen.getByTestId('robot-zona-VE-UNO'), 'no');
+    await userEvent.clear(screen.getByTestId('robot-tope-dia'));
+    await userEvent.type(screen.getByTestId('robot-tope-dia'), '60');
+    await userEvent.click(screen.getByTestId('robot-recordatorios'));
+    // Si la IA falla, se dice aquí: nada se aprueba sin lectura.
+    expect(screen.getByTestId('robot-ia').textContent).toContain('Nada se aprueba sin lectura');
     await userEvent.click(screen.getByTestId('robot-guardar'));
-    await waitFor(() => expect(puestos).toEqual([{ activo: true, topeHora: 30, muestraDia: 5 }]));
-    expect(await screen.findByText('Guardado. Aprobó 2 que estaban en verde.')).toBeTruthy();
+    await waitFor(() =>
+      expect(puestos).toEqual([
+        {
+          activo: true,
+          topeHora: 30,
+          muestraDia: 5,
+          topeDia: 60,
+          paises: { VE: true, CO: true },
+          zonas: { 'VE-UNO': false },
+          vehiculo: true,
+          pedirFotos: true,
+          avisosVencimiento: true,
+          recordatorios: false,
+        },
+      ]),
+    );
+    expect(await screen.findByText('Guardado. Aprobó 2 que estaban claros.')).toBeTruthy();
     const enlace = await screen.findByRole('link', { name: 'Ver ficha' });
     expect(enlace.getAttribute('href')).toBe('/panel/control-x/verifications/u1');
   });

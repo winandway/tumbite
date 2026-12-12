@@ -2,6 +2,20 @@ import { correoDelDueno, esCorreoDeNegocio } from './cuentaUnica';
 import { CORREOS_SOPORTE, MARCA } from '@tumbite/compartido';
 import type { Env } from './env';
 import { anotarCorreoEnHistorial } from './comunicaciones';
+import {
+  CUPO_SOLO_INDISPENSABLES,
+  CUPO_VACIAR_APLAZADOS,
+  DIAS_APLAZADO,
+  DIAS_CUENTAS,
+  LOTE_APLAZADOS,
+  contarCorreo,
+  cuentasCorreoDia,
+  cupoDelDia,
+  cupoPasado,
+  tipoDeCorreo,
+  type CuentasCorreoDia,
+  type PrioridadCorreo,
+} from './correoCupo';
 
 /**
  * Correos que manda el sitio, por la API de YaDominios Cloud (incluida en el plan,
@@ -86,6 +100,13 @@ export type Correo = {
   /** Quién lo manda, para el historial: el sistema (por defecto), Camila o una persona de Soporte. */
   autor?: 'sistema' | 'camila' | 'soporte';
   autorId?: string;
+  /**
+   * C-CORREO-CUPO: con el cupo del día sobre el 80 %, solo salen los «indispensable». Los «normal»
+   * (por defecto) se aplazan al día siguiente y los «momento» (avisos que solo sirven ahora) se omiten.
+   */
+  prioridad?: PrioridadCorreo;
+  /** C-CORREO-CUPO: el tipo para las cuentas del día. Sin él, sale del comienzo del asunto. */
+  tipo?: string;
 };
 
 const CABECERAS_DE_HILO = ['In-Reply-To', 'References'] as const;
@@ -106,7 +127,17 @@ function cabecerasDeHilo(c: Record<string, string> | undefined) {
 }
 
 export type ResultadoCorreo =
-  { ok: true; id: string; rebotado: false } | { ok: false; motivo: string; rebotado: boolean };
+  | { ok: true; id: string; rebotado: false }
+  | {
+      ok: false;
+      motivo: string;
+      rebotado: boolean;
+      /**
+       * C-CORREO-CUPO: no salió hoy por el cupo del día. «aplazado» sale solo mañana; «omitido» no
+       * sale. No es un fallo del sistema (el canario no se pone rojo por esto), pero tampoco salió.
+       */
+      porCupo?: 'aplazado' | 'omitido';
+    };
 
 const ENDPOINT = 'https://yapanel.yadominios.com/api/hosting/correo/enviar';
 
@@ -291,7 +322,7 @@ export async function enviarCorreo(env: Env, correo: Correo): Promise<ResultadoC
     para: correo.para,
     asunto: correo.asunto,
     texto: correo.texto,
-    estado: r.ok ? 'enviado' : r.rebotado ? 'rebotado' : 'fallido',
+    estado: r.ok ? 'enviado' : r.porCupo ? r.porCupo : r.rebotado ? 'rebotado' : 'fallido',
     autor: correo.autor ?? 'sistema',
     autorId: correo.autorId ?? null,
   }).catch((e: unknown) => console.error('correo: no quedó en el historial', String(e)));
@@ -324,6 +355,17 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
         : 'Esa dirección ya rebotó antes: no existe o no recibe correos.',
       rebotado: true,
     };
+  // C-CORREO-CUPO: con el día sobre el 80 % del cupo, solo salen los indispensables.
+  const tipo = tipoDeCorreo(correo);
+  const prioridad = correo.prioridad ?? 'normal';
+  if (prioridad !== 'indispensable' && env.DB) {
+    const cupo = await cupoDelDia(env.DB).catch((e: unknown) => {
+      console.error('correo: no se pudo leer el cupo del día', String(e));
+      return null;
+    });
+    if (cupoPasado(cupo, CUPO_SOLO_INDISPENSABLES))
+      return guardarParaMañana(env.DB, correo, tipo, prioridad);
+  }
   const hilo = cabecerasDeHilo(correo.cabeceras);
   const cuerpo = {
     sitio: SITIO,
@@ -403,6 +445,19 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
   if (!res.ok || !datos?.success) {
     const motivo = datos?.error ?? `El servicio de correo respondió ${res.status}.`;
     const codigo = datos?.codigo ?? datos?.code;
+    // C-CORREO-CUPO: se acabó el cupo del día. Lo que no es indispensable espera a mañana; lo
+    // indispensable queda como fallo del sistema (el canario lo pinta de rojo).
+    if ((res.status === 429 || codigo === 'limite_alcanzado') && env.DB) {
+      if (prioridad !== 'indispensable')
+        return guardarParaMañana(
+          env.DB,
+          correo,
+          tipo,
+          prioridad,
+          `Cupo del día agotado (${motivo})`,
+        );
+      await contarCorreo(env.DB, tipo, 'omitidos');
+    }
     if (datos?.rebotados?.length || esFalloDeDestinatario(motivo, codigo))
       return falloDeDestinatario(env, motivo, correo.para);
     return falloDeSistema(env, motivo, correo.para);
@@ -429,7 +484,87 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
       `Van ${datos.enviados_hoy} de ${datos.incluidos_por_dia} correos del día.`,
     );
   }
+  // C-CORREO-CUPO: cada envío queda contado por tipo, con lo que dice el servicio del día.
+  if (env.DB)
+    await contarCorreo(
+      env.DB,
+      tipo,
+      'enviados',
+      datos.enviados_hoy && datos.incluidos_por_dia
+        ? { enviados: datos.enviados_hoy, incluidos: datos.incluidos_por_dia }
+        : undefined,
+    );
   return { ok: true, id: datos.message_id ?? '', rebotado: false };
+}
+
+/**
+ * C-CORREO-CUPO: un correo que no sale hoy por el cupo. Los «normal» quedan en la fila de aplazados
+ * (salen solos mañana); los «momento» se omiten. Los dos quedan contados. Si ni siquiera se puede
+ * guardar, se cuenta como omitido y se dice en el registro: nunca se pierde en silencio.
+ */
+async function guardarParaMañana(
+  db: D1Database,
+  correo: Correo,
+  tipo: string,
+  prioridad: PrioridadCorreo,
+  causa = 'El cupo diario de correo pasó del 80 %',
+): Promise<ResultadoCorreo> {
+  if (prioridad === 'normal') {
+    try {
+      await db
+        .prepare('INSERT INTO correos_aplazados (para, tipo, correo_json) VALUES (?, ?, ?)')
+        .bind(correo.para.trim().toLowerCase(), tipo, JSON.stringify(correo))
+        .run();
+      await contarCorreo(db, tipo, 'aplazados');
+      return {
+        ok: false,
+        motivo: `${causa}: sale solo mañana.`,
+        rebotado: false,
+        porCupo: 'aplazado',
+      };
+    } catch (e) {
+      console.error('correo: no se pudo aplazar; queda omitido', tipo, String(e));
+    }
+  }
+  await contarCorreo(db, tipo, 'omitidos');
+  return { ok: false, motivo: `${causa}: no sale.`, rebotado: false, porCupo: 'omitido' };
+}
+
+/**
+ * C-CORREO-CUPO: reloj «correos_aplazados». Mientras el día va por debajo de la mitad del cupo, manda
+ * los aplazados más viejos (de a LOTE_APLAZADOS). Los que pasaron DIAS_APLAZADO días sin salir se
+ * dan por vencidos y quedan contados como omitidos. Borra las cuentas de más de DIAS_CUENTAS días.
+ */
+export async function enviarCorreosAplazados(
+  env: Env,
+  db: D1Database,
+): Promise<{ enviados: number; vencidos: number }> {
+  const vencidos = await db
+    .prepare(
+      `DELETE FROM correos_aplazados WHERE creado_en < datetime('now', '-${DIAS_APLAZADO} days')
+       RETURNING tipo`,
+    )
+    .all<{ tipo: string }>();
+  for (const v of vencidos.results ?? []) await contarCorreo(db, `${v.tipo} (vencido)`, 'omitidos');
+  await db
+    .prepare(`DELETE FROM correo_cuentas WHERE dia < date('now', '-${DIAS_CUENTAS} days')`)
+    .run();
+  if (cupoPasado(await cupoDelDia(db), CUPO_VACIAR_APLAZADOS))
+    return { enviados: 0, vencidos: vencidos.results?.length ?? 0 };
+  const lote = await db
+    .prepare('SELECT id, correo_json FROM correos_aplazados ORDER BY id LIMIT ?')
+    .bind(LOTE_APLAZADOS)
+    .all<{ id: number; correo_json: string }>();
+  let enviados = 0;
+  for (const f of lote.results ?? []) {
+    // Se saca de la fila antes de mandarlo: si el cupo volvió a subir, enviarCorreo lo aplaza otra vez.
+    await db.prepare('DELETE FROM correos_aplazados WHERE id = ?').bind(f.id).run();
+    const correo = JSON.parse(f.correo_json) as Correo;
+    const r = await enviarCorreo(env, correo);
+    if (!r.ok && r.porCupo) break;
+    if (r.ok) enviados += 1;
+  }
+  return { enviados, vencidos: vencidos.results?.length ?? 0 };
 }
 
 /**
@@ -446,6 +581,8 @@ export async function saludCorreo(db: D1Database): Promise<{
   enlaces24h: number;
   /** C-CORREO-REBOTES-CANARIO: la tasa de rebote de las últimas 24 h (ok, atrasado o error). */
   rebotes: EstadoRebotes;
+  /** C-CORREO-CUPO: los totales del día (sin el detalle por tipo, que es del equipo). */
+  hoy: Omit<CuentasCorreoDia, 'porTipo'> | null;
 }> {
   // Una sola lectura: cada conteo baja por su índice (correo_fallos_tipo, correos_rebotados_creado y
   // confirmaciones_creada).
@@ -477,6 +614,19 @@ export async function saludCorreo(db: D1Database): Promise<{
     rebotes24h,
     enlaces24h,
     rebotes: estadoRebotes(rebotes24h, enlaces24h),
+    hoy: await cuentasCorreoDia(db)
+      .then((c) => ({
+        dia: c.dia,
+        proveedor: c.proveedor,
+        enviados: c.enviados,
+        aplazados: c.aplazados,
+        omitidos: c.omitidos,
+        pendientes: c.pendientes,
+      }))
+      .catch((e: unknown) => {
+        console.error('salud: cuentas del correo', String(e));
+        return null;
+      }),
   };
 }
 

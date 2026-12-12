@@ -7,7 +7,7 @@ import { useHojaLugar } from './hojaLugar';
 import { useLugarCuenta } from './LugarCuenta';
 import { useSesion } from './sesion';
 import { Boton, e } from './ui';
-import { TEXTOS_GRUPO_ZONA, type RolGrupo } from './grupoZonaTextos';
+import { TEXTOS_GRUPO_ZONA, type RolGrupo, textosDelGrupo } from './grupoZonaTextos';
 
 /**
  * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026, orden de Richard para el arranque de Valencia, Maracay y El
@@ -21,7 +21,7 @@ import { TEXTOS_GRUPO_ZONA, type RolGrupo } from './grupoZonaTextos';
  *   cuando la cuenta estrena zona.
  * - Después queda siempre a mano: `FilaGrupoZona` («Grupo de tu zona») en la cuenta.
  */
-export { TEXTOS_GRUPO_ZONA, type RolGrupo } from './grupoZonaTextos';
+export { TEXTOS_GRUPO_ZONA, type RolGrupo, textosDelGrupo } from './grupoZonaTextos';
 
 // Una sola lectura por cuenta y zona, compartida por la ventana y la fila de la cuenta.
 type Guardado = { llave: string; datos: RespuestaGrupoZona | null; pidiendo: boolean };
@@ -100,6 +100,7 @@ export function BienvenidaGrupoZona({
   if (!datos?.bienvenida || !datos.grupoUrl || !datos.zona) return null;
   const { ciudad } = datos.zona;
   const url = datos.grupoUrl;
+  const txt = textosDelGrupo({ ...datos, ciudad }, idioma as Idioma, rol);
   const cerrar = () => {
     setCerrada(true);
     marcarVista();
@@ -145,13 +146,11 @@ export function BienvenidaGrupoZona({
             accessibilityRole="header"
             style={{ fontWeight: '700', fontSize: 21, color: '#101010' }}
           >
-            {t.titulo(ciudad)}
+            {txt.titulo}
           </Text>
-          <Text style={{ color: '#101010', fontSize: 16, lineHeight: 22 }}>
-            {t.texto(ciudad, rol)}
-          </Text>
+          <Text style={{ color: '#101010', fontSize: 16, lineHeight: 22 }}>{txt.texto}</Text>
           <Boton
-            texto={t.entrar}
+            texto={txt.boton}
             exito
             icono="logo-whatsapp"
             testID="bienvenida-grupo-entrar"
@@ -161,7 +160,7 @@ export function BienvenidaGrupoZona({
             }}
           />
           <Boton texto={t.ahoraNo} secundario testID="bienvenida-grupo-ahora-no" alTocar={cerrar} />
-          <Text style={{ color: '#666B73', fontSize: 13, textAlign: 'center' }}>{t.despues}</Text>
+          <Text style={{ color: '#666B73', fontSize: 13, textAlign: 'center' }}>{txt.despues}</Text>
         </View>
       </View>
     </Modal>
@@ -169,18 +168,18 @@ export function BienvenidaGrupoZona({
 }
 
 /** «Grupo de tu zona», siempre a mano en la cuenta. Sin grupo en su zona, no se muestra. */
-export function FilaGrupoZona() {
+export function FilaGrupoZona({ rol = 'cliente' }: { rol?: RolGrupo } = {}) {
   const { idioma } = useSesion();
-  const t = enIdioma(TEXTOS_GRUPO_ZONA, idioma as Idioma);
   const { datos } = useGrupoZona();
   if (!datos?.grupoUrl || !datos.zona) return null;
   const url = datos.grupoUrl;
-  const detalle = t.filaDetalle(datos.zona.ciudad);
+  const txt = textosDelGrupo({ ...datos, ciudad: datos.zona.ciudad }, idioma as Idioma, rol);
+  const detalle = txt.filaDetalle;
   return (
     <Pressable
       onPress={() => void Linking.openURL(url)}
       accessibilityRole="link"
-      accessibilityLabel={`${t.fila}. ${detalle}`}
+      accessibilityLabel={`${txt.fila}. ${detalle}`}
       testID="ir-grupo-zona"
       style={[
         e.tarjeta,
@@ -189,7 +188,7 @@ export function FilaGrupoZona() {
     >
       <Icono nombre="logo-whatsapp" tamano={22} color={VERDE_WA} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '700' }}>{t.fila}</Text>
+        <Text style={{ fontWeight: '700' }}>{txt.fila}</Text>
         <Text style={{ color: '#666B73', fontSize: 13 }}>{detalle}</Text>
       </View>
       <Text style={{ fontWeight: '700' }}>›</Text>

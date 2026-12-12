@@ -1,0 +1,544 @@
+import { describe, expect, it } from 'vitest';
+import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
+import { abrirCaracas } from './pruebas/motoVe';
+import { mundo } from './pruebas/ayuda';
+import { VERSION_AVISO_IA } from './avisoIaVersion';
+import type { Env } from './env';
+import { type DocAuto, type EntradaAuto, fechaReal, planAuto } from './kycAutoRegla';
+import {
+  CONFIG_ROBOT_DEFECTO,
+  ROBOT_ID,
+  correrRobotIdentidad,
+  encendidoPara,
+  normalizarCedula,
+  normalizarConfigRobot,
+} from './robotIdentidad';
+
+/**
+ * C-KYC-AUTO (11 dic 2026, orden de Richard por Gerencia): la verificación automática de conductores
+ * aprueba SOLO lo claro, pide sola la foto mala (una vez), tiene interruptor por país y por zona con
+ * tope diario, y nunca aprueba sin lectura de la IA.
+ */
+const HOY = '2026-12-11';
+const foto = (paso: string, x: Partial<DocAuto['fotos'][number]> = {}) => ({
+  paso,
+  color: 'verde',
+  confianza: 95,
+  legible: true,
+  otraClase: false,
+  opcional: false,
+  ...x,
+});
+const doc = (clave: string, x: Partial<DocAuto> = {}): DocAuto => ({
+  clave,
+  estado: 'revision',
+  opcional: false,
+  decidible: true,
+  ia: { color: 'verde', clase: null, numero: null, vence: null, confianza: 95 },
+  fotos: [],
+  ...x,
+});
+const cedula = (x: Partial<DocAuto> = {}) =>
+  doc('cedula', {
+    ia: {
+      color: 'verde',
+      clase: 'identidad_frente',
+      numero: 'V-12.345.678',
+      vence: null,
+      confianza: 95,
+    },
+    fotos: [foto('doc_frente')],
+    ...x,
+  });
+const cara = (x: Partial<DocAuto> = {}) =>
+  doc('cara', {
+    ia: { color: 'verde', clase: 'misma', numero: null, vence: null, confianza: 96 },
+    fotos: [foto('cara')],
+    ...x,
+  });
+const papel = (clave: 'licencia' | 'seguro', vence: string | null, x: Partial<DocAuto> = {}) =>
+  doc(clave, {
+    ia: { color: 'verde', clase: null, numero: null, vence, confianza: 93 },
+    fotos: [foto(clave === 'licencia' ? 'licencia_frente' : 'seguro')],
+    ...x,
+  });
+const entrada = (documentos: DocAuto[], x: Partial<EntradaAuto> = {}): EntradaAuto => ({
+  hoy: HOY,
+  documentos,
+  cedulaRepetida: false,
+  caraParecida: false,
+  cruces: 0,
+  yaPedidos: [],
+  conVehiculo: true,
+  ...x,
+});
+const claves = (p: { clave: string }[]) => p.map((x) => x.clave).sort();
+
+describe('C-KYC-AUTO: la regla (solo lo claro)', () => {
+  it('todo claro: aprueba la cédula, la cara, la licencia y el seguro, con su vencimiento leído', () => {
+    const p = planAuto(
+      entrada([cedula(), cara(), papel('licencia', '2029-04-08'), papel('seguro', '2027-01-15')]),
+    );
+    expect(claves(p.aprobar)).toEqual(['cara', 'cedula', 'licencia', 'seguro']);
+    expect(p.aprobar.find((a) => a.clave === 'licencia')?.venceEn).toBe('2029-04-08');
+    expect(p.pedir).toEqual([]);
+    expect(p.motivos).toEqual([]);
+  });
+
+  it('sin lectura de la IA nunca aprueba', () => {
+    const p = planAuto(
+      entrada([
+        cedula({
+          ia: null,
+          fotos: [foto('doc_frente', { color: 'sin_ia', confianza: null, legible: null })],
+        }),
+        cara({
+          ia: { color: 'sin_ia', clase: 'sin_ia', numero: null, vence: null, confianza: null },
+        }),
+      ]),
+    );
+    expect(p.aprobar).toEqual([]);
+    expect(p.motivos.map((m) => m.motivo)).toEqual(['sin_lectura', 'sin_lectura']);
+  });
+
+  it.each([
+    [
+      'la cédula en amarillo',
+      [cedula({ fotos: [foto('doc_frente', { color: 'amarillo' })] }), cara()],
+      'no_verde',
+    ],
+    [
+      'la cédula con confianza baja',
+      [cedula({ fotos: [foto('doc_frente', { confianza: 70 })] }), cara()],
+      'no_verde',
+    ],
+    [
+      'la cédula sin su número leído',
+      [
+        cedula({ ia: { color: 'verde', clase: null, numero: '', vence: null, confianza: 95 } }),
+        cara(),
+      ],
+      'sin_numero',
+    ],
+    [
+      'la cara dudosa',
+      [
+        cedula(),
+        cara({
+          ia: { color: 'amarillo', clase: 'dudoso', numero: null, vence: null, confianza: 60 },
+        }),
+      ],
+      'cara_no_coincide',
+    ],
+    [
+      'la cara distinta',
+      [
+        cedula(),
+        cara({
+          ia: { color: 'rojo', clase: 'distinta', numero: null, vence: null, confianza: 95 },
+        }),
+      ],
+      'cara_no_coincide',
+    ],
+    [
+      'la licencia sin fecha de vencimiento',
+      [cedula(), cara(), papel('licencia', '')],
+      'sin_fecha',
+    ],
+    ['la licencia vencida', [cedula(), cara(), papel('licencia', '2026-12-01')], 'vencido'],
+    ['el seguro que vence hoy', [cedula(), cara(), papel('seguro', HOY)], 'vencido'],
+    [
+      'el seguro con una fecha imposible',
+      [cedula(), cara(), papel('seguro', '2029-02-31')],
+      'sin_fecha',
+    ],
+  ] as const)('%s: no aprueba NADA de esa persona y dice por qué', (_n, docs, motivo) => {
+    const p = planAuto(entrada([...docs]));
+    expect(p.aprobar).toEqual([]);
+    expect(p.motivos.map((m) => m.motivo)).toContain(motivo);
+  });
+
+  it('otra cuenta con la misma cédula o una cara parecida: a revisión', () => {
+    expect(planAuto(entrada([cedula(), cara()], { cedulaRepetida: true })).aprobar).toEqual([]);
+    expect(planAuto(entrada([cedula(), cara()], { caraParecida: true })).aprobar).toEqual([]);
+    expect(planAuto(entrada([cedula(), cara()], { cruces: 1 })).aprobar).toEqual([]);
+    expect(
+      planAuto(entrada([cedula(), cara()], { cedulaRepetida: true })).motivos.map((m) => m.motivo),
+    ).toEqual(['cedula_repetida']);
+  });
+
+  it('la foto que no se lee se pide otra vez, y lo demás claro se aprueba', () => {
+    const p = planAuto(
+      entrada([
+        cedula(),
+        cara(),
+        papel('licencia', '2029-04-08', {
+          fotos: [foto('licencia_frente', { color: 'amarillo', legible: false })],
+        }),
+      ]),
+    );
+    expect(p.pedir).toEqual([{ clave: 'licencia', motivo: 'ilegible' }]);
+    expect(claves(p.aprobar)).toEqual(['cara', 'cedula']);
+  });
+
+  it('otro documento en la casilla, con la IA segura: se pide; con la IA dudosa, lo mira una persona', () => {
+    const otra = (confianza: number) =>
+      planAuto(
+        entrada([
+          cedula({ fotos: [foto('doc_frente', { color: 'rojo', otraClase: true, confianza })] }),
+          cara(),
+        ]),
+      );
+    expect(otra(95).pedir).toEqual([{ clave: 'cedula', motivo: 'otro_documento' }]);
+    expect(otra(95).aprobar).toEqual([]);
+    expect(otra(65).pedir).toEqual([]);
+    expect(otra(65).aprobar).toEqual([]);
+  });
+
+  it('una foto mala que ya se pidió una vez no se pide de nuevo: la mira una persona', () => {
+    const p = planAuto(
+      entrada(
+        [cedula({ fotos: [foto('doc_frente', { color: 'amarillo', legible: false })] }), cara()],
+        { yaPedidos: ['cedula'] },
+      ),
+    );
+    expect(p.pedir).toEqual([]);
+    expect(p.aprobar).toEqual([]);
+    expect(p.motivos).toEqual([{ clave: 'cedula', motivo: 'foto_mala_otra_vez' }]);
+  });
+
+  it('una foto «de otra foto» o vencida NO se pide sola (eso lo decide una persona)', () => {
+    const p = planAuto(
+      entrada([cedula({ fotos: [foto('doc_frente', { color: 'amarillo' })] }), cara()]),
+    );
+    expect(p.pedir).toEqual([]);
+  });
+
+  it('con la identidad ya aprobada, cada documento claro se aprueba por su cuenta', () => {
+    const ok = { estado: 'aprobado' as const };
+    const p = planAuto(
+      entrada([
+        cedula(ok),
+        cara(ok),
+        papel('licencia', '2029-04-08'),
+        doc('foto_frente', {
+          ia: { color: 'verde', clase: 'veh_moto', numero: null, vence: null, confianza: 100 },
+        }),
+        doc('foto_placa', { ia: null, placa: { estado: 'igual' } }),
+        doc('foto_interior', { ia: null }),
+      ]),
+    );
+    expect(claves(p.aprobar)).toEqual(['foto_frente', 'foto_placa', 'licencia']);
+    expect(p.motivos).toEqual([{ clave: 'foto_interior', motivo: 'sin_lectura' }]);
+  });
+
+  it('la placa leída distinta de la escrita, o sin con qué cruzarla, va al equipo', () => {
+    const ok = { estado: 'aprobado' as const };
+    for (const estado of ['distinta', 'unica'] as const)
+      expect(
+        planAuto(
+          entrada([cedula(ok), cara(ok), doc('foto_placa', { ia: null, placa: { estado } })]),
+        ).aprobar,
+      ).toEqual([]);
+  });
+
+  it('sin la identidad aprobada ni aprobable, no se aprueba nada suelto', () => {
+    const p = planAuto(
+      entrada([
+        cedula({ fotos: [foto('doc_frente', { color: 'amarillo' })] }),
+        cara(),
+        papel('licencia', '2029-04-08'),
+      ]),
+    );
+    expect(p.aprobar).toEqual([]);
+    expect(p.motivos).toContainEqual({ clave: 'licencia', motivo: 'identidad_pendiente' });
+  });
+
+  it('con las fotos del vehículo apagadas, no las toca', () => {
+    const ok = { estado: 'aprobado' as const };
+    const p = planAuto(
+      entrada([cedula(ok), cara(ok), doc('foto_placa', { ia: null, placa: { estado: 'igual' } })], {
+        conVehiculo: false,
+      }),
+    );
+    expect(p.aprobar).toEqual([]);
+  });
+
+  it('lo que no se le pide (la licencia del otro vehículo) lo mira una persona y no frena lo demás', () => {
+    const p = planAuto(
+      entrada([cedula(), cara(), papel('licencia', '', { opcional: true, ia: null, fotos: [] })]),
+    );
+    expect(claves(p.aprobar)).toEqual(['cara', 'cedula']);
+  });
+
+  it('las fechas: solo AAAA-MM-DD de verdad', () => {
+    expect(fechaReal('2029-04-08')).toBe('2029-04-08');
+    expect(fechaReal('2029-02-31')).toBeNull();
+    expect(fechaReal('08/04/2029')).toBeNull();
+    expect(fechaReal(null)).toBeNull();
+  });
+});
+
+describe('C-KYC-AUTO: el interruptor por país y por zona', () => {
+  const c = (x: Parameters<typeof normalizarConfigRobot>[0]) =>
+    normalizarConfigRobot({ activo: true, ...x });
+
+  it('nace con Venezuela encendida y los demás países apagados', () => {
+    expect(CONFIG_ROBOT_DEFECTO.paises).toEqual({ VE: true });
+    expect(encendidoPara(c({}), 've', 'VE-MER-ELVIGIA')).toBe(true);
+    expect(encendidoPara(c({}), 'US', 'US-FL-MIAMI')).toBe(false);
+    expect(encendidoPara(c({}), null, null)).toBe(false);
+  });
+
+  it('con el interruptor general apagado, nada', () => {
+    expect(encendidoPara(normalizarConfigRobot({ activo: false }), 'VE', 'x')).toBe(false);
+  });
+
+  it('una zona manda sobre su país, para apagar o para encender', () => {
+    const cfg = c({
+      paises: { VE: true, US: false },
+      zonas: { 'VE-CAR-VALENCIA': false, 'US-MI-NOVI': true },
+    });
+    expect(encendidoPara(cfg, 'VE', 'VE-CAR-VALENCIA')).toBe(false);
+    expect(encendidoPara(cfg, 'VE', 'VE-MER-ELVIGIA')).toBe(true);
+    expect(encendidoPara(cfg, 'US', 'US-MI-NOVI')).toBe(true);
+    expect(encendidoPara(cfg, 'US', 'US-FL-MIAMI')).toBe(false);
+  });
+
+  it('una configuración guardada de antes (sin países) queda con Venezuela encendida y su tope diario', () => {
+    const cfg = normalizarConfigRobot(JSON.parse('{"activo":true,"topeHora":10,"muestraDia":5}'));
+    expect(cfg).toMatchObject({ activo: true, topeHora: 10, topeDia: 100, paises: { VE: true } });
+  });
+
+  it('la misma cédula escrita de dos formas es la misma', () => {
+    expect(normalizarCedula('V-12.345.678')).toBe(normalizarCedula('v12345678'));
+  });
+});
+
+// ───────────────────────── Con el servidor entero ─────────────────────────
+
+async function escenario() {
+  const m = mundo({}, { host: 'staging.tumbite.com' });
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const cliente = await m.cuenta('cliente', 'Pasajero de ejemplo');
+  expect((await abrirCaracas({ m, admin, cliente })).estado).toBe(201);
+  const env = { DB: m.DB, ...m.extra } as unknown as Env;
+  const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+    m.llamar(metodo, ruta, cuerpo, admin.token);
+  let n = 0;
+  const conductor = async (
+    nombre: string,
+    o: { numero?: string; frente?: { color: string; legible?: boolean; clase?: string } } = {},
+  ) => {
+    n += 1;
+    const r = await m.cuenta('repartidor', nombre);
+    await m.DB.prepare(
+      'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 1, ?)',
+    )
+      .bind(r.id, `${VERSION_AVISO_IA}/android/aviso`)
+      .run();
+    expect(
+      (await m.llamar('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id }, r.token)).estado,
+    ).toBe(200);
+    await m.DB.prepare("UPDATE usuarios SET fecha_nacimiento = '1990-01-01' WHERE id = ?")
+      .bind(r.id)
+      .run();
+    await m.DB.prepare(
+      `INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en)
+       VALUES (?, 'pendiente', ?, ?, datetime('now', '-1 hour'))
+       ON CONFLICT(usuario_id) DO UPDATE SET estado = 'pendiente', doc_frente = excluded.doc_frente,
+         selfie = excluded.selfie, enviado_en = excluded.enviado_en`,
+    )
+      .bind(r.id, `kyc/${r.id}/doc`, `kyc/${r.id}/cara`)
+      .run();
+    const numero = o.numero ?? `V-2${String(n).padStart(7, '0')}`;
+    for (const [paso, clave] of [
+      ['doc_frente', `kyc/${r.id}/doc`],
+      ['cara', `kyc/${r.id}/cara`],
+    ] as const) {
+      const f = paso === 'doc_frente' ? o.frente : undefined;
+      const clase = f?.clase ?? (paso === 'cara' ? 'cara' : 'identidad_frente');
+      await m.DB.prepare(
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
+         VALUES (?, ?, ?, ?, 'VE', ?, ?, 95, ?)`,
+      )
+        .bind(
+          crypto.randomUUID(),
+          r.id,
+          paso,
+          clave,
+          f?.color ?? 'verde',
+          clase,
+          JSON.stringify({
+            clase,
+            legible: f?.legible ?? true,
+            vencido: 'no',
+            numero: paso === 'cara' ? '' : numero,
+            confianza: 95,
+          }),
+        )
+        .run();
+    }
+    await m.DB.prepare(
+      "INSERT INTO verificacion_caras (conductor_id, resultado, confianza, color) VALUES (?, 'misma', 95, 'verde')",
+    )
+      .bind(r.id)
+      .run();
+    return r;
+  };
+  const kyc = (id: string) =>
+    m.DB.prepare('SELECT estado, revisado_por, motivo FROM kyc WHERE usuario_id = ?')
+      .bind(id)
+      .first<{ estado: string; revisado_por: string | null; motivo: string }>();
+  const config = (x: Record<string, unknown> = {}) =>
+    equipo('PUT', '/datos/admin/robot-identidad', {
+      activo: true,
+      topeHora: 20,
+      muestraDia: 5,
+      ...x,
+    });
+  return { m, env, admin, equipo, conductor, kyc, config };
+}
+
+describe('C-KYC-AUTO: con el servidor entero', () => {
+  it('aprueba lo claro y deja la marca del sistema en la identidad, en cada foto y en la auditoría', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Claro');
+    const r = await e.config();
+    expect(r.datos.aprobadas).toBe(1);
+    expect(await e.kyc(a.id)).toMatchObject({ estado: 'aprobado', revisado_por: ROBOT_ID });
+    const { results: fotos } = await e.m.DB.prepare(
+      'SELECT decision, decidido_por FROM verificacion_fotos WHERE conductor_id = ?',
+    )
+      .bind(a.id)
+      .all<{ decision: string; decidido_por: string }>();
+    expect(fotos).toHaveLength(2);
+    for (const f of fotos) expect(f).toEqual({ decision: 'aprobado', decidido_por: ROBOT_ID });
+    const auditoria = await e.m.DB.prepare(
+      "SELECT actor_id FROM auditoria_admin WHERE accion = 'kyc.decision' AND objeto = ?",
+    )
+      .bind(`usuario:${a.id}`)
+      .first<{ actor_id: string }>();
+    expect(auditoria?.actor_id).toBe(ROBOT_ID);
+    const propia = await e.m.DB.prepare(
+      "SELECT detalle FROM kyc_auto_decisiones WHERE conductor_id = ? AND que = 'aprobo'",
+    )
+      .bind(a.id)
+      .first<{ detalle: string }>();
+    expect(propia?.detalle.split(',').sort()).toEqual(['cara', 'cedula']);
+  });
+
+  it('con el país apagado no aprueba; con su zona encendida, sí', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Claro');
+    expect((await e.config({ paises: { VE: false } })).datos.aprobadas).toBe(0);
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+    expect(
+      (await e.config({ paises: { VE: false }, zonas: { [CCS.id]: true } })).datos.aprobadas,
+    ).toBe(1);
+    expect((await e.kyc(a.id))?.estado).toBe('aprobado');
+  });
+
+  it('con el país encendido y su zona apagada no aprueba', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Claro');
+    expect((await e.config({ zonas: { [CCS.id]: false } })).datos.aprobadas).toBe(0);
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  });
+
+  it('el tope diario frena: lo que no cupo espera al equipo o al día siguiente', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Uno');
+    const b = await e.conductor('Conductor Dos');
+    expect((await e.config({ topeDia: 1 })).datos.aprobadas).toBe(1);
+    const estados = [(await e.kyc(a.id))?.estado, (await e.kyc(b.id))?.estado].sort();
+    expect(estados).toEqual(['aprobado', 'pendiente']);
+    const otra = await correrRobotIdentidad(e.env, e.m.DB);
+    expect(otra).toMatchObject({ aprobadas: [], tope: true });
+  });
+
+  it('otra cuenta con la misma cédula: no la aprueba sola', async () => {
+    const e = await escenario();
+    const otro = await e.m.cuenta('repartidor', 'Cuenta Anterior');
+    await e.m.DB.prepare(
+      "INSERT INTO datos_documento (usuario_id, numero) VALUES (?, 'v 12.345.678')",
+    )
+      .bind(otro.id)
+      .run();
+    const a = await e.conductor('Conductor Repetido', { numero: 'V-12345678' });
+    expect((await e.config()).datos.aprobadas).toBe(0);
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  });
+
+  it('la cédula que no se lee se le pide otra vez, sola, con el motivo en su idioma, y una sola vez', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Borroso', {
+      frente: { color: 'amarillo', legible: false },
+    });
+    const r = await e.config();
+    expect(r.datos).toMatchObject({ aprobadas: 0, pedidas: 1 });
+    const k = await e.kyc(a.id);
+    // Pedir la foto NO es rechazar: una máquina nunca rechaza (C-AVISO-IA). La verificación sigue
+    // como estaba y nadie del sistema figura decidiendo nada.
+    expect(k).toMatchObject({ estado: 'pendiente', revisado_por: null });
+    const rechazos = await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM verificacion_fotos WHERE conductor_id = ? AND decision = 'rechazado'",
+    )
+      .bind(a.id)
+      .first<{ n: number }>();
+    expect(rechazos?.n).toBe(0);
+    const f = await e.m.DB.prepare(
+      "SELECT estado, motivo FROM verificacion_fotos WHERE conductor_id = ? AND paso = 'doc_frente'",
+    )
+      .bind(a.id)
+      .first<{ estado: string; motivo: string }>();
+    expect(f?.estado).toBe('repetir');
+    // El motivo guardado va en el idioma de su cuenta; el aviso, en el de cada aparato.
+    expect(f?.motivo).toMatch(/no se lee bien|hard to read/);
+    const aviso = await e.m.DB.prepare(
+      "SELECT cuerpo_es, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? AND titulo_es = 'Necesitamos algo otra vez'",
+    )
+      .bind(a.id)
+      .first<{ cuerpo_es: string; cuerpo_en: string }>();
+    expect(aviso?.cuerpo_es).toContain('la foto no se lee bien');
+    expect(aviso?.cuerpo_en).toContain('the photo is hard to read');
+    // Vuelve a mandarla igual de mala: ya no se le pide sola, la mira una persona.
+    await e.m.DB.prepare(
+      "UPDATE verificacion_fotos SET estado = 'vigente' WHERE conductor_id = ? AND paso = 'doc_frente'",
+    )
+      .bind(a.id)
+      .run();
+    await e.m.DB.prepare("UPDATE kyc SET estado = 'pendiente' WHERE usuario_id = ?")
+      .bind(a.id)
+      .run();
+    const otra = await correrRobotIdentidad(e.env, e.m.DB);
+    expect(otra).toMatchObject({ aprobadas: [], pedidas: [] });
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  });
+
+  it('con «pedir fotos» apagado no le pide nada y lo deja al equipo', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Borroso', {
+      frente: { color: 'amarillo', legible: false },
+    });
+    expect((await e.config({ pedirFotos: false })).datos).toMatchObject({
+      aprobadas: 0,
+      pedidas: 0,
+    });
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  });
+
+  it('el panel recibe las zonas, el estado de la IA y la configuración completa', async () => {
+    const e = await escenario();
+    await e.config({ topeDia: 7, zonas: { [CCS.id]: false } });
+    const r = await e.equipo('GET', '/datos/admin/robot-identidad');
+    expect(r.datos.config).toMatchObject({
+      activo: true,
+      topeDia: 7,
+      paises: { VE: true },
+      zonas: { [CCS.id]: false },
+    });
+    expect(r.datos.zonas.some((z: { id: string }) => z.id === CCS.id)).toBe(true);
+    expect(['ok', 'tope', 'atrasado', 'error']).toContain(r.datos.ia);
+  });
+});

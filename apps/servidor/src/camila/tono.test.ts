@@ -1,4 +1,5 @@
 import { formatoDeChat } from './formatoChat';
+import { TODOS_LOS_ENLACES } from './enlacesApps';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -323,8 +324,13 @@ describe('C-CAMILA-ENLACE-GUIA: toda respuesta que sale de una guía termina con
       // Nunca inventa un enlace: todos son guías que existen en Docs, en ese idioma.
       for (const ruta of rutasDe(texto))
         expect(DOCS_PUBLICOS.some((g) => g.idioma === idioma && g.ruta === ruta)).toBe(true);
-      // Y la dirección va una sola vez, al final (no suelta en medio del texto).
-      expect(texto.split('\n').slice(0, -1).join('\n')).not.toMatch(/divoox\.com/);
+      // Y la dirección de la guía va una sola vez, al final (no suelta en medio del texto). Las
+      // direcciones para INSTALAR una app sí van en su paso (C-CAMILA-ENLACES-APPS, 11 dic 2026).
+      const sinInstalar = TODOS_LOS_ENLACES.reduce(
+        (t, u) => t.split(u).join(''),
+        texto.split('\n').slice(0, -1).join('\n'),
+      );
+      expect(sinInstalar).not.toMatch(/divoox\.com/);
     },
   );
 

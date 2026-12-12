@@ -1,3 +1,4 @@
+import { PalancaKyc } from './PalancaKyc';
 import { useCallback, useEffect, useState } from 'react';
 import { type Idioma, enIdioma, formatearMonto, textoPuntos } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
@@ -83,7 +84,14 @@ export type Gerente = {
     aprobados: number;
     activos: number;
   } | null;
-  caja: { agenteId: string; nombre: string; fondo: number; moneda: string } | null;
+  caja: {
+    agenteId: string;
+    nombre: string;
+    fondo: number;
+    moneda: string;
+    /** C-PALANCA-KYC: «Puede verificar conductores (KYC)». */
+    puedeKyc?: boolean;
+  } | null;
   /** C-GERENTE-CON-PANEL: si puede entrar a su panel del Gerente con su celular. */
   panel?: { estado: EstadoPanel };
   ganancias: { semanaEnCurso: Liquidacion[]; porPagar: Total[]; pagado: Total[] };
@@ -736,6 +744,15 @@ function TarjetaGerente({
         ) : (
           <p className="pista">{t.sinCaja}</p>
         )}
+        {/* C-PALANCA-KYC: quién sí y quién no registra y verifica conductores. */}
+        {g.caja && !g.finEn ? (
+          <PalancaKyc
+            idioma={idioma}
+            agenteId={g.caja.agenteId}
+            nombre={g.nombre}
+            valor={g.caja.puedeKyc !== false}
+          />
+        ) : null}
       </section>
 
       <section className="gz-bloque">

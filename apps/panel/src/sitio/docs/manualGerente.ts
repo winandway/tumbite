@@ -135,6 +135,7 @@ const es: Guia[] = [
       'Marca la casilla solo si la persona aceptó los términos de Divoox, que la registres con esos datos y recibir mensajes de Divoox por WhatsApp. Lo que escribes se guarda solo en tu navegador mientras terminas.',
       'Al tocar «Registrar y enviar a Divoox», la persona entra a tu equipo y sus fotos llegan al equipo de Divoox, que las revisa y activa la cuenta. Tú ves lo que le falta y el mensaje listo para mandarle por WhatsApp con cómo entrar a Divoox Driver.',
       'Si el celular ya tiene una cuenta, el panel te lo dice y no crea otra: la misma persona nunca tiene dos cuentas.',
+      'Registrar y verificar conductores es un permiso que Divoox da a cada persona. Si en tu panel no ves «Registrar conductor» ni el botón «Verificación», tu cuenta no lo tiene activo: todo lo demás (vender saldo, pagar, «En vivo» y tu equipo) funciona igual. Si lo necesitas, pídeselo al equipo de Divoox.',
     ],
     capturas: [
       {
@@ -570,7 +571,7 @@ const es: Guia[] = [
     resumen:
       'Un Gerente de Operaciones es la persona de tu confianza que atiende tu zona contigo, con las mismas herramientas de tu panel, sin ver tu dinero. Así lo agregas, cómo trabaja y cómo se calcula su parte.',
     explicacion: [
-      'Tu Gerente de Operaciones trabaja con las mismas herramientas que tú: vende saldo, paga ganancias en efectivo, paga los retiros por pago móvil con su captura, registra y verifica conductores en persona, da saldo promocional, ve a tu equipo en vivo y atiende el soporte.',
+      'Tu Gerente de Operaciones trabaja con las mismas herramientas que tú: vende saldo, paga ganancias en efectivo, paga los retiros por pago móvil con su captura, da saldo promocional, ve a tu equipo en vivo y atiende el soporte. Registrar y verificar conductores en persona es un permiso aparte: Divoox se lo activa a cada Gerente de Operaciones, y uno nuevo empieza sin él. Si lo necesitas para alguien de tu equipo, pídeselo al equipo de Divoox.',
       'Nunca ve tu dinero: ni tus ganancias, ni tu porcentaje, ni lo que entra a la zona, ni lo que debes a Divoox, ni tu entrega semanal, ni las comisiones. En su panel solo ve «Tu parte esta semana», el monto, sin la base del cálculo.',
       'Su parte es un porcentaje de tus ganancias que tú eliges con «Cambiar» en su tarjeta; al agregarlo empieza en 0 %. Divoox la calcula y se la muestra a los dos cada semana. Se la pagas tú, de tu bolsillo: Divoox no mueve dinero nuevo ni cambia tu liquidación.',
       'Los conductores que registra entran a tu equipo: en cada zona manda un solo Gerente de Zona y el equipo se arma por la ciudad, sin códigos.',
@@ -751,6 +752,7 @@ const en: Guia[] = [
       'Check the box only if the person accepted the Divoox terms, agreed to be registered with those details and to get messages from Divoox on WhatsApp. What you type is saved in your browser while you finish.',
       'When you tap “Register and send to Divoox,” the person joins your team and their photos reach the Divoox team, who reviews them and activates the account. You see what they still need and a ready-made WhatsApp message telling them how to sign in to Divoox Driver.',
       'If the phone already has an account, the panel tells you and does not create another one: the same person never has two accounts.',
+      'Registering and verifying drivers is a permission Divoox gives to each person. If your panel shows neither “Register driver” nor the “Verification” button, your account does not have it turned on: everything else (selling balance, paying, “Live” and your team) works the same. If you need it, ask the Divoox team.',
     ],
     capturas: [
       {
@@ -1186,7 +1188,7 @@ const en: Guia[] = [
     resumen:
       'An Operations Manager is someone you trust who runs your zone with you, with the same tools as your panel, without seeing your money. Here is how to add one, how they work and how their share is calculated.',
     explicacion: [
-      'Your Operations Manager works with the same tools you do: they sell balance, pay out earnings in cash, register and verify drivers in person, give promotional balance, see your team live and handle support.',
+      'Your Operations Manager works with the same tools you do: they sell balance, pay out earnings in cash, give promotional balance, see your team live and handle support. Registering and verifying drivers in person is a separate permission: Divoox turns it on for each Operations Manager, and a new one starts without it. If you need it for someone on your team, ask the Divoox team.',
       'They never see your money: not your earnings, your percentage, what comes into the zone, what you owe Divoox, your weekly settlement or the commissions. In their panel they only see “Your share this week”, the amount, without the base of the calculation.',
       'Their share is a percentage of your earnings that you set with “Edit” on their card; it starts at 0% when you add them. Divoox calculates it and shows it to both of you every week. You pay it, out of your own pocket: Divoox moves no new money and your settlement does not change.',
       'The drivers they register join your team: each zone has one Zone Manager and the team is built from the city, with no codes.',

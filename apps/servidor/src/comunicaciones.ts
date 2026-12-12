@@ -95,7 +95,8 @@ export type CorreoParaHistorial = {
   para: string;
   asunto: string;
   texto: string;
-  estado: 'enviado' | 'rebotado' | 'fallido';
+  /** C-CORREO-CUPO: «aplazado» sale mañana; «omitido» no salió por el cupo del día. */
+  estado: 'enviado' | 'rebotado' | 'fallido' | 'aplazado' | 'omitido';
   autor?: 'sistema' | 'camila' | 'soporte';
   autorId?: string | null;
   usuarioId?: string | null;

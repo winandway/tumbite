@@ -1,9 +1,12 @@
 import { estadoCredito } from '../creditoConductor';
 import { avisarSaldoRecargado } from '../avisoSaldo';
 import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConductorVence';
+import { avisoVenceDeCuenta } from '../promoVenceZona';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { anotarCambioDinero } from './dinero';
 import { cargasDeConductor } from '../saldoConductores';
 import { porCobrarRegalos, regalosEnRevision } from '../regalosDivoox';
+import { saldoEnRevisionDeConductor } from '../saldoCliente';
 import { efectivoDeJuego } from '../ciudadJuego';
 import {
   TIPOS_CASO,
@@ -34,6 +37,7 @@ import {
   telefonoPeruValido,
 } from '@tumbite/compartido';
 import { comisionTipicaMoto } from './viajesPasajero';
+import { paisYMonedaDeCliente } from '../cuentaPais';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -361,6 +365,12 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     reservado: await saldoLibro(db, u.id, 'reservado', pais, moneda),
     // C-REGALO-CONDUCTOR-TOPE-VENCE: cuánto del saldo es regalo de arranque y cuándo vence.
     regaloArranque: await regaloVigenteConductor(db, u.id),
+    // C-PROMO-VENCE-ZONA: el aviso de que su regalo de promoción vence (con los días que faltan).
+    avisoVence: await avisoVenceDeCuenta(
+      db,
+      { id: u.id, rol: 'repartidor' },
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    ),
     comisionTipica,
     carrerasAlcanzan: carreras,
     saldoBajo: carreras != null && carreras < CARRERAS_SALDO_BAJO,
@@ -396,6 +406,9 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     regalosPorCobrar: (await porCobrarRegalos(db, u.id))?.monto ?? 0,
     // C-REGALO-VIAJE-REAL: lo que Divoox todavía está revisando (no se puede cobrar ni pasar al saldo).
     regalosEnRevision: await regalosEnRevision(db, u.id),
+    // C-REGALO-EN-REVISION-VISIBLE: el Saldo Divoox de sus pasajeros que el equipo está revisando,
+    // carrera por carrera y con el motivo (Ganancias lo muestra con «Te avisamos al aprobarlo»).
+    saldoDivooxEnRevision: await saldoEnRevisionDeConductor(db, u.id),
   });
 });
 
@@ -758,7 +771,8 @@ internacional.get('/mi-deuda', async (c) => {
     .prepare('SELECT zona_id FROM usuarios WHERE id = ?')
     .bind(u.id)
     .first<{ zona_id: string | null }>();
-  const { pais, moneda } = await paisDeZona(db, z?.zona_id ?? 'US-FL-MIAMI');
+  // C-NUNCA-MIAMI-POR-DEFECTO: sin ciudad, el país de la cuenta (no Estados Unidos por defecto).
+  const { pais, moneda } = await paisYMonedaDeCliente(db, u.id, z?.zona_id);
   return c.json({ pais, moneda, deuda: await deudaCliente(db, u.id, pais, moneda) });
 });
 
@@ -895,7 +909,10 @@ internacional.get('/pais', async (c) => {
           .bind(u.id)
           .first<{ zona_id: string | null }>()
       : null;
-  const { pais, moneda } = await paisDeZona(db, z?.zona_id ?? 'US-FL-MIAMI');
+  // C-NUNCA-MIAMI-POR-DEFECTO: el pasajero sin ciudad ve las formas de pago de su país.
+  const { pais, moneda } = deRest?.zona_id
+    ? await paisDeZona(db, deRest.zona_id)
+    : await paisYMonedaDeCliente(db, u?.id, z?.zona_id);
   const cfg = await leerConfigPais(db, pais);
   return c.json({
     pais,

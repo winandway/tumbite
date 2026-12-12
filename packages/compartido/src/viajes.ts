@@ -693,6 +693,11 @@ export type CotizacionViaje = {
   /** C-CUPON-DIVOOX: el regalo que paga Divoox en este viaje si se paga en mano (o null). */
   regalo?: import('./regaloDivoox').RegaloDivoox | null;
   /**
+   * C-PROMO-CONDUCTOR-FUNDADOR: el cliente tiene su primera carrera invitada, pero ahora no hay un
+   * Conductor Fundador libre cerca. La invitación lo espera (no la pierde) y puede viajar normal.
+   */
+  primeraCarreraEspera?: boolean;
+  /**
    * C-SALDO-CLIENTE: el Saldo Divoox disponible del pasajero (solo donde el país lo tiene encendido;
    * null o ausente = la tarjeta del saldo no aparece en la pantalla «Método de pago»).
    */

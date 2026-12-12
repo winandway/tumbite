@@ -1,5 +1,6 @@
 import { etiquetarDesconexion, leerHistorialConexion } from '../historialConexion';
 import { Hono } from 'hono';
+import { alcanceEsTotal } from '@tumbite/compartido';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { listarCuentasTrabadas, revisarConductor } from '../cuentasTrabadas';
 import { nuevoId } from '../cripto';
@@ -11,6 +12,12 @@ import { liberarSaldoViaje } from '../saldoCliente';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { soltarCobroViaje } from '../viajesCobro';
+import {
+  esquemaAjustesTrabadas,
+  guardarAjustesTrabadas,
+  leerAjustesTrabadas,
+} from '../trabadasAjustes';
+import { comprobarTrabadas, listarDestrabadas } from '../trabadasAuto';
 
 /**
  * C-CUENTAS-TRABADAS (8 dic 2026) — todos los países. «Cuentas trabadas» del superadmin: la lista que
@@ -29,9 +36,61 @@ export const cuentasTrabadasRutas = new Hono<{ Bindings: Env; Variables: Variabl
 cuentasTrabadasRutas.get('/admin/cuentas-trabadas', async (c) => {
   exigir(c, 'admin');
   const al = alcanceObjetoSql(accesoDe(c), 'repartidor', 't.conductor_id');
-  const lista = await listarCuentasTrabadas(base(c), { sql: al.sql, valores: al.valores });
+  const db = base(c);
+  const filtro = { sql: al.sql, valores: al.valores };
+  // C-TRABADAS-AUTO: con la lista van los que se destrabaron solos esta semana y los ajustes.
+  const [lista, destrabadas, ajustes] = await Promise.all([
+    listarCuentasTrabadas(db, filtro),
+    listarDestrabadas(db, filtro),
+    leerAjustesTrabadas(db),
+  ]);
   c.header('Cache-Control', 'private, no-store');
-  return c.json({ cuentas: lista });
+  return c.json({ cuentas: lista, destrabadas, ajustes });
+});
+
+/**
+ * C-TRABADAS-AUTO: la comprobación. Con las cuentas trabadas de ahora, a cuántos les llega el aviso
+ * solo (por WhatsApp o por la app) y cuántos van directo a una persona. Solo lee.
+ */
+cuentasTrabadasRutas.get('/admin/cuentas-trabadas/comprobacion', async (c) => {
+  exigir(c, 'admin');
+  const al = alcanceObjetoSql(accesoDe(c), 'repartidor', 't.conductor_id');
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(await comprobarTrabadas(base(c), { sql: al.sql, valores: al.valores }));
+});
+
+/**
+ * C-TRABADAS-AUTO: los ajustes del automático (avisos encendidos, desconectar solo y cuántas ofertas
+ * seguidas sin respuesta desconectan). Es de toda la empresa: alcance total, y queda en la auditoría.
+ */
+cuentasTrabadasRutas.put('/admin/viajes/trabadas-ajustes', async (c) => {
+  const u = exigir(c, 'admin');
+  const acceso = accesoDe(c);
+  if (acceso && !alcanceEsTotal(acceso.alcance))
+    throw new ErrorDatos(
+      'Esto es de toda la empresa: lo cambia alguien con alcance total.',
+      'permiso',
+      403,
+    );
+  const nuevo = esquemaAjustesTrabadas.safeParse(await c.req.json().catch(() => null));
+  if (!nuevo.success)
+    throw new ErrorDatos('Revisa los ajustes: el umbral va de 2 a 10 ofertas seguidas.');
+  const db = base(c);
+  const antes = await leerAjustesTrabadas(db);
+  await guardarAjustesTrabadas(db, nuevo.data);
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(
+      u.id,
+      'trabadas_auto.ajustes',
+      'config:trabadas_auto',
+      JSON.stringify(antes),
+      JSON.stringify(nuevo.data),
+    )
+    .run();
+  return c.json({ ok: true, ajustes: nuevo.data });
 });
 
 /**

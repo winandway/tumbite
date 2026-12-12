@@ -109,6 +109,13 @@ export const AVISO = {
   // marketing o que llevaban una palabra prohibida. Se usan apenas Meta las aprueba como UTILITY.
   metaCumplida: 'divoox_driver_meta_cumplida',
   avisoCiudadPedido: 'divoox_aviso_ciudad_pedido',
+  // C-TRABADAS-AUTO (11 dic 2026): el aviso automático al conductor trabado, uno por cada causa.
+  trabadaSolicitudes: 'divoox_driver_trabada_solicitudes',
+  trabadaActualiza: 'divoox_driver_trabada_actualiza',
+  trabadaAvisos: 'divoox_driver_trabada_avisos',
+  trabadaConectate: 'divoox_driver_trabada_conectate',
+  trabadaSinConexion: 'divoox_driver_trabada_sin_conexion',
+  trabadaViaje: 'divoox_driver_trabada_viaje',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -581,6 +588,95 @@ const PARES: readonly Par[] = [
         url: 'https://divoox.com/{{1}}',
         ejemplo: 'https://divoox.com/app',
       },
+    },
+  ),
+  // ───────── C-TRABADAS-AUTO (11 dic 2026, Richard: «que se envíe por nuestro propio WhatsApp… como una
+  // plantilla»). El aviso al conductor que puede trabajar y no trabaja, uno por causa, con el paso
+  // exacto. Hablan SOLO del estado de su cuenta (UTILIDAD), firma el equipo de Divoox y todas terminan
+  // invitando a responder: la respuesta la atiende Camila. {{1}} = su primer nombre. Sin la palabra
+  // «oferta» (Meta la lee como promoción): se dice «solicitudes de viaje».
+  par(
+    AVISO.trabadaSolicitudes,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Te llegaron varias solicitudes de viaje seguidas y vencieron sin respuesta, por eso tu cuenta pasó a desconectada. Abre Divoox Driver, revisa que las notificaciones estén permitidas y con sonido, y toca «Conectarse». Si necesitas ayuda, responde a este mensaje.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Several trip requests in a row reached you and expired with no answer, so your account was set to offline. Open Divoox Driver, make sure notifications are allowed with sound, and tap “Go online”. If you need help, reply to this message.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.trabadaActualiza,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Tu versión de Divoox Driver es antigua y por eso no te suenan las solicitudes de viaje. Actualízala en la tienda de tu celular, ábrela y toca «Conectarse». Si necesitas ayuda, responde a este mensaje.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Your version of Divoox Driver is out of date, so trip requests don’t ring on your phone. Update it in your phone’s store, open it and tap “Go online”. If you need help, reply to this message.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.trabadaAvisos,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Tu cuenta de conductor está lista, pero tu celular no tiene permitidas las notificaciones de Divoox Driver y no te suenan las solicitudes de viaje. Abre la app y toca «Permitir»; si no te lo pide, actívalas en los ajustes del celular. Si necesitas ayuda, responde a este mensaje.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Your driver account is ready, but Divoox Driver notifications are not allowed on your phone, so trip requests don’t ring. Open the app and tap “Allow”; if it doesn’t ask, turn them on in your phone settings. If you need help, reply to this message.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.trabadaConectate,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Tu cuenta de conductor ya está aprobada. Para empezar, abre Divoox Driver, permite la ubicación y las notificaciones, y toca «Conectarse». Si necesitas ayuda, responde a este mensaje.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Your driver account is approved. To start, open Divoox Driver, allow location and notifications, and tap “Go online”. If you need help, reply to this message.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.trabadaSinConexion,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Tu cuenta de conductor sigue activa, pero hace varios días que no registramos una conexión tuya. Si algo en la app no te deja conectarte, responde a este mensaje y te ayudamos.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Your driver account is still active, but we haven’t seen you go online in the last few days. If something in the app keeps you from going online, reply to this message and we’ll help.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.trabadaViaje,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Tu cuenta tiene un viaje abierto desde hace varias horas y mientras siga abierto no recibes otros. Si ya lo terminaste, ciérralo en Divoox Driver. Si no se hizo, responde a este mensaje y lo cerramos.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Your account has a trip that has been open for several hours, and while it stays open you won’t get other trips. If you already finished it, close it in Divoox Driver. If it didn’t happen, reply to this message and we’ll close it.',
+      ejemplos: ['Maria'],
     },
   ),
 ];

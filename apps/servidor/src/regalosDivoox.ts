@@ -1,5 +1,10 @@
 import { sha256, nuevoId } from './cripto';
-import { type RegaloDivoox, normalizarCodigoRegalo, telefonoCanonico } from '@tumbite/compartido';
+import {
+  type RegaloDivoox,
+  TEXTOS_PROMO_FUNDADOR,
+  normalizarCodigoRegalo,
+  telefonoCanonico,
+} from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { metrosEntre } from '@tumbite/compartido';
@@ -276,11 +281,19 @@ export async function apartarRegalo(
  * Uso: `LEFT JOIN … ${JOIN_REGALO_PASAJERO}` con `o` = operaciones y `v` = viajes; columnas
  * `COLUMNAS_REGALO_PASAJERO`; y `regaloPasajero(fila)` para la respuesta. Un uso por operación (UNIQUE).
  */
-export const JOIN_REGALO_PASAJERO = `LEFT JOIN usos_cupon_divoox rgp ON rgp.operacion_id = o.id
+// C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada se ve igual que un regalo (tachado y «a pagar»),
+// con su propio nombre; nunca como saldo ni como dinero de Divoox.
+export const JOIN_REGALO_PASAJERO = `LEFT JOIN (
+             SELECT operacion_id, monto, codigo, estado FROM usos_cupon_divoox
+             UNION ALL
+             SELECT operacion_id, cubre AS monto, '${'DIVOOX-PRIMERA'}' AS codigo, estado FROM fundador_viajes
+           ) rgp ON rgp.operacion_id = o.id
            AND (rgp.estado <> 'liberado' OR v.estado IN ('cancelado', 'sin_conductor'))
          LEFT JOIN cupones_divoox rgc ON rgc.codigo = rgp.codigo`;
 export const COLUMNAS_REGALO_PASAJERO = `rgp.monto AS regalo_monto, rgp.codigo AS regalo_codigo,
-              rgp.estado AS regalo_estado, rgc.nombre_es AS regalo_nombre_es, rgc.nombre_en AS regalo_nombre_en`;
+              rgp.estado AS regalo_estado,
+              CASE WHEN rgp.codigo = 'DIVOOX-PRIMERA' THEN '${TEXTOS_PROMO_FUNDADOR.es.nombre.replaceAll("'", "''")}' ELSE rgc.nombre_es END AS regalo_nombre_es,
+              CASE WHEN rgp.codigo = 'DIVOOX-PRIMERA' THEN '${TEXTOS_PROMO_FUNDADOR.en.nombre.replaceAll("'", "''")}' ELSE rgc.nombre_en END AS regalo_nombre_en`;
 export type FilaRegaloPasajero = {
   regalo_monto: number | null;
   regalo_codigo: string | null;
@@ -324,6 +337,15 @@ async function reencenderRecuperados(db: D1Database) {
 
 /** La operación no se hizo (cancelada, sin conductor, el cliente no pagó): el uso vuelve al presupuesto. */
 export async function liberarRegalo(db: D1Database, operacionId: string, motivo: string) {
+  // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada de un viaje que no se hizo vuelve al cliente, en
+  // TODOS los caminos que sueltan el regalo (cancelar, sin conductor, no se presentó, soporte…).
+  await db
+    .prepare(
+      `UPDATE fundador_viajes SET estado = 'liberado', cerrado_en = datetime('now'), motivo = ?
+        WHERE operacion_id = ? AND estado = 'apartado'`,
+    )
+    .bind(motivo.slice(0, 80), operacionId)
+    .run();
   const r = await db
     .prepare(
       `UPDATE usos_cupon_divoox SET estado = 'liberado', cerrado_en = datetime('now'), motivo = ? WHERE operacion_id = ? AND estado = 'apartado'

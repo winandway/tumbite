@@ -7,6 +7,7 @@ import {
   centipuntosDeComision,
   unidadesQueCuentan,
 } from '@tumbite/compartido';
+import { CONCEPTO_TARIFA_SERVICIO } from './finanzas/conductor';
 import { itemsParaHito, pagarPremios, registrarHito } from './rewards/sombra';
 
 /**
@@ -26,9 +27,15 @@ import { itemsParaHito, pagarPremios, registrarHito } from './rewards/sombra';
 
 export const PROGRAMA_PUNTOS = 'puntos-2026';
 
-/** Conceptos del libro que son comisión de Divoox pagada por el conductor (bolsillo «reservado»). */
+/**
+ * Conceptos del libro que son la parte de Divoox en la carrera del conductor (bolsillo «reservado»).
+ * C-PUNTOS-QUIEN-PAGA (11 dic 2026): la pague quien la pague. Con la zona en «cliente» la parte de
+ * Divoox se anota como tarifa de servicio del pasajero (C-QUIEN-PAGA-VIAJES) y salía del cálculo:
+ * los conductores de Venezuela hacían carreras y sus puntos no se movían.
+ */
 const CONDICION_COMISION = `l.bolsillo = 'reservado' AND l.monto < 0
-  AND (l.concepto IN ('comision_viaje', 'comision_cobrada') OR substr(l.concepto, 1, 14) = 'comision_flex:')`;
+  AND (l.concepto IN ('comision_viaje', 'comision_cobrada', '${CONCEPTO_TARIFA_SERVICIO}')
+       OR substr(l.concepto, 1, 14) = 'comision_flex:')`;
 
 /** Los hitos leídos por base, un minuto (Driver pregunta su estado cada pocos segundos). */
 const CACHE_HITOS = new WeakMap<D1Database, { en: number; hitos: HitoPuntos[] }>();
@@ -254,6 +261,11 @@ async function registrarHitosPuntos(
 const CURSOR_LIBRO = 'puntos_cursor_libro';
 /** Marca de que ya no quedan conductores del sistema viejo sin pasar (la pasada se apaga sola). */
 const MIGRADOS = 'puntos_migrados';
+/**
+ * C-PUNTOS-QUIEN-PAGA: marca de que ya se pusieron al día las carreras con tarifa de servicio que el
+ * cursor del libro dejó atrás antes del arreglo (desde el 8 dic). La pasada se apaga sola.
+ */
+const TARIFA_AL_DIA = 'puntos_tarifa_servicio_al_dia';
 /** Filas del libro que mira cada vuelta como mucho (lecturas acotadas). */
 const VENTANA_LIBRO = 500;
 
@@ -267,8 +279,8 @@ const VENTANA_LIBRO = 500;
  */
 export async function ponerAlDiaPuntos(db: D1Database, tope = 25) {
   const marcas = await db
-    .prepare('SELECT clave, valor FROM config WHERE clave IN (?, ?)')
-    .bind(CURSOR_LIBRO, MIGRADOS)
+    .prepare('SELECT clave, valor FROM config WHERE clave IN (?, ?, ?)')
+    .bind(CURSOR_LIBRO, MIGRADOS, TARIFA_AL_DIA)
     .all<{ clave: string; valor: string }>();
   const marca = new Map(marcas.results.map((x) => [x.clave, x.valor]));
   const desde = Number(marca.get(CURSOR_LIBRO) ?? 0) || 0;
@@ -301,6 +313,22 @@ export async function ponerAlDiaPuntos(db: D1Database, tope = 25) {
     for (const v of viejos.results) conductores.add(v.id);
     migrados = viejos.results.length === 0;
   }
+  let tarifaAlDia = marca.get(TARIFA_AL_DIA) === '1';
+  if (!tarifaAlDia) {
+    const atras = await db
+      .prepare(
+        // Entra por el índice parcial libro_tarifa_servicio (el texto del WHERE debe coincidir).
+        `SELECT DISTINCT l.cuenta_id AS id FROM libro l INDEXED BY libro_tarifa_servicio
+          WHERE l.concepto = '${CONCEPTO_TARIFA_SERVICIO}' AND l.bolsillo = 'reservado'
+            AND l.monto < 0 AND l.rowid <= ?
+            AND NOT EXISTS (SELECT 1 FROM puntos_movimientos m WHERE m.libro_id = l.id)
+          LIMIT ?`,
+      )
+      .bind(desde, tope)
+      .all<{ id: string }>();
+    for (const v of atras.results) conductores.add(v.id);
+    tarifaAlDia = atras.results.length === 0;
+  }
   // Solo los que son conductores (el libro también tiene cuentas de comercios y empresas).
   const ids = [...conductores];
   const reales = ids.length
@@ -324,6 +352,7 @@ export async function ponerAlDiaPuntos(db: D1Database, tope = 25) {
       .bind(clave, valor);
   if (hasta !== desde) escribir.push(guardar(CURSOR_LIBRO, String(hasta)));
   if (migrados && marca.get(MIGRADOS) !== '1') escribir.push(guardar(MIGRADOS, '1'));
+  if (tarifaAlDia && marca.get(TARIFA_AL_DIA) !== '1') escribir.push(guardar(TARIFA_AL_DIA, '1'));
   if (escribir.length) await db.batch(escribir);
   // Los premios ganados se pagan solo con el pago encendido (pagarPremios lo vuelve a comprobar).
   if (await pagosPuntosActivos(db)) await pagarPremios(db);

@@ -26,13 +26,24 @@ export type MovimientoGanancia = {
    * de Divoox que lo pagó. Un viaje es UNA carrera aunque tenga varios movimientos.
    */
   operacionId?: string | null;
+  /** De dónde salió, según el servidor (`saldo_divoox`, `cobro_efectivo`…; null si no se sabe). */
+  origen?: string | null;
 };
+
+/**
+ * C-RESUMEN-SALDO-DIVOOX (9 dic 2026, Gerencia): lo que pagaron los pasajeros con su Saldo Divoox se
+ * dice así, aparte de los cupones de regalo de Divoox (que también llegan con concepto `regalo`). Un
+ * servidor viejo que no manda `origen` cuenta todo como Saldo Divoox, como antes.
+ */
+const esSaldoDivoox = (m: MovimientoGanancia) =>
+  m.origen === undefined || m.origen === 'saldo_divoox';
 
 export function resumenPeriodo(movs: MovimientoGanancia[]): {
   total: number;
   entregas: number;
   carreras: number;
   regalos: number;
+  cupones: number;
 } {
   const ganado = movs.filter((m) => m.concepto !== 'retiro' && m.monto > 0);
   const deTrabajo = ganado.filter((m) => m.concepto === 'entrega');
@@ -49,7 +60,12 @@ export function resumenPeriodo(movs: MovimientoGanancia[]): {
     total: ganado.reduce((x, m) => x + m.monto, 0),
     entregas: entregados.size,
     carreras: carreras.size,
-    regalos: ganado.filter((m) => m.concepto === 'regalo').reduce((x, m) => x + m.monto, 0),
+    regalos: ganado
+      .filter((m) => m.concepto === 'regalo' && esSaldoDivoox(m))
+      .reduce((x, m) => x + m.monto, 0),
+    cupones: ganado
+      .filter((m) => m.concepto === 'regalo' && !esSaldoDivoox(m))
+      .reduce((x, m) => x + m.monto, 0),
   };
 }
 
@@ -92,6 +108,7 @@ export function resumenConEnMano(
   entregas: number;
   carreras: number;
   regalos: number;
+  cupones: number;
 } {
   const b = resumenPeriodo(movs);
   const porMoneda = new Map<string, number>();
@@ -130,6 +147,7 @@ export function resumenConEnMano(
       new Set(cobros.filter((c) => c.tipo === 'carrera' && !yaContados.has(c.id)).map((c) => c.id))
         .size,
     regalos: b.regalos,
+    cupones: b.cupones,
   };
 }
 

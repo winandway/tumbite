@@ -3819,6 +3819,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tope_deuda",
     "aviso_fondo",
     "avisado_fondo_en",
+    "aviso_fondo_bs",
     "codigos_fallidos",
     "bloqueado_en",
     "creado_por",
@@ -3829,7 +3830,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "usuario_id",
     "comision_bp",
     "lat",
-    "lng"
+    "lng",
+    "puede_kyc"
   ],
   "agentes_sesiones": [
     "id",
@@ -3914,7 +3916,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pin_fallidos",
     "bloqueado_en",
     "creado_en",
-    "cambiado_en"
+    "cambiado_en",
+    "puede_kyc"
   ],
   "operaciones_firmas": [
     "id",
@@ -3964,7 +3967,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_en",
     "comision_bp",
     "doble_firma_desde",
-    "comision_saldo"
+    "comision_saldo",
+    "efectivo_en"
   ],
   "cobros_efectivo": [
     "id",
@@ -4133,6 +4137,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "motivo",
     "creado_en"
   ],
+  "correo_cuentas": [
+    "dia",
+    "tipo",
+    "enviados",
+    "aplazados",
+    "omitidos",
+    "incluidos"
+  ],
+  "correos_aplazados": [
+    "id",
+    "para",
+    "tipo",
+    "correo_json",
+    "creado_en"
+  ],
   "correos_rebotados": [
     "correo",
     "motivo",
@@ -4237,6 +4256,20 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado",
     "intentos",
     "creado_en"
+  ],
+  "kyc_auto_decisiones": [
+    "id",
+    "conductor_id",
+    "que",
+    "clave",
+    "detalle",
+    "creado_en"
+  ],
+  "avisos_vencimiento": [
+    "documento_id",
+    "dias",
+    "conductor_id",
+    "enviado_en"
   ],
   "rezagados_bajas": [
     "usuario_id",
@@ -4416,6 +4449,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "operacion_id",
     "tipo",
     "monto",
+    "creado_en"
+  ],
+  "promo_vence_lotes": [
+    "regla_id",
+    "tipo",
+    "lote_id",
+    "cuenta_id",
+    "vence_antes",
+    "revertido_en",
+    "revertido_por",
+    "creado_en"
+  ],
+  "promo_vence_avisos": [
+    "regla_id",
+    "cuenta_id",
+    "numero",
     "creado_en"
   ],
   "saldo_reglas_regalo": [
@@ -4761,6 +4810,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "dia",
     "creada_en"
   ],
+  "trabadas_seguimiento": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "causa",
+    "estado",
+    "avisos",
+    "via",
+    "porque",
+    "abierto_en",
+    "ultimo_aviso_en",
+    "cerrado_en"
+  ],
   "conductor_desconexiones": [
     "id",
     "conductor_id",
@@ -4801,5 +4863,61 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "plataforma",
     "version",
     "en"
+  ],
+  "fundador_zonas": [
+    "zona_id",
+    "activa",
+    "encendida_en",
+    "tope_conductores",
+    "carreras_max",
+    "monto_max",
+    "tope_diario",
+    "radio_km",
+    "puntos_carrera",
+    "dias_sin_cobro",
+    "vence_en",
+    "terminada_en",
+    "actualizado_en",
+    "actualizado_por"
+  ],
+  "fundador_clientes": [
+    "cliente_id",
+    "zona_id",
+    "huella_telefono",
+    "inscrito_en"
+  ],
+  "fundador_viajes": [
+    "operacion_id",
+    "cliente_id",
+    "zona_id",
+    "cubre",
+    "maximo",
+    "moneda",
+    "sin_puntos",
+    "estado",
+    "tomado_en",
+    "conductor_id",
+    "motivo",
+    "creado_en",
+    "cerrado_en"
+  ],
+  "fundador_conductores": [
+    "conductor_id",
+    "zona_id",
+    "apuntado_en",
+    "puntos",
+    "carreras",
+    "bronce_en",
+    "sin_cobro_desde",
+    "sin_cobro_hasta",
+    "nombrado_por",
+    "nombrado_motivo",
+    "creado_en"
+  ],
+  "fundador_puntos": [
+    "operacion_id",
+    "conductor_id",
+    "puntos",
+    "creado_en"
   ]
 };

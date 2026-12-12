@@ -74,6 +74,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperContratos.tsx', 'zone-agreements'],
   // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas en Verificaciones.
   ['CambiosFoto.tsx', 'driver-profile-photo'],
+  // C-PROMO-CONDUCTOR-FUNDADOR: el bloque «El Aguinaldo Divoox» de Promociones.
+  ['ConductorFundador.tsx', 'divoox-aguinaldo'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

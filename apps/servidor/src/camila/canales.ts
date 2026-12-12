@@ -92,6 +92,9 @@ export async function enviarPorCanal(
       texto: cuerpoDeCorreo(texto, idioma, opciones.firma, opciones.pie),
       // C-HISTORIAL-COMUNICACIONES: ya queda en su conversación (camila_mensajes); no se repite.
       historial: false,
+      // C-CORREO-CUPO: la respuesta de Camila a la persona es indispensable.
+      prioridad: 'indispensable',
+      tipo: 'respuesta de camila',
       ...(hilo?.cabeceras && !opciones.asunto ? { cabeceras: hilo.cabeceras } : {}),
     });
     if (r.ok) return { enviado: true };

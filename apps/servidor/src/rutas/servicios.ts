@@ -5,7 +5,7 @@ import {
   hayQuienLoTome,
 } from '../servicioSinOferta';
 import { avisarSiQuedoActivo } from '../activacion';
-import { ZONA_CONDUCTOR_SQL } from '../cuentaPais';
+import { ZONA_CONDUCTOR_SQL, admiteCiudadInicial } from '../cuentaPais';
 import { cuantosHay } from '../canarioLecturas';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import {
@@ -429,7 +429,8 @@ servicios.get('/servicios', async (c) => {
   }
   // Sin ubicación (la web sin permiso de GPS), la ciudad inicial: lo mismo que /datos/restaurantes,
   // así el inicio no marca «Pronto» a Comida mientras la lista de restaurantes sí carga.
-  if (!zona && lat == null && lng == null) {
+  // C-NUNCA-MIAMI-POR-DEFECTO: nunca a un pasajero de otro país (queda sin zona hasta su ubicación).
+  if (!zona && lat == null && lng == null && (await admiteCiudadInicial(db, u?.id))) {
     const f = await db
       .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
       .bind(ZONA_INICIAL)
@@ -2346,7 +2347,6 @@ servicios.post('/admin/vehiculos/:id/fotos', async (c) => {
 
 servicios.put('/admin/vehiculos/:id/documentos/:doc', async (c) => {
   const admin = exigir(c, 'admin');
-  const db = base(c);
   const { id, doc } = c.req.param();
   const d = await leerCuerpo(
     c,
@@ -2356,6 +2356,23 @@ servicios.put('/admin/vehiculos/:id/documentos/:doc', async (c) => {
       venceEn: FECHA,
     }),
   );
+  return c.json(await decidirDocumentoVehiculo(c.env, base(c), admin.id, id, doc, d));
+});
+
+/**
+ * La decisión sobre un papel o una foto de un vehículo (el seguro, el frente, la placa). Una sola
+ * pieza para el botón de la ficha y para la verificación automática (C-KYC-AUTO): mismo requisito,
+ * misma auditoría y el vehículo que se aprueba solo cuando ya cumple.
+ */
+export async function decidirDocumentoVehiculo(
+  env: Env,
+  db: Db,
+  adminId: string,
+  id: string,
+  doc: string,
+  d: { estado: 'aprobado' | 'rechazado'; motivo: string; venceEn?: string | null | undefined },
+): Promise<{ estado: 'aprobado' | 'rechazado' }> {
+  const admin = { id: adminId };
   const antes = await db
     .prepare(
       `SELECT d.*, v.conductor_id FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
@@ -2392,18 +2409,18 @@ servicios.put('/admin/vehiculos/:id/documentos/:doc', async (c) => {
   });
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (antes.tipo === 'seguro')
-    await anotarDecisionHumana(c.env, db, {
+    await anotarDecisionHumana(env, db, {
       conductorId: antes.conductor_id,
       papel: ['seguro'],
       decision: d.estado,
       por: admin.id,
     });
   // C-VEHICULO-APRUEBA-SOLO: con esta foto aprobada, si ya cumple, el vehículo se aprueba solo.
-  if (d.estado === 'aprobado') await aprobarVehiculoSiCumple(c.env, db, id, admin.id);
+  if (d.estado === 'aprobado') await aprobarVehiculoSiCumple(env, db, id, admin.id);
   // C-BARRA-ACTIVACION: si esta decisión lo dejó listo para recibir carreras, se le avisa (una vez).
-  if (d.estado === 'aprobado') await avisarSiQuedoActivo(c.env, db, antes.conductor_id);
-  return c.json({ estado: d.estado });
-});
+  if (d.estado === 'aprobado') await avisarSiQuedoActivo(env, db, antes.conductor_id);
+  return { estado: d.estado };
+}
 
 servicios.put('/admin/vehiculos/:id', async (c) => {
   const admin = exigir(c, 'admin');

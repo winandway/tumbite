@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
+
+- **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.
+- **Causa real:** las guías nuevas sumaron páginas, y cada una de las 759 páginas repite la barra lateral con unos 80 íconos. Cada ícono llevaba escrito `width="15" height="15"`.
+- **Qué se hizo:** `IconoGuia` (`apps/panel/src/sitio/docs/Docs.tsx`) acepta el tamaño como opcional. La barra lo omite y el tamaño va una sola vez en `estilos.css` (`.docs-barra li a .icono-guia`). Se ve igual. Las páginas bajaron a 29,3 MB y el paquete pasa.
+- **Prueba (vista en rojo):** `docsLiviana.test.tsx`, «los íconos de la barra no repiten su ancho y alto».
+- **Cómo se comprueba:** `npm run build && bash scripts/empaquetar.sh pruebas` termina con «Paquete de pruebas revisado».
+- **Qué NO tocar:** no subir los topes. Ojo: el margen de las páginas es de 0,7 MB. La siguiente tanda grande de guías necesita otra dieta: el resto de la barra todavía repite textos y enlaces en cada página.
+
 ## C-PUBLICAR-SHA-COMPLETO · la publicación compara con el commit completo de producción (11 dic 2026) — todos los países · flujo «publicar»
 
 - **Qué se rompió:** el sexto tren (bd9412e) pasó su verificación en main y «publicar» no lo subió: «producción (d8b6faf) ya trae lo mismo o algo más nuevo». Producción se quedó en la versión anterior.
@@ -9,6 +18,34 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué se hizo:** `.github/workflows/publicar.yml` lee el commit completo de la rama que se despliega (`yapanel-build`, «deploy: <sha>») cuando empieza igual que el de producción, y una comparación que falla vale exactamente «desconocido» (con eso, la punta de main se publica como siempre).
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/publicarSeRecupera.test.ts` (describe C-PUBLICAR-SHA-COMPLETO, en ROJO con el flujo de antes). En vivo: `gh api repos/winandway/tumbite/compare/d8b6faf...main` da 404 y con el sha completo da «ahead».
 - **Qué NO tocar:** no volver a comparar con el sha corto de `/datos/version`; no dejar que un error de `gh api` se mezcle con el estado.
+
+## C-KYC-AUTO (11 dic 2026) · la verificación automática de conductores: aprueba solo lo claro, pide sola la foto mala, avisa vencimientos y recuerda a quien no envió nada (orden de Richard por Gerencia: «Sí, constrúyela») — todos los países; arranca encendida en Venezuela · servidor y panel
+
+> No confundir con «C-KYC-AUTO (29 oct 2026)», más abajo: aquel es el motor viejo de comprobaciones. Este amplía C-ROBOT-IDENTIDAD.
+
+- **Qué es.** El robot de identidad ya aprobaba solo cuando lo único por decidir era la identidad en verde. Ahora decide el conductor entero con una regla PURA (`apps/servidor/src/kycAutoRegla.ts`, `planAuto`) y la ejecuta `robotIdentidad.ts` por las MISMAS funciones que usa una persona (`decidirKyc`, `decidirPapelConductor`, `decidirDocumentoVehiculo`, `pedirDeNuevo`). Nunca llama a la IA: lee lo guardado (`fichaKyc` → `lecturas`).
+- **Aprueba solo si TODO se cumple:** cédula con sus fotos exigidas en verde, confianza de 80 o más y número leído; cara «misma», en verde y con confianza alta; ninguna otra cuenta con la misma cédula (`datos_documento.numero`, comparada sin puntos ni letra) ni la misma cara (`verificaciones_auto.parecidas_json`); sin cruces del documento; licencia y seguro en verde y con fecha REAL y futura. Lo amarillo, lo rojo y lo `sin_ia` va al equipo con su motivo (`MOTIVOS_AUTO`). Sin identidad aprobada o aprobable no se aprueba nada más.
+- **Pide sola la foto mala** (no se lee, es otro documento, o no es un vehículo), una vez por documento (`kyc_auto_decisiones` con `que = 'pidio'`); la segunda la mira una persona. **Pedir NO es rechazar:** no toca `kyc.estado` ni escribe una decisión de rechazo. El aviso público y la política de privacidad dicen «nunca rechaza una máquina» (C-AVISO-IA): eso sigue siendo verdad. No se pide sola una licencia «foto de otra foto» ni un documento vencido (el equipo las venía aprobando a mano).
+- **Interruptor** (`config.robot_identidad`, Verificaciones → Configuración, `RobotIdentidad.tsx`): general, por país y por zona (`encendidoPara`: la zona manda sobre su país; país sin marca = apagado; Venezuela nace marcada), tope por hora y tope por DÍA, y cuatro casillas: fotos del vehículo, pedir fotos, avisos de vencimiento, recordatorios. En una base nueva el general nace apagado (no rompe guiones); en producción ya estaba encendido.
+- **Marca y auditoría.** Decide la cuenta de sistema `robot-verificacion`: queda en `kyc.revisado_por`, `verificacion_fotos.decidido_por`, `auditoria_admin` y en `kyc_auto_decisiones` (de ahí salen los topes y la muestra del día). El equipo quita la aprobación en la ficha.
+- **Gasto.** Cero llamadas nuevas a la IA. Si la lectura falla, las fotos quedan `sin_ia` → nada se aprueba, todo al equipo; se ve en el canario (`verificacion_ia`) y en la tarjeta del panel. Ningún respaldo caro.
+- **Avisos** (`kycAvisos.ts`, tareas del reloj `kyc_vencimientos` y `kyc_recordatorios`, cada hora):
+  - Licencia (`conductor_documentos`) y seguro (`vehiculo_documentos`) aprobados avisan 30 y 7 días antes, una vez por plazo (`avisos_vencimiento`, se aparta ANTES de avisar).
+  - Quien tiene `kyc.estado = 'sin_enviar'` recibe dos recordatorios (24 y 72 horas; 48 entre los dos) y nada más. Salen por `enviarMensajeRegistro` (paso «fotos», origen «auto»), así que comparten los topes de C-REZAGADOS: uno cada 24 horas, tope por persona, tope diario, horario local, baja, sin cuentas nuestras. En una zona con los recordatorios de registro encendidos, este no suma otro. A un correo sin confirmar solo le va el aviso de la app.
+- **Tablas nuevas** (con `CREATE … IF NOT EXISTS`, sin columnas nuevas en tablas viejas): `kyc_auto_decisiones`, `avisos_vencimiento`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/kycAuto.test.ts apps/servidor/src/kycAvisos.test.ts apps/servidor/src/robotIdentidad.test.ts apps/panel/src/panel/RobotIdentidad.test.tsx`. Vistas en ROJO el 11 dic quitando cada control a propósito: cédula repetida, sin lectura de la IA, cara parecida, país apagado, tope diario, más de dos recordatorios y tope diario de recordatorios.
+- **Límite conocido.** En producción `verificaciones_auto` está vacía: hoy no hay huellas de cara, así que el control real de duplicados es el número de cédula. El control de cara parecida actúa donde esa lectura exista.
+- **Qué NO tocar.** No aprobar nada sin lectura de la IA ni con confianza menor de 80. No llamar a la IA desde el robot. No hacer que el sistema rechace (ni marcando `kyc` como rechazado para «pedir»). No mandar los recordatorios por fuera de `enviarMensajeRegistro` (se saltarían los topes). No bajar la regla a «solo color verde»: el número leído y la fecha real son parte de «claro».
+
+## C-PALANCA-KYC · «Puede verificar conductores (KYC)», una palanca por persona (11 dic 2026, Richard por Gerencia) — todos los países · servidor y paneles
+
+- **Qué pidió Richard:** «yo necesito autorizar desde aquí quién sí y quién no». Antes, todo Gerente de Zona y todo Gerente de Operaciones podía registrar y verificar conductores en persona.
+- **Qué se hizo:** columna `agentes.puede_kyc` (nace en 1) y `gerentes_operaciones.puede_kyc` (nace en 0), las dos en `schema.sql` y en `COLUMNAS`. Pieza única `apps/servidor/src/palancaKyc.ts`: `puedeKyc`, `exigirPalancaKyc` (403, código `sin_permiso_kyc`), `ponerKycGerente` y `ponerKycOperador` (con auditoría `agente.kyc` y `agente.operaciones.kyc`, antes y después, y quién). El guard está en las tres puertas del panel del Gerente: `POST /agent/drivers/register`, `GET` y `POST /agent/drivers/:id/verification`. `/agent/me` y `/agent/team` devuelven `puedeKyc` y el panel esconde «Registrar conductor» y «Verificación».
+- **Dónde se mueve:** solo el superadministrador (`PUT /admin/agentes/:id/kyc` y `PUT /admin/agentes/:id/operaciones/:operador/kyc`, permiso `dinero.configurar`). Pieza `apps/panel/src/panel/PalancaKyc.tsx`, en la tarjeta de cada Gerente (Gerentes de Zona → «Su caja»), en su ficha y en la última columna de la lista de sus Gerentes de Operaciones.
+- **Valores iniciales (en la migración, una sola vez, clave `palanca-kyc:iniciales:1` en `config`):** Gerentes de Zona encendidos; Gerentes de Operaciones de Valencia encendidos; el Gerente de El Vigía que solo vende saldo, apagado (por el id de su panel, sin nombres: el repositorio es público); los Gerentes de Operaciones nuevos nacen apagados. Lo que el superadministrador cambie después no se pisa en la siguiente publicación.
+- **Cada quien con la suya:** la palanca del Gerente de Operaciones no depende de la de su Gerente.
+- **Cómo comprobar (visto en ROJO quitando el guard de las tres rutas: 3 pruebas fallan):** `npx vitest run apps/servidor/src/palancaKyc.test.ts apps/panel/src/panel/PalancaKyc.test.tsx apps/panel/src/agente/Equipo.test.tsx`.
+- **Qué NO tocar:** no esconder solo el botón (el servidor tiene que rechazar). No tocar `/agent/photo` (la selfie para identificar al conductor al pagar o venderle saldo es parte de vender saldo, no de la verificación). No cambiar el valor de fábrica del Gerente de Operaciones a encendido. No volver a correr la siembra cambiando la clave sin orden de Richard. Si se agrega otra puerta de verificación al panel del Gerente, lleva `exigirPalancaKyc`.
 
 ## C-SEMAFORO-ESPERA-DUENO · lo que espera a Richard se ve como «espera», no como rojo (11 dic 2026, Gerencia) — todos los países · servidor (salud)
 
@@ -256,6 +293,72 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo se comprueba (vista en ROJO antes: 422 «Sube la captura…»):** `npx vitest run apps/servidor/src/saldoVenderSinCaptura.test.ts apps/servidor/src/cajaGerente.test.ts apps/panel/src/panel/cargarSaldoGerente.test.tsx`; recorrido `e2e/recorrido/agenteDivoox.spec.ts`.
 - **Qué NO tocar:** no volver a pedir captura ni comprobante a la recarga del saldo para vender. No quitar la captura de «Para pagar conductores». No cambiar el prefijo `RECARGA-` (la caja lo usa para no pedir captura).
 
+## C-CAJA-SIN-NEGATIVO · el Gerente solo paga con el fondo que tiene (9 dic 2026, orden de Richard vía Gerencia) — Venezuela (todo país donde el Gerente paga de su fondo en bolívares) · servidor, superadmin y panel del Gerente
+
+- **Qué se rompió:** Yuswaldo (Guayana) quedó con el fondo en −14.438,55 Bs. Pagó tres retiros antes de que Divoox le cargara fondo, y el servidor lo dejaba.
+- **Causa real:** `pagarRetiroPagoMovil` no miraba el fondo en bolívares, y en `pagarCobro` la cuenta del fondo iba aparte, antes de la sentencia: dos toques a la vez podían pagar dos veces con el mismo fondo.
+- **Qué se hizo:**
+  - `sqlFondoBsDisponible` (en `fondoBsGerente.ts`) es el MISMO «disponible» de `fondoBsDelGerente`, en SQL, dentro del UPDATE que marca pagado el retiro o el código.
+  - Si no alcanza, el retiro sigue «pendiente» y no se resta nada. `avisarFaltaFondo` deja una alerta en `agente_alertas` (tipo `fondo_bajo`, objeto `falta:<id>` o `moneda:<id>`, una por pago y por día) y avisa al Gerente a su celular.
+  - La campana del superadmin trae el tipo `caja` (`avisosSuperadmin`, que lleva a /agents).
+  - `agentes.aviso_fondo_bs` (en COLUMNAS): «Avisarme cuando el fondo baje de» en bolívares, con su ruta `PUT /admin/agentes/:id/aviso-fondo-bs`. Sin valor se usa el de dólares a la tasa del día.
+  - En la caja del superadmin, `deuda` (`deudaDeLaZona` en `cajaGerente.ts`, pieza `DeudaZona.tsx`): lo que Divoox debe en su zona (billeteras más retiros esperando), en dólares y en bolívares, la lista por conductor y «Fondo que le queda», en rojo si no alcanza.
+  - Ayuda interna «divoox-agents», párrafos 22 y 23, en ES y EN. La guía inglesa quedó alineada con la española (25 párrafos cada una).
+- **Cómo se comprueba (vista en ROJO antes):**
+  - `npx vitest run apps/servidor/src/cajaSinNegativo.test.ts` (7 de 8 en rojo con el código de antes);
+  - `npx vitest run apps/panel/src/panel/cajaSinNegativo.test.tsx`.
+- **Qué NO tocar:**
+  - no sacar la comprobación del UPDATE para ponerla «antes»;
+  - `sqlFondoBsDisponible` y `fondoBsDelGerente` deben contar igual: si cambia la tolerancia de la captura (`capturaCoincide`), se cambian las dos;
+  - el CHECK de `agente_alertas.tipo` no se toca (la tabla existe en producción): por eso la falta de fondo va como `fondo_bajo` con su objeto.
+
+## C-EFECTIVO-EN · en qué se entrega el efectivo, aparte de la venta de saldo (9 dic 2026, aprobado por Gerencia) — Venezuela
+
+- **Qué se rompió:** en Guayana la ciudad tenía `paga_en` USD. Yuswaldo tenía su fondo en bolívares y su saldo en dólares en 0, así que no podía pagar el código de 14 USD de Modesto. Cambiar `paga_en` a VES habría dejado prepago su saldo para vender.
+- **Qué se hizo:**
+  - Columna `agentes_ciudad.efectivo_en` ('USD', 'VES' o NULL; en COLUMNAS). NULL hereda `paga_en`.
+  - `ciudadAgentes().efectivoEn` decide el código de cobro: crearlo, `ref_tasa` y `ref_monto`, el máximo en billetes enteros y `pagarCobro`. La venta de saldo y su modo prepago siguen con `paga_en`.
+  - En «Ciudades», «Editar» hay dos líneas, cada una con su «?» (párrafo 24): «El efectivo se entrega en» y «Saldo para vender».
+  - Si el fondo del Gerente está en una moneda y la ciudad entrega el efectivo en la otra: `me.monedaCruzada` pone un aviso rojo en su panel, `pagarCobro` responde 409 con campo `moneda` y Divoox lo ve en la campana.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/cajaSinNegativo.test.ts`. El caso de Guayana: fondo en Bs, USD en 0, `efectivo_en`=VES y un cobro de 14 USD que se paga.
+- **Qué NO tocar:** el PUT de la ciudad sin `efectivoEn` deja el valor como estaba, porque los paneles viejos no lo mandan. No volver a usar `paga_en` para el código de cobro.
+
+## C-REGALO-EN-REVISION-VISIBLE · el conductor ve el Saldo Divoox que está en revisión (9 dic 2026, Gerencia, caso Modesto) — todos los países con Saldo Divoox · servidor y Driver
+
+- **Qué se rompió:** cuando una carrera terminaba lejos del destino, la parte pagada con Saldo Divoox quedaba en `usos_saldo_divoox` 'en_revision' y el conductor no veía nada. Creía que la carrera «no aparece». Le pasaba a cinco conductores de Guayana.
+- **Qué se hizo:**
+  - `detalleParaConductor` (`viajeReal.ts`) dice el motivo con palabras del conductor (en inglés, en millas o pies).
+  - `saldoEnRevisionDeConductor` (`saldoCliente.ts`) lo pone en el recibo de la carrera (`saldoEnRevision`) y en `saldo-prepago` (`saldoDivooxEnRevision`). Driver lo muestra en el detalle de la carrera y en Ganancias.
+  - `resolverRevisionSaldo` avisa al conductor al aprobar o rechazar, en ES y EN, por el canal dinero.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/rutas/saldoRevisionConductor.test.ts apps/repartidor/src/billetera/saldoEnRevision.test.ts`.
+- **Qué NO tocar:** no quitar `env: c.env` de la ruta de revisiones, porque sin él no sale el aviso.
+
+## C-ETIQUETAS-BILLETERA · cada movimiento con el nombre de lo que pasó (9 dic 2026) — todos los países · servidor, Driver y billetera web
+
+- **Qué se rompió:** el cobro en efectivo con el Gerente se veía como «Retiro a tu banco» y pasar las ganancias al saldo se veía como «Ajuste».
+- **Qué se hizo:**
+  - `/datos/billetera` manda `origen` según la referencia: `cobro-efectivo:`, `cobro-efectivo-devuelto:`, `regalo-a-saldo:` y `saldo-divoox:`.
+  - Driver nombra cada movimiento desde UNA pieza, `apps/repartidor/src/billetera/etiquetaMovimiento.ts`.
+  - La billetera web (`apps/panel/src/panel/Billetera.tsx`) usa las mismas etiquetas.
+  - Las etiquetas son «Cobro en efectivo con tu Gerente», «Código vencido: volvió a tus ganancias» (también sale al cancelar el código: el disparador usa la misma referencia) y «Pasaste a tu saldo para trabajar».
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/servidor/src/billeteraEtiquetas.test.ts apps/repartidor/src/billetera/etiquetaMovimiento.test.ts`.
+- **Qué NO tocar:** en el CASE, `cobro-efectivo-devuelto:%` va ANTES que `cobro-efectivo:%`.
+
+## C-RESUMEN-SALDO-DIVOOX · el resumen dice quién pagó (9 dic 2026, Gerencia) — todos los países · Driver
+
+- **Qué se rompió:** «Incluye $14.72 de regalos de Divoox» confundía al Gerente y al conductor. Ese dinero lo pagaron los pasajeros con su Saldo Divoox.
+- **Qué se hizo:** `resumenPeriodo` separa `regalos` (origen `saldo_divoox`) de `cupones` (los cupones de regalo de Divoox). Driver dice «Incluye $14.72 que pagaron pasajeros con su Saldo Divoox» (en inglés, «paid by riders with their Divoox Balance») y, aparte, «Incluye … de cupones de regalo de Divoox».
+- **Cómo se comprueba:** `npx vitest run apps/repartidor/src/grandes/resumenPeriodo.test.ts apps/repartidor/src/billetera/saldoEnRevision.test.ts`.
+- **Qué NO tocar:** un servidor viejo sin `origen` cuenta todo como Saldo Divoox, como antes.
+
+## C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
+
+- **Qué se rompió:** José Guerrero tocó «Pasar a mi saldo» creyendo que retiraba ($1.53 hoy y $4.58 el 7 dic). Su dinero pasó al saldo para comisiones y su Gerente no tenía nada que pagarle. El botón era verde, como una acción de cobrar, y movía el dinero al primer toque.
+- **Qué se hizo:** pieza `apps/repartidor/src/billetera/pasarASaldo.ts`. El botón ahora dice «Pasar a mi saldo para comisiones» (en inglés, «Move to my balance for commissions»), va en estilo secundario y pide confirmación: «ese dinero queda para pagar las comisiones de tus carreras y ya no se puede retirar… usa «Retirar»». Si dice que no, no se llama al servidor.
+- **Séptimo tren (11 dic 2026):** main ya había cambiado ese bloque por la pieza `pasarASaldo/PasarASaldo.tsx` (C-GANANCIAS-A-SALDO, en Inicio, Ganancias y Billetera). El arreglo se pasó a esa pieza: el botón dice «Pasar a mi saldo para comisiones», va en estilo secundario (no verde) y, antes de confirmar el monto, la nota `pasar-saldo-nota` dice que ese dinero ya no se retira.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/repartidor/src/billetera/pasarASaldo.test.ts`.
+- **Qué NO tocar:** no volver a ponerlo en verde ni quitar la confirmación. El saldo que José ya pasó no se toca: devolverlo a ganancias lo decide Richard.
+
 ## C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 
 - **Qué se rompió:** main 99f3824 quedó sin publicar. Maracay sumó en producción sus precios de Moto, y la página /docs ganó el enlace «Moto taxi fares in Maracay». El candado visual compilaba la web con los datos de producción, así que su captura de /docs cambió en los seis tamaños.
@@ -485,7 +588,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Causa real:** ningún camino que deja conductores reales en una zona (encenderla, abrir un servicio en la ciudad, aprobar el vehículo, cambiar de ciudad, que el conductor elija su ciudad, que la ciudad se abra sola) miraba si la zona tenía responsable.
 - **Criterio:** se frena la CONFIGURACIÓN, nunca a un conductor.
   - Encender una zona (Zonas: `PATCH` y `PUT /datos/admin/zonas`; Países y servicios: `POST /datos/admin/viajes/ciudades` y `POST /datos/admin/comida/ciudades`) o borrarle el teléfono, cuando ya tiene conductores reales y quedaría sin responsable, responde 409 con «Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.» en la casilla `responsableTelefono` (`exigirResponsableAlActivar`). Con el teléfono en el mismo pedido, se enciende. Sin conductores reales todavía, se enciende y la respuesta trae `sinResponsablePanico: true`.
-  - Aprobar un vehículo (`decidirVehiculo`: el botón, el alta del equipo y C-VEHICULO-APRUEBA-SOLO), cambiar de ciudad (`PUT /datos/admin/conductores/:id/ciudad`), que la ciudad del conductor se vuelva real (`alSaberseLaCiudad`: registro, ubicación, elegirla, conectarse) y abrir una ciudad sola (`abrirZonasDeConductores`) nunca se frenan: `heredarResponsablesPanico` copia el responsable de la zona activa más cercana del mismo país con teléfono válido y lo marca en `zonas.responsable_heredado_de` (columna nueva en COLUMNAS). Nunca rompe a quien la llama.
+  - Aprobar un vehículo (`decidirVehiculo`: el botón, el alta del equipo y C-VEHICULO-APRUEBA-SOLO), cambiar de ciudad (`PUT /datos/admin/conductores/:id/ciudad`), que la ciudad del conductor se vuelva real (`alSaberseLaCiudad`: registro, ubicación, elegirla, conectarse) y abrir una ciudad sola (`abrirZonasDeConductores`) nunca se frenan: `heredarResponsablesPanico` copia el responsable de la zona activa más cercana del mismo país con teléfono válido y lo marca en `zonas.responsable_heredado_de` (columna nueva en COLUMNAS). Nunca rompe a quien la llama. **Reemplazado el 11 dic 2026 por C-PANICO-SIN-COPIA:** ya no copia ningún número; la zona sin responsable manda su pánico al equipo central.
 - **Panel:** `AvisoPanico.tsx` tiene los textos únicos (es/en). En Zonas cada zona sin responsable lo dice en rojo; al encenderla y recibir el 409, la casilla del celular de esa zona se enfoca y dice qué hacer; el responsable heredado se ve para confirmarlo (al guardar el propio deja de ser heredado). La ficha del conductor (`FichaKycSimple`, Verificaciones y su ficha) avisa ANTES de aprobarlo (`GET /datos/admin/conductores/:id/panico-zona`, solo lee). «Cambiar ciudad» lo dice en la confirmación (`sinResponsablePanico` de `ciudades-destino`) y, al terminar, si heredó. Abrir un servicio en una ciudad avisa si quedó sin responsable. Viajes lista las zonas con responsable copiado. Ayuda interna «?» al día (es/en); nada en Docs públicos.
 - **La salud no cambió:** sigue en rojo si de verdad hay una zona activa con conductores reales y nadie en el país para copiar (por ejemplo, el primer conductor de un país nuevo).
 - **Cómo se comprueba:** `npx vitest run apps/servidor/src/panicoAntesDeActivar.test.ts apps/panel/src/panel/PanicoAntesDeActivar.test.tsx` desde la raíz. Con el código viejo, 11 de las 12 pruebas salen en ROJO (la que queda verde es el componente nuevo del aviso).
@@ -8124,6 +8227,29 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Punto abierto que decide Richard:** el pie del sitio y las páginas por país y por ciudad (`/country/…`, `/city/…`) también nombran lugares; quitarlas cambia direcciones ya publicadas y el mapa del sitio.
 - **Decidido el 25 nov 2026 (orden de Richard):** la WEB PÚBLICA sí tiene páginas de ciudad y la página del país las enlaza (C-CIUDAD-ABIERTA-SIN-PRONTO). Esta regla sigue intacta para las APPS (las tres apps, el registro y la portada), y su prueba no cambia.
 
+## C-CORREO-CUPO y C-AVISOS-DICE-LA-CAUSA — el cupo diario de correo se cuida por prioridad y la salud dice por qué fallan los avisos (11 dic 2026, Gerencia por orden de Richard) — todos los países · servidor y panel
+
+- **Qué se rompía:** el 11 dic el día llegó a 853 de los 1000 correos del plan, sobre todo por las altas de conductores: 357 confirmaciones de correo, 76 «Ya puedes trabajar», 47 de identidad verificada, 39 de cuenta de cobro cambiada y 32 de documentos verificados. Con una promoción de 500 clientes en camino, el cupo se iba a acabar, y desde ahí no salía nada, tampoco el enlace para confirmar la cuenta. No había cuenta por tipo de correo, así que no se sabía quién gastaba el cupo. Aparte, la pieza «avisosCelular» de la salud se ponía roja sin decir el motivo, porque lo guardaba solo en la memoria de una instancia.
+- **Cupo real (documentación del servicio de correo de YaDominios Cloud):** 1000 al día en el plan Cosmos (el más alto). El contador vuelve a cero a las 00:00 UTC. Con «correos extra» autorizados en el panel del sitio, el excedente cuesta 1 US$ por cada 1000; sin eso, el envío se pausa hasta el día siguiente (responde 429 con `limite_alcanzado`). Autorizarlo es decisión de Richard.
+- **Qué se hizo:**
+  - `correo_cuentas` cuenta una fila por día y tipo (enviados, aplazados, omitidos), más la fila `_proveedor` con lo que dice el servicio (enviados del día y cupo). El tipo sale de `tipo` o del comienzo del asunto, sin nombres, números ni direcciones (`tipoDeCorreo`). Las cuentas se borran a los 60 días.
+  - Con el día sobre el 80 % (`CUPO_SOLO_INDISPENSABLES`), solo salen los `prioridad: 'indispensable'`: confirmar el correo, el código para recuperar, la contraseña cambiada, el segundo factor, el código de Camila, las respuestas de Camila, el ticket recibido y su respuesta, la cuenta de cobro cambiada, las emergencias y las alertas del canario.
+  - Los «normal» (el valor por defecto) van a `correos_aplazados` y salen solos con el reloj «correos_aplazados» (cada hora, de a 100, solo con el día bajo el 50 %). A los 3 días se dan por vencidos y quedan contados.
+  - Los «momento» (tienda sin señal, cuentas trabadas, tope de Google) se omiten y quedan contados.
+  - Un 429 del servicio hace lo mismo con lo no indispensable. Lo indispensable queda como fallo del sistema (canario en rojo).
+  - La salud pública muestra solo los totales del día (`correo.hoy`). El detalle por tipo es del equipo: `GET /datos/admin/correo/cuentas` (permiso config.ver).
+  - El historial de la persona dice «Sale mañana (cupo del día)» o «No salió (cupo del día)».
+  - El borrado de cuenta quita sus aplazados.
+  - `detalles.avisosCelular` de la salud dice el motivo del último fallo, sin la llave del teléfono, y de qué lado está el problema (credencial, llave de Expo, límite, red o proveedor).
+- **Cómo comprobar:** `apps/servidor/src/correoCupo.test.ts` (8 pruebas). Rojo comprobado:
+  - Sin la regla del 80 %, fallan 2.
+  - Sin la marca indispensable de la confirmación, falla 1.
+  - En producción: `/datos/salud` → `correo.hoy`; y en el panel, `GET /datos/admin/correo/cuentas`.
+- **Qué NO tocar:**
+  - No marcar como indispensable un correo informativo: eso vuelve a dejar sin cupo a la confirmación.
+  - Un correo nuevo que la persona necesita para entrar o proteger su cuenta lleva `prioridad: 'indispensable'` con su `tipo`, y se agrega a la lista de la prueba.
+  - Nunca se reintenta en bucle un 429: quema el cupo y no arregla nada.
+
 ## C-CORREO-HONESTO — el enlace de confirmación que no sale se dice como es (19 nov 2026) — todos los países
 
 - **Qué pasó:** el 19 nov (~01:10 UTC del 20) una cuenta nueva de cliente en producción no recibió la confirmación y «Mandar el enlace otra vez» decía «Te lo mandamos otra vez». **Causa real** (registros de Cloudflare Email Sending de divoox.com, consulta GraphQL `emailSendingAdaptive`, y «leer_correos» de YaDominios): Gmail respondió `550 5.1.1 The email account that you tried to reach does not exist` (la dirección no existe), Cloudflare bloqueó la dirección y el segundo envío volvió con `email.sending.error.email.recipient_suppressed` (502 `proveedor`). Otra cuenta de Gmail de las 01:16 UTC: 11 envíos, todos rebotados con 5.1.1. **No fue el cupo ni Gmail mandando a spam:** el mismo día una confirmación a un Gmail real llegó y se confirmó en 3 minutos; SPF, DKIM (selector cf-bounce) y DMARC de divoox.com están bien.
@@ -9355,7 +9481,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué es.** `robotIdentidad.ts`: la regla de «Aprobar en verde» (`filaDeBandeja(...).enVerde`), más sin cruces del documento (`crucesDePagina`) y sin marcas (cuenta inactiva, `bloqueos_identidad` por correo, celular o cuenta, o un regalo en `regalos_en_revision`). Usa lo guardado: nunca llama a la IA. Corre al instante (`despuesDeEnviarIdentidad`, con la cara ya comparada) y cada hora (tarea `robot_identidad`). Interruptor, tope por hora y tamaño de la muestra en `config.robot_identidad` (nace APAGADO), en Verificaciones → Configuración, con la muestra del día (`GET/PUT /admin/robot-identidad`).
 - **Cómo aprueba.** Con su cuenta de sistema `robot-verificacion` (rol del equipo, `activo = 0`: nunca entra), porque el disparador `cumplimientos_identidad_exige_kyc` exige que la apruebe alguien del equipo. Por `decidirKyc` (correo, edad, requisito, activación y regalo de arranque), más el aviso «Tu identidad quedó verificada» y el WhatsApp de lo que le falta (si quedó activo, el de activación ya sale de `decidirKyc`). En la bandeja: «Aprobada por el robot» (`porRobot`).
 - **Candado.** `robotIdentidad.test.ts` (apagado no aprueba; verde sí y avisa; ámbar o cara dudosa no; bloqueado o inactivo no; tope por hora; al instante solo esa persona; solo el equipo). Rojo: sin `decidirKyc` → fallan dos; sin las marcas → falla una. Panel: `RobotIdentidad.test.tsx`.
-- **Qué NO tocar.** No usar otra regla que la de «Aprobar en verde»; no llamar a la IA desde el robot; no dejar que rechace (eso es de una persona).
+- **Qué NO tocar.** No usar otra regla que la de «Aprobar en verde»; no llamar a la IA desde el robot; no dejar que rechace (eso es de una persona). **Desde el 11 dic 2026 la regla es la de C-KYC-AUTO (arriba del documento), más estricta; sigue sin rechazar.**
 
 ## C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 
@@ -10487,6 +10613,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 **Cómo comprobar.** En producción, solo lectura: `SELECT COUNT(*), SUM(puntos > 0) FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id WHERE u.es_prueba = 0` y `SELECT * FROM puntos_auditoria ORDER BY creado_en DESC LIMIT 20`.
 
+### C-PUNTOS-QUIEN-PAGA — los puntos salen de lo que Divoox gana en la carrera, lo pague quien lo pague (11 dic 2026, Gerencia; reporte de Richard desde la calle) — todos los países
+
+- **Qué se rompió.** Los conductores de Guayana hacían carreras, los calificaban y sus puntos no se movían. Desde C-QUIEN-PAGA-VIAJES Venezuela está en «cliente»: la parte de Divoox se anota en el bolsillo `reservado` del conductor como `tarifa_servicio_viaje` (`cobrarReservaViaje`, `finanzas/conductor.ts`), y `CONDICION_COMISION` (`puntos.ts`) solo contaba `comision_viaje`, `comision_cobrada` y `comision_flex:*`. En producción: 50 filas de tarifa de servicio desde el 8 dic, 22 conductores de Guayana en 0 puntos (unos 128 puntos sin contar).
+- **Qué se hizo.** `CONDICION_COMISION` cuenta también `tarifa_servicio_viaje`: la misma cuenta (un punto por cada 0,10 USD), la misma clave por fila del libro y las mismas exclusiones (carrera propia, reclamo aprobado). Con la zona en «mitad» la fila ya era `comision_viaje` por el total, sin cambios. Las filas que el cursor del libro ya había dejado atrás se ponen al día solas en `ponerAlDiaPuntos` (marca `config.puntos_tarifa_servicio_al_dia`, se apaga sola; entra por el índice parcial `libro_tarifa_servicio`, nunca recorre todo el libro), con su `puntos_auditoria`.
+- **Estrellas.** Revisadas: el promedio de Driver (`estrellasQueCuentan`) se calcula en vivo desde `calificaciones_viaje` por `operaciones.conductor_id`; en producción las 44 calificaciones de pasajeros tienen su conductor. No hacía falta arreglo.
+- **Docs y Camila.** La guía de conductores «Niveles» (es y en) dice cómo se ganan los puntos. Ojo: `drivers/driver-points` y `puntos-y-niveles`, que nombra C-PUNTOS-POR-COMISION, no existen en main; la explicación vive en «Niveles» (`levels`).
+- **Candados.** `puntos.test.ts`: «zona en cliente / mitad: la carrera terminada le suma al conductor que la hizo» (de punta a punta, con la tarifa de servicio pedida como la pide la app) y «las carreras ya hechas con tarifa de servicio se ponen al día solas, con auditoría, una vez». Rojo comprobado sin el concepto en `CONDICION_COMISION`: 0 puntos.
+- **Qué NO tocar.** No volver a dejar fuera ningún concepto que sea la parte de Divoox en la carrera del conductor. El pago de premios sigue APAGADO.
+
 ## C-FIN-BONO-12DIC · el regalo de bienvenida de 5 USD termina el 12 dic 2026 a las 00:00 de Venezuela (6 dic 2026, orden de Richard por Gerencia: «a partir del día 12… ya nosotros no vamos a regalar $5») — todos los países
 
 - **Qué hace.** La fecha de fin va POR TIPO de cuenta (ajuste de Gerencia del 6 dic: Richard todavía no decide conductores ni comercios). Clientes: desde el 12 dic 2026 a las 04:00 UTC (00:00 de Venezuela), ninguna cuenta NUEVA de cliente lo recibe. Conductores y comercios: sin corte hasta que Richard ponga su fecha (sin publicar). Cada camino usa el corte de su tipo: el regalo para todas las cuentas (`regaloTodas.ts`), la bienvenida por ciudad de los clientes (`acreditarBienvenida`), el regalo de arranque por ciudad de los conductores (`darRegaloConductorNuevo`, solo o a mano, y `regaloConductorPorDar`), la carga a mano con el motivo del bono (409) y la tarjeta regalo (`regaloDeCuenta`). El panel dice «Bono de bienvenida: terminado» (motivo `bono_terminado`) en la ficha, el tablero de Clientes y Verificaciones.
@@ -10955,6 +11090,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar.** Ver C-FOTOS-DEEPSEEK: las fotos, el catálogo y las capturas del chat también van a DeepSeek.
 - **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.
 
+## C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS · Camila contesta sola lo frecuente de los tickets, con el enlace de SU app y SU celular (11 dic 2026, orden urgente de Richard) — todos los países · servidor y panel
+
+- **Qué pasaba.** Había 29 tickets abiertos (todos de la lista de espera) y 25 casos de «Camila · Soporte». Richard contestaba a mano, uno por uno, «¿cómo hago para ser conductor?» con el enlace de Google Play. Con las campañas pagadas van a llegar miles. Los tickets no pasaban por Camila (solo «no recibí mi regalo» de un cliente).
+- **Qué se hizo.**
+  - `camila/ticketsCamila.ts`: cada ticket nuevo de ayuda o de lista de espera (en `crearTicket`) pasa por `camilaAtiendeTicket`. `decidirPorReglas` ve quién es (cuenta, formulario «soy» o el texto) y qué quiere. Lo frecuente (conductor, camión, comercio, cliente, lista de espera, no me llegan carreras, seguro, pedir viaje) lo responde con texto FIJO de `frecuentes.ts`; lo delicado va al equipo: seguridad y dinero urgentes; reclamo, ticket con pedido o viaje, cuenta trabada, pide persona y «no estoy segura», alta. La franquicia no pasa por Camila.
+  - La respuesta va dentro del correo de confirmación (un solo correo; la lista de espera conserva su bienvenida). El ticket queda «respondido» (el de comercio queda ABIERTO y con prioridad alta: el equipo lo llama), con `datos.camila` (`accion`, `tema`, `quien`, `por`, `mensajeId`); el panel la marca «Camila (respuesta automática)» con «Corregir esta respuesta», y el aviso al equipo lo dice.
+  - `camila/enlacesApps.ts`: Android = Google Play de cada app; iPhone = la app web (divoox.com/app, /driver, /driver/camion, /restaurant) porque ninguna está en el App Store; sin saber, las dos. El celular sale del navegador o la app (`celularDe`, guardado en `datos.celular` por /quejas y /contacto). Comprobados con 200 el 11 dic.
+  - Modelo: solo si las reglas no saben Y la persona dio su permiso de IA, DeepSeek Flash elige UNA categoría de una lista cerrada (`categoriaDelModelo`), dentro del tope diario. Nunca escribe la respuesta.
+  - Reloj: `camila_tickets_atrasados` (cada media hora, de a 20, solo los últimos 30 días, solo abiertos sin marca) con su correo «Nueva respuesta». Escribe condicionado a que no haya marca: dos vueltas no responden dos veces.
+  - `frecuentes.ts` suma los temas `camion`, `comercio` y `usar_app`, y más formas de «quiero ser conductor»; también los usa WhatsApp sin permiso de IA.
+  - Informe: `docs/PREGUNTAS-FRECUENTES-SOPORTE.md`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/ticketsCamila.test.ts` (rojo comprobado el 11 dic sin la llamada en `crearTicket`: 4 pruebas; y sin la regla de dinero: 2). `ticketCuenta.test.ts` y `tono.test.ts` cambiaron a propósito: la lista de espera queda «respondido» (nunca «cerrado»: cerrar sigue siendo de Soporte), y los enlaces de instalar sí van dentro del texto.
+- **Qué NO tocar.** Camila no contesta dinero, seguridad, reclamos ni cuentas trabadas. El texto de la respuesta sale del código, nunca del modelo. Sin permiso de IA no sale nada al proveedor. Si una app entra al App Store, se cambia SOLO en `enlacesApps.ts` y su prueba. Ningún enlace nuevo sin comprobarlo con 200.
+
 ## C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
 
 - **Qué se rompió.** Con el regalo encendido en El Vigía, seis conductores nuevos se cargaron a mano el 10 dic segundos o minutos después de «Tu cuenta fue activada».
@@ -11069,6 +11218,8 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 **Qué NO tocar.** No volver a dar por real la zona de una ficha solo porque tiene `ubicacion_en`. No decidir país ni ciudad con `COALESCE(..., 'US-FL-MIAMI')` sin pasar por `zonaRealSql`.
 
+**Pasajeros (mismo día, mismo candado).** Un pasajero venezolano recién registrado no tiene ciudad (`usuarios.zona_id` vacío; en producción 46 cuentas de Venezuela así el 11 dic) y la app, antes del GPS, pregunta sin coordenadas. `/datos/servicios` y `/datos/buscar` le daban la ciudad inicial (Miami) y `/datos/pais` y `/datos/mi-deuda` le daban Estados Unidos y dólares. Ahora `admiteCiudadInicial` (en `cuentaPais.ts`) solo deja la ciudad inicial sin sesión o a quien es de ese país, y `paisYMonedaDeCliente` saca el país de donde vive o de su celular. Prueba: `npx vitest run src/pasajeroNuncaMiami.test.ts` (4 en rojo sin el arreglo). No tocar: no volver a usar `ZONA_INICIAL` ni `'US-FL-MIAMI'` como respaldo de una cuenta con sesión sin pasar por esas dos funciones.
+
 ## C-COBRO-BS-SIN-DOLARES (11 dic 2026) — Venezuela (todo país que paga en su moneda)
 
 - **Qué se rompió:** el Gerente de Zona de Ciudad Guayana tenía unos 122.000 Bs de fondo para pagar y 0 de saldo para vender en dólares. «Pagar» salía apagado sin decir por qué, y la pantalla del cobro decía que no alcanzaba. Un conductor se quedó esperando su efectivo. En producción no se había pagado ni un solo código.
@@ -11111,3 +11262,78 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo.** La misma lectura suma los dos (monto y viajes). Sin compilar la app: el campo ya existía.
 - **Cómo comprobar.** `rutas/saldoCliente.test.ts` («un viaje que no parece real queda en revisión…»): rojo comprobado sin la parte de `usos_saldo_divoox`.
 - **Falta (app).** La línea «1 viaje en revisión» dentro de «Total de hoy» de Ganancias necesita compilar Driver: va con el próximo tren de apps.
+
+## C-PROMO-VENCE-ZONA y C-PROMO-TERMINADA · El saldo de promoción de una zona termina en la fecha de su regla (11 dic 2026, decisión de Richard) — Venezuela hoy (Ciudad Guayana); la regla sirve a todos los países · servidor, panel, app de clientes, Driver, web de las apps
+
+- **Qué pidió Richard (orden final, 11 dic):** la promoción de lanzamiento de Puerto Ordaz y San Félix termina el 12 de diciembre a las 12 de la noche de Venezuela; «tiene que aparecer como promoción terminada y ya. No decirle que no gastaste el saldo… creo que es más sano». Sin aviso antes. (La primera orden decía 15 dic con cuenta regresiva; se cambió el mismo día.)
+- **Qué se hizo:** `apps/servidor/src/promoVenceZona.ts`. Reglas en `config.promo_vence_zonas` (lista JSON): zonas, orígenes, campañas exactas (`reglas`: la `regla_id` del lote), `avisar` (cuenta regresiva y avisos al celular, o corte en silencio), `textoFin` (lo que ve la persona después), si toca el regalo de arranque del conductor, fin en UTC. Sin la fila se siembra la de Guayana: solo clientes de Guayana, las campañas `bienvenida:VE-BOL-GUAYANA` y `regalo-todas` (solo los lotes de esa zona), fin 2026-12-13 03:59:59 UTC (12 dic 23:59:59 de Venezuela), sin aviso, mensaje «Promoción de lanzamiento terminada · Gracias por estrenar Divoox con nosotros». Tarea del reloj `promo_vence_zona` cada hora: recorta la fecha (nunca la alarga) mientras no pasó el fin, guarda la de antes en `promo_vence_lotes`; con aviso, manda los avisos una vez por cuenta y hora (`promo_vence_avisos`). El corte lo hace `vencerLotes`: movimiento «Promoción terminada» en el libro. Con regla sin aviso, la fecha del lote NO se muestra antes del corte (`lotesSilenciosos` en `detalleSaldo`). Después del fin y por 30 días: `promoTerminada` en `/datos/cliente/saldo-divoox` y `terminada` en `/datos/cuentas/yo/regalo` (la tarjeta se cambia por el mensaje). Panel: Configuración → Regalos automáticos → «Vencimiento del saldo de promoción por zona» (solo el dueño, con motivo y auditoría). Camila sabe que terminó y lo dice con amabilidad.
+- **Qué NUNCA vence:** el prepago, recargas, cargas manuales, `regalo_a_saldo`, ganancias, lotes de migración o devolución, el regalo de cliente intacto de una cuenta de conductor (C-BONO-PASA-A-CONDUCTOR), y lo que no esté en las campañas de la regla. Si hay duda, no vence. El regalo general «5 US$ a todas las cuentas» (`regalo-todas`) se corta SOLO en Guayana (aclaración de Richard del 11 dic). Solo se corta lo creado antes del fin: una promoción nueva que empiece después no choca, y el mensaje final no sale a quien ya tiene un regalo vigente.
+- **Reversa:** `POST /datos/admin/saldo-regalos/promo-vence/:id/revertir` (regla entera o una cuenta). Lo no vencido vuelve a su fecha de antes; lo vencido del cliente vuelve como lote nuevo «devolución» con su movimiento; lo del conductor, con un asiento que anula el de vencimiento. Nada se borra.
+- **Cómo comprobar:** `apps/servidor/src/promoVenceZona.test.ts` (rojo comprobado: sin el recorte, sin la etiqueta, sin el filtro de silencio y con el filtro de campaña al revés) y `apps/panel/src/panel/VencePromoZona.test.tsx`.
+- **Qué NO tocar:** la condición «solo mientras no pasó el fin» del recorte (si no, una prórroga de un viaje no hecho vencería al instante); las marcas `aviso_3d_en`/`aviso_hoy_en` que pone el recorte (si no, salen avisos genéricos de madrugada); el filtro de campañas; nunca palabras como «perdiste» o «no usaste» en el mensaje final.
+
+> 🔴 **LO QUE NO SE PROBÓ de «El Aguinaldo Divoox» (11 dic 2026). No anunciarlo como probado hasta hacer estos pasos.**
+> 🔴 **Dinero real:** ninguna carrera invitada se hizo con un cliente y un conductor de verdad ni con dinero en mano. Todo lo comprobado es de pruebas automáticas (viaje de Moto completo por la API).
+> 🔴 **Pago Móvil:** sin probar lo que el cliente paga en bolívares cuando la carrera cuesta más que lo invitado (la diferencia pasada a bolívares con la tasa del día).
+> 🔴 **Carro:** las pruebas automáticas usan Moto; Carro no se recorrió nunca con la invitación.
+>
+> **Pasos para probarlo en la vista previa de la rama apenas exista** (`https://divoox-preview-fase-promo-conductor-fundador.windoce1.workers.dev`, base propia, nunca la de producción):
+>
+> 1. Entrar al panel con la cuenta de soporte de la vista previa → Dinero → Regalos Divoox → «El Aguinaldo Divoox». Elegir una ciudad de Venezuela con Moto y Carro abiertos, dejar los números de fábrica, motivo «prueba vista previa», «Encender en esta ciudad».
+> 2. Driver (web, `/driver/`): crear un conductor de Moto activo en esa ciudad, con saldo prepago, y apuntarlo con «Quiero ser Conductor Fundador» → «Acepto y me apunto». Conectarlo con la ubicación a menos de 9 km de la recogida.
+> 3. Cliente (web, `/app/`): crear una cuenta NUEVA, confirmar el celular y ver la tarjeta negra «El Aguinaldo Divoox · tu primera carrera, hasta 2 dólares».
+> 4. Pedir Moto con un recorrido que cueste MÁS de 2 dólares, pagando con **Pago Móvil**. Comprobar: el precio tachado al cotizar, que la oferta le llega solo al Fundador, y al terminar que el conductor cobra en mano solo la diferencia en bolívares (tasa del día) y que su comisión es solo sobre esa diferencia.
+> 5. Repetir con otro cliente nuevo en **Carro**, pagando en efectivo, con un recorrido que cueste MENOS de 2 dólares: el conductor no cobra nada y no hay vuelto.
+> 6. Desconectar al Fundador y cotizar con un tercer cliente nuevo: tiene que salir «Tu primera carrera invitada te espera…» y el viaje no se le ofrece a nadie más como invitado.
+> 7. En el panel: cupos «1 de 100», las carreras hechas y las invitaciones vivas. En la consulta de la base: ningún movimiento de dinero a favor de cliente ni conductor por estas carreras.
+> 8. **Dinero real:** la primera carrera invitada en la calle (Ciudad Guayana, la noche que se encienda) se mira de punta a punta con el Gerente de Zona y se anota aquí con fecha.
+
+## C-PROMO-CONDUCTOR-FUNDADOR · «El Aguinaldo Divoox» (11 dic 2026, orden de Richard por Gerencia; tope cambiado el mismo día) — Venezuela (Ciudad Guayana, `VE-BOL-GUAYANA`); la pieza sirve a cualquier zona
+
+- **Qué es.** Divoox NO pone dinero. La primera carrera (Moto o Carro, pago en mano) de cada cliente NUEVO de la ciudad la invita un Conductor Fundador, hasta 2 US$. El cliente paga en mano solo lo que pase; lo que sobra desaparece (no es saldo, no hay vuelto). Sin comisión sobre la parte invitada: **FIRME**, confirmado por Richard el 11 dic 2026 (sus palabras: «le suma la de que no se le va a cobrar saldo»). Se dice «Conductor Fundador», nunca «socio».
+- **El nombre vive en un solo lugar.** `packages/compartido/src/aguinaldo.ts` (`NOMBRE_PROMO_FUNDADOR`, `TEXTOS_PROMO_FUNDADOR`): servidor, panel, Driver y cliente lo leen de ahí. «Aguinaldo» no se traduce; en inglés va la línea «A December gift from Divoox».
+- **El tope es de CONDUCTORES.** 100 cupos (`tope_conductores`) entre Moto y Carro; lleno el cupo nadie más se apunta (la condición va en la misma sentencia que lo apunta). Los nombrados Bronce a mano no gastan cupo. Los clientes NO tienen tope.
+- **20 por conductor.** Cada apuntado recibe como máximo 20 invitadas en total (`carreras_max`) y 6 al día. Al completar las 20 (comprobadas como reales) sube a Bronce con su aguinaldo: 15 días sin cobro, una sola vez en la vida, y deja de recibirlas. 100 puntos por carrera (no son dinero).
+- **Solo con un Fundador libre cerca.** Al cotizar y al pedir se mira si hay un apuntado con cupo, conectado, sin viaje y dentro del radio de la ciudad (`radio_km`, 9 km de fábrica, criterio confirmado por Richard; el dueño lo cambia en el panel, campo «Buscar un Conductor Fundador hasta (km)», de 1 a 50). Si no, la invitación no se aplica: la cotización trae `primeraCarreraEspera` y el cliente ve que su invitación lo espera; no la pierde. Nunca se ofrece ni se llama a un conductor no apuntado (si nadie la toma, el viaje se cierra sin conductor y la invitación vuelve).
+- **Reparto.** Entre los apuntados cercanos, primero el que lleva más invitadas (le faltan menos para las 20).
+- **Fin automático.** Cuando todos los cupos completan sus 20, o en la fecha tope (`vence_en`, nace a 30 días del encendido y el dueño la cambia en el panel; la tarea del reloj `fundador_barrido` la aplica cada hora). Terminada no se vuelve a encender. Las invitaciones sin usar desaparecen y el cliente ve «Promoción terminada». Los 15 días ya dados corren completos. Quien no llegó a 20 conserva título y puntos (dicho en la pantalla de apuntarse, antes de aceptar).
+- **Dónde vive.** `apps/servidor/src/fundador.ts`, rutas en `apps/servidor/src/rutas/fundador.ts`, tablas `fundador_*` en `schema.sql` (sin llaves foráneas a propósito, y ANTES del bloque C-BONO-UNA-VEZ: dos pruebas cortan el esquema desde ahí). Ganchos: cotizar y pedir (`viajesPasajero.ts`, en el lugar del regalo), aceptar y terminar (`viajes.ts`), lo cobrado en mano (`viajes.ts`, `repartidorGrandes.ts`, `tasasReferencia.ts`, `saldoCliente.ts`, panel), el reparto (`operaciones.ts`), la comisión (`finanzas/conductor.ts`), el perfil público, la tarea del reloj y `liberarRegalo`.
+- **Reglas trancadas (prueba `apps/servidor/src/fundador.test.ts`, 18 en verde; cada regla comprobada en ROJO reintroduciendo el fallo el 11 dic 2026):** 100 cupos · tope de 20 por conductor · tope de 6 al día · sin Fundador cerca la invitación espera · reparto al que le faltan menos · fin automático · fecha tope · Bronce al completar · sin vuelto · nada se acredita a nadie · el no apuntado nunca la recibe ni la acepta · 15 días una sola vez · comisión solo sobre lo que paga el cliente · radio ajustable desde el panel.
+- **Cómo se enciende.** Panel del superadmin → Promociones → «El Aguinaldo Divoox»: ciudad, cupos (100), carreras por conductor (20), «hasta» (200 centavos), tope diario (6), radio (9 km), fecha tope (vacío = 30 días), motivo, «Encender en esta ciudad». Solo el dueño. Nace APAGADA. Los clientes nuevos cuentan desde la PRIMERA vez que se enciende.
+- **Los 8 premiados.** Mismo bloque → «Nombrar Conductor Fundador Bronce» con el celular y el motivo. Bronce con sus 15 días desde ese momento; si ya los tuvo, no se repiten. No gasta cupo ni lo apunta.
+- **Docs y ayuda.** Guías públicas (cliente en «Para pedir», conductor en «Para conductores») en `apps/panel/src/sitio/docs/aguinaldo.ts`, con su prueba `aguinaldo.test.ts`; ayuda interna «?» `divoox-aguinaldo` en `apps/servidor/src/ayudaInterna/guias.ts`. Capturas reales: `node scripts/recorrido/capturas-aguinaldo.mjs` (español en El Vigía, inglés en Novi).
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/fundador.test.ts apps/panel/src/sitio/docs/aguinaldo.test.ts`.
+- **Qué NO tocar.** Nunca acreditar nada por la carrera invitada (ni `usos_cupon_divoox`, ni libro, ni saldo). Nunca marcar la oferta. No crear ruta para salirse. No ofrecer ni llamar a un no apuntado. Los puntos de aquí no son los puntos en dólares de `puntos.ts`.
+
+## C-GRUPO-SOPORTE-ZONA (11 dic 2026, orden de Richard por Gerencia) — todos los países
+
+- Qué se pidió: el grupo de WhatsApp de soporte de Valencia (lo creó Oriana, Gerente de Operaciones) en la cuenta de cada persona de la zona, con su nombre propio, «Únete para recibir ayuda y novedades» y el botón «Unirme al grupo de WhatsApp», en español e inglés. Configurable por zona desde el panel, nunca escrito en el código, para repetirlo en Maracay, Guayana y El Vigía.
+- Qué se hizo: la tabla `zona_grupo_whatsapp` ganó `nombre` y `nombre_en` (en COLUMNAS). La ficha de la zona del superadmin tiene las dos casillas de nombre. `/datos/cuentas/grupo-zona` devuelve `grupoNombre` y `grupoNombreEn`. La pieza `textosDelGrupo` (packages/movil) arma la tarjeta: con nombre usa el nombre, la invitación y el botón; sin nombre sigue la bienvenida de siempre con la ciudad.
+- Lo que NO se toca: cuando el Gerente cambia el enlace desde «Datos para mi equipo», el nombre se queda (la sentencia guarda el nombre viejo si no llega uno). Nunca se publica el número de nadie: solo el enlace del grupo. El enlace se guarda sin lo que va después de «?».
+- Las apps ya instaladas muestran el grupo hoy con los textos de siempre («Grupo de tu zona»), porque el enlace sale del servidor; el nombre propio llega con la próxima versión de cada app.
+- Cómo comprobar: `apps/servidor/src/grupoZona.test.ts` y `packages/movil/src/GrupoZona.test.ts` (fallan sin el cambio: probado el 11 dic).
+
+## C-PANICO-SIN-COPIA · Ningún número de pánico sin permiso de su dueño; Valencia y Maracay reciben conductores (11 dic 2026, Richard por Gerencia) — todos los países · servidor (reparación: Venezuela)
+
+- **Qué se rompió.** Richard pidió el 11 dic dejar Valencia y Maracay sin teléfono de pánico, porque el número de una persona solo se pone con su permiso. Pero (1) las dos zonas tenían la marca `zona_exige_panico`, así que sin teléfono ningún conductor nuevo entraba: quedaban «esperando su ciudad». (2) A las 15:27 UTC, al abrirse sola la zona Guacara, `heredarResponsablesPanico` le copió a Valencia el celular de Ruben Mendoza, el Gerente de El Vigía, a unos 430 km y sin que él lo supiera: el pánico de Valencia le habría llegado a él y no al equipo.
+- **Causa real.** La red de seguridad de C-PANICO-ANTES-DE-ACTIVAR copiaba el número de la zona más cercana. No hacía falta: sin responsable, el pánico ya va al equipo central (C-PANICO-CENTRAL).
+- **Qué se hizo.** `heredarResponsablesPanico` ya no escribe nada (devuelve siempre `[]`; mismo nombre para quien la llama). `abrirZonasDeConductores` ya no la llama. Reparación única `reparacionValenciaMaracay.ts` (marca `reparacion:panico-valencia-maracay:v1`, tarea `valencia_maracay_al_dia` del reloj): borra en esas dos zonas SOLO el número copiado (`responsable_heredado_de` no vacío; uno puesto a mano no se toca), les quita `zona_exige_panico` y pide `espera_pedida:<zona>` para que los que esperaban pasen por tandas. Ni dinero ni regalos. La ayuda interna «?» (es/en) dice que el número nunca se copia.
+- **Cómo comprobar.** `npx vitest run src/valenciaMaracayAlDia.test.ts src/panicoAntesDeActivar.test.ts` (en `apps/servidor`; en rojo con el código anterior). En producción, solo lectura: `SELECT responsable_telefono, responsable_heredado_de FROM zonas WHERE id = 'VE-CAR-VALENCIA'` vacíos; sin claves `zona_exige_panico:VE-CAR-VALENCIA` ni `:VE-ARA-MARACAY`; la marca en `config`.
+- **Qué NO tocar.** No volver a copiar números entre zonas. La salud `panicoZonas` sigue en rojo mientras Valencia y Maracay no tengan su contacto: es sabido y aceptado por Richard. Guasipati todavía tiene copiado el de Yuswaldo (Gerente de Guayana), de antes: se confirma con él o se cambia en Zonas.
+
+## C-ZONA-DENTRO-DE-OTRA · Quien espera su ciudad no abre una zona dentro de otra (11 dic 2026) — todos los países · servidor
+
+- **Qué se rompió.** `abrirZonasDeConductores` (C-ZONA-SE-ABRE-SOLA) creaba una zona por cada nombre de ciudad con conductores sin zona. Un conductor que esperaba porque su ciudad no recibía conductores (C-ZONA-SIN-PANICO-SIN-CONDUCTORES) abría una zona con el nombre de su barrio dentro de la ciudad que lo frenaba (que no atiende a nadie: gana el polígono), o entraba por el nombre a esa misma ciudad, saltándose la regla. Y toda zona que se abría sola quedaba con Moto y Carro en «próximamente»: el disparador `zonas_catalogo_alta` ya había creado los servicios y `copiarPrecios` usaba `INSERT OR IGNORE`.
+- **Qué se hizo.** Antes de crear, `zonaQueYaAtiende` mira la cobertura del punto: si una zona abierta del mismo país ya lo atiende, no se crea otra; sus conductores entran a ella solo si esa zona recibe conductores. Lo mismo al entrar por el nombre. `copiarPrecios` pasa a «disponible» lo que la ciudad fuente tiene disponible (si la base lo rechaza, sigue con el resto).
+- **Cómo comprobar.** `npx vitest run src/valenciaMaracayAlDia.test.ts src/zonasAutomaticas.test.ts` (en rojo con el código anterior).
+- **Qué NO tocar.** No crear zonas por nombre sin mirar antes la cobertura. Guacara (abierta sola el 11 dic, fuera del polígono de Valencia) y Caja Seca, Nueva Bolivia y Agua Blanca (6 dic) siguen con Moto y Carro en «próximamente»: encenderlos es una decisión del equipo en Países y servicios, no de esta reparación.
+
+## C-TRABADAS-AUTO · Las cuentas trabadas se avisan y se siguen solas (11 dic 2026, orden de Richard vía Gerencia) — todos los países · servidor y panel
+
+- **Qué pasaba:** «Cuentas trabadas» encontraba bien a los conductores (62 casos ese día), pero el aviso era a mano: Richard escribía uno por uno desde su WhatsApp de empresa. El menú contaba a todos, así que el número nunca bajaba.
+- **Causa real:** el panel solo tenía un botón que abre el WhatsApp de quien mira. No existía seguimiento del caso ni aviso desde el número oficial.
+- **Qué se hizo:** el motor `apps/servidor/src/trabadasAuto.ts` corre dentro del trabajo de reloj `cuentas_trabadas` (cada hora). Abre un caso por conductor en `trabadas_seguimiento`, elige UNA causa por reglas (viaje abierto, app vieja, nunca se conectó, sin avisos, solicitudes que vencen, sin conectarse) y avisa desde el WhatsApp oficial: mensaje normal si escribió en las últimas 24 horas; si no, su plantilla propia (`divoox_driver_trabada_solicitudes`, `_actualiza`, `_avisos`, `_conectate`, `_sin_conexion`, `_viaje`); si esa plantilla todavía no está aprobada por Meta, la plantilla «te falta» ya aprobada; y si no hay WhatsApp, aviso dentro de la app. Sin SMS y sin IA (las respuestas las lee Camila, que ya tiene su tope). A las 24 horas sin cambio sale el segundo y último aviso; 24 horas después el caso pasa a «Necesita a una persona». Si el motivo desaparece, el caso se cierra solo. El menú y el tablero cuentan SOLO lo que necesita a una persona (`SQL_TRABADA_NECESITA_PERSONA`). La desconexión por solicitudes vencidas seguidas ahora lee su umbral de `trabadasAjustes.ts` (de 2 a 10; de fábrica 3) y se puede apagar.
+- **Topes:** dos avisos por caso, uno por día por persona (cuenta también el «te falta»), cuarenta por vuelta del reloj, y los candados de siempre de `avisarPorWhatsapp` (consentimiento, baja, tope diario).
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/trabadasAuto.test.ts`. Rojo comprobado el 11 dic: quitando la espera de 24 horas y haciendo que el contador cuente a todos, fallan «manda la plantilla una sola vez» y «a las 24 horas, sin tercer aviso». En el panel, «Ajustes del automático» → «Comprobar ahora» dice cuántos salen por WhatsApp, cuántos por la app y cuántos van a una persona (solo lee).
+- **Qué NO tocar:** no volver a contar todos los casos en el menú; no quitar el índice único de un caso abierto por conductor; no avisar a quien pidió baja ni a cuentas internas; no subir `MAX_AVISOS_TRABADA` sin orden de Richard; no meter un modelo de IA ni SMS aquí; el botón manual de WhatsApp se queda como respaldo.
+- **Pendiente fuera del código:** las seis plantillas nuevas hay que mandarlas a aprobación de Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo <nombre>`). Mientras tanto el aviso sale por «te falta» o por la app.

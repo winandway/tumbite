@@ -313,7 +313,15 @@ export async function correoDeConfirmacion(
     (d === 'en'
       ? `Hi ${p.nombre},\n\nWelcome to Divoox. Tap the link to confirm this email is yours (it expires in 2 days):\n\n${enlace}\n\nIf you didn't create an account, you can ignore this.`
       : `Hola, ${p.nombre}.\n\nBienvenido a Divoox. Toca el enlace para confirmar que este correo es tuyo (vence en 2 días):\n\n${enlace}\n\nSi no creaste una cuenta, ignora este correo.`);
-  return enviarCorreo(env, { de: 'avisos', para: p.correo, asunto, texto });
+  // C-CORREO-CUPO: confirmar la cuenta es indispensable; sale aunque el cupo del día vaya alto.
+  return enviarCorreo(env, {
+    de: 'avisos',
+    para: p.correo,
+    asunto,
+    texto,
+    prioridad: 'indispensable',
+    tipo: 'confirmar correo',
+  });
 }
 
 /** Divoox Moto · M6: alguien tocó el botón de emergencia en un viaje. Va a todo el equipo. */
@@ -330,6 +338,8 @@ export async function avisoEmergenciaViaje(
       para,
       asunto: `EMERGENCIA en un viaje de Moto (${quien})`,
       texto,
+      // C-CORREO-CUPO: una emergencia nunca espera al cupo.
+      prioridad: 'indispensable',
     });
 }
 

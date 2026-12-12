@@ -421,6 +421,15 @@ describe('C-TASA-DEL-PAGO: el pago al conductor usa la tasa del día del pago', 
     const id = p.datos.retiro.id;
     // Al día siguiente (fecha de Venezuela) el bolívar vale menos: la oficial de hoy es otra.
     await tasa(0, 200);
+    // C-CAJA-SIN-NEGATIVO: el Gerente paga de su fondo en bolívares (400.000 céntimos hacen falta).
+    const carga = await m.admin('POST', `agentes/${a.id}/libro`, {
+      concepto: 'fondo',
+      caja: 'pagar',
+      bolivares: 500_000,
+      comprobante: '000123499',
+      captura: await m.capturaFondo(a.id),
+    });
+    expect(carga.estado, JSON.stringify(carga.datos)).toBe(200);
     const s = await subirCaptura(m, a.cookie, id);
     const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
       montoCaptura: 1,

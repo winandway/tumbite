@@ -17,7 +17,8 @@ afterEach(() => {
   llamadas = [];
 });
 
-const cuenta = (id: string, motivo: string, conectado = false) => ({
+const cuenta = (id: string, motivo: string, conectado = false, caso?: unknown) => ({
+  caso,
   conductorId: id,
   nombre: `Conductor ${id}`,
   codigo: `XX-AAA-00000${id}`,
@@ -28,15 +29,19 @@ const cuenta = (id: string, motivo: string, conectado = false) => ({
   desde: '2026-12-08 13:00:00',
 });
 
-function servidor(cuentas: unknown[]) {
+const AJUSTES = { avisos: true, desconectar: true, ofertasSeguidas: 3 };
+function servidor(cuentas: unknown[], destrabadas: unknown[] = []) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     llamadas.push({ url, metodo: init?.method ?? 'GET' });
-    return new Response(
-      JSON.stringify(init?.method === 'POST' ? { ok: true, motivos: [] } : { cuentas }),
-      {
-        status: 200,
-      },
-    );
+    const cuerpo =
+      init?.method === 'POST'
+        ? { ok: true, motivos: [] }
+        : init?.method === 'PUT'
+          ? { ok: true }
+          : String(url).endsWith('/comprobacion')
+            ? { total: 62, porWhatsapp: 40, porApp: 12, aPersona: 10 }
+            : { cuentas, destrabadas, ajustes: AJUSTES };
+    return new Response(JSON.stringify(cuerpo), { status: 200 });
   });
 }
 
@@ -49,7 +54,7 @@ describe('C-CUENTAS-TRABADAS: la pantalla del superadmin', () => {
     ]);
     render(<CuentasTrabadas base="/panel/super" idioma="es" />);
     expect(await screen.findByTestId('trabada-motivos-1')).toHaveTextContent(
-      /Le llegan ofertas y no las ve: 3 o más vencieron seguidas sin respuesta/,
+      /Le llegan ofertas y no las ve: varias vencieron seguidas sin respuesta/,
     );
     expect(screen.getByTestId('trabada-motivos-3')).toHaveTextContent(
       /Su celular no está registrado para recibir avisos.*toque «Permitir»/,
@@ -76,6 +81,73 @@ describe('C-CUENTAS-TRABADAS: la pantalla del superadmin', () => {
     expect(
       await screen.findByText('No stuck accounts. Everyone who can work is getting trips.'),
     ).toBeInTheDocument();
+  });
+
+  it('C-TRABADAS-AUTO: separa lo que necesita a una persona de lo que el sistema sigue solo, con el estado de cada caso', async () => {
+    const caso = (estado: string, avisos: number, porque: string | null = null) => ({
+      estado,
+      avisos,
+      via: avisos ? 'whatsapp' : null,
+      porque,
+      ultimoAvisoEn: avisos ? '2026-12-10 13:00:00' : null,
+    });
+    servidor(
+      [
+        cuenta('1', 'sin_conectarse', false, caso('necesita_persona', 2, 'sin_cambio')),
+        cuenta('2', 'sin_avisos', false, caso('avisado', 1)),
+        cuenta('3', 'nunca_conectado', false, caso('en_espera', 0)),
+      ],
+      [
+        {
+          conductorId: '9',
+          nombre: 'Conductor 9',
+          zona: 'Ciudad Ejemplo',
+          cerradoEn: '2026-12-11 09:00:00',
+          avisos: 1,
+          via: 'whatsapp',
+        },
+      ],
+    );
+    render(<CuentasTrabadas base="/panel/super" idioma="es" />);
+    const persona = await screen.findByTestId('trabadas-persona');
+    expect(persona).toHaveTextContent('Conductor 1');
+    expect(persona).not.toHaveTextContent('Conductor 2');
+    expect(screen.getByTestId('trabada-caso-1')).toHaveTextContent(
+      'Necesita a una personaSe le avisó 2 veces y sigue igual.',
+    );
+    expect(screen.getByTestId('trabada-caso-2')).toHaveTextContent(
+      /Avisado.*Primer aviso enviado por WhatsApp/,
+    );
+    expect(screen.getByTestId('trabada-caso-3')).toHaveTextContent(/En espera.*En fila/);
+    expect(screen.getByTestId('trabadas-destrabadas')).toHaveTextContent(
+      /Conductor 9.*con un aviso.*Destrabado/,
+    );
+    // El botón manual de WhatsApp sigue en todos, como respaldo.
+    expect(screen.getAllByRole('button', { name: /Escribir por WhatsApp/ })).toHaveLength(3);
+
+    // Los ajustes del automático: el umbral se guarda y la comprobación dice a cuántos les llega solo.
+    fireEvent.click(screen.getByText('Ajustes del automático'));
+    fireEvent.change(screen.getByLabelText('Ofertas seguidas sin respuesta que desconectan'), {
+      target: { value: '4' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar ajustes' }));
+    expect(await screen.findByText('Ajustes guardados.')).toBeInTheDocument();
+    expect(llamadas).toContainEqual({
+      url: '/datos/admin/viajes/trabadas-ajustes',
+      metodo: 'PUT',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Comprobar ahora' }));
+    expect(await screen.findByTestId('trabadas-comprobacion')).toHaveTextContent(
+      'a 40 les llega el aviso solo por WhatsApp, a 12 por la app, y 10 van directo a una persona',
+    );
+  });
+
+  it('sin nadie que necesite a una persona, lo dice en verde', async () => {
+    servidor([cuenta('2', 'sin_avisos')]);
+    render(<CuentasTrabadas base="/panel/super" idioma="es" />);
+    expect(await screen.findByTestId('trabadas-persona-vacio')).toHaveTextContent(
+      'Nadie necesita a una persona ahora.',
+    );
   });
 
   it('está en Operación, justo debajo de «Operación de ciudad»', () => {

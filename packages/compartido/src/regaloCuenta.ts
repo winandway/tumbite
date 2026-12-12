@@ -33,6 +33,12 @@ export type RegaloCuenta = {
   venceEn?: string | null;
   /** El nombre de la persona (o del negocio), como en una tarjeta de verdad. */
   nombre?: string;
+  /**
+   * C-PROMO-VENCE-ZONA: el aviso de que su saldo de promoción vence (frases ya en su idioma, del
+   * servidor): «Tu saldo de promoción de 5,00 US$ vence el 15 de diciembre. Úsalo antes.» y
+   * «Vence en 3 días».
+   */
+  aviso?: { texto: string; cuenta: string } | null;
 };
 
 export type QuienRegalo = 'cliente' | 'conductor' | 'comercio';

@@ -14,6 +14,11 @@ export const MENSAJES_EN_EQUIPO: [string, string][] = [
     'The ride is in progress: close it from its record, with what the driver charged.',
   ],
   ['El viaje cambió. Vuelve a revisar.', 'The ride changed. Check again.'],
+  // C-TRABADAS-AUTO (11 dic 2026): los ajustes del automático.
+  [
+    'Revisa los ajustes: el umbral va de 2 a 10 ofertas seguidas.',
+    'Check the settings: the threshold goes from 2 to 10 requests in a row.',
+  ],
   // C-EQUIPO-CONTACTAR (6 dic 2026): el Gerente le pide a alguien de su equipo que se conecte.
   ['Solo un Gerente de Zona puede pedir esto.', 'Only a Zone Manager can ask for this.'],
   ['Esa persona no está en tu equipo.', 'That person isn’t on your team.'],

@@ -96,12 +96,20 @@ import {
 } from '../saldoCliente';
 import { contarViajeFidelidad } from '../saldoRegalos';
 import { aparatoDe } from './regalosDivoox';
+import {
+  SQL_CUBRE_FUNDADOR,
+  baseComisionConInvitada,
+  cerrarFundador,
+  cubiertoSinPagar,
+  fundadorDeOperacion,
+  tomarFundador,
+} from '../fundador';
 import { SQL_TARIFA_SERVICIO } from '../finanzas/quienPaga';
 import {
   alerta,
   cerrarRegaloDeViaje,
   liberarRegalo,
-  regaloDeOperacion,
+  medirViajeReal,
   soltarRegaloConductor,
   tomarRegaloConductor,
 } from '../regalosDivoox';
@@ -498,6 +506,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               json_extract(q.desglose_json, '$.precioZona') IS NOT NULL AS precio_zona,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte,
+              ${SQL_CUBRE_FUNDADOR} AS invitada,
               v.pasajero_nombre AS tercero_nombre, v.efectivo_cobrado_en IS NOT NULL AS efectivo_cobrado,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
@@ -522,8 +531,13 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
   const regaloDivoox = f.regalo_monto == null ? 0 : Number(f.regalo_monto);
   // C-SALDO-CLIENTE: «Cobras en mano X · Divoox te paga Y» también con el Saldo Divoox del pasajero.
   const saldoDivoox = Number(f.saldo_divoox_viaje ?? 0);
+  // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita él (hasta el tope):
+  // cobra en mano solo lo que pasa de ahí.
+  const invitada = Number(f.invitada ?? 0);
   const cobrarEnMano =
-    f.total == null ? null : pagaEnMano(Number(f.total), { monto: regaloDivoox }, saldoDivoox);
+    f.total == null
+      ? null
+      : pagaEnMano(Number(f.total), { monto: regaloDivoox + invitada }, saldoDivoox);
   // C-BS-EN-MANO: la tasa FIJADA del viaje (la misma que ve el pasajero), no la de este momento.
   const tasa = await tasaDeOperacion(base(c), str(f.pais), str(f.moneda), {
     tasa: f.ref_tasa == null ? null : Number(f.ref_tasa),
@@ -537,6 +551,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       destino_direccion: paraMostrar(f.destino_direccion),
       regalo_divoox: regaloDivoox,
       saldo_divoox: saldoDivoox,
+      // C-PROMO-CONDUCTOR-FUNDADOR: lo que invita él en esta carrera (0 si no es invitada). Solo se
+      // sabe después de aceptar: la oferta llega sin marca.
+      invitada_fundador: invitada,
       cobrar_en_mano: cobrarEnMano,
       // C-QUIEN-PAGA-VIAJES: la tarifa de servicio que pagó el pasajero (va en lo que cobra) y la
       // comisión entera de Divoox apartada de su saldo (la tarifa más su parte, si la hay).
@@ -618,6 +635,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   };
   try {
     await tomarSaldoConductor(base(c), id, u.id, await aparatoDe(c));
+    // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada solo la toma un conductor apuntado y por debajo
+    // de su tope del día (lo comprueba la misma sentencia que la marca).
+    await tomarFundador(base(c), id, u.id);
   } catch (e) {
     await soltarLoTomado();
     throw e;
@@ -651,7 +671,11 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       conductorId: u.id,
       // C-QUIEN-PAGA-VIAJES: la comisión entera, sobre el precio del viaje (sin la tarifa de
       // servicio que el pasajero le paga en mano y que el saldo entrega a Divoox).
-      valor: info.total - Number(info.tarifa_servicio ?? 0),
+      // C-PROMO-CONDUCTOR-FUNDADOR: sin comisión sobre la parte invitada.
+      valor: baseComisionConInvitada(
+        info.total - Number(info.tarifa_servicio ?? 0),
+        await fundadorDeOperacion(base(c), id),
+      ),
     });
     if (!reserva.ok) {
       await soltarLoTomado();
@@ -1188,6 +1212,22 @@ viajes.post(
             })
           : { monto: 0, enRevision: false };
       const regaloDivoox = cierre.monto;
+      // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada cubre lo que costó hasta su tope (lo que sobra
+      // desaparece; Divoox no le paga nada a nadie). Los puntos del conductor, solo con viaje real.
+      const invitada =
+        totalFinal != null
+          ? ((
+              await cerrarFundador(db, id, {
+                totalFinal,
+                real: !(
+                  await medirViajeReal(db, { operacionId: id, conductorId: u.id, alTerminar: true })
+                )?.motivos.length,
+              }).catch((e: unknown) => {
+                console.error('fundador: cierre de la carrera invitada', id, e);
+                return null;
+              })
+            )?.cubre ?? 0)
+          : 0;
       // C-SALDO-CLIENTE: después del regalo, lo que cubre el Saldo Divoox del pasajero (hasta lo
       // apartado; si el total bajó, lo que sobra vuelve a su saldo). Mismas protecciones del regalo.
       const saldo =
@@ -1195,13 +1235,15 @@ viajes.post(
           ? await cerrarSaldoDeViaje(db, {
               operacionId: id,
               conductorId: u.id,
-              maximo: Math.max(0, totalFinal - regaloDivoox),
+              maximo: Math.max(0, totalFinal - regaloDivoox - invitada),
               alTerminar: true,
             })
           : { monto: 0, enRevision: false };
       const saldoDivoox = saldo.monto;
       const cobrarEnMano =
-        totalFinal == null ? null : pagaEnMano(totalFinal, { monto: regaloDivoox }, saldoDivoox);
+        totalFinal == null
+          ? null
+          : pagaEnMano(totalFinal, { monto: regaloDivoox + invitada }, saldoDivoox);
       if (cierre.enRevision || saldo.enRevision)
         await notificar(c.env, db, { id: u.id, app: 'repartidor' }, (i) =>
           !cierre.enRevision
@@ -1268,6 +1310,8 @@ viajes.post(
         // C-SALDO-CLIENTE: lo que se revisa es el pago con Saldo Divoox (Driver lo dice así).
         saldoEnRevision: saldo.enRevision,
         saldoDivoox,
+        // C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó él en esta carrera (0 si no lo era).
+        invitadaFundador: invitada,
         cobrarEnMano,
         referencia: enMano?.local ?? null,
         enMano,
@@ -1446,7 +1490,7 @@ viajes.post('/conductor/operaciones/:id/pago-movil', async (c) => {
         : partesEnMano({
             enMano: pagaEnMano(
               f.total,
-              await regaloDeOperacion(db, id),
+              { monto: await cubiertoSinPagar(db, id) },
               await saldoDeOperacion(db, id),
             ),
             metodo: f.metodo_pago,
@@ -1589,7 +1633,7 @@ viajes.post('/conductor/operaciones/:id/efectivo', async (c) => {
       : partesEnMano({
           enMano: pagaEnMano(
             f.total,
-            await regaloDeOperacion(db, id),
+            { monto: await cubiertoSinPagar(db, id) },
             await saldoDeOperacion(db, id),
           ),
           metodo: f.metodo_pago,

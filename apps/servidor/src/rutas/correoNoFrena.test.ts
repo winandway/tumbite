@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { usarTransporteCorreo } from '../correo';
+import { usarConsultaDns } from '../dominioCorreo';
 
 /**
  * C-CORREO-NO-FRENA (23 nov 2026, decisión de Richard, textual): «que esa verificación del correo quede
@@ -246,7 +247,13 @@ describe('C-CORREO-NO-FRENA · la cuenta de antes que el correo tenía frenada c
 });
 
 describe('C-CORREO-ENLACE-RENOVABLE · «Mandar el enlace otra vez» da un enlace nuevo aunque el anterior venció', () => {
-  afterEach(() => usarTransporteCorreo(null));
+  // Con el host de producción se pregunta al DNS si el dominio recibe correo: la prueba no depende de
+  // internet (el 11 dic 2026 correo-real.com dejó de existir y la compuerta de todos quedó en rojo).
+  beforeEach(() => usarConsultaDns(async () => ({ estado: 0, datos: ['10 mx.correo-real.com.'] })));
+  afterEach(() => {
+    usarTransporteCorreo(null);
+    usarConsultaDns(null);
+  });
 
   it('el enlace vencido no sirve; el reenviado sí, y confirma el correo', async () => {
     const correos = espiarCorreos();

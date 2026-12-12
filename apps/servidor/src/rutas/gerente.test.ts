@@ -104,7 +104,8 @@ describe('puerta del gerente para los tickets', () => {
       correo: 'rita@ejemplo.com',
       idioma: 'es',
       asunto: 'No me llega la oferta',
-      mensaje: 'Desde ayer no me llegan ofertas.',
+      // Algo que Camila no contesta sola (C-CAMILA-TICKETS): queda abierto para el gerente.
+      mensaje: 'La oferta de ayer se quedó congelada en la pantalla.',
       usuarioId: rep.id,
     });
     const gerente = (metodo: string, ruta: string, cuerpo?: unknown) =>
@@ -132,7 +133,7 @@ describe('puerta del gerente para los tickets', () => {
     });
     expect(mio.mensajes[0]).toMatchObject({
       de: 'cliente',
-      texto: 'Desde ayer no me llegan ofertas.',
+      texto: 'La oferta de ayer se quedó congelada en la pantalla.',
     });
     expect(JSON.stringify(mio)).not.toContain('rita@ejemplo.com');
     const r = await gerente('POST', `/datos/gerente/tickets/${t.id}/responder`, {

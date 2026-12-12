@@ -1987,6 +1987,9 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'Si escribe cinco códigos de cobro equivocados seguidos, sus pagos quedan bloqueados. Se reactivan en su ficha, en los tres puntos, «Reactivar sus pagos». Antes mira «Lo que hizo en su panel» para entender qué pasó.',
       'Suspender la venta de saldo (en los tres puntos de su ficha) cierra su sesión al instante. Su fondo y su libro se conservan. La conciliación de la ficha dice cuánto dinero de Divoox tiene en la mano: su fondo sin usar más lo que cobró por saldo vendido.',
       'Todo queda escrito: cada anotación tuya en la auditoría del equipo y cada acción del Gerente en su panel (entradas, códigos vistos, pagos, ventas, fallos) en su ficha, con la hora y la dirección de red.',
+      'Sin fondo no se paga (C-CAJA-SIN-NEGATIVO): el Gerente solo puede marcar pagado un retiro o un código en bolívares si su «Fondo para pagar (Bs.)» lo cubre. Si no alcanza, el retiro sigue esperando, no se resta nada y le llega «Falta fondo para pagar» a su celular; a ti te llega a la campana con su nombre y cuánto le falta. Nadie paga de su bolsillo: recárgale el fondo y él lo paga. En su ficha, «Lo que Divoox debe en su zona» dice cuántos conductores tienen algo por cobrar (lo que tienen en su billetera más los retiros que esperan), el total en dólares y en bolívares a la tasa de hoy, y la lista por conductor; al lado, «Fondo que le queda». Si el fondo no alcanza para lo que se debe, sale en rojo: es la señal para recargarle antes de que los conductores esperen.',
+      '«Avisarme cuando el fondo baje de (Bs.)», en la caja de su ficha: escribe el monto en bolívares y toca «Guardar». Cuando su fondo para pagar baja de ese monto, llega a la campana (una vez al día). Vacío: se usa el aviso en dólares de sus topes, pasado a bolívares con la tasa de hoy.',
+      'En «Ciudades», «Editar», hay dos líneas aparte. «El efectivo se entrega en»: en qué se le entrega el efectivo al conductor que cobra con su código (Dólares, o Bolívares a la tasa del día). «Saldo para vender»: en qué vende saldo el Gerente, como siempre (en bolívares, su saldo para vender es prepago). Se pueden elegir distintas: por ejemplo, efectivo en bolívares y saldo en dólares. Si el Gerente tiene su fondo en una moneda y la ciudad entrega el efectivo en la otra, su panel se lo dice en rojo, no le deja pagar ese código y a ti te llega a la campana: corrige la ciudad o cárgale el fondo en la moneda que toca.',
     ],
     capturas: [
       capAgente(
@@ -2097,6 +2100,9 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'If they enter five wrong cash-out codes in a row, their payouts are locked. Reactivate them in their file, in the three dots, “Reactivate their payouts.” First check “What they did in their panel” to understand what happened.',
       'Suspending balance sales (in the three dots of their file) ends their session at once. Their float and ledger are kept. The file’s reconciliation says how much Divoox money they hold: their unused float plus what they collected for balance sold.',
       'Everything is recorded: each entry of yours in the team audit log, and each action in their panel (sign-ins, codes viewed, payouts, sales, failures) in their file, with the time and network address.',
+      'No float, no payment (C-CAJA-SIN-NEGATIVO): the Zone Manager can only mark a withdrawal or a bolívar code as paid if their «Fund to pay drivers (Bs.)» covers it. If it doesn’t, the withdrawal keeps waiting, nothing is subtracted and they get «Not enough float to pay» on their phone; you get it in the bell with their name and how much is missing. Nobody pays out of their own pocket: top up their fund and they pay it. On their profile, «What Divoox owes in their zone» shows how many drivers have something to collect (what they have in their wallet plus the withdrawals waiting), the total in dollars and in bolívares at today’s rate, and the list by driver; next to it, «Fund left». If the fund doesn’t cover what is owed, it shows in red: that is the signal to top them up before drivers have to wait.',
+      '«Alert me when the fund drops below (Bs.)», in the cash box on their profile: type the amount in bolívares and tap «Save». When their fund to pay drivers drops below it, it reaches the bell (once a day). Empty: the dollar alert from their limits is used, converted to bolívares at today’s rate.',
+      'In «Cities», «Edit», there are two separate lines. «Cash is paid in»: the currency the driver receives when cashing out with their code (Dollars, or Bolívares at today’s rate). «Balance to sell»: the currency the Zone Manager sells balance in, as always (in bolívares, their balance to sell is prepaid). They can differ: for example, cash in bolívares and balance in dollars. If the Zone Manager holds their fund in one currency and the city pays cash in the other, their panel says so in red, won’t let them pay that code and you get it in the bell: fix the city or load their fund in the right currency.',
     ],
     capturas: [
       capAgente(
@@ -3167,6 +3173,91 @@ const capRef = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): 
 
 // ───────────── Promociones desde el panel (C-PROMOCIONES-PANEL, 8 dic 2026) ─────────────
 
+// C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia): «El Aguinaldo Divoox» en el panel.
+// La captura la toma scripts/recorrido/capturas-aguinaldo.mjs (aguinaldo-super-panel-<idioma>).
+const fotoAguinaldo = (idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
+  archivo: `aguinaldo-super-panel-${idioma}.webp`,
+  alt,
+  pie,
+});
+
+const aguinaldoDivoox: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'divoox-aguinaldo',
+    titulo: 'El Aguinaldo Divoox: encender, cupos, Bronce y cierre',
+    resumen:
+      'Cómo encender la promoción en una ciudad, qué significa cada número, cómo nombrar un Conductor Fundador Bronce a mano y cómo termina sola.',
+    explicacion: [
+      'Está en Dinero → Regalos Divoox, en el bloque «El Aguinaldo Divoox». Nace apagada. Solo el dueño la enciende, la cambia o nombra Bronce, y cada cambio pide un motivo y queda en la auditoría con tu nombre.',
+      'Divoox no pone dinero ni acredita nada: el Conductor Fundador invita la primera carrera del cliente nuevo y la cobra en mano solo si cuesta más que el tope. En la parte invitada, Divoox no le cobra comisión al conductor (confirmado por Richard el 11 dic 2026).',
+      'Los campos: «Cupos de conductores» (100 de fábrica; cuando se llenan, nadie más se apunta), «Carreras invitadas por conductor (total)» (20), «Hasta» en centavos de dólar (200 = 2 dólares), «Carreras invitadas por conductor al día» (6), «Buscar un Conductor Fundador hasta» en kilómetros (9) y «Fecha tope» (vacía = 30 días desde que se enciende).',
+      'Los clientes no tienen tope. Una carrera invitada solo se le da a un Conductor Fundador apuntado, conectado, libre y con carreras disponibles, dentro del radio. Si no hay ninguno, al cliente se le dice que su invitación lo espera: no la pierde y nunca va a un conductor que no esté apuntado. Entre los que pueden, gana el que tiene menos carreras por hacer.',
+      'Arriba de la ciudad ves: cupos usados de 100 y cuántos van en Bronce, las carreras invitadas hechas y en curso, y las invitaciones vivas sin usar y las que llevan tres días o más sin usarse (clientes dormidos, solo para medir).',
+      'Al completar sus 20, el conductor pasa a Bronce y recibe su aguinaldo: 15 días sin cobro, una sola vez. Ya no recibe más carreras invitadas.',
+      '«Nombrar Conductor Fundador Bronce» es el premio del Gerente de Zona: con el celular del conductor y un motivo, pasa directo a Bronce con sus 15 días. No gasta cupo.',
+      'La promoción termina sola cuando el último cupo completa sus 20 o al llegar la fecha tope. Ese momento las invitaciones sin usar desaparecen, el cliente ve «Promoción terminada» y no se vuelve a encender en esa ciudad. Los 15 días ya dados corren completos.',
+    ],
+    capturas: [
+      fotoAguinaldo(
+        'es',
+        'Bloque «El Aguinaldo Divoox» con el resumen de la ciudad, el formulario con cupos, carreras, fecha tope, monto, tope diario y radio, el botón para nombrar Bronce y la tabla de conductores.',
+        'Todo el programa de la ciudad en un bloque.',
+      ),
+    ],
+    preguntas: [
+      '¿Cómo enciendo El Aguinaldo Divoox en una ciudad?',
+      '¿Cómo cambio el radio para buscar un Conductor Fundador?',
+      '¿Cómo nombro un Conductor Fundador Bronce?',
+      '¿Cuándo termina El Aguinaldo Divoox?',
+    ],
+    pasos: [
+      'Abre Dinero → Regalos Divoox y baja a «El Aguinaldo Divoox».',
+      'Elige la ciudad y revisa los números (o deja los de fábrica).',
+      'Escribe el motivo y toca «Encender en esta ciudad».',
+      'Para nombrar un Bronce, escribe su celular y el motivo y toca «Nombrar Bronce».',
+      'Para apagarla antes, escribe el motivo y toca «Apagar en esta ciudad».',
+    ],
+    nota: 'Lo que no se probó todavía (dinero real, Pago Móvil y Carro) está en rojo en el documento de candados.',
+  },
+  en: {
+    id: 'divoox-aguinaldo',
+    titulo: 'The Divoox Aguinaldo: turning it on, spots, Bronze and the end',
+    resumen:
+      'How to turn the promotion on in a city, what each number means, how to name a Founding Driver Bronze by hand and how it ends on its own.',
+    explicacion: [
+      'It’s in Money → Divoox gifts, in the “The Divoox Aguinaldo” block. It starts off. Only the owner turns it on, changes it or names Bronze drivers, and every change asks for a reason and is recorded in the audit log under your name.',
+      'Divoox puts in no money and credits nothing: the Founding Driver treats the new customer’s first ride and only collects in hand if it costs more than the cap. On the treated part, Divoox charges the driver no commission (confirmed by Richard on Dec 11, 2026).',
+      'The fields: “Driver spots” (100 by default; when full, no one else can join), “Treated rides per driver (total)” (20), “Up to” in US cents (200 = 2 dollars), “Treated rides per driver per day” (6), “Look for a Founding Driver within” in kilometers (9) and “End date” (empty = 30 days from switch-on).',
+      'Customers have no cap. A treated ride only goes to a Founding Driver who joined, is online, free and has rides left, within the radius. If there’s none, the customer is told their invitation is waiting: they don’t lose it and it never goes to a driver who didn’t join. Among those who can, the one with the fewest rides left wins.',
+      'Above the city you see: spots used out of 100 and how many are Bronze, treated rides done and in progress, and live unused invitations plus those unused for three days or more (dormant customers, measurement only).',
+      'When a driver completes 20, they move to Bronze and get their aguinaldo: 15 days with no fees, once. They get no more treated rides.',
+      '“Name a Founding Driver Bronze” is the Zone Manager’s award: with the driver’s phone number and a reason, they go straight to Bronze with their 15 days. It doesn’t use a spot.',
+      'The promotion ends on its own when the last spot completes its 20 or on the end date. At that moment unused invitations disappear, the customer sees “Promotion ended” and it can’t be turned on again in that city. The 15 days already granted run in full.',
+    ],
+    capturas: [
+      fotoAguinaldo(
+        'en',
+        '“The Divoox Aguinaldo” block with the city summary, the form with spots, rides, end date, amount, daily cap and radius, the button to name Bronze and the drivers table.',
+        'The whole city program in one block.',
+      ),
+    ],
+    preguntas: [
+      'How do I turn on The Divoox Aguinaldo in a city?',
+      'How do I change the radius to look for a Founding Driver?',
+      'How do I name a Founding Driver Bronze?',
+      'When does The Divoox Aguinaldo end?',
+    ],
+    pasos: [
+      'Open Money → Divoox gifts and scroll to “The Divoox Aguinaldo”.',
+      'Choose the city and check the numbers (or keep the defaults).',
+      'Write the reason and tap “Turn on in this city”.',
+      'To name a Bronze driver, enter their phone number and the reason and tap “Name Bronze”.',
+      'To turn it off early, write the reason and tap “Turn off in this city”.',
+    ],
+    nota: 'What hasn’t been tested yet (real money, Pago Móvil and Car) is marked in red in the locks document.',
+  },
+};
+
 const fotoPromociones = (
   nombre: string,
   idioma: IdiomaAyuda,
@@ -3390,6 +3481,8 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'Para pagar: en la tarjeta del Gerente, en sus liquidaciones, toca «Marcar pagada» y escribe la referencia del pago. Si todavía no aceptó su acuerdo en la app, no deja marcarla.',
       '«Ascender a Director de Zona» le suma el extra del Director. «Cambiar de zona» mueve su cargo y su equipo. «Quitar el cargo» pide el motivo: deja de ganar ese día, lo ya ganado se le paga y su equipo pasa al próximo Gerente que se nombre en esa zona.',
       '«Agregar otra zona» hace que la misma persona dirija también otra zona (C-GERENTE-DOS-ZONAS): allí nace su propio equipo con su propio código, cuenta su 15 % aparte y la ve en el mismo panel con el selector de zona arriba («Todas mis zonas» le suma todo). Cada zona aparece como su propia tarjeta en esta lista; «Quitar el cargo» en una tarjeta le quita solo esa zona. Nunca ve una zona que no es suya.',
+      '«Puede verificar conductores (KYC)» (C-PALANCA-KYC, 11 dic 2026: Richard autoriza quién sí y quién no): es una palanca por persona. La del Gerente está en su tarjeta, en «Su caja», y en su ficha de Dinero → Gerentes de Zona; la de cada Gerente de Operaciones, en la última columna de su lista, en esa misma ficha. Se guarda al tocarla y queda en la auditoría con quién la cambió.',
+      'Con la palanca apagada, esa persona no ve «Registrar conductor» ni «Verificación» en su panel y el servidor se lo rechaza aunque lo intente. Todo lo demás le sigue igual: vender saldo, pagar, «En vivo» y su equipo. Un Gerente de Zona nace con la palanca encendida; un Gerente de Operaciones nace con ella APAGADA hasta que se la enciendas aquí. La de cada uno es independiente de la de su Gerente.',
       'En todas las listas del panel, el chulito azul junto al nombre marca a los Gerentes de Zona.',
     ],
     capturas: [
@@ -3434,6 +3527,8 @@ const lineasTaxi: Record<IdiomaAyuda, Guia> = {
       'To pay: on the Manager’s card, in their payouts, tap “Mark as paid” and enter the payment reference. If they haven’t accepted their agreement in the app yet, it won’t let you.',
       '“Promote to Zone Director” adds the Director’s extra. “Change zone” moves their role and their team. “Remove the role” asks for a reason: they stop earning that day, what they already earned is paid and their team goes to the next Manager appointed in that zone.',
       '“Add another zone” makes the same person run another zone too (C-GERENTE-DOS-ZONAS): their own team and code are created there, their 15% is counted separately, and they see it in the same panel with the zone picker at the top (“All my zones” adds it all up). Each zone shows as its own card in this list; “Remove the role” on a card removes only that zone. They never see a zone that isn’t theirs.',
+      '“Can verify drivers (KYC)” (C-PALANCA-KYC, December 11, 2026: Richard authorizes who can and who cannot): it is a switch per person. The Manager’s is on their card, under “Their cash point”, and on their profile in Money → Zone Managers; each Operations Manager’s is in the last column of their list, on that same profile. It saves when you tap it and stays in the audit log with who changed it.',
+      'With the switch off, that person sees neither “Register driver” nor “Verification” in their panel, and the server refuses it even if they try. Everything else stays the same: selling balance, paying, “Live” and their team. A Zone Manager starts with the switch on; an Operations Manager starts with it OFF until you turn it on here. Each person’s switch is independent of their Manager’s.',
       'In every list of the panel, the blue check next to the name marks Zone Managers.',
     ],
     capturas: [
@@ -4036,7 +4131,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'La campana de arriba cuenta lo que llegó y todavía no viste: al abrirla vuelve a cero. Los números del menú de la izquierda cuentan lo que espera una acción: no bajan por mirarlos, bajan cuando haces la tarea.',
     explicacion: [
-      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas. Para que eso no pase, el panel avisa ANTES: en Zonas, cada zona sin responsable lo dice en rojo; si intentas encender una zona que ya tiene conductores sin ponerle responsable, no se enciende y te pide el celular ahí mismo (con el celular puesto, se enciende). Lo mismo al abrir un servicio en una ciudad desde Países y servicios. A un conductor nunca se le frena: si lo apruebas o lo cambias a una ciudad sin responsable (la ficha y «Cambiar ciudad» te lo avisan antes), o si una ciudad se abre sola, a esa zona se le copia el responsable de la ciudad más cercana del mismo país. Esas zonas salen en Viajes como «copiado de otra ciudad»: confírmalo o pon el de la zona en Zonas. Una ciudad abierta por guion (como Valencia) además exige ese contacto para recibir conductores: mientras no lo tenga, quien se registra como conductor allí queda en espera de su ciudad, sin perder la cuenta; el día que se carga el contacto con un celular válido, la ciudad recibe conductores sola y los que esperaban pasan.',
+      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas. Para que eso no pase, el panel avisa ANTES: en Zonas, cada zona sin responsable lo dice en rojo; si intentas encender una zona que ya tiene conductores sin ponerle responsable, no se enciende y te pide el celular ahí mismo (con el celular puesto, se enciende). Lo mismo al abrir un servicio en una ciudad desde Países y servicios. A un conductor nunca se le frena: si lo apruebas o lo cambias a una ciudad sin responsable (la ficha y «Cambiar ciudad» te lo avisan antes), o si una ciudad se abre sola, el pánico de esa zona le llega a todo el equipo. Nunca se copia el celular de otra ciudad: el número de una persona solo se pone con su permiso. Las zonas que todavía tienen un número copiado de antes salen en Viajes como «copiado de otra ciudad»: confírmalo con su dueño o pon el de la zona en Zonas. Una ciudad abierta por guion (como Valencia) además exige ese contacto para recibir conductores: mientras no lo tenga, quien se registra como conductor allí queda en espera de su ciudad, sin perder la cuenta; el día que se carga el contacto con un celular válido, la ciudad recibe conductores sola y los que esperaban pasan.',
       'La campana es para LEER. Su número cuenta solo lo que tú todavía no viste: un ticket nuevo, un caso nuevo de Camila, una verificación enviada, un restaurante o una solicitud de línea por aprobar, un movimiento de dinero por aprobar, una emergencia en un viaje, un reporte de un mensaje o reseña, o un conductor que se registró sin ciudad.',
       'Al abrir la campana, el número vuelve a cero en ese momento. Lo que ya viste queda en la lista como historial, más apagado; lo nuevo va arriba, con su punto rojo. Cada aviso dice qué pasó, hace cuánto, y si ya se resolvió (en verde). Tócalo y te lleva al lugar donde se resuelve: la ficha del ticket, la del conductor, la del restaurante, la bandeja de Camila.',
       'Lo que viste se guarda con tu cuenta, no en el navegador: si lo leíste en la computadora, tampoco te sale nuevo en el celular ni en otra computadora. Es de cada persona: lo que tú viste no se le apaga a tu compañero. La campana vuelve a contar solo cuando llega algo nuevo.',
@@ -4077,7 +4172,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'The bell at the top counts what came in that you haven’t seen yet: opening it clears it back to zero. The numbers in the left menu count what is waiting for action: they don’t go down by looking, they go down when you do the task.',
     explicacion: [
-      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas. To keep that from happening, the panel warns you BEFORE: in Zones, every zone without a panic contact says so in red; if you try to turn on a zone that already has drivers without adding one, it stays off and asks for the cell phone right there (with the phone in, it turns on). The same goes for opening a service in a city from Countries and services. A driver is never held back: if you approve them or move them to a city without a contact (their profile and “Change city” warn you first), or a city opens on its own, that zone gets the panic contact of the nearest city in the same country. Those zones show in Rides as “copied from another city”: confirm it or add the zone’s own in Zones. A city opened by script (like Valencia) also requires that contact to take drivers: until it has one, whoever signs up as a driver there waits for their city without losing the account; the day the contact is added with a valid phone, the city takes drivers on its own and those who were waiting move in.',
+      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas. To keep that from happening, the panel warns you BEFORE: in Zones, every zone without a panic contact says so in red; if you try to turn on a zone that already has drivers without adding one, it stays off and asks for the cell phone right there (with the phone in, it turns on). The same goes for opening a service in a city from Countries and services. A driver is never held back: if you approve them or move them to a city without a contact (their profile and “Change city” warn you first), or a city opens on its own, that zone’s panic alerts go to the whole team. A phone number from another city is never copied: a person’s number is only added with their permission. Zones that still have a number copied from before show in Rides as “copied from another city”: confirm it with its owner or add the zone’s own in Zones. A city opened by script (like Valencia) also requires that contact to take drivers: until it has one, whoever signs up as a driver there waits for their city without losing the account; the day the contact is added with a valid phone, the city takes drivers on its own and those who were waiting move in.',
       'The bell is for READING. Its number only counts what you haven’t seen yet: a new ticket, a new Camila case, a verification submitted, a restaurant or a line request to approve, a money movement to approve, an emergency on a ride, a reported message or review, or a driver who signed up with no city.',
       'When you open the bell, the number goes back to zero right away. What you’ve seen stays in the list as history, dimmed; new items are on top, with a red dot. Each notification says what happened, how long ago, and whether it’s already resolved (in green). Tap it to go where it gets resolved: the ticket, the driver’s or the restaurant’s file, Camila’s inbox.',
       'What you’ve seen is saved with your account, not in the browser: if you read it on the computer, it won’t show up as new on your phone or on another computer either. It’s per person: what you saw doesn’t clear for your teammate. The bell only counts again when something new arrives.',
@@ -4353,6 +4448,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(regalosDivoox),
         // C-PROMOCIONES-PANEL: el fin del regalo de bienvenida, la promo y los clientes de conductores.
         de(promocionesDivoox),
+        de(aguinaldoDivoox),
         de(saldoConductores),
         // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
         de(regaloArranqueLote),

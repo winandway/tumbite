@@ -9,6 +9,7 @@ import { prepararComision } from '../creditoConductor';
 import { saldoRetirable } from '../retiros';
 import { ErrorDatos } from '../validar';
 import { politicaVigente } from './politicas';
+import { baseComisionConInvitada, fundadorDeOperacion, sinCobroVigente } from '../fundador';
 
 /**
  * Divoox · Fase 4: modalidad PREPAGO de conductores, reutilizable por cualquier servicio
@@ -111,6 +112,9 @@ export async function cobrarComisionConductor(
   motivo?: 'sin_politica' | 'saldo_insuficiente' | 'ya_cobrada';
 }> {
   const ref = `comision_conductor:${p.servicio}:${p.operacionRef}`;
+  // C-PROMO-CONDUCTOR-FUNDADOR: en sus días sin cobro (Bronce) Divoox no le cobra nada.
+  if (await sinCobroVigente(db, p.conductorId))
+    return { cobrado: false, monto: 0, motivo: 'sin_politica' };
   const ya = await db
     .prepare('SELECT 1 FROM libro WHERE referencia = ?')
     .bind(`${ref}:prepago`)
@@ -222,6 +226,8 @@ export async function reservarComisionViaje(
   db: D1Database,
   p: ContextoConductor & { operacionId: string; conductorId: string; valor: number },
 ): Promise<{ ok: boolean; monto: number; credito: number }> {
+  // C-PROMO-CONDUCTOR-FUNDADOR: en sus días sin cobro (Bronce) no se aparta nada: acepta sin recargar.
+  if (await sinCobroVigente(db, p.conductorId)) return { ok: true, monto: 0, credito: 0 };
   const c = await comisionConductor(db, p);
   if (!c || c.monto <= 0) return { ok: true, monto: 0, credito: 0 };
   const r = refReserva(p.operacionId, p.conductorId);
@@ -284,7 +290,11 @@ export async function reajustarReservaViaje(
 ): Promise<number> {
   const actual = await reservaDeViaje(db, p.operacionId, p.conductorId);
   if (actual.monto <= 0) return 0;
-  const c = await comisionConductor(db, p);
+  // C-PROMO-CONDUCTOR-FUNDADOR: el precio nuevo tampoco paga comisión sobre la parte invitada.
+  const c = await comisionConductor(db, {
+    ...p,
+    valor: baseComisionConInvitada(p.valor, await fundadorDeOperacion(db, p.operacionId)),
+  });
   if (!c) return 0;
   const delta = c.monto - actual.monto;
   if (delta === 0) return 0;

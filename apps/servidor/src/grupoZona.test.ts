@@ -64,6 +64,8 @@ describe('C-BIENVENIDA-GRUPO-ZONA: bienvenida con el grupo de la zona', () => {
         zona: { id: VALENCIA, ciudad: 'Valencia' },
         grupoUrl: GRUPO,
         bienvenida: true,
+        grupoNombre: null,
+        grupoNombreEn: null,
       });
       const v = await m.llamar('POST', '/datos/cuentas/grupo-zona/vista', {}, p.token);
       expect(v.estado).toBe(200);
@@ -135,6 +137,55 @@ describe('C-BIENVENIDA-GRUPO-ZONA: bienvenida con el grupo de la zona', () => {
       cliente.token,
     );
     expect(r.estado).toBe(403);
+  });
+
+  it('C-GRUPO-SOPORTE-ZONA: el superadmin le pone nombre al grupo y el Gerente no se lo borra', async () => {
+    const { m, admin, enZona, grupo } = await preparar();
+    const r = await m.llamar(
+      'PUT',
+      `/datos/admin/zonas/${VALENCIA}/grupo-whatsapp`,
+      {
+        grupoUrl: GRUPO,
+        nombre: 'Grupo de soporte de Valencia · Gerente de Operaciones',
+        nombreEn: 'Valencia support group · Operations Manager',
+      },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const cliente = await enZona('cliente', 'Ana Ejemplo', VALENCIA);
+    expect(await grupo(cliente.token)).toMatchObject({
+      grupoUrl: GRUPO,
+      grupoNombre: 'Grupo de soporte de Valencia · Gerente de Operaciones',
+      grupoNombreEn: 'Valencia support group · Operations Manager',
+    });
+    // El Gerente cambia el enlace desde su panel: el nombre se queda.
+    const gerente = await m.cuenta('repartidor', 'Mariana Ejemplo');
+    await m.llamar(
+      'POST',
+      '/datos/admin/gerentes-zona',
+      { usuarioId: gerente.id, zonaId: VALENCIA },
+      admin.token,
+    );
+    const g = await m.llamar(
+      'PUT',
+      '/datos/gerente-zona/datos-equipo',
+      { grupoUrl: GRUPO_2 },
+      gerente.token,
+    );
+    expect(g.estado, JSON.stringify(g.datos)).toBe(200);
+    expect(await grupo(cliente.token)).toMatchObject({
+      grupoUrl: GRUPO_2,
+      grupoNombre: 'Grupo de soporte de Valencia · Gerente de Operaciones',
+    });
+    // Otra zona no hereda el nombre de Valencia.
+    await m.llamar(
+      'PUT',
+      `/datos/admin/zonas/${OTRA}/grupo-whatsapp`,
+      { grupoUrl: GRUPO },
+      admin.token,
+    );
+    const otra = await enZona('cliente', 'Luis Ejemplo', OTRA);
+    expect(await grupo(otra.token)).toMatchObject({ grupoUrl: GRUPO, grupoNombre: null });
   });
 
   it('la ciudad se dice corta: «Divoox en Valencia», no el nombre largo de la zona', () => {

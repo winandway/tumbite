@@ -19,7 +19,16 @@ const hace = (h) =>
   new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
 const ejemplo = (idioma) => {
   const zona = idioma === 'en' ? 'North Zone' : 'Zona Norte';
-  const fila = (n, nombre, motivo, horas, conectado = false) => ({
+  // C-TRABADAS-AUTO: en qué va cada caso (lo que necesita a una persona sale arriba).
+  const caso = (estado, avisos, porque = null) => ({
+    estado,
+    avisos,
+    via: avisos ? 'whatsapp' : null,
+    porque,
+    ultimoAvisoEn: avisos ? hace(5) : null,
+  });
+  const fila = (n, nombre, motivo, horas, conectado = false, suCaso = caso('en_espera', 0)) => ({
+    caso: suCaso,
     conductorId: `ejemplo-${n}`,
     nombre,
     codigo: `XX-EJE-00000${n}`,
@@ -31,19 +40,29 @@ const ejemplo = (idioma) => {
   });
   return {
     cuentas: [
-      fila(1, idioma === 'en' ? 'Support Driver One' : 'Soporte Conductor Uno', 'viaje_trabado', 4),
+      fila(
+        1,
+        idioma === 'en' ? 'Support Driver One' : 'Soporte Conductor Uno',
+        'viaje_trabado',
+        4,
+        false,
+        caso('necesita_persona', 1, 'viaje'),
+      ),
       fila(
         2,
         idioma === 'en' ? 'Support Driver Two' : 'Soporte Conductor Dos',
         'ofertas_sin_respuesta',
         2,
         true,
+        caso('avisado', 1),
       ),
       fila(
         3,
         idioma === 'en' ? 'Support Driver Three' : 'Soporte Conductor Tres',
         'sin_avisos',
         30,
+        false,
+        caso('avisado', 2),
       ),
       fila(
         4,
@@ -56,8 +75,21 @@ const ejemplo = (idioma) => {
         idioma === 'en' ? 'Support Driver Five' : 'Soporte Conductor Cinco',
         'sin_conectarse',
         110,
+        false,
+        caso('necesita_persona', 2, 'sin_cambio'),
       ),
     ],
+    destrabadas: [
+      {
+        conductorId: 'ejemplo-6',
+        nombre: idioma === 'en' ? 'Support Driver Six' : 'Soporte Conductor Seis',
+        zona,
+        cerradoEn: hace(3),
+        avisos: 1,
+        via: 'whatsapp',
+      },
+    ],
+    ajustes: { avisos: true, desconectar: true, ofertasSeguidas: 3 },
   };
 };
 
@@ -169,7 +201,7 @@ try {
     await s.getByTestId('trabada-motivos-ejemplo-1').waitFor({ timeout: 60_000 });
     await espera(1200);
     const png = join(ORIGINALES_PRIVADAS, `cuentas-trabadas-lista-${idioma}.png`);
-    await s.screenshot({ path: png });
+    await s.screenshot({ path: png, fullPage: true });
     execFileSync('cwebp', [
       '-quiet',
       '-q',

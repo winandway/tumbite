@@ -1184,6 +1184,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/divoox-aguinaldo-first-ride",
+  "titulo": "El Aguinaldo Divoox: tu primera carrera",
+  "resumen": "Si eres cliente nuevo en una ciudad donde está activa, tu primera carrera en Moto o en Carro va por cuenta de un Conductor Fundador, hasta 2 dólares. Si cuesta más, pagas solo la diferencia.",
+  "preguntas": [
+   "¿Qué es El Aguinaldo Divoox?",
+   "¿Cuánto cubre mi primera carrera invitada?",
+   "¿Qué pasa si no hay un Conductor Fundador cerca?",
+   "¿Me devuelven el cambio si la carrera cuesta menos?",
+   "¿Cuántas veces puedo usarlo?"
+  ],
+  "pasos": [
+   "Abre la app y mira la tarjeta negra del inicio: si dice que tu primera carrera está invitada, ya la tienes.",
+   "Toca Moto o Viajes (Carro), escribe tu recogida y tu destino.",
+   "Mira el precio: la parte invitada aparece tachada y debajo ves lo que pagas, si pagas algo.",
+   "Elige efectivo o Pago Móvil y pide tu carrera.",
+   "Si la app te dice que tu invitación te espera, pídela más tarde: no la pierdes."
+  ],
+  "cuerpo": "El Aguinaldo Divoox es el regalo de diciembre de los Conductores Fundadores de tu ciudad: ellos invitan la primera carrera de los clientes nuevos. Lo ves en una tarjeta negra al abrir la app: «El Aguinaldo Divoox · tu primera carrera, hasta 2 dólares». Pides tu carrera como siempre, en Moto o en Carro, y la pagas en efectivo o Pago Móvil. Al cotizar ya ves el precio tachado: hasta 2 dólares no pagas nada, y si la carrera cuesta más, le pagas al conductor solo la diferencia. No hay vuelto: si la carrera cuesta menos, no recibes dinero de regreso. Es una sola vez por persona y por número de celular, y solo para la primera carrera de una cuenta nueva con el celular confirmado. Tu carrera invitada la lleva un Conductor Fundador. Si en ese momento no hay uno libre cerca, la app te lo dice con calma: tu invitación te espera y no la pierdes. Puedes pedirla más tarde o viajar normal ahora. La promoción termina cuando los Conductores Fundadores completan sus carreras o en su fecha de cierre. Ese día, la tarjeta dice «Promoción terminada»."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/local-fixed-price",
   "titulo": "El precio de la zona",
   "resumen": "En algunos trayectos cercanos, tu ciudad tiene un precio fijo que se cobra siempre. Si es más barato que el precio por distancia, la app te cobra el precio de la zona y te lo dice antes de pedir.",
@@ -1879,7 +1900,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toma la foto de tu cara: de frente, con buena luz, sin gorra ni lentes oscuros.",
    "En cuanto están tu documento y la foto de tu cara, nos llegan solas; no hace falta tocar nada más (si quieres, «Enviar para revisión» también funciona). Te avisamos por correo cuando esté aprobada, o qué foto repetir si hace falta."
   ],
-  "cuerpo": "Cuando un cliente recibe su comida, quiere saber que quien toca su puerta es la persona que dice ser. Por eso todo repartidor de Divoox pasa por una verificación de identidad antes de repartir. Solo necesitas tu documento y una foto de tu cara. El documento lo ve el equipo de Divoox que revisa las verificaciones y, si das tu permiso en el aviso «Cómo revisamos tus documentos», que sale una sola vez antes de la primera foto, también lo analiza un servicio de inteligencia artificial que ayuda a revisarlo. No se publica y se borra si cierras tu cuenta. La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. Si diste tu permiso de inteligencia artificial, ese servicio también la compara con tu documento. Fuera de eso, no se muestra a nadie. Si quieres otra, la cambias desde la app y la revisamos antes de ponerla (guía «Cambiar tu foto de perfil»). Si repartes en carro o en moto, en «Mis datos y vehículo» también escribes tu licencia y tu seguro, cada uno con su fecha de vencimiento. Tienen que estar vigentes para conectarte: si uno vence, la app te avisa al conectarte y te dice dónde actualizarlo. A pie o en bicicleta no se pide ninguno de los dos. La edad mínima para repartir depende de dónde y en qué repartes, como en las demás apps de reparto: 18 años en general, 19 en Florida y Texas, 21 en California, y 19 si repartes en moto o en carro. Para llevar pasajeros depende del país: en Venezuela, 18 años; en Estados Unidos, 21. Tu edad sale…"
+  "cuerpo": "Cuando un cliente recibe su comida, quiere saber que quien toca su puerta es la persona que dice ser. Por eso todo repartidor de Divoox pasa por una verificación de identidad antes de repartir. Solo necesitas tu documento y una foto de tu cara. El documento lo ve el equipo de Divoox que revisa las verificaciones y, si das tu permiso en el aviso «Cómo revisamos tus documentos», que sale una sola vez antes de la primera foto, también lo analiza un servicio de inteligencia artificial que ayuda a revisarlo. No se publica y se borra si cierras tu cuenta. La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. Si diste tu permiso de inteligencia artificial, ese servicio también la compara con tu documento. Fuera de eso, no se muestra a nadie. Si quieres otra, la cambias desde la app y la revisamos antes de ponerla (guía «Cambiar tu foto de perfil»). Si repartes en carro o en moto, en «Mis datos y vehículo» también escribes tu licencia y tu seguro, cada uno con su fecha de vencimiento. Tienen que estar vigentes para conectarte: si uno vence, la app te avisa al conectarte y te dice dónde actualizarlo. A pie o en bicicleta no se pide ninguno de los dos. Si una foto no se lee bien (salió borrosa, cortada o con reflejo) o no es el documento que tocaba, la app te avisa enseguida con el motivo y te pide tomarla otra vez. Mientras tanto sigues como estabas. Y antes de que tu licencia o tu seguro venzan, te avisamos 30 y 7 días antes, para que los re…"
  },
  {
   "idioma": "es",
@@ -2029,7 +2050,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Para qué sirven los niveles?"
   ],
   "pasos": [
-   "Cada entrega completada suma puntos. Las buenas calificaciones y la puntualidad también.",
+   "Cada carrera o entrega terminada suma puntos: un punto por cada 0,10 US$ que gana Divoox en ella, la pague quien la pague (tú con tu saldo, o el pasajero con su tarifa de servicio). Los ves en tu nivel apenas terminas.",
+   "No suman las carreras que pidas tú mismo ni las que tengan un reclamo con devolución aprobada.",
    "Si el cliente te califica bajo por culpa del restaurante (comida tardía, pedido incompleto), esa nota no te cuenta.",
    "A igual cercanía, el pedido se le ofrece primero al repartidor de nivel más alto.",
    "En la pantalla de inicio, la tarjeta «Tu nivel» muestra tus puntos, cuánto te falta para el siguiente y una barra verde con tu avance."
@@ -2101,16 +2123,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Me avisan cuando me queda poco saldo?",
    "¿Por qué me quitaron un pedido?",
    "¿Por qué solo recibo carreras en efectivo?",
-   "¿Cómo suena el aviso de pánico?"
+   "¿Cómo suena el aviso de pánico?",
+   "¿Por qué me escribió Divoox por WhatsApp sobre mi cuenta?"
   ],
   "pasos": [
    "Permite los avisos de Divoox Driver la primera vez que abras la app.",
    "Cuando te llegue «Te queda saldo para…», toca «Ver mi saldo» en el inicio para recargar o acude al Gerente de Zona.",
    "Si te llega «¿Sigues en camino?», sigue tu camino y abre Divoox Driver cuando tengas señal: el viaje sigue siendo tuyo.",
    "Si ves «Esta carrera ya no es tuya, no vayas», no vayas a la recogida y toca «Entendido» para recibir otras ofertas.",
+   "Si te llega un WhatsApp de Divoox sobre tu cuenta, sigue el paso que te dice y responde ese mismo mensaje si necesitas ayuda.",
    "Toca la campana para ver todos tus avisos."
   ],
-  "cuerpo": "Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona. Lo que aceptaste es tuyo: perder la señal nunca te quita un viaje, un envío ni un pedido. Si tu celular deja de mandar tu ubicación unos minutos, te llega «¿Sigues en camino?» solo para avisarte; la app guarda tu recorrido y lo manda en cuanto vuelve la señal. Un viaje o un envío aceptado solo deja de ser tuyo si tú lo sueltas, o si el pasajero cancela o pide otro conductor. En ese momento te llega «Esta carrera ya no es tuya, no vayas» y la app lo muestra en rojo a pantalla completa, también al volver la señal. Si ya ibas en camino y el pasajero canceló, el mismo aviso te dice cuánto te pagamos por tu tiempo y tu recorrido: «El pasajero canceló: te pagamos…». Si tu celular no tiene los avisos de Divoox Driver encendidos, te lo mandamos por WhatsApp. Si soporte te quita o cancela un pedido, también te avisamos. Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo. Las recargas, los cobros con el Gerente de Zona y las propinas suenan con el sonido de dinero. Si eres responsable de una zona, el aviso de pánico suena fuerte, se ve aunque el celular esté en «no molestar»…"
+  "cuerpo": "Saldo: cuando con tu saldo te alcanza para pocas carreras más, te llega «Te queda saldo para 3 carreras» (el número depende de tu país), y si se acaba, «Te quedaste sin saldo». Te lo decimos una sola vez hasta que recargues, y el aviso te dice cómo: con «Ver mi saldo» en el inicio de la app o con el Gerente de Zona. Lo que aceptaste es tuyo: perder la señal nunca te quita un viaje, un envío ni un pedido. Si tu celular deja de mandar tu ubicación unos minutos, te llega «¿Sigues en camino?» solo para avisarte; la app guarda tu recorrido y lo manda en cuanto vuelve la señal. Un viaje o un envío aceptado solo deja de ser tuyo si tú lo sueltas, o si el pasajero cancela o pide otro conductor. En ese momento te llega «Esta carrera ya no es tuya, no vayas» y la app lo muestra en rojo a pantalla completa, también al volver la señal. Si ya ibas en camino y el pasajero canceló, el mismo aviso te dice cuánto te pagamos por tu tiempo y tu recorrido: «El pasajero canceló: te pagamos…». Si tu celular no tiene los avisos de Divoox Driver encendidos, te lo mandamos por WhatsApp. Si soporte te quita o cancela un pedido, también te avisamos. Cuando tu cuenta queda lista para recibir carreras, te llega «Tu cuenta fue activada: ya puedes trabajar», en la app y por WhatsApp. Si todavía no agregaste tu pago móvil donde se usa, el aviso te dice que por ahora solo recibes carreras en efectivo. Si tu cuenta puede trabajar y no te están llegando viajes, te escribimos nosotros. Desde el WhatsApp oficial de Divoox te llega un mensaje con lo que pasa y el paso exacto para arreglarlo: actualizar la app,…"
  },
  {
   "idioma": "es",
@@ -2441,6 +2465,29 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Al terminar, cobra el total en mano. La parte de Divoox sale sola de tu saldo."
   ],
   "cuerpo": "En las ciudades donde el pasajero paga la tarifa de servicio de Divoox, el precio que ves al recibir la oferta ya la incluye. Debajo de «Cobras» tienes una línea que lo dice todo: «Cobras 1,50 · 1,36 son tuyos · 0,14 son de Divoox». Lo tuyo es el precio completo del viaje. Lo de Divoox es la tarifa de servicio que pagó el pasajero: no es una comisión sobre tu ganancia. Como el pasajero te paga todo en mano (en efectivo o por pago móvil), al terminar el viaje la parte de Divoox sale de tu saldo prepago. Por eso necesitas saldo para recibir viajes, igual que siempre. En algunas ciudades la comisión se reparte mitad y mitad: el pasajero paga la mitad como tarifa de servicio y la otra mitad sale de tu ganancia. La misma línea te lo dice, con cada monto. La cuenta es la misma en la oferta, durante el viaje y al terminar. Si el precio cambia porque el pasajero agrega o quita una parada, la cuenta se pone al día sola."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/founding-driver-aguinaldo",
+  "titulo": "Conductor Fundador y El Aguinaldo Divoox",
+  "resumen": "En las ciudades donde está activa, puedes apuntarte como Conductor Fundador: invitas la primera carrera de clientes nuevos, ganas tu título y puntos, y al completar tus 20 carreras recibes tu aguinaldo: 15 días sin que Divoox te cobre nada.",
+  "preguntas": [
+   "¿Qué es un Conductor Fundador?",
+   "¿Cuántas carreras invitadas recibo?",
+   "¿Divoox me cobra comisión en la carrera invitada?",
+   "¿Qué es el aguinaldo del Conductor Fundador?",
+   "¿Qué pasa si la promoción termina antes de que complete mis 20 carreras?",
+   "¿Me puedo salir del programa?"
+  ],
+  "pasos": [
+   "Abre Divoox Driver y busca en el inicio la tarjeta «Conductor Fundador».",
+   "Toca «Quiero ser Conductor Fundador».",
+   "Lee todas las condiciones con calma.",
+   "Si estás de acuerdo, toca «Acepto y me apunto».",
+   "Conéctate como siempre: las carreras invitadas llegan como cualquier otra.",
+   "Mira en la tarjeta cuántas llevas de 20 y tus puntos."
+  ],
+  "cuerpo": "En el inicio de Divoox Driver ves la tarjeta «Conductor Fundador» con El Aguinaldo Divoox y cuántos cupos quedan en tu ciudad. Los cupos son limitados: cuando se llenan, la tarjeta lo dice y ya nadie más se puede apuntar. Antes de apuntarte, la app te muestra todas las condiciones. Invitas la primera carrera de clientes nuevos, hasta 2 dólares cada una; si cuesta más, el cliente te paga la diferencia en mano. Recibes como máximo 20 carreras invitadas en total y 6 por día. No sabrás cuál es la invitada: llega como cualquier otra. Una vez apuntado, no puedes salirte. En la parte invitada de la carrera, Divoox no te cobra comisión. Por cada carrera invitada ganas 100 puntos y desde la primera tu perfil muestra «Conductor Fundador · Inicio». Al completar tus 20 carreras invitadas subes a Conductor Fundador Bronce y recibes tu aguinaldo: 15 días sin que Divoox te cobre nada, una sola vez. Desde ahí ya no recibes más carreras invitadas. La promoción termina en su fecha de cierre, que ves en las condiciones, o antes si todos los cupos completan sus carreras. Si para entonces no llegaste a 20, conservas tu título y tus puntos, pero los 15 días sin cobro son solo para quien completa las 20. Si tu aguinaldo ya empezó, corre completo."
  },
  {
   "idioma": "es",
@@ -4554,6 +4601,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/divoox-aguinaldo-first-ride",
+  "titulo": "The Divoox Aguinaldo: your first ride",
+  "resumen": "If you’re a new customer in a city where it’s active, your first Moto or Car ride is treated by a Founding Driver, up to 2 dollars. If it costs more, you only pay the difference.",
+  "preguntas": [
+   "What is The Divoox Aguinaldo?",
+   "How much does my treated first ride cover?",
+   "What happens if there’s no Founding Driver nearby?",
+   "Do I get change back if the ride costs less?",
+   "How many times can I use it?"
+  ],
+  "pasos": [
+   "Open the app and look at the black card on the home screen: if it says your first ride is treated, you have it.",
+   "Tap Moto or Rides (Car) and enter your pickup and destination.",
+   "Check the price: the treated part is crossed out, and below it you see what you pay, if anything.",
+   "Choose cash and request your ride.",
+   "If the app says your invitation is waiting, request it later: you won’t lose it."
+  ],
+  "cuerpo": "The Divoox Aguinaldo is a December gift from your city’s Founding Drivers: they treat new customers to their first ride. You see it on a black card when you open the app: “The Divoox Aguinaldo · your first ride, up to 2 dollars.” You request your ride as usual, by Moto or Car, and pay in cash. When you get your price you already see it crossed out: up to 2 dollars you pay nothing, and if the ride costs more, you only pay the driver the difference. There’s no change: if the ride costs less, you don’t get money back. It’s once per person and per phone number, and only for the first ride of a new account with a confirmed phone number. A Founding Driver takes your treated ride. If none is free nearby at that moment, the app tells you: your invitation waits for you and you won’t lose it. You can request it later or ride as usual now. The promotion ends when the Founding Drivers complete their rides or on its end date. That day, the card says “Promotion ended.”"
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/local-fixed-price",
   "titulo": "Local fixed prices",
   "resumen": "On some nearby trips, your city has a usual fixed price. If it is cheaper than the distance-based price, the app charges the local fixed price and tells you before you request.",
@@ -5244,7 +5312,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Take the photo of your face: straight on, in good light, no cap or sunglasses.",
    "Once your ID and your face photo are in, they reach us on their own; you don’t need to tap anything else (“Send for review” still works if you tap it). We email you when it’s approved, or tell you which photo to retake."
   ],
-  "cuerpo": "When customers get their food, they want to know the person at their door is who they say they are. That’s why every Divoox driver goes through an identity check before delivering. All you need is your ID and a photo of your face. The Divoox team that reviews verifications sees your ID and, if you give your permission on the “How we check your documents” notice, shown once before the first photo, an artificial intelligence service analyzes it too, to help review it. It’s never published and it’s deleted if you close your account. Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. If you gave your artificial intelligence permission, that service compares it with your ID too. Beyond that, it isn’t shown to anyone. If you want a different one, change it in the app and we’ll review it before it goes live (guide “Change your profile photo”). If you deliver by car or motorcycle, under “My details and vehicle” you also enter your license and your insurance, each with its expiration date. They must be valid to go online: if one expires, the app tells you when you go online and where to update it. On foot or by bike, neither is required. The minimum age to deliver depends on where and how you deliver, like other delivery apps: 18 in general, 19 in Florida and Texas, 21 in California, and 19 if you deliver by motorcycle or car. To carry passengers in the United States, it’s 21. Your age comes from the date of birth on your ID."
+  "cuerpo": "When customers get their food, they want to know the person at their door is who they say they are. That’s why every Divoox driver goes through an identity check before delivering. All you need is your ID and a photo of your face. The Divoox team that reviews verifications sees your ID and, if you give your permission on the “How we check your documents” notice, shown once before the first photo, an artificial intelligence service analyzes it too, to help review it. It’s never published and it’s deleted if you close your account. Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. If you gave your artificial intelligence permission, that service compares it with your ID too. Beyond that, it isn’t shown to anyone. If you want a different one, change it in the app and we’ll review it before it goes live (guide “Change your profile photo”). If you deliver by car or motorcycle, under “My details and vehicle” you also enter your license and your insurance, each with its expiration date. They must be valid to go online: if one expires, the app tells you when you go online and where to update it. On foot or by bike, neither is required. If a photo is hard to read (blurry, cropped or with glare) or isn’t the document we asked for, the app tells you right away with the reason and asks you to take it again. Meanwhile, nothing changes for you. And before your license or your insurance expires, we let you know 30 and 7 days ahead, so…"
  },
  {
   "idioma": "en",
@@ -5394,7 +5462,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "What are levels for?"
   ],
   "pasos": [
-   "Every completed delivery earns points. Good ratings and punctuality add more.",
+   "Every completed ride or delivery earns points: one point for every US$0.10 Divoox earns on it, whoever pays it (you from your balance, or the passenger through the service fee). You see them on your level as soon as you finish.",
+   "Rides you request yourself, and rides with an approved refund claim, don’t count.",
    "If a customer rates you low because of the restaurant (late food, missing items), that rating doesn’t count.",
    "At equal distance, the order is offered first to the higher-level driver.",
    "On the home screen, the “Your level” card shows your points, how far you are from the next level, and a green bar with your progress."
@@ -5466,16 +5535,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Will I be notified when my balance is low?",
    "Why was an order taken off my list?",
    "Why do I only get cash trips?",
-   "What does the panic notification sound like?"
+   "What does the panic notification sound like?",
+   "Why did Divoox message me on WhatsApp about my account?"
   ],
   "pasos": [
    "Allow Divoox Driver notifications the first time you open the app.",
    "When you get “Balance for … more trips,” tap “View my balance” on the home screen to top up, or go to your Zone Manager.",
    "If you get “Are you still on your way?”, keep going and open Divoox Driver when you have signal: the ride is still yours.",
    "If you see “This ride is no longer yours. Don’t go.”, don’t go to the pickup and tap “Got it” to get new offers.",
+   "If you get a WhatsApp from Divoox about your account, follow the step it gives you and reply to that same message if you need help.",
    "Tap the bell to see all your notifications."
   ],
-  "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager. What you accept is yours: losing signal never takes a ride, delivery, or order off your list. If your phone stops sending your location for a few minutes, you get “Are you still on your way?” just to let you know; the app saves your route and sends it as soon as your signal is back. An accepted ride or delivery only stops being yours if you release it, or if the rider cancels or asks for another driver. Right then you get “This ride is no longer yours. Don’t go.” and the app shows it in red, full screen, also when your signal comes back. If you were already on your way and the rider canceled, the same notification tells you how much we paid you for your time and distance: “The rider canceled: you get…” If Divoox Driver notifications are off on your phone, we send it to you on WhatsApp. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. Top-ups, cash-outs with your Zone Manager, and tips play the money sound. If you’re responsible for an area, the panic notification is loud, shows…"
+  "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager. What you accept is yours: losing signal never takes a ride, delivery, or order off your list. If your phone stops sending your location for a few minutes, you get “Are you still on your way?” just to let you know; the app saves your route and sends it as soon as your signal is back. An accepted ride or delivery only stops being yours if you release it, or if the rider cancels or asks for another driver. Right then you get “This ride is no longer yours. Don’t go.” and the app shows it in red, full screen, also when your signal comes back. If you were already on your way and the rider canceled, the same notification tells you how much we paid you for your time and distance: “The rider canceled: you get…” If Divoox Driver notifications are off on your phone, we send it to you on WhatsApp. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. If your account can work and trips aren’t reaching you, we write to you. From Divoox’s official WhatsApp you get a message with what’s going on an…"
  },
  {
   "idioma": "en",
@@ -5805,6 +5876,29 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When the ride ends, collect the total in hand. The Divoox part comes out of your balance on its own."
   ],
   "cuerpo": "In the cities where the rider pays the Divoox service fee, the amount you see on the offer already includes it. Under the amount you collect there is one line that says it all: “You collect 1.50 · 1.36 is yours · 0.14 goes to Divoox.” What is yours is the full ride fare. What goes to Divoox is the service fee the rider paid: it is not a fee on your earnings. Because the rider pays you everything in hand, when the ride ends the Divoox part comes out of your prepaid balance. That is why you need balance to receive rides, as always. In some cities the fee is split half and half: the rider pays half as a service fee and the other half comes out of your earnings. The same line shows you each amount. The breakdown is the same on the offer, during the ride and at the end. If the price changes because the rider adds or removes a stop, it updates on its own."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/founding-driver-aguinaldo",
+  "titulo": "Founding Driver and The Divoox Aguinaldo",
+  "resumen": "In cities where it’s active, you can join as a Founding Driver: you treat new customers to their first ride, earn your title and points, and when you complete your 20 rides you get your aguinaldo (a December gift): 15 days with no Divoox fees.",
+  "preguntas": [
+   "What is a Founding Driver?",
+   "How many treated rides do I get?",
+   "Does Divoox charge me commission on the treated ride?",
+   "What is the Founding Driver aguinaldo?",
+   "What happens if the promotion ends before I complete my 20 rides?",
+   "Can I leave the program?"
+  ],
+  "pasos": [
+   "Open Divoox Driver and find the “Founding Driver” card on the home screen.",
+   "Tap “I want to be a Founding Driver.”",
+   "Read all the conditions carefully.",
+   "If you agree, tap “I accept and join.”",
+   "Go online as usual: treated rides come in like any other.",
+   "Check the card to see how many of your 20 you’ve done and your points."
+  ],
+  "cuerpo": "On the Divoox Driver home screen you see the “Founding Driver” card with The Divoox Aguinaldo and how many spots are left in your city. Spots are limited: when they fill up, the card says so and no one else can join. Before you join, the app shows you all the conditions. You treat new customers to their first ride, up to 2 dollars each; if it costs more, the customer pays you the difference in hand. You get at most 20 treated rides in total and 6 per day. You won’t know which ride is the treated one: it comes in like any other. Once you join, you can’t leave. Divoox charges you no commission on the treated part of the ride. Each treated ride earns you 100 points, and from the first one your profile shows “Founding Driver · Starter.” When you complete your 20 treated rides, you move up to Founding Driver Bronze and get your aguinaldo: 15 days with no Divoox fees, once. From then on you no longer get treated rides. The promotion ends on its end date, which you see in the conditions, or earlier if every spot completes its rides. If you haven’t reached 20 by then, you keep your title and your points, but the 15 fee-free days are only for those who complete all 20. If your aguinaldo already started, it runs in full."
  },
  {
   "idioma": "en",

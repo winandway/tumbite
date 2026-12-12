@@ -3,6 +3,7 @@ import type { Env } from '../env';
 import { zonaRealSql } from '../cuentaPais';
 import { HORAS_COMERCIO_URGENTE, SQL_COMERCIO_PARA_PERSONA } from '../revisorComercios';
 import { type Variables, base, exigir } from '../sesion';
+import { SQL_TRABADA_NECESITA_PERSONA } from '../trabadasAuto';
 import {
   accesoDe,
   alcanceObjetoSql,
@@ -223,10 +224,13 @@ export async function pendientesDelMenu(
         (SELECT COUNT(*) FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
            WHERE u.rol = 'repartidor' AND u.activo = 1 AND u.es_prueba = 0
              AND ${zonaRealSql('d', 'u')} IS NULL AND u.lugar_id IS NULL${conductorD.sql}) AS sin_zona,
+        -- C-TRABADAS-AUTO: el número del menú cuenta SOLO lo que necesita a una persona.
         (SELECT COUNT(DISTINCT t.conductor_id) FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL
+           AND ${SQL_TRABADA_NECESITA_PERSONA}
            AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas,
         (SELECT COUNT(DISTINCT t.conductor_id) FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL
            AND t.motivo IN ('viaje_trabado', 'ofertas_sin_respuesta')
+           AND ${SQL_TRABADA_NECESITA_PERSONA}
            AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas_urgentes,
         (SELECT COUNT(*) FROM emergencias_viaje e WHERE e.atendida_en IS NULL
            AND ${REAL('e.actor_id')}${viaje.sql}) AS emergencias`,

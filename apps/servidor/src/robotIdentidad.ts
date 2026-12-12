@@ -1,37 +1,128 @@
 import { VERSION_AVISO_IA } from './avisoIaVersion';
+import { nuevoId } from './cripto';
 import type { Env } from './env';
+import {
+  type ClaveAuto,
+  type EntradaAuto,
+  type MotivoAuto,
+  type PlanAuto,
+  TEXTO_PEDIR,
+  planAuto,
+} from './kycAutoRegla';
+import { type DocKyc, type FichaKyc, fichaKyc } from './kycSimple';
 import { notificar } from './notificaciones';
-import { ACCION_CORRIGE_ROBOT, ROBOT_ID, consultaPagina, filaDeBandeja } from './rutas/kycBandeja';
+import { pedirDeNuevo } from './rutas/activacion';
+import { decidirPapelConductor } from './rutas/conductorPapeles';
+import { ACCION_CORRIGE_ROBOT, ROBOT_ID, consultaPagina } from './rutas/kycBandeja';
 import { crucesDePagina, decidirKyc } from './rutas/kyc';
+import { decidirDocumentoVehiculo } from './rutas/servicios';
 import { enviarUno } from './whatsappFalta';
 import { personaDe } from './rutas/whatsappFalta';
 
 /**
- * C-ROBOT-IDENTIDAD (30 nov 2026, roadmap 0.5, orden de Richard por Gerencia) — todos los países.
+ * C-ROBOT-IDENTIDAD (30 nov 2026) y C-KYC-AUTO (11 dic 2026, orden de Richard por Gerencia: «Sí,
+ * constrúyela») — todos los países. La verificación automática de conductores.
  *
- * Un robot aprueba la identidad de un conductor SOLO cuando todo está en verde: la misma regla que el
- * botón «Aprobar en verde» de Verificaciones (C-VERIFICACION-UNICA): solo la identidad por decidir,
- * TODAS sus comprobaciones automáticas en verde y la cara igual a la del documento. Además, nada de lo
- * leído en su documento contradice lo que escribió (C-CRUCES-DOCUMENTO) y la persona no está marcada ni
- * bloqueada. Usa lo que ya está guardado: nunca llama a la IA.
- *
- * - Corre al instante (tras el envío de la identidad, cuando ya se guardó la comparación de la cara) y
- *   cada hora en el reloj.
- * - Interruptor y tope por hora en el panel (Verificaciones → Configuración). Nace APAGADO.
+ * - Aprueba SOLO lo claro (la regla, pura, está en `kycAutoRegla.ts`): la cédula leída en verde y con
+ *   confianza alta, la cara igual a la del documento, sin otra cuenta con la misma cédula o cara, y la
+ *   licencia y el seguro vigentes. Todo lo amarillo, lo rojo y lo que no tiene lectura de la IA va a
+ *   revisión del equipo. Nunca aprueba sin IA y NUNCA llama a la IA: decide con lo guardado.
+ * - La foto mala (no se lee, o es otro documento) se le pide otra vez al conductor, sola, con el
+ *   motivo en palabras simples. Una sola vez por documento: la segunda la mira una persona. Pedir
+ *   la foto NO es rechazar: el sistema nunca rechaza a nadie (eso es de una persona).
+ * - Corre al instante (al llegar cada envío) y cada hora en el reloj.
+ * - Interruptor general, por país y por zona, y topes por hora y por día (Verificaciones →
+ *   Configuración). Venezuela nace encendida dentro del interruptor general.
  * - Aprueba con su propia cuenta de sistema (rol del equipo, que nunca entra): la base exige que la
- *   identidad la apruebe alguien del equipo, y así queda su nombre en cada decisión y en la auditoría.
- * - Al aprobar: el mismo camino que una persona (`decidirKyc`: correo, edad, requisito y la activación
- *   con su regalo de arranque), más un aviso al celular y el WhatsApp de lo que le falta (si no quedó
- *   activo; si quedó activo, el de «Tu cuenta fue activada» ya sale de `decidirKyc`).
- * - Una muestra diaria de lo que aprobó, para que una persona la mire.
+ *   identidad la apruebe alguien del equipo, y así queda su marca en cada decisión (`revisado_por`,
+ *   `decidido_por`) y en la auditoría. El equipo puede quitar la aprobación en la ficha.
+ * - Al aprobar: el MISMO camino que una persona (`decidirKyc`, `decidirPapelConductor`,
+ *   `decidirDocumentoVehiculo`): correo, edad, requisito, activación con su regalo de arranque,
+ *   avisos y grupo de su zona.
  */
 export { ROBOT_ID };
 export const ROBOT_NOMBRE = 'Robot de verificación';
 const CLAVE_CONFIG = 'robot_identidad';
 
-export type ConfigRobot = { activo: boolean; topeHora: number; muestraDia: number };
-export const CONFIG_ROBOT_DEFECTO: ConfigRobot = { activo: false, topeHora: 20, muestraDia: 5 };
+/**
+ * C-KYC-AUTO: el interruptor general, y dentro de él cada país y cada zona. Una zona con su marca
+ * propia manda sobre su país (se puede apagar una ciudad de un país encendido, o encender una sola
+ * ciudad de un país apagado). Un país sin marca está APAGADO. Venezuela nace encendida.
+ */
+export type ConfigRobot = {
+  activo: boolean;
+  topeHora: number;
+  /** Tope de conductores aprobados solos en 24 horas (todos los países juntos). */
+  topeDia: number;
+  muestraDia: number;
+  paises: Record<string, boolean>;
+  zonas: Record<string, boolean>;
+  /** También aprueba las fotos del vehículo que están claras. */
+  vehiculo: boolean;
+  /** Le pide otra vez, solo, la foto mala al conductor. */
+  pedirFotos: boolean;
+  /** Avisa antes de que venzan la licencia y el seguro (30 y 7 días antes). */
+  avisosVencimiento: boolean;
+  /** Le recuerda sus fotos a quien empezó y no envió nada (al día siguiente y a los 3 días). */
+  recordatorios: boolean;
+};
+export const CONFIG_ROBOT_DEFECTO: ConfigRobot = {
+  activo: false,
+  topeHora: 20,
+  topeDia: 100,
+  muestraDia: 5,
+  paises: { VE: true },
+  zonas: {},
+  vehiculo: true,
+  pedirFotos: true,
+  avisosVencimiento: true,
+  recordatorios: true,
+};
 export const TOPE_HORA_MAXIMO = 200;
+export const TOPE_DIA_MAXIMO = 1000;
+
+const entero = (v: unknown, defecto: number, maximo: number) =>
+  Math.min(maximo, Math.max(1, Math.floor(Number(v ?? defecto)) || 1));
+const marcas = (v: unknown, defecto: Record<string, boolean>): Record<string, boolean> =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? (Object.fromEntries(
+        Object.entries(v as Record<string, unknown>)
+          .filter(([k, x]) => typeof x === 'boolean' && k.length > 0 && k.length <= 60)
+          .slice(0, 500),
+      ) as Record<string, boolean>)
+    : { ...defecto };
+
+/** Deja una configuración (del panel o guardada de antes) completa y dentro de sus topes. */
+export function normalizarConfigRobot(o: Partial<ConfigRobot>): ConfigRobot {
+  const d = CONFIG_ROBOT_DEFECTO;
+  return {
+    activo: o.activo === true,
+    topeHora: entero(o.topeHora, d.topeHora, TOPE_HORA_MAXIMO),
+    topeDia: entero(o.topeDia, d.topeDia, TOPE_DIA_MAXIMO),
+    muestraDia: entero(o.muestraDia, d.muestraDia, 50),
+    paises: Object.fromEntries(
+      Object.entries(marcas(o.paises, d.paises)).map(([k, v]) => [k.toUpperCase(), v]),
+    ),
+    zonas: marcas(o.zonas, d.zonas),
+    vehiculo: o.vehiculo !== false,
+    pedirFotos: o.pedirFotos !== false,
+    avisosVencimiento: o.avisosVencimiento !== false,
+    recordatorios: o.recordatorios !== false,
+  };
+}
+
+/** ¿La aprobación automática está encendida para un conductor de ese país y esa zona? */
+export function encendidoPara(
+  c: ConfigRobot,
+  pais: string | null | undefined,
+  zonaId: string | null | undefined,
+): boolean {
+  if (!c.activo) return false;
+  // Por entradas, no por índice: un id raro nunca llega a una propiedad heredada del objeto.
+  const deZona = zonaId ? new Map(Object.entries(c.zonas)).get(zonaId) : undefined;
+  if (typeof deZona === 'boolean') return deZona;
+  return pais ? c.paises[pais.toUpperCase()] === true : false;
+}
 
 export async function leerConfigRobot(db: D1Database): Promise<ConfigRobot> {
   const f = await db
@@ -39,18 +130,7 @@ export async function leerConfigRobot(db: D1Database): Promise<ConfigRobot> {
     .bind(CLAVE_CONFIG)
     .first<{ valor: string }>();
   try {
-    const o = JSON.parse(f?.valor ?? '{}') as Partial<ConfigRobot>;
-    return {
-      activo: o.activo === true,
-      topeHora: Math.min(
-        TOPE_HORA_MAXIMO,
-        Math.max(1, Math.floor(Number(o.topeHora ?? CONFIG_ROBOT_DEFECTO.topeHora)) || 1),
-      ),
-      muestraDia: Math.min(
-        50,
-        Math.max(1, Math.floor(Number(o.muestraDia ?? CONFIG_ROBOT_DEFECTO.muestraDia)) || 1),
-      ),
-    };
+    return normalizarConfigRobot(JSON.parse(f?.valor ?? '{}') as Partial<ConfigRobot>);
   } catch {
     return { ...CONFIG_ROBOT_DEFECTO };
   }
@@ -59,14 +139,12 @@ export async function leerConfigRobot(db: D1Database): Promise<ConfigRobot> {
 export async function guardarConfigRobot(
   db: D1Database,
   autorId: string,
-  c: ConfigRobot,
+  c: Partial<ConfigRobot>,
 ): Promise<ConfigRobot> {
   const antes = await leerConfigRobot(db);
-  const despues: ConfigRobot = {
-    activo: c.activo,
-    topeHora: Math.min(TOPE_HORA_MAXIMO, Math.max(1, Math.floor(c.topeHora))),
-    muestraDia: Math.min(50, Math.max(1, Math.floor(c.muestraDia))),
-  };
+  // Lo que el panel no manda (un panel de antes) se queda como estaba.
+  const dados = Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined));
+  const despues = normalizarConfigRobot({ ...antes, ...dados });
   await db.batch([
     db
       .prepare(
@@ -100,13 +178,13 @@ export async function asegurarCuentaRobot(db: D1Database): Promise<void> {
     .run();
 }
 
-/** Lo aprobado por el robot en la última hora (cuenta contra el tope). */
-async function aprobadasUltimaHora(db: D1Database): Promise<number> {
+/** Conductores a los que el robot les aprobó algo desde hace `horas` (cuenta contra los topes). */
+async function aprobadosDesde(db: D1Database, horas: number): Promise<number> {
   const f = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM kyc WHERE revisado_por = ? AND estado = 'aprobado' AND revisado_en > datetime('now', '-1 hour')",
+      `SELECT COUNT(*) AS n FROM kyc_auto_decisiones WHERE que = 'aprobo' AND creado_en > datetime('now', ?)`,
     )
-    .bind(ROBOT_ID)
+    .bind(`-${horas} hours`)
     .first<{ n: number }>();
   return Number(f?.n ?? 0);
 }
@@ -142,21 +220,160 @@ async function marcados(db: D1Database, ids: string[]): Promise<Set<string>> {
   return new Set(results.map((r) => r.id));
 }
 
-export type ResultadoRobot = { aprobadas: string[]; revisadas: number; tope: boolean };
+export type ResultadoRobot = {
+  /** Conductores a los que se les aprobó algo solo. */
+  aprobadas: string[];
+  /** Conductores a los que se les pidió otra vez una foto mala. */
+  pedidas: string[];
+  revisadas: number;
+  tope: boolean;
+};
+
+/** Cuántos conductores mira una vuelta (cada uno, la lectura de su ficha). */
+export const CONDUCTORES_POR_VUELTA = 30;
+
+const DECIDIBLE: ReadonlySet<string> = new Set(['identidad', 'papel', 'vehiculo_doc']);
+
+/** La ficha del equipo, pasada a lo que mira la regla (pura; lleva su prueba). */
+export function entradaDeFicha(
+  ficha: Pick<FichaKyc, 'documentos'>,
+  x: Omit<EntradaAuto, 'documentos'>,
+): EntradaAuto {
+  return {
+    ...x,
+    documentos: ficha.documentos.map((d) => ({
+      clave: d.clave,
+      estado: d.estado,
+      opcional: d.opcional,
+      decidible: Boolean(d.accion && DECIDIBLE.has(d.accion.tipo)),
+      ia: d.ia
+        ? {
+            color: d.ia.color,
+            clase: d.ia.clase,
+            numero: d.ia.numero,
+            vence: d.ia.vence,
+            confianza: d.ia.confianza,
+          }
+        : null,
+      fotos: d.lecturas ?? [],
+      placa: d.placa ?? null,
+    })),
+  };
+}
+
+/** Mayúsculas y sin puntos, guiones ni espacios: «V-12.345.678» y «v12345678» son la misma cédula. */
+export const normalizarCedula = (n: string | null | undefined): string =>
+  (n ?? '').toUpperCase().replace(/[.\-\s]/g, '');
+
+/** ¿Otra cuenta tiene esa misma cédula leída? (con y sin la letra de nacionalidad). */
+async function cedulaRepetida(db: D1Database, id: string, numero: string | null): Promise<boolean> {
+  const n = normalizarCedula(numero);
+  const digitos = n.replace(/^[A-Z]+/, '');
+  if (digitos.length < 5) return false;
+  const formas = [...new Set([n, digitos, `V${digitos}`, `E${digitos}`])];
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM datos_documento d
+        WHERE d.usuario_id != ? AND d.numero != ''
+          AND replace(replace(replace(upper(d.numero), '.', ''), '-', ''), ' ', '')
+              IN (${formas.map(() => '?').join(',')}) LIMIT 1`,
+    )
+    .bind(id, ...formas)
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
+/** ¿La última comparación de su cara encontró una cara parecida en otra cuenta? */
+async function caraParecida(db: D1Database, id: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      'SELECT parecidas_json AS p FROM verificaciones_auto WHERE usuario_id = ? ORDER BY creada_en DESC LIMIT 1',
+    )
+    .bind(id)
+    .first<{ p: string }>();
+  try {
+    const p: unknown = JSON.parse(f?.p ?? '[]');
+    return Array.isArray(p) && p.length > 0;
+  } catch {
+    // Una lista ilegible es una duda: lo mira una persona.
+    return true;
+  }
+}
+
+async function yaPedidos(db: D1Database, id: string): Promise<string[]> {
+  const { results } = await db
+    .prepare("SELECT clave FROM kyc_auto_decisiones WHERE conductor_id = ? AND que = 'pidio'")
+    .bind(id)
+    .all<{ clave: string }>();
+  return results.map((r) => r.clave);
+}
+
+/** El plan de UN conductor con lo guardado (solo lee). Lo usan el robot y la ficha del equipo. */
+export async function planDeConductor(
+  env: Env,
+  db: D1Database,
+  id: string,
+  o: { cruces: number; conVehiculo: boolean },
+): Promise<{ ficha: FichaKyc; plan: PlanAuto }> {
+  const ficha = await fichaKyc(db, id, env);
+  const numero = ficha.documentos.find((d) => d.clave === 'cedula')?.ia?.numero ?? null;
+  const [repetida, parecida, pedidos] = await Promise.all([
+    cedulaRepetida(db, id, numero),
+    caraParecida(db, id),
+    yaPedidos(db, id),
+  ]);
+  const plan = planAuto(
+    entradaDeFicha(ficha, {
+      hoy: new Date().toISOString().slice(0, 10),
+      cedulaRepetida: repetida,
+      caraParecida: parecida,
+      cruces: o.cruces,
+      yaPedidos: pedidos,
+      conVehiculo: o.conVehiculo,
+    }),
+  );
+  return { ficha, plan };
+}
+
+const anotar = (db: D1Database, id: string, que: 'aprobo' | 'pidio', clave: string, d: string) =>
+  db
+    .prepare(
+      'INSERT INTO kyc_auto_decisiones (id, conductor_id, que, clave, detalle) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(nuevoId(), id, que, clave, d)
+    .run();
+
+/** Aprueba o pide de nuevo UN documento por el MISMO camino que el botón de una persona. */
+async function decidirDocumento(
+  env: Env,
+  db: D1Database,
+  id: string,
+  doc: DocKyc,
+  d: { estado: 'aprobado' | 'rechazado'; motivo: string; venceEn?: string | null },
+) {
+  const a = doc.accion;
+  if (a?.tipo === 'identidad') await decidirKyc(env, db, ROBOT_ID, id, d);
+  else if (a?.tipo === 'papel') await decidirPapelConductor(env, db, ROBOT_ID, a.id, d);
+  else if (a?.tipo === 'vehiculo_doc')
+    await decidirDocumentoVehiculo(env, db, ROBOT_ID, a.vehiculoId, a.docId, d);
+  else throw new Error(`sin con qué decidir ${doc.clave}`);
+}
 
 /**
  * Una vuelta del robot (al instante para una persona, o cada hora para todas las pendientes). Nunca
- * lanza: lo que falla con una persona se anota y sigue con la siguiente.
+ * lanza: lo que falla con una persona se anota y sigue con la siguiente. NUNCA llama a la IA: decide
+ * con lo guardado. Sin lectura de la IA (o con la IA caída) todo queda para el equipo.
  */
 export async function correrRobotIdentidad(
   env: Env,
   db: D1Database,
   o: { soloId?: string } = {},
 ): Promise<ResultadoRobot> {
+  const nada: ResultadoRobot = { aprobadas: [], pedidas: [], revisadas: 0, tope: false };
   const cfg = await leerConfigRobot(db);
-  if (!cfg.activo) return { aprobadas: [], revisadas: 0, tope: false };
-  let quedan = cfg.topeHora - (await aprobadasUltimaHora(db));
-  if (quedan <= 0) return { aprobadas: [], revisadas: 0, tope: true };
+  if (!cfg.activo) return nada;
+  const [enHora, enDia] = await Promise.all([aprobadosDesde(db, 1), aprobadosDesde(db, 24)]);
+  let quedan = Math.min(cfg.topeHora - enHora, cfg.topeDia - enDia);
   const q = consultaPagina(
     {
       estado: 'por_revisar',
@@ -173,34 +390,117 @@ export async function correrRobotIdentidad(
   const { results } = await db
     .prepare(q.sql)
     .bind(...q.valores)
-    .all<Parameters<typeof filaDeBandeja>[0]>();
-  const verdes = results
-    .map((r) => filaDeBandeja(r, Number.POSITIVE_INFINITY))
-    .filter((f) => f.enVerde);
-  const ids = verdes.map((f) => f.id);
+    .all<{ id: string; rol: string; pais?: string | null; zona_id?: string | null }>();
+  // Solo conductores de un país o una zona con la aprobación automática encendida.
+  const filas = results
+    .filter((r) => r.rol === 'repartidor' && encendidoPara(cfg, r.pais, r.zona_id))
+    .slice(0, CONDUCTORES_POR_VUELTA);
+  const ids = filas.map((f) => f.id);
   const [cruces, conMarca] = await Promise.all([crucesDePagina(db, ids), marcados(db, ids)]);
-  const aprobadas: string[] = [];
-  let tope = false;
-  if (verdes.length) await asegurarCuentaRobot(db);
-  for (const f of verdes) {
-    if ((cruces.get(f.id) ?? []).length || conMarca.has(f.id)) continue;
-    if (quedan <= 0) {
-      tope = true;
-      break;
-    }
+  const res: ResultadoRobot = { ...nada, revisadas: filas.length, tope: quedan <= 0 };
+  if (ids.some((id) => !conMarca.has(id))) await asegurarCuentaRobot(db);
+  for (const id of ids) {
+    if (conMarca.has(id)) continue;
     try {
-      await decidirKyc(env, db, ROBOT_ID, f.id, { estado: 'aprobado', motivo: '' });
+      const { ficha, plan } = await planDeConductor(env, db, id, {
+        cruces: (cruces.get(id) ?? []).length,
+        conVehiculo: cfg.vehiculo,
+      });
+      const docDe = (c: ClaveAuto) => ficha.documentos.find((d) => d.clave === c && !d.opcional);
+      // 1. La foto mala se le pide otra vez, con su motivo en palabras simples y en su idioma.
+      if (cfg.pedirFotos && plan.pedir.length) {
+        const idioma = await idiomaDe(db, id);
+        let pidio = false;
+        // Pedir la foto otra vez NO es rechazar: nada se rechaza aquí (una máquina nunca rechaza,
+        // C-AVISO-IA). Es el mismo «Pedir de nuevo» del equipo: la foto queda en «repetir», con su
+        // plazo, y el conductor sigue como estaba.
+        for (const p of plan.pedir) {
+          const doc = docDe(p.clave);
+          if (!doc?.accion || !DECIDIBLE.has(doc.accion.tipo)) continue;
+          // eslint-disable-next-line security/detect-object-injection -- motivo e idioma son uniones cerradas (MotivoPedir, 'es' | 'en')
+          const motivo = TEXTO_PEDIR[p.motivo][idioma];
+          await pedirDeNuevo(env, db, ROBOT_ID, id, {
+            clave: p.clave,
+            motivo,
+            bloquear: false,
+            motivos: TEXTO_PEDIR[p.motivo],
+          });
+          await anotar(db, id, 'pidio', p.clave, p.motivo);
+          pidio = true;
+        }
+        if (pidio) res.pedidas.push(id);
+      }
+      // 2. Lo claro se aprueba: primero la identidad (con ella aprobada, su vehículo se aprueba solo).
+      if (!plan.aprobar.length) continue;
+      if (quedan <= 0) {
+        res.tope = true;
+        continue;
+      }
+      const hechas: string[] = [];
+      let identidad = false;
+      const orden = [...plan.aprobar].sort(
+        (a, b) => Number(esIdentidad(b.clave)) - Number(esIdentidad(a.clave)),
+      );
+      for (const a of orden) {
+        const doc = docDe(a.clave);
+        if (!doc) continue;
+        if (esIdentidad(a.clave)) {
+          // La cédula y la cara se aprueban juntas, una sola vez.
+          if (!identidad)
+            await decidirDocumento(env, db, id, doc, { estado: 'aprobado', motivo: '' });
+          identidad = true;
+        } else
+          await decidirDocumento(env, db, id, doc, {
+            estado: 'aprobado',
+            motivo: '',
+            venceEn: a.venceEn,
+          });
+        hechas.push(a.clave);
+      }
+      if (!hechas.length) continue;
+      await anotar(db, id, 'aprobo', '', hechas.join(','));
+      quedan -= 1;
+      res.aprobadas.push(id);
+      if (identidad)
+        await avisarAprobada(env, db, id).catch((e: unknown) =>
+          console.error('robot de identidad: aviso', id, String(e)),
+        );
     } catch (e) {
-      console.error('robot de identidad: no se pudo aprobar', f.id, String(e));
-      continue;
+      console.error('robot de identidad: no se pudo decidir', id, String(e));
     }
-    quedan -= 1;
-    aprobadas.push(f.id);
-    await avisarAprobada(env, db, f.id).catch((e: unknown) =>
-      console.error('robot de identidad: aviso', f.id, String(e)),
-    );
   }
-  return { aprobadas, revisadas: results.length, tope };
+  return res;
+}
+
+const esIdentidad = (c: string) => c === 'cedula' || c === 'cara';
+
+async function idiomaDe(db: D1Database, id: string): Promise<'es' | 'en'> {
+  const u = await db
+    .prepare('SELECT idioma FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<{ idioma: string | null }>();
+  return u?.idioma === 'en' ? 'en' : 'es';
+}
+
+/**
+ * Por qué un conductor NO se aprueba solo, para la ficha del equipo (solo lee). `null` si la
+ * aprobación automática no le toca (apagada para su país o su zona).
+ */
+export async function motivosDeConductor(
+  env: Env,
+  db: D1Database,
+  id: string,
+  donde: { pais: string | null; zonaId: string | null },
+): Promise<{ clave: string; motivo: MotivoAuto | 'marcado' }[] | null> {
+  const cfg = await leerConfigRobot(db);
+  if (!encendidoPara(cfg, donde.pais, donde.zonaId)) return null;
+  if ((await marcados(db, [id])).has(id)) return [{ clave: 'cuenta', motivo: 'marcado' }];
+  const cruces = (await crucesDePagina(db, [id])).get(id) ?? [];
+  const { plan } = await planDeConductor(env, db, id, {
+    cruces: cruces.length,
+    conVehiculo: cfg.vehiculo,
+  });
+  return plan.motivos;
 }
 
 async function avisarAprobada(env: Env, db: D1Database, id: string) {
@@ -227,29 +527,33 @@ async function avisarAprobada(env: Env, db: D1Database, id: string) {
 export async function muestraDelRobot(db: D1Database) {
   const cfg = await leerConfigRobot(db);
   const dia = new Date().toISOString().slice(0, 10);
-  const [{ results }, total] = await Promise.all([
+  const [{ results }, enDia, enHora, pedidas] = await Promise.all([
     db
       .prepare(
-        `SELECT k.usuario_id AS id, u.nombre, k.revisado_en AS aprobada, z.nombre AS ciudad
-           FROM kyc k JOIN usuarios u ON u.id = k.usuario_id
-           LEFT JOIN repartidores d ON d.usuario_id = k.usuario_id
+        `SELECT a.conductor_id AS id, u.nombre, MAX(a.creado_en) AS aprobada, z.nombre AS ciudad,
+                group_concat(a.detalle) AS que
+           FROM kyc_auto_decisiones a JOIN usuarios u ON u.id = a.conductor_id
+           LEFT JOIN repartidores d ON d.usuario_id = a.conductor_id
            LEFT JOIN zonas z ON z.id = d.zona_id
-          WHERE k.revisado_por = ? AND k.estado = 'aprobado' AND k.revisado_en > datetime('now', '-1 day')
-          ORDER BY substr(hex(k.usuario_id || ?), 1, 16) LIMIT ?`,
+          WHERE a.que = 'aprobo' AND a.creado_en > datetime('now', '-1 day')
+          GROUP BY a.conductor_id
+          ORDER BY substr(hex(a.conductor_id || ?), 1, 16) LIMIT ?`,
       )
-      .bind(ROBOT_ID, dia, cfg.muestraDia)
-      .all<{ id: string; nombre: string; aprobada: string; ciudad: string | null }>(),
+      .bind(dia, cfg.muestraDia)
+      .all<{ id: string; nombre: string; aprobada: string; ciudad: string | null; que: string }>(),
+    aprobadosDesde(db, 24),
+    aprobadosDesde(db, 1),
     db
       .prepare(
-        "SELECT COUNT(*) AS n FROM kyc WHERE revisado_por = ? AND estado = 'aprobado' AND revisado_en > datetime('now', '-1 day')",
+        "SELECT COUNT(*) AS n FROM kyc_auto_decisiones WHERE que = 'pidio' AND creado_en > datetime('now', '-1 day')",
       )
-      .bind(ROBOT_ID)
       .first<{ n: number }>(),
   ]);
   return {
     config: cfg,
-    aprobadas24h: Number(total?.n ?? 0),
-    aprobadasUltimaHora: await aprobadasUltimaHora(db),
+    aprobadas24h: enDia,
+    aprobadasUltimaHora: enHora,
+    pedidas24h: Number(pedidas?.n ?? 0),
     muestra: results,
   };
 }

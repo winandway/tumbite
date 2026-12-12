@@ -7,6 +7,10 @@ import type { LugarCuenta } from './lugarCuenta';
 export type RespuestaGrupoZona = {
   zona: { id: string; ciudad: string } | null;
   grupoUrl: string | null;
+  /** C-GRUPO-SOPORTE-ZONA: el nombre del grupo que cargó el equipo (null = «Grupo de tu zona»). */
+  grupoNombre?: string | null;
+  /** El mismo nombre en inglés (si no se cargó, el de español). */
+  grupoNombreEn?: string | null;
   bienvenida: boolean;
 };
 

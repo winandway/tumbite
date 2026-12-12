@@ -30,6 +30,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
   // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
   'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  // C-TRABADAS-AUTO: a cuántos les llega el aviso solo (solo lee) y los ajustes del automático (el
+  // umbral que desconecta decide cómo se reparten los viajes: va con la configuración de viajes).
+  'GET /admin/cuentas-trabadas/comprobacion': 'repartidores.ver',
+  'PUT /admin/viajes/trabadas-ajustes': 'viajes.configurar',
   // C-HISTORIAL-DESCONEXIONES: quién se desconectó, por qué, desde dónde y con qué versión (solo lee).
   'GET /admin/historial-conexion': 'repartidores.ver',
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
@@ -316,6 +320,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/quejas-config': 'tickets.configurar',
   'GET /admin/lista-espera': 'restaurantes.ver',
   'GET /admin/errores': 'config.ver',
+  // C-CORREO-CUPO: quién gasta el cupo de correo del día, por tipo (sin direcciones).
+  'GET /admin/correo/cuentas': 'config.ver',
   'GET /admin/seguridad': 'auditoria.ver',
   'GET /admin/solicitudes-franquicia': 'config.ver',
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona son de toda la empresa (como las de franquicia).
@@ -422,6 +428,14 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/saldo-regalos/reglas': 'dinero.configurar',
   'GET /admin/saldo-regalos/corte-bono': 'dinero.ver',
   'PUT /admin/saldo-regalos/corte-bono': 'dinero.configurar',
+  // C-PROMO-VENCE-ZONA: el saldo de promoción que vence por zona y campaña (solo el dueño cambia).
+  'GET /admin/saldo-regalos/promo-vence': 'dinero.ver',
+  'PUT /admin/saldo-regalos/promo-vence': 'dinero.configurar',
+  'POST /admin/saldo-regalos/promo-vence/:id/revertir': 'dinero.configurar',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «El Aguinaldo Divoox».
+  'GET /admin/fundador': 'dinero.ver',
+  'PUT /admin/fundador/zonas/:zona': 'dinero.configurar',
+  'POST /admin/fundador/bronce': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -470,6 +484,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/agentes/:id': 'dinero.ver',
   'PATCH /admin/agentes/:id': 'dinero.configurar',
   'POST /admin/agentes/:id/enlace': 'dinero.configurar',
+  // C-PALANCA-KYC: «Puede verificar conductores (KYC)» de un Gerente y de sus gerentes de operaciones.
+  'PUT /admin/agentes/:id/kyc': 'dinero.configurar',
+  'PUT /admin/agentes/:id/operaciones/:operador/kyc': 'dinero.configurar',
   // C-OPERACIONES-DESDE-SUPERADMIN: agregar un Gerente de Operaciones desde la ficha del Gerente.
   'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
@@ -478,6 +495,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CAJA-GERENTE: la caja del Gerente, su alerta y la captura que faltaba en un envío viejo.
   'GET /admin/agentes/caja/alertas': 'dinero.ver',
   'GET /admin/agentes/:id/caja': 'dinero.ver',
+  // C-CAJA-SIN-NEGATIVO: «Avisarme cuando el fondo baje de» en bolívares.
+  'PUT /admin/agentes/:id/aviso-fondo-bs': 'dinero.configurar',
   'POST /admin/agentes/:id/libro/:libro/captura': 'dinero.reembolsar',
   'PUT /admin/agentes-ciudad/:zona': 'dinero.configurar',
   // Paquete E (30 nov 2026): alertas, doble firma, liquidación semanal y nombrar agente a una cuenta.
@@ -790,6 +809,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
+  'GET /admin/cuentas-trabadas/comprobacion': CONSULTA,
+  'PUT /admin/viajes/trabadas-ajustes': CONFIG,
   'GET /admin/historial-conexion': CONSULTA,
   'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),
@@ -1023,6 +1044,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/quejas-config': CONFIG,
   'GET /admin/lista-espera': CONSULTA,
   'GET /admin/errores': CENTRAL,
+  'GET /admin/correo/cuentas': CENTRAL,
   'GET /admin/seguridad': AUDITORIA,
   'GET /admin/solicitudes-franquicia': CENTRAL,
   'GET /admin/postulaciones-gerente': CENTRAL,
@@ -1113,6 +1135,12 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/saldo-regalos/reglas': DINERO,
   'GET /admin/saldo-regalos/corte-bono': DINERO,
   'PUT /admin/saldo-regalos/corte-bono': DINERO,
+  'GET /admin/saldo-regalos/promo-vence': DINERO,
+  'PUT /admin/saldo-regalos/promo-vence': DINERO,
+  'POST /admin/saldo-regalos/promo-vence/:id/revertir': DINERO,
+  'GET /admin/fundador': DINERO,
+  'PUT /admin/fundador/zonas/:zona': DINERO,
+  'POST /admin/fundador/bronce': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,
@@ -1147,12 +1175,15 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/agentes/:id': DINERO,
   'PATCH /admin/agentes/:id': DINERO,
   'POST /admin/agentes/:id/enlace': DINERO,
+  'PUT /admin/agentes/:id/kyc': DINERO,
+  'PUT /admin/agentes/:id/operaciones/:operador/kyc': DINERO,
   'POST /admin/agentes/:id/operaciones': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,
   'GET /admin/agentes/:id/captura/:archivo': DINERO,
   'GET /admin/agentes/caja/alertas': DINERO,
   'GET /admin/agentes/:id/caja': DINERO,
+  'PUT /admin/agentes/:id/aviso-fondo-bs': DINERO,
   'POST /admin/agentes/:id/libro/:libro/captura': DINERO,
   'PUT /admin/agentes-ciudad/:zona': DINERO,
   'GET /admin/agentes/alertas': DINERO,

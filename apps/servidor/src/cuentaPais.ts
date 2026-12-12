@@ -197,6 +197,64 @@ export async function paisDeCuenta(db: D1Database, usuarioId: string): Promise<s
   return f?.lugar_pais ? f.lugar_pais.toUpperCase() : null;
 }
 
+/**
+ * C-NUNCA-MIAMI-POR-DEFECTO, pasajeros (11 dic 2026, Richard). El país de una cuenta que todavía no
+ * tiene ciudad: donde dice que vive o, si no, el de su celular. Null si no hay ninguna señal.
+ */
+export async function paisSinCiudad(db: D1Database, usuarioId: string): Promise<string | null> {
+  const f = await db
+    .prepare('SELECT lugar_pais, telefono FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ lugar_pais: string | null; telefono: string | null }>();
+  const pais = f?.lugar_pais || paisUnicoDelCelular(f?.telefono) || null;
+  return pais ? pais.toUpperCase() : null;
+}
+
+/**
+ * Sin GPS y sin ciudad en la cuenta, ¿se le puede mostrar la ciudad inicial (Miami)? Sin sesión, sí
+ * (la web pública); con sesión, solo si su país es el de esa ciudad o no se sabe. A un venezolano,
+ * nunca: queda «sin zona» y la app le pide la ubicación.
+ */
+export async function admiteCiudadInicial(
+  db: D1Database,
+  usuarioId: string | null | undefined,
+  paisInicial = 'US',
+): Promise<boolean> {
+  if (!usuarioId) return true;
+  const pais = await paisSinCiudad(db, usuarioId);
+  return !pais || pais === paisInicial;
+}
+
+/**
+ * El país y la moneda de un pasajero: su ciudad; sin ciudad, su país (donde vive o su celular) con la
+ * moneda de sus ciudades; sin nada, Estados Unidos. Nunca Miami a quien es de otro país.
+ */
+export async function paisYMonedaDeCliente(
+  db: D1Database,
+  usuarioId: string | null | undefined,
+  zonaId: string | null | undefined,
+): Promise<{ pais: string; moneda: string }> {
+  const deZona = async (id: string) =>
+    db
+      .prepare('SELECT pais, moneda FROM zonas WHERE id = ?')
+      .bind(id)
+      .first<{ pais: string; moneda: string }>();
+  if (zonaId) {
+    const z = await deZona(zonaId);
+    if (z) return { pais: z.pais.toUpperCase(), moneda: z.moneda };
+  }
+  const pais = usuarioId ? await paisSinCiudad(db, usuarioId) : null;
+  if (pais && datosPais(pais)) {
+    const z = await db
+      .prepare('SELECT moneda FROM zonas WHERE pais = ? ORDER BY activa DESC, id LIMIT 1')
+      .bind(pais)
+      .first<{ moneda: string }>();
+    return { pais, moneda: z?.moneda ?? datosPais(pais)?.moneda ?? 'USD' };
+  }
+  const z = await deZona(ZONA_POR_DEFECTO_TABLA);
+  return { pais: z?.pais.toUpperCase() ?? 'US', moneda: z?.moneda ?? 'USD' };
+}
+
 export class TelefonoInvalido extends Error {
   constructor(public readonly motivo: MotivoTelefono) {
     super(motivo);

@@ -13,6 +13,8 @@ const TARIFA = { base: 150, porKm: 60, porMinuto: 12, minimo: 400 };
 const CLAVES_PUBLICAS = [
   'dato',
   'foto',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el título del programa (público, con chulito); null si no tiene.
+  'fundador',
   'identidadVerificada',
   'idiomas',
   'linea',

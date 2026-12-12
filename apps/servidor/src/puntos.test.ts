@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
-import { abrirCaracas, conductorListoVe, escenarioVe, pedirMotoVe } from './pruebas/motoVe';
+import {
+  ORIGEN_CCS,
+  abrirCaracas,
+  conductorListoVe,
+  escenarioVe,
+  pedirMotoVe,
+} from './pruebas/motoVe';
 import { PROGRAMA_PUNTOS, acreditarPuntos, ponerAlDiaPuntos } from './puntos';
 import { pagarPremios } from './rewards/sombra';
 
@@ -91,6 +97,101 @@ describe('C-PUNTOS-POR-COMISION · una carrera de Moto de punta a punta suma pun
   });
 });
 
+describe('C-PUNTOS-QUIEN-PAGA · los puntos salen de lo que Divoox gana en la carrera, lo pague quien lo pague', () => {
+  // 11 dic 2026 (Guayana y El Vigía): con la zona en «cliente» la parte de Divoox se anota como tarifa
+  // de servicio del pasajero (C-QUIEN-PAGA-VIAJES) y los puntos solo leían «comision_*»: carreras
+  // terminadas y calificadas, puntos en cero.
+  for (const valor of ['cliente', 'mitad'] as const)
+    it(`zona en «${valor}»: la carrera terminada le suma al conductor que la hizo`, async () => {
+      const e = await escenarioVe();
+      await abrirCaracas(e);
+      expect(
+        (
+          await e.m.llamar(
+            'PUT',
+            '/datos/admin/finanzas/quien-paga',
+            { pais: 'VE', valor },
+            e.admin.token,
+          )
+        ).estado,
+      ).toBe(200);
+      const c = await conductorListoVe(e, 300);
+      // Como lo pide la app del pasajero: con la tarifa de servicio aparte.
+      const cot = await e.m.llamar(
+        'POST',
+        '/datos/viajes/cotizar',
+        {
+          servicio: 'moto',
+          origen: ORIGEN_CCS,
+          destino: { lat: 10.4806, lng: -66.8406, direccion: 'Destino' },
+          tarifaServicio: true,
+        },
+        e.cliente.token,
+      );
+      expect(cot.datos.cotizacion.tarifaServicio).toBeGreaterThan(0);
+      const pedido = await e.m.llamar(
+        'POST',
+        '/datos/viajes',
+        { cotizacionId: cot.datos.cotizacion.id, metodoPago: 'efectivo' },
+        e.cliente.token,
+      );
+      const id = pedido.datos.viaje.id as string;
+      expect((await c.paso(id, 'aceptar')).estado).toBe(200);
+      const viaje = (await e.m.llamar('GET', `/datos/viajes/${id}`, undefined, e.cliente.token))
+        .datos.viaje;
+      expect((await c.paso(id, 'llegue')).estado).toBe(200);
+      expect((await c.paso(id, 'iniciar', { pin: viaje.pin })).estado).toBe(200);
+      expect((await c.paso(id, 'terminar')).estado).toBe(200);
+      const divoox = Number(
+        (
+          await e.m.DB.prepare(
+            "SELECT -SUM(monto) AS c FROM libro WHERE cuenta_id = ? AND bolsillo = 'reservado' AND monto < 0",
+          )
+            .bind(c.rep.id)
+            .first<{ c: number }>()
+        )?.c ?? 0,
+      );
+      expect(divoox).toBeGreaterThan(0);
+      expect(
+        await e.m.DB.prepare(
+          "SELECT COUNT(*) AS n FROM libro WHERE cuenta_id = ? AND concepto = 'tarifa_servicio_viaje'",
+        )
+          .bind(c.rep.id)
+          .first(),
+      ).toEqual({ n: valor === 'cliente' ? 1 : 0 });
+      const estado = await e.m.llamar('GET', '/datos/repartidor/estado', undefined, c.rep.token);
+      expect(estado.datos.puntos).toBe(Math.floor(divoox / 10));
+      expect(estado.datos.puntos).toBeGreaterThan(0);
+    });
+
+  it('las carreras ya hechas con tarifa de servicio se ponen al día solas, con auditoría, una vez', async () => {
+    const m = mundo();
+    const rep = await conductor(m, 'Guayana Puntos');
+    const op = crypto.randomUUID();
+    await m.DB.prepare(
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+       VALUES (?, ?, 'reservado', 'VE', 'USD', -35, 'tarifa_servicio_viaje', ?)`,
+    )
+      .bind(crypto.randomUUID(), rep.id, `reserva_viaje:${op}:${rep.id}:cobrada:reservado`)
+      .run();
+    // El cursor del libro ya pasó esas filas (así está producción desde el 8 dic).
+    await m.DB.prepare(
+      "INSERT INTO config (clave, valor) VALUES ('puntos_cursor_libro', '999999999'), ('puntos_migrados', '1')",
+    ).run();
+    expect((await ponerAlDiaPuntos(m.DB)).conductores).toBe(1);
+    expect(await puntosDe(m, rep.id)).toBe(3);
+    const aud = await m.DB.prepare(
+      'SELECT antes, despues FROM puntos_auditoria WHERE repartidor_id = ?',
+    )
+      .bind(rep.id)
+      .all();
+    expect(aud.results).toEqual([{ antes: 0, despues: 3 }]);
+    // La segunda vuelta no repite nada.
+    expect((await ponerAlDiaPuntos(m.DB)).conductores).toBe(0);
+    expect(await puntosDe(m, rep.id)).toBe(3);
+  });
+});
+
 describe('C-PUNTOS-POR-COMISION · el libro decide los puntos', () => {
   it('suma la comisión de viajes y comida en centésimos, una sola vez aunque se cuente dos veces', async () => {
     const m = mundo();
@@ -103,7 +204,8 @@ describe('C-PUNTOS-POR-COMISION · el libro decide los puntos', () => {
     )
       .bind(crypto.randomUUID(), rep.id, `comision:x:${rep.id}:reservado`)
       .run();
-    // Lo que NO es comisión no suma: la reserva que todavía no se cobró y la tarifa del pasajero.
+    // La reserva que todavía no se cobró NO suma. La tarifa de servicio que pagó el pasajero SÍ
+    // (C-PUNTOS-QUIEN-PAGA, 11 dic: es lo que Divoox gana en esa carrera, la pague quien la pague).
     await m.DB.prepare(
       `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto) VALUES
          (?, ?, 'prepago', 'VE', 'USD', -500, 'reserva_viaje:ride'),
@@ -113,14 +215,14 @@ describe('C-PUNTOS-POR-COMISION · el libro decide los puntos', () => {
       .run();
     await acreditarPuntos(m.DB, rep.id);
     await acreditarPuntos(m.DB, rep.id);
-    // 0,11 + 0,12 + 12,00 = 12,23 USD de comisión = 122,3 puntos → 122.
-    expect(await puntosDe(m, rep.id)).toBe(122);
+    // 0,11 + 0,12 + 12,00 + 0,70 = 12,93 USD de Divoox = 129,3 puntos → 129.
+    expect(await puntosDe(m, rep.id)).toBe(129);
     const n = await m.DB.prepare(
       'SELECT COUNT(*) AS n FROM puntos_movimientos WHERE repartidor_id = ?',
     )
       .bind(rep.id)
       .first<{ n: number }>();
-    expect(n?.n).toBe(3);
+    expect(n?.n).toBe(4);
   });
 
   it('lo que pidió el mismo conductor no suma; un reclamo con devolución aprobada se anula', async () => {

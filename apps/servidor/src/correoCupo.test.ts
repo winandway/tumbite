@@ -1,0 +1,223 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { enviarCorreo, enviarCorreosAplazados, usarTransporteCorreo } from './correo';
+import { cuentasCorreoDia, diaUtc, FILA_PROVEEDOR, tipoDeCorreo } from './correoCupo';
+import type { Env } from './env';
+import { detalleAviso } from './notificaciones';
+import { mundo } from './pruebas/ayuda';
+
+/**
+ * C-CORREO-CUPO (11 dic 2026, Gerencia por orden de Richard; todos los países). El 11 dic el día
+ * llegó a 853 de 1000 correos por las altas de conductores, y con una promoción de 500 clientes en
+ * camino el cupo se iba a acabar: desde ahí no salía nada, ni el enlace para confirmar la cuenta. Y no
+ * había forma de saber qué tipo de correo gastaba el cupo.
+ */
+const TOKEN = 'token-de-prueba-'.padEnd(40, 'x');
+
+function proveedor(estado: { enviadosHoy: number; status?: number; codigo?: string }) {
+  const salieron: string[] = [];
+  usarTransporteCorreo(async (_url, init) => {
+    const cuerpo = JSON.parse(String(init.body)) as { subject: string };
+    if (estado.status && estado.status !== 200)
+      return new Response(
+        JSON.stringify({ success: false, error: 'Límite del día', codigo: estado.codigo }),
+        { status: estado.status },
+      );
+    salieron.push(cuerpo.subject);
+    estado.enviadosHoy += 1;
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message_id: 'm',
+        rebotados: [],
+        enviados_hoy: estado.enviadosHoy,
+        incluidos_por_dia: 1000,
+      }),
+      { status: 200 },
+    );
+  });
+  return salieron;
+}
+
+function entorno() {
+  const m = mundo({ YAD_TOKEN: TOKEN });
+  const env = { ...m.extra, DB: m.DB, YAD_TOKEN: TOKEN } as unknown as Env;
+  return { m, env };
+}
+const correo = (asunto: string, extra: Record<string, unknown> = {}) => ({
+  de: 'avisos' as const,
+  para: 'persona@ejemplo.com',
+  asunto,
+  texto: 'Texto de prueba.',
+  ...extra,
+});
+
+describe('C-CORREO-CUPO: quién gasta el cupo y qué sale cuando va alto', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('el tipo sale del comienzo del asunto, sin nombres, números ni direcciones', () => {
+    expect(tipoDeCorreo({ asunto: 'Tienda sin señal: Pizzería Ejemplo' })).toBe('tienda sin señal');
+    expect(tipoDeCorreo({ asunto: 'Cuentas trabadas: 3 conductores nuevos' })).toBe(
+      'cuentas trabadas',
+    );
+    expect(tipoDeCorreo({ asunto: 'Nueva respuesta · Mi pedido no llegó' })).toBe(
+      'nueva respuesta',
+    );
+    expect(tipoDeCorreo({ asunto: 'Tu código de Divoox 123456' })).toBe('tu código de divoox');
+    expect(tipoDeCorreo({ asunto: 'Hola ana@ejemplo.com' })).toBe('hola');
+    expect(tipoDeCorreo({ asunto: '12345' })).toBe('otro');
+    expect(tipoDeCorreo({ asunto: 'Lo que escribió la persona', tipo: 'ticket recibido' })).toBe(
+      'ticket recibido',
+    );
+  });
+
+  it('cada correo que sale queda contado por tipo, con lo que dice el servicio del día', async () => {
+    proveedor({ enviadosHoy: 10 });
+    const { m, env } = entorno();
+    await enviarCorreo(env, correo('Ya puedes trabajar'));
+    await enviarCorreo(env, correo('Ya puedes trabajar'));
+    await enviarCorreo(env, correo('Confirm your Divoox email', { tipo: 'confirmar correo' }));
+    const c = await cuentasCorreoDia(m.DB);
+    expect(c.proveedor).toEqual({ enviados: 13, incluidos: 1000 });
+    expect(c.porTipo).toEqual([
+      { tipo: 'ya puedes trabajar', enviados: 2, aplazados: 0, omitidos: 0 },
+      { tipo: 'confirmar correo', enviados: 1, aplazados: 0, omitidos: 0 },
+    ]);
+    expect(c.enviados).toBe(3);
+  });
+
+  it('sobre el 80 %: lo indispensable sale, lo normal espera a mañana y lo del momento se omite', async () => {
+    const salieron = proveedor({ enviadosHoy: 849 });
+    const { m, env } = entorno();
+    await enviarCorreo(env, correo('Verificamos tus documentos')); // llega a 850: el 85 %
+    expect(salieron).toHaveLength(1);
+
+    const normal = await enviarCorreo(env, correo('Verificamos tus documentos'));
+    const momento = await enviarCorreo(
+      env,
+      correo('Tienda sin señal: Pizzería Ejemplo', { prioridad: 'momento' }),
+    );
+    const confirmar = await enviarCorreo(
+      env,
+      correo('Confirma tu correo de Divoox', {
+        prioridad: 'indispensable',
+        tipo: 'confirmar correo',
+      }),
+    );
+    expect(normal).toMatchObject({ ok: false, porCupo: 'aplazado', rebotado: false });
+    expect(momento).toMatchObject({ ok: false, porCupo: 'omitido', rebotado: false });
+    expect(confirmar.ok && confirmar.id).toBe('m');
+    expect(salieron).toEqual(['Verificamos tus documentos', 'Confirma tu correo de Divoox']);
+
+    const c = await cuentasCorreoDia(m.DB);
+    expect(c).toMatchObject({ enviados: 2, aplazados: 1, omitidos: 1, pendientes: 1 });
+    const fila = await m.DB.prepare('SELECT para, tipo FROM correos_aplazados').first();
+    expect(fila).toEqual({ para: 'persona@ejemplo.com', tipo: 'verificamos tus documentos' });
+  });
+
+  it('cupo acabado (429): lo normal espera; lo indispensable se dice como fallo, nunca en silencio', async () => {
+    proveedor({ enviadosHoy: 0, status: 429, codigo: 'limite_alcanzado' });
+    const { m, env } = entorno();
+    const normal = await enviarCorreo(env, correo('Ya puedes trabajar'));
+    const codigo = await enviarCorreo(
+      env,
+      correo('Tu código', { prioridad: 'indispensable', tipo: 'codigo para recuperar' }),
+    );
+    expect(normal).toMatchObject({ ok: false, porCupo: 'aplazado', rebotado: false });
+    expect(codigo.ok).toBe(false);
+    expect(await cuentasCorreoDia(m.DB)).toMatchObject({ aplazados: 1, omitidos: 1 });
+    const salud = await m.llamar('GET', '/datos/salud');
+    expect(salud.datos.piezas.correo).toBe('error');
+  });
+
+  it('el reloj manda los aplazados cuando el día baja de la mitad y vence los de más de 3 días', async () => {
+    const estado = { enviadosHoy: 849 };
+    const salieron = proveedor(estado);
+    const { m, env } = entorno();
+    await enviarCorreo(env, correo('Ya puedes trabajar'));
+    await enviarCorreo(env, correo('Identidad verificada'));
+    await m.DB.prepare(
+      `INSERT INTO correos_aplazados (para, tipo, correo_json, creado_en)
+       VALUES ('vieja@ejemplo.com', 'aviso viejo', '{}', datetime('now', '-4 days'))`,
+    ).run();
+    expect(salieron).toEqual(['Ya puedes trabajar']);
+
+    // Con el día alto, el reloj no manda nada (pero sí vence lo viejo).
+    expect(await enviarCorreosAplazados(env, m.DB)).toEqual({ enviados: 0, vencidos: 1 });
+    // Día nuevo: el servicio cuenta desde cero.
+    await m.DB.prepare('UPDATE correo_cuentas SET enviados = 40 WHERE dia = ? AND tipo = ?')
+      .bind(diaUtc(), FILA_PROVEEDOR)
+      .run();
+    estado.enviadosHoy = 40;
+    expect(await enviarCorreosAplazados(env, m.DB)).toEqual({ enviados: 1, vencidos: 0 });
+    expect(salieron).toEqual(['Ya puedes trabajar', 'Identidad verificada']);
+    const c = await cuentasCorreoDia(m.DB);
+    expect(c.pendientes).toBe(0);
+    expect(c.porTipo.find((t) => t.tipo === 'aviso viejo (vencido)')?.omitidos).toBe(1);
+  });
+
+  it('la salud pública da los totales; el detalle por tipo es solo del equipo', async () => {
+    proveedor({ enviadosHoy: 5 });
+    const { m, env } = entorno();
+    await enviarCorreo(env, correo('Ya puedes trabajar'));
+    const salud = await m.llamar('GET', '/datos/salud');
+    expect(salud.datos.correo.hoy).toMatchObject({
+      enviados: 1,
+      aplazados: 0,
+      omitidos: 0,
+      proveedor: { enviados: 6, incluidos: 1000 },
+    });
+    expect(salud.datos.correo.hoy.porTipo).toBeUndefined();
+    expect(JSON.stringify(salud.datos)).not.toMatch(/ya puedes trabajar/);
+
+    expect((await m.llamar('GET', '/datos/admin/correo/cuentas')).estado).toBe(401);
+    const admin = await m.cuenta('admin');
+    const r = await m.llamar('GET', '/datos/admin/correo/cuentas', undefined, admin.token);
+    expect(r.estado).toBe(200);
+    // Crear la cuenta del equipo también mandó su enlace de confirmación: los dos quedan contados.
+    const tipos = r.datos.porTipo as { tipo: string; enviados: number }[];
+    expect(tipos.find((t) => t.tipo === 'ya puedes trabajar')?.enviados).toBe(1);
+    expect(tipos.find((t) => t.tipo === 'confirmar correo')?.enviados).toBe(1);
+  });
+
+  it('los correos indispensables llevan su marca en el código', () => {
+    // Cada uno: el archivo y el tipo con que se cuenta. Si alguien quita la marca, esto falla.
+    const indispensables: [string, string][] = [
+      ['avisos.ts', 'confirmar correo'],
+      ['recuperarCodigo.ts', 'codigo para recuperar'],
+      ['recuperarCodigo.ts', 'contrasena cambiada'],
+      ['segundoFactor.ts', 'segundo factor'],
+      ['rutas/camila.ts', 'codigo de camila'],
+      ['camila/canales.ts', 'respuesta de camila'],
+      ['rutas/tickets.ts', 'ticket recibido'],
+      ['rutas/tickets.ts', 'respuesta a ticket'],
+      ['internacional/cuentasCobro.ts', 'cuenta de cobro cambiada'],
+    ];
+    for (const [archivo, tipo] of indispensables) {
+      // Sin espacios ni saltos, la marca va pegada a su tipo.
+      const fuente = readFileSync(join(__dirname, archivo), 'utf8').replace(/\s+/g, '');
+      expect(fuente, `${archivo}: ${tipo}`).toContain(
+        `prioridad:'indispensable',tipo:'${tipo.replace(/\s+/g, '')}'`,
+      );
+    }
+    const emergencia = readFileSync(join(__dirname, 'avisos.ts'), 'utf8');
+    expect(emergencia).toMatch(/EMERGENCIA en un viaje[\s\S]{0,200}prioridad: 'indispensable'/);
+  });
+});
+
+describe('C-AVISOS-DICE-LA-CAUSA: la salud dice por qué fallan los avisos al celular', () => {
+  it('el motivo sale sin la llave del teléfono y con el lado del problema', () => {
+    const d = detalleAviso({
+      cuando: '2026-12-11T22:31:00Z',
+      motivo:
+        'Unable to retrieve the FCM server key for the recipient\'s app. "ExponentPushToken[abcDEF123]" InvalidCredentials',
+    });
+    expect(d.motivo).not.toMatch(/abcDEF123/);
+    expect(d.causa).toBe('credencial');
+    expect(detalleAviso({ cuando: '', motivo: 'Expo respondió 401' }).causa).toBe('llave_expo');
+    expect(detalleAviso({ cuando: '', motivo: 'Expo respondió 429' }).causa).toBe('limite');
+    expect(detalleAviso({ cuando: '', motivo: 'TimeoutError: aborted' }).causa).toBe('red');
+    expect(detalleAviso({ cuando: '', motivo: 'algo raro' }).causa).toBe('proveedor');
+  });
+});

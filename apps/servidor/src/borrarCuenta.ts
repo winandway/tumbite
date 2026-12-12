@@ -280,6 +280,8 @@ export async function borrarCuenta(
     // C-CUENTAS-TRABADAS y C-OFERTAS-SIN-RESPUESTA: su fila en la lista, sus alertas y sus desconexiones.
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),
+    // C-TRABADAS-AUTO: el seguimiento automático de su caso.
+    db.prepare('DELETE FROM trabadas_seguimiento WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM conductor_desconexiones WHERE conductor_id = ?').bind(u.id),
     // C-HISTORIAL-DESCONEXIONES: después de pasarlo a desconectado (el disparador anota esa fila).
     db.prepare('DELETE FROM historial_conexion WHERE conductor_id = ?').bind(u.id),
@@ -565,6 +567,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM lista_espera WHERE correo = ?').bind(u.correo),
     // C-BORRADO-ESQUEMA: su correo en la lista de correos que rebotaron.
     db.prepare('DELETE FROM correos_rebotados WHERE correo = ?').bind(u.correo),
+    // C-CORREO-CUPO: los correos suyos que esperaban para salir mañana.
+    db.prepare('DELETE FROM correos_aplazados WHERE para = ?').bind(u.correo.trim().toLowerCase()),
     // Verificación de identidad y datos del vehículo, licencia y seguro: se borran con la cuenta.
     db.prepare('DELETE FROM kyc WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM kyc_piezas WHERE usuario_id = ?').bind(u.id),
@@ -580,6 +584,9 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_caras WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
+    // C-KYC-AUTO: lo que la verificación automática anotó de esta persona se va con su cuenta.
+    db.prepare('DELETE FROM kyc_auto_decisiones WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM avisos_vencimiento WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM permisos_ubicacion_equipo WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(u.id),
     db

@@ -269,6 +269,18 @@ const T = {
     persona: 'Persona',
     equipo: 'Equipo',
     notaCamila: 'Nota de Camila para el equipo:',
+    camilaRespondio: 'Camila respondió sola. Revisa su respuesta y, si hace falta, corrígela.',
+    camilaEquipo: 'Camila lo dejó para el equipo:',
+    camilaAutor: 'Camila (respuesta automática)',
+    camilaCorregir: 'Corregir esta respuesta',
+    motivosCamila: {
+      seguridad: 'seguridad',
+      dinero: 'dinero',
+      cuenta: 'cuenta con problemas',
+      reclamo: 'reclamo',
+      pide_persona: 'pidió hablar con una persona',
+      no_segura: 'no estaba segura de la respuesta',
+    } as Record<string, string>,
     enlacePublico: 'Enlace de la persona',
     otros: 'Más herramientas',
   },
@@ -379,6 +391,18 @@ const T = {
     persona: 'Person',
     equipo: 'Team',
     notaCamila: 'Camila’s note for the team:',
+    camilaRespondio: 'Camila replied on her own. Review her answer and correct it if needed.',
+    camilaEquipo: 'Camila left it for the team:',
+    camilaAutor: 'Camila (automatic reply)',
+    camilaCorregir: 'Correct this reply',
+    motivosCamila: {
+      seguridad: 'safety',
+      dinero: 'money',
+      cuenta: 'account problem',
+      reclamo: 'complaint',
+      pide_persona: 'asked for a person',
+      no_segura: 'was not sure of the answer',
+    } as Record<string, string>,
     enlacePublico: 'Their link',
     otros: 'More tools',
   },
@@ -1017,8 +1041,18 @@ type Ticket = FilaTicket & {
   enlace: string;
   /** C-TICKET-CUENTA: la cuenta que coincide (null: todavía no tiene). */
   cuenta?: CuentaDelTicket | null;
-  mensajes: { autor: 'persona' | 'equipo'; texto: string; fecha: string }[];
+  /** C-CAMILA-TICKETS: porCamila marca la respuesta que escribió Camila. */
+  mensajes: { autor: 'persona' | 'equipo'; texto: string; fecha: string; porCamila?: boolean }[];
 };
+
+/** C-CAMILA-TICKETS: qué hizo Camila con el ticket (respondió o lo dejó al equipo, y por qué). */
+function marcaCamila(datos: Record<string, unknown> | undefined) {
+  const c = datos?.camila as { accion?: unknown; motivo?: unknown } | undefined;
+  if (c?.accion === 'respondio') return { accion: 'respondio' as const };
+  if (c?.accion === 'equipo')
+    return { accion: 'equipo' as const, motivo: typeof c.motivo === 'string' ? c.motivo : '' };
+  return null;
+}
 
 function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: string }) {
   const t = enIdioma(T, idioma);
@@ -1211,15 +1245,42 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
           <strong>{t.notaCamila}</strong> {String((x.datos.camila as { nota: string }).nota)}
         </p>
       ) : null}
+      {(() => {
+        const mc = marcaCamila(x.datos);
+        if (!mc) return null;
+        return (
+          <p className="aviso nota-camila" data-testid="marca-camila">
+            {mc.accion === 'respondio' ? (
+              t.camilaRespondio
+            ) : (
+              <>
+                <strong>{t.camilaEquipo}</strong> {t.motivosCamila[mc.motivo] ?? mc.motivo}
+              </>
+            )}
+          </p>
+        );
+      })()}
       <ol className="ticket-hilo">
         {x.mensajes.map((m, i) => (
           <li
             key={`${m.fecha}-${i}`}
             className={m.autor === 'equipo' ? 'del-equipo' : 'de-persona'}
           >
-            <strong>{m.autor === 'equipo' ? t.equipo : t.persona}</strong>
+            <strong>
+              {m.porCamila ? t.camilaAutor : m.autor === 'equipo' ? t.equipo : t.persona}
+            </strong>
             <Hora fecha={m.fecha} idioma={idioma} />
             <p>{m.texto}</p>
+            {m.porCamila ? (
+              <button
+                type="button"
+                className="enlace-boton"
+                data-testid="corregir-camila"
+                onClick={() => b.cambiar('texto', m.texto)}
+              >
+                {t.camilaCorregir}
+              </button>
+            ) : null}
           </li>
         ))}
       </ol>

@@ -80,6 +80,15 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
       captura,
     });
     expect(envio.estado, JSON.stringify(envio.datos)).toBe(200);
+    // C-CAJA-SIN-NEGATIVO: los retiros se pagan de su fondo en bolívares; sin él, esperan.
+    const fondoBs = await m.admin('POST', `agentes/${a.id}/libro`, {
+      concepto: 'fondo',
+      caja: 'pagar',
+      bolivares: 3_650_000,
+      comprobante: '000038999',
+      captura: await subirCapturaFondo(m, a.id),
+    });
+    expect(fondoBs.estado, JSON.stringify(fondoBs.datos)).toBe(200);
 
     // Paga 20 dólares: transfirió 7.300 bolívares y su captura lo dice. Vale.
     const bien = await retiroPagado(m, a, 'Carlos Rojas', 2_000, 2_000 * TASA);

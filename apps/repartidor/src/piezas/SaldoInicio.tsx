@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { type Idioma, formatearMonto } from '@tumbite/compartido';
-import { C, FUENTE, Text } from '@tumbite/movil';
+import { AvisoVencePromo, C, FUENTE, Text } from '@tumbite/movil';
 import { textosGrandes } from '../grandes/textos';
 import { type SaldoPrepagoInicio, tarjetaSaldoInicio } from './saldoInicioLogica';
 
@@ -39,15 +39,17 @@ export function SaldoInicio({
         : null;
   const monto = formatearMonto(saldo.disponible, saldo.moneda ?? 'USD', idioma);
   const accion = problema ? t.inicioRecargar : t.inicioVer;
-  const regalo = saldo.regaloArranque
-    ? t.inicioRegalo(
-        formatearMonto(saldo.regaloArranque.monto, saldo.moneda ?? 'USD', idioma),
-        new Date(`${saldo.regaloArranque.venceEn.replace(' ', 'T')}Z`).toLocaleDateString(
-          idioma === 'es' ? 'es' : 'en-US',
-          { day: 'numeric', month: 'long' },
-        ),
-      )
-    : null;
+  const regalo = saldo.avisoVence
+    ? null
+    : saldo.regaloArranque
+      ? t.inicioRegalo(
+          formatearMonto(saldo.regaloArranque.monto, saldo.moneda ?? 'USD', idioma),
+          new Date(`${saldo.regaloArranque.venceEn.replace(' ', 'T')}Z`).toLocaleDateString(
+            idioma === 'es' ? 'es' : 'en-US',
+            { day: 'numeric', month: 'long' },
+          ),
+        )
+      : null;
   return (
     <Pressable
       testID="saldo-inicio"
@@ -88,6 +90,7 @@ export function SaldoInicio({
           {alcanza}
         </Text>
       ) : null}
+      {saldo.avisoVence ? <AvisoVencePromo aviso={saldo.avisoVence} /> : null}
       {regalo ? (
         <Text testID="saldo-inicio-regalo" style={{ color: '#666B73', fontSize: 13 }}>
           {regalo}

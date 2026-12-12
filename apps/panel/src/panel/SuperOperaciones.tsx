@@ -1,3 +1,4 @@
+import { PalancaKyc, textoPalancaKyc } from './PalancaKyc';
 import { useState } from 'react';
 import {
   ErrorApi,
@@ -30,6 +31,8 @@ export type OperadorEquipo = {
   bloqueado: boolean;
   parteBp: number;
   vehiculo?: string;
+  /** C-PALANCA-KYC: «Puede verificar conductores (KYC)». Nace apagado. */
+  puedeKyc?: boolean;
   topeVentaDia: number | null;
   topePagoDia: number | null;
   efectivoEnMano: number;
@@ -220,6 +223,7 @@ export function OperadoresDelGerente({
                 <th>{t.topes}</th>
                 <th>{t.enMano}</th>
                 <th>{t.perfil}</th>
+                {agenteId ? <th>{textoPalancaKyc(idioma)}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -241,6 +245,22 @@ export function OperadoresDelGerente({
                   <td>{`${tope(o.topeVentaDia)} / ${tope(o.topePagoDia)}`}</td>
                   <td>{dinero(o.efectivoEnMano)}</td>
                   <td data-testid="super-operaciones-perfil">{perfil(o.perfil)}</td>
+                  {agenteId ? (
+                    <td>
+                      {o.estado === 'quitado' ? (
+                        '—'
+                      ) : (
+                        <PalancaKyc
+                          idioma={idioma}
+                          agenteId={agenteId}
+                          operadorId={o.id}
+                          nombre={o.nombre}
+                          valor={o.puedeKyc === true}
+                          compacta
+                        />
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

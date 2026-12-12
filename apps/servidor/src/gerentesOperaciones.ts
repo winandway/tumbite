@@ -50,10 +50,12 @@ export type Operador = {
   estado: 'activo' | 'pausado' | 'quitado';
   bloqueado_en: string | null;
   creado_en: string;
+  /** C-PALANCA-KYC: 1 = puede registrar y verificar conductores (nace en 0). */
+  puede_kyc: number;
 };
 
 export const COLUMNAS_OPERADOR =
-  'o.id, o.agente_id, o.nombre, o.telefono, o.idioma, o.parte_bp, o.vehiculo, o.tope_venta_dia, o.tope_pago_dia, o.estado, o.bloqueado_en, o.creado_en';
+  'o.id, o.agente_id, o.nombre, o.telefono, o.idioma, o.parte_bp, o.vehiculo, o.tope_venta_dia, o.tope_pago_dia, o.estado, o.bloqueado_en, o.creado_en, o.puede_kyc';
 
 /** La sesión del panel: el Gerente de Zona (operador null) o uno de sus Gerentes de Operaciones. */
 export type QuienOpera = Agente & { operador: Operador | null };
@@ -397,6 +399,8 @@ export async function resumenOperador(
     correo: '',
     idioma: op.idioma,
     ...deLaCiudad,
+    // C-PALANCA-KYC: la palanca es la SUYA, no la de su Gerente.
+    puedeKyc: Number(op.puede_kyc) === 1,
     operaciones: {
       gerente,
       efectivoEnMano: mano,
@@ -913,6 +917,7 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
       bloqueado: Boolean(o.bloqueado_en),
       parteBp: Number(o.parte_bp),
       vehiculo: o.vehiculo,
+      puedeKyc: Number(o.puede_kyc) === 1,
       topeVentaDia: o.tope_venta_dia,
       topePagoDia: o.tope_pago_dia,
       efectivoEnMano: await efectivoEnMano(db, o.id),

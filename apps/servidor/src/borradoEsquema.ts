@@ -74,6 +74,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   config: 'sin_persona',
   contadores: 'sin_persona',
   correo_fallos: 'sin_persona',
+  // C-CORREO-CUPO: contadores por tipo y día, sin direcciones.
+  correo_cuentas: 'sin_persona',
   cupones: 'sin_persona',
   cupones_divoox: 'sin_persona',
   despacho_catalogo_zonas: 'sin_persona',
@@ -293,6 +295,17 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // al borrar la cuenta quedan en cero con su movimiento «cierre_cuenta» (contabilidad).
   saldo_cliente_lotes: 'dinero',
   saldo_cliente_consumos: 'dinero',
+  // C-PROMO-VENCE-ZONA: qué lotes recortó una regla de vencimiento (para revertir) y qué avisos se
+  // mandaron, por número interno; es contabilidad del saldo de promoción.
+  promo_vence_lotes: 'dinero',
+  promo_vence_avisos: 'historial',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa por número interno (puestos, carreras invitadas, puntos y
+  // días sin cobro); el puesto guarda solo la huella del celular, no el número.
+  fundador_zonas: 'sin_persona',
+  fundador_clientes: 'antifraude',
+  fundador_viajes: 'dinero',
+  fundador_conductores: 'historial',
+  fundador_puntos: 'historial',
   // C-SALDO-MASIVO / C-SALDO-FIDELIDAD: cargas del equipo y viajes contados, por número interno.
   saldo_cargas_masivas: 'equipo',
   saldo_fidelidad_viajes: 'dinero',

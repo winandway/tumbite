@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEXTOS_GRUPO_ZONA } from './grupoZonaTextos';
+import { TEXTOS_GRUPO_ZONA, textosDelGrupo } from './grupoZonaTextos';
 
 /**
  * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): la bienvenida habla como empresa grande y con el modelo del
@@ -35,4 +35,39 @@ describe('C-BIENVENIDA-GRUPO-ZONA: textos de la bienvenida', () => {
     expect(TEXTOS_GRUPO_ZONA.es.entrar).toBe('Entrar al grupo');
     expect(TEXTOS_GRUPO_ZONA.es.fila).toBe('Grupo de tu zona');
   });
+});
+
+describe('C-GRUPO-SOPORTE-ZONA: el grupo con nombre propio de la zona', () => {
+  const conNombre = {
+    grupoNombre: 'Grupo de soporte de Valencia · Gerente de Operaciones',
+    grupoNombreEn: 'Valencia support group · Operations Manager',
+    ciudad: 'Valencia',
+  };
+  it('en español dice el nombre, la invitación y el botón que pidió Richard', () => {
+    const t = textosDelGrupo(conNombre, 'es', 'cliente');
+    expect(t.titulo).toBe(conNombre.grupoNombre);
+    expect(t.fila).toBe(conNombre.grupoNombre);
+    expect(t.texto).toBe('Únete para recibir ayuda y novedades.');
+    expect(t.boton).toBe('Unirme al grupo de WhatsApp');
+  });
+  it('en inglés usa el nombre en inglés', () => {
+    const t = textosDelGrupo(conNombre, 'en', 'repartidor');
+    expect(t.titulo).toBe(conNombre.grupoNombreEn);
+    expect(t.boton).toBe('Join the WhatsApp group');
+  });
+  it('sin nombre sigue la bienvenida de siempre con la ciudad', () => {
+    const t = textosDelGrupo(
+      { grupoNombre: null, grupoNombreEn: null, ciudad: 'Maracay' },
+      'es',
+      'cliente',
+    );
+    expect(t.titulo).toContain('Maracay');
+    expect(t.boton).toBe('Entrar al grupo');
+    expect(t.fila).toBe('Grupo de tu zona');
+  });
+  for (const idioma of ['es', 'en'] as const)
+    it(`en ${idioma}: sin palabras de empresa pequeña`, () => {
+      const t = textosDelGrupo(conNombre, idioma, 'cliente');
+      for (const x of Object.values(t)) expect(String(x)).not.toMatch(PROHIBIDAS);
+    });
 });

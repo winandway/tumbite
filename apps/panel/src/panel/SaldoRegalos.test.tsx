@@ -46,7 +46,10 @@ function servidor(respuestas: (p: Pedido) => unknown) {
           saldoVence: { valor: null, actualizadoEn: null },
           dueno: false,
         }
-      : respuestas(p);
+      : // C-PROMO-VENCE-ZONA: la tarjeta del vencimiento por zona también vive aquí.
+        p.ruta.includes('/promo-vence')
+        ? { reglas: [], dueno: false }
+        : respuestas(p);
     return new Response(JSON.stringify(r), { status: 200 });
   });
   return pedidos;

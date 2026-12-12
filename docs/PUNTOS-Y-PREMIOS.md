@@ -14,6 +14,8 @@ El otro 90 % de la comisión es de Divoox. El premio nunca sale del bolsillo de 
 
 **Un punto = 0,10 de comisión de Divoox** (lo que deja una venta de 1 dólar). No se cuenta por
 entregas: se cuenta por dinero que la venta le dejó a Divoox.
+Lo pague quien lo pague: si en esa ciudad el pasajero paga la tarifa de servicio, esa tarifa
+cuenta igual para el conductor que hizo la carrera (C-PUNTOS-QUIEN-PAGA, 11 dic 2026).
 
 - Pedido de 20 dólares → comisión 2,00 → **20 puntos**
 - Pedido de 40 dólares → comisión 4,00 → **40 puntos**

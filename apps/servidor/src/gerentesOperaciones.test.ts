@@ -99,6 +99,12 @@ async function listo({ pagoMovil = true } = {}) {
   const { m, a, c } = await escenario();
   const ag = await agregar(m, a.cookie);
   expect(ag.estado, JSON.stringify(ag.datos)).toBe(201);
+  // C-PALANCA-KYC: nace sin «Puede verificar conductores»; aquí se le enciende para recorrer TODAS
+  // las rutas (la palanca apagada tiene sus pruebas en palancaKyc.test.ts).
+  expect(
+    (await m.admin('PUT', `agentes/${a.id}/operaciones/${ag.datos.id}/kyc`, { puede: true }))
+      .estado,
+  ).toBe(200);
   const op = await entrarOperador(m);
   expect((await m.como(op, 'POST', 'pin', { pin: PIN_OP })).estado).toBe(200);
   if (pagoMovil)

@@ -2,6 +2,7 @@ import { MONEDA_SALDO_DIVOOX, formatearFechaHora, formatearMonto } from '@tumbit
 import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { notificar } from './notificaciones';
+import { lotesSilenciosos } from './promoVenceZona';
 
 /**
  * C-SALDO-LOTES (26 nov 2026, todos los países; Venezuela primero). El Saldo Divoox por LOTES.
@@ -141,7 +142,9 @@ export async function detalleSaldo(
     if (l.tipo === 'prepago') prepago += l.restante;
     else regalo += l.restante;
   }
-  const conFecha = lotes.filter((l) => l.tipo === 'regalo' && l.venceEn);
+  // C-PROMO-VENCE-ZONA: lo que una regla sin aviso va a cortar no dice «vence el …» antes del corte.
+  const silenciosos = await lotesSilenciosos(db, clienteId);
+  const conFecha = lotes.filter((l) => l.tipo === 'regalo' && l.venceEn && !silenciosos.has(l.id));
   const primero = conFecha[0]?.venceEn ?? null;
   const proximoVence = primero
     ? {
@@ -447,7 +450,10 @@ export async function vencerLotes(db: D1Database, p: { clienteId?: string } = {}
         db
           .prepare(
             `INSERT OR IGNORE INTO saldo_cliente_movimientos (id, cliente_id, monto, moneda, concepto, referencia, motivo)
-             SELECT ?1, l.cliente_id, -l.restante, l.moneda, 'vencimiento', ?2, 'Venció el regalo'
+             SELECT ?1, l.cliente_id, -l.restante, l.moneda, 'vencimiento', ?2,
+                    -- C-PROMO-VENCE-ZONA: lo que venció por una regla de zona dice «Promoción terminada».
+                    CASE WHEN EXISTS (SELECT 1 FROM promo_vence_lotes p WHERE p.lote_id = l.id AND p.revertido_en IS NULL)
+                         THEN 'Promoción terminada' ELSE 'Venció el regalo' END
                FROM saldo_cliente_lotes l
               WHERE l.id = ?3 AND l.restante > 0 AND l.vence_en = ?4 AND l.vence_en <= datetime('now')`,
           )

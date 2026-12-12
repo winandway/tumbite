@@ -255,6 +255,8 @@ const LISTAS_DE_NUMEROS = [
   // C-CUENTAS-TRABADAS: el alcance va en la consulta (alcanceObjetoSql sobre el conductor); el filtro
   // por ciudad tiene su prueba propia en cuentasTrabadas.test.ts.
   'GET /admin/cuentas-trabadas',
+  // C-TRABADAS-AUTO: solo números, con el mismo alcance en la consulta (sobre el conductor).
+  'GET /admin/cuentas-trabadas/comprobacion',
   // C-HISTORIAL-DESCONEXIONES: el alcance va en la consulta (alcanceObjetoSql sobre el conductor).
   'GET /admin/historial-conexion',
   'GET /admin/piloto/tablero',

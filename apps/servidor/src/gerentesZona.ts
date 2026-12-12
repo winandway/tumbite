@@ -941,12 +941,16 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
   const caja = agentes[0]
     ? await db
         .prepare(
-          "SELECT COALESCE(SUM(monto), 0) AS fondo FROM agente_libro WHERE agente_id = ? AND cuenta = 'fondo'",
+          `SELECT COALESCE(SUM(monto), 0) AS fondo,
+                  (SELECT a.puede_kyc FROM agentes a WHERE a.id = ?1) AS puede_kyc
+             FROM agente_libro WHERE agente_id = ?1 AND cuenta = 'fondo'`,
         )
         .bind(agentes[0].id)
-        .first<{ fondo: number }>()
+        .first<{ fondo: number; puede_kyc: number | null }>()
         .then((f) => ({
           agenteId: agentes[0]!.id,
+          // C-PALANCA-KYC: «Puede verificar conductores (KYC)», en la ficha del Gerente.
+          puedeKyc: Number(f?.puede_kyc ?? 1) === 1,
           nombre: agentes[0]!.nombre,
           fondo: Number(f?.fondo ?? 0),
           moneda: agentes[0]!.moneda ?? 'USD',

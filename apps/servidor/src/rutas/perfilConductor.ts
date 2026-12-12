@@ -14,6 +14,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { tieneOfensivas } from '../filtroPalabras';
 import { estrellasQueCuentan } from './repartidorGrandes';
+import { tituloFundador } from '../fundador';
 
 /**
  * C-PERFIL-CONDUCTOR (20 nov 2026, todos los países): «Así te ven los pasajeros», como la tarjeta
@@ -96,6 +97,8 @@ export async function perfilPublicoConductor(
     linea: f.linea?.trim() || null,
     idiomas: leerIdiomasGuardados(f.idiomas_perfil),
     dato: limpiarDato(f.dato_perfil) || null,
+    // C-PROMO-CONDUCTOR-FUNDADOR: su título del programa, con chulito para los clientes.
+    fundador: await tituloFundador(db, conductorId),
   };
 }
 

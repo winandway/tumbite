@@ -18,6 +18,7 @@ import {
   formatearMonto,
   nombreFormaPago,
 } from '@tumbite/compartido';
+import { TEXTOS_FUNDADOR } from '../fundador/textos';
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import {
@@ -121,6 +122,8 @@ export type ViajeConductor = {
   regalo_divoox?: number;
   /** C-SALDO-CLIENTE: lo que el pasajero paga con su Saldo Divoox (Divoox te lo paga). */
   saldo_divoox?: number;
+  /** C-PROMO-CONDUCTOR-FUNDADOR: lo que invita él en esta carrera (0 si no es invitada). */
+  invitada_fundador?: number;
   /** C-QUIEN-PAGA-VIAJES: la tarifa de servicio del pasajero y la comisión entera apartada. */
   tarifa_servicio?: number;
   comision_divoox?: number;
@@ -167,6 +170,8 @@ export type RespuestaCierre = {
   deudaAnterior?: number;
   cobrarEnMano?: number | null;
   regaloDivoox?: number;
+  /** C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó él al terminar. */
+  invitadaFundador?: number;
   saldoDivoox?: number;
   /** C-REGALO-VIAJE-REAL: el regalo quedó en revisión del equipo; todavía no se acredita. */
   regaloEnRevision?: boolean;
@@ -369,6 +374,23 @@ export function ViajeActivo({
       </Text>
     </View>
   ) : null;
+  // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita él (no es un pago de
+  // Divoox: va aparte, sin verde de ganancia). Solo se sabe después de aceptar.
+  const invitada = respuesta?.invitadaFundador ?? viaje.invitada_fundador ?? 0;
+  const tf = enIdioma(TEXTOS_FUNDADOR, idioma);
+  const lineaInvitada =
+    invitada > 0 ? (
+      <View
+        testID="viaje-invitada-fundador"
+        accessible
+        style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10, gap: 2 }}
+      >
+        <Text style={{ color: C.secundario, fontWeight: '800', fontSize: 16 }}>
+          {tf.invitasLinea(formatearMonto(invitada, viaje.moneda ?? 'USD', idioma))}
+        </Text>
+        <Text style={{ color: '#666B73', fontSize: 13 }}>{tf.invitasAyuda}</Text>
+      </View>
+    ) : null;
   // C-PAGO-A-CELULAR: pago móvil (Venezuela), Yape y Plin (Perú) llegan al celular del conductor y
   // él confirma a mano. `medioCelular` es el nombre que se pinta cuando no es pago móvil.
   const aCelular = esPagoACelular(viaje.metodo_pago);
@@ -378,7 +400,7 @@ export function ViajeActivo({
       : null;
   /** La etiqueta de lo que cobra en mano: con regalo, «Cobra al pasajero» (la diferencia). */
   const etiquetaCobro =
-    regaloDivoox > 0
+    regaloDivoox > 0 || invitada > 0
       ? t.cobraAlPasajero
       : medioCelular
         ? t.cobraCelular(medioCelular)
@@ -567,10 +589,11 @@ export function ViajeActivo({
                   testID="viaje-cobra-sin-cobro"
                   style={{ fontSize: 16, fontWeight: '800', color: C.exito }}
                 >
-                  {t.sinCobroEnMano}
+                  {regaloDivoox > 0 || invitada <= 0 ? t.sinCobroEnMano : tf.sinCobroInvitada}
                 </Text>
               )}
               {lineaRegalo}
+              {lineaInvitada}
               {viaje.total != null ? (
                 <CuentaTarifa
                   testID="viaje-cierre-cuenta-tarifa"
@@ -918,7 +941,7 @@ export function ViajeActivo({
                 testID="viaje-sin-cobro"
                 style={{ fontSize: 16, fontWeight: '800', color: C.exito }}
               >
-                {t.sinCobroEnMano}
+                {regaloDivoox > 0 || invitada <= 0 ? t.sinCobroEnMano : tf.sinCobroInvitada}
               </Text>
             )
           ) : viaje.total != null ? (
@@ -947,6 +970,7 @@ export function ViajeActivo({
             </View>
           ) : null}
           {lineaRegalo}
+          {lineaInvitada}
           {viaje.total != null ? (
             <CuentaTarifa
               testID="viaje-cuenta-tarifa"

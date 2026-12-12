@@ -442,7 +442,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // `config`, que la ruta recorre (una fila cada una).
       // +15 (9 dic 2026, C-AGUA-RECARGA): un servicio más en el catálogo (Agua en botellón) suma su
       // fila en cada zona y en el resumen de servicios que la ruta lee (igual que Carga).
-      ['f1', 569 + 2 * objetosEsquema],
+      // +1 (11 dic 2026, C-PALANCA-KYC): la marca de los valores iniciales de la palanca de KYC en
+      // `config`, que la ruta recorre (una fila).
+      ['f1', 570 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).

@@ -129,7 +129,8 @@ export type AvisoSuper = {
     | 'registro'
     | 'tabulador'
     | 'regalo'
-    | 'foto';
+    | 'foto'
+    | 'caja';
   id: string;
   /** Un dato corto para reconocerlo (el asunto, el nombre). */
   titulo: string;
@@ -267,6 +268,17 @@ export async function avisosSuperadmin(
        FROM alertas_regalo a
        WHERE a.tipo IN ('regalo_80', 'regalo_firma', 'regalo_cupo_lleno') AND a.creado_en >= ${desde}
        ORDER BY a.creado_en DESC LIMIT ${POR_TIPO}`,
+      [],
+    ],
+    // C-CAJA-SIN-NEGATIVO (9 dic 2026): la caja de un Gerente de Zona: falta fondo para un pago, su
+    // fondo está en otra moneda o bajó del umbral. Resuelto cuando el equipo la marca vista. Lleva a
+    // Saldo de Gerentes.
+    [
+      `SELECT 'caja' AS tipo, al.id, g.nombre || ': ' || al.detalle AS titulo, al.creado_en AS en,
+        al.vista_en IS NOT NULL AS resuelto
+       FROM agente_alertas al JOIN agentes g ON g.id = al.agente_id
+       WHERE al.tipo = 'fondo_bajo' AND al.creado_en >= ${desde}
+       ORDER BY al.creado_en DESC LIMIT ${POR_TIPO}`,
       [],
     ],
   ];

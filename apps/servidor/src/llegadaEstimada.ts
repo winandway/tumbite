@@ -203,8 +203,8 @@ async function avisarTope(env: Env, db: D1Database): Promise<void> {
   const asunto = 'Hora de llegada: se alcanzó el tope diario de Google';
   const texto = `Hoy se hicieron ${topeLlegadaDia(env)} cálculos de la hora de llegada con tráfico (el tope del día). Hasta mañana, las horas de llegada se calculan con la fórmula de siempre, sin tráfico. Si hay muchos pedidos, se puede subir el tope con la variable TOPE_LLEGADA_DIA (cada 1.000 cálculos de más cuestan unos 10 USD).`;
   for (const para of await correosEquipo(env, 'sistema'))
-    await enviarCorreo(env, { de: 'avisos', para, asunto, texto }).catch((e: unknown) =>
-      console.error('llegada: correo del tope', e),
+    await enviarCorreo(env, { de: 'avisos', para, asunto, texto, prioridad: 'momento' }).catch(
+      (e: unknown) => console.error('llegada: correo del tope', e),
     );
 }
 

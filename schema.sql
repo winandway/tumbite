@@ -3293,6 +3293,8 @@ CREATE INDEX IF NOT EXISTS libro_pedido ON libro(pedido_id);
 CREATE UNIQUE INDEX IF NOT EXISTS libro_referencia_unica ON libro(referencia) WHERE referencia IS NOT NULL;
 -- C-LECTURAS-SALUD: solo el dinero «directo» (cobro en mano): excedentes y comida sin entregar.
 CREATE INDEX IF NOT EXISTS libro_directo ON libro(concepto, pedido_id) WHERE bolsillo = 'directo';
+-- C-PUNTOS-QUIEN-PAGA: la puesta al día de los puntos entra solo por las tarifas de servicio de viaje.
+CREATE INDEX IF NOT EXISTS libro_tarifa_servicio ON libro(concepto, cuenta_id) WHERE concepto = 'tarifa_servicio_viaje' AND bolsillo = 'reservado';
 
 -- Puntos de venta de recargas: compran saldo a Tumbite por adelantado y lo venden en códigos.
 CREATE TABLE IF NOT EXISTS puntos_venta (
@@ -5807,6 +5809,9 @@ CREATE TABLE IF NOT EXISTS agentes (
   -- Por debajo de esto se avisa al equipo (una vez cada 12 horas).
   aviso_fondo INTEGER NOT NULL DEFAULT 5000 CHECK (aviso_fondo >= 0),
   avisado_fondo_en TEXT,
+  -- C-CAJA-SIN-NEGATIVO (9 dic 2026): «Avisarme cuando el fondo baje de» en bolívares (céntimos). Sin
+  -- valor se usa aviso_fondo (USD) a la tasa del día.
+  aviso_fondo_bs INTEGER,
   -- Códigos de cobro mal escritos seguidos; al llegar al tope el panel de pagos queda bloqueado.
   codigos_fallidos INTEGER NOT NULL DEFAULT 0,
   bloqueado_en TEXT,
@@ -5823,7 +5828,9 @@ CREATE TABLE IF NOT EXISTS agentes (
   comision_bp INTEGER,
   -- C-AGENTES-CERCA: dónde atiende (para «Agentes cerca de ti» en Driver).
   lat REAL,
-  lng REAL
+  lng REAL,
+  -- C-PALANCA-KYC (11 dic 2026): «Puede verificar conductores (KYC)». El Gerente de Zona nace encendido.
+  puede_kyc INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS agentes_zona ON agentes(zona_id, estado);
 
@@ -5947,7 +5954,9 @@ CREATE TABLE IF NOT EXISTS gerentes_operaciones (
   pin_fallidos INTEGER NOT NULL DEFAULT 0,
   bloqueado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
-  cambiado_en TEXT
+  cambiado_en TEXT,
+  -- C-PALANCA-KYC (11 dic 2026): el gerente de operaciones nace APAGADO; lo enciende el superadministrador.
+  puede_kyc INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS gerentes_operaciones_agente ON gerentes_operaciones(agente_id, estado);
 
@@ -6027,7 +6036,10 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   doble_firma_desde INTEGER,
   -- C-SALDO-PREPAGO-GERENTE (8 dic 2026): cómo cobra el Gerente su comisión cuando su saldo para vender
   -- es prepago: 'sumar_saldo' (cada lunes a su saldo), 'pago_aparte' o 'descuento_carga'.
-  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo'
+  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo',
+  -- C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro ('USD' o 'VES'). Sin
+  -- valor hereda paga_en. paga_en sigue decidiendo el modo de la venta de saldo.
+  efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES'))
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
@@ -6270,6 +6282,30 @@ CREATE TABLE IF NOT EXISTS correo_fallos (
 );
 CREATE INDEX IF NOT EXISTS correo_fallos_tipo ON correo_fallos(tipo, creado_en);
 
+-- C-CORREO-CUPO (11 dic 2026, todos los países): cuántos correos salen por tipo y por día, cuántos
+-- se aplazaron y cuántos se omitieron, para ver quién gasta el cupo diario del plan. UNA fila por día
+-- y tipo (un contador, no una fila por correo). La fila «_proveedor» guarda lo que dice el servicio de
+-- correo: enviados_hoy (en `enviados`) y el cupo del plan (en `incluidos`). Se borra a los 60 días.
+CREATE TABLE IF NOT EXISTS correo_cuentas (
+  dia TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  enviados INTEGER NOT NULL DEFAULT 0,
+  aplazados INTEGER NOT NULL DEFAULT 0,
+  omitidos INTEGER NOT NULL DEFAULT 0,
+  incluidos INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, tipo)
+) WITHOUT ROWID;
+-- C-CORREO-CUPO: los correos que no son indispensables y llegaron con el cupo del día sobre el 80 %.
+-- Salen solos al día siguiente (reloj «correos_aplazados»); a los 3 días sin salir se dan por vencidos
+-- y quedan contados. `para` (en minúsculas) deja que el borrado de cuenta los quite.
+CREATE TABLE IF NOT EXISTS correos_aplazados (
+  id INTEGER PRIMARY KEY,
+  para TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  correo_json TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-CORREO-HONESTO: direcciones que no existen o que el proveedor bloqueó por rebote. No se les
 -- vuelve a escribir (cuidan la reputación del dominio y el cupo) y la app le dice a la persona que
 -- revise o cambie su correo, en vez de «Te lo mandamos otra vez».
@@ -6448,6 +6484,32 @@ CREATE TABLE IF NOT EXISTS whatsapp_entrantes (
 CREATE INDEX IF NOT EXISTS whatsapp_entrantes_numero ON whatsapp_entrantes(numero_hash, creado_en);
 -- La limpieza de lo de más de 7 días y el tope general sin huella van por fecha.
 CREATE INDEX IF NOT EXISTS whatsapp_entrantes_dia ON whatsapp_entrantes(creado_en);
+
+-- C-KYC-AUTO (11 dic 2026): lo que decidió sola la verificación automática de conductores. Una fila
+-- por conductor al que le aprobó algo («aprobo»: qué documentos, en `detalle`) y una por cada foto
+-- mala que le pidió otra vez («pidio»: el documento en `clave`, el motivo en `detalle`). De aquí salen
+-- los topes por hora y por día, la muestra del panel y la regla de «se pide sola una sola vez».
+-- Sin REFERENCES a propósito (C-LECTURAS-VUELTA-RUTAS).
+CREATE TABLE IF NOT EXISTS kyc_auto_decisiones (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  que TEXT NOT NULL CHECK (que IN ('aprobo', 'pidio')),
+  clave TEXT NOT NULL DEFAULT '',
+  detalle TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_dia ON kyc_auto_decisiones(que, creado_en);
+CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_conductor ON kyc_auto_decisiones(conductor_id, que);
+
+-- C-KYC-AUTO: el aviso de que la licencia o el seguro están por vencer (30 y 7 días antes). Uno solo
+-- por documento y por plazo. Sin REFERENCES a propósito.
+CREATE TABLE IF NOT EXISTS avisos_vencimiento (
+  documento_id TEXT NOT NULL,
+  dias INTEGER NOT NULL,
+  conductor_id TEXT NOT NULL,
+  enviado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (documento_id, dias)
+);
 
 -- Quien pidió no recibir más recordatorios de su registro (enlace al pie del correo).
 CREATE TABLE IF NOT EXISTS rezagados_bajas (
@@ -6733,6 +6795,30 @@ CREATE TABLE IF NOT EXISTS saldo_cliente_consumos (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS saldo_cliente_consumos_ref ON saldo_cliente_consumos(referencia, lote_id);
 CREATE INDEX IF NOT EXISTS saldo_cliente_consumos_operacion ON saldo_cliente_consumos(operacion_id) WHERE operacion_id IS NOT NULL;
+-- C-PROMO-VENCE-ZONA (11 dic 2026, Richard: el saldo de promoción de Puerto Ordaz y San Félix vence el
+-- 15 dic): cada lote de regalo (cliente) o regalo de arranque (conductor) que una regla de
+-- `config.promo_vence_zonas` recortó, con su fecha de ANTES, para que el dueño lo pueda revertir.
+CREATE TABLE IF NOT EXISTS promo_vence_lotes (
+  regla_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('cliente', 'conductor')),
+  lote_id TEXT NOT NULL,
+  cuenta_id TEXT NOT NULL,
+  vence_antes TEXT,
+  revertido_en TEXT,
+  revertido_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (regla_id, lote_id)
+);
+CREATE INDEX IF NOT EXISTS promo_vence_lotes_lote ON promo_vence_lotes(lote_id);
+CREATE INDEX IF NOT EXISTS promo_vence_lotes_cuenta ON promo_vence_lotes(cuenta_id, regla_id);
+-- Los avisos al celular de cada regla: uno por cuenta y por hora de aviso (numero = su lugar en la lista).
+CREATE TABLE IF NOT EXISTS promo_vence_avisos (
+  regla_id TEXT NOT NULL,
+  cuenta_id TEXT NOT NULL,
+  numero INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (regla_id, cuenta_id, numero)
+);
 -- C-SALDO-BIENVENIDA y C-SALDO-FIDELIDAD: las reglas por ciudad de los regalos automáticos. Nacen
 -- APAGADAS. Bienvenida: X a cada cliente nuevo al confirmar su celular (presupuesto total y tope de 24 h).
 -- Fidelidad: M cada N viajes reales (presupuesto del mes y premios por persona al mes).
@@ -7311,6 +7397,26 @@ CREATE TABLE IF NOT EXISTS cuentas_trabadas_alertas (
   creada_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (conductor_id, dia)
 );
+-- C-TRABADAS-AUTO (11 dic 2026, Richard: «todo lo repetitivo hay que automatizarlo») — todos los
+-- países. El caso de un conductor trabado, seguido solo: cuántos avisos se le mandaron por el WhatsApp
+-- oficial (o por la app), por dónde, y en qué va. UN caso abierto por conductor; al destrabarse se
+-- cierra solo (cerrado_en), nunca se borra. Lo escribe el reloj de cada hora, solo cuando algo cambia.
+CREATE TABLE IF NOT EXISTS trabadas_seguimiento (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  causa TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'en_espera' CHECK (estado IN ('en_espera', 'avisado', 'necesita_persona', 'destrabado')),
+  avisos INTEGER NOT NULL DEFAULT 0,
+  via TEXT CHECK (via IS NULL OR via IN ('whatsapp', 'app')),
+  porque TEXT CHECK (porque IS NULL OR porque IN ('sin_cambio', 'sin_canal', 'viaje')),
+  abierto_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultimo_aviso_en TEXT,
+  cerrado_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS trabadas_seguimiento_abierto ON trabadas_seguimiento(conductor_id) WHERE cerrado_en IS NULL;
+CREATE INDEX IF NOT EXISTS trabadas_seguimiento_conductor ON trabadas_seguimiento(conductor_id, ultimo_aviso_en);
+CREATE INDEX IF NOT EXISTS trabadas_seguimiento_cerrado ON trabadas_seguimiento(cerrado_en) WHERE cerrado_en IS NOT NULL;
 -- C-OFERTAS-SIN-RESPUESTA: cuándo el sistema desconectó a un conductor (por no responder ofertas
 -- seguidas). La racha se cuenta desde la última: al volver a conectarse empieza de cero.
 CREATE TABLE IF NOT EXISTS conductor_desconexiones (
@@ -7378,6 +7484,87 @@ CREATE INDEX IF NOT EXISTS historial_conexion_conductor ON historial_conexion(co
 CREATE INDEX IF NOT EXISTS historial_conexion_zona ON historial_conexion(zona_id, en);
 -- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
 -- bloque solo lleva tablas e índices.
+
+-- C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia): «Tu primera carrera va por Divoox».
+-- Divoox NO pone dinero: la primera carrera de un cliente nuevo la invita un conductor apuntado (hasta
+-- monto_max). La zona nace APAGADA (sin fila no existe). Ver apps/servidor/src/fundador.ts.
+-- Sin llaves foráneas a propósito: no frenan el borrado de una cuenta ni de una zona de pruebas, y
+-- cada clave hacia `usuarios` le cuesta lecturas a cada borrado (C-LECTURAS-VUELTA-RUTAS).
+CREATE TABLE IF NOT EXISTS fundador_zonas (
+  zona_id TEXT PRIMARY KEY,
+  activa INTEGER NOT NULL DEFAULT 0 CHECK (activa IN (0, 1)),
+  -- La primera vez que se encendió: desde aquí cuentan los clientes nuevos.
+  encendida_en TEXT,
+  -- Cupos de Conductor Fundador apuntados (los nombrados Bronce a mano van aparte, no gastan cupo).
+  tope_conductores INTEGER NOT NULL DEFAULT 100 CHECK (tope_conductores BETWEEN 1 AND 10000),
+  -- Carreras invitadas por conductor en total: al completarlas sube a Bronce y deja de recibirlas.
+  carreras_max INTEGER NOT NULL DEFAULT 20 CHECK (carreras_max BETWEEN 1 AND 500),
+  monto_max INTEGER NOT NULL DEFAULT 200 CHECK (monto_max BETWEEN 1 AND 2000),
+  tope_diario INTEGER NOT NULL DEFAULT 6 CHECK (tope_diario BETWEEN 1 AND 50),
+  -- Hasta cuántos km de la recogida se busca un Conductor Fundador libre (ajustable en el panel).
+  radio_km INTEGER NOT NULL DEFAULT 9 CHECK (radio_km BETWEEN 1 AND 50),
+  puntos_carrera INTEGER NOT NULL DEFAULT 100,
+  dias_sin_cobro INTEGER NOT NULL DEFAULT 15,
+  -- Fecha tope de respaldo (UTC): al pasar, la promoción termina sola. Nace a 30 días del encendido.
+  vence_en TEXT,
+  -- Cuándo terminó (fecha tope o el último cupo completó sus carreras). Terminada no se reenciende.
+  terminada_en TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_por TEXT
+);
+-- La invitación usada de cada cliente nuevo (una por cuenta y una por celular). Los clientes no tienen tope.
+CREATE TABLE IF NOT EXISTS fundador_clientes (
+  cliente_id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  huella_telefono TEXT NOT NULL UNIQUE,
+  inscrito_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fundador_clientes_zona ON fundador_clientes(zona_id);
+-- La carrera invitada de cada viaje: apartada al pedir, terminada al cerrar, liberada si no se hizo.
+CREATE TABLE IF NOT EXISTS fundador_viajes (
+  -- Se aparta un paso antes de que nazca la operación (como el regalo): sin llave foránea.
+  operacion_id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  cubre INTEGER NOT NULL CHECK (cubre > 0),
+  -- El tope de la zona al pedir: al cerrar, cubre lo que cueste de verdad hasta este tope.
+  maximo INTEGER NOT NULL DEFAULT 200,
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  -- 1 si el viaje no se pudo comprobar como real: el cliente quedó cubierto, pero no da puntos.
+  sin_puntos INTEGER NOT NULL DEFAULT 0,
+  estado TEXT NOT NULL DEFAULT 'apartado' CHECK (estado IN ('apartado', 'terminado', 'liberado')),
+  tomado_en TEXT,
+  conductor_id TEXT,
+  motivo TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrado_en TEXT
+);
+-- Una sola carrera invitada viva o hecha por cliente (la liberada no cuenta).
+CREATE UNIQUE INDEX IF NOT EXISTS fundador_viajes_una_por_cliente ON fundador_viajes(cliente_id) WHERE estado <> 'liberado';
+CREATE INDEX IF NOT EXISTS fundador_viajes_tomado ON fundador_viajes(tomado_en) WHERE estado <> 'liberado';
+-- Los conductores del programa: apuntados por su voluntad (sin salida) o nombrados Bronce por el equipo.
+CREATE TABLE IF NOT EXISTS fundador_conductores (
+  conductor_id TEXT PRIMARY KEY,
+  zona_id TEXT,
+  apuntado_en TEXT,
+  puntos INTEGER NOT NULL DEFAULT 0,
+  carreras INTEGER NOT NULL DEFAULT 0,
+  bronce_en TEXT,
+  -- Los días sin cobro: una sola vez en la vida (si ya tiene fecha, nunca se vuelve a dar).
+  sin_cobro_desde TEXT,
+  sin_cobro_hasta TEXT,
+  nombrado_por TEXT,
+  nombrado_motivo TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Los puntos del programa, uno por carrera invitada terminada (no son dinero).
+CREATE TABLE IF NOT EXISTS fundador_puntos (
+  operacion_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  puntos INTEGER NOT NULL CHECK (puntos >= 0),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fundador_puntos_conductor ON fundador_puntos(conductor_id);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

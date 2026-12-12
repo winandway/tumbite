@@ -47,6 +47,11 @@ export type PerfilConductorPublico = {
   linea: string | null;
   idiomas: IdiomaPerfil[];
   dato: string | null;
+  /**
+   * C-PROMO-CONDUCTOR-FUNDADOR: su título del programa («Conductor Fundador · Inicio» o «Conductor
+   * Fundador Bronce»), con su chulito visible para los clientes. Ausente o null = no tiene.
+   */
+  fundador?: 'inicio' | 'bronce' | null;
 };
 
 /**
@@ -165,6 +170,8 @@ export const TEXTOS_PERFIL_CONDUCTOR = {
     nuevoPropio: 'Tus viajes y tu calificación aparecen aquí cuando empieces.',
     identidad: 'Identidad verificada',
     vehiculo: 'Vehículo verificado',
+    fundadorInicio: 'Conductor Fundador · Inicio',
+    fundadorBronce: 'Conductor Fundador Bronce',
     linea: 'Línea',
     idiomas: 'Habla',
     dato: 'Un dato suyo',
@@ -199,6 +206,8 @@ export const TEXTOS_PERFIL_CONDUCTOR = {
     nuevoPropio: 'Your trips and rating show up here once you start.',
     identidad: 'Identity verified',
     vehiculo: 'Vehicle verified',
+    fundadorInicio: 'Founding Driver · Starter',
+    fundadorBronce: 'Founding Driver Bronze',
     linea: 'Fleet',
     idiomas: 'Speaks',
     dato: 'About them',
@@ -240,7 +249,9 @@ export type VistaPerfilConductor = {
   nuevo: string | null;
   /** La línea de ayuda debajo de «Nuevo en Divoox» (solo para el propio conductor). */
   nuevoAyuda: string | null;
-  sellos: { clave: 'identidad' | 'vehiculo'; texto: string; verificado: boolean }[];
+  sellos: { clave: 'identidad' | 'vehiculo' | 'fundador'; texto: string; verificado: boolean }[];
+  /** C-PROMO-CONDUCTOR-FUNDADOR: el nivel, para el perfil distinto de Bronce (o null). */
+  fundador: 'inicio' | 'bronce' | null;
   filas: FilaPerfil[];
   /** El aro verde de la foto: identidad verificada. */
   fotoVerificada: boolean;
@@ -272,7 +283,18 @@ export function vistaPerfilConductor(
           { valor: tiempoEnDivoox(tr.desde, idioma, op.ahora), etiqueta: t.enDivoox },
         ]
       : null;
+  const fundador = p.fundador === 'inicio' || p.fundador === 'bronce' ? p.fundador : null;
   const sellos = [
+    // C-PROMO-CONDUCTOR-FUNDADOR: el título del programa va primero, con su chulito.
+    ...(fundador
+      ? [
+          {
+            clave: 'fundador' as const,
+            texto: fundador === 'bronce' ? t.fundadorBronce : t.fundadorInicio,
+            verificado: true,
+          },
+        ]
+      : []),
     { clave: 'identidad' as const, texto: t.identidad, verificado: p.identidadVerificada },
     { clave: 'vehiculo' as const, texto: t.vehiculo, verificado: p.vehiculoVerificado },
   ].filter((s) => propio || s.verificado);
@@ -291,6 +313,7 @@ export function vistaPerfilConductor(
     nuevo: cifras ? null : t.nuevo,
     nuevoAyuda: cifras || !propio ? null : t.nuevoPropio,
     sellos,
+    fundador,
     filas,
     fotoVerificada: p.identidadVerificada,
     textoFalta: t.agrega,

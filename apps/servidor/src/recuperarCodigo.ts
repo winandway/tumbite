@@ -63,7 +63,8 @@ type Identificado = { huella: string; tipo: 'correo' | 'telefono'; cuentas: Cuen
 
 // C-ALTA-EQUIPO: el celular que escribió el equipo al registrar al conductor cuenta como su medio
 // (la persona dio su «sí» y no tiene otro): el código llega ahí aunque nunca lo haya confirmado.
-const CELULAR_CONFIRMADO = '(u.telefono_verificado_en IS NOT NULL OR u.alta_equipo_por IS NOT NULL)';
+const CELULAR_CONFIRMADO =
+  '(u.telefono_verificado_en IS NOT NULL OR u.alta_equipo_por IS NOT NULL)';
 /**
  * C-RECUPERAR-SIN-VERIFICAR (2 dic 2026, Richard por Gerencia: «ninguna persona puede quedar sin forma
  * de recuperar su cuenta»; caso de un Gerente de El Vigía sin celular ni correo confirmados). El
@@ -385,6 +386,9 @@ async function mandarA(
       para: destino.para,
       asunto: t.asunto,
       texto: t.cuerpo(primerNombre(titular.nombre), codigo),
+      // C-CORREO-CUPO: recuperar el acceso es indispensable.
+      prioridad: 'indispensable',
+      tipo: 'codigo para recuperar',
     });
     if (r.ok) salio = 'correo';
   } else {
@@ -634,6 +638,9 @@ export async function avisarClaveCambiada(
           para: k.correo,
           asunto: t.asunto,
           texto: t.cuerpo(primerNombre(k.nombre)),
+          // C-CORREO-CUPO: aviso de seguridad, indispensable.
+          prioridad: 'indispensable',
+          tipo: 'contrasena cambiada',
         })
       ).ok;
     };

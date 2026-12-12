@@ -36,6 +36,10 @@ const T = {
     quitado: 'Grupo quitado: la bienvenida ya no sale en esta zona.',
     confirmarQuitar:
       '¿Quitar el grupo de esta zona? Quien se registre aquí dejará de ver la bienvenida hasta que cargues otro.',
+    nombre: 'Nombre del grupo (lo ven en su cuenta)',
+    nombreEn: 'Nombre del grupo en inglés',
+    nombrePista:
+      'Ej.: «Grupo de soporte de Valencia · Gerente de Operaciones». Vacío = «Grupo de tu zona».',
   },
   en: {
     titulo: 'Zone WhatsApp group',
@@ -56,11 +60,21 @@ const T = {
     quitado: 'Group removed: the welcome no longer shows in this zone.',
     confirmarQuitar:
       'Remove this zone group? People who sign up here will stop seeing the welcome until you add another one.',
+    nombre: 'Group name (shown in their account)',
+    nombreEn: 'Group name in English',
+    nombrePista: 'E.g. "Valencia support group · Operations Manager". Empty = "Your zone group".',
   },
 };
 
 type Respuesta = {
-  grupo: { url: string; fuente: 'gerente' | 'equipo'; actualizadoEn: string | null } | null;
+  grupo: {
+    url: string;
+    /** C-GRUPO-SOPORTE-ZONA: el nombre que ven en su cuenta (es / en). */
+    nombre?: string;
+    nombreEn?: string;
+    fuente: 'gerente' | 'equipo';
+    actualizadoEn: string | null;
+  } | null;
   gerente: string | null;
 };
 
@@ -70,11 +84,24 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
   // C-BORRADOR-TODOS: el enlace pegado no se pierde si la página se cierra antes de guardar.
   const b = useBorrador({
     formulario: `grupo-zona-${zonaId}`,
-    inicial: { enlace: '' },
+    inicial: { enlace: '', nombre: '', nombreEn: '', tocado: '' },
     almacen: almacenNavegador,
   });
   const texto = b.valores.enlace;
   const setTexto = (x: string) => b.cambiar('enlace', x);
+  // C-GRUPO-SOPORTE-ZONA: el nombre del grupo; hasta que se toca, muestra el guardado.
+  const nombreGuardado = { es: datos?.grupo?.nombre ?? '', en: datos?.grupo?.nombreEn ?? '' };
+  const tocado = b.valores.tocado === '1';
+  const nombre = tocado ? b.valores.nombre : nombreGuardado.es;
+  const nombreEn = tocado ? b.valores.nombreEn : nombreGuardado.en;
+  const cambiarNombre = (campo: 'nombre' | 'nombreEn', x: string) => {
+    if (!tocado) {
+      b.cambiar('nombre', nombreGuardado.es);
+      b.cambiar('nombreEn', nombreGuardado.en);
+      b.cambiar('tocado', '1');
+    }
+    b.cambiar(campo, x);
+  };
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
 
@@ -102,6 +129,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
     try {
       const r = await pedir<Respuesta>('PUT', `/datos/admin/zonas/${zonaId}/grupo-whatsapp`, {
         grupoUrl: url,
+        ...(url ? { nombre: nombre.trim(), nombreEn: nombreEn.trim() } : {}),
       });
       setDatos(r);
       void b.limpiar();
@@ -112,6 +140,8 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
   }
 
   const g = datos?.grupo ?? null;
+  // Se guarda con el enlace nuevo o, sin escribir otro, con el que ya está (para cambiar solo el nombre).
+  const aGuardar = valido ?? (escrito ? null : (g?.url ?? null));
   return (
     <form
       className="formulario"
@@ -119,7 +149,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
       data-testid={`grupo-zona-${zonaId}`}
       onSubmit={(e) => {
         e.preventDefault();
-        if (valido) void guardar(valido);
+        if (aGuardar) void guardar(aGuardar);
       }}
     >
       <strong>
@@ -158,10 +188,31 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
           </small>
         ) : null}
       </label>
+      <label className="campo">
+        <span>{t.nombre}</span>
+        <input
+          type="text"
+          maxLength={80}
+          value={nombre}
+          onChange={(e) => cambiarNombre('nombre', e.target.value)}
+          data-testid={`grupo-zona-nombre-${zonaId}`}
+        />
+        <small className="pista">{t.nombrePista}</small>
+      </label>
+      <label className="campo">
+        <span>{t.nombreEn}</span>
+        <input
+          type="text"
+          maxLength={80}
+          value={nombreEn}
+          onChange={(e) => cambiarNombre('nombreEn', e.target.value)}
+          data-testid={`grupo-zona-nombre-en-${zonaId}`}
+        />
+      </label>
       {error && <p className="error">{error}</p>}
       {aviso && <p className="exito">{aviso}</p>}
       <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="submit" className="boton secundario chico" disabled={!valido}>
+        <button type="submit" className="boton secundario chico" disabled={!aGuardar}>
           {t.guardar}
         </button>
         {g ? (

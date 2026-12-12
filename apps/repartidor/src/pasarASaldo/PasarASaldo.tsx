@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, Campo, Text } from '@tumbite/movil';
+import { textosPasarASaldo } from '../billetera/pasarASaldo';
 import { type FalloPasar, montoAPasar, mostrarPasarASaldo } from './logica';
 
 /**
@@ -130,6 +131,10 @@ export function PasarASaldo({
       {abierto ? (
         <View style={{ gap: 8 }}>
           <Text style={{ fontWeight: '700', color: C.secundario }}>{t.cuanto}</Text>
+          {/* C-PASAR-A-SALDO-CONFIRMA: antes de confirmar dice que ese dinero ya no se retira. */}
+          <Text testID="pasar-saldo-nota" style={{ color: C.primario, fontSize: 13 }}>
+            {textosPasarASaldo(idioma).nota}
+          </Text>
           <Campo
             tipo="monto"
             etiqueta={t.monto}
@@ -166,9 +171,11 @@ export function PasarASaldo({
           <Boton texto={t.cancelar} secundario alTocar={() => setAbierto(false)} />
         </View>
       ) : (
+        // C-PASAR-A-SALDO-CONFIRMA (9 dic 2026, Gerencia): no se parece a «Retirar» (no va en verde) y
+        // dice para qué es el saldo.
         <Boton
-          texto={t.pasar}
-          exito
+          texto={textosPasarASaldo(idioma).boton}
+          secundario
           icono="wallet-outline"
           testID={enInicio ? 'pasar-saldo-inicio-abrir' : 'pasar-saldo-abrir'}
           alTocar={() => {

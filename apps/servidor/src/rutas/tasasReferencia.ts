@@ -632,8 +632,9 @@ export async function cobroEnManoDeViaje(
     .prepare(
       `SELECT v.total_final_centavos AS total, v.metodo_pago, v.ref_tasa, v.ref_fecha, v.ref_monto,
               z.pais, q.moneda, COALESCE(v.saldo_divoox, 0) AS saldo,
-              (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id
-                 AND rg.estado <> 'liberado') AS regalo
+              -- C-PROMO-CONDUCTOR-FUNDADOR: más lo que invitó el conductor (no se cobra en mano).
+              COALESCE((SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id
+                 AND rg.estado <> 'liberado'), 0) + COALESCE((SELECT fv.cubre FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado <> 'liberado'), 0) AS regalo
          FROM viajes v JOIN operaciones o ON o.id = v.operacion_id JOIN zonas z ON z.id = o.zona_id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
         WHERE v.operacion_id = ?`,

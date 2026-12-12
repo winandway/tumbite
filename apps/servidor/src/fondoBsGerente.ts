@@ -1,4 +1,6 @@
 import { nuevoId } from './cripto';
+import type { Env } from './env';
+import { notificar } from './notificaciones';
 import { estadoCaptura } from './retirosPagoMovil';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { ErrorDatos } from './validar';
@@ -63,7 +65,7 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
       .bind(agenteId),
     db
       .prepare(
-        `SELECT a.aviso_fondo, z.pais FROM agentes a LEFT JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?`,
+        `SELECT a.aviso_fondo, a.aviso_fondo_bs, z.pais FROM agentes a LEFT JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?`,
       )
       .bind(agenteId),
   ]);
@@ -145,13 +147,20 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
   const pagado = -suma((m) => m.bs < 0 && m.tipo !== 'devolucion' && m.estado === 'coincide');
   const enRevision = -suma((m) => m.bs < 0 && m.tipo !== 'devolucion' && m.estado === 'revisar');
   const disponible = cargado - pagado;
-  // Fondo bajo: el umbral del Gerente (en dólares) pasado a bolívares con la tasa de hoy.
+  // Fondo bajo: el umbral en bolívares que puso el equipo (C-CAJA-SIN-NEGATIVO); sin él, el de
+  // dólares pasado a bolívares con la tasa de hoy.
   const a = (ag?.results?.[0] ?? null) as {
     aviso_fondo: number | null;
+    aviso_fondo_bs: number | null;
     pais: string | null;
   } | null;
   const t = a?.pais ? await tasaVigente(db, a.pais) : null;
-  const umbral = t && a?.aviso_fondo != null ? Math.round(Number(a.aviso_fondo) * t.tasa) : null;
+  const umbral =
+    a?.aviso_fondo_bs != null
+      ? Number(a.aviso_fondo_bs)
+      : t && a?.aviso_fondo != null
+        ? Math.round(Number(a.aviso_fondo) * t.tasa)
+        : null;
   return {
     moneda: 'VES' as const,
     cargado,
@@ -159,12 +168,61 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
     enRevision,
     disponible,
     umbral,
+    /** El umbral lo puso el equipo en bolívares (no sale del de dólares). */
+    umbralEnBs: a?.aviso_fondo_bs != null,
     bajo: cargado > 0 && umbral != null && disponible <= umbral,
     tasaHoy: t ? { tasa: t.tasa, fecha: t.fecha } : null,
     movimientos,
   };
 }
 export type FondoBs = Awaited<ReturnType<typeof fondoBsDelGerente>>;
+
+/**
+ * C-CAJA-SIN-NEGATIVO (9 dic 2026): el mismo «disponible» de `fondoBsDelGerente`, en SQL, para ponerlo
+ * DENTRO de la sentencia que marca un pago (dos toques a la vez no pagan dos veces con el mismo
+ * fondo). Cuenta igual: las cargas y devoluciones, menos los retiros pagados cuya captura cuadra (o
+ * que el equipo aprobó) y los cobros en efectivo en bolívares. `agente` es el parámetro SQL (`?1`).
+ */
+export const sqlFondoBsDisponible = (agente: string) => `(
+  (SELECT COALESCE(SUM(fb.monto), 0) FROM gerente_fondo_bs fb WHERE fb.agente_id = ${agente})
+  - (SELECT COALESCE(SUM(rp.pago_monto_local), 0) FROM retiros_pago_movil rp
+      WHERE rp.agente_id = ${agente} AND rp.estado = 'pagado' AND rp.pago_monto_local IS NOT NULL
+        AND (rp.revision = 'ok' OR (rp.revision IS NULL AND rp.monto_captura > 0
+          AND ABS(rp.monto_captura - rp.pago_monto_local) <= MAX(100, ROUND(rp.pago_monto_local * 0.005)))))
+  - (SELECT COALESCE(SUM(ce.ref_monto), 0) FROM cobros_efectivo ce
+      WHERE ce.agente_id = ${agente} AND ce.estado = 'pagado' AND ce.paga_en = 'VES' AND ce.ref_monto IS NOT NULL))`;
+
+/**
+ * C-CAJA-SIN-NEGATIVO: un pago que el Gerente no pudo marcar porque su fondo no alcanza (o porque su
+ * fondo está en otra moneda). Queda en la campana del equipo (una vez por pago y por día) y le llega
+ * al Gerente a su celular. Nunca mueve dinero.
+ */
+export async function avisarFaltaFondo(
+  env: Env,
+  db: D1Database,
+  agenteId: string,
+  objeto: string,
+  detalle: { es: string; en: string },
+) {
+  const r = await db
+    .prepare(
+      "INSERT OR IGNORE INTO agente_alertas (id, agente_id, tipo, objeto, dia, detalle) VALUES (?, ?, 'fondo_bajo', ?, date('now'), ?)",
+    )
+    .bind(nuevoId(), agenteId, objeto, detalle.es)
+    .run();
+  if (!r.meta.changes) return false;
+  const g = await db
+    .prepare('SELECT usuario_id FROM agentes WHERE id = ?')
+    .bind(agenteId)
+    .first<{ usuario_id: string | null }>();
+  if (g?.usuario_id)
+    await notificar(env, db, g.usuario_id, (i) =>
+      i === 'es'
+        ? { titulo: 'Falta fondo para pagar', cuerpo: detalle.es, canal: 'dinero' }
+        : { titulo: 'Not enough float to pay', cuerpo: detalle.en, canal: 'dinero' },
+    ).catch((e: unknown) => console.error('caja: aviso de falta de fondo al Gerente', e));
+  return true;
+}
 
 /** El máximo de una anotación en bolívares (céntimos): diez mil millones de bolívares. */
 export const ANOTACION_BS_MAXIMA = 1_000_000_000_000;
@@ -249,7 +307,7 @@ export async function comprobanteBsUsado(db: D1Database, agenteId: string, compr
 }
 
 /** Céntimos de bolívar en palabras de dinero: «Bs 40.500,00». */
-const bsTexto = (c: number) =>
+export const bsTexto = (c: number) =>
   `Bs ${(c / 100).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /**

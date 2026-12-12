@@ -947,6 +947,15 @@ export async function enviarSoloTrasSubir(
     await despuesDeEnviarIdentidad(env, db, u, await estadoVerificacion(db, u.id)).catch(
       (err: unknown) => console.error('verificación: después del envío solo', err),
     );
+  // C-KYC-AUTO: la licencia, el seguro o el vehículo que acaban de llegar a revisión se deciden al
+  // instante con lo guardado (lo claro se aprueba; la foto mala se le pide otra vez en el momento).
+  // Apagado, solo lee su interruptor. La identidad ya pasó por su propio camino, arriba.
+  else if (r.licencia || r.seguro || r.vehiculos)
+    await (
+      await import('../robotIdentidad')
+    )
+      .correrRobotIdentidad(env, db, { soloId: u.id })
+      .catch((err: unknown) => console.error('verificación: revisión automática', err));
   return r;
 }
 

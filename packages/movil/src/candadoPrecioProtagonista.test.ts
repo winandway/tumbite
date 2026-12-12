@@ -214,7 +214,11 @@ describe('C-PRECIO-PROTAGONISTA: el monto a cobrar en Driver, tan visible como e
     expect(precio).toBeGreaterThan(0);
     expect(precio).toBeLessThan(v.indexOf('{direccion}</Text>'));
     // Con regalo: «Cobra al pasajero» (o «a quien envía») y lo de Divoox aparte, en verde.
-    expect(v).toMatch(/regaloDivoox > 0\s*\?\s*t\.cobraAlPasajero/);
+    // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada también dice «Cobra al pasajero».
+    expect(
+      /regaloDivoox > 0\s*\?\s*t\.cobraAlPasajero/.test(v) ||
+        /regaloDivoox > 0 \|\| invitada > 0\s*\?\s*t\.cobraAlPasajero/.test(v),
+    ).toBe(true);
     const textos = leer('apps/repartidor/src/viajes/textos.ts');
     for (const frase of [
       "cobraAlPasajero: 'Cobra al pasajero'",

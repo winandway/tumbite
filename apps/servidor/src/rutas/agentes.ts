@@ -59,7 +59,13 @@ import { MODOS_COMISION_SALDO, MODO_COMISION_FABRICA, bonoDeCarga } from '../sal
 import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
 import { PREFIJO_RECARGA, alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
-import { anotarFondoBs, comprobanteBsUsado } from '../fondoBsGerente';
+import {
+  ANOTACION_BS_MAXIMA,
+  anotarFondoBs,
+  avisarFondoBsBajo,
+  comprobanteBsUsado,
+  fondoBsDelGerente,
+} from '../fondoBsGerente';
 import {
   type Operador,
   type QuienOpera,
@@ -112,6 +118,7 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
+import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
@@ -734,6 +741,8 @@ agentes.get('/agent/team', async (c) => {
     esGerente,
     // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
     esOperaciones: Boolean(a.operador),
+    // C-PALANCA-KYC: sin el permiso no hay «Registrar conductor» ni «Verificación».
+    puedeKyc: puedeKyc(a),
     zona: zona
       ? {
           id: zona.id,
@@ -782,6 +791,7 @@ agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) =>
       undefined,
       403,
     );
+  exigirPalancaKyc(a);
   const res = await altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
   if (res.status === 201) {
     const r = (await res.clone().json()) as { id?: string };
@@ -801,6 +811,7 @@ agentes.get('/agent/drivers/:id/verification', async (c) => {
   const a = await exigirAgente(c);
   if (!(await gerenteActivo(base(c), a)))
     throw new ErrorDatos('Solo el Gerente de Zona ve las verificaciones.', undefined, 403);
+  exigirPalancaKyc(a);
   return c.json(await estadoVerificacion(base(c), a, c.req.param('id')));
 });
 
@@ -810,6 +821,7 @@ agentes.post('/agent/drivers/:id/verification', limiteIntentos(20, 60_000), asyn
   const db = base(c);
   if (!(await gerenteActivo(db, a)))
     throw new ErrorDatos('Solo el Gerente de Zona completa verificaciones.', undefined, 403);
+  exigirPalancaKyc(a);
   let forma: Record<string, unknown>;
   try {
     forma = (await c.req.parseBody()) as Record<string, unknown>;
@@ -1752,6 +1764,24 @@ agentes.patch('/admin/agentes/:id', async (c) => {
   return c.json({ agente: (await listarAgentes(db, id))[0] });
 });
 
+/**
+ * C-PALANCA-KYC: el superadministrador enciende o apaga «Puede verificar conductores (KYC)» de un
+ * Gerente de Zona o de uno de sus gerentes de operaciones. Con auditoría de quién lo cambió.
+ */
+agentes.put('/admin/agentes/:id/kyc', async (c) => {
+  const u = exigir(c, 'admin');
+  const { puede } = await leerCuerpo(c, z.object({ puede: z.boolean() }));
+  return c.json(await ponerKycGerente(base(c), u.id, c.req.param('id'), puede));
+});
+
+agentes.put('/admin/agentes/:id/operaciones/:operador/kyc', async (c) => {
+  const u = exigir(c, 'admin');
+  const { puede } = await leerCuerpo(c, z.object({ puede: z.boolean() }));
+  return c.json(
+    await ponerKycOperador(base(c), u.id, c.req.param('id'), c.req.param('operador'), puede),
+  );
+});
+
 /** Mandarle de nuevo el enlace para crear su contraseña (cierra el acceso con la anterior al usarlo). */
 agentes.post('/admin/agentes/:id/enlace', async (c) => {
   const u = exigir(c, 'admin');
@@ -1926,6 +1956,43 @@ agentes.get('/admin/agentes/:id/captura/:archivo', async (c) => {
 agentes.get('/admin/agentes/caja/alertas', async (c) => {
   exigir(c, 'admin');
   return c.json({ alertas: await alertasDeCaja(base(c)) });
+});
+
+/**
+ * C-CAJA-SIN-NEGATIVO (9 dic 2026): «Avisarme cuando el fondo baje de», en bolívares (céntimos). null
+ * vuelve al umbral en dólares a la tasa del día. El aviso llega a la campana del equipo.
+ */
+agentes.put('/admin/agentes/:id/aviso-fondo-bs', async (c) => {
+  const u = exigir(c, 'admin');
+  const { bolivares } = await leerCuerpo(
+    c,
+    z.object({ bolivares: z.number().int().min(0).max(ANOTACION_BS_MAXIMA).nullable() }),
+  );
+  const db = base(c);
+  const id = c.req.param('id');
+  const antes = await db
+    .prepare('SELECT aviso_fondo_bs FROM agentes WHERE id = ?')
+    .bind(id)
+    .first<{ aviso_fondo_bs: number | null }>();
+  if (!antes) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  await db.batch([
+    db.prepare('UPDATE agentes SET aviso_fondo_bs = ? WHERE id = ?').bind(bolivares, id),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        u.id,
+        'agente.aviso_fondo_bs',
+        `agente:${id}`,
+        JSON.stringify(antes),
+        JSON.stringify({ aviso_fondo_bs: bolivares }),
+      ),
+  ]);
+  await avisarFondoBsBajo(db, id).catch((e: unknown) =>
+    console.error('caja: aviso de fondo bajo en bolívares', e),
+  );
+  return c.json({ fondoBs: await fondoBsDelGerente(db, id) });
 });
 
 agentes.get('/admin/agentes/:id/caja', async (c) => {
@@ -2202,6 +2269,9 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         .default(null),
       // C-SALDO-PREPAGO-GERENTE: cómo cobra su comisión el Gerente con saldo prepago.
       comisionSaldo: z.enum(MODOS_COMISION_SALDO).default(MODO_COMISION_FABRICA),
+      // C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro. null = como
+      // paga_en; sin el campo, queda como estaba.
+      efectivoEn: z.enum(['USD', 'VES']).nullable().optional(),
     }),
   );
   const db = base(c);
@@ -2211,13 +2281,16 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
     throw new ErrorDatos('Solo las ciudades de Venezuela pagan en bolívares.', 'pagaEn', 422);
   if (d.pagaEn === 'USD' && d.minimo % 100 !== 0)
     throw new ErrorDatos('En dólares el mínimo tiene que ser un número entero.', 'minimo', 422);
+  if (d.efectivoEn === 'VES' && antes.pais !== 'VE')
+    throw new ErrorDatos('Solo las ciudades de Venezuela pagan en bolívares.', 'efectivoEn', 422);
   await db.batch([
     db
       .prepare(
-        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo, efectivo_en) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
          ON CONFLICT(zona_id) DO UPDATE SET activo = excluded.activo, paga_en = excluded.paga_en, minimo = excluded.minimo,
            tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
-           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde, comision_saldo = excluded.comision_saldo`,
+           comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde, comision_saldo = excluded.comision_saldo,
+           efectivo_en = CASE WHEN ?11 = 1 THEN excluded.efectivo_en ELSE agentes_ciudad.efectivo_en END`,
       )
       .bind(
         zona,
@@ -2229,6 +2302,8 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         d.comisionBp,
         d.dobleFirmaDesde,
         d.comisionSaldo,
+        d.efectivoEn ?? null,
+        d.efectivoEn === undefined ? 0 : 1,
       ),
     db
       .prepare(
