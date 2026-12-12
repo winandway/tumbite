@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ETIQUETA, CONFLICTO, ROJO, SOLO, despues, destinoPermitido, elegir } from './cola.mjs';
+import {
+  A_MANO,
+  ETIQUETA,
+  CONFLICTO,
+  ROJO,
+  SOLO,
+  despues,
+  destinoPermitido,
+  elegir,
+  tocaFlujos,
+} from './cola.mjs';
 import { veredicto } from './listo.mjs';
 import { corridaDe } from './nube.mjs';
 import { empujes, pasos, plan } from './prepush-ligero.mjs';
@@ -210,6 +220,28 @@ describe('C-VERIFY-HISTORIA-LIGERA y vista previa selectiva', () => {
   });
 });
 
+describe('C-SECRETOS-EN-LO-QUE-SUBE: el verify pedido por la cola revisa secretos sin recorrer la historia', () => {
+  const compuerta = leer('.github/workflows/compuerta.yml');
+  const secretos = compuerta.slice(
+    compuerta.indexOf('\n  secretos:'),
+    compuerta.indexOf('\n  pruebas:'),
+  );
+
+  it('con un empuje sigue la acción de siempre; pedido a mano, gitleaks sobre lo que trae frente a main', () => {
+    expect(secretos).toContain("if: ${{ github.event_name != 'workflow_dispatch' }}");
+    expect(secretos).toContain('uses: gitleaks/gitleaks-action@');
+    expect(secretos).toContain("if: ${{ github.event_name == 'workflow_dispatch' }}");
+    expect(secretos).toContain('--log-opts="origin/main..${{ github.sha }}"');
+  });
+
+  it('el gitleaks que se baja va fijado por versión y por suma, y el paso no se puede saltar', () => {
+    expect(secretos).toMatch(/GITLEAKS_SHA256: [0-9a-f]{64}/);
+    expect(secretos).toContain('sha256sum -c -');
+    expect(secretos).not.toContain('continue-on-error');
+    expect(secretos).not.toContain('|| true');
+  });
+});
+
 describe('C-MAIN-SOLO-VERDE: «verify-listo» y la protección de main', () => {
   const todo = {
     previo: 'success',
@@ -371,6 +403,21 @@ describe('C-COLA-DE-INTEGRACION: las ramas entran solas a main, y solo en verde'
     expect(destinoPermitido('cola-ensayo/main', undefined)).toBe(true);
     expect(destinoPermitido('yapanel-build', 'si')).toBe(false);
     expect(destinoPermitido('fase-algo', 'si')).toBe(false);
+  });
+
+  it('una rama que cambia los flujos de GitHub no entra al tren: sale «a mano» y no vuelve sola', () => {
+    expect(tocaFlujos(['.github/workflows/verify.yml', 'docs/a.md'])).toBe(true);
+    expect(tocaFlujos(['scripts/verify/cola.mjs', '.github/reglas/main-solo-verde.json'])).toBe(
+      false,
+    );
+    expect(tocaFlujos([])).toBe(false);
+    const prs = [
+      { numero: 1, rama: 'a', sha: 'a1', etiquetas: [ETIQUETA, A_MANO] },
+      { numero: 2, rama: 'b', sha: 'b1', etiquetas: [ETIQUETA] },
+    ];
+    expect(elegir(prs, () => true).tren.map((p) => p.numero)).toEqual([2]);
+    const guion = leer('scripts/verify/cola.mjs');
+    expect(guion).toMatch(/if \(tocaFlujos\(cambia\)\) \{\s*aMano\.push\(p\);\s*continue;/);
   });
 
   it('la cola nunca fuerza un empuje, verifica la candidata con el verify de siempre y no se salta nada', () => {

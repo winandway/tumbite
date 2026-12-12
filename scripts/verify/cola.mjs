@@ -29,7 +29,17 @@ export const ETIQUETA = 'cola';
 export const SOLO = 'cola-solo';
 export const ROJO = 'cola-rojo';
 export const CONFLICTO = 'cola-conflicto';
+export const A_MANO = 'cola-a-mano';
 export const MAXIMO_POR_TREN = 8;
+
+/**
+ * ¿Esa rama cambia los flujos de GitHub? La cola empuja con el permiso propio de Actions, y GitHub
+ * no deja que ese permiso cree ni cambie archivos de .github/workflows: esas ramas las integra trenes
+ * a mano (con su verify en verde igual). Pura: recibe la lista de archivos que la rama cambia.
+ */
+export function tocaFlujos(archivos) {
+  return (archivos ?? []).some((a) => /^\.github\/workflows\//.test(a));
+}
 
 /** ¿A ese destino puede empujar la cola? main solo con el permiso de Gerencia; lo demás, solo ensayos. */
 export function destinoPermitido(destino, colaAMain) {
@@ -52,6 +62,7 @@ export function elegir(prs, verde) {
         p.etiquetas.includes(ETIQUETA) &&
         !p.etiquetas.includes(ROJO) &&
         !p.etiquetas.includes(CONFLICTO) &&
+        !p.etiquetas.includes(A_MANO) &&
         verde(p.sha),
     )
     .sort((a, b) => a.numero - b.numero);
@@ -140,6 +151,7 @@ function etiquetasListas() {
     [SOLO, 'FBCA04', 'Su tren salió en rojo: vuelve a pasar sola'],
     [ROJO, 'B60205', 'Salió de la cola: su verify contra main está en rojo'],
     [CONFLICTO, 'D93F0B', 'Salió de la cola: choca con main o con otra rama del tren'],
+    [A_MANO, '5319E7', 'Cambia los flujos de GitHub: la integra trenes a mano'],
   ])
     intento('gh', ['label', 'create', nombre, '--color', color, '--description', texto, '--force']);
 }
@@ -154,7 +166,7 @@ function aplicar(acciones) {
   }
 }
 
-/** Arma la candidata sobre el destino. Devuelve { sha, dentro, fuera }. */
+/** Arma la candidata sobre el destino. Devuelve { sha, dentro, fuera, aMano }. */
 function armar(destino, tren) {
   sh('git', ['fetch', '-q', 'origin', destino, ...tren.map((p) => p.rama)]);
   sh('git', ['checkout', '-q', '--detach', `origin/${destino}`]);
@@ -162,7 +174,13 @@ function armar(destino, tren) {
   sh('git', ['config', 'user.email', 'cola-de-integracion@users.noreply.github.com']);
   const dentro = [];
   const fuera = [];
+  const aMano = [];
   for (const p of tren) {
+    const cambia = sh('git', ['diff', '--name-only', `origin/${destino}...${p.sha}`]).split('\n');
+    if (tocaFlujos(cambia)) {
+      aMano.push(p);
+      continue;
+    }
     // La versión que se verificó, no la punta de la rama (pudo moverse después).
     const r = intento('git', ['merge', '--no-edit', '-m', `cola: ${p.rama} (#${p.numero})`, p.sha]);
     if (r.status === 0) dentro.push(p);
@@ -171,7 +189,7 @@ function armar(destino, tren) {
       fuera.push(p);
     }
   }
-  return { sha: sh('git', ['rev-parse', 'HEAD']), dentro, fuera };
+  return { sha: sh('git', ['rev-parse', 'HEAD']), dentro, fuera, aMano };
 }
 
 async function verificarCandidata(rama, sha) {
@@ -206,7 +224,16 @@ async function tren() {
     );
     return 0;
   }
-  const { sha, dentro, fuera } = armar(destino, elegidos);
+  const { sha, dentro, fuera, aMano } = armar(destino, elegidos);
+  aplicar(
+    aMano.map((p) => ({
+      numero: p.numero,
+      poner: [A_MANO],
+      quitar: [ETIQUETA, SOLO],
+      aviso:
+        'Esta rama cambia los flujos de GitHub (.github/workflows) y la cola no puede empujarlos con su permiso. La integra trenes a mano, con su verify en verde igual.',
+    })),
+  );
   aplicar(
     fuera.map((p) => ({
       numero: p.numero,
@@ -248,7 +275,7 @@ async function tren() {
     aplicar(despues({ verde: false, tren: dentro, destino, sha, enlace: resultado.enlace }));
   }
   // Si queda gente esperando, otra vuelta (solo si esta avanzó en algo: nunca un bucle en seco).
-  const avanzo = integrado || !resultado.verde || fuera.length > 0;
+  const avanzo = integrado || !resultado.verde || fuera.length > 0 || aMano.length > 0;
   if (avanzo && elegir(prsDe(destino), verde).tren.length > 0)
     intento('gh', [
       'workflow',
@@ -312,7 +339,7 @@ function pedir(ramaDada, destino = 'main') {
     '--add-label',
     ETIQUETA,
     '--remove-label',
-    `${ROJO},${CONFLICTO}`,
+    `${ROJO},${CONFLICTO},${A_MANO}`,
   ]);
   // La cola también se despierta sola cada vez que termina un verify; esto solo la adelanta.
   intento('gh', ['workflow', 'run', 'cola.yml', '-f', `destino=${destino}`]);

@@ -37,6 +37,8 @@ cd /Users/windocellc/Divoox && node scripts/verify/cola.mjs estado
 
 ## Qué pasa si algo sale mal en la cola
 
+- **Cambia los flujos de GitHub** (`.github/workflows`) → sale con la etiqueta `cola-a-mano`: la cola no
+  puede empujar esos archivos con su permiso; la integra trenes a mano, con su verify en verde igual.
 - **Choca con main o con otra rama del tren** → sale con la etiqueta `cola-conflicto` y un aviso en su
   PR. Se pone al día con main en su rama y vuelve a pedir.
 - **El tren combinado sale en rojo** → se deshace y cada rama vuelve a pasar sola (`cola-solo`), para

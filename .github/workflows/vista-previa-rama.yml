@@ -34,7 +34,9 @@ jobs:
     outputs:
       ligero: ${{ steps.p.outputs.ligero }}
     steps:
+      # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
       - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/verify }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - id: p

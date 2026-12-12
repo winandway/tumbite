@@ -31,7 +31,9 @@ jobs:
       ya: ${{ steps.p.outputs.ya }}
       ligero: ${{ steps.p.outputs.ligero }}
     steps:
+      # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
       - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/verify }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - id: p
@@ -129,12 +131,16 @@ jobs:
   # C-MAIN-SOLO-VERDE: el ÚNICO resultado que exige la protección de main. Verde solo si todo lo que
   # tenía que correr corrió y pasó (o este commit ya tenía su verify completo en verde). Un trabajo
   # saltado sin motivo, cancelado o en rojo lo deja en rojo.
+  # SIEMPRE corre, también en una corrida cancelada: GitHub cuenta un trabajo saltado como bueno para
+  # la protección de main, así que el veredicto nunca puede quedar saltado.
   verify-listo:
     needs: [previo, compuerta, candado-visual, recorrido]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
+      # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
       - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/verify }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - env:
