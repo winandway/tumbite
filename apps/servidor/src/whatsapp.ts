@@ -494,3 +494,20 @@ export async function enviarTextoWhatsapp(
     return { ok: false, motivo: String(e).slice(0, 200) };
   }
 }
+
+/**
+ * C-CODIGOS-AVISO (12 dic 2026): pieza del canario. En rojo si Meta rechazó algún mensaje por el pago
+ * de la cuenta (error 131042, «Business eligibility payment issue») en las últimas 2 horas. El 12 dic
+ * pasó siete horas así sin que nadie se enterara. Lee por el índice sms_enviados_dia.
+ */
+export const ERROR_META_PAGO = '131042';
+export async function saludPagoWhatsapp(db: D1Database): Promise<'ok' | 'error'> {
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM sms_enviados WHERE creado_en >= datetime('now', '-2 hours')
+          AND proveedor IN ('whatsapp_meta', 'whatsapp_twilio') AND entrega_error LIKE ?1 LIMIT 1`,
+    )
+    .bind(`${ERROR_META_PAGO}%`)
+    .first<{ si: number }>();
+  return f ? 'error' : 'ok';
+}

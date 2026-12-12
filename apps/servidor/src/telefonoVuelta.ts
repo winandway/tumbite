@@ -59,8 +59,19 @@ export const MAX_ENVIOS_DIA = 5;
 export const MAX_POR_NUMERO_DIA = 5;
 /** C-TELEFONO-TOPES: desde la misma red (IP), en 24 horas. */
 export const MAX_POR_IP_DIA = 10;
-/** C-TELEFONO-TOPES: todos los códigos del día, de todos los países. Se cambia con TELEFONO_CODIGO_TOPE_DIA. */
-export const TOPE_CODIGOS_DIA = 300;
+/**
+ * C-TELEFONO-TOPES y C-CODIGOS-TOPE-CRECE (12 dic 2026): el piso de códigos en 24 horas, de todos los
+ * países. Se cambia con TELEFONO_CODIGO_TOPE_DIA. El tope real crece con las cuentas nuevas del día
+ * (CODIGOS_POR_CUENTA_NUEVA por cada una): una campaña que trae gente no deja a nadie sin código. Lo que
+ * frena el gasto es el presupuesto en dólares de cada canal y los topes por cuenta, número y red.
+ */
+export const TOPE_CODIGOS_DIA = 1000;
+/** C-CODIGOS-TOPE-CRECE: códigos que se reservan por cada cuenta nueva de las últimas 24 horas. */
+export const CODIGOS_POR_CUENTA_NUEVA = 2;
+/** C-CODIGOS-COLA: minutos que una cuenta nueva espera su código en cola antes de que la puerta se abra. */
+export const MINUTOS_COLA_CODIGO = 30;
+/** C-CODIGOS-COLA: códigos en cola que manda el reloj por vuelta. */
+export const COLA_POR_VUELTA = 20;
 /** Segundos de espera antes del envío número n+1 de una cuenta (el primero sale enseguida). */
 export const ESPERAS_REENVIO_S = [0, 60, 120, 300, 900] as const;
 /** C-SMS-GASTO: lo que cuesta un SMS por Twilio o LabsMobile para el presupuesto (Gerencia: 0,09 a 0,23). */
@@ -80,6 +91,12 @@ export const PRESUPUESTO_SMS_DIA_USD = 15;
 export const CLAVE_PAISES = 'telefono_codigo_paises';
 
 export type CanalCodigo = 'whatsapp' | 'sms';
+
+/** C-CODIGOS-COLA: lo que ve la persona cuando el tope del día está lleno. */
+export const TEXTO_CODIGO_EN_COLA = {
+  es: 'Te enviamos tu código en unos minutos por WhatsApp o SMS. Puedes esperar aquí.',
+  en: "We'll send your code in a few minutes by WhatsApp or text. You can wait here.",
+} as const;
 export type MotivoTelefono = 'registro' | 'vuelta' | 'sugerido';
 export type PuertaTelefono = {
   motivo: MotivoTelefono;
@@ -93,6 +110,7 @@ const enteroDe = (v: string | undefined, porDefecto: number, max: number) => {
   const n = Number(v);
   return v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 && n <= max ? n : porDefecto;
 };
+/** El piso del tope (sin mirar las cuentas nuevas). */
 export const topeCodigosDia = (env: Env) =>
   enteroDe(env.TELEFONO_CODIGO_TOPE_DIA, TOPE_CODIGOS_DIA, 100_000);
 export const presupuestoSmsDia = (env: Env) =>
@@ -165,8 +183,32 @@ export async function gastoHoy(db: D1Database): Promise<GastoDelDia> {
   return g;
 }
 
+/**
+ * C-CODIGOS-TOPE-CRECE: el tope de hoy = el piso, o CODIGOS_POR_CUENTA_NUEVA por cada cuenta nueva de
+ * cliente o conductor de las últimas 24 horas si eso es más. Las cuentas se cuentan solo cuando los
+ * códigos ya pasaron el piso (por el índice usuarios_rol_creado): de ordinario no cuesta ninguna lectura.
+ */
+export async function topeCodigosHoy(env: Env, db: D1Database, usados?: number): Promise<number> {
+  const piso = topeCodigosDia(env);
+  const n = usados ?? (await codigosDeHoy(db));
+  if (n < piso) return piso;
+  const f = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor') AND creado_en >= datetime('now', '-1 day')",
+    )
+    .first<{ n: number }>();
+  return Math.max(piso, Number(f?.n ?? 0) * CODIGOS_POR_CUENTA_NUEVA);
+}
+
+/** C-CODIGOS-TOPE-CRECE: códigos de las últimas 24 horas y el tope de hoy. */
+export async function cupoCodigos(env: Env, db: D1Database) {
+  const usados = await codigosDeHoy(db);
+  const tope = await topeCodigosHoy(env, db, usados);
+  return { usados, tope, lleno: usados >= tope };
+}
+
 /** Códigos que salieron en las últimas 24 horas. */
-async function codigosDeHoy(db: D1Database): Promise<number> {
+export async function codigosDeHoy(db: D1Database): Promise<number> {
   const f = await db
     .prepare(
       "SELECT COUNT(*) AS n FROM envios_codigo_telefono WHERE creado_en >= datetime('now', '-1 day')",
@@ -235,13 +277,23 @@ export async function canalesPara(
   return canales;
 }
 
-/** ¿Se le puede pedir HOY el código a este número? País encendido, algún canal que sale y tope. */
-export async function codigoPosiblePara(env: Env, db: D1Database, para: string): Promise<boolean> {
+/**
+ * ¿Se le puede pedir HOY el código a este número? País encendido, algún canal que sale y tope.
+ * C-CODIGOS-COLA: `enCola` (la cuenta nueva que espera su código desde hace menos de
+ * MINUTOS_COLA_CODIGO): con el tope lleno la puerta sigue pidiéndolo, porque el reloj se lo manda en
+ * cuanto haya cupo. Pasado ese rato sin cupo, la puerta se abre: nadie queda trancado.
+ */
+export async function codigoPosiblePara(
+  env: Env,
+  db: D1Database,
+  para: string,
+  enCola = false,
+): Promise<boolean> {
   const pais = paisDeE164(para);
   if (!pais || (await paisesApagados(db)).has(pais)) return false;
   try {
     if (!(await canalesPara(env, db, para)).length) return false;
-    if ((await codigosDeHoy(db)) >= topeCodigosDia(env)) return false;
+    if (!enCola && (await cupoCodigos(env, db)).lleno) return false;
   } catch (e) {
     // Si no se puede contar, no se exige: nadie queda trancado por una lectura fallida.
     console.error('telefono: no se pudo contar el gasto del día', String(e));
@@ -258,6 +310,7 @@ type FilaCuenta = {
   verificado: string | null;
   vuelve: number;
   sin_canal: number | null;
+  en_cola: number | null;
 };
 
 /** La puerta del celular de esta cuenta: qué toca (registro, vuelta o sugerencia) o null si nada. */
@@ -285,7 +338,8 @@ export async function puertaTelefono(
            AND (u.telefono_verificado_en IS NULL
                 OR u.telefono_verificado_en < datetime('now', '-${DIAS_SIN_CONECTAR} days'))) AS vuelve,
          (SELECT k.sin_canal_en > datetime('now', '-1 day') FROM codigos_telefono k
-           WHERE k.usuario_id = u.id) AS sin_canal
+           WHERE k.usuario_id = u.id) AS sin_canal,
+         (u.telefono_exigido_en > datetime('now', '-${MINUTOS_COLA_CODIGO} minutes')) AS en_cola
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
         WHERE u.id = ?`,
     )
@@ -303,7 +357,7 @@ export async function puertaTelefono(
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva que todavía no lo confirmó.
   if (f.exigido && !f.verificado) {
     if (!para) return { motivo: 'registro', ultimos: null, obligatorio: true };
-    return (await codigoPosiblePara(env, db, para))
+    return (await codigoPosiblePara(env, db, para, Number(f.en_cola) === 1))
       ? { motivo: 'registro', ultimos: para.slice(-4), obligatorio: true }
       : null;
   }
@@ -453,7 +507,15 @@ export async function mandarCodigo(
       'telefono',
       429,
     );
-  // 4. Presupuesto y tope del día (codigoPosiblePara ya los miró en la puerta).
+  // 4. C-CODIGOS-COLA: con el tope del día lleno, la cuenta queda en la cola del reloj (la cuenta nueva
+  // sin código) y la persona ve que el código va en camino, no un error.
+  if (proposito === 'confirmar' && (await cupoCodigos(env, db)).lleno)
+    throw new ErrorDatos(
+      idioma === 'en' ? TEXTO_CODIGO_EN_COLA.en : TEXTO_CODIGO_EN_COLA.es,
+      'telefono',
+      429,
+    );
+  // Presupuesto (codigoPosiblePara ya lo miró en la puerta).
   // C-TELEFONO-TOPES: el cupo se RESERVA en una sola escritura que vuelve a mirar los cuatro topes; dos
   // peticiones a la vez no pasan las dos (la base hace una escritura detrás de otra).
   const envioId = nuevoId();
@@ -789,4 +851,47 @@ export async function frenarSinCelularConfirmado(env: Env, db: D1Database, usuar
       'telefono',
       409,
     );
+}
+
+/**
+ * C-CODIGOS-COLA (12 dic 2026) — todos los países. Cada minuto, el reloj manda el código a las cuentas
+ * nuevas de las últimas 24 horas que deben confirmar su celular y nunca recibieron uno (la tabla
+ * codigos_telefono no tiene su fila), en orden de llegada y mientras haya cupo. Así nadie que se
+ * registró con el tope lleno se queda sin código. Lee por el índice usuarios_rol_creado y por la llave
+ * de codigos_telefono; no escribe si no hay a quién mandar.
+ */
+export async function codigosEnCola(env: Env, db: D1Database): Promise<number> {
+  if (!algunSmsEncendido(env)) return 0;
+  const { results } = await db
+    .prepare(
+      `SELECT u.id, u.idioma FROM usuarios u
+        WHERE u.rol IN ('cliente', 'repartidor') AND u.creado_en >= datetime('now', '-1 day')
+          AND u.activo = 1 AND u.telefono_exigido_en IS NOT NULL AND u.telefono_verificado_en IS NULL
+          AND u.telefono IS NOT NULL AND u.telefono != '' AND COALESCE(u.es_prueba, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM codigos_telefono k WHERE k.usuario_id = u.id)
+        ORDER BY u.creado_en LIMIT ?`,
+    )
+    .bind(COLA_POR_VUELTA)
+    .all<{ id: string; idioma: string | null }>();
+  let n = 0;
+  for (const f of results) {
+    if ((await cupoCodigos(env, db)).lleno) break;
+    try {
+      await mandarCodigo(env, db, f.id, f.idioma === 'en' ? 'en' : 'es', null);
+      n++;
+    } catch (e) {
+      // Una cuenta que no puede recibirlo (número de otra cuenta, sin canal) no frena a las demás.
+      console.error('telefono: código en cola no salió', f.id, String(e));
+    }
+  }
+  return n;
+}
+
+/**
+ * C-CODIGOS-AVISO (12 dic 2026): pieza del canario. En rojo al 80 % del tope de códigos de hoy (el
+ * canario avisa al equipo por correo y SMS una sola vez por cambio).
+ */
+export async function saludCupoCodigos(env: Env, db: D1Database): Promise<'ok' | 'error'> {
+  const { usados, tope } = await cupoCodigos(env, db);
+  return usados >= tope * 0.8 ? 'error' : 'ok';
 }

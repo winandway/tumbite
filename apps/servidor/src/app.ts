@@ -213,7 +213,8 @@ import { rutasAvisosWeb, saludAvisosWeb } from './avisosWeb';
 import { saludTasaBcv } from './rutas/tasasReferencia';
 import { smsConfigurado, ultimoErrorSms } from './sms';
 import { saludSmsMasivo } from './smsMasivo';
-import { saludCodigo } from './telefonoVuelta';
+import { saludCodigo, saludCupoCodigos } from './telefonoVuelta';
+import { saludPagoWhatsapp } from './whatsapp';
 import { whatsappAviso } from './rutas/whatsappAviso';
 import { saludWhatsappFalta } from './whatsappFalta';
 import { saludWhatsappEntrante } from './whatsappEntrante';
@@ -558,6 +559,19 @@ app.get('/datos/salud', async (c) => {
   });
   piezas.smsGasto = codigo.smsGasto;
   piezas.whatsapp = codigo.whatsapp;
+  // C-CODIGOS-AVISO: rojo al 80 % del tope de códigos de hoy y si Meta rechaza mensajes por el pago.
+  // El canario avisa al equipo por correo y SMS al cambiar a rojo.
+  const dbCodigos = c.env.DB;
+  if (dbCodigos) {
+    piezas.codigosCupo = await saludCupoCodigos(c.env, dbCodigos).catch((e: unknown) => {
+      console.error('salud: cupo de códigos', e);
+      return 'error' as const;
+    });
+    piezas.whatsappPago = await saludPagoWhatsapp(dbCodigos).catch((e: unknown) => {
+      console.error('salud: pago de whatsapp', e);
+      return 'error' as const;
+    });
+  }
   // C-WHATSAPP-FALTA: el mensaje «te falta» del vigilante (pendiente sin credenciales o sin plantilla
   // aprobada; amarillo desde el 80 % del presupuesto del día). Sin credenciales no lee la base.
   // C-WHATSAPP-ENTRANTE: sin el secreto de la huella, amarillo (solo rige el tope general). No lee la base.

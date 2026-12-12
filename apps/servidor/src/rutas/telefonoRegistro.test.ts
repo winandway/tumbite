@@ -6,6 +6,9 @@ import {
   ESPERAS_REENVIO_S,
   MAX_POR_IP_DIA,
   MAX_POR_NUMERO_DIA,
+  TEXTO_CODIGO_EN_COLA,
+  TOPE_CODIGOS_DIA,
+  codigosEnCola,
   textoCodigo,
 } from '../telefonoVuelta';
 
@@ -311,16 +314,13 @@ describe('C-TELEFONO-TOPES · ningún robot convierte el código en una factura'
     expect(sms).toHaveLength(0);
   });
 
-  it('el tope del día y el presupuesto agotado abren la puerta (nadie queda trancado) y el canario lo dice', async () => {
+  it('el presupuesto agotado abre la puerta (nadie queda trancado) y el canario lo dice', async () => {
     espiarSms();
-    const m = mundo({ ...TWILIO, TELEFONO_CODIGO_TOPE_DIA: '1', SMS_PRESUPUESTO_DIA_USD: '1' });
+    const m = mundo({ ...TWILIO, SMS_PRESUPUESTO_DIA_USD: '1' });
     const cli = await registrar(m, 'cliente', '+13055558888');
     expect((await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token)).estado).toBe(
       200,
     );
-    expect(
-      (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta,
-    ).toBeNull();
     // 23 SMS cobrados a 0,045 pasan de 1 dólar.
     for (let i = 0; i < 23; i++)
       await m.DB.prepare(
@@ -328,6 +328,9 @@ describe('C-TELEFONO-TOPES · ningún robot convierte el código en una factura'
       )
         .bind(`s${i}`, cli.id)
         .run();
+    expect(
+      (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta,
+    ).toBeNull();
     const salud = await m.llamar('GET', '/datos/salud');
     expect(salud.datos.piezas?.smsGasto ?? salud.datos.smsGasto).toBe('tope');
   });
@@ -498,5 +501,90 @@ describe('C-SMS-VENEZUELA-TEXTOS · el texto del código', () => {
       expect(t).not.toMatch(/[^\x20-\x7e]/);
       expect(textoParaSmsVenezuela(t)).toEqual({ texto: t });
     }
+  });
+});
+
+/** Llena el cupo del día con códigos de otras cuentas (cada uno a otro número y otra red). */
+async function llenarCupo(m: Mundo, n: number, desde = 0) {
+  for (let i = desde; i < desde + n; i++)
+    await m.DB.prepare(
+      "INSERT INTO envios_codigo_telefono (id, usuario_id, telefono, ip, canal) VALUES (?, 'otra', ?, ?, 'sms')",
+    )
+      .bind(`lleno${i}`, `+1305540${String(i).padStart(4, '0')}`, `10.40.${i % 250}.${i % 7}`)
+      .run();
+}
+
+describe('C-CODIGOS-TOPE-CRECE y C-CODIGOS-COLA · el tope de códigos no deja a nadie sin su código', () => {
+  it('el piso de fábrica es 1.000 códigos en 24 horas', () => {
+    expect(TOPE_CODIGOS_DIA).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('el tope crece con las cuentas nuevas del día: con el piso ya usado, la cuenta nueva recibe su código', async () => {
+    const sms = espiarSms();
+    const m = mundo({ ...TWILIO, TELEFONO_CODIGO_TOPE_DIA: '3' });
+    await llenarCupo(m, 3);
+    // Tres cuentas nuevas: el tope pasa a 2 × 4 = 8 con la que se registra ahora.
+    for (const tel of ['+13055551201', '+13055551202', '+13055551203'])
+      await registrar(m, 'cliente', tel, false);
+    const cli = await registrar(m, 'cliente', '+13055551204');
+    const r = await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
+    expect(r.estado).toBe(200);
+    expect(sms.map((x) => x.para)).toContain('+13055551204');
+  });
+
+  it('con el tope lleno, la cuenta nueva ve «te enviamos tu código en unos minutos» y el reloj se lo manda al haber cupo', async () => {
+    const sms = espiarSms();
+    const m = mundo({ ...TWILIO, TELEFONO_CODIGO_TOPE_DIA: '2' });
+    await llenarCupo(m, 10);
+    const cli = await registrar(m, 'cliente', '+13055551301');
+    const puerta = (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos
+      .puerta;
+    expect(puerta).toMatchObject({ motivo: 'registro', obligatorio: true });
+    const r = await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
+    expect(r.estado).toBe(429);
+    expect(r.datos.error).toBe(TEXTO_CODIGO_EN_COLA.es);
+    expect(sms).toHaveLength(0);
+    // Sin cupo, el reloj no manda nada.
+    expect(await codigosEnCola(m.extra as never, m.DB)).toBe(0);
+    // Se libera el cupo: el reloj le manda su código, una sola vez.
+    await m.DB.prepare("DELETE FROM envios_codigo_telefono WHERE usuario_id = 'otra'").run();
+    expect(await codigosEnCola(m.extra as never, m.DB)).toBe(1);
+    expect(sms.map((x) => x.para)).toEqual(['+13055551301']);
+    expect(await codigosEnCola(m.extra as never, m.DB)).toBe(0);
+  });
+
+  it('si pasa media hora sin cupo, la puerta se abre: nadie queda trancado', async () => {
+    espiarSms();
+    const m = mundo({ ...TWILIO, TELEFONO_CODIGO_TOPE_DIA: '2' });
+    await llenarCupo(m, 10);
+    const cli = await registrar(m, 'cliente', '+13055551401');
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono_exigido_en = datetime('now', '-31 minutes') WHERE id = ?",
+    )
+      .bind(cli.id)
+      .run();
+    expect(
+      (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta,
+    ).toBeNull();
+  });
+
+  it('el canario se pone en rojo al 80 % del tope y cuando Meta rechaza mensajes por el pago', async () => {
+    const m = mundo({ ...TWILIO, TELEFONO_CODIGO_TOPE_DIA: '10' });
+    const pieza = async (p: string) => {
+      const s = await m.llamar('GET', '/datos/salud');
+      return s.datos.piezas?.[p];
+    };
+    await llenarCupo(m, 7);
+    expect(await pieza('codigosCupo')).toBe('ok');
+    await llenarCupo(m, 1, 7);
+    expect(await pieza('codigosCupo')).toBe('error');
+    expect(await pieza('whatsappPago')).toBe('ok');
+    const cli = await registrar(m, 'cliente', '+13055551501', false);
+    await m.DB.prepare(
+      "INSERT INTO sms_enviados (id, usuario_id, tipo, estado, proveedor, entrega, entrega_error) VALUES ('w1', ?, 'codigo_telefono', 'enviado', 'whatsapp_meta', 'failed', '131042 Business eligibility payment issue')",
+    )
+      .bind(cli.id)
+      .run();
+    expect(await pieza('whatsappPago')).toBe('error');
   });
 });
