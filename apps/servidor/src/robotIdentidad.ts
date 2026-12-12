@@ -1,4 +1,3 @@
-import { VERSION_AVISO_IA } from './avisoIaVersion';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import {
@@ -210,12 +209,12 @@ async function marcados(db: D1Database, ids: string[]): Promise<Set<string>> {
                -- C-CORREGIR-AL-ROBOT: a quien el equipo le quitó una aprobación, lo mira una persona.
                OR EXISTS (SELECT 1 FROM auditoria_admin aa
                            WHERE aa.objeto = 'usuario:' || u.id AND aa.accion = '${ACCION_CORRIGE_ROBOT}')
-               -- C-AVISO-IA-ROBOT: solo con el permiso dado con el aviso de HOY, que dice que una
-               -- revisión automática puede aprobar sin una persona.
-               OR NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia p
-                               WHERE p.conductor_id = u.id AND p.acepto = 1 AND p.texto_version LIKE ?))`,
+               -- C-LECTURA-SIN-CASILLA (12 dic 2026): la casilla ya no frena. Solo queda fuera quien
+               -- eligió en la app «revisión solo por una persona»: a esa persona la mira una persona.
+               OR EXISTS (SELECT 1 FROM verificacion_permiso_ia p
+                           WHERE p.conductor_id = u.id AND p.acepto = 0))`,
     )
-    .bind(...ids, `${VERSION_AVISO_IA}/%`)
+    .bind(...ids)
     .all<{ id: string }>();
   return new Set(results.map((r) => r.id));
 }

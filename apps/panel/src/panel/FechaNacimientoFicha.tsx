@@ -29,6 +29,10 @@ const T = {
     confirmada: 'confirmada al aprobar la identidad',
     escribir: 'Escribir la fecha',
     usar: 'Usar esta fecha',
+    // C-LECTURA-SIN-CASILLA: la fecha guardada no es la que se leyó en su documento.
+    noCoincide: (f: string, n: number | null) =>
+      `No coincide con su documento: ahí se leyó ${f}${n == null ? '' : ` (${n} % de confianza)`}. Compara con la foto.`,
+    corregir: 'Usar la fecha leída',
     fecha: 'Fecha de nacimiento',
     motivo: 'Motivo (queda en el registro)',
     motivoEjemplo: 'De dónde sale la fecha',
@@ -47,6 +51,9 @@ const T = {
     confirmada: 'confirmed when the identity was approved',
     escribir: 'Enter the date',
     usar: 'Use this date',
+    noCoincide: (f: string, n: number | null) =>
+      `Doesn’t match their ID: it reads ${f}${n == null ? '' : ` (${n}% confidence)`}. Compare with the photo.`,
+    corregir: 'Use the date read',
     fecha: 'Date of birth',
     motivo: 'Reason (kept in the log)',
     motivoEjemplo: 'Where the date comes from',
@@ -88,12 +95,19 @@ export function FechaNacimientoFicha({
   const edad = edadEnAnios(fecha);
   const deDocumento = Boolean(fecha && datos?.nacimiento === fecha);
 
-  /** «Usar esta fecha»: la leída de su documento, en un toque (el servidor la toma de lo leído). */
-  async function usarLeida() {
+  /**
+   * «Usar esta fecha»: la leída de su documento, en un toque (el servidor la toma de lo leído).
+   * Con `corregir`, reemplaza la que estaba guardada y no coincide (queda en el registro).
+   */
+  async function usarLeida(corregir = false) {
     setError('');
     setEnviando(true);
     try {
-      await pedir('PUT', `/datos/admin/conductores/${id}/fecha-nacimiento`, { usarLeida: true });
+      await pedir(
+        'PUT',
+        `/datos/admin/conductores/${id}/fecha-nacimiento`,
+        corregir ? { corregirConLeida: true } : { usarLeida: true },
+      );
       await b.limpiar();
       alGuardar();
     } catch (x) {
@@ -134,6 +148,28 @@ export function FechaNacimientoFicha({
               ? t.confirmada
               : t.leida(datos?.confianzaNacimiento ?? null)}
           </small>
+        ) : null}
+        {datos?.nacimiento && datos.nacimiento !== fecha ? (
+          <>
+            <br />
+            <Insignia tono="problema" testId="fecha-no-coincide">
+              {t.noCoincide(datos.nacimiento, datos.confianzaNacimiento)}
+            </Insignia>{' '}
+            <button
+              type="button"
+              className="boton chico"
+              disabled={enviando}
+              onClick={() => void usarLeida(true)}
+              data-testid="corregir-fecha"
+            >
+              {t.corregir}
+            </button>
+            {error ? (
+              <p className="error-general" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </>
         ) : null}
       </span>
     );

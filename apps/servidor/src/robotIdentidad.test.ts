@@ -24,17 +24,18 @@ async function escenario() {
     o: {
       cara?: string;
       color?: 'verde' | 'amarillo';
-      permiso?: 'actual' | 'viejo' | 'ninguno';
+      permiso?: 'actual' | 'viejo' | 'ninguno' | 'persona';
     } = {},
   ) => {
     const r = await m.cuenta('repartidor', nombre);
     // C-AVISO-IA-ROBOT: el permiso de la IA, dado con el aviso de hoy (o con el viejo, o ninguno).
     if ((o.permiso ?? 'actual') !== 'ninguno')
       await m.DB.prepare(
-        'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 1, ?)',
+        'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, ?, ?)',
       )
         .bind(
           r.id,
+          o.permiso === 'persona' ? 0 : 1,
           `${o.permiso === 'viejo' ? 'aviso-2026-11-21' : VERSION_AVISO_IA}/android/aviso`,
         )
         .run();
@@ -135,13 +136,21 @@ describe('C-ROBOT-IDENTIDAD', () => {
     expect((await e.kyc(ambar.id))?.estado).toBe('pendiente');
   });
 
-  it('C-AVISO-IA-ROBOT: no aprueba a quien dio el permiso con el aviso viejo o no lo dio', async () => {
+  // C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard): la casilla del aviso ya no frena.
+  it('aprueba igual a quien marcó la casilla con un aviso anterior o nunca la marcó', async () => {
     const e = await escenario();
     const viejo = await e.conductor('Permiso Viejo', { permiso: 'viejo' });
     const sin = await e.conductor('Sin Permiso', { permiso: 'ninguno' });
+    expect((await e.encender()).datos.aprobadas).toBe(2);
+    expect((await e.kyc(viejo.id))?.estado).toBe('aprobado');
+    expect((await e.kyc(sin.id))?.estado).toBe('aprobado');
+  });
+
+  it('a quien eligió revisión solo por una persona no lo aprueba sola', async () => {
+    const e = await escenario();
+    const persona = await e.conductor('Prefiere Persona', { permiso: 'persona' });
     expect((await e.encender()).datos.aprobadas).toBe(0);
-    expect((await e.kyc(viejo.id))?.estado).toBe('pendiente');
-    expect((await e.kyc(sin.id))?.estado).toBe('pendiente');
+    expect((await e.kyc(persona.id))?.estado).toBe('pendiente');
   });
 
   it('nunca aprueba a alguien marcado o bloqueado', async () => {

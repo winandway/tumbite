@@ -3179,10 +3179,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'La lectura automática no está disponible en este momento; la revisa una persona.',
     'Automatic reading is not available right now; a person will review it.',
   ],
-  // C-PLACA-CON-PERMISO (6 dic 2026)
+  // C-LECTURA-SIN-CASILLA (12 dic 2026)
   [
-    'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
-    'This driver did not allow automated review: a person reviews the plate.',
+    'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
+    'This driver chose review by a person only: a person reviews the plate.',
   ],
   // C-GERENTE-CONTACTO: «Datos para mi equipo».
   [

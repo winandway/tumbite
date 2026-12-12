@@ -8,7 +8,6 @@ import {
   confianzaDe,
 } from '@tumbite/compartido';
 import { z } from 'zod';
-import { VERSION_AVISO_IA } from './avisoIaVersion';
 import { normalizarPlaca } from './placaCruzada';
 import type { Env } from './env';
 
@@ -636,16 +635,23 @@ export type LecturaPlaca = {
 };
 
 /**
- * C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): ¿dio el conductor el permiso de la IA con el
- * aviso vigente? Es la misma condición que usa la revisión automática de identidad (C-AVISO-IA-ROBOT).
+ * C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de negocio de Richard por Gerencia): ¿se puede leer con
+ * la revisión automática lo que este conductor sube para verificarse? SÍ, siempre, tenga o no marcada
+ * la casilla del aviso y la haya marcado con el texto que sea: quien sube un documento para
+ * verificarse lo sube para que se revise, y la política de privacidad dice que esa revisión es
+ * automática. La ÚNICA excepción es quien eligió en la app «revisión solo por una persona» (un «no»
+ * guardado): la app se lo promete en pantalla y el servidor lo cumple.
+ * Reemplaza a C-PERMISO-IA, C-PLACA-CON-PERMISO y C-AVISO-QUE-SE-VIO en lo que toca a las fotos de
+ * verificación. El chat de ayuda (Camila) NO cambia: sigue pidiendo su permiso.
  */
 export async function permisoIaVigente(db: D1Database, conductorId: string): Promise<boolean> {
   return (await estadoPermisoIa(db, conductorId)) === 'vigente';
 }
 
 /**
- * C-SIN-LECTURA-CON-MOTIVO: el mismo permiso, diciendo POR QUÉ no vale. Una sola lectura (la fila de
- * esa persona). `aviso_anterior` = dijo que sí, pero con un texto del aviso que ya no es el de hoy.
+ * C-SIN-LECTURA-CON-MOTIVO: lo mismo, diciendo POR QUÉ no se lee. Una sola lectura (la fila de esa
+ * persona). `sin_permiso` = eligió revisión solo por una persona. `aviso_anterior` ya no se produce
+ * (C-LECTURA-SIN-CASILLA); queda en el tipo porque hay fotos viejas guardadas con ese motivo.
  */
 export type EstadoPermisoIa = 'vigente' | 'aviso_anterior' | 'sin_permiso';
 export async function estadoPermisoIa(
@@ -653,13 +659,10 @@ export async function estadoPermisoIa(
   conductorId: string,
 ): Promise<EstadoPermisoIa> {
   const f = await db
-    .prepare('SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?')
+    .prepare('SELECT acepto FROM verificacion_permiso_ia WHERE conductor_id = ?')
     .bind(conductorId)
-    .first<{ acepto: number; texto_version: string | null }>();
-  if (!f || Number(f.acepto) !== 1) return 'sin_permiso';
-  return String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`)
-    ? 'vigente'
-    : 'aviso_anterior';
+    .first<{ acepto: number }>();
+  return f && Number(f.acepto) === 0 ? 'sin_permiso' : 'vigente';
 }
 
 /**

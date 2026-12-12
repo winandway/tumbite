@@ -354,10 +354,11 @@ export const T_KYC = {
     } as Record<string, string>,
     // C-SIN-LECTURA-CON-MOTIVO: por qué esta foto no tuvo lectura automática.
     sinLectura: {
+      // C-LECTURA-SIN-CASILLA: la casilla ya no frena; lo atrasado se lee solo, de a poco.
       aviso_anterior:
-        'Sin lectura: dio su permiso con el aviso anterior de la app. Se lee sola cuando acepte el aviso de hoy (al actualizar Driver o entrando por la web). Mientras tanto, decide mirando la foto',
+        'Sin lectura todavía: esta foto es de antes y se está leyendo sola. Si no quieres esperar, decide mirando la foto',
       sin_permiso:
-        'Sin lectura: no ha dado su permiso para la lectura automática. Decide mirando la foto',
+        'Sin lectura: eligió en la app que lo revise solo una persona. Decide mirando la foto',
       tope_dia: 'Sin lectura: hoy se alcanzó el tope de lecturas. Decide mirando la foto',
       proveedor: 'Sin lectura: la lectura automática falló en esta foto. Decide mirando la foto',
     } as Record<string, string>,
@@ -516,9 +517,9 @@ export const T_KYC = {
     } as Record<string, string>,
     sinLectura: {
       aviso_anterior:
-        'No reading: they gave permission with the app’s previous notice. It is read on its own once they accept today’s notice (by updating Driver or signing in on the web). Meanwhile, decide by looking at the photo',
+        'No reading yet: this photo is from before and is being read on its own. If you’d rather not wait, decide by looking at the photo',
       sin_permiso:
-        'No reading: they have not given permission for automatic reading. Decide by looking at the photo',
+        'No reading: in the app they chose review by a person only. Decide by looking at the photo',
       tope_dia: 'No reading: today’s reading limit was reached. Decide by looking at the photo',
       proveedor:
         'No reading: automatic reading failed on this photo. Decide by looking at the photo',

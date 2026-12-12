@@ -16,6 +16,8 @@ import {
  * causa real fue el aviso: la app de Android publicada todavía muestra el texto anterior, y por
  * C-AVISO-QUE-SE-VIO esas fotos no salen hacia el proveedor. Desde hoy cada foto sin lectura guarda su
  * motivo y el canario los cuenta.
+ * C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard): la casilla del aviso ya no frena la lectura;
+ * el único motivo que queda por la persona es `sin_permiso` = eligió revisión solo por una persona.
  */
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
 const BUENA: RespuestaIa = {
@@ -44,6 +46,14 @@ async function escenario(modelo: LlamadaIa = async () => BUENA, env: Record<stri
       { acepto: true, plataforma: 'android', ...(aviso ? { aviso } : {}) },
       c.token,
     );
+  /** «Revisión solo por una persona», desde el interruptor del perfil. */
+  const soloPersona = () =>
+    m.llamar(
+      'POST',
+      '/datos/conductor/aviso-ia',
+      { acepto: false, plataforma: 'android', desde: 'perfil' },
+      c.token,
+    );
   const subir = async () => {
     const r = await m.crudo('/datos/conductor/verificacion/foto/doc_frente?origen=camara', {
       method: 'POST',
@@ -58,19 +68,29 @@ async function escenario(modelo: LlamadaIa = async () => BUENA, env: Record<stri
     )
       .bind(c.id)
       .first<{ color: string; motivo: string }>())!;
-  return { m, c, llamadas, aceptar, subir, foto };
+  return { m, c, llamadas, aceptar, soloPersona, subir, foto };
 }
 
 describe('C-SIN-LECTURA-CON-MOTIVO', () => {
-  it('el permiso dado con el aviso anterior deja la foto sin lectura, con su motivo, sin llamar al proveedor', async () => {
+  it('la casilla marcada con el aviso anterior ya no deja la foto sin lectura', async () => {
     const e = await escenario();
     await e.aceptar();
     await e.subir();
+    expect(e.llamadas.n).toBeGreaterThanOrEqual(1);
+    const f = await e.foto();
+    expect(f.color).not.toBe('sin_ia');
+    expect(f.motivo).toBe('');
+  });
+
+  it('quien eligió revisión solo por una persona queda sin lectura, con su motivo, sin llamar al proveedor', async () => {
+    const e = await escenario();
+    await e.soloPersona();
+    await e.subir();
     expect(e.llamadas.n).toBe(0);
-    expect(await e.foto()).toEqual({ color: 'sin_ia', motivo: 'aviso_anterior' });
+    expect(await e.foto()).toEqual({ color: 'sin_ia', motivo: 'sin_permiso' });
     // La ficha del panel lo dice (antes solo «sin lectura automática»).
     const cedula = (await fichaKyc(e.m.DB, e.c.id)).documentos.find((d) => d.clave === 'cedula');
-    expect(cedula?.ia).toMatchObject({ color: 'sin_ia', motivo: 'aviso_anterior' });
+    expect(cedula?.ia).toMatchObject({ color: 'sin_ia', motivo: 'sin_permiso' });
   });
 
   it('la ficha agrupa los motivos en lo que el equipo necesita leer', () => {
@@ -83,11 +103,11 @@ describe('C-SIN-LECTURA-CON-MOTIVO', () => {
       expect(motivoParaFicha(m)).toBeNull();
   });
 
-  it('quien no contestó el aviso queda con «sin_permiso»', async () => {
+  it('quien no contestó el aviso también tiene su foto leída', async () => {
     const e = await escenario();
     await e.subir();
-    expect(e.llamadas.n).toBe(0);
-    expect(await e.foto()).toEqual({ color: 'sin_ia', motivo: 'sin_permiso' });
+    expect(e.llamadas.n).toBeGreaterThanOrEqual(1);
+    expect((await e.foto()).color).not.toBe('sin_ia');
   });
 
   it('con el permiso de hoy, la foto leída no lleva motivo', async () => {
@@ -129,11 +149,11 @@ describe('C-SIN-LECTURA-CON-MOTIVO', () => {
     expect((await llave.foto()).motivo).toBe('sin_llave');
   });
 
-  it('la foto que quedó sin lectura por el aviso se lee sola al aceptar el aviso de hoy, y pierde el motivo', async () => {
+  it('la foto que quedó sin lectura por elegir a una persona se lee sola al volver a encender la revisión automática', async () => {
     const e = await escenario();
-    await e.aceptar();
+    await e.soloPersona();
     await e.subir();
-    expect((await e.foto()).motivo).toBe('aviso_anterior');
+    expect((await e.foto()).motivo).toBe('sin_permiso');
     await e.aceptar(VERSION_AVISO_IA);
     expect(e.llamadas.n).toBeGreaterThanOrEqual(1);
     const f = await e.foto();
@@ -143,7 +163,7 @@ describe('C-SIN-LECTURA-CON-MOTIVO', () => {
 
   it('el canario cuenta las fotos del último día: las leídas y las sin lectura por motivo', async () => {
     const e = await escenario();
-    await e.aceptar();
+    await e.soloPersona();
     await e.subir();
     const otro = await e.m.cuenta('repartidor', 'Otro Ejemplo');
     await e.m.llamar(
@@ -167,7 +187,7 @@ describe('C-SIN-LECTURA-CON-MOTIVO', () => {
     const salud = await e.m.llamar('GET', '/datos/salud');
     expect(salud.datos.detalles.verificacion_ia).toEqual({
       leidas24h: 1,
-      sinLectura24h: { aviso_anterior: 1, sin_dato: 1 },
+      sinLectura24h: { sin_permiso: 1, sin_dato: 1 },
     });
   });
 

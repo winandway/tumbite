@@ -97,7 +97,7 @@ describe('C-AVISO-IA-UNICO', () => {
     }
   });
 
-  it('C-AVISO-QUE-SE-VIO: la app ya publicada no ve el texto nuevo en bucle ni su «sí» vale para el proveedor', async () => {
+  it('C-AVISO-QUE-SE-VIO: la app ya publicada no ve el texto nuevo en bucle, y sus fotos se leen igual (C-LECTURA-SIN-CASILLA)', async () => {
     const e = await escenario();
     const vieja = () => e.m.llamar('GET', '/datos/conductor/verificacion', undefined, e.c.token);
     await e.m.llamar(
@@ -114,11 +114,12 @@ describe('C-AVISO-IA-UNICO', () => {
       body: JPEG,
     });
     expect(r.status).toBe(201);
-    expect(e.llamadas.n).toBe(0);
+    expect(e.llamadas.n).toBeGreaterThanOrEqual(1);
   });
 
-  it('al aceptar, las fotos ya subidas sin permiso pasan por la IA y quedan en la ficha', async () => {
+  it('quien eligió revisión por una persona: al volver a aceptar, sus fotos ya subidas pasan por la IA y quedan en la ficha', async () => {
     const e = await escenario();
+    expect((await e.aviso({ acepto: false, plataforma: 'ios' })).estado).toBe(200);
     const r = await e.m.crudo('/datos/kyc/foto/doc_frente', {
       method: 'POST',
       headers: { authorization: `Bearer ${e.c.token}`, 'content-type': 'image/jpeg' },

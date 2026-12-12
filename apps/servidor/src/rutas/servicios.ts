@@ -3187,10 +3187,10 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
     .bind(c.req.param('doc'), c.req.param('id'))
     .first<{ tipo: string; clave: string; conductorId: string }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
-  // C-PLACA-CON-PERMISO: el equipo tampoco la manda a la IA si el conductor no dio el permiso.
+  // C-LECTURA-SIN-CASILLA: el equipo tampoco la manda a leer si el conductor eligió revisión solo por una persona.
   if (!(await permisoIaVigente(db, d.conductorId)))
     throw new ErrorDatos(
-      'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
+      'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
       undefined,
       409,
     );

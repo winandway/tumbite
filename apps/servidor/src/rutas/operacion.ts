@@ -171,7 +171,8 @@ import { kycAprobado } from './kyc';
 import { fotoVehiculoDe, graciaDe } from '../plazoPapeles';
 import { correrRezagados } from '../rezagados';
 import { rellenarDatosDocumento } from '../edadYDocumento';
-import { releerCedula } from './verificacionConductor';
+import { releerAtrasadas } from '../relecturaAtrasadas';
+import { releerCedula, revisarPendientesConIa } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
@@ -4195,6 +4196,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     escriturasEsperadas: 260,
     correr: (env, db) => rellenarDatosDocumento(db, (c) => releerCedula(env, db, c)),
+  },
+  // C-LECTURA-SIN-CASILLA: las fotos de verificación que quedaron sin lectura por la casilla se leen
+  // ahora, un conductor por vuelta (60 por hora como mucho), con el tope de gasto del día. Al terminar
+  // se apaga sola: una lectura por vuelta y cero escrituras.
+  {
+    nombre: 'relectura_atrasadas',
+    critica: false,
+    escriturasEsperadas: 40,
+    correr: (env, db) => releerAtrasadas(env, db, revisarPendientesConIa),
   },
   // C-CARRO-DINAMICA: el multiplicador de cada ciudad con tarifa dinámica encendida. Escribe como
   // mucho una fila por ciudad y solo cuando cambia (o cada 5 minutos mientras dura un recargo).
