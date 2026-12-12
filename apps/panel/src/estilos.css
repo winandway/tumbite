@@ -3319,6 +3319,40 @@ button {
   text-align: right !important;
   white-space: nowrap;
 }
+/* C-FILA-CABE (12 dic 2026): en el celular la tabla del dinero pasa a renglones de «quién … cuánto»
+   con el detalle debajo. El nombre se parte en renglones y el monto queda entero a la derecha: a
+   320 px, en español, las tres columnas no cabían y la página se movía de lado. */
+@media (max-width: 480px) {
+  .como-dinero,
+  .como-dinero tbody {
+    display: block;
+  }
+  .como-dinero tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e6e6e6;
+  }
+  .como-dinero th,
+  .como-dinero td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .como-dinero th {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .como-dinero .como-monto {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .como-dinero td:not(.como-monto) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .como-nota {
   color: #5e5e5e;
   font-size: 0.9rem;

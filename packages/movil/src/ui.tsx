@@ -69,7 +69,7 @@ export function Pantalla({
   return (
     <SafeAreaView style={e.fondo} edges={['top', 'left', 'right']}>
       <View style={e.cabecera}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
           {volver ? (
             <Pressable
               testID="cabecera-volver"
@@ -84,7 +84,7 @@ export function Pantalla({
               </View>
             </Pressable>
           ) : null}
-          <Text style={e.marca}>{MARCA.nombre}</Text>
+          <Text style={[e.marca, { flexShrink: 1 }]}>{MARCA.nombre}</Text>
         </View>
         <SelectorIdioma idioma={idioma} cambiar={cambiarIdioma} sobreClaro />
       </View>
@@ -422,6 +422,7 @@ export function Boton({
               { color: est.texto },
               oscuro && clase === 'borde' && { color: C.logisticaAccion },
               logistica && clase === 'principal' && !exito && { color: C.logisticaTexto },
+              { flexShrink: 1 },
             ]}
           >
             {texto}

@@ -248,6 +248,39 @@ export function FilaLista({
   );
 }
 
+/**
+ * C-FILA-CABE (12 dic 2026): la fila de etiqueta y monto de las tres apps. La etiqueta ocupa lo que
+ * sobra y se parte en renglones; el monto va a la derecha, entero, y nunca se encoge ni se corta
+ * (ni en un celular angosto ni con la letra grande del sistema). Toda fila «texto … valor» usa esta
+ * pieza en vez de armar la fila a mano.
+ */
+export function FilaMonto({
+  etiqueta,
+  monto,
+  estilo,
+  estiloEtiqueta,
+  estiloMonto,
+  testID,
+  testIDMonto,
+}: {
+  etiqueta: ReactNode;
+  monto: ReactNode;
+  estilo?: StyleProp<ViewStyle>;
+  estiloEtiqueta?: StyleProp<TextStyle>;
+  estiloMonto?: StyleProp<TextStyle>;
+  testID?: string;
+  testIDMonto?: string;
+}) {
+  return (
+    <View style={[d.filaMonto, estilo]} testID={testID}>
+      <Text style={[d.filaMontoEtiqueta, estiloEtiqueta]}>{etiqueta}</Text>
+      <Text style={[d.filaMontoValor, estiloMonto]} testID={testIDMonto}>
+        {monto}
+      </Text>
+    </View>
+  );
+}
+
 /** Encabezado de pantalla: flecha de volver, título y acción a la derecha. Blanco y con línea fina. */
 export function Encabezado({
   titulo,
@@ -412,6 +445,14 @@ export const d = StyleSheet.create({
     gap: ESPACIO.m,
     paddingVertical: ESPACIO.m,
   },
+  filaMonto: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: ESPACIO.m,
+  },
+  filaMontoEtiqueta: { flex: 1, minWidth: 0, color: COLOR.texto },
+  filaMontoValor: { flexShrink: 0, textAlign: 'right', fontWeight: '700', color: COLOR.texto },
   filaLinea: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLOR.bordeFuerte },
   filaIcono: {
     width: 36,

@@ -165,10 +165,19 @@ export function BilleteraRepartidor({
           {datos.retirosEnProceso.map((r) => (
             <View
               key={r.id}
-              style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                gap: 8,
+                paddingVertical: 4,
+              }}
             >
-              <Text>{dinero(r.monto)}</Text>
-              <Text style={{ fontWeight: '700', color: '#8A5300' }}>{t.enProceso}</Text>
+              <Text style={{ flexShrink: 0 }}>{dinero(r.monto)}</Text>
+              <Text
+                style={{ fontWeight: '700', color: '#8A5300', flexShrink: 1, textAlign: 'right' }}
+              >
+                {t.enProceso}
+              </Text>
             </View>
           ))}
           <Text style={{ color: '#666B73', fontSize: 13, marginTop: 4 }}>{t.enProcesoAyuda}</Text>

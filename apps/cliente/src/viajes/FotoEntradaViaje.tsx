@@ -166,7 +166,10 @@ export function GuardarPuntoDeRecogida({
         <>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Icono nombre="checkmark-circle" tamano={20} color={C.exito} />
-            <Text style={{ fontWeight: '700', color: C.exito }} testID="viaje-punto-guardado">
+            <Text
+              style={{ fontWeight: '700', color: C.exito, flexShrink: 1 }}
+              testID="viaje-punto-guardado"
+            >
               {t.guardado}
             </Text>
           </View>

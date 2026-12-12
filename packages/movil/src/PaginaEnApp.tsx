@@ -85,16 +85,23 @@ export function VisorPaginas({
             paddingVertical: 10,
             borderBottomWidth: 1,
             borderBottomColor: '#E5E7EB',
+            gap: 8,
           }}
         >
           <Pressable
+            style={{ flexShrink: 1 }}
             onPress={() => url && void Linking.openURL(url)}
             accessibilityRole="link"
             hitSlop={8}
           >
             <Text style={{ color: '#666B73', fontSize: 14 }}>{t.navegador}</Text>
           </Pressable>
-          <Pressable onPress={cerrar} accessibilityRole="button" hitSlop={8}>
+          <Pressable
+            style={{ flexShrink: 1 }}
+            onPress={cerrar}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
             <Text style={{ color: C.primario, fontWeight: '700', fontSize: 16 }}>{t.listo}</Text>
           </Pressable>
         </View>

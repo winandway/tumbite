@@ -221,9 +221,9 @@ function MiCuenta() {
             onPress={() => router.push('/plus')}
             accessibilityRole="link"
             testID="ir-divoox-plus"
-            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
           >
-            <Text style={{ fontWeight: '700' }}>Divoox Plus</Text>
+            <Text style={{ fontWeight: '700', flexShrink: 1 }}>Divoox Plus</Text>
             <Text style={{ fontWeight: '700' }}>›</Text>
           </Pressable>
         ) : null}
@@ -232,9 +232,9 @@ function MiCuenta() {
             onPress={() => router.push('/gift-cards')}
             accessibilityRole="link"
             testID="ir-tarjetas-regalo"
-            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
           >
-            <Text style={{ fontWeight: '700' }}>
+            <Text style={{ fontWeight: '700', flexShrink: 1 }}>
               {idioma === 'en' ? 'Gift cards' : 'Tarjetas de regalo'}
             </Text>
             <Text style={{ fontWeight: '700' }}>›</Text>
@@ -245,9 +245,9 @@ function MiCuenta() {
             onPress={() => router.push('/invite')}
             accessibilityRole="link"
             testID="ir-invitar-amigo"
-            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
           >
-            <Text style={{ fontWeight: '700' }}>
+            <Text style={{ fontWeight: '700', flexShrink: 1 }}>
               {idioma === 'en' ? 'Invite a friend' : 'Invita a un amigo'}
             </Text>
             <Text style={{ fontWeight: '700' }}>›</Text>
@@ -293,9 +293,9 @@ function MiCuenta() {
           onPress={() => router.push('/packages')}
           accessibilityRole="link"
           testID="ir-mis-paquetes"
-          style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+          style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
         >
-          <Text style={{ fontWeight: '700' }}>
+          <Text style={{ fontWeight: '700', flexShrink: 1 }}>
             {idioma === 'en' ? 'My packages' : 'Mis paquetes'}
           </Text>
           <Text style={{ fontWeight: '700' }}>›</Text>

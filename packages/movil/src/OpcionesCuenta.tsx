@@ -62,8 +62,15 @@ export function OpcionesCuenta() {
 
   return (
     <View style={[e.tarjeta, { gap: 10 }]} testID="opciones-cuenta">
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontWeight: '700', fontSize: 16 }}>{t.titulo}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <Text style={{ fontWeight: '700', fontSize: 16, flexShrink: 1 }}>{t.titulo}</Text>
         <Pressable
           onPress={() => setMenu((m) => !m)}
           accessibilityRole="button"

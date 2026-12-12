@@ -190,7 +190,12 @@ export function TarjetaRegalo({
           }}
         />
         <View
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+          }}
         >
           <Image
             source={logoOscuro}
@@ -205,6 +210,7 @@ export function TarjetaRegalo({
               borderRadius: 999,
               paddingHorizontal: 10,
               paddingVertical: 3,
+              flexShrink: 1,
             }}
           >
             <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>
@@ -226,7 +232,13 @@ export function TarjetaRegalo({
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
             <Text
               testID="tarjeta-regalo-monto"
-              style={{ color: '#fff', fontSize: 46, fontWeight: '700', lineHeight: 52 }}
+              style={{
+                color: '#fff',
+                fontSize: 46,
+                fontWeight: '700',
+                lineHeight: 52,
+                flexShrink: 1,
+              }}
             >
               {entero}
             </Text>
@@ -236,7 +248,12 @@ export function TarjetaRegalo({
           </View>
         </View>
         <View
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: 8,
+          }}
         >
           <Text
             numberOfLines={1}

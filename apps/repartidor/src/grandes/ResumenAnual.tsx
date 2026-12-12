@@ -68,9 +68,16 @@ export function ResumenAnual({ api, idioma }: { api: Api; idioma: Idioma }) {
       {d.meses.map((m) => (
         <View
           key={m.mes}
-          style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            paddingVertical: 6,
+            gap: 8,
+          }}
         >
-          <Text style={{ fontWeight: '700', textTransform: 'capitalize' }}>{mesNombre(m.mes)}</Text>
+          <Text style={{ fontWeight: '700', textTransform: 'capitalize', flexShrink: 1 }}>
+            {mesNombre(m.mes)}
+          </Text>
           <Text style={{ color: '#666B73' }}>
             {m.entregas} {m.entregas === 1 ? t.entrega : t.entregas} · {m.millas} {t.millas}
           </Text>

@@ -21,8 +21,17 @@ export function RegalosEnMarcha({
   const lista = regalos.filter((r) => r.tipo === 'regalo').slice(0, 3);
   return (
     <View style={{ marginTop: 18, marginHorizontal: 16 }} testID="regalos-en-marcha">
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: C.secundario }}>{t.tusRegalos}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <Text style={{ fontSize: 22, fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+          {t.tusRegalos}
+        </Text>
         <Pressable onPress={alVer} accessibilityRole="button" accessibilityLabel={t.verRegalos}>
           <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.verRegalos} ›</Text>
         </Pressable>

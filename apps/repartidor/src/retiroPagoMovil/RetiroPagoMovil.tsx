@@ -474,7 +474,7 @@ export function RetiroPagoMovil({
 
 const tarjeta = {
   borderWidth: 1,
-  borderColor: '#2a2a2a',
+  borderColor: '#D6D8DC',
   borderRadius: 12,
   padding: 12,
   gap: 8,

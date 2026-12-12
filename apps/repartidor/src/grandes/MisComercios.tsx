@@ -129,7 +129,7 @@ export function MisComercios({
                   }}
                 >
                   <Text
-                    style={{ color: C.secundario, fontSize: 15, fontWeight: '700' }}
+                    style={{ color: C.secundario, fontSize: 15, fontWeight: '700', flexShrink: 1 }}
                     selectable
                     testID={`comercio-celular-${c.usuarioId}`}
                   >

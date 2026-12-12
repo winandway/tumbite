@@ -77,8 +77,17 @@ export function Calificaciones({ api, idioma }: { api: Api; idioma: Idioma }) {
     bien: boolean | null,
   ) => (
     <View key={nombre} style={e.tarjeta}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ fontWeight: '800', color: C.secundario, fontSize: 16 }}>{nombre}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <Text style={{ fontWeight: '800', color: C.secundario, fontSize: 16, flexShrink: 1 }}>
+          {nombre}
+        </Text>
         <Text
           style={{
             fontWeight: '800',
@@ -148,9 +157,9 @@ export function Calificaciones({ api, idioma }: { api: Api; idioma: Idioma }) {
               {d.requisitos.map((r) => (
                 <View
                   key={r.clave}
-                  style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
                 >
-                  <Text style={{ color: C.secundario }}>
+                  <Text style={{ color: C.secundario, flexShrink: 1 }}>
                     {r.ok ? '✓' : '·'} {td.nombres[r.clave] ?? r.clave}
                   </Text>
                   <Text style={{ fontWeight: '700', color: r.ok ? C.exito : '#666B73' }}>

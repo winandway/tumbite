@@ -88,7 +88,7 @@ export function SelectorPaisTelefono({
         }}
       >
         <Text style={{ color: COLOR.textoSuave, fontSize: 13 }}>{t.pais}:</Text>
-        <Text style={{ fontWeight: '700', fontSize: 15 }}>
+        <Text style={{ fontWeight: '700', fontSize: 15, flexShrink: 1 }}>
           {datos
             ? `${banderaDe(datos.iso)} ${nombrePais(datos.iso, idioma)} +${datos.prefijo}`
             : t.sinPais}

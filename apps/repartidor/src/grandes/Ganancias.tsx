@@ -8,7 +8,7 @@ import {
   textoLocal,
   contar,
 } from '@tumbite/compartido';
-import { C, e, Text } from '@tumbite/movil';
+import { C, e, FilaMonto, Text } from '@tumbite/movil';
 import { textosGrandes } from './textos';
 
 type PedidoGanado = {
@@ -79,16 +79,16 @@ export function Ganancias({
   }, [api, desde]);
   if (!d) return null;
   const linea = (nombre: string, valor: number, moneda: string, fuerte = false) => (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-      <Text
-        style={{ color: fuerte ? C.secundario : '#666B73', fontWeight: fuerte ? '800' : '500' }}
-      >
-        {nombre}
-      </Text>
-      <Text style={{ color: C.secundario, fontWeight: fuerte ? '900' : '700' }}>
-        {formatearMonto(valor, moneda, idioma)}
-      </Text>
-    </View>
+    <FilaMonto
+      estilo={{ marginTop: 4 }}
+      etiqueta={nombre}
+      monto={formatearMonto(valor, moneda, idioma)}
+      estiloEtiqueta={{
+        color: fuerte ? C.secundario : '#666B73',
+        fontWeight: fuerte ? '800' : '500',
+      }}
+      estiloMonto={{ color: C.secundario, fontWeight: fuerte ? '900' : '700' }}
+    />
   );
   return (
     <View style={{ gap: 12 }} testID="ganancias-desglose">
@@ -136,6 +136,7 @@ export function Ganancias({
                 paddingVertical: 8,
                 borderTopWidth: 1,
                 borderTopColor: '#E6E7EA',
+                gap: 8,
               }}
             >
               <View style={{ flex: 1 }}>
@@ -174,7 +175,7 @@ export function Ganancias({
             accessibilityLabel={`#${p.codigo} ${p.restaurante}`}
             style={e.tarjeta}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', color: C.secundario }}>
                   #{p.codigo} · {p.restaurante}

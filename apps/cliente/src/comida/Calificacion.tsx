@@ -78,7 +78,7 @@ export function ResenasRestaurante({ restauranteId }: { restauranteId: string })
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 20, fontWeight: '700', color: C.secundario }}
+          style={{ fontSize: 20, fontWeight: '700', color: C.secundario, flexShrink: 1 }}
         >
           {idioma === 'en' ? 'Ratings & reviews' : 'Calificaciones y reseñas'}
         </Text>

@@ -106,7 +106,8 @@
 }
 .rez-idiomas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  /* C-FILA-CABE: en un celular de 320 px la columna no pide más ancho que la pantalla. */
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 16px;
 }
 .rez-idioma h4 {
@@ -294,4 +295,20 @@
 .asignar-equipo-lista li > div {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* C-FILA-CABE (12 dic 2026): a 320 px los tres modos («Apagado · Vista previa · Encendido») no cabían
+   en un renglón y la página se movía de lado. En el celular ocupan el ancho y el texto se parte. */
+@media (max-width: 400px) {
+  .rez-modos {
+    display: flex;
+    width: 100%;
+    flex-shrink: 1;
+  }
+  .rez-modo {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 6px;
+    white-space: normal;
+  }
 }

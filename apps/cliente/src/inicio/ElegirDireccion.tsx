@@ -361,7 +361,9 @@ export function ElegirDireccion({
                           tamano={16}
                           color={C.primario}
                         />
-                        <Text style={{ fontWeight: '700', color: C.secundario }}>{d.etiqueta}</Text>
+                        <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+                          {d.etiqueta}
+                        </Text>
                       </View>
                     ) : null}
                     <Text style={{ color: '#666B73' }} numberOfLines={2}>
@@ -461,11 +463,12 @@ function Encabezado({
         paddingVertical: 12,
         borderBottomWidth: 1,
         borderBottomColor: '#ECEDEF',
+        gap: 8,
       }}
     >
       <Text
         accessibilityRole="header"
-        style={{ fontSize: 20, fontWeight: '700', color: C.secundario }}
+        style={{ fontSize: 20, fontWeight: '700', color: C.secundario, flexShrink: 1 }}
       >
         {titulo}
       </Text>

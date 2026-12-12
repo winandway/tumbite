@@ -249,8 +249,8 @@ export function OpcionDividida({
             </View>
             {boton('mas')}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: COLOR.textoSuave }}>{t.enEfectivo}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ color: COLOR.textoSuave, flexShrink: 1 }}>{t.enEfectivo}</Text>
             <Text style={{ fontWeight: '700' }} testID="pago-dividido-efectivo">
               {dinero(plan.partes.efectivo)}
               {bs(plan.partes.efectivo) ? ` · ${bs(plan.partes.efectivo)}` : ''}

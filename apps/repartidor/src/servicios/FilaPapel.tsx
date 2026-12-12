@@ -173,6 +173,7 @@ export function BotonSubir({
           fontFamily: FUENTE.tituloMedio,
           fontSize: 15,
           color: fuerte ? COLOR.blanco : COLOR.texto,
+          flexShrink: 1,
         }}
       >
         {texto}

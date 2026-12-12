@@ -201,7 +201,7 @@ export function CuadriculaServicios({
       {ordenado ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
           <Icono nombre="swap-horizontal" tamano={16} color={COLOR.textoSuave} />
-          <Text style={{ color: COLOR.textoSuave, fontSize: 13 }} testID="orden-uso">
+          <Text style={{ color: COLOR.textoSuave, fontSize: 13, flexShrink: 1 }} testID="orden-uso">
             {t.ordenUso}
           </Text>
         </View>

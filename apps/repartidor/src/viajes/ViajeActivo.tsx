@@ -640,6 +640,7 @@ export function ViajeActivo({
               <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Pressable
+                    style={{ flexShrink: 1 }}
                     key={n}
                     onPress={() => setEstrellas(n)}
                     accessibilityRole="button"

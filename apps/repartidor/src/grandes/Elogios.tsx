@@ -67,7 +67,7 @@ export function Elogios({
               borderColor: '#D6D8DC',
             }}
           >
-            <Text style={{ color: C.secundario, fontWeight: '700' }}>
+            <Text style={{ color: C.secundario, fontWeight: '700', flexShrink: 1 }}>
               {idioma === 'en' ? x.en : x.es}
             </Text>
             <Text style={{ color: C.exito, fontWeight: '800' }}>{x.n}</Text>

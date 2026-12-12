@@ -83,7 +83,9 @@ export function LineaRegalo({
         </Text>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.pagasEnMano}</Text>
+        <Text style={{ color: C.secundario, fontWeight: '700', flexShrink: 1 }}>
+          {t.pagasEnMano}
+        </Text>
         <Text testID="regalo-paga-en-mano" style={{ color: C.secundario, fontWeight: '700' }}>
           {resto === 0 ? t.gratis : formatearMonto(resto, moneda, idioma)}
         </Text>

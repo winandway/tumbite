@@ -127,7 +127,13 @@ export function LugaresFila({
               }}
             >
               <Icono nombre={ico(f.icono)} tamano={18} color={activo ? '#FFFFFF' : C.secundario} />
-              <Text style={{ fontWeight: '600', color: activo ? '#FFFFFF' : C.secundario }}>
+              <Text
+                style={{
+                  fontWeight: '600',
+                  color: activo ? '#FFFFFF' : C.secundario,
+                  flexShrink: 1,
+                }}
+              >
                 {f.nombre}
               </Text>
             </Pressable>
@@ -511,7 +517,9 @@ function OpcionesLugar({
                 }}
               >
                 <Icono nombre="trash-outline" tamano={20} color={C.acento} />
-                <Text style={{ color: C.acento, fontWeight: '700' }}>{t.borrarLugar}</Text>
+                <Text style={{ color: C.acento, fontWeight: '700', flexShrink: 1 }}>
+                  {t.borrarLugar}
+                </Text>
               </Pressable>
             ) : null}
             <Boton texto={t.editar} alTocar={editar} secundario testID="editar-lugar" />

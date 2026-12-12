@@ -730,7 +730,9 @@ export function ViajeEnCurso({
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}
             >
               <Icono nombre="checkmark" tamano={18} color={C.exito} />
-              <Text style={{ color: C.exito, fontWeight: '700' }}>{te.precioFijo}</Text>
+              <Text style={{ color: C.exito, fontWeight: '700', flexShrink: 1 }}>
+                {te.precioFijo}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -1279,6 +1281,7 @@ export function ViajeEnCurso({
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable
+                  style={{ flexShrink: 1 }}
                   key={n}
                   onPress={() => setEstrellas(n)}
                   accessibilityRole="button"
