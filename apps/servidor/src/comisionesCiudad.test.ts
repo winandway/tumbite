@@ -184,6 +184,13 @@ describe('C-COMISIONES-POR-CIUDAD', () => {
     expect((await x.crear('food', 'restaurante', ZONA, 0)).estado).toBe(201);
     expect(await ciudadesSinComision(x.m.DB)).toContain(ZONA);
     expect(await saludComisionComercios(x.m.DB)).toBe('error');
+    // Es un aviso de operación: se ve en rojo y avisa al equipo, sin poner el sitio en 503. Un 0 %
+    // puesto a propósito (la palanca de Comida, o los guiones de pruebas) no tumba la salud.
+    const { PIEZAS_DE_OPERACION } = await import('./aprobadosNoElegibles');
+    expect(PIEZAS_DE_OPERACION.has('comisionComercios')).toBe(true);
+    const salud = await x.m.llamar('GET', '/datos/salud');
+    const piezas = (salud.datos as { piezas: Record<string, string> }).piezas;
+    expect(piezas.comisionComercios).toBe('error');
   });
 
   it('un país sin revisión legal propia no se puede cambiar desde la pantalla', async () => {

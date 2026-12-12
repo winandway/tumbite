@@ -179,6 +179,8 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** `apps/servidor/src/comisionesCiudad.test.ts`, pruebas C-COMISION-VE-POR-DEFECTO (en rojo sin el arreglo: la ciudad nueva salía «ninguna»; con Guayana sin comisión y una regla de Configuración que gana) y la del canario. En vivo, solo lectura: `GET /datos/salud` → `piezas.comisionComercios` = `ok`.
 - **No tocar:** no quitar Guayana de `excepto` sin orden escrita de Richard; no cambiar el 1500 aquí para mover el porcentaje de una ciudad (eso se hace en Configuración, que gana); no convertir el valor por defecto en una fila de la base.
 
+- **Aviso de operación (12 dic 2026):** la pieza `comisionComercios` está en `PIEZAS_DE_OPERACION` (`aprobadosNoElegibles.ts`): se ve en rojo y avisa al equipo, pero no pone `/datos/salud` en 503. Un 0 % puesto a propósito (la palanca de Comida, los guiones de pruebas) tumbaba la salud de la vista previa y frenaba los recorridos. Prueba en `comisionesCiudad.test.ts` (en rojo sin la pieza en la lista).
+
 ## C-COMISIONES-POR-CIUDAD · Configuración → «Comisiones por ciudad»: ciudad, porcentaje, guardar (11 dic 2026, Richard) — todos los países · panel y servidor
 
 - **Qué pidió Richard:** no encontraba dónde se mueven los porcentajes (estaban solo en «Flex · Dinero») y quería verlos por ciudad, incluida una que esté abriendo.

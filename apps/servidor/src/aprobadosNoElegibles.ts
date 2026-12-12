@@ -154,6 +154,10 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'panicoZonas',
   // C-REGISTRO-TODO-EL-PAIS: un paso fallido de los que esperan su ciudad no es una caída del sitio.
   'esperaCiudades',
+  // C-COMISION-VE-POR-DEFECTO: una ciudad con comercios sin comisión es un aviso de negocio, no una
+  // caída. Un 0 % puesto a propósito (la palanca de Comida, los guiones de pruebas) dejaba la salud en
+  // 503 y frenaba la vista previa y la publicación (12 dic 2026).
+  'comisionComercios',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */
