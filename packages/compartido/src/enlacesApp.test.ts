@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   APPS_ENLACES,
+  PANTALLAS_VIAJES_IPHONE,
+  aperturaEnApp,
+  appleAbreRuta,
   appDeRuta,
   asociacionAndroid,
   asociacionApple,
@@ -54,10 +57,11 @@ describe('enlaces que abren la app', () => {
     for (const d of apple)
       for (const c of d.components) {
         const patron = c['/'];
-        const base = patron.endsWith('/*') ? patron.slice(0, -2) : patron;
-        expect(base.startsWith('/') && !base.slice(1).includes('/') && !base.includes('*')).toBe(
-          true,
-        );
+        // Con «/*» al final, una sola carpeta; las exactas pueden llevar dos («/app/ride»).
+        const comodin = patron.endsWith('/*');
+        const base = comodin ? patron.slice(0, -2) : patron;
+        expect(base.startsWith('/') && !base.includes('*')).toBe(true);
+        if (comodin) expect(base.slice(1).includes('/')).toBe(false);
       }
   });
 
@@ -133,5 +137,71 @@ describe('C-ENLACE-MI-EQUIPO · la web y la pantalla', () => {
       );
     const inicio = readFileSync(`${raiz}/Inicio.tsx`, 'utf8');
     expect(inicio).toContain("pantallaDeEnlaceDriver(enlaceEntrante) === 'miEquipo'");
+  });
+});
+
+/**
+ * C-IPHONE-SOLO-VIAJES (12 dic 2026, condición del auditor de tiendas) — todos los países. El cliente
+ * de iPhone lleva solo viajes: el archivo de Apple le entrega solo sus rutas. Un enlace de comida, de
+ * una tienda o de un paquete lo abre la web en el iPhone; en Android sigue abriendo la app.
+ */
+describe('el archivo de Apple le entrega al cliente de iPhone solo los viajes', () => {
+  const cliente = asociacionApple().applinks.details[0]!.components.map((c) => c['/']);
+
+  it('lleva el inicio, las pantallas de viajes y el seguimiento de un viaje, y nada más', () => {
+    expect(cliente).toEqual([
+      '/app',
+      ...PANTALLAS_VIAJES_IPHONE.map((p) => `/app${p}`),
+      '/ride/*',
+      '/driver-trip/*',
+    ]);
+    for (const patron of cliente) expect(patron).not.toMatch(/order|track|deliver|store|gift|plus/);
+  });
+
+  it('en el iPhone la app abre un viaje, pero no un pedido, una tienda ni un paquete', () => {
+    for (const r of [
+      '/app',
+      '/app/ride',
+      '/app/wallet?x=1',
+      '/ride/EJEMPLO01',
+      '/driver-trip/EJEMPLO01',
+    ])
+      expect(appleAbreRuta(r), r).toBe(true);
+    for (const r of [
+      '/app/order/5',
+      '/app/restaurant/EJEMPLO01',
+      '/app/gift-cards',
+      '/app/plus',
+      '/order-status/EJEMPLO01',
+      '/track/EJEMPLO01',
+      '/deliver/EJEMPLO01',
+      '/privacy',
+    ])
+      expect(appleAbreRuta(r), r).toBe(false);
+    // Driver y Restaurants no cambian.
+    expect(appleAbreRuta('/join/EJEMPLO01')).toBe(true);
+    expect(appleAbreRuta('/restaurant/menu')).toBe(true);
+  });
+
+  it('Android no pierde nada: el pedido, la tienda y el paquete siguen abriendo la app', () => {
+    for (const r of [
+      '/app/order/5',
+      '/order-status/EJEMPLO01',
+      '/track/EJEMPLO01',
+      '/deliver/EJEMPLO01',
+    ])
+      expect(appDeRuta(r)).toBe('cliente');
+    const prefijos = filtrosAndroid('cliente')[0]!.data.map((d) => d.pathPrefix);
+    for (const p of ['/app/', '/order-status/', '/track/', '/deliver/'])
+      expect(prefijos).toContain(p);
+  });
+
+  it('el aviso de Safari solo sale donde la app de iPhone abre la ruta', () => {
+    expect(aperturaEnApp('/ride/EJEMPLO01')).toMatchObject({ app: 'cliente', enIphone: true });
+    expect(aperturaEnApp('/order-status/EJEMPLO01')).toMatchObject({
+      app: 'cliente',
+      enIphone: false,
+    });
+    expect(aperturaEnApp('/driver')).toMatchObject({ app: 'repartidor', enIphone: true });
   });
 });

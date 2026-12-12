@@ -24,6 +24,33 @@ export const DOMINIOS_ENLACES = ['divoox.com', 'staging.tumbite.com'] as const;
 
 type Regla = { exacta?: string; prefijo?: string };
 
+/**
+ * C-IPHONE-SOLO-VIAJES (12 dic 2026, condición del auditor de tiendas) — todos los países. Las únicas
+ * pantallas del cliente de iPhone, que lleva solo viajes en Moto y Carro. De aquí salen las rutas que
+ * la app de iPhone reconoce (`apps/cliente/src/soloViajes/rutas.ts`) y las que el archivo de Apple le
+ * entrega: un enlace de comida, de una tienda o de un paquete NO abre la app en el iPhone, lo abre la
+ * web, que sí lo sabe mostrar. Android y la web siguen con todas.
+ */
+export const PANTALLAS_VIAJES_IPHONE = [
+  '/ride',
+  '/rides',
+  '/fixed-ride',
+  '/fixed-rides',
+  '/trusted-drivers',
+  '/account',
+  '/wallet',
+  '/notifications',
+  '/sign-in',
+] as const;
+
+/** Lo que el cliente de iPhone abre: su inicio, sus pantallas y el seguimiento compartido de un viaje. */
+const REGLAS_APPLE_CLIENTE: Regla[] = [
+  { exacta: '/app' },
+  ...PANTALLAS_VIAJES_IPHONE.map((p) => ({ exacta: `/app${p}` })),
+  { prefijo: '/ride/' },
+  { prefijo: '/driver-trip/' },
+];
+
 type DatosApp = {
   paquete: string;
   /** Número de la app en el App Store (aviso de Safari «Abrir»). */
@@ -109,13 +136,29 @@ export function appDeRuta(ruta: string): AppEnlace | null {
   return null;
 }
 
+/** Las rutas que cada app abre en iPhone: las del cliente son solo las de viajes. */
+const reglasApple = (app: AppEnlace): Regla[] =>
+  app === 'cliente' ? REGLAS_APPLE_CLIENTE : datosDe(app).reglas;
+
+/**
+ * ¿La app de iPhone abre esta ruta? (`/app/ride` sí; `/app/order/5` y `/order-status/…` no: en el
+ * iPhone esas las muestra la web.) Para Driver y Restaurants es lo mismo que en Android.
+ */
+export function appleAbreRuta(ruta: string): boolean {
+  const app = appDeRuta(ruta);
+  if (!app) return false;
+  const limpia = ruta.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+  const conBarra = ruta.replace(/[?#].*$/, '');
+  return reglasApple(app).some((r) => cumple(limpia, r) || cumple(conBarra, r));
+}
+
 /** El archivo apple-app-site-association (Universal Links de las tres apps). */
 export function asociacionApple() {
   return {
     applinks: {
       details: ORDEN.map((app) => ({
         appIDs: [`${EQUIPO_APPLE}.${datosDe(app).paquete}`],
-        components: datosDe(app).reglas.map((r) =>
+        components: reglasApple(app).map((r) =>
           r.exacta !== undefined ? { '/': r.exacta } : { '/': `${r.prefijo}*` },
         ),
       })),
@@ -191,7 +234,8 @@ export function aperturaEnApp(ruta: string) {
   const app = appDeRuta(ruta);
   if (!app) return null;
   const d = datosDe(app);
-  return { app, paquete: d.paquete, appStoreId: d.appStoreId };
+  // C-IPHONE-SOLO-VIAJES: el aviso de Safari solo sale si la app de iPhone abre esa ruta.
+  return { app, paquete: d.paquete, appStoreId: d.appStoreId, enIphone: appleAbreRuta(ruta) };
 }
 
 /** Lo que cada app.config.js pone en su app nativa (archivo generado enlaces-apps.json). */
