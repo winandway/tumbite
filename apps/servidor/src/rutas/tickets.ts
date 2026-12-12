@@ -6,6 +6,13 @@ import {
   respuestaRegalo,
 } from '../camila/regaloCliente';
 import { guardarFoto } from '../fotoLimpia';
+import {
+  type Atencion,
+  LO_RESPONDE_EL_EQUIPO,
+  atenderTicketsAtrasados,
+  camilaAtiendeTicket,
+  celularDe,
+} from '../camila/ticketsCamila';
 import { topesDeZona } from '../internacional/tarifas';
 import { devolverParcial, leerConfigQuejas } from '../devoluciones';
 import { Hono } from 'hono';
@@ -163,15 +170,38 @@ export async function crearTicket(
     ...(junto?.(id) ?? []),
   ]);
 
+  // C-CAMILA-TICKETS: antes de la confirmación, Camila contesta lo frecuente (con el enlace de su app y
+  // su celular) o lo deja al equipo con prioridad. «No recibí mi regalo» de un cliente lo contesta
+  // C-CAMILA-REGALO-CLIENTE más abajo. Si Camila falla, el ticket queda como siempre (y la vuelta del
+  // reloj lo vuelve a intentar): nunca en silencio, queda en el registro.
+  const atencion: Atencion =
+    (t.tipo === 'queja' || t.tipo === 'soporte') && preguntaPorRegalo(t.mensaje)
+      ? { hecho: 'nada' }
+      : await camilaAtiendeTicket(env, db, id).catch((e: unknown): Atencion => {
+          console.error('tickets: Camila no pudo atender el ticket', id, e);
+          return { hecho: 'nada' };
+        });
+
   const en = t.idioma === 'en';
   const enlace = enlacePublico(codigo);
   const confirmacion = [
     en ? `Hi ${t.nombre},` : `Hola, ${t.nombre}.`,
     '',
-    t.intro ??
-      (en
-        ? 'We received your message and we’ll reply soon.'
-        : 'Recibimos tu mensaje y te respondemos pronto.'),
+    atencion.hecho === 'respondio'
+      ? // La lista de espera conserva su bienvenida; Camila suma lo demás (sin repetir el saludo).
+        t.tipo.startsWith('espera_') && t.intro
+        ? `${t.intro}\n\n${
+            atencion.tema === 'espera'
+              ? atencion.sinSaludo.split('\n\n').slice(1).join('\n\n')
+              : atencion.sinSaludo
+          }`
+        : atencion.sinSaludo
+      : atencion.hecho === 'equipo'
+        ? (t.intro ?? (en ? LO_RESPONDE_EL_EQUIPO.en : LO_RESPONDE_EL_EQUIPO.es))
+        : (t.intro ??
+          (en
+            ? 'We received your message and we’ll reply soon.'
+            : 'Recibimos tu mensaje y te respondemos pronto.')),
     '',
     en
       ? 'Your conversation with our team lives here (keep this link, it’s private):'
@@ -201,6 +231,11 @@ export async function crearTicket(
     '',
     t.mensaje,
     '',
+    atencion.hecho === 'respondio'
+      ? `Camila ya le respondió (${atencion.tema}). Puedes ver y corregir su respuesta en el ticket.`
+      : atencion.hecho === 'equipo'
+        ? `Camila lo dejó para el equipo (${atencion.motivo}, prioridad ${atencion.prioridad}).`
+        : '',
     `Responder en el superadmin: ${admin}`,
   ]
     .filter((x, i, xs) => x !== '' || xs[i - 1] !== '')
@@ -292,6 +327,36 @@ async function camilaRespondeRegalo(
   });
 }
 
+/**
+ * C-CAMILA-TICKETS: la vuelta del reloj contesta los tickets abiertos atrasados; a cada persona que
+ * Camila respondió le llega su «Nueva respuesta» por correo, como cuando responde el equipo.
+ */
+export async function camilaTicketsAtrasados(env: Env, db: D1Database) {
+  return atenderTicketsAtrasados(env, db, async (ticketId, a) => {
+    const t = await db
+      .prepare('SELECT tipo, nombre, correo, asunto, codigo FROM tickets WHERE id = ?')
+      .bind(ticketId)
+      .first<{
+        tipo: TipoTicket;
+        nombre: string;
+        correo: string;
+        asunto: string;
+        codigo: string;
+      }>();
+    if (!t) return;
+    const en = a.idioma === 'en';
+    await enviarCorreo(env, {
+      de: REMITENTE_DE[t.tipo],
+      para: t.correo,
+      historial: false,
+      asunto: en ? `New reply · ${t.asunto}` : `Nueva respuesta · ${t.asunto}`,
+      texto: [a.texto, '', en ? 'Reply here:' : 'Responde aquí:', enlacePublico(t.codigo)].join(
+        '\n',
+      ),
+    });
+  });
+}
+
 type FilaTicket = {
   id: string;
   codigo: string;
@@ -314,7 +379,7 @@ type FilaTicket = {
   actualizado_en: string;
 };
 
-async function mensajesDe(env: Env, db: D1Database, ticketId: string) {
+async function mensajesDe(env: Env, db: D1Database, ticketId: string, deCamila?: string | null) {
   const { results } = await db
     .prepare(
       'SELECT id, autor, texto, creado_en AS fecha FROM ticket_mensajes WHERE ticket_id = ? ORDER BY creado_en, rowid',
@@ -323,7 +388,12 @@ async function mensajesDe(env: Env, db: D1Database, ticketId: string) {
     .all<{ id: string; autor: 'persona' | 'equipo'; texto: string; fecha: string }>();
   // C-CASOS-CAPTURAS: cada mensaje con sus capturas (enlace firmado de 8 días).
   const adjuntos = await adjuntosDe(env, db, [ticketId]);
-  return results.map(({ id, ...m }) => ({ ...m, adjuntos: adjuntos.get(id) ?? [] }));
+  // C-CAMILA-TICKETS: el equipo ve cuál respuesta escribió Camila (para revisarla y corregirla).
+  return results.map(({ id, ...m }) => ({
+    ...m,
+    adjuntos: adjuntos.get(id) ?? [],
+    ...(deCamila && id === deCamila ? { porCamila: true } : {}),
+  }));
 }
 
 const esquemaMensaje = z.object({ texto: z.string().trim().min(1).max(5000) });
@@ -400,6 +470,16 @@ tickets.get('/adjuntos/:id', limiteIntentos(120, 60_000), async (c) => {
 });
 
 /** Número corto del caso («3F9A2C1D»): sale del id, nunca del código secreto del enlace. */
+/** El mensaje que respondió Camila en este ticket (C-CAMILA-TICKETS), si hay. */
+const camilaDe = (datosJson: string): string | null => {
+  try {
+    const id = (JSON.parse(datosJson) as { camila?: { mensajeId?: unknown } }).camila?.mensajeId;
+    return typeof id === 'string' ? id : null;
+  } catch {
+    return null;
+  }
+};
+
 export const numeroDeTicket = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
 
 /**
@@ -620,7 +700,13 @@ tickets.post('/contacto', limiteIntentos(5, 60_000), async (c) => {
     idioma: d.idioma,
     asunto: en ? `Contact · ${quien}` : `Contacto · ${quien}`,
     mensaje: d.mensaje,
-    datos: { origen: 'contacto', soy: d.soy, numeroUsuario: d.numeroUsuario || null },
+    datos: {
+      origen: 'contacto',
+      soy: d.soy,
+      numeroUsuario: d.numeroUsuario || null,
+      // C-CAMILA-TICKETS: con qué celular escribe, para darle el enlace de SU tienda.
+      celular: celularDe(c.req.header('user-agent')),
+    },
     intro: en
       ? 'Thanks for writing to Divoox. A person on our team will reply in this conversation.'
       : 'Gracias por escribirle a Divoox. Una persona de nuestro equipo te responde en esta conversación.',
@@ -740,6 +826,7 @@ tickets.post('/quejas', limiteIntentos(10, 60_000), async (c) => {
       platoIds: d.platoIds,
       propuesta,
       reembolsoAutomatico: reembolso?.monto ?? 0,
+      celular: celularDe(c.req.header('user-agent')),
     },
     usuarioId: u.id,
     pedidoId: d.pedidoId ?? null,
@@ -1121,7 +1208,7 @@ tickets.get('/admin/tickets/:id', async (c) => {
       asignadoA: t.asignado_a ?? null,
       creado: t.creado_en,
       enlace: `/t/${t.codigo}`,
-      mensajes: await mensajesDe(c.env, base(c), t.id),
+      mensajes: await mensajesDe(c.env, base(c), t.id, camilaDe(t.datos_json)),
       // C-TICKET-CUENTA: la cuenta que coincide, calculada al leer (se pone al día sola).
       cuenta: await cuentaDelTicket(base(c), t),
     },

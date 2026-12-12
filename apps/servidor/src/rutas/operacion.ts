@@ -226,7 +226,8 @@ import {
 import { enviarCorreo, enviarCorreosAplazados } from '../correo';
 import { cuentasCorreoDia, LOTE_APLAZADOS } from '../correoCupo';
 import { conciliarAyer, depurarFotos } from '../conciliacion';
-import { crearTicket } from './tickets';
+import { camilaTicketsAtrasados, crearTicket } from './tickets';
+import { PRESUPUESTO_TICKETS_CAMILA } from '../camila/ticketsCamila';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
@@ -3935,6 +3936,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: LOTE_APLAZADOS * 4 + 4,
     correr: async (env, db) => {
       await enviarCorreosAplazados(env, db);
+    },
+  },
+  // C-CAMILA-TICKETS: los tickets abiertos que nadie contestó (de los últimos 30 días) pasan por
+  // Camila: lo frecuente lo responde con el enlace de su app, lo demás queda al equipo con prioridad.
+  // De a 20 por media hora (dos escrituras cada uno y un correo si responde).
+  {
+    nombre: 'camila_tickets_atrasados',
+    critica: false,
+    cada: 'media_hora',
+    escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
+    correr: async (env, db) => {
+      await camilaTicketsAtrasados(env, db);
     },
   },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).

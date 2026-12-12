@@ -11043,6 +11043,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar.** Ver C-FOTOS-DEEPSEEK: las fotos, el catálogo y las capturas del chat también van a DeepSeek.
 - **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.
 
+## C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS · Camila contesta sola lo frecuente de los tickets, con el enlace de SU app y SU celular (11 dic 2026, orden urgente de Richard) — todos los países · servidor y panel
+
+- **Qué pasaba.** Había 29 tickets abiertos (todos de la lista de espera) y 25 casos de «Camila · Soporte». Richard contestaba a mano, uno por uno, «¿cómo hago para ser conductor?» con el enlace de Google Play. Con las campañas pagadas van a llegar miles. Los tickets no pasaban por Camila (solo «no recibí mi regalo» de un cliente).
+- **Qué se hizo.**
+  - `camila/ticketsCamila.ts`: cada ticket nuevo de ayuda o de lista de espera (en `crearTicket`) pasa por `camilaAtiendeTicket`. `decidirPorReglas` ve quién es (cuenta, formulario «soy» o el texto) y qué quiere. Lo frecuente (conductor, camión, comercio, cliente, lista de espera, no me llegan carreras, seguro, pedir viaje) lo responde con texto FIJO de `frecuentes.ts`; lo delicado va al equipo: seguridad y dinero urgentes; reclamo, ticket con pedido o viaje, cuenta trabada, pide persona y «no estoy segura», alta. La franquicia no pasa por Camila.
+  - La respuesta va dentro del correo de confirmación (un solo correo; la lista de espera conserva su bienvenida). El ticket queda «respondido» (el de comercio queda ABIERTO y con prioridad alta: el equipo lo llama), con `datos.camila` (`accion`, `tema`, `quien`, `por`, `mensajeId`); el panel la marca «Camila (respuesta automática)» con «Corregir esta respuesta», y el aviso al equipo lo dice.
+  - `camila/enlacesApps.ts`: Android = Google Play de cada app; iPhone = la app web (divoox.com/app, /driver, /driver/camion, /restaurant) porque ninguna está en el App Store; sin saber, las dos. El celular sale del navegador o la app (`celularDe`, guardado en `datos.celular` por /quejas y /contacto). Comprobados con 200 el 11 dic.
+  - Modelo: solo si las reglas no saben Y la persona dio su permiso de IA, DeepSeek Flash elige UNA categoría de una lista cerrada (`categoriaDelModelo`), dentro del tope diario. Nunca escribe la respuesta.
+  - Reloj: `camila_tickets_atrasados` (cada media hora, de a 20, solo los últimos 30 días, solo abiertos sin marca) con su correo «Nueva respuesta». Escribe condicionado a que no haya marca: dos vueltas no responden dos veces.
+  - `frecuentes.ts` suma los temas `camion`, `comercio` y `usar_app`, y más formas de «quiero ser conductor»; también los usa WhatsApp sin permiso de IA.
+  - Informe: `docs/PREGUNTAS-FRECUENTES-SOPORTE.md`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/ticketsCamila.test.ts` (rojo comprobado el 11 dic sin la llamada en `crearTicket`: 4 pruebas; y sin la regla de dinero: 2). `ticketCuenta.test.ts` y `tono.test.ts` cambiaron a propósito: la lista de espera queda «respondido» (nunca «cerrado»: cerrar sigue siendo de Soporte), y los enlaces de instalar sí van dentro del texto.
+- **Qué NO tocar.** Camila no contesta dinero, seguridad, reclamos ni cuentas trabadas. El texto de la respuesta sale del código, nunca del modelo. Sin permiso de IA no sale nada al proveedor. Si una app entra al App Store, se cambia SOLO en `enlacesApps.ts` y su prueba. Ningún enlace nuevo sin comprobarlo con 200.
+
 ## C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
 
 - **Qué se rompió.** Con el regalo encendido en El Vigía, seis conductores nuevos se cargaron a mano el 10 dic segundos o minutos después de «Tu cuenta fue activada».
