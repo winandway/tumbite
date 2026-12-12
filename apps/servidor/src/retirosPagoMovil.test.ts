@@ -491,12 +491,12 @@ describe('C-RETIRO-REVISION-APARTADO: la cuenta de revisión de las tiendas', ()
     expect(await saldoRetirable(m.DB, c.id)).toBe(3_000);
   });
 
-  it('la puede probar aunque su zona no tenga Gerente', async () => {
+  it('C-REVISOR-SIN-TRATO-ESPECIAL: sin Gerente en su zona tampoco retira, como cualquier conductor', async () => {
     const m = await mundo();
     const c = await m.conductor('Cuenta de Revisión', 2_000);
     await marcarRevisor(m, c.id);
-    expect((await mio(m, c.token)).datos).toMatchObject({ disponible: true });
-    expect((await pedir(m, c.token, 1_000)).estado).toBe(201);
+    expect((await mio(m, c.token)).datos).toMatchObject({ disponible: false });
+    expect((await pedir(m, c.token, 1_000)).estado).toBe(409);
   });
 
   it('un conductor normal sigue llegando a la bandeja del Gerente', async () => {

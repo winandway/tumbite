@@ -5,7 +5,7 @@ import { notificar } from './notificaciones';
 import { huellaTelefono, medirViajeReal } from './regalosDivoox';
 import { asegurarLotes } from './saldoLotes';
 import { sentenciaMovimientoDeLote } from './saldoRegalos';
-import { CUENTA_REAL_SQL } from './regaloTodas';
+import { CUENTA_RECIBE_REGALO_SQL } from './regaloTodas';
 
 /**
  * C-PROMO-CARRERAS (7 dic 2026, Richard: «a partir del día 12 vamos a comenzar con otra promoción…
@@ -123,7 +123,7 @@ export async function entregarPromo(
       .prepare(
         `SELECT u.telefono, u.telefono_canonico FROM usuarios u
           WHERE u.id = ? AND u.rol = 'cliente' AND u.activo = 1 AND u.telefono_verificado_en IS NOT NULL
-            AND ${CUENTA_REAL_SQL}`,
+            AND ${CUENTA_RECIBE_REGALO_SQL}`,
       )
       .bind(clienteId)
       .first<{ telefono: string | null; telefono_canonico: string | null }>();
@@ -219,7 +219,7 @@ export async function promoPendiente(
       `SELECT u.telefono_verificado_en AS verificado, z.pais,
               EXISTS (SELECT 1 FROM saldo_cliente_lotes l WHERE l.cliente_id = u.id AND l.regla_id = '${REGLA_PROMO}') AS ya
          FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id
-        WHERE u.id = ? AND u.rol = 'cliente' AND ${CUENTA_REAL_SQL}`,
+        WHERE u.id = ? AND u.rol = 'cliente' AND ${CUENTA_RECIBE_REGALO_SQL}`,
     )
     .bind(clienteId)
     .first<{ verificado: string | null; pais: string | null; ya: number }>();

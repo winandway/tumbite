@@ -111,9 +111,15 @@ export function SesionProvider({
   roles,
   children,
   explicarPermisos = false,
+  visorSoloLaPagina = false,
 }: {
   roles: Rol[];
   children: ReactNode;
+  /**
+   * C-IPHONE-SOLO-VIAJES: la app pide que el visor de páginas muestre solo la página abierta (los
+   * términos, la privacidad, la configuración sin menú) y que cualquier otro enlace salga afuera.
+   */
+  visorSoloLaPagina?: boolean;
   /**
    * C-PERMISOS-EXPLICADOS: la app muestra primero para qué pide los permisos. `true` (Driver): la
    * primera vez de cada cuenta. `'avisos'` (clientes y Merchant, C-AVISOS-PARA-TODOS): solo si el
@@ -339,7 +345,7 @@ export function SesionProvider({
   return (
     <Contexto.Provider value={valor}>
       {children}
-      <VisorPaginas idioma={idioma} />
+      <VisorPaginas idioma={idioma} soloLaPagina={visorSoloLaPagina} />
     </Contexto.Provider>
   );
 }

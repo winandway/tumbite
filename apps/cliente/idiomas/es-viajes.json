@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Divoox usa tu ubicación para fijar tu punto de recogida y mostrarte a tu conductor en el mapa."
+  }
+}

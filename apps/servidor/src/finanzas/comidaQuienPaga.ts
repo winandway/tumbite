@@ -5,6 +5,7 @@ import {
   COMISION_RESTAURANTE_VE_ARRANQUE_PB,
   COMISION_RESTAURANTE_VE_PREPARADA_PB,
   PAISES,
+  comisionComercioPorDefecto,
   TARIFAS_COMIDA_VENEZUELA,
   elegirPolitica,
   type PoliticaFinanciera,
@@ -37,7 +38,8 @@ import {
  * - RESTAURANTE: la comisión de Divoox que sale de su saldo prepago al confirmar «Me llegó». Vive en
  *   una política financiera (`food` · `restaurante` · prepago). Cambiarla CIERRA desde ahora las que
  *   rigen en ese país y moneda y, si el valor es mayor que 0, crea la nueva con la revisión legal
- *   aprobada (exige la nota). Nunca retroactiva; con 0 solo cierra (sin política = 0 %).
+ *   aprobada (exige la nota). Nunca retroactiva; con 0 deja una regla en 0 % (C-COMISION-VE-POR-DEFECTO:
+ *   sin regla, la ciudad cobraría la comisión por defecto del país).
  * - CONDUCTOR: la comisión sobre el envío en pago directo (`comidaComisionEnvioPb`). De fábrica 0.
  *
  * Estados Unidos nunca (422). Todo queda en la auditoría financiera y en la de cambios de dinero.
@@ -114,7 +116,12 @@ async function restauranteDe(db: D1Database, pais: string, moneda: string) {
   const parejo =
     r?.tipo === 'porcentaje' && r.minimo == null && r.maximo == null && rige?.descuentoPb === 0;
   return {
-    comisionPb: rige ? (r?.tipo === 'porcentaje' ? r.pb : null) : 0,
+    // C-COMISION-VE-POR-DEFECTO: sin regla, la comisión por defecto del país (Venezuela 15 %).
+    comisionPb: rige
+      ? r?.tipo === 'porcentaje'
+        ? r.pb
+        : null
+      : (comisionComercioPorDefecto(pais, null) ?? 0),
     /** La regla completa cuando no es un porcentaje parejo (la creó otra pantalla del panel). */
     regla: rige && !parejo ? { ...rige.regla, descuentoPb: rige.descuentoPb } : null,
     preparadaPb: COMISION_RESTAURANTE_VE_PREPARADA_PB,
@@ -291,7 +298,9 @@ comidaQuienPaga.put(RUTA, async (c) => {
               )
               .bind(ahora, u.id, p.id),
       );
-    if (d.restaurante.comisionPb > 0) {
+    // C-COMISION-VE-POR-DEFECTO: el 0 % también se guarda como regla (porcentaje 0). Sin regla, la
+    // ciudad tomaría la comisión por defecto del país y la palanca en 0 % mentiría.
+    {
       politicaNueva = crypto.randomUUID();
       sentencias.push(
         db
@@ -307,7 +316,7 @@ comidaQuienPaga.put(RUTA, async (c) => {
             cfg.moneda,
             JSON.stringify({ tipo: 'porcentaje', pb: d.restaurante.comisionPb }),
             ahora,
-            nota,
+            d.restaurante.comisionPb > 0 ? nota : nota || 'Sin comisión (0 %): no cobra nada.',
             d.motivo,
             u.id,
           ),

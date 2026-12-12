@@ -26,8 +26,7 @@ describe('cuentas del revisor de las tiendas (C-REVISORES)', () => {
     }
   });
 
-  it('el repartidor revisor se conecta con KYC obligatorio y sin selfie de control; el restaurante queda aprobado y cerrado', async () => {
-    // SELFIE_CONTROL_SIEMPRE = 1: a cualquier otro repartidor se le pediría la selfie al conectarse.
+  it('C-REVISOR-SIN-TRATO-ESPECIAL: el repartidor revisor nace como cualquier registro (sin identidad aprobada, sin vehículo, sin comercio sembrado) y no se conecta sin verificarse', async () => {
     const m = mundo({ KYC_OBLIGATORIO: '1', SELFIE_CONTROL_SIEMPRE: '1' });
     const admin = await m.cuenta('admin');
     const r = await m.llamar('POST', '/datos/admin/revisores', {}, admin.token);
@@ -42,18 +41,23 @@ describe('cuentas del revisor de las tiendas (C-REVISORES)', () => {
       { conectado: true, lat: 25.77, lng: -80.19 },
       e.datos.token,
     );
-    expect(con.estado).toBe(200);
-    expect(
-      await m.DB.prepare(
-        'SELECT 1 FROM selfies_control WHERE usuario_id = (SELECT id FROM usuarios WHERE correo = ?)',
+    // La misma puerta que cualquier conductor nuevo: sin identidad verificada no se conecta.
+    expect(con.estado).toBe(403);
+    const de = (tabla: string, columna: string) =>
+      m.DB.prepare(
+        `SELECT 1 FROM ${tabla} WHERE ${columna} = (SELECT id FROM usuarios WHERE correo = ?)`,
       )
         .bind(driver.correo)
-        .first(),
+        .first();
+    expect(await de('kyc', 'usuario_id')).toBeNull();
+    expect(await de('repartidor_datos', 'usuario_id')).toBeNull();
+    expect(
+      await m.DB.prepare("SELECT codigo FROM repartidores WHERE codigo LIKE 'US-REV-%'").first(),
     ).toBeNull();
     expect(
       await m.DB.prepare('SELECT 1 FROM revisores WHERE correo = ?').bind(driver.correo).first(),
     ).toBeTruthy();
-    // Las cuentas que crea el superadmin nacen con el correo confirmado (esRevisor lo exige).
+    // Las cuentas que crea el superadmin nacen con el correo confirmado (el buzón es del equipo).
     expect(
       await m.DB.prepare(
         'SELECT 1 FROM usuarios WHERE correo = ? AND correo_confirmado_en IS NOT NULL',
@@ -61,10 +65,12 @@ describe('cuentas del revisor de las tiendas (C-REVISORES)', () => {
         .bind(driver.correo)
         .first(),
     ).toBeTruthy();
-    const rest = await m.DB.prepare(
-      "SELECT r.estado, r.abierto FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id WHERE u.correo = 'revisor.restaurante@windoce.com'",
-    ).first<{ estado: string; abierto: number }>();
-    expect(rest).toEqual({ estado: 'aprobado', abierto: 0 });
+    // Ningún comercio sembrado: el dueño lo crea por «Completar mi negocio», como todos.
+    expect(
+      await m.DB.prepare(
+        "SELECT 1 FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id WHERE u.correo = 'revisor.restaurante@windoce.com'",
+      ).first(),
+    ).toBeNull();
     // Repetir conserva la contraseña entregada a Google.
     const r2 = await m.llamar('POST', '/datos/admin/revisores', {}, admin.token);
     expect(r2.estado).toBe(200);
@@ -163,11 +169,11 @@ describe('cuentas del revisor de las tiendas (C-REVISORES)', () => {
     }
   });
 
-  it('un fallo al crear el restaurante revierte las tres cuentas', async () => {
+  it('un fallo al crear la tercera cuenta revierte las tres', async () => {
     const m = mundo();
     const admin = await m.cuenta('admin');
     await m.DB.exec(
-      "CREATE TRIGGER fallo_revisor BEFORE INSERT ON restaurantes BEGIN SELECT RAISE(ABORT, 'fallo controlado'); END",
+      "CREATE TRIGGER fallo_revisor BEFORE INSERT ON usuarios WHEN NEW.correo = 'revisor.restaurante@windoce.com' BEGIN SELECT RAISE(ABORT, 'fallo controlado'); END",
     );
     expect((await m.llamar('POST', '/datos/admin/revisores', {}, admin.token)).estado).toBe(500);
     const n = await m.DB.prepare(

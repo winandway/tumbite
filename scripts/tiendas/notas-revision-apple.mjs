@@ -3,7 +3,7 @@
 // público, cómo entrar y usar lo principal (con las cuentas de cada tipo), servicios externos,
 // diferencias por región, y si el rubro está regulado. Este guion escribe esas notas en las tres
 // versiones. Las claves de las cuentas del revisor se leen de ~/.config/tumbite/revisores-tiendas
-// (nunca van en el repositorio). Uso: node scripts/tiendas/notas-revision-apple.mjs   (--medir: solo cuenta
+// (nunca van en el repositorio). Uso: node scripts/tiendas/notas-revision-apple.mjs <cliente|repartidor|restaurante>   (--medir: solo cuenta
 // los caracteres de cada nota, sin escribir nada en Apple)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -38,13 +38,33 @@ SCREEN RECORDING: attached to this submission, recorded on a physical iPhone run
 Support: go@windoce.com · Developer: Windoce LLC`;
 
 const notas = {
-  // Divoox (cliente)
-  6829108108: `PURPOSE AND AUDIENCE: Divoox is a local delivery marketplace for consumers in the United States. People order food from nearby restaurants and get it delivered by independent drivers, with live order tracking. It solves "what's near me that can deliver now" and gives local restaurants a delivery channel with lower fees.
+  // Divoox (cliente). C-IPHONE-SOLO-VIAJES (11 dic 2026, dictamen del auditor de tiendas): la app de
+  // iPhone es solo de viajes en Moto y en Carro. NO lleva el bloque común (habla de restaurantes y de
+  // las tres apps). Sin entrega de práctica ni restaurante de revisión: el revisor ve lo mismo que
+  // cualquier persona. Solo se envía con el APTO del auditor y el sí de Richard, vía Gerencia.
+  // Texto del dictamen del auditor del 11 dic (tarde): dice que la compilación de iPhone lleva solo
+  // viajes y cómo se paga de verdad un viaje en Venezuela. No se ejecuta sin su APTO.
+  6829108108: `PURPOSE AND AUDIENCE: Divoox is a ride app for adults. People request a motorcycle taxi ride (Moto) or a car ride (Car) with an independent driver, see the price before requesting, and follow the driver on the map. The iOS build includes ride services only (Moto and Car).
 
-HOW TO USE IT: 1) Open the app and sign in with the customer demo account below (or create an account with email). 2) Allow location or type a delivery address (it suggests real addresses). 3) Open Food, pick a restaurant, add dishes to the cart. 4) In the cart you see delivery fee, taxes and total; checkout pays by card with Stripe (Apple Pay where available). 5) After ordering, the order screen shows each step and the driver on the map. Paying is optional for review: everything up to the payment sheet can be reviewed without a charge. Purchases are physical goods and services delivered in person, so they use Stripe and not In-App Purchase.
+DEMO ACCOUNT: ${cuentas.cliente}. It was created through the normal sign-up and has no special settings; every account sees the same app.
 
-ENTRANCE PHOTOS (optional): in a saved address the user can add photos of their entrance. Only the assigned driver sees them, and only while on the way (delivering an order or heading to a ride pickup). The user can delete them anytime.
-${comun}`,
+HOW TO USE IT: 1) Sign in with the demo account (or create your own). 2) Home shows Moto and Car; tap either one. 3) Rides currently operate in cities in Venezuela. From other locations the ride screen says we do not serve that address yet, exactly as it would for any user there. To see the full flow, tap the pickup field, type "Valencia, Venezuela" and choose a suggestion, then type any destination in Valencia: the app shows the route, the price and the payment methods. 4) Please do not tap "Request": rides are live and a real driver would be dispatched. Everything before that button can be reviewed. 5) "Rides" lists past and recurring rides, "Wallet" shows the Divoox balance and promotional credit, and "Account" has saved cards, help, settings and account deletion.
+
+ABOUT THIS BUILD: this binary shares code libraries with the Divoox Driver and Divoox Merchant apps. Only ride features are reachable in it; no screen, link, notification or server setting opens any other service.
+
+PAYMENTS: no in-app purchases. Rides are physical services used outside the app. In Venezuela they are paid in cash, by Pago Movil (local bank transfer) or with the Divoox balance; saved cards are used where card payment is available, through Stripe. "Have a promo code?" applies a Divoox promotional discount to a ride; nothing digital is sold.
+
+PERMISSIONS: location while using the app (to set the pickup point and show the driver on the map); camera and photos only when the user attaches a picture for support or adds a photo of their pickup spot; notifications for ride updates.
+
+PICKUP SPOT PHOTOS (optional): only the assigned driver sees them, and only while heading to the pickup. The user can delete them anytime.
+
+REGIONS: the app is the same everywhere and for every account. What changes by country is only the currency, the distance unit and the payment methods of that market.
+
+ACCOUNT DELETION (inside the app): Account > three-dot menu > "Delete my account". It asks for written confirmation and deletes the account and its personal data (web: https://divoox.com/delete-account).
+
+SCREEN RECORDING: attached, recorded on a physical iPhone running the latest iOS, starting from launch.
+
+Support: go@windoce.com. Developer: Windoce LLC`,
   // Divoox Driver
   // Divoox Driver. Texto del dictamen del auditor de tiendas del 20 nov 2026 (bloqueo B6): las notas
   // del 31 oct afirmaban cosas que ya no son ciertas («no usa ningún servicio de IA», «solo EE. UU.»,
@@ -80,13 +100,29 @@ HOW TO USE IT: 1) Sign in with the restaurant demo account below. 2) The Orders 
 ${comun}`,
 };
 
+// Se escribe SOLO la app que se nombra (11 dic 2026, auditor de tiendas): antes el guion escribía las
+// tres de una vez y un envío del cliente pisaba las notas de Driver y de Merchant. Sin nombre, nada.
+const IDS = { cliente: '6829108108', repartidor: '6829108327', restaurante: '6829108322' };
+const pedidas = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const desconocida = pedidas.find((a) => !Object.keys(IDS).includes(a));
+if (desconocida || !pedidas.length) {
+  console.error(
+    desconocida
+      ? `App desconocida: ${desconocida}.`
+      : 'Falta decir de qué app son las notas: cliente, repartidor o restaurante. No se escribe nada.',
+  );
+  process.exit(2);
+}
+const elegidas = Object.entries(notas).filter(([id]) =>
+  pedidas.some((a) => new Map(Object.entries(IDS)).get(a) === id),
+);
+
 // --medir: solo dice cuántos caracteres tiene cada nota (tope de Apple: 4000). NO escribe nada en Apple.
 if (process.argv.includes('--medir')) {
-  for (const [app, texto] of Object.entries(notas))
-    console.log(`${app}: ${texto.length} caracteres`);
+  for (const [app, texto] of elegidas) console.log(`${app}: ${texto.length} caracteres`);
   process.exit(0);
 }
-for (const [app, texto] of Object.entries(notas)) {
+for (const [app, texto] of elegidas) {
   if (texto.length > 4000)
     throw new Error(`Notas de ${app} con ${texto.length} caracteres (máximo 4000)`);
   const v = await asc(

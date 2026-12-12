@@ -60,8 +60,7 @@ import { repararCuentasDePaisUnaVez } from './reparacionPais';
 import { catalogo } from './rutas/catalogo';
 import { dinero } from './rutas/dinero';
 import { pedidos } from './rutas/pedidos';
-import { esRevisor, operacion } from './rutas/operacion';
-import { rutasPractica } from './entregaPractica';
+import { operacion } from './rutas/operacion';
 import { regalos } from './rutas/regalos';
 import { altaEquipo } from './rutas/altaEquipo';
 import { ciudadPiloto } from './rutas/ciudadPiloto';
@@ -192,6 +191,7 @@ import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
 import { pruebasComidaVe } from './rutas/pruebasComidaVe';
 import { saludComidaPaises } from './internacional/tarifas';
+import { saludComisionComercios } from './saludComisionComercios';
 import { saludPagoComida } from './internacional/pagoComida';
 import { pagoComidaRutas } from './rutas/pagoComida';
 import { viajesHistorial } from './rutas/viajesHistorial';
@@ -652,6 +652,12 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: comida por país', e);
       return 'error' as const;
     });
+  // C-COMISION-VE-POR-DEFECTO: ninguna ciudad con comercios o abierta a registro queda sin comisión.
+  if (c.env.DB)
+    piezas.comisionComercios = await saludComisionComercios(c.env.DB).catch((e: unknown) => {
+      console.error('salud: comisión de comercios', e);
+      return 'error' as const;
+    });
   // C-COMIDA-PAGO-RESTAURANTE: ningún pago de la comida atascado (el vigilante los cierra a tiempo).
   if (c.env.DB)
     piezas.pagoComida = await saludPagoComida(c.env.DB).catch((e: unknown) => {
@@ -1087,8 +1093,6 @@ app.route('/datos', whatsappFaltaRutas);
 app.route('/datos', avisosWhatsappRutas);
 // C-AVISOS-WEB: suscribirse y darse de baja de los avisos en el navegador.
 app.route('/datos/avisos-web', rutasAvisosWeb);
-// C-ENTREGA-PRACTICA: antes que las de verdad; solo atiende los pedidos «prueba-…».
-app.route('/datos', rutasPractica(esRevisor));
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);

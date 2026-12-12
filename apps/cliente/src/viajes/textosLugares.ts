@@ -37,8 +37,7 @@ const ES = {
   cancelar: 'Cancelar',
   borrar: 'Borrar',
   guardado: 'Guardado en tus lugares',
-  unaLista:
-    'Una sola lista para todos los servicios: Moto, Carro, Envíos y Comida («Tus direcciones»).',
+  unaLista: 'Una sola lista para todos los servicios de Divoox («Tus direcciones»).',
   sinDireccion: 'Sin dirección todavía',
   mantener: 'Mantén presionado un lugar para editarlo o borrarlo.',
   noSeGuardo: 'No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.',
@@ -90,7 +89,7 @@ const EN: typeof ES = {
   cancelar: 'Cancel',
   borrar: 'Delete',
   guardado: 'Saved to your places',
-  unaLista: 'One list for every service: Moto, Car, Delivery and Food (“Your addresses”).',
+  unaLista: 'One list for every Divoox service (“Your addresses”).',
   sinDireccion: 'No address yet',
   mantener: 'Press and hold a place to edit or delete it.',
   noSeGuardo: 'It couldn’t be saved. Check your connection and try again.',

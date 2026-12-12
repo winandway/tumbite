@@ -31,8 +31,14 @@ const versionDeCompilacion = (version) => {
     : version;
 };
 
-module.exports = ({ config }) =>
-  exigirLlaveMapaReal({
+// C-IPHONE-SOLO-VIAJES (11 dic 2026): la variante «viajes» (solo Moto y Carro) se elige al compilar.
+// El iPhone de esta app se compila SIEMPRE en esa variante; sin ella, la compilación de iPhone se para.
+const { aplicarVarianteViajes, exigirVarianteDeIphone } = require('./variante-viajes.cjs');
+
+module.exports = ({ config: completa }) => {
+  exigirVarianteDeIphone();
+  const config = aplicarVarianteViajes(completa);
+  return exigirLlaveMapaReal({
     ...config,
     version: versionDeCompilacion(config.version),
     name: esPruebas ? `${config.name} PRUEBAS` : config.name,
@@ -54,3 +60,4 @@ module.exports = ({ config }) =>
       },
     },
   });
+};

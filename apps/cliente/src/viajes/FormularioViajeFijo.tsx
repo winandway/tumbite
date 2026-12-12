@@ -44,6 +44,7 @@ import {
   paraServicio,
 } from './fijos';
 import { TEXTOS_FIJOS } from './textosFijos';
+import { SERVICIOS_FIJOS } from '../variante';
 
 /** «0700» → «07:00» mientras se escribe (solo números; los dos puntos los pone la casilla). */
 export function formatearHora(texto: string): string {
@@ -119,7 +120,7 @@ export function FormularioViajeFijo({
     cuenta: usuario?.id,
     inicial: {
       ...FORMULARIO_VACIO,
-      servicio: ['moto', 'carro', 'envios'].includes(servicioInicial ?? '')
+      servicio: (SERVICIOS_FIJOS as readonly string[]).includes(servicioInicial ?? '')
         ? (servicioInicial as string)
         : 'moto',
     },
@@ -267,7 +268,7 @@ export function FormularioViajeFijo({
           style={{ flexDirection: 'row', gap: ESPACIO.s, flexWrap: 'wrap' }}
           accessibilityRole="radiogroup"
         >
-          {(['moto', 'carro', 'envios'] as const).map((s) => (
+          {SERVICIOS_FIJOS.map((s) => (
             <Pildora
               key={s}
               texto={new Map(Object.entries(t.servicios)).get(s) ?? s}

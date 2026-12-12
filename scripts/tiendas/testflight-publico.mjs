@@ -1,18 +1,15 @@
-// Enlace público de TestFlight (31 oct 2026): para cada app de iPhone crea el grupo externo «Prueba
+// Enlace público de TestFlight (31 oct 2026): para la app de iPhone que se nombra crea el grupo externo «Prueba
 // pública» con enlace abierto, le pone la última compilación válida y la manda a la revisión de prueba
 // de Apple (la de TestFlight, aparte de la de la tienda). Copia el contacto y la cuenta de revisión de
 // la ficha de la App Store. Al aprobarse, el enlace funciona: quien lo abre en un iPhone instala
-// TestFlight y la app. Uso: node scripts/tiendas/testflight-publico.mjs
+// TestFlight y la app. C-IPHONE-SOLO-VIAJES (12 dic 2026): hay que nombrar la app; sin nombre no
+// toca nada. Uso: node scripts/tiendas/testflight-publico.mjs cliente
 import { asc } from './asc.mjs';
+import { QUE_PROBAR, appsPedidasOSalir } from './fichaApple.mjs';
 
-const APPS = { cliente: '6829108108', repartidor: '6829108327', restaurante: '6829108322' };
-const PROBAR = {
-  cliente: 'Order food from local restaurants, track the driver live and pay in the app.',
-  repartidor: 'Go online, accept delivery offers, follow the route and see your earnings.',
-  restaurante: 'Receive and manage orders, edit your menu and see your sales.',
-};
+const APPS = appsPedidasOSalir(process.argv.slice(2));
 
-for (const [nombre, id] of Object.entries(APPS)) {
+for (const { nombre, id } of APPS) {
   const [version] = (await asc('GET', `/v1/apps/${id}/appStoreVersions?filter[platform]=IOS`)).data;
   const revision = (await asc('GET', `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`))
     .data.attributes;
@@ -33,7 +30,7 @@ for (const [nombre, id] of Object.entries(APPS)) {
       },
     },
   });
-  const que = new Map(Object.entries(PROBAR)).get(nombre) ?? '';
+  const que = QUE_PROBAR.get(nombre) ?? '';
   const locs = (await asc('GET', `/v1/apps/${id}/betaAppLocalizations`)).data;
   if (!locs.some((l) => l.attributes.locale === 'en-US'))
     await asc('POST', '/v1/betaAppLocalizations', {
