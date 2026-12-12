@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { asc } from './asc.mjs';
+import { numerosRevisados, puedeIrAApple } from './revisar-paquete-viajes.mjs';
 
 // C-IOS-PRUEBAS-NO-A-REVISION (11 nov 2026): las compilaciones hechas con `compilar-ios.mjs
 // --pruebas` hablan con el sitio de pruebas. Sus números quedan anotados y aquí se rechazan.
@@ -42,6 +43,14 @@ for (const nombre of pedidas) {
   if (dePruebas.has(`${nombre} ${build.attributes?.version}`)) {
     console.error(
       `PARADA: ${nombre} tiene adjunta la compilación ${build.attributes.version}, que es de PRUEBAS (habla con el sitio de pruebas). No se envía a revisión. Adjunta una compilación de producción.`,
+    );
+    process.exit(3);
+  }
+  // C-IPHONE-SOLO-VIAJES: la app de clientes solo va a revisión con una compilación cuyo paquete pasó
+  // la revisión de «solo viajes» (la anota compilar-ios.mjs antes de enviarla a App Store Connect).
+  if (!puedeIrAApple(nombre, build.attributes?.version, numerosRevisados())) {
+    console.error(
+      `PARADA: ${nombre} tiene adjunta la compilación ${build.attributes?.version}, que no pasó la revisión del paquete de solo viajes. No se envía a revisión. Adjunta una compilada con compilar-ios.mjs.`,
     );
     process.exit(3);
   }

@@ -11,12 +11,22 @@ import {
   pagaEnMano,
 } from '@tumbite/compartido';
 import { Boton, C, CASILLA_EN_FILA, Campo, FilaConBoton, Text, useSesion } from '@tumbite/movil';
+import { SOLO_VIAJES } from './variante';
 
 /**
  * C-CUPON-DIVOOX (17 nov 2026): el regalo que paga Divoox, como lo muestran Uber, DiDi e inDrive en
  * la pantalla del precio: el precio de siempre tachado, el regalo en verde y lo que se paga en mano.
  * «¿Tienes un código de regalo?» lo agrega a la cuenta y se aplica solo cuando cumple.
  */
+// C-IPHONE-SOLO-VIAJES: en la app que solo pinta viajes es un código promocional (un descuento de un
+// viaje), para que nadie lo lea como una tarjeta de regalo que se compra.
+const PROMO = SOLO_VIAJES
+  ? {
+      es: { tienesCodigo: '¿Tienes un código promocional?', codigo: 'Código promocional' },
+      en: { tienesCodigo: 'Have a promo code?', codigo: 'Promo code' },
+    }
+  : { es: {}, en: {} };
+
 export const TEXTOS_REGALO = {
   es: {
     regalo: 'Regalo de Divoox',
@@ -25,6 +35,7 @@ export const TEXTOS_REGALO = {
     soloEnMano: 'El regalo de Divoox se usa pagando en mano (efectivo o pago móvil).',
     tienesCodigo: '¿Tienes un código de regalo?',
     codigo: 'Código de regalo',
+    ...PROMO.es,
     agregar: 'Agregar',
     agregado: 'Listo: tu regalo quedó en tu cuenta y se aplica solo cuando cumple.',
     ocultar: 'Ahora no',
@@ -38,6 +49,7 @@ export const TEXTOS_REGALO = {
     soloEnMano: 'The Divoox gift is used when you pay in person (cash or mobile payment).',
     tienesCodigo: 'Have a gift code?',
     codigo: 'Gift code',
+    ...PROMO.en,
     agregar: 'Add',
     agregado: 'Done: your gift is saved to your account and applies on its own when it qualifies.',
     ocultar: 'Not now',

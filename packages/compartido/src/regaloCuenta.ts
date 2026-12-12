@@ -35,7 +35,11 @@ export type RegaloCuenta = {
   nombre?: string;
 };
 
-export type QuienRegalo = 'cliente' | 'conductor' | 'comercio';
+/**
+ * Quién mira la tarjeta. «pasajero» es la app que solo pinta viajes (C-IPHONE-SOLO-VIAJES): la app lo
+ * declara al compilar, nunca sale del aparato ni de la cuenta, y el texto habla solo de viajes.
+ */
+export type QuienRegalo = 'cliente' | 'pasajero' | 'conductor' | 'comercio';
 
 const PASOS: Record<'es' | 'en', Record<PasoRegalo, string>> = {
   es: {
@@ -110,9 +114,13 @@ export function textosRegalo(
         ? en
           ? 'It covers the Divoox fees on your next sales.'
           : 'Cubre las comisiones de Divoox de tus próximas ventas.'
-        : en
-          ? 'Use it to pay for your next ride or your food delivery fee.'
-          : 'Úsalo para pagar tu próximo viaje o el envío de tu comida.';
+        : quien === 'pasajero'
+          ? en
+            ? 'Use it to pay for your next ride.'
+            : 'Úsalo para pagar tu próximo viaje.'
+          : en
+            ? 'Use it to pay for your next ride or your food delivery fee.'
+            : 'Úsalo para pagar tu próximo viaje o el envío de tu comida.';
   const estado =
     r.estado === 'por_usar'
       ? en
@@ -124,7 +132,14 @@ export function textosRegalo(
           : `Para recibirlo te falta ${lista}.`
         : null;
   return {
-    etiqueta: en ? 'Gift card' : 'Tarjeta regalo',
+    etiqueta:
+      quien === 'pasajero'
+        ? en
+          ? 'Ride credit'
+          : 'Crédito de viaje'
+        : en
+          ? 'Gift card'
+          : 'Tarjeta regalo',
     saldo: en ? 'Gift balance' : 'Saldo de regalo',
     valor,
     titulo: en ? `You have ${valor} as a gift` : `Tienes ${valor} de regalo`,

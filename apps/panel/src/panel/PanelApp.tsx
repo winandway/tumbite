@@ -10,6 +10,7 @@ import { BarraNegocio, MisRestaurantes } from './MisRestaurantes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AyudaInterna } from './AyudaInterna';
 import { BaseAyudaInterna } from './AyudaAqui';
+import { RUTA_VISTA_APP, esVistaDeApp } from './vistaApp';
 import { Armazon, type CampanaArmazon, SesionArmazon } from './armazon/Armazon';
 import { guardarVisto } from './armazon/Campana';
 import { ProveedorAvisosEnVivo } from './avisosEnVivo';
@@ -499,13 +500,24 @@ export function PanelApp({ ruta }: { ruta: string }) {
     [usuario, idioma, cambiar],
   );
 
+  // C-IPHONE-SOLO-VIAJES: la configuración abierta desde una app, sin menú ni enlaces a otras partes.
+  const vistaApp = esVistaDeApp(ruta, window.location.search);
   const configuracion = usuario ? (
     <Configuracion
       usuario={usuario}
       idioma={idioma}
       alCambiar={(u) => setEstado({ cargando: false, usuario: u })}
-      alBorrar={() => borrarCuenta(usuario)}
-      alSalir={() => salir(usuario)}
+      alBorrar={
+        vistaApp
+          ? async () => {
+              await borrarBorradoresDe(almacenNavegador, usuario.id);
+              // Sin salir a la portada del sitio: queda en esta misma vista, que pide volver a la app.
+              window.location.href = `${RUTA_VISTA_APP}?vista=app`;
+            }
+          : () => borrarCuenta(usuario)
+      }
+      // En la vista de app la sesión se cierra en la app, no aquí.
+      alSalir={vistaApp ? undefined : () => salir(usuario)}
     />
   ) : null;
 
@@ -520,6 +532,18 @@ export function PanelApp({ ruta }: { ruta: string }) {
         <main className="contenido">
           <h1>{t.noExiste}</h1>
           <Enlace a="/">{t.alInicio}</Enlace>
+        </main>
+      </div>
+    );
+
+  // C-IPHONE-SOLO-VIAJES: en la vista de app, sin sesión no hay cabecera, acceso ni enlaces.
+  if (vistaApp && (estado.cargando || !usuario))
+    return (
+      <div className="pagina panel" data-vista="app">
+        <main className="contenido" data-testid="ajustes-sin-menu">
+          <p role={estado.cargando ? undefined : 'alert'}>
+            {estado.cargando ? t.cargando : t.vistaAppSinSesion}
+          </p>
         </main>
       </div>
     );
@@ -703,6 +727,18 @@ export function PanelApp({ ruta }: { ruta: string }) {
       <PuertaCelular activa idioma={idioma}>
         {contenido}
       </PuertaCelular>
+    );
+
+  // C-IPHONE-SOLO-VIAJES: la configuración sola, sin el armazón (ni menú, ni buscador, ni campana).
+  if (vistaApp)
+    return (
+      <SesionArmazon.Provider value={sesion}>
+        <div className="pagina panel" data-vista="app">
+          <main className="contenido" data-testid="ajustes-sin-menu">
+            {contenido}
+          </main>
+        </div>
+      </SesionArmazon.Provider>
     );
 
   return (

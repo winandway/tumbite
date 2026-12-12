@@ -45,13 +45,37 @@ const MARCA_OBLIGATORIA = 'portada-viajes';
 
 const esViajes = (env = process.env) => env.EXPO_PUBLIC_DIVOOX_VARIANTE === VARIANTE_VIAJES;
 
-/** Una compilación de iPhone de la app de clientes que no sea la variante «viajes» se para aquí. */
-function exigirVarianteDeIphone(env = process.env) {
-  if (env.EAS_BUILD_PLATFORM === 'ios' && !esViajes(env))
+/** La plataforma que pide una orden de Expo («-p ios», «--platform ios», «--platform=ios»). */
+function plataformaPedida(argv) {
+  const lista = argv.map(String);
+  const pegada = lista.find((a) => a.startsWith('--platform='));
+  if (pegada) return pegada.slice('--platform='.length);
+  const i = lista.findIndex((a) => a === '-p' || a === '--platform');
+  return i < 0 ? null : (lista.at(i + 1) ?? '');
+}
+
+/**
+ * ¿Esto arma la app para iPhone? Vale para EAS, para «expo prebuild» y «expo run:ios», y para el
+ * empaquetado que Xcode corre al compilar a mano («expo export:embed --platform ios»).
+ */
+function armaParaIphone(env = process.env, argv = process.argv) {
+  if (env.EAS_BUILD_PLATFORM === 'ios') return true;
+  if (argv.includes('run:ios')) return true;
+  const p = plataformaPedida(argv);
+  // «prebuild» sin plataforma prepara las dos.
+  if (argv.includes('prebuild')) return p !== 'android';
+  if (argv.includes('export:embed')) return p === 'ios';
+  if (argv.includes('export')) return p === null || p === 'ios' || p === 'all';
+  return false;
+}
+
+/** Armar el iPhone de la app de clientes sin la variante «viajes» se para aquí, por el camino que sea. */
+function exigirVarianteDeIphone(env = process.env, argv = process.argv) {
+  if (armaParaIphone(env, argv) && !esViajes(env))
     throw new Error(
-      'C-IPHONE-SOLO-VIAJES: la app de clientes para iPhone se compila SIEMPRE en la variante «viajes» ' +
-        '(EXPO_PUBLIC_DIVOOX_VARIANTE=viajes). Compílala con scripts/tiendas/compilar.mjs o ' +
-        'compilar-ios.mjs, que ya la ponen. No se compila.',
+      'C-IPHONE-SOLO-VIAJES: la app de clientes para iPhone se arma SIEMPRE en la variante «viajes» ' +
+        '(EXPO_PUBLIC_DIVOOX_VARIANTE=viajes). Compílala con scripts/tiendas/compilar.mjs, ' +
+        'compilar-ios.mjs o simulador-ios.sh, que ya la ponen. No se arma.',
     );
 }
 
@@ -101,6 +125,7 @@ module.exports = {
   MARCAS_PROHIBIDAS,
   MARCA_OBLIGATORIA,
   esViajes,
+  armaParaIphone,
   exigirVarianteDeIphone,
   aplicarVarianteViajes,
 };

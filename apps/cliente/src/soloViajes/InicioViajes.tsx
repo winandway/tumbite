@@ -196,7 +196,7 @@ export function InicioViajes() {
           {/* C-REGALO-TODAS: la tarjeta regalo, si tiene o le toca regalo para sus viajes. */}
           {usuario ? (
             <View style={{ marginTop: 14 }}>
-              <TarjetaRegaloCuenta quien="cliente" />
+              <TarjetaRegaloCuenta quien="pasajero" />
             </View>
           ) : null}
           {/* C-MISMA-RUTA: el último viaje, para pedirlo otra vez de un toque. */}

@@ -4,7 +4,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { paginaDeViaje, rutaDeViajes } from './rutas';
 import { entornoDeVariante, varianteDe } from '../../../../scripts/tiendas/variante.mjs';
-import { faltasDelPaqueteViajes } from '../../../../scripts/tiendas/revisar-paquete-viajes.mjs';
+import {
+  faltasDelPaqueteViajes,
+  puedeIrAApple,
+  revisarIpaAntesDeEnviar,
+} from '../../../../scripts/tiendas/revisar-paquete-viajes.mjs';
+import { textosRegalo } from '@tumbite/compartido';
 
 /**
  * C-IPHONE-SOLO-VIAJES (11 dic 2026, Richard por Gerencia; condiciones del auditor de tiendas) —
@@ -23,7 +28,8 @@ const viajes = createRequire(import.meta.url)('../../variante-viajes.cjs') as {
   PERMISOS_VIAJES: Record<string, string>;
   RAIZ_RUTAS_VIAJES: string;
   aplicarVarianteViajes: (c: Record<string, unknown>, env: Record<string, string>) => any;
-  exigirVarianteDeIphone: (env: Record<string, string>) => void;
+  exigirVarianteDeIphone: (env: Record<string, string>, argv?: string[]) => void;
+  armaParaIphone: (env: Record<string, string>, argv: string[]) => boolean;
 };
 const leer = (f: string) => readFileSync(f, 'utf8');
 /** El código sin comentarios: un comentario no viaja en el paquete. */
@@ -426,5 +432,145 @@ describe('C-IPHONE-SOLO-VIAJES: dentro de las pantallas de viajes tampoco asoman
     expect(codigo(join(SRC, 'app-viajes', 'wallet.tsx'))).toMatch(
       /<BarraViajes[^>]*activa="wallet"/,
     );
+  });
+});
+
+/**
+ * Dictamen del auditor de tiendas (11 dic 2026, tarde): lo que faltaba para el APTO del código.
+ */
+describe('C-IPHONE-SOLO-VIAJES: la variante no abre las guías ni el panel con su menú', () => {
+  const deLaVariante = [...archivos(join(SRC, 'soloViajes')), ...archivos(join(SRC, 'app-viajes'))];
+
+  it('ninguna pantalla de la variante abre /docs ni una página del panel escrita a mano', () => {
+    expect(deLaVariante.length).toBeGreaterThan(10);
+    for (const f of deLaVariante) {
+      const c = codigo(f);
+      expect(c, rel(f)).not.toMatch(/\/docs\b/);
+      expect(c, rel(f)).not.toMatch(/['"`]\/panel/);
+    }
+  });
+
+  it('la cuenta abre la configuración sin menú y pide el menú de tres puntos sin guías', () => {
+    const cuenta = codigo(join(SRC, 'soloViajes', 'CuentaViajes.tsx'));
+    expect(cuenta).toMatch(/<MenuCuenta soloAjustes \/>/);
+    expect(cuenta).toMatch(/abrirPanel\(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU\)/);
+    const menu = codigo(join(REPO, 'packages', 'movil', 'src', 'BorrarCuenta.tsx'));
+    expect(menu).toMatch(/RUTA_AJUSTES_SIN_MENU = '\/panel\/settings\?vista=app'/);
+    // Las guías solo salen cuando la app no declaró «soloAjustes».
+    expect(menu).toMatch(/abierto && !soloAjustes \? \([\s\S]{0,200}'\/docs'/);
+    expect(menu).toMatch(/soloAjustes \? RUTA_AJUSTES_SIN_MENU : '\/panel\/settings'/);
+    // Nunca por aparato: el menú no mira la plataforma.
+    expect(menu).not.toMatch(/Platform\.OS/);
+  });
+
+  it('en la web, esa vista dibuja la configuración sola: sin armazón, sin acceso y sin cerrar sesión', () => {
+    const panel = codigo(join(REPO, 'apps', 'panel', 'src', 'panel', 'PanelApp.tsx'));
+    const sola = panel.indexOf('if (vistaApp)\n    return (');
+    expect(sola).toBeGreaterThan(0);
+    expect(sola).toBeLessThan(panel.indexOf('grupos={gruposConAvisos}'));
+    expect(panel.indexOf('if (vistaApp && (estado.cargando || !usuario))')).toBeLessThan(
+      panel.indexOf('<Acceso'),
+    );
+    expect(panel).toMatch(/alSalir=\{vistaApp \? undefined :/);
+  });
+});
+
+describe('C-IPHONE-SOLO-VIAJES: el regalo y el código hablan solo de viajes', () => {
+  const regalo = { monto: 200, moneda: 'usd', estado: 'listo', falta: [] } as never;
+
+  it('la tarjeta del pasajero es un crédito de viaje y no nombra la comida', () => {
+    const en = textosRegalo(regalo, 'en', 'pasajero');
+    expect(en.etiqueta).toBe('Ride credit');
+    expect(en.uso).toBe('Use it to pay for your next ride.');
+    const es = textosRegalo(regalo, 'es', 'pasajero');
+    expect(es.etiqueta).toBe('Crédito de viaje');
+    expect(es.uso).toBe('Úsalo para pagar tu próximo viaje.');
+    expect(JSON.stringify([en, es])).not.toMatch(/food|comida|deliver|envío/i);
+    // La app completa conserva su texto.
+    expect(textosRegalo(regalo, 'en', 'cliente').uso).toMatch(/food delivery fee/);
+  });
+
+  it('las dos pantallas de la variante piden la tarjeta como pasajero', () => {
+    for (const f of ['InicioViajes.tsx', 'CuentaViajes.tsx']) {
+      const c = codigo(join(SRC, 'soloViajes', f));
+      expect(c, f).toMatch(/<TarjetaRegaloCuenta quien="pasajero" \/>/);
+      expect(c, f).not.toMatch(/quien="cliente"/);
+    }
+  });
+
+  it('en la variante el código es promocional, no «de regalo»', () => {
+    const c = codigo(join(SRC, 'RegaloDivoox.tsx'));
+    expect(c).toMatch(/const PROMO = SOLO_VIAJES\s*\?[\s\S]*'Have a promo code\?'/);
+    expect(c).toMatch(/\.\.\.PROMO\.es,[\s\S]*\.\.\.PROMO\.en,/);
+  });
+});
+
+describe('C-IPHONE-SOLO-VIAJES: nada sale hacia Apple sin revisar el paquete', () => {
+  it('armar el iPhone sin la variante se para también con prebuild, run y el empaquetado de Xcode', () => {
+    const sin = {};
+    const con = { EXPO_PUBLIC_DIVOOX_VARIANTE: 'viajes' };
+    const deIphone = [
+      ['node', 'expo', 'prebuild', '-p', 'ios'],
+      ['node', 'expo', 'prebuild', '--platform=ios', '--clean'],
+      ['node', 'expo', 'prebuild'],
+      ['node', 'expo', 'run:ios'],
+      ['node', 'expo', 'export:embed', '--platform', 'ios'],
+      ['node', 'expo', 'export', '--platform', 'all'],
+    ];
+    for (const argv of deIphone) {
+      expect(viajes.armaParaIphone(sin, argv), argv.join(' ')).toBe(true);
+      expect(() => viajes.exigirVarianteDeIphone(sin, argv), argv.join(' ')).toThrow(
+        /C-IPHONE-SOLO-VIAJES/,
+      );
+      expect(() => viajes.exigirVarianteDeIphone(con, argv)).not.toThrow();
+    }
+    const deOtros = [
+      ['node', 'expo', 'prebuild', '-p', 'android'],
+      ['node', 'expo', 'export:embed', '--platform', 'android'],
+      ['node', 'expo', 'export', '--platform', 'web'],
+      ['node', 'expo', 'start'],
+      ['node', 'vitest', 'run'],
+    ];
+    for (const argv of deOtros)
+      expect(() => viajes.exigirVarianteDeIphone(sin, argv), argv.join(' ')).not.toThrow();
+  });
+
+  it('solo la app de clientes tiene la puerta, y solo pasa una compilación ya revisada', () => {
+    const revisados = new Set(['70']);
+    expect(puedeIrAApple('cliente', '70', revisados)).toBe(true);
+    expect(puedeIrAApple('cliente', 70, revisados)).toBe(true);
+    expect(puedeIrAApple('cliente', '66', revisados)).toBe(false);
+    expect(puedeIrAApple('cliente', undefined, revisados)).toBe(false);
+    expect(puedeIrAApple('repartidor', '66', revisados)).toBe(true);
+    expect(() => revisarIpaAntesDeEnviar(join(REPO, 'no-existe.ipa'), '/dev/null')).toThrow(
+      /C-IPHONE-SOLO-VIAJES/,
+    );
+  });
+
+  it('el guion que envía revisa el archivo antes de «submit», también con --solo-enviar', () => {
+    const enviar = codigo(join(REPO, 'scripts', 'tiendas', 'compilar-ios.mjs'));
+    const puerta = enviar.indexOf("if (app === 'cliente') {");
+    expect(puerta).toBeGreaterThan(0);
+    expect(puerta).toBeLessThan(enviar.indexOf("'submit'"));
+    const tramo = enviar.slice(puerta, enviar.indexOf("'submit'"));
+    expect(tramo).toMatch(/revisarIpaAntesDeEnviar\(archivo\(app\)\)/);
+    expect(tramo).toMatch(/if \(!local\) \{[\s\S]*process\.exit\(1\)/);
+    // La puerta no cuelga de «soloEnviar»: corre siempre.
+    expect(tramo).not.toMatch(/soloEnviar/);
+    const revision = codigo(join(REPO, 'scripts', 'tiendas', 'enviar-revision-ios.mjs'));
+    const parada = revision.indexOf('puedeIrAApple(nombre, build.attributes?.version');
+    expect(parada).toBeGreaterThan(0);
+    expect(parada).toBeLessThan(revision.indexOf("'/v1/reviewSubmissions'"));
+  });
+
+  it('las notas del cliente dicen que el iPhone lleva solo viajes y cómo se paga de verdad', () => {
+    const notas = leer(join(REPO, 'scripts', 'tiendas', 'notas-revision-apple.mjs'));
+    const cliente = notas.slice(notas.indexOf('6829108108: `'), notas.indexOf('6829108327: `'));
+    expect(cliente).toMatch(/The iOS build includes ride services only \(Moto and Car\)/);
+    expect(cliente).toMatch(
+      /paid in cash, by Pago Movil \(local bank transfer\) or with the Divoox balance/,
+    );
+    expect(cliente).toMatch(/"Have a promo code\?"/);
+    expect(cliente).not.toMatch(/restaurant|food|practice delivery/i);
   });
 });

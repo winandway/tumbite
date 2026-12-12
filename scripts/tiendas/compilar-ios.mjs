@@ -18,6 +18,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { autorizarCompilacion, pidioNube } from './guardia-nube.mjs';
 import { entornoDeVariante } from './variante.mjs';
+import { revisarIpaAntesDeEnviar } from './revisar-paquete-viajes.mjs';
 
 const APPS = ['cliente', 'repartidor', 'restaurante'];
 const soloEnviar = process.argv.includes('--solo-enviar');
@@ -137,6 +138,24 @@ for (const app of apps) {
       { mode: 0o600 },
     );
     console.log(`${app}: compilación de PRUEBAS número ${numero} (sitio de pruebas).`);
+  }
+  // C-IPHONE-SOLO-VIAJES (condición del auditor de tiendas): la app de clientes solo sale hacia Apple
+  // desde un archivo que se pueda abrir y revisar aquí, también con --solo-enviar. Un cliente.ipa
+  // viejo y completo, o una compilación de la nube que no se puede mirar, no se envían.
+  if (app === 'cliente') {
+    if (!local) {
+      console.error(
+        'C-IPHONE-SOLO-VIAJES: la app de clientes se envía a Apple solo desde el archivo compilado en esta Mac, que se revisa antes. Con --nube no se envía.',
+      );
+      process.exit(1);
+    }
+    try {
+      const numero = revisarIpaAntesDeEnviar(archivo(app));
+      console.log(`cliente: paquete revisado (solo viajes), compilación ${numero}.`);
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e));
+      process.exit(1);
+    }
   }
   // Envío a TestFlight: la llave va en eas.json SOLO durante el envío y el archivo vuelve a quedar
   // exactamente como estaba (los identificadores de la llave nunca entran al repositorio).

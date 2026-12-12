@@ -10,6 +10,7 @@ import {
   C,
   FilaGrupoZona,
   MenuCuenta,
+  RUTA_AJUSTES_SIN_MENU,
   MisCasos,
   PersonasBloqueadas,
   PreferenciaSms,
@@ -99,7 +100,7 @@ function CuentaViajes() {
         <Text style={{ color: '#666B73', marginBottom: 16 }}>{usuario?.correo}</Text>
         {/* C-REGALO-TODAS: la tarjeta regalo también en Mi cuenta. */}
         <View style={{ marginBottom: 16 }}>
-          <TarjetaRegaloCuenta quien="cliente" />
+          <TarjetaRegaloCuenta quien="pasajero" />
         </View>
         {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano. */}
         <FilaGrupoZona />
@@ -189,7 +190,7 @@ function CuentaViajes() {
         <Text style={estilos.subtitulo}>{t.datos}</Text>
         <Boton
           texto={t.editarDatos}
-          alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel/settings')}
+          alTocar={() => void abrirPanel(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU)}
           secundario
         />
 
@@ -225,7 +226,7 @@ function CuentaViajes() {
         </View>
         <View style={{ marginTop: 20, gap: 8 }}>
           <Boton texto={tm.salir} alTocar={() => void salir()} secundario />
-          <MenuCuenta />
+          <MenuCuenta soloAjustes />
         </View>
         {/* C-VERSION-VISIBLE: versión y compilación instaladas, para soporte. */}
         <VersionInstalada />
