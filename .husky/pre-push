@@ -1,2 +1,5 @@
-# C-COMPUERTA-EN-FILA: el verify completo, en la fila única de la máquina (scripts/verify/en-fila.mjs).
-npm run verify
+# C-PREPUSH-LIGERO (12 dic 2026): aquí solo lo rápido sobre lo que sube (formato, reglas, tipos y
+# secretos), en un carril propio de la máquina que no espera a ninguna compuerta larga. La verificación
+# COMPLETA corre en la nube con el empuje (flujo «verify») y main solo acepta una versión con ese
+# verify en verde (C-MAIN-SOLO-VERDE). Para ver cómo va: node scripts/verify/nube.mjs estado
+DIVOOX_COMPUERTA_CANDADO="$HOME/.cache/divoox-prepush-ligero.lock" node scripts/verify/en-fila.mjs node scripts/verify/prepush-ligero.mjs

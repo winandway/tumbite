@@ -20,9 +20,12 @@ Cloudflare de Divoox (windoce1, id 4d9e131f2c18bc10ac4700d689d5556c).
 
 ### En GitHub (el camino normal)
 
-Basta con empujar la rama `fase-…`. El flujo **vista-previa-rama** compila, verifica, arma el paquete
+Basta con empujar la rama `fase-…`. El flujo **vista-previa-rama** compila, arma el paquete
 de pruebas, abre (o actualiza) la vista previa de esa rama y corre los guiones de punta a punta contra
-ella. Ramas distintas corren **a la vez**; dos empujes de la misma rama: el nuevo reemplaza al viejo.
+ella. La verificación completa del código (tipos, reglas, pruebas con cobertura, los dos paquetes,
+recorrido y candado visual) corre a la vez, con el mismo empuje, en el flujo **verify**
+(C-VERIFY-EN-LA-NUBE, 12 dic 2026; guía en `docs/CICD-SIN-FILA.md`): la rama está lista para main
+solo con **verify** en verde. Ramas distintas corren **a la vez**; dos empujes de la misma rama: el nuevo reemplaza al viejo.
 La dirección de la vista previa sale en el resumen de la corrida («Dónde quedó la vista previa»).
 
 Al **borrar la rama**, el flujo **vista-previa-cerrar** borra su worker y su base.
