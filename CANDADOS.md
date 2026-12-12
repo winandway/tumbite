@@ -11,6 +11,23 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo se comprueba:** `npm run build && bash scripts/empaquetar.sh pruebas` termina con «Paquete de pruebas revisado».
 - **Qué NO tocar:** no subir los topes. Ojo: el margen de las páginas es de 0,7 MB. La siguiente tanda grande de guías necesita otra dieta: el resto de la barra todavía repite textos y enlaces en cada página.
 
+## C-RELOJ-HORARIAS · las tareas de cada hora ya no se pierden cuando el reloj de Cloudflare corta la vuelta de la hora (12 dic 2026, emergencia por orden de Gerencia) — todos los países · servidor y canario
+
+- **Qué se rompió:** en producción las tareas de cada hora (traslado del saldo del bono, regalos atrasados, robot de identidad, plazo de papeles, fotos, sesiones…) casi nunca corrían. El 11 y 12 dic solo corrieron a las 10, 16, 18 y 19 UTC del 11 y a la 01:00 UTC del 12: cuando GitHub llegó primero al minuto de la hora.
+- **Causa real:** las horarias corrían SOLO en «la primera vuelta de la hora», todas juntas (la de la 01:00 terminó a las 01:01:47: unos 100 segundos). El reloj de Cloudflare (`tumbite-reloj-produccion`) corta cada llamada a los 25 segundos (`AbortSignal.timeout(25_000)`), y en Cloudflare cortar la llamada mata también el trabajo del servidor: no quedaba ni el latido en `tareas_programadas`. El minuto ya estaba tomado (`reloj_marca`), el reintento respondía «ya hecho» y la vuelta siguiente no era «la primera de la hora»: las horarias se perdían toda la hora.
+- **Qué se hizo:** cada tarea periódica (`cada: 'hora' | 'media_hora'`) recuerda su último turno en `config.reloj_periodicas` (JSON nombre → «2026-12-12T03» o «2026-12-12T03a»). Toda vuelta corre primero las de cada minuto y después, mientras no pasen `TIEMPO_PERIODICAS_MS` (12 s) desde que empezó, las periódicas que no corrieron en su turno; lo que no cabe queda para la vuelta siguiente (se ve como `{ aplazada: true }`). Cada tarea se marca con su turno ANTES de correr (una escritura): si la vuelta se corta, no se repite en ese turno ni frena a las demás. El latido y la limpieza diaria siguen con la primera vuelta de la hora. No se tocó la configuración del reloj en Cloudflare.
+- **Canario:** pieza `relojHorarias` de `/datos/salud` (`saludRelojHorarias`, una fila): en rojo si una tarea periódica no corrió ni en su turno ni en el anterior. «pendiente» antes de la primera marca.
+- **Cómo comprobar:** `apps/servidor/src/reloj.test.ts`, describe C-RELOJ-HORARIAS (en rojo sin el arreglo: la horaria no corría después de una vuelta de la hora cortada, y con poco tiempo corría todo de una). En vivo, solo lectura: `SELECT valor FROM config WHERE clave = 'reloj_periodicas'` muestra el turno de la hora en curso en cada tarea; `GET /datos/salud` → `piezas.relojHorarias` = `ok`.
+- **No tocar:** no volver a juntar las horarias en «la primera vuelta de la hora»; no subir `TIEMPO_PERIODICAS_MS` por encima de lo que deja el corte de 25 s; no marcar la tarea DESPUÉS de correrla (se repetiría al cortarse).
+
+## C-REZAGADOS-IA-VACIA · una foto sin lectura de la IA ya no rompe los recordatorios de todos (12 dic 2026) — todos los países · servidor
+
+- **Qué se rompió:** la tarea «rezagados» (Camila recuerda el paso a quien se quedó a medio registro) fallaba cada media hora en producción con «D1_ERROR: malformed JSON» desde el 11 dic 22:31 UTC: nadie recibía su recordatorio.
+- **Causa real:** una foto sin lectura de la IA guarda `verificacion_fotos.ia_json = ''` a propósito (cinco filas en producción), y `json_extract('')` lanza error en SQLite. Una sola foto así tumbaba la consulta de TODOS los candidatos.
+- **Qué se hizo:** en `rezagados.ts` las cinco lecturas de `ia_json` van por `json_extract(CASE WHEN json_valid(x.ia_json) THEN x.ia_json END, …)`. Es la única consulta SQL que lee `ia_json`.
+- **Cómo comprobar:** `apps/servidor/src/rezagados.test.ts`, prueba C-REZAGADOS-IA-VACIA (en rojo sin el arreglo con «malformed JSON»). En vivo: `reloj_tareas` deja de tener filas de «rezagados» con error.
+- **No tocar:** no leer `ia_json` con `json_extract` sin `json_valid`; no cambiar el '' de las fotos sin IA sin revisar sus lectores.
+
 ## C-PUBLICAR-SHA-COMPLETO · la publicación compara con el commit completo de producción (11 dic 2026) — todos los países · flujo «publicar»
 
 - **Qué se rompió:** el sexto tren (bd9412e) pasó su verificación en main y «publicar» no lo subió: «producción (d8b6faf) ya trae lo mismo o algo más nuevo». Producción se quedó en la versión anterior.

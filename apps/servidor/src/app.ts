@@ -60,7 +60,7 @@ import { repararCuentasDePaisUnaVez } from './reparacionPais';
 import { catalogo } from './rutas/catalogo';
 import { dinero } from './rutas/dinero';
 import { pedidos } from './rutas/pedidos';
-import { operacion } from './rutas/operacion';
+import { TAREAS_RELOJ, operacion } from './rutas/operacion';
 import { regalos } from './rutas/regalos';
 import { altaEquipo } from './rutas/altaEquipo';
 import { ciudadPiloto } from './rutas/ciudadPiloto';
@@ -125,7 +125,7 @@ import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
-import { relojEnPausa, saludReloj } from './reloj';
+import { relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { versionMinimaApp } from './versionApp';
 import { compuertaInstaladorViejo } from './instaladorViejo';
@@ -675,6 +675,16 @@ app.get('/datos/salud', async (c) => {
   else if (c.env.DB)
     piezas.reloj = await saludReloj(c.env, c.env.DB).catch((e: unknown) => {
       console.error('salud: reloj', e);
+      return 'error' as const;
+    });
+  // C-RELOJ-HORARIAS: ninguna tarea de cada hora (o media hora) lleva más de un turno sin correr.
+  if (relojEnPausa(c.req.url)) piezas.relojHorarias = 'pendiente';
+  else if (c.env.DB)
+    piezas.relojHorarias = await saludRelojHorarias(
+      c.env.DB,
+      TAREAS_RELOJ.filter((t): t is typeof t & { cada: 'hora' | 'media_hora' } => Boolean(t.cada)),
+    ).catch((e: unknown) => {
+      console.error('salud: tareas horarias del reloj', e);
       return 'error' as const;
     });
   // C-PRESUPUESTO-VUELTA-PRUEBAS: hoy ninguna vuelta de pruebas se frenó ni se pasó el tope diario.
