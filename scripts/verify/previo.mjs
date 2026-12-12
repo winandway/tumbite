@@ -52,12 +52,15 @@ async function api(ruta) {
 }
 
 /** Pregunta a GitHub. Si no responde, { ya: false, ligero: false }: corre todo. */
-async function decidir({ repositorio, sha, esMain, corrida }) {
+async function decidir({ repositorio, sha, esMain, corrida, soloLigero }) {
   try {
     const { workflow_runs: corridas } = await api(
       `repos/${repositorio}/actions/workflows/verify.yml/runs?head_sha=${sha}&status=success&per_page=50`,
     );
-    if (yaVerificado(corridas, { sha, corrida, repositorio })) return { ya: true, ligero: false };
+    // La vista previa (SOLO_LIGERO) solo pregunta si el cambio es de documentos: su sitio se abre
+    // aunque el commit ya esté verificado.
+    if (!soloLigero && yaVerificado(corridas, { sha, corrida, repositorio }))
+      return { ya: true, ligero: false };
     if (esMain) return { ya: false, ligero: false };
     const cmp = await api(`repos/${repositorio}/compare/main...${sha}?per_page=1`);
     const archivos = (cmp.files ?? []).flatMap((f) =>
@@ -77,6 +80,7 @@ async function principal() {
     sha,
     esMain: process.env.GITHUB_REF === 'refs/heads/main',
     corrida: process.env.GITHUB_RUN_ID,
+    soloLigero: process.env.SOLO_LIGERO === '1',
   });
   if (ya)
     console.log(

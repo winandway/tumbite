@@ -56,8 +56,11 @@ jobs:
     if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' }}
     runs-on: ubuntu-latest
     steps:
+      # C-VERIFY-HISTORIA-LIGERA (12 dic 2026): la regla del motivo necesita los mensajes y los nombres
+      # de archivo de cada commit, no el contenido de las fotos viejas. Bajar la historia entera con
+      # todas las capturas tardaba de 75 a 100 segundos en cada corrida.
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { fetch-depth: 0, filter: 'blob:none' }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
@@ -90,16 +93,17 @@ jobs:
           retention-days: 7
 
   # C-RECORRIDO-TANDAS (16 nov 2026): el recorrido completo en el navegador (restaurante, cliente,
-  # repartidor, pago simulado, entrega y calificación, en inglés y en español), en CUATRO tandas a la vez,
+  # repartidor, pago simulado, entrega y calificación, en inglés y en español), en CINCO tandas a la vez,
   # cada una en su máquina y con su propia base. En un solo carril pasaba de 20 minutos y frenaba la
   # publicación. Las tandas salen de scripts/recorrido/tandas.mjs (por tiempo medido; la 3 y la 4 se reparten «todo lo
-  # demás»). Cada tanda avisa en la corrida si pasa del 70 % de su límite. Si una se rompe, no se publica.
+  # demás»; 12 dic 2026: la 1 era la más larga de todo verify y Camila y el correo pasan a la 5). Cada tanda
+  # avisa en la corrida si pasa del 70 % de su límite. Si una se rompe, no se publica.
   recorrido:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        tanda: [1, 2, 3, 4]
+        tanda: [1, 2, 3, 4, 5]
     needs: previo
     if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' }}
     name: recorrido (tanda ${{ matrix.tanda }})

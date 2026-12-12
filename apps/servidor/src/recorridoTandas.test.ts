@@ -24,14 +24,14 @@ type ConTiempo = {
 };
 
 describe('C-RECORRIDO-TANDAS', () => {
-  it('las cuatro tandas cubren todas las pruebas del recorrido, cada una una sola vez', async () => {
+  it('las cinco tandas cubren todas las pruebas del recorrido, cada una una sola vez', async () => {
     const t = (await import(raiz('scripts/recorrido/tandas.mjs'))) as Tandas;
     const todas = t.archivosDeRecorrido();
     expect(todas.length).toBeGreaterThan(30);
-    const repartidas = [1, 2, 3, 4].flatMap((n) => t.tanda(n));
+    const repartidas = [1, 2, 3, 4, 5].flatMap((n) => t.tanda(n));
     expect([...repartidas].sort()).toEqual(todas);
     expect(new Set(repartidas).size).toBe(repartidas.length);
-    for (const n of [1, 2, 3, 4]) expect(t.tanda(n).length, `tanda ${n}`).toBeGreaterThan(0);
+    for (const n of [1, 2, 3, 4, 5]) expect(t.tanda(n).length, `tanda ${n}`).toBeGreaterThan(0);
     // «Todo lo demás» se reparte parejo POR TIEMPO entre la 3 y la 4 (1 dic 2026: por cantidad de
     // archivos el rediseño de Driver y otros dos pesados cayeron juntos en la 4, 18 de sus 20 min).
     const peso = (n: number) => t.tanda(n).reduce((s, f) => s + t.pesoDe(f), 0);
@@ -47,11 +47,10 @@ describe('C-RECORRIDO-TANDAS', () => {
     // La tanda 3 tenía ~17 min de pruebas (rediseño de Driver, Camila, regalos, correo) y se cortó a
     // los 20 min con una máquina lenta; la 1 y la 2 terminaban en ~11. Medido en la corrida 46544587238.
     const t = (await import(raiz('scripts/recorrido/tandas.mjs'))) as Tandas;
-    expect(t.tanda(1)).toEqual([
-      'recorrido.spec.ts',
-      'camila.spec.ts',
-      'correoObligatorio.spec.ts',
-    ]);
+    // 12 dic 2026 (plan CI/CD): la 1 era la más larga de todo verify (802 s); el pedido de punta a
+    // punta queda solo y Camila y el correo pasan juntas a la tanda 5.
+    expect(t.tanda(1)).toEqual(['recorrido.spec.ts']);
+    expect(t.tanda(5)).toEqual(['camila.spec.ts', 'correoObligatorio.spec.ts']);
     expect(t.tanda(2)).toEqual(
       expect.arrayContaining(['regalosDivoox.spec.ts', 'agenteDivoox.spec.ts']),
     );
@@ -60,10 +59,10 @@ describe('C-RECORRIDO-TANDAS', () => {
         expect(t.tanda(n)).not.toContain(`${pesado}.spec.ts`);
   });
 
-  it('la corrida tiene las cuatro tandas en paralelo, cada una con su aviso al 70 % de su límite', () => {
+  it('la corrida tiene las cinco tandas en paralelo, cada una con su aviso al 70 % de su límite', () => {
     const y = readFileSync(raiz('.github/workflows/verify.yml'), 'utf8');
     expect(y).toMatch(/recorrido:\n\s+runs-on: ubuntu-latest\n\s+strategy:/);
-    expect(y).toMatch(/tanda: \[1, 2, 3, 4\]/);
+    expect(y).toMatch(/tanda: \[1, 2, 3, 4, 5\]\n/);
     expect(y).not.toMatch(/needs: verify/);
     const limite = /con-tiempo\.mjs (\d+) /.exec(y)?.[1];
     const corte =

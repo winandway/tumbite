@@ -25,8 +25,27 @@ jobs:
   # La rama está lista para main solo con «verify» en verde; esta vista previa prueba el sitio desplegado.
   # C-PAQUETE-EN-VERIFY (12 dic 2026): el paquete de producción ya no se revisa aquí: «verify» arma y
   # revisa los dos paquetes (pruebas y producción) con el mismo empuje, y es lo que main exige.
-  pruebas:
+  # C-VERIFY-SELECTIVO (12 dic 2026): si lo que la rama trae frente a main son solo documentos internos,
+  # no se despliega ni se prueba una vista previa (37 minutos de guiones sobre un sitio idéntico al de
+  # main). Ante cualquier duda, se abre.
+  previo:
     if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
+    runs-on: ubuntu-latest
+    outputs:
+      ligero: ${{ steps.p.outputs.ligero }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOLO_LIGERO: '1'
+        run: node scripts/verify/previo.mjs
+
+  pruebas:
+    needs: previo
+    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' && needs.previo.outputs.ligero != 'true' }}
     runs-on: ubuntu-latest
     # Con «[repetir-recorrido: N]» el recorrido de Comida se repite una vez detrás de otra: más tiempo.
     # 120 y no 90: una rama de viajes corre también Perú, Carro y las pruebas S (C-VISTA-PREVIA-TIEMPO).

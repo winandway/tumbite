@@ -31,24 +31,12 @@ jobs:
       - run: npm run lint
 
   # Compilar, auditoría de dependencias y la prueba de humo del panel (que sirve lo compilado).
+  # C-PAQUETE-EN-VERIFY (12 dic 2026): además, los DOS paquetes que se publican (pruebas y producción)
+  # se arman y se revisan aquí, con el mismo guion, las mismas variables públicas y los mismos topes de
+  # peso que usa «publicar». El 12 dic el octavo tren pasó su verify, llegó a main y «publicar» lo
+  # rechazó por 0,4 MB de más: producción se quedó sin publicar con main en verde. Ahora un paquete que
+  # no se puede publicar sale en rojo en la rama, antes de main. Desde aquí no se publica nada.
   compilar:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run build
-      - run: npm run audit
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium
-      - run: npx playwright test
-
-  # C-PAQUETE-EN-VERIFY (12 dic 2026): los DOS paquetes que se publican (pruebas y producción) se arman
-  # y se revisan aquí, con las mismas reglas y los mismos topes de peso que usa «publicar». El 12 dic el
-  # octavo tren pasó su verify, llegó a main y «publicar» lo rechazó por 0,4 MB de más: producción se
-  # quedó sin publicar con main en verde. Ahora un paquete que no se puede publicar sale en rojo en la
-  # rama, antes de main. No se publica nada desde aquí.
-  paquetes:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ github.sha }}
@@ -66,6 +54,9 @@ jobs:
       - run: npm run build
         env:
           GITHUB_SHA: ${{ github.sha }}
+      - run: npm run audit
+      - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - run: npx playwright test
       - name: Paquete de PRUEBAS (solo se revisa, no se publica)
         run: bash scripts/empaquetar.sh pruebas
       - name: Paquete de PRODUCCIÓN (solo se revisa, no se publica)
