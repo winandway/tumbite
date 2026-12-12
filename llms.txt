@@ -4,7 +4,7 @@
 
 ## Where Divoox is live
 
-- Live today in Venezuela (El Vigía, Tucaní, Valencia, Maracay): Food, Moto, Car, Delivery. https://divoox.com/country/venezuela
+- Live today in Venezuela (El Vigía, Tucaní, Valencia, Maracay): Food, Moto, Car, Delivery, Cargo & moving. https://divoox.com/country/venezuela
 
 ## Main pages
 
@@ -29,7 +29,7 @@
 - [ · Divoox](https://divoox.com/docs/marketing/ride-with-peace-of-mind): ⌘K← Marketing and tutorialsThat piece doesn’t exist or is no longer published.
 - [ · Divoox](https://divoox.com/docs/marketing/no-more-haggling): ⌘K← Marketing and tutorialsThat piece doesn’t exist or is no longer published.
 - [ · Divoox](https://divoox.com/docs/marketing/first-ride-gift): ⌘K← Marketing and tutorialsThat piece doesn’t exist or is no longer published.
-- [Divoox comes to Ciudad Guayana: join the Zone Manager’s team](https://divoox.com/docs/marketing/hola-guayana-zone-team): Divoox arrives in Puerto Ordaz and San Félix. If you have a motorbike or a car, sign up as a driver with your Zone Manager’s team code; they help you throu
+- [Divoox comes to Ciudad Guayana: join the Zone Manager’s team](https://divoox.com/docs/marketing/hola-guayana-zone-team): Divoox arrives in Puerto Ordaz and San Félix. If you have a motorbike or a car, sign up as a driver and choose your city; your Zone Manager helps you throu
 - [Courses and presentations · Divoox](https://divoox.com/docs/courses): ⌘K← Docs Courses and presentationsCustomer presentationWhat’s new for ordering on Divoox: scheduling, ordering again, “You might like”, group orders and sh
 - [Customer presentation · Divoox](https://divoox.com/docs/courses/customers-presentation): What’s new for ordering on Divoox: scheduling, ordering again, “You might like”, group orders and sharing tracking.
 - [Restaurant presentation · Divoox](https://divoox.com/docs/courses/restaurants-presentation): The slides for talks with restaurants: what a restaurant gets from each Divoox tool.
@@ -167,6 +167,7 @@
 - [Your zone group: the welcome when you sign up for Divoox Driver](https://divoox.com/docs/drivers/zone-group): When you finish signing up for Divoox Driver, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager expl
 - [Zone Manager: enter the details for your team (WhatsApp, group, where you sell balance and payment) · Divoox](https://divoox.com/docs/drivers/zone-manager-team-details): In your panel, &quot;Details for my team&quot; saves your phone, your WhatsApp, your team group link, where you sell balance and how you get paid. Every dr
 - [Your balance in Divoox Driver: how it works, how to top up and what each trip takes off](https://divoox.com/docs/drivers/driver-balance): In cities where the rider pays you everything in person, the Divoox commission comes out of a balance you top up in advance. Without balance you don’t get 
+- [Divoox credit for your fees: keep working even when your balance runs out](https://divoox.com/docs/drivers/driver-credit): If your balance doesn’t cover a ride’s fee, Divoox lends it up to your city’s limit. Your earnings pay it back first, and it never covers the trip price.
 - [Your zone price list (Zone Manager) · Divoox](https://divoox.com/docs/drivers/zone-price-list): If you are a Zone Manager, you save your city fixed prices in Divoox. Reasonable prices go live in the app right away; Divoox reviews the rest.
 - [Cash out your earnings with your Zone Manager · Divoox](https://divoox.com/docs/drivers/cash-out-with-a-divoox-agent): In cities with a Zone Manager, you can collect your earnings in cash. Get a code in your app, go to the Zone Manager, show it, and they hand you the money.
 - [Withdraw your earnings through your Zone Manager · Divoox](https://divoox.com/docs/drivers/withdraw-to-mobile-payment): In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager
@@ -322,7 +323,7 @@
 - [Divoox in Costa Rica](https://divoox.com/country/costa-rica): Divoox connects neighbors in Costa Rica with their restaurants and their drivers, with support in your language. Get the app: it tells you which services r
 - [Divoox in Panama](https://divoox.com/country/panama): Divoox connects neighbors in Panama with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach
 - [Divoox in Colombia](https://divoox.com/country/colombia): Divoox connects neighbors in Colombia with their restaurants and their drivers, with support in your language. Get the app: it tells you which services rea
-- [Now in Venezuela · Divoox](https://divoox.com/country/venezuela): Divoox is now live in Venezuela with food delivery, motorbike and car rides, and package delivery. Download the app and request it from your phone.
+- [Now in Venezuela · Divoox](https://divoox.com/country/venezuela): Divoox is now live in Venezuela with food delivery, motorbike and car rides, package delivery, and cargo &amp; moving. Download the app and request it from
 - [Divoox in Ecuador](https://divoox.com/country/ecuador): Divoox connects neighbors in Ecuador with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reac
 - [Divoox in Peru](https://divoox.com/country/peru): Divoox connects neighbors in Peru with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach y
 - [Divoox in Bolivia](https://divoox.com/country/bolivia): Divoox connects neighbors in Bolivia with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reac
@@ -349,7 +350,7 @@
 - [Divoox in Orlando](https://divoox.com/city/orlando): Divoox connects neighbors in Orlando with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reac
 - [Divoox in Tampa](https://divoox.com/city/tampa): Divoox connects neighbors in Tampa with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach 
 - [Divoox in Ocala](https://divoox.com/city/ocala): Divoox connects neighbors in Ocala with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach 
-- [Divoox in El Vigía: now live](https://divoox.com/city/el-vigia): In El Vigía you can already request motorbike and car rides and package delivery with Divoox. You see the price before you request, follow your driver on t
+- [Divoox in El Vigía: now live](https://divoox.com/city/el-vigia): In El Vigía you can already request motorbike and car rides, package delivery, and cargo &amp; moving with Divoox. You see the price before you request, fo
 - [Divoox in Tucaní: now live](https://divoox.com/city/tucani): In Tucaní you can already request motorbike and car rides and package delivery with Divoox. You see the price before you request, follow your driver on the
 - [Divoox in Caracas](https://divoox.com/city/caracas): Caracas (Distrito Capital): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in 
 - [Divoox in Maracaibo](https://divoox.com/city/maracaibo): Maracaibo (Zulia): there are no Divoox drivers in the city yet, so rides cannot be requested here today. Be one of the first: sign up to drive in Divoox Dr
