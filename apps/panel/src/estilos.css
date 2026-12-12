@@ -10702,3 +10702,28 @@ body.modo-tableta .cabecera {
     grid-template-columns: 1fr;
   }
 }
+
+/* C-ESPERA-CON-TOPE: el cierre de un viaje que no empezó, con sus dos opciones. */
+.cerrar-viaje {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #fff;
+  max-width: 420px;
+  text-align: left;
+}
+.cerrar-viaje-opciones {
+  display: grid;
+  gap: 4px;
+}
+.cerrar-viaje-opciones .boton {
+  justify-self: start;
+  margin-top: 6px;
+}
+.ficha-cerrar-viaje {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+}

@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type PasoGuardado,
+  TEXTOS_SIN_SENAL,
+  codigoCoincide,
+  enviarPasosGuardados,
+  filaVigente,
+  huellaCodigo,
+  metrosDeLectura,
+  seReintenta,
+  sha256Texto,
+  textoPasoGuardado,
+  viajeConPasosGuardados,
+} from './viajeSinSenal';
+
+/**
+ * C-VIAJE-SIN-SENAL (12 dic 2026, orden de Richard) — todos los países y servicios con conductor.
+ * La parte pura que comparten Driver y el servidor: la huella del código, la pantalla que avanza
+ * sin señal y el envío en orden cuando vuelve.
+ */
+const paso = (p: PasoGuardado['paso'], operacionId = 'v1', hechoEn = 1_765_540_000_000) =>
+  ({ operacionId, paso: p, cuerpo: {}, clave: `k-${p}`, hechoEn, lectura: null }) as PasoGuardado;
+const sinRed = Object.assign(new Error('sin red'), { estado: 0 });
+const rechazo = Object.assign(new Error('El código no coincide.'), { estado: 409 });
+
+describe('C-VIAJE-SIN-SENAL: la huella del código', () => {
+  it('SHA-256 da los valores conocidos', () => {
+    expect(sha256Texto('')).toBe(
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
+    expect(sha256Texto('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+    expect(sha256Texto('a'.repeat(70))).toHaveLength(64);
+  });
+
+  it('comprueba el código sin conexión, atado al viaje y a su uso', () => {
+    const h = huellaCodigo('viaje-1', '4821');
+    expect(codigoCoincide(h, 'viaje-1', '4821')).toBe(true);
+    expect(codigoCoincide(h, 'viaje-1', '4822')).toBe(false);
+    // La huella de un viaje no sirve para otro, ni la de recogida para la entrega.
+    expect(codigoCoincide(h, 'viaje-2', '4821')).toBe(false);
+    expect(codigoCoincide(h, 'viaje-1', '4821', 'entrega')).toBe(false);
+    // Con un servidor que todavía no la manda no se sabe: decide el servidor al sincronizar.
+    expect(codigoCoincide(null, 'viaje-1', '4821')).toBeNull();
+    expect(h).not.toContain('4821');
+  });
+});
+
+describe('C-VIAJE-SIN-SENAL: la pantalla avanza sin señal', () => {
+  const viaje = { id: 'v1', estado: 'asignado', llego_en: null as string | null };
+
+  it('los pasos guardados se ven encima de lo último que dijo el servidor', () => {
+    const v = viajeConPasosGuardados(viaje, [paso('llegue'), paso('iniciar')]);
+    expect(v.estado).toBe('en_curso');
+    // La espera corre desde que deslizó «Llegué».
+    expect(viajeConPasosGuardados(viaje, [paso('llegue')]).llego_en).toBe('2025-12-12 11:46:40');
+    // Pasos de otro viaje, o que no corresponden, no cambian nada.
+    expect(viajeConPasosGuardados(viaje, [paso('terminar'), paso('llegue', 'otro')])).toBe(viaje);
+  });
+
+  it('lo que el servidor ya tiene sale de la fila', () => {
+    const fila = [paso('llegue'), paso('iniciar'), paso('llegue', 'otro')];
+    expect(filaVigente(fila, { id: 'v1', estado: 'conductor_llego' }).map((p) => p.paso)).toEqual([
+      'iniciar',
+      'llegue',
+    ]);
+    expect(filaVigente(fila, null)).toHaveLength(3);
+  });
+
+  it('mide la lectura guardada contra el punto', () => {
+    const lectura = { lat: 8.3196, lng: -62.6486, precisionM: 9, tomadaEn: 1 };
+    expect(metrosDeLectura(lectura, { lat: 8.3196, lng: -62.6486 })).toBeLessThan(5);
+    expect(metrosDeLectura(null, { lat: 1, lng: 1 })).toBeNull();
+    expect(metrosDeLectura(lectura, { lat: null, lng: null })).toBeNull();
+  });
+});
+
+describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
+  it('sin señal no se pierde ni se desordena nada', async () => {
+    const fila = [paso('llegue'), paso('iniciar')];
+    const r = await enviarPasosGuardados(fila, async () => {
+      throw sinRed;
+    });
+    expect(r).toEqual({ fila, enviados: 0, devuelto: null });
+  });
+
+  it('manda en orden y se detiene donde se corta la señal', async () => {
+    const mandados: string[] = [];
+    const r = await enviarPasosGuardados(
+      [paso('llegue'), paso('iniciar'), paso('terminar')],
+      async (p) => {
+        if (p.paso === 'iniciar') throw sinRed;
+        mandados.push(p.paso);
+      },
+    );
+    expect(mandados).toEqual(['llegue']);
+    expect(r.enviados).toBe(1);
+    expect(r.fila.map((p) => p.paso)).toEqual(['iniciar', 'terminar']);
+  });
+
+  it('si el servidor devuelve un paso, se sueltan los de ese viaje y se dice su mensaje', async () => {
+    const mandados: string[] = [];
+    const r = await enviarPasosGuardados(
+      [paso('iniciar'), paso('terminar'), paso('llegue', 'otro')],
+      async (p) => {
+        if (p.paso === 'iniciar') throw rechazo;
+        mandados.push(`${p.operacionId}:${p.paso}`);
+      },
+    );
+    expect(mandados).toEqual(['otro:llegue']);
+    expect(r.fila).toEqual([]);
+    expect(r.devuelto).toEqual({
+      paso: 'iniciar',
+      operacionId: 'v1',
+      mensaje: 'El código no coincide.',
+    });
+  });
+
+  it('sin conexión, sesión por renovar o servidor caído se reintenta; una respuesta clara no', () => {
+    expect([0, 401, 408, 500, 503].every((estado) => seReintenta({ estado }))).toBe(true);
+    expect([400, 404, 409, 429].some((estado) => seReintenta({ estado }))).toBe(false);
+    expect(seReintenta(new TypeError('Network request failed'))).toBe(true);
+  });
+});
+
+describe('C-VIAJE-SIN-SENAL: los textos', () => {
+  it('dicen que se guardó y que se envía solo, en español y en inglés, sin culpar al conductor', () => {
+    expect(textoPasoGuardado('llegue', 'es')).toBe(
+      'Sin conexión: guardamos tu llegada y la enviamos apenas vuelva la señal.',
+    );
+    expect(textoPasoGuardado('llegue', 'en')).toBe(
+      'No connection: we saved your arrival and will send it as soon as the signal is back.',
+    );
+    for (const idioma of ['es', 'en'] as const)
+      for (const texto of Object.values(TEXTOS_SIN_SENAL[idioma]))
+        expect(texto).not.toMatch(/error|revisa tu|check your|inténtalo|try again later/i);
+    expect(Object.keys(TEXTOS_SIN_SENAL.es)).toEqual(Object.keys(TEXTOS_SIN_SENAL.en));
+  });
+});

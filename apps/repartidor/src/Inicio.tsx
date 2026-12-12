@@ -54,6 +54,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
   ErrorApi,
+  type LecturaPaso,
+  textosSinSenal,
+  viajeConPasosGuardados,
   esViajeNoEsTuyo,
   MARCA,
   type Idioma,
@@ -192,6 +195,12 @@ import { claveOferta, ofertaParaMostrar } from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
+import {
+  guardarViajeLocal,
+  lecturaDe,
+  leerViajeLocal,
+  useFilaSinSenal,
+} from './viajes/pasosSinSenal';
 import {
   PantallaViajePerdido,
   type ViajePerdido,
@@ -772,7 +781,24 @@ export function Inicio() {
     ViajeConductor,
     RespuestaCierre
   > | null>(null);
-  const pantallaDelViaje = pantallaViaje(viajeActivo, cierreViaje);
+  // C-VIAJE-SIN-SENAL: los pasos guardados sin conexión se ven encima de lo último que dijo el
+  // servidor (la pantalla avanza) y salen solos cuando vuelve la señal.
+  const recargarTrasEnvio = useRef<() => void>(() => undefined);
+  const sinSenal = useFilaSinSenal(api, () => recargarTrasEnvio.current());
+  const servidorRespondio = useRef(false);
+  useEffect(() => {
+    // La app se abrió sin conexión con un viaje en curso: el viaje sigue en pantalla.
+    void leerViajeLocal<ViajeConductor>().then((guardado) => {
+      if (guardado && !servidorRespondio.current) setViajeActivo((v) => v ?? guardado);
+    });
+  }, []);
+  const viajeConFila = useMemo(
+    () => (viajeActivo ? viajeConPasosGuardados(viajeActivo, sinSenal.fila) : null),
+    [viajeActivo, sinSenal.fila],
+  );
+  /** La última lectura del GPS tomada para un paso (la del momento en que deslizó). */
+  const lecturaDelPaso = useRef<LecturaPaso | null>(null);
+  const pantallaDelViaje = pantallaViaje(viajeConFila, cierreViaje);
   const viajeMostrado = pantallaDelViaje?.viaje ?? null;
   // Mientras se ve el cierre (el servidor ya no lo cuenta ocupado), las ofertas nuevas van encima.
   const ofertasSobreCierre = pantallaDelViaje?.modo === 'cierre';
@@ -1151,7 +1177,14 @@ export function Inicio() {
           operacion: ViajeConductor | null;
           perdido?: ViajePerdido | null;
         }>('GET', '/datos/conductor/operaciones/actual')
-        .catch(() => ({ operacion: null, perdido: null }));
+        .catch((x: unknown) => {
+          // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
+          // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
+          if (x instanceof ErrorApi && x.sinConexion) throw x;
+          return { operacion: null, perdido: null };
+        });
+      servidorRespondio.current = true;
+      void guardarViajeLocal(v.operacion);
       setViajeActivo(v.operacion);
       // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
       // estaba se queda hasta «Entendido».
@@ -1176,6 +1209,20 @@ export function Inicio() {
     }
   }, [api, recargarPanel]);
 
+  // C-VIAJE-SIN-SENAL: cuando la fila guardada sale, se relee el estado; si el servidor devolvió un
+  // paso, se le dice al conductor con las palabras del servidor (una vez).
+  useEffect(() => {
+    recargarTrasEnvio.current = () => void cargar();
+  }, [cargar]);
+  const pasoDevuelto = sinSenal.devuelto;
+  const cerrarAvisoSinSenal = sinSenal.cerrarAviso;
+  useEffect(() => {
+    if (!pasoDevuelto) return;
+    Alert.alert(textosSinSenal(idioma).devuelto, pasoDevuelto.mensaje, undefined, {
+      onDismiss: cerrarAvisoSinSenal,
+    });
+    cerrarAvisoSinSenal();
+  }, [pasoDevuelto, cerrarAvisoSinSenal, idioma]);
   // C-SESION-TERMINADA: el estado cada 5 s; si falla, cada vez más espaciado (antes cada 5 s pasara
   // lo que pasara, también con la sesión vencida).
   // Estado y ofertas no pueden llegar tarde: con fallos, como mucho cada 20 s.
@@ -3495,9 +3542,12 @@ export function Inicio() {
               if (
                 ruta.endsWith('/llegue') ||
                 ruta.endsWith('/iniciar') ||
-                ruta.endsWith('/terminar')
+                ruta.endsWith('/terminar') ||
+                ruta.endsWith('/no-se-presento')
               ) {
                 const p = await ubicacionConLimite();
+                // C-VIAJE-SIN-SENAL: esta misma lectura (con su hora) es la que se guarda si no hay señal.
+                lecturaDelPaso.current = p ? lecturaDe(p) : null;
                 if (p)
                   await api
                     .pedir('POST', '/datos/repartidor/ubicacion', {
@@ -3527,6 +3577,11 @@ export function Inicio() {
           alCambiar={() => void cargar()}
           cierre={cierreViaje}
           alCierre={setCierreViaje}
+          sinSenal={{
+            pendientes: sinSenal.fila.filter((p) => p.operacionId === viajeMostrado.id).length,
+            tomarLectura: async () => lecturaDelPaso.current,
+            alGuardar: sinSenal.alGuardar,
+          }}
         />
         {/* C-CIERRE-VIAJE-QUEDA: sobre «Viaje terminado», la oferta nueva con su sonido (como Uber):
             la pinta el lienzo (hojasVisibles). */}

@@ -8,6 +8,7 @@ import { quienesPuedenTrabajar, veredictoTrabajo } from './puedeTrabajar';
 import {
   DIAS_SIN_CONECTARSE,
   HORAS_VIAJE_TRABADO,
+  MINUTOS_ESPERA_TRABADA,
   MOTIVOS_TRABADA,
   MOTIVO_TRABADA,
   type MotivoTrabada,
@@ -92,10 +93,13 @@ export async function detectarTrabadas(
       `SELECT o.conductor_id AS id, o.id AS ref, o.zona_id AS zona, MIN(o.actualizado_en) AS desde
          FROM operaciones o JOIN usuarios u ON u.id = o.conductor_id AND u.es_prueba = 0
         WHERE o.estado_general IN ('asignada', 'en_curso') AND o.conductor_id IS NOT NULL
-          AND o.actualizado_en < datetime('now', ?)
+          -- C-ESPERA-CON-TOPE: o con «Llegué» marcado y el viaje sin empezar desde hace media hora.
+          AND (o.actualizado_en < datetime('now', ?)
+               OR EXISTS (SELECT 1 FROM viajes v WHERE v.operacion_id = o.id
+                           AND v.estado = 'conductor_llego' AND v.llego_en < datetime('now', ?)))
         GROUP BY o.conductor_id LIMIT 200`,
     )
-    .bind(`-${HORAS_VIAJE_TRABADO} hours`)
+    .bind(`-${HORAS_VIAJE_TRABADO} hours`, `-${MINUTOS_ESPERA_TRABADA} minutes`)
     .all<{ id: string; ref: string; zona: string | null; desde: string }>();
   for (const v of viajes)
     salida.push({

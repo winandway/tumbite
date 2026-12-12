@@ -185,6 +185,11 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect(equipo.datos).toMatchObject({ esGerente: true, esOperaciones: true });
     // C-CUENTAS-TRABADAS: ve las cuentas trabadas de la zona, como su Gerente.
     expect((await revisar('GET', '/agent/team/stuck', 'team/stuck')).estado).toBe(200);
+    // C-ESPERA-CON-TOPE: cierra un viaje trabado de la zona (aquí no hay ninguno: nada que cerrar).
+    expect(
+      (await revisar('POST', '/agent/team/stuck/:id/close-trip', `team/stuck/${c.id}/close-trip`))
+        .estado,
+    ).toBe(409);
     // C-HISTORIAL-DESCONEXIONES: ve quién se desconectó en la zona, sin dinero.
     expect((await revisar('GET', '/agent/team/disconnections', 'team/disconnections')).estado).toBe(
       200,

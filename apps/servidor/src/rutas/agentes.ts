@@ -771,6 +771,27 @@ agentes.get('/agent/team/stuck', async (c) => {
 });
 
 /**
+ * C-ESPERA-CON-TOPE (12 dic 2026, orden de Richard): el Gerente de Zona cierra el viaje trabado de
+ * un conductor de SU ciudad (lo mismo que «Cerrar el viaje trabado» del superadmin): sin cargo ni
+ * marca para nadie, y el conductor queda libre. Queda en la auditoría a su nombre.
+ */
+agentes.post('/agent/team/stuck/:id/close-trip', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)) || !a.zona_id || !a.usuario_id)
+    throw new ErrorDatos('Solo el Gerente de Zona cierra un viaje trabado.', undefined, 403);
+  const { cerrarViajeTrabado, leerViajeHecho } = await import('./cuentasTrabadas');
+  return c.json(
+    await cerrarViajeTrabado(c.env, db, {
+      conductorId: c.req.param('id'),
+      actorId: a.usuario_id,
+      zonaId: a.zona_id,
+      hecho: await leerViajeHecho(c),
+    }),
+  );
+});
+
+/**
  * C-HISTORIAL-DESCONEXIONES: el Gerente de Zona ve quién de SU ciudad se desconectó, por qué, desde
  * dónde y con qué versión de la app (últimas 72 horas). Solo lee.
  */

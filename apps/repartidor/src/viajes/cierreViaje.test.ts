@@ -82,7 +82,12 @@ describe('C-CIERRE-VIAJE-QUEDA: el inicio y la pantalla del viaje la usan', () =
     expect(i).toMatch(
       /useState<CierreViaje<\s*ViajeConductor,\s*RespuestaCierre\s*> \| null>\(null\)/,
     );
-    expect(i).toMatch(/pantallaViaje\(viajeActivo, cierreViaje\)/);
+    // C-VIAJE-SIN-SENAL (12 dic 2026): el viaje en curso es el del servidor con los pasos guardados
+    // sin conexión encima (`viajeConFila` sale de `viajeActivo`); el cierre se decide igual.
+    expect(i).toMatch(/pantallaViaje\(viajeConFila, cierreViaje\)/);
+    expect(i).toMatch(
+      /viajeActivo \? viajeConPasosGuardados\(viajeActivo, sinSenal\.fila\) : null/,
+    );
     expect(i).toMatch(/<ViajeActivo\s+key=\{viajeMostrado\.id\}/);
     expect(i).toMatch(/cierre=\{/);
     expect(i).toMatch(/scrollLienzo\.current\?\.scrollTo\(\{ y: 0, animated: false \}\)/);

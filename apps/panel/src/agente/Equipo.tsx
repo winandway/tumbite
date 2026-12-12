@@ -17,6 +17,7 @@ import {
   enIdioma,
   mensajeConductorTrabado,
 } from '@tumbite/compartido';
+import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
 import { type CuentaTrabada, EstadoCaso } from '../panel/CuentasTrabadas';
 import { pedir } from './zonaPanel';
 import { HistorialDesconexiones } from '../panel/HistorialDesconexiones';
@@ -459,6 +460,7 @@ const T_TRABADAS = {
         ? 'Un conductor puede trabajar y no está trabajando'
         : `${n} conductores pueden trabajar y no están trabajando`,
     whatsapp: 'Escribirle',
+    cerrado: 'Listo: el viaje se cerró y el conductor quedó libre.',
   },
   en: {
     titulo: (n: number) =>
@@ -466,6 +468,7 @@ const T_TRABADAS = {
         ? 'One driver can work but isn’t working'
         : `${n} drivers can work but aren’t working`,
     whatsapp: 'Message them',
+    cerrado: 'Done: the trip was closed and the driver is free.',
   },
 };
 
@@ -483,6 +486,23 @@ export function TrabadasGerente({
 }) {
   const t = enIdioma(T_TRABADAS, idioma);
   const [lista, setLista] = useState<CuentaTrabada[]>([]);
+  const [aviso, setAviso] = useState('');
+  const [cerrando, setCerrando] = useState('');
+  /** C-ESPERA-CON-TOPE: el Gerente cierra el viaje trabado de un conductor de su ciudad. */
+  async function cerrarViaje(conductorId: string, hecho: boolean) {
+    setCerrando(conductorId);
+    setAviso('');
+    try {
+      await pedir('POST', `/datos/agent/team/stuck/${conductorId}/close-trip`, { hecho });
+      const r = await pedir<{ cuentas: CuentaTrabada[] }>('GET', '/datos/agent/team/stuck');
+      setLista(r.cuentas);
+      setAviso(t.cerrado);
+    } catch (x) {
+      setAviso(x instanceof Error ? x.message : String(x));
+    } finally {
+      setCerrando('');
+    }
+  }
   useEffect(() => {
     let vivo = true;
     pedir<{ cuentas: CuentaTrabada[] }>('GET', '/datos/agent/team/stuck')
@@ -492,7 +512,12 @@ export function TrabadasGerente({
       vivo = false;
     };
   }, []);
-  if (lista.length === 0) return null;
+  if (lista.length === 0)
+    return aviso ? (
+      <p role="status" className="gerente-estado" data-testid="gerente-trabada-aviso">
+        {aviso}
+      </p>
+    ) : null;
   const telefonos = new Map(personas.map((p) => [p.id, (p.telefono ?? '').replace(/\D/g, '')]));
   return (
     <section
@@ -501,6 +526,11 @@ export function TrabadasGerente({
       aria-label={t.titulo(lista.length)}
     >
       <strong>{t.titulo(lista.length)}</strong>
+      {aviso ? (
+        <p role="status" data-testid="gerente-trabada-aviso">
+          {aviso}
+        </p>
+      ) : null}
       <ul className="gerente-personas">
         {lista.map((c) => {
           const numero = telefonos.get(c.conductorId) ?? '';
@@ -519,6 +549,17 @@ export function TrabadasGerente({
                 {/* C-TRABADAS-AUTO: en qué va el caso (el aviso ya sale solo por el WhatsApp oficial). */}
                 <EstadoCaso c={c} idioma={idioma} />
               </div>
+              {c.motivos.some((m) => m.motivo === 'viaje_trabado') ? (
+                <div className="gerente-persona-botones">
+                  <CerrarViajeSinEmpezar
+                    idioma={idioma}
+                    clase="boton"
+                    testid="gerente-cerrar-viaje"
+                    ocupado={cerrando === c.conductorId}
+                    enviar={(hecho) => cerrarViaje(c.conductorId, hecho)}
+                  />
+                </div>
+              ) : null}
               {numero ? (
                 <div className="gerente-persona-botones">
                   <a

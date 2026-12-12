@@ -20,6 +20,13 @@ export const UMBRAL_OFERTAS_MAX = 10;
 export const DIAS_SIN_CONECTARSE = 3;
 /** Horas de un viaje a medias (asignado, llegó o en curso) para darlo por trabado. */
 export const HORAS_VIAJE_TRABADO = 3;
+/**
+ * C-ESPERA-CON-TOPE (12 dic 2026, orden de Richard por el viaje AFD709 de Guayana, 119 minutos en
+ * «esperando al pasajero»): minutos con «Llegué» marcado y el viaje sin empezar para darlo por
+ * trabado. Ninguna plataforma publica un tope; 30 minutos es decisión de producto (seis veces la
+ * espera gratis de 5 minutos). Ficha: docs/investigaciones-rea/2026-12-12-viaje-sin-senal-y-colgado.md.
+ */
+export const MINUTOS_ESPERA_TRABADA = 30;
 
 export type MotivoTrabada =
   'viaje_trabado' | 'ofertas_sin_respuesta' | 'sin_avisos' | 'nunca_conectado' | 'sin_conectarse';
@@ -44,8 +51,8 @@ type Texto = { es: string; en: string };
 /** El motivo exacto, en palabras, para el equipo. */
 export const MOTIVO_TRABADA: Record<MotivoTrabada, Texto> = {
   viaje_trabado: {
-    es: `Tiene un viaje a medias desde hace más de ${HORAS_VIAJE_TRABADO} horas`,
-    en: `Has a trip stuck for more than ${HORAS_VIAJE_TRABADO} hours`,
+    es: `Tiene un viaje a medias: espera al pasajero hace más de ${MINUTOS_ESPERA_TRABADA} minutos o lleva más de ${HORAS_VIAJE_TRABADO} horas sin moverse`,
+    en: `Has a stuck trip: waiting for the rider for over ${MINUTOS_ESPERA_TRABADA} minutes, or no progress for over ${HORAS_VIAJE_TRABADO} hours`,
   },
   ofertas_sin_respuesta: {
     es: 'Le llegan ofertas y no las ve: varias vencieron seguidas sin respuesta',
