@@ -1,0 +1,23 @@
+name: dependencias
+description: >
+  C-DEPENDENCIAS-GUARDADAS (12 dic 2026). Node 24 y las dependencias del proyecto. Cada verify usa 18
+  máquinas y cada una corría «npm ci» entero (de 48 a 81 segundos medidos). Aquí la carpeta de
+  dependencias ya instalada se guarda una vez por archivo de candados (package-lock.json) y las demás
+  máquinas la bajan lista. Si el archivo de candados cambia, la llave cambia y se instala desde cero:
+  nunca se usa una carpeta de otro archivo de candados (sin llaves parecidas de respaldo).
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: 24, cache: npm }
+    - id: guardadas
+      uses: actions/cache@v4
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+        key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
+    - if: ${{ steps.guardadas.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: npm ci

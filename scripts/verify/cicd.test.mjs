@@ -450,3 +450,85 @@ describe('C-COLA-DE-INTEGRACION: las ramas entran solas a main, y solo en verde'
     expect(corridaDe([c('x', { name: 'publicar' })], 'abc123')).toBeNull();
   });
 });
+
+describe('C-COMMIT-CARRIL-LIGERO: el commit no espera detrás de una verificación completa', () => {
+  const gancho = leer('.husky/pre-commit');
+  const orden = gancho.split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+
+  it('usa el carril ligero, el mismo candado del empuje', () => {
+    const empuje = leer('.husky/pre-push')
+      .split('\n')
+      .filter((l) => l.trim() && !l.startsWith('#'));
+    const candado = /DIVOOX_COMPUERTA_CANDADO="([^"]+)"/;
+    expect(orden).toHaveLength(1);
+    expect(orden[0]).toMatch(candado);
+    expect(candado.exec(orden[0])[1]).toBe(candado.exec(empuje[0])[1]);
+  });
+
+  it('sigue pasando por la fila y corre la compuerta del commit completa', () => {
+    expect(orden[0]).toContain(
+      'node scripts/verify/en-fila.mjs sh scripts/verify/compuerta-commit.sh',
+    );
+    const pasos = leer('scripts/verify/compuerta-commit.sh');
+    expect(pasos).toContain('npx lint-staged');
+    expect(pasos).toContain('gitleaks git --pre-commit --staged');
+    expect(pasos).toContain('npx vitest run --changed');
+    expect(gancho).not.toMatch(/--no-verify|HUSKY=0/);
+  });
+});
+
+describe('C-DEPENDENCIAS-GUARDADAS: las dependencias se instalan una vez por archivo de candados', () => {
+  const pieza = leer('.github/actions/dependencias/action.yml');
+  const llave =
+    "key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}";
+
+  it('la llave es el archivo de candados exacto, sin llaves parecidas de respaldo', () => {
+    expect(pieza).toContain(llave);
+    expect(pieza).not.toContain('restore-keys');
+    expect(pieza).toMatch(
+      /if: \$\{\{ steps\.guardadas\.outputs\.cache-hit != 'true' \}\}\n\s+shell: bash\n\s+run: npm ci/,
+    );
+  });
+
+  it('los flujos del verify usan la pieza y ninguno instala por su cuenta', () => {
+    for (const f of [
+      'compuerta.yml',
+      'verify.yml',
+      'vista-previa-rama.yml',
+      'candado-visual.yml',
+    ]) {
+      const flujo = leer(`.github/workflows/${f}`);
+      expect(flujo, f).toContain('- uses: ./.github/actions/dependencias');
+      expect(flujo, f).not.toMatch(/^\s*- run: npm ci$/m);
+    }
+  });
+
+  it('«publicar» usa la misma llave escrita en el flujo (baja versiones anteriores a la pieza) y solo lee', () => {
+    const publicar = leer('.github/workflows/publicar.yml');
+    expect(publicar).toContain(llave);
+    expect(publicar).toContain('uses: actions/cache/restore@v4');
+    expect(publicar).not.toContain('./.github/actions/dependencias\n');
+    expect(publicar).not.toContain('restore-keys');
+    expect(publicar).toMatch(
+      /if: \$\{\{ steps\.guardadas\.outputs\.cache-hit != 'true' \}\}\n\s+run: npm ci/,
+    );
+  });
+});
+
+describe('C-PUBLICAR-REVISA-ANTES: los dos paquetes se revisan antes de publicar nada', () => {
+  it('el paquete de producción se arma antes de publicar en pruebas', () => {
+    const publicar = leer('.github/workflows/publicar.yml');
+    const en = (texto) => {
+      const i = publicar.indexOf(texto);
+      expect(i, texto).toBeGreaterThan(-1);
+      return i;
+    };
+    expect(en('run: bash scripts/empaquetar.sh pruebas')).toBeLessThan(
+      en('run: bash scripts/empaquetar.sh produccion'),
+    );
+    expect(en('run: bash scripts/empaquetar.sh produccion')).toBeLessThan(
+      en('publish_branch: yapanel-pruebas'),
+    );
+    expect(en('publish_branch: yapanel-pruebas')).toBeLessThan(en('publish_branch: yapanel-build'));
+  });
+});

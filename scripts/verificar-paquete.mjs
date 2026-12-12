@@ -155,6 +155,22 @@ if (problemas.length) {
   console.error(`El paquete de ${entorno} NO se publica: ${problemas.length} problema(s).`);
   process.exit(1);
 }
+// C-PAQUETE-MARGEN (12 dic 2026): el octavo tren se quedó sin publicar por 0,4 MB y el arreglo dejó
+// las páginas a 0,7 MB de su tope. El peso se dice siempre, y con menos de 5 % de margen sale un aviso
+// amarillo en la verificación de la rama: se ve venir antes de que frene una publicación. No baja ni
+// sube ningún tope. La salida de raíz está en docs/CICD-SIN-FILA.md («El peso del paquete»).
+const margenes = [
+  ['el paquete', bytes, topeMb],
+  ['las páginas prearmadas', bytesPaginas, topePaginasMb],
+];
+for (const [que, pesa, tope] of margenes) {
+  const mb = pesa / 1048576;
+  console.log(`Peso de ${que}: ${mb.toFixed(1)} MB de ${tope} MB.`);
+  if (mb > tope * 0.95)
+    console.log(
+      `::warning::Margen corto: ${que} pesa ${mb.toFixed(1)} MB y el tope es ${tope} MB (quedan ${(tope - mb).toFixed(1)} MB). La próxima tanda de guías o capturas puede frenar la publicación.`,
+    );
+}
 console.log(
   `Paquete de ${entorno} revisado: ${archivos.length} archivos, sin direcciones cruzadas ni secretos.`,
 );

@@ -63,9 +63,7 @@ jobs:
       # todas las capturas tardaba de 75 a 100 segundos en cada corrida.
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, filter: 'blob:none' }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: ./.github/actions/dependencias
       - name: Cada referencia cambiada trae su motivo
         run: >-
           node scripts/candado-visual/motivo.mjs
@@ -111,9 +109,7 @@ jobs:
     name: recorrido (tanda ${{ matrix.tanda }})
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: ./.github/actions/dependencias
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - name: Recorrido completo de un pedido
         run: >-

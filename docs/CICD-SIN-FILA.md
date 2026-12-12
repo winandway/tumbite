@@ -67,8 +67,66 @@ de una **cuenta personal**, así que no aplica. Las reglas de rama («rulesets»
 repositorios públicos del plan gratis. Si algún día el repositorio pasa a una organización gratuita,
 la cola nativa queda disponible y esta se puede retirar; es una decisión de cuentas, de Gerencia.
 
+## Publicar: qué tarda y qué se cambió (12 dic 2026)
+
+Medido en tres publicaciones buenas del 12 dic: de 14 a 22 minutos. Lo nuestro son unos cuatro minutos
+y medio: bajar el código 22 s, instalar 67 s, compilar 41 s y dos paquetes de 68 s cada uno. El resto es
+esperar a que la plataforma sirva la versión: de 3 a 6 minutos en pruebas y de 3 a 11 en producción.
+Esa espera es de la plataforma y no se acorta desde el flujo.
+
+Lo que cambió, escrito y con prueba, sin poder ensayarlo (ensayarlo es publicar de verdad):
+
+- Los dos paquetes se arman y se revisan antes de publicar nada (C-PUBLICAR-REVISA-ANTES).
+- Las dependencias salen ya instaladas del verify de esa misma versión (C-DEPENDENCIAS-GUARDADAS). Si
+  no están, se instala como siempre.
+
+Lo que se dejó igual a propósito: una publicación a la vez sin cancelar, la versión exacta, el semáforo
+que insiste y la recuperación a mano (`gh workflow run publicar.yml`).
+
+En la primera publicación después de integrar esta rama, mirar que el paso «Paquete de PRODUCCIÓN»
+termine antes de «Publicar en pruebas» y que los dos semáforos salgan en verde.
+
+## El peso del paquete: la salida de raíz (propuesta, sin construir)
+
+Medido en la rama publicada el 12 dic (commit b5f760d): el paquete pesa 111,6 MB de 112 y las páginas
+29,2 MB de 30. Cada guía nueva suma dos páginas (inglés y español, unos 39 KB cada una) y sus capturas
+en los dos idiomas (unos 30 KB cada una). Con ese ritmo el tope se vuelve a tocar en la próxima tanda.
+
+De qué está hecho el paquete:
+
+- Capturas de Docs: 1.398 archivos, 42,0 MB (38 % del paquete).
+- Páginas prearmadas: 759 archivos, 29,2 MB. De eso, la barra lateral son 10,4 MB, la cabecera del
+  documento 4,1 MB, el pie 3,0 MB (solo dos textos distintos, uno por idioma) y la franja de arriba 1,1 MB.
+- Código de las apps web y del panel: 23,5 MB. Tipos de letra: 6,3 MB. El servidor: 6,7 MB.
+
+El tope de 112 no se sube: a 133 MB la plataforma dejó de publicar sin avisar (C-PAQUETE-TOPE). El de
+30 es un aviso propio. La dieta ya se hizo tres veces (barra ligera, pie ligero, íconos sin medidas) y
+cada una compró pocos megas. La causa es que el paquete crece con el contenido. La salida de raíz es que
+el contenido deje de viajar en el paquete:
+
+1. **Las capturas de Docs salen del paquete y van al almacén del sitio.** El servidor las entrega en la
+   misma dirección de siempre (`/docs/…webp`), con caché larga. La publicación sube solo las capturas
+   nuevas o cambiadas (por su huella), antes de publicar el paquete. Baja el paquete de 111,6 a unos
+   70 MB y una guía nueva deja de pesar en él. Es el cambio que resuelve el problema por años.
+   Necesita el sí de Gerencia: escribe en el almacén del sitio en cada publicación (solo lo que cambió),
+   y son dos almacenes, el de pruebas y el de producción.
+2. **Lo repetido de las páginas viaja una sola vez.** Todas las páginas ya pasan por el servidor antes
+   de salir (`CARPETA_PAGINAS`). El pie va una vez por idioma y la barra una vez por sección; en cada
+   página queda una marca y el servidor arma la página al entregarla. Lo que recibe Google y la persona
+   es idéntico a hoy. Baja las páginas de 29,2 a unos 17 MB (pie 3,0 y barra hasta 9 MB). No escribe
+   nada en la nube. Pide que la barra no marque la guía actual dentro del texto guardado (hoy hay 566
+   barras distintas por esa marca): la marca la pone la app al cargar, como ya dibuja la barra completa.
+
+Orden propuesto: primero el punto 2 (no toca la nube y devuelve 12 MB de margen), después el punto 1.
+Los dos cambian lo que sirve producción, así que van como trabajo de producto con su prueba en rojo, su
+recorrido y su paso por pruebas; no entran en esta rama.
+
+Mientras tanto, el aviso amarillo de margen corto (C-PAQUETE-MARGEN) sale en cada verificación.
+
 ## Candados
 
 C-PREPUSH-LIGERO, C-VERIFY-EN-LA-NUBE, C-VERIFY-CADA-SUBIDA, C-VERIFY-UNA-SOLA-VEZ, C-VERIFY-SELECTIVO,
-C-PAQUETE-EN-VERIFY, C-MAIN-SOLO-VERDE y C-COLA-DE-INTEGRACION, todos en `CANDADOS.md` y vigilados por
-`scripts/verify/cicd.test.mjs`.
+C-PAQUETE-EN-VERIFY, C-MAIN-SOLO-VERDE, C-COLA-DE-INTEGRACION, C-SECRETOS-EN-LO-QUE-SUBE,
+C-COMMIT-CARRIL-LIGERO, C-DEPENDENCIAS-GUARDADAS, C-PUBLICAR-REVISA-ANTES y C-PAQUETE-MARGEN, todos en
+`CANDADOS.md` y vigilados por `scripts/verify/cicd.test.mjs` (el último, por
+`apps/servidor/src/publicacion.test.ts`).

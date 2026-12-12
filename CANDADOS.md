@@ -11347,6 +11347,34 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Candado visual:** de 12 min 19 s a 8 min 43 s. **Peso del paquete:** el del octavo tren se vio en el minuto 4 del verify de la rama (antes, después de 45 min, al publicar).
 - **Tope de la nube.** La cuenta gratuita de GitHub da 20 máquinas a la vez (documentación «Actions limits»; Pro, 40) y un verify completo usa 18: dos o más a la vez se reparten las máquinas y tardan más (con cuatro a la vez, de 18 a 27 min cada uno). La espera pasa de la Mac a la nube, pero la Mac queda libre.
 
+## C-COMMIT-CARRIL-LIGERO · el commit no espera detrás de una verificación completa (12 dic 2026) — todos los países · compuerta local
+
+- **Qué pasaba:** el candado del commit (`.husky/pre-commit`) esperaba en la misma fila de la máquina que las verificaciones completas. Medido el 12 dic: un commit con la fila ocupada tardó 769 segundos, y la fusión para ponerse al día con main, más de diez minutos. Lo suyo (formato de lo guardado, secretos y las pruebas de lo que cambió) es menos de un minuto.
+- **Qué se hizo:** el candado del commit espera en el carril ligero, el mismo candado de máquina del empuje ligero (`~/.cache/divoox-prepush-ligero.lock`). Sigue pasando por `en-fila.mjs` (de a uno, mitad de los núcleos) y corre `compuerta-commit.sh` entera.
+- **Prueba (vista en rojo):** `scripts/verify/cicd.test.mjs`, describe C-COMMIT-CARRIL-LIGERO.
+- **Qué NO tocar:** no quitar ningún paso de `compuerta-commit.sh`; no sacar el commit de `en-fila.mjs`. Vale para todos cuando la carpeta principal traiga main (los ganchos salen de ahí).
+
+## C-DEPENDENCIAS-GUARDADAS · las dependencias se instalan una vez por archivo de candados (12 dic 2026) — todos los países · flujos de GitHub
+
+- **Qué pasaba:** cada verify usa 18 máquinas y cada una corría `npm ci` entero: de 48 a 81 segundos medidos en la corrida 48951838612.
+- **Qué se hizo:** la pieza `.github/actions/dependencias` guarda la carpeta de dependencias ya instalada con la llave del `package-lock.json` exacto y las demás máquinas la bajan. Sin llaves parecidas de respaldo: si el archivo de candados cambia, se instala desde cero. La usan `compuerta`, `verify`, `vista-previa-rama` y `candado-visual`. «publicar» lleva la misma llave escrita en el flujo y solo lee (baja versiones que pueden ser anteriores a la pieza).
+- **Prueba (vista en rojo):** `scripts/verify/cicd.test.mjs`, describe C-DEPENDENCIAS-GUARDADAS.
+- **Qué NO tocar:** no agregar `restore-keys`; no volver a poner `npm ci` suelto en esos flujos; en «publicar», no cambiar a la pieza local.
+
+## C-PUBLICAR-REVISA-ANTES · los dos paquetes se revisan antes de publicar nada (12 dic 2026) — todos los países · flujo «publicar»
+
+- **Qué pasaba:** el paquete de producción se armaba después de publicar en pruebas y de esperar su semáforo. Si no pasaba la revisión (peso, direcciones cruzadas), pruebas ya servía una versión que producción nunca iba a tener.
+- **Qué se hizo:** en `.github/workflows/publicar.yml` el paso «Paquete de PRODUCCIÓN» va justo después del de pruebas y antes de publicar. Cada paquete sigue saliendo desde cero en su carpeta (C-ENTORNOS-SEPARADOS). No se pudo ensayar sin publicar de verdad: los dos paquetes ya se arman en ese mismo orden en el verify (C-PAQUETE-EN-VERIFY), que sí corrió en verde.
+- **Medido (tres publicaciones del 12 dic):** de 14 a 22 minutos; lo nuestro son unos 4 minutos y medio (bajar, instalar, compilar y dos paquetes). El resto es esperar a que la plataforma sirva la versión: de 3 a 6 minutos en pruebas y de 3 a 11 en producción. Eso no se acorta desde el flujo.
+- **Prueba (vista en rojo):** `scripts/verify/cicd.test.mjs`, describe C-PUBLICAR-REVISA-ANTES.
+
+## C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
+
+- **Qué pasaba:** el paquete publicado pesa 111,6 MB de 112 y las páginas 29,2 MB de 30. Nadie lo ve hasta que una tanda de guías lo pasa y frena la publicación (octavo tren).
+- **Qué se hizo:** `scripts/verificar-paquete.mjs` dice el peso siempre y, con menos de 5 % de margen, deja un aviso amarillo en la verificación de la rama. No sube ni baja ningún tope y no frena nada.
+- **Prueba (vista en rojo):** `apps/servidor/src/publicacion.test.ts`, describe C-PAQUETE-MARGEN.
+- **La salida de raíz** (propuesta, sin construir): `docs/CICD-SIN-FILA.md`, sección «El peso del paquete».
+
 ## C-GRUPO-SOPORTE-ZONA (11 dic 2026, orden de Richard por Gerencia) — todos los países
 
 - Qué se pidió: el grupo de WhatsApp de soporte de Valencia (lo creó Oriana, Gerente de Operaciones) en la cuenta de cada persona de la zona, con su nombre propio, «Únete para recibir ayuda y novedades» y el botón «Unirme al grupo de WhatsApp», en español e inglés. Configurable por zona desde el panel, nunca escrito en el código, para repetirlo en Maracay, Guayana y El Vigía.
