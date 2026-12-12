@@ -692,15 +692,17 @@ const SQL_CANDIDATOS = (zonas: string[]) => `
          (SELECT rc.pais_red FROM rastro_cuenta rc WHERE rc.usuario_id = u.id AND rc.tipo = 'alta' LIMIT 1) AS pais_alta,
          -- C-DOCUMENTO-VENCIDO-CLARO: lo pedido de nuevo es un documento que se leyó vencido, y la
          -- fecha leída de un documento vigente ya aprobado que parece vencido.
+         -- C-REZAGADOS-IA-VACIA: una foto sin lectura de la IA guarda ia_json = '' (no es JSON) y
+         -- json_extract('') rompía TODA la tarea («malformed JSON»): solo se lee el JSON válido.
          EXISTS (SELECT 1 FROM verificacion_fotos vv WHERE vv.conductor_id = u.id AND vv.estado = 'repetir'
                   AND vv.paso IN ('doc_frente', 'licencia_frente')
-                  AND json_extract(vv.ia_json, '$.vencido') = 'si'
+                  AND json_extract(CASE WHEN json_valid(vv.ia_json) THEN vv.ia_json END, '$.vencido') = 'si'
                   -- C-VENCIDO-POR-FECHA: una fecha leída que sigue vigente manda sobre el «si».
-                  AND NOT COALESCE(json_extract(vv.ia_json, '$.vence') >= date('now'), 0)) AS doc_vencido_pedido,
-         (SELECT json_extract(vd.ia_json, '$.vence') FROM verificacion_fotos vd
+                  AND NOT COALESCE(json_extract(CASE WHEN json_valid(vv.ia_json) THEN vv.ia_json END, '$.vence') >= date('now'), 0)) AS doc_vencido_pedido,
+         (SELECT json_extract(CASE WHEN json_valid(vd.ia_json) THEN vd.ia_json END, '$.vence') FROM verificacion_fotos vd
            WHERE vd.conductor_id = u.id AND vd.estado = 'vigente' AND vd.paso IN ('doc_frente', 'licencia_frente')
-             AND json_extract(vd.ia_json, '$.vencido') = 'si'
-             AND NOT COALESCE(json_extract(vd.ia_json, '$.vence') >= date('now'), 0)
+             AND json_extract(CASE WHEN json_valid(vd.ia_json) THEN vd.ia_json END, '$.vencido') = 'si'
+             AND NOT COALESCE(json_extract(CASE WHEN json_valid(vd.ia_json) THEN vd.ia_json END, '$.vence') >= date('now'), 0)
              AND EXISTS (SELECT 1 FROM kyc ka WHERE ka.usuario_id = u.id AND ka.estado = 'aprobado')
            LIMIT 1) AS doc_vence,
          z.pais AS zona_pais,

@@ -378,8 +378,8 @@ export async function altaConductor(
       ...pasoKyc.map((paso) =>
         db
           .prepare(
-            `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, decision, decidido_por, decidido_en)
-             VALUES (?, ?, ?, ?, ?, 'sin_ia', ?, ?, CASE WHEN ? THEN datetime('now') END)`,
+            `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_motivo, decision, decidido_por, decidido_en)
+             VALUES (?, ?, ?, ?, ?, 'sin_ia', 'a_mano', ?, ?, CASE WHEN ? THEN datetime('now') END)`,
           )
           .bind(
             nuevoId(),

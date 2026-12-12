@@ -158,6 +158,7 @@ export const TEXTOS_FIJOS = {
       prohibidos: 'Confirma que el paquete no lleva nada prohibido.',
     } as Record<string, string>,
     entradaFijosDetalle: 'La escuela, el trabajo, el envío de cada semana',
+    fijosVacioSoloViajes: 'Todavía no tienes viajes fijos. Crea uno para la escuela o el trabajo.',
     entradaConfianzaDetalle: 'Tus viajes les llegan primero a ellos',
     // Programados
     viajeFijo: 'Viaje fijo',
@@ -312,6 +313,7 @@ export const TEXTOS_FIJOS = {
       prohibidos: 'Confirm the package has nothing prohibited.',
     } as Record<string, string>,
     entradaFijosDetalle: 'School, work, your weekly delivery',
+    fijosVacioSoloViajes: 'You don’t have regular rides yet. Create one for school or work.',
     entradaConfianzaDetalle: 'Your rides go to them first',
     viajeFijo: 'Regular ride',
   },

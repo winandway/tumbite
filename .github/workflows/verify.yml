@@ -1,24 +1,52 @@
 name: verify
+# C-VERIFY-EN-LA-NUBE (12 dic 2026, orden de Richard: plan CI/CD). La verificación COMPLETA corre aquí con
+# cada empuje de una rama de trabajo, no en la Mac (C-PREPUSH-LIGERO). A main solo llega una versión con
+# este flujo en verde sobre ESE MISMO commit (C-MAIN-SOLO-VERDE), y entonces main no la vuelve a
+# verificar (C-VERIFY-UNA-SOLA-VEZ): el trabajo «previo» lo detecta y la corrida termina verde en segundos.
+# «workflow_dispatch» es para las ramas que empuja la nube (un empuje hecho por Actions no dispara
+# flujos): la cola de integración («cola») y las referencias del candado visual lo llaman así.
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [main, 'fase-*', 'claude/**']
+  workflow_dispatch:
 
-# C-VERIFY-SOLO-LA-ULTIMA (29 oct 2026): un push nuevo cancela la verificación anterior de la misma
-# rama. Solo la última se publica (C-PUBLICAR-VERSION-EXACTA), así que las viejas solo estorbaban:
-# tres a la vez tardaban más de 40 minutos y producción no avanzaba.
+# C-VERIFY-SOLO-LA-ULTIMA (29 oct 2026): en una rama de trabajo, un empuje nuevo de LA MISMA rama
+# reemplaza la verificación anterior de esa rama (solo importa su última versión). Ramas distintas
+# nunca se tocan entre sí.
+# C-VERIFY-NO-SE-CANCELA (21 nov 2026) y C-VERIFY-CADA-SUBIDA (12 dic 2026): en main y en la cola de
+# integración cada versión tiene SU PROPIO grupo (lleva el commit): ninguna cancela a otra NI la deja
+# esperando. Antes compartían el grupo «verify-refs/heads/main» y GitHub deja una sola corrida
+# esperando por grupo: una tercera subida cancelaba a la segunda antes de que empezara.
 concurrency:
-  group: verify-${{ github.ref }}
-  # C-VERIFY-NO-SE-CANCELA (21 nov 2026): en la principal un commit nuevo NO cancela la verificación
-  # que ya corría (espera su turno). Dos veces un empujón canceló la corrida anterior y producción se
-  # quedó atrás una hora. En las ramas de trabajo sí se cancela la vieja: solo importa la última.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: verify-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/cola/')) && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/cola/') }}
 
 jobs:
+  # C-VERIFY-UNA-SOLA-VEZ y C-VERIFY-SELECTIVO: mira si este mismo commit ya pasó el verify completo (el
+  # tren o la cola lo verifican en su rama y main avanza a ESE commit) y si el cambio es solo de
+  # documentos. No baja nada: sin una corrida verde anterior del mismo commit, corre todo.
+  previo:
+    runs-on: ubuntu-latest
+    outputs:
+      ya: ${{ steps.p.outputs.ya }}
+      ligero: ${{ steps.p.outputs.ligero }}
+    steps:
+      # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/verify }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify/previo.mjs
+
   # C-VERIFY-PARALELO (9 dic 2026): typecheck, lint, compilar, secretos y las pruebas en 8 tandas, cada
   # uno en su máquina y a la vez (antes, uno detrás de otro en una sola: unos 45 minutos). La compuerta
   # vive en compuerta.yml y es la MISMA para main y para las ramas.
   compuerta:
+    needs: previo
+    if: ${{ needs.previo.outputs.ya != 'true' }}
     uses: ./.github/workflows/compuerta.yml
 
   # C-CANDADO-VISUAL (30 nov 2026): cada pantalla clave (web, Clientes, Driver, acceso de los paneles y
@@ -26,18 +54,21 @@ jobs:
   # celular grande y escritorio, en español y en inglés. Si una cambia sin su referencia nueva, no se publica. Además, todo commit que
   # cambie una referencia trae su motivo («[referencias-visuales: …]»). Guía en CANDADOS.md.
   candado-visual:
+    needs: previo
+    if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' }}
     runs-on: ubuntu-latest
     steps:
+      # C-VERIFY-HISTORIA-LIGERA (12 dic 2026): la regla del motivo necesita los mensajes y los nombres
+      # de archivo de cada commit, no el contenido de las fotos viejas. Bajar la historia entera con
+      # todas las capturas tardaba de 75 a 100 segundos en cada corrida.
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: ./.github/actions/dependencias
       - name: Cada referencia cambiada trae su motivo
         run: >-
           node scripts/candado-visual/motivo.mjs
-          ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
+          ${{ github.sha }}
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
       # C-CANDADO-VISUAL-PRIVADO: las del superadmin van cifradas (repositorio público).
       - name: Descifrar las referencias del superadmin
@@ -62,22 +93,23 @@ jobs:
           retention-days: 7
 
   # C-RECORRIDO-TANDAS (16 nov 2026): el recorrido completo en el navegador (restaurante, cliente,
-  # repartidor, pago simulado, entrega y calificación, en inglés y en español), en CUATRO tandas a la vez,
+  # repartidor, pago simulado, entrega y calificación, en inglés y en español), en CINCO tandas a la vez,
   # cada una en su máquina y con su propia base. En un solo carril pasaba de 20 minutos y frenaba la
   # publicación. Las tandas salen de scripts/recorrido/tandas.mjs (por tiempo medido; la 3 y la 4 se reparten «todo lo
-  # demás»). Cada tanda avisa en la corrida si pasa del 70 % de su límite. Si una se rompe, no se publica.
+  # demás»; 12 dic 2026: la 1 era la más larga de todo verify y Camila y el correo pasan a la 5). Cada tanda
+  # avisa en la corrida si pasa del 70 % de su límite. Si una se rompe, no se publica.
   recorrido:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        tanda: [1, 2, 3, 4]
+        tanda: [1, 2, 3, 4, 5]
+    needs: previo
+    if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' }}
     name: recorrido (tanda ${{ matrix.tanda }})
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: ./.github/actions/dependencias
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - name: Recorrido completo de un pedido
         run: >-
@@ -91,3 +123,27 @@ jobs:
           name: recorrido-rastros-${{ matrix.tanda }}
           path: test-results/
           retention-days: 7
+
+  # C-MAIN-SOLO-VERDE: el ÚNICO resultado que exige la protección de main. Verde solo si todo lo que
+  # tenía que correr corrió y pasó (o este commit ya tenía su verify completo en verde). Un trabajo
+  # saltado sin motivo, cancelado o en rojo lo deja en rojo.
+  # SIEMPRE corre, también en una corrida cancelada: GitHub cuenta un trabajo saltado como bueno para
+  # la protección de main, así que el veredicto nunca puede quedar saltado.
+  verify-listo:
+    needs: [previo, compuerta, candado-visual, recorrido]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/verify }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - env:
+          PREVIO: ${{ needs.previo.result }}
+          YA: ${{ needs.previo.outputs.ya }}
+          LIGERO: ${{ needs.previo.outputs.ligero }}
+          COMPUERTA: ${{ needs.compuerta.result }}
+          VISUAL: ${{ needs.candado-visual.result }}
+          RECORRIDO: ${{ needs.recorrido.result }}
+        run: node scripts/verify/listo.mjs

@@ -175,6 +175,27 @@ describe('C-REZAGADOS: la vuelta del reloj', () => {
     expect(await mensajes(m)).toHaveLength(0);
   });
 
+  it('C-REZAGADOS-IA-VACIA: una foto sin lectura de la IA (ia_json vacío) no rompe la vuelta de todos', async () => {
+    const m = mundo();
+    const enviados = correos();
+    const c = await rezagado(m, 'repartidor', 5);
+    await rezagado(m, 'repartidor', 5, [], 'Otra Ejemplo');
+    for (const [estado, paso] of [
+      ['repetir', 'doc_frente'],
+      ['vigente', 'licencia_frente'],
+    ])
+      await m.DB.prepare(
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json, estado)
+         VALUES (?, ?, ?, ?, 'US', 'sin_ia', '', NULL, '', ?)`,
+      )
+        .bind(crypto.randomUUID(), c.id, paso, `fotos/${paso}.jpg`, estado)
+        .run();
+    await ajustar(m);
+    const r = await correrRezagados(env(m), m.DB);
+    expect(r.enviados).toBeGreaterThanOrEqual(1);
+    expect(enviados.length).toBeGreaterThanOrEqual(1);
+  });
+
   it('encendido: manda la plantilla del paso exacto por correo y aviso, queda en su línea de tiempo y no repite', async () => {
     const m = mundo();
     const enviados = correos();
