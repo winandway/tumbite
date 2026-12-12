@@ -146,7 +146,9 @@ for (const idioma of ['es', 'en'] as const) {
     await filaCiudad.getByRole('button').click();
     const formCiudad = sp.getByTestId('agentes-ciudad-form');
     await formCiudad.getByRole('checkbox').check();
-    await formCiudad.locator('select').selectOption(C.pagaEn);
+    // C-EFECTIVO-EN: la ciudad dice en qué moneda paga y, aparte, en cuál se entrega el efectivo.
+    await formCiudad.getByTestId('agentes-ciudad-efectivo-en').selectOption(C.pagaEn);
+    await formCiudad.getByTestId('agentes-ciudad-paga-en').selectOption(C.pagaEn);
     await foto(formCiudad, 'super-ciudad');
     await formCiudad.locator('button[type="submit"]').click();
     await expect(filaCiudad).toContainText(idioma === 'es' ? 'Encendido' : 'On');
@@ -326,6 +328,9 @@ for (const idioma of ['es', 'en'] as const) {
       [conductor.token, idioma, conductor.usuario.id] as const,
     );
     const pr = await ctxRep.newPage();
+    // C-GERENTE-VE-CON-PERMISO: con su ciudad, el conductor ya es del equipo de su Gerente y la app le
+    // pregunta si comparte su ubicación; la hoja puede salir en cualquier momento: «Ahora no».
+    await pr.addLocatorHandler(pr.getByTestId('permiso-ubicacion-ahora-no'), (b) => b.click());
     await pr.goto('/driver');
     await pr.getByText(C.ganTab, { exact: true }).last().click();
     await pr.getByTestId('segmento-billetera').click();

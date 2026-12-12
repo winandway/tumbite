@@ -417,7 +417,10 @@ for (const idioma of ['es', 'en'] as const) {
       // (C-GANANCIAS-COHERENTES).
       // C-REDISENO-DRIVER: el total y sus líneas viven en la pestaña «Ganancias», no en «Billetera».
       await pr.getByTestId('segmento-ganancias').click();
-      await expect(pr.getByTestId('ganancias-incluye-regalos')).toBeVisible();
+      // C-RESUMEN-SALDO-DIVOOX: un código de regalo de Divoox se dice aparte del Saldo Divoox de los
+      // pasajeros: «incluye cupones».
+      await expect(pr.getByTestId('ganancias-incluye-cupones')).toBeVisible();
+      await expect(pr.getByTestId('ganancias-incluye-regalos')).toHaveCount(0);
       // C-GANANCIAS-EN-MANO: lo que el pasajero pagó en mano entra en el total del conductor, con sus
       // bolívares, y la carrera sale en «Carreras cobradas en mano».
       await expect(pr.getByTestId('ganancias-incluye-en-mano')).toBeVisible({ timeout: 30_000 });
