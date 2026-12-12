@@ -87,7 +87,9 @@ for (const app of APPS) {
       promotionalText,
       keywords,
       supportUrl: `https://divoox.com${locale === 'en-US' ? '' : '/es'}/support`,
-      marketingUrl: 'https://divoox.com',
+      // El cliente de iPhone es solo de viajes y la portada de la web presenta también comida: su ficha
+      // va sin sitio web (campo opcional), para que nada de la ficha muestre lo que la app no trae.
+      marketingUrl: app.nombre === 'cliente' ? null : 'https://divoox.com',
     };
     const ya = verLocs.find((l) => l.attributes.locale === locale);
     if (ya)
