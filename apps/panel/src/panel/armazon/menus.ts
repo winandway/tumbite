@@ -49,6 +49,7 @@ import {
   Star,
   Store,
   Tag,
+  ToggleRight,
   TriangleAlert,
   Trophy,
   Truck,
@@ -145,6 +146,8 @@ export const ICONOS_MENU = {
   costs: Calculator,
   // C-CONTRATO-FIRMA: los contratos de zona que el Gerente de Zona firma en línea.
   contracts: FileSignature,
+  // C-PALANCAS-GERENTE: qué ve cada gerente en su panel.
+  'manager-permissions': ToggleRight,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -406,6 +409,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'costs',
       // C-CONTRATO-FIRMA: se usa poco (un contrato por zona), junto a la configuración.
       'contracts',
+      // C-PALANCAS-GERENTE (12 dic 2026): qué ve cada gerente. Es configuración: se toca al nombrar a
+      // alguien o al abrir una ciudad, no a diario. Va junto a los contratos de los Gerentes.
+      'manager-permissions',
       'moto',
       'cities',
       'zones',

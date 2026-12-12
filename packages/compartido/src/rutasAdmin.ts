@@ -499,6 +499,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/agentes/:id/aviso-fondo-bs': 'dinero.configurar',
   'POST /admin/agentes/:id/libro/:libro/captura': 'dinero.reembolsar',
   'PUT /admin/agentes-ciudad/:zona': 'dinero.configurar',
+  // C-PALANCAS-GERENTE: qué ve cada gerente en su panel (solo el superadministrador lo mueve).
+  'GET /admin/permisos-gerentes': 'dinero.ver',
+  'PUT /admin/permisos-gerentes': 'dinero.configurar',
+  'PUT /admin/permisos-gerentes/todos': 'dinero.configurar',
   // Paquete E (30 nov 2026): alertas, doble firma, liquidación semanal y nombrar agente a una cuenta.
   'GET /admin/agentes/alertas': 'dinero.ver',
   'POST /admin/agentes/alertas/:id/vista': 'dinero.configurar',
@@ -1186,6 +1190,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/agentes/:id/aviso-fondo-bs': DINERO,
   'POST /admin/agentes/:id/libro/:libro/captura': DINERO,
   'PUT /admin/agentes-ciudad/:zona': DINERO,
+  'GET /admin/permisos-gerentes': DINERO,
+  'PUT /admin/permisos-gerentes': DINERO,
+  'PUT /admin/permisos-gerentes/todos': DINERO,
   'GET /admin/agentes/alertas': DINERO,
   'POST /admin/agentes/alertas/:id/vista': DINERO,
   'POST /admin/agentes/fondos/:id/firmar': DINERO,

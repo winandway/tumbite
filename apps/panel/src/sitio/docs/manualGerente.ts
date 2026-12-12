@@ -20,6 +20,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
   'business/zone-manager-several-zones',
+  'business/zone-manager-sign-ups',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
@@ -236,6 +237,56 @@ const es: Guia[] = [
       'Toca «Abrir» en una zona para volver a trabajar en ella.',
     ],
     nota: 'Antes de vender saldo o pagar, mira en el selector que estás en la zona correcta.',
+  },
+  {
+    // C-PALANCAS-GERENTE (12 dic 2026): la pestaña «Registros», que Divoox habilita gerente por gerente.
+    id: 'zone-manager-sign-ups',
+    titulo: 'Registros: cuánta gente se registra en tu ciudad',
+    resumen:
+      'En la pestaña «Registros» de tu panel ves cuántos clientes, conductores y comercios crearon su cuenta en tu ciudad: hoy, ayer, en los últimos siete y treinta días y en total. También ves la curva día por día, cuántos confirmaron su celular y cuántos conductores ya están aprobados para trabajar.',
+    explicacion: [
+      'La pestaña «Registros» aparece en tu panel cuando Divoox la habilita para tu cuenta. Si no la ves y la necesitas para tu trabajo, pídesela a la Gerencia de Divoox.',
+      'Arriba hay una tarjeta por cada tipo de cuenta: clientes, conductores y comercios. El número grande es lo de hoy. Debajo van ayer, los últimos siete días, los últimos treinta y el total desde el primer día.',
+      '«Confirmaron su celular» te dice cuántas de esas personas ya pusieron el código que les llegó a su teléfono. En conductores ves además «Aprobados para trabajar»: los que ya pasaron su verificación.',
+      '«Registros por día» es la curva de los últimos treinta días. Elige «Todos», «Clientes», «Conductores» o «Comercios» y toca una barra para ver el número de ese día. Si prefieres leerlo en números, abre «Ver los días como tabla».',
+      '«Últimos registros» es la lista de las cuentas más nuevas, con el nombre, el tipo de cuenta, si confirmó su celular y la fecha.',
+      'Ves solo tu ciudad. Si diriges varias, ves la suma y el detalle de cada una. Los días van con la hora de tu ciudad: tu «hoy» empieza a tu medianoche.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-registros-pestana-es.webp',
+        alt: 'El panel del Gerente de Zona con las pestañas Inicio, En vivo, Operaciones, Registros y Retiros.',
+        pie: 'La pestaña «Registros», arriba de tu panel. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registros-cifras-es.webp',
+        alt: 'La pestaña Registros con la tarjeta de clientes: los de hoy, ayer, los últimos siete y treinta días, el total y cuántos confirmaron su celular.',
+        pie: 'Una tarjeta por tipo de cuenta: hoy en grande y, debajo, el resto. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registros-curva-es.webp',
+        alt: 'Registros por día de los últimos treinta días, en barras, con los botones Todos, Clientes, Conductores y Comercios.',
+        pie: 'La curva día por día. Toca una barra para ver ese día. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registros-lista-es.webp',
+        alt: 'La lista Últimos registros con el nombre de cada persona, su tipo de cuenta, si confirmó su celular y la fecha.',
+        pie: '«Últimos registros»: las cuentas más nuevas de tu ciudad. Nombres de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo veo cuánta gente se registró hoy en mi ciudad?',
+      '¿Por qué no me aparece la pestaña Registros en mi panel?',
+      '¿Puedo ver cuántos conductores están aprobados en mi ciudad?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona.',
+      'Toca la pestaña «Registros».',
+      'Mira las tarjetas de clientes, conductores y comercios.',
+      'Baja a «Registros por día» y toca una barra para ver ese día.',
+      'Baja a «Últimos registros» para ver las cuentas más nuevas.',
+    ],
+    nota: 'Estos números son para tu trabajo en tu zona. No los compartas fuera de tu equipo.',
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -853,6 +904,56 @@ const en: Guia[] = [
       'Tap “Open” on a zone to go back to working in it.',
     ],
     nota: 'Before you sell balance or pay out, check the picker to make sure you are in the right zone.',
+  },
+  {
+    // C-PALANCAS-GERENTE (Dec 12, 2026): the "Sign-ups" tab, which Divoox enables manager by manager.
+    id: 'zone-manager-sign-ups',
+    titulo: 'Sign-ups: how many people are joining in your city',
+    resumen:
+      'The "Sign-ups" tab of your panel shows how many customers, drivers and businesses created their account in your city: today, yesterday, in the last seven and thirty days, and in total. You also see the day-by-day curve, how many confirmed their phone and how many drivers are already approved to work.',
+    explicacion: [
+      'The "Sign-ups" tab appears in your panel when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox management for it.',
+      'At the top there is one card per type of account: customers, drivers and businesses. The big number is today. Below it you see yesterday, the last seven days, the last thirty and the total since day one.',
+      '"Confirmed their phone" tells you how many of those people already entered the code sent to their phone. For drivers you also see "Approved to work": the ones who already passed their verification.',
+      '"Sign-ups per day" is the curve of the last thirty days. Choose "All", "Customers", "Drivers" or "Businesses" and tap a bar to see the number for that day. If you prefer numbers, open "See the days as a table".',
+      '"Latest sign-ups" is the list of the newest accounts, with the name, the type of account, whether the phone is confirmed and the date.',
+      'You only see your city. If you manage several, you see the sum and the detail of each one. Days follow the time of your city: your "today" starts at your midnight.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-registros-pestana-en.webp',
+        alt: 'The Zone Manager panel with its tabs at the top, including Sign-ups.',
+        pie: 'The "Sign-ups" tab, at the top of your panel. Sample data.',
+      },
+      {
+        src: '/docs/gerente-registros-cifras-en.webp',
+        alt: 'The Sign-ups tab with the customers card: today, yesterday, the last seven and thirty days, the total and how many confirmed their phone.',
+        pie: 'One card per type of account: today in large type and the rest below. Sample data.',
+      },
+      {
+        src: '/docs/gerente-registros-curva-en.webp',
+        alt: 'Sign-ups per day for the last thirty days, as bars, with the buttons All, Customers, Drivers and Businesses.',
+        pie: 'The day-by-day curve. Tap a bar to see that day. Sample data.',
+      },
+      {
+        src: '/docs/gerente-registros-lista-en.webp',
+        alt: "The Latest sign-ups list with each person's name, type of account, whether the phone is confirmed and the date.",
+        pie: '"Latest sign-ups": the newest accounts in your city. Sample names.',
+      },
+    ],
+    preguntas: [
+      'How do I see how many people signed up today in my city?',
+      'Why is the Sign-ups tab missing from my panel?',
+      'Can I see how many drivers are approved in my city?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel.',
+      'Tap the "Sign-ups" tab.',
+      'Look at the customers, drivers and businesses cards.',
+      'Scroll to "Sign-ups per day" and tap a bar to see that day.',
+      'Scroll to "Latest sign-ups" to see the newest accounts.',
+    ],
+    nota: 'These numbers are for your work in your zone. Do not share them outside your team.',
   },
   {
     id: 'zone-manager-forgot-pin',

@@ -26,6 +26,7 @@ const MAPA: [archivo: string, guia: string][] = [
   ['Superadmin.tsx', 'link-support-ticket'],
   ['Superadmin.tsx', 'how-divoox-works'],
   ['SuperReportes.tsx', 'flagged-content'],
+  ['SuperPermisosGerentes.tsx', 'manager-permissions'],
   ['SuperAprobaciones.tsx', 'two-person-approval'],
   ['ResolverAutorizacion.tsx', 'resolve-expired-card-authorization'],
   ['SuperRegalosDivoox.tsx', 'create-divoox-gift-code'],

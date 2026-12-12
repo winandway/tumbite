@@ -7566,6 +7566,25 @@ CREATE TABLE IF NOT EXISTS fundador_puntos (
 );
 CREATE INDEX IF NOT EXISTS fundador_puntos_conductor ON fundador_puntos(conductor_id);
 
+-- C-PALANCAS-GERENTE (12 dic 2026, Richard por Gerencia: «que nazca cerrado y que con el toggle yo pueda
+-- poner qué ve y qué no ve cualquier gerente»): los permisos de vista por persona de la gerencia. El
+-- catálogo vive en código (packages/compartido/src/permisosGerente.ts). SIN fila = cerrado: todo permiso
+-- nace cerrado para todos. `sujeto_tipo` 'gerente' = el panel de un Gerente de Zona (agentes.id);
+-- 'operaciones' = un gerente de operaciones (gerentes_operaciones.id). `alcance` 'zonas' = solo sus
+-- ciudades; 'pais' = todo su país (la gerencia nacional). Solo la escribe el superadministrador, y cada
+-- cambio va además a auditoria_admin. La verificación de conductores (C-PALANCA-KYC) NO vive aquí:
+-- sigue en sus columnas puede_kyc, sin cambios.
+CREATE TABLE IF NOT EXISTS permisos_gerente (
+  sujeto_tipo TEXT NOT NULL CHECK (sujeto_tipo IN ('gerente', 'operaciones')),
+  sujeto_id TEXT NOT NULL,
+  permiso TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 0 CHECK (activo IN (0, 1)),
+  alcance TEXT NOT NULL DEFAULT 'zonas' CHECK (alcance IN ('zonas', 'pais')),
+  cambiado_por TEXT NOT NULL,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (sujeto_tipo, sujeto_id, permiso)
+);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene

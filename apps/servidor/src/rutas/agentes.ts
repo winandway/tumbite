@@ -118,6 +118,7 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
+import { permisosDe } from '../permisosGerente';
 import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
@@ -665,26 +666,31 @@ agentes.get('/agent/me', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
   const r = await resumenAgente(db, a);
-  if (!esOperador(a)) return c.json({ agente: r });
+  // C-PALANCAS-GERENTE: lo que esta persona tiene encendido (el panel esconde lo que no ve).
+  const permisos = await permisosDe(db, a);
+  if (!esOperador(a)) return c.json({ agente: { ...r, permisos } });
   // C-GERENTE-OPERACIONES: lo del Gerente de Operaciones, sin nada del dinero del Gerente.
   return c.json({
-    agente: await resumenOperador(
-      db,
-      a,
-      {
-        ciudad: r.ciudad,
-        pais: r.pais,
-        servicioActivo: r.servicioActivo,
-        moneda: r.moneda,
-        pagaEn: r.pagaEn,
-        tasa: r.tasa,
-        topePago: r.topePago,
-        topeVenta: r.topeVenta,
-        ventaMinima: r.ventaMinima,
-        pagosBloqueados: r.pagosBloqueados,
-      },
-      r.hayFondo,
-    ),
+    agente: {
+      permisos,
+      ...(await resumenOperador(
+        db,
+        a,
+        {
+          ciudad: r.ciudad,
+          pais: r.pais,
+          servicioActivo: r.servicioActivo,
+          moneda: r.moneda,
+          pagaEn: r.pagaEn,
+          tasa: r.tasa,
+          topePago: r.topePago,
+          topeVenta: r.topeVenta,
+          ventaMinima: r.ventaMinima,
+          pagosBloqueados: r.pagosBloqueados,
+        },
+        r.hayFondo,
+      )),
+    },
   });
 });
 

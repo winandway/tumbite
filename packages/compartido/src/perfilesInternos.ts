@@ -97,6 +97,8 @@ const FINANZAS = [
   'agentes-ciudad',
   // C-PROMO-GERENTE: el saldo promocional de los Gerentes (tope y reporte).
   'agentes-promo',
+  // C-PALANCAS-GERENTE (12 dic 2026): lo que ve cada gerente en su panel, como la palanca KYC de agentes.
+  'permisos-gerentes',
   'stripe',
   'bandeja-dinero',
   'aprobaciones-dinero',

@@ -144,6 +144,7 @@ import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
+import { permisosGerenteRutas } from './rutas/permisosGerente';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
@@ -1227,6 +1228,8 @@ app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
+// C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
+app.route('/datos', permisosGerenteRutas);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
 app.route('/datos', creditoConductor);

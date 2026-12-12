@@ -190,3 +190,4 @@ export * from './motorraton';
 export * from './carga';
 export * from './tabuladorTexto';
 export * from './avisoIaVersion';
+export * from './permisosGerente';

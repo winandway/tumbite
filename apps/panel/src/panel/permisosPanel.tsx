@@ -134,6 +134,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   'zone-managers': 'dinero.ver',
   // C-CONTRATO-FIRMA: los contratos de zona (los mismos permisos que Gerentes de Zona).
   contracts: 'dinero.ver',
+  // C-PALANCAS-GERENTE: qué ve cada gerente (lo mueve solo quien configura el dinero de la empresa).
+  'manager-permissions': 'dinero.configurar',
   // C-POSTULACION-GERENTE: las postulaciones son de toda la empresa (como las de franquicia).
   'zone-manager-applications': 'config.ver',
   reports: 'monitoreo.exportar',

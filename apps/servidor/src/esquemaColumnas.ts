@@ -4919,5 +4919,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "puntos",
     "creado_en"
+  ],
+  "permisos_gerente": [
+    "sujeto_tipo",
+    "sujeto_id",
+    "permiso",
+    "activo",
+    "alcance",
+    "cambiado_por",
+    "cambiado_en"
   ]
 };

@@ -1523,3 +1523,253 @@ small.agente-op-perfil.completo {
     width: 100%;
   }
 }
+
+/* C-PALANCAS-GERENTE (12 dic 2026): la pestaña «Registros» del gerente. Tarjetas con borde fino, sin
+   franjas; una sola serie en negro; el verde solo para lo aprobado. */
+.registros h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Poppins, sans-serif;
+  font-size: 1rem;
+  margin: 20px 0 8px;
+}
+.registros-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.registros-tarjeta {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.registros-tarjeta h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  color: #666b73;
+}
+.registros-hoy {
+  margin: 0 0 8px;
+  color: #666b73;
+}
+.registros-hoy strong {
+  font-family: Poppins, sans-serif;
+  font-size: 2rem;
+  color: #101010;
+  font-variant-numeric: tabular-nums;
+}
+.registros-tarjeta dl {
+  margin: 0;
+}
+.registros-tarjeta dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid #e6e6e6;
+  font-size: 0.9rem;
+}
+.registros-tarjeta dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #666b73;
+}
+.registros-tarjeta dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.registros-tarjeta .registros-total dd {
+  font-size: 1.05rem;
+}
+.registros-tarjeta dd.registros-exito {
+  color: #0a7a3c;
+}
+.registros-curva {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.registros-curva h3 {
+  margin-top: 0;
+}
+.registros-series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.registros-series button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid #b9bec6;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  color: #101010;
+  cursor: pointer;
+}
+.registros-series button.activa {
+  background: #101010;
+  border-color: #101010;
+  color: #fff;
+}
+.registros-lectura {
+  margin: 0 0 8px;
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  color: #666b73;
+  font-variant-numeric: tabular-nums;
+}
+.registros-grafica {
+  display: flex;
+  gap: 8px;
+  height: 160px;
+}
+.registros-eje {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #666b73;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.registros-barras {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid #b9bec6;
+  border-top: 1px dashed #e0e0e0;
+}
+.registros-barras li {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.registros-barras button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.registros-barras button span {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  background: #101010;
+  border-radius: 4px 4px 0 0;
+}
+.registros-barras button:hover,
+.registros-barras button.elegida {
+  background: #ececec;
+}
+.registros-barras button.elegida span {
+  background: #c20a1a;
+}
+.registros-barras button:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 1px;
+}
+.registros-fechas {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0 28px;
+  font-size: 0.75rem;
+  color: #666b73;
+}
+.registros-tabla-dias {
+  margin-top: 10px;
+}
+.registros-tabla-dias summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.registros-tabla-caja {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #d6d6d6;
+  border-radius: 12px;
+}
+.registros-tabla-caja table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.registros-tabla-caja th,
+.registros-tabla-caja td {
+  padding: 8px 10px;
+  text-align: right;
+  border-top: 1px solid #ececec;
+  white-space: nowrap;
+}
+.registros-tabla-caja thead th {
+  border-top: 0;
+  color: #666b73;
+  font-weight: 600;
+}
+.registros-tabla-caja th:first-child {
+  text-align: left;
+}
+.registros-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+}
+.registros-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid #ececec;
+}
+.registros-lista li:first-child {
+  border-top: 0;
+}
+.registros-lista li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.registros-lista strong {
+  overflow-wrap: anywhere;
+}
+.registros-lista span,
+.registros-lista time {
+  font-size: 0.82rem;
+  color: #666b73;
+}
+.registros-lista .registros-contacto {
+  color: #101010;
+  overflow-wrap: anywhere;
+}
+.registros-lista time {
+  flex: none;
+  white-space: nowrap;
+}
