@@ -1,0 +1,53 @@
+name: cola
+# C-COLA-DE-INTEGRACION (12 dic 2026, plan CI/CD de Richard): la cola que integra solas las ramas a main.
+# La cola de fusión nativa de GitHub no aplica (repositorio de cuenta personal); esta hace lo mismo con
+# Actions: arma una candidata (main + las ramas pedidas con la etiqueta «cola»), le corre el verify
+# COMPLETO y solo si sale verde avanza main a ese mismo commit. Todo el detalle: scripts/verify/cola.mjs.
+# A main solo empuja con la variable COLA_A_MAIN=si (la enciende Gerencia). Nunca fuerza un empuje.
+on:
+  # Se despierta sola cada vez que una rama termina su verify en verde (por si esa rama esperaba turno).
+  workflow_run:
+    workflows: [verify]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      destino:
+        description: 'Rama a la que integra (main, o cola-ensayo/<algo> para ensayar)'
+        default: main
+
+# Un tren a la vez por destino. Si llega otro aviso mientras corre, espera (y si llegan varios, basta
+# el último: la cola no guarda nada en la corrida, lee las etiquetas de los PR cada vez).
+concurrency:
+  group: cola-${{ inputs.destino || 'main' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  tren:
+    # Por aviso de «verify»: solo si salió verde y no es el propio main ni una candidata de la cola.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch != 'main' &&
+       !startsWith(github.event.workflow_run.head_branch, 'cola/') &&
+       vars.COLA_A_MAIN == 'si')
+    runs-on: ubuntu-latest
+    # Lo que tarda un verify completo de la candidata, con margen.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Un tren de la cola (armar, verificar, integrar)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COLA_DESTINO: ${{ inputs.destino || 'main' }}
+          COLA_A_MAIN: ${{ vars.COLA_A_MAIN }}
+          COLA_REF: ${{ github.ref_name }}
+        run: node scripts/verify/cola.mjs tren

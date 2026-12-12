@@ -19,31 +19,12 @@ permissions:
   contents: read
 
 jobs:
-  # C-VERIFY-PARALELO (9 dic 2026): la compuerta completa (la misma de main, en tandas paralelas) corre A
-  # LA VEZ que la vista previa y sus guiones, no antes. La rama solo queda en verde si las dos pasan.
-  # Antes iban en serie dentro de «pruebas» y una vuelta tardaba cerca de hora y media.
-  compuerta:
-    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
-    uses: ./.github/workflows/compuerta.yml
-
-  # C-ENTORNOS-SEPARADOS: el paquete de producción solo se arma y se revisa (no se publica), para probar
-  # que sale limpio. Va en su propia máquina para no alargar la vista previa.
-  paquete-produccion:
-    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ github.sha }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run build
-        env:
-          GITHUB_SHA: ${{ github.sha }}
-      - name: Paquete de PRODUCCIÓN (solo se revisa, no se publica)
-        run: bash scripts/empaquetar.sh produccion
-
+  # C-VERIFY-EN-LA-NUBE (12 dic 2026): la compuerta completa de la rama ya NO corre aquí: la corre «verify»
+  # con el mismo empuje (compuerta, recorrido y candado visual), a la vez que esta vista previa. Aquí
+  # corría otra vez la misma compuerta (13 máquinas por empuje) y las corridas hacían fila en la nube.
+  # La rama está lista para main solo con «verify» en verde; esta vista previa prueba el sitio desplegado.
+  # C-PAQUETE-EN-VERIFY (12 dic 2026): el paquete de producción ya no se revisa aquí: «verify» arma y
+  # revisa los dos paquetes (pruebas y producción) con el mismo empuje, y es lo que main exige.
   pruebas:
     if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
     runs-on: ubuntu-latest
@@ -58,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      # Typecheck, lint, pruebas, audit y secretos: en «compuerta», a la vez (C-VERIFY-PARALELO).
+      # Typecheck, lint, pruebas, audit y secretos: en «verify», a la vez (C-VERIFY-EN-LA-NUBE).
       - run: npm run build
         env:
           GITHUB_SHA: ${{ github.sha }}
