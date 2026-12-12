@@ -7411,6 +7411,87 @@ CREATE INDEX IF NOT EXISTS historial_conexion_zona ON historial_conexion(zona_id
 -- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
 -- bloque solo lleva tablas e índices.
 
+-- C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia): «Tu primera carrera va por Divoox».
+-- Divoox NO pone dinero: la primera carrera de un cliente nuevo la invita un conductor apuntado (hasta
+-- monto_max). La zona nace APAGADA (sin fila no existe). Ver apps/servidor/src/fundador.ts.
+-- Sin llaves foráneas a propósito: no frenan el borrado de una cuenta ni de una zona de pruebas, y
+-- cada clave hacia `usuarios` le cuesta lecturas a cada borrado (C-LECTURAS-VUELTA-RUTAS).
+CREATE TABLE IF NOT EXISTS fundador_zonas (
+  zona_id TEXT PRIMARY KEY,
+  activa INTEGER NOT NULL DEFAULT 0 CHECK (activa IN (0, 1)),
+  -- La primera vez que se encendió: desde aquí cuentan los clientes nuevos.
+  encendida_en TEXT,
+  -- Cupos de Conductor Fundador apuntados (los nombrados Bronce a mano van aparte, no gastan cupo).
+  tope_conductores INTEGER NOT NULL DEFAULT 100 CHECK (tope_conductores BETWEEN 1 AND 10000),
+  -- Carreras invitadas por conductor en total: al completarlas sube a Bronce y deja de recibirlas.
+  carreras_max INTEGER NOT NULL DEFAULT 20 CHECK (carreras_max BETWEEN 1 AND 500),
+  monto_max INTEGER NOT NULL DEFAULT 200 CHECK (monto_max BETWEEN 1 AND 2000),
+  tope_diario INTEGER NOT NULL DEFAULT 6 CHECK (tope_diario BETWEEN 1 AND 50),
+  -- Hasta cuántos km de la recogida se busca un Conductor Fundador libre (ajustable en el panel).
+  radio_km INTEGER NOT NULL DEFAULT 9 CHECK (radio_km BETWEEN 1 AND 50),
+  puntos_carrera INTEGER NOT NULL DEFAULT 100,
+  dias_sin_cobro INTEGER NOT NULL DEFAULT 15,
+  -- Fecha tope de respaldo (UTC): al pasar, la promoción termina sola. Nace a 30 días del encendido.
+  vence_en TEXT,
+  -- Cuándo terminó (fecha tope o el último cupo completó sus carreras). Terminada no se reenciende.
+  terminada_en TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_por TEXT
+);
+-- La invitación usada de cada cliente nuevo (una por cuenta y una por celular). Los clientes no tienen tope.
+CREATE TABLE IF NOT EXISTS fundador_clientes (
+  cliente_id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  huella_telefono TEXT NOT NULL UNIQUE,
+  inscrito_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fundador_clientes_zona ON fundador_clientes(zona_id);
+-- La carrera invitada de cada viaje: apartada al pedir, terminada al cerrar, liberada si no se hizo.
+CREATE TABLE IF NOT EXISTS fundador_viajes (
+  -- Se aparta un paso antes de que nazca la operación (como el regalo): sin llave foránea.
+  operacion_id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  cubre INTEGER NOT NULL CHECK (cubre > 0),
+  -- El tope de la zona al pedir: al cerrar, cubre lo que cueste de verdad hasta este tope.
+  maximo INTEGER NOT NULL DEFAULT 200,
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  -- 1 si el viaje no se pudo comprobar como real: el cliente quedó cubierto, pero no da puntos.
+  sin_puntos INTEGER NOT NULL DEFAULT 0,
+  estado TEXT NOT NULL DEFAULT 'apartado' CHECK (estado IN ('apartado', 'terminado', 'liberado')),
+  tomado_en TEXT,
+  conductor_id TEXT,
+  motivo TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrado_en TEXT
+);
+-- Una sola carrera invitada viva o hecha por cliente (la liberada no cuenta).
+CREATE UNIQUE INDEX IF NOT EXISTS fundador_viajes_una_por_cliente ON fundador_viajes(cliente_id) WHERE estado <> 'liberado';
+CREATE INDEX IF NOT EXISTS fundador_viajes_tomado ON fundador_viajes(tomado_en) WHERE estado <> 'liberado';
+-- Los conductores del programa: apuntados por su voluntad (sin salida) o nombrados Bronce por el equipo.
+CREATE TABLE IF NOT EXISTS fundador_conductores (
+  conductor_id TEXT PRIMARY KEY,
+  zona_id TEXT,
+  apuntado_en TEXT,
+  puntos INTEGER NOT NULL DEFAULT 0,
+  carreras INTEGER NOT NULL DEFAULT 0,
+  bronce_en TEXT,
+  -- Los días sin cobro: una sola vez en la vida (si ya tiene fecha, nunca se vuelve a dar).
+  sin_cobro_desde TEXT,
+  sin_cobro_hasta TEXT,
+  nombrado_por TEXT,
+  nombrado_motivo TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Los puntos del programa, uno por carrera invitada terminada (no son dinero).
+CREATE TABLE IF NOT EXISTS fundador_puntos (
+  operacion_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  puntos INTEGER NOT NULL CHECK (puntos >= 0),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fundador_puntos_conductor ON fundador_puntos(conductor_id);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene

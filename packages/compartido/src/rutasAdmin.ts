@@ -426,6 +426,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/saldo-regalos/promo-vence': 'dinero.ver',
   'PUT /admin/saldo-regalos/promo-vence': 'dinero.configurar',
   'POST /admin/saldo-regalos/promo-vence/:id/revertir': 'dinero.configurar',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «El Aguinaldo Divoox».
+  'GET /admin/fundador': 'dinero.ver',
+  'PUT /admin/fundador/zonas/:zona': 'dinero.configurar',
+  'POST /admin/fundador/bronce': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -1122,6 +1126,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/saldo-regalos/promo-vence': DINERO,
   'PUT /admin/saldo-regalos/promo-vence': DINERO,
   'POST /admin/saldo-regalos/promo-vence/:id/revertir': DINERO,
+  'GET /admin/fundador': DINERO,
+  'PUT /admin/fundador/zonas/:zona': DINERO,
+  'POST /admin/fundador/bronce': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

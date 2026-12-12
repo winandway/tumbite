@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   type CategoriaViaje,
   type CotizacionViaje,
+  TEXTOS_PROMO_FUNDADOR,
   ErrorApi,
   PAQUETE_MAX_KG,
   TAMANOS_PAQUETE,
@@ -1311,6 +1312,11 @@ export function PedirMoto({
             ) : null}
             {cotizacion.regalo && tarjeta ? (
               <Text style={{ color: '#666B73', fontSize: 13 }}>{textosRegalo.soloEnMano}</Text>
+            ) : null}
+            {cotizacion.primeraCarreraEspera && !cotizacion.regalo ? (
+              <Text testID="primera-carrera-espera" style={{ color: '#666B73', fontSize: 13 }}>
+                {(idioma === 'en' ? TEXTOS_PROMO_FUNDADOR.en : TEXTOS_PROMO_FUNDADOR.es).espera}
+              </Text>
             ) : null}
             {(cotizacion.multiplicadorPb ?? 10_000) > 10_000 ? (
               // C-CARRO-DINAMICA: se dice antes de pedir, con el multiplicador, como el mercado.

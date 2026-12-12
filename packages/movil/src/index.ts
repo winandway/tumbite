@@ -30,6 +30,7 @@ export * from './AvisosActivar';
 export * from './avisosPermisoLogica';
 export * from './OpcionesCuenta';
 export * from './TarjetaRegalo';
+export * from './TarjetaPrimeraCarrera';
 export * from './VerificarCorreo';
 export * from './PuertaTelefono';
 export * from './MisCasos';

@@ -4819,5 +4819,61 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "plataforma",
     "version",
     "en"
+  ],
+  "fundador_zonas": [
+    "zona_id",
+    "activa",
+    "encendida_en",
+    "tope_conductores",
+    "carreras_max",
+    "monto_max",
+    "tope_diario",
+    "radio_km",
+    "puntos_carrera",
+    "dias_sin_cobro",
+    "vence_en",
+    "terminada_en",
+    "actualizado_en",
+    "actualizado_por"
+  ],
+  "fundador_clientes": [
+    "cliente_id",
+    "zona_id",
+    "huella_telefono",
+    "inscrito_en"
+  ],
+  "fundador_viajes": [
+    "operacion_id",
+    "cliente_id",
+    "zona_id",
+    "cubre",
+    "maximo",
+    "moneda",
+    "sin_puntos",
+    "estado",
+    "tomado_en",
+    "conductor_id",
+    "motivo",
+    "creado_en",
+    "cerrado_en"
+  ],
+  "fundador_conductores": [
+    "conductor_id",
+    "zona_id",
+    "apuntado_en",
+    "puntos",
+    "carreras",
+    "bronce_en",
+    "sin_cobro_desde",
+    "sin_cobro_hasta",
+    "nombrado_por",
+    "nombrado_motivo",
+    "creado_en"
+  ],
+  "fundador_puntos": [
+    "operacion_id",
+    "conductor_id",
+    "puntos",
+    "creado_en"
   ]
 };

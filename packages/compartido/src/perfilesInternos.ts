@@ -52,6 +52,9 @@ const FINANZAS = [
   'config-dinero',
   'paises',
   'puntos-venta',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «El Aguinaldo Divoox» (el cambio lo firma el
+  // dueño; el servidor lo exige aparte).
+  'fundador',
   'codigos-recarga',
   'cupones',
   // C-CUPON-DIVOOX: los regalos que paga Divoox (presupuesto y pago al conductor) son de finanzas.

@@ -111,6 +111,7 @@ import type { DesgloseViaje } from '@tumbite/compartido';
 import { accesoDe, filtroAlcance, servicioOperacionSql, tienePermiso } from '../accesoInterno';
 import { conductorDeConfianzaParaPedir } from './viajesFijos';
 import { aparatoDe } from './regalosDivoox';
+import { apartarFundador, fundadorParaCliente } from '../fundador';
 import { cortoEnvioDestinatario } from '../smsVenezuelaTextos';
 import {
   COLUMNAS_REGALO_PASAJERO,
@@ -942,16 +943,30 @@ export async function cotizarParaCliente(
   // C-BS-REFERENCIA: el equivalente en bolívares, solo informativo (null sin tasa vigente).
   const referencia = referenciaConTasa(desglose.total, tasaLocal);
   // C-CUPON-DIVOOX: el regalo que pagaría Divoox si el viaje se paga en mano (se aparta al pedir).
-  const regalo = aparato
-    ? await regaloParaCliente(db, {
-        clienteId,
-        servicio: d.servicio,
-        zonaId: zona.id,
-        moneda: fila.moneda,
-        base: desglose.total,
-        aparato,
-      })
-    : null;
+  // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita el conductor (hasta
+  // 2 US$); va en el lugar del regalo y le gana a cualquier cupón (Divoox no pone dinero).
+  // Solo se sirve con un Conductor Fundador libre cerca; si no, `espera` y la invitación no se pierde.
+  const primera = await fundadorParaCliente(db, {
+    clienteId,
+    zonaId: zona.id,
+    servicio: d.servicio,
+    moneda: fila.moneda,
+    total: desglose.total,
+    origen: d.origen,
+  });
+  const invitada = primera.regalo;
+  const regalo =
+    invitada ??
+    (aparato
+      ? await regaloParaCliente(db, {
+          clienteId,
+          servicio: d.servicio,
+          zonaId: zona.id,
+          moneda: fila.moneda,
+          base: desglose.total,
+          aparato,
+        })
+      : null);
   // C-BS-EN-MANO: lo que pagaría en mano (el precio menos el regalo), en dólares y en bolívares con
   // la tasa fijada; la tasa va aparte para las categorías y la subida de tarifa (la app la usa).
   const enMano = montoEnMano(pagaEnMano(desglose.total, regalo), fila.moneda, zona.pais, tasaLocal);
@@ -1019,6 +1034,8 @@ export async function cotizarParaCliente(
     opciones,
     opcionesCarga,
     regalo,
+    // C-PROMO-CONDUCTOR-FUNDADOR: tiene su primera carrera invitada pero ahora no hay quien la sirva.
+    primeraCarreraEspera: primera.espera,
     tasaLocal,
     enMano,
     saldoDivoox,
@@ -1222,18 +1239,33 @@ viajesPasajero.post('/viajes', async (c) => {
   // paso. Si la persona lo vio y ya no está (otro lo gastó, se apagó), no se pide a ciegas.
   // C-SALDO-CLIENTE: con todo pagado con saldo el regalo también vale (va primero, en su línea).
   const metodoDelRegalo = d.metodoPago === 'saldo' ? 'efectivo' : d.metodoPago;
-  const regalo = conRegalo(metodoDelRegalo)
-    ? await apartarRegalo(db, {
+  // C-PROMO-CONDUCTOR-FUNDADOR: primero la carrera invitada (solo pago en mano); si no aplica, el
+  // regalo de Divoox de siempre.
+  const invitada = conRegalo(metodoDelRegalo)
+    ? await apartarFundador(db, {
         clienteId: u.id,
-        servicio: cot.servicio_id,
         zonaId: cot.zona_id,
+        servicio: cot.servicio_id,
         moneda: cot.moneda,
-        base: Number(cot.total),
-        aparato: await aparatoDe(c),
+        total: Number(cot.total),
+        origen: { lat: cot.origen_lat, lng: cot.origen_lng },
         operacionId: op,
-        pais: paisViaje?.pais ?? 'US',
       })
     : null;
+  const regalo = invitada
+    ? invitada
+    : conRegalo(metodoDelRegalo)
+      ? await apartarRegalo(db, {
+          clienteId: u.id,
+          servicio: cot.servicio_id,
+          zonaId: cot.zona_id,
+          moneda: cot.moneda,
+          base: Number(cot.total),
+          aparato: await aparatoDe(c),
+          operacionId: op,
+          pais: paisViaje?.pais ?? 'US',
+        })
+      : null;
   if (d.regalo && conRegalo(metodoDelRegalo) && !regalo)
     throw new ErrorDatos(
       'Tu regalo de Divoox ya no está disponible. Revisa el precio antes de pedir.',
@@ -2637,7 +2669,9 @@ viajesPasajero.get('/admin/viajes', async (c) => {
                 v.destino_direccion, v.metodo_pago, v.total_final_centavos, q.total, q.moneda,
                 p.nombre AS pasajero, d.nombre AS conductor, z.nombre AS ciudad,
                 COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
-                (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto
+                (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
+                -- C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó el conductor (el panel lo ve aparte).
+                (SELECT fv.cubre FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado <> 'liberado') AS invitada
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
            LEFT JOIN usuarios p ON p.id = o.cliente_id
@@ -2690,12 +2724,13 @@ viajesPasajero.get('/admin/viajes', async (c) => {
         ...f,
         saldoDivoox: Number(f.saldo_divoox ?? 0),
         regaloDivoox: Number(f.regalo_monto ?? 0),
+        invitadaFundador: Number(f.invitada ?? 0),
         enMano:
           total == null || f.metodo_pago === 'tarjeta'
             ? null
             : pagaEnMano(
                 Number(total),
-                { monto: Number(f.regalo_monto ?? 0) },
+                { monto: Number(f.regalo_monto ?? 0) + Number(f.invitada ?? 0) },
                 Number(f.saldo_divoox ?? 0),
               ),
       };

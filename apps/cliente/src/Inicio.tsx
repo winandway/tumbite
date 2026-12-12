@@ -31,6 +31,7 @@ import {
   AvisoCorreo,
   AvisoLugarCuenta,
   C,
+  TarjetaPrimeraCarrera,
   TarjetaRegaloCuenta,
   almacenTelefono,
   useSesion,
@@ -510,6 +511,12 @@ export function Inicio() {
                 {usuario ? (
                   <View style={{ marginTop: 12 }}>
                     <TarjetaRegaloCuenta quien="cliente" />
+                  </View>
+                ) : null}
+                {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (nunca es saldo). */}
+                {usuario ? (
+                  <View style={{ marginTop: 12 }}>
+                    <TarjetaPrimeraCarrera />
                   </View>
                 ) : null}
                 <CuadriculaServicios

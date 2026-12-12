@@ -247,6 +247,29 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Escribe el motivo del cambio: queda en la auditoría con tu nombre.',
     'Write the reason for the change: it goes into the audit log with your name.',
   ],
+  // C-PROMO-CONDUCTOR-FUNDADOR
+  ['Este programa no está abierto en tu ciudad.', 'This program isn’t open in your city.'],
+  [
+    'Los cupos de Conductor Fundador de tu ciudad ya se llenaron.',
+    'All Founding Driver spots in your city are taken.',
+  ],
+  [
+    'Esta promoción ya terminó en esta ciudad y no se vuelve a encender.',
+    'This promotion has already ended in this city and can’t be turned on again.',
+  ],
+  [
+    'El programa es para conductores aprobados en Moto o Carro. Termina tu registro para entrar.',
+    'The program is for drivers approved for Moto or Car. Finish your sign-up to join.',
+  ],
+  ['Escribe el celular completo del conductor.', 'Enter the driver’s full phone number.'],
+  [
+    'No encontramos un conductor con ese celular.',
+    'We couldn’t find a driver with that phone number.',
+  ],
+  [
+    'Hay más de un conductor con ese celular. Escríbelo completo, con el código del país.',
+    'More than one driver has that phone number. Enter it in full, with the country code.',
+  ],
   [
     'Escribe el motivo: queda en la auditoría con tu nombre.',
     'Write the reason: it goes into the audit log with your name.',

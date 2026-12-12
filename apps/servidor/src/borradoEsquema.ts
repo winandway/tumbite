@@ -297,6 +297,13 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // mandaron, por número interno; es contabilidad del saldo de promoción.
   promo_vence_lotes: 'dinero',
   promo_vence_avisos: 'historial',
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa por número interno (puestos, carreras invitadas, puntos y
+  // días sin cobro); el puesto guarda solo la huella del celular, no el número.
+  fundador_zonas: 'sin_persona',
+  fundador_clientes: 'antifraude',
+  fundador_viajes: 'dinero',
+  fundador_conductores: 'historial',
+  fundador_puntos: 'historial',
   // C-SALDO-MASIVO / C-SALDO-FIDELIDAD: cargas del equipo y viajes contados, por número interno.
   saldo_cargas_masivas: 'equipo',
   saldo_fidelidad_viajes: 'dinero',

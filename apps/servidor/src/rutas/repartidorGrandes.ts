@@ -319,8 +319,10 @@ repartidorGrandes.get('/repartidor/ganancias', async (c) => {
       `SELECT o.id, o.servicio_id AS servicio, v.terminado_en, v.metodo_pago,
               COALESCE(v.total_final_centavos, q.total, 0) AS total, COALESCE(q.moneda, 'USD') AS moneda,
               v.ref_monto,
+              -- C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó él tampoco lo cobró en mano.
               COALESCE((SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id
-                          AND rg.estado <> 'liberado'), 0) AS regalo,
+                          AND rg.estado <> 'liberado'), 0)
+                + COALESCE((SELECT fv.cubre FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado <> 'liberado'), 0) AS regalo,
               COALESCE(v.saldo_divoox, 0) AS saldo
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id

@@ -1100,7 +1100,9 @@ export async function barrerSaldos(db: D1Database) {
       `SELECT u.operacion_id, u.creado_en < datetime('now', '-30 minutes') AS viejo,
               o.estado_general, o.conductor_id, v.total_final_centavos,
               v.terminado_en > datetime('now', '-${MINUTOS_RELOJ_ESPERA} minutes') AS reciente,
-              (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = u.operacion_id AND rg.estado <> 'liberado') AS regalo
+              -- C-PROMO-CONDUCTOR-FUNDADOR: más la carrera invitada (el saldo nunca cubre lo ya cubierto).
+              COALESCE((SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = u.operacion_id AND rg.estado <> 'liberado'), 0)
+                + COALESCE((SELECT fv.cubre FROM fundador_viajes fv WHERE fv.operacion_id = u.operacion_id AND fv.estado <> 'liberado'), 0) AS regalo
          FROM usos_saldo_divoox u
          LEFT JOIN operaciones o ON o.id = u.operacion_id
          LEFT JOIN viajes v ON v.operacion_id = u.operacion_id

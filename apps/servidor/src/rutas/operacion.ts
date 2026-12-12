@@ -175,6 +175,7 @@ import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
 import { recortarRegaloBienvenida } from '../promoCarreras';
 import { correrReglasVence } from '../promoVenceZona';
+import { barrerFundador } from '../fundador';
 import { regalosCampanaAtrasados } from '../cuposCampana';
 import { pasarEsperasPedidas } from '../esperaPedida';
 import { activacionesPedidas } from '../zonaActivacion';
@@ -3944,6 +3945,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 1_500,
     correr: async (env, db) => {
       await correrReglasVence(env, db);
+    },
+  },
+  // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada de un viaje que ya no se hará vuelve al cliente.
+  {
+    nombre: 'fundador_barrido',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 50,
+    correr: async (_env, db) => {
+      await barrerFundador(db);
     },
   },
   // C-REGALO-TODAS: con la regla encendida, los 5 USD a las cuentas reales que faltan (de a 25).
