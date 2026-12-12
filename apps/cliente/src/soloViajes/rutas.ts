@@ -1,18 +1,10 @@
+import { PANTALLAS_VIAJES_IPHONE } from '@tumbite/compartido';
+
 /**
  * C-IPHONE-SOLO-VIAJES: las únicas pantallas de la variante «viajes». Un enlace, un aviso o una
  * dirección vieja que apunte a otra cosa (comida, tiendas, paquetes…) cae en el inicio.
  */
-const PANTALLAS = [
-  '/ride',
-  '/rides',
-  '/fixed-ride',
-  '/fixed-rides',
-  '/trusted-drivers',
-  '/account',
-  '/wallet',
-  '/notifications',
-  '/sign-in',
-] as const;
+const PANTALLAS = PANTALLAS_VIAJES_IPHONE;
 
 /** Las páginas compartidas que se ven dentro de la app: solo el seguimiento de un viaje. */
 export function paginaDeViaje(ruta: string | undefined | null): boolean {
