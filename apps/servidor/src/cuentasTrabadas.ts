@@ -244,8 +244,8 @@ async function alertar(env: Env, db: D1Database, lista: Trabada[]) {
   const asunto = `Cuentas trabadas: ${ids.length} conductor${ids.length === 1 ? '' : 'es'} nuevo${ids.length === 1 ? '' : 's'}`;
   const texto = `${lineas.join('\n')}\n\nLa lista completa, con la acción que arregla cada caso, está en el panel: Operación → Cuentas trabadas.`;
   for (const para of await correosEquipo(env, 'verificaciones').catch(() => []))
-    await enviarCorreo(env, { de: 'avisos', para, asunto, texto }).catch((e: unknown) =>
-      console.error('cuentas trabadas: correo al equipo', e),
+    await enviarCorreo(env, { de: 'avisos', para, asunto, texto, prioridad: 'momento' }).catch(
+      (e: unknown) => console.error('cuentas trabadas: correo al equipo', e),
     );
   // El Gerente de Zona de cada ciudad, en su app: cuántos de su zona quedaron trabados.
   const porZona = new Map<string, number>();

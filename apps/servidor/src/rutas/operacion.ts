@@ -223,7 +223,8 @@ import {
   liquidarPendientes,
   sentenciaLiquidacion,
 } from '../liquidaciones';
-import { enviarCorreo } from '../correo';
+import { enviarCorreo, enviarCorreosAplazados } from '../correo';
+import { cuentasCorreoDia, LOTE_APLAZADOS } from '../correoCupo';
 import { conciliarAyer, depurarFotos } from '../conciliacion';
 import { crearTicket } from './tickets';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
@@ -1544,6 +1545,15 @@ operacion.put('/repartidor/modo-pago', async (c) => {
     .bind(modo, u.id)
     .run();
   return c.json({ modo });
+});
+
+/** C-CORREO-CUPO: quién gasta el cupo de correo del día (por tipo), lo aplazado y lo omitido. */
+operacion.get('/admin/correo/cuentas', async (c) => {
+  exigir(c, 'admin');
+  const dia = c.req.query('dia');
+  return c.json(
+    await cuentasCorreoDia(base(c), dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : undefined),
+  );
 });
 
 operacion.get('/admin/ganar-por-tiempo', async (c) => {
@@ -3915,6 +3925,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     cada: 'hora',
     escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
     correr: (env, db) => cerrarCasosSinNoticias(env, db),
+  },
+  // C-CORREO-CUPO: los correos aplazados por el cupo salen cuando el día va por debajo de la mitad.
+  {
+    nombre: 'correos_aplazados',
+    critica: false,
+    cada: 'hora',
+    // Por correo: sacarlo de la fila, contarlo (dos filas) y su historial; más la limpieza.
+    escriturasEsperadas: LOTE_APLAZADOS * 4 + 4,
+    correr: async (env, db) => {
+      await enviarCorreosAplazados(env, db);
+    },
   },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
   {
