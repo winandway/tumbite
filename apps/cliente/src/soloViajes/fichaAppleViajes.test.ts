@@ -46,7 +46,7 @@ const CLAVES_EDAD = [
 describe('la ficha de Apple del cliente de iPhone habla solo de viajes', () => {
   it('sus textos salen de la ficha de viajes, caben en los topes de Apple y no nombran lo que no lleva', () => {
     const textos = textosDeFicha(app('cliente'), PLAY, VIAJES);
-    expect(textos.map((t: { locale: string }) => t.locale)).toEqual(['en-US', 'es-MX']);
+    expect(textos.map((t) => t.locale)).toEqual(['en-US', 'es-MX']);
     for (const t of textos) {
       for (const [campo, tope] of Object.entries(TOPES_FICHA)) {
         const valor = String(new Map(Object.entries(t)).get(campo));
