@@ -7354,16 +7354,24 @@ CREATE TABLE IF NOT EXISTS fundador_zonas (
   activa INTEGER NOT NULL DEFAULT 0 CHECK (activa IN (0, 1)),
   -- La primera vez que se encendió: desde aquí cuentan los clientes nuevos.
   encendida_en TEXT,
-  tope_clientes INTEGER NOT NULL DEFAULT 500 CHECK (tope_clientes BETWEEN 1 AND 100000),
+  -- Cupos de Conductor Fundador apuntados (los nombrados Bronce a mano van aparte, no gastan cupo).
+  tope_conductores INTEGER NOT NULL DEFAULT 100 CHECK (tope_conductores BETWEEN 1 AND 10000),
+  -- Carreras invitadas por conductor en total: al completarlas sube a Bronce y deja de recibirlas.
+  carreras_max INTEGER NOT NULL DEFAULT 20 CHECK (carreras_max BETWEEN 1 AND 500),
   monto_max INTEGER NOT NULL DEFAULT 200 CHECK (monto_max BETWEEN 1 AND 2000),
   tope_diario INTEGER NOT NULL DEFAULT 6 CHECK (tope_diario BETWEEN 1 AND 50),
+  -- Hasta cuántos km de la recogida se busca un Conductor Fundador libre (ajustable en el panel).
+  radio_km INTEGER NOT NULL DEFAULT 9 CHECK (radio_km BETWEEN 1 AND 50),
   puntos_carrera INTEGER NOT NULL DEFAULT 100,
-  puntos_bronce INTEGER NOT NULL DEFAULT 2000,
   dias_sin_cobro INTEGER NOT NULL DEFAULT 15,
+  -- Fecha tope de respaldo (UTC): al pasar, la promoción termina sola. Nace a 30 días del encendido.
+  vence_en TEXT,
+  -- Cuándo terminó (fecha tope o el último cupo completó sus carreras). Terminada no se reenciende.
+  terminada_en TEXT,
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_por TEXT
 );
--- Los puestos de los primeros clientes nuevos (uno por cuenta y uno por celular).
+-- La invitación usada de cada cliente nuevo (una por cuenta y una por celular). Los clientes no tienen tope.
 CREATE TABLE IF NOT EXISTS fundador_clientes (
   cliente_id TEXT PRIMARY KEY,
   zona_id TEXT NOT NULL,

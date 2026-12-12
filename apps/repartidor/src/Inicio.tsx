@@ -4574,7 +4574,7 @@ export function Inicio() {
       ) : null}
       {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
-      {/* C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox» (se apunta él; sin salida). */}
+      {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (se apunta él; sin salida). */}
       {!estado?.activo ? <TarjetaFundador api={api} idioma={idioma} /> : null}
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />

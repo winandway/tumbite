@@ -70,11 +70,11 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
         <View style={{ gap: 6 }} testID="fundador-apuntado">
           {estado.apuntado ? <Text style={{ color: '#666B73' }}>{t.apuntado}</Text> : null}
           <Text style={{ fontWeight: '700', color: C.secundario }} testID="fundador-puntos">
-            {bronce ? t.puntosBronce(estado.puntos) : t.puntos(estado.puntos, estado.puntosBronce)}
-            {' · '}
-            {t.carreras(estado.carreras)}
+            {bronce || !estado.apuntado
+              ? t.puntos(estado.puntos)
+              : `${t.avance(estado.carreras, estado.carrerasMax)} · ${t.puntos(estado.puntos)}`}
           </Text>
-          {!bronce ? (
+          {!bronce && estado.apuntado ? (
             <View style={{ height: 8, borderRadius: 4, backgroundColor: '#EDEDED' }}>
               <View
                 style={{
@@ -96,12 +96,14 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
         <View style={{ gap: 8 }} testID="fundador-condiciones">
           <Text style={{ fontWeight: '700', color: C.secundario }}>{t.condicionesTitulo}</Text>
           {t
-            .condiciones(
-              formatearMonto(estado.montoMax, 'USD', idioma),
-              estado.puntosCarrera,
-              estado.puntosBronce,
-              estado.diasSinCobro,
-            )
+            .condiciones({
+              monto: formatearMonto(estado.montoMax, 'USD', idioma),
+              carrerasMax: estado.carrerasMax,
+              topeDiario: estado.topeDiario,
+              puntos: estado.puntosCarrera,
+              dias: estado.diasSinCobro,
+              fechaTope: estado.venceEn ? fechaCorta(estado.venceEn, idiomaCorto) : null,
+            })
             .map((linea) => (
               <Text key={linea} style={{ color: C.secundario }}>
                 {`•  ${linea}`}
@@ -116,9 +118,14 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
           />
           <Boton texto={t.ahoraNo} secundario alTocar={() => setLeyendo(false)} />
         </View>
+      ) : estado.cuposLibres <= 0 ? (
+        <Text style={{ color: '#666B73' }} testID="fundador-lleno">
+          {t.lleno}
+        </Text>
       ) : (
         <>
-          <Text style={{ color: '#666B73' }}>{t.invitacion}</Text>
+          <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.promo}</Text>
+          <Text style={{ color: '#666B73' }}>{t.invitacion(estado.cuposLibres)}</Text>
           <Boton
             texto={t.quiero}
             testID="fundador-quiero"

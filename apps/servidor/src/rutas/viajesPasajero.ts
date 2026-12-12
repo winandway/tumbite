@@ -945,13 +945,16 @@ export async function cotizarParaCliente(
   // C-CUPON-DIVOOX: el regalo que pagaría Divoox si el viaje se paga en mano (se aparta al pedir).
   // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita el conductor (hasta
   // 2 US$); va en el lugar del regalo y le gana a cualquier cupón (Divoox no pone dinero).
-  const invitada = await fundadorParaCliente(db, {
+  // Solo se sirve con un Conductor Fundador libre cerca; si no, `espera` y la invitación no se pierde.
+  const primera = await fundadorParaCliente(db, {
     clienteId,
     zonaId: zona.id,
     servicio: d.servicio,
     moneda: fila.moneda,
     total: desglose.total,
+    origen: d.origen,
   });
+  const invitada = primera.regalo;
   const regalo =
     invitada ??
     (aparato
@@ -1031,6 +1034,8 @@ export async function cotizarParaCliente(
     opciones,
     opcionesCarga,
     regalo,
+    // C-PROMO-CONDUCTOR-FUNDADOR: tiene su primera carrera invitada pero ahora no hay quien la sirva.
+    primeraCarreraEspera: primera.espera,
     tasaLocal,
     enMano,
     saldoDivoox,
@@ -1243,6 +1248,7 @@ viajesPasajero.post('/viajes', async (c) => {
         servicio: cot.servicio_id,
         moneda: cot.moneda,
         total: Number(cot.total),
+        origen: { lat: cot.origen_lat, lng: cot.origen_lng },
         operacionId: op,
       })
     : null;

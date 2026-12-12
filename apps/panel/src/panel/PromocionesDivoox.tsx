@@ -393,7 +393,7 @@ export function PromocionesDivoox({ idioma }: { idioma: Idioma }) {
       ))}
       <NuevoProgramaCiudad datos={datos} t={t} hacer={hacer} />
 
-      {/* C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox». */}
+      {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox». */}
       <ConductorFundador idioma={idioma} />
     </section>
   );

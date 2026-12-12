@@ -14,7 +14,7 @@ import {
 } from '../fundador';
 
 /**
- * C-PROMO-CONDUCTOR-FUNDADOR — las rutas del programa «Tu primera carrera va por Divoox».
+ * C-PROMO-CONDUCTOR-FUNDADOR — las rutas del programa «El Aguinaldo Divoox».
  * - El conductor ve el programa y se apunta (no existe ruta para salirse).
  * - El equipo ve el panel; solo el DUEÑO enciende o apaga una zona y nombra a un Conductor Fundador
  *   Bronce (con motivo, en la auditoría).
@@ -62,9 +62,24 @@ fundador.put('/admin/fundador/zonas/:zona', async (c) => {
     c,
     z.object({
       activa: z.boolean(),
-      topeClientes: z.number().int().min(1).max(100_000).default(500),
+      topeConductores: z.number().int().min(1).max(10_000).default(100),
+      carrerasMax: z.number().int().min(1).max(500).default(20),
       montoMax: z.number().int().min(1).max(2_000).default(200),
       topeDiario: z.number().int().min(1).max(50).default(6),
+      radioKm: z.number().int().min(1).max(50).default(9),
+      // Fecha tope «AAAA-MM-DD» o «AAAA-MM-DD HH:MM:SS» (UTC); null = la que tenía o 30 días.
+      venceEn: z
+        .string()
+        .trim()
+        .refine(
+          (v) =>
+            /^\d{4}-\d{2}-\d{2}$/.test(v.slice(0, 10)) &&
+            (v.length === 10 || /^ \d{2}:\d{2}:\d{2}$/.test(v.slice(10))),
+          'Escribe la fecha como AAAA-MM-DD.',
+        )
+        .nullable()
+        .default(null)
+        .transform((v) => (v && v.length === 10 ? `${v} 23:59:59` : v)),
       motivo,
     }),
   );

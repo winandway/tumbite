@@ -1,5 +1,10 @@
 import { sha256, nuevoId } from './cripto';
-import { type RegaloDivoox, normalizarCodigoRegalo, telefonoCanonico } from '@tumbite/compartido';
+import {
+  type RegaloDivoox,
+  TEXTOS_PROMO_FUNDADOR,
+  normalizarCodigoRegalo,
+  telefonoCanonico,
+} from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { metrosEntre } from '@tumbite/compartido';
@@ -287,8 +292,8 @@ export const JOIN_REGALO_PASAJERO = `LEFT JOIN (
          LEFT JOIN cupones_divoox rgc ON rgc.codigo = rgp.codigo`;
 export const COLUMNAS_REGALO_PASAJERO = `rgp.monto AS regalo_monto, rgp.codigo AS regalo_codigo,
               rgp.estado AS regalo_estado,
-              CASE WHEN rgp.codigo = 'DIVOOX-PRIMERA' THEN '${'Tu primera carrera va por Divoox · hasta 2 dólares'}' ELSE rgc.nombre_es END AS regalo_nombre_es,
-              CASE WHEN rgp.codigo = 'DIVOOX-PRIMERA' THEN '${'Your first ride is on Divoox · up to $2'}' ELSE rgc.nombre_en END AS regalo_nombre_en`;
+              CASE WHEN rgp.codigo = 'DIVOOX-PRIMERA' THEN '${TEXTOS_PROMO_FUNDADOR.es.nombre.replaceAll("'", "''")}' ELSE rgc.nombre_es END AS regalo_nombre_es,
+              CASE WHEN rgp.codigo = 'DIVOOX-PRIMERA' THEN '${TEXTOS_PROMO_FUNDADOR.en.nombre.replaceAll("'", "''")}' ELSE rgc.nombre_en END AS regalo_nombre_en`;
 export type FilaRegaloPasajero = {
   regalo_monto: number | null;
   regalo_codigo: string | null;

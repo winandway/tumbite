@@ -52,7 +52,7 @@ const FINANZAS = [
   'config-dinero',
   'paises',
   'puntos-venta',
-  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «Tu primera carrera va por Divoox» (el cambio lo firma el
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «El Aguinaldo Divoox» (el cambio lo firma el
   // dueño; el servidor lo exige aparte).
   'fundador',
   'codigos-recarga',

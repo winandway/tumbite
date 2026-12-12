@@ -3162,6 +3162,91 @@ const capRef = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): 
 
 // ───────────── Promociones desde el panel (C-PROMOCIONES-PANEL, 8 dic 2026) ─────────────
 
+// C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia): «El Aguinaldo Divoox» en el panel.
+// La captura la toma scripts/recorrido/capturas-aguinaldo.mjs (aguinaldo-super-panel-<idioma>).
+const fotoAguinaldo = (idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
+  archivo: `aguinaldo-super-panel-${idioma}.webp`,
+  alt,
+  pie,
+});
+
+const aguinaldoDivoox: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'divoox-aguinaldo',
+    titulo: 'El Aguinaldo Divoox: encender, cupos, Bronce y cierre',
+    resumen:
+      'Cómo encender la promoción en una ciudad, qué significa cada número, cómo nombrar un Conductor Fundador Bronce a mano y cómo termina sola.',
+    explicacion: [
+      'Está en Dinero → Regalos Divoox, en el bloque «El Aguinaldo Divoox». Nace apagada. Solo el dueño la enciende, la cambia o nombra Bronce, y cada cambio pide un motivo y queda en la auditoría con tu nombre.',
+      'Divoox no pone dinero ni acredita nada: el Conductor Fundador invita la primera carrera del cliente nuevo y la cobra en mano solo si cuesta más que el tope. En la parte invitada, Divoox no le cobra comisión al conductor (confirmado por Richard el 11 dic 2026).',
+      'Los campos: «Cupos de conductores» (100 de fábrica; cuando se llenan, nadie más se apunta), «Carreras invitadas por conductor (total)» (20), «Hasta» en centavos de dólar (200 = 2 dólares), «Carreras invitadas por conductor al día» (6), «Buscar un Conductor Fundador hasta» en kilómetros (9) y «Fecha tope» (vacía = 30 días desde que se enciende).',
+      'Los clientes no tienen tope. Una carrera invitada solo se le da a un Conductor Fundador apuntado, conectado, libre y con carreras disponibles, dentro del radio. Si no hay ninguno, al cliente se le dice que su invitación lo espera: no la pierde y nunca va a un conductor que no esté apuntado. Entre los que pueden, gana el que tiene menos carreras por hacer.',
+      'Arriba de la ciudad ves: cupos usados de 100 y cuántos van en Bronce, las carreras invitadas hechas y en curso, y las invitaciones vivas sin usar y las que llevan tres días o más sin usarse (clientes dormidos, solo para medir).',
+      'Al completar sus 20, el conductor pasa a Bronce y recibe su aguinaldo: 15 días sin cobro, una sola vez. Ya no recibe más carreras invitadas.',
+      '«Nombrar Conductor Fundador Bronce» es el premio del Gerente de Zona: con el celular del conductor y un motivo, pasa directo a Bronce con sus 15 días. No gasta cupo.',
+      'La promoción termina sola cuando el último cupo completa sus 20 o al llegar la fecha tope. Ese momento las invitaciones sin usar desaparecen, el cliente ve «Promoción terminada» y no se vuelve a encender en esa ciudad. Los 15 días ya dados corren completos.',
+    ],
+    capturas: [
+      fotoAguinaldo(
+        'es',
+        'Bloque «El Aguinaldo Divoox» con el resumen de la ciudad, el formulario con cupos, carreras, fecha tope, monto, tope diario y radio, el botón para nombrar Bronce y la tabla de conductores.',
+        'Todo el programa de la ciudad en un bloque.',
+      ),
+    ],
+    preguntas: [
+      '¿Cómo enciendo El Aguinaldo Divoox en una ciudad?',
+      '¿Cómo cambio el radio para buscar un Conductor Fundador?',
+      '¿Cómo nombro un Conductor Fundador Bronce?',
+      '¿Cuándo termina El Aguinaldo Divoox?',
+    ],
+    pasos: [
+      'Abre Dinero → Regalos Divoox y baja a «El Aguinaldo Divoox».',
+      'Elige la ciudad y revisa los números (o deja los de fábrica).',
+      'Escribe el motivo y toca «Encender en esta ciudad».',
+      'Para nombrar un Bronce, escribe su celular y el motivo y toca «Nombrar Bronce».',
+      'Para apagarla antes, escribe el motivo y toca «Apagar en esta ciudad».',
+    ],
+    nota: 'Lo que no se probó todavía (dinero real, Pago Móvil y Carro) está en rojo en el documento de candados.',
+  },
+  en: {
+    id: 'divoox-aguinaldo',
+    titulo: 'The Divoox Aguinaldo: turning it on, spots, Bronze and the end',
+    resumen:
+      'How to turn the promotion on in a city, what each number means, how to name a Founding Driver Bronze by hand and how it ends on its own.',
+    explicacion: [
+      'It’s in Money → Divoox gifts, in the “The Divoox Aguinaldo” block. It starts off. Only the owner turns it on, changes it or names Bronze drivers, and every change asks for a reason and is recorded in the audit log under your name.',
+      'Divoox puts in no money and credits nothing: the Founding Driver treats the new customer’s first ride and only collects in hand if it costs more than the cap. On the treated part, Divoox charges the driver no commission (confirmed by Richard on Dec 11, 2026).',
+      'The fields: “Driver spots” (100 by default; when full, no one else can join), “Treated rides per driver (total)” (20), “Up to” in US cents (200 = 2 dollars), “Treated rides per driver per day” (6), “Look for a Founding Driver within” in kilometers (9) and “End date” (empty = 30 days from switch-on).',
+      'Customers have no cap. A treated ride only goes to a Founding Driver who joined, is online, free and has rides left, within the radius. If there’s none, the customer is told their invitation is waiting: they don’t lose it and it never goes to a driver who didn’t join. Among those who can, the one with the fewest rides left wins.',
+      'Above the city you see: spots used out of 100 and how many are Bronze, treated rides done and in progress, and live unused invitations plus those unused for three days or more (dormant customers, measurement only).',
+      'When a driver completes 20, they move to Bronze and get their aguinaldo: 15 days with no fees, once. They get no more treated rides.',
+      '“Name a Founding Driver Bronze” is the Zone Manager’s award: with the driver’s phone number and a reason, they go straight to Bronze with their 15 days. It doesn’t use a spot.',
+      'The promotion ends on its own when the last spot completes its 20 or on the end date. At that moment unused invitations disappear, the customer sees “Promotion ended” and it can’t be turned on again in that city. The 15 days already granted run in full.',
+    ],
+    capturas: [
+      fotoAguinaldo(
+        'en',
+        '“The Divoox Aguinaldo” block with the city summary, the form with spots, rides, end date, amount, daily cap and radius, the button to name Bronze and the drivers table.',
+        'The whole city program in one block.',
+      ),
+    ],
+    preguntas: [
+      'How do I turn on The Divoox Aguinaldo in a city?',
+      'How do I change the radius to look for a Founding Driver?',
+      'How do I name a Founding Driver Bronze?',
+      'When does The Divoox Aguinaldo end?',
+    ],
+    pasos: [
+      'Open Money → Divoox gifts and scroll to “The Divoox Aguinaldo”.',
+      'Choose the city and check the numbers (or keep the defaults).',
+      'Write the reason and tap “Turn on in this city”.',
+      'To name a Bronze driver, enter their phone number and the reason and tap “Name Bronze”.',
+      'To turn it off early, write the reason and tap “Turn off in this city”.',
+    ],
+    nota: 'What hasn’t been tested yet (real money, Pago Móvil and Car) is marked in red in the locks document.',
+  },
+};
+
 const fotoPromociones = (
   nombre: string,
   idioma: IdiomaAyuda,
@@ -4342,6 +4427,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(regalosDivoox),
         // C-PROMOCIONES-PANEL: el fin del regalo de bienvenida, la promo y los clientes de conductores.
         de(promocionesDivoox),
+        de(aguinaldoDivoox),
         de(saldoConductores),
         // C-REGALO-ARRANQUE-LOTE y C-CIUDAD-NACE-CON-REGALOS.
         de(regaloArranqueLote),

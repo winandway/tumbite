@@ -513,7 +513,7 @@ export function Inicio() {
                     <TarjetaRegaloCuenta quien="cliente" />
                   </View>
                 ) : null}
-                {/* C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox» (nunca es saldo). */}
+                {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (nunca es saldo). */}
                 {usuario ? (
                   <View style={{ marginTop: 12 }}>
                     <TarjetaPrimeraCarrera />

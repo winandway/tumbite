@@ -419,7 +419,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/saldo-regalos/reglas': 'dinero.configurar',
   'GET /admin/saldo-regalos/corte-bono': 'dinero.ver',
   'PUT /admin/saldo-regalos/corte-bono': 'dinero.configurar',
-  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «Tu primera carrera va por Divoox».
+  // C-PROMO-CONDUCTOR-FUNDADOR: el programa «El Aguinaldo Divoox».
   'GET /admin/fundador': 'dinero.ver',
   'PUT /admin/fundador/zonas/:zona': 'dinero.configurar',
   'POST /admin/fundador/bronce': 'dinero.configurar',

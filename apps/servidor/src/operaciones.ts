@@ -965,6 +965,13 @@ export async function repartirOperaciones(
       if (destino.tipo === 'regreso') return vaDeRegreso(c);
       return destinoViaje != null && acercaAlDestino(c, destinoViaje, destino);
     });
+    // C-PROMO-CONDUCTOR-FUNDADOR: entre los apuntados cercanos va primero al que le faltan menos
+    // invitadas para completar las suyas (así cierran y nadie queda a medias); a igual cuenta, el
+    // orden de siempre (el orden de `sort` es estable).
+    if (paraInvitada)
+      aptos.sort(
+        (a, b) => (paraInvitada.get(b.conductorId) ?? 0) - (paraInvitada.get(a.conductorId) ?? 0),
+      );
     // C-REGRESO-PASAJERO: el que va de regreso pasa adelante si su recogida está a no más de la del
     // más cercano + 3 km (los números de su país); si no, manda el orden de siempre.
     const elegido = elegirConRegreso(
@@ -972,6 +979,10 @@ export async function repartirOperaciones(
       vaDeRegreso,
       (c) => destinos.get(c.conductorId)?.ajustes.extraRecogidaKm ?? 0,
     );
+    // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca se le ofrece ni se le pide a un
+    // conductor no apuntado; si ninguno la toma, el viaje se cierra sin conductor y la invitación
+    // vuelve al cliente (no la pierde).
+    if (!elegido && op.invitada) continue;
     if (!elegido) {
       // C-SIN-CONDUCTORES-CERCA: nadie a quien ofrecerlo: Camila llama a los desconectados más
       // cercanos, de 5 en 5 (una tanda más cada 60 segundos mientras el viaje siga buscando).

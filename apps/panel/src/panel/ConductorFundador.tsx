@@ -4,31 +4,42 @@ import {
   type Idioma,
   almacenNavegador,
   enIdioma,
+  NOMBRE_PROMO_FUNDADOR,
   formatearMonto,
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
 
 /**
- * C-PROMO-CONDUCTOR-FUNDADOR en el panel (11 dic 2026, Richard por Gerencia) — «Tu primera carrera va
- * por Divoox». Dentro de Promociones (Configuración). Todo el equipo ve el cupo de clientes, las
- * carreras invitadas y los conductores con sus puntos y su nivel; solo el DUEÑO enciende o apaga una
- * ciudad y nombra a un Conductor Fundador Bronce (con motivo; lo decide el servidor).
+ * C-PROMO-CONDUCTOR-FUNDADOR en el panel (11 dic 2026, Richard por Gerencia) — «El Aguinaldo Divoox»
+ * (el nombre vive en `NOMBRE_PROMO_FUNDADOR`). Dentro de Promociones (Configuración). Todo el equipo
+ * ve los cupos de conductores (cuántos de 100, cuántos en Bronce), las invitaciones (vivas, usadas y
+ * dormidas: solo medición) y cada conductor con sus carreras; solo el DUEÑO enciende o apaga una
+ * ciudad, ajusta la fecha tope y nombra a un Conductor Fundador Bronce (con motivo; lo decide el
+ * servidor).
  */
 type ZonaFundador = {
   zonaId: string;
   zonaNombre: string;
   activa: boolean;
   encendidaEn: string | null;
-  topeClientes: number;
-  clientes: number;
-  lleno: boolean;
+  venceEn: string | null;
+  terminadaEn: string | null;
+  topeConductores: number;
+  cupos: number;
+  llena: boolean;
+  bronce: number;
+  carrerasMax: number;
   montoMax: number;
   topeDiario: number;
-  carreras: number;
+  radioKm: number;
+  usadas: number;
   enCurso: number;
   invitado: number;
+  vivas: number;
+  dormidas: number;
 };
 type ConductorFundador = {
   conductorId: string;
@@ -38,6 +49,7 @@ type ConductorFundador = {
   apuntadoEn: string | null;
   puntos: number;
   carreras: number;
+  hechas: number;
   nivel: 'ninguno' | 'inicio' | 'bronce';
   sinCobroHasta: string | null;
   nombrado: boolean;
@@ -47,19 +59,27 @@ type Zona = { id: string; nombre: string };
 
 const T = {
   es: {
-    titulo: 'Tu primera carrera va por Divoox',
+    titulo: NOMBRE_PROMO_FUNDADOR.es as string,
     ayuda:
-      'Divoox no pone dinero: el conductor que se apunta invita la primera carrera de cada cliente nuevo, hasta el tope. A cambio gana puntos, el título de Conductor Fundador y, en Bronce, quince días sin cobro.',
+      'Divoox no pone dinero: cada Conductor Fundador invita la primera carrera de clientes nuevos, hasta el tope, y como máximo sus 20 carreras. Al completarlas sube a Bronce y recibe su aguinaldo: quince días sin cobro. Los clientes no tienen tope. La promoción termina sola cuando todos los cupos completan sus carreras o en la fecha tope.',
     ciudad: 'Ciudad',
     encendida: 'Encendida',
     apagada: 'Apagada',
     desde: (f: string) => `desde ${f} (UTC)`,
-    cupo: (n: number, de: number) => `${n} de ${de} clientes nuevos`,
-    lleno: 'Cupo completo: no entran más clientes',
+    hasta: (f: string) => `fecha tope ${f} (UTC)`,
+    terminada: (f: string) => `Terminada el ${f} (UTC)`,
+    cupo: (n: number, de: number, b: number) =>
+      `${n} de ${de} cupos de Conductor Fundador · ${b} en Bronce`,
+    lleno: 'Cupos completos: nadie más se apunta',
     carreras: (n: number, m: string, c: number) => `${n} carreras invitadas (${m}) · ${c} en curso`,
-    topeClientes: 'Clientes nuevos (tope)',
+    invitaciones: (v: number, d: number) =>
+      `${v} invitaciones vivas sin usar · ${d} con tres días o más sin usarse`,
+    topeConductores: 'Cupos de conductores',
+    carrerasMax: 'Carreras invitadas por conductor (total)',
+    venceEn: 'Fecha tope (vacía = 30 días o la que ya tiene)',
     montoMax: 'Hasta (centavos de dólar)',
     topeDiario: 'Carreras invitadas por conductor al día',
+    radioKm: 'Buscar un Conductor Fundador hasta (km)',
     motivo: 'Motivo del cambio',
     encender: 'Encender en esta ciudad',
     apagar: 'Apagar en esta ciudad',
@@ -69,7 +89,7 @@ const T = {
     sinCiudades: 'Todavía no está encendido en ninguna ciudad.',
     nombrarTitulo: 'Nombrar Conductor Fundador Bronce',
     nombrarAyuda:
-      'El premio del Gerente de Zona. Pasa directo a Bronce, con su perfil nuevo y quince días sin cobro desde hoy (una sola vez en su vida). No lo apunta a invitar carreras: eso lo decide él en su app.',
+      'El premio del Gerente de Zona. Pasa directo a Bronce, con su perfil nuevo y su aguinaldo: quince días sin cobro desde hoy (una sola vez en su vida). No gasta cupo ni lo apunta a invitar carreras: eso lo decide él en su app.',
     telefono: 'Celular del conductor',
     nombrar: 'Nombrar Bronce',
     nombrado: (n: string, f: string | null) =>
@@ -83,6 +103,7 @@ const T = {
     colNivel: 'Nivel',
     colPuntos: 'Puntos',
     colCarreras: 'Carreras',
+    deMax: (n: number, m: number) => `${n} de ${m}`,
     colSinCobro: 'Sin cobro hasta',
     colApuntado: 'Invita carreras',
     si: 'Sí',
@@ -92,19 +113,27 @@ const T = {
     cargando: 'Cargando…',
   },
   en: {
-    titulo: 'Your first ride is on Divoox',
+    titulo: NOMBRE_PROMO_FUNDADOR.en as string,
     ayuda:
-      'Divoox puts in no money: the driver who joins treats each new customer to their first ride, up to the cap. In return they earn points, the Founding Driver title and, at Bronze, fifteen days with no fees.',
+      'Divoox puts in no money: each Founding Driver treats new customers to their first ride, up to the cap, and at most their 20 rides. When they finish, they move up to Bronze and get their aguinaldo: fifteen days with no fees. Customers have no cap. The promotion ends on its own when every spot completes its rides or on the end date.',
     ciudad: 'City',
     encendida: 'On',
     apagada: 'Off',
     desde: (f: string) => `since ${f} (UTC)`,
-    cupo: (n: number, de: number) => `${n} of ${de} new customers`,
-    lleno: 'Quota reached: no more customers join',
+    hasta: (f: string) => `end date ${f} (UTC)`,
+    terminada: (f: string) => `Ended on ${f} (UTC)`,
+    cupo: (n: number, de: number, b: number) =>
+      `${n} of ${de} Founding Driver spots · ${b} at Bronze`,
+    lleno: 'All spots taken: no one else can join',
     carreras: (n: number, m: string, c: number) => `${n} rides treated (${m}) · ${c} in progress`,
-    topeClientes: 'New customers (cap)',
+    invitaciones: (v: number, d: number) =>
+      `${v} unused invitations · ${d} unused for three days or more`,
+    topeConductores: 'Driver spots',
+    carrerasMax: 'Treated rides per driver (total)',
+    venceEn: 'End date (empty = 30 days or the current one)',
     montoMax: 'Up to (US cents)',
     topeDiario: 'Treated rides per driver per day',
+    radioKm: 'Look for a Founding Driver within (km)',
     motivo: 'Reason for the change',
     encender: 'Turn on in this city',
     apagar: 'Turn off in this city',
@@ -113,7 +142,7 @@ const T = {
     sinCiudades: 'It isn’t on in any city yet.',
     nombrarTitulo: 'Name a Founding Driver Bronze',
     nombrarAyuda:
-      'The Zone Manager’s award. They go straight to Bronze, with their new profile and fifteen days with no fees starting today (once in a lifetime). It doesn’t sign them up to treat rides: they choose that in their app.',
+      'The Zone Manager’s award. They go straight to Bronze, with their new profile and their aguinaldo: fifteen days with no fees starting today (once in a lifetime). It doesn’t use a spot or sign them up to treat rides: they choose that in their app.',
     telefono: 'Driver’s phone number',
     nombrar: 'Name Bronze',
     nombrado: (n: string, f: string | null) =>
@@ -127,6 +156,7 @@ const T = {
     colNivel: 'Level',
     colPuntos: 'Points',
     colCarreras: 'Rides',
+    deMax: (n: number, m: number) => `${n} of ${m}`,
     colSinCobro: 'No fees until',
     colApuntado: 'Treats rides',
     si: 'Yes',
@@ -139,9 +169,12 @@ const T = {
 
 type Form = {
   zonaId: string;
-  topeClientes: string;
+  topeConductores: string;
+  carrerasMax: string;
+  venceEn: string;
   montoMax: string;
   topeDiario: string;
+  radioKm: string;
   motivo: string;
   telefono: string;
   motivoBronce: string;
@@ -159,9 +192,12 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
     cuenta: 'superadmin',
     inicial: {
       zonaId: ZONA_INICIAL,
-      topeClientes: '500',
+      topeConductores: '100',
+      carrerasMax: '20',
+      venceEn: '',
       montoMax: '200',
       topeDiario: '6',
+      radioKm: '9',
       motivo: '',
       telefono: '',
       motivoBronce: '',
@@ -198,9 +234,12 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
         `/datos/admin/fundador/zonas/${encodeURIComponent(v.zonaId)}`,
         {
           activa,
-          topeClientes: Number(v.topeClientes),
+          topeConductores: Number(v.topeConductores),
+          carrerasMax: Number(v.carrerasMax),
+          venceEn: v.venceEn.trim() || null,
           montoMax: Number(v.montoMax),
           topeDiario: Number(v.topeDiario),
+          radioKm: Number(v.radioKm),
           motivo: v.motivo.trim(),
         },
       );
@@ -238,7 +277,10 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
 
   return (
     <div className="flex-tarjeta" data-testid="conductor-fundador">
-      <h4>{t.titulo}</h4>
+      <h4>
+        {t.titulo}
+        <AyudaAqui guia="divoox-aguinaldo" idioma={idioma} />
+      </h4>
       <p className="ficha-nota">{t.ayuda}</p>
       {error ? (
         <p className="error-general" role="alert">
@@ -260,11 +302,27 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                 <li key={z.zonaId} data-testid={`fundador-zona-${z.zonaId}`}>
                   <strong>{z.zonaNombre}</strong> · {z.activa ? t.encendida : t.apagada}
                   {z.encendidaEn ? ` ${t.desde(z.encendidaEn)}` : ''}
+                  {z.terminadaEn ? (
+                    <>
+                      <br />
+                      <strong>{t.terminada(z.terminadaEn)}</strong>
+                    </>
+                  ) : z.venceEn ? (
+                    ` · ${t.hasta(z.venceEn)}`
+                  ) : (
+                    ''
+                  )}
                   <br />
-                  <span data-testid="fundador-cupo">{t.cupo(z.clientes, z.topeClientes)}</span>
-                  {z.lleno ? <strong> · {t.lleno}</strong> : null}
+                  <span data-testid="fundador-cupo">
+                    {t.cupo(z.cupos, z.topeConductores, z.bronce)}
+                  </span>
+                  {z.llena ? <strong> · {t.lleno}</strong> : null}
                   <br />
-                  {t.carreras(z.carreras, dinero(z.invitado), z.enCurso)}
+                  {t.carreras(z.usadas, dinero(z.invitado), z.enCurso)}
+                  <br />
+                  <span data-testid="fundador-invitaciones">
+                    {t.invitaciones(z.vivas, z.dormidas)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -297,11 +355,31 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                   </select>
                 </label>
                 <label className="campo">
-                  {t.topeClientes}
+                  {t.topeConductores}
                   <input
                     inputMode="numeric"
-                    value={v.topeClientes}
-                    onChange={(e) => b.cambiar('topeClientes', e.target.value.replace(/\D/g, ''))}
+                    value={v.topeConductores}
+                    onChange={(e) =>
+                      b.cambiar('topeConductores', e.target.value.replace(/\D/g, ''))
+                    }
+                  />
+                </label>
+                <label className="campo">
+                  {t.carrerasMax}
+                  <input
+                    inputMode="numeric"
+                    value={v.carrerasMax}
+                    onChange={(e) => b.cambiar('carrerasMax', e.target.value.replace(/\D/g, ''))}
+                  />
+                </label>
+                <label className="campo">
+                  {t.venceEn}
+                  <input
+                    type="date"
+                    value={v.venceEn}
+                    min={new Date().toISOString().slice(0, 10)}
+                    onChange={(e) => b.cambiar('venceEn', e.target.value)}
+                    data-testid="fundador-vence"
                   />
                 </label>
                 <label className="campo">
@@ -320,6 +398,15 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                     onChange={(e) => b.cambiar('topeDiario', e.target.value.replace(/\D/g, ''))}
                   />
                 </label>
+                <label className="campo">
+                  {t.radioKm}
+                  <input
+                    inputMode="numeric"
+                    value={v.radioKm}
+                    onChange={(e) => b.cambiar('radioKm', e.target.value.replace(/\D/g, ''))}
+                    data-testid="fundador-radio"
+                  />
+                </label>
               </div>
               <label className="campo">
                 {t.motivo}
@@ -330,7 +417,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                 />
               </label>
               <div className="fila-campos">
-                {actual?.activa ? (
+                {actual?.terminadaEn ? null : actual?.activa ? (
                   <>
                     <button
                       type="button"
@@ -398,33 +485,39 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
 
           <h4>{t.conductoresTitulo}</h4>
           {datos.conductores.length ? (
-            <table className="tabla" data-testid="fundador-conductores">
-              <thead>
-                <tr>
-                  <th>{t.colNombre}</th>
-                  <th>{t.colNivel}</th>
-                  <th>{t.colPuntos}</th>
-                  <th>{t.colCarreras}</th>
-                  <th>{t.colApuntado}</th>
-                  <th>{t.colSinCobro}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {datos.conductores.map((c) => (
-                  <tr key={c.conductorId}>
-                    <td>
-                      {c.nombre}
-                      {c.telefono ? <div className="pista">{c.telefono}</div> : null}
-                    </td>
-                    <td>{t.niveles[c.nivel]}</td>
-                    <td>{c.puntos.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE')}</td>
-                    <td>{c.carreras}</td>
-                    <td>{c.apuntadoEn ? t.si : t.no}</td>
-                    <td>{c.sinCobroHasta ?? '—'}</td>
+            <div className="tabla-ancha">
+              <table className="tabla" data-testid="fundador-conductores">
+                <thead>
+                  <tr>
+                    <th>{t.colNombre}</th>
+                    <th>{t.colNivel}</th>
+                    <th>{t.colPuntos}</th>
+                    <th>{t.colCarreras}</th>
+                    <th>{t.colApuntado}</th>
+                    <th>{t.colSinCobro}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {datos.conductores.map((c) => (
+                    <tr key={c.conductorId}>
+                      <td>
+                        {c.nombre}
+                        {c.telefono ? <div className="pista">{c.telefono}</div> : null}
+                      </td>
+                      <td>{t.niveles[c.nivel]}</td>
+                      <td>{c.puntos.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE')}</td>
+                      <td>
+                        {c.nombrado && !c.apuntadoEn
+                          ? '—'
+                          : t.deMax(c.hechas, actual?.carrerasMax ?? 20)}
+                      </td>
+                      <td>{c.apuntadoEn ? t.si : t.no}</td>
+                      <td>{c.sinCobroHasta ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p className="pista">{t.nadie}</p>
           )}

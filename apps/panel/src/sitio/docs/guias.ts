@@ -20,6 +20,7 @@ import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
+import { GUIAS_AGUINALDO } from './aguinaldo';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
 import { GUIA_MOVIMIENTOS } from './movimientosGanancias';
@@ -12929,6 +12930,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const peruConductor = PERU_PUBLICADA ? [pe.cobrar, pe.recargar, pe.papeles] : [];
   // C-ESPERA-VEHICULO: la espera de cada servicio, con sus capturas reales.
   const espera = idioma === 'es' ? GUIA_ESPERA.es : GUIA_ESPERA.en;
+  // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox», para el cliente y para el conductor.
+  const aguinaldo = idioma === 'es' ? GUIAS_AGUINALDO.es : GUIAS_AGUINALDO.en;
   // C-AVISOS-VIAJE: qué avisos recibe el pasajero en cada paso de su viaje.
   const avisosViaje = idioma === 'es' ? GUIA_AVISOS_VIAJE.es : GUIA_AVISOS_VIAJE.en;
   // C-CANCELACION-JUSTA: cuándo es gratis cancelar y cómo cobra el conductor las cancelaciones.
@@ -13007,6 +13010,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           cancelacion.pasajero,
           avisosActor.cliente,
           ...tarifaPasajero,
+          aguinaldo.cliente,
           ...precioZona,
           ...mismaRuta,
           ...fijosPasajero,
@@ -13035,6 +13039,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...pinConductor,
           ...mapaSinSenal,
           ...tarifaConductor,
+          aguinaldo.conductor,
           ...fijosConductor,
           ...lineasDocs,
           ...peruConductor,

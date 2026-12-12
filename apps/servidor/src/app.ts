@@ -1208,7 +1208,7 @@ app.route('/datos', regaloTodas);
 app.route('/datos', cuposCampanaRutas);
 app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
-// C-PROMO-CONDUCTOR-FUNDADOR: «Tu primera carrera va por Divoox» (conductor y panel).
+// C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (conductor y panel).
 app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
