@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-RELOJ-SIEMBRA y C-RELOJ-MEDIA-PRIMERO · una tarea periódica sin marca nace con el turno anterior y no pone la salud en rojo al publicar (12 dic 2026) — todos los países
+
+- **Qué se rompió:** al publicar C-RELOJ-HORARIAS (tren 13, 12 dic), la primera pasada tardó unos minutos en darle turno a las 30 tareas periódicas. Mientras alguna no tenía marca, la pieza `relojHorarias` daba error, `/datos/salud` respondía 503 y el semáforo de «publicar» cerró en fallo aunque el sitio quedó publicado.
+- **Causa real:** `saludRelojHorarias` trata «sin marca» como «más de un turno sin correr». Pasaría en cada publicación que agregue una tarea periódica nueva.
+- **Qué se hizo:** en `correrRelojUnaVez`, las periódicas sin marca se siembran con el turno ANTERIOR en una sola escritura (`sembrarMarcasPeriodicas`, `turnoPrevioDe` en `reloj.ts`), solo cuando falta alguna. Les sigue tocando correr en el turno de ahora; una marca que ya existe nunca se pisa. El canario no cambió: si a una tarea de verdad no le llega el turno, sale en rojo al pasar el turno siguiente.
+- **C-RELOJ-MEDIA-PRIMERO (mismo día):** en la pasada de las 20 UTC las de media hora del final de la lista («rezagados», «puntos») llegaron justas a su turno. Ahora, de las que les toca, van primero las de media hora y, dentro de cada grupo, la que lleva más tiempo sin correr.
+- **Cómo comprobar:** `apps/servidor/src/reloj.test.ts`, pruebas C-RELOJ-SIEMBRA y C-RELOJ-MEDIA-PRIMERO (las dos en rojo sin el cambio).
+- **No tocar:** no cambiar el canario para que «sin marca» sea verde o pendiente (escondería una tarea que nunca corre); no sembrar con el turno de ahora (la tarea no correría en este turno).
+
 ## C-CODIGOS-TOPE-CRECE, C-CODIGOS-COLA y C-CODIGOS-AVISO · el tope de códigos ya no deja cuentas sin confirmar el celular (12 dic 2026, emergencia por orden de Gerencia) — todos los países · servidor y canario
 
 - **Qué se rompió:** el 11 dic a las 19:00 UTC (3 de la tarde en Venezuela) se llenó el tope fijo de 300 códigos en 24 horas, justo cuando arrancaron los anuncios de Valencia. Hasta las 09:00 UTC del 12 se registraron 219 cuentas con celular y solo 99 lo confirmaron (antes, 252 de 265). 104 nunca recibieron un código. Además, Meta rechazó los WhatsApp por el pago de la cuenta (error 131042) de 04:47 a 11:13 UTC del 12 y nadie se enteró.

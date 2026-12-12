@@ -7,6 +7,7 @@ import {
   correrTareas,
   relojEnPausa,
   saludReloj,
+  leerMarcasPeriodicas,
   saludRelojHorarias,
   tomarMinuto,
 } from './reloj';
@@ -668,6 +669,88 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     ]);
     await vueltaReal(m, '2026-12-12T03:01', [minuto, lenta, otra]);
     expect([cuenta.get('minuto'), cuenta.get('lenta'), cuenta.get('otra')]).toEqual([2, 1, 1]);
+    vi.restoreAllMocks();
+  });
+
+  it('C-RELOJ-SIEMBRA: la primera vuelta tras publicar no deja el canario en rojo por las que aún no tuvieron turno', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    let reloj = Date.parse('2026-12-12T03:00:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const lenta: TareaReloj = {
+      nombre: 'lenta',
+      critica: false,
+      cada: 'hora',
+      correr: async () => {
+        reloj += 13_000;
+      },
+    };
+    const otra: TareaReloj = { ...contadora('otra', cuenta), cada: 'hora' };
+    const media: TareaReloj = { ...contadora('media', cuenta), cada: 'media_hora' };
+    const lista = [lenta, otra, media];
+    await vueltaReal(m, '2026-12-12T03:00', lista);
+    // Corrieron la de media hora y la lenta; la otra espera su vuelta, pero ya nació con el turno anterior.
+    expect(cuenta.get('otra')).toBeUndefined();
+    const marcas = await leerMarcasPeriodicas(m.DB);
+    expect(marcas).toEqual({
+      lenta: '2026-12-12T03',
+      otra: '2026-12-12T02',
+      media: '2026-12-12T03a',
+    });
+    const canario = lista.map((t) => ({ nombre: t.nombre, cada: t.cada as 'hora' | 'media_hora' }));
+    expect(await saludRelojHorarias(m.DB, canario, new Date('2026-12-12T03:00:40Z'))).toBe('ok');
+    // Les sigue tocando en este turno, y la marca que ya existía no se pisa.
+    await vueltaReal(m, '2026-12-12T03:01', lista);
+    expect([cuenta.get('otra'), cuenta.get('media')]).toEqual([1, 1]);
+    expect((await leerMarcasPeriodicas(m.DB)).lenta).toBe('2026-12-12T03');
+    // Si de verdad nunca le llega el turno, el canario lo dice al pasar el turno siguiente.
+    expect(
+      await saludRelojHorarias(
+        m.DB,
+        [...canario, { nombre: 'nunca', cada: 'hora' }],
+        new Date('2026-12-12T03:10:00Z'),
+      ),
+    ).toBe('error');
+    vi.restoreAllMocks();
+  });
+
+  it('C-RELOJ-MEDIA-PRIMERO: con poco tiempo corren antes las de media hora y la más atrasada', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const orden: string[] = [];
+    let reloj = Date.parse('2026-12-12T20:00:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const pesada = (nombre: string, cada: 'hora' | 'media_hora'): TareaReloj => ({
+      nombre,
+      critica: false,
+      cada,
+      correr: async () => {
+        reloj += 7_000; // caben dos por vuelta
+        orden.push(nombre);
+      },
+    });
+    const lista = [
+      pesada('h1', 'hora'),
+      pesada('h2', 'hora'),
+      pesada('m1', 'media_hora'),
+      pesada('m2', 'media_hora'),
+    ];
+    await m.DB.prepare("INSERT INTO config (clave, valor) VALUES ('reloj_periodicas', ?)")
+      .bind(
+        JSON.stringify({
+          h1: '2026-12-12T19',
+          h2: '2026-12-12T18',
+          m1: '2026-12-12T19b',
+          m2: '2026-12-12T19a',
+        }),
+      )
+      .run();
+    await vueltaReal(m, '2026-12-12T20:00', lista);
+    expect(orden).toEqual(['m2', 'm1']);
+    reloj = Date.parse('2026-12-12T20:01:05Z');
+    await vueltaReal(m, '2026-12-12T20:01', lista);
+    expect(orden).toEqual(['m2', 'm1', 'h2', 'h1']);
     vi.restoreAllMocks();
   });
 

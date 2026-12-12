@@ -96,9 +96,11 @@ import {
   leerMarcasPeriodicas,
   lePeriodicaToca,
   marcarPeriodica,
+  sembrarMarcasPeriodicas,
   relojEnPausa,
   tomarMinuto,
   turnoDe,
+  turnoPrevioDe,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -3735,9 +3737,29 @@ export async function correrRelojUnaVez(
   const inicio = Date.now();
   const lista = prueba?.tareas ?? TAREAS_RELOJ;
   const marcas = await leerMarcasPeriodicas(db, tarea);
-  const periodicas = lista
-    .filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } => Boolean(t.cada))
-    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)));
+  const todasPeriodicas = lista.filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } =>
+    Boolean(t.cada),
+  );
+  // C-RELOJ-SIEMBRA: la que no tiene marca nace con el turno anterior (una escritura, solo si falta
+  // alguna): le sigue tocando correr ahora y el canario no la da por atrasada mientras espera.
+  const faltan = Object.fromEntries(
+    todasPeriodicas
+      .filter((t) => marcas[t.nombre] === undefined)
+      .map((t) => [t.nombre, turnoPrevioDe(t.cada, ventana)]),
+  );
+  await sembrarMarcasPeriodicas(db, tarea, faltan);
+  // C-RELOJ-MEDIA-PRIMERO: de las que les toca, primero las de media hora (su turno dura la mitad)
+  // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
+  // después de la media hora a las del final de la lista.
+  const periodicas = todasPeriodicas
+    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)))
+    .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
+    .sort(
+      (a, b) =>
+        Number(b.t.cada === 'media_hora') - Number(a.t.cada === 'media_hora') ||
+        (a.marca < b.marca ? -1 : a.marca > b.marca ? 1 : a.i - b.i),
+    )
+    .map((x) => x.t);
   const tareas: TareaReloj[] = [
     ...lista.filter((t) => !t.cada),
     ...periodicas.map((t) => {
