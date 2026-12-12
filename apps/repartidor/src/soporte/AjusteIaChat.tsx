@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Modal, Platform, View } from 'react-native';
 import { ErrorApi, VERSION_AVISO_IA } from '@tumbite/compartido';
 import { Boton, C, Text, e, useSesion } from '@tumbite/movil';
+import { AvisoIa } from '../papeles/AvisoIa';
+import { DetalleAvisoIa } from '../papeles/DetalleAvisoIa';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
 
 const T = {
   es: {
     ajuste: 'Revisión con inteligencia artificial',
+    // C-AVISO-IA-AMIGABLE (12 dic 2026): una línea; el texto completo, a un toque en «Leer más».
     ayuda:
-      'La inteligencia artificial analiza las fotos de tus documentos y tus mensajes del chat de ayuda. Si todo cuadra, una revisión automática puede aprobarte sin una persona; si algo no cuadra, lo revisa una persona de nuestro equipo. Si lo retiras, una persona revisa todo.',
+      'La revisión la hace un servicio de inteligencia artificial de un proveedor externo. Si lo retiras, lo revisa una persona.',
+    leerMas: 'Leer más',
     permitido: 'Permitida',
     noPermitido: 'Solo revisión por una persona',
     sinContestar: 'Sin contestar',
@@ -19,7 +23,8 @@ const T = {
   en: {
     ajuste: 'Review with artificial intelligence',
     ayuda:
-      'Artificial intelligence analyzes your document photos and your help chat messages. If everything matches, an automated check can approve you without a person; if something doesn’t match, a person on our team reviews it. If you withdraw it, a person reviews everything.',
+      'The review is done by an artificial intelligence service from an outside provider. If you withdraw it, a person reviews them.',
+    leerMas: 'Read more',
     permitido: 'Allowed',
     noPermitido: 'Review by a person only',
     sinContestar: 'Not answered',
@@ -41,6 +46,8 @@ export function AjusteIaChat() {
   const [permiso, setPermiso] = useState<boolean | null | undefined>(undefined);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
+  const [detalle, setDetalle] = useState(false);
+  const [aviso, setAviso] = useState(false);
   useEffect(() => {
     let vivo = true;
     api
@@ -83,11 +90,40 @@ export function AjusteIaChat() {
       >
         {permiso === null ? t.sinContestar : permiso ? t.permitido : t.noPermitido}
       </Text>
-      <Text style={{ color: '#666B73', fontSize: 13, lineHeight: 18 }}>{t.ayuda}</Text>
+      <Text style={{ color: '#666B73', fontSize: 13, lineHeight: 18 }}>
+        {t.ayuda}{' '}
+        <Text
+          accessibilityRole="link"
+          onPress={() => setDetalle(true)}
+          testID="ajuste-ia-leer-mas"
+          style={{
+            fontSize: 13,
+            fontWeight: '700',
+            color: '#101010',
+            textDecorationLine: 'underline',
+          }}
+        >
+          {t.leerMas}
+        </Text>
+      </Text>
+      <Modal visible={aviso} animationType="slide" onRequestClose={() => setAviso(false)}>
+        <AvisoIa
+          api={api}
+          idioma={idioma}
+          desde="perfil"
+          alListo={(acepto) => {
+            setPermiso(acepto);
+            setAviso(false);
+          }}
+        />
+      </Modal>
+      <DetalleAvisoIa idioma={idioma} visible={detalle} alCerrar={() => setDetalle(false)} />
       <Boton
         texto={permiso ? t.retirar : t.permitir}
         secundario
-        alTocar={() => void cambiar(!permiso)}
+        // Dictamen del 12 dic 2026: «Dar el permiso» no guarda nada con un toque; abre el mismo aviso,
+        // con la casilla sin marcar. Retirarlo sí es un solo toque.
+        alTocar={() => (permiso ? void cambiar(false) : setAviso(true))}
         cargando={ocupado}
         testID="ajuste-ia-chat-cambiar"
       />

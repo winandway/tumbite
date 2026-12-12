@@ -6,7 +6,7 @@ import { type LlamadaIa, usarModeloVerificacion } from './verificacionIa';
 
 /**
  * C-AVISO-IA-UNICO (21 nov 2026, dictamen duodécimo): un solo aviso de IA para el conductor (fotos y
- * chat), en su pantalla antes de la primera foto. Android y web: obligatorio. iPhone: con la salida
+ * chat), en su pantalla antes de la primera foto. las tres plataformas, con la salida
  * «Prefiero revisión solo por una persona». Al aceptar, lo ya subido pasa por la IA.
  */
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
@@ -54,24 +54,18 @@ describe('C-AVISO-IA-UNICO', () => {
     expect(await e.pendiente()).toBe(true);
   });
 
-  it('en Android y en la web no se puede seguir sin aceptar', async () => {
-    for (const plataforma of ['android', 'web']) {
+  it('C-AVISO-IA-AMIGABLE: en las tres plataformas «Prefiero que lo revise una persona» contesta el aviso sin la IA', async () => {
+    for (const plataforma of ['ios', 'android', 'web']) {
       const e = await escenario();
-      expect((await e.aviso({ acepto: false, plataforma })).estado).toBe(422);
-      expect(await e.pendiente()).toBe(true);
+      expect((await e.aviso({ acepto: false, plataforma })).estado).toBe(200);
+      expect(await e.pendiente()).toBe(false);
+      const fila = await e.m.DB.prepare(
+        'SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?',
+      )
+        .bind(e.c.id)
+        .first<{ acepto: number; texto_version: string }>();
+      expect(fila).toEqual({ acepto: 0, texto_version: `${VERSION_AVISO_IA}/${plataforma}/aviso` });
     }
-  });
-
-  it('en iPhone «Prefiero revisión solo por una persona» contesta el aviso sin la IA', async () => {
-    const e = await escenario();
-    expect((await e.aviso({ acepto: false, plataforma: 'ios' })).estado).toBe(200);
-    expect(await e.pendiente()).toBe(false);
-    const fila = await e.m.DB.prepare(
-      'SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?',
-    )
-      .bind(e.c.id)
-      .first<{ acepto: number; texto_version: string }>();
-    expect(fila).toEqual({ acepto: 0, texto_version: `${VERSION_AVISO_IA}/ios/aviso` });
   });
 
   it('retirarlo desde el perfil sí se puede en cualquier plataforma', async () => {

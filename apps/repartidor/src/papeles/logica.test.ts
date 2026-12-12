@@ -230,12 +230,77 @@ describe('C-ASISTENTE-DRIVER: las entradas del perfil', () => {
 });
 
 describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la primera foto', () => {
-  it('solo iPhone ofrece «Prefiero revisión solo por una persona»; Android y la web, no', async () => {
+  it('C-AVISO-IA-AMIGABLE: las tres plataformas ofrecen «Prefiero que lo revise una persona»', async () => {
     const { avisoConAlternativa, plataformaAviso } = await import('./textosAvisoIa');
     expect(avisoConAlternativa(plataformaAviso('ios'))).toBe(true);
-    expect(avisoConAlternativa(plataformaAviso('android'))).toBe(false);
-    expect(avisoConAlternativa(plataformaAviso('web'))).toBe(false);
+    expect(avisoConAlternativa(plataformaAviso('android'))).toBe(true);
+    expect(avisoConAlternativa(plataformaAviso('web'))).toBe(true);
     expect(plataformaAviso('windows')).toBe('web');
+  });
+
+  it('C-AVISO-IA-AMIGABLE: la cara del paso es corta; el texto completo va detrás de «Leer más»', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { TEXTOS_AVISO_IA } = await import('./textosAvisoIa');
+    for (const t of [TEXTOS_AVISO_IA.es, TEXTOS_AVISO_IA.en]) {
+      // Una frase, tres renglones y una línea junto a la casilla: nada de muro de letras.
+      expect(t.subtitulo.length).toBeLessThanOrEqual(90);
+      for (const p of t.puntos) expect(p.length).toBeLessThanOrEqual(90);
+      expect(t.casillaCorta.length).toBeLessThanOrEqual(230);
+      // La línea de la casilla dice qué se comparte y con quién (consentimiento válido para las tiendas).
+      expect(t.casillaCorta).toMatch(/inteligencia artificial|artificial intelligence/);
+      expect(t.casillaCorta).toMatch(/proveedor externo|outside provider/);
+      expect(t.casillaCorta).toMatch(/fotos|photos/);
+      expect(t.casillaCorta).toMatch(/mensajes|messages/);
+      // Dictamen del 12 dic 2026: la cara y dónde puede guardarse van en la línea, no solo en «Leer más».
+      expect(t.casillaCorta).toMatch(/mi cara|my face/);
+      expect(t.casillaCorta).toMatch(
+        /fuera de mi país, incluida China|outside my country, including in China/,
+      );
+    }
+    // Dictamen del 12 dic 2026: «Dar el permiso» del perfil abre el mismo aviso; nunca guarda un «sí» de un toque.
+    const perfil = readFileSync(new URL('../soporte/AjusteIaChat.tsx', import.meta.url), 'utf8');
+    expect(perfil).toContain('<AvisoIa');
+    expect(perfil).toContain('desde="perfil"');
+    expect(perfil).not.toMatch(/cambiar\(true\)|cambiar\(!permiso\)/);
+    expect(perfil).toMatch(/proveedor externo/);
+    expect(perfil).toMatch(/outside provider/);
+    // Pedido de Richard (12 dic 2026): junto a la casilla solo se ve el arranque de la frase, palabra
+    // por palabra, hasta «las fotos»; lo demás, con «Leer más». El texto no se cambia.
+    for (const t of [TEXTOS_AVISO_IA.es, TEXTOS_AVISO_IA.en]) {
+      expect(t.casillaVisible.endsWith('…')).toBe(true);
+      expect(t.casillaCorta.startsWith(t.casillaVisible.slice(0, -1))).toBe(true);
+      expect(t.casillaVisible).toMatch(/las fotos…$|photos…$/);
+      expect(t.casillaVisible.length).toBeLessThanOrEqual(110);
+    }
+    const pantalla = readFileSync(new URL('./AvisoIa.tsx', import.meta.url), 'utf8');
+    expect(pantalla).toContain('{t.casillaVisible}');
+    expect(pantalla).not.toMatch(/\{t\.casillaCorta\}\{' '\}/);
+    // La casilla sigue valiendo por la frase completa (también para lectores de pantalla).
+    expect(pantalla).toContain('accessibilityLabel={t.casillaCorta}');
+    // Condición del dictamen del 12 dic 2026: con la línea cortada, el primer toque a la casilla abre
+    // la hoja y no marca nada; se acepta desde la hoja, y cerrarla no marca.
+    expect(pantalla).toMatch(/if \(!marcada && !leido\) setDetalle\(true\);/);
+    expect(pantalla).toMatch(/alAceptar=\{\(\) => \{\s*setLeido\(true\);\s*setMarcada\(true\);/);
+    expect(pantalla).toMatch(/alCerrar=\{\(\) => setDetalle\(false\)\}/);
+    expect(pantalla).toContain('alPersona=');
+    // La carita sonriente en vector, no un emoji.
+    expect(pantalla).toContain('<IconoDocumentoFeliz');
+    expect(pantalla).not.toMatch(/\{t\.texto\}/);
+    expect(pantalla).toContain('aviso-ia-leer-mas');
+    expect(pantalla).toContain('<DetalleAvisoIa');
+    // La casilla nace sin marcar y «Siguiente» queda apagado hasta marcarla.
+    expect(pantalla).toContain('useState(false);');
+    expect(pantalla).toMatch(/if \(acepto && !marcada\)/);
+    // «Prefiero que lo revise una persona» no depende de la plataforma.
+    expect(pantalla).not.toMatch(/conAlternativa \?/);
+    const detalle = readFileSync(new URL('./DetalleAvisoIa.tsx', import.meta.url), 'utf8');
+    expect(detalle).toMatch(/\{t\.texto\}/);
+    expect(detalle).toContain('aviso-ia-politica');
+    expect(detalle).toContain('aviso-ia-detalle-acepto');
+    expect(detalle).toContain('aviso-ia-detalle-persona');
+    // «Leer más» muestra primero la frase completa de la casilla y después el texto completo.
+    expect(detalle.indexOf('{t.casillaCorta}')).toBeGreaterThan(0);
+    expect(detalle.indexOf('{t.casillaCorta}')).toBeLessThan(detalle.indexOf('{t.texto}'));
   });
 
   it('se muestra mientras el servidor lo marque pendiente; un servidor viejo no la inventa', async () => {
@@ -248,14 +313,15 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
 
   it('el texto es el del dictamen, en español y en inglés', async () => {
     const { TEXTOS_AVISO_IA } = await import('./textosAvisoIa');
-    expect(TEXTOS_AVISO_IA.es.titulo).toBe('Cómo revisamos tus documentos');
-    expect(TEXTOS_AVISO_IA.es.boton).toBe('Aceptar y continuar');
-    expect(TEXTOS_AVISO_IA.es.alternativa).toBe('Prefiero revisión solo por una persona');
+    expect(TEXTOS_AVISO_IA.es.tituloDetalle).toBe('Cómo revisamos tus documentos');
+    expect(TEXTOS_AVISO_IA.es.titulo).toBe('Verificamos tus documentos en segundos');
+    expect(TEXTOS_AVISO_IA.es.siguiente).toBe('Siguiente');
+    expect(TEXTOS_AVISO_IA.es.personaCorta).toBe('Prefiero que lo revise una persona');
     // C-IA-SIN-MARCA (1 dic 2026, Richard): inteligencia artificial de un proveedor externo, sin su marca.
     expect(TEXTOS_AVISO_IA.es.texto).toContain('inteligencia artificial de un proveedor externo');
     expect(TEXTOS_AVISO_IA.es.texto).not.toMatch(/Google|Gemini/);
-    expect(TEXTOS_AVISO_IA.en.boton).toBe('Accept and continue');
-    expect(TEXTOS_AVISO_IA.en.alternativa).toBe('I prefer review by a person only');
+    expect(TEXTOS_AVISO_IA.en.siguiente).toBe('Next');
+    expect(TEXTOS_AVISO_IA.en.personaCorta).toBe('I’d rather have a person review it');
     // «No se vende / no se entrena» solo cuando la facturación de Gemini esté confirmada.
     for (const t of [TEXTOS_AVISO_IA.es.texto, TEXTOS_AVISO_IA.en.texto])
       expect(t).not.toMatch(/vend|entren|sold|train/i);
@@ -272,9 +338,9 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
     expect(asistente.indexOf('hayQueMostrarAvisoIa(v)')).toBeLessThan(
       asistente.indexOf("pantalla.tipo === 'yaPuedes'"),
     );
-    // Casilla sin marcar de entrada, y el enlace de la alternativa solo con la plataforma que la lleva.
+    // Casilla sin marcar de entrada, y la alternativa en las tres plataformas (C-AVISO-IA-AMIGABLE).
     expect(aviso).toContain('useState(false)');
-    expect(aviso).toContain('{conAlternativa ? (');
+    expect(aviso).toContain('aviso-ia-solo-persona');
     expect(aviso).toContain("'/datos/conductor/aviso-ia'");
     // Cuentas que ya existen: la pantalla una vez al entrar (sin viaje ni pedido en curso).
     expect(inicio).toContain('<AvisoIa');

@@ -270,8 +270,8 @@ verificacionConductor.post('/conductor/verificacion/permiso-ia', async (c) => {
  * C-AVISO-IA-UNICO (21 nov 2026, dictamen duodécimo del auditor de tiendas). Un solo aviso de IA
  * para el conductor, en su propia pantalla antes de la primera foto: vale para las fotos de
  * verificación y para el chat de ayuda. Reemplaza los dos «Sí / No».
- *  - Android y web: obligatorio para seguir como conductor (Google no exige alternativa).
- *  - iPhone: con «Prefiero revisión solo por una persona» (Apple 5.1.1(iv): ofrecer alternativa).
+ *  - C-AVISO-IA-AMIGABLE (12 dic 2026, orden de Richard por Gerencia): en las tres plataformas se
+ *    puede contestar «Prefiero que lo revise una persona», sin castigo: sus fotos las revisa una persona.
  * La versión guarda la plataforma donde se contestó (prueba ante las tiendas). C-AVISO-IA-ROBOT
  * (1 dic 2026): quien contestó una versión anterior del texto (o el «Sí / No» viejo) lo vuelve a ver
  * UNA vez, también si dijo «Sí»: su permiso se dio con un texto que ya no es el de hoy.
@@ -279,9 +279,6 @@ verificacionConductor.post('/conductor/verificacion/permiso-ia', async (c) => {
 export { VERSION_AVISO_IA };
 export const PLATAFORMAS_AVISO_IA = ['ios', 'android', 'web'] as const;
 export type PlataformaAvisoIa = (typeof PLATAFORMAS_AVISO_IA)[number];
-
-/** Solo iPhone ofrece seguir sin la IA desde el aviso (la diferencia está en CANDADOS.md). */
-export const avisoIaConAlternativa = (p: PlataformaAvisoIa) => p === 'ios';
 
 export async function avisoIaPendiente(
   db: D1Database,
@@ -381,12 +378,6 @@ verificacionConductor.post('/conductor/aviso-ia', async (c) => {
       aviso: z.string().max(30).optional(),
     }),
   );
-  if (!d.acepto && d.desde === 'aviso' && !avisoIaConAlternativa(d.plataforma))
-    throw new ErrorDatos(
-      'Para seguir como conductor, marca la casilla y toca «Aceptar y continuar».',
-      'acepto',
-      422,
-    );
   const db = base(c);
   await db.batch([
     db

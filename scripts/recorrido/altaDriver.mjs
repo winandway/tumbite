@@ -22,6 +22,8 @@ export async function abrirPerfil(d, en) {
   await aviso.waitFor({ timeout: 4_000 }).catch(() => {});
   if (await aviso.isVisible()) {
     await d.getByTestId('aviso-ia-casilla').click();
+    // C-AVISO-IA-AMIGABLE: el primer toque abre «Leer más»; se acepta desde la hoja.
+    await d.getByTestId('aviso-ia-detalle-acepto').click();
     await d.getByTestId('aviso-ia-aceptar').click();
     await aviso.waitFor({ state: 'hidden', timeout: 30_000 });
   }

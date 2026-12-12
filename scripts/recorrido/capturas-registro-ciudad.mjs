@@ -125,6 +125,8 @@ try {
       .getByTestId('aviso-ia-casilla')
       .last()
       .evaluate((e) => e.click());
+    // C-AVISO-IA-AMIGABLE: el primer toque abre «Leer más»; se acepta desde la hoja.
+    await p.getByTestId('aviso-ia-detalle-acepto').last().click({ timeout: 15000 });
     await p
       .getByTestId('aviso-ia-aceptar')
       .last()
