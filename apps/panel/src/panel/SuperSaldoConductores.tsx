@@ -60,7 +60,7 @@ const T = {
     tope: (m: string) => `Tope fijo de Divoox: hasta ${m} por carga.`,
     regaloTitulo: 'Regalo de arranque para conductores nuevos',
     regaloAyuda:
-      'Cada conductor que se registre en esta ciudad desde que lo enciendas recibe este saldo una sola vez, solo, al quedar listo para trabajar. Quien ya estaba registrado no lo recibe. Si el tope del día se llena, el siguiente lo recibe al día siguiente. Cuando se gasta el presupuesto, se apaga solo.',
+      'Cada conductor que se registre en esta ciudad desde que lo enciendas recibe este saldo una sola vez, solo, al quedar listo para trabajar. Quien ya estaba registrado no lo recibe. Si el tope del día se llena, el siguiente lo recibe al día siguiente. Cuando se gasta el presupuesto, se apaga solo. Este saldo no vence: si el negocio no lo usa, se queda en su cuenta.',
     regaloMonto: 'Saldo de regalo por conductor (dólares)',
     regaloPresupuesto: 'Presupuesto total (dólares)',
     regaloTope: 'Tope por día en la ciudad (dólares, cada 24 horas)',
@@ -136,7 +136,7 @@ const T = {
     recibieron: (n: number) => (n === 1 ? '1 driver got it' : `${n} drivers got it`),
     comercioTitulo: 'Welcome gift for new businesses',
     comercioAyuda:
-      'Every business that signs up in this city after you turn it on gets this balance in its Divoox Merchant account once, automatically, when it is approved. Businesses that were already signed up do not get it. If the daily cap fills up, the next one gets it the following day. When the budget is used up, it turns off on its own.',
+      'Every business that signs up in this city after you turn it on gets this balance in its Divoox Merchant account once, automatically, when it is approved. Businesses that were already signed up do not get it. If the daily cap fills up, the next one gets it the following day. When the budget is used up, it turns off on its own. This balance does not expire: if the business does not use it, it stays in its account.',
     comercioMonto: 'Gift balance per business (dollars)',
     comercioGuardar: 'Save the business gift',
     comercioRecibieron: (n: number) => (n === 1 ? '1 business got it' : `${n} businesses got it`),
@@ -693,18 +693,21 @@ function RegaloArranque({
             onChange={(e) => b.cambiar('topeDiario', e.target.value)}
           />
         </label>
-        <label className="campo">
-          {t.regaloVigencia}
-          <input
-            type="number"
-            inputMode="numeric"
-            min="1"
-            step="1"
-            placeholder={t.regaloSinLimite}
-            value={b.valores.vigenciaDias}
-            onChange={(e) => b.cambiar('vigenciaDias', e.target.value)}
-          />
-        </label>
+        {/* C-REGALO-COMERCIO-NO-VENCE: el regalo del negocio no vence; su casilla no se muestra. */}
+        {tipo === 'comercio' ? null : (
+          <label className="campo">
+            {t.regaloVigencia}
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="1"
+              placeholder={t.regaloSinLimite}
+              value={b.valores.vigenciaDias}
+              onChange={(e) => b.cambiar('vigenciaDias', e.target.value)}
+            />
+          </label>
+        )}
         <label className="casilla-fila">
           <input
             type="checkbox"

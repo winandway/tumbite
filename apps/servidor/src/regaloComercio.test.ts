@@ -145,19 +145,70 @@ describe('C-REGALO-COMERCIO-NUEVO: 5 $ al negocio nuevo aprobado', () => {
     expect(g?.activo).toBe(0);
   });
 
-  it('el reloj entrega lo atrasado (aprobado por otra vía) y vence lo que pasó su fecha', async () => {
+  it('el reloj entrega lo atrasado (aprobado por otra vía)', async () => {
     const p = await preparar();
     await p.regla({});
     const rid = await p.negocio();
     await p.db.prepare("UPDATE restaurantes SET estado = 'aprobado' WHERE id = ?").bind(rid).run();
-    expect(await regalosComercioAtrasados(undefined, p.db)).toEqual({ dados: 1, vencidos: 0 });
+    expect(await regalosComercioAtrasados(undefined, p.db)).toMatchObject({ dados: 1 });
     expect(await p.saldo(rid)).toBe(500);
-    expect(await regalosComercioAtrasados(undefined, p.db)).toEqual({ dados: 0, vencidos: 0 });
+    expect(await regalosComercioAtrasados(undefined, p.db)).toMatchObject({ dados: 0 });
+  });
+
+  it('C-REGALO-COMERCIO-NO-VENCE: se da sin fecha, y al que se dio con fecha el reloj se la quita y no le saca el saldo', async () => {
+    const p = await preparar();
+    await p.regla({ vigenciaDias: 30 });
+    const rid = await p.negocio();
+    await p.db.prepare("UPDATE restaurantes SET estado = 'aprobado' WHERE id = ?").bind(rid).run();
+    await regalosComercioAtrasados(undefined, p.db);
+    const dado = () =>
+      p.db
+        .prepare('SELECT vence_en, vencido FROM regalos_comercio_dados WHERE restaurante_id = ?')
+        .bind(rid)
+        .first<{ vence_en: string | null; vencido: number }>();
+    expect((await dado())?.vence_en).toBeNull();
+    // Un regalo de antes, con su fecha ya pasada y una regla con vigencia: nada vence.
     await p.db
       .prepare("UPDATE regalos_comercio_dados SET vence_en = datetime('now', '-1 minute')")
       .run();
-    expect(await regalosComercioAtrasados(undefined, p.db)).toEqual({ dados: 0, vencidos: 1 });
+    await p.db.prepare('UPDATE regalo_comercio_nuevo SET vigencia_dias = 30').run();
+    expect(await regalosComercioAtrasados(undefined, p.db)).toMatchObject({
+      vencidos: 0,
+      sinFecha: 1,
+    });
+    expect(await dado()).toMatchObject({ vence_en: null, vencido: 0 });
+    expect(await p.saldo(rid)).toBe(500);
+    const g = await p.db
+      .prepare('SELECT COUNT(*) AS n FROM regalo_comercio_nuevo WHERE vigencia_dias IS NOT NULL')
+      .first<{ n: number }>();
+    expect(g?.n).toBe(0);
+  });
+
+  it('C-REGALO-COMERCIO-VENEZUELA: una ciudad de Venezuela sin regla la recibe sola, encendida, y su negocio nuevo aprobado recibe 5 $', async () => {
+    const { regaloComercioVenezuela, REGALO_COMERCIO_VE } = await import('./regalosCiudadNueva');
+    const p = await preparar();
+    // Una ciudad que nació sin regla (por guion o semilla), con un negocio nuevo aprobado.
+    await p.db.prepare('DELETE FROM regalo_comercio_nuevo').run();
+    const rid = await p.negocio();
+    await p.db.prepare("UPDATE restaurantes SET estado = 'aprobado' WHERE id = ?").bind(rid).run();
+    expect(await regalosComercioAtrasados(undefined, p.db)).toMatchObject({ dados: 0 });
     expect(await p.saldo(rid)).toBe(0);
+    expect(await regaloComercioVenezuela(undefined, p.db)).toContain(EVG.id);
+    const g = await p.db
+      .prepare('SELECT monto, activo, vigencia_dias FROM regalo_comercio_nuevo WHERE zona_id = ?')
+      .bind(EVG.id)
+      .first<{ monto: number; activo: number; vigencia_dias: number | null }>();
+    expect(g).toEqual({ monto: REGALO_COMERCIO_VE.monto, activo: 1, vigencia_dias: null });
+    expect(await regalosComercioAtrasados(undefined, p.db)).toMatchObject({ dados: 1 });
+    expect(await p.saldo(rid)).toBe(500);
+    // Una regla apagada a propósito no se vuelve a encender; y con la llave en '0' no nace ninguna.
+    await p.db.prepare('UPDATE regalo_comercio_nuevo SET activo = 0').run();
+    expect(await regaloComercioVenezuela(undefined, p.db)).toEqual([]);
+    await p.db.prepare('DELETE FROM regalo_comercio_nuevo').run();
+    await p.db
+      .prepare("INSERT INTO config (clave, valor) VALUES ('regalo_comercio_ve', '0')")
+      .run();
+    expect(await regaloComercioVenezuela(undefined, p.db)).toEqual([]);
   });
 });
 

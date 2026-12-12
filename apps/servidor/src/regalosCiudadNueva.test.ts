@@ -41,7 +41,7 @@ async function equipo() {
 }
 
 describe('C-CIUDAD-NACE-CON-REGALOS', () => {
-  it('la ciudad que se abre para viajes nace con los tres regalos preparados y apagados', async () => {
+  it('la ciudad que se abre para viajes nace con los tres regalos preparados; en Venezuela, el del conductor y el del negocio encendidos', async () => {
     const e = await equipo();
     expect((await abrirCaracas(e)).estado).toBe(201);
     const r = await e.regalos(CCS.id);
@@ -59,15 +59,17 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
       tope_diario: 30_000,
       encendido_en: '2026-12-11 04:16:32',
     });
+    // C-REGALO-COMERCIO-VENEZUELA (12 dic 2026): en Venezuela el del negocio también nace encendido,
+    // y sin vencimiento.
     expect(r.negocio).toMatchObject({
       monto: 500,
-      activo: 0,
-      presupuesto: 2000,
-      tope_diario: 500,
+      activo: 1,
+      presupuesto: 10_000,
+      tope_diario: 2_500,
     });
   });
 
-  it('la ciudad creada en el panel también nace con ellos apagados, y editarla después no los enciende', async () => {
+  it('la ciudad creada en el panel también nace con ellos, y editarla después no cambia ninguno', async () => {
     const e = await equipo();
     const ciudad = {
       id: 'VE-BOL-PRUEBAREGALO',
@@ -81,7 +83,8 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
       idioma: 'es',
     };
     expect((await e.m.llamar('PUT', '/datos/admin/zonas', ciudad, e.admin.token)).estado).toBe(200);
-    expect((await e.regalos(ciudad.id)).negocio).toMatchObject({ activo: 0, presupuesto: 2000 });
+    expect((await e.regalos(ciudad.id)).negocio).toMatchObject({ activo: 1, presupuesto: 10_000 });
+    expect((await e.regalos(ciudad.id)).cliente).toMatchObject({ encendida: 0 });
     // Editar la ciudad no los enciende.
     expect(
       (
@@ -93,7 +96,8 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
         )
       ).estado,
     ).toBe(200);
-    expect((await e.regalos(ciudad.id)).negocio?.activo).toBe(0);
+    expect((await e.regalos(ciudad.id)).negocio?.activo).toBe(1);
+    expect((await e.regalos(ciudad.id)).cliente).toMatchObject({ encendida: 0 });
   });
 
   it('una ciudad en otra moneda no nace con regalos (500 centavos no son 5 dólares ahí)', async () => {

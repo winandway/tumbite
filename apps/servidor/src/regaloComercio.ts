@@ -2,8 +2,8 @@ import { formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
 import { notificar } from './notificaciones';
-import { topesSaldoDe, VIGENCIA_REGALO_MAXIMA_DIAS } from './saldoConductores';
-import { cuentaRestaurante, saldoRestaurante } from './internacional/pagoComida';
+import { topesSaldoDe } from './saldoConductores';
+import { cuentaRestaurante } from './internacional/pagoComida';
 import { paisDeZona } from './internacional/paises';
 import { bonoCerradoPara } from './finBono';
 
@@ -18,6 +18,10 @@ import { bonoCerradoPara } from './finBono';
  * aprobado (la ruta que aprueba) y la vuelta del reloj entrega lo atrasado. Va al saldo prepago del
  * negocio (libro `restaurante:<id>`, bolsillo `prepago`), con su aviso a la app Divoox Merchant.
  * Las cuentas de prueba (`usuarios.es_prueba`) lo reciben igual, pero no gastan el presupuesto.
+ *
+ * C-REGALO-COMERCIO-NO-VENCE (12 dic 2026, palabras de Richard: «si los usa, vale, si no, pues quedan
+ * allí cargados») — todos los países. El regalo del negocio NO vence: se da sin fecha, la vigencia de
+ * la regla ya no se guarda, y la vuelta del reloj le quita la fecha a los que se dieron con ella.
  */
 
 const SQL_DADO = `(SELECT COALESCE(SUM(d.monto), 0) FROM regalos_comercio_dados d
@@ -99,15 +103,6 @@ export async function guardarRegaloComercio(
     );
   if (p.topeDiario != null && p.topeDiario > p.presupuesto)
     throw new ErrorDatos('El tope del día no puede pasar el presupuesto.', 'topeDiario', 422);
-  if (
-    p.vigenciaDias != null &&
-    (p.vigenciaDias < 1 || p.vigenciaDias > VIGENCIA_REGALO_MAXIMA_DIAS)
-  )
-    throw new ErrorDatos(
-      `La vigencia va de 1 a ${VIGENCIA_REGALO_MAXIMA_DIAS} días.`,
-      'vigenciaDias',
-      422,
-    );
   const antes = (await leerRegalosComercio(db)).find((r) => r.zonaId === p.zonaId) ?? null;
   if (p.presupuesto < (antes?.dado ?? 0))
     throw new ErrorDatos(
@@ -140,7 +135,8 @@ export async function guardarRegaloComercio(
       p.activo ? 1 : 0,
       p.autorId,
       p.topeDiario,
-      p.vigenciaDias,
+      // C-REGALO-COMERCIO-NO-VENCE: la vigencia ya no se guarda (el regalo no vence).
+      null,
       p.activo ? 1 : 0,
     )
     .run();
@@ -202,8 +198,7 @@ export async function darRegaloComercioNuevo(
       db
         .prepare(
           `INSERT OR IGNORE INTO regalos_comercio_dados (restaurante_id, zona_id, pais, moneda, monto, prueba, libro_id, vence_en)
-           SELECT ?1, g.zona_id, ?2, ?3, ?4, ?5, ?8,
-                  CASE WHEN g.vigencia_dias IS NULL THEN NULL ELSE datetime('now', '+' || g.vigencia_dias || ' days') END
+           SELECT ?1, g.zona_id, ?2, ?3, ?4, ?5, ?8, NULL
              FROM regalo_comercio_nuevo g
             WHERE g.zona_id = ?6 AND g.activo = 1
               AND ?7 >= COALESCE(g.encendido_en, g.actualizado_en)
@@ -270,36 +265,36 @@ export async function regalosComercioAtrasados(env: Env | undefined, db: D1Datab
     .all<{ id: string }>();
   let dados = 0;
   for (const f of results) if (await darRegaloComercioNuevo(env, db, f.id)) dados++;
-  const { results: vencidos } = await db
+  const sinFecha = await quitarVencimientoRegalosComercio(db);
+  return { dados, vencidos: 0, sinFecha };
+}
+
+/**
+ * C-REGALO-COMERCIO-NO-VENCE: la migración que corre sola. A los regalos ya dados que todavía no
+ * vencieron les quita la fecha, y a las reglas de ciudad, la vigencia. Sin nada que cambiar, solo lee
+ * (dos lecturas de una fila). Devuelve cuántos regalos quedaron sin fecha.
+ */
+export async function quitarVencimientoRegalosComercio(db: D1Database): Promise<number> {
+  const f = await db
     .prepare(
-      `SELECT restaurante_id, pais, moneda, monto FROM regalos_comercio_dados
-        WHERE vence_en IS NOT NULL AND vence_en < datetime('now') AND vencido_en IS NULL LIMIT 25`,
+      `SELECT EXISTS (SELECT 1 FROM regalos_comercio_dados WHERE vence_en IS NOT NULL AND vencido_en IS NULL) AS dados,
+              EXISTS (SELECT 1 FROM regalo_comercio_nuevo WHERE vigencia_dias IS NOT NULL) AS reglas`,
     )
-    .all<{ restaurante_id: string; pais: string; moneda: string; monto: number }>();
-  for (const v of vencidos) {
-    const saldo = await saldoRestaurante(db, v.restaurante_id, v.pais, v.moneda);
-    const quitar = Math.max(0, Math.min(Number(v.monto), saldo));
-    await db.batch([
-      db
+    .first<{ dados: number; reglas: number }>();
+  let n = 0;
+  if (Number(f?.dados) === 1)
+    n = (
+      await db
         .prepare(
-          `UPDATE regalos_comercio_dados SET vencido_en = datetime('now'), vencido = ? WHERE restaurante_id = ? AND vencido_en IS NULL`,
+          'UPDATE regalos_comercio_dados SET vence_en = NULL WHERE vence_en IS NOT NULL AND vencido_en IS NULL',
         )
-        .bind(quitar, v.restaurante_id),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
-           SELECT ?, ?, 'prepago', ?, ?, ?, 'vence_regalo_restaurante', ? WHERE ? > 0`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          cuentaRestaurante(v.restaurante_id),
-          v.pais,
-          v.moneda,
-          -quitar,
-          `regalo-comercio-vence:${v.restaurante_id}`,
-          quitar,
-        ),
-    ]);
-  }
-  return { dados, vencidos: vencidos.length };
+        .run()
+    ).meta.changes;
+  if (Number(f?.reglas) === 1)
+    await db
+      .prepare(
+        'UPDATE regalo_comercio_nuevo SET vigencia_dias = NULL WHERE vigencia_dias IS NOT NULL',
+      )
+      .run();
+  return n;
 }

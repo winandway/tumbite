@@ -39,7 +39,75 @@ export const REGALO_CONDUCTOR_VE = {
   llave: 'regalo_conductor_ve',
 } as const;
 
+/**
+ * C-REGALO-COMERCIO-VENEZUELA (12 dic 2026, palabras de Richard: «todo el que venga nuevo, restaurante,
+ * ferretería, supermercado, todo el mundo se le cargan $5 para que pruebe») — Venezuela. El regalo del
+ * NEGOCIO nace encendido en toda ciudad de Venezuela, también en las que se abran después, sin que
+ * nadie cree la regla a mano. Sin vencimiento (C-REGALO-COMERCIO-NO-VENCE). Con el presupuesto y el
+ * tope del día de las ciudades que ya lo tenían. Se detiene poniendo `config.regalo_comercio_ve` en '0'.
+ */
+export const REGALO_COMERCIO_VE = {
+  monto: 500,
+  presupuesto: 10_000,
+  topeDiario: 2_500,
+  /** El día de la orden: el negocio registrado desde aquí es «nuevo» en una ciudad que no tenía regla. */
+  desde: '2026-12-12 00:00:00',
+  llave: 'regalo_comercio_ve',
+} as const;
+
 const ROBOT = 'robot-zonas';
+
+/** El regalo del negocio de una ciudad de Venezuela, encendido, y su rastro en la auditoría. */
+function sentenciasRegaloComercioVe(db: D1Database, zonaId: string, autorId: string | null) {
+  const r = REGALO_COMERCIO_VE;
+  return [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO regalo_comercio_nuevo (zona_id, monto, presupuesto, activo, actualizado_por,
+                                                      tope_diario, vigencia_dias, encendido_en)
+         VALUES (?, ?, ?, 1, ?, ?, NULL, ?)`,
+      )
+      .bind(zonaId, r.monto, r.presupuesto, autorId, r.topeDiario, r.desde),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         SELECT ?, 'regalo_comercio_nuevo', ?, NULL, ? WHERE changes() = 1`,
+      )
+      .bind(
+        autorId ?? ROBOT,
+        `regalo-comercio-nuevo:${zonaId}`,
+        JSON.stringify({
+          ...r,
+          motivo: 'Orden de Richard del 12 dic: todo negocio nuevo de Venezuela',
+        }),
+      ),
+  ];
+}
+
+/**
+ * Toda ciudad activa de Venezuela que no tiene fila del regalo del negocio la recibe encendida, con su
+ * auditoría. Una fila que ya existe (apagada a propósito o con otros montos) nunca se toca. Sin
+ * ciudades por cubrir, solo lee.
+ */
+export async function regaloComercioVenezuela(
+  env: Pick<Env, 'REGALOS_CIUDAD_NUEVA'> | undefined,
+  db: D1Database,
+): Promise<string[]> {
+  if (env?.REGALOS_CIUDAD_NUEVA === '0') return [];
+  const { results } = await db
+    .prepare(
+      `SELECT z.id FROM zonas z
+        WHERE z.pais = 'VE' AND z.activa = 1 AND z.moneda = '${MONEDA_SALDO_DIVOOX}'
+          AND NOT EXISTS (SELECT 1 FROM regalo_comercio_nuevo g WHERE g.zona_id = z.id)
+          AND NOT EXISTS (SELECT 1 FROM config c WHERE c.clave = '${REGALO_COMERCIO_VE.llave}' AND c.valor = '0')
+        LIMIT 50`,
+    )
+    .all<{ id: string }>();
+  if (!results.length) return [];
+  await asegurarRobot(db);
+  await db.batch(results.flatMap((z) => sentenciasRegaloComercioVe(db, z.id, ROBOT)));
+  return results.map((z) => z.id);
+}
 
 /**
  * Toda ciudad activa de Venezuela que no tiene fila del regalo del conductor la recibe encendida, con su
@@ -110,17 +178,23 @@ export async function encenderRegalosDeFabrica(
   if (env?.REGALOS_CIUDAD_NUEVA === '0') return false;
   const z = await db
     .prepare(
-      `SELECT moneda, pais, EXISTS (SELECT 1 FROM config WHERE clave = ?2 AND valor = '0') AS detenido
+      `SELECT moneda, pais, EXISTS (SELECT 1 FROM config WHERE clave = ?2 AND valor = '0') AS detenido,
+              EXISTS (SELECT 1 FROM config WHERE clave = ?3 AND valor = '0') AS comercio_detenido
          FROM zonas WHERE id = ?1`,
     )
-    .bind(zonaId, REGALO_CONDUCTOR_VE.llave)
-    .first<{ moneda: string | null; pais: string; detenido: number }>();
+    .bind(zonaId, REGALO_CONDUCTOR_VE.llave, REGALO_COMERCIO_VE.llave)
+    .first<{ moneda: string | null; pais: string; detenido: number; comercio_detenido: number }>();
   if (!z || (z.moneda ?? '').toUpperCase() !== MONEDA_SALDO_DIVOOX) return false;
   const r = REGALOS_DE_FABRICA;
   // Va primero: el regalo apagado de abajo es INSERT OR IGNORE y no pisa este.
   const encendidoVe = z.pais === 'VE' && !Number(z.detenido);
-  if (encendidoVe && !autorId) await asegurarRobot(db);
-  const venezuela = encendidoVe ? sentenciasRegaloVe(db, zonaId, autorId) : [];
+  // C-REGALO-COMERCIO-VENEZUELA: y el del negocio, igual.
+  const comercioVe = z.pais === 'VE' && !Number(z.comercio_detenido);
+  if ((encendidoVe || comercioVe) && !autorId) await asegurarRobot(db);
+  const venezuela = [
+    ...(encendidoVe ? sentenciasRegaloVe(db, zonaId, autorId) : []),
+    ...(comercioVe ? sentenciasRegaloComercioVe(db, zonaId, autorId) : []),
+  ];
   await db.batch([
     ...venezuela,
     db
@@ -156,9 +230,9 @@ export async function encenderRegalosDeFabrica(
       .prepare(
         `INSERT OR IGNORE INTO regalo_comercio_nuevo (zona_id, monto, presupuesto, activo, actualizado_por,
                                                       tope_diario, vigencia_dias)
-         VALUES (?, ?, ?, 0, ?, ?, ?)`,
+         VALUES (?, ?, ?, 0, ?, ?, NULL)`,
       )
-      .bind(zonaId, r.monto, r.negocio.presupuesto, autorId, r.negocio.topeDiario, r.vigenciaDias),
+      .bind(zonaId, r.monto, r.negocio.presupuesto, autorId, r.negocio.topeDiario),
   ]);
   return true;
 }

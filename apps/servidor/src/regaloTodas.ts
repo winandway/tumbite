@@ -248,7 +248,7 @@ async function regaloDeComercio(db: D1Database, c: Cuenta): Promise<RegaloCuenta
       `SELECT COALESCE(SUM(g.monto), 0) AS monto, MAX(g.moneda) AS moneda, MIN(g.vence_en) AS vence_en,
               MAX(r.nombre) AS nombre
          FROM regalos_comercio_dados g JOIN restaurantes r ON r.id = g.restaurante_id
-        WHERE r.dueno_id = ? AND g.vencido = 0 AND (g.vence_en IS NULL OR g.vence_en > datetime('now'))`,
+        WHERE r.dueno_id = ? AND g.vencido = 0`,
     )
     .bind(c.id)
     .first<{
@@ -263,7 +263,8 @@ async function regaloDeComercio(db: D1Database, c: Cuenta): Promise<RegaloCuenta
     moneda: f.moneda ?? 'USD',
     estado: 'listo',
     falta: [],
-    venceEn: f.vence_en,
+    // C-REGALO-COMERCIO-NO-VENCE: el regalo del negocio no vence; nunca se le dice «tu saldo vence».
+    venceEn: null,
     nombre: f.nombre ?? c.nombre,
   };
 }
