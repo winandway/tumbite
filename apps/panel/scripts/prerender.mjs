@@ -48,6 +48,16 @@ try {
     '/src/sitio/docs/datosMarketing.ts',
   );
   const { PREGUNTAS_COMO_FUNCIONA } = await vite.ssrLoadModule('/src/sitio/ComoFunciona.tsx');
+  // C-BUSCADOR-TODO-EL-SITIO: la lista única de páginas fijas y el índice del buscador de Docs.
+  const { RUTAS_FIJAS, estadoEnBuscador } = await vite.ssrLoadModule(
+    '/src/sitio/docs/paginasBuscador.ts',
+  );
+  const { extraerEntradas, rutaDelIndice } = await vite.ssrLoadModule(
+    '/src/sitio/docs/indicePaginas.ts',
+  );
+  const indiceBuscador = { en: [], es: [] };
+  const buscadorSinDecidir = new Set();
+  const buscadorSinLeer = [];
   const { PAISES_ABIERTOS_PUBLICADOS, CIUDADES_ABIERTAS_PUBLICADAS, estadoDePais, estadoDeCiudad } =
     await vite.ssrLoadModule('/src/sitio/paisesAbiertos.ts');
   const { TARIFAS_PUBLICADAS } = await vite.ssrLoadModule('/src/sitio/tarifasCiudades.ts');
@@ -383,26 +393,7 @@ try {
   const paginas = [];
 
   const rutas = [
-    '/',
-    '/how-it-works',
-    '/calculator',
-    '/zone-managers',
-    '/brand',
-    '/flex',
-    '/download',
-    '/track',
-    '/privacy',
-    '/terms',
-    '/restaurant-terms',
-    '/driver-terms',
-    '/promo-terms',
-    '/delete-account',
-    '/support',
-    '/sms-consent',
-    '/contact',
-    '/register-line',
-    '/docs',
-    '/docs/how-to',
+    ...RUTAS_FIJAS,
     ...RUTAS_MARKETING,
     // C-DOCS-VIDEO: la página «Videos» solo existe (y solo entra al mapa del sitio) si hay videos.
     ...(VIDEOS.length ? ['/docs/videos'] : []),
@@ -575,6 +566,16 @@ try {
         if (/href="\/(?:es\/)?(?:city|country)\//.test(pie))
           paginasProvisionales.push(`${url} (pie)`);
       }
+      // C-BUSCADOR-TODO-EL-SITIO: lo que el buscador de Docs sabe de esta página sale de su HTML real.
+      {
+        const estado = estadoEnBuscador(ruta);
+        if (estado === 'sin-decidir') buscadorSinDecidir.add(ruta);
+        if (estado === 'entra') {
+          const { paginas: leidas, faltan } = extraerEntradas(html, ruta);
+          indiceBuscador[lengua].push(...leidas);
+          buscadorSinLeer.push(...faltan.map((f) => `${lengua}: ${f}`));
+        }
+      }
       paginas.push({ ruta: url, base: ruta, lengua, titulo, descripcion });
       // Se escribe «ruta.html» (no «ruta/index.html»): así el servidor de estáticos sirve /country/colombia
       // tal cual, sin redirigir a /country/colombia/ (una barra de más rompe la canónica y el SEO).
@@ -584,6 +585,49 @@ try {
       n++;
     }
   console.log(`prerender: ${n} páginas públicas escritas en dist/`);
+  // C-BUSCADOR-TODO-EL-SITIO: el índice de páginas del buscador de Docs, uno por idioma.
+  if (buscadorSinDecidir.size)
+    throw new Error(
+      `Una página pública no decidió si entra al buscador de Docs (paginasBuscador.ts):\n${[...buscadorSinDecidir].join('\n')}`,
+    );
+  if (buscadorSinLeer.length)
+    throw new Error(
+      `El buscador de Docs no pudo leer el título de una página (C-BUSCADOR-TODO-EL-SITIO):\n${buscadorSinLeer.join('\n')}`,
+    );
+  for (const lengua of ['en', 'es']) {
+    if (!indiceBuscador[lengua].some((p) => p.ruta === '/brand'))
+      throw new Error(`El índice del buscador (${lengua}) salió sin la página de marca.`);
+    const destino = join(dist, rutaDelIndice(lengua));
+    mkdirSync(dirname(destino), { recursive: true });
+    writeFileSync(destino, JSON.stringify({ paginas: indiceBuscador[lengua] }));
+    console.log(
+      `prerender: buscador de Docs (${lengua}) con ${indiceBuscador[lengua].length} páginas públicas`,
+    );
+  }
+  // C-DOCS-404: la página que el servidor entrega (con estado 404) cuando una dirección de Docs no
+  // existe. No entra al mapa del sitio ni la indexa nadie.
+  for (const lengua of ['en', 'es']) {
+    const url = `${lengua === 'es' ? '/es' : ''}/docs/_404`;
+    dom.reconfigure({ url: `${DOMINIO}${url}` });
+    dom.window.localStorage.clear();
+    dom.window.localStorage.setItem('tumbite.idioma', lengua);
+    const html = barraLigera(renderToString(React.createElement(App)));
+    if (!html.includes('data-testid="docs-no-existe"'))
+      throw new Error('prerender: la página de «no existe» de Docs no se dibujó (C-DOCS-404)');
+    const titulo =
+      lengua === 'es' ? 'No encontramos esa página · Divoox' : 'Page not found · Divoox';
+    const pagina = plantilla
+      .replace(/<title>[^<]*<\/title>/, () => `<title>${titulo}</title>`)
+      .replace(/<html lang="[a-z]+">/, () => `<html lang="${lengua}">`)
+      .replace('</head>', () => '<meta name="robots" content="noindex, nofollow" /></head>')
+      .replace(
+        /<div id="raiz">[\s\S]*?<\/div>(?=\s*<\/body>)/,
+        () => `<div id="raiz">${html}</div>`,
+      );
+    const destino = join(dist, `${url}.html`);
+    mkdirSync(dirname(destino), { recursive: true });
+    writeFileSync(destino, pagina);
+  }
   if (ciudadesQueAfirman.length)
     throw new Error(
       `Una ciudad sin servicio abierto dice que ya funciona (C-CIUDAD-ABIERTA-SIN-PRONTO):\n${ciudadesQueAfirman.join('\n')}`,

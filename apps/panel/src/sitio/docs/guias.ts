@@ -13286,7 +13286,7 @@ export const TEXTOS_DOCS = {
     buscar: 'Buscar en Docs',
     atajo: '⌘K',
     sinResultados: 'No encontramos nada con eso. Prueba con otra palabra.',
-    sugerencias: 'Guías que coinciden',
+    sugerencias: 'Resultados que coinciden',
     volver: '← Docs',
     pasos: 'Pasos',
     comoFunciona: 'Cómo funciona',
@@ -13302,7 +13302,7 @@ export const TEXTOS_DOCS = {
     comoHagoResumen:
       'Las preguntas que más nos hacen, cada una con su guía paso a paso y capturas reales de la pantalla.',
     responde: 'Esta guía responde',
-    noExiste: 'Esa guía no existe o cambió de nombre. Búscala aquí o elige una del menú.',
+    noExiste: 'Esa página no existe o cambió de nombre. Búscala arriba o elige una del menú.',
   },
   en: {
     titulo: 'Docs',
@@ -13311,7 +13311,7 @@ export const TEXTOS_DOCS = {
     buscar: 'Search Docs',
     atajo: '⌘K',
     sinResultados: 'Nothing matched. Try another word.',
-    sugerencias: 'Matching guides',
+    sugerencias: 'Matching results',
     volver: '← Docs',
     pasos: 'Steps',
     comoFunciona: 'How it works',
@@ -13328,6 +13328,6 @@ export const TEXTOS_DOCS = {
       'The questions we get asked most, each with a step-by-step guide and real screenshots.',
     responde: 'This guide answers',
     noExiste:
-      'That guide doesn’t exist or was renamed. Search for it here or pick one from the menu.',
+      'That page doesn’t exist or was renamed. Search for it above or pick one from the menu.',
   },
 };

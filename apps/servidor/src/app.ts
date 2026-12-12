@@ -108,6 +108,7 @@ import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
 import { saludServicios, saludTarifas, servicios } from './rutas/servicios';
 import { avisameServicio } from './rutas/avisameServicio';
+import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
 import { activacion } from './rutas/activacion';
 import { negocioKyc } from './rutas/negocioKyc';
@@ -444,6 +445,8 @@ app.use('/datos/lugares/*', limiteIntentos(40, 60_000));
 app.use('/datos/mi-restaurante/productos/codigo/*', limiteIntentos(30, 60_000));
 // C-OCHO-ICONOS-SIEMPRE: «Avísame cuando llegue» (en memoria: el límite no escribe en la base).
 app.use('/datos/servicios/avisame', limiteIntentos(10, 60_000));
+// C-BUSCADOR-SIN-RESULTADO: anotar una búsqueda de Docs sin resultado, pocas por minuto y por red.
+app.use('/datos/docs/busqueda-sin-resultado', limiteIntentos(10, 60_000));
 // C-COMIDA-PAGO-RESTAURANTE: la referencia del pago, la cuenta de cobro y la recarga del restaurante.
 app.use('/datos/pedidos/:id/pago-comida', limiteIntentos(20, 60_000));
 app.use('/datos/restaurante/cuenta-cobro', limiteIntentos(20, 60_000));
@@ -963,6 +966,16 @@ export const esDocsInterno = (ruta: string) =>
 
 const PAGINA_RETIRADA = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page removed · Divoox</title></head><body style="font-family:system-ui,sans-serif;margin:0;padding:48px 16px;text-align:center;color:#101010;background:#fff"><h1>This page no longer exists</h1><p>Esta página ya no existe.</p><p><a href="/docs" style="color:#C20A1A">Divoox Docs</a></p></body></html>`;
 
+/**
+ * C-DOCS-404 (12 dic 2026, Gerencia): una dirección de Docs que no existe (/es/docs/zzzz-no-existe)
+ * respondía 200 con la portada genérica. Todas las páginas de Docs que existen se prearman al
+ * compilar; si la pedida no está, se entrega la página «no encontramos esa página» (con el buscador
+ * y el menú de Docs) y el estado 404, para que los buscadores no la guarden.
+ */
+export const esRutaDeDocs = (ruta: string) => /^(\/es)?\/docs\/./.test(ruta);
+export const paginaNoExisteDeDocs = (ruta: string) =>
+  `${ruta.startsWith('/es/') ? '/es' : ''}/docs/_404`;
+
 /** A qué raíz cae una ruta de página que no existe como archivo. */
 export function raizDeApp(ruta: string): string {
   // C-ENLACE-INVITACION: los enlaces con que una empresa (Flex) o un restaurante (flota propia)
@@ -1040,6 +1053,23 @@ app.notFound(async (c) => {
     if (res.status === 404) res = null;
   }
   if (!res) res = await c.env.ASSETS.fetch(c.req.raw);
+  // C-DOCS-404: una página de Docs que no existe (o la propia página del 404 pedida a mano).
+  if (
+    esPagina &&
+    esRutaDeDocs(c.req.path) &&
+    (res.status === 404 || c.req.path === paginaNoExisteDeDocs(c.req.path))
+  ) {
+    let aviso = await pedir(`${CARPETA_PAGINAS}${paginaNoExisteDeDocs(c.req.path)}`);
+    // Un paquete sin esa página (el de la computadora): la app web dice «no existe» al cargar.
+    if (!aviso.ok) aviso = await pedir(raizDeApp(c.req.path));
+    const noExiste = new Response(aviso.ok ? aviso.body : 'No encontrado', {
+      status: 404,
+      headers: aviso.ok ? aviso.headers : { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+    noExiste.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    noExiste.headers.set('Cache-Control', 'public, max-age=60');
+    return noExiste;
+  }
   if (res.status === 404 && esPagina) {
     // Se pide la raíz «/», no «/index.html»: la plataforma redirige /index.html a / (307)
     // y eso mandaba a la persona a la portada en vez de a la página que pidió.
@@ -1100,6 +1130,8 @@ app.route('/datos', ciudadPruebas);
 fijarAppCiudad(app);
 app.route('/datos', servicios);
 app.route('/datos', avisameServicio);
+// C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (sin datos personales).
+app.route('/datos', docsBusquedas);
 // C-META-MEDICION: la copia de servidor (API de Conversiones) de los eventos de la web.
 app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);

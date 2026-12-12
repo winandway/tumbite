@@ -5781,6 +5781,21 @@ CREATE TABLE IF NOT EXISTS avisos_servicio (
 -- Para el tope diario de filas nuevas (una lectura corta por toque, no un recorrido de la tabla).
 CREATE INDEX IF NOT EXISTS avisos_servicio_dia ON avisos_servicio(creado_en);
 
+-- C-BUSCADOR-SIN-RESULTADO (12 dic 2026, orden de Richard): lo que la gente busca en Docs y no
+-- encuentra, para sumar sinónimos y guías que faltan. Sin datos personales: solo la palabra (sin
+-- acentos ni mayúsculas) y el idioma. Una fila por palabra con su contador, no una por búsqueda.
+CREATE TABLE IF NOT EXISTS docs_busquedas_sin_resultado (
+  termino TEXT NOT NULL,
+  idioma TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 1,
+  primera_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now')),
+  atendida_en TEXT,
+  PRIMARY KEY (termino, idioma)
+) WITHOUT ROWID;
+-- Para el tope diario de palabras tocadas (una lectura corta, no un recorrido de la tabla).
+CREATE INDEX IF NOT EXISTS docs_busquedas_sin_resultado_dia ON docs_busquedas_sin_resultado(ultima_en);
+
 -- =====================================================================================
 -- C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
 -- El Agente Divoox es una persona de confianza de la ciudad que PAGA en efectivo las ganancias de

@@ -1,3 +1,4 @@
+import { RUTAS_FIJAS } from './docs/paginasBuscador';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -117,6 +118,10 @@ describe('C-CENTRO-MARCA', () => {
     const raiz = join(__dirname, '..', '..');
     for (const v of ['divoox-logo-blanco.svg', 'divoox-isotipo-blanco.svg', 'divoox-palabra.svg'])
       expect(readFileSync(join(raiz, 'public', 'marca', v), 'utf8')).toMatch(/^<svg/);
-    expect(readFileSync(join(raiz, 'scripts', 'prerender.mjs'), 'utf8')).toContain("'/brand',");
+    // C-BUSCADOR-TODO-EL-SITIO: la lista de páginas fijas vive en una sola pieza y el prearmado la usa.
+    expect(RUTAS_FIJAS).toContain('/brand');
+    expect(readFileSync(join(raiz, 'scripts', 'prerender.mjs'), 'utf8')).toContain(
+      '...RUTAS_FIJAS,',
+    );
   });
 });

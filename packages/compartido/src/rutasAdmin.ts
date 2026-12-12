@@ -301,6 +301,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/camila/preguntas': 'tickets.ver',
   'POST /admin/camila/preguntas': 'tickets.responder',
   'POST /admin/camila/preguntas/:id/:decision': 'tickets.configurar',
+  // C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (palabras, sin personas).
+  'GET /admin/camila/docs-busquedas': 'tickets.ver',
+  'POST /admin/camila/docs-busquedas/atendida': 'tickets.plantillas',
   'GET /admin/tickets': 'tickets.ver',
   'GET /admin/tickets/:id': 'tickets.ver',
   'GET /admin/tickets/plantillas': 'tickets.ver',
@@ -1031,6 +1034,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/preguntas': CONSULTA,
   'POST /admin/camila/preguntas': CONSULTA,
   'POST /admin/camila/preguntas/:id/:decision': CONSULTA,
+  'GET /admin/camila/docs-busquedas': CONFIG,
+  'POST /admin/camila/docs-busquedas/atendida': CONFIG,
   'GET /admin/tickets': CONSULTA,
   'GET /admin/tickets/:id': ficha('ticket'),
   'GET /admin/tickets/plantillas': CONFIG,
