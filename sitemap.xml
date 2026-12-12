@@ -106,6 +106,7 @@
   <url><loc>https://divoox.com/docs/ordering/cancel-a-ride</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/customer-notifications</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-service-fee</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/ordering/divoox-aguinaldo-first-ride</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/local-fixed-price</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/ride-same-route</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/ordering/trusted-driver</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
@@ -220,6 +221,7 @@
   <url><loc>https://divoox.com/docs/drivers/drive-pickup-moved</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-start-with-pin</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-service-fee</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/founding-driver-aguinaldo</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/regular-riders</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/online-for-several-services</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/add-a-service</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
@@ -481,6 +483,7 @@
   <url><loc>https://divoox.com/es/docs/ordering/cancel-a-ride</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/customer-notifications</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-service-fee</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/ordering/divoox-aguinaldo-first-ride</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/local-fixed-price</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/ride-same-route</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/ordering/trusted-driver</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
@@ -595,6 +598,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/drive-pickup-moved</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-start-with-pin</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-service-fee</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/founding-driver-aguinaldo</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/regular-riders</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/online-for-several-services</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/add-a-service</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
