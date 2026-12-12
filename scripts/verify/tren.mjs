@@ -6,7 +6,7 @@
 //
 // Uso (desde la carpeta del tren, con la rama ya subida a origin):
 //   node scripts/verify/tren.mjs referencias <rama> "<motivo>"  → regenera las fotos en la rama (nube)
-//   node scripts/verify/tren.mjs verificar <rama>                → abre o reusa el PR a main (verify completo)
+//   node scripts/verify/tren.mjs verificar <rama>                → pide el verify completo si esa versión no lo tiene
 //   node scripts/verify/tren.mjs estado <rama>                   → dice qué falta para subir
 //   node scripts/verify/tren.mjs subir <rama>                    → sube a main SOLO si esa versión está verde
 import { execFileSync } from 'node:child_process';
@@ -74,23 +74,15 @@ function principal(argv) {
     return 0;
   }
   if (accion === 'verificar') {
-    const abiertos = JSON.parse(
-      sh('gh', ['pr', 'list', '--head', rama, '--state', 'open', '--json', 'number']),
-    );
-    if (abiertos.length === 0)
-      sh('gh', [
-        'pr',
-        'create',
-        '--draft',
-        '--base',
-        'main',
-        '--head',
-        rama,
-        '--title',
-        `Tren ${rama}`,
-        '--body',
-        'Tren de publicación (C-TREN-VERDE-ANTES-DE-MAIN): sube a main solo con verify verde.',
-      ]);
+    // C-VERIFY-EN-LA-NUBE (12 dic 2026): el verify completo corre solo con el empuje de la rama (ya no
+    // hace falta abrir un PR). Solo se pide a mano si esta versión no tiene ninguno: pasa cuando el
+    // último commit lo empujó la nube (las referencias visuales), que no dispara flujos.
+    const sha = shaDe(rama);
+    if (corridasDe(sha).some((c) => c.name === 'verify')) {
+      console.log(`Verify completo ya pedido en la nube para ${rama} (${sha.slice(0, 10)}).`);
+      return 0;
+    }
+    sh('gh', ['workflow', 'run', 'verify.yml', '--ref', rama]);
     console.log(`Verify completo corriendo en la nube para ${rama}.`);
     return 0;
   }

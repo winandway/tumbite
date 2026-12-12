@@ -74,13 +74,20 @@ describe('C-VERIFY-PARALELO: tandas completas', () => {
       expect(compuerta).toContain(paso);
   });
 
-  it('main y las dos verificaciones de ramas usan la misma compuerta', () => {
-    for (const f of ['verify.yml', 'vista-previa-rama.yml', 'pruebas-rama.yml']) {
+  it('main, las ramas y el sitio de pruebas compartido usan la misma compuerta', () => {
+    // C-VERIFY-EN-LA-NUBE (12 dic 2026): «verify» corre con el empuje de toda rama de trabajo, así que la
+    // vista previa ya no repite la compuerta (eran 13 máquinas más por empuje haciendo lo mismo).
+    for (const f of ['verify.yml', 'pruebas-rama.yml']) {
       const y = leer(`.github/workflows/${f}`);
       expect(y).toContain('uses: ./.github/workflows/compuerta.yml');
-      // Ninguna vuelve a correr las pruebas en serie en una sola máquina.
-      expect(y).not.toMatch(/run: npm run test\b/);
     }
+    for (const f of ['verify.yml', 'vista-previa-rama.yml', 'pruebas-rama.yml'])
+      // Ninguna vuelve a correr las pruebas en serie en una sola máquina.
+      expect(leer(`.github/workflows/${f}`)).not.toMatch(/run: npm run test\b/);
+    // Toda rama que abre vista previa («fase-*») tiene su verify completo con el mismo empuje.
+    expect(leer('.github/workflows/verify.yml')).toMatch(
+      /push:\n\s+branches: \[main, 'fase-\*', 'claude\/\*\*'\]/,
+    );
     // En el sitio de pruebas COMPARTIDO no se publica nada que no pasó la compuerta.
     expect(leer('.github/workflows/pruebas-rama.yml')).toMatch(/pruebas:\n\s+needs: compuerta/);
   });
