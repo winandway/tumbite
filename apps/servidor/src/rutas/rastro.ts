@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
+import { devolverAGanancias, dineroDeConductor, traspasosASaldo } from '../dineroConductor';
 import { z } from 'zod';
 import type { Env } from '../env';
-import { ErrorDatos } from '../validar';
+import { ErrorDatos, leerCuerpo } from '../validar';
 import { HITOS_DESDE_APP } from '@tumbite/compartido';
 import {
   anotarHito,
@@ -84,6 +85,31 @@ async function actividad(db: D1Database, id: string, rol: 'repartidor' | 'client
 rastroRutas.get('/admin/repartidores/:id/actividad', async (c) => {
   exigir(c, 'admin');
   return c.json({ actividad: await actividad(base(c), c.req.param('id'), 'repartidor') });
+});
+// C-PROMO-PASADA-A-SALDO: en la ficha del conductor, cuánto se le debe en efectivo y cuánto pasó a su saldo.
+rastroRutas.get('/admin/repartidores/:id/dinero', async (c) => {
+  exigir(c, 'admin');
+  const id = c.req.param('id');
+  return c.json({
+    dinero: await dineroDeConductor(base(c), id),
+    traspasos: await traspasosASaldo(base(c), id),
+  });
+});
+// C-DEVOLVER-A-GANANCIAS: la excepción a mano; un traspaso a saldo vuelve a sus ganancias, una vez.
+rastroRutas.post('/admin/conductores-ciudad/:id/devolver-a-ganancias', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ cargaId: z.string().min(1).max(80), motivo: z.string().trim().min(10).max(300) }),
+  );
+  return c.json(
+    await devolverAGanancias(base(c), {
+      conductorId: c.req.param('id'),
+      cargaId: d.cargaId,
+      motivo: d.motivo,
+      autorId: u.id,
+    }),
+  );
 });
 rastroRutas.get('/admin/clientes/:id/actividad', async (c) => {
   exigir(c, 'admin');

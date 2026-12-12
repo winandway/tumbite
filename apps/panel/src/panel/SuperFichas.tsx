@@ -30,6 +30,7 @@ import { MenuTresPuntos } from './MenuTresPuntos';
 import { UnirCuentas } from './UnirCuentas';
 import { ClientesNuevos } from './ClientesNuevos';
 import { NuevoHoy } from './NuevoHoy';
+import { DineroConductorFicha } from './DineroConductor';
 import { CabeceraCliente, HistorialDinero } from './HistorialDinero';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
@@ -1852,6 +1853,8 @@ export function SuperRepartidor({
       {/* C-HISTORIAL-COMUNICACIONES: todo lo que se le envió y lo que se conversó con él. */}
       <MensajesCuenta ruta={`/datos/admin/repartidores/${id}/mensajes`} idioma={idioma} />
       {/* C-HISTORIAL-DINERO: cada viaje con su pago, comisión y lo que recibió; recargas y regalos. */}
+      {/* C-PROMO-PASADA-A-SALDO: cuánto se le debe en efectivo y cuánto ya pasó a su saldo. */}
+      <DineroConductorFicha id={id} idioma={idioma} nombre={r.nombre} />
       <HistorialDinero persona={id} idioma={idioma} />
       <div className="tarjeta-form">
         <h2>{t.historial}</h2>
