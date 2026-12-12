@@ -11644,3 +11644,17 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/trabadasAuto.test.ts`. Rojo comprobado el 11 dic: quitando la espera de 24 horas y haciendo que el contador cuente a todos, fallan «manda la plantilla una sola vez» y «a las 24 horas, sin tercer aviso». En el panel, «Ajustes del automático» → «Comprobar ahora» dice cuántos salen por WhatsApp, cuántos por la app y cuántos van a una persona (solo lee).
 - **Qué NO tocar:** no volver a contar todos los casos en el menú; no quitar el índice único de un caso abierto por conductor; no avisar a quien pidió baja ni a cuentas internas; no subir `MAX_AVISOS_TRABADA` sin orden de Richard; no meter un modelo de IA ni SMS aquí; el botón manual de WhatsApp se queda como respaldo.
 - **Pendiente fuera del código:** las seis plantillas nuevas hay que mandarlas a aprobación de Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo <nombre>`). Mientras tanto el aviso sale por «te falta» o por la app.
+
+## C-FUENTES-UNA-VEZ · Las fuentes de las apps web viajan una sola vez (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web
+
+- **Qué pasaba:** las tres apps web (cliente en /app, Driver en /driver, Merchant en /restaurant) traían cada una su copia de las mismas fuentes e íconos de Expo: 64 archivos y 4,3 MB repetidos, con el paquete a 111,8 MB de un tope de 112 que no se sube.
+- **Qué se hizo:** `scripts/una-sola-vez.mjs`, dentro de `scripts/empaquetar.sh`, quita de Driver y Merchant todo archivo de `assets/` con los MISMOS bytes en la misma ruta de /app y cambia sus referencias a `/app/assets/…`. Un archivo con otros bytes, o que solo tiene una app, no se toca.
+- **Cómo comprobar:** `npx vitest run scripts/verify/unaSolaVez.test.mjs` (vista en rojo sin el guion). En el paquete real, ninguna referencia de /driver ni /restaurant queda sin su archivo.
+- **Qué NO tocar:** no quitar el paso del empaquetado ni compararlo por nombre en vez de por bytes.
+
+## C-TROZOS-UNA-VEZ · El pie y la barra de Docs viajan una vez; el servidor arma la página idéntica (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web y servidor
+
+- **Qué pasaba:** cada una de las 759 páginas prearmadas traía su copia del pie y de la barra de Docs: 13 MB de lo mismo, con las páginas a 29,3 MB de su tope de 30.
+- **Qué se hizo:** `scripts/trozos-una-vez.mjs` (en el empaquetado, antes de revisar el paquete) deja cada bloque repetido una vez en `_paginas/_trozos/<nombre con su huella>.html` y una marca en la página, con la guía activa y las secciones abiertas como posiciones. Antes de tocar una página la arma de nuevo y la compara con la original: si no sale idéntica, no la toca. `apps/servidor/src/trozosPagina.ts` pone los bloques al entregar la página (guardados en memoria por su huella); sin su bloque responde 503, nunca una página a medias. `/_trozos/…` no se sirve como página. Peso: paquete de 111,8 a 94,6 MB, páginas de 29,3 a 16,4 MB.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/trozosPagina.test.ts` compara cada página servida con la misma sin dieta, byte por byte (vista en rojo sin el servidor). Con el paquete real del 12 dic, las 759 páginas salieron idénticas.
+- **Qué NO tocar:** no servir la página sin armar, no quitar la comparación del guion, no cambiar el formato de la marca en un solo lado (guion y servidor van juntos).
