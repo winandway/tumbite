@@ -43,7 +43,7 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
     );
     expect(await screen.findByText('Desconexiones de las últimas 72 horas (2)')).toBeTruthy();
     expect(screen.getAllByTestId('historial-desconexion')).toHaveLength(3);
-    expect(screen.getAllByText('Sin ubicación por más de 10 minutos')).toHaveLength(2);
+    expect(screen.getAllByText('Sin recibir su ubicación')).toHaveLength(2);
     expect(screen.getByText('Aviso «¿Sigues conectado?»')).toBeTruthy();
     expect(screen.getByText('Se desconectó por su cuenta')).toBeTruthy();
     expect(screen.getAllByText('App: android 0.1.96')).toHaveLength(3);
@@ -52,7 +52,7 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
 
     render(<HistorialDesconexiones ruta="/datos/agent/team/disconnections" idioma="en" />);
     expect(await screen.findByText('Disconnections in the last 72 hours (2)')).toBeTruthy();
-    expect(screen.getAllByText('No location for more than 10 minutes')).toHaveLength(2);
+    expect(screen.getAllByText('Location not received')).toHaveLength(2);
     expect(rutas[1]).toContain('/datos/agent/team/disconnections');
   });
 });

@@ -101,3 +101,59 @@ export async function leerHistorialConexion(
     .all<FilaHistorial>();
   return results;
 }
+
+/**
+ * C-SENAL-NO-DESCONECTA (12 dic 2026): ninguna desconexión silenciosa. Si lo ÚLTIMO que le pasó a
+ * este conductor fue que lo desconectó el sistema (no él), Driver lo dice grande, con el motivo real
+ * y el botón para volver. Solo se lee con el conductor desconectado, por el índice del conductor.
+ */
+export const HORAS_MOTIVO_A_LA_VISTA = 12;
+export const MOTIVOS_AJENOS = ['sin_senal', 'ofertas_sin_respuesta'] as const;
+export type MotivoAjeno = (typeof MOTIVOS_AJENOS)[number];
+
+export async function desconexionAjena(
+  db: D1Database,
+  conductorId: string,
+): Promise<{ motivo: MotivoAjeno; en: string } | null> {
+  const f = await db
+    .prepare(
+      `SELECT motivo, en, en >= datetime('now', '-${HORAS_MOTIVO_A_LA_VISTA} hours') AS reciente
+         FROM historial_conexion WHERE conductor_id = ?1 AND evento = 'desconectado'
+        ORDER BY en DESC, id DESC LIMIT 1`,
+    )
+    .bind(conductorId)
+    .first<{ motivo: string; en: string; reciente: number }>();
+  if (!f || Number(f.reciente) !== 1) return null;
+  return (MOTIVOS_AJENOS as readonly string[]).includes(f.motivo)
+    ? { motivo: f.motivo as MotivoAjeno, en: `${f.en.replace(' ', 'T')}Z` }
+    : null;
+}
+
+/**
+ * El contador del canario (/datos/salud): desconexiones NO voluntarias de las últimas 24 horas, para
+ * ver si bajan. Solo conteos (nada de personas). Una lectura por el índice de la hora.
+ */
+export async function contadorDesconexiones(db: D1Database) {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(SUM(evento = 'desconectado' AND motivo = 'sin_senal'), 0) AS sinSenal,
+              COALESCE(SUM(evento = 'desconectado' AND motivo = 'ofertas_sin_respuesta'), 0) AS ofertas,
+              COALESCE(SUM(evento = 'desconectado' AND motivo = 'sin_motivo'), 0) AS sinMotivo,
+              COALESCE(SUM(evento = 'aviso_senal'), 0) AS avisosSenal,
+              COALESCE(SUM(evento = 'desconectado' AND motivo = 'conductor'), 0) AS voluntarias
+         FROM historial_conexion
+        WHERE en >= datetime('now', '-1 day')`,
+    )
+    .first<Record<'sinSenal' | 'ofertas' | 'sinMotivo' | 'avisosSenal' | 'voluntarias', number>>();
+  const sinSenal = Number(f?.sinSenal ?? 0);
+  const ofertas = Number(f?.ofertas ?? 0);
+  const sinMotivo = Number(f?.sinMotivo ?? 0);
+  return {
+    noVoluntarias24h: sinSenal + ofertas + sinMotivo,
+    sinSenal24h: sinSenal,
+    ofertasSinRespuesta24h: ofertas,
+    sinMotivo24h: sinMotivo,
+    avisosSenal24h: Number(f?.avisosSenal ?? 0),
+    voluntarias24h: Number(f?.voluntarias ?? 0),
+  };
+}

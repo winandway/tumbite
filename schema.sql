@@ -7512,6 +7512,8 @@ CREATE TABLE IF NOT EXISTS historial_conexion (
 );
 CREATE INDEX IF NOT EXISTS historial_conexion_conductor ON historial_conexion(conductor_id, en);
 CREATE INDEX IF NOT EXISTS historial_conexion_zona ON historial_conexion(zona_id, en);
+-- C-SENAL-NO-DESCONECTA (12 dic 2026): el contador de desconexiones del canario lee las últimas 24 horas.
+CREATE INDEX IF NOT EXISTS historial_conexion_en ON historial_conexion(en);
 -- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
 -- bloque solo lleva tablas e índices.
 

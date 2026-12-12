@@ -5,7 +5,7 @@ import { mundo } from './pruebas/ayuda';
 import {
   MINUTOS_AVISO_SIN_SENAL,
   MINUTOS_CONECTADO_SIN_UBICACION,
-  MINUTOS_PARA_RESPONDER,
+  MINUTOS_GRACIA_SIN_SENAL,
   desconectarSinUbicacion,
 } from './conectadosReales';
 
@@ -108,7 +108,7 @@ describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado
     });
   });
 
-  it('si no responde, se desconecta con motivo, origen y versión de la app en el historial', async () => {
+  it('tras las horas de gracia sin ninguna ubicación, se desconecta con motivo, origen y versión de la app en el historial', async () => {
     const m = mundo();
     const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
     await m.DB.prepare(
@@ -117,7 +117,7 @@ describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado
       .bind(id)
       .run();
     await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
-    await avisoHace(m, id, MINUTOS_PARA_RESPONDER + 1);
+    await avisoHace(m, id, MINUTOS_GRACIA_SIN_SENAL - MINUTOS_AVISO_SIN_SENAL + 1);
 
     const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
     expect(r.desconectados).toBe(1);
@@ -144,15 +144,16 @@ describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado
       .bind(id)
       .first<{ titulo_es: string; cuerpo_es: string }>();
     expect(aviso?.titulo_es).toBe('Te desconectamos');
+    expect(aviso?.cuerpo_es).toMatch(/2 horas/);
     expect(aviso?.cuerpo_es).toMatch(/Abre Divoox Driver y conéctate/);
     expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).desconectados).toBe(0);
   });
 
-  it('si responde (llega una ubicación después del aviso), no se le desconecta', async () => {
+  it('si vuelve la señal (llega una ubicación después del aviso), sigue conectado sin tocar nada', async () => {
     const m = mundo();
     const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
     await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
-    await avisoHace(m, id, MINUTOS_PARA_RESPONDER + 1);
+    await avisoHace(m, id, MINUTOS_GRACIA_SIN_SENAL + 1);
     await m.DB.prepare(
       "UPDATE repartidores SET ubicacion_en = datetime('now') WHERE usuario_id = ?",
     )
@@ -160,6 +161,72 @@ describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado
       .run();
     expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).desconectados).toBe(0);
     expect(await conectado(m, id)).toBe(1);
+  });
+});
+
+/**
+ * C-SENAL-NO-DESCONECTA (12 dic 2026, emergencia de Venezuela) — todos los países. Perder la señal un
+ * rato no desconecta: con la regla vieja (aviso a los 10 minutos y desconexión 10 minutos después)
+ * el reloj desconectaba unas 100 veces al día a 64 conductores. Rojo comprobado con esa regla.
+ */
+describe('C-SENAL-NO-DESCONECTA: perder la señal un rato no desconecta', () => {
+  it('avisado y 30, 60 y 110 minutos sin señal: SIGUE conectado y nadie lo desconecta', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
+    expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).avisados).toBe(1);
+    for (const minutos of [30, 60, 110]) {
+      await avisoHace(m, id, minutos - MINUTOS_AVISO_SIN_SENAL);
+      const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+      expect(r).toEqual({ avisados: 0, desconectados: 0 });
+      expect(await conectado(m, id)).toBe(1);
+    }
+    expect((await historial(m, id)).map((h) => h.evento)).toEqual(['aviso_senal']);
+  });
+
+  it('el aviso ya no amenaza con desconectar: dice que sigue conectado y que no le llegan viajes', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
+    await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    const aviso = await m.DB.prepare(
+      "SELECT cuerpo_es, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'sigues_conectado'",
+    )
+      .bind(id)
+      .first<{ cuerpo_es: string; cuerpo_en: string }>();
+    expect(aviso?.cuerpo_es).toMatch(/Sigues conectado/);
+    expect(aviso?.cuerpo_es).not.toMatch(/desconectaremos/);
+    expect(aviso?.cuerpo_en).toMatch(/still online/i);
+  });
+
+  it('sin señal sigue sin recibir ofertas (la regla de conectado real no cambia) y la gracia es amplia', () => {
+    expect(MINUTOS_CONECTADO_SIN_UBICACION).toBe(5);
+    expect(MINUTOS_GRACIA_SIN_SENAL).toBeGreaterThanOrEqual(120);
+  });
+
+  it('con un trabajo en curso nunca se le desconecta por señal, pasen las horas que pasen', async () => {
+    const m = mundo();
+    const ocupado = await conductor(m, MINUTOS_GRACIA_SIN_SENAL + 60);
+    await m.DB.prepare(
+      "INSERT INTO conductor_ocupacion (conductor_id, tipo, pedidos) VALUES (?, 'comida', 1)",
+    )
+      .bind(ocupado)
+      .run();
+    expect(await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).toEqual({
+      avisados: 0,
+      desconectados: 0,
+    });
+    expect(await conectado(m, ocupado)).toBe(1);
+  });
+
+  it('quien cerró la app y se fue (más de la gracia sin ubicación) sí queda desconectado, aunque nunca se le avisara', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_GRACIA_SIN_SENAL + 5);
+    const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    expect(r.desconectados).toBe(1);
+    expect(await conectado(m, id)).toBe(0);
+    expect((await historial(m, id)).at(-1)).toMatchObject({
+      evento: 'desconectado',
+      motivo: 'sin_senal',
+    });
   });
 });
 
