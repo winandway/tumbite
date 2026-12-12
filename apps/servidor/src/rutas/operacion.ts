@@ -223,9 +223,11 @@ import {
   liquidarPendientes,
   sentenciaLiquidacion,
 } from '../liquidaciones';
-import { enviarCorreo } from '../correo';
+import { enviarCorreo, enviarCorreosAplazados } from '../correo';
+import { cuentasCorreoDia, LOTE_APLAZADOS } from '../correoCupo';
 import { conciliarAyer, depurarFotos } from '../conciliacion';
-import { crearTicket } from './tickets';
+import { camilaTicketsAtrasados, crearTicket } from './tickets';
+import { PRESUPUESTO_TICKETS_CAMILA } from '../camila/ticketsCamila';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
@@ -1544,6 +1546,15 @@ operacion.put('/repartidor/modo-pago', async (c) => {
     .bind(modo, u.id)
     .run();
   return c.json({ modo });
+});
+
+/** C-CORREO-CUPO: quién gasta el cupo de correo del día (por tipo), lo aplazado y lo omitido. */
+operacion.get('/admin/correo/cuentas', async (c) => {
+  exigir(c, 'admin');
+  const dia = c.req.query('dia');
+  return c.json(
+    await cuentasCorreoDia(base(c), dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : undefined),
+  );
 });
 
 operacion.get('/admin/ganar-por-tiempo', async (c) => {
@@ -3916,6 +3927,29 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
     correr: (env, db) => cerrarCasosSinNoticias(env, db),
   },
+  // C-CORREO-CUPO: los correos aplazados por el cupo salen cuando el día va por debajo de la mitad.
+  {
+    nombre: 'correos_aplazados',
+    critica: false,
+    cada: 'hora',
+    // Por correo: sacarlo de la fila, contarlo (dos filas) y su historial; más la limpieza.
+    escriturasEsperadas: LOTE_APLAZADOS * 4 + 4,
+    correr: async (env, db) => {
+      await enviarCorreosAplazados(env, db);
+    },
+  },
+  // C-CAMILA-TICKETS: los tickets abiertos que nadie contestó (de los últimos 30 días) pasan por
+  // Camila: lo frecuente lo responde con el enlace de su app, lo demás queda al equipo con prioridad.
+  // De a 20 por media hora (dos escrituras cada uno y un correo si responde).
+  {
+    nombre: 'camila_tickets_atrasados',
+    critica: false,
+    cada: 'media_hora',
+    escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
+    correr: async (env, db) => {
+      await camilaTicketsAtrasados(env, db);
+    },
+  },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
   {
     nombre: 'bienvenidas_pendientes',
@@ -3983,6 +4017,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 60,
     correr: async (env, db) => {
       await activacionesPedidas(env, db);
+    },
+  },
+  // C-PANICO-SIN-COPIA: Valencia y Maracay reciben conductores, sin número de pánico copiado (una vez).
+  // Hecha, una lectura por la llave.
+  {
+    nombre: 'valencia_maracay_al_dia',
+    critica: false,
+    escriturasEsperadas: 10,
+    correr: async (_env, db) => {
+      const { repararValenciaMaracay } = await import('../reparacionValenciaMaracay');
+      await repararValenciaMaracay(db);
     },
   },
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de

@@ -38,7 +38,7 @@ describe('la bandeja de Soporte se entiende sola (C-TICKET-CUENTA, C-TICKET-ESPE
     usarModeloCamila(null);
   });
 
-  it('sin cuenta dice «todavía no tiene»; si se registra después, el ticket lo muestra solo y sigue abierto', async () => {
+  it('sin cuenta dice «todavía no tiene»; si se registra después, el ticket lo muestra solo y nunca se cierra solo', async () => {
     silencio();
     const m = mundo(ENV);
     expect((await anotarse(m, 'ana@ejemplo.com')).estado).toBe(201);
@@ -73,7 +73,9 @@ describe('la bandeja de Soporte se entiende sola (C-TICKET-CUENTA, C-TICKET-ESPE
       ficha: `/customers/${r.datos.usuario.id}`,
       saldo: { moneda: 'USD' },
     });
-    expect(despues.datos.ticket.estado).toBe('abierto');
+    // C-CAMILA-TICKETS (11 dic 2026): Camila contesta la lista de espera («respondido»); cerrarlo
+    // sigue siendo decisión de Soporte.
+    expect(despues.datos.ticket.estado).toBe('respondido');
     expect(
       (await m.llamar('GET', '/datos/admin/tickets', undefined, admin.token)).datos.tickets[0]
         .tieneCuenta,
@@ -122,7 +124,8 @@ describe('la bandeja de Soporte se entiende sola (C-TICKET-CUENTA, C-TICKET-ESPE
     expect(espera.datos.tickets.map((x: { tipo: string }) => x.tipo)).toEqual(['espera_comensal']);
     const ayuda = await m.llamar('GET', '/datos/admin/tickets?grupo=ayuda', undefined, admin.token);
     expect(ayuda.datos.tickets.map((x: { id: string }) => x.id)).toEqual(['t-ayuda']);
-    expect(ayuda.datos.abiertosPorGrupo).toEqual({ espera: 1, ayuda: 1 });
+    // La anotación ya la contestó Camila (C-CAMILA-TICKETS): queda abierto solo el de ayuda.
+    expect(ayuda.datos.abiertosPorGrupo).toEqual({ espera: 0, ayuda: 1 });
     const uno = await m.llamar(
       'GET',
       `/datos/admin/tickets/${espera.datos.tickets[0].id}`,
@@ -183,7 +186,8 @@ describe('«Mejorar redacción» (C-MEJORAR-REDACCION)', () => {
     )
       .bind(id)
       .first<{ n: number }>();
-    expect(mensajes?.n).toBe(1);
+    // El de la persona y la respuesta de Camila a la lista de espera (C-CAMILA-TICKETS): nada más.
+    expect(mensajes?.n).toBe(2);
     const gasto = await m.DB.prepare('SELECT llamadas FROM camila_gasto').first<{
       llamadas: number;
     }>();

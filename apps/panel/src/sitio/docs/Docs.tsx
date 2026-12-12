@@ -86,7 +86,11 @@ function irA(a: string) {
  * El ícono propio de cada guía (Docs más amigable, 29 oct 2026). C-DOCS-PAGINA-LIVIANA: referencia
  * el símbolo dibujado una sola vez en la página (SimbolosIconosGuia), en vez de repetir el dibujo.
  */
-function IconoGuia({ id, tamano }: { id: string; tamano: number }) {
+/**
+ * C-DOCS-BARRA-SIN-MEDIDAS: sin `tamano` (la barra lateral, que se repite en cada página prearmada)
+ * el tamaño lo pone el estilo una sola vez, no cada ícono en su etiqueta.
+ */
+function IconoGuia({ id, tamano }: { id: string; tamano?: number }) {
   return (
     <svg width={tamano} height={tamano} aria-hidden="true" className="icono icono-guia">
       <use href={`#ig-${nombreIconoGuia(id)}`} />
@@ -480,7 +484,7 @@ export function Docs({
                         a={`/docs/${s.id}/${g.id}`}
                         className={g.id === guia?.id && s.id === seccion?.id ? 'activo' : undefined}
                       >
-                        <IconoGuia id={g.id} tamano={15} />
+                        <IconoGuia id={g.id} />
                         <span>{g.titulo}</span>
                       </Enlace>
                     </li>

@@ -565,6 +565,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM lista_espera WHERE correo = ?').bind(u.correo),
     // C-BORRADO-ESQUEMA: su correo en la lista de correos que rebotaron.
     db.prepare('DELETE FROM correos_rebotados WHERE correo = ?').bind(u.correo),
+    // C-CORREO-CUPO: los correos suyos que esperaban para salir mañana.
+    db.prepare('DELETE FROM correos_aplazados WHERE para = ?').bind(u.correo.trim().toLowerCase()),
     // Verificación de identidad y datos del vehículo, licencia y seguro: se borran con la cuenta.
     db.prepare('DELETE FROM kyc WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM kyc_piezas WHERE usuario_id = ?').bind(u.id),

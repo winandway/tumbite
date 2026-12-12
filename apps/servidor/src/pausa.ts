@@ -105,12 +105,16 @@ async function avisar(env: Env, db: D1Database, r: Fila, que: 'pausa' | 'vuelta'
     para: r.correo,
     asunto: aviso.titulo,
     texto: aviso.cuerpo,
+    // C-CORREO-CUPO: el dueño ya recibe el aviso en la app; el correo solo sirve en el momento.
+    prioridad: 'momento',
   }).catch((e: unknown) => console.error('pausa sin señal: correo al dueño', r.id, e));
   for (const para of await correosEquipo(env, 'pedidos'))
     await enviarCorreo(env, {
       de: 'avisos',
       para,
       asunto: `Tienda sin señal: ${r.nombre}`,
+      // C-CORREO-CUPO: solo sirve en el momento; con el cupo alto se omite (queda contado).
+      prioridad: 'momento',
       texto: `${r.nombre} está abierta pero su app o su panel no responden hace un rato. Los clientes no pueden pedirle hasta que vuelva.`,
     }).catch((e: unknown) => console.error('pausa sin señal: correo al equipo', r.id, e));
 }

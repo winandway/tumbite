@@ -205,6 +205,9 @@ export async function crearCuentaCobro(
     de: 'avisos',
     para: p.correo,
     asunto: en ? 'Your Divoox payout account was changed' : 'Cambió tu cuenta de cobro en Divoox',
+    // C-CORREO-CUPO: aviso de seguridad del dinero, indispensable.
+    prioridad: 'indispensable',
+    tipo: 'cuenta de cobro cambiada',
     texto: en
       ? `Hi ${p.nombre},\n\nA new account for receiving customer transfers was added to your Divoox driver profile: ${p.tipo} ${p.banco} ${enmascarar(p.identificador)} (${p.titular}). ${cuando}\n\nIf it wasn’t you, reply to this email right now.`
       : `Hola, ${p.nombre}.\n\nSe agregó una cuenta nueva para recibir las transferencias de los clientes en tu perfil de repartidor de Divoox: ${p.tipo} ${p.banco} ${enmascarar(p.identificador)} (${p.titular}). ${cuando}\n\nSi no fuiste tú, responde este correo ahora mismo.`,

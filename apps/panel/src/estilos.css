@@ -2127,6 +2127,9 @@ button {
   line-height: 1.35;
 }
 .docs-barra li a .icono-guia {
+  /* C-DOCS-BARRA-SIN-MEDIDAS: el tamaño va aquí, no en cada ícono de la barra. */
+  width: 15px;
+  height: 15px;
   flex: none;
   margin-top: 1px;
   color: #666b73;

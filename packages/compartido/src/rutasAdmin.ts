@@ -316,6 +316,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/quejas-config': 'tickets.configurar',
   'GET /admin/lista-espera': 'restaurantes.ver',
   'GET /admin/errores': 'config.ver',
+  // C-CORREO-CUPO: quién gasta el cupo de correo del día, por tipo (sin direcciones).
+  'GET /admin/correo/cuentas': 'config.ver',
   'GET /admin/seguridad': 'auditoria.ver',
   'GET /admin/solicitudes-franquicia': 'config.ver',
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona son de toda la empresa (como las de franquicia).
@@ -1033,6 +1035,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/quejas-config': CONFIG,
   'GET /admin/lista-espera': CONSULTA,
   'GET /admin/errores': CENTRAL,
+  'GET /admin/correo/cuentas': CENTRAL,
   'GET /admin/seguridad': AUDITORIA,
   'GET /admin/solicitudes-franquicia': CENTRAL,
   'GET /admin/postulaciones-gerente': CENTRAL,

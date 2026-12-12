@@ -98,6 +98,9 @@ segundoFactor.post('/equipo-interno/segundo-factor/pedir', limiteIntentos(5, 60_
     para: u.correo,
     idioma: u.idioma === 'es' ? 'es' : 'en',
     asunto: en ? `Your Divoox team code: ${codigo}` : `Tu código del equipo de Divoox: ${codigo}`,
+    // C-CORREO-CUPO: el segundo factor es indispensable.
+    prioridad: 'indispensable',
+    tipo: 'segundo factor',
     texto: en
       ? `Hi ${u.nombre.split(' ')[0] ?? ''},\n\nYour code to confirm it’s you in the Divoox team panel is ${codigo}. It works once and expires in ${CONFIG_PERMISOS.minutosCodigoSegundoFactor} minutes.\n\nIf you didn’t ask for it, tell the team right away.`
       : `Hola, ${u.nombre.split(' ')[0] ?? ''}.\n\nTu código para confirmar que eres tú en el panel del equipo de Divoox es ${codigo}. Sirve una vez y vence en ${CONFIG_PERMISOS.minutosCodigoSegundoFactor} minutos.\n\nSi no lo pediste, avísale al equipo enseguida.`,

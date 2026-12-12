@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
+
+- **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.
+- **Causa real:** las guías nuevas sumaron páginas, y cada una de las 759 páginas repite la barra lateral con unos 80 íconos. Cada ícono llevaba escrito `width="15" height="15"`.
+- **Qué se hizo:** `IconoGuia` (`apps/panel/src/sitio/docs/Docs.tsx`) acepta el tamaño como opcional. La barra lo omite y el tamaño va una sola vez en `estilos.css` (`.docs-barra li a .icono-guia`). Se ve igual. Las páginas bajaron a 29,3 MB y el paquete pasa.
+- **Prueba (vista en rojo):** `docsLiviana.test.tsx`, «los íconos de la barra no repiten su ancho y alto».
+- **Cómo se comprueba:** `npm run build && bash scripts/empaquetar.sh pruebas` termina con «Paquete de pruebas revisado».
+- **Qué NO tocar:** no subir los topes. Ojo: el margen de las páginas es de 0,7 MB. La siguiente tanda grande de guías necesita otra dieta: el resto de la barra todavía repite textos y enlaces en cada página.
+
 ## C-PUBLICAR-SHA-COMPLETO · la publicación compara con el commit completo de producción (11 dic 2026) — todos los países · flujo «publicar»
 
 - **Qué se rompió:** el sexto tren (bd9412e) pasó su verificación en main y «publicar» no lo subió: «producción (d8b6faf) ya trae lo mismo o algo más nuevo». Producción se quedó en la versión anterior.
@@ -541,7 +550,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Causa real:** ningún camino que deja conductores reales en una zona (encenderla, abrir un servicio en la ciudad, aprobar el vehículo, cambiar de ciudad, que el conductor elija su ciudad, que la ciudad se abra sola) miraba si la zona tenía responsable.
 - **Criterio:** se frena la CONFIGURACIÓN, nunca a un conductor.
   - Encender una zona (Zonas: `PATCH` y `PUT /datos/admin/zonas`; Países y servicios: `POST /datos/admin/viajes/ciudades` y `POST /datos/admin/comida/ciudades`) o borrarle el teléfono, cuando ya tiene conductores reales y quedaría sin responsable, responde 409 con «Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.» en la casilla `responsableTelefono` (`exigirResponsableAlActivar`). Con el teléfono en el mismo pedido, se enciende. Sin conductores reales todavía, se enciende y la respuesta trae `sinResponsablePanico: true`.
-  - Aprobar un vehículo (`decidirVehiculo`: el botón, el alta del equipo y C-VEHICULO-APRUEBA-SOLO), cambiar de ciudad (`PUT /datos/admin/conductores/:id/ciudad`), que la ciudad del conductor se vuelva real (`alSaberseLaCiudad`: registro, ubicación, elegirla, conectarse) y abrir una ciudad sola (`abrirZonasDeConductores`) nunca se frenan: `heredarResponsablesPanico` copia el responsable de la zona activa más cercana del mismo país con teléfono válido y lo marca en `zonas.responsable_heredado_de` (columna nueva en COLUMNAS). Nunca rompe a quien la llama.
+  - Aprobar un vehículo (`decidirVehiculo`: el botón, el alta del equipo y C-VEHICULO-APRUEBA-SOLO), cambiar de ciudad (`PUT /datos/admin/conductores/:id/ciudad`), que la ciudad del conductor se vuelva real (`alSaberseLaCiudad`: registro, ubicación, elegirla, conectarse) y abrir una ciudad sola (`abrirZonasDeConductores`) nunca se frenan: `heredarResponsablesPanico` copia el responsable de la zona activa más cercana del mismo país con teléfono válido y lo marca en `zonas.responsable_heredado_de` (columna nueva en COLUMNAS). Nunca rompe a quien la llama. **Reemplazado el 11 dic 2026 por C-PANICO-SIN-COPIA:** ya no copia ningún número; la zona sin responsable manda su pánico al equipo central.
 - **Panel:** `AvisoPanico.tsx` tiene los textos únicos (es/en). En Zonas cada zona sin responsable lo dice en rojo; al encenderla y recibir el 409, la casilla del celular de esa zona se enfoca y dice qué hacer; el responsable heredado se ve para confirmarlo (al guardar el propio deja de ser heredado). La ficha del conductor (`FichaKycSimple`, Verificaciones y su ficha) avisa ANTES de aprobarlo (`GET /datos/admin/conductores/:id/panico-zona`, solo lee). «Cambiar ciudad» lo dice en la confirmación (`sinResponsablePanico` de `ciudades-destino`) y, al terminar, si heredó. Abrir un servicio en una ciudad avisa si quedó sin responsable. Viajes lista las zonas con responsable copiado. Ayuda interna «?» al día (es/en); nada en Docs públicos.
 - **La salud no cambió:** sigue en rojo si de verdad hay una zona activa con conductores reales y nadie en el país para copiar (por ejemplo, el primer conductor de un país nuevo).
 - **Cómo se comprueba:** `npx vitest run apps/servidor/src/panicoAntesDeActivar.test.ts apps/panel/src/panel/PanicoAntesDeActivar.test.tsx` desde la raíz. Con el código viejo, 11 de las 12 pruebas salen en ROJO (la que queda verde es el componente nuevo del aviso).
@@ -8180,6 +8189,29 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Punto abierto que decide Richard:** el pie del sitio y las páginas por país y por ciudad (`/country/…`, `/city/…`) también nombran lugares; quitarlas cambia direcciones ya publicadas y el mapa del sitio.
 - **Decidido el 25 nov 2026 (orden de Richard):** la WEB PÚBLICA sí tiene páginas de ciudad y la página del país las enlaza (C-CIUDAD-ABIERTA-SIN-PRONTO). Esta regla sigue intacta para las APPS (las tres apps, el registro y la portada), y su prueba no cambia.
 
+## C-CORREO-CUPO y C-AVISOS-DICE-LA-CAUSA — el cupo diario de correo se cuida por prioridad y la salud dice por qué fallan los avisos (11 dic 2026, Gerencia por orden de Richard) — todos los países · servidor y panel
+
+- **Qué se rompía:** el 11 dic el día llegó a 853 de los 1000 correos del plan, sobre todo por las altas de conductores: 357 confirmaciones de correo, 76 «Ya puedes trabajar», 47 de identidad verificada, 39 de cuenta de cobro cambiada y 32 de documentos verificados. Con una promoción de 500 clientes en camino, el cupo se iba a acabar, y desde ahí no salía nada, tampoco el enlace para confirmar la cuenta. No había cuenta por tipo de correo, así que no se sabía quién gastaba el cupo. Aparte, la pieza «avisosCelular» de la salud se ponía roja sin decir el motivo, porque lo guardaba solo en la memoria de una instancia.
+- **Cupo real (documentación del servicio de correo de YaDominios Cloud):** 1000 al día en el plan Cosmos (el más alto). El contador vuelve a cero a las 00:00 UTC. Con «correos extra» autorizados en el panel del sitio, el excedente cuesta 1 US$ por cada 1000; sin eso, el envío se pausa hasta el día siguiente (responde 429 con `limite_alcanzado`). Autorizarlo es decisión de Richard.
+- **Qué se hizo:**
+  - `correo_cuentas` cuenta una fila por día y tipo (enviados, aplazados, omitidos), más la fila `_proveedor` con lo que dice el servicio (enviados del día y cupo). El tipo sale de `tipo` o del comienzo del asunto, sin nombres, números ni direcciones (`tipoDeCorreo`). Las cuentas se borran a los 60 días.
+  - Con el día sobre el 80 % (`CUPO_SOLO_INDISPENSABLES`), solo salen los `prioridad: 'indispensable'`: confirmar el correo, el código para recuperar, la contraseña cambiada, el segundo factor, el código de Camila, las respuestas de Camila, el ticket recibido y su respuesta, la cuenta de cobro cambiada, las emergencias y las alertas del canario.
+  - Los «normal» (el valor por defecto) van a `correos_aplazados` y salen solos con el reloj «correos_aplazados» (cada hora, de a 100, solo con el día bajo el 50 %). A los 3 días se dan por vencidos y quedan contados.
+  - Los «momento» (tienda sin señal, cuentas trabadas, tope de Google) se omiten y quedan contados.
+  - Un 429 del servicio hace lo mismo con lo no indispensable. Lo indispensable queda como fallo del sistema (canario en rojo).
+  - La salud pública muestra solo los totales del día (`correo.hoy`). El detalle por tipo es del equipo: `GET /datos/admin/correo/cuentas` (permiso config.ver).
+  - El historial de la persona dice «Sale mañana (cupo del día)» o «No salió (cupo del día)».
+  - El borrado de cuenta quita sus aplazados.
+  - `detalles.avisosCelular` de la salud dice el motivo del último fallo, sin la llave del teléfono, y de qué lado está el problema (credencial, llave de Expo, límite, red o proveedor).
+- **Cómo comprobar:** `apps/servidor/src/correoCupo.test.ts` (8 pruebas). Rojo comprobado:
+  - Sin la regla del 80 %, fallan 2.
+  - Sin la marca indispensable de la confirmación, falla 1.
+  - En producción: `/datos/salud` → `correo.hoy`; y en el panel, `GET /datos/admin/correo/cuentas`.
+- **Qué NO tocar:**
+  - No marcar como indispensable un correo informativo: eso vuelve a dejar sin cupo a la confirmación.
+  - Un correo nuevo que la persona necesita para entrar o proteger su cuenta lleva `prioridad: 'indispensable'` con su `tipo`, y se agrega a la lista de la prueba.
+  - Nunca se reintenta en bucle un 429: quema el cupo y no arregla nada.
+
 ## C-CORREO-HONESTO — el enlace de confirmación que no sale se dice como es (19 nov 2026) — todos los países
 
 - **Qué pasó:** el 19 nov (~01:10 UTC del 20) una cuenta nueva de cliente en producción no recibió la confirmación y «Mandar el enlace otra vez» decía «Te lo mandamos otra vez». **Causa real** (registros de Cloudflare Email Sending de divoox.com, consulta GraphQL `emailSendingAdaptive`, y «leer_correos» de YaDominios): Gmail respondió `550 5.1.1 The email account that you tried to reach does not exist` (la dirección no existe), Cloudflare bloqueó la dirección y el segundo envío volvió con `email.sending.error.email.recipient_suppressed` (502 `proveedor`). Otra cuenta de Gmail de las 01:16 UTC: 11 envíos, todos rebotados con 5.1.1. **No fue el cupo ni Gmail mandando a spam:** el mismo día una confirmación a un Gmail real llegó y se confirmó en 3 minutos; SPF, DKIM (selector cf-bounce) y DMARC de divoox.com están bien.
@@ -11020,6 +11052,20 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar.** Ver C-FOTOS-DEEPSEEK: las fotos, el catálogo y las capturas del chat también van a DeepSeek.
 - **`modeloGuard.ts`** es solo de modelos de imagen: el candado del modelo de texto es la lista cerrada `MODELOS_CAMILA`.
 
+## C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS · Camila contesta sola lo frecuente de los tickets, con el enlace de SU app y SU celular (11 dic 2026, orden urgente de Richard) — todos los países · servidor y panel
+
+- **Qué pasaba.** Había 29 tickets abiertos (todos de la lista de espera) y 25 casos de «Camila · Soporte». Richard contestaba a mano, uno por uno, «¿cómo hago para ser conductor?» con el enlace de Google Play. Con las campañas pagadas van a llegar miles. Los tickets no pasaban por Camila (solo «no recibí mi regalo» de un cliente).
+- **Qué se hizo.**
+  - `camila/ticketsCamila.ts`: cada ticket nuevo de ayuda o de lista de espera (en `crearTicket`) pasa por `camilaAtiendeTicket`. `decidirPorReglas` ve quién es (cuenta, formulario «soy» o el texto) y qué quiere. Lo frecuente (conductor, camión, comercio, cliente, lista de espera, no me llegan carreras, seguro, pedir viaje) lo responde con texto FIJO de `frecuentes.ts`; lo delicado va al equipo: seguridad y dinero urgentes; reclamo, ticket con pedido o viaje, cuenta trabada, pide persona y «no estoy segura», alta. La franquicia no pasa por Camila.
+  - La respuesta va dentro del correo de confirmación (un solo correo; la lista de espera conserva su bienvenida). El ticket queda «respondido» (el de comercio queda ABIERTO y con prioridad alta: el equipo lo llama), con `datos.camila` (`accion`, `tema`, `quien`, `por`, `mensajeId`); el panel la marca «Camila (respuesta automática)» con «Corregir esta respuesta», y el aviso al equipo lo dice.
+  - `camila/enlacesApps.ts`: Android = Google Play de cada app; iPhone = la app web (divoox.com/app, /driver, /driver/camion, /restaurant) porque ninguna está en el App Store; sin saber, las dos. El celular sale del navegador o la app (`celularDe`, guardado en `datos.celular` por /quejas y /contacto). Comprobados con 200 el 11 dic.
+  - Modelo: solo si las reglas no saben Y la persona dio su permiso de IA, DeepSeek Flash elige UNA categoría de una lista cerrada (`categoriaDelModelo`), dentro del tope diario. Nunca escribe la respuesta.
+  - Reloj: `camila_tickets_atrasados` (cada media hora, de a 20, solo los últimos 30 días, solo abiertos sin marca) con su correo «Nueva respuesta». Escribe condicionado a que no haya marca: dos vueltas no responden dos veces.
+  - `frecuentes.ts` suma los temas `camion`, `comercio` y `usar_app`, y más formas de «quiero ser conductor»; también los usa WhatsApp sin permiso de IA.
+  - Informe: `docs/PREGUNTAS-FRECUENTES-SOPORTE.md`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/camila/ticketsCamila.test.ts` (rojo comprobado el 11 dic sin la llamada en `crearTicket`: 4 pruebas; y sin la regla de dinero: 2). `ticketCuenta.test.ts` y `tono.test.ts` cambiaron a propósito: la lista de espera queda «respondido» (nunca «cerrado»: cerrar sigue siendo de Soporte), y los enlaces de instalar sí van dentro del texto.
+- **Qué NO tocar.** Camila no contesta dinero, seguridad, reclamos ni cuentas trabadas. El texto de la respuesta sale del código, nunca del modelo. Sin permiso de IA no sale nada al proveedor. Si una app entra al App Store, se cambia SOLO en `enlacesApps.ts` y su prueba. Ningún enlace nuevo sin comprobarlo con 200.
+
 ## C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
 
 - **Qué se rompió.** Con el regalo encendido en El Vigía, seis conductores nuevos se cargaron a mano el 10 dic segundos o minutos después de «Tu cuenta fue activada».
@@ -11300,3 +11346,26 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Commit ya verificado al llegar al destino:** 58 s (antes, otro verify completo de 16 a 37 min).
 - **Candado visual:** de 12 min 19 s a 8 min 43 s. **Peso del paquete:** el del octavo tren se vio en el minuto 4 del verify de la rama (antes, después de 45 min, al publicar).
 - **Tope de la nube.** La cuenta gratuita de GitHub da 20 máquinas a la vez (documentación «Actions limits»; Pro, 40) y un verify completo usa 18: dos o más a la vez se reparten las máquinas y tardan más (con cuatro a la vez, de 18 a 27 min cada uno). La espera pasa de la Mac a la nube, pero la Mac queda libre.
+
+## C-GRUPO-SOPORTE-ZONA (11 dic 2026, orden de Richard por Gerencia) — todos los países
+
+- Qué se pidió: el grupo de WhatsApp de soporte de Valencia (lo creó Oriana, Gerente de Operaciones) en la cuenta de cada persona de la zona, con su nombre propio, «Únete para recibir ayuda y novedades» y el botón «Unirme al grupo de WhatsApp», en español e inglés. Configurable por zona desde el panel, nunca escrito en el código, para repetirlo en Maracay, Guayana y El Vigía.
+- Qué se hizo: la tabla `zona_grupo_whatsapp` ganó `nombre` y `nombre_en` (en COLUMNAS). La ficha de la zona del superadmin tiene las dos casillas de nombre. `/datos/cuentas/grupo-zona` devuelve `grupoNombre` y `grupoNombreEn`. La pieza `textosDelGrupo` (packages/movil) arma la tarjeta: con nombre usa el nombre, la invitación y el botón; sin nombre sigue la bienvenida de siempre con la ciudad.
+- Lo que NO se toca: cuando el Gerente cambia el enlace desde «Datos para mi equipo», el nombre se queda (la sentencia guarda el nombre viejo si no llega uno). Nunca se publica el número de nadie: solo el enlace del grupo. El enlace se guarda sin lo que va después de «?».
+- Las apps ya instaladas muestran el grupo hoy con los textos de siempre («Grupo de tu zona»), porque el enlace sale del servidor; el nombre propio llega con la próxima versión de cada app.
+- Cómo comprobar: `apps/servidor/src/grupoZona.test.ts` y `packages/movil/src/GrupoZona.test.ts` (fallan sin el cambio: probado el 11 dic).
+
+## C-PANICO-SIN-COPIA · Ningún número de pánico sin permiso de su dueño; Valencia y Maracay reciben conductores (11 dic 2026, Richard por Gerencia) — todos los países · servidor (reparación: Venezuela)
+
+- **Qué se rompió.** Richard pidió el 11 dic dejar Valencia y Maracay sin teléfono de pánico, porque el número de una persona solo se pone con su permiso. Pero (1) las dos zonas tenían la marca `zona_exige_panico`, así que sin teléfono ningún conductor nuevo entraba: quedaban «esperando su ciudad». (2) A las 15:27 UTC, al abrirse sola la zona Guacara, `heredarResponsablesPanico` le copió a Valencia el celular de Ruben Mendoza, el Gerente de El Vigía, a unos 430 km y sin que él lo supiera: el pánico de Valencia le habría llegado a él y no al equipo.
+- **Causa real.** La red de seguridad de C-PANICO-ANTES-DE-ACTIVAR copiaba el número de la zona más cercana. No hacía falta: sin responsable, el pánico ya va al equipo central (C-PANICO-CENTRAL).
+- **Qué se hizo.** `heredarResponsablesPanico` ya no escribe nada (devuelve siempre `[]`; mismo nombre para quien la llama). `abrirZonasDeConductores` ya no la llama. Reparación única `reparacionValenciaMaracay.ts` (marca `reparacion:panico-valencia-maracay:v1`, tarea `valencia_maracay_al_dia` del reloj): borra en esas dos zonas SOLO el número copiado (`responsable_heredado_de` no vacío; uno puesto a mano no se toca), les quita `zona_exige_panico` y pide `espera_pedida:<zona>` para que los que esperaban pasen por tandas. Ni dinero ni regalos. La ayuda interna «?» (es/en) dice que el número nunca se copia.
+- **Cómo comprobar.** `npx vitest run src/valenciaMaracayAlDia.test.ts src/panicoAntesDeActivar.test.ts` (en `apps/servidor`; en rojo con el código anterior). En producción, solo lectura: `SELECT responsable_telefono, responsable_heredado_de FROM zonas WHERE id = 'VE-CAR-VALENCIA'` vacíos; sin claves `zona_exige_panico:VE-CAR-VALENCIA` ni `:VE-ARA-MARACAY`; la marca en `config`.
+- **Qué NO tocar.** No volver a copiar números entre zonas. La salud `panicoZonas` sigue en rojo mientras Valencia y Maracay no tengan su contacto: es sabido y aceptado por Richard. Guasipati todavía tiene copiado el de Yuswaldo (Gerente de Guayana), de antes: se confirma con él o se cambia en Zonas.
+
+## C-ZONA-DENTRO-DE-OTRA · Quien espera su ciudad no abre una zona dentro de otra (11 dic 2026) — todos los países · servidor
+
+- **Qué se rompió.** `abrirZonasDeConductores` (C-ZONA-SE-ABRE-SOLA) creaba una zona por cada nombre de ciudad con conductores sin zona. Un conductor que esperaba porque su ciudad no recibía conductores (C-ZONA-SIN-PANICO-SIN-CONDUCTORES) abría una zona con el nombre de su barrio dentro de la ciudad que lo frenaba (que no atiende a nadie: gana el polígono), o entraba por el nombre a esa misma ciudad, saltándose la regla. Y toda zona que se abría sola quedaba con Moto y Carro en «próximamente»: el disparador `zonas_catalogo_alta` ya había creado los servicios y `copiarPrecios` usaba `INSERT OR IGNORE`.
+- **Qué se hizo.** Antes de crear, `zonaQueYaAtiende` mira la cobertura del punto: si una zona abierta del mismo país ya lo atiende, no se crea otra; sus conductores entran a ella solo si esa zona recibe conductores. Lo mismo al entrar por el nombre. `copiarPrecios` pasa a «disponible» lo que la ciudad fuente tiene disponible (si la base lo rechaza, sigue con el resto).
+- **Cómo comprobar.** `npx vitest run src/valenciaMaracayAlDia.test.ts src/zonasAutomaticas.test.ts` (en rojo con el código anterior).
+- **Qué NO tocar.** No crear zonas por nombre sin mirar antes la cobertura. Guacara (abierta sola el 11 dic, fuera del polígono de Valencia) y Caja Seca, Nueva Bolivia y Agua Blanca (6 dic) siguen con Moto y Carro en «próximamente»: encenderlos es una decisión del equipo en Países y servicios, no de esta reparación.
