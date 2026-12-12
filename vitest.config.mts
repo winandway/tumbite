@@ -74,6 +74,11 @@ export default defineConfig({
           include: ['apps/panel/src/**/*.test.{ts,tsx}'],
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
+          // C-PRUEBAS-TIEMPO-NUBE (12 dic 2026): el mismo tope que el servidor. Las pantallas con muchas
+          // casillas (el tabulador, la ficha) pasaron de los 5 s por defecto en máquinas lentas de la
+          // nube y pasaban al repetir. El tope de tiempo no es una exigencia de calidad: lo que la
+          // prueba comprueba no cambia.
+          testTimeout: 20_000,
         },
       },
       {

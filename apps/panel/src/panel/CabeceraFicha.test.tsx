@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { CabeceraFicha, PildoraLuz, iniciales } from './CabeceraFicha';
 
 // C-FICHA-CABECERA: correo y teléfono completos con copiar; si llegan tapados, nunca se copia lo tapado.
@@ -39,6 +39,10 @@ describe('C-FICHA-CABECERA · la cabecera fija', () => {
     const r = render(<CabeceraFicha {...base} correo="valeria@ejemplo.com" telefono="" />);
     fireEvent.click(screen.getByRole('button', { name: 'Copiar el correo' }));
     await screen.findByRole('button', { name: 'Copiado' });
+    // C-PRUEBAS-SIN-CARRERA (12 dic 2026): el reloj de «Copiado» lo pone un efecto DESPUÉS de pintar.
+    // En una máquina cargada de la nube la prueba miraba antes de que el efecto corriera, no encontraba
+    // el reloj y fallaba en falso (4 corridas en 3 días, verde al repetir). Se espera al efecto.
+    await waitFor(() => expect(puestos.mock.calls.some((l) => l[1] === 1600)).toBe(true));
     const i = puestos.mock.calls.findIndex((l) => l[1] === 1600);
     const reloj = puestos.mock.results[i]?.value as number;
     r.unmount();

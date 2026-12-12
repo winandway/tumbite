@@ -91,7 +91,7 @@ describe('C-PAQUETE-EN-VERIFY: un paquete que no se puede publicar sale en rojo 
   it('la compuerta arma y revisa los dos paquetes con el mismo guion y las mismas variables que «publicar»', () => {
     const compuerta = leer('.github/workflows/compuerta.yml');
     const paquetes = compuerta.slice(
-      compuerta.indexOf('\n  paquetes:'),
+      compuerta.indexOf('\n  compilar:'),
       compuerta.indexOf('\n  secretos:'),
     );
     expect(paquetes).toContain('run: npm run build');
@@ -185,6 +185,28 @@ describe('C-VERIFY-UNA-SOLA-VEZ y C-VERIFY-SELECTIVO: el trabajo «previo»', ()
     const previo = leer('scripts/verify/previo.mjs');
     // Si GitHub no responde, corre todo.
     expect(previo).toMatch(/catch \(e\) \{[\s\S]{0,200}return \{ ya: false, ligero: false \};/);
+  });
+});
+
+describe('C-VERIFY-HISTORIA-LIGERA y vista previa selectiva', () => {
+  it('el candado visual baja la historia completa, pero sin el contenido de los archivos viejos', () => {
+    const visual = verify.slice(
+      verify.indexOf('\n  candado-visual:'),
+      verify.indexOf('\n  recorrido:'),
+    );
+    expect(visual).toContain("with: { fetch-depth: 0, filter: 'blob:none' }");
+    // En una rama, la regla del motivo mira lo que la rama trae frente a main.
+    expect(visual).toContain(
+      "github.ref == 'refs/heads/main' && github.event.before || 'origin/main'",
+    );
+  });
+
+  it('la vista previa no se abre para un cambio solo de documentos, y ante la duda sí', () => {
+    const vista = leer('.github/workflows/vista-previa-rama.yml');
+    expect(vista).toMatch(
+      /pruebas:\n\s+needs: previo\n\s+if: \$\{\{ vars\.VISTA_PREVIA_POR_RAMA == 'si' && needs\.previo\.outputs\.ligero != 'true' \}\}/,
+    );
+    expect(vista).toContain("SOLO_LIGERO: '1'");
   });
 });
 

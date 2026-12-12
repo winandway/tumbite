@@ -11248,7 +11248,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 - **Qué pasó.** El 12 dic el octavo tren (be1908859d) pasó su verify, llegó a main, main verificó en verde y `publicar` lo rechazó: el paquete pesaba 112,4 MB con tope de 112 y las páginas prearmadas 30,1 MB con tope de 30 (C-PAQUETE-TOPE, C-PAQUETE-DIETA). Producción se quedó sin publicar con main en verde.
 - **Causa real.** La revisión del paquete (`scripts/empaquetar.sh` → `scripts/verificar-paquete.mjs`) solo corría en `publicar` y en la vista previa de la rama, que el tren no exige. `verify` compilaba pero no armaba ningún paquete.
-- **Qué se hizo.** La compuerta (`.github/workflows/compuerta.yml`) tiene el trabajo `paquetes`: arma y revisa los dos paquetes (pruebas y producción) con el mismo guion, las mismas variables públicas y los mismos topes que `publicar`. No publica nada. La vista previa ya no repite el paquete de producción.
+- **Qué se hizo.** El trabajo `compilar` de la compuerta (`.github/workflows/compuerta.yml`), que ya compilaba, ahora además arma y revisa los dos paquetes (pruebas y producción) con el mismo guion, las mismas variables públicas y los mismos topes que `publicar`. No publica nada. La vista previa ya no repite el paquete de producción.
 - **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-PAQUETE-EN-VERIFY»). En ROJO si se quita uno de los dos paquetes.
 - **Qué NO tocar.** No subir los topes para pasar: se adelgaza el paquete. No quitar las variables `VITE_*` y `EXPO_PUBLIC_*` del trabajo (el peso dejaría de ser el de la publicación).
 
@@ -11267,3 +11267,15 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Estado.** APAGADA para main: solo empuja a main con la variable del repositorio `COLA_A_MAIN=si` (Gerencia). Sin ella solo acepta destinos de ensayo `cola-ensayo/…`.
 - **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-COLA-DE-INTEGRACION»); guía en `docs/CICD-SIN-FILA.md`.
 - **Qué NO tocar.** Nunca un empuje forzado. Nunca integrar sin el verify verde de la candidata. No quitar el permiso `COLA_A_MAIN`.
+
+## C-VERIFY-HISTORIA-LIGERA, cinco tandas del recorrido y vista previa selectiva · Menos espera en cada corrida de la nube (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Medido antes (verify de main 48934821054, 12 dic, sin cola):** 15 min 41 s de punta a punta. Lo más largo: recorrido tanda 1 (15 min 37 s; su paso de pruebas 802 s), tanda 4 (734 s), candado visual 12 min 19 s (de ellos 102 s bajando la historia entera con todas las capturas viejas) y la compuerta 11 min 43 s. Cada máquina gasta además unos 75 s en `npm ci`.
+- **Qué se hizo.** (1) El candado visual baja la historia sin el contenido de los archivos viejos (`filter: blob:none`): la regla del motivo solo lee mensajes y nombres. (2) El recorrido va en CINCO tandas: el pedido de punta a punta queda solo en la 1, y Camila y el correo pasan juntas, en el mismo orden y con base nueva, a la 5 (`scripts/recorrido/tandas.mjs`). Ninguna prueba se quitó: `apps/servidor/src/recorridoTandas.test.ts` exige que las cinco tandas cubran todas, una sola vez. (3) La vista previa de una rama no se despliega ni corre sus 37 minutos de guiones si lo que la rama trae frente a main son solo documentos internos (trabajo `previo` con `SOLO_LIGERO`).
+- **Qué NO tocar.** No quitar `fetch-depth: 0` del candado visual (sin historia no hay regla del motivo). Para cambiar el número de tandas se cambian juntos la lista del flujo, `tanda(n)` y la prueba. `publicar.yml` NO se tocó en este plan (no se puede ensayar fuera de main sin publicar de verdad).
+
+## C-PRUEBAS-SIN-CARRERA y C-PRUEBAS-TIEMPO-NUBE (panel) · Dos falsos fallos de la nube (12 dic 2026, plan CI/CD) — todos los países · pruebas
+
+- **Qué pasaba.** `apps/panel/src/panel/CabeceraFicha.test.tsx` («cerrar la ficha después de copiar no deja el reloj corriendo») falló en 4 corridas en 3 días y pasó al repetir: miraba el reloj de «Copiado» antes de que corriera el efecto que lo pone. Y varias pruebas de pantallas del panel pasaban de los 5 s por defecto en máquinas lentas (`TabuladorSectores.test.tsx`, 3 ramas distintas; verde al repetir).
+- **Qué se hizo.** La prueba espera al efecto (`waitFor`) antes de mirar; lo que comprueba es lo mismo (al cerrar la ficha, ese reloj se apaga). El proyecto `panel` de `vitest.config.mts` tiene el mismo tope de 20 s que ya tenía el servidor.
+- **Qué NO tocar.** No volver a leer `puestos.mock.calls` sin esperar. El tope de tiempo no es una exigencia de calidad: no se cambia ninguna comprobación.
