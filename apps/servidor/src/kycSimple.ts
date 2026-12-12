@@ -124,6 +124,8 @@ export type FichaKyc = {
     puede: boolean;
     recibiendo: boolean;
     servicios: string[];
+    /** C-CARA-PARA-TRABAJAR: puede trabajar, pero sin saldo hoy no recibe estos servicios. */
+    noRecibe?: string[];
     /** Lo que le falta para trabajar, en orden, con quién lo hace. Vacío si puede. */
     faltan: { clave: ClavePaso; quien: Quien }[];
     enEspera: boolean;
@@ -312,6 +314,7 @@ export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaK
     puede: b.listo,
     recibiendo: b.recibiendo,
     servicios: b.servicios,
+    ...(b.listo && b.noRecibe.length ? { noRecibe: b.noRecibe } : {}),
     faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
     ...(enPlazo.length ? { plazo: { venceEn, faltan: enPlazo } } : {}),

@@ -131,6 +131,11 @@ const T = {
       'Con plazo, el conductor trabaja desde que crea la cuenta y tiene estos días para subir y aprobar el resto. Con cero días, todo se aprueba antes del primer viaje.',
     dias: 'Días de plazo (0 = sin plazo)',
     paraEmpezar: 'Se exige para empezar, aunque haya plazo',
+    documentoNuevas: 'Las cuentas nuevas suben su documento de identidad para empezar',
+    documentoAyuda: (desde: string | null) =>
+      desde
+        ? `Rige para las cuentas cuyo plazo empezó desde el ${desde} (hora universal). Basta con subirlo: aprobarlo sigue su curso. Las cuentas anteriores siguen como estaban.`
+        : 'Apagado: nadie queda frenado por el documento dentro del plazo. Al encenderlo rige desde ese momento, solo para las cuentas nuevas.',
     papelesEmpezar: {
       cara: 'Foto de la cara',
       identidad: 'Documento de identidad',
@@ -264,6 +269,11 @@ const T = {
       'With a grace period, the driver works from the moment they create the account and has these days to upload and get the rest approved. With zero days, everything is approved before the first ride.',
     dias: 'Grace period days (0 = none)',
     paraEmpezar: 'Required to start, even with a grace period',
+    documentoNuevas: 'New accounts upload their ID document to start',
+    documentoAyuda: (desde: string | null) =>
+      desde
+        ? `Applies to accounts whose grace period started on or after ${desde} (UTC). Uploading it is enough: approval follows its usual course. Earlier accounts stay as they were.`
+        : 'Off: nobody is held back by the ID document during the grace period. When turned on it applies from that moment, to new accounts only.',
     papelesEmpezar: {
       cara: 'Face photo',
       identidad: 'ID document',
@@ -897,6 +907,30 @@ export function PoliticaPapelesPais({
           {de(t.papelesEmpezar, x)}
         </label>
       ))}
+      {p.dias > 0 ? (
+        <>
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={Boolean(p.documentoDesde)}
+              onChange={(e) =>
+                setP({
+                  ...p,
+                  // Al encender, rige desde ahora; la fecha ya escrita no se mueve al guardar otra cosa.
+                  documentoDesde: e.target.checked
+                    ? new Date().toISOString().slice(0, 19).replace('T', ' ')
+                    : null,
+                })
+              }
+              data-testid="politica-documento-nuevas"
+            />{' '}
+            {t.documentoNuevas}
+          </label>
+          <p className="suave" data-testid="politica-documento-desde">
+            {t.documentoAyuda(p.documentoDesde ?? null)}
+          </p>
+        </>
+      ) : null}
       <p className="papeles-grupo">{t.exentos}</p>
       {exentos.map((x) => (
         <label key={x} className="casilla">

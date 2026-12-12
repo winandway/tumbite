@@ -1,7 +1,8 @@
 import type { Hono } from 'hono';
 import { anotarEnAgente } from '../agentes';
 import { nuevoToken, sha256 } from '../cripto';
-import { equipoDelLider } from '../equipoLider';
+import { equipoDelLider, olvidarVistasEquipo } from '../equipoLider';
+import { cargarSaldoConductor } from '../saldoConductores';
 import { cargoDeUsuario, nombrarGerente } from '../gerentesZona';
 import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
@@ -150,6 +151,33 @@ export function rutasGerenteDemo(diagnostico: App) {
     let conectados = 0;
     const cuantos = Math.min(Math.max(0, Math.floor(Number(cuerpo.conectar ?? 0))), 10);
     if (cuantos) {
+      // C-CARA-PARA-TRABAJAR: Comida sin comercios ya no cuenta como «puede trabajar». En la ciudad de
+      // demostración no hay comercios: a quien solo le falta el saldo se le pone el de la demostración,
+      // con la misma carga del equipo y una sola vez por conductor.
+      const antes = await equipoDelLider(db, gerente, c.env);
+      for (const p of (antes?.personas ?? []).filter((x) => !x.puede)) {
+        const comprobante = `DEMO-SALDO-${p.id}`;
+        const ya = await db
+          .prepare(
+            'SELECT 1 FROM cargas_saldo_conductor WHERE conductor_id = ? AND comprobante = ?',
+          )
+          .bind(p.id, comprobante)
+          .first();
+        const conVehiculo = await db
+          .prepare("SELECT 1 FROM vehiculos WHERE conductor_id = ? AND estado = 'aprobado'")
+          .bind(p.id)
+          .first();
+        if (ya || !conVehiculo) continue;
+        await cargarSaldoConductor(db, {
+          conductorId: p.id,
+          monto: 1000,
+          motivo: 'Saldo de la demostración',
+          comprobante,
+          autorId: equipoInterno,
+        });
+      }
+      // La vista del equipo se guarda un minuto: se vuelve a leer con el saldo ya puesto.
+      olvidarVistasEquipo(db);
       const vista = await equipoDelLider(db, gerente, c.env);
       const listos = (vista?.personas ?? []).filter((p) => p.puede).slice(0, cuantos);
       for (const p of listos)

@@ -35,7 +35,9 @@ import {
   DISPARADORES_HABILITACION,
   DISPARADOR_APROBAR_VEHICULO,
   rehacerAprobarVehiculo,
+  reglasDePolitica,
   rehacerElegibilidad,
+  sembrarCorteDocumento,
   sincronizarPoliticaRequisitos,
 } from './esquemaPlazo';
 import { PAISES_CON_PLAZO, politicaPlazoDeFabrica } from '@tumbite/compartido';
@@ -1077,6 +1079,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         VERSION_RELLENO,
         String(rellenarRastro),
         String(sincronizarPoliticaRequisitos),
+        String(reglasDePolitica),
+        String(sembrarCorteDocumento),
         PAISES_CON_PLAZO.map((p) => [p, politicaPlazoDeFabrica(p)]),
         String(sincronizarServicios),
         String(preciosDeFabrica),
@@ -1256,6 +1260,10 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-PALANCA-KYC: una sola vez, los valores iniciales de «Puede verificar conductores (KYC)».
   await sembrarPalancaKyc(db).catch((e: unknown) =>
     console.error('esquema: los valores iniciales de la palanca de KYC fallaron', e),
+  );
+  // C-CEDULA-PARA-EMPEZAR: una sola vez, la fecha de corte del documento en la configuración del país.
+  await sembrarCorteDocumento(db).catch((e: unknown) =>
+    console.error('esquema: la fecha de corte del documento de identidad falló', e),
   );
   // C-VEHICULO-ACTIVO-SOLO: una sola vez, el único vehículo aprobado queda activo.
   await repararVehiculoActivo(db).catch((e: unknown) =>

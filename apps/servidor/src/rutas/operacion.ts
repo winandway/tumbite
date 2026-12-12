@@ -1888,6 +1888,20 @@ export async function conectarRepartidor(
       'cara',
       403,
     );
+  // C-CEDULA-PARA-EMPEZAR: la cuenta nueva (plazo desde la fecha de corte de su país) sube su
+  // documento de identidad antes de conectarse. Basta subido: aprobarlo sigue su curso.
+  if (
+    gracia?.documentoExigido &&
+    !(await db
+      .prepare('SELECT 1 FROM kyc WHERE usuario_id = ? AND doc_frente IS NOT NULL')
+      .bind(u.id)
+      .first())
+  )
+    throw new ErrorDatos(
+      'Sube la foto de tu documento de identidad antes de conectarte. Con ella confirmamos que eres tú.',
+      'documento',
+      403,
+    );
   // Dentro del plazo nadie «aprueba» al conductor, así que el regalo de arranque de su ciudad (si
   // está encendido y le queda presupuesto) se le da aquí, la primera vez que pasa esta puerta. Una
   // vez en la vida (índice único); sin saldo prepago no recibiría ningún viaje.
@@ -1897,10 +1911,14 @@ export async function conectarRepartidor(
     );
   const identidadEnPlazo = Boolean(gracia?.activa) && !gracia?.exigidos.has('identidad');
   // Con el KYC obligatorio encendido, sin verificación aprobada no se reciben pedidos.
+  // C-CARA-PARA-TRABAJAR: donde su país pide la identidad «para empezar», se exige dentro del plazo
+  // aunque el interruptor general de identidad esté apagado (la misma regla de la vista del reparto).
+  const identidadParaEmpezar =
+    Boolean(gracia?.activa) && Boolean(gracia?.exigidos.has('identidad'));
   if (
     d.conectado &&
     !identidadEnPlazo &&
-    c.env.KYC_OBLIGATORIO === '1' &&
+    (c.env.KYC_OBLIGATORIO === '1' || identidadParaEmpezar) &&
     !(await kycAprobado(db, u.id))
   )
     throw new ErrorDatos(

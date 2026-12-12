@@ -73,6 +73,11 @@ export type Activacion = {
   recibiendo: boolean;
   /** Los servicios que recibiría (o recibe): `moto`, `carro`, `comida`… */
   servicios: string[];
+  /**
+   * C-CARA-PARA-TRABAJAR: los servicios que el reparto le daría y hoy NO recibe porque no le alcanza el
+   * saldo para la comisión. La luz lo dice («Sin saldo no recibe: Moto») en vez de un «Con Comida» a secas.
+   */
+  noRecibe: string[];
   /** El primer paso que falta (para la frase «Todavía no: falta X, le toca a Y»). */
   siguiente: Paso | null;
   hechos: number;
@@ -105,6 +110,8 @@ export const PASOS_GERENTE: ReadonlySet<ClavePaso> = new Set<ClavePaso>([
 const PASO_DE_TABLA: Record<ClaveFalta, ClavePaso> = {
   telefono: 'telefono',
   cara: 'cara',
+  documento: 'documento',
+  identidad: 'identidad',
   sin_vehiculo: 'vehiculo',
   sin_placa: 'vehiculo',
   // C-BARRA-VEHICULO-COHERENTE: registrado con su placa pero sin enviar = lo que falta es mandarlo a
@@ -259,15 +266,28 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     });
   }
   // La verificación de identidad: el documento lo sube él; aprobarla es del equipo.
+  // C-CARA-PARA-TRABAJAR: dentro del plazo, y si su país no la pide para empezar, la identidad no es
+  // lo que lo frena hoy (ni aunque le falte otra cosa): va como papel del plazo, nunca en «Le falta».
   const estadoKyc = kyc?.estado || 'sin_enviar';
+  const delPlazo =
+    q.identidadEnPlazo && !q.gerente ? ({ opcional: true, enPlazo: true } as const) : null;
   if (estadoKyc !== 'aprobado') {
     if (!Number(kyc?.documento))
-      poner({ clave: 'documento', estado: 'pendiente', quien: 'conductor', opcional: false });
+      poner({
+        clave: 'documento',
+        estado: 'pendiente',
+        quien: 'conductor',
+        opcional: false,
+        // C-CEDULA-PARA-EMPEZAR: a la cuenta nueva el documento sí la frena.
+        ...(q.documentoExigido ? null : delPlazo),
+      });
     poner({
       clave: 'identidad',
       estado: estadoKyc === 'rechazado' ? 'problema' : 'pendiente',
       quien: estadoKyc === 'pendiente' ? 'equipo' : 'conductor',
       opcional: false,
+      // Enviada y por decidir sigue nombrándose: le toca al equipo (C-KYC-IGUAL-ARRIBA-Y-ABAJO).
+      ...(estadoKyc === 'pendiente' ? null : delPlazo),
       ...(estadoKyc === 'rechazado' && kyc?.motivo ? { motivo: kyc.motivo } : {}),
     });
   }
@@ -362,6 +382,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     listo,
     recibiendo,
     servicios: aptosDeVerdad,
+    noRecibe: veredicto.noRecibe,
     siguiente,
     hechos: cuentan.filter((p) => p.estado === 'hecho').length,
     total: cuentan.length,

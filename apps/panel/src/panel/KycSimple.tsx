@@ -44,6 +44,8 @@ export type Luz = {
   puede: boolean;
   recibiendo: boolean;
   servicios: string[];
+  /** C-CARA-PARA-TRABAJAR: puede trabajar, pero sin saldo hoy no recibe estos servicios. */
+  noRecibe?: string[];
   faltan: { clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
   enEspera: boolean;
   /**
@@ -262,7 +264,8 @@ export const T_KYC = {
     recibiendo: 'Puede trabajar · conectado ahora',
     noPuede: 'Todavía no puede trabajar',
     leFalta: 'Le falta',
-    conServicios: (s: string) => `Con ${s}`,
+    conServicios: (s: string) => `Hoy recibe: ${s}`,
+    sinSaldoNoRecibe: (s: string) => `Sin saldo no recibe: ${s}. Le falta recargar saldo.`,
     enEspera: 'Su ciudad todavía no abre: recibirá viajes en cuanto abra.',
     quien: { conductor: 'el conductor', equipo: 'el equipo', sistema: 'se hace solo' } as Record<
       string,
@@ -413,7 +416,9 @@ export const T_KYC = {
     recibiendo: 'Can work · online now',
     noPuede: 'Cannot work yet',
     leFalta: 'Still needs to',
-    conServicios: (s: string) => `With ${s}`,
+    conServicios: (s: string) => `Gets today: ${s}`,
+    sinSaldoNoRecibe: (s: string) =>
+      `With no balance they don’t get: ${s}. They need to add balance.`,
     enEspera: 'Their city is not open yet: they will get trips as soon as it opens.',
     quien: { conductor: 'the driver', equipo: 'the team', sistema: 'automatic' } as Record<
       string,
@@ -589,7 +594,14 @@ export function LuzTrabajo({
         <div>
           <strong>{luz.recibiendo ? t.recibiendo : t.puede}</strong>
           {!chica && luz.servicios.length ? (
-            <p className="suave">{t.conServicios(luz.servicios.map(nombreServicio).join(', '))}</p>
+            <p className="suave" data-testid="luz-recibe">
+              {t.conServicios(luz.servicios.map(nombreServicio).join(', '))}
+            </p>
+          ) : null}
+          {luz.noRecibe?.length ? (
+            <p className="luz-falta" data-testid="luz-no-recibe">
+              {t.sinSaldoNoRecibe(luz.noRecibe.map(nombreServicio).join(', '))}
+            </p>
           ) : null}
           {luz.plazo?.faltan.length ? (
             <p className="luz-falta" data-testid="luz-plazo">

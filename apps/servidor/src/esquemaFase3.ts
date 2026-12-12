@@ -87,7 +87,24 @@ SELECT d.usuario_id AS conductor_id, s.id AS servicio_id, v.id AS vehiculo_id, d
                    WHERE c.conductor_id = d.usuario_id
                      AND c.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN v.id ELSE '' END
                      AND c.requisito = q.requisito AND c.estado = 'aprobado'
-                     AND (c.vence_en IS NULL OR c.vence_en > datetime('now'))))`,
+                     AND (c.vence_en IS NULL OR c.vence_en > datetime('now'))))
+   -- C-CARA-PARA-TRABAJAR: dentro del plazo, lo que su país pide «para empezar» y no es un requisito
+   -- del catálogo: la foto de la cara y, donde se pida, la identidad aprobada (en todo servicio).
+   AND (pp.conductor_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.requisito = 'cara' AND x.regla = 'para_empezar')
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL))
+   AND (pp.conductor_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.requisito = 'identidad' AND x.regla = 'para_empezar')
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.estado = 'aprobado'))
+   -- C-CEDULA-PARA-EMPEZAR: el plazo que empezó desde la fecha de corte de su país («documento@fecha»)
+   -- pide el documento de identidad SUBIDO. Los plazos anteriores al corte siguen como estaban.
+   AND (pp.conductor_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.regla = 'para_empezar'
+                          AND x.requisito LIKE 'documento@%' AND pp.empieza_en >= substr(x.requisito, 11))
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL))`,
   `CREATE TRIGGER IF NOT EXISTS viajes_transicion_valida
 BEFORE UPDATE OF estado ON viajes
 WHEN NEW.estado <> OLD.estado

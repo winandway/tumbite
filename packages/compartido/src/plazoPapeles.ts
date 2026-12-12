@@ -34,7 +34,18 @@ export type PoliticaPlazoPapeles = {
   sinReverso?: PasoReverso[];
   /** C-LICENCIA-REVERSO-OPCIONAL. Los reversos de `sinReverso` que igual se ofrecen (opcionales). */
   reversoOpcional?: PasoReverso[];
+  /**
+   * C-CEDULA-PARA-EMPEZAR (12 dic 2026, Richard: «de aquí para adelante podemos pedirle la cédula a
+   * los nuevos… no quiero que se tumbe nada»). La fecha de corte («AAAA-MM-DD HH:MM:SS», UTC): los
+   * conductores cuyo plazo empezó DESDE ese momento tienen que haber subido su documento de identidad
+   * para empezar (subido, no aprobado). Los anteriores siguen como estaban. Sin fecha = no se exige.
+   * No va de fábrica: vive en la configuración del país y la pone el equipo (o el arranque, una vez).
+   */
+  documentoDesde?: string | null;
 };
+
+/** El formato de `documentoDesde`: el de las fechas de la base, para compararlas tal cual. */
+export const FORMATO_FECHA_CORTE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 /** Las fotos «por detrás» que un país puede dejar de pedir. */
 export const PASOS_REVERSO = ['doc_reverso', 'licencia_reverso'] as const;

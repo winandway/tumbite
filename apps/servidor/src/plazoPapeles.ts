@@ -1,4 +1,5 @@
 import {
+  FORMATO_FECHA_CORTE,
   PASOS_REVERSO,
   type PoliticaPlazoPapeles,
   diasRestantes,
@@ -46,6 +47,11 @@ export type Gracia = {
   exentos: ReadonlySet<string>;
   /** C-CIUDAD-PILOTO: su ciudad está en modo piloto (dentro del plazo, la moto sin título ni póliza). */
   piloto: boolean;
+  /**
+   * C-CEDULA-PARA-EMPEZAR: está en plazo y su plazo empezó desde la fecha de corte de su país: tiene
+   * que haber SUBIDO su documento de identidad para empezar. Las cuentas anteriores al corte, nunca.
+   */
+  documentoExigido: boolean;
 };
 
 const esquemaGuardado = z
@@ -59,6 +65,7 @@ const esquemaGuardado = z
         aprobacionAutomatica: z.boolean(),
         sinReverso: z.array(z.enum(PASOS_REVERSO)),
         reversoOpcional: z.array(z.enum(PASOS_REVERSO)),
+        documentoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable(),
       })
       .partial()
       .optional(),
@@ -90,11 +97,12 @@ type FilaGracia = {
   pais: string | null;
   estado: string | null;
   vence_en: string | null;
+  empieza_en?: string | null;
   cfg: string | null;
   piloto?: number | null;
 };
 
-const SQL_GRACIA = `SELECT u.id, ${paisConLugarSql()} AS pais, p.estado, p.vence_en,
+const SQL_GRACIA = `SELECT u.id, ${paisConLugarSql()} AS pais, p.estado, p.vence_en, p.empieza_en,
         (SELECT valor FROM config WHERE clave = 'pais:' || ${paisConLugarSql()}) AS cfg,
         EXISTS (SELECT 1 FROM ciudades_piloto cp WHERE cp.zona_id = r.zona_id) AS piloto
    FROM usuarios u
@@ -115,11 +123,14 @@ export function graciaDeFila(f: FilaGracia | null, ahora: string): Gracia {
       : f.estado === 'vencido' || vencida
         ? 'vencido'
         : 'en_plazo';
+  const corte = politica.documentoDesde ?? null;
   return {
     pais,
     politica,
     estado,
     venceEn: f?.vence_en ?? null,
+    documentoExigido:
+      estado === 'en_plazo' && Boolean(corte) && String(f?.empieza_en ?? '') >= String(corte),
     activa: estado === 'en_plazo',
     exigidos: requisitosParaEmpezar(politica),
     exentos: new Set(politica.exentos),
@@ -209,17 +220,21 @@ const T = {
           titulo: 'Ya puedes trabajar',
           cuerpo: `Tienes ${dias} días para subir tus papeles. Mientras tanto ya puedes conectarte y recibir viajes.`,
         },
-  recordatorio: (i: Idioma, dias: number) =>
+  // C-CEDULA-PARA-EMPEZAR: a quien todavía no subió su documento de identidad, el mismo recordatorio
+  // de siempre lo invita a empezar por ahí (sin avisos nuevos ni envíos aparte).
+  recordatorio: (i: Idioma, dias: number, sinDocumento = false) =>
     i === 'en'
       ? {
           titulo: dias === 1 ? '1 day left to upload your documents' : `${dias} days left`,
-          cuerpo:
-            'Open Driver, tap “Your documents” and finish the photos that are missing so your account keeps receiving trips.',
+          cuerpo: sinDocumento
+            ? 'Open Driver, tap “Your documents” and start with the photo of your ID: it takes a minute and with it we confirm it’s you. Then finish the photos that are missing so your account keeps receiving trips.'
+            : 'Open Driver, tap “Your documents” and finish the photos that are missing so your account keeps receiving trips.',
         }
       : {
           titulo: dias === 1 ? 'Te queda 1 día para subir tus papeles' : `Te quedan ${dias} días`,
-          cuerpo:
-            'Abre Driver, toca «Tus papeles» y termina las fotos que faltan para que tu cuenta siga recibiendo viajes.',
+          cuerpo: sinDocumento
+            ? 'Abre Driver, toca «Tus papeles» y empieza por la foto de tu documento de identidad: es un minuto y con ella confirmamos que eres tú. Después termina las fotos que faltan para que tu cuenta siga recibiendo viajes.'
+            : 'Abre Driver, toca «Tus papeles» y termina las fotos que faltan para que tu cuenta siga recibiendo viajes.',
         },
   vencido: (i: Idioma) =>
     i === 'en'
@@ -374,6 +389,11 @@ export async function recordarPlazos(
     const hito = hitoQueToca(dias, f.ultimo_aviso);
     if (hito === null) continue;
     const s = await situacion(f.conductor_id);
+    // Una lectura por clave, solo de quien hoy recibe aviso (hito no nulo).
+    const sinDocumento = !(await db
+      .prepare('SELECT 1 FROM kyc WHERE usuario_id = ? AND doc_frente IS NOT NULL')
+      .bind(f.conductor_id)
+      .first());
     if (s === 'completo') {
       await cerrarPlazoCompleto(db, f.conductor_id);
       cuenta.completos++;
@@ -392,7 +412,7 @@ export async function recordarPlazos(
         .bind(hito, f.conductor_id)
         .run();
       cuenta.avisados++;
-      await avisar(env, db, f.conductor_id, (i) => T.recordatorio(i, dias));
+      await avisar(env, db, f.conductor_id, (i) => T.recordatorio(i, dias, sinDocumento));
       continue;
     }
     // Ya subió y envió todo: lo que falta es nuestra revisión. No se le avisa ni se le pausa por
@@ -424,7 +444,7 @@ export async function recordarPlazos(
       await avisar(env, db, f.conductor_id, T.vencido);
     } else {
       cuenta.avisados++;
-      await avisar(env, db, f.conductor_id, (i) => T.recordatorio(i, dias));
+      await avisar(env, db, f.conductor_id, (i) => T.recordatorio(i, dias, sinDocumento));
     }
   }
   return cuenta;

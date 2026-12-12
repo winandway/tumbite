@@ -68,6 +68,10 @@ export async function rehacerElegibilidad(db: D1Database): Promise<boolean> {
     (r) =>
       !String(r.sql).includes('politica_requisitos') ||
       (r.name === 'conductores_elegibles' && !String(r.sql).includes('servicios_prueba')) ||
+      // C-CARA-PARA-TRABAJAR (12 dic 2026): la vista que no exige la cara también se rehace.
+      (r.name === 'conductores_elegibles' && !String(r.sql).includes('k.selfie')) ||
+      // C-CEDULA-PARA-EMPEZAR (12 dic 2026): y la que no conoce la fecha de corte del documento.
+      (r.name === 'conductores_elegibles' && !String(r.sql).includes('documento@')) ||
       // C-HABILITAR-IGUAL-LETRERO (27 nov 2026): los disparadores sin el plazo también se rehacen.
       (r.name !== 'conductores_elegibles' && !String(r.sql).includes('plazo_papeles')),
   );
@@ -151,12 +155,23 @@ export async function rehacerAprobarVehiculo(db: D1Database): Promise<boolean> {
 
 type Regla = 'exento' | 'para_empezar';
 
+/** C-CEDULA-PARA-EMPEZAR: la fila de `politica_requisitos` que lleva la fecha de corte del documento. */
+export const PREFIJO_DOCUMENTO = 'documento@';
+
 /** Las filas que la política de un país deja en `politica_requisitos`. */
 export function reglasDePolitica(pais: string, valorConfig: string | null): [string, Regla][] {
   const p = politicaDesdeConfig(pais, valorConfig);
   const filas: [string, Regla][] = p.exentos.map((r) => [r, 'exento']);
   // Sin plazo no hay «para empezar»: todo se exige antes, como siempre.
   if (p.dias > 0) for (const r of requisitosParaEmpezar(p)) filas.push([r, 'para_empezar']);
+  // C-CARA-PARA-TRABAJAR: la cara no es un requisito del catálogo (no la aprueba nadie: es una foto),
+  // pero la vista del reparto tiene que saber que ese país la pide para empezar.
+  if (p.dias > 0 && p.paraEmpezar.includes('cara')) filas.push(['cara', 'para_empezar']);
+  // C-CEDULA-PARA-EMPEZAR: el documento subido, solo para los plazos que empiezan desde la fecha de
+  // corte. La fecha viaja en el nombre («documento@AAAA-MM-DD HH:MM:SS») para que la vista la lea sin
+  // cambiar la forma de la tabla.
+  if (p.dias > 0 && p.documentoDesde)
+    filas.push([`${PREFIJO_DOCUMENTO}${p.documentoDesde}`, 'para_empezar']);
   return filas;
 }
 
@@ -206,4 +221,57 @@ export async function sincronizarPoliticaRequisitos(
   ];
   if (cambios.length) await db.batch(cambios);
   return cambios.length;
+}
+
+/**
+ * C-CEDULA-PARA-EMPEZAR (12 dic 2026, Richard: «de aquí para adelante podemos pedirle la cédula a los
+ * nuevos… no quiero que se tumbe nada») — Venezuela. La fecha de corte NO va escrita en el código: se
+ * pone UNA vez, al arrancar con este código, en la configuración del país («plazoPapeles.documentoDesde»),
+ * con el momento de la publicación. Desde ahí el equipo la cambia o la quita en Configuración.
+ *
+ * - Solo en los países de la lista y solo si el país ya tiene su configuración guardada (una base
+ *   recién creada no tiene nada que cortar: ahí la pone el equipo).
+ * - No pisa una fecha ya escrita ni toca una configuración dañada.
+ * - Los plazos que empezaron antes del corte no cambian: cero conductores en pausa por esto.
+ */
+export const PAISES_DOCUMENTO_PARA_NUEVOS: readonly string[] = ['VE'];
+export const CLAVE_CORTE_DOCUMENTO = 'cedula-para-empezar:corte:1';
+
+export async function sembrarCorteDocumento(db: D1Database, ahora = new Date()): Promise<boolean> {
+  const marca = await db
+    .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, 'corriendo')")
+    .bind(CLAVE_CORTE_DOCUMENTO)
+    .run();
+  if (!Number(marca.meta?.changes ?? 0)) return false;
+  const corte = ahora.toISOString().slice(0, 19).replace('T', ' ');
+  const puestos: string[] = [];
+  for (const pais of PAISES_DOCUMENTO_PARA_NUEVOS) {
+    const f = await db
+      .prepare('SELECT valor FROM config WHERE clave = ?')
+      .bind(`pais:${pais}`)
+      .first<{ valor: string }>();
+    if (!f) continue;
+    let guardado: Record<string, unknown>;
+    try {
+      guardado = JSON.parse(f.valor) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    const politica = politicaDesdeConfig(pais, f.valor);
+    if (politica.dias <= 0 || politica.documentoDesde) continue;
+    await db
+      .prepare("UPDATE config SET valor = ?, actualizado_en = datetime('now') WHERE clave = ?")
+      .bind(
+        JSON.stringify({ ...guardado, plazoPapeles: { ...politica, documentoDesde: corte } }),
+        `pais:${pais}`,
+      )
+      .run();
+    await sincronizarPoliticaRequisitos(db, pais);
+    puestos.push(pais);
+  }
+  await db
+    .prepare("UPDATE config SET valor = ?, actualizado_en = datetime('now') WHERE clave = ?")
+    .bind(JSON.stringify({ hecha: true, corte, paises: puestos }), CLAVE_CORTE_DOCUMENTO)
+    .run();
+  return puestos.length > 0;
 }

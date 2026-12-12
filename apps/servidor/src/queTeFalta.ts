@@ -24,6 +24,8 @@ import { regaloConductorPorDar } from './saldoConductores';
  */
 export type ClaveFalta =
   | 'cara'
+  | 'documento'
+  | 'identidad'
   | 'telefono'
   | 'sin_vehiculo'
   | 'sin_placa'
@@ -65,6 +67,8 @@ const PASAJEROS = new Set(['moto', 'carro']);
  */
 const FALTAS_EN_ESPERA: ReadonlySet<ClaveFalta> = new Set<ClaveFalta>([
   'cara',
+  'documento',
+  'identidad',
   'telefono',
   'sin_vehiculo',
   'sin_placa',
@@ -106,6 +110,14 @@ export async function queTeFalta(
   vehiculo: { id: string; tipo: string; estado: string; activo: boolean } | null;
   /** C-GERENTE-ZONA: tiene el cargo; solo se le pide identidad (celular y cara aquí). */
   gerente: boolean;
+  /**
+   * C-CARA-PARA-TRABAJAR: está dentro de su plazo y su país NO pide la identidad para empezar: el
+   * documento y su aprobación siguen pendientes, pero hoy no lo frenan (la barra no los nombra como
+   * lo que le falta para trabajar).
+   */
+  identidadEnPlazo: boolean;
+  /** C-CEDULA-PARA-EMPEZAR: a esta cuenta sí se le pide el documento subido para empezar. */
+  documentoExigido: boolean;
 }> {
   // La cuenta nueva de un país con plazo nace con él (una sola escritura en su vida, como al leer
   // «Tus papeles»): sin esto, la primera lectura no sabía que la cara era lo que faltaba.
@@ -121,6 +133,8 @@ export async function queTeFalta(
              EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id AND e.servicio_id != 'comida') AS elegible_sin_comida,
              EXISTS (SELECT 1 FROM restaurantes r WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado') AS restaurantes,
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL) AS cara,
+             (SELECT k.estado FROM kyc k WHERE k.usuario_id = d.usuario_id) AS identidad,
+             EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL) AS documento,
              EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = d.usuario_id AND p.activa = 1) AS encendido,
              EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = d.usuario_id AND h.estado = 'aprobada') AS habilitado,
              EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto
@@ -165,6 +179,8 @@ export async function queTeFalta(
         elegible_sin_comida: number;
         restaurantes: number;
         cara: number;
+        identidad: string | null;
+        documento: number;
         encendido: number;
         habilitado: number;
         abierto: number;
@@ -184,6 +200,13 @@ export async function queTeFalta(
   // 1. La cara, donde su país la pide para empezar (la tarjeta de la cara).
   if (g.activa && g.politica.paraEmpezar.includes('cara') && !Number(f?.cara))
     poner({ clave: 'cara', quien: 'conductor' });
+  // C-CEDULA-PARA-EMPEZAR: la cuenta nueva (plazo desde la fecha de corte) sube su documento.
+  if (g.documentoExigido && !Number(f?.documento))
+    poner({ clave: 'documento', quien: 'conductor' });
+  // C-CARA-PARA-TRABAJAR: donde su país pide la identidad aprobada para empezar (apagado de fábrica en
+  // Venezuela). Enviada y sin decidir le toca a Divoox; si no, a él.
+  if (g.activa && g.politica.paraEmpezar.includes('identidad') && f?.identidad !== 'aprobado')
+    poner({ clave: 'identidad', quien: f?.identidad === 'pendiente' ? 'divoox' : 'conductor' });
   // 2. El celular, donde se exige confirmarlo para conectarse.
   if (env && (await puertaTelefono(env, db, id).catch(() => null))?.obligatorio)
     poner({ clave: 'telefono', quien: 'conductor' });
@@ -305,6 +328,8 @@ export async function queTeFalta(
         ? faltas.filter((x) => FALTAS_EN_ESPERA.has(x.clave))
         : faltas,
     gerente,
+    identidadEnPlazo: g.activa && !g.politica.paraEmpezar.includes('identidad'),
+    documentoExigido: g.documentoExigido,
     vehiculo: elegido
       ? { id: elegido.id, tipo: elegido.tipo, estado: elegido.estado, activo: elegido === activo }
       : null,

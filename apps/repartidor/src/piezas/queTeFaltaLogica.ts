@@ -85,6 +85,44 @@ export function avisoDeFalta(
       const c = textoCara(idioma, enEspera);
       return a(c.titulo, c.detalle, en ? 'Take my photo' : 'Tomar mi foto', 'cara');
     }
+    case 'documento':
+      // C-CEDULA-PARA-EMPEZAR: la cuenta nueva sube su documento de identidad antes de empezar.
+      return a(
+        en ? 'Upload your ID' : 'Sube tu documento de identidad',
+        enEspera
+          ? en
+            ? 'Take a photo of your ID to get your account ready. With it we confirm it’s you.'
+            : 'Tómale una foto a tu documento de identidad para dejar tu cuenta lista. Con ella confirmamos que eres tú.'
+          : en
+            ? 'Take a photo of your ID to get trips. It takes a minute, and with it we confirm it’s you.'
+            : 'Tómale una foto a tu documento de identidad para recibir carreras. Es un minuto, y con ella confirmamos que eres tú.',
+        en ? 'Upload my ID' : 'Subir mi documento',
+        'papeles',
+      );
+    case 'identidad':
+      // C-CARA-PARA-TRABAJAR: donde su país pide la identidad aprobada para empezar. Enviada y sin
+      // decidir, la revisamos nosotros (sin botón); si no, la sube él en el asistente.
+      return f.quien === 'divoox'
+        ? a(
+            en ? 'We’re reviewing your ID' : 'Estamos revisando tu identidad',
+            en
+              ? 'You don’t need to do anything. We’ll let you know here as soon as it’s approved.'
+              : 'No tienes que hacer nada. Te avisamos aquí en cuanto la aprobemos.',
+            null,
+            null,
+          )
+        : a(
+            en ? 'Verify your identity' : 'Verifica tu identidad',
+            enEspera
+              ? en
+                ? 'Take a photo of your ID to get your account ready.'
+                : 'Tómale una foto a tu documento de identidad para dejar tu cuenta lista.'
+              : en
+                ? 'Take a photo of your ID to get trips. It takes a minute.'
+                : 'Tómale una foto a tu documento de identidad para recibir carreras. Es un minuto.',
+            en ? 'Verify my identity' : 'Verificar mi identidad',
+            'papeles',
+          );
     case 'telefono':
       return a(
         en ? 'Confirm your phone' : 'Confirma tu celular',

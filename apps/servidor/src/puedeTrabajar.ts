@@ -13,12 +13,18 @@ import { comisionTipicaMoto } from './rutas/viajesPasajero';
  * ficha porque los dos preguntan aquí.
  *
  * Puede trabajar = el reparto le daría algún servicio con solo abrir Driver y conectarse:
- * 1. la MISMA vista del reparto (`conductores_elegibles`) sin «conectado» (`sqlAptos`), y
+ * 1. la MISMA vista del reparto (`conductores_elegibles`) sin «conectado» (`sqlAptos`); desde
+ *    C-CARA-PARA-TRABAJAR (12 dic 2026) esa vista exige la foto de la cara donde el país la pide
+ *    para empezar, así que la luz ya no dice «Puede trabajar» a quien Driver no deja conectarse;
  * 2. donde rige el prepago, saldo para la comisión de un viaje típico en los servicios que lo piden
- *    (C-BARRA-SALDO / C-SALDO-OFERTAS: el reparto salta a quien no le alcanza).
+ *    (C-BARRA-SALDO / C-SALDO-OFERTAS: el reparto salta a quien no le alcanza), y
+ * 3. Comida solo cuenta si en su ciudad hay algún comercio aprobado (C-SERVICIO-SIN-OFERTA: sin
+ *    comercios no llega ningún pedido ni se deja conectar a Comida). Antes, con saldo cero y Comida
+ *    abierta en una ciudad sin comercios, la ficha decía «Puede trabajar · Con Comida».
  *
- * Solo LEE (mirar no escribe), por lotes: una lectura de la vista para todos, una del saldo para todos
- * y la comisión una vez por ciudad. Nunca una lectura por persona.
+ * Solo LEE (mirar no escribe), por lotes: una lectura de la vista para todos, una del saldo para todos,
+ * una de los comercios para quienes recibirían Comida y la comisión una vez por ciudad. Nunca una
+ * lectura por persona.
  */
 
 /** Los servicios que se reparten como operación (viaje o envío): ahí el saldo prepago frena la oferta. */
@@ -50,9 +56,18 @@ export async function comisionPrepago(
 /** ¿Le falta saldo para la comisión? Pura: la misma comparación en todos lados. */
 export const leFaltaSaldo = (saldo: number, comision: number) => comision > 0 && saldo < comision;
 
-/** Lo que recibe de verdad: lo que el reparto le daría, sin los servicios que piden saldo si le falta. */
-export const serviciosQueRecibe = (aptos: readonly string[], sinSaldo: boolean): string[] =>
-  sinSaldo ? aptos.filter((s) => !SERVICIOS_CON_SALDO.has(s)) : [...aptos];
+/**
+ * Lo que recibe de verdad: lo que el reparto le daría, sin los servicios que piden saldo si le falta
+ * y sin Comida si en su ciudad no hay ningún comercio aprobado.
+ */
+export const serviciosQueRecibe = (
+  aptos: readonly string[],
+  sinSaldo: boolean,
+  sinComercios = false,
+): string[] =>
+  aptos.filter(
+    (s) => !(sinSaldo && SERVICIOS_CON_SALDO.has(s)) && !(sinComercios && s === 'comida'),
+  );
 
 export type Veredicto = {
   /** Lo que el reparto le daría con solo conectarse (la vista, sin mirar el saldo). */
@@ -60,9 +75,19 @@ export type Veredicto = {
   /** Lo que recibe de verdad (sin los servicios con saldo si no le alcanza). Vacío = no puede. */
   servicios: string[];
   sinSaldo: boolean;
+  /** Los servicios que el reparto le daría y hoy NO recibe porque no le alcanza el saldo. */
+  noRecibe: string[];
+  /** Comida abierta para él, pero en su ciudad todavía no hay ningún comercio aprobado. */
+  sinComercios: boolean;
 };
 
-const VACIO: Veredicto = { aptos: [], servicios: [], sinSaldo: false };
+const VACIO: Veredicto = {
+  aptos: [],
+  servicios: [],
+  sinSaldo: false,
+  noRecibe: [],
+  sinComercios: false,
+};
 
 /** El veredicto de varios conductores a la vez (tres lecturas como mucho, más una por ciudad). */
 export async function veredictosTrabajo(
@@ -115,6 +140,21 @@ export async function veredictosTrabajo(
       if (leFaltaSaldo(Number(f.saldo ?? 0), comisiones.get(llave) ?? 0)) sinSaldo.add(f.id);
     }
   }
+  // Comida solo cuenta donde hay algún comercio aprobado en su ciudad (una lectura para todos).
+  const conComida = [...aptos.entries()].filter(([, s]) => s.includes('comida')).map(([id]) => id);
+  const conComercios = new Set<string>();
+  if (conComida.length) {
+    const { results: filas } = await db
+      .prepare(
+        `WITH pg AS MATERIALIZED (SELECT value AS id FROM json_each(?))
+         SELECT d.usuario_id AS id FROM pg CROSS JOIN repartidores d ON d.usuario_id = pg.id
+          WHERE EXISTS (SELECT 1 FROM restaurantes r
+                         WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado')`,
+      )
+      .bind(JSON.stringify(conComida))
+      .all<{ id: string }>();
+    for (const f of filas) conComercios.add(f.id);
+  }
   for (const id of lista) {
     const a = aptos.get(id);
     if (!a) {
@@ -122,7 +162,14 @@ export async function veredictosTrabajo(
       continue;
     }
     const falta = sinSaldo.has(id);
-    salida.set(id, { aptos: a, servicios: serviciosQueRecibe(a, falta), sinSaldo: falta });
+    const sinComercios = a.includes('comida') && !conComercios.has(id);
+    salida.set(id, {
+      aptos: a,
+      servicios: serviciosQueRecibe(a, falta, sinComercios),
+      sinSaldo: falta,
+      noRecibe: falta ? a.filter((s) => SERVICIOS_CON_SALDO.has(s)) : [],
+      sinComercios,
+    });
   }
   return salida;
 }
