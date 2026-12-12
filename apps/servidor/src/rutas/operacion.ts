@@ -174,6 +174,7 @@ import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
 import { recortarRegaloBienvenida } from '../promoCarreras';
+import { correrReglasVence } from '../promoVenceZona';
 import { regalosCampanaAtrasados } from '../cuposCampana';
 import { pasarEsperasPedidas } from '../esperaPedida';
 import { activacionesPedidas } from '../zonaActivacion';
@@ -3932,6 +3933,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 400,
     correr: async (_env, db) => {
       await recortarRegaloBienvenida(db);
+    },
+  },
+  // C-PROMO-VENCE-ZONA: el saldo de promoción de una zona vence en la fecha de su regla (corte, avisos
+  // al celular a sus horas y, pasado el fin, el regalo del conductor). Sin reglas vigentes, una lectura.
+  {
+    nombre: 'promo_vence_zona',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 1_500,
+    correr: async (env, db) => {
+      await correrReglasVence(env, db);
     },
   },
   // C-REGALO-TODAS: con la regla encendida, los 5 USD a las cuentas reales que faltan (de a 25).

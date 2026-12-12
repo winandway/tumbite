@@ -26,6 +26,8 @@ const PERMITIDOS = new Set([
   'cuposCampana.ts',
   // C-PROMO-CARRERAS: el premio por carreras y el vencimiento del regalo de bienvenida.
   'promoCarreras.ts',
+  // C-PROMO-VENCE-ZONA: el corte de la fecha por zona y su reversa (un lote de devolución).
+  'promoVenceZona.ts',
   'esquemaSaldoCliente.ts',
   // La guarda del borrado (un movimiento de 0 que frena el lote si el saldo cambió).
   'borrarCuenta.ts',

@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ErrorApi, enIdioma } from '@tumbite/compartido';
-import { e, useSesion, Text } from '@tumbite/movil';
+import { AvisoVencePromo, PromoTerminadaAviso, e, useSesion, Text } from '@tumbite/movil';
 import { ANCHO_MAX, Encabezado, Tarjeta } from '../comida/piezas';
 import { conCuenta } from '../ConCuenta';
 import { type SaldoWallet, resumenWallet } from '../wallet/resumenWallet';
@@ -85,6 +85,16 @@ function Wallet() {
               <Text style={{ color: '#666B73' }}>{t.saldo}</Text>
               <Text style={{ fontSize: 34, fontWeight: '700', marginVertical: 4 }}>{r.total}</Text>
               {r.detalle ? <Text style={{ fontWeight: '600' }}>{r.detalle}</Text> : null}
+              {r.terminada ? (
+                <View style={{ marginTop: 8 }}>
+                  <PromoTerminadaAviso terminada={r.terminada} />
+                </View>
+              ) : null}
+              {r.aviso ? (
+                <View style={{ marginTop: 8 }}>
+                  <AvisoVencePromo aviso={r.aviso} />
+                </View>
+              ) : null}
               {r.vence ? (
                 <Text style={{ color: '#666B73', marginTop: 4 }} testID="wallet-vence">
                   {r.vence}

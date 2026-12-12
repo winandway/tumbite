@@ -10,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { CorteBienvenida } from './CorteBienvenida';
+import { VencePromoZona } from './VencePromoZona';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
 import { conFirmaDueno } from './firmaDueno';
@@ -114,7 +115,7 @@ type Regla = {
   vencido: number;
   personas: number;
 };
-type Zona = { id: string; nombre: string; pais: string };
+type Zona = { id: string; nombre: string; pais: string; zonaHoraria?: string };
 
 const aCentavos = (s: string) => Math.round(Number(String(s).replace(',', '.') || 0) * 100);
 const aDolares = (c: number | null | undefined) => (c == null ? '' : String(c / 100));
@@ -239,6 +240,7 @@ export function SaldoRegalosAutomaticos({ idioma }: { idioma: Idioma }) {
             }}
           />
           <CorteBienvenida idioma={idioma} />
+          <VencePromoZona idioma={idioma} zonas={datos.zonas} />
         </>
       )}
     </section>

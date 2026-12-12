@@ -21,22 +21,111 @@ const fondo: ViewStyle = (
     : { experimental_backgroundImage: DEGRADADO }
 ) as ViewStyle;
 
-export function useRegaloCuenta(vuelta = 0) {
+export type PromoTerminada = { titulo: string; cuerpo: string };
+
+/** La tarjeta regalo y, si no hay, el mensaje de promoción terminada (C-PROMO-TERMINADA). */
+export function useRegaloYTerminada(vuelta = 0) {
   const { api } = useSesion();
-  const [regalo, setRegalo] = useState<RegaloCuenta | null>(null);
+  const [datos, setDatos] = useState<{
+    regalo: RegaloCuenta | null;
+    terminada: PromoTerminada | null;
+  }>({ regalo: null, terminada: null });
   useEffect(() => {
     let vivo = true;
     api
-      .pedir<{ regalo: RegaloCuenta | null }>('GET', '/datos/cuentas/yo/regalo')
+      .pedir<{ regalo: RegaloCuenta | null; terminada?: PromoTerminada | null }>(
+        'GET',
+        '/datos/cuentas/yo/regalo',
+      )
       .then((r) => {
-        if (vivo) setRegalo(r.regalo ?? null);
+        if (vivo) setDatos({ regalo: r.regalo ?? null, terminada: r.terminada ?? null });
       })
       .catch(() => undefined);
     return () => {
       vivo = false;
     };
   }, [api, vuelta]);
-  return regalo;
+  return datos;
+}
+
+export function useRegaloCuenta(vuelta = 0) {
+  return useRegaloYTerminada(vuelta).regalo;
+}
+
+/**
+ * C-PROMO-TERMINADA (11 dic 2026, Richard: «tiene que aparecer como promoción terminada y ya… creo
+ * que es más sano»): donde estaba la tarjeta, un mensaje corto y amable. Nunca dice que no lo usó ni
+ * que lo perdió. Las palabras llegan del servidor en el idioma de la persona.
+ */
+export function PromoTerminadaAviso({ terminada }: { terminada: PromoTerminada }) {
+  return (
+    <View
+      testID="promo-terminada"
+      accessibilityLabel={`${terminada.titulo}. ${terminada.cuerpo}`}
+      style={{
+        width: '100%',
+        maxWidth: 420,
+        alignSelf: 'center',
+        borderWidth: 1,
+        borderColor: '#2a2a2a',
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        gap: 4,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <Icono nombre="gift" tamano={26} color="#101010" />
+      <View style={{ flex: 1, marginLeft: 12, gap: 2 }}>
+        <Text style={{ color: '#101010', fontSize: 16, fontWeight: '700' }}>
+          {terminada.titulo}
+        </Text>
+        {terminada.cuerpo ? (
+          <Text style={{ color: '#666B73', fontSize: 14, lineHeight: 19 }}>{terminada.cuerpo}</Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * C-PROMO-VENCE-ZONA (11 dic 2026): el aviso de que el saldo de promoción vence, con la cuenta
+ * regresiva («Vence en 3 días») arriba y la frase completa debajo. Las palabras llegan del servidor
+ * en el idioma de la persona. Sirve también en la billetera y en el saldo del conductor.
+ */
+export function AvisoVencePromo({ aviso }: { aviso: { texto: string; cuenta: string } }) {
+  return (
+    <View
+      testID="aviso-vence-promo"
+      accessibilityRole="alert"
+      accessibilityLabel={`${aviso.cuenta}. ${aviso.texto}`}
+      style={{
+        width: '100%',
+        borderWidth: 1,
+        borderColor: '#C20A1A',
+        backgroundColor: '#FFF5F5',
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        gap: 2,
+      }}
+    >
+      <Text
+        testID="aviso-vence-promo-cuenta"
+        style={{ color: '#C20A1A', fontSize: 15, fontWeight: '700' }}
+      >
+        {aviso.cuenta}
+      </Text>
+      <Text
+        testID="aviso-vence-promo-texto"
+        style={{ color: '#101010', fontSize: 14, lineHeight: 19 }}
+      >
+        {aviso.texto}
+      </Text>
+    </View>
+  );
 }
 
 export function TarjetaRegalo({
@@ -53,7 +142,7 @@ export function TarjetaRegalo({
   return (
     <View
       testID="tarjeta-regalo"
-      accessibilityLabel={`${t.etiqueta} Divoox. ${t.titulo}. ${t.uso} ${t.estado ?? ''}`}
+      accessibilityLabel={`${t.etiqueta} Divoox. ${t.titulo}. ${regalo.aviso ? `${regalo.aviso.cuenta}. ${regalo.aviso.texto} ` : ''}${t.uso} ${t.estado ?? ''}`}
       style={{ width: '100%', maxWidth: 420, alignSelf: 'center', gap: 10 }}
     >
       <View
@@ -165,6 +254,7 @@ export function TarjetaRegalo({
           <Icono nombre="gift" tamano={30} color="#fff" />
         </View>
       </View>
+      {regalo.aviso ? <AvisoVencePromo aviso={regalo.aviso} /> : null}
       <Text
         testID="tarjeta-regalo-uso"
         style={{ color: '#101010', fontSize: 15, fontWeight: '700' }}
@@ -185,6 +275,7 @@ export function TarjetaRegalo({
 
 /** La tarjeta que se lee sola (para pantallas que no tienen ya el regalo a mano). */
 export function TarjetaRegaloCuenta({ quien }: { quien: QuienRegalo }) {
-  const regalo = useRegaloCuenta();
+  const { regalo, terminada } = useRegaloYTerminada();
+  if (!regalo && terminada) return <PromoTerminadaAviso terminada={terminada} />;
   return <TarjetaRegalo regalo={regalo} quien={quien} />;
 }

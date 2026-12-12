@@ -18,6 +18,8 @@ export type SaldoPrepagoInicio = {
   recargasPuntoVenta?: boolean;
   /** C-REGALO-CONDUCTOR-TOPE-VENCE: lo que queda del regalo de arranque y cuándo vence (UTC). */
   regaloArranque?: { monto: number; venceEn: string } | null;
+  /** C-PROMO-VENCE-ZONA: el aviso del servidor (ya en el idioma de la persona) o null. */
+  avisoVence?: { texto: string; cuenta: string } | null;
 };
 
 export type TarjetaSaldo = {

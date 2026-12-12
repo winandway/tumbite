@@ -4420,6 +4420,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "monto",
     "creado_en"
   ],
+  "promo_vence_lotes": [
+    "regla_id",
+    "tipo",
+    "lote_id",
+    "cuenta_id",
+    "vence_antes",
+    "revertido_en",
+    "revertido_por",
+    "creado_en"
+  ],
+  "promo_vence_avisos": [
+    "regla_id",
+    "cuenta_id",
+    "numero",
+    "creado_en"
+  ],
   "saldo_reglas_regalo": [
     "id",
     "tipo",

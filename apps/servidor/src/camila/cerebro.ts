@@ -1,6 +1,7 @@
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
+import { venceParaCamila } from '../promoVenceZona';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import {
@@ -556,7 +557,10 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // C-CAMILA-PAPEL: además, cada quien ve solo las herramientas de su papel.
   const herramientas = herramientasPara(c);
   const nivel = nivelDe(c.pregunta);
-  const promo = await promoParaCamila(c.db);
+  // C-PROMO-VENCE-ZONA: también los vencimientos de promoción vigentes de una zona.
+  const promo = [await promoParaCamila(c.db), await venceParaCamila(c.db)]
+    .filter(Boolean)
+    .join('\n');
   const bono = regaloDeBienvenidaHoy(
     new Date(),
     (await corteBono(c.db, 'clientes')).fin,

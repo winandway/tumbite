@@ -21,6 +21,15 @@ import {
 } from '../saldoCliente';
 import { DIAS_VENCE_PRONTO, detalleSaldo } from '../saldoLotes';
 import {
+  ORIGENES_PROMO,
+  avisoVenceDeCuenta,
+  guardarReglasVence,
+  promoTerminadaDeCuenta,
+  resumenReglasVence,
+  revertirReglaVence,
+} from '../promoVenceZona';
+import { idiomaDeLaPeticion } from '../mensajesEn';
+import {
   MAXIMOS_REGLA,
   TOPES_MASIVA_MAXIMOS,
   cargaMasiva,
@@ -193,6 +202,22 @@ saldoClientes.get('/cliente/saldo-divoox', async (c) => {
         Date.now() + DIAS_VENCE_PRONTO * 86_400_000
         ? detalle.proximoVence
         : null,
+    // C-PROMO-VENCE-ZONA: «Tu saldo de promoción de 5,00 US$ vence el 15 de diciembre» y los días que faltan.
+    avisoVence: await avisoVenceDeCuenta(
+      db,
+      { id: u.id, rol: 'cliente' },
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    ),
+    // C-PROMO-TERMINADA: «Promoción de lanzamiento terminada · Gracias por estrenar Divoox con nosotros».
+    // Si ya tiene un regalo nuevo (otra promoción), no se mezcla con el mensaje de la que terminó.
+    promoTerminada:
+      detalle.regalo > 0
+        ? null
+        : await promoTerminadaDeCuenta(
+            db,
+            u.id,
+            idiomaDeLaPeticion((n) => c.req.header(n)),
+          ),
     moneda: MONEDA_SALDO_DIVOOX,
     movimientos,
   });
@@ -204,7 +229,9 @@ saldoClientes.get('/admin/saldo-regalos/reglas', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   const { results: zonas } = await db
-    .prepare('SELECT id, nombre, pais FROM zonas WHERE activa = 1 ORDER BY nombre LIMIT 300')
+    .prepare(
+      'SELECT id, nombre, pais, zona_horaria AS "zonaHoraria" FROM zonas WHERE activa = 1 ORDER BY nombre LIMIT 300',
+    )
     .all<{ id: string; nombre: string; pais: string }>();
   return c.json({
     reglas: await listarReglas(db),
@@ -282,6 +309,77 @@ saldoClientes.put('/admin/saldo-regalos/corte-bono', async (c) => {
       422,
     );
   return c.json(await cambiarCorteBono(base(c), u.id, d));
+});
+
+// ───────────── C-PROMO-VENCE-ZONA: el saldo de promoción que vence por zona y campaña ─────────────
+
+saldoClientes.get('/admin/saldo-regalos/promo-vence', async (c) => {
+  const u = exigir(c, 'admin');
+  return c.json({ reglas: await resumenReglasVence(base(c)), dueno: esDueno(c.env, u.correo) });
+});
+
+const fechaUtc = z.string().regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+const esquemaReglaVence = z.object({
+  id: z.string().trim().min(3).max(60),
+  nombre: z.string().trim().min(1).max(160),
+  zonas: z.array(z.string().trim().min(2).max(60)).min(1).max(30),
+  origenes: z.array(z.enum(ORIGENES_PROMO)).min(1),
+  reglas: z.array(z.string().trim().min(2).max(80)).max(20).default([]),
+  avisar: z.boolean().default(true),
+  textoFin: z
+    .object({
+      es: z.object({ titulo: z.string().trim().max(80), cuerpo: z.string().trim().max(200) }),
+      en: z.object({ titulo: z.string().trim().max(80), cuerpo: z.string().trim().max(200) }),
+    })
+    .nullable()
+    .default(null),
+  conductores: z.boolean(),
+  venceEn: fechaUtc,
+  avisoDesde: fechaUtc,
+  avisosCelular: z.array(fechaUtc).max(3),
+  zonaHoraria: z.string().trim().min(3).max(60),
+  activa: z.boolean(),
+});
+
+/** Guardar la lista de reglas: solo el dueño, con motivo (queda en la auditoría). */
+saldoClientes.put('/admin/saldo-regalos/promo-vence', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ reglas: z.array(esquemaReglaVence).max(20), motivo: z.string().trim().max(300) }),
+  );
+  if (!esDueno(c.env, u.correo))
+    throw new ErrorDatos('Este cambio lo hace solo el dueño de Divoox. Pídeselo.', undefined, 403);
+  if (d.motivo.length < 5)
+    throw new ErrorDatos('Escribe el motivo: queda en la auditoría con tu nombre.', 'motivo', 422);
+  try {
+    await guardarReglasVence(base(c), u.id, d.reglas, d.motivo);
+  } catch (e) {
+    throw new ErrorDatos(e instanceof Error ? e.message : String(e), 'reglas', 422);
+  }
+  return c.json({ reglas: await resumenReglasVence(base(c)) });
+});
+
+/** Revertir una regla entera o una sola cuenta: el saldo vuelve (nada se borra). Solo el dueño. */
+saldoClientes.post('/admin/saldo-regalos/promo-vence/:id/revertir', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      cuentaId: z.string().trim().min(1).max(80).nullable().default(null),
+      motivo: z.string().trim().max(300),
+    }),
+  );
+  if (!esDueno(c.env, u.correo))
+    throw new ErrorDatos('Este cambio lo hace solo el dueño de Divoox. Pídeselo.', undefined, 403);
+  if (d.motivo.length < 5)
+    throw new ErrorDatos('Escribe el motivo: queda en la auditoría con tu nombre.', 'motivo', 422);
+  const lotes = await revertirReglaVence(base(c), u.id, {
+    reglaId: c.req.param('id'),
+    cuentaId: d.cuentaId,
+    motivo: d.motivo,
+  });
+  return c.json({ revertidos: lotes, reglas: await resumenReglasVence(base(c)) });
 });
 
 // ───────────── C-SALDO-MASIVO: la carga masiva (Saldo de clientes) ─────────────

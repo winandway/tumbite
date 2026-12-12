@@ -293,6 +293,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // al borrar la cuenta quedan en cero con su movimiento «cierre_cuenta» (contabilidad).
   saldo_cliente_lotes: 'dinero',
   saldo_cliente_consumos: 'dinero',
+  // C-PROMO-VENCE-ZONA: qué lotes recortó una regla de vencimiento (para revertir) y qué avisos se
+  // mandaron, por número interno; es contabilidad del saldo de promoción.
+  promo_vence_lotes: 'dinero',
+  promo_vence_avisos: 'historial',
   // C-SALDO-MASIVO / C-SALDO-FIDELIDAD: cargas del equipo y viajes contados, por número interno.
   saldo_cargas_masivas: 'equipo',
   saldo_fidelidad_viajes: 'dinero',
