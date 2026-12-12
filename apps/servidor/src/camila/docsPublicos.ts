@@ -2029,7 +2029,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Para qué sirven los niveles?"
   ],
   "pasos": [
-   "Cada entrega completada suma puntos. Las buenas calificaciones y la puntualidad también.",
+   "Cada carrera o entrega terminada suma puntos: un punto por cada 0,10 US$ que gana Divoox en ella, la pague quien la pague (tú con tu saldo, o el pasajero con su tarifa de servicio). Los ves en tu nivel apenas terminas.",
+   "No suman las carreras que pidas tú mismo ni las que tengan un reclamo con devolución aprobada.",
    "Si el cliente te califica bajo por culpa del restaurante (comida tardía, pedido incompleto), esa nota no te cuenta.",
    "A igual cercanía, el pedido se le ofrece primero al repartidor de nivel más alto.",
    "En la pantalla de inicio, la tarjeta «Tu nivel» muestra tus puntos, cuánto te falta para el siguiente y una barra verde con tu avance."
@@ -5394,7 +5395,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "What are levels for?"
   ],
   "pasos": [
-   "Every completed delivery earns points. Good ratings and punctuality add more.",
+   "Every completed ride or delivery earns points: one point for every US$0.10 Divoox earns on it, whoever pays it (you from your balance, or the passenger through the service fee). You see them on your level as soon as you finish.",
+   "Rides you request yourself, and rides with an approved refund claim, don’t count.",
    "If a customer rates you low because of the restaurant (late food, missing items), that rating doesn’t count.",
    "At equal distance, the order is offered first to the higher-level driver.",
    "On the home screen, the “Your level” card shows your points, how far you are from the next level, and a green bar with your progress."
