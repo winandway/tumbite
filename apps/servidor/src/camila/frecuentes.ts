@@ -56,6 +56,9 @@ const COMERCIO = new RegExp(
 const USAR_APP =
   /\b(como|donde|link|enlace)\b.{0,25}\b(descargo|descargar|bajo|bajar|instalo|instalar|consigo)\b.{0,15}\b(app|aplicacion|divoox)\b|\bcomo (me registro|me inscribo|creo (mi|una) cuenta|entro a la (app|aplicacion|plicasion))\b|\b(how do i|how to) (download|install|sign up|create an account)\b/;
 
+const PARA_TRABAJAR =
+  /\b(trabajar|repartidor\w*|conductor\w*|chofer|motorizado|driver|motodriver|autodriver|courier)\b/;
+
 const SIN_CARRERAS =
   /\bno (me |nos )?(llega|llegan|entra|entran|cae|caen|sale|salen|suena|han llegado|ha llegado)\w*\b.{0,30}\b(pedidos?|carreras?|carreritas?|viajes?|solicitud(es)?|servicios?|notificacion(es)?|ofertas?|nada)\b|\b(pedidos?|carreras?|carreritas?|solicitud(es)?|notificacion(es)?)\b.{0,25}\bno (me )?(llega|llegan|suena|suenan)\b|\b(no suena nada|no (me )?llegan (pedidos|carreras|viajes)|no (trips|rides|offers))\b/;
 
@@ -77,6 +80,8 @@ export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | 
   if (CAMION.test(t) && CAMION_TRABAJA.test(t)) return 'camion';
   if (PEDIR_VIAJE.test(t)) return 'pedir_viaje';
   if (QUIERE_TRABAJAR.test(t)) return 'trabajar';
+  // C-CAMILA-SOY: «cómo descargo la app para trabajar de repartidor» es Driver, no la de clientes.
+  if (USAR_APP.test(t) && PARA_TRABAJAR.test(t)) return 'trabajar';
   if (USAR_APP.test(t) && quien.papel !== 'conductor') return 'usar_app';
   return null;
 }
@@ -218,9 +223,25 @@ export const PIDE_RESPUESTA_DEL_EQUIPO = new Set<Tema>(['identificacion']);
  * C-CAMILA-AUTOMATICOS: la respuesta automática de otro negocio («Gracias por comunicarte con…») o un
  * código de otra app no son una pregunta: se guardan y no se contestan (ni abren caso).
  */
-const AUTOMATICO =
-  /\b(gracias por comunicarte con|te has comunicado con|gracias por (tu|su) mensaje\b.{0,60}\b(no (podemos|puedo|podre)|lo antes posible)|este es un (msj|mensaje) automatico|es tu codigo de (instagram|facebook|whatsapp|tiktok)|thank you for contacting)\b/;
-export const esRespuestaAutomatica = (texto: string) => AUTOMATICO.test(normalizar(texto));
+const AUTOMATICO: RegExp[] = [
+  /\b(gracias por comunicarte con|te has comunicado con|thank you for contacting)\b/,
+  /\bgracias por (tu|su) mensaje\b.{0,60}\b(no podemos|no puedo|no podre|lo antes posible)\b/,
+  /\beste es un (msj|mensaje) automatico\b/,
+  /\bes tu codigo de (instagram|facebook|whatsapp|tiktok)\b/,
+  /\b(estoy de vacaciones|fuera de la oficina|fuera de oficina|con acceso limitado|out of office|out of the office)\b/,
+  /\bmi nombre es\b.{0,80}\ben (que|q) (te |le )?(puedo|podemos) (ayudar|servir)/,
+  /\ben breve (estaremos|te) (atendiendo|atenderemos|responderemos)\b/,
+  /\b(te respondere tan pronto como|con quien tengo el gusto|pronto seras atendido)\b/,
+  /\ba la brevedad (posible )?te (estaremos|estare) respondiendo\b/,
+  /^(hola )?somos\b.{1,60}\b(que|en que) (te|le) (gustaria|podemos|puedo)\b/,
+  /\b(horario de atencion|horario de lunes|domingo de descanso|domingos de descanso)\b/,
+];
+/** Una lista de precios (el catálogo que manda un negocio): tres precios o más en un mensaje. */
+const CATALOGO = /\d\s?\$|\$\s?\d/g;
+export const esRespuestaAutomatica = (texto: string) => {
+  const t = normalizar(texto).replace(/^hola,/, 'hola');
+  return AUTOMATICO.some((r) => r.test(t)) || (texto.match(CATALOGO)?.length ?? 0) >= 3;
+};
 
 /** Solo caritas o pulgares: no hay nada que contestar. */
 export const soloEmojis = (texto: string) =>

@@ -7,14 +7,16 @@
 // alternando los archivos en orden alfabético: una prueba nueva entra sola en una de las dos.
 // 1 dic 2026: la tanda 3 volvió a cortarse a los 20 min (~17 min de pruebas contra ~11 de la 1 y la 2);
 // lo más pesado de «todo lo demás» pasa a la 1 y la 2. Medido: 1 ≈ 580 s, 2 ≈ 515 s, 3 ≈ 330 s, 4 ≈ 610 s.
-// Uso: node scripts/recorrido/tandas.mjs <1|2|3|4>   → imprime los archivos de esa tanda.
+// 12 dic 2026: cinco tandas (la 1 era la más larga de todo verify; Camila y el correo van en la 5).
+// Uso: node scripts/recorrido/tandas.mjs <1|2|3|4|5>   → imprime los archivos de esa tanda.
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const carpeta = join(import.meta.dirname, '..', '..', 'e2e', 'recorrido');
 export const TANDAS_FIJAS = [
-  // ~580 s: el pedido de punta a punta en inglés y en español, Camila (~155 s) y el correo (~95 s).
-  ['recorrido.spec.ts', 'camila.spec.ts', 'correoObligatorio.spec.ts'],
+  // ~330 s: el pedido de punta a punta en inglés y en español. Sola desde el 12 dic 2026: con Camila
+  // y el correo era la tanda más larga de todo verify (802 s en la corrida 48934821054).
+  ['recorrido.spec.ts'],
   // ~515 s: servicios conectados, cobro en mano internacional, ciudad de juego, bloque de Flex,
   // regalos de Divoox (~140 s) y el Agente Divoox (~70 s).
   [
@@ -26,6 +28,11 @@ export const TANDAS_FIJAS = [
     'agenteDivoox.spec.ts',
   ],
 ];
+
+// 12 dic 2026 (plan CI/CD): Camila (~155 s) y el correo (~95 s) en su propia máquina. Siguen juntas y
+// en el mismo orden que tenían al principio de la tanda 1, con la base recién creada.
+export const TANDA_CINCO = ['camila.spec.ts', 'correoObligatorio.spec.ts'];
+export const NUMERO_DE_TANDAS = 5;
 
 export function archivosDeRecorrido() {
   return readdirSync(carpeta)
@@ -66,7 +73,7 @@ export const pesoDe = (f) => PESOS_M.get(f) ?? PESO_SIN_MEDIR;
 
 /** «Todo lo demás» repartido por peso entre la 3 y la 4 (siempre igual para los mismos archivos). */
 export function repartoPorPeso() {
-  const fijas = new Set(TANDAS_FIJAS.flat());
+  const fijas = new Set([...TANDAS_FIJAS.flat(), ...TANDA_CINCO]);
   const resto = archivosDeRecorrido()
     .filter((f) => !fijas.has(f))
     .sort((a, b) => pesoDe(b) - pesoDe(a) || a.localeCompare(b));
@@ -84,6 +91,7 @@ export function tanda(n) {
   if (n === 1 || n === 2) return TANDAS_FIJAS[n - 1];
   if (n === 3) return repartoPorPeso()[0];
   if (n === 4) return repartoPorPeso()[1];
+  if (n === 5) return TANDA_CINCO;
   throw new Error(`recorrido: tanda no válida: ${n}`);
 }
 

@@ -1,6 +1,6 @@
 import { PREFIJO_ESPERA_PEDIDA } from './esperaPedida';
 import { olvidarSaludPanico } from './panicoZona';
-import { claveExigePanico } from './zonaRecibeConductores';
+import { PREFIJO_EXIGE_PANICO, claveExigePanico } from './zonaRecibeConductores';
 
 /** Marca en `config`: la reparación de Valencia y Maracay del 11 dic ya se hizo. */
 export const MARCA_VALENCIA_MARACAY = 'reparacion:panico-valencia-maracay:v1';
@@ -49,4 +49,42 @@ export async function repararValenciaMaracay(db: D1Database): Promise<boolean> {
   olvidarSaludPanico();
   console.warn('reparación: Valencia y Maracay reciben conductores, sin número de pánico copiado');
   return true;
+}
+
+/** Marca en `config`: ya se borraron, una vez, las copias de números de pánico de todas las zonas. */
+export const MARCA_PANICO_SIN_COPIAS = 'reparacion:panico-sin-copias:v1';
+
+/**
+ * C-PANICO-SIN-COPIA · todas las zonas (12 dic 2026) — todos los países.
+ *
+ * La copia automática ya no existe, pero dejó números de otra ciudad en zonas que nadie autorizó
+ * (Guacara, Bejuma, Barquisimeto, Mariara y Caracas con el de un Gerente de El Vigía; Guasipati con el
+ * de Guayana). UNA sola vez se borra toda copia (`responsable_heredado_de` lleno). Un número puesto a
+ * mano nunca se toca. Esas zonas quedan con el pánico en el equipo central (C-PANICO-CENTRAL).
+ * Excepción: una zona que exige teléfono de pánico para recibir conductores conserva la copia, porque
+ * borrarla dejaría a sus conductores esperando; la salud la sigue mostrando como «copiado de otra
+ * ciudad» hasta que el equipo ponga el número de la zona.
+ */
+export async function borrarCopiasDePanico(db: D1Database): Promise<number> {
+  const hecho = await db
+    .prepare('SELECT 1 AS si FROM config WHERE clave = ?')
+    .bind(MARCA_PANICO_SIN_COPIAS)
+    .first<{ si: number }>();
+  if (hecho) return -1;
+  const [r] = await db.batch([
+    db
+      .prepare(
+        `UPDATE zonas SET responsable_nombre = '', responsable_telefono = '', responsable_heredado_de = ''
+          WHERE responsable_heredado_de <> ''
+            AND NOT EXISTS (SELECT 1 FROM config c WHERE c.clave = ? || zonas.id AND TRIM(c.valor) = '1')`,
+      )
+      .bind(PREFIJO_EXIGE_PANICO),
+    db
+      .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, '1')")
+      .bind(MARCA_PANICO_SIN_COPIAS),
+  ]);
+  olvidarSaludPanico();
+  const n = r?.meta?.changes ?? 0;
+  console.warn(`reparación: ${n} zonas sin número de pánico copiado de otra ciudad`);
+  return n;
 }

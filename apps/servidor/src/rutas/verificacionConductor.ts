@@ -36,7 +36,8 @@ import { type CedulaPorLeer, guardarDatosLeidos } from '../edadYDocumento';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import {
   aciertoDeLaIa,
-  FOTO_SIN_IA,
+  estadoPermisoIa,
+  fotoSinIa,
   compararCaras,
   comprobarFoto,
   gastoVerificacionHoy,
@@ -74,6 +75,8 @@ type FilaFoto = {
   ia_clase: string;
   ia_confianza: number | null;
   ia_json: string;
+  /** C-SIN-LECTURA-CON-MOTIVO: por qué no pasó por la lectura automática ('' = sí pasó). */
+  ia_motivo: string;
   decision: string;
   creado_en: string;
 };
@@ -145,7 +148,7 @@ export async function estadoVerificacion(db: D1Database, conductorId: string) {
     db
       .prepare(
         `SELECT id, paso, clave, estado, motivo, insistio, ia_color, ia_clase, ia_confianza, ia_json,
-                decision, creado_en
+                ia_motivo, decision, creado_en
            FROM verificacion_fotos WHERE conductor_id = ? AND estado IN ('vigente', 'repetir')
           ORDER BY creado_en`,
       )
@@ -325,20 +328,30 @@ export async function revisarPendientesConIa(
   for (const f of sinIa) {
     if (fuera.has(f.paso)) continue;
     const img = await leerImagen(env, f.clave);
-    if (!img) continue;
-    const ia = await comprobarFoto(env, db, {
-      paso: f.paso,
-      pais: g.pais,
-      ingles: u.idioma === 'en',
-      imagen: img,
-      intentos: 0,
-    });
+    const ia = img
+      ? await comprobarFoto(env, db, {
+          paso: f.paso,
+          pais: g.pais,
+          ingles: u.idioma === 'en',
+          imagen: img,
+          intentos: 0,
+        })
+      : fotoSinIa('sin_foto');
+    // C-SIN-LECTURA-CON-MOTIVO: si tampoco esta vez hubo lectura, queda escrito por qué.
     await db
       .prepare(
-        'UPDATE verificacion_fotos SET ia_color = ?, ia_clase = ?, ia_confianza = ?, ia_json = ? WHERE id = ?',
+        'UPDATE verificacion_fotos SET ia_color = ?, ia_clase = ?, ia_confianza = ?, ia_json = ?, ia_motivo = ? WHERE id = ?',
       )
-      .bind(ia.color, ia.clase, ia.confianza, ia.lectura ? JSON.stringify(ia.lectura) : '', f.id)
+      .bind(
+        ia.color,
+        ia.clase,
+        ia.confianza,
+        ia.lectura ? JSON.stringify(ia.lectura) : '',
+        ia.motivo,
+        f.id,
+      )
       .run();
+    if (!img) continue;
     revisadas++;
   }
   // La verificación vieja (`kyc`): la foto que no tiene fila propia en la ficha.
@@ -551,8 +564,8 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
         .bind(u.id, paso),
       db
         .prepare(
-          `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
-           VALUES (?, ?, ?, ?, ?, 'sin_ia', '', NULL, '')`,
+          `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json, ia_motivo)
+           VALUES (?, ?, ?, ?, ?, 'sin_ia', '', NULL, '', 'no_se_pide')`,
         )
         .bind(id, u.id, paso, clave, g.pais),
     ]);
@@ -587,15 +600,18 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
     conservarOriginal: 'evidencia',
   });
   // C-PERMISO-IA: sin el «sí» del conductor la foto no sale hacia la IA; la revisa una persona.
-  const ia = (await permisoIaVigente(db, u.id))
-    ? await comprobarFoto(c.env, db, {
-        paso,
-        pais: g.pais,
-        ingles: ingles(c, u.idioma),
-        imagen: { bytes, mime: tipo },
-        intentos: Number(usados?.n ?? 0),
-      })
-    : FOTO_SIN_IA;
+  // C-SIN-LECTURA-CON-MOTIVO: y queda escrito si fue porque no lo dio o porque lo dio con el aviso anterior.
+  const permiso = await estadoPermisoIa(db, u.id);
+  const ia =
+    permiso === 'vigente'
+      ? await comprobarFoto(c.env, db, {
+          paso,
+          pais: g.pais,
+          ingles: ingles(c, u.idioma),
+          imagen: { bytes, mime: tipo },
+          intentos: Number(usados?.n ?? 0),
+        })
+      : fotoSinIa(permiso);
   const columnaKyc =
     paso === 'doc_frente' || paso === 'doc_reverso' ? paso : paso === 'cara' ? 'selfie' : null;
   await db.batch([
@@ -606,8 +622,8 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
       .bind(u.id, paso),
     db
       .prepare(
-        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json, ia_motivo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -619,6 +635,7 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
         ia.clase,
         ia.confianza,
         ia.lectura ? JSON.stringify(ia.lectura) : '',
+        ia.motivo,
       ),
     db.prepare('INSERT OR IGNORE INTO kyc (usuario_id) VALUES (?)').bind(u.id),
     db.prepare(ALTA_REPARTIDOR).bind(u.id),
@@ -726,7 +743,7 @@ export async function releerCedula(env: Env, db: D1Database, c: CedulaPorLeer): 
   if (c.fotoId)
     await db
       .prepare(
-        'UPDATE verificacion_fotos SET ia_color = ?, ia_clase = ?, ia_confianza = ?, ia_json = ? WHERE id = ?',
+        "UPDATE verificacion_fotos SET ia_color = ?, ia_clase = ?, ia_confianza = ?, ia_json = ?, ia_motivo = '' WHERE id = ?",
       )
       .bind(ia.color, ia.clase, ia.confianza, json, c.fotoId)
       .run();
@@ -1371,8 +1388,8 @@ export async function revisarFotoKycConIa(
       .bind(u.id, paso),
     db
       .prepare(
-        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json, ia_motivo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         nuevoId(),
@@ -1384,6 +1401,7 @@ export async function revisarFotoKycConIa(
         ia.clase,
         ia.confianza,
         ia.lectura ? JSON.stringify(ia.lectura) : '',
+        ia.motivo,
       ),
   ]);
   if (ia.lectura) await guardarDatosLeidos(db, u.id);

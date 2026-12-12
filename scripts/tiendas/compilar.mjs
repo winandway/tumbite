@@ -15,6 +15,7 @@ import {
   pidioNube,
 } from './guardia-nube.mjs';
 import { entornoNumeroCompilacion } from './numero-compilacion.mjs';
+import { entornoDeVariante } from './variante.mjs';
 
 const APPS = ['cliente', 'repartidor', 'restaurante'];
 const [app, plataforma, perfil] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -46,6 +47,8 @@ autorizarCompilacion({ donde: nube ? 'nube' : 'local', app, plataforma, perfil }
 // iPhone para teléfonos reales, aquí: el complemento firma-ios-local fija el certificado por huella.
 const base = {
   ...entornoLocal(),
+  // C-IPHONE-SOLO-VIAJES: el iPhone de la app de clientes se compila en la variante «viajes».
+  ...entornoDeVariante(app, plataforma),
   ...(plataforma === 'ios' && !nube && extension === 'ipa' ? { DIVOOX_FIRMA_IOS_LOCAL: '1' } : {}),
 };
 // C-VERSION-VISIBLE: versión 0.1.<compilación> en Android (en la nube de Expo la variable no llega).

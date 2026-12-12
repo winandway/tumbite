@@ -1,7 +1,7 @@
 // Conexión a la API de App Store Connect (30 oct 2026): carga en App Store Connect, con la llave de la API guardada
 // en ~/.config/tumbite/apple-asc, los textos de las tres apps (los mismos de Google Play), el
 // subtítulo, los enlaces legales, la categoría, la clasificación por edad, el copyright y los datos
-// para el revisor de Apple. Uso: node scripts/tiendas/fichas-app-store.mjs
+// para el revisor de Apple. Uso: node scripts/tiendas/fichas-app-store.mjs <app>
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
