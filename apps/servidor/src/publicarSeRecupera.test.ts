@@ -55,3 +55,27 @@ describe('C-PUBLICAR-SIN-ESPERAR', () => {
     expect(y).toMatch(/"\$ESTADO" = "desconocido" \] && \{ \[ "\$PUNTA" = "\$VERSION" \]/);
   });
 });
+
+/**
+ * C-PUBLICAR-SHA-COMPLETO (11 dic 2026) — todos los países. Producción dice su versión con 7 letras
+ * (`d8b6faf`) y el repositorio ya tiene dos commits que empiezan así. GitHub respondió 404 a la
+ * comparación, el error quedó pegado a «desconocido» y «publicar» se saltó el sexto tren verificado
+ * («producción ya trae lo mismo»). Ahora la versión de producción se lee completa (la rama que se
+ * despliega dice «deploy: <sha completo>») y una comparación que falla vale exactamente «desconocido».
+ */
+describe('C-PUBLICAR-SHA-COMPLETO', () => {
+  const y = leer('publicar.yml');
+  it('compara con el commit completo de producción, sacado de la rama que se despliega', () => {
+    expect(y).toContain('commits/yapanel-build');
+    expect(y).toMatch(/grep -oE '\[0-9a-f\]\{40\}'/);
+    expect(y).toContain('"${PROD_LARGO#"$PROD"}" != "$PROD_LARGO"');
+  });
+  it('si la comparación falla, el estado es «desconocido» y nada más (sin el error pegado)', () => {
+    expect(y).toContain(
+      'ESTADO=$(gh api "repos/${{ github.repository }}/compare/${PROD}...${VERSION}" --jq .status 2>/dev/null) || ESTADO="desconocido"',
+    );
+    expect(y).toContain(
+      'case "$ESTADO" in ahead|behind|identical|diverged) ;; *) ESTADO="desconocido" ;; esac',
+    );
+  });
+});
