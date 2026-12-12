@@ -119,6 +119,16 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 
 ## C-BASE-POR-PAIS (9 dic 2026) — todos los países (Venezuela y EE. UU. primero)
 
+## C-COMISION-VE-POR-DEFECTO · toda ciudad de Venezuela sin regla de comercios cobra el 15 %; Guayana se deja como está (11 dic 2026, orden de Richard por Gerencia) — Venezuela · servidor, panel y canario
+
+- **Qué se rompió:** la comisión de comercios del 15 % se había puesto ciudad por ciudad. Cinco ciudades sin comercios (Guacara, Bejuma, Barquisimeto, Mariara, Miranda) quedaron sin regla, y toda ciudad que se abriera después nacía igual: sin política, el cobro es 0 %. El primer comercio de esa ciudad habría vendido gratis.
+- **Causa real:** el 15 % vivía solo en filas de la base, una por ciudad; no había un valor del país para las ciudades sin fila. Un general fijo del país (prioridad 90) no servía: habría subido Guayana al 15 %.
+- **Qué se hizo:** `COMISION_COMERCIO_POR_DEFECTO` en `packages/compartido/src/comisionesCiudad.ts` (Venezuela 1500 pb, `excepto: ['ve-bol-guayana']`). Lo usan las tres piezas que deciden la comisión, así pantalla y cobro no se separan: `comisionQueRige` (pantalla «Comisiones por ciudad»: muestra «del general, 15 %»), `reglaComisionRestaurante` (el cobro: sin ninguna política, la ciudad del comercio toma el 15 %) y `comisionesFijasPorZona` (el 15 % es fijo desde el primer día, como en las demás ciudades). Una regla escrita en Configuración, de la ciudad o del país, SIEMPRE gana al valor por defecto. Ningún porcentaje puesto por Richard cambió.
+- **El 0 % ahora es una regla:** la palanca «Comida: quién paga qué» en 0 % guarda una regla del país en porcentaje 0 (antes solo cerraba, y sin regla = 0 %). Sin esa regla regiría el 15 % por defecto y la palanca mentiría. Sin ninguna regla, la palanca muestra el 15 % que se cobra. Las pruebas de comida arrancan con esa regla en 0 (`abrirComida`, opción `sinReglaComercio` para probar la falta de regla).
+- **Canario:** pieza `comisionComercios` de `/datos/salud` (`apps/servidor/src/saludComisionComercios.ts`): en rojo si una ciudad con comercios o abierta (zona activa) de un país que cobra comisión a comercios queda sin comisión (por ejemplo, una regla en 0 % puesta sin querer). Las ciudades de `excepto` no cuentan. Avisa al equipo por correo y SMS como toda pieza.
+- **Cómo comprobar:** `apps/servidor/src/comisionesCiudad.test.ts`, pruebas C-COMISION-VE-POR-DEFECTO (en rojo sin el arreglo: la ciudad nueva salía «ninguna»; con Guayana sin comisión y una regla de Configuración que gana) y la del canario. En vivo, solo lectura: `GET /datos/salud` → `piezas.comisionComercios` = `ok`.
+- **No tocar:** no quitar Guayana de `excepto` sin orden escrita de Richard; no cambiar el 1500 aquí para mover el porcentaje de una ciudad (eso se hace en Configuración, que gana); no convertir el valor por defecto en una fila de la base.
+
 ## C-COMISIONES-POR-CIUDAD · Configuración → «Comisiones por ciudad»: ciudad, porcentaje, guardar (11 dic 2026, Richard) — todos los países · panel y servidor
 
 - **Qué pidió Richard:** no encontraba dónde se mueven los porcentajes (estaban solo en «Flex · Dinero») y quería verlos por ciudad, incluida una que esté abriendo.

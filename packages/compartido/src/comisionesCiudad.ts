@@ -26,6 +26,27 @@ export const PRIORIDAD_COMISION_GENERAL_FIJA = 90;
 
 export const MAXIMO_COMISION_PB = 5000;
 
+/**
+ * C-COMISION-VE-POR-DEFECTO (Richard, 11 dic 2026): la comisión de comercios de un país para TODA
+ * ciudad suya sin regla propia (ni regla del país), también las que se abran después. Así ninguna
+ * ciudad nace cobrando cero. Una regla escrita en Configuración (de la ciudad o del país) siempre
+ * gana a este valor. `excepto` son las ciudades que se dejan como están, a propósito y con su prueba:
+ * Ciudad Guayana no tiene regla de comercios y sigue sin ella (Richard: «Guayana se deja quieta»).
+ */
+export const COMISION_COMERCIO_POR_DEFECTO: Readonly<
+  Record<string, { pb: number; excepto: readonly string[] }>
+> = {
+  VE: { pb: 1500, excepto: ['ve-bol-guayana'] },
+};
+
+/** La comisión por defecto de comercios en ese país y ciudad (null = no hay, se cobra cero). */
+export function comisionComercioPorDefecto(pais: string, ciudad: string | null): number | null {
+  const d = COMISION_COMERCIO_POR_DEFECTO[pais.trim().toUpperCase()];
+  if (!d) return null;
+  if (ciudad && d.excepto.includes(ciudad.trim().toLowerCase())) return null;
+  return d.pb;
+}
+
 export type DondeComision = {
   clave: ClaveComision;
   pais: string;
@@ -58,6 +79,12 @@ export function comisionQueRige<P extends PoliticaFinanciera>(
     moneda: d.moneda,
     en: d.en,
   }) as P | null;
+  if (!p && g.clave === 'comercios') {
+    // C-COMISION-VE-POR-DEFECTO: sin ninguna regla, la del país por defecto (como un general fijo).
+    const pb = comisionComercioPorDefecto(d.pais, d.ciudad);
+    if (pb !== null)
+      return { origen: 'general', pb, regla: { tipo: 'porcentaje', pb }, politica: null };
+  }
   if (!p || p.modalidad !== 'prepago')
     return { origen: 'ninguna', pb: null, regla: null, politica: null };
   const origen = p.ciudad ? 'propia' : 'general';

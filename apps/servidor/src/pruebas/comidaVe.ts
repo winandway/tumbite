@@ -59,7 +59,7 @@ type E = Awaited<ReturnType<typeof escenarioVe>>;
 export async function abrirComida(
   e: E,
   extra: Record<string, unknown> = {},
-  op: { pagoRestaurante?: boolean } = {},
+  op: { pagoRestaurante?: boolean; sinReglaComercio?: boolean } = {},
 ) {
   const r = await e.m.llamar(
     'POST',
@@ -72,6 +72,19 @@ export async function abrirComida(
     },
     e.admin.token,
   );
+  // C-COMISION-VE-POR-DEFECTO: sin regla, el comercio de Venezuela cobraría el 15 % por defecto. Las
+  // pruebas del flujo nuevo arrancan como el modelo aprobado: restaurante al 0 %, con su regla en 0.
+  if (r.estado === 201 && op.pagoRestaurante && !op.sinReglaComercio)
+    expect(
+      (
+        await e.m.llamar(
+          'PUT',
+          '/datos/admin/finanzas/comida-quien-paga',
+          { pais: 'VE', motivo: 'Comida de pruebas al 0 %', restaurante: { comisionPb: 0 } },
+          e.admin.token,
+        )
+      ).estado,
+    ).toBe(200);
   if (r.estado === 201 && !op.pagoRestaurante)
     expect(
       (

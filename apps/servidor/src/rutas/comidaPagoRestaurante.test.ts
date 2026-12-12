@@ -409,6 +409,8 @@ describe('C-SALDO-RESTAURANTE: el saldo prepago del restaurante', () => {
         modalidad: 'prepago',
         moneda: 'USD',
         regla: { tipo: 'porcentaje', pb },
+        // C-COMISION-VE-POR-DEFECTO: gana a la regla en 0 % con que arranca el mundo de comida.
+        prioridad: 1,
         motivo: 'Comisión de restaurantes de prueba',
         revisionLegalAprobada: legal,
         revisionLegalNota: legal ? 'Revisión legal de prueba aprobada' : '',
