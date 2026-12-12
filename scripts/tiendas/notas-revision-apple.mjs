@@ -3,7 +3,7 @@
 // público, cómo entrar y usar lo principal (con las cuentas de cada tipo), servicios externos,
 // diferencias por región, y si el rubro está regulado. Este guion escribe esas notas en las tres
 // versiones. Las claves de las cuentas del revisor se leen de ~/.config/tumbite/revisores-tiendas
-// (nunca van en el repositorio). Uso: node scripts/tiendas/notas-revision-apple.mjs   (--medir: solo cuenta
+// (nunca van en el repositorio). Uso: node scripts/tiendas/notas-revision-apple.mjs <cliente|repartidor|restaurante>   (--medir: solo cuenta
 // los caracteres de cada nota, sin escribir nada en Apple)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -100,13 +100,29 @@ HOW TO USE IT: 1) Sign in with the restaurant demo account below. 2) The Orders 
 ${comun}`,
 };
 
+// Se escribe SOLO la app que se nombra (11 dic 2026, auditor de tiendas): antes el guion escribía las
+// tres de una vez y un envío del cliente pisaba las notas de Driver y de Merchant. Sin nombre, nada.
+const IDS = { cliente: '6829108108', repartidor: '6829108327', restaurante: '6829108322' };
+const pedidas = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const desconocida = pedidas.find((a) => !Object.keys(IDS).includes(a));
+if (desconocida || !pedidas.length) {
+  console.error(
+    desconocida
+      ? `App desconocida: ${desconocida}.`
+      : 'Falta decir de qué app son las notas: cliente, repartidor o restaurante. No se escribe nada.',
+  );
+  process.exit(2);
+}
+const elegidas = Object.entries(notas).filter(([id]) =>
+  pedidas.some((a) => new Map(Object.entries(IDS)).get(a) === id),
+);
+
 // --medir: solo dice cuántos caracteres tiene cada nota (tope de Apple: 4000). NO escribe nada en Apple.
 if (process.argv.includes('--medir')) {
-  for (const [app, texto] of Object.entries(notas))
-    console.log(`${app}: ${texto.length} caracteres`);
+  for (const [app, texto] of elegidas) console.log(`${app}: ${texto.length} caracteres`);
   process.exit(0);
 }
-for (const [app, texto] of Object.entries(notas)) {
+for (const [app, texto] of elegidas) {
   if (texto.length > 4000)
     throw new Error(`Notas de ${app} con ${texto.length} caracteres (máximo 4000)`);
   const v = await asc(

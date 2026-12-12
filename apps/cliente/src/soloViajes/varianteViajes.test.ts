@@ -450,6 +450,28 @@ describe('C-IPHONE-SOLO-VIAJES: la variante no abre las guías ni el panel con s
     }
   });
 
+  it('toda apertura del panel es la configuración sin menú, y ninguna pantalla abre una página por su cuenta', () => {
+    let aperturas = 0;
+    for (const f of deLaVariante) {
+      const c = codigo(f);
+      // Las páginas (legales, ayuda) las abren las piezas compartidas, dentro del visor de una sola página.
+      expect(c, rel(f)).not.toMatch(/\babrirPagina\b/);
+      expect(c, rel(f)).not.toMatch(/Linking\.openURL\(/);
+      for (const m of c.matchAll(/abrirPanel\(([^)]*)\)/g)) {
+        aperturas += 1;
+        expect(m[1]?.split(',').at(-1)?.trim(), rel(f)).toBe('RUTA_AJUSTES_SIN_MENU');
+      }
+    }
+    expect(aperturas).toBeGreaterThan(0);
+  });
+
+  it('la variante pide el visor de una sola página; la app completa no', () => {
+    expect(codigo(join(SRC, 'app-viajes', '_layout.tsx'))).toMatch(
+      /<SesionProvider[^>]*\bvisorSoloLaPagina\b[^>]*>/,
+    );
+    expect(codigo(join(SRC, 'app', '_layout.tsx'))).not.toMatch(/visorSoloLaPagina/);
+  });
+
   it('la cuenta abre la configuración sin menú y pide el menú de tres puntos sin guías', () => {
     const cuenta = codigo(join(SRC, 'soloViajes', 'CuentaViajes.tsx'));
     expect(cuenta).toMatch(/<MenuCuenta soloAjustes \/>/);
@@ -572,5 +594,12 @@ describe('C-IPHONE-SOLO-VIAJES: nada sale hacia Apple sin revisar el paquete', (
     );
     expect(cliente).toMatch(/"Have a promo code\?"/);
     expect(cliente).not.toMatch(/restaurant|food|practice delivery/i);
+  });
+
+  it('el guion de las notas escribe solo la app que se nombra; sin nombre, nada', () => {
+    const notas = codigo(join(REPO, 'scripts', 'tiendas', 'notas-revision-apple.mjs'));
+    expect(notas).toMatch(/if \(desconocida \|\| !pedidas\.length\) \{[\s\S]*?process\.exit\(2\);/);
+    expect(notas).toMatch(/for \(const \[app, texto\] of elegidas\) \{/);
+    expect(notas).not.toMatch(/of Object\.entries\(notas\)\) \{/);
   });
 });

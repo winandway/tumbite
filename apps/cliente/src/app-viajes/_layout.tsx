@@ -72,7 +72,7 @@ export default function Raiz() {
   if (!fuentes) return null;
   return (
     <SafeAreaProvider>
-      <SesionProvider roles={['cliente']} explicarPermisos="avisos">
+      <SesionProvider roles={['cliente']} explicarPermisos="avisos" visorSoloLaPagina>
         <StatusBar style="dark" />
         {/* C-MIRAR-SIN-CUENTA: sin cuenta se mira; cada pantalla de la cuenta la pide (ConCuenta). */}
         <AbrirAvisosViajes />
