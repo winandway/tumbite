@@ -1,4 +1,5 @@
 import { TIPOS_OPERADOR, conductorDelTipo } from '../tipoOperador';
+import { dineroDeConductores } from '../dineroConductor';
 import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -737,6 +738,13 @@ agentes.get('/agent/team', async (c) => {
       if (await conductorDelTipo(db, p.id, a.operador.vehiculo)) suyas.push(p);
     equipo.personas = suyas;
   }
+  // C-PROMO-PASADA-A-SALDO: de cada persona, cuánto se le debe en efectivo y cuánto pasó a su saldo.
+  const dinero = equipo
+    ? await dineroDeConductores(
+        db,
+        equipo.personas.map((p) => p.id),
+      )
+    : null;
   return c.json({
     esGerente,
     // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
@@ -753,7 +761,11 @@ agentes.get('/agent/team', async (c) => {
         }
       : null,
     equipo: equipo
-      ? { codigo: equipo.codigo, contadores: equipo.contadores, personas: equipo.personas }
+      ? {
+          codigo: equipo.codigo,
+          contadores: equipo.contadores,
+          personas: equipo.personas.map((p) => ({ ...p, dinero: dinero?.get(p.id) ?? null })),
+        }
       : null,
   });
 });

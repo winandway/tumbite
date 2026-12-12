@@ -18,6 +18,7 @@ import {
   mensajeConductorTrabado,
 } from '@tumbite/compartido';
 import { type CuentaTrabada, EstadoCaso } from '../panel/CuentasTrabadas';
+import { type DineroConductor, DineroConductorLinea } from '../panel/DineroConductor';
 import { pedir } from './zonaPanel';
 import { HistorialDesconexiones } from '../panel/HistorialDesconexiones';
 import { CiudadesGerente } from './CiudadesGerente';
@@ -35,6 +36,8 @@ import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
 export type Falta = Luz['faltan'][number] & { falta?: string };
 export type PersonaEquipo = {
   id: string;
+  /** C-PROMO-PASADA-A-SALDO: un servidor de antes no lo manda. */
+  dinero?: DineroConductor | null;
   nombre: string;
   telefono: string | null;
   conectado: boolean;
@@ -407,6 +410,10 @@ export function MiEquipo({
                   <span className={`gerente-estado ${estado[0]}`}>{estado[1]}</span>
                   {p.carreras > 0 ? (
                     <small className="suave">{t.carreras(p.carreras)}</small>
+                  ) : null}
+                  {/* C-PROMO-PASADA-A-SALDO: lo que se le debe en efectivo, con su explicación. */}
+                  {p.dinero ? (
+                    <DineroConductorLinea dinero={p.dinero} idioma={idioma} compacto />
                   ) : null}
                 </div>
                 {numero || alVerificar ? (

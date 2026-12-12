@@ -2,6 +2,27 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-DEVOLVER-A-GANANCIAS · el equipo devuelve a las ganancias de un conductor lo que había pasado a su saldo, por excepción, una vez y con rastro (12 dic 2026, Richard vía Gerencia) — todos los países · servidor, superadmin y Driver
+
+- **Qué pasó:** un conductor pasó a su saldo para comisiones 4,58 y 1,53 US$ de carreras pagadas con promoción y después quiso cobrarlos. Richard le prometió la excepción. No existía ninguna acción para deshacer un «pasar a mi saldo»: solo se podía cargar saldo, y hacerlo a mano en la base está prohibido.
+- **Qué se hizo:** `devolverAGanancias` (`apps/servidor/src/dineroConductor.ts`) y la ruta `POST /datos/admin/conductores-ciudad/:id/devolver-a-ganancias` (permiso `dinero.aprobar`). Por cada traspaso (`cargas_saldo_conductor` de tipo `regalo_a_saldo`), por su monto entero: sale del saldo prepago (libro, concepto `devolucion_a_ganancias`, referencia única `devolver-a-ganancias:<traspaso>`) y entra a sus ganancias (movimiento con referencia `saldo-a-ganancias:<traspaso>`), más la auditoría con quién, cuándo y el motivo, todo en un solo lote. Solo si el saldo disponible alcanza; nunca deja saldo negativo ni toca lo apartado (otro bolsillo). Repetir el mismo traspaso responde 409 y no mueve nada.
+- **Por qué no se borra el pago del regalo:** el traspaso sigue contando como hecho, así la regla automática (`gananciasHasta`) no vuelve a pasar ese dinero al saldo cuando falte para una comisión.
+- **Pantallas:** en la ficha del conductor del superadmin, «Lo que pasó a su saldo» con el botón «Devolver X a sus ganancias», ventana que repite monto y nombre y exige el motivo (`apps/panel/src/panel/DineroConductor.tsx`). El conductor lo ve como «Divoox devolvió a tus ganancias lo que habías pasado a tu saldo» (origen `saldo_a_ganancias`); una app vieja lo muestra con el nombre genérico del ajuste.
+- **Cómo comprobar:** `apps/servidor/src/devolverAGanancias.test.ts` (visto en rojo sin la condición del saldo) y `apps/panel/src/panel/DevolverAGanancias.test.tsx`.
+- **No tocar:** no quitar la referencia única ni partir el lote; no permitir montos libres (solo traspasos reales del conductor).
+
+## C-PROMO-PASADA-A-SALDO · una carrera pagada con promoción que pasó al saldo del conductor se dice en palabras, nunca «Ajuste», y nunca se suma como retirable (12 dic 2026, Gerencia) — todos los países · Driver, panel del Gerente, superadmin y servidor
+
+- **Qué pasó:** un conductor de Guayana hizo tres carreras pagadas con la promoción del pasajero (6,11 US$) y las pasó a su saldo para comisiones. La pestaña Ganancias decía «Ganado este mes 6,11», «Disponible para retirar 0,00» y dos «Ajuste» negativos sin explicación. Él y su Gerente de Zona entendieron que se le debía efectivo y que se lo habían quitado, y fue a reclamar a la oficina.
+- **Causa real:** (1) la app instalada era anterior al 9 dic y llamaba «Ajuste» al paso de ganancias a saldo; (2) aun con la app nueva, «Ganado este mes» sumaba lo que ya no se podía retirar y nada explicaba el cero; (3) ni el Gerente ni el equipo tenían en su panel cuánto se le debe en efectivo.
+- **Qué se hizo:**
+  - El movimiento se llama «Pagado con promoción: pasado a tu saldo para comisiones», con su explicación debajo (`packages/compartido/src/movimientos.ts`, `apps/repartidor/src/billetera/etiquetaMovimiento.ts`). Ningún movimiento dice «Ajuste» a secas: el de fábrica dice «Ajuste hecho por Divoox» (también en la billetera de empresas y en el panel).
+  - Ganancias de Driver separa «Ganado para retirar» de «Con promoción, en tu saldo» (`apps/repartidor/src/billetera/resumenMes.ts`) y pone una línea con la regla junto al saldo cuando hay algo pasado.
+  - Pieza única del servidor `dineroDeConductores` (`apps/servidor/src/dineroConductor.ts`): lo que se le debe en efectivo, lo ganado con promoción y lo pasado al saldo. La ven la ficha del conductor del superadmin (`GET /datos/admin/repartidores/:id/dinero`) y la tarjeta de cada persona en el equipo del Gerente de Zona (`/datos/agent/team`), con el renglón «Le debemos en efectivo: X» y la misma explicación (`apps/panel/src/panel/DineroConductor.tsx`).
+- **Qué necesita versión nueva de la app:** el nombre del movimiento, la separación de «Ganado» y la línea de la regla en Driver. Lo del panel del Gerente y del superadmin sale con la web.
+- **Cómo comprobar:** `apps/servidor/src/dineroConductor.test.ts`, `apps/repartidor/src/billetera/resumenMes.test.ts` y `etiquetaMovimiento.test.ts`, `apps/panel/src/panel/DineroConductor.test.tsx`.
+- **No tocar:** no volver a sumar como retirable lo que salió hacia el saldo; no mostrar un concepto contable («ajuste») como nombre de un movimiento frente a una persona.
+
 ## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
 
 - **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.

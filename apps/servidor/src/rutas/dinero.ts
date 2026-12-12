@@ -125,6 +125,8 @@ dinero.get('/billetera', async (c) => {
                    WHEN m.referencia LIKE 'anuncio:%' THEN 'anuncio'
                    WHEN m.referencia LIKE 'premio:%' THEN 'premio'
                    WHEN m.referencia LIKE 'regalo-a-saldo:%' THEN 'regalo_a_saldo'
+                   -- C-DEVOLVER-A-GANANCIAS: el equipo devolvió un traspaso de su saldo a sus ganancias.
+                   WHEN m.referencia LIKE 'saldo-a-ganancias:%' THEN 'saldo_a_ganancias'
                    WHEN m.referencia LIKE 'regalo-pago:%' THEN 'regalo_pagado'
                    WHEN m.referencia LIKE 'cobro-efectivo%' THEN 'cobro_efectivo' END AS origen,
               -- El viaje en que cobró la cancelación («deuda-viaje:<deuda>:cobrador»): su fecha y su pago.

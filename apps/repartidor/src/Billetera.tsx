@@ -9,6 +9,7 @@ import {
 } from '@tumbite/compartido';
 import { Boton, C, e, Text } from '@tumbite/movil';
 import { etiquetaMovimiento } from './billetera/etiquetaMovimiento';
+import { resumenDelMes } from './billetera/resumenMes';
 
 export type Movimiento = {
   id: string;
@@ -48,6 +49,11 @@ const T = {
   es: {
     disponible: 'Disponible para retirar',
     ganadoMes: 'Ganado este mes',
+    // C-PROMO-PASADA-A-SALDO: lo que se puede retirar va aparte de lo que ya está en el saldo.
+    ganadoRetirable: 'Ganado para retirar',
+    pasadoASaldo: 'Con promoción, en tu saldo',
+    reglaPromo: (monto: string) =>
+      `Este mes ${monto} de tus carreras los pagó una promoción de Divoox y ya están en tu saldo para comisiones. Por eso no aparecen aquí para retirar: no se perdieron ni se te deben en efectivo.`,
     propinasMes: 'Propinas este mes',
     retirado: 'Retirado este mes',
     retirar: 'Retirar a mi banco',
@@ -66,6 +72,10 @@ const T = {
   en: {
     disponible: 'Available to withdraw',
     ganadoMes: 'Earned this month',
+    ganadoRetirable: 'Earned to withdraw',
+    pasadoASaldo: 'With a promotion, in your balance',
+    reglaPromo: (monto: string) =>
+      `This month ${monto} of your trips was paid by a Divoox promotion and is already in your balance for commissions. That is why it does not show here to withdraw: it was not lost and is not owed to you in cash.`,
     propinasMes: 'Tips this month',
     retirado: 'Withdrawn this month',
     retirar: 'Withdraw to my bank',
@@ -103,12 +113,12 @@ export function BilleteraRepartidor({
 }) {
   const t = enIdioma(T, idioma);
   const movs = datos.movimientos ?? [];
-  const mes = new Date().toISOString().slice(0, 7);
-  const delMes = movs.filter((m) => m.fecha.slice(0, 7) === mes);
-  const suma = (f: (m: Movimiento) => boolean) => delMes.filter(f).reduce((s, m) => s + m.monto, 0);
-  const ganado = suma((m) => m.monto > 0);
-  const propinas = suma((m) => m.concepto === 'propina');
-  const retirado = Math.max(0, -suma((m) => m.concepto === 'retiro'));
+  // C-PROMO-PASADA-A-SALDO: lo que salió de sus ganancias hacia su saldo para comisiones (carreras
+  // pagadas con promoción) nunca se suma como retirable.
+  const { ganado, pasadoASaldo, ganadoRetirable, propinas, retirado } = resumenDelMes(
+    movs,
+    new Date().toISOString().slice(0, 7),
+  );
   // Billetera de Stripe: solo pedidos con tarjeta, que hoy solo se cobran en USD (C-TARIFAS-PAIS).
   const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
   // C-AJUSTE-CON-NOMBRE: con saldo negativo no se habla de «retirar»: se explica de qué es.
@@ -146,13 +156,29 @@ export function BilleteraRepartidor({
             {negativo.texto}
           </Text>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
-          {[
-            [t.ganadoMes, ganado],
-            [t.propinasMes, propinas],
-            [t.retirado, retirado],
-          ].map(([titulo, monto]) => (
-            <View key={String(titulo)} style={{ flex: 1 }}>
+        {pasadoASaldo > 0 ? (
+          <Text
+            testID="billetera-regla-promo"
+            style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
+          >
+            {t.reglaPromo(dinero(pasadoASaldo))}
+          </Text>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+          {(pasadoASaldo > 0
+            ? [
+                [t.ganadoRetirable, ganadoRetirable],
+                [t.pasadoASaldo, pasadoASaldo],
+                [t.propinasMes, propinas],
+                [t.retirado, retirado],
+              ]
+            : [
+                [t.ganadoMes, ganado],
+                [t.propinasMes, propinas],
+                [t.retirado, retirado],
+              ]
+          ).map(([titulo, monto]) => (
+            <View key={String(titulo)} style={{ flex: 1, minWidth: 120 }}>
               <Text style={{ color: '#BDBDBD', fontSize: 12 }}>{titulo}</Text>
               <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{dinero(Number(monto))}</Text>
             </View>

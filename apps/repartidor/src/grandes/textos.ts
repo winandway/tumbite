@@ -204,7 +204,7 @@ const es = {
     tipoCarga: {
       manual: 'Carga del equipo de Divoox',
       regalo_nuevo: 'Regalo de arranque',
-      regalo_a_saldo: 'Regalos pasados a tu saldo',
+      regalo_a_saldo: 'Carreras pagadas con promoción, pasadas a tu saldo',
       // C-AGENTE-DIVOOX: saldo comprado en efectivo a un Agente Divoox.
       agente: 'Recarga con tu Gerente de Zona',
     } as Record<string, string>,
@@ -454,7 +454,7 @@ const en: T = {
     tipoCarga: {
       manual: 'Top-up from the Divoox team',
       regalo_nuevo: 'Starter gift',
-      regalo_a_saldo: 'Gifts moved to your balance',
+      regalo_a_saldo: 'Trips paid with a promotion, moved to your balance',
       agente: 'Top-up with your Zone Manager',
     } as Record<string, string>,
     canjeado: 'Top-up credited.',

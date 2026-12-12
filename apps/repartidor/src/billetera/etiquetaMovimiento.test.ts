@@ -19,8 +19,12 @@ describe('C-ETIQUETAS-BILLETERA: la billetera de Driver', () => {
   });
   it('pasar las ganancias al saldo para trabajar no sale «Ajuste»', () => {
     const m = { monto: -300, concepto: 'ajuste' as const, origen: 'regalo_a_saldo' };
-    expect(etiquetaMovimiento(m, 'es')).toBe('Pasaste a tu saldo para trabajar');
-    expect(etiquetaMovimiento(m, 'en')).toBe('Moved to your driving balance');
+    expect(etiquetaMovimiento(m, 'es')).toBe(
+      'Pagado con promoción: pasado a tu saldo para comisiones',
+    );
+    expect(etiquetaMovimiento(m, 'en')).toBe(
+      'Paid with a promotion: moved to your balance for commissions',
+    );
   });
   it('lo de siempre se queda igual', () => {
     expect(etiquetaMovimiento({ monto: -200, concepto: 'retiro' }, 'es')).toBe('Retiro a tu banco');

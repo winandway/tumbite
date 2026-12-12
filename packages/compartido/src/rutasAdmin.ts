@@ -193,6 +193,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/repartidores/:id': 'repartidores.ver',
   // C-RASTRO: la actividad de la cuenta (solo lectura) va con el mismo permiso de su ficha.
   'GET /admin/repartidores/:id/actividad': 'repartidores.ver',
+  'GET /admin/repartidores/:id/dinero': 'repartidores.ver',
+  'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': 'dinero.aprobar',
   'GET /admin/repartidores/:id/mensajes': 'repartidores.ver',
   'PATCH /admin/repartidores/:id': 'repartidores.editar',
   'GET /admin/vehiculos': 'repartidores.ver',
@@ -937,6 +939,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/repartidores/no-elegibles': CONSULTA,
   'GET /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/repartidores/:id/actividad': ficha('repartidor'),
+  'GET /admin/repartidores/:id/dinero': ficha('repartidor'),
+  'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': DINERO,
   'GET /admin/repartidores/:id/mensajes': ficha('repartidor'),
   'PATCH /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/vehiculos': CONSULTA,

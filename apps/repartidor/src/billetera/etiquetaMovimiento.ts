@@ -5,6 +5,8 @@ import type { Idioma } from '@tumbite/compartido';
  * Driver con el nombre de lo que de verdad pasó. El servidor dice de dónde salió (`origen`, por su
  * referencia); el concepto contable solo es el último recurso. Antes el cobro en efectivo con el
  * Gerente salía «Retiro a tu banco» y pasar las ganancias al saldo salía «Ajuste».
+ * C-PROMO-PASADA-A-SALDO (12 dic 2026): ningún movimiento dice «Ajuste» a secas, y lo pasado al saldo
+ * dice que fue una carrera pagada con promoción.
  */
 export type MovimientoEtiqueta = {
   monto: number;
@@ -19,7 +21,7 @@ const T = {
       entrega: 'Entrega',
       propina: 'Propina',
       retiro: 'Retiro a tu banco',
-      ajuste: 'Ajuste',
+      ajuste: 'Ajuste hecho por Divoox',
       regalo: 'Regalo',
     },
     saldoPasajero: 'Saldo Divoox del pasajero',
@@ -27,7 +29,8 @@ const T = {
     devueltoPagoMovil: 'Retiro anulado: volvió a tu saldo',
     cobroEfectivo: 'Cobro en efectivo con tu Gerente',
     cobroEfectivoDevuelto: 'Código vencido: volvió a tus ganancias',
-    regaloASaldo: 'Pasaste a tu saldo para trabajar',
+    regaloASaldo: 'Pagado con promoción: pasado a tu saldo para comisiones',
+    saldoAGanancias: 'Divoox devolvió a tus ganancias lo que habías pasado a tu saldo',
   },
   en: {
     conceptos: {
@@ -35,7 +38,7 @@ const T = {
       entrega: 'Delivery',
       propina: 'Tip',
       retiro: 'Withdrawal to your bank',
-      ajuste: 'Adjustment',
+      ajuste: 'Adjustment made by Divoox',
       regalo: 'Gift',
     },
     saldoPasajero: 'Rider’s Divoox Balance',
@@ -43,7 +46,8 @@ const T = {
     devueltoPagoMovil: 'Withdrawal canceled: back in your balance',
     cobroEfectivo: 'Cash pickup with your Zone Manager',
     cobroEfectivoDevuelto: 'Code expired: back in your earnings',
-    regaloASaldo: 'Moved to your driving balance',
+    regaloASaldo: 'Paid with a promotion: moved to your balance for commissions',
+    saldoAGanancias: 'Divoox moved back to your earnings what you had moved to your balance',
   },
 };
 
@@ -60,6 +64,8 @@ export function etiquetaMovimiento(m: MovimientoEtiqueta, idioma: Idioma): strin
       return t.cobroEfectivoDevuelto;
     case 'regalo_a_saldo':
       return t.regaloASaldo;
+    case 'saldo_a_ganancias':
+      return t.saldoAGanancias;
     default:
       return new Map(Object.entries(t.conceptos)).get(m.concepto) ?? m.concepto;
   }
