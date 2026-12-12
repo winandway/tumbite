@@ -2,6 +2,16 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-REGALO-COMERCIO-VENEZUELA y C-REGALO-COMERCIO-NO-VENCE · todo negocio nuevo de Venezuela recibe 5 US$ de saldo, en cualquier ciudad, y ese saldo no vence (12 dic 2026, orden de Richard por Gerencia) — Venezuela (la regla) y todos los países (sin vencimiento) · servidor, panel y reloj
+
+- **Palabras de Richard:** «todo el que venga nuevo, restaurante, ferretería, supermercado, todo el mundo se le cargan $5 para que pruebe. Si los usa, vale, si no, pues quedan allí cargados.»
+- **Qué faltaba:** el regalo del negocio funcionaba (73 de 75 comercios lo tenían), pero solo en las 7 ciudades donde alguien creó la regla a mano. Las otras 19 ciudades activas de Venezuela no tenían regla: un negocio aprobado ahí nacía sin saldo y, con la comisión prepago, no podía recibir pedidos. Además el regalo vencía a los 30 días.
+- **Qué se hizo:**
+  - `regaloComercioVenezuela` (`regalosCiudadNueva.ts`): toda ciudad activa de Venezuela sin fila en `regalo_comercio_nuevo` la recibe ENCENDIDA (5 US$, presupuesto 100 US$, tope del día 25 US$, sin vigencia, `encendido_en` = 12 dic 2026), con su auditoría firmada por el robot de zonas. Corre en la tarea de cada hora `regalos_comercio`, antes de entregar lo atrasado. La ciudad nueva también nace así (`encenderRegalosDeFabrica`). Una regla que ya existe (apagada a propósito o con otros montos) nunca se toca. Se detiene con `config.regalo_comercio_ve = '0'`.
+  - Sin vencimiento: `darRegaloComercioNuevo` da el regalo sin fecha; `guardarRegaloComercio` ya no guarda vigencia; el reloj ya no vence regalos de negocio. La migración corre sola en la misma tarea (`quitarVencimientoRegalosComercio`): le quita la fecha a los regalos ya dados que no habían vencido y la vigencia a las reglas de ciudad. La tarjeta del regalo en Divoox Merchant nunca dice que vence, y el panel ya no muestra la casilla de vigencia en el regalo de negocios.
+- **Cómo comprobar:** `apps/servidor/src/regaloComercio.test.ts` (pruebas C-REGALO-COMERCIO-NO-VENCE y C-REGALO-COMERCIO-VENEZUELA, en rojo sin el cambio) y `regalosCiudadNueva.test.ts`. En vivo, solo lectura: `SELECT COUNT(*) FROM regalo_comercio_nuevo WHERE activo = 1` iguala a las ciudades activas de Venezuela, y `SELECT COUNT(*) FROM regalos_comercio_dados WHERE vence_en IS NOT NULL AND vencido_en IS NULL` da 0.
+- **No tocar:** una vez por negocio (la llave de `regalos_comercio_dados`), el presupuesto y el tope del día en la misma sentencia; no volver a ponerle fecha al regalo del negocio; no encender a la fuerza una regla que el equipo apagó.
+
 ## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
 
 - **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.
