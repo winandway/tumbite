@@ -10,7 +10,7 @@ import { aRestaurante, conCalificaciones, conHorarios } from './catalogo';
 import { ZONA_INICIAL, zonaPara } from './zonas';
 import { admiteCiudadInicial } from '../cuentaPais';
 import { enTrozos } from '../trozos';
-import { esDeRevision, veRestauranteDeRevision } from '../revisionAislada';
+import { esDeRevision } from '../revisionAislada';
 
 /**
  * Buscador real del inicio del cliente (18 oct 2026, «como los grandes»): restaurantes por nombre
@@ -80,9 +80,8 @@ buscar.get('/buscar', async (c) => {
     )
     .bind(zona.id)
     .all<Record<string, unknown>>();
-  // C-REVISION-AISLADA: el comercio de revisión no sale en la búsqueda (ni sus platos) para una cuenta normal.
-  const veRevision = results.some(esDeRevision) ? await veRestauranteDeRevision(c) : true;
-  const filas = veRevision ? results : results.filter((f) => !esDeRevision(f));
+  // C-REVISOR-SIN-TRATO-ESPECIAL: el comercio de revisión no sale en la búsqueda para nadie.
+  const filas = results.filter((f) => !esDeRevision(f));
   const minutos = await minutosPausa(db);
   const todos = (await conHorarios(db, filas)).map((f) => aRestaurante(f, minutos));
   const porId = new Map(todos.map((r) => [r.id, r]));

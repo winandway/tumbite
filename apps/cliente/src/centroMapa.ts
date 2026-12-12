@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { centroParaElegir, type VistaMapa } from '@tumbite/compartido/src/mapaLlegada';
-import { direccionElegida, puntoGuardado } from './comida/useRestaurantes';
+import {
+  direccionGuardada as direccionElegida,
+  ubicacionGuardada as puntoGuardado,
+} from './puntoGuardado';
 import { miUbicacion, ubicacionSiHayPermiso, type Punto } from './ubicacion';
 
 /**

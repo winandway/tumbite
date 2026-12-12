@@ -5,7 +5,7 @@ const es = {
   crearCuenta: 'Crear cuenta',
   correoInvalido: 'Escribe un correo, por ejemplo nombre@dominio.com.',
   cuentaDe: {
-    cliente: 'Cuenta de cliente: para pedir comida',
+    cliente: 'Cuenta de cliente: para pedir en Divoox',
     repartidor: 'Cuenta de conductor: para trabajar con Divoox',
     restaurante: 'Cuenta de comercio: para recibir pedidos',
   },
@@ -66,7 +66,7 @@ const en: T = {
   crearCuenta: 'Create account',
   correoInvalido: 'Enter an email, for example name@domain.com.',
   cuentaDe: {
-    cliente: 'Customer account: to order food',
+    cliente: 'Customer account: to use Divoox',
     repartidor: 'Driver account: to deliver with Divoox',
     restaurante: 'Business account: to receive orders',
   },

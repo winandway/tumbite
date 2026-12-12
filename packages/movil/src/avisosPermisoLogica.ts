@@ -125,7 +125,7 @@ export const TEXTOS_ACTIVAR_AVISOS: Record<'es' | 'en', TextosActivar> = {
     titulo: 'Activa los avisos',
     para: {
       repartidor: 'Activa los avisos para recibir carreras y pedidos.',
-      cliente: 'Activa los avisos para recibir el estado de tu pedido o viaje.',
+      cliente: 'Activa los avisos para enterarte de cada paso.',
       restaurante: 'Activa los avisos para recibir pedidos nuevos.',
     },
     activar: 'Activar avisos',
@@ -141,7 +141,7 @@ export const TEXTOS_ACTIVAR_AVISOS: Record<'es' | 'en', TextosActivar> = {
     titulo: 'Turn on notifications',
     para: {
       repartidor: 'Turn on notifications to receive rides and orders.',
-      cliente: 'Turn on notifications to get updates on your order or ride.',
+      cliente: 'Turn on notifications to get every update.',
       restaurante: 'Turn on notifications to receive new orders.',
     },
     activar: 'Turn on notifications',
@@ -164,15 +164,14 @@ export const PERMISOS_EXPLICADOS: Record<
     es: [
       {
         titulo: 'Notificaciones',
-        porque:
-          'Para avisarte cuando tu pedido avanza, cuando llega tu conductor y cuando te escriben.',
+        porque: 'Para avisarte de cada paso, cuando llega tu conductor y cuando te escriben.',
       },
     ],
     en: [
       {
         titulo: 'Notifications',
         porque:
-          'To let you know when your order moves forward, when your driver arrives, and when you get a message.',
+          'To let you know about every step, when your driver arrives, and when you get a message.',
       },
     ],
   },

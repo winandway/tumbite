@@ -49,7 +49,8 @@ const soloCifras = (x: string) => x.replace(/\D/g, '');
 /**
  * C-RETIRO-REVISION-APARTADO (8 dic 2026, orden de Richard vía la sesión del Panel del Gerente): un
  * retiro de una cuenta de revisión de las tiendas (tabla `revisores` o la variable CORREOS_REVISOR)
- * se ACEPTA como cualquier otro (el revisor de Apple o Google ve «En proceso»), pero queda APARTADO:
+ * se ACEPTA con las mismas reglas que cualquier otro (C-REVISOR-SIN-TRATO-ESPECIAL: sin Gerente en su
+ * zona tampoco puede pedirlo), pero queda APARTADO:
  * nunca llega a la bandeja de un Gerente real, ningún Gerente lo puede pagar y el superadmin lo ve
  * marcado «Revisión de tiendas», sin rojo, para anularlo. `extra` es la lista JSON de la variable.
  */
@@ -65,16 +66,6 @@ export const correosRevisorExtra = (env: { CORREOS_REVISOR?: string }) =>
       .map((x) => x.trim().toLowerCase())
       .filter(Boolean),
   );
-
-/** ¿El conductor es una cuenta de revisión de las tiendas? */
-async function conductorDeRevision(db: D1Database, conductorId: string, extra: string) {
-  return Boolean(
-    await db
-      .prepare(`SELECT 1 FROM usuarios u WHERE u.id = ?1 AND ${sqlDeRevision('u', '?2')}`)
-      .bind(conductorId, extra)
-      .first(),
-  );
-}
 
 /** Banco, cédula y celular del pago móvil, ya limpios. Lanza 422 con la casilla que falla. */
 export function datosPagoMovil(
@@ -238,11 +229,9 @@ async function guardadoDe(db: D1Database, conductorId: string) {
 }
 
 /** Lo que ve el conductor en su billetera. */
-export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string, extra = '[]') {
+export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string) {
   const cuenta = await cuentaDeConductor(db, conductorId);
   const gerente = await gerenteDeZona(db, cuenta.zonaId);
-  // La cuenta de revisión puede probarlo aunque su zona no tenga Gerente: queda apartado igual.
-  const deRevision = await conductorDeRevision(db, conductorId, extra);
   const sumas = await db
     .prepare(`SELECT ${SQL_GANANCIAS} AS ganancias`)
     .bind(conductorId)
@@ -257,7 +246,7 @@ export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string,
   const lista = results.map(aRetiro);
   const tasa = await enLocal(db, cuenta.pais, cuenta.moneda);
   return {
-    disponible: retiraConGerente(cuenta.pais) && (Boolean(gerente) || deRevision),
+    disponible: retiraConGerente(cuenta.pais) && Boolean(gerente),
     conGerente: retiraConGerente(cuenta.pais),
     pais: cuenta.pais,
     moneda: cuenta.moneda,
@@ -278,17 +267,14 @@ export async function pedirRetiroPagoMovil(
   db: D1Database,
   conductorId: string,
   p: { monto: number; banco: string; cedula: string; telefono: string },
-  extra = '[]',
 ) {
   if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
     throw new ErrorDatos('El monto no es válido.', 'monto', 400);
   const cuenta = await cuentaDeConductor(db, conductorId);
   if (!retiraConGerente(cuenta.pais))
     throw new ErrorDatos('En tu país el retiro va a tu banco con Stripe.', undefined, 409);
-  if (
-    !(await gerenteDeZona(db, cuenta.zonaId)) &&
-    !(await conductorDeRevision(db, conductorId, extra))
-  )
+  // C-REVISOR-SIN-TRATO-ESPECIAL: sin Gerente en la zona nadie retira, tampoco la cuenta de revisión.
+  if (!(await gerenteDeZona(db, cuenta.zonaId)))
     throw new ErrorDatos(
       'Tu zona todavía no tiene Gerente de Zona para pagar retiros.',
       undefined,
@@ -319,7 +305,7 @@ export async function pedirRetiroPagoMovil(
       datos.telefono,
     )
     .run();
-  const despues = await estadoRetiroPagoMovil(db, conductorId, extra);
+  const despues = await estadoRetiroPagoMovil(db, conductorId);
   if (r.meta.changes) return despues.pendiente;
   if (despues.pendiente)
     throw new ErrorDatos(

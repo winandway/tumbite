@@ -225,11 +225,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'Ahora no hay repartidores disponibles cerca de este restaurante. Intenta en unos minutos o elige recoger en el local.',
     'No drivers are available near this restaurant right now. Try again in a few minutes or choose pickup.',
   ],
-  // C-REVISION-AISLADA (30 nov 2026): el restaurante de revisión no recibe pedidos de cuentas normales.
-  [
-    'Este restaurante es solo para la revisión de las tiendas de apps y no recibe pedidos.',
-    'This restaurant is only for app store review and doesn’t take orders.',
-  ],
+  // C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026): el comercio de revisión no recibe pedidos de nadie.
+  ['Este comercio no está recibiendo pedidos.', 'This business isn’t taking orders.'],
   // C-CATALOGO-FOTO y C-QRBOTT-SYNC (29 nov 2026): leer productos con una foto y conectar QRBott.
   [
     'Esa foto no es de tu tienda. Tómala otra vez.',

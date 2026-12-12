@@ -1,17 +1,17 @@
 // Capturas de la App Store (30 oct 2026): sube las capturas ORIGINALES del recorrido
 // (npm run recorrido:tiendas → capturas-tiendas/<app>/Apple App Store/<idioma>/<Celular|Tableta>/)
-// a la versión de cada app, en inglés y español. Reemplaza las que hubiera. Máximo 10 por juego.
-// Uso: node scripts/tiendas/capturas-app-store.mjs
+// a la versión de la app que se nombra, en inglés y español. Reemplaza las que hubiera. Máximo 10
+// por juego. C-IPHONE-SOLO-VIAJES (12 dic 2026): hay que nombrar la app; sin nombre no toca nada. Las
+// del cliente salen de su carpeta propia de viajes (capturas-tiendas-viajes), nunca de las de la app
+// completa. Uso: node scripts/tiendas/capturas-app-store.mjs cliente
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { asc, token } from './asc.mjs';
+import { appsPedidasOSalir, carpetaDeCapturas } from './fichaApple.mjs';
 
-const APPS = [
-  { id: '6829108108', carpeta: 'Divoox (cliente)', tableta: false },
-  { id: '6829108327', carpeta: 'Divoox Driver (repartidor)', tableta: false },
-  { id: '6829108322', carpeta: 'Divoox Restaurants (restaurante)', tableta: true },
-];
+const APPS = appsPedidasOSalir(process.argv.slice(2));
+
 const IDIOMAS = new Map([
   ['en-US', 'English'],
   ['es-MX', 'Español'],
@@ -64,13 +64,7 @@ for (const app of APPS) {
     for (const [carpeta, tipo] of TIPOS) {
       if (carpeta === 'Tableta' && !app.tableta) continue;
       // C-ICONOS-POR-APP: las de la tienda llevan el color de su app y para quién es.
-      const dir = join(
-        'capturas-tiendas-con-titulo',
-        app.carpeta,
-        'Apple App Store',
-        idioma,
-        carpeta,
-      );
+      const dir = join(...carpetaDeCapturas(app), 'Apple App Store', idioma, carpeta);
       if (!fs.existsSync(dir)) continue;
       const archivos = fs
         .readdirSync(dir)
@@ -92,7 +86,7 @@ for (const app of APPS) {
       });
       for (const f of archivos) await subir(set.data.id, join(dir, f));
       console.log(
-        `${app.carpeta} · ${loc.attributes.locale} · ${carpeta}: ${archivos.length} capturas`,
+        `${app.nombre} · ${loc.attributes.locale} · ${carpeta}: ${archivos.length} capturas`,
       );
     }
   }

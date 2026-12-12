@@ -1,24 +1,15 @@
 /**
- * C-REVISION-AISLADA (30 nov 2026, expediente de Apple): el restaurante de revisión de las tiendas
- * («Divoox Review Kitchen», marca `revision_sin_senal = 1`) no se vende a clientes reales.
- * - Sin cuenta (explorar el menú) y con una cuenta de revisión: se ve, como hasta ahora (el revisor
- *   de la app de clientes explora sin cuenta y pide con la cuenta de revisión).
- * - Con una cuenta normal: no sale en el listado y su pedido se rechaza ANTES de cobrar.
- * Si la app se publica sola, ningún cliente real paga un pedido que ninguna cocina va a preparar.
- * Es un trato distinto por cuenta: se declara en las notas para Apple y Google.
+ * C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026, plan de Apple aprobado por Richard; reemplaza a
+ * C-REVISION-AISLADA): el comercio de revisión de las tiendas («Divoox Review Kitchen», marca
+ * `revision_sin_senal = 1`, o cualquier comercio cuyo dueño es una cuenta de revisión) no se vende a
+ * NADIE. La regla es la misma para todas las cuentas: antes lo veían y le pedían solo las cuentas de
+ * revisión y los visitantes sin sesión, y eso era un trato distinto por cuenta (guía 5.6 de Apple).
+ * Ahora no sale en el listado ni en la búsqueda para nadie y su pedido se rechaza ANTES de cobrar para
+ * todos. Es una exclusión interna de dinero: ningún cliente paga un pedido que ninguna cocina prepara.
  */
 import { type Ctx, base } from './sesion';
-import { esRevisor } from './rutas/operacion';
 
-export const MENSAJE_SOLO_REVISION =
-  'Este restaurante es solo para la revisión de las tiendas de apps y no recibe pedidos.';
-
-/** ¿La persona de esta petición puede ver y pedir al restaurante de revisión? */
-export async function veRestauranteDeRevision(c: Ctx): Promise<boolean> {
-  const u = c.get('usuario');
-  if (!u) return true;
-  return esRevisor(c, u.correo);
-}
+export const MENSAJE_SOLO_REVISION = 'Este comercio no está recibiendo pedidos.';
 
 export const esDeRevision = (f: { revision_sin_senal?: unknown }) =>
   Number(f.revision_sin_senal ?? 0) === 1;
