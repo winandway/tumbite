@@ -49,8 +49,12 @@ async function foto(pagina, nombre, ancho) {
   if (ancho)
     execFileSync('cwebp', [
       '-quiet',
+      // Calidad 55 con el método lento: el paquete del sitio tiene tope (C-PAQUETE-DIETA)
+      // y a la vista no se distingue de la 82.
       '-q',
-      '82',
+      '55',
+      '-m',
+      '6',
       '-resize',
       String(ancho),
       '0',
@@ -95,7 +99,7 @@ for (const idioma of ['es', 'en']) {
   await cel.pagina.tap('[data-testid="camisa-escena"]');
   await cel.pagina.waitForTimeout(900);
   afirmar((await lado(cel.pagina)) === 'espalda', 'al tocar la camisa se ve la espalda');
-  await foto(cel.pagina, `camisa-oficial-celular-espalda-${idioma}`, 540);
+  await foto(cel.pagina, `camisa-oficial-celular-espalda-${idioma}`, 440);
   await cel.pagina.tap('[data-testid="camisa-escena"]');
   afirmar((await lado(cel.pagina)) === 'frente', 'al tocarla otra vez vuelve al frente');
   await cel.contexto.close();
