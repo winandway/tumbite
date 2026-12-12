@@ -568,8 +568,8 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
       undefined,
       409,
     );
-  // C-PANICO-ANTES-DE-ACTIVAR: cambiar de ciudad nunca se frena; si quedó sin responsable, se hereda
-  // el de la ciudad más cercana del mismo país y el panel lo dice.
+  // C-PANICO-ANTES-DE-ACTIVAR: cambiar de ciudad nunca se frena. C-PANICO-SIN-COPIA: si quedó sin
+  // responsable, ya no se copia el de otra ciudad (su pánico va al equipo central); queda vacío.
   const heredado = (await heredarResponsablesPanico(db, zona.id)).find((h) => h.zonaId === zona.id);
   await traerSaldoAlPaisActual(db, id); // C-SALDO-SIGUE-AL-CONDUCTOR
   return c.json({ zonaId: zona.id, codigo, responsableHeredadoDe: heredado?.deNombre ?? '' });

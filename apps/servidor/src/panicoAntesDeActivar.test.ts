@@ -11,8 +11,8 @@ import type { Env } from './env';
  * VE-CAJASECA y VE-NUEVABOLIVIA se abrieron con conductores y sin responsable de pánico: la salud dio
  * 503 y frenó toda publicación. El aviso tiene que llegar ANTES: encender una ciudad con conductores
  * reales sin responsable se frena pidiendo el teléfono; aprobar, cambiar de ciudad o abrir una ciudad
- * sola nunca frena al conductor, y la zona hereda el responsable de la ciudad más cercana del mismo
- * país (marcado como heredado, para que el equipo lo confirme).
+ * sola nunca frena al conductor. Desde el 11 dic (C-PANICO-SIN-COPIA) la zona ya NO hereda el número
+ * de otra ciudad: nadie pone el teléfono de una persona sin su permiso; el pánico va al equipo central.
  */
 const ZONA = 'US-FL-MIAMI';
 const CERCA = 'US-FL-FTLAUD';
@@ -141,8 +141,8 @@ describe('C-PANICO-ANTES-DE-ACTIVAR · encender una ciudad', () => {
   });
 });
 
-describe('C-PANICO-ANTES-DE-ACTIVAR · al conductor nunca se le frena; la zona hereda el responsable', () => {
-  it('aprobar su vehículo en una zona sin responsable: queda aprobado y la zona hereda el de la ciudad más cercana', async () => {
+describe('C-PANICO-ANTES-DE-ACTIVAR y C-PANICO-SIN-COPIA · al conductor nunca se le frena y nadie recibe un número ajeno', () => {
+  it('aprobar su vehículo en una zona sin responsable: queda aprobado y la zona NO recibe el número de otra ciudad', async () => {
     const { m, admin, salud } = await preparar();
     await zonaCercanaConResponsable(m);
     const c = await conductorReal(m);
@@ -167,44 +167,38 @@ describe('C-PANICO-ANTES-DE-ACTIVAR · al conductor nunca se le frena; la zona h
       admin.token,
     );
     expect(r.estado).toBe(200);
-    expect(await zona(m)).toMatchObject({
-      responsable_nombre: 'Responsable Cerca',
-      responsable_telefono: '+13055550199',
-      responsable_heredado_de: CERCA,
-    });
-    expect(await salud()).toBe('ok');
+    // Sin copia: su pánico va al equipo central; la salud lo marca hasta que el equipo ponga el suyo.
+    expect(await zona(m)).toMatchObject({ responsable_telefono: '', responsable_heredado_de: '' });
+    expect(await salud()).toBe('error');
     const despues = await m.llamar(
       'GET',
       `/datos/admin/conductores/${c.id}/panico-zona`,
       undefined,
       admin.token,
     );
-    expect(despues.datos).toMatchObject({ sinResponsable: false, heredadoDe: 'Fort Lauderdale' });
-    // El panel de seguridad lo lista para confirmarlo; al poner el suyo deja de ser heredado.
+    expect(despues.datos).toMatchObject({ sinResponsable: true, heredadoDe: '' });
     const seg = await m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, admin.token);
-    expect(seg.datos.zonasResponsableHeredado).toEqual([
-      { id: ZONA, nombre: expect.any(String), de: 'Fort Lauderdale' },
-    ]);
+    expect(seg.datos.zonasResponsableHeredado).toEqual([]);
+    // Con el número de la zona (puesto por el equipo, con permiso de su dueño), la salud vuelve.
     await m.llamar(
       'PATCH',
       `/datos/admin/zonas/${ZONA}`,
       { responsableTelefono: TELEFONO },
       admin.token,
     );
-    expect((await zona(m))?.responsable_heredado_de).toBe('');
-  });
-
-  it('cuando su ciudad se vuelve real (registro, ubicación, elegirla o conectarse), la zona hereda', async () => {
-    const { m, salud } = await preparar();
-    await zonaCercanaConResponsable(m);
-    const c = await conductorReal(m);
-    expect(await salud()).toBe('error');
-    await alSaberseLaCiudad({} as Env, m.DB, c.id);
-    expect((await zona(m))?.responsable_heredado_de).toBe(CERCA);
     expect(await salud()).toBe('ok');
   });
 
-  it('el equipo lo cambia de ciudad a una sin responsable: se cambia igual, hereda y el panel lo dice', async () => {
+  it('cuando su ciudad se vuelve real (registro, ubicación, elegirla o conectarse), la zona no copia nada', async () => {
+    const { m, salud } = await preparar();
+    await zonaCercanaConResponsable(m);
+    const c = await conductorReal(m);
+    await alSaberseLaCiudad({} as Env, m.DB, c.id);
+    expect(await zona(m)).toMatchObject({ responsable_telefono: '', responsable_heredado_de: '' });
+    expect(await salud()).toBe('error');
+  });
+
+  it('el equipo lo cambia de ciudad a una sin responsable: se cambia igual y no se copia ningún número', async () => {
     const { m, admin } = await preparar();
     await zonaCercanaConResponsable(m);
     await m.DB.prepare(
@@ -231,26 +225,28 @@ describe('C-PANICO-ANTES-DE-ACTIVAR · al conductor nunca se le frena; la zona h
       admin.token,
     );
     expect(r.estado).toBe(200);
-    expect(r.datos.responsableHeredadoDe).toBe('Fort Lauderdale');
-    expect((await zona(m, 'US-FL-HOMEST'))?.responsable_telefono).toBe('+13055550199');
+    expect(r.datos.responsableHeredadoDe).toBe('');
+    expect((await zona(m, 'US-FL-HOMEST'))?.responsable_telefono ?? '').toBe('');
   });
 
-  it('una ciudad que se abre sola hereda el responsable de la más cercana cuando tiene conductores', async () => {
-    const { m, salud } = await preparar();
+  it('una ciudad que se abre sola con conductores no recibe el número de la más cercana', async () => {
+    const { m } = await preparar();
     await zonaCercanaConResponsable(m);
     const c = await conductorReal(m);
+    // Hialeah, lejos de toda zona de la prueba: se abre sola.
     await m.DB.prepare(
-      "UPDATE usuarios SET lugar_pais = 'US', lugar_ciudad = 'Hialeah', lugar_lat = 25.86, lugar_lng = -80.27, zona_id = NULL WHERE id = ?",
+      "UPDATE usuarios SET lugar_pais = 'US', lugar_ciudad = 'Hialeah', lugar_lat = 27.5, lugar_lng = -81.5, zona_id = NULL WHERE id = ?",
     )
       .bind(c.id)
       .run();
-    // Su ficha de repartidor ya está en la ciudad que se va a crear (como al ubicarse por GPS).
     await m.DB.prepare("UPDATE repartidores SET zona_id = 'US-HIALEAH' WHERE usuario_id = ?")
       .bind(c.id)
       .run();
     const { creadas } = await abrirZonasDeConductores(m.DB);
     expect(creadas.map((z) => z.id)).toEqual(['US-HIALEAH']);
-    expect((await zona(m, 'US-HIALEAH'))?.responsable_heredado_de).toBe(CERCA);
-    expect(await salud()).toBe('ok');
+    expect(await zona(m, 'US-HIALEAH')).toMatchObject({
+      responsable_telefono: '',
+      responsable_heredado_de: '',
+    });
   });
 });

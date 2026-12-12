@@ -1,6 +1,7 @@
 import { sinAcentos, zonaDeFabrica } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
-import { heredarResponsablesPanico } from './panicoZona';
+import { cobertura } from './territorio';
+import { zonaRecibeConductores } from './zonaRecibeConductores';
 
 /**
  * C-ZONA-SE-ABRE-SOLA (6 dic 2026, Richard: «donde quiera que haya una moto, ya tiene que encenderse»).
@@ -82,13 +83,34 @@ async function copiarPrecios(db: D1Database, nueva: string, fuente: string) {
     .prepare("SELECT servicio_id FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible'")
     .bind(fuente)
     .all<{ servicio_id: string }>();
+  // C-ZONA-DENTRO-DE-OTRA: el disparador `zonas_catalogo_alta` ya dejó cada servicio «proximamente» al
+  // crear la zona, así que un INSERT OR IGNORE no encendía nada (Moto y Carro quedaban apagados). Se pasa
+  // a «disponible» lo que la ciudad fuente tiene disponible; si la base lo rechaza, sigue con el resto.
   for (const s of servicios.results ?? [])
     await db
       .prepare(
-        "INSERT OR IGNORE INTO servicios_zona (servicio_id, zona_id, estado) VALUES (?, ?, 'disponible')",
+        `UPDATE servicios_zona SET estado = 'disponible', actualizado_en = datetime('now')
+          WHERE servicio_id = ? AND zona_id = ? AND estado = 'proximamente'`,
       )
       .bind(s.servicio_id, nueva)
-      .run();
+      .run()
+      .catch((e: unknown) =>
+        console.error('zonas automáticas: no se encendió', s.servicio_id, String(e)),
+      );
+}
+
+/**
+ * C-ZONA-DENTRO-DE-OTRA (11 dic 2026, Valencia y Maracay) — todos los países. La zona abierta que ya
+ * atiende ese punto (sus áreas o su círculo), si es del mismo país. Ahí no se crea otra ciudad: un
+ * conductor que esperaba porque su ciudad todavía no recibe conductores (C-ZONA-SIN-PANICO-SIN-CONDUCTORES)
+ * abría una zona propia con su nombre de barrio (Naguanagua, San Diego…) o entraba por el nombre a la
+ * zona que lo frenaba. La zona nueva no atendía a nadie (gana el polígono de la ciudad) y él quedaba
+ * en una ciudad sin servicios.
+ */
+async function zonaQueYaAtiende(db: D1Database, pais: string, lat: number, lng: number) {
+  const c = await cobertura(db, lat, lng);
+  if (c.estado !== 'dentro' || !c.zona) return null;
+  return String(c.zona.pais).toUpperCase() === pais ? String(c.zona.id) : null;
 }
 
 /** Pone a los repartidores de esa ciudad en la zona (sin tocar a quien ya tiene una zona valida). */
@@ -125,12 +147,21 @@ export async function abrirZonasDeConductores(db: D1Database): Promise<{ creadas
     const pais = String(g.pais).toUpperCase();
     const ciudad = String(g.ciudad);
     if (!/^[A-Z]{2}$/.test(pais) || !ciudad) continue;
+    // C-ZONA-DENTRO-DE-OTRA: si una zona abierta ya atiende el punto, no se crea otra. Sus conductores
+    // pasan a ella solo si ella recibe conductores (C-ZONA-SIN-PANICO-SIN-CONDUCTORES); si no, siguen
+    // esperando: abrir una zona al lado nunca es la vía para saltarse esa regla.
+    const atiende = await zonaQueYaAtiende(db, pais, Number(g.lat), Number(g.lng));
+    if (atiende) {
+      if (await zonaRecibeConductores(db, atiende))
+        await asignarConductores(db, pais, ciudad, atiende);
+      continue;
+    }
     const ya = await db
       .prepare('SELECT id FROM zonas WHERE upper(pais) = ? AND lower(trim(nombre)) = ?')
       .bind(pais, ciudad.toLowerCase())
       .first<{ id: string }>();
     if (ya) {
-      await asignarConductores(db, pais, ciudad, ya.id);
+      if (await zonaRecibeConductores(db, ya.id)) await asignarConductores(db, pais, ciudad, ya.id);
       continue;
     }
     let id = idDeZona(pais, ciudad);
@@ -164,8 +195,7 @@ export async function abrirZonasDeConductores(db: D1Database): Promise<{ creadas
     await asignarConductores(db, pais, ciudad, id);
     creadas.push({ id, nombre: ciudad, conductores: Number(g.conductores ?? 0) });
   }
-  // C-PANICO-ANTES-DE-ACTIVAR: una ciudad que se abre sola con conductores no queda sin responsable de
-  // pánico: se copia el de la ciudad más cercana del mismo país (el panel pide confirmarlo).
-  if (creadas.length) await heredarResponsablesPanico(db);
+  // C-PANICO-SIN-COPIA: la ciudad que se abre sola NO recibe el teléfono de pánico de otra (nadie pone el
+  // número de una persona sin su permiso); su pánico llega al equipo central (C-PANICO-CENTRAL).
   return { creadas };
 }

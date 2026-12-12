@@ -528,9 +528,9 @@ export async function zonasSinResponsable(db: D1Database) {
  *   sin responsable, se rechaza con el pedido del teléfono (409, casilla `responsableTelefono`). Sin
  *   conductores reales todavía, se enciende y el panel avisa.
  * - Aprobar un conductor, cambiarlo de ciudad, que elija su ciudad o que una ciudad se abra sola
- *   (C-ZONA-SE-ABRE-SOLA) nunca se frena: si su zona quedó sin responsable, se copia el de la ciudad más
- *   cercana del mismo país que sí tiene (lo mismo que hizo el equipo a mano), queda marcado como
- *   heredado y el panel pide confirmarlo o poner el de la zona.
+ *   (C-ZONA-SE-ABRE-SOLA) nunca se frena. Si su zona quedó sin responsable, su pánico va al equipo
+ *   central y el panel pide poner el de la zona; desde el 11 dic NO se copia el de otra ciudad
+ *   (C-PANICO-SIN-COPIA: ningún número sin permiso de su dueño).
  */
 export const MENSAJE_SIN_RESPONSABLE_PANICO =
   'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.';
@@ -565,9 +565,6 @@ export async function zonaSinTelefonoPanico(db: D1Database, zonaId: string): Pro
   return Boolean(z) && zonaId !== ZONA_REVISION_TIENDAS && !telefonoE164(z?.t);
 }
 
-const zonaActiva = async (db: D1Database, zonaId: string) =>
-  Boolean(await db.prepare('SELECT 1 FROM zonas WHERE id = ? AND activa = 1').bind(zonaId).first());
-
 /** Antes de encender una zona: con conductores reales y sin responsable, no se enciende. */
 export async function exigirResponsableAlActivar(db: D1Database, zonaId: string) {
   if (await zonaConConductoresSinResponsable(db, zonaId))
@@ -577,69 +574,20 @@ export async function exigirResponsableAlActivar(db: D1Database, zonaId: string)
 export type ResponsableHeredado = { zonaId: string; deZonaId: string; deNombre: string };
 
 /**
- * Red de seguridad: a cada zona activa con conductores reales y sin responsable le copia el de la zona
- * activa más cercana del mismo país que sí tiene teléfono válido, y lo marca como heredado. Escribe
- * solo cuando falta. Nunca rompe a quien la llama.
+ * C-PANICO-SIN-COPIA (11 dic 2026, Richard: «poner el número de alguien como contacto de pánico requiere
+ * el consentimiento de esa persona») — todos los países. Antes, esta pieza le copiaba a cada zona sin
+ * responsable el teléfono de la zona más cercana: así Valencia recibió el de un Gerente de El Vigía, a
+ * cientos de kilómetros, sin que él lo supiera. Ya no copia NADA: una zona sin responsable propio manda
+ * su pánico al equipo central (C-PANICO-CENTRAL), que sí lo atiende. Se deja con el mismo nombre para
+ * quien la llama (aprobar, cambiar de ciudad, conectarse) y siempre responde que no heredó nada.
  */
 export async function heredarResponsablesPanico(
   db: D1Database,
   soloZona?: string | null,
 ): Promise<ResponsableHeredado[]> {
-  try {
-    // Con una zona dada (el conductor que se acaba de ubicar), solo se mira esa: es una lectura.
-    const faltan =
-      soloZona === undefined
-        ? await zonasSinResponsable(db)
-        : soloZona &&
-            (await zonaActiva(db, soloZona)) &&
-            (await zonaConConductoresSinResponsable(db, soloZona))
-          ? [{ id: soloZona }]
-          : [];
-    const hechos: ResponsableHeredado[] = [];
-    for (const z of faltan) {
-      const destino = await db
-        .prepare('SELECT pais, lat, lng FROM zonas WHERE id = ?')
-        .bind(z.id)
-        .first<{ pais: string; lat: number; lng: number }>();
-      if (!destino) continue;
-      const { results } = await db
-        .prepare(
-          `SELECT id, nombre, responsable_nombre AS n, responsable_telefono AS t FROM zonas
-            WHERE upper(pais) = upper(?) AND activa = 1 AND id <> ? AND id <> ?
-              AND responsable_telefono <> ''
-            ORDER BY (lat - ?) * (lat - ?) + (lng - ?) * (lng - ?) LIMIT 20`,
-        )
-        .bind(
-          destino.pais,
-          z.id,
-          ZONA_REVISION_TIENDAS,
-          destino.lat,
-          destino.lat,
-          destino.lng,
-          destino.lng,
-        )
-        .all<{ id: string; nombre: string; n: string; t: string }>();
-      const fuente = results.find((f) => telefonoE164(f.t));
-      if (!fuente) continue;
-      const r = await db
-        .prepare(
-          `UPDATE zonas SET responsable_nombre = ?, responsable_telefono = ?, responsable_heredado_de = ?
-            WHERE id = ?`,
-        )
-        .bind(fuente.n, telefonoE164(fuente.t), fuente.id, z.id)
-        .run();
-      if (Number(r.meta?.changes ?? 0))
-        hechos.push({ zonaId: z.id, deZonaId: fuente.id, deNombre: fuente.nombre });
-    }
-    if (hechos.length) {
-      olvidarSaludPanico();
-      console.warn('pánico: responsable heredado', JSON.stringify(hechos));
-    }
-    return hechos;
-  } catch (e) {
-    console.error('pánico: no se pudo heredar el responsable', e instanceof Error ? e.message : e);
-    return [];
-  }
+  void db;
+  void soloZona;
+  return [];
 }
 
 /** Las zonas activas cuyo responsable se copió de otra y el equipo todavía no confirmó. */
