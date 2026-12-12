@@ -55,6 +55,20 @@ export function celularDe(userAgent: string | null | undefined): Celular {
   return null;
 }
 
+/**
+ * C-CAMILA-SOY: el celular que la persona nombra en su mensaje («en mi iPhone») gana sobre el del
+ * navegador (puede escribir desde la computadora, o desde otro teléfono). Si nombra los dos, no se sabe.
+ */
+export function celularDelTexto(texto: string): Celular {
+  const t = normalizar(texto);
+  const iphone = /\b(iphone|ipad|ios|app store|apple)\b/.test(t);
+  const android =
+    /\b(android|play store|google play|samsung|xiaomi|redmi|motorola|huawei|tecno|infinix|honor)\b/.test(
+      t,
+    );
+  return iphone === android ? null : iphone ? 'iphone' : 'android';
+}
+
 const SEGURIDAD =
   /\b(accidente|choque|chocaron|robo|robaron|asalto|asaltaron|atraco|policia|agredi\w*|golpe\w*|acoso|acosa\w*|amenaz\w*|abuso|violencia|arma|emergencia|accident|robbed|police|assault|harass\w*|threat\w*)\b/;
 const DINERO =
@@ -88,8 +102,11 @@ const quienDeTema = (tema: Tema): QuienEs | null =>
           ? 'conductor'
           : null;
 
+/** C-CAMILA-SOY: la cuenta manda; sin cuenta (o con una del equipo), lo que eligió en «Soy…». */
+const papelDe = (p: Pistas) =>
+  p.papel === 'repartidor' || p.papel === 'cliente' || p.papel === 'restaurante' ? p.papel : p.soy;
 const papelFrecuente = (p: Pistas) =>
-  p.papel === 'repartidor' ? 'conductor' : p.papel === 'cliente' ? 'pasajero' : 'otro';
+  papelDe(p) === 'repartidor' ? 'conductor' : papelDe(p) === 'cliente' ? 'pasajero' : 'otro';
 
 /**
  * Qué hacer con el ticket, solo con reglas (sin IA, sin costo). Null: Camila no está segura (puede
@@ -122,12 +139,12 @@ export function decidirPorReglas(texto: string, p: Pistas): Decision | null {
 
   // «Quiero registrarme», «¿cómo hago?» desde el formulario donde dijo quién es.
   const generico =
-    /\b(registr\w+|inscrib\w+|afili\w+|unirme|empezar|como (hago|funciona|es)|informacion|info|quiero|sign up|join|how)\b/.test(
+    /\b(registr\w+|inscrib\w+|afili\w+|unirme|empezar|como (hago|funciona|es)|descarg\w+|instal\w+|baj(o|ar) la app|informacion|info|quiero|sign up|join|download|install|how)\b/.test(
       t,
     ) && t.split(' ').length <= 25;
-  if (generico && p.soy === 'repartidor')
+  if (generico && papelDe(p) === 'repartidor')
     return { accion: 'responder', tema: 'trabajar', quien: 'conductor', por: 'reglas' };
-  if (generico && p.soy === 'restaurante')
+  if (generico && papelDe(p) === 'restaurante')
     return { accion: 'responder', tema: 'comercio', quien: 'comercio', por: 'reglas' };
   return null;
 }
@@ -340,7 +357,8 @@ export async function camilaAtiendeTicket(
       : 'es'
     : (idiomaDelMensaje(texto) ?? (t.idioma === 'en' ? 'en' : 'es'));
   const celular: Celular =
-    datos.celular === 'android' || datos.celular === 'iphone' ? datos.celular : null;
+    celularDelTexto(texto) ??
+    (datos.celular === 'android' || datos.celular === 'iphone' ? datos.celular : null);
 
   let decision = decidirPorReglas(texto, pistas);
   // No está segura: el modelo barato elige la categoría, solo con el permiso de IA de la persona.

@@ -2758,7 +2758,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Camila puede cambiar mi correo o mi celular?"
   ],
   "pasos": [
-   "En Divoox Driver abre Cuenta → «Ayuda» → «Habla con soporte», o escríbele a Divoox por WhatsApp desde el celular de tu cuenta.",
+   "En Divoox Driver abre Cuenta → «Ayuda» → «Habla con soporte», o escríbele a Divoox por WhatsApp desde el celular de tu cuenta. Escribe tu pregunta en un mensaje: por WhatsApp no escuchamos audios.",
    "Escribe «quiero completar mis datos».",
    "Contesta cada pregunta. Camila te dice qué quedó guardado y qué te falta.",
    "Por WhatsApp, escribe «quiero mandar mis documentos» y manda cada foto cuando Camila te la pida."
@@ -6166,7 +6166,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Can Camila change my email or phone number?"
   ],
   "pasos": [
-   "In Divoox Driver, open Account → “Help” → “Talk to support,” or message Divoox on WhatsApp from your account’s phone.",
+   "In Divoox Driver, open Account → “Help” → “Talk to support,” or message Divoox on WhatsApp from your account’s phone. Type your question in a message: we do not listen to voice messages on WhatsApp.",
    "Write “I want to complete my details.”",
    "Answer each question. Camila tells you what was saved and what you still need.",
    "On WhatsApp, write “I want to send my documents” and send each photo when Camila asks for it."

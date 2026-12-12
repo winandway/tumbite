@@ -5,7 +5,7 @@ import { camilaTicketsAtrasados } from '../rutas/tickets';
 import { PLAY, TODOS_LOS_ENLACES, WEB_APP, lineasInstalar } from './enlacesApps';
 import { respuestaFrecuente } from './frecuentes';
 import { usarModeloCamila } from './modelo';
-import { celularDe, decidirPorReglas } from './ticketsCamila';
+import { celularDe, celularDelTexto, decidirPorReglas } from './ticketsCamila';
 
 /**
  * C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS (11 dic 2026, orden urgente de Richard) — todos los países.
@@ -168,6 +168,57 @@ describe('C-CAMILA-ENLACES-APPS: el enlace de su app y de su celular', () => {
 });
 
 describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
+  it('C-CAMILA-SOY: el repartidor sin cuenta que escribe desde la web recibe Driver, en el celular que nombra', async () => {
+    // Pasó el 12 dic en producción: «Soy: Repartidor» + «¿cómo descargo la app para trabajar de
+    // repartidor en mi iPhone?» recibió la app de clientes con el enlace de Google Play.
+    const enviados = buzon();
+    const m = mundo(ENV);
+    const r = await m.llamar(
+      'POST',
+      '/datos/contacto',
+      {
+        nombre: 'Mateo Inventado',
+        correo: 'mateo@ejemplo.com',
+        soy: 'repartidor',
+        mensaje: 'Hola, ¿cómo descargo la app para trabajar de repartidor en mi iPhone?',
+        idioma: 'es',
+      },
+      undefined,
+      { 'user-agent': ANDROID },
+    );
+    expect(r.estado).toBe(201);
+    const correo = enviados.find((e) => e.to.some((x) => x.address === 'mateo@ejemplo.com'));
+    expect(correo?.text).toContain('https://divoox.com/driver');
+    expect(correo?.text).not.toContain('play.google');
+    expect(correo?.text).not.toMatch(/Para pedir con Divoox/);
+  });
+
+  it('C-CAMILA-SOY: lo que eligió en «Soy…» cuenta aunque no tenga cuenta; el celular que nombra gana', () => {
+    const soporte = { tipo: 'soporte' };
+    expect(
+      decidirPorReglas('¿Cómo descargo la app?', { ...soporte, soy: 'repartidor' }),
+    ).toMatchObject({
+      accion: 'responder',
+      tema: 'trabajar',
+      quien: 'conductor',
+    });
+    expect(
+      decidirPorReglas('¿Cómo descargo la app?', { ...soporte, soy: 'cliente' }),
+    ).toMatchObject({
+      tema: 'usar_app',
+      quien: 'cliente',
+    });
+    // Sin «Soy…», el texto dice para qué la quiere.
+    expect(
+      decidirPorReglas('cómo descargo la app para trabajar de repartidor', soporte),
+    ).toMatchObject({ tema: 'trabajar', quien: 'conductor' });
+    expect(celularDelTexto('en mi iPhone')).toBe('iphone');
+    expect(celularDelTexto('tengo un Samsung')).toBe('android');
+    expect(celularDelTexto('How do I install it on Android?')).toBe('android');
+    expect(celularDelTexto('tengo iPhone y Android')).toBeNull();
+    expect(celularDelTexto('cómo descargo la app')).toBeNull();
+  });
+
   it('el conductor desde un iPhone recibe la web de Driver, el ticket queda «respondido» por Camila y el equipo la ve', async () => {
     const enviados = buzon();
     const m = mundo(ENV);

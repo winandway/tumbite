@@ -11,6 +11,7 @@ import { formatoDeChat } from './camila/formatoChat';
 import { bajarMediaWhatsapp } from './whatsappMedia';
 import { recibirMensaje } from './camila/cerebro';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
+import { cerrarSiEraContestador } from './camila/retomarCasos';
 import { SIN_RESPUESTA, esperarRafaga, llegoOtro } from './camila/rafaga';
 import { type Persona, personaDeTelefono, sentenciaMensaje } from './camila/memoria';
 import {
@@ -321,6 +322,10 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
         texto,
         herramienta: SIN_RESPUESTA,
       }).run();
+      // C-CAMILA-AUTOMATICO-CIERRA: el contestador de un negocio no es un caso: si había uno abierto
+      // solo por eso, se cierra sin contestar (nunca se le responde a un contestador).
+      if (m.type === 'text' && esRespuestaAutomatica(texto))
+        await cerrarSiEraContestador(db, persona.id);
       return { wamid, resultado: 'atendido', persona: persona.id };
     }
     // C-CAMILA-ENLACES-RICHARD: Richard (y solo él, por su número) pide un enlace del panel y lo recibe

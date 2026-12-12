@@ -1,3 +1,4 @@
+import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
@@ -3940,6 +3941,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
     correr: async (env, db) => {
       await camilaTicketsAtrasados(env, db);
+    },
+  },
+  // C-CAMILA-RETOMA: los casos que Camila pasó al equipo solo porque no podía contestar se miran UNA
+  // vez con lo que sabe hoy; si los contesta, se cierran (de a 10 por hora, WhatsApp dentro de 24 h).
+  {
+    nombre: 'camila_retoma_casos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_RETOMA,
+    correr: async (env, db) => {
+      await retomarCasosDeCamila(env, db);
     },
   },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
