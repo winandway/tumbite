@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Api } from '@tumbite/compartido';
+import { conLoQuePinta } from '../variante';
 
 /**
  * C-CAMPANA-SE-VACIA: cada aviso trae cuándo pasó (`en`) y si esa persona ya lo vio (`leido`); los
@@ -53,7 +54,10 @@ export function useAvisos(
       api.pedir<RespuestaAvisos>(
         'GET',
         // C-AVISOS-GUARDADOS: `historial=1` trae también lo que le llegó al teléfono, con su hora.
-        `/datos/mis-avisos?historial=1${lat != null && lng != null ? `&lat=${lat}&lng=${lng}` : ''}`,
+        // C-APP-DECLARA-LO-QUE-PINTA: la variante «viajes» declara lo que pinta.
+        conLoQuePinta(
+          `/datos/mis-avisos?historial=1${lat != null && lng != null ? `&lat=${lat}&lng=${lng}` : ''}`,
+        ),
       ),
     [api, lat, lng],
   );

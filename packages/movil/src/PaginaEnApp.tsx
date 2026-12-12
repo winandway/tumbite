@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { C } from './ui';
+import { guionSoloLaPagina, puedeSalirAfuera, sigueEnLaPagina } from './paginaPermitida';
 
 /**
  * C-PAGINA-EN-APP (2 nov 2026, reporte de un restaurante por el gerente de correo): los términos, la
@@ -46,7 +47,14 @@ const T = {
   en: { listo: 'Done', navegador: 'Open in browser' },
 };
 
-export function VisorPaginas({ idioma }: { idioma: 'es' | 'en' }) {
+export function VisorPaginas({
+  idioma,
+  soloLaPagina = false,
+}: {
+  idioma: 'es' | 'en';
+  /** C-IPHONE-SOLO-VIAJES: el visor muestra solo la página abierta; los demás enlaces salen afuera. */
+  soloLaPagina?: boolean;
+}) {
   const [url, setUrl] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   useEffect(() => {
@@ -97,6 +105,27 @@ export function VisorPaginas({ idioma }: { idioma: 'es' | 'en' }) {
             applicationNameForUserAgent="DivooxApp"
             style={{ flex: 1 }}
             onLoadEnd={() => setCargando(false)}
+            // C-IPHONE-SOLO-VIAJES: desde la página abierta no se pasea por el resto del sitio.
+            injectedJavaScriptBeforeContentLoaded={
+              soloLaPagina ? guionSoloLaPagina(url) : undefined
+            }
+            onMessage={(ev) => {
+              if (!soloLaPagina) return;
+              try {
+                const { afuera } = JSON.parse(ev.nativeEvent.data) as { afuera?: unknown };
+                if (typeof afuera === 'string' && puedeSalirAfuera(afuera))
+                  void Linking.openURL(afuera);
+              } catch {
+                // Un mensaje que no es nuestro: no se hace nada.
+              }
+            }}
+            onShouldStartLoadWithRequest={(pedido) => {
+              // Los saltos del servidor (el puente de sesión) siguen; un toque a otra página, no.
+              if (!soloLaPagina || pedido.navigationType !== 'click') return true;
+              if (sigueEnLaPagina(url, pedido.url)) return true;
+              if (puedeSalirAfuera(pedido.url)) void Linking.openURL(pedido.url);
+              return false;
+            }}
             startInLoadingState={false}
           />
         ) : null}

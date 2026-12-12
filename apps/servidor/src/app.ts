@@ -60,8 +60,7 @@ import { repararCuentasDePaisUnaVez } from './reparacionPais';
 import { catalogo } from './rutas/catalogo';
 import { dinero } from './rutas/dinero';
 import { pedidos } from './rutas/pedidos';
-import { esRevisor, operacion } from './rutas/operacion';
-import { rutasPractica } from './entregaPractica';
+import { operacion } from './rutas/operacion';
 import { regalos } from './rutas/regalos';
 import { altaEquipo } from './rutas/altaEquipo';
 import { ciudadPiloto } from './rutas/ciudadPiloto';
@@ -1087,8 +1086,6 @@ app.route('/datos', whatsappFaltaRutas);
 app.route('/datos', avisosWhatsappRutas);
 // C-AVISOS-WEB: suscribirse y darse de baja de los avisos en el navegador.
 app.route('/datos/avisos-web', rutasAvisosWeb);
-// C-ENTREGA-PRACTICA: antes que las de verdad; solo atiende los pedidos «prueba-…».
-app.route('/datos', rutasPractica(esRevisor));
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);

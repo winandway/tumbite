@@ -194,7 +194,6 @@ export async function recordarSinEnviar(env: Env, db: D1Database, ahora = new Da
          LEFT JOIN zonas z ON z.id = ${zonaRealSql()}
         WHERE k.estado = 'sin_enviar' AND u.rol = 'repartidor' AND u.activo = 1
           AND NOT ${SQL_CUENTA_INTERNA('u')}
-          AND NOT EXISTS (SELECT 1 FROM revisores rv WHERE rv.correo = u.correo)
           AND NOT EXISTS (SELECT 1 FROM rezagados_bajas b WHERE b.usuario_id = u.id)
           AND NOT EXISTS (SELECT 1 FROM vehiculos v WHERE v.conductor_id = u.id AND v.estado = 'en_revision')
           AND NOT EXISTS (SELECT 1 FROM conductor_documentos c WHERE c.conductor_id = u.id AND c.estado = 'pendiente')

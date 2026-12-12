@@ -8,11 +8,10 @@ import {
   esVehiculoCarga,
   llaveBorrador,
 } from '@tumbite/compartido';
-import { almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
+import { TEXTOS_MOVIL, almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
 import { rellenoDeEsteViaje } from '../viajes/mismaRuta';
 import { marcarRelleno } from '../viajes/relleno';
 import { ANCHO_MAX, Encabezado } from '../comida/piezas';
-import { textosComida } from '../comida/textos';
 import { PedirMoto } from '../viajes/PedirMoto';
 import { type PaqueteCliente, type ViajePasajero, ViajeEnCurso } from '../viajes/ViajeEnCurso';
 import { ContactosConfianza, PreguntaTodoBien } from '../viajes/Seguridad';
@@ -21,6 +20,7 @@ import { TEXTOS_MOTO } from '../viajes/textos';
 import { conCuenta } from '../ConCuenta';
 import { useUbicacionConRegalo } from '../viajes/useUbicacionConRegalo';
 import { ID_VIAJE } from '../viajes/rutaDelViaje';
+import { SOLO_VIAJES } from '../variante';
 
 const FINALES = new Set(['terminado', 'cancelado', 'sin_conductor', 'no_show']);
 
@@ -31,7 +31,7 @@ const FINALES = new Set(['terminado', 'cancelado', 'sin_conductor', 'no_show']);
 function PantallaMoto() {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
-  const tc = textosComida(idioma);
+  const tc = enIdioma(TEXTOS_MOVIL, idioma);
   // C-CARRO-PRUEBAS: la misma pantalla pide Moto o Carro.
   // C-AVISOS-VIAJE: tocar un aviso de viaje abre ESE viaje (`viaje`), aunque ya haya terminado
   // (así «Viaje terminado» lleva a calificar).
@@ -45,9 +45,16 @@ function PantallaMoto() {
   const delAviso =
     typeof params.viaje === 'string' && ID_VIAJE.test(params.viaje) ? params.viaje : null;
   // C-CARGA: Carga (fletes y mudanzas) también, con el vehículo que tocó en la fila.
-  const servicio =
-    pedido === 'carro' || pedido === 'envios' || pedido === 'carga' ? pedido : 'moto';
-  const vehiculoInicial = esVehiculoCarga(params.vehiculo) ? params.vehiculo : undefined;
+  // C-IPHONE-SOLO-VIAJES: la variante «viajes» solo pide Moto o Carro, llegue como llegue.
+  const servicio = SOLO_VIAJES
+    ? pedido === 'carro'
+      ? 'carro'
+      : 'moto'
+    : pedido === 'carro' || pedido === 'envios' || pedido === 'carga'
+      ? pedido
+      : 'moto';
+  const vehiculoInicial =
+    !SOLO_VIAJES && esVehiculoCarga(params.vehiculo) ? params.vehiculo : undefined;
   // C-ENVIOS: lo que se envía (quién recibe y su PIN de entrega).
   const [paquete, setPaquete] = useState<PaqueteCliente | null>(null);
   const [viaje, setViaje] = useState<ViajePasajero | null>(null);

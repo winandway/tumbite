@@ -34,9 +34,18 @@ export function sqlFiltroCuentas(v: string | undefined | null, alias = 'u'): str
   return f === 'prueba' ? `COALESCE(${alias}.es_prueba, 0) = 1` : sinPrueba(alias);
 }
 
+/**
+ * C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026): una cuenta de revisión de las tiendas NUNCA cuenta como
+ * cuenta de prueba, aunque lleve la marca: no ve servicios encendidos solo para pruebas ni se salta
+ * nada. Igual en todas las plataformas.
+ */
 export async function esCuentaPrueba(db: D1Database, usuarioId: string): Promise<boolean> {
   const f = await db
-    .prepare('SELECT es_prueba FROM usuarios WHERE id = ?')
+    .prepare(
+      `SELECT CASE WHEN EXISTS (SELECT 1 FROM revisores rv WHERE lower(rv.correo) = lower(u.correo))
+                   THEN 0 ELSE u.es_prueba END AS es_prueba
+         FROM usuarios u WHERE u.id = ?`,
+    )
     .bind(usuarioId)
     .first<{ es_prueba: number | null }>();
   return Number(f?.es_prueba) === 1;

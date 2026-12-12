@@ -68,7 +68,7 @@ carpeta `~/.config/<proyecto>/` (carpeta 700, archivos 600) y nunca entran a un 
 
 ## Probar en un iPhone antes de que la tienda apruebe: enlace público de TestFlight
 
-`node scripts/tiendas/testflight-publico.mjs` crea en cada app el grupo «Prueba pública» con enlace abierto
+`node scripts/tiendas/testflight-publico.mjs <app>` (hay que nombrar la app: cliente, repartidor o restaurante; sin nombre no toca nada) crea en esa app el grupo «Prueba pública» con enlace abierto
 (hasta 1000 personas), le pone la última compilación válida y la manda a la revisión de prueba de Apple
 (aparte de la de la tienda; suele tardar menos de un día). Mientras esa revisión no termine, el enlace
 abre pero dice que la prueba no está disponible todavía. Enlaces de Divoox (31 oct 2026):

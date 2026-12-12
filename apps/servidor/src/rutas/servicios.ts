@@ -37,6 +37,7 @@ import {
 } from '../verificacionIa';
 import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
+import { loQuePinta } from '../loQuePinta';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   type Entorno,
@@ -468,7 +469,13 @@ servicios.get('/servicios', async (c) => {
   });
   // Con sesión la lista es de esa persona (el piloto cambia lo que ve): nunca en la caché compartida.
   c.header('cache-control', u ? 'private, no-store' : 'public, max-age=60');
-  return c.json({ zona: zona ? { id: zona.id, nombre: zona.nombre } : null, servicios: lista });
+  // C-APP-DECLARA-LO-QUE-PINTA: la app que declara qué servicios pinta recibe solo esos. Igual para
+  // todo el que declare lo mismo (la declaración va en la dirección: cada una tiene su caché).
+  const pinta = loQuePinta(c.req.query('pinta'));
+  return c.json({
+    zona: zona ? { id: zona.id, nombre: zona.nombre } : null,
+    servicios: pinta ? lista.filter((s) => pinta.has(s.id)) : lista,
+  });
 });
 
 // ---------------------------------------------------------------- conductor
