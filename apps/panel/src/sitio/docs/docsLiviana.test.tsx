@@ -20,4 +20,12 @@ describe('Docs: la barra lateral no repite los dibujos de los íconos', () => {
     const completos = (html.match(/class="lucide/g) ?? []).length;
     expect(completos).toBeLessThan(ICONOS_GUIA.length + 40);
   });
+
+  it('C-DOCS-BARRA-SIN-MEDIDAS: los íconos de la barra no repiten su ancho y alto (va en el estilo)', () => {
+    const html = renderToString(<Docs ruta="/docs/restaurants/order-photos" idioma="es" />);
+    const barra = html.match(/<aside class="docs-barra".*?<\/aside>/s)?.[0] ?? '';
+    const iconos = barra.match(/<svg[^>]*class="icono icono-guia"[^>]*>/g) ?? [];
+    expect(iconos.length).toBeGreaterThan(50);
+    expect(iconos.filter((i) => /width=/.test(i))).toEqual([]);
+  });
 });
