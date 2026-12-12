@@ -118,6 +118,7 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
+import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
@@ -740,6 +741,8 @@ agentes.get('/agent/team', async (c) => {
     esGerente,
     // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
     esOperaciones: Boolean(a.operador),
+    // C-PALANCA-KYC: sin el permiso no hay «Registrar conductor» ni «Verificación».
+    puedeKyc: puedeKyc(a),
     zona: zona
       ? {
           id: zona.id,
@@ -788,6 +791,7 @@ agentes.post('/agent/drivers/register', limiteIntentos(10, 60_000), async (c) =>
       undefined,
       403,
     );
+  exigirPalancaKyc(a);
   const res = await altaConductor(c, { id: a.usuario_id }, (zona) => zona.id === a.zona_id, false);
   if (res.status === 201) {
     const r = (await res.clone().json()) as { id?: string };
@@ -807,6 +811,7 @@ agentes.get('/agent/drivers/:id/verification', async (c) => {
   const a = await exigirAgente(c);
   if (!(await gerenteActivo(base(c), a)))
     throw new ErrorDatos('Solo el Gerente de Zona ve las verificaciones.', undefined, 403);
+  exigirPalancaKyc(a);
   return c.json(await estadoVerificacion(base(c), a, c.req.param('id')));
 });
 
@@ -816,6 +821,7 @@ agentes.post('/agent/drivers/:id/verification', limiteIntentos(20, 60_000), asyn
   const db = base(c);
   if (!(await gerenteActivo(db, a)))
     throw new ErrorDatos('Solo el Gerente de Zona completa verificaciones.', undefined, 403);
+  exigirPalancaKyc(a);
   let forma: Record<string, unknown>;
   try {
     forma = (await c.req.parseBody()) as Record<string, unknown>;
@@ -1756,6 +1762,24 @@ agentes.patch('/admin/agentes/:id', async (c) => {
   );
   await db.batch(sentencias);
   return c.json({ agente: (await listarAgentes(db, id))[0] });
+});
+
+/**
+ * C-PALANCA-KYC: el superadministrador enciende o apaga «Puede verificar conductores (KYC)» de un
+ * Gerente de Zona o de uno de sus gerentes de operaciones. Con auditoría de quién lo cambió.
+ */
+agentes.put('/admin/agentes/:id/kyc', async (c) => {
+  const u = exigir(c, 'admin');
+  const { puede } = await leerCuerpo(c, z.object({ puede: z.boolean() }));
+  return c.json(await ponerKycGerente(base(c), u.id, c.req.param('id'), puede));
+});
+
+agentes.put('/admin/agentes/:id/operaciones/:operador/kyc', async (c) => {
+  const u = exigir(c, 'admin');
+  const { puede } = await leerCuerpo(c, z.object({ puede: z.boolean() }));
+  return c.json(
+    await ponerKycOperador(base(c), u.id, c.req.param('id'), c.req.param('operador'), puede),
+  );
 });
 
 /** Mandarle de nuevo el enlace para crear su contraseña (cierra el acceso con la anterior al usarlo). */

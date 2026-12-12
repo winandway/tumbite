@@ -5828,7 +5828,9 @@ CREATE TABLE IF NOT EXISTS agentes (
   comision_bp INTEGER,
   -- C-AGENTES-CERCA: dónde atiende (para «Agentes cerca de ti» en Driver).
   lat REAL,
-  lng REAL
+  lng REAL,
+  -- C-PALANCA-KYC (11 dic 2026): «Puede verificar conductores (KYC)». El Gerente de Zona nace encendido.
+  puede_kyc INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS agentes_zona ON agentes(zona_id, estado);
 
@@ -5952,7 +5954,9 @@ CREATE TABLE IF NOT EXISTS gerentes_operaciones (
   pin_fallidos INTEGER NOT NULL DEFAULT 0,
   bloqueado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
-  cambiado_en TEXT
+  cambiado_en TEXT,
+  -- C-PALANCA-KYC (11 dic 2026): el gerente de operaciones nace APAGADO; lo enciende el superadministrador.
+  puede_kyc INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS gerentes_operaciones_agente ON gerentes_operaciones(agente_id, estado);
 

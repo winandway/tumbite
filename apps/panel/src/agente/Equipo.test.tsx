@@ -94,6 +94,31 @@ describe('C-PANEL-GERENTE · «En vivo» y «Mi equipo»', () => {
     expect(screen.queryByTestId('gerente-ir-registrar')).toBeNull();
   });
 
+  it('C-PALANCA-KYC: sin el permiso de verificar no hay «Registrar conductor», y lo demás sigue', () => {
+    render(
+      <TarjetaEnVivo
+        idioma="es"
+        vista={{ ...VISTA, puedeKyc: false }}
+        alVer={vi.fn()}
+        alRegistrar={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('gerente-ir-registrar')).toBeNull();
+    expect(screen.getByTestId('gerente-ver-equipo')).toBeTruthy();
+    expect(screen.getByTestId('gerente-conectados')).toBeTruthy();
+    cleanup();
+    // Con el permiso (o con un servidor de antes, que no manda el dato) el botón está.
+    render(
+      <TarjetaEnVivo
+        idioma="es"
+        vista={{ ...VISTA, puedeKyc: true }}
+        alVer={vi.fn()}
+        alRegistrar={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('gerente-ir-registrar')).toBeTruthy();
+  });
+
   it('la lista pone primero a los conectados, filtra y da WhatsApp y llamar', async () => {
     render(<MiEquipo idioma="es" vista={VISTA} fallo={false} />);
     const filas = screen.getAllByTestId('gerente-persona');

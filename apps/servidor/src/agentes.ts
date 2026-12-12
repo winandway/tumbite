@@ -86,6 +86,8 @@ export type Agente = {
   comision_bp: number | null;
   lat: number | null;
   lng: number | null;
+  /** C-PALANCA-KYC: 1 = puede registrar y verificar conductores. */
+  puede_kyc: number;
 };
 
 /** C-AGENTE-LIMITES: lo más que vende en 24 horas si no tiene un tope propio (centavos de dólar). */
@@ -94,7 +96,7 @@ export const topeVentaDia = (a: Pick<Agente, 'tope_venta_dia'>) =>
   a.tope_venta_dia == null ? TOPE_VENTA_DIA_DE_FABRICA : Number(a.tope_venta_dia);
 
 export const COLUMNAS_AGENTE =
-  'a.id, a.nombre, a.correo, a.telefono, a.idioma, a.zona_id, a.direccion, a.horario, a.estado, a.tope_pago, a.tope_dia, a.tope_venta, a.tope_deuda, a.aviso_fondo, a.codigos_fallidos, a.bloqueado_en, a.tope_venta_dia, a.usuario_id, a.lat, a.lng, a.comision_bp';
+  'a.id, a.nombre, a.correo, a.telefono, a.idioma, a.zona_id, a.direccion, a.horario, a.estado, a.tope_pago, a.tope_dia, a.tope_venta, a.tope_deuda, a.aviso_fondo, a.codigos_fallidos, a.bloqueado_en, a.tope_venta_dia, a.usuario_id, a.lat, a.lng, a.comision_bp, a.puede_kyc';
 
 export async function anotarAccion(
   db: D1Database,
@@ -470,6 +472,8 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     ventaMinima: Math.max(cfg.recargaMin, VENTA_MINIMA),
     topeDeuda: Number(a.tope_deuda),
     topeVentaDia: topeVentaDia(a),
+    // C-PALANCA-KYC: sin el permiso, el panel no muestra «Registrar conductor» ni la verificación.
+    puedeKyc: Number(a.puede_kyc) === 1,
     pagosBloqueados: Boolean(a.bloqueado_en),
     tienePin: Boolean(
       (
@@ -1350,6 +1354,8 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
     topeVenta: Number(a.tope_venta),
     topeDeuda: Number(a.tope_deuda),
     topeVentaDia: topeVentaDia(a),
+    // C-PALANCA-KYC: «Puede verificar conductores (KYC)».
+    puedeKyc: Number(a.puede_kyc) === 1,
     usuarioId: a.usuario_id,
     // C-AGENTE-COMISION-10: la propia del agente (sin valor = la de su ciudad).
     comisionBp: a.comision_bp == null ? null : Number(a.comision_bp),

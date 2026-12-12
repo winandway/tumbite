@@ -480,6 +480,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/agentes/:id': 'dinero.ver',
   'PATCH /admin/agentes/:id': 'dinero.configurar',
   'POST /admin/agentes/:id/enlace': 'dinero.configurar',
+  // C-PALANCA-KYC: «Puede verificar conductores (KYC)» de un Gerente y de sus gerentes de operaciones.
+  'PUT /admin/agentes/:id/kyc': 'dinero.configurar',
+  'PUT /admin/agentes/:id/operaciones/:operador/kyc': 'dinero.configurar',
   // C-OPERACIONES-DESDE-SUPERADMIN: agregar un Gerente de Operaciones desde la ficha del Gerente.
   'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
@@ -1166,6 +1169,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/agentes/:id': DINERO,
   'PATCH /admin/agentes/:id': DINERO,
   'POST /admin/agentes/:id/enlace': DINERO,
+  'PUT /admin/agentes/:id/kyc': DINERO,
+  'PUT /admin/agentes/:id/operaciones/:operador/kyc': DINERO,
   'POST /admin/agentes/:id/operaciones': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,
