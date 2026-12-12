@@ -4810,6 +4810,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "dia",
     "creada_en"
   ],
+  "trabadas_seguimiento": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "causa",
+    "estado",
+    "avisos",
+    "via",
+    "porque",
+    "abierto_en",
+    "ultimo_aviso_en",
+    "cerrado_en"
+  ],
   "conductor_desconexiones": [
     "id",
     "conductor_id",

@@ -7397,6 +7397,26 @@ CREATE TABLE IF NOT EXISTS cuentas_trabadas_alertas (
   creada_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (conductor_id, dia)
 );
+-- C-TRABADAS-AUTO (11 dic 2026, Richard: «todo lo repetitivo hay que automatizarlo») — todos los
+-- países. El caso de un conductor trabado, seguido solo: cuántos avisos se le mandaron por el WhatsApp
+-- oficial (o por la app), por dónde, y en qué va. UN caso abierto por conductor; al destrabarse se
+-- cierra solo (cerrado_en), nunca se borra. Lo escribe el reloj de cada hora, solo cuando algo cambia.
+CREATE TABLE IF NOT EXISTS trabadas_seguimiento (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  causa TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'en_espera' CHECK (estado IN ('en_espera', 'avisado', 'necesita_persona', 'destrabado')),
+  avisos INTEGER NOT NULL DEFAULT 0,
+  via TEXT CHECK (via IS NULL OR via IN ('whatsapp', 'app')),
+  porque TEXT CHECK (porque IS NULL OR porque IN ('sin_cambio', 'sin_canal', 'viaje')),
+  abierto_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultimo_aviso_en TEXT,
+  cerrado_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS trabadas_seguimiento_abierto ON trabadas_seguimiento(conductor_id) WHERE cerrado_en IS NULL;
+CREATE INDEX IF NOT EXISTS trabadas_seguimiento_conductor ON trabadas_seguimiento(conductor_id, ultimo_aviso_en);
+CREATE INDEX IF NOT EXISTS trabadas_seguimiento_cerrado ON trabadas_seguimiento(cerrado_en) WHERE cerrado_en IS NOT NULL;
 -- C-OFERTAS-SIN-RESPUESTA: cuándo el sistema desconectó a un conductor (por no responder ofertas
 -- seguidas). La racha se cuenta desde la última: al volver a conectarse empieza de cero.
 CREATE TABLE IF NOT EXISTS conductor_desconexiones (

@@ -17,7 +17,7 @@ import {
   enIdioma,
   mensajeConductorTrabado,
 } from '@tumbite/compartido';
-import type { CuentaTrabada } from '../panel/CuentasTrabadas';
+import { type CuentaTrabada, EstadoCaso } from '../panel/CuentasTrabadas';
 import { pedir } from './zonaPanel';
 import { HistorialDesconexiones } from '../panel/HistorialDesconexiones';
 import { CiudadesGerente } from './CiudadesGerente';
@@ -516,6 +516,8 @@ export function TrabadasGerente({
                   </span>
                 ))}
                 <small className="suave">{arregloTrabada(motivo, idioma)}</small>
+                {/* C-TRABADAS-AUTO: en qué va el caso (el aviso ya sale solo por el WhatsApp oficial). */}
+                <EstadoCaso c={c} idioma={idioma} />
               </div>
               {numero ? (
                 <div className="gerente-persona-botones">

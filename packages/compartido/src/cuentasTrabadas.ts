@@ -5,6 +5,17 @@
  * alerta), el panel del superadmin y el del Gerente: todos dicen lo mismo.
  */
 export const OFERTAS_SIN_RESPUESTA_SEGUIDAS = 3;
+/**
+ * C-TRABADAS-AUTO (11 dic 2026, Richard: «todo lo repetitivo hay que automatizarlo… que se envíe por
+ * nuestro propio WhatsApp») — todos los países. El aviso al conductor trabado sale solo, desde el
+ * WhatsApp oficial de Divoox, y el caso se sigue solo. Como mucho estos avisos por caso…
+ */
+export const MAX_AVISOS_TRABADA = 2;
+/** …y uno cada tantas horas por persona. Después del último, otras tantas horas y pasa a una persona. */
+export const HORAS_ENTRE_AVISOS_TRABADA = 24;
+/** Entre cuántas ofertas seguidas sin respuesta se puede mover el umbral que desconecta. */
+export const UMBRAL_OFERTAS_MIN = 2;
+export const UMBRAL_OFERTAS_MAX = 10;
 /** Días sin conectarse para que un conductor que puede trabajar salga en la lista. */
 export const DIAS_SIN_CONECTARSE = 3;
 /** Horas de un viaje a medias (asignado, llegó o en curso) para darlo por trabado. */
@@ -37,8 +48,8 @@ export const MOTIVO_TRABADA: Record<MotivoTrabada, Texto> = {
     en: `Has a trip stuck for more than ${HORAS_VIAJE_TRABADO} hours`,
   },
   ofertas_sin_respuesta: {
-    es: `Le llegan ofertas y no las ve: ${OFERTAS_SIN_RESPUESTA_SEGUIDAS} o más vencieron seguidas sin respuesta`,
-    en: `Gets requests but doesn’t see them: ${OFERTAS_SIN_RESPUESTA_SEGUIDAS}+ expired in a row with no answer`,
+    es: 'Le llegan ofertas y no las ve: varias vencieron seguidas sin respuesta',
+    en: 'Gets requests but doesn’t see them: several expired in a row with no answer',
   },
   sin_avisos: {
     es: 'Su celular no está registrado para recibir avisos: con la app cerrada no le suena ninguna oferta',
@@ -125,4 +136,86 @@ export function textoMotivoTrabada(motivo: MotivoTrabada, idioma: 'es' | 'en'): 
 export function arregloTrabada(motivo: MotivoTrabada, idioma: 'es' | 'en'): string {
   // eslint-disable-next-line security/detect-object-injection -- claves cerradas del tipo
   return ARREGLO_TRABADA[motivo][idioma];
+}
+
+// ───────────────────────── C-TRABADAS-AUTO: en qué va cada caso ─────────────────────────
+
+/**
+ * En qué va el caso de un conductor trabado. `en_espera`: en fila para su aviso (o esperando su turno
+ * del día). `avisado`: ya se le escribió y se espera a que lo arregle. `necesita_persona`: se le avisó
+ * dos veces y sigue igual, o no hay por dónde avisarle, o solo el equipo lo puede arreglar: es lo
+ * ÚNICO que mira el equipo. `destrabado`: se arregló y el caso se cerró solo.
+ */
+export type EstadoCasoTrabada = 'en_espera' | 'avisado' | 'necesita_persona' | 'destrabado';
+export const ESTADOS_CASO_TRABADA: readonly EstadoCasoTrabada[] = [
+  'necesita_persona',
+  'avisado',
+  'en_espera',
+  'destrabado',
+];
+
+/** Lo que de verdad lo traba, para elegir su mensaje (los motivos del panel, más «app vieja»). */
+export type CausaTrabada = MotivoTrabada | 'app_vieja';
+
+/** Por dónde salió el aviso. */
+export type ViaAvisoTrabada = 'whatsapp' | 'app';
+
+/** Por qué un caso necesita a una persona. */
+export type PorqueNecesitaPersona = 'sin_cambio' | 'sin_canal' | 'viaje';
+
+export const ESTADO_CASO_TRABADA: Record<EstadoCasoTrabada, Texto> = {
+  en_espera: { es: 'En espera', en: 'Waiting' },
+  avisado: { es: 'Avisado', en: 'Notified' },
+  necesita_persona: { es: 'Necesita a una persona', en: 'Needs a person' },
+  destrabado: { es: 'Destrabado', en: 'Unstuck' },
+};
+
+export const PORQUE_NECESITA_PERSONA: Record<PorqueNecesitaPersona, Texto> = {
+  sin_cambio: {
+    es: `Se le avisó ${MAX_AVISOS_TRABADA} veces y sigue igual.`,
+    en: `Notified ${MAX_AVISOS_TRABADA} times and nothing changed.`,
+  },
+  sin_canal: {
+    es: 'No hay por dónde avisarle solo: no confirmó su celular por WhatsApp y no tiene la app con avisos.',
+    en: 'No way to notify them automatically: no WhatsApp-confirmed phone and no app with notifications.',
+  },
+  viaje: {
+    es: 'Tiene un viaje abierto: solo el equipo lo puede cerrar.',
+    en: 'Has an open trip: only the team can close it.',
+  },
+};
+
+/** Lo que el panel dice del caso, en una línea. */
+export function detalleCasoTrabada(
+  caso: {
+    estado: EstadoCasoTrabada;
+    avisos: number;
+    via: ViaAvisoTrabada | null;
+    porque: PorqueNecesitaPersona | null;
+  },
+  idioma: 'es' | 'en',
+): string {
+  const en = idioma === 'en';
+  const via =
+    caso.via === 'whatsapp' ? 'WhatsApp' : caso.via === 'app' ? (en ? 'the app' : 'la app') : '';
+  if (caso.estado === 'necesita_persona')
+    // eslint-disable-next-line security/detect-object-injection -- claves cerradas del tipo
+    return PORQUE_NECESITA_PERSONA[caso.porque ?? 'sin_cambio'][idioma];
+  if (caso.estado === 'destrabado')
+    return en ? 'Fixed. The case closed by itself.' : 'Se arregló. El caso se cerró solo.';
+  if (caso.estado === 'avisado')
+    return caso.avisos >= MAX_AVISOS_TRABADA
+      ? en
+        ? `Second and last notice sent by ${via}. If nothing changes in ${HORAS_ENTRE_AVISOS_TRABADA} hours, it goes to a person.`
+        : `Segundo y último aviso enviado por ${via}. Si en ${HORAS_ENTRE_AVISOS_TRABADA} horas sigue igual, pasa a una persona.`
+      : en
+        ? `First notice sent by ${via}. If nothing changes in ${HORAS_ENTRE_AVISOS_TRABADA} hours, a second and last one goes out.`
+        : `Primer aviso enviado por ${via}. Si en ${HORAS_ENTRE_AVISOS_TRABADA} horas sigue igual, sale el segundo y último.`;
+  return caso.avisos
+    ? en
+      ? 'Waiting for the next notice (one per day per person).'
+      : 'En espera del siguiente aviso (uno por día por persona).'
+    : en
+      ? 'In line: the notice goes out on the next hourly check.'
+      : 'En fila: el aviso sale en la próxima revisión de la hora.';
 }

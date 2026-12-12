@@ -30,6 +30,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
   // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
   'GET /admin/cuentas-trabadas': 'repartidores.ver',
+  // C-TRABADAS-AUTO: a cuántos les llega el aviso solo (solo lee) y los ajustes del automático (el
+  // umbral que desconecta decide cómo se reparten los viajes: va con la configuración de viajes).
+  'GET /admin/cuentas-trabadas/comprobacion': 'repartidores.ver',
+  'PUT /admin/viajes/trabadas-ajustes': 'viajes.configurar',
   // C-HISTORIAL-DESCONEXIONES: quién se desconectó, por qué, desde dónde y con qué versión (solo lee).
   'GET /admin/historial-conexion': 'repartidores.ver',
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
@@ -805,6 +809,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
+  'GET /admin/cuentas-trabadas/comprobacion': CONSULTA,
+  'PUT /admin/viajes/trabadas-ajustes': CONFIG,
   'GET /admin/historial-conexion': CONSULTA,
   'POST /admin/repartidores/:id/trabada/revisar': ficha('repartidor'),
   'POST /admin/repartidores/:id/trabada/desconectar': ficha('repartidor'),

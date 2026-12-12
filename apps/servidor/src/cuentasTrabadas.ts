@@ -12,7 +12,14 @@ import {
   MOTIVO_TRABADA,
   type MotivoTrabada,
 } from '@tumbite/compartido';
+import {
+  CASO_EN_FILA,
+  type CasoTrabada,
+  SQL_TRABADA_NECESITA_PERSONA,
+  cerrarCasoSiDestrabado,
+} from './trabadasAuto';
 import { rachaSinRespuesta } from './ofertasSinRespuesta';
+import { leerAjustesTrabadas } from './trabadasAjustes';
 
 export { OFERTAS_SIN_RESPUESTA_SEGUIDAS, desconectarSinRespuesta } from './ofertasSinRespuesta';
 
@@ -77,6 +84,8 @@ export async function detectarTrabadas(
 ): Promise<Trabada[]> {
   const aptos = aptosDados ?? (JSON.parse(await quienesPuedenTrabajar(db)) as string[]);
   const salida: Trabada[] = [];
+  // C-TRABADAS-AUTO: la racha se cuenta con el umbral del panel.
+  const umbral = (await leerAjustesTrabadas(db)).ofertasSeguidas;
   // Un viaje a medias de horas: cualquier conductor (aunque hoy no «pueda trabajar»).
   const { results: viajes } = await db
     .prepare(
@@ -122,7 +131,7 @@ export async function detectarTrabadas(
     // C-EQUIPO-SIN-N-MAS-1: la racha de todos a la vez, en una sola tanda (antes, una lectura por persona,
     // una detrás de otra).
     const juntas = agrupador(db);
-    const rachas = await Promise.all(results.map((f) => rachaSinRespuesta(juntas, f.id)));
+    const rachas = await Promise.all(results.map((f) => rachaSinRespuesta(juntas, f.id, umbral)));
     for (const [i, f] of results.entries()) {
       const base = { conductorId: f.id, zonaId: f.zona };
       // Lo desconectamos por no responder y todavía no respondió ninguna oferta después: sigue ahí.
@@ -281,6 +290,8 @@ export type CuentaTrabada = {
   motivos: { motivo: MotivoTrabada; desde: string; referencia: string | null }[];
   /** El primero de sus motivos (el más viejo). */
   desde: string;
+  /** C-TRABADAS-AUTO: en qué va su caso (avisado, en espera, necesita a una persona). */
+  caso: CasoTrabada;
 };
 
 /** La lista abierta (solo lee). `zonas` limita a esas ciudades (el Gerente de Zona). */
@@ -292,10 +303,13 @@ export async function listarCuentasTrabadas(
   const { results } = await db
     .prepare(
       `SELECT t.conductor_id, t.motivo, t.desde, t.referencia, t.zona_id,
-              u.nombre, d.codigo, COALESCE(d.conectado, 0) AS conectado, COALESCE(z.nombre, '') AS zona
+              u.nombre, d.codigo, COALESCE(d.conectado, 0) AS conectado, COALESCE(z.nombre, '') AS zona,
+              s.estado AS caso_estado, s.avisos AS caso_avisos, s.via AS caso_via, s.porque AS caso_porque,
+              s.ultimo_aviso_en AS caso_ultimo
          FROM cuentas_trabadas t JOIN usuarios u ON u.id = t.conductor_id
          LEFT JOIN repartidores d ON d.usuario_id = t.conductor_id
          LEFT JOIN zonas z ON z.id = t.zona_id
+         LEFT JOIN trabadas_seguimiento s ON s.conductor_id = t.conductor_id AND s.cerrado_en IS NULL
         WHERE t.resuelta_en IS NULL${porZona}${filtro.sql ?? ''}
         ORDER BY t.desde LIMIT 1000`,
     )
@@ -310,6 +324,11 @@ export async function listarCuentasTrabadas(
       codigo: string | null;
       conectado: number;
       zona: string;
+      caso_estado: CasoTrabada['estado'] | null;
+      caso_avisos: number | null;
+      caso_via: CasoTrabada['via'];
+      caso_porque: CasoTrabada['porque'];
+      caso_ultimo: string | null;
     }>();
   const por = new Map<string, CuentaTrabada>();
   for (const r of results) {
@@ -324,6 +343,15 @@ export async function listarCuentasTrabadas(
         conectado: Boolean(r.conectado),
         motivos: [],
         desde: r.desde,
+        caso: r.caso_estado
+          ? {
+              estado: r.caso_estado,
+              avisos: Number(r.caso_avisos ?? 0),
+              via: r.caso_via,
+              porque: r.caso_porque,
+              ultimoAvisoEn: r.caso_ultimo,
+            }
+          : CASO_EN_FILA,
       } satisfies CuentaTrabada);
     c.motivos.push({ motivo: r.motivo, desde: r.desde, referencia: r.referencia });
     if (r.desde < c.desde) c.desde = r.desde;
@@ -334,12 +362,16 @@ export async function listarCuentasTrabadas(
     .map((c) => ({ ...c, motivos: c.motivos.sort((a, b) => rango(a.motivo) - rango(b.motivo)) }))
     .sort(
       (a, b) =>
+        // C-TRABADAS-AUTO: lo que necesita a una persona, arriba (es lo único que el equipo mira).
+        Number(b.caso.estado === 'necesita_persona') -
+          Number(a.caso.estado === 'necesita_persona') ||
         rango(a.motivos[0]?.motivo ?? 'sin_conectarse') -
-          rango(b.motivos[0]?.motivo ?? 'sin_conectarse') || a.desde.localeCompare(b.desde),
+          rango(b.motivos[0]?.motivo ?? 'sin_conectarse') ||
+        a.desde.localeCompare(b.desde),
     );
 }
 
-/** El número del menú: conductores con algo abierto (una lectura de conteo). */
+/** El número del menú (C-TRABADAS-AUTO): SOLO los que necesitan a una persona (una lectura de conteo). */
 export async function contarCuentasTrabadas(
   db: D1Database,
   filtro: { sql?: string; valores?: unknown[] } = {},
@@ -347,7 +379,7 @@ export async function contarCuentasTrabadas(
   const f = await db
     .prepare(
       `SELECT COUNT(DISTINCT t.conductor_id) AS n FROM cuentas_trabadas t
-        WHERE t.resuelta_en IS NULL${filtro.sql ?? ''}`,
+        WHERE t.resuelta_en IS NULL AND ${SQL_TRABADA_NECESITA_PERSONA}${filtro.sql ?? ''}`,
     )
     .bind(...(filtro.valores ?? []))
     .first<{ n: number }>();
@@ -396,5 +428,7 @@ export async function revisarConductor(
         t.referencia ?? null,
       )
       .run();
+  // C-TRABADAS-AUTO: si ya no lo traba nada, su caso se cierra ahora (sin esperar a la hora).
+  await cerrarCasoSiDestrabado(db, conductorId);
   return hoy.map((t) => t.motivo);
 }
