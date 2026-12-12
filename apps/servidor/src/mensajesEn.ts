@@ -2253,7 +2253,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Enter the state that issued the plate (two letters, for example, FL).',
   ],
   [
-    'Sube el registro y el seguro del vehículo antes de enviarlo.',
+    'Sube el registro y el seguro antes de enviarlo.',
     'Upload the vehicle’s registration and insurance before submitting it.',
   ],
   [

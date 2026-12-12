@@ -446,7 +446,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // `config`, que la ruta recorre (una fila).
       // +1 (12 dic 2026, C-CEDULA-PARA-EMPEZAR): la marca de la fecha de corte del documento en
       // `config`, que la ruta recorre (una fila).
-      ['f1', 571 + 2 * objetosEsquema],
+      // +2 (12 dic 2026, C-SEGURO-UNICO): la marca de la reparación que une los dos seguros y su
+      // resultado en `config`, que la ruta recorre (una fila cada una).
+      ['f1', 573 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).

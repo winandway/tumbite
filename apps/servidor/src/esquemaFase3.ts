@@ -65,9 +65,10 @@ SELECT d.usuario_id AS conductor_id, s.id AS servicio_id, v.id AS vehiculo_id, d
          SELECT COUNT(DISTINCT tipo) FROM vehiculo_documentos
           WHERE vehiculo_id = v.id AND estado = 'aprobado' AND tipo IN ('registro', 'seguro')
             AND (vence_en IS NULL OR vence_en > datetime('now'))) = 2)
+   -- C-SEGURO-UNICO (12 dic 2026): un solo seguro; el de pasajeros ya no es un papel aparte.
    AND (pp.conductor_id IS NOT NULL OR s.transporta_personas = 0 OR EXISTS (
          SELECT 1 FROM vehiculo_documentos
-          WHERE vehiculo_id = v.id AND estado = 'aprobado' AND tipo = 'seguro_pasajeros'
+          WHERE vehiculo_id = v.id AND estado = 'aprobado' AND tipo IN ('seguro', 'seguro_pasajeros')
             AND (vence_en IS NULL OR vence_en > datetime('now'))))
    AND NOT EXISTS (
          SELECT 1 FROM (SELECT sr.requisito FROM servicio_requisitos sr

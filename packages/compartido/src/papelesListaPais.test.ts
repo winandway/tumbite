@@ -22,7 +22,7 @@ describe('C-PAPELES-POR-PAIS: la lista de papeles de cada país', () => {
         'Licencia de conducir',
         'Certificado médico',
         'Título de propiedad o carnet de circulación',
-        'Póliza RCV',
+        'Seguro',
         'Foto de la moto con la placa visible',
       ]),
     );
@@ -31,10 +31,9 @@ describe('C-PAPELES-POR-PAIS: la lista de papeles de cada país', () => {
     expect(docs.documentosPorServicio.moto).toEqual(['licencia_moto', 'certificado_medico']);
     expect(docs.documentosVehiculo.moto).toEqual(['registro', 'seguro', 'foto_placa']);
     expect(docs.documentosVehiculo.carro).toContain('inspeccion');
-    expect(nombresDeLista(l).moto.seguro).toEqual({
-      es: 'Póliza RCV',
-      en: 'RCV liability insurance policy',
-    });
+    // C-SEGURO-UNICO: un solo papel, «Seguro», sin tipo de póliza.
+    expect(nombresDeLista(l).moto.seguro).toEqual({ es: 'Seguro', en: 'Insurance' });
+    expect(l.papeles.some((p) => p.tipo === 'seguro_pasajeros' || p.tambien)).toBe(false);
   });
 
   it('«frena» es la verdad del reparto: lo que ya frena sigue frenando y lo nuevo solo se pide', () => {
@@ -57,13 +56,12 @@ describe('C-PAPELES-POR-PAIS: la lista de papeles de cada país', () => {
     expect(torcida.papeles.map((p) => p.frena)).toEqual(l.papeles.map((p) => p.frena));
   });
 
-  it('una lista que deja fuera la póliza (y su copia de pasajeros) no se puede encender', () => {
+  it('una lista que deja fuera el seguro no se puede encender', () => {
     const l = listaPapelesDeFabrica(ve);
     const sinPoliza = { ...l, papeles: l.papeles.filter((p) => p.tipo !== 'seguro') };
     const faltan = faltanEnLista(normalizarLista(sinPoliza, ve, exentosVe), ve, exentosVe);
-    expect(faltan.map((f) => f.tipo)).toEqual(
-      expect.arrayContaining(['seguro', 'seguro_pasajeros']),
-    );
+    // C-SEGURO-UNICO: falta el seguro, una sola vez por servicio; el de pasajeros ya no existe.
+    expect([...new Set(faltan.map((f) => f.tipo))]).toEqual(['seguro']);
   });
 
   it('Estados Unidos queda apagado y su lista es la de hoy', () => {

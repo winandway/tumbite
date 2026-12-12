@@ -1,3 +1,4 @@
+import { cumpleSeguro } from '../seguroUnico';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -444,22 +445,36 @@ export async function altaConductor(
         ] as const
       )
         .filter(([campo]) => claves.has(campo))
-        .map(([campo, tipo]) =>
-          db
-            .prepare(
-              `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, revisado_por, revisado_en)
-               VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') END)`,
-            )
-            .bind(
-              nuevoId(),
-              vehiculoId,
-              tipo,
-              claves.get(campo),
-              aprobar ? 'aprobado' : 'pendiente',
-              aprobar ? admin.id : null,
-              aprobar ? 1 : 0,
-            ),
-        ),
+        .flatMap(([campo, tipo]) => {
+          const documentoId = nuevoId();
+          return [
+            db
+              .prepare(
+                `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, revisado_por, revisado_en)
+                 VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') END)`,
+              )
+              .bind(
+                documentoId,
+                vehiculoId,
+                tipo,
+                claves.get(campo),
+                aprobar ? 'aprobado' : 'pendiente',
+                aprobar ? admin.id : null,
+                aprobar ? 1 : 0,
+              ),
+            // C-SEGURO-UNICO: el seguro que el equipo deja aprobado cumple los dos requisitos.
+            ...(aprobar && tipo === 'seguro'
+              ? cumpleSeguro(db, {
+                  conductorId: id,
+                  vehiculoId,
+                  estado: 'aprobado',
+                  documentoId,
+                  venceEn: null,
+                  por: admin.id,
+                })
+              : []),
+          ];
+        }),
       db
         .prepare(
           'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',

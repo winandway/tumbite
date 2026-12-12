@@ -55,22 +55,15 @@ export type ServicioPasajeros = 'moto' | 'carro';
 
 /**
  * C-CARRO-PAPELES-PAIS: papeles del VEHÍCULO que se suben para llevar pasajeros en cada servicio. Son los
- * mismos en todos los países (el despacho exige registro, seguro y seguro de pasajeros aprobados; Carro
+ * mismos en todos los países (el despacho exige el registro y el seguro aprobados; Carro
  * además la inspección, requisito `inspeccion_vehiculo`); lo que cambia por país es cómo se llama cada
  * papel (en Venezuela: título o carnet de circulación, póliza RCV, revisión del vehículo).
  */
 export const DOCUMENTOS_VEHICULO_PASAJEROS: Readonly<Record<ServicioPasajeros, readonly string[]>> =
   {
-    moto: ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente', 'foto_placa'],
-    carro: [
-      'registro',
-      'seguro',
-      'seguro_pasajeros',
-      'inspeccion',
-      'foto_frente',
-      'foto_placa',
-      'foto_interior',
-    ],
+    // C-SEGURO-UNICO (12 dic 2026): un solo «Seguro»; el de pasajeros ya no se pide aparte.
+    moto: ['registro', 'seguro', 'foto_frente', 'foto_placa'],
+    carro: ['registro', 'seguro', 'inspeccion', 'foto_frente', 'foto_placa', 'foto_interior'],
   };
 
 export type PerfilPasajeros = {
@@ -160,7 +153,7 @@ const EEUU: PerfilPasajeros = {
   saldoDivoox: false,
   placaNacional: false,
   // EE. UU.: antecedentes e historial de manejo con el proveedor (Checkr); la licencia, la
-  // inspección y el seguro de pasajeros siguen como estaban sembrados. No se baja ese piso.
+  // inspección y el seguro siguen como estaban sembrados. No se baja ese piso.
   documentosConductor: [],
   documentosCarro: [],
   requisitosDeDocumento: {},

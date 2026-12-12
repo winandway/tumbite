@@ -108,8 +108,8 @@ const RESPUESTAS: Record<Fijas, { es: string; en: string }> = {
     en: 'Check this on your phone:\n1. Update Divoox Driver on Google Play.\n2. Slide to go online.\n3. Allow location “All the time” and notifications with sound.\n4. Make sure you have balance for fees.\n5. Make sure your account is activated for that service.\n\nIf all of that is fine, it depends on riders requesting near you.',
   },
   seguro: {
-    es: 'En Venezuela es la misma póliza RCV: sirve para el seguro de tu vehículo y para el que cubre al pasajero.\n\nLa subes desde «Tus papeles», en Divoox Driver.',
-    en: 'In Venezuela it is the same RCV policy: it counts both as your vehicle insurance and as rider coverage.\n\nYou upload it under “Your documents” in Divoox Driver.',
+    es: 'Es un solo papel: tu seguro vigente. No hace falta otro aparte para el pasajero.\n\nLe tomas la foto desde «Tus papeles», en Divoox Driver.',
+    en: 'It is a single document: your valid insurance. You don’t need a separate one for the rider.\n\nYou take its photo under “Your documents” in Divoox Driver.',
   },
 };
 

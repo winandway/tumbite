@@ -2,6 +2,7 @@ import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  PAPEL_SEGURO,
   PASOS_VERIFICACION,
   type PapelDelConductor,
   type PasoVerificacion,
@@ -810,8 +811,8 @@ function sentenciasDeEnvio(
         .bind(nuevoId(), conductorId, e.tipoLicencia, q.licencia.clave, venceLeido(q.licencia)),
     );
   if (q.seguro && e.vehiculo)
-    // La misma póliza va en las dos casillas (el seguro y el de pasajeros), como ya se le decía.
-    for (const tipo of ['seguro', 'seguro_pasajeros'])
+    // C-SEGURO-UNICO (12 dic 2026): un solo papel, el seguro.
+    for (const tipo of [PAPEL_SEGURO])
       sentencias.push(
         db
           .prepare(

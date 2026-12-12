@@ -45,6 +45,7 @@ import { INDICES_BUSCADOR } from './buscadorSql';
 import { SQL_INDICES_RETIRADOS } from './indicesRetirados';
 import { INDICES_LUGAR, LUGAR_COLUMNAS } from './esquemaLugar';
 import { SQL_CANDIDATOS_LLEGA_SOLO, repararLlegaSoloARevision } from './reparacionLlegaSolo';
+import { SQL_UNIR_SEGUROS, unirSeguros } from './seguroUnico';
 import { SQL_CANDIDATOS_VEHICULO_ACTIVO, repararVehiculoActivo } from './reparacionVehiculoActivo';
 import {
   SQL_CANDIDATOS_VEHICULOS_DE_REPARTO,
@@ -1065,6 +1066,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerAprobarVehiculo),
         String(repararLlegaSoloARevision),
         SQL_CANDIDATOS_LLEGA_SOLO,
+        String(unirSeguros),
+        SQL_UNIR_SEGUROS,
         String(repararVehiculoActivo),
         String(sembrarPalancaKyc),
         SQL_PALANCA_KYC_INICIAL.join(';'),
@@ -1256,6 +1259,10 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-LLEGA-SOLO-A-REVISION: una sola vez, los conductores que ya tenían todo y no tocaron «Enviar».
   await repararLlegaSoloARevision(db).catch((e: unknown) =>
     console.error('esquema: la reparación «llega solo a revisión» falló', e),
+  );
+  // C-SEGURO-UNICO: una sola vez, los dos seguros quedan en uno y nadie pierde lo aprobado.
+  await unirSeguros(db).catch((e: unknown) =>
+    console.error('esquema: unir los dos seguros en uno falló', e),
   );
   // C-PALANCA-KYC: una sola vez, los valores iniciales de «Puede verificar conductores (KYC)».
   await sembrarPalancaKyc(db).catch((e: unknown) =>

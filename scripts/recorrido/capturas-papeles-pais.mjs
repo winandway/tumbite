@@ -73,11 +73,11 @@ const comprobar = (ok, que) => {
 
 // Cada idioma con su país (C-CAPTURAS-POR-IDIOMA).
 const L = {
-  es: { locale: 'es-US', pais: 'VE', ve: ['Licencia', 'RCV'], frena: 'Frena las carreras' },
+  es: { locale: 'es-US', pais: 'VE', ve: ['Licencia', 'Seguro'], frena: 'Frena las carreras' },
   en: {
     locale: 'en-US',
     pais: 'US',
-    ve: ['Vehicle insurance', 'Vehicle registration'],
+    ve: ['Insurance', 'Vehicle registration'],
     frena: 'Blocks trips',
   },
 };

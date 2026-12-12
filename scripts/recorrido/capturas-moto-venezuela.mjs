@@ -212,7 +212,7 @@ async function cuentasUs(M) {
      VALUES ('${veh}', '${IDS.conductor}', 'moto', 'Honda', 'PCX', 'Gray', 'MC4821', 'MI', 2023, 1, 'aprobado')
      ON CONFLICT(id) DO UPDATE SET estado = 'aprobado', color = 'Gray'`,
   );
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente', 'foto_placa'])
+  for (const t of ['registro', 'seguro', 'foto_frente', 'foto_placa'])
     await sql(
       `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en)
        VALUES ('zz-moto-us-${t}', '${veh}', '${t}', 'zz', 'aprobado', datetime('now', '+1 year'))

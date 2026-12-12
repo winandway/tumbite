@@ -40,7 +40,8 @@ export async function conductorDeMoto(
     `M${seq}${Math.floor(Math.random() * 1e6)}`,
     servicio === 'carro' || servicio === 'carga' ? 4 : 1,
   );
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros'])
+  // C-SEGURO-UNICO: un solo seguro.
+  for (const t of ['registro', 'seguro'])
     await q(
       "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES (?, ?, ?, 'doc', 'aprobado', datetime('now', '+1 year'))",
       id('doc'),

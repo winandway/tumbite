@@ -2,8 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CrucesDocumento } from './CrucesDocumento';
 import { CambiosFoto } from './CambiosFoto';
 import type { BonoBienvenida, CruceDocumento } from '@tumbite/compartido';
-import { Settings } from 'lucide-react';
-import { type Idioma, enIdioma, tramoCoincidente } from '@tumbite/compartido';
+import { Settings, SlidersHorizontal } from 'lucide-react';
+import {
+  type GrupoFlota,
+  type Idioma,
+  enIdioma,
+  nombreGrupoFlota,
+  nombrePais,
+  tramoCoincidente,
+} from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { EtiquetaPrueba, FiltroCuentas } from './CuentasPrueba';
@@ -36,6 +43,7 @@ import {
 } from './FiltroLugarVerificaciones';
 import { usePreferencias } from './usePreferencias';
 import { ControlesAvisos } from './avisosEnVivo';
+import { FlotaVerificaciones } from './FlotaVerificaciones';
 import { EVENTO_CAMBIO } from './sonarEvento';
 import { T_VEHICULOS, VerificacionesVehiculos, useTotalVehiculos } from './VerificacionesVehiculos';
 import { LuzTrabajo, useLuces } from './KycSimple';
@@ -243,6 +251,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const [ciudades, setCiudades] = useState<Ciudad[]>([]);
   // C-CIUDADES-MUNICIPIOS: dónde vive la persona (estado y ciudad del catálogo), desde la dirección.
   const [lugar, setLugar] = useState<LugarFiltro>(() => lugarDeLaDireccion());
+  // C-VERIFICACIONES-FLOTA: el país y el estado del selector sin ciudad elegida también filtran; el
+  // grupo de vehículo se elige tocando una ficha de la franja (no se recuerda al volver a entrar).
+  const [zonaLugar, setZonaLugar] = useState<{ pais: string | null; estado: string | null }>({
+    pais: null,
+    estado: null,
+  });
+  const [vehiculo, setVehiculo] = useState<GrupoFlota | ''>('');
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
 
   // La búsqueda sale mientras se escribe, con un respiro corto (desde la primera letra).
   useEffect(() => {
@@ -262,19 +278,44 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       .catch(() => setCiudades([]));
   }, []);
 
+  // Los filtros de lugar, los mismos para la lista y para la franja de flota.
+  const ponerLugar = useCallback(
+    (p: URLSearchParams) => {
+      if (zona) p.set('zona', zona);
+      else if (zonaLugar.pais) {
+        p.set('zonaPais', zonaLugar.pais);
+        if (zonaLugar.estado) p.set('zonaEstado', zonaLugar.estado);
+      }
+      parametrosLugar(lugar, p);
+    },
+    [zona, zonaLugar, lugar],
+  );
+  const grupo = tipo === 'conductores' ? vehiculo : '';
   const parametros = useCallback(
     (despues?: string) => {
       const p = new URLSearchParams({ estado, cuentas, tipo });
       if (estado === 'por_revisar' && orden === 'cerca') p.set('orden', 'cerca');
-      if (zona) p.set('zona', zona);
       if (revision) p.set('revision', revision);
-      parametrosLugar(lugar, p);
+      ponerLugar(p);
+      if (grupo) p.set('vehiculo', grupo);
       if (q) p.set('q', q);
       if (despues) p.set('despues', despues);
       return p.toString();
     },
-    [estado, cuentas, zona, q, orden, tipo, lugar, revision],
+    [estado, cuentas, q, orden, tipo, revision, ponerLugar, grupo],
   );
+  const consultaFlota = (() => {
+    const p = new URLSearchParams({ cuentas });
+    ponerLugar(p);
+    return p.toString();
+  })();
+  // Tocar una ficha de la franja: la lista pasa a quienes tienen ese vehículo. Desde la cola de
+  // «Por revisar» (o una pestaña que no los muestra) se abre «Pueden trabajar», donde están.
+  const elegirGrupo = (g: GrupoFlota | '') => {
+    setVehiculo(g);
+    if (g && pestana !== 'pueden_trabajar' && pestana !== 'no_pueden')
+      pref.cambiar('estado', 'pueden_trabajar');
+  };
 
   const consulta = parametros();
   const clave = `${consulta}#${vuelta}`;
@@ -428,35 +469,148 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const otras = ESTADOS.filter((e) => e !== estado && (totales.get(e) ?? 0) > 0);
   const totalVehiculos = useTotalVehiculos(cuentas, zona, vuelta);
 
+  const zonaElegida = ciudades.find((c) => c.id === zona);
+  const nombreLugar =
+    zonaElegida?.nombre ?? (zonaLugar.pais ? nombrePais(zonaLugar.pais, idioma) : '');
+  const filtrosPuestos = [
+    zona || zonaLugar.pais,
+    lugar.estado,
+    cuentas !== 'reales',
+    revision,
+    grupo,
+    pestana === 'por_revisar' && orden === 'cerca',
+  ].filter(Boolean).length;
+  const detallePestana =
+    pestana === 'sin_enviar'
+      ? t.sinEnviarDetalle
+      : pestana === 'por_revisar'
+        ? t.porRevisarDetalle
+        : pestana === 'pueden_trabajar'
+          ? t.puedenTrabajarDetalle
+          : pestana === 'no_pueden'
+            ? t.noPuedenDetalle
+            : '';
+  const hayConductores = !enVehiculos && lista.some((s) => s.rol === 'repartidor');
+
   return (
     <section className="super kyc-bandeja-pantalla">
+      {/* C-VERIFICACIONES-FLOTA: cabecera compacta. A la vista, el título, Driver o Merchant, la ayuda
+          y UNA tuerca (sonido, avisos en este aparato y Configuración). */}
       <EncabezadoPagina titulo={t.titulo} detalle={t.detalle}>
-        <ControlesAvisos idioma={idioma} />
-        <Enlace a={`${base}/verifications/settings`} className="boton secundario chico">
-          <Settings size={16} aria-hidden="true" /> {t.configuracion}
-        </Enlace>
+        <div className="super-filtros kyc-tipos" role="tablist" aria-label={t.titulo}>
+          {(['conductores', 'negocios'] as const).map((x) => (
+            <button
+              key={x}
+              type="button"
+              role="tab"
+              aria-selected={tipo === x}
+              className={tipo === x ? 'activa' : undefined}
+              title={enPalabras(t.tipoDetalle, x)}
+              onClick={() => pref.cambiar('tipo', x)}
+              data-testid={`tipo-${x}`}
+            >
+              {enPalabras(t.tipos, x)}
+            </button>
+          ))}
+        </div>
+        <ControlesAvisos idioma={idioma} enTuerca>
+          <Enlace a={`${base}/verifications/settings`} className="boton secundario chico">
+            <Settings size={16} aria-hidden="true" /> {t.configuracion}
+          </Enlace>
+        </ControlesAvisos>
       </EncabezadoPagina>
 
       {/* C-CAMBIAR-FOTO-PERFIL: arriba, porque es corto y alguien está esperando. */}
       <CambiosFoto idioma={idioma} vuelta={vuelta} alCambiar={() => setVuelta((v) => v + 1)} />
-      <div className="super-filtros kyc-tipos" role="tablist" aria-label={t.titulo}>
-        {(['conductores', 'negocios'] as const).map((x) => (
-          <button
-            key={x}
-            type="button"
-            role="tab"
-            aria-selected={tipo === x}
-            className={tipo === x ? 'activa' : undefined}
-            onClick={() => pref.cambiar('tipo', x)}
-            data-testid={`tipo-${x}`}
-          >
-            {enPalabras(t.tipos, x)}
-          </button>
-        ))}
-      </div>
-      <p className="suave">{enPalabras(t.tipoDetalle, tipo)}</p>
 
-      <div className="super-filtros" role="tablist" aria-label={t.titulo}>
+      {tipo === 'conductores' ? (
+        <FlotaVerificaciones
+          consulta={consultaFlota}
+          vuelta={vuelta}
+          lugar={nombreLugar}
+          elegido={grupo}
+          alElegir={elegirGrupo}
+          idioma={idioma}
+        />
+      ) : null}
+
+      {/* Los filtros, en UNA franja: el buscador y, al lado, lugar, cuentas, revisión y orden. En el
+          celular el buscador queda a la vista y lo demás se abre con «Filtros». */}
+      <div className="kyc-barra" data-abierta={filtrosAbiertos}>
+        <div className="super-busqueda kyc-busqueda" role="search">
+          <input
+            type="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={t.buscar}
+            aria-label={t.buscar}
+            autoComplete="off"
+          />
+          <button
+            type="button"
+            className="boton secundario chico kyc-filtros-boton"
+            aria-expanded={filtrosAbiertos}
+            aria-controls="kyc-filtros"
+            onClick={() => setFiltrosAbiertos((a) => !a)}
+            data-testid="kyc-filtros-boton"
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" /> {t.filtros(filtrosPuestos)}
+          </button>
+        </div>
+        <div className="kyc-filtros" id="kyc-filtros" data-testid="kyc-filtros">
+          <div data-testid="filtro-zona" className="kyc-filtro-zona">
+            <SelectorCiudad
+              zonas={zonasConPais(ciudades)}
+              valor={zona || null}
+              alCambiar={(id) => pref.cambiar('zona', id ?? '')}
+              alFiltrar={setZonaLugar}
+              idioma={idioma}
+              pantalla="kyc"
+              todas
+            />
+          </div>
+          <FiltroLugarVerificaciones valor={lugar} alCambiar={setLugar} idioma={idioma} />
+          <FiltroCuentas
+            valor={cuentas}
+            cambiar={(v) => pref.cambiar('cuentas', v)}
+            idioma={idioma}
+          />
+          {tipo === 'conductores' && !enVehiculos ? (
+            <select
+              value={revision}
+              onChange={(e) => pref.cambiar('revision', e.target.value)}
+              aria-label={t.revision}
+            >
+              <option value="">
+                {t.revision}: {t.revisionTodas}
+              </option>
+              <option value="aprobo">
+                {t.revision}: {t.revisionAprobo}
+              </option>
+              <option value="dudas">
+                {t.revision}: {t.revisionDudas}
+              </option>
+            </select>
+          ) : null}
+          {pestana === 'por_revisar' ? (
+            <select
+              value={orden}
+              onChange={(e) => pref.cambiar('orden', e.target.value)}
+              aria-label={t.orden}
+              data-testid="orden-bandeja"
+            >
+              <option value="llegada">
+                {t.orden}: {t.ordenLlegada}
+              </option>
+              <option value="cerca">
+                {t.orden}: {t.ordenCerca}
+              </option>
+            </select>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="super-filtros kyc-pestanas" role="tablist" aria-label={t.titulo}>
         {ESTADOS.map((e) => (
           <button
             key={e}
@@ -486,106 +640,59 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         )}
       </div>
 
-      {pestana === 'sin_enviar' ? <p className="suave">{t.sinEnviarDetalle}</p> : null}
-      {pestana === 'por_revisar' ? <p className="suave">{t.porRevisarDetalle}</p> : null}
-      {pestana === 'pueden_trabajar' ? <p className="suave">{t.puedenTrabajarDetalle}</p> : null}
-      {pestana === 'no_pueden' ? <p className="suave">{t.noPuedenDetalle}</p> : null}
-
-      <div className="super-busqueda kyc-busqueda" role="search">
-        <input
-          type="search"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={t.buscar}
-          aria-label={t.buscar}
-          autoComplete="off"
-        />
-        <div data-testid="filtro-zona">
-          <SelectorCiudad
-            zonas={zonasConPais(ciudades)}
-            valor={zona || null}
-            alCambiar={(id) => pref.cambiar('zona', id ?? '')}
-            idioma={idioma}
-            pantalla="kyc"
-            todas
-          />
-        </div>
-        <FiltroLugarVerificaciones valor={lugar} alCambiar={setLugar} idioma={idioma} />
-        <FiltroCuentas
-          valor={cuentas}
-          cambiar={(v) => pref.cambiar('cuentas', v)}
-          idioma={idioma}
-        />
-        {tipo === 'conductores' && !enVehiculos ? (
-          <select
-            value={revision}
-            onChange={(e) => pref.cambiar('revision', e.target.value)}
-            aria-label={t.revision}
-          >
-            <option value="">
-              {t.revision}: {t.revisionTodas}
-            </option>
-            <option value="aprobo">
-              {t.revision}: {t.revisionAprobo}
-            </option>
-            <option value="dudas">
-              {t.revision}: {t.revisionDudas}
-            </option>
-          </select>
+      {/* Una sola línea: qué es esta pestaña y, a su lado, las acciones sobre los marcados. */}
+      <div className="kyc-acciones">
+        {detallePestana ? <p className="suave">{detallePestana}</p> : null}
+        {pestana === 'por_revisar' || hayConductores ? (
+          <div className="fila-botones kyc-verdes">
+            {pestana === 'por_revisar' ? (
+              <button
+                type="button"
+                className="boton exito chico"
+                disabled={!verdes.length || aprobando}
+                onClick={() => void aprobarVerdes()}
+                data-testid="aprobar-verdes"
+              >
+                {t.aprobarVerdes(verdes.length)}
+              </button>
+            ) : null}
+            {hayConductores ? (
+              <button
+                type="button"
+                className="boton secundario chico"
+                disabled={!conductoresElegidos.length || aprobando}
+                onClick={() => void darRegaloLote()}
+                data-testid="regalo-lote"
+              >
+                {t.darRegalo(conductoresElegidos.length)}
+              </button>
+            ) : null}
+            {hayConductores && puedeEquipo ? (
+              <button
+                type="button"
+                className="boton secundario chico"
+                disabled={!conductoresElegidos.length}
+                onClick={() => setAsignando(conductoresElegidos.map((s) => s.id))}
+                data-testid="kyc-equipo-lote"
+              >
+                {textosListaEquipo(idioma).lote(conductoresElegidos.length)}
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
+      {grupo && !enVehiculos ? (
+        <p className="pista" data-testid="flota-filtro">
+          {t.soloGrupo(nombreGrupoFlota(grupo, idioma))}{' '}
+          <button type="button" className="enlace" onClick={() => setVehiculo('')}>
+            {t.quitarGrupo}
+          </button>
+        </p>
+      ) : null}
       {revision && !enVehiculos ? (
         <p className="pista">
           {revision === 'aprobo' ? t.revisionAproboAyuda : t.revisionDudasAyuda}
         </p>
-      ) : null}
-      {pestana === 'por_revisar' ? (
-        <div className="fila-botones kyc-verdes">
-          <label>
-            {t.orden}{' '}
-            <select
-              value={orden}
-              onChange={(e) => pref.cambiar('orden', e.target.value)}
-              data-testid="orden-bandeja"
-            >
-              <option value="llegada">{t.ordenLlegada}</option>
-              <option value="cerca">{t.ordenCerca}</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="boton exito chico"
-            disabled={!verdes.length || aprobando}
-            onClick={() => void aprobarVerdes()}
-            data-testid="aprobar-verdes"
-          >
-            {t.aprobarVerdes(verdes.length)}
-          </button>
-        </div>
-      ) : null}
-      {!enVehiculos && lista.some((s) => s.rol === 'repartidor') ? (
-        <div className="fila-botones kyc-verdes">
-          <button
-            type="button"
-            className="boton secundario chico"
-            disabled={!conductoresElegidos.length || aprobando}
-            onClick={() => void darRegaloLote()}
-            data-testid="regalo-lote"
-          >
-            {t.darRegalo(conductoresElegidos.length)}
-          </button>
-          {puedeEquipo ? (
-            <button
-              type="button"
-              className="boton secundario chico"
-              disabled={!conductoresElegidos.length}
-              onClick={() => setAsignando(conductoresElegidos.map((s) => s.id))}
-              data-testid="kyc-equipo-lote"
-            >
-              {textosListaEquipo(idioma).lote(conductoresElegidos.length)}
-            </button>
-          ) : null}
-        </div>
       ) : null}
       {asignando ? (
         <AsignarEquipo

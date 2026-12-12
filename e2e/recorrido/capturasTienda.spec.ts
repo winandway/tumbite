@@ -652,7 +652,7 @@ async function viajes(
     sql(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
        VALUES ('${v}', '${c}', '${viaje}', 'Vespa', 'Primavera', 'Roja', 'AB${String(Date.now() % 100_000).padStart(5, '0')}', '', 2023, 1, 'aprobado')`);
     sql(`UPDATE repartidores SET vehiculo_activo_id = '${v}' WHERE usuario_id = '${c}'`);
-    for (const t of ['registro', 'seguro', 'seguro_pasajeros'])
+    for (const t of ['registro', 'seguro'])
       sql(
         `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES ('doc-${t}-${id}', '${v}', '${t}', 'doc', 'aprobado', datetime('now', '+1 year'))`,
       );

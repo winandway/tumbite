@@ -126,7 +126,7 @@ const REQUISITOS_DE_PAPEL = new Map<PapelParaEmpezar, readonly string[]>([
   ['cara', []],
   ['identidad', ['identidad']],
   ['licencia', ['licencia', 'licencia_moto']],
-  // El seguro del vehículo y, donde se llevan pasajeros, el que los cubre (en Perú, el SOAT).
+  // C-SEGURO-UNICO: un solo papel, «Seguro», que cumple los dos requisitos del catálogo.
   ['seguro', ['seguro_vehiculo', 'seguro_pasajeros']],
 ]);
 
@@ -279,13 +279,8 @@ export function textosDePaso(
   const us = (pais ?? '').toUpperCase() === 'US';
   const doc = ingles ? 'ID' : pe ? 'DNI' : us ? 'identificación' : 'cédula';
   const Doc = `${doc.charAt(0).toUpperCase()}${doc.slice(1)}`;
-  const seguro = ingles
-    ? pe
-      ? 'SOAT insurance'
-      : 'vehicle insurance'
-    : pe
-      ? 'SOAT'
-      : 'seguro del vehículo';
+  // C-SEGURO-UNICO: «Seguro» a secas, en todos los países.
+  const seguro = ingles ? 'insurance' : 'seguro';
   const Seguro = `${seguro.charAt(0).toUpperCase()}${seguro.slice(1)}`;
   const t = (titulo: string, nombre: string, frase: string, cola = '') => ({
     titulo,

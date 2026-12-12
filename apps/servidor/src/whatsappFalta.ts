@@ -291,6 +291,8 @@ export const FALTAS_WHATSAPP = [
   'repetir',
   'vehiculo',
   'placa',
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente, la que ve el cliente.
+  'foto_vehiculo',
   'vehiculo_enviar',
   'vehiculo_corregir',
   'saldo',
@@ -333,6 +335,7 @@ const TEXTOS_FALTA = {
     repetir: 'repetir la foto que te pedimos',
     enviarFotos: 'enviar tus fotos a revisión',
     placa: (v: string) => `escribir la placa de ${v}`,
+    fotoVehiculo: (v: string) => `subir la foto de ${v}, la que ve tu cliente`,
     registrar: (v: string) => `registrar ${v} con su placa`,
     corregir: (v: string) => `corregir lo que te pedimos de ${v}`,
     elegir: (v: string) => `elegir ${v} para trabajar`,
@@ -354,6 +357,7 @@ const TEXTOS_FALTA = {
     repetir: 'retake the photo we asked for',
     enviarFotos: 'send your photos for review',
     placa: (v: string) => `add the license plate of ${v}`,
+    fotoVehiculo: (v: string) => `upload the photo of ${v}, the one your customer sees`,
     registrar: (v: string) => `register ${v} with its license plate`,
     corregir: (v: string) => `fix what we asked for on ${v}`,
     elegir: (v: string) => `choose ${v} to drive with`,
@@ -426,6 +430,9 @@ export function faltaDeBarra(
         suyo.falta === 'sin_placa'
           ? { clave: 'placa', texto: T.placa(veh) }
           : { clave: 'vehiculo', texto: T.registrar(veh) };
+      break;
+    case 'foto_vehiculo':
+      r = { clave: 'foto_vehiculo', texto: T.fotoVehiculo(veh) };
       break;
     case 'vehiculo_aprobado':
       r =

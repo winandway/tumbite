@@ -81,7 +81,6 @@ export function faltaParaEnviar(
   else if (!placaNacional && !v.placaEstado)
     falta.push(en ? 'the plate’s state' : 'el estado de la placa');
   if (!subido('registro')) falta.push(en ? 'the registration' : 'el registro del vehículo');
-  if (!seguroEnPlazo && !subido('seguro'))
-    falta.push(en ? 'the insurance policy' : 'la póliza de seguro');
+  if (!seguroEnPlazo && !subido('seguro')) falta.push(en ? 'the insurance' : 'el seguro');
   return falta;
 }

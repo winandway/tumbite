@@ -209,6 +209,7 @@ export function SelectorCiudad({
   pantalla,
   todas = false,
   recordar = !todas,
+  alFiltrar,
 }: {
   zonas: readonly ZonaLugar[];
   /** La ciudad elegida (su id), o null para «todas». */
@@ -221,6 +222,11 @@ export function SelectorCiudad({
   todas?: boolean;
   /** Recordar la última ciudad de esta pantalla (por defecto, solo donde no hay «todas»). */
   recordar?: boolean;
+  /**
+   * C-VERIFICACIONES-FLOTA: el país y el estado que se ven elegidos cuando NO hay ciudad («Venezuela ·
+   * Bolívar · Todas las ciudades»), para que la pantalla filtre también por ellos. Con ciudad, nulos.
+   */
+  alFiltrar?: (f: { pais: string | null; estado: string | null }) => void;
 }) {
   const t = enIdioma(T, idioma);
   const usuario = useContext(SesionArmazon).usuario?.id ?? 'sin-sesion';
@@ -263,6 +269,13 @@ export function SelectorCiudad({
   // Con un solo país o un solo estado, se elige solo.
   const unPais = op.paises.length === 1 ? (op.paises[0]?.clave ?? null) : null;
   const unEstado = op.estados.length === 1 ? (op.estados[0]?.clave ?? null) : null;
+  // Lo que la persona eligió a mano sin ciudad. Con ciudad, la ciudad manda. El país o el estado que
+  // se muestra solo porque es el único NO filtra: dejaría fuera a quien todavía no tiene ciudad.
+  const paisVisto = valor ? null : pais;
+  const estadoVisto = valor ? null : estado;
+  useEffect(() => {
+    alFiltrar?.({ pais: paisVisto, estado: estadoVisto });
+  }, [alFiltrar, paisVisto, estadoVisto]);
   const misZonas = mias
     .map((id) => zonas.find((z) => z.id === id))
     .filter((z): z is ZonaLugar => Boolean(z));

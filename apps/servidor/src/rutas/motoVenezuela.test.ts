@@ -146,7 +146,7 @@ async function conductorVenezolano(e: E) {
     placa: `AB${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`,
   });
   expect(v.estado).toBe(201);
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente'])
+  for (const t of ['registro', 'seguro', 'foto_frente'])
     expect(
       (await subirA(e, `/datos/conductor/vehiculos/${v.datos.id}/documentos?tipo=${t}`, rep.token))
         .estado,

@@ -31,6 +31,7 @@ import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
 import { operacionCiudad } from './operacionCiudad';
 import { cuentasTrabadas } from './cuentasTrabadas';
+import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
@@ -3849,7 +3850,7 @@ const abrirPeru: Record<IdiomaAyuda, Guia> = {
       'El conductor paga la recarga en la página segura del procesador, dentro de su app. El saldo entra solo cuando llega la confirmación. Divoox no le paga al conductor por el procesador en Perú: él ya cobró en mano.',
       'El líder de la ciudad vende saldo como punto de venta: en Dinero, país PE, enciende «Recargas en puntos de venta», crea el punto con su cuenta y cárgale fondo. Él cobra en efectivo, Yape o Plin y le da un código al conductor.',
       'Cargar saldo a mano en «Saldo de conductores» tiene topes en soles: hasta 200 por carga, 40 de regalo de arranque y 1.200 de presupuesto por ciudad.',
-      'Los papeles del conductor se llaman como en Perú: tarjeta de identificación vehicular, SOAT o CAT, licencia de la clase B (mototaxi y moto) o de la clase A (carro), y antecedentes penales o Certificado Único Laboral. Los revisas igual que siempre.',
+      'Los papeles del conductor se llaman como en Perú: tarjeta de identificación vehicular, licencia de la clase B (mototaxi y moto) o de la clase A (carro), y antecedentes penales o Certificado Único Laboral. Los revisas igual que siempre.',
     ],
     capturas: [
       capPeru(
@@ -3898,7 +3899,7 @@ const abrirPeru: Record<IdiomaAyuda, Guia> = {
       'Drivers pay the top-up on the processor’s secure page inside their app. The balance is credited only when the confirmation arrives. Divoox does not pay drivers out through the processor in Peru: they already collected in hand.',
       'The city lead sells balance as a point of sale: in Money, country PE, turn on “Point-of-sale top-ups,” create the point with their account and fund it. They collect cash, Yape or Plin and give the driver a code.',
       'Topping up by hand in “Driver balances” has limits in soles: up to 200 per top-up, 40 for the starter gift and 1,200 of budget per city.',
-      'Driver documents use Peru’s names: vehicle identification card, SOAT or CAT, Class B license (mototaxi and motorcycle) or Class A (car), and criminal record certificate or Certificado Único Laboral. You review them as usual.',
+      'Driver documents use Peru’s names: vehicle identification card, Class B license (mototaxi and motorcycle) or Class A (car), and criminal record certificate or Certificado Único Laboral. You review them as usual.',
     ],
     capturas: [
       capPeru(
@@ -4220,7 +4221,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'Mientras el panel está abierto, cada pocos segundos pregunta si cambió algo en las verificaciones. Si alguien envió sus fotos o se registró, la lista de «Por revisar» y la de «Sin enviar» se actualizan solas, sin recargar, y la fila que acaba de entrar queda resaltada en verde unos segundos. La campana y los números del menú se ponen al día al mismo tiempo.',
       'Cuando llega un mensaje a soporte (un caso de Camila que espera a una persona o un ticket), un documento o un vehículo por revisar, o una verificación lista, suena una alarma clara una sola vez. Arriba sale una franja negra que dice qué llegó; cuando es un documento, dice quién y qué: «Nuevo: <nombre> subió <documento>», con el botón «Revisar», que abre su ficha justo en ese documento (queda resaltado unos segundos). El título de la pestaña parpadea: los dos siguen hasta que toques «Visto», «Revisar» o cualquier parte de la pantalla. Suena aunque la pestaña esté detrás. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel.',
       'Los navegadores no dejan sonar una página hasta que la tocas una vez. Si al entrar ves «Toca aquí para activar la alarma de avisos», tócala una vez y listo.',
-      'El botón «Sonido encendido» silencia la alarma (y otra vez la enciende). Está en Configuración, en Verificaciones y en Soporte. Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
+      'El botón «Sonido encendido» silencia la alarma (y otra vez la enciende). Está en Configuración y en Soporte; en Verificaciones está dentro de la tuerca de arriba a la derecha, junto con «Avisarme también fuera del panel». Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
       '«Avisarme también fuera del panel» le pide al navegador el permiso de avisos (solo cuando tocas el botón, nunca al abrir la página) y deja ese aparato recibiendo un aviso cada vez que una verificación queda lista, aunque el panel esté cerrado. Hazlo en tu teléfono para tenerlo en el bolsillo. En iPhone, primero agrega el panel a la pantalla de inicio.',
       'Al equipo le llega además UN correo por persona cuando queda lista para revisar (no uno por foto), con su nombre, su ciudad, cuántas esperan y el enlace directo a su ficha, que pide entrar con tu cuenta del equipo. Va a la lista del equipo para verificaciones; en «Configuración» cada persona puede sumarse o salirse.',
       'Con la pestaña a la vista y alguien trabajando, el panel pregunta cada 5 segundos; si nadie toca nada por diez minutos, cada 30; con la pestaña en segundo plano, cada minuto. Mirar no escribe nada en la base.',
@@ -4229,7 +4230,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       capCampana(
         'verificaciones',
         'es',
-        'La pantalla Verificaciones con los botones Sonido encendido y Avisarme también fuera del panel arriba, y una fila nueva resaltada en verde en Por revisar.',
+        'La pantalla Verificaciones con una fila nueva resaltada en verde en Por revisar.',
         'La verificación que acaba de entrar, resaltada, sin recargar la página.',
       ),
     ],
@@ -4243,7 +4244,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'Deja abierto el panel en Verificaciones: la lista se actualiza sola.',
       'Cuando suene, toca «Revisar» para abrir el documento que llegó, o «Visto» o la pantalla para callarla.',
       'Para silenciar la alarma, toca «Sonido encendido» en Configuración.',
-      'Para recibirlo en el teléfono, abre el panel en el teléfono y toca «Avisarme también fuera del panel».',
+      'Para recibirlo en el teléfono, abre el panel en el teléfono, toca la tuerca de Verificaciones y «Avisarme también fuera del panel».',
     ],
     nota: 'La alarma es propia de Divoox. Solo cuentan las verificaciones de tu zona de trabajo en la lista; el sonido avisa de cualquier verificación nueva.',
   },
@@ -4256,7 +4257,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'While the dashboard is open, it checks every few seconds whether anything changed in verifications. If someone sent their photos or signed up, the “To review” and “Not sent” lists update on their own, without refreshing, and the row that just came in is highlighted in green for a few seconds. The bell and the menu numbers update at the same time.',
       'When a support message (a Camila case waiting for a person, or a ticket), a document or vehicle to review, or a verification ready to review comes in, a clear alarm rings once. A black bar at the top says what came in; for a document it says who and what: «New: <name> uploaded <document>», with a «Review» button that opens their file right at that document (highlighted for a few seconds). The tab title blinks: both stay until you tap «Seen», «Review» or anywhere on the screen. It rings even with the tab in the background. It doesn’t ring again when you refresh, or for what was already there when you opened the dashboard.',
       'Browsers don’t let a page play sound until you tap it once. If you see «Tap here to turn on the alert sound» when you open it, tap it once and you’re set.',
-      'The “Sound on” button mutes the alarm (and turns it back on). It’s in Settings, Verifications and Support. It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
+      'The “Sound on” button mutes the alarm (and turns it back on). It’s in Settings and Support; in Verifications it’s inside the gear at the top right, together with “Also notify me outside the dashboard.” It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
       '“Also notify me outside the dashboard” asks the browser for notification permission (only when you tap the button, never when the page opens) and sets that device to get an alert every time a verification is ready, even with the dashboard closed. Do it on your phone to have it in your pocket. On iPhone, add the dashboard to your Home Screen first.',
       'The team also gets ONE email per person when they’re ready to review (not one per photo), with their name, their city, how many are waiting and a direct link to their file, which asks you to sign in with your team account. It goes to the team list for verifications; in “Settings” each person can opt in or out.',
       'With the tab visible and someone working, the dashboard checks every 5 seconds; if nobody touches anything for ten minutes, every 30; with the tab in the background, every minute. Looking never writes anything to the database.',
@@ -4265,7 +4266,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       capCampana(
         'verificaciones',
         'en',
-        'The Verifications screen with the Sound on and Also notify me outside the dashboard buttons at the top, and a new row highlighted in green under To review.',
+        'The Verifications screen with a new row highlighted in green under To review.',
         'The verification that just came in, highlighted, without refreshing the page.',
       ),
     ],
@@ -4279,7 +4280,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'Keep the dashboard open on Verifications: the list updates on its own.',
       'When it rings, tap «Review» to open the document that came in, or «Seen» or the screen to stop it.',
       'To mute the alarm, tap “Sound on” in Settings.',
-      'To get it on your phone, open the dashboard on your phone and tap “Also notify me outside the dashboard”.',
+      'To get it on your phone, open the dashboard on your phone, tap the gear in Verifications and then “Also notify me outside the dashboard”.',
     ],
     nota: 'The alarm is Divoox’s own. The list only shows verifications in your work area; the sound alerts you to any new verification.',
   },
@@ -4425,6 +4426,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(verificacionUnica),
         // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está todo en verde.
         de(robotIdentidad),
+        // C-VERIFICACIONES-FLOTA: la franja de flota de Verificaciones y la tuerca de la cabecera.
+        de(flotaVerificaciones),
         de(embudoTiempos),
         de(fichaConductor),
         // C-ALTA-EQUIPO: el equipo registra al conductor desde el panel (prueba piloto).

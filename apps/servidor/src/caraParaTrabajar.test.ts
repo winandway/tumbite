@@ -17,6 +17,8 @@ import { recordarPlazos } from './plazoPapeles';
 import { faltanDeBarra } from './kycSimple';
 import { quienesPuedenTrabajar, veredictoTrabajo } from './puedeTrabajar';
 import { queTeFalta } from './queTeFalta';
+import { lecturaDeBarra } from './rezagados';
+import { faltaDeBarra } from './whatsappFalta';
 import type { Env } from './env';
 
 /**
@@ -585,6 +587,27 @@ describe('C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente del vehículo no entr
       opcional: true,
       enPlazo: true,
     });
+  });
+
+  it('el WhatsApp y el recordatorio a rezagados nombran la foto del vehículo a quien frena, y no a quien ya trabajaba', async () => {
+    const s = await escenario();
+    await corte(s, AHORA());
+    const b = await barraActivacion(s.m.DB, s.rep.id);
+    expect(faltaDeBarra(b, { pais: 'VE', appVieja: false })).toEqual({
+      clave: 'foto_vehiculo',
+      texto: 'subir la foto de tu moto, la que ve tu cliente',
+    });
+    expect(faltaDeBarra(b, { pais: 'VE', appVieja: false, idioma: 'en' })?.texto).toBe(
+      'upload the photo of your motorcycle, the one your customer sees',
+    );
+    expect(lecturaDeBarra(b)).toEqual({ paso: 'foto_vehiculo', equipo: null });
+    // Quien ya trabajaba: se la pide la app; ni WhatsApp ni recordatorio de «no puedes trabajar».
+    const t = await escenario();
+    await yaTrabajo(t);
+    await corte(t, AHORA());
+    const bt = await barraActivacion(t.m.DB, t.rep.id);
+    expect(faltaDeBarra(bt, { pais: 'VE', appVieja: false })?.clave).not.toBe('foto_vehiculo');
+    expect(lecturaDeBarra(bt).paso).not.toBe('foto_vehiculo');
   });
 
   it('una carrera terminada DESPUÉS del corte no exime (el corte no se puede saltar)', async () => {

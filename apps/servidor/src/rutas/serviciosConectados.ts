@@ -1,5 +1,5 @@
 import { regaloAlAprobar } from '../activacion';
-import { esServicioDeEnvio } from '@tumbite/compartido';
+import { REQUISITOS_DEL_SEGURO, esServicioDeEnvio, tipoDePapelSeguro } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -276,8 +276,9 @@ const NOMBRE_REQUISITO: Record<string, [string, string]> = {
   licencia_moto: ['Licencia de moto', 'Motorcycle license'],
   edad_minima_21: ['Tener la edad mínima de su país', 'Meet the minimum age in their country'],
   capacitacion: ['Capacitación', 'Training'],
-  seguro_vehiculo: ['Seguro del vehículo', 'Vehicle insurance'],
-  seguro_pasajeros: ['Seguro para pasajeros', 'Rideshare insurance'],
+  // C-SEGURO-UNICO: un solo papel, «Seguro».
+  seguro_vehiculo: ['Seguro', 'Insurance'],
+  seguro_pasajeros: ['Seguro', 'Insurance'],
   inspeccion_vehiculo: ['Inspección del vehículo', 'Vehicle inspection'],
   casco_pasajero: ['Casco para el pasajero (foto)', 'Passenger helmet (photo)'],
 };
@@ -320,7 +321,11 @@ serviciosConectados.get('/conductor/servicios/:id/requisitos', async (c) => {
     .all<{ requisito: string; nivel: 'conductor' | 'vehiculo'; doc_tipo: string | null }>();
   // C-PLAZO-PAPELES: lo que su país no exige nunca (Venezuela: antecedentes) ni se pide ni se muestra.
   const { exentos } = await graciaDe(db, u.id);
-  const results = todos.filter((r) => !exentos.has(r.requisito));
+  // C-SEGURO-UNICO: el seguro sale una sola vez aunque el servicio liste sus dos requisitos.
+  const dosSeguros = REQUISITOS_DEL_SEGURO.every((s) => todos.some((r) => r.requisito === s));
+  const results = todos.filter(
+    (r) => !exentos.has(r.requisito) && !(dosSeguros && r.requisito === 'seguro_vehiculo'),
+  );
   if (!todos.length && !['comida', 'envios', 'moto', 'carro', 'carga'].includes(servicioId))
     throw new ErrorDatos('Ese servicio no existe.', 'servicioId', 404);
   const [cumple, docsVeh, docsCond, kyc] = await Promise.all([
@@ -363,7 +368,9 @@ serviciosConectados.get('/conductor/servicios/:id/requisitos', async (c) => {
     );
     const doc =
       r.nivel === 'vehiculo'
-        ? docsVeh.results.find((x) => x.tipo === r.doc_tipo)
+        ? docsVeh.results.find(
+            (x) => tipoDePapelSeguro(x.tipo) === tipoDePapelSeguro(r.doc_tipo ?? ''),
+          )
         : r.requisito === 'identidad'
           ? kyc
             ? { estado: kyc.estado === 'sin_enviar' ? '' : kyc.estado, motivo: kyc.motivo }

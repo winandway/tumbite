@@ -231,6 +231,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/kyc/marca': 'kyc.ver',
   // C-FOTO-CONDUCTOR-SE-VE: aprobados sin miniatura, para que el panel la haga y la suba.
   'GET /admin/kyc/miniaturas-faltantes': 'kyc.ver',
+  // C-VERIFICACIONES-FLOTA: la franja de flota (cuántos hay y cuántos están conectados, por grupo).
+  'GET /admin/kyc/flota': 'kyc.ver',
   // C-CAMBIAR-FOTO-PERFIL: la lista, las dos fotos (son documentos) y la decisión.
   'GET /admin/cambios-foto': 'kyc.ver',
   'GET /admin/kyc/:id/cambio-foto/:cual': 'repartidores.documentos',
@@ -970,6 +972,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   // Solo cuentas y fechas, sin datos de personas (como el tablero de la verificación automática).
   'GET /admin/kyc/marca': CONFIG,
   'GET /admin/kyc/miniaturas-faltantes': CONSULTA,
+  'GET /admin/kyc/flota': CONSULTA,
   'GET /admin/cambios-foto': CONSULTA,
   'GET /admin/kyc/:id/cambio-foto/:cual': ficha('persona'),
   'POST /admin/kyc/:id/cambio-foto': ficha('persona'),

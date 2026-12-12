@@ -47,7 +47,6 @@ describe('C-PAPELES-POR-PAIS: la lista de papeles por país', () => {
     expect(antes.perfil.documentosVehiculo.moto).toEqual([
       'registro',
       'seguro',
-      'seguro_pasajeros',
       'foto_frente',
       'foto_placa',
     ]);
@@ -79,17 +78,14 @@ describe('C-PAPELES-POR-PAIS: la lista de papeles por país', () => {
     expect(d.perfil.documentosPorServicio.moto).toEqual(['licencia_moto', 'certificado_medico']);
     expect(d.perfil.documentos).toEqual(['licencia_moto', 'certificado_medico']);
     expect(d.perfil.documentosVehiculo.moto).toEqual(['registro', 'seguro', 'foto_placa']);
-    expect(d.perfil.nombres.moto.seguro).toEqual({
-      es: 'Póliza RCV',
-      en: 'RCV liability insurance policy',
-    });
+    expect(d.perfil.nombres.moto.seguro).toEqual({ es: 'Seguro', en: 'Insurance' });
     expect(d.perfil.nombres.moto.foto_placa.es).toBe('Foto de la moto con la placa visible');
     expect(
       (await subirA(s.e, '/datos/conductor/papeles?tipo=certificado_medico', s.rep.token)).estado,
     ).toBe(201);
   });
 
-  it('encendida, la póliza RCV se guarda también como póliza de pasajeros (el reparto la sigue pidiendo)', async () => {
+  it('encendida, el seguro se guarda una sola vez (C-SEGURO-UNICO: ya no hay copia de pasajeros)', async () => {
     const s = await escenario();
     await s.encender();
     await subirA(
@@ -102,8 +98,7 @@ describe('C-PAPELES-POR-PAIS: la lista de papeles por país', () => {
     )
       .bind(s.vehiculo)
       .all<{ tipo: string; clave: string }>();
-    expect(results.map((r) => r.tipo)).toEqual(['seguro', 'seguro_pasajeros']);
-    expect(results[0]?.clave).toBe(results[1]?.clave);
+    expect(results.map((r) => r.tipo)).toEqual(['seguro']);
   });
 
   it('«frena» lo pone el servidor, y no se enciende una lista que deja fuera lo que el reparto exige', async () => {

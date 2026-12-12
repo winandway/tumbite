@@ -200,8 +200,8 @@ export function avisoDeFalta(
       return a(
         en ? `Upload ${v}’s documents` : `Sube los papeles de ${v}`,
         en
-          ? 'Once the registration (and the policy, if requested) is uploaded, it goes to review on its own.'
-          : `Cuando subas el registro (y la póliza, si te la pedimos), pasa ${fem ? 'sola' : 'solo'} a revisión.`,
+          ? 'Once the registration (and the insurance, if requested) is uploaded, it goes to review on its own.'
+          : `Cuando subas el registro (y el seguro, si te lo pedimos), pasa ${fem ? 'sola' : 'solo'} a revisión.`,
         en ? 'Upload documents' : 'Subir los papeles',
         'vehiculo',
       );

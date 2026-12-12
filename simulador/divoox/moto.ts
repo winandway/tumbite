@@ -168,7 +168,7 @@ async function conductorListo(ctx: Ctx, m: Moto) {
         }),
         'registrar la moto',
       ).id as string;
-      for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente'])
+      for (const t of ['registro', 'seguro', 'foto_frente'])
         exigirOk(ctx, await subir(`/datos/conductor/vehiculos/${id}/documentos?tipo=${t}`), t);
       exigirOk(ctx, await yo.post(`/datos/conductor/vehiculos/${id}/enviar`), 'enviar la moto');
       const docs: string[] = [];

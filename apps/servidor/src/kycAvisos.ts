@@ -45,11 +45,11 @@ export function textoVence(que: 'licencia' | 'seguro', vence: string, dias: numb
   if (i === 'en')
     return {
       titulo: que === 'licencia' ? 'Your license expires soon' : 'Your insurance expires soon',
-      cuerpo: `Your ${que === 'licencia' ? 'driver’s license' : 'vehicle insurance'} expires on ${cuando} (${dias === 1 ? '1 day' : `${dias} days`} left). Renew it and send the new photo in “Your documents” in Divoox Driver to keep getting trips without a pause.`,
+      cuerpo: `Your ${que === 'licencia' ? 'driver’s license' : 'insurance'} expires on ${cuando} (${dias === 1 ? '1 day' : `${dias} days`} left). Renew it and send the new photo in “Your documents” in Divoox Driver to keep getting trips without a pause.`,
     };
   return {
     titulo: que === 'licencia' ? 'Tu licencia vence pronto' : 'Tu seguro vence pronto',
-    cuerpo: `Tu ${que === 'licencia' ? 'licencia de conducir' : 'seguro del vehículo'} vence el ${cuando} (${dias === 1 ? 'falta 1 día' : `faltan ${dias} días`}). Renuévalo y envía la foto nueva en «Tus papeles» de Divoox Driver para seguir recibiendo viajes sin pausa.`,
+    cuerpo: `Tu ${que === 'licencia' ? 'licencia de conducir' : 'seguro'} vence el ${cuando} (${dias === 1 ? 'falta 1 día' : `faltan ${dias} días`}). Renuévalo y envía la foto nueva en «Tus papeles» de Divoox Driver para seguir recibiendo viajes sin pausa.`,
   };
 }
 

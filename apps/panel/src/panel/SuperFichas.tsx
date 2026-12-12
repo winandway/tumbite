@@ -84,7 +84,7 @@ const T = {
     piloto: 'Modo piloto',
     pilotoEncendido: 'Modo piloto encendido',
     pilotoAyuda:
-      'Mientras está encendido, el conductor dentro de su plazo de papeles se aprueba con la cédula, la cara y el vehículo con su placa. El título y la póliza los sube dentro del plazo; al vencer, se le piden como siempre.',
+      'Mientras está encendido, el conductor dentro de su plazo de papeles se aprueba con la cédula, la cara y el vehículo con su placa. El título y el seguro los sube dentro del plazo; al vencer, se le piden como siempre.',
     pilotoSinPlazo:
       'Este país no tiene plazo de papeles: el modo piloto no cambia nada aquí hasta que tenga uno.',
     pilotoDesde: (fecha: string, por: string, motivo: string) =>

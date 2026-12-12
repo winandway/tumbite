@@ -9,7 +9,6 @@ import {
   MOTORRATON,
   esMotorraton,
   nombreMotorraton,
-  ayudaSeguroPais,
   esCarroceria,
   etiquetaCarroceria,
   plazasPorDefecto,
@@ -194,12 +193,9 @@ export const POR_SERVICIO = {
       activar: 'Recibir viajes de Moto',
       activo: 'Ya recibes viajes de Moto.',
       usar: 'Usar esta moto para trabajar',
-      ayudaPasajero:
-        'Si tu póliza RCV ya cubre al pasajero, sube la misma en «Póliza que cubre al pasajero».',
       docs: {
         registro: 'Registro o título de la moto',
-        seguro: 'Póliza de responsabilidad civil (RCV)',
-        seguro_pasajeros: 'Póliza que cubre al pasajero',
+        seguro: 'Seguro',
         foto_frente: 'Foto de la moto de frente',
         foto_placa: 'Foto de la placa',
         licencia_moto: 'Licencia para manejar moto',
@@ -212,7 +208,8 @@ export const POR_SERVICIO = {
         historial_manejo: 'Licencia de moto aprobada',
         licencia_moto: 'Licencia de moto aprobada',
         edad_minima_21: 'Tener la edad mínima de tu país (sale de tu fecha de nacimiento)',
-        seguro_pasajeros: 'Póliza que cubre al pasajero aprobada',
+        seguro_pasajeros: 'Seguro aprobado',
+        seguro_vehiculo: 'Seguro aprobado',
         casco_pasajero: 'Casco para el pasajero (lo revisa el equipo)',
       } as Record<string, string>,
       motivos: {
@@ -246,12 +243,9 @@ export const POR_SERVICIO = {
       activar: 'Get Moto rides',
       activo: 'You’re getting Moto rides.',
       usar: 'Use this motorcycle to work',
-      ayudaPasajero:
-        'If your liability policy already covers the rider, upload the same one under “Policy that covers the rider.”',
       docs: {
         registro: 'Motorcycle registration or title',
-        seguro: 'Liability insurance policy',
-        seguro_pasajeros: 'Policy that covers the rider',
+        seguro: 'Insurance',
         foto_frente: 'Front photo of the motorcycle',
         foto_placa: 'Photo of the license plate',
         licencia_moto: 'Motorcycle license',
@@ -264,7 +258,8 @@ export const POR_SERVICIO = {
         historial_manejo: 'Motorcycle license approved',
         licencia_moto: 'Motorcycle license approved',
         edad_minima_21: 'Meet the minimum age in your country (from your date of birth)',
-        seguro_pasajeros: 'Rider coverage policy approved',
+        seguro_pasajeros: 'Insurance approved',
+        seguro_vehiculo: 'Insurance approved',
         casco_pasajero: 'A helmet for the rider (our team checks it)',
       } as Record<string, string>,
       motivos: {
@@ -300,12 +295,9 @@ export const POR_SERVICIO = {
       activar: 'Recibir viajes de Carro',
       activo: 'Ya recibes viajes de Carro.',
       usar: 'Usar este carro para trabajar',
-      ayudaPasajero:
-        'Si tu póliza RCV ya cubre a los ocupantes, sube la misma en «Póliza que cubre a los pasajeros».',
       docs: {
         registro: 'Título de propiedad o carnet de circulación',
-        seguro: 'Póliza de responsabilidad civil (RCV)',
-        seguro_pasajeros: 'Póliza que cubre a los pasajeros',
+        seguro: 'Seguro',
         inspeccion: 'Revisión del vehículo (certificado de inspección)',
         foto_frente: 'Foto del carro de frente',
         foto_placa: 'Foto de la placa',
@@ -320,7 +312,8 @@ export const POR_SERVICIO = {
         historial_manejo: 'Historial de manejo aprobado (con tu licencia)',
         licencia: 'Licencia de conducir aprobada',
         edad_minima_21: 'Tener la edad mínima de tu país (sale de tu fecha de nacimiento)',
-        seguro_pasajeros: 'Póliza que cubre a los pasajeros aprobada',
+        seguro_pasajeros: 'Seguro aprobado',
+        seguro_vehiculo: 'Seguro aprobado',
         inspeccion_vehiculo: 'Revisión del vehículo aprobada',
       } as Record<string, string>,
       motivos: {
@@ -361,12 +354,9 @@ export const POR_SERVICIO = {
       activar: 'Get Car rides',
       activo: 'You’re getting Car rides.',
       usar: 'Use this car to work',
-      ayudaPasajero:
-        'If your liability policy already covers passengers, upload the same one under “Policy that covers passengers.”',
       docs: {
         registro: 'Vehicle title or registration',
-        seguro: 'Liability insurance policy',
-        seguro_pasajeros: 'Policy that covers passengers',
+        seguro: 'Insurance',
         inspeccion: 'Vehicle inspection',
         foto_frente: 'Front photo of the car',
         foto_placa: 'Photo of the license plate',
@@ -381,7 +371,8 @@ export const POR_SERVICIO = {
         historial_manejo: 'Driving record approved',
         licencia: 'Driver’s license approved',
         edad_minima_21: 'Meet the minimum age in your country (from your date of birth)',
-        seguro_pasajeros: 'Passenger coverage policy approved',
+        seguro_pasajeros: 'Insurance approved',
+        seguro_vehiculo: 'Insurance approved',
         inspeccion_vehiculo: 'Vehicle inspection approved',
       } as Record<string, string>,
       motivos: {
@@ -938,9 +929,6 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
       {vehiculo ? (
         <View style={e.tarjeta}>
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.papelesVehiculo}</Text>
-          <Text style={{ color: '#666B73', fontSize: 12 }}>
-            {ayudaSeguroPais(paisCiudad, servicio, idioma) ?? t.ayudaPasajero}
-          </Text>
           {docsVehiculo.map((tipo) => {
             const d = docVehiculo(tipo);
             // C-PAPEL-DICE-LA-VERDAD: la misma pieza que en el perfil.

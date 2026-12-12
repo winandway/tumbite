@@ -183,7 +183,7 @@ async function nuevoConductor(M, sufijo) {
   );
   await sql(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
     VALUES ('${veh}', '${cond.id}', 'moto', '${M.moto.marca}', '${M.moto.modelo}', '${M.moto.color}', '${M.moto.placa}', '${M.moto.placaEstado}', 2023, 1, 'aprobado')`);
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros'])
+  for (const t of ['registro', 'seguro'])
     await sql(
       `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES ('doc-${t}-${ID}-${sufijo}', '${veh}', '${t}', 'doc', 'aprobado', datetime('now', '+1 year'))`,
     );

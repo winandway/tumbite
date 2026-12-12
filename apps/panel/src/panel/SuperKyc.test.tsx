@@ -99,6 +99,9 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
         /interruptores-repartidor|despacho-catalogo|verificacion-ia\/tablero/.test(l.url),
       ),
     ).toBe(false);
+    // C-VERIFICACIONES-FLOTA: Configuración vive dentro de la tuerca (no a la vista).
+    expect(screen.queryByRole('link', { name: /Configuración/ })).toBeNull();
+    await userEvent.click(screen.getByTestId('ajustes-verificaciones'));
     expect(screen.getByRole('link', { name: /Configuración/ })).toHaveAttribute(
       'href',
       `${BASE}/verifications/settings`,

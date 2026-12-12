@@ -132,7 +132,6 @@ for (const idioma of ['es', 'en'] as const)
     for (const [tipo, estado, motivo] of [
       ['registro', 'aprobado', ''],
       ['seguro', 'aprobado', ''],
-      ['seguro_pasajeros', 'aprobado', ''],
       ['foto_frente', 'pendiente', ''],
       [
         'foto_placa',

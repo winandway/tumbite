@@ -238,9 +238,9 @@ const T = {
       historial_manejo: 'Historial de manejo',
       licencia_moto: 'Licencia de moto',
       edad_minima_21: 'Tener la edad mínima de su país',
-      seguro_pasajeros: 'Seguro de pasajeros',
+      seguro_pasajeros: 'Seguro',
       casco_pasajero: 'Casco para el pasajero',
-      seguro_vehiculo: 'Seguro del vehículo',
+      seguro_vehiculo: 'Seguro',
       licencia: 'Licencia de conducir (carro)',
       inspeccion_vehiculo: 'Revisión del vehículo',
     } as Record<string, string>,
@@ -277,8 +277,8 @@ const T = {
     plazas: (n: number) => `${n} plazas`,
     documentosCarro: {
       registro: 'Título de propiedad o carnet de circulación',
-      seguro: 'Póliza RCV del carro',
-      seguro_pasajeros: 'Póliza que cubre a los pasajeros',
+      seguro: 'Seguro',
+      seguro_pasajeros: 'Seguro',
       inspeccion: 'Revisión del vehículo (inspección)',
       foto_frente: 'Foto de frente',
       foto_lado: 'Foto de lado',
@@ -304,8 +304,8 @@ const T = {
     placa: 'Placa',
     documentosMoto: {
       registro: 'Registro (título) de la moto',
-      seguro: 'Seguro de la moto',
-      seguro_pasajeros: 'Seguro de pasajeros',
+      seguro: 'Seguro',
+      seguro_pasajeros: 'Seguro',
       inspeccion: 'Inspección',
       foto_frente: 'Foto de frente',
       foto_lado: 'Foto de lado',
@@ -328,7 +328,7 @@ const T = {
     esperaReenvio: 'El conductor tiene que corregirlo y volver a enviarlo desde Driver.',
     sinDocumentos: 'Todavía no subió documentos.',
     seguroEnPlazo: (vence: string) =>
-      `Póliza: pendiente, dentro del plazo de papeles${vence ? ` (vence el ${vence})` : ''}. Se puede aprobar el vehículo con el registro; al vencer el plazo, sin la póliza aprobada no se conecta.`,
+      `Seguro: pendiente, dentro del plazo de papeles${vence ? ` (vence el ${vence})` : ''}. Se puede aprobar el vehículo con el registro; al vencer el plazo, sin el seguro aprobado no se conecta.`,
   },
   en: {
     titulo: 'Countries and services',
@@ -513,9 +513,9 @@ const T = {
       historial_manejo: 'Driving record',
       licencia_moto: 'Motorcycle license',
       edad_minima_21: 'Meet the minimum age in their country',
-      seguro_pasajeros: 'Passenger insurance',
+      seguro_pasajeros: 'Insurance',
       casco_pasajero: 'Passenger helmet',
-      seguro_vehiculo: 'Vehicle insurance',
+      seguro_vehiculo: 'Insurance',
       licencia: 'Driver’s license (car)',
       inspeccion_vehiculo: 'Vehicle inspection',
     } as Record<string, string>,
@@ -548,8 +548,8 @@ const T = {
     plazas: (n: number) => `${n} seats`,
     documentosCarro: {
       registro: 'Vehicle title or registration',
-      seguro: 'Car liability insurance',
-      seguro_pasajeros: 'Policy that covers passengers',
+      seguro: 'Insurance',
+      seguro_pasajeros: 'Insurance',
       inspeccion: 'Vehicle inspection',
       foto_frente: 'Front photo',
       foto_lado: 'Side photo',
@@ -575,8 +575,8 @@ const T = {
     placa: 'Plate',
     documentosMoto: {
       registro: 'Motorbike registration',
-      seguro: 'Motorbike insurance',
-      seguro_pasajeros: 'Passenger insurance',
+      seguro: 'Insurance',
+      seguro_pasajeros: 'Insurance',
       inspeccion: 'Inspection',
       foto_frente: 'Front photo',
       foto_lado: 'Side photo',
@@ -598,7 +598,7 @@ const T = {
     esperaReenvio: 'The driver has to fix it and send it again from Driver.',
     sinDocumentos: 'No documents uploaded yet.',
     seguroEnPlazo: (vence: string) =>
-      `Insurance policy: pending, within the documents grace period${vence ? ` (ends ${vence})` : ''}. The vehicle can be approved with the registration; once the period ends, the driver can’t go online without an approved policy.`,
+      `Insurance: pending, within the documents grace period${vence ? ` (ends ${vence})` : ''}. The vehicle can be approved with the registration; once the period ends, the driver can’t go online without approved insurance.`,
   },
 };
 

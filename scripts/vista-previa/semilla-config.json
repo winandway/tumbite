@@ -60,18 +60,8 @@
           "tipo": "seguro",
           "donde": "vehiculo",
           "servicios": ["moto"],
-          "es": "Seguro del vehículo",
-          "en": "Vehicle insurance",
-          "vence": true,
-          "foto": true,
-          "frena": true
-        },
-        {
-          "tipo": "seguro_pasajeros",
-          "donde": "vehiculo",
-          "servicios": ["moto"],
-          "es": "Seguro que cubre a los pasajeros",
-          "en": "Rider coverage insurance",
+          "es": "Seguro",
+          "en": "Insurance",
           "vence": true,
           "foto": true,
           "frena": true
@@ -110,18 +100,8 @@
           "tipo": "seguro",
           "donde": "vehiculo",
           "servicios": ["carro"],
-          "es": "Seguro del vehículo",
-          "en": "Vehicle insurance",
-          "vence": true,
-          "foto": true,
-          "frena": true
-        },
-        {
-          "tipo": "seguro_pasajeros",
-          "donde": "vehiculo",
-          "servicios": ["carro"],
-          "es": "Seguro que cubre a los pasajeros",
-          "en": "Rider coverage insurance",
+          "es": "Seguro",
+          "en": "Insurance",
           "vence": true,
           "foto": true,
           "frena": true

@@ -74,6 +74,8 @@ export async function rehacerElegibilidad(db: D1Database): Promise<boolean> {
       (r.name === 'conductores_elegibles' && !String(r.sql).includes('documento@')) ||
       // C-FOTO-VEHICULO-PARA-EMPEZAR (12 dic 2026): y la que no pide la foto del frente del vehículo.
       (r.name === 'conductores_elegibles' && !String(r.sql).includes('foto_vehiculo@')) ||
+      // C-SEGURO-UNICO (12 dic 2026): y la que todavía pide el seguro de pasajeros como papel aparte.
+      (r.name === 'conductores_elegibles' && !String(r.sql).includes('C-SEGURO-UNICO')) ||
       // C-HABILITAR-IGUAL-LETRERO (27 nov 2026): los disparadores sin el plazo también se rehacen.
       (r.name !== 'conductores_elegibles' && !String(r.sql).includes('plazo_papeles')),
   );

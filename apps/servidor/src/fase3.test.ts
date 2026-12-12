@@ -82,7 +82,7 @@ async function conductor(m: Mundo, nombre = 'Conductor Prueba') {
     c.id,
     `P${seq}${Math.floor(Math.random() * 1e6)}`,
   );
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros'])
+  for (const t of ['registro', 'seguro'])
     await q(
       m,
       "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES (?, ?, ?, 'doc', 'aprobado', datetime('now', '+1 year'))",
@@ -525,15 +525,6 @@ describe('Fase 3 · elegibilidad', () => {
           q(
             m,
             "UPDATE vehiculo_documentos SET vence_en = datetime('now', '-1 day') WHERE vehiculo_id = ? AND tipo = 'seguro'",
-            vid,
-          ),
-      ],
-      [
-        'sin seguro de pasajeros',
-        (_c, vid) =>
-          q(
-            m,
-            "UPDATE vehiculo_documentos SET estado = 'vencido' WHERE vehiculo_id = ? AND tipo = 'seguro_pasajeros'",
             vid,
           ),
       ],

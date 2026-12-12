@@ -283,7 +283,7 @@ const ES: { pasajero: Guia[]; conductor: Guia[] } = {
         'Registra tu carro con sus plazas, sube los papeles del carro y los tuyos, y sigue la aprobación desde la app.',
       explicacion: [
         'Para llevar pasajeros en tu carro abres «Divoox Carro» en Cuenta → «Mis datos y vehículo» de la app Divoox Driver. Ahí ves tu ciudad, registras el carro y subes lo que pide tu país.',
-        'Del carro anotas la marca, el modelo, el año, el color, la placa y las plazas: cuatro para Carro o seis para Camioneta. Después subes sus papeles (el título o carnet de circulación, la póliza del carro y la que cubre a los pasajeros) y sus fotos.',
+        'Del carro anotas la marca, el modelo, el año, el color, la placa y las plazas: cuatro para Carro o seis para Camioneta. Después subes sus papeles (el título o carnet de circulación y tu seguro) y sus fotos.',
         'Tus papeles personales dependen del país; por ejemplo, la licencia de conducir. La app te dice uno por uno lo que te falta.',
         'Nuestro equipo revisa todo. Mientras tanto ves «Te falta» con lo pendiente; cuando te aprueban, la app te dice «Ya recibes viajes de Carro».',
       ],
@@ -732,7 +732,7 @@ const EN: { pasajero: Guia[]; conductor: Guia[] } = {
         'Register your car with its seats, upload the car’s documents and your own, and track your approval in the app.',
       explicacion: [
         'To give rides in your car, open “Divoox Car” under Account → “My details and vehicle” in the Divoox Driver app. There you see your city, register the car, and upload what your country requires.',
-        'For the car you enter the make, model, year, color, license plate, and seats: four for Car or six for SUV. Then you upload its documents (title or registration card, the car’s insurance policy, and the one that covers riders) and its photos.',
+        'For the car you enter the make, model, year, color, license plate, and seats: four for Car or six for SUV. Then you upload its documents (title or registration card and your insurance) and its photos.',
         'Your personal documents depend on the country; for example, your driver’s license. The app tells you, one by one, what’s missing.',
         'Our team reviews everything. Meanwhile you see “Still needed” with what’s pending; once you’re approved, the app says “You’re receiving Car rides.”',
       ],

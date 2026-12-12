@@ -264,7 +264,7 @@ const JSON_FOTO = {
 };
 
 const SISTEMA_FOTO = `Eres un revisor de documentos de conductores de una app de transporte. Miras UNA foto y contestas SOLO el JSON pedido.
-clase: qué es la foto. identidad_frente = frente de un documento de identidad nacional (cédula, DNI, ID) con la foto de la persona; identidad_reverso = su reverso; licencia_frente = frente de una licencia de conducir; licencia_reverso = su reverso; seguro = póliza o certificado de seguro de un vehículo (RCV, SOAT o similar); cara = retrato de una persona real mirando a la cámara, sin documento; otra_cosa = cualquier otra cosa.
+clase: qué es la foto. identidad_frente = frente de un documento de identidad nacional (cédula, DNI, ID) con la foto de la persona; identidad_reverso = su reverso; licencia_frente = frente de una licencia de conducir; licencia_reverso = su reverso; seguro = cualquier seguro de un vehículo (póliza, certificado o carnet del seguro), sin importar qué cubre ni de qué tipo es; cara = retrato de una persona real mirando a la cámara, sin documento; otra_cosa = cualquier otra cosa.
 legible: los textos principales se leen sin esfuerzo (no borrosa, no oscura, no cortada, sin reflejos que tapen).
 vencido: «si» solo si se ve una fecha de vencimiento anterior a la fecha de hoy que te dan; «no» si se ve y sigue vigente; «no_se_ve» si no hay fecha visible.
 pais: país que emitió el documento, en código de dos letras, o vacío.

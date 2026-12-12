@@ -72,8 +72,9 @@ const REQUISITOS: Record<string, [string, string]> = {
   licencia_moto: ['tu licencia de moto', 'your motorcycle license'],
   edad_minima_21: ['la edad mínima para este servicio', 'the minimum age for this service'],
   capacitacion: ['la capacitación', 'the training'],
-  seguro_vehiculo: ['el seguro del vehículo', 'your vehicle insurance'],
-  seguro_pasajeros: ['el seguro de pasajeros', 'the rider insurance'],
+  // C-SEGURO-UNICO: un solo papel, «tu seguro».
+  seguro_vehiculo: ['tu seguro', 'your insurance'],
+  seguro_pasajeros: ['tu seguro', 'your insurance'],
   inspeccion_vehiculo: ['la inspección del vehículo', 'the vehicle inspection'],
   casco_pasajero: ['el casco para el pasajero', 'the rider helmet'],
 };
