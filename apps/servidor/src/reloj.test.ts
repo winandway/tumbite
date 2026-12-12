@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { correrRelojUnaVez, TAREAS_RELOJ } from './rutas/operacion';
-import { type TareaReloj, anotarTareas, correrTareas, relojEnPausa, saludReloj } from './reloj';
+import {
+  type TareaReloj,
+  anotarTareas,
+  correrTareas,
+  relojEnPausa,
+  saludReloj,
+  saludRelojHorarias,
+  tomarMinuto,
+} from './reloj';
 
 /**
  * C-RELOJ-AISLADO (docs/EVALUACION-RELOJ-CLOUDFLARE.md): cada tarea del reloj corre aunque otra
@@ -463,7 +471,7 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
       )?.n ?? 0,
     );
 
-  it('60 vueltas ociosas seguidas del reloj real escriben como mucho 61 filas (60 de la marca + 1 latido) y ninguna fila nueva de detalle', async () => {
+  it('60 vueltas ociosas seguidas del reloj real escriben como mucho 61 filas (60 de la marca + 1 latido) más la marca de turno de cada tarea periódica, y ninguna fila nueva de detalle', async () => {
     const m = mundo();
     await m.cuenta('cliente');
     const env = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion' } as never;
@@ -482,7 +490,14 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
     }
     const escritas = (await totalCambios(m)) - antes;
     // Antes del arreglo: 2 por vuelta en tareas_programadas (INSERT + UPDATE) = 120, más índices.
-    expect(escritas, `escribió ${escritas} filas en 60 vueltas`).toBeLessThanOrEqual(61);
+    // C-RELOJ-HORARIAS: más la marca de cada tarea periódica en su turno (una por turno): las de
+    // cada hora una vez y las de media hora dos veces en esta hora.
+    const periodicas =
+      TAREAS_RELOJ.filter((t) => t.cada === 'hora').length +
+      2 * TAREAS_RELOJ.filter((t) => t.cada === 'media_hora').length;
+    expect(escritas, `escribió ${escritas} filas en 60 vueltas`).toBeLessThanOrEqual(
+      61 + periodicas,
+    );
     expect((await filasVuelta(m)) - filasAntes).toBe(1); // el latido de las 12
     const n = await m.DB.prepare('SELECT COUNT(*) AS n FROM reloj_tareas').first<{ n: number }>();
     expect(n?.n).toBe(0);
@@ -602,5 +617,76 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
       await marcar(m, [2, 3]);
       expect(await ultimaVueltaReloj(m.DB)).toBe(`${minuto(2).replace('T', ' ')}:00`);
     });
+  });
+});
+
+describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelta se corta', () => {
+  it('la vuelta de la hora se cortó (minuto tomado, sin terminar): la siguiente corre las horarias', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    const horaria: TareaReloj = { ...contadora('horaria', cuenta), cada: 'hora' };
+    const media: TareaReloj = { ...contadora('media', cuenta), cada: 'media_hora' };
+    await vueltaReal(m, '2026-12-12T02:59', [horaria, media]);
+    expect(cuenta.get('horaria')).toBe(1);
+    // 03:00: el reloj de Cloudflare toma el minuto y lo corta a los 25 s (el servidor muere ahí).
+    expect(await tomarMinuto(m.DB, 'reloj', '2026-12-12T03:00', 'externo')).not.toBeNull();
+    // 03:01: la siguiente vuelta ya no es «la primera de la hora», pero las horarias siguen pendientes.
+    await vueltaReal(m, '2026-12-12T03:01', [horaria, media]);
+    expect(cuenta.get('horaria')).toBe(2);
+    expect(cuenta.get('media')).toBe(2);
+    // Una sola vez por turno.
+    await vueltaReal(m, '2026-12-12T03:02', [horaria, media]);
+    expect(cuenta.get('horaria')).toBe(2);
+    await vueltaReal(m, '2026-12-12T03:31', [horaria, media]);
+    expect(cuenta.get('horaria')).toBe(2);
+    expect(cuenta.get('media')).toBe(3);
+  });
+
+  it('con poco tiempo, las horarias que no caben pasan a la vuelta siguiente; las de cada minuto corren siempre', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    let reloj = Date.parse('2026-12-12T03:00:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const lenta: TareaReloj = {
+      nombre: 'lenta',
+      critica: false,
+      cada: 'hora',
+      correr: async () => {
+        reloj += 13_000; // más que el tiempo de la vuelta para empezar periódicas
+        cuenta.set('lenta', (cuenta.get('lenta') ?? 0) + 1);
+      },
+    };
+    const otra: TareaReloj = { ...contadora('otra', cuenta), cada: 'hora' };
+    const minuto = contadora('minuto', cuenta);
+    await vueltaReal(m, '2026-12-12T03:00', [minuto, lenta, otra]);
+    expect([cuenta.get('minuto'), cuenta.get('lenta'), cuenta.get('otra')]).toEqual([
+      1,
+      1,
+      undefined,
+    ]);
+    await vueltaReal(m, '2026-12-12T03:01', [minuto, lenta, otra]);
+    expect([cuenta.get('minuto'), cuenta.get('lenta'), cuenta.get('otra')]).toEqual([2, 1, 1]);
+    vi.restoreAllMocks();
+  });
+
+  it('el canario: rojo si una horaria lleva más de un turno sin correr', async () => {
+    const m = mundo();
+    const tareas = [{ nombre: 'horaria', cada: 'hora' as const }];
+    const ahora = new Date('2026-12-12T03:20:00Z');
+    expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('pendiente');
+    const poner = (valor: string) =>
+      m.DB.prepare(
+        "INSERT INTO config (clave, valor) VALUES ('reloj_periodicas', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+      )
+        .bind(JSON.stringify({ horaria: valor }))
+        .run();
+    await poner('2026-12-12T03');
+    expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('ok');
+    await poner('2026-12-12T02');
+    expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('ok');
+    await poner('2026-12-12T01');
+    expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('error');
   });
 });

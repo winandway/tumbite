@@ -89,10 +89,14 @@ import {
   anotarTareas,
   correrTareas,
   esPrimeraDeLaHora,
-  esPrimeraDeLaMediaHora,
   esPrimeraDelDia,
+  TIEMPO_PERIODICAS_MS,
+  leerMarcasPeriodicas,
+  lePeriodicaToca,
+  marcarPeriodica,
   relojEnPausa,
   tomarMinuto,
+  turnoDe,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -3742,13 +3746,30 @@ export async function correrRelojUnaVez(
   if (!marcadas) return { ok: true as const, yaHecho: true as const, ventana };
   // La vuelta anterior: la más nueva de las marcadas que sea más vieja que esta.
   const anterior = marcadas.find((v) => v.ventana < ventana)?.ventana;
+  // La primera vuelta de la hora deja el latido en tareas_programadas y hace la limpieza diaria.
   const deLaHora = esPrimeraDeLaHora(ventana, anterior);
-  // Las limpiezas que pueden esperar (cada: 'hora') corren solo en la primera vuelta de la hora; las
-  // de cada media hora (cada: 'media_hora'), en la primera de cada media hora.
-  const deLaMediaHora = esPrimeraDeLaMediaHora(ventana, anterior);
-  const tareas = (prueba?.tareas ?? TAREAS_RELOJ).filter((t) =>
-    t.cada === 'hora' ? deLaHora : t.cada === 'media_hora' ? deLaMediaHora : true,
-  );
+  // C-RELOJ-HORARIAS: las de cada minuto siempre; después, con tiempo contado, las periódicas
+  // que no corrieron en su turno (hora o media hora). Lo que no cabe queda para la vuelta siguiente.
+  const inicio = Date.now();
+  const lista = prueba?.tareas ?? TAREAS_RELOJ;
+  const marcas = await leerMarcasPeriodicas(db, tarea);
+  const periodicas = lista
+    .filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } => Boolean(t.cada))
+    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)));
+  const tareas: TareaReloj[] = [
+    ...lista.filter((t) => !t.cada),
+    ...periodicas.map((t) => {
+      const turno = turnoDe(t.cada, ventana);
+      return {
+        ...t,
+        correr: async (e: Env, d: D1Database) => {
+          if (Date.now() - inicio > TIEMPO_PERIODICAS_MS) return { aplazada: true };
+          await marcarPeriodica(db, tarea, t.nombre, turno);
+          return t.correr(e, d);
+        },
+      };
+    }),
+  ];
   let resultado: Awaited<ReturnType<typeof correrReloj>>;
   try {
     // C-RELOJ-AISLADO: cada tarea con su propio manejo de errores; esto ya no lanza por una tarea.
