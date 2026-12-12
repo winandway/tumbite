@@ -245,6 +245,8 @@ try {
         await aLaVista('aviso-ia-aceptar', 'aviso IA');
         await foto('aviso-ia');
         await p.getByTestId('aviso-ia-casilla').click();
+        // C-AVISO-IA-AMIGABLE: el primer toque abre «Leer más»; se acepta desde la hoja.
+        await p.getByTestId('aviso-ia-detalle-acepto').click();
         await p.getByTestId('aviso-ia-aceptar').click();
 
         // 2 · El inicio: la tarjeta de la cara arriba de todo, con su botón.

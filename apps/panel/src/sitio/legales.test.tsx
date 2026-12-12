@@ -201,8 +201,18 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('11 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 11, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('12 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 12, 2026');
+    // C-AVISO-IA-AMIGABLE (12 dic 2026): decir que no al permiso de IA se puede en cualquier dispositivo.
+    expect(JSON.stringify(PRIVACIDAD.es)).toContain(
+      'en cualquier dispositivo eliges «Prefiero que lo revise una persona»',
+    );
+    expect(JSON.stringify(PRIVACIDAD.en)).toContain(
+      'on any device you choose “I’d rather have a person review it”',
+    );
+    expect(JSON.stringify(PRIVACIDAD)).not.toMatch(
+      /ese permiso es necesario|permission is required to sign up/,
+    );
     expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
     expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
@@ -382,8 +392,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 11 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 11, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 12 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 12, 2026');
   });
 });
 

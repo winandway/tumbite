@@ -3,26 +3,29 @@ appId: ${APP_ID}
 ---
 - runFlow: sin-avisos-sistema.yaml
 - tapOn:
-    text: "I’m ready|Estoy listo|Listo"
+    text: 'I’m ready|Estoy listo|Listo'
     optional: true
 - repeat:
     times: 4
     commands:
       - tapOn:
-          text: "Allow While Using App|Allow|Permitir al usar la app|Permitir"
+          text: 'Allow While Using App|Allow|Permitir al usar la app|Permitir'
           optional: true
 # «Cómo revisamos tus documentos»: el robot da el permiso, como la mayoría de los conductores. Se toca
 # SOLO la casilla (tocar también su texto la marca y la desmarca) y después «Aceptar y continuar».
 - runFlow:
     when:
       visible:
-        id: "aviso-ia"
+        id: 'aviso-ia'
     commands:
       - tapOn:
-          id: "aviso-ia-casilla"
+          id: 'aviso-ia-casilla'
+      # C-AVISO-IA-AMIGABLE: el primer toque abre «Leer más»; se acepta desde la hoja.
+      - tapOn:
+          id: 'aviso-ia-detalle-acepto'
       - extendedWaitUntil:
           visible:
-            id: "aviso-ia-boton-listo"
+            id: 'aviso-ia-boton-listo'
           timeout: 10000
       - tapOn:
-          id: "aviso-ia-aceptar"
+          id: 'aviso-ia-aceptar'

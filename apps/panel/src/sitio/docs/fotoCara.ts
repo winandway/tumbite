@@ -45,7 +45,7 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
         'En Divoox Driver, la foto de tu cara es lo primero: con ella ya puedes conectarte y trabajar mientras subes el resto de tus papeles. Se toma en un momento, con la cámara de la app.',
       explicacion: [
         'Cuando creas tu cuenta de conductor, arriba de todo en la pantalla de inicio ves la tarjeta «Tómate la foto de tu cara para empezar», con su botón «Tomar mi foto». Es la foto que ven los pasajeros, para que sepan quién llega.',
-        'Antes de la primera foto, la app te muestra una sola vez cómo revisamos tus documentos: quién recibe tus fotos, que si todo cuadra una revisión automática puede aprobarte sin una persona y que nunca te rechaza una máquina: si algo no cuadra, lo revisa una persona de nuestro equipo. Lo lees, marcas la casilla y tocas «Aceptar y continuar».',
+        'Antes de la primera foto, la app te muestra una sola vez la pantalla «Verificamos tus documentos en segundos». Abajo tocas la casilla: se abre el detalle completo (quién recibe tus fotos, que si todo cuadra una revisión automática puede aprobarte y que nunca te rechaza una máquina). Tocas «Acepto» y después «Siguiente». Si prefieres no darlo, toca «Prefiero que lo revise una persona»: sigues igual y tus fotos las revisa una persona de nuestro equipo.',
         'Si deslizas «Desliza para conectarte» sin la foto, la app te dice por qué no puedes conectarte justo al lado de la barra, con el botón «Tomar mi foto» para hacerlo en ese momento.',
         'En «Tu cara» lees para qué usamos la foto y tocas «Acepto y sigo». Luego tocas «Tomar foto», pones tu cara dentro del óvalo, de frente y con buena luz, y tocas el botón redondo. Ves cómo quedó: si te gusta, «Usar esta»; si no, «Repetir».',
         'Si te quedas sin señal mientras se sube, la app te lo dice junto al botón y tu foto sigue ahí: toca «Reintentar» cuando tengas señal, sin volver a tomarla. Si la subida tarda demasiado, la app la corta sola y te lo dice; nunca te quedas esperando sin saber qué pasa.',
@@ -96,7 +96,7 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
         '¿Qué hago si la foto no se sube?',
       ],
       pasos: [
-        'Abre Divoox Driver. Si es la primera vez, lee el aviso «Cómo revisamos tus documentos», marca la casilla y toca «Aceptar y continuar».',
+        'Abre Divoox Driver. Si es la primera vez, en «Verificamos tus documentos en segundos» toca la casilla, luego «Acepto» y «Siguiente».',
         'En el inicio, toca «Tomar mi foto» en la tarjeta de arriba.',
         'En «Tu cara», toca «Acepto y sigo» y después «Tomar foto».',
         'Pon tu cara dentro del óvalo, de frente y con buena luz, y toca el botón redondo.',
@@ -170,7 +170,7 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
         'In Divoox Driver, your face photo comes first: with it you can go online and work while you upload the rest of your documents. It takes a moment, with the app’s camera.',
       explicacion: [
         'When you create your driver account, at the very top of the home screen you see the card “Take your face photo to start,” with its “Take my photo” button. It’s the photo riders see, so they know who’s arriving.',
-        'Before your first photo, the app shows you once how we check your documents: who receives your photos, that if everything matches an automated check can approve you without a person, and that a machine never rejects you: if something doesn’t match, a person on our team reviews it. Read it, check the box and tap “Accept and continue.”',
+        'Before your first photo, the app shows you the “We verify your documents in seconds” screen once. At the bottom, tap the box: the full details open (who receives your photos, that if everything matches an automated check can approve you, and that a machine never rejects you). Tap “I agree” and then “Next.” If you’d rather not give it, tap “I’d rather have a person review it”: you keep going and a person on our team reviews your photos.',
         'If you slide “Slide to go online” without the photo, the app tells you why you can’t go online right next to the bar, with a “Take my photo” button to do it right away.',
         'In “Your face,” read what we use the photo for and tap “I agree, continue.” Then tap “Take photo,” place your face inside the oval, facing the camera in good light, and tap the round button. You see how it came out: if you like it, “Use this one”; if not, “Retake.”',
         'If you lose signal while it uploads, the app tells you next to the button and your photo stays there: tap “Retry” when you have signal, without taking it again. If the upload takes too long, the app stops it and tells you; you’re never left waiting without knowing what’s happening.',
@@ -221,7 +221,7 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
         'What do I do if my photo won’t upload?',
       ],
       pasos: [
-        'Open Divoox Driver. The first time, read the “How we check your documents” notice, check the box and tap “Accept and continue.”',
+        'Open Divoox Driver. The first time, on “We verify your documents in seconds,” tap the box, then “I agree” and “Next.”',
         'On the home screen, tap “Take my photo” on the card at the top.',
         'In “Your face,” tap “I agree, continue” and then “Take photo.”',
         'Place your face inside the oval, facing the camera in good light, and tap the round button.',
