@@ -4689,6 +4689,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cargado_por",
     "actualizado_en"
   ],
+  "avisos_zona": [
+    "zona_id",
+    "tipo",
+    "desde"
+  ],
   "bienvenida_grupo_vista": [
     "usuario_id",
     "zona_id",

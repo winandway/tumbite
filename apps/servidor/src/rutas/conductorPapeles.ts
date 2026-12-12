@@ -336,10 +336,15 @@ conductorPapeles.get('/admin/conductores/:id/panico-zona', async (c) => {
     .bind(c.req.param('id'))
     .first<{ id: string; nombre: string; t: string | null; de: string | null }>();
   if (!f) return c.json({ zona: null });
+  const sinResponsable = !telefonoE164(f.t);
+  // C-AVISOS-ZONA-LOCALES: mientras el equipo de la zona tiene el aviso en su plazo, aquí solo se informa.
+  const { escaladoEnZona } = await import('../avisosZona');
+  const tipo = sinResponsable ? 'panico_sin_responsable' : f.de ? 'panico_copiado' : null;
   return c.json({
     zona: { id: f.id, nombre: f.nombre },
-    sinResponsable: !telefonoE164(f.t),
+    sinResponsable,
     heredadoDe: f.de ?? '',
+    atiendeLocal: tipo ? !(await escaladoEnZona(base(c), f.id, tipo)) : false,
   });
 });
 

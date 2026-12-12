@@ -1523,3 +1523,35 @@ small.agente-op-perfil.completo {
     width: 100%;
   }
 }
+
+/* C-AVISOS-ZONA-LOCALES: las tareas de la zona, arriba del inicio del Gerente. */
+.tareas-zona h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.tareas-zona .tarea-zona {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+.tareas-zona .tarea-zona + .tarea-zona {
+  border-top: 1px solid #e3e3e3;
+}
+.tareas-zona p {
+  margin: 0;
+}
+.tareas-zona .casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tareas-zona .casilla input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+}

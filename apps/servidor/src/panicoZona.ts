@@ -452,7 +452,7 @@ export async function panicosSinAtender(db: D1Database) {
  */
 export const ZONA_REVISION_TIENDAS = 'VE-ZZ-REVIEW';
 /** Hay al menos un conductor REAL que puede trabajar en la zona `z` (C-PANICO-SOLO-REALES). */
-const CONDUCTOR_REAL_EN_ZONA = `EXISTS (
+export const CONDUCTOR_REAL_EN_ZONA = `EXISTS (
            SELECT 1 FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
             WHERE r.zona_id = z.id
               AND u.es_prueba = 0

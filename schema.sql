@@ -7113,6 +7113,15 @@ CREATE TABLE IF NOT EXISTS zona_grupo_whatsapp (
   cargado_por TEXT,
   actualizado_en TEXT
 );
+-- C-AVISOS-ZONA-LOCALES (12 dic 2026, Richard: «deberían ya descentralizarse en cada punto»): los avisos
+-- operativos abiertos de cada zona y desde cuándo. Lo escribe solo el reloj, y solo cuando algo cambia
+-- (nace o se resuelve un aviso): mirar el panel nunca escribe. Un aviso resuelto se borra.
+CREATE TABLE IF NOT EXISTS avisos_zona (
+  zona_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  desde TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, tipo)
+);
 -- C-BIENVENIDA-GRUPO-ZONA: quién ya vio la bienvenida con el grupo de su zona (sale una sola vez).
 CREATE TABLE IF NOT EXISTS bienvenida_grupo_vista (
   usuario_id TEXT PRIMARY KEY,

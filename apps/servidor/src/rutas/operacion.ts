@@ -4024,6 +4024,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   // C-PANICO-SIN-COPIA: Valencia y Maracay reciben conductores, sin número de pánico copiado (una vez).
+  // C-AVISOS-ZONA-LOCALES: desde cuándo está abierto cada aviso de una zona (escribe solo si cambió).
+  {
+    nombre: 'avisos_zona',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 40,
+    correr: async (_env, db) => {
+      const { sincronizarAvisosZona } = await import('../avisosZona');
+      await sincronizarAvisosZona(db);
+    },
+  },
   // Hecha, una lectura por la llave.
   {
     nombre: 'valencia_maracay_al_dia',

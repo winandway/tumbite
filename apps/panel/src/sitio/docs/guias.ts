@@ -5437,6 +5437,48 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'zone-panic-contact',
+        titulo: 'Gerente de Zona y de Operaciones: el contacto de pánico de tu zona',
+        resumen:
+          'Cuando tu zona no tiene contacto de pánico, la tarea te sale arriba de tu panel. Con un toque, y marcando que aceptas, tu celular pasa a recibir las emergencias de tu zona.',
+        explicacion: [
+          'Cada zona necesita una persona de la ciudad que reciba las emergencias: si un conductor o un pasajero toca el botón de pánico, a esa persona le llega un SMS y una llamada para que pueda llegar en minutos.',
+          'Si tu zona no la tiene, arriba de tu Inicio sale «Tareas de tu ciudad» con lo que falta. La tarea es de los Gerentes de Operaciones de la zona; si la zona no tiene Gerentes de Operaciones, es del Gerente de Zona.',
+          'Para tomarla, marca la casilla «Acepto recibir en mi celular los avisos de pánico de mi zona» y toca «Ser yo el contacto de pánico». Se usa el celular de tu perfil, el que termina en los números que ves en la casilla. Nadie puede poner el número de otra persona: cada uno acepta por sí mismo.',
+          'El Gerente de Zona ve un reporte con lo que falta y quién lo tiene. Si en 24 horas nadie de la zona lo resuelve, le llega al equipo central de Divoox.',
+          'Si dejas de poder atenderlo, toca «Dejar de ser el contacto». Solo quien se puso puede quitarse.',
+          'Cada gerente ve y toca solo su zona.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-tarea-panico-es.webp',
+            alt: 'La tarjeta «Tareas de» la ciudad arriba del Inicio del panel, con el aviso de que falta el contacto de pánico, la casilla para aceptar y el botón «Ser yo el contacto de pánico».',
+            pie: 'La tarea sale arriba de tu Inicio.',
+          },
+          {
+            src: '/docs/gerente-tarea-panico-listo-es.webp',
+            alt: 'La misma tarjeta después de aceptar: dice que eres el contacto de pánico de tu zona y ofrece «Dejar de ser el contacto».',
+            pie: 'Listo: las emergencias de tu zona te llegan a ti.',
+          },
+          {
+            src: '/docs/gerente-reporte-zona-es.webp',
+            alt: 'El reporte de la zona en el panel del Gerente de Zona: falta el contacto de pánico y quién de su equipo lo tiene.',
+            pie: 'El Gerente de Zona ve qué falta y quién lo tiene.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pongo el contacto de pánico de mi zona?',
+          '¿Quién recibe las emergencias de mi ciudad?',
+          '¿Qué pasa si nadie toma la tarea?',
+          '¿Cómo dejo de ser el contacto de pánico?',
+        ],
+        pasos: [
+          'Abre tu panel: la tarea sale arriba del Inicio.',
+          'Marca la casilla para aceptar recibir las emergencias de tu zona.',
+          'Toca «Ser yo el contacto de pánico».',
+        ],
+      },
+      {
         id: 'flex-recipient-location',
         titulo: 'Divoox Flex: la ubicación exacta de cada destinatario',
         resumen:
@@ -11932,6 +11974,48 @@ const en: SeccionDocs[] = [
           'Upload the payment screenshot with “Take photo” or “Upload image.”',
           'Enter the amount you sent, as it shows on your screenshot.',
           'Tap “Mark as paid.”',
+        ],
+      },
+      {
+        id: 'zone-panic-contact',
+        titulo: 'Zone and Operations Managers: your zone’s panic contact',
+        resumen:
+          'When your zone has no panic contact, the task shows up at the top of your panel. With one tap, after checking that you agree, your phone starts receiving your zone’s emergencies.',
+        explicacion: [
+          'Every zone needs someone in the city who receives emergencies: if a driver or a rider taps the panic button, that person gets a text and a call so they can get there in minutes.',
+          'If your zone doesn’t have one, “Tasks” for your city shows up at the top of your Home with what’s missing. The task belongs to the zone’s Operations Managers; if the zone has none, it belongs to the Zone Manager.',
+          'To take it, check “I agree to receive my zone’s panic alerts on my phone” and tap “Make me the panic contact.” It uses the phone number in your profile, the one ending in the digits shown next to the checkbox. No one can add someone else’s number: each person agrees for themselves.',
+          'The Zone Manager sees a report with what’s missing and who has it. If no one in the zone solves it within 24 hours, it goes to the Divoox central team.',
+          'If you can no longer respond, tap “Stop being the contact.” Only the person who added themselves can remove themselves.',
+          'Each manager only sees and changes their own zone.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-tarea-panico-en.webp',
+            alt: 'The city “Tasks” card at the top of the panel Home, with the missing panic contact alert, the checkbox to agree and the “Make me the panic contact” button.',
+            pie: 'The task shows up at the top of your Home.',
+          },
+          {
+            src: '/docs/gerente-tarea-panico-listo-en.webp',
+            alt: 'The same card after agreeing: it says you are your zone’s panic contact and offers “Stop being the contact.”',
+            pie: 'Done: your zone’s emergencies come to you.',
+          },
+          {
+            src: '/docs/gerente-reporte-zona-en.webp',
+            alt: 'The zone report in the Zone Manager’s panel: the missing panic contact and who on their team has it.',
+            pie: 'The Zone Manager sees what’s missing and who has it.',
+          },
+        ],
+        preguntas: [
+          'How do I set my zone’s panic contact?',
+          'Who receives my city’s emergencies?',
+          'What happens if no one takes the task?',
+          'How do I stop being the panic contact?',
+        ],
+        pasos: [
+          'Open your panel: the task shows up at the top of Home.',
+          'Check the box to agree to receive your zone’s emergencies.',
+          'Tap “Make me the panic contact.”',
         ],
       },
       {

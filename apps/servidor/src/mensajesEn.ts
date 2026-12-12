@@ -21,6 +21,19 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-AVISOS-ZONA-LOCALES
+  [
+    'Marca la casilla: aceptas recibir las emergencias de tu zona en tu celular.',
+    'Check the box: you agree to receive your zone’s emergencies on your phone.',
+  ],
+  [
+    'Tu perfil no tiene un celular válido. Ponlo en tu perfil y vuelve a intentarlo.',
+    'Your profile has no valid phone number. Add it to your profile and try again.',
+  ],
+  [
+    'Solo puedes quitar tu propio número de contacto.',
+    'You can only remove your own contact number.',
+  ],
   // C-CIUDADES-MUNICIPIOS
   [
     'El catálogo de ciudades es de toda la empresa: lo cambia alguien con alcance total.',

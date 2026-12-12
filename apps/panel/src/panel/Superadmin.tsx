@@ -38,6 +38,7 @@ import { TEXTOS_CARGAR_SALDO, enlaceCargarSaldo } from './CargarSaldoGerente';
 import { AlertasCaja } from './CajaGerente';
 import { AyudaAqui } from './AyudaAqui';
 import { SugerenciaCorreo } from './SugerenciaCorreo';
+import { AvisosZonaCentral } from './AvisosZonaCentral';
 
 /** Punto 28: el canario de /datos/salud dentro del panel (antes solo se veía por la API). */
 function SaludPiezas() {
@@ -564,6 +565,8 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       </EncabezadoPagina>
       {/* C-CAJA-GERENTE: un Gerente con dinero de Divoox en la mano y retiros esperando más de 24 h. */}
       <AlertasCaja idioma={idioma} />
+      {/* C-AVISOS-ZONA-LOCALES: solo lo que la zona no pudo resolver, en una tarjeta. */}
+      <AvisosZonaCentral idioma={idioma} />
       {/* C-CARGAR-SALDO-GERENTE: la tarea de dinero del día, a un toque desde el Resumen. */}
       <div className="fila-botones">
         <Enlace a={enlaceCargarSaldo(base)} className="boton">

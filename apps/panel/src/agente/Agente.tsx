@@ -52,6 +52,7 @@ import {
 } from './Operaciones';
 import { Deudores } from './Deudores';
 import './agente.css';
+import { TareasZona } from './TareasZona';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): el panel del Agente Divoox (`/agent`, español en `/es/agent`).
@@ -729,6 +730,8 @@ function Dentro({
           }}
           arriba={
             <>
+              {/* C-AVISOS-ZONA-LOCALES: la tarea de la zona es de los Gerentes de Operaciones. */}
+              <TareasZona idioma={idioma} />
               <TarjetaPerfil
                 idioma={idioma}
                 avance={op.perfil}
@@ -867,6 +870,8 @@ function Inicio({
   const sinFondo = yo.fondoBs ? yo.fondoBs.disponible <= 0 : yo.fondo <= 0;
   return (
     <section data-testid="agente-inicio">
+      {/* C-AVISOS-ZONA-LOCALES: lo que la zona necesita, arriba de todo. */}
+      <TareasZona idioma={idioma} />
       <TarjetaEnVivo
         idioma={idioma}
         vista={equipo}

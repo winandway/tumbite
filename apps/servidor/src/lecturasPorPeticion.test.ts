@@ -473,7 +473,11 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // de cortar el lote. Cortándolo antes, las 25 más viejas a medio registro la tapaban para siempre.
       // +200 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): la reparación revisa 40 fichas de conductor por
       // vuelta, con su cuenta, hasta pasarlas todas; después lee una sola fila.
-      ['f2', 78_200],
+      // +2.100 (12 dic 2026, C-AVISOS-ZONA-LOCALES): la vuelta del reloj anota desde cuándo está abierto
+      // cada aviso de zona (una vez por hora). Con esta base, la zona sin contacto de pánico recorre
+      // sus 1.000 conductores de prueba buscando uno real (la misma búsqueda que la salud hace cada
+      // minuto); en producción solo la pagan las zonas con algo pendiente.
+      ['f2', 80_300],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];
