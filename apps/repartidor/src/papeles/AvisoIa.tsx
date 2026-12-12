@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Api, ErrorApi, type Idioma, VERSION_AVISO_IA } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
-import { DetalleAvisoIa } from './DetalleAvisoIa';
+import { ContenidoDetalleAvisoIa } from './DetalleAvisoIa';
 import { IconoDocumentoFeliz } from './IconoDocumentoFeliz';
 import { plataformaAviso, textosAvisoIa } from './textosAvisoIa';
 
@@ -72,6 +72,25 @@ export function AvisoIa({
       setOcupado(false);
     }
   }
+
+  // «Leer más» se dibuja en el lugar del paso, no en otra ventana (C-NUNCA-EN-BLANCO).
+  if (detalle)
+    return (
+      <ContenidoDetalleAvisoIa
+        idioma={idioma}
+        alCerrar={() => setDetalle(false)}
+        alAceptar={() => {
+          setLeido(true);
+          setMarcada(true);
+          setError('');
+          setDetalle(false);
+        }}
+        alPersona={() => {
+          setDetalle(false);
+          void contestar(false);
+        }}
+      />
+    );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} testID="aviso-ia">
@@ -209,21 +228,6 @@ export function AvisoIa({
           </Text>
         ) : null}
       </View>
-      <DetalleAvisoIa
-        idioma={idioma}
-        visible={detalle}
-        alCerrar={() => setDetalle(false)}
-        alAceptar={() => {
-          setLeido(true);
-          setMarcada(true);
-          setError('');
-          setDetalle(false);
-        }}
-        alPersona={() => {
-          setDetalle(false);
-          void contestar(false);
-        }}
-      />
     </SafeAreaView>
   );
 }

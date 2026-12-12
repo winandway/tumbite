@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { ErrorApi, VERSION_AVISO_IA } from '@tumbite/compartido';
-import { Boton, C, Text, e, useSesion } from '@tumbite/movil';
+import { Boton, C, Modal, Text, e, useSesion } from '@tumbite/movil';
 import { AvisoIa } from '../papeles/AvisoIa';
 import { DetalleAvisoIa } from '../papeles/DetalleAvisoIa';
 import { plataformaAviso } from '../papeles/textosAvisoIa';
@@ -106,7 +106,12 @@ export function AjusteIaChat() {
           {t.leerMas}
         </Text>
       </Text>
-      <Modal visible={aviso} animationType="slide" onRequestClose={() => setAviso(false)}>
+      <Modal
+        visible={aviso}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setAviso(false)}
+      >
         <AvisoIa
           api={api}
           idioma={idioma}

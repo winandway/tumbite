@@ -287,7 +287,9 @@ describe('C-AVISO-IA-UNICO: un solo aviso de IA, en su pantalla, antes de la pri
     expect(pantalla).toContain('<IconoDocumentoFeliz');
     expect(pantalla).not.toMatch(/\{t\.texto\}/);
     expect(pantalla).toContain('aviso-ia-leer-mas');
-    expect(pantalla).toContain('<DetalleAvisoIa');
+    expect(pantalla).toContain('<ContenidoDetalleAvisoIa');
+    // Regla de la casa: «Leer más» va en el lugar del paso, nunca una ventana encima de otra.
+    expect(pantalla).not.toMatch(/<Modal|<DetalleAvisoIa/);
     // La casilla nace sin marcar y «Siguiente» queda apagado hasta marcarla.
     expect(pantalla).toContain('useState(false);');
     expect(pantalla).toMatch(/if \(acepto && !marcada\)/);
