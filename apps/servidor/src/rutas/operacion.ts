@@ -1,3 +1,4 @@
+import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
@@ -69,6 +70,7 @@ import {
   comprobarCodigo,
   mandarCodigo,
   puertaTelefono,
+  codigosEnCola,
   respaldosPendientes,
   telefonoPorVerificar,
 } from '../telefonoVuelta';
@@ -89,10 +91,14 @@ import {
   anotarTareas,
   correrTareas,
   esPrimeraDeLaHora,
-  esPrimeraDeLaMediaHora,
   esPrimeraDelDia,
+  TIEMPO_PERIODICAS_MS,
+  leerMarcasPeriodicas,
+  lePeriodicaToca,
+  marcarPeriodica,
   relojEnPausa,
   tomarMinuto,
+  turnoDe,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -196,7 +202,6 @@ import { entornoDe } from '../entorno';
 import { nuevoId } from '../cripto';
 import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
-import { ofertasPractica, practicaActiva } from '../entregaPractica';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
@@ -1477,13 +1482,11 @@ async function agrupadosDe(db: D1Database, repartidorId: string, activo: FilaPed
   return results.map(conDatosRestaurante);
 }
 
-/** La versión de los términos que le falta aceptar (null si ya la aceptó; al revisor nunca). */
-async function terminosPorAceptar(
-  db: D1Database,
-  usuarioId: string,
-  revisor: boolean,
-): Promise<string | null> {
-  if (revisor) return null;
+/**
+ * La versión de los términos que le falta aceptar (null si ya la aceptó). Igual para todas las cuentas:
+ * la de revisión de las tiendas también los acepta (C-REVISOR-SIN-TRATO-ESPECIAL).
+ */
+async function terminosPorAceptar(db: D1Database, usuarioId: string): Promise<string | null> {
   const ya = await db
     .prepare('SELECT 1 FROM terminos_aceptados WHERE usuario_id = ? AND version = ?')
     .bind(usuarioId, VERSION_TERMINOS)
@@ -1588,7 +1591,7 @@ operacion.get('/repartidor/estado', async (c) => {
     .prepare('SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
     .bind(u.id)
     .first<{ clave: string }>();
-  const terminos = await terminosPorAceptar(db, u.id, await esRevisor(c, u.correo));
+  const terminos = await terminosPorAceptar(db, u.id);
   // Días sin conectarse (desde su última ubicación), solo si son DIAS_PARA_VERIFICAR_AL_VOLVER o más.
   const ultima = ficha.ubicacion_en ? Date.parse(`${String(ficha.ubicacion_en)}Z`) : NaN;
   const dias = Number.isFinite(ultima) ? Math.floor((Date.now() - ultima) / 86_400_000) : 0;
@@ -1616,9 +1619,7 @@ operacion.get('/repartidor/estado', async (c) => {
       Number(ficha.conectado) !== 1 && dias >= DIAS_PARA_VERIFICAR_AL_VOLVER ? dias : null,
     selfieControlPendiente: Boolean(selfiePendiente),
     // C-TELEFONO-VUELTA: los últimos 4 del teléfono que hay que confirmar por SMS (o null).
-    telefonoPorVerificar: (await esRevisor(c, u.correo))
-      ? null
-      : await telefonoPorVerificar(c.env, db, u.id),
+    telefonoPorVerificar: await telefonoPorVerificar(c.env, db, u.id),
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
@@ -1654,7 +1655,7 @@ operacion.get('/repartidor/estado', async (c) => {
     reputacion:
       (await reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id)) ??
       undefined,
-    // C-ENTREGA-PRACTICA: sin entrega real, la de práctica de la cuenta de revisión (o null).
+    // C-REVISOR-SIN-TRATO-ESPECIAL: sin entrega real, null para todos (ya no hay entrega de práctica).
     activo: activo
       ? {
           ...conDatosRestaurante(activo),
@@ -1700,7 +1701,7 @@ operacion.get('/repartidor/estado', async (c) => {
             r ? vistaRecarga(r, 'repartidor') : null,
           ),
         }
-      : await practicaActiva(db, u.id),
+      : null,
     agrupados: await agrupadosDe(db, u.id, activo),
     // C-OCUPADO-VISIBLE (BRF-1): si una ruta Flex o un viaje lo ocupa, no le llegan pedidos de
     // comida (C-FLEX-OCUPACION); la app lo dice en vez de «Buscando pedidos cerca de ti…».
@@ -1863,7 +1864,7 @@ export async function conectarRepartidor(
   if (d.conectado) await alSaberseLaCiudad(c.env, db, u.id);
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026): quien espera su ciudad (dijo dónde vive y ahí todavía no
   // hay zona) no se conecta: sin ciudad abierta no hay viajes. Se le dice eso, no un error raro.
-  if (d.conectado && !(await esRevisor(c, u.correo))) {
+  if (d.conectado) {
     const espera = await db
       .prepare(
         `SELECT 1 FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
@@ -1944,16 +1945,16 @@ export async function conectarRepartidor(
     if (z) sinComida = await frenoAlConectar(db, u.id, z.zona_id);
   }
   // C-TERMINOS-ACTUALIZADOS (31 oct 2026, como DoorDash): si cambiaron, se aceptan antes.
-  if (d.conectado && (await terminosPorAceptar(db, u.id, await esRevisor(c, u.correo))))
+  if (d.conectado && (await terminosPorAceptar(db, u.id)))
     throw new ErrorDatos(
       'Actualizamos los términos para conductores. Léelos y acéptalos para conectarte.',
       'terminos',
       409,
     );
   // C-TELEFONO-VUELTA (D8, como DoorDash): tras 14 días sin conectarse, el teléfono se confirma
-  // por SMS. Solo donde el SMS sale; al revisor de las tiendas no se le pide.
+  // por SMS. Solo donde el SMS sale. C-REVISOR-SIN-TRATO-ESPECIAL: también a la cuenta de revisión.
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva tampoco se conecta sin confirmar su celular.
-  if (d.conectado && !(await esRevisor(c, u.correo))) {
+  if (d.conectado) {
     const puerta = await puertaTelefono(c.env, db, u.id);
     if (puerta?.obligatorio)
       throw new ErrorDatos(
@@ -1965,9 +1966,9 @@ export async function conectarRepartidor(
       );
   }
   // Identidad continua: al conectarse, a algunos se les pide una selfie de control (al azar, no
-  // más de una por semana). Mientras esté pendiente, no se conecta. Al revisor de las tiendas no
-  // se le pide (27 oct 2026): probaría la app y se quedaría trancado en una selfie.
-  if (d.conectado && !(await esRevisor(c, u.correo))) {
+  // más de una por semana). Mientras esté pendiente, no se conecta. Igual para todas las cuentas,
+  // también la de revisión de las tiendas (C-REVISOR-SIN-TRATO-ESPECIAL, 11 dic 2026).
+  if (d.conectado) {
     const pendiente = await db
       .prepare('SELECT 1 FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
       .bind(u.id)
@@ -2830,8 +2831,6 @@ operacion.get('/repartidor/ofertas', async (c) => {
     ficha.lat != null && ficha.lng != null
       ? { lat: Number(ficha.lat), lng: Number(ficha.lng) }
       : null;
-  // C-ENTREGA-PRACTICA: a una cuenta de revisión sin ofertas reales le llega la de práctica.
-  const practica = results.length ? [] : await ofertasPractica(c, esRevisor, SEGUNDOS_OFERTA);
   // C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: si el cliente paga en mano, cuánto cobra (sin propina), en
   // dólares y, donde aplica, en bolívares con la tasa del pedido; el mismo número del pedido activo.
   // Solo lee (nada se escribe por mirar la oferta). Con tarjeta no hay nada en mano (null). En otra
@@ -2902,7 +2901,6 @@ operacion.get('/repartidor/ofertas', async (c) => {
           ),
         };
       }),
-      ...practica,
     ],
   });
 });
@@ -3141,31 +3139,6 @@ async function guardarEvidencia(
 }
 
 export const lejos = (metros: number | null) => metros != null && metros > RADIO_LLEGADA_M;
-/**
- * Las cuentas de los revisores de las tiendas prueban desde otra ciudad: sin regla de distancia.
- * Vienen de la variable CORREOS_REVISOR o de la tabla «revisores» (el botón del superadmin).
- */
-export async function esRevisor(c: Ctx, correo: string): Promise<boolean> {
-  // Solo con el correo confirmado (C-FRANQUICIA-CORREO-CONFIRMADO): las cuentas que crea el
-  // superadmin para los revisores nacen confirmadas; una cuenta registrada con un correo de la
-  // lista, sin confirmarlo, no se salta la regla de distancia.
-  const confirmada = await base(c)
-    .prepare('SELECT 1 FROM usuarios WHERE correo = ? AND correo_confirmado_en IS NOT NULL')
-    .bind(correo)
-    .first();
-  if (!confirmada) return false;
-  const porVariable = (c.env.CORREOS_REVISOR ?? '')
-    .split(',')
-    .map((x) => x.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(correo.toLowerCase());
-  if (porVariable) return true;
-  const fila = await base(c)
-    .prepare('SELECT 1 FROM revisores WHERE correo = ?')
-    .bind(correo)
-    .first();
-  return Boolean(fila);
-}
 const comoPunto = (lat: unknown, lng: unknown) =>
   lat == null || lng == null ? null : { lat: Number(lat), lng: Number(lng) };
 
@@ -3755,13 +3728,30 @@ export async function correrRelojUnaVez(
   if (!marcadas) return { ok: true as const, yaHecho: true as const, ventana };
   // La vuelta anterior: la más nueva de las marcadas que sea más vieja que esta.
   const anterior = marcadas.find((v) => v.ventana < ventana)?.ventana;
+  // La primera vuelta de la hora deja el latido en tareas_programadas y hace la limpieza diaria.
   const deLaHora = esPrimeraDeLaHora(ventana, anterior);
-  // Las limpiezas que pueden esperar (cada: 'hora') corren solo en la primera vuelta de la hora; las
-  // de cada media hora (cada: 'media_hora'), en la primera de cada media hora.
-  const deLaMediaHora = esPrimeraDeLaMediaHora(ventana, anterior);
-  const tareas = (prueba?.tareas ?? TAREAS_RELOJ).filter((t) =>
-    t.cada === 'hora' ? deLaHora : t.cada === 'media_hora' ? deLaMediaHora : true,
-  );
+  // C-RELOJ-HORARIAS: las de cada minuto siempre; después, con tiempo contado, las periódicas
+  // que no corrieron en su turno (hora o media hora). Lo que no cabe queda para la vuelta siguiente.
+  const inicio = Date.now();
+  const lista = prueba?.tareas ?? TAREAS_RELOJ;
+  const marcas = await leerMarcasPeriodicas(db, tarea);
+  const periodicas = lista
+    .filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } => Boolean(t.cada))
+    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)));
+  const tareas: TareaReloj[] = [
+    ...lista.filter((t) => !t.cada),
+    ...periodicas.map((t) => {
+      const turno = turnoDe(t.cada, ventana);
+      return {
+        ...t,
+        correr: async (e: Env, d: D1Database) => {
+          if (Date.now() - inicio > TIEMPO_PERIODICAS_MS) return { aplazada: true };
+          await marcarPeriodica(db, tarea, t.nombre, turno);
+          return t.correr(e, d);
+        },
+      };
+    }),
+  ];
   let resultado: Awaited<ReturnType<typeof correrReloj>>;
   try {
     // C-RELOJ-AISLADO: cada tarea con su propio manejo de errores; esto ya no lanza por una tarea.
@@ -3954,6 +3944,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await camilaTicketsAtrasados(env, db);
     },
   },
+  // C-CAMILA-RETOMA: los casos que Camila pasó al equipo solo porque no podía contestar se miran UNA
+  // vez con lo que sabe hoy; si los contesta, se cierran (de a 10 por hora, WhatsApp dentro de 24 h).
+  {
+    nombre: 'camila_retoma_casos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_RETOMA,
+    correr: async (env, db) => {
+      await retomarCasosDeCamila(env, db);
+    },
+  },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
   {
     nombre: 'bienvenidas_pendientes',
@@ -4028,10 +4029,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   {
     nombre: 'valencia_maracay_al_dia',
     critica: false,
-    escriturasEsperadas: 10,
+    escriturasEsperadas: 20,
     correr: async (_env, db) => {
-      const { repararValenciaMaracay } = await import('../reparacionValenciaMaracay');
+      const { repararValenciaMaracay, borrarCopiasDePanico } =
+        await import('../reparacionValenciaMaracay');
       await repararValenciaMaracay(db);
+      // C-PANICO-SIN-COPIA: las copias que quedaron en otras zonas, una sola vez.
+      await borrarCopiasDePanico(db);
     },
   },
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: el paso de los que esperan su ciudad que pidió un guion de
@@ -4163,6 +4167,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-WHATSAPP-ENTREGA: los códigos por WhatsApp sin «delivered» a los 30 segundos salen por SMS.
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
+  // C-CODIGOS-COLA: el código de las cuentas nuevas que se registraron con el tope del día lleno.
+  // Lee por índice; escribe solo cuando hay a quién mandar y cupo.
+  { nombre: 'codigos_cola', critica: false, correr: (env, db) => codigosEnCola(env, db) },
   // C-CODIGO-LLEGA: la tanda lenta del enlace «confirma tu celular». Sin tanda corriendo, una lectura;
   // con tanda, como mucho `porMinuto` mensajes (de fábrica 5) y una fila por cada uno.
   {

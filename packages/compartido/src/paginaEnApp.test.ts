@@ -26,7 +26,9 @@ describe('las páginas legales se abren dentro de la app', () => {
     expect(malos).toEqual([]);
   });
   it('el visor vive una sola vez, dentro de la sesión de las tres apps', () => {
-    expect(leer('packages/movil/src/sesion.tsx')).toMatch(/<VisorPaginas idioma=\{idioma\} \/>/);
+    // C-IPHONE-SOLO-VIAJES: el visor recibe además si la app pidió mostrar solo la página abierta.
+    const montajes = leer('packages/movil/src/sesion.tsx').match(/<VisorPaginas\b[^>]*\/>/g) ?? [];
+    expect(montajes).toEqual(['<VisorPaginas idioma={idioma} soloLaPagina={visorSoloLaPagina} />']);
     expect(leer('packages/movil/src/index.ts')).toContain("'./PaginaEnApp'");
   });
 

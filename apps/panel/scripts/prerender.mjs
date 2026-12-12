@@ -604,30 +604,6 @@ try {
       `prerender: buscador de Docs (${lengua}) con ${indiceBuscador[lengua].length} páginas públicas`,
     );
   }
-  // C-DOCS-404: la página que el servidor entrega (con estado 404) cuando una dirección de Docs no
-  // existe. No entra al mapa del sitio ni la indexa nadie.
-  for (const lengua of ['en', 'es']) {
-    const url = `${lengua === 'es' ? '/es' : ''}/docs/_404`;
-    dom.reconfigure({ url: `${DOMINIO}${url}` });
-    dom.window.localStorage.clear();
-    dom.window.localStorage.setItem('tumbite.idioma', lengua);
-    const html = barraLigera(renderToString(React.createElement(App)));
-    if (!html.includes('data-testid="docs-no-existe"'))
-      throw new Error('prerender: la página de «no existe» de Docs no se dibujó (C-DOCS-404)');
-    const titulo =
-      lengua === 'es' ? 'No encontramos esa página · Divoox' : 'Page not found · Divoox';
-    const pagina = plantilla
-      .replace(/<title>[^<]*<\/title>/, () => `<title>${titulo}</title>`)
-      .replace(/<html lang="[a-z]+">/, () => `<html lang="${lengua}">`)
-      .replace('</head>', () => '<meta name="robots" content="noindex, nofollow" /></head>')
-      .replace(
-        /<div id="raiz">[\s\S]*?<\/div>(?=\s*<\/body>)/,
-        () => `<div id="raiz">${html}</div>`,
-      );
-    const destino = join(dist, `${url}.html`);
-    mkdirSync(dirname(destino), { recursive: true });
-    writeFileSync(destino, pagina);
-  }
   if (ciudadesQueAfirman.length)
     throw new Error(
       `Una ciudad sin servicio abierto dice que ya funciona (C-CIUDAD-ABIERTA-SIN-PRONTO):\n${ciudadesQueAfirman.join('\n')}`,

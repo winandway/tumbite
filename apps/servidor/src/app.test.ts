@@ -84,8 +84,8 @@ describe('servidor', () => {
     const paginas: Record<string, string> = {
       '/': '<html>portada</html>',
       '/_paginas/docs/ordering/ride-moto': '<html>guia moto</html>',
-      '/_paginas/docs/_404': '<html>page not found</html>',
-      '/_paginas/es/docs/_404': '<html>no encontramos esa pagina</html>',
+      '/_paginas/docs': '<html>docs en ingles</html>',
+      '/_paginas/es/docs': '<html>docs en espanol</html>',
     };
     const ASSETS = {
       fetch: async (req: Request) => {
@@ -95,20 +95,18 @@ describe('servidor', () => {
     };
     const es = await app.request('/es/docs/zzzz-no-existe', {}, { ASSETS });
     expect(es.status).toBe(404);
-    expect(await es.text()).toContain('no encontramos esa pagina');
+    expect(await es.text()).toContain('docs en espanol');
     expect(es.headers.get('X-Robots-Tag')).toContain('noindex');
     expect(es.headers.get('Cache-Control')).not.toContain('s-maxage');
     const en = await app.request('/docs/nope/nothing-here', {}, { ASSETS });
     expect(en.status).toBe(404);
-    expect(await en.text()).toContain('page not found');
-    // La propia página del aviso, pedida a mano, tampoco responde 200.
-    expect((await app.request('/docs/_404', {}, { ASSETS })).status).toBe(404);
+    expect(await en.text()).toContain('docs en ingles');
     // Una guía que existe sigue saliendo con 200, y la portada de Docs también cae donde siempre.
     const guia = await app.request('/docs/ordering/ride-moto', {}, { ASSETS });
     expect(guia.status).toBe(200);
     expect(await guia.text()).toContain('guia moto');
     expect((await app.request('/docs', {}, { ASSETS })).status).toBe(200);
-    // Un paquete sin la página del aviso: 404 igual, con la app web para que lo diga al cargar.
+    // Un paquete sin la portada de Docs: 404 igual, con la app web para que lo diga al cargar.
     const sinAviso = {
       fetch: async (req: Request) =>
         new URL(req.url).pathname === '/'

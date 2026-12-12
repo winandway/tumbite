@@ -3668,6 +3668,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "avisado_en",
     "cerrado_en"
   ],
+  "camila_casos_retomados": [
+    "caso_id",
+    "en",
+    "resultado"
+  ],
   "camila_sin_respuesta": [
     "id",
     "persona_id",
@@ -4194,6 +4199,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ia_clase",
     "ia_confianza",
     "ia_json",
+    "ia_motivo",
     "decision",
     "decidido_por",
     "decidido_en",
@@ -4927,5 +4933,26 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "puntos",
     "creado_en"
+  ],
+  "fundador_salidas": [
+    "conductor_id",
+    "zona_id",
+    "sacado_por",
+    "motivo",
+    "sacado_en"
+  ],
+  "fundador_convocatorias": [
+    "zona_id",
+    "abierta_por",
+    "motivo",
+    "abierta_en"
+  ],
+  "fundador_respuestas": [
+    "conductor_id",
+    "zona_id",
+    "avisado_en",
+    "visto_en",
+    "respuesta",
+    "respondido_en"
   ]
 };

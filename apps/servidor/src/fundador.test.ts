@@ -7,7 +7,7 @@ import { saldoDeCliente } from './saldoCliente';
 /**
  * C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia) — Venezuela (la pieza sirve a
  * cualquier zona; aquí, Caracas de pruebas). «El Aguinaldo Divoox»: Divoox NO pone dinero. Un
- * Conductor Fundador (100 cupos) invita la primera carrera de cada cliente nuevo hasta 2 US$ (los
+ * Conductor Fundador (el que aceptó la invitación en Driver) invita la primera carrera de cada cliente nuevo hasta 2 US$ (los
  * clientes no tienen tope); el cliente paga en mano solo lo que pase; nada se acredita a nadie; sin
  * comisión sobre la parte invitada. 20 invitadas por conductor y sube a Bronce (15 días sin cobro).
  * Por la API, como las apps.
@@ -49,7 +49,35 @@ async function clienteNuevo(e: E) {
 
 type C = Awaited<ReturnType<typeof conductorListoVe>>;
 
-const apuntar = (c: C) => c.yo('POST', '/datos/conductor/fundador/apuntarme', { acepto: true });
+/** El equipo saca (o vuelve a incluir) a un conductor del programa desde el panel, con motivo. */
+const panelConductor = (e: E, c: C, accion: 'sacar' | 'incluir', motivo: string) =>
+  e.m.llamar(
+    'POST',
+    `/datos/admin/fundador/conductores/${c.rep.id}/${accion}`,
+    { motivo },
+    e.admin.token,
+  );
+const sacar = (e: E, c: C) => panelConductor(e, c, 'sacar', 'Lo pidió por su Gerente de Zona');
+
+const estadoDe = async (c: C) => (await c.yo('GET', '/datos/conductor/fundador')).datos.fundador;
+
+/** Acepta en Driver con su chulito «Quiero ser Conductor Fundador». */
+const aceptar = (c: C) => c.yo('POST', '/datos/conductor/fundador/apuntarme', { acepto: true });
+
+/** Un conductor aprobado en Moto que ACEPTÓ el programa (solo estos reciben invitadas). */
+async function fundadorListo(e: E, saldo: number, nombre?: string) {
+  const c = await conductorListoVe(e, saldo, nombre);
+  const r = await aceptar(c);
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+  return c;
+}
+
+/** El equipo abre la invitación a los conductores de la zona (sin encender para clientes). */
+const convocar = (e: E, motivo = 'Invitar a los conductores antes del lanzamiento') =>
+  e.m.llamar('POST', `/datos/admin/fundador/zonas/${CCS.id}/convocar`, { motivo }, e.admin.token);
+
+const panel = async (e: E) =>
+  (await e.m.llamar('GET', '/datos/admin/fundador', undefined, e.admin.token)).datos;
 
 /** A quién se le ofreció el viaje. */
 const ofrecidoA = async (e: E, id: string) =>
@@ -71,6 +99,11 @@ async function viajeCompleto(
   token: string,
 ) {
   expect((await c.paso(id, 'aceptar')).estado).toBe(200);
+  return terminarAceptado(e, c, id, token);
+}
+
+/** De «llegué» a terminar un viaje ya aceptado, con el PIN del pasajero. */
+async function terminarAceptado(e: E, c: C, id: string, token: string) {
   expect((await c.paso(id, 'llegue')).estado).toBe(200);
   const pin = (await e.m.llamar('GET', `/datos/viajes/${id}`, undefined, token)).datos.viaje.pin;
   expect((await c.paso(id, 'iniciar', { pin })).estado).toBe(200);
@@ -106,8 +139,8 @@ async function pedirComo(e: E, cliente: { token: string; id: string }) {
 describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la invita el conductor', () => {
   it('el cliente ve «El Aguinaldo Divoox», paga solo lo que pasa de 2 $ y nada se acredita a nadie', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
-    expect((await apuntar(c)).estado).toBe(200);
+    const c = await fundadorListo(e, 1000);
+    expect(await estadoDe(c)).toMatchObject({ apuntado: true, activa: true, nivel: 'ninguno' });
     const cli = await clienteNuevo(e);
     const v = await pedirComo(e, cli);
     expect(v.cotizacion.regalo?.nombreEs).toBe(
@@ -156,8 +189,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('una sola carrera invitada por cliente: la segunda se paga completa', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     const cli = await clienteNuevo(e);
     await viajeCompleto(e, c, (await pedirComo(e, cli)).id, cli.token);
     const otra = await pedirComo(e, cli);
@@ -166,8 +198,9 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('sin un Conductor Fundador libre cerca, la invitación espera (no se pierde) y el viaje va normal', async () => {
     const e = await ciudad();
-    // Un conductor cerca, pero NO apuntado.
+    // Un conductor cerca, aprobado, pero que no aceptó el programa.
     const b = await conductorListoVe(e, 1000, 'Libre Normal');
+    expect(await estadoDe(b)).toMatchObject({ apuntado: false, invitacion: true });
     const cli = await clienteNuevo(e);
     const v = await pedirComo(e, cli);
     expect(v.cotizacion.regalo ?? null).toBeNull();
@@ -180,15 +213,15 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
     expect(Number(fila?.n)).toBe(0);
     // La invitación sigue ahí para la próxima.
     expect(await tarjeta(e, cli.token)).toMatchObject({ estado: 'viva', montoMax: 200 });
-    // El viaje normal sí le llega al conductor no apuntado.
+    // El viaje normal sí le llega al conductor que no aceptó.
     expect(await ofrecidoA(e, v.id)).toContain(b.rep.id);
   });
 
-  it('a un conductor NO apuntado nunca le llega una carrera invitada: va solo al Fundador', async () => {
+  it('a un conductor sacado nunca le llega una carrera invitada: va solo al que participa', async () => {
     const e = await ciudad();
-    const a = await conductorListoVe(e, 1000, 'Fundador Uno');
-    expect((await apuntar(a)).estado).toBe(200);
-    const b = await conductorListoVe(e, 1000, 'Libre Normal');
+    const a = await fundadorListo(e, 1000, 'Fundador Uno');
+    const b = await fundadorListo(e, 1000, 'Libre Normal');
+    expect((await sacar(e, b)).estado).toBe(200);
     const cli = await clienteNuevo(e);
     const v = await pedirComo(e, cli);
     expect(v.cotizacion.regalo?.codigo).toBe('DIVOOX-PRIMERA');
@@ -206,8 +239,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('tope del día por conductor: pasado el tope, la invitada del siguiente cliente espera', async () => {
     const e = await ciudad({ topeDiario: 1 });
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     const uno = await clienteNuevo(e);
     await viajeCompleto(e, c, (await pedirComo(e, uno)).id, uno.token);
     const dos = await clienteNuevo(e);
@@ -216,22 +248,198 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
     expect(v.cotizacion.primeraCarreraEspera).toBe(true);
   });
 
-  it('100 cupos de conductores: lleno el cupo nadie más se apunta; el nombrado Bronce va aparte', async () => {
-    const e = await ciudad({ topeConductores: 1 });
-    const a = await conductorListoVe(e, 1000, 'Primero Cupo');
-    expect((await apuntar(a)).estado).toBe(200);
-    const b = await conductorListoVe(e, 1000, 'Segundo Cupo');
-    const lleno = await apuntar(b);
-    expect(lleno.estado).toBe(409);
-    expect(String(lleno.datos.error)).toMatch(/cupos|spots/);
-    // Los clientes no tienen tope: tres clientes nuevos, los tres con su invitación.
-    for (let i = 0; i < 3; i++) {
-      const cli = await clienteNuevo(e);
-      expect(await tarjeta(e, cli.token)).toMatchObject({ estado: 'viva' });
-    }
-    // El premiado a mano no gasta cupo y, si quiere, se apunta aunque esté lleno.
+  it('solo participa quien acepta con su chulito; «Ahora no» deja la invitación abierta y sin aprobación vigente no entra', async () => {
+    const e = await ciudad();
+    const a = await conductorListoVe(e, 1000, 'Lo Piensa');
+    // Driver le abre el aviso con la invitación; todavía no participa.
+    expect(await estadoDe(a)).toMatchObject({
+      abierta: true,
+      invitacion: true,
+      mostrarAviso: true,
+      apuntado: false,
+      respuesta: null,
+    });
+    // Sin Fundador, la invitación del cliente espera y el viaje va normal (también a este conductor).
+    const uno = await clienteNuevo(e);
+    const vUno = await pedirComo(e, uno);
+    expect(vUno.cotizacion.primeraCarreraEspera).toBe(true);
+    await viajeCompleto(e, a, vUno.id, uno.token);
+    // Sin el chulito no se acepta.
+    expect((await a.yo('POST', '/datos/conductor/fundador/apuntarme', {})).estado).toBe(400);
+    // «Ahora no»: el aviso no se abre solo otra vez, pero la tarjeta le deja aceptar después.
+    const no = await a.yo('POST', '/datos/conductor/fundador/ahora-no', {});
+    expect(no.estado, JSON.stringify(no.datos)).toBe(200);
+    expect(no.datos.fundador).toMatchObject({
+      invitacion: true,
+      mostrarAviso: false,
+      respuesta: 'ahora_no',
+    });
+    const dos = await clienteNuevo(e);
+    const vDos = await pedirComo(e, dos);
+    expect(vDos.cotizacion.primeraCarreraEspera).toBe(true);
+    await viajeCompleto(e, a, vDos.id, dos.token);
+    // Cambia de idea y acepta: desde ahora participa, y ya no puede decir «Ahora no».
+    const si = await aceptar(a);
+    expect(si.estado).toBe(200);
+    expect(si.datos.fundador).toMatchObject({ apuntado: true, respuesta: 'acepta' });
+    expect((await a.yo('POST', '/datos/conductor/fundador/ahora-no', {})).estado).toBe(409);
+    const tres = await clienteNuevo(e);
+    const v = await pedirComo(e, tres);
+    expect(v.cotizacion.regalo?.codigo).toBe('DIVOOX-PRIMERA');
+    expect(await ofrecidoA(e, v.id)).toEqual([a.rep.id]);
+    // Con su Moto suspendida ya no participa (y su app no muestra el programa).
+    await e.m.DB.prepare(
+      "UPDATE habilitaciones SET estado = 'suspendida' WHERE conductor_id = ? AND servicio_id = 'moto'",
+    )
+      .bind(a.rep.id)
+      .run();
+    expect(await estadoDe(a)).toBeNull();
+    const cuatro = await clienteNuevo(e);
+    expect((await pedirComo(e, cuatro)).cotizacion.primeraCarreraEspera).toBe(true);
+    // Aprobado otra vez pero con la cuenta apagada por el equipo: tampoco.
+    await e.m.DB.prepare(
+      "UPDATE habilitaciones SET estado = 'aprobada' WHERE conductor_id = ? AND servicio_id = 'moto'",
+    )
+      .bind(a.rep.id)
+      .run();
+    await e.m.DB.prepare('UPDATE usuarios SET activo = 0 WHERE id = ?').bind(a.rep.id).run();
+    const cinco = await clienteNuevo(e);
+    expect((await pedirComo(e, cinco)).cotizacion.primeraCarreraEspera).toBe(true);
+  });
+
+  it('primero se invita a los conductores: avisados al celular, el contador cuenta y los clientes no ven nada hasta el encendido', async () => {
+    const e = await escenarioVe();
+    expect((await abrirCaracas(e)).estado).toBe(201);
+    const a = await conductorListoVe(e, 1000, 'Acepta Rápido');
+    const b = await conductorListoVe(e, 1000, 'Ahora No');
+    const c = await conductorListoVe(e, 1000, 'Sin Responder');
+    // Sin la invitación abierta, nadie ve nada.
+    expect(await estadoDe(a)).toBeNull();
+    expect((await aceptar(a)).estado).toBe(409);
+    // Sin motivo no se abre.
+    expect((await convocar(e, '')).estado).toBe(422);
+    const r = await convocar(e);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.avisos).toEqual({ avisados: 3, quedan: 0 });
+    // El aviso quedó en la campana de cada uno (y salió a su celular).
+    const campana = await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM avisos_enviados WHERE tipo = 'fundador_invitacion'",
+    ).first<{ n: number }>();
+    expect(Number(campana?.n)).toBe(3);
+    // Tocar otra vez no avisa dos veces.
+    expect((await convocar(e)).datos.avisos).toEqual({ avisados: 0, quedan: 0 });
+    // Los conductores ya la ven; la promoción todavía no corre para clientes.
+    expect(await estadoDe(a)).toMatchObject({ abierta: true, activa: false, mostrarAviso: true });
+    for (const x of [a, b])
+      expect((await x.yo('POST', '/datos/conductor/fundador/visto', {})).estado).toBe(200);
+    // Ver dos veces no escribe otra vez.
+    expect((await a.yo('POST', '/datos/conductor/fundador/visto', {})).estado).toBe(200);
+    expect((await aceptar(a)).datos.fundador).toMatchObject({ apuntado: true, activa: false });
+    expect((await b.yo('POST', '/datos/conductor/fundador/ahora-no', {})).estado).toBe(200);
+    const cli = await clienteNuevo(e);
+    expect(await tarjeta(e, cli.token)).toBeNull();
+    const v = await pedirComo(e, cli);
+    expect(v.cotizacion.regalo ?? null).toBeNull();
+    expect(v.cotizacion.primeraCarreraEspera ?? false).toBe(false);
+    // Ese viaje va normal, sin invitación, y se termina como cualquiera.
+    const [quien] = await ofrecidoA(e, v.id);
+    const conQuien = [a, b, c].find((x) => x.rep.id === quien);
+    if (!conQuien) throw new Error(`el viaje se ofreció a otro: ${quien}`);
+    await viajeCompleto(e, conQuien, v.id, cli.token);
+    // El contador del panel, en vivo.
+    expect((await panel(e)).zonas[0]).toMatchObject({
+      convocadaEn: expect.any(String),
+      activa: false,
+      pueden: 3,
+      avisados: 3,
+      vieron: 2,
+      participantes: 1,
+      ahoraNo: 1,
+      sinResponder: 1,
+    });
+    const filas = (await panel(e)).conductores as {
+      conductorId: string;
+      respuesta: string | null;
+    }[];
+    expect(filas.find((f) => f.conductorId === b.rep.id)?.respuesta).toBe('ahora_no');
+    expect(filas.find((f) => f.conductorId === c.rep.id)?.respuesta).toBeNull();
+    // Sacado el de «Ahora no», el contador nunca dice más avisados que los que pueden aceptar.
+    expect((await sacar(e, b)).estado).toBe(200);
+    expect((await panel(e)).zonas[0]).toMatchObject({
+      pueden: 2,
+      avisados: 2,
+      vieron: 1,
+      ahoraNo: 0,
+      sinResponder: 1,
+    });
+    // Un conductor aprobado después: el botón avisa solo a él.
+    await conductorListoVe(e, 1000, 'Llega Después');
+    expect((await convocar(e)).datos.avisos).toEqual({ avisados: 1, quedan: 0 });
+    // El dueño enciende para los clientes: los nuevos desde ahí tienen su invitación.
+    const prender = await e.m.llamar(
+      'PUT',
+      `/datos/admin/fundador/zonas/${CCS.id}`,
+      { activa: true, motivo: 'Lanzamiento con los conductores que aceptaron' },
+      e.admin.token,
+    );
+    expect(prender.estado).toBe(200);
+    const nuevo = await clienteNuevo(e);
+    const v2 = await pedirComo(e, nuevo);
+    expect(v2.cotizacion.regalo?.codigo).toBe('DIVOOX-PRIMERA');
+    expect(await ofrecidoA(e, v2.id)).toEqual([a.rep.id]);
+  });
+
+  it('la salida es solo por administración: el equipo lo saca con motivo, queda quién y cuándo, y no recibe invitadas', async () => {
+    const e = await ciudad();
+    const a = await fundadorListo(e, 1000, 'No Quiere');
+    // El conductor que aceptó no tiene cómo salirse solo.
+    expect((await a.yo('POST', '/datos/conductor/fundador/salirme', {})).estado).toBe(404);
+    expect((await a.yo('POST', '/datos/conductor/fundador/ahora-no', {})).estado).toBe(409);
+    // Sin motivo, el equipo no lo puede sacar.
+    expect((await panelConductor(e, a, 'sacar', '')).estado).toBe(422);
+    const r = await sacar(e, a);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const fila = r.datos.conductores.find(
+      (x: { conductorId: string }) => x.conductorId === a.rep.id,
+    );
+    expect(fila).toMatchObject({
+      participa: false,
+      sacadoMotivo: 'Lo pidió por su Gerente de Zona',
+      sacadoPor: expect.any(String),
+    });
+    expect(fila.sacadoEn).toMatch(/^\d{4}-\d{2}-\d{2} /);
+    expect(r.datos.zonas[0]).toMatchObject({ participantes: 0, sacados: 1 });
+    const auditoria = await e.m.DB.prepare(
+      "SELECT actor_id FROM auditoria_admin WHERE accion = 'fundador_sacar' AND objeto = ?",
+    )
+      .bind(`usuarios:${a.rep.id}`)
+      .first<{ actor_id: string }>();
+    expect(auditoria?.actor_id).toBe(e.admin.id);
+    // Sacado: su app ya no muestra el programa, no puede volver a aceptar solo y la invitada espera.
+    expect(await estadoDe(a)).toBeNull();
+    expect((await aceptar(a)).estado).toBe(409);
+    const cli = await clienteNuevo(e);
+    const v = await pedirComo(e, cli);
+    expect(v.cotizacion.regalo ?? null).toBeNull();
+    expect(v.cotizacion.primeraCarreraEspera).toBe(true);
+    // Si fue un error, el equipo lo vuelve a incluir (también queda en la auditoría).
+    expect((await panelConductor(e, a, 'incluir', 'Se equivocó de conductor')).estado).toBe(200);
+    expect(await estadoDe(a)).toMatchObject({ apuntado: true, sacado: false });
+    const otro = await clienteNuevo(e);
+    expect((await pedirComo(e, otro)).cotizacion.regalo?.codigo).toBe('DIVOOX-PRIMERA');
+  });
+
+  it('100 premios Bronce: los primeros que completan; con el techo entregado nadie más sube y la promoción termina', async () => {
+    const e = await ciudad({ topeConductores: 1, carrerasMax: 1 });
+    const a = await fundadorListo(e, 1000, 'Primero Premio');
+    const b = await fundadorListo(e, 1000, 'Segundo Premio');
+    for (const c of [a, b])
+      expect(await estadoDe(c)).toMatchObject({ apuntado: true, premiosTope: 1, premiosLibres: 1 });
+    // El nombrado Bronce a mano no gasta premio.
+    // El nombrado a mano no aceptó el programa: no entra al reparto.
+    const n = await conductorListoVe(e, 1000, 'Nombrado Mano');
     await e.m.DB.prepare("UPDATE usuarios SET telefono = '+584145550177' WHERE id = ?")
-      .bind(b.rep.id)
+      .bind(n.rep.id)
       .run();
     await nombrarBronce(e.m.DB, {
       telefono: '04145550177',
@@ -239,21 +447,49 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
       autorId: e.admin.id,
       motivo: 'Premio del Gerente de Zona',
     });
-    expect((await apuntar(b)).estado).toBe(200);
+    expect(await estadoDe(a)).toMatchObject({ premiosLibres: 1 });
+    // Los clientes no tienen tope.
+    for (let i = 0; i < 3; i++) {
+      const cli = await clienteNuevo(e);
+      expect(await tarjeta(e, cli.token)).toMatchObject({ estado: 'viva' });
+    }
+    // Dos invitadas a la vez: una a cada conductor.
+    const uno = await clienteNuevo(e);
+    const v1 = await pedirComo(e, uno);
+    const [q1] = await ofrecidoA(e, v1.id);
+    const primero = q1 === a.rep.id ? a : b;
+    const segundo = primero === a ? b : a;
+    expect((await primero.paso(v1.id, 'aceptar')).estado).toBe(200);
+    const dos = await clienteNuevo(e);
+    const v2 = await pedirComo(e, dos);
+    expect(v2.cotizacion.regalo?.codigo).toBe('DIVOOX-PRIMERA');
+    expect(await ofrecidoA(e, v2.id)).toEqual([segundo.rep.id]);
+    expect((await segundo.paso(v2.id, 'aceptar')).estado).toBe(200);
+    // El primero en completar gana el único premio; la promoción termina sola.
+    await terminarAceptado(e, primero, v1.id, uno.token);
+    expect(await estadoDe(primero)).toMatchObject({ nivel: 'bronce', activa: false });
+    // El segundo completa después: conserva su título y sus puntos, pero ya no hay premio.
+    await terminarAceptado(e, segundo, v2.id, dos.token);
+    expect(await estadoDe(segundo)).toMatchObject({
+      nivel: 'inicio',
+      carreras: 1,
+      puntos: 100,
+      sinCobroHasta: null,
+    });
     const r = await e.m.llamar('GET', '/datos/admin/fundador', undefined, e.admin.token);
     expect(r.datos.zonas[0]).toMatchObject({
       topeConductores: 1,
-      cupos: 1,
-      llena: true,
-      bronce: 1,
-      vivas: 3,
+      premiados: 1,
+      premiosCompletos: true,
+      bronce: 2,
+      sacados: 0,
+      activa: false,
     });
   });
 
-  it('al completar sus 20 sube a Bronce con 15 días sin cobro y, con el último cupo, la promoción termina sola', async () => {
+  it('al completar sus 20 sube a Bronce con 15 días sin cobro y, con el último premio, la promoción termina sola', async () => {
     const e = await ciudad({ topeConductores: 1, carrerasMax: 2 });
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     for (let i = 0; i < 2; i++) {
       const cli = await clienteNuevo(e);
       const v = await pedirComo(e, cli);
@@ -280,8 +516,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('quien completó sus 20 ya no recibe invitadas, aunque la promoción siga viva', async () => {
     const e = await ciudad({ topeConductores: 5, carrerasMax: 1 });
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     const uno = await clienteNuevo(e);
     await viajeCompleto(e, c, (await pedirComo(e, uno)).id, uno.token);
     const dos = await clienteNuevo(e);
@@ -293,8 +528,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('radio ajustable: un Conductor Fundador a 20 km no sirve con 9 km, sí con 30 km', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     // Lo llevamos unos 20 km al norte de la recogida (0,18 grados de latitud).
     await e.m.DB.prepare('UPDATE repartidores SET lat = lat + 0.18 WHERE usuario_id = ?')
       .bind(c.rep.id)
@@ -337,12 +571,11 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('reparto: entre los Fundadores cercanos va primero al que le faltan menos para las 20', async () => {
     const e = await ciudad();
-    const a = await conductorListoVe(e, 1000, 'Adelantado Uno');
-    await apuntar(a);
+    const a = await fundadorListo(e, 1000, 'Adelantado Uno');
     const uno = await clienteNuevo(e);
     await viajeCompleto(e, a, (await pedirComo(e, uno)).id, uno.token);
-    const b = await conductorListoVe(e, 1000, 'Recién Llegado');
-    await apuntar(b);
+    // Un segundo participante con 0 carreras, igual de cerca: no gana el reparto.
+    await fundadorListo(e, 1000, 'Recién Llegado');
     const dos = await clienteNuevo(e);
     const v = await pedirComo(e, dos);
     expect(await ofrecidoA(e, v.id)).toEqual([a.rep.id]);
@@ -350,8 +583,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('la tarjeta del inicio sale al cliente nuevo (hasta 2 $) y desaparece después de su carrera', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     const cli = await clienteNuevo(e);
     const ver = () => tarjeta(e, cli.token);
     expect(await ver()).toEqual({ estado: 'viva', montoMax: 200, moneda: 'USD' });
@@ -375,8 +607,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('nunca hay vuelto: un viaje de 1,35 $ queda cubierto en 1,35 $ (lo demás desaparece)', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     const cli = await clienteNuevo(e);
     const v = await pedirComo(e, cli);
     await c.paso(v.id, 'aceptar');
@@ -386,7 +617,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('Conductor Fundador Bronce: 15 días sin cobro una sola vez, aunque lo nombren dos veces', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
+    const c = await fundadorListo(e, 1000);
     await e.m.DB.prepare("UPDATE usuarios SET telefono = '+584145550199' WHERE id = ?")
       .bind(c.rep.id)
       .run();
@@ -418,7 +649,8 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
     });
     expect(r2.diasNuevos).toBe(false);
     const yo = (await c.yo('GET', '/datos/conductor/fundador')).datos.fundador;
-    expect(yo).toMatchObject({ nivel: 'bronce', sinCobroHasta: null, apuntado: false });
+    // Nombrado a mano y además aceptó el programa: sigue participando.
+    expect(yo).toMatchObject({ nivel: 'bronce', sinCobroHasta: null, apuntado: true });
   });
 
   it('en sus días sin cobro, Divoox no le cobra la comisión (ni con el prepago en cero)', async () => {
@@ -437,8 +669,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: El Aguinaldo Divoox, la primera carrera la
 
   it('el perfil que ve el cliente muestra «Conductor Fundador · Inicio» con su chulito', async () => {
     const e = await ciudad();
-    const c = await conductorListoVe(e, 1000);
-    await apuntar(c);
+    const c = await fundadorListo(e, 1000);
     const cli = await clienteNuevo(e);
     await viajeCompleto(e, c, (await pedirComo(e, cli)).id, cli.token);
     const otro = await pedirMotoVe(e, 'efectivo');

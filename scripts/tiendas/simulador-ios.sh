@@ -22,6 +22,9 @@ SIM=$(xcrun simctl list devices booted | grep -m1 -oE '\([0-9A-F-]{36}\)' | tr -
 for app in "${APPS[@]}"; do
   echo "── $app: prebuild de iOS contra $API"
   cd "$RAIZ/apps/$app"
+  # C-IPHONE-SOLO-VIAJES (11 dic 2026): el iPhone de la app de clientes es la variante «viajes» (solo
+  # Moto y Carro); el simulador prueba esa misma. Las otras apps no tienen variante.
+  if [ "$app" = cliente ]; then export EXPO_PUBLIC_DIVOOX_VARIANTE=viajes; else unset EXPO_PUBLIC_DIVOOX_VARIANTE; fi
   EXPO_PUBLIC_API_URL=$API npx expo prebuild -p ios --clean --no-install >/dev/null
   # El prebuild reescribe los comandos «ios»/«android» de package.json: se dejan como estaban.
   git checkout -- package.json
@@ -36,6 +39,8 @@ for app in "${APPS[@]}"; do
   APP=$(ls -d ios/build/Build/Products/Release-iphonesimulator/*.app | head -1)
   rm -rf "${SALIDA:?}/tumbite-$app.app"
   cp -R "$APP" "$SALIDA/tumbite-$app.app"
+  # El paquete de viajes se revisa ya armado: si adentro viaja comida, no se instala.
+  [ "$app" != cliente ] || node "$RAIZ/scripts/tiendas/revisar-paquete-viajes.mjs" "$SALIDA/tumbite-$app.app"
   xcrun simctl install "$SIM" "$SALIDA/tumbite-$app.app"
   echo "── $app: instalada en el simulador ($SIM)"
 done

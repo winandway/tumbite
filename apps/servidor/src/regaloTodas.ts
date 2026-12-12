@@ -18,8 +18,8 @@ import { avisoVenceDeCuenta } from './promoVenceZona';
  * Independientemente si está activa o no… le debe salir una tarjeta regalo». Todos los países.
  *
  * - Toda cuenta REAL de cliente y de conductor recibe 5 USD una sola vez en la vida, sin importar si
- *   está verificada, activa o cuándo se registró. Quedan fuera las de prueba, las de los revisores de
- *   las tiendas, las nuestras (Soporte, @windoce.com, @divoox.com) y las borradas.
+ *   está verificada, activa o cuándo se registró. Quedan fuera las de prueba,
+ *   las nuestras (Soporte, @windoce.com, @divoox.com) y las borradas.
  * - El conductor, en su saldo prepago (`regalo_nuevo`, el mismo índice único de una vez en la vida).
  *   El cliente, en su Saldo Divoox (un lote de regalo de bienvenida). La protección antifraude de hoy
  *   sigue: el cliente lo recibe con su celular CONFIRMADO, uno por número de celular.
@@ -78,12 +78,22 @@ export async function guardarRegaloTodas(
   ]);
 }
 
-/** SQL: la cuenta `u` es real (ni de prueba, ni de revisores, ni nuestra, ni borrada). */
-export const CUENTA_REAL_SQL = `COALESCE(u.es_prueba, 0) = 0
+/**
+ * SQL: a la cuenta `u` le toca el regalo y las promociones (ni de prueba, ni nuestra, ni borrada).
+ * C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026): la cuenta de revisión de las tiendas NO queda fuera por
+ * serlo: recibe y ve lo mismo que cualquier cuenta con sus mismos datos.
+ */
+export const CUENTA_RECIBE_REGALO_SQL = `COALESCE(u.es_prueba, 0) = 0
   AND u.nombre NOT LIKE '%Soporte%'
   AND lower(substr(u.correo, instr(u.correo, '@') + 1)) NOT IN ('windoce.com', 'divoox.com')
   AND u.nombre <> 'Cuenta borrada'
-  AND u.clave_hash <> 'borrada'
+  AND u.clave_hash <> 'borrada'`;
+
+/**
+ * SQL: la cuenta `u` es de una persona real. SOLO para contar (tableros y métricas): además saca las
+ * cuentas de revisión de las tiendas, que no son clientes. Nunca decide lo que una cuenta ve o recibe.
+ */
+export const CUENTA_REAL_SQL = `${CUENTA_RECIBE_REGALO_SQL}
   AND lower(u.correo) NOT IN (SELECT lower(r.correo) FROM revisores r)`;
 
 /** Lo ya regalado por esta regla (conductores y clientes reales), para el presupuesto. */
@@ -107,7 +117,7 @@ type Cuenta = {
 async function leerCuenta(db: D1Database, id: string): Promise<Cuenta | null> {
   return db
     .prepare(
-      `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
+      `SELECT u.id, u.rol, (${CUENTA_RECIBE_REGALO_SQL}) AS real, u.activo, u.telefono, u.telefono_canonico,
               u.telefono_verificado_en AS verificado, COALESCE(r.zona_id, u.zona_id) AS zona_id, u.nombre, u.creado_en
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
@@ -361,7 +371,7 @@ export async function cuentasSinRegalo(
   const { results } = await db
     .prepare(
       `SELECT u.id FROM usuarios u
-        WHERE u.rol IN ('cliente', 'repartidor') AND ${CUENTA_REAL_SQL}
+        WHERE u.rol IN ('cliente', 'repartidor') AND ${CUENTA_RECIBE_REGALO_SQL}
           AND ${SQL_ANTES_DEL_FIN('u.rol', 'u.creado_en')}
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
           AND NOT (CASE WHEN u.rol = 'repartidor' THEN ${cobroComoCliente('u.id')}

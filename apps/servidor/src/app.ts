@@ -60,8 +60,7 @@ import { repararCuentasDePaisUnaVez } from './reparacionPais';
 import { catalogo } from './rutas/catalogo';
 import { dinero } from './rutas/dinero';
 import { pedidos } from './rutas/pedidos';
-import { esRevisor, operacion } from './rutas/operacion';
-import { rutasPractica } from './entregaPractica';
+import { TAREAS_RELOJ, operacion } from './rutas/operacion';
 import { regalos } from './rutas/regalos';
 import { altaEquipo } from './rutas/altaEquipo';
 import { ciudadPiloto } from './rutas/ciudadPiloto';
@@ -116,7 +115,7 @@ import { perfilTienda } from './rutas/perfilTienda';
 import { socios } from './rutas/socios';
 import { catalogoFoto } from './rutas/catalogoFoto';
 import { verificacionConductor } from './rutas/verificacionConductor';
-import { saludVerificacionIa } from './verificacionIa';
+import { detalleVerificacionIa, saludVerificacionIa } from './verificacionIa';
 import { serviciosConectados } from './rutas/serviciosConectados';
 import { tasasReferencia } from './rutas/tasasReferencia';
 import { buscar } from './rutas/buscar';
@@ -127,7 +126,7 @@ import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
-import { relojEnPausa, saludReloj } from './reloj';
+import { relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { versionMinimaApp } from './versionApp';
 import { compuertaInstaladorViejo } from './instaladorViejo';
@@ -214,7 +213,8 @@ import { rutasAvisosWeb, saludAvisosWeb } from './avisosWeb';
 import { saludTasaBcv } from './rutas/tasasReferencia';
 import { smsConfigurado, ultimoErrorSms } from './sms';
 import { saludSmsMasivo } from './smsMasivo';
-import { saludCodigo } from './telefonoVuelta';
+import { saludCodigo, saludCupoCodigos } from './telefonoVuelta';
+import { saludPagoWhatsapp } from './whatsapp';
 import { whatsappAviso } from './rutas/whatsappAviso';
 import { saludWhatsappFalta } from './whatsappFalta';
 import { saludWhatsappEntrante } from './whatsappEntrante';
@@ -561,6 +561,19 @@ app.get('/datos/salud', async (c) => {
   });
   piezas.smsGasto = codigo.smsGasto;
   piezas.whatsapp = codigo.whatsapp;
+  // C-CODIGOS-AVISO: rojo al 80 % del tope de códigos de hoy y si Meta rechaza mensajes por el pago.
+  // El canario avisa al equipo por correo y SMS al cambiar a rojo.
+  const dbCodigos = c.env.DB;
+  if (dbCodigos) {
+    piezas.codigosCupo = await saludCupoCodigos(c.env, dbCodigos).catch((e: unknown) => {
+      console.error('salud: cupo de códigos', e);
+      return 'error' as const;
+    });
+    piezas.whatsappPago = await saludPagoWhatsapp(dbCodigos).catch((e: unknown) => {
+      console.error('salud: pago de whatsapp', e);
+      return 'error' as const;
+    });
+  }
   // C-WHATSAPP-FALTA: el mensaje «te falta» del vigilante (pendiente sin credenciales o sin plantilla
   // aprobada; amarillo desde el 80 % del presupuesto del día). Sin credenciales no lee la base.
   // C-WHATSAPP-ENTRANTE: sin el secreto de la huella, amarillo (solo rige el tope general). No lee la base.
@@ -679,6 +692,16 @@ app.get('/datos/salud', async (c) => {
   else if (c.env.DB)
     piezas.reloj = await saludReloj(c.env, c.env.DB).catch((e: unknown) => {
       console.error('salud: reloj', e);
+      return 'error' as const;
+    });
+  // C-RELOJ-HORARIAS: ninguna tarea de cada hora (o media hora) lleva más de un turno sin correr.
+  if (relojEnPausa(c.req.url)) piezas.relojHorarias = 'pendiente';
+  else if (c.env.DB)
+    piezas.relojHorarias = await saludRelojHorarias(
+      c.env.DB,
+      TAREAS_RELOJ.filter((t): t is typeof t & { cada: 'hora' | 'media_hora' } => Boolean(t.cada)),
+    ).catch((e: unknown) => {
+      console.error('salud: tareas horarias del reloj', e);
       return 'error' as const;
     });
   // C-PRESUPUESTO-VUELTA-PRUEBAS: hoy ninguna vuelta de pruebas se frenó ni se pasó el tope diario.
@@ -851,6 +874,10 @@ app.get('/datos/salud', async (c) => {
         ...(piezas.saldo_clientes !== 'ok' && detalleSaldoClientes
           ? { saldo_clientes: detalleSaldoClientes }
           : {}),
+        // C-SIN-LECTURA-CON-MOTIVO: cuántas fotos de las últimas 24 horas se leyeron y por qué no las demás.
+        ...(detalleVerificacionIa && Object.keys(detalleVerificacionIa.sinLectura24h).length
+          ? { verificacion_ia: detalleVerificacionIa }
+          : {}),
         // C-SEMAFORO-ESPERA-DUENO: qué zonas esperan a su dueño y cuáles están rotas de verdad.
         ...(piezas.panicoZonas !== 'ok' && detallePanicoZonas
           ? { panicoZonas: detallePanicoZonas }
@@ -973,8 +1000,12 @@ const PAGINA_RETIRADA = `<!doctype html><html lang="en"><head><meta charset="utf
  * y el menú de Docs) y el estado 404, para que los buscadores no la guarden.
  */
 export const esRutaDeDocs = (ruta: string) => /^(\/es)?\/docs\/./.test(ruta);
-export const paginaNoExisteDeDocs = (ruta: string) =>
-  `${ruta.startsWith('/es/') ? '/es' : ''}/docs/_404`;
+/**
+ * La portada de Docs del idioma de la dirección: es el cuerpo del 404. La app, al cargar, ve que la
+ * dirección no existe y dibuja «No encontramos esa página» con el buscador (C-DOCS-404). No se
+ * prearma una página aparte: el paquete va justo de peso (C-PAQUETE-TOPE).
+ */
+export const portadaDeDocs = (ruta: string) => `${ruta.startsWith('/es/') ? '/es' : ''}/docs`;
 
 /** A qué raíz cae una ruta de página que no existe como archivo. */
 export function raizDeApp(ruta: string): string {
@@ -1054,13 +1085,11 @@ app.notFound(async (c) => {
   }
   if (!res) res = await c.env.ASSETS.fetch(c.req.raw);
   // C-DOCS-404: una página de Docs que no existe (o la propia página del 404 pedida a mano).
-  if (
-    esPagina &&
-    esRutaDeDocs(c.req.path) &&
-    (res.status === 404 || c.req.path === paginaNoExisteDeDocs(c.req.path))
-  ) {
-    let aviso = await pedir(`${CARPETA_PAGINAS}${paginaNoExisteDeDocs(c.req.path)}`);
-    // Un paquete sin esa página (el de la computadora): la app web dice «no existe» al cargar.
+  if (esPagina && esRutaDeDocs(c.req.path) && res.status === 404) {
+    const portada = portadaDeDocs(c.req.path);
+    let aviso = await pedir(`${CARPETA_PAGINAS}${portada}`);
+    // Un paquete viejo (o el de la computadora) trae las páginas en la raíz; si tampoco, la app web.
+    if (!aviso.ok) aviso = await pedir(portada);
     if (!aviso.ok) aviso = await pedir(raizDeApp(c.req.path));
     const noExiste = new Response(aviso.ok ? aviso.body : 'No encontrado', {
       status: 404,
@@ -1117,8 +1146,6 @@ app.route('/datos', whatsappFaltaRutas);
 app.route('/datos', avisosWhatsappRutas);
 // C-AVISOS-WEB: suscribirse y darse de baja de los avisos en el navegador.
 app.route('/datos/avisos-web', rutasAvisosWeb);
-// C-ENTREGA-PRACTICA: antes que las de verdad; solo atiende los pedidos «prueba-…».
-app.route('/datos', rutasPractica(esRevisor));
 app.route('/datos', gerente);
 app.route('/datos', camila);
 app.route('/datos', camilaFallos);

@@ -8,11 +8,6 @@ import comida from '../../assets/inicio/servicio-comida.png';
 import mercado from '../../assets/inicio-nuevo/mercado.webp';
 import farmacia from '../../assets/inicio-nuevo/farmacia.webp';
 import licores from '../../assets/inicio-nuevo/licores.webp';
-import carro from '../../assets/inicio-nuevo/carro.webp';
-import confort from '../../assets/inicio-nuevo/confort.webp';
-import xl from '../../assets/inicio-nuevo/xl.webp';
-import moto from '../../assets/inicio-nuevo/moto.webp';
-import envios from '../../assets/inicio-nuevo/envios.webp';
 import flex from '../../assets/inicio-nuevo/flex.webp';
 import heroeMoto from '../../assets/inicio-nuevo/heroe-moto.webp';
 // NINGUNA FOTO SE REPITE (9 dic): la pizza sale solo en su cuadrito; la cabecera de Comida lleva la
@@ -31,6 +26,10 @@ import ofertaSinFoto from '../../assets/inicio/relleno-oferta-hamburguesa.webp';
 import fotoPizza from '../../assets/inicio-nuevo/foto-pizza.webp';
 
 import type { ImagenCabecera } from '@tumbite/compartido';
+import { IMG_VIAJE } from '../viajes/recursosViaje';
+
+const { moto, envios } = IMG_VIAJE;
+const carro = IMG_VIAJE.carros.estandar ?? 0;
 
 export const IMG_NUEVO = {
   logoOscuro,
@@ -38,7 +37,7 @@ export const IMG_NUEVO = {
     string,
     number
   >,
-  carros: { estandar: carro, comfort: confort, premium: confort, xl } as Record<string, number>,
+  carros: IMG_VIAJE.carros,
   // Las diez cabeceras de marca: una imagen por cada una (C-CABECERAS-MARCA).
   heroes: {
     'heroe-moto': heroeMoto,

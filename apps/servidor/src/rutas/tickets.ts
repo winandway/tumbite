@@ -353,6 +353,9 @@ export async function camilaTicketsAtrasados(env: Env, db: D1Database) {
       texto: [a.texto, '', en ? 'Reply here:' : 'Responde aquí:', enlacePublico(t.codigo)].join(
         '\n',
       ),
+      // C-CORREO-CUPO: la respuesta de Camila a un ticket sale aunque el día vaya alto.
+      prioridad: 'indispensable',
+      tipo: 'respuesta a ticket',
     });
   });
 }
