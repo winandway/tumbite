@@ -15,6 +15,8 @@ export type FaltaServidor = {
   /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
   regalo?: number;
   moneda?: string;
+  /** C-FOTO-VEHICULO-PARA-EMPEZAR: se le pide, pero no le impide trabajar. */
+  noFrena?: boolean;
 };
 
 /** A dónde lleva el botón. `null` = lo hacemos nosotros (sin botón) o no hay nada que tocar. */
@@ -160,6 +162,20 @@ export function avisoDeFalta(
             ? 'Add it so we can check it and you can start getting trips.'
             : 'Escríbela para que podamos revisarla y empieces a recibir carreras.',
         en ? 'Add the plate' : 'Completar la placa',
+        'vehiculo',
+      );
+    case 'foto_vehiculo':
+      // C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente no entra en el plazo: es la que ve el cliente.
+      return a(
+        en ? `Upload the photo of ${v}` : `Sube la foto de ${v}`,
+        f.noFrena
+          ? en
+            ? 'Your customer sees this photo when you’re on the way. Take it now so they recognize you.'
+            : 'Tu cliente ve esta foto cuando vas en camino. Tómala ahora para que te reconozca.'
+          : en
+            ? `Upload the photo of ${v} to start: it’s the one your customer sees.`
+            : `Sube la foto de ${v} para empezar: es la que ve tu cliente.`,
+        en ? 'Take the photo' : 'Tomar la foto',
         'vehiculo',
       );
     case 'vehiculo_rechazado':

@@ -91,6 +91,8 @@ export const esquemaConfigPais = z.object({
       reversoOpcional: z.array(z.enum(PASOS_REVERSO)).max(PASOS_REVERSO.length).optional(),
       // C-CEDULA-PARA-EMPEZAR: desde cuándo las cuentas nuevas suben su documento para empezar.
       documentoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable().optional(),
+      // C-FOTO-VEHICULO-PARA-EMPEZAR: desde cuándo la foto del frente del vehículo se pide para empezar.
+      fotoVehiculoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable().optional(),
     })
     .optional(),
   /**

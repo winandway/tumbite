@@ -17,5 +17,4 @@ export function redireccionPanelGerente(ruta: string): string | null {
 }
 
 /** ¿Esta dirección (sin el prefijo de idioma) es el panel del Gerente? */
-export const esPanelGerente = (ruta: string) =>
-  /^\/(manager|gerente)(\/password)?$/.test(ruta);
+export const esPanelGerente = (ruta: string) => /^\/(manager|gerente)(\/password)?$/.test(ruta);

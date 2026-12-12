@@ -72,6 +72,8 @@ export async function rehacerElegibilidad(db: D1Database): Promise<boolean> {
       (r.name === 'conductores_elegibles' && !String(r.sql).includes('k.selfie')) ||
       // C-CEDULA-PARA-EMPEZAR (12 dic 2026): y la que no conoce la fecha de corte del documento.
       (r.name === 'conductores_elegibles' && !String(r.sql).includes('documento@')) ||
+      // C-FOTO-VEHICULO-PARA-EMPEZAR (12 dic 2026): y la que no pide la foto del frente del vehículo.
+      (r.name === 'conductores_elegibles' && !String(r.sql).includes('foto_vehiculo@')) ||
       // C-HABILITAR-IGUAL-LETRERO (27 nov 2026): los disparadores sin el plazo también se rehacen.
       (r.name !== 'conductores_elegibles' && !String(r.sql).includes('plazo_papeles')),
   );
@@ -157,6 +159,8 @@ type Regla = 'exento' | 'para_empezar';
 
 /** C-CEDULA-PARA-EMPEZAR: la fila de `politica_requisitos` que lleva la fecha de corte del documento. */
 export const PREFIJO_DOCUMENTO = 'documento@';
+/** C-FOTO-VEHICULO-PARA-EMPEZAR: la fila que lleva la fecha de corte de la foto del vehículo. */
+export const PREFIJO_FOTO_VEHICULO = 'foto_vehiculo@';
 
 /** Las filas que la política de un país deja en `politica_requisitos`. */
 export function reglasDePolitica(pais: string, valorConfig: string | null): [string, Regla][] {
@@ -172,6 +176,9 @@ export function reglasDePolitica(pais: string, valorConfig: string | null): [str
   // cambiar la forma de la tabla.
   if (p.dias > 0 && p.documentoDesde)
     filas.push([`${PREFIJO_DOCUMENTO}${p.documentoDesde}`, 'para_empezar']);
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente del vehículo, con su fecha de corte en el nombre.
+  if (p.dias > 0 && p.fotoVehiculoDesde)
+    filas.push([`${PREFIJO_FOTO_VEHICULO}${p.fotoVehiculoDesde}`, 'para_empezar']);
   return filas;
 }
 
@@ -258,11 +265,19 @@ export async function sembrarCorteDocumento(db: D1Database, ahora = new Date()):
       continue;
     }
     const politica = politicaDesdeConfig(pais, f.valor);
-    if (politica.dias <= 0 || politica.documentoDesde) continue;
+    if (politica.dias <= 0 || (politica.documentoDesde && politica.fotoVehiculoDesde)) continue;
     await db
       .prepare("UPDATE config SET valor = ?, actualizado_en = datetime('now') WHERE clave = ?")
       .bind(
-        JSON.stringify({ ...guardado, plazoPapeles: { ...politica, documentoDesde: corte } }),
+        JSON.stringify({
+          ...guardado,
+          plazoPapeles: {
+            ...politica,
+            documentoDesde: politica.documentoDesde ?? corte,
+            // C-FOTO-VEHICULO-PARA-EMPEZAR: la misma fecha de la publicación, con la misma siembra.
+            fotoVehiculoDesde: politica.fotoVehiculoDesde ?? corte,
+          },
+        }),
         `pais:${pais}`,
       )
       .run();

@@ -152,6 +152,7 @@ const T = {
       telefono: 'Le falta confirmar su celular.',
       sin_vehiculo: 'Le falta registrar su vehículo en Driver.',
       sin_placa: 'Tiene el vehículo registrado, pero le falta la placa.',
+      foto_vehiculo: 'Le falta subir la foto del frente de su vehículo (la que ve el cliente).',
       vehiculo_rechazado: 'Rechazamos su vehículo: le falta corregirlo.',
       vehiculo_sin_enviar: 'Tiene el vehículo registrado; le falta enviarlo a revisión.',
       papeles_sin_enviar: 'Tomó todas las fotos de sus papeles; le falta enviarlas a revisión.',
@@ -326,6 +327,8 @@ const T = {
       telefono: 'They need to confirm their phone.',
       sin_vehiculo: 'They need to add their vehicle in Driver.',
       sin_placa: 'Their vehicle is saved, but the license plate is missing.',
+      foto_vehiculo:
+        'They still need to upload the front photo of their vehicle (the one the customer sees).',
       vehiculo_rechazado: 'We rejected their vehicle: they need to fix it.',
       vehiculo_sin_enviar: 'Their vehicle is saved; they need to send it for review.',
       papeles_sin_enviar: 'They took all their document photos; they need to send them for review.',

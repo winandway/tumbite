@@ -5,7 +5,7 @@ import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
-import { empezarPlazo, graciaDe } from './plazoPapeles';
+import { empezarPlazo, fotoVehiculoDe, graciaDe } from './plazoPapeles';
 import { comisionPrepago, leFaltaSaldo } from './puedeTrabajar';
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
@@ -29,6 +29,7 @@ export type ClaveFalta =
   | 'telefono'
   | 'sin_vehiculo'
   | 'sin_placa'
+  | 'foto_vehiculo'
   | 'vehiculo_rechazado'
   | 'vehiculo_sin_enviar'
   | 'vehiculo_en_revision'
@@ -55,6 +56,8 @@ export type Falta = {
   /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
   regalo?: number;
   moneda?: string;
+  /** C-FOTO-VEHICULO-PARA-EMPEZAR: se le pide con aviso, pero no le impide trabajar (ya trabajaba). */
+  noFrena?: boolean;
 };
 
 const MOTORIZADOS = new Set(['carro', 'moto', 'scooter']);
@@ -72,6 +75,7 @@ const FALTAS_EN_ESPERA: ReadonlySet<ClaveFalta> = new Set<ClaveFalta>([
   'telefono',
   'sin_vehiculo',
   'sin_placa',
+  'foto_vehiculo',
   'vehiculo_rechazado',
   'vehiculo_sin_enviar',
   'vehiculo_en_revision',
@@ -230,6 +234,16 @@ export async function queTeFalta(
       MOTORIZADOS.has(elegido.tipo) &&
       (!elegido.placa || (!perfil.placaNacional && !elegido.placa_estado));
     if (sinPlaca && editable) poner({ clave: 'sin_placa', quien: 'conductor', ...de });
+    // C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente (la que ve el cliente) no entra en el plazo. A
+    // quien ya trabajaba antes del corte no lo frena, pero se le sigue pidiendo (`noFrena`).
+    const foto = await fotoVehiculoDe(db, id, g, elegido);
+    if (foto.falta)
+      poner({
+        clave: 'foto_vehiculo',
+        quien: 'conductor',
+        ...de,
+        ...(foto.frena ? {} : { noFrena: true }),
+      });
     if (elegido.estado === 'rechazado')
       poner({ clave: 'vehiculo_rechazado', quien: 'conductor', motivo: elegido.motivo, ...de });
     else if (elegido.estado === 'suspendido')

@@ -6,6 +6,7 @@ import { aptosDeVarios, avisarSiQuedoActivo, barraActivacion } from './activacio
 import {
   CLAVE_CORTE_DOCUMENTO,
   PREFIJO_DOCUMENTO,
+  PREFIJO_FOTO_VEHICULO,
   rehacerElegibilidad,
   reglasDePolitica,
   sembrarCorteDocumento,
@@ -483,5 +484,135 @@ describe('C-CEDULA-PARA-EMPEZAR: la cédula subida, solo para las cuentas nuevas
       .run();
     expect((await recordarPlazos(env, s.m.DB, async () => 'falta')).avisados).toBe(1);
     expect((await avisos()).at(-1)).not.toContain('documento de identidad');
+  });
+});
+
+/**
+ * C-FOTO-VEHICULO-PARA-EMPEZAR (12 dic 2026, Richard: «son los documentos los que le permiten a una
+ * persona poder trabajar con plazo, no la foto de la moto… no me van a dar un mes por no subir la foto
+ * de la moto si el cliente tiene que ver las fotos de la moto») — Venezuela.
+ */
+describe('C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente del vehículo no entra en el plazo', () => {
+  type S = Awaited<ReturnType<typeof escenario>>;
+  const POLITICA = {
+    dias: 30,
+    paraEmpezar: ['cara'],
+    exentos: ['antecedentes', 'antecedentes_pasajeros'],
+    asistente: true,
+    aprobacionAutomatica: false,
+    sinReverso: ['doc_reverso', 'licencia_reverso'],
+    reversoOpcional: ['licencia_reverso'],
+  };
+  const AHORA = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const corte = async (s: S, fotoVehiculoDesde: string | null) =>
+    expect(
+      (
+        await s.equipo('PUT', '/datos/admin/paises/VE', {
+          plazoPapeles: { ...POLITICA, fotoVehiculoDesde },
+        })
+      ).estado,
+    ).toBe(200);
+  const vehiculo = async (s: S) =>
+    (
+      await s.m.DB.prepare('SELECT vehiculo_activo_id AS id FROM repartidores WHERE usuario_id = ?')
+        .bind(s.rep.id)
+        .first<{ id: string }>()
+    )?.id as string;
+  const ponerFoto = async (s: S) =>
+    s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES ('foto-frente-1', ?, 'foto_frente', 'vehiculos/frente', 'pendiente')",
+    )
+      .bind(await vehiculo(s))
+      .run();
+  const yaTrabajo = async (s: S) =>
+    s.m.DB.prepare(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, conductor_id, vehiculo_id, zona_id, estado_general, creado_en)
+       SELECT 'op-vieja', 'moto', 'viaje_pasajero', (SELECT id FROM usuarios WHERE rol = 'cliente' LIMIT 1), ?1, ?2, ?3, 'terminada', datetime('now', '-2 days')`,
+    )
+      .bind(s.rep.id, await vehiculo(s), CCS.id)
+      .run();
+  const conectar = (s: S) =>
+    s.yo('POST', '/datos/repartidor/conectar', { conectado: true, lat: CCS.lat, lng: CCS.lng });
+  const claves = async (s: S) => (await queTeFalta(s.m.DB, s.rep.id)).faltas.map((f) => f.clave);
+
+  it('de fábrica no hay fecha de corte, y el escenario (sin foto del frente) puede trabajar', async () => {
+    expect(politicaPlazoDeFabrica('VE').fotoVehiculoDesde ?? null).toBeNull();
+    const s = await escenario();
+    expect((await barraActivacion(s.m.DB, s.rep.id)).listo).toBe(true);
+  });
+
+  it('sin la foto del frente y sin haber trabajado: no puede trabajar, el reparto no lo toma, no se conecta y Driver se lo pide', async () => {
+    const s = await escenario();
+    await corte(s, AHORA());
+    const b = await barraActivacion(s.m.DB, s.rep.id);
+    expect(b.listo).toBe(false);
+    expect(faltanDeBarra(b).map((f) => f.clave)).toContain('foto_vehiculo');
+    expect(await s.elReparto()).toEqual([]);
+    expect((await veredictoTrabajo(s.m.DB, s.rep.id)).servicios).toEqual([]);
+    const faltas = (await queTeFalta(s.m.DB, s.rep.id)).faltas;
+    expect(faltas.find((f) => f.clave === 'foto_vehiculo')).toMatchObject({ quien: 'conductor' });
+    expect(faltas.find((f) => f.clave === 'foto_vehiculo')?.noFrena).toBeFalsy();
+    const r = await conectar(s);
+    expect(r.estado).toBe(403);
+    expect(r.datos.campo).toBe('foto_vehiculo');
+    // Le toca a él: el canario de «aprobados que el reparto no toma» no se pone rojo.
+    expect(await aprobadosNoElegibles(s.m.DB)).toEqual([]);
+  });
+
+  it('basta con subirla (sin esperar a que el equipo la apruebe)', async () => {
+    const s = await escenario();
+    await corte(s, AHORA());
+    await ponerFoto(s);
+    expect((await barraActivacion(s.m.DB, s.rep.id)).listo).toBe(true);
+    expect(await s.elReparto()).toContain('moto');
+    expect(await claves(s)).not.toContain('foto_vehiculo');
+    expect((await conectar(s)).datos.campo).not.toBe('foto_vehiculo');
+  });
+
+  it('CERO EN PAUSA: quien ya terminó una carrera antes del corte sigue trabajando, y Driver se la sigue pidiendo', async () => {
+    const s = await escenario();
+    await yaTrabajo(s);
+    await corte(s, AHORA());
+    const b = await barraActivacion(s.m.DB, s.rep.id);
+    expect(b.listo).toBe(true);
+    expect(await s.elReparto()).toContain('moto');
+    expect((await conectar(s)).datos.campo).not.toBe('foto_vehiculo');
+    const falta = (await queTeFalta(s.m.DB, s.rep.id)).faltas.find(
+      (f) => f.clave === 'foto_vehiculo',
+    );
+    expect(falta).toMatchObject({ quien: 'conductor', noFrena: true });
+    expect(b.pasos.find((p) => p.clave === 'foto_vehiculo')).toMatchObject({
+      opcional: true,
+      enPlazo: true,
+    });
+  });
+
+  it('una carrera terminada DESPUÉS del corte no exime (el corte no se puede saltar)', async () => {
+    const s = await escenario();
+    await corte(s, '2020-01-01 00:00:00');
+    await yaTrabajo(s);
+    expect((await barraActivacion(s.m.DB, s.rep.id)).listo).toBe(false);
+    expect(await s.elReparto()).toEqual([]);
+  });
+
+  it('la fecha se siembra con la de la cédula, una sola vez, y la vista vieja se rehace', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare('DELETE FROM config WHERE clave = ?').bind(CLAVE_CORTE_DOCUMENTO).run();
+    await corte(s, null);
+    expect(await sembrarCorteDocumento(s.m.DB, new Date('2020-01-01T00:00:00Z'))).toBe(true);
+    const cfg = await leerConfigPais(s.m.DB, 'VE');
+    expect(cfg.plazoPapeles?.fotoVehiculoDesde).toBe('2020-01-01 00:00:00');
+    expect(reglasDePolitica('VE', JSON.stringify(cfg))).toContainEqual([
+      `${PREFIJO_FOTO_VEHICULO}2020-01-01 00:00:00`,
+      'para_empezar',
+    ]);
+    const vista = await s.m.DB.prepare(
+      "SELECT sql FROM sqlite_master WHERE name = 'conductores_elegibles'",
+    ).first<{ sql: string }>();
+    const vieja = String(vista?.sql).replace(/\s+-- C-FOTO-VEHICULO-PARA-EMPEZAR[\s\S]*$/, '');
+    expect(vieja).not.toContain('foto_vehiculo@');
+    await s.m.DB.batch([s.m.DB.prepare('DROP VIEW conductores_elegibles'), s.m.DB.prepare(vieja)]);
+    expect(await rehacerElegibilidad(s.m.DB)).toBe(true);
+    expect(await s.elReparto()).toEqual([]);
   });
 });

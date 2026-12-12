@@ -162,7 +162,7 @@ import {
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { asegurarCodigoRepartidor, papelesObligatorios } from './superadmin';
 import { kycAprobado } from './kyc';
-import { graciaDe } from '../plazoPapeles';
+import { fotoVehiculoDe, graciaDe } from '../plazoPapeles';
 import { correrRezagados } from '../rezagados';
 import { rellenarDatosDocumento } from '../edadYDocumento';
 import { releerCedula } from './verificacionConductor';
@@ -1902,6 +1902,22 @@ export async function conectarRepartidor(
       'documento',
       403,
     );
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: sin la foto del frente de su vehículo (la que ve el cliente) no se
+  // conecta, salvo quien ya trabajaba antes de la fecha de corte (a ese se le pide con aviso).
+  if (gracia?.activa && gracia.politica.fotoVehiculoDesde) {
+    const va = await db
+      .prepare(
+        'SELECT v.id, v.tipo FROM repartidores d JOIN vehiculos v ON v.id = d.vehiculo_activo_id WHERE d.usuario_id = ?',
+      )
+      .bind(u.id)
+      .first<{ id: string; tipo: string }>();
+    if ((await fotoVehiculoDe(db, u.id, gracia, va)).frena)
+      throw new ErrorDatos(
+        'Sube la foto de tu vehículo para empezar: es la que ve tu cliente.',
+        'foto_vehiculo',
+        403,
+      );
+  }
   // Dentro del plazo nadie «aprueba» al conductor, así que el regalo de arranque de su ciudad (si
   // está encendido y le queda presupuesto) se le da aquí, la primera vez que pasa esta puerta. Una
   // vez en la vida (índice único); sin saldo prepago no recibiría ningún viaje.

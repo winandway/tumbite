@@ -104,7 +104,21 @@ SELECT d.usuario_id AS conductor_id, s.id AS servicio_id, v.id AS vehiculo_id, d
         OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
                         WHERE x.pais = z.pais AND x.regla = 'para_empezar'
                           AND x.requisito LIKE 'documento@%' AND pp.empieza_en >= substr(x.requisito, 11))
-        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL))`,
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL))
+   -- C-FOTO-VEHICULO-PARA-EMPEZAR: dentro del plazo, el vehículo con motor necesita su foto del frente
+   -- SUBIDA (es la que ve el cliente). No frena a quien ya terminó una carrera antes de la fecha de
+   -- corte de su país («foto_vehiculo@fecha»): a esos se les pide con aviso, sin pausarlos.
+   AND (pp.conductor_id IS NULL OR v.tipo NOT IN ('carro', 'moto', 'scooter')
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.regla = 'para_empezar'
+                          AND x.requisito LIKE 'foto_vehiculo@%'
+                          AND NOT EXISTS (SELECT 1 FROM operaciones o
+                                           WHERE o.conductor_id = d.usuario_id
+                                             AND o.creado_en < substr(x.requisito, 15)
+                                             AND o.estado_general = 'terminada'))
+        OR EXISTS (SELECT 1 FROM vehiculo_documentos vd
+                    WHERE vd.vehiculo_id = v.id AND vd.tipo = 'foto_frente'
+                      AND vd.estado IN ('pendiente', 'aprobado')))`,
   `CREATE TRIGGER IF NOT EXISTS viajes_transicion_valida
 BEFORE UPDATE OF estado ON viajes
 WHEN NEW.estado <> OLD.estado

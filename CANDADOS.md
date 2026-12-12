@@ -2,6 +2,17 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-FOTO-VEHICULO-PARA-EMPEZAR — la foto del frente del vehículo no entra en el plazo (12 dic 2026)
+
+- **Regla de Richard (12 dic 2026), con la ficha de un conductor de Ciudad Guayana en verde, moto aprobada y sin foto de la moto:** «son los documentos los que le permiten a una persona poder trabajar con plazo, no la foto de la moto… no me van a dar un mes por no subir la foto de la moto si el cliente tiene que ver las fotos de la moto». País: Venezuela.
+- **Qué hace:** dentro del plazo de papeles, el vehículo con motor (moto, carro, scooter) necesita su foto del frente SUBIDA (`vehiculo_documentos`, tipo `foto_frente`, pendiente o aprobada) para empezar. Sin ella: la vista del reparto no lo toma, conectarse responde 403 (campo `foto_vehiculo`), la luz dice «No puede trabajar todavía · Le falta: subir la foto de su vehículo» y Driver muestra «Sube la foto de tu moto para empezar: es la que ve tu cliente» con su botón. Licencia, seguro y demás papeles siguen con su plazo.
+- **Los que ya trabajaban: cero en pausa** (lectura de Gerencia de «no quiero que se tumbe nada»). Quien terminó alguna carrera ANTES de la fecha de corte no queda frenado: sigue en verde y Driver le pide la foto cada vez (`noFrena`). Las cuentas nuevas y las que nunca han trabajado sí la necesitan.
+- **Dónde vive:** `plazoPapeles.fotoVehiculoDesde` en la configuración del país, sembrada UNA vez al publicar junto con la de la cédula (`sembrarCorteDocumento`). En `politica_requisitos` va como `foto_vehiculo@<fecha>`. La misma condición en TypeScript: `fotoVehiculoDe` (`plazoPapeles.ts`).
+- **La foto de la placa no cambia:** dentro del plazo no frena (se pide para enviar el vehículo a revisión y para aprobarlo).
+- **Prueba:** `apps/servidor/src/caraParaTrabajar.test.ts` (bloque C-FOTO-VEHICULO-PARA-EMPEZAR). Rojo comprobado de dos maneras: sin la condición fallan «sin la foto… no puede trabajar» y «después del corte no exime»; sin la excepción falla «CERO EN PAUSA».
+- **Cómo comprobar en vivo (solo lectura):** `SELECT requisito FROM politica_requisitos WHERE pais = 'VE' AND requisito LIKE 'foto_vehiculo@%'`.
+- **Qué NO tocar:** no exigir la foto APROBADA (basta subida); no quitar la excepción de quien ya trabajaba sin orden de Richard; no extenderlo a bicicleta ni a pie; no poner la fecha en el código.
+
 ## C-CEDULA-PARA-EMPEZAR — las cuentas nuevas de Venezuela suben su cédula para empezar; las de antes no se tocan (12 dic 2026)
 
 - **Decisión de Richard (12 dic 2026):** «de aquí para adelante podemos pedirle la cédula a los nuevos… no quiero que se tumbe nada». Motivo: «tiene que tener un documento de identidad para compararlo con la cara». Vale solo la cédula (no la licencia). País: Venezuela.

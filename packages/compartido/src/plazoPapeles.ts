@@ -42,6 +42,14 @@ export type PoliticaPlazoPapeles = {
    * No va de fábrica: vive en la configuración del país y la pone el equipo (o el arranque, una vez).
    */
   documentoDesde?: string | null;
+  /**
+   * C-FOTO-VEHICULO-PARA-EMPEZAR (12 dic 2026, Richard: «no me van a dar un mes por no subir la foto
+   * de la moto si el cliente tiene que ver las fotos de la moto»). La fecha de corte, con el mismo
+   * formato: desde ese momento, dentro del plazo, el vehículo con motor necesita su foto del frente
+   * SUBIDA para empezar. No frena a quien ya terminó alguna carrera antes de esa fecha (a esos se les
+   * pide con aviso en la app). Sin fecha = no se exige. Vive en la configuración del país.
+   */
+  fotoVehiculoDesde?: string | null;
 };
 
 /** El formato de `documentoDesde`: el de las fechas de la base, para compararlas tal cual. */

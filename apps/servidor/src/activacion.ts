@@ -28,6 +28,8 @@ export type ClavePaso =
   | 'documento'
   | 'identidad'
   | 'vehiculo'
+  /** C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente de su vehículo (la que ve el cliente). */
+  | 'foto_vehiculo'
   | 'vehiculo_aprobado'
   | 'vehiculo_activo'
   | 'servicio'
@@ -114,6 +116,7 @@ const PASO_DE_TABLA: Record<ClaveFalta, ClavePaso> = {
   identidad: 'identidad',
   sin_vehiculo: 'vehiculo',
   sin_placa: 'vehiculo',
+  foto_vehiculo: 'foto_vehiculo',
   // C-BARRA-VEHICULO-COHERENTE: registrado con su placa pero sin enviar = lo que falta es mandarlo a
   // revisión (el paso de la aprobación, que le toca a él), no «registrarlo».
   vehiculo_sin_enviar: 'vehiculo_aprobado',
@@ -139,6 +142,7 @@ export const ORDEN_PASOS: readonly ClavePaso[] = [
   'documento',
   'identidad',
   'vehiculo',
+  'foto_vehiculo',
   'vehiculo_aprobado',
   'vehiculo_activo',
   'servicio',
@@ -158,6 +162,7 @@ const QUIEN_DE_TABLA: Record<ClavePaso, Quien> = {
   documento: 'conductor',
   identidad: 'equipo',
   vehiculo: 'conductor',
+  foto_vehiculo: 'conductor',
   vehiculo_aprobado: 'equipo',
   vehiculo_activo: 'sistema',
   servicio: 'equipo',
@@ -258,7 +263,9 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
       clave,
       estado: f.clave === 'vehiculo_rechazado' ? 'problema' : 'pendiente',
       quien: quienDe(clave, f),
-      opcional: clave === 'pago_movil',
+      // C-FOTO-VEHICULO-PARA-EMPEZAR: a quien ya trabajaba la foto se le pide, pero no lo frena.
+      opcional: clave === 'pago_movil' || Boolean(f.noFrena),
+      ...(f.noFrena ? { enPlazo: true } : {}),
       falta: f.clave,
       ...(f.vehiculoId ? { vehiculoId: f.vehiculoId } : {}),
       ...(f.motivo ? { motivo: f.motivo } : {}),

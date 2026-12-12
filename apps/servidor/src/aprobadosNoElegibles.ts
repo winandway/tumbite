@@ -107,7 +107,12 @@ const LE_TOCA_AL_CONDUCTOR = `EXISTS (
                            SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.estado = 'aprobado'))
                      OR (x.requisito LIKE 'documento@%' AND pp.empieza_en >= substr(x.requisito, 11)
                          AND NOT EXISTS (
-                           SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL)))))`;
+                           SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL))
+                     -- C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente de su vehículo también es suya.
+                     OR (x.requisito LIKE 'foto_vehiculo@%' AND NOT EXISTS (
+                           SELECT 1 FROM vehiculo_documentos vd
+                            WHERE vd.vehiculo_id = d.vehiculo_activo_id AND vd.tipo = 'foto_frente'
+                              AND vd.estado IN ('pendiente', 'aprobado'))))))`;
 
 export async function aprobadosNoElegibles(
   db: D1Database,

@@ -132,6 +132,11 @@ const T = {
     dias: 'Días de plazo (0 = sin plazo)',
     paraEmpezar: 'Se exige para empezar, aunque haya plazo',
     documentoNuevas: 'Las cuentas nuevas suben su documento de identidad para empezar',
+    fotoVehiculo: 'La foto del frente del vehículo se pide para empezar (no entra en el plazo)',
+    fotoVehiculoAyuda: (desde: string | null) =>
+      desde
+        ? `Rige desde el ${desde} (hora universal) para motos, carros y demás vehículos con motor. Basta con subirla. Quien ya había terminado una carrera antes de esa fecha sigue trabajando y la app se la pide.`
+        : 'Apagado: dentro del plazo se puede trabajar sin la foto del frente del vehículo.',
     documentoAyuda: (desde: string | null) =>
       desde
         ? `Rige para las cuentas cuyo plazo empezó desde el ${desde} (hora universal). Basta con subirlo: aprobarlo sigue su curso. Las cuentas anteriores siguen como estaban.`
@@ -270,6 +275,11 @@ const T = {
     dias: 'Grace period days (0 = none)',
     paraEmpezar: 'Required to start, even with a grace period',
     documentoNuevas: 'New accounts upload their ID document to start',
+    fotoVehiculo: 'The vehicle’s front photo is required to start (not part of the grace period)',
+    fotoVehiculoAyuda: (desde: string | null) =>
+      desde
+        ? `Applies from ${desde} (UTC) to motorcycles, cars and other motor vehicles. Uploading it is enough. Anyone who had already completed a trip before that date keeps working and the app asks them for it.`
+        : 'Off: during the grace period drivers can work without the vehicle’s front photo.',
     documentoAyuda: (desde: string | null) =>
       desde
         ? `Applies to accounts whose grace period started on or after ${desde} (UTC). Uploading it is enough: approval follows its usual course. Earlier accounts stay as they were.`
@@ -928,6 +938,25 @@ export function PoliticaPapelesPais({
           </label>
           <p className="suave" data-testid="politica-documento-desde">
             {t.documentoAyuda(p.documentoDesde ?? null)}
+          </p>
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={Boolean(p.fotoVehiculoDesde)}
+              onChange={(e) =>
+                setP({
+                  ...p,
+                  fotoVehiculoDesde: e.target.checked
+                    ? new Date().toISOString().slice(0, 19).replace('T', ' ')
+                    : null,
+                })
+              }
+              data-testid="politica-foto-vehiculo"
+            />{' '}
+            {t.fotoVehiculo}
+          </label>
+          <p className="suave" data-testid="politica-foto-vehiculo-desde">
+            {t.fotoVehiculoAyuda(p.fotoVehiculoDesde ?? null)}
           </p>
         </>
       ) : null}

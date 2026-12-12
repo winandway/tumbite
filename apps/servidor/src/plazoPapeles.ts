@@ -66,6 +66,7 @@ const esquemaGuardado = z
         sinReverso: z.array(z.enum(PASOS_REVERSO)),
         reversoOpcional: z.array(z.enum(PASOS_REVERSO)),
         documentoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable(),
+        fotoVehiculoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable(),
       })
       .partial()
       .optional(),
@@ -448,4 +449,45 @@ export async function recordarPlazos(
     }
   }
   return cuenta;
+}
+
+// ───────────────────────── La foto del vehículo para empezar ─────────────────────────
+
+/** Los vehículos con motor: los que el cliente ve llegar y reconoce por su foto. */
+const CON_MOTOR: ReadonlySet<string> = new Set(['carro', 'moto', 'scooter']);
+
+export type FotoVehiculo = {
+  /** Está en plazo, su país tiene fecha de corte y este vehículo con motor no tiene la foto del frente. */
+  falta: boolean;
+  /** Lo frena: no ha terminado ninguna carrera anterior al corte. Si ya trabajaba, solo se le pide. */
+  frena: boolean;
+};
+
+/**
+ * C-FOTO-VEHICULO-PARA-EMPEZAR: ¿le falta la foto del frente de este vehículo, y lo frena? La misma
+ * condición que la vista del reparto (`conductores_elegibles`). Dos lecturas por clave como mucho.
+ */
+export async function fotoVehiculoDe(
+  db: D1Database,
+  conductorId: string,
+  g: Gracia,
+  vehiculo: { id: string; tipo: string } | null,
+): Promise<FotoVehiculo> {
+  const corte = g.politica.fotoVehiculoDesde ?? null;
+  if (!g.activa || !corte || !vehiculo || !CON_MOTOR.has(vehiculo.tipo))
+    return { falta: false, frena: false };
+  const foto = await db
+    .prepare(
+      "SELECT 1 FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo = 'foto_frente' AND estado IN ('pendiente', 'aprobado')",
+    )
+    .bind(vehiculo.id)
+    .first();
+  if (foto) return { falta: false, frena: false };
+  const yaTrabajaba = await db
+    .prepare(
+      "SELECT 1 FROM operaciones WHERE conductor_id = ? AND creado_en < ? AND estado_general = 'terminada' LIMIT 1",
+    )
+    .bind(conductorId, corte)
+    .first();
+  return { falta: true, frena: !yaTrabajaba };
 }
