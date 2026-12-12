@@ -311,6 +311,8 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
   // C-COMERCIOS-REVISOR (2 dic 2026, Richard por Gerencia): «Comercios» debajo de «Clientes», con lo
   // que el revisor automático le pidió a cada uno y los que necesitan a una persona arriba. Datos fijos
   // de EJEMPLO para comparar el DISEÑO.
+  // C-PENDIENTE-UNA-FUENTE (12 dic 2026, Richard): abre en la pestaña «Por aprobar (2)», con cuánto
+  // espera cada uno; el aprobado sale solo en «Todos».
   test('Comercios', async ({ page }) => {
     await page.route(/\/datos\/admin\/restaurantes\?/, (r) =>
       r.fulfill({ contentType: 'application/json', body: JSON.stringify(COMERCIOS_EJEMPLO) }),
@@ -418,6 +420,8 @@ const COMERCIOS_EJEMPLO = {
       duenoCorreo: 'uno@ejemplo.com',
       duenoNombre: 'Dueña Ejemplo',
       duenoId: 'dueno-ejemplo-1',
+      // C-PENDIENTE-UNA-FUENTE: «Espera desde hace…» sale con la hora real (se tapa: data-dinamico).
+      creadoEn: '2026-12-01 10:00:00',
       revision: {
         resultado: 'persona',
         faltan: [],
@@ -438,6 +442,8 @@ const COMERCIOS_EJEMPLO = {
       duenoCorreo: 'dos@ejemplo.com',
       duenoNombre: 'Dueño Ejemplo',
       duenoId: 'dueno-ejemplo-2',
+      // C-PENDIENTE-UNA-FUENTE: «Espera desde hace…» sale con la hora real (se tapa: data-dinamico).
+      creadoEn: '2026-12-02 10:00:00',
       revision: {
         resultado: 'falta',
         faltan: ['foto', 'horario'],

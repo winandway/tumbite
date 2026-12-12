@@ -34,6 +34,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Solo puedes quitar tu propio número de contacto.',
     'You can only remove your own contact number.',
   ],
+  [
+    'Solo el Gerente de Zona carga el grupo de su zona.',
+    'Only the Zone Manager can add their zone’s group.',
+  ],
+  ['Pega el enlace de invitación del grupo.', 'Paste the group’s invite link.'],
   // C-CIUDADES-MUNICIPIOS
   [
     'El catálogo de ciudades es de toda la empresa: lo cambia alguien con alcance total.',

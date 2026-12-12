@@ -117,6 +117,10 @@ function TextoRevision({ r, idioma }: { r: NonNullable<Fila['revision']>; idioma
   );
 }
 
+/** Horas enteras desde una fecha de la base (UTC, «YYYY-MM-DD HH:MM:SS»). */
+const horasDesde = (fecha: string) =>
+  Math.max(0, Math.floor((Date.now() - Date.parse(`${fecha.replace(' ', 'T')}Z`)) / 3_600_000));
+
 const T = {
   es: {
     titulo: 'Comercios',
@@ -132,6 +136,16 @@ const T = {
     comisionFija: (pct: string) => `${pct} fijo de la zona`,
     abierto: 'Abierto',
     cerrado: 'Cerrado',
+    // C-PENDIENTE-UNA-FUENTE (12 dic 2026, Richard): los que esperan, arriba y con su tiempo.
+    porAprobar: (n: number) => `Por aprobar (${n})`,
+    todos: (n: number) => `Todos (${n})`,
+    nadaPorAprobar: 'No hay comercios esperando aprobación.',
+    espera: (h: number) =>
+      h < 1
+        ? 'Espera desde hace menos de una hora'
+        : h < 48
+          ? `Espera desde hace ${h} ${h === 1 ? 'hora' : 'horas'}`
+          : `Espera desde hace ${Math.floor(h / 24)} días`,
     estados: {
       pendiente: 'En revisión',
       aprobado: 'Aprobado',
@@ -153,6 +167,15 @@ const T = {
     comisionFija: (pct: string) => `${pct} flat rate for the zone`,
     abierto: 'Open',
     cerrado: 'Closed',
+    porAprobar: (n: number) => `To approve (${n})`,
+    todos: (n: number) => `All (${n})`,
+    nadaPorAprobar: 'No businesses are waiting for approval.',
+    espera: (h: number) =>
+      h < 1
+        ? 'Waiting for less than an hour'
+        : h < 48
+          ? `Waiting for ${h} ${h === 1 ? 'hour' : 'hours'}`
+          : `Waiting for ${Math.floor(h / 24)} days`,
     estados: {
       pendiente: 'Under review',
       aprobado: 'Approved',
@@ -170,6 +193,8 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
   const pref = usePreferencias('restaurantes', { cuentas: 'reales' });
   const cuentas = pref.valores.cuentas || 'reales';
   const [vuelta, setVuelta] = useState(0);
+  // Por defecto, «Por aprobar» si hay alguno esperando; si no, todos.
+  const [vista, setVista] = useState<'aprobar' | 'todos' | null>(null);
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -196,6 +221,9 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
   }
 
   if (!lista) return error ? <p className="error-general">{error}</p> : null;
+  const porAprobar = lista.filter((r) => r.estado === 'pendiente');
+  const mirando = vista ?? (porAprobar.length ? 'aprobar' : 'todos');
+  const visibles = mirando === 'aprobar' ? porAprobar : lista;
   return (
     <section>
       <h1>{t.titulo}</h1>
@@ -211,9 +239,32 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
           {error}
         </p>
       )}
+      <div className="super-filtros" role="tablist" aria-label={t.titulo}>
+        {(
+          [
+            ['aprobar', t.porAprobar(porAprobar.length)],
+            ['todos', t.todos(lista.length)],
+          ] as const
+        ).map(([clave, texto]) => (
+          <button
+            key={clave}
+            type="button"
+            role="tab"
+            aria-selected={mirando === clave}
+            className={mirando === clave ? 'activa' : undefined}
+            data-testid={`comercios-${clave}`}
+            onClick={() => setVista(clave)}
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
       {lista.length === 0 && <p>{t.vacio}</p>}
+      {lista.length > 0 && mirando === 'aprobar' && porAprobar.length === 0 ? (
+        <p>{t.nadaPorAprobar}</p>
+      ) : null}
       <ul className="lista">
-        {lista.map((r) => (
+        {visibles.map((r) => (
           <li key={r.id}>
             <div className="lista-texto">
               <strong>
@@ -228,6 +279,11 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 {t.estados[r.estado]}
                 {r.estado === 'aprobado' ? ` · ${r.abierto ? t.abierto : t.cerrado}` : ''}
               </span>
+              {r.estado === 'pendiente' && r.creadoEn ? (
+                <span className="pista" data-testid="comercio-espera" data-dinamico>
+                  {t.espera(horasDesde(r.creadoEn))}
+                </span>
+              ) : null}
               {r.revision ? <TextoRevision r={r.revision} idioma={idioma} /> : null}
             </div>
             {/* C-COMISION-10-13: la comisión la pone el sistema solo; aquí solo se muestra. */}

@@ -5479,6 +5479,57 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'zone-tasks-drivers-group',
+        titulo:
+          'Gerente de Zona y de Operaciones: verificaciones, negocios por aprobar y grupo de WhatsApp',
+        resumen:
+          'Los conductores nuevos de tu zona con la verificación sin terminar, los negocios nuevos que esperan su aprobación y el grupo de WhatsApp que falta te salen como tareas arriba de tu panel, para que se resuelvan en la ciudad.',
+        explicacion: [
+          'Arriba de tu Inicio sale «Tareas de» tu ciudad con lo que la zona necesita. Cada tarea dice desde cuándo está abierta y cuánto tiempo tiene la zona para resolverla antes de que le llegue al equipo central de Divoox.',
+          'Verificaciones por completar: son los conductores que se registraron en tu zona en las últimas dos semanas y a los que les falta su documento o su cara, su vehículo, o una foto que el equipo pidió de nuevo. La tarea es de los Gerentes de Operaciones que tienen el permiso «Puede verificar conductores»; si ninguno lo tiene, es del Gerente de Zona, si él lo tiene.',
+          'Toca «Completar» junto al conductor y toma en persona lo que falta, con la misma pantalla de verificación de siempre. Tú completas: aprobar sigue siendo del equipo de Divoox. Si en 48 horas nadie lo completa, ese conductor le llega al equipo central.',
+          'Negocios por aprobar: cada negocio nuevo de tu zona que se registró en Divoox y espera su aprobación le sale al Gerente de Zona, con lo que le falta (la foto de portada, el horario, el punto en el mapa) y desde cuándo espera. Toca «Llamar» y ayúdalo a completarlo. Aprobarlo es del equipo de Divoox. Si en 24 horas sigue esperando, le llega al equipo central.',
+          'Grupo de WhatsApp de la zona: si tu zona tiene conductores y todavía no tiene su grupo, la tarea es del Gerente de Zona. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com) y toca «Guardar el grupo». Desde ese momento, los conductores y clientes nuevos de tu zona ven «Entrar al grupo». Si en 72 horas no se carga, le llega al equipo central.',
+          'El Gerente de Zona ve en «Reporte de tu zona» lo que tiene su equipo: cuántos conductores esperan y quién lo tiene, sin la lista de nombres.',
+          'Cada gerente ve y toca solo su zona.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-tarea-verificacion-es.webp',
+            alt: 'La tarjeta «Tareas de» la ciudad con los conductores nuevos que tienen la verificación sin completar, lo que le falta a cada uno y su botón «Completar».',
+            pie: 'Cada conductor con lo que le falta y su botón «Completar».',
+          },
+          {
+            src: '/docs/gerente-tarea-comercio-es.webp',
+            alt: 'La tarea de negocios por aprobar en el panel del Gerente de Zona: cada negocio nuevo con lo que le falta, desde cuándo espera y su botón «Llamar».',
+            pie: 'Cada negocio nuevo con lo que le falta y su botón «Llamar».',
+          },
+          {
+            src: '/docs/gerente-tarea-grupo-es.webp',
+            alt: 'La tarea del grupo de WhatsApp en el panel del Gerente de Zona, con la casilla para pegar el enlace del grupo y el botón «Guardar el grupo».',
+            pie: 'El Gerente de Zona pega el enlace del grupo ahí mismo.',
+          },
+          {
+            src: '/docs/gerente-reporte-verificacion-es.webp',
+            alt: 'El reporte de la zona en el panel del Gerente de Zona: cuántos conductores nuevos esperan su verificación y quién de su equipo lo tiene.',
+            pie: 'El Gerente de Zona ve cuántos esperan y quién lo tiene.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo completo la verificación de un conductor de mi zona?',
+          '¿Por qué no veo la tarea de verificaciones?',
+          '¿Qué hago con un negocio nuevo de mi zona?',
+          '¿Dónde pongo el grupo de WhatsApp de mi zona?',
+          '¿Qué pasa si nadie hace la tarea?',
+        ],
+        pasos: [
+          'Abre tu panel: las tareas salen arriba del Inicio.',
+          'En la tarea de verificaciones, toca «Completar» junto al conductor y toma lo que falta.',
+          'En la tarea de negocios, toca «Llamar» y ayuda al negocio a completar lo que le falta.',
+          'En la tarea del grupo, pega el enlace de invitación y toca «Guardar el grupo».',
+        ],
+      },
+      {
         id: 'flex-recipient-location',
         titulo: 'Divoox Flex: la ubicación exacta de cada destinatario',
         resumen:
@@ -12016,6 +12067,57 @@ const en: SeccionDocs[] = [
           'Open your panel: the task shows up at the top of Home.',
           'Check the box to agree to receive your zone’s emergencies.',
           'Tap “Make me the panic contact.”',
+        ],
+      },
+      {
+        id: 'zone-tasks-drivers-group',
+        titulo:
+          'Zone and Operations Managers: verifications, businesses to approve and the WhatsApp group',
+        resumen:
+          'New drivers in your zone with an unfinished verification, new businesses waiting for approval and a missing WhatsApp group show up as tasks at the top of your panel, so they get solved in the city.',
+        explicacion: [
+          '“Tasks” for your city shows up at the top of your Home with what the zone needs. Each task says how long it has been open and how much time the zone has to solve it before it goes to the Divoox central team.',
+          'Verifications to complete: drivers who signed up in your zone in the last two weeks and are missing their ID or face photo, their vehicle, or a photo the team asked for again. The task belongs to the Operations Managers with the “Can verify drivers” permission; if none has it, it belongs to the Zone Manager, if they have it.',
+          'Tap “Complete” next to the driver and take what’s missing in person, with the same verification screen as always. You complete it: approving is still up to the Divoox team. If no one completes it within 48 hours, that driver goes to the central team.',
+          'Businesses to approve: every new business in your zone that signed up with Divoox and is waiting for approval shows up for the Zone Manager, with what it’s missing (the cover photo, the opening hours, the map location) and how long it has been waiting. Tap “Call” and help them finish it. Approving it is up to the Divoox team. If it’s still waiting after 24 hours, it goes to the central team.',
+          'Zone WhatsApp group: if your zone has drivers and no group yet, the task belongs to the Zone Manager. Paste the group’s invite link (it starts with chat.whatsapp.com) and tap “Save the group.” From then on, new drivers and customers in your zone see “Join the group.” If it isn’t added within 72 hours, it goes to the central team.',
+          'The Zone Manager sees what their team has under “Your zone report”: how many drivers are waiting and who has it, without the list of names.',
+          'Each manager only sees and changes their own zone.',
+        ],
+        capturas: [
+          {
+            src: '/docs/gerente-tarea-verificacion-en.webp',
+            alt: 'The “Tasks” card for the city with new drivers whose verification is unfinished, what each one is missing, and their “Complete” button.',
+            pie: 'Each driver with what’s missing and their “Complete” button.',
+          },
+          {
+            src: '/docs/gerente-tarea-comercio-en.webp',
+            alt: 'The businesses-to-approve task in the Zone Manager’s panel: each new business with what it’s missing, how long it has been waiting, and its “Call” button.',
+            pie: 'Each new business with what it’s missing and its “Call” button.',
+          },
+          {
+            src: '/docs/gerente-tarea-grupo-en.webp',
+            alt: 'The WhatsApp group task in the Zone Manager’s panel, with the field to paste the group link and the “Save the group” button.',
+            pie: 'The Zone Manager pastes the group link right there.',
+          },
+          {
+            src: '/docs/gerente-reporte-verificacion-en.webp',
+            alt: 'The zone report in the Zone Manager’s panel: how many new drivers are waiting for their verification and who on their team has it.',
+            pie: 'The Zone Manager sees how many are waiting and who has it.',
+          },
+        ],
+        preguntas: [
+          'How do I complete a driver’s verification in my zone?',
+          'Why don’t I see the verifications task?',
+          'What do I do with a new business in my zone?',
+          'Where do I add my zone’s WhatsApp group?',
+          'What happens if no one does the task?',
+        ],
+        pasos: [
+          'Open your panel: tasks show up at the top of Home.',
+          'In the verifications task, tap “Complete” next to the driver and take what’s missing.',
+          'In the businesses task, tap “Call” and help the business finish what’s missing.',
+          'In the group task, paste the invite link and tap “Save the group.”',
         ],
       },
       {

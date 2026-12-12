@@ -731,7 +731,10 @@ function Dentro({
           arriba={
             <>
               {/* C-AVISOS-ZONA-LOCALES: la tarea de la zona es de los Gerentes de Operaciones. */}
-              <TareasZona idioma={idioma} />
+              <TareasZona
+                idioma={idioma}
+                alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
+              />
               <TarjetaPerfil
                 idioma={idioma}
                 avance={op.perfil}
@@ -763,6 +766,7 @@ function Dentro({
           ir={setVista}
           promo={promo}
           equipo={equipo.vista}
+          alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
         />
       ) : vista === 'equipo' ? (
         <MiEquipo
@@ -857,6 +861,7 @@ function Inicio({
   ir: abrir,
   promo,
   equipo,
+  alVerificar,
 }: {
   t: T;
   idioma: Idioma;
@@ -865,13 +870,14 @@ function Inicio({
   ir: (v: 'pagar' | 'vender' | 'promo' | 'equipo' | 'registrar') => void;
   promo: EstadoPromo | null;
   equipo: VistaEquipo | null;
+  alVerificar?: (id: string) => void;
 }) {
   // C-COBRO-BS-SIN-DOLARES: donde se paga en bolívares manda el fondo en bolívares.
   const sinFondo = yo.fondoBs ? yo.fondoBs.disponible <= 0 : yo.fondo <= 0;
   return (
     <section data-testid="agente-inicio">
       {/* C-AVISOS-ZONA-LOCALES: lo que la zona necesita, arriba de todo. */}
-      <TareasZona idioma={idioma} />
+      <TareasZona idioma={idioma} alVerificar={alVerificar} />
       <TarjetaEnVivo
         idioma={idioma}
         vista={equipo}

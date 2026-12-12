@@ -802,6 +802,21 @@ agentes.post('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), asyn
   return c.json(await tareasDeZona(db, a));
 });
 
+/** C-AVISOS-ZONA-LOCALES: el Gerente de Zona pega el enlace del grupo de WhatsApp de SU zona. */
+agentes.post('/agent/zone-tasks/group', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const { url } = await leerCuerpo(c, z.object({ url: z.string().max(300) }));
+  if (!a.operador && !(await gerenteActivo(db, a)))
+    throw new ErrorDatos('Solo el Gerente de Zona carga el grupo de su zona.', undefined, 403);
+  const { cargarGrupoDesdeTarea, tareasDeZona } = await import('../avisosZona');
+  await cargarGrupoDesdeTarea(db, a, url);
+  await anotarAccion(db, a.id, 'grupo_zona_cargado', a.zona_id, 'tarea', ipDe(c)).catch(
+    () => undefined,
+  );
+  return c.json(await tareasDeZona(db, a));
+});
+
 /** C-AVISOS-ZONA-LOCALES: dejar de ser el contacto (solo quien se puso a sí mismo). */
 agentes.delete('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
@@ -825,8 +840,12 @@ agentes.delete('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), as
  */
 agentes.get('/admin/avisos-zona', async (c) => {
   exigir(c, 'admin');
-  const { avisosParaCentral, PLAZO_LOCAL_HORAS } = await import('../avisosZona');
-  return c.json({ ...(await avisosParaCentral(base(c))), plazoHoras: PLAZO_LOCAL_HORAS });
+  const { avisosParaCentral, PLAZO_LOCAL_HORAS, PLAZO_HORAS } = await import('../avisosZona');
+  return c.json({
+    ...(await avisosParaCentral(base(c))),
+    plazoHoras: PLAZO_LOCAL_HORAS,
+    plazos: PLAZO_HORAS,
+  });
 });
 
 agentes.get('/agent/team/disconnections', async (c) => {

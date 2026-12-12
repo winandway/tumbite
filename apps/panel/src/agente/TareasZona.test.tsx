@@ -71,6 +71,159 @@ describe('C-AVISOS-ZONA-LOCALES · panel del Gerente', () => {
     expect(r.textContent).not.toContain('..');
   });
 
+  it('verificaciones: cada conductor con lo que le falta y su botón «Completar», que abre su verificación', async () => {
+    respuesta = {
+      zona: ZONA,
+      plazoHoras: 24,
+      tareas: [
+        {
+          tipo: 'verificacion_por_completar',
+          horas: 5,
+          plazoHoras: 48,
+          cuantos: 3,
+          conductores: [
+            { id: 'c1', nombre: 'Luis Pérez', que: 'identidad', horas: 5 },
+            { id: 'c2', nombre: 'María Rojas', que: 'foto_pedida', horas: 0 },
+          ],
+        },
+      ],
+      reporte: [],
+      contactoPanico: null,
+      miNumeroFinal: '0011',
+    };
+    const abiertos: string[] = [];
+    render(<TareasZona idioma="es" alVerificar={(id) => abiertos.push(id)} />);
+    const filas = await screen.findAllByTestId('tarea-zona-conductor');
+    expect(filas.map((f) => f.textContent)).toEqual([
+      expect.stringContaining('Falta su documento o su caraEspera desde hace 5 horas'),
+      expect.stringContaining(
+        'El equipo pidió una foto de nuevoEspera desde hace menos de una hora',
+      ),
+    ]);
+    expect(screen.getByText(/Si en 48 horas nadie la resuelve/)).toBeTruthy();
+    expect(screen.getByText('Y 1 más en «En vivo».')).toBeTruthy();
+    await userEvent.click(screen.getAllByTestId('tarea-zona-completar')[1]!);
+    expect(abiertos).toEqual(['c2']);
+  });
+
+  it('grupo de WhatsApp: el Gerente pega el enlace ahí mismo', async () => {
+    respuesta = {
+      zona: ZONA,
+      plazoHoras: 24,
+      tareas: [{ tipo: 'grupo_sin_cargar', horas: 1, plazoHoras: 72 }],
+      reporte: [],
+      contactoPanico: null,
+      miNumeroFinal: '',
+    };
+    render(<TareasZona idioma="en" />);
+    const boton = await screen.findByTestId('tarea-zona-guardar-grupo');
+    expect((boton as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(
+      screen.getByTestId('tarea-zona-grupo'),
+      'https://chat.whatsapp.com/EJEMPLO0000000000000001',
+    );
+    await userEvent.click(boton);
+    expect(envios.at(-1)).toEqual({
+      metodo: 'POST',
+      ruta: '/datos/agent/zone-tasks/group',
+      cuerpo: { url: 'https://chat.whatsapp.com/EJEMPLO0000000000000001' },
+    });
+  });
+
+  it('el reporte de verificaciones dice cuántos y, si nadie de la zona puede, que lo tiene Divoox', async () => {
+    respuesta = {
+      zona: ZONA,
+      plazoHoras: 24,
+      tareas: [],
+      reporte: [
+        { tipo: 'verificacion_por_completar', horas: 3, plazoHoras: 48, aCargo: [], cuantos: 2 },
+      ],
+      contactoPanico: null,
+      miNumeroFinal: '',
+    };
+    render(<TareasZona idioma="es" />);
+    const r = await screen.findByTestId('reporte-zona');
+    expect(r.textContent).toContain('2 conductores nuevos sin completar su verificación');
+    expect(r.textContent).toContain('Lo tiene: el equipo de Divoox');
+  });
+
+  it('C-PENDIENTE-UNA-FUENTE: comercios por aprobar, cada uno con lo que le falta, cuánto espera y «Llamar»', async () => {
+    respuesta = {
+      zona: ZONA,
+      plazoHoras: 24,
+      tareas: [
+        {
+          tipo: 'comercio_por_aprobar',
+          horas: 5,
+          plazoHoras: 24,
+          cuantos: 2,
+          comercios: [
+            {
+              id: 'r1',
+              nombre: 'Pizzería Ejemplo',
+              telefono: '+584145550123',
+              faltan: ['foto', 'horario'],
+              horas: 5,
+            },
+            { id: 'r2', nombre: 'Café Ejemplo', telefono: '', faltan: [], horas: 0 },
+          ],
+        },
+      ],
+      reporte: [],
+      contactoPanico: null,
+      miNumeroFinal: '',
+    };
+    render(<TareasZona idioma="es" />);
+    expect(
+      await screen.findByText(/Negocios nuevos de tu zona esperando su aprobación/),
+    ).toBeTruthy();
+    const filas = screen.getAllByTestId('tarea-zona-comercio');
+    expect(filas[0]?.textContent).toContain('Le falta la foto de portada y el horario');
+    expect(filas[0]?.textContent).toContain('Espera desde hace 5 horas');
+    expect(filas[1]?.textContent).toContain(
+      'Tiene todo: espera que el equipo de Divoox lo apruebe',
+    );
+    // Solo se llama al que tiene teléfono.
+    expect(screen.getAllByTestId('tarea-zona-llamar').map((x) => x.getAttribute('href'))).toEqual([
+      'tel:+584145550123',
+    ]);
+  });
+
+  it('en inglés, la tarea de comercios dice lo que falta en inglés', async () => {
+    respuesta = {
+      zona: { id: 'US-EJ', nombre: 'Sample City' },
+      plazoHoras: 24,
+      tareas: [
+        {
+          tipo: 'comercio_por_aprobar',
+          horas: 2,
+          plazoHoras: 24,
+          cuantos: 1,
+          comercios: [
+            {
+              id: 'r1',
+              nombre: 'Sample Pizza',
+              telefono: '+12485550123',
+              faltan: ['foto'],
+              horas: 2,
+            },
+          ],
+        },
+      ],
+      reporte: [],
+      contactoPanico: null,
+      miNumeroFinal: '',
+    };
+    render(<TareasZona idioma="en" />);
+    expect(
+      await screen.findByText(/New businesses in your zone waiting for approval/),
+    ).toBeTruthy();
+    expect(screen.getByTestId('tarea-zona-comercio').textContent).toContain(
+      'Missing the cover photo',
+    );
+    expect(screen.getByTestId('tarea-zona-llamar').textContent).toBe('Call');
+  });
+
   it('sin nada pendiente no sale nada', async () => {
     respuesta = {
       zona: ZONA,

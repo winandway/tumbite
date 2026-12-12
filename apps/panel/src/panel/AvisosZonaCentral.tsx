@@ -9,9 +9,23 @@ import { pedir } from './api';
  * (nombrar al Gerente). Una sola tarjeta resumida, nunca un aviso por zona. Lo demás lo ve y lo resuelve
  * el equipo de cada zona en su panel.
  */
-type Tipo = 'panico_sin_responsable' | 'panico_copiado' | 'zona_sin_gerente';
+type Tipo =
+  | 'panico_sin_responsable'
+  | 'panico_copiado'
+  | 'zona_sin_gerente'
+  | 'verificacion_por_completar'
+  | 'comercio_por_aprobar'
+  | 'grupo_sin_cargar';
 type Motivo = 'sin_gerente_local' | 'sin_atender' | 'solo_central';
-type Escalado = { zonaId: string; zonaNombre: string; tipo: Tipo; horas: number; motivo: Motivo };
+type Escalado = {
+  zonaId: string;
+  zonaNombre: string;
+  tipo: Tipo;
+  horas: number;
+  motivo: Motivo;
+  /** Verificación y comercios: cuántos pasaron el plazo. */
+  cuantos?: number;
+};
 type Respuesta = { escalados: Escalado[]; enManosLocales: number; plazoHoras: number };
 
 export const TEXTOS_AVISOS_CENTRAL = {
@@ -22,7 +36,18 @@ export const TEXTOS_AVISOS_CENTRAL = {
       panico_sin_responsable: 'sin contacto de pánico',
       panico_copiado: 'contacto de pánico de otra ciudad',
       zona_sin_gerente: 'sin Gerente de Zona',
+      verificacion_por_completar: 'conductores nuevos sin completar su verificación',
+      comercio_por_aprobar: 'negocios nuevos esperando su aprobación',
+      grupo_sin_cargar: 'sin grupo de WhatsApp',
     } satisfies Record<Tipo, string>,
+    cuantos: (tipo: Tipo, n: number) =>
+      tipo === 'comercio_por_aprobar'
+        ? n === 1
+          ? 'un negocio nuevo esperando su aprobación'
+          : `${n} negocios nuevos esperando su aprobación`
+        : n === 1
+          ? 'un conductor nuevo sin completar su verificación'
+          : `${n} conductores nuevos sin completar su verificación`,
     motivo: {
       sin_gerente_local: () => 'no tiene gerente local que lo resuelva',
       sin_atender: (h: number) => `nadie de la zona lo resolvió en ${h} horas`,
@@ -33,6 +58,7 @@ export const TEXTOS_AVISOS_CENTRAL = {
         ? 'Otro aviso lo está resolviendo su equipo local.'
         : `Otros ${n} avisos los están resolviendo sus equipos locales.`,
     ir: 'Ir a Zonas',
+    irComercios: 'Ir a Comercios',
   },
   en: {
     titulo: (n: number) =>
@@ -41,7 +67,18 @@ export const TEXTOS_AVISOS_CENTRAL = {
       panico_sin_responsable: 'no panic contact',
       panico_copiado: 'panic contact from another city',
       zona_sin_gerente: 'no Zone Manager',
+      verificacion_por_completar: 'new drivers with an unfinished verification',
+      comercio_por_aprobar: 'new businesses waiting for approval',
+      grupo_sin_cargar: 'no WhatsApp group',
     } satisfies Record<Tipo, string>,
+    cuantos: (tipo: Tipo, n: number) =>
+      tipo === 'comercio_por_aprobar'
+        ? n === 1
+          ? 'one new business waiting for approval'
+          : `${n} new businesses waiting for approval`
+        : n === 1
+          ? 'one new driver with an unfinished verification'
+          : `${n} new drivers with an unfinished verification`,
     motivo: {
       sin_gerente_local: () => 'no local manager can solve it',
       sin_atender: (h: number) => `no one in the zone solved it in ${h} hours`,
@@ -52,10 +89,11 @@ export const TEXTOS_AVISOS_CENTRAL = {
         ? 'One more alert is being handled by its local team.'
         : `${n} more alerts are being handled by their local teams.`,
     ir: 'Go to Zones',
+    irComercios: 'Go to Merchants',
   },
 };
 
-export function AvisosZonaCentral({ idioma }: { idioma: Idioma }) {
+export function AvisosZonaCentral({ idioma, base = '/panel' }: { idioma: Idioma; base?: string }) {
   const t = enIdioma(TEXTOS_AVISOS_CENTRAL, idioma);
   const [d, setD] = useState<Respuesta | null>(null);
   useEffect(() => {
@@ -79,14 +117,27 @@ export function AvisosZonaCentral({ idioma }: { idioma: Idioma }) {
         {[...porZona].map(([zona, lista]) => (
           <li key={zona}>
             {zona}:{' '}
-            {lista.map((e) => `${t.tipo[e.tipo]} (${t.motivo[e.motivo](e.horas)})`).join('; ')}.
+            {lista
+              .map(
+                (e) =>
+                  `${e.cuantos ? t.cuantos(e.tipo, e.cuantos) : (t.tipo[e.tipo] ?? e.tipo)} (${t.motivo[e.motivo](e.horas)})`,
+              )
+              .join('; ')}
+            .
           </li>
         ))}
       </ul>
       {d.enManosLocales ? <p className="suave">{t.locales(d.enManosLocales)}</p> : null}
-      <a className="enlace" href="/panel/zones">
-        {t.ir}
-      </a>
+      <div className="fila-botones">
+        <a className="enlace" href={`${base}/zones`}>
+          {t.ir}
+        </a>
+        {d.escalados.some((e) => e.tipo === 'comercio_por_aprobar') ? (
+          <a className="enlace" href={`${base}/restaurants`} data-testid="avisos-zona-comercios">
+            {t.irComercios}
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }

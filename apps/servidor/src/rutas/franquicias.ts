@@ -9,6 +9,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { paisDeZona } from '../internacional/paises';
 import { accesoDe, alcanceObjetoSql, filtroAlcance } from '../accesoInterno';
 import { pedidosPorCuentas, usuarioPorCuentas } from '../cuentasPruebaSql';
+import { SQL_TICKET_ABIERTO } from '../pendientesUnicos';
 
 /**
  * Franquicias y superadmin (C-FRANQUICIAS, C-TERRITORIO). Una ciudad puede tener VARIAS franquicias;
@@ -494,7 +495,8 @@ franquicias.get('/admin/resumen', async (c) => {
     .bind(...alT.valores)
     .first<{ n: number }>();
   const abiertos = await db
-    .prepare(`SELECT COUNT(*) AS n FROM tickets t WHERE t.estado = 'abierto'${alT.sql}`)
+    // C-PENDIENTE-UNA-FUENTE: la MISMA cuenta que el número del menú «Tickets».
+    .prepare(`SELECT COUNT(*) AS n FROM tickets t WHERE ${SQL_TICKET_ABIERTO}${alT.sql}`)
     .bind(...alT.valores)
     .first<{ n: number }>();
   return c.json({

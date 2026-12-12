@@ -397,6 +397,11 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       const r = await revisar(metodo, `/agent/${ruta}`, ruta, cuerpo);
       expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(500);
     }
+    // El grupo de la zona lo carga solo el Gerente de Zona: el Gerente de Operaciones recibe 403.
+    const grupo = await revisar('POST', '/agent/zone-tasks/group', 'zone-tasks/group', {
+      url: 'https://chat.whatsapp.com/EJEMPLO0000000000000003',
+    });
+    expect([401, 403], JSON.stringify(grupo.datos)).toContain(grupo.estado);
     const faltan = [...new Set(todas)].filter((r) => !cubiertas.has(r));
     expect(faltan, 'rutas del Gerente sin revisar como Gerente de Operaciones').toEqual([]);
   });

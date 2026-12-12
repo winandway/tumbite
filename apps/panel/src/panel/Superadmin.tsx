@@ -566,7 +566,7 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       {/* C-CAJA-GERENTE: un Gerente con dinero de Divoox en la mano y retiros esperando más de 24 h. */}
       <AlertasCaja idioma={idioma} />
       {/* C-AVISOS-ZONA-LOCALES: solo lo que la zona no pudo resolver, en una tarjeta. */}
-      <AvisosZonaCentral idioma={idioma} />
+      <AvisosZonaCentral idioma={idioma} base={base} />
       {/* C-CARGAR-SALDO-GERENTE: la tarea de dinero del día, a un toque desde el Resumen. */}
       <div className="fila-botones">
         <Enlace a={enlaceCargarSaldo(base)} className="boton">

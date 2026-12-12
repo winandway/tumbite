@@ -157,7 +157,7 @@ describe('C-COMERCIOS-REVISOR', () => {
     });
   });
 
-  it('lo que solo espera al comercio NO suma en el menú; si no responde en 3 días, pasa a una persona', async () => {
+  it('C-PENDIENTE-UNA-FUENTE: lo que espera al comercio SÍ suma en el menú y suena; si no responde en 3 días, pasa a una persona', async () => {
     const { m } = escenario();
     const admin = await m.cuenta('admin');
     const d = await m.cuenta('restaurante');
@@ -171,16 +171,22 @@ describe('C-COMERCIOS-REVISOR', () => {
       }[];
       return menu.find((x) => x.clave === 'restaurants');
     };
-    expect(await cuenta()).toBeUndefined();
+    // Richard (12 dic 2026): «a mí me salga que hay uno, que hay dos…». Entra en verde y suena.
+    expect(await cuenta()).toMatchObject({ cantidad: 1, tono: 'trabajo' });
+    const antes = await m.llamar('GET', '/datos/admin/kyc/marca', undefined, admin.token);
+    expect(antes.datos.eventos.comercio).toBeTruthy();
     await m.DB.prepare(
       "UPDATE revision_comercios SET desde = datetime('now', '-4 days') WHERE restaurante_id = ?",
     )
       .bind(r.datos.restaurante.id)
       .run();
-    expect(await cuenta()).toMatchObject({ cantidad: 1, tono: 'urgente' });
-    // El reloj lo pasa a una persona (y eso hace sonar la alarma del panel).
-    const antes = await m.llamar('GET', '/datos/admin/kyc/marca', undefined, admin.token);
-    expect(antes.datos.eventos.comercio).toBeNull();
+    await m.DB.prepare(
+      "UPDATE restaurantes SET creado_en = datetime('now', '-4 days') WHERE id = ?",
+    )
+      .bind(r.datos.restaurante.id)
+      .run();
+    expect(await cuenta()).toMatchObject({ cantidad: 1, tono: 'urgente', urgentes: 1 });
+    // El reloj lo pasa a una persona (y eso vuelve a hacer sonar la alarma del panel).
     await m.DB.prepare(
       "UPDATE revision_comercios SET revisado_en = datetime('now', '-2 hours')",
     ).run();
@@ -188,7 +194,11 @@ describe('C-COMERCIOS-REVISOR', () => {
     const rev = await m.DB.prepare('SELECT resultado, dudas_json FROM revision_comercios').first();
     expect(rev).toEqual({ resultado: 'persona', dudas_json: '["sin_respuesta"]' });
     const despues = await m.llamar('GET', '/datos/admin/kyc/marca', undefined, admin.token);
-    expect(despues.datos.eventos.comercio).toBeTruthy();
+    // La alarma marca el momento en que pasó a una persona.
+    const paso = await m.DB.prepare('SELECT desde FROM revision_comercios').first<{
+      desde: string;
+    }>();
+    expect(despues.datos.eventos.comercio).toBe(paso?.desde);
     // Y se queda con una persona en la vuelta siguiente (no vuelve a «falta»).
     await m.DB.prepare(
       "UPDATE revision_comercios SET revisado_en = datetime('now', '-2 hours')",
