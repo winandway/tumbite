@@ -2,6 +2,7 @@ import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
 import { venceParaCamila } from '../promoVenceZona';
+import { reabrirSiVuelve } from './cierreCasos';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
 import { turnoDeFormulario } from './formulario';
 import {
@@ -705,6 +706,8 @@ export async function recibirMensaje(
         autor: 'persona',
         texto,
       }),
+      // C-CAMILA-CIERRE-TRAS-EQUIPO: si vuelve a escribir, su caso cerrado tras el equipo se reabre.
+      reabrirSiVuelve(db, persona.id),
       db
         .prepare(
           "UPDATE camila_personas SET mensajes = mensajes + 1, canal_ultimo = ?, actualizado_en = datetime('now') WHERE id = ?",

@@ -238,7 +238,12 @@ import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
 import { PRESUPUESTO_REPARACION_MIAMI, repararCiudadMiami } from '../reparacionCiudadMiami';
-import { PRESUPUESTO_CIERRE_CASOS, cerrarCasosSinNoticias } from '../camila/cierreCasos';
+import {
+  PRESUPUESTO_CIERRE_CASOS,
+  PRESUPUESTO_TRAS_EQUIPO,
+  cerrarCasosSinNoticias,
+  cerrarTrasRespuestaDelEquipo,
+} from '../camila/cierreCasos';
 import {
   abrirPase,
   enviarSms,
@@ -3920,6 +3925,14 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     cada: 'hora',
     escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
     correr: (env, db) => cerrarCasosSinNoticias(env, db),
+  },
+  // C-CAMILA-CIERRE-TRAS-EQUIPO: el caso que el equipo contestó y lleva un día sin noticias se cierra.
+  {
+    nombre: 'cierre_casos_tras_equipo',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_TRAS_EQUIPO,
+    correr: (_env, db) => cerrarTrasRespuestaDelEquipo(db),
   },
   // C-CORREO-CUPO: los correos aplazados por el cupo salen cuando el día va por debajo de la mitad.
   {
