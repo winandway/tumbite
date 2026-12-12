@@ -2,6 +2,16 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-SIN-LECTURA-CON-MOTIVO — la foto que la IA no leyó dice por qué (12 dic 2026, Gerencia) — todos los países
+
+- **Qué pasó:** con la lectura de DeepSeek ya en vivo (12 dic, 01:22 UTC), de once fotos nuevas se leyeron seis y cinco quedaron «sin lectura», con `ia_json` vacío. Nada decía por qué y la salud marcaba `verificacion_ia` «atrasado».
+- **Causa real:** no fue el proveedor, ni el tope, ni el tiempo de espera, ni el peso de la foto. Los conductores sin lectura dieron su permiso con el texto ANTERIOR del aviso de IA (`aviso-2026-12-01`), que es el que todavía muestra la app de Android publicada en Google Play. Por C-AVISO-QUE-SE-VIO, una foto con permiso del texto anterior NO sale hacia el proveedor nuevo: la revisa una persona. Los que se leyeron entraron por la web, que ya muestra el aviso de hoy. El «atrasado» venía de los fallos del proveedor anterior, contados ese mismo día UTC antes de publicar; se limpia solo al cambiar el día.
+- **Lo que se hizo:** cada foto sin lectura guarda su motivo en `verificacion_fotos.ia_motivo` (códigos cortos, sin datos de la persona: `aviso_anterior`, `sin_permiso`, `sin_llave`, `tope_dia`, `intentos`, `tiempo`, `proveedor_<código>`, `red`, `cortada`, `json`, `forma`, `no_se_pide`, `a_mano`, `sin_foto`). El `catch` de la llamada al modelo ya no se traga el motivo: lo devuelve. La salud (`/datos/salud`, `detalles.verificacion_ia`) cuenta las fotos de las últimas 24 horas: leídas y sin lectura por motivo; las de antes del arreglo salen como `sin_dato`. Índice nuevo por fecha para que ese conteo no recorra la tabla.
+- **¿Se vuelven a leer solas?** No con el reloj, y es a propósito: sin el permiso del texto de hoy no pueden salir. Se leen solas (hasta ocho por persona, una vez) cuando el conductor acepta el aviso de hoy, que la app nueva le muestra una vez (`revisarPendientesConIa`). Mientras tanto las revisa el equipo.
+- **Lo que destraba de verdad:** que la versión de Divoox Driver con el aviso del 10 dic llegue a Google Play (hay una revisión en curso; C-PLAY-NO-CANCELAR).
+- **Cómo comprobar:** `npx vitest run src/sinLecturaConMotivo.test.ts` (rojo comprobado: sin guardar el motivo fallan nueve de trece). En vivo: `/datos/salud` → `detalles.verificacion_ia`.
+- **Qué NO tocar:** no «arreglar» esto mandando al proveedor las fotos con permiso del aviso anterior, ni con una relectura masiva por reloj: sería tratar fotos sin el permiso del texto vigente. No vaciar `ia_motivo` salvo al lograr una lectura.
+
 ## C-PUBLICAR-SHA-COMPLETO · la publicación compara con el commit completo de producción (11 dic 2026) — todos los países · flujo «publicar»
 
 - **Qué se rompió:** el sexto tren (bd9412e) pasó su verificación en main y «publicar» no lo subió: «producción (d8b6faf) ya trae lo mismo o algo más nuevo». Producción se quedó en la versión anterior.
