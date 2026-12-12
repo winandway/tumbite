@@ -2,8 +2,10 @@
 // sirve a cualquier zona. Capturas REALES de «El Aguinaldo Divoox» contra un servidor LOCAL propio
 // (nunca el sitio de pruebas ni producción):
 //   aguinaldo-cliente-<es|en>             → la tarjeta del inicio del cliente nuevo
-//   aguinaldo-driver-condiciones-<es|en>  → Divoox Driver: las condiciones antes de apuntarse
-//   aguinaldo-driver-avance-<es|en>       → Divoox Driver: ya apuntado, sus carreras y sus puntos
+//   aguinaldo-driver-condiciones-<es|en>  → Divoox Driver: «Ya participas» con las condiciones abiertas
+//   aguinaldo-driver-avance-<es|en>       → Divoox Driver: «Ya participas», sus carreras y sus puntos
+// Desde el 12 dic 2026 todos participan por defecto (sin apuntarse) y el equipo saca desde el panel
+// al que lo pidió por su Gerente de Zona: la foto del panel lleva un conductor sacado de ejemplo.
 //     → apps/panel/public/docs/ (públicas: la guía de Docs) y docs/capturas/funciones/
 //   aguinaldo-super-panel-<es|en>         → el bloque del panel (Promociones)
 //     → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas: el superadmin no va a Docs)
@@ -80,6 +82,11 @@ const sql = (q) =>
     'x-reloj-secreto': DATOS.relojSecreto,
   });
 
+// La versión de hoy del aviso de la IA (sin ella, Driver vuelve a mostrar el aviso y tapa la tarjeta).
+const VERSION_AVISO_IA = /VERSION_AVISO_IA = '([^']+)'/.exec(
+  readFileSync(join(RAIZ, 'packages', 'compartido', 'src', 'avisoIaVersion.ts'), 'utf8'),
+)?.[1];
+
 const aWebp = (png, webp, ancho, calidad = 82) =>
   execFileSync('cwebp', [
     '-quiet',
@@ -112,6 +119,7 @@ const CIUDAD = {
       ['Carlos Ejemplo', '+584140000101', 14],
       ['María Ejemplo', '+584140000102', 20],
       ['José Ejemplo', '+584140000103', 6],
+      ['Rosa Ejemplo', '+584140000104', 0, 'Lo pidió por su Gerente de Zona'],
     ],
   },
   en: {
@@ -132,28 +140,31 @@ const CIUDAD = {
       ['Alex Example', '+12485550101', 14],
       ['Jamie Example', '+12485550102', 20],
       ['Sam Example', '+12485550103', 6],
+      ['Casey Example', '+12485550104', 0, 'Asked through their Zone Manager'],
     ],
   },
 };
 
 // Lo que ve el conductor en Driver (respuesta fija: sin viajes reales en el servidor local).
-const estadoDriver = (c, apuntado) => ({
+const estadoDriver = (c) => ({
   fundador: {
     zonaId: c.id,
     activa: true,
-    apuntado,
-    apuntadoEn: apuntado ? '2026-12-13 05:00:00' : null,
-    puntos: apuntado ? 1200 : 0,
-    carreras: apuntado ? 12 : 0,
-    hechas: apuntado ? 12 : 0,
-    nivel: apuntado ? 'inicio' : 'ninguno',
+    apuntado: true,
+    sacado: false,
+    apuntadoEn: '2026-12-13 05:00:00',
+    puntos: 1200,
+    carreras: 12,
+    hechas: 12,
+    nivel: 'inicio',
     carrerasMax: 20,
     puntosCarrera: 100,
     montoMax: 200,
     topeDiario: 6,
     diasSinCobro: 15,
     venceEn: '2027-01-12 04:00:00',
-    cuposLibres: 37,
+    premiosTope: 100,
+    premiosLibres: 63,
     sinCobroHasta: null,
   },
 });
@@ -214,9 +225,8 @@ async function cerrarAvisos(p, idioma) {
   }
 }
 
-async function publica(p, nombre, idioma, testId, cerrar = true) {
-  // Las condiciones traen su propio «Ahora no»: ahí no se cierra nada.
-  if (cerrar) await cerrarAvisos(p, idioma);
+async function publica(p, nombre, idioma, testId) {
+  await cerrarAvisos(p, idioma);
   const el = p.getByTestId(testId);
   await el.waitFor({ timeout: 60_000 }).catch(async (e) => {
     await p.screenshot({ path: join(ORIGINALES_PUBLICAS, `fallo-${nombre}-${idioma}.png`) });
@@ -266,6 +276,7 @@ try {
     await sql(`UPDATE zonas SET activa = CASE WHEN id = '${c.id}' THEN 1 ELSE 0 END`);
     await sql('DELETE FROM fundador_zonas');
     await sql('DELETE FROM fundador_conductores');
+    await sql('DELETE FROM fundador_salidas');
     await sql('DELETE FROM intentos_limite').catch(() => null);
     await pedir(
       'PUT',
@@ -281,10 +292,35 @@ try {
       },
       token,
     );
-    // Tres conductores del programa, con nombres y celulares de ejemplo.
-    for (const [nombre, tel, carreras] of c.conductores) {
+    // Conductores aprobados en Moto (participan solos), con nombres y celulares de ejemplo; el último,
+    // sacado por el equipo a pedido de su Gerente de Zona. En esta base local los requisitos del país
+    // que falten se dan por exentos SOLO mientras se aprueban los ejemplos, y se quitan enseguida.
+    await sql('CREATE TABLE IF NOT EXISTS captura_aguinaldo_exentos (requisito TEXT PRIMARY KEY)');
+    await sql(
+      `INSERT OR IGNORE INTO captura_aguinaldo_exentos SELECT sr.requisito FROM servicio_requisitos sr
+        WHERE sr.servicio_id = 'moto' AND sr.obligatorio = 1 AND NOT EXISTS (SELECT 1 FROM politica_requisitos x
+          WHERE x.pais = '${c.pais}' AND x.requisito = sr.requisito AND x.regla = 'exento')`,
+    );
+    await sql(
+      `INSERT OR IGNORE INTO politica_requisitos (pais, requisito, regla)
+       SELECT '${c.pais}', requisito, 'exento' FROM captura_aguinaldo_exentos`,
+    );
+    for (const [nombre, tel, carreras, sacado] of c.conductores) {
       const r = await cuentaConLugar(c, idioma, 'repartidor', nombre);
       await sql(`UPDATE usuarios SET telefono = '${tel}' WHERE id = '${r.usuario.id}'`);
+      await sql(
+        `INSERT OR REPLACE INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por, aprobado_en)
+         VALUES ('${r.usuario.id}', 'moto', 'aprobada', (SELECT id FROM usuarios WHERE rol = 'admin' LIMIT 1), datetime('now'))`,
+      );
+      if (sacado) {
+        await pedir(
+          'POST',
+          `/datos/admin/fundador/conductores/${r.usuario.id}/sacar`,
+          { motivo: sacado },
+          token,
+        );
+        continue;
+      }
       const bronce = carreras >= 20;
       await sql(
         `INSERT INTO fundador_conductores (conductor_id, zona_id, apuntado_en, puntos, carreras, bronce_en, sin_cobro_desde, sin_cobro_hasta)
@@ -293,6 +329,12 @@ try {
                  ${bronce ? "datetime('now', '+15 days')" : 'NULL'})`,
       );
     }
+
+    await sql(
+      `DELETE FROM politica_requisitos WHERE pais = '${c.pais}' AND regla = 'exento'
+          AND requisito IN (SELECT requisito FROM captura_aguinaldo_exentos)`,
+    );
+    await sql('DROP TABLE captura_aguinaldo_exentos');
 
     // ── Panel (escritorio): Promociones → El Aguinaldo Divoox ──
     const ctx = await navegador.newContext({
@@ -367,35 +409,36 @@ try {
     await pedir(
       'POST',
       '/datos/conductor/aviso-ia',
-      { acepto: true, plataforma: 'web', desde: 'aviso' },
+      { acepto: true, plataforma: 'web', desde: 'aviso', aviso: VERSION_AVISO_IA },
       cond.token,
     ).catch(() => null);
-    for (const apuntado of [false, true]) {
+    for (const abiertas of [false, true]) {
       const d = await celular(
         navegador,
         idioma,
         cond,
-        (p) =>
-          p.route('**/datos/conductor/fundador', (x) =>
-            x.fulfill({ json: estadoDriver(c, apuntado) }),
-          ),
-        apuntado ? 812 : 1400,
+        (p) => p.route('**/datos/conductor/fundador', (x) => x.fulfill({ json: estadoDriver(c) })),
+        abiertas ? 1500 : 812,
       );
       await d.p.goto('/driver/');
       await espera(3000);
       await cerrarAvisos(d.p, idioma);
-      if (apuntado) await publica(d.p, 'driver-avance', idioma, 'fundador-tarjeta');
-      else {
-        const quiero = d.p.getByTestId('fundador-quiero');
-        await quiero.waitFor({ timeout: 60_000 }).catch(async (e) => {
-          await d.p.screenshot({ path: join(ORIGINALES_PUBLICAS, `fallo-quiero-${idioma}.png`) });
+      if (abiertas) {
+        const ver = d.p.getByTestId('fundador-ver-condiciones');
+        await ver.waitFor({ timeout: 60_000 }).catch(async (e) => {
+          await d.p.screenshot({ path: join(ORIGINALES_PUBLICAS, `fallo-ver-${idioma}.png`) });
           throw e;
         });
         // La hoja de Inicio tapa el botón al mouse; el toque va directo al botón.
-        await cerrarAvisos(d.p, idioma);
-        await quiero.evaluate((x) => x.click());
-        await publica(d.p, 'driver-condiciones', idioma, 'fundador-condiciones', false);
+        await ver.evaluate((x) => x.click());
+        await d.p.getByTestId('fundador-condiciones').waitFor({ timeout: 30_000 });
       }
+      await publica(
+        d.p,
+        abiertas ? 'driver-condiciones' : 'driver-avance',
+        idioma,
+        'fundador-tarjeta',
+      );
       await d.cel.close();
     }
   }

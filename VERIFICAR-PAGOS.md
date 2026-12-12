@@ -2,12 +2,13 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
-## 🔴 «El Aguinaldo Divoox» (C-PROMO-CONDUCTOR-FUNDADOR, 11 dic 2026; 100 cupos de conductores, 20 carreras cada uno) · Venezuela (Ciudad Guayana) · probado SOLO con pruebas automáticas (viaje completo de Moto por la API) · 🔴 NADA con dinero real · 🔴 falta la calle · APAGADO en toda base hasta que el dueño lo encienda
+## 🔴 «El Aguinaldo Divoox» (C-PROMO-CONDUCTOR-FUNDADOR, 11 dic 2026; desde el 12 dic participan TODOS los conductores aprobados en Moto o Carro por defecto, 100 premios Bronce, 20 carreras cada uno) · Venezuela (Ciudad Guayana) · probado SOLO con pruebas automáticas (viaje completo de Moto por la API) · 🔴 NADA con dinero real · 🔴 falta la calle · APAGADO en toda base hasta que el dueño lo encienda
 
 - Divoox no pone dinero: no hay cobro ni pago de Divoox en este circuito. Lo que cambia es lo que el cliente paga en mano (el total menos lo invitado, nunca menos de cero) y la comisión del conductor (solo sobre lo que paga el cliente; en sus días de Bronce, nada).
 - Probado en pruebas automáticas: lo que se cobra en mano al terminar, que no aparece ningún asiento a favor del cliente ni del conductor, la comisión exacta sobre la parte pagada y que en días sin cobro el prepago no se toca.
 - 🔴 Sin probar: en la vista previa de la rama con la base real, en la calle con un cliente y un conductor de verdad, con Pago Móvil (la cuenta en bolívares de lo que se paga en mano) y en Carro.
 - Comisión cero sobre la parte invitada: FIRME, confirmada por Richard el 11 dic 2026.
+- 12 dic 2026: que todos participen por defecto y la salida por el panel no cambia el dinero (mismos asientos, misma comisión). Probado en pruebas automáticas; 🔴 sin calle.
 - 🔴 Los pasos exactos para probarlo en la vista previa de la rama (Pago Móvil, Carro, sin Fundador cerca) y en la calle están en rojo arriba del candado C-PROMO-CONDUCTOR-FUNDADOR, en `CANDADOS.md`.
 
 ## 🔴 Saldo Divoox por lotes y regalos automáticos: bienvenida por ciudad, carga masiva y fidelidad (C-SALDO-LOTES, C-SALDO-BIENVENIDA, C-SALDO-MASIVO, C-SALDO-FIDELIDAD, 26 nov 2026) · todos los países (encendido donde el país tiene el saldo: Venezuela) · probado SOLO con pruebas automáticas y en pantalla en local · 🔴 NADA con dinero real · bienvenida y fidelidad APAGADAS en toda base

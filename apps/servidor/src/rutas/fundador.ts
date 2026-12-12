@@ -9,14 +9,18 @@ import {
   estadoConductorFundador,
   primeraCarreraDeCliente,
   guardarZonaFundador,
+  incluirConductorFundador,
   nombrarBronce,
+  sacarConductorFundador,
   resumenFundador,
 } from '../fundador';
 
 /**
  * C-PROMO-CONDUCTOR-FUNDADOR — las rutas del programa «El Aguinaldo Divoox».
- * - El conductor ve el programa y se apunta (no existe ruta para salirse).
- * - El equipo ve el panel; solo el DUEÑO enciende o apaga una zona y nombra a un Conductor Fundador
+ * - El conductor ve el programa: participa por defecto (12 dic 2026) y no existe ruta para salirse.
+ *   «apuntarme» queda solo para las apps viejas (no escribe nada).
+ * - El equipo ve el panel y saca a un conductor que lo pidió por su Gerente de Zona (o lo vuelve a
+ *   incluir), con motivo. Solo el DUEÑO enciende o apaga una zona y nombra a un Conductor Fundador
  *   Bronce (con motivo, en la auditoría).
  */
 export const fundador = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -89,6 +93,31 @@ fundador.put('/admin/fundador/zonas/:zona', async (c) => {
   const zona = await base(c).prepare('SELECT 1 FROM zonas WHERE id = ?').bind(zonaId).first();
   if (!zona) throw new ErrorDatos('Esa zona no existe.', 'zona', 404);
   await guardarZonaFundador(base(c), u.id, { zonaId, ...d });
+  return c.json(await resumenFundador(base(c)));
+});
+
+// La salida del programa existe solo por administración (el conductor se lo pide a su Gerente).
+fundador.post('/admin/fundador/conductores/:id/sacar', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ motivo }));
+  exigirMotivo(d.motivo);
+  await sacarConductorFundador(base(c), {
+    conductorId: c.req.param('id'),
+    autorId: u.id,
+    motivo: d.motivo,
+  });
+  return c.json(await resumenFundador(base(c)));
+});
+
+fundador.post('/admin/fundador/conductores/:id/incluir', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ motivo }));
+  exigirMotivo(d.motivo);
+  await incluirConductorFundador(base(c), {
+    conductorId: c.req.param('id'),
+    autorId: u.id,
+    motivo: d.motivo,
+  });
   return c.json(await resumenFundador(base(c)));
 });
 

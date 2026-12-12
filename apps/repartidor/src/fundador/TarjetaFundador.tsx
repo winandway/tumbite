@@ -5,17 +5,17 @@ import { Boton, C, Text } from '@tumbite/movil';
 import { type EstadoFundador, TEXTOS_FUNDADOR, avanceBronce, fechaCorta } from './textos';
 
 /**
- * C-PROMO-CONDUCTOR-FUNDADOR: la tarjeta del programa en Inicio. Sin programa en su ciudad (y sin
- * haber entrado) no se muestra nada. Antes de apuntarse ve TODAS las condiciones y acepta; apuntado,
- * ve su nivel y sus puntos, y no existe botón de salir.
+ * C-PROMO-CONDUCTOR-FUNDADOR: la tarjeta del programa en Inicio. Desde el 12 dic 2026 todos los
+ * conductores aprobados en Moto o Carro de la ciudad participan por defecto: la tarjeta dice «Ya
+ * participas», con su avance, sus puntos y las condiciones a la vista. No hay botón para apuntarse ni
+ * para salirse (quien no quiera se lo dice a su Gerente de Zona). Sin programa vivo y sin título que
+ * mostrar, no se muestra nada.
  */
 export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
   const t = enIdioma(TEXTOS_FUNDADOR, idioma);
   const idiomaCorto = idioma === 'en' ? 'en' : 'es';
   const [estado, setEstado] = useState<EstadoFundador | null>(null);
   const [leyendo, setLeyendo] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
   useEffect(() => {
     let vivo = true;
     api
@@ -29,28 +29,9 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
     };
   }, [api]);
   if (!estado) return null;
-  const enPrograma = estado.apuntado || estado.nivel === 'bronce';
-  if (!enPrograma && !estado.activa) return null;
-
-  const apuntarme = async () => {
-    setError('');
-    setOcupado(true);
-    try {
-      const r = await api.pedir<{ fundador: EstadoFundador | null }>(
-        'POST',
-        '/datos/conductor/fundador/apuntarme',
-        { acepto: true },
-      );
-      setEstado(r.fundador ?? null);
-      setLeyendo(false);
-    } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
-    } finally {
-      setOcupado(false);
-    }
-  };
 
   const bronce = estado.nivel === 'bronce';
+  const participa = estado.apuntado;
   return (
     <View
       testID="fundador-tarjeta"
@@ -64,37 +45,39 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
       }}
     >
       <Text style={{ fontWeight: '800', fontSize: 17, color: C.secundario }}>
-        {enPrograma ? t.nivel[estado.nivel] : t.titulo}
+        {t.nivel[estado.nivel]}
       </Text>
-      {enPrograma ? (
-        <View style={{ gap: 6 }} testID="fundador-apuntado">
-          {estado.apuntado ? <Text style={{ color: '#666B73' }}>{t.apuntado}</Text> : null}
-          <Text style={{ fontWeight: '700', color: C.secundario }} testID="fundador-puntos">
-            {bronce || !estado.apuntado
-              ? t.puntos(estado.puntos)
-              : `${t.avance(estado.carreras, estado.carrerasMax)} · ${t.puntos(estado.puntos)}`}
+      <View style={{ gap: 6 }} testID="fundador-apuntado">
+        {participa ? (
+          <Text style={{ color: C.exito, fontWeight: '700' }} testID="fundador-participas">
+            {t.participas}
           </Text>
-          {!bronce && estado.apuntado ? (
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: '#EDEDED' }}>
-              <View
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  width: `${Math.round(avanceBronce(estado) * 100)}%`,
-                  backgroundColor: C.exito,
-                }}
-              />
-            </View>
-          ) : null}
-          {estado.sinCobroHasta ? (
-            <Text style={{ color: C.exito, fontWeight: '700' }} testID="fundador-sin-cobro">
-              {t.sinCobro(fechaCorta(estado.sinCobroHasta, idiomaCorto))}
-            </Text>
-          ) : null}
-        </View>
-      ) : leyendo ? (
+        ) : null}
+        <Text style={{ fontWeight: '700', color: C.secundario }} testID="fundador-puntos">
+          {bronce || !participa
+            ? t.puntos(estado.puntos)
+            : `${t.avance(estado.carreras, estado.carrerasMax)} · ${t.puntos(estado.puntos)}`}
+        </Text>
+        {!bronce && participa ? (
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: '#EDEDED' }}>
+            <View
+              style={{
+                height: 8,
+                borderRadius: 4,
+                width: `${Math.round(avanceBronce(estado) * 100)}%`,
+                backgroundColor: C.exito,
+              }}
+            />
+          </View>
+        ) : null}
+        {estado.sinCobroHasta ? (
+          <Text style={{ color: C.exito, fontWeight: '700' }} testID="fundador-sin-cobro">
+            {t.sinCobro(fechaCorta(estado.sinCobroHasta, idiomaCorto))}
+          </Text>
+        ) : null}
+      </View>
+      {participa && leyendo ? (
         <View style={{ gap: 8 }} testID="fundador-condiciones">
-          <Text style={{ fontWeight: '700', color: C.secundario }}>{t.condicionesTitulo}</Text>
           {t
             .condiciones({
               monto: formatearMonto(estado.montoMax, 'USD', idioma),
@@ -102,6 +85,7 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
               topeDiario: estado.topeDiario,
               puntos: estado.puntosCarrera,
               dias: estado.diasSinCobro,
+              premios: estado.premiosTope,
               fechaTope: estado.venceEn ? fechaCorta(estado.venceEn, idiomaCorto) : null,
             })
             .map((linea) => (
@@ -109,37 +93,15 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
                 {`•  ${linea}`}
               </Text>
             ))}
-          <Boton
-            texto={t.acepto}
-            exito
-            cargando={ocupado}
-            testID="fundador-acepto"
-            alTocar={() => void apuntarme()}
-          />
-          <Boton texto={t.ahoraNo} secundario alTocar={() => setLeyendo(false)} />
         </View>
-      ) : estado.cuposLibres <= 0 ? (
-        <Text style={{ color: '#666B73' }} testID="fundador-lleno">
-          {t.lleno}
-        </Text>
-      ) : (
-        <>
-          <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.promo}</Text>
-          <Text style={{ color: '#666B73' }}>{t.invitacion(estado.cuposLibres)}</Text>
-          <Boton
-            texto={t.quiero}
-            testID="fundador-quiero"
-            alTocar={() => {
-              setError('');
-              setLeyendo(true);
-            }}
-          />
-        </>
-      )}
-      {error ? (
-        <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
-          {error}
-        </Text>
+      ) : null}
+      {participa ? (
+        <Boton
+          texto={leyendo ? t.ocultarCondiciones : t.verCondiciones}
+          secundario
+          testID="fundador-ver-condiciones"
+          alTocar={() => setLeyendo((v) => !v)}
+        />
       ) : null}
     </View>
   );

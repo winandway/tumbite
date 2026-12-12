@@ -7421,7 +7421,8 @@ CREATE TABLE IF NOT EXISTS fundador_zonas (
   activa INTEGER NOT NULL DEFAULT 0 CHECK (activa IN (0, 1)),
   -- La primera vez que se encendió: desde aquí cuentan los clientes nuevos.
   encendida_en TEXT,
-  -- Cupos de Conductor Fundador apuntados (los nombrados Bronce a mano van aparte, no gastan cupo).
+  -- Techo de premios Bronce: los primeros que completan sus carreras (los nombrados a mano van aparte).
+  -- Desde el 12 dic 2026 participan todos por defecto: ya no es un cupo de entrada.
   tope_conductores INTEGER NOT NULL DEFAULT 100 CHECK (tope_conductores BETWEEN 1 AND 10000),
   -- Carreras invitadas por conductor en total: al completarlas sube a Bronce y deja de recibirlas.
   carreras_max INTEGER NOT NULL DEFAULT 20 CHECK (carreras_max BETWEEN 1 AND 500),
@@ -7468,7 +7469,8 @@ CREATE TABLE IF NOT EXISTS fundador_viajes (
 -- Una sola carrera invitada viva o hecha por cliente (la liberada no cuenta).
 CREATE UNIQUE INDEX IF NOT EXISTS fundador_viajes_una_por_cliente ON fundador_viajes(cliente_id) WHERE estado <> 'liberado';
 CREATE INDEX IF NOT EXISTS fundador_viajes_tomado ON fundador_viajes(tomado_en) WHERE estado <> 'liberado';
--- Los conductores del programa: apuntados por su voluntad (sin salida) o nombrados Bronce por el equipo.
+-- Las fichas del programa: nacen con la primera invitada (participan todos por defecto) o al nombrar
+-- Bronce a mano. `apuntado_en` = desde cuándo tiene ficha. Los sacados van en `fundador_salidas`.
 CREATE TABLE IF NOT EXISTS fundador_conductores (
   conductor_id TEXT PRIMARY KEY,
   zona_id TEXT,
@@ -7491,6 +7493,19 @@ CREATE TABLE IF NOT EXISTS fundador_puntos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS fundador_puntos_conductor ON fundador_puntos(conductor_id);
+-- C-PROMO-CONDUCTOR-FUNDADOR (12 dic 2026, Richard: «que quede abierto como conductores fundadores por
+-- defecto todos»): todos los conductores aprobados en Moto o Carro participan solos. La salida existe
+-- solo por administración: el conductor se lo pide a su Gerente de Zona y el equipo lo saca desde el
+-- panel. Cada fila es un conductor sacado, con quién lo sacó, cuándo y por qué. Sacado, no recibe
+-- invitadas. Volver a incluirlo borra su fila (queda en la auditoría).
+CREATE TABLE IF NOT EXISTS fundador_salidas (
+  conductor_id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  sacado_por TEXT NOT NULL,
+  motivo TEXT NOT NULL DEFAULT '',
+  sacado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fundador_salidas_zona ON fundador_salidas(zona_id);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

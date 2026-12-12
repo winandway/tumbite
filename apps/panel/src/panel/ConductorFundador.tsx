@@ -14,11 +14,12 @@ import { pedir } from './api';
 
 /**
  * C-PROMO-CONDUCTOR-FUNDADOR en el panel (11 dic 2026, Richard por Gerencia) — «El Aguinaldo Divoox»
- * (el nombre vive en `NOMBRE_PROMO_FUNDADOR`). Dentro de Promociones (Configuración). Todo el equipo
- * ve los cupos de conductores (cuántos de 100, cuántos en Bronce), las invitaciones (vivas, usadas y
- * dormidas: solo medición) y cada conductor con sus carreras; solo el DUEÑO enciende o apaga una
- * ciudad, ajusta la fecha tope y nombra a un Conductor Fundador Bronce (con motivo; lo decide el
- * servidor).
+ * (el nombre vive en `NOMBRE_PROMO_FUNDADOR`). Dentro de Promociones (Configuración). Desde el 12 dic
+ * 2026 participan TODOS los conductores aprobados en Moto o Carro de la ciudad, sin apuntarse. Todo el
+ * equipo ve cuántos participan, los premios Bronce entregados (de 100), los sacados, las invitaciones
+ * (vivas, usadas y dormidas: solo medición) y cada conductor con sus carreras, y saca del programa al
+ * que lo pidió por su Gerente de Zona (o lo vuelve a incluir), con motivo. Solo el DUEÑO enciende o
+ * apaga una ciudad, ajusta la fecha tope y nombra a un Conductor Fundador Bronce (lo decide el servidor).
  */
 type ZonaFundador = {
   zonaId: string;
@@ -28,8 +29,10 @@ type ZonaFundador = {
   venceEn: string | null;
   terminadaEn: string | null;
   topeConductores: number;
-  cupos: number;
-  llena: boolean;
+  participantes: number;
+  premiados: number;
+  premiosCompletos: boolean;
+  sacados: number;
   bronce: number;
   carrerasMax: number;
   montoMax: number;
@@ -53,6 +56,10 @@ type ConductorFundador = {
   nivel: 'ninguno' | 'inicio' | 'bronce';
   sinCobroHasta: string | null;
   nombrado: boolean;
+  participa: boolean;
+  sacadoEn: string | null;
+  sacadoMotivo: string | null;
+  sacadoPor: string | null;
 };
 type Datos = { zonas: ZonaFundador[]; conductores: ConductorFundador[]; dueno: boolean };
 type Zona = { id: string; nombre: string };
@@ -61,20 +68,20 @@ const T = {
   es: {
     titulo: NOMBRE_PROMO_FUNDADOR.es as string,
     ayuda:
-      'Divoox no pone dinero: cada Conductor Fundador invita la primera carrera de clientes nuevos, hasta el tope, y como máximo sus 20 carreras. Al completarlas sube a Bronce y recibe su aguinaldo: quince días sin cobro. Los clientes no tienen tope. La promoción termina sola cuando todos los cupos completan sus carreras o en la fecha tope.',
+      'Divoox no pone dinero. Participan todos los conductores aprobados en Moto o Carro de la ciudad, sin apuntarse: cada uno invita la primera carrera de clientes nuevos, hasta el tope, y como máximo sus 20 carreras. Los primeros en completarlas, hasta el número de premios, suben a Bronce y reciben su aguinaldo: quince días sin cobro. Los clientes no tienen tope. La promoción termina sola cuando se entregan todos los premios o en la fecha tope. Quien no quiera participar se lo pide a su Gerente de Zona y aquí se le saca.',
     ciudad: 'Ciudad',
     encendida: 'Encendida',
     apagada: 'Apagada',
     desde: (f: string) => `desde ${f} (UTC)`,
     hasta: (f: string) => `fecha tope ${f} (UTC)`,
     terminada: (f: string) => `Terminada el ${f} (UTC)`,
-    cupo: (n: number, de: number, b: number) =>
-      `${n} de ${de} cupos de Conductor Fundador · ${b} en Bronce`,
-    lleno: 'Cupos completos: nadie más se apunta',
+    cupo: (n: number, p: number, de: number, b: number, s: number) =>
+      `${n} ${n === 1 ? 'conductor participa' : 'conductores participan'} · ${p} de ${de} premios Bronce entregados · ${b} en Bronce en total · ${s} ${s === 1 ? 'sacado' : 'sacados'}`,
+    lleno: 'Premios completos: la promoción terminó',
     carreras: (n: number, m: string, c: number) => `${n} carreras invitadas (${m}) · ${c} en curso`,
     invitaciones: (v: number, d: number) =>
       `${v} invitaciones vivas sin usar · ${d} con tres días o más sin usarse`,
-    topeConductores: 'Cupos de conductores',
+    topeConductores: 'Premios Bronce (los primeros que completan)',
     carrerasMax: 'Carreras invitadas por conductor (total)',
     venceEn: 'Fecha tope (vacía = 30 días o la que ya tiene)',
     montoMax: 'Hasta (centavos de dólar)',
@@ -89,7 +96,7 @@ const T = {
     sinCiudades: 'Todavía no está encendido en ninguna ciudad.',
     nombrarTitulo: 'Nombrar Conductor Fundador Bronce',
     nombrarAyuda:
-      'El premio del Gerente de Zona. Pasa directo a Bronce, con su perfil nuevo y su aguinaldo: quince días sin cobro desde hoy (una sola vez en su vida). No gasta cupo ni lo apunta a invitar carreras: eso lo decide él en su app.',
+      'El premio del Gerente de Zona. Pasa directo a Bronce, con su perfil nuevo y su aguinaldo: quince días sin cobro desde hoy (una sola vez en su vida). No gasta ninguno de los premios Bronce de la ciudad.',
     telefono: 'Celular del conductor',
     nombrar: 'Nombrar Bronce',
     nombrado: (n: string, f: string | null) =>
@@ -98,37 +105,51 @@ const T = {
         : `${n} ya es Conductor Fundador Bronce.`,
     yaTuvo: 'Ya había tenido sus días sin cobro: no se le dan otra vez.',
     conductoresTitulo: 'Conductores del programa',
-    nadie: 'Todavía no hay conductores en el programa.',
+    nadie: 'Todavía no hay conductores aprobados en Moto o Carro en las ciudades del programa.',
+    salidaTitulo: 'Sacar a un conductor del programa',
+    salidaAyuda:
+      'El conductor no tiene botón para salirse. Si no quiere participar, se lo dice a su Gerente de Zona y aquí lo sacas: deja de recibir carreras invitadas y conserva lo que ya ganó. Escribe el motivo y toca «Sacar» en su fila. Queda tu nombre y la hora.',
+    motivoSalida: 'Motivo (para sacar o volver a incluir)',
+    sacar: 'Sacar',
+    incluir: 'Volver a incluir',
+    sacado: (f: string, por: string | null, m: string | null) =>
+      `Sacado el ${f} (UTC)${por ? ` por ${por}` : ''}${m ? `: ${m}` : ''}`,
+    sacadoOk: (n: string) => `${n} ya no participa. Quedó en la auditoría con tu nombre.`,
+    incluidoOk: (n: string) => `${n} participa otra vez. Quedó en la auditoría con tu nombre.`,
     colNombre: 'Conductor',
     colNivel: 'Nivel',
     colPuntos: 'Puntos',
     colCarreras: 'Carreras',
     deMax: (n: number, m: number) => `${n} de ${m}`,
     colSinCobro: 'Sin cobro hasta',
-    colApuntado: 'Invita carreras',
+    colApuntado: 'Participa',
     si: 'Sí',
     no: 'No',
-    niveles: { ninguno: 'Apuntado', inicio: 'Fundador · Inicio', bronce: 'Fundador Bronce' },
+    niveles: {
+      ninguno: 'Sin carreras aún',
+      inicio: 'Fundador · Inicio',
+      bronce: 'Fundador Bronce',
+    },
     guardado: 'Guardado. Quedó en la auditoría con tu nombre.',
     cargando: 'Cargando…',
   },
   en: {
     titulo: NOMBRE_PROMO_FUNDADOR.en as string,
     ayuda:
-      'Divoox puts in no money: each Founding Driver treats new customers to their first ride, up to the cap, and at most their 20 rides. When they finish, they move up to Bronze and get their aguinaldo: fifteen days with no fees. Customers have no cap. The promotion ends on its own when every spot completes its rides or on the end date.',
+      'Divoox puts in no money. Every approved Moto or Car driver in the city takes part without signing up: each one treats new customers to their first ride, up to the cap, and at most their 20 rides. The first to complete them, up to the number of awards, move up to Bronze and get their aguinaldo: fifteen days with no fees. Customers have no cap. The promotion ends on its own once every award is given or on the end date. Drivers who don’t want to take part ask their Zone Manager and you take them out here.',
     ciudad: 'City',
     encendida: 'On',
     apagada: 'Off',
     desde: (f: string) => `since ${f} (UTC)`,
     hasta: (f: string) => `end date ${f} (UTC)`,
     terminada: (f: string) => `Ended on ${f} (UTC)`,
-    cupo: (n: number, de: number, b: number) =>
-      `${n} of ${de} Founding Driver spots · ${b} at Bronze`,
-    lleno: 'All spots taken: no one else can join',
+    cupo: (n: number, p: number, de: number, b: number, s: number) =>
+      `${n} ${n === 1 ? 'driver takes' : 'drivers take'} part · ${p} of ${de} Bronze awards given · ${b} at Bronze in total · ${s} taken out`,
+    lleno: 'All awards given: the promotion ended',
     carreras: (n: number, m: string, c: number) => `${n} rides treated (${m}) · ${c} in progress`,
     invitaciones: (v: number, d: number) =>
       `${v} unused invitations · ${d} unused for three days or more`,
-    topeConductores: 'Driver spots',
+    topeConductores: 'Bronze awards (the first to complete)',
     carrerasMax: 'Treated rides per driver (total)',
     venceEn: 'End date (empty = 30 days or the current one)',
     montoMax: 'Up to (US cents)',
@@ -142,7 +163,7 @@ const T = {
     sinCiudades: 'It isn’t on in any city yet.',
     nombrarTitulo: 'Name a Founding Driver Bronze',
     nombrarAyuda:
-      'The Zone Manager’s award. They go straight to Bronze, with their new profile and their aguinaldo: fifteen days with no fees starting today (once in a lifetime). It doesn’t use a spot or sign them up to treat rides: they choose that in their app.',
+      'The Zone Manager’s award. They go straight to Bronze, with their new profile and their aguinaldo: fifteen days with no fees starting today (once in a lifetime). It doesn’t use any of the city’s Bronze awards.',
     telefono: 'Driver’s phone number',
     nombrar: 'Name Bronze',
     nombrado: (n: string, f: string | null) =>
@@ -151,17 +172,27 @@ const T = {
         : `${n} is now a Founding Driver Bronze.`,
     yaTuvo: 'They already had their fee-free days: they don’t get them again.',
     conductoresTitulo: 'Drivers in the program',
-    nadie: 'No drivers in the program yet.',
+    nadie: 'There are no approved Moto or Car drivers in the program’s cities yet.',
+    salidaTitulo: 'Take a driver out of the program',
+    salidaAyuda:
+      'Drivers have no button to leave. If one doesn’t want to take part, they tell their Zone Manager and you take them out here: they stop getting treated rides and keep what they already earned. Write the reason and tap “Take out” on their row. Your name and the time are recorded.',
+    motivoSalida: 'Reason (to take out or add back)',
+    sacar: 'Take out',
+    incluir: 'Add back',
+    sacado: (f: string, por: string | null, m: string | null) =>
+      `Taken out on ${f} (UTC)${por ? ` by ${por}` : ''}${m ? `: ${m}` : ''}`,
+    sacadoOk: (n: string) => `${n} no longer takes part. It’s in the audit log with your name.`,
+    incluidoOk: (n: string) => `${n} takes part again. It’s in the audit log with your name.`,
     colNombre: 'Driver',
     colNivel: 'Level',
     colPuntos: 'Points',
     colCarreras: 'Rides',
     deMax: (n: number, m: number) => `${n} of ${m}`,
     colSinCobro: 'No fees until',
-    colApuntado: 'Treats rides',
+    colApuntado: 'Takes part',
     si: 'Yes',
     no: 'No',
-    niveles: { ninguno: 'Joined', inicio: 'Founding · Starter', bronce: 'Founding Bronze' },
+    niveles: { ninguno: 'No rides yet', inicio: 'Founding · Starter', bronce: 'Founding Bronze' },
     guardado: 'Saved. It’s in the audit log with your name.',
     cargando: 'Loading…',
   },
@@ -178,6 +209,7 @@ type Form = {
   motivo: string;
   telefono: string;
   motivoBronce: string;
+  motivoSalida: string;
 };
 const ZONA_INICIAL = 'VE-BOL-GUAYANA';
 
@@ -187,6 +219,8 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
   const [zonas, setZonas] = useState<Zona[]>([]);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [errorSalida, setErrorSalida] = useState('');
+  const [okSalida, setOkSalida] = useState('');
   const b = useBorrador<Form>({
     formulario: 'promo-conductor-fundador',
     cuenta: 'superadmin',
@@ -201,6 +235,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
       motivo: '',
       telefono: '',
       motivoBronce: '',
+      motivoSalida: '',
     },
     almacen: almacenNavegador,
   });
@@ -275,6 +310,23 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
     }
   }
 
+  async function cambiarSalida(c: ConductorFundador, accion: 'sacar' | 'incluir') {
+    setErrorSalida('');
+    setOkSalida('');
+    try {
+      const d = await pedir<Omit<Datos, 'dueno'>>(
+        'POST',
+        `/datos/admin/fundador/conductores/${encodeURIComponent(c.conductorId)}/${accion}`,
+        { motivo: v.motivoSalida.trim() },
+      );
+      setDatos((x) => (x ? { ...x, zonas: d.zonas, conductores: d.conductores } : x));
+      b.cambiar('motivoSalida', '');
+      setOkSalida(accion === 'sacar' ? t.sacadoOk(c.nombre) : t.incluidoOk(c.nombre));
+    } catch (x) {
+      setErrorSalida(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
   return (
     <div className="flex-tarjeta" data-testid="conductor-fundador">
       <h4>
@@ -314,9 +366,9 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                   )}
                   <br />
                   <span data-testid="fundador-cupo">
-                    {t.cupo(z.cupos, z.topeConductores, z.bronce)}
+                    {t.cupo(z.participantes, z.premiados, z.topeConductores, z.bronce, z.sacados)}
                   </span>
-                  {z.llena ? <strong> · {t.lleno}</strong> : null}
+                  {z.premiosCompletos ? <strong> · {t.lleno}</strong> : null}
                   <br />
                   {t.carreras(z.usadas, dinero(z.invitado), z.enCurso)}
                   <br />
@@ -485,6 +537,30 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
 
           <h4>{t.conductoresTitulo}</h4>
           {datos.conductores.length ? (
+            <>
+              <h5>{t.salidaTitulo}</h5>
+              <p className="pista">{t.salidaAyuda}</p>
+              <label className="campo">
+                {t.motivoSalida}
+                <input
+                  value={v.motivoSalida}
+                  onChange={(e) => b.cambiar('motivoSalida', e.target.value)}
+                  data-testid="fundador-motivo-salida"
+                />
+              </label>
+              {errorSalida ? (
+                <p className="error-general" role="alert">
+                  {errorSalida}
+                </p>
+              ) : null}
+              {okSalida ? (
+                <p className="texto-exito" role="status">
+                  {okSalida}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+          {datos.conductores.length ? (
             <div className="tabla-ancha">
               <table className="tabla" data-testid="fundador-conductores">
                 <thead>
@@ -493,8 +569,8 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                     <th>{t.colNivel}</th>
                     <th>{t.colPuntos}</th>
                     <th>{t.colCarreras}</th>
-                    <th>{t.colApuntado}</th>
                     <th>{t.colSinCobro}</th>
+                    <th>{t.colApuntado}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -506,13 +582,33 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
                       </td>
                       <td>{t.niveles[c.nivel]}</td>
                       <td>{c.puntos.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE')}</td>
-                      <td>
-                        {c.nombrado && !c.apuntadoEn
-                          ? '—'
-                          : t.deMax(c.hechas, actual?.carrerasMax ?? 20)}
-                      </td>
-                      <td>{c.apuntadoEn ? t.si : t.no}</td>
+                      <td>{t.deMax(c.hechas, actual?.carrerasMax ?? 20)}</td>
                       <td>{c.sinCobroHasta ?? '—'}</td>
+                      <td style={{ minWidth: 190 }}>
+                        <div data-testid={`fundador-participa-${c.conductorId}`}>
+                          {c.sacadoEn ? (
+                            <>
+                              {t.no}
+                              <div className="pista" style={{ whiteSpace: 'normal' }}>
+                                {t.sacado(c.sacadoEn, c.sacadoPor, c.sacadoMotivo)}
+                              </div>
+                            </>
+                          ) : c.participa ? (
+                            t.si
+                          ) : (
+                            t.no
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="boton secundario"
+                          style={{ marginTop: 6 }}
+                          onClick={() => void cambiarSalida(c, c.sacadoEn ? 'incluir' : 'sacar')}
+                          data-testid={`fundador-${c.sacadoEn ? 'incluir' : 'sacar'}-${c.conductorId}`}
+                        >
+                          {c.sacadoEn ? t.incluir : t.sacar}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

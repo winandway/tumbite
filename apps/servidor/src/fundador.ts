@@ -12,17 +12,22 @@ import { ErrorDatos } from './validar';
  * nuevo la INVITA un Conductor Fundador (hasta `monto_max`, 2 US$). El cliente paga en mano solo lo
  * que pase; lo que sobra desaparece (no es saldo, no hay vuelto). Sin comisión sobre la parte invitada.
  *
- * - El tope es de CONDUCTORES: `tope_conductores` (100) cupos que se apuntan por su voluntad (sin
- *   salida). Los nombrados Bronce a mano van aparte (no gastan cupo).
+ * - PARTICIPAN TODOS POR DEFECTO (12 dic 2026, Richard: «que quede abierto como conductores fundadores
+ *   por defecto todos»): todo conductor de la zona con la cuenta activa y aprobado en Moto o Carro,
+ *   también los que se aprueben después, sin apuntarse. El conductor no tiene botón para salirse: si no
+ *   quiere, se lo dice a su Gerente de Zona y el equipo lo saca desde el panel (`fundador_salidas`, con
+ *   quién y cuándo). Un conductor sacado no recibe invitadas.
+ * - `tope_conductores` (100) es el techo de PREMIOS Bronce: los primeros 100 que completan sus 20. Los
+ *   nombrados Bronce a mano van aparte (no gastan premio).
  * - Los clientes NO tienen tope: todo cliente nuevo de la zona tiene su invitación mientras la
  *   promoción viva (una por cuenta y por celular).
- * - Cada apuntado recibe como máximo `carreras_max` (20) invitadas en total y `tope_diario` (6) al
+ * - Cada participante recibe como máximo `carreras_max` (20) invitadas en total y `tope_diario` (6) al
  *   día. Al completar las 20 (comprobadas como reales) sube a Bronce: 15 días sin cobro (una sola vez,
  *   su aguinaldo) y deja de recibirlas.
  * - La invitada solo se sirve si hay un Conductor Fundador con cupo libre y cerca; si no, el cliente
  *   ve que su invitación lo espera (no la pierde) y viaja normal o la pide más tarde.
- * - Reparto: entre los apuntados cercanos, primero al que le faltan menos para las 20.
- * - Fin automático: cuando todos los cupos completan sus 20, o en la fecha tope (`vence_en`, 30 días
+ * - Reparto: entre los participantes cercanos, primero al que le faltan menos para las 20.
+ * - Fin automático: cuando se entregan los 100 premios Bronce, o en la fecha tope (`vence_en`, 30 días
  *   desde el encendido, ajustable). Las invitaciones sin usar desaparecen («Promoción terminada»).
  *   Los 15 días ya dados corren completos.
  * - Las ofertas llegan sin marca. Los puntos de aquí (100 por carrera) no son dinero.
@@ -36,6 +41,22 @@ const GRADOS_POR_KM = 1 / 111;
 const MINUTOS_UBICACION = 15;
 /** Una invitación sin usar se cuenta como «dormida» desde estos días (solo medición). */
 const DIAS_DORMIDA = 3;
+
+/**
+ * SQL: ¿el conductor `col` participa en la zona `zona`? Por defecto todos: de esa zona, con la cuenta
+ * activa, aprobado en Moto o Carro y sin haber sido sacado por el equipo. Los que se aprueben después
+ * entran solos (no hay que apuntar a nadie).
+ */
+/** SQL: premios Bronce ganados en la zona `zona` completando las carreras (los nombrados a mano no cuentan). */
+const SQL_PREMIADOS = (zona: string) => `(SELECT COUNT(*) FROM fundador_conductores cc
+  WHERE cc.zona_id = ${zona} AND cc.bronce_en IS NOT NULL AND cc.nombrado_por IS NULL)`;
+
+export const SQL_PARTICIPA = (col: string, zona: string) => `(
+  EXISTS (SELECT 1 FROM repartidores pr JOIN usuarios pu ON pu.id = pr.usuario_id
+           WHERE pr.usuario_id = ${col} AND pr.zona_id = ${zona} AND pu.activo = 1)
+  AND EXISTS (SELECT 1 FROM habilitaciones ph WHERE ph.conductor_id = ${col}
+               AND ph.servicio_id IN ('moto', 'carro') AND ph.estado = 'aprobada')
+  AND NOT EXISTS (SELECT 1 FROM fundador_salidas ps WHERE ps.conductor_id = ${col}))`;
 
 export type ZonaFundador = {
   zona_id: string;
@@ -121,7 +142,7 @@ const SQL_HECHAS = (col: string, desde?: string) =>
        ${desde ? `AND v.tomado_en >= ${desde}` : ''})`;
 
 /**
- * De estos conductores, los que pueden recibir una carrera invitada de esta zona ahora: apuntados,
+ * De estos conductores, los que pueden recibir una carrera invitada de esta zona ahora: participan,
  * por debajo de su total (20) y de su tope del día (6). Devuelve cuántas lleva cada uno (para que el
  * reparto prefiera al que le faltan menos). Una sola consulta.
  */
@@ -135,15 +156,15 @@ export async function conductoresParaInvitada(
   const z = await zonaFundador(db, zonaId);
   if (!viva(z, ahora)) return new Map();
   const desde = inicioDelDiaLocal(z.zona_horaria, ahora);
-  const marcas = ids.map(() => '?').join(',');
+  const marcas = ids.map((_, i) => `?${i + 3}`).join(',');
   const { results } = await db
     .prepare(
-      `SELECT c.conductor_id, ${SQL_HECHAS('c.conductor_id')} AS hechas,
-              ${SQL_HECHAS('c.conductor_id', '?')} AS hoy
-         FROM fundador_conductores c
-        WHERE c.apuntado_en IS NOT NULL AND c.conductor_id IN (${marcas})`,
+      `SELECT r.usuario_id AS conductor_id, ${SQL_HECHAS('r.usuario_id')} AS hechas,
+              ${SQL_HECHAS('r.usuario_id', '?1')} AS hoy
+         FROM repartidores r
+        WHERE r.usuario_id IN (${marcas}) AND ${SQL_PARTICIPA('r.usuario_id', '?2')}`,
     )
-    .bind(desde, ...ids)
+    .bind(desde, zonaId, ...ids)
     .all<{ conductor_id: string; hechas: number; hoy: number }>();
   const r = new Map<string, number>();
   for (const f of results)
@@ -154,7 +175,7 @@ export async function conductoresParaInvitada(
 
 /**
  * ¿Hay un Conductor Fundador con cupo, conectado, sin viaje y cerca de la recogida? Sin él la carrera
- * invitada no se sirve (nunca se manda a un conductor no apuntado): el cliente la conserva.
+ * invitada no se sirve (nunca se manda a un conductor que no participa): el cliente la conserva.
  */
 export async function hayFundadorCerca(
   db: D1Database,
@@ -165,11 +186,12 @@ export async function hayFundadorCerca(
 ) {
   const { results } = await db
     .prepare(
-      `SELECT c.conductor_id FROM fundador_conductores c JOIN repartidores r ON r.usuario_id = c.conductor_id
-        WHERE c.apuntado_en IS NOT NULL AND r.zona_id = ?1 AND r.conectado = 1 AND r.pausado = 0
+      `SELECT r.usuario_id AS conductor_id FROM repartidores r
+        WHERE r.zona_id = ?1 AND r.conectado = 1 AND r.pausado = 0
           AND r.lat BETWEEN ?2 - ?4 AND ?2 + ?4 AND r.lng BETWEEN ?3 - ?4 AND ?3 + ?4
           AND r.ubicacion_en > ?5
-          AND NOT EXISTS (SELECT 1 FROM operaciones o WHERE o.conductor_id = c.conductor_id
+          AND ${SQL_PARTICIPA('r.usuario_id', '?1')}
+          AND NOT EXISTS (SELECT 1 FROM operaciones o WHERE o.conductor_id = r.usuario_id
                             AND o.estado_general IN ('asignada', 'en_curso'))
         LIMIT 30`,
     )
@@ -352,7 +374,7 @@ export function baseComisionConInvitada(base: number, cubre: number): number {
 }
 
 /**
- * Al aceptar: si el viaje es una carrera invitada, solo la toma un Conductor Fundador apuntado, por
+ * Al aceptar: si el viaje es una carrera invitada, solo la toma un Conductor Fundador que participa, por
  * debajo de su total y de su tope del día. La condición va en la MISMA sentencia que la marca.
  */
 export async function tomarFundador(
@@ -384,11 +406,11 @@ export async function tomarFundador(
     .prepare(
       `UPDATE fundador_viajes SET tomado_en = ?3
         WHERE operacion_id = ?1 AND estado = 'apartado'
-          AND EXISTS (SELECT 1 FROM fundador_conductores c WHERE c.conductor_id = ?2 AND c.apuntado_en IS NOT NULL)
+          AND ${SQL_PARTICIPA('?2', '?7')}
           AND ${otras('AND x.tomado_en >= ?4')} < ?5
           AND ${otras('')} < ?6`,
     )
-    .bind(operacionId, conductorId, sql(ahora), desde, f.tope_diario, f.carreras_max)
+    .bind(operacionId, conductorId, sql(ahora), desde, f.tope_diario, f.carreras_max, f.zona_id)
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
 }
@@ -396,8 +418,8 @@ export async function tomarFundador(
 /**
  * Al terminar: la carrera invitada cubre lo que costó de verdad hasta su tope (nunca más: lo que sobra
  * desaparece), el conductor gana sus puntos (una vez por viaje, solo si el viaje se comprobó como
- * real) y, al completar sus 20, sube a Bronce con sus 15 días sin cobro (una sola vez en la vida). Si
- * con eso todos los cupos completaron, la promoción se apaga sola. Todo idempotente. Devuelve lo que
+ * real) y, al completar sus 20, sube a Bronce con sus 15 días sin cobro (una sola vez en la vida) si
+ * quedan premios (los primeros 100). Con el último premio entregado, la promoción se apaga sola. Todo idempotente. Devuelve lo que
  * cubrió (el cliente paga en mano solo el resto) o null si no era carrera invitada.
  */
 export async function cerrarFundador(
@@ -431,6 +453,13 @@ export async function cerrarFundador(
   const cubre = Math.max(1, Math.min(Math.round(p.totalFinal), Number(f.maximo)));
   const hasta = sql(new Date(ahora.getTime() + f.dias_sin_cobro * 86_400_000));
   await db.batch([
+    // Participa por defecto: su ficha nace con su primera invitada (desde ahí cuenta «desde cuándo»).
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO fundador_conductores (conductor_id, zona_id, apuntado_en)
+         VALUES (?1, ?2, ?3)`,
+      )
+      .bind(f.conductor_id, f.zona_id, sql(ahora)),
     db
       .prepare(
         `UPDATE fundador_viajes SET estado = 'terminado', cerrado_en = ?2, conductor_id = ?3, cubre = ?4,
@@ -452,24 +481,24 @@ export async function cerrarFundador(
           WHERE conductor_id = ?1`,
       )
       .bind(f.conductor_id),
-    // Bronce al completar sus carreras: su aguinaldo (los días sin cobro), una sola vez en la vida.
+    // Bronce al completar sus carreras: su aguinaldo (los días sin cobro), una sola vez en la vida, y
+    // solo mientras queden premios (los primeros `tope_conductores` de la zona que completan).
     db
       .prepare(
         `UPDATE fundador_conductores
             SET bronce_en = COALESCE(bronce_en, ?2),
                 sin_cobro_desde = CASE WHEN sin_cobro_hasta IS NULL THEN ?2 ELSE sin_cobro_desde END,
                 sin_cobro_hasta = COALESCE(sin_cobro_hasta, ?3)
-          WHERE conductor_id = ?1 AND carreras >= ?4 AND bronce_en IS NULL`,
+          WHERE conductor_id = ?1 AND carreras >= ?4 AND bronce_en IS NULL
+            AND ${SQL_PREMIADOS('?5')} < (SELECT tope_conductores FROM fundador_zonas WHERE zona_id = ?5)`,
       )
-      .bind(f.conductor_id, sql(ahora), hasta, f.carreras_max),
-    // Fin automático: todos los cupos completaron sus carreras.
+      .bind(f.conductor_id, sql(ahora), hasta, f.carreras_max, f.zona_id),
+    // Fin automático: se entregaron todos los premios Bronce.
     db
       .prepare(
         `UPDATE fundador_zonas SET activa = 0, terminada_en = ?2, actualizado_en = ?2
           WHERE zona_id = ?1 AND terminada_en IS NULL
-            AND (SELECT COUNT(*) FROM fundador_conductores c WHERE c.zona_id = ?1 AND c.apuntado_en IS NOT NULL
-                   AND c.nombrado_por IS NULL AND c.carreras >= fundador_zonas.carreras_max)
-                >= fundador_zonas.tope_conductores`,
+            AND ${SQL_PREMIADOS('?1')} >= fundador_zonas.tope_conductores`,
       )
       .bind(f.zona_id, sql(ahora)),
   ]);
@@ -512,26 +541,26 @@ export async function tituloFundador(db: D1Database, conductorId: string) {
   return n === 'ninguno' ? null : n;
 }
 
-/** Cupos usados (apuntados que no fueron nombrados a mano) de la zona `?1`. */
-const SQL_CUPOS = `(SELECT COUNT(*) FROM fundador_conductores cc WHERE cc.zona_id = ?1
-                     AND cc.apuntado_en IS NOT NULL AND cc.nombrado_por IS NULL)`;
-
-/** Lo que ve el conductor en su app: si puede apuntarse, si ya está, sus carreras y su nivel. */
+/** Lo que ve el conductor en su app: si participa, sus carreras y su nivel. */
 export async function estadoConductorFundador(
   db: D1Database,
   conductorId: string,
   ahora = new Date(),
 ) {
   const r = await db
-    .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+    .prepare(
+      `SELECT r.zona_id, ${SQL_PARTICIPA('r.usuario_id', 'r.zona_id')} AS participa,
+              EXISTS (SELECT 1 FROM fundador_salidas s WHERE s.conductor_id = r.usuario_id) AS sacado
+         FROM repartidores r WHERE r.usuario_id = ?`,
+    )
     .bind(conductorId)
-    .first<{ zona_id: string }>();
+    .first<{ zona_id: string; participa: number; sacado: number }>();
   if (!r) return null;
   const z = await zonaFundador(db, r.zona_id);
   const f = await db
     .prepare(
       `SELECT c.apuntado_en, c.puntos, c.carreras, c.bronce_en, c.sin_cobro_desde, c.sin_cobro_hasta,
-              c.nombrado_por, ${SQL_HECHAS('c.conductor_id')} AS hechas
+              ${SQL_HECHAS('c.conductor_id')} AS hechas
          FROM fundador_conductores c WHERE c.conductor_id = ?`,
     )
     .bind(conductorId)
@@ -542,21 +571,30 @@ export async function estadoConductorFundador(
       bronce_en: string | null;
       sin_cobro_desde: string | null;
       sin_cobro_hasta: string | null;
-      nombrado_por: string | null;
       hechas: number;
     }>();
-  const enPrograma = !!f && (f.apuntado_en != null || f.bronce_en != null);
   const activa = viva(z, ahora);
-  // Sin programa vivo en su ciudad y sin haber entrado: no se muestra nada.
-  if (!activa && !enPrograma) return null;
-  const cupos = Number(
-    (await db.prepare(`SELECT ${SQL_CUPOS} AS n`).bind(r.zona_id).first<{ n: number }>())?.n ?? 0,
+  const participa = activa && Number(r.participa) === 1;
+  const bronce = f?.bronce_en != null;
+  // Ni participa con la promoción viva ni tiene un título que mostrar: no se muestra nada (tampoco
+  // al sacado, que ya no recibe invitadas).
+  const titulo = !!f && (bronce || Number(f.carreras) > 0);
+  if (!participa && !titulo) return null;
+  const premiados = Number(
+    (
+      await db
+        .prepare(`SELECT ${SQL_PREMIADOS('?1')} AS n`)
+        .bind(r.zona_id)
+        .first<{ n: number }>()
+    )?.n ?? 0,
   );
   const ahoraSql = sql(ahora);
   return {
     zonaId: r.zona_id,
     activa,
-    apuntado: f?.apuntado_en != null,
+    // «apuntado» = participa ahora (las apps viejas muestran con esto la tarjeta de avance).
+    apuntado: participa,
+    sacado: Number(r.sacado) === 1,
     apuntadoEn: f?.apuntado_en ?? null,
     puntos: Number(f?.puntos ?? 0),
     carreras: Number(f?.carreras ?? 0),
@@ -568,7 +606,10 @@ export async function estadoConductorFundador(
     topeDiario: Number(z?.tope_diario ?? 6),
     diasSinCobro: Number(z?.dias_sin_cobro ?? 15),
     venceEn: z?.vence_en ?? null,
-    cuposLibres: Math.max(0, Number(z?.tope_conductores ?? 0) - cupos),
+    premiosTope: Number(z?.tope_conductores ?? 0),
+    premiosLibres: Math.max(0, Number(z?.tope_conductores ?? 0) - premiados),
+    // Las apps viejas leían los cupos para apuntarse: ya no hay cupo de entrada.
+    cuposLibres: Math.max(0, Number(z?.tope_conductores ?? 0) - premiados),
     sinCobroHasta:
       f?.sin_cobro_hasta && f.sin_cobro_hasta > ahoraSql && (f.sin_cobro_desde ?? '') <= ahoraSql
         ? f.sin_cobro_hasta
@@ -577,51 +618,73 @@ export async function estadoConductorFundador(
 }
 
 /**
- * El conductor se apunta por su voluntad (después de leer y aceptar las condiciones). Solo con la
- * promoción viva en su ciudad, solo Moto o Carro, y mientras queden cupos (la condición va en la misma
- * sentencia que lo apunta). Los nombrados Bronce no gastan cupo. No hay salida.
+ * Compatibilidad con las apps que todavía tienen el botón «Acepto y me apunto»: ya no hace falta
+ * apuntarse (todos participan por defecto), así que solo devuelve el estado. No escribe nada.
  */
 export async function apuntarConductor(db: D1Database, conductorId: string) {
   const e = await estadoConductorFundador(db, conductorId);
   if (!e || !e.activa)
     throw new ErrorDatos('Este programa no está abierto en tu ciudad.', undefined, 409);
-  if (e.apuntado) return e;
-  const habilitado = await db
+  return e;
+}
+
+/**
+ * La salida existe solo por administración: el conductor que no quiere participar se lo dice a su
+ * Gerente de Zona y el equipo lo saca desde el panel, con motivo. Queda quién y cuándo (en su fila y
+ * en la auditoría). Sacado, no recibe más carreras invitadas; lo ya hecho (título, puntos, aguinaldo
+ * en curso) se queda. `incluir` lo vuelve a meter si fue un error.
+ */
+export async function sacarConductorFundador(
+  db: D1Database,
+  p: { conductorId: string; autorId: string; motivo: string },
+) {
+  const c = await db
     .prepare(
-      `SELECT 1 FROM habilitaciones h WHERE h.conductor_id = ? AND h.servicio_id IN ('moto', 'carro')
-          AND h.estado = 'aprobada' LIMIT 1`,
+      `SELECT r.zona_id FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
+        WHERE r.usuario_id = ? AND u.rol = 'repartidor'`,
     )
-    .bind(conductorId)
-    .first();
-  if (!habilitado)
-    throw new ErrorDatos(
-      'El programa es para conductores aprobados en Moto o Carro. Termina tu registro para entrar.',
-      undefined,
-      409,
-    );
-  const cupo = `((SELECT nombrado_por FROM fundador_conductores WHERE conductor_id = ?2) IS NOT NULL
-                 OR ${SQL_CUPOS} < (SELECT tope_conductores FROM fundador_zonas WHERE zona_id = ?1))`;
-  const [nuevo, viejo] = await db.batch([
+    .bind(p.conductorId)
+    .first<{ zona_id: string }>();
+  if (!c) throw new ErrorDatos('No encontramos a ese conductor.', 'conductorId', 404);
+  await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO fundador_conductores (conductor_id, zona_id, apuntado_en)
-         SELECT ?2, ?1, datetime('now') WHERE ${cupo}`,
+        `INSERT OR IGNORE INTO fundador_salidas (conductor_id, zona_id, sacado_por, motivo)
+         VALUES (?, ?, ?, ?)`,
       )
-      .bind(e.zonaId, conductorId),
+      .bind(p.conductorId, c.zona_id, p.autorId, p.motivo.slice(0, 300)),
     db
       .prepare(
-        `UPDATE fundador_conductores SET apuntado_en = datetime('now')
-          WHERE conductor_id = ?2 AND apuntado_en IS NULL AND ${cupo}`,
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         VALUES (?, 'fundador_sacar', ?, NULL, ?)`,
       )
-      .bind(e.zonaId, conductorId),
+      .bind(p.autorId, `usuarios:${p.conductorId}`, JSON.stringify({ motivo: p.motivo })),
   ]);
-  if (!nuevo?.meta.changes && !viejo?.meta.changes)
-    throw new ErrorDatos(
-      'Los cupos de Conductor Fundador de tu ciudad ya se llenaron.',
-      undefined,
-      409,
-    );
-  return estadoConductorFundador(db, conductorId);
+}
+
+export async function incluirConductorFundador(
+  db: D1Database,
+  p: { conductorId: string; autorId: string; motivo: string },
+) {
+  const antes = await db
+    .prepare('SELECT * FROM fundador_salidas WHERE conductor_id = ?')
+    .bind(p.conductorId)
+    .first<Record<string, unknown>>();
+  if (!antes) throw new ErrorDatos('Ese conductor ya participa.', 'conductorId', 409);
+  await db.batch([
+    db.prepare('DELETE FROM fundador_salidas WHERE conductor_id = ?').bind(p.conductorId),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         VALUES (?, 'fundador_incluir', ?, ?, ?)`,
+      )
+      .bind(
+        p.autorId,
+        `usuarios:${p.conductorId}`,
+        JSON.stringify(antes),
+        JSON.stringify({ motivo: p.motivo }),
+      ),
+  ]);
 }
 
 /**
@@ -786,8 +849,9 @@ export async function nombrarBronce(
 }
 
 /**
- * El panel: cada zona con sus cupos (apuntados y en Bronce), las invitaciones (vivas, usadas y
- * dormidas: solo medición) y los conductores con sus carreras.
+ * El panel: cada zona con sus participantes (todos por defecto), los premios Bronce entregados, los
+ * sacados, las invitaciones (vivas, usadas y dormidas: solo medición) y los conductores con sus
+ * carreras y si participan.
  */
 export async function resumenFundador(db: D1Database) {
   const nuevos = `FROM usuarios u WHERE u.rol = 'cliente' AND u.zona_id = f.zona_id
@@ -799,8 +863,10 @@ export async function resumenFundador(db: D1Database) {
   const { results: zonas } = await db
     .prepare(
       `SELECT f.*, z.nombre AS zona_nombre,
-              (SELECT COUNT(*) FROM fundador_conductores c WHERE c.zona_id = f.zona_id
-                 AND c.apuntado_en IS NOT NULL AND c.nombrado_por IS NULL) AS cupos,
+              (SELECT COUNT(*) FROM repartidores r WHERE r.zona_id = f.zona_id
+                 AND ${SQL_PARTICIPA('r.usuario_id', 'f.zona_id')}) AS participantes,
+              ${SQL_PREMIADOS('f.zona_id')} AS premiados,
+              (SELECT COUNT(*) FROM fundador_salidas s WHERE s.zona_id = f.zona_id) AS sacados,
               (SELECT COUNT(*) FROM fundador_conductores c WHERE c.zona_id = f.zona_id AND c.bronce_en IS NOT NULL) AS bronce,
               (SELECT COUNT(*) FROM fundador_viajes v WHERE v.zona_id = f.zona_id AND v.estado = 'terminado') AS usadas,
               (SELECT COUNT(*) FROM fundador_viajes v WHERE v.zona_id = f.zona_id AND v.estado = 'apartado') AS en_curso,
@@ -814,10 +880,20 @@ export async function resumenFundador(db: D1Database) {
     .all<Record<string, unknown>>();
   const { results: conductores } = await db
     .prepare(
-      `SELECT c.conductor_id, u.nombre, u.telefono, c.zona_id, c.apuntado_en, c.puntos, c.carreras, c.bronce_en,
-              c.sin_cobro_hasta, c.nombrado_por IS NOT NULL AS nombrado, ${SQL_HECHAS('c.conductor_id')} AS hechas
-         FROM fundador_conductores c JOIN usuarios u ON u.id = c.conductor_id
-        ORDER BY c.carreras DESC, c.apuntado_en LIMIT 500`,
+      `SELECT u.id AS conductor_id, u.nombre, u.telefono, r.zona_id, c.apuntado_en,
+              COALESCE(c.puntos, 0) AS puntos, COALESCE(c.carreras, 0) AS carreras, c.bronce_en,
+              c.sin_cobro_hasta, c.nombrado_por IS NOT NULL AS nombrado, ${SQL_HECHAS('u.id')} AS hechas,
+              ${SQL_PARTICIPA('u.id', 'r.zona_id')} AS participa,
+              s.sacado_en, s.motivo AS sacado_motivo, su.nombre AS sacado_por
+         FROM repartidores r JOIN usuarios u ON u.id = r.usuario_id
+         LEFT JOIN fundador_conductores c ON c.conductor_id = u.id
+         LEFT JOIN fundador_salidas s ON s.conductor_id = u.id
+         LEFT JOIN usuarios su ON su.id = s.sacado_por
+        WHERE r.zona_id IN (SELECT zona_id FROM fundador_zonas) AND u.rol = 'repartidor'
+          AND (c.conductor_id IS NOT NULL OR s.conductor_id IS NOT NULL
+               OR EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = u.id
+                            AND h.servicio_id IN ('moto', 'carro') AND h.estado = 'aprobada'))
+        ORDER BY COALESCE(c.carreras, 0) DESC, u.nombre LIMIT 500`,
     )
     .all<Record<string, unknown>>();
   const texto = (x: unknown) => (x == null ? null : String(x as string));
@@ -830,8 +906,10 @@ export async function resumenFundador(db: D1Database) {
       venceEn: texto(z.vence_en),
       terminadaEn: texto(z.terminada_en),
       topeConductores: Number(z.tope_conductores),
-      cupos: Number(z.cupos),
-      llena: Number(z.cupos) >= Number(z.tope_conductores),
+      participantes: Number(z.participantes),
+      premiados: Number(z.premiados),
+      premiosCompletos: Number(z.premiados) >= Number(z.tope_conductores),
+      sacados: Number(z.sacados),
       bronce: Number(z.bronce),
       carrerasMax: Number(z.carreras_max),
       montoMax: Number(z.monto_max),
@@ -855,6 +933,10 @@ export async function resumenFundador(db: D1Database) {
       nivel: nivelDe({ carreras: Number(c.carreras), bronce_en: texto(c.bronce_en) }),
       sinCobroHasta: texto(c.sin_cobro_hasta),
       nombrado: Number(c.nombrado) === 1,
+      participa: Number(c.participa) === 1,
+      sacadoEn: texto(c.sacado_en),
+      sacadoMotivo: texto(c.sacado_motivo),
+      sacadoPor: texto(c.sacado_por),
     })),
   };
 }

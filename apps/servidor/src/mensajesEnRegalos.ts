@@ -249,6 +249,7 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
   ],
   // C-PROMO-CONDUCTOR-FUNDADOR
   ['Este programa no está abierto en tu ciudad.', 'This program isn’t open in your city.'],
+  ['Ese conductor ya participa.', 'That driver already takes part.'],
   [
     'Los cupos de Conductor Fundador de tu ciudad ya se llenaron.',
     'All Founding Driver spots in your city are taken.',

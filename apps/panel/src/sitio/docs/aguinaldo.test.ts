@@ -49,6 +49,20 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: las guías públicas de El Aguinaldo Divoo
     expect(JSON.stringify(GUIAS_AGUINALDO.en)).not.toMatch(/pago m[oó]vil/i);
   });
 
+  it('12 dic 2026: la del conductor dice que ya participa por defecto y que se sale por su Gerente de Zona', () => {
+    const es = JSON.stringify(GUIAS_AGUINALDO.es.conductor);
+    const en = JSON.stringify(GUIAS_AGUINALDO.en.conductor);
+    // Nada de «apúntate», «Acepto y me apunto», «cupos» ni «no puedes salirte».
+    expect(es).not.toMatch(
+      /Acepto y me apunto|Quiero ser|cupos|no puedes salirte|Una vez apuntado/i,
+    );
+    expect(en).not.toMatch(/I accept and join|I want to be|spots|can.t leave|Once you join/i);
+    expect(es).toMatch(/Ya participas/);
+    expect(en).toMatch(/already part of/);
+    expect(es).toMatch(/Gerente de Zona/);
+    expect(en).toMatch(/Zone Manager/);
+  });
+
   it('la del cliente va en «Para pedir» y la del conductor en «Para conductores»', () => {
     for (const idioma of ['es', 'en'] as const) {
       const secc = (id: string) => DOCS[idioma].find((s) => s.id === id)?.guias ?? [];

@@ -430,6 +430,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/fundador': 'dinero.ver',
   'PUT /admin/fundador/zonas/:zona': 'dinero.configurar',
   'POST /admin/fundador/bronce': 'dinero.configurar',
+  'POST /admin/fundador/conductores/:id/sacar': 'dinero.configurar',
+  'POST /admin/fundador/conductores/:id/incluir': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -1129,6 +1131,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/fundador': DINERO,
   'PUT /admin/fundador/zonas/:zona': DINERO,
   'POST /admin/fundador/bronce': DINERO,
+  'POST /admin/fundador/conductores/:id/sacar': DINERO,
+  'POST /admin/fundador/conductores/:id/incluir': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

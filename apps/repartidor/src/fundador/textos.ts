@@ -1,10 +1,11 @@
 import { NOMBRE_PROMO_FUNDADOR } from '@tumbite/compartido';
 
 /**
- * C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia) — «El Aguinaldo Divoox» en Divoox
- * Driver (el nombre vive en `NOMBRE_PROMO_FUNDADOR`). Se llama «Conductor Fundador», NUNCA «socio».
- * Las condiciones se dicen claras ANTES de apuntarse: cupos limitados, hasta 20 carreras invitadas,
- * no puede salirse, no sabrá cuál es la invitada y qué pasa en la fecha tope si no llegó a 20.
+ * C-PROMO-CONDUCTOR-FUNDADOR (11 dic 2026, Richard por Gerencia; 12 dic: todos participan por defecto)
+ * — «El Aguinaldo Divoox» en Divoox Driver (el nombre vive en `NOMBRE_PROMO_FUNDADOR`). Se llama
+ * «Conductor Fundador», NUNCA «socio». Nadie se apunta: todo conductor aprobado en Moto o Carro de la
+ * ciudad ya participa, y la app se lo dice así. No hay botón para salirse: quien no quiera se lo dice
+ * a su Gerente de Zona. Las condiciones están siempre a la vista («Ver las condiciones»).
  */
 type Condiciones = {
   monto: string;
@@ -12,6 +13,7 @@ type Condiciones = {
   topeDiario: number;
   puntos: number;
   dias: number;
+  premios: number;
   fechaTope: string | null;
 };
 
@@ -19,28 +21,24 @@ export const TEXTOS_FUNDADOR = {
   es: {
     titulo: 'Conductor Fundador',
     promo: NOMBRE_PROMO_FUNDADOR.es as string,
-    invitacion: (cupos: number) =>
-      `Invita la primera carrera de los clientes nuevos de tu ciudad, gana tu título y recibe tu aguinaldo. Quedan ${cupos} ${cupos === 1 ? 'cupo' : 'cupos'}.`,
-    lleno: 'Los cupos de Conductor Fundador de tu ciudad ya se llenaron.',
-    quiero: 'Quiero ser Conductor Fundador',
-    condicionesTitulo: 'Antes de apuntarte, lee esto',
+    participas: `Ya participas en ${NOMBRE_PROMO_FUNDADOR.es as string}`,
+    verCondiciones: 'Ver las condiciones',
+    ocultarCondiciones: 'Ocultar las condiciones',
     condiciones: (c: Condiciones) => [
+      'Participas automáticamente por ser conductor aprobado en Moto o Carro de tu ciudad: no tienes que hacer nada.',
       `Invitas la primera carrera de clientes nuevos, hasta ${c.monto} cada una. Si cuesta más, el cliente te paga la diferencia en mano.`,
       `Recibes como máximo ${c.carrerasMax} carreras invitadas en total y ${c.topeDiario} por día.`,
       'No sabrás cuál carrera es la invitada: llega como cualquier otra.',
-      'Una vez apuntado, no podrás salirte del programa.',
       `Por cada carrera invitada ganas ${c.puntos} puntos. Desde la primera, tu perfil muestra «Conductor Fundador · Inicio».`,
-      `Al completar tus ${c.carrerasMax} subes a Conductor Fundador Bronce y recibes tu aguinaldo: ${c.dias} días sin que Divoox te cobre nada (una sola vez).`,
+      `Los primeros ${c.premios} conductores de tu ciudad que completen sus ${c.carrerasMax} suben a Conductor Fundador Bronce y reciben su aguinaldo: ${c.dias} días sin que Divoox les cobre nada (una sola vez).`,
       c.fechaTope
-        ? `La promoción termina el ${c.fechaTope}, o antes si todos los cupos completan sus carreras. Si para entonces no llegaste a ${c.carrerasMax}, conservas tu título de Conductor Fundador y tus puntos, pero los ${c.dias} días sin cobro son solo para quien completa las ${c.carrerasMax}.`
-        : `Si la promoción termina antes de que llegues a ${c.carrerasMax}, conservas tu título y tus puntos, pero los ${c.dias} días sin cobro son solo para quien completa las ${c.carrerasMax}.`,
+        ? `La promoción termina el ${c.fechaTope}, o antes si se entregan los ${c.premios} premios Bronce. Si para entonces no completaste tus ${c.carrerasMax}, conservas tu título de Conductor Fundador y tus puntos, pero los ${c.dias} días sin cobro son solo para quien gana su premio Bronce.`
+        : `Si la promoción termina antes de que completes tus ${c.carrerasMax}, conservas tu título y tus puntos, pero los ${c.dias} días sin cobro son solo para quien gana su premio Bronce.`,
       'En la parte invitada de la carrera, Divoox no te cobra comisión.',
+      'Si prefieres no participar, avísale a tu Gerente de Zona y te sacamos del programa.',
     ],
-    acepto: 'Acepto y me apunto',
-    ahoraNo: 'Ahora no',
-    apuntado: 'Ya eres parte del programa Conductor Fundador',
     nivel: {
-      ninguno: 'Apuntado',
+      ninguno: 'Conductor Fundador',
       inicio: 'Conductor Fundador · Inicio',
       bronce: 'Conductor Fundador Bronce',
     },
@@ -56,28 +54,24 @@ export const TEXTOS_FUNDADOR = {
   en: {
     titulo: 'Founding Driver',
     promo: NOMBRE_PROMO_FUNDADOR.en as string,
-    invitacion: (cupos: number) =>
-      `Treat new customers in your city to their first ride, earn your title and get your aguinaldo (a December gift). ${cupos} ${cupos === 1 ? 'spot' : 'spots'} left.`,
-    lleno: 'All Founding Driver spots in your city are taken.',
-    quiero: 'I want to be a Founding Driver',
-    condicionesTitulo: 'Before you join, read this',
+    participas: `You’re already part of ${NOMBRE_PROMO_FUNDADOR.en as string}`,
+    verCondiciones: 'See the conditions',
+    ocultarCondiciones: 'Hide the conditions',
     condiciones: (c: Condiciones) => [
+      'You take part automatically as an approved Moto or Car driver in your city: there’s nothing you need to do.',
       `You treat new customers to their first ride, up to ${c.monto} each. If it costs more, the customer pays you the difference in hand.`,
       `You get at most ${c.carrerasMax} treated rides in total and ${c.topeDiario} per day.`,
       'You won’t know which ride is the treated one: it comes in like any other.',
-      'Once you join, you can’t leave the program.',
       `Each treated ride earns you ${c.puntos} points. From the first one, your profile shows “Founding Driver · Starter”.`,
-      `When you complete your ${c.carrerasMax}, you move up to Founding Driver Bronze and get your aguinaldo: ${c.dias} days with no Divoox fees (once).`,
+      `The first ${c.premios} drivers in your city to complete their ${c.carrerasMax} move up to Founding Driver Bronze and get their aguinaldo: ${c.dias} days with no Divoox fees (once).`,
       c.fechaTope
-        ? `The promotion ends on ${c.fechaTope}, or earlier if every spot completes its rides. If you haven’t reached ${c.carrerasMax} by then, you keep your Founding Driver title and your points, but the ${c.dias} fee-free days are only for those who complete all ${c.carrerasMax}.`
-        : `If the promotion ends before you reach ${c.carrerasMax}, you keep your title and your points, but the ${c.dias} fee-free days are only for those who complete all ${c.carrerasMax}.`,
+        ? `The promotion ends on ${c.fechaTope}, or earlier once all ${c.premios} Bronze awards are given. If you haven’t completed your ${c.carrerasMax} by then, you keep your Founding Driver title and your points, but the ${c.dias} fee-free days are only for those who win a Bronze award.`
+        : `If the promotion ends before you complete your ${c.carrerasMax}, you keep your title and your points, but the ${c.dias} fee-free days are only for those who win a Bronze award.`,
       'Divoox charges you no commission on the treated part of the ride.',
+      'If you’d rather not take part, tell your Zone Manager and we’ll take you out of the program.',
     ],
-    acepto: 'I accept and join',
-    ahoraNo: 'Not now',
-    apuntado: 'You’re part of the Founding Driver program',
     nivel: {
-      ninguno: 'Joined',
+      ninguno: 'Founding Driver',
       inicio: 'Founding Driver · Starter',
       bronce: 'Founding Driver Bronze',
     },
@@ -94,7 +88,9 @@ export const TEXTOS_FUNDADOR = {
 export type EstadoFundador = {
   zonaId: string;
   activa: boolean;
+  /** Participa ahora (todos por defecto; el nombre viene de cuando había que apuntarse). */
   apuntado: boolean;
+  sacado?: boolean;
   apuntadoEn: string | null;
   puntos: number;
   carreras: number;
@@ -106,7 +102,8 @@ export type EstadoFundador = {
   topeDiario: number;
   diasSinCobro: number;
   venceEn: string | null;
-  cuposLibres: number;
+  premiosTope: number;
+  premiosLibres: number;
   sinCobroHasta: string | null;
 };
 
