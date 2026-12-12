@@ -5807,6 +5807,9 @@ CREATE TABLE IF NOT EXISTS agentes (
   -- Por debajo de esto se avisa al equipo (una vez cada 12 horas).
   aviso_fondo INTEGER NOT NULL DEFAULT 5000 CHECK (aviso_fondo >= 0),
   avisado_fondo_en TEXT,
+  -- C-CAJA-SIN-NEGATIVO (9 dic 2026): «Avisarme cuando el fondo baje de» en bolívares (céntimos). Sin
+  -- valor se usa aviso_fondo (USD) a la tasa del día.
+  aviso_fondo_bs INTEGER,
   -- Códigos de cobro mal escritos seguidos; al llegar al tope el panel de pagos queda bloqueado.
   codigos_fallidos INTEGER NOT NULL DEFAULT 0,
   bloqueado_en TEXT,
@@ -6027,7 +6030,10 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   doble_firma_desde INTEGER,
   -- C-SALDO-PREPAGO-GERENTE (8 dic 2026): cómo cobra el Gerente su comisión cuando su saldo para vender
   -- es prepago: 'sumar_saldo' (cada lunes a su saldo), 'pago_aparte' o 'descuento_carga'.
-  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo'
+  comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo',
+  -- C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro ('USD' o 'VES'). Sin
+  -- valor hereda paga_en. paga_en sigue decidiendo el modo de la venta de saldo.
+  efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES'))
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
