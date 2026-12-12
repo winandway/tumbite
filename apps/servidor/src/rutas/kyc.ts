@@ -11,7 +11,7 @@ import {
   mandarCodigo,
   paisesApagados,
   presupuestoSmsDia,
-  topeCodigosDia,
+  topeCodigosHoy,
   numeroConfirmadoEnOtraCuenta,
 } from '../telefonoVuelta';
 import { presupuestoWhatsappDia, whatsappEncendido } from '../whatsapp';
@@ -1390,7 +1390,7 @@ kyc.get('/admin/telefono-codigo', async (c) => {
   return c.json({
     paises,
     codigosHoy: Number(conteo?.codigos ?? 0),
-    topeCodigos: topeCodigosDia(c.env),
+    topeCodigos: await topeCodigosHoy(c.env, db),
     pendientes: Number(conteo?.pendientes ?? 0),
     verificadas7Dias: Number(conteo?.verificadas ?? 0),
     gasto: {

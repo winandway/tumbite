@@ -70,6 +70,7 @@ import {
   comprobarCodigo,
   mandarCodigo,
   puertaTelefono,
+  codigosEnCola,
   respaldosPendientes,
   telefonoPorVerificar,
 } from '../telefonoVuelta';
@@ -4166,6 +4167,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-WHATSAPP-ENTREGA: los códigos por WhatsApp sin «delivered» a los 30 segundos salen por SMS.
   // Lee la tabla chica de códigos; escribe solo cuando hay un respaldo que mandar.
   { nombre: 'codigos_respaldo', critica: false, correr: (env, db) => respaldosPendientes(env, db) },
+  // C-CODIGOS-COLA: el código de las cuentas nuevas que se registraron con el tope del día lleno.
+  // Lee por índice; escribe solo cuando hay a quién mandar y cupo.
+  { nombre: 'codigos_cola', critica: false, correr: (env, db) => codigosEnCola(env, db) },
   // C-CODIGO-LLEGA: la tanda lenta del enlace «confirma tu celular». Sin tanda corriendo, una lectura;
   // con tanda, como mucho `porMinuto` mensajes (de fábrica 5) y una fila por cada uno.
   {

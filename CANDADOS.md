@@ -2,6 +2,18 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CODIGOS-TOPE-CRECE, C-CODIGOS-COLA y C-CODIGOS-AVISO · el tope de códigos ya no deja cuentas sin confirmar el celular (12 dic 2026, emergencia por orden de Gerencia) — todos los países · servidor y canario
+
+- **Qué se rompió:** el 11 dic a las 19:00 UTC (3 de la tarde en Venezuela) se llenó el tope fijo de 300 códigos en 24 horas, justo cuando arrancaron los anuncios de Valencia. Hasta las 09:00 UTC del 12 se registraron 219 cuentas con celular y solo 99 lo confirmaron (antes, 252 de 265). 104 nunca recibieron un código. Además, Meta rechazó los WhatsApp por el pago de la cuenta (error 131042) de 04:47 a 11:13 UTC del 12 y nadie se enteró.
+- **Causa real:** `TOPE_CODIGOS_DIA = 300` fijo, contado en 24 horas corridas. Al llenarse, `codigoPosiblePara` daba falso y la puerta se abría sola: la cuenta entraba sin confirmar y nunca recibía el código. Ninguna pieza del canario miraba el tope ni los rechazos de Meta por el pago.
+- **Qué se hizo:**
+  - `TOPE_CODIGOS_DIA = 1000` es el piso (se sube con `TELEFONO_CODIGO_TOPE_DIA`). `topeCodigosHoy` lo sube a `CODIGOS_POR_CUENTA_NUEVA` (2) por cada cuenta nueva de cliente o conductor de las últimas 24 horas; las cuentas se cuentan solo cuando ya se pasó el piso.
+  - Con el tope lleno, la cuenta nueva (exigida hace menos de `MINUTOS_COLA_CODIGO`, 30) sigue viendo la pantalla del código. El envío responde «Te enviamos tu código en unos minutos por WhatsApp o SMS» (`TEXTO_CODIGO_EN_COLA`). La tarea del reloj `codigos_cola` (cada minuto, hasta 20 por vuelta) les manda el código por orden de llegada en cuanto hay cupo. Pasada la media hora sin cupo, la puerta se abre: nadie queda trancado.
+  - Siguen igual: el presupuesto en dólares de cada canal (10 US$ WhatsApp y 15 US$ SMS: es lo que frena el gasto) y los topes por cuenta, número y red (frenan robots).
+  - Canario: `codigosCupo` en rojo al 80 % del tope de hoy, y `whatsappPago` en rojo si Meta rechazó un mensaje con 131042 en las últimas 2 horas. El canario avisa al equipo por correo y SMS (`alertarCanario`).
+- **Cómo comprobar:** `apps/servidor/src/rutas/telefonoRegistro.test.ts`, describe C-CODIGOS-TOPE-CRECE y C-CODIGOS-COLA. En rojo sin el arreglo: la cuenta nueva con el piso usado no recibía código y, con el tope lleno, la puerta se abría. En vivo, solo lectura: `GET /datos/salud` → `piezas.codigosCupo` y `piezas.whatsappPago`.
+- **No tocar:** no volver a un tope fijo bajo; no quitar la media hora que abre la puerta; no tocar los presupuestos en dólares ni los topes por cuenta, número y red para «hacer caber» una campaña.
+
 ## C-DOCS-BARRA-SIN-MEDIDAS · los íconos de la barra de Docs no repiten su tamaño en cada página (12 dic 2026) — todos los países · web (Docs)
 
 - **Qué se rompió:** el octavo tren (puntos, corte de la promoción de Guayana y El Aguinaldo) pasó su verificación y entró a main, pero la publicación se frenó: el paquete pesaba 112,4 MB (tope 112) y las páginas prearmadas 30,1 MB (tope 30). Producción se quedó en el tren anterior.
