@@ -19,6 +19,8 @@ concurrency:
 
 permissions:
   contents: write
+  # C-VERIFY-EN-LA-NUBE: para pedir el verify de la versión que deja este flujo (ver el último paso).
+  actions: write
 
 jobs:
   referencias:
@@ -28,9 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: ./.github/actions/dependencias
       - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - name: Descifrar las referencias del superadmin
         env:
@@ -44,6 +44,7 @@ jobs:
           CANDADO_VISUAL_CLAVE: ${{ secrets.CANDADO_VISUAL_CLAVE }}
         run: node scripts/candado-visual/privadas.mjs cifrar
       - name: Guardarlas en la rama con su motivo
+        id: guardar
         env:
           MOTIVO_A_MANO: ${{ github.event.inputs.motivo }}
           MENSAJE: ${{ github.event.head_commit.message }}
@@ -59,6 +60,14 @@ jobs:
           git config user.email "candado-visual@users.noreply.github.com"
           HUSKY=0 git commit --no-verify -m "test(candado-visual): referencias al día" -m "[referencias-visuales: $MOTIVO]"
           HUSKY=0 git push --no-verify
+          echo "nuevas=si" >> "$GITHUB_OUTPUT"
+      # C-VERIFY-EN-LA-NUBE (12 dic 2026): un empuje hecho por Actions no dispara flujos, así que la
+      # versión con las referencias nuevas se quedaba sin su verify. Se pide aquí mismo.
+      - name: Pedir el verify completo de la versión con las referencias nuevas
+        if: ${{ steps.guardar.outputs.nuevas == 'si' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run verify.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"
       - name: Quitar los rastros del superadmin
         if: failure()
         run: |

@@ -11435,6 +11435,121 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/fundador.test.ts apps/panel/src/sitio/docs/aguinaldo.test.ts apps/panel/src/panel/ConductorFundador.test.tsx apps/repartidor/src/fundador/textos.test.ts`.
 - **Qué NO tocar.** Nunca acreditar nada por la carrera invitada (ni `usos_cupon_divoox`, ni libro, ni saldo). Nunca marcar la oferta. No crear ruta para que el conductor se salga solo (la salida es del equipo). No ofrecer ni llamar a un sacado. No volver a «todos por defecto» ni dejar participar a quien no aceptó (`SQL_PARTICIPA` es la única regla de quién participa). No hacer ver nada a un cliente mientras la ciudad solo está invitada. No mostrar el aviso en una ventana encima de una oferta. Los puntos de aquí no son los puntos en dólares de `puntos.ts`.
 
+## C-PREPUSH-LIGERO y C-VERIFY-EN-LA-NUBE · El empuje ya no hace fila en la Mac: lo completo corre en la nube (12 dic 2026, orden de Richard por Gerencia, plan CI/CD) — todos los países · herramientas
+
+- **Qué pasaba.** El `pre-push` corría `npm run verify` completo (tipos, reglas, todas las pruebas con cobertura, compilar y auditoría) en la fila única de la Mac de 24 GB. Con once sesiones produciendo, la fila tenía cambios de días sin salir. Además, una rama `claude/…` no tenía ninguna verificación en la nube hasta abrirle un PR, y una rama `fase-…` corría la compuerta dentro de la vista previa pero no el recorrido ni el candado visual.
+- **Causa real.** La verificación completa vivía en dos sitios (la Mac y la nube) y la de la Mac era la que frenaba. La nube ya la corría entera y en paralelo (C-VERIFY-PARALELO), pero solo en main y en los PR.
+- **Qué se hizo.** `.husky/pre-push` llama a `scripts/verify/prepush-ligero.mjs` en un carril propio de la máquina (candado `~/.cache/divoox-prepush-ligero.lock`, no espera a ninguna compuerta larga): formato (`prettier --check`) y reglas (`eslint --max-warnings=0`) de lo que la rama trae frente a main, tipos de todo el monorepo (`npm run typecheck`, medido en 35 s) cuando cambia código o dependencias, y secretos (`gitleaks`) sobre los commits que suben, siempre. El flujo `verify` corre ahora con el empuje de `main`, `fase-*` y `claude/**` y con `workflow_dispatch` (para las versiones que empuja la nube, que no disparan flujos: las referencias del candado visual lo piden solas al terminar). La vista previa de una rama ya no repite la compuerta (eran 13 máquinas más por empuje). `scripts/verify/nube.mjs estado|esperar|pedir` dice cómo va la verificación de una rama; `tren.mjs verificar` ya no abre un PR.
+- **Cómo comprobar.** `npx vitest run scripts/verify/cicd.test.mjs scripts/verify/tandasCompletas.test.mjs`. En ROJO: con `npm run verify` otra vez en el gancho falla «el gancho llama al guion ligero…». En vivo: `git push` de una rama termina en menos de un minuto y `node scripts/verify/nube.mjs estado` muestra su corrida.
+- **Qué NO tocar.** No volver a poner la verificación completa en el `pre-push` (la fila vuelve). No quitar ningún paso del guion ligero ni de `verify:completo`. No quitar `fase-*` ni `claude/**` del `push` de `verify`: una rama sin verify no puede entrar a main. Nunca `--no-verify`. El `pre-commit` no cambió.
+
+## C-VERIFY-CADA-SUBIDA · Una subida no cancela ni deja esperando la verificación de otra (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Qué pasaba.** En main el grupo de concurrencia era uno solo (`verify-refs/heads/main`) con «no cancelar la que corre» (C-VERIFY-NO-SE-CANCELA). Pero GitHub deja UNA sola corrida esperando por grupo: con una verificando, la segunda subida esperaba y una tercera la cancelaba antes de empezar. Y mientras esperaba, no verificaba.
+- **Causa real.** Comportamiento documentado de `concurrency` (documentación oficial de GitHub Actions, «Control the concurrency of workflows and jobs»): por defecto, una corrida nueva reemplaza a la que estaba `pending` en el mismo grupo.
+- **Qué se hizo.** En main y en las candidatas de la cola (`cola/…`) el grupo lleva el commit (`verify-<sha>`): cada versión tiene su propio grupo, corre de inmediato y ninguna cancela ni frena a otra. En una rama de trabajo sigue la regla de siempre: un empuje nuevo de LA MISMA rama reemplaza la verificación anterior de esa rama (solo importa su última versión); ramas distintas nunca se tocan.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-VERIFY-CADA-SUBIDA») y `apps/servidor/src/semaforoPublicacion.test.ts`. En ROJO con el grupo viejo `verify-${{ github.ref }}`.
+- **Qué NO tocar.** No volver a un grupo compartido en main. No poner `cancel-in-progress: true` fijo.
+
+## C-VERIFY-UNA-SOLA-VEZ y C-VERIFY-SELECTIVO · Un commit ya verificado no se verifica dos veces, y un cambio solo de documentos no arma pantallas (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Qué pasaba.** El tren verificaba su rama (verify completo), main avanzaba a ESE MISMO commit y main lo volvía a verificar entero antes de publicar: la misma media hora dos veces sobre el mismo commit.
+- **Qué se hizo.** El primer trabajo de `verify` (`previo`, `scripts/verify/previo.mjs`) pregunta a GitHub si ese commit ya tiene una corrida de `verify` terminada en verde, de este repositorio y de un empuje o una llamada a mano. Si la tiene, la corrida termina en verde en segundos y `publicar` arranca. Si lo que la rama trae frente a main son solo documentos internos (`docs/**.md|pdf|txt` y los `.md` de la raíz), no corren el recorrido ni el candado visual; la compuerta entera sí. Ante cualquier duda (GitHub no responde, 250 archivos o más, cualquier archivo que no sea documento, o es main) corre todo.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («el trabajo previo»). En ROJO si se acepta una corrida de otro commit.
+- **Qué NO tocar.** No aceptar corridas de `pull_request` (una copia del repositorio podría traer su propio `verify`), ni en rojo, ni canceladas. No ampliar la lista de «documentos» a nada que entre en lo compilado o en una pantalla (`apps/**`, `packages/**`, `e2e/**`, `scripts/**`, `.github/**` quedan fuera a propósito).
+
+## C-PAQUETE-EN-VERIFY · Un paquete que no se puede publicar sale en rojo en la rama, no después de main (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Qué pasó.** El 12 dic el octavo tren (be1908859d) pasó su verify, llegó a main, main verificó en verde y `publicar` lo rechazó: el paquete pesaba 112,4 MB con tope de 112 y las páginas prearmadas 30,1 MB con tope de 30 (C-PAQUETE-TOPE, C-PAQUETE-DIETA). Producción se quedó sin publicar con main en verde.
+- **Causa real.** La revisión del paquete (`scripts/empaquetar.sh` → `scripts/verificar-paquete.mjs`) solo corría en `publicar` y en la vista previa de la rama, que el tren no exige. `verify` compilaba pero no armaba ningún paquete.
+- **Qué se hizo.** El trabajo `compilar` de la compuerta (`.github/workflows/compuerta.yml`), que ya compilaba, ahora además arma y revisa los dos paquetes (pruebas y producción) con el mismo guion, las mismas variables públicas y los mismos topes que `publicar`. No publica nada. La vista previa ya no repite el paquete de producción.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-PAQUETE-EN-VERIFY»). En ROJO si se quita uno de los dos paquetes.
+- **Qué NO tocar.** No subir los topes para pasar: se adelgaza el paquete. No quitar las variables `VITE_*` y `EXPO_PUBLIC_*` del trabajo (el peso dejaría de ser el de la publicación).
+
+## C-MAIN-SOLO-VERDE · La protección de main, escrita y lista (12 dic 2026, plan CI/CD) — todos los países · GitHub
+
+- **Qué se hizo.** `verify` termina en el trabajo `verify-listo` (`scripts/verify/listo.mjs`): verde solo si todo lo que tenía que correr corrió y pasó; un trabajo saltado sin motivo, cancelado o en rojo lo deja en rojo. La regla de rama `main-solo-verde` (`.github/reglas/main-solo-verde.json`) exige `verify-listo` (de GitHub Actions) sobre el commit que entra, prohíbe borrar o reescribir main y no tiene excepciones. `node scripts/verify/proteger-main.mjs ver|encender --lo-confirmo-trenes|apagar|ensayo <rama>`.
+- **Estado.** ESCRITA, NO ENCENDIDA. Se enciende cuando la sesión de trenes confirma que no hay tren ni arreglo a medio subir; la decisión es de Gerencia.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-MAIN-SOLO-VERDE»). En ROJO si un «skipped» pasa por bueno o si la regla admite a alguien que se la salte.
+- **Qué NO tocar.** No agregar `bypass_actors` (todas las sesiones usan la misma cuenta: una excepción sería no tener protección). No exigir otro nombre que `verify-listo`. Con la regla encendida, una emergencia también va por la nube: rama → verify → `tren.mjs subir` o la cola.
+
+## C-COLA-DE-INTEGRACION · Las ramas entran solas a main, y solo en verde (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Qué pasaba.** Once sesiones producían y una sola (trenes) juntaba las ramas a mano, las verificaba y empujaba a main.
+- **Por qué no la cola nativa.** La documentación oficial de GitHub («Managing a merge queue») dice que existe en repositorios públicos de una organización o privados con Enterprise Cloud. `winandway/tumbite` es público pero de una cuenta personal: no aplica.
+- **Qué se hizo.** Flujo `cola` y `scripts/verify/cola.mjs`. Una rama pide turno con un PR a main y la etiqueta `cola` (`cola.mjs pedir`). La cola arma una candidata (main + hasta 8 ramas en verde, por orden de llegada), le corre el verify completo y, si sale verde, avanza main a ese mismo commit en avance rápido y llama a `verify` en main (que lo reconoce como ya verificado y deja pasar a `publicar`). Choque → `cola-conflicto`. Tren en rojo → cada rama vuelve sola (`cola-solo`); sola en rojo → `cola-rojo`. Si main se movió, se rehace.
+- **Estado.** APAGADA para main: solo empuja a main con la variable del repositorio `COLA_A_MAIN=si` (Gerencia). Sin ella solo acepta destinos de ensayo `cola-ensayo/…`.
+- **Ramas que cambian los flujos de GitHub.** La cola empuja con el permiso propio de Actions y GitHub no deja que ese permiso cree ni cambie archivos de `.github/workflows`. Esas ramas no entran al tren: salen con la etiqueta `cola-a-mano` y un aviso, y las integra trenes a mano con su verify en verde (`tocaFlujos` en `cola.mjs`).
+- **Ensayado de verdad (12 dic 2026, rama protegida `cola-ensayo/main`, PR 59 y 60 del repositorio):** un tren de dos ramas salió en rojo → las dos quedaron `cola-solo` con su aviso y la candidata se borró; la primera pasó sola y entró sin repetir el verify (era el mismo commit ya verde); al avanzar, el verify de la rama destino lo reconoció como ya verificado y terminó en 58 s; la segunda salió `cola-rojo` con su aviso (por el fallo de secretos de abajo) y, ya con ese arreglo en el destino, se volvió a pedir y entró: candidata nueva verificada completa en 15 min 41 s (corrida 48949329860), 17 min 58 s de punta a punta contando armar, verificar, integrar y avisar. La regla de protección rechazó un commit sin verificar («Required status check "verify-listo" is expected», también al dueño) y aceptó, a mano y desde la cola, commits con su verify en verde; tampoco dejó borrar la rama mientras estuvo puesta. Al terminar se quitaron la regla de ensayo, las ramas y los PR: main no se tocó.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-COLA-DE-INTEGRACION»); guía en `docs/CICD-SIN-FILA.md`.
+- **Qué NO tocar.** Nunca un empuje forzado. Nunca integrar sin el verify verde de la candidata. No quitar el permiso `COLA_A_MAIN`.
+
+## C-VERIFY-HISTORIA-LIGERA, cinco tandas del recorrido y vista previa selectiva · Menos espera en cada corrida de la nube (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Medido antes (verify de main 48934821054, 12 dic, sin cola):** 15 min 41 s de punta a punta. Lo más largo: recorrido tanda 1 (15 min 37 s; su paso de pruebas 802 s), tanda 4 (734 s), candado visual 12 min 19 s (de ellos 102 s bajando la historia entera con todas las capturas viejas) y la compuerta 11 min 43 s. Cada máquina gasta además unos 75 s en `npm ci`.
+- **Qué se hizo.** (1) El candado visual baja la historia sin el contenido de los archivos viejos (`filter: blob:none`): la regla del motivo solo lee mensajes y nombres. (2) El recorrido va en CINCO tandas: el pedido de punta a punta queda solo en la 1, y Camila y el correo pasan juntas, en el mismo orden y con base nueva, a la 5 (`scripts/recorrido/tandas.mjs`). Ninguna prueba se quitó: `apps/servidor/src/recorridoTandas.test.ts` exige que las cinco tandas cubran todas, una sola vez. (3) La vista previa de una rama no se despliega ni corre sus 37 minutos de guiones si lo que la rama trae frente a main son solo documentos internos (trabajo `previo` con `SOLO_LIGERO`).
+- **Qué NO tocar.** No quitar `fetch-depth: 0` del candado visual (sin historia no hay regla del motivo). Para cambiar el número de tandas se cambian juntos la lista del flujo, `tanda(n)` y la prueba. `publicar.yml` NO se tocó en este plan (no se puede ensayar fuera de main sin publicar de verdad).
+
+## C-PRUEBAS-SIN-CARRERA y C-PRUEBAS-TIEMPO-NUBE (panel) · Dos falsos fallos de la nube (12 dic 2026, plan CI/CD) — todos los países · pruebas
+
+- **Qué pasaba.** `apps/panel/src/panel/CabeceraFicha.test.tsx` («cerrar la ficha después de copiar no deja el reloj corriendo») falló en 4 corridas en 3 días y pasó al repetir: miraba el reloj de «Copiado» antes de que corriera el efecto que lo pone. Y varias pruebas de pantallas del panel pasaban de los 5 s por defecto en máquinas lentas (`TabuladorSectores.test.tsx`, 3 ramas distintas; verde al repetir).
+- **Qué se hizo.** La prueba espera al efecto (`waitFor`) antes de mirar; lo que comprueba es lo mismo (al cerrar la ficha, ese reloj se apaga). El proyecto `panel` de `vitest.config.mts` tiene el mismo tope de 20 s que ya tenía el servidor.
+- **Qué NO tocar.** No volver a leer `puestos.mock.calls` sin esperar. El tope de tiempo no es una exigencia de calidad: no se cambia ninguna comprobación.
+
+## C-SECRETOS-EN-LO-QUE-SUBE · El verify que pide la cola revisa secretos sin recorrer la historia entera (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Qué se rompió.** Lo destapó el ensayo de la cola: cuando el verify se pide con `workflow_dispatch` (la cola con su candidata, o las referencias del candado visual), la acción de gitleaks no tiene «commits que suben» y recorre la historia ENTERA: 4.842 commits, 9 min 44 s, y sale en rojo por 558 hallazgos viejos. Toda candidata de la cola habría salido roja siempre.
+- **Qué se hizo.** En `compuerta.yml`, el trabajo `secretos` usa la acción de siempre con un empuje y, pedido a mano, corre el mismo gitleaks (8.30.1, bajado con su suma de comprobación) con las mismas reglas (`.gitleaks.toml`) sobre los commits que esa versión trae frente a main (`origin/main..<commit>`), igual que el candado del empuje.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-SECRETOS-EN-LO-QUE-SUBE»), comprobada en rojo quitando la suma de comprobación.
+- **Qué NO tocar.** No quitar la suma ni fijar «latest». No poner `continue-on-error`.
+- **Pendiente que NO es de este plan (avisado a Gerencia):** esos 558 hallazgos de la historia hay que revisarlos uno por uno; el repositorio es público. El primero que se ve es un valor en `apps/servidor/src/reloj.test.ts` (parece dato de prueba).
+
+## Cifras del plan CI/CD, medidas el 12 dic 2026 (antes y después)
+
+- **Guardar un commit (candado del commit, fila de la Mac):** 769 s el primero (casi todo esperando turno); 14 s con la fila libre.
+- **Empujar una rama con el candado viejo (`npm run verify` en la fila de la Mac):** 1.854 s (31 min, 22 de ellos esperando turno) y 1.580 s (26 min).
+- **Empujar con el candado ligero nuevo:** 35 s (tipos 31 s, secretos menos de 1 s), en carril propio, sin esperar a nadie.
+- **Verify completo en la nube de una rama (sin usar la Mac):** 16 min 25 s (corrida 48941348081), 14 min 13 s y 15 min 11 s (dos ramas de ensayo subidas con un segundo de diferencia, las dos a la vez, ninguna canceló a la otra). Antes: 15 min 41 s el mejor caso de main y una mediana de 32 min en los PR de la semana.
+- **Tres verify seguidos sobre la misma rama tipo main (`cola/…`, tres commits en seis segundos):** los tres corrieron a la vez y terminaron; con el grupo viejo, el tercero habría cancelado al segundo.
+- **Commit ya verificado al llegar al destino:** 58 s (antes, otro verify completo de 16 a 37 min).
+- **Candado visual:** de 12 min 19 s a 8 min 43 s. **Peso del paquete:** el del octavo tren se vio en el minuto 4 del verify de la rama (antes, después de 45 min, al publicar).
+- **Tope de la nube.** La cuenta gratuita de GitHub da 20 máquinas a la vez (documentación «Actions limits»; Pro, 40) y un verify completo usa 18: dos o más a la vez se reparten las máquinas y tardan más (con cuatro a la vez, de 18 a 27 min cada uno). La espera pasa de la Mac a la nube, pero la Mac queda libre.
+
+## C-COMMIT-CARRIL-LIGERO · el commit no espera detrás de una verificación completa (12 dic 2026) — todos los países · compuerta local
+
+- **Qué pasaba:** el candado del commit (`.husky/pre-commit`) esperaba en la misma fila de la máquina que las verificaciones completas. Medido el 12 dic: un commit con la fila ocupada tardó 769 segundos, y la fusión para ponerse al día con main, más de diez minutos. Lo suyo (formato de lo guardado, secretos y las pruebas de lo que cambió) es menos de un minuto.
+- **Qué se hizo:** el candado del commit espera en el carril ligero, el mismo candado de máquina del empuje ligero (`~/.cache/divoox-prepush-ligero.lock`). Sigue pasando por `en-fila.mjs` (de a uno, mitad de los núcleos) y corre `compuerta-commit.sh` entera.
+- **Prueba (vista en rojo):** `scripts/verify/cicd.test.mjs`, describe C-COMMIT-CARRIL-LIGERO.
+- **Qué NO tocar:** no quitar ningún paso de `compuerta-commit.sh`; no sacar el commit de `en-fila.mjs`. Vale para todos cuando la carpeta principal traiga main (los ganchos salen de ahí).
+
+## C-DEPENDENCIAS-GUARDADAS · las dependencias se instalan una vez por archivo de candados (12 dic 2026) — todos los países · flujos de GitHub
+
+- **Qué pasaba:** cada verify usa 18 máquinas y cada una corría `npm ci` entero: de 48 a 81 segundos medidos en la corrida 48951838612.
+- **Qué se hizo:** la pieza `.github/actions/dependencias` guarda la carpeta de dependencias ya instalada con la llave del `package-lock.json` exacto y las demás máquinas la bajan. Sin llaves parecidas de respaldo: si el archivo de candados cambia, se instala desde cero. La usan `compuerta`, `verify`, `vista-previa-rama` y `candado-visual`. «publicar» lleva la misma llave escrita en el flujo y solo lee (baja versiones que pueden ser anteriores a la pieza).
+- **Prueba (vista en rojo):** `scripts/verify/cicd.test.mjs`, describe C-DEPENDENCIAS-GUARDADAS.
+- **Qué NO tocar:** no agregar `restore-keys`; no volver a poner `npm ci` suelto en esos flujos; en «publicar», no cambiar a la pieza local.
+
+## C-PUBLICAR-REVISA-ANTES · los dos paquetes se revisan antes de publicar nada (12 dic 2026) — todos los países · flujo «publicar»
+
+- **Qué pasaba:** el paquete de producción se armaba después de publicar en pruebas y de esperar su semáforo. Si no pasaba la revisión (peso, direcciones cruzadas), pruebas ya servía una versión que producción nunca iba a tener.
+- **Qué se hizo:** en `.github/workflows/publicar.yml` el paso «Paquete de PRODUCCIÓN» va justo después del de pruebas y antes de publicar. Cada paquete sigue saliendo desde cero en su carpeta (C-ENTORNOS-SEPARADOS). No se pudo ensayar sin publicar de verdad: los dos paquetes ya se arman en ese mismo orden en el verify (C-PAQUETE-EN-VERIFY), que sí corrió en verde.
+- **Medido (tres publicaciones del 12 dic):** de 14 a 22 minutos; lo nuestro son unos 4 minutos y medio (bajar, instalar, compilar y dos paquetes). El resto es esperar a que la plataforma sirva la versión: de 3 a 6 minutos en pruebas y de 3 a 11 en producción. Eso no se acorta desde el flujo.
+- **Prueba (vista en rojo):** `scripts/verify/cicd.test.mjs`, describe C-PUBLICAR-REVISA-ANTES.
+
+## C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
+
+- **Qué pasaba:** el paquete publicado pesa 111,6 MB de 112 y las páginas 29,2 MB de 30. Nadie lo ve hasta que una tanda de guías lo pasa y frena la publicación (octavo tren).
+- **Qué se hizo:** `scripts/verificar-paquete.mjs` dice el peso siempre y, con menos de 5 % de margen, deja un aviso amarillo en la verificación de la rama. No sube ni baja ningún tope y no frena nada.
+- **Prueba (vista en rojo):** `apps/servidor/src/publicacion.test.ts`, describe C-PAQUETE-MARGEN.
+- **La salida de raíz** (propuesta, sin construir): `docs/CICD-SIN-FILA.md`, sección «El peso del paquete».
+
+## C-PRUEBAS-SIN-AZAR · buscar un dato reservado no tropieza con un identificador al azar (12 dic 2026) — todos los países · pruebas del servidor
+
+- **Qué se rompió:** el 12 dic la verificación completa salió en rojo por `fichaOperacion.test.ts` sin que nada estuviera mal. La prueba comprueba que el PIN (8642) no viaja en la ficha buscando esas cifras en todo el texto, y el identificador al azar del pasajero terminó en «…018642». Falla una vez cada tantas corridas y tumba un tren entero.
+- **Dónde más vivía:** el mismo patrón en `comunicaciones.test.ts` (código del SMS), `lugaresInicio.test.ts` y `buscadorInterno.test.ts` (tres cifras de un teléfono: el más expuesto).
+- **Qué se hizo:** `apps/servidor/src/pruebas/sinIdentificadores.ts` da el texto sin los identificadores al azar; las cuatro pruebas lo usan. El dato reservado se sigue buscando igual: no se bajó ninguna exigencia.
+- **Prueba (vista en rojo con el caso real):** `apps/servidor/src/pruebas/sinIdentificadores.test.ts`; además recorre las pruebas del servidor y falla si alguna vuelve a buscar cifras en el texto crudo.
+
 ## C-GRUPO-SOPORTE-ZONA (11 dic 2026, orden de Richard por Gerencia) — todos los países
 
 - Qué se pidió: el grupo de WhatsApp de soporte de Valencia (lo creó Oriana, Gerente de Operaciones) en la cuenta de cada persona de la zona, con su nombre propio, «Únete para recibir ayuda y novedades» y el botón «Unirme al grupo de WhatsApp», en español e inglés. Configurable por zona desde el panel, nunca escrito en el código, para repetirlo en Maracay, Guayana y El Vigía.

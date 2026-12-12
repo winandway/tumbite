@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FOTO_PRUEBA, RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
+import { sinIdentificadores } from './pruebas/sinIdentificadores';
 
 /**
  * C-FICHA-OPERACION, C-TIEMPOS-OPERACION y C-MONITOREO-SERVICIOS (15 nov 2026, pedido de Richard:
@@ -294,7 +295,7 @@ describe('C-FICHA-OPERACION · ficha del viaje', () => {
       envio: null,
     });
     // El PIN nunca viaja en la ficha.
-    expect(JSON.stringify(v)).not.toContain('8642');
+    expect(sinIdentificadores(v)).not.toContain('8642');
     expect(v.emergencias).toHaveLength(1);
     const eventos = v.linea.map((x: { evento: string }) => x.evento);
     expect(eventos).toEqual(

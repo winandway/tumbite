@@ -105,9 +105,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.revisar.outputs.version }}
+      # C-DEPENDENCIAS-GUARDADAS (12 dic 2026): las mismas dependencias ya instaladas que usó el verify
+      # de esta versión (misma llave: el archivo de candados). Va escrito aquí y no con la pieza
+      # `.github/actions/dependencias` a propósito: este flujo baja una versión que puede ser ANTERIOR
+      # a esa pieza, y no la encontraría. Si la llave no existe, se instala desde cero como siempre.
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - id: guardadas
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: ${{ steps.guardadas.outputs.cache-hit != 'true' }}
+        run: npm ci
       - run: npm run build
         env:
           GITHUB_SHA: ${{ needs.revisar.outputs.version }}
@@ -115,6 +128,12 @@ jobs:
       # antes de publicar (sin direcciones cruzadas ni secretos). Nunca se copia uno al otro.
       - name: Paquete de PRUEBAS (revisado)
         run: bash scripts/empaquetar.sh pruebas
+      # C-PUBLICAR-REVISA-ANTES (12 dic 2026): el paquete de producción se arma y se revisa ANTES de
+      # publicar nada. Antes se armaba después de publicar en pruebas y de esperar su semáforo: si el
+      # de producción no pasaba la revisión (peso, direcciones cruzadas), pruebas ya quedaba con una
+      # versión que producción nunca iba a tener. Cada paquete sigue saliendo desde cero, en su carpeta.
+      - name: Paquete de PRODUCCIÓN (revisado; nunca el de pruebas)
+        run: bash scripts/empaquetar.sh produccion
       - name: Publicar en pruebas (rama yapanel-pruebas)
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -132,9 +151,6 @@ jobs:
           YAD_LLAVE_SITIO: ${{ secrets.YAD_LLAVE_PRUEBAS }}
         run: bash scripts/semaforo.sh "${{ vars.URL_PRUEBAS }}" "${VERSION:0:7}" yapanel-pruebas
         timeout-minutes: 50
-
-      - name: Paquete de PRODUCCIÓN (revisado; nunca el de pruebas)
-        run: bash scripts/empaquetar.sh produccion
 
       - name: Publicar en producción (rama yapanel-build)
         uses: peaceiris/actions-gh-pages@v4
