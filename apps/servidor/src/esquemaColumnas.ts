@@ -3668,6 +3668,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "avisado_en",
     "cerrado_en"
   ],
+  "camila_casos_retomados": [
+    "caso_id",
+    "en",
+    "resultado"
+  ],
   "camila_sin_respuesta": [
     "id",
     "persona_id",

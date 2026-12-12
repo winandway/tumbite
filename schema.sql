@@ -5600,6 +5600,13 @@ CREATE TABLE IF NOT EXISTS camila_casos_cierre (
   avisado_en TEXT,
   cerrado_en TEXT
 ) WITHOUT ROWID;
+-- C-CAMILA-RETOMA (12 dic 2026): la pasada del reloj sobre los casos que Camila no pudo contestar.
+-- Una fila por caso: cada caso se intenta UNA sola vez (nunca dos respuestas a la misma pregunta).
+CREATE TABLE IF NOT EXISTS camila_casos_retomados (
+  caso_id TEXT PRIMARY KEY,
+  en TEXT NOT NULL DEFAULT (datetime('now')),
+  resultado TEXT NOT NULL
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS camila_sin_respuesta (
   id TEXT PRIMARY KEY,
   persona_id TEXT NOT NULL,

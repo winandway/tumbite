@@ -211,3 +211,34 @@ describe('C-CAMILA-RAFAGA: sin IA, el traspaso no se repite', () => {
     expect(salidas[1]).toContain('alguien del equipo');
   });
 });
+
+describe('C-CAMILA-AUTOMATICOS: más respuestas automáticas de otros negocios (12 dic 2026)', () => {
+  it('vacaciones, fuera de la oficina y el saludo automático de un negocio no son una pregunta', () => {
+    expect(
+      esRespuestaAutomatica('Hola! Estoy de vacaciones y con acceso limitado al teléfono.'),
+    ).toBe(true);
+    expect(esRespuestaAutomatica('I am out of office until Monday')).toBe(true);
+    expect(
+      esRespuestaAutomatica(
+        'Hola un gusto saludarte, mi nombre es Luis, de Repuestos Ejemplo. ¿En qué puedo ayudarte?',
+      ),
+    ).toBe(true);
+    expect(
+      esRespuestaAutomatica('Gracias por tu paciencia. En breve estaremos atendiendo tu solicitud'),
+    ).toBe(true);
+    // Sacados de los contestadores reales (con nombres inventados).
+    for (const t of [
+      'Hola somos Rifas Ejemplo. Que te gustaría saber sobre nuestra rifa',
+      '¡Hola! Soy Ana, agente comercial. Me gustaría saber con quién tengo el gusto?',
+      'No disponible, Domingos de Descanso. Horario de Lunes a Sábado de 6am a 7pm',
+      'Gracias por comunicarte con Ejemplo. A la brevedad posible te estaremos respondiendo',
+      'Full relleno 100 unidades 30$  50 unidades 16 $  Sencillos 100 unidades 22$',
+    ])
+      expect(esRespuestaAutomatica(t), t).toBe(true);
+    // Una pregunta de verdad no.
+    expect(esRespuestaAutomatica('¿En qué ciudad funciona Divoox?')).toBe(false);
+    expect(esRespuestaAutomatica('Mi nombre es Ana y quiero ser conductora')).toBe(false);
+    expect(esRespuestaAutomatica('Me cobraron 5$ y luego 5$ otra vez')).toBe(false);
+    expect(esRespuestaAutomatica('¿Cuál es el horario de soporte?')).toBe(false);
+  });
+});

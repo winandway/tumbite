@@ -41,6 +41,8 @@ export type Contexto = {
   puedePasar?: boolean;
   /** El modelo dijo que no sabe (queda marcado en la respuesta para contar los intentos). */
   noSupo?: boolean;
+  /** C-CAMILA-CIERRA-SOLA: en este turno se abrió (o ya había) un caso para el equipo. */
+  abrioCaso?: boolean;
   /** C-CAMILA-ENLACE-GUIA: las guías de Docs que las herramientas le dieron al modelo. */
   guias?: string[];
   /** El mensaje llegó por el chat (web o app) o por correo: ahí se toman los reportes de fallo. */
@@ -368,6 +370,7 @@ export async function abrirCaso(
   resumen: string,
   motivo = 'ayuda',
 ): Promise<ResultadoHerramienta> {
+  c.abrioCaso = true;
   const linea = resumen.replace(/\s+/g, ' ').trim().slice(0, 160) || c.pregunta.slice(0, 160);
   const abierto = await c.db
     .prepare("SELECT id FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
