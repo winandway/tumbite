@@ -63,7 +63,7 @@ export function EntradaOne({ servicio }: { servicio: 'moto' | 'carro' }) {
         <CamilaCara tamano={44} mini quieta />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 17 }}>{t.titulo}</Text>
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>{t.titulo}</Text>
         <Text style={{ color: '#FFFFFF', fontSize: 15 }}>{t.entrada}</Text>
         <Text style={{ color: '#B9BCC2', fontSize: 13, marginTop: 2 }}>{t.entradaDetalle}</Text>
       </View>

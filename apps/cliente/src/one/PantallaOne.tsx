@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -26,6 +25,7 @@ import {
   C,
   COLOR,
   Icono,
+  Modal,
   Text,
   almacenTelefono,
   medirViajePedido,
@@ -76,7 +76,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
   const [voz, setVoz] = useState(true);
   // C-DIVOOX-ONE-CAMILA: mientras la voz suena, Camila «habla» en la pantalla.
   const [hablando, setHablando] = useState(false);
-  const caja = useRef<TextInput>(null);
+  const caja = useRef<null | TextInput>(null);
   const [metodo, setMetodo] = useState('efectivo');
   const [usarSaldo, setUsarSaldo] = useState(false);
   const [verPago, setVerPago] = useState(false);
@@ -378,7 +378,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
               accessibilityRole="button"
               testID="one-reintentar"
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{t.reintentar}</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{t.reintentar}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -390,6 +390,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
         {inicio ? (
           <ScrollView
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={{ paddingBottom: 16 }}
           >
             <InicioCamila
@@ -429,6 +430,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
         ) : (
           <ScrollView
             ref={scroll}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={{
               padding: 16,
               gap: 10,
@@ -478,7 +480,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
                 testID="one-pensando"
               >
                 <CamilaCara tamano={36} mini estado="pensando" />
-                <Text style={{ color: COLOR.textoSuave }}>{t.pensando}</Text>
+                <Text style={{ color: COLOR.textoSuave, flexShrink: 1 }}>{t.pensando}</Text>
               </View>
             ) : null}
             {ultima?.botones ? (
@@ -534,7 +536,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
             {tarjeta && cotizacion ? (
               <Tarjeta>
                 <View style={{ gap: 12 }} testID="one-tarjeta">
-                  <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>
+                  <Text style={{ fontWeight: '700', fontSize: 18, color: C.secundario }}>
                     {t.tuViaje}
                   </Text>
                   <View style={{ gap: 6 }}>
@@ -554,7 +556,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
                       alignItems: 'flex-end',
                     }}
                   >
-                    <Text style={{ color: C.secundario }}>
+                    <Text style={{ color: C.secundario, flex: 1 }}>
                       {tarjeta.servicio === 'carro' ? t.carro : t.moto} ·{' '}
                       {distanciaLegible(
                         Number(cotizacion.distanciaM ?? 0),
@@ -564,7 +566,12 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
                       {t.minutos}
                     </Text>
                     <Text
-                      style={{ fontWeight: '800', fontSize: 22, color: C.secundario }}
+                      style={{
+                        fontWeight: '700',
+                        fontSize: 22,
+                        color: C.secundario,
+                        flexShrink: 0,
+                      }}
                       testID="one-total"
                     >
                       {dinero(cotizacion.total)}

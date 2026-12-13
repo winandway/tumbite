@@ -78,7 +78,7 @@ export function InicioCamila({
               flex: 1,
               textAlign: 'center',
               color: '#FFFFFF',
-              fontWeight: '800',
+              fontWeight: '700',
               fontSize: 18,
             }}
             accessibilityRole="header"
@@ -104,7 +104,7 @@ export function InicioCamila({
         </View>
         <View style={{ alignItems: 'center', paddingHorizontal: 24, paddingTop: 18, gap: 6 }}>
           <Text
-            style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 30, textAlign: 'center' }}
+            style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 30, textAlign: 'center' }}
             testID="one-hola"
           >
             {hola}
@@ -161,7 +161,7 @@ export function InicioCamila({
               <Icono nombre={s.icono} tamano={20} color={C.primario} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+              <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
                 {s.titulo}
               </Text>
               <Text style={{ color: COLOR.textoSuave, fontSize: 13 }}>{s.detalle}</Text>

@@ -14,7 +14,6 @@ function Postal({ children, giro, pie }: { children: React.ReactNode; giro: numb
   return (
     <View
       style={{
-        flex: 1,
         backgroundColor: '#FFFFFF',
         borderRadius: 10,
         borderWidth: 1,
@@ -56,39 +55,43 @@ export function PostalesViaje({
       style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 4, paddingTop: 14 }}
       testID="one-postales"
     >
-      <Postal giro={-3} pie={textoRuta}>
-        <Svg width="100%" height="100%" viewBox="0 0 140 96" preserveAspectRatio="xMidYMid slice">
-          {[
-            [6, 8, 34, 22],
-            [46, 8, 40, 22],
-            [98, 8, 36, 22],
-            [6, 38, 34, 22],
-            [98, 38, 36, 22],
-            [6, 68, 54, 22],
-            [72, 68, 62, 22],
-          ].map(([x, y, w, h]) => (
-            <Rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={3} fill="#E3E5E8" />
-          ))}
-          <Path
-            d="M20 34 H66 V64 H116 V34"
-            stroke="#101010"
-            strokeWidth={4}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+      <View style={{ flex: 1 }}>
+        <Postal giro={-3} pie={textoRuta}>
+          <Svg width="100%" height="100%" viewBox="0 0 140 96" preserveAspectRatio="xMidYMid slice">
+            {[
+              [6, 8, 34, 22],
+              [46, 8, 40, 22],
+              [98, 8, 36, 22],
+              [6, 38, 34, 22],
+              [98, 38, 36, 22],
+              [6, 68, 54, 22],
+              [72, 68, 62, 22],
+            ].map(([x, y, w, h]) => (
+              <Rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={3} fill="#E3E5E8" />
+            ))}
+            <Path
+              d="M20 34 H66 V64 H116 V34"
+              stroke="#101010"
+              strokeWidth={4}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <Circle cx={20} cy={34} r={5} fill="#101010" />
+            <Circle cx={116} cy={34} r={7} fill="#FFFFFF" stroke="#F20D20" strokeWidth={4} />
+          </Svg>
+        </Postal>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Postal giro={3} pie={textoVehiculo}>
+          <Image
+            source={servicio === 'carro' ? carro : moto}
+            resizeMode="contain"
+            style={{ width: '100%', height: '100%' }}
+            accessibilityIgnoresInvertColors
           />
-          <Circle cx={20} cy={34} r={5} fill="#101010" />
-          <Circle cx={116} cy={34} r={7} fill="#FFFFFF" stroke="#F20D20" strokeWidth={4} />
-        </Svg>
-      </Postal>
-      <Postal giro={3} pie={textoVehiculo}>
-        <Image
-          source={servicio === 'carro' ? carro : moto}
-          resizeMode="contain"
-          style={{ width: '100%', height: '100%' }}
-          accessibilityIgnoresInvertColors
-        />
-      </Postal>
+        </Postal>
+      </View>
       <View
         style={{
           position: 'absolute',
@@ -107,7 +110,7 @@ export function PostalesViaje({
         }}
         testID="one-sello"
       >
-        <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }} numberOfLines={1}>
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
           {precio}
         </Text>
       </View>
