@@ -11,10 +11,12 @@ import { filasSinProteccion, RAIZ } from '../../../scripts/diseno/filasSinProtec
  * pantallas de las tres apps y se pone en rojo si vuelve una fila con texto sin protección.
  */
 describe('C-FILA-CABE · ninguna fila saca su monto, su flecha ni su botón de la pantalla', () => {
+  // Recorre todas las pantallas de las tres apps: en la nube, con la cobertura encendida, pasa de los
+  // 5 s de siempre (tardó 6,1 s en el tren 15). Lo que exige no cambia.
   it('no queda ninguna fila con texto en la que nada pueda encogerse', () => {
     const malas = filasSinProteccion().map((m) => `${m.archivo}:${m.linea} (${m.texto})`);
     expect(malas).toEqual([]);
-  });
+  }, 60_000);
 
   it('el buscador sí ve el fallo original (la fila de etiqueta y monto armada a mano)', () => {
     const malas = filasSinProteccion([
