@@ -4171,6 +4171,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "omitidos",
     "incluidos"
   ],
+  "avisos_sin_responder": [
+    "tipo",
+    "ref",
+    "nivel",
+    "creado_en"
+  ],
+  "correos_reenviados": [
+    "comunicacion_id",
+    "usuario_id",
+    "clase",
+    "creado_en"
+  ],
   "correos_aplazados": [
     "id",
     "para",

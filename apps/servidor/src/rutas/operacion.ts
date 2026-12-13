@@ -18,6 +18,8 @@ import {
   TAREA_CAMILA_SEMANAL,
 } from '../camila/aprendizaje';
 import { TAREA_GERENTES_SEMANAL } from '../gerentesZona';
+import { TAREA_SIN_RESPONDER } from '../sinResponder';
+import { TAREA_CORREOS_PERDIDOS, contarPerdidos, reenviarPerdidos } from '../correosPerdidos';
 import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '../llegadaEstimada';
@@ -1567,6 +1569,23 @@ operacion.get('/admin/correo/cuentas', async (c) => {
   return c.json(
     await cuentasCorreoDia(base(c), dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : undefined),
   );
+});
+
+/**
+ * C-CORREO-REENVIAR-PERDIDOS: cuántos correos indispensables se perdieron por el cupo y todavía sirven
+ * (confirmaciones de cuentas sin confirmar y avisos de cuenta de cobro), y el botón que los reenvía una
+ * vez cada uno. El reloj también los reenvía solo cuando el cupo del día se reinicia.
+ */
+operacion.get('/admin/correo/perdidos', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await contarPerdidos(base(c)));
+});
+
+operacion.post('/admin/correo/perdidos/reenviar', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const r = await reenviarPerdidos(c.env, db);
+  return c.json({ ...r, ...(await contarPerdidos(db)) });
 });
 
 operacion.get('/admin/ganar-por-tiempo', async (c) => {
@@ -4526,6 +4545,10 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_COMPLETAR_DATOS_GERENTE,
   // C-CAMILA: una vez al día borra los contadores de códigos de días anteriores y los códigos vencidos.
   TAREA_CAMILA_LIMPIEZA,
+  // C-SIN-RESPONDER-ESCALA: lo que nadie responde, al Gerente de Zona a la hora y a Gerencia a las 4 h.
+  TAREA_SIN_RESPONDER,
+  // C-CORREO-REENVIAR-PERDIDOS: los indispensables que el cupo tiró, cuando el cupo ya se reinició.
+  TAREA_CORREOS_PERDIDOS,
   // C-CAMILA-FALLOS: el resumen diario de fallos reportados, por correo al equipo.
   TAREA_CAMILA_RESUMEN_FALLOS,
   // Divoox Flex · Fase 3: ofertas vencidas, avisos por vencer, integraciones y limpieza (mismo reloj).

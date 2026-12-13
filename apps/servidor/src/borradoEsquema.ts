@@ -31,6 +31,10 @@ export type MotivoConservar = keyof typeof MOTIVOS_CONSERVAR;
 export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-AVISOS-ZONA-LOCALES: desde cuándo está abierto cada aviso de una zona (zona y tipo, sin persona).
   avisos_zona: 'sin_persona',
+  // C-SIN-RESPONDER-ESCALA: marcas de aviso al equipo por número de caso, sin persona ni texto.
+  avisos_sin_responder: 'equipo',
+  // C-CORREO-REENVIAR-PERDIDOS: registro de un reenvío del equipo, por número interno.
+  correos_reenviados: 'historial',
   // 0.5b-3: las metas las arma el equipo; los premios son dinero (el presupuesto se cuenta con ellos).
   metas_bono: 'equipo',
   metas_bono_premios: 'dinero',
