@@ -11585,6 +11585,14 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué NO tocar:** no volver a contar todos los casos en el menú; no quitar el índice único de un caso abierto por conductor; no avisar a quien pidió baja ni a cuentas internas; no subir `MAX_AVISOS_TRABADA` sin orden de Richard; no meter un modelo de IA ni SMS aquí; el botón manual de WhatsApp se queda como respaldo.
 - **Pendiente fuera del código:** las seis plantillas nuevas hay que mandarlas a aprobación de Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo <nombre>`). Mientras tanto el aviso sale por «te falta» o por la app.
 
+## C-PAQUETE-ILUSTRACIONES-WEBP · Las ilustraciones de las apps van en WebP (12 dic 2026) — todos los países · apps web y paquete
+
+- **Qué se rompió.** La verificación de la rama `fase-avisos-zona-comercios` salió en rojo: «el paquete pesa 112,7 MB y el tope es 112 MB». Main ya estaba en 111,8 (quedaban 0,2 MB) y las catorce capturas nuevas de las guías del Gerente de Zona lo pasaron. Le iba a pasar a cualquier rama con capturas nuevas.
+- **Causa real.** Once ilustraciones del inicio del cliente (mosaicos de servicio e ilustraciones de Comida, Farmacia y Envíos) y la de Comida de Driver seguían en PNG: casi 1 MB que viaja dentro del paquete con las apps web.
+- **Qué se hizo.** Pasaron a WebP con transparencia (calidad 82, unos 150 KB en total), con las mismas referencias en `apps/cliente/src/inicio/recursos.ts`, `recursosNuevo.ts` y `apps/repartidor/src/piezas/recursos.ts`. El generador `scripts/marca/generar-ilustraciones-servicio.mjs` ya escribe WebP. Además, veinte capturas de Docs de más de 45 KB recomprimidas a calidad 62 (solo las que bajaban más de 15 %; −242 KB). En total, alrededor de 1 MB menos. No se tocó ningún tope.
+- **Cómo comprobar.** `apps/cliente/src/imagenesLigeras.test.ts`, describe C-PAQUETE-ILUSTRACIONES-WEBP: ningún PNG que use el código de las tres apps pasa de 70 KB. Rojo comprobado el 12 dic devolviendo `ilustracion-comida.png`.
+- **Qué NO tocar.** No volver a PNG una ilustración o una foto. `servicio-moto.png` y los logos siguen en PNG a propósito (la moto tiene su huella fija en C-MOTO-SERIA). Esto solo compra margen: la salida de raíz sigue siendo la de `docs/CICD-SIN-FILA.md`, «El peso del paquete».
+
 ## C-CARRERA-MINIMA · Un precio fijo de la zona nunca baja del mínimo de la tarifa de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor
 
 - **Qué pidió Richard:** «mínimo $1 en Valencia para arrancar… se acaba eso de 0.60, 0.68».

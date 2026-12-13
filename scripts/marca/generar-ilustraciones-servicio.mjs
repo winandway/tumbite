@@ -8,7 +8,8 @@
  *
  * Uso: node scripts/marca/generar-ilustraciones-servicio.mjs [comida|mercado|farmacia|envios ...]
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -57,8 +58,23 @@ for (const id of pedidos) {
   if (!url) throw new Error(`${id}: sin imagen`);
   const sin = await fal('fal-ai/birefnet', { image_url: url, output_format: 'png' });
   const png = Buffer.from(await (await fetch(sin.image.url)).arrayBuffer());
-  const destino = join(SALIDA, `ilustracion-${id}.png`);
+  // C-PAQUETE-ILUSTRACIONES-WEBP: la app usa la ilustración en WebP (el PNG pesa diez veces más).
+  const temporal = join(SALIDA, `ilustracion-${id}.tmp.png`);
+  const destino = join(SALIDA, `ilustracion-${id}.webp`);
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- destino armado con un id de la lista cerrada
-  writeFileSync(destino, png);
+  writeFileSync(temporal, png);
+  execFileSync('cwebp', [
+    '-quiet',
+    '-q',
+    '82',
+    '-alpha_q',
+    '90',
+    '-m',
+    '6',
+    temporal,
+    '-o',
+    destino,
+  ]);
+  rmSync(temporal);
   console.log(`${id}: ${destino}`);
 }

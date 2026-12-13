@@ -17,24 +17,24 @@ import navPedidos from '../../assets/inicio/nav-pedidos.png';
 import navFavoritos from '../../assets/inicio/nav-favoritos.png';
 import navCuenta from '../../assets/inicio/nav-cuenta.png';
 // POR-1: Comida va con pizza, nunca con hamburguesa (regla de marca de Divoox).
-import servicioComida from '../../assets/inicio/servicio-comida-pizza.png';
-import servicioMercado from '../../assets/inicio/servicio-mercado.png';
-import servicioEnvios from '../../assets/inicio/servicio-envios.png';
-import servicioFarmacia from '../../assets/inicio/servicio-farmacia.png';
+import servicioComida from '../../assets/inicio/servicio-comida-pizza.webp';
+import servicioMercado from '../../assets/inicio/servicio-mercado.webp';
+import servicioEnvios from '../../assets/inicio/servicio-envios.webp';
+import servicioFarmacia from '../../assets/inicio/servicio-farmacia.webp';
 import servicioMoto from '../../assets/inicio/servicio-moto.png';
-import servicioLicores from '../../assets/inicio/servicio-licores.png';
-import servicioCarro from '../../assets/inicio/servicio-carro.png';
-import servicioMas from '../../assets/inicio/servicio-mas.png';
+import servicioLicores from '../../assets/inicio/servicio-licores.webp';
+import servicioCarro from '../../assets/inicio/servicio-carro.webp';
+import servicioMas from '../../assets/inicio/servicio-mas.webp';
 // C-AGUA-RECARGA (9 dic 2026): el botellón retornable (Seedream 4, misma familia de dibujos).
 import servicioAgua from '../../assets/inicio/servicio-agua.webp';
 // Fase cero (16 nov 2026): dibujos de los mosaicos, todos de la misma familia. Carro y moto, de la
 // flota de marca de la web; el resto, generados con Seedream 4 (scripts/marca/generar-ilustraciones-servicio.mjs).
 import flotaCarro from '../../assets/inicio/flota-carro.webp';
 import flotaMoto from '../../assets/inicio/flota-moto.webp';
-import ilustracionComida from '../../assets/inicio/ilustracion-comida.png';
+import ilustracionComida from '../../assets/inicio/ilustracion-comida.webp';
 import ilustracionMercado from '../../assets/inicio/ilustracion-mercado.webp';
-import ilustracionFarmacia from '../../assets/inicio/ilustracion-farmacia.png';
-import ilustracionEnvios from '../../assets/inicio/ilustracion-envios.png';
+import ilustracionFarmacia from '../../assets/inicio/ilustracion-farmacia.webp';
+import ilustracionEnvios from '../../assets/inicio/ilustracion-envios.webp';
 import ilustracionAgua from '../../assets/inicio/ilustracion-agua.webp';
 import rellenoCombo from '../../assets/inicio/relleno-combo-familiar.webp';
 import rellenoOfertaHamburguesa from '../../assets/inicio/relleno-oferta-hamburguesa.webp';
