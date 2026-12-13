@@ -34,7 +34,26 @@ export type PoliticaPlazoPapeles = {
   sinReverso?: PasoReverso[];
   /** C-LICENCIA-REVERSO-OPCIONAL. Los reversos de `sinReverso` que igual se ofrecen (opcionales). */
   reversoOpcional?: PasoReverso[];
+  /**
+   * C-CEDULA-PARA-EMPEZAR (12 dic 2026, Richard: «de aquí para adelante podemos pedirle la cédula a
+   * los nuevos… no quiero que se tumbe nada»). La fecha de corte («AAAA-MM-DD HH:MM:SS», UTC): los
+   * conductores cuyo plazo empezó DESDE ese momento tienen que haber subido su documento de identidad
+   * para empezar (subido, no aprobado). Los anteriores siguen como estaban. Sin fecha = no se exige.
+   * No va de fábrica: vive en la configuración del país y la pone el equipo (o el arranque, una vez).
+   */
+  documentoDesde?: string | null;
+  /**
+   * C-FOTO-VEHICULO-PARA-EMPEZAR (12 dic 2026, Richard: «no me van a dar un mes por no subir la foto
+   * de la moto si el cliente tiene que ver las fotos de la moto»). La fecha de corte, con el mismo
+   * formato: desde ese momento, dentro del plazo, el vehículo con motor necesita su foto del frente
+   * SUBIDA para empezar. No frena a quien ya terminó alguna carrera antes de esa fecha (a esos se les
+   * pide con aviso en la app). Sin fecha = no se exige. Vive en la configuración del país.
+   */
+  fotoVehiculoDesde?: string | null;
 };
+
+/** El formato de `documentoDesde`: el de las fechas de la base, para compararlas tal cual. */
+export const FORMATO_FECHA_CORTE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 /** Las fotos «por detrás» que un país puede dejar de pedir. */
 export const PASOS_REVERSO = ['doc_reverso', 'licencia_reverso'] as const;
@@ -107,7 +126,7 @@ const REQUISITOS_DE_PAPEL = new Map<PapelParaEmpezar, readonly string[]>([
   ['cara', []],
   ['identidad', ['identidad']],
   ['licencia', ['licencia', 'licencia_moto']],
-  // El seguro del vehículo y, donde se llevan pasajeros, el que los cubre (en Perú, el SOAT).
+  // C-SEGURO-UNICO: un solo papel, «Seguro», que cumple los dos requisitos del catálogo.
   ['seguro', ['seguro_vehiculo', 'seguro_pasajeros']],
 ]);
 
@@ -260,13 +279,8 @@ export function textosDePaso(
   const us = (pais ?? '').toUpperCase() === 'US';
   const doc = ingles ? 'ID' : pe ? 'DNI' : us ? 'identificación' : 'cédula';
   const Doc = `${doc.charAt(0).toUpperCase()}${doc.slice(1)}`;
-  const seguro = ingles
-    ? pe
-      ? 'SOAT insurance'
-      : 'vehicle insurance'
-    : pe
-      ? 'SOAT'
-      : 'seguro del vehículo';
+  // C-SEGURO-UNICO: «Seguro» a secas, en todos los países.
+  const seguro = ingles ? 'insurance' : 'seguro';
   const Seguro = `${seguro.charAt(0).toUpperCase()}${seguro.slice(1)}`;
   const t = (titulo: string, nombre: string, frase: string, cola = '') => ({
     titulo,

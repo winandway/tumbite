@@ -26,6 +26,12 @@ async function escenario() {
     m.llamar(metodo, ruta, cuerpo, rep.token);
   expect((await yo('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id })).estado).toBe(200);
   await yo('GET', '/datos/conductor/verificacion');
+  // C-CARA-PARA-TRABAJAR: en Venezuela, la foto de la cara es lo primero (sin ella no hay reparto).
+  await m.DB.prepare(
+    "INSERT INTO kyc (usuario_id, estado, selfie) VALUES (?, 'sin_enviar', 'kyc/cara') ON CONFLICT(usuario_id) DO UPDATE SET selfie = 'kyc/cara'",
+  )
+    .bind(rep.id)
+    .run();
   const v = await yo('POST', '/datos/conductor/vehiculos', {
     tipo: 'moto',
     marca: 'Motos Divoox',

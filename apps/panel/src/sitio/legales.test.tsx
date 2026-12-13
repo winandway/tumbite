@@ -271,13 +271,28 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     const es = JSON.stringify(PRIVACIDAD.es);
     const en = JSON.stringify(PRIVACIDAD.en);
     expect(es).toContain('analiza las fotos de tu verificación');
+    // C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard): la revisión automática es parte de la
+    // verificación, sin casilla aparte; la hacen sistemas automáticos y proveedores por cuenta de Divoox.
     expect(es).toContain(
-      'Con tu permiso, que te pedimos una sola vez en Divoox Driver, en una pantalla propia antes de la primera foto',
+      'se revisan con sistemas automáticos, incluido un servicio de inteligencia artificial, y con proveedores de servicios que actúan por cuenta de Divoox',
+    );
+    expect(es).toContain('Esta revisión automática forma parte de la verificación');
+    expect(es).toContain('en cualquier dispositivo eliges «Prefiero que lo revise una persona»');
+    expect(es).not.toContain('Sin ese permiso, tus fotos no se envían');
+    expect(TERMINOS_REPARTIDORES.es.actualizado).toContain('12 de diciembre de 2026');
+    expect(JSON.stringify(TERMINOS_REPARTIDORES.es)).toContain(
+      'se revisan con sistemas automáticos y con proveedores de servicios que actúan por cuenta de Divoox',
     );
     expect(es).toContain('los pasajeros de tus viajes, junto con tu nombre de pila');
     expect(en).toContain('it analyzes your verification photos');
     expect(en).toContain(
-      'With your permission, which we ask for once in Divoox Driver, on its own screen before the first photo',
+      'they are reviewed with automated systems, including an artificial intelligence service, and with service providers acting on behalf of Divoox',
+    );
+    expect(en).toContain('This automated review is part of verification');
+    expect(en).toContain('on any device you choose “I’d rather have a person review it”');
+    expect(en).not.toContain('Without that permission, your photos are not sent');
+    expect(JSON.stringify(TERMINOS_REPARTIDORES.en)).toContain(
+      'are reviewed with automated systems and with service providers acting on behalf of Divoox',
     );
     expect(en).toContain('the riders on your trips see it, together with your first name');
     // B1 del sexto dictamen: la captura adjunta al chat de soporte también la lee Gemini.
@@ -307,10 +322,8 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).not.toMatch(/solo la ve nuestro equipo/);
     expect(en).not.toMatch(/only our team sees it/);
     // «Papeles del conductor» remite a la IA (séptima vuelta del auditor).
-    expect(es).toContain(
-      'estas fotos también se analizan con un servicio de inteligencia artificial',
-    );
-    expect(en).toContain('these photos are also analyzed with an artificial intelligence service');
+    expect(es).toContain('Estas fotos también pasan por la revisión automática');
+    expect(en).toContain('These photos also go through the automated review');
     // Las frases viejas contradecían a la app.
     expect(es).not.toMatch(/no tus datos de pago ni tus documentos/);
     expect(en).not.toMatch(/not your payment details or documents/);
@@ -470,15 +483,16 @@ describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancela
 
 /**
  * C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): la foto de la placa y el título o registro
- * del vehículo están en la lista de lo que analiza la IA con el permiso del conductor.
+ * del vehículo están en la lista de lo que analiza la revisión automática. C-LECTURA-SIN-CASILLA
+ * (12 dic 2026): ya no depende de una casilla; queda fuera quien eligió revisión solo por una persona.
  */
 describe('C-PLACA-CON-PERMISO: la placa y el título en la política', () => {
-  it('lo nombra en los dos idiomas, dentro del permiso de la IA', () => {
+  it('lo nombra en los dos idiomas, dentro de la revisión automática', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /foto de la placa y del título o registro de tu vehículo\. Con tu permiso.*lee el número de la placa.*Sin ese permiso, tus fotos no se envían/,
+      /foto de la placa y del título o registro de tu vehículo\. Esas fotos las subes para verificarte.*lee el número de la placa.*Prefiero que lo revise una persona.*tus fotos no se envían/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /license plate and of its title or registration\. With your permission.*reads the plate number.*Without that permission, your photos are not sent/,
+      /license plate and of its title or registration\. You upload those photos to get verified.*reads the plate number.*I’d rather have a person review it.*your photos are not sent/,
     );
   });
 });

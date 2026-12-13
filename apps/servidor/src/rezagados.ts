@@ -38,6 +38,8 @@ export const PASOS_REZAGADO = [
   // C-DOCUMENTO-VENCIDO-CLARO: el equipo vio su documento vencido y le pidió el vigente.
   'documento_vigente',
   'vehiculo',
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: tiene su vehículo, falta la foto del frente (la que ve el cliente).
+  'foto_vehiculo',
   // C-VEHICULO-SIN-ENVIAR: registró su vehículo y no lo ha enviado a revisión.
   'vehiculo_enviar',
   'saldo',
@@ -147,6 +149,20 @@ export const PLANTILLAS_DE_FABRICA: Record<PasoRezagado, PlantillasPaso> = {
       sms: 'Divoox: {nombre}, just register your vehicle to get trips. It takes a few minutes. Continue here: {enlace_corto} Camila',
     },
   },
+  foto_vehiculo: {
+    es: {
+      asunto: 'Falta la foto de tu vehículo en Divoox',
+      texto:
+        'Hola, {nombre}. Soy Camila, de Divoox. Ya casi estás: solo falta la foto del frente de tu vehículo. Es la que ve tu cliente cuando vas en camino, por eso la pedimos antes de empezar. Abre Divoox Driver, entra en «Tu vehículo» y tómala con la cámara: es un momento.{plazo}\n\nContinúa aquí:\n{enlace}\n\nSi algo no te deja subirla, respóndeme este correo y te ayudo.',
+      sms: 'Divoox: {nombre}, solo falta la foto de tu vehiculo para recibir viajes: es la que ve tu cliente. Tomala aqui: {enlace_corto} Camila',
+    },
+    en: {
+      asunto: 'Your vehicle photo is missing on Divoox',
+      texto:
+        'Hi {nombre}, this is Camila from Divoox. You are almost there: only the front photo of your vehicle is missing. It is the one your customer sees when you are on the way, so we ask for it before you start. Open Divoox Driver, go to “Your vehicle” and take it with the camera: it takes a moment.{plazo}\n\nContinue here:\n{enlace}\n\nIf something is stopping you, reply to this email and I will help.',
+      sms: 'Divoox: {nombre}, only your vehicle photo is missing to get trips: your customer sees it. Take it here: {enlace_corto} Camila',
+    },
+  },
   // C-VIGILANTE-REGISTROS: aprobado, pero donde rige el prepago no tiene saldo para la comisión.
   // Nunca lleva montos: la app le dice cuánto y cómo recargar.
   saldo: {
@@ -251,6 +267,16 @@ const AVISO: Record<PasoRezagado, Record<Idioma, { titulo: string; cuerpo: strin
       cuerpo: 'Open the app and take a photo of your current document.',
     },
   },
+  foto_vehiculo: {
+    es: {
+      titulo: 'Falta la foto de tu vehículo',
+      cuerpo: 'Entra en «Tu vehículo» y tómala: es la que ve tu cliente.',
+    },
+    en: {
+      titulo: 'Your vehicle photo is missing',
+      cuerpo: 'Go to “Your vehicle” and take it: your customer sees it.',
+    },
+  },
   vehiculo_enviar: {
     es: {
       titulo: 'Envía tu vehículo a revisión',
@@ -335,6 +361,7 @@ const porPaso = z.object({
   repetir: plantillasPaso.optional(),
   documento_vigente: plantillasPaso.optional(),
   vehiculo: plantillasPaso.optional(),
+  foto_vehiculo: plantillasPaso.optional(),
   vehiculo_enviar: plantillasPaso.optional(),
   saldo: plantillasPaso.optional(),
   papeles: plantillasPaso.optional(),
@@ -564,9 +591,19 @@ const ES_RAREZA_EQUIPO = new Set<string>(RAREZAS_EQUIPO);
 export function lecturaDeBarra(b: {
   listo: boolean;
   siguiente: { clave: ClavePaso; quien: string; estado: string } | null;
-  pasos?: readonly { clave: ClavePaso; quien: string; estado: string; falta?: string }[];
+  pasos?: readonly {
+    clave: ClavePaso;
+    quien: string;
+    estado: string;
+    falta?: string;
+    opcional?: boolean;
+  }[];
 }): { paso: PasoRezagado | null; equipo: RarezaEquipo | null } {
   const s = b.siguiente;
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: sin la foto del frente no recibe carreras. Va antes que «enviar a
+  // revisión»: es lo que hoy lo frena. A quien ya trabajaba (no lo frena) se la pide la app.
+  if (b.pasos?.some((p) => p.clave === 'foto_vehiculo' && p.estado !== 'hecho' && !p.opcional))
+    return { paso: 'foto_vehiculo', equipo: null };
   // C-VEHICULO-SIN-ENVIAR: registró su vehículo y no lo ha mandado a revisión. Se le recuerda aunque
   // ya trabaje con él en su plazo, y aunque al equipo le toque otra cosa (son cosas distintas).
   const sinEnviar = b.pasos?.some((p) => p.falta === 'vehiculo_sin_enviar' && p.estado !== 'hecho');

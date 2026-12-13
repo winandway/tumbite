@@ -195,7 +195,7 @@ await sql(
   [veh, k, aprobador],
 );
 await sql('UPDATE repartidores SET vehiculo_activo_id = ? WHERE usuario_id = ?', [veh, k]);
-for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'inspeccion'])
+for (const t of ['registro', 'seguro', 'inspeccion'])
   await sql(
     `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en, revisado_por, revisado_en)
      VALUES (?, ?, ?, 'prueba', 'aprobado', datetime('now', '+1 year'), ?, datetime('now'))

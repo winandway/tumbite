@@ -10,6 +10,12 @@ import { politicaDesdeConfig } from '../plazoPapeles';
 import { zonaRealSql } from '../cuentaPais';
 import { sqlPlano } from '../buscadorSql';
 import { sqlFiltroCuentas } from './cuentaPrueba';
+import type { GrupoFlota } from '@tumbite/compartido';
+import {
+  type ZonaLugar,
+  condicionZonaLugar,
+  tieneVehiculoDeGrupoSql,
+} from '../flotaVerificaciones';
 
 /**
  * C-VERIFICACIONES-BANDEJA (22 nov 2026, Gerencia: «está mal organizada… un arreglo serio,
@@ -251,6 +257,13 @@ export type FiltrosBandeja = {
    * armada sobre `u` (la arma la ruta con `condicionLugarBandeja`).
    */
   lugar?: { sql: string; valores: unknown[] };
+  /**
+   * C-VERIFICACIONES-FLOTA: el país y el estado del selector de ciudad cuando no hay ciudad elegida
+   * (antes solo servían para achicar la lista de ciudades y la bandeja no filtraba).
+   */
+  zonaLugar?: ZonaLugar;
+  /** C-VERIFICACIONES-FLOTA: solo quien tiene un vehículo aprobado de ese grupo (al tocar una ficha). */
+  vehiculo?: GrupoFlota | '';
 };
 
 /** La cuenta de sistema del robot de verificación y la marca de que alguien le corrigió una persona. */
@@ -287,6 +300,14 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
   if (f.zona) {
     sql.push(`${ZONA_BANDEJA_SQL} = ?`);
     valores.push(f.zona);
+  } else if (f.zonaLugar) {
+    const z = condicionZonaLugar(f.zonaLugar, ZONA_BANDEJA_SQL, 'z.pais');
+    sql.push(...z.sql);
+    valores.push(...z.valores);
+  }
+  if (f.vehiculo) {
+    sql.push(tieneVehiculoDeGrupoSql(persona));
+    valores.push(f.vehiculo);
   }
   const b = condicionBusqueda(f.q, persona);
   if (b) {
@@ -455,7 +476,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
  */
 export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
   const comun = condicionesBandeja(f);
-  const sencilla = !f.zona && !f.q.trim() && !f.alcance.sql && !f.soloId;
+  const sencilla = !f.zona && !f.zonaLugar && !f.q.trim() && !f.alcance.sql && !f.soloId;
   const desde = sencilla
     ? `FROM kyc k JOIN usuarios u ON u.id = k.usuario_id
   LEFT JOIN restaurantes rs ON rs.dueno_id = k.usuario_id`
@@ -528,7 +549,7 @@ export function consultasSinEnviar(f: Omit<FiltrosBandeja, 'estado'>, despues: s
  */
 export function consultaTotalSinEnviar(f: Omit<FiltrosBandeja, 'estado'>) {
   const comun = condicionesBandeja(f, 'u.id');
-  const sencilla = !f.zona && !f.q.trim() && !f.alcance.sql;
+  const sencilla = !f.zona && !f.zonaLugar && !f.q.trim() && !f.alcance.sql;
   const desde = sencilla
     ? 'FROM usuarios u LEFT JOIN kyc k ON k.usuario_id = u.id'
     : DESDE_SIN_ENVIAR;

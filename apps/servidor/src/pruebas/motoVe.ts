@@ -63,7 +63,7 @@ export async function aprobarConductorMoto(
     m.llamar(metodo, ruta, cuerpo, rep.token);
   const equipo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, admin.token);
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente'])
+  for (const t of ['registro', 'seguro', 'foto_frente'])
     await subirA(e, `/datos/conductor/vehiculos/${vehiculo}/documentos?tipo=${t}`, rep.token);
   await yo('POST', `/datos/conductor/vehiculos/${vehiculo}/enviar`);
   // Los papeles que pide SU país (Venezuela: solo la licencia; Perú también los antecedentes).

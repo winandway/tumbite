@@ -88,7 +88,7 @@ for (const idioma of ['es', 'en'] as const)
       VALUES ('${c}', 'aprobado', 'licencia', 'kyc/doc', 'kyc/selfie', datetime('now','-3 days'), datetime('now','-2 days'), '${admin.id}', date('now','+1 year'))`);
     sqlLocalTexto(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
       VALUES ('${v}', '${c}', 'moto', 'Honda', 'PCX 160', 'Blanco', '${P.placa}', '${P.estado}', 2024, 1, 'aprobado')`);
-    for (const tipo of ['registro', 'seguro', 'seguro_pasajeros'])
+    for (const tipo of ['registro', 'seguro'])
       sqlLocalTexto(
         `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES ('dz-${tipo}-${idioma}-${id}', '${v}', '${tipo}', 'doc', 'aprobado', datetime('now','+1 year'))`,
       );

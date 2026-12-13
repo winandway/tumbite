@@ -5,11 +5,12 @@ import type { Env } from './env';
 import { leerPlacaDeVehiculo } from './verificacionIa';
 
 /**
- * C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): la foto de la placa y el título/registro solo
- * pasan por la IA si el conductor dio el permiso con el aviso vigente. Sin permiso, ni una llamada:
- * la política dice «Without that permission, your photos are not sent to that service».
+ * C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard por Gerencia; reemplaza a C-PLACA-CON-PERMISO
+ * del 6 dic): la foto de la placa y el título o registro se leen solos, haya o no marcado el conductor
+ * la casilla del aviso y con el texto que sea. Solo queda fuera quien eligió en la app revisión solo por
+ * una persona: la política dice «If you chose review by a person only… your photos are not sent».
  */
-describe('C-PLACA-CON-PERMISO: la placa va a la IA solo con el permiso vigente', () => {
+describe('C-LECTURA-SIN-CASILLA: la placa se lee sola, salvo para quien eligió revisión por una persona', () => {
   const db = crearBasePruebas();
   const env = { DEEPSEEK_API_KEY: 'llave-de-prueba' } as unknown as Env;
   const imagen = { bytes: new Uint8Array([1, 2, 3]), mime: 'image/jpeg' };
@@ -28,24 +29,24 @@ describe('C-PLACA-CON-PERMISO: la placa va a la IA solo con el permiso vigente',
       .bind(id, acepto, version)
       .run();
 
-  it('sin permiso guardado no llama a la IA', async () => {
+  it('sin casilla marcada (nunca contestó el aviso) la lee igual', async () => {
     const f = llamadas();
-    expect(await leerPlacaDeVehiculo(env, db, 'cond-sin', imagen)).toBeNull();
-    expect(f).not.toHaveBeenCalled();
+    await leerPlacaDeVehiculo(env, db, 'cond-sin', imagen);
+    expect(f).toHaveBeenCalled();
   });
 
-  it('con el permiso retirado no llama a la IA', async () => {
+  it('a quien eligió revisión solo por una persona no la manda a leer', async () => {
     await permiso('cond-no', 0, `${VERSION_AVISO_IA}/android/registro`);
     const f = llamadas();
     expect(await leerPlacaDeVehiculo(env, db, 'cond-no', imagen)).toBeNull();
     expect(f).not.toHaveBeenCalled();
   });
 
-  it('con un permiso de un aviso viejo no llama a la IA', async () => {
+  it('con la casilla marcada en un aviso anterior la lee igual', async () => {
     await permiso('cond-viejo', 1, 'aviso-viejo/android/registro');
     const f = llamadas();
-    expect(await leerPlacaDeVehiculo(env, db, 'cond-viejo', imagen)).toBeNull();
-    expect(f).not.toHaveBeenCalled();
+    await leerPlacaDeVehiculo(env, db, 'cond-viejo', imagen);
+    expect(f).toHaveBeenCalled();
   });
 
   it('con el permiso vigente sí la pregunta', async () => {

@@ -409,7 +409,9 @@ export function Boton({
       ]}
     >
       {cargando ? (
-        <ActivityIndicator color={est.texto} />
+        // C-ACCESIBILIDAD-WEB: el círculo de espera lleva el nombre del botón; sin nombre, un lector
+        // de pantalla anuncia «barra de progreso» a secas mientras el botón trabaja.
+        <ActivityIndicator color={est.texto} accessibilityLabel={texto} />
       ) : (
         <View style={e.botonFila}>
           {icono ? <Icono nombre={icono} tamano={20} color={est.texto} /> : null}

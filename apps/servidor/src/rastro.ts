@@ -97,6 +97,35 @@ export function anotarRastro(
 }
 
 /**
+ * C-IPHONE-ESPERA-EL-SI: si la petición viene de Driver de iPhone y la cuenta todavía no tiene su marca
+ * de iPhone (entró antes de que existiera el rastro, o su anotación falló), se anota AHORA, antes de
+ * mirar el permiso de lectura. Así la regla falla cerrado: una foto subida desde iPhone nunca se lee
+ * sin el «sí». Una lectura por foto subida desde iPhone; una escritura solo la primera vez. Si no se
+ * puede anotar, se dice (`fallo`) y quien llama no sigue: la persona lo intenta otra vez.
+ */
+export async function asegurarMarcaIphone(
+  db: D1Database,
+  usuarioId: string,
+  req: Peticion,
+): Promise<'no_es_iphone' | 'marcado' | 'fallo'> {
+  const o = origenDePeticion(req);
+  if (o.plataforma !== 'ios') return 'no_es_iphone';
+  try {
+    const ya = await db
+      .prepare(
+        "SELECT 1 AS si FROM rastro_cuenta WHERE usuario_id = ? AND app = 'repartidor' AND plataforma = 'ios' LIMIT 1",
+      )
+      .bind(usuarioId)
+      .first<{ si: number }>();
+    if (!ya) await anotarRastro(db, usuarioId, 'entrada', { ...o, app: 'repartidor' });
+    return 'marcado';
+  } catch (e: unknown) {
+    console.error('rastro: no se pudo anotar la marca de iPhone', e);
+    return 'fallo';
+  }
+}
+
+/**
  * La cuenta alcanzó un paso del registro. Solo la PRIMERA vez deja fila (las repeticiones no escriben
  * nada nuevo). Nunca frena lo que la persona está haciendo: si falla, queda en el registro de errores.
  */

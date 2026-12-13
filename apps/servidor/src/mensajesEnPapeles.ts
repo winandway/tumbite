@@ -50,6 +50,14 @@ export const MENSAJES_EN_PAPELES: [string, string][] = [
     'Tómate la foto de tu cara antes de conectarte. Así te reconoce el pasajero.',
     'Take the photo of your face before going online. It is how riders recognize you.',
   ],
+  [
+    'Sube la foto de tu documento de identidad antes de conectarte. Con ella confirmamos que eres tú.',
+    'Upload the photo of your ID before going online. With it we confirm it’s you.',
+  ],
+  [
+    'Sube la foto de tu vehículo para empezar: es la que ve tu cliente.',
+    'Upload the photo of your vehicle to start: it’s the one your customer sees.',
+  ],
   ...MENSAJES_EN_OTRA_APP,
   ...MENSAJES_EN_CUENTA_UNICA,
   ['Esa foto no corresponde.', 'That photo doesn’t belong here.'],

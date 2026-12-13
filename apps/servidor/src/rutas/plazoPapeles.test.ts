@@ -420,27 +420,30 @@ describe('C-VERIFICACION-ASISTENTE: una foto por paso, y cada papel completo lle
   });
 });
 
-describe('C-PERMISO-IA: sin permiso explícito ninguna foto sale hacia la IA', () => {
-  it('sin contestar o diciendo que no, la foto se guarda, no se llama al modelo y la revisa una persona', async () => {
+// C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard; reemplaza a C-PERMISO-IA del 20 nov).
+describe('C-LECTURA-SIN-CASILLA: la foto se lee sin depender de la casilla del aviso', () => {
+  it('sin contestar el aviso la foto se lee; quien eligió revisión por una persona queda sin lectura', async () => {
     const c = await conductorNuevo();
     const m = modelo(() => lectura('identidad_frente'));
     await c.m.DB.prepare('DELETE FROM verificacion_permiso_ia').run();
     expect((await c.yo('GET', '/datos/conductor/verificacion')).datos.permisoIa).toBeNull();
     const sinContestar = await c.foto('doc_frente');
     expect(sinContestar.estado).toBe(201);
-    expect(sinContestar.datos.ia).toEqual({ color: 'sin_ia', aviso: '' });
+    expect(sinContestar.datos.ia.color).toBe('verde');
+    expect(m.llamadas).toBe(1);
+    // Eligió «revisión solo por una persona»: su foto no sale y queda dicho por qué.
     await darPermisoIa(c.m.DB, c.rep.id, false);
     expect((await c.yo('GET', '/datos/conductor/verificacion')).datos.permisoIa).toBe(false);
     expect((await c.foto('doc_frente')).datos.ia.color).toBe('sin_ia');
-    expect(m.llamadas).toBe(0);
+    expect(m.llamadas).toBe(1);
     const f = await c.m.DB.prepare(
-      "SELECT ia_color, ia_json FROM verificacion_fotos WHERE paso = 'doc_frente'",
-    ).first<{ ia_color: string; ia_json: string }>();
-    expect(f).toEqual({ ia_color: 'sin_ia', ia_json: '' });
-    // Con el «sí», la siguiente foto ya pasa por la IA.
+      "SELECT ia_color, ia_json, ia_motivo FROM verificacion_fotos WHERE paso = 'doc_frente' AND estado = 'vigente'",
+    ).first<{ ia_color: string; ia_json: string; ia_motivo: string }>();
+    expect(f).toEqual({ ia_color: 'sin_ia', ia_json: '', ia_motivo: 'sin_permiso' });
+    // Si vuelve a encender la revisión automática, la siguiente foto se lee.
     await darPermisoIa(c.m.DB, c.rep.id);
     expect((await c.foto('doc_frente')).datos.ia.color).toBe('verde');
-    expect(m.llamadas).toBe(1);
+    expect(m.llamadas).toBe(2);
   });
 });
 

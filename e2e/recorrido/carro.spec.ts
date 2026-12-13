@@ -87,7 +87,7 @@ test('un viaje en Carro de punta a punta: código sin casco (es)', async ({ brow
        ON CONFLICT(usuario_id) DO UPDATE SET conectado = 1, lat = excluded.lat, lng = excluded.lng, ubicacion_en = excluded.ubicacion_en, zona_id = excluded.zona_id`);
   sql(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
        VALUES ('${v}', '${c}', 'carro', 'Toyota', 'Corolla', 'Gris', 'C${id.slice(-6).toUpperCase()}', 'FL', 2022, 4, 'aprobado')`);
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros'])
+  for (const t of ['registro', 'seguro'])
     sql(
       `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES ('doc-${t}-${id}', '${v}', '${t}', 'doc', 'aprobado', datetime('now', '+1 year'))`,
     );

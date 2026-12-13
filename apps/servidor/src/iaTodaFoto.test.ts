@@ -59,12 +59,18 @@ describe('C-IA-TODA-FOTO', () => {
     expect(f.some((x) => x.ia_color !== 'sin_ia')).toBe(true);
   });
 
-  it('sin permiso (no contestó o dijo que no), la foto no sale hacia la IA', async () => {
-    for (const p of [null, false] as const) {
-      const e = await escenario(p);
-      expect((await e.subir('doc_frente')).status).toBe(201);
-      expect(e.llamadas.n).toBe(0);
-      expect(await e.fotos()).toEqual([]);
-    }
+  // C-LECTURA-SIN-CASILLA (12 dic 2026): la casilla ya no frena.
+  it('sin haber contestado el aviso, la foto se lee igual', async () => {
+    const e = await escenario(null);
+    expect((await e.subir('doc_frente')).status).toBe(201);
+    expect(e.llamadas.n).toBe(1);
+    expect((await e.fotos()).length).toBe(1);
+  });
+
+  it('a quien eligió revisión solo por una persona, la foto no sale hacia la IA', async () => {
+    const e = await escenario(false);
+    expect((await e.subir('doc_frente')).status).toBe(201);
+    expect(e.llamadas.n).toBe(0);
+    expect(await e.fotos()).toEqual([]);
   });
 });

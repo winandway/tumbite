@@ -1,3 +1,4 @@
+import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
   SERVICIOS_CON_CONDUCTOR,
@@ -33,7 +34,7 @@ import {
   esperadoDeFoto,
   leerPlacaDeVehiculo,
   mirarFotoVehiculo,
-  permisoIaVigente,
+  estadoPermisoIa,
 } from '../verificacionIa';
 import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
@@ -57,6 +58,7 @@ import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
+import { cumpleSeguro } from '../seguroUnico';
 import {
   CARROCERIAS,
   type Carroceria,
@@ -70,6 +72,8 @@ import {
   SERVICIOS_VIAJE,
   carroCumpleCategoria,
   perfilPasajeros,
+  PAPEL_SEGURO,
+  tipoDePapelSeguro,
 } from '@tumbite/compartido';
 import { paisDelConductor } from '../paisConductor';
 import { listaEncendidaDelConductor } from '../papelesPais';
@@ -1323,10 +1327,12 @@ export async function subirDocumentoVehiculo(
   db: Db,
   conductorId: string,
   vehiculoId: string,
-  tipoDoc: z.infer<typeof TIPOS_DOC>,
+  tipoPedido: z.infer<typeof TIPOS_DOC>,
   bytes: Uint8Array,
   vence: string | null = null,
 ): Promise<string> {
+  // C-SEGURO-UNICO: una app vieja que todavía mande «seguro de pasajeros» sube, en realidad, el seguro.
+  const tipoDoc = tipoDePapelSeguro(tipoPedido);
   const v = await miVehiculo(db, conductorId, vehiculoId);
   if (['retirado', 'suspendido'].includes(v.estado))
     throw new ErrorDatos('Este vehículo no acepta documentos nuevos.', undefined, 409);
@@ -1399,6 +1405,9 @@ export async function subirDocumentoVehiculo(
 
 servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
   const u = exigir(c, 'repartidor');
+  // C-IPHONE-ESPERA-EL-SI: desde iPhone, la cuenta queda marcada antes de mirar el permiso.
+  if ((await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu foto. Inténtalo otra vez.', undefined, 503);
   const q = z
     .object({
       tipo: TIPOS_DOC,
@@ -1464,7 +1473,7 @@ async function faltaAlVehiculo(
       mensaje:
         pide.length === 1
           ? 'Sube el registro del vehículo antes de enviarlo.'
-          : 'Sube el registro y el seguro del vehículo antes de enviarlo.',
+          : 'Sube el registro y el seguro antes de enviarlo.',
     };
   return null;
 }
@@ -2147,12 +2156,30 @@ servicios.get('/admin/vehiculos/:id/documentos/:doc/archivo', async (c) => {
   });
 });
 
-/** Documento del vehículo → requisito que cumple (si lo hay). */
-const DOC_A_REQUISITO = new Map([
-  ['seguro', 'seguro_vehiculo'],
-  ['seguro_pasajeros', 'seguro_pasajeros'],
-  ['inspeccion', 'inspeccion_vehiculo'],
-]);
+/**
+ * Documento del vehículo → lo que deja escrito en `cumplimientos` (si cumple algún requisito).
+ * C-SEGURO-UNICO (12 dic 2026): el seguro es UN solo papel y cumple los dos requisitos del catálogo
+ * (`cumpleSeguro`); el de pasajeros ya no existe como papel aparte.
+ */
+function cumpleDocumento(
+  db: Db,
+  tipo: string,
+  d: Parameters<typeof cumpleSeguro>[1],
+): D1PreparedStatement[] {
+  if (tipo === PAPEL_SEGURO) return cumpleSeguro(db, d);
+  if (tipo !== 'inspeccion') return [];
+  return [
+    db
+      .prepare(
+        `INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, fuente_id, vence_en, aprobado_por)
+         VALUES (?, ?, 'inspeccion_vehiculo', ?, 'documento_vehiculo', ?, ?, ?)
+         ON CONFLICT(conductor_id, vehiculo_id, requisito) DO UPDATE SET estado = excluded.estado,
+           fuente = excluded.fuente, fuente_id = excluded.fuente_id, vence_en = excluded.vence_en,
+           aprobado_por = excluded.aprobado_por, actualizado_en = datetime('now')`,
+      )
+      .bind(d.conductorId, d.vehiculoId, d.estado, d.documentoId, d.venceEn, d.por),
+  ];
+}
 
 /**
  * C-FICHA-VEHICULO-EQUIPO (29 nov 2026, prueba piloto, encargo de Gerencia P3) — todos los países.
@@ -2316,7 +2343,6 @@ servicios.post('/admin/vehiculos/:id/fotos', async (c) => {
     conservarOriginal: 'evidencia',
   });
   const vence = q.data.vence ?? null;
-  const requisito = DOC_A_REQUISITO.get(q.data.tipo);
   await db.batch([
     db
       .prepare(
@@ -2329,19 +2355,14 @@ servicios.post('/admin/vehiculos/:id/fotos', async (c) => {
          VALUES (?, ?, ?, ?, ?, 'aprobado', ?, datetime('now'))`,
       )
       .bind(id, v.id, q.data.tipo, clave, vence, admin.id),
-    ...(requisito
-      ? [
-          db
-            .prepare(
-              `INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, fuente_id, vence_en, aprobado_por)
-               VALUES (?, ?, ?, 'aprobado', 'documento_vehiculo', ?, ?, ?)
-               ON CONFLICT(conductor_id, vehiculo_id, requisito) DO UPDATE SET estado = excluded.estado,
-                 fuente = excluded.fuente, fuente_id = excluded.fuente_id, vence_en = excluded.vence_en,
-                 aprobado_por = excluded.aprobado_por, actualizado_en = datetime('now')`,
-            )
-            .bind(v.conductor_id, v.id, requisito, id, vence, admin.id),
-        ]
-      : []),
+    ...cumpleDocumento(db, q.data.tipo, {
+      conductorId: v.conductor_id,
+      vehiculoId: v.id,
+      estado: 'aprobado',
+      documentoId: id,
+      venceEn: vence,
+      por: admin.id,
+    }),
   ]);
   await auditar(db, admin.id, 'vehiculo.foto_equipo', `vehiculo:${v.id}:${id}`, null, {
     tipo: q.data.tipo,
@@ -2389,26 +2410,20 @@ export async function decidirDocumentoVehiculo(
     .first<{ tipo: string; conductor_id: string; vence_en: string | null }>();
   if (!antes) throw new ErrorDatos('No encontramos ese documento.', undefined, 404);
   const vence = d.venceEn ?? antes.vence_en;
-  const requisito = DOC_A_REQUISITO.get(antes.tipo);
   await db.batch([
     db
       .prepare(
         "UPDATE vehiculo_documentos SET estado = ?, motivo = ?, vence_en = ?, revisado_por = ?, revisado_en = datetime('now') WHERE id = ?",
       )
       .bind(d.estado, d.motivo, vence, admin.id, doc),
-    ...(requisito
-      ? [
-          db
-            .prepare(
-              `INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, fuente_id, vence_en, aprobado_por)
-               VALUES (?, ?, ?, ?, 'documento_vehiculo', ?, ?, ?)
-               ON CONFLICT(conductor_id, vehiculo_id, requisito) DO UPDATE SET estado = excluded.estado,
-                 fuente = excluded.fuente, fuente_id = excluded.fuente_id, vence_en = excluded.vence_en,
-                 aprobado_por = excluded.aprobado_por, actualizado_en = datetime('now')`,
-            )
-            .bind(antes.conductor_id, id, requisito, d.estado, doc, vence, admin.id),
-        ]
-      : []),
+    ...cumpleDocumento(db, antes.tipo, {
+      conductorId: antes.conductor_id,
+      vehiculoId: id,
+      estado: d.estado,
+      documentoId: doc,
+      venceEn: vence,
+      por: admin.id,
+    }),
   ]);
   await auditar(db, admin.id, 'vehiculo.documento', `vehiculo:${id}:${doc}`, antes, {
     ...d,
@@ -3176,10 +3191,14 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
     .bind(c.req.param('doc'), c.req.param('id'))
     .first<{ tipo: string; clave: string; conductorId: string }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
-  // C-PLACA-CON-PERMISO: el equipo tampoco la manda a la IA si el conductor no dio el permiso.
-  if (!(await permisoIaVigente(db, d.conductorId)))
+  // C-LECTURA-SIN-CASILLA: el equipo tampoco la manda a leer si el conductor eligió revisión solo por una persona.
+  // C-IPHONE-ESPERA-EL-SI: ni la del conductor de iPhone que todavía no dio su «sí» en el aviso.
+  const permisoPlaca = await estadoPermisoIa(db, d.conductorId);
+  if (permisoPlaca !== 'vigente')
     throw new ErrorDatos(
-      'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
+      permisoPlaca === 'espera_si'
+        ? 'Este conductor usa iPhone y todavía no contestó el aviso de la app: la placa la revisa una persona.'
+        : 'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
       undefined,
       409,
     );

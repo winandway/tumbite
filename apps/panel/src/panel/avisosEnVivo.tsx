@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BellOff, BellRing, Smartphone } from 'lucide-react';
+import { BellOff, BellRing, Settings, Smartphone } from 'lucide-react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { activarAvisosWeb } from '@tumbite/compartido/src/avisosWeb';
 import { api, pedir } from './api';
@@ -109,6 +109,7 @@ const T = {
     aviso: 'Verificación lista para revisar',
     esperan: (n: number) => (n === 1 ? '1 espera revisión' : `${n} esperan revisión`),
     sonido: 'Sonido de avisos',
+    ajustes: 'Ajustes de avisos y de verificaciones',
     sonidoSi: 'Sonido encendido',
     sonidoNo: 'Sonido silenciado',
     fuera: 'Avisarme también fuera del panel',
@@ -133,6 +134,7 @@ const T = {
     aviso: 'Verification ready to review',
     esperan: (n: number) => (n === 1 ? '1 waiting for review' : `${n} waiting for review`),
     sonido: 'Notification sound',
+    ajustes: 'Alert and verification settings',
     sonidoSi: 'Sound on',
     sonidoNo: 'Sound muted',
     fuera: 'Also notify me outside the dashboard',
@@ -376,14 +378,43 @@ export function ProveedorAvisosEnVivo({
 }
 
 /** Los dos interruptores, en Verificaciones: el sonido y el aviso fuera del panel. */
-export function ControlesAvisos({ idioma }: { idioma: Idioma }) {
+export function ControlesAvisos({
+  idioma,
+  enTuerca = false,
+  children,
+}: {
+  idioma: Idioma;
+  /**
+   * C-VERIFICACIONES-FLOTA (12 dic 2026, Richard: «botones que no todo el tiempo se usan… ponerlos en
+   * una tuerquita»): el sonido, los avisos en este aparato y lo que venga en `children` (el enlace a
+   * Configuración) van dentro de UN menú de tuerca. A la vista solo quedan la ayuda y la tuerca.
+   */
+  enTuerca?: boolean;
+  children?: React.ReactNode;
+}) {
   const t = enIdioma(T, idioma);
   const c = useContext(AvisosEnVivo);
   const [mensaje, setMensaje] = useState('');
-  if (!c) return null;
-  return (
-    <div className="avisos-en-vivo" data-testid="controles-avisos">
-      <AyudaAqui guia="live-verifications" idioma={idioma} />
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => {
+      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAbierto(false);
+    };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [abierto]);
+  if (!c && !(enTuerca && children)) return null;
+  const interruptores = c ? (
+    <>
       <button
         type="button"
         className="boton secundario chico"
@@ -414,6 +445,36 @@ export function ControlesAvisos({ idioma }: { idioma: Idioma }) {
           {mensaje}
         </p>
       ) : null}
+    </>
+  ) : null;
+  if (enTuerca)
+    return (
+      <div className="avisos-en-vivo avisos-tuerca" data-testid="controles-avisos" ref={caja}>
+        <AyudaAqui guia="live-verifications" idioma={idioma} />
+        <button
+          type="button"
+          className="boton secundario chico avisos-tuerca-boton"
+          aria-haspopup="true"
+          aria-expanded={abierto}
+          aria-label={t.ajustes}
+          title={t.ajustes}
+          data-testid="ajustes-verificaciones"
+          onClick={() => setAbierto((a) => !a)}
+        >
+          <Settings size={18} aria-hidden="true" />
+        </button>
+        {abierto ? (
+          <div className="avisos-tuerca-menu" role="group" aria-label={t.ajustes}>
+            {interruptores}
+            {children}
+          </div>
+        ) : null}
+      </div>
+    );
+  return (
+    <div className="avisos-en-vivo" data-testid="controles-avisos">
+      <AyudaAqui guia="live-verifications" idioma={idioma} />
+      {interruptores}
     </div>
   );
 }

@@ -91,6 +91,29 @@ const SERVICIO_ABIERTO = (v: string) => `EXISTS (
                                        WHERE sp.servicio_id = s.id AND sp.zona_id = d.zona_id)))
      %PREF%)`;
 
+/**
+ * C-CARA-PARA-TRABAJAR / C-CEDULA-PARA-EMPEZAR: dentro del plazo, a quien le falta lo que su país pide
+ * «para empezar» (la foto de la cara, el documento subido, la identidad aprobada) le toca a ÉL, no al
+ * equipo: no es un aprobado que el reparto ignore y no pone el canario en rojo.
+ */
+const LE_TOCA_AL_CONDUCTOR = `EXISTS (
+  SELECT 1 FROM plazo_papeles pp JOIN zonas z ON z.id = d.zona_id
+   WHERE pp.conductor_id = d.usuario_id AND pp.estado = 'en_plazo' AND pp.vence_en > datetime('now')
+     AND EXISTS (SELECT 1 FROM politica_requisitos x
+                  WHERE x.pais = z.pais AND x.regla = 'para_empezar' AND (
+                        (x.requisito = 'cara' AND NOT EXISTS (
+                           SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL))
+                     OR (x.requisito = 'identidad' AND NOT EXISTS (
+                           SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.estado = 'aprobado'))
+                     OR (x.requisito LIKE 'documento@%' AND pp.empieza_en >= substr(x.requisito, 11)
+                         AND NOT EXISTS (
+                           SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL))
+                     -- C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente de su vehículo también es suya.
+                     OR (x.requisito LIKE 'foto_vehiculo@%' AND NOT EXISTS (
+                           SELECT 1 FROM vehiculo_documentos vd
+                            WHERE vd.vehiculo_id = d.vehiculo_activo_id AND vd.tipo = 'foto_frente'
+                              AND vd.estado IN ('pendiente', 'aprobado'))))))`;
+
 export async function aprobadosNoElegibles(
   db: D1Database,
   limite = 50,
@@ -121,7 +144,8 @@ export async function aprobadosNoElegibles(
          FROM ap CROSS JOIN repartidores d ON d.usuario_id = ap.id
          JOIN usuarios u ON u.id = d.usuario_id AND u.activo = 1 AND u.rol = 'repartidor'
          LEFT JOIN vehiculos va ON va.id = d.vehiculo_activo_id AND va.conductor_id = d.usuario_id
-        WHERE d.usuario_id NOT IN (SELECT conductor_id FROM aptos)${alcance.sql}
+        WHERE d.usuario_id NOT IN (SELECT conductor_id FROM aptos)
+          AND NOT ${LE_TOCA_AL_CONDUCTOR}${alcance.sql}
         ORDER BY d.codigo
         LIMIT ?`,
     )

@@ -2268,7 +2268,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Enter the state that issued the plate (two letters, for example, FL).',
   ],
   [
-    'Sube el registro y el seguro del vehículo antes de enviarlo.',
+    'Sube el registro y el seguro antes de enviarlo.',
     'Upload the vehicle’s registration and insurance before submitting it.',
   ],
   [
@@ -3197,10 +3197,20 @@ export const MENSAJES_EN = new Map<string, string>([
     'La lectura automática no está disponible en este momento; la revisa una persona.',
     'Automatic reading is not available right now; a person will review it.',
   ],
-  // C-PLACA-CON-PERMISO (6 dic 2026)
+  // C-LECTURA-SIN-CASILLA (12 dic 2026)
   [
-    'Este conductor no dio permiso para la revisión automática: la placa la revisa una persona.',
-    'This driver did not allow automated review: a person reviews the plate.',
+    'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
+    'This driver chose review by a person only: a person reviews the plate.',
+  ],
+  // C-IPHONE-ESPERA-EL-SI (12 dic 2026)
+  ['No pudimos guardar tu foto. Inténtalo otra vez.', 'We couldn’t save your photo. Try again.'],
+  [
+    'No pudimos enviar tu verificación. Inténtalo otra vez.',
+    'We couldn’t send your verification. Try again.',
+  ],
+  [
+    'Este conductor usa iPhone y todavía no contestó el aviso de la app: la placa la revisa una persona.',
+    'This driver uses iPhone and hasn’t answered the in-app notice yet: a person reviews the plate.',
   ],
   // C-GERENTE-CONTACTO: «Datos para mi equipo».
   [

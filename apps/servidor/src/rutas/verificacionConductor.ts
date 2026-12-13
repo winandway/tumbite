@@ -2,6 +2,7 @@ import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  PAPEL_SEGURO,
   PASOS_VERIFICACION,
   type PapelDelConductor,
   type PasoVerificacion,
@@ -30,7 +31,7 @@ import {
 } from '../plazoPapeles';
 import { papelesPaisQueFaltan } from '../papelesPais';
 import { type Ctx, type UsuarioSesion, type Variables, base, exigir } from '../sesion';
-import { anotarHito, origenDePeticion } from '../rastro';
+import { anotarHito, asegurarMarcaIphone, origenDePeticion } from '../rastro';
 import { type CedulaPorLeer, guardarDatosLeidos } from '../edadYDocumento';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import {
@@ -300,9 +301,10 @@ export async function avisoIaPendiente(
 }
 
 /**
- * Al dar el permiso, lo que ya había subido y nadie analizó pasa por la IA una vez: las fotos del
- * asistente guardadas «sin IA» y las de la verificación vieja que no tienen su fila. La ficha del
- * equipo muestra lo que vio. Con todo en verde puede aprobarlo el robot de identidad; nunca rechaza.
+ * Lo que ya había subido y nadie analizó pasa por la IA una vez: las fotos del asistente guardadas
+ * «sin IA» y las de la verificación vieja que no tienen su fila. La ficha del equipo muestra lo que
+ * vio. Con todo en verde puede aprobarlo el robot de identidad; nunca rechaza. Lo llaman el aviso de
+ * Driver al aceptarse y la relectura de las atrasadas (C-LECTURA-SIN-CASILLA).
  */
 export async function revisarPendientesConIa(
   env: Env,
@@ -322,7 +324,16 @@ export async function revisarPendientesConIa(
     .all<{ id: string; paso: PasoVerificacion; clave: string }>();
   let revisadas = 0;
   for (const f of sinIa) {
-    if (fuera.has(f.paso)) continue;
+    if (fuera.has(f.paso)) {
+      // El país no pide esa foto: queda dicho, para que la relectura no la vuelva a mirar.
+      await db
+        .prepare(
+          "UPDATE verificacion_fotos SET ia_motivo = 'no_se_pide' WHERE id = ? AND ia_motivo != 'no_se_pide'",
+        )
+        .bind(f.id)
+        .run();
+      continue;
+    }
     const img = await leerImagen(env, f.clave);
     const ia = img
       ? await comprobarFoto(env, db, {
@@ -513,6 +524,9 @@ verificacionConductor.post('/conductor/verificacion/foto/:paso', async (c) => {
 async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
   const paso = c.req.param('paso') ?? '';
   if (!esPasoVerificacion(paso)) throw new ErrorDatos('Esa foto no corresponde.', 'foto', 400);
+  // C-IPHONE-ESPERA-EL-SI: desde iPhone, la cuenta queda marcada antes de mirar el permiso.
+  if ((await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu foto. Inténtalo otra vez.', undefined, 503);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
   if (bytes.byteLength > MAX_FOTO_BYTES)
@@ -589,8 +603,8 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
     cacheControl: 'private, no-store',
     conservarOriginal: 'evidencia',
   });
-  // C-PERMISO-IA: sin el «sí» del conductor la foto no sale hacia la IA; la revisa una persona.
-  // C-SIN-LECTURA-CON-MOTIVO: y queda escrito si fue porque no lo dio o porque lo dio con el aviso anterior.
+  // C-LECTURA-SIN-CASILLA: toda foto de verificación se lee, tenga o no la casilla del aviso. Solo
+  // queda sin leer la de quien eligió revisión solo por una persona (y queda escrito: `sin_permiso`).
   const permiso = await estadoPermisoIa(db, u.id);
   const ia =
     permiso === 'vigente'
@@ -711,8 +725,8 @@ function leerJson(texto: string | undefined): unknown {
 }
 
 /**
- * C-FECHA-GUARDADA, relleno con IA: vuelve a leer la cédula ya subida de un conductor (con su permiso
- * para la comprobación automática). La misma llamada de siempre, con el modelo barato aprobado y su
+ * C-FECHA-GUARDADA, relleno con IA: vuelve a leer la cédula ya subida de un conductor (salvo que
+ * haya elegido revisión solo por una persona). La misma llamada de siempre, con el modelo barato aprobado y su
  * presupuesto diario. Devuelve si hubo lectura.
  */
 export async function releerCedula(env: Env, db: D1Database, c: CedulaPorLeer): Promise<boolean> {
@@ -818,8 +832,8 @@ function sentenciasDeEnvio(
         .bind(nuevoId(), conductorId, e.tipoLicencia, q.licencia.clave, venceLeido(q.licencia)),
     );
   if (q.seguro && e.vehiculo)
-    // La misma póliza va en las dos casillas (el seguro y el de pasajeros), como ya se le decía.
-    for (const tipo of ['seguro', 'seguro_pasajeros'])
+    // C-SEGURO-UNICO (12 dic 2026): un solo papel, el seguro.
+    for (const tipo of [PAPEL_SEGURO])
       sentencias.push(
         db
           .prepare(
@@ -908,7 +922,8 @@ async function despuesDeEnviarIdentidad(
   const cara = e.fotos.get('cara');
   const frente = e.fotos.get('doc_frente');
   if (cara && frente) {
-    // C-PERMISO-IA: la comparación de la cara también es IA de un tercero; sin permiso no se hace.
+    // C-LECTURA-SIN-CASILLA: la comparación de la cara también se hace sola, salvo para quien eligió
+    // revisión solo por una persona.
     const conPermiso = await permisoIaVigente(db, u.id);
     const [a, b] = conPermiso
       ? await Promise.all([leerImagen(env, cara.clave), leerImagen(env, frente.clave)])
@@ -973,6 +988,8 @@ export async function enviarSoloTrasSubir(
  */
 verificacionConductor.post('/conductor/verificacion/enviar', async (c) => {
   const u = exigir(c, 'repartidor');
+  if ((await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos enviar tu verificación. Inténtalo otra vez.', undefined, 503);
   const db = base(c);
   const e = await estadoVerificacion(db, u.id);
   const falta = e.pasos.find((p) => e.fotos.get(p)?.estado !== 'vigente');

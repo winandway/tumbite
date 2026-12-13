@@ -170,10 +170,11 @@ import {
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { asegurarCodigoRepartidor, papelesObligatorios } from './superadmin';
 import { kycAprobado } from './kyc';
-import { graciaDe } from '../plazoPapeles';
+import { fotoVehiculoDe, graciaDe } from '../plazoPapeles';
 import { correrRezagados } from '../rezagados';
 import { rellenarDatosDocumento } from '../edadYDocumento';
-import { releerCedula } from './verificacionConductor';
+import { releerAtrasadas } from '../relecturaAtrasadas';
+import { releerCedula, revisarPendientesConIa } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
@@ -1899,6 +1900,36 @@ export async function conectarRepartidor(
       'cara',
       403,
     );
+  // C-CEDULA-PARA-EMPEZAR: la cuenta nueva (plazo desde la fecha de corte de su país) sube su
+  // documento de identidad antes de conectarse. Basta subido: aprobarlo sigue su curso.
+  if (
+    gracia?.documentoExigido &&
+    !(await db
+      .prepare('SELECT 1 FROM kyc WHERE usuario_id = ? AND doc_frente IS NOT NULL')
+      .bind(u.id)
+      .first())
+  )
+    throw new ErrorDatos(
+      'Sube la foto de tu documento de identidad antes de conectarte. Con ella confirmamos que eres tú.',
+      'documento',
+      403,
+    );
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: sin la foto del frente de su vehículo (la que ve el cliente) no se
+  // conecta, salvo quien ya trabajaba antes de la fecha de corte (a ese se le pide con aviso).
+  if (gracia?.activa && gracia.politica.fotoVehiculoDesde) {
+    const va = await db
+      .prepare(
+        'SELECT v.id, v.tipo FROM repartidores d JOIN vehiculos v ON v.id = d.vehiculo_activo_id WHERE d.usuario_id = ?',
+      )
+      .bind(u.id)
+      .first<{ id: string; tipo: string }>();
+    if ((await fotoVehiculoDe(db, u.id, gracia, va)).frena)
+      throw new ErrorDatos(
+        'Sube la foto de tu vehículo para empezar: es la que ve tu cliente.',
+        'foto_vehiculo',
+        403,
+      );
+  }
   // Dentro del plazo nadie «aprueba» al conductor, así que el regalo de arranque de su ciudad (si
   // está encendido y le queda presupuesto) se le da aquí, la primera vez que pasa esta puerta. Una
   // vez en la vida (índice único); sin saldo prepago no recibiría ningún viaje.
@@ -1908,10 +1939,14 @@ export async function conectarRepartidor(
     );
   const identidadEnPlazo = Boolean(gracia?.activa) && !gracia?.exigidos.has('identidad');
   // Con el KYC obligatorio encendido, sin verificación aprobada no se reciben pedidos.
+  // C-CARA-PARA-TRABAJAR: donde su país pide la identidad «para empezar», se exige dentro del plazo
+  // aunque el interruptor general de identidad esté apagado (la misma regla de la vista del reparto).
+  const identidadParaEmpezar =
+    Boolean(gracia?.activa) && Boolean(gracia?.exigidos.has('identidad'));
   if (
     d.conectado &&
     !identidadEnPlazo &&
-    c.env.KYC_OBLIGATORIO === '1' &&
+    (c.env.KYC_OBLIGATORIO === '1' || identidadParaEmpezar) &&
     !(await kycAprobado(db, u.id))
   )
     throw new ErrorDatos(
@@ -4212,6 +4247,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     escriturasEsperadas: 260,
     correr: (env, db) => rellenarDatosDocumento(db, (c) => releerCedula(env, db, c)),
+  },
+  // C-LECTURA-SIN-CASILLA: las fotos de verificación que quedaron sin lectura por la casilla se leen
+  // ahora, un conductor por vuelta (60 por hora como mucho), con el tope de gasto del día. Al terminar
+  // se apaga sola: una lectura por vuelta y cero escrituras.
+  {
+    nombre: 'relectura_atrasadas',
+    critica: false,
+    escriturasEsperadas: 40,
+    correr: (env, db) => releerAtrasadas(env, db, revisarPendientesConIa),
   },
   // C-CARRO-DINAMICA: el multiplicador de cada ciudad con tarifa dinámica encendida. Escribe como
   // mucho una fila por ciudad y solo cuando cambia (o cada 5 minutos mientras dura un recargo).

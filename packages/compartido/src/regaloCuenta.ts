@@ -12,6 +12,7 @@ export type PasoRegalo =
   | 'documento'
   | 'identidad'
   | 'vehiculo'
+  | 'foto_vehiculo'
   | 'vehiculo_aprobado'
   | 'vehiculo_activo'
   | 'servicio'
@@ -56,6 +57,7 @@ const PASOS: Record<'es' | 'en', Record<PasoRegalo, string>> = {
     documento: 'subir tu documento',
     identidad: 'que aprobemos tu identidad',
     vehiculo: 'registrar tu vehículo',
+    foto_vehiculo: 'subir la foto de tu vehículo',
     vehiculo_aprobado: 'que aprobemos tu vehículo',
     vehiculo_activo: 'elegir tu vehículo en uso',
     servicio: 'que te habilitemos para un servicio',
@@ -71,6 +73,7 @@ const PASOS: Record<'es' | 'en', Record<PasoRegalo, string>> = {
     documento: 'upload your ID',
     identidad: 'have us approve your identity',
     vehiculo: 'add your vehicle',
+    foto_vehiculo: 'upload the photo of your vehicle',
     vehiculo_aprobado: 'have us approve your vehicle',
     vehiculo_activo: 'choose the vehicle you’ll use',
     servicio: 'get enabled for a service',

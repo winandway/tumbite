@@ -15,6 +15,8 @@ export type FaltaServidor = {
   /** C-REGALO-ESPERA: en «sin_saldo», el regalo de arranque que le llega al quedar listo (centavos). */
   regalo?: number;
   moneda?: string;
+  /** C-FOTO-VEHICULO-PARA-EMPEZAR: se le pide, pero no le impide trabajar. */
+  noFrena?: boolean;
 };
 
 /** A dónde lleva el botón. `null` = lo hacemos nosotros (sin botón) o no hay nada que tocar. */
@@ -85,6 +87,44 @@ export function avisoDeFalta(
       const c = textoCara(idioma, enEspera);
       return a(c.titulo, c.detalle, en ? 'Take my photo' : 'Tomar mi foto', 'cara');
     }
+    case 'documento':
+      // C-CEDULA-PARA-EMPEZAR: la cuenta nueva sube su documento de identidad antes de empezar.
+      return a(
+        en ? 'Upload your ID' : 'Sube tu documento de identidad',
+        enEspera
+          ? en
+            ? 'Take a photo of your ID to get your account ready. With it we confirm it’s you.'
+            : 'Tómale una foto a tu documento de identidad para dejar tu cuenta lista. Con ella confirmamos que eres tú.'
+          : en
+            ? 'Take a photo of your ID to get trips. It takes a minute, and with it we confirm it’s you.'
+            : 'Tómale una foto a tu documento de identidad para recibir carreras. Es un minuto, y con ella confirmamos que eres tú.',
+        en ? 'Upload my ID' : 'Subir mi documento',
+        'papeles',
+      );
+    case 'identidad':
+      // C-CARA-PARA-TRABAJAR: donde su país pide la identidad aprobada para empezar. Enviada y sin
+      // decidir, la revisamos nosotros (sin botón); si no, la sube él en el asistente.
+      return f.quien === 'divoox'
+        ? a(
+            en ? 'We’re reviewing your ID' : 'Estamos revisando tu identidad',
+            en
+              ? 'You don’t need to do anything. We’ll let you know here as soon as it’s approved.'
+              : 'No tienes que hacer nada. Te avisamos aquí en cuanto la aprobemos.',
+            null,
+            null,
+          )
+        : a(
+            en ? 'Verify your identity' : 'Verifica tu identidad',
+            enEspera
+              ? en
+                ? 'Take a photo of your ID to get your account ready.'
+                : 'Tómale una foto a tu documento de identidad para dejar tu cuenta lista.'
+              : en
+                ? 'Take a photo of your ID to get trips. It takes a minute.'
+                : 'Tómale una foto a tu documento de identidad para recibir carreras. Es un minuto.',
+            en ? 'Verify my identity' : 'Verificar mi identidad',
+            'papeles',
+          );
     case 'telefono':
       return a(
         en ? 'Confirm your phone' : 'Confirma tu celular',
@@ -124,6 +164,20 @@ export function avisoDeFalta(
         en ? 'Add the plate' : 'Completar la placa',
         'vehiculo',
       );
+    case 'foto_vehiculo':
+      // C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente no entra en el plazo: es la que ve el cliente.
+      return a(
+        en ? `Upload the photo of ${v}` : `Sube la foto de ${v}`,
+        f.noFrena
+          ? en
+            ? 'Your customer sees this photo when you’re on the way. Take it now so they recognize you.'
+            : 'Tu cliente ve esta foto cuando vas en camino. Tómala ahora para que te reconozca.'
+          : en
+            ? `Upload the photo of ${v} to start: it’s the one your customer sees.`
+            : `Sube la foto de ${v} para empezar: es la que ve tu cliente.`,
+        en ? 'Take the photo' : 'Tomar la foto',
+        'vehiculo',
+      );
     case 'vehiculo_rechazado':
       return f.quien === 'divoox'
         ? a(
@@ -146,8 +200,8 @@ export function avisoDeFalta(
       return a(
         en ? `Upload ${v}’s documents` : `Sube los papeles de ${v}`,
         en
-          ? 'Once the registration (and the policy, if requested) is uploaded, it goes to review on its own.'
-          : `Cuando subas el registro (y la póliza, si te la pedimos), pasa ${fem ? 'sola' : 'solo'} a revisión.`,
+          ? 'Once the registration (and the insurance, if requested) is uploaded, it goes to review on its own.'
+          : `Cuando subas el registro (y el seguro, si te lo pedimos), pasa ${fem ? 'sola' : 'solo'} a revisión.`,
         en ? 'Upload documents' : 'Subir los papeles',
         'vehiculo',
       );

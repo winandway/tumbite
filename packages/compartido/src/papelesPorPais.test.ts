@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ayudaSeguroPais, nombrePapelPais, nombreRequisitoPais } from './papelesPorPais';
+import { nombrePapelPais, nombreRequisitoPais } from './papelesPorPais';
 import { perfilPasajeros } from './perfilPasajeros';
 
 /** C-PAPELES-POR-PAIS (19 nov 2026 — Perú). */
 describe('C-PAPELES-POR-PAIS: los papeles se llaman como en el país del conductor', () => {
-  it('en Perú se piden SOAT, tarjeta de identificación vehicular, CITV y licencia por clase', () => {
-    expect(nombrePapelPais('PE', 'moto', 'seguro', 'es')).toBe('SOAT o CAT vigente');
+  it('en Perú se piden tarjeta de identificación vehicular, CITV y licencia por clase', () => {
+    // C-SEGURO-UNICO: el seguro no tiene nombre por país; se llama «Seguro» en todos.
+    expect(nombrePapelPais('PE', 'moto', 'seguro', 'es')).toBeNull();
+    expect(nombrePapelPais('PE', 'carro', 'seguro_pasajeros', 'en')).toBeNull();
+    expect(nombreRequisitoPais('PE', 'moto', 'seguro_pasajeros', 'es')).toBeNull();
     expect(nombrePapelPais('pe', 'carro', 'registro', 'es')).toBe(
       'Tarjeta de identificación vehicular',
     );
@@ -13,7 +16,6 @@ describe('C-PAPELES-POR-PAIS: los papeles se llaman como en el país del conduct
     expect(nombrePapelPais('PE', 'moto', 'licencia_moto', 'es')).toContain('B-IIc');
     expect(nombrePapelPais('PE', 'carro', 'licencia_conducir', 'en')).toContain('A-IIa');
     expect(nombreRequisitoPais('PE', 'carro', 'inspeccion_vehiculo', 'es')).toContain('CITV');
-    expect(ayudaSeguroPais('PE', 'moto', 'en')).toContain('SOAT');
   });
   it('todo papel que el perfil de Perú le pide al conductor tiene su nombre peruano, en los dos idiomas', () => {
     const p = perfilPasajeros('PE');
@@ -30,6 +32,5 @@ describe('C-PAPELES-POR-PAIS: los papeles se llaman como en el país del conduct
     expect(nombrePapelPais('US', 'carro', 'registro', 'en')).toBeNull();
     expect(nombrePapelPais(null, 'moto', 'seguro', 'es')).toBeNull();
     expect(nombrePapelPais('PE', 'moto', 'papel_que_no_existe', 'es')).toBeNull();
-    expect(ayudaSeguroPais('VE', 'moto', 'es')).toBeNull();
   });
 });

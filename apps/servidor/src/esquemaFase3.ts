@@ -65,9 +65,10 @@ SELECT d.usuario_id AS conductor_id, s.id AS servicio_id, v.id AS vehiculo_id, d
          SELECT COUNT(DISTINCT tipo) FROM vehiculo_documentos
           WHERE vehiculo_id = v.id AND estado = 'aprobado' AND tipo IN ('registro', 'seguro')
             AND (vence_en IS NULL OR vence_en > datetime('now'))) = 2)
+   -- C-SEGURO-UNICO (12 dic 2026): un solo seguro; el de pasajeros ya no es un papel aparte.
    AND (pp.conductor_id IS NOT NULL OR s.transporta_personas = 0 OR EXISTS (
          SELECT 1 FROM vehiculo_documentos
-          WHERE vehiculo_id = v.id AND estado = 'aprobado' AND tipo = 'seguro_pasajeros'
+          WHERE vehiculo_id = v.id AND estado = 'aprobado' AND tipo IN ('seguro', 'seguro_pasajeros')
             AND (vence_en IS NULL OR vence_en > datetime('now'))))
    AND NOT EXISTS (
          SELECT 1 FROM (SELECT sr.requisito FROM servicio_requisitos sr
@@ -87,7 +88,38 @@ SELECT d.usuario_id AS conductor_id, s.id AS servicio_id, v.id AS vehiculo_id, d
                    WHERE c.conductor_id = d.usuario_id
                      AND c.vehiculo_id = CASE rd.nivel WHEN 'vehiculo' THEN v.id ELSE '' END
                      AND c.requisito = q.requisito AND c.estado = 'aprobado'
-                     AND (c.vence_en IS NULL OR c.vence_en > datetime('now'))))`,
+                     AND (c.vence_en IS NULL OR c.vence_en > datetime('now'))))
+   -- C-CARA-PARA-TRABAJAR: dentro del plazo, lo que su país pide «para empezar» y no es un requisito
+   -- del catálogo: la foto de la cara y, donde se pida, la identidad aprobada (en todo servicio).
+   AND (pp.conductor_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.requisito = 'cara' AND x.regla = 'para_empezar')
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL))
+   AND (pp.conductor_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.requisito = 'identidad' AND x.regla = 'para_empezar')
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.estado = 'aprobado'))
+   -- C-CEDULA-PARA-EMPEZAR: el plazo que empezó desde la fecha de corte de su país («documento@fecha»)
+   -- pide el documento de identidad SUBIDO. Los plazos anteriores al corte siguen como estaban.
+   AND (pp.conductor_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.regla = 'para_empezar'
+                          AND x.requisito LIKE 'documento@%' AND pp.empieza_en >= substr(x.requisito, 11))
+        OR EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL))
+   -- C-FOTO-VEHICULO-PARA-EMPEZAR: dentro del plazo, el vehículo con motor necesita su foto del frente
+   -- SUBIDA (es la que ve el cliente). No frena a quien ya terminó una carrera antes de la fecha de
+   -- corte de su país («foto_vehiculo@fecha»): a esos se les pide con aviso, sin pausarlos.
+   AND (pp.conductor_id IS NULL OR v.tipo NOT IN ('carro', 'moto', 'scooter')
+        OR NOT EXISTS (SELECT 1 FROM politica_requisitos x
+                        WHERE x.pais = z.pais AND x.regla = 'para_empezar'
+                          AND x.requisito LIKE 'foto_vehiculo@%'
+                          AND NOT EXISTS (SELECT 1 FROM operaciones o
+                                           WHERE o.conductor_id = d.usuario_id
+                                             AND o.creado_en < substr(x.requisito, 15)
+                                             AND o.estado_general = 'terminada'))
+        OR EXISTS (SELECT 1 FROM vehiculo_documentos vd
+                    WHERE vd.vehiculo_id = v.id AND vd.tipo = 'foto_frente'
+                      AND vd.estado IN ('pendiente', 'aprobado')))`,
   `CREATE TRIGGER IF NOT EXISTS viajes_transicion_valida
 BEFORE UPDATE OF estado ON viajes
 WHEN NEW.estado <> OLD.estado

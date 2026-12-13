@@ -111,6 +111,11 @@ export const T_VERIFICACIONES = {
       string
     >,
     orden: 'Orden',
+    // C-VERIFICACIONES-FLOTA: la franja de filtros (en el celular se pliega) y el filtro por vehículo.
+    filtros: (n: number) => (n ? `Filtros (${n})` : 'Filtros'),
+    soloGrupo: (grupo: string) =>
+      `Viendo solo a quienes tienen ${grupo.toLowerCase()} con vehículo aprobado.`,
+    quitarGrupo: 'Quitar filtro',
     ordenLlegada: 'Por llegada',
     ordenCerca: 'Más cerca de activarse',
     elegir: (n: string) => `Elegir a ${n}`,
@@ -316,6 +321,10 @@ export const T_VERIFICACIONES = {
       string
     >,
     orden: 'Order',
+    filtros: (n: number) => (n ? `Filters (${n})` : 'Filters'),
+    soloGrupo: (grupo: string) =>
+      `Showing only people with an approved vehicle in ${grupo.toLowerCase()}.`,
+    quitarGrupo: 'Remove filter',
     ordenLlegada: 'By arrival',
     ordenCerca: 'Closest to activation',
     elegir: (n: string) => `Select ${n}`,

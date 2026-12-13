@@ -811,7 +811,9 @@ conductorPapeles.put('/admin/conductores/:id/fecha-nacimiento', async (c) => {
   const admin = exigir(c, 'admin');
   const db = base(c);
   const id = c.req.param('id');
-  // Dos formas: escrita a mano (fecha + motivo) o «Usar esta fecha» (la leída de su documento, un toque).
+  // Tres formas: escrita a mano (fecha + motivo), «Usar esta fecha» (la leída de su documento, un
+  // toque, solo si no tenía) o «Usar la fecha leída» (C-LECTURA-SIN-CASILLA: corrige la guardada que
+  // no coincide con su documento).
   const d = await leerCuerpo(
     c,
     z.union([
@@ -820,6 +822,7 @@ conductorPapeles.put('/admin/conductores/:id/fecha-nacimiento', async (c) => {
         motivo: z.string().trim().min(3).max(200),
       }),
       z.object({ usarLeida: z.literal(true) }),
+      z.object({ corregirConLeida: z.literal(true) }),
     ]),
   );
   const antes = await db
@@ -829,7 +832,8 @@ conductorPapeles.put('/admin/conductores/:id/fecha-nacimiento', async (c) => {
   if (!antes) throw new ErrorDatos('No encontramos a esa persona.', undefined, 404);
   let fecha: string;
   let despues: Record<string, unknown>;
-  if ('usarLeida' in d) {
+  const corrige = 'corregirConLeida' in d;
+  if ('usarLeida' in d || corrige) {
     // La fecha sale de lo que se leyó en su documento (nunca del navegador) y nunca pisa una escrita.
     const leida = await db
       .prepare(
@@ -839,10 +843,14 @@ conductorPapeles.put('/admin/conductores/:id/fecha-nacimiento', async (c) => {
       .first<{ nacimiento: string; confianza: number | null }>();
     if (!leida?.nacimiento || !fechaNacimientoValida(leida.nacimiento))
       throw new ErrorDatos('No hay una fecha leída de su documento para usar.', 'fecha', 422);
-    if (antes.fecha_nacimiento)
+    if (antes.fecha_nacimiento && !corrige)
       throw new ErrorDatos('Esta persona ya tiene una fecha de nacimiento guardada.', 'fecha', 409);
     fecha = leida.nacimiento;
-    despues = { fecha_nacimiento: fecha, fuente: 'documento_un_toque', confianza: leida.confianza };
+    despues = {
+      fecha_nacimiento: fecha,
+      fuente: corrige ? 'documento_corrige' : 'documento_un_toque',
+      confianza: leida.confianza,
+    };
   } else {
     if (!fechaNacimientoValida(d.fecha))
       throw new ErrorDatos('Esa fecha no es válida para una persona que trabaja.', 'fecha', 422);

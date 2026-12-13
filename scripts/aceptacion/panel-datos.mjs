@@ -91,7 +91,7 @@ export async function crearConductor({ nombre, enviar = true, conNacimiento = fa
     ),
     'moto',
   ).id;
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente', 'foto_placa'])
+  for (const t of ['registro', 'seguro', 'foto_frente', 'foto_placa'])
     await subirFoto(`/datos/conductor/vehiculos/${moto}/documentos?tipo=${t}`, token);
   if (enviar) await api('POST', `/datos/conductor/vehiculos/${moto}/enviar`, {}, { token });
   const v0 = ok(

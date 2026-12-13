@@ -44,6 +44,8 @@ export type Luz = {
   puede: boolean;
   recibiendo: boolean;
   servicios: string[];
+  /** C-CARA-PARA-TRABAJAR: puede trabajar, pero sin saldo hoy no recibe estos servicios. */
+  noRecibe?: string[];
   faltan: { clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
   enEspera: boolean;
   /**
@@ -264,7 +266,8 @@ export const T_KYC = {
     recibiendo: 'Puede trabajar · conectado ahora',
     noPuede: 'Todavía no puede trabajar',
     leFalta: 'Le falta',
-    conServicios: (s: string) => `Con ${s}`,
+    conServicios: (s: string) => `Hoy recibe: ${s}`,
+    sinSaldoNoRecibe: (s: string) => `Sin saldo no recibe: ${s}. Le falta recargar saldo.`,
     enEspera: 'Su ciudad todavía no abre: recibirá viajes en cuanto abra.',
     quien: { conductor: 'el conductor', equipo: 'el equipo', sistema: 'se hace solo' } as Record<
       string,
@@ -280,6 +283,7 @@ export const T_KYC = {
       documento: 'subir su documento de identidad',
       identidad: 'aprobar su identidad',
       vehiculo: 'registrar su vehículo',
+      foto_vehiculo: 'subir la foto de su vehículo',
       vehiculo_aprobado: 'aprobar su vehículo',
       vehiculo_activo: 'elegir su vehículo en la app',
       servicio: 'habilitarlo para su servicio',
@@ -308,6 +312,7 @@ export const T_KYC = {
       foto_placa_carro: 'Placa del carro',
       seguro: 'Seguro',
       vehiculo: 'Vehículo',
+      foto_vehiculo: 'Foto del vehículo',
       moto: 'Moto',
       carro: 'Carro',
       foto_frente: 'Foto del frente',
@@ -327,6 +332,7 @@ export const T_KYC = {
       licencia: 'subir su licencia',
       seguro: 'subir su seguro',
       vehiculo: 'registrar su vehículo',
+      foto_vehiculo: 'subir la foto de su vehículo',
       foto_frente: 'tomar la foto del frente',
       foto_placa: 'tomar la foto de la placa',
       foto_interior: 'tomar la foto del interior',
@@ -348,10 +354,14 @@ export const T_KYC = {
     } as Record<string, string>,
     // C-SIN-LECTURA-CON-MOTIVO: por qué esta foto no tuvo lectura automática.
     sinLectura: {
+      // C-LECTURA-SIN-CASILLA: la casilla ya no frena; lo atrasado se lee solo, de a poco.
       aviso_anterior:
-        'Sin lectura: dio su permiso con el aviso anterior de la app. Se lee sola cuando acepte el aviso de hoy (al actualizar Driver o entrando por la web). Mientras tanto, decide mirando la foto',
+        'Sin lectura todavía: esta foto es de antes y se está leyendo sola. Si no quieres esperar, decide mirando la foto',
       sin_permiso:
-        'Sin lectura: no ha dado su permiso para la lectura automática. Decide mirando la foto',
+        'Sin lectura: eligió en la app que lo revise solo una persona. Decide mirando la foto',
+      // C-IPHONE-ESPERA-EL-SI: en iPhone la lectura espera el «sí» del conductor en el aviso.
+      espera_si:
+        'Sin lectura todavía: usa iPhone y aún no contestó el aviso de la app. Se lee sola cuando lo acepte; si no quieres esperar, decide mirando la foto',
       tope_dia: 'Sin lectura: hoy se alcanzó el tope de lecturas. Decide mirando la foto',
       proveedor: 'Sin lectura: la lectura automática falló en esta foto. Decide mirando la foto',
     } as Record<string, string>,
@@ -424,7 +434,9 @@ export const T_KYC = {
     recibiendo: 'Can work · online now',
     noPuede: 'Cannot work yet',
     leFalta: 'Still needs to',
-    conServicios: (s: string) => `With ${s}`,
+    conServicios: (s: string) => `Gets today: ${s}`,
+    sinSaldoNoRecibe: (s: string) =>
+      `With no balance they don’t get: ${s}. They need to add balance.`,
     enEspera: 'Their city is not open yet: they will get trips as soon as it opens.',
     quien: { conductor: 'the driver', equipo: 'the team', sistema: 'automatic' } as Record<
       string,
@@ -437,6 +449,7 @@ export const T_KYC = {
       documento: 'upload their ID',
       identidad: 'approve their identity',
       vehiculo: 'register their vehicle',
+      foto_vehiculo: 'upload the photo of their vehicle',
       vehiculo_aprobado: 'approve their vehicle',
       vehiculo_activo: 'choose their vehicle in the app',
       servicio: 'be approved for their service',
@@ -465,6 +478,7 @@ export const T_KYC = {
       foto_placa_carro: 'Car plate',
       seguro: 'Insurance',
       vehiculo: 'Vehicle',
+      foto_vehiculo: 'Vehicle photo',
       moto: 'Motorcycle',
       carro: 'Car',
       foto_frente: 'Front photo',
@@ -484,6 +498,7 @@ export const T_KYC = {
       licencia: 'upload their license',
       seguro: 'upload their insurance',
       vehiculo: 'register their vehicle',
+      foto_vehiculo: 'upload the photo of their vehicle',
       foto_frente: 'take the front photo',
       foto_placa: 'take the plate photo',
       foto_interior: 'take the interior photo',
@@ -505,9 +520,11 @@ export const T_KYC = {
     } as Record<string, string>,
     sinLectura: {
       aviso_anterior:
-        'No reading: they gave permission with the app’s previous notice. It is read on its own once they accept today’s notice (by updating Driver or signing in on the web). Meanwhile, decide by looking at the photo',
+        'No reading yet: this photo is from before and is being read on its own. If you’d rather not wait, decide by looking at the photo',
       sin_permiso:
-        'No reading: they have not given permission for automatic reading. Decide by looking at the photo',
+        'No reading: in the app they chose review by a person only. Decide by looking at the photo',
+      espera_si:
+        'No reading yet: they use iPhone and haven’t answered the in-app notice. It is read on its own once they accept; if you’d rather not wait, decide by looking at the photo',
       tope_dia: 'No reading: today’s reading limit was reached. Decide by looking at the photo',
       proveedor:
         'No reading: automatic reading failed on this photo. Decide by looking at the photo',
@@ -609,7 +626,14 @@ export function LuzTrabajo({
         <div>
           <strong>{luz.recibiendo ? t.recibiendo : t.puede}</strong>
           {!chica && luz.servicios.length ? (
-            <p className="suave">{t.conServicios(luz.servicios.map(nombreServicio).join(', '))}</p>
+            <p className="suave" data-testid="luz-recibe">
+              {t.conServicios(luz.servicios.map(nombreServicio).join(', '))}
+            </p>
+          ) : null}
+          {luz.noRecibe?.length ? (
+            <p className="luz-falta" data-testid="luz-no-recibe">
+              {t.sinSaldoNoRecibe(luz.noRecibe.map(nombreServicio).join(', '))}
+            </p>
           ) : null}
           {luz.plazo?.faltan.length ? (
             <p className="luz-falta" data-testid="luz-plazo">

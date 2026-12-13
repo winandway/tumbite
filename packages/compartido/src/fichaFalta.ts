@@ -98,6 +98,21 @@ const SUYO: Record<string, Par> = {
         'Open Divoox Driver, tap Account and then “Add your vehicle”. Choose your vehicle, enter the details and take the front photo and the license plate photo.',
     },
   },
+  // C-FOTO-VEHICULO-PARA-EMPEZAR: la foto del frente del vehículo, la que ve el cliente.
+  foto_vehiculo: {
+    es: {
+      que: 'Subir la foto de su vehículo',
+      donde: btn('es', 'Tomar la foto'),
+      frase:
+        'En Divoox Driver toca «Tomar la foto» en Inicio y toma la foto del frente de tu vehículo: es la que ve tu cliente.',
+    },
+    en: {
+      que: 'Upload the photo of their vehicle',
+      donde: btn('en', 'Take the photo'),
+      frase:
+        'In Divoox Driver tap “Take the photo” on Home and take the front photo of your vehicle: it’s the one your customer sees.',
+    },
+  },
   sin_placa: {
     es: {
       que: 'Placa del vehículo',
@@ -244,6 +259,7 @@ const SUYO: Record<string, Par> = {
 /** El paso de la barra → la falta del conductor que lo explica cuando no viene la detallada. */
 const PASO_A_FALTA: Record<string, string> = {
   vehiculo: 'sin_vehiculo',
+  foto_vehiculo: 'foto_vehiculo',
   vehiculo_aprobado: 'vehiculo_sin_enviar',
   vehiculo_activo: 'vehiculo_sin_activar',
   servicio: 'sin_servicio_encendido',

@@ -97,6 +97,7 @@ export const T_ACTIVACION = {
     falta: {
       sin_vehiculo: 'todavía no registra ninguno',
       sin_placa: 'falta la placa',
+      foto_vehiculo: 'falta la foto del frente',
       vehiculo_sin_enviar: 'lo registró, falta enviarlo a revisión',
       vehiculo_sin_activar: 'aprobado, falta elegirlo para trabajar',
     } as Record<string, string>,
@@ -175,6 +176,7 @@ export const T_ACTIVACION = {
     falta: {
       sin_vehiculo: 'none registered yet',
       sin_placa: 'plate missing',
+      foto_vehiculo: 'front photo missing',
       vehiculo_sin_enviar: 'registered, not sent for review yet',
       vehiculo_sin_activar: 'approved, not chosen to work with yet',
     } as Record<string, string>,

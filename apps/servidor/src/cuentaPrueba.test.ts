@@ -213,7 +213,7 @@ async function conductorCarroNovi(
     db
       .prepare('UPDATE repartidores SET vehiculo_activo_id = ? WHERE usuario_id = ?')
       .bind(veh, c.id),
-    ...['registro', 'seguro', 'seguro_pasajeros', 'inspeccion'].map((t) =>
+    ...['registro', 'seguro', 'inspeccion'].map((t) =>
       db
         .prepare(
           `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en)

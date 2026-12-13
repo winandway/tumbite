@@ -325,7 +325,6 @@ async function correr(M, idiomas) {
   for (const t of [
     'registro',
     'seguro',
-    'seguro_pasajeros',
     'inspeccion',
     'foto_frente',
     'foto_lado',

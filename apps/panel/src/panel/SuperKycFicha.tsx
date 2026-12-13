@@ -119,7 +119,7 @@ const T = {
     tablaNota:
       'Solo para comparar: nada de esto se copia a su cuenta. Lo que no coincide va en ámbar.',
     sinLectura:
-      'La comprobación automática no leyó datos de estas fotos (sin permiso del conductor, o se revisan a mano).',
+      'La comprobación automática todavía no leyó datos de estas fotos (se están leyendo, o el conductor eligió revisión solo por una persona).',
     dato: 'Dato',
     leyo: 'Lo que leyó la comprobación automática',
     escribio: 'Lo que escribió la persona',
@@ -215,7 +215,7 @@ const T = {
     tablaNota:
       'For comparison only: none of this is copied to their account. Mismatches show in amber.',
     sinLectura:
-      'The automatic check didn’t read any data from these photos (no permission from the driver, or they’re reviewed by hand).',
+      'The automatic check hasn’t read any data from these photos yet (they’re being read, or the driver chose review by a person only).',
     dato: 'Field',
     leyo: 'What the automatic check read',
     escribio: 'What the person typed',

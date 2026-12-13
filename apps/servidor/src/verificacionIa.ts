@@ -8,7 +8,6 @@ import {
   confianzaDe,
 } from '@tumbite/compartido';
 import { z } from 'zod';
-import { VERSION_AVISO_IA } from './avisoIaVersion';
 import { normalizarPlaca } from './placaCruzada';
 import type { Env } from './env';
 
@@ -143,7 +142,8 @@ async function llamarDeepSeek(env: Env, p: PedidoIa): Promise<RespuestaIa> {
  * cortos, sin datos de la persona:
  *  - `aviso_anterior`: dio el permiso con un texto del aviso que ya no es el de hoy (la app publicada
  *    todavía muestra el anterior). Por C-AVISO-QUE-SE-VIO esa foto NO sale hacia el proveedor.
- *  - `sin_permiso`: no contestó el aviso o dijo que no.
+ *  - `sin_permiso`: eligió revisión solo por una persona.
+ *  - `espera_si`: es de iPhone y todavía no dio su «sí» en el aviso (C-IPHONE-ESPERA-EL-SI).
  *  - `sin_llave`, `tope_dia`, `intentos`: sin llave del proveedor, tope de gasto del día, o las tres
  *    llamadas de esa foto ya gastadas.
  *  - `tiempo`, `proveedor_<código>`, `red`, `cortada`, `json`: el proveedor tardó, contestó un error, no
@@ -303,7 +303,7 @@ const JSON_FOTO = {
 };
 
 const SISTEMA_FOTO = `Eres un revisor de documentos de conductores de una app de transporte. Miras UNA foto y contestas SOLO el JSON pedido.
-clase: qué es la foto. identidad_frente = frente de un documento de identidad nacional (cédula, DNI, ID) con la foto de la persona; identidad_reverso = su reverso; licencia_frente = frente de una licencia de conducir; licencia_reverso = su reverso; seguro = póliza o certificado de seguro de un vehículo (RCV, SOAT o similar); cara = retrato de una persona real mirando a la cámara, sin documento; otra_cosa = cualquier otra cosa.
+clase: qué es la foto. identidad_frente = frente de un documento de identidad nacional (cédula, DNI, ID) con la foto de la persona; identidad_reverso = su reverso; licencia_frente = frente de una licencia de conducir; licencia_reverso = su reverso; seguro = cualquier seguro de un vehículo (póliza, certificado o carnet del seguro), sin importar qué cubre ni de qué tipo es; cara = retrato de una persona real mirando a la cámara, sin documento; otra_cosa = cualquier otra cosa.
 legible: los textos principales se leen sin esfuerzo (no borrosa, no oscura, no cortada, sin reflejos que tapen).
 vencido: «si» solo si se ve una fecha de vencimiento anterior a la fecha de hoy que te dan; «no» si se ve y sigue vigente; «no_se_ve» si no hay fecha visible.
 pais: país que emitió el documento, en código de dos letras, o vacío.
@@ -636,30 +636,52 @@ export type LecturaPlaca = {
 };
 
 /**
- * C-PLACA-CON-PERMISO (6 dic 2026, auditor de tiendas): ¿dio el conductor el permiso de la IA con el
- * aviso vigente? Es la misma condición que usa la revisión automática de identidad (C-AVISO-IA-ROBOT).
+ * C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de negocio de Richard por Gerencia): ¿se puede leer con
+ * la revisión automática lo que este conductor sube para verificarse? SÍ, siempre, tenga o no marcada
+ * la casilla del aviso y la haya marcado con el texto que sea: quien sube un documento para
+ * verificarse lo sube para que se revise, y la política de privacidad dice que esa revisión es
+ * automática. La ÚNICA excepción es quien eligió en la app «revisión solo por una persona» (un «no»
+ * guardado): la app se lo promete en pantalla y el servidor lo cumple.
+ * Reemplaza a C-PERMISO-IA, C-PLACA-CON-PERMISO y C-AVISO-QUE-SE-VIO en lo que toca a las fotos de
+ * verificación. El chat de ayuda (Camila) NO cambia: sigue pidiendo su permiso.
  */
 export async function permisoIaVigente(db: D1Database, conductorId: string): Promise<boolean> {
   return (await estadoPermisoIa(db, conductorId)) === 'vigente';
 }
 
 /**
- * C-SIN-LECTURA-CON-MOTIVO: el mismo permiso, diciendo POR QUÉ no vale. Una sola lectura (la fila de
- * esa persona). `aviso_anterior` = dijo que sí, pero con un texto del aviso que ya no es el de hoy.
+ * C-IPHONE-ESPERA-EL-SI (12 dic 2026, Gerencia; dictamen del auditor de tiendas, Apple 5.1.2(i)).
+ * En iPhone la lectura automática espera el «sí» del conductor en la pantalla del aviso: Apple exige
+ * permiso explícito antes de compartir datos con la inteligencia artificial de un tercero. Un conductor
+ * cuenta como de iPhone si alguna vez entró o registró su aparato con Driver de iPhone (`plataforma =
+ * 'ios'`; la web abierta en un iPhone no es la app de la tienda). En Android y en la web no cambia nada
+ * (C-LECTURA-SIN-CASILLA). `id` es una expresión SQL de confianza (una columna), nunca un dato.
  */
-export type EstadoPermisoIa = 'vigente' | 'aviso_anterior' | 'sin_permiso';
+export const sqlIphoneSinSi = (id: string) =>
+  `(NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia si WHERE si.conductor_id = ${id} AND si.acepto = 1)
+    AND (EXISTS (SELECT 1 FROM rastro_cuenta rc WHERE rc.usuario_id = ${id} AND rc.app = 'repartidor' AND rc.plataforma = 'ios')
+      OR EXISTS (SELECT 1 FROM dispositivos dx WHERE dx.usuario_id = ${id} AND dx.app = 'repartidor' AND dx.plataforma = 'ios')))`;
+
+/**
+ * C-SIN-LECTURA-CON-MOTIVO: lo mismo, diciendo POR QUÉ no se lee. Una sola lectura. `sin_permiso` =
+ * eligió revisión solo por una persona. `espera_si` = es de iPhone y todavía no dio su «sí» en el aviso
+ * (C-IPHONE-ESPERA-EL-SI). `aviso_anterior` ya no se produce (C-LECTURA-SIN-CASILLA); queda en el tipo
+ * porque hay fotos viejas guardadas con ese motivo.
+ */
+export type EstadoPermisoIa = 'vigente' | 'aviso_anterior' | 'sin_permiso' | 'espera_si';
 export async function estadoPermisoIa(
   db: D1Database,
   conductorId: string,
 ): Promise<EstadoPermisoIa> {
   const f = await db
-    .prepare('SELECT acepto, texto_version FROM verificacion_permiso_ia WHERE conductor_id = ?')
+    .prepare(
+      `SELECT (SELECT acepto FROM verificacion_permiso_ia WHERE conductor_id = ?1) AS acepto,
+              ${sqlIphoneSinSi('?1')} AS espera`,
+    )
     .bind(conductorId)
-    .first<{ acepto: number; texto_version: string | null }>();
-  if (!f || Number(f.acepto) !== 1) return 'sin_permiso';
-  return String(f.texto_version ?? '').startsWith(`${VERSION_AVISO_IA}/`)
-    ? 'vigente'
-    : 'aviso_anterior';
+    .first<{ acepto: number | null; espera: number }>();
+  if (f?.acepto != null && Number(f.acepto) === 0) return 'sin_permiso';
+  return f && Number(f.espera) === 1 ? 'espera_si' : 'vigente';
 }
 
 /**

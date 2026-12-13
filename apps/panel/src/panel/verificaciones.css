@@ -594,3 +594,271 @@
 .cambio-foto-rechazo input {
   width: 100%;
 }
+
+/* ───────── C-VERIFICACIONES-FLOTA (12 dic 2026, Richard: «arriba hay huecos… mejor organizado») ───────── */
+/*
+ * La cabecera compacta: el título, Driver o Merchant y una tuerca. Debajo, la franja de flota y UNA
+ * franja de filtros con todos los controles a la misma altura. En el celular los filtros se pliegan.
+ */
+.kyc-bandeja-pantalla .pd-encabezado {
+  align-items: center;
+  margin-bottom: 12px;
+}
+.kyc-bandeja-pantalla .pd-encabezado-acciones {
+  align-items: center;
+}
+.kyc-bandeja-pantalla .kyc-tipos {
+  margin: 0;
+}
+.avisos-tuerca {
+  position: relative;
+  flex-wrap: nowrap;
+}
+.avisos-tuerca-boton {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.avisos-tuerca-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+  padding: 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+.avisos-tuerca-menu > .boton {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.kyc-flota {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.4fr) repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.kyc-flota-total,
+.kyc-flota-ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  border-radius: 12px;
+  background: #fff;
+  color: #101010;
+  font: inherit;
+  text-align: left;
+}
+.kyc-flota-ficha {
+  cursor: pointer;
+}
+.kyc-flota-ficha:hover {
+  border-color: #101010;
+}
+.kyc-flota-ficha:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 1px;
+}
+.kyc-flota-ficha.activa {
+  border-color: #101010;
+  box-shadow: inset 0 0 0 1px #101010;
+  background: #f6f7f9;
+}
+.kyc-flota-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--pd-gris, #666b73);
+}
+.kyc-flota-numero {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.kyc-flota-total .kyc-flota-numero {
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+.kyc-flota-conectados {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--pd-gris, #666b73);
+}
+.kyc-flota-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c9ccd1;
+}
+.kyc-flota-conectados[data-hay='true'] {
+  color: var(--pd-exito, #0d7a3a);
+  font-weight: 600;
+}
+.kyc-flota-conectados[data-hay='true'] .kyc-flota-punto {
+  background: var(--pd-exito, #0d7a3a);
+}
+
+.kyc-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.kyc-barra .kyc-busqueda {
+  flex: 1 1 280px;
+  margin: 0;
+  min-width: 0;
+}
+.pd-contenido .kyc-barra .kyc-busqueda > input[type='search'] {
+  min-height: 40px;
+  height: 40px;
+}
+.kyc-barra .boton.kyc-filtros-boton {
+  display: none;
+}
+/* En escritorio los filtros fluyen en la misma franja que el buscador: cada uno a su ancho. */
+.kyc-filtros {
+  display: contents;
+}
+.pd-contenido .kyc-barra select {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 40px;
+  height: 40px;
+  max-width: 100%;
+  margin: 0;
+}
+.kyc-barra .filtro-lugar {
+  display: flex;
+  flex: 0 1 auto;
+  margin: 0;
+}
+/* Con !important: las reglas generales de etiquetas y campos pesan más y lo dejaban fuera de línea. */
+.pd-contenido .kyc-barra .filtro-lugar,
+.pd-contenido .kyc-barra .filtro-lugar > select {
+  margin: 0 !important;
+}
+.kyc-barra .kyc-filtro-zona {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* El selector de ciudad, en la misma línea y sin sus etiquetas de arriba (cada botón dice qué es). */
+.kyc-barra .selector-ciudad {
+  margin: 0;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.kyc-barra .selector-ciudad-campo {
+  flex: 0 1 160px;
+  min-width: 120px;
+}
+.kyc-barra .selector-ciudad-campo:last-child {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.kyc-barra .selector-ciudad-boton,
+.kyc-barra .selector-ciudad-mis {
+  min-height: 40px;
+  height: 40px;
+}
+.kyc-barra .selector-ciudad-etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kyc-pestanas {
+  margin-bottom: 8px;
+}
+.kyc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+}
+.kyc-acciones > p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.kyc-acciones .kyc-verdes {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .kyc-flota {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kyc-flota-total {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .kyc-flota-total .kyc-flota-nombre {
+    flex: 1 1 100%;
+  }
+  .kyc-flota-total,
+  .kyc-flota-ficha {
+    padding: 8px 12px;
+  }
+  .kyc-barra .kyc-busqueda {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
+  .pd-contenido .kyc-barra .kyc-busqueda > input[type='search'] {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .kyc-barra .boton.kyc-filtros-boton {
+    display: inline-flex;
+    flex: 0 0 auto;
+    min-height: 40px;
+  }
+  .kyc-filtros {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+  .kyc-barra[data-abierta='false'] .kyc-filtros {
+    display: none;
+  }
+  .pd-contenido .kyc-barra .kyc-filtros select {
+    width: 100%;
+  }
+  .kyc-barra .selector-ciudad {
+    flex-wrap: wrap;
+  }
+  .kyc-barra .selector-ciudad-campo {
+    flex: 1 1 calc(50% - 4px);
+  }
+  .avisos-tuerca-menu {
+    min-width: 0;
+    width: min(300px, calc(100vw - 32px));
+  }
+}

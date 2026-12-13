@@ -577,7 +577,7 @@ try {
     }),
     'registrar la moto',
   ).id;
-  for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente'])
+  for (const t of ['registro', 'seguro', 'foto_frente'])
     ok(
       await subir(`/datos/conductor/vehiculos/${moto}/documentos?tipo=${t}`, tokens.conductor),
       `subir ${t}`,

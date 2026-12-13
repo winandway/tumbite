@@ -1,3 +1,4 @@
+import { asegurarMarcaIphone } from '../rastro';
 import { quienesPuedenTrabajar } from '../puedeTrabajar';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
@@ -66,6 +67,7 @@ import {
 import { guardarDecision, motorEncendido, pedirDecision, textoMotivos } from '../verificacionAuto';
 import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
+import { flotaDeVerificaciones, leerGrupoFlota, leerZonaLugar } from '../flotaVerificaciones';
 import { marcasVerificadoSql, sinMarcasCrudas } from '../marcasVerificado';
 import {
   type FilaBandeja,
@@ -383,6 +385,9 @@ export async function subirPiezaKyc(
 /** Sube una pieza (foto) del KYC. Solo imágenes de verdad, máximo 3 MB. Va a la carpeta privada. */
 kyc.post('/kyc/foto/:pieza', async (c) => {
   const u = exigir(c, 'repartidor', 'restaurante');
+  // C-IPHONE-ESPERA-EL-SI: desde iPhone, la cuenta queda marcada antes de mirar el permiso.
+  if (u.rol === 'repartidor' && (await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu foto. Inténtalo otra vez.', undefined, 503);
   const pieza = c.req.param('pieza');
   if (
     !esPieza(pieza) ||
@@ -427,6 +432,8 @@ const esquemaEnvio = z.object({ docTipo: z.enum(['licencia', 'pasaporte', 'ident
 
 kyc.post('/kyc/enviar', async (c) => {
   const u = exigir(c, 'repartidor', 'restaurante');
+  if (u.rol === 'repartidor' && (await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos enviar tu verificación. Inténtalo otra vez.', undefined, 503);
   const { docTipo } = await leerCuerpo(c, esquemaEnvio);
   const db = base(c);
   const f = await db.prepare('SELECT * FROM kyc WHERE usuario_id = ?').bind(u.id).first<FilaKyc>();
@@ -654,6 +661,9 @@ kyc.get('/admin/kyc', async (c) => {
       c.req.query('lugarEstado'),
       c.req.query('ciudad'),
     ),
+    // C-VERIFICACIONES-FLOTA: el país y el estado del selector de ciudad, y el grupo de vehículo.
+    zonaLugar: leerZonaLugar(c.req.query('zonaPais'), c.req.query('zonaEstado')),
+    vehiculo: leerGrupoFlota(c.req.query('vehiculo')),
   };
   const despues = (c.req.query('despues') ?? '').slice(0, 120);
   const db = base(c);
@@ -800,6 +810,33 @@ export async function crucesDePagina(db: D1Database, ids: string[]) {
   }
   return salida;
 }
+
+/**
+ * C-VERIFICACIONES-FLOTA (12 dic 2026, Richard por Gerencia) — todos los países. La franja de flota de
+ * Verificaciones: por grupo (motos, autos, camionetas, camiones), cuántos vehículos aprobados hay y
+ * cuántos conductores están conectados ahora, con los MISMOS filtros de lugar y de cuentas de la
+ * bandeja y el alcance de quien mira (quien trabaja en una ciudad ve solo la suya). Solo lee: el panel
+ * la vuelve a pedir cada minuto mientras la pestaña está a la vista.
+ */
+kyc.get('/admin/kyc/flota', async (c) => {
+  exigir(c, 'admin');
+  const zona = c.req.query('zona') ?? '';
+  const db = base(c);
+  const flota = await flotaDeVerificaciones(db, {
+    cuentas: c.req.query('cuentas'),
+    zona: /^[A-Za-z0-9_-]{1,40}$/.test(zona) ? zona : '',
+    zonaLugar: leerZonaLugar(c.req.query('zonaPais'), c.req.query('zonaEstado')),
+    lugar: await condicionLugarBandeja(
+      db,
+      c.req.query('lugarPais'),
+      c.req.query('lugarEstado'),
+      c.req.query('ciudad'),
+    ),
+    alcance: alcanceObjetoSql(accesoDe(c), 'repartidor', 'v.conductor_id'),
+  });
+  c.header('Cache-Control', 'no-store');
+  return c.json(flota);
+});
 
 /**
  * C-FOTO-CONDUCTOR-SE-VE (24 nov 2026) — todos los países. La reparación de la foto que ve el

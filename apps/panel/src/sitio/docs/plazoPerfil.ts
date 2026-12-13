@@ -26,10 +26,12 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           'Donde Divoox da un plazo, empiezas a trabajar con la foto de tu cara y subes el resto de tus papeles después, con tiempo y con recordatorios.',
         explicacion: [
           'Para que empieces a ganar cuanto antes, en muchos lugares no hace falta tener todos los papeles aprobados el primer día. Creas tu cuenta, te tomas la foto de tu cara y ya puedes conectarte. El resto de tus papeles los entregas dentro de un plazo, que por lo general es de un mes. Qué hace falta para empezar depende de tu lugar, y la app te lo dice.',
-          'Arriba, en el inicio de Divoox Driver, ves la tarjeta «Tus papeles»: tu foto, cada papel (tu cara, tu documento de identidad, tu licencia y el seguro del vehículo) con su estado, cuántas fotos llevas listas y cuántos días te quedan. Lo aprobado va en verde. También la encuentras en tu perfil.',
+          'En algunos lugares, las cuentas nuevas también suben la foto de su documento de identidad antes de conectarse: con ella confirmamos que eres tú. Basta con subirla; la revisión sigue su curso mientras trabajas. Si tu cuenta ya estaba activa, sigues como estabas y la subes dentro de tu plazo.',
+          'La foto del frente de tu vehículo no entra en el plazo: es la que ve tu cliente cuando vas en camino, así que la tomas antes de empezar. Es un momento, con la cámara de la app.',
+          'Arriba, en el inicio de Divoox Driver, ves la tarjeta «Tus papeles»: tu foto, cada papel (tu cara, tu documento de identidad, tu licencia y tu seguro) con su estado, cuántas fotos llevas listas y cuántos días te quedan. Lo aprobado va en verde. También la encuentras en tu perfil.',
           'Las fotos se toman en el momento con la cámara de la app, una por una, con un marco que te muestra dónde colocar el papel. No se suben desde tus archivos. Si una foto no es la que toca, por ejemplo una borrosa o del papel equivocado, la app te lo dice al instante y puedes repetirla.',
           'En cuanto subes las fotos de un papel, nos llegan: no hace falta tocar nada más. Tu identidad nos llega cuando tenemos tu documento y la foto de tu cara; tu licencia, cuando están sus fotos; y tu moto o tu carro, cuando están la placa y sus papeles. Si quieres, en «Revisa tus papeles» puedes ver cada foto y tocar «Enviar a revisión», pero ya no es necesario. Nuestro equipo las revisa y te avisa en la app y por correo. Si hay que repetir una foto, te decimos cuál y por qué, la repites y nos vuelve a llegar sola.',
-          'Lo mismo vale para tu vehículo: donde hay plazo y el seguro no se pide para empezar, envías tu moto o tu carro a revisión con la placa y el registro, y la póliza del seguro la subes dentro del plazo. Si el plazo se acaba sin la póliza aprobada, no podrás conectarte con ese vehículo hasta que la subas y se apruebe.',
+          'Lo mismo vale para tu vehículo: donde hay plazo y el seguro no se pide para empezar, envías tu moto o tu carro a revisión con la placa y el registro, y el seguro lo subes dentro del plazo. Si el plazo se acaba sin el seguro aprobado, no podrás conectarte con ese vehículo hasta que lo subas y se apruebe.',
           'Te recordamos tu plazo cuando quedan 15, 10, 5 y 1 día, y el día en que vence.',
           'Si el plazo se acaba y todavía faltan papeles, tu cuenta queda en pausa: no recibes viajes ni pedidos, pero no se borra nada de lo que ya subiste. Subes lo que falta y vuelves a recibir viajes en cuanto se aprueben. Y si ya enviaste todo, una demora de nuestra revisión nunca te pausa la cuenta.',
         ],
@@ -37,7 +39,7 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           foto(
             'plazo-papeles-inicio',
             'es',
-            'El inicio de Divoox Driver con la tarjeta «Tómate la foto de tu cara para empezar» y debajo la lista de papeles: tu cara, documento de identidad, licencia y seguro del vehículo, cada uno pendiente.',
+            'El inicio de Divoox Driver con la tarjeta «Tómate la foto de tu cara para empezar» y debajo la lista de papeles: tu cara, documento de identidad, licencia y seguro, cada uno pendiente.',
             'En el inicio ves tus papeles y lo que falta.',
           ),
           foto(
@@ -172,10 +174,12 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           'Where Divoox gives a deadline, you start working with your face photo and upload the rest of your documents afterward, with time to spare and reminders.',
         explicacion: [
           'So you can start earning sooner, in many places you don’t need every document approved on day one. You create your account, take your face photo, and you can go online. You submit the rest of your documents within a deadline, which is usually one month. What you need to start depends on where you drive, and the app tells you.',
-          'At the top of the Divoox Driver home screen you see the “Your documents” card: your photo, each document (your face, your ID, your license, and your vehicle insurance) with its status, how many photos are ready, and how many days you have left. Approved items turn green. You can also find it in your profile.',
+          'In some places, new accounts also upload a photo of their ID before going online: with it we confirm it’s you. Uploading it is enough; the review follows its course while you work. If your account was already active, nothing changes for you and you upload it within your deadline.',
+          'The front photo of your vehicle is not part of the deadline: it is the one your customer sees when you are on the way, so you take it before you start. It takes a moment, with the app’s camera.',
+          'At the top of the Divoox Driver home screen you see the “Your documents” card: your photo, each document (your face, your ID, your license, and your insurance) with its status, how many photos are ready, and how many days you have left. Approved items turn green. You can also find it in your profile.',
           'You take the photos on the spot with the app’s camera, one at a time, with a frame that shows where to place the document. They are not uploaded from your files. If a photo isn’t the right one, such as a blurry one or the wrong document, the app tells you right away and you can retake it.',
           'As soon as you upload the photos for a document, we get them: you don’t need to tap anything else. Your identity reaches us once we have your ID and your face photo; your license, once its photos are in; and your motorbike or car, once the plate and its documents are in. If you like, you can check each photo under “Review your documents” and tap “Send for review,” but it’s no longer needed. Our team reviews them and lets you know in the app and by email. If a photo needs to be redone, we tell you which one and why; you retake it and it reaches us on its own.',
-          'The same goes for your vehicle: where there’s a deadline and insurance isn’t required to start, you send your motorbike or car for review with the plate and the registration, and you upload the insurance policy within the deadline. If the deadline ends without an approved policy, you can’t go online with that vehicle until you upload it and it’s approved.',
+          'The same goes for your vehicle: where there’s a deadline and insurance isn’t required to start, you send your motorbike or car for review with the plate and the registration, and you upload your insurance within the deadline. If the deadline ends without approved insurance, you can’t go online with that vehicle until you upload it and it’s approved.',
           'We remind you about your deadline when 15, 10, 5, and 1 day are left, and on the day it ends.',
           'If the deadline ends and documents are still missing, your account is paused: you won’t get trips or orders, but nothing you already uploaded is deleted. Upload what’s missing and you’ll get trips again as soon as it’s approved. And if you’ve already sent everything, a delay in our review never pauses your account.',
         ],
@@ -183,7 +187,7 @@ export const GUIAS_PLAZO_PERFIL: Record<Idioma, PorSeccion> = {
           foto(
             'plazo-papeles-inicio',
             'en',
-            'The Divoox Driver home screen with the “Take your face photo to start” card and, below it, the list of documents: your face, ID document, license, and vehicle insurance, each pending.',
+            'The Divoox Driver home screen with the “Take your face photo to start” card and, below it, the list of documents: your face, ID document, license, and insurance, each pending.',
             'On the home screen you see your documents and what’s missing.',
           ),
           foto(

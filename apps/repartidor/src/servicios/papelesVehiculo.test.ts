@@ -44,7 +44,7 @@ describe('C-PAPEL-DICE-LA-VERDAD', () => {
   });
   it('dice exactamente qué falta para poder enviarla (placa, registro, seguro)', () => {
     const v = { tipo: 'moto', placa: '', documentos: [{ tipo: 'registro', estado: 'pendiente' }] };
-    expect(faltaParaEnviar(v, true, 'es')).toEqual(['la placa', 'la póliza de seguro']);
+    expect(faltaParaEnviar(v, true, 'es')).toEqual(['la placa', 'el seguro']);
     expect(
       faltaParaEnviar(
         {

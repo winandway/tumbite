@@ -7,6 +7,7 @@ import {
   requisitosQueCumple,
 } from './perfilPasajeros';
 import { nombrePapelPais } from './papelesPorPais';
+import { NOMBRE_SEGURO, PAPEL_SEGURO_VIEJO } from './seguroUnico';
 
 /**
  * C-PAPELES-POR-PAIS, segunda parte (24 nov 2026, orden de Richard por Gerencia) — Venezuela lista
@@ -19,7 +20,7 @@ import { nombrePapelPais } from './papelesPorPais';
  * `DOCUMENTOS_VEHICULO_PASAJEROS`).
  *
  * «Frena» no se elige a mano: es la verdad del reparto. Un papel frena cuando el reparto ya lo exige
- * (el vehículo: registro, póliza y póliza de pasajeros, e inspección en Carro; el conductor: el papel
+ * (el vehículo: registro y seguro, e inspección en Carro; el conductor: el papel
  * que cumple un requisito de pasajeros no exento en su país). Todo papel nuevo «solo se pide»: se le
  * pide, el equipo lo revisa y la barra lo nombra, pero el reparto no se toca. `normalizarLista` lo
  * fuerza siempre, así nunca se guarda un «frena» que el reparto no cumpla, ni al revés.
@@ -29,11 +30,14 @@ import { nombrePapelPais } from './papelesPorPais';
 
 export type DondePapel = 'conductor' | 'vehiculo';
 
-/** Los tipos de papel del VEHÍCULO que se pueden pedir (los de `vehiculo_documentos`). */
+/**
+ * Los tipos de papel del VEHÍCULO que se pueden pedir (los de `vehiculo_documentos`).
+ * C-SEGURO-UNICO (12 dic 2026): el seguro de pasajeros ya no se pide; una lista guardada que lo
+ * traiga lo pierde al leerse (`normalizarLista`).
+ */
 export const TIPOS_PAPEL_VEHICULO = [
   'registro',
   'seguro',
-  'seguro_pasajeros',
   'inspeccion',
   'foto_frente',
   'foto_lado',
@@ -55,8 +59,8 @@ export type PapelDeLista = {
   /** La verdad del reparto (se recalcula al guardar y al leer). */
   frena: boolean;
   /**
-   * Otros papeles del vehículo que se guardan con el MISMO archivo. Venezuela: la póliza RCV también
-   * es la póliza que cubre al pasajero (como ya hace el asistente de fotos).
+   * Otros papeles del vehículo que se guardan con el MISMO archivo. Hoy ningún país lo usa
+   * (C-SEGURO-UNICO: el seguro es un solo papel).
    */
   tambien?: string[];
 };
@@ -67,8 +71,8 @@ const SERVICIOS: readonly ServicioPasajeros[] = ['moto', 'carro'];
 
 /** Lo que el reparto exige del vehículo para cada servicio de pasajeros. */
 const VEHICULO_FRENA: Readonly<Record<ServicioPasajeros, readonly string[]>> = {
-  moto: ['registro', 'seguro', 'seguro_pasajeros'],
-  carro: ['registro', 'seguro', 'seguro_pasajeros', 'inspeccion'],
+  moto: ['registro', 'seguro'],
+  carro: ['registro', 'seguro', 'inspeccion'],
 };
 
 const enLista = (l: readonly string[], x: string) => l.includes(x);
@@ -116,7 +120,8 @@ export function normalizarLista(
   const vistos = new Set<string>();
   const papeles: PapelDeLista[] = [];
   for (const p of lista.papeles) {
-    if (!esTipo(p.donde, p.tipo)) continue;
+    // C-SEGURO-UNICO: el seguro de pasajeros de una lista guardada antes ya no se pide.
+    if (p.tipo === PAPEL_SEGURO_VIEJO || !esTipo(p.donde, p.tipo)) continue;
     const servicios = SERVICIOS.filter((s) => p.servicios.includes(s));
     const clave = `${p.donde}:${p.tipo}:${servicios.join(',')}`;
     if (!servicios.length || vistos.has(clave)) continue;
@@ -125,12 +130,14 @@ export function normalizarLista(
       p.donde === 'vehiculo'
         ? (p.tambien ?? []).filter((t) => t !== p.tipo && enLista(TIPOS_PAPEL_VEHICULO, t))
         : [];
+    // C-SEGURO-UNICO: el seguro se llama «Seguro» en todos los países, también en una lista guardada.
+    const seguro = p.donde === 'vehiculo' && p.tipo === 'seguro';
     papeles.push({
       tipo: p.tipo,
       donde: p.donde,
       servicios,
-      es: p.es.trim(),
-      en: p.en.trim(),
+      es: seguro ? NOMBRE_SEGURO.es : p.es.trim(),
+      en: seguro ? NOMBRE_SEGURO.en : p.en.trim(),
       vence: p.vence,
       foto: p.foto,
       frena: servicios.some((s) => frenaEnReparto(p.tipo, p.donde, s, perfil, exentos)),
@@ -216,7 +223,7 @@ const papel = (
 
 /**
  * Venezuela (Richard por Gerencia, 24 nov 2026): licencia de conducir, certificado médico, título de
- * propiedad o carnet de circulación, póliza RCV y foto de la moto con la placa visible. Carro suma la
+ * propiedad o carnet de circulación, seguro y foto de la moto con la placa visible. Carro suma la
  * revisión del vehículo, que el reparto ya exige. APAGADA de fábrica.
  */
 const VENEZUELA: PapelDeLista[] = [
@@ -241,9 +248,8 @@ const VENEZUELA: PapelDeLista[] = [
     'Título de propiedad o carnet de circulación',
     'Title or vehicle registration card (carnet de circulación)',
   ),
-  papel('seguro', 'vehiculo', ['moto', 'carro'], 'Póliza RCV', 'RCV liability insurance policy', {
+  papel('seguro', 'vehiculo', ['moto', 'carro'], NOMBRE_SEGURO.es, NOMBRE_SEGURO.en, {
     vence: true,
-    tambien: ['seguro_pasajeros'],
   }),
   papel(
     'inspeccion',
@@ -271,8 +277,9 @@ const VENEZUELA: PapelDeLista[] = [
 
 const NOMBRES_DE_SIEMPRE: Record<string, { es: string; en: string }> = {
   registro: { es: 'Registro o título del vehículo', en: 'Vehicle registration or title' },
-  seguro: { es: 'Seguro del vehículo', en: 'Vehicle insurance' },
-  seguro_pasajeros: { es: 'Seguro que cubre a los pasajeros', en: 'Rider coverage insurance' },
+  seguro: NOMBRE_SEGURO,
+  // Solo para leer la historia de un vehículo: ya no se pide (C-SEGURO-UNICO).
+  seguro_pasajeros: NOMBRE_SEGURO,
   inspeccion: { es: 'Inspección del vehículo', en: 'Vehicle inspection' },
   foto_frente: { es: 'Foto del vehículo de frente', en: 'Front photo of the vehicle' },
   foto_lado: { es: 'Foto del vehículo de lado', en: 'Side photo of the vehicle' },
@@ -307,7 +314,7 @@ export function listaDeHoy(perfil: PerfilPasajeros): PapelDeLista[] {
     ).map((tipo) => {
       const n = nombre(servicio, tipo);
       return papel(tipo, 'vehiculo', [servicio], n.es, n.en, {
-        vence: tipo === 'seguro' || tipo === 'seguro_pasajeros' || tipo === 'inspeccion',
+        vence: tipo === 'seguro' || tipo === 'inspeccion',
       });
     }),
   ]);

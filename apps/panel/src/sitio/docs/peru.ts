@@ -185,10 +185,10 @@ const ES: Guias = {
       'Para llevar pasajeros en Perú subes desde Divoox Driver los papeles de tu mototaxi, tu moto o tu carro y los tuyos. Nuestro equipo los revisa y te avisa.',
     explicacion: [
       'Primero registras tu vehículo: tipo, marca, modelo, año, color y placa.',
-      'Del vehículo subes una foto de la tarjeta de identificación vehicular, tu SOAT vigente (o tu CAT, si manejas mototaxi o moto) y una foto del vehículo de frente. El SOAT o el CAT ya cubre a tus pasajeros: subes el mismo en las dos casillas.',
+      'Del vehículo subes una foto de la tarjeta de identificación vehicular, tu seguro vigente y una foto del vehículo de frente.',
       'Tuyos subes tu licencia de conducir: clase B para mototaxi (B-IIc) o moto (B-IIb), y clase A (A-I o A-IIa) para carro. También tu certificado de antecedentes penales o tu Certificado Único Laboral.',
       'Además verificas tu identidad con tu documento y una foto tuya.',
-      'Las fotos de tu documento, tu licencia, tu SOAT y tu cara se toman en vivo con la cámara de Divoox Driver, en el momento: no se suben desde tus archivos.',
+      'Las fotos de tu documento, tu licencia, tu seguro y tu cara se toman en vivo con la cámara de Divoox Driver, en el momento: no se suben desde tus archivos.',
       'Nuestro equipo revisa cada papel. Si alguno no se lee bien o está vencido, te decimos cuál para que lo subas otra vez. Cuando todo está aprobado, puedes conectarte y recibir viajes.',
       'Cuando un papel está por vencer, la app te avisa para que subas el nuevo a tiempo.',
     ],
@@ -212,7 +212,7 @@ const ES: Guias = {
     ],
     pasos: [
       'En Divoox Driver elige tu ciudad y registra tu vehículo.',
-      'Sube la tarjeta de identificación vehicular, tu SOAT o CAT y la foto del vehículo.',
+      'Sube la tarjeta de identificación vehicular, tu seguro y la foto del vehículo.',
       'Sube tu licencia y tu certificado de antecedentes o tu Certificado Único Laboral.',
       'Verifica tu identidad con tu documento y una foto tuya.',
       'Espera nuestro aviso: cuando todo esté aprobado, conéctate.',
@@ -354,10 +354,10 @@ const EN: Guias = {
       'To carry riders in Peru you upload your vehicle’s documents and your own from Divoox Driver. Our team reviews them and lets you know. In the United States the app asks for the documents of your state.',
     explicacion: [
       'First you register your vehicle: type, make, model, year, color, and plate.',
-      'For the vehicle in Peru you upload a photo of the vehicle identification card (tarjeta de identificación vehicular), your valid SOAT (or CAT, for a mototaxi or motorcycle), and a front photo of the vehicle. Your SOAT or CAT already covers your riders: you upload the same one in both boxes.',
+      'For the vehicle in Peru you upload a photo of the vehicle identification card (tarjeta de identificación vehicular), your valid insurance, and a front photo of the vehicle.',
       'For yourself you upload your driver’s license: Class B for a mototaxi (B-IIc) or motorcycle (B-IIb), and Class A (A-I or A-IIa) for a car. You also upload your criminal record certificate or your Certificado Único Laboral.',
       'You also verify your identity with your ID and a photo of yourself.',
-      'The photos of your ID, your license, your SOAT and your face are taken live with the Divoox Driver camera, on the spot: they can’t be uploaded from your files.',
+      'The photos of your ID, your license, your insurance and your face are taken live with the Divoox Driver camera, on the spot: they can’t be uploaded from your files.',
       'Our team reviews each document. If one is hard to read or expired, we tell you which one so you can upload it again. Once everything is approved, you can go online and get rides.',
       'When a document is about to expire, the app reminds you to upload the new one in time.',
     ],
@@ -381,7 +381,7 @@ const EN: Guias = {
     ],
     pasos: [
       'In Divoox Driver, choose your city and register your vehicle.',
-      'Upload the vehicle identification card, your SOAT or CAT, and the vehicle photo.',
+      'Upload the vehicle identification card, your insurance, and the vehicle photo.',
       'Upload your license and your criminal record certificate or Certificado Único Laboral.',
       'Verify your identity with your ID and a photo of yourself.',
       'Wait for our notice: once everything is approved, go online.',

@@ -254,12 +254,15 @@ describe('C-PLAZO-PAPELES: de crear la cuenta a llevar un pasajero, y de la paus
         ).all<{ pais: string; requisito: string; regla: string }>()
       ).results.map((f) => `${f.pais}:${f.requisito}:${f.regla}`);
     expect(await filas()).toEqual([
+      // C-CARA-PARA-TRABAJAR: la cara también viaja a la base (la vista del reparto la exige).
+      'PE:cara:para_empezar',
       'PE:licencia:para_empezar',
       'PE:licencia_moto:para_empezar',
       'PE:seguro_pasajeros:para_empezar',
       'PE:seguro_vehiculo:para_empezar',
       'VE:antecedentes:exento',
       'VE:antecedentes_pasajeros:exento',
+      'VE:cara:para_empezar',
     ]);
     // Sin cambios, sincronizar no escribe nada.
     expect(await sincronizarPoliticaRequisitos(c.e.m.DB)).toBe(0);

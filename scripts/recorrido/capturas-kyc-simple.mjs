@@ -200,7 +200,7 @@ try {
       },
       c.token,
     );
-    for (const t of ['registro', 'seguro', 'seguro_pasajeros', 'foto_frente', 'foto_placa'])
+    for (const t of ['registro', 'seguro', 'foto_frente', 'foto_placa'])
       await subir(`/datos/conductor/vehiculos/${v.id}/documentos?tipo=${t}`, c.token);
     await pedir('POST', `/datos/conductor/vehiculos/${v.id}/enviar`, {}, c.token).catch(() => null);
 

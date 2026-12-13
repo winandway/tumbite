@@ -171,7 +171,7 @@ describe('C-SERVICIOS-CONECTADOS · varios a la vez, pausa al llevar uno', () =>
       .bind(cond.id, admin.id)
       .run();
     await m.DB.prepare(
-      "UPDATE vehiculo_documentos SET estado = 'rechazado', motivo = 'Tómala de día y de frente.' WHERE vehiculo_id = ? AND tipo = 'seguro_pasajeros'",
+      "UPDATE vehiculo_documentos SET estado = 'rechazado', motivo = 'Tómala de día y de frente.' WHERE vehiculo_id = ? AND tipo = 'seguro'",
     )
       .bind(cond.vehiculo)
       .run();

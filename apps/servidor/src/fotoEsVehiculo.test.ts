@@ -30,7 +30,7 @@ function modelo(que: QueMuestra, confianza = 95) {
   return r;
 }
 
-async function escenario(tipo: 'moto' | 'carro' = 'moto', conPermiso = true) {
+async function escenario(tipo: 'moto' | 'carro' = 'moto', conPermiso = true, soloPersona = false) {
   const m = mundo({ DEEPSEEK_API_KEY: 'llave-de-prueba' }, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Pasajero de ejemplo');
@@ -40,11 +40,11 @@ async function escenario(tipo: 'moto' | 'carro' = 'moto', conPermiso = true) {
   const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
     m.llamar(metodo, ruta, cuerpo, rep.token);
   expect((await yo('PUT', '/datos/conductor/ciudad', { zonaId: CCS.id })).estado).toBe(200);
-  if (conPermiso)
+  if (conPermiso || soloPersona)
     await m.DB.prepare(
-      'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 1, ?)',
+      'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, ?, ?)',
     )
-      .bind(rep.id, `${VERSION_AVISO_IA}/android/registro`)
+      .bind(rep.id, soloPersona ? 0 : 1, `${VERSION_AVISO_IA}/android/registro`)
       .run();
   const v = await yo('POST', '/datos/conductor/vehiculos', {
     tipo,
@@ -108,8 +108,16 @@ describe('C-FOTO-ES-VEHICULO: la foto del vehículo tiene que mostrar el vehícu
     expect((await s.tarjeta('foto_frente'))?.ia?.color).toBe('amarillo');
   });
 
-  it('sin el permiso de la IA no se le pregunta a nadie y la foto entra como siempre', async () => {
+  // C-LECTURA-SIN-CASILLA (12 dic 2026): la casilla del aviso ya no frena la mirada.
+  it('sin haber contestado el aviso, la foto también se mira', async () => {
     const s = await escenario('moto', false);
+    const ia = modelo('pantalla');
+    expect((await s.subir('foto_frente')).estado).toBe(422);
+    expect(ia.llamadas).toBe(1);
+  });
+
+  it('a quien eligió revisión solo por una persona no se le pregunta a nadie y la foto entra como siempre', async () => {
+    const s = await escenario('moto', false, true);
     const ia = modelo('pantalla');
     expect((await s.subir('foto_frente')).estado).toBe(201);
     expect(ia.llamadas).toBe(0);

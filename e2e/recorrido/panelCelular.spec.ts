@@ -213,6 +213,14 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
     await c.addInitScript(() => localStorage.setItem('tumbite.idioma', 'es'));
     const q = await c.newPage();
     await q.goto(`/panel${ruta ? `/${ruta}` : ''}/verifications`);
+    // C-VERIFICACIONES-FLOTA: en el celular los filtros van plegados detrás de «Filtros»; se abren
+    // con un toque, como lo hace la persona, y ahí se mide el selector.
+    const filtros = q.getByTestId('kyc-filtros-boton');
+    await expect(filtros).toBeAttached({ timeout: 30_000 });
+    if (await filtros.isVisible()) {
+      await filtros.click();
+      await expect(filtros).toHaveAttribute('aria-expanded', 'true');
+    }
     await expect(q.getByTestId('selector-ciudad-estado').first()).toBeVisible({ timeout: 30_000 });
     await expect(q.getByTestId('selector-ciudad-pais').first()).toContainText('Todos');
     await q.getByTestId('selector-ciudad-estado').first().click();
@@ -256,6 +264,13 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
       // El selector de ciudad abierto: su buscador es una caja de una línea.
       const ciudad = p.getByTestId('selector-ciudad-ciudad');
       if (await ciudad.count()) {
+        // C-VERIFICACIONES-FLOTA: a este ancho los filtros van plegados; se abren con un toque y se
+        // mide también la pantalla con la franja abierta.
+        const plegados = p.getByTestId('kyc-filtros-boton');
+        if (await plegados.isVisible()) {
+          await plegados.click({ timeout: 15_000 });
+          await revisar('verifications-filtros-abiertos');
+        }
         await ciudad.first().click({ timeout: 15_000 });
         const alto = await p
           .locator('.selector-ciudad-pop input')

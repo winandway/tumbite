@@ -157,7 +157,7 @@ const TITULOS = {
       ['Tu licencia, por el frente', 'Vigente y con todos los datos a la vista.'],
     ],
     ['licencia_reverso', ['Tu licencia, por el reverso', 'Dale la vuelta y tómala completa.']],
-    ['seguro', ['El seguro de tu vehículo', 'Vigente y con las fechas a la vista.']],
+    ['seguro', ['Tu seguro', 'Vigente y con las fechas a la vista.']],
   ]),
   en: new Map<PasoVerificacion, [string, string]>([
     ['cara', ['Your face', 'Facing the camera, in good light. It becomes your profile photo.']],
@@ -165,7 +165,7 @@ const TITULOS = {
     ['doc_reverso', ['Your ID, back', 'Flip it over and capture the whole card.']],
     ['licencia_frente', ['Your license, front', 'Valid, with every detail visible.']],
     ['licencia_reverso', ['Your license, back', 'Flip it over and capture the whole card.']],
-    ['seguro', ['Your vehicle insurance', 'Valid, with the dates visible.']],
+    ['seguro', ['Your insurance', 'Valid, with the dates visible.']],
   ]),
 };
 
@@ -361,13 +361,13 @@ const NOMBRES_PAPEL = {
     ['cara', 'Tu cara'],
     ['identidad', 'Documento de identidad'],
     ['licencia', 'Licencia'],
-    ['seguro', 'Seguro del vehículo'],
+    ['seguro', 'Seguro'],
   ]),
   en: new Map<PapelDelConductor, string>([
     ['cara', 'Your face'],
     ['identidad', 'ID document'],
     ['licencia', 'License'],
-    ['seguro', 'Vehicle insurance'],
+    ['seguro', 'Insurance'],
   ]),
 };
 export const nombreDePapel = (p: PapelDelConductor, idioma: Idioma): string =>

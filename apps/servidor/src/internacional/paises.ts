@@ -6,6 +6,7 @@ import {
   PASOS_REVERSO,
   PAISES,
   PLAZO_DIAS_MAXIMO,
+  FORMATO_FECHA_CORTE,
   faltanEnLista,
   listaPapelesDeFabrica,
   nombreDePapel,
@@ -88,6 +89,10 @@ export const esquemaConfigPais = z.object({
       sinReverso: z.array(z.enum(PASOS_REVERSO)).max(PASOS_REVERSO.length).optional(),
       // C-LICENCIA-REVERSO-OPCIONAL: de esos, los que igual se ofrecen (sin escribir = los de fábrica).
       reversoOpcional: z.array(z.enum(PASOS_REVERSO)).max(PASOS_REVERSO.length).optional(),
+      // C-CEDULA-PARA-EMPEZAR: desde cuándo las cuentas nuevas suben su documento para empezar.
+      documentoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable().optional(),
+      // C-FOTO-VEHICULO-PARA-EMPEZAR: desde cuándo la foto del frente del vehículo se pide para empezar.
+      fotoVehiculoDesde: z.string().regex(FORMATO_FECHA_CORTE).nullable().optional(),
     })
     .optional(),
   /**
