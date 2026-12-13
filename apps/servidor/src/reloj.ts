@@ -472,6 +472,39 @@ export async function marcarPeriodica(
     .run();
 }
 
+/** El turno anterior al de esa ventana (una hora o media hora antes). */
+export function turnoPrevioDe(cada: 'hora' | 'media_hora', ventana: string): string {
+  const antes = new Date(Date.parse(`${ventana}:00Z`) - (cada === 'hora' ? 60 : 30) * 60_000);
+  return turnoDe(cada, antes.toISOString().slice(0, 16));
+}
+
+/**
+ * C-RELOJ-SIEMBRA (12 dic 2026): una tarea periódica que todavía no tiene marca (la primera vuelta
+ * después de publicar, o una tarea recién agregada) nace marcada con el turno ANTERIOR, en una sola
+ * escritura. Le sigue tocando correr en este turno, pero el canario no la da por atrasada mientras
+ * espera su vuelta: antes, cada publicación con una tarea nueva dejaba la salud en rojo unos
+ * minutos y el semáforo de «publicar» cerraba en fallo. Una marca que ya existe nunca se pisa.
+ */
+export async function sembrarMarcasPeriodicas(
+  db: D1Database,
+  tarea: string,
+  faltan: Record<string, string>,
+): Promise<void> {
+  const nombres = Object.keys(faltan);
+  if (!nombres.length) return;
+  for (const n of nombres)
+    if (!/^[a-z0-9_]+$/.test(n)) throw new Error(`reloj: nombre de tarea inválido «${n}»`);
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?1, ?2)
+       ON CONFLICT(clave) DO UPDATE SET
+         valor = json_patch(excluded.valor, CASE WHEN json_valid(config.valor) THEN config.valor ELSE '{}' END),
+         actualizado_en = datetime('now')`,
+    )
+    .bind(claveMarcaPeriodicas(tarea), JSON.stringify(faltan))
+    .run();
+}
+
 /** ¿Le toca correr en esta ventana? (no se tomó todavía en su turno). */
 export const lePeriodicaToca = (marca: string | undefined, turno: string) => marca !== turno;
 
