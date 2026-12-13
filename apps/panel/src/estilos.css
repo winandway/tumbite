@@ -10885,3 +10885,14 @@ body.modo-tableta .cabecera {
   gap: 6px;
   margin: 0 0 16px;
 }
+
+/* C-DEVOLVER-A-GANANCIAS: en la fila de un traspaso, cada texto en su renglón y la fecha entera. */
+.traspaso-texto {
+  display: block;
+}
+.traspaso-texto + .boton {
+  margin-top: 6px;
+}
+.sin-cortar {
+  white-space: nowrap;
+}

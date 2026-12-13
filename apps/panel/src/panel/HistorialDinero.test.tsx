@@ -78,6 +78,13 @@ describe('C-HISTORIAL-DINERO en el panel', () => {
     );
   });
 
+  it('en inglés la nota del Gerente de Zona va en inglés, aunque el servidor la mande en español', () => {
+    render(<HistorialDinero persona="cli-1" idioma="en" datosFijos={DATOS} />);
+    const caja = screen.getByTestId('historial-dinero').textContent ?? '';
+    expect(caja).toContain('Zone Manager’s share shows once the week is settled');
+    expect(caja).not.toContain('Gerente de Zona aparece');
+  });
+
   it('los regalos y cargas del conductor salen en palabras, nunca con su nombre interno', () => {
     expect(conceptoEnPalabras('carga_regalo_nuevo', 'es')).toBe('Regalo de arranque');
     expect(conceptoEnPalabras('carga_regalo_nuevo', 'en')).toBe('Starter gift');
