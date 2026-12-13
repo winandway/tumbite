@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { app } from './app';
 
@@ -16,7 +18,11 @@ describe('archivos de asociación de las apps', () => {
         '7KM9P6R682.com.windoce.tumbite.driver',
         '7KM9P6R682.com.windoce.tumbite.restaurants',
       ]);
-      expect(d.applinks.details[0]!.components).toContainEqual({ '/': '/app/*' });
+      // C-IPHONE-SOLO-VIAJES: el cliente de iPhone lleva solo viajes; lo demás lo abre la web.
+      expect(d.applinks.details[0]!.components).toContainEqual({ '/': '/app/ride' });
+      expect(d.applinks.details[0]!.components).toContainEqual({ '/': '/ride/*' });
+      expect(d.applinks.details[0]!.components).not.toContainEqual({ '/': '/app/*' });
+      expect(d.applinks.details[0]!.components).not.toContainEqual({ '/': '/order-status/*' });
       expect(d.applinks.details[1]!.components).toContainEqual({ '/': '/join/*' });
     }
   });
@@ -34,5 +40,10 @@ describe('archivos de asociación de las apps', () => {
       'com.windoce.tumbite.restaurants',
     ]);
     for (const x of d) expect(x.target.sha256_cert_fingerprints.length).toBeGreaterThan(0);
+  });
+
+  it('el aviso de Safari solo se pone donde la app de iPhone abre la ruta (C-IPHONE-SOLO-VIAJES)', () => {
+    const codigo = readFileSync(join(__dirname, 'abrirEnApp.ts'), 'utf8').replace(/\s+/g, ' ');
+    expect(codigo).toContain('(datos.enIphone ? `<meta name="apple-itunes-app"');
   });
 });

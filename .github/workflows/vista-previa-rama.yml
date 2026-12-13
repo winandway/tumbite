@@ -19,33 +19,35 @@ permissions:
   contents: read
 
 jobs:
-  # C-VERIFY-PARALELO (9 dic 2026): la compuerta completa (la misma de main, en tandas paralelas) corre A
-  # LA VEZ que la vista previa y sus guiones, no antes. La rama solo queda en verde si las dos pasan.
-  # Antes iban en serie dentro de «pruebas» y una vuelta tardaba cerca de hora y media.
-  compuerta:
-    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
-    uses: ./.github/workflows/compuerta.yml
-
-  # C-ENTORNOS-SEPARADOS: el paquete de producción solo se arma y se revisa (no se publica), para probar
-  # que sale limpio. Va en su propia máquina para no alargar la vista previa.
-  paquete-produccion:
+  # C-VERIFY-EN-LA-NUBE (12 dic 2026): la compuerta completa de la rama ya NO corre aquí: la corre «verify»
+  # con el mismo empuje (compuerta, recorrido y candado visual), a la vez que esta vista previa. Aquí
+  # corría otra vez la misma compuerta (13 máquinas por empuje) y las corridas hacían fila en la nube.
+  # La rama está lista para main solo con «verify» en verde; esta vista previa prueba el sitio desplegado.
+  # C-PAQUETE-EN-VERIFY (12 dic 2026): el paquete de producción ya no se revisa aquí: «verify» arma y
+  # revisa los dos paquetes (pruebas y producción) con el mismo empuje, y es lo que main exige.
+  # C-VERIFY-SELECTIVO (12 dic 2026): si lo que la rama trae frente a main son solo documentos internos,
+  # no se despliega ni se prueba una vista previa (37 minutos de guiones sobre un sitio idéntico al de
+  # main). Ante cualquier duda, se abre.
+  previo:
     if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
     runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ github.sha }}
+    outputs:
+      ligero: ${{ steps.p.outputs.ligero }}
     steps:
+      # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
       - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/verify }
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run build
+        with: { node-version: 24 }
+      - id: p
         env:
-          GITHUB_SHA: ${{ github.sha }}
-      - name: Paquete de PRODUCCIÓN (solo se revisa, no se publica)
-        run: bash scripts/empaquetar.sh produccion
+          GH_TOKEN: ${{ github.token }}
+          SOLO_LIGERO: '1'
+        run: node scripts/verify/previo.mjs
 
   pruebas:
-    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' }}
+    needs: previo
+    if: ${{ vars.VISTA_PREVIA_POR_RAMA == 'si' && needs.previo.outputs.ligero != 'true' }}
     runs-on: ubuntu-latest
     # Con «[repetir-recorrido: N]» el recorrido de Comida se repite una vez detrás de otra: más tiempo.
     # 120 y no 90: una rama de viajes corre también Perú, Carro y las pruebas S (C-VISTA-PREVIA-TIEMPO).
@@ -55,10 +57,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      # Typecheck, lint, pruebas, audit y secretos: en «compuerta», a la vez (C-VERIFY-PARALELO).
+      - uses: ./.github/actions/dependencias
+      # Typecheck, lint, pruebas, audit y secretos: en «verify», a la vez (C-VERIFY-EN-LA-NUBE).
       - run: npm run build
         env:
           GITHUB_SHA: ${{ github.sha }}

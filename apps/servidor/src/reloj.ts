@@ -410,3 +410,91 @@ export const esPrimeraDelDia = (ventana: string, anterior: string | undefined) =
   const corte = `${ventana.slice(0, 10)}T04:00`;
   return ventana >= corte && (!anterior || anterior < corte);
 };
+
+// ---------------------------------------------------------------------------------------------
+// C-RELOJ-HORARIAS (12 dic 2026): las tareas de cada hora y de cada media hora ya no dependen de
+// que UNA vuelta (la primera de la hora) termine entera. Esa vuelta juntaba todas las horarias
+// (unos 100 segundos) y el reloj de Cloudflare corta cada llamada a los 25 segundos: al cortarse,
+// el servidor también se cortaba, el minuto ya estaba tomado y las horarias no corrían esa hora
+// (en producción, el 11 y 12 dic, solo corrieron cuando GitHub llegó primero al minuto). Ahora cada
+// tarea periódica recuerda su último turno («2026-12-12T03» o «2026-12-12T03a»): toda vuelta corre
+// primero las de cada minuto y después, mientras le quede tiempo, las periódicas que no han corrido
+// en su turno. Lo que no cabe pasa a la vuelta siguiente. Cada tarea se marca con su turno ANTES de
+// correr (una escritura): si la vuelta se corta, no se repite en ese turno ni frena a las demás.
+
+/** Segundos de una vuelta para empezar tareas periódicas (el reloj de Cloudflare corta a los 25). */
+export const TIEMPO_PERIODICAS_MS = 12_000;
+
+export const claveMarcaPeriodicas = (tarea: string) => `${tarea}_periodicas`;
+
+/** El turno de una tarea periódica en esa ventana: la hora, o la hora con «a» (00-29) o «b». */
+export function turnoDe(cada: 'hora' | 'media_hora', ventana: string): string {
+  const hora = ventana.slice(0, 13);
+  return cada === 'hora' ? hora : `${hora}${Number(ventana.slice(14, 16)) < 30 ? 'a' : 'b'}`;
+}
+
+/** Las marcas de las tareas periódicas: nombre → el último turno en que se tomó. */
+export async function leerMarcasPeriodicas(
+  db: D1Database,
+  tarea = 'reloj',
+): Promise<Record<string, string>> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(claveMarcaPeriodicas(tarea))
+    .first<{ valor: string }>();
+  try {
+    const v: unknown = f?.valor ? JSON.parse(f.valor) : {};
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, string>) : {};
+  } catch {
+    // Una marca dañada no frena el reloj: se rehace sola en la vuelta (todas quedan pendientes).
+    console.error('reloj: marca de tareas periódicas dañada; se rehace');
+    return {};
+  }
+}
+
+/** Marca una tarea periódica (una escritura). El nombre es de la lista fija del código. */
+export async function marcarPeriodica(
+  db: D1Database,
+  tarea: string,
+  nombre: string,
+  valor: string,
+): Promise<void> {
+  if (!/^[a-z0-9_]+$/.test(nombre)) throw new Error(`reloj: nombre de tarea inválido «${nombre}»`);
+  const camino = `$."${nombre}"`;
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?1, json_object(?2, ?3))
+       ON CONFLICT(clave) DO UPDATE SET
+         valor = json_set(CASE WHEN json_valid(config.valor) THEN config.valor ELSE '{}' END, ?4, ?3),
+         actualizado_en = datetime('now')`,
+    )
+    .bind(claveMarcaPeriodicas(tarea), nombre, valor, camino)
+    .run();
+}
+
+/** ¿Le toca correr en esta ventana? (no se tomó todavía en su turno). */
+export const lePeriodicaToca = (marca: string | undefined, turno: string) => marca !== turno;
+
+/**
+ * C-RELOJ-HORARIAS: pieza del canario. En rojo si alguna tarea periódica lleva más de un turno sin
+ * correr (ni en el turno de ahora ni en el anterior). Pendiente sin marcas (la primera vuelta
+ * después de publicar las escribe). Solo lee una fila.
+ */
+export async function saludRelojHorarias(
+  db: D1Database,
+  periodicas: readonly { nombre: string; cada: 'hora' | 'media_hora' }[],
+  ahora: Date = new Date(),
+): Promise<'ok' | 'error' | 'pendiente'> {
+  const marcas = await leerMarcasPeriodicas(db);
+  if (!Object.keys(marcas).length) return 'pendiente';
+  const ventana = ahora.toISOString().slice(0, 16);
+  const antes = (cada: 'hora' | 'media_hora') =>
+    new Date(ahora.getTime() - (cada === 'hora' ? 60 : 30) * 60_000).toISOString().slice(0, 16);
+  for (const t of periodicas) {
+    const m = marcas[t.nombre];
+    const actual = turnoDe(t.cada, ventana);
+    const previo = turnoDe(t.cada, antes(t.cada));
+    if (m !== actual && m !== previo) return 'error';
+  }
+  return 'ok';
+}

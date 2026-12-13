@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { medidorDeLecturas, sembrarVolumen } from '../pruebas/lecturas';
 import { listarMonitoreo } from '../monitoreo';
+import { sinIdentificadores } from '../pruebas/sinIdentificadores';
 
 /**
  * C-BUSCADOR-SERIO y C-SUPERADMIN-ENLACES (15 nov 2026, Richard buscó «407F» en el superadmin y no
@@ -253,8 +254,8 @@ describe('C-BUSCADOR-SERIO · el buscador de arriba del superadmin', () => {
     const porFinal = await buscar('4821');
     expect(grupo(porFinal, 'clientes').map((c) => c.id)).toEqual(['c-ana']);
     expect(grupo(porFinal, 'clientes')[0]?.detalle).toContain('+1 ••• ••• 4821');
-    expect(JSON.stringify(porFinal)).not.toContain('555');
-    expect(JSON.stringify(porFinal)).not.toContain('ana.ruiz@');
+    expect(sinIdentificadores(porFinal)).not.toContain('555');
+    expect(sinIdentificadores(porFinal)).not.toContain('ana.ruiz@');
     expect(grupo(await buscar('(305) 555'), 'clientes').map((c) => c.id)).toEqual([
       'c-ana',
       'c-viejo',

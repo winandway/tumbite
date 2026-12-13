@@ -50,6 +50,9 @@ describe('C-VENCIDO-POR-FECHA: la fecha leída manda sobre el «vencido» del mo
     expect(src('verificacionIa.ts')).toMatch(/const lectura = vencidoPorFecha\(r\.data, hoy\(\)\)/);
     expect(src('rutas/kyc.ts')).toContain('lecturaGuardadaConFecha(');
     expect(src('rutas/kycBandeja.ts')).toContain('lecturaGuardadaConFecha(');
-    expect(src('rezagados.ts')).toContain("json_extract(vd.ia_json, '$.vence') >= date('now')");
+    // C-REZAGADOS-IA-VACIA: la lectura va protegida con json_valid (una foto sin IA guarda '').
+    expect(src('rezagados.ts')).toContain(
+      "json_extract(CASE WHEN json_valid(vd.ia_json) THEN vd.ia_json END, '$.vence') >= date('now')",
+    );
   });
 });

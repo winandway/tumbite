@@ -19,8 +19,16 @@ const T = {
   },
 };
 
-/** Menú de la cuenta (3 puntos): guías, soporte, términos y privacidad, Configuración, borrar la cuenta (dentro de la app) y la versión instalada. */
-export function MenuCuenta() {
+/** La configuración de la cuenta en la web, sin el menú del panel ni enlaces a otras partes. */
+export const RUTA_AJUSTES_SIN_MENU = '/panel/settings?vista=app';
+
+/**
+ * Menú de la cuenta (3 puntos): guías, soporte, términos y privacidad, Configuración, borrar la cuenta
+ * (dentro de la app) y la versión instalada.
+ * C-IPHONE-SOLO-VIAJES: la app que solo pinta viajes lo declara con `soloAjustes`: no ofrece las
+ * guías (hablan de todos los servicios) y abre la configuración sin el menú del panel.
+ */
+export function MenuCuenta({ soloAjustes = false }: { soloAjustes?: boolean }) {
   const { api, idioma } = useSesion();
   const { whatsapp, abrirWhatsapp } = useSoporte(api);
   const t = enIdioma(T, idioma);
@@ -39,7 +47,7 @@ export function MenuCuenta() {
       >
         <Text style={{ fontSize: 22 }}>⋮</Text>
       </Pressable>
-      {abierto ? (
+      {abierto && !soloAjustes ? (
         <Pressable
           onPress={() => {
             setAbierto(false);
@@ -80,7 +88,11 @@ export function MenuCuenta() {
         <Pressable
           onPress={() => {
             setAbierto(false);
-            void abrirPanel(api, URL_SERVIDOR, '/panel/settings');
+            void abrirPanel(
+              api,
+              URL_SERVIDOR,
+              soloAjustes ? RUTA_AJUSTES_SIN_MENU : '/panel/settings',
+            );
           }}
           accessibilityRole="link"
           style={{ padding: 10 }}

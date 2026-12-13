@@ -8,9 +8,14 @@ import { describe, expect, it } from 'vitest';
 const fuente = readFileSync(join(__dirname, 'rutas', 'superadmin.ts'), 'utf8');
 
 describe('C-REVISION-EN-NOVI', () => {
-  it('la siembra del restaurante de revisión no usa Miami ni un teléfono de Miami', () => {
+  it('el alta de las cuentas de revisión no usa Miami ni un teléfono de Miami', () => {
     expect(fuente).not.toMatch(/Miami/);
     expect(fuente).not.toMatch(/\+1 305/);
-    expect(fuente).toContain('27500 Novi Rd, Novi, MI 48377');
+  });
+
+  // C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026): ya no se siembra ningún restaurante de revisión.
+  it('el alta ya no siembra un restaurante de revisión', () => {
+    expect(fuente).not.toMatch(/Review Kitchen/);
+    expect(fuente).not.toMatch(/INSERT INTO restaurantes/);
   });
 });

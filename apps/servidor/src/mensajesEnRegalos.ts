@@ -115,6 +115,19 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'The budget cannot be lower than what was already given.',
   ],
   ['No tienes regalos por pasar a tu saldo.', 'You have no gifts to move to your balance.'],
+  // C-DEVOLVER-A-GANANCIAS
+  [
+    'Ese traspaso a saldo no existe para este conductor.',
+    'That transfer to balance does not exist for this driver.',
+  ],
+  [
+    'Ese traspaso ya se devolvió a sus ganancias. No se puede repetir.',
+    'That transfer was already moved back to their earnings. It cannot be repeated.',
+  ],
+  [
+    'Su saldo disponible no alcanza para devolver ese traspaso. No se movió nada.',
+    'Their available balance does not cover that transfer. Nothing was moved.',
+  ],
   ['Revisa las fechas y los números de la promoción.', 'Check the promotion dates and numbers.'],
   // C-REFERIDOS-EQUIPOS (17 nov 2026)
   [
@@ -249,6 +262,15 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
   ],
   // C-PROMO-CONDUCTOR-FUNDADOR
   ['Este programa no está abierto en tu ciudad.', 'This program isn’t open in your city.'],
+  ['Ese conductor ya participa.', 'That driver already takes part.'],
+  [
+    'El equipo te sacó del programa. Si quieres volver, habla con tu Gerente de Zona.',
+    'The team took you out of the program. If you want to come back, talk to your Zone Manager.',
+  ],
+  [
+    'Ya eres Conductor Fundador. Si quieres salirte, habla con tu Gerente de Zona.',
+    'You’re already a Founding Driver. If you want to leave, talk to your Zone Manager.',
+  ],
   [
     'Los cupos de Conductor Fundador de tu ciudad ya se llenaron.',
     'All Founding Driver spots in your city are taken.',

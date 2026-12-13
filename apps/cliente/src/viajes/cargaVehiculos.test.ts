@@ -36,7 +36,9 @@ describe('carga y mudanzas a la vista', () => {
   });
 
   it('se ve al pedir Moto o Carro (no en Envíos ni en la propia Carga) y abre la hoja de «Muy pronto»', () => {
-    expect(leer('PedirMoto.tsx')).toMatch(/!esEnvio \? <CargaYMudanzas/);
+    // C-IPHONE-SOLO-VIAJES: la pieza se carga por `cargaOpcional` (la variante «viajes» no la lleva).
+    expect(leer('PedirMoto.tsx')).toMatch(/!esEnvio && CargaYMudanzas \? <CargaYMudanzas/);
+    expect(leer('cargaOpcional.ts')).toContain("require('./CargaYMudanzas')");
     const c = leer('CargaYMudanzas.tsx');
     expect(c).toContain('<HojaAunNoHay');
     expect(c).toContain("'/datos/servicios/avisame'");

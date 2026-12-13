@@ -306,6 +306,12 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   fundador_viajes: 'dinero',
   fundador_conductores: 'historial',
   fundador_puntos: 'historial',
+  // Quién del equipo sacó a un conductor del programa (a pedido de su Gerente de Zona) y por qué.
+  fundador_salidas: 'equipo',
+  // La invitación a los conductores (quién la abrió) y qué respondió cada uno (avisado, visto, acepta o
+  // ahora no), por número interno.
+  fundador_convocatorias: 'equipo',
+  fundador_respuestas: 'historial',
   // C-SALDO-MASIVO / C-SALDO-FIDELIDAD: cargas del equipo y viajes contados, por número interno.
   saldo_cargas_masivas: 'equipo',
   saldo_fidelidad_viajes: 'dinero',

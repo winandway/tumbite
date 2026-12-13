@@ -354,8 +354,10 @@ describe('C-CANCELACION-JUSTA', () => {
   });
 
   // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, Guayana, viaje 7F6C43): el conductor marcó «no se presentó»
-  // a 1,4 km del punto y al pasajero se le cobró. Como Uber: solo desde el punto de recogida.
-  it('«no se presentó» solo si el conductor sigue en el punto de recogida', async () => {
+  // a 1,4 km del punto y al pasajero se le cobró. Como Uber: el cargo, solo desde el punto de recogida.
+  // C-VIAJE-SIN-SENAL (12 dic 2026, viaje AFD709): lejos del punto ya no se rechaza (el conductor
+  // quedaba atrapado sin ningún botón); el viaje se cierra y el cargo NO sale solo: va a revisión.
+  it('«no se presentó» lejos del punto cierra el viaje sin cobrarle al pasajero: el cargo queda en revisión', async () => {
     const e = await escenario();
     const r = await e.pedir();
     const id = r.datos.viaje.id as string;
@@ -372,19 +374,26 @@ describe('C-CANCELACION-JUSTA', () => {
     )
       .bind(ORIGEN.lat + 0.0126, ORIGEN.lng, e.cond.id)
       .run();
-    expect(await e.cond.paso(id, 'no-se-presento')).toBe(409);
+    expect(await e.cond.paso(id, 'no-se-presento')).toBe(200);
+    expect(
+      (
+        await e.m.DB.prepare('SELECT estado FROM viajes WHERE operacion_id = ?')
+          .bind(id)
+          .first<{ estado: string }>()
+      )?.estado,
+    ).toBe('no_show');
     expect(
       await e.m.DB.prepare('SELECT 1 AS hay FROM deudas_pasajero WHERE operacion_id = ?')
         .bind(id)
         .first(),
     ).toBeNull();
-    // De vuelta en el punto: ahí sí.
-    await e.m.DB.prepare(
-      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
-    )
-      .bind(ORIGEN.lat, ORIGEN.lng, e.cond.id)
-      .run();
-    expect(await e.cond.paso(id, 'no-se-presento')).toBe(200);
+    expect(
+      await e.m.DB.prepare(
+        'SELECT cargo_estado, cargo_motivo FROM llegadas_viaje WHERE operacion_id = ?',
+      )
+        .bind(id)
+        .first(),
+    ).toMatchObject({ cargo_estado: 'revision', cargo_motivo: 'no_se_presento' });
   });
 });
 

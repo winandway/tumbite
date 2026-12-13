@@ -8,6 +8,7 @@ import { zonaPara } from './zonas';
 import { campanaDe } from '../campana';
 import { avisoGuardado, leerAvisosGuardados } from '../avisosGuardados';
 import { idiomaDeLaPeticion } from '../mensajesEn';
+import { loQuePinta } from '../loQuePinta';
 
 /**
  * La campana del inicio (18 oct 2026, «como los grandes»): avisos reales del cliente, calculados
@@ -66,26 +67,33 @@ avisos.get('/mis-avisos', async (c) => {
   const db = base(c);
   const q = z.object({ lat: coord, lng: coord }).safeParse(c.req.query());
   const lista: (Aviso | AvisoGuardadoCliente)[] = [];
+  // C-APP-DECLARA-LO-QUE-PINTA: la app que declara qué servicios pinta y no pinta Comida no recibe
+  // pedidos de comida, regalos de restaurantes, paquetes ni «próximas aperturas». Igual para todo el
+  // que declare lo mismo; sin declaración, la campana de siempre.
+  const pinta = loQuePinta(c.req.query('pinta'));
+  const conComida = !pinta || pinta.has('comida');
 
-  const pedidos = await db
-    .prepare(
-      `SELECT p.id, p.estado, p.metodo_pago, p.restaurante_id, p.creado_en, r.nombre,
+  const pedidos = conComida
+    ? await db
+        .prepare(
+          `SELECT p.id, p.estado, p.metodo_pago, p.restaurante_id, p.creado_en, r.nombre,
               MAX(p.creado_en, COALESCE(p.pagado_en, ''), COALESCE(p.aceptado_en, ''),
                   COALESCE(p.listo_en, ''), COALESCE(p.recogido_en, '')) AS cambio_en FROM pedidos p
          JOIN restaurantes r ON r.id = p.restaurante_id
         WHERE p.cliente_id = ? AND p.estado IN (${EN_CURSO.map((e) => `'${e}'`).join(',')})
         ORDER BY p.creado_en DESC LIMIT 10`,
-    )
-    .bind(u.id)
-    .all<{
-      id: string;
-      estado: string;
-      metodo_pago: string | null;
-      restaurante_id: string;
-      creado_en: string;
-      nombre: string;
-      cambio_en: string;
-    }>();
+        )
+        .bind(u.id)
+        .all<{
+          id: string;
+          estado: string;
+          metodo_pago: string | null;
+          restaurante_id: string;
+          creado_en: string;
+          nombre: string;
+          cambio_en: string;
+        }>()
+    : { results: [] };
   for (const p of pedidos.results)
     lista.push({
       tipo: 'pedido',
@@ -106,26 +114,33 @@ avisos.get('/mis-avisos', async (c) => {
   // C-AVISOS-GUARDADOS: lo que le llegó al teléfono (su conductor llegó, mensajes, viaje cancelado…).
   if (c.req.query('historial') === '1') {
     const idioma = idiomaDeLaPeticion((n) => c.req.header(n));
-    for (const f of await leerAvisosGuardados(db, u.id))
-      lista.push({ tipo: 'aviso', ...avisoGuardado(f, idioma) });
+    for (const f of await leerAvisosGuardados(db, u.id)) {
+      const a = avisoGuardado(f, idioma);
+      const deComida =
+        typeof a.datos.pedidoId === 'string' ||
+        (typeof a.datos.tipo === 'string' && a.datos.tipo.startsWith('flex'));
+      if (conComida || !deComida) lista.push({ tipo: 'aviso', ...a });
+    }
   }
 
   // Regalos: solo donde ya compró (hasta 20 restaurantes, los más recientes).
-  const historial = await db
-    .prepare(
-      `SELECT p.restaurante_id, r.nombre, MAX(p.entregado_en) AS ultimo,
+  const historial = !conComida
+    ? { results: [] }
+    : await db
+        .prepare(
+          `SELECT p.restaurante_id, r.nombre, MAX(p.entregado_en) AS ultimo,
               MAX(CASE WHEN p.regalo_tipo = 'sellos' THEN p.creado_en END) AS ultimo_sello
          FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
         WHERE p.cliente_id = ? AND p.estado = 'entregado' AND r.estado = 'aprobado'
         GROUP BY p.restaurante_id ORDER BY ultimo DESC LIMIT 20`,
-    )
-    .bind(u.id)
-    .all<{
-      restaurante_id: string;
-      nombre: string;
-      ultimo: string | null;
-      ultimo_sello: string | null;
-    }>();
+        )
+        .bind(u.id)
+        .all<{
+          restaurante_id: string;
+          nombre: string;
+          ultimo: string | null;
+          ultimo_sello: string | null;
+        }>();
   for (const h of historial.results) {
     const cfg = await configRegalos(db, h.restaurante_id);
     if (cfg.sellos) {
@@ -192,7 +207,8 @@ avisos.get('/mis-avisos', async (c) => {
       .first<{ id: string; nombre: string }>();
     if (f) zona = f;
   }
-  if (zona) {
+  // Quien declara lo que pinta no recibe «próximas aperturas»: solo se le muestra lo que ya opera.
+  if (zona && !pinta) {
     const areas = await db
       .prepare(
         "SELECT nombre, apertura_prevista, COALESCE(actualizado_en, creado_en) AS en FROM areas WHERE zona_id = ? AND estado = 'proximamente' ORDER BY apertura_prevista, nombre LIMIT 5",

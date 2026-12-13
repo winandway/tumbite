@@ -150,6 +150,33 @@ describe('C-VERSION-DEL-ARTEFACTO: todas las piezas llevan el commit de la publi
   });
 });
 
+describe('C-PAQUETE-MARGEN: el peso se avisa antes de que frene una publicación', () => {
+  const salida = (d: string, env: Record<string, string>) =>
+    execFileSync('node', [join(RAIZ, 'scripts', 'verificar-paquete.mjs'), d, 'pruebas'], {
+      stdio: 'pipe',
+      env: { ...process.env, ...env },
+    }).toString();
+  const conPeso = () => {
+    const d = paquete('pruebas', 'https://staging.tumbite.com');
+    writeFileSync(join(d, 'relleno.bin'), Buffer.alloc(Math.round(1.92 * 1048576)));
+    return d;
+  };
+  it('con menos de 5 % de margen sale el aviso amarillo, y el paquete sigue pasando', () => {
+    const texto = salida(conPeso(), { PAQUETE_TOPE_MB: '2' });
+    expect(texto).toMatch(/Peso de el paquete: 1\.9 MB de 2 MB\./);
+    expect(texto).toMatch(/::warning::Margen corto: el paquete pesa 1\.9 MB y el tope es 2 MB/);
+    expect(texto).toContain('Paquete de pruebas revisado');
+  });
+  it('con margen de sobra dice el peso y no avisa', () => {
+    const texto = salida(conPeso(), { PAQUETE_TOPE_MB: '112' });
+    expect(texto).toMatch(/Peso de el paquete: 1\.9 MB de 112 MB\./);
+    expect(texto).not.toContain('::warning::');
+  });
+  it('el aviso no reemplaza al tope: pasado el tope, no se publica', () => {
+    expect(() => salida(conPeso(), { PAQUETE_TOPE_MB: '1' })).toThrow();
+  });
+});
+
 describe('LAN-6 · C-RUTAS-SIN-ARROBA: ningún archivo publicado lleva «@» en su ruta', () => {
   const FUENTE = 'assets/node_modules/@expo/vector-icons/Fonts/Ionicons.b4eb.ttf';
   const conFuente = () => {

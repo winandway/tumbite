@@ -139,6 +139,27 @@ const LO_ATIENDE_UNA_PERSONA = {
   en: 'We got your message. A person on our team will reply right here.',
 };
 
+/**
+ * C-CAMILA-AUDIO (12 dic 2026, Gerencia por orden de Richard): por WhatsApp un audio llega como
+ * «(mandó un audio)» y no se puede escuchar sin un servicio nuevo. En vez de dejarlo esperando, Camila
+ * le pide con amabilidad que lo escriba (una vez por hora; sin caso, sin proveedor).
+ */
+const MARCAS_AUDIO = new Set(['(mandó un audio)', '(sent an audio message)']);
+export const soloAudios = (t: string) => {
+  const lineas = t
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return lineas.length > 0 && lineas.every((x) => MARCAS_AUDIO.has(x));
+};
+export const PIDE_ESCRITO = {
+  es: 'Por aquí no podemos escuchar audios. ¿Me escribes tu pregunta en un mensaje? Así te ayudo enseguida.',
+  en: 'We cannot listen to voice messages here. Could you type your question in a message? That way I can help you right away.',
+};
+
+/** C-CAMILA-CIERRA-SOLA: los casos que Camila cierra al contestar (los que abrió por no poder). */
+export const MOTIVOS_QUE_CIERRA_CAMILA = ['sin_permiso_ia', 'no_supo'] as const;
+
 export type ResultadoCerebro = {
   respuesta: string | null;
   /** Por qué Camila no contestó (una persona del equipo tiene el hilo). */
@@ -469,6 +490,11 @@ async function porReglas(c: Contexto): Promise<string> {
   if (guia) return respuestaDeGuia(guia.guia, c.idioma);
   const curada = buscarEnDocs(c.pregunta, c.idioma, 1)[0];
   if (curada?.guia) return `${curada.texto}\n\n${enlaceGuia(curada.guia, c.idioma)}`;
+  // C-CAMILA-CONTESTA-TODO: «¿cómo pido un servicio?» sin una guía que le calce va con la guía de pedir.
+  if (tema === 'pedir_viaje') {
+    const fija = respuestaFrecuente(tema, c.idioma);
+    if (fija) return fija;
+  }
   c.noSupo = true;
   return '';
 }
@@ -640,6 +666,12 @@ export async function recibirMensaje(
      * visitante: sin herramientas de cuenta, sin historial y sin casos.
      */
     sinCuenta?: boolean;
+    /**
+     * C-CAMILA-RETOMA: la pasada del reloj sobre un caso viejo. El mensaje de la persona YA está en el
+     * hilo (este es su id): no se guarda otra vez, no se espera la ráfaga y, si Camila no lo puede
+     * contestar del todo, no dice nada (el caso sigue para el equipo).
+     */
+    retomar?: { mensajeId: string };
   } = {},
 ): Promise<ResultadoCerebro> {
   // C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del MENSAJE (no en el de la página ni en el
@@ -662,29 +694,37 @@ export async function recibirMensaje(
   const adjunto = enChat ? (opciones.adjunto ?? null) : null;
   let escrito = textoCrudo.split(String.fromCharCode(0)).join('').trim().slice(0, 2000);
   let texto = escrito || (adjunto ? segun(MARCA_CAPTURA, idioma) : '');
-  const mensajeId = nuevoId();
-  await db.batch([
-    sentenciaMensaje(db, { id: mensajeId, personaId: persona.id, canal, autor: 'persona', texto }),
-    db
-      .prepare(
-        "UPDATE camila_personas SET mensajes = mensajes + 1, canal_ultimo = ?, actualizado_en = datetime('now') WHERE id = ?",
-      )
-      .bind(canal, persona.id),
-    ...(adjunto
-      ? [
-          db
-            .prepare(
-              'UPDATE camila_adjuntos SET mensaje_id = ? WHERE id = ? AND persona_id = ? AND mensaje_id IS NULL',
-            )
-            .bind(mensajeId, adjunto.id, persona.id),
-        ]
-      : []),
-  ]);
+  const retomar = opciones.retomar ?? null;
+  const mensajeId = retomar?.mensajeId ?? nuevoId();
+  if (!retomar)
+    await db.batch([
+      sentenciaMensaje(db, {
+        id: mensajeId,
+        personaId: persona.id,
+        canal,
+        autor: 'persona',
+        texto,
+      }),
+      db
+        .prepare(
+          "UPDATE camila_personas SET mensajes = mensajes + 1, canal_ultimo = ?, actualizado_en = datetime('now') WHERE id = ?",
+        )
+        .bind(canal, persona.id),
+      ...(adjunto
+        ? [
+            db
+              .prepare(
+                'UPDATE camila_adjuntos SET mensaje_id = ? WHERE id = ? AND persona_id = ? AND mensaje_id IS NULL',
+              )
+              .bind(mensajeId, adjunto.id, persona.id),
+          ]
+        : []),
+    ]);
   if (humanoActivo(persona)) return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
 
   // C-CAMILA-FORMULARIO: el formulario por conversación (postulación a Gerente de Zona y «mi ficha»).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
-  if (!porCorreo && escrito) {
+  if (!porCorreo && escrito && !retomar) {
     const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, escrito);
     if (f) {
       const respuesta = formatoDeChat(f.respuesta);
@@ -709,7 +749,7 @@ export async function recibirMensaje(
   // busca SU cuenta, le dice en qué va y le vuelve a mandar lo que falte. Antes del permiso de IA (no
   // sale nada al proveedor), en todos los canales; nunca la frase genérica.
   // Con un reporte de fallo a medias, un número es su respuesta (un código postal, un pedido): no se toca.
-  if (escrito && !adjunto && !(await reporteEnCurso(db, persona.id))) {
+  if (escrito && !adjunto && !retomar && !(await reporteEnCurso(db, persona.id))) {
     const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
     if (d) {
       const respuesta = formatoDeChat(d.respuesta);
@@ -740,41 +780,35 @@ export async function recibirMensaje(
   // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
   const callar = (silencio: 'rafaga' | 'repetido') =>
     ({ respuesta: null, silencio, modo: 'silencio' }) as const;
-  if (porWhatsapp) {
+  if (porWhatsapp && !retomar) {
     await esperarRafaga(env);
     if (await llegoOtro(db, persona.id, mensajeId)) return callar('rafaga');
     escrito = (await pendientesJuntos(db, persona.id)) || escrito;
     texto = escrito;
   }
+  // C-CAMILA-CONTESTA-TODO (12 dic 2026, Richard: «siempre le dice que manda soporte preguntas
+  // estúpidas que puede responder»): por WhatsApp, sin su permiso de IA no se corta aquí. Sigue el
+  // camino SIN IA (reglas, respuestas aprobadas, guías de Docs y lo de su cuenta): nada suyo sale al
+  // proveedor, y solo lo que de verdad lo pide (dinero, molestia, una persona, no supo dos veces) va al
+  // equipo. El chat de la app y de la web sigue igual: ahí la persona eligió en su pantalla.
   const sinPermiso = Number(persona.permiso_ia ?? -1) !== 1;
-  if ((enPantalla && Number(persona.permiso_ia ?? -1) !== 1) || (porWhatsapp && sinPermiso)) {
-    // C-CAMILA-FRECUENTES: lo que se pregunta siempre se contesta desde el código, sin proveedor.
-    if (porWhatsapp && !pideHumano(escrito) && !estaMolesta(escrito) && !esCasoDeDinero(escrito)) {
-      const tema = temaConContexto(escrito, await anteriorDeLaPersona(db, persona.id), {
-        pais: persona.pais,
-      });
-      if (tema) {
-        const respuesta = formatoDeChat(respuestaFrecuente(tema, idioma));
-        if (await yaLoDije(db, persona.id, respuesta, 10)) return callar('repetido');
-        if (PIDE_RESPUESTA_DEL_EQUIPO.has(tema))
-          await abrirCaso(
-            { env, db, persona, idioma, pregunta: escrito } as Contexto,
-            texto,
-            'no_supo',
-          );
-        await sentenciaMensaje(db, {
-          personaId: persona.id,
-          canal,
-          autor: 'camila',
-          texto: respuesta,
-          herramienta: 'frecuente',
-        }).run();
-        const salida = await enviarPorCanal(env, db, persona, canal, respuesta).catch(
-          (e: unknown): Salida => ({ enviado: false, motivo: String(e) }),
-        );
-        return { respuesta, modo: 'fija', pideCaptura: false, salida };
-      }
-    }
+  const soloSinIa = porWhatsapp && sinPermiso;
+  if (porWhatsapp && soloAudios(escrito)) {
+    const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
+    if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
+    await sentenciaMensaje(db, {
+      personaId: persona.id,
+      canal,
+      autor: 'camila',
+      texto: respuesta,
+      herramienta: 'pide_escrito',
+    }).run();
+    const salida = await enviarPorCanal(env, db, persona, canal, respuesta).catch(
+      (e: unknown): Salida => ({ enviado: false, motivo: String(e) }),
+    );
+    return { respuesta, modo: 'fija', pideCaptura: false, salida };
+  }
+  if (enPantalla && Number(persona.permiso_ia ?? -1) !== 1) {
     const abierto = await db
       .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
       .bind(persona.id)
@@ -794,14 +828,7 @@ export async function recibirMensaje(
       texto: respuesta,
       herramienta: 'sin_permiso_ia',
     }).run();
-    // Por WhatsApp el aviso fijo (sin IA, sin datos de cuenta) sale por el mismo canal.
-    const salida = porWhatsapp
-      ? await enviarPorCanal(env, db, persona, canal, respuesta).catch((e: unknown): Salida => ({
-          enviado: false,
-          motivo: String(e),
-        }))
-      : null;
-    return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
+    return { respuesta, modo: 'fija', pideCaptura: false };
   }
 
   const ajustes = await leerAjustes(db);
@@ -875,6 +902,11 @@ export async function recibirMensaje(
   let iaMirada: { ok: boolean } | null = null;
   const hayIa = async () => {
     if (iaMirada) return iaMirada.ok;
+    // C-CAMILA-CONTESTA-TODO: sin su permiso, nada suyo va al modelo (ni se mira el tope).
+    if (soloSinIa) {
+      iaMirada = { ok: false };
+      return false;
+    }
     const deHoy = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM camila_mensajes WHERE persona_id = ? AND creado_en >= date('now') AND autor = 'persona'",
@@ -1115,6 +1147,18 @@ export async function recibirMensaje(
       }
     }
   }
+  // C-CAMILA-RETOMA: en la pasada del reloj solo sale una respuesta de verdad; lo demás queda al equipo.
+  if (
+    retomar &&
+    (cortesia ||
+      contactoCambiado ||
+      enReporte ||
+      c.abrioCaso ||
+      c.noSupo ||
+      marca !== null ||
+      preguntaSiEsHumana(escrito))
+  )
+    return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
   // C-CAMILA-FORMATO: por chat, una idea por renglón y una sola pregunta (el correo va completo).
   if (!porCorreo) respuesta = formatoDeChat(respuesta);
   // C-CAMILA-RAFAGA: si mientras pensaba escribió otra cosa, contesta esa con todo junto; y por
@@ -1133,8 +1177,37 @@ export async function recibirMensaje(
   let salida: Salida | null = null;
   if (!enPantalla)
     salida = await enviarPorCanal(env, db, persona, canal, respuesta, { asunto: opciones.asunto });
+  // C-CAMILA-RETOMA: en el chat de la app la respuesta tardía llega con su aviso al celular.
+  else if (retomar) await enviarPorCanal(env, db, persona, canal, respuesta, { aviso: true });
+  // C-CAMILA-CIERRA-SOLA (12 dic 2026, Richard: «cada vez que responda algo y cierre un ticket, ir
+  // disminuyendo»): si Camila contestó de verdad (no un saludo, no «no entendí», sin pasarlo al equipo)
+  // y la respuesta salió, se cierran los casos que se abrieron solo porque ella no pudo. Si la persona
+  // vuelve y Camila no sabe, se abre otro. Lo de dinero, molestia o «quiero una persona» no se toca.
+  const resolvio =
+    Boolean(respuesta) &&
+    !cortesia &&
+    !contactoCambiado &&
+    !enReporte &&
+    !c.abrioCaso &&
+    !c.noSupo &&
+    marca === null &&
+    !preguntaSiEsHumana(escrito) &&
+    salida?.enviado !== false;
+  if (resolvio) await cerrarLoQueCamilaResolvio(db, persona.id);
   await actualizarResumen(db, persona);
   return { respuesta, modo, pideCaptura: false, ...(salida ? { salida } : {}) };
+}
+
+/** C-CAMILA-CIERRA-SOLA: cierra los casos que Camila abrió por no poder contestar. Una escritura. */
+export async function cerrarLoQueCamilaResolvio(db: D1Database, personaId: string) {
+  const r = await db
+    .prepare(
+      `UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = 'camila'
+        WHERE persona_id = ? AND estado = 'abierto' AND motivo IN ('sin_permiso_ia', 'no_supo')`,
+    )
+    .bind(personaId)
+    .run();
+  return Number(r.meta.changes ?? 0);
 }
 
 /**

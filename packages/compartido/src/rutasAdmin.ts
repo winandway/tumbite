@@ -39,6 +39,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
+  // C-ESPERA-CON-TOPE: el mismo cierre desde la ficha del viaje (solo viajes que no empezaron).
+  'POST /admin/viajes/:id/cerrar-sin-empezar': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -193,6 +195,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/repartidores/:id': 'repartidores.ver',
   // C-RASTRO: la actividad de la cuenta (solo lectura) va con el mismo permiso de su ficha.
   'GET /admin/repartidores/:id/actividad': 'repartidores.ver',
+  'GET /admin/repartidores/:id/dinero': 'repartidores.ver',
+  'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': 'dinero.aprobar',
   'GET /admin/repartidores/:id/mensajes': 'repartidores.ver',
   'PATCH /admin/repartidores/:id': 'repartidores.editar',
   'GET /admin/vehiculos': 'repartidores.ver',
@@ -435,7 +439,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-PROMO-CONDUCTOR-FUNDADOR: el programa «El Aguinaldo Divoox».
   'GET /admin/fundador': 'dinero.ver',
   'PUT /admin/fundador/zonas/:zona': 'dinero.configurar',
+  'POST /admin/fundador/zonas/:zona/convocar': 'dinero.configurar',
   'POST /admin/fundador/bronce': 'dinero.configurar',
+  'POST /admin/fundador/conductores/:id/sacar': 'dinero.configurar',
+  'POST /admin/fundador/conductores/:id/incluir': 'dinero.configurar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -851,6 +858,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id': ficha('viaje'),
   'GET /admin/viajes/:id/rastreo': ficha('viaje'),
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
+  'POST /admin/viajes/:id/cerrar-sin-empezar': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,
@@ -941,6 +949,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/repartidores/no-elegibles': CONSULTA,
   'GET /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/repartidores/:id/actividad': ficha('repartidor'),
+  'GET /admin/repartidores/:id/dinero': ficha('repartidor'),
+  'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': DINERO,
   'GET /admin/repartidores/:id/mensajes': ficha('repartidor'),
   'PATCH /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/vehiculos': CONSULTA,
@@ -1144,7 +1154,10 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/saldo-regalos/promo-vence/:id/revertir': DINERO,
   'GET /admin/fundador': DINERO,
   'PUT /admin/fundador/zonas/:zona': DINERO,
+  'POST /admin/fundador/zonas/:zona/convocar': DINERO,
   'POST /admin/fundador/bronce': DINERO,
+  'POST /admin/fundador/conductores/:id/sacar': DINERO,
+  'POST /admin/fundador/conductores/:id/incluir': DINERO,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

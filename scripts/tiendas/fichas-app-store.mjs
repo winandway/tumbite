@@ -1,50 +1,33 @@
 // Fichas de la App Store (30 oct 2026): carga en App Store Connect, con la llave de la API guardada
-// en ~/.config/tumbite/apple-asc, los textos de las tres apps (los mismos de Google Play), el
-// subtítulo, los enlaces legales, la categoría, la clasificación por edad, el copyright y los datos
-// para el revisor de Apple. Uso: node scripts/tiendas/fichas-app-store.mjs
+// en ~/.config/tumbite/apple-asc, los textos de la app que se nombra, el subtítulo, los enlaces
+// legales, la categoría, la clasificación por edad, el copyright y los datos para el revisor.
+// C-IPHONE-SOLO-VIAJES (12 dic 2026): hay que nombrar la app (cliente, repartidor o restaurante);
+// sin nombre no escribe nada. El cliente toma la ficha de viajes; lo demás vive en fichaApple.mjs.
+// Uso: node scripts/tiendas/fichas-app-store.mjs cliente
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { asc, token } from './asc.mjs';
+import {
+  appsPedidasOSalir,
+  fichaEscribeNotas,
+  respuestasDeEdad,
+  textosDeFicha,
+} from './fichaApple.mjs';
+
+const APPS = appsPedidasOSalir(process.argv.slice(2));
 
 const FICHAS = JSON.parse(fs.readFileSync('scripts/tiendas/fichas-google-play.json', 'utf8'));
+const FICHA_VIAJES = JSON.parse(
+  fs.readFileSync('scripts/tiendas/ficha-apple-cliente-viajes.json', 'utf8'),
+);
 const REVISORES = fs
   .readFileSync(join(os.homedir(), '.config', 'tumbite', 'revisores-tiendas'), 'utf8')
   .split('\n')
   .filter((l) => l.includes('\t'))
   .map((l) => l.split('\t'));
-const APPS = [
-  {
-    id: '6829108108',
-    paquete: 'com.windoce.tumbite',
-    rol: 'cliente',
-    categoria: 'FOOD_AND_DRINK',
-    segunda: 'SHOPPING',
-  },
-  {
-    id: '6829108327',
-    paquete: 'com.windoce.tumbite.driver',
-    rol: 'repartidor',
-    categoria: 'BUSINESS',
-    segunda: 'NAVIGATION',
-  },
-  {
-    id: '6829108322',
-    paquete: 'com.windoce.tumbite.restaurants',
-    rol: 'restaurante',
-    categoria: 'BUSINESS',
-    segunda: 'FOOD_AND_DRINK',
-  },
-];
-const LOCALES = { 'en-US': 'en-US', 'es-MX': 'es-419' };
-const SUBTITULO = {
-  cliente: { 'en-US': 'Local food, honest prices', 'es-MX': 'Comida local, precios claros' },
-  repartidor: { 'en-US': 'Deliver and earn your way', 'es-MX': 'Reparte y gana a tu ritmo' },
-  restaurante: { 'en-US': 'Orders and menu in one place', 'es-MX': 'Pedidos y menú en un lugar' },
-};
-
 for (const app of APPS) {
-  const ficha = new Map(Object.entries(FICHAS)).get(app.paquete);
+  const textos = textosDeFicha(app, FICHAS, FICHA_VIAJES);
   const [info] = (await asc('GET', `/v1/apps/${app.id}/appInfos`)).data;
   // Categoría.
   await asc('PATCH', `/v1/appInfos/${info.id}`, {
@@ -59,13 +42,10 @@ for (const app of APPS) {
   });
   // Nombre, subtítulo y privacidad por idioma.
   const infoLocs = (await asc('GET', `/v1/appInfos/${info.id}/appInfoLocalizations`)).data;
-  for (const [locale, origen] of Object.entries(LOCALES)) {
-    const texto = new Map(Object.entries(ficha)).get(origen);
+  for (const { locale, name, subtitle } of textos) {
     const attrs = {
-      name: texto.title,
-      subtitle: new Map(Object.entries(new Map(Object.entries(SUBTITULO)).get(app.rol))).get(
-        locale,
-      ),
+      name,
+      subtitle,
       privacyPolicyUrl: `https://divoox.com${locale === 'en-US' ? '' : '/es'}/privacy`,
     };
     const ya = infoLocs.find((l) => l.attributes.locale === locale);
@@ -82,42 +62,9 @@ for (const app of APPS) {
         },
       });
   }
-  // Clasificación por edad: sin contenido sensible; la app del cliente menciona licores (con verificación de 21+).
+  // Clasificación por edad: las respuestas de cada app viven en fichaApple.mjs.
   const edad = (await asc('GET', `/v1/appInfos/${info.id}/ageRatingDeclaration`)).data;
-  // Respuestas reales: hay chat con el repartidor en las tres apps; reseñas de clientes y respuestas
-  // del restaurante; la app del cliente vende licores (desactivados hoy) con verificación de 21+.
-  const BOOLEANOS = new Set([
-    'advertising',
-    'gambling',
-    'lootBox',
-    'healthOrWellnessTopics',
-    'messagingAndChat',
-    'parentalControls',
-    'ageAssurance',
-    'socialMedia',
-    'socialMediaAgeRestricted',
-    'unrestrictedWebAccess',
-    'userGeneratedContent',
-  ]);
-  const OMITIR = new Set([
-    'kidsAgeBand',
-    'gracRatingClassificationNumber',
-    'developerAgeRatingInfoUrl',
-  ]);
-  const respuestas = Object.fromEntries(
-    Object.keys(edad.attributes)
-      .filter(
-        (k) =>
-          !OMITIR.has(k) && !k.startsWith('ageRatingOverride') && k !== 'koreaAgeRatingOverride',
-      )
-      .map((k) => [k, BOOLEANOS.has(k) ? false : 'NONE']),
-  );
-  respuestas.messagingAndChat = true;
-  if (app.rol !== 'repartidor') respuestas.userGeneratedContent = true;
-  if (app.rol === 'cliente') {
-    respuestas.alcoholTobaccoOrDrugUseOrReferences = 'INFREQUENT_OR_MILD';
-    respuestas.ageAssurance = true;
-  }
+  const respuestas = respuestasDeEdad(app, Object.keys(edad.attributes));
   await asc('PATCH', `/v1/ageRatingDeclarations/${edad.id}`, {
     data: { type: 'ageRatingDeclarations', id: edad.id, attributes: respuestas },
   });
@@ -134,15 +81,11 @@ for (const app of APPS) {
   const verLocs = (
     await asc('GET', `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`)
   ).data;
-  for (const [locale, origen] of Object.entries(LOCALES)) {
-    const texto = new Map(Object.entries(ficha)).get(origen);
+  for (const { locale, description, promotionalText, keywords } of textos) {
     const attrs = {
-      description: texto.fullDescription.slice(0, 4000),
-      promotionalText: texto.shortDescription.slice(0, 170),
-      keywords: (locale === 'en-US'
-        ? 'food,delivery,restaurants,order,driver,courier,Miami,local'
-        : 'comida,domicilio,restaurantes,pedido,repartidor,Miami,local'
-      ).slice(0, 100),
+      description,
+      promotionalText,
+      keywords,
       supportUrl: `https://divoox.com${locale === 'en-US' ? '' : '/es'}/support`,
       marketingUrl: 'https://divoox.com',
     };
@@ -163,7 +106,7 @@ for (const app of APPS) {
       });
   }
   // Datos para el revisor de Apple: contacto y la cuenta de revisión de esa app.
-  const revisor = REVISORES.find((r) => r[2] === app.rol);
+  const revisor = REVISORES.find((r) => r[2] === app.nombre);
   const revision = {
     contactFirstName: 'Pedro',
     contactLastName: 'Llerena',
@@ -172,8 +115,13 @@ for (const app of APPS) {
     demoAccountName: revisor?.[0] ?? '',
     demoAccountPassword: revisor?.[1] ?? '',
     demoAccountRequired: true,
-    notes:
-      'Divoox is a food delivery marketplace (customers, drivers and restaurants). Sign in with the review account above. Card payments run on Stripe; the review environment has test data. Support: go@windoce.com.',
+    // Las notas del cliente las escribe solo notas-revision-apple.mjs (texto del auditor).
+    ...(fichaEscribeNotas(app)
+      ? {
+          notes:
+            'Divoox is a food delivery marketplace (customers, drivers and restaurants). Sign in with the review account above. Card payments run on Stripe; the review environment has test data. Support: go@windoce.com.',
+        }
+      : {}),
   };
   const det = await fetch(
     `https://api.appstoreconnect.apple.com/v1/appStoreVersions/${version.id}/appStoreReviewDetail`,
@@ -193,5 +141,7 @@ for (const app of APPS) {
         relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } },
       },
     });
-  console.log(`${app.rol}: ficha cargada (en-US y es-MX), categoría, edad, copyright y revisión`);
+  console.log(
+    `${app.nombre}: ficha cargada (en-US y es-MX), categoría, edad, copyright y revisión`,
+  );
 }

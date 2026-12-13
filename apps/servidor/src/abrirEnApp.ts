@@ -27,7 +27,10 @@ export function conAbrirEnApp(res: Response, ruta: string, url: string): Respons
     .on('head', {
       element(e) {
         e.append(
-          `<meta name="apple-itunes-app" content="app-id=${datos.appStoreId}, app-argument=${attr(destino)}">` +
+          // C-IPHONE-SOLO-VIAJES: el aviso de Safari solo donde la app de iPhone abre esa ruta.
+          (datos.enIphone
+            ? `<meta name="apple-itunes-app" content="app-id=${datos.appStoreId}, app-argument=${attr(destino)}">`
+            : '') +
             `<script src="/abrir-app.js" defer data-paquete="${datos.paquete}" data-app="${datos.app}"></script>`,
           { html: true },
         );

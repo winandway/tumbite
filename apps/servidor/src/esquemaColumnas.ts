@@ -2475,6 +2475,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "pasos_sin_senal": [
+    "id",
+    "operacion_id",
+    "conductor_id",
+    "paso",
+    "lat",
+    "lng",
+    "precision_m",
+    "distancia_m",
+    "demora_s",
+    "calidad",
+    "creado_en"
+  ],
   "dinamica_zona": [
     "servicio_id",
     "zona_id",
@@ -3668,6 +3681,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "avisado_en",
     "cerrado_en"
   ],
+  "camila_casos_retomados": [
+    "caso_id",
+    "en",
+    "resultado"
+  ],
   "camila_sin_respuesta": [
     "id",
     "persona_id",
@@ -4186,6 +4204,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "ia_clase",
     "ia_confianza",
     "ia_json",
+    "ia_motivo",
     "decision",
     "decidido_por",
     "decidido_en",
@@ -4919,6 +4938,27 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "puntos",
     "creado_en"
+  ],
+  "fundador_salidas": [
+    "conductor_id",
+    "zona_id",
+    "sacado_por",
+    "motivo",
+    "sacado_en"
+  ],
+  "fundador_convocatorias": [
+    "zona_id",
+    "abierta_por",
+    "motivo",
+    "abierta_en"
+  ],
+  "fundador_respuestas": [
+    "conductor_id",
+    "zona_id",
+    "avisado_en",
+    "visto_en",
+    "respuesta",
+    "respondido_en"
   ],
   "permisos_gerente": [
     "sujeto_tipo",
