@@ -6,7 +6,7 @@ import { ZONA_REAL_SQL } from './cuentaPais';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
 import { empezarPlazo, fotoVehiculoDe, graciaDe } from './plazoPapeles';
-import { comisionPrepago, leFaltaSaldo } from './puedeTrabajar';
+import { comisionPrepago, leFaltaSaldo, veredictoTrabajo } from './puedeTrabajar';
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
 import { regaloConductorPorDar } from './saldoConductores';
@@ -269,11 +269,23 @@ export async function queTeFalta(
     poner({ clave: 'sin_servicio_encendido', quien: 'conductor' });
 
   // C-SERVICIO-SIN-OFERTA: solo podría hacer Comida y su zona no tiene restaurantes todavía.
+  // C-CIUDAD-SIN-OFERTA (13 dic 2026, fallo real: conductores de una ciudad donde solo está abierta
+  // Comida y no hay ningún comercio salían «le falta aprobar un requisito de su servicio · el equipo»)
+  // — todos los países. `elegible` exige estar conectado: al desconectado se le pregunta qué recibiría
+  // con solo conectarse (la regla única). Si es solo Comida y su ciudad no tiene comercios, lo que lo
+  // frena es su ciudad, no un papel suyo ni una aprobación del equipo.
+  const sinOfertaAlConectarse =
+    Boolean(f) && !Number(f?.elegible) && !Number(f?.restaurantes)
+      ? await veredictoTrabajo(db, id).then(
+          (v) => v.sinComercios && v.aptos.length > 0 && v.aptos.every((x) => x === 'comida'),
+        )
+      : false;
   const soloComidaVacia =
-    Boolean(f) &&
-    Number(f?.elegible) === 1 &&
-    !Number(f?.elegible_sin_comida) &&
-    !Number(f?.restaurantes);
+    sinOfertaAlConectarse ||
+    (Boolean(f) &&
+      Number(f?.elegible) === 1 &&
+      !Number(f?.elegible_sin_comida) &&
+      !Number(f?.restaurantes));
   if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
 
   // 5. Lo subido que todavía nadie revisa porque falta enviarlo (C-PAPEL-DICE-LA-VERDAD). Va ANTES del

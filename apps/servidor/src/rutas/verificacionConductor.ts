@@ -386,6 +386,12 @@ export async function revisarPendientesConIa(
   }
   // C-FECHA-GUARDADA: lo leído del documento pasa a la cuenta (propuesta) en ese momento.
   if (revisadas) await guardarDatosLeidos(db, u.id);
+  // C-CARA-PENDIENTE: con fotos recién leídas, la cara se compara si había quedado sin hacer y la
+  // aprobación automática mira a esta persona en el momento (antes esperaba a que alguien la abriera).
+  if (revisadas)
+    await ponerAlDiaIdentidad(env, db, u.id).catch((e: unknown) =>
+      console.error('verificación: poner al día la identidad', u.id, e),
+    );
   return revisadas;
 }
 
@@ -912,6 +918,81 @@ export async function llegaSoloARevision(
   };
 }
 
+/**
+ * La comparación de la cara con la del documento, guardada (con permiso; sin él queda `sin_ia`).
+ * Devuelve false si le falta una de las dos fotos: no hay qué comparar.
+ */
+async function compararYGuardarCara(
+  env: Env,
+  db: D1Database,
+  conductorId: string,
+  e: Estado,
+): Promise<boolean> {
+  const cara = e.fotos.get('cara');
+  const frente = e.fotos.get('doc_frente');
+  if (!cara || !frente) return false;
+  // C-LECTURA-SIN-CASILLA: la comparación de la cara también se hace sola, salvo para quien eligió
+  // revisión solo por una persona.
+  const conPermiso = await permisoIaVigente(db, conductorId);
+  const [a, b] = conPermiso
+    ? await Promise.all([leerImagen(env, cara.clave), leerImagen(env, frente.clave)])
+    : [null, null];
+  const r =
+    a && b
+      ? await compararCaras(env, db, { cara: a, documento: b })
+      : { resultado: 'sin_ia' as const, confianza: null, color: 'sin_ia' as const };
+  await db
+    .prepare(
+      `INSERT INTO verificacion_caras (conductor_id, resultado, confianza, color) VALUES (?, ?, ?, ?)
+       ON CONFLICT(conductor_id) DO UPDATE SET resultado = excluded.resultado,
+         confianza = excluded.confianza, color = excluded.color, comparado_en = datetime('now')`,
+    )
+    .bind(conductorId, r.resultado, r.confianza, r.color)
+    .run();
+  return true;
+}
+
+/**
+ * C-CARA-PENDIENTE (13 dic 2026, fallo real: 75 identidades con la cédula ya leída en verde esperaron a
+ * una persona porque la comparación de la cara nunca se rehízo) — todos los países.
+ *
+ * Deja al día la identidad de UN conductor con lo que ya subió: si su identidad sigue por decidir y la
+ * comparación de la cara falta o quedó sin hacer (`sin_ia`: no había permiso, tope del día o fallo del
+ * lector), la hace ahora; y después corre la aprobación automática para esa persona. La llaman la
+ * relectura de fotos (cada vez que lee algo) y la tarea del reloj que recoge las que quedaron atrás.
+ * Con todo al día no llama a la IA: son dos lecturas chicas.
+ */
+export async function ponerAlDiaIdentidad(
+  env: Env,
+  db: D1Database,
+  conductorId: string,
+): Promise<{ comparada: boolean; aprobada: boolean }> {
+  const f = await db
+    .prepare(
+      `SELECT k.estado, (SELECT vc.resultado FROM verificacion_caras vc WHERE vc.conductor_id = k.usuario_id) AS cara
+         FROM kyc k WHERE k.usuario_id = ?`,
+    )
+    .bind(conductorId)
+    .first<{ estado: string; cara: string | null }>();
+  let comparada = false;
+  if (f?.estado === 'pendiente' && (!f.cara || f.cara === 'sin_ia'))
+    comparada = await compararYGuardarCara(
+      env,
+      db,
+      conductorId,
+      await estadoVerificacion(db, conductorId),
+    );
+  const robot = await (
+    await import('../robotIdentidad')
+  )
+    .correrRobotIdentidad(env, db, { soloId: conductorId })
+    .catch((err: unknown) => {
+      console.error('verificación: robot de identidad (al día)', err);
+      return null;
+    });
+  return { comparada, aprobada: Boolean(robot?.aprobadas.includes(conductorId)) };
+}
+
 /** Lo que sigue a una identidad enviada: la comparación de la cara (con permiso) y el aviso al equipo. */
 async function despuesDeEnviarIdentidad(
   env: Env,
@@ -919,28 +1000,7 @@ async function despuesDeEnviarIdentidad(
   u: { id: string; nombre: string },
   e: Estado,
 ) {
-  const cara = e.fotos.get('cara');
-  const frente = e.fotos.get('doc_frente');
-  if (cara && frente) {
-    // C-LECTURA-SIN-CASILLA: la comparación de la cara también se hace sola, salvo para quien eligió
-    // revisión solo por una persona.
-    const conPermiso = await permisoIaVigente(db, u.id);
-    const [a, b] = conPermiso
-      ? await Promise.all([leerImagen(env, cara.clave), leerImagen(env, frente.clave)])
-      : [null, null];
-    const r =
-      a && b
-        ? await compararCaras(env, db, { cara: a, documento: b })
-        : { resultado: 'sin_ia' as const, confianza: null, color: 'sin_ia' as const };
-    await db
-      .prepare(
-        `INSERT INTO verificacion_caras (conductor_id, resultado, confianza, color) VALUES (?, ?, ?, ?)
-         ON CONFLICT(conductor_id) DO UPDATE SET resultado = excluded.resultado,
-           confianza = excluded.confianza, color = excluded.color, comparado_en = datetime('now')`,
-      )
-      .bind(u.id, r.resultado, r.confianza, r.color)
-      .run();
-  }
+  await compararYGuardarCara(env, db, u.id, e);
   // C-ROBOT-IDENTIDAD: con la cara ya comparada, si todo está en verde el robot la aprueba al instante
   // (con lo guardado, sin volver a llamar a la IA). Apagado, solo lee su interruptor.
   const robot = await (
