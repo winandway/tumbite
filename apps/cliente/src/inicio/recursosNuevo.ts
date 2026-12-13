@@ -4,7 +4,7 @@
  */
 import logoOscuro from '../../assets/inicio-nuevo/logo-oscuro.png';
 // La pizza sale una sola vez (su cuadrito): el mosaico «Comida» lleva la hamburguesa.
-import comida from '../../assets/inicio/servicio-comida.png';
+import comida from '../../assets/inicio/servicio-comida.webp';
 import mercado from '../../assets/inicio-nuevo/mercado.webp';
 import farmacia from '../../assets/inicio-nuevo/farmacia.webp';
 import licores from '../../assets/inicio-nuevo/licores.webp';
@@ -12,7 +12,7 @@ import flex from '../../assets/inicio-nuevo/flex.webp';
 import heroeMoto from '../../assets/inicio-nuevo/heroe-moto.webp';
 // NINGUNA FOTO SE REPITE (9 dic): la pizza sale solo en su cuadrito; la cabecera de Comida lleva la
 // bolsa de entrega.
-import heroeComida from '../../assets/inicio/ilustracion-comida.png';
+import heroeComida from '../../assets/inicio/ilustracion-comida.webp';
 import heroeMercado from '../../assets/inicio-nuevo/heroe-mercado.webp';
 // C-CABECERAS-MARCA (27 nov 2026): Seedream 4 + BiRefNet; fuentes en docs/disenos/cabeceras-27nov.
 import heroeCarro from '../../assets/inicio-nuevo/heroe-carro.webp';

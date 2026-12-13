@@ -119,6 +119,62 @@ describe('administración de restaurantes', () => {
     expect(screen.getAllByTestId('comercio-para-persona')).toHaveLength(1);
   });
 
+  it('C-PENDIENTE-UNA-FUENTE: abre en «Por aprobar» con cuánto espera cada uno; «Todos» muestra el resto', async () => {
+    const hace = (h: number) =>
+      new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+    servidor(() => ({
+      restaurantes: [
+        {
+          ...base,
+          id: 'r1',
+          nombre: 'Moto Ejemplo',
+          duenoCorreo: 'a@ejemplo.com',
+          duenoNombre: 'Ana',
+          creadoEn: hace(6),
+        },
+        {
+          ...base,
+          id: 'r2',
+          nombre: 'Pizzería Ejemplo',
+          duenoCorreo: 'b@ejemplo.com',
+          duenoNombre: 'Beto',
+          creadoEn: hace(72),
+        },
+        {
+          ...base,
+          id: 'r3',
+          nombre: 'Aprobado Ejemplo',
+          estado: 'aprobado',
+          duenoCorreo: 'c@ejemplo.com',
+          duenoNombre: 'Caro',
+          creadoEn: hace(500),
+        },
+      ],
+    }));
+    render(<AdminRestaurantes idioma="es" />);
+    expect(await screen.findByTestId('comercios-aprobar')).toHaveTextContent('Por aprobar (2)');
+    expect(screen.getByTestId('comercios-aprobar')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByText('Aprobado Ejemplo')).toBeNull();
+    expect(screen.getAllByTestId('comercio-espera').map((x) => x.textContent)).toEqual([
+      'Espera desde hace 6 horas',
+      'Espera desde hace 3 días',
+    ]);
+    await userEvent.click(screen.getByTestId('comercios-todos'));
+    expect(screen.getByTestId('comercios-todos')).toHaveTextContent('Todos (3)');
+    expect(screen.getByText('Aprobado Ejemplo')).toBeInTheDocument();
+  });
+
+  it('sin nada por aprobar abre en «Todos»; en inglés, «To approve (0)»', async () => {
+    servidor(() => ({
+      restaurantes: [
+        { ...base, estado: 'aprobado', duenoCorreo: 'c@ejemplo.com', duenoNombre: 'Caro' },
+      ],
+    }));
+    render(<AdminRestaurantes idioma="en" />);
+    expect(await screen.findByTestId('comercios-todos')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('comercios-aprobar')).toHaveTextContent('To approve (0)');
+  });
+
   it('muestra el error del servidor si algo falla', async () => {
     servidor(
       () =>

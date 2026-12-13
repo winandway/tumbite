@@ -1773,3 +1773,93 @@ small.agente-op-perfil.completo {
   flex: none;
   white-space: nowrap;
 }
+
+/* C-AVISOS-ZONA-LOCALES: las tareas de la zona, arriba del inicio del Gerente. */
+.tareas-zona h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.tareas-zona .tarea-zona {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+.tareas-zona .tarea-zona + .tarea-zona {
+  border-top: 1px solid #e3e3e3;
+}
+.tareas-zona p {
+  margin: 0;
+}
+.tareas-zona .casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tareas-zona .casilla input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+}
+/* C-AVISOS-ZONA-LOCALES: la lista de conductores por completar y el enlace del grupo, dentro de la tarea. */
+.tareas-zona .conductores-tarea {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tareas-zona .conductores-tarea li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e3e3e3;
+  border-radius: 10px;
+}
+.tareas-zona .conductores-tarea li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tareas-zona .conductores-tarea li strong {
+  overflow-wrap: anywhere;
+}
+.tareas-zona .conductores-tarea .boton {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.tareas-zona .conductores-tarea li span {
+  font-size: 0.9rem;
+}
+.tareas-zona .grupo-tarea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tareas-zona .grupo-tarea label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+.tareas-zona .grupo-tarea input {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #c9c9c9;
+  border-radius: 10px;
+}
+.tareas-zona .tarea-zona + .reporte-zona {
+  border-top: 1px solid #e3e3e3;
+  padding-top: 14px;
+  margin-top: 4px;
+}

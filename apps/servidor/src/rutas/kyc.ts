@@ -555,7 +555,12 @@ kyc.get('/admin/kyc/marca', async (c) => {
     ),
     // C-COMERCIOS-REVISOR (2 dic 2026): el último comercio que pasó a necesitar a una PERSONA (lo
     // dudoso, o lo que se le pidió y no completó en 3 días). Por su índice (resultado, desde): una fila.
-    db.prepare("SELECT MAX(desde) AS v FROM revision_comercios WHERE resultado = 'persona'"),
+    // C-PENDIENTE-UNA-FUENTE (12 dic 2026, Richard): y el comercio NUEVO que entra por aprobar suena
+    // también: el revisor lo anota en «falta» a los segundos de registrarse. Mismo índice
+    // (resultado, desde), dos lecturas: la tabla de comercios entera no se toca (se pide cada 5 s).
+    db.prepare(
+      "SELECT MAX(desde) AS v FROM revision_comercios WHERE resultado IN ('persona', 'falta')",
+    ),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
     (new Map(Object.entries(r?.results[0] ?? {})).get(k) as string | number | null | undefined) ??

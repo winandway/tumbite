@@ -467,6 +467,15 @@ export async function pagarRetiroPagoMovil(
 
 // ───────────────────────────── El equipo (superadmin) ─────────────────────────────
 
+/**
+ * C-PENDIENTE-UNA-FUENTE: un retiro atrasado (alias `r`, su conductor `u`): por pagar desde hace
+ * `HORAS_RETIRO_PAGO_MOVIL` horas o más y no de una cuenta de revisión. La MISMA regla que pone en rojo
+ * la lista del equipo (`atrasado`) y que cuenta el número del menú «Retiros por pago móvil».
+ */
+export const sqlRetiroAtrasado = (extra: string) => `r.estado = 'pendiente'
+  AND r.creado_en <= datetime('now', '-${HORAS_RETIRO_PAGO_MOVIL} hours')
+  AND NOT ${sqlDeRevision('u', extra)}`;
+
 /** Todos los retiros, con su estado; los que pasan de 72 horas sin pagar salen marcados. */
 export async function retirosParaElEquipo(db: D1Database, estado?: string, extra = '[]') {
   const { results } = await db

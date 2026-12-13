@@ -71,7 +71,7 @@ describe('portada del cliente como los grandes', () => {
 
   it('Comida va con pizza, nunca con hamburguesa', () => {
     expect(leer(...CLIENTE, 'inicio', 'recursos.ts')).toContain(
-      "import servicioComida from '../../assets/inicio/servicio-comida-pizza.png'",
+      "import servicioComida from '../../assets/inicio/servicio-comida-pizza.webp'",
     );
     expect(leer(...CLIENTE, 'inicio', 'Ofertas.tsx')).not.toMatch(/hamburguesa/i);
   });

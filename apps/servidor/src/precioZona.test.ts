@@ -260,3 +260,28 @@ describe('C-PRECIO-ZONA · precio fijo de la zona (etiquetas de ruta)', () => {
     expect(conPrecioZona(calc, 90, undefined, { id: 'r' }).total).toBe(70);
   });
 });
+
+// C-CARRERA-MINIMA (Richard, 12 dic 2026: «mínimo $1 en Valencia… se acaba eso de 0.60, 0.68»): un precio
+// fijo de la zona (lista, tabulador o encuesta) nunca cobra menos que el mínimo de la tarifa de su ciudad.
+describe('C-CARRERA-MINIMA: el precio fijo de la zona respeta el mínimo de la ciudad', () => {
+  const calc = {
+    base: 50,
+    distancia: 200,
+    tiempo: 50,
+    ajusteMinimo: 0,
+    dinamico: 0,
+    cargoFijo: 0,
+    redondeo: 0,
+    total: 300,
+  };
+  it('un precio de 0,60 con mínimo de 1 dólar cobra 1 dólar', () => {
+    expect(conPrecioZona(calc, 60, 0, { id: 'r', minimo: 100 }).total).toBe(100);
+    expect(conPrecioZona(calc, 68, 0, { id: 'r', minimo: 100 }).precioZona).toBe(100);
+  });
+  it('también con el tabulador exacto', () => {
+    expect(conPrecioZona(calc, 60, 0, { id: 'r', exacto: true, minimo: 100 }).total).toBe(100);
+  });
+  it('un precio por encima del mínimo queda igual', () => {
+    expect(conPrecioZona(calc, 130, 0, { id: 'r', minimo: 100 }).total).toBe(130);
+  });
+});

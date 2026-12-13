@@ -17,7 +17,9 @@ export const T_PANICO = {
       'Escribe su celular en «Responsable de la zona», aquí abajo, y vuelve a activarla.',
     irAZonas: 'Cárgalo en Zonas (Responsable de la zona).',
     siSigues:
-      'Si sigues, se le copia el responsable de la ciudad más cercana del mismo país hasta que pongas el suyo.',
+      'Si sigues, su pánico le llega al equipo central hasta que su equipo local acepte ser el contacto.',
+    atiendeLocal: (zona: string, plazo: number) =>
+      `${zona} todavía no tiene contacto de pánico. Lo está resolviendo su equipo local desde su panel; si en ${plazo} horas nadie lo hace, te llega en el Resumen.`,
     heredado: (de: string) =>
       `El responsable de pánico se copió de ${de} para que nadie quede sin ayuda. Confírmalo o pon el de esta zona.`,
     heredadoCiudad: (zona: string, de: string) =>
@@ -31,7 +33,9 @@ export const T_PANICO = {
     pideTelefono: 'Enter their cell phone in “Zone lead” below, then turn it on again.',
     irAZonas: 'Add it in Zones (Zone lead).',
     siSigues:
-      'If you continue, the panic contact of the nearest city in the same country is copied until you add this zone’s own.',
+      'If you continue, its panic alerts go to the central team until its local team agrees to be the contact.',
+    atiendeLocal: (zona: string, plazo: number) =>
+      `${zona} has no panic contact yet. Its local team is handling it from their panel; if no one does within ${plazo} hours, it shows up in your Summary.`,
     heredado: (de: string) =>
       `The panic contact was copied from ${de} so no one is left without help. Confirm it or add this zone’s own.`,
     heredadoCiudad: (zona: string, de: string) =>
@@ -42,7 +46,13 @@ export const T_PANICO = {
 
 type PanicoZona =
   | { zona: null }
-  | { zona: { id: string; nombre: string }; sinResponsable: boolean; heredadoDe: string };
+  | {
+      zona: { id: string; nombre: string };
+      sinResponsable: boolean;
+      heredadoDe: string;
+      /** C-AVISOS-ZONA-LOCALES: lo tiene el equipo de la zona, dentro de su plazo. */
+      atiendeLocal?: boolean;
+    };
 
 /**
  * En la ficha del conductor (Verificaciones y su ficha): avisa ANTES de aprobarlo si su zona no tiene
@@ -71,6 +81,13 @@ export function AvisoPanicoConductor({
     };
   }, [id, vuelta]);
   if (!d?.zona) return null;
+  // C-AVISOS-ZONA-LOCALES: mientras el equipo de la zona lo tiene en su plazo, aquí solo se informa.
+  if (d.sinResponsable && d.atiendeLocal)
+    return (
+      <p className="pista" role="status" data-testid="aviso-panico-conductor">
+        {t.atiendeLocal(d.zona.nombre, 24)}
+      </p>
+    );
   if (d.sinResponsable)
     return (
       <p className="error-general" role="alert" data-testid="aviso-panico-conductor">
