@@ -33,7 +33,11 @@ describe('C-CARRO-ALTA-DRIVER: el taxista se da de alta en Driver', () => {
     expect(s).toMatch(/PLAZAS_CARRO = \[4, 6\]/);
     expect(s).toMatch(/plazas: Number\(v\.plazas\)/);
     expect(s).toMatch(/servicioId: servicio,/);
-    expect(s).toMatch(/tipo: servicio,/);
+    // C-MOTOCARRO: el vehículo se guarda con su familia (el carro como carro; el motocarro, moto).
+    expect(s).toMatch(
+      /const familia: ServicioPasajeros = servicio === 'carro' \? 'carro' : 'moto'/,
+    );
+    expect(s).toMatch(/tipo: familia,/);
     // Español e inglés.
     expect(s).toMatch(/Divoox Carro/);
     expect(s).toMatch(/Divoox Car'/);

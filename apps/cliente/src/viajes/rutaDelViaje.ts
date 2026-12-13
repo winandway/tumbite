@@ -13,7 +13,8 @@ export function rutaDelViaje(d: Record<string, unknown>) {
     d.servicio === 'carro' ||
     d.servicio === 'envios' ||
     d.servicio === 'carga' ||
-    d.servicio === 'motocarga'
+    d.servicio === 'motocarga' ||
+    d.servicio === 'motocarro'
       ? d.servicio
       : 'moto';
   // C-CHAT-VIAJE-LLEGA: un aviso de mensaje abre el viaje con el chat abierto. Lleva la hora del toque

@@ -17,13 +17,22 @@ export const SERVICIOS_MONITOREO = [
   'carga',
   // C-MOTOCARGA (13 dic 2026): la moto de tres ruedas con cajón, su propia pestaña.
   'motocarga',
+  // C-MOTOCARRO (13 dic 2026): la de tres ruedas cerrada, con techo (pasajeros y carga).
+  'motocarro',
 ] as const;
 export type ServicioMonitoreo = (typeof SERVICIOS_MONITOREO)[number];
 /** Un servicio concreto (sin «todos»). */
 export type ServicioConcreto = Exclude<ServicioMonitoreo, 'todos'>;
 /** Los servicios que viven en `pedidos` y los que viven en `operaciones`. */
 export const SERVICIOS_DE_PEDIDO = ['comida', 'tiendas'] as const;
-export const SERVICIOS_DE_VIAJE = ['auto', 'moto', 'envios', 'carga', 'motocarga'] as const;
+export const SERVICIOS_DE_VIAJE = [
+  'auto',
+  'moto',
+  'envios',
+  'carga',
+  'motocarga',
+  'motocarro',
+] as const;
 
 export function esServicioMonitoreo(v: unknown): v is ServicioMonitoreo {
   return typeof v === 'string' && (SERVICIOS_MONITOREO as readonly string[]).includes(v);
@@ -36,12 +45,13 @@ export function servicioDePedido(tipoComercio: string | null | undefined): 'comi
 /** `operaciones.servicio_id` → servicio del monitoreo (`carro` se muestra como «auto»). */
 export function servicioDeOperacion(
   servicioId: string | null | undefined,
-): 'auto' | 'moto' | 'envios' | 'carga' | 'motocarga' | null {
+): 'auto' | 'moto' | 'envios' | 'carga' | 'motocarga' | 'motocarro' | null {
   if (servicioId === 'carro') return 'auto';
   if (servicioId === 'moto') return 'moto';
   if (servicioId === 'envios') return 'envios';
   if (servicioId === 'carga') return 'carga';
   if (servicioId === 'motocarga') return 'motocarga';
+  if (servicioId === 'motocarro') return 'motocarro';
   return null;
 }
 
@@ -52,6 +62,7 @@ export function servicioIdDeOperacion(s: ServicioConcreto): string | null {
   if (s === 'envios') return 'envios';
   if (s === 'carga') return 'carga';
   if (s === 'motocarga') return 'motocarga';
+  if (s === 'motocarro') return 'motocarro';
   return null;
 }
 
@@ -65,6 +76,7 @@ export const TEXTOS_SERVICIO_MONITOREO = {
     envios: 'Envíos',
     carga: 'Carga y mudanzas',
     motocarga: 'Motocarga',
+    motocarro: 'Motocarro',
     general: 'General',
   },
   en: {
@@ -76,6 +88,7 @@ export const TEXTOS_SERVICIO_MONITOREO = {
     envios: 'Deliveries',
     carga: 'Cargo and moving',
     motocarga: 'Cargo trike',
+    motocarro: 'Covered trike',
     general: 'General',
   },
 } as const;

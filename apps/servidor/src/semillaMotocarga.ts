@@ -1,8 +1,10 @@
 import {
   type MontosTarifa,
   SERVICIO_MOTOCARGA,
+  SERVICIO_MOTOCARRO,
   motocargaEntreMotoYCarro,
   muestraMotocarga,
+  muestraMotocarro,
   precioRutaMotocarga,
   tarifaMotocargaPuntoMedio,
 } from '@tumbite/compartido';
@@ -34,10 +36,42 @@ import { leerMarcaSemilla, semillaPorCorrer } from './semillaTabuladorVigia';
  * Después de la marca, la tarifa y los precios son del panel: otra publicación no los toca.
  */
 export const CLAVE_SEMILLA_MOTOCARGA = 'semilla:motocarga:v1';
+/**
+ * C-MOTOCARRO (13 dic 2026, Richard por Gerencia): la MISMA semilla, con su propia marca, para el
+ * Motocarro (la de tres ruedas cerrada, con techo, que lleva pasajeros): su tarifa es la misma
+ * intermedia de la Motocarga (punto medio entre Moto y Carro de cada ciudad), con sus precios fijos y
+ * el piso de la ciudad. El precio final lo ajusta Richard en el panel.
+ */
+export const CLAVE_SEMILLA_MOTOCARRO = 'semilla:motocarro:v1';
+
+/** Qué servicio de tres ruedas siembra cada pasada. */
+export type ConfigSemillaTresRuedas = {
+  clave: string;
+  servicio: string;
+  candado: string;
+  nombre: string;
+  paises: string[];
+};
 /** Presupuesto de la nube: un solo lote, como mucho esto (si pasa, no escribe nada). */
 export const TOPE_ESCRITURAS_SEMILLA_MOTOCARGA = 1500;
 /** Los países que se miran (los que ofrecen Motocarga en su perfil). */
 export const PAISES_SEMILLA_MOTOCARGA = ['VE', 'PE', 'US', 'CO'].filter(muestraMotocarga);
+export const PAISES_SEMILLA_MOTOCARRO = ['VE', 'PE', 'US', 'CO'].filter(muestraMotocarro);
+
+export const SEMILLA_MOTOCARGA: ConfigSemillaTresRuedas = {
+  clave: CLAVE_SEMILLA_MOTOCARGA,
+  servicio: SERVICIO_MOTOCARGA,
+  candado: 'C-MOTOCARGA',
+  nombre: 'Motocarga',
+  paises: PAISES_SEMILLA_MOTOCARGA,
+};
+export const SEMILLA_MOTOCARRO: ConfigSemillaTresRuedas = {
+  clave: CLAVE_SEMILLA_MOTOCARRO,
+  servicio: SERVICIO_MOTOCARRO,
+  candado: 'C-MOTOCARRO',
+  nombre: 'Motocarro',
+  paises: PAISES_SEMILLA_MOTOCARRO,
+};
 
 type FilaTarifaMin = {
   id: string;
@@ -113,6 +147,7 @@ export function planCiudadMotocarga(
   rutasMoto: readonly FilaRuta[],
   rutasCarro: readonly FilaRuta[],
   rutasMotocarga: readonly FilaRuta[],
+  servicio: string = SERVICIO_MOTOCARGA,
 ):
   | { ok: true; tarifa: MontosTarifa; rutas: (FilaRuta & { precio: number })[] }
   | { ok: false; motivo: string } {
@@ -139,7 +174,7 @@ export function planCiudadMotocarga(
     ya.add(llave);
     rutas.push({
       ...m,
-      servicio_id: SERVICIO_MOTOCARGA,
+      servicio_id: servicio,
       precio: precioRutaMotocarga(m.precio, c.precio, tarifa.minimo, moto.redondeo),
       precio_ida_vuelta:
         m.precio_ida_vuelta != null && c.precio_ida_vuelta != null
@@ -156,10 +191,13 @@ export function planCiudadMotocarga(
 }
 
 /** Canario: ok (sembrado), pendiente (sin marca o corriendo) o error (falló o quedó colgada). */
-export async function saludSemillaMotocarga(db: D1Database): Promise<'ok' | 'pendiente' | 'error'> {
+export async function saludSemillaMotocarga(
+  db: D1Database,
+  clave: string = CLAVE_SEMILLA_MOTOCARGA,
+): Promise<'ok' | 'pendiente' | 'error'> {
   const f = await db
     .prepare('SELECT valor FROM config WHERE clave = ?')
-    .bind(CLAVE_SEMILLA_MOTOCARGA)
+    .bind(clave)
     .first<{ valor: string }>();
   const m = leerMarcaSemilla(f?.valor);
   if (!m) return 'pendiente';
@@ -169,7 +207,17 @@ export async function saludSemillaMotocarga(db: D1Database): Promise<'ok' | 'pen
 }
 
 /** Devuelve lo que sembró, o null si no corrió (ya corrió o corre en otro servidor). */
-export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemillaMotocarga | null> {
+export const sembrarMotocarga = (db: D1Database) => sembrarTresRuedas(db, SEMILLA_MOTOCARGA);
+/** C-MOTOCARRO: la misma semilla para el Motocarro, con su propia marca. */
+export const sembrarMotocarro = (db: D1Database) => sembrarTresRuedas(db, SEMILLA_MOTOCARRO);
+
+export async function sembrarTresRuedas(
+  db: D1Database,
+  cfg: ConfigSemillaTresRuedas,
+): Promise<ResultadoSemillaMotocarga | null> {
+  const CLAVE_SEMILLA_MOTOCARGA = cfg.clave;
+  const SERVICIO_MOTOCARGA = cfg.servicio;
+  const PAISES_SEMILLA_MOTOCARGA = cfg.paises;
   if (!PAISES_SEMILLA_MOTOCARGA.length) return null;
   const corriendo = JSON.stringify({ estado: 'corriendo', desde: new Date().toISOString() });
   const marca = await db
@@ -307,6 +355,7 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
         rutasDe('moto'),
         rutasDe('carro'),
         rutasDe(SERVICIO_MOTOCARGA),
+        SERVICIO_MOTOCARGA,
       );
       if (!plan.ok || !moto || !carro) {
         resultado.omitidas.push({ zona: z.id, motivo: plan.ok ? 'sin tarifa' : plan.motivo });
@@ -335,7 +384,7 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
               plan.tarifa.porKm,
               plan.tarifa.porMinuto,
               plan.tarifa.minimo,
-              'C-MOTOCARGA: punto medio entre Moto y Carro de la ciudad (13 dic 2026)',
+              `${cfg.candado}: punto medio entre Moto y Carro de la ciudad (13 dic 2026)`,
               moto.id,
               SERVICIO_MOTOCARGA,
               z.id,
@@ -349,7 +398,7 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
               `INSERT INTO rutas_precio_zona (id, zona_id, servicio_id, moneda, desde_lat, desde_lng, desde_radio_km,
                  desde_nombre, hasta_lat, hasta_lng, hasta_radio_km, hasta_nombre, precio, precio_ida_vuelta,
                  creada_por, actualizada_por, grupo, revisar)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'C-MOTOCARGA', 'C-MOTOCARGA', ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .bind(
               nuevoId(),
@@ -366,6 +415,8 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
               r.hasta_nombre,
               Math.max(r.precio, minimo),
               r.precio_ida_vuelta == null ? null : Math.max(r.precio_ida_vuelta, minimo),
+              cfg.candado,
+              cfg.candado,
               r.grupo,
               r.revisar,
             ),
@@ -375,11 +426,11 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
         sentencias.push(
           db
             .prepare(
-              `UPDATE servicios_zona SET estado = 'disponible', motivo = 'C-MOTOCARGA',
+              `UPDATE servicios_zona SET estado = 'disponible', motivo = ?,
                  actualizado_en = datetime('now')
                WHERE servicio_id = ? AND zona_id = ? AND estado = 'proximamente' AND actualizado_por IS NULL`,
             )
-            .bind(SERVICIO_MOTOCARGA, z.id),
+            .bind(cfg.candado, SERVICIO_MOTOCARGA, z.id),
         );
       resultado.ciudades.push({
         zona: z.id,
@@ -402,7 +453,7 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
     // + la marca (al empezar) y su cierre (al final del lote).
     resultado.escrituras = sentencias.length + 2;
     if (resultado.escrituras > TOPE_ESCRITURAS_SEMILLA_MOTOCARGA)
-      throw new Error(`semilla Motocarga: ${resultado.escrituras} escrituras pasan el tope`);
+      throw new Error(`semilla ${cfg.nombre}: ${resultado.escrituras} escrituras pasan el tope`);
     sentencias.push(
       db
         .prepare("UPDATE config SET valor = ?, actualizado_en = datetime('now') WHERE clave = ?")
@@ -410,7 +461,7 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
     );
     await db.batch(sentencias);
     console.warn(
-      `semilla: Motocarga en ${resultado.ciudades.length} ciudades (${resultado.omitidas.length} sin sembrar) (C-MOTOCARGA)`,
+      `semilla: ${cfg.nombre} en ${resultado.ciudades.length} ciudades (${resultado.omitidas.length} sin sembrar) (${cfg.candado})`,
     );
     return resultado;
   } catch (e) {
@@ -425,7 +476,33 @@ export async function sembrarMotocarga(db: D1Database): Promise<ResultadoSemilla
         CLAVE_SEMILLA_MOTOCARGA,
       )
       .run()
-      .catch((x: unknown) => console.error('semilla Motocarga: no se pudo anotar el error', x));
+      .catch((x: unknown) => console.error(`semilla ${cfg.nombre}: no se pudo anotar el error`, x));
     throw e;
   }
+}
+
+/**
+ * C-MOTOCARRO (13 dic 2026, Richard: «si alguien selecciona motorratón, tienes que cambiar ese usuario a
+ * una moto normal»): el «motorratón» se retiró. Una sola vez, toda moto marcada como motorratón pasa a
+ * moto normal («auto», como cualquier moto). Gerencia contó cero en producción; la migración queda por si acaso. Lo que
+ * manden después las apps instaladas ya lo guarda el servidor como moto normal (`carroceriaDeMoto`).
+ */
+export const CLAVE_RETIRO_MOTORRATON = 'migracion:motorraton-a-moto:v1';
+export async function retirarMotorraton(db: D1Database): Promise<number | null> {
+  const marca = await db
+    .prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)')
+    .bind(CLAVE_RETIRO_MOTORRATON, JSON.stringify({ estado: 'corriendo' }))
+    .run();
+  if (!Number(marca.meta?.changes ?? 0)) return null;
+  const r = await db
+    .prepare(
+      "UPDATE vehiculos SET carroceria = 'auto' WHERE tipo = 'moto' AND carroceria = 'motorraton'",
+    )
+    .run();
+  const cambiados = Number(r.meta?.changes ?? 0);
+  await db
+    .prepare("UPDATE config SET valor = ?, actualizado_en = datetime('now') WHERE clave = ?")
+    .bind(JSON.stringify({ hecha: true, vehiculos: cambiados }), CLAVE_RETIRO_MOTORRATON)
+    .run();
+  return cambiados;
 }

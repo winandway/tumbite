@@ -105,13 +105,15 @@ describe('catálogo de servicios (GET /datos/servicios)', () => {
       'envios',
       'carga',
       'motocarga',
+      // C-MOTOCARRO (13 dic 2026): la de tres ruedas cerrada, con pasajeros.
+      'motocarro',
       'farmacia',
       'licores',
       'agua',
       'mas',
     ])
       expect(por.get(id)?.accion).toBe('muy_pronto');
-    expect(r.datos.servicios).toHaveLength(11);
+    expect(r.datos.servicios).toHaveLength(12);
   });
 
   it('fuera de una zona activa nada se abre', async () => {

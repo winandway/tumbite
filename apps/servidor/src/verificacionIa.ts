@@ -752,7 +752,7 @@ const JSON_VEHICULO = {
 };
 const SISTEMA_VEHICULO = `Eres un revisor de vehículos de una app de transporte. Miras UNA foto que el conductor dice haber tomado de su vehículo y contestas SOLO el JSON pedido.
 que: lo que muestra la foto.
-moto = una motocicleta, moto de reparto, scooter o motocarga (moto de tres ruedas con cajón de carga) real, vista por fuera.
+moto = una motocicleta, moto de reparto, scooter, motocarga (moto de tres ruedas con cajón de carga) o motocarro (moto de tres ruedas cerrada, con techo y cabina) real, vista por fuera.
 carro = un automóvil, camioneta, furgoneta o pickup real, vista por fuera.
 interior = el interior de un vehículo (asientos, tablero, volante, manubrio desde arriba).
 placa = un primer plano de la placa (matrícula).
@@ -769,7 +769,7 @@ export type MiradaVehiculo = { que: QueMuestra; confianza: number };
  * Lo que debe mostrar cada foto según el vehículo. null = esa foto no se mira (papeles, bicicleta).
  * C-MOTOCARGA (13 dic 2026): la motocarga (moto con `carroceria = 'motocarga'`) tiene tres ruedas y
  * un cajón: la IA puede verla como moto o como un vehículo de carga. Las dos cuentan como lo esperado:
- * nunca se frena por «no es moto» ni por «no es carro».
+ * nunca se frena por «no es moto» ni por «no es carro». C-MOTOCARRO: igual el motocarro.
  */
 export function esperadoDeFoto(
   tipoDoc: string,
@@ -781,7 +781,10 @@ export function esperadoDeFoto(
   if (!motor) return null;
   if (tipoDoc === 'foto_interior') return ['interior'];
   if (tipoDoc === 'foto_frente' || tipoDoc === 'foto_lado')
-    return tipoVehiculo === 'moto' && carroceria === 'motocarga' ? ['moto', 'carro'] : [motor];
+    // C-MOTOCARRO: lo mismo con el motocarro (tres ruedas con techo y cabina: parece un carrito).
+    return tipoVehiculo === 'moto' && (carroceria === 'motocarga' || carroceria === 'motocarro')
+      ? ['moto', 'carro']
+      : [motor];
   return null;
 }
 

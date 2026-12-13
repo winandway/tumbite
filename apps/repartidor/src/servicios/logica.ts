@@ -1,6 +1,7 @@
 import {
   type Idioma,
   SERVICIO_MOTOCARGA,
+  SERVICIO_MOTOCARRO,
   carroceriaHaceCarga,
   carroceriaRecibePasajeros,
   motocargaPermite,
@@ -14,9 +15,11 @@ import { textosServicios } from './textos';
  */
 /**
  * C-CARGA (8 dic 2026): «carga» es Carga y mudanzas (pick-up, van y camiones). C-MOTOCARGA (13 dic
- * 2026): «motocarga» es el servicio de la moto de tres ruedas con cajón de carga.
+ * 2026): «motocarga» es el servicio de la moto de tres ruedas con cajón de carga. C-MOTOCARRO (13 dic
+ * 2026): «motocarro», el de la de tres ruedas cerrada, con techo (pasajeros).
  */
-export type ServicioId = 'comida' | 'envios' | 'moto' | 'carro' | 'carga' | 'motocarga';
+export type ServicioId =
+  'comida' | 'envios' | 'moto' | 'carro' | 'carga' | 'motocarga' | 'motocarro';
 export type EstadoTarjetaServidor =
   | 'conectado'
   | 'en_pausa'
@@ -99,6 +102,9 @@ export function detalleServicio(s: ServicioPanel, idioma: Idioma): string {
       // C-MOTOCARGA: Motocarga se hace solo con una motocarga.
       if (s.servicioId === SERVICIO_MOTOCARGA && s.motivo === 'vehiculo_incompatible')
         return t.necesitaMotocarga;
+      // C-MOTOCARRO: Motocarro se hace solo con un motocarro.
+      if (s.servicioId === SERVICIO_MOTOCARRO && s.motivo === 'vehiculo_incompatible')
+        return t.necesitaMotocarro;
       if (s.requisitosFaltantes.length) return t.faltan(s.requisitosFaltantes.length);
       return t.enRevision;
     default:
@@ -173,7 +179,8 @@ const ORDEN: Record<EstadoTarjetaServidor, number> = {
 // Tramo 1 (registro real, 23 nov 2026): los viajes con pasajero primero (el trabajo del Motodriver).
 // C-CARGA: Carga y mudanzas va justo después de Carro (es el trabajo del que tiene camión).
 // C-MOTOCARGA: Motocarga, justo después de Moto (es el trabajo del que tiene motocarga).
-const ORDEN_SERVICIO = ['moto', 'motocarga', 'carro', 'carga', 'comida', 'envios'];
+// C-MOTOCARRO: Motocarro, entre Moto y Motocarga (pasajeros primero).
+const ORDEN_SERVICIO = ['moto', 'motocarro', 'motocarga', 'carro', 'carga', 'comida', 'envios'];
 export function ordenarServicios(servicios: ServicioPanel[]): ServicioPanel[] {
   const rango = (s: ServicioPanel) => new Map(Object.entries(ORDEN)).get(s.estado) ?? 9;
   const lugar = (s: ServicioPanel) => {
@@ -196,9 +203,11 @@ export function serviciosDelVehiculo(
   const sirve = (id: string) => {
     if (id === 'comida' || id === 'envios') return true;
     // C-MOTOCARGA: una motocarga hace Motocarga y nunca Moto con pasajero; una moto, al revés.
+    // C-MOTOCARRO: un motocarro hace Motocarro y Motocarga, nunca Moto con pasajero.
     if (tipo === 'moto')
       return (
-        (id === 'moto' || id === SERVICIO_MOTOCARGA) && motocargaPermite(id, { tipo, carroceria })
+        (id === 'moto' || id === SERVICIO_MOTOCARGA || id === SERVICIO_MOTOCARRO) &&
+        motocargaPermite(id, { tipo, carroceria })
       );
     if (tipo !== 'carro') return false;
     if (id === 'carro') return carroceriaRecibePasajeros(carroceria);
@@ -250,7 +259,12 @@ export function textoBloque(
  * vehículo y los papeles de pasajeros al alta de Moto o Carro; el resto, a los datos de reparto.
  */
 export type Destino =
-  'identidad' | 'alta-moto' | 'alta-carro' | 'agregar-vehiculo' | 'datos-reparto';
+  | 'identidad'
+  | 'alta-moto'
+  | 'alta-carro'
+  | 'alta-motocarro'
+  | 'agregar-vehiculo'
+  | 'datos-reparto';
 export function destinoDePaso(
   servicioId: string,
   requisito: string,
@@ -259,6 +273,8 @@ export function destinoDePaso(
   if (requisito === 'identidad') return 'identidad';
   if (servicioId === 'moto') return 'alta-moto';
   if (servicioId === 'carro') return 'alta-carro';
+  // C-MOTOCARRO: lleva pasajeros: sus papeles van por el alta de pasajeros, con el motocarro.
+  if (servicioId === 'motocarro') return 'alta-motocarro';
   if (grupo === 'perfil' && requisito.startsWith('antecedentes')) return 'identidad';
   // C-AGREGA-TU-VEHICULO: el vehículo de Comida y Envíos se agrega en su recorrido único.
   if (grupo === 'vehiculo') return 'agregar-vehiculo';

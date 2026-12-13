@@ -606,6 +606,8 @@ describe('C-MOTO-POR-PAIS: la compuerta de producción por país (hoy cerrada)',
       { servicio: 'carga', pais: 'PE', abierto: false, solicitudMarca: null, abiertoEn: null },
       // C-MOTOCARGA: la Motocarga, solo Venezuela (nace cerrada; la abre la semilla donde Moto ya está).
       { servicio: 'motocarga', pais: 'VE', abierto: false, solicitudMarca: null, abiertoEn: null },
+      // C-MOTOCARRO: el Motocarro también nace cerrado en producción.
+      { servicio: 'motocarro', pais: 'VE', abierto: false, solicitudMarca: null, abiertoEn: null },
     ]);
     expect((await abrirCaracas(e)).estado).toBe(409);
     const { saludServicios } = await import('./servicios');

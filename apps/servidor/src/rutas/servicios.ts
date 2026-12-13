@@ -64,7 +64,9 @@ import {
   type Carroceria,
   carroceriaRecibePasajeros,
   carroceriaHaceCarga,
-  MOTORRATON,
+  MOTORRATON_RETIRADO,
+  MOTOCARRO,
+  plazasMotocarro,
   MOTOCARGA,
   motocargaPermite,
   plazasMinimasPasajeros,
@@ -203,7 +205,15 @@ export type Servicio = {
  * zona»), aunque estén encendidos: antes el cliente veía Envíos y al pedir le salía «todavía no
  * tiene precio en tu ciudad», con el botón de solicitar activo.
  */
-export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios', 'carga', 'motocarga']);
+export const SERVICIOS_CON_TARIFA = new Set([
+  'moto',
+  'carro',
+  'envios',
+  'carga',
+  'motocarga',
+  // C-MOTOCARRO (13 dic 2026).
+  'motocarro',
+]);
 
 export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[]> {
   const { results } = await db
@@ -712,7 +722,8 @@ export async function estadoDelConductor(
             ) &&
             // C-CARGA: Carga solo con pick-up, van o camión (un auto no hace fletes).
             !(s.id === 'carga' && t === 'carro' && !carroceriaHaceCarga(vehiculo?.carroceria)) &&
-            // C-MOTOCARGA: Motocarga solo con una motocarga; una motocarga no lleva pasajeros de Moto.
+            // C-MOTOCARGA y C-MOTOCARRO: Motocarga con motocarga o motocarro, Motocarro solo con un
+            // motocarro, y ninguna de las dos de tres ruedas lleva pasajeros de Moto.
             !(t === 'moto' && !motocargaPermite(s.id, vehiculo)),
         ),
       requisitosFaltantes: faltanConEdad
@@ -847,9 +858,11 @@ const datosVehiculo = z.object({
   // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
   conCajon: z.boolean().optional(),
   // C-CAMIONETA: la carrocería del carro (las apps de antes no la mandan: queda «auto»).
-  // C-MOTORRATON: en una moto, «motorraton» marca la moto pequeña tipo scooter.
   // C-MOTOCARGA: en una moto, «motocarga» marca la moto de tres ruedas con cajón de carga.
-  carroceria: z.enum([...CARROCERIAS, MOTORRATON, MOTOCARGA]).optional(),
+  // C-MOTOCARRO: «motocarro», la de tres ruedas cerrada, con techo (pasajeros y carga). El
+  // «motorraton» (retirado el 13 dic 2026) todavía lo mandan apps instaladas: se acepta y se guarda
+  // como moto normal (`carroceriaYPlazas`).
+  carroceria: z.enum([...CARROCERIAS, MOTORRATON_RETIRADO, MOTOCARGA, MOTOCARRO]).optional(),
 });
 
 /**
@@ -858,14 +871,18 @@ const datosVehiculo = z.object({
  */
 export function carroceriaYPlazas(d: {
   tipo: string;
-  carroceria?: Carroceria | typeof MOTORRATON | typeof MOTOCARGA | undefined;
+  carroceria?:
+    Carroceria | typeof MOTORRATON_RETIRADO | typeof MOTOCARGA | typeof MOTOCARRO | undefined;
   plazas?: number | null | undefined;
-}): { carroceria: Carroceria | typeof MOTORRATON | typeof MOTOCARGA; plazas: number | null } {
-  // C-MOTORRATON: la moto pequeña tipo scooter es una moto con su marca; un carro nunca lo es.
-  if (d.carroceria === MOTORRATON) {
+}): { carroceria: Carroceria | typeof MOTOCARGA | typeof MOTOCARRO; plazas: number | null } {
+  // C-MOTOCARRO: el motorratón se retiró: lo que manden las apps instaladas es una moto normal.
+  if (d.carroceria === MOTORRATON_RETIRADO)
+    return carroceriaYPlazas({ ...d, carroceria: undefined });
+  // C-MOTOCARRO: la de tres ruedas cerrada es una moto con su marca y sus puestos para pasajeros.
+  if (d.carroceria === MOTOCARRO) {
     if (d.tipo !== 'moto')
-      throw new ErrorDatos('Solo una moto puede registrarse como motorratón.', undefined, 422);
-    return { carroceria: MOTORRATON, plazas: d.plazas ?? null };
+      throw new ErrorDatos('Solo una moto puede registrarse como motocarro.', undefined, 422);
+    return { carroceria: MOTOCARRO, plazas: plazasMotocarro(d.plazas) };
   }
   // C-MOTOCARGA: la moto de tres ruedas con cajón es una moto con su marca; un carro nunca lo es.
   if (d.carroceria === MOTOCARGA) {
@@ -1232,7 +1249,7 @@ servicios.put('/conductor/vehiculos/:id', async (c) => {
         d.placaEstado.toUpperCase(),
         cp.plazas,
         // Una app de antes no manda la carrocería: se conserva la que tenía (salvo que deje de ser carro).
-        // C-MOTORRATON: una moto se guarda siempre con lo que manda la app (motorratón o moto normal).
+        // Una moto se guarda siempre con lo que manda la app (motocarga, motocarro o moto normal).
         d.carroceria || d.tipo !== 'carro' ? cp.carroceria : null,
         cp.carroceria,
         v.id,
@@ -1263,6 +1280,9 @@ export function avisoFotoNoEs(
   // C-MOTOCARGA: a la motocarga se la nombra por su nombre.
   if (tipoVehiculo === 'moto' && carroceria === 'motocarga')
     return 'Esa foto no parece una motocarga. Tómale la foto a tu motocarga entera, con la cámara.';
+  // C-MOTOCARRO: y al motocarro también.
+  if (tipoVehiculo === 'moto' && carroceria === 'motocarro')
+    return 'Esa foto no parece un motocarro. Tómale la foto a tu motocarro entero, con la cámara.';
   return tipoVehiculo === 'carro'
     ? 'Esa foto no parece un carro. Tómale la foto a tu carro entero, con la cámara.'
     : 'Esa foto no parece una moto. Tómale la foto a tu moto entera, con la cámara.';
@@ -1650,7 +1670,12 @@ export async function activarVehiculoAprobadoSolo(
  * en uso ya permite sin un segundo registro: hoy Envíos (con Moto o Carro, según su vehículo). Un
  * conductor de Tucaní con la moto aprobada no recibió un envío porque solo tenía encendido «moto».
  */
-export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios', 'carga', 'motocarga'] as const;
+export const SERVICIOS_SIN_SEGUNDO_REGISTRO = [
+  'envios',
+  'carga',
+  'motocarga',
+  'motocarro',
+] as const;
 
 /**
  * Deja encendidos (preferencia activa) los `candidatos` que el conductor puede activar YA con la
@@ -3186,6 +3211,7 @@ export const SERVICIOS_AL_MOMENTO = [
   'carro',
   'carga',
   'motocarga',
+  'motocarro',
 ] as const;
 const AL_MOMENTO = new Set<string>(SERVICIOS_AL_MOMENTO);
 export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, ?)

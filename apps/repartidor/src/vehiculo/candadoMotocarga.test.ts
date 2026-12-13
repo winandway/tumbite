@@ -31,7 +31,7 @@ import { TEXTOS_VIAJE } from '../viajes/textos';
 /**
  * C-MOTOCARGA (13 dic 2026, orden de Richard por Gerencia) — Venezuela. La motocarga (moto de tres
  * ruedas con cajón de carga) es una tarjeta propia en «Agrega tu vehículo», justo después de Moto y
- * Motorratón donde el país la ofrece. Se guarda como moto con `carroceria = 'motocarga'`, hace el
+ * Motocarro donde el país la ofrece. Se guarda como moto con `carroceria = 'motocarga'`, hace el
  * servicio Motocarga (un envío de carga) y NUNCA viajes de pasajeros de Moto.
  */
 const raiz = join(import.meta.dirname, '..');
@@ -52,10 +52,10 @@ const s = (
 });
 
 describe('C-MOTOCARGA · registro del vehículo', () => {
-  it('va justo después de Moto (y de Motorratón) solo si el país la ofrece; los cinco siguen siempre', () => {
+  it('va justo después de Moto (y de Motocarro) solo si el país la ofrece; los cinco siguen siempre', () => {
     expect(opcionesDeVehiculo(true, true)).toEqual([
       'moto',
-      'motorraton',
+      'motocarro',
       'motocarga',
       'carro',
       'scooter',
@@ -77,7 +77,9 @@ describe('C-MOTOCARGA · registro del vehículo', () => {
   it('se guarda como moto y un vehículo guardado vuelve a su tarjeta', () => {
     expect(tipoDeOpcion('motocarga')).toBe('moto');
     expect(opcionDeVehiculo({ tipo: 'moto', carroceria: 'motocarga' })).toBe('motocarga');
-    expect(opcionDeVehiculo({ tipo: 'moto', carroceria: 'motorraton' })).toBe('motorraton');
+    // C-MOTOCARRO: un motorratón viejo es una moto.
+    expect(opcionDeVehiculo({ tipo: 'moto', carroceria: 'motorraton' })).toBe('moto');
+    expect(opcionDeVehiculo({ tipo: 'moto', carroceria: 'motocarro' })).toBe('motocarro');
     expect(opcionDeVehiculo({ tipo: 'moto' })).toBe('moto');
     // Un carro nunca es motocarga.
     expect(opcionDeVehiculo({ tipo: 'carro', carroceria: 'motocarga' })).toBe('carro');
@@ -96,7 +98,7 @@ describe('C-MOTOCARGA · registro del vehículo', () => {
   it('«Agrega tu vehículo» muestra su tarjeta con imagen y aviso, y la manda como moto con su marca', () => {
     const agregar = leer('vehiculo/AgregarVehiculo.tsx');
     expect(agregar).toMatch(
-      /opcionesDeVehiculo\(\s*Boolean\(papeles\?\.perfil\.motorraton\),\s*Boolean\(papeles\?\.perfil\.motocarga\),?\s*\)/,
+      /opcionesDeVehiculo\(\s*Boolean\(papeles\?\.perfil\.motocarro\),\s*Boolean\(papeles\?\.perfil\.motocarga\),?\s*\)/,
     );
     expect(agregar).toContain("motocarga: 'Motocarga'");
     expect(agregar).toContain("motocarga: 'Cargo trike'");
@@ -105,8 +107,8 @@ describe('C-MOTOCARGA · registro del vehículo', () => {
     expect(agregar).toContain('ayudaMotocarga(idioma)');
     expect(agregar).toMatch(/opcion === 'motocarga' \? \{ carroceria: MOTOCARGA \}/);
     // Lo que se ofrece encender sale de la motocarga, no de la carrocería del carro.
-    expect(agregar).toMatch(
-      /serviciosParaActivar\(tipo, suyos, opcion === 'motocarga' \? MOTOCARGA : carroceria\)/,
+    expect(agregar.replace(/\s+/g, ' ')).toContain(
+      "serviciosParaActivar( tipo, suyos, opcion === 'motocarga' ? MOTOCARGA : opcion === 'motocarro' ? MOTOCARRO : carroceria, )",
     );
     expect(leer('piezas/recursos.ts')).toContain('flotaMotocarga');
     expect(existsSync(join(raiz, '..', 'assets', 'driver', 'flota-motocarga.webp'))).toBe(true);
@@ -114,17 +116,20 @@ describe('C-MOTOCARGA · registro del vehículo', () => {
 
   it('«Mi vehículo» la nombra «Mi motocarga» con su imagen y la completa en «Agrega tu vehículo»', () => {
     const perfil = leer('servicios/PerfilAcordeon.tsx');
-    expect(perfil).toContain("esMotocarga(v) ? 'motocarga'");
+    expect(perfil).toContain("esMotocarga(v) ? 'motocarga' : esMotocarro(v) ? 'motocarro'");
     expect(perfil).toContain('IMG.flotaMotocarga');
-    expect(perfil).toContain("esMotocarga(v) ? 'agregar'");
+    expect(perfil.replace(/\s+/g, ' ')).toContain("esMotocarga(v) || esMotocarro(v) ? 'agregar'");
     expect(leer('servicios/textos.ts')).toContain("motocarga: 'Mi motocarga'");
     expect(leer('servicios/textos.ts')).toContain("motocarga: 'My cargo trike'");
   });
 
-  it('una motocarga no se ofrece para el alta de Moto con pasajeros', () => {
-    expect(leer('viajes/AltaPasajeros.tsx')).toContain('x.tipo === servicio && !esMotocarga(x)');
-    expect(leer('servicios/AgregarServicio.tsx')).toContain(
-      'x.tipo === servicio && !esMotocarga(x)',
+  it('una motocarga (ni un motocarro) no se ofrece para el alta de Moto con pasajeros', () => {
+    const sin = (r: string) => leer(r).replace(/\s+/g, ' ');
+    expect(sin('viajes/AltaPasajeros.tsx')).toContain(
+      'esMc ? esMotocarro(x) : !esMotocarga(x) && !esMotocarro(x)',
+    );
+    expect(sin('servicios/AgregarServicio.tsx')).toContain(
+      'x.tipo === servicio && !esMotocarga(x) && !esMotocarro(x)',
     );
   });
 });
@@ -148,8 +153,8 @@ describe('C-MOTOCARGA · servicios del conductor', () => {
     const f = leer('servicios/AgregarServicio.tsx');
     expect(f).toContain('testID="motocarga-sin-vehiculo"');
     expect(f).toContain("motocargaInicial={servicio.servicioId === 'motocarga'}");
-    expect(leer('vehiculo/AgregarVehiculo.tsx')).toContain(
-      "tipo: carroceriaInicial ? 'carro' : motocargaInicial ? 'motocarga' : ''",
+    expect(leer('vehiculo/AgregarVehiculo.tsx').replace(/\s+/g, ' ')).toContain(
+      "tipo: carroceriaInicial ? 'carro' : motocargaInicial ? 'motocarga' : motocarroInicial ? 'motocarro' : ''",
     );
   });
 
@@ -167,6 +172,8 @@ describe('C-MOTOCARGA · servicios del conductor', () => {
     expect(ids('moto', 'motocarga')).toEqual(['motocarga', 'comida', 'envios']);
     expect(ids('moto')).toEqual(['moto', 'comida', 'envios']);
     expect(ids('moto', 'motorraton')).toEqual(['moto', 'comida', 'envios']);
+    // C-MOTOCARRO: un motocarro hace Motocarro y Motocarga, nunca Moto con pasajero.
+    expect(ids('moto', 'motocarro')).toEqual(['motocarga', 'comida', 'envios']);
   });
 
   it('su ícono es el dibujo de la motocarga del cliente, byte a byte', () => {

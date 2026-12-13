@@ -86,6 +86,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
       'carga',
       // C-MOTOCARGA (13 dic 2026): la moto de tres ruedas con cajón, sobre el motor de envíos.
       'motocarga',
+      // C-MOTOCARRO (13 dic 2026): la de tres ruedas cerrada, con techo, que lleva pasajeros.
+      'motocarro',
       // C-TIENDAS-VITRINA: las tiendas también se encienden solo en pruebas.
       'mercado',
       'farmacia',

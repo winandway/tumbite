@@ -43,6 +43,8 @@ describe('C-UN-SOLO-NOMBRE · el servidor no dice «Agente» en nada visible', (
     expect(conPalabra(AYUDA_INTERNA)).toEqual([]);
   });
   it('el candado ve la palabra (no está ciego)', () => {
-    expect(conPalabra({ a: 'Agente Divoox', b: 'Divoox Agent', c: 'agentes', d: 'Gerente' })).toHaveLength(3);
+    expect(
+      conPalabra({ a: 'Agente Divoox', b: 'Divoox Agent', c: 'agentes', d: 'Gerente' }),
+    ).toHaveLength(3);
   });
 });

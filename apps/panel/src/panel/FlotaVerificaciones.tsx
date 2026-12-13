@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bike, Car, CarFront, Motorbike, Package, Truck, Users } from 'lucide-react';
+import { Bike, Bus, Car, CarFront, Motorbike, Package, Truck, Users } from 'lucide-react';
 import {
   type FlotaVerificaciones as Flota,
   type GrupoFlota,
@@ -54,6 +54,8 @@ const ICONOS: Record<GrupoFlota, typeof Car> = {
   moto: Motorbike,
   // C-MOTOCARGA (13 dic 2026): la moto de tres ruedas con cajón de carga.
   motocarga: Package,
+  // C-MOTOCARRO (13 dic 2026): la moto de tres ruedas cerrada, con techo (pasajeros y carga).
+  motocarro: Bus,
   auto: Car,
   camioneta: CarFront,
   camion: Truck,

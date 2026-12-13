@@ -132,11 +132,11 @@ describe('C-VERIFICACIONES-VEHICULOS: la pestaña «Vehículos» de Verificacion
 });
 
 /**
- * C-MOTORRATON (9 dic 2026, Venezuela): la moto pequeña tipo scooter llega a Verificaciones como una
- * moto con su nombre, «Motorratón», y se aprueba con el mismo botón de la moto.
+ * C-MOTOCARRO (13 dic 2026, Venezuela): la moto de tres ruedas cerrada llega a Verificaciones como
+ * una moto con su nombre, «Motocarro», y sus puestos, y se aprueba con el mismo botón de la moto.
  */
-describe('C-MOTORRATON: el motorratón en Verificaciones', () => {
-  it('se ve como «Motorratón» y se aprueba como una moto', async () => {
+describe('C-MOTOCARRO: el motocarro en Verificaciones', () => {
+  it('se ve como «Motocarro» con sus puestos y se aprueba como una moto', async () => {
     let aprobado = false;
     const llamadas = servidor((url, metodo) => {
       if (url.startsWith('/datos/admin/kyc?'))
@@ -146,7 +146,14 @@ describe('C-MOTORRATON: el motorratón en Verificaciones', () => {
           vehiculos:
             aprobado || url.includes('estado=registrado')
               ? []
-              : [moto({ carroceria: 'motorraton', marca: 'Empire', modelo: 'Arsen 150' })],
+              : [
+                  moto({
+                    carroceria: 'motocarro',
+                    plazas: 3,
+                    marca: 'Empire',
+                    modelo: 'Cabina 200',
+                  }),
+                ],
           totales: { en_revision: aprobado ? 0 : 1, registrado: 0 },
         };
       if (metodo === 'PUT' && url === '/datos/admin/vehiculos/veh-1') aprobado = true;
@@ -157,7 +164,8 @@ describe('C-MOTORRATON: el motorratón en Verificaciones', () => {
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     await userEvent.click(await screen.findByTestId('pestana-vehiculos'));
     const fila = await screen.findByTestId('vehiculo-fila');
-    expect(within(fila).getByText(/Motorratón/)).toBeTruthy();
+    expect(within(fila).getByText(/Motocarro/)).toBeTruthy();
+    expect(fila.textContent).toMatch(/Motocarro · 3 /);
     expect(within(fila).queryByText(/^Moto ·/)).toBeNull();
     await userEvent.click(within(fila).getByRole('button', { name: 'Aprobar la moto' }));
     await waitFor(() =>

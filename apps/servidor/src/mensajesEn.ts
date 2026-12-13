@@ -495,8 +495,13 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-CAMIONETA: corregir la carrocería de un vehículo que no es carro.
   ['Solo un carro tiene carrocería.', 'Only a car has a body type.'],
   [
-    'Solo una moto puede registrarse como motorratón.',
-    'Only a motorbike can be registered as a scooter or small motorcycle.',
+    'Solo una moto puede registrarse como motocarro.',
+    'Only a motorbike can be registered as a covered trike.',
+  ],
+  // C-MOTOCARRO (13 dic 2026).
+  [
+    'Esa foto no parece un motocarro. Tómale la foto a tu motocarro entero, con la cámara.',
+    'That photo doesn’t look like a covered trike. Take a photo of your whole covered trike with the camera.',
   ],
   // C-MOTOCARGA (13 dic 2026).
   [

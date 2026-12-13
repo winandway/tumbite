@@ -13,8 +13,9 @@ import {
   CIUDAD_EL_VIGIA,
   almacenNavegador,
   enIdioma,
-  esMotorraton,
-  nombreMotorraton,
+  esMotocarga,
+  esMotocarro,
+  nombreTipoVehiculo,
   formatearFechaHora,
   formatearMonto,
   nombrePapelPais,
@@ -2110,7 +2111,7 @@ export type Moto = {
   placa: string;
   placa_estado: string;
   plazas?: number | null;
-  /** C-CAMIONETA y C-MOTORRATON: la carrocería del carro o «motorraton» en una moto. */
+  /** C-CAMIONETA, C-MOTOCARGA y C-MOTOCARRO: la carrocería del carro, o «motocarga» o «motocarro» en una moto. */
   carroceria?: string | null;
   estado: string;
   /** C-PAPELES-POR-PAIS: el país de la ciudad del conductor. */
@@ -2191,10 +2192,13 @@ export function FilaMoto({
           {m.color ? ` · ${m.color}` : ''}
         </strong>
         <span>
-          {/* C-MOTORRATON: el motorratón se revisa y se aprueba como una moto; solo cambia su nombre. */}
-          {esMotorraton(m) ? nombreMotorraton(idioma) : enPalabras(t.tiposVehiculo, m.tipo)}
-          {esCarro && m.plazas ? ` · ${t.plazas(m.plazas)}` : ''} · {m.conductor} · {t.placa}:{' '}
-          {m.placa}
+          {/* C-MOTOCARGA y C-MOTOCARRO: se revisan y se aprueban como una moto; solo cambia su nombre
+              (y el motocarro dice sus puestos). */}
+          {esMotocarga(m) || esMotocarro(m)
+            ? nombreTipoVehiculo(m, idioma === 'en' ? 'en' : 'es')
+            : enPalabras(t.tiposVehiculo, m.tipo)}
+          {(esCarro || esMotocarro(m)) && m.plazas ? ` · ${t.plazas(m.plazas)}` : ''} ·{' '}
+          {m.conductor} · {t.placa}: {m.placa}
           {m.placa_estado ? ` (${m.placa_estado})` : ''}
         </span>
         <span data-testid={`estado-vehiculo-${m.id}`}>

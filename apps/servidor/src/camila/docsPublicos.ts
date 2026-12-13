@@ -1005,6 +1005,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/order-covered-trike",
+  "titulo": "Pedir un Motocarro",
+  "resumen": "El Motocarro es una moto de tres ruedas cerrada, con techo: viajas bajo techo y caben varios pasajeros, con sus bolsas o paquetes.",
+  "preguntas": [
+   "¿Qué es un Motocarro?",
+   "¿Cuántas personas caben en un Motocarro?",
+   "¿Cómo pido un Motocarro?"
+  ],
+  "pasos": [
+   "En la app Divoox, toca Moto o Carro.",
+   "Elige dónde te recogen y a dónde vas.",
+   "Debajo del tipo de viaje, toca «Motocarro».",
+   "Revisa el precio, elige cómo pagas y confirma."
+  ],
+  "cuerpo": "Al pedir Moto o Carro, debajo del tipo de viaje aparece «Motocarro», con la línea «Viaja bajo techo, caben varios». Tócalo y se abre el pedido de Motocarro con la misma recogida y el mismo destino que ya escribiste. Tiene su propio precio, entre el de la moto y el del carro de tu ciudad. Lo ves completo antes de confirmar. Cuando el conductor acepta, ves su motocarro y cuántos puestos tiene. El Motocarro aparece en las ciudades donde Divoox lo ofrece."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/order-cargo-trike",
   "titulo": "Pedir una Motocarga",
   "resumen": "La Motocarga es una moto de tres ruedas con cajón de carga: para lo que no cabe en una moto. Cuesta más que una moto y menos que un carro.",
@@ -2401,21 +2419,21 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
-  "ruta": "drivers/drive-small-motorcycle",
-  "titulo": "Registrar tu motorratón",
-  "resumen": "Si trabajas con una moto pequeña tipo scooter, elige «Motorratón» al agregar tu vehículo: es una moto más y recibes viajes de Moto y envíos.",
+  "ruta": "drivers/drive-covered-trike",
+  "titulo": "Registrar tu motocarro",
+  "resumen": "Si trabajas con una moto de tres ruedas cerrada, con techo, elige «Motocarro» al agregar tu vehículo: recibes viajes de Motocarro con pasajeros, pedidos de Motocarga y envíos.",
   "preguntas": [
-   "¿Cómo registro mi motorratón?",
-   "¿Qué hago si mi modelo de moto no aparece?",
-   "¿Con un motorratón puedo hacer viajes de Moto?"
+   "¿Cómo registro mi motocarro?",
+   "¿Qué papeles pide un motocarro?",
+   "¿Con un motocarro puedo hacer envíos?"
   ],
   "pasos": [
    "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para agregar uno nuevo.",
-   "Toca «Motorratón» y luego «Siguiente».",
+   "Toca «Motocarro» y elige cuántos pasajeros caben.",
    "Escribe la marca, el modelo, el año, el color y la placa.",
    "Toma la foto del frente y la de la placa, sube los papeles y envíalos a revisión."
   ],
-  "cuerpo": "En Divoox Driver, al agregar tu vehículo, junto a Moto aparece «Motorratón»: la moto pequeña tipo scooter, de 100 a 150 cc. El motorratón es una moto más: haces viajes de Moto y envíos, y te pedimos los mismos papeles y fotos que a cualquier moto. La marca y el modelo los escribes tú, tal como salen en el título o carnet de circulación. No hay una lista cerrada: si tu modelo es poco conocido, igual lo registras. «Motorratón» aparece en los países donde Divoox lo ofrece. Si no lo ves, elige «Moto»."
+  "cuerpo": "En Divoox Driver, al agregar tu vehículo, justo después de Moto aparece «Motocarro»: la moto de tres ruedas cerrada, con techo, que lleva pasajeros y carga. Te pedimos los mismos papeles y fotos que a cualquier moto. Dices cuántos pasajeros caben, sin contarte a ti. Ese número es el que ve quien pide el viaje. Con tu motocarro recibes los viajes de Motocarro, con su propio precio, y también los pedidos de Motocarga y los envíos. «Motocarro» aparece en los países donde Divoox lo ofrece. Si tu moto es de dos ruedas, elige «Moto»."
  },
  {
   "idioma": "es",
@@ -4460,6 +4478,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/order-covered-trike",
+  "titulo": "Order a Covered trike",
+  "resumen": "A Covered trike is an enclosed three-wheel motorcycle with a roof: you ride under cover, with room for several riders and their bags. It is offered in some countries.",
+  "preguntas": [
+   "What is a Covered trike?",
+   "How many people fit in a Covered trike?",
+   "How do I order a Covered trike?"
+  ],
+  "pasos": [
+   "In the Divoox app, tap Motorbike or Car.",
+   "Choose your pickup and your destination.",
+   "Below the ride type, tap “Covered trike.”",
+   "Check the price, choose how you pay, and confirm."
+  ],
+  "cuerpo": "In the countries where it is offered, “Covered trike” shows up below the ride type when you order a motorbike or a car, with the line “Ride under a roof, room for several.” Tap it and the Covered trike order opens with the pickup and drop-off you already entered. It has its own price, between the motorbike and the car price of your city. You see the full price before you confirm. When the driver accepts, you see their covered trike and how many seats it has. In the United States, you choose between a motorbike and a car."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/order-cargo-trike",
   "titulo": "Order a Cargo trike",
   "resumen": "A Cargo trike is a three-wheel motorcycle with a cargo box, for what won’t fit on a motorbike. In the countries where it is offered, it costs more than a motorbike and less than a car.",
@@ -5850,21 +5886,21 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
-  "ruta": "drivers/drive-small-motorcycle",
-  "titulo": "Register a scooter or small motorcycle",
-  "resumen": "If you ride a small step-through motorcycle or scooter, choose “Scooter / small motorcycle” when you add your vehicle, in the countries where it is offered: it counts as a motorbike for rides and deliveries.",
+  "ruta": "drivers/drive-covered-trike",
+  "titulo": "Register a covered trike",
+  "resumen": "If you ride an enclosed three-wheel motorcycle with a roof, choose “Covered trike” when you add your vehicle, in the countries where it is offered: you get Covered trike rides, Cargo trike jobs and deliveries.",
   "preguntas": [
-   "How do I register a scooter or small motorcycle?",
-   "What do I do if my motorbike model isn’t listed?",
-   "Can I do motorbike rides with a small motorcycle?"
+   "How do I register a covered trike?",
+   "What documents does a covered trike need?",
+   "Can I make deliveries with a covered trike?"
   ],
   "pasos": [
    "In Divoox Driver, tap “Account” and open your vehicle to add a new one.",
-   "Tap “Scooter / small motorcycle” (in the United States, “Motorbike”) and then “Next.”",
+   "Tap “Covered trike” (in the United States, “Motorbike”) and choose how many passengers fit.",
    "Enter the make, model, year, color, and license plate.",
    "Take the front and plate photos, upload the documents, and send them for review."
   ],
-  "cuerpo": "In Divoox Driver, in the countries where it is offered, when you add your vehicle, “Scooter / small motorcycle” shows up next to Motorbike: a small step-through motorcycle or scooter, 100 to 150 cc. It counts as a motorbike: you do motorbike rides and deliveries, and it needs the same documents and photos as any motorbike. You type the make and model yourself, as they appear on the registration. There is no closed list: a less common model can be registered too. The option shows up only in the countries where Divoox offers it. In the United States, choose Motorbike."
+  "cuerpo": "In Divoox Driver, in the countries where it is offered, “Covered trike” shows up right after Motorbike when you add your vehicle. It needs the same documents and photos as any motorbike. You tell us how many passengers fit, not counting you. Riders see that number. With a covered trike you get Covered trike rides, which have their own price, plus Cargo trike jobs and deliveries. The option shows up only in the countries where Divoox offers it. In the United States, choose Motorbike."
  },
  {
   "idioma": "en",

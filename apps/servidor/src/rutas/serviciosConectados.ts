@@ -328,7 +328,7 @@ serviciosConectados.get('/conductor/servicios/:id/requisitos', async (c) => {
   );
   if (
     !todos.length &&
-    !['comida', 'envios', 'moto', 'carro', 'carga', 'motocarga'].includes(servicioId)
+    !['comida', 'envios', 'moto', 'carro', 'carga', 'motocarga', 'motocarro'].includes(servicioId)
   )
     throw new ErrorDatos('Ese servicio no existe.', 'servicioId', 404);
   const [cumple, docsVeh, docsCond, kyc] = await Promise.all([

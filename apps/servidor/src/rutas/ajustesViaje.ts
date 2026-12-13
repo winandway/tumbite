@@ -85,7 +85,7 @@ ajustesViaje.put('/admin/viajes/ajustes', async (c) => {
     c,
     z.object({
       zona: z.string().min(2).max(40),
-      servicio: z.enum(['moto', 'carro', 'envios', 'carga', 'motocarga']),
+      servicio: z.enum(['moto', 'carro', 'envios', 'carga', 'motocarga', 'motocarro']),
       pin: z.enum(['siempre', 'noche', 'nunca']),
       selfieCasco: z.boolean(),
       // C-VIAJE-PROGRAMADO: cuántos minutos antes de la hora de una reserva se busca conductor.

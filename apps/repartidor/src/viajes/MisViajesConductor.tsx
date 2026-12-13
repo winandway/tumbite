@@ -50,6 +50,7 @@ const T = {
       carga: 'Carga',
       // C-MOTOCARGA (13 dic 2026).
       motocarga: 'Motocarga',
+      motocarro: 'Motocarro',
     } as Record<string, string>,
     estados: {
       terminado: 'Terminado',
@@ -84,6 +85,7 @@ const T = {
       envios: 'Delivery',
       carga: 'Cargo',
       motocarga: 'Cargo trike',
+      motocarro: 'Covered trike',
     } as Record<string, string>,
     estados: {
       terminado: 'Completed',

@@ -16,7 +16,8 @@ export function rutaAlAbrir(
     v.servicio === 'carro' ||
     v.servicio === 'envios' ||
     v.servicio === 'carga' ||
-    v.servicio === 'motocarga'
+    v.servicio === 'motocarga' ||
+    v.servicio === 'motocarro'
       ? v.servicio
       : 'moto';
   return { pathname: '/ride', params: { servicio } };

@@ -8,6 +8,7 @@ import {
   esVehiculoCarga,
   llaveBorrador,
   nombreMotocarga,
+  nombreMotocarro,
 } from '@tumbite/compartido';
 import { TEXTOS_MOVIL, almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
 import { rellenoDeEsteViaje } from '../viajes/mismaRuta';
@@ -47,11 +48,16 @@ function PantallaMoto() {
     typeof params.viaje === 'string' && ID_VIAJE.test(params.viaje) ? params.viaje : null;
   // C-CARGA: Carga (fletes y mudanzas) también, con el vehículo que tocó en la fila.
   // C-IPHONE-SOLO-VIAJES: la variante «viajes» solo pide Moto o Carro, llegue como llegue.
+  // C-MOTOCARRO: el Motocarro tampoco viaja en esa variante (como Carga, la quita la compilación).
   const servicio = SOLO_VIAJES
     ? pedido === 'carro'
       ? 'carro'
       : 'moto'
-    : pedido === 'carro' || pedido === 'envios' || pedido === 'carga' || pedido === 'motocarga'
+    : pedido === 'carro' ||
+        pedido === 'envios' ||
+        pedido === 'carga' ||
+        pedido === 'motocarga' ||
+        pedido === 'motocarro'
       ? pedido
       : 'moto';
   const vehiculoInicial =
@@ -153,7 +159,9 @@ function PantallaMoto() {
                   : 'Carga y mudanzas'
                 : servicio === 'motocarga'
                   ? nombreMotocarga(idioma)
-                  : t.titulo
+                  : servicio === 'motocarro'
+                    ? nombreMotocarro(idioma)
+                    : t.titulo
         }
         alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         etiquetaVolver={tc.volver}

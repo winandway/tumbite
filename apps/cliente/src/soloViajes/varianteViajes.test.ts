@@ -66,7 +66,7 @@ function resolver(desde: string, spec: string): string | null {
  * en la variante «viajes» el empaquetador descarta esa rama (lo comprueba el revisor del paquete con
  * la marca «carga-y-mudanzas»), así que sus dependencias no se siguen.
  */
-const CARGA_CONDICIONAL = new Set(['viajes/cargaOpcional.ts']);
+const CARGA_CONDICIONAL = new Set(['viajes/cargaOpcional.ts', 'viajes/motocarroOpcional.ts']);
 
 /** Todo lo que la variante «viajes» arrastra desde sus rutas. */
 function cierreDeViajes(): string[] {

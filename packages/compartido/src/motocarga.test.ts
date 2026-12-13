@@ -9,7 +9,7 @@ import {
   precioRutaMotocarga,
   tarifaMotocargaPuntoMedio,
 } from './motocarga';
-import { nombreTipoVehiculo } from './motorraton';
+import { nombreTipoVehiculo } from './nombreVehiculo';
 import { TIPOS_FLOTA, grupoFlota, nombreGrupoFlota } from './flota';
 import { esServicioDeEnvio } from './carga';
 import { SERVICIOS_VIAJE } from './viajes';
@@ -39,7 +39,7 @@ describe('C-MOTOCARGA: el vehículo', () => {
   });
 
   it('tiene su propio grupo en la franja de flota, entre Moto y Auto', () => {
-    expect(TIPOS_FLOTA.slice(0, 3)).toEqual(['moto', 'motocarga', 'auto']);
+    expect(TIPOS_FLOTA.slice(0, 4)).toEqual(['moto', 'motocarga', 'motocarro', 'auto']);
     expect(grupoFlota('moto', 'motocarga')).toBe('motocarga');
     expect(grupoFlota('moto', 'motorraton')).toBe('moto');
     expect(nombreGrupoFlota('motocarga', 'es')).toBe('Motocargas');

@@ -78,6 +78,7 @@ const T = {
     // C-CARGA (8 dic 2026): Carga y mudanzas. La base es la pick-up; cada vehículo va por su factor.
     carga: 'Carga y mudanzas',
     motocarga: 'Motocarga',
+    motocarro: 'Motocarro',
     vecesPickup:
       'veces el precio de la pick-up (vacío = la ciudad no lo ofrece; 1,25 = un 25 % más)',
     cargoAyudante:
@@ -164,6 +165,7 @@ const T = {
     envios: 'Delivery',
     carga: 'Cargo & moving',
     motocarga: 'Cargo trike',
+    motocarro: 'Covered trike',
     vecesPickup: 'times the pickup price (empty = not offered in this city; 1.25 = 25% more)',
     cargoAyudante:
       'Per helper: fixed amount for each helper, which goes to the driver (empty or 0 = no helpers)',
@@ -245,14 +247,14 @@ type Tarifa = Record<(typeof MONTOS)[number], number> & {
 };
 
 /** C-CARGA: los servicios con tarifa de viaje que se escriben aquí. */
-const SERVICIOS_TARIFA = ['moto', 'carro', 'envios', 'carga', 'motocarga'] as const;
+const SERVICIOS_TARIFA = ['moto', 'carro', 'envios', 'carga', 'motocarga', 'motocarro'] as const;
 const servicioDeTarifa = (s: string) =>
   (SERVICIOS_TARIFA as readonly string[]).includes(s) ? s : 'moto';
 
 /** El nombre del servicio de una tarifa, como lo dice el selector del formulario. */
 function nombreServicioTarifa(
   servicio: string | undefined,
-  t: { carro: string; envios: string; carga: string; motocarga: string },
+  t: { carro: string; envios: string; carga: string; motocarga: string; motocarro: string },
 ): string {
   return (
     new Map([
@@ -260,6 +262,7 @@ function nombreServicioTarifa(
       ['envios', t.envios],
       ['carga', t.carga],
       ['motocarga', t.motocarga],
+      ['motocarro', t.motocarro],
     ]).get(servicio ?? 'moto') ?? 'Moto'
   );
 }
@@ -425,7 +428,12 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
     tarifa.redondeo = Math.max(1, Math.round(Number(v.redondeo) || 1));
     // C-CARRO-XL: el factor del carro grande (solo Carro); vacío = la ciudad no ofrece XL.
     const xl = Number(v.xl.replace(',', '.'));
-    if (v.servicio !== 'carga' && v.servicio !== 'motocarga' && xl >= 1)
+    if (
+      v.servicio !== 'carga' &&
+      v.servicio !== 'motocarga' &&
+      v.servicio !== 'motocarro' &&
+      xl >= 1
+    )
       tarifa.xlPb = Math.round(xl * 10_000);
     // C-CARGA: los factores de cada vehículo (vacío = no se ofrece) y el monto por ayudante.
     if (v.servicio === 'carga') {
@@ -684,6 +692,8 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             <option value="carga">{t.carga}</option>
             {/* C-MOTOCARGA (13 dic 2026): su propia tarifa, entre Moto y Carro. */}
             <option value="motocarga">{t.motocarga}</option>
+            {/* C-MOTOCARRO (13 dic 2026): su propia tarifa, como la de Motocarga. */}
+            <option value="motocarro">{t.motocarro}</option>
           </select>
         </label>
         <label className="campo">
@@ -731,7 +741,9 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             onChange={(e) => b.cambiar('redondeo', e.target.value)}
           />
         </label>
-        {b.valores.servicio !== 'carga' && b.valores.servicio !== 'motocarga' ? (
+        {b.valores.servicio !== 'carga' &&
+        b.valores.servicio !== 'motocarga' &&
+        b.valores.servicio !== 'motocarro' ? (
           <label className="campo">
             <span>{t.xl}</span>
             <input

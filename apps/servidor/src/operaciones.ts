@@ -25,6 +25,8 @@ import {
   vehiculoLlevaPaquete,
   MOTOCARGA,
   SERVICIO_MOTOCARGA,
+  SERVICIO_MOTOCARRO,
+  MOTOCARRO,
   esServicioDeEnvio,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
@@ -294,14 +296,18 @@ export async function candidatosParaOperacion(
                    AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                      OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                          AND h.acepta_menores = 1))))
-          -- C-MOTOCARGA: un pedido de Motocarga solo va a una motocarga, y una motocarga no recibe
-          -- viajes de pasajeros de Moto (la misma regla que motocargaPermite, compartido).
+          -- C-MOTOCARGA y C-MOTOCARRO: un pedido de Motocarga va a una motocarga o a un motocarro; un
+          -- viaje de Motocarro, solo a un motocarro; y ninguna de las dos de tres ruedas recibe viajes
+          -- de pasajeros de Moto (la misma regla que motocargaPermite, compartido).
           AND (e.servicio_id <> '${SERVICIO_MOTOCARGA}' OR EXISTS (
                 SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARGA}'))
+                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))
+          AND (e.servicio_id <> '${SERVICIO_MOTOCARRO}' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARRO}'))
           AND (e.servicio_id <> 'moto' OR NOT EXISTS (
                 SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARGA}'))`,
+                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))`,
     )
     .bind(
       op.id,
@@ -468,7 +474,7 @@ async function avisarProgramadoSinConductor(
 async function vehiculosActivos(db: D1Database, conductores: string[]) {
   const mapa = new Map<string, { tipo: string; conCajon: boolean; carroceria: string | null }>();
   if (!conductores.length) return mapa;
-  // C-MOTOCARGA: con la carrocería, para que la motocarga lleve paquetes grandes en su cajón.
+  // C-MOTOCARGA y C-MOTOCARRO: con la carrocería, para que lleven paquetes grandes.
   const { results } = await db
     .prepare(
       `SELECT r.usuario_id, v.tipo, v.con_cajon, v.carroceria FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id

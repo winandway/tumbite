@@ -7,6 +7,7 @@ import {
   enIdioma,
   formatearMonto,
   textoMultiplicador,
+  SERVICIO_MOTOCARRO,
 } from '@tumbite/compartido';
 import {
   BotonDriver,
@@ -30,7 +31,13 @@ import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
 import { useAlarmaOferta } from '../sonidoOferta';
 import { venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
-import { DIBUJO_VEHICULO_CARGA, detalleCarga, esServicioConEnvio, textosOfertaDe } from './carga';
+import {
+  DIBUJO_VEHICULO_CARGA,
+  detalleCarga,
+  esServicioConEnvio,
+  etiquetaServicioViaje,
+  textosOfertaDe,
+} from './carga';
 
 /** Lo que manda GET /datos/conductor/operaciones/ofertas (C-OFERTA-COMPLETA). */
 export type OfertaViaje = {
@@ -198,7 +205,10 @@ export function OfertaViajeModal({
                   ? (new Map(Object.entries(textos.oferta.tituloCategoria)).get(
                       oferta.categoria ?? 'estandar',
                     ) ?? t.tituloCarro)
-                  : t.titulo
+                  : // C-MOTOCARRO: el viaje dice que es de Motocarro.
+                    oferta.servicioId === SERVICIO_MOTOCARRO
+                    ? etiquetaServicioViaje({ servicio: SERVICIO_MOTOCARRO }, idioma)
+                    : t.titulo
               }
             />
             <RelojOfertaDriver quedan={quedan} segundos={t.segundos} />

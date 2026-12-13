@@ -48,6 +48,7 @@ const ES = {
       carga_cava: 'Camión cava',
       carga_mudanza: 'Mudanza',
       motocarga: 'Motocarga',
+      motocarro: 'Motocarro',
     } as Record<string, string>,
     // C-CAMIONETA (6 dic 2026, orden de Richard): arriba de la hoja, solo aquí (nunca en los íconos).
     muyPronto: 'Muy pronto en tu zona',
@@ -106,6 +107,7 @@ const EN: typeof ES = {
       carga_cava: 'Box truck',
       carga_mudanza: 'Moving truck',
       motocarga: 'Cargo trike',
+      motocarro: 'Covered trike',
     },
     muyPronto: 'Coming soon to your area',
     frase: (nombre: string) => `${nombre}: not available in this area yet. We're on our way.`,

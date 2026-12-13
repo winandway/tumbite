@@ -6,10 +6,10 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
   CARROCERIAS_PASAJEROS,
-  MOTORRATON,
   esMotocarga,
-  esMotorraton,
-  nombreMotorraton,
+  MOTOCARRO,
+  esMotocarro,
+  plazasMotocarro,
   esCarroceria,
   etiquetaCarroceria,
   plazasPorDefecto,
@@ -59,7 +59,7 @@ type Vehiculo = {
   placa: string;
   placaEstado?: string;
   plazas: number | null;
-  /** C-CAMIONETA, C-MOTORRATON y C-MOTOCARGA: la carrocería del carro, o «motorraton» o «motocarga» en una moto. */
+  /** C-CAMIONETA, C-MOTOCARGA y C-MOTOCARRO: la carrocería del carro, o «motocarga» o «motocarro» en una moto. */
   carroceria?: string;
   estado: string;
   motivo: string;
@@ -83,8 +83,6 @@ type Papeles = {
     antecedentes: string;
     edadMinima: number;
     placaNacional: boolean;
-    /** C-MOTORRATON: su país ofrece «Motorratón» (moto pequeña tipo scooter). */
-    motorraton?: boolean;
     documentos: string[];
     documentosPorServicio?: Partial<Record<ServicioPasajeros, string[]>>;
     documentosVehiculo?: Partial<Record<ServicioPasajeros, string[]>>;
@@ -122,8 +120,6 @@ const COMUN = {
     estadoPlaca: 'Estado de la placa (dos letras)',
     plazas: 'Plazas para pasajeros',
     tipoCarro: 'Tipo de vehículo',
-    tipoMoto: 'Tipo de moto',
-    motoNormal: 'Moto',
     cajon: 'Mi moto tiene cajón o baúl (llevo paquetes medianos, hasta 15 kg)',
     papelesTuyos: 'Tus papeles',
     subir: 'Subir',
@@ -156,8 +152,6 @@ const COMUN = {
     estadoPlaca: 'Plate state (two letters)',
     plazas: 'Passenger seats',
     tipoCarro: 'Vehicle type',
-    tipoMoto: 'Motorbike type',
-    motoNormal: 'Motorbike',
     cajon: 'My motorcycle has a delivery box (I carry medium packages, up to 15 kg / 33 lb)',
     papelesTuyos: 'Your documents',
     subir: 'Upload',
@@ -435,9 +429,13 @@ const colorEstado = (estado: string) =>
       ? ROJO_ERROR
       : '#666B73';
 
-export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
+export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'motocarro' }) {
   const { api, idioma, usuario } = useSesion();
   const tc = enIdioma(COMUN, idioma);
+  // C-MOTOCARRO (13 dic 2026): el Motocarro lleva pasajeros con los papeles de la moto (el piso de
+  // pasajeros y la lista del país son los de Moto); su vehículo es el motocarro, no la moto.
+  const esMc = servicio === 'motocarro';
+  const familia: ServicioPasajeros = servicio === 'carro' ? 'carro' : 'moto';
   const t = enIdioma(servicio === 'carro' ? POR_SERVICIO.carro : POR_SERVICIO.moto, idioma);
   const [papeles, setPapeles] = useState<Papeles | null>(null);
   const [vehiculo, setVehiculo] = useState<Vehiculo | null>(null);
@@ -450,7 +448,8 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
   const [aniosComfort, setAniosComfort] = useState<number | null>(null);
   const [seguroEnPlazo, setSeguroEnPlazo] = useState(false);
   const b = useBorrador({
-    formulario: servicio === 'carro' ? 'driver-mi-carro' : 'driver-mi-moto',
+    formulario:
+      servicio === 'carro' ? 'driver-mi-carro' : esMc ? 'driver-mi-motocarro' : 'driver-mi-moto',
     cuenta: usuario?.id,
     inicial: {
       marca: '',
@@ -464,8 +463,6 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
       carroceria: 'auto',
       // C-ENVIO-TAMANO: una moto con cajón lleva paquetes medianos (hasta 15 kg).
       cajon: 'no',
-      // C-MOTORRATON: «si» si la moto es un motorratón (moto pequeña tipo scooter).
-      motorraton: 'no',
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -484,14 +481,20 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
       ])
         .then(([p, v, s]) => {
           setPapeles(p);
-          // C-MOTOCARGA: una motocarga no lleva pasajeros: nunca es la moto del alta de Moto.
-          setVehiculo(v.vehiculos.find((x) => x.tipo === servicio && !esMotocarga(x)) ?? null);
+          // C-MOTOCARGA y C-MOTOCARRO: las de tres ruedas tienen su propio servicio: nunca son la
+          // moto del alta de Moto.
+          setVehiculo(
+            v.vehiculos.find(
+              (x) =>
+                x.tipo === familia && (esMc ? esMotocarro(x) : !esMotocarga(x) && !esMotocarro(x)),
+            ) ?? null,
+          );
           setAniosComfort(v.requisitosCategoria?.comfort?.antiguedadMaxima ?? null);
           setSeguroEnPlazo(Boolean(v.seguroEnPlazo));
           setEstado(s.servicios.find((x) => x.servicioId === servicio) ?? null);
         })
         .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
-    [api, servicio],
+    [api, servicio, familia, esMc],
   );
   useEffect(() => {
     void cargar();
@@ -567,7 +570,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
     }
     await hacer(async () => {
       await api.pedir('POST', '/datos/conductor/vehiculos', {
-        tipo: servicio,
+        tipo: familia,
         marca: v.marca.trim(),
         modelo: v.modelo.trim(),
         anio: v.anio ? Number(v.anio) : null,
@@ -581,8 +584,8 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
             }
           : {}),
         ...(servicio === 'moto' ? { conCajon: v.cajon === 'si' } : {}),
-        ...(servicio === 'moto' && v.motorraton === 'si' && papeles?.perfil.motorraton
-          ? { carroceria: MOTORRATON }
+        ...(esMc
+          ? { carroceria: MOTOCARRO, plazas: plazasMotocarro(Number(v.plazas) || undefined) }
           : {}),
       });
       // Solo se borra lo escrito cuando el servidor confirmó que el vehículo quedó guardado.
@@ -591,14 +594,14 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
   }
 
   const delServicio = <T,>(m: Partial<Record<ServicioPasajeros, T>> | undefined) =>
-    m ? new Map(Object.entries(m)).get(servicio) : undefined;
+    m ? new Map(Object.entries(m)).get(familia) : undefined;
   const docsVehiculo =
     delServicio(papeles?.perfil.documentosVehiculo) ??
     delServicio(DOCUMENTOS_VEHICULO_PASAJEROS) ??
     [];
   const docsMios =
     delServicio(papeles?.perfil.documentosPorServicio) ??
-    (servicio === 'moto' ? (papeles?.perfil.documentos ?? []) : []);
+    (familia === 'moto' ? (papeles?.perfil.documentos ?? []) : []);
   // C-PAPELES-POR-PAIS: en Perú los papeles se llaman SOAT, tarjeta de identificación vehicular, CITV…
   const paisCiudad = papeles?.ciudad.pais;
   const delServidor = (tipo: string) => {
@@ -607,7 +610,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
   };
   const nombreDoc = (tipo: string) =>
     delServidor(tipo) ??
-    nombrePapelPais(paisCiudad, servicio, tipo, idioma) ??
+    nombrePapelPais(paisCiudad, familia, tipo, idioma) ??
     de(t.docs, tipo) ??
     tipo;
   const docVehiculo = (tipo: string) => vehiculo?.documentos.find((d) => d.tipo === tipo);
@@ -659,19 +662,15 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
         {vehiculo ? (
           <>
             <Text style={{ color: C.secundario }}>
-              {[
-                esMotorraton(vehiculo) ? nombreMotorraton(idioma === 'en' ? 'en' : 'es') : '',
-                vehiculo.marca,
-                vehiculo.modelo,
-                vehiculo.anio,
-                vehiculo.color,
-              ]
+              {[vehiculo.marca, vehiculo.modelo, vehiculo.anio, vehiculo.color]
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
             <Text style={{ color: C.secundario }}>
               {vehiculo.placa}
-              {servicio === 'carro' && vehiculo.plazas ? ` · ${vehiculo.plazas} ${tc.plazas}` : ''}
+              {(servicio === 'carro' || esMc) && vehiculo.plazas
+                ? ` · ${vehiculo.plazas} ${tc.plazas}`
+                : ''}
             </Text>
             <Text style={{ fontWeight: '700', color: colorEstado(vehiculo.estado) }}>
               {de(tc.estados, vehiculo.estado) ?? vehiculo.estado}
@@ -738,7 +737,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
                 ) : null}
               </View>
             ) : null}
-            {(servicio === 'moto' || servicio === 'carro') && vehiculo.estado === 'aprobado' ? (
+            {vehiculo.estado === 'aprobado' ? (
               // C-VIAJES-FIJOS: el Motodriver decide si lleva menores (viajes fijos con PIN).
               <View testID="moto-menores" style={{ gap: 2 }}>
                 <View
@@ -860,40 +859,6 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
                       >
                         <Text style={{ fontWeight: '700', color: elegido ? '#fff' : C.secundario }}>
                           {n}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-            {servicio === 'moto' && papeles?.perfil.motorraton ? (
-              <View testID="moto-tipo">
-                <Text style={{ color: '#666B73', fontSize: 12 }}>{tc.tipoMoto}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-                  {(['no', 'si'] as const).map((x) => {
-                    const elegida = (b.valores.motorraton || 'no') === x;
-                    const nombre =
-                      x === 'si' ? nombreMotorraton(idioma === 'en' ? 'en' : 'es') : tc.motoNormal;
-                    return (
-                      <Pressable
-                        key={x}
-                        testID={x === 'si' ? 'moto-tipo-motorraton' : 'moto-tipo-moto'}
-                        onPress={() => b.cambiar('motorraton', x)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: elegida }}
-                        accessibilityLabel={nombre}
-                        style={{
-                          borderWidth: 1,
-                          borderColor: elegida ? C.secundario : '#C9CDD3',
-                          backgroundColor: elegida ? C.secundario : 'transparent',
-                          borderRadius: 999,
-                          paddingHorizontal: 14,
-                          paddingVertical: 8,
-                        }}
-                      >
-                        <Text style={{ fontWeight: '700', color: elegida ? '#fff' : C.secundario }}>
-                          {nombre}
                         </Text>
                       </Pressable>
                     );
@@ -1028,7 +993,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
               {estado.requisitosFaltantes.map((r) => (
                 <Text key={r} style={{ color: C.secundario }}>
                   ·{' '}
-                  {nombreRequisitoPais(paisCiudad, servicio, r, idioma) ?? de(t.requisitos, r) ?? r}
+                  {nombreRequisitoPais(paisCiudad, familia, r, idioma) ?? de(t.requisitos, r) ?? r}
                 </Text>
               ))}
             </View>

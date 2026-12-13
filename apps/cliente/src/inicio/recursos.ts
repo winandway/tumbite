@@ -31,6 +31,7 @@ import servicioAgua from '../../assets/inicio/servicio-agua.webp';
 // flota de marca de la web; el resto, generados con Seedream 4 (scripts/marca/generar-ilustraciones-servicio.mjs).
 import flotaCarro from '../../assets/inicio/flota-carro.webp';
 import flotaMoto from '../../assets/inicio/flota-moto.webp';
+import flotaMotocarro from '../../assets/inicio-nuevo/flota-motocarro.webp';
 import ilustracionComida from '../../assets/inicio/ilustracion-comida.webp';
 import ilustracionMercado from '../../assets/inicio/ilustracion-mercado.webp';
 import ilustracionFarmacia from '../../assets/inicio/ilustracion-farmacia.webp';
@@ -100,6 +101,7 @@ export const DIBUJO_SERVICIO = new Map<string, number>([
   ['comida', ilustracionComida],
   ['carro', flotaCarro],
   ['moto', flotaMoto],
+  ['motocarro', flotaMotocarro],
   ['mercado', ilustracionMercado],
   ['farmacia', ilustracionFarmacia],
   ['envios', ilustracionEnvios],

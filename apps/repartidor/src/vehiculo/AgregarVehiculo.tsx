@@ -4,9 +4,11 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
   anuncioVigente,
-  MOTORRATON,
+  MOTOCARRO,
   MOTOCARGA,
-  ayudaMotorraton,
+  PLAZAS_MOTOCARRO,
+  plazasMotocarro,
+  ayudaMotocarro,
   ayudaMotocarga,
   ayudaCarroceria,
   diaDelAnuncio,
@@ -91,8 +93,8 @@ type Papeles = {
   perfil: {
     placaNacional?: boolean;
     documentosVehiculo?: Partial<Record<string, string[]>>;
-    /** C-MOTORRATON: su país ofrece «Motorratón» al registrar el vehículo. */
-    motorraton?: boolean;
+    /** C-MOTOCARRO: su país ofrece «Motocarro» al registrar el vehículo. */
+    motocarro?: boolean;
     /** C-MOTOCARGA: su país ofrece «Motocarga» al registrar el vehículo. */
     motocarga?: boolean;
   };
@@ -104,7 +106,7 @@ const T = {
     ayudaTipo: 'Toca una opción. Puedes agregar otro vehículo después.',
     tipos: {
       moto: 'Moto',
-      motorraton: 'Motorratón',
+      motocarro: 'Motocarro',
       motocarga: 'Motocarga',
       carro: 'Carro',
       scooter: 'Scooter',
@@ -113,7 +115,7 @@ const T = {
     } as Record<string, string>,
     nombres: {
       moto: 'moto',
-      motorraton: 'motorratón',
+      motocarro: 'motocarro',
       motocarga: 'motocarga',
       carro: 'carro',
       scooter: 'scooter',
@@ -121,7 +123,10 @@ const T = {
       a_pie: 'vehículo',
     } as Record<string, string>,
     enRevision: 'En revisión',
-    motorraton: (a: string) => `${a}. Es una moto más: haces viajes de Moto y envíos.`,
+    // C-MOTOCARRO: lleva pasajeros y carga, bajo techo.
+    motocarro: (a: string) =>
+      `${a}. Haces viajes de Motocarro con pasajeros, pedidos de Motocarga y envíos.`,
+    puestos: '¿Cuántos pasajeros caben? (sin contarte a ti)',
     // C-MOTOCARGA: lleva carga, no pasajeros.
     motocarga: (a: string) =>
       `${a}. Haces pedidos de Motocarga y envíos. No lleva pasajeros: no hace viajes de Moto.`,
@@ -171,6 +176,7 @@ const T = {
       carro: 'viajes en carro',
       carga: 'carga y mudanzas',
       motocarga: 'pedidos de Motocarga',
+      motocarro: 'viajes de Motocarro',
     } as Record<string, string>,
     y: 'y',
   },
@@ -179,7 +185,7 @@ const T = {
     ayudaTipo: 'Tap one. You can add another vehicle later.',
     tipos: {
       moto: 'Motorbike',
-      motorraton: 'Scooter / small motorcycle',
+      motocarro: 'Covered trike',
       motocarga: 'Cargo trike',
       carro: 'Car',
       scooter: 'Scooter',
@@ -188,7 +194,7 @@ const T = {
     } as Record<string, string>,
     nombres: {
       moto: 'motorbike',
-      motorraton: 'scooter',
+      motocarro: 'covered trike',
       motocarga: 'cargo trike',
       carro: 'car',
       scooter: 'scooter',
@@ -196,8 +202,9 @@ const T = {
       a_pie: 'vehicle',
     } as Record<string, string>,
     enRevision: 'Under review',
-    motorraton: (a: string) =>
-      `${a}. It counts as a motorbike: you do motorbike rides and deliveries.`,
+    motocarro: (a: string) =>
+      `${a}. You do Covered trike rides with passengers, Cargo trike jobs and deliveries.`,
+    puestos: 'How many passengers fit? (not counting you)',
     motocarga: (a: string) =>
       `${a}. You do Cargo trike jobs and deliveries. It doesn’t carry riders: no motorbike rides.`,
     queCarro: 'What kind of four-wheel vehicle?',
@@ -245,6 +252,7 @@ const T = {
       carro: 'car rides',
       carga: 'cargo and moving',
       motocarga: 'Cargo trike jobs',
+      motocarro: 'Covered trike rides',
     } as Record<string, string>,
     y: 'and',
   },
@@ -269,6 +277,7 @@ export function AgregarVehiculo({
   alSalir,
   carroceriaInicial,
   motocargaInicial,
+  motocarroInicial,
 }: {
   /**
    * Los servicios del conductor (comida, envios, moto, carro…). Los cinco tipos se ofrecen siempre;
@@ -287,6 +296,8 @@ export function AgregarVehiculo({
    * servicio» de Motocarga). Lleva su propio borrador, como el del camión.
    */
   motocargaInicial?: boolean;
+  /** C-MOTOCARRO (13 dic 2026): lo mismo con «Motocarro» (desde «Agregar un servicio» de Motocarro). */
+  motocarroInicial?: boolean;
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = idioma === 'en' ? T.en : T.es;
@@ -295,11 +306,19 @@ export function AgregarVehiculo({
       ? 'driver-agregar-vehiculo-carga'
       : motocargaInicial
         ? 'driver-agregar-vehiculo-motocarga'
-        : 'driver-agregar-vehiculo',
+        : motocarroInicial
+          ? 'driver-agregar-vehiculo-motocarro'
+          : 'driver-agregar-vehiculo',
     cuenta: usuario?.id,
     inicial: {
       paso: 'tipo',
-      tipo: carroceriaInicial ? 'carro' : motocargaInicial ? 'motocarga' : '',
+      tipo: carroceriaInicial
+        ? 'carro'
+        : motocargaInicial
+          ? 'motocarga'
+          : motocarroInicial
+            ? 'motocarro'
+            : '',
       vehiculoId: '',
       marca: '',
       modelo: '',
@@ -359,8 +378,8 @@ export function AgregarVehiculo({
     if (sinVehiculoEnFotos) cambiar('paso', 'datos');
   }, [sinVehiculoEnFotos, cambiar]);
 
-  // C-MOTORRATON y C-MOTOCARGA: la tarjeta elegida («motorraton» y «motocarga» se guardan como
-  // moto) y el tipo que se guarda.
+  // C-MOTOCARGA y C-MOTOCARRO: la tarjeta elegida («motocarga» y «motocarro» se guardan como moto)
+  // y el tipo que se guarda.
   const opcion = v.tipo;
   const tipo = tipoDeOpcion(opcion);
   const conMotor = esMotorizado(tipo);
@@ -403,6 +422,9 @@ export function AgregarVehiculo({
   function elegir(nuevo: OpcionVehiculo) {
     b.cambiar('tipo', nuevo);
     setPorQue('');
+    // C-MOTOCARRO: los puestos nacen en los de siempre si venían de un carro fuera de rango.
+    if (nuevo === 'motocarro' && plazasMotocarro(Number(v.plazas)) !== Number(v.plazas))
+      b.cambiar('plazas', '');
     const previo = vehiculos.find(
       (x) =>
         opcionDeVehiculo(x) === nuevo && (x.estado === 'registrado' || x.estado === 'rechazado'),
@@ -416,6 +438,7 @@ export function AgregarVehiculo({
         b.cambiar('color', previo.color);
         b.cambiar('placa', previo.placa);
         b.cambiar('placaEstado', previo.placaEstado ?? '');
+        if (nuevo === 'motocarro' && previo.plazas) b.cambiar('plazas', String(previo.plazas));
         if (previo.tipo === 'carro') {
           b.cambiar('carroceria', previo.carroceria ?? 'auto');
           b.cambiar('plazas', previo.plazas ? String(previo.plazas) : '');
@@ -457,8 +480,13 @@ export function AgregarVehiculo({
             plazas: Number(v.plazas) || plazasPorDefecto(carroceria),
           }
         : {}),
-      // C-MOTORRATON: la moto pequeña tipo scooter va como moto con su marca.
-      ...(opcion === 'motorraton' ? { carroceria: MOTORRATON } : {}),
+      // C-MOTOCARRO: la de tres ruedas cerrada va como moto con su marca y sus puestos.
+      ...(opcion === 'motocarro'
+        ? {
+            carroceria: MOTOCARRO,
+            plazas: Number(v.plazas) || PLAZAS_MOTOCARRO.porDefecto,
+          }
+        : {}),
       // C-MOTOCARGA: la moto de tres ruedas con cajón va como moto con su marca.
       ...(opcion === 'motocarga' ? { carroceria: MOTOCARGA } : {}),
     };
@@ -522,7 +550,7 @@ export function AgregarVehiculo({
     if (tipo === 'a_pie') return t.guardadoAPie;
     const masculino =
       tipo === 'scooter' ||
-      opcion === 'motorraton' ||
+      opcion === 'motocarro' ||
       (tipo === 'carro' && (carroceria === 'auto' || carroceria.startsWith('camion')));
     return masculino ? t.guardadoMasc(nombre) : t.guardado(nombre);
   }
@@ -622,13 +650,18 @@ export function AgregarVehiculo({
 
   // ───── Los pasos ─────
   const disponibles = opcionesDeVehiculo(
-    Boolean(papeles?.perfil.motorraton),
+    Boolean(papeles?.perfil.motocarro),
     Boolean(papeles?.perfil.motocarga),
   );
   const suyos = servicios ? [...servicios, ...pedidos] : undefined;
-  // C-MOTOCARGA: con la motocarga se ofrece encender Motocarga (no Moto).
+  // C-MOTOCARGA: con la motocarga se ofrece encender Motocarga (no Moto). C-MOTOCARRO: con el
+  // motocarro, Motocarro y Motocarga.
   const paraActivar = tipo
-    ? serviciosParaActivar(tipo, suyos, opcion === 'motocarga' ? MOTOCARGA : carroceria)
+    ? serviciosParaActivar(
+        tipo,
+        suyos,
+        opcion === 'motocarga' ? MOTOCARGA : opcion === 'motocarro' ? MOTOCARRO : carroceria,
+      )
     : [];
   const lista = (ids: readonly string[]) => {
     const n = ids.map((s) => de(t.servicios, s) ?? s);
@@ -672,8 +705,8 @@ export function AgregarVehiculo({
             const imagen =
               id === 'moto'
                 ? IMG.flotaMoto
-                : id === 'motorraton'
-                  ? IMG.flotaMotorraton
+                : id === 'motocarro'
+                  ? IMG.flotaMotocarro
                   : id === 'motocarga'
                     ? IMG.flotaMotocarga
                     : id === 'carro'
@@ -738,22 +771,59 @@ export function AgregarVehiculo({
             );
           })}
         </View>
-        {opcion === 'motorraton' ? (
-          <View
-            testID="vehiculo-aviso-motorraton"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              borderWidth: 1,
-              borderColor: COLOR.borde,
-              borderRadius: RADIO.l,
-              backgroundColor: COLOR.superficie,
-              padding: 12,
-            }}
-          >
-            <Icono nombre="information-circle-outline" tamano={22} color={COLOR.texto} />
-            <Text style={[LETRA.cuerpo, { flex: 1 }]}>{t.motorraton(ayudaMotorraton(idioma))}</Text>
+        {opcion === 'motocarro' ? (
+          <View style={{ gap: 10 }} testID="vehiculo-motocarro">
+            <View
+              testID="vehiculo-aviso-motocarro"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                borderWidth: 1,
+                borderColor: COLOR.borde,
+                borderRadius: RADIO.l,
+                backgroundColor: COLOR.superficie,
+                padding: 12,
+              }}
+            >
+              <Icono nombre="information-circle-outline" tamano={22} color={COLOR.texto} />
+              <Text style={[LETRA.cuerpo, { flex: 1 }]}>{t.motocarro(ayudaMotocarro(idioma))}</Text>
+            </View>
+            {/* C-MOTOCARRO: los puestos para pasajeros que declara el conductor (el cliente los ve). */}
+            <Text style={LETRA.secundario}>{t.puestos}</Text>
+            <View
+              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+              testID="motocarro-puestos"
+            >
+              {Array.from(
+                { length: PLAZAS_MOTOCARRO.max - PLAZAS_MOTOCARRO.min + 1 },
+                (_, k) => PLAZAS_MOTOCARRO.min + k,
+              ).map((n) => {
+                const elegido = (Number(v.plazas) || PLAZAS_MOTOCARRO.porDefecto) === n;
+                return (
+                  <Pressable
+                    key={n}
+                    testID={`motocarro-puestos-${n}`}
+                    onPress={() => b.cambiar('plazas', String(n))}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${n} · ${t.puestos}`}
+                    accessibilityState={{ selected: elegido }}
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 20,
+                      borderWidth: 2,
+                      borderColor: elegido ? COLOR.exito : COLOR.borde,
+                      backgroundColor: elegido ? COLOR.exitoSuave : COLOR.fondo,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 15 }}>{n}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         ) : null}
         {opcion === 'motocarga' ? (

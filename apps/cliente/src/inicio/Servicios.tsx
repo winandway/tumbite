@@ -91,7 +91,7 @@ function Mosaico({
 }) {
   const dibujo =
     DIBUJO_SERVICIO.get(s.id) ?? ICONO_SERVICIO.get(s.id as Servicio) ?? IMG.servicios.mas;
-  const vehiculo = s.id === 'carro' || s.id === 'moto';
+  const vehiculo = s.id === 'carro' || s.id === 'moto' || s.id === 'motocarro';
   return (
     <Pressable
       onPress={() => alTocar(s)}

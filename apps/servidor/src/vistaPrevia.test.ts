@@ -32,7 +32,10 @@ describe('C-VISTA-PREVIA-RAMA: candado de la base', () => {
   beforeEach(() => olvidarVistaPreviaConfirmada());
 
   it('con una base SIN la marca (producción o el sitio compartido) no atiende nada: 503', async () => {
-    const env = { DB: crearBasePruebas(), VISTA_PREVIA_BASE: 'divoox-preview-textos-prueba' } as Env;
+    const env = {
+      DB: crearBasePruebas(),
+      VISTA_PREVIA_BASE: 'divoox-preview-textos-prueba',
+    } as Env;
     const r = await app.request(`${HOST}/datos/salud`, {}, env);
     expect(r.status).toBe(503);
     const pagina = await app.request(`${HOST}/`, {}, env);

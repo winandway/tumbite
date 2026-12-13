@@ -8,6 +8,8 @@ export const ORDEN_SERVICIOS = [
   'comida',
   'moto',
   'carro',
+  // C-MOTOCARRO (13 dic 2026): la moto de tres ruedas cerrada, junto a Moto y Carro.
+  'motocarro',
   'envios',
   'mercado',
   'farmacia',
@@ -53,7 +55,7 @@ export function ordenarServicios<T extends { id: string; orden: number }>(lista:
  * conoce va al final, en «otros».
  */
 export const GRUPOS_EXPLORAR = [
-  { id: 'viajes', servicios: ['moto', 'carro'] },
+  { id: 'viajes', servicios: ['moto', 'carro', 'motocarro'] },
   { id: 'pedidos', servicios: ['comida', 'mercado', 'farmacia', 'licores', 'agua'] },
   { id: 'envios', servicios: ['envios'] },
 ] as const;

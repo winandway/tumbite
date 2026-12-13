@@ -2,25 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
+import { edadMinimaDe } from '../edadYDocumento';
 
 /**
- * C-MOTORRATON (9 dic 2026, orden de Richard por Gerencia) — Venezuela. La moto pequeña tipo scooter
- * («motorratón») se registra como una moto con la marca `carroceria = 'motorraton'`: recibe viajes
- * de Moto, el equipo la ve y la verifica como una moto, y solo Venezuela la ofrece al registrarse.
+ * C-MOTOCARRO (13 dic 2026, orden de Richard por Gerencia) — Venezuela. El «motorratón» se retiró
+ * (una moto pequeña es una «Moto»): lo que todavía manden las apps instaladas se guarda como moto
+ * normal. En su lugar está el Motocarro, la moto de tres ruedas cerrada, con techo: se registra como
+ * una moto con `carroceria = 'motocarro'` y sus puestos, hace viajes de Motocarro y pedidos de
+ * Motocarga (nunca Moto con pasajero), el equipo lo ve con su nombre, y solo Venezuela lo ofrece.
  */
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Punto de recogida' };
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Destino del viaje' };
 const placa = () => `MR${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
 
-describe('Motorratón (C-MOTORRATON)', () => {
-  it('el conductor registra su motorratón: queda como moto con su marca, y se puede volver a moto', async () => {
+describe('Motocarro y el motorratón retirado (C-MOTOCARRO)', () => {
+  it('un motorratón que manda una app instalada se guarda como moto normal', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
-    const rep = await m.cuenta('repartidor', 'Conductor Motorratón');
+    const rep = await m.cuenta('repartidor', 'Conductor Moto');
     const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
       m.llamar(metodo, ruta, cuerpo, rep.token);
     const base = {
       tipo: 'moto',
-      // Un modelo que ninguna lista conoce: siempre se puede escribir a mano.
       marca: 'Empire Keeway',
       modelo: 'Arsen II 150 modelo escrito',
       anio: 2015,
@@ -33,46 +35,58 @@ describe('Motorratón (C-MOTORRATON)', () => {
       carroceria: 'motorraton',
     });
     expect(r.estado).toBe(201);
-    const fila = await m.DB.prepare('SELECT tipo, carroceria, modelo FROM vehiculos WHERE id = ?')
+    const fila = await m.DB.prepare('SELECT tipo, carroceria FROM vehiculos WHERE id = ?')
       .bind(r.datos.id)
-      .first<{ tipo: string; carroceria: string; modelo: string }>();
-    expect(fila).toEqual({
-      tipo: 'moto',
-      carroceria: 'motorraton',
-      modelo: 'Arsen II 150 modelo escrito',
-    });
-    const lista = (await yo('GET', '/datos/conductor/vehiculos')).datos.vehiculos as {
-      id: string;
-      tipo: string;
-      carroceria: string;
-    }[];
-    expect(lista.find((v) => v.id === r.datos.id)).toMatchObject({
-      tipo: 'moto',
-      carroceria: 'motorraton',
-    });
-    // Al corregirlo como moto normal (sin la marca) deja de ser motorratón.
-    const editar = await yo('PUT', `/datos/conductor/vehiculos/${r.datos.id}`, {
-      ...base,
-      placa: placa(),
-    });
-    expect(editar.estado).toBe(200);
-    const luego = await m.DB.prepare('SELECT carroceria FROM vehiculos WHERE id = ?')
-      .bind(r.datos.id)
-      .first<{ carroceria: string }>();
-    expect(luego?.carroceria).toBe('auto');
-    // Y otra vez motorratón.
+      .first<{ tipo: string; carroceria: string }>();
+    expect(fila).toEqual({ tipo: 'moto', carroceria: 'auto' });
+    // Y al editarlo igual.
     await yo('PUT', `/datos/conductor/vehiculos/${r.datos.id}`, {
       ...base,
       placa: placa(),
       carroceria: 'motorraton',
     });
-    const otraVez = await m.DB.prepare('SELECT carroceria FROM vehiculos WHERE id = ?')
+    const luego = await m.DB.prepare('SELECT carroceria FROM vehiculos WHERE id = ?')
       .bind(r.datos.id)
       .first<{ carroceria: string }>();
-    expect(otraVez?.carroceria).toBe('motorraton');
+    expect(luego?.carroceria).toBe('auto');
   });
 
-  it('un carro no puede ser motorratón', async () => {
+  it('el conductor registra su motocarro con sus puestos; sin puestos nace con tres', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const rep = await m.cuenta('repartidor', 'Conductor Motocarro');
+    const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+      m.llamar(metodo, ruta, cuerpo, rep.token);
+    const base = {
+      tipo: 'moto',
+      marca: 'Marca escrita',
+      modelo: 'Tres ruedas cerrado',
+      anio: 2020,
+      color: 'Blanco',
+      placaEstado: 'FL',
+    };
+    const r = await yo('POST', '/datos/conductor/vehiculos', {
+      ...base,
+      placa: placa(),
+      carroceria: 'motocarro',
+      plazas: 4,
+    });
+    expect(r.estado).toBe(201);
+    const fila = await m.DB.prepare('SELECT tipo, carroceria, plazas FROM vehiculos WHERE id = ?')
+      .bind(r.datos.id)
+      .first<{ tipo: string; carroceria: string; plazas: number }>();
+    expect(fila).toEqual({ tipo: 'moto', carroceria: 'motocarro', plazas: 4 });
+    const r2 = await yo('POST', '/datos/conductor/vehiculos', {
+      ...base,
+      placa: placa(),
+      carroceria: 'motocarro',
+    });
+    const fila2 = await m.DB.prepare('SELECT plazas FROM vehiculos WHERE id = ?')
+      .bind(r2.datos.id)
+      .first<{ plazas: number }>();
+    expect(fila2?.plazas).toBe(3);
+  });
+
+  it('un carro no puede ser motocarro', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const rep = await m.cuenta('repartidor', 'Conductor Carro');
     const r = await m.llamar(
@@ -86,14 +100,14 @@ describe('Motorratón (C-MOTORRATON)', () => {
         color: 'Gris',
         placa: placa(),
         placaEstado: 'FL',
-        carroceria: 'motorraton',
+        carroceria: 'motocarro',
       },
       rep.token,
     );
     expect(r.estado).toBe(422);
   });
 
-  it('el motorratón recibe viajes de Moto como cualquier moto', async () => {
+  it('un motocarro no recibe viajes de Moto con pasajero', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const admin = await m.cuenta('admin', 'Soporte Divoox');
     const cliente = await m.cuenta('cliente', 'Paula Pasajera');
@@ -116,7 +130,7 @@ describe('Motorratón (C-MOTORRATON)', () => {
       admin.token,
     );
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'moto');
-    await m.DB.prepare("UPDATE vehiculos SET carroceria = 'motorraton' WHERE id = ?")
+    await m.DB.prepare("UPDATE vehiculos SET carroceria = 'motocarro', plazas = 3 WHERE id = ?")
       .bind(c.vehiculo)
       .run();
     const cot = await m.llamar(
@@ -133,14 +147,14 @@ describe('Motorratón (C-MOTORRATON)', () => {
       cliente.token,
     );
     expect(viaje.estado).toBeLessThan(300);
-    expect(await c.paso(viaje.datos.viaje.id as string, 'aceptar')).toBe(200);
+    expect(await c.paso(viaje.datos.viaje.id as string, 'aceptar')).not.toBe(200);
   });
 
-  it('en Verificaciones el equipo ve el motorratón como una moto, con su marca', async () => {
+  it('en Verificaciones el equipo ve el motocarro como una moto, con su marca y sus puestos', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const admin = await m.cuenta('admin', 'Soporte Divoox');
     const c = await conductorDeMoto(m, ORIGEN, 'US-FL-MIAMI', 'moto');
-    await m.DB.prepare("UPDATE vehiculos SET carroceria = 'motorraton' WHERE id = ?")
+    await m.DB.prepare("UPDATE vehiculos SET carroceria = 'motocarro', plazas = 3 WHERE id = ?")
       .bind(c.vehiculo)
       .run();
     const r = await m.llamar(
@@ -150,13 +164,13 @@ describe('Motorratón (C-MOTORRATON)', () => {
       admin.token,
     );
     expect(r.estado).toBe(200);
-    const v = (r.datos.vehiculos as { id: string; tipo: string; carroceria: string }[]).find(
-      (x) => x.id === c.vehiculo,
-    );
-    expect(v).toMatchObject({ tipo: 'moto', carroceria: 'motorraton' });
+    const v = (
+      r.datos.vehiculos as { id: string; tipo: string; carroceria: string; plazas: number }[]
+    ).find((x) => x.id === c.vehiculo);
+    expect(v).toMatchObject({ tipo: 'moto', carroceria: 'motocarro', plazas: 3 });
   });
 
-  it('Venezuela ofrece «Motorratón» al registrar el vehículo; Estados Unidos no', async () => {
+  it('Venezuela ofrece «Motocarro» al registrar el vehículo; Estados Unidos no', async () => {
     const m = mundo({}, { host: 'staging.tumbite.com' });
     const admin = await m.cuenta('admin', 'Soporte Divoox');
     await m.llamar(
@@ -191,7 +205,22 @@ describe('Motorratón (C-MOTORRATON)', () => {
     const pVe = await m.llamar('GET', '/datos/conductor/papeles', undefined, ve.token);
     const pUs = await m.llamar('GET', '/datos/conductor/papeles', undefined, us.token);
     expect(pVe.datos.ciudad.pais).toBe('VE');
-    expect(pVe.datos.perfil.motorraton).toBe(true);
-    expect(pUs.datos.perfil.motorraton).toBe(false);
+    expect(pVe.datos.perfil.motocarro).toBe(true);
+    expect(pVe.datos.perfil.motorraton).toBeUndefined();
+    expect(pUs.datos.perfil.motocarro).toBe(false);
+  });
+});
+
+describe('C-MOTOCARRO: la edad mínima', () => {
+  it('el Motocarro pide la edad de pasajeros y sigue la que el equipo fijó para Moto', () => {
+    expect(edadMinimaDe({}, { pais: 'VE', servicio: 'motocarro' })).toBe(
+      edadMinimaDe({}, { pais: 'VE', servicio: 'moto' }),
+    );
+    // Donde los pasajeros piden más edad que los repartidores (EE. UU.: 21), el Motocarro también.
+    expect(edadMinimaDe({}, { pais: 'US', servicio: 'motocarro' })).toBe(21);
+    expect(edadMinimaDe({ VE: { moto: 23 } }, { pais: 'VE', servicio: 'motocarro' })).toBe(23);
+    expect(
+      edadMinimaDe({ VE: { moto: 23, motocarro: 22 } }, { pais: 'VE', servicio: 'motocarro' }),
+    ).toBe(22);
   });
 });

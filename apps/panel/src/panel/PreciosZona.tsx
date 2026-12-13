@@ -37,6 +37,7 @@ const T = {
     carro: 'Carro',
     envios: 'Envíos',
     motocarga: 'Motocarga',
+    motocarro: 'Motocarro',
     zonaEntera: 'Desde cualquier punto de la ciudad',
     desde: 'Desde',
     hasta: 'Hasta',
@@ -88,6 +89,7 @@ const T = {
     carro: 'Car',
     envios: 'Delivery',
     motocarga: 'Cargo trike',
+    motocarro: 'Covered trike',
     zonaEntera: 'From anywhere in the city',
     desde: 'From',
     hasta: 'To',
@@ -134,7 +136,7 @@ type Lugar = { lat: number; lng: number; radioKm: number; nombre: string };
 export type RutaPrecio = {
   id: string;
   zona: string;
-  servicio: 'moto' | 'carro' | 'envios' | 'motocarga';
+  servicio: 'moto' | 'carro' | 'envios' | 'motocarga' | 'motocarro';
   moneda: string;
   desde: Lugar | null;
   hasta: Lugar;
@@ -365,7 +367,15 @@ export function PreciosZona({
   }
 
   const servicio = (s: string) =>
-    s === 'carro' ? t.carro : s === 'envios' ? t.envios : s === 'motocarga' ? t.motocarga : 'Moto';
+    s === 'carro'
+      ? t.carro
+      : s === 'envios'
+        ? t.envios
+        : s === 'motocarga'
+          ? t.motocarga
+          : s === 'motocarro'
+            ? t.motocarro
+            : 'Moto';
   const pais = v.zona.trim().slice(0, 2).toUpperCase() || null;
 
   return (
@@ -451,6 +461,8 @@ export function PreciosZona({
             <option value="envios">{t.envios}</option>
             {/* C-MOTOCARGA (13 dic 2026): sus precios fijos, entre los de Moto y Carro. */}
             <option value="motocarga">{t.motocarga}</option>
+            {/* C-MOTOCARRO (13 dic 2026): sus precios fijos, como los de Motocarga. */}
+            <option value="motocarro">{t.motocarro}</option>
           </select>
         </label>
         <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

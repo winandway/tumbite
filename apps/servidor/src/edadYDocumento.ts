@@ -47,7 +47,9 @@ export function edadPorDefecto(d: {
   zonaId?: string | null;
   vehiculo?: string | null;
 }): number {
-  if (d.servicio === 'moto' || d.servicio === 'carro') return perfilPasajeros(d.pais).edadMinima;
+  // C-MOTOCARRO: el Motocarro lleva pasajeros con papeles de moto: pide la edad de pasajeros.
+  if (d.servicio === 'moto' || d.servicio === 'carro' || d.servicio === 'motocarro')
+    return perfilPasajeros(d.pais).edadMinima;
   return edadMinimaRepartidor({
     zonaId: d.zonaId ?? `${d.pais}-`,
     vehiculo: d.vehiculo ?? null,
@@ -91,9 +93,10 @@ export function edadMinimaDe(
   config: EdadesPais,
   d: { pais: string; servicio: string; zonaId?: string | null; vehiculo?: string | null },
 ): number {
-  const fija = new Map(Object.entries(new Map(Object.entries(config)).get(d.pais) ?? {})).get(
-    d.servicio,
-  );
+  const delPais = new Map(Object.entries(new Map(Object.entries(config)).get(d.pais) ?? {}));
+  // C-MOTOCARRO: sin una edad propia, el Motocarro sigue la que el equipo fijó para Moto.
+  const fija =
+    delPais.get(d.servicio) ?? (d.servicio === 'motocarro' ? delPais.get('moto') : undefined);
   return fija ?? edadPorDefecto(d);
 }
 

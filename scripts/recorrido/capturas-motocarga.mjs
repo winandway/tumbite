@@ -388,7 +388,7 @@ async function capturas(idioma) {
   }
 }
 
-// Como en capturas-motorraton.mjs: los servicios de pasajeros de Estados Unidos quedan apagados en
+// Los servicios de pasajeros de Estados Unidos quedan apagados en
 // este servidor local (el país no está abierto).
 const apagarPasajerosUs = async () => {
   await sql(

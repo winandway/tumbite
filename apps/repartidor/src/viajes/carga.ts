@@ -6,6 +6,8 @@
  */
 import {
   SERVICIO_MOTOCARGA,
+  SERVICIO_MOTOCARRO,
+  nombreMotocarro,
   ayudaMotocarga,
   esServicioDeEnvio,
   nombreMotocarga,
@@ -80,6 +82,9 @@ export function etiquetaServicioViaje(
 ): string {
   const en = idiomaDe(idioma) === 'en';
   if (v.servicio === SERVICIO_MOTOCARGA) return nombreMotocarga(en ? 'en' : 'es');
+  // C-MOTOCARRO: un viaje con pasajeros en motocarro.
+  if (v.servicio === SERVICIO_MOTOCARRO)
+    return `${en ? 'Ride' : 'Viaje'} · ${nombreMotocarro(en ? 'en' : 'es')}`;
   if (v.servicio === 'carga') {
     const vehiculo = v.categoria ? textoVehiculoCarga(v.categoria, en ? 'en' : 'es') : null;
     const base = en ? 'Cargo' : 'Carga';

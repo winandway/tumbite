@@ -88,10 +88,11 @@ export type PerfilPasajeros = {
   /** La placa es nacional (no hay «estado que la emitió»): se guarda con el código del país. */
   placaNacional: boolean;
   /**
-   * C-MOTORRATON (9 dic 2026): al registrar el vehículo se ofrece «Motorratón» (moto pequeña tipo
-   * scooter, una moto más para Moto y envíos chicos). Sin valor, no se ofrece.
+   * C-MOTOCARRO (13 dic 2026): al registrar el vehículo se ofrece «Motocarro» (moto de tres ruedas
+   * cerrada, con techo: pasajeros y carga) y el cliente puede pedir el servicio Motocarro. Sin valor,
+   * no se ofrece. (Reemplaza al «motorratón», retirado ese día.)
    */
-  motorraton?: boolean;
+  motocarro?: boolean;
   /**
    * C-MOTOCARGA (13 dic 2026): al registrar el vehículo se ofrece «Motocarga» (moto de tres ruedas con
    * cajón) y el cliente puede pedir el servicio Motocarga. Sin valor, no se ofrece.
@@ -190,8 +191,8 @@ const VENEZUELA: PerfilPasajeros = {
   monedaViajes: 'USD',
   saldoDivoox: true,
   placaNacional: true,
-  // C-MOTORRATON: la moto pequeña tipo scooter es de las más usadas (y alquiladas) en Venezuela.
-  motorraton: true,
+  // C-MOTOCARRO (13 dic 2026, Richard): la de tres ruedas cerrada, con techo, para pasajeros y carga.
+  motocarro: true,
   // C-MOTOCARGA (13 dic 2026, Richard): «lo mismo va a estar en toda Venezuela».
   motocarga: true,
   // C-PLAZO-PAPELES (Richard, 19 nov 2026): en Venezuela NO se piden antecedentes penales ni se

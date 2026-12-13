@@ -1507,6 +1507,8 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('carga',    'envio_paquete',   'Carga y mudanzas', 'Cargo & moving', 'Pick-up, van o camión, con ayudantes si los necesitas.', 'Pickup, van or truck, with helpers if you need them.', 'servicio-carga', 55, 'proximamente', 0),
   -- C-MOTOCARGA (13 dic 2026, Richard): la moto de tres ruedas con cajón, para lo que no cabe en una moto.
   ('motocarga', 'envio_paquete',  'Motocarga', 'Cargo trike', 'Para lo que no cabe en una moto.', 'For what won’t fit on a motorbike.', 'servicio-motocarga', 52, 'proximamente', 0),
+  -- C-MOTOCARRO (13 dic 2026, Richard): la de tres ruedas cerrada, con techo: pasajeros y carga.
+  ('motocarro', 'viaje_pasajero', 'Motocarro', 'Covered trike', 'Viaja bajo techo, caben varios.', 'Ride under a roof, room for several.', 'servicio-motocarro', 25, 'proximamente', 1),
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('agua',     'compra_encargo',  'Agua en botellón', 'Bottled water', 'Recarga tus botellones: los buscamos vacíos y te los traemos llenos.', 'Water jugs delivered to your door, full.', 'servicio-agua', 75, 'proximamente', 0),
@@ -1529,6 +1531,8 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('carga', 'carro'),
   -- C-MOTOCARGA: la motocarga se guarda como moto (con la marca en `carroceria`).
   ('motocarga', 'moto'),
+  -- C-MOTOCARRO: el motocarro se guarda como moto (con la marca en `carroceria`).
+  ('motocarro', 'moto'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta'),
   -- C-AGUA-RECARGA: un botellón de 19 L pesa unos 20 kg; solo en moto (hasta cuatro) o en carro.
@@ -1547,6 +1551,11 @@ INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) 
   ('envios', 'identidad', 1), ('envios', 'antecedentes', 1),
   ('carga', 'identidad', 1), ('carga', 'antecedentes', 1),
   ('motocarga', 'identidad', 1), ('motocarga', 'antecedentes', 1),
+  -- C-MOTOCARRO: lleva pasajeros: los papeles de la moto de pasajeros (el piso V1.1 de pasajeros),
+  -- sin el casco del pasajero (va cerrado, bajo techo).
+  ('motocarro', 'identidad', 1), ('motocarro', 'antecedentes_pasajeros', 1),
+  ('motocarro', 'historial_manejo', 1), ('motocarro', 'licencia_moto', 1),
+  ('motocarro', 'edad_minima_21', 1), ('motocarro', 'seguro_pasajeros', 1),
   ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1),
   ('agua', 'identidad', 1), ('agua', 'antecedentes', 1);
 

@@ -107,8 +107,8 @@ describe('tipos y fotos del recorrido', () => {
 
   it('la pantalla muestra los cinco en tarjetas de tamaño normal y el aviso con un toque', () => {
     const agregar = leer('vehiculo/AgregarVehiculo.tsx');
-    // C-MOTORRATON: la lista de tarjetas sale de `opcionesDeVehiculo`, que lleva SIEMPRE los cinco
-    // (candadoMotorraton.test.ts) y suma «Motorratón» donde el país lo ofrece.
+    // C-MOTOCARRO: la lista de tarjetas sale de `opcionesDeVehiculo`, que lleva SIEMPRE los cinco
+    // (candadoMotocarga.test.ts) y suma «Motocarro» y «Motocarga» donde el país los ofrece.
     expect(agregar).toContain('opcionesDeVehiculo(');
     expect(agregar).toContain('serviciosParaActivar(');
     expect(agregar).toContain('testID="vehiculo-aviso-servicios"');

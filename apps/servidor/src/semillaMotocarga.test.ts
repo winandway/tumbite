@@ -9,8 +9,12 @@ import {
   CLAVE_SEMILLA_MOTOCARGA,
   TOPE_ESCRITURAS_SEMILLA_MOTOCARGA,
   planCiudadMotocarga,
+  CLAVE_RETIRO_MOTORRATON,
+  CLAVE_SEMILLA_MOTOCARRO,
+  retirarMotorraton,
   saludSemillaMotocarga,
   sembrarMotocarga,
+  sembrarMotocarro,
 } from './semillaMotocarga';
 
 /**
@@ -234,5 +238,58 @@ describe('C-MOTOCARGA: la semilla en la base', () => {
       valor: string;
     }>();
     expect(JSON.parse(String(v?.valor)).servicios).toEqual(['moto', 'carro', 'motocarga']);
+  });
+});
+
+/**
+ * C-MOTOCARRO (13 dic 2026, orden de Richard por Gerencia) — Venezuela. La misma semilla para el
+ * Motocarro (tres ruedas cerrada, con pasajeros): su tarifa de punto medio, sus precios fijos y su
+ * apertura en la ciudad, con su propia marca; y el retiro del motorratón (pasa a moto normal).
+ */
+describe('C-MOTOCARRO: la semilla del Motocarro y el retiro del motorratón', () => {
+  it('pone la tarifa del Motocarro entre Moto y Carro, sus precios fijos, y lo abre en la ciudad', async () => {
+    const e = await escenario();
+    const r = await sembrarMotocarro(e.m.DB);
+    expect(r?.ciudades.map((c) => c.zona)).toContain(CCS.id);
+    const moto = await e.tarifaDe('moto');
+    const carro = await e.tarifaDe('carro');
+    const mr = await e.tarifaDe('motocarro');
+    expect(mr).not.toBeNull();
+    expect(motocargaEntreMotoYCarro(montos(moto!), montos(mr!), montos(carro!))).toBe(true);
+    const precio = await e.m.DB.prepare(
+      "SELECT precio, creada_por FROM rutas_precio_zona WHERE servicio_id = 'motocarro' AND zona_id = ?",
+    )
+      .bind(CCS.id)
+      .all<{ precio: number; creada_por: string }>();
+    expect(precio.results).toEqual([{ precio: 300, creada_por: 'C-MOTOCARRO' }]);
+    // Lleva pasajeros: se abre porque tiene el piso de requisitos de pasajeros.
+    const abierta = await e.m.DB.prepare(
+      "SELECT estado FROM servicios_zona WHERE servicio_id = 'motocarro' AND zona_id = ?",
+    )
+      .bind(CCS.id)
+      .first<{ estado: string }>();
+    expect(abierta?.estado).toBe('disponible');
+    expect(await saludSemillaMotocarga(e.m.DB, CLAVE_SEMILLA_MOTOCARRO)).toBe('ok');
+    // La Motocarga sigue con su propia marca: una no tapa a la otra.
+    expect(await sembrarMotocarga(e.m.DB)).not.toBeNull();
+    expect(await sembrarMotocarro(e.m.DB)).toBeNull();
+  });
+
+  it('el motorratón pasa a moto normal una sola vez', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const rep = await m.cuenta('repartidor', 'Conductor Moto');
+    await m.DB.prepare(
+      `INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, carroceria)
+       VALUES ('v-mr', ?, 'moto', 'Empire', 'Arsen', 'Rojo', 'MR123', 'motorraton')`,
+    )
+      .bind(rep.id)
+      .run();
+    await m.DB.prepare('DELETE FROM config WHERE clave = ?').bind(CLAVE_RETIRO_MOTORRATON).run();
+    expect(await retirarMotorraton(m.DB)).toBe(1);
+    const v = await m.DB.prepare(
+      "SELECT tipo, carroceria FROM vehiculos WHERE id = 'v-mr'",
+    ).first();
+    expect(v).toEqual({ tipo: 'moto', carroceria: 'auto' });
+    expect(await retirarMotorraton(m.DB)).toBeNull();
   });
 });

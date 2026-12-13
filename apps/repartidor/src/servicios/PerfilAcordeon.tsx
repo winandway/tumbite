@@ -6,7 +6,7 @@ import {
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
   esMotocarga,
-  esMotorraton,
+  esMotocarro,
   etiquetaCarroceria,
   type Idioma,
 } from '@tumbite/compartido';
@@ -528,9 +528,9 @@ export function PerfilAcordeon({
     serviciosDelVehiculo(servicios, tipo, carroceria)
       .map((s) => (s.servicioId === 'envios' ? de(t.nombres, 'envios') : nombreDe(s.servicioId)))
       .join(', ');
-  // C-MOTORRATON y C-MOTOCARGA: las motos con su marca se nombran por su nombre («Mi motocarga»).
+  // C-MOTOCARGA y C-MOTOCARRO: las motos con su marca se nombran por su nombre («Mi motocarga»).
   const claveVehiculo = (v: Vehiculo) =>
-    esMotocarga(v) ? 'motocarga' : esMotorraton(v) ? 'motorraton' : v.tipo;
+    esMotocarga(v) ? 'motocarga' : esMotocarro(v) ? 'motocarro' : v.tipo;
   const porCorregir = vehiculos.reduce(
     (n, v) => n + papelesDe(v).filter((p) => p.estado === 'rechazado').length,
     0,
@@ -669,8 +669,8 @@ export function PerfilAcordeon({
                 const docs = papelesDe(v);
                 const abiertaTarjeta = tarjeta === v.id;
                 const aprobados = docs.filter((d) => d.estado === 'aprobado').length;
-                const imagen = esMotorraton(v)
-                  ? IMG.flotaMotorraton
+                const imagen = esMotocarro(v)
+                  ? IMG.flotaMotocarro
                   : esMotocarga(v)
                     ? IMG.flotaMotocarga
                     : v.tipo === 'moto' || v.tipo === 'scooter'
@@ -845,11 +845,13 @@ export function PerfilAcordeon({
                               <View style={{ flex: 1 }}>
                                 <BotonSubir
                                   texto={t.completarVehiculo}
-                                  // C-MOTOCARGA: la motocarga se completa en «Agrega tu vehículo»
-                                  // (el alta de Moto es de pasajeros).
+                                  // C-MOTOCARGA y C-MOTOCARRO: se completan en «Agrega tu
+                                  // vehículo» (el alta de Moto es de la moto de dos ruedas).
                                   alTocar={() =>
                                     setAbierto(
-                                      esMotocarga(v) ? 'agregar' : (v.tipo as 'moto' | 'carro'),
+                                      esMotocarga(v) || esMotocarro(v)
+                                        ? 'agregar'
+                                        : (v.tipo as 'moto' | 'carro'),
                                     )
                                   }
                                 />

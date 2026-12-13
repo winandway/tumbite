@@ -34,6 +34,8 @@ const MARCAS_PROHIBIDAS = [
   'marcar-casa',
   'empresas-panel',
   'carga-y-mudanzas',
+  // C-MOTOCARRO: la tarjeta del Motocarro tampoco viaja en la variante del iPhone.
+  'opcion-motocarro',
   'ir-divoox-plus',
   'ir-tarjetas-regalo',
   'ir-invitar-amigo',

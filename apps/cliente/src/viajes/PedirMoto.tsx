@@ -35,6 +35,8 @@ import {
   llaveBorrador,
   seMovio,
   nombreMotocarga,
+  nombreMotocarro,
+  paraQueMotocarro,
   paraQueMotocarga,
 } from '@tumbite/compartido';
 import { MapaEntrega } from '../MapaEntrega';
@@ -70,6 +72,8 @@ import { BotonGrande } from './BotonGrande';
 import { CargaYMudanzas } from './cargaOpcional';
 import { DIBUJO_CARGA, ElegirCarga } from './ElegirCarga';
 import dibujoMotocarga from '../../assets/inicio-nuevo/carga-motocarga.png';
+import dibujoMotocarro from '../../assets/inicio-nuevo/flota-motocarro.webp';
+import { OpcionMotocarro } from './motocarroOpcional';
 import { BuscarDestino } from './BuscarDestino';
 import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
@@ -109,7 +113,7 @@ export function PedirMoto({
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
   extras?: ReactNode;
   /** C-CARRO-PRUEBAS / C-ENVIOS: el mismo formulario pide Moto, Carro o un Envío. */
-  servicio?: 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga';
+  servicio?: 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga' | 'motocarro';
   /** C-CARGA: el vehículo que tocó en la fila «Carga y mudanzas» (si vino de ahí). */
   vehiculoInicial?: VehiculoCarga;
   deudaPendiente: { monto: number; moneda: string | null } | null;
@@ -235,10 +239,13 @@ export function PedirMoto({
   const categoria = (
     ['comfort', 'premium', 'xl'].includes(v.categoria) ? v.categoria : 'estandar'
   ) as CategoriaViaje;
+  const esMotocarro = servicio === 'motocarro';
   const textoPedirViaje =
     servicio === 'carro'
       ? (new Map(Object.entries(t.pedirCategoria)).get(categoria) ?? t.pedirCarro)
-      : t.pedirMoto;
+      : esMotocarro
+        ? textosPedirNuevo(idioma, servicio).solicitar('estandar')
+        : t.pedirMoto;
   // C-VIAJE-PARADAS: las paradas escritas (Moto y Carro; un envío va de un punto a otro).
   const paradas = useMemo(() => leerParadasEscritas(v.paradas), [v.paradas]);
   const ponerParadas = (nuevas: ParadaEscrita[]) => {
@@ -250,7 +257,7 @@ export function PedirMoto({
    * C-SIN-CONDUCTORES-CERCA: «Prueba con Moto» (o Carro) abre el otro servicio con la MISMA recogida,
    * destino, paradas y pago ya escritos (como «Cambiar algo» de Mis viajes).
    */
-  async function probarOtroServicio(otro: 'moto' | 'carro') {
+  async function probarOtroServicio(otro: 'moto' | 'carro' | 'motocarro') {
     const escrito = {
       recogida: v.recogida,
       recogidaLat: v.recogidaLat,
@@ -661,7 +668,9 @@ export function PedirMoto({
           ? (new Map(Object.entries(IMG_VIAJE.carros)).get(categoria) ??
             IMG_VIAJE.carros.estandar ??
             0)
-          : (IMG_VIAJE.moto ?? 0);
+          : esMotocarro
+            ? dibujoMotocarro
+            : (IMG_VIAJE.moto ?? 0);
   const sinDestino = !destinoFijado;
   const estadoBoton = estadoBotonPedir({
     sinDestino,
@@ -671,7 +680,16 @@ export function PedirMoto({
   // C-METODO-PAGO-PANTALLA: el botón final (en la pantalla de pago) dice lo de siempre; el de aquí,
   // con precio, lleva a «Método de pago».
   const textoSolicitar = persona
-    ? tpo.pedirPara(servicio === 'carro' ? (idioma === 'en' ? 'Car' : 'Carro') : 'Moto', quien)
+    ? tpo.pedirPara(
+        servicio === 'carro'
+          ? idioma === 'en'
+            ? 'Car'
+            : 'Carro'
+          : esMotocarro
+            ? nombreMotocarro(idioma === 'en' ? 'en' : 'es')
+            : 'Moto',
+        quien,
+      )
     : cuando
       ? t.reservar
       : esCarga
@@ -1166,12 +1184,16 @@ export function PedirMoto({
             titulo={
               servicio === 'carro'
                 ? (new Map(Object.entries(t.categorias)).get(categoria) ?? t.tituloCarro)
-                : t.titulo
+                : esMotocarro
+                  ? nombreMotocarro(idioma === 'en' ? 'en' : 'es')
+                  : t.titulo
             }
             detalle={
               servicio === 'carro'
                 ? (new Map(Object.entries(t.categoriasAyuda)).get(categoria) ?? '')
-                : tn.motoDetalle
+                : esMotocarro
+                  ? paraQueMotocarro(idioma === 'en' ? 'en' : 'es')
+                  : tn.motoDetalle
             }
             precio={cotizacion ? formatearMonto(cotizacion.total, cotizacion.moneda, idioma) : ''}
             elegida
@@ -1179,6 +1201,11 @@ export function PedirMoto({
             testID="tipo-viaje"
           />
         )}
+
+        {/* C-MOTOCARRO: al pedir Moto o Carro, el Motocarro es su propia opción (con la misma ruta). */}
+        {(servicio === 'moto' || servicio === 'carro') && ver('paquete') && OpcionMotocarro ? (
+          <OpcionMotocarro punto={recogida} alAbrir={() => void probarOtroServicio('motocarro')} />
+        ) : null}
 
         {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
         {!esEnvio && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
@@ -1725,7 +1752,7 @@ function TarjetaTipo({
 /** C-INICIO-NUEVO: textos del borrador aprobado para Moto, Carro y Envíos. */
 function textosPedirNuevo(
   idioma: Idioma,
-  servicio: 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga',
+  servicio: 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga' | 'motocarro',
 ) {
   const en = idioma === 'en';
   const heroes = new Map(
@@ -1745,6 +1772,9 @@ function textosPedirNuevo(
       motocarga: en
         ? ['Cargo trike', 'For what won’t fit on a motorbike']
         : ['Motocarga', 'Para lo que no cabe en una moto'],
+      motocarro: en
+        ? ['Covered trike', 'Ride under a roof, room for several']
+        : ['Motocarro', 'Viaja bajo techo, caben varios'],
     }),
   );
   const heroe = heroes.get(servicio) ?? [];
@@ -1789,9 +1819,13 @@ function textosPedirNuevo(
           : en
             ? 'Request car'
             : 'Solicitar carro'
-        : en
-          ? 'Request moto'
-          : 'Solicitar moto',
+        : servicio === 'motocarro'
+          ? en
+            ? 'Request covered trike'
+            : 'Solicitar motocarro'
+          : en
+            ? 'Request moto'
+            : 'Solicitar moto',
   };
 }
 

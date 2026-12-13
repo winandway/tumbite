@@ -8,12 +8,20 @@ import { CARROCERIAS, CARROCERIAS_CARGA, type Carroceria, esCarroceria } from '.
  *
  * - Motos: `tipo` moto o scooter.
  * - Motocargas (C-MOTOCARGA, 13 dic 2026): moto con la marca `carroceria = 'motocarga'`.
+ * - Motocarros (C-MOTOCARRO, 13 dic 2026): moto con la marca `carroceria = 'motocarro'`.
  * - Autos: carro con carrocería «auto» (o sin carrocería, los de antes).
  * - Camionetas: camioneta de pasajeros, van y las dos pick-up (en la calle, todas son «camioneta»).
  * - Camiones: las carrocerías de camión.
  * - Otros: bicicleta y a pie. Solo se muestra si hay alguno.
  */
-export const TIPOS_FLOTA = ['moto', 'motocarga', 'auto', 'camioneta', 'camion'] as const;
+export const TIPOS_FLOTA = [
+  'moto',
+  'motocarga',
+  'motocarro',
+  'auto',
+  'camioneta',
+  'camion',
+] as const;
 export type TipoFlota = (typeof TIPOS_FLOTA)[number];
 export const TIPOS_FLOTA_TODOS = [...TIPOS_FLOTA, 'otro'] as const;
 export type GrupoFlota = (typeof TIPOS_FLOTA_TODOS)[number];
@@ -35,6 +43,7 @@ export function grupoDeCarroceria(c: string | null | undefined): GrupoCuatroRued
 /** El grupo de un vehículo por su tipo y su carrocería. */
 export function grupoFlota(tipo: string, carroceria?: string | null): GrupoFlota {
   if (tipo === 'moto' && carroceria === 'motocarga') return 'motocarga';
+  if (tipo === 'moto' && carroceria === 'motocarro') return 'motocarro';
   if (tipo === 'moto' || tipo === 'scooter') return 'moto';
   if (tipo === 'carro') return grupoDeCarroceria(carroceria);
   return 'otro';
@@ -52,6 +61,7 @@ export const camionesSonDeCarga = () =>
 const NOMBRES: Record<GrupoFlota, { es: string; en: string }> = {
   moto: { es: 'Motos', en: 'Motorcycles' },
   motocarga: { es: 'Motocargas', en: 'Cargo trikes' },
+  motocarro: { es: 'Motocarros', en: 'Covered trikes' },
   auto: { es: 'Autos', en: 'Cars' },
   camioneta: { es: 'Camionetas', en: 'SUVs and pickups' },
   camion: { es: 'Camiones', en: 'Trucks' },

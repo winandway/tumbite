@@ -8,6 +8,8 @@ import flex from '../../assets/servicios/flex.webp';
 import carga from '../../assets/carga/carga-mudanza.png';
 // C-MOTOCARGA: la motocarga del cliente (copia byte a byte de inicio-nuevo/carga-motocarga.png).
 import motocarga from '../../assets/carga/carga-motocarga.png';
+// C-MOTOCARRO: el motocarro (el mismo dibujo del cliente, inicio-nuevo/flota-motocarro.webp).
+import motocarro from '../../assets/driver/flota-motocarro.webp';
 
 /**
  * C-ICONOS-SERVICIO (Richard, 18 nov 2026; todos los países): cada servicio de Driver lleva el MISMO
@@ -22,6 +24,7 @@ export const DIBUJOS_SERVICIO: ReadonlyMap<string, number> = new Map([
   ['flex', flex],
   ['carga', carga],
   ['motocarga', motocarga],
+  ['motocarro', motocarro],
 ]);
 
 export function IconoServicio({ id, tamano = 36 }: { id: string; tamano?: number }) {

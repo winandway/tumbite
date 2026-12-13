@@ -187,7 +187,14 @@ export type FilaListaViaje = ReturnType<typeof aFilaViaje>;
 
 /** Los `servicio_id` de los viajes a mirar según la pestaña. */
 function serviciosIdDe(s: ServicioMonitoreo | undefined): string[] {
-  if (s === 'auto' || s === 'moto' || s === 'envios' || s === 'carga' || s === 'motocarga') {
+  if (
+    s === 'auto' ||
+    s === 'moto' ||
+    s === 'envios' ||
+    s === 'carga' ||
+    s === 'motocarga' ||
+    s === 'motocarro'
+  ) {
     const id = servicioIdDeOperacion(s);
     return id ? [id] : [];
   }
@@ -585,10 +592,9 @@ export async function contadoresMonitoreo(
   const limitado = porEstado.some((filas) => filas.length > TOPE_CONTADOR);
   const pedidos = porEstado.flatMap((filas) => filas.slice(0, TOPE_CONTADOR));
   const cuentas = new Map<string, Contador>(
-    ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios', 'carga', 'motocarga'].map((k) => [
-      k,
-      { vivos: 0, problemas: 0 },
-    ]),
+    ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios', 'carga', 'motocarga', 'motocarro'].map(
+      (k) => [k, { vivos: 0, problemas: 0 }],
+    ),
   );
   const sumar = (servicio: string, rojo: boolean) => {
     for (const k of ['todos', servicio]) {

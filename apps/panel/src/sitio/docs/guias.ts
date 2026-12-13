@@ -5,8 +5,8 @@ import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
 import { AGUA_PUBLICADA, GUIAS_AGUA } from './agua';
 import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
-import { GUIA_MOTORRATON, MOTORRATON_PUBLICADA } from './motorraton';
 import { GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
+import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
 import { GUIA_CARGA } from './carga';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
@@ -13339,10 +13339,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const anuncioFlota = ANUNCIO_FLOTA_PUBLICADA
     ? [idioma === 'es' ? GUIA_ANUNCIO_FLOTA.es : GUIA_ANUNCIO_FLOTA.en]
     : [];
-  // C-MOTORRATON: registrar la moto pequeña tipo scooter (Venezuela), con capturas reales.
-  const motorraton = MOTORRATON_PUBLICADA
-    ? [idioma === 'es' ? GUIA_MOTORRATON.es : GUIA_MOTORRATON.en]
-    : [];
+  // C-MOTOCARRO: pedir un Motocarro y registrar el motocarro (Venezuela), con capturas reales.
+  const mcr = idioma === 'es' ? GUIAS_MOTOCARRO.es : GUIAS_MOTOCARRO.en;
+  const motocarroCliente = MOTOCARRO_PUBLICADA ? [mcr.cliente] : [];
+  const motocarroConductor = MOTOCARRO_PUBLICADA ? [mcr.conductor] : [];
   // C-MOTOCARGA: pedir una Motocarga y registrar la motocarga (Venezuela), con capturas reales.
   const mc = idioma === 'es' ? GUIAS_MOTOCARGA.es : GUIAS_MOTOCARGA.en;
   const motocargaCliente = MOTOCARGA_PUBLICADA ? [mc.cliente] : [];
@@ -13366,6 +13366,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...camionetaPasajero,
           ...aguaCliente,
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
+          ...motocarroCliente,
           ...motocargaCliente,
           ...destinoPasajero,
           ...recogidaPasajero,
@@ -13399,7 +13400,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...camionetaConductor,
           ...aguaDriver,
           ...anuncioFlota,
-          ...motorraton,
+          ...motocarroConductor,
           ...motocargaConductor,
           ...destinoConductor,
           ...recogidaConductor,

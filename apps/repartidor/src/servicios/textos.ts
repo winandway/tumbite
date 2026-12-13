@@ -34,6 +34,7 @@ const es = {
     carro: 'Esperando viajes',
     carga: 'Esperando cargas',
     motocarga: 'Esperando cargas',
+    motocarro: 'Esperando viajes',
   } as Record<string, string>,
   desconectado: 'Desconectado',
   enPausa: 'En pausa',
@@ -55,6 +56,11 @@ const es = {
   necesitaMotocargaAyuda:
     'Motocarga se hace con una moto de tres ruedas con cajón de carga. Agrégala con sus fotos y papeles: el equipo la revisa.',
   agregaMotocarga: 'Agrega tu motocarga',
+  // C-MOTOCARRO: Motocarro sin un motocarro registrado.
+  necesitaMotocarro: 'Necesitas un motocarro',
+  necesitaMotocarroAyuda:
+    'Motocarro se hace con una moto de tres ruedas cerrada, con techo. Agrégalo con sus fotos y papeles: el equipo lo revisa.',
+  agregaMotocarro: 'Agrega tu motocarro',
   usarMiVehiculo: (v: string) => `Usar mi ${v}`,
   cambiarVehiculoAyuda: (v: string, actual: string) =>
     `Este servicio se hace con tu ${v}. Ahora estás usando ${actual}. Al cambiar, los servicios que necesitan el otro vehículo se apagan hasta que vuelvas a él.`,
@@ -82,6 +88,8 @@ const es = {
     carga: 'Carga y mudanzas',
     // C-MOTOCARGA (13 dic 2026): la moto de tres ruedas con cajón de carga.
     motocarga: 'Motocarga',
+    // C-MOTOCARRO (13 dic 2026): la de tres ruedas cerrada, con techo (pasajeros y carga).
+    motocarro: 'Motocarro',
   } as Record<string, string>,
   enVehiculo: {
     moto: 'en moto',
@@ -168,8 +176,8 @@ const es = {
   miCarro: 'Mi carro',
   vehiculoDe: {
     moto: 'Mi moto',
-    // C-MOTORRATON: la moto pequeña tipo scooter (es una moto con su marca).
-    motorraton: 'Mi motorratón',
+    // C-MOTOCARRO: la de tres ruedas cerrada, con techo.
+    motocarro: 'Mi motocarro',
     // C-MOTOCARGA: la moto de tres ruedas con cajón de carga.
     motocarga: 'Mi motocarga',
     carro: 'Mi carro',
@@ -233,6 +241,7 @@ const en: typeof es = {
     carro: 'Waiting for rides',
     carga: 'Waiting for cargo jobs',
     motocarga: 'Waiting for cargo jobs',
+    motocarro: 'Waiting for rides',
   },
   desconectado: 'Offline',
   enPausa: 'Paused',
@@ -252,6 +261,10 @@ const en: typeof es = {
   necesitaMotocargaAyuda:
     'Cargo trike jobs are done with a three-wheel motorcycle with a cargo box. Add it with its photos and documents: our team reviews it.',
   agregaMotocarga: 'Add your cargo trike',
+  necesitaMotocarro: 'You need a covered trike',
+  necesitaMotocarroAyuda:
+    'Covered trike rides are done with an enclosed three-wheel motorcycle with a roof. Add it with its photos and documents: our team reviews it.',
+  agregaMotocarro: 'Add your covered trike',
   usarMiVehiculo: (v: string) => `Use my ${v}`,
   cambiarVehiculoAyuda: (v: string, actual: string) =>
     `This service is done with your ${v}. You’re using ${actual} now. When you switch, services that need the other vehicle turn off until you switch back.`,
@@ -276,6 +289,7 @@ const en: typeof es = {
     carro: 'Car rides',
     carga: 'Cargo & moving',
     motocarga: 'Cargo trike',
+    motocarro: 'Covered trike',
   },
   enVehiculo: {
     // C-TEXTO-ENTERO: «Deliveries by motorcycle» no cabía en la tarjeta a 360 de ancho.
@@ -360,7 +374,7 @@ const en: typeof es = {
   miCarro: 'My car',
   vehiculoDe: {
     moto: 'My motorcycle',
-    motorraton: 'My scooter / small motorcycle',
+    motocarro: 'My covered trike',
     motocarga: 'My cargo trike',
     carro: 'My car',
     scooter: 'My scooter',

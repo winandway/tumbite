@@ -135,8 +135,8 @@ conductorPapeles.get('/conductor/papeles', async (c) => {
         servicio: 'moto',
       }),
       placaNacional: perfil.placaNacional,
-      // C-MOTORRATON: si su país ofrece «Motorratón» al registrar el vehículo.
-      motorraton: perfil.motorraton === true,
+      // C-MOTOCARRO: si su país ofrece «Motocarro» al registrar el vehículo.
+      motocarro: perfil.motocarro === true,
       // C-MOTOCARGA: si su país ofrece «Motocarga» al registrar el vehículo.
       motocarga: perfil.motocarga === true,
       documentos: perfil.documentosConductor,
@@ -791,8 +791,10 @@ conductorPapeles.get('/admin/conductores/:id/pasajeros', async (c) => {
             s.servicioId === 'carro' ||
             // Carga solo sale en la ficha de quien tiene pick-up, van o camión.
             (s.servicioId === 'carga' && con.has('carga')) ||
-            // C-MOTOCARGA: Motocarga solo en la ficha de quien tiene una motocarga.
-            (s.servicioId === 'motocarga' && con.has('motocarga')),
+            // C-MOTOCARGA: Motocarga solo en la ficha de quien tiene una motocarga (o un motocarro).
+            (s.servicioId === 'motocarga' && con.has('motocarga')) ||
+            // C-MOTOCARRO: Motocarro solo en la ficha de quien tiene un motocarro.
+            (s.servicioId === 'motocarro' && con.has('motocarro')),
         )
         .map((s) => ({
           ...s,

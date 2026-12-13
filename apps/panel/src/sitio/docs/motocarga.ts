@@ -10,7 +10,7 @@ import type { Captura, Guia } from './guias';
  * Las capturas REALES las toma `scripts/recorrido/capturas-motocarga.mjs` contra el servidor local del
  * recorrido: en español, cuentas de Venezuela (donde existe la Motocarga); en inglés, cuentas de Novi,
  * Michigan, con las pantallas de Estados Unidos, que son las que ve quien lee en inglés
- * (C-CAPTURAS-POR-IDIOMA; la guía en inglés dice dónde existe la opción, como la del motorratón).
+ * (C-CAPTURAS-POR-IDIOMA; la guía en inglés dice dónde existe la opción, como la del Motocarro).
  * Ninguna guía sin capturas: entran en Docs SOLO cuando `MOTOCARGA_PUBLICADA` es true;
  * `motocarga.test.ts` se pone en rojo si las capturas existen y las guías siguen sin publicar, o al revés.
  */

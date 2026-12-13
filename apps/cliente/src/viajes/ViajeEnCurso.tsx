@@ -17,6 +17,7 @@ import {
   esServicioDeEnvio,
   textoVehiculoCarga,
   nombreMotocarga,
+  nombreMotocarro,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -510,9 +511,11 @@ export function ViajeEnCurso({
           }`
         : viaje.servicio === 'motocarga'
           ? nombreMotocarga(idioma)
-          : viaje.servicio === 'envios'
-            ? t.vehiculoEnvio
-            : t.moto;
+          : viaje.servicio === 'motocarro'
+            ? nombreMotocarro(idioma)
+            : viaje.servicio === 'envios'
+              ? t.vehiculoEnvio
+              : t.moto;
   const llegada = viaje.conductor?.llegadaMin;
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
@@ -860,7 +863,7 @@ export function ViajeEnCurso({
             debajoDelNombre={
               <View style={{ alignItems: 'center', marginTop: 2 }}>
                 {lineaLlegada(true)}
-                {viaje.servicio === 'carro' && moto?.plazas ? (
+                {(viaje.servicio === 'carro' || viaje.servicio === 'motocarro') && moto?.plazas ? (
                   <Text style={{ color: '#FFFFFF', opacity: 0.78, fontSize: 13 }}>
                     {nombreVehiculo} · {t.plazas(moto.plazas)}
                   </Text>
@@ -888,7 +891,9 @@ export function ViajeEnCurso({
             <Text style={{ color: '#666B73' }}>
               {nombreVehiculo}:{' '}
               {[moto?.marca, moto?.modelo, moto?.color].filter(Boolean).join(' · ')}
-              {viaje.servicio === 'carro' && moto?.plazas ? ` · ${t.plazas(moto.plazas)}` : ''}
+              {(viaje.servicio === 'carro' || viaje.servicio === 'motocarro') && moto?.plazas
+                ? ` · ${t.plazas(moto.plazas)}`
+                : ''}
             </Text>
             {moto?.placa ? (
               <Text style={{ fontWeight: '700', color: C.secundario, letterSpacing: 1 }}>

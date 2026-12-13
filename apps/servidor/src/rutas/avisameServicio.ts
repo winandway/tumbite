@@ -31,6 +31,8 @@ export const SERVICIOS_AVISAME = [
   'carga_mudanza',
   // C-MOTOCARGA (13 dic 2026)
   'motocarga',
+  // C-MOTOCARRO (13 dic 2026)
+  'motocarro',
 ] as const;
 
 const coord = (min: number, max: number) => z.number().finite().min(min).max(max).optional();

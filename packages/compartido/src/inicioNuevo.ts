@@ -74,7 +74,8 @@ export function accionDeServicio(id: string, catalogo: ServicioCatalogo[] | null
 export type RutaApp = { pathname: string; params?: Record<string, string> };
 export function rutaDeServicio(id: string): RutaApp | null {
   if (id === 'comida') return { pathname: '/restaurants' };
-  if (id === 'moto' || id === 'carro' || id === 'envios')
+  // C-MOTOCARRO: el Motocarro abre su pedido (desde «Más»).
+  if (id === 'moto' || id === 'carro' || id === 'envios' || id === 'motocarro')
     return { pathname: '/ride', params: { servicio: id } };
   if (id === 'mercado' || id === 'farmacia' || id === 'licores' || id === 'agua')
     return { pathname: '/stores', params: { servicio: id } };

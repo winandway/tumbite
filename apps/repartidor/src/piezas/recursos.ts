@@ -16,8 +16,8 @@ import iconoMensaje from '../../assets/driver/icono-mensaje.png';
 // C-SERVICIOS-CONECTADOS: la flota de la marca (los mismos dibujos de la web) para «Mi vehículo».
 import flotaMoto from '../../assets/driver/flota-moto.webp';
 import flotaCarro from '../../assets/driver/flota-carro.webp';
-// C-MOTORRATON: la moto pequeña tipo scooter (scripts/marca/generar-motorraton.mjs).
-import flotaMotorraton from '../../assets/driver/flota-motorraton.webp';
+// C-MOTOCARRO: la de tres ruedas cerrada, con techo (scripts/marca/generar-motocarro.mjs).
+import flotaMotocarro from '../../assets/driver/flota-motocarro.webp';
 // C-MOTOCARGA: la moto de tres ruedas con cajón de carga (scripts/marca/generar-motocarga.mjs).
 import flotaMotocarga from '../../assets/driver/flota-motocarga.webp';
 
@@ -37,6 +37,6 @@ export const IMG = {
   iconoMensaje,
   flotaMoto,
   flotaCarro,
-  flotaMotorraton,
+  flotaMotocarro,
   flotaMotocarga,
 } as const;

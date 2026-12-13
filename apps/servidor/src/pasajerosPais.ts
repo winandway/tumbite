@@ -28,6 +28,9 @@ export const PAISES_PASAJEROS_ABRIBLES: ReadonlyMap<string, ReadonlySet<string>>
   // la MISMA compuerta. Solo Venezuela (su perfil la ofrece); la semilla de Motocarga la agrega a la
   // apertura de Venezuela al publicar (semillaMotocarga.ts).
   ['motocarga', new Set(['VE'])],
+  // C-MOTOCARRO (13 dic 2026): Motocarro (tres ruedas cerrada, con techo) por la MISMA compuerta. Solo
+  // Venezuela; la semilla de Motocarro lo agrega a la apertura de Venezuela al publicar.
+  ['motocarro', new Set(['VE'])],
 ]);
 
 /**

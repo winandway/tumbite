@@ -5,12 +5,13 @@
  * una moto de 2 ruedas… van a ser más caras que las motos normales y un poco más económicas que los
  * autos».
  *
- * - El VEHÍCULO se guarda como el motorratón: `vehiculos.tipo = 'moto'` con la marca
+ * - El VEHÍCULO se guarda como una moto con su marca: `vehiculos.tipo = 'moto'` con la marca
  *   `vehiculos.carroceria = 'motocarga'` (columna de texto que ya existe; el CHECK de `tipo` no se
  *   toca). Pide los papeles de una moto.
  * - El SERVICIO es propio: `motocarga`, un envío (tipo de operación `envio_paquete`) con su tarifa por
  *   ciudad, intermedia entre la de Moto y la de Carro (`tarifaMotocargaPuntoMedio`). Un pedido de
- *   Motocarga solo le llega a una motocarga, y una motocarga no recibe viajes de pasajeros de Moto.
+ *   Motocarga le llega a una motocarga o a un motocarro (C-MOTOCARRO), y ninguna de las dos recibe
+ *   viajes de pasajeros de Moto.
  */
 import { perfilPasajeros } from './perfilPasajeros';
 
@@ -132,16 +133,19 @@ export function motocargaEntreMotoYCarro(
 }
 
 /**
- * Reparto (C-MOTOCARGA): el servicio Motocarga solo con una motocarga, y una motocarga no lleva
- * pasajeros de Moto (su cajón es de carga). Los demás servicios no cambian. La misma regla, en SQL, va
- * en `candidatosParaOperacion` (operaciones.ts).
+ * Reparto (C-MOTOCARGA y C-MOTOCARRO): el servicio Motocarga va a una motocarga o a un motocarro (los
+ * dos llevan carga bajo su cajón o su cabina); el servicio Motocarro, solo a un motocarro; y ninguna de
+ * las dos de tres ruedas lleva pasajeros de Moto (su tarifa es otra). Los demás servicios no cambian.
+ * La misma regla, en SQL, va en `candidatosParaOperacion` (operaciones.ts).
  */
 export function motocargaPermite(
   servicioId: string,
   v: { tipo?: string | null; carroceria?: string | null } | null | undefined,
 ): boolean {
-  const es = Boolean(v && esMotocarga(v));
-  if (servicioId === SERVICIO_MOTOCARGA) return es;
-  if (servicioId === 'moto') return !es;
+  const carga = Boolean(v && esMotocarga(v));
+  const carro = Boolean(v && v.tipo === 'moto' && v.carroceria === 'motocarro');
+  if (servicioId === SERVICIO_MOTOCARGA) return carga || carro;
+  if (servicioId === 'motocarro') return carro;
+  if (servicioId === 'moto') return !carga && !carro;
   return true;
 }
