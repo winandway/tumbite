@@ -174,8 +174,9 @@ import { kycAprobado } from './kyc';
 import { fotoVehiculoDe, graciaDe } from '../plazoPapeles';
 import { correrRezagados } from '../rezagados';
 import { rellenarDatosDocumento } from '../edadYDocumento';
+import { compararCarasPendientes } from '../caraPendiente';
 import { releerAtrasadas } from '../relecturaAtrasadas';
-import { releerCedula, revisarPendientesConIa } from './verificacionConductor';
+import { ponerAlDiaIdentidad, releerCedula, revisarPendientesConIa } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
@@ -4283,6 +4284,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     fondo: true,
     escriturasEsperadas: 40,
     correr: (env, db) => releerAtrasadas(env, db, revisarPendientesConIa),
+  },
+  // C-CARA-PENDIENTE: la comparación de la cara que quedó sin hacer (sin permiso en su momento, tope
+  // del día o fallo del lector) se rehace sola, un conductor por vuelta, y la aprobación automática
+  // mira a esa persona. Sin nadie pendiente: una lectura y cero escrituras.
+  {
+    nombre: 'cara_pendiente',
+    critica: false,
+    // C-RELOJ-FONDO: una llamada a la IA con dos fotos (varios segundos); va al final de la vuelta.
+    fondo: true,
+    escriturasEsperadas: 40,
+    correr: (env, db) => compararCarasPendientes(env, db, ponerAlDiaIdentidad),
   },
   // C-CARRO-DINAMICA: el multiplicador de cada ciudad con tarifa dinámica encendida. Escribe como
   // mucho una fila por ciudad y solo cuando cambia (o cada 5 minutos mientras dura un recargo).

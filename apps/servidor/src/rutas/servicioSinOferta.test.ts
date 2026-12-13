@@ -104,3 +104,66 @@ describe('C-SERVICIO-SIN-OFERTA', () => {
     expect(f.datos.recibeViajes).toBe(false);
   });
 });
+
+/**
+ * C-CIUDAD-SIN-OFERTA (13 dic 2026, fallo real: Guacara, Caja Seca y otras ciudades donde solo está
+ * abierta Comida y no hay comercios) — todos los países. Un conductor con todo aprobado y DESCONECTADO
+ * salía en la ficha del equipo «le falta aprobar un requisito de su servicio · el equipo». No hay nada
+ * que aprobar: lo que lo frena es que su ciudad todavía no tiene oferta.
+ */
+describe('C-CIUDAD-SIN-OFERTA', () => {
+  async function soloComidaSinComercios() {
+    const e = await escenario();
+    // Su ciudad solo tiene Comida abierta (como nace una ciudad nueva) y ningún comercio.
+    await e.m.DB.prepare(
+      "UPDATE servicios_zona SET estado = 'proximamente' WHERE zona_id = 'US-FL-MIAMI' AND servicio_id != 'comida'",
+    ).run();
+    await e.m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
+      .bind(e.cond.id)
+      .run();
+    await e.m.DB.prepare('DELETE FROM habilitaciones WHERE conductor_id = ?').bind(e.cond.id).run();
+    await e.m.DB.prepare(
+      "INSERT INTO habilitaciones (conductor_id, servicio_id, estado, motivo) VALUES (?, 'comida', 'aprobada', '')",
+    )
+      .bind(e.cond.id)
+      .run();
+    for (const [veh, req] of [
+      ['', 'licencia_moto'],
+      [e.cond.vehiculo, 'seguro_vehiculo'],
+    ])
+      await e.m.DB.prepare(
+        "INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente) VALUES (?, ?, ?, 'aprobado', 'sistema')",
+      )
+        .bind(e.cond.id, veh, req)
+        .run();
+    return e;
+  }
+
+  it('desconectado y con todo aprobado: se nombra su ciudad, nunca «un requisito del equipo»', async () => {
+    const e = await soloComidaSinComercios();
+    const f = await e.yo('GET', '/datos/conductor/que-te-falta');
+    expect(f.datos.recibeViajes).toBe(false);
+    expect(f.datos.faltas.map((x: { clave: string }) => x.clave)).toContain('sin_restaurantes');
+    const { barraActivacion } = await import('../activacion');
+    const pasos = (await barraActivacion(e.m.DB, e.cond.id)).pasos.filter(
+      (p) => p.estado !== 'hecho',
+    );
+    expect(pasos.map((p) => p.clave)).not.toContain('requisitos');
+    expect(pasos.find((p) => p.clave === 'zona')).toMatchObject({
+      estado: 'pendiente',
+      quien: 'equipo',
+    });
+  });
+
+  it('al abrir el primer comercio de su ciudad deja de frenarlo, sin que nadie toque su cuenta', async () => {
+    const e = await soloComidaSinComercios();
+    await e.abrirRestaurante();
+    const f = await e.yo('GET', '/datos/conductor/que-te-falta');
+    expect(f.datos.faltas.map((x: { clave: string }) => x.clave)).not.toContain('sin_restaurantes');
+    const { barraActivacion } = await import('../activacion');
+    const b = await barraActivacion(e.m.DB, e.cond.id);
+    const frenan = b.pasos.filter((p) => p.estado !== 'hecho' && !p.opcional).map((p) => p.clave);
+    expect(frenan).not.toContain('zona');
+    expect(frenan).not.toContain('requisitos');
+  });
+});

@@ -260,6 +260,25 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/publicarSeRecupera.test.ts` (describe C-PUBLICAR-SHA-COMPLETO, en ROJO con el flujo de antes). En vivo: `gh api repos/winandway/tumbite/compare/d8b6faf...main` da 404 y con el sha completo da «ahead».
 - **Qué NO tocar:** no volver a comparar con el sha corto de `/datos/version`; no dejar que un error de `gh api` se mezcle con el estado.
 
+## C-CARA-PENDIENTE · la comparación de la cara que quedó sin hacer se rehace sola (13 dic 2026, fallo real, reclamo de Richard: «su cédula está correcta, sube todos los documentos y el sistema automático no lo hace») — todos los países · servidor
+
+- **Qué se rompió.** Entre el 12 y el 13 de diciembre, 75 conductores enviaron su identidad mientras la lectura todavía esperaba la casilla del aviso. La comparación de su cara con la del documento quedó guardada «sin hacer» (`verificacion_caras.resultado = 'sin_ia'`). La relectura de atrasadas (C-LECTURA-SIN-CASILLA) leyó después sus fotos y la cédula quedó en verde, pero las 75 identidades las aprobó una persona a mano.
+- **Causa real.** La comparación de la cara solo se hacía UNA vez, al enviar la identidad. Nada la rehacía: ni la relectura, ni el «sí» del aviso, ni el reloj. Y la aprobación automática (C-KYC-AUTO) no aprueba sin esa comparación. Además, releer las fotos de alguien no despertaba a la aprobación automática para esa persona.
+- **Qué se hizo.**
+  1. `ponerAlDiaIdentidad` (`apps/servidor/src/rutas/verificacionConductor.ts`): si la identidad sigue por decidir y la comparación falta o está «sin hacer», la hace; después corre la aprobación automática para esa persona. La llama `revisarPendientesConIa` cada vez que lee alguna foto (la relectura de atrasadas y el «sí» del aviso).
+  2. Tarea de fondo del reloj `cara_pendiente` (`apps/servidor/src/caraPendiente.ts`): un conductor por vuelta; a la misma persona, como mucho una vez por hora (`comparado_en`); nunca a quien eligió revisión solo por una persona ni al de iPhone sin su «sí». Cubre también el fallo del lector y el tope del día. Sin nadie pendiente: una lectura y cero escrituras.
+- **Gasto.** Una llamada por comparación, por el mismo tope diario de siempre (`verificacion_ia_gasto`). Ningún modelo nuevo.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/caraPendiente.test.ts`. Vista en ROJO el 13 dic: sin rehacer la comparación «sin hacer» y sin llamarla al releer, fallan seis pruebas.
+- **Qué NO tocar.** No quitar la espera de una hora entre intentos (insistiría en cada vuelta con el lector caído). No sacar la tarea del fondo del reloj (C-RELOJ-FONDO: llama a la IA). No hacer que el robot llame a la IA: la comparación va ANTES y el robot sigue decidiendo con lo guardado.
+
+## C-CIUDAD-SIN-OFERTA · la ficha no inventa «un requisito del equipo» cuando lo que falta es abrir su ciudad (13 dic 2026, fallo real: Guacara) — todos los países · servidor
+
+- **Qué se rompió.** Un conductor de una ciudad donde solo está abierta Comida y no hay ningún comercio (así nace una ciudad nueva), con todo aprobado y desconectado, salía «Le falta 1 paso · aprobar un requisito de su servicio · el equipo». No había nada que aprobar. En producción: 11 conductores (Guacara, Caja Seca, Barquisimeto, Caracas).
+- **Causa real.** `queTeFalta` preguntaba por la vista del reparto, que exige estar conectado. Al desconectado no se le nombraba ninguna falta y la barra ponía su último recurso, «requisitos».
+- **Qué se hizo.** `apps/servidor/src/queTeFalta.ts`: al que no es elegible se le pregunta qué recibiría con solo conectarse (`veredictoTrabajo`, la regla única). Si es solo Comida y su ciudad no tiene comercios, la falta es `sin_restaurantes` (paso «zona»: «abrir el servicio en su ciudad»).
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/servicioSinOferta.test.ts`. Vista en ROJO el 13 dic: sin la pregunta, las faltas eran solo `desconectado`, igual que en producción.
+- **Qué NO tocar.** No volver a calcular esto con la vista `conductores_elegibles` a secas (lleva «conectado»).
+
 ## C-KYC-AUTO (11 dic 2026) · la verificación automática de conductores: aprueba solo lo claro, pide sola la foto mala, avisa vencimientos y recuerda a quien no envió nada (orden de Richard por Gerencia: «Sí, constrúyela») — todos los países; arranca encendida en Venezuela · servidor y panel
 
 > No confundir con «C-KYC-AUTO (29 oct 2026)», más abajo: aquel es el motor viejo de comprobaciones. Este amplía C-ROBOT-IDENTIDAD.
