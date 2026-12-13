@@ -6,7 +6,7 @@ import { haceCuanto } from './armazon/Campana';
 /**
  * C-HISTORIAL-DESCONEXIONES (9 dic 2026, emergencia de Guayana) — todos los países. Quién se
  * desconectó en las últimas 72 horas, por qué, desde dónde (servidor, app, el conductor o el equipo)
- * y con qué versión de la app, más los avisos «¿Sigues conectado?» que se le dieron antes. La ven el
+ * y con qué versión de la app, más los avisos «Abre Divoox Driver» que se le dieron antes. La ven el
  * superadmin (en «Cuentas trabadas») y el Gerente de Zona (en «Mi equipo», solo su ciudad). Solo lee.
  */
 export type EventoConexion = {
@@ -26,10 +26,10 @@ const T = {
   es: {
     titulo: (n: number) => `Desconexiones de las últimas 72 horas (${n})`,
     detalle:
-      'Cada desconexión con su motivo, quién la hizo y la versión de la app. Antes de desconectar por falta de señal, el conductor recibe el aviso «¿Sigues conectado?».',
+      'Cada desconexión con su motivo, quién la hizo y la versión de la app. Antes de desconectar por falta de señal, el conductor recibe el aviso «Abre Divoox Driver».',
     vacio: 'Nadie se desconectó en las últimas 72 horas.',
     error: 'No pudimos leer el historial. Vuelve a intentar en un momento.',
-    aviso: 'Aviso «¿Sigues conectado?»',
+    aviso: 'Aviso «Abre Divoox Driver»',
     desconectado: 'Desconectado',
     sinNombre: 'Conductor',
     app: 'App',
@@ -54,10 +54,10 @@ const T = {
   en: {
     titulo: (n: number) => `Disconnections in the last 72 hours (${n})`,
     detalle:
-      'Each disconnection with its reason, who did it and the app version. Before going offline for lack of signal, the driver gets a “Still online?” message.',
+      'Each disconnection with its reason, who did it and the app version. Before going offline for lack of signal, the driver gets an “Open Divoox Driver” message.',
     vacio: 'Nobody went offline in the last 72 hours.',
     error: 'We couldn’t load the history. Try again in a moment.',
-    aviso: '“Still online?” message',
+    aviso: '“Open Divoox Driver” message',
     desconectado: 'Went offline',
     sinNombre: 'Driver',
     app: 'App',

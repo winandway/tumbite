@@ -1,10 +1,11 @@
-import { Alert, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { URL_SERVIDOR, leerTokenGuardado } from '@tumbite/movil';
 import {
   colaPuntos,
+  debeRearmarServicio,
   esViajeNoEsTuyo,
   cuerpoUbicacion,
   esperaSondeo,
@@ -57,6 +58,13 @@ const guardarCola = () =>
 
 /** El viaje que este conductor lleva ahora (lo fija el inicio); viaja con su ubicación. */
 let viajeRastreado: string | null = null;
+
+/**
+ * C-SERVICIO-SE-REARMA: si ESTE proceso armó el servicio (con la app delante) y cuándo dio la tarea
+ * su última lectura. Tras un cierre del proceso los dos arrancan vacíos y el servicio se rearma.
+ */
+let armadaEnEsteProceso = false;
+let ultimaLecturaTarea: number | null = null;
 export function fijarViajeRastreado(id: string | null) {
   viajeRastreado = id;
 }
@@ -105,6 +113,7 @@ async function modoAlArrancar(): Promise<ModoRastreo> {
 
 TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   if (error || !data) return;
+  ultimaLecturaTarea = Date.now();
   const modo = await modoAlArrancar();
   // Nunca se rastrea a alguien desconectado: si el inicio dijo «apagado», el servicio se cierra.
   if (modo === 'apagado') return detenerUbicacionFondo();
@@ -221,6 +230,18 @@ function explicar(t: { titulo: string; cuerpo: string; seguir: string; ahoraNo: 
   );
 }
 
+let esperandoDelante = false;
+function esperarDelante(f: () => void) {
+  if (esperandoDelante) return;
+  esperandoDelante = true;
+  const sub = AppState.addEventListener('change', (e) => {
+    if (e !== 'active') return;
+    sub.remove();
+    esperandoDelante = false;
+    f();
+  });
+}
+
 export async function iniciarUbicacionFondo(textos: {
   titulo: string;
   cuerpo: string;
@@ -237,7 +258,28 @@ export async function iniciarUbicacionFondo(textos: {
       const fondo = await Location.requestBackgroundPermissionsAsync();
       if (fondo.status !== 'granted') return false;
     }
-    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION)) return true;
+    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION)) {
+      const rearmar = debeRearmarServicio({
+        plataforma: Platform.OS,
+        appDelante: AppState.currentState === 'active',
+        tareaRegistrada: true,
+        armadaEnEsteProceso,
+        ultimaLecturaTarea,
+        ahora: Date.now(),
+      });
+      if (!rearmar) {
+        // Recién abierta tras un cierre del proceso, la app puede no estar «delante» todavía: se
+        // espera a que lo esté y se vuelve a mirar (una sola vez).
+        if (Platform.OS === 'android' && !armadaEnEsteProceso && AppState.currentState !== 'active')
+          esperarDelante(
+            () => void iniciarUbicacionFondo({ titulo: textos.titulo, cuerpo: textos.cuerpo }),
+          );
+        return true;
+      }
+      // C-SERVICIO-SE-REARMA: registrada pero sin servicio en primer plano. Volver a arrancarla no
+      // hace nada (la librería solo actualiza opciones): se apaga y se arma de nuevo, con la app delante.
+      await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
+    }
     await Location.startLocationUpdatesAsync(TAREA_UBICACION, {
       accuracy: Location.Accuracy.High,
       // C-LATIDO-UBICACION: en Android la lectura llega por tiempo aunque no se mueva (con 30 m
@@ -252,6 +294,8 @@ export async function iniciarUbicacionFondo(textos: {
         notificationColor: '#F20D20',
       },
     });
+    armadaEnEsteProceso = true;
+    ultimaLecturaTarea = Date.now();
     return true;
   } catch (e) {
     console.warn('ubicación en segundo plano: no se pudo iniciar', e);

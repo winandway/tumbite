@@ -54,6 +54,35 @@ export function apagarRastreoAlSalir(haySesion: boolean): boolean {
   return !haySesion;
 }
 
+/** C-SERVICIO-SE-REARMA: más de esto sin una lectura de la tarea de fondo = el servicio está callado. */
+export const SERVICIO_CALLADO_MS = 2 * 60_000;
+
+/**
+ * C-SERVICIO-SE-REARMA (13 dic 2026, emergencia de Venezuela: «solo me dice tienes 10 minutos
+ * desconectado y estoy conectado»). Cuando Android cierra el proceso de Driver (ahorro de batería,
+ * poca memoria, reinicio, actualización), la librería de ubicación restaura la tarea al volver a
+ * abrirse, pero SIN el servicio en primer plano: solo lo arranca si la app está delante en ese
+ * instante, y al restaurar no lo está. Y como la tarea sigue registrada, «¿ya está arrancado?» dice
+ * que sí y volver a arrancarla no hace nada. Desde ahí la ubicación solo llega con la app abierta.
+ *
+ * Regla: con Android, la app delante y la tarea registrada, se apaga y se vuelve a armar (eso sí
+ * levanta el servicio con su notificación fija) cuando este proceso todavía no la armó él mismo o
+ * cuando la tarea lleva más de SERVICIO_CALLADO_MS sin dar una lectura. Nunca con la app detrás:
+ * Android no deja arrancar el servicio desde atrás y quedaría apagado.
+ */
+export function debeRearmarServicio(p: {
+  plataforma: string;
+  appDelante: boolean;
+  tareaRegistrada: boolean;
+  armadaEnEsteProceso: boolean;
+  ultimaLecturaTarea: number | null;
+  ahora: number;
+}): boolean {
+  if (p.plataforma !== 'android' || !p.appDelante || !p.tareaRegistrada) return false;
+  if (!p.armadaEnEsteProceso) return true;
+  return p.ultimaLecturaTarea === null || p.ahora - p.ultimaLecturaTarea > SERVICIO_CALLADO_MS;
+}
+
 /**
  * Revisión del 13 nov 2026: el sistema puede relanzar la tarea de fondo sin abrir la pantalla (y sin
  * que nadie llame a fijarModoRastreo). Se usa el modo que se guardó la última vez; con duda, el más

@@ -44,7 +44,7 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
     expect(await screen.findByText('Desconexiones de las últimas 72 horas (2)')).toBeTruthy();
     expect(screen.getAllByTestId('historial-desconexion')).toHaveLength(3);
     expect(screen.getAllByText('Sin recibir su ubicación')).toHaveLength(2);
-    expect(screen.getByText('Aviso «¿Sigues conectado?»')).toBeTruthy();
+    expect(screen.getByText('Aviso «Abre Divoox Driver»')).toBeTruthy();
     expect(screen.getByText('Se desconectó por su cuenta')).toBeTruthy();
     expect(screen.getAllByText('App: android 0.1.96')).toHaveLength(3);
     expect(rutas[0]).toContain('/datos/admin/historial-conexion');
