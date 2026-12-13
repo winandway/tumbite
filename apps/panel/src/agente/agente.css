@@ -1863,3 +1863,152 @@ small.agente-op-perfil.completo {
   padding-top: 14px;
   margin-top: 4px;
 }
+
+/* C-SOPORTE-GERENTE (13 dic 2026): la bandeja «Soporte» del gerente y la franja de lo automático.
+   Tarjetas con borde fino, sin franjas de color; el rojo solo para lo que pasó a Divoox. */
+.franja-automatica {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #f6f6f7;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 8px 0 14px;
+}
+.franja-automatica svg {
+  flex: none;
+  margin-top: 2px;
+}
+.franja-automatica p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.franja-automatica p + p {
+  margin-top: 4px;
+}
+.soporte-resumen {
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+.soporte-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.soporte-fila {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+}
+.soporte-fila.espera {
+  border-width: 2px;
+}
+.soporte-fila-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.soporte-marca {
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #666b73;
+  color: #666b73;
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.soporte-marca.pendiente {
+  border-color: #101010;
+  color: #101010;
+}
+.soporte-marca.problema {
+  border-color: #c4001d;
+  color: #c4001d;
+}
+.soporte-asunto {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.soporte-ultimo {
+  color: #444;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.soporte-hilo h3 {
+  font-family: Poppins, sans-serif;
+  margin: 14px 0 2px;
+}
+.soporte-casos {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  background: #fff;
+}
+.soporte-casos ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.soporte-mensajes {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.soporte-mensaje {
+  max-width: 85%;
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #fff;
+}
+.soporte-mensaje.persona {
+  justify-self: start;
+}
+.soporte-mensaje.camila,
+.soporte-mensaje.equipo {
+  justify-self: end;
+  background: #f6f6f7;
+}
+.soporte-mensaje small {
+  color: #666b73;
+}
+.soporte-mensaje p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.soporte-hilo textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.soporte-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.registros-en-total {
+  font-family: Poppins, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}

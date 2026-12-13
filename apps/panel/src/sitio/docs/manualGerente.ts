@@ -21,6 +21,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-forgot-pin',
   'business/zone-manager-several-zones',
   'business/zone-manager-sign-ups',
+  'business/zone-manager-support-inbox',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
@@ -287,6 +288,58 @@ const es: Guia[] = [
       'Baja a «Últimos registros» para ver las cuentas más nuevas.',
     ],
     nota: 'Estos números son para tu trabajo en tu zona. No los compartas fuera de tu equipo.',
+  },
+  {
+    // C-SOPORTE-GERENTE (13 dic 2026): qué es automático y qué atiendes tú (soporte y verificación).
+    id: 'zone-manager-support-inbox',
+    titulo: 'Tu panel de gerente: qué es automático y qué atiendes tú',
+    resumen:
+      'En tu ciudad, Camila responde sola, de forma automática, todo lo que puede, y la revisión de documentos de los conductores también es automática. A ti te quedan solo los casos que necesitan a una persona: los ves en la pestaña «Soporte» y en la tarea de verificación de tu inicio, los respondes desde ahí y los marcas resueltos.',
+    explicacion: [
+      'Lo automático: Camila contesta las preguntas de clientes y conductores de tu ciudad por WhatsApp, por correo, en la web y en la app, a cualquier hora. Cuando un caso necesita a una persona, Camila lo deja abierto y te llega a ti. La revisión de cédulas, licencias y fotos de los conductores también es automática: el sistema aprueba lo que está claro.',
+      'Lo que atiendes tú, en soporte: la pestaña «Soporte» aparece en tu panel cuando Divoox la habilita para tu cuenta. El número rojo es cuántas personas esperan tu respuesta. Arriba siempre ves la franja que te recuerda qué hace Camila sola.',
+      'Toca una conversación para abrirla. Ves lo que pidió la persona y todo lo que escribió, con las respuestas de Camila. Escribe tu respuesta y toca «Enviar respuesta»: le llega por la misma vía por la que escribió (WhatsApp, correo, web o app), firmada como Soporte Divoox. Mientras atiendes, Camila no contesta en esa conversación.',
+      'Cuando el caso queda resuelto, toca «Marcar resuelto». El caso se cierra y, si la persona vuelve a escribir, Camila le contesta de nuevo.',
+      'Si una persona lleva más de tres horas esperando tu respuesta, el caso pasa también al equipo de Divoox, que lo ve marcado. Puedes seguir respondiéndolo tú.',
+      'Lo que atiendes tú, en verificación: en tu inicio, la tarea «Conductores nuevos sin completar su verificación» te muestra solo a los que el sistema no pudo aprobar solo (le falta una foto o el equipo pidió una nueva). Toca «Completar» y termina la verificación en persona.',
+      'Ves solo tu ciudad. No ves el celular ni el correo de la persona: respondes desde tu panel.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-soporte-verificacion-es.webp',
+        alt: 'El inicio del panel del Gerente de Zona con la tarea de verificación, la franja que dice que la revisión de documentos es automática y dos conductores con el botón Completar.',
+        pie: 'En tu inicio, solo los conductores que el sistema no pudo aprobar solo. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-soporte-bandeja-es.webp',
+        alt: 'La pestaña Soporte con la franja de Camila arriba, el aviso de que dos personas esperan respuesta y la lista de conversaciones.',
+        pie: 'La pestaña «Soporte»: el número rojo son las personas que esperan. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-soporte-responder-es.webp',
+        alt: 'Una conversación abierta: lo que pidió la persona, sus mensajes, la respuesta de Camila y la casilla Tu respuesta.',
+        pie: 'Abres la conversación y escribes tu respuesta. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-soporte-enviado-es.webp',
+        alt: 'La respuesta enviada, con los botones Enviar respuesta y Marcar resuelto.',
+        pie: 'Respuesta enviada por la misma vía. Al terminar, «Marcar resuelto». Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué responde Camila sola y qué me toca a mí?',
+      '¿Cómo respondo a una persona que pidió soporte en mi ciudad?',
+      '¿Por qué no me aparece la pestaña Soporte en mi panel?',
+      '¿Qué pasa si no respondo un caso a tiempo?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona.',
+      'Toca la pestaña «Soporte».',
+      'Toca la conversación que espera respuesta.',
+      'Escribe tu respuesta y toca «Enviar respuesta».',
+      'Cuando quede resuelto, toca «Marcar resuelto».',
+    ],
+    nota: 'Responde siempre con respeto y sin prometer lo que no depende de ti. Si no sabes la respuesta, dilo y el equipo de Divoox lo revisa.',
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -966,6 +1019,58 @@ const en: Guia[] = [
       'Scroll to "Latest sign-ups" to see the newest accounts.',
     ],
     nota: 'These numbers are for your work in your zone. Do not share them outside your team.',
+  },
+  {
+    // C-SOPORTE-GERENTE (Dec 13, 2026): what is automatic and what you handle (support and verification).
+    id: 'zone-manager-support-inbox',
+    titulo: 'Your manager panel: what is automatic and what you handle',
+    resumen:
+      'In your city, Camila answers automatically, on her own, whatever she can, and the review of driver documents is automatic too. You only get the cases that need a person: you see them in the "Support" tab and in the verification task on your home screen, you reply from there and you mark them solved.',
+    explicacion: [
+      'What is automatic: Camila answers questions from customers and drivers in your city on WhatsApp, by email, on the web and in the app, at any time. When a case needs a person, Camila leaves it open and it comes to you. The review of driver IDs, licenses and photos is automatic too: the system approves whatever is clear.',
+      'What you handle, in support: the "Support" tab appears in your panel when Divoox enables it for your account. The red number is how many people are waiting for your reply. At the top you always see the banner that reminds you what Camila does on her own.',
+      'Tap a conversation to open it. You see what the person asked for and everything they wrote, with Camila\'s answers. Write your reply and tap "Send reply": it reaches them through the same channel they used (WhatsApp, email, web or app), signed as Divoox Support. While you handle it, Camila does not answer in that conversation.',
+      'When the case is solved, tap "Mark as solved". The case closes and, if the person writes again, Camila answers again.',
+      'If someone waits more than three hours for your reply, the case also goes to the Divoox team, who see it flagged. You can still reply to it.',
+      'What you handle, in verification: on your home screen, the task "New drivers with an unfinished verification" only shows the ones the system could not approve on its own (a photo is missing or the team asked for a new one). Tap "Complete" and finish the verification in person.',
+      "You only see your city. You do not see the person's phone or email: you reply from your panel.",
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-soporte-verificacion-en.webp',
+        alt: 'The Zone Manager home screen with the verification task, the banner saying document review is automatic and two drivers with the Complete button.',
+        pie: 'On your home screen, only the drivers the system could not approve on its own. Sample data.',
+      },
+      {
+        src: '/docs/gerente-soporte-bandeja-en.webp',
+        alt: 'The Support tab with the Camila banner at the top, the notice that two people are waiting for a reply and the list of conversations.',
+        pie: 'The "Support" tab: the red number is the people waiting. Sample data.',
+      },
+      {
+        src: '/docs/gerente-soporte-responder-en.webp',
+        alt: "An open conversation: what the person asked for, their messages, Camila's answer and the Your reply box.",
+        pie: 'You open the conversation and write your reply. Sample data.',
+      },
+      {
+        src: '/docs/gerente-soporte-enviado-en.webp',
+        alt: 'The reply sent, with the Send reply and Mark as solved buttons.',
+        pie: 'Reply sent through the same channel. When you are done, "Mark as solved". Sample data.',
+      },
+    ],
+    preguntas: [
+      'What does Camila answer on her own and what do I handle?',
+      'How do I reply to someone who asked for support in my city?',
+      'Why is the Support tab missing from my panel?',
+      'What happens if I do not reply to a case in time?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel.',
+      'Tap the "Support" tab.',
+      'Tap the conversation that is waiting for a reply.',
+      'Write your reply and tap "Send reply".',
+      'When it is solved, tap "Mark as solved".',
+    ],
+    nota: 'Always reply with respect and do not promise what does not depend on you. If you do not know the answer, say so and the Divoox team will check it.',
   },
   {
     id: 'zone-manager-forgot-pin',

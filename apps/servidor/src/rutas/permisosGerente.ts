@@ -4,6 +4,7 @@ import {
   PERMISOS_GERENTE_CONSTRUIDOS,
   PERMISO_REGISTROS,
   PERMISO_REGISTROS_CONTACTO,
+  PERMISO_SOPORTE,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -18,6 +19,7 @@ import {
   tienePermisoGerente,
 } from '../permisosGerente';
 import { leerRegistrosCiudad } from '../registrosCiudad';
+import { bandejaGerente, hiloGerente, resolverGerente, responderGerente } from '../soporteGerente';
 
 /**
  * C-PALANCAS-GERENTE (12 dic 2026, Richard por Gerencia) — todos los países.
@@ -36,6 +38,54 @@ permisosGerenteRutas.get('/agent/signups', limiteIntentos(60, 60_000), async (c)
   const contacto = await tienePermisoGerente(db, a, PERMISO_REGISTROS_CONTACTO);
   return c.json(await leerRegistrosCiudad(db, a, { alcance, conContacto: contacto.activo }));
 });
+
+/**
+ * C-SOPORTE-GERENTE (13 dic 2026) — la bandeja de soporte del gerente: lo de SUS ciudades que Camila
+ * dejó para una persona. Todas con la puerta única; las ciudades salen del gerente en la base.
+ */
+permisosGerenteRutas.get('/agent/support', limiteIntentos(120, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  await exigirPermisoGerente(db, a, PERMISO_SOPORTE);
+  c.header('Cache-Control', 'no-store');
+  return c.json(await bandejaGerente(db, a));
+});
+
+permisosGerenteRutas.get('/agent/support/:persona', limiteIntentos(120, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  await exigirPermisoGerente(db, a, PERMISO_SOPORTE);
+  c.header('Cache-Control', 'no-store');
+  return c.json(await hiloGerente(db, a, c.req.param('persona')));
+});
+
+permisosGerenteRutas.post(
+  '/agent/support/:persona/reply',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const a = await exigirAgente(c);
+    const db = base(c);
+    await exigirPermisoGerente(db, a, PERMISO_SOPORTE);
+    const d = await leerCuerpo(
+      c,
+      z.object({
+        texto: z.string().trim().min(1, { error: 'Escribe la respuesta.' }).max(3000),
+      }),
+    );
+    return c.json(await responderGerente(c.env, db, a, c.req.param('persona'), d.texto));
+  },
+);
+
+permisosGerenteRutas.post(
+  '/agent/support/:persona/solve',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const a = await exigirAgente(c);
+    const db = base(c);
+    await exigirPermisoGerente(db, a, PERMISO_SOPORTE);
+    return c.json(await resolverGerente(db, a, c.req.param('persona')));
+  },
+);
 
 permisosGerenteRutas.get('/admin/permisos-gerentes', async (c) => {
   exigir(c, 'admin');

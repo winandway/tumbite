@@ -6,6 +6,7 @@ import {
   CircleHelp,
   History,
   House,
+  LifeBuoy,
   LogOut,
   Printer,
   ScanLine,
@@ -53,6 +54,7 @@ import {
 } from './Operaciones';
 import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
+import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
 import './agente.css';
 import { TareasZona } from './TareasZona';
 
@@ -630,6 +632,7 @@ function Dentro({
     | 'retiros'
     | 'operaciones'
     | 'registros'
+    | 'soporte'
     | 'perfil'
     | 'ayuda'
   >('inicio');
@@ -659,8 +662,13 @@ function Dentro({
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
   const veRegistros = yo.permisos?.['registros.ver'] === true;
+  // C-SOPORTE-GERENTE: «Soporte», solo con el permiso encendido; su número son las personas que esperan.
+  const veSoporte = yo.permisos?.['soporte.ver'] === true;
+  const soporte = useSoporte(veSoporte);
+  const ts = enIdioma(TEXTOS_SOPORTE, idioma);
   const pestanas = [
     ['inicio', t.inicio, House],
+    ...(veSoporte ? ([['soporte', ts.pestana, LifeBuoy]] as const) : []),
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
     ...(!op && equipo.vista?.esGerente ? ([['operaciones', to.pestana, Briefcase]] as const) : []),
@@ -694,10 +702,16 @@ function Dentro({
             onClick={() => {
               setRecibo(null);
               setVista(clave);
+              if (clave === 'soporte') void soporte.releer();
             }}
           >
             <Icono size={18} aria-hidden="true" />
             {nombre}
+            {clave === 'soporte' && soporte.esperando ? (
+              <span className="agente-insignia" aria-label={ts.esperan(soporte.esperando)}>
+                {soporte.esperando}
+              </span>
+            ) : null}
             {clave === 'retiros' && retiros.porPagar ? (
               // El número va en una insignia: la palabra no se alarga ni pisa la pestaña de al lado.
               <span className="agente-insignia" aria-label={tr.porPagarN(retiros.porPagar)}>
@@ -842,6 +856,13 @@ function Dentro({
         />
       ) : vista === 'operaciones' && !op ? (
         <PestanaOperaciones idioma={idioma} />
+      ) : vista === 'soporte' && veSoporte ? (
+        <SoporteGerente
+          idioma={idioma}
+          bandeja={soporte.bandeja}
+          fallo={soporte.fallo}
+          releer={soporte.releer}
+        />
       ) : vista === 'registros' && veRegistros ? (
         <RegistrosGerente idioma={idioma} />
       ) : vista === 'perfil' && op ? (
