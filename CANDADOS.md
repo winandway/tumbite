@@ -13,6 +13,7 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Pruebas (vistas en rojo):** `apps/repartidor/src/servicioSeRearma.test.ts` (con el `return true` de antes falla) y `apps/servidor/src/conectadosReales.test.ts` (con el texto y la regla de antes fallan cuatro).
 - **Cómo comprobar:** en un Android, conectarse, forzar el cierre de Driver desde Ajustes, abrirla: la notificación fija vuelve sola. En producción: `SELECT version, COUNT(*) FROM historial_conexion WHERE evento='aviso_senal' AND en > datetime('now','-1 day') GROUP BY 1`: con la versión nueva tiene que caer.
 - **Qué NO tocar:** no volver a `if (hasStarted…) return true` en Android; no rearmar con la app detrás (Android lo prohíbe y quedaría apagado); no volver a poner minutos en el aviso ni a repetirlo cada vuelta del reloj.
+- **Estado (13 dic):** Driver Android 0.1.100 (100) en revisión de Google Play (con el APTO del auditor, reemplazando la revisión de la ficha de datos por orden de Richard vía Gerencia); iPhone compilación 59 en TestFlight. **Abierto:** no se probó con una sesión abierta en un teléfono o emulador (cierre forzado, pantalla apagada 15 minutos, otra app 15 minutos): hace falta que alguien entre con el conductor de prueba.
 
 ## C-MOTOCARRO · El Motocarro (tres ruedas cerrada, con techo) reemplaza al «Motorratón»: vehículo y servicio propio que lleva pasajeros y carga (13 dic 2026, orden urgente de Richard por Gerencia) — Venezuela · servidor, panel, app Divoox, Divoox Driver, Docs y ayuda interna
 
