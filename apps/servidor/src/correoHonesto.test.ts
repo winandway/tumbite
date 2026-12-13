@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
-import { usarTransporteCorreo } from './correo';
+import { errorCorreoVigente, usarTransporteCorreo } from './correo';
 import { DISCULPA_CONFIRMACION, correoDeConfirmacion } from './avisos';
 import { CORREO_FRENADO, CORREO_NO_SALIO } from './rutas/cuentas';
 
@@ -175,5 +175,20 @@ describe('C-CORREO-HONESTO: el enlace de confirmación que no sale se dice como 
     expect(textos[3]?.startsWith(DISCULPA_CONFIRMACION.en)).toBe(true);
     expect(textos[2]).toContain('confirm-email?token=t');
     expect(textos[3]).toContain('confirm-email?token=t');
+  });
+
+  it('C-CORREO-FALLO-VENCE: un fallo en la memoria de la instancia deja de pintar rojo a las 24 horas', async () => {
+    // 13 dic 2026: el cupo se llenó la noche del 12. La base ya no tenía fallos de las últimas 24 horas,
+    // pero la marca en la memoria de una instancia despierta no vencía nunca y el canario seguía rojo.
+    transporte(() => ({
+      estado: 429,
+      cuerpo: { success: false, error: 'limite_alcanzado', codigo: 'limite_alcanzado' },
+    }));
+    const m = mundo(ENV);
+    const u = await m.cuenta('cliente', 'Rosa Prueba');
+    await m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, u.token, ES);
+    expect(errorCorreoVigente()).toBe(true);
+    expect(errorCorreoVigente(Date.now() + 23 * 3600_000)).toBe(true);
+    expect(errorCorreoVigente(Date.now() + 25 * 3600_000)).toBe(false);
   });
 });

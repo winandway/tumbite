@@ -1,8 +1,9 @@
 /**
  * C-CORREO-CUPO (11 dic 2026, Gerencia por orden de Richard; todos los países).
  *
- * El plan de correo trae un cupo diario (1000 en el plan Cosmos de YaDominios Cloud; el contador
- * vuelve a cero a las 00:00 UTC). Antes, cuando se acababa, se perdía cualquier correo, también el
+ * El plan de correo trae un cupo diario (lo dice el servicio en cada envío: `incluidos_por_dia`; desde
+ * el 13 dic 2026, diez mil al día por plan especial de YaDominios Cloud). El contador
+ * vuelve a cero a las 00:00 UTC. Antes, cuando se acababa, se perdía cualquier correo, también el
  * enlace para confirmar la cuenta. Ahora:
  * - cada correo que sale queda contado por tipo y por día (un contador, no una fila por correo);
  * - cuando el día pasa del 80 % del cupo, solo salen los indispensables (confirmar la cuenta,

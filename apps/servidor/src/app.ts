@@ -209,7 +209,7 @@ import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
-import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
+import { correoConfigurado, errorCorreoVigente, saludCorreo } from './correo';
 import { detalleAviso, ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
 import { rutasAvisosWeb, saludAvisosWeb } from './avisosWeb';
@@ -535,7 +535,7 @@ app.get('/datos/salud', async (c) => {
       })
     : null;
   const correoMal =
-    Boolean(ultimoErrorCorreo) || correo?.estado === 'error' || (Boolean(c.env.DB) && !correo);
+    errorCorreoVigente() || correo?.estado === 'error' || (Boolean(c.env.DB) && !correo);
   piezas.correo = !correoConfigurado(c.env) ? 'pendiente' : correoMal ? 'error' : 'ok';
   // C-CORREO-REBOTES-CANARIO: la tasa de rebote de 24 h (amarilla desde el 10 %, roja desde el 25 %,
   // con un mínimo de 20 enlaces). Sale de la misma lectura de arriba.
