@@ -14,6 +14,13 @@ export const MENSAJES_EN_EQUIPO: [string, string][] = [
     'The ride is in progress: close it from its record, with what the driver charged.',
   ],
   ['El viaje cambió. Vuelve a revisar.', 'The ride changed. Check again.'],
+  // C-ESPERA-CON-TOPE (12 dic 2026): el cierre del viaje que no empieza, desde la ficha y el Gerente.
+  ['No encontramos ese viaje.', 'We couldn’t find that ride.'],
+  ['Este viaje ya está cerrado.', 'This ride is already closed.'],
+  [
+    'Solo el Gerente de Zona cierra un viaje trabado.',
+    'Only the Zone Manager can close a stuck ride.',
+  ],
   // C-TRABADAS-AUTO (11 dic 2026): los ajustes del automático.
   [
     'Revisa los ajustes: el umbral va de 2 a 10 ofertas seguidas.',

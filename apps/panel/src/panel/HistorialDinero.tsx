@@ -57,7 +57,7 @@ const T = {
       pedido: 'Pedido',
       recarga: 'Recarga',
       regalo: 'Regalo',
-      ajuste: 'Ajuste',
+      ajuste: 'Ajuste hecho por el equipo',
     },
     metodo: 'Pago',
     regalo: 'Del regalo',
@@ -84,7 +84,7 @@ const T = {
       pedido: 'Order',
       recarga: 'Top-up',
       regalo: 'Gift',
-      ajuste: 'Adjustment',
+      ajuste: 'Adjustment made by the team',
     },
     metodo: 'Payment',
     regalo: 'From gift',
@@ -104,6 +104,22 @@ const CONCEPTOS = new Map<string, { es: string; en: string }>([
   ['carga_regalo_nuevo', { es: 'Regalo de arranque', en: 'Starter gift' }],
   ['carga_regalo_restaurante', { es: 'Regalo de comercio', en: 'Merchant gift' }],
   ['carga_manual', { es: 'Carga del equipo', en: 'Top-up by the team' }],
+  // C-PROMO-PASADA-A-SALDO: las carreras pagadas con promoción que pasaron a su saldo.
+  [
+    'carga_regalo_a_saldo',
+    {
+      es: 'Pagado con promoción: pasado a su saldo para comisiones',
+      en: 'Paid with a promotion: moved to their balance for commissions',
+    },
+  ],
+  // C-DEVOLVER-A-GANANCIAS: la excepción del equipo; salió de su saldo y volvió a sus ganancias.
+  [
+    'devolucion_a_ganancias',
+    {
+      es: 'Devuelto de su saldo a sus ganancias (excepción del equipo)',
+      en: 'Moved back from their balance to their earnings (team exception)',
+    },
+  ],
   ['recarga_codigo', { es: 'Recarga con código', en: 'Top-up with a code' }],
 ]);
 export const conceptoEnPalabras = (c: string, idioma: Idioma) =>

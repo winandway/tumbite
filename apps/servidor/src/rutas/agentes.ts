@@ -1,4 +1,5 @@
 import { TIPOS_OPERADOR, conductorDelTipo } from '../tipoOperador';
+import { dineroDeConductores } from '../dineroConductor';
 import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -737,6 +738,13 @@ agentes.get('/agent/team', async (c) => {
       if (await conductorDelTipo(db, p.id, a.operador.vehiculo)) suyas.push(p);
     equipo.personas = suyas;
   }
+  // C-PROMO-PASADA-A-SALDO: de cada persona, cuánto se le debe en efectivo y cuánto pasó a su saldo.
+  const dinero = equipo
+    ? await dineroDeConductores(
+        db,
+        equipo.personas.map((p) => p.id),
+      )
+    : null;
   return c.json({
     esGerente,
     // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
@@ -753,7 +761,11 @@ agentes.get('/agent/team', async (c) => {
         }
       : null,
     equipo: equipo
-      ? { codigo: equipo.codigo, contadores: equipo.contadores, personas: equipo.personas }
+      ? {
+          codigo: equipo.codigo,
+          contadores: equipo.contadores,
+          personas: equipo.personas.map((p) => ({ ...p, dinero: dinero?.get(p.id) ?? null })),
+        }
       : null,
   });
 });
@@ -768,6 +780,27 @@ agentes.get('/agent/team/stuck', async (c) => {
   if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ cuentas: [] });
   const { listarCuentasTrabadas } = await import('../cuentasTrabadas');
   return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas: [a.zona_id] }) });
+});
+
+/**
+ * C-ESPERA-CON-TOPE (12 dic 2026, orden de Richard): el Gerente de Zona cierra el viaje trabado de
+ * un conductor de SU ciudad (lo mismo que «Cerrar el viaje trabado» del superadmin): sin cargo ni
+ * marca para nadie, y el conductor queda libre. Queda en la auditoría a su nombre.
+ */
+agentes.post('/agent/team/stuck/:id/close-trip', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  if (!(await gerenteActivo(db, a)) || !a.zona_id || !a.usuario_id)
+    throw new ErrorDatos('Solo el Gerente de Zona cierra un viaje trabado.', undefined, 403);
+  const { cerrarViajeTrabado, leerViajeHecho } = await import('./cuentasTrabadas');
+  return c.json(
+    await cerrarViajeTrabado(c.env, db, {
+      conductorId: c.req.param('id'),
+      actorId: a.usuario_id,
+      zonaId: a.zona_id,
+      hecho: await leerViajeHecho(c),
+    }),
+  );
 });
 
 /**

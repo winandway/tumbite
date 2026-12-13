@@ -7,7 +7,7 @@ import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { devolverReservasViaje } from '../finanzas/conductor';
 import { cambiarEstadoViaje } from '../operaciones';
-import { liberarRegalo } from '../regalosDivoox';
+import { alerta, liberarRegalo } from '../regalosDivoox';
 import { liberarSaldoViaje } from '../saldoCliente';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
@@ -155,46 +155,156 @@ cuentasTrabadasRutas.post('/admin/repartidores/:id/trabada/desconectar', async (
   return c.json({ ok: true, motivos: await revisarConductor(db, id) });
 });
 
-cuentasTrabadasRutas.post('/admin/repartidores/:id/trabada/cerrar-viaje', async (c) => {
-  const u = exigir(c, 'admin');
-  const db = base(c);
-  const id = c.req.param('id');
+/**
+ * C-ESPERA-CON-TOPE: cierra como soporte un viaje que no empezó (asignado o con «Llegué»). Sin cargo
+ * ni marca para nadie; lo apartado vuelve como en una cancelación y el conductor queda libre.
+ *
+ * `hecho` es lo que dice quien lo cierra: «el viaje sí se hizo» (el conductor llevó al pasajero y no
+ * pudo iniciarlo, por ejemplo sin señal). NO se cobra ni se paga nada solo —sin recorrido medido no
+ * hay con qué—: queda con su motivo propio y una alerta para que el equipo revise el pago entre los
+ * dos y la comisión. Una propuesta de precio «desde aquí» que quedó pendiente se da por rechazada.
+ */
+export async function cerrarViajeSinEmpezar(
+  env: Env,
+  db: D1Database,
+  p: {
+    operacionId: string;
+    actorId: string;
+    hecho: boolean;
+    /** Solo viajes de esta zona (el Gerente de Zona). */
+    zonaId?: string;
+    /** El texto del 409 cuando no hay nada que cerrar. */
+    sinViaje?: string;
+  },
+) {
   const t = await db
     .prepare(
-      `SELECT t.referencia AS op, v.estado, v.metodo_pago FROM cuentas_trabadas t
-         JOIN viajes v ON v.operacion_id = t.referencia
-         JOIN operaciones o ON o.id = t.referencia AND o.conductor_id = t.conductor_id
-        WHERE t.conductor_id = ? AND t.motivo = 'viaje_trabado' AND t.resuelta_en IS NULL`,
+      `SELECT v.estado, v.metodo_pago, o.zona_id, o.conductor_id, q.total, q.moneda
+         FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+         LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+        WHERE v.operacion_id = ?`,
     )
-    .bind(id)
-    .first<{ op: string; estado: string; metodo_pago: string | null }>();
-  if (!t) throw new ErrorDatos('Este conductor ya no tiene un viaje trabado.', undefined, 409);
-  if (t.estado !== 'asignado' && t.estado !== 'conductor_llego')
+    .bind(p.operacionId)
+    .first<{
+      estado: string;
+      metodo_pago: string | null;
+      zona_id: string | null;
+      conductor_id: string | null;
+      total: number | null;
+      moneda: string | null;
+    }>();
+  if (!t || (p.zonaId && t.zona_id !== p.zonaId))
+    throw new ErrorDatos(p.sinViaje ?? 'No encontramos ese viaje.', undefined, t ? 409 : 404);
+  if (t.estado === 'en_curso')
     throw new ErrorDatos(
       'El viaje está en curso: ciérralo desde su ficha, con lo que cobró el conductor.',
       undefined,
       409,
     );
-  // C-AVISOS-VIAJE: sin aviso — el viaje lleva horas abierto sin moverse y el equipo llama al
+  if (t.estado !== 'asignado' && t.estado !== 'conductor_llego')
+    throw new ErrorDatos(p.sinViaje ?? 'Este viaje ya está cerrado.', undefined, 409);
+  // C-AVISOS-VIAJE: sin aviso — el viaje lleva rato abierto sin moverse y el equipo llama al
   // conductor antes de cerrarlo; nadie está esperando ese viaje en la app.
   const ok = await cambiarEstadoViaje(db, {
-    operacionId: t.op,
+    operacionId: p.operacionId,
     desde: t.estado,
     hacia: 'cancelado',
     actor: 'soporte',
-    actorId: u.id,
-    clave: `soporte-trabado:${t.op}`,
-    motivo: 'cancelado_por_soporte_trabado',
+    actorId: p.actorId,
+    clave: `soporte-trabado:${p.operacionId}`,
+    motivo: p.hecho ? 'cerrado_por_soporte_viaje_hecho' : 'cancelado_por_soporte_trabado',
   });
   if (!ok) throw new ErrorDatos('El viaje cambió. Vuelve a revisar.', undefined, 409);
   // Lo apartado vuelve igual que cuando cancela el pasajero, pero sin cargo para nadie.
-  await devolverReservasViaje(db, t.op, 'cancelado_por_soporte');
-  await liberarRegalo(db, t.op, 'cancelado_por_soporte');
-  await liberarSaldoViaje(db, t.op, 'cancelado_por_soporte');
-  if (t.metodo_pago === 'tarjeta') await soltarCobroViaje(c.env, db, t.op, 0);
-  await auditar(db, u.id, 'viaje.cerrar_trabado', `viaje:${t.op}`, {
+  await devolverReservasViaje(db, p.operacionId, 'cancelado_por_soporte');
+  await liberarRegalo(db, p.operacionId, 'cancelado_por_soporte');
+  await liberarSaldoViaje(db, p.operacionId, 'cancelado_por_soporte');
+  if (t.metodo_pago === 'tarjeta') await soltarCobroViaje(env, db, p.operacionId, 0);
+  await db
+    .prepare(
+      "UPDATE inicios_viaje SET precio_estado = 'rechazado' WHERE operacion_id = ? AND precio_estado = 'pendiente'",
+    )
+    .bind(p.operacionId)
+    .run();
+  if (p.hecho && t.conductor_id)
+    await alerta(db, {
+      tipo: 'viaje_hecho_sin_iniciar',
+      operacionId: p.operacionId,
+      conductorId: t.conductor_id,
+      detalle: `El equipo cerró este viaje como HECHO sin que se pudiera iniciar en la app${
+        t.total != null
+          ? ` (precio acordado ${(t.total / 100).toFixed(2)} ${t.moneda ?? 'USD'}, ${t.metodo_pago ?? 'efectivo'})`
+          : ''
+      }. No se cobró ni se pagó nada automático: revisar el pago del pasajero al conductor y la comisión.`,
+    });
+  await auditar(db, p.actorId, 'viaje.cerrar_trabado', `viaje:${p.operacionId}`, {
     estado: 'cancelado',
-    conductor: id,
+    conductor: t.conductor_id,
+    hecho: p.hecho,
+    ...(p.zonaId ? { por: 'gerente_de_zona' } : {}),
   });
-  return c.json({ ok: true, motivos: await revisarConductor(db, id) });
+  return {
+    ok: true,
+    motivos: t.conductor_id ? await revisarConductor(db, t.conductor_id) : [],
+  };
+}
+
+/**
+ * El viaje trabado de un conductor de la lista de Cuentas trabadas. La usan el superadmin y, en su
+ * ciudad (`zonaId`), el Gerente de Zona.
+ */
+export async function cerrarViajeTrabado(
+  env: Env,
+  db: D1Database,
+  p: { conductorId: string; actorId: string; zonaId?: string; hecho?: boolean },
+) {
+  const sinViaje = 'Este conductor ya no tiene un viaje trabado.';
+  const t = await db
+    .prepare(
+      `SELECT t.referencia AS op FROM cuentas_trabadas t
+         JOIN operaciones o ON o.id = t.referencia AND o.conductor_id = t.conductor_id
+        WHERE t.conductor_id = ? AND t.motivo = 'viaje_trabado' AND t.resuelta_en IS NULL`,
+    )
+    .bind(p.conductorId)
+    .first<{ op: string }>();
+  if (!t) throw new ErrorDatos(sinViaje, undefined, 409);
+  return cerrarViajeSinEmpezar(env, db, {
+    operacionId: t.op,
+    actorId: p.actorId,
+    hecho: p.hecho === true,
+    sinViaje,
+    ...(p.zonaId ? { zonaId: p.zonaId } : {}),
+  });
+}
+
+/** Lo que eligió quien cierra: «el viaje sí se hizo». Sin cuerpo (paneles de antes) vale «no». */
+export async function leerViajeHecho(c: { req: { json: () => Promise<unknown> } }) {
+  const cuerpo = (await c.req.json().catch(() => null)) as { hecho?: unknown } | null;
+  return cuerpo?.hecho === true;
+}
+
+cuentasTrabadasRutas.post('/admin/repartidores/:id/trabada/cerrar-viaje', async (c) => {
+  const u = exigir(c, 'admin');
+  return c.json(
+    await cerrarViajeTrabado(c.env, base(c), {
+      conductorId: c.req.param('id'),
+      actorId: u.id,
+      hecho: await leerViajeHecho(c),
+    }),
+  );
+});
+
+/**
+ * C-ESPERA-CON-TOPE: el mismo cierre desde la ficha del viaje, sin esperar a que el reloj lo ponga
+ * en la lista de trabadas. Solo viajes que no empezaron.
+ */
+cuentasTrabadasRutas.post('/admin/viajes/:id/cerrar-sin-empezar', async (c) => {
+  const u = exigir(c, 'admin');
+  return c.json(
+    await cerrarViajeSinEmpezar(c.env, base(c), {
+      operacionId: c.req.param('id'),
+      actorId: u.id,
+      hecho: await leerViajeHecho(c),
+    }),
+  );
 });

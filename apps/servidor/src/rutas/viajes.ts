@@ -67,6 +67,7 @@ import {
   RADIO_DESTINO_VIAJE_M,
   RADIO_LLEGADA_M,
   RADIO_INICIO_SIN_CODIGO_M,
+  huellaCodigo,
   llego,
   metrosEntre,
   radioConPrecision,
@@ -140,6 +141,12 @@ const MINUTOS_UBICACION_LLEGADA = 2;
  * una respuesta perdida no repiten nada.
  */
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
+import {
+  leerPasoSinSenal,
+  ponerHoraReal,
+  registrarPasoSinSenal,
+  type PasoSinSenal,
+} from '../viajeSinSenal';
 import { ultimoCambioDestino } from './destinoViaje';
 import { llamadaOcultaDisponible } from './llamadaViaje';
 import { ultimoCambioRecogida } from './recogidaViaje';
@@ -544,9 +551,27 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     fecha: str(f.ref_fecha),
   });
 
+  // C-VIAJE-SIN-SENAL: la huella del código del pasajero (y del PIN de entrega de un envío), para
+  // que la app lo compruebe sin conexión. Nunca viaja el código; el servidor lo vuelve a comparar.
+  const codigos = await base(c)
+    .prepare(
+      `SELECT v.pin_recogida, e.pin_entrega FROM viajes v
+         LEFT JOIN envios_persona e ON e.operacion_id = v.operacion_id WHERE v.operacion_id = ?`,
+    )
+    .bind(String(f.id))
+    .first<{ pin_recogida: string | null; pin_entrega: string | null }>();
+  const antesDeIniciar = f.estado === 'asignado' || f.estado === 'conductor_llego';
+
   return c.json({
     operacion: {
       ...f,
+      codigo_huella:
+        antesDeIniciar && codigos?.pin_recogida
+          ? huellaCodigo(String(f.id), codigos.pin_recogida)
+          : null,
+      entrega_huella: codigos?.pin_entrega
+        ? huellaCodigo(String(f.id), codigos.pin_entrega, 'entrega')
+        : null,
       origen_direccion: paraMostrar(f.origen_direccion),
       destino_direccion: paraMostrar(f.destino_direccion),
       regalo_divoox: regaloDivoox,
@@ -867,6 +892,42 @@ const DETALLE_FIN_FUERA = new Map<MotivoFinFuera, string>([
 ]);
 
 /** Guarda el punto real de fin y, si fue fuera del destino, lo deja para revisión. */
+/**
+ * C-VIAJE-SIN-SENAL: pone la hora real del paso (cuando el conductor deslizó, no cuando llegó la
+ * señal) y lo deja guardado y en las alertas del equipo. Guardar la alerta nunca frena el paso.
+ */
+async function asentarPasoSinSenal(
+  db: D1Database,
+  op: {
+    id: string;
+    origen_lat: number | null;
+    origen_lng: number | null;
+    destino_lat: number | null;
+    destino_lng: number | null;
+  },
+  conductorId: string,
+  nombre: string,
+  sinSenal: PasoSinSenal,
+  saltaLlegue: boolean,
+) {
+  if (saltaLlegue) await ponerHoraReal(db, op.id, 'llegue', sinSenal.demoraS);
+  await ponerHoraReal(db, op.id, nombre, sinSenal.demoraS);
+  const punto =
+    nombre === 'terminar'
+      ? { lat: op.destino_lat, lng: op.destino_lng }
+      : { lat: op.origen_lat, lng: op.origen_lng };
+  await registrarPasoSinSenal(db, {
+    operacionId: op.id,
+    conductorId,
+    paso: nombre,
+    sinSenal,
+    distanciaM:
+      sinSenal.lectura && punto.lat != null && punto.lng != null
+        ? metrosEntre(sinSenal.lectura, { lat: punto.lat, lng: punto.lng })
+        : null,
+  }).catch((e: unknown) => console.error('viajes: paso sin conexión', op.id, nombre, e));
+}
+
 async function guardarFinViaje(db: D1Database, id: string, conductorId: string, f: FinViaje) {
   await db
     .prepare(
@@ -912,7 +973,12 @@ viajes.post(
     // informa la app (tope 300 m); una lectura de más de 2 minutos no prueba que no llegó; y fuera
     // del radio «Terminar» no da error: pregunta si el pasajero se bajó antes, termina igual (el
     // precio no cambia) y deja el viaje marcado para revisión.
-    const ubicacionFresca = () =>
+    // C-VIAJE-SIN-SENAL (12 dic 2026): un paso que la app guardó sin conexión se valida con la
+    // lectura del GPS de ESE momento (viene en el cuerpo, con su hora y su precisión), no con dónde
+    // está el conductor cuando por fin vuelve la señal. Nunca lo obliga a regresar al punto.
+    const cuerpoPaso: unknown = await c.req.json().catch(() => ({}));
+    const sinSenal = leerPasoSinSenal(cuerpoPaso);
+    const ubicacionServidor = () =>
       db
         .prepare(
           `SELECT r.lat, r.lng,
@@ -923,6 +989,9 @@ viajes.post(
         )
         .bind(u.id, `-${MINUTOS_UBICACION_LLEGADA} minutes`)
         .first<{ lat: number; lng: number; precision_m: number | null }>();
+    const ubicacionFresca = async () => (sinSenal ? sinSenal.lectura : await ubicacionServidor());
+    /** Sin conexión y sin lectura que pruebe que estuvo en el punto: pasa, pero queda en revisión. */
+    let sinPruebaDelPunto = false;
     // C-NO-SHOW-EN-EL-PUNTO (7 dic 2026, viaje 7F6C43 de Guayana): «no se presentó» también exige
     // estar en el punto de recogida, como Uber; antes se marcaba a 1,4 km y al pasajero se le cobraba.
     // C-LLEGUE-LEJOS (9 dic 2026, orden de Richard): en un viaje de pasajeros «Llegué» se acepta
@@ -947,7 +1016,13 @@ viajes.post(
     } else if ((nombre === 'llegue' || nombre === 'no-se-presento') && op.estado === paso.desde) {
       const yo = await ubicacionFresca();
       const radio = radioConPrecision(RADIO_LLEGADA_M, yo?.precision_m);
-      if (!llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio))
+      const enElPunto = llego(yo ?? null, { lat: op.origen_lat, lng: op.origen_lng }, radio);
+      // C-VIAJE-SIN-SENAL: guardado sin conexión, no se le exige volver; queda marcado.
+      // «No se presentó» lejos del punto tampoco se rechaza (12 dic 2026, viaje AFD709 de Guayana:
+      // el conductor quedó dos horas sin poder cerrar, a 10 km): el viaje se cierra y él queda
+      // libre, pero el cargo al pasajero NO sale solo; queda en revisión (C-NO-SHOW-EN-EL-PUNTO).
+      if (!enElPunto && (sinSenal || nombre === 'no-se-presento')) sinPruebaDelPunto = true;
+      else if (!enElPunto)
         throw new ErrorDatos(
           'Todavía no estás en el punto de recogida. Acércate y vuelve a intentarlo.',
           undefined,
@@ -1046,7 +1121,8 @@ viajes.post(
       finViaje = decidirFinViaje(
         await ubicacionFresca(),
         { lat: op.destino_lat, lng: op.destino_lng },
-        cuerpo?.fueraDestino,
+        // C-VIAJE-SIN-SENAL: un final guardado sin conexión no vuelve con una pregunta.
+        sinSenal && cuerpo?.fueraDestino === 'preguntar' ? undefined : cuerpo?.fueraDestino,
       );
     }
     if (nombre === 'no-se-presento' && op.estado === paso.desde) {
@@ -1059,7 +1135,8 @@ viajes.post(
       }
       // C-CANCELACION-JUSTA: «no se presentó» después de 5 minutos de espera como mínimo.
       espera = Math.max(espera, ESPERA_NO_SE_PRESENTO_S);
-      if ((op.espera_s ?? 0) < espera)
+      // C-VIAJE-SIN-SENAL: cuenta la espera que llevaba cuando deslizó, no la de cuando llegó el envío.
+      if ((op.espera_s ?? 0) - (sinSenal?.demoraS ?? 0) < espera)
         throw new ErrorDatos(
           'Espera a tu pasajero hasta que termine el tiempo de espera gratis.',
           undefined,
@@ -1074,7 +1151,8 @@ viajes.post(
     // pidió (que está en el punto). Sin eso, el viaje no arranca.
     if (nombre === 'iniciar' && op.estado === paso.desde && op.pasajero_nombre) {
       const pila = primerNombre(op.pasajero_nombre);
-      if (esPagoACelular(op.metodo_pago) && op.pago_movil_estado !== 'recibido')
+      // C-VIAJE-SIN-SENAL: sin conexión no pudo confirmar el pago móvil; el viaje no se le devuelve.
+      if (!sinSenal && esPagoACelular(op.metodo_pago) && op.pago_movil_estado !== 'recibido')
         throw new ErrorDatos(
           `Antes de que ${pila} suba, confirma que te llegó el pago móvil.`,
           'pagoMovil',
@@ -1111,7 +1189,7 @@ viajes.post(
       );
     // C-ENVIOS: sin la foto del paquete no sale; sin el PIN de quien recibe no se entrega.
     if (op.estado === paso.desde && (nombre === 'iniciar' || nombre === 'terminar'))
-      await revisarPaquete(c, db, id, nombre);
+      await revisarPaquete(c, db, id, nombre, Boolean(sinSenal));
     const ok = await cambiarEstadoViaje(db, {
       operacionId: id,
       desde: paso.desde,
@@ -1142,6 +1220,8 @@ viajes.post(
       if (op.estado === paso.hacia) return c.json({ ok: true, estado: op.estado }); // reintento
       throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
     }
+    // C-VIAJE-SIN-SENAL: la hora real del paso antes de que nadie haga cuentas con ella.
+    if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue);
     // C-BS-EN-MANO: el viaje sin tasa la fija en el primer paso que la encuentre; al iniciar, uno
     // cotizado hace más de 48 horas (programado) la refija. Conductor y pasajero ven la misma.
     if (nombre !== 'terminar') await fijarTasaViaje(db, id, nombre === 'iniciar');
@@ -1334,7 +1414,15 @@ viajes.post(
       .first<{ t: number }>();
     // C-LLEGUE-LEJOS: si «Llegué» se tocó lejos y el viaje no empezó con el PIN, el cargo no sale
     // solo: se calcula igual, queda en revisión del equipo y la tarjeta se suelta sin cobrar.
-    const enRevision = nombre === 'no-se-presento' ? await llegadaLejosSinPin(db, id) : undefined;
+    // C-VIAJE-SIN-SENAL: igual si «no se presentó» llegó guardado sin una lectura en el punto.
+    let enRevision = nombre === 'no-se-presento' ? await llegadaLejosSinPin(db, id) : undefined;
+    if (nombre === 'no-se-presento' && !enRevision && sinPruebaDelPunto) {
+      await db
+        .prepare('INSERT OR IGNORE INTO llegadas_viaje (operacion_id, lejos) VALUES (?, 1)')
+        .bind(id)
+        .run();
+      enRevision = { distanciaM: null };
+    }
     if (nombre === 'no-se-presento' && enRevision) {
       const q = await db
         .prepare(
@@ -1351,7 +1439,11 @@ viajes.post(
           tipo: 'cargo_en_revision',
           operacionId: id,
           conductorId: u.id,
-          detalle: `«No se presentó» con «Llegué» marcado lejos${
+          detalle: `«No se presentó» ${
+            sinPruebaDelPunto
+              ? 'marcado sin prueba de estar en el punto de recogida'
+              : 'con «Llegué» marcado lejos'
+          }${
             enRevision.distanciaM != null ? ` (a ${enRevision.distanciaM} m)` : ''
           }: el cargo de ${monto} ${q.moneda} (centavos) no se cobró solo; queda en revisión.`,
         }).catch((e: unknown) => console.error('viajes: alerta de cargo en revisión', id, e));
@@ -1830,7 +1922,14 @@ async function pasarDeudasAlAfectado(
  * C-ENVIOS (30 oct 2026), como Uber Courier: al salir, la foto del paquete ya tomada; al entregar, el
  * PIN de quien recibe (cinco intentos). Si la operación no es un envío, no hace nada.
  */
-async function revisarPaquete(c: Ctx, db: D1Database, id: string, paso: string) {
+async function revisarPaquete(
+  c: Ctx,
+  db: D1Database,
+  id: string,
+  paso: string,
+  /** C-VIAJE-SIN-SENAL: la recogida guardada sin conexión no se devuelve por la foto (queda marcada). */
+  sinSenal = false,
+) {
   const p = await db
     .prepare(
       'SELECT pin_entrega, intentos_pin, foto_recogida FROM envios_persona WHERE operacion_id = ?',
@@ -1839,7 +1938,7 @@ async function revisarPaquete(c: Ctx, db: D1Database, id: string, paso: string) 
     .first<{ pin_entrega: string; intentos_pin: number; foto_recogida: string | null }>();
   if (!p) return;
   if (paso === 'iniciar') {
-    if (!p.foto_recogida)
+    if (!p.foto_recogida && !sinSenal)
       throw new ErrorDatos('Toma la foto del paquete antes de salir.', 'foto_paquete', 409);
     await db
       .prepare("UPDATE envios_persona SET recogido_en = datetime('now') WHERE operacion_id = ?")

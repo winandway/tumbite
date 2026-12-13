@@ -10,6 +10,8 @@ import {
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
+import { CerrarViajeSinEmpezar } from './CerrarViajeSinEmpezar';
+import { usePermisos } from './permisosPanel';
 import { RastreoVivo } from './RastreoVivo';
 import { nombreEstado, tonoEstado } from './BuscadorSuper';
 import { Hora } from './horario';
@@ -272,6 +274,23 @@ export function SuperViaje({ base, id, idioma }: { base: string; id: string; idi
   useEffect(() => {
     void cargar();
   }, [cargar]);
+  const { puedeVer } = usePermisos();
+  const [cerrando, setCerrando] = useState(false);
+  const [errorCierre, setErrorCierre] = useState('');
+  async function cerrarSinEmpezar(hecho: boolean) {
+    setCerrando(true);
+    setErrorCierre('');
+    try {
+      await pedir('POST', `/datos/admin/viajes/${encodeURIComponent(id)}/cerrar-sin-empezar`, {
+        hecho,
+      });
+      await cargar();
+    } catch (x) {
+      setErrorCierre(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setCerrando(false);
+    }
+  }
   if (!v) return <p role={error ? 'alert' : 'status'}>{error || '…'}</p>;
   const zona = v.zonaHoraria;
   const dinero = (c: number | null) =>
@@ -321,6 +340,19 @@ export function SuperViaje({ base, id, idioma }: { base: string; id: string; idi
           ) : null}
         </div>
       </header>
+      {/* C-ESPERA-CON-TOPE: un viaje que no empieza se cierra desde su ficha, sin esperar a la lista. */}
+      {(v.estado === 'asignado' || v.estado === 'conductor_llego') &&
+      puedeVer('pedidos.reasignar') ? (
+        <div className="ficha-cerrar-viaje">
+          <CerrarViajeSinEmpezar
+            idioma={idioma}
+            ocupado={cerrando}
+            testid="ficha-cerrar-viaje"
+            enviar={cerrarSinEmpezar}
+          />
+          {errorCierre ? <span role="alert">{errorCierre}</span> : null}
+        </div>
+      ) : null}
       {/* C-RASTREO-VIVO: el conductor en el mapa, la hora de llegada y si está detenido. */}
       <RastreoVivo
         tipo="viaje"

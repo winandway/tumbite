@@ -203,6 +203,16 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     expect(PRIVACIDAD.es.actualizado).toContain('12 de diciembre de 2026');
     expect(PRIVACIDAD.en.actualizado).toContain('December 12, 2026');
+    // C-AVISO-IA-AMIGABLE (12 dic 2026): decir que no al permiso de IA se puede en cualquier dispositivo.
+    expect(JSON.stringify(PRIVACIDAD.es)).toContain(
+      'en cualquier dispositivo eliges «Prefiero que lo revise una persona»',
+    );
+    expect(JSON.stringify(PRIVACIDAD.en)).toContain(
+      'on any device you choose “I’d rather have a person review it”',
+    );
+    expect(JSON.stringify(PRIVACIDAD)).not.toMatch(
+      /ese permiso es necesario|permission is required to sign up/,
+    );
     expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
     expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
@@ -267,7 +277,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'se revisan con sistemas automáticos, incluido un servicio de inteligencia artificial, y con proveedores de servicios que actúan por cuenta de Divoox',
     );
     expect(es).toContain('Esta revisión automática forma parte de la verificación');
-    expect(es).toContain('Si en la app elegiste revisión solo por una persona');
+    expect(es).toContain('en cualquier dispositivo eliges «Prefiero que lo revise una persona»');
     expect(es).not.toContain('Sin ese permiso, tus fotos no se envían');
     expect(TERMINOS_REPARTIDORES.es.actualizado).toContain('12 de diciembre de 2026');
     expect(JSON.stringify(TERMINOS_REPARTIDORES.es)).toContain(
@@ -279,7 +289,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'they are reviewed with automated systems, including an artificial intelligence service, and with service providers acting on behalf of Divoox',
     );
     expect(en).toContain('This automated review is part of verification');
-    expect(en).toContain('If you chose review by a person only in the app');
+    expect(en).toContain('on any device you choose “I’d rather have a person review it”');
     expect(en).not.toContain('Without that permission, your photos are not sent');
     expect(JSON.stringify(TERMINOS_REPARTIDORES.en)).toContain(
       'are reviewed with automated systems and with service providers acting on behalf of Divoox',
@@ -479,10 +489,10 @@ describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancela
 describe('C-PLACA-CON-PERMISO: la placa y el título en la política', () => {
   it('lo nombra en los dos idiomas, dentro de la revisión automática', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /foto de la placa y del título o registro de tu vehículo\. Esas fotos las subes para verificarte.*lee el número de la placa.*revisión solo por una persona.*tus fotos no se envían/,
+      /foto de la placa y del título o registro de tu vehículo\. Esas fotos las subes para verificarte.*lee el número de la placa.*Prefiero que lo revise una persona.*tus fotos no se envían/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /license plate and of its title or registration\. You upload those photos to get verified.*reads the plate number.*review by a person only.*your photos are not sent/,
+      /license plate and of its title or registration\. You upload those photos to get verified.*reads the plate number.*I’d rather have a person review it.*your photos are not sent/,
     );
   });
 });

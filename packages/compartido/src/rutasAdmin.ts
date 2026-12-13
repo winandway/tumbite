@@ -39,6 +39,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/repartidores/:id/trabada/revisar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/desconectar': 'repartidores.editar',
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
+  // C-ESPERA-CON-TOPE: el mismo cierre desde la ficha del viaje (solo viajes que no empezaron).
+  'POST /admin/viajes/:id/cerrar-sin-empezar': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -193,6 +195,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/repartidores/:id': 'repartidores.ver',
   // C-RASTRO: la actividad de la cuenta (solo lectura) va con el mismo permiso de su ficha.
   'GET /admin/repartidores/:id/actividad': 'repartidores.ver',
+  'GET /admin/repartidores/:id/dinero': 'repartidores.ver',
+  'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': 'dinero.aprobar',
   'GET /admin/repartidores/:id/mensajes': 'repartidores.ver',
   'PATCH /admin/repartidores/:id': 'repartidores.editar',
   'GET /admin/vehiculos': 'repartidores.ver',
@@ -852,6 +856,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id': ficha('viaje'),
   'GET /admin/viajes/:id/rastreo': ficha('viaje'),
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
+  'POST /admin/viajes/:id/cerrar-sin-empezar': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,
@@ -942,6 +947,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/repartidores/no-elegibles': CONSULTA,
   'GET /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/repartidores/:id/actividad': ficha('repartidor'),
+  'GET /admin/repartidores/:id/dinero': ficha('repartidor'),
+  'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': DINERO,
   'GET /admin/repartidores/:id/mensajes': ficha('repartidor'),
   'PATCH /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/vehiculos': CONSULTA,

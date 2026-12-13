@@ -115,6 +115,19 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'The budget cannot be lower than what was already given.',
   ],
   ['No tienes regalos por pasar a tu saldo.', 'You have no gifts to move to your balance.'],
+  // C-DEVOLVER-A-GANANCIAS
+  [
+    'Ese traspaso a saldo no existe para este conductor.',
+    'That transfer to balance does not exist for this driver.',
+  ],
+  [
+    'Ese traspaso ya se devolvió a sus ganancias. No se puede repetir.',
+    'That transfer was already moved back to their earnings. It cannot be repeated.',
+  ],
+  [
+    'Su saldo disponible no alcanza para devolver ese traspaso. No se movió nada.',
+    'Their available balance does not cover that transfer. Nothing was moved.',
+  ],
   ['Revisa las fechas y los números de la promoción.', 'Check the promotion dates and numbers.'],
   // C-REFERIDOS-EQUIPOS (17 nov 2026)
   [
