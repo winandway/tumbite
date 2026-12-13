@@ -15,7 +15,12 @@ import { mundo } from './pruebas/ayuda';
  */
 const TOKEN = 'token-de-prueba-'.padEnd(40, 'x');
 
-function proveedor(estado: { enviadosHoy: number; status?: number; codigo?: string }) {
+function proveedor(estado: {
+  enviadosHoy: number;
+  status?: number;
+  codigo?: string;
+  incluidos?: number;
+}) {
   const salieron: string[] = [];
   usarTransporteCorreo(async (_url, init) => {
     const cuerpo = JSON.parse(String(init.body)) as { subject: string };
@@ -32,7 +37,7 @@ function proveedor(estado: { enviadosHoy: number; status?: number; codigo?: stri
         message_id: 'm',
         rebotados: [],
         enviados_hoy: estado.enviadosHoy,
-        incluidos_por_dia: 1000,
+        incluidos_por_dia: estado.incluidos ?? 1000,
       }),
       { status: 200 },
     );
@@ -242,5 +247,29 @@ describe('C-AVISOS-DICE-LA-CAUSA: la salud dice por qué fallan los avisos al ce
     expect(detalleAviso({ cuando: '', motivo: 'Expo respondió 429' }).causa).toBe('limite');
     expect(detalleAviso({ cuando: '', motivo: 'TimeoutError: aborted' }).causa).toBe('red');
     expect(detalleAviso({ cuando: '', motivo: 'algo raro' }).causa).toBe('proveedor');
+  });
+
+  it('C-CORREO-CUPO-DEL-PROVEEDOR: el freno sigue el cupo que dice el proveedor, sin un número escrito a mano', async () => {
+    // 13 dic 2026: el plan subió de 1.000 a 10.000 correos al día. El freno no tiene un número propio:
+    // la primera respuesta con el cupo nuevo lo reemplaza y lo normal vuelve a salir al momento.
+    const estado = { enviadosHoy: 900, incluidos: 1000 };
+    const salieron = proveedor(estado);
+    const { env } = entorno();
+    await enviarCorreo(env, correo('Confirma tu correo', { prioridad: 'indispensable' }));
+    expect((await enviarCorreo(env, correo('Ya puedes trabajar'))).ok).toBe(false);
+    estado.incluidos = 10_000;
+    await enviarCorreo(env, correo('Confirma tu correo', { prioridad: 'indispensable' }));
+    expect((await enviarCorreo(env, correo('Ya puedes trabajar'))).ok).toBe(true);
+    expect(salieron).toEqual(['Confirma tu correo', 'Confirma tu correo', 'Ya puedes trabajar']);
+    // Ningún cupo escrito a mano en el código del correo (los comentarios no cuentan).
+    for (const f of ['correo.ts', 'correoCupo.ts']) {
+      const codigo = readFileSync(join(import.meta.dirname, f), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+      const conCupo = codigo
+        .split('\n')
+        .filter((l) => /cupo|incluidos/i.test(l) && /\b\d[\d_]{2,}\b/.test(l));
+      expect(conCupo, f).toEqual([]);
+    }
   });
 });

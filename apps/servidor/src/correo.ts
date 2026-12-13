@@ -143,6 +143,16 @@ const ENDPOINT = 'https://yapanel.yadominios.com/api/hosting/correo/enviar';
 
 /** Último fallo de envío (para el canario). null = todo bien o nada enviado aún. */
 export let ultimoErrorCorreo: { cuando: string; motivo: string } | null = null;
+/**
+ * C-CORREO-FALLO-VENCE (13 dic 2026, todos los países): el fallo en la memoria de la instancia cuenta
+ * para el canario solo 24 horas, como los de la base. Antes no vencía nunca: una instancia despierta
+ * seguía en rojo aunque el correo ya saliera bien.
+ */
+export const HORAS_FALLO_CORREO = 24;
+export function errorCorreoVigente(ahora = Date.now()): boolean {
+  if (!ultimoErrorCorreo) return false;
+  return ahora - Date.parse(ultimoErrorCorreo.cuando) < HORAS_FALLO_CORREO * 3600_000;
+}
 /** Día (UTC) en que ya se anotó la alarma del cupo, para no escribirla en cada envío. */
 let cupoAvisadoEl = '';
 
