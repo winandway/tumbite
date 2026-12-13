@@ -88,6 +88,8 @@ type Yo = {
   topeDia: number;
   topeVenta: number;
   ventaMinima: number;
+  /** C-VENTA-MOTIVO: donde es prepago, su saldo para vender (la venta no puede pasar de él). */
+  saldoParaVender?: number | null;
   topeDeuda: number;
   pagosBloqueados: boolean;
   /** C-AGENTE-PIN: sin PIN el panel le pide crearlo antes de mover dinero. */
@@ -1376,8 +1378,20 @@ function Vender({
   // Una llave por venta: repetir el toque (sin internet, doble clic) no vende dos veces.
   const idem = useRef(crypto.randomUUID());
   const centavos = Math.round(Number(v.monto.replace(',', '.')) * 100);
+  // C-VENTA-MOTIVO: el máximo de verdad (por venta y, donde es prepago, su saldo para vender), y por
+  // qué no deja seguir: nunca un botón apagado sin explicar.
+  const saldo = typeof yo.saldoParaVender === 'number' ? yo.saldoParaVender : null;
+  const maximoVenta = saldo === null ? yo.topeVenta : Math.min(yo.topeVenta, saldo);
   const montoOk =
-    Number.isSafeInteger(centavos) && centavos >= yo.ventaMinima && centavos <= yo.topeVenta;
+    Number.isSafeInteger(centavos) && centavos >= yo.ventaMinima && centavos <= maximoVenta;
+  const motivoMonto =
+    !v.monto.trim() || montoOk
+      ? ''
+      : !Number.isSafeInteger(centavos) || centavos < yo.ventaMinima
+        ? t.bajoMinimo(dinero(yo.ventaMinima))
+        : centavos > yo.topeVenta
+          ? t.sobreMaximo(dinero(yo.topeVenta))
+          : t.sinSaldoVenta(dinero(saldo ?? 0));
   const bs =
     yo.pagaEn === 'VES' && yo.tasa && montoOk
       ? bolivares(Math.round(centavos * yo.tasa.tasa), yo.tasa.tasa, idioma)
@@ -1581,7 +1595,7 @@ function Vender({
               />
               <div className="agente-rapidos">
                 {[500, 1000, 2000]
-                  .filter((c) => c >= yo.ventaMinima && c <= yo.topeVenta)
+                  .filter((c) => c >= yo.ventaMinima && c <= maximoVenta)
                   .map((c) => (
                     <button
                       key={c}
@@ -1593,7 +1607,19 @@ function Vender({
                     </button>
                   ))}
               </div>
-              <p className="pista">{t.limites(dinero(yo.ventaMinima), dinero(yo.topeVenta))}</p>
+              <p className="pista" data-testid="agente-venta-limites">
+                {t.limites(dinero(yo.ventaMinima), dinero(yo.topeVenta))}
+              </p>
+              {saldo !== null && saldo < yo.ventaMinima ? (
+                <p className="agente-aviso" role="status" data-testid="agente-venta-sin-saldo">
+                  {t.sinSaldoVenta(dinero(saldo))}
+                </p>
+              ) : null}
+              {motivoMonto ? (
+                <p className="error-general" role="alert" data-testid="agente-venta-motivo">
+                  {motivoMonto}
+                </p>
+              ) : null}
               {cobra ? (
                 <dl className="agente-montos">
                   <div className="entrega">

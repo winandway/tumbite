@@ -20,6 +20,7 @@ import {
   useSugerenciaCelular,
 } from './BienvenidaOperador';
 import { PerfilEnFicha, type VistaPerfil } from './Perfil';
+import { HerramientasEquipo } from './HerramientasEquipo';
 import { type AvancePerfil, nombrePieza, textosPerfil } from './textosPerfil';
 
 /**
@@ -286,6 +287,7 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
           <p className="pista agente-op-nota">
             <Lock size={14} aria-hidden="true" /> {t.firmado}
           </p>
+          {lista.personas.length > 0 ? <HerramientasEquipo idioma={idioma} /> : null}
           {lista.personas.length > 0 ? (
             <ActividadEquipo idioma={idioma} lista={lista} alAbrir={setFicha} />
           ) : null}

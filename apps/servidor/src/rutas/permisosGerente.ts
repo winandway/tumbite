@@ -20,6 +20,7 @@ import {
 } from '../permisosGerente';
 import { leerRegistrosCiudad } from '../registrosCiudad';
 import { bandejaGerente, hiloGerente, resolverGerente, responderGerente } from '../soporteGerente';
+import { delegacionDe, delegarPermiso, ponerBloqueoDelegar } from '../delegacionGerente';
 
 /**
  * C-PALANCAS-GERENTE (12 dic 2026, Richard por Gerencia) — todos los países.
@@ -87,6 +88,29 @@ permisosGerenteRutas.post(
   },
 );
 
+/**
+ * C-DELEGAR-GERENTE (13 dic 2026) — el Gerente de Zona da o quita a su equipo de operaciones las
+ * herramientas que él tiene. Solo él (no su equipo); la persona tiene que ser de su equipo.
+ */
+permisosGerenteRutas.get('/agent/team-permissions', async (c) => {
+  const a = await exigirAgente(c);
+  c.header('Cache-Control', 'no-store');
+  return c.json(await delegacionDe(base(c), a));
+});
+
+permisosGerenteRutas.put(
+  '/agent/team-permissions/:operador',
+  limiteIntentos(30, 60_000),
+  async (c) => {
+    const a = await exigirAgente(c);
+    const d = await leerCuerpo(
+      c,
+      z.object({ permiso: z.string().min(1).max(60), activo: z.boolean() }),
+    );
+    return c.json(await delegarPermiso(base(c), a, c.req.param('operador'), d.permiso, d.activo));
+  },
+);
+
 permisosGerenteRutas.get('/admin/permisos-gerentes', async (c) => {
   exigir(c, 'admin');
   return c.json({
@@ -124,4 +148,18 @@ permisosGerenteRutas.put('/admin/permisos-gerentes/todos', async (c) => {
     }),
   );
   return c.json(await ponerPermisoMasivo(base(c), u.id, d));
+});
+
+/** C-DELEGAR-GERENTE: Divoox bloquea (o permite) que un gerente pase una herramienta a su equipo. */
+permisosGerenteRutas.put('/admin/permisos-gerentes/bloqueo', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      agenteId: z.string().min(1).max(80),
+      permiso: z.string().min(1).max(60),
+      bloqueado: z.boolean(),
+    }),
+  );
+  return c.json(await ponerBloqueoDelegar(base(c), u.id, d));
 });

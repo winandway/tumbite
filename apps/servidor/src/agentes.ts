@@ -92,6 +92,33 @@ export type Agente = {
 
 /** C-AGENTE-LIMITES: lo más que vende en 24 horas si no tiene un tope propio (centavos de dólar). */
 export const TOPE_VENTA_DIA_DE_FABRICA = 50_000;
+/**
+ * C-VENTA-MOTIVO (13 dic 2026, Gerencia: el Gerente de Ciudad Guayana no podía vender 5 dólares y la
+ * pantalla no le decía por qué) — todos los países. Cada rechazo de una venta de saldo dice en
+ * palabras el motivo y qué hacer, con los montos de verdad.
+ */
+export function dolaresEnPalabras(centavos: number): string {
+  const n = centavos / 100;
+  const entero = Number.isInteger(n);
+  const cifra = new Intl.NumberFormat('es', {
+    minimumFractionDigits: entero ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+  return `${cifra} ${n === 1 ? 'dólar' : 'dólares'}`;
+}
+
+/** El monto de una venta, contra el mínimo de su ciudad y el máximo por venta. */
+export function exigirMontoDeVenta(monto: number, minimo: number, maximo: number) {
+  if (monto < minimo)
+    throw new ErrorDatos(
+      `La recarga mínima en tu ciudad es de ${dolaresEnPalabras(minimo)}.`,
+      'monto',
+      409,
+    );
+  if (monto > maximo)
+    throw new ErrorDatos(`El máximo por venta es de ${dolaresEnPalabras(maximo)}.`, 'monto', 409);
+}
+
 export const topeVentaDia = (a: Pick<Agente, 'tope_venta_dia'>) =>
   a.tope_venta_dia == null ? TOPE_VENTA_DIA_DE_FABRICA : Number(a.tope_venta_dia);
 
@@ -470,6 +497,8 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     topeDia: Number(a.tope_dia),
     topeVenta: Math.min(Number(a.tope_venta), cfg.recargaMax),
     ventaMinima: Math.max(cfg.recargaMin, VENTA_MINIMA),
+    // C-VENTA-MOTIVO: donde el saldo para vender es prepago, la casilla del monto no deja pasar de él.
+    saldoParaVender: saldoPrepago(ciudad.pagaEn) ? Math.max(0, fondo) : null,
     topeDeuda: Number(a.tope_deuda),
     topeVentaDia: topeVentaDia(a),
     // C-PALANCA-KYC: sin el permiso, el panel no muestra «Registrar conductor» ni la verificación.
@@ -956,9 +985,11 @@ export async function venderSaldo(
       409,
     );
   const cfg = await leerConfigPais(db, ciudad.pais);
-  const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax);
-  if (p.monto < Math.max(cfg.recargaMin, VENTA_MINIMA) || p.monto > maximo)
-    throw new ErrorDatos('La recarga está fuera de los límites permitidos.', 'monto', 409);
+  exigirMontoDeVenta(
+    p.monto,
+    Math.max(cfg.recargaMin, VENTA_MINIMA),
+    Math.min(Number(a.tope_venta), cfg.recargaMax),
+  );
   const id = `va-${a.id.slice(0, 8)}-${p.idem}`;
   const ya = await reciboVenta(db, a.id, id);
   if (ya) {
@@ -1024,21 +1055,34 @@ export async function venderSaldo(
       )
       .bind(a.id)
       .first<{ s: number }>();
-    if (Number(hoy?.s ?? 0) + p.monto > topeVentaDia(a))
-      throw new ErrorDatos('Esa venta pasa tu tope de ventas del día.', 'tope', 409);
-    if (prepago && (await saldoAgente(db, a.id, 'fondo')) < p.monto)
+    const vendido = Number(hoy?.s ?? 0);
+    if (vendido + p.monto > topeVentaDia(a)) {
+      const resta = Math.max(0, topeVentaDia(a) - vendido);
       throw new ErrorDatos(
-        'Tu saldo para vender no alcanza para esta venta. Pídele a Divoox que te lo recargue.',
-        'saldo',
-        409,
-      );
-    if ((await saldoAgente(db, a.id, 'deuda')) + p.monto > Number(a.tope_deuda))
-      throw new ErrorDatos(
-        'Llegaste al tope de saldo vendido sin entregar a Divoox. Entrega lo vendido para seguir.',
+        resta > 0
+          ? `Hoy ya vendiste ${dolaresEnPalabras(vendido)} y tu tope del día es de ${dolaresEnPalabras(topeVentaDia(a))}. Hoy puedes vender hasta ${dolaresEnPalabras(resta)} más.`
+          : `Ya llegaste a tu tope de ventas del día, de ${dolaresEnPalabras(topeVentaDia(a))}. Mañana puedes seguir vendiendo.`,
         'tope',
         409,
       );
-    throw new ErrorDatos('No encontramos a ese conductor en tu ciudad.', 'conductor', 404);
+    }
+    const fondo = prepago ? await saldoAgente(db, a.id, 'fondo') : 0;
+    if (prepago && fondo < p.monto)
+      throw new ErrorDatos(
+        (a as { operador?: unknown }).operador
+          ? `El saldo para vender de tu Gerente de Zona es de ${dolaresEnPalabras(Math.max(0, fondo))} y esta venta es de ${dolaresEnPalabras(p.monto)}. Avísale para que Divoox se lo recargue.`
+          : `Tu saldo para vender es de ${dolaresEnPalabras(Math.max(0, fondo))} y esta venta es de ${dolaresEnPalabras(p.monto)}. Pídele a Divoox que te lo recargue.`,
+        'saldo',
+        409,
+      );
+    const deuda = await saldoAgente(db, a.id, 'deuda');
+    if (deuda + p.monto > Number(a.tope_deuda))
+      throw new ErrorDatos(
+        `Tienes ${dolaresEnPalabras(deuda)} vendidos sin entregar a Divoox y tu tope es de ${dolaresEnPalabras(Number(a.tope_deuda))}. Entrega lo vendido para seguir.`,
+        'tope',
+        409,
+      );
+    throw await conductorNoVendible(db, p.conductorId, a.zona_id);
   }
   await anotarAccion(db, a.id, 'venta', p.conductorId, String(p.monto), p.ip).catch((e: unknown) =>
     console.error('agente: registro de la venta', e),
@@ -1072,6 +1116,30 @@ export async function venderSaldo(
     referencia: `agente:${id}`,
   });
   return recibo;
+}
+
+/** Por qué no se le puede vender a ese conductor (cuenta en pausa, de otra ciudad o no está). */
+export async function conductorNoVendible(db: D1Database, conductorId: string, zonaId: string) {
+  const f = await db
+    .prepare(
+      `SELECT u.activo, r.zona_id FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
+        WHERE u.id = ? AND u.rol = 'repartidor'`,
+    )
+    .bind(conductorId)
+    .first<{ activo: number; zona_id: string | null }>();
+  if (f && Number(f.activo) !== 1)
+    return new ErrorDatos(
+      'Ese conductor tiene su cuenta en pausa. Que escriba a soporte desde su app.',
+      'conductor',
+      409,
+    );
+  if (f && f.zona_id !== zonaId)
+    return new ErrorDatos(
+      'Ese conductor es de otra ciudad: le vende saldo el Gerente de Zona de su ciudad.',
+      'conductor',
+      409,
+    );
+  return new ErrorDatos('No encontramos a ese conductor en tu ciudad.', 'conductor', 404);
 }
 
 /** El recibo que ve el agente no lleva el id del conductor. */

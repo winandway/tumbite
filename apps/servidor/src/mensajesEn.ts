@@ -3262,7 +3262,44 @@ const PARTES = new Map([
   ['el PIN', 'the PIN'],
   ['la firma', 'the signature'],
 ]);
+/** C-VENTA-MOTIVO: «10,50 dólares» → «10.50 dollars». */
+const dolaresEn = (s = '') =>
+  s
+    .replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'))
+    .replace(/dólares$/, 'dollars')
+    .replace(/dólar$/, 'dollar');
+
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-VENTA-MOTIVO (13 dic 2026): por qué no entró una venta de saldo, con sus montos.
+  [
+    /^La recarga mínima en tu ciudad es de (.+)\.$/,
+    (m) => `The minimum top-up in your city is ${dolaresEn(m[1])}.`,
+  ],
+  [/^El máximo por venta es de (.+)\.$/, (m) => `The maximum per sale is ${dolaresEn(m[1])}.`],
+  [
+    /^Hoy ya vendiste (.+) y tu tope del día es de (.+)\. Hoy puedes vender hasta (.+) más\.$/,
+    (m) =>
+      `Today you already sold ${dolaresEn(m[1])} and your daily limit is ${dolaresEn(m[2])}. You can sell up to ${dolaresEn(m[3])} more today.`,
+  ],
+  [
+    /^Ya llegaste a tu tope de ventas del día, de (.+)\. Mañana puedes seguir vendiendo\.$/,
+    (m) => `You reached your daily sales limit of ${dolaresEn(m[1])}. You can sell again tomorrow.`,
+  ],
+  [
+    /^Tu saldo para vender es de (.+) y esta venta es de (.+)\. Pídele a Divoox que te lo recargue\.$/,
+    (m) =>
+      `Your balance to sell is ${dolaresEn(m[1])} and this sale is ${dolaresEn(m[2])}. Ask Divoox to top it up.`,
+  ],
+  [
+    /^El saldo para vender de tu Gerente de Zona es de (.+) y esta venta es de (.+)\. Avísale para que Divoox se lo recargue\.$/,
+    (m) =>
+      `Your Zone Manager’s balance to sell is ${dolaresEn(m[1])} and this sale is ${dolaresEn(m[2])}. Let them know so Divoox can top it up.`,
+  ],
+  [
+    /^Tienes (.+) vendidos sin entregar a Divoox y tu tope es de (.+)\. Entrega lo vendido para seguir\.$/,
+    (m) =>
+      `You have ${dolaresEn(m[1])} sold and not yet handed to Divoox, and your limit is ${dolaresEn(m[2])}. Hand it over to keep selling.`,
+  ],
   // C-AGUA-RECARGA (9 dic 2026)
   [
     /^En un viaje caben de 1 a (\d+) botellones\. Ajusta la cantidad\.$/,

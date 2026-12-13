@@ -2012,3 +2012,72 @@ small.agente-op-perfil.completo {
   margin: 8px 0 0;
   overflow-wrap: anywhere;
 }
+
+/* C-DELEGAR-GERENTE: las herramientas de su equipo, con interruptores. */
+.agente-herramientas,
+.agente-herramientas ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agente-herramientas > li {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.agente-herramienta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #e6e6e6;
+}
+.agente-herramienta > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.agente-herramienta small {
+  color: #666b73;
+}
+.agente-interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  background: none;
+  border: 0;
+  padding: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.agente-interruptor:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.agente-interruptor .riel {
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: #c9ccd1;
+  position: relative;
+  transition: background 0.15s;
+}
+.agente-interruptor .perilla {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+.agente-interruptor.encendido .riel {
+  background: #1a7f37;
+}
+.agente-interruptor.encendido .perilla {
+  left: 21px;
+}

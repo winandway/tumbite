@@ -437,4 +437,28 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'That Operations Manager isn’t on this Manager’s team.',
   ],
   ['Escribe el motivo.', 'Write the reason.'],
+  // C-VENTA-MOTIVO (13 dic 2026)
+  [
+    'Ese conductor tiene su cuenta en pausa. Que escriba a soporte desde su app.',
+    'That driver’s account is paused. Ask them to write to support from their app.',
+  ],
+  [
+    'Ese conductor es de otra ciudad: le vende saldo el Gerente de Zona de su ciudad.',
+    'That driver is from another city: their city’s Zone Manager sells them balance.',
+  ],
+  // C-DELEGAR-GERENTE (13 dic 2026)
+  ['Esa herramienta solo la da Divoox.', 'Only Divoox can grant that tool.'],
+  [
+    'Tu cuenta de gerente no está completa para dar herramientas. Escríbele a Divoox.',
+    'Your manager account isn’t complete enough to share tools. Write to Divoox.',
+  ],
+  [
+    'Solo puedes dar a tu equipo las herramientas que tú tienes encendidas.',
+    'You can only give your team the tools you have turned on.',
+  ],
+  [
+    'Divoox dejó esta herramienta solo para ti: no se puede pasar a tu equipo.',
+    'Divoox kept this tool for you only: it can’t be passed to your team.',
+  ],
+  ['Esa herramienta no se puede pasar al equipo.', 'That tool can’t be passed to the team.'],
 ];

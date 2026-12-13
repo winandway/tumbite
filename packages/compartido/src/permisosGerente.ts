@@ -32,6 +32,11 @@ export type PermisoGerente = {
   conAlcancePais?: boolean;
   /** Este permiso solo sirve con otro encendido (se dice en la pantalla). */
   requiere?: string;
+  /**
+   * C-DELEGAR-GERENTE: el Gerente de Zona puede pasarlo a su equipo de operaciones (solo si él lo
+   * tiene). Nunca lo de dinero ni los datos de contacto: esos solo los da Divoox.
+   */
+  delegable?: boolean;
 };
 
 export const PERMISO_KYC = 'kyc';
@@ -49,6 +54,7 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
+    delegable: true,
   },
   {
     clave: PERMISO_REGISTROS,
@@ -59,6 +65,7 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
+    delegable: true,
     conAlcancePais: true,
   },
   {
@@ -89,6 +96,7 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
+    delegable: true,
   },
   // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
   {
@@ -160,3 +168,6 @@ export const permisoGerente = (clave: string): PermisoGerente | undefined =>
 
 /** Los que ya tienen pantalla: los únicos que se muestran y se pueden encender. */
 export const PERMISOS_GERENTE_CONSTRUIDOS = PERMISOS_GERENTE.filter((p) => p.construido);
+
+/** C-DELEGAR-GERENTE: lo que el Gerente de Zona puede pasar a su equipo de operaciones. */
+export const PERMISOS_DELEGABLES = PERMISOS_GERENTE.filter((p) => p.construido && p.delegable);
