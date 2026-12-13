@@ -495,7 +495,9 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
     // cada hora una vez y las de media hora dos veces en esta hora.
     const periodicas =
       TAREAS_RELOJ.filter((t) => t.cada === 'hora').length +
-      2 * TAREAS_RELOJ.filter((t) => t.cada === 'media_hora').length;
+      2 * TAREAS_RELOJ.filter((t) => t.cada === 'media_hora').length +
+      // C-RELOJ-FONDO: y la marca de la hora de cada trabajo de fondo (una por hora).
+      TAREAS_RELOJ.filter((t) => !t.cada && t.fondo).length;
     expect(escritas, `escribió ${escritas} filas en 60 vueltas`).toBeLessThanOrEqual(
       61 + periodicas,
     );
@@ -794,6 +796,8 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     reloj = Date.parse('2026-12-13T08:03:05Z');
     await vueltaReal(m, '2026-12-13T08:03', lista);
     expect([cuenta.get('minuto'), cuenta.get('relectura')]).toEqual([2, 2]);
+    // Lleva su marca de la hora (para el canario) y no la vuelve a escribir en la misma hora.
+    expect((await leerMarcasPeriodicas(m.DB)).relectura).toBe('2026-12-13T08');
     vi.restoreAllMocks();
   });
 
@@ -815,6 +819,16 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     const fondo: TareaReloj = { ...contadora('fondo', cuenta), fondo: true };
     await vueltaReal(m, '2026-12-13T09:00', [fondo, lenta, otra]);
     expect([cuenta.get('otra'), cuenta.get('fondo')]).toEqual([undefined, undefined]);
+    // Nace con la hora anterior: el canario no lo da por atrasado mientras espera.
+    expect((await leerMarcasPeriodicas(m.DB)).fondo).toBe('2026-12-13T08');
+    // Si pasara más de una hora sin turno, el canario se pone en rojo.
+    expect(
+      await saludRelojHorarias(
+        m.DB,
+        [{ nombre: 'fondo', cada: 'hora' }],
+        new Date('2026-12-13T10:05:00Z'),
+      ),
+    ).toBe('error');
     reloj = Date.parse('2026-12-13T09:01:05Z');
     await vueltaReal(m, '2026-12-13T09:01', [fondo, lenta, otra]);
     expect([cuenta.get('otra'), cuenta.get('fondo')]).toEqual([1, 1]);

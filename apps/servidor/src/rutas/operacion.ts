@@ -3786,11 +3786,16 @@ export async function correrRelojUnaVez(
   );
   // C-RELOJ-SIEMBRA: la que no tiene marca nace con el turno anterior (una escritura, solo si falta
   // alguna): le sigue tocando correr ahora y el canario no la da por atrasada mientras espera.
-  const faltan = Object.fromEntries(
-    todasPeriodicas
+  const faltan = Object.fromEntries([
+    ...todasPeriodicas
       .filter((t) => marcas[t.nombre] === undefined)
       .map((t) => [t.nombre, turnoPrevioDe(t.cada, ventana)]),
-  );
+    // C-RELOJ-FONDO: el fondo también lleva marca (la hora en que corrió), para que el canario vea
+    // si se queda sin turno hora tras hora.
+    ...lista
+      .filter((t) => !t.cada && t.fondo && marcas[t.nombre] === undefined)
+      .map((t) => [t.nombre, turnoPrevioDe('hora', ventana)]),
+  ]);
   await sembrarMarcasPeriodicas(db, tarea, faltan);
   // C-RELOJ-MEDIA-PRIMERO: de las que les toca, primero las de media hora (su turno dura la mitad)
   // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
@@ -3828,10 +3833,13 @@ export async function correrRelojUnaVez(
       .filter((t) => !t.cada && t.fondo)
       .map((t) => ({
         ...t,
-        correr: async (e: Env, d: D1Database) =>
-          quedoPeriodica || Date.now() - inicio > TIEMPO_FONDO_MS
-            ? { aplazada: true }
-            : t.correr(e, d),
+        correr: async (e: Env, d: D1Database) => {
+          if (quedoPeriodica || Date.now() - inicio > TIEMPO_FONDO_MS) return { aplazada: true };
+          // Una escritura por hora como mucho: la primera vez que corre en esa hora.
+          const hora = turnoDe('hora', ventana);
+          if (marcas[t.nombre] !== hora) await marcarPeriodica(db, tarea, t.nombre, hora);
+          return t.correr(e, d);
+        },
       })),
   ];
   let resultado: Awaited<ReturnType<typeof correrReloj>>;

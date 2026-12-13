@@ -709,7 +709,15 @@ app.get('/datos/salud', async (c) => {
   else if (c.env.DB)
     piezas.relojHorarias = await saludRelojHorarias(
       c.env.DB,
-      TAREAS_RELOJ.filter((t): t is typeof t & { cada: 'hora' | 'media_hora' } => Boolean(t.cada)),
+      // C-RELOJ-FONDO: el trabajo de fondo cuenta como de cada hora: en rojo si pasa más de una hora
+      // sin tener turno (no se queda sin correr en silencio).
+      TAREAS_RELOJ.flatMap((t) =>
+        t.cada
+          ? [{ nombre: t.nombre, cada: t.cada }]
+          : t.fondo
+            ? [{ nombre: t.nombre, cada: 'hora' as const }]
+            : [],
+      ),
     ).catch((e: unknown) => {
       console.error('salud: tareas horarias del reloj', e);
       return 'error' as const;
