@@ -125,6 +125,19 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Límite conocido.** En producción `verificaciones_auto` está vacía: hoy no hay huellas de cara, así que el control real de duplicados es el número de cédula. El control de cara parecida actúa donde esa lectura exista.
 - **Qué NO tocar.** No aprobar nada sin lectura de la IA ni con confianza menor de 80. No llamar a la IA desde el robot. No hacer que el sistema rechace (ni marcando `kyc` como rechazado para «pedir»). No mandar los recordatorios por fuera de `enviarMensajeRegistro` (se saltarían los topes). No bajar la regla a «solo color verde»: el número leído y la fecha real son parte de «claro».
 
+## C-OPERACIONES-BIENVENIDA · bienvenida por WhatsApp, «Aún no ha entrado», «¿Quisiste decir …?» y corregir el celular (12 dic 2026, fallo real: Fernando, Gerente de Operaciones de Valencia) — todos los países · servidor y paneles
+
+- **Qué se rompió:** su Gerente de Zona lo agregó con el prefijo 412 y su número es 422 (los siete dígitos finales iguales). La entrada por celular no lo reconocía y, por diseño, mostraba la pantalla del código sin mandar nada. Pasaron dos días sin que nadie se enterara.
+- **Causa real:** el alta no avisaba a la persona agregada ni dejaba ver si alguna vez entró; un número mal escrito quedaba en silencio.
+- **Qué se hizo (`apps/servidor/src/operacionesBienvenida.ts`):**
+  1. Al agregar un Gerente de Operaciones (Gerente de Zona o superadmin) o cambiarle el celular, sale la bienvenida por WhatsApp con la plantilla `divoox_operaciones_bienvenida` y queda UNA fila en `rezagados_mensajes` (paso `operaciones_bienvenida`, origen `operador:<id>:<marca única>`, en la cuenta del Gerente de Zona). El aviso de entrega de Meta la marca entregada o leída. Sin plantilla aprobada o sin WhatsApp, la fila queda «fallido» con el motivo y el Gerente ve «Mandársela desde mi WhatsApp».
+  2. La ficha muestra el estado de la bienvenida y «Aún no ha entrado». A las 24 horas sin entrar, el Gerente de Zona ve el aviso arriba de «Operaciones» con el número guardado entero. Se calcula al leer: mirar no escribe nada.
+  3. «¿Quisiste decir …?»: `POST /datos/agent/operations/phone-check` y `POST /datos/admin/agentes/:id/operaciones/phone-check` sugieren una cuenta de la misma ciudad con el celular confirmado, los mismos siete dígitos finales y otro prefijo. No bloquea el alta.
+  4. El superadmin corrige el celular: `PUT /datos/admin/agentes/:id/operaciones/:operador/telefono` con motivo obligatorio, auditado (`agente.operaciones.celular`, solo los cuatro finales), cierra su sesión como `cambiarOperador` y manda la bienvenida al número nuevo.
+- **Qué NO se toca:** la pantalla de entrada (`/agent/login/phone`) sigue sin decir si un número existe: es seguridad. La plantilla nueva se declara en código pero la crea en Meta solo una persona con el guion manual; mientras no esté aprobada no sale nada solo.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/operacionesBienvenida.test.ts apps/panel/src/agente/BienvenidaOperador.test.tsx`. Comprobado en ROJO: sin la bienvenida al agregar, sin la sugerencia, con el motivo opcional y sin el aviso de 24 horas, sus pruebas fallan. Capturas: `node scripts/docs/capturas-bienvenida-operador.mjs`.
+- **Pendiente de una persona:** crear la plantilla en Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo divoox_operaciones_bienvenida`) y esperar su aprobación. Hasta entonces la bienvenida queda como «no le llegó» y el Gerente la manda desde su WhatsApp.
+
 ## C-PALANCAS-GERENTE · permisos de vista por gerente y «Registros» de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor y paneles
 
 - **Qué pidió Richard:** «que nazca cerrado y que con el toggle yo pueda poner qué ve y qué no ve cualquier gerente… quiero que vean cuántos se registraron hoy, cuántos ayer, los mismos datos que yo veo de los registros».

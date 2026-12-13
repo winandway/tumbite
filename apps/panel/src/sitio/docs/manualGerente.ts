@@ -627,6 +627,8 @@ const es: Guia[] = [
       'Su parte es un porcentaje de tus ganancias que tú eliges con «Cambiar» en su tarjeta; al agregarlo empieza en 0 %. Divoox la calcula y se la muestra a los dos cada semana. Se la pagas tú, de tu bolsillo: Divoox no mueve dinero nuevo ni cambia tu liquidación.',
       'Los conductores que registra entran a tu equipo: en cada zona manda un solo Gerente de Zona y el equipo se arma por la ciudad, sin códigos.',
       'Para agregarlo te pide solo lo mínimo: su nombre y apellido, su WhatsApp (el número que ya usa, sin sacar una línea nueva) y la ciudad donde atiende. Entra a su propio panel con ese celular: le llega un código por WhatsApp y crea su propio PIN. Arriba ve «Gerente de Operaciones» y el nombre de tu equipo.',
+      'Apenas lo agregas, le llega por WhatsApp un mensaje de bienvenida con el enlace de su panel. En su tarjeta ves si ese mensaje le llegó y si lo leyó; si no le llegó, el botón «Mandársela desde mi WhatsApp» te abre el chat con el mensaje ya escrito. Mientras escribes su celular, si en tu ciudad hay una cuenta confirmada con los mismos siete números finales y otro prefijo, te preguntamos «¿Quisiste decir …?»: con un toque usas ese número, o sigues con el que escribiste.',
+      'Si pasa un día y todavía no ha entrado, lo ves arriba de «Operaciones» con el aviso «Aún no ha entrado» y el número que guardaste. Casi siempre es un número mal escrito: corrígelo con «Cambiar» y le sale una bienvenida nueva al número correcto.',
       'Lo demás lo llena él mismo, en su panel, en «Mi perfil»: su foto, la foto de su cédula y de su RIF, su correo, la dirección donde atiende, su horario y su pago móvil para cobrar el saldo que vende (banco, teléfono afiliado, cédula y nombre del titular). En su inicio ve la tarjeta «Completa tu perfil» con su avance, por ejemplo 3 de 7. Cada foto se toma con la cámara o se elige de la galería, y lo que escribe se guarda solo mientras escribe.',
       'Nada de eso le impide entrar ni trabajar. Lo único que necesita es el pago móvil para vender saldo: sin él, todo lo demás sí lo puede hacer. En su tarjeta ves cuánto lleva, por ejemplo «Perfil 3 de 7», y en su ficha ves sus datos, sus fotos y lo que le falta. Sus fotos son privadas: solo las ven él y tú.',
       'Todo lo que hace queda firmado con su nombre. En tu Historial ves quién hizo cada cosa, por ejemplo «Carlos E. · Operaciones». Tu Gerente de Operaciones solo ve lo suyo. Cada uno lleva su caja: cuando te entrega el efectivo que cobró, lo anotas con «Recibí su efectivo» y queda registrado.',
@@ -647,6 +649,16 @@ const es: Guia[] = [
         src: '/docs/gerente-operaciones-lista-es.webp',
         alt: 'La pestaña Operaciones del Gerente de Zona con la tarjeta de un Gerente de Operaciones activo: su parte, lo vendido y pagado hoy, el efectivo en mano y los botones para recibir efectivo, cambiar, pausar y quitar.',
         pie: 'En «Operaciones» ves a cada uno: si está conectado, lo de hoy, el efectivo en mano y su parte de la semana. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-aviso-es.webp',
+        alt: 'La pestaña Operaciones con el aviso «Aún no ha entrado», el número guardado y, en su tarjeta, «Bienvenida por WhatsApp: no le llegó» con el botón «Mandársela desde mi WhatsApp».',
+        pie: 'Si pasa un día sin que entre, lo ves arriba con el número que guardaste. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-quisiste-es.webp',
+        alt: 'El formulario para agregar un Gerente de Operaciones con el celular escrito y debajo «¿Quisiste decir …?» con el botón «Usar este número».',
+        pie: 'Mientras escribes su celular, te avisamos si parece mal escrito. Datos de ejemplo.',
       },
       {
         src: '/docs/gerente-operaciones-editar-es.webp',
@@ -1294,6 +1306,8 @@ const en: Guia[] = [
       'Their share is a percentage of your earnings that you set with “Edit” on their card; it starts at 0% when you add them. Divoox calculates it and shows it to both of you every week. You pay it, out of your own pocket: Divoox moves no new money and your settlement does not change.',
       'The drivers they register join your team: each zone has one Zone Manager and the team is built from the city, with no codes.',
       'Adding them takes only the basics: their first and last name, their WhatsApp (the number they already use, no new line needed) and the city where they work. They sign in to their own panel with that number: they get a code on WhatsApp and create their own PIN. At the top they see “Operations Manager” and the name of your team.',
+      'As soon as you add them, they get a welcome message on WhatsApp with the link to their panel. Their card shows whether it was delivered and read; if it wasn’t delivered, “Send it from my WhatsApp” opens the chat with the message already written. While you type their number, if there’s a confirmed account in your city with the same last seven digits and a different area code, we ask “Did you mean …?”: one tap uses that number, or you keep the one you typed.',
+      'If a day goes by and they still haven’t signed in, you see it at the top of Operations with the “Hasn’t signed in yet” alert and the number you saved. It’s almost always a mistyped number: fix it with “Edit” and a new welcome goes to the right number.',
       'They fill in everything else themselves, in their panel, under “My profile”: their photo, a photo of their ID, their email, the address where they work and their hours. On their home screen they see the “Complete your profile” card with their progress, for example 2 of 5. Each photo can be taken with the camera or picked from the gallery, and what they type is saved as they type.',
       'None of this stops them from signing in or working. On their card you see how far along they are, for example “Profile 4 of 5”, and in their profile you see their details, their photos and what’s missing. Their photos are private: only they and you can see them.',
       'Everything they do is signed with their name. In your History you see who did each thing, for example “Mike S. · Operations”. Your Operations Manager only sees their own activity. Each of you keeps your own register: when they hand you the cash they collected, you record it with “I got their cash” and it stays on file.',
@@ -1314,6 +1328,16 @@ const en: Guia[] = [
         src: '/docs/gerente-operaciones-lista-en.webp',
         alt: 'The Zone Manager’s Operations tab with the card of an active Operations Manager: their share, sales and payouts today, cash on hand and the buttons to record cash, edit, pause and remove.',
         pie: 'In “Operations” you see each one: whether they’re online, today’s activity, cash on hand and their share this week. Sample details.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-aviso-en.webp',
+        alt: 'The Operations tab with the “Hasn’t signed in yet” alert, the saved number and, on their card, “WhatsApp welcome: not delivered” with the “Send it from my WhatsApp” button.',
+        pie: 'If a day goes by without them signing in, you see it at the top with the number you saved. Sample details.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-quisiste-en.webp',
+        alt: 'The form to add an Operations Manager with the mobile number typed and below it “Did you mean …?” with the “Use this number” button.',
+        pie: 'While you type their number, we let you know if it looks mistyped. Sample details.',
       },
       {
         src: '/docs/gerente-operaciones-editar-en.webp',

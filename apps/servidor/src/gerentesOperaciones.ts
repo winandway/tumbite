@@ -14,6 +14,8 @@ import {
 } from './agentesCaja';
 import { hashClave, nuevoId, verificarClave } from './cripto';
 import { equipoSemanaEnCurso } from './gerentesZona';
+import { enlaceWhatsappA } from './agentesEntrada';
+import { bienvenidasDe, mensajeBienvenidaOperador, sinEntrarTarde } from './operacionesBienvenida';
 import { ErrorDatos } from './validar';
 
 /**
@@ -602,6 +604,11 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
   const ganancias = await gananciasSemanaGerente(db, a);
   const ciudad = await ciudadAgentes(db, a.zona_id);
   const perfiles = await avancesDe(db, results, ciudad.pais);
+  const bienvenidas = await bienvenidasDe(
+    db,
+    a.usuario_id ?? (await anotarADe(db, a.id)),
+    results.map((o) => o.id),
+  );
   const personas = [];
   for (const o of results) {
     const [hoy, mano, conexion] = await Promise.all([
@@ -629,9 +636,14 @@ export async function operacionesDelGerente(db: D1Database, a: Agente) {
       // C-OPERACIONES-PERFIL: «3 de 7» y lo que le falta.
       perfil: perfiles.get(o.id) ?? avancePerfil(null, ciudad.pais),
       creadoEn: o.creado_en,
+      ...vistaBienvenida(o, bienvenidas, conexion.ultimaVez, a.nombre, ciudad.nombre),
     });
   }
   return {
+    // C-OPERACIONES-BIENVENIDA: quién lleva más de 24 horas sin entrar (el aviso de arriba).
+    sinEntrar: personas
+      .filter((p) => p.sinEntrarAviso)
+      .map((p) => ({ id: p.id, nombre: p.nombreCorto, telefonoRevisar: p.telefonoRevisar })),
     // C-OPERACIONES-PERFIL: la ciudad del alta (la de la zona del Gerente).
     ciudades: [{ id: a.zona_id, nombre: ciudad.nombre }],
     moneda: ganancias.moneda,
@@ -789,6 +801,7 @@ export async function cambiarOperador(
   }
   // Cambiar el celular cierra su sesión: entra de nuevo con el número nuevo.
   let celularNuevo = false;
+  let telefonoFinal = o.telefono;
   if (c.telefono !== undefined) {
     const ciudad = await ciudadAgentes(db, a.zona_id);
     const tel = telefonoCanonico(c.telefono, ciudad.pais);
@@ -804,6 +817,7 @@ export async function cambiarOperador(
       sets.push('telefono = ?');
       vals.push(nuevo);
       celularNuevo = true;
+      telefonoFinal = nuevo;
     }
   }
   if (c.estado) {
@@ -858,6 +872,50 @@ export async function cambiarOperador(
     o.id,
     JSON.stringify({ ...c, nuevoPin: c.nuevoPin ? true : undefined }).slice(0, 200),
   );
+  // C-OPERACIONES-BIENVENIDA: con celular nuevo, la ruta le manda la bienvenida a ese número.
+  return {
+    celularNuevo,
+    telefono: telefonoFinal,
+    nombre: o.nombre,
+    idioma: (o.idioma === 'en' ? 'en' : 'es') as 'es' | 'en',
+  };
+}
+
+/** La cuenta donde se anotan los mensajes de un Gerente de Zona (la suya o la de quien lo creó). */
+export async function anotarADe(db: D1Database, agenteId: string) {
+  const f = await db
+    .prepare('SELECT COALESCE(usuario_id, creado_por) AS u FROM agentes WHERE id = ?')
+    .bind(agenteId)
+    .first<{ u: string | null }>();
+  return f?.u ?? null;
+}
+
+/**
+ * C-OPERACIONES-BIENVENIDA: lo que se ve de la bienvenida y de su primera entrada (solo lee). Pasadas
+ * 24 horas sin entrar, el aviso y el número guardado entero para revisarlo.
+ */
+function vistaBienvenida(
+  o: Operador,
+  b: Awaited<ReturnType<typeof bienvenidasDe>>,
+  ultimaVez: string | null,
+  gerente: string,
+  ciudad: string,
+) {
+  const bienvenida = b.get(o.id) ?? null;
+  const nuncaEntro = ultimaVez == null;
+  const llego = bienvenida?.estado === 'entregado' || bienvenida?.estado === 'leido';
+  const idioma = o.idioma === 'en' ? 'en' : 'es';
+  return {
+    bienvenida,
+    nuncaEntro,
+    sinEntrarAviso:
+      o.estado === 'activo' && sinEntrarTarde(nuncaEntro, bienvenida?.en ?? o.creado_en),
+    telefonoRevisar: nuncaEntro ? o.telefono : null,
+    whatsapp:
+      nuncaEntro && !llego
+        ? enlaceWhatsappA(o.telefono, mensajeBienvenidaOperador(o.nombre, gerente, ciudad, idioma))
+        : null,
+  };
 }
 
 /**
@@ -907,6 +965,16 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
     .bind(agenteId)
     .first<{ pais: string }>();
   const perfiles = await avancesDe(db, results, zona?.pais ?? '');
+  const g = await db
+    .prepare('SELECT nombre, zona_id FROM agentes WHERE id = ?')
+    .bind(agenteId)
+    .first<{ nombre: string; zona_id: string }>();
+  const ciudad = g ? await ciudadAgentes(db, g.zona_id) : { nombre: '' };
+  const bienvenidas = await bienvenidasDe(
+    db,
+    await anotarADe(db, agenteId),
+    results.map((o) => o.id),
+  );
   const lista = [];
   for (const o of results)
     lista.push({
@@ -923,6 +991,13 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
       efectivoEnMano: await efectivoEnMano(db, o.id),
       perfil: perfiles.get(o.id) ?? avancePerfil(null, zona?.pais ?? ''),
       creadoEn: o.creado_en,
+      ...vistaBienvenida(
+        o,
+        bienvenidas,
+        (await conexionAhora(db, o.id)).ultimaVez,
+        g?.nombre ?? '',
+        ciudad.nombre,
+      ),
     });
   return lista;
 }

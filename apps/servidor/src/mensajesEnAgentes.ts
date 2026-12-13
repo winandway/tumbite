@@ -431,4 +431,10 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Tu fondo para pagar está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No pagues este código: Divoox ya está avisado para arreglarlo.',
     'Your fund to pay drivers is in dollars, but cash in your city is paid in bolívares. Don’t pay this code: Divoox has been notified to fix it.',
   ],
+  // C-OPERACIONES-BIENVENIDA (12 dic 2026)
+  [
+    'Ese Gerente de Operaciones no es de este Gerente.',
+    'That Operations Manager isn’t on this Manager’s team.',
+  ],
+  ['Escribe el motivo.', 'Write the reason.'],
 ];

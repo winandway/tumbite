@@ -496,6 +496,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/agentes/:id/operaciones/:operador/kyc': 'dinero.configurar',
   // C-OPERACIONES-DESDE-SUPERADMIN: agregar un Gerente de Operaciones desde la ficha del Gerente.
   'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
+  // C-OPERACIONES-BIENVENIDA: corregir el celular de un Gerente de Operaciones y «¿Quisiste decir …?».
+  'PUT /admin/agentes/:id/operaciones/:operador/telefono': 'dinero.configurar',
+  'POST /admin/agentes/:id/operaciones/phone-check': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
   'POST /admin/agentes/:id/captura': 'dinero.reembolsar',
   'GET /admin/agentes/:id/captura/:archivo': 'dinero.ver',
@@ -1195,6 +1198,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/agentes/:id/kyc': DINERO,
   'PUT /admin/agentes/:id/operaciones/:operador/kyc': DINERO,
   'POST /admin/agentes/:id/operaciones': DINERO,
+  'PUT /admin/agentes/:id/operaciones/:operador/telefono': DINERO,
+  'POST /admin/agentes/:id/operaciones/phone-check': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,
   'GET /admin/agentes/:id/captura/:archivo': DINERO,

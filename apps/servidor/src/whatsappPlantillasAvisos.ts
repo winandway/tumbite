@@ -98,6 +98,8 @@ export const AVISO = {
   conductorCarreraYaNoEsTuya: 'divoox_driver_carrera_ya_no_es_tuya',
   // C-AGENTE-SOLO-CELULAR: bienvenida del Agente Divoox con el enlace a su panel.
   agenteBienvenida: 'divoox_agente_bienvenida',
+  // C-OPERACIONES-BIENVENIDA: al Gerente de Operaciones recién agregado (o con celular nuevo), su panel.
+  operacionesBienvenida: 'divoox_operaciones_bienvenida',
   // C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo.
   comercioFalta: 'divoox_comercio_falta',
   // C-ESPERA-APERTURA: Divoox abrió en la ciudad donde pidió que le avisáramos.
@@ -519,6 +521,21 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 You now sell balance as Divoox Zone Manager in {{2}}. Open your panel on your phone at divoox.com/manager, enter your number and follow the steps to create your 4-digit PIN. That’s where you sell balance and pay drivers their earnings.',
       ejemplos: ['Maria', 'Novi'],
+    },
+  ),
+  // C-OPERACIONES-BIENVENIDA (12 dic 2026): sin ella, un número mal escrito quedaba en silencio.
+  par(
+    AVISO.operacionesBienvenida,
+    'saldo',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 {{2}} te agregó como Gerente de Operaciones de Divoox en {{3}}. Abre tu panel desde tu celular en divoox.com/es/gerente, escribe este mismo número y sigue los pasos para crear tu PIN de 4 números.',
+      ejemplos: ['Carlos', 'María', 'El Vigía'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 {{2}} added you as a Divoox Operations Manager in {{3}}. Open your panel on your phone at divoox.com/manager, enter this same number and follow the steps to create your 4-digit PIN.',
+      ejemplos: ['Carlos', 'Maria', 'Novi'],
     },
   ),
   // ───────── Comercios (C-COMERCIOS-REVISOR)
