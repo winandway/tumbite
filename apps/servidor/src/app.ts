@@ -211,6 +211,7 @@ import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
 import { correoConfigurado, saludCorreo, ultimoErrorCorreo } from './correo';
 import { detalleAviso, ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
+import { FALLOS_HORA_ROJO, fallosAvisos24h } from './avisosFallos';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
 import { rutasAvisosWeb, saludAvisosWeb } from './avisosWeb';
 // C-TASA-BCV-AUTO (14 nov 2026): canario de la tasa oficial automática de Venezuela.
@@ -540,7 +541,22 @@ app.get('/datos/salud', async (c) => {
   // C-CORREO-REBOTES-CANARIO: la tasa de rebote de 24 h (amarilla desde el 10 %, roja desde el 25 %,
   // con un mínimo de 20 enlaces). Sale de la misma lectura de arriba.
   if (correo) piezas.correoRebotes = correo.rebotes;
-  piezas.avisosCelular = ultimoErrorAviso ? 'error' : 'ok';
+  // C-AVISOS-CONTADOS (13 dic 2026): los fallos de avisos quedan contados en la base (sobreviven al
+  // reinicio). Roja desde FALLOS_HORA_ROJO fallos en la hora; uno suelto no la pone roja. Sin base,
+  // como antes: el último fallo en la memoria de la instancia.
+  const avisos24h = c.env.DB
+    ? await fallosAvisos24h(c.env.DB).catch((e: unknown) => {
+        console.error('salud: avisos', e);
+        return null;
+      })
+    : null;
+  piezas.avisosCelular = avisos24h
+    ? avisos24h.fallosUltimaHora >= FALLOS_HORA_ROJO
+      ? 'error'
+      : 'ok'
+    : ultimoErrorAviso
+      ? 'error'
+      : 'ok';
   // C-AVISOS-GUARDADOS: un aviso que no quedó en la campana de la persona.
   piezas.avisosGuardados = ultimoErrorGuardarAviso ? 'error' : 'ok';
   // C-AVISOS-WEB: sin llaves VAPID, «pendiente».
@@ -909,8 +925,14 @@ app.get('/datos/salud', async (c) => {
           : {}),
         // C-AVISOS-DICE-LA-CAUSA (11 dic 2026): el motivo del último aviso al celular que falló, sin
         // las llaves de los teléfonos. Antes la pieza se ponía roja sin decir por qué.
-        ...(piezas.avisosCelular === 'error' && ultimoErrorAviso
-          ? { avisosCelular: detalleAviso(ultimoErrorAviso) }
+        // C-AVISOS-CONTADOS: cuántos fallaron en 24 h, por código, y cuántas personas no recibieron.
+        ...(piezas.avisosCelular === 'error' || avisos24h?.fallos24h
+          ? {
+              avisosCelular: {
+                ...(ultimoErrorAviso ? detalleAviso(ultimoErrorAviso) : {}),
+                ...(avisos24h ?? {}),
+              },
+            }
           : {}),
       },
       version: VERSION_SERVIDOR,

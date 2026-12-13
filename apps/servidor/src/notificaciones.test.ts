@@ -239,6 +239,60 @@ describe('avisos al celular', () => {
     expect((await m.llamar('GET', '/datos/salud')).datos.piezas.avisosCelular).toBe('ok');
   });
 
+  it('C-AVISOS-CONTADOS: cada aviso que falla queda contado en la base con su código y sobrevive al reinicio', async () => {
+    const m = mundo();
+    const u = await m.cuenta('cliente');
+    const otra = await m.cuenta('cliente');
+    await m.llamar('POST', '/datos/cuentas/dispositivo', { token: TOKEN }, u.token);
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      { token: 'ExponentPushToken[otra-1]' },
+      otra.token,
+    );
+    const { notificar, enviarALosTelefonos } = await import('./notificaciones');
+    // Un fallo suelto (credenciales del proveedor) a una persona: contado, pero la pieza sigue en ok.
+    expoFalso((lote) => ({
+      data: lote.map(() => ({
+        status: 'error',
+        message: 'sin credenciales',
+        details: { error: 'InvalidCredentials' },
+      })),
+    }));
+    await notificar({} as never, m.DB, u.id, { titulo: 'a', cuerpo: 'b' });
+    usarTransporteAvisos(null); // «reinicio»: la memoria de la instancia se borra
+    let salud = (await m.llamar('GET', '/datos/salud')).datos;
+    expect(salud.piezas.avisosCelular).toBe('ok');
+    expect(salud.detalles.avisosCelular).toMatchObject({
+      fallos24h: 1,
+      personasSinAviso24h: 1,
+      codigos: { InvalidCredentials: 1 },
+    });
+    // El envío entero rechazado (400) a otra persona y un lote masivo: tres fallos más en la hora.
+    usarTransporteAvisos(
+      async () =>
+        new Response(JSON.stringify({ errors: [{ code: 'PUSH_TOO_MANY_NOTIFICATIONS' }] }), {
+          status: 400,
+        }),
+    );
+    await notificar({} as never, m.DB, otra.id, { titulo: 'a', cuerpo: 'b' });
+    await enviarALosTelefonos({ DB: m.DB } as never, [
+      { to: 'ExponentPushToken[x-1]', title: 't', body: 'b' },
+      { to: 'ExponentPushToken[x-2]', title: 't', body: 'b' },
+    ]);
+    usarTransporteAvisos(null);
+    salud = (await m.llamar('GET', '/datos/salud')).datos;
+    expect(salud.piezas.avisosCelular).toBe('error');
+    expect(salud.detalles.avisosCelular).toMatchObject({
+      fallos24h: 4,
+      personasSinAviso24h: 2,
+      fallosUltimaHora: 4,
+      codigos: { InvalidCredentials: 1, PUSH_TOO_MANY_NOTIFICATIONS: 3 },
+    });
+    // Ninguna llave de teléfono en la salud.
+    expect(JSON.stringify(salud.detalles.avisosCelular)).not.toContain('ExponentPushToken');
+  });
+
   it('todo aviso va por el canal «pedidos» y el pedido nuevo suena con la alarma del restaurante', async () => {
     const mandados = expoFalso();
     const m = mundo();

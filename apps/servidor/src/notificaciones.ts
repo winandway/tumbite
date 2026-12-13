@@ -10,6 +10,19 @@ import {
 import type { Env } from './env';
 import { notificarWeb } from './avisosWeb';
 import { guardarAviso } from './avisosGuardados';
+import { contarFalloAviso } from './avisosFallos';
+
+/** C-AVISOS-CONTADOS: cuenta el fallo en la base; si no se puede, lo dice en el registro y sigue. */
+async function contar(
+  db: D1Database | undefined,
+  codigo: string,
+  cuantos: number,
+  usuarioId: string | null = null,
+) {
+  await contarFalloAviso(db, { codigo, cuantos, usuarioId }).catch((e: unknown) =>
+    console.error('avisos: no se pudo contar el fallo', e),
+  );
+}
 
 /**
  * Avisos al celular por el servicio de Expo. Cada teléfono registra su token en
@@ -71,7 +84,7 @@ type BoletoExpo = {
 async function mandarAExpo(
   env: Env,
   cuerpo: { to: string }[],
-): Promise<{ status: number; data: BoletoExpo[] | null }> {
+): Promise<{ status: number; data: BoletoExpo[] | null; codigo: string | null }> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/json',
@@ -93,8 +106,12 @@ async function mandarAExpo(
   };
   const { res, r } = await enviar(cuerpo);
   const mezcla = r?.errors?.find((e) => e.code === 'PUSH_TOO_MANY_EXPERIENCE_IDS');
+  const codigoDe = (status: number, errores?: { code?: string }[]) =>
+    errores?.find((e) => e.code)?.code ?? `http_${status}`;
   if (res.ok || !mezcla || cuerpo.length < 2)
-    return { status: res.status, data: res.ok && r?.data ? r.data : null };
+    return res.ok && r?.data
+      ? { status: res.status, data: r.data, codigo: null }
+      : { status: res.status, data: null, codigo: codigoDe(res.status, r?.errors) };
   const proyectoDe = new Map<string, string>();
   for (const [proyecto, tokens] of Object.entries(mezcla.details ?? {}))
     if (Array.isArray(tokens)) for (const t of tokens) proyectoDe.set(String(t), proyecto);
@@ -103,7 +120,8 @@ async function mandarAExpo(
     const g = proyectoDe.get(m.to) ?? '?';
     grupos.set(g, [...(grupos.get(g) ?? []), i]);
   });
-  if (grupos.size < 2) return { status: res.status, data: null };
+  if (grupos.size < 2)
+    return { status: res.status, data: null, codigo: codigoDe(res.status, r?.errors) };
   const porIndice = new Map<number, BoletoExpo>();
   let status = 200;
   for (const indices of grupos.values()) {
@@ -115,15 +133,25 @@ async function mandarAExpo(
         i,
         boletos
           ? (boletos.at(k) ?? { status: 'error', message: 'sin boleto' })
-          : { status: 'error', message: `Expo respondió ${parte.res.status}` },
+          : {
+              status: 'error',
+              message: `Expo respondió ${parte.res.status}`,
+              details: { error: codigoDe(parte.res.status, parte.r?.errors) },
+            },
       ),
     );
   }
   const data = cuerpo.map(
     (_m, i): BoletoExpo => porIndice.get(i) ?? { status: 'error', message: 'sin enviar' },
   );
-  return { status, data };
+  return { status, data, codigo: null };
 }
+
+const contarPorCodigo = (codigos: string[]) => {
+  const n = new Map<string, number>();
+  for (const c of codigos) n.set(c, (n.get(c) ?? 0) + 1);
+  return n;
+};
 
 export type MensajeAviso = {
   to: string;
@@ -171,6 +199,7 @@ export async function enviarALosTelefonos(
         motivo: `Expo respondió ${res.status}`,
       };
       console.error('avisos:', ultimoErrorAviso.motivo);
+      await contar(env.DB, res.codigo ?? `http_${res.status}`, mensajes.length);
       return {
         ok: 0,
         fallos: mensajes.length,
@@ -181,6 +210,7 @@ export async function enviarALosTelefonos(
     }
     const noRegistrados: string[] = [];
     const fallos: string[] = [];
+    const codigos: string[] = [];
     const tickets: { token: string; id: string }[] = [];
     for (const [i, d] of r.data.entries()) {
       if (d.status === 'ok') {
@@ -189,11 +219,15 @@ export async function enviarALosTelefonos(
         continue;
       }
       if (d.details?.error === 'DeviceNotRegistered') noRegistrados.push(mensajes.at(i)?.to ?? '');
-      else fallos.push(d.message ?? 'error');
+      else {
+        fallos.push(d.message ?? 'error');
+        codigos.push(d.details?.error ?? 'error');
+      }
     }
     if (fallos.length) {
       ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: fallos[0] ?? 'error' };
       console.error('avisos:', ultimoErrorAviso.motivo);
+      for (const [codigo, n] of contarPorCodigo(codigos)) await contar(env.DB, codigo, n);
     }
     return {
       ok: r.data.filter((d) => d.status === 'ok').length,
@@ -205,6 +239,7 @@ export async function enviarALosTelefonos(
   } catch (e) {
     ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('avisos: no se pudo hablar con Expo', e);
+    await contar(env.DB, 'red', mensajes.length);
     return { ok: 0, fallos: mensajes.length, noRegistrados: [], motivo: String(e), tickets: [] };
   }
 }
@@ -394,6 +429,7 @@ async function notificarExpo(
         motivo: `Expo respondió ${res.status}`,
       };
       console.error('avisos:', ultimoErrorAviso.motivo);
+      await contar(db, res.codigo ?? `http_${res.status}`, mensajes.length, usuarioId);
       return { enviados: 0 };
     }
     // Un teléfono que ya no existe (app borrada) se apaga para no insistir.
@@ -415,10 +451,15 @@ async function notificarExpo(
       };
       console.error('avisos:', ultimoErrorAviso.motivo);
     }
-    return { enviados: r.data.filter((d) => d.status === 'ok').length };
+    const enviados = r.data.filter((d) => d.status === 'ok').length;
+    // C-AVISOS-CONTADOS: la persona cuenta como «sin aviso» solo si no le llegó a ningún teléfono.
+    for (const [codigo, n] of contarPorCodigo(fallos.map((d) => d.details?.error ?? 'error')))
+      await contar(db, codigo, n, enviados ? null : usuarioId);
+    return { enviados };
   } catch (e) {
     ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('avisos: no se pudo hablar con Expo', e);
+    await contar(db, 'red', mensajes.length, usuarioId);
     return { enviados: 0 };
   }
 }
