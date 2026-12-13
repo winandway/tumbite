@@ -101,7 +101,16 @@ export async function resolverLugar(
     return {
       tipo: 'punto',
       punto: {
-        nombre: propio.etiqueta,
+        // Casa y Trabajo se dicen en el idioma de la persona, como en la fila de lugares de la app.
+        nombre: esCasa(propio)
+          ? idioma === 'en'
+            ? 'Home'
+            : 'Casa'
+          : esTrabajo(propio)
+            ? idioma === 'en'
+              ? 'Work'
+              : 'Trabajo'
+            : propio.etiqueta,
         lat: Number(propio.lat),
         lng: Number(propio.lng),
         direccion: propio.direccion,

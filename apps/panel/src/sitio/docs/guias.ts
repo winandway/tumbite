@@ -685,6 +685,55 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'divoox-one',
+        titulo: 'Divoox One: pide tu Moto o tu Carro hablando',
+        resumen:
+          'Dile a Divoox One a dónde vas, con tu voz o escribiendo. Te arma el viaje con el precio de siempre y solo se pide cuando tocas «Confirmar viaje».',
+        explicacion: [
+          'En la pantalla de Moto o de Carro verás la tarjeta negra «Divoox One», justo debajo de la foto del vehículo. Tócala y di a dónde vas, por ejemplo: «una moto de aquí a mi casa». También puedes escribirlo.',
+          'La primera vez te explicamos cómo funciona: grabas una nota de hasta 15 segundos, tu voz se pasa a texto con el reconocimiento de voz de tu celular y Divoox no guarda el audio. Antes de enviarlo ves el texto y lo puedes corregir. Si prefieres no usar el micrófono, toca «Prefiero escribir».',
+          'Divoox One entiende «aquí», «mi casa», «mi trabajo», tus lugares guardados y los lugares conocidos de tu ciudad. Si hay dos parecidos, te muestra botones para que elijas el tuyo. Si todavía no guardaste tu casa, te lo dice y te lleva a guardarla.',
+          'Luego te muestra la tarjeta «Tu viaje» con el origen, el destino, el vehículo, la distancia, el tiempo y el precio, que es el mismo que verías pidiendo a mano. Ahí puedes cambiar la forma de pago.',
+          'Nada se pide hasta que tocas «Confirmar viaje». Si algo no está bien, toca «Cambiar algo» y dilo otra vez. El pedido a mano sigue en la misma pantalla: toca «Pedir a mano» cuando quieras.',
+          'Divoox One se enciende ciudad por ciudad. Si en tu ciudad no ves la tarjeta, pide tu viaje como siempre: te avisamos apenas esté en tu ciudad.',
+        ],
+        capturas: [
+          {
+            src: '/docs/divoox-one-entrada-es.webp',
+            alt: 'Pantalla Moto de la app de Divoox con la tarjeta negra «Divoox One · Dímelo y te pido el viaje» debajo de la foto de la moto.',
+            pie: 'Toca la tarjeta «Divoox One» en la pantalla de Moto o de Carro.',
+          },
+          {
+            src: '/docs/divoox-one-permiso-es.webp',
+            alt: 'Hoja «Pide tu viaje hablando»: nota de voz de hasta 15 segundos, el reconocimiento de voz del celular la pasa a texto, Divoox no guarda el audio y nada se pide hasta tocar «Confirmar viaje», con los botones «Aceptar y empezar» y «Prefiero escribir».',
+            pie: 'La primera vez te contamos cómo funciona. Puedes hablar o escribir.',
+          },
+          {
+            src: '/docs/divoox-one-duda-es.webp',
+            alt: 'Conversación de Divoox One: «una moto desde la plaza hasta mi casa» y la pregunta «¿Desde cuál?» con dos botones, Plaza Central y Plaza del Parque.',
+            pie: 'Si hay dos lugares parecidos, eliges el tuyo con un toque.',
+          },
+          {
+            src: '/docs/divoox-one-tarjeta-es.webp',
+            alt: 'Tarjeta «Tu viaje» de Divoox One: desde Plaza Central hasta Casa, Moto, distancia, minutos, el precio, efectivo al conductor con «Cambiar pago», el botón «Confirmar viaje» y «Cambiar algo».',
+            pie: 'Revisa la tarjeta y toca «Confirmar viaje». Antes de eso no se pide nada.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo pido una moto hablando?',
+          '¿Divoox One guarda mi voz?',
+          '¿Divoox One puede pedir un viaje sin que yo lo confirme?',
+          '¿Por qué no veo Divoox One en mi ciudad?',
+        ],
+        pasos: [
+          'Abre Moto o Carro y toca la tarjeta «Divoox One».',
+          'Di a dónde vas o escríbelo, y revisa el texto.',
+          'Si te muestra botones, toca el lugar correcto.',
+          'Revisa la tarjeta «Tu viaje» y toca «Confirmar viaje».',
+        ],
+        nota: 'El precio es el mismo que pidiendo a mano. Si no quieres usar Divoox One, toca «Pedir a mano».',
+      },
+      {
         id: 'gift-codes',
         titulo: 'Regalos de Divoox: agrega tu código y paga menos en mano',
         resumen:
@@ -7291,6 +7340,55 @@ const en: SeccionDocs[] = [
           'Add a landmark and, if needed, your house or apartment.',
           'Tap “Confirm this spot.”',
         ],
+      },
+      {
+        id: 'divoox-one',
+        titulo: 'Divoox One: request your Moto or Car by speaking',
+        resumen:
+          'Tell Divoox One where you are going, by voice or by typing. It sets up the ride at the usual price, and nothing is requested until you tap "Confirm ride".',
+        explicacion: [
+          'On the Moto or Car screen you will see the black "Divoox One" card, right below the vehicle photo. Tap it and say where you are going, for example: "a moto from here to my home". You can also type it.',
+          'The first time, we explain how it works: you record a note of up to 15 seconds, your voice is turned into text by your phone’s speech recognition, and Divoox does not save the audio. Before you send it, you see the text and can fix it. If you would rather not use the microphone, tap "I’d rather type".',
+          'Divoox One understands "here", "my home", "my work", your saved places and the well-known places in your city. If two places are alike, it shows buttons so you pick yours. If you have not saved your home yet, it tells you and takes you to save it.',
+          'Then it shows the "Your ride" card with the pickup, the destination, the vehicle, the distance, the time and the price, which is the same price you would see requesting by hand. You can change the payment method right there.',
+          'Nothing is requested until you tap "Confirm ride". If something is off, tap "Change something" and say it again. Requesting by hand stays on the same screen: tap "Request by hand" whenever you want.',
+          'Divoox One is turned on city by city. If you do not see the card in your city, request your ride as usual: we will let you know as soon as it is available there.',
+        ],
+        capturas: [
+          {
+            src: '/docs/divoox-one-entrada-en.webp',
+            alt: 'Moto screen of the Divoox app with the black "Divoox One · Tell me and I’ll request your ride" card below the moto photo.',
+            pie: 'Tap the "Divoox One" card on the Moto or Car screen.',
+          },
+          {
+            src: '/docs/divoox-one-permiso-en.webp',
+            alt: '"Request your ride by speaking" sheet: a voice note of up to 15 seconds, the phone’s speech recognition turns it into text, Divoox does not save the audio and nothing is requested until you tap "Confirm ride", with the "Accept and start" and "I’d rather type" buttons.',
+            pie: 'The first time, we tell you how it works. You can speak or type.',
+          },
+          {
+            src: '/docs/divoox-one-duda-en.webp',
+            alt: 'Divoox One conversation: "a moto from the plaza to my home" and the question "Which pickup?" with two buttons, Central Plaza and Park Plaza.',
+            pie: 'If two places are alike, you pick yours with one tap.',
+          },
+          {
+            src: '/docs/divoox-one-tarjeta-en.webp',
+            alt: 'Divoox One "Your ride" card: from Central Plaza to Home, Motorcycle, distance, minutes, the price, cash to the driver with "Change payment", the "Confirm ride" button and "Change something".',
+            pie: 'Check the card and tap "Confirm ride". Nothing is requested before that.',
+          },
+        ],
+        preguntas: [
+          'How do I request a moto by speaking?',
+          'Does Divoox One keep my voice?',
+          'Can Divoox One request a ride without my confirmation?',
+          'Why don’t I see Divoox One in my city?',
+        ],
+        pasos: [
+          'Open Moto or Car and tap the "Divoox One" card.',
+          'Say where you are going or type it, and check the text.',
+          'If it shows buttons, tap the right place.',
+          'Check the "Your ride" card and tap "Confirm ride".',
+        ],
+        nota: 'The price is the same as requesting by hand. If you do not want to use Divoox One, tap "Request by hand".',
       },
       {
         id: 'gift-codes',

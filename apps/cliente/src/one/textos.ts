@@ -14,7 +14,7 @@ export const TEXTOS_ONE = {
     permisoTitulo: 'Pide tu viaje hablando',
     permisoPuntos: [
       `Graba una nota de voz de hasta ${ONE_NOTA_MAX_S} segundos, o escríbelo.`,
-      'Tu voz se vuelve texto en tu celular. El audio no se guarda.',
+      'Tu voz se pasa a texto con el reconocimiento de voz de tu celular. Divoox no guarda el audio.',
       'Nada se pide hasta que toques «Confirmar viaje».',
     ],
     aceptar: 'Aceptar y empezar',
@@ -69,7 +69,7 @@ export const TEXTOS_ONE = {
     permisoTitulo: 'Request your ride by speaking',
     permisoPuntos: [
       `Record a voice note of up to ${ONE_NOTA_MAX_S} seconds, or type it.`,
-      'Your voice turns into text on your phone. The audio is not saved.',
+      "Your voice is turned into text by your phone's speech recognition. Divoox does not save the audio.",
       'Nothing is requested until you tap "Confirm ride".',
     ],
     aceptar: 'Accept and start',

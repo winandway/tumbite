@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, nombrePais } from '@tumbite/compartido';
 import { pedir } from './api';
 import { usePermisos } from './permisosPanel';
+import { AyudaAqui } from './AyudaAqui';
 
 /**
  * C-DIVOOX-ONE (13 dic 2026, roadmap aprobado por Richard) — Configuración del sistema. Divoox One
@@ -50,11 +51,11 @@ const T = {
     col: {
       ciudad: 'Ciudad',
       frases: 'Frases',
-      tarjetas: 'Con tarjeta correcta',
+      tarjetas: 'Con tarjeta',
       confirmadas: 'Confirmadas',
       cambiadas: 'Cambiadas',
-      cancelOne: 'Cancelados (One)',
-      cancelMano: 'Cancelados (a mano)',
+      cancelOne: 'Cancelan (One)',
+      cancelMano: 'Cancelan (a mano)',
     },
     viajesSinToque: (n: number) =>
       n === 0
@@ -79,7 +80,7 @@ const T = {
     col: {
       ciudad: 'City',
       frases: 'Phrases',
-      tarjetas: 'With a correct card',
+      tarjetas: 'With a card',
       confirmadas: 'Confirmed',
       cambiadas: 'Changed',
       cancelOne: 'Canceled (One)',
@@ -141,7 +142,9 @@ export function DivooxOnePanel({ idioma }: { idioma: Idioma }) {
   if (!e)
     return (
       <section className="tarjeta-form" data-testid="divoox-one-panel">
-        <h2>{t.titulo}</h2>
+        <h2>
+          {t.titulo} <AyudaAqui guia="divoox-one" idioma={idioma} />
+        </h2>
         {error ? (
           <p role="alert" className="error">
             {error}
@@ -160,7 +163,9 @@ export function DivooxOnePanel({ idioma }: { idioma: Idioma }) {
       aria-labelledby="divoox-one-titulo"
       data-testid="divoox-one-panel"
     >
-      <h2 id="divoox-one-titulo">{t.titulo}</h2>
+      <h2 id="divoox-one-titulo">
+        {t.titulo} <AyudaAqui guia="divoox-one" idioma={idioma} />
+      </h2>
       <p className="ficha-nota">{t.ayuda}</p>
 
       <h3>{t.gasto}</h3>

@@ -1438,5 +1438,13 @@
   "gerente-tarea-panico-listo-en": [750, 520],
   "gerente-tarea-panico-listo-es": [750, 520],
   "gerente-tarea-verificacion-en": [750, 795],
-  "gerente-tarea-verificacion-es": [750, 870]
+  "gerente-tarea-verificacion-es": [750, 870],
+  "divoox-one-duda-en": [540, 1170],
+  "divoox-one-duda-es": [540, 1170],
+  "divoox-one-entrada-en": [540, 1170],
+  "divoox-one-entrada-es": [540, 1170],
+  "divoox-one-permiso-en": [540, 1170],
+  "divoox-one-permiso-es": [540, 1170],
+  "divoox-one-tarjeta-en": [540, 1170],
+  "divoox-one-tarjeta-es": [540, 1170]
 }

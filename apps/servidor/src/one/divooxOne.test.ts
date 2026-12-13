@@ -138,6 +138,22 @@ describe('C-DIVOOX-ONE-TOQUE · ningún viaje sin el toque de la persona', () =>
     expect(await viajes()).toBe(1);
   });
 
+  it('en inglés, la casa guardada como «Casa» sale como «Home» (igual que la fila de lugares)', async () => {
+    const { m, cliente } = await escenario();
+    modelo([
+      herramienta('cotizar_viaje', { vehiculo: 'moto', origen: 'here', destino: 'my home' }),
+    ]);
+    const r = await m.llamar(
+      'POST',
+      '/datos/one/mensaje',
+      { texto: 'a moto to my home', ubicacion: AQUI },
+      cliente.token,
+      { 'x-idioma': 'en' },
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.tarjeta?.destino.nombre, JSON.stringify(r.datos)).toBe('Home');
+  });
+
   it('con la cotización vencida, «Confirmar viaje» no pide nada', async () => {
     const { m, mensaje, confirmar, viajes } = await escenario();
     modelo([herramienta('cotizar_viaje', { vehiculo: 'moto', destino: 'casa' })]);

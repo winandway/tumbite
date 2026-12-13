@@ -127,7 +127,10 @@ describe('permisos de las apps para las tiendas', () => {
     const e = leer('cliente', 'app.json').expo;
     const voz = plugin(e, 'expo-speech-recognition')?.[1] as Record<string, unknown>;
     expect(String(voz.microphonePermission)).toMatch(/Divoox One/);
-    expect(String(voz.speechRecognitionPermission)).toMatch(/not saved/);
+    // Auditor de tiendas (13 dic 2026, Apple 5.1.1 y 5.1.2): dice quién pasa la voz a texto y que Divoox no guarda el audio.
+    expect(String(voz.speechRecognitionPermission)).toMatch(
+      /Apple's speech recognition.*does not save the audio/,
+    );
     for (const p of ['expo-image-picker', 'expo-camera'])
       expect((plugin(e, p)?.[1] as Record<string, unknown>).microphonePermission).toBe(
         voz.microphonePermission,
@@ -135,7 +138,9 @@ describe('permisos de las apps para las tiendas', () => {
     expect(e.android.blockedPermissions).not.toContain('android.permission.RECORD_AUDIO');
     const es = leer('cliente', 'idiomas/es.json').ios;
     expect(es.NSMicrophoneUsageDescription).toMatch(/micrófono.*Divoox One/);
-    expect(es.NSSpeechRecognitionUsageDescription).toMatch(/no se guarda/);
+    expect(es.NSSpeechRecognitionUsageDescription).toMatch(
+      /reconocimiento de voz de Apple.*no guarda el audio/,
+    );
     for (const app of ['repartidor', 'restaurante'])
       expect(JSON.stringify(leer(app, 'app.json'))).not.toContain('expo-speech-recognition');
   });
