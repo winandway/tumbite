@@ -21,6 +21,49 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-TUTORIALES-VIDEO (13 dic 2026)
+  [
+    'Ese archivo no es un video MP4. Expórtalo como MP4 (H.264) y vuelve a subirlo.',
+    'That file isn’t an MP4 video. Export it as MP4 (H.264) and upload it again.',
+  ],
+  [
+    'El video tiene que ser H.264 para que se vea en todos los teléfonos. Expórtalo así.',
+    'The video has to be H.264 to play on every phone. Export it that way.',
+  ],
+  [
+    'El video no tiene el arranque rápido (el índice al comienzo): el teléfono tendría que bajarlo entero antes de verlo. Expórtalo con «optimizar para web» o «faststart».',
+    'The video doesn’t have fast start (the index at the beginning): the phone would have to download all of it before playing. Export it with “optimize for web” or “faststart.”',
+  ],
+  [
+    'Un banner de Divoox Driver lleva a un video, a una pantalla o a una guía.',
+    'A Divoox Driver banner opens a video, a screen, or a guide.',
+  ],
+  [
+    'En Divoox Driver los banners van en la franja de promociones.',
+    'In Divoox Driver, banners go in the promotions strip.',
+  ],
+  ['Ese video tutorial no existe en esta app.', 'That video tutorial doesn’t exist in this app.'],
+  [
+    'Ese tutorial todavía no tiene video. Súbelo en «Videos tutoriales» y vuelve a publicar.',
+    'That tutorial doesn’t have a video yet. Upload it in “Video tutorials” and publish again.',
+  ],
+  ['Esa pantalla no existe en esta app.', 'That screen doesn’t exist in this app.'],
+  ['Esa guía de Docs no existe.', 'That Docs guide doesn’t exist.'],
+  ['Ese tutorial no existe.', 'That tutorial doesn’t exist.'],
+  [
+    'El almacén de videos no está disponible en este momento. Intenta más tarde.',
+    'Video storage isn’t available right now. Try again later.',
+  ],
+  ['Elige el idioma del video.', 'Choose the video’s language.'],
+  ['No llegó ningún video.', 'No video was received.'],
+  [
+    'Sube primero el video de este idioma y después su carátula.',
+    'Upload this language’s video first, then its cover.',
+  ],
+  ['No llegó ninguna imagen.', 'No image was received.'],
+  ['Sube la carátula en JPG, PNG o WebP.', 'Upload the cover as JPG, PNG, or WebP.'],
+  ['Ese idioma no tiene video.', 'That language doesn’t have a video.'],
+  ['El video pesa demasiado. El máximo es 8 MB.', 'The video is too large. The maximum is 8 MB.'],
   // C-AVISOS-ZONA-LOCALES
   [
     'Marca la casilla: aceptas recibir las emergencias de tu zona en tu celular.',
@@ -3263,6 +3306,20 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-TUTORIALES-VIDEO (13 dic 2026)
+  [
+    /^El video pesa ([\d.]+ MB)\. El máximo es ([\d.]+ MB); la meta, menos de ([\d.]+ MB)\.$/,
+    (m) => `The video is ${m[1]}. The maximum is ${m[2]}; the goal is under ${m[3]}.`,
+  ],
+  [
+    /^El video dura (\d+) segundos\. Un tutorial dura como mucho (\d+); la meta es de 30 a (\d+)\.$/,
+    (m) =>
+      `The video is ${m[1]} seconds long. A tutorial is at most ${m[2]}; the goal is 30 to ${m[3]}.`,
+  ],
+  [
+    /^La carátula pesa demasiado\. El máximo es (\d+) KB: guárdala como WebP o JPG\.$/,
+    (m) => `The cover is too large. The maximum is ${m[1]} KB: save it as WebP or JPG.`,
+  ],
   // C-AGUA-RECARGA (9 dic 2026)
   [
     /^En un viaje caben de 1 a (\d+) botellones\. Ajusta la cantidad\.$/,

@@ -225,6 +225,13 @@
             "backgroundColor": "#F20D20"
           }
         }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
       ]
     ],
     "description": "Food delivery from local restaurants. Order in a few taps and track your driver live.",

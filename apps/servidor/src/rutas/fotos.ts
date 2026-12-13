@@ -1,11 +1,12 @@
 import { SUFIJO_TAMANO, TAMANOS_FOTO, medidasWebp, videoRetirado } from '@tumbite/compartido';
 import { guardarFoto } from '../fotoLimpia';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
 import { exigirMiRestaurante } from './catalogo';
 import { ErrorDatos } from '../validar';
+import { ARCHIVO_TUTORIAL } from '../tutoriales';
 
 /**
  * Fotos de restaurantes y platos. Se guardan en el almacén del sitio (env.BUCKET) y se sirven
@@ -268,12 +269,39 @@ media.on(['GET', 'HEAD'], '/media/docs-video/:archivo', async (c) => {
   if (!VIDEO_DOCS.test(archivo)) return c.text('No encontrado', 404);
   // C-VIDEO-LINEAS-RETIRADO: los videos del modelo viejo de líneas no se sirven (siguen guardados).
   if (videoRetirado(archivo)) return c.text('No encontrado', 404);
-  const clave = `docs-video/${archivo}`;
+  return servirPorPartes(c, `docs-video/${archivo}`, 'video/mp4');
+});
+
+/**
+ * C-TUTORIALES-VIDEO: el video y la carátula de cada tutorial del «Manual de arranque», también por
+ * partes (el teléfono empieza a verlo sin bajarlo entero). Solo lee: no escribe en la base.
+ */
+media.on(['GET', 'HEAD'], '/media/tutoriales/:archivo', async (c) => {
+  const { archivo } = c.req.param();
+  if (!ARCHIVO_TUTORIAL.test(archivo)) return c.text('No encontrado', 404);
+  const ext = archivo.slice(archivo.lastIndexOf('.') + 1);
+  const tipo =
+    ext === 'mp4'
+      ? 'video/mp4'
+      : ext === 'webp'
+        ? 'image/webp'
+        : ext === 'png'
+          ? 'image/png'
+          : 'image/jpeg';
+  return servirPorPartes(c, `tutoriales/${archivo}`, tipo);
+});
+
+/** Sirve un archivo del almacén entendiendo «Range» (206), como lo pide el iPhone para un video. */
+async function servirPorPartes(
+  c: Context<{ Bindings: Env; Variables: Variables }>,
+  clave: string,
+  tipo: string,
+) {
   const dato = await almacen(c.env).head(clave);
   if (!dato) return c.text('No encontrado', 404);
   const tamano = dato.size;
   const headers = new Headers({
-    'content-type': 'video/mp4',
+    'content-type': tipo,
     'accept-ranges': 'bytes',
     etag: dato.httpEtag,
     'x-content-type-options': 'nosniff',
@@ -296,4 +324,4 @@ media.on(['GET', 'HEAD'], '/media/docs-video/:archivo', async (c) => {
   );
   if (!obj) return c.text('No encontrado', 404);
   return new Response(obj.body, { status: rango ? 206 : 200, headers });
-});
+}

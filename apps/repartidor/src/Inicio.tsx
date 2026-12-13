@@ -120,6 +120,7 @@ import { ModoDestino } from './piezas/ModoDestino';
 import { RegresoACasa } from './piezas/RegresoACasa';
 import { DeslizarParaCompletar } from './piezas/DeslizarParaCompletar';
 import { BarraInferior, type Pestana } from './piezas/BarraInferior';
+import { FranjaBanners } from './banners/FranjaBanners';
 import {
   AccionFija,
   AnclaAccionFija,
@@ -4968,6 +4969,13 @@ export function Inicio() {
             />
           )}
           {panelInicio}
+          {/* C-TUTORIALES-VIDEO: los banners del conductor (video, pantalla o guía); sin banners, nada. */}
+          <FranjaBanners
+            api={api}
+            idioma={idioma}
+            ciudad={estado?.zonaId ?? null}
+            alPantalla={(p) => (p === 'billetera' ? verBilletera() : irAPestana('ganancias'))}
+          />
           {/* C-INICIO-CUENTA-CARGADA (2 dic 2026): marca sin tamaño que aparece cuando ya llegó todo lo
               que mueve la hoja (el estado, lo que le falta y sus papeles). Las pruebas la esperan antes
               de deslizar: si se desliza antes, la barra de activación empuja la hoja y el gesto cae en

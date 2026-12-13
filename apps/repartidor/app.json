@@ -140,6 +140,13 @@
             "backgroundColor": "#1F4D69"
           }
         }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
       ]
     ],
     "description": "Deliver with Divoox and earn. Keep 100% of your tips.",

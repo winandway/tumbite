@@ -162,6 +162,7 @@ import { videosAyuda } from './rutas/videosAyuda';
 import { restauranteMas } from './rutas/restauranteMas';
 import { anuncios } from './rutas/anuncios';
 import { banners } from './rutas/banners';
+import { tutoriales } from './rutas/tutoriales';
 import { saludBanners } from './banners';
 import { promociones } from './rutas/promociones';
 import { modoDestino } from './modoDestino';
@@ -1367,6 +1368,8 @@ app.route('/datos', restauranteMas);
 app.route('/datos', anuncios);
 // C-BANNERS: los banners del inicio de la app (lectura pública) y su administrador.
 app.route('/datos', banners);
+// C-TUTORIALES-VIDEO: los videos tutoriales del «Manual de arranque» (lectura pública y su panel).
+app.route('/datos', tutoriales);
 app.route('/datos', promociones);
 app.route('/datos', modoDestino);
 app.route('/datos', plus);
