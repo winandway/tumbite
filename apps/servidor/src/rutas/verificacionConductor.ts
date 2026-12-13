@@ -31,7 +31,7 @@ import {
 } from '../plazoPapeles';
 import { papelesPaisQueFaltan } from '../papelesPais';
 import { type Ctx, type UsuarioSesion, type Variables, base, exigir } from '../sesion';
-import { anotarHito, origenDePeticion } from '../rastro';
+import { anotarHito, asegurarMarcaIphone, origenDePeticion } from '../rastro';
 import { type CedulaPorLeer, guardarDatosLeidos } from '../edadYDocumento';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import {
@@ -533,6 +533,9 @@ verificacionConductor.post('/conductor/verificacion/foto/:paso', async (c) => {
 async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
   const paso = c.req.param('paso') ?? '';
   if (!esPasoVerificacion(paso)) throw new ErrorDatos('Esa foto no corresponde.', 'foto', 400);
+  // C-IPHONE-ESPERA-EL-SI: desde iPhone, la cuenta queda marcada antes de mirar el permiso.
+  if ((await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu foto. Inténtalo otra vez.', undefined, 503);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'foto', 400);
   if (bytes.byteLength > MAX_FOTO_BYTES)
@@ -994,6 +997,8 @@ export async function enviarSoloTrasSubir(
  */
 verificacionConductor.post('/conductor/verificacion/enviar', async (c) => {
   const u = exigir(c, 'repartidor');
+  if ((await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos enviar tu verificación. Inténtalo otra vez.', undefined, 503);
   const db = base(c);
   const e = await estadoVerificacion(db, u.id);
   const falta = e.pasos.find((p) => e.fotos.get(p)?.estado !== 'vigente');

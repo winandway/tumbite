@@ -1,3 +1,4 @@
+import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
   SERVICIOS_CON_CONDUCTOR,
@@ -33,7 +34,7 @@ import {
   esperadoDeFoto,
   leerPlacaDeVehiculo,
   mirarFotoVehiculo,
-  permisoIaVigente,
+  estadoPermisoIa,
 } from '../verificacionIa';
 import { cruceDePlacas } from '../placaCruzada';
 import { entornoDe } from '../entorno';
@@ -1404,6 +1405,9 @@ export async function subirDocumentoVehiculo(
 
 servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
   const u = exigir(c, 'repartidor');
+  // C-IPHONE-ESPERA-EL-SI: desde iPhone, la cuenta queda marcada antes de mirar el permiso.
+  if ((await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu foto. Inténtalo otra vez.', undefined, 503);
   const q = z
     .object({
       tipo: TIPOS_DOC,
@@ -3188,9 +3192,13 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
     .first<{ tipo: string; clave: string; conductorId: string }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
   // C-LECTURA-SIN-CASILLA: el equipo tampoco la manda a leer si el conductor eligió revisión solo por una persona.
-  if (!(await permisoIaVigente(db, d.conductorId)))
+  // C-IPHONE-ESPERA-EL-SI: ni la del conductor de iPhone que todavía no dio su «sí» en el aviso.
+  const permisoPlaca = await estadoPermisoIa(db, d.conductorId);
+  if (permisoPlaca !== 'vigente')
     throw new ErrorDatos(
-      'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
+      permisoPlaca === 'espera_si'
+        ? 'Este conductor usa iPhone y todavía no contestó el aviso de la app: la placa la revisa una persona.'
+        : 'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
       undefined,
       409,
     );

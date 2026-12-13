@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { sqlIphoneSinSi } from './verificacionIa';
 
 /**
  * C-LECTURA-SIN-CASILLA (12 dic 2026, decisión de Richard por Gerencia) — todos los países. Las fotos
@@ -6,14 +7,21 @@ import type { Env } from './env';
  * (o la marcó con un texto anterior) se leen ahora, una sola vez, de a poco:
  *  - UN conductor por vuelta del reloj (como mucho 60 por hora, hasta 8 fotos cada uno), con el mismo
  *    modelo barato y el mismo tope de gasto del día de siempre;
- *  - nunca a quien eligió «revisión solo por una persona» (un «no» guardado);
+ *  - nunca a quien eligió «revisión solo por una persona» (un «no» guardado), ni al conductor de
+ *    iPhone que todavía no dio su «sí» en el aviso (C-IPHONE-ESPERA-EL-SI);
  *  - si el tope del día se llena, se pausa hasta mañana (una lectura por vuelta, cero escrituras);
  *  - cuando no queda ninguna, se apaga sola («fin»): desde ahí cada vuelta lee una fila y no escribe.
  * Lo nuevo ya se lee al subirse; esto es solo lo atrasado.
  */
 export const CLAVE_RELECTURA = 'relectura_atrasadas:1';
 /** Los motivos por los que una foto quedó sin lectura y ahora sí se puede leer. */
-export const MOTIVOS_ATRASADA = ['', 'aviso_anterior', 'sin_permiso', 'tope_dia'] as const;
+export const MOTIVOS_ATRASADA = [
+  '',
+  'aviso_anterior',
+  'sin_permiso',
+  'espera_si',
+  'tope_dia',
+] as const;
 export const CONDUCTORES_POR_VUELTA = 1;
 
 type Revisar = (
@@ -43,6 +51,7 @@ export async function releerAtrasadas(
         WHERE f.ia_color = 'sin_ia' AND f.estado IN ('vigente', 'repetir') AND f.ia_motivo IN (${motivos})
           AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia p
                            WHERE p.conductor_id = f.conductor_id AND p.acepto = 0)
+          AND NOT ${sqlIphoneSinSi('f.conductor_id')}
         LIMIT ?`,
     )
     .bind(...MOTIVOS_ATRASADA, CONDUCTORES_POR_VUELTA)

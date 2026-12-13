@@ -3184,6 +3184,16 @@ export const MENSAJES_EN = new Map<string, string>([
     'Este conductor eligió revisión solo por una persona: la placa la revisa una persona.',
     'This driver chose review by a person only: a person reviews the plate.',
   ],
+  // C-IPHONE-ESPERA-EL-SI (12 dic 2026)
+  ['No pudimos guardar tu foto. Inténtalo otra vez.', 'We couldn’t save your photo. Try again.'],
+  [
+    'No pudimos enviar tu verificación. Inténtalo otra vez.',
+    'We couldn’t send your verification. Try again.',
+  ],
+  [
+    'Este conductor usa iPhone y todavía no contestó el aviso de la app: la placa la revisa una persona.',
+    'This driver uses iPhone and hasn’t answered the in-app notice yet: a person reviews the plate.',
+  ],
   // C-GERENTE-CONTACTO: «Datos para mi equipo».
   [
     'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',

@@ -142,7 +142,8 @@ async function llamarDeepSeek(env: Env, p: PedidoIa): Promise<RespuestaIa> {
  * cortos, sin datos de la persona:
  *  - `aviso_anterior`: dio el permiso con un texto del aviso que ya no es el de hoy (la app publicada
  *    todavía muestra el anterior). Por C-AVISO-QUE-SE-VIO esa foto NO sale hacia el proveedor.
- *  - `sin_permiso`: no contestó el aviso o dijo que no.
+ *  - `sin_permiso`: eligió revisión solo por una persona.
+ *  - `espera_si`: es de iPhone y todavía no dio su «sí» en el aviso (C-IPHONE-ESPERA-EL-SI).
  *  - `sin_llave`, `tope_dia`, `intentos`: sin llave del proveedor, tope de gasto del día, o las tres
  *    llamadas de esa foto ya gastadas.
  *  - `tiempo`, `proveedor_<código>`, `red`, `cortada`, `json`: el proveedor tardó, contestó un error, no
@@ -649,20 +650,38 @@ export async function permisoIaVigente(db: D1Database, conductorId: string): Pro
 }
 
 /**
- * C-SIN-LECTURA-CON-MOTIVO: lo mismo, diciendo POR QUÉ no se lee. Una sola lectura (la fila de esa
- * persona). `sin_permiso` = eligió revisión solo por una persona. `aviso_anterior` ya no se produce
- * (C-LECTURA-SIN-CASILLA); queda en el tipo porque hay fotos viejas guardadas con ese motivo.
+ * C-IPHONE-ESPERA-EL-SI (12 dic 2026, Gerencia; dictamen del auditor de tiendas, Apple 5.1.2(i)).
+ * En iPhone la lectura automática espera el «sí» del conductor en la pantalla del aviso: Apple exige
+ * permiso explícito antes de compartir datos con la inteligencia artificial de un tercero. Un conductor
+ * cuenta como de iPhone si alguna vez entró o registró su aparato con Driver de iPhone (`plataforma =
+ * 'ios'`; la web abierta en un iPhone no es la app de la tienda). En Android y en la web no cambia nada
+ * (C-LECTURA-SIN-CASILLA). `id` es una expresión SQL de confianza (una columna), nunca un dato.
  */
-export type EstadoPermisoIa = 'vigente' | 'aviso_anterior' | 'sin_permiso';
+export const sqlIphoneSinSi = (id: string) =>
+  `(NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia si WHERE si.conductor_id = ${id} AND si.acepto = 1)
+    AND (EXISTS (SELECT 1 FROM rastro_cuenta rc WHERE rc.usuario_id = ${id} AND rc.app = 'repartidor' AND rc.plataforma = 'ios')
+      OR EXISTS (SELECT 1 FROM dispositivos dx WHERE dx.usuario_id = ${id} AND dx.app = 'repartidor' AND dx.plataforma = 'ios')))`;
+
+/**
+ * C-SIN-LECTURA-CON-MOTIVO: lo mismo, diciendo POR QUÉ no se lee. Una sola lectura. `sin_permiso` =
+ * eligió revisión solo por una persona. `espera_si` = es de iPhone y todavía no dio su «sí» en el aviso
+ * (C-IPHONE-ESPERA-EL-SI). `aviso_anterior` ya no se produce (C-LECTURA-SIN-CASILLA); queda en el tipo
+ * porque hay fotos viejas guardadas con ese motivo.
+ */
+export type EstadoPermisoIa = 'vigente' | 'aviso_anterior' | 'sin_permiso' | 'espera_si';
 export async function estadoPermisoIa(
   db: D1Database,
   conductorId: string,
 ): Promise<EstadoPermisoIa> {
   const f = await db
-    .prepare('SELECT acepto FROM verificacion_permiso_ia WHERE conductor_id = ?')
+    .prepare(
+      `SELECT (SELECT acepto FROM verificacion_permiso_ia WHERE conductor_id = ?1) AS acepto,
+              ${sqlIphoneSinSi('?1')} AS espera`,
+    )
     .bind(conductorId)
-    .first<{ acepto: number }>();
-  return f && Number(f.acepto) === 0 ? 'sin_permiso' : 'vigente';
+    .first<{ acepto: number | null; espera: number }>();
+  if (f?.acepto != null && Number(f.acepto) === 0) return 'sin_permiso';
+  return f && Number(f.espera) === 1 ? 'espera_si' : 'vigente';
 }
 
 /**

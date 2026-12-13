@@ -15,6 +15,7 @@ import { decidirPapelConductor } from './rutas/conductorPapeles';
 import { ACCION_CORRIGE_ROBOT, ROBOT_ID, consultaPagina } from './rutas/kycBandeja';
 import { crucesDePagina, decidirKyc } from './rutas/kyc';
 import { decidirDocumentoVehiculo } from './rutas/servicios';
+import { sqlIphoneSinSi } from './verificacionIa';
 import { enviarUno } from './whatsappFalta';
 import { personaDe } from './rutas/whatsappFalta';
 
@@ -212,7 +213,9 @@ async function marcados(db: D1Database, ids: string[]): Promise<Set<string>> {
                -- C-LECTURA-SIN-CASILLA (12 dic 2026): la casilla ya no frena. Solo queda fuera quien
                -- eligió en la app «revisión solo por una persona»: a esa persona la mira una persona.
                OR EXISTS (SELECT 1 FROM verificacion_permiso_ia p
-                           WHERE p.conductor_id = u.id AND p.acepto = 0))`,
+                           WHERE p.conductor_id = u.id AND p.acepto = 0)
+               -- C-IPHONE-ESPERA-EL-SI: en iPhone, sin el «sí» del aviso, tampoco decide el robot.
+               OR ${sqlIphoneSinSi('u.id')})`,
     )
     .bind(...ids)
     .all<{ id: string }>();

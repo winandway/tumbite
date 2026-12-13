@@ -1,3 +1,4 @@
+import { asegurarMarcaIphone } from '../rastro';
 import { quienesPuedenTrabajar } from '../puedeTrabajar';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
@@ -384,6 +385,9 @@ export async function subirPiezaKyc(
 /** Sube una pieza (foto) del KYC. Solo imágenes de verdad, máximo 3 MB. Va a la carpeta privada. */
 kyc.post('/kyc/foto/:pieza', async (c) => {
   const u = exigir(c, 'repartidor', 'restaurante');
+  // C-IPHONE-ESPERA-EL-SI: desde iPhone, la cuenta queda marcada antes de mirar el permiso.
+  if (u.rol === 'repartidor' && (await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu foto. Inténtalo otra vez.', undefined, 503);
   const pieza = c.req.param('pieza');
   if (
     !esPieza(pieza) ||
@@ -428,6 +432,8 @@ const esquemaEnvio = z.object({ docTipo: z.enum(['licencia', 'pasaporte', 'ident
 
 kyc.post('/kyc/enviar', async (c) => {
   const u = exigir(c, 'repartidor', 'restaurante');
+  if (u.rol === 'repartidor' && (await asegurarMarcaIphone(base(c), u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos enviar tu verificación. Inténtalo otra vez.', undefined, 503);
   const { docTipo } = await leerCuerpo(c, esquemaEnvio);
   const db = base(c);
   const f = await db.prepare('SELECT * FROM kyc WHERE usuario_id = ?').bind(u.id).first<FilaKyc>();

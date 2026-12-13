@@ -359,6 +359,9 @@ export const T_KYC = {
         'Sin lectura todavía: esta foto es de antes y se está leyendo sola. Si no quieres esperar, decide mirando la foto',
       sin_permiso:
         'Sin lectura: eligió en la app que lo revise solo una persona. Decide mirando la foto',
+      // C-IPHONE-ESPERA-EL-SI: en iPhone la lectura espera el «sí» del conductor en el aviso.
+      espera_si:
+        'Sin lectura todavía: usa iPhone y aún no contestó el aviso de la app. Se lee sola cuando lo acepte; si no quieres esperar, decide mirando la foto',
       tope_dia: 'Sin lectura: hoy se alcanzó el tope de lecturas. Decide mirando la foto',
       proveedor: 'Sin lectura: la lectura automática falló en esta foto. Decide mirando la foto',
     } as Record<string, string>,
@@ -520,6 +523,8 @@ export const T_KYC = {
         'No reading yet: this photo is from before and is being read on its own. If you’d rather not wait, decide by looking at the photo',
       sin_permiso:
         'No reading: in the app they chose review by a person only. Decide by looking at the photo',
+      espera_si:
+        'No reading yet: they use iPhone and haven’t answered the in-app notice. It is read on its own once they accept; if you’d rather not wait, decide by looking at the photo',
       tope_dia: 'No reading: today’s reading limit was reached. Decide by looking at the photo',
       proveedor:
         'No reading: automatic reading failed on this photo. Decide by looking at the photo',

@@ -76,17 +76,18 @@ export type LecturaDoc = {
   confianza: number | null;
   /**
    * C-SIN-LECTURA-CON-MOTIVO: en una foto sin lectura, por qué (para decirlo en la ficha en vez de
-   * «sin lectura automática»): `aviso_anterior`, `sin_permiso`, `tope_dia` o `proveedor`.
+   * «sin lectura automática»): `aviso_anterior`, `sin_permiso`, `espera_si`, `tope_dia` o `proveedor`.
    */
   motivo?: MotivoFicha;
 };
 
-export type MotivoFicha = 'aviso_anterior' | 'sin_permiso' | 'tope_dia' | 'proveedor';
+export type MotivoFicha = 'aviso_anterior' | 'sin_permiso' | 'espera_si' | 'tope_dia' | 'proveedor';
 
 /** El motivo guardado de la foto, agrupado en lo que el equipo necesita leer. Pura. */
 export function motivoParaFicha(guardado: string | null | undefined): MotivoFicha | null {
   const m = String(guardado ?? '');
-  if (m === 'aviso_anterior' || m === 'sin_permiso' || m === 'tope_dia') return m;
+  if (m === 'aviso_anterior' || m === 'sin_permiso' || m === 'espera_si' || m === 'tope_dia')
+    return m;
   // Lo demás que es un fallo de la lectura (tiempo, red, error del proveedor, respuesta cortada…).
   if (['sin_llave', 'intentos', 'tiempo', 'red', 'cortada', 'json', 'forma'].includes(m))
     return 'proveedor';
