@@ -173,9 +173,12 @@ export function conPrecioZona(
   calculado: DesgloseViaje,
   precio: number,
   umbralPb: number | undefined,
-  extra: { id: string; idaVuelta?: boolean; exacto?: boolean },
+  extra: { id: string; idaVuelta?: boolean; exacto?: boolean; minimo?: number },
 ): DesgloseViaje {
   const umbral = umbralPb ?? UMBRAL_PRECIO_ZONA_PB;
+  // C-CARRERA-MINIMA (Richard, 12 dic 2026): un precio fijo de la zona nunca baja del mínimo de la
+  // tarifa de su ciudad (ni la lista, ni el tabulador, ni la encuesta).
+  precio = Math.max(precio, extra.minimo ?? 0);
   // C-TABULADOR-SECTORES: con tabulador exacto, el precio del tabulador SIEMPRE (más caro o más barato).
   if (extra.exacto) return soloPrecioZona(calculado, precio, extra);
   // Más caro, igual o más barato por menos del umbral: el calculado de siempre (el pasajero paga el menor).

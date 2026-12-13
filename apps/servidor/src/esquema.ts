@@ -366,6 +366,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['zonas', 'responsable_telefono', "TEXT NOT NULL DEFAULT ''"],
   // C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026): de qué zona se copió el responsable (vacío = el propio).
   ['zonas', 'responsable_heredado_de', "TEXT NOT NULL DEFAULT ''"],
+  // C-AVISOS-ZONA-LOCALES (12 dic 2026): quién se puso como contacto de pánico desde su propio panel
+  // («op:<id>» Gerente de Operaciones, «ag:<id>» Gerente de Zona; vacío = lo puso el equipo central) y
+  // cuándo aceptó recibir las emergencias de su zona (su consentimiento explícito).
+  ['zonas', 'responsable_por', "TEXT NOT NULL DEFAULT ''"],
+  ['zonas', 'responsable_aceptado_en', 'TEXT'],
   // C-GRUPO-SOPORTE-ZONA (11 dic 2026): el nombre del grupo de WhatsApp de la zona («Grupo de soporte
   // de Valencia · Gerente de Operaciones»). Vacío = los textos de siempre («Grupo de tu zona»).
   ['zona_grupo_whatsapp', 'nombre', "TEXT NOT NULL DEFAULT ''"],

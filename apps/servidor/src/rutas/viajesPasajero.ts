@@ -772,6 +772,8 @@ export async function cotizarParaCliente(
             idaVuelta: vuelta,
             // C-TABULADOR-SECTORES: la ciudad cobra el tabulador exacto (Ciudad Guayana y Upata).
             exacto: rutaZona.exacto === true,
+            // C-CARRERA-MINIMA: el precio fijo nunca baja del mínimo de la tarifa de la ciudad.
+            minimo: t.minimo,
           });
     // C-RECARGO-NOCHE: primero el más bajo de los dos de día, después el recargo de la noche. Así de
     // noche el precio nunca pasa el de la zona por (1 + recargo).

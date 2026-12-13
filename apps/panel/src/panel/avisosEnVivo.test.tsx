@@ -254,7 +254,7 @@ describe('C-ALARMA-INSISTENTE · el aviso insiste hasta «Visto»', () => {
     r.unmount();
   });
 
-  it('C-COMERCIOS-REVISOR: suena cuando un comercio necesita que una persona lo revise', async () => {
+  it('C-COMERCIOS-REVISOR y C-PENDIENTE-UNA-FUENTE: suena cuando un comercio espera aprobación', async () => {
     const nav = navegadorDeMentira();
     const s = servidor([
       { ...conEventos('a', {}), eventos: { comercio: null } },
@@ -264,7 +264,7 @@ describe('C-ALARMA-INSISTENTE · el aviso insiste hasta «Visto»', () => {
     const r = montar(nav);
     await waitFor(() => expect(s.pedidas()).toBeGreaterThanOrEqual(3));
     expect(nav.sonidos).toEqual([ALARMA_PANEL]);
-    expect(nav.titulos).toEqual(['Un comercio necesita que lo revises']);
+    expect(nav.titulos).toEqual(['Un comercio espera tu aprobación']);
     r.unmount();
   });
 

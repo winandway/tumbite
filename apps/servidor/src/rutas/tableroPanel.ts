@@ -1,9 +1,15 @@
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { zonaRealSql } from '../cuentaPais';
-import { HORAS_COMERCIO_URGENTE, SQL_COMERCIO_PARA_PERSONA } from '../revisorComercios';
+import {
+  REAL,
+  SQL_COMERCIO_POR_APROBAR,
+  SQL_COMERCIO_POR_APROBAR_VIEJO,
+  SQL_TICKET_ABIERTO,
+} from '../pendientesUnicos';
 import { type Variables, base, exigir } from '../sesion';
 import { SQL_TRABADA_NECESITA_PERSONA } from '../trabadasAuto';
+import { correosRevisorExtra, sqlRetiroAtrasado } from '../retirosPagoMovil';
 import {
   accesoDe,
   alcanceObjetoSql,
@@ -78,7 +84,8 @@ tableroPanel.get('/admin/tablero', async (c) => {
          (SELECT COUNT(*) FROM usuarios u WHERE u.rol = 'cliente' AND u.activo = 1${alC.sql}) AS clientes,
          (SELECT COUNT(*) FROM restaurantes r WHERE r.estado = 'aprobado'${alR.sql}) AS restaurantes,
          (SELECT COUNT(*) FROM restaurantes r WHERE r.estado = 'aprobado' AND r.abierto = 1${alR.sql}) AS abiertos,
-         (SELECT COUNT(*) FROM restaurantes r WHERE r.estado = 'pendiente'${alR.sql}) AS por_aprobar,
+         -- C-PENDIENTE-UNA-FUENTE: la MISMA cuenta que el número del menú «Comercios».
+         (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_POR_APROBAR}${alR0.sql}) AS por_aprobar,
          (SELECT COUNT(*) FROM repartidores d WHERE 1${alD.sql}) AS repartidores,
          (SELECT COUNT(*) FROM repartidores d WHERE d.conectado = 1${alD.sql}) AS conectados`,
     )
@@ -86,7 +93,7 @@ tableroPanel.get('/admin/tablero', async (c) => {
       ...alC.valores,
       ...alR.valores,
       ...alR.valores,
-      ...alR.valores,
+      ...alR0.valores,
       ...alD.valores,
       ...alD.valores,
     )
@@ -172,7 +179,6 @@ export type PendienteMenu = {
 };
 // C-VERIFICACION-UNICA: «Verificaciones» cuenta conductores con algo por decidir (identidad, vehículo
 // o un papel), con la MISMA condición que la pestaña Pendientes; baja al decidirlo.
-const REAL = (col: string) => `${col} NOT IN (SELECT id FROM usuarios WHERE es_prueba = 1)`;
 /**
  * Las personas con algo por decidir y desde cuándo espera lo más viejo: su identidad enviada, un
  * vehículo en revisión o un papel suyo pendiente. Cada parte va por su índice de estado.
@@ -187,6 +193,8 @@ export const HORAS_VERIFICACION_URGENTE = 24;
 export async function pendientesDelMenu(
   db: D1Database,
   acceso: Parameters<typeof alcanceObjetoSql>[0],
+  /** Los correos de revisión de las tiendas de la variable del sitio (sus retiros nunca se atrasan). */
+  correosRevision = '[]',
 ): Promise<PendienteMenu[]> {
   // C-VERIFICACIONES-VEHICULOS: un pendiente por PERSONA con algo por decidir (su identidad, un vehículo
   // en revisión o un papel), tenga o no su verificación de identidad empezada. Baja al decidirlo.
@@ -196,6 +204,7 @@ export async function pendientesDelMenu(
   const ticket = alcanceObjetoSql(acceso, 'ticket', 't.id');
   const restaurante = alcanceObjetoSql(acceso, 'restaurante', 'r.id');
   const viaje = alcanceObjetoSql(acceso, 'viaje', 'e.operacion_id');
+  const retiro = alcanceObjetoSql(acceso, 'repartidor', 'r.conductor_id');
   // C-CUENTAS-TRABADAS: conductores que pueden trabajar y no trabajan (rojo: viaje trabado u ofertas
   // que no ve).
   const trabada = alcanceObjetoSql(acceso, 'repartidor', 't.conductor_id');
@@ -204,8 +213,7 @@ export async function pendientesDelMenu(
   const f = await db
     .prepare(
       `SELECT
-        (SELECT COUNT(*) FROM tickets t WHERE t.estado = 'abierto'
-           AND (t.usuario_id IS NULL OR ${REAL('t.usuario_id')})${ticket.sql}) AS tickets,
+        (SELECT COUNT(*) FROM tickets t WHERE ${SQL_TICKET_ABIERTO}${ticket.sql}) AS tickets,
         (SELECT COUNT(*) FROM camila_casos cc JOIN camila_personas cp ON cp.id = cc.persona_id
            WHERE cc.estado = 'abierto' AND (cp.usuario_id IS NULL OR ${REAL('cp.usuario_id')})) AS camila,
         (SELECT COUNT(*) FROM reportes_contenido rc WHERE rc.estado = 'abierto') AS moderacion,
@@ -215,10 +223,8 @@ export async function pendientesDelMenu(
            AND p.desde <= datetime('now', '-${HORAS_VERIFICACION_URGENTE} hours')) AS verificaciones_viejas,
         (SELECT COUNT(*) FROM cambios_foto p WHERE p.estado = 'pendiente'
            AND ${REAL('p.usuario_id')}${cambioFotoAlcance.sql}) AS fotos_nuevas,
-        (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}) AS restaurantes,
-        (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_PARA_PERSONA} AND ${REAL('r.dueno_id')}${restaurante.sql}
-           AND COALESCE((SELECT x.desde FROM revision_comercios x WHERE x.restaurante_id = r.id), r.creado_en)
-               <= datetime('now', '-${HORAS_COMERCIO_URGENTE} hours')) AS restaurantes_viejos,
+        (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_POR_APROBAR}${restaurante.sql}) AS restaurantes,
+        (SELECT COUNT(*) FROM restaurantes r WHERE ${SQL_COMERCIO_POR_APROBAR_VIEJO}${restaurante.sql}) AS restaurantes_viejos,
         (SELECT COUNT(*) FROM solicitudes_linea s WHERE s.estado = 'pendiente') AS lineas,
         (SELECT COUNT(*) FROM postulaciones_gerente pg WHERE pg.estado = 'nueva' AND pg.es_prueba = 0) AS postulaciones_gerente,
         (SELECT COUNT(*) FROM usuarios u JOIN repartidores d ON d.usuario_id = u.id
@@ -233,7 +239,10 @@ export async function pendientesDelMenu(
            AND ${SQL_TRABADA_NECESITA_PERSONA}
            AND ${REAL('t.conductor_id')}${trabada.sql}) AS trabadas_urgentes,
         (SELECT COUNT(*) FROM emergencias_viaje e WHERE e.atendida_en IS NULL
-           AND ${REAL('e.actor_id')}${viaje.sql}) AS emergencias`,
+           AND ${REAL('e.actor_id')}${viaje.sql}) AS emergencias,
+        -- C-PENDIENTE-UNA-FUENTE: los retiros atrasados que el Resumen avisa (los mismos en rojo de su lista).
+        (SELECT COUNT(*) FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+           WHERE ${sqlRetiroAtrasado('?')}${retiro.sql}) AS retiros_atrasados`,
     )
     .bind(
       ...ticket.valores,
@@ -246,6 +255,8 @@ export async function pendientesDelMenu(
       ...trabada.valores,
       ...trabada.valores,
       ...viaje.valores,
+      correosRevision,
+      ...retiro.valores,
     )
     .first<Record<string, number>>();
   const cuentas = new Map(Object.entries(f ?? {}));
@@ -262,8 +273,9 @@ export async function pendientesDelMenu(
       tono: n('verificaciones_viejas') > 0 ? 'urgente' : 'trabajo',
       urgentes: n('verificaciones_viejas'),
     },
-    // C-COMERCIOS-REVISOR: solo los que necesitan a una PERSONA (lo demás lo resuelve el revisor);
-    // rojo si alguno pasó de 24 h.
+    // C-PENDIENTE-UNA-FUENTE (12 dic 2026, Richard): TODOS los comercios por aprobar, la misma cuenta
+    // del Resumen (antes solo los que el revisor pasó a una persona y Richard no se enteraba); rojo si
+    // alguno lleva más de 24 h esperando.
     {
       clave: 'restaurants',
       cantidad: n('restaurantes'),
@@ -283,6 +295,13 @@ export async function pendientesDelMenu(
       cantidad: n('trabadas'),
       tono: n('trabadas_urgentes') > 0 ? 'urgente' : 'trabajo',
       urgentes: n('trabadas_urgentes'),
+    },
+    // C-PENDIENTE-UNA-FUENTE: un retiro de un conductor que lleva 72 horas sin pagar es urgente.
+    {
+      clave: 'mobile-payouts',
+      cantidad: n('retiros_atrasados'),
+      tono: 'urgente',
+      urgentes: n('retiros_atrasados'),
     },
     // Una emergencia de viaje sin atender es lo más urgente del panel.
     {
@@ -307,7 +326,7 @@ tableroPanel.get('/panel/avisos', async (c) => {
   if (u.rol === 'admin') {
     const acceso = accesoDe(c);
     const [menu, lista] = await Promise.all([
-      pendientesDelMenu(db, acceso),
+      pendientesDelMenu(db, acceso, correosRevisorExtra(c.env)),
       avisosSuperadmin(db, acceso),
     ]);
     return c.json({ campana: await campanaDe(db, u.id, 'superadmin', lista), menu });

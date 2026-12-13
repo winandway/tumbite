@@ -815,6 +815,80 @@ agentes.post('/agent/team/stuck/:id/close-trip', limiteIntentos(20, 60_000), asy
  * C-HISTORIAL-DESCONEXIONES: el Gerente de Zona ve quién de SU ciudad se desconectó, por qué, desde
  * dónde y con qué versión de la app (últimas 72 horas). Solo lee.
  */
+/**
+ * C-AVISOS-ZONA-LOCALES: lo que la zona necesita y le toca resolver a quien está en el panel (tarea al
+ * Gerente de Operaciones; reporte al Gerente de Zona). Solo SU zona, solo lee.
+ */
+agentes.get('/agent/zone-tasks', async (c) => {
+  const a = await exigirAgente(c);
+  const { tareasDeZona } = await import('../avisosZona');
+  return c.json(await tareasDeZona(base(c), a));
+});
+
+/** C-AVISOS-ZONA-LOCALES: «Ser yo el contacto de pánico de mi zona», con su casilla y su número. */
+agentes.post('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const { acepto } = await leerCuerpo(c, z.object({ acepto: z.boolean() }));
+  const { ponermeComoContacto, tareasDeZona } = await import('../avisosZona');
+  await ponermeComoContacto(db, a, acepto);
+  await anotarAccion(
+    db,
+    a.id,
+    'contacto_panico_aceptado',
+    a.zona_id,
+    a.operador ? `operaciones:${a.operador.id}` : 'gerente',
+    ipDe(c),
+  ).catch(() => undefined);
+  return c.json(await tareasDeZona(db, a));
+});
+
+/** C-AVISOS-ZONA-LOCALES: el Gerente de Zona pega el enlace del grupo de WhatsApp de SU zona. */
+agentes.post('/agent/zone-tasks/group', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const { url } = await leerCuerpo(c, z.object({ url: z.string().max(300) }));
+  if (!a.operador && !(await gerenteActivo(db, a)))
+    throw new ErrorDatos('Solo el Gerente de Zona carga el grupo de su zona.', undefined, 403);
+  const { cargarGrupoDesdeTarea, tareasDeZona } = await import('../avisosZona');
+  await cargarGrupoDesdeTarea(db, a, url);
+  await anotarAccion(db, a.id, 'grupo_zona_cargado', a.zona_id, 'tarea', ipDe(c)).catch(
+    () => undefined,
+  );
+  return c.json(await tareasDeZona(db, a));
+});
+
+/** C-AVISOS-ZONA-LOCALES: dejar de ser el contacto (solo quien se puso a sí mismo). */
+agentes.delete('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const { dejarDeSerContacto, tareasDeZona } = await import('../avisosZona');
+  await dejarDeSerContacto(db, a);
+  await anotarAccion(
+    db,
+    a.id,
+    'contacto_panico_quitado',
+    a.zona_id,
+    a.operador ? `operaciones:${a.operador.id}` : 'gerente',
+    ipDe(c),
+  ).catch(() => undefined);
+  return c.json(await tareasDeZona(db, a));
+});
+
+/**
+ * C-AVISOS-ZONA-LOCALES: lo que SÍ le sube al superadmin, resumido (zona sin gerente local, nadie lo
+ * resolvió en el plazo, o algo que solo el equipo central puede hacer). Solo lee.
+ */
+agentes.get('/admin/avisos-zona', async (c) => {
+  exigir(c, 'admin');
+  const { avisosParaCentral, PLAZO_LOCAL_HORAS, PLAZO_HORAS } = await import('../avisosZona');
+  return c.json({
+    ...(await avisosParaCentral(base(c))),
+    plazoHoras: PLAZO_LOCAL_HORAS,
+    plazos: PLAZO_HORAS,
+  });
+});
+
 agentes.get('/agent/team/disconnections', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);

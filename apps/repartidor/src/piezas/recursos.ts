@@ -8,7 +8,7 @@ import navInicio from '../../assets/driver/nav-inicio.png';
 import navPedidos from '../../assets/driver/nav-pedidos.png';
 import navGanancias from '../../assets/driver/nav-ganancias.png';
 import navCuenta from '../../assets/driver/nav-cuenta.png';
-import comida from '../../assets/driver/servicio-comida.png';
+import comida from '../../assets/driver/servicio-comida.webp';
 import moto from '../../assets/driver/servicio-moto.png';
 import iconoMapa from '../../assets/driver/icono-mapa.png';
 import iconoLlamar from '../../assets/driver/icono-llamar.png';

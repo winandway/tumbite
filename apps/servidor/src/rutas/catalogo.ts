@@ -1285,7 +1285,10 @@ catalogo.get('/admin/restaurantes', async (c) => {
          CASE WHEN ${SQL_COMERCIO_PARA_PERSONA} THEN 1 ELSE 0 END AS rev_persona
        FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN revision_comercios rc ON rc.restaurante_id = r.id
        ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
-       ORDER BY CASE WHEN ${SQL_COMERCIO_PARA_PERSONA} THEN 0 WHEN r.estado = 'pendiente' THEN 1 ELSE 2 END, r.creado_en DESC LIMIT 300`,
+       ORDER BY CASE WHEN r.estado = 'pendiente' THEN 0 ELSE 1 END,
+                -- C-PENDIENTE-UNA-FUENTE: los por aprobar, el que más espera primero; los demás, el más nuevo.
+                CASE WHEN r.estado = 'pendiente' THEN r.creado_en END,
+                r.creado_en DESC LIMIT 300`,
     )
     .bind(...valores)
     .all<FilaRest>();

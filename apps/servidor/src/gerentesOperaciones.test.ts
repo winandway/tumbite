@@ -400,6 +400,21 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     const todas = [...agentes.routes, ...retirosPagoMovil.routes]
       .filter((r) => r.path.startsWith('/agent/') && r.method !== 'ALL')
       .map((r) => `${r.method} ${r.path}`);
+    // C-AVISOS-ZONA-LOCALES: las tareas de la zona y el contacto de pánico propio, sin dinero del Gerente.
+    for (const [metodo, cuerpo] of [
+      ['GET', undefined],
+      ['POST', { acepto: true }],
+      ['DELETE', undefined],
+    ] as const) {
+      const ruta = metodo === 'GET' ? 'zone-tasks' : 'zone-tasks/panic-contact';
+      const r = await revisar(metodo, `/agent/${ruta}`, ruta, cuerpo);
+      expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(500);
+    }
+    // El grupo de la zona lo carga solo el Gerente de Zona: el Gerente de Operaciones recibe 403.
+    const grupo = await revisar('POST', '/agent/zone-tasks/group', 'zone-tasks/group', {
+      url: 'https://chat.whatsapp.com/EJEMPLO0000000000000003',
+    });
+    expect([401, 403], JSON.stringify(grupo.datos)).toContain(grupo.estado);
     const faltan = [...new Set(todas)].filter((r) => !cubiertas.has(r));
     expect(faltan, 'rutas del Gerente sin revisar como Gerente de Operaciones').toEqual([]);
   });
