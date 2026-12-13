@@ -436,7 +436,7 @@ export const TIEMPO_PERIODICAS_MS = 12_000;
  * C-RELOJ-FONDO: segundos de una vuelta para empezar el trabajo de fondo. Menos que el de las
  * periódicas: lo que empiece tiene que alcanzar a terminar antes del corte de los 25 segundos.
  */
-export const TIEMPO_FONDO_MS = 8_000;
+export const TIEMPO_FONDO_MS = 8_000; // C-RELOJ-FONDO-TURNO: el primer turno de cada hora usa TIEMPO_PERIODICAS_MS.
 
 export const claveMarcaPeriodicas = (tarea: string) => `${tarea}_periodicas`;
 
