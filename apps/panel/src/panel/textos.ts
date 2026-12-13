@@ -101,6 +101,7 @@ const es = {
     referrals: 'Referidos y equipos',
     'zone-managers': 'Gerentes de Zona',
     contracts: 'Contratos',
+    'manager-permissions': 'Permisos de gerentes',
     // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
     'zone-manager-applications': 'Postulaciones de Gerente de Zona',
     approvals: 'Para aprobar',
@@ -227,6 +228,7 @@ const en: T = {
     referrals: 'Referrals and teams',
     'zone-managers': 'Zone Managers',
     contracts: 'Agreements',
+    'manager-permissions': 'Manager permissions',
     'zone-manager-applications': 'Zone Manager applications',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',

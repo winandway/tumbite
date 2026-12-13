@@ -17,6 +17,7 @@ const ENLACES = [
   'agents',
   'zone-managers',
   'contracts',
+  'manager-permissions',
 ];
 
 describe('C-CAMILA-ENLACES-RICHARD · los enlaces cortos en los dos idiomas', () => {

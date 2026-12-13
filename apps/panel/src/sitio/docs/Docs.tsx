@@ -13,7 +13,9 @@ import { conIdioma, enEspanol } from '../../rutaIdioma';
 import { Icono } from '../Icono';
 import { DOCS, type Guia, type SeccionDocs, TEXTOS_DOCS } from './guias';
 import { ICONOS_GUIA, nombreIconoGuia } from './iconosGuia';
-import { buscarGuias, resaltar } from './buscar';
+import { type Hallazgo, buscarEnDocs, buscarGuias, resaltar } from './buscar';
+import { type PaginaParaBuscar, cargarPaginas } from './indicePaginas';
+import { ESPERA_MS, registrarSinResultado } from './sinResultado';
 import { CapturasConLupa } from './Lupa';
 import { PaginaVideos, VideoDeDocs } from './VideoDocs';
 import { PaginaMarketing } from './Marketing';
@@ -75,11 +77,110 @@ function EnlacesTarifas({ idioma }: { idioma: Idioma }) {
 }
 
 /** Cuántas sugerencias muestra la lista que se abre mientras se escribe. */
-const SUGERENCIAS = 20;
+const SUGERENCIAS = 12;
+
+/** Antes de bajar el índice de páginas (o si no se pudo), el buscador trabaja con las guías. */
+const SIN_PAGINAS: readonly PaginaParaBuscar[] = [];
+
+/**
+ * C-BUSCADOR-TODO-EL-SITIO: lo que se ofrece cuando una búsqueda no encuentra nada. Una prueba
+ * comprueba que cada una SÍ encuentra (nunca se manda a la persona a otro callejón).
+ */
+export const BUSQUEDAS_SUGERIDAS: Record<Idioma, readonly string[]> = {
+  es: ['recargar saldo', 'registrarme como conductor', 'pago móvil', 'logo', 'calculadora'],
+  en: ['top up balance', 'sign up as a driver', 'tip', 'logo', 'calculator'],
+};
+
+/** Los textos del buscador nuevo (resultados, sin resultados y página que no existe). */
+const TB = {
+  es: {
+    aproximado: 'No hay nada exacto con esa palabra. Esto es lo más parecido:',
+    nada: (q: string) => `No encontramos nada para «${q}»`,
+    nadaAyuda: 'Prueba con otra palabra o con menos palabras. Mucha gente busca esto:',
+    nadaComoHago: 'Mira las preguntas más comunes',
+    nadaSoporte: 'Escríbele a soporte y te respondemos',
+    noExisteTitulo: 'No encontramos esa página',
+    quizas: 'Quizás buscabas',
+    irADocs: 'Ir al inicio de Docs',
+    resultados: (n: number) => (n === 1 ? '1 resultado' : `${n} resultados`),
+  },
+  en: {
+    aproximado: 'Nothing matches that word exactly. These are the closest:',
+    nada: (q: string) => `We couldn’t find anything for “${q}”`,
+    nadaAyuda: 'Try another word or fewer words. People often search for:',
+    nadaComoHago: 'See the most common questions',
+    nadaSoporte: 'Write to support and we’ll get back to you',
+    noExisteTitulo: 'We couldn’t find that page',
+    quizas: 'Maybe you were looking for',
+    irADocs: 'Go to the Docs home',
+    resultados: (n: number) => (n === 1 ? '1 result' : `${n} results`),
+  },
+};
 
 /** Navegar a una guía quedándose en el idioma de la página (como Enlace). */
 function irA(a: string) {
-  ir(enEspanol(window.location.pathname) ? conIdioma(a, 'es') : a);
+  const destino = enEspanol(window.location.pathname) ? conIdioma(a, 'es') : a;
+  // Un trozo de otra página (/#restaurants): se carga la página para que baje hasta ese punto.
+  if (destino.includes('#')) window.location.assign(destino);
+  else ir(destino);
+}
+
+/** El ícono de un resultado: el de su guía, o uno de página o de sección. */
+function IconoHallazgo({ h, tamano }: { h: Hallazgo; tamano: number }) {
+  if (h.tipo === 'guia') return <IconoGuia id={h.icono} tamano={tamano} />;
+  return (
+    <span className="icono-guia">
+      <Icono
+        nombre={h.tipo === 'seccion' && h.seccion ? h.seccion.icono : 'libro'}
+        tamano={tamano}
+      />
+    </span>
+  );
+}
+
+const Marcado = ({ trozos }: { trozos: { texto: string; marca: boolean }[] }) => (
+  <>
+    {trozos.map((x, j) =>
+      x.marca ? <mark key={j}>{x.texto}</mark> : <span key={j}>{x.texto}</span>,
+    )}
+  </>
+);
+
+/** Dónde está el resultado: su sección y, si se sabe, el encabezado donde apareció la palabra. */
+const lugarDe = (h: Hallazgo) =>
+  h.fragmento?.encabezado ? `${h.etiqueta} › ${h.fragmento.encabezado}` : h.etiqueta;
+
+/** Un resultado del buscador: título, el fragmento donde aparece la palabra y su sección. */
+function TarjetaHallazgo({ h }: { h: Hallazgo }) {
+  const dentro = (
+    <>
+      <IconoHallazgo h={h} tamano={22} />
+      <strong>
+        <Marcado trozos={resaltar(h.titulo, h.terminos)} />
+      </strong>
+      <span className="docs-resultado-fragmento">
+        {h.fragmento ? <Marcado trozos={h.fragmento.trozos} /> : h.resumen}
+      </span>
+      <small className="docs-resultado-seccion">{lugarDe(h)}</small>
+    </>
+  );
+  // Un trozo de otra página (/#restaurants) se abre cargando la página, para que baje hasta ahí.
+  return h.enlace.includes('#') ? (
+    <a
+      href={
+        typeof window !== 'undefined' && enEspanol(window.location.pathname)
+          ? conIdioma(h.enlace, 'es')
+          : h.enlace
+      }
+      className="docs-tarjeta docs-resultado"
+    >
+      {dentro}
+    </a>
+  ) : (
+    <Enlace a={h.enlace} className="docs-tarjeta docs-resultado">
+      {dentro}
+    </Enlace>
+  );
 }
 
 /**
@@ -138,6 +239,7 @@ export function Docs({
   videos?: readonly VideoDocs[];
 }) {
   const t = enIdioma(TEXTOS_DOCS, idioma);
+  const tb = enIdioma(TB, idioma);
   const tv = enIdioma(TEXTOS_VIDEO, idioma);
   // C-DOCS-VIDEO: en cada idioma, solo los videos que existen en ese idioma.
   const videos = videosEnIdioma(todosLosVideos, idioma);
@@ -182,7 +284,8 @@ export function Docs({
   // Al llegar por el enlace de una guía, una búsqueda vieja guardada no la tapa (15 nov 2026: se
   // abría /docs/ordering/ride-moto y se veían los resultados de «tracking»). El borrador llega un
   // instante después de dibujar, por eso se mira cuando llega.
-  const llegoAUnaGuia = useRef(Boolean(guia) || comoHago || paginaVideos);
+  // C-DOCS-404: tampoco tapa el aviso de una dirección que no existe.
+  const llegoAUnaGuia = useRef(Boolean(guia) || comoHago || paginaVideos || noExiste);
   useEffect(() => {
     if (!recuperado || !llegoAUnaGuia.current) return;
     llegoAUnaGuia.current = false;
@@ -210,17 +313,57 @@ export function Docs({
   // C-DOCS-BUSCADOR-MOTOR (15 nov 2026): buscar en cada tecla tarda unas milésimas (el índice se
   // arma una vez). Sin acentos, con errores de escritura, por el comienzo de la palabra y en los
   // dos idiomas («wallet» encuentra la billetera), ordenado por relevancia.
-  const resultados = busqueda.trim() ? buscarGuias(secciones, busqueda) : null;
+  // C-BUSCADOR-TODO-EL-SITIO: el índice de las páginas públicas (marca, calculadora…) se baja la
+  // primera vez que alguien busca (o cae en una dirección que no existe); mientras, van las guías.
+  const [paginas, setPaginas] = useState<{
+    idioma: Idioma;
+    lista: readonly PaginaParaBuscar[];
+  } | null>(null);
+  const paginasListas = paginas?.idioma === idioma;
+  const hacenFalta = Boolean(busqueda.trim()) || noExiste;
+  useEffect(() => {
+    if (!hacenFalta || paginasListas) return;
+    let vivo = true;
+    void cargarPaginas(idioma).then((lista) => {
+      if (vivo) setPaginas({ idioma, lista });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [hacenFalta, paginasListas, idioma]);
+  const lista = paginasListas && paginas ? paginas.lista : SIN_PAGINAS;
+  const resultados = busqueda.trim() ? buscarEnDocs(secciones, lista, busqueda) : null;
   const sugerencias = resultados?.slice(0, SUGERENCIAS) ?? [];
+  const sinNada = Boolean(resultados) && resultados?.length === 0 && paginasListas;
+  // C-BUSCADOR-SIN-RESULTADO: se anota solo cuando la persona dejó de escribir (no en cada tecla).
+  useEffect(() => {
+    if (!sinNada) return;
+    const espera = window.setTimeout(() => registrarSinResultado(busqueda, idioma), ESPERA_MS);
+    return () => window.clearTimeout(espera);
+  }, [sinNada, busqueda, idioma]);
+  // Una dirección que no existe: se sugiere lo que más se parece a lo que traía la dirección.
+  const parecidas = noExiste
+    ? buscarEnDocs(
+        secciones,
+        lista,
+        // Solo las palabras con peso: «no», «de» o «mi» traían guías sin relación.
+        [seccionId, guiaId]
+          .filter(Boolean)
+          .join(' ')
+          .split(/[-\s]+/)
+          .filter((p) => p.length >= 4)
+          .join(' '),
+      ).slice(0, 4)
+    : [];
   // La lista de sugerencias (combobox, como el buscador de la documentación de los grandes).
   const [abierta, setAbierta] = useState(false);
   const [activa, setActiva] = useState(-1);
   const idLista = useId();
   const mostrarLista = abierta && sugerencias.length > 0;
-  const abrirResultado = (r: { seccion: SeccionDocs; guia: Guia }) => {
+  const abrirResultado = (r: Hallazgo) => {
     setAbierta(false);
     setBusqueda('');
-    irA(`/docs/${r.seccion.id}/${r.guia.id}`);
+    irA(r.enlace);
   };
 
   const buscador = (
@@ -282,7 +425,7 @@ export function Docs({
       >
         {sugerencias.map((r, i) => (
           <li
-            key={`${r.seccion.id}/${r.guia.id}`}
+            key={r.enlace}
             id={`${idLista}-${i}`}
             role="option"
             aria-selected={i === activa}
@@ -294,14 +437,17 @@ export function Docs({
             }}
             onMouseEnter={() => setActiva(i)}
           >
-            <IconoGuia id={r.guia.id} tamano={18} />
+            <IconoHallazgo h={r} tamano={18} />
             <span className="docs-sugerencia-texto">
               <span className="docs-sugerencia-titulo">
-                {resaltar(r.guia.titulo, r.terminos).map((x, j) =>
-                  x.marca ? <mark key={j}>{x.texto}</mark> : <span key={j}>{x.texto}</span>,
-                )}
+                <Marcado trozos={resaltar(r.titulo, r.terminos)} />
               </span>
-              <span className="docs-sugerencia-seccion">{r.seccion.titulo}</span>
+              {r.fragmento ? (
+                <span className="docs-sugerencia-fragmento">
+                  <Marcado trozos={r.fragmento.trozos} />
+                </span>
+              ) : null}
+              <span className="docs-sugerencia-seccion">{lugarDe(r)}</span>
             </span>
           </li>
         ))}
@@ -319,23 +465,84 @@ export function Docs({
         >
           {buscador}
         </div>
-        {noExiste && !resultados ? (
-          <p className="docs-vacio" role="alert">
-            {t.noExiste}
-          </p>
-        ) : null}
         {resultados ? (
           <>
             {resultados.length === 0 ? (
-              <p className="docs-vacio">{t.sinResultados}</p>
+              // Mientras baja el índice de páginas no se dice «no hay nada»: todavía puede haber.
+              paginasListas ? (
+                <section className="docs-sin-resultados" role="status" data-testid="sin-resultados">
+                  <h2>{tb.nada(busqueda.trim())}</h2>
+                  <p>{tb.nadaAyuda}</p>
+                  <ul className="docs-sugeridas">
+                    {enIdioma(BUSQUEDAS_SUGERIDAS, idioma).map((q) => (
+                      <li key={q}>
+                        <button type="button" onClick={() => setBusqueda(q)}>
+                          {q}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p>
+                    <Enlace a="/docs/how-to" className="docs-comohago">
+                      {tb.nadaComoHago} →
+                    </Enlace>
+                  </p>
+                  <p>
+                    <Enlace a="/support" className="docs-comohago">
+                      {tb.nadaSoporte} →
+                    </Enlace>
+                  </p>
+                </section>
+              ) : (
+                <p className="docs-vacio" role="status" aria-busy="true" />
+              )
             ) : (
-              <div className="docs-tarjetas">
-                {resultados.map(({ seccion: s, guia: g }) => (
-                  <TarjetaGuia key={`${s.id}/${g.id}`} seccion={s} guia={g} />
-                ))}
-              </div>
+              <>
+                <p className="docs-vacio docs-cuenta" role="status">
+                  {resultados[0]?.aproximado ? tb.aproximado : tb.resultados(resultados.length)}
+                </p>
+                <div className="docs-tarjetas">
+                  {resultados.map((h) => (
+                    <TarjetaHallazgo key={h.enlace} h={h} />
+                  ))}
+                </div>
+              </>
             )}
           </>
+        ) : noExiste ? (
+          // C-DOCS-404 (12 dic 2026): una dirección de Docs que no existe lo dice claro, con el
+          // buscador arriba y lo más parecido; antes mostraba la portada entera como si nada.
+          <section className="docs-no-existe" data-testid="docs-no-existe">
+            <h1>{tb.noExisteTitulo}</h1>
+            <p className="docs-sub" role="alert">
+              {t.noExiste}
+            </p>
+            {parecidas.length > 0 ? (
+              <>
+                <h2>{tb.quizas}</h2>
+                <div className="docs-tarjetas">
+                  {parecidas.map((h) => (
+                    <TarjetaHallazgo key={h.enlace} h={h} />
+                  ))}
+                </div>
+              </>
+            ) : null}
+            <p>
+              <Enlace a="/docs" className="docs-comohago">
+                {tb.irADocs} →
+              </Enlace>
+            </p>
+            <p>
+              <Enlace a="/docs/how-to" className="docs-comohago">
+                {tb.nadaComoHago} →
+              </Enlace>
+            </p>
+            <p>
+              <Enlace a="/support" className="docs-comohago">
+                {tb.nadaSoporte} →
+              </Enlace>
+            </p>
+          </section>
         ) : comoHago ? (
           <ComoHago secciones={secciones} t={t} />
         ) : paginaMarketing ? (

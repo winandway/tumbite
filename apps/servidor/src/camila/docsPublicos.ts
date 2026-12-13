@@ -3404,10 +3404,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "account/search-docs-and-zoom",
   "titulo": "Buscar en Docs y ampliar una captura para leerla bien",
-  "resumen": "Escribe lo que buscas y Docs te sugiere las guías desde la primera letra, aunque lo escribas en inglés o con un error. Toca cualquier captura para verla en grande y acercarla.",
+  "resumen": "Escribe lo que buscas y Docs te sugiere guías y páginas de Divoox desde la primera letra, aunque lo escribas en inglés o con un error. Toca cualquier captura para verla en grande y acercarla.",
   "preguntas": [
    "¿Cómo busco una guía en Docs?",
    "¿Puedo buscar una palabra en inglés, como «wallet» o «tracking»?",
+   "¿Dónde descargo el logo de Divoox?",
    "¿Cómo veo una captura más grande?",
    "¿Cómo acerco una imagen en el celular?"
   ],
@@ -3419,7 +3420,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Acerca con «+», la rueda del ratón, dos dedos o un doble toque, y arrastra para moverte.",
    "Pasa a la captura siguiente con las flechas o deslizando, y cierra con la X, con Escape o tocando afuera."
   ],
-  "cuerpo": "El buscador está arriba de todas las páginas de Docs. Mientras escribes, se abre una lista con las guías que coinciden, la más útil primero, y la palabra que buscaste resaltada en cada título. Busca como hablas: sin acentos, con mayúsculas o sin ellas, con un error de escritura («biletera») o con la palabra en inglés que usa mucha gente («wallet», «tracking», «top up»). Docs entiende las dos lenguas y encuentra la guía igual. Cada captura de una guía se puede ampliar. Al tocarla se abre a pantalla completa, con su explicación debajo. En la computadora acercas con «+» y «−» o con la rueda del ratón; en el celular, con dos dedos o tocando dos veces. Para moverte por la imagen ampliada, arrástrala."
+  "cuerpo": "El buscador está arriba de todas las páginas de Docs. Mientras escribes, se abre una lista con lo que coincide, lo más útil primero. Cada resultado muestra su título, el pedazo del texto donde aparece la palabra, resaltada, y la sección donde está. No busca solo en las guías: también encuentra las demás páginas de Divoox, como la página de la marca (logotipos, colores y materiales para descargar), la calculadora, «Cómo funciona», Divoox Flex y la descarga de las apps. Si escribes «logo», te lleva a la marca. Busca como hablas: sin acentos, con mayúsculas o sin ellas, con un error de escritura («biletera») o con la palabra en inglés que usa mucha gente («wallet», «tracking», «top up»). Docs entiende las dos lenguas y encuentra la guía igual. Lo que coincide exacto siempre sale primero. Si no hay nada con lo que escribiste, Docs te lo dice, te propone otras búsquedas y te deja el enlace para escribirle a soporte. Cada captura de una guía se puede ampliar. Al tocarla se abre a pantalla completa, con su explicación debajo. En la computadora acercas con «+» y «−» o con la rueda del ratón; en el celular, con dos dedos o tocando dos veces. Para moverte por la imagen ampliada, arrástrala."
  },
  {
   "idioma": "es",
@@ -6811,10 +6812,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "account/search-docs-and-zoom",
   "titulo": "Search Docs and enlarge a screenshot to read it clearly",
-  "resumen": "Start typing and Docs suggests guides from the first letter, even if you type in Spanish or make a typo. Tap any screenshot to see it full screen and zoom in.",
+  "resumen": "Start typing and Docs suggests guides and Divoox pages from the first letter, even if you type in Spanish or make a typo. Tap any screenshot to see it full screen and zoom in.",
   "preguntas": [
    "How do I search for a guide in Docs?",
    "Can I search in Spanish, like “billetera” or “rastreo”?",
+   "Where do I download the Divoox logo?",
    "How do I see a screenshot bigger?",
    "How do I zoom into an image on my phone?"
   ],
@@ -6826,7 +6828,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Zoom in with “+”, your mouse wheel, two fingers, or a double-tap, and drag to move around.",
    "Go to the next screenshot with the arrows or by swiping, and close with the X, Escape, or by tapping outside it."
   ],
-  "cuerpo": "The search box sits at the top of every Docs page. As you type, a list of matching guides opens, best match first, with your search word highlighted in each title. Search the way you talk: accents and capital letters don’t matter, a typo (“walet”) still works, and so does the Spanish word many people use (“billetera”, “rastreo”, “recargar”). Docs understands both languages and finds the guide either way. Every screenshot in a guide can be enlarged. Tap it and it opens full screen, with its caption below. On a computer, zoom with “+” and “−” or your mouse wheel; on a phone, pinch with two fingers or double-tap. Drag to move around the enlarged image."
+  "cuerpo": "The search box sits at the top of every Docs page. As you type, a list of matches opens, best match first. Each result shows its title, the piece of text where your word appears, highlighted, and the section it belongs to. It doesn’t search guides only: it also finds the other Divoox pages, such as the brand page (logos, colors and materials to download), the calculator, “How it works,” Divoox Flex and the app downloads. Type “logo” and it takes you to the brand page. Search the way you talk: accents and capital letters don’t matter, a typo (“walet”) still works, and so does the Spanish word many people use (“billetera”, “rastreo”, “recargar”). Docs understands both languages and finds the guide either way. Exact matches always come first. If nothing matches what you typed, Docs tells you, suggests other searches and gives you the link to write to support. Every screenshot in a guide can be enlarged. Tap it and it opens full screen, with its caption below. On a computer, zoom with “+” and “−” or your mouse wheel; on a phone, pinch with two fingers or double-tap. Drag to move around the enlarged image."
  },
  {
   "idioma": "en",

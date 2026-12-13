@@ -12,6 +12,13 @@ import { Campo } from '../panel/CampoClave';
 import { pedir } from '../panel/api';
 import { CampoPin } from './Caja';
 import { TEXTOS_OPERACIONES } from './textosOperaciones';
+import {
+  AvisoSinEntrar,
+  type EstadoBienvenida,
+  EstadoBienvenidaOperador,
+  SugerenciaCelular,
+  useSugerenciaCelular,
+} from './BienvenidaOperador';
 import { PerfilEnFicha, type VistaPerfil } from './Perfil';
 import { type AvancePerfil, nombrePieza, textosPerfil } from './textosPerfil';
 
@@ -56,8 +63,16 @@ type Persona = {
   conectado: boolean;
   ultimaVez: string | null;
   perfil?: AvancePerfil;
+  /** C-OPERACIONES-BIENVENIDA: su bienvenida por WhatsApp y si ya entró alguna vez. */
+  bienvenida?: EstadoBienvenida;
+  nuncaEntro?: boolean;
+  sinEntrarAviso?: boolean;
+  telefonoRevisar?: string | null;
+  whatsapp?: string | null;
 };
 type Lista = {
+  /** C-OPERACIONES-BIENVENIDA: quién lleva más de 24 horas sin entrar. */
+  sinEntrar?: { id: string; nombre: string; telefonoRevisar?: string | null }[];
   /** C-OPERACIONES-PERFIL: las ciudades donde puede atender (la de la zona del Gerente). */
   ciudades?: { id: string; nombre: string }[];
   moneda: string;
@@ -220,6 +235,7 @@ export function PestanaOperaciones({ idioma }: { idioma: Idioma }) {
           {aviso}
         </p>
       ) : null}
+      {lista ? <AvisoSinEntrar idioma={idioma} personas={lista.sinEntrar ?? []} /> : null}
       {error ? (
         <p className="error-general" role="alert">
           {error}
@@ -334,6 +350,11 @@ function TarjetaOperador({
           </button>
           <small>{t.celularFinal(p.telefonoFinal)}</small>
           <Conexion idioma={idioma} conectado={p.conectado} ultimaVez={p.ultimaVez} />
+          <EstadoBienvenidaOperador
+            idioma={idioma}
+            bienvenida={p.bienvenida}
+            whatsapp={p.whatsapp}
+          />
           {p.perfil ? (
             <small
               className={`agente-op-perfil${p.perfil.hechos >= p.perfil.total ? ' completo' : ''}`}
@@ -462,6 +483,10 @@ function AccionOperador({
   const [nombre, setNombre] = useState(p.nombre);
   const [vehiculo, setVehiculo] = useState<string>(p.vehiculo);
   const [celular, setCelular] = useState('');
+  const sugerenciaCambio = useSugerenciaCelular(
+    accion === 'cambiar' ? '/datos/agent/operations/phone-check' : null,
+    celular,
+  );
   const [topeVenta, setTopeVenta] = useState(aDolares(p.topeVentaDia));
   const [topePago, setTopePago] = useState(aDolares(p.topePagoDia));
   const [pin, setPin] = useState('');
@@ -539,6 +564,7 @@ function AccionOperador({
             placeholder={t.celularFinal(p.telefonoFinal)}
             idioma={idioma}
           />
+          <SugerenciaCelular idioma={idioma} sugerencia={sugerenciaCambio} usar={setCelular} />
           <p className="pista">{t.celularNuevoAyuda}</p>
           <SelectorTipo
             idioma={idioma}
@@ -924,6 +950,7 @@ function AgregarOperador({
     noBastan: ['zonaId'],
   });
   const v = b.valores;
+  const sugerencia = useSugerenciaCelular('/datos/agent/operations/phone-check', v.telefono);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -974,6 +1001,11 @@ function AgregarOperador({
           placeholder={t.celularEjemplo}
           idioma={idioma}
           obligatorio
+        />
+        <SugerenciaCelular
+          idioma={idioma}
+          sugerencia={sugerencia}
+          usar={(n) => b.cambiar('telefono', n)}
         />
         <p className="pista">{t.whatsappAyuda}</p>
         <div className="campo">

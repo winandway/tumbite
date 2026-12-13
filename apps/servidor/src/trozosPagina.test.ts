@@ -131,6 +131,33 @@ describe('C-TROZOS-UNA-VEZ: lo repetido de las páginas viaja una vez y la pági
   );
 
   it(
+    'la página de Docs que no existe (404 con la portada de Docs) también sale armada',
+    async () => {
+      const { originales, ASSETS } = await paqueteCompactado();
+      const sinDieta = {
+        async fetch(req: Request) {
+          const p = new URL(req.url).pathname.slice(CARPETA_PAGINAS.length);
+          const html = originales.get(p);
+          return html === undefined
+            ? new Response('no', { status: 404 })
+            : new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+        },
+      };
+      for (const ruta of ['/docs/zzzz-no-existe', '/es/docs/ordering/no-existe']) {
+        const url = `https://divoox.com${ruta}`;
+        const r = await app.request(url, {}, { DB, ASSETS });
+        const antes = await app.request(url, {}, { DB, ASSETS: sinDieta });
+        expect(r.status, ruta).toBe(404);
+        const cuerpo = await r.text();
+        expect(cuerpo, ruta).not.toContain('divoox-trozo');
+        expect(cuerpo, ruta).toBe(await antes.text());
+        expect(cuerpo, ruta).toContain('<aside class="docs-barra">');
+      }
+    },
+    ESPERA,
+  );
+
+  it(
     'los trozos sueltos no se sirven como página',
     async () => {
       const { trozos, ASSETS } = await paqueteCompactado();

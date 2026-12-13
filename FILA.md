@@ -12,6 +12,12 @@
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Buscador de Docs en todo el sitio (12 dic 2026, orden de Richard por Gerencia) — todos los países · rama `claude/fase-buscador-docs-0ba512`
+
+- [ ] [para: desarrollador] Rehacer las capturas de la guía pública «Buscar en Docs» (español en su ciudad e inglés en Novi) con el buscador nuevo: resultado con fragmento y sección, y el mensaje de «sin resultados». Guion `scripts/docs/capturas-buscar-lupa.mjs`, contra el sitio de pruebas cuando la rama esté ahí. Todos los países.
+- [ ] [para: desarrollador] Captura de la pestaña «Búsquedas en Docs» de Camila para la ayuda interna «?» (se sube al almacén privado con `scripts/docs/subir-ayuda-interna.mjs`). Todos los países.
+- [ ] [para: desarrollador] Las piezas de marketing retiradas se siguen prearmando como página con el aviso «esa pieza no existe» y responden 200: que no se prearmen o respondan 404. Fallo viejo, visto al armar el índice del buscador. Todos los países.
+
 ## Bienvenida con el grupo de la zona (9 dic 2026, orden de Richard) — todos los países · rama `fase-bienvenida-grupo-zona`
 
 - [ ] [para: tiendas-lanzamientos] C-BIENVENIDA-GRUPO-ZONA en Driver y en la app Divoox: va en la próxima compilación de cada una, cuando Google apruebe la que está en revisión (C-PLAY-NO-CANCELAR). La web ya la tiene al publicar.

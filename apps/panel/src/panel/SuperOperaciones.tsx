@@ -6,11 +6,20 @@ import {
   almacenNavegador,
   enIdioma,
   montoACentavos,
+  telefonoParaMostrar,
   useBorrador,
 } from '@tumbite/compartido';
 import { type AvancePerfil, nombrePieza, textosPerfil } from '../agente/textosPerfil';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Campo } from './CampoClave';
+import {
+  type EstadoBienvenida,
+  EstadoBienvenidaOperador,
+  SugerenciaCelular,
+  textosBienvenidaOperador,
+  useSugerenciaCelular,
+} from '../agente/BienvenidaOperador';
+import { CorregirCelularOperador, textosCorregirCelular } from './CorregirCelularOperador';
 import { pedir } from './api';
 
 /**
@@ -39,6 +48,11 @@ export type OperadorEquipo = {
   /** C-OPERACIONES-PERFIL: cuánto llenó de «Mi perfil» y qué le falta. */
   perfil?: AvancePerfil;
   creadoEn: string;
+  /** C-OPERACIONES-BIENVENIDA: su bienvenida por WhatsApp y si ya entró alguna vez. */
+  bienvenida?: EstadoBienvenida;
+  nuncaEntro?: boolean;
+  sinEntrarAviso?: boolean;
+  whatsapp?: string | null;
 };
 
 export const TEXTOS_SUPER_OPERACIONES = {
@@ -154,6 +168,7 @@ export function OperadoresDelGerente({
   pais,
   puedeAgregar = false,
   alAgregar,
+  alCorregir,
 }: {
   idioma: Idioma;
   lista: OperadorEquipo[];
@@ -165,8 +180,13 @@ export function OperadoresDelGerente({
   /** Solo con el Gerente activo (suspendido no se le agrega a nadie). */
   puedeAgregar?: boolean;
   alAgregar?: (r: { id: string; operaciones: OperadorEquipo[]; nombre: string }) => void;
+  /** C-OPERACIONES-BIENVENIDA: la lista después de corregir un celular, con su aviso. */
+  alCorregir?: (operaciones: OperadorEquipo[], aviso: string) => void;
 }) {
   const [agregando, setAgregando] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
+  const tb = textosBienvenidaOperador(idioma);
+  const tc = textosCorregirCelular(idioma);
   const t = textosSuperOperaciones(idioma);
   const tp = textosPerfil(idioma);
   const perfil = (a: AvancePerfil | undefined) =>
@@ -208,6 +228,24 @@ export function OperadoresDelGerente({
           }}
         />
       ) : null}
+      {agenteId && corrigiendo
+        ? (() => {
+            const o = lista.find((x) => x.id === corrigiendo);
+            return o ? (
+              <CorregirCelularOperador
+                idioma={idioma}
+                agenteId={agenteId}
+                operador={o}
+                pais={pais ?? null}
+                alCancelar={() => setCorrigiendo(null)}
+                alListo={(ops, aviso) => {
+                  setCorrigiendo(null);
+                  alCorregir?.(ops, aviso);
+                }}
+              />
+            ) : null;
+          })()
+        : null}
       {lista.length === 0 ? (
         <p className="pista">{t.vacio}</p>
       ) : (
@@ -230,7 +268,29 @@ export function OperadoresDelGerente({
               {lista.map((o) => (
                 <tr key={o.id}>
                   <td>{o.nombre}</td>
-                  <td>{o.telefono}</td>
+                  <td data-testid="super-operaciones-celular">
+                    {telefonoParaMostrar(o.telefono)}
+                    <EstadoBienvenidaOperador
+                      idioma={idioma}
+                      bienvenida={o.bienvenida}
+                      whatsapp={o.whatsapp}
+                    />
+                    {o.estado !== 'quitado' && o.nuncaEntro ? (
+                      <small className={`agente-op-bienvenida${o.sinEntrarAviso ? ' mal' : ''}`}>
+                        {tb.sinEntrarTitulo}
+                      </small>
+                    ) : null}
+                    {agenteId && o.estado !== 'quitado' ? (
+                      <button
+                        type="button"
+                        className="boton secundario chico"
+                        data-testid="super-op-corregir"
+                        onClick={() => setCorrigiendo(o.id)}
+                      >
+                        {tc.corregir}
+                      </button>
+                    ) : null}
+                  </td>
                   <td>{estado(o)}</td>
                   <td>
                     {o.vehiculo === 'moto'
@@ -302,6 +362,10 @@ function AgregarOperadorSuper({
     almacen: almacenNavegador,
   });
   const v = b.valores;
+  const sugerencia = useSugerenciaCelular(
+    `/datos/admin/agentes/${agenteId}/operaciones/phone-check`,
+    v.telefono,
+  );
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const bp = parteABp(v.parte);
@@ -375,6 +439,11 @@ function AgregarOperadorSuper({
         placeholder={t.celularEjemplo}
         idioma={idioma}
         obligatorio
+      />
+      <SugerenciaCelular
+        idioma={idioma}
+        sugerencia={sugerencia}
+        usar={(n) => b.cambiar('telefono', n)}
       />
       <div className="campo">
         <label htmlFor={`super-op-vehiculo-${agenteId}`}>{t.vehiculo}</label>

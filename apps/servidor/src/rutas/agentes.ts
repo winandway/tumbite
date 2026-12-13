@@ -76,6 +76,7 @@ import {
   anotarEntradaOperador,
   anotarUsoOperador,
   cajaOperador,
+  anotarADe,
   cambiarOperador,
   exigirPinOperador,
   exigirTopeOperador,
@@ -119,8 +120,10 @@ import {
 import { altaConductor, tituloOpcionalEn } from './altaEquipo';
 import { equipoDelLider } from '../equipoLider';
 import { completarVerificacion, estadoVerificacion } from '../verificacionGerente';
+import { permisosDe } from '../permisosGerente';
 import { exigirPalancaKyc, ponerKycGerente, ponerKycOperador, puedeKyc } from '../palancaKyc';
 import { zonaRecibeConductores } from '../zonaRecibeConductores';
+import { bienvenidaOperador, sugerenciaCelular } from '../operacionesBienvenida';
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
@@ -666,26 +669,31 @@ agentes.get('/agent/me', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
   const r = await resumenAgente(db, a);
-  if (!esOperador(a)) return c.json({ agente: r });
+  // C-PALANCAS-GERENTE: lo que esta persona tiene encendido (el panel esconde lo que no ve).
+  const permisos = await permisosDe(db, a);
+  if (!esOperador(a)) return c.json({ agente: { ...r, permisos } });
   // C-GERENTE-OPERACIONES: lo del Gerente de Operaciones, sin nada del dinero del Gerente.
   return c.json({
-    agente: await resumenOperador(
-      db,
-      a,
-      {
-        ciudad: r.ciudad,
-        pais: r.pais,
-        servicioActivo: r.servicioActivo,
-        moneda: r.moneda,
-        pagaEn: r.pagaEn,
-        tasa: r.tasa,
-        topePago: r.topePago,
-        topeVenta: r.topeVenta,
-        ventaMinima: r.ventaMinima,
-        pagosBloqueados: r.pagosBloqueados,
-      },
-      r.hayFondo,
-    ),
+    agente: {
+      permisos,
+      ...(await resumenOperador(
+        db,
+        a,
+        {
+          ciudad: r.ciudad,
+          pais: r.pais,
+          servicioActivo: r.servicioActivo,
+          moneda: r.moneda,
+          pagaEn: r.pagaEn,
+          tasa: r.tasa,
+          topePago: r.topePago,
+          topeVenta: r.topeVenta,
+          ventaMinima: r.ventaMinima,
+          pagosBloqueados: r.pagosBloqueados,
+        },
+        r.hayFondo,
+      )),
+    },
   });
 });
 
@@ -1250,6 +1258,44 @@ agentes.get('/agent/operations/:id', async (c) => {
 
 const zTopeDia = z.number().int().min(100).max(TOPES_AGENTE.diaMaximo).nullable();
 
+/**
+ * C-OPERACIONES-BIENVENIDA (12 dic 2026, fallo real: Fernando en Valencia) — todos los países. Al
+ * agregar un Gerente de Operaciones o cambiarle el celular, le sale la bienvenida por WhatsApp con el
+ * enlace de su panel, y queda su entrega a la vista de su Gerente. Nunca frena el alta.
+ */
+async function bienvenidaAlOperador(
+  c: Context<{ Bindings: Env; Variables: Variables }>,
+  db: D1Database,
+  g: Pick<Agente, 'id' | 'nombre' | 'zona_id' | 'usuario_id'>,
+  operadorId: string,
+) {
+  const o = await db
+    .prepare('SELECT nombre, telefono, idioma FROM gerentes_operaciones WHERE id = ?')
+    .bind(operadorId)
+    .first<{ nombre: string; telefono: string; idioma: string | null }>();
+  if (!o) return;
+  const ciudad = await ciudadAgentes(db, g.zona_id);
+  await bienvenidaOperador(c.env, db, {
+    operadorId,
+    nombre: o.nombre,
+    telefono: o.telefono,
+    idioma: o.idioma === 'en' ? 'en' : 'es',
+    gerente: g.nombre,
+    ciudad: ciudad.nombre,
+    anotarA: g.usuario_id ?? (await anotarADe(db, g.id)),
+  });
+}
+
+/** «¿Quisiste decir …?» mientras el Gerente escribe el celular (no bloquea nada; solo lee). */
+agentes.post('/agent/operations/phone-check', limiteIntentos(40, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  soloGerente(a);
+  const { telefono } = await leerCuerpo(c, z.object({ telefono: z.string().trim().max(30) }));
+  const db = base(c);
+  const ciudad = await ciudadAgentes(db, a.zona_id);
+  return c.json({ sugerencia: await sugerenciaCelular(db, a.zona_id, ciudad.pais, telefono) });
+});
+
 agentes.post('/agent/operations', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
   soloGerente(a);
@@ -1272,6 +1318,7 @@ agentes.post('/agent/operations', limiteIntentos(10, 60_000), async (c) => {
   const db = base(c);
   await exigirPin(db, a, d.pin);
   const id = await agregarOperador(db, a, d);
+  await bienvenidaAlOperador(c, db, a, id);
   return c.json({ id, ...(await operacionesDelGerente(db, a)) }, 201);
 });
 
@@ -1296,7 +1343,8 @@ agentes.patch('/agent/operations/:id', limiteIntentos(20, 60_000), async (c) => 
   await exigirPin(db, a, d.pin);
   const cambios: Partial<typeof d> = { ...d };
   delete cambios.pin;
-  await cambiarOperador(db, a, c.req.param('id'), cambios);
+  const hecho = await cambiarOperador(db, a, c.req.param('id'), cambios);
+  if (hecho.celularNuevo) await bienvenidaAlOperador(c, db, a, c.req.param('id'));
   return c.json(await operacionesDelGerente(db, a));
 });
 
@@ -1886,8 +1934,73 @@ agentes.post('/admin/agentes/:id/operaciones', limiteIntentos(20, 60_000), async
     topeVentaDia: d.topeVentaDia,
     topePagoDia: d.topePagoDia,
   }).run();
+  await bienvenidaAlOperador(c, db, g, operador);
   return c.json({ id: operador, operaciones: await operacionesParaElEquipo(db, g.id) }, 201);
 });
+
+/** El Gerente de Zona de la ficha (404 si no existe). */
+async function gerenteDeFicha(db: D1Database, id: string) {
+  const g = await db
+    .prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
+    .bind(id)
+    .first<Agente>();
+  if (!g) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  return g;
+}
+
+/** C-OPERACIONES-BIENVENIDA: «¿Quisiste decir …?» en el superadmin (solo lee). */
+agentes.post(
+  '/admin/agentes/:id/operaciones/phone-check',
+  limiteIntentos(40, 60_000),
+  async (c) => {
+    exigir(c, 'admin');
+    const { telefono } = await leerCuerpo(c, z.object({ telefono: z.string().trim().max(30) }));
+    const db = base(c);
+    const g = await gerenteDeFicha(db, c.req.param('id'));
+    const ciudad = await ciudadAgentes(db, g.zona_id);
+    return c.json({ sugerencia: await sugerenciaCelular(db, g.zona_id, ciudad.pais, telefono) });
+  },
+);
+
+/**
+ * C-OPERACIONES-BIENVENIDA: el equipo de Divoox corrige el celular de un Gerente de Operaciones. El
+ * motivo es obligatorio y queda en la auditoría (con los cuatro últimos números, nunca el número
+ * entero). Cierra su sesión como cualquier cambio de celular y le manda la bienvenida al número nuevo.
+ */
+agentes.put(
+  '/admin/agentes/:id/operaciones/:operador/telefono',
+  limiteIntentos(20, 60_000),
+  async (c) => {
+    const u = exigir(c, 'admin');
+    const d = await leerCuerpo(
+      c,
+      z.object({
+        telefono: zCelular().pipe(z.string().trim().min(7).max(30)),
+        motivo: z.string().trim().min(3, 'Escribe el motivo.').max(300),
+      }),
+    );
+    const db = base(c);
+    const g = await gerenteDeFicha(db, c.req.param('id'));
+    const operador = c.req.param('operador');
+    const antes = await db
+      .prepare('SELECT telefono FROM gerentes_operaciones WHERE id = ? AND agente_id = ?')
+      .bind(operador, g.id)
+      .first<{ telefono: string }>();
+    if (!antes)
+      throw new ErrorDatos('Ese Gerente de Operaciones no es de este Gerente.', undefined, 404);
+    const hecho = await cambiarOperador(db, { ...g, operador: null }, operador, {
+      telefono: d.telefono,
+    });
+    await auditar(db, u.id, 'agente.operaciones.celular', `agente:${g.id}`, {
+      operador,
+      motivo: d.motivo,
+      antesFinal: antes.telefono.replace(/\D/g, '').slice(-4),
+      despuesFinal: hecho.telefono.replace(/\D/g, '').slice(-4),
+    }).run();
+    if (hecho.celularNuevo) await bienvenidaAlOperador(c, db, g, operador);
+    return c.json({ operaciones: await operacionesParaElEquipo(db, g.id) });
+  },
+);
 
 /** Anotar el fondo, una devolución, una entrega de lo vendido o una compensación. */
 /**

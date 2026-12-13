@@ -224,6 +224,14 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       403,
     );
     expect((await revisar('GET', '/agent/operations/:id', 'operations/x')).estado).toBe(403);
+    // C-OPERACIONES-BIENVENIDA: «¿Quisiste decir …?» también es solo del Gerente de Zona.
+    expect(
+      (
+        await revisar('POST', '/agent/operations/phone-check', 'operations/phone-check', {
+          telefono: '0412-5550142',
+        })
+      ).estado,
+    ).toBe(403);
     expect(
       (
         await revisar('POST', '/agent/operations/:id/cash', 'operations/x/cash', {

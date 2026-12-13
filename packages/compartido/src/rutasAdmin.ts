@@ -305,6 +305,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/camila/preguntas': 'tickets.ver',
   'POST /admin/camila/preguntas': 'tickets.responder',
   'POST /admin/camila/preguntas/:id/:decision': 'tickets.configurar',
+  // C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (palabras, sin personas).
+  'GET /admin/camila/docs-busquedas': 'tickets.ver',
+  'POST /admin/camila/docs-busquedas/atendida': 'tickets.plantillas',
   'GET /admin/tickets': 'tickets.ver',
   'GET /admin/tickets/:id': 'tickets.ver',
   'GET /admin/tickets/plantillas': 'tickets.ver',
@@ -496,6 +499,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/agentes/:id/operaciones/:operador/kyc': 'dinero.configurar',
   // C-OPERACIONES-DESDE-SUPERADMIN: agregar un Gerente de Operaciones desde la ficha del Gerente.
   'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
+  // C-OPERACIONES-BIENVENIDA: corregir el celular de un Gerente de Operaciones y «¿Quisiste decir …?».
+  'PUT /admin/agentes/:id/operaciones/:operador/telefono': 'dinero.configurar',
+  'POST /admin/agentes/:id/operaciones/phone-check': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
   'POST /admin/agentes/:id/captura': 'dinero.reembolsar',
   'GET /admin/agentes/:id/captura/:archivo': 'dinero.ver',
@@ -506,6 +512,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/agentes/:id/aviso-fondo-bs': 'dinero.configurar',
   'POST /admin/agentes/:id/libro/:libro/captura': 'dinero.reembolsar',
   'PUT /admin/agentes-ciudad/:zona': 'dinero.configurar',
+  // C-PALANCAS-GERENTE: qué ve cada gerente en su panel (solo el superadministrador lo mueve).
+  'GET /admin/permisos-gerentes': 'dinero.ver',
+  'PUT /admin/permisos-gerentes': 'dinero.configurar',
+  'PUT /admin/permisos-gerentes/todos': 'dinero.configurar',
   // Paquete E (30 nov 2026): alertas, doble firma, liquidación semanal y nombrar agente a una cuenta.
   'GET /admin/agentes/alertas': 'dinero.ver',
   'POST /admin/agentes/alertas/:id/vista': 'dinero.configurar',
@@ -1041,6 +1051,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/preguntas': CONSULTA,
   'POST /admin/camila/preguntas': CONSULTA,
   'POST /admin/camila/preguntas/:id/:decision': CONSULTA,
+  'GET /admin/camila/docs-busquedas': CONFIG,
+  'POST /admin/camila/docs-busquedas/atendida': CONFIG,
   'GET /admin/tickets': CONSULTA,
   'GET /admin/tickets/:id': ficha('ticket'),
   'GET /admin/tickets/plantillas': CONFIG,
@@ -1191,6 +1203,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/agentes/:id/kyc': DINERO,
   'PUT /admin/agentes/:id/operaciones/:operador/kyc': DINERO,
   'POST /admin/agentes/:id/operaciones': DINERO,
+  'PUT /admin/agentes/:id/operaciones/:operador/telefono': DINERO,
+  'POST /admin/agentes/:id/operaciones/phone-check': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,
   'GET /admin/agentes/:id/captura/:archivo': DINERO,
@@ -1199,6 +1213,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/agentes/:id/aviso-fondo-bs': DINERO,
   'POST /admin/agentes/:id/libro/:libro/captura': DINERO,
   'PUT /admin/agentes-ciudad/:zona': DINERO,
+  'GET /admin/permisos-gerentes': DINERO,
+  'PUT /admin/permisos-gerentes': DINERO,
+  'PUT /admin/permisos-gerentes/todos': DINERO,
   'GET /admin/agentes/alertas': DINERO,
   'POST /admin/agentes/alertas/:id/vista': DINERO,
   'POST /admin/agentes/fondos/:id/firmar': DINERO,

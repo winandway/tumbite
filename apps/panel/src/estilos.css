@@ -2275,6 +2275,77 @@ button {
   font-size: 0.8rem;
   color: #666b73;
 }
+/* C-BUSCADOR-TODO-EL-SITIO (12 dic 2026): el fragmento donde aparece la palabra, resaltada. */
+.docs-sugerencia-fragmento,
+.docs-resultado-fragmento {
+  font-size: 0.88rem;
+  color: #4a4a4a;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.docs-resultado mark,
+.docs-sugerencia-fragmento mark {
+  background: #ffe3e5;
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.docs-resultado .docs-resultado-fragmento {
+  -webkit-line-clamp: 3;
+}
+.docs-resultado-seccion {
+  font-size: 0.8rem;
+  color: #666b73;
+}
+.docs-cuenta {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+.docs-sin-resultados,
+.docs-no-existe {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 20px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+}
+.docs-sin-resultados h2,
+.docs-no-existe h1 {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.docs-no-existe h2 {
+  font-size: 1.05rem;
+  margin: 18px 0 10px;
+}
+.docs-sugeridas {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 0;
+}
+.docs-sugeridas button {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #c9c9c9;
+  background: #fff;
+  color: #101010;
+  cursor: pointer;
+}
+.docs-sugeridas button:hover,
+.docs-sugeridas button:focus-visible {
+  border-color: var(--primario);
+  background: #ffecee;
+}
 .docs-seccion {
   margin-top: 24px;
 }

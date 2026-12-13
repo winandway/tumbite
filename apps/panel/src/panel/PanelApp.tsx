@@ -101,6 +101,7 @@ import { SuperRetirosPagoMovil } from './SuperRetirosPagoMovil';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
 import { SuperGerentesZona } from './SuperGerentesZona';
 import { SuperContratos } from './SuperContratos';
+import { SuperPermisosGerentes } from './SuperPermisosGerentes';
 import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 import { SuperCampana } from './SuperCampana';
 import { Marketing } from './Marketing';
@@ -256,6 +257,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/zone-managers') return <SuperGerentesZona base={base} idioma={idioma} />;
   // C-CONTRATO-FIRMA: los contratos de zona.
   if (sub === '/contracts') return <SuperContratos idioma={idioma} />;
+  // C-PALANCAS-GERENTE: qué ve cada gerente en su panel (un interruptor por permiso).
+  if (sub === '/manager-permissions') return <SuperPermisosGerentes idioma={idioma} />;
   if (sub === '/lines') return <Redirigir a={`${base}/zone-managers`} />;
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona (la ficha va por fichaAdmin).
   if (sub === '/zone-manager-applications')

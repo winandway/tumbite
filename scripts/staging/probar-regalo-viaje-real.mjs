@@ -140,7 +140,10 @@ try {
 
   // 1. Sin moverse: el viaje se termina, el regalo queda en revisión.
   const a = await hastaEnCurso(CUPONES[0]);
-  const finA = await paso(a.id, 'terminar');
+  // De verdad sin moverse: termina donde inició (la recogida). Con `paso` el conductor quedaba en el
+  // destino (C-VIAJE-DESTINO) y, sin traza, el servidor mide la línea recta de la recogida al destino
+  // (C-VIAJE-REAL-SIN-TRAZA): el motivo salía «muy_corto», no «sin_moverse» (12 dic 2026).
+  const finA = await pasoSinLugar(a.id, 'terminar');
   exigir(finA.estado === 200, `terminar: ${finA.estado} ${JSON.stringify(finA.d)}`);
   exigir(
     finA.d.regaloEnRevision === true,
@@ -163,7 +166,10 @@ try {
   const lista = await pedir('GET', '/datos/admin/regalos-divoox', undefined, comoEquipo);
   exigir(lista.estado === 200, `reporte del equipo: ${lista.estado} ${lista.d.error ?? ''}`);
   const rev = lista.d.revisiones?.find((x) => x.codigo === CUPONES[0] && x.estado === 'pendiente');
-  exigir(rev?.motivos?.includes('sin_moverse'), 'la revisión no sale con su motivo en el reporte');
+  exigir(
+    rev?.motivos?.includes('sin_moverse'),
+    `la revisión no sale con su motivo en el reporte: ${JSON.stringify(rev?.motivos ?? lista.d.revisiones?.map((x) => [x.codigo, x.estado, x.motivos]))}`,
+  );
   const resolver = (cuerpo, quien = comoEquipo) =>
     pedir('POST', `/datos/admin/regalos-divoox/revisiones/${rev.id}`, cuerpo, quien);
   exigir(

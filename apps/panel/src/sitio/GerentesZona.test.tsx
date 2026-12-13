@@ -1,3 +1,4 @@
+import { RUTAS_FIJAS } from './docs/paginasBuscador';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -109,8 +110,10 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
 
   it('/gerentes lleva a la página en español y entra al mapa del sitio', () => {
     expect(enIdiomaDireccion(direccionNueva('/gerentes')!, 'es')).toBe('/es/zone-managers');
+    // C-BUSCADOR-TODO-EL-SITIO: la lista de páginas fijas vive en una sola pieza y el prearmado la usa.
+    expect(RUTAS_FIJAS).toContain('/zone-managers');
     expect(readFileSync(join(RAIZ, 'apps/panel/scripts/prerender.mjs'), 'utf8')).toContain(
-      "'/zone-managers',",
+      '...RUTAS_FIJAS,',
     );
   });
 

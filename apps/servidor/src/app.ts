@@ -108,6 +108,7 @@ import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
 import { saludServicios, saludTarifas, servicios } from './rutas/servicios';
 import { avisameServicio } from './rutas/avisameServicio';
+import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
 import { activacion } from './rutas/activacion';
 import { negocioKyc } from './rutas/negocioKyc';
@@ -145,6 +146,7 @@ import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
+import { permisosGerenteRutas } from './rutas/permisosGerente';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
@@ -447,6 +449,8 @@ app.use('/datos/lugares/*', limiteIntentos(40, 60_000));
 app.use('/datos/mi-restaurante/productos/codigo/*', limiteIntentos(30, 60_000));
 // C-OCHO-ICONOS-SIEMPRE: «Avísame cuando llegue» (en memoria: el límite no escribe en la base).
 app.use('/datos/servicios/avisame', limiteIntentos(10, 60_000));
+// C-BUSCADOR-SIN-RESULTADO: anotar una búsqueda de Docs sin resultado, pocas por minuto y por red.
+app.use('/datos/docs/busqueda-sin-resultado', limiteIntentos(10, 60_000));
 // C-COMIDA-PAGO-RESTAURANTE: la referencia del pago, la cuenta de cobro y la recarga del restaurante.
 app.use('/datos/pedidos/:id/pago-comida', limiteIntentos(20, 60_000));
 app.use('/datos/restaurante/cuenta-cobro', limiteIntentos(20, 60_000));
@@ -1006,6 +1010,20 @@ export const esDocsInterno = (ruta: string) =>
 
 const PAGINA_RETIRADA = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page removed · Divoox</title></head><body style="font-family:system-ui,sans-serif;margin:0;padding:48px 16px;text-align:center;color:#101010;background:#fff"><h1>This page no longer exists</h1><p>Esta página ya no existe.</p><p><a href="/docs" style="color:#C20A1A">Divoox Docs</a></p></body></html>`;
 
+/**
+ * C-DOCS-404 (12 dic 2026, Gerencia): una dirección de Docs que no existe (/es/docs/zzzz-no-existe)
+ * respondía 200 con la portada genérica. Todas las páginas de Docs que existen se prearman al
+ * compilar; si la pedida no está, se entrega la página «no encontramos esa página» (con el buscador
+ * y el menú de Docs) y el estado 404, para que los buscadores no la guarden.
+ */
+export const esRutaDeDocs = (ruta: string) => /^(\/es)?\/docs\/./.test(ruta);
+/**
+ * La portada de Docs del idioma de la dirección: es el cuerpo del 404. La app, al cargar, ve que la
+ * dirección no existe y dibuja «No encontramos esa página» con el buscador (C-DOCS-404). No se
+ * prearma una página aparte: el paquete va justo de peso (C-PAQUETE-TOPE).
+ */
+export const portadaDeDocs = (ruta: string) => `${ruta.startsWith('/es/') ? '/es' : ''}/docs`;
+
 /** A qué raíz cae una ruta de página que no existe como archivo. */
 export function raizDeApp(ruta: string): string {
   // C-ENLACE-INVITACION: los enlaces con que una empresa (Flex) o un restaurante (flota propia)
@@ -1061,13 +1079,42 @@ app.notFound(async (c) => {
     c.env.ASSETS!.fetch(
       new Request(new URL(ruta, c.req.url), { method: c.req.method, headers: c.req.raw.headers }),
     );
+  /** C-TROZOS-UNA-VEZ: pone el pie y la barra de Docs en la página (null si falta un trozo). */
+  const armarPagina = async (r: Response): Promise<Response | null> => {
+    if (c.req.method !== 'GET' || !r.headers.get('content-type')?.includes('text/html')) return r;
+    const html = await r.text();
+    let cuerpo = html;
+    if (tieneTrozos(html)) {
+      try {
+        cuerpo = await armarTrozos(html, async (nombre) => {
+          const t = await c.env.ASSETS!.fetch(
+            new Request(new URL(`${CARPETA_PAGINAS}${RUTA_TROZOS}${nombre}`, c.req.url)),
+          );
+          return t.ok ? t.text() : null;
+        });
+      } catch (e) {
+        console.error('C-TROZOS-UNA-VEZ', c.req.path, e);
+        return null;
+      }
+    }
+    const cabeceras = new Headers(r.headers);
+    cabeceras.delete('content-length');
+    return new Response(cuerpo, { status: r.status, statusText: r.statusText, headers: cabeceras });
+  };
+  const paginaNoDisponible = () =>
+    c.text('La página no está disponible en este momento. Intenta de nuevo.', 503, {
+      'Retry-After': '30',
+      'Cache-Control': 'no-store',
+    });
   let res: Response | null = null;
   // C-TUMBITE-REDIRIGE: las páginas viajan en CARPETA_PAGINAS para que la plataforma no las sirva
   // sin pasar por aquí. Se buscan ahí primero; un paquete viejo (o el de la computadora) las trae
   // en la raíz, y entonces se sigue como siempre.
   if (esPagina || esHtml) {
     res = await pedir(`${CARPETA_PAGINAS}${c.req.path}`);
-    if (res.status === 404 && esPagina)
+    // C-DOCS-404: una dirección de Docs que no existe no cae en la portada del sitio (daba 200);
+    // sigue abajo a su 404 con la portada de Docs.
+    if (res.status === 404 && esPagina && !esRutaDeDocs(c.req.path))
       res = await pedir(`${CARPETA_PAGINAS}${raizDeApp(c.req.path)}`);
     // La plataforma ajusta la barra final con 307 («/app» → «/app/»): la persona ve la dirección
     // pública, nunca la carpeta interna.
@@ -1085,6 +1132,27 @@ app.notFound(async (c) => {
     if (res.status === 404) res = null;
   }
   if (!res) res = await c.env.ASSETS.fetch(c.req.raw);
+  // C-DOCS-404: una página de Docs que no existe (o la propia página del 404 pedida a mano).
+  if (esPagina && esRutaDeDocs(c.req.path) && res.status === 404) {
+    const portada = portadaDeDocs(c.req.path);
+    let aviso = await pedir(`${CARPETA_PAGINAS}${portada}`);
+    // Un paquete viejo (o el de la computadora) trae las páginas en la raíz; si tampoco, la app web.
+    if (!aviso.ok) aviso = await pedir(portada);
+    if (!aviso.ok) aviso = await pedir(raizDeApp(c.req.path));
+    // C-TROZOS-UNA-VEZ: la portada de Docs viaja con marcas; sale armada también en el 404.
+    if (aviso.ok) {
+      const armada = await armarPagina(aviso);
+      if (!armada) return paginaNoDisponible();
+      aviso = armada;
+    }
+    const noExiste = new Response(aviso.ok ? aviso.body : 'No encontrado', {
+      status: 404,
+      headers: aviso.ok ? aviso.headers : { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+    noExiste.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    noExiste.headers.set('Cache-Control', 'public, max-age=60');
+    return noExiste;
+  }
   if (res.status === 404 && esPagina) {
     // Se pide la raíz «/», no «/index.html»: la plataforma redirige /index.html a / (307)
     // y eso mandaba a la persona a la portada en vez de a la página que pidió.
@@ -1093,32 +1161,10 @@ app.notFound(async (c) => {
   }
   // C-TROZOS-UNA-VEZ: el pie y la barra de Docs viajan una vez; aquí vuelven a su sitio en la página,
   // con los mismos bytes que antes de la dieta. Sin su trozo, la página no sale a medias.
-  if (c.req.method === 'GET' && res.ok && res.headers.get('content-type')?.includes('text/html')) {
-    const html = await res.text();
-    let cuerpo = html;
-    if (tieneTrozos(html)) {
-      try {
-        cuerpo = await armarTrozos(html, async (nombre) => {
-          const r = await c.env.ASSETS!.fetch(
-            new Request(new URL(`${CARPETA_PAGINAS}${RUTA_TROZOS}${nombre}`, c.req.url)),
-          );
-          return r.ok ? r.text() : null;
-        });
-      } catch (e) {
-        console.error('C-TROZOS-UNA-VEZ', c.req.path, e);
-        return c.text('La página no está disponible en este momento. Intenta de nuevo.', 503, {
-          'Retry-After': '30',
-          'Cache-Control': 'no-store',
-        });
-      }
-    }
-    const cabeceras = new Headers(res.headers);
-    cabeceras.delete('content-length');
-    res = new Response(cuerpo, {
-      status: res.status,
-      statusText: res.statusText,
-      headers: cabeceras,
-    });
+  if (res.ok) {
+    const armada = await armarPagina(res);
+    if (!armada) return paginaNoDisponible();
+    res = armada;
   }
   let respuesta = new Response(res.body, res);
   // Las conversaciones de tickets (/t/<codigo>) son privadas: ningún buscador las guarda.
@@ -1172,6 +1218,8 @@ app.route('/datos', ciudadPruebas);
 fijarAppCiudad(app);
 app.route('/datos', servicios);
 app.route('/datos', avisameServicio);
+// C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (sin datos personales).
+app.route('/datos', docsBusquedas);
 // C-META-MEDICION: la copia de servidor (API de Conversiones) de los eventos de la web.
 app.route('/datos', rutasMedicionMeta);
 app.route('/datos', conductorPapeles);
@@ -1299,6 +1347,8 @@ app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
+// C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
+app.route('/datos', permisosGerenteRutas);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
 app.route('/datos', creditoConductor);

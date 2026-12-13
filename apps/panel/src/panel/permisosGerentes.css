@@ -1,0 +1,189 @@
+/* C-PALANCAS-GERENTE (12 dic 2026): «Permisos de gerentes» del superadministrador. Tarjetas con borde
+   fino, sin franjas de color. El interruptor encendido va en verde (éxito); apagado, en gris. */
+.pg .pg-pista {
+  margin: 0 0 12px;
+  color: var(--pd-gris);
+  font-size: 0.9rem;
+}
+.pg-varios-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.pg-varios-fila label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  margin: 0;
+}
+.pg-varios-fila select,
+.pg-alcance select {
+  width: 100%;
+  min-height: 44px;
+}
+.pg-varios-botones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pg-confirmar {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--pd-borde-campo);
+  border-radius: 12px;
+  background: var(--pd-fondo);
+}
+.pg-confirmar p {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.pg-personas,
+.pg-palancas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pg-personas > li {
+  padding: 14px 0;
+  border-top: 1px solid var(--pd-borde);
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) 1fr;
+  gap: 8px 20px;
+}
+.pg-personas > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.pg-personas > li > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.pg-persona {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pg-persona strong {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.pg-papel {
+  font-size: 0.85rem;
+  color: var(--pd-gris);
+  font-weight: 600;
+}
+.pg-persona small,
+.pg-palanca-texto small {
+  color: var(--pd-gris);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.pg small.pg-pausa {
+  color: var(--pd-espera);
+  font-weight: 600;
+}
+.pg-palancas > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--pd-borde);
+}
+.pg-palancas > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.pg-palanca-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pg-palanca-texto > span {
+  font-weight: 600;
+}
+.pg .pg-alcance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  max-width: 260px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.pg-interruptor {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 124px;
+  padding: 4px 6px;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--pd-gris);
+  cursor: pointer;
+}
+.pg-interruptor:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.pg-interruptor:focus-visible {
+  outline: 2px solid var(--pd-negro);
+  outline-offset: 2px;
+}
+.pg-riel {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: #b9bec6;
+  transition: background 0.15s;
+}
+.pg-perilla {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 16 16 / 30%);
+  transition: transform 0.15s;
+}
+.pg-interruptor.encendido {
+  color: var(--pd-exito);
+}
+.pg-interruptor.encendido .pg-riel {
+  background: var(--pd-exito);
+}
+.pg-interruptor.encendido .pg-perilla {
+  transform: translateX(20px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-riel,
+  .pg-perilla {
+    transition: none;
+  }
+}
+@media (max-width: 720px) {
+  .pg-personas > li {
+    grid-template-columns: 1fr;
+  }
+  /* En el celular el texto ocupa todo el ancho y el interruptor baja a su propio renglón: así el
+     selector de ciudades no se corta. */
+  .pg-palancas > li {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pg .pg-alcance {
+    max-width: none;
+  }
+}

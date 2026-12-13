@@ -10,6 +10,7 @@ import {
   Printer,
   ScanLine,
   ShieldCheck,
+  UserPlus,
   Users,
   Wallet,
   UserRound,
@@ -51,6 +52,7 @@ import {
   textosOperaciones,
 } from './Operaciones';
 import { Deudores } from './Deudores';
+import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
 import './agente.css';
 
 /**
@@ -97,6 +99,8 @@ type Yo = {
    */
   operaciones?: DatosOperaciones;
   hayFondo?: boolean;
+  /** C-PALANCAS-GERENTE: lo que el superadministrador le encendió a esta persona (nace todo apagado). */
+  permisos?: Record<string, boolean>;
 };
 type Cobro = {
   id: string;
@@ -624,6 +628,7 @@ function Dentro({
     | 'caja'
     | 'retiros'
     | 'operaciones'
+    | 'registros'
     | 'perfil'
     | 'ayuda'
   >('inicio');
@@ -652,11 +657,16 @@ function Dentro({
   // C-RETIRO-PAGO-MOVIL: los retiros que el Gerente paga por pago móvil (con su número si hay).
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
+  const veRegistros = yo.permisos?.['registros.ver'] === true;
   const pestanas = [
     ['inicio', t.inicio, House],
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
     ...(!op && equipo.vista?.esGerente ? ([['operaciones', to.pestana, Briefcase]] as const) : []),
+    // C-PALANCAS-GERENTE: «Registros», solo con el permiso encendido por el superadministrador.
+    ...(veRegistros
+      ? ([['registros', enIdioma(TEXTOS_REGISTROS, idioma).pestana, UserPlus]] as const)
+      : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
@@ -825,6 +835,8 @@ function Dentro({
         />
       ) : vista === 'operaciones' && !op ? (
         <PestanaOperaciones idioma={idioma} />
+      ) : vista === 'registros' && veRegistros ? (
+        <RegistrosGerente idioma={idioma} />
       ) : vista === 'perfil' && op ? (
         <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
