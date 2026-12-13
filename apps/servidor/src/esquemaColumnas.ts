@@ -4534,6 +4534,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vencido_en",
     "creado_en"
   ],
+  "regalos_comercio_negados": [
+    "restaurante_id",
+    "motivo",
+    "otro_restaurante_id",
+    "creado_en"
+  ],
   "campana_cupos": [
     "zona_id",
     "tipo",

@@ -257,6 +257,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   recargas_restaurante: 'dinero',
   cargas_saldo_restaurante: 'dinero',
   regalos_comercio_dados: 'dinero',
+  // C-REGALO-COMERCIO-UN-CELULAR: qué negocio no recibió el regalo y con cuál chocó (sin el número).
+  regalos_comercio_negados: 'antifraude',
   // C-CUPOS-REGALO-ZONA: cada regalo de campaña dado (importe y número interno: el cupo se cuenta con él).
   campana_regalos_dados: 'dinero',
   pagos_regalo_conductor: 'dinero',

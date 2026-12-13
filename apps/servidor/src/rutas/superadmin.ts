@@ -76,6 +76,7 @@ import { saldoLibro } from '../internacional/libro';
 import { bonoBienvenidaDe, topesSaldoDe } from '../saldoConductores';
 import { paisDelRepartidor } from './internacional';
 import { COLUMNAS_BONO_SQL, type FilaBono, bonosDeClientes } from '../clientesNuevos';
+import { estadoRegaloComercio } from '../regaloComercio';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 /** «vigente», «vencido», «por vencer» (30 días) o «sin datos». */
@@ -1355,6 +1356,8 @@ superadmin.get('/admin/restaurantes/:id', async (c) => {
       calificaciones: Number(cal?.n ?? 0),
       ultimosPedidos: pedidos,
       quejas,
+      // C-REGALO-COMERCIO-UN-CELULAR: si recibió el regalo de bienvenida o por qué no.
+      regalo: await estadoRegaloComercio(db, id),
     },
   });
 });

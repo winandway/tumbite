@@ -4,6 +4,7 @@ import { anotarComercioDeGerente } from '../ciudadDeSuGerente';
 import { avisarComidaAbierta } from '../servicioSinOferta';
 import { SQL_COMERCIO_PARA_PERSONA, revisarComercio } from '../revisorComercios';
 import { darRegaloComercioNuevo } from '../regaloComercio';
+import { repetidosDeComercios } from '../comercioRepetido';
 import { conPatrocinados } from '../anuncios';
 import { promocionesVigentes } from '../promociones';
 import { Hono } from 'hono';
@@ -1294,6 +1295,11 @@ catalogo.get('/admin/restaurantes', async (c) => {
     .all<FilaRest>();
   // C-COMISION-ZONA-FIJA: las zonas con comisión fija (15 % en El Vigía, Aragua y Carabobo).
   const fijas = await comisionesFijasPorZona(base(c));
+  // C-COMERCIO-PARECE-REPETIDO: los por aprobar que comparten celular o nombre en su ciudad con otro.
+  const repetidos = await repetidosDeComercios(
+    base(c),
+    results.filter((f) => f.estado === 'pendiente').map((f) => String(f.id)),
+  );
   return c.json({
     restaurantes: results.map((f) => ({
       ...aRestaurante(f),
@@ -1322,6 +1328,7 @@ catalogo.get('/admin/restaurantes', async (c) => {
               paraPersona: Number(f.rev_persona) === 1,
             }
           : null,
+      repetido: repetidos.get(String(f.id)) ?? [],
     })),
   });
 });

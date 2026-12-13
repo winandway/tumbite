@@ -51,9 +51,20 @@ async function preparar() {
     return x.datos.regalo;
   };
   let n = 0;
-  const negocio = async (o: { prueba?: boolean } = {}) => {
+  // C-REGALO-COMERCIO-UN-CELULAR: cada negocio con su propio celular, salvo que la prueba diga otro.
+  const negocio = async (o: { prueba?: boolean; telefono?: string; nombre?: string } = {}) => {
     const dueno = await e.m.cuenta('restaurante', `Negocio ${'ABCDEFGHIJ'[++n]}x`);
-    const x = await e.m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
+    const x = await e.m.llamar(
+      'PUT',
+      '/datos/mi-restaurante',
+      {
+        ...RESTAURANTE_BASE,
+        ...(o.nombre ? { nombre: o.nombre } : {}),
+        telefono: o.telefono ?? `0412100${String(n).padStart(4, '0')}`,
+      },
+      dueno.token,
+    );
+    expect(x.estado, JSON.stringify(x.datos)).toBe(201);
     const rid = x.datos.restaurante.id as string;
     await db.prepare('UPDATE restaurantes SET zona_id = ? WHERE id = ?').bind(EVG.id, rid).run();
     if (o.prueba)
@@ -274,5 +285,108 @@ describe('C-CANARIO-REGALOS: el robot diario de los 5 $', () => {
       .prepare("SELECT COUNT(*) AS n FROM alertas_regalo WHERE tipo = 'canario_regalo_fallo'")
       .first<{ n: number }>();
     expect(Number(al?.n)).toBeGreaterThan(0);
+  });
+});
+
+describe('C-REGALO-COMERCIO-UN-CELULAR: una vez por celular, no solo por negocio', () => {
+  it('el segundo negocio con el mismo celular (escrito de otra forma) no lo recibe, queda el motivo y el reloj no insiste', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const primero = await p.negocio({ telefono: '+584121817669' });
+    const segundo = await p.negocio({ telefono: '04121817669' });
+    await p.aprobar(primero);
+    await p.aprobar(segundo);
+    expect(await p.saldo(primero)).toBe(500);
+    expect(await p.saldo(segundo)).toBe(0);
+    const ficha = await p.e.m.llamar(
+      'GET',
+      `/datos/admin/restaurantes/${segundo}`,
+      undefined,
+      p.e.admin.token,
+    );
+    expect(ficha.datos.restaurante.regalo).toMatchObject({
+      dado: null,
+      negado: { motivo: 'mismo_celular', otroId: primero, otroNombre: 'Sabor Prueba' },
+    });
+    const delPrimero = await p.e.m.llamar(
+      'GET',
+      `/datos/admin/restaurantes/${primero}`,
+      undefined,
+      p.e.admin.token,
+    );
+    expect(delPrimero.datos.restaurante.regalo).toMatchObject({
+      dado: { monto: 500 },
+      negado: null,
+    });
+    // El reloj no lo vuelve a intentar, y aprobarlo otra vez tampoco se lo da.
+    expect(await regalosComercioAtrasados(undefined, p.db)).toMatchObject({ dados: 0 });
+    await p.aprobar(segundo, 'pausado');
+    await p.aprobar(segundo);
+    expect(await p.saldo(segundo)).toBe(0);
+  });
+
+  it('el celular del dueño también cuenta, aunque el negocio tenga otro número', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const primero = await p.negocio({ telefono: '+584121817669' });
+    const segundo = await p.negocio();
+    const dueno = await p.db
+      .prepare('SELECT dueno_id FROM restaurantes WHERE id = ?')
+      .bind(segundo)
+      .first<{ dueno_id: string }>();
+    await p.db
+      .prepare(
+        "UPDATE usuarios SET telefono = '+584121817669', telefono_canonico = '584121817669' WHERE id = ?",
+      )
+      .bind(dueno?.dueno_id)
+      .run();
+    await p.aprobar(primero);
+    await p.aprobar(segundo);
+    expect(await p.saldo(primero)).toBe(500);
+    expect(await p.saldo(segundo)).toBe(0);
+  });
+
+  it('celulares distintos: cada negocio recibe el suyo', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const a = await p.negocio();
+    const b = await p.negocio();
+    await p.aprobar(a);
+    await p.aprobar(b);
+    expect(await p.saldo(a)).toBe(500);
+    expect(await p.saldo(b)).toBe(500);
+  });
+});
+
+describe('C-COMERCIO-PARECE-REPETIDO: el aviso antes de aprobar', () => {
+  it('el pendiente con el mismo celular o el mismo nombre en su ciudad sale con el otro negocio', async () => {
+    const p = await preparar();
+    const original = await p.negocio({ nombre: 'Villa Recarga', telefono: '+584121817669' });
+    await p.aprobar(original);
+    const mismoCelular = await p.negocio({ nombre: 'Recargas Centro', telefono: '04121817669' });
+    const mismoNombre = await p.negocio({ nombre: 'VILLA  RECARGA' });
+    const distinto = await p.negocio({ nombre: 'Otra Tienda' });
+    const lista = await p.e.m.llamar(
+      'GET',
+      '/datos/admin/restaurantes',
+      undefined,
+      p.e.admin.token,
+    );
+    const de = (id: string) =>
+      (lista.datos.restaurantes as { id: string; repetido: unknown[] }[]).find((r) => r.id === id)
+        ?.repetido;
+    expect(de(mismoCelular)).toEqual([
+      { id: original, nombre: 'Villa Recarga', motivo: 'celular' },
+    ]);
+    expect(de(mismoNombre)).toEqual([{ id: original, nombre: 'Villa Recarga', motivo: 'nombre' }]);
+    expect(de(distinto)).toEqual([]);
+    // Al aprobado no se le calcula: el aviso es para antes de aprobar.
+    expect(de(original)).toEqual([]);
+  });
+
+  it('el nombre se compara sin tildes, mayúsculas ni signos', async () => {
+    const { nombreComercioClave } = await import('./comercioRepetido');
+    expect(nombreComercioClave('  VILLA  RECARGA ')).toBe(nombreComercioClave('Villa Recarga'));
+    expect(nombreComercioClave('Café Mérida!')).toBe('cafe merida');
   });
 });

@@ -23,6 +23,8 @@ type Fila = Restaurante & {
     canal: string;
     paraPersona: boolean;
   } | null;
+  /** C-COMERCIO-PARECE-REPETIDO: otros negocios con su mismo celular o su mismo nombre en la ciudad. */
+  repetido?: { id: string; nombre: string; motivo: 'celular' | 'nombre' }[];
 };
 
 /** Lo que el revisor le pidió al comercio y lo dudoso que ve una persona, en palabras. */
@@ -126,6 +128,11 @@ const T = {
     titulo: 'Comercios',
     vacio: 'Todavía no hay comercios registrados.',
     aprobar: 'Aprobar',
+    repetido: 'Parece repetido',
+    repetidoPor: { celular: 'mismo celular', nombre: 'mismo nombre en la ciudad' },
+    repetidoMira: 'Revísalo antes de aprobar.',
+    repetidoConfirmar: (otros: string) =>
+      `Este comercio parece repetido (${otros}). ¿Aprobarlo igual?`,
     pausar: 'Pausar',
     rechazar: 'No aprobar',
     opciones: 'Más opciones',
@@ -157,6 +164,11 @@ const T = {
     titulo: 'Merchants',
     vacio: 'No merchants have signed up yet.',
     aprobar: 'Approve',
+    repetido: 'Looks like a duplicate',
+    repetidoPor: { celular: 'same phone', nombre: 'same name in the city' },
+    repetidoMira: 'Check it before approving.',
+    repetidoConfirmar: (otros: string) =>
+      `This business looks like a duplicate (${otros}). Approve it anyway?`,
     pausar: 'Pause',
     rechazar: 'Decline',
     opciones: 'More options',
@@ -285,6 +297,27 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 </span>
               ) : null}
               {r.revision ? <TextoRevision r={r.revision} idioma={idioma} /> : null}
+              {r.estado === 'pendiente' && r.repetido?.length ? (
+                <span
+                  className="aviso-alarma"
+                  role="status"
+                  data-testid={`comercio-repetido-${r.id}`}
+                >
+                  <strong>{t.repetido}:</strong>{' '}
+                  {r.repetido.map((o, i) => (
+                    <span key={o.id}>
+                      {i ? ' · ' : ''}
+                      {base ? (
+                        <Enlace a={`${base}/restaurants/${o.id}`}>{o.nombre}</Enlace>
+                      ) : (
+                        o.nombre
+                      )}{' '}
+                      ({t.repetidoPor[o.motivo]})
+                    </span>
+                  ))}
+                  . {t.repetidoMira}
+                </span>
+              ) : null}
             </div>
             {/* C-COMISION-10-13: la comisión la pone el sistema solo; aquí solo se muestra. */}
             {r.comision ? (
@@ -310,7 +343,22 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 <button
                   type="button"
                   className="boton"
-                  onClick={() => void cambiar(r, { estado: 'aprobado' })}
+                  onClick={() => {
+                    // C-COMERCIO-PARECE-REPETIDO: el que parece repetido se confirma antes de aprobar.
+                    if (
+                      r.estado === 'pendiente' &&
+                      r.repetido?.length &&
+                      !window.confirm(
+                        t.repetidoConfirmar(
+                          r.repetido
+                            .map((o) => `${o.nombre}: ${t.repetidoPor[o.motivo]}`)
+                            .join('; '),
+                        ),
+                      )
+                    )
+                      return;
+                    void cambiar(r, { estado: 'aprobado' });
+                  }}
                 >
                   {r.estado === 'pendiente' ? t.aprobar : t.reactivar}
                 </button>

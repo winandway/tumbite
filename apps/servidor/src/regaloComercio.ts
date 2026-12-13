@@ -1,4 +1,4 @@
-import { formatearMonto } from '@tumbite/compartido';
+import { formatearMonto, telefonoCanonico } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
 import { notificar } from './notificaciones';
@@ -18,6 +18,13 @@ import { bonoCerradoPara } from './finBono';
  * aprobado (la ruta que aprueba) y la vuelta del reloj entrega lo atrasado. Va al saldo prepago del
  * negocio (libro `restaurante:<id>`, bolsillo `prepago`), con su aviso a la app Divoox Merchant.
  * Las cuentas de prueba (`usuarios.es_prueba`) lo reciben igual, pero no gastan el presupuesto.
+ *
+ * C-REGALO-COMERCIO-UN-CELULAR (13 dic 2026, Gerencia tras ver «Villa Recarga» dos veces) — todos los
+ * países. Además de una vez por negocio, una vez por CELULAR: el del dueño y el del negocio, en su forma
+ * única (`telefonoCanonico`). Si ese celular ya recibió el regalo con otro negocio, este no lo recibe;
+ * queda anotado en `regalos_comercio_negados` (sin el número), la ficha del negocio dice por qué y el
+ * reloj no lo vuelve a intentar. Lo ya dado antes no se toca. Las cuentas de prueba se comparan solo
+ * entre ellas.
  *
  * C-REGALO-COMERCIO-NO-VENCE (12 dic 2026, palabras de Richard: «si los usa, vale, si no, pues quedan
  * allí cargados») — todos los países. El regalo del negocio NO vence: se da sin fecha, la vigencia de
@@ -156,6 +163,100 @@ export async function guardarRegaloComercio(
   return despues;
 }
 
+/** Lo que hace falta para leer los celulares de un negocio (el del dueño y el del negocio). */
+type FilaCelulares = {
+  id: string;
+  nombre: string;
+  zona_id: string | null;
+  estado: string;
+  prueba: number;
+  rtel: string | null;
+  utel: string | null;
+  ucan: string | null;
+  pais: string | null;
+};
+export const SQL_CELULARES_COMERCIO = `SELECT r.id, r.nombre, r.zona_id, r.estado, COALESCE(u.es_prueba, 0) AS prueba,
+       r.telefono AS rtel, u.telefono AS utel, u.telefono_canonico AS ucan, z.pais
+  FROM restaurantes r LEFT JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN zonas z ON z.id = r.zona_id`;
+
+/** C-REGALO-COMERCIO-UN-CELULAR: los celulares de un negocio en su forma única (sin repetir). */
+export function celularesDeComercio(f: Pick<FilaCelulares, 'rtel' | 'utel' | 'ucan' | 'pais'>) {
+  const s = new Set<string>();
+  const dueno = f.ucan || telefonoCanonico(f.utel, f.pais);
+  if (dueno) s.add(dueno);
+  const negocio = telefonoCanonico(f.rtel, f.pais);
+  if (negocio) s.add(negocio);
+  return [...s];
+}
+
+/**
+ * C-REGALO-COMERCIO-UN-CELULAR: el otro negocio (del mismo tipo de cuenta, real o de prueba) que ya
+ * recibió el regalo con alguno de los celulares de este. Null si ninguno.
+ */
+export async function celularYaRegalado(
+  db: D1Database,
+  restauranteId: string,
+  prueba: number,
+): Promise<{ id: string; nombre: string } | null> {
+  const yo = await db
+    .prepare(`${SQL_CELULARES_COMERCIO} WHERE r.id = ?`)
+    .bind(restauranteId)
+    .first<FilaCelulares>();
+  const mios = new Set(yo ? celularesDeComercio(yo) : []);
+  if (!mios.size) return null;
+  const { results } = await db
+    .prepare(
+      `${SQL_CELULARES_COMERCIO} JOIN regalos_comercio_dados d ON d.restaurante_id = r.id
+        WHERE d.prueba = ? AND r.id != ? ORDER BY d.creado_en LIMIT 5000`,
+    )
+    .bind(prueba, restauranteId)
+    .all<FilaCelulares>();
+  const otro = results.find((f) => celularesDeComercio(f).some((c) => mios.has(c)));
+  return otro ? { id: otro.id, nombre: otro.nombre } : null;
+}
+
+export type EstadoRegaloComercio = {
+  dado: { monto: number; moneda: string; fecha: string } | null;
+  negado: {
+    motivo: 'mismo_celular';
+    otroId: string | null;
+    otroNombre: string | null;
+    fecha: string;
+  } | null;
+};
+
+/** C-REGALO-COMERCIO-UN-CELULAR: para la ficha del negocio, si recibió el regalo o por qué no. */
+export async function estadoRegaloComercio(
+  db: D1Database,
+  restauranteId: string,
+): Promise<EstadoRegaloComercio> {
+  const d = await db
+    .prepare('SELECT monto, moneda, creado_en FROM regalos_comercio_dados WHERE restaurante_id = ?')
+    .bind(restauranteId)
+    .first<{ monto: number; moneda: string; creado_en: string }>();
+  if (d)
+    return { dado: { monto: Number(d.monto), moneda: d.moneda, fecha: d.creado_en }, negado: null };
+  const n = await db
+    .prepare(
+      `SELECT n.otro_restaurante_id AS otro_id, o.nombre AS otro_nombre, n.creado_en
+         FROM regalos_comercio_negados n LEFT JOIN restaurantes o ON o.id = n.otro_restaurante_id
+        WHERE n.restaurante_id = ?`,
+    )
+    .bind(restauranteId)
+    .first<{ otro_id: string | null; otro_nombre: string | null; creado_en: string }>();
+  return {
+    dado: null,
+    negado: n
+      ? {
+          motivo: 'mismo_celular',
+          otroId: n.otro_id,
+          otroNombre: n.otro_nombre,
+          fecha: n.creado_en,
+        }
+      : null,
+  };
+}
+
 /**
  * Da el regalo de bienvenida al negocio aprobado (una vez en la vida). Devuelve lo regalado (0 si no
  * tocaba). Nunca lanza: quien aprueba no se frena por esto.
@@ -184,14 +285,35 @@ export async function darRegaloComercioNuevo(
     // C-FIN-BONO-12DIC: el corte de los comercios (sin fecha mientras Richard no decida).
     if (await bonoCerradoPara(db, 'comercios', r.creado_en)) return 0;
     const g = await db
-      .prepare('SELECT monto FROM regalo_comercio_nuevo WHERE zona_id = ? AND activo = 1')
+      .prepare(
+        `SELECT monto, COALESCE(encendido_en, actualizado_en) AS desde
+           FROM regalo_comercio_nuevo WHERE zona_id = ? AND activo = 1`,
+      )
       .bind(r.zona_id)
-      .first<{ monto: number }>();
+      .first<{ monto: number; desde: string }>();
     if (!g) return 0;
     const { pais, moneda } = await paisDeZona(db, r.zona_id);
     const monto = Math.min(Number(g.monto), topesSaldoDe(moneda).regaloNuevoMaximo);
     if (!(monto > 0)) return 0;
     const prueba = Number(r.prueba) === 1 ? 1 : 0;
+    // C-REGALO-COMERCIO-UN-CELULAR: solo se mira el celular de un negocio nuevo que todavía no lo tiene.
+    if (String(r.creado_en) < String(g.desde)) return 0;
+    const ya = await db
+      .prepare('SELECT 1 AS si FROM regalos_comercio_dados WHERE restaurante_id = ?')
+      .bind(r.id)
+      .first<{ si: number }>();
+    if (ya) return 0;
+    const choque = await celularYaRegalado(db, r.id, prueba);
+    if (choque) {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO regalos_comercio_negados (restaurante_id, motivo, otro_restaurante_id)
+           VALUES (?, 'mismo_celular', ?)`,
+        )
+        .bind(r.id, choque.id)
+        .run();
+      return 0;
+    }
     const libroId = crypto.randomUUID();
     const [ins] = await db.batch([
       // Una sola sentencia: encendido, negocio nuevo, una vez, presupuesto y tope del día.
@@ -260,6 +382,7 @@ export async function regalosComercioAtrasados(env: Env | undefined, db: D1Datab
       `SELECT r.id FROM restaurantes r JOIN regalo_comercio_nuevo g ON g.zona_id = r.zona_id AND g.activo = 1
         WHERE r.estado = 'aprobado' AND r.creado_en >= COALESCE(g.encendido_en, g.actualizado_en)
           AND NOT EXISTS (SELECT 1 FROM regalos_comercio_dados d WHERE d.restaurante_id = r.id)
+          AND NOT EXISTS (SELECT 1 FROM regalos_comercio_negados n WHERE n.restaurante_id = r.id)
         ORDER BY r.creado_en LIMIT 25`,
     )
     .all<{ id: string }>();

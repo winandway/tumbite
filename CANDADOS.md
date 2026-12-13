@@ -2,6 +2,18 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-REGALO-COMERCIO-UN-CELULAR y C-COMERCIO-PARECE-REPETIDO · el regalo de bienvenida del negocio se da una vez por celular, y el comercio que parece repetido lleva su aviso antes de aprobar (13 dic 2026, Gerencia) — todos los países · servidor, superadmin y reloj
+
+- **Qué se rompió:** «Villa Recarga» abrió dos negocios con dos cuentas y el mismo celular, y cada uno recibió los 5 US$: el regalo se contaba una vez por negocio, no por persona. Además, «El Gocho fast food» se volvió a registrar con otro nombre de cuenta, y la pantalla de aprobar no decía nada.
+- **Causa real:** `darRegaloComercioNuevo` solo miraba `regalos_comercio_dados` por negocio. En Villa Recarga, el dueño de la segunda cuenta no tenía celular propio: el número estaba en el negocio, y escrito de otra forma («0412…» frente a «+58412…»).
+- **Qué se hizo:**
+  - El regalo compara los celulares del dueño y del negocio, en su forma única (`telefonoCanonico`), con los de los negocios que ya lo recibieron, del mismo tipo de cuenta (real con real, prueba con prueba). Si alguno coincide, no se da.
+  - El que no lo recibe queda en la tabla nueva `regalos_comercio_negados`, sin el número: solo con cuál negocio chocó. El reloj no lo vuelve a intentar, y la ficha del negocio en el superadmin dice «no lo recibió porque su celular ya lo recibió con «…»», con el enlace.
+  - En «Comercios» (por aprobar), el pendiente que comparte un celular con otro negocio, o tiene el mismo nombre en la misma ciudad (sin tildes, mayúsculas ni signos), muestra «Parece repetido» con el otro negocio. Al tocar «Aprobar» pide confirmar.
+  - Lo ya dado antes de este cambio no se toca: lo de Villa Recarga lo decide Richard.
+- **Cómo comprobar:** `apps/servidor/src/regaloComercio.test.ts` (C-REGALO-COMERCIO-UN-CELULAR y C-COMERCIO-PARECE-REPETIDO, en rojo sin el cambio), `apps/panel/src/panel/Admin.test.tsx` y `SuperFichas.test.tsx` (aviso, confirmación y la línea del regalo, en rojo sin el cambio). En vivo, solo lectura: `SELECT COUNT(*) FROM regalos_comercio_negados`.
+- **Qué NO tocar:** la comparación es por celular en su forma única, nunca por el texto escrito. Los negocios de las cuentas de prueba no chocan con los reales (el canario usa celulares al azar). La tabla no guarda el número.
+
 ## C-SENAL-NO-DESCONECTA y C-APP-NO-APAGA-EL-RASTREO · perder la señal un rato o pasar a otra app ya no desconecta al conductor (12 dic 2026, emergencia de Venezuela por orden de Richard) — todos los países · servidor, panel, Driver (app y web)
 
 - **Qué se rompió:** los conductores de Venezuela decían que Driver «se desconecta sola»: abrían WhatsApp, volvían y estaban desconectados; o se iba la señal «un ratico» y quedaban desconectados. El arreglo del 9 dic (C-AVISO-ANTES-DE-DESCONECTAR: aviso a los 10 minutos y desconexión 10 minutos después) no bastó.
