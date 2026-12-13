@@ -98,7 +98,13 @@ export type Gerente = {
 };
 export type EstadoPanel = 'listo' | 'sin_celular' | 'sin_panel' | 'celular_de_otro' | 'suspendido';
 type Porcentajes = { saldo: number; equipo: number; extraDirector: number; meses: number };
-type Vista = { porcentajes: Porcentajes; gerentes: Gerente[]; anteriores: Gerente[] };
+type Vista = {
+  porcentajes: Porcentajes;
+  gerentes: Gerente[];
+  anteriores: Gerente[];
+  /** C-GERENTE-DEL-ESTADO: de qué estado entero es Gerente cada persona (por su cuenta). */
+  estados?: Record<string, string>;
+};
 
 const T = {
   es: {
@@ -217,6 +223,14 @@ const T = {
     agregarZona: 'Agregar otra zona',
     agregarZonaAyuda:
       'Dirige también esa zona: tiene allí su propio equipo y su propio código, y la ve en el mismo panel con el selector de zona.',
+    todoElEstado: 'Darle todo su estado',
+    deTodoElEstado: (e: string) => `Gerente de todo ${e}`,
+    confirmarEstado: (n: string) =>
+      `¿Hacer a ${n} Gerente de todo su estado? Las ciudades de su estado que no tienen Gerente pasan a él ahora, y cada ciudad que se abra después en ese estado nace con él. Las que ya tienen su propio Gerente no se tocan.`,
+    estadoListo: (e: string, c: string[]) =>
+      c.length
+        ? `Listo: ahora dirige todo ${e}. Le sumamos ${c.join(', ')}.`
+        : `Listo: ahora dirige todo ${e}. No había ciudades libres; las nuevas nacen con él.`,
     guardarAgregar: 'Agregar la zona',
     zonaAgregada: 'Listo: ya dirige también esa zona. Su código de allí está en su panel.',
     quitar: 'Quitar el cargo',
@@ -343,6 +357,14 @@ const T = {
     agregarZona: 'Add another zone',
     agregarZonaAyuda:
       'They also run that zone: their own team and code there, and they see it in the same panel with the zone picker.',
+    todoElEstado: 'Give them their whole state',
+    deTodoElEstado: (e: string) => `Manager of all of ${e}`,
+    confirmarEstado: (n: string) =>
+      `Make ${n} the Manager of their whole state? The cities in their state with no Manager move to them now, and every city that opens later in that state starts with them. Cities that already have their own Manager are not touched.`,
+    estadoListo: (e: string, c: string[]) =>
+      c.length
+        ? `Done: they now run all of ${e}. We added ${c.join(', ')}.`
+        : `Done: they now run all of ${e}. There were no free cities; new ones start with them.`,
     guardarAgregar: 'Add the zone',
     zonaAgregada: 'Done: they now also run that zone. Their code there is in their panel.',
     quitar: 'Remove the role',
@@ -430,6 +452,7 @@ export function SuperGerentesZona({ base, idioma }: { base: string; idioma: Idio
                 t={t}
                 idioma={idioma}
                 extraDirector={v.porcentajes.extraDirector}
+                estadoEntero={v.estados?.[g.usuarioId] ?? null}
                 zonas={zonas}
                 ocupadas={ocupadas}
                 alCambiar={recargar}
@@ -561,6 +584,7 @@ function TarjetaGerente({
   t,
   idioma,
   extraDirector,
+  estadoEntero,
   zonas,
   ocupadas,
   alCambiar,
@@ -569,6 +593,7 @@ function TarjetaGerente({
   t: Textos;
   idioma: Idioma;
   extraDirector: number;
+  estadoEntero: string | null;
   zonas: { id: string; nombre: string; pais: string }[];
   ocupadas: Map<string, string>;
   alCambiar: () => void;
@@ -617,6 +642,26 @@ function TarjetaGerente({
       }
     })();
   };
+  const darEstado = () => {
+    if (!window.confirm(t.confirmarEstado(g.nombre))) return;
+    void (async () => {
+      setEnviando(true);
+      setAviso(null);
+      try {
+        const r = await pedir<{ estado: string; sumadas: string[] }>(
+          'POST',
+          `/datos/admin/gerentes-zona/${encodeURIComponent(g.id)}/estado`,
+          {},
+        );
+        setAviso({ ok: true, texto: t.estadoListo(r.estado, r.sumadas) });
+        alCambiar();
+      } catch (e) {
+        setAviso({ ok: false, texto: errorGerente(e, idioma) });
+      } finally {
+        setEnviando(false);
+      }
+    })();
+  };
   const ascender = () => {
     if (!window.confirm(t.confirmarAscender(g.nombre, extraDirector))) return;
     void accion('ascender', {}, t.ascendido);
@@ -635,6 +680,11 @@ function TarjetaGerente({
         </h3>
         <Insignia tono="hecho">{cargo}</Insignia>
         {g.variosEnZona && g.oficial ? <Insignia tono="hecho">{t.oficial}</Insignia> : null}
+        {estadoEntero ? (
+          <Insignia tono="hecho" testId={`gerente-estado-${g.id}`}>
+            {t.deTodoElEstado(estadoEntero)}
+          </Insignia>
+        ) : null}
         {sinPanel ? (
           <Insignia tono="problema" testId="gerente-sin-panel">
             {t.sinPanel}
@@ -918,6 +968,17 @@ function TarjetaGerente({
               >
                 {t.agregarZona}
               </button>
+              {estadoEntero ? null : (
+                <button
+                  type="button"
+                  className="boton secundario chico"
+                  disabled={enviando}
+                  onClick={darEstado}
+                  data-testid={`boton-todo-el-estado-${g.id}`}
+                >
+                  {t.todoElEstado}
+                </button>
+              )}
               <button
                 type="button"
                 className="boton secundario chico gz-peligro"

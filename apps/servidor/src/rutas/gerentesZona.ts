@@ -1,3 +1,4 @@
+import { darleElEstado, estadosPorGerente } from '../gerenteDelEstado';
 import { marcarGerenteOficial } from '../equipoAutomatico';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -35,7 +36,9 @@ const zonaId = z.string().trim().min(2, { error: 'Elige una zona.' }).max(60);
 
 gerentesZona.get('/admin/gerentes-zona', async (c) => {
   exigir(c, 'admin');
-  return c.json(await listarGerentes(base(c)));
+  const db = base(c);
+  // C-GERENTE-DEL-ESTADO: la ficha dice quién es Gerente de todo su estado.
+  return c.json({ ...(await listarGerentes(db)), estados: await estadosPorGerente(db) });
 });
 
 /**
@@ -175,6 +178,12 @@ gerentesZona.post('/admin/gerentes-zona/:id/zona', async (c) => {
   return c.json({
     gerente: await cambiarZonaGerente(base(c), c.req.param('id'), d.zonaId, u.id),
   });
+});
+
+// C-GERENTE-DEL-ESTADO: Gerente de todo su estado (las ciudades libres de hoy y las que se abran).
+gerentesZona.post('/admin/gerentes-zona/:id/estado', async (c) => {
+  const u = exigir(c, 'admin');
+  return c.json(await darleElEstado(base(c), c.req.param('id'), u.id));
 });
 
 // C-GERENTE-DOS-ZONAS: agregarle otra zona a un Gerente (cargo, equipo y código propios en ella).
