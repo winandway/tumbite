@@ -2,6 +2,7 @@ import { comisionDelComercio } from '../comisionComercio';
 import {
   type ReglaComision,
   calcularComision,
+  comisionComercioPorDefecto,
   equivalenteLocal,
   esquemaRegla,
   tasaGuardada,
@@ -297,7 +298,13 @@ export async function reglaComisionRestaurante(
     ciudad: zona,
     moneda: c.moneda,
   });
-  if (!pol || pol.modalidad !== 'prepago') return null;
+  if (!pol) {
+    // C-COMISION-VE-POR-DEFECTO: sin ninguna regla, la ciudad toma la comisión por defecto del país
+    // (Venezuela 15 %, Guayana se deja como está). Es fija, como la del resto de ciudades.
+    const pb = zona ? comisionComercioPorDefecto(c.pais, zona) : null;
+    return pb === null ? null : { regla: { tipo: 'porcentaje', pb }, descuentoPb: 0 };
+  }
+  if (pol.modalidad !== 'prepago') return null;
   // C-COMISION-10-13: con el cobro encendido (porcentaje mayor que cero), el porcentaje lo decide el
   // tiempo del comercio con Divoox: 10 % sus tres primeros meses y 13 % después. La palanca del
   // país solo enciende o apaga el cobro del saldo prepago (en 0 % sigue gratis).

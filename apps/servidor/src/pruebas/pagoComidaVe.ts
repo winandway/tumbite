@@ -22,9 +22,20 @@ export const CUENTA_RESTAURANTE = {
  * (C-COMIDA-VE-QUIEN-PAGA; de fábrica 0). Las pruebas de cancelación la ponen para seguir cubriendo
  * que lo apartado vuelve a su saldo.
  */
-export async function mundoPago(conCuenta = true, op: { comisionEnvioPb?: number } = {}) {
+export async function mundoPago(
+  conCuenta = true,
+  op: { comisionEnvioPb?: number; sinReglaComercio?: boolean } = {},
+) {
   const e = await escenarioVe();
-  expect((await abrirComida(e, {}, { pagoRestaurante: true })).estado).toBe(201);
+  expect(
+    (
+      await abrirComida(
+        e,
+        {},
+        { pagoRestaurante: true, sinReglaComercio: op.sinReglaComercio === true },
+      )
+    ).estado,
+  ).toBe(201);
   await e.m.llamar('PUT', '/datos/admin/tasas-referencia/VE', { tasa: 250 }, e.admin.token);
   if (op.comisionEnvioPb != null)
     expect(
