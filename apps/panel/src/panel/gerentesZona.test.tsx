@@ -300,6 +300,33 @@ describe('C-GERENTE-ZONA · la sección «Gerentes de Zona»', () => {
     await waitFor(() => expect(llamadas.some((c) => c.ruta.endsWith('/ascender'))).toBe(true));
   });
 
+  it('C-GERENTE-DEL-ESTADO: «Darle todo su estado» pide confirmación, llama a la ruta y dice qué ciudades sumó; quien ya lo es lleva su insignia', async () => {
+    let marcado = false;
+    const llamadas = servidor({
+      'GET /datos/admin/gerentes-zona': () => [
+        200,
+        { ...LISTA(), ...(marcado ? { estados: { u1: 'Carabobo' } } : {}) },
+      ],
+      'POST /datos/admin/gerentes-zona/gz-1/estado': () => {
+        marcado = true;
+        return [200, { estado: 'Carabobo', sumadas: ['Ciudad Tres', 'Zona Dos'] }];
+      },
+    });
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<SuperGerentesZona base="/panel/x" idioma="es" />);
+    const tarjeta = await screen.findByTestId('gerente-gz-1');
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Darle todo su estado' }));
+    expect(confirmar.mock.calls[0]?.[0]).toMatch(/no se tocan/);
+    await waitFor(() => expect(llamadas.some((c) => c.ruta.endsWith('/gz-1/estado'))).toBe(true));
+    expect(
+      await within(tarjeta).findByText(
+        'Listo: ahora dirige todo Carabobo. Le sumamos Ciudad Tres, Zona Dos.',
+      ),
+    ).toBeInTheDocument();
+    expect(await within(tarjeta).findByText('Gerente de todo Carabobo')).toBeInTheDocument();
+    expect(within(tarjeta).queryByRole('button', { name: 'Darle todo su estado' })).toBeNull();
+  });
+
   it('quitar el cargo exige el motivo y lo manda', async () => {
     const llamadas = servidor({
       'GET /datos/admin/gerentes-zona': () => [200, LISTA()],

@@ -207,6 +207,11 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esta persona ya es Gerente de Zona.', 'This person is already a Zone Manager.'],
   // C-GERENTE-DOS-ZONAS
   ['Este Gerente ya tiene esa zona.', 'This Zone Manager already has that zone.'],
+  // C-GERENTE-DEL-ESTADO (13 dic 2026)
+  [
+    'Su ciudad no tiene el estado anotado. Anótalo en Zonas y vuelve a intentarlo.',
+    'Their city has no state on file. Add it in Zones and try again.',
+  ],
   ['Esa zona no es tuya.', 'That zone isn’t yours.'],
   ['No pudimos crear su código. Intenta de nuevo.', 'We couldn’t create their code. Try again.'],
   ['No encontramos esa liquidación.', 'We couldn’t find that settlement.'],
@@ -3270,6 +3275,11 @@ const PARTES = new Map([
   ['la firma', 'the signature'],
 ]);
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  // C-GERENTE-DEL-ESTADO (13 dic 2026)
+  [
+    /^(.+) ya tiene su Gerente de todo el estado\.$/,
+    (m) => `${m[1]} already has its whole-state Manager.`,
+  ],
   // C-AGUA-RECARGA (9 dic 2026)
   [
     /^En un viaje caben de 1 a (\d+) botellones\. Ajusta la cantidad\.$/,

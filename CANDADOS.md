@@ -280,6 +280,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/servicioSinOferta.test.ts`. Vista en ROJO el 13 dic: sin la pregunta, las faltas eran solo `desconectado`, igual que en producción.
 - **Qué NO tocar.** No volver a calcular esto con la vista `conductores_elegibles` a secas (lleva «conectado»).
 
+## C-GERENTE-DEL-ESTADO · un Gerente de Zona puede ser el de todo su estado (13 dic 2026, orden de Richard por Gerencia: «todo el estado Carabobo pertenece a José») — todos los países · servidor y panel
+
+- **Qué pasaba.** Guacara, Mariara, Bejuma y Miranda (Carabobo) no tenían Gerente: sus conductores quedaban sin equipo. Además las zonas de un mismo estado tenían el estado anotado de dos formas (Valencia con un código propio y las demás con el oficial), así que no había cómo decir «todo Carabobo».
+- **Qué se hizo.** `apps/servidor/src/gerenteDelEstado.ts`: reconoce el estado de cada zona (con los códigos viejos y los pueblos de Bolívar sin código); el botón «Darle todo su estado» de la ficha del Gerente (ruta `POST /admin/gerentes-zona/:id/estado`, permiso de dinero como «Agregar otra zona») guarda la marca en `config` y le suma, con la misma pieza de «Agregar otra zona», cada ciudad libre del estado; la tarea horaria `gerente_del_estado` hace nacer con él cada ciudad nueva. La marca guarda quién la puso y con esa cuenta se firma la auditoría.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/gerenteDelEstado.test.ts apps/panel/src/panel/gerentesZona.test.tsx`. Vista en ROJO el 13 dic: sin reconocer los códigos viejos ni sumar las ciudades, fallan las cuatro pruebas.
+- **Qué NO tocar.** Ningún estado se asigna solo: sin la marca del equipo no cambia nada (Bolívar y Mérida tienen Gerentes en una ciudad y el resto del estado no es de ellos). Una ciudad con su propio Gerente nunca se le quita. No da permisos nuevos. El responsable de pánico NO se hereda ni se carga desde aquí.
+
 ## C-KYC-AUTO (11 dic 2026) · la verificación automática de conductores: aprueba solo lo claro, pide sola la foto mala, avisa vencimientos y recuerda a quien no envió nada (orden de Richard por Gerencia: «Sí, constrúyela») — todos los países; arranca encendida en Venezuela · servidor y panel
 
 > No confundir con «C-KYC-AUTO (29 oct 2026)», más abajo: aquel es el motor viejo de comprobaciones. Este amplía C-ROBOT-IDENTIDAD.

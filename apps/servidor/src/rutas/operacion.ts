@@ -3926,6 +3926,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // entrega (la carga, su línea del libro y el aviso).
   // C-WHATSAPP-PLANTILLAS-SYNC: el estado de nuestras plantillas de WhatsApp se lee de Meta cada hora
   // (el aviso de Meta no siempre llega). Una lectura a Meta; escribe una fila solo si algo cambió.
+  // C-GERENTE-DEL-ESTADO: la ciudad nueva de un estado con Gerente de todo el estado nace con él. Sin
+  // marcas del equipo, una lectura y nada más.
+  {
+    nombre: 'gerente_del_estado',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 30,
+    correr: async (_env, db) => {
+      const { asignarCiudadesPorEstado } = await import('../gerenteDelEstado');
+      await asignarCiudadesPorEstado(db);
+    },
+  },
   {
     nombre: 'plantillas_whatsapp',
     critica: false,

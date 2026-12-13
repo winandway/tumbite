@@ -407,6 +407,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/gerentes-zona/:id/oficial': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/zona': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/zonas': 'dinero.configurar',
+  // C-GERENTE-DEL-ESTADO: Gerente de todo su estado (las ciudades libres pasan a él).
+  'POST /admin/gerentes-zona/:id/estado': 'dinero.configurar',
   'POST /admin/gerentes-zona/:id/quitar': 'dinero.configurar',
   'PUT /admin/gerentes-zona/porcentajes': 'dinero.configurar',
   // C-PORCENTAJE-POR-GERENTE: los porcentajes propios de un Gerente (su contrato).
@@ -1139,6 +1141,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/gerentes-zona/:id/oficial': DINERO,
   'POST /admin/gerentes-zona/:id/zona': DINERO,
   'POST /admin/gerentes-zona/:id/zonas': DINERO,
+  'POST /admin/gerentes-zona/:id/estado': DINERO,
   'POST /admin/gerentes-zona/:id/quitar': DINERO,
   'PUT /admin/gerentes-zona/porcentajes': DINERO,
   'PUT /admin/gerentes-zona/:id/porcentajes': DINERO,
