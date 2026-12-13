@@ -205,6 +205,16 @@ export function usarModeloCamila(f: LlamadaModelo | null) {
   llamada = f ?? llamarDeepSeek;
 }
 
+/**
+ * C-DIVOOX-ONE: la misma conexión al modelo, para quien lleva su propio gasto y su propio tope
+ * (Divoox One). Pasa por la misma lista cerrada de modelos y, en las pruebas, por el mismo modelo de
+ * mentira de `usarModeloCamila`.
+ */
+export const llamarModelo: LlamadaModelo = (env, p) => {
+  assertModelo(p.nivel === 'dificil' ? MODELOS_CAMILA.dificil.id : MODELOS_CAMILA.normal.id);
+  return llamada(env, p);
+};
+
 export const hoy = () => new Date().toISOString().slice(0, 10);
 
 export async function gastoDeHoy(db: D1Database) {

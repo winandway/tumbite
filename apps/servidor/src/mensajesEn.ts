@@ -21,6 +21,13 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-DIVOOX-ONE
+  [
+    'Se me cortó la conexión. Inténtalo otra vez o pide a mano.',
+    'The connection dropped. Try again or request by hand.',
+  ],
+  ['Escribe o di a dónde vas.', 'Type or say where you are going.'],
+  ['Esa tarjeta ya no existe. Vuelve a pedirlo.', 'That card no longer exists. Ask again.'],
   // C-AVISOS-ZONA-LOCALES
   [
     'Marca la casilla: aceptas recibir las emergencias de tu zona en tu celular.',

@@ -249,6 +249,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ROBOT-IDENTIDAD: el robot que aprueba lo que está en verde (interruptor, tope y muestra del día).
   'GET /admin/robot-identidad': 'config.ver',
   'PUT /admin/robot-identidad': 'config.editar',
+  // C-DIVOOX-ONE: el interruptor por ciudad, el gasto de hoy contra el tope y la medición del piloto.
+  'GET /admin/one': 'config.ver',
+  'PUT /admin/one': 'config.editar',
   // C-MERCHANT-POR-FOTO: la verificación de un negocio, foto por foto, y su zona.
   'GET /admin/kyc/negocio/:id': 'kyc.ver',
   'PUT /admin/kyc/negocio/:id/zona': 'kyc.decidir',
@@ -1005,6 +1008,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/kyc/:id/corregir': ficha('persona'),
   'GET /admin/robot-identidad': CONFIG,
   'PUT /admin/robot-identidad': CONFIG,
+  'GET /admin/one': CONFIG,
+  'PUT /admin/one': CONFIG,
   'GET /admin/kyc/negocio/:id': ficha('persona'),
   'PUT /admin/kyc/negocio/:id/zona': ficha('persona'),
   'POST /admin/kyc/negocio/:id/pieza': ficha('persona'),

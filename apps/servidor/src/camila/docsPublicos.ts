@@ -217,6 +217,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/divoox-one",
+  "titulo": "Divoox One: pide tu Moto o tu Carro hablando",
+  "resumen": "Dile a Divoox One a dónde vas, con tu voz o escribiendo. Te arma el viaje con el precio de siempre y solo se pide cuando tocas «Confirmar viaje».",
+  "preguntas": [
+   "¿Cómo pido una moto hablando?",
+   "¿Divoox One guarda mi voz?",
+   "¿Divoox One puede pedir un viaje sin que yo lo confirme?",
+   "¿Por qué no veo Divoox One en mi ciudad?"
+  ],
+  "pasos": [
+   "Abre Moto o Carro y toca la tarjeta «Divoox One».",
+   "Di a dónde vas o escríbelo, y revisa el texto.",
+   "Si te muestra botones, toca el lugar correcto.",
+   "Revisa la tarjeta «Tu viaje» y toca «Confirmar viaje»."
+  ],
+  "cuerpo": "En la pantalla de Moto o de Carro verás la tarjeta negra «Divoox One», justo debajo de la foto del vehículo. Tócala y te atiende Camila: te saluda por tu nombre y te ofrece atajos como «Llévame a casa» o «Llévame al trabajo». Toca uno, o di a dónde vas, por ejemplo: «una moto de aquí a mi casa». También puedes escribirlo. La primera vez te explicamos cómo funciona: grabas una nota de hasta 15 segundos, tu voz se pasa a texto con el reconocimiento de voz de tu celular y Divoox no guarda el audio. Antes de enviarlo ves el texto y lo puedes corregir. Si prefieres no usar el micrófono, toca «Prefiero escribir». Divoox One entiende «aquí», «mi casa», «mi trabajo», tus lugares guardados y los lugares conocidos de tu ciudad. Si hay dos parecidos, te muestra botones para que elijas el tuyo. Si todavía no guardaste tu casa, te lo dice y te lleva a guardarla. Camila te manda la ruta y tu vehículo con el precio, y debajo la tarjeta «Tu viaje» con el origen, el destino, el vehículo, la distancia, el tiempo y el precio, que es el mismo que verías pidiendo a mano. Ahí puedes cambiar la forma de pago. Nada se pide hasta que tocas «Confirmar viaje». Si algo no está bien, toca «Cambiar algo» y dilo otra vez. El pedido a mano sigue en la misma pantalla: toca «Pedir a mano» cuando quieras. Divoox One se enciende ciudad por ciudad. Si en tu ciudad no ves la tarjeta, pide tu viaje como siempre: te avisamos apenas esté en tu ciudad."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/gift-codes",
   "titulo": "Regalos de Divoox: agrega tu código y paga menos en mano",
   "resumen": "Divoox te puede regalar parte de tu viaje, envío o pedido. Agrega el código en la app una sola vez: se aplica solo y pagas en mano únicamente la diferencia. El regalo lo paga Divoox, no tu conductor.",
@@ -3701,6 +3720,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Confirm this spot.”"
   ],
   "cuerpo": "When you pick an address, Divoox shows a map with a pin fixed in the center, like the big delivery and ride apps. You don’t tap the pin: you drag the map until its tip sits right on your door. The address of that spot appears at the top and updates on its own. If you’re already there, tap the big “I’m here” button and the map jumps to where you are. If your phone doesn’t let us know your location, we tell you in plain words and you can still move the map by hand. Under the map there are two optional fields: “Landmark” (for example, “black gate across from the bakery”) and “House or apartment.” Both reach the driver together with the address. When you tap “Confirm this spot,” the app offers to save photos of your door. If you tap “Not now,” you go back to the home screen with your address ready: you never get stuck on an empty screen. The same fixed pin is used when you order food, mark where a ride picks you up, set your trip destination, send packages, and on the web page where you confirm where you receive a package. In Moto, Car and Delivery, each field has its own link right below it, like the big ride apps: “Set pickup on map” under the pickup point and “Set destination on map” under the destination. In the food cart it says “Set drop-off on map.” Once the spot is marked, the line turns green and you can tap “Adjust the spot.”"
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/divoox-one",
+  "titulo": "Divoox One: request your Moto or Car by speaking",
+  "resumen": "Tell Divoox One where you are going, by voice or by typing. It sets up the ride at the usual price, and nothing is requested until you tap \"Confirm ride\".",
+  "preguntas": [
+   "How do I request a moto by speaking?",
+   "Does Divoox One keep my voice?",
+   "Can Divoox One request a ride without my confirmation?",
+   "Why don’t I see Divoox One in my city?"
+  ],
+  "pasos": [
+   "Open Moto or Car and tap the \"Divoox One\" card.",
+   "Say where you are going or type it, and check the text.",
+   "If it shows buttons, tap the right place.",
+   "Check the \"Your ride\" card and tap \"Confirm ride\"."
+  ],
+  "cuerpo": "On the Moto or Car screen you will see the black \"Divoox One\" card, right below the vehicle photo. Tap it and Camila takes care of you: she greets you by name and offers shortcuts like \"Take me home\" or \"Take me to work\". Tap one, or say where you are going, for example: \"a motorcycle from here to home\". You can also type it. The first time, we explain how it works: you record a note of up to 15 seconds, your voice is turned into text by your phone’s speech recognition, and Divoox does not save the audio. Before you send it, you see the text and can fix it. If you would rather not use the microphone, tap \"I’d rather type\". Divoox One understands \"here\", \"my home\", \"my work\", your saved places and the well-known places in your city. If two places are alike, it shows buttons so you pick yours. If you have not saved your home yet, it tells you and takes you to save it. Camila sends you the route and your vehicle with the price, and below it the \"Your ride\" card with the pickup, the destination, the vehicle, the distance, the time and the price, which is the same price you would see requesting by hand. You can change the payment method right there. Nothing is requested until you tap \"Confirm ride\". If something is off, tap \"Change something\" and say it again. Requesting by hand stays on the same screen: tap \"Request by hand\" whenever you want. Divoox One is turned on city by city. If you do not see the card in your city, request your ride as usual: we will let you know as soon as it is available there."
  },
  {
   "idioma": "en",

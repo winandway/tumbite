@@ -155,6 +155,8 @@ import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
 import { saludCamila } from './camila/salud';
+import { oneRutas, usarRaizOne } from './one/rutas';
+import { saludOne } from './one/gasto';
 import { saludCorreoEntrante } from './camila/correoEntrante';
 import { direcciones } from './rutas/direcciones';
 import { fotoPuerta } from './rutas/fotoPuerta';
@@ -758,6 +760,12 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: camila', e);
       return 'error' as const;
     });
+  // C-DIVOOX-ONE-TOPE: Divoox One no gasta más IA que su tope fijo del día (5 dólares).
+  if (c.env.DB)
+    piezas.divooxOne = await saludOne(c.env.DB).catch((e: unknown) => {
+      console.error('salud: divoox one', e);
+      return 'error' as const;
+    });
   // C-VERIFICACION-IA: la verificación de fotos con IA no gasta más que su tope del día.
   if (c.env.DB)
     piezas.verificacion_ia = await saludVerificacionIa(c.env, c.env.DB).catch((e: unknown) => {
@@ -1253,6 +1261,9 @@ app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
 app.route('/datos', perfilConductor);
 app.route('/datos', viajes);
+// C-DIVOOX-ONE: pedir el viaje hablando o escribiendo; usa por dentro las mismas rutas de la app.
+app.route('/datos', oneRutas);
+usarRaizOne(app);
 // C-VIAJES-HISTORIAL: antes que viajesPasajero, para que /viajes/historial no caiga en /viajes/:id.
 app.route('/datos', viajesHistorial);
 // C-VIAJE-PROGRAMADO: antes que viajesPasajero, para que /viajes/programados no caiga en /viajes/:id.

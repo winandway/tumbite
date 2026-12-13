@@ -1,5 +1,7 @@
 {
   "ios": {
-    "NSLocationWhenInUseUsageDescription": "Divoox usa tu ubicación para mostrarte los restaurantes cercanos y entregarte tu pedido."
+    "NSLocationWhenInUseUsageDescription": "Divoox usa tu ubicación para mostrarte los restaurantes cercanos y entregarte tu pedido.",
+    "NSMicrophoneUsageDescription": "Divoox usa el micrófono solo mientras grabas una nota de voz en Divoox One, para que pidas tu viaje hablando.",
+    "NSSpeechRecognitionUsageDescription": "Divoox usa el reconocimiento de voz de Apple para pasar tu nota de voz a texto y pedir tu viaje. Divoox no guarda el audio."
   }
 }

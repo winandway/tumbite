@@ -265,6 +265,9 @@ export async function borrarCuenta(
       )
       .bind(u.id),
     db.prepare('DELETE FROM direcciones_cliente WHERE usuario_id = ?').bind(u.id),
+    // C-DIVOOX-ONE: lo que la persona le dijo a Divoox One y las tarjetas con sus lugares.
+    db.prepare('DELETE FROM one_frases WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM one_propuestas WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM dispositivos WHERE usuario_id = ?').bind(u.id),
     // C-PRACTICA-SIN-ATAJOS: dónde estaba el repartidor al aceptar una práctica (su ubicación).
     db.prepare('DELETE FROM practica_ancla WHERE repartidor_id = ?').bind(u.id),

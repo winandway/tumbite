@@ -36,6 +36,7 @@ import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
+import { divooxOneAyuda } from './divooxOne';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4517,6 +4518,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(menuPorUso),
         // C-COMISIONES-POR-CIUDAD: el porcentaje de Divoox en cada ciudad y el general de cada país.
         de(comisionesCiudad),
+        // C-DIVOOX-ONE: encenderlo por ciudad, el gasto del día contra el tope y la medición.
+        de(divooxOneAyuda),
         ...tomar(['time-zone-clock', 'add-team-members-permissions']),
         de(banners),
         de(cuentasPrueba),
