@@ -54,6 +54,77 @@ export function usarTransporteAvisos(t: Transporte | null) {
   ultimoErrorAviso = null;
 }
 
+type BoletoExpo = {
+  status: string;
+  id?: string;
+  message?: string;
+  details?: { error?: string };
+};
+
+/**
+ * C-AVISOS-POR-PROYECTO (13 dic 2026): Expo rechaza ENTERO (400, «PUSH_TOO_MANY_EXPERIENCE_IDS») un
+ * envío con teléfonos de apps distintas (cliente, Driver, Merchant son proyectos distintos). Una
+ * persona con dos apps, o un lote masivo mezclado, se quedaba sin ningún aviso. Ante ese error se
+ * separan los teléfonos por proyecto con el mapa que devuelve Expo y cada grupo sale en su envío;
+ * los boletos vuelven en el orden original. Cualquier otro fallo se devuelve tal cual.
+ */
+async function mandarAExpo(
+  env: Env,
+  cuerpo: { to: string }[],
+): Promise<{ status: number; data: BoletoExpo[] | null }> {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    accept: 'application/json',
+  };
+  if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
+  const enviar = async (lote: { to: string }[]) => {
+    const res = await transporte(ENDPOINT, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(lote),
+      // C-LLAMADAS-CON-LIMITE: un Expo que no contesta no deja colgada la petición.
+      signal: AbortSignal.timeout(10_000),
+    });
+    const r = (await res.json().catch(() => null)) as {
+      data?: BoletoExpo[];
+      errors?: { code?: string; details?: Record<string, unknown> }[];
+    } | null;
+    return { res, r };
+  };
+  const { res, r } = await enviar(cuerpo);
+  const mezcla = r?.errors?.find((e) => e.code === 'PUSH_TOO_MANY_EXPERIENCE_IDS');
+  if (res.ok || !mezcla || cuerpo.length < 2)
+    return { status: res.status, data: res.ok && r?.data ? r.data : null };
+  const proyectoDe = new Map<string, string>();
+  for (const [proyecto, tokens] of Object.entries(mezcla.details ?? {}))
+    if (Array.isArray(tokens)) for (const t of tokens) proyectoDe.set(String(t), proyecto);
+  const grupos = new Map<string, number[]>();
+  cuerpo.forEach((m, i) => {
+    const g = proyectoDe.get(m.to) ?? '?';
+    grupos.set(g, [...(grupos.get(g) ?? []), i]);
+  });
+  if (grupos.size < 2) return { status: res.status, data: null };
+  const porIndice = new Map<number, BoletoExpo>();
+  let status = 200;
+  for (const indices of grupos.values()) {
+    const parte = await enviar(indices.flatMap((i) => cuerpo.slice(i, i + 1)));
+    const boletos = parte.res.ok ? parte.r?.data : undefined;
+    if (!boletos) status = parte.res.status;
+    indices.forEach((i, k) =>
+      porIndice.set(
+        i,
+        boletos
+          ? (boletos.at(k) ?? { status: 'error', message: 'sin boleto' })
+          : { status: 'error', message: `Expo respondió ${parte.res.status}` },
+      ),
+    );
+  }
+  const data = cuerpo.map(
+    (_m, i): BoletoExpo => porIndice.get(i) ?? { status: 'error', message: 'sin enviar' },
+  );
+  return { status, data };
+}
+
 export type MensajeAviso = {
   to: string;
   title: string;
@@ -92,22 +163,9 @@ export async function enviarALosTelefonos(
     channelId: 'pedidos',
   }));
   try {
-    const headers: Record<string, string> = {
-      'content-type': 'application/json',
-      accept: 'application/json',
-    };
-    if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
-    const res = await transporte(ENDPOINT, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(cuerpo),
-      // C-LLAMADAS-CON-LIMITE: un Expo que no contesta no deja colgada la petición.
-      signal: AbortSignal.timeout(10_000),
-    });
-    const r = (await res.json().catch(() => null)) as {
-      data?: { status: string; id?: string; message?: string; details?: { error?: string } }[];
-    } | null;
-    if (!res.ok || !r?.data) {
+    const res = await mandarAExpo(env, cuerpo);
+    const r = { data: res.data };
+    if (!r.data) {
       ultimoErrorAviso = {
         cuando: new Date().toISOString(),
         motivo: `Expo respondió ${res.status}`,
@@ -328,22 +386,9 @@ async function notificarExpo(
     };
   });
   try {
-    const headers: Record<string, string> = {
-      'content-type': 'application/json',
-      accept: 'application/json',
-    };
-    if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
-    const res = await transporte(ENDPOINT, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(mensajes),
-      // C-LLAMADAS-CON-LIMITE: un Expo que no contesta no deja colgada la petición.
-      signal: AbortSignal.timeout(10_000),
-    });
-    const r = (await res.json().catch(() => null)) as {
-      data?: { status: string; message?: string; details?: { error?: string } }[];
-    } | null;
-    if (!res.ok || !r?.data) {
+    const res = await mandarAExpo(env, mensajes);
+    const r = { data: res.data };
+    if (!r.data) {
       ultimoErrorAviso = {
         cuando: new Date().toISOString(),
         motivo: `Expo respondió ${res.status}`,

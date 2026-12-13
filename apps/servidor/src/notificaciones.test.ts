@@ -188,6 +188,57 @@ describe('avisos al celular', () => {
     expect((await m.llamar('GET', '/datos/salud')).datos.piezas.avisosCelular).toBe('ok');
   });
 
+  it('C-AVISOS-POR-PROYECTO: con teléfonos de dos apps, cada proyecto sale en su envío y llega a todos', async () => {
+    // Expo real: un envío con tokens de proyectos distintos se rechaza ENTERO con 400 y el mapa.
+    const proyecto = (t: string) => (t.includes('driver') ? '@divoox/driver' : '@divoox/cliente');
+    const envios: string[][] = [];
+    usarTransporteAvisos(async (_url, init) => {
+      const lote = JSON.parse(String(init.body)) as Mensaje[];
+      envios.push(lote.map((x) => x.to));
+      const grupos = new Map<string, string[]>();
+      for (const x of lote)
+        grupos.set(proyecto(x.to), [...(grupos.get(proyecto(x.to)) ?? []), x.to]);
+      if (grupos.size > 1)
+        return new Response(
+          JSON.stringify({
+            errors: [
+              {
+                code: 'PUSH_TOO_MANY_EXPERIENCE_IDS',
+                message:
+                  'All push notification messages in the same request must be for the same project',
+                details: Object.fromEntries(grupos),
+              },
+            ],
+          }),
+          { status: 400 },
+        );
+      return new Response(JSON.stringify({ data: lote.map(() => ({ status: 'ok', id: 'x' })) }), {
+        status: 200,
+      });
+    });
+    const m = mundo();
+    const u = await m.cuenta('cliente');
+    for (const token of ['ExponentPushToken[cliente-1]', 'ExponentPushToken[driver-1]'])
+      await m.llamar('POST', '/datos/cuentas/dispositivo', { token }, u.token);
+    const { notificar, enviarALosTelefonos } = await import('./notificaciones');
+    const r = await notificar({} as never, m.DB, u.id, { titulo: 'a', cuerpo: 'b' });
+    expect(r.enviados).toBe(2);
+    expect(envios.slice(1).map((e) => e.length)).toEqual([1, 1]);
+    // Lo mismo en los lotes de los avisos masivos, y los boletos vuelven en su orden.
+    const lote = await enviarALosTelefonos({} as never, [
+      { to: 'ExponentPushToken[driver-2]', title: 't', body: 'b' },
+      { to: 'ExponentPushToken[cliente-2]', title: 't', body: 'b' },
+      { to: 'ExponentPushToken[driver-3]', title: 't', body: 'b' },
+    ]);
+    expect([lote.ok, lote.fallos]).toEqual([3, 0]);
+    expect(lote.tickets.map((t) => t.token)).toEqual([
+      'ExponentPushToken[driver-2]',
+      'ExponentPushToken[cliente-2]',
+      'ExponentPushToken[driver-3]',
+    ]);
+    expect((await m.llamar('GET', '/datos/salud')).datos.piezas.avisosCelular).toBe('ok');
+  });
+
   it('todo aviso va por el canal «pedidos» y el pedido nuevo suena con la alarma del restaurante', async () => {
     const mandados = expoFalso();
     const m = mundo();
