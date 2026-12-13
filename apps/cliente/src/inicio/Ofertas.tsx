@@ -52,9 +52,12 @@ export function Ofertas({
           justifyContent: 'space-between',
           alignItems: 'center',
           marginHorizontal: 16,
+          gap: 8,
         }}
       >
-        <Text style={{ fontSize: 20, fontWeight: '700', color: C.secundario }}>{t.ofertas}</Text>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+          {t.ofertas}
+        </Text>
         <Pressable onPress={alCupon} accessibilityRole="link" hitSlop={8}>
           <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.verTodas} ›</Text>
         </Pressable>

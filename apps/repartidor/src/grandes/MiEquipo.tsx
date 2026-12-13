@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import { type Api, ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
-import { Boton, C, Campo, CodigoQR, Text } from '@tumbite/movil';
+import { Boton, C, Campo, CodigoQR, FilaMonto, Text } from '@tumbite/movil';
 import { EquipoDelLider, type EquipoLider } from './EquipoDelLider';
 
 /**
@@ -168,12 +168,12 @@ export function MiEquipo({
         </View>
       )}
       <View style={estiloTarjeta}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ color: C.secundario }}>{t.ganado}</Text>
-          <Text style={{ fontWeight: '800', color: C.exito }}>
-            {formatearMonto(datos.ganado, moneda, idioma)}
-          </Text>
-        </View>
+        <FilaMonto
+          etiqueta={t.ganado}
+          monto={formatearMonto(datos.ganado, moneda, idioma)}
+          estiloEtiqueta={{ color: C.secundario }}
+          estiloMonto={{ fontWeight: '800', color: C.exito }}
+        />
         <Text style={{ fontWeight: '800', color: C.secundario }}>{t.invitados}</Text>
         {datos.invitados.length === 0 ? (
           <Text style={{ color: '#666B73' }}>{t.sinInvitados}</Text>

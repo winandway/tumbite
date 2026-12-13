@@ -276,6 +276,7 @@ import {
 import {
   AnuncioInterno,
   COLOR_TEXTO_DE_FONDO,
+  FilaMonto,
   Icono,
   TarjetaRegalo,
   useEnlaceEntrante,
@@ -2769,6 +2770,7 @@ export function Inicio() {
                     paddingVertical: 8,
                     borderRadius: 999,
                     backgroundColor: periodo === pz ? C.secundario : '#fff',
+                    flexShrink: 1,
                   }}
                 >
                   <Text
@@ -2905,7 +2907,7 @@ export function Inicio() {
               <View
                 style={{
                   borderWidth: 1,
-                  borderColor: '#2a2a2a',
+                  borderColor: '#D6D8DC',
                   borderRadius: 12,
                   padding: 12,
                   gap: 8,
@@ -2922,23 +2924,24 @@ export function Inicio() {
                     )}
                   </Text>
                 ) : null}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: C.secundario }}>{tg.prepago.disponible}</Text>
-                  <Text
-                    style={{
-                      fontWeight: '800',
-                      color: prepago.disponible > 0 ? '#0D7A3A' : C.primario,
-                    }}
-                  >
-                    {formatearMonto(prepago.disponible, prepago.moneda, idioma)}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: C.secundario }}>{tg.prepago.reservado}</Text>
-                  <Text style={{ fontWeight: '800', color: C.secundario }}>
-                    {formatearMonto(prepago.reservado, prepago.moneda, idioma)}
-                  </Text>
-                </View>
+                {/* C-FILA-CABE: la etiqueta se parte en renglones y el monto nunca se corta. */}
+                <FilaMonto
+                  testID="saldo-fila-disponible"
+                  etiqueta={tg.prepago.disponible}
+                  monto={formatearMonto(prepago.disponible, prepago.moneda, idioma)}
+                  estiloEtiqueta={{ color: C.secundario }}
+                  estiloMonto={{
+                    fontWeight: '800',
+                    color: prepago.disponible > 0 ? '#0D7A3A' : C.primario,
+                  }}
+                />
+                <FilaMonto
+                  testID="saldo-fila-apartado"
+                  etiqueta={tg.prepago.reservado}
+                  monto={formatearMonto(prepago.reservado, prepago.moneda, idioma)}
+                  estiloEtiqueta={{ color: C.secundario }}
+                  estiloMonto={{ fontWeight: '800', color: C.secundario }}
+                />
                 {prepago.carrerasAlcanzan != null && prepago.comisionTipica ? (
                   <View testID="carreras-alcanzan">
                     <Text
@@ -2995,18 +2998,16 @@ export function Inicio() {
                 ) : null}
                 {(prepago.regalosEnRevision?.monto ?? 0) > 0 ? (
                   <View testID="regalos-en-revision" style={{ gap: 4 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                      <Text style={{ color: C.secundario, flex: 1 }}>
-                        {tg.prepago.regalosEnRevision}
-                      </Text>
-                      <Text style={{ fontWeight: '800', color: '#666B73' }}>
-                        {formatearMonto(
-                          prepago.regalosEnRevision?.monto ?? 0,
-                          prepago.moneda,
-                          idioma,
-                        )}
-                      </Text>
-                    </View>
+                    <FilaMonto
+                      etiqueta={tg.prepago.regalosEnRevision}
+                      monto={formatearMonto(
+                        prepago.regalosEnRevision?.monto ?? 0,
+                        prepago.moneda,
+                        idioma,
+                      )}
+                      estiloEtiqueta={{ color: C.secundario }}
+                      estiloMonto={{ fontWeight: '800', color: '#666B73' }}
+                    />
                     <Text style={{ color: '#666B73', fontSize: 12 }}>
                       {tg.prepago.regalosEnRevisionAyuda}
                     </Text>
@@ -3018,17 +3019,15 @@ export function Inicio() {
                       {tg.prepago.cargasTitulo}
                     </Text>
                     {prepago.cargas.slice(0, 5).map((k) => (
-                      <View
+                      <FilaMonto
                         key={k.id}
-                        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
-                      >
-                        <Text style={{ color: '#666B73', flex: 1 }}>
-                          {new Map(Object.entries(tg.prepago.tipoCarga)).get(k.tipo) ?? k.motivo}
-                        </Text>
-                        <Text style={{ fontWeight: '700', color: '#0D7A3A' }}>
-                          +{formatearMonto(k.monto, prepago.moneda, idioma)}
-                        </Text>
-                      </View>
+                        etiqueta={
+                          new Map(Object.entries(tg.prepago.tipoCarga)).get(k.tipo) ?? k.motivo
+                        }
+                        monto={`+${formatearMonto(k.monto, prepago.moneda, idioma)}`}
+                        estiloEtiqueta={{ color: '#666B73' }}
+                        estiloMonto={{ fontWeight: '700', color: '#0D7A3A' }}
+                      />
                     ))}
                   </View>
                 ) : null}
@@ -3246,7 +3245,7 @@ export function Inicio() {
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 }}
         >
           <Text style={{ fontSize: 18 }}>‹</Text>
-          <Text style={{ fontWeight: '700', fontSize: 16 }}>
+          <Text style={{ fontWeight: '700', fontSize: 16, flexShrink: 1 }}>
             {idioma === 'en' ? 'Home' : 'Inicio'}
           </Text>
         </Pressable>
@@ -3316,9 +3315,9 @@ export function Inicio() {
           entregas.map((m) => (
             <View
               key={m.id}
-              style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+              style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
             >
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontWeight: '800', color: C.secundario }}>
                   #{(m.pedidoId ?? m.id).slice(0, 4).toUpperCase()}
                 </Text>
@@ -3329,7 +3328,7 @@ export function Inicio() {
                   )}
                 </Text>
               </View>
-              <Text style={{ fontWeight: '800', color: C.secundario }}>
+              <Text style={{ fontWeight: '800', color: C.secundario, flexShrink: 0 }}>
                 {formatearMonto(m.monto, 'USD', idioma)}
               </Text>
             </View>
@@ -3389,6 +3388,7 @@ export function Inicio() {
           paddingVertical: 14,
           borderBottomWidth: 1,
           borderBottomColor: '#E6E7EA',
+          gap: 8,
         }}
       >
         {/* C-FILA-PERFIL-CABE: el texto se parte en renglones; la flecha queda siempre adentro. */}
@@ -4380,6 +4380,7 @@ export function Inicio() {
                                     borderWidth: 1,
                                     borderColor: documento === d ? C.secundario : '#D6D8DC',
                                     backgroundColor: documento === d ? C.secundario : '#fff',
+                                    flexShrink: 1,
                                   }}
                                 >
                                   <Text

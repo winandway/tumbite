@@ -379,7 +379,15 @@ export default function Tienda() {
                   />
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'baseline',
+                  gap: 6,
+                  marginTop: 8,
+                }}
+              >
                 <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
                   {formatearMonto(p.precio, moneda, idioma)}
                   {p.vendidoPor === 'weight' && p.unidadPeso ? `/${p.unidadPeso}` : ''}

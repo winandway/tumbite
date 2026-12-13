@@ -180,8 +180,8 @@ export function MisViajesConductor() {
       {(filas ?? []).map((f) => (
         <Pressable key={f.id} onPress={() => abrir(f.id)} accessibilityRole="button">
           <View style={e.tarjeta}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontWeight: '700', color: C.secundario }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
                 {nombre(f)} · {f.creadoEn.slice(0, 10)}
               </Text>
               {f.total != null ? (

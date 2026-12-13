@@ -394,7 +394,13 @@ export function PildoraPapel({
       <Icono nombre={p.icono} tamano={13} color={p.texto} />
       <Text
         numberOfLines={2}
-        style={{ fontFamily: FUENTE.textoNegrita, fontSize: 11.5, lineHeight: 15, color: p.texto }}
+        style={{
+          fontFamily: FUENTE.textoNegrita,
+          fontSize: 11.5,
+          lineHeight: 15,
+          color: p.texto,
+          flexShrink: 1,
+        }}
       >
         {texto}
       </Text>

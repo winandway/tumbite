@@ -100,6 +100,7 @@ export function ElegirReemplazo({
                 paddingVertical: 8,
                 borderBottomWidth: 1,
                 borderBottomColor: '#EEEEEE',
+                gap: 8,
               }}
             >
               <Text style={{ fontSize: 14, color: '#101010', flex: 1 }}>{nombre(p)}</Text>

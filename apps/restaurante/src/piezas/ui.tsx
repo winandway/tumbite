@@ -186,9 +186,10 @@ export function Cabecera({
         backgroundColor: '#fff',
         borderBottomWidth: 1,
         borderBottomColor: '#E6E7EA',
+        gap: 8,
       }}
     >
-      <View style={{ alignItems: 'flex-start' }}>
+      <View style={{ alignItems: 'flex-start', flexShrink: 1 }}>
         <Image
           source={IMG.logo}
           style={{ width: 132, height: 40 }}

@@ -548,6 +548,7 @@ function Estrellas({
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
+            style={{ flexShrink: 1 }}
             key={n}
             onPress={() => cambiar(n)}
             accessibilityRole="button"
@@ -991,6 +992,7 @@ function SeguirPedido() {
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 alignItems: 'flex-start',
+                gap: 8,
               }}
             >
               <View style={{ flex: 1 }}>
@@ -1055,18 +1057,25 @@ function SeguirPedido() {
                   .map(([etiqueta, monto]) => (
                     <View
                       key={etiqueta}
-                      style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+                      style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
                     >
-                      <Text style={{ color: '#666B73' }}>{etiqueta}</Text>
+                      <Text style={{ color: '#666B73', flexShrink: 1 }}>{etiqueta}</Text>
                       <Text style={{ color: C.secundario }}>
                         {formatearMonto(monto, moneda, idioma)}
                       </Text>
                     </View>
                   ))}
                 <View
-                  style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    marginTop: 2,
+                    gap: 8,
+                  }}
                 >
-                  <Text style={{ fontWeight: '700', color: C.secundario }}>{t.total}</Text>
+                  <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+                    {t.total}
+                  </Text>
                   <Text style={{ fontWeight: '700', color: C.secundario }}>
                     {formatearMonto(p.total, moneda, idioma)}
                   </Text>
@@ -1812,7 +1821,12 @@ function SeguirPedido() {
           {p.lineas.map((l) => (
             <View
               key={`${l.platoId}-${textoLinea(l, idioma)}`}
-              style={{ flexDirection: 'row', justifyContent: 'space-between', marginVertical: 2 }}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                marginVertical: 2,
+                gap: 8,
+              }}
             >
               <Text style={{ flex: 1, color: C.secundario }}>
                 {l.cantidad} × {textoLinea(l, idioma)}
@@ -1830,9 +1844,10 @@ function SeguirPedido() {
               borderTopColor: '#eee',
               marginTop: 8,
               paddingTop: 8,
+              gap: 8,
             }}
           >
-            <Text style={{ fontWeight: '700', fontSize: 17 }}>{t.total}</Text>
+            <Text style={{ fontWeight: '700', fontSize: 17, flexShrink: 1 }}>{t.total}</Text>
             <Text style={{ fontWeight: '700', fontSize: 17 }}>
               {formatearMonto(p.total, moneda, idioma)}
             </Text>

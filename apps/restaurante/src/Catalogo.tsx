@@ -369,10 +369,17 @@ function ListaProductos({
   const categorias = datos?.categorias ?? [];
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}
+          style={{ fontSize: 22, fontWeight: '800', color: C.secundario, flexShrink: 1 }}
         >
           {palabras.miMenu}
         </Text>

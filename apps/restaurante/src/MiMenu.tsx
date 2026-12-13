@@ -110,10 +110,17 @@ export function MiMenu({
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}
+          style={{ fontSize: 22, fontWeight: '800', color: C.secundario, flexShrink: 1 }}
         >
           {t.miMenu}
         </Text>
@@ -551,9 +558,12 @@ function FormPlato({
           alignItems: 'center',
           justifyContent: 'space-between',
           marginVertical: 8,
+          gap: 8,
         }}
       >
-        <Text style={{ fontWeight: '800', color: C.secundario }}>{t.disponible}</Text>
+        <Text style={{ fontWeight: '800', color: C.secundario, flexShrink: 1 }}>
+          {t.disponible}
+        </Text>
         <Switch
           value={v.disponible !== 'no'}
           onValueChange={(x) => b.cambiar('disponible', x ? 'si' : 'no')}

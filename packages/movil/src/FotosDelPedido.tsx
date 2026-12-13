@@ -141,9 +141,10 @@ export function FotosDelPedido({
               justifyContent: 'space-between',
               marginTop: 32,
               marginBottom: 12,
+              gap: 8,
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17, flexShrink: 1 }}>
               {grande?.titulo}
             </Text>
             <Pressable

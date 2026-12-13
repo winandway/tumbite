@@ -73,6 +73,7 @@ function Una({
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
+            style={{ flexShrink: 1 }}
             key={n}
             onPress={() => setEstrellas(n)}
             accessibilityRole="button"

@@ -61,13 +61,19 @@ export function BajarApp({ idioma }: { idioma: Idioma }) {
             borderRadius: 999,
             paddingVertical: 10,
             paddingHorizontal: 16,
+            flexShrink: 1,
           }}
         >
           <Text style={{ fontFamily: FUENTE.titulo, color: '#FFFFFF', fontSize: 14 }}>
             {t.boton}
           </Text>
         </Pressable>
-        <Pressable testID="bajar-app-cerrar" accessibilityRole="button" onPress={cerrar}>
+        <Pressable
+          style={{ flexShrink: 1 }}
+          testID="bajar-app-cerrar"
+          accessibilityRole="button"
+          onPress={cerrar}
+        >
           <Text style={{ color: '#666B73', fontSize: 14 }}>{t.cerrar}</Text>
         </Pressable>
       </View>

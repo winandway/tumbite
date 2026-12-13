@@ -38,7 +38,7 @@ export function EncabezadoVolver({
       }}
     >
       <Text style={{ fontSize: 22, lineHeight: 24, color }}>←</Text>
-      <Text style={{ fontSize: 15, fontWeight: '700', color }}>{texto}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '700', color, flexShrink: 1 }}>{texto}</Text>
     </Pressable>
   );
 }

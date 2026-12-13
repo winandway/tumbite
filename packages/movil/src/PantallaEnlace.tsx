@@ -43,9 +43,12 @@ export function PantallaEnlace({
           paddingVertical: 10,
           borderBottomWidth: 1,
           borderBottomColor: '#E5E7EB',
+          gap: 8,
         }}
       >
-        <Text style={{ fontSize: 17, fontWeight: '700', color: '#101010' }}>Divoox</Text>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: '#101010', flexShrink: 1 }}>
+          Divoox
+        </Text>
         <Pressable onPress={alCerrar} accessibilityRole="button" hitSlop={8} testID="enlace-listo">
           <Text style={{ color: C.primario, fontWeight: '700', fontSize: 16 }}>{listo}</Text>
         </Pressable>

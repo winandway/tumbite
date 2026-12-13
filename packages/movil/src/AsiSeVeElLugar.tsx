@@ -95,7 +95,7 @@ export function AsiSeVeElLugar({
               onPress={() => setGrande(f)}
               accessibilityRole="button"
               accessibilityLabel={`${t.ver}: ${nombre(f.tipo)}`}
-              style={({ pressed }) => ({ width: 96, opacity: pressed ? 0.85 : 1 })}
+              style={({ pressed }) => ({ width: 96, opacity: pressed ? 0.85 : 1, flexShrink: 1 })}
             >
               <Image
                 source={{ uri: f.uri }}

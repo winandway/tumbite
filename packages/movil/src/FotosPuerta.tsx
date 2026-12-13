@@ -167,7 +167,13 @@ export function MenuTresPuntos({
               {o.icono ? (
                 <Icono nombre={o.icono} tamano={18} color={o.peligro ? '#c4001d' : C.secundario} />
               ) : null}
-              <Text style={{ fontWeight: '600', color: o.peligro ? '#c4001d' : C.secundario }}>
+              <Text
+                style={{
+                  fontWeight: '600',
+                  color: o.peligro ? '#c4001d' : C.secundario,
+                  flexShrink: 1,
+                }}
+              >
                 {o.texto}
               </Text>
             </Pressable>
@@ -601,7 +607,7 @@ function ContenidoFotosPuerta<F>({
                   {est.subiendo ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <ActivityIndicator color={C.primario} />
-                      <Text style={{ color: '#666B73' }}>{t.subiendo}</Text>
+                      <Text style={{ color: '#666B73', flexShrink: 1 }}>{t.subiendo}</Text>
                     </View>
                   ) : tiene && !est.pendiente ? (
                     <Text

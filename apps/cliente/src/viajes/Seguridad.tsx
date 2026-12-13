@@ -102,9 +102,10 @@ export function ContactosConfianza() {
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingVertical: 6,
+            gap: 8,
           }}
         >
-          <Text style={{ color: C.texto }}>
+          <Text style={{ color: C.texto, flexShrink: 1 }}>
             {k.nombre} · {k.telefono}
           </Text>
           <Pressable

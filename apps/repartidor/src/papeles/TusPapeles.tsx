@@ -269,7 +269,9 @@ export function TusPapeles({
                 testID={`tus-papeles-${p.papel}`}
                 style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
               >
-                <Text style={{ fontSize: 14 }}>{nombreDePapel(p.papel, idioma)}</Text>
+                <Text style={{ fontSize: 14, flexShrink: 1 }}>
+                  {nombreDePapel(p.papel, idioma)}
+                </Text>
                 <Text
                   style={{
                     fontFamily: FUENTE.textoFuerte,
@@ -292,7 +294,9 @@ export function TusPapeles({
       <View
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}
       >
-        <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 14 }}>{tarjeta.accion}</Text>
+        <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 14, flexShrink: 1 }}>
+          {tarjeta.accion}
+        </Text>
         <Icono nombre="chevron-forward" tamano={16} />
       </View>
     </Pressable>

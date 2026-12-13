@@ -101,7 +101,14 @@ export function VerVideo({
         })}
       >
         <Icono nombre="play-circle" tamano={22} color={C.primario} />
-        <Text style={{ fontWeight: '700', color: C.secundario, textDecorationLine: 'underline' }}>
+        <Text
+          style={{
+            fontWeight: '700',
+            color: C.secundario,
+            textDecorationLine: 'underline',
+            flexShrink: 1,
+          }}
+        >
           {t.ver}
         </Text>
       </Pressable>
@@ -140,9 +147,12 @@ export function VerVideo({
                   paddingLeft: 14,
                   paddingRight: 6,
                   minHeight: 48,
+                  gap: 8,
                 }}
               >
-                <Text style={{ fontWeight: '700', color: C.secundario }}>{t.titulo}</Text>
+                <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+                  {t.titulo}
+                </Text>
                 <Pressable
                   onPress={cerrar}
                   accessibilityRole="button"
@@ -157,7 +167,9 @@ export function VerVideo({
                     minHeight: 44,
                   }}
                 >
-                  <Text style={{ fontWeight: '700', color: C.secundario }}>{t.cerrar}</Text>
+                  <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+                    {t.cerrar}
+                  </Text>
                   <Icono nombre="close" tamano={22} color={C.secundario} />
                 </Pressable>
               </View>

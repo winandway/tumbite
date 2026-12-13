@@ -141,7 +141,15 @@ export function ElegirCarga({
             alTocar={() => alAyudantes(Math.max(0, ayudantes - 1))}
             testID="carga-ayudantes-menos"
           />
-          <Text style={{ fontSize: 16, color: C.secundario, minWidth: 120, textAlign: 'center' }}>
+          <Text
+            style={{
+              fontSize: 16,
+              color: C.secundario,
+              minWidth: 120,
+              textAlign: 'center',
+              flexShrink: 1,
+            }}
+          >
             {t.cuantos(ayudantes)}
           </Text>
           <BotonRedondo

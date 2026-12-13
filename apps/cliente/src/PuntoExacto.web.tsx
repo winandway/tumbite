@@ -103,7 +103,7 @@ export function PuntoExacto({
         }}
       >
         <Icono nombre="navigate" tamano={20} color={C.primario} />
-        <Text style={{ fontWeight: '700', fontSize: 16 }}>{t.estoyAqui}</Text>
+        <Text style={{ fontWeight: '700', fontSize: 16, flexShrink: 1 }}>{t.estoyAqui}</Text>
       </Pressable>
       <ElegirEnMapa
         punto={punto}
