@@ -4767,6 +4767,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "one_gasto": [
+    "dia",
+    "microdolares",
+    "llamadas",
+    "avisado",
+    "intentos_sin_toque",
+    "error_en",
+    "error"
+  ],
+  "one_frases": [
+    "id",
+    "usuario_id",
+    "zona_id",
+    "canal",
+    "resultado",
+    "propuesta_id",
+    "creado_en"
+  ],
+  "one_propuestas": [
+    "id",
+    "usuario_id",
+    "zona_id",
+    "cotizacion_id",
+    "servicio",
+    "origen_json",
+    "destino_json",
+    "creado_en",
+    "cambiada_en",
+    "confirmada_en",
+    "viaje_id"
+  ],
   "camila_formularios": [
     "persona_id",
     "tipo",

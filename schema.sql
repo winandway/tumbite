@@ -7229,6 +7229,49 @@ CREATE TABLE IF NOT EXISTS gerente_porcentajes (
   actualizado_por TEXT,
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-DIVOOX-ONE (13 dic 2026, roadmap aprobado por Richard): Divoox One, pedir el viaje hablando o
+-- escribiendo. Su gasto de IA va aparte del de Camila, con tope fijo en código (C-DIVOOX-ONE-TOPE).
+CREATE TABLE IF NOT EXISTS one_gasto (
+  dia TEXT PRIMARY KEY,
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  llamadas INTEGER NOT NULL DEFAULT 0,
+  avisado INTEGER NOT NULL DEFAULT 0,
+  intentos_sin_toque INTEGER NOT NULL DEFAULT 0,
+  error_en TEXT,
+  error TEXT
+);
+-- Cada frase que la persona le dice o escribe a Divoox One, y en qué terminó (la medición del piloto).
+CREATE TABLE IF NOT EXISTS one_frases (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT,
+  canal TEXT NOT NULL CHECK (canal IN ('voz', 'texto', 'boton')),
+  resultado TEXT NOT NULL CHECK (resultado IN
+    ('tarjeta', 'duda', 'falta', 'respuesta', 'error', 'tope', 'no_encontrado')),
+  propuesta_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS one_frases_zona_fecha ON one_frases(zona_id, creado_en);
+CREATE INDEX IF NOT EXISTS one_frases_usuario_fecha ON one_frases(usuario_id, creado_en);
+-- Cada tarjeta de viaje que preparó Divoox One. El viaje SOLO nace de aquí con el toque de la persona
+-- en «Confirmar viaje» (confirmada_en), nunca por el modelo (C-DIVOOX-ONE-TOQUE).
+CREATE TABLE IF NOT EXISTS one_propuestas (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT,
+  cotizacion_id TEXT NOT NULL,
+  servicio TEXT NOT NULL,
+  origen_json TEXT NOT NULL,
+  destino_json TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cambiada_en TEXT,
+  confirmada_en TEXT,
+  viaje_id TEXT
+);
+CREATE INDEX IF NOT EXISTS one_propuestas_usuario ON one_propuestas(usuario_id, creado_en);
+CREATE INDEX IF NOT EXISTS one_propuestas_zona_fecha ON one_propuestas(zona_id, creado_en);
+CREATE UNIQUE INDEX IF NOT EXISTS one_propuestas_cotizacion ON one_propuestas(cotizacion_id);
+
 -- C-GERENTE-ZONA-RELLENO: los equipos de gerente de hoy (equipo activo con fila en `lineas`) entran
 -- como Gerente de Zona desde el día de su equipo. INSERT OR IGNORE y solo equipos sin cargo anotado:
 -- un cargo quitado no vuelve, y si la zona o la persona ya tienen cargo activo no se pisa.
@@ -7711,3 +7754,4 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+
