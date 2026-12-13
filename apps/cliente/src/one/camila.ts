@@ -20,12 +20,14 @@ export function cuadroCamila(estado: EstadoCamila, tic: number): CuadroCamila {
 export type VozSistema = { identifier: string; name: string; language: string; quality?: string };
 
 // Voces de mujer conocidas en iPhone, Android y los navegadores (Safari, Chrome, Edge). Los sistemas no
-// dicen el género de una voz: se reconoce por el nombre. Lo que no se reconoce no se elige (las voces de
-// juguete de Apple —Flo, Sandy, Shelley, Grandma…— quedan fuera a propósito: suenan robóticas).
+// dicen el género de una voz: se reconoce por el nombre, y en Android por el código de Google según la
+// lista abierta de voces de Readium (es-us-x-esc y sfb, en-us-x-tpc… son de mujer). Lo que no se
+// reconoce no se elige; las voces de juguete de Apple (Flo, Sandy, Shelley, Grandma…) quedan fuera a
+// propósito: suenan robóticas.
 const FEMENINA =
-  /female|femenin|paulina|m[oó]nica|marisol|soledad|ang[eé]lica|isabela|helena|elvira|dalia|sabina|laura|paloma|lupe|pen[eé]lope|conchita|luc[ií]a|esperanza|samantha|karen|moira|tessa|fiona|victoria|allison|\bava\b|susan|\bzoe\b|nicky|serena|kate|joanna|salli|kimberly|\bivy\b|\baria\b|jenny|michelle|zira|google español|google us english/i;
+  /female|femenin|paulina|m[oó]nica|marisol|soledad|ang[eé]lica|isabela|helena|elvira|dalia|sabina|laura|paloma|lupe|pen[eé]lope|conchita|luc[ií]a|esperanza|samantha|karen|moira|tessa|fiona|victoria|allison|\bava\b|susan|\bzoe\b|nicky|serena|kate|joanna|salli|kimberly|\bivy\b|\baria\b|jenny|michelle|zira|google español|google us english|-x-(esc|sfb|eea|eec|eee|tpc|iob|iog|tpf|sfg)\b|es-us-language/i;
 const MASCULINA =
-  /(^|[^a-z])male|jorge|juan|diego|carlos|ra[uú]l|pablo|[aá]lvaro|enrique|miguel|andr[eé]s|\balex\b|daniel|\bfred\b|\btom\b|aaron|arthur|\bdavid\b|\bmark\b|\bguy\b|eddy|reed|rocko|grandpa|ralph/i;
+  /(^|[^a-z])male|jorge|juan|diego|carlos|ra[uú]l|pablo|[aá]lvaro|enrique|miguel|andr[eé]s|\balex\b|daniel|\bfred\b|\btom\b|aaron|arthur|\bdavid\b|\bmark\b|\bguy\b|eddy|reed|rocko|grandpa|ralph|-x-(esd|esf|eed|eef|iom|iol|tpd)\b/i;
 
 const REGIONES_ES = ['es-us', 'es-mx', 'es-419', 'es-ve', 'es-co', 'es-ar', 'es-es'];
 const REGIONES_EN = ['en-us', 'en-ca', 'en-gb', 'en-au'];

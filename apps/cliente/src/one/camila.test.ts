@@ -75,6 +75,19 @@ describe('C-DIVOOX-ONE-VOZ: la voz de Camila es de mujer', () => {
     expect(elegirVozCamila(voces, 'es')?.name).toBe('Paulina (mejorada)');
   });
 
+  it('en Android elige por el código de Google: es-us-x-esc o sfb, nunca esd ni esf', () => {
+    const voces = [
+      v('es-us-x-esd-local', 'es-US'),
+      v('es-us-x-esf-network', 'es-US'),
+      v('es-us-x-sfb-local', 'es-US'),
+    ];
+    expect(elegirVozCamila(voces, 'es')?.name).toBe('es-us-x-sfb-local');
+    expect(
+      elegirVozCamila([v('en-us-x-iol-local', 'en-US'), v('en-us-x-tpc-local', 'en-US')], 'en')
+        ?.name,
+    ).toBe('en-us-x-tpc-local');
+  });
+
   it('nunca toma una voz de otro idioma ni falla si no hay voz de mujer: deja la del sistema', () => {
     expect(elegirVozCamila([v('Samantha', 'en-US')], 'es')).toBeNull();
     expect(
