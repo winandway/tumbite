@@ -691,10 +691,10 @@ const es: SeccionDocs[] = [
         resumen:
           'Dile a Divoox One a dónde vas, con tu voz o escribiendo. Te arma el viaje con el precio de siempre y solo se pide cuando tocas «Confirmar viaje».',
         explicacion: [
-          'En la pantalla de Moto o de Carro verás la tarjeta negra «Divoox One», justo debajo de la foto del vehículo. Tócala y di a dónde vas, por ejemplo: «una moto de aquí a mi casa». También puedes escribirlo.',
+          'En la pantalla de Moto o de Carro verás la tarjeta negra «Divoox One», justo debajo de la foto del vehículo. Tócala y te atiende Camila: te saluda por tu nombre y te ofrece atajos como «Llévame a casa» o «Llévame al trabajo». Toca uno, o di a dónde vas, por ejemplo: «una moto de aquí a mi casa». También puedes escribirlo.',
           'La primera vez te explicamos cómo funciona: grabas una nota de hasta 15 segundos, tu voz se pasa a texto con el reconocimiento de voz de tu celular y Divoox no guarda el audio. Antes de enviarlo ves el texto y lo puedes corregir. Si prefieres no usar el micrófono, toca «Prefiero escribir».',
           'Divoox One entiende «aquí», «mi casa», «mi trabajo», tus lugares guardados y los lugares conocidos de tu ciudad. Si hay dos parecidos, te muestra botones para que elijas el tuyo. Si todavía no guardaste tu casa, te lo dice y te lleva a guardarla.',
-          'Luego te muestra la tarjeta «Tu viaje» con el origen, el destino, el vehículo, la distancia, el tiempo y el precio, que es el mismo que verías pidiendo a mano. Ahí puedes cambiar la forma de pago.',
+          'Camila te manda la ruta y tu vehículo con el precio, y debajo la tarjeta «Tu viaje» con el origen, el destino, el vehículo, la distancia, el tiempo y el precio, que es el mismo que verías pidiendo a mano. Ahí puedes cambiar la forma de pago.',
           'Nada se pide hasta que tocas «Confirmar viaje». Si algo no está bien, toca «Cambiar algo» y dilo otra vez. El pedido a mano sigue en la misma pantalla: toca «Pedir a mano» cuando quieras.',
           'Divoox One se enciende ciudad por ciudad. Si en tu ciudad no ves la tarjeta, pide tu viaje como siempre: te avisamos apenas esté en tu ciudad.',
         ],
@@ -703,6 +703,11 @@ const es: SeccionDocs[] = [
             src: '/docs/divoox-one-entrada-es.webp',
             alt: 'Pantalla Moto de la app de Divoox con la tarjeta negra «Divoox One · Dímelo y te pido el viaje» debajo de la foto de la moto.',
             pie: 'Toca la tarjeta «Divoox One» en la pantalla de Moto o de Carro.',
+          },
+          {
+            src: '/docs/divoox-one-inicio-es.webp',
+            alt: 'Inicio de Divoox One: bloque rojo con «¡Hola, Ana! Soy Camila. Yo te llevo.», la cara de Camila con casco y audífono, y tres atajos: Llévame a casa, Llévame al trabajo y Otro lugar.',
+            pie: 'Camila te saluda. Toca un atajo, habla o escribe.',
           },
           {
             src: '/docs/divoox-one-permiso-es.webp',
@@ -716,7 +721,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/divoox-one-tarjeta-es.webp',
-            alt: 'Tarjeta «Tu viaje» de Divoox One: desde Plaza Central hasta Casa, Moto, distancia, minutos, el precio, efectivo al conductor con «Cambiar pago», el botón «Confirmar viaje» y «Cambiar algo».',
+            alt: 'Conversación con Camila: «Listo. Este es tu viaje:», dos postales (Tu ruta y Tu moto con el precio en un sello rojo) y la tarjeta «Tu viaje» desde Plaza Central hasta Casa, con el precio, efectivo al conductor, «Confirmar viaje» y «Cambiar algo».',
             pie: 'Revisa la tarjeta y toca «Confirmar viaje». Antes de eso no se pide nada.',
           },
         ],
@@ -7348,10 +7353,10 @@ const en: SeccionDocs[] = [
         resumen:
           'Tell Divoox One where you are going, by voice or by typing. It sets up the ride at the usual price, and nothing is requested until you tap "Confirm ride".',
         explicacion: [
-          'On the Moto or Car screen you will see the black "Divoox One" card, right below the vehicle photo. Tap it and say where you are going, for example: "a moto from here to my home". You can also type it.',
+          'On the Moto or Car screen you will see the black "Divoox One" card, right below the vehicle photo. Tap it and Camila takes care of you: she greets you by name and offers shortcuts like "Take me home" or "Take me to work". Tap one, or say where you are going, for example: "a motorcycle from here to home". You can also type it.',
           'The first time, we explain how it works: you record a note of up to 15 seconds, your voice is turned into text by your phone’s speech recognition, and Divoox does not save the audio. Before you send it, you see the text and can fix it. If you would rather not use the microphone, tap "I’d rather type".',
           'Divoox One understands "here", "my home", "my work", your saved places and the well-known places in your city. If two places are alike, it shows buttons so you pick yours. If you have not saved your home yet, it tells you and takes you to save it.',
-          'Then it shows the "Your ride" card with the pickup, the destination, the vehicle, the distance, the time and the price, which is the same price you would see requesting by hand. You can change the payment method right there.',
+          'Camila sends you the route and your vehicle with the price, and below it the "Your ride" card with the pickup, the destination, the vehicle, the distance, the time and the price, which is the same price you would see requesting by hand. You can change the payment method right there.',
           'Nothing is requested until you tap "Confirm ride". If something is off, tap "Change something" and say it again. Requesting by hand stays on the same screen: tap "Request by hand" whenever you want.',
           'Divoox One is turned on city by city. If you do not see the card in your city, request your ride as usual: we will let you know as soon as it is available there.',
         ],
@@ -7360,6 +7365,11 @@ const en: SeccionDocs[] = [
             src: '/docs/divoox-one-entrada-en.webp',
             alt: 'Moto screen of the Divoox app with the black "Divoox One · Tell me and I’ll request your ride" card below the moto photo.',
             pie: 'Tap the "Divoox One" card on the Moto or Car screen.',
+          },
+          {
+            src: '/docs/divoox-one-inicio-en.webp',
+            alt: 'Divoox One start screen: red block with "Hi, Ana! I’m Camila. I’ll take you there.", Camila’s face with helmet and headset, and three shortcuts: Take me home, Take me to work and Somewhere else.',
+            pie: 'Camila greets you. Tap a shortcut, speak or type.',
           },
           {
             src: '/docs/divoox-one-permiso-en.webp',
@@ -7373,7 +7383,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/divoox-one-tarjeta-en.webp',
-            alt: 'Divoox One "Your ride" card: from Central Plaza to Home, Motorcycle, distance, minutes, the price, cash to the driver with "Change payment", the "Confirm ride" button and "Change something".',
+            alt: 'Chat with Camila: "Done. Here is your ride:", two postcards (Your route and Your motorcycle with the price in a red stamp) and the "Your ride" card from Central Plaza to Home, with the price, cash to the driver, "Confirm ride" and "Change something".',
             pie: 'Check the card and tap "Confirm ride". Nothing is requested before that.',
           },
         ],

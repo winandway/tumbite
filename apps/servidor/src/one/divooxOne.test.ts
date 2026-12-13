@@ -138,6 +138,32 @@ describe('C-DIVOOX-ONE-TOQUE · ningún viaje sin el toque de la persona', () =>
     expect(await viajes()).toBe(1);
   });
 
+  it('C-DIVOOX-ONE-CAMILA: quien atiende es Camila, en femenino, y no se presenta como asistente virtual', async () => {
+    const { m, cliente } = await escenario();
+    const vistas = modelo([dice('¿Moto o carro?')]);
+    await m.llamar(
+      'POST',
+      '/datos/one/mensaje',
+      { texto: 'llévame', ubicacion: AQUI },
+      cliente.token,
+    );
+    await m.llamar(
+      'POST',
+      '/datos/one/mensaje',
+      { texto: 'take me', ubicacion: AQUI },
+      cliente.token,
+      {
+        'x-idioma': 'en',
+      },
+    );
+    const [es, en] = vistas.map((v) => v.sistema);
+    expect(es).toMatch(/^Eres Camila, de Divoox/);
+    expect(es).toMatch(/femenino/);
+    expect(es).toMatch(/la asistente automática de Divoox/);
+    expect(en).toMatch(/^You are Camila, from Divoox/);
+    for (const s of [es, en]) expect(s).not.toMatch(/eres Divoox One|you are Divoox One/i);
+  });
+
   it('en inglés, la casa guardada como «Casa» sale como «Home» (igual que la fila de lugares)', async () => {
     const { m, cliente } = await escenario();
     modelo([

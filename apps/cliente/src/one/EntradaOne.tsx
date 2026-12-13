@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { C, Icono, Text, useSesion } from '@tumbite/movil';
 import { textosOne } from './textos';
+import { CamilaCara } from './CamilaCara';
 import { ultimaUbicacionConocida } from '../ubicacion';
 
 /**
@@ -54,12 +55,12 @@ export function EntradaOne({ servicio }: { servicio: 'moto' | 'carro' }) {
           width: 48,
           height: 48,
           borderRadius: 24,
-          backgroundColor: C.primario,
+          backgroundColor: '#FFFFFF',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icono nombre="mic" tamano={24} color="#FFFFFF" />
+        <CamilaCara tamano={44} mini quieta />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 17 }}>{t.titulo}</Text>
