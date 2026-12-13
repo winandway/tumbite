@@ -502,15 +502,19 @@ const MESES = {
     'December',
   ],
 } as const;
-/** La frase del plazo de papeles (C-PLAZO-PAPELES), solo si lo tiene corriendo. Nunca promete a quien no lo tiene. */
+/**
+ * La frase del plazo de papeles (C-PLAZO-PAPELES), solo si lo tiene corriendo. Nunca promete a quien no
+ * lo tiene. C-CORREO-YA-PUEDES-TRABAJAR: va en recordatorios de un paso que le FALTA, así que nunca dice
+ * «ya puedes conectarte» a secas (lo creían quienes no tenían nada aprobado).
+ */
 export function frasePlazo(venceEn: string | null, idioma: Idioma): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(venceEn ?? '');
   if (!m) return '';
   const dia = Number(m[3]);
   const mes = MESES[idioma][Number(m[2]) - 1] ?? '';
   return idioma === 'en'
-    ? ` Remember: you can already go online and take trips, and you have until ${mes} ${dia} to finish your documents.`
-    : ` Recuerda: ya puedes conectarte y recibir viajes, y tienes hasta el ${dia} de ${mes} para terminar tus papeles.`;
+    ? ` When you finish what you need to start, you can go online, and you have until ${mes} ${dia} for the rest of your documents.`
+    : ` Cuando completes lo que te falta para empezar podrás conectarte, y tienes hasta el ${dia} de ${mes} para el resto de tus papeles.`;
 }
 
 const sitio = (env: Pick<Env, 'SITIO_URL'>) =>

@@ -517,7 +517,8 @@ describe('C-REZAGADOS: la vuelta del reloj', () => {
     await correrRezagados(env(m), m.DB);
     const de = (n: string) => enviados.find((e) => e.texto.includes(`Hola, ${n}.`))!.texto;
     expect(de('Conplazo')).toContain(
-      'ya puedes conectarte y recibir viajes, y tienes hasta el 21 de diciembre',
+      // C-CORREO-YA-PUEDES-TRABAJAR: a quien le falta un paso no se le dice «ya puedes conectarte».
+      'podrás conectarte, y tienes hasta el 21 de diciembre para el resto de tus papeles',
     );
     expect(de('Sinplazo')).not.toMatch(/tienes hasta|\{plazo\}/);
   });

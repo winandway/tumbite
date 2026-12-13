@@ -211,15 +211,18 @@ export function requisitosConGracia(faltan: readonly string[], g: Gracia | undef
 // ───────────────────────── Textos ─────────────────────────
 
 const T = {
-  bienvenida: (i: Idioma, dias: number) =>
+  // C-CORREO-YA-PUEDES-TRABAJAR (13 dic 2026, Richard): al registrarse ya no se dice «ya puedes
+  // trabajar» (lo creían quienes aún no tenían nada aprobado). Ese correo sale solo al quedar activa la
+  // cuenta (`correoActivado`). Aquí queda el aviso de cuando el equipo le da o le renueva el plazo.
+  plazoDelEquipo: (i: Idioma, dias: number) =>
     i === 'en'
       ? {
-          titulo: 'You can start working',
-          cuerpo: `You have ${dias} days to upload your documents. Meanwhile you can go online and take trips.`,
+          titulo: 'More time for your documents',
+          cuerpo: `Our team gave you ${dias} days to upload the documents you are missing. Open Divoox Driver and go to “Your documents” to see which ones.`,
         }
       : {
-          titulo: 'Ya puedes trabajar',
-          cuerpo: `Tienes ${dias} días para subir tus papeles. Mientras tanto ya puedes conectarte y recibir viajes.`,
+          titulo: 'Más tiempo para tus papeles',
+          cuerpo: `Nuestro equipo te dio ${dias} días para subir los papeles que te faltan. Abre Divoox Driver y entra en «Tus papeles» para ver cuáles son.`,
         },
   // C-CEDULA-PARA-EMPEZAR: a quien todavía no subió su documento de identidad, el mismo recordatorio
   // de siempre lo invita a empezar por ahí (sin avisos nuevos ni envíos aparte).
@@ -327,7 +330,7 @@ export async function empezarPlazo(
       .bind(conductorId, g.pais, `+${plazo} days`)
       .run();
   }
-  await avisar(env, db, conductorId, (i) => T.bienvenida(i, plazo));
+  if (origen === 'equipo') await avisar(env, db, conductorId, (i) => T.plazoDelEquipo(i, plazo));
   return true;
 }
 

@@ -261,6 +261,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/publicarSeRecupera.test.ts` (describe C-PUBLICAR-SHA-COMPLETO, en ROJO con el flujo de antes). En vivo: `gh api repos/winandway/tumbite/compare/d8b6faf...main` da 404 y con el sha completo da «ahead».
 - **Qué NO tocar:** no volver a comparar con el sha corto de `/datos/version`; no dejar que un error de `gh api` se mezcle con el estado.
 
+## C-CORREO-YA-PUEDES-TRABAJAR · «¡Ya puedes trabajar!» sale solo al quedar activa la cuenta, con lo aprobado y lo que falta con su fecha (13 dic 2026, pedido de Richard por Gerencia) — todos los países con plazo · servidor y Docs
+
+- **Qué pasaba.** El aviso «Ya puedes trabajar · Tienes 30 días para subir tus papeles. Mientras tanto ya puedes conectarte» salía al REGISTRARSE (`empezarPlazo`), antes de aprobar nada: 551 correos del 3 al 13 dic, 537 a personas que todavía no podían trabajar. Unos creían que empezaban en 30 días; otros, que podían trabajar sin subir nada. Los recordatorios de un paso que faltaba (`frasePlazo`) también decían «ya puedes conectarte».
+- **Qué se hizo.** `correoYaPuedesTrabajar.ts` (pieza pura, diseño de la marca con `envolverCorreo` de `correo.ts`): saludo, «¡Ya puedes trabajar!», lo aprobado en verde, lo que falta en amarillo con la fecha exacta («antes del 12 de enero»), botón «Subir mis documentos» y qué pasa si no llegan a tiempo. Sale una sola vez desde `avisarSiQuedoActivo` (`correoActivado`, después de su marca única), prioridad normal (el aviso del celular y el WhatsApp ya salieron al momento). `empezarPlazo` ya no avisa al registrarse; cuando el equipo da o renueva el plazo dice «Más tiempo para tus papeles». `frasePlazo` dice «cuando completes lo que te falta para empezar podrás conectarte». La guía de Docs del plazo dice lo mismo, en los dos idiomas.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/correoYaPuedesTrabajar.test.ts`. Vista en ROJO el 13 dic: con el código viejo fallan tres de las cuatro pruebas.
+- **Qué NO tocar.** No volver a avisar «ya puedes trabajar» al nacer el plazo: el plazo nace al registrarse, la cuenta se activa después.
+
 ## C-KYC-AUTO (11 dic 2026) · la verificación automática de conductores: aprueba solo lo claro, pide sola la foto mala, avisa vencimientos y recuerda a quien no envió nada (orden de Richard por Gerencia: «Sí, constrúyela») — todos los países; arranca encendida en Venezuela · servidor y panel
 
 > No confundir con «C-KYC-AUTO (29 oct 2026)», más abajo: aquel es el motor viejo de comprobaciones. Este amplía C-ROBOT-IDENTIDAD.
