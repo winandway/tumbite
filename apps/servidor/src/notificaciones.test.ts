@@ -188,6 +188,111 @@ describe('avisos al celular', () => {
     expect((await m.llamar('GET', '/datos/salud')).datos.piezas.avisosCelular).toBe('ok');
   });
 
+  it('C-AVISOS-POR-PROYECTO: con teléfonos de dos apps, cada proyecto sale en su envío y llega a todos', async () => {
+    // Expo real: un envío con tokens de proyectos distintos se rechaza ENTERO con 400 y el mapa.
+    const proyecto = (t: string) => (t.includes('driver') ? '@divoox/driver' : '@divoox/cliente');
+    const envios: string[][] = [];
+    usarTransporteAvisos(async (_url, init) => {
+      const lote = JSON.parse(String(init.body)) as Mensaje[];
+      envios.push(lote.map((x) => x.to));
+      const grupos = new Map<string, string[]>();
+      for (const x of lote)
+        grupos.set(proyecto(x.to), [...(grupos.get(proyecto(x.to)) ?? []), x.to]);
+      if (grupos.size > 1)
+        return new Response(
+          JSON.stringify({
+            errors: [
+              {
+                code: 'PUSH_TOO_MANY_EXPERIENCE_IDS',
+                message:
+                  'All push notification messages in the same request must be for the same project',
+                details: Object.fromEntries(grupos),
+              },
+            ],
+          }),
+          { status: 400 },
+        );
+      return new Response(JSON.stringify({ data: lote.map(() => ({ status: 'ok', id: 'x' })) }), {
+        status: 200,
+      });
+    });
+    const m = mundo();
+    const u = await m.cuenta('cliente');
+    for (const token of ['ExponentPushToken[cliente-1]', 'ExponentPushToken[driver-1]'])
+      await m.llamar('POST', '/datos/cuentas/dispositivo', { token }, u.token);
+    const { notificar, enviarALosTelefonos } = await import('./notificaciones');
+    const r = await notificar({} as never, m.DB, u.id, { titulo: 'a', cuerpo: 'b' });
+    expect(r.enviados).toBe(2);
+    expect(envios.slice(1).map((e) => e.length)).toEqual([1, 1]);
+    // Lo mismo en los lotes de los avisos masivos, y los boletos vuelven en su orden.
+    const lote = await enviarALosTelefonos({} as never, [
+      { to: 'ExponentPushToken[driver-2]', title: 't', body: 'b' },
+      { to: 'ExponentPushToken[cliente-2]', title: 't', body: 'b' },
+      { to: 'ExponentPushToken[driver-3]', title: 't', body: 'b' },
+    ]);
+    expect([lote.ok, lote.fallos]).toEqual([3, 0]);
+    expect(lote.tickets.map((t) => t.token)).toEqual([
+      'ExponentPushToken[driver-2]',
+      'ExponentPushToken[cliente-2]',
+      'ExponentPushToken[driver-3]',
+    ]);
+    expect((await m.llamar('GET', '/datos/salud')).datos.piezas.avisosCelular).toBe('ok');
+  });
+
+  it('C-AVISOS-CONTADOS: cada aviso que falla queda contado en la base con su código y sobrevive al reinicio', async () => {
+    const m = mundo();
+    const u = await m.cuenta('cliente');
+    const otra = await m.cuenta('cliente');
+    await m.llamar('POST', '/datos/cuentas/dispositivo', { token: TOKEN }, u.token);
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      { token: 'ExponentPushToken[otra-1]' },
+      otra.token,
+    );
+    const { notificar, enviarALosTelefonos } = await import('./notificaciones');
+    // Un fallo suelto (credenciales del proveedor) a una persona: contado, pero la pieza sigue en ok.
+    expoFalso((lote) => ({
+      data: lote.map(() => ({
+        status: 'error',
+        message: 'sin credenciales',
+        details: { error: 'InvalidCredentials' },
+      })),
+    }));
+    await notificar({} as never, m.DB, u.id, { titulo: 'a', cuerpo: 'b' });
+    usarTransporteAvisos(null); // «reinicio»: la memoria de la instancia se borra
+    let salud = (await m.llamar('GET', '/datos/salud')).datos;
+    expect(salud.piezas.avisosCelular).toBe('ok');
+    expect(salud.detalles.avisosCelular).toMatchObject({
+      fallos24h: 1,
+      personasSinAviso24h: 1,
+      codigos: { InvalidCredentials: 1 },
+    });
+    // El envío entero rechazado (400) a otra persona y un lote masivo: tres fallos más en la hora.
+    usarTransporteAvisos(
+      async () =>
+        new Response(JSON.stringify({ errors: [{ code: 'PUSH_TOO_MANY_NOTIFICATIONS' }] }), {
+          status: 400,
+        }),
+    );
+    await notificar({} as never, m.DB, otra.id, { titulo: 'a', cuerpo: 'b' });
+    await enviarALosTelefonos({ DB: m.DB } as never, [
+      { to: 'ExponentPushToken[x-1]', title: 't', body: 'b' },
+      { to: 'ExponentPushToken[x-2]', title: 't', body: 'b' },
+    ]);
+    usarTransporteAvisos(null);
+    salud = (await m.llamar('GET', '/datos/salud')).datos;
+    expect(salud.piezas.avisosCelular).toBe('error');
+    expect(salud.detalles.avisosCelular).toMatchObject({
+      fallos24h: 4,
+      personasSinAviso24h: 2,
+      fallosUltimaHora: 4,
+      codigos: { InvalidCredentials: 1, PUSH_TOO_MANY_NOTIFICATIONS: 3 },
+    });
+    // Ninguna llave de teléfono en la salud.
+    expect(JSON.stringify(salud.detalles.avisosCelular)).not.toContain('ExponentPushToken');
+  });
+
   it('todo aviso va por el canal «pedidos» y el pedido nuevo suena con la alarma del restaurante', async () => {
     const mandados = expoFalso();
     const m = mundo();
