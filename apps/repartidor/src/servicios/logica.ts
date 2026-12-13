@@ -1,4 +1,10 @@
-import { type Idioma, carroceriaHaceCarga, carroceriaRecibePasajeros } from '@tumbite/compartido';
+import {
+  type Idioma,
+  SERVICIO_MOTOCARGA,
+  carroceriaHaceCarga,
+  carroceriaRecibePasajeros,
+  motocargaPermite,
+} from '@tumbite/compartido';
 import { textosServicios } from './textos';
 
 /**
@@ -6,8 +12,11 @@ import { textosServicios } from './textos';
  * servicios del Driver a partir de lo que manda el servidor (`/datos/conductor/panel-servicios`).
  * Sin React para probarlo en node.
  */
-/** C-CARGA (8 dic 2026): «carga» es Carga y mudanzas (pick-up, van y camiones). */
-export type ServicioId = 'comida' | 'envios' | 'moto' | 'carro' | 'carga';
+/**
+ * C-CARGA (8 dic 2026): «carga» es Carga y mudanzas (pick-up, van y camiones). C-MOTOCARGA (13 dic
+ * 2026): «motocarga» es el servicio de la moto de tres ruedas con cajón de carga.
+ */
+export type ServicioId = 'comida' | 'envios' | 'moto' | 'carro' | 'carga' | 'motocarga';
 export type EstadoTarjetaServidor =
   | 'conectado'
   | 'en_pausa'
@@ -87,6 +96,9 @@ export function detalleServicio(s: ServicioPanel, idioma: Idioma): string {
       // C-CARGA: Carga se hace con pick-up, van o camión; con un auto se dice qué falta.
       if (s.servicioId === 'carga' && s.motivo === 'vehiculo_incompatible')
         return t.necesitaVehiculoCarga;
+      // C-MOTOCARGA: Motocarga se hace solo con una motocarga.
+      if (s.servicioId === SERVICIO_MOTOCARGA && s.motivo === 'vehiculo_incompatible')
+        return t.necesitaMotocarga;
       if (s.requisitosFaltantes.length) return t.faltan(s.requisitosFaltantes.length);
       return t.enRevision;
     default:
@@ -100,9 +112,9 @@ export function tituloLlevando(tipo: TipoLleva, idioma: Idioma, servicioId?: str
   return new Map(Object.entries(t.llevando)).get(queLleva(tipo, servicioId)) ?? t.llevando.comida!;
 }
 
-/** C-CARGA-PILOTO: un flete va por el circuito de envíos, pero se llama carga. */
+/** C-CARGA-PILOTO: un flete va por el circuito de envíos, pero se llama carga (también Motocarga). */
 const queLleva = (tipo: TipoLleva, servicioId?: string): string =>
-  servicioId === 'carga' ? 'carga' : tipo;
+  servicioId === 'carga' || servicioId === SERVICIO_MOTOCARGA ? 'carga' : tipo;
 
 /** Segunda línea del aviso fijo: en un viaje, «cuando termine el viaje». */
 export function textoLlevando(tipo: TipoLleva, idioma: Idioma): string {
@@ -160,7 +172,8 @@ const ORDEN: Record<EstadoTarjetaServidor, number> = {
 };
 // Tramo 1 (registro real, 23 nov 2026): los viajes con pasajero primero (el trabajo del Motodriver).
 // C-CARGA: Carga y mudanzas va justo después de Carro (es el trabajo del que tiene camión).
-const ORDEN_SERVICIO = ['moto', 'carro', 'carga', 'comida', 'envios'];
+// C-MOTOCARGA: Motocarga, justo después de Moto (es el trabajo del que tiene motocarga).
+const ORDEN_SERVICIO = ['moto', 'motocarga', 'carro', 'carga', 'comida', 'envios'];
 export function ordenarServicios(servicios: ServicioPanel[]): ServicioPanel[] {
   const rango = (s: ServicioPanel) => new Map(Object.entries(ORDEN)).get(s.estado) ?? 9;
   const lugar = (s: ServicioPanel) => {
@@ -182,7 +195,11 @@ export function serviciosDelVehiculo(
 ): ServicioPanel[] {
   const sirve = (id: string) => {
     if (id === 'comida' || id === 'envios') return true;
-    if (tipo === 'moto') return id === 'moto';
+    // C-MOTOCARGA: una motocarga hace Motocarga y nunca Moto con pasajero; una moto, al revés.
+    if (tipo === 'moto')
+      return (
+        (id === 'moto' || id === SERVICIO_MOTOCARGA) && motocargaPermite(id, { tipo, carroceria })
+      );
     if (tipo !== 'carro') return false;
     if (id === 'carro') return carroceriaRecibePasajeros(carroceria);
     if (id === 'carga') return carroceriaHaceCarga(carroceria);

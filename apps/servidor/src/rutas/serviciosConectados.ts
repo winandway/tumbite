@@ -326,7 +326,10 @@ serviciosConectados.get('/conductor/servicios/:id/requisitos', async (c) => {
   const results = todos.filter(
     (r) => !exentos.has(r.requisito) && !(dosSeguros && r.requisito === 'seguro_vehiculo'),
   );
-  if (!todos.length && !['comida', 'envios', 'moto', 'carro', 'carga'].includes(servicioId))
+  if (
+    !todos.length &&
+    !['comida', 'envios', 'moto', 'carro', 'carga', 'motocarga'].includes(servicioId)
+  )
     throw new ErrorDatos('Ese servicio no existe.', 'servicioId', 404);
   const [cumple, docsVeh, docsCond, kyc] = await Promise.all([
     db

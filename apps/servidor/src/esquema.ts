@@ -60,6 +60,7 @@ import {
 } from './semillaTabuladorVigia';
 import { sembrarTabuladorGuayana } from './semillaTabuladorGuayana';
 import { sembrarTabuladorSectores } from './tabuladorSectores';
+import { sembrarMotocarga } from './semillaMotocarga';
 import { TABULADOR_GUAYANA_8DIC } from './tabuladorSectoresGuayana';
 import { SECTORES_GUAYANA } from './tabuladorGuayana';
 import { QUIEN_PAGA_DDL, rehacerQuienPaga } from './esquemaQuienPaga';
@@ -808,6 +809,8 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['envios', 1],
   // C-CARGA (8 dic 2026): fletes y mudanzas sobre el motor de envíos.
   ['carga', 1],
+  // C-MOTOCARGA (13 dic 2026): moto de tres ruedas con cajón, sobre el motor de envíos.
+  ['motocarga', 1],
   // Tiendas (C-TIENDAS-VITRINA, 28 oct 2026): solo en pruebas hasta que Richard abra cada país.
   ['mercado', 1],
   ['farmacia', 1],
@@ -1103,6 +1106,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarTabuladorGuayana),
         SECTORES_GUAYANA,
         String(sembrarTabuladorSectores),
+        String(sembrarMotocarga),
         TABULADOR_GUAYANA_8DIC,
         OTROS_NOMBRES_VIGIA,
         SQL_ARRANQUE,
@@ -1308,6 +1312,11 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-TABULADOR-SECTORES: una sola vez, el tabulador del 8 dic de Guayana (exacto) y su viaje desde Upata.
   await sembrarTabuladorSectores(db).catch((e: unknown) =>
     console.error('esquema: la semilla del tabulador por sectores de Guayana falló', e),
+  );
+  // C-MOTOCARGA: una sola vez, Motocarga abierta y con su precio (punto medio entre Moto y Carro) en
+  // cada ciudad de Venezuela con Moto. Después de los tabuladores: sus precios fijos ya están.
+  await sembrarMotocarga(db).catch((e: unknown) =>
+    console.error('esquema: la semilla de Motocarga falló', e),
   );
   // C-LUGARES-PROPIOS: una sola vez, los puntos corregidos y los lugares propios de El Vigía.
   await sembrarLugaresVigia(db).catch((e: unknown) =>

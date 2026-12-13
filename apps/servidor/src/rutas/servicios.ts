@@ -65,6 +65,8 @@ import {
   carroceriaRecibePasajeros,
   carroceriaHaceCarga,
   MOTORRATON,
+  MOTOCARGA,
+  motocargaPermite,
   plazasMinimasPasajeros,
   plazasPorDefecto,
   CATEGORIAS_CARRO,
@@ -201,7 +203,7 @@ export type Servicio = {
  * zona»), aunque estén encendidos: antes el cliente veía Envíos y al pedir le salía «todavía no
  * tiene precio en tu ciudad», con el botón de solicitar activo.
  */
-export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios', 'carga']);
+export const SERVICIOS_CON_TARIFA = new Set(['moto', 'carro', 'envios', 'carga', 'motocarga']);
 
 export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[]> {
   const { results } = await db
@@ -709,7 +711,9 @@ export async function estadoDelConductor(
               !carroceriaRecibePasajeros(vehiculo?.carroceria)
             ) &&
             // C-CARGA: Carga solo con pick-up, van o camión (un auto no hace fletes).
-            !(s.id === 'carga' && t === 'carro' && !carroceriaHaceCarga(vehiculo?.carroceria)),
+            !(s.id === 'carga' && t === 'carro' && !carroceriaHaceCarga(vehiculo?.carroceria)) &&
+            // C-MOTOCARGA: Motocarga solo con una motocarga; una motocarga no lleva pasajeros de Moto.
+            !(t === 'moto' && !motocargaPermite(s.id, vehiculo)),
         ),
       requisitosFaltantes: faltanConEdad
         .filter((f) => f.servicio_id === s.id)
@@ -844,7 +848,8 @@ const datosVehiculo = z.object({
   conCajon: z.boolean().optional(),
   // C-CAMIONETA: la carrocería del carro (las apps de antes no la mandan: queda «auto»).
   // C-MOTORRATON: en una moto, «motorraton» marca la moto pequeña tipo scooter.
-  carroceria: z.enum([...CARROCERIAS, MOTORRATON]).optional(),
+  // C-MOTOCARGA: en una moto, «motocarga» marca la moto de tres ruedas con cajón de carga.
+  carroceria: z.enum([...CARROCERIAS, MOTORRATON, MOTOCARGA]).optional(),
 });
 
 /**
@@ -853,14 +858,20 @@ const datosVehiculo = z.object({
  */
 export function carroceriaYPlazas(d: {
   tipo: string;
-  carroceria?: Carroceria | typeof MOTORRATON | undefined;
+  carroceria?: Carroceria | typeof MOTORRATON | typeof MOTOCARGA | undefined;
   plazas?: number | null | undefined;
-}): { carroceria: Carroceria | typeof MOTORRATON; plazas: number | null } {
+}): { carroceria: Carroceria | typeof MOTORRATON | typeof MOTOCARGA; plazas: number | null } {
   // C-MOTORRATON: la moto pequeña tipo scooter es una moto con su marca; un carro nunca lo es.
   if (d.carroceria === MOTORRATON) {
     if (d.tipo !== 'moto')
       throw new ErrorDatos('Solo una moto puede registrarse como motorratón.', undefined, 422);
     return { carroceria: MOTORRATON, plazas: d.plazas ?? null };
+  }
+  // C-MOTOCARGA: la moto de tres ruedas con cajón es una moto con su marca; un carro nunca lo es.
+  if (d.carroceria === MOTOCARGA) {
+    if (d.tipo !== 'moto')
+      throw new ErrorDatos('Solo una moto puede registrarse como motocarga.', undefined, 422);
+    return { carroceria: MOTOCARGA, plazas: null };
   }
   const carroceria: Carroceria = d.tipo === 'carro' ? (d.carroceria ?? 'auto') : 'auto';
   const plazas =
@@ -925,7 +936,14 @@ async function miVehiculo(db: Db, conductorId: string, id: string) {
   const v = await db
     .prepare('SELECT * FROM vehiculos WHERE id = ? AND conductor_id = ?')
     .bind(id, conductorId)
-    .first<{ id: string; tipo: string; estado: string; placa: string; placa_estado: string }>();
+    .first<{
+      id: string;
+      tipo: string;
+      estado: string;
+      placa: string;
+      placa_estado: string;
+      carroceria: string | null;
+    }>();
   if (!v) throw new ErrorDatos('No encontramos ese vehículo.', undefined, 404);
   return v;
 }
@@ -1232,11 +1250,19 @@ export const MAX_DOC_BYTES = 5 * 1024 * 1024;
 export const FRENADAS_ANTES_DE_PASAR = 2;
 
 /** Lo que se le dice al conductor cuando la foto no muestra su vehículo. Pura (lleva su prueba). */
-export function avisoFotoNoEs(tipoDoc: string, tipoVehiculo: string, que: QueMuestra): string {
+export function avisoFotoNoEs(
+  tipoDoc: string,
+  tipoVehiculo: string,
+  que: QueMuestra,
+  carroceria?: string | null,
+): string {
   if (que === 'pantalla')
     return 'Esa foto parece una captura o la foto de una pantalla. Tómale la foto a tu vehículo de verdad, con la cámara.';
   if (tipoDoc === 'foto_interior')
     return 'Esa foto no parece el interior de tu vehículo. Abre la puerta y toma los asientos y el tablero.';
+  // C-MOTOCARGA: a la motocarga se la nombra por su nombre.
+  if (tipoVehiculo === 'moto' && carroceria === 'motocarga')
+    return 'Esa foto no parece una motocarga. Tómale la foto a tu motocarga entera, con la cámara.';
   return tipoVehiculo === 'carro'
     ? 'Esa foto no parece un carro. Tómale la foto a tu carro entero, con la cámara.'
     : 'Esa foto no parece una moto. Tómale la foto a tu moto entera, con la cámara.';
@@ -1251,12 +1277,12 @@ async function mirarSiEsVehiculo(
   env: Env,
   db: Db,
   conductorId: string,
-  v: { id: string; tipo: string },
+  v: { id: string; tipo: string; carroceria?: string | null },
   tipoDoc: string,
   bytes: Uint8Array,
   tipo: [string, string],
 ): Promise<MiradaVehiculo | null> {
-  const esperado = esperadoDeFoto(tipoDoc, v.tipo);
+  const esperado = esperadoDeFoto(tipoDoc, v.tipo, v.carroceria);
   if (!esperado || tipo[1] === 'pdf') return null;
   const mirada = await mirarFotoVehiculo(env, db, conductorId, { bytes, mime: tipo[0] }).catch(
     () => null,
@@ -1273,7 +1299,7 @@ async function mirarSiEsVehiculo(
     .first<{ veces: number }>();
   if (Number(f?.veces ?? 0) <= FRENADAS_ANTES_DE_PASAR)
     throw new ErrorDatos(
-      avisoFotoNoEs(tipoDoc, v.tipo, mirada.que),
+      avisoFotoNoEs(tipoDoc, v.tipo, mirada.que, v.carroceria),
       'archivo',
       422,
       'foto_no_es_vehiculo',
@@ -1624,7 +1650,7 @@ export async function activarVehiculoAprobadoSolo(
  * en uso ya permite sin un segundo registro: hoy Envíos (con Moto o Carro, según su vehículo). Un
  * conductor de Tucaní con la moto aprobada no recibió un envío porque solo tenía encendido «moto».
  */
-export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios', 'carga'] as const;
+export const SERVICIOS_SIN_SEGUNDO_REGISTRO = ['envios', 'carga', 'motocarga'] as const;
 
 /**
  * Deja encendidos (preferencia activa) los `candidatos` que el conductor puede activar YA con la
@@ -3153,7 +3179,14 @@ export async function saludTarifas(
  * Los servicios «al momento» (Richard, 16 nov 2026): se conectan varios a la vez mientras espera;
  * al aceptar uno, los demás quedan en pausa solos. Divoox Flex va aparte: es exclusivo.
  */
-export const SERVICIOS_AL_MOMENTO = ['comida', 'envios', 'moto', 'carro', 'carga'] as const;
+export const SERVICIOS_AL_MOMENTO = [
+  'comida',
+  'envios',
+  'moto',
+  'carro',
+  'carga',
+  'motocarga',
+] as const;
 const AL_MOMENTO = new Set<string>(SERVICIOS_AL_MOMENTO);
 export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, ?)
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;

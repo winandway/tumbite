@@ -36,6 +36,7 @@ const T = {
     servicio: 'Servicio',
     carro: 'Carro',
     envios: 'Envíos',
+    motocarga: 'Motocarga',
     zonaEntera: 'Desde cualquier punto de la ciudad',
     desde: 'Desde',
     hasta: 'Hasta',
@@ -86,6 +87,7 @@ const T = {
     servicio: 'Service',
     carro: 'Car',
     envios: 'Delivery',
+    motocarga: 'Cargo trike',
     zonaEntera: 'From anywhere in the city',
     desde: 'From',
     hasta: 'To',
@@ -132,7 +134,7 @@ type Lugar = { lat: number; lng: number; radioKm: number; nombre: string };
 export type RutaPrecio = {
   id: string;
   zona: string;
-  servicio: 'moto' | 'carro' | 'envios';
+  servicio: 'moto' | 'carro' | 'envios' | 'motocarga';
   moneda: string;
   desde: Lugar | null;
   hasta: Lugar;
@@ -344,7 +346,9 @@ export function PreciosZona({
       },
       precio: textoAMonto(v.precio, m),
       precioIdaVuelta:
-        v.servicio !== 'envios' && v.idaVuelta.trim() ? textoAMonto(v.idaVuelta, m) : null,
+        v.servicio !== 'envios' && v.servicio !== 'motocarga' && v.idaVuelta.trim()
+          ? textoAMonto(v.idaVuelta, m)
+          : null,
       grupo: v.grupo.trim() || null,
     };
     try {
@@ -360,7 +364,8 @@ export function PreciosZona({
     }
   }
 
-  const servicio = (s: string) => (s === 'carro' ? t.carro : s === 'envios' ? t.envios : 'Moto');
+  const servicio = (s: string) =>
+    s === 'carro' ? t.carro : s === 'envios' ? t.envios : s === 'motocarga' ? t.motocarga : 'Moto';
   const pais = v.zona.trim().slice(0, 2).toUpperCase() || null;
 
   return (
@@ -444,6 +449,8 @@ export function PreciosZona({
             <option value="moto">Moto</option>
             <option value="carro">{t.carro}</option>
             <option value="envios">{t.envios}</option>
+            {/* C-MOTOCARGA (13 dic 2026): sus precios fijos, entre los de Moto y Carro. */}
+            <option value="motocarga">{t.motocarga}</option>
           </select>
         </label>
         <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -556,7 +563,7 @@ export function PreciosZona({
             onChange={(e) => b.cambiar('grupo', e.target.value)}
           />
         </label>
-        {v.servicio === 'envios' ? null : (
+        {v.servicio === 'envios' || v.servicio === 'motocarga' ? null : (
           <label className="campo">
             <span>{t.idaVuelta}</span>
             <input

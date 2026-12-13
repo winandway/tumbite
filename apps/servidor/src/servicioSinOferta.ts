@@ -64,7 +64,7 @@ export async function avisarComidaAbierta(env: Env, db: D1Database, zonaId: stri
  * que el cliente solo puede pedir si en la zona hay quien los tome: Envíos estaba abierto y con tarifa
  * en Tucaní, nadie lo tomaba y la app de clientes lo ofrecía igual (el pedido quedaba «buscando»).
  */
-export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga']);
+export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga', 'motocarga']);
 
 /**
  * ¿Hay en la zona al menos un conductor que el reparto tomaría para ese servicio con solo abrir
@@ -76,7 +76,13 @@ export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga']);
  */
 export async function hayQuienLoTome(db: D1Database, zonaId: string, servicioId: string) {
   const aptos = sqlAptos(undefined, 'dz');
-  const deCarga = servicioId === 'carga' ? CARROCERIAS.filter(carroceriaHaceCarga) : [];
+  // C-MOTOCARGA: en Motocarga hace falta una motocarga (la vista solo mira el tipo «moto»).
+  const deCarga =
+    servicioId === 'carga'
+      ? CARROCERIAS.filter(carroceriaHaceCarga)
+      : servicioId === 'motocarga'
+        ? ['motocarga']
+        : [];
   return Boolean(
     await db
       .prepare(

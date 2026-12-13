@@ -104,13 +104,14 @@ describe('catálogo de servicios (GET /datos/servicios)', () => {
       'mercado',
       'envios',
       'carga',
+      'motocarga',
       'farmacia',
       'licores',
       'agua',
       'mas',
     ])
       expect(por.get(id)?.accion).toBe('muy_pronto');
-    expect(r.datos.servicios).toHaveLength(10);
+    expect(r.datos.servicios).toHaveLength(11);
   });
 
   it('fuera de una zona activa nada se abre', async () => {

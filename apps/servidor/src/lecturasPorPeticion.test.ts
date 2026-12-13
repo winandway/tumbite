@@ -448,7 +448,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // `config`, que la ruta recorre (una fila).
       // +2 (12 dic 2026, C-SEGURO-UNICO): la marca de la reparación que une los dos seguros y su
       // resultado en `config`, que la ruta recorre (una fila cada una).
-      ['f1', 573 + 2 * objetosEsquema],
+      // +15 (13 dic 2026, C-MOTOCARGA): un servicio más en el catálogo (Motocarga) suma su fila en cada
+      // zona y en el resumen de servicios que la ruta lee (igual que Carga y Agua).
+      ['f1', 588 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -468,7 +470,8 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +14 (9 dic 2026, C-AGUA-RECARGA): un servicio más (Agua en botellón), lo mismo que Carga.
       // +6 (11 dic 2026, C-NUNCA-MIAMI-POR-DEFECTO): los dos disparadores nuevos (ficha del conductor y
       // su cuenta) cuentan en la estimación por cada fila escrita en esas tablas.
-      ['migraciones-prueba', 3_125],
+      // +14 (13 dic 2026, C-MOTOCARGA): un servicio más (Motocarga), lo mismo que Carga.
+      ['migraciones-prueba', 3_139],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

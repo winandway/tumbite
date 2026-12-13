@@ -1,5 +1,11 @@
 import { Pressable, View } from 'react-native';
-import { CODIGO_CARRERA_ACTIVA, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  CODIGO_CARRERA_ACTIVA,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  esServicioDeEnvio,
+} from '@tumbite/compartido';
 import { Boton, Modal, Text } from '@tumbite/movil';
 
 /**
@@ -55,7 +61,7 @@ export function AvisoCarreraActiva({
   alCerrar: () => void;
 }) {
   const t = enIdioma(TEXTOS_CARRERA_ACTIVA, idioma);
-  const envio = carrera?.servicio === 'envios' || carrera?.servicio === 'carga';
+  const envio = esServicioDeEnvio(carrera?.servicio);
   return (
     <Modal visible={carrera != null} transparent animationType="slide" onRequestClose={alCerrar}>
       <Pressable

@@ -244,6 +244,28 @@ describe('C-CARGA: para qué sirve cada vehículo en «Mi perfil»', () => {
   });
 });
 
+describe('C-MOTOCARGA: Motocarga va justo después de Moto y solo con una motocarga', () => {
+  const todos = [
+    s('envios', 'conectado'),
+    s('motocarga', 'conectado'),
+    s('carro', 'conectado'),
+    s('moto', 'conectado'),
+  ];
+  it('en la lista, Motocarga sigue a Moto', () => {
+    expect(ordenarServicios(todos).map((x) => x.servicioId)).toEqual([
+      'moto',
+      'motocarga',
+      'carro',
+      'envios',
+    ]);
+  });
+  it('una motocarga no hace Moto con pasajero; una moto no hace Motocarga', () => {
+    const ids = (c?: string) => serviciosDelVehiculo(todos, 'moto', c).map((x) => x.servicioId);
+    expect(ids('motocarga')).toEqual(['motocarga', 'envios']);
+    expect(ids()).toEqual(['moto', 'envios']);
+  });
+});
+
 describe('C-CARGA: sin vehículo de carga se dice qué falta (nunca «en revisión» a secas)', () => {
   it('la tarjeta dice que hace falta una pick-up, van o camión', () => {
     const sin = s('carga', 'en_revision', { motivo: 'vehiculo_incompatible' });

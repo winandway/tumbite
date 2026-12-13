@@ -18,6 +18,8 @@ import flotaMoto from '../../assets/driver/flota-moto.webp';
 import flotaCarro from '../../assets/driver/flota-carro.webp';
 // C-MOTORRATON: la moto pequeña tipo scooter (scripts/marca/generar-motorraton.mjs).
 import flotaMotorraton from '../../assets/driver/flota-motorraton.webp';
+// C-MOTOCARGA: la moto de tres ruedas con cajón de carga (scripts/marca/generar-motocarga.mjs).
+import flotaMotocarga from '../../assets/driver/flota-motocarga.webp';
 
 export const IMG = {
   logo,
@@ -36,4 +38,5 @@ export const IMG = {
   flotaMoto,
   flotaCarro,
   flotaMotorraton,
+  flotaMotocarga,
 } as const;

@@ -14,6 +14,7 @@ import {
   perfilPasajeros,
   requisitosQueCumple,
   carroceriaHaceCarga,
+  motocargaPermite,
   carroceriaRecibePasajeros,
   paisUnicoDelCelular,
 } from '@tumbite/compartido';
@@ -136,6 +137,8 @@ conductorPapeles.get('/conductor/papeles', async (c) => {
       placaNacional: perfil.placaNacional,
       // C-MOTORRATON: si su país ofrece «Motorratón» al registrar el vehículo.
       motorraton: perfil.motorraton === true,
+      // C-MOTOCARGA: si su país ofrece «Motocarga» al registrar el vehículo.
+      motocarga: perfil.motocarga === true,
       documentos: perfil.documentosConductor,
       // C-CARRO-PAPELES-PAIS: lo que pide su país para cada servicio de pasajeros.
       documentosPorServicio: { moto: perfil.documentosConductor, carro: perfil.documentosCarro },
@@ -775,7 +778,9 @@ conductorPapeles.get('/admin/conductores/:id/pasajeros', async (c) => {
           .filter(
             (r) =>
               (r.s !== 'carro' || carroceriaRecibePasajeros(r.c)) &&
-              (r.s !== 'carga' || carroceriaHaceCarga(r.c)),
+              (r.s !== 'carga' || carroceriaHaceCarga(r.c)) &&
+              // C-MOTOCARGA: Motocarga solo con motocarga; una motocarga no es Moto de pasajeros.
+              motocargaPermite(r.s, { tipo: 'moto', carroceria: r.c }),
           )
           .map((r) => r.s),
       );
@@ -785,7 +790,9 @@ conductorPapeles.get('/admin/conductores/:id/pasajeros', async (c) => {
             s.servicioId === 'moto' ||
             s.servicioId === 'carro' ||
             // Carga solo sale en la ficha de quien tiene pick-up, van o camión.
-            (s.servicioId === 'carga' && con.has('carga')),
+            (s.servicioId === 'carga' && con.has('carga')) ||
+            // C-MOTOCARGA: Motocarga solo en la ficha de quien tiene una motocarga.
+            (s.servicioId === 'motocarga' && con.has('motocarga')),
         )
         .map((s) => ({
           ...s,

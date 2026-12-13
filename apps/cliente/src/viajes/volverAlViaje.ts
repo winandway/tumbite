@@ -12,7 +12,11 @@ export function rutaAlAbrir(
   const v = viajes.find((x) => x && EN_CURSO.has(x.estado));
   if (!v) return null;
   const servicio =
-    v.servicio === 'carro' || v.servicio === 'envios' || v.servicio === 'carga'
+    // C-MOTOCARGA: la motocarga vuelve a su propia pantalla.
+    v.servicio === 'carro' ||
+    v.servicio === 'envios' ||
+    v.servicio === 'carga' ||
+    v.servicio === 'motocarga'
       ? v.servicio
       : 'moto';
   return { pathname: '/ride', params: { servicio } };

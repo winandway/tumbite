@@ -1,4 +1,8 @@
-import { carroceriaHaceCarga, carroceriaRecibePasajeros } from '@tumbite/compartido';
+import {
+  carroceriaHaceCarga,
+  carroceriaRecibePasajeros,
+  motocargaPermite,
+} from '@tumbite/compartido';
 
 /**
  * C-CAMBIAR-VEHICULO (robot de Android, 18 nov 2026; todos los países): con la moto como vehículo
@@ -40,6 +44,8 @@ export function vehiculoQueSirve(e: {
     if (e.servicioId === 'carro' && !carroceriaRecibePasajeros(v.carroceria)) continue;
     // C-CARGA: Carga solo con pick-up, van o camión.
     if (e.servicioId === 'carga' && !carroceriaHaceCarga(v.carroceria)) continue;
+    // C-MOTOCARGA: Motocarga solo con una motocarga; una motocarga no lleva pasajeros de Moto.
+    if (!motocargaPermite(e.servicioId, v)) continue;
     const minimo = e.anioMinimo?.get(v.tipo);
     if (minimo && (v.anio ?? 0) < minimo) continue;
     const pide = e.requisitos.filter(

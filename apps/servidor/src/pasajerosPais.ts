@@ -24,6 +24,10 @@ export const PAISES_PASAJEROS_ABRIBLES: ReadonlyMap<string, ReadonlySet<string>>
   // C-CARGA (8 dic 2026, orden de Richard para la campaña): Carga (fletes y mudanzas) por la MISMA
   // compuerta. Nace cerrada; Estados Unidos sigue cerrado.
   ['carga', new Set(['VE', 'PE'])],
+  // C-MOTOCARGA (13 dic 2026, orden de Richard: «lo mismo va a estar en toda Venezuela»): Motocarga por
+  // la MISMA compuerta. Solo Venezuela (su perfil la ofrece); la semilla de Motocarga la agrega a la
+  // apertura de Venezuela al publicar (semillaMotocarga.ts).
+  ['motocarga', new Set(['VE'])],
 ]);
 
 /**
@@ -36,7 +40,7 @@ export const SOLICITUD_MARCA_EEUU = '50218051';
 export const clavePasajerosPais = (pais: string) => `pasajeros_pais:${pais.toUpperCase()}`;
 
 export const esquemaAperturaPais = z.object({
-  servicios: z.array(z.string().min(2).max(32)).max(5),
+  servicios: z.array(z.string().min(2).max(32)).max(8),
   solicitudMarca: z.string().trim().min(4).max(60),
   abiertoPor: z.string().max(64),
   abiertoEn: z.string().max(30),

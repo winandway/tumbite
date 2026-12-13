@@ -193,7 +193,7 @@ export const TARIFA_CARGA_VENEZUELA = {
 
 /**
  * C-CARGA: ¿este servicio va por el circuito de envíos (la carga, quién la recibe, foto al recoger y
- * PIN de entrega)? Envíos y Carga.
+ * PIN de entrega)? Envíos, Carga y, desde el 13 dic 2026, Motocarga (C-MOTOCARGA).
  */
 export const esServicioDeEnvio = (servicio: string | null | undefined): boolean =>
-  servicio === 'envios' || servicio === 'carga';
+  servicio === 'envios' || servicio === 'carga' || servicio === 'motocarga';

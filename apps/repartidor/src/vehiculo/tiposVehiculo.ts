@@ -10,7 +10,9 @@ import {
   carroceriaHaceCarga,
   carroceriaRecibePasajeros,
   esCarroceria,
+  esMotocarga,
   esMotorraton,
+  MOTOCARGA,
   plazasPorDefecto,
 } from '@tumbite/compartido';
 
@@ -44,25 +46,36 @@ export function tiposDisponibles(): TipoVehiculo[] {
  * pantalla. «Motorratón» (moto pequeña tipo scooter) es una tarjeta propia, pero se guarda como una
  * moto con la marca `carroceria = 'motorraton'`: recibe viajes de Moto y envíos chicos.
  */
-export type OpcionVehiculo = TipoVehiculo | 'motorraton';
+/**
+ * C-MOTOCARGA (13 dic 2026, orden de Richard por Gerencia; Venezuela): «Motocarga» (moto de tres
+ * ruedas con cajón de carga) también es una tarjeta propia; se guarda como moto con la marca
+ * `carroceria = 'motocarga'` y hace el servicio Motocarga (nunca viajes de pasajeros de Moto).
+ */
+export type OpcionVehiculo = TipoVehiculo | 'motorraton' | 'motocarga';
 
 /**
  * Las tarjetas de la primera pantalla: los cinco tipos SIEMPRE (C-AGREGA-TU-VEHICULO) y, si su país
- * lo ofrece (`perfil.motorraton`), «Motorratón» justo después de «Moto».
+ * lo ofrece (`perfil.motorraton`, `perfil.motocarga`), «Motorratón» y «Motocarga» justo después de
+ * «Moto», en ese orden.
  */
-export function opcionesDeVehiculo(conMotorraton: boolean): OpcionVehiculo[] {
+export function opcionesDeVehiculo(conMotorraton: boolean, conMotocarga = false): OpcionVehiculo[] {
   const tipos: OpcionVehiculo[] = tiposDisponibles();
-  if (!conMotorraton) return tipos;
+  const extra: OpcionVehiculo[] = [
+    ...(conMotorraton ? (['motorraton'] as const) : []),
+    ...(conMotocarga ? (['motocarga'] as const) : []),
+  ];
+  if (!extra.length) return tipos;
   const i = tipos.indexOf('moto');
-  return [...tipos.slice(0, i + 1), 'motorraton', ...tipos.slice(i + 1)];
+  return [...tipos.slice(0, i + 1), ...extra, ...tipos.slice(i + 1)];
 }
 
-/** El tipo que se guarda para una opción (el motorratón es una moto). */
-export const tipoDeOpcion = (opcion: string): string => (opcion === 'motorraton' ? 'moto' : opcion);
+/** El tipo que se guarda para una opción (el motorratón y la motocarga son motos). */
+export const tipoDeOpcion = (opcion: string): string =>
+  opcion === 'motorraton' || opcion === 'motocarga' ? 'moto' : opcion;
 
 /** La opción que corresponde a un vehículo ya guardado. */
 export const opcionDeVehiculo = (v: { tipo: string; carroceria?: string | null }): string =>
-  esMotorraton(v) ? 'motorraton' : v.tipo;
+  esMotorraton(v) ? 'motorraton' : esMotocarga(v) ? 'motocarga' : v.tipo;
 
 /** Con qué servicios trabaja cada vehículo. */
 const SIRVE_PARA: Readonly<Record<TipoVehiculo, readonly string[]>> = {
@@ -81,9 +94,18 @@ const SIRVE_PARA: Readonly<Record<TipoVehiculo, readonly string[]>> = {
 export function serviciosParaActivar(
   tipo: string,
   servicios: readonly string[] | undefined,
-  /** C-CAMIONETA: un carro de carga se registra, pero no ofrece viajes de pasajeros. */
+  /**
+   * C-CAMIONETA: un carro de carga se registra, pero no ofrece viajes de pasajeros. C-MOTOCARGA: en
+   * una moto, «motocarga» ofrece Motocarga y no Moto.
+   */
   carroceria?: string,
 ): string[] {
+  // C-MOTOCARGA (13 dic 2026): la motocarga trabaja en Motocarga (además de Comida y Envíos), nunca
+  // en viajes de pasajeros de Moto. Se ofrece Motocarga si todavía no la tiene.
+  if (tipo === 'moto' && carroceria === MOTOCARGA) {
+    if (!servicios?.length) return [];
+    return servicios.includes('motocarga') ? [] : ['motocarga'];
+  }
   // C-CARGA (8 dic 2026): pick-up, van y camiones hacen «Carga y mudanzas»; la van y la pick-up
   // doble cabina además llevan pasajeros. Se ofrece lo principal que le falte (Carro y Carga).
   if (tipo === 'carro' && carroceriaHaceCarga(carroceria)) {

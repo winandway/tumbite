@@ -7,6 +7,7 @@ import {
   ESPERA_MAXIMA_CRITICA_MS,
   esVehiculoCarga,
   llaveBorrador,
+  nombreMotocarga,
 } from '@tumbite/compartido';
 import { TEXTOS_MOVIL, almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
 import { rellenoDeEsteViaje } from '../viajes/mismaRuta';
@@ -50,7 +51,7 @@ function PantallaMoto() {
     ? pedido === 'carro'
       ? 'carro'
       : 'moto'
-    : pedido === 'carro' || pedido === 'envios' || pedido === 'carga'
+    : pedido === 'carro' || pedido === 'envios' || pedido === 'carga' || pedido === 'motocarga'
       ? pedido
       : 'moto';
   const vehiculoInicial =
@@ -95,7 +96,7 @@ function PantallaMoto() {
         paquete?: PaqueteCliente | null;
       }>(
         'GET',
-        servicio === 'envios' || servicio === 'carga'
+        servicio === 'envios' || servicio === 'carga' || servicio === 'motocarga'
           ? `/datos/viajes/actual?servicio=${servicio}`
           : '/datos/viajes/actual',
       );
@@ -150,7 +151,9 @@ function PantallaMoto() {
                 ? idioma === 'en'
                   ? 'Cargo and moving'
                   : 'Carga y mudanzas'
-                : t.titulo
+                : servicio === 'motocarga'
+                  ? nombreMotocarga(idioma)
+                  : t.titulo
         }
         alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         etiquetaVolver={tc.volver}
@@ -214,7 +217,7 @@ function PantallaMoto() {
           deudaPendiente={deuda}
           alPedir={(id) => setViajeId(id)}
           extras={
-            servicio !== 'envios' && servicio !== 'carga' ? (
+            servicio !== 'envios' && servicio !== 'carga' && servicio !== 'motocarga' ? (
               <>
                 <ContactosConfianza />
                 {/* C-VIAJES-HISTORIAL y C-MISMA-RUTA: los viajes anteriores con «Pedir la misma ruta». */}

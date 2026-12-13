@@ -362,12 +362,13 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     vId
       ? db
           .prepare(
-            'SELECT id, tipo, estado, placa, placa_estado, marca, modelo FROM vehiculos WHERE id = ?',
+            'SELECT id, tipo, estado, placa, placa_estado, marca, modelo, carroceria FROM vehiculos WHERE id = ?',
           )
           .bind(vId)
           .first<{
             id: string;
             tipo: string;
+            carroceria: string | null;
             estado: string;
             placa: string | null;
             placa_estado: string | null;
@@ -647,7 +648,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
             ]
           : [],
       // C-FOTO-ES-VEHICULO: lo que la IA vio en el frente, el lado y el interior.
-      ia: lecturaDeVehiculo(clave, veh?.tipo ?? '', d),
+      ia: lecturaDeVehiculo(clave, veh?.tipo ?? '', d, veh?.carroceria),
       // C-PLACA-CRUZADA: lo leído en la foto de la placa y en el registro, ya cruzado.
       placa: (d && cruces.get(d.id)) || null,
       motivo: d?.estado === 'rechazado' ? d.motivo : '',
@@ -798,8 +799,10 @@ export function lecturaDeVehiculo(
   clave: string,
   tipoVehiculo: string,
   d: { iaQue?: string | null; iaConfianza?: number | null } | undefined,
+  /** C-MOTOCARGA: con la carrocería, una motocarga vista como moto o como carro sale en verde. */
+  carroceria?: string | null,
 ): LecturaDoc | null {
-  const esperado = esperadoDeFoto(clave, tipoVehiculo);
+  const esperado = esperadoDeFoto(clave, tipoVehiculo, carroceria);
   const que = (QUE_MUESTRA as readonly string[]).includes(d?.iaQue ?? '')
     ? (d?.iaQue as QueMuestra)
     : null;

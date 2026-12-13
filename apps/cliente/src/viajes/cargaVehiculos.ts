@@ -13,6 +13,14 @@ export const VEHICULOS_CARGA = [
 ] as const;
 export type VehiculoCarga = (typeof VEHICULOS_CARGA)[number];
 
+/**
+ * C-MOTOCARGA (13 dic 2026, orden de Richard): la fila «Carga y mudanzas» empieza por la Motocarga,
+ * la más económica. La Motocarga es su propio servicio (no un vehículo de Carga): abre /ride con
+ * `servicio=motocarga` y su propio precio.
+ */
+export const FILA_CARGA = ['carga_motocarga', ...VEHICULOS_CARGA] as const;
+export type TarjetaFilaCarga = (typeof FILA_CARGA)[number];
+
 /** C-CARGA: el vehículo de Carga del servidor que corresponde a cada dibujo de la fila. */
 export const VEHICULO_DEL_SERVIDOR = new Map<VehiculoCarga, string>([
   ['carga_pickup', 'pickup'],
@@ -22,11 +30,12 @@ export const VEHICULO_DEL_SERVIDOR = new Map<VehiculoCarga, string>([
   ['carga_mudanza', 'camion_mudanza'],
 ]);
 
-type Textos = { titulo: string; vehiculos: Record<VehiculoCarga, [string, string]> };
+type Textos = { titulo: string; vehiculos: Record<TarjetaFilaCarga, [string, string]> };
 
 const ES: Textos = {
   titulo: 'Carga y mudanzas',
   vehiculos: {
+    carga_motocarga: ['Motocarga', 'Para lo que no cabe en una moto'],
     carga_pickup: ['Pick-up', 'Carga abierta liviana'],
     carga_van: ['Van', 'Carga cerrada mediana'],
     carga_350: ['Camión 350', 'Estacas, carga pesada'],
@@ -37,6 +46,7 @@ const ES: Textos = {
 const EN: Textos = {
   titulo: 'Cargo and moving',
   vehiculos: {
+    carga_motocarga: ['Cargo trike', 'For what won’t fit on a motorbike'],
     carga_pickup: ['Pickup', 'Light open cargo'],
     carga_van: ['Cargo van', 'Medium covered cargo'],
     carga_350: ['Stake truck', 'Heavy cargo'],

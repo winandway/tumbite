@@ -99,7 +99,7 @@ type Api = {
 export type ViajeConductor = {
   id: string;
   estado: 'asignado' | 'conductor_llego' | 'en_curso' | string;
-  /** «moto», «carro», «envios» o «carga»: el casco solo se confirma en Moto. */
+  /** «moto», «carro», «envios», «carga» o «motocarga»: el casco solo se confirma en Moto. */
   servicio_id?: string;
   /** C-CARGA: el vehículo que pidió el cliente (pickup, van, camion_350…) y cuántos ayudantes. */
   categoria?: string | null;
