@@ -5,6 +5,7 @@ import { mundo } from './pruebas/ayuda';
 import {
   MINUTOS_AVISO_SIN_SENAL,
   MINUTOS_CONECTADO_SIN_UBICACION,
+  MINUTOS_ENTRE_AVISOS_SENAL,
   MINUTOS_GRACIA_SIN_SENAL,
   desconectarSinUbicacion,
 } from './conectadosReales';
@@ -97,8 +98,8 @@ describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado
     )
       .bind(id)
       .first<{ titulo_es: string; cuerpo_es: string; titulo_en: string }>();
-    expect(aviso?.titulo_es).toBe('¿Sigues conectado?');
-    expect(aviso?.titulo_en).toBe('Still online?');
+    expect(aviso?.titulo_es).toBe('Abre Divoox Driver');
+    expect(aviso?.titulo_en).toBe('Open Divoox Driver');
     expect((await historial(m, id)).map((h) => h.evento)).toEqual(['aviso_senal']);
 
     // La vuelta siguiente no repite el aviso ni lo desconecta (todavía tiene tiempo para responder).
@@ -192,9 +193,51 @@ describe('C-SENAL-NO-DESCONECTA: perder la señal un rato no desconecta', () => 
     )
       .bind(id)
       .first<{ cuerpo_es: string; cuerpo_en: string }>();
-    expect(aviso?.cuerpo_es).toMatch(/Sigues conectado/);
+    expect(aviso?.cuerpo_es).toMatch(/dejó de enviar tu ubicación/);
     expect(aviso?.cuerpo_es).not.toMatch(/desconectaremos/);
-    expect(aviso?.cuerpo_en).toMatch(/still online/i);
+    expect(aviso?.cuerpo_en).toMatch(/stopped sending your location/i);
+  });
+
+  // C-AVISO-SIN-CONTRADECIR (13 dic 2026): «solo me dice tienes 10 minutos desconectado y estoy
+  // conectado». Rojo comprobado con el texto y la regla de antes.
+  it('el aviso no habla de minutos, dice qué hacer y trae el remedio de desconectarse y volver', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
+    await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
+    const aviso = await m.DB.prepare(
+      "SELECT cuerpo_es, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? AND tipo = 'sigues_conectado'",
+    )
+      .bind(id)
+      .first<{ cuerpo_es: string; cuerpo_en: string }>();
+    expect(aviso?.cuerpo_es).not.toMatch(/minuto/i);
+    expect(aviso?.cuerpo_en).not.toMatch(/minute/i);
+    expect(aviso?.cuerpo_es).toMatch(/Toca aquí para abrir Divoox Driver/);
+    expect(aviso?.cuerpo_es).toMatch(/vuelve a conectarte/);
+  });
+
+  it('no se repite cada rato: como mucho un aviso por hora aunque la ubicación vuelva y se vaya', async () => {
+    const m = mundo();
+    const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
+    expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).avisados).toBe(1);
+    // Abrió la app un momento (llegó una ubicación) y otra vez 11 minutos sin señal.
+    await m.DB.prepare(
+      `UPDATE historial_conexion SET en = datetime('now', '-30 minutes') WHERE conductor_id = ?`,
+    )
+      .bind(id)
+      .run();
+    await m.DB.prepare(
+      `UPDATE repartidores SET ubicacion_en = datetime('now', '-${MINUTOS_AVISO_SIN_SENAL + 1} minutes') WHERE usuario_id = ?`,
+    )
+      .bind(id)
+      .run();
+    expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).avisados).toBe(0);
+    // Pasada la hora, sí vuelve a avisar.
+    await m.DB.prepare(
+      `UPDATE historial_conexion SET en = datetime('now', '-${MINUTOS_ENTRE_AVISOS_SENAL + 1} minutes') WHERE conductor_id = ?`,
+    )
+      .bind(id)
+      .run();
+    expect((await desconectarSinUbicacion({ DB: m.DB } as never, m.DB)).avisados).toBe(1);
   });
 
   it('sin señal sigue sin recibir ofertas (la regla de conectado real no cambia) y la gracia es amplia', () => {

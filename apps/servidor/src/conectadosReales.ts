@@ -62,13 +62,25 @@ export const sqlNoConectadoReal = (alias: string) =>
   `(${alias}.conectado = 0 OR ${alias}.ubicacion_en IS NULL
     OR ${alias}.ubicacion_en <= datetime('now', '-${MINUTOS_CONECTADO_SIN_UBICACION} minutes'))`;
 
+/**
+ * C-AVISO-SIN-CONTRADECIR (13 dic 2026, emergencia de Venezuela: «solo me dice tienes 10 minutos
+ * desconectado y estoy conectado»). El aviso decía «Hace 10 minutos que no recibimos tu ubicación»
+ * y el conductor lo leía como «10 minutos desconectado» mientras la app le decía «conectado». Ahora
+ * dice lo que pasa (el teléfono dejó de enviar la ubicación), sin minutos ni amenazas, qué hacer
+ * (abrir la app con el toque) y el remedio de la app vieja: sin la notificación fija, desconectarse y
+ * volver a conectarse levanta otra vez el servicio de ubicación (C-SERVICIO-SE-REARMA).
+ * Como mucho uno cada MINUTOS_ENTRE_AVISOS_SENAL por conductor.
+ */
 export const AVISO_SIGUES_CONECTADO = {
-  titulo: { es: '¿Sigues conectado?', en: 'Still online?' },
+  titulo: { es: 'Abre Divoox Driver', en: 'Open Divoox Driver' },
   cuerpo: {
-    es: `Hace ${MINUTOS_AVISO_SIN_SENAL} minutos que no recibimos tu ubicación. Sigues conectado, pero no te llegan viajes hasta que vuelva. Toca aquí para abrir Divoox Driver.`,
-    en: `We haven’t received your location for ${MINUTOS_AVISO_SIN_SENAL} minutes. You’re still online, but you won’t get requests until it comes back. Tap here to open Divoox Driver.`,
+    es: 'Tu teléfono dejó de enviar tu ubicación y por eso no te llegan viajes. Toca aquí para abrir Divoox Driver. Si arriba no ves el aviso fijo de Divoox Driver, toca «Desconectarse» y vuelve a conectarte.',
+    en: 'Your phone stopped sending your location, so you aren’t getting requests. Tap here to open Divoox Driver. If you don’t see the Divoox Driver notification at the top, go offline and back online.',
   },
 } as const;
+
+/** C-AVISO-SIN-CONTRADECIR: el aviso de ubicación sale como mucho una vez por hora a cada conductor. */
+export const MINUTOS_ENTRE_AVISOS_SENAL = 60;
 
 export const AVISO_DESCONECTADO_SIN_SENAL = {
   titulo: { es: 'Te desconectamos', en: 'You’re offline' },
@@ -93,11 +105,15 @@ export async function desconectarSinUbicacion(
           AND d.ubicacion_en <= datetime('now', ?1) AND d.ubicacion_en > datetime('now', ?2)
           AND NOT EXISTS (SELECT 1 FROM historial_conexion h
                 WHERE h.conductor_id = d.usuario_id AND h.evento = 'aviso_senal'
-                  AND h.en >= d.ubicacion_en)
+                  AND (h.en >= d.ubicacion_en OR h.en >= datetime('now', ?3)))
           AND ${SIN_TRABAJO}
         LIMIT ${POR_VUELTA}`,
     )
-    .bind(`-${MINUTOS_AVISO_SIN_SENAL} minutes`, `-${MINUTOS_GRACIA_SIN_SENAL} minutes`)
+    .bind(
+      `-${MINUTOS_AVISO_SIN_SENAL} minutes`,
+      `-${MINUTOS_GRACIA_SIN_SENAL} minutes`,
+      `-${MINUTOS_ENTRE_AVISOS_SENAL} minutes`,
+    )
     .all<{ id: string }>();
   if (libres.length) await db.batch(libres.map((l) => anotarAvisoSenal(db, l.id)));
   if (env)
