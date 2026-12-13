@@ -86,7 +86,7 @@ que insiste y la recuperación a mano (`gh workflow run publicar.yml`).
 En la primera publicación después de integrar esta rama, mirar que el paso «Paquete de PRODUCCIÓN»
 termine antes de «Publicar en pruebas» y que los dos semáforos salgan en verde.
 
-## El peso del paquete: la salida de raíz (propuesta, sin construir)
+## El peso del paquete: la salida de raíz
 
 Medido en la rama publicada el 12 dic (commit b5f760d): el paquete pesa 111,6 MB de 112 y las páginas
 29,2 MB de 30. Cada guía nueva suma dos páginas (inglés y español, unos 39 KB cada una) y sus capturas
@@ -121,12 +121,27 @@ Orden propuesto: primero el punto 2 (no toca la nube y devuelve 12 MB de margen)
 Los dos cambian lo que sirve producción, así que van como trabajo de producto con su prueba en rojo, su
 recorrido y su paso por pruebas; no entran en esta rama.
 
+**Hecho el 12 dic 2026 (dieta del paquete, orden de Gerencia), sin tocar la nube:**
+
+- **El punto 2 está construido** (C-TROZOS-UNA-VEZ, `scripts/trozos-una-vez.mjs` y
+  `apps/servidor/src/trozosPagina.ts`). No hizo falta quitar la marca de la guía actual: la barra viaja
+  una vez por sección e idioma (18 bloques en total) y la marca de cada página, con su guía activa y sus
+  secciones abiertas, va dentro de la marca como posiciones. Antes de tocar una página el guion la arma
+  de nuevo y la compara con la original; si no sale idéntica no la toca. Comprobado con las 759 páginas
+  del paquete del 12 dic: las 759 salen idénticas byte por byte.
+- **Las fuentes viajan una sola vez** (C-FUENTES-UNA-VEZ, `scripts/una-sola-vez.mjs`): Driver y
+  Merchant piden a /app las fuentes e íconos que son idénticos (64 archivos, 4,3 MB).
+- **Peso:** el paquete pasa de 111,8 a 94,6 MB (17,4 MB de margen frente al tope de 112). Las páginas,
+  de 29,3 a 16,4 MB. Ningún tope se subió.
+- **El punto 1 sigue sin hacer:** necesita el sí de Richard porque escribe en el almacén del sitio.
+
 Mientras tanto, el aviso amarillo de margen corto (C-PAQUETE-MARGEN) sale en cada verificación.
 
 ## Candados
 
 C-PREPUSH-LIGERO, C-VERIFY-EN-LA-NUBE, C-VERIFY-CADA-SUBIDA, C-VERIFY-UNA-SOLA-VEZ, C-VERIFY-SELECTIVO,
 C-PAQUETE-EN-VERIFY, C-MAIN-SOLO-VERDE, C-COLA-DE-INTEGRACION, C-SECRETOS-EN-LO-QUE-SUBE,
-C-COMMIT-CARRIL-LIGERO, C-DEPENDENCIAS-GUARDADAS, C-PUBLICAR-REVISA-ANTES y C-PAQUETE-MARGEN, todos en
+C-COMMIT-CARRIL-LIGERO, C-DEPENDENCIAS-GUARDADAS, C-PUBLICAR-REVISA-ANTES, C-PAQUETE-MARGEN,
+C-FUENTES-UNA-VEZ y C-TROZOS-UNA-VEZ, todos en
 `CANDADOS.md` y vigilados por `scripts/verify/cicd.test.mjs` (el último, por
 `apps/servidor/src/publicacion.test.ts`).

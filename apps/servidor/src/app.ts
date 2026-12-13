@@ -8,6 +8,7 @@ import { saludTabuladorVigia } from './semillaTabuladorVigia';
 import { disparadoresPresentes } from './canarioLecturas';
 import { presupuestoVueltaPruebas, saludVueltasPruebas } from './vueltaPruebas';
 import { CARPETA_PAGINAS, DOMINIO_PRINCIPAL, esDominioViejo, redireccionDominio } from './dominio';
+import { armarTrozos, RUTA_TROZOS, tieneTrozos } from './trozosPagina';
 import { rewardsSombra } from './rewards/rutas';
 import { puntosAdmin } from './rutas/puntos';
 import { guardarError, saludErrores } from './errores';
@@ -1044,6 +1045,8 @@ app.notFound(async (c) => {
       'Cache-Control': 'public, max-age=300',
     });
   if (!c.env.ASSETS) return c.text('No encontrado', 404);
+  // C-TROZOS-UNA-VEZ: los bloques compartidos de las páginas no son páginas.
+  if (c.req.path.startsWith(RUTA_TROZOS)) return c.text('No encontrado', 404);
   const esPagina =
     (c.req.method === 'GET' || c.req.method === 'HEAD') && !/\.[a-z0-9]+$/i.test(c.req.path);
   const esHtml = (c.req.method === 'GET' || c.req.method === 'HEAD') && /\.html$/i.test(c.req.path);
@@ -1080,6 +1083,35 @@ app.notFound(async (c) => {
     // y eso mandaba a la persona a la portada en vez de a la página que pidió.
     // Las apps web viven en /app (cliente), /driver y /restaurant: sus rutas internas caen en su raíz.
     res = await pedir(raizDeApp(c.req.path));
+  }
+  // C-TROZOS-UNA-VEZ: el pie y la barra de Docs viajan una vez; aquí vuelven a su sitio en la página,
+  // con los mismos bytes que antes de la dieta. Sin su trozo, la página no sale a medias.
+  if (c.req.method === 'GET' && res.ok && res.headers.get('content-type')?.includes('text/html')) {
+    const html = await res.text();
+    let cuerpo = html;
+    if (tieneTrozos(html)) {
+      try {
+        cuerpo = await armarTrozos(html, async (nombre) => {
+          const r = await c.env.ASSETS!.fetch(
+            new Request(new URL(`${CARPETA_PAGINAS}${RUTA_TROZOS}${nombre}`, c.req.url)),
+          );
+          return r.ok ? r.text() : null;
+        });
+      } catch (e) {
+        console.error('C-TROZOS-UNA-VEZ', c.req.path, e);
+        return c.text('La página no está disponible en este momento. Intenta de nuevo.', 503, {
+          'Retry-After': '30',
+          'Cache-Control': 'no-store',
+        });
+      }
+    }
+    const cabeceras = new Headers(res.headers);
+    cabeceras.delete('content-length');
+    res = new Response(cuerpo, {
+      status: res.status,
+      statusText: res.statusText,
+      headers: cabeceras,
+    });
   }
   let respuesta = new Response(res.body, res);
   // Las conversaciones de tickets (/t/<codigo>) son privadas: ningún buscador las guarda.

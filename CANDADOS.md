@@ -11694,3 +11694,17 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `node scripts/diseno/filasSinProteccion.mjs` (cero filas). Con el recorrido local armado: `node scripts/diseno/capturas-sin-desborde.mjs` (Driver y cliente a 320, 360, 375 y 430, letra normal y grande, español e inglés) y `node scripts/diseno/barrido-web-celular.mjs` (sitio y panel: cero páginas que se salen).
 - **Límite conocido.** La versión web de las apps parte el texto sola, así que NO muestra el fallo original de las apps nativas: el arreglo de las apps está comprobado por el candado de código y por la regla del motor de las apps, no en un celular. Falta verlo en un Android angosto con la versión nueva de tienda.
 - **No tocar.** No armar a mano una fila de etiqueta y monto: usar `FilaMonto`. No quitar `flexShrink` de la etiqueta ni ponérselo al monto.
+
+## C-FUENTES-UNA-VEZ · Las fuentes de las apps web viajan una sola vez (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web
+
+- **Qué pasaba:** las tres apps web (cliente en /app, Driver en /driver, Merchant en /restaurant) traían cada una su copia de las mismas fuentes e íconos de Expo: 64 archivos y 4,3 MB repetidos, con el paquete a 111,8 MB de un tope de 112 que no se sube.
+- **Qué se hizo:** `scripts/una-sola-vez.mjs`, dentro de `scripts/empaquetar.sh`, quita de Driver y Merchant todo archivo de `assets/` con los MISMOS bytes en la misma ruta de /app y cambia sus referencias a `/app/assets/…`. Un archivo con otros bytes, o que solo tiene una app, no se toca.
+- **Cómo comprobar:** `npx vitest run scripts/verify/unaSolaVez.test.mjs` (vista en rojo sin el guion). En el paquete real, ninguna referencia de /driver ni /restaurant queda sin su archivo.
+- **Qué NO tocar:** no quitar el paso del empaquetado ni compararlo por nombre en vez de por bytes.
+
+## C-TROZOS-UNA-VEZ · El pie y la barra de Docs viajan una vez; el servidor arma la página idéntica (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web y servidor
+
+- **Qué pasaba:** cada una de las 759 páginas prearmadas traía su copia del pie y de la barra de Docs: 13 MB de lo mismo, con las páginas a 29,3 MB de su tope de 30.
+- **Qué se hizo:** `scripts/trozos-una-vez.mjs` (en el empaquetado, antes de revisar el paquete) deja cada bloque repetido una vez en `_paginas/_trozos/<nombre con su huella>.html` y una marca en la página, con la guía activa y las secciones abiertas como posiciones. Antes de tocar una página la arma de nuevo y la compara con la original: si no sale idéntica, no la toca. `apps/servidor/src/trozosPagina.ts` pone los bloques al entregar la página (guardados en memoria por su huella); sin su bloque responde 503, nunca una página a medias. `/_trozos/…` no se sirve como página. Peso: paquete de 111,8 a 94,6 MB, páginas de 29,3 a 16,4 MB.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/trozosPagina.test.ts` compara cada página servida con la misma sin dieta, byte por byte (vista en rojo sin el servidor). Con el paquete real del 12 dic, las 759 páginas salieron idénticas.
+- **Qué NO tocar:** no servir la página sin armar, no quitar la comparación del guion, no cambiar el formato de la marca en un solo lado (guion y servidor van juntos).
