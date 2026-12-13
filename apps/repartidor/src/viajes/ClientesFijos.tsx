@@ -44,10 +44,13 @@ const T = {
       yape: 'Yape',
       plin: 'Plin',
     } as Record<string, string>,
-    servicios: { moto: 'Moto', carro: 'Carro', envios: 'Envío', carga: 'Carga' } as Record<
-      string,
-      string
-    >,
+    servicios: {
+      moto: 'Moto',
+      carro: 'Carro',
+      envios: 'Envío',
+      carga: 'Carga',
+      motocarga: 'Motocarga',
+    } as Record<string, string>,
     noPuedo: 'No puedo',
     noPuedoMarcado: 'Avisaste que no puedes: va a otro conductor',
     confirmarNoPuedo: '¿Seguro que no puedes ir?',
@@ -90,10 +93,13 @@ const T = {
       yape: 'Yape',
       plin: 'Plin',
     } as Record<string, string>,
-    servicios: { moto: 'Moto', carro: 'Car', envios: 'Delivery', carga: 'Cargo' } as Record<
-      string,
-      string
-    >,
+    servicios: {
+      moto: 'Moto',
+      carro: 'Car',
+      envios: 'Delivery',
+      carga: 'Cargo',
+      motocarga: 'Cargo trike',
+    } as Record<string, string>,
     noPuedo: 'Can’t make it',
     noPuedoMarcado: 'You said you can’t make it: it goes to another driver',
     confirmarNoPuedo: 'Are you sure you can’t make it?',

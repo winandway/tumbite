@@ -11,6 +11,7 @@
  * Qué país lo muestra al registrar el vehículo: `PerfilPasajeros.motorraton` (perfilPasajeros.ts).
  */
 import { etiquetaCarroceria } from './carrocerias';
+import { esMotocarga, nombreMotocarga } from './motocarga';
 import { perfilPasajeros } from './perfilPasajeros';
 
 export const MOTORRATON = 'motorraton' as const;
@@ -46,6 +47,8 @@ const TIPOS: Readonly<Record<string, { es: string; en: string }>> = {
  */
 export function nombreTipoVehiculo(v: ConTipo, idioma: 'es' | 'en'): string {
   if (esMotorraton(v)) return nombreMotorraton(idioma);
+  // C-MOTOCARGA: la moto de tres ruedas con cajón se nombra «Motocarga».
+  if (esMotocarga(v)) return nombreMotocarga(idioma);
   if (v.tipo === 'carro' && v.carroceria && v.carroceria !== 'auto')
     return etiquetaCarroceria(v.carroceria, idioma);
   const t = new Map(Object.entries(TIPOS)).get(v.tipo ?? '');

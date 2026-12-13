@@ -7,6 +7,7 @@ import {
   ErrorApi,
   CARROCERIAS_PASAJEROS,
   MOTORRATON,
+  esMotocarga,
   esMotorraton,
   nombreMotorraton,
   esCarroceria,
@@ -58,7 +59,7 @@ type Vehiculo = {
   placa: string;
   placaEstado?: string;
   plazas: number | null;
-  /** C-CAMIONETA y C-MOTORRATON: la carrocería del carro o «motorraton» en una moto. */
+  /** C-CAMIONETA, C-MOTORRATON y C-MOTOCARGA: la carrocería del carro, o «motorraton» o «motocarga» en una moto. */
   carroceria?: string;
   estado: string;
   motivo: string;
@@ -483,7 +484,8 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros }) {
       ])
         .then(([p, v, s]) => {
           setPapeles(p);
-          setVehiculo(v.vehiculos.find((x) => x.tipo === servicio) ?? null);
+          // C-MOTOCARGA: una motocarga no lleva pasajeros: nunca es la moto del alta de Moto.
+          setVehiculo(v.vehiculos.find((x) => x.tipo === servicio && !esMotocarga(x)) ?? null);
           setAniosComfort(v.requisitosCategoria?.comfort?.antiguedadMaxima ?? null);
           setSeguroEnPlazo(Boolean(v.seguroEnPlazo));
           setEstado(s.servicios.find((x) => x.servicioId === servicio) ?? null);

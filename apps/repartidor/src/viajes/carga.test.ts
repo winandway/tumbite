@@ -115,6 +115,8 @@ describe('C-CARGA · lo que dice la oferta y el viaje', () => {
       camion_350: 'carga-350.png',
       camion_cerrado: 'carga-cava.png',
       camion_mudanza: 'carga-mudanza.png',
+      // C-MOTOCARGA (13 dic 2026).
+      motocarga: 'carga-motocarga.png',
     };
     for (const [v, archivo] of Object.entries(nombres)) {
       expect(DIBUJO_VEHICULO_CARGA.has(v), v).toBe(true);

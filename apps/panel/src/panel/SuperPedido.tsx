@@ -1264,6 +1264,8 @@ const PESTANAS: ServicioMonitoreo[] = [
   'moto',
   'envios',
   'carga',
+  // C-MOTOCARGA (13 dic 2026)
+  'motocarga',
 ];
 const esViaje = (f: Fila): f is FilaViaje => f.tipo === 'viaje';
 
@@ -1494,7 +1496,11 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
   const pestanas = PESTANAS.filter(
     (s) =>
       (s !== 'envios' || contadores?.hayEnvios || servicio === 'envios') &&
-      (s !== 'carga' || (contadores?.contadores.carga?.vivos ?? 0) > 0 || servicio === 'carga'),
+      (s !== 'carga' || (contadores?.contadores.carga?.vivos ?? 0) > 0 || servicio === 'carga') &&
+      // C-MOTOCARGA: igual que Carga, aparece cuando hay motocargas en curso.
+      (s !== 'motocarga' ||
+        (contadores?.contadores.motocarga?.vivos ?? 0) > 0 ||
+        servicio === 'motocarga'),
   );
   const numero = (n: number) => (contadores?.limitado && n >= 50 ? '50+' : String(n));
   const textoBuscado =
@@ -1504,7 +1510,8 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
       servicio === 'auto' ||
       servicio === 'moto' ||
       servicio === 'envios' ||
-      servicio === 'carga');
+      servicio === 'carga' ||
+      servicio === 'motocarga');
   return (
     <section className="super">
       <h1>

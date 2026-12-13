@@ -44,7 +44,8 @@ describe('C-MOTORRATON en Driver', () => {
 
   it('«Agrega tu vehículo» muestra la tarjeta con su imagen, su aviso y la manda como moto', () => {
     const agregar = leer('vehiculo/AgregarVehiculo.tsx');
-    expect(agregar).toContain('opcionesDeVehiculo(Boolean(papeles?.perfil.motorraton))');
+    // C-MOTOCARGA (13 dic 2026): la llamada suma un segundo valor (perfil.motocarga).
+    expect(agregar).toMatch(/opcionesDeVehiculo\(\s*Boolean\(papeles\?\.perfil\.motorraton\)/);
     expect(agregar).toContain("motorraton: 'Motorratón'");
     expect(agregar).toContain("motorraton: 'Scooter / small motorcycle'");
     expect(agregar).toContain('IMG.flotaMotorraton');

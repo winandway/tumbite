@@ -23,6 +23,9 @@ import {
   esPagoACelular,
   formatearMonto,
   vehiculoLlevaPaquete,
+  MOTOCARGA,
+  SERVICIO_MOTOCARGA,
+  esServicioDeEnvio,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
 import { comisionConductor } from './finanzas/conductor';
@@ -290,7 +293,15 @@ export async function candidatosParaOperacion(
                    AND ${sqlRangoCarga('h.carroceria')} > 0
                    AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                      OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
-                         AND h.acepta_menores = 1))))`,
+                         AND h.acepta_menores = 1))))
+          -- C-MOTOCARGA: un pedido de Motocarga solo va a una motocarga, y una motocarga no recibe
+          -- viajes de pasajeros de Moto (la misma regla que motocargaPermite, compartido).
+          AND (e.servicio_id <> '${SERVICIO_MOTOCARGA}' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARGA}'))
+          AND (e.servicio_id <> 'moto' OR NOT EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARGA}'))`,
     )
     .bind(
       op.id,
@@ -455,16 +466,18 @@ async function avisarProgramadoSinConductor(
 
 /** C-ENVIO-TAMANO: el vehículo activo de cada candidato (tipo y si la moto lleva cajón). */
 async function vehiculosActivos(db: D1Database, conductores: string[]) {
-  const mapa = new Map<string, { tipo: string; conCajon: boolean }>();
+  const mapa = new Map<string, { tipo: string; conCajon: boolean; carroceria: string | null }>();
   if (!conductores.length) return mapa;
+  // C-MOTOCARGA: con la carrocería, para que la motocarga lleve paquetes grandes en su cajón.
   const { results } = await db
     .prepare(
-      `SELECT r.usuario_id, v.tipo, v.con_cajon FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id
+      `SELECT r.usuario_id, v.tipo, v.con_cajon, v.carroceria FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id
         WHERE r.usuario_id IN (${conductores.map(() => '?').join(',')})`,
     )
     .bind(...conductores)
-    .all<{ usuario_id: string; tipo: string; con_cajon: number }>();
-  for (const f of results) mapa.set(f.usuario_id, { tipo: f.tipo, conCajon: f.con_cajon === 1 });
+    .all<{ usuario_id: string; tipo: string; con_cajon: number; carroceria: string | null }>();
+  for (const f of results)
+    mapa.set(f.usuario_id, { tipo: f.tipo, conCajon: f.con_cajon === 1, carroceria: f.carroceria });
   return mapa;
 }
 
@@ -669,7 +682,7 @@ export function avisoOfertaOperacion(
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
   const distancia = Number.isFinite(km) ? km.toFixed(1) : null;
-  const envio = servicio === 'envios' || servicio === 'carga';
+  const envio = esServicioDeEnvio(servicio);
   return {
     titulo: en
       ? `${envio ? 'New delivery' : 'New ride'}: ${pago}`

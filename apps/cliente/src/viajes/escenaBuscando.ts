@@ -107,6 +107,8 @@ export function vehiculoDeEspera(
   if (servicio === 'moto') return 'moto-pasajero';
   // C-CARGA: un pedido de carga espera con el carro del envío grande.
   if (servicio === 'carga') return 'carro-envio';
+  // C-MOTOCARGA: la motocarga espera con la moto del envío.
+  if (servicio === 'motocarga') return 'moto-envio';
   if (servicio === 'envios')
     return tamano === 'grande' || tamano === 'mediano' ? 'carro-envio' : 'moto-envio';
   return 'carro';

@@ -34,6 +34,8 @@ import {
   errorCasilla,
   llaveBorrador,
   seMovio,
+  nombreMotocarga,
+  paraQueMotocarga,
 } from '@tumbite/compartido';
 import { MapaEntrega } from '../MapaEntrega';
 import {
@@ -67,6 +69,7 @@ import { IMG_VIAJE } from './recursosViaje';
 import { BotonGrande } from './BotonGrande';
 import { CargaYMudanzas } from './cargaOpcional';
 import { DIBUJO_CARGA, ElegirCarga } from './ElegirCarga';
+import dibujoMotocarga from '../../assets/inicio-nuevo/carga-motocarga.png';
 import { BuscarDestino } from './BuscarDestino';
 import { LugaresFila } from './LugaresFila';
 import { useLugares } from './useLugares';
@@ -109,7 +112,7 @@ export function PedirMoto({
   /** C-DIVOOX-ONE: lo que va arriba de la ruta, debajo del dibujo del servicio (la entrada de Divoox One). */
   arriba?: ReactNode;
   /** C-CARRO-PRUEBAS / C-ENVIOS: el mismo formulario pide Moto, Carro o un Envío. */
-  servicio?: 'moto' | 'carro' | 'envios' | 'carga';
+  servicio?: 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga';
   /** C-CARGA: el vehículo que tocó en la fila «Carga y mudanzas» (si vino de ahí). */
   vehiculoInicial?: VehiculoCarga;
   deudaPendiente: { monto: number; moneda: string | null } | null;
@@ -119,8 +122,12 @@ export function PedirMoto({
   const t = enIdioma(TEXTOS_MOTO, idioma);
   // C-CARGA: Carga va por el MISMO formulario por pasos de Envíos, con vehículo y ayudantes.
   const esCarga = servicio === 'carga';
-  const esEnvio = servicio === 'envios' || esCarga;
-  const tc = textosCargaPedir(idioma);
+  // C-MOTOCARGA (13 dic 2026): Motocarga va por el mismo formulario, con los textos de la carga y su
+  // propio precio (sin vehículo que elegir ni ayudantes).
+  const esMotocarga = servicio === 'motocarga';
+  const comoCarga = esCarga || esMotocarga;
+  const esEnvio = servicio === 'envios' || comoCarga;
+  const tc = textosCargaPedir(idioma, esMotocarga);
   // C-UN-VIAJE-UN-CONDUCTOR: la carrera activa que devolvió el servidor al no crear una repetida.
   const [carreraActiva, setCarreraActiva] = useState<CarreraActiva | null>(null);
   const textosRegalo = enIdioma(TEXTOS_REGALO, idioma);
@@ -192,7 +199,7 @@ export function PedirMoto({
   // paquete, quién lo recibe y el precio con el pago. Moto y Carro siguen en una sola pantalla (tres
   // toques: servicio, destino, pedir), que es su estándar.
   const enPasos = esEnvio;
-  const tp = esCarga ? textosPasosCarga(idioma) : enIdioma(TEXTOS_PASOS_ENVIO, idioma);
+  const tp = comoCarga ? textosPasosCarga(idioma) : enIdioma(TEXTOS_PASOS_ENVIO, idioma);
   const pasoEnv = pasoVigente(PASOS_ENVIO, v.pasoEnvio);
   const ver = (clave: string) => !enPasos || pasoEnv === clave;
   const pasoAntesEnvio = pasoAnterior(PASOS_ENVIO, pasoEnv);
@@ -566,7 +573,7 @@ export function PedirMoto({
           ? {
               paquete: {
                 descripcion: v.paqueteDescripcion,
-                tamano: esCarga ? 'grande' : v.paqueteTamano || 'pequeno',
+                tamano: comoCarga ? 'grande' : v.paqueteTamano || 'pequeno',
                 valorDeclarado: textoAMonto(v.paqueteValor || '0', cotizacion.moneda),
                 destinatario: { nombre: v.destinatarioNombre, telefono: v.destinatarioTelefono },
                 sinProhibidos: v.sinProhibidos,
@@ -649,13 +656,15 @@ export function PedirMoto({
   }, [recogida, destino, cotizacion, trabajando, cobro, cotizar, claveRuta, leyendoCalle]);
   const imagenServicio = esCarga
     ? (DIBUJO_CARGA.get(vehiculoCarga) ?? 0)
-    : esEnvio
-      ? (IMG_VIAJE.envios ?? 0)
-      : servicio === 'carro'
-        ? (new Map(Object.entries(IMG_VIAJE.carros)).get(categoria) ??
-          IMG_VIAJE.carros.estandar ??
-          0)
-        : (IMG_VIAJE.moto ?? 0);
+    : esMotocarga
+      ? dibujoMotocarga
+      : esEnvio
+        ? (IMG_VIAJE.envios ?? 0)
+        : servicio === 'carro'
+          ? (new Map(Object.entries(IMG_VIAJE.carros)).get(categoria) ??
+            IMG_VIAJE.carros.estandar ??
+            0)
+          : (IMG_VIAJE.moto ?? 0);
   const sinDestino = !destinoFijado;
   const estadoBoton = estadoBotonPedir({
     sinDestino,
@@ -670,11 +679,13 @@ export function PedirMoto({
       ? t.reservar
       : esCarga
         ? tn.solicitarCarga
-        : servicio === 'envios'
-          ? tn.solicitarEnvio
-          : servicio === 'carro'
-            ? textoPedirViaje
-            : tn.solicitar(categoria);
+        : esMotocarga
+          ? tn.solicitarMotocarga
+          : servicio === 'envios'
+            ? tn.solicitarEnvio
+            : servicio === 'carro'
+              ? textoPedirViaje
+              : tn.solicitar(categoria);
   const textoBoton = sinDestino
     ? tn.eligeDestino
     : estadoBoton === 'pedir'
@@ -1068,9 +1079,11 @@ export function PedirMoto({
               ? tn.tipoCarro
               : esCarga
                 ? tn.tipoCarga
-                : servicio === 'envios'
-                  ? tn.tipoEnvio
-                  : tn.tipoViaje}
+                : esMotocarga
+                  ? tn.tipoMotocarga
+                  : servicio === 'envios'
+                    ? tn.tipoEnvio
+                    : tn.tipoViaje}
           </Text>
         ) : null}
         {servicio === 'carro' && cotizacion && (cotizacion.opciones?.length ?? 0) > 1 ? (
@@ -1113,6 +1126,19 @@ export function PedirMoto({
                 cambiar('ayudantes', String(n));
                 setCotizacion(null);
               }}
+            />
+          ) : null
+        ) : esMotocarga ? (
+          // C-MOTOCARGA: su propia tarjeta, con su dibujo, para qué sirve y su precio.
+          ver('paquete') ? (
+            <TarjetaTipo
+              imagen={dibujoMotocarga}
+              titulo={nombreMotocarga(idioma)}
+              detalle={paraQueMotocarga(idioma)}
+              precio={cotizacion ? formatearMonto(cotizacion.total, cotizacion.moneda, idioma) : ''}
+              elegida
+              alTocar={() => undefined}
+              testID="tipo-motocarga"
             />
           ) : null
         ) : servicio === 'envios' ? (
@@ -1398,7 +1424,7 @@ export function PedirMoto({
             <Text style={{ color: '#666B73', flex: 1 }}>
               {servicio === 'carro'
                 ? t.avisoCarro
-                : esCarga
+                : comoCarga
                   ? tc.aviso
                   : servicio === 'envios'
                     ? t.avisoEnvio
@@ -1410,14 +1436,14 @@ export function PedirMoto({
         {esEnvio && pasoEnv === 'paquete' ? (
           <View style={{ gap: 4 }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: C.secundario, marginTop: 4 }}>
-              {esCarga ? tc.detalles : tn.detalles}
+              {comoCarga ? tc.detalles : tn.detalles}
             </Text>
             <Campo
-              etiqueta={esCarga ? tc.que : t.paqueteQue}
+              etiqueta={comoCarga ? tc.que : t.paqueteQue}
               value={v.paqueteDescripcion}
               onChangeText={(x) => cambiarEnvio('paqueteDescripcion', x)}
               returnKeyType="done"
-              placeholder={esCarga ? tc.queEjemplo : t.paqueteQueEjemplo}
+              placeholder={comoCarga ? tc.queEjemplo : t.paqueteQueEjemplo}
               error={fallosEnvio.get('paqueteDescripcion')}
               testID="envio-que"
             />
@@ -1457,7 +1483,7 @@ export function PedirMoto({
                 ) : null}
               </View>
               <Text style={{ flex: 1, color: C.secundario }}>
-                {esCarga ? tc.sinProhibidos : t.sinProhibidos}
+                {comoCarga ? tc.sinProhibidos : t.sinProhibidos}
               </Text>
             </Pressable>
             {fallosEnvio.get('sinProhibidos') ? (
@@ -1701,7 +1727,10 @@ function TarjetaTipo({
 }
 
 /** C-INICIO-NUEVO: textos del borrador aprobado para Moto, Carro y Envíos. */
-function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios' | 'carga') {
+function textosPedirNuevo(
+  idioma: Idioma,
+  servicio: 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga',
+) {
   const en = idioma === 'en';
   const heroes = new Map(
     Object.entries({
@@ -1717,6 +1746,9 @@ function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios' 
       carga: en
         ? ['Cargo and moving', 'Pickup, van or truck, with helpers']
         : ['Carga y mudanzas', 'Pick-up, van o camión, con ayudantes'],
+      motocarga: en
+        ? ['Cargo trike', 'For what won’t fit on a motorbike']
+        : ['Motocarga', 'Para lo que no cabe en una moto'],
     }),
   );
   const heroe = heroes.get(servicio) ?? [];
@@ -1750,6 +1782,8 @@ function textosPedirNuevo(idioma: Idioma, servicio: 'moto' | 'carro' | 'envios' 
     solicitarEnvio: en ? 'Request delivery' : 'Solicitar envío',
     solicitarCarga: en ? 'Request vehicle' : 'Solicitar vehículo',
     tipoCarga: en ? 'Vehicle and helpers' : 'Vehículo y ayudantes',
+    solicitarMotocarga: en ? 'Request cargo trike' : 'Solicitar motocarga',
+    tipoMotocarga: en ? 'Vehicle' : 'Vehículo',
     solicitar: (c: CategoriaViaje) =>
       servicio === 'carro'
         ? c === 'xl'
@@ -1813,6 +1847,7 @@ function textosPasosCarga(idioma: Idioma) {
     ...base,
     titulos: {
       ...base.titulos,
+      // C-MOTOCARGA: la Motocarga usa los mismos pasos (su tarjeta va en «Vehículo»).
       paquete: en ? 'Vehicle and cargo' : 'Vehículo y carga',
       recibe: en ? 'Who receives it?' : '¿Quién la recibe?',
     },
@@ -1823,14 +1858,19 @@ function textosPasosCarga(idioma: Idioma) {
   };
 }
 
-function textosCargaPedir(idioma: Idioma) {
+function textosCargaPedir(idioma: Idioma, motocarga = false) {
   const en = idioma === 'en';
   return {
     detalles: en ? 'Your cargo' : 'Tu carga',
     que: en ? 'What are you moving?' : '¿Qué vas a llevar?',
-    queEjemplo: en
-      ? 'For example: a fridge, a sofa and ten boxes'
-      : 'Por ejemplo: una nevera, un sofá y diez cajas',
+    // C-MOTOCARGA: el ejemplo de la motocarga cabe en su cajón.
+    queEjemplo: motocarga
+      ? en
+        ? 'For example: ten boxes, a chair and a fan'
+        : 'Por ejemplo: diez cajas, una silla y un ventilador'
+      : en
+        ? 'For example: a fridge, a sofa and ten boxes'
+        : 'Por ejemplo: una nevera, un sofá y diez cajas',
     sinProhibidos: en
       ? 'I’m not moving anything prohibited (weapons, drugs, hazardous materials, animals)'
       : 'No llevo nada prohibido (armas, drogas, materiales peligrosos, animales)',

@@ -1024,6 +1024,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/order-cargo-trike",
+  "titulo": "Pedir una Motocarga",
+  "resumen": "La Motocarga es una moto de tres ruedas con cajón de carga: para lo que no cabe en una moto. Cuesta más que una moto y menos que un carro.",
+  "preguntas": [
+   "¿Qué es una Motocarga?",
+   "¿Cuánto cuesta una Motocarga?",
+   "¿Cómo pido una Motocarga para llevar cajas?"
+  ],
+  "pasos": [
+   "En la app Divoox, toca Moto o Carro.",
+   "En «Carga y mudanzas», toca «Motocarga».",
+   "Elige dónde se recoge y a dónde va.",
+   "Escribe qué vas a llevar y quién lo recibe.",
+   "Revisa el precio, elige cómo pagas y confirma."
+  ],
+  "cuerpo": "Al pedir Moto o Carro, en la fila «Carga y mudanzas» la primera opción es «Motocarga». Sirve para cajas, compras grandes, una silla, un ventilador: lo que no cabe en una moto pero no necesita un camión. Tiene su propio precio, entre el de la moto y el del carro de tu ciudad. Lo ves completo antes de confirmar. Como en un envío, escribes qué vas a llevar y quién lo recibe. Esa persona recibe un mensaje con el PIN de entrega y el enlace para seguir la motocarga. La Motocarga aparece en las ciudades donde Divoox la ofrece."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-change-destination",
   "titulo": "Cambia el destino de tu viaje",
   "resumen": "Con el viaje pedido o ya en marcha puedes cambiar a dónde vas. Ves el precio nuevo antes de confirmar y tu conductor recibe la ruta nueva al momento.",
@@ -2416,6 +2435,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toma la foto del frente y la de la placa, sube los papeles y envíalos a revisión."
   ],
   "cuerpo": "En Divoox Driver, al agregar tu vehículo, junto a Moto aparece «Motorratón»: la moto pequeña tipo scooter, de 100 a 150 cc. El motorratón es una moto más: haces viajes de Moto y envíos, y te pedimos los mismos papeles y fotos que a cualquier moto. La marca y el modelo los escribes tú, tal como salen en el título o carnet de circulación. No hay una lista cerrada: si tu modelo es poco conocido, igual lo registras. «Motorratón» aparece en los países donde Divoox lo ofrece. Si no lo ves, elige «Moto»."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-cargo-trike",
+  "titulo": "Registrar tu motocarga",
+  "resumen": "Si trabajas con una moto de tres ruedas con cajón de carga, elige «Motocarga» al agregar tu vehículo: recibes los pedidos de Motocarga, de comida y envíos.",
+  "preguntas": [
+   "¿Cómo registro mi motocarga?",
+   "¿Con una motocarga puedo llevar pasajeros?",
+   "¿Qué papeles pide una motocarga?"
+  ],
+  "pasos": [
+   "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para agregar uno nuevo.",
+   "Toca «Motocarga» y luego «Siguiente».",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Toma la foto del frente y la de la placa, sube los papeles y envíalos a revisión."
+  ],
+  "cuerpo": "En Divoox Driver, al agregar tu vehículo, junto a Moto aparece «Motocarga»: la moto de tres ruedas con cajón de carga. Te pedimos los mismos papeles y fotos que a cualquier moto. Con tu motocarga recibes los pedidos de Motocarga, que tienen su propio precio, además de comida y envíos. No lleva pasajeros. La marca y el modelo los escribes tú, tal como salen en el título o carnet de circulación. «Motocarga» aparece en los países donde Divoox la ofrece. Si no la ves, elige «Moto»."
  },
  {
   "idioma": "es",
@@ -4461,6 +4498,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/order-cargo-trike",
+  "titulo": "Order a Cargo trike",
+  "resumen": "A Cargo trike is a three-wheel motorcycle with a cargo box, for what won’t fit on a motorbike. In the countries where it is offered, it costs more than a motorbike and less than a car.",
+  "preguntas": [
+   "What is a Cargo trike?",
+   "How much does a Cargo trike cost?",
+   "How do I order a Cargo trike to move boxes?"
+  ],
+  "pasos": [
+   "In the Divoox app, tap Motorbike or Car.",
+   "In “Cargo and moving,” tap “Cargo trike.”",
+   "Choose the pickup and the drop-off.",
+   "Tell us what you are sending and who receives it.",
+   "Check the price, choose how you pay, and confirm."
+  ],
+  "cuerpo": "In the countries where it is offered, “Cargo trike” is the first option in the “Cargo and moving” row when you order a motorbike or a car. It is for boxes, a big grocery run, a chair or a fan: what won’t fit on a motorbike but doesn’t need a truck. It has its own price, between the motorbike and the car price of your city. You see the full price before you confirm. As with a delivery, you tell us what you are sending and who receives it. They get a text with the delivery PIN and a link to follow it. In the United States, the “Cargo and moving” row shows pickups, vans and trucks."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/ride-change-destination",
   "titulo": "Change your ride’s destination",
   "resumen": "Once you request a ride, or during it, you can change where you are going. You see the new price before you confirm, and your driver gets the new route right away.",
@@ -5847,6 +5903,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Take the front and plate photos, upload the documents, and send them for review."
   ],
   "cuerpo": "In Divoox Driver, in the countries where it is offered, when you add your vehicle, “Scooter / small motorcycle” shows up next to Motorbike: a small step-through motorcycle or scooter, 100 to 150 cc. It counts as a motorbike: you do motorbike rides and deliveries, and it needs the same documents and photos as any motorbike. You type the make and model yourself, as they appear on the registration. There is no closed list: a less common model can be registered too. The option shows up only in the countries where Divoox offers it. In the United States, choose Motorbike."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-cargo-trike",
+  "titulo": "Register a cargo trike",
+  "resumen": "If you ride a three-wheel motorcycle with a cargo box, choose “Cargo trike” when you add your vehicle, in the countries where it is offered: you get Cargo trike jobs, food orders and deliveries.",
+  "preguntas": [
+   "How do I register a cargo trike?",
+   "Can I carry passengers with a cargo trike?",
+   "What documents does a cargo trike need?"
+  ],
+  "pasos": [
+   "In Divoox Driver, tap “Account” and open your vehicle to add a new one.",
+   "Tap “Cargo trike” (in the United States, “Motorbike”) and then “Next.”",
+   "Enter the make, model, year, color, and license plate.",
+   "Take the front and plate photos, upload the documents, and send them for review."
+  ],
+  "cuerpo": "In Divoox Driver, in the countries where it is offered, “Cargo trike” shows up next to Motorbike when you add your vehicle. It needs the same documents and photos as any motorbike. With a cargo trike you get Cargo trike jobs, which have their own price, plus food orders and deliveries. It doesn’t carry passengers. You type the make and model yourself, as they appear on the registration. The option shows up only in the countries where Divoox offers it. In the United States, choose Motorbike."
  },
  {
   "idioma": "en",

@@ -28,7 +28,10 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // 11 dic 2026 (sexto tren): con el crédito y las capturas de Operaciones juntos llega a 48,4 MB. Sube a
 // 49; el paquete sigue muy por debajo del límite de la plataforma (C-PAQUETE-TOPE). Queda en FILA.md
 // quitar las 13 capturas de Docs que son copias exactas de otra (mismos bytes, otro nombre).
-const TOPE_PUBLICO_MB = 49;
+// 13 dic 2026 (C-MOTOCARGA): 49,06 MB con las cuatro capturas de las guías de la Motocarga (0,09 MB,
+// solo las que usan las guías). Ya no quedan copias exactas que quitar. Sube a 49,5; el paquete sigue
+// muy por debajo del límite de la plataforma (C-PAQUETE-TOPE). Lo próximo grande va al almacén.
+const TOPE_PUBLICO_MB = 49.5;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

@@ -187,7 +187,7 @@ export type FilaListaViaje = ReturnType<typeof aFilaViaje>;
 
 /** Los `servicio_id` de los viajes a mirar según la pestaña. */
 function serviciosIdDe(s: ServicioMonitoreo | undefined): string[] {
-  if (s === 'auto' || s === 'moto' || s === 'envios' || s === 'carga') {
+  if (s === 'auto' || s === 'moto' || s === 'envios' || s === 'carga' || s === 'motocarga') {
     const id = servicioIdDeOperacion(s);
     return id ? [id] : [];
   }
@@ -585,7 +585,7 @@ export async function contadoresMonitoreo(
   const limitado = porEstado.some((filas) => filas.length > TOPE_CONTADOR);
   const pedidos = porEstado.flatMap((filas) => filas.slice(0, TOPE_CONTADOR));
   const cuentas = new Map<string, Contador>(
-    ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios', 'carga'].map((k) => [
+    ['todos', 'comida', 'tiendas', 'auto', 'moto', 'envios', 'carga', 'motocarga'].map((k) => [
       k,
       { vivos: 0, problemas: 0 },
     ]),
@@ -744,7 +744,11 @@ export async function resumenCierresViajes(
   },
 ): Promise<ResumenCierres & { limitado: boolean }> {
   // Los envíos (también Carga, C-CARGA) no son viajes de personas: no entran en este resumen.
-  const sinPersonas = new Set([servicioIdDeOperacion('envios'), servicioIdDeOperacion('carga')]);
+  const sinPersonas = new Set([
+    servicioIdDeOperacion('envios'),
+    servicioIdDeOperacion('carga'),
+    servicioIdDeOperacion('motocarga'),
+  ]);
   const servicios = serviciosIdDe(p.servicio).filter((s) => !sinPersonas.has(s));
   const porCausa = Object.fromEntries(CAUSAS_CIERRE_VIAJE.map((c) => [c, 0])) as Record<
     CausaCierreViaje,

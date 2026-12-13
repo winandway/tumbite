@@ -184,6 +184,8 @@ describe('C-VERIFICACIONES-FLOTA · la franja', () => {
     expect(r.estado).toBe(200);
     expect(r.datos.grupos).toEqual([
       { grupo: 'moto', vehiculos: 3, conectados: 1 },
+      // C-MOTOCARGA: su propio grupo, en cero mientras la ciudad no tenga ninguna.
+      { grupo: 'motocarga', vehiculos: 0, conectados: 0 },
       { grupo: 'auto', vehiculos: 2, conectados: 1 },
       { grupo: 'camioneta', vehiculos: 2, conectados: 0 },
       { grupo: 'camion', vehiculos: 1, conectados: 1 },

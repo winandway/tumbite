@@ -30,7 +30,8 @@ export function grupoFlotaSql(v = 'v'): string {
     carroceriasDeGrupo(g)
       .map((c) => `'${c}'`)
       .join(', ');
-  return `CASE WHEN ${v}.tipo IN ('moto', 'scooter') THEN 'moto'
+  return `CASE WHEN ${v}.tipo = 'moto' AND ${v}.carroceria = 'motocarga' THEN 'motocarga'
+    WHEN ${v}.tipo IN ('moto', 'scooter') THEN 'moto'
     WHEN ${v}.tipo != 'carro' THEN 'otro'
     WHEN ${v}.carroceria IN (${lista('camion')}) THEN 'camion'
     WHEN ${v}.carroceria IN (${lista('camioneta')}) THEN 'camioneta'

@@ -151,7 +151,9 @@ describe('C-ANUNCIO-FLOTA-PESADA: el anuncio está puesto en Driver, la app del 
 
   it('el registro del vehículo deja elegir pick-up y camiones, y nace con el camión desde el anuncio', () => {
     const agregar = leer('apps', 'repartidor', 'src', 'vehiculo', 'AgregarVehiculo.tsx');
-    expect(agregar).toContain("tipo: carroceriaInicial ? 'carro' : ''");
+    expect(agregar).toContain(
+      "tipo: carroceriaInicial ? 'carro' : motocargaInicial ? 'motocarga' : ''",
+    );
     expect(agregar).toContain("carroceria: (carroceriaInicial ?? 'auto') as string");
     expect(agregar).toContain('anuncioVigente(');
     expect(leer('apps', 'repartidor', 'src', 'vehiculo', 'tiposVehiculo.ts')).toContain(

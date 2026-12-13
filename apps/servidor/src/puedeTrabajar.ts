@@ -33,6 +33,8 @@ export const SERVICIOS_CON_SALDO: ReadonlySet<string> = new Set([
   'carro',
   'envios',
   'carga',
+  // C-MOTOCARGA (13 dic 2026).
+  'motocarga',
 ]);
 
 /**

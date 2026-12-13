@@ -632,7 +632,7 @@ export async function exigirParadasValidas(
   paradas: readonly PuntoViaje[],
 ): Promise<void> {
   if (!paradas.length) return;
-  if (servicio === 'envios' || servicio === 'carga')
+  if (esServicioDeEnvio(servicio))
     throw new ErrorDatos('Un envío va de un punto a otro, sin paradas.', 'paradas', 422);
   const maximo = perfilPasajeros(zona.pais).carro.paradasMaximas;
   if (paradas.length > maximo)
@@ -678,7 +678,8 @@ export async function cotizarParaCliente(
   const normal = filaATarifa(fila);
   // C-CARGA: Carga es un envío con vehículo (pick-up por defecto) y ayudantes.
   const esCarga = d.servicio === 'carga';
-  const esEnvio = d.servicio === 'envios' || esCarga;
+  // C-MOTOCARGA: Motocarga también es un envío (con su propia tarifa, sin vehículo que elegir).
+  const esEnvio = esServicioDeEnvio(d.servicio);
   const vehiculo: VehiculoCarga | null = esCarga ? (d.vehiculo ?? 'pickup') : null;
   const ayudantesN = esCarga ? d.ayudantes : 0;
   // C-CARRO-XL y C-CARRO-CATEGORIAS: cada categoría cotiza con su factor; sin factor en la ciudad,
@@ -1200,14 +1201,14 @@ viajesPasajero.post('/viajes', async (c) => {
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);
   // C-ENVIOS: el paquete es obligatorio en Envíos, con su valor dentro del tope de la ciudad.
   // C-CARGA: Carga es un envío (la carga y quién la recibe).
-  const esEnvio = cot.servicio_id === 'envios' || cot.servicio_id === 'carga';
+  const esEnvio = esServicioDeEnvio(cot.servicio_id);
   const tipo = esEnvio ? 'envio_paquete' : 'viaje_pasajero';
   if (esEnvio) {
     if (!d.paquete) throw new ErrorDatos('Cuéntanos qué envías y quién lo recibe.', 'paquete', 422);
     // Una tarifa de Carga sin tope no cae en el de un paquete (100): un sofá ya lo pasa.
     const tope =
       tarifaDeCopia(cot.tarifa_json)?.valorMaximo ??
-      (cot.servicio_id === 'carga'
+      (cot.servicio_id === 'carga' || cot.servicio_id === 'motocarga'
         ? TARIFA_CARGA_VENEZUELA.valorMaximo
         : VALOR_MAXIMO_ENVIO_POR_DEFECTO);
     if (d.paquete.valorDeclarado > tope)

@@ -14,7 +14,8 @@ import { AYUDANTES_MAXIMOS, VEHICULOS_CARGA } from './carga';
 
 /** Servicios de pasajeros que se cotizan con tarifa (Carro viene después con lo mismo). */
 /** C-CARGA (8 dic 2026): Carga (fletes y mudanzas) se cotiza igual, con su vehículo y ayudantes. */
-export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios', 'carga'] as const;
+/** C-MOTOCARGA (13 dic 2026): Motocarga (moto de tres ruedas con cajón) se cotiza igual, con su tarifa. */
+export const SERVICIOS_VIAJE = ['moto', 'carro', 'envios', 'carga', 'motocarga'] as const;
 export type ServicioViaje = (typeof SERVICIOS_VIAJE)[number];
 
 const monto = z.number().int().min(0).max(100_000_000);
@@ -119,6 +120,7 @@ export const DISTANCIA_MAXIMA_KM: Record<ServicioViaje, number> = {
   carro: 1500,
   envios: 1500,
   carga: 1500,
+  motocarga: 1500,
 };
 /** El tope de un viaje con la tarifa de su ciudad. */
 export const kmMaximoDe = (servicio: ServicioViaje, t: { kmMaximo?: number }) =>
@@ -148,8 +150,10 @@ export const PAQUETE_MAX_KG: Record<TamanoPaquete, number> = {
 /** ¿Este vehículo lleva un paquete de ese tamaño? Mediano: carro o moto con cajón. Grande: carro. */
 export function vehiculoLlevaPaquete(
   tamano: TamanoPaquete,
-  vehiculo: { tipo: string; conCajon?: boolean },
+  vehiculo: { tipo: string; conCajon?: boolean; carroceria?: string | null },
 ): boolean {
+  // C-MOTOCARGA: la motocarga lleva su cajón de carga: cualquier tamaño de paquete.
+  if (vehiculo.tipo === 'moto' && vehiculo.carroceria === 'motocarga') return true;
   if (tamano === 'grande') return vehiculo.tipo === 'carro';
   if (tamano === 'mediano')
     return vehiculo.tipo === 'carro' || (vehiculo.tipo === 'moto' && Boolean(vehiculo.conCajon));

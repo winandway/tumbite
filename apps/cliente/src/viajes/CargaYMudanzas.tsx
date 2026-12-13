@@ -13,34 +13,45 @@ import van from '../../assets/inicio-nuevo/carga-van.png';
 import c350 from '../../assets/inicio-nuevo/carga-350.png';
 import cava from '../../assets/inicio-nuevo/carga-cava.png';
 import mudanza from '../../assets/inicio-nuevo/carga-mudanza.png';
-import { serviciosAbiertos } from '@tumbite/compartido';
+import motocarga from '../../assets/inicio-nuevo/carga-motocarga.png';
+import { SERVICIO_MOTOCARGA, muestraMotocarga, serviciosAbiertos } from '@tumbite/compartido';
 import { HojaAunNoHay } from '../inicio/PiezasInicio';
 import { useServicios } from '../inicio/useServicios';
 import {
-  VEHICULOS_CARGA,
+  FILA_CARGA,
   VEHICULO_DEL_SERVIDOR,
-  type VehiculoCarga,
+  type TarjetaFilaCarga,
   textosCarga,
 } from './cargaVehiculos';
 
-const DIBUJOS = new Map<VehiculoCarga, number>([
+const DIBUJOS = new Map<TarjetaFilaCarga, number>([
   ['carga_pickup', pickup],
   ['carga_van', van],
   ['carga_350', c350],
   ['carga_cava', cava],
   ['carga_mudanza', mudanza],
+  ['carga_motocarga', motocarga],
 ]);
 
 export function CargaYMudanzas({ punto }: { punto: { lat: number; lng: number } | null }) {
   const { api, idioma, usuario } = useSesion();
   const t = textosCarga(idioma);
   const textos = new Map(Object.entries(t.vehiculos));
-  const [elegido, setElegido] = useState<VehiculoCarga | null>(null);
+  const [elegido, setElegido] = useState<string | null>(null);
   // C-CARGA: ¿Carga está abierta donde está la persona? (el catálogo de la ciudad, solo lectura).
   const catalogo = useServicios(api, punto);
-  const abierta = serviciosAbiertos(catalogo?.servicios ?? null).has('carga');
-  const tocar = (id: VehiculoCarga) => {
-    if (!abierta) return setElegido(id);
+  const abiertos = serviciosAbiertos(catalogo?.servicios ?? null);
+  // C-MOTOCARGA: la tarjeta solo existe en los países que ofrecen Motocarga (el código de la ciudad
+  // empieza por el país, «VE-…»); fuera de ellos la fila sigue como siempre.
+  const conMotocarga = muestraMotocarga(catalogo?.zona?.id.slice(0, 2));
+  const fila = FILA_CARGA.filter((id) => id !== 'carga_motocarga' || conMotocarga);
+  const tocar = (id: TarjetaFilaCarga) => {
+    // C-MOTOCARGA (13 dic 2026): la motocarga es su propio servicio, con su propio precio.
+    if (id === 'carga_motocarga') {
+      if (!abiertos.has(SERVICIO_MOTOCARGA)) return setElegido(SERVICIO_MOTOCARGA);
+      return router.push({ pathname: '/ride', params: { servicio: SERVICIO_MOTOCARGA } });
+    }
+    if (!abiertos.has('carga')) return setElegido(id);
     router.push({
       pathname: '/ride',
       params: { servicio: 'carga', vehiculo: VEHICULO_DEL_SERVIDOR.get(id) ?? 'pickup' },
@@ -59,7 +70,7 @@ export function CargaYMudanzas({ punto }: { punto: { lat: number; lng: number } 
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8 }}
       >
-        {VEHICULOS_CARGA.map((id) => {
+        {fila.map((id) => {
           const [nombre, detalle] = textos.get(id) ?? [id, ''];
           return (
             <Pressable

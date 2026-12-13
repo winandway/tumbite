@@ -5,6 +5,7 @@ import {
   CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  esMotocarga,
   esMotorraton,
   etiquetaCarroceria,
   type Idioma,
@@ -527,6 +528,9 @@ export function PerfilAcordeon({
     serviciosDelVehiculo(servicios, tipo, carroceria)
       .map((s) => (s.servicioId === 'envios' ? de(t.nombres, 'envios') : nombreDe(s.servicioId)))
       .join(', ');
+  // C-MOTORRATON y C-MOTOCARGA: las motos con su marca se nombran por su nombre («Mi motocarga»).
+  const claveVehiculo = (v: Vehiculo) =>
+    esMotocarga(v) ? 'motocarga' : esMotorraton(v) ? 'motorraton' : v.tipo;
   const porCorregir = vehiculos.reduce(
     (n, v) => n + papelesDe(v).filter((p) => p.estado === 'rechazado').length,
     0,
@@ -534,7 +538,7 @@ export function PerfilAcordeon({
   const resumenVehiculos = [
     vehiculos
       .map((v) => {
-        const n = (de(t.vehiculoDe, v.tipo) ?? v.tipo).replace(/^(Mi|My) /, '');
+        const n = (de(t.vehiculoDe, claveVehiculo(v)) ?? v.tipo).replace(/^(Mi|My) /, '');
         return n.charAt(0).toUpperCase() + n.slice(1);
       })
       .join(', '),
@@ -667,11 +671,13 @@ export function PerfilAcordeon({
                 const aprobados = docs.filter((d) => d.estado === 'aprobado').length;
                 const imagen = esMotorraton(v)
                   ? IMG.flotaMotorraton
-                  : v.tipo === 'moto' || v.tipo === 'scooter'
-                    ? IMG.flotaMoto
-                    : v.tipo === 'carro'
-                      ? IMG.flotaCarro
-                      : null;
+                  : esMotocarga(v)
+                    ? IMG.flotaMotocarga
+                    : v.tipo === 'moto' || v.tipo === 'scooter'
+                      ? IMG.flotaMoto
+                      : v.tipo === 'carro'
+                        ? IMG.flotaCarro
+                        : null;
                 return (
                   <View
                     key={v.id}
@@ -714,7 +720,7 @@ export function PerfilAcordeon({
                         <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 17 }}>
                           {v.tipo === 'carro' && v.carroceria && v.carroceria !== 'auto'
                             ? etiquetaCarroceria(v.carroceria, idioma === 'en' ? 'en' : 'es')
-                            : (de(t.vehiculoDe, esMotorraton(v) ? 'motorraton' : v.tipo) ?? v.tipo)}
+                            : (de(t.vehiculoDe, claveVehiculo(v)) ?? v.tipo)}
                           {v.id === activoId ? (
                             <Text style={{ color: COLOR.exito, fontSize: 13 }}>
                               {'  '}· {t.vehiculoEnUso}
@@ -839,7 +845,13 @@ export function PerfilAcordeon({
                               <View style={{ flex: 1 }}>
                                 <BotonSubir
                                   texto={t.completarVehiculo}
-                                  alTocar={() => setAbierto(v.tipo as 'moto' | 'carro')}
+                                  // C-MOTOCARGA: la motocarga se completa en «Agrega tu vehículo»
+                                  // (el alta de Moto es de pasajeros).
+                                  alTocar={() =>
+                                    setAbierto(
+                                      esMotocarga(v) ? 'agregar' : (v.tipo as 'moto' | 'carro'),
+                                    )
+                                  }
                                 />
                               </View>
                             ) : (

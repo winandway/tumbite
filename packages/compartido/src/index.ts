@@ -190,6 +190,7 @@ export * from './panelGerente';
 export * from './carrocerias';
 export * from './flota';
 export * from './motorraton';
+export * from './motocarga';
 export * from './carga';
 export * from './tabuladorTexto';
 export * from './avisoIaVersion';

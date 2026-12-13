@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { textosInicioNuevo } from '../inicio/textosNuevo';
-import { VEHICULOS_CARGA, textosCarga } from './cargaVehiculos';
+import { FILA_CARGA, VEHICULOS_CARGA, textosCarga } from './cargaVehiculos';
 
 const leer = (...p: string[]) => readFileSync(join(__dirname, ...p), 'utf8');
 
@@ -52,9 +52,9 @@ describe('carga y mudanzas a la vista', () => {
 describe('Carga se pide de verdad', () => {
   it('la fila abre /ride con servicio carga y el vehículo del servidor cuando Carga está abierta', () => {
     const c = leer('CargaYMudanzas.tsx');
-    expect(c).toContain("serviciosAbiertos(catalogo?.servicios ?? null).has('carga')");
+    expect(c).toContain('serviciosAbiertos(catalogo?.servicios ?? null)');
     expect(c).toMatch(/params: \{ servicio: 'carga', vehiculo:/);
-    expect(c).toMatch(/if \(!abierta\) return setElegido\(id\)/);
+    expect(c).toMatch(/if \(!abiertos\.has\('carga'\)\) return setElegido\(id\)/);
   });
 
   it('cada dibujo de la fila corresponde a un vehículo de Carga del servidor', async () => {
@@ -67,9 +67,51 @@ describe('Carga se pide de verdad', () => {
     const p = leer('PedirMoto.tsx');
     expect(p).toMatch(/esCarga \? \{ vehiculo: vehiculoCarga, ayudantes: nAyudantes \} : \{\}/);
     expect(p).toContain('<ElegirCarga');
-    expect(p).toMatch(/tamano: esCarga \? 'grande'/);
+    expect(p).toMatch(/tamano: comoCarga \? 'grande'/);
     const ride = leer('..', 'app', 'ride.tsx');
     expect(ride).toMatch(/pedido === 'carga'/);
     expect(ride).toContain('vehiculoInicial={vehiculoInicial}');
+  });
+});
+
+// C-MOTOCARGA (13 dic 2026, orden de Richard): la Motocarga es la primera de la fila, con su dibujo,
+// y abre su propio pedido (servicio «motocarga», con su precio); cerrada, la hoja «Muy pronto».
+describe('Motocarga en la fila de carga', () => {
+  it('va primera, con nombre y para qué sirve en los dos idiomas, y su «Avísame»', () => {
+    expect(FILA_CARGA[0]).toBe('carga_motocarga');
+    expect(VEHICULOS_CARGA).not.toContain('carga_motocarga' as never);
+    expect(textosCarga('es').vehiculos.carga_motocarga).toEqual([
+      'Motocarga',
+      'Para lo que no cabe en una moto',
+    ]);
+    expect(textosCarga('en').vehiculos.carga_motocarga[0]).toBe('Cargo trike');
+    for (const idioma of ['es', 'en'] as const) {
+      const nombres = textosInicioNuevo(idioma).aunNoHay.nombres as Record<string, string>;
+      expect(nombres.motocarga).toBe(textosCarga(idioma).vehiculos.carga_motocarga[0]);
+    }
+    const ruta = leer('..', '..', '..', 'servidor', 'src', 'rutas', 'avisameServicio.ts');
+    expect(ruta).toContain("'motocarga'");
+  });
+
+  it('abre /ride con servicio motocarga si está abierta; si no, «Muy pronto»', () => {
+    const c = leer('CargaYMudanzas.tsx');
+    expect(c).toContain("import motocarga from '../../assets/inicio-nuevo/carga-motocarga.png'");
+    expect(c).toMatch(
+      /if \(!abiertos\.has\(SERVICIO_MOTOCARGA\)\) return setElegido\(SERVICIO_MOTOCARGA\)/,
+    );
+    expect(c).toMatch(/params: \{ servicio: SERVICIO_MOTOCARGA \}/);
+    const ride = leer('..', 'app', 'ride.tsx');
+    expect(ride).toMatch(/pedido === 'motocarga'/);
+    // Solo en los países que la ofrecen (Venezuela): en Estados Unidos la fila sigue como siempre.
+    expect(c).toContain('muestraMotocarga(catalogo?.zona?.id.slice(0, 2))');
+    expect(c).toContain("id !== 'carga_motocarga' || conMotocarga");
+  });
+
+  it('el formulario muestra su tarjeta con dibujo, para qué sirve y el precio', () => {
+    const p = leer('PedirMoto.tsx');
+    expect(p).toContain('testID="tipo-motocarga"');
+    expect(p).toContain('imagen={dibujoMotocarga}');
+    expect(p).toContain('detalle={paraQueMotocarga(idioma)}');
+    expect(p).toMatch(/tamano: comoCarga \? 'grande'/);
   });
 });

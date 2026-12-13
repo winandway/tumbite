@@ -31,7 +31,7 @@ export const TOPES_METAS = {
   diasMaximos: 31,
 };
 
-export const SERVICIOS_META = ['moto', 'carro', 'envios', 'carga', 'comida'] as const;
+export const SERVICIOS_META = ['moto', 'carro', 'envios', 'carga', 'motocarga', 'comida'] as const;
 
 export const esquemaMeta = z
   .object({

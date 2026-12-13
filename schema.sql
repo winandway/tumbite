@@ -1505,6 +1505,8 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('mercado',  'compra_encargo',  'Mercado',  'Grocery',  'El mercado de la semana, sin salir de casa.',  'Your weekly groceries, without leaving home.', 'servicio-mercado', 40, 'proximamente', 0),
   ('envios',   'envio_paquete',   'Envíos',   'Delivery', 'Envía paquetes por la ciudad.',                'Send packages across town.',                'servicio-envios',   50, 'proximamente', 0),
   ('carga',    'envio_paquete',   'Carga y mudanzas', 'Cargo & moving', 'Pick-up, van o camión, con ayudantes si los necesitas.', 'Pickup, van or truck, with helpers if you need them.', 'servicio-carga', 55, 'proximamente', 0),
+  -- C-MOTOCARGA (13 dic 2026, Richard): la moto de tres ruedas con cajón, para lo que no cabe en una moto.
+  ('motocarga', 'envio_paquete',  'Motocarga', 'Cargo trike', 'Para lo que no cabe en una moto.', 'For what won’t fit on a motorbike.', 'servicio-motocarga', 52, 'proximamente', 0),
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('agua',     'compra_encargo',  'Agua en botellón', 'Bottled water', 'Recarga tus botellones: los buscamos vacíos y te los traemos llenos.', 'Water jugs delivered to your door, full.', 'servicio-agua', 75, 'proximamente', 0),
@@ -1525,6 +1527,8 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('mercado', 'carro'), ('mercado', 'moto'), ('mercado', 'scooter'), ('mercado', 'bicicleta'),
   ('envios', 'carro'), ('envios', 'moto'), ('envios', 'scooter'), ('envios', 'bicicleta'),
   ('carga', 'carro'),
+  -- C-MOTOCARGA: la motocarga se guarda como moto (con la marca en `carroceria`).
+  ('motocarga', 'moto'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta'),
   -- C-AGUA-RECARGA: un botellón de 19 L pesa unos 20 kg; solo en moto (hasta cuatro) o en carro.
@@ -1542,6 +1546,7 @@ INSERT OR IGNORE INTO servicio_requisitos (servicio_id, requisito, obligatorio) 
   ('mercado', 'identidad', 1), ('mercado', 'antecedentes', 1),
   ('envios', 'identidad', 1), ('envios', 'antecedentes', 1),
   ('carga', 'identidad', 1), ('carga', 'antecedentes', 1),
+  ('motocarga', 'identidad', 1), ('motocarga', 'antecedentes', 1),
   ('farmacia', 'identidad', 1), ('farmacia', 'antecedentes', 1),
   ('agua', 'identidad', 1), ('agua', 'antecedentes', 1);
 
@@ -1558,7 +1563,9 @@ INSERT OR IGNORE INTO servicio_vehiculo_requisitos (servicio_id, vehiculo_tipo, 
   ('agua', 'moto', 'licencia_moto'), ('agua', 'moto', 'seguro_vehiculo'),
   ('envios', 'carro', 'licencia'), ('envios', 'carro', 'seguro_vehiculo'),
   ('carga', 'carro', 'licencia'), ('carga', 'carro', 'seguro_vehiculo'),
-  ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo');
+  ('envios', 'moto', 'licencia_moto'), ('envios', 'moto', 'seguro_vehiculo'),
+  -- C-MOTOCARGA: los papeles de una moto.
+  ('motocarga', 'moto', 'licencia_moto'), ('motocarga', 'moto', 'seguro_vehiculo');
 
 -- Una ciudad nueva nace con todo el catálogo «próximamente» y con Comida abierta si la ciudad
 -- está activa (como funciona Comida hoy). Prender una ciudad abre Comida, salvo que una persona

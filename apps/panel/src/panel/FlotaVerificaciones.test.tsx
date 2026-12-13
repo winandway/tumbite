@@ -147,6 +147,24 @@ describe('C-VERIFICACIONES-FLOTA · la franja', () => {
     expect(screen.queryByTestId('flota-filtro')).toBeNull();
   });
 
+  it('C-MOTOCARGA: la Motocarga tiene su ficha propia, en femenino, y filtra la lista', async () => {
+    const llamadas = servidor({
+      grupos: [
+        { grupo: 'moto', vehiculos: 12, conectados: 3 },
+        { grupo: 'motocarga', vehiculos: 4, conectados: 1 },
+        { grupo: 'auto', vehiculos: 5, conectados: 1 },
+      ],
+      total: { conductores: 21, conectados: 5, vehiculos: 21 },
+    });
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    const ficha = await screen.findByTestId('flota-motocarga');
+    expect(ficha).toHaveTextContent('Motocargas');
+    expect(screen.getByTestId('flota-motocarga-hay')).toHaveTextContent('4');
+    expect(screen.getByTestId('flota-motocarga-conectados')).toHaveTextContent('1 conectada');
+    await userEvent.click(ficha);
+    await waitFor(() => expect(deLista(llamadas).at(-1)?.url).toContain('vehiculo=motocarga'));
+  });
+
   it('se actualiza sola cada minuto con la pestaña a la vista, y mirar no escribe', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const llamadas = servidor();

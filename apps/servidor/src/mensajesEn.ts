@@ -505,6 +505,15 @@ export const MENSAJES_EN = new Map<string, string>([
     'Solo una moto puede registrarse como motorratón.',
     'Only a motorbike can be registered as a scooter or small motorcycle.',
   ],
+  // C-MOTOCARGA (13 dic 2026).
+  [
+    'Esa foto no parece una motocarga. Tómale la foto a tu motocarga entera, con la cámara.',
+    'That photo doesn’t look like a cargo trike. Take a photo of your whole cargo trike with the camera.',
+  ],
+  [
+    'Solo una moto puede registrarse como motocarga.',
+    'Only a motorbike can be registered as a cargo trike.',
+  ],
   [
     'Una pick-up doble cabina tiene al menos 3 plazas para pasajeros. Si tiene 2 puertas, elige «Pick-up cabina sencilla».',
     'A crew-cab pickup has at least 3 passenger seats. If it has 2 doors, choose “Single-cab pickup”.',

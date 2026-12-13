@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bike, Car, CarFront, Motorbike, Truck, Users } from 'lucide-react';
+import { Bike, Car, CarFront, Motorbike, Package, Truck, Users } from 'lucide-react';
 import {
   type FlotaVerificaciones as Flota,
   type GrupoFlota,
@@ -52,6 +52,8 @@ const T = {
 
 const ICONOS: Record<GrupoFlota, typeof Car> = {
   moto: Motorbike,
+  // C-MOTOCARGA (13 dic 2026): la moto de tres ruedas con cajón de carga.
+  motocarga: Package,
   auto: Car,
   camioneta: CarFront,
   camion: Truck,
@@ -133,7 +135,7 @@ export function FlotaVerificaciones({
 }) {
   const t = enIdioma(T, idioma);
   const { flota, error, reintentar } = useFlota(consulta, vuelta);
-  const femenino = (g: GrupoFlota) => g === 'moto' || g === 'camioneta';
+  const femenino = (g: GrupoFlota) => g === 'moto' || g === 'motocarga' || g === 'camioneta';
   return (
     <section
       className="kyc-flota"

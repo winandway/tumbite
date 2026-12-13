@@ -1,7 +1,7 @@
 import { IconoServicio } from './IconoServicio';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { ErrorApi } from '@tumbite/compartido';
+import { ErrorApi, esMotocarga } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -54,8 +54,12 @@ function AltaODatos({ servicio, alSalir }: { servicio: 'moto' | 'carro'; alSalir
   const [tiene, setTiene] = useState<boolean | null>(null);
   useEffect(() => {
     api
-      .pedir<{ vehiculos: { tipo: string }[] }>('GET', '/datos/conductor/vehiculos')
-      .then((r) => setTiene(r.vehiculos.some((x) => x.tipo === servicio)))
+      .pedir<{ vehiculos: { tipo: string; carroceria?: string | null }[] }>(
+        'GET',
+        '/datos/conductor/vehiculos',
+      )
+      // C-MOTOCARGA: una motocarga no cuenta como moto para el alta de Moto con pasajeros.
+      .then((r) => setTiene(r.vehiculos.some((x) => x.tipo === servicio && !esMotocarga(x))))
       .catch(() => setTiene(true));
   }, [api, servicio]);
   if (tiene === null) return null;
@@ -154,6 +158,8 @@ export function AgregarServicio({
         ) : abierto === 'agregar-vehiculo' ? (
           <AgregarVehiculo
             servicios={[servicio.servicioId]}
+            // C-MOTOCARGA: desde Motocarga, el registro nace con «Motocarga» elegida.
+            motocargaInicial={servicio.servicioId === 'motocarga'}
             alSalir={() => {
               setAbierto(null);
               void cargar();
@@ -297,6 +303,32 @@ export function AgregarServicio({
           <Boton
             texto={t.agregaVehiculoCarga}
             testID="agregar-vehiculo-carga"
+            alTocar={() => setAbierto('agregar-vehiculo')}
+          />
+        </View>
+      ) : null}
+
+      {servicio.servicioId === 'motocarga' &&
+      servicio.motivo === 'vehiculo_incompatible' &&
+      !servicio.cambiarA ? (
+        // C-MOTOCARGA: sin una motocarga, Motocarga no se puede activar: se dice qué hace falta y se
+        // abre «Agrega tu vehículo» con la Motocarga ya elegida (nunca un callejón sin salida).
+        <View
+          testID="motocarga-sin-vehiculo"
+          style={{
+            borderWidth: 1,
+            borderColor: COLOR.borde,
+            borderRadius: RADIO.l,
+            padding: 16,
+            gap: 12,
+            backgroundColor: COLOR.blanco,
+          }}
+        >
+          <Text style={LETRA.tarjeta}>{t.necesitaMotocarga}</Text>
+          <Text style={LETRA.cuerpo}>{t.necesitaMotocargaAyuda}</Text>
+          <Boton
+            texto={t.agregaMotocarga}
+            testID="agregar-motocarga"
             alTocar={() => setAbierto('agregar-vehiculo')}
           />
         </View>

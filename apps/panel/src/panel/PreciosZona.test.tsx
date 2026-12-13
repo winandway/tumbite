@@ -223,6 +223,35 @@ describe('C-RECARGO-NOCHE: la tarifa de la ciudad en el panel', () => {
     });
   });
 
+  it('C-MOTOCARGA: la tarifa de la Motocarga se elige y se guarda con su servicio, sin XL', async () => {
+    const llamadas = servidor();
+    render(
+      <SesionArmazon.Provider value={SESION}>
+        <SuperViajes base="/panel/super" idioma="es" />
+      </SesionArmazon.Provider>,
+    );
+    const form = (await screen.findByTestId('tarifa-recargo-noche')).closest('form') as HTMLElement;
+    const f = within(form);
+    await userEvent.selectOptions(f.getByLabelText('Servicio'), 'motocarga');
+    await userEvent.type(
+      f.getByLabelText('Código de la ciudad (por ejemplo US-FL-MIAMI)'),
+      'VE-BOL-GUAYANA',
+    );
+    await userEvent.type(f.getByLabelText('Por kilómetro'), '0,40');
+    await userEvent.type(f.getByLabelText('Precio mínimo'), '1,5');
+    await userEvent.type(f.getByLabelText('Motivo del cambio'), 'Punto medio entre Moto y Carro');
+    await userEvent.click(f.getByRole('button', { name: 'Guardar tarifa' }));
+    await waitFor(() => {
+      const c = llamadas.find((l) => l.metodo === 'POST' && l.url.includes('/tarifas'))?.cuerpo as {
+        servicio?: string;
+        tarifa: Record<string, number>;
+      };
+      expect(JSON.stringify(c)).toContain('motocarga');
+      expect(c?.tarifa).toMatchObject({ porKm: 40, minimo: 150 });
+      expect(c?.tarifa.xlPb).toBeUndefined();
+    });
+  });
+
   const pintar = () =>
     render(
       <SesionArmazon.Provider value={SESION}>

@@ -19,8 +19,8 @@ import { usePermisos } from './permisosPanel';
  * cupo de ganadores) y la pausa o reanuda. Se ve lo ya dado y cuántos ganaron. El servidor paga solo,
  * dentro del presupuesto, y exige alcance total para armarlas.
  */
-type Servicio = 'moto' | 'carro' | 'envios' | 'carga' | 'comida';
-const SERVICIOS: readonly Servicio[] = ['moto', 'carro', 'envios', 'carga', 'comida'];
+type Servicio = 'moto' | 'carro' | 'envios' | 'carga' | 'motocarga' | 'comida';
+const SERVICIOS: readonly Servicio[] = ['moto', 'carro', 'envios', 'carga', 'motocarga', 'comida'];
 type Meta = {
   id: string;
   nombre: string;
@@ -57,6 +57,7 @@ const T = {
       carro: 'Autodriver',
       envios: 'Envíos',
       carga: 'Carga y mudanzas',
+      motocarga: 'Motocarga',
       comida: 'Comida',
     } as Record<Servicio, string>,
     objetivo: 'Viajes o entregas para ganar',
@@ -90,6 +91,7 @@ const T = {
       carro: 'Autodriver',
       envios: 'Deliveries',
       carga: 'Cargo and moving',
+      motocarga: 'Cargo trike',
       comida: 'Food',
     } as Record<Servicio, string>,
     objetivo: 'Trips or deliveries to win',

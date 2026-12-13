@@ -82,6 +82,11 @@ export const TEXTOS_VIAJE = {
     },
     // C-CARGA (8 dic 2026, todos los países): un pedido de Carga y mudanzas habla de la carga, nunca
     // del paquete. Se aplica encima de los textos del envío (mismo ciclo: foto al recoger y PIN).
+    // C-MOTOCARGA (13 dic 2026, Venezuela): un pedido de Motocarga es una carga; la oferta lo
+    // nombra por su servicio. Se aplica encima de los textos de la carga.
+    ofertaMotocarga: {
+      titulo: 'Nuevo pedido de Motocarga',
+    },
     ofertaCarga: {
       titulo: 'Nueva carga',
       programado: 'Carga programada para',
@@ -329,6 +334,9 @@ export const TEXTOS_VIAJE = {
       pagaConTarjeta: 'Delivery fare · paid by card, nothing to collect',
     },
     // C-CARGA (Dec 8, 2026, all countries): a Cargo & moving job talks about the cargo, never a package.
+    ofertaMotocarga: {
+      titulo: 'New Cargo trike job',
+    },
     ofertaCarga: {
       titulo: 'New cargo job',
       programado: 'Scheduled cargo job for',

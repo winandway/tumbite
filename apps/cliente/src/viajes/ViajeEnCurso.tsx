@@ -16,6 +16,7 @@ import {
   textoReferencia,
   esServicioDeEnvio,
   textoVehiculoCarga,
+  nombreMotocarga,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -507,9 +508,11 @@ export function ViajeEnCurso({
           `${textoVehiculoCarga(viaje.categoria ?? 'pickup', idioma === 'en' ? 'en' : 'es')?.nombre ?? t.vehiculoEnvio}${
             viaje.ayudantes ? ` · ${textosElegirCarga(idioma).cuantos(viaje.ayudantes)}` : ''
           }`
-        : viaje.servicio === 'envios'
-          ? t.vehiculoEnvio
-          : t.moto;
+        : viaje.servicio === 'motocarga'
+          ? nombreMotocarga(idioma)
+          : viaje.servicio === 'envios'
+            ? t.vehiculoEnvio
+            : t.moto;
   const llegada = viaje.conductor?.llegadaMin;
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
