@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { escribirCamisa } from './generar-camisa.mjs';
 import { escribirQrApps } from './qrApps.mjs';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
@@ -168,6 +169,8 @@ for (const idioma of ['es', 'en'])
         join(SALIDA, `divoox-publicidad-${idioma}-${m.id}-${f.id}.png`),
       );
     }
+// C-CAMISA-OFICIAL: la camisa oficial (arte, vistas, hoja de medidas y su .zip) también entra al kit.
+await escribirCamisa(SALIDA, navegador);
 await navegador.close();
 
 // C-QR-APPS: los QR de las tres apps (para camisetas e impresos) entran al kit con su propio .zip.
@@ -208,7 +211,13 @@ No / Don't
 `,
 );
 
-const todos = readdirSync(SALIDA).sort();
+// La camisa lleva su propio .zip: no se repite dentro del kit completo.
+// Solo archivos: la carpeta camisa-opciones (la opción del pecho que espera a Richard) queda fuera
+// del kit público y del manifiesto.
+const soloArchivos = () => readdirSync(SALIDA).filter((a) => statSync(join(SALIDA, a)).isFile());
+const todos = soloArchivos()
+  .filter((a) => !a.startsWith('divoox-camisa-'))
+  .sort();
 const zip = (nombre, archivos) =>
   execFileSync('zip', ['-q', '-X', '-9', nombre, ...archivos], { cwd: SALIDA });
 zip('divoox-marca.zip', todos);
@@ -220,7 +229,7 @@ for (const idioma of ['es', 'en'])
   );
 
 const manifiesto = Object.fromEntries(
-  readdirSync(SALIDA)
+  soloArchivos()
     .sort()
     .map((a) => [a, statSync(join(SALIDA, a)).size]),
 );

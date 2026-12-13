@@ -1401,8 +1401,16 @@
   "iphone-web-vermas-es": [440, 956],
   "aguinaldo-cliente-en": [540, 274],
   "aguinaldo-cliente-es": [540, 240],
-  "aguinaldo-driver-avance-en": [540, 281],
-  "aguinaldo-driver-avance-es": [540, 281],
+  "aguinaldo-driver-avance-en": [540, 281, 214],
+  "aguinaldo-driver-avance-es": [540, 281, 243],
   "aguinaldo-driver-aviso-en": [540, 1708],
-  "aguinaldo-driver-aviso-es": [540, 1808]
+  "aguinaldo-driver-aviso-es": [540, 1808],
+  "aguinaldo-driver-condiciones-en": [540, 1150],
+  "aguinaldo-driver-condiciones-es": [540, 1182],
+  "camisa-oficial-celular-espalda-en": [440, 1556],
+  "camisa-oficial-espalda-en": [1000, 678],
+  "camisa-oficial-frente-en": [1000, 663],
+  "camisa-oficial-celular-espalda-es": [440, 1523],
+  "camisa-oficial-espalda-es": [1000, 678],
+  "camisa-oficial-frente-es": [1000, 663]
 }
