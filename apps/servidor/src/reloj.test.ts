@@ -835,6 +835,40 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     vi.restoreAllMocks();
   });
 
+  it('C-RELOJ-FONDO-TURNO: con vueltas de más de 8 segundos el fondo igual tiene un turno por hora (13 dic 2026)', async () => {
+    // En producción, desde las 18 UTC del 13 dic, las tareas de cada minuto tardaban más de 8 s: la
+    // relectura se aplazaba en TODAS las vueltas, no tuvo turno en dos horas y el canario se puso en rojo.
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    let reloj = Date.parse('2026-12-13T18:05:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const minutoLento: TareaReloj = {
+      nombre: 'minuto_lento',
+      critica: false,
+      correr: async () => {
+        reloj += 9_000;
+      },
+    };
+    const fondo: TareaReloj = { ...contadora('fondo', cuenta), fondo: true };
+    await m.DB.prepare("INSERT INTO config (clave, valor) VALUES ('reloj_periodicas', ?)")
+      .bind(JSON.stringify({ fondo: '2026-12-13T17' }))
+      .run();
+    await vueltaReal(m, '2026-12-13T18:05', [minutoLento, fondo]);
+    expect(cuenta.get('fondo')).toBe(1);
+    expect((await leerMarcasPeriodicas(m.DB)).fondo).toBe('2026-12-13T18');
+    // Ya tuvo su turno de la hora: con la vuelta lenta, el resto de la hora vuelve a esperar.
+    reloj = Date.parse('2026-12-13T18:06:05Z');
+    await vueltaReal(m, '2026-12-13T18:06', [minutoLento, fondo]);
+    expect(cuenta.get('fondo')).toBe(1);
+    // Pasados los 12 s de las periódicas no empieza nunca (tiene que alcanzar a terminar).
+    const muyLento: TareaReloj = { ...minutoLento, correr: async () => void (reloj += 13_000) };
+    reloj = Date.parse('2026-12-13T19:01:05Z');
+    await vueltaReal(m, '2026-12-13T19:01', [muyLento, fondo]);
+    expect(cuenta.get('fondo')).toBe(1);
+    vi.restoreAllMocks();
+  });
+
   it('C-RELOJ-FONDO candado: la lista de tareas de CADA MINUTO es cerrada (una nueva se decide a conciencia)', async () => {
     const { TAREAS_RELOJ } = await import('./rutas/operacion');
     // Una tarea nueva de cada minuto corre ANTES de las periódicas: si tarda (IA, internet, muchas

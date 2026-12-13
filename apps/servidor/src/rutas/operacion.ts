@@ -3834,9 +3834,13 @@ export async function correrRelojUnaVez(
       .map((t) => ({
         ...t,
         correr: async (e: Env, d: D1Database) => {
-          if (quedoPeriodica || Date.now() - inicio > TIEMPO_FONDO_MS) return { aplazada: true };
-          // Una escritura por hora como mucho: la primera vez que corre en esa hora.
+          // C-RELOJ-FONDO-TURNO (13 dic 2026): mientras no tuvo su turno en esta hora, puede empezar
+          // con el mismo margen que las periódicas (12 s); ya hecho el de la hora, solo si sobra
+          // tiempo (8 s). Antes siempre eran 8 s: con vueltas de más de 8 s se aplazaba hora tras hora.
           const hora = turnoDe('hora', ventana);
+          const limite = marcas[t.nombre] === hora ? TIEMPO_FONDO_MS : TIEMPO_PERIODICAS_MS;
+          if (quedoPeriodica || Date.now() - inicio > limite) return { aplazada: true };
+          // Una escritura por hora como mucho: la primera vez que corre en esa hora.
           if (marcas[t.nombre] !== hora) await marcarPeriodica(db, tarea, t.nombre, hora);
           return t.correr(e, d);
         },
