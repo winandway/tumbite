@@ -64,6 +64,61 @@ describe('administración de restaurantes', () => {
     expect(screen.getByText(/10 % hasta el 7 mar 2027, luego 13 %/)).toBeInTheDocument();
   });
 
+  it('C-COMERCIO-PARECE-REPETIDO: avisa «Parece repetido» con el otro negocio y pide confirmar antes de aprobar', async () => {
+    const llamadas = servidor((url, init) => {
+      if (init?.method === 'PATCH')
+        return { restaurante: { ...base, ...JSON.parse(String(init.body)) } };
+      return {
+        restaurantes: [
+          {
+            ...base,
+            duenoCorreo: 'rosa@ejemplo.com',
+            duenoNombre: 'Rosa',
+            repetido: [
+              { id: 'r9', nombre: 'Sabor Centro', motivo: 'celular' },
+              { id: 'r8', nombre: 'SABOR', motivo: 'nombre' },
+            ],
+          },
+        ],
+      };
+    });
+    const confirmar = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirmar);
+    render(<AdminRestaurantes idioma="es" />);
+    const aviso = await screen.findByTestId('comercio-repetido-r1');
+    expect(aviso).toHaveTextContent(
+      'Parece repetido: Sabor Centro (mismo celular) · SABOR (mismo nombre en la ciudad). Revísalo antes de aprobar.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    expect(confirmar).toHaveBeenCalledWith(
+      'Este comercio parece repetido (Sabor Centro: mismo celular; SABOR: mismo nombre en la ciudad). ¿Aprobarlo igual?',
+    );
+    // Dijo que no: no se aprobó.
+    expect(llamadas.some((l) => l.metodo === 'PATCH')).toBe(false);
+    confirmar.mockReturnValue(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    expect(await screen.findByText(/Aprobado/)).toBeInTheDocument();
+    expect(llamadas.filter((l) => l.metodo === 'PATCH')).toHaveLength(1);
+  });
+
+  it('C-COMERCIO-PARECE-REPETIDO: sin parecidos no hay aviso ni pregunta', async () => {
+    servidor((url, init) => {
+      if (init?.method === 'PATCH')
+        return { restaurante: { ...base, ...JSON.parse(String(init.body)) } };
+      return {
+        restaurantes: [
+          { ...base, duenoCorreo: 'rosa@ejemplo.com', duenoNombre: 'Rosa', repetido: [] },
+        ],
+      };
+    });
+    const confirmar = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirmar);
+    render(<AdminRestaurantes idioma="en" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('comercio-repetido-r1')).toBeNull();
+  });
+
   it('C-COMISION-ZONA-FIJA: en una zona de comisión fija dice «15 % fijo de la zona», sin 13 % ni fechas', async () => {
     const comision = { pb: 1500, etapa: 'fija', cambiaEn: null };
     servidor(() => ({

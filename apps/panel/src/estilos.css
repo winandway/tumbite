@@ -7254,6 +7254,18 @@ body.modo-tableta .cabecera {
   cursor: pointer;
 }
 
+/* C-COMERCIO-PARECE-REPETIDO y C-REGALO-COMERCIO-UN-CELULAR: aviso en un párrafo que corre de
+   corrido (el aviso grande es flex y a 375 px dejaba cada palabra en su columna). */
+.aviso-alarma.aviso-repetido {
+  display: block;
+  cursor: default;
+  font-weight: 400;
+}
+.aviso-alarma.aviso-repetido span {
+  color: inherit;
+  font-size: inherit;
+}
+
 /* C-PANEL-LANZAMIENTO: los aprobados que no reciben viajes, en bloque (título arriba, lista debajo). */
 .aviso-alarma.aviso-no-elegibles {
   display: block;

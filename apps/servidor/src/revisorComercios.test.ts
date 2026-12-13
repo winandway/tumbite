@@ -70,6 +70,10 @@ describe('C-COMERCIOS-REVISOR', () => {
     });
     expect(decidir(ok, { ...op, dentroDeCobertura: false }).resultado).toBe('persona');
     expect(decidir({ ...ok, repetido: 1 }, op).dudas).toEqual(['telefono_repetido']);
+    expect(decidir({ ...ok, nombre_repetido: 1 }, op)).toMatchObject({
+      resultado: 'persona',
+      dudas: ['nombre_repetido'],
+    });
     // Con el documento obligatorio: sin enviar se le pide; enviado lo revisa una persona.
     expect(decidir(ok, { ...op, kycObligatorio: true }).faltan).toEqual(['documento']);
     expect(decidir({ ...ok, kyc: 'pendiente' }, { ...op, kycObligatorio: true }).dudas).toEqual([
@@ -155,6 +159,48 @@ describe('C-COMERCIOS-REVISOR', () => {
       id,
       revision: { resultado: 'persona', dudas: ['telefono_repetido'], paraPersona: true },
     });
+  });
+
+  it('C-COMERCIO-PARECE-REPETIDO: el mismo nombre en la misma ciudad (otro celular, otra forma de escribirlo) va a una persona', async () => {
+    const { m, estado, revision, registrar } = escenario();
+    const a = await m.cuenta('restaurante');
+    const ida = await registrar(a.token);
+    await m.llamar('PUT', '/datos/mi-restaurante/horarios', HORARIO, a.token);
+    expect(await estado(ida)).toBe('aprobado');
+    // «El Gocho»: otra cuenta, otro celular, el mismo nombre escrito en mayúsculas.
+    const b = await m.cuenta('restaurante');
+    const otro = {
+      ...RESTAURANTE_BASE,
+      nombre: RESTAURANTE_BASE.nombre.toUpperCase(),
+      telefono: '3055550199',
+    };
+    const r = await m.llamar('PUT', '/datos/mi-restaurante', otro, b.token);
+    const id = r.datos.restaurante.id as string;
+    await m.llamar(
+      'PUT',
+      '/datos/mi-restaurante',
+      { ...otro, imagen: `/media/fotos/${id}/portada.webp` },
+      b.token,
+    );
+    await m.llamar('PUT', '/datos/mi-restaurante/horarios', HORARIO, b.token);
+    expect(await estado(id)).toBe('pendiente');
+    expect(await revision(id)).toMatchObject({
+      resultado: 'persona',
+      dudas_json: '["nombre_repetido"]',
+    });
+    // Con otro nombre y otro celular, se aprueba solo como siempre.
+    const c = await m.cuenta('restaurante');
+    const distinto = { ...RESTAURANTE_BASE, nombre: 'Otro Sabor', telefono: '3055550177' };
+    const rc = await m.llamar('PUT', '/datos/mi-restaurante', distinto, c.token);
+    const idc = rc.datos.restaurante.id as string;
+    await m.llamar(
+      'PUT',
+      '/datos/mi-restaurante',
+      { ...distinto, imagen: `/media/fotos/${idc}/portada.webp` },
+      c.token,
+    );
+    await m.llamar('PUT', '/datos/mi-restaurante/horarios', HORARIO, c.token);
+    expect(await estado(idc)).toBe('aprobado');
   });
 
   it('C-PENDIENTE-UNA-FUENTE: lo que espera al comercio SÍ suma en el menú y suena; si no responde en 3 días, pasa a una persona', async () => {

@@ -134,6 +134,8 @@ const T = {
       a_pie: 'A pie',
     } as Record<string, string>,
     enLinea: 'En línea',
+    regaloDado: (monto: string) => `Regalo de bienvenida: recibió ${monto}.`,
+    regaloNegado: 'Regalo de bienvenida: no lo recibió porque su celular ya lo recibió con',
     fueraLinea: 'Desconectado',
     sinZona: 'Sin zona',
     // C-REGISTRO-TODO-EL-PAIS: «Sin zona» se parte en dos: espera su ciudad, o no dijo dónde vive.
@@ -311,6 +313,8 @@ const T = {
       a_pie: 'On foot',
     } as Record<string, string>,
     enLinea: 'Online',
+    regaloDado: (monto: string) => `Welcome gift: received ${monto}.`,
+    regaloNegado: 'Welcome gift: not given because their phone already got it with',
     fueraLinea: 'Offline',
     sinZona: 'No zone',
     enEspera: 'Waiting for their city',
@@ -2195,6 +2199,11 @@ type Restaurante = {
     cliente: string;
   }[];
   quejas: { id: string; asunto: string; estado: string; fecha: string }[];
+  /** C-REGALO-COMERCIO-UN-CELULAR: si recibió el regalo de bienvenida o por qué no. */
+  regalo?: {
+    dado: { monto: number; moneda: string; fecha: string } | null;
+    negado: { motivo: 'mismo_celular'; otroId: string | null; otroNombre: string | null } | null;
+  };
 };
 
 export function SuperRestaurante({
@@ -2230,6 +2239,23 @@ export function SuperRestaurante({
         {r.abierto ? t.enLinea : t.fueraLinea}
       </p>
       <KycFicha base={base} kyc={r.kyc} idioma={idioma} />
+      {r.regalo?.dado ? (
+        <p className="pista" data-testid="regalo-comercio">
+          {t.regaloDado(formatearMonto(r.regalo.dado.monto, r.regalo.dado.moneda, idioma))}
+        </p>
+      ) : r.regalo?.negado ? (
+        <p className="aviso-alarma aviso-repetido" role="status" data-testid="regalo-comercio">
+          {t.regaloNegado}{' '}
+          {r.regalo.negado.otroId ? (
+            <Enlace a={`${base}/restaurants/${r.regalo.negado.otroId}`}>
+              «{r.regalo.negado.otroNombre ?? r.regalo.negado.otroId}»
+            </Enlace>
+          ) : (
+            '—'
+          )}
+          .
+        </p>
+      ) : null}
       <HistorialCorreo lista={r.historialCorreo} idioma={idioma} />
       {/* C-HISTORIAL-COMUNICACIONES: lo que se le envió al comercio y lo conversado con él. */}
       <MensajesCuenta ruta={`/datos/admin/restaurantes/${id}/mensajes`} idioma={idioma} />

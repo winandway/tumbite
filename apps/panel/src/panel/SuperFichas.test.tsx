@@ -332,6 +332,64 @@ describe('superadmin: ciudades, repartidores, clientes y restaurantes', () => {
     );
   });
 
+  it('C-REGALO-COMERCIO-UN-CELULAR: la ficha del negocio dice si recibió el regalo o por qué no', async () => {
+    const base = {
+      kyc: { usuarioId: 'dueno-1', estado: 'sin_enviar', enviadoEn: null, revisadoEn: null },
+      id: REP_ID,
+      nombre: 'Tienda Dos',
+      categoria: 'Tienda',
+      direccion: '1 Calle',
+      telefono: '',
+      ciudad: 'Tu zona',
+      plan: 'inicial',
+      estado: 'aprobado',
+      abierto: true,
+      alta: '2026-12-01 10:00:00',
+      cuenta: { nombre: 'Ana', correo: 'ana@ejemplo.com', telefono: '' },
+      empresa: {},
+      platos: 0,
+      platosDisponibles: 0,
+      pedidos30: 0,
+      ventas30: 0,
+      comision30: 0,
+      calificacion: null,
+      calificaciones: 0,
+      ultimosPedidos: [],
+      quejas: [],
+    };
+    servidor(() => ({
+      restaurante: {
+        ...base,
+        regalo: {
+          dado: null,
+          negado: { motivo: 'mismo_celular', otroId: 'otro-1', otroNombre: 'Tienda Uno' },
+        },
+      },
+    }));
+    const { unmount } = render(
+      <SuperRestaurante base="/panel/control-x" id={REP_ID} idioma="es" />,
+    );
+    const negado = await screen.findByTestId('regalo-comercio');
+    expect(negado).toHaveTextContent(
+      'Regalo de bienvenida: no lo recibió porque su celular ya lo recibió con «Tienda Uno».',
+    );
+    expect(screen.getByRole('link', { name: '«Tienda Uno»' })).toHaveAttribute(
+      'href',
+      '/panel/control-x/restaurants/otro-1',
+    );
+    unmount();
+    servidor(() => ({
+      restaurante: {
+        ...base,
+        regalo: { dado: { monto: 500, moneda: 'USD', fecha: '2026-12-01' }, negado: null },
+      },
+    }));
+    render(<SuperRestaurante base="/panel/control-x" id={REP_ID} idioma="en" />);
+    expect(await screen.findByTestId('regalo-comercio')).toHaveTextContent(
+      'Welcome gift: received $5.00.',
+    );
+  });
+
   it('la ficha del restaurante muestra empresa, dueño y manager, o avisa si faltan', async () => {
     const empresa = {
       nombreLegal: 'Sabor LLC',

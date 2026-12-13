@@ -23,6 +23,8 @@ type Fila = Restaurante & {
     canal: string;
     paraPersona: boolean;
   } | null;
+  /** C-COMERCIO-PARECE-REPETIDO: otros negocios con su mismo celular o su mismo nombre en la ciudad. */
+  repetido?: { id: string; nombre: string; motivo: 'celular' | 'nombre' }[];
 };
 
 /** Lo que el revisor le pidió al comercio y lo dudoso que ve una persona, en palabras. */
@@ -41,6 +43,7 @@ const REVISION = {
       documento_por_revisar: 'documento enviado, por revisar',
       fuera_de_cobertura: 'el local está fuera de las ciudades abiertas',
       telefono_repetido: 'el teléfono ya es de otro comercio',
+      nombre_repetido: 'ya hay otro comercio con el mismo nombre en la ciudad',
       sin_respuesta: 'no completó lo que se le pidió en 3 días',
     } as Record<string, string>,
     persona: 'Necesita que lo revises',
@@ -67,6 +70,7 @@ const REVISION = {
       documento_por_revisar: 'ID sent, to review',
       fuera_de_cobertura: 'the store is outside open cities',
       telefono_repetido: 'the phone belongs to another business',
+      nombre_repetido: 'another business in the city has the same name',
       sin_respuesta: 'did not add what was requested in 3 days',
     } as Record<string, string>,
     persona: 'Needs your review',
@@ -126,6 +130,11 @@ const T = {
     titulo: 'Comercios',
     vacio: 'Todavía no hay comercios registrados.',
     aprobar: 'Aprobar',
+    repetido: 'Parece repetido',
+    repetidoPor: { celular: 'mismo celular', nombre: 'mismo nombre en la ciudad' },
+    repetidoMira: 'Revísalo antes de aprobar.',
+    repetidoConfirmar: (otros: string) =>
+      `Este comercio parece repetido (${otros}). ¿Aprobarlo igual?`,
     pausar: 'Pausar',
     rechazar: 'No aprobar',
     opciones: 'Más opciones',
@@ -157,6 +166,11 @@ const T = {
     titulo: 'Merchants',
     vacio: 'No merchants have signed up yet.',
     aprobar: 'Approve',
+    repetido: 'Looks like a duplicate',
+    repetidoPor: { celular: 'same phone', nombre: 'same name in the city' },
+    repetidoMira: 'Check it before approving.',
+    repetidoConfirmar: (otros: string) =>
+      `This business looks like a duplicate (${otros}). Approve it anyway?`,
     pausar: 'Pause',
     rechazar: 'Decline',
     opciones: 'More options',
@@ -285,6 +299,27 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 </span>
               ) : null}
               {r.revision ? <TextoRevision r={r.revision} idioma={idioma} /> : null}
+              {r.estado === 'pendiente' && r.repetido?.length ? (
+                <p
+                  className="aviso-alarma aviso-repetido"
+                  role="status"
+                  data-testid={`comercio-repetido-${r.id}`}
+                >
+                  <strong>{t.repetido}:</strong>{' '}
+                  {r.repetido.map((o, i) => (
+                    <span key={o.id}>
+                      {i ? ' · ' : ''}
+                      {base ? (
+                        <Enlace a={`${base}/restaurants/${o.id}`}>{o.nombre}</Enlace>
+                      ) : (
+                        o.nombre
+                      )}{' '}
+                      ({t.repetidoPor[o.motivo]})
+                    </span>
+                  ))}
+                  . {t.repetidoMira}
+                </p>
+              ) : null}
             </div>
             {/* C-COMISION-10-13: la comisión la pone el sistema solo; aquí solo se muestra. */}
             {r.comision ? (
@@ -310,7 +345,22 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 <button
                   type="button"
                   className="boton"
-                  onClick={() => void cambiar(r, { estado: 'aprobado' })}
+                  onClick={() => {
+                    // C-COMERCIO-PARECE-REPETIDO: el que parece repetido se confirma antes de aprobar.
+                    if (
+                      r.estado === 'pendiente' &&
+                      r.repetido?.length &&
+                      !window.confirm(
+                        t.repetidoConfirmar(
+                          r.repetido
+                            .map((o) => `${o.nombre}: ${t.repetidoPor[o.motivo]}`)
+                            .join('; '),
+                        ),
+                      )
+                    )
+                      return;
+                    void cambiar(r, { estado: 'aprobado' });
+                  }}
                 >
                   {r.estado === 'pendiente' ? t.aprobar : t.reactivar}
                 </button>

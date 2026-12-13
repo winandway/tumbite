@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { repetidosDeComercios } from './comercioRepetido';
 import { avisarPorWhatsapp } from './avisosWhatsapp';
 import { correoComercioFalta, correoEstadoRestaurante } from './avisos';
 import { avisarComidaAbierta } from './servicioSinOferta';
@@ -34,7 +35,11 @@ export const LOTE_REVISOR = 25;
 export type Falta =
   'nombre' | 'telefono' | 'direccion' | 'punto' | 'foto' | 'horario' | 'documento';
 export type Duda =
-  'documento_por_revisar' | 'fuera_de_cobertura' | 'telefono_repetido' | 'sin_respuesta';
+  | 'documento_por_revisar'
+  | 'fuera_de_cobertura'
+  | 'telefono_repetido'
+  | 'nombre_repetido'
+  | 'sin_respuesta';
 export type Resultado = 'aprobado' | 'falta' | 'persona';
 
 export const TEXTO_FALTA: Record<Falta, { es: string; en: string }> = {
@@ -66,6 +71,10 @@ export const TEXTO_DUDA: Record<Duda | 'sin_revisar', { es: string; en: string }
     es: 'El teléfono ya es de otro comercio',
     en: 'The phone belongs to another business',
   },
+  nombre_repetido: {
+    es: 'Ya hay otro comercio con el mismo nombre en la ciudad',
+    en: 'Another business in the city has the same name',
+  },
   sin_respuesta: {
     es: `Se le pidió lo que falta y no respondió en ${DIAS_SIN_RESPUESTA} días`,
     en: `Asked for what is missing; no answer in ${DIAS_SIN_RESPUESTA} days`,
@@ -87,6 +96,8 @@ type Fila = {
   turnos: number;
   kyc: string | null;
   repetido: number;
+  /** C-COMERCIO-PARECE-REPETIDO: otros comercios con el mismo nombre en su ciudad. */
+  nombre_repetido?: number;
 };
 
 export type Revision = { resultado: Resultado; faltan: Falta[]; dudas: Duda[] };
@@ -111,6 +122,7 @@ export function decidir(
   if (f.lat != null && f.lng != null && !opciones.dentroDeCobertura)
     dudas.push('fuera_de_cobertura');
   if (Number(f.repetido) > 0) dudas.push('telefono_repetido');
+  if (Number(f.nombre_repetido ?? 0) > 0) dudas.push('nombre_repetido');
   const resultado: Resultado = dudas.length ? 'persona' : faltan.length ? 'falta' : 'aprobado';
   return { resultado, faltan, dudas };
 }
@@ -149,8 +161,19 @@ export async function revisarComercio(
   restauranteId: string,
 ): Promise<Revision | null> {
   try {
-    const f = await leer(db, restauranteId);
-    if (!f || f.estado !== 'pendiente') return null;
+    const leido = await leer(db, restauranteId);
+    if (!leido || leido.estado !== 'pendiente') return null;
+    // C-COMERCIO-PARECE-REPETIDO (13 dic 2026, Gerencia por «El Gocho»): el que comparte celular (en su
+    // forma única, el del dueño o el del negocio) o tiene el mismo nombre en su ciudad va a una persona.
+    const parecidos = (await repetidosDeComercios(db, [leido.id])).get(leido.id) ?? [];
+    const f: Fila = {
+      ...leido,
+      repetido: Math.max(
+        Number(leido.repetido),
+        parecidos.filter((o) => o.motivo === 'celular').length,
+      ),
+      nombre_repetido: parecidos.filter((o) => o.motivo === 'nombre').length,
+    };
     const dentro =
       f.lat != null && f.lng != null ? Boolean(await zonaPara(db, f.lat, f.lng, true)) : false;
     let r = decidir(f, {

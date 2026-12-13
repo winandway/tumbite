@@ -6914,6 +6914,15 @@ CREATE TABLE IF NOT EXISTS regalos_comercio_dados (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS regalos_comercio_dados_zona ON regalos_comercio_dados(zona_id, prueba, creado_en);
+-- C-REGALO-COMERCIO-UN-CELULAR (13 dic 2026): el negocio que no recibió el regalo porque su celular (el
+-- del dueño o el del negocio) ya lo recibió con otro negocio. Sin el número: solo el otro negocio. El
+-- reloj no vuelve a intentar estos y la ficha dice por qué.
+CREATE TABLE IF NOT EXISTS regalos_comercio_negados (
+  restaurante_id TEXT PRIMARY KEY,
+  motivo TEXT NOT NULL CHECK (motivo IN ('mismo_celular')),
+  otro_restaurante_id TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- C-CUPOS-REGALO-ZONA (6 dic 2026, apertura de Valencia, Richard por Gerencia): los cupos de regalo de
 -- campaña de una zona, que paga el aporte de su Gerente de Zona. Un cupo por zona y tipo ('clientes',
 -- 'motos' o 'autos'): monto en centavos de dólar, cuántas personas lo reciben como máximo y por cuántos
