@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-RELOJ-FONDO · El trabajo lento y sin apuro va al final de la vuelta del reloj y nunca deja sin turno a las tareas de cada hora (13 dic 2026, emergencia por Gerencia) — todos los países · servidor
+
+- **Qué se rompió:** desde las 08:02 UTC del 13 dic, 18 tareas de cada hora dejaron de correr: la tasa del BCV, las cuentas trabadas, los regalos atrasados, los recordatorios y vencimientos de documentos, el robot de identidad, las tres de Camila y otras. La salud marcó «relojHorarias: error».
+- **Causa real:** la relectura de fotos atrasadas (`relectura_atrasadas`, tren 17) quedó como tarea de CADA MINUTO. Corre antes que las periódicas y lee hasta 8 fotos con la IA, una tras otra. Eso pasa de los 12 segundos que tiene la vuelta para empezar las periódicas, que se cuentan desde su inicio. Desde ese momento todas las vueltas aplazaban las periódicas: solo avanzaban algunas de media hora, que van primero, y las de cada hora quedaban sin turno.
+- **Qué se hizo:** las tareas llevan una marca nueva, `fondo`. Una tarea de fondo corre al final de la vuelta, y solo si ninguna periódica se quedó sin turno y no han pasado 8 segundos (`TIEMPO_FONDO_MS`). Si no, espera a la vuelta siguiente. La relectura es de fondo. La lista de tareas de cada minuto quedó cerrada en una prueba: una tarea nueva de cada minuto se decide a conciencia (si es lenta va como `fondo`; si es de cada hora, lleva `cada`).
+- **Cómo comprobar:** en `reloj.test.ts` hay tres pruebas `C-RELOJ-FONDO`; las tres fallan sin el cambio. En producción, la config `reloj_periodicas` debe tener todas las marcas en la hora actual o en la anterior, y `/datos/salud` debe dar `relojHorarias: ok`.
+- **Qué NO tocar:** no se pone de vuelta como tarea de cada minuto nada que lea con la IA o salga a internet. El orden de la vuelta es: cada minuto, después las periódicas y al final el fondo.
+
 ## C-IPHONE-ESPERA-EL-SI · En iPhone la lectura automática de los documentos espera el «sí» del conductor (12 dic 2026, decisión de Gerencia con el sí adelantado de Richard para lo de Apple) — todos los países · servidor y panel
 
 - **Qué pasaba:** con C-LECTURA-SIN-CASILLA toda foto de verificación se leía sola, también la de un conductor de iPhone que nunca contestó el aviso. El auditor de tiendas dio NO APTO para Apple: la regla 5.1.2(i) exige permiso explícito antes de compartir datos con la inteligencia artificial de un tercero.

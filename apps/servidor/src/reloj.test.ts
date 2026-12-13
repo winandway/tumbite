@@ -754,6 +754,126 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     vi.restoreAllMocks();
   });
 
+  it('C-RELOJ-FONDO: el trabajo de fondo lento nunca deja sin turno a las periódicas (13 dic 2026)', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    let reloj = Date.parse('2026-12-13T08:02:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    // Como la relectura de fotos del tren 17: cada vez que corre se come más que la vuelta entera.
+    const relectura: TareaReloj = {
+      nombre: 'relectura',
+      critica: false,
+      fondo: true,
+      correr: async () => {
+        reloj += 15_000;
+        cuenta.set('relectura', (cuenta.get('relectura') ?? 0) + 1);
+      },
+    };
+    const minuto = contadora('minuto', cuenta);
+    const horarias = Array.from({ length: 6 }, (_, i): TareaReloj => ({
+      ...contadora(`h${i}`, cuenta),
+      cada: 'hora',
+    }));
+    const media: TareaReloj = { ...contadora('media', cuenta), cada: 'media_hora' };
+    const lista = [minuto, relectura, ...horarias, media];
+    await m.DB.prepare("INSERT INTO config (clave, valor) VALUES ('reloj_periodicas', ?)")
+      .bind(
+        JSON.stringify({
+          ...Object.fromEntries(horarias.map((t) => [t.nombre, '2026-12-13T07'])),
+          media: '2026-12-13T07b',
+        }),
+      )
+      .run();
+    // La primera vuelta de su turno: corren TODAS las periódicas; la relectura va al final.
+    await vueltaReal(m, '2026-12-13T08:02', lista);
+    expect(horarias.map((t) => cuenta.get(t.nombre))).toEqual([1, 1, 1, 1, 1, 1]);
+    expect([cuenta.get('minuto'), cuenta.get('media'), cuenta.get('relectura')]).toEqual([1, 1, 1]);
+    expect(Object.values(await leerMarcasPeriodicas(m.DB))).not.toContain('2026-12-13T07');
+    // Las vueltas siguientes la relectura sigue (no hay periódicas pendientes) y las de cada minuto también.
+    reloj = Date.parse('2026-12-13T08:03:05Z');
+    await vueltaReal(m, '2026-12-13T08:03', lista);
+    expect([cuenta.get('minuto'), cuenta.get('relectura')]).toEqual([2, 2]);
+    vi.restoreAllMocks();
+  });
+
+  it('C-RELOJ-FONDO: si una periódica se quedó sin turno en la vuelta, el fondo espera', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    let reloj = Date.parse('2026-12-13T09:00:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const lenta: TareaReloj = {
+      nombre: 'lenta',
+      critica: false,
+      cada: 'hora',
+      correr: async () => {
+        reloj += 13_000;
+      },
+    };
+    const otra: TareaReloj = { ...contadora('otra', cuenta), cada: 'hora' };
+    const fondo: TareaReloj = { ...contadora('fondo', cuenta), fondo: true };
+    await vueltaReal(m, '2026-12-13T09:00', [fondo, lenta, otra]);
+    expect([cuenta.get('otra'), cuenta.get('fondo')]).toEqual([undefined, undefined]);
+    reloj = Date.parse('2026-12-13T09:01:05Z');
+    await vueltaReal(m, '2026-12-13T09:01', [fondo, lenta, otra]);
+    expect([cuenta.get('otra'), cuenta.get('fondo')]).toEqual([1, 1]);
+    vi.restoreAllMocks();
+  });
+
+  it('C-RELOJ-FONDO candado: la lista de tareas de CADA MINUTO es cerrada (una nueva se decide a conciencia)', async () => {
+    const { TAREAS_RELOJ } = await import('./rutas/operacion');
+    // Una tarea nueva de cada minuto corre ANTES de las periódicas: si tarda (IA, internet, muchas
+    // filas) les come el turno. Si es lenta y sin apuro, va con «fondo: true»; si es de cada hora,
+    // con «cada». Solo si es rápida y de verdad urgente se agrega aquí.
+    expect(TAREAS_RELOJ.filter((t) => !t.cada && !t.fondo).map((t) => t.nombre)).toEqual([
+      'ofertas',
+      'operaciones',
+      'pago_movil_tercero',
+      'reparacion_ciudad_miami',
+      'regalo_todas',
+      'regalos_campana',
+      'zonas_activar',
+      'valencia_maracay_al_dia',
+      'datos_documento',
+      'codigos_respaldo',
+      'codigos_cola',
+      'verificar_celular',
+      'dinamica',
+      'recibos_avisos',
+      'desconectar_sin_ubicacion',
+      'metas_bono',
+      'llamado_conectarse',
+      'avisame_conductor',
+      'manager',
+      'panico',
+      'pagos_comida',
+      'rewards_sombra',
+      'platos_vuelven',
+      'liquidaciones',
+      'cobros_viaje',
+      'sin_repartidor',
+      'conciliacion',
+      'retiros',
+      'conciliacion_retiros',
+      'conciliacion_directa',
+      'pausa_sin_senal',
+      'viajes_programados',
+      'viajes_fijos',
+      'regalos_divoox',
+      'saldo_clientes',
+      'referidos',
+      'flex_ofertas',
+      'flex_ofertas_por_vencer',
+      'flex_integraciones',
+      'flex_limpieza',
+      'fin_conciliacion',
+      'fin_recarga_automatica',
+      'fin_alertas_saldo',
+    ]);
+    expect(TAREAS_RELOJ.find((t) => t.nombre === 'relectura_atrasadas')?.fondo).toBe(true);
+  });
+
   it('el canario: rojo si una horaria lleva más de un turno sin correr', async () => {
     const m = mundo();
     const tareas = [{ nombre: 'horaria', cada: 'hora' as const }];

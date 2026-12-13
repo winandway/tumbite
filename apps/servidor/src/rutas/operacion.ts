@@ -92,6 +92,7 @@ import {
   correrTareas,
   esPrimeraDeLaHora,
   esPrimeraDelDia,
+  TIEMPO_FONDO_MS,
   TIEMPO_PERIODICAS_MS,
   leerMarcasPeriodicas,
   lePeriodicaToca,
@@ -3803,19 +3804,35 @@ export async function correrRelojUnaVez(
         (a.marca < b.marca ? -1 : a.marca > b.marca ? 1 : a.i - b.i),
     )
     .map((x) => x.t);
+  // C-RELOJ-FONDO: el trabajo de fondo (lento y sin apuro) va al final y solo si ninguna periódica
+  // se quedó sin turno en esta vuelta; antes, la relectura de fotos corría cada minuto ANTES de las
+  // periódicas, se comía el tiempo de la vuelta y dejó 18 horarias sin correr (13 dic 2026).
+  let quedoPeriodica = false;
   const tareas: TareaReloj[] = [
-    ...lista.filter((t) => !t.cada),
+    ...lista.filter((t) => !t.cada && !t.fondo),
     ...periodicas.map((t) => {
       const turno = turnoDe(t.cada, ventana);
       return {
         ...t,
         correr: async (e: Env, d: D1Database) => {
-          if (Date.now() - inicio > TIEMPO_PERIODICAS_MS) return { aplazada: true };
+          if (Date.now() - inicio > TIEMPO_PERIODICAS_MS) {
+            quedoPeriodica = true;
+            return { aplazada: true };
+          }
           await marcarPeriodica(db, tarea, t.nombre, turno);
           return t.correr(e, d);
         },
       };
     }),
+    ...lista
+      .filter((t) => !t.cada && t.fondo)
+      .map((t) => ({
+        ...t,
+        correr: async (e: Env, d: D1Database) =>
+          quedoPeriodica || Date.now() - inicio > TIEMPO_FONDO_MS
+            ? { aplazada: true }
+            : t.correr(e, d),
+      })),
   ];
   let resultado: Awaited<ReturnType<typeof correrReloj>>;
   try {
@@ -4254,6 +4271,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   {
     nombre: 'relectura_atrasadas',
     critica: false,
+    // C-RELOJ-FONDO: lee hasta 8 fotos con la IA (varios segundos); va al final de la vuelta.
+    fondo: true,
     escriturasEsperadas: 40,
     correr: (env, db) => releerAtrasadas(env, db, revisarPendientesConIa),
   },

@@ -35,6 +35,13 @@ export type TareaReloj = {
   cada?: 'hora' | 'media_hora';
   /** LECT-3: cuántas filas espera escribir como mucho en una vuelta (la declara cada limpieza). */
   escriturasEsperadas?: number;
+  /**
+   * C-RELOJ-FONDO (13 dic 2026): trabajo de fondo que puede tardar (lee con la IA, sale a internet)
+   * y que no tiene apuro. Corre AL FINAL de la vuelta y solo si todas las periódicas que tocaban ya
+   * tuvieron su turno y queda tiempo; si no, espera a la vuelta siguiente. Así nunca deja sin turno
+   * a las demás (lo que pasó el 13 dic con la relectura de fotos del tren 17).
+   */
+  fondo?: boolean;
 };
 
 export type ResultadoTarea = {
@@ -424,6 +431,12 @@ export const esPrimeraDelDia = (ventana: string, anterior: string | undefined) =
 
 /** Segundos de una vuelta para empezar tareas periódicas (el reloj de Cloudflare corta a los 25). */
 export const TIEMPO_PERIODICAS_MS = 12_000;
+
+/**
+ * C-RELOJ-FONDO: segundos de una vuelta para empezar el trabajo de fondo. Menos que el de las
+ * periódicas: lo que empiece tiene que alcanzar a terminar antes del corte de los 25 segundos.
+ */
+export const TIEMPO_FONDO_MS = 8_000;
 
 export const claveMarcaPeriodicas = (tarea: string) => `${tarea}_periodicas`;
 
