@@ -298,8 +298,8 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
               ) : null}
               {r.revision ? <TextoRevision r={r.revision} idioma={idioma} /> : null}
               {r.estado === 'pendiente' && r.repetido?.length ? (
-                <span
-                  className="aviso-alarma"
+                <p
+                  className="aviso-alarma aviso-repetido"
                   role="status"
                   data-testid={`comercio-repetido-${r.id}`}
                 >
@@ -316,7 +316,7 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                     </span>
                   ))}
                   . {t.repetidoMira}
-                </span>
+                </p>
               ) : null}
             </div>
             {/* C-COMISION-10-13: la comisión la pone el sistema solo; aquí solo se muestra. */}

@@ -2241,7 +2241,7 @@ export function SuperRestaurante({
           {t.regaloDado(formatearMonto(r.regalo.dado.monto, r.regalo.dado.moneda, idioma))}
         </p>
       ) : r.regalo?.negado ? (
-        <p className="aviso-alarma" role="status" data-testid="regalo-comercio">
+        <p className="aviso-alarma aviso-repetido" role="status" data-testid="regalo-comercio">
           {t.regaloNegado}{' '}
           {r.regalo.negado.otroId ? (
             <Enlace a={`${base}/restaurants/${r.regalo.negado.otroId}`}>
