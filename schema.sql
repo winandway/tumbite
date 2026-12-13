@@ -5807,6 +5807,21 @@ CREATE TABLE IF NOT EXISTS avisos_servicio (
 -- Para el tope diario de filas nuevas (una lectura corta por toque, no un recorrido de la tabla).
 CREATE INDEX IF NOT EXISTS avisos_servicio_dia ON avisos_servicio(creado_en);
 
+-- C-BUSCADOR-SIN-RESULTADO (12 dic 2026, orden de Richard): lo que la gente busca en Docs y no
+-- encuentra, para sumar sinónimos y guías que faltan. Sin datos personales: solo la palabra (sin
+-- acentos ni mayúsculas) y el idioma. Una fila por palabra con su contador, no una por búsqueda.
+CREATE TABLE IF NOT EXISTS docs_busquedas_sin_resultado (
+  termino TEXT NOT NULL,
+  idioma TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 1,
+  primera_en TEXT NOT NULL DEFAULT (datetime('now')),
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now')),
+  atendida_en TEXT,
+  PRIMARY KEY (termino, idioma)
+) WITHOUT ROWID;
+-- Para el tope diario de palabras tocadas (una lectura corta, no un recorrido de la tabla).
+CREATE INDEX IF NOT EXISTS docs_busquedas_sin_resultado_dia ON docs_busquedas_sin_resultado(ultima_en);
+
 -- =====================================================================================
 -- C-AGENTE-DIVOOX (18 nov 2026) — todos los países con prepago; arranca en Venezuela.
 -- El Agente Divoox es una persona de confianza de la ciudad que PAGA en efectivo las ganancias de
@@ -7512,6 +7527,8 @@ CREATE TABLE IF NOT EXISTS historial_conexion (
 );
 CREATE INDEX IF NOT EXISTS historial_conexion_conductor ON historial_conexion(conductor_id, en);
 CREATE INDEX IF NOT EXISTS historial_conexion_zona ON historial_conexion(zona_id, en);
+-- C-SENAL-NO-DESCONECTA (12 dic 2026): el contador de desconexiones del canario lee las últimas 24 horas.
+CREATE INDEX IF NOT EXISTS historial_conexion_en ON historial_conexion(en);
 -- El disparador que anota cada desconexión vive en esquemaRastro.ts (DISPARADORES_RASTRO): este
 -- bloque solo lleva tablas e índices.
 
@@ -7630,6 +7647,25 @@ CREATE TABLE IF NOT EXISTS fundador_respuestas (
   respondido_en TEXT
 );
 CREATE INDEX IF NOT EXISTS fundador_respuestas_zona ON fundador_respuestas(zona_id);
+
+-- C-PALANCAS-GERENTE (12 dic 2026, Richard por Gerencia: «que nazca cerrado y que con el toggle yo pueda
+-- poner qué ve y qué no ve cualquier gerente»): los permisos de vista por persona de la gerencia. El
+-- catálogo vive en código (packages/compartido/src/permisosGerente.ts). SIN fila = cerrado: todo permiso
+-- nace cerrado para todos. `sujeto_tipo` 'gerente' = el panel de un Gerente de Zona (agentes.id);
+-- 'operaciones' = un gerente de operaciones (gerentes_operaciones.id). `alcance` 'zonas' = solo sus
+-- ciudades; 'pais' = todo su país (la gerencia nacional). Solo la escribe el superadministrador, y cada
+-- cambio va además a auditoria_admin. La verificación de conductores (C-PALANCA-KYC) NO vive aquí:
+-- sigue en sus columnas puede_kyc, sin cambios.
+CREATE TABLE IF NOT EXISTS permisos_gerente (
+  sujeto_tipo TEXT NOT NULL CHECK (sujeto_tipo IN ('gerente', 'operaciones')),
+  sujeto_id TEXT NOT NULL,
+  permiso TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 0 CHECK (activo IN (0, 1)),
+  alcance TEXT NOT NULL DEFAULT 'zonas' CHECK (alcance IN ('zonas', 'pais')),
+  cambiado_por TEXT NOT NULL,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (sujeto_tipo, sujeto_id, permiso)
+);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
