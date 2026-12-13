@@ -138,7 +138,7 @@ export async function avisarSinResponder(env: Env, db: D1Database): Promise<numb
             '',
             ...lista.map(lineaDe),
             '',
-            `Respóndeles desde tu panel: ${sitio}/manager`,
+            `Respóndeles desde tu bandeja: ${sitio}/es/gerente?vista=soporte`,
           ].join('\n'),
           // Que la queja no se pierda por el cupo, como la noche del 12 de diciembre.
           prioridad: 'indispensable',

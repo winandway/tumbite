@@ -73,6 +73,8 @@ describe('C-SIN-RESPONDER-ESCALA · lo que nadie responde llega al Gerente de Zo
     expect(correos[0]?.para).toContain(gerente?.correo ?? '?');
     expect(correos[0]?.texto).toContain('No me deja activar los servicios');
     expect(correos[0]?.texto).not.toContain('Recién escrito');
+    // Lleva a la bandeja de soporte del panel del gerente (C-SOPORTE-GERENTE).
+    expect(correos[0]?.texto).toContain('/es/gerente?vista=soporte');
     // Otra vuelta: no repite.
     expect(await avisarSinResponder(env, m.DB)).toBe(0);
 
