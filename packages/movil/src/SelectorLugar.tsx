@@ -305,7 +305,7 @@ export function PanelSelectorLugar({
         {s.cargando && s.paso !== 'pais' && (s.paso !== 'estado' || s.consulta) ? (
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 12 }}>
             <ActivityIndicator color={COLOR.textoSuave} />
-            <Text style={{ color: COLOR.textoSuave }}>{t.cargando}</Text>
+            <Text style={{ color: COLOR.textoSuave, flexShrink: 1 }}>{t.cargando}</Text>
           </View>
         ) : null}
         {s.fallo ? (

@@ -122,3 +122,76 @@ describe('C-HISTORIAL-DESCONEXIONES', () => {
     ).toBe(antes);
   });
 });
+
+/**
+ * C-SENAL-NO-DESCONECTA (12 dic 2026): ninguna desconexión silenciosa (el estado del conductor trae
+ * el motivo cuando lo desconectó el sistema) y el contador del canario de las no voluntarias.
+ */
+describe('C-SENAL-NO-DESCONECTA: el motivo a la vista y el contador del canario', () => {
+  async function conductorConectado(m: ReturnType<typeof mundo>) {
+    const c = await m.cuenta('repartidor');
+    await m.DB.prepare(
+      `INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en) VALUES (?, 1, 8.3, -62.7, datetime('now'))
+       ON CONFLICT(usuario_id) DO UPDATE SET conectado = 1, ubicacion_en = excluded.ubicacion_en`,
+    )
+      .bind(c.id)
+      .run();
+    return c;
+  }
+  const apagar = (m: ReturnType<typeof mundo>, id: string) =>
+    m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?').bind(id).run();
+
+  it('desconectado por el sistema: el estado dice el motivo; conectado o si se desconectó él, no', async () => {
+    const { desconexionAjena, etiquetarDesconexion } = await import('./historialConexion');
+    const m = mundo();
+    const c = await conductorConectado(m);
+    expect(await desconexionAjena(m.DB, c.id)).toBeNull();
+    await apagar(m, c.id);
+    await etiquetarDesconexion(m.DB, c.id, 'sin_senal', 'servidor').run();
+    expect(await desconexionAjena(m.DB, c.id)).toMatchObject({ motivo: 'sin_senal' });
+    const estado = (await m.llamar('GET', '/datos/repartidor/estado', undefined, c.token))
+      .datos as { conectado: boolean; desconexion: { motivo: string; en: string } | null };
+    expect(estado.conectado).toBe(false);
+    expect(estado.desconexion?.motivo).toBe('sin_senal');
+    expect(Number.isFinite(Date.parse(estado.desconexion?.en ?? ''))).toBe(true);
+
+    // Vuelve a conectarse y se desconecta él mismo: ya no hay nada que avisar.
+    await m.DB.prepare('UPDATE repartidores SET conectado = 1 WHERE usuario_id = ?')
+      .bind(c.id)
+      .run();
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-1 minute')").run();
+    await apagar(m, c.id);
+    await etiquetarDesconexion(m.DB, c.id, 'conductor', 'conductor').run();
+    expect(await desconexionAjena(m.DB, c.id)).toBeNull();
+  });
+
+  it('una desconexión del sistema de hace más de 12 horas ya no se muestra', async () => {
+    const { desconexionAjena, etiquetarDesconexion } = await import('./historialConexion');
+    const m = mundo();
+    const c = await conductorConectado(m);
+    await apagar(m, c.id);
+    await etiquetarDesconexion(m.DB, c.id, 'sin_senal', 'servidor').run();
+    await m.DB.prepare("UPDATE historial_conexion SET en = datetime('now', '-13 hours')").run();
+    expect(await desconexionAjena(m.DB, c.id)).toBeNull();
+  });
+
+  it('el canario cuenta las no voluntarias de 24 horas (y no las del propio conductor)', async () => {
+    const { contadorDesconexiones, etiquetarDesconexion } = await import('./historialConexion');
+    const m = mundo();
+    const a = await conductorConectado(m);
+    const b = await conductorConectado(m);
+    await apagar(m, a.id);
+    await etiquetarDesconexion(m.DB, a.id, 'sin_senal', 'servidor').run();
+    await apagar(m, b.id);
+    await etiquetarDesconexion(m.DB, b.id, 'conductor', 'conductor').run();
+    expect(await contadorDesconexiones(m.DB)).toMatchObject({
+      noVoluntarias24h: 1,
+      sinSenal24h: 1,
+      voluntarias24h: 1,
+    });
+    const salud = (await m.llamar('GET', '/datos/salud')).datos as {
+      desconexiones: { noVoluntarias24h: number } | null;
+    };
+    expect(salud.desconexiones?.noVoluntarias24h).toBe(1);
+  });
+});

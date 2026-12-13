@@ -132,7 +132,14 @@ describe('Docs', { timeout: 30_000 }, () => {
       screen.getByRole('combobox', { name: /Buscar en Docs|Search Docs/ }),
       'zzzzqqq',
     );
-    expect(screen.getByText(/No encontramos nada|Nothing matched/)).toBeInTheDocument();
+    // C-BUSCADOR-TODO-EL-SITIO: sin resultados hay un mensaje amable, búsquedas para probar y soporte.
+    const nada = await screen.findByTestId('sin-resultados');
+    expect(nada).toHaveTextContent(
+      /No encontramos nada para «zzzzqqq»|couldn’t find anything for “zzzzqqq”/,
+    );
+    expect(nada.querySelectorAll('.docs-sugeridas button').length).toBeGreaterThan(2);
+    expect(nada.querySelector('a[href$="/support"]')).not.toBeNull();
+    expect(document.querySelectorAll('.docs-contenido .docs-tarjeta').length).toBe(0);
   });
 
   it('«¿Cómo hago…?» junta las preguntas y cada una lleva a su guía', async () => {
@@ -229,7 +236,7 @@ describe('Docs', { timeout: 30_000 }, () => {
     const campo = screen.getByRole('combobox', { name: 'Buscar en Docs' });
     await userEvent.type(campo, 'w');
     expect(campo).toHaveAttribute('aria-expanded', 'true');
-    const lista = screen.getByRole('listbox', { name: 'Guías que coinciden' });
+    const lista = screen.getByRole('listbox', { name: 'Resultados que coinciden' });
     expect(lista.querySelectorAll('[role="option"]').length).toBeGreaterThan(0);
     await userEvent.type(campo, 'allet');
     const opciones = [...lista.querySelectorAll('[role="option"]')];

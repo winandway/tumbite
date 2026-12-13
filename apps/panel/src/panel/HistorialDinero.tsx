@@ -44,6 +44,8 @@ type Respuesta = {
 
 const T = {
   es: {
+    faltaGerente:
+      'La parte del Gerente de Zona aparece cuando se liquida la semana (cada lunes); en la semana en curso, y en viajes de conductores sin Gerente, va vacía.',
     titulo: 'Historial de dinero',
     tituloTotal: 'Historial de dinero de todos',
     desde: 'Desde',
@@ -71,6 +73,9 @@ const T = {
     quienConduce: 'Conductor',
   },
   en: {
+    // El texto viene del servidor solo en español: el panel lo dice en el idioma de la pantalla.
+    faltaGerente:
+      'The Zone Manager’s share shows once the week is settled (every Monday); during the current week, and on rides by drivers without a Zone Manager, it is blank.',
     titulo: 'Money history',
     tituloTotal: 'Money history for everyone',
     desde: 'From',
@@ -278,7 +283,7 @@ export function HistorialDinero({
             ))}
           </ul>
           {datos.recortado ? <p className="hd-nota">{t.recortado}</p> : null}
-          <p className="hd-nota">{datos.faltan.comisionGerente}</p>
+          <p className="hd-nota">{datos.faltan.comisionGerente ? t.faltaGerente : null}</p>
         </>
       )}
     </section>

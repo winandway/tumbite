@@ -79,6 +79,47 @@ describe('servidor', () => {
     expect(archivo.status).toBe(404);
   });
 
+  // C-DOCS-404 (12 dic 2026): /es/docs/zzzz-no-existe respondía 200 con la portada genérica.
+  it('una dirección de Docs que no existe responde 404 con la página amable, sin indexar', async () => {
+    const paginas: Record<string, string> = {
+      '/': '<html>portada</html>',
+      '/_paginas/docs/ordering/ride-moto': '<html>guia moto</html>',
+      // El paquete real trae la portada del sitio: la dirección de Docs que no existe no cae en ella.
+      '/_paginas/': '<html>portada del sitio</html>',
+      '/_paginas/docs': '<html>docs en ingles</html>',
+      '/_paginas/es/docs': '<html>docs en espanol</html>',
+    };
+    const ASSETS = {
+      fetch: async (req: Request) => {
+        const cuerpo = paginas[new URL(req.url).pathname];
+        return cuerpo ? new Response(cuerpo, { status: 200 }) : new Response('no', { status: 404 });
+      },
+    };
+    const es = await app.request('/es/docs/zzzz-no-existe', {}, { ASSETS });
+    expect(es.status).toBe(404);
+    expect(await es.text()).toContain('docs en espanol');
+    expect(es.headers.get('X-Robots-Tag')).toContain('noindex');
+    expect(es.headers.get('Cache-Control')).not.toContain('s-maxage');
+    const en = await app.request('/docs/nope/nothing-here', {}, { ASSETS });
+    expect(en.status).toBe(404);
+    expect(await en.text()).toContain('docs en ingles');
+    // Una guía que existe sigue saliendo con 200, y la portada de Docs también cae donde siempre.
+    const guia = await app.request('/docs/ordering/ride-moto', {}, { ASSETS });
+    expect(guia.status).toBe(200);
+    expect(await guia.text()).toContain('guia moto');
+    expect((await app.request('/docs', {}, { ASSETS })).status).toBe(200);
+    // Un paquete sin la portada de Docs: 404 igual, con la app web para que lo diga al cargar.
+    const sinAviso = {
+      fetch: async (req: Request) =>
+        new URL(req.url).pathname === '/'
+          ? new Response('<html>portada</html>', { status: 200 })
+          : new Response('no', { status: 404 }),
+    };
+    const viejo = await app.request('/es/docs/zzzz', {}, { ASSETS: sinAviso });
+    expect(viejo.status).toBe(404);
+    expect(await viejo.text()).toContain('portada');
+  });
+
   it('una ruta de datos que no existe da 404 claro', async () => {
     const res = await app.request('/datos/no-existe', {}, {});
     expect(res.status).toBe(404);

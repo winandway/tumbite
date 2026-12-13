@@ -185,9 +185,10 @@ export function ChatPedido({
           alignItems: 'center',
           justifyContent: 'space-between',
           marginBottom: 6,
+          gap: 8,
         }}
       >
-        <Text style={{ fontWeight: '700' }}>{t.titulo}</Text>
+        <Text style={{ fontWeight: '700', flexShrink: 1 }}>{t.titulo}</Text>
         {abierto && !bloqueaste ? (
           <MenuBloquear
             pedidoId={esViaje ? undefined : pedidoId}

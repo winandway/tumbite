@@ -819,3 +819,30 @@ describe('C-CAMILA-AUTOMATICO-CIERRA: el contestador de un negocio cierra su cas
     expect(salidas).toHaveLength(1);
   });
 });
+
+describe('C-CAMILA-CIERRE-TRAS-EQUIPO: si la persona vuelve a escribir, su caso se reabre', () => {
+  it('el caso cerrado tras la respuesta del equipo se reabre, el mismo y con su historial', async () => {
+    const s = await escenario();
+    simularMeta();
+    const p = await s.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .first<{ id: string }>();
+    await s.m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo, estado, cerrado_en, cerrado_por) VALUES ('k1', ?, 'x', 'pide_persona', 'cerrado', datetime('now', '-2 hours'), 'robot_tras_equipo')",
+    )
+      .bind(p!.id)
+      .run();
+    await s.entra([
+      {
+        id: 'wamid.r1',
+        type: 'text',
+        text: { body: 'Me quedó una duda con mi cuenta, no entiendo lo que me explicaron' },
+      },
+    ]);
+    const k = await s.m.DB.prepare(
+      "SELECT estado, cerrado_por FROM camila_casos WHERE id = 'k1'",
+    ).first();
+    expect(k).toEqual({ estado: 'abierto', cerrado_por: null });
+    expect(await s.contar(`camila_casos WHERE persona_id = '${p!.id}'`)).toBe(1);
+  });
+});

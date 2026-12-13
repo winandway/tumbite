@@ -905,11 +905,14 @@ function PantallaCarrito() {
   }
 
   const fila = (texto: string, monto: number, fuerte = false) => (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginVertical: 3 }}>
+    <View
+      style={{ flexDirection: 'row', justifyContent: 'space-between', marginVertical: 3, gap: 8 }}
+    >
       <Text
-        style={
-          fuerte ? { fontWeight: '700', fontSize: 19, color: C.secundario } : { color: '#666B73' }
-        }
+        style={[
+          fuerte ? { fontWeight: '700', fontSize: 19, color: C.secundario } : { color: '#666B73' },
+          { flexShrink: 1 },
+        ]}
       >
         {texto}
       </Text>
@@ -1732,6 +1735,7 @@ function PantallaCarrito() {
                 fontSize: 12,
                 lineHeight: 16,
                 color: '#666B73',
+                flexShrink: 1,
               }}
             >
               i

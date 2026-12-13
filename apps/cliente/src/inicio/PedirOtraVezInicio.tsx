@@ -55,9 +55,12 @@ export function PedirOtraVezInicio({ idioma }: { idioma: Idioma }) {
           justifyContent: 'space-between',
           alignItems: 'center',
           marginHorizontal: 16,
+          gap: 8,
         }}
       >
-        <Text style={{ fontSize: 22, fontWeight: '700', color: C.secundario }}>{t.titulo}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+          {t.titulo}
+        </Text>
         <Pressable onPress={() => router.push('/orders')} accessibilityRole="button">
           <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.verTodos} ›</Text>
         </Pressable>

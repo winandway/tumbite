@@ -422,8 +422,8 @@ function Casilla({
   const [foco, setFoco] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontWeight: '700', color: C.secundario }}>{etiqueta}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+        <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>{etiqueta}</Text>
         {foco || valor.length > maximo * 0.8 ? (
           <Text style={{ fontSize: 12, color: COLOR.textoSuave }}>
             {valor.length}/{maximo}

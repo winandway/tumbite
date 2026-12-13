@@ -182,14 +182,17 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
           <Text style={{ color: C.secundario }}>{r.destino}</Text>
           <View style={{ marginTop: 8, gap: 2 }}>
             {ORDEN_PIEZAS.filter((k) => (pieza(k) ?? 0) !== 0).map((k) => (
-              <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: '#666B73' }}>{de(t.piezas, k)}</Text>
+              <View
+                key={k}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
+              >
+                <Text style={{ color: '#666B73', flexShrink: 1 }}>{de(t.piezas, k)}</Text>
                 <Text style={{ color: C.secundario }}>{monto(pieza(k) ?? 0)}</Text>
               </View>
             ))}
             {r.propina > 0 ? (
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: '#666B73' }}>{t.propina}</Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={{ color: '#666B73', flexShrink: 1 }}>{t.propina}</Text>
                 <Text style={{ color: C.secundario }}>{monto(r.propina)}</Text>
               </View>
             ) : null}
@@ -259,7 +262,7 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
                       backgroundColor: elegido ? C.secundario : 'transparent',
                     }}
                   />
-                  <Text style={{ color: C.secundario }}>{de(t.motivos, m)}</Text>
+                  <Text style={{ color: C.secundario, flexShrink: 1 }}>{de(t.motivos, m)}</Text>
                 </Pressable>
               );
             })}
@@ -361,7 +364,7 @@ export function TarjetaViaje({
             tamano={16}
             color={col.texto}
           />
-          <Text style={[LETRA.tarjeta, { fontSize: 13, color: col.texto }]}>
+          <Text style={[LETRA.tarjeta, { fontSize: 13, color: col.texto }, { flexShrink: 1 }]}>
             {vehiculoDe(v, t)}
           </Text>
         </View>

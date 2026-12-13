@@ -225,7 +225,7 @@ export function TarjetaFotosPuerta({
         })}
       >
         {guardando ? <ActivityIndicator size="small" color="#101010" /> : null}
-        <Text style={{ fontWeight: '700', color: '#101010' }}>
+        <Text style={{ fontWeight: '700', color: '#101010', flexShrink: 1 }}>
           {guardando ? t.guardando : fotos.length ? t.ver : t.agregar}
         </Text>
       </Pressable>

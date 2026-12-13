@@ -73,6 +73,7 @@ export function ChipParaQuien({
           fontSize: 15,
           maxWidth: 180,
           color: persona ? '#FFFFFF' : C.secundario,
+          flexShrink: 1,
         }}
       >
         {texto}

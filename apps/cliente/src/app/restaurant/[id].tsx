@@ -940,7 +940,13 @@ export default function MenuRestaurante() {
                       etiqueta={t.menos}
                     />
                     <Text
-                      style={{ fontSize: 18, fontWeight: '700', minWidth: 24, textAlign: 'center' }}
+                      style={{
+                        fontSize: 18,
+                        fontWeight: '700',
+                        minWidth: 24,
+                        textAlign: 'center',
+                        flexShrink: 1,
+                      }}
                     >
                       {cantidad}
                     </Text>

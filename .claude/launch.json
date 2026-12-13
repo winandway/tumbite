@@ -109,6 +109,21 @@
         "PUERTO_PANEL": "5181"
       },
       "port": 5181
+    },
+    {
+      "name": "panel-compilado",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "-w",
+        "@tumbite/panel",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

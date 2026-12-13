@@ -302,7 +302,7 @@ export function PanelServiciosInicio({
                 gap: 8,
               }}
             >
-              <Text style={LETRA.subtitulo} accessibilityRole="header">
+              <Text style={[LETRA.subtitulo, { flexShrink: 1 }]} accessibilityRole="header">
                 {t.flex}
               </Text>
               <Text style={{ fontSize: 13, color: COLOR.textoSuave }}>{t.bloquesPaquetes}</Text>

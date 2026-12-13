@@ -69,7 +69,7 @@ export function Pantalla({
   return (
     <SafeAreaView style={e.fondo} edges={['top', 'left', 'right']}>
       <View style={e.cabecera}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
           {volver ? (
             <Pressable
               testID="cabecera-volver"
@@ -84,7 +84,7 @@ export function Pantalla({
               </View>
             </Pressable>
           ) : null}
-          <Text style={e.marca}>{MARCA.nombre}</Text>
+          <Text style={[e.marca, { flexShrink: 1 }]}>{MARCA.nombre}</Text>
         </View>
         <SelectorIdioma idioma={idioma} cambiar={cambiarIdioma} sobreClaro />
       </View>
@@ -409,7 +409,9 @@ export function Boton({
       ]}
     >
       {cargando ? (
-        <ActivityIndicator color={est.texto} />
+        // C-ACCESIBILIDAD-WEB: el círculo de espera lleva el nombre del botón; sin nombre, un lector
+        // de pantalla anuncia «barra de progreso» a secas mientras el botón trabaja.
+        <ActivityIndicator color={est.texto} accessibilityLabel={texto} />
       ) : (
         <View style={e.botonFila}>
           {icono ? <Icono nombre={icono} tamano={20} color={est.texto} /> : null}
@@ -422,6 +424,7 @@ export function Boton({
               { color: est.texto },
               oscuro && clase === 'borde' && { color: C.logisticaAccion },
               logistica && clase === 'principal' && !exito && { color: C.logisticaTexto },
+              { flexShrink: 1 },
             ]}
           >
             {texto}

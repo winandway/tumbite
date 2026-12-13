@@ -20,6 +20,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-complete-verification',
   'business/zone-manager-forgot-pin',
   'business/zone-manager-several-zones',
+  'business/zone-manager-sign-ups',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
   'business/zone-manager-pay-cash-outs',
@@ -236,6 +237,56 @@ const es: Guia[] = [
       'Toca «Abrir» en una zona para volver a trabajar en ella.',
     ],
     nota: 'Antes de vender saldo o pagar, mira en el selector que estás en la zona correcta.',
+  },
+  {
+    // C-PALANCAS-GERENTE (12 dic 2026): la pestaña «Registros», que Divoox habilita gerente por gerente.
+    id: 'zone-manager-sign-ups',
+    titulo: 'Registros: cuánta gente se registra en tu ciudad',
+    resumen:
+      'En la pestaña «Registros» de tu panel ves cuántos clientes, conductores y comercios crearon su cuenta en tu ciudad: hoy, ayer, en los últimos siete y treinta días y en total. También ves la curva día por día, cuántos confirmaron su celular y cuántos conductores ya están aprobados para trabajar.',
+    explicacion: [
+      'La pestaña «Registros» aparece en tu panel cuando Divoox la habilita para tu cuenta. Si no la ves y la necesitas para tu trabajo, pídesela a la Gerencia de Divoox.',
+      'Arriba hay una tarjeta por cada tipo de cuenta: clientes, conductores y comercios. El número grande es lo de hoy. Debajo van ayer, los últimos siete días, los últimos treinta y el total desde el primer día.',
+      '«Confirmaron su celular» te dice cuántas de esas personas ya pusieron el código que les llegó a su teléfono. En conductores ves además «Aprobados para trabajar»: los que ya pasaron su verificación.',
+      '«Registros por día» es la curva de los últimos treinta días. Elige «Todos», «Clientes», «Conductores» o «Comercios» y toca una barra para ver el número de ese día. Si prefieres leerlo en números, abre «Ver los días como tabla».',
+      '«Últimos registros» es la lista de las cuentas más nuevas, con el nombre, el tipo de cuenta, si confirmó su celular y la fecha.',
+      'Ves solo tu ciudad. Si diriges varias, ves la suma y el detalle de cada una. Los días van con la hora de tu ciudad: tu «hoy» empieza a tu medianoche.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-registros-pestana-es.webp',
+        alt: 'El panel del Gerente de Zona con las pestañas Inicio, En vivo, Operaciones, Registros y Retiros.',
+        pie: 'La pestaña «Registros», arriba de tu panel. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registros-cifras-es.webp',
+        alt: 'La pestaña Registros con la tarjeta de clientes: los de hoy, ayer, los últimos siete y treinta días, el total y cuántos confirmaron su celular.',
+        pie: 'Una tarjeta por tipo de cuenta: hoy en grande y, debajo, el resto. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registros-curva-es.webp',
+        alt: 'Registros por día de los últimos treinta días, en barras, con los botones Todos, Clientes, Conductores y Comercios.',
+        pie: 'La curva día por día. Toca una barra para ver ese día. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-registros-lista-es.webp',
+        alt: 'La lista Últimos registros con el nombre de cada persona, su tipo de cuenta, si confirmó su celular y la fecha.',
+        pie: '«Últimos registros»: las cuentas más nuevas de tu ciudad. Nombres de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo veo cuánta gente se registró hoy en mi ciudad?',
+      '¿Por qué no me aparece la pestaña Registros en mi panel?',
+      '¿Puedo ver cuántos conductores están aprobados en mi ciudad?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona.',
+      'Toca la pestaña «Registros».',
+      'Mira las tarjetas de clientes, conductores y comercios.',
+      'Baja a «Registros por día» y toca una barra para ver ese día.',
+      'Baja a «Últimos registros» para ver las cuentas más nuevas.',
+    ],
+    nota: 'Estos números son para tu trabajo en tu zona. No los compartas fuera de tu equipo.',
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -576,6 +627,8 @@ const es: Guia[] = [
       'Su parte es un porcentaje de tus ganancias que tú eliges con «Cambiar» en su tarjeta; al agregarlo empieza en 0 %. Divoox la calcula y se la muestra a los dos cada semana. Se la pagas tú, de tu bolsillo: Divoox no mueve dinero nuevo ni cambia tu liquidación.',
       'Los conductores que registra entran a tu equipo: en cada zona manda un solo Gerente de Zona y el equipo se arma por la ciudad, sin códigos.',
       'Para agregarlo te pide solo lo mínimo: su nombre y apellido, su WhatsApp (el número que ya usa, sin sacar una línea nueva) y la ciudad donde atiende. Entra a su propio panel con ese celular: le llega un código por WhatsApp y crea su propio PIN. Arriba ve «Gerente de Operaciones» y el nombre de tu equipo.',
+      'Apenas lo agregas, le llega por WhatsApp un mensaje de bienvenida con el enlace de su panel. En su tarjeta ves si ese mensaje le llegó y si lo leyó; si no le llegó, el botón «Mandársela desde mi WhatsApp» te abre el chat con el mensaje ya escrito. Mientras escribes su celular, si en tu ciudad hay una cuenta confirmada con los mismos siete números finales y otro prefijo, te preguntamos «¿Quisiste decir …?»: con un toque usas ese número, o sigues con el que escribiste.',
+      'Si pasa un día y todavía no ha entrado, lo ves arriba de «Operaciones» con el aviso «Aún no ha entrado» y el número que guardaste. Casi siempre es un número mal escrito: corrígelo con «Cambiar» y le sale una bienvenida nueva al número correcto.',
       'Lo demás lo llena él mismo, en su panel, en «Mi perfil»: su foto, la foto de su cédula y de su RIF, su correo, la dirección donde atiende, su horario y su pago móvil para cobrar el saldo que vende (banco, teléfono afiliado, cédula y nombre del titular). En su inicio ve la tarjeta «Completa tu perfil» con su avance, por ejemplo 3 de 7. Cada foto se toma con la cámara o se elige de la galería, y lo que escribe se guarda solo mientras escribe.',
       'Nada de eso le impide entrar ni trabajar. Lo único que necesita es el pago móvil para vender saldo: sin él, todo lo demás sí lo puede hacer. En su tarjeta ves cuánto lleva, por ejemplo «Perfil 3 de 7», y en su ficha ves sus datos, sus fotos y lo que le falta. Sus fotos son privadas: solo las ven él y tú.',
       'Todo lo que hace queda firmado con su nombre. En tu Historial ves quién hizo cada cosa, por ejemplo «Carlos E. · Operaciones». Tu Gerente de Operaciones solo ve lo suyo. Cada uno lleva su caja: cuando te entrega el efectivo que cobró, lo anotas con «Recibí su efectivo» y queda registrado.',
@@ -596,6 +649,16 @@ const es: Guia[] = [
         src: '/docs/gerente-operaciones-lista-es.webp',
         alt: 'La pestaña Operaciones del Gerente de Zona con la tarjeta de un Gerente de Operaciones activo: su parte, lo vendido y pagado hoy, el efectivo en mano y los botones para recibir efectivo, cambiar, pausar y quitar.',
         pie: 'En «Operaciones» ves a cada uno: si está conectado, lo de hoy, el efectivo en mano y su parte de la semana. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-aviso-es.webp',
+        alt: 'La pestaña Operaciones con el aviso «Aún no ha entrado», el número guardado y, en su tarjeta, «Bienvenida por WhatsApp: no le llegó» con el botón «Mandársela desde mi WhatsApp».',
+        pie: 'Si pasa un día sin que entre, lo ves arriba con el número que guardaste. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-quisiste-es.webp',
+        alt: 'El formulario para agregar un Gerente de Operaciones con el celular escrito y debajo «¿Quisiste decir …?» con el botón «Usar este número».',
+        pie: 'Mientras escribes su celular, te avisamos si parece mal escrito. Datos de ejemplo.',
       },
       {
         src: '/docs/gerente-operaciones-editar-es.webp',
@@ -853,6 +916,56 @@ const en: Guia[] = [
       'Tap “Open” on a zone to go back to working in it.',
     ],
     nota: 'Before you sell balance or pay out, check the picker to make sure you are in the right zone.',
+  },
+  {
+    // C-PALANCAS-GERENTE (Dec 12, 2026): the "Sign-ups" tab, which Divoox enables manager by manager.
+    id: 'zone-manager-sign-ups',
+    titulo: 'Sign-ups: how many people are joining in your city',
+    resumen:
+      'The "Sign-ups" tab of your panel shows how many customers, drivers and businesses created their account in your city: today, yesterday, in the last seven and thirty days, and in total. You also see the day-by-day curve, how many confirmed their phone and how many drivers are already approved to work.',
+    explicacion: [
+      'The "Sign-ups" tab appears in your panel when Divoox enables it for your account. If you do not see it and you need it for your work, ask Divoox management for it.',
+      'At the top there is one card per type of account: customers, drivers and businesses. The big number is today. Below it you see yesterday, the last seven days, the last thirty and the total since day one.',
+      '"Confirmed their phone" tells you how many of those people already entered the code sent to their phone. For drivers you also see "Approved to work": the ones who already passed their verification.',
+      '"Sign-ups per day" is the curve of the last thirty days. Choose "All", "Customers", "Drivers" or "Businesses" and tap a bar to see the number for that day. If you prefer numbers, open "See the days as a table".',
+      '"Latest sign-ups" is the list of the newest accounts, with the name, the type of account, whether the phone is confirmed and the date.',
+      'You only see your city. If you manage several, you see the sum and the detail of each one. Days follow the time of your city: your "today" starts at your midnight.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-registros-pestana-en.webp',
+        alt: 'The Zone Manager panel with its tabs at the top, including Sign-ups.',
+        pie: 'The "Sign-ups" tab, at the top of your panel. Sample data.',
+      },
+      {
+        src: '/docs/gerente-registros-cifras-en.webp',
+        alt: 'The Sign-ups tab with the customers card: today, yesterday, the last seven and thirty days, the total and how many confirmed their phone.',
+        pie: 'One card per type of account: today in large type and the rest below. Sample data.',
+      },
+      {
+        src: '/docs/gerente-registros-curva-en.webp',
+        alt: 'Sign-ups per day for the last thirty days, as bars, with the buttons All, Customers, Drivers and Businesses.',
+        pie: 'The day-by-day curve. Tap a bar to see that day. Sample data.',
+      },
+      {
+        src: '/docs/gerente-registros-lista-en.webp',
+        alt: "The Latest sign-ups list with each person's name, type of account, whether the phone is confirmed and the date.",
+        pie: '"Latest sign-ups": the newest accounts in your city. Sample names.',
+      },
+    ],
+    preguntas: [
+      'How do I see how many people signed up today in my city?',
+      'Why is the Sign-ups tab missing from my panel?',
+      'Can I see how many drivers are approved in my city?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel.',
+      'Tap the "Sign-ups" tab.',
+      'Look at the customers, drivers and businesses cards.',
+      'Scroll to "Sign-ups per day" and tap a bar to see that day.',
+      'Scroll to "Latest sign-ups" to see the newest accounts.',
+    ],
+    nota: 'These numbers are for your work in your zone. Do not share them outside your team.',
   },
   {
     id: 'zone-manager-forgot-pin',
@@ -1193,6 +1306,8 @@ const en: Guia[] = [
       'Their share is a percentage of your earnings that you set with “Edit” on their card; it starts at 0% when you add them. Divoox calculates it and shows it to both of you every week. You pay it, out of your own pocket: Divoox moves no new money and your settlement does not change.',
       'The drivers they register join your team: each zone has one Zone Manager and the team is built from the city, with no codes.',
       'Adding them takes only the basics: their first and last name, their WhatsApp (the number they already use, no new line needed) and the city where they work. They sign in to their own panel with that number: they get a code on WhatsApp and create their own PIN. At the top they see “Operations Manager” and the name of your team.',
+      'As soon as you add them, they get a welcome message on WhatsApp with the link to their panel. Their card shows whether it was delivered and read; if it wasn’t delivered, “Send it from my WhatsApp” opens the chat with the message already written. While you type their number, if there’s a confirmed account in your city with the same last seven digits and a different area code, we ask “Did you mean …?”: one tap uses that number, or you keep the one you typed.',
+      'If a day goes by and they still haven’t signed in, you see it at the top of Operations with the “Hasn’t signed in yet” alert and the number you saved. It’s almost always a mistyped number: fix it with “Edit” and a new welcome goes to the right number.',
       'They fill in everything else themselves, in their panel, under “My profile”: their photo, a photo of their ID, their email, the address where they work and their hours. On their home screen they see the “Complete your profile” card with their progress, for example 2 of 5. Each photo can be taken with the camera or picked from the gallery, and what they type is saved as they type.',
       'None of this stops them from signing in or working. On their card you see how far along they are, for example “Profile 4 of 5”, and in their profile you see their details, their photos and what’s missing. Their photos are private: only they and you can see them.',
       'Everything they do is signed with their name. In your History you see who did each thing, for example “Mike S. · Operations”. Your Operations Manager only sees their own activity. Each of you keeps your own register: when they hand you the cash they collected, you record it with “I got their cash” and it stays on file.',
@@ -1213,6 +1328,16 @@ const en: Guia[] = [
         src: '/docs/gerente-operaciones-lista-en.webp',
         alt: 'The Zone Manager’s Operations tab with the card of an active Operations Manager: their share, sales and payouts today, cash on hand and the buttons to record cash, edit, pause and remove.',
         pie: 'In “Operations” you see each one: whether they’re online, today’s activity, cash on hand and their share this week. Sample details.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-aviso-en.webp',
+        alt: 'The Operations tab with the “Hasn’t signed in yet” alert, the saved number and, on their card, “WhatsApp welcome: not delivered” with the “Send it from my WhatsApp” button.',
+        pie: 'If a day goes by without them signing in, you see it at the top with the number you saved. Sample details.',
+      },
+      {
+        src: '/docs/gerente-bienvenida-quisiste-en.webp',
+        alt: 'The form to add an Operations Manager with the mobile number typed and below it “Did you mean …?” with the “Use this number” button.',
+        pie: 'While you type their number, we let you know if it looks mistyped. Sample details.',
       },
       {
         src: '/docs/gerente-operaciones-editar-en.webp',

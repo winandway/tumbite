@@ -28,11 +28,15 @@ cp -r apps/restaurante/dist-web/* "$SALIDA/restaurant/"
 node scripts/sin-arroba.mjs "$SALIDA/app"
 node scripts/sin-arroba.mjs "$SALIDA/driver"
 node scripts/sin-arroba.mjs "$SALIDA/restaurant"
+# C-FUENTES-UNA-VEZ: las fuentes e íconos idénticos de Driver y Merchant se piden a /app (4 MB menos).
+node scripts/una-sola-vez.mjs "$SALIDA"
 cp schema.sql "$SALIDA/"
 # C-PRUEBAS-SIN-INDEXAR: el sitio de pruebas no sale en Google (duplicaría divoox.com).
 if [ "$ENTORNO" = pruebas ]; then node scripts/sin-indexar.mjs "$SALIDA"; fi
 echo '{ "compatibility_date": "2026-09-01", "compatibility_flags": ["nodejs_compat"] }' >"$SALIDA/yadominios.json"
 echo "$ENTORNO" >"$SALIDA/.entorno"
+# C-TROZOS-UNA-VEZ: el pie y la barra de Docs viajan una vez; el servidor los pone al entregar (13 MB menos).
+node scripts/trozos-una-vez.mjs "$SALIDA"
 node scripts/verificar-paquete.mjs "$SALIDA" "$ENTORNO" "$COMMIT"
 # C-TUMBITE-REDIRIGE: al final, ya revisado. Las páginas pasan a «_paginas/» para que la plataforma
 # no las sirva sin el servidor (que es quien manda tumbite.com a divoox.com con 301).

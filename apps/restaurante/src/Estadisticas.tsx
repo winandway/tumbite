@@ -191,8 +191,10 @@ export function Estadisticas() {
                 const max = tablero.topPlatos[0]?.cantidad || 1;
                 return (
                   <View key={`${p.nombreEs}-${i}`} style={{ marginVertical: 5 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: C.secundario }}>{nombrePlato(p, idioma)}</Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                      <Text style={{ color: C.secundario, flexShrink: 1 }}>
+                        {nombrePlato(p, idioma)}
+                      </Text>
                       <Text style={{ fontWeight: '800', color: C.secundario }}>{p.cantidad}</Text>
                     </View>
                     <View

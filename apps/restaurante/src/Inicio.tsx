@@ -599,8 +599,8 @@ export function Inicio() {
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {foto(p)}
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario, flexShrink: 1 }}>
               {numero(p)}
             </Text>
             <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>
@@ -731,9 +731,12 @@ export function Inicio() {
               borderRadius: 10,
               paddingHorizontal: 12,
               paddingVertical: 9,
+              gap: 8,
             }}
           >
-            <Text style={{ color: '#666B73', fontSize: 13 }}>{tr.faltaProducto}</Text>
+            <Text style={{ color: '#666B73', fontSize: 13, flexShrink: 1 }}>
+              {tr.faltaProducto}
+            </Text>
             <Text style={{ color: '#666B73' }}>{faltaDe === p.id ? '▾' : '›'}</Text>
           </Pressable>
           {faltaDe === p.id && p.lineas.some((l) => l.sustitucion) ? (
@@ -1060,9 +1063,10 @@ export function Inicio() {
             alignItems: 'center',
             justifyContent: 'space-between',
             marginVertical: 6,
+            gap: 8,
           }}
         >
-          <Text style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}>
+          <Text style={{ fontSize: 22, fontWeight: '800', color: C.secundario, flexShrink: 1 }}>
             {tr.nuevoPedido} ({nuevos.length})
           </Text>
           <View
@@ -1154,8 +1158,8 @@ export function Inicio() {
       >
         {foto(p, 56)}
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario, flexShrink: 1 }}>
               {numero(p)}
             </Text>
             <Text style={{ fontWeight: '800', color: C.secundario }}>
@@ -1181,7 +1185,7 @@ export function Inicio() {
           >
             <Insignia estado={p.estado} texto={tr.insignia[p.estado] ?? p.estado} />
             {p.estado === 'aceptado' && p.tiempoPrepMin ? (
-              <Text style={{ fontWeight: '800', color: C.secundario }}>
+              <Text style={{ fontWeight: '800', color: C.secundario, flexShrink: 1 }}>
                 {reloj(p.tiempoPrepMin * 60 - segundosDesde(p.aceptadoEn ?? p.creadoEn))}
               </Text>
             ) : null}
@@ -1426,7 +1430,7 @@ export function Inicio() {
                   onValueChange={setEdadLocal}
                   accessibilityLabel={t.mayorEdad}
                 />
-                <Text style={{ fontWeight: '700' }}>{t.mayorEdad}</Text>
+                <Text style={{ fontWeight: '700', flexShrink: 1 }}>{t.mayorEdad}</Text>
               </Pressable>
             ) : null}
             <BotonGrande

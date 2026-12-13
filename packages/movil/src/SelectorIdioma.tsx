@@ -45,7 +45,7 @@ export function SelectorIdioma({
         }}
       >
         <Text style={{ fontSize: 18 }}>{actual.bandera}</Text>
-        <Text style={{ color: sobreClaro ? '#101010' : '#fff', fontWeight: '700' }}>
+        <Text style={{ color: sobreClaro ? '#101010' : '#fff', fontWeight: '700', flexShrink: 1 }}>
           {actual.codigo.toUpperCase()}
         </Text>
         <Text style={{ color: sobreClaro ? '#101010' : '#fff', fontSize: 11 }}>▾</Text>
@@ -142,7 +142,7 @@ export function SelectorIdioma({
                     ) : null}
                   </View>
                   <Text style={{ fontSize: 16 }}>{i.bandera}</Text>
-                  <Text style={{ fontSize: 16, color: '#101010' }}>
+                  <Text style={{ fontSize: 16, color: '#101010', flexShrink: 1 }}>
                     {i.codigo === 'en' ? 'English' : 'español'} - {i.codigo.toUpperCase()}
                   </Text>
                 </Pressable>

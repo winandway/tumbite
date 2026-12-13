@@ -1,4 +1,16 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   A_MANO,
@@ -27,14 +39,59 @@ const leer = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')
 const verify = leer('.github/workflows/verify.yml');
 const CEROS = '0'.repeat(40);
 
+/**
+ * C-GANCHO-CAE-COMPLETO (12 dic 2026, orden de Gerencia): los ganchos de TODAS las carpetas de trabajo
+ * salen de la carpeta principal, pero el guion ligero se busca en la carpeta de quien empuja. Una rama
+ * cortada antes de C-PREPUSH-LIGERO no lo trae: sin esto su empuje moría con «no se encuentra el
+ * módulo». Corre el gancho de verdad en una carpeta de mentira, con `node` y `npm` de mentira que solo
+ * anotan qué se les pidió.
+ */
+/* eslint-disable security/detect-non-literal-fs-filename -- carpeta temporal propia de la prueba */
+function correrGancho({ conLigero }) {
+  const dir = mkdtempSync(join(tmpdir(), 'gancho-'));
+  const bin = join(dir, 'bin');
+  mkdirSync(join(dir, 'scripts', 'verify'), { recursive: true });
+  mkdirSync(bin);
+  if (conLigero) writeFileSync(join(dir, 'scripts', 'verify', 'prepush-ligero.mjs'), '');
+  const anota = (n) => `#!/bin/sh\necho "${n} $*" >> "${join(dir, 'llamadas')}"\n`;
+  for (const n of ['node', 'npm']) {
+    writeFileSync(join(bin, n), anota(n));
+    chmodSync(join(bin, n), 0o755);
+  }
+  const r = spawnSync(
+    'sh',
+    ['-e', fileURLToPath(new URL('../../.husky/pre-push', import.meta.url))],
+    {
+      cwd: dir,
+      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin`, HOME: dir },
+      encoding: 'utf8',
+    },
+  );
+  const llamadas = existsSync(join(dir, 'llamadas'))
+    ? readFileSync(join(dir, 'llamadas'), 'utf8')
+    : '';
+  rmSync(dir, { recursive: true, force: true });
+  return { codigo: r.status, llamadas };
+}
+/* eslint-enable security/detect-non-literal-fs-filename */
+
 describe('C-PREPUSH-LIGERO: el pre-push solo corre lo rápido; lo completo va en la nube', () => {
   it('el gancho llama al guion ligero en su propio carril y ya no a la verificación completa', () => {
-    const gancho = leer('.husky/pre-push');
-    const ordenes = gancho.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
-    expect(ordenes).toHaveLength(1);
-    expect(ordenes[0]).toContain('node scripts/verify/prepush-ligero.mjs');
-    expect(ordenes[0]).toContain('divoox-prepush-ligero.lock');
-    expect(gancho).not.toMatch(/^[^#]*npm run verify/m);
+    const { codigo, llamadas } = correrGancho({ conLigero: true });
+    expect(codigo).toBe(0);
+    expect(llamadas).toContain(
+      'node scripts/verify/en-fila.mjs node scripts/verify/prepush-ligero.mjs',
+    );
+    expect(llamadas).not.toContain('npm run verify');
+    expect(leer('.husky/pre-push')).toContain(
+      'DIVOOX_COMPUERTA_CANDADO="$HOME/.cache/divoox-prepush-ligero.lock" node scripts/verify/en-fila.mjs node scripts/verify/prepush-ligero.mjs',
+    );
+  });
+
+  it('C-GANCHO-CAE-COMPLETO: una rama sin el guion ligero corre la verificación completa de siempre', () => {
+    const { codigo, llamadas } = correrGancho({ conLigero: false });
+    expect(codigo).toBe(0);
+    expect(llamadas.trim()).toBe('npm run verify');
   });
 
   it('nada se pierde: lo completo sigue igual y la nube lo corre con el empuje de cada rama', () => {
@@ -458,10 +515,11 @@ describe('C-COMMIT-CARRIL-LIGERO: el commit no espera detrás de una verificaci�
   it('usa el carril ligero, el mismo candado del empuje', () => {
     const empuje = leer('.husky/pre-push')
       .split('\n')
-      .filter((l) => l.trim() && !l.startsWith('#'));
+      .filter((l) => l.includes('DIVOOX_COMPUERTA_CANDADO=') && !l.trim().startsWith('#'));
     const candado = /DIVOOX_COMPUERTA_CANDADO="([^"]+)"/;
     expect(orden).toHaveLength(1);
     expect(orden[0]).toMatch(candado);
+    expect(empuje).toHaveLength(1);
     expect(candado.exec(orden[0])[1]).toBe(candado.exec(empuje[0])[1]);
   });
 

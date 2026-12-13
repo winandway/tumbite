@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
+import { sqlNoConectadoReal } from './conectadosReales';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
@@ -134,7 +135,7 @@ export async function vueltaLlamadoConectarse(
            FROM (${sqlAptos()}) a
            JOIN repartidores d ON d.usuario_id = a.conductor_id
            JOIN usuarios u ON u.id = a.conductor_id
-          WHERE a.zona_id = ?1 AND a.servicio_id = ?2 AND d.conectado = 0
+          WHERE a.zona_id = ?1 AND a.servicio_id = ?2 AND ${sqlNoConectadoReal('d')}
             AND NOT EXISTS (SELECT 1 FROM llamados_bajas b WHERE b.usuario_id = a.conductor_id)
             AND NOT EXISTS (SELECT 1 FROM llamados_conectarse l WHERE l.conductor_id = a.conductor_id
                   AND l.creado_en > datetime('now', ?3))

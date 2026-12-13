@@ -183,9 +183,10 @@ export default function Buscar() {
               justifyContent: 'space-between',
               alignItems: 'center',
               marginBottom: 4,
+              gap: 8,
             }}
           >
-            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario, flexShrink: 1 }}>
               {t.recientesTitulo}
             </Text>
             <Pressable onPress={() => cambiarRecientes([])} accessibilityRole="button" hitSlop={8}>
@@ -215,7 +216,10 @@ export default function Buscar() {
                 }}
               >
                 <Text style={{ color: '#6B7078', fontSize: 16 }}>↺</Text>
-                <Text style={{ color: C.secundario, fontSize: 15 }} numberOfLines={1}>
+                <Text
+                  style={{ color: C.secundario, fontSize: 15, flexShrink: 1 }}
+                  numberOfLines={1}
+                >
                   {r}
                 </Text>
               </Pressable>
@@ -399,6 +403,8 @@ export default function Buscar() {
                     flexDirection: 'row',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 6,
                   }}
                 >
                   <Text style={{ fontWeight: '700', color: C.secundario }}>

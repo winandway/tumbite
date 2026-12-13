@@ -3820,6 +3820,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "lng",
     "creado_en"
   ],
+  "docs_busquedas_sin_resultado": [
+    "termino",
+    "idioma",
+    "veces",
+    "primera_en",
+    "ultima_en",
+    "atendida_en"
+  ],
   "agentes": [
     "id",
     "nombre",
@@ -4959,5 +4967,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "visto_en",
     "respuesta",
     "respondido_en"
+  ],
+  "permisos_gerente": [
+    "sujeto_tipo",
+    "sujeto_id",
+    "permiso",
+    "activo",
+    "alcance",
+    "cambiado_por",
+    "cambiado_en"
   ]
 };

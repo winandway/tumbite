@@ -177,6 +177,7 @@ export function EditorOpciones({
           ))}
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
             <Pressable
+              style={{ flexShrink: 1 }}
               accessibilityRole="button"
               accessibilityLabel={`${t.nuevaOpcion} · ${t.grupo} ${gi + 1}`}
               onPress={() =>
@@ -191,6 +192,7 @@ export function EditorOpciones({
               <Text style={{ color: C.primario, fontWeight: '800' }}>{t.nuevaOpcion}</Text>
             </Pressable>
             <Pressable
+              style={{ flexShrink: 1 }}
               accessibilityRole="button"
               accessibilityLabel={`${t.quitar} · ${t.grupo} ${gi + 1}`}
               onPress={() => poner(grupos.filter((_, j) => j !== gi))}

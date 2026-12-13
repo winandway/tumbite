@@ -19,9 +19,9 @@ for (const [nombre, opciones] of [
     await p.goto('/es/docs');
     const campo = p.getByRole('combobox', { name: 'Buscar en Docs' });
     await campo.fill('w');
-    await expect(p.getByRole('listbox', { name: 'Guías que coinciden' })).toBeVisible();
+    await expect(p.getByRole('listbox', { name: 'Resultados que coinciden' })).toBeVisible();
     await campo.fill('wallet');
-    const lista = p.getByRole('listbox', { name: 'Guías que coinciden' });
+    const lista = p.getByRole('listbox', { name: 'Resultados que coinciden' });
     await expect(lista.locator('mark').first()).toHaveText(/billetera/i);
     await campo.press('ArrowDown');
     await campo.press('Enter');

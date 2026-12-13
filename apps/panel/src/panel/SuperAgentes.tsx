@@ -1284,6 +1284,11 @@ function FichaAgente({
               setOk(textosSuperOperaciones(idioma).agregado(r.nombre));
               recargar();
             }}
+            alCorregir={(operaciones, aviso) => {
+              setError('');
+              setFicha((f) => (f ? { ...f, operaciones } : f));
+              setOk(aviso);
+            }}
           />
           {/* El saldo para regalar es otra cosa: va abajo, después de cargar fondo y de los datos. */}
           <PromoDeGerente agenteId={a.id} nombre={a.nombre} idioma={idioma} />

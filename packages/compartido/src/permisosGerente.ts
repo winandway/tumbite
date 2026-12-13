@@ -1,0 +1,159 @@
+/**
+ * C-PALANCAS-GERENTE (12 dic 2026, Richard por Gerencia: «que nazca cerrado y que con el toggle yo
+ * pueda poner qué ve y qué no ve cualquier gerente») — todos los países. El catálogo ÚNICO de lo que
+ * un gerente puede ver o hacer en su panel además de lo de siempre (vender saldo, pagar, su equipo).
+ *
+ * Reglas del catálogo:
+ * - Todo permiso NACE CERRADO para todos: sin fila en `permisos_gerente`, no lo tiene nadie.
+ * - Solo el superadministrador lo enciende y lo apaga, persona por persona (o una ciudad o un papel
+ *   entero de una vez). Cada cambio queda en la bitácora con quién, a quién, qué y cuándo.
+ * - `construido: false` = declarado y cerrado: su pantalla todavía no existe y el servidor NO deja
+ *   encenderlo. No se muestra en el panel del superadministrador hasta que exista.
+ * - «kyc» es la palanca de siempre (C-PALANCA-KYC): vive en sus columnas `puede_kyc`, con sus valores
+ *   de fábrica (Gerente de Zona encendido, gerente de operaciones apagado). Aquí solo se muestra junto
+ *   a las demás; su comportamiento y sus valores no cambian.
+ */
+export type PapelGerencia = 'gerente' | 'operaciones';
+
+export type AlcancePermiso = 'zonas' | 'pais';
+
+export type PermisoGerente = {
+  clave: string;
+  nombre: { es: string; en: string };
+  descripcion: { es: string; en: string };
+  /** A qué papeles se les puede encender. */
+  papeles: readonly PapelGerencia[];
+  /** ¿Ya existe su pantalla y su ruta? Solo estos se pueden encender. */
+  construido: boolean;
+  /**
+   * ¿Se puede abrir a todo el país? (la gerencia nacional: hoy no existe como papel; cuando exista es
+   * un gerente con este permiso en alcance «país»). Sin esto, siempre son solo sus ciudades.
+   */
+  conAlcancePais?: boolean;
+  /** Este permiso solo sirve con otro encendido (se dice en la pantalla). */
+  requiere?: string;
+};
+
+export const PERMISO_KYC = 'kyc';
+export const PERMISO_REGISTROS = 'registros.ver';
+export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
+
+export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
+  {
+    clave: PERMISO_KYC,
+    nombre: { es: 'Puede verificar conductores (KYC)', en: 'Can verify drivers (KYC)' },
+    descripcion: {
+      es: 'Registra conductores y hace la verificación en persona: cédula, cara y papeles.',
+      en: 'Registers drivers and does the in-person verification: ID, face and papers.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+  },
+  {
+    clave: PERMISO_REGISTROS,
+    nombre: { es: 'Ver registros de su ciudad', en: 'See sign-ups in their city' },
+    descripcion: {
+      es: 'Cuántos clientes, conductores y comercios se registraron hoy, ayer, en siete y treinta días y en total, la curva por día, cuántos confirmaron el celular y cuántos conductores están aprobados. Solo de sus ciudades.',
+      en: 'How many customers, drivers and businesses signed up today, yesterday, in seven and thirty days and in total, the daily curve, how many confirmed their phone and how many drivers are approved. Only for their cities.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    conAlcancePais: true,
+  },
+  {
+    clave: PERMISO_REGISTROS_CONTACTO,
+    nombre: {
+      es: 'Ver celular y correo de los registrados',
+      en: 'See phone and email of new sign-ups',
+    },
+    descripcion: {
+      es: 'En la lista de registros recientes, además del nombre y la fecha, ve el celular y el correo de cada persona.',
+      en: 'In the list of recent sign-ups, besides the name and the date, they see each person’s phone and email.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    requiere: PERMISO_REGISTROS,
+  },
+  // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
+  {
+    clave: 'origen.ver',
+    nombre: { es: 'Ver de dónde llegan los registros', en: 'See where sign-ups come from' },
+    descripcion: {
+      es: 'Cuántos registros de su ciudad llegaron por anuncios, por su código o directo, y cuántos ya hicieron su primer viaje.',
+      en: 'How many sign-ups in their city came from ads, from their code or directly, and how many already took their first ride.',
+    },
+    papeles: ['gerente'],
+    construido: false,
+    conAlcancePais: true,
+  },
+  {
+    clave: 'pedidos.ver',
+    nombre: {
+      es: 'Ver viajes y pedidos en curso de su ciudad',
+      en: 'See rides and orders in progress in their city',
+    },
+    descripcion: {
+      es: 'La lista de viajes y pedidos que están pasando ahora en su ciudad, con su estado. Sin datos de pago.',
+      en: 'The list of rides and orders happening now in their city, with their status. No payment data.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: false,
+    conAlcancePais: true,
+  },
+  {
+    clave: 'saldos.ver',
+    nombre: {
+      es: 'Ver el saldo de los conductores de su ciudad',
+      en: 'See the balance of drivers in their city',
+    },
+    descripcion: {
+      es: 'Cuánto saldo tiene cada conductor de su ciudad y quién se quedó sin saldo para trabajar.',
+      en: 'How much balance each driver in their city has and who ran out of balance to work.',
+    },
+    papeles: ['gerente'],
+    construido: false,
+  },
+  {
+    clave: 'campanas.ver',
+    nombre: {
+      es: 'Ver las campañas y regalos de su ciudad',
+      en: 'See campaigns and gifts in their city',
+    },
+    descripcion: {
+      es: 'Los regalos de bienvenida entregados y los cupos de campaña que le quedan a su ciudad.',
+      en: 'The welcome gifts given and the campaign slots left for their city.',
+    },
+    papeles: ['gerente'],
+    construido: false,
+    conAlcancePais: true,
+  },
+  {
+    clave: 'comercios.ver',
+    nombre: { es: 'Ver los comercios de su ciudad', en: 'See the businesses in their city' },
+    descripcion: {
+      es: 'La lista de comercios de su ciudad, si ya están aprobados y si están abiertos.',
+      en: 'The list of businesses in their city, whether they are approved and whether they are open.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: false,
+  },
+  {
+    clave: 'soporte.ver',
+    nombre: {
+      es: 'Ver los casos de soporte de su ciudad',
+      en: 'See the support cases in their city',
+    },
+    descripcion: {
+      es: 'Los casos abiertos de clientes y conductores de su ciudad, para ayudar a resolverlos.',
+      en: 'The open cases from customers and drivers in their city, to help solve them.',
+    },
+    papeles: ['gerente'],
+    construido: false,
+  },
+];
+
+export const permisoGerente = (clave: string): PermisoGerente | undefined =>
+  PERMISOS_GERENTE.find((p) => p.clave === clave);
+
+/** Los que ya tienen pantalla: los únicos que se muestran y se pueden encender. */
+export const PERMISOS_GERENTE_CONSTRUIDOS = PERMISOS_GERENTE.filter((p) => p.construido);

@@ -312,7 +312,7 @@ export function CobrarEfectivo({
         <View style={{ gap: 8 }}>
           <Text style={{ color: '#666B73' }}>{t.ayuda}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <Text style={{ color: C.secundario }}>{t.disponibles}</Text>
+            <Text style={{ color: C.secundario, flexShrink: 1 }}>{t.disponibles}</Text>
             <Text style={{ fontWeight: '800', color: C.exito }} testID="cobro-disponible">
               {dinero(e.maximo)}
             </Text>

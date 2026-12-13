@@ -401,7 +401,9 @@ export function PerfilAcordeon({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 }}
         >
           <Icono nombre="chevron-back" tamano={20} />
-          <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 16 }}>{t.miPerfil}</Text>
+          <Text style={{ fontFamily: FUENTE.tituloMedio, fontSize: 16, flexShrink: 1 }}>
+            {t.miPerfil}
+          </Text>
         </Pressable>
         {abierto === 'identidad' ? (
           <Verificacion />
@@ -878,7 +880,13 @@ export function PerfilAcordeon({
                               }}
                             >
                               <Icono nombre="trash-outline" tamano={18} color={COLOR.error} />
-                              <Text style={{ color: COLOR.error, fontFamily: FUENTE.textoFuerte }}>
+                              <Text
+                                style={{
+                                  color: COLOR.error,
+                                  fontFamily: FUENTE.textoFuerte,
+                                  flexShrink: 1,
+                                }}
+                              >
                                 {t.retirarVehiculo}
                               </Text>
                             </Pressable>

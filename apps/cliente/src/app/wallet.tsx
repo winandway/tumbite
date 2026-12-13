@@ -148,9 +148,9 @@ export function WalletPantalla({ pie }: { pie?: ReactNode }) {
             onPress={() => router.push('/gift-cards')}
             accessibilityRole="link"
             testID="wallet-tarjetas"
-            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+            style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
           >
-            <Text style={{ fontWeight: '700' }}>{t.tarjetas}</Text>
+            <Text style={{ fontWeight: '700', flexShrink: 1 }}>{t.tarjetas}</Text>
             <Text style={{ fontWeight: '700' }}>›</Text>
           </Pressable>
         ) : null}

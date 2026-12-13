@@ -323,7 +323,14 @@ export function AgregarServicio({
             }}
           >
             <Icono nombre="shield-checkmark-outline" tamano={20} color={COLOR.exito} />
-            <Text style={{ fontFamily: FUENTE.textoNegrita, fontSize: 15, color: COLOR.exito }}>
+            <Text
+              style={{
+                fontFamily: FUENTE.textoNegrita,
+                fontSize: 15,
+                color: COLOR.exito,
+                flexShrink: 1,
+              }}
+            >
               {t.yaVerificado}
             </Text>
           </View>

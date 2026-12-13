@@ -312,7 +312,7 @@ export function PuntoExacto({
           })}
         >
           <Icono nombre="navigate" tamano={20} color={C.primario} />
-          <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+          <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario, flexShrink: 1 }}>
             {buscandome ? t.buscandote : t.estoyAqui}
           </Text>
         </Pressable>

@@ -29,6 +29,32 @@ export function modoRastreo(e: {
 }
 
 /**
+ * C-APP-NO-APAGA-EL-RASTREO (12 dic 2026, emergencia de Venezuela: «abrió WhatsApp, mandó un mensaje
+ * y cuando regresó estaba cerrado»). Mientras Driver NO sabe todavía qué dice el servidor (la app
+ * acaba de abrirse, o Android la sacó de memoria y vuelve a armar la pantalla, o no hay señal), el
+ * rastreo no se toca: `null`. Antes ese rato contaba como «desconectado»: la pantalla apagaba el
+ * servicio de ubicación y guardaba «apagado», el servidor dejaba de recibir su posición y el
+ * conductor quedaba sin viajes. El rastreo solo se apaga cuando el servidor DICE que está
+ * desconectado y sin trabajo, o cuando ya no hay sesión.
+ */
+export function modoRastreoSiSeSabe(
+  estadoCargado: boolean,
+  e: Parameters<typeof modoRastreo>[0],
+): ModoRastreo | null {
+  if (e.conSesion === false) return 'apagado';
+  return estadoCargado ? modoRastreo(e) : null;
+}
+
+/**
+ * C-APP-NO-APAGA-EL-RASTREO: al desmontarse la pantalla de inicio el rastreo se apaga SOLO si ya no
+ * hay sesión (cerró sesión o venció). Si Android destruyó la pantalla con la app detrás de otra, el
+ * servicio de ubicación sigue: el conductor sigue conectado.
+ */
+export function apagarRastreoAlSalir(haySesion: boolean): boolean {
+  return !haySesion;
+}
+
+/**
  * Revisión del 13 nov 2026: el sistema puede relanzar la tarea de fondo sin abrir la pantalla (y sin
  * que nadie llame a fijarModoRastreo). Se usa el modo que se guardó la última vez; con duda, el más
  * frecuente (activo: con un pedido en curso nunca se manda menos de lo necesario), y apagado si no

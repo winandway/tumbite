@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { type Idioma, formatearMonto } from '@tumbite/compartido';
 import { pedir } from './api';
 import { Dialogo } from './SuperRezagados';
@@ -89,8 +89,12 @@ const T_DEVOLVER = {
     titulo: 'Lo que pasó a su saldo',
     ayuda:
       'Por excepción, el equipo puede devolver un traspaso de su saldo a sus ganancias para que lo retire. Se hace una sola vez por traspaso y solo si su saldo alcanza.',
-    pasado: (monto: string, fecha: string) => `${monto} pasados a su saldo el ${fecha}`,
-    devuelto: (fecha: string) => `Devuelto a sus ganancias el ${fecha}`,
+    pasado: (monto: string, fecha: ReactNode) => (
+      <>
+        {monto} pasados a su saldo el {fecha}
+      </>
+    ),
+    devuelto: (fecha: ReactNode) => <>Devuelto a sus ganancias el {fecha}</>,
     boton: (monto: string) => `Devolver ${monto} a sus ganancias`,
     confirmar: (monto: string, nombre: string) =>
       `Vas a sacar ${monto} del saldo para comisiones de ${nombre} y dejarlos en sus ganancias, listos para retirar. No se puede repetir ni deshacer desde aquí.`,
@@ -106,8 +110,12 @@ const T_DEVOLVER = {
     titulo: 'What moved to their balance',
     ayuda:
       'As an exception, the team can move a transfer back from their balance to their earnings so they can withdraw it. Once per transfer, and only if their balance covers it.',
-    pasado: (monto: string, fecha: string) => `${monto} moved to their balance on ${fecha}`,
-    devuelto: (fecha: string) => `Moved back to their earnings on ${fecha}`,
+    pasado: (monto: string, fecha: ReactNode) => (
+      <>
+        {monto} moved to their balance on {fecha}
+      </>
+    ),
+    devuelto: (fecha: ReactNode) => <>Moved back to their earnings on {fecha}</>,
     boton: (monto: string) => `Move ${monto} back to their earnings`,
     confirmar: (monto: string, nombre: string) =>
       `You are about to take ${monto} out of ${nombre}’s balance for commissions and put it in their earnings, ready to withdraw. It cannot be repeated or undone from here.`,
@@ -158,7 +166,8 @@ export function DineroConductorFicha({
   }, []);
   if (!dinero) return null;
   const monto = (c: number, moneda: string) => formatearMonto(c, moneda, idioma);
-  const fecha = (f: string) => f.slice(0, 10);
+  // La fecha va en su propio pedazo que no se parte en dos renglones (a 375 px salía «2026-12-» y «12»).
+  const fecha = (f: string) => <span className="sin-cortar">{f.slice(0, 10)}</span>;
   const quien = nombre || t.elConductor;
   async function devolver(tr: TraspasoASaldo) {
     if (motivo.trim().length < 10) {
@@ -194,9 +203,11 @@ export function DineroConductorFicha({
           <ul className="super-lista">
             {traspasos.map((tr) => (
               <li key={tr.id} data-testid={`traspaso-${tr.id}`}>
-                <span>{t.pasado(monto(tr.monto, tr.moneda), fecha(tr.fecha))}</span>
+                <span className="traspaso-texto">
+                  {t.pasado(monto(tr.monto, tr.moneda), fecha(tr.fecha))}
+                </span>
                 {tr.devueltoEn ? (
-                  <span className="suave">{t.devuelto(fecha(tr.devueltoEn))}</span>
+                  <span className="suave traspaso-texto">{t.devuelto(fecha(tr.devueltoEn))}</span>
                 ) : (
                   <button
                     type="button"

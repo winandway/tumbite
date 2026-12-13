@@ -174,6 +174,22 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Your account doesn’t have permission to register or verify drivers. If you need it, ask Divoox.',
   ],
   ['Ese Gerente de Zona no tiene panel.', 'That Zone Manager doesn’t have a panel.'],
+  // C-PALANCAS-GERENTE
+  [
+    'Tu cuenta no tiene permiso para ver esta sección. Si lo necesitas, pídeselo a Divoox.',
+    'Your account doesn’t have permission to see this section. If you need it, ask Divoox.',
+  ],
+  ['Ese permiso no existe.', 'That permission doesn’t exist.'],
+  [
+    'Ese permiso todavía no tiene su pantalla: sigue cerrado para todos.',
+    'That permission doesn’t have its screen yet: it stays closed for everyone.',
+  ],
+  [
+    'Ese permiso no aplica a ese tipo de gerente.',
+    'That permission doesn’t apply to that kind of manager.',
+  ],
+  ['Esa persona ya no tiene panel de gerencia.', 'That person no longer has a management panel.'],
+  ['Elige una ciudad o un tipo de gerente.', 'Choose a city or a kind of manager.'],
   ['Ese gerente de operaciones no existe.', 'That Operations Manager doesn’t exist.'],
   [
     'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
@@ -415,4 +431,10 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Tu fondo para pagar está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No pagues este código: Divoox ya está avisado para arreglarlo.',
     'Your fund to pay drivers is in dollars, but cash in your city is paid in bolívares. Don’t pay this code: Divoox has been notified to fix it.',
   ],
+  // C-OPERACIONES-BIENVENIDA (12 dic 2026)
+  [
+    'Ese Gerente de Operaciones no es de este Gerente.',
+    'That Operations Manager isn’t on this Manager’s team.',
+  ],
+  ['Escribe el motivo.', 'Write the reason.'],
 ];

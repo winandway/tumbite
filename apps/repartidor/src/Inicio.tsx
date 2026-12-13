@@ -36,6 +36,16 @@ import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
 import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
+import {
+  AvisoDesconectado,
+  AvisoWebSegundoPlano,
+  usePantallaEncendidaWeb,
+} from './piezas/AvisoDesconectado';
+import {
+  avisoWebSegundoPlano,
+  desconexionPorMostrar,
+  type DesconexionAjena,
+} from './piezas/desconexionLogica';
 import { estadoSinConectar, tituloActivacion } from './piezas/esperaCiudadTextos';
 import {
   type AccionFalta,
@@ -78,7 +88,8 @@ import {
   LATIDO_UBICACION_MS,
   cuerpoUbicacion,
   marcarRecibida,
-  modoRastreo,
+  apagarRastreoAlSalir,
+  modoRastreoSiSeSabe,
   tocaMandarSegunModo,
   type MontoEnMano as MontoEnManoTipo,
   type Referencia,
@@ -260,10 +271,12 @@ import {
   useHojaLugar,
   BienvenidaGrupoZona,
   useGrupoZona,
+  leerTokenGuardado,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
   COLOR_TEXTO_DE_FONDO,
+  FilaMonto,
   Icono,
   TarjetaRegalo,
   useEnlaceEntrante,
@@ -371,6 +384,8 @@ const miles = (n: number, idioma: string) => {
 
 type Estado = {
   conectado: boolean;
+  /** C-SENAL-NO-DESCONECTA: lo desconectó el sistema (motivo real). Un servidor viejo no lo manda. */
+  desconexion?: DesconexionAjena | null;
   /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
   lideraEquipo?: boolean;
   pausado?: boolean;
@@ -1098,6 +1113,22 @@ export function Inicio() {
   const [aviso, setAviso] = useState('');
   // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
   const bateria = usePedirBateria();
+  // C-SENAL-NO-DESCONECTA: el aviso grande de «te desconectamos» que el conductor ya cerró.
+  const [desconexionDescartada, setDesconexionDescartada] = useState<string | null>(null);
+  const desconexionVisible = desconexionPorMostrar({
+    cargado: estado !== null,
+    conectado: !!estado?.conectado,
+    desconexion: estado?.desconexion,
+    descartada: desconexionDescartada,
+  });
+  usePantallaEncendidaWeb(!!estado?.conectado);
+  // C-BATERIA-AL-CONECTAR: también quien ya venía conectado al abrir la app (antes solo al tocar
+  // «Conectarse»): si el ahorro de batería sigue encendido para Driver, se le pide quitarlo.
+  const yaConectado = !!estado?.conectado;
+  const revisarBateria = bateria.revisar;
+  useEffect(() => {
+    if (yaConectado) void revisarBateria();
+  }, [yaConectado, revisarBateria]);
   // Cola sin señal: lo que no se pudo mandar se guarda en el celular y se reintenta solo.
   const cola = useMemo(
     () =>
@@ -1344,10 +1375,17 @@ export function Inicio() {
   // Al salir de la pantalla (cerrar sesión, cambiar de cuenta) el GPS de fondo se apaga.
   // C-SESION-TERMINADA: también cuando la sesión vence (la app vuelve a entrar y el inicio se
   // desmonta): el modo queda «apagado» para que la tarea no se vuelva a armar sola.
+  // C-APP-NO-APAGA-EL-RASTREO (12 dic 2026): Android destruye esta pantalla cuando el conductor pasa a
+  // otra app en un celular con poca memoria; ahí NO se apaga nada (sigue conectado). Solo sin sesión.
   useEffect(
     () => () => {
-      fijarModoRastreo('apagado');
-      void detenerUbicacionFondo();
+      void leerTokenGuardado()
+        .catch(() => null)
+        .then((token) => {
+          if (!apagarRastreoAlSalir(Boolean(token))) return;
+          fijarModoRastreo('apagado');
+          void detenerUbicacionFondo();
+        });
     },
     [],
   );
@@ -1372,7 +1410,9 @@ export function Inicio() {
 
   // C-GPS-PANTALLA-APAGADA: se rastrea conectado o con un pedido, viaje o ruta en curso; nunca
   // desconectado sin trabajo. Activo manda cada 25 m; libre cada 250 m; quieto, el latido de 2 min.
-  const modoGps = modoRastreo({
+  // C-APP-NO-APAGA-EL-RASTREO: sin el estado del servidor todavía (app recién abierta, sin señal), el
+  // rastreo no se toca (null): antes contaba como «desconectado» y apagaba el servicio.
+  const modoGps = modoRastreoSiSeSabe(estado !== null, {
     conectado: !!estado?.conectado,
     pedidoActivo: !!estado?.activo,
     viajeActivo: !!viajeActivo,
@@ -1380,6 +1420,7 @@ export function Inicio() {
     rutaFlexActiva: rutaFlex?.estado === 'en_carga' || rutaFlex?.estado === 'en_curso',
   });
   useEffect(() => {
+    if (modoGps === null) return;
     fijarModoRastreo(modoGps);
     if (modoGps === 'apagado') {
       vigilante.current?.remove();
@@ -1435,8 +1476,23 @@ export function Inicio() {
         await mandar(p, true);
       })();
     }, LATIDO_UBICACION_MS);
+    // C-APP-NO-APAGA-EL-RASTREO: al volver a la app (estaba en WhatsApp, en el mapa o con la pantalla
+    // apagada) se vuelve a armar el servicio si Android lo apagó y se manda la posición YA, sin
+    // esperar el latido: el servidor lo vuelve a contar como disponible en el momento.
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e !== 'active' || !vivo) return;
+      void iniciarUbicacionFondo({ titulo: tg.fondo.titulo, cuerpo: tg.fondo.cuerpo });
+      void (async () => {
+        const p =
+          (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ?? ultimaLectura.current;
+        if (!vivo || !p) return;
+        ultimaLectura.current = p;
+        await mandar(p, true);
+      })();
+    });
     return () => {
       vivo = false;
+      alVolver.remove();
       clearInterval(latido);
       vigilante.current?.remove();
       vigilante.current = null;
@@ -2714,6 +2770,7 @@ export function Inicio() {
                     paddingVertical: 8,
                     borderRadius: 999,
                     backgroundColor: periodo === pz ? C.secundario : '#fff',
+                    flexShrink: 1,
                   }}
                 >
                   <Text
@@ -2850,7 +2907,7 @@ export function Inicio() {
               <View
                 style={{
                   borderWidth: 1,
-                  borderColor: '#2a2a2a',
+                  borderColor: '#D6D8DC',
                   borderRadius: 12,
                   padding: 12,
                   gap: 8,
@@ -2867,23 +2924,24 @@ export function Inicio() {
                     )}
                   </Text>
                 ) : null}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: C.secundario }}>{tg.prepago.disponible}</Text>
-                  <Text
-                    style={{
-                      fontWeight: '800',
-                      color: prepago.disponible > 0 ? '#0D7A3A' : C.primario,
-                    }}
-                  >
-                    {formatearMonto(prepago.disponible, prepago.moneda, idioma)}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: C.secundario }}>{tg.prepago.reservado}</Text>
-                  <Text style={{ fontWeight: '800', color: C.secundario }}>
-                    {formatearMonto(prepago.reservado, prepago.moneda, idioma)}
-                  </Text>
-                </View>
+                {/* C-FILA-CABE: la etiqueta se parte en renglones y el monto nunca se corta. */}
+                <FilaMonto
+                  testID="saldo-fila-disponible"
+                  etiqueta={tg.prepago.disponible}
+                  monto={formatearMonto(prepago.disponible, prepago.moneda, idioma)}
+                  estiloEtiqueta={{ color: C.secundario }}
+                  estiloMonto={{
+                    fontWeight: '800',
+                    color: prepago.disponible > 0 ? '#0D7A3A' : C.primario,
+                  }}
+                />
+                <FilaMonto
+                  testID="saldo-fila-apartado"
+                  etiqueta={tg.prepago.reservado}
+                  monto={formatearMonto(prepago.reservado, prepago.moneda, idioma)}
+                  estiloEtiqueta={{ color: C.secundario }}
+                  estiloMonto={{ fontWeight: '800', color: C.secundario }}
+                />
                 {prepago.carrerasAlcanzan != null && prepago.comisionTipica ? (
                   <View testID="carreras-alcanzan">
                     <Text
@@ -2940,18 +2998,16 @@ export function Inicio() {
                 ) : null}
                 {(prepago.regalosEnRevision?.monto ?? 0) > 0 ? (
                   <View testID="regalos-en-revision" style={{ gap: 4 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                      <Text style={{ color: C.secundario, flex: 1 }}>
-                        {tg.prepago.regalosEnRevision}
-                      </Text>
-                      <Text style={{ fontWeight: '800', color: '#666B73' }}>
-                        {formatearMonto(
-                          prepago.regalosEnRevision?.monto ?? 0,
-                          prepago.moneda,
-                          idioma,
-                        )}
-                      </Text>
-                    </View>
+                    <FilaMonto
+                      etiqueta={tg.prepago.regalosEnRevision}
+                      monto={formatearMonto(
+                        prepago.regalosEnRevision?.monto ?? 0,
+                        prepago.moneda,
+                        idioma,
+                      )}
+                      estiloEtiqueta={{ color: C.secundario }}
+                      estiloMonto={{ fontWeight: '800', color: '#666B73' }}
+                    />
                     <Text style={{ color: '#666B73', fontSize: 12 }}>
                       {tg.prepago.regalosEnRevisionAyuda}
                     </Text>
@@ -2963,17 +3019,15 @@ export function Inicio() {
                       {tg.prepago.cargasTitulo}
                     </Text>
                     {prepago.cargas.slice(0, 5).map((k) => (
-                      <View
+                      <FilaMonto
                         key={k.id}
-                        style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}
-                      >
-                        <Text style={{ color: '#666B73', flex: 1 }}>
-                          {new Map(Object.entries(tg.prepago.tipoCarga)).get(k.tipo) ?? k.motivo}
-                        </Text>
-                        <Text style={{ fontWeight: '700', color: '#0D7A3A' }}>
-                          +{formatearMonto(k.monto, prepago.moneda, idioma)}
-                        </Text>
-                      </View>
+                        etiqueta={
+                          new Map(Object.entries(tg.prepago.tipoCarga)).get(k.tipo) ?? k.motivo
+                        }
+                        monto={`+${formatearMonto(k.monto, prepago.moneda, idioma)}`}
+                        estiloEtiqueta={{ color: '#666B73' }}
+                        estiloMonto={{ fontWeight: '700', color: '#0D7A3A' }}
+                      />
                     ))}
                   </View>
                 ) : null}
@@ -3191,7 +3245,7 @@ export function Inicio() {
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 }}
         >
           <Text style={{ fontSize: 18 }}>‹</Text>
-          <Text style={{ fontWeight: '700', fontSize: 16 }}>
+          <Text style={{ fontWeight: '700', fontSize: 16, flexShrink: 1 }}>
             {idioma === 'en' ? 'Home' : 'Inicio'}
           </Text>
         </Pressable>
@@ -3261,9 +3315,9 @@ export function Inicio() {
           entregas.map((m) => (
             <View
               key={m.id}
-              style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between' }]}
+              style={[e.tarjeta, { flexDirection: 'row', justifyContent: 'space-between', gap: 8 }]}
             >
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontWeight: '800', color: C.secundario }}>
                   #{(m.pedidoId ?? m.id).slice(0, 4).toUpperCase()}
                 </Text>
@@ -3274,7 +3328,7 @@ export function Inicio() {
                   )}
                 </Text>
               </View>
-              <Text style={{ fontWeight: '800', color: C.secundario }}>
+              <Text style={{ fontWeight: '800', color: C.secundario, flexShrink: 0 }}>
                 {formatearMonto(m.monto, 'USD', idioma)}
               </Text>
             </View>
@@ -3334,6 +3388,7 @@ export function Inicio() {
           paddingVertical: 14,
           borderBottomWidth: 1,
           borderBottomColor: '#E6E7EA',
+          gap: 8,
         }}
       >
         {/* C-FILA-PERFIL-CABE: el texto se parte en renglones; la flecha queda siempre adentro. */}
@@ -4325,6 +4380,7 @@ export function Inicio() {
                                     borderWidth: 1,
                                     borderColor: documento === d ? C.secundario : '#D6D8DC',
                                     backgroundColor: documento === d ? C.secundario : '#fff',
+                                    flexShrink: 1,
                                   }}
                                 >
                                   <Text
@@ -4549,6 +4605,19 @@ export function Inicio() {
   ) : null;
   const arribaSinFranja = !estado?.activo ? (
     <View style={{ gap: 10 }}>
+      {/* C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, grande, con el motivo y el botón. */}
+      {desconexionVisible ? (
+        <AvisoDesconectado
+          desconexion={desconexionVisible}
+          idioma={idioma}
+          cargando={cambiando}
+          alVolver={() => void alternar()}
+          alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
+        />
+      ) : null}
+      {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
+        <AvisoWebSegundoPlano idioma={idioma} />
+      ) : null}
       {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
       <TarjetaGerenteInicio
         datos={miGerente}

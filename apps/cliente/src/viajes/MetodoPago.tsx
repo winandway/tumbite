@@ -334,7 +334,7 @@ export function MetodoPago({
         }}
       >
         <Icono nombre="help-circle-outline" tamano={18} color={C.primario} />
-        <Text style={{ color: C.primario, fontWeight: '700' }}>{t.comoPagar}</Text>
+        <Text style={{ color: C.primario, fontWeight: '700', flexShrink: 1 }}>{t.comoPagar}</Text>
       </Pressable>
       <ScrollView
         contentContainerStyle={{
@@ -454,7 +454,9 @@ export function MetodoPago({
                     }}
                   >
                     <Icono nombre="add-circle-outline" tamano={18} color={C.secundario} />
-                    <Text style={{ fontWeight: '700', color: C.secundario }}>{t.recargar}</Text>
+                    <Text style={{ fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+                      {t.recargar}
+                    </Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -733,14 +735,14 @@ export function MetodoPago({
                   </Pressable>
                 </View>
                 <View style={{ gap: 4 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: COLOR.textoSuave }}>{t.porPagoMovil}</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={{ color: COLOR.textoSuave, flexShrink: 1 }}>{t.porPagoMovil}</Text>
                     <Text style={{ fontWeight: '700' }} testID="pago-dividido-movil">
                       {dinero(plan.partes.pagoMovil)}
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: COLOR.textoSuave }}>{t.enEfectivo}</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={{ color: COLOR.textoSuave, flexShrink: 1 }}>{t.enEfectivo}</Text>
                     <Text style={{ fontWeight: '700' }} testID="pago-dividido-efectivo">
                       {dinero(plan.partes.efectivo)}
                       {bsDe(plan.partes.efectivo) ? ` · ${bsDe(plan.partes.efectivo)}` : ''}

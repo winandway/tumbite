@@ -246,6 +246,7 @@ export function PerfilConductor({
                           : s.verificado
                             ? COLOR.exito
                             : COLOR.textoSuave,
+                      flexShrink: 1,
                     }}
                   >
                     {s.texto}

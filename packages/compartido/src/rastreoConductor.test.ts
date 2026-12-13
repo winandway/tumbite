@@ -106,7 +106,8 @@ describe('C-GPS-PANTALLA-APAGADA: la app usa esta lógica', () => {
   });
   it('el inicio decide con modoRastreo (pedido, viaje y ruta incluidos)', () => {
     const src = readFileSync(join(raiz, 'apps/repartidor/src/Inicio.tsx'), 'utf8');
-    expect(src).toContain('modoRastreo({');
+    // C-APP-NO-APAGA-EL-RASTREO (12 dic 2026): sin el estado del servidor, el rastreo no se toca.
+    expect(src).toContain('modoRastreoSiSeSabe(estado !== null, {');
     expect(src).toContain('fijarModoRastreo(');
     expect(src).toMatch(/viajeActivo: !!viajeActivo/);
   });

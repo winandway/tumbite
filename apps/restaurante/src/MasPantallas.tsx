@@ -496,6 +496,7 @@ function Equipo({ t }: { t: Textos }) {
                   borderWidth: 1,
                   borderColor: b.valores.rol === r ? C.secundario : '#DDD',
                   backgroundColor: b.valores.rol === r ? C.secundario : '#fff',
+                  flexShrink: 1,
                 }}
               >
                 <Text

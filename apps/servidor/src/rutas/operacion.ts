@@ -82,7 +82,7 @@ import { enManoDePedido, referenciaDePedido } from './tasasReferencia';
 import { sinFotoConPin, verificarPinEntrega } from '../pin';
 import { conciliarRetirosSiToca, procesarRetirosPendientes } from '../retiros';
 import { desconectarSinUbicacion, MINUTOS_CONECTADO_SIN_UBICACION } from '../conectadosReales';
-import { etiquetarDesconexion } from '../historialConexion';
+import { desconexionAjena, etiquetarDesconexion } from '../historialConexion';
 import { desconectarSinRespuesta } from '../ofertasSinRespuesta';
 import { revisarRecibosAvisos } from '../recibosAvisos';
 import { avisoInstaladorViejo } from '../instaladorViejo';
@@ -96,9 +96,11 @@ import {
   leerMarcasPeriodicas,
   lePeriodicaToca,
   marcarPeriodica,
+  sembrarMarcasPeriodicas,
   relojEnPausa,
   tomarMinuto,
   turnoDe,
+  turnoPrevioDe,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -176,7 +178,7 @@ import { releerCedula, revisarPendientesConIa } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
-import { regaloConductorVenezuela } from '../regalosCiudadNueva';
+import { regaloComercioVenezuela, regaloConductorVenezuela } from '../regalosCiudadNueva';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
@@ -239,7 +241,12 @@ import { cobrarViajesTerminados } from '../viajesCobro';
 import { sincronizarPlantillasMeta } from '../whatsappFalta';
 import { PRESUPUESTO_REPARACION_CIUDAD, repararCiudades } from '../reparacionCiudad';
 import { PRESUPUESTO_REPARACION_MIAMI, repararCiudadMiami } from '../reparacionCiudadMiami';
-import { PRESUPUESTO_CIERRE_CASOS, cerrarCasosSinNoticias } from '../camila/cierreCasos';
+import {
+  PRESUPUESTO_CIERRE_CASOS,
+  PRESUPUESTO_TRAS_EQUIPO,
+  cerrarCasosSinNoticias,
+  cerrarTrasRespuestaDelEquipo,
+} from '../camila/cierreCasos';
 import {
   abrirPase,
   enviarSms,
@@ -1624,6 +1631,9 @@ operacion.get('/repartidor/estado', async (c) => {
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
+    // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
+    // el botón para volver). Conectado no se lee nada.
+    desconexion: Number(ficha.conectado) === 1 ? null : await desconexionAjena(db, u.id),
     // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi no encontraban su equipo): si es Gerente (lidera
     // un equipo activo), Driver le pone «Mi equipo» arriba en Cuenta y una tarjeta en Inicio. Solo lee.
     lideraEquipo: Boolean(
@@ -3770,9 +3780,29 @@ export async function correrRelojUnaVez(
   const inicio = Date.now();
   const lista = prueba?.tareas ?? TAREAS_RELOJ;
   const marcas = await leerMarcasPeriodicas(db, tarea);
-  const periodicas = lista
-    .filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } => Boolean(t.cada))
-    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)));
+  const todasPeriodicas = lista.filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } =>
+    Boolean(t.cada),
+  );
+  // C-RELOJ-SIEMBRA: la que no tiene marca nace con el turno anterior (una escritura, solo si falta
+  // alguna): le sigue tocando correr ahora y el canario no la da por atrasada mientras espera.
+  const faltan = Object.fromEntries(
+    todasPeriodicas
+      .filter((t) => marcas[t.nombre] === undefined)
+      .map((t) => [t.nombre, turnoPrevioDe(t.cada, ventana)]),
+  );
+  await sembrarMarcasPeriodicas(db, tarea, faltan);
+  // C-RELOJ-MEDIA-PRIMERO: de las que les toca, primero las de media hora (su turno dura la mitad)
+  // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
+  // después de la media hora a las del final de la lista.
+  const periodicas = todasPeriodicas
+    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)))
+    .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
+    .sort(
+      (a, b) =>
+        Number(b.t.cada === 'media_hora') - Number(a.t.cada === 'media_hora') ||
+        (a.marca < b.marca ? -1 : a.marca > b.marca ? 1 : a.i - b.i),
+    )
+    .map((x) => x.t);
   const tareas: TareaReloj[] = [
     ...lista.filter((t) => !t.cada),
     ...periodicas.map((t) => {
@@ -3956,6 +3986,14 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: PRESUPUESTO_CIERRE_CASOS,
     correr: (env, db) => cerrarCasosSinNoticias(env, db),
   },
+  // C-CAMILA-CIERRE-TRAS-EQUIPO: el caso que el equipo contestó y lleva un día sin noticias se cierra.
+  {
+    nombre: 'cierre_casos_tras_equipo',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: PRESUPUESTO_TRAS_EQUIPO,
+    correr: (_env, db) => cerrarTrasRespuestaDelEquipo(db),
+  },
   // C-CORREO-CUPO: los correos aplazados por el cupo salen cuando el día va por debajo de la mitad.
   {
     nombre: 'correos_aplazados',
@@ -4091,6 +4129,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     cada: 'hora',
     escriturasEsperadas: 150,
     correr: async (env, db) => {
+      // C-REGALO-COMERCIO-VENEZUELA: primero la ciudad sin su regla; después el negocio que espera.
+      await regaloComercioVenezuela(env, db);
       await regalosComercioAtrasados(env, db);
     },
   },

@@ -353,9 +353,10 @@ export function AsistentePapeles({
         justifyContent: 'space-between',
         paddingHorizontal: 12,
         paddingVertical: 6,
+        gap: 8,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
         <Pressable
           testID="papeles-volver"
           onPress={atras}
@@ -366,7 +367,14 @@ export function AsistentePapeles({
         >
           <Icono nombre="chevron-back" tamano={24} />
         </Pressable>
-        <Text style={{ color: COLOR.textoSuave, fontFamily: FUENTE.textoFuerte, fontSize: 14 }}>
+        <Text
+          style={{
+            color: COLOR.textoSuave,
+            fontFamily: FUENTE.textoFuerte,
+            fontSize: 14,
+            flexShrink: 1,
+          }}
+        >
           {centro}
         </Text>
       </View>

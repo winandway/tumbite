@@ -116,7 +116,7 @@ export function PasarASaldo({
       testID={enInicio ? 'pasar-saldo-inicio' : 'regalos-por-cobrar'}
       style={{
         borderWidth: 1,
-        borderColor: '#2a2a2a',
+        borderColor: '#D6D8DC',
         borderRadius: 12,
         padding: 14,
         gap: 10,

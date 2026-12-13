@@ -89,6 +89,17 @@ describe('C-AYUDA-INTERNA: la ayuda del equipo', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Esa guía no existe');
   });
 
+  // C-BUSCADOR-TODO-EL-SITIO (12 dic 2026): la ayuda interna usa el diccionario del buscador de Docs.
+  it('el buscador entiende sinónimos y la palabra en el otro idioma', () => {
+    const ids = (q: string) => buscarAyuda(SECCIONES, q).map((r) => r.guia.id);
+    // La guía dice «pedido» y «viaje»: se encuentra con «order», «orden» y «ride».
+    expect(ids('order')).toContain('traffic-light-stuck');
+    expect(ids('orden')).toContain('traffic-light-stuck');
+    expect(ids('ride')).toContain('traffic-light-stuck');
+    // Lo que no está no trae nada sin relación.
+    expect(ids('xilofono')).toEqual([]);
+  });
+
   it('el buscador encuentra desde la primera letra, sin acentos', async () => {
     expect(buscarAyuda(SECCIONES, 'a').map((r) => r.guia.id)).toContain('how-divoox-works');
     expect(buscarAyuda(SECCIONES, 'semaforo').map((r) => r.guia.id)).toEqual([

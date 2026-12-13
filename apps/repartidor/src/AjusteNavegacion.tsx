@@ -76,7 +76,9 @@ export function AjusteNavegacion() {
                   />
                 ) : null}
               </View>
-              <Text style={{ fontWeight: activa ? '700' : '400', color: C.secundario }}>
+              <Text
+                style={{ fontWeight: activa ? '700' : '400', color: C.secundario, flexShrink: 1 }}
+              >
                 {nombrePreferenciaMapa(p, i)}
               </Text>
             </Pressable>

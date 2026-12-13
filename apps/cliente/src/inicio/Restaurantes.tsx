@@ -195,9 +195,12 @@ export const TituloSeccion = ({ texto, verTodos }: { texto: string; verTodos?: s
       justifyContent: 'space-between',
       alignItems: 'center',
       marginHorizontal: 16,
+      gap: 8,
     }}
   >
-    <Text style={{ fontSize: 20, fontWeight: '700', color: C.secundario }}>{texto}</Text>
+    <Text style={{ fontSize: 20, fontWeight: '700', color: C.secundario, flexShrink: 1 }}>
+      {texto}
+    </Text>
     {verTodos ? (
       <Text
         style={{ color: '#666B73', fontWeight: '600' }}

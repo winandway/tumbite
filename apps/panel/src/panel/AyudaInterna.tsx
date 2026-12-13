@@ -6,6 +6,7 @@ import { ir } from '../ruta';
 import { pedir } from './api';
 import { EncabezadoPagina } from './armazon/Piezas';
 import './ayudaInterna.css';
+import { ideasDeBusqueda } from '../sitio/docs/ideas';
 
 /**
  * C-AYUDA-INTERNA (16 nov 2026, Richard) — todos los países. La ayuda del equipo de operaciones,
@@ -69,11 +70,17 @@ const T = {
 
 const plano = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Busca desde la primera letra, sin acentos ni mayúsculas, cada palabra por su comienzo. */
+/**
+ * Busca desde la primera letra, sin acentos ni mayúsculas, cada palabra por su comienzo.
+ * C-BUSCADOR-TODO-EL-SITIO (12 dic 2026): usa el mismo diccionario del buscador de Docs, así
+ * «chofer» encuentra lo que dice «conductor» y «wallet» lo que dice «billetera», y una palabra del
+ * diccionario mal escrita («biletera») también. Lo escrito tal cual vale más que su equivalente.
+ */
 export function buscarAyuda(secciones: Seccion[], texto: string) {
-  const palabras = plano(texto).split(/\s+/).filter(Boolean);
-  if (!palabras.length) return [];
+  const ideas = ideasDeBusqueda(texto);
+  if (!ideas.length) return [];
   const todas = secciones.flatMap((s) => s.guias.map((g) => ({ seccion: s, guia: g })));
+  const palabrasDe = (t: string) => t.split(/[^a-z0-9ñ#]+/).filter(Boolean);
   return todas
     .map((r) => {
       const titulo = plano(r.guia.titulo);
@@ -85,12 +92,18 @@ export function buscarAyuda(secciones: Seccion[], texto: string) {
           ...r.guia.pasos,
         ].join(' '),
       );
-      const enPalabra = (t: string, p: string) =>
-        t.split(/[^a-z0-9#]+/).some((w) => w.startsWith(p));
+      const [enTitulo, enResto] = [palabrasDe(titulo), palabrasDe(resto)];
+      const empieza = (ws: string[], p: string) => ws.some((w) => w.startsWith(p));
+      // Un equivalente va completo («tip» no trae «tipo»); una frase («pago movil»), tal cual.
+      const igual = (t: string, ws: string[], e: string) =>
+        e.includes(' ') ? t.includes(e) : ws.includes(e);
       let puntos = 0;
-      for (const p of palabras) {
-        if (enPalabra(titulo, p)) puntos += 3;
-        else if (enPalabra(resto, p)) puntos += 1;
+      for (const idea of ideas) {
+        const otras = idea.equivalentes.filter((e) => e !== idea.escrito);
+        if (empieza(enTitulo, idea.escrito)) puntos += 3;
+        else if (empieza(enResto, idea.escrito)) puntos += 1;
+        else if (otras.some((e) => igual(titulo, enTitulo, e))) puntos += 2;
+        else if (otras.some((e) => igual(resto, enResto, e))) puntos += 0.5;
         else return null;
       }
       return { ...r, puntos };

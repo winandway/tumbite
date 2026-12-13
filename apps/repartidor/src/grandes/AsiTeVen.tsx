@@ -166,9 +166,12 @@ export function AsiTeVen({ api, idioma }: { api: Api; idioma: Idioma }) {
                   borderWidth: si ? 2 : 1,
                   borderColor: si ? COLOR.negro : COLOR.bordeFuerte,
                   backgroundColor: COLOR.blanco,
+                  gap: 8,
                 }}
               >
-                <Text style={{ fontWeight: '600', color: COLOR.texto, fontSize: 16 }}>
+                <Text
+                  style={{ fontWeight: '600', color: COLOR.texto, fontSize: 16, flexShrink: 1 }}
+                >
                   {nombreIdiomaPerfil(i, idioma)}
                 </Text>
                 <View

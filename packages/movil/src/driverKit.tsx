@@ -196,7 +196,11 @@ export function PildoraGanancias({
       }}
     >
       <Text style={{ ...titulo(17), color: DK.blanco }}>{monto}</Text>
-      <Text style={{ fontFamily: FUENTE.textoMedio, fontSize: 12, color: '#C9CBCF' }}>{hoy}</Text>
+      <Text
+        style={{ fontFamily: FUENTE.textoMedio, fontSize: 12, color: '#C9CBCF', flexShrink: 1 }}
+      >
+        {hoy}
+      </Text>
     </Pressable>
   );
 }
@@ -298,6 +302,7 @@ export function BotonDriver({
           fontSize: variante === 'texto' ? 14.5 : 16.5,
           color: tinta,
           textAlign: 'center',
+          flexShrink: 1,
         }}
       >
         {texto}
@@ -457,7 +462,11 @@ export function ChipDriver({
       }}
     >
       {icono ? <Icono nombre={icono} tamano={17} color={DK.negro} /> : null}
-      <Text style={{ fontFamily: FUENTE.textoFuerte, fontSize: 13, color: DK.negro }}>{texto}</Text>
+      <Text
+        style={{ fontFamily: FUENTE.textoFuerte, fontSize: 13, color: DK.negro, flexShrink: 1 }}
+      >
+        {texto}
+      </Text>
     </Pressable>
   );
 }
@@ -762,7 +771,9 @@ export function RechazarDriver({
       }}
     >
       <Icono nombre="close" tamano={18} color={DK.gris} />
-      <Text style={{ fontFamily: FUENTE.textoFuerte, fontSize: 14, color: DK.gris }}>{texto}</Text>
+      <Text style={{ fontFamily: FUENTE.textoFuerte, fontSize: 14, color: DK.gris, flexShrink: 1 }}>
+        {texto}
+      </Text>
     </Pressable>
   );
 }

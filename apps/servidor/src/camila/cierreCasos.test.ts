@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import type { Env } from '../env';
-import { TEXTO_AVISO, TEXTO_CIERRE, cerrarCasosSinNoticias } from './cierreCasos';
+import {
+  TEXTO_AVISO,
+  TEXTO_CIERRE,
+  cerrarCasosSinNoticias,
+  cerrarTrasRespuestaDelEquipo,
+} from './cierreCasos';
 
 /**
  * C-CAMILA-CIERRE-ROBOT y C-CAMILA-ESPERANDO (29 nov 2026, orden de Richard por Gerencia) — todos los
@@ -124,5 +129,89 @@ describe('C-CAMILA-ESPERANDO · la lista de la izquierda', () => {
       ['espera', true],
       ['caso', false],
     ]);
+  });
+});
+
+/**
+ * C-CAMILA-CIERRE-TRAS-EQUIPO (12 dic 2026, Richard por Gerencia): el caso que el equipo contestó y lleva
+ * un día sin noticias de la persona se cierra solo, salvo dinero, quejas, pánico o algo abierto.
+ */
+describe('C-CAMILA-CIERRE-TRAS-EQUIPO · el equipo contestó y la persona no volvió en un día', () => {
+  async function conCaso(
+    m: M,
+    id: string,
+    opc: { motivo?: string; texto?: string; equipoHaceH: number; vuelveHaceH?: number },
+  ) {
+    await persona(m, `p-${id}`, 'Persona Ejemplo');
+    await m.DB.batch([
+      m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, 'web', 'persona', ?, datetime('now', '-48 hours'))",
+      ).bind(`q-${id}`, `p-${id}`, opc.texto ?? '¿Cómo cambio mi foto de perfil?'),
+      m.DB.prepare(
+        "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES (?, ?, 'x', ?, datetime('now', '-48 hours'))",
+      ).bind(id, `p-${id}`, opc.motivo ?? 'sin_permiso_ia'),
+      m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, 'web', 'equipo', 'Te explico cómo…', datetime('now', ?))",
+      ).bind(`e-${id}`, `p-${id}`, `-${opc.equipoHaceH} hours`),
+    ]);
+    if (opc.vuelveHaceH !== undefined)
+      await m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, 'web', 'persona', 'Sigue sin salirme', datetime('now', ?))",
+      )
+        .bind(`v-${id}`, `p-${id}`, `-${opc.vuelveHaceH} hours`)
+        .run();
+  }
+
+  it('cierra el contestado hace más de un día; no el de hace unas horas ni el que volvió a escribir', async () => {
+    const m = mundo();
+    await conCaso(m, 'k-listo', { equipoHaceH: 30 });
+    await conCaso(m, 'k-reciente', { equipoHaceH: 5 });
+    await conCaso(m, 'k-volvio', { equipoHaceH: 30, vuelveHaceH: 20 });
+    const r = await cerrarTrasRespuestaDelEquipo(m.DB as unknown as D1Database);
+    expect(r.cerrados).toBe(1);
+    expect(await estado(m, 'k-listo')).toEqual({
+      estado: 'cerrado',
+      cerrado_por: 'robot_tras_equipo',
+    });
+    expect((await estado(m, 'k-reciente'))?.estado).toBe('abierto');
+    expect((await estado(m, 'k-volvio'))?.estado).toBe('abierto');
+    // No se le manda nada a la persona.
+    expect(await textos(m, 'p-k-listo')).toEqual([]);
+  });
+
+  it('nunca cierra solo el de dinero, la queja, el pánico ni el que lo dice con sus palabras', async () => {
+    const m = mundo();
+    await conCaso(m, 'k-dinero', { motivo: 'dinero', equipoHaceH: 30 });
+    await conCaso(m, 'k-molesta', { motivo: 'molesta', equipoHaceH: 30 });
+    await conCaso(m, 'k-regalo', { motivo: 'regalo', equipoHaceH: 30 });
+    await conCaso(m, 'k-cobro', { texto: 'Me cobraron doble el viaje', equipoHaceH: 30 });
+    await conCaso(m, 'k-panico', { texto: 'Es una emergencia, me robaron', equipoHaceH: 30 });
+    await conCaso(m, 'k-queja', {
+      texto: 'No llegó y cancelé el viaje, no podía seguir esperando',
+      equipoHaceH: 30,
+    });
+    await cerrarTrasRespuestaDelEquipo(m.DB as unknown as D1Database);
+    for (const k of ['k-dinero', 'k-molesta', 'k-regalo', 'k-cobro', 'k-panico', 'k-queja'])
+      expect((await estado(m, k))?.estado, k).toBe('abierto');
+  });
+
+  it('no cierra el de una persona con un retiro todavía abierto', async () => {
+    const m = mundo();
+    const u = await m.cuenta('repartidor', 'Conductor Ejemplo');
+    await conCaso(m, 'k-retiro', { equipoHaceH: 30 });
+    await m.DB.prepare('DELETE FROM camila_personas WHERE usuario_id = ?').bind(u.id).run();
+    await m.DB.prepare("UPDATE camila_personas SET usuario_id = ? WHERE id = 'p-k-retiro'")
+      .bind(u.id)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO retiros (id, usuario_id, stripe_cuenta, monto_centavos, estado) VALUES ('r1', ?, 'acct_ejemplo', 1000, 'pendiente')",
+    )
+      .bind(u.id)
+      .run();
+    await cerrarTrasRespuestaDelEquipo(m.DB as unknown as D1Database);
+    expect((await estado(m, 'k-retiro'))?.estado).toBe('abierto');
+    await m.DB.prepare("DELETE FROM retiros WHERE id = 'r1'").run();
+    await cerrarTrasRespuestaDelEquipo(m.DB as unknown as D1Database);
+    expect((await estado(m, 'k-retiro'))?.estado).toBe('cerrado');
   });
 });

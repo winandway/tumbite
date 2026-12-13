@@ -1035,8 +1035,8 @@ function MiRutaContenido({
       {ruta.estado === 'en_curso' && !devoluciones ? (
         <>
           <View style={[tarjeta, { gap: 8 }]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: TEXTO, fontWeight: '600' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ color: TEXTO, fontWeight: '600', flexShrink: 1 }}>
                 {t.paradasCompletadas(resueltas(ruta), ruta.paradas.length)}
               </Text>
               <Text style={{ color: VERDE, fontWeight: '800' }}>
@@ -1328,8 +1328,10 @@ function TarjetaRuta({
       ) : null}
       {avance && avance.estado === 'en_curso' ? (
         <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: TEXTO }}>{t.paradasCompletadas(hechas, total)}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={{ color: TEXTO, flexShrink: 1 }}>
+              {t.paradasCompletadas(hechas, total)}
+            </Text>
             <Text style={{ color: VERDE, fontWeight: '800' }}>
               {total ? Math.round((hechas / total) * 100) : 0}%
             </Text>
@@ -2605,7 +2607,7 @@ function DetalleParada({
                     style={{ flexDirection: 'row', gap: 8 }}
                   >
                     <Marca marcada={metodo === m} />
-                    <Text>{t.metodosCobro[m]}</Text>
+                    <Text style={{ flexShrink: 1 }}>{t.metodosCobro[m]}</Text>
                   </Pressable>
                 ))}
                 <Text style={{ fontWeight: '800' }}>{t.montoCobrado}</Text>
@@ -2649,7 +2651,7 @@ function DetalleParada({
                     style={{ flexDirection: 'row', gap: 8 }}
                   >
                     <Marca marcada={relacion === r} />
-                    <Text>{t.relaciones[r]}</Text>
+                    <Text style={{ flexShrink: 1 }}>{t.relaciones[r]}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -2704,7 +2706,7 @@ function DetalleParada({
                       />
                     ) : null}
                   </View>
-                  <Text style={{ color: TEXTO, fontSize: 15 }}>{t.lugares[k]}</Text>
+                  <Text style={{ color: TEXTO, fontSize: 15, flexShrink: 1 }}>{t.lugares[k]}</Text>
                 </Pressable>
               ))}
             </View>
@@ -2765,7 +2767,7 @@ function DetalleParada({
               style={{ flexDirection: 'row', gap: 8 }}
             >
               <Marca marcada={motivo === m} />
-              <Text>{t.motivos[m]}</Text>
+              <Text style={{ flexShrink: 1 }}>{t.motivos[m]}</Text>
             </Pressable>
           ))}
           <TextInput
@@ -2794,7 +2796,7 @@ function DetalleParada({
               style={{ flexDirection: 'row', gap: 8 }}
             >
               <Marca marcada={proxima === a} />
-              <Text>{t.acciones[a]}</Text>
+              <Text style={{ flexShrink: 1 }}>{t.acciones[a]}</Text>
             </Pressable>
           ))}
           <Boton texto={t.registrarIncidencia} alTocar={() => void incidencia()} />
@@ -2884,7 +2886,15 @@ export function BandaBloque({
         }}
       >
         <Icono nombre="cube-outline" tamano={16} color="#FFFFFF" />
-        <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12, letterSpacing: 1.2 }}>
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontWeight: '800',
+            fontSize: 12,
+            letterSpacing: 1.2,
+            flexShrink: 1,
+          }}
+        >
           {t.modoBloqueEtiqueta.toUpperCase()}
         </Text>
       </View>
@@ -2962,9 +2972,10 @@ export function MiRuta({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 8,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
           {alVolver ? (
             <Pressable
               onPress={alVolver}
@@ -2976,7 +2987,7 @@ export function MiRuta({
               <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 22 }}>‹</Text>
             </Pressable>
           ) : null}
-          <Text style={{ color: '#FFFFFF', fontWeight: '800', letterSpacing: 0.5 }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '800', letterSpacing: 0.5, flexShrink: 1 }}>
             DIVOOX FLEX
           </Text>
         </View>
@@ -2990,6 +3001,7 @@ export function MiRuta({
               paddingHorizontal: 10,
               borderRadius: 999,
               backgroundColor: '#fff',
+              flexShrink: 1,
             }}
           >
             <Text style={{ color: C.primario, fontWeight: '800', fontSize: 12 }}>
@@ -3047,9 +3059,14 @@ function TrabajoRestante({ t, ruta, idioma }: { t: Textos; ruta: Ruta; idioma: I
       ).map(([nombre, n, color]) => (
         <View
           key={nombre}
-          style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            paddingVertical: 4,
+            gap: 8,
+          }}
         >
-          <Text style={{ fontSize: 16, color: TEXTO }}>{nombre}</Text>
+          <Text style={{ fontSize: 16, color: TEXTO, flexShrink: 1 }}>{nombre}</Text>
           <Text style={{ fontSize: 16, fontWeight: '800', color }}>{n}</Text>
         </View>
       ))}
