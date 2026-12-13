@@ -186,7 +186,10 @@ describe('C-DIVOOX-ONE · lugares', () => {
         .bind(id, ZONA, nombre, lat, -80.15)
         .run();
     olvidarLugaresDe(ZONA);
-    const vistas = modelo([herramienta('cotizar_viaje', { vehiculo: 'moto', destino: 'centro' })]);
+    // El modelo manda el lugar con su artículo («el centro»): igual lo encuentra.
+    const vistas = modelo([
+      herramienta('cotizar_viaje', { vehiculo: 'moto', destino: 'el centro' }),
+    ]);
     const r = await mensaje('moto al centro');
     expect(r.datos.botones?.opciones?.length, JSON.stringify(r.datos)).toBe(2);
     const op = r.datos.botones.opciones.find(

@@ -83,6 +83,18 @@ const AQUI = new Set([
   'where i am',
 ]);
 
+const ARTICULOS_ORIGINAL = /^(mi|la|el|al|a|del|de|en|desde|hasta|my|the|to|from)\s+/i;
+
+/**
+ * El lugar tal como lo dijo, sin los artículos de adelante, para buscarlo: «el centro» → «centro»
+ * (la búsqueda de la ciudad no encuentra «el centro»). Conserva acentos y mayúsculas.
+ */
+export function lugarParaBuscar(texto: string): string {
+  let t = texto.trim();
+  for (let i = 0; i < 3 && ARTICULOS_ORIGINAL.test(t); i++) t = t.replace(ARTICULOS_ORIGINAL, '');
+  return t.trim() || texto.trim();
+}
+
 /** ¿El lugar es «aquí» (donde está la persona ahora)? Vacío también cuenta como aquí. */
 export const esAqui = (texto: string) => {
   const t = lugarLlano(texto);

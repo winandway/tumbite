@@ -21,6 +21,7 @@ import { conCuenta } from '../ConCuenta';
 import { useUbicacionConRegalo } from '../viajes/useUbicacionConRegalo';
 import { ID_VIAJE } from '../viajes/rutaDelViaje';
 import { SOLO_VIAJES } from '../variante';
+import { EntradaOne } from '../one/EntradaOne';
 
 const FINALES = new Set(['terminado', 'cancelado', 'sin_conductor', 'no_show']);
 
@@ -213,6 +214,10 @@ function PantallaMoto() {
           vehiculoInicial={vehiculoInicial}
           deudaPendiente={deuda}
           alPedir={(id) => setViajeId(id)}
+          // C-DIVOOX-ONE: pedir hablando o escribiendo, solo Moto y Carro y donde esté encendido.
+          arriba={
+            servicio === 'moto' || servicio === 'carro' ? <EntradaOne servicio={servicio} /> : null
+          }
           extras={
             servicio !== 'envios' && servicio !== 'carga' ? (
               <>

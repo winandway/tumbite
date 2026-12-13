@@ -264,6 +264,8 @@ oneRutas.post('/one/confirmar', async (c) => {
       metodoPago: z.string().min(2).max(20).default('efectivo'),
       usarSaldo: z.boolean().default(false),
       pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
+      // C-CUPON-DIVOOX: el regalo que vio en la tarjeta (el servidor lo vuelve a comprobar).
+      regalo: z.string().trim().min(2).max(40).optional(),
     }),
   );
   const p = await db
@@ -289,6 +291,7 @@ oneRutas.post('/one/confirmar', async (c) => {
       metodoPago: d.metodoPago,
       usarSaldo: d.usarSaldo,
       ...(d.pagoMovilParte ? { pagoMovilParte: d.pagoMovilParte } : {}),
+      ...(d.regalo ? { regalo: d.regalo } : {}),
     },
     clave ? { 'idempotency-key': clave } : undefined,
   );

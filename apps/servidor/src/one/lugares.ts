@@ -5,6 +5,7 @@ import {
   esCasa,
   esTrabajo,
   lugarLlano,
+  lugarParaBuscar,
 } from '@tumbite/compartido';
 
 /**
@@ -108,7 +109,7 @@ export async function resolverLugar(
     };
   if (cual) return { tipo: 'falta', cual };
   // La búsqueda de siempre de la app: lista propia de la ciudad, sectores y buscador de mapas.
-  const q = new URLSearchParams({ q: texto.trim().slice(0, 120) });
+  const q = new URLSearchParams({ q: lugarParaBuscar(texto).slice(0, 120) });
   if (ubicacion) {
     q.set('lat', String(ubicacion.lat));
     q.set('lng', String(ubicacion.lng));

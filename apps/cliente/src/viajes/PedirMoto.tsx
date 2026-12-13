@@ -102,9 +102,12 @@ export function PedirMoto({
   servicio = 'moto',
   vehiculoInicial,
   extras,
+  arriba,
 }: {
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
   extras?: ReactNode;
+  /** C-DIVOOX-ONE: lo que va arriba de la ruta, debajo del dibujo del servicio (la entrada de Divoox One). */
+  arriba?: ReactNode;
   /** C-CARRO-PRUEBAS / C-ENVIOS: el mismo formulario pide Moto, Carro o un Envío. */
   servicio?: 'moto' | 'carro' | 'envios' | 'carga';
   /** C-CARGA: el vehículo que tocó en la fila «Carga y mudanzas» (si vino de ahí). */
@@ -784,6 +787,7 @@ export function PedirMoto({
             </View>
           </View>
         ) : null}
+        {ver('ruta') && arriba ? arriba : null}
         {servicio === 'envios' && ver('ruta') ? (
           // C-ENVIOS-DOS-TIPOS: A → B (Express) aquí mismo; Multipaquete (Flex) es para empresas
           // (C-BLOQUE-EN-LA-APP: se explica y se registra dentro de la app).
