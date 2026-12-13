@@ -279,6 +279,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/servicioSinOferta.test.ts`. Vista en ROJO el 13 dic: sin la pregunta, las faltas eran solo `desconectado`, igual que en producción.
 - **Qué NO tocar.** No volver a calcular esto con la vista `conductores_elegibles` a secas (lleva «conectado»).
 
+## C-CIUDAD-SIN-ABRIR · el conductor de una ciudad sin nada abierto para él queda «en espera de su ciudad» y se le avisa al abrir (13 dic 2026, pedido de Richard por Gerencia) — todos los países · servidor y Driver
+
+- **Qué pasaba.** En Guacara, Caja Seca, Barquisimeto y otras ciudades solo está abierta Comida y no hay comercios: el conductor quedaba con «le falta un paso» mudo, sin saber que su ciudad aún no abre ni que le avisaríamos.
+- **Qué se hizo.** `apps/servidor/src/ciudadSinAbrir.ts` y `queTeFalta.ts`: si lo único que podría hacer es Comida, su ciudad no tiene comercios y no hay ningún otro servicio abierto, `queTeFalta` devuelve `enEspera`, como a quien vive donde no hay zona (C-REGISTRO-TODO-EL-PAIS). Driver (ya publicado) le dice que su cuenta queda lista y que le avisamos apenas abramos; la ficha y el WhatsApp no inventan pasos del equipo. `cambiarServicioEnZona` (`rutas/servicios.ts`): cuando el equipo abre el primer servicio que no es Comida en esa ciudad, Camila avisa a cada conductor de la ciudad (tope 500, una vez, nunca frena el cambio). Driver suma «estás entre los primeros conductores de tu ciudad» (sin decir «Conductor Fundador», que es la promoción del Aguinaldo, y sin prometer dinero).
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/servicioSinOferta.test.ts`. Vista en ROJO el 13 dic: sin la regla fallan las dos pruebas.
+- **Qué NO tocar.** No marcar la cuenta con `lugar_espera` (eso es para quien vive sin zona): aquí la espera se calcula, y deja de serlo sola al abrir un servicio o el primer comercio.
+
 ## C-KYC-AUTO (11 dic 2026) · la verificación automática de conductores: aprueba solo lo claro, pide sola la foto mala, avisa vencimientos y recuerda a quien no envió nada (orden de Richard por Gerencia: «Sí, constrúyela») — todos los países; arranca encendida en Venezuela · servidor y panel
 
 > No confundir con «C-KYC-AUTO (29 oct 2026)», más abajo: aquel es el motor viejo de comprobaciones. Este amplía C-ROBOT-IDENTIDAD.

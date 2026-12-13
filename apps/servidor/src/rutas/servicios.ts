@@ -1,3 +1,4 @@
+import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
 import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
@@ -1947,6 +1948,15 @@ export async function cambiarServicioEnZona(
     .prepare('SELECT * FROM servicios_zona WHERE servicio_id = ? AND zona_id = ?')
     .bind(id, zona)
     .first();
+  // C-CIUDAD-SIN-ABRIR: ¿ya había algo abierto para conductores (fuera de Comida y de este servicio)?
+  const otrosAbiertos = Boolean(
+    await db
+      .prepare(
+        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', ?) LIMIT 1",
+      )
+      .bind(zona, id)
+      .first(),
+  );
   await conRestricciones(
     db
       .prepare(
@@ -1964,6 +1974,15 @@ export async function cambiarServicioEnZona(
     .bind(id, zona)
     .first();
   await auditar(db, adminId, 'servicio.zona', `servicio:${id}:${zona}`, antes, despues);
+  // C-CIUDAD-SIN-ABRIR: si este cambio abre la ciudad para los conductores, Camila les avisa. Nunca
+  // frena el cambio.
+  await avisarSiAbreLaCiudad(c.env, db, {
+    zonaId: zona,
+    servicioId: id,
+    antes: (antes as { estado?: string } | null)?.estado ?? null,
+    despues: d.estado,
+    otrosAbiertos,
+  }).catch((e: unknown) => console.error('ciudad sin abrir: aviso de apertura', zona, e));
   return despues;
 }
 
