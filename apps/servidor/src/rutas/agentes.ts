@@ -17,6 +17,7 @@ import {
   CONCEPTOS_EQUIPO,
   type ExtraFondo,
   TOPES_AGENTE,
+  VENTA_MINIMA,
   accionesDeAgente,
   anotarAccion,
   anotarEnAgente,
@@ -97,6 +98,7 @@ import {
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
 import { tasaVigente } from './tasasReferencia';
+import { billeteraVentas } from '../billeteraVentas';
 import {
   PROMO_CARGA_MAXIMA,
   buscarPersonaPromo,
@@ -1025,6 +1027,8 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
       monto: z.number().int().min(1).max(TOPES_AGENTE.ventaMaxima),
       idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
       medio: z.enum(['efectivo', 'pago_movil']).default('efectivo'),
+      // C-VENTA-DOS-MONEDAS: dólares o bolívares (sin el campo, la moneda de su ciudad).
+      cobradoEn: z.enum(['USD', 'VES']).optional(),
       pin: zPin,
     }),
   );
@@ -1037,6 +1041,7 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
     monto: d.monto,
     idem: d.idem,
     medio: d.medio,
+    cobradoEn: d.cobradoEn,
     ip: ipDe(c),
   });
   await firmar(db, a, {
@@ -1231,6 +1236,8 @@ agentes.get('/agent/cash', async (c) => {
     caja: await cajaAgente(db, a),
     liquidaciones: await liquidacionesDe(db, a.id),
     cierres: await cierresDe(db, a.id),
+    // C-BILLETERA-GERENTE: lo cobrado en dólares y en bolívares, lo entregado y venta por venta.
+    billetera: await billeteraVentas(db, a.id),
   });
 });
 
@@ -1796,6 +1803,7 @@ agentes.get('/admin/agentes/:id', async (c) => {
     operaciones: await operacionesParaElEquipo(db, agente.id),
     acciones: await accionesDeAgente(db, agente.id),
     caja: fila ? await cajaAgente(db, fila) : null,
+    billetera: await billeteraVentas(db, agente.id),
     liquidaciones: await liquidacionesDe(db, agente.id),
     cierres: await cierresDe(db, agente.id),
     alertas: await alertasAbiertas(db, agente.id),
@@ -2492,6 +2500,15 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
       // C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro. null = como
       // paga_en; sin el campo, queda como estaba.
       efectivoEn: z.enum(['USD', 'VES']).nullable().optional(),
+      // C-VENTA-MINIMA-GERENTE: la venta mínima del Gerente (centavos). null = la de fábrica (2
+      // dólares); sin el campo, queda como estaba.
+      ventaMinima: z
+        .number()
+        .int()
+        .min(VENTA_MINIMA)
+        .max(TOPES_AGENTE.ventaMaxima)
+        .nullable()
+        .optional(),
     }),
   );
   const db = base(c);
@@ -2506,11 +2523,12 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo, efectivo_en) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo, efectivo_en, venta_minima) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?12)
          ON CONFLICT(zona_id) DO UPDATE SET activo = excluded.activo, paga_en = excluded.paga_en, minimo = excluded.minimo,
            tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
            comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde, comision_saldo = excluded.comision_saldo,
-           efectivo_en = CASE WHEN ?11 = 1 THEN excluded.efectivo_en ELSE agentes_ciudad.efectivo_en END`,
+           efectivo_en = CASE WHEN ?11 = 1 THEN excluded.efectivo_en ELSE agentes_ciudad.efectivo_en END,
+           venta_minima = CASE WHEN ?13 = 1 THEN excluded.venta_minima ELSE agentes_ciudad.venta_minima END`,
       )
       .bind(
         zona,
@@ -2524,6 +2542,8 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         d.comisionSaldo,
         d.efectivoEn ?? null,
         d.efectivoEn === undefined ? 0 : 1,
+        d.ventaMinima ?? null,
+        d.ventaMinima === undefined ? 0 : 1,
       ),
     db
       .prepare(

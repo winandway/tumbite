@@ -6096,7 +6096,10 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo',
   -- C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro ('USD' o 'VES'). Sin
   -- valor hereda paga_en. paga_en sigue decidiendo el modo de la venta de saldo.
-  efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES'))
+  efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES')),
+  -- C-VENTA-MINIMA-GERENTE (13 dic 2026, Richard): lo menos que vende el Gerente de una vez, en
+  -- centavos de dólar. Sin valor rige el de fábrica (2 dólares). No es el mínimo del cobro en efectivo.
+  venta_minima INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100)
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo

@@ -1,6 +1,6 @@
 import {
   type Agente,
-  VENTA_MINIMA,
+  ventaMinimaDe,
   anotarAccion,
   ciudadAgentes,
   enMano,
@@ -103,7 +103,7 @@ export async function venderSaldoComercio(
     );
   const cfg = await leerConfigPais(db, ciudad.pais);
   const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax);
-  exigirMontoDeVenta(p.monto, Math.max(cfg.recargaMin, VENTA_MINIMA), maximo);
+  exigirMontoDeVenta(p.monto, ventaMinimaDe(ciudad, cfg), maximo);
   const id = `vc-${a.id.slice(0, 8)}-${p.idem}`;
   const ya = await reciboVentaComercio(db, a.id, id);
   if (ya) {

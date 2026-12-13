@@ -3,6 +3,7 @@ import { CircleCheck, KeyRound, Lock } from 'lucide-react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
 import { pedir } from './zonaPanel';
 import { TEXTOS_CAJA } from './textosCaja';
+import { type Billetera, BilleteraVentas } from './BilleteraVentas';
 
 /**
  * Paquete E (30 nov 2026): las piezas nuevas del panel del Agente Divoox.
@@ -175,6 +176,7 @@ export function Caja({
     caja: CajaDatos;
     liquidaciones: Liquidacion[];
     cierres: Cierre[];
+    billetera?: Billetera;
   } | null>(null);
   const [error, setError] = useState('');
   const [pin, setPin] = useState('');
@@ -182,10 +184,12 @@ export function Caja({
   const [ocupado, setOcupado] = useState(false);
   const cargar = useCallback(
     () =>
-      pedir<{ caja: CajaDatos; liquidaciones: Liquidacion[]; cierres: Cierre[] }>(
-        'GET',
-        '/datos/agent/cash',
-      )
+      pedir<{
+        caja: CajaDatos;
+        liquidaciones: Liquidacion[];
+        cierres: Cierre[];
+        billetera?: Billetera;
+      }>('GET', '/datos/agent/cash')
         .then(setDatos)
         .catch((x: unknown) => setError(mensaje(x))),
     [],
@@ -270,6 +274,8 @@ export function Caja({
           <small>{t.porLiquidarAyuda}</small>
         </div>
       </div>
+
+      <BilleteraVentas datos={datos.billetera} idioma={idioma} dinero={dinero} />
 
       <div className="agente-cierre" data-testid="agente-cierre">
         {caja.cerradoHoy && ultimoCierre ? (

@@ -420,9 +420,10 @@ const es: Guia[] = [
     explicacion: [
       'Los conductores usan su saldo para pagar la comisión de Divoox de cada viaje. Cuando se les acaba, vienen contigo a recargarlo y te pagan.',
       'Buscas al conductor por su número de teléfono completo o por su código de invitación. Solo aparecen los conductores de tu ciudad. Antes de cobrar, comprueba que la persona es la de la foto y pídele su documento de identidad. Si el conductor no tiene foto, compara el nombre del documento con el de la pantalla.',
-      'Eliges el monto en dólares, con los botones rápidos o escribiéndolo. Donde se paga en bolívares, el panel muestra «Le cobras» con el monto ya calculado en bolívares a la tasa del día. Esa tasa queda fija en la venta.',
-      'Antes de confirmar, eliges cómo te pagó: en efectivo o por pago móvil. Al tocar «Ya cobré: acreditar el saldo» con tu PIN, el saldo le llega al conductor en el momento, recibe el aviso en su app y tú ves el recibo, que puedes imprimir.',
+      'Eliges el monto en dólares, con los botones rápidos o escribiéndolo. La venta mínima es de 2 dólares; debajo de la casilla ves el mínimo y el máximo, y si el monto no entra, el panel te dice por qué.',
+      'Antes de confirmar, eliges en qué moneda te pagó: dólares o bolívares. En bolívares, el panel muestra el monto exacto a la tasa BCV del día, y esa tasa queda fija en la venta. También eliges cómo te pagó: en efectivo o por pago móvil. Al tocar «Ya cobré: acreditar el saldo» con tu PIN, el saldo le llega al conductor en el momento, recibe el aviso en su app y tú ves el recibo, que puedes imprimir.',
       'Si te equivocaste, puedes anular la venta desde «Historial» en los primeros 10 minutos, siempre que el conductor no haya usado ese saldo.',
+      'En «Mi caja» está tu «Billetera de ventas»: lo que tienes en tu poder en dólares y en bolívares por lo que vendiste, lo que ya entregaste a Divoox y cada venta con su moneda, su tasa y cómo te pagaron. Divoox ve lo mismo.',
     ],
     capturas: [
       {
@@ -456,8 +457,9 @@ const es: Guia[] = [
       'En el inicio de tu panel, toca «Vender saldo».',
       'Escribe el teléfono del conductor o su código de invitación y toca «Buscar».',
       'Comprueba que es la persona de la foto y pídele su documento de identidad.',
-      'Elige el monto en dólares. Si cobras en bolívares, mira «Le cobras»: ya está calculado a la tasa del día.',
-      'Toca «Revisar la venta», cobra el monto y elige si te pagó en efectivo o por pago móvil.',
+      'Elige el monto en dólares (desde 2 dólares).',
+      'Toca «Revisar la venta» y elige si te pagó en dólares o en bolívares. En bolívares, cobra el monto exacto que muestra la pantalla.',
+      'Elige si te pagó en efectivo o por pago móvil.',
       'Escribe tu PIN y toca «Ya cobré: acreditar el saldo». Entrégale el recibo o tócalo para imprimirlo.',
     ],
     nota: 'Cobra siempre primero y acredita después: una venta confirmada no se puede deshacer pasados 10 minutos.',
@@ -1151,9 +1153,10 @@ const en: Guia[] = [
     explicacion: [
       'Drivers use their balance to pay the Divoox commission on each trip. When it runs out, they come to you to top it up and pay you.',
       'You find the driver by their full phone number or by their invite code. Only drivers in your city show up. Before you collect, check that the person matches the photo and ask for their ID. If the driver has no photo, compare the name on the ID with the one on the screen.',
-      'You choose the amount with the quick buttons or by typing it. Where drivers pay in another currency, the panel shows “You collect” with the amount already converted at the day’s rate, which stays fixed for that sale.',
+      'You choose the amount with the quick buttons or by typing it. The minimum sale is 2 dollars; under the field you see the minimum and the maximum, and if the amount doesn’t fit, the panel tells you why. Where drivers pay in another currency, the panel shows “You collect” with the amount already converted at the day’s rate, which stays fixed for that sale.',
       'When you tap “I collected: credit the balance” with your PIN, the balance reaches the driver right away, they get a notification in their app and you see the receipt, which you can print.',
       'If you made a mistake, you can void the sale from “History” within the first 10 minutes, as long as the driver hasn’t used that balance.',
+      'Under “My register” you have your “Sales wallet”: what you hold from your sales, what you already handed to Divoox and every sale with how they paid you. Divoox sees the same.',
     ],
     capturas: [
       {

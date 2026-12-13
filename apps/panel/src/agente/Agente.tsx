@@ -187,6 +187,18 @@ const fecha = (sql: string, idioma: Idioma, soloHora = false) => {
 const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
   monto == null ? '' : textoLocal({ moneda: 'VES', monto, tasa: tasa ?? 0, fecha: '' }, idioma);
 
+/**
+ * C-ENLACE-BANDEJA (13 dic 2026): los avisos al Gerente (correo, celular) abren su panel directo en la
+ * bandeja que toca: «?vista=soporte», «?vista=recargas» o «?vista=caja». Cualquier otro valor: el inicio.
+ */
+export const VISTAS_DE_ENLACE = ['soporte', 'recargas', 'caja', 'registros'] as const;
+export function vistaDeEnlace(search: string): 'inicio' | (typeof VISTAS_DE_ENLACE)[number] {
+  const v = new URLSearchParams(search).get('vista');
+  return (VISTAS_DE_ENLACE as readonly string[]).includes(v ?? '')
+    ? (v as (typeof VISTAS_DE_ENLACE)[number])
+    : 'inicio';
+}
+
 export function Agente({
   ruta,
   idioma,
@@ -637,7 +649,8 @@ function Dentro({
     | 'soporte'
     | 'perfil'
     | 'ayuda'
-  >('inicio');
+    | 'recargas'
+  >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
   // C-GERENTE-COMPLETA-VERIFICACION: el conductor cuya verificación está abierta.
@@ -1375,6 +1388,9 @@ function Vender({
   const [medio, setMedio] = useState<'efectivo' | 'pago_movil'>('efectivo');
   const tc = textosCaja(idioma);
   const conPagoMovil = yo.pais === 'VE';
+  // C-VENTA-DOS-MONEDAS (13 dic 2026, Richard): en Venezuela cada venta se cobra en dólares o en
+  // bolívares (a la tasa BCV del momento, que queda fijada con la venta).
+  const [cobradoEn, setCobradoEn] = useState<'USD' | 'VES'>(yo.pagaEn === 'VES' ? 'VES' : 'USD');
   // Una llave por venta: repetir el toque (sin internet, doble clic) no vende dos veces.
   const idem = useRef(crypto.randomUUID());
   const centavos = Math.round(Number(v.monto.replace(',', '.')) * 100);
@@ -1392,10 +1408,12 @@ function Vender({
         : centavos > yo.topeVenta
           ? t.sobreMaximo(dinero(yo.topeVenta))
           : t.sinSaldoVenta(dinero(saldo ?? 0));
+  const enBs = conductor ? cobradoEn === 'VES' : yo.pagaEn === 'VES';
   const bs =
-    yo.pagaEn === 'VES' && yo.tasa && montoOk
+    enBs && yo.tasa && montoOk
       ? bolivares(Math.round(centavos * yo.tasa.tasa), yo.tasa.tasa, idioma)
       : '';
+  const faltaTasa = enBs && !yo.tasa;
   const cobra = bs || (montoOk ? dinero(centavos) : '');
   async function buscar(e: React.FormEvent) {
     e.preventDefault();
@@ -1425,6 +1443,7 @@ function Vender({
           monto: centavos,
           idem: idem.current,
           medio: conPagoMovil ? medio : 'efectivo',
+          ...(conductor && conPagoMovil ? { cobradoEn } : {}),
           pin,
         },
       );
@@ -1528,6 +1547,38 @@ function Vender({
           {revisando ? (
             <div className="agente-confirmar" data-testid="agente-confirmar">
               <p>{t.confirmaVenta(cobra, quien.nombre)}</p>
+              {conductor && conPagoMovil ? (
+                <fieldset className="agente-medio" data-testid="agente-moneda">
+                  <legend>{tc.moneda}</legend>
+                  {(
+                    [
+                      ['USD', tc.enDolares],
+                      ['VES', tc.enBolivares],
+                    ] as const
+                  ).map(([valor, nombre]) => (
+                    <label key={valor}>
+                      <input
+                        type="radio"
+                        name="agente-moneda"
+                        value={valor}
+                        data-testid={`agente-moneda-${valor}`}
+                        checked={cobradoEn === valor}
+                        onChange={() => setCobradoEn(valor)}
+                      />
+                      {nombre}
+                    </label>
+                  ))}
+                  {cobradoEn === 'VES' ? (
+                    <small className="pista" data-testid="agente-tasa-venta">
+                      {yo.tasa
+                        ? tc.tasaDelDia(
+                            yo.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
+                          )
+                        : tc.sinTasa}
+                    </small>
+                  ) : null}
+                </fieldset>
+              ) : null}
               {conPagoMovil ? (
                 <fieldset className="agente-medio" data-testid="agente-medio">
                   <legend>{tc.medio}</legend>
@@ -1567,7 +1618,7 @@ function Vender({
                   type="button"
                   className="boton"
                   data-testid="agente-ya-cobre"
-                  disabled={ocupado || pin.length !== 4}
+                  disabled={ocupado || pin.length !== 4 || faltaTasa}
                   onClick={() => void vender()}
                 >
                   {ocupado ? t.vendiendo : t.yaCobre}
