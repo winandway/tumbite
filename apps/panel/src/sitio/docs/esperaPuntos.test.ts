@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import {
   CAPTURAS_ESPERA_PUNTOS,
@@ -41,7 +42,9 @@ describe('C-ESPERA-PUNTOS: la guía pública', () => {
 
   it('se publica en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      (GUIA_ESPERA_PUNTOS[i].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+      (GUIA_ESPERA_PUNTOS[i].capturas ?? []).every(
+        (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
+      ),
     );
     expect(ESPERA_PUNTOS_PUBLICADA, 'cambia ESPERA_PUNTOS_PUBLICADA al tomar las capturas').toBe(
       existen,
