@@ -509,57 +509,59 @@ export function LlamadoConectarse({ idioma }: { idioma: Idioma }) {
           {numero('horasUbicacion', t.horasUbicacion, 1, 168)}
         </div>
         {d.zonas?.length ? (
-          <table className="tabla" data-testid="llamado-ciudades">
-            <caption>{t.ciudades}</caption>
-            <thead>
-              <tr>
-                <th>{t.ciudad}</th>
-                <th>{t.llama}</th>
-                <th>{t.madrugada}</th>
-                <th>{t.ultimas24}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.zonas.map((z) => (
-                <tr key={z.id} data-testid={`llamado-ciudad-${z.id}`}>
-                  <td>
-                    {z.nombre} <span className="pista">{z.pais}</span>
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`${t.llama}: ${z.nombre}`}
-                      checked={!a.zonasApagadas.includes(z.id)}
-                      onChange={(e) =>
-                        setA({
-                          ...a,
-                          zonasApagadas: e.target.checked
-                            ? a.zonasApagadas.filter((x) => x !== z.id)
-                            : [...a.zonasApagadas, z.id],
-                        })
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`${t.madrugada}: ${z.nombre}`}
-                      checked={a.zonasMadrugada.includes(z.id)}
-                      onChange={(e) =>
-                        setA({
-                          ...a,
-                          zonasMadrugada: e.target.checked
-                            ? [...a.zonasMadrugada, z.id]
-                            : a.zonasMadrugada.filter((x) => x !== z.id),
-                        })
-                      }
-                    />
-                  </td>
-                  <td>{t.disparos24(z.disparos, z.llamados)}</td>
+          <div className="tabla-scroll">
+            <table className="tabla" data-testid="llamado-ciudades">
+              <caption>{t.ciudades}</caption>
+              <thead>
+                <tr>
+                  <th>{t.ciudad}</th>
+                  <th>{t.llama}</th>
+                  <th>{t.madrugada}</th>
+                  <th>{t.ultimas24}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.zonas.map((z) => (
+                  <tr key={z.id} data-testid={`llamado-ciudad-${z.id}`}>
+                    <td>
+                      {z.nombre} <span className="pista">{z.pais}</span>
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`${t.llama}: ${z.nombre}`}
+                        checked={!a.zonasApagadas.includes(z.id)}
+                        onChange={(e) =>
+                          setA({
+                            ...a,
+                            zonasApagadas: e.target.checked
+                              ? a.zonasApagadas.filter((x) => x !== z.id)
+                              : [...a.zonasApagadas, z.id],
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`${t.madrugada}: ${z.nombre}`}
+                        checked={a.zonasMadrugada.includes(z.id)}
+                        onChange={(e) =>
+                          setA({
+                            ...a,
+                            zonasMadrugada: e.target.checked
+                              ? [...a.zonasMadrugada, z.id]
+                              : a.zonasMadrugada.filter((x) => x !== z.id),
+                          })
+                        }
+                      />
+                    </td>
+                    <td>{t.disparos24(z.disparos, z.llamados)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : null}
         <button
           type="button"
