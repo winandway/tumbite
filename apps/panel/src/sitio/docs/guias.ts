@@ -33,6 +33,7 @@ import { GUIA_AVISOS_DIVOOX } from './avisosDivoox';
 import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
+import { CAMBIAR_CLAVE_PUBLICADA, GUIA_CAMBIAR_CLAVE } from './cambiarClave';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
@@ -13638,6 +13639,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
             ? [idioma === 'es' ? GUIA_VERIFICAR_CELULAR.es : GUIA_VERIFICAR_CELULAR.en]
             : []),
           ...cuentaUnica,
+          // C-CAMBIAR-CLAVE-APPS: cambiar la contraseña desde Driver, la app de Divoox y Merchant.
+          ...(CAMBIAR_CLAVE_PUBLICADA
+            ? [idioma === 'es' ? GUIA_CAMBIAR_CLAVE.es : GUIA_CAMBIAR_CLAVE.en]
+            : []),
           ...de(s.id),
           ...(idioma === 'es' ? GUIAS_DOCS.es : GUIAS_DOCS.en),
         ],

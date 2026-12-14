@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { claveFacil } from '../claveFacil';
+import { hashClave } from '../cripto';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -87,6 +89,43 @@ cuentaPrueba.post('/admin/usuarios/:id/prueba', async (c) => {
     actorId: u.id,
   });
   return c.json({ ok: true, ...r });
+});
+
+/**
+ * C-CLAVE-FACIL-PRUEBA (14 dic 2026, orden de Richard por Gerencia) — todos los países. «Poner
+ * contraseña fácil» (tres puntos de la ficha, solo en cuentas de prueba): pone una del tipo
+ * «sol-moto-47», la devuelve UNA vez (no se guarda en ningún lado más que su hash), cierra las sesiones
+ * abiertas de esa cuenta y deja en la auditoría quién la cambió y cuándo (sin la contraseña).
+ * NUNCA con una cuenta real: sin la marca de prueba, una cuenta de revisión de las tiendas o una
+ * cuenta del equipo → 403, sin tocar nada.
+ */
+export const SOLO_CUENTAS_PRUEBA = 'La contraseña fácil solo se puede poner en cuentas de prueba.';
+
+cuentaPrueba.post('/admin/usuarios/:id/clave-facil', async (c) => {
+  const u = exigir(c, 'admin');
+  await leerCuerpo(c, z.object({ confirmar: z.literal(true) }));
+  const db = base(c);
+  const id = c.req.param('id');
+  const f = await db
+    .prepare('SELECT correo, rol, activo FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<{ correo: string; rol: string; activo: number }>();
+  if (!f) throw new ErrorDatos('Esa cuenta ya no existe.', undefined, 404);
+  // esCuentaPrueba ya deja fuera a las cuentas de revisión de las tiendas aunque lleven la marca.
+  if (f.rol === 'admin' || !(await esCuentaPrueba(db, id)))
+    throw new ErrorDatos(SOLO_CUENTAS_PRUEBA, undefined, 403);
+  const clave = claveFacil();
+  await db.batch([
+    db.prepare('UPDATE usuarios SET clave_hash = ? WHERE id = ?').bind(await hashClave(clave), id),
+    db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(id),
+    db
+      .prepare(
+        "INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, 'clave_facil', ?, '{}', ?)",
+      )
+      .bind(u.id, id, JSON.stringify({ correo: f.correo })),
+  ]);
+  c.header('Cache-Control', 'no-store');
+  return c.json({ correo: f.correo, clave });
 });
 
 /** Los servicios encendidos solo para pruebas, por ciudad. */

@@ -25,6 +25,7 @@ import {
   capturasConCamara,
   TarjetaRegaloCuenta,
   FilaGrupoZona,
+  FilaCambiarClave,
   Text,
 } from '@tumbite/movil';
 import { fotoDeRelleno } from '../inicio/recursos';
@@ -56,7 +57,7 @@ const T = {
     si: 'Sí, quitarla',
     no: 'No',
     datos: 'Mis datos',
-    editarDatos: 'Cambiar nombre, correo o contraseña',
+    editarDatos: 'Cambiar nombre o correo',
     ayuda: 'Ayuda',
     estados: {
       pagado: 'Pagado',
@@ -82,7 +83,7 @@ const T = {
     si: 'Yes, remove it',
     no: 'No',
     datos: 'My details',
-    editarDatos: 'Change name, email, or password',
+    editarDatos: 'Change name or email',
     ayuda: 'Help',
     estados: {
       pagado: 'Paid',
@@ -396,6 +397,10 @@ function MiCuenta() {
           alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel/settings', idioma)}
           secundario
         />
+        {/* C-CAMBIAR-CLAVE-APPS: la contraseña se cambia aquí mismo, sin salir de la app (las tres apps). */}
+        <View style={{ marginTop: 8 }}>
+          <FilaCambiarClave />
+        </View>
 
         <Text style={estilos.subtitulo}>{t.ayuda}</Text>
         <ReportarProblema />

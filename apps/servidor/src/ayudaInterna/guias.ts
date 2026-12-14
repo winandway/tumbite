@@ -27,6 +27,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { topeRegalos } from './topeRegalos';
+import { claveFacilAyuda } from './claveFacil';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
@@ -4475,6 +4476,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(flotaVerificaciones),
         de(embudoTiempos),
         de(fichaConductor),
+        // C-CLAVE-FACIL-PRUEBA: la contraseña fácil de una cuenta de prueba (tres puntos de la ficha).
+        de(claveFacilAyuda),
         // C-ALTA-EQUIPO: el equipo registra al conductor desde el panel (prueba piloto).
         de(registrarConductor),
         // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona.

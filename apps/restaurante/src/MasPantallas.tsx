@@ -15,7 +15,7 @@ import {
   AvisoBorrador,
   C,
   Campo,
-  CampoClave,
+  FormularioCambiarClave,
   MisCasos,
   selectorDeCapturas,
   OpcionesCuenta,
@@ -79,9 +79,6 @@ const T = {
     tuNombre: 'Tu nombre',
     tuTelefono: 'Tu celular',
     clave: 'Cambiar la contraseña',
-    actual: 'Contraseña actual',
-    nueva: 'Contraseña nueva',
-    claveCambiada: 'Contraseña cambiada.',
   },
   en: {
     guardar: 'Save',
@@ -115,9 +112,6 @@ const T = {
     tuNombre: 'Your name',
     tuTelefono: 'Your mobile number',
     clave: 'Change password',
-    actual: 'Current password',
-    nueva: 'New password',
-    claveCambiada: 'Password changed.',
   },
 };
 type Textos = (typeof T)['es'];
@@ -519,8 +513,6 @@ function Configuracion({ t }: { t: Textos }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   // Las contraseñas nunca se guardan en el borrador (regla de formularios).
-  const [actual, setActual] = useState('');
-  const [nueva, setNueva] = useState('');
   const b = useBorrador({
     formulario: 'app-configuracion',
     cuenta: usuario?.id,
@@ -546,18 +538,6 @@ function Configuracion({ t }: { t: Textos }) {
       });
       b.cargar(b.valores);
       setAviso(t.guardado);
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
-    }
-  }
-  async function cambiarClave() {
-    setError('');
-    setAviso('');
-    try {
-      await api.pedir('POST', '/datos/cuentas/clave', { actual, nueva });
-      setActual('');
-      setNueva('');
-      setAviso(t.claveCambiada);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
@@ -588,16 +568,10 @@ function Configuracion({ t }: { t: Textos }) {
         />
         <BotonGrande texto={t.guardar} alTocar={() => void guardar()} />
       </Tarjeta>
+      {/* C-CAMBIAR-CLAVE-APPS: la misma pieza en las tres apps. */}
       <Tarjeta>
         <Text style={{ fontWeight: '800', color: C.secundario, marginBottom: 8 }}>{t.clave}</Text>
-        <CampoClave etiqueta={t.actual} valor={actual} cambiar={setActual} />
-        <CampoClave etiqueta={t.nueva} valor={nueva} cambiar={setNueva} nueva />
-        <BotonGrande
-          texto={t.clave}
-          tipo="claro"
-          desactivado={!actual || nueva.length < 8}
-          alTocar={() => void cambiarClave()}
-        />
+        <FormularioCambiarClave />
       </Tarjeta>
       {/* C-AYUDA-EN-LA-APP: pedir ayuda y seguir el caso sin salir de la app. */}
       <ReportarProblema />

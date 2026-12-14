@@ -373,6 +373,17 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/correoYaPuedesTrabajar.test.ts`. Vista en ROJO el 13 dic: con el código viejo fallan tres de las cuatro pruebas.
 - **Qué NO tocar.** No volver a avisar «ya puedes trabajar» al nacer el plazo: el plazo nace al registrarse, la cuenta se activa después.
 
+## C-CLAVE-FACIL-PRUEBA y C-CAMBIAR-CLAVE-APPS (14 dic 2026, orden de Richard por Gerencia) — todos los países
+
+- **Qué faltaba:** (1) las contraseñas de las cuentas de prueba eran demasiado largas para escribirlas a mano en los teléfonos de demostración, que no tienen WhatsApp para copiarlas; (2) Divoox Driver y la app de Divoox no tenían «Cambiar contraseña» en Cuenta (solo Merchant, con su propia copia).
+- **Qué se hizo (1):** en la ficha del superadmin, tres puntos → «Poner contraseña fácil», SOLO si la cuenta es de prueba. El servidor (`POST /datos/admin/usuarios/:id/clave-facil`, `apps/servidor/src/rutas/cuentaPrueba.ts`, permiso `config.editar`, alcance central) genera palabra-palabra-número en español, en minúsculas, sin tildes ni símbolos (`apps/servidor/src/claveFacil.ts`, por ejemplo «sol-moto-47»), guarda solo su hash, cierra las sesiones abiertas de esa cuenta, deja en `auditoria_admin` la acción `clave_facil` con quién la cambió (sin la contraseña) y la devuelve UNA vez con `Cache-Control: no-store`. El panel la muestra grande con «Anótala ahora: no se vuelve a mostrar.» (`ClaveFacilMostrada` en `apps/panel/src/panel/CuentasPrueba.tsx`).
+- **NUNCA con una cuenta real:** sin la marca `es_prueba`, con una cuenta de revisión de las tiendas (aunque lleve la marca, `esCuentaPrueba`) o con una cuenta del equipo (`rol = 'admin'`) → 403 y la contraseña no cambia. La opción ni se ofrece en el panel si la cuenta no es de prueba.
+- **Qué se hizo (2):** una sola pieza `packages/movil/src/CambiarClave.tsx` (la actual y la nueva, las dos con su ojito, contra `POST /datos/cuentas/clave`, que cierra las demás sesiones), en español e inglés. Driver: fila «Cambiar contraseña» en Cuenta, arriba de «Ayuda», que abre la hoja (ventana común `Modal` como `pageSheet`). App de Divoox: tarjeta en Cuenta y en la cuenta de solo viajes. Merchant: la misma pieza en lugar de su copia.
+- **Docs:** guía pública «Cambiar tu contraseña» / “Change your password” (sección «Tu cuenta», `apps/panel/src/sitio/docs/cambiarClave.ts`) con capturas reales de `scripts/recorrido/capturas-cambiar-clave.mjs`. La contraseña fácil es del equipo: va en la ayuda interna «?» (`apps/servidor/src/ayudaInterna/claveFacil.ts`), nunca en Docs públicos.
+- **Candados:** `apps/servidor/src/claveFacil.test.ts` (vistas en ROJO las tres pruebas de «NUNCA» al quitar la guarda), `apps/panel/src/panel/claveFacil.test.tsx` y `packages/movil/src/cambiarClave.test.ts` (las tres apps con la misma pieza).
+- **Llegada:** el servidor, el panel y las apps web con la publicación. Driver, la app de Divoox y Merchant nativas necesitan versión nueva en la tienda.
+- **Qué NO tocar:** la guarda de cuentas de prueba de la ruta; que la contraseña no quede escrita en la auditoría ni en ningún lado; que la opción no salga en cuentas reales.
+
 ## C-FOTO-CON-CAMISA · la foto de la cara, que ve el pasajero, no se acepta sin camisa (13 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, panel, Driver y Docs
 
 - **Qué pasaba.** Los conductores se tomaban la foto de perfil sin camisa y nada lo advertía: ni antes de la cámara, ni la lectura, ni el panel.

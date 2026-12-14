@@ -78,3 +78,4 @@ export * from './abrirOtraApp';
 export * from './GrupoZona';
 export * from './PantallaTutorial';
 export * from './PantallaGuia';
+export * from './CambiarClave';

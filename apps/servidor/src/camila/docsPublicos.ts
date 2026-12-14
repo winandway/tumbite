@@ -3556,6 +3556,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "account/change-password",
+  "titulo": "Cambiar tu contraseña",
+  "resumen": "Cambia tu contraseña desde la app, cuando quieras: en Divoox Driver, en la app de Divoox y en Divoox Merchant. Solo necesitas la que usas ahora.",
+  "preguntas": [
+   "¿Cómo cambio mi contraseña en Divoox Driver?",
+   "¿Cómo cambio mi contraseña en la app de Divoox?",
+   "¿Qué hago si no recuerdo mi contraseña actual?",
+   "¿Se cierra mi sesión en otros teléfonos al cambiar la contraseña?"
+  ],
+  "pasos": [
+   "Abre Cuenta (en Divoox Merchant, Más).",
+   "Toca «Cambiar contraseña».",
+   "Escribe tu contraseña actual y la nueva, de 8 caracteres o más.",
+   "Toca «Cambiar contraseña» y espera el aviso en verde."
+  ],
+  "cuerpo": "En Divoox Driver, abre la pestaña Cuenta y toca «Cambiar contraseña», justo arriba de «Ayuda». En la app de Divoox, abre Cuenta y toca «Cambiar contraseña», debajo de «Mis datos». En Divoox Merchant, está en Más, dentro de la configuración de tu cuenta. Escribe la contraseña que usas ahora y debajo la nueva, de 8 caracteres o más. Toca el ojito de cada casilla para ver lo que escribiste antes de guardarlo. Toca «Cambiar contraseña». Verás en verde «Listo: tu contraseña nueva ya funciona». Desde ese momento entras con la nueva en todas las apps de Divoox, porque tu cuenta es una sola. Por tu seguridad, los demás teléfonos y computadoras donde tenías la sesión abierta se cierran: ahí vuelves a entrar con la contraseña nueva. En el teléfono donde la cambiaste sigues adentro. Si no recuerdas la contraseña de ahora, cierra la sesión y en la pantalla de entrar toca «¿Olvidaste tu contraseña?». Te mandamos un código para poner una nueva."
+ },
+ {
+  "idioma": "es",
   "ruta": "account/notifications-language",
   "titulo": "Tus avisos llegan en tu idioma",
   "resumen": "Los avisos al celular, los del navegador, los correos y los mensajes de texto llegan en el idioma que eliges en la app. Si nunca lo cambiaste, en el idioma de tu teléfono.",
@@ -7125,6 +7144,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "To drive, add your documents and your vehicle and wait for our team’s review."
   ],
   "cuerpo": "On Divoox you are one person with one account. That account can have several roles: customer (you order food, groceries, rides and deliveries), driver (you deliver orders, people or packages) and business owner. If you already drive and want to order, open the Divoox app and sign in with your usual email and password. The app shows “Activate my customer account”: check the customer terms box, tap the button and you can order. Your Divoox Driver session stays signed in. If you already order and want to drive, open Divoox Driver and sign in the same way. The app shows “Start my driver sign-up.” Your name, email and phone are already there: we only ask for what a driver needs, like your documents and your vehicle, and our team reviews them before you get trips. Each role keeps its own things, separately. Your driver earnings and balance never mix with your orders or with what you pay as a customer. Your driver rating and your customer rating are different. And each notification goes to the right app: your trips as a driver go to Divoox Driver; your orders go to the Divoox app. For your safety, you never get the offer for your own order or ride, and you can’t rate yourself. If you already had two accounts with different emails (one to order and one to drive), contact support from the app: we merge them into one after confirming it with you and with your phone."
+ },
+ {
+  "idioma": "en",
+  "ruta": "account/change-password",
+  "titulo": "Change your password",
+  "resumen": "Change your password from the app whenever you want: in Divoox Driver, the Divoox app and Divoox Merchant. All you need is the one you use now.",
+  "preguntas": [
+   "How do I change my password in Divoox Driver?",
+   "How do I change my password in the Divoox app?",
+   "What if I don’t remember my current password?",
+   "Am I signed out on other phones when I change my password?"
+  ],
+  "pasos": [
+   "Open Account (in Divoox Merchant, More).",
+   "Tap “Change password.”",
+   "Type your current password and the new one, with 8 or more characters.",
+   "Tap “Change password” and wait for the green message."
+  ],
+  "cuerpo": "In Divoox Driver, open the Account tab and tap “Change password,” right above “Help.” In the Divoox app, open Account and tap “Change password,” under “My details.” In Divoox Merchant, it’s under More, in your account settings. Type the password you use now and, below it, the new one, with 8 or more characters. Tap the eye icon in each box to see what you typed before you save it. Tap “Change password.” You’ll see “Done: your new password works now.” in green. From then on you sign in with the new one in every Divoox app, because you have one account. To keep your account safe, any other phones and computers where you were signed in are signed out: sign in there again with the new password. On the phone where you changed it, you stay signed in. If you don’t remember your current password, sign out and tap “Forgot your password?” on the sign-in screen. We’ll send you a code to set a new one."
  },
  {
   "idioma": "en",

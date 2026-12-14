@@ -36,7 +36,14 @@ import { PuntosEsperaFicha } from './PuntosEsperaFicha';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
 import { MandarEnlaceVerificar, SinVerificarLista } from './VerificarCelularPanel';
-import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
+import {
+  type ClaveFacil,
+  ClaveFacilMostrada,
+  EtiquetaPrueba,
+  FiltroCuentas,
+  opcionClaveFacil,
+  opcionMarcarPrueba,
+} from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { HacerGerente } from './HacerGerente';
 import {
@@ -519,6 +526,7 @@ function BotonSuspender({
   const puedeEscribir = usePermisos().puedeVer('tickets.responder') && Boolean(rol);
   const [aviso, setAviso] = useState('');
   const [borrada, setBorrada] = useState(false);
+  const [claveFacil, setClaveFacil] = useState<ClaveFacil | null>(null);
   // C-BORRAR-DESDE-SUPERADMIN: el mismo borrado de la app, escondido en los tres puntos.
   async function borrar() {
     const palabra = (window.prompt(t.confirmarBorrar) ?? '').trim().toUpperCase();
@@ -589,6 +597,8 @@ function BotonSuspender({
                 ]
               : []),
             opcionMarcarPrueba(id, esPrueba === true, idioma, recargar, setError),
+            // C-CLAVE-FACIL-PRUEBA: solo en cuentas de prueba (el servidor también se niega con las reales).
+            ...(esPrueba === true ? [opcionClaveFacil(id, idioma, setClaveFacil, setError)] : []),
             { texto: t.borrarCuenta, peligro: true, alTocar: () => void borrar() },
           ]}
         />
@@ -600,6 +610,13 @@ function BotonSuspender({
         </span>
       ) : null}
       {aviso ? <strong role="status"> {aviso}</strong> : null}
+      {claveFacil ? (
+        <ClaveFacilMostrada
+          valor={claveFacil}
+          idioma={idioma}
+          alCerrar={() => setClaveFacil(null)}
+        />
+      ) : null}
       {suspendiendo && activo ? (
         <SuspenderCuenta
           id={id}

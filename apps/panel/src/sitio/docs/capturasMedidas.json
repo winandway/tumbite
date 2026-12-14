@@ -1502,5 +1502,13 @@
   "web-comparar-restaurante-en": [960, 675],
   "web-comparar-restaurante-es": [960, 675],
   "web-flota-enlace-en": [540, 1099, 1082, 2202, "dbcbcdff"],
-  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"]
+  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"],
+  "recorrido-cambiar-clave-cliente-cuenta-en": [540, 1169],
+  "recorrido-cambiar-clave-cliente-cuenta-es": [540, 1169],
+  "recorrido-cambiar-clave-driver-cuenta-en": [540, 1169],
+  "recorrido-cambiar-clave-driver-cuenta-es": [540, 1169],
+  "recorrido-cambiar-clave-hoja-en": [540, 1169],
+  "recorrido-cambiar-clave-hoja-es": [540, 1169],
+  "recorrido-cambiar-clave-listo-en": [540, 1169],
+  "recorrido-cambiar-clave-listo-es": [540, 1169]
 }

@@ -8,6 +8,7 @@ import {
   AjusteMapa,
   Boton,
   C,
+  FilaCambiarClave,
   FilaGrupoZona,
   MenuCuenta,
   RUTA_AJUSTES_SIN_MENU,
@@ -193,6 +194,10 @@ function CuentaViajes() {
           alTocar={() => void abrirPanel(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU, idioma)}
           secundario
         />
+        {/* C-CAMBIAR-CLAVE-APPS: la contraseña se cambia aquí mismo, sin salir de la app (las tres apps). */}
+        <View style={{ marginTop: 8 }}>
+          <FilaCambiarClave />
+        </View>
 
         <Text style={estilos.subtitulo}>{t.ayuda}</Text>
         <ReportarProblema />

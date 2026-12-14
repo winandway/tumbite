@@ -719,6 +719,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/piloto/servicios': 'config.editar',
   'DELETE /admin/piloto/:usuarioId': 'config.editar',
   'POST /admin/usuarios/:id/prueba': 'config.editar',
+  // C-CLAVE-FACIL-PRUEBA: solo cuentas de prueba (el servidor se niega con las reales).
+  'POST /admin/usuarios/:id/clave-facil': 'config.editar',
   'GET /admin/servicios-prueba': 'config.ver',
   'PUT /admin/servicios-prueba': 'config.editar',
   'GET /admin/rewards/ajustes': 'config.ver',
@@ -1436,6 +1438,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/piloto/servicios': CONFIG,
   'DELETE /admin/piloto/:usuarioId': CENTRAL,
   'POST /admin/usuarios/:id/prueba': CENTRAL,
+  'POST /admin/usuarios/:id/clave-facil': CENTRAL,
   'GET /admin/servicios-prueba': CONFIG,
   'PUT /admin/servicios-prueba': CONFIG,
   'GET /admin/rewards/ajustes': CONFIG,

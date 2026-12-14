@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { type Idioma } from '@tumbite/compartido';
 import {
@@ -5,6 +6,7 @@ import {
   DK,
   EstadoPapelDriver,
   FilaDriver,
+  HojaCambiarClave,
   ListaDriver,
   PerfilCabeceraDriver,
   SelectorIdioma,
@@ -60,6 +62,8 @@ const T = {
     asiTeVenDetalle: 'Tu perfil público',
     seguridad: 'Seguridad',
     seguridadDetalle: 'Contactos de confianza y emergencias',
+    clave: 'Cambiar contraseña',
+    claveDetalle: 'Pon una contraseña nueva para entrar',
     ayuda: 'Ayuda',
     ayudaDetalle: 'Habla con el equipo de soporte',
     idioma: 'Idioma',
@@ -94,6 +98,8 @@ const T = {
     asiTeVenDetalle: 'Your public profile',
     seguridad: 'Safety',
     seguridadDetalle: 'Trusted contacts and emergencies',
+    clave: 'Change password',
+    claveDetalle: 'Set a new password to sign in',
     ayuda: 'Help',
     ayudaDetalle: 'Talk to our support team',
     idioma: 'Language',
@@ -143,6 +149,8 @@ export function CuentaDriver({
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
+  // C-CAMBIAR-CLAVE-APPS: la fila «Cambiar contraseña» abre la hoja común de las tres apps.
+  const [clave, setClave] = useState(false);
   // C-REGALO-TODAS: la tarjeta regalo también en Cuenta (Richard, 1 dic 2026).
   const regalo = useRegaloCuenta();
   const grupoZona = useGrupoZona();
@@ -307,6 +315,13 @@ export function CuentaDriver({
             testID="cuenta-seguridad"
           />
           <FilaDriver
+            icono="key-outline"
+            titulo={t.clave}
+            detalle={t.claveDetalle}
+            alTocar={() => setClave(true)}
+            testID="cuenta-cambiar-clave"
+          />
+          <FilaDriver
             icono="help-circle-outline"
             titulo={t.ayuda}
             detalle={t.ayudaDetalle}
@@ -331,6 +346,7 @@ export function CuentaDriver({
           />
         </ListaDriver>
       </AnchoDriver>
+      <HojaCambiarClave visible={clave} alCerrar={() => setClave(false)} />
     </View>
   );
 }
