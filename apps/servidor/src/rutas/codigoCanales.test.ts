@@ -1,3 +1,4 @@
+import { olvidarPorBase } from '../recordarPorBase';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import {
@@ -290,6 +291,8 @@ describe('C-CODIGO-CANALES · WhatsApp primero, SMS de respaldo', () => {
       )
         .bind(`s${i}`, cli.id)
         .run();
+    // C-RECORDAR-POR-BASE: el gasto saltó del 0 al tope de golpe, dentro del minuto recordado.
+    olvidarPorBase(m.DB);
     expect(
       (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta,
     ).toBeNull();

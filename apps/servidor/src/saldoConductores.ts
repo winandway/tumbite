@@ -1,3 +1,4 @@
+import { recordarPorBase } from './recordarPorBase';
 import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
@@ -253,23 +254,37 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
   } catch {
     return 0;
   }
-  const g = await db
+  // C-REGALO-POR-DAR-RECORDADO (14 dic 2026): lo de la ciudad (monto, presupuesto y lo ya dado) se
+  // recuerda 60 s por zona: «Te falta» lo preguntaba en cada carga y era la consulta que más leía
+  // (1,35 millones de filas en media hora). Esto SOLO informa; dar el regalo
+  // (darRegaloConductorNuevo) vuelve a comprobar el presupuesto contra la base, sin memoria.
+  const ciudad = await recordarPorBase(db, `regalo-arranque|${cuenta.zonaId}`, () =>
+    db
+      .prepare(
+        `SELECT g.monto, g.presupuesto, ${SQL_DADO} AS dado,
+                COALESCE(g.encendido_en, g.actualizado_en) AS desde
+           FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
+      )
+      .bind(cuenta.zonaId)
+      .first<{ monto: number; presupuesto: number; dado: number; desde: string | null }>(),
+  );
+  if (!ciudad) return 0;
+  const yo = await db
     .prepare(
-      `SELECT g.monto, g.presupuesto, ${SQL_DADO} AS dado,
-              (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?2 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?2')}) AS ya,
-              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) >= COALESCE(g.encendido_en, g.actualizado_en) AS nuevo,
-              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?2) AS creado
-         FROM regalo_conductor_nuevo g WHERE g.zona_id = ?1 AND g.activo = 1`,
+      `SELECT (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?1 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?1')}) AS ya,
+              (SELECT u.creado_en FROM usuarios u WHERE u.id = ?1) AS creado`,
     )
-    .bind(cuenta.zonaId, conductorId)
-    .first<{
-      monto: number;
-      presupuesto: number;
-      dado: number;
-      ya: number;
-      nuevo: number | null;
-      creado: string | null;
-    }>();
+    .bind(conductorId)
+    .first<{ ya: number; creado: string | null }>();
+  // «Nuevo»: la cuenta nació desde que la ciudad encendió el regalo (la misma comparación de texto que
+  // hacía la base con sus fechas «AAAA-MM-DD HH:MM:SS»).
+  const nuevo = yo?.creado != null && ciudad.desde != null && yo.creado >= ciudad.desde;
+  const g = {
+    ...ciudad,
+    ya: Number(yo?.ya ?? 0),
+    nuevo: nuevo ? 1 : 0,
+    creado: yo?.creado ?? null,
+  };
   if (!g || Number(g.ya) === 1 || Number(g.nuevo) !== 1) return 0;
   // C-FIN-BONO-12DIC: tras el corte no se le dice que sus 5 $ lo esperan.
   if (await bonoCerradoPara(db, 'conductores', g.creado)) return 0;

@@ -188,7 +188,8 @@ describe('C-SERVICIOS-IMPLEMENTADOS: Moto y Carro no se pueden encender', () => 
     ).all<{
       servicio_id: string;
     }>();
-    expect(implementados.results.map((r) => r.servicio_id)).toEqual(['comida']);
+    // C-AGUA-PRODUCCION (14 dic 2026): el agua en botellón se suma a Comida; Moto y Carro, no.
+    expect(implementados.results.map((r) => r.servicio_id).sort()).toEqual(['agua', 'comida']);
   });
 
   it('el panel sí puede pausar y volver a abrir Comida, y queda en la auditoría', async () => {

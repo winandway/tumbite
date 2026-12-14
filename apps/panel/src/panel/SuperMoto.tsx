@@ -34,6 +34,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { CrucesDocumento } from './CrucesDocumento';
 import { EdadesPais } from './EdadesPais';
+import { ServiciosPorCiudad } from './ServiciosPorCiudad';
 import { type DatosDocumentoFicha, FechaNacimientoFicha } from './FechaNacimientoFicha';
 import { lineasTarifaCarga } from './tarifaCarga';
 import {
@@ -2461,6 +2462,8 @@ export function SuperMoto({ base, idioma }: { base: string; idioma: Idioma }) {
       <p className="pista">{t.intro}</p>
       <AbrirCiudad idioma={idioma} t={t} />
       <CompuertaPais t={t} idioma={idioma} />
+      {/* C-SERVICIO-POR-CIUDAD: encender o apagar un servicio en una sola ciudad. */}
+      <ServiciosPorCiudad idioma={idioma} />
       <TasaReferencia idioma={idioma} t={t} />
       {/* C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país. */}
       <EdadesPais idioma={idioma} />

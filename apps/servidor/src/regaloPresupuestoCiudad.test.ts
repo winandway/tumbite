@@ -224,4 +224,39 @@ describe('C-BONO-PASA-A-CONDUCTOR', () => {
     expect(await restante(w, lote)).toBe(0);
     expect(await saldoCliente(w, c.id)).toBe(0);
   });
+
+  it('C-REGALO-POR-DAR-RECORDADO: «Te falta» lee lo de la ciudad una vez por minuto; dar el regalo nunca pasa el presupuesto (14 dic 2026)', async () => {
+    const w = await mundo();
+    expect((await w.encender()).estado).toBe(200);
+    // Presupuesto de 1.000 = dos regalos de 500.
+    const a = await w.conductor('Ana Recordada');
+    const b = await w.conductor('Beto Recordado');
+    const c = await w.conductor('Cira Recordada');
+    let ciudad = 0;
+    const contada = new Proxy(w.e.m.DB, {
+      get(t, prop) {
+        if (prop === 'prepare')
+          return (sql: string) => {
+            if (sql.includes('FROM regalo_conductor_nuevo g')) ciudad++;
+            return t.prepare(sql);
+          };
+        const v = Reflect.get(t, prop, t) as unknown;
+        return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(t) : v;
+      },
+    });
+    for (const x of [a, b, c, a, b]) expect(await regaloConductorPorDar(contada, x.id)).toBe(500);
+    expect(ciudad).toBe(1);
+    // Se dan dos: el presupuesto se agota. Lo recordado dice todavía 500 por dar (hasta un minuto)…
+    expect(await darRegaloConductorNuevo(contada, a.id)).toBe(500);
+    expect(await darRegaloConductorNuevo(contada, b.id)).toBe(500);
+    expect(await regaloConductorPorDar(contada, c.id)).toBe(500);
+    // …pero dar el regalo lee la base sin memoria: el tercero no lo recibe.
+    expect(await darRegaloConductorNuevo(contada, c.id)).toBe(0);
+    const { n } = (await w.e.m.DB.prepare(
+      "SELECT COALESCE(SUM(monto), 0) AS n FROM cargas_saldo_conductor WHERE tipo = 'regalo_nuevo'",
+    ).first<{ n: number }>())!;
+    expect(n).toBe(1_000);
+    // Quien ya lo recibió no se recuerda por ciudad: se lee lo suyo en cada carga.
+    expect(await regaloConductorPorDar(contada, a.id)).toBe(0);
+  });
 });

@@ -1,3 +1,4 @@
+import { olvidarPorBase } from './recordarPorBase';
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
@@ -152,6 +153,8 @@ describe('C-REGALO-AL-APROBAR', () => {
     expect(await claves()).not.toContain('saldo');
     // Sin regalo en su ciudad, el saldo se sigue pidiendo.
     await s.m.DB.prepare('UPDATE regalo_conductor_nuevo SET activo = 0').run();
+    // C-REGALO-POR-DAR-RECORDADO: «Te falta» lo ve pasado el minuto que se recuerda lo de la ciudad.
+    olvidarPorBase(s.m.DB);
     expect(await claves()).toContain('saldo');
   });
 });

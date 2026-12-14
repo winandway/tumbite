@@ -815,7 +815,13 @@ async function preciosDeFabrica(db: D1Database): Promise<void> {
  * catálogo pero, sin fila aquí, los disparadores de schema.sql no dejan encenderlos. Agregar un
  * servicio a esta lista exige su fase aprobada (V1.2 §11).
  */
-export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([['comida', 1]]);
+export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([
+  ['comida', 1],
+  // C-AGUA-PRODUCCION (14 dic 2026, Richard: «sí» a Guayana): el agua en botellón la atiende el código
+  // de producción. Cada ciudad se sigue encendiendo aparte en el superadmin, y el cliente solo la ve
+  // donde hay una recargadora lista (servicioSinOferta.ts).
+  ['agua', 1],
+]);
 
 /**
  * Divoox Moto · Fase M1 (C-MOTO-SOLO-PRUEBAS): servicios que este código atiende SOLO en el sitio
@@ -838,8 +844,6 @@ export const SERVICIOS_EN_PRUEBA = new Map<string, number>([
   ['mercado', 1],
   ['farmacia', 1],
   ['licores', 1],
-  // C-AGUA-RECARGA (9 dic 2026): agua en botellón, solo en pruebas hasta que Richard abra cada país.
-  ['agua', 1],
   ['mas', 1],
 ]);
 
