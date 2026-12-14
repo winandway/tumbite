@@ -65,7 +65,14 @@ export function Acceso({
   const base = enIdioma(TEXTOS_PANEL, idioma);
   const empresa = tipo === 'empresa';
   const t = empresa ? { ...base, ...base.empresa } : base;
-  const [modo, setModo] = useState<'entrar' | 'registro'>('entrar');
+  // C-ANUNCIO-RESTAURANTES: el botón «Registrar mi restaurante» del aviso abre aquí, ya en «crear cuenta».
+  const [modo, setModo] = useState<'entrar' | 'registro'>(() =>
+    !empresa &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('registro') === 'restaurante'
+      ? 'registro'
+      : 'entrar',
+  );
   const b = useBorrador({
     formulario: `panel-${modo}`,
     inicial: INICIAL,

@@ -211,11 +211,9 @@ async function contexto(L, token, id, idioma) {
       localStorage.setItem('tumbite.idioma', i);
       localStorage.setItem('tumbite.sesion', pase);
       localStorage.setItem(`divoox.permisos.${u}`, '1');
-      // El anuncio de camiones ya se vio hoy (el mismo almacén que usa la app al cerrarlo).
-      localStorage.setItem(
-        'divoox:anuncio-interno:flota-pesada-2027',
-        new Date().toISOString().slice(0, 10),
-      );
+      // Los avisos internos (camiones y restaurantes) ya se vieron hoy (el mismo almacén que usa la app al cerrarlo).
+      for (const id of ['flota-pesada-2027', 'restaurantes-2027'])
+        localStorage.setItem(`divoox:anuncio-interno:${id}`, new Date().toISOString().slice(0, 10));
     },
     [token, id, idioma],
   );

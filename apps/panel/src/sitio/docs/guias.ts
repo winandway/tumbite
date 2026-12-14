@@ -6,6 +6,7 @@ import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
 import { AGUA_PUBLICADA, GUIAS_AGUA } from './agua';
 import { GUIA_CARGA_RAPIDA } from './cargaRapida';
 import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
+import { ANUNCIO_RESTAURANTES_PUBLICADA, GUIA_ANUNCIO_RESTAURANTES } from './anuncioRestaurantes';
 import { GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
 import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
 import { GUIA_CARGA } from './carga';
@@ -13530,6 +13531,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const anuncioFlota = ANUNCIO_FLOTA_PUBLICADA
     ? [idioma === 'es' ? GUIA_ANUNCIO_FLOTA.es : GUIA_ANUNCIO_FLOTA.en]
     : [];
+  // C-ANUNCIO-RESTAURANTES: registrar el restaurante desde el aviso de la app Divoox y la web.
+  const anuncioRestaurantes = ANUNCIO_RESTAURANTES_PUBLICADA
+    ? [idioma === 'es' ? GUIA_ANUNCIO_RESTAURANTES.es : GUIA_ANUNCIO_RESTAURANTES.en]
+    : [];
   // C-MOTOCARRO: pedir un Motocarro y registrar el motocarro (Venezuela), con capturas reales.
   const mcr = idioma === 'es' ? GUIAS_MOTOCARRO.es : GUIAS_MOTOCARRO.en;
   const motocarroCliente = MOTOCARRO_PUBLICADA ? [mcr.cliente] : [];
@@ -13623,6 +13628,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           avisosActor.restaurante,
           ...restaurantesUnica,
+          ...anuncioRestaurantes,
           ...aguaComercio,
           ...de(s.id),
         ],

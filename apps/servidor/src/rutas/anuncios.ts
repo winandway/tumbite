@@ -7,9 +7,27 @@ import { limiteIntentos } from '../seguridad';
 import { nuevoId } from '../cripto';
 import { anotarToque, leerAnuncios, resumenAnuncios } from '../anuncios';
 import { mio } from './restauranteMas';
+import { ANUNCIOS_INTERNOS, FOTOS_ANUNCIO } from '@tumbite/compartido';
 
 /** C-ANUNCIOS: el restaurante maneja su anuncio; el superadmin fija el precio por pedido. */
 export const anuncios = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+/**
+ * C-ANUNCIO-RESTAURANTES (14 dic 2026): qué aviso interno sale a cada público lo manda el servidor. Las
+ * apps y la web lo leen al abrir y, si no responde, usan la lista que traen. Así se cambia un aviso
+ * publicando el servidor, sin compilar las apps. Solo lee: nada se escribe por mirar.
+ */
+anuncios.get('/anuncios-internos', (c) => {
+  const q = z.enum(['clientes', 'conductores', 'restaurantes']).safeParse(c.req.query('publico'));
+  const lista = q.success
+    ? ANUNCIOS_INTERNOS.filter((a) => a.publico.includes(q.data)).map((a) => ({
+        ...a,
+        fotoUrl: a.fotoUrl ?? FOTOS_ANUNCIO[a.foto],
+      }))
+    : [];
+  c.header('Cache-Control', 'public, max-age=300');
+  return c.json({ anuncios: lista });
+});
 
 anuncios.get('/mi-restaurante/anuncios', async (c) => {
   const db = base(c);

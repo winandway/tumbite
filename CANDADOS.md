@@ -11562,6 +11562,29 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar.** `packages/compartido/src/anunciosInternos.test.ts` (fechas, una vez al día, público, país y ciudad, palabras prohibidas, enlace, montado en las tres caras, sin escribir en la base) — ROJO comprobado moviendo `hasta` al 1 de febrero. `apps/panel/src/sitio/docs/anuncioFlota.test.ts` (la guía, sus capturas y que entra en Docs).
 - **Qué NO tocar.** No cambiar el `id` de un anuncio publicado (se pierde el «visto» de todos). No guardar el «visto» en el servidor. Los recorridos marcan el anuncio como visto (`e2e/recorrido/anunciosVistos.ts`) para que no tape sus botones; la prueba que lo quiera ver pone `__anuncioInternoDeVerdad`. El candado visual corre con la hora fija del 1 dic, fuera de las fechas: un anuncio nuevo con `desde` anterior a esa hora cambiaría sus referencias.
 
+## C-ANUNCIO-RESTAURANTES · a los clientes, «¿Tienes un restaurante o un negocio de comida?»; el camión, solo en Driver (14 dic 2026, orden urgente de Richard por Gerencia) — todos los países · servidor, web y apps
+
+- **El pedido (Richard):** «Un restaurante es más importante que un camión… los restaurantes en toda la zona no tenemos y lo necesitamos urgente».
+- **Qué se hizo.**
+  - En `ANUNCIOS_INTERNOS` (`packages/compartido/src/anunciosInternos.ts`) entra `restaurantes-2027`: solo para clientes, en todos los países, del 14 dic 2026 al 31 dic 2027, una vez al día. Dice «¿Tienes un restaurante o un negocio de comida? Súmalo a Divoox y recibe pedidos.», con el botón «Registrar mi restaurante» (en inglés, «Do you have a restaurant or a food business?» y «Register my restaurant»).
+  - La foto es la de la marca: un restaurante entregando un pedido a un repartidor de Divoox, sacada de `marca/entradas/restaurante.webp`. Vive en `apps/panel/public/marca/anuncios/restaurante.webp` y en `packages/movil/assets/anuncios/`.
+  - El botón abre `/panel?registro=restaurante`: el panel arranca en «Crear cuenta de comercio» (`Acceso.tsx`). No lleva código de equipo, porque desde C-GERENTE-POR-CIUDAD la ciudad del negocio decide su Gerente y el código escrito se ignora.
+  - `flota-pesada-2027` queda solo para `conductores`: en Driver el público son dueños de vehículos.
+  - **El servidor manda qué aviso sale:** `GET /datos/anuncios-internos?publico=…` (`apps/servidor/src/rutas/anuncios.ts`) devuelve la lista con su `fotoUrl`. La web y las apps la leen al abrir; si no responde en 4 segundos, usan la que traen (`anunciosDelServidor`). Un aviso nuevo se cambia publicando el servidor, sin compilar. Si una app todavía no trae la foto de un aviso nuevo, la baja de `fotoUrl`.
+  - Las apps de clientes que ya están instaladas siguen con su lista vieja (el camión) hasta que se actualicen. La web cambia con el tren.
+  - Docs tiene la guía nueva «Registrar tu restaurante desde el aviso» (`docs/anuncioRestaurantes.ts`), con seis capturas reales a 375 de ancho (`scripts/recorrido/capturas-anuncio-restaurantes.mjs`). La guía del camión ahora dice solo Driver; salieron sus capturas de la app Divoox y de la web.
+  - Camila: en la respuesta de «comercio» se suma el botón del aviso.
+- **Cómo comprobar.**
+  - `packages/compartido/src/anunciosInternos.test.ts` (bloque C-ANUNCIO-RESTAURANTES) y `apps/servidor/src/anunciosInternos.test.ts` (el cliente recibe el de restaurantes, el conductor el del camión, y mirar no escribe).
+  - En ROJO se comprobó devolviendo el camión a los clientes: fallan cuatro.
+  - `apps/panel/src/sitio/docs/anuncioRestaurantes.test.ts` revisa la guía.
+  - En vivo: `curl https://divoox.com/datos/anuncios-internos?publico=clientes` trae `restaurantes-2027`.
+- **Qué NO tocar.**
+  - No cambiar el `id` `restaurantes-2027`.
+  - No volver a mostrar el camión a los clientes sin una orden.
+  - No quitar la lista de respaldo de las apps: sin ella, una app sin señal no muestra nada.
+  - La ruta solo lee: no escribe nada por mirar.
+
 ## C-LLEGUE-LEJOS · «Llegué» se acepta aunque el GPS diga que el conductor está lejos; con «Llegué» lejos y sin PIN, el cobro va a revisión (9 dic 2026, orden de Richard por Gerencia) — todos los países · servidor y Divoox
 
 - **Qué se rompió:** a Richard le pasó en un carro. El GPS del pasajero lo ponía a unos 500 m metido en un monte; el conductor estaba a su lado y la app respondía «No has llegado al punto». No había cómo marcar la llegada.

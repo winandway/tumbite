@@ -203,6 +203,7 @@ try {
             localStorage.setItem(`divoox.permisos.${u}`, '1');
             // El anuncio de la flota pesada no tapa este recorrido.
             localStorage.setItem('divoox:anuncio-interno:flota-pesada-2027', '2999-12-31');
+            localStorage.setItem('divoox:anuncio-interno:restaurantes-2027', '2999-12-31');
           },
           [cuenta.token, cuenta.id, idioma],
         );

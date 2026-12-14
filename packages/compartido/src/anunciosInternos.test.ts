@@ -2,8 +2,10 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ANUNCIOS_INTERNOS,
+  FOTOS_ANUNCIO,
   PALABRAS_PROHIBIDAS_ANUNCIO,
   anuncioParaMostrar,
+  anunciosDelServidor,
   diaDelAnuncio,
   llaveAnuncioVisto,
   servicioAbierto,
@@ -20,16 +22,16 @@ const flota = ANUNCIOS_INTERNOS.find((a) => a.id === 'flota-pesada-2027')!;
 const nada = () => null;
 
 describe('C-ANUNCIO-INTERNO: la pieza única de anuncios internos', () => {
-  it('existe el anuncio de flota pesada para conductores y clientes, en todos los países', () => {
+  it('existe el anuncio de flota pesada, solo para conductores (C-ANUNCIO-RESTAURANTES), en todos los países', () => {
     expect(flota).toBeDefined();
-    expect([...flota.publico].sort()).toEqual(['clientes', 'conductores']);
+    expect([...flota.publico]).toEqual(['conductores']);
     expect(flota.paises).toBe('todos');
     expect(flota.ciudades).toBe('todas');
     expect(flota.cadaDias).toBe(1);
   });
 
   it('sale el 9 de diciembre y el 14 de enero; el 15 de enero se apaga solo', () => {
-    const ver = (hoy: string) => anuncioParaMostrar({ publico: 'clientes', hoy, visto: nada });
+    const ver = (hoy: string) => anuncioParaMostrar({ publico: 'conductores', hoy, visto: nada });
     expect(ver('2026-12-09')?.id).toBe('flota-pesada-2027');
     expect(ver('2027-01-14')?.id).toBe('flota-pesada-2027');
     expect(ver('2027-01-15')).toBeNull();
@@ -57,6 +59,7 @@ describe('C-ANUNCIO-INTERNO: la pieza única de anuncios internos', () => {
   it('un anuncio con países o ciudades solo sale donde toca', () => {
     const local = {
       ...flota,
+      publico: ['clientes'] as const,
       id: 'solo-valencia',
       paises: ['VE'] as const,
       ciudades: ['valencia'] as const,
@@ -166,5 +169,79 @@ describe('C-ANUNCIO-FLOTA-PESADA: el botón también llega en la web', () => {
       expect(
         existsSync(new URL(`../../../apps/repartidor/src/app/${n}.tsx`, import.meta.url)),
       ).toBe(true);
+  });
+});
+
+// C-ANUNCIO-RESTAURANTES (14 dic 2026, orden urgente de Richard por Gerencia: «Un restaurante es más
+// importante que un camión»): el cliente ve el aviso de restaurantes; el conductor, el del camión.
+const rest = ANUNCIOS_INTERNOS.find((a) => a.id === 'restaurantes-2027')!;
+
+describe('C-ANUNCIO-RESTAURANTES: el cliente ve el de restaurantes y el conductor el del camión', () => {
+  it('a un cliente le sale el de restaurantes, nunca el del camión', () => {
+    for (const hoy of ['2026-12-14', '2026-12-20', '2027-01-10', '2027-06-01'])
+      expect(anuncioParaMostrar({ publico: 'clientes', hoy, visto: nada })?.id).toBe(
+        'restaurantes-2027',
+      );
+    expect(
+      ANUNCIOS_INTERNOS.filter((a) => a.publico.includes('clientes')).map((a) => a.id),
+    ).toEqual(['restaurantes-2027']);
+  });
+
+  it('a un conductor le sale el del camión, nunca el de restaurantes', () => {
+    expect(anuncioParaMostrar({ publico: 'conductores', hoy: '2026-12-20', visto: nada })?.id).toBe(
+      'flota-pesada-2027',
+    );
+    expect(rest.publico).not.toContain('conductores');
+  });
+
+  it('dice lo que ordenó Richard, en español y en inglés, una vez al día', () => {
+    expect(textosAnuncio(rest, 'es')).toMatchObject({
+      titulo: '¿Tienes un restaurante o un negocio de comida?',
+      cuerpo: 'Súmalo a Divoox y recibe pedidos.',
+      boton: 'Registrar mi restaurante',
+    });
+    expect(textosAnuncio(rest, 'en').titulo).toBe('Do you have a restaurant or a food business?');
+    expect(textosAnuncio(rest, 'en').boton).toBe('Register my restaurant');
+    expect(rest.cadaDias).toBe(1);
+    expect(rest.paises).toBe('todos');
+    const llave = llaveAnuncioVisto(rest.id);
+    const vistoHoy = (k: string) => (k === llave ? '2026-12-20' : null);
+    expect(
+      anuncioParaMostrar({ publico: 'clientes', hoy: '2026-12-20', visto: vistoHoy }),
+    ).toBeNull();
+  });
+
+  it('lleva la foto real del restaurante y abre el registro de comercio del panel', () => {
+    expect(rest.foto).toBe('restaurante');
+    expect(FOTOS_ANUNCIO.restaurante).toBe('/marca/anuncios/restaurante.webp');
+    for (const p of [
+      ['apps', 'panel', 'public', 'marca', 'anuncios', 'restaurante.webp'],
+      ['packages', 'movil', 'assets', 'anuncios', 'restaurante.webp'],
+    ])
+      expect(existsSync(join(__dirname, '..', '..', '..', ...p))).toBe(true);
+    expect(rest.enlace).toBe('/panel?registro=restaurante');
+    // El panel nunca abre una app: siempre la web del registro.
+    expect(appDeRuta(rest.enlace)).toBeNull();
+    expect(leer('apps', 'panel', 'src', 'panel', 'Acceso.tsx')).toContain(
+      "get('registro') === 'restaurante'",
+    );
+  });
+
+  it('el servidor manda la lista y las apps la usan (se cambia sin compilar)', () => {
+    expect(anunciosDelServidor({ anuncios: [...ANUNCIOS_INTERNOS] })).toHaveLength(
+      ANUNCIOS_INTERNOS.length,
+    );
+    expect(anunciosDelServidor(null)).toBeNull();
+    expect(anunciosDelServidor({ anuncios: [{ id: 'roto' }] })).toBeNull();
+    expect(anunciosDelServidor({ anuncios: [] })).toEqual([]);
+    expect(leer('packages', 'movil', 'src', 'AnuncioInterno.tsx')).toContain(
+      '/datos/anuncios-internos?publico=${publico}',
+    );
+    expect(leer('apps', 'panel', 'src', 'sitio', 'AnuncioInternoWeb.tsx')).toContain(
+      "'/datos/anuncios-internos?publico=clientes'",
+    );
+    expect(leer('apps', 'servidor', 'src', 'rutas', 'anuncios.ts')).toContain(
+      "anuncios.get('/anuncios-internos'",
+    );
   });
 });

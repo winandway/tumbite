@@ -7,8 +7,8 @@
 // (C-CAPTURAS-POR-IDIOMA). La fecha del navegador va fija dentro del anuncio (12 dic 2026).
 //   anuncio-flota-driver-<es|en>    → el anuncio al abrir Divoox Driver
 //   anuncio-flota-registro-<es|en>  → «Registrar mi camión»: el registro con el camión de mudanza elegido
-//   anuncio-flota-cliente-<es|en>   → el mismo anuncio en la app Divoox
-//   anuncio-flota-computadora-<es|en> → el anuncio en la portada de la web (escritorio)
+// Desde el 14 dic (C-ANUNCIO-RESTAURANTES) este aviso sale solo en Driver; el de los clientes lo
+// captura scripts/recorrido/capturas-anuncio-restaurantes.mjs.
 // Originales en docs/capturas/recorrido/; en Docs: apps/panel/public/docs/recorrido-<nombre>-<es|en>.webp
 // Uso: node scripts/recorrido/capturas-anuncio-flota.mjs
 import { execFileSync, spawn } from 'node:child_process';
@@ -175,23 +175,6 @@ try {
     await d.getByTestId('vehiculo-carrocerias').scrollIntoViewIfNeeded();
     await foto(d, 'anuncio-flota-registro', idioma);
     await ctxD.close();
-
-    // 3 · La app Divoox del cliente.
-    const cli = await cuenta('cliente', idioma);
-    const ctxC = await contexto(cli);
-    const c = await conHora(ctxC);
-    await c.goto('/app');
-    await c.getByTestId('anuncio-interno-flota-pesada-2027').waitFor({ timeout: 60_000 });
-    await foto(c, 'anuncio-flota-cliente', idioma);
-    await ctxC.close();
-
-    // 4 · La portada de la web (escritorio).
-    const ctxW = await contexto(null, false);
-    const w = await conHora(ctxW);
-    await w.goto(idioma === 'es' ? '/es' : '/');
-    await w.getByTestId('anuncio-interno-flota-pesada-2027').waitFor({ timeout: 30_000 });
-    await foto(w, 'anuncio-flota-computadora', idioma);
-    await ctxW.close();
 
     await restaurar?.();
     restaurar = null;

@@ -385,7 +385,7 @@ describe('C-IPHONE-SOLO-VIAJES: el armazón de la variante no se separa del de s
       (p) => p !== 'AbrirAvisosViajes',
     );
     expect(deViajes).toEqual(completa);
-    // El anuncio interno de hoy es de camiones de carga y lleva fuera de la app: no se monta.
+    // El anuncio interno (hoy: registrar un restaurante) lleva fuera de la app: no se monta.
     expect(leer(join(SRC, 'app-viajes', '_layout.tsx'))).not.toMatch(
       /<AnuncioInterno|<CarritoProvider/,
     );

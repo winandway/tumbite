@@ -2529,7 +2529,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe la marca, el modelo, el año, el color y la placa.",
    "Sube los papeles y las fotos, y envíalos a revisión."
   ],
-  "cuerpo": "Divoox Carga hace mudanzas y fletes con precio fijo en las ciudades donde está activa; allí el aviso dice además que ya puedes pedir camiones. Los pedidos los reciben los conductores con pick-up, van o camión registrados y aprobados. Al abrir Divoox Driver, la app Divoox o la web ves el aviso «¿Tienes un camión o una camioneta de carga?» una vez al día. Se cierra con un toque. Su botón «Registrar mi camión» abre el registro del vehículo con el camión de mudanza ya elegido. Si el tuyo es otro, eliges pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas o camión cerrado. Escribes la marca, el modelo, el año, el color y la placa, y subes los papeles y las fotos. Nuestro equipo los revisa y tu vehículo queda listo para recibir pedidos de Carga."
+  "cuerpo": "Divoox Carga hace mudanzas y fletes con precio fijo en las ciudades donde está activa; allí el aviso dice además que ya puedes pedir camiones. Los pedidos los reciben los conductores con pick-up, van o camión registrados y aprobados. Al abrir Divoox Driver ves el aviso «¿Tienes un camión o una camioneta de carga?» una vez al día. Se cierra con un toque. Su botón «Registrar mi camión» abre el registro del vehículo con el camión de mudanza ya elegido. Si el tuyo es otro, eliges pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas o camión cerrado. Escribes la marca, el modelo, el año, el color y la placa, y subes los papeles y las fotos. Nuestro equipo los revisa y tu vehículo queda listo para recibir pedidos de Carga."
  },
  {
   "idioma": "es",
@@ -6105,7 +6105,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Enter the make, model, year, color, and license plate.",
    "Upload the documents and photos, and send them for review."
   ],
-  "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, the Divoox app, or the website, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
+  "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
  },
  {
   "idioma": "en",

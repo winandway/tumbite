@@ -1,7 +1,12 @@
 /**
  * C-ANUNCIO-INTERNO (9 dic 2026, orden de Richard por Gerencia) — todos los países. Los anuncios
  * internos de Divoox: la tarjeta que sale al abrir la app o la web para contarle algo a la gente
- * (el primero: camiones de carga, para captar camioneros y que los clientes los pidan).
+ * (el primero: camiones de carga, para captar camioneros).
+ *
+ * C-ANUNCIO-RESTAURANTES (14 dic 2026, orden urgente de Richard por Gerencia: «Un restaurante es más
+ * importante que un camión»): a los clientes (la app Divoox y la web) les sale «¿Tienes un restaurante
+ * o un negocio de comida?»; el aviso del camión queda SOLO para Divoox Driver. El servidor manda qué
+ * aviso sale (`/datos/anuncios-internos`, con esta misma lista): se cambia sin compilar las apps.
  *
  * UNA sola pieza: el texto, el público, los países y ciudades, las fechas y cada cuánto sale viven
  * aquí como datos. Las pantallas (Driver, la app del cliente y la web) solo preguntan
@@ -18,7 +23,13 @@
  */
 
 export type PublicoAnuncio = 'conductores' | 'clientes' | 'restaurantes';
-export type FotoAnuncio = 'camion-mudanza';
+export type FotoAnuncio = 'camion-mudanza' | 'restaurante';
+
+/** Las fotos que traen las apps y la web (con la de la web, la que manda el servidor para una nueva). */
+export const FOTOS_ANUNCIO: Record<FotoAnuncio, string> = {
+  'camion-mudanza': '/marca/anuncios/camion-mudanza.webp',
+  restaurante: '/marca/anuncios/restaurante.webp',
+};
 
 type Textos = {
   titulo: string;
@@ -46,6 +57,11 @@ export type AnuncioInterno = {
   /** Cada cuántos días sale como máximo a la misma persona (1 = una vez al día). */
   cadaDias: number;
   foto: FotoAnuncio;
+  /**
+   * La foto en la web (ruta de divoox.com). La manda el servidor: una app que todavía no trae esa foto
+   * la baja de ahí, así un aviso nuevo sale sin compilar.
+   */
+  fotoUrl?: string;
   /** Servicio del que habla: se pregunta a /datos/servicios si está abierto donde está la persona. */
   servicio?: string;
   /**
@@ -58,10 +74,39 @@ export type AnuncioInterno = {
 
 export const ANUNCIOS_INTERNOS: readonly AnuncioInterno[] = [
   {
+    // C-ANUNCIO-RESTAURANTES (14 dic 2026, Richard por Gerencia): a los clientes, los restaurantes.
+    // Una vez al día. El botón abre el registro de comercio; el equipo lo pone la ciudad que elija
+    // (C-GERENTE-POR-CIUDAD: ya no hay código de Gerente que escribir).
+    id: 'restaurantes-2027',
+    publico: ['clientes'],
+    paises: 'todos',
+    ciudades: 'todas',
+    desde: '2026-12-14',
+    hasta: '2027-12-31',
+    cadaDias: 1,
+    foto: 'restaurante',
+    enlace: '/panel?registro=restaurante',
+    textos: {
+      es: {
+        titulo: '¿Tienes un restaurante o un negocio de comida?',
+        cuerpo: 'Súmalo a Divoox y recibe pedidos.',
+        boton: 'Registrar mi restaurante',
+        cerrar: 'Cerrar',
+      },
+      en: {
+        titulo: 'Do you have a restaurant or a food business?',
+        cuerpo: 'Add it to Divoox and start getting orders.',
+        boton: 'Register my restaurant',
+        cerrar: 'Close',
+      },
+    },
+  },
+  {
     // C-ANUNCIO-FLOTA-PESADA (cambio de Richard por Gerencia, 9 dic): los camiones van YA, sin fecha.
-    // El tope de una vez al día y el apagado el 15 de enero de 2027 se mantienen.
+    // El tope de una vez al día y el apagado el 15 de enero de 2027 se mantienen. Desde el 14 dic
+    // (C-ANUNCIO-RESTAURANTES) solo en Divoox Driver: ahí el público son dueños de vehículos.
     id: 'flota-pesada-2027',
-    publico: ['conductores', 'clientes'],
+    publico: ['conductores'],
     paises: 'todos',
     ciudades: 'todas',
     desde: '2026-12-09',
@@ -166,4 +211,23 @@ export function textosAnuncio(a: AnuncioInterno, idioma: string, abierto = false
 export function servicioAbierto(respuesta: unknown, id: string): boolean {
   const lista = (respuesta as { servicios?: { id?: string; estado?: string }[] } | null)?.servicios;
   return Array.isArray(lista) && lista.some((s) => s.id === id && s.estado === 'disponible');
+}
+
+/** Lo que manda el servidor: una lista válida de avisos o null (entonces vale la que trae la app). */
+export function anunciosDelServidor(respuesta: unknown): AnuncioInterno[] | null {
+  const lista = (respuesta as { anuncios?: unknown } | null)?.anuncios;
+  if (!Array.isArray(lista)) return null;
+  const buenos = lista.filter(
+    (a): a is AnuncioInterno =>
+      !!a &&
+      typeof a === 'object' &&
+      typeof (a as AnuncioInterno).id === 'string' &&
+      Array.isArray((a as AnuncioInterno).publico) &&
+      typeof (a as AnuncioInterno).desde === 'string' &&
+      typeof (a as AnuncioInterno).hasta === 'string' &&
+      typeof (a as AnuncioInterno).enlace === 'string' &&
+      typeof (a as AnuncioInterno).textos?.es?.titulo === 'string' &&
+      typeof (a as AnuncioInterno).textos?.en?.titulo === 'string',
+  );
+  return buenos.length === lista.length ? buenos : null;
 }

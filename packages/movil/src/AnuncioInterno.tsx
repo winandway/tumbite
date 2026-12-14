@@ -5,12 +5,14 @@ import {
   type AnuncioInterno as Anuncio,
   type PublicoAnuncio,
   anuncioParaMostrar,
+  anunciosDelServidor,
   diaDelAnuncio,
   llaveAnuncioVisto,
   servicioAbierto,
   textosAnuncio,
 } from '@tumbite/compartido';
 import camionMudanza from '../assets/anuncios/camion-mudanza.webp';
+import restaurante from '../assets/anuncios/restaurante.webp';
 import { abrirOtraApp } from './abrirOtraApp';
 import { almacenTelefono } from './almacen';
 import { Icono, Text } from './diseno';
@@ -20,7 +22,20 @@ import { useSesion } from './sesion';
 import { COLOR } from './tokens';
 import { Boton } from './ui';
 
-const FOTOS = { 'camion-mudanza': camionMudanza } as const;
+/** Las fotos que trae la app; una que no trae (aviso nuevo) se baja del servidor (`fotoUrl`). */
+const FOTOS: Partial<Record<string, number>> = { 'camion-mudanza': camionMudanza, restaurante };
+
+/** La lista que manda el servidor (C-ANUNCIO-RESTAURANTES); sin respuesta en 4 s, la que trae la app. */
+async function listaDeAnuncios(
+  api: ReturnType<typeof useSesion>['api'],
+  publico: PublicoAnuncio,
+): Promise<readonly Anuncio[]> {
+  const r = await Promise.race([
+    api.pedir('GET', `/datos/anuncios-internos?publico=${publico}`).catch(() => null),
+    new Promise((ok) => setTimeout(() => ok(null), 4000)),
+  ]);
+  return anunciosDelServidor(r) ?? ANUNCIOS_INTERNOS;
+}
 
 /**
  * C-ANUNCIO-INTERNO (9 dic 2026) — todos los países. La ventana del anuncio interno al abrir la app:
@@ -51,12 +66,21 @@ export function AnuncioInterno({
     if (permisosPorExplicar) return;
     let vivo = true;
     const hoy = diaDelAnuncio();
-    const llaves = ANUNCIOS_INTERNOS.map((a) => llaveAnuncioVisto(a.id));
-    void Promise.all(
-      llaves.map((k) => Promise.resolve(almacenTelefono.leer(k)).catch(() => null)),
-    ).then(async (valores) => {
+    void listaDeAnuncios(api, publico).then(async (lista) => {
+      if (!vivo) return;
+      const llaves = lista.map((a) => llaveAnuncioVisto(a.id));
+      const valores = await Promise.all(
+        llaves.map((k) => Promise.resolve(almacenTelefono.leer(k)).catch(() => null)),
+      );
       const vistos = new Map(llaves.map((k, i) => [k, valores.at(i) ?? null]));
-      const a = anuncioParaMostrar({ publico, hoy, visto: (k) => vistos.get(k), pais, ciudad });
+      const a = anuncioParaMostrar({
+        publico,
+        hoy,
+        visto: (k) => vistos.get(k),
+        pais,
+        ciudad,
+        lista,
+      });
       if (!vivo || !a) return;
       // Solo dice «ya puedes pedir» si el servicio está abierto en la zona de esta persona.
       const servicios = a.servicio
@@ -130,7 +154,7 @@ export function AnuncioInterno({
         >
           <View style={{ backgroundColor: COLOR.superficie, paddingTop: 18, paddingBottom: 8 }}>
             <Image
-              source={FOTOS[anuncio.foto]}
+              source={FOTOS[anuncio.foto] ?? { uri: `${URL_SERVIDOR}${anuncio.fotoUrl ?? ''}` }}
               style={{ width: '100%', height: 170 }}
               resizeMode="contain"
               accessibilityIgnoresInvertColors

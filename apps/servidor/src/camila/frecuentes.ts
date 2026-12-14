@@ -182,6 +182,10 @@ function unirse(
         en
           ? '4. At the end, tap “Turn on my business.” If something is missing, the screen tells you what. If you leave halfway, tap “Continue step by step” on the home screen.'
           : '4. Al final toca «Encender mi negocio». Si falta algo, la pantalla te dice qué. Si sales a mitad de camino, toca «Seguir paso a paso» en el inicio.',
+        // C-ANUNCIO-RESTAURANTES (14 dic 2026): el aviso de la app Divoox y de la web lleva al mismo alta.
+        en
+          ? 'You can also start on the web: the “Register my restaurant” button on the “Do you have a restaurant or a food business?” notice opens account signup.'
+          : 'También puedes empezar en la web: el botón «Registrar mi restaurante» del aviso «¿Tienes un restaurante o un negocio de comida?» abre la creación de tu cuenta.',
         '',
         enlaceDeGuia('restaurants/quick-menu-upload', idioma),
         '',
