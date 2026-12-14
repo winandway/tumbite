@@ -28,8 +28,18 @@ export const DIAS_BIENVENIDA_GRUPO = 30;
 export const ERROR_GRUPO_ZONA =
   'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).';
 
-/** Los roles que ven la bienvenida: conductores y clientes. */
-const ROLES_BIENVENIDA = new Set(['repartidor', 'cliente']);
+/**
+ * C-GRUPO-SOLO-CONDUCTORES (14 dic 2026, emergencia por orden de Richard): los grupos de las zonas son
+ * de conductores y gerentes. Los clientes estaban entrando porque la app Divoox y su web también
+ * mostraban «Entrar al grupo». El enlace se le da SOLO a una cuenta de conductor y nunca a una petición
+ * de la app o la web de clientes (cabecera `x-tumbite-app: cliente/…`), aunque la cuenta sea la misma.
+ */
+const ROLES_BIENVENIDA = new Set(['repartidor']);
+/** El único público de los grupos de hoy. */
+export const PUBLICO_GRUPO_CONDUCTORES = 'conductores';
+/** ¿La petición viene de la app o la web de clientes? */
+export const esAppDeClientes = (app: string | null | undefined) =>
+  /^cliente\//i.test(String(app ?? '').trim());
 
 /** «El Vigía (casco urbano)» → «El Vigía»; «Valencia, Naguanagua…» → «Valencia». */
 export function ciudadDeZona(nombre: string): string {
@@ -71,7 +81,7 @@ export async function grupoDeZona(
   if (!zonaId) return null;
   const fila = await db
     .prepare(
-      'SELECT grupo_url, nombre, nombre_en, fuente, actualizado_en FROM zona_grupo_whatsapp WHERE zona_id = ?',
+      'SELECT grupo_url, nombre, nombre_en, fuente, actualizado_en, publico FROM zona_grupo_whatsapp WHERE zona_id = ?',
     )
     .bind(zonaId)
     .first<{
@@ -80,8 +90,11 @@ export async function grupoDeZona(
       nombre_en: string | null;
       fuente: string;
       actualizado_en: string | null;
+      publico: string | null;
     }>();
   if (fila) {
+    // C-GRUPO-SOLO-CONDUCTORES: un grupo que no sea de conductores no sale por aquí.
+    if ((fila.publico ?? PUBLICO_GRUPO_CONDUCTORES) !== PUBLICO_GRUPO_CONDUCTORES) return null;
     const url = normalizarGrupoWhatsapp(fila.grupo_url);
     return url
       ? {
@@ -149,7 +162,12 @@ type Cuenta = {
 };
 
 /** Lo que la app necesita para la ventana y para «Grupo de tu zona». Solo lee. */
-export async function grupoDeLaCuenta(db: D1Database, usuarioId: string) {
+export async function grupoDeLaCuenta(
+  db: D1Database,
+  usuarioId: string,
+  /** El papel de la sesión (con la cuenta única, la misma persona entra como cliente o conductor). */
+  peticion: { app?: string | null; rolSesion?: string } = {},
+) {
   const c = await db
     .prepare(
       `SELECT u.rol, COALESCE(r.zona_id, u.zona_id) AS zona, z.nombre AS zona_nombre,
@@ -171,6 +189,8 @@ export async function grupoDeLaCuenta(db: D1Database, usuarioId: string) {
     grupoNombreEn: null,
     bienvenida: false,
   } as const;
+  if (esAppDeClientes(peticion.app)) return vacio;
+  if (peticion.rolSesion !== undefined && !ROLES_BIENVENIDA.has(peticion.rolSesion)) return vacio;
   if (!c?.zona || !c.zona_nombre || !ROLES_BIENVENIDA.has(c.rol)) return vacio;
   const grupo = await grupoDeZona(db, c.zona);
   if (!grupo) return { ...vacio, zona: { id: c.zona, ciudad: ciudadDeZona(c.zona_nombre) } };
@@ -188,7 +208,9 @@ export async function grupoDeLaCuenta(db: D1Database, usuarioId: string) {
 
 grupoZona.get('/cuentas/grupo-zona', async (c) => {
   const u = exigir(c);
-  return c.json(await grupoDeLaCuenta(base(c), u.id));
+  return c.json(
+    await grupoDeLaCuenta(base(c), u.id, { app: c.req.header('x-tumbite-app'), rolSesion: u.rol }),
+  );
 });
 
 /** La persona ya vio la bienvenida (entró al grupo o tocó «Ahora no»): no vuelve a salir. */

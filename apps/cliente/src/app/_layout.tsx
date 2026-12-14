@@ -14,7 +14,6 @@ import {
   HojaFoto,
   PermisosAvisosExplicados,
   PreguntaLugar,
-  BienvenidaGrupoZona,
   fijarDetectorDeLugar,
   fijarMedidorMeta,
 } from '@tumbite/movil';
@@ -76,8 +75,7 @@ export default function Raiz() {
           <AbrirAvisos />
           {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
           <PreguntaLugar rol="cliente" />
-          {/* C-BIENVENIDA-GRUPO-ZONA: una sola vez, el grupo de WhatsApp de su zona (espera a la ciudad). */}
-          <BienvenidaGrupoZona rol="cliente" />
+          {/* C-GRUPO-SOLO-CONDUCTORES: la app de clientes no muestra el grupo de la zona (es de conductores). */}
           {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
           <SobreLosBotones>
             <Stack screenOptions={{ headerShown: false }} />

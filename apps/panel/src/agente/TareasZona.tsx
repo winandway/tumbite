@@ -56,7 +56,7 @@ export const TEXTOS_TAREAS_ZONA = {
       comercio_por_aprobar: () =>
         'Negocios nuevos de tu zona esperando su aprobación. Llámalos y ayúdalos a completar lo que les falta: el equipo de Divoox los aprueba.',
       grupo_sin_cargar: (zona: string) =>
-        `${zona} no tiene su grupo de WhatsApp. Los conductores y clientes nuevos no tienen dónde entrar. Pega aquí el enlace de invitación del grupo.`,
+        `${zona} no tiene su grupo de WhatsApp. Los conductores nuevos no tienen dónde entrar. Pega aquí el enlace de invitación del grupo.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
       panico_sin_responsable: 'Falta el contacto de pánico',
@@ -131,7 +131,7 @@ export const TEXTOS_TAREAS_ZONA = {
       comercio_por_aprobar: () =>
         'New businesses in your zone waiting for approval. Call them and help them finish what’s missing: the Divoox team approves them.',
       grupo_sin_cargar: (zona: string) =>
-        `${zona} has no WhatsApp group. New drivers and customers have nowhere to join. Paste the group’s invite link here.`,
+        `${zona} has no WhatsApp group. New drivers have nowhere to join. Paste the group’s invite link here.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
       panico_sin_responsable: 'Panic contact missing',

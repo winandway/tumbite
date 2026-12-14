@@ -88,7 +88,7 @@ const T = {
     whatsapp: 'Tu WhatsApp',
     grupo: 'Grupo de WhatsApp de la zona',
     grupoAyuda:
-      'Cada persona que se registra en tu zona, conductor o cliente, ve una bienvenida con este grupo. Ahí le explicas cómo empezar.',
+      'Cada conductor que se registra en tu zona ve en Divoox Driver una bienvenida con este grupo. Ahí le explicas cómo empezar. Es un grupo de conductores: los clientes no lo ven.',
     grupoBien: 'Es un enlace de grupo de WhatsApp.',
     grupoMal:
       'Ese enlace abre un chat, no un grupo. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com).',
@@ -130,7 +130,7 @@ const T = {
     whatsapp: 'Your WhatsApp',
     grupo: 'Zone WhatsApp group',
     grupoAyuda:
-      'Everyone who signs up in your zone, driver or customer, sees a welcome with this group. That is where you explain how to get started.',
+      'Every driver who signs up in your zone sees a welcome with this group in Divoox Driver. That is where you explain how to get started. It is a drivers’ group: customers don’t see it.',
     grupoBien: 'This is a WhatsApp group link.',
     grupoMal:
       'That link opens a chat, not a group. Paste the group invite link (it starts with chat.whatsapp.com).',

@@ -20,7 +20,7 @@ const T = {
   es: {
     titulo: 'Grupo de WhatsApp de la zona',
     ayuda:
-      'Quien se registra en esta zona (conductor o cliente) ve una sola vez la bienvenida con «Entrar al grupo». Sin enlace, la bienvenida no sale.',
+      'Es un grupo de conductores y gerentes: cada conductor que se registra en esta zona ve una sola vez, en Divoox Driver, la bienvenida con «Entrar al grupo». Los clientes nunca lo ven. Sin enlace, la bienvenida no sale.',
     hoy: 'Hoy:',
     nadie: 'sin grupo. La bienvenida no sale en esta zona.',
     deGerente: (n: string) => `lo cargó el Gerente de Zona${n ? ` (${n})` : ''}`,
@@ -44,7 +44,7 @@ const T = {
   en: {
     titulo: 'Zone WhatsApp group',
     ayuda:
-      'Whoever signs up in this zone (driver or customer) sees the welcome with "Join the group" once. Without a link, the welcome does not show.',
+      'It is a group for drivers and managers: every driver who signs up in this zone sees the welcome with "Join the group" once, in Divoox Driver. Customers never see it. Without a link, the welcome does not show.',
     hoy: 'Now:',
     nadie: 'no group. The welcome does not show in this zone.',
     deGerente: (n: string) => `added by the Zone Manager${n ? ` (${n})` : ''}`,
