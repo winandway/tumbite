@@ -17,6 +17,7 @@ export * from './espera';
 export * from './paisesNombres';
 export * from './semaforo';
 export * from './rutasPublicas';
+export * from './idiomaEnPanel';
 export * from './limite';
 export * from './competencia';
 export * from './calculadora';

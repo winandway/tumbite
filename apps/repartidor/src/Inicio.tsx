@@ -1063,9 +1063,9 @@ export function Inicio() {
       }
       // C-GERENTE-CONTACTO: «Completa los datos para tu equipo» abre «Datos para mi equipo» en su panel.
       if (d.tipo === 'gerente_completar_datos' && typeof d.ruta === 'string')
-        void abrirPanel(api, URL_SERVIDOR, d.ruta).catch(() => {});
+        void abrirPanel(api, URL_SERVIDOR, d.ruta, idioma).catch(() => {});
     },
-    [api],
+    [api, idioma],
   );
   useToqueAviso(alTocarAviso);
   // C-GERENTE-CONTACTO: «Tu Gerente de Zona» (o Soporte Divoox), para el inicio y «Mi equipo».
@@ -2217,7 +2217,7 @@ export function Inicio() {
   async function banco() {
     try {
       // C-ALTA-COBROS-DENTRO: el alta se hace dentro de Divoox, en el panel con la sesión iniciada.
-      await abrirPanel(api, URL_SERVIDOR, '/panel/earnings');
+      await abrirPanel(api, URL_SERVIDOR, '/panel/earnings', idioma);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
@@ -3109,7 +3109,7 @@ export function Inicio() {
             }}
             alRecargar={() => verBilletera()}
             alEditar={() =>
-              void abrirPanel(api, URL_SERVIDOR, '/panel/team-details').catch(() => {})
+              void abrirPanel(api, URL_SERVIDOR, '/panel/team-details', idioma).catch(() => {})
             }
           />
         </View>

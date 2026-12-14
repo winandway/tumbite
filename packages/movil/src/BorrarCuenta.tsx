@@ -92,6 +92,7 @@ export function MenuCuenta({ soloAjustes = false }: { soloAjustes?: boolean }) {
               api,
               URL_SERVIDOR,
               soloAjustes ? RUTA_AJUSTES_SIN_MENU : '/panel/settings',
+              idioma,
             );
           }}
           accessibilityRole="link"

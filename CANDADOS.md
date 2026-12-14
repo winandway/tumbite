@@ -12057,3 +12057,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** la ruta `POST /datos/viajes/cotizar` devuelve `dePrueba: false` cuando el sitio es producción. La marca interna de la tarifa no cambia (el panel la sigue viendo).
 - **Cómo comprobar:** prueba «abierto Venezuela, Moto funciona en Caracas en producción…» en `motoVenezuela.test.ts`; en la app de producción, cotizar un viaje en Valencia: sin el rótulo de prueba.
 - **Qué NO tocar:** no volver a mandar `dePrueba` crudo en producción.
+
+### C-PANEL-EN-IDIOMA-DE-LA-APP (13 dic 2026) — todos los países · las tres apps, el panel y el servidor
+
+- **What broke:** in the video for Apple, with the client app in English, «Change name, email, or password» opened the Configuración web page in Spanish («Fecha de nacimiento», «Guardar», «Contraseña actual»). The auditor marked it NOT FIT FOR SUBMISSION, under rules 2.1 and 2.3.
+- **Root cause:** the panel chose its language from what was saved in the browser or from the phone's language, never from the app's. The app's viewer and the phone can be in different languages. It happened in all three apps: Configuración, Earnings, My team, the restaurant panel, account deletion, and the business pass.
+- **What was done:** `panelEnIdioma` and `idiomaDeDireccion` in `packages/compartido/src/idiomaEnPanel.ts`. `abrirPanel` requires the app's language and adds it to the address (`?idioma=en`). The panel reads it in `apps/panel/src/idioma.ts`, it takes priority over the phone's language, and it's saved for the following pages. The business pass (`/datos/cuentas/pase-web`) keeps its closed list of paths and only carries the language over.
+- **How to check:** `packages/compartido/src/idiomaEnPanel.test.ts` and `apps/panel/src/idiomaDeLaApp.test.ts`. Both were seen in red before the fix. On the phone: app in English, phone in Spanish, Account → Change name, email, or password → the page comes out in English.
+- **Don't touch:** don't remove the language from `abrirPanel` (it's a required argument). The C-IPHONE-SOLO-VIAJES lock requires `RUTA_AJUSTES_SIN_MENU, idioma` in the rides variant.

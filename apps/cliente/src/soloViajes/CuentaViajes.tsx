@@ -190,7 +190,7 @@ function CuentaViajes() {
         <Text style={estilos.subtitulo}>{t.datos}</Text>
         <Boton
           texto={t.editarDatos}
-          alTocar={() => void abrirPanel(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU)}
+          alTocar={() => void abrirPanel(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU, idioma)}
           secundario
         />
 
