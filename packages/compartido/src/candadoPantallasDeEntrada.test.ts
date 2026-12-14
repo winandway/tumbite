@@ -72,7 +72,8 @@ describe('C-RESTAURANTE-DESDE-EL-TELEFONO y C-AYUDA-A-LA-VISTA', () => {
     expect(textos).toContain("crearCuentaRestaurante: 'Crear cuenta de comercio'");
     const inicio = leer('apps/restaurante/src/Inicio.tsx');
     expect(sinComentarios(inicio)).not.toMatch(/en divoox\.com\/panel para empezar/);
-    expect(inicio).toContain("abrirPanel(api, URL_SERVIDOR, '/panel')");
+    // C-PANEL-EN-IDIOMA-DE-LA-APP: el panel abre en el idioma de la app.
+    expect(inicio).toContain("abrirPanel(api, URL_SERVIDOR, '/panel', idioma)");
   });
   it('hay ayuda a la vista sin iniciar sesión, en las apps y en el panel web', () => {
     const acceso = leer('packages/movil/src/Acceso.tsx');
