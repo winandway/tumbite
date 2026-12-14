@@ -127,6 +127,9 @@ versionesApp.put('/admin/versiones-app', async (c) => {
   return c.json({ ok: true });
 });
 
+/** La versión de app.json: la que mandaban las apps sin decir su compilación. */
+export const VERSION_SIN_COMPILACION = '0.1.0';
+
 /** Cuántos teléfonos revisa como mucho cada vuelta, por app (un lote de Expo). */
 export const LOTE_AVISO_VERSION = 100;
 
@@ -135,6 +138,54 @@ export const LOTE_AVISO_VERSION = 100;
  * revisado queda marcado con la versión (aunque ya estuviera al día), así no se vuelve a leer.
  * Si Expo no contestó nada, no se marca y la vuelta siguiente lo intenta otra vez.
  */
+/**
+ * C-AVISO-ACTUALIZAR (14 dic 2026, orden de Richard por Gerencia) — todos los países. Nadie ponía a
+ * mano la última versión aprobada (las tres apps estaban sin ella en producción) y el aviso «Hay una
+ * versión nueva» nunca salía. Ahora el reloj la lee de la ficha pública de Google Play, que solo sirve
+ * lo que Google aprobó. Solo la sube (nunca la baja ni la borra) y solo escribe si cambió. Si la ficha
+ * no contesta o no se entiende, no toca nada. La mínima sigue siendo a mano.
+ */
+export function versionDeLaFicha(html: string): string | null {
+  const m = /\[\[\["(\d+\.\d+\.\d+)"\]\]/.exec(html);
+  return m?.[1] ?? null;
+}
+
+export async function aprenderVersionTienda(
+  db: D1Database,
+  leer: (url: string) => Promise<string | null> = leerFicha,
+): Promise<number> {
+  const { results } = await db
+    .prepare('SELECT app, ultima FROM versiones_app')
+    .all<{ app: AppConVersion; ultima: string | null }>();
+  const guardada = new Map(results.map((r) => [r.app, r.ultima]));
+  let cambios = 0;
+  for (const app of APPS_CON_VERSION) {
+    const html = await leer(`${playDeApp(app)}&hl=en`).catch(() => null);
+    const v = html ? versionDeLaFicha(html) : null;
+    if (!v || !partesVersion(v)) continue;
+    const antes = guardada.get(app) ?? null;
+    if (antes && !versionMenor(antes, v)) continue;
+    await db
+      .prepare(
+        `INSERT INTO versiones_app (app, ultima, actualizado_por) VALUES (?, ?, NULL)
+         ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, actualizado_por = NULL,
+           actualizado_en = datetime('now')`,
+      )
+      .bind(app, v)
+      .run();
+    cambios++;
+  }
+  return cambios;
+}
+
+async function leerFicha(url: string): Promise<string | null> {
+  const r = await fetch(url, {
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; Divoox)', 'accept-language': 'en' },
+    signal: AbortSignal.timeout(8000),
+  });
+  return r.ok ? r.text() : null;
+}
+
 export async function avisarVersionNueva(env: Env, db: D1Database) {
   const { results: filas } = await db
     .prepare('SELECT app, ultima FROM versiones_app WHERE ultima IS NOT NULL')
@@ -152,7 +203,11 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
       .bind(app, ultima)
       .all<{ token: string; version: string; idioma: string | null }>();
     if (!telefonos.length) continue;
-    const viejos = telefonos.filter((t) => versionMenor(t.version, ultima));
+    // «0.1.0» es la de app.json que mandan las apps de antes del 14 dic (no saben su compilación): no
+    // se sabe si van atrás, así que no se les avisa al celular (la tarjeta de la app sí les sale).
+    const viejos = telefonos.filter(
+      (t) => t.version !== VERSION_SIN_COMPILACION && versionMenor(t.version, ultima),
+    );
     const mensajes: MensajeAviso[] = viejos.map((t) => {
       const tx = textosAvisoVersion(t.idioma === 'en' ? 'en' : 'es');
       return {
@@ -180,7 +235,12 @@ export const TAREA_AVISO_VERSION = {
   nombre: 'aviso_version',
   critica: false,
   cada: 'media_hora' as const,
-  // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una.
-  escriturasEsperadas: LOTE_AVISO_VERSION * APPS_CON_VERSION.length,
-  correr: (env: Env, db: D1Database) => avisarVersionNueva(env, db),
+  // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una (más la versión de la tienda
+  // de cada app, solo cuando cambia).
+  escriturasEsperadas: (LOTE_AVISO_VERSION + 1) * APPS_CON_VERSION.length,
+  // Primero aprende la versión aprobada de la ficha de Google Play; después avisa.
+  correr: async (env: Env, db: D1Database) => {
+    await aprenderVersionTienda(db).catch(() => 0);
+    return avisarVersionNueva(env, db);
+  },
 };

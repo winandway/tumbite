@@ -19,7 +19,7 @@ import { URL_SERVIDOR } from './servidor';
 import { useSesion } from './sesion';
 import { COLOR } from './tokens';
 import { Boton, C } from './ui';
-import { VERSION_APP } from './version';
+import { VERSION_INSTALADA } from './versionInstalada';
 
 /**
  * C-AVISO-ACTUALIZAR (6 dic 2026): al abrir la app (y al volver a ella) se pregunta al servidor la
@@ -57,7 +57,7 @@ export function AvisoVersion({ app }: { app: AppConVersion }) {
   }, [consultar]);
 
   const aviso: Aviso = decidirAviso({
-    instalada: VERSION_APP.version,
+    instalada: VERSION_INSTALADA,
     versiones,
     cerrada,
     canal: process.env.EXPO_PUBLIC_CANAL ?? null,

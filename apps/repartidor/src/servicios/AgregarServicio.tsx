@@ -263,7 +263,7 @@ export function AgregarServicio({
               accessibilityIgnoresInvertColors
             />
           ) : (
-            <IconoServicio id={servicio.servicioId} tamano={40} />
+            <IconoServicio id={servicio.servicioId} dibujo={servicio.dibujo} tamano={40} />
           )}
         </View>
         <View style={{ flex: 1, gap: 4 }}>

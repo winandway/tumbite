@@ -9,6 +9,10 @@ import mercado from '../../assets/inicio-nuevo/mercado.webp';
 import farmacia from '../../assets/inicio-nuevo/farmacia.webp';
 import licores from '../../assets/inicio-nuevo/licores.webp';
 import flex from '../../assets/inicio-nuevo/flex.webp';
+// C-DIBUJO-DEL-SERVIDOR: Motocarro y el agua tenían dibujo en la app pero no en la cuadrícula (caían a
+// la comida).
+import motocarro from '../../assets/inicio-nuevo/flota-motocarro.webp';
+import agua from '../../assets/inicio/servicio-agua.webp';
 import heroeMoto from '../../assets/inicio-nuevo/heroe-moto.webp';
 // NINGUNA FOTO SE REPITE (9 dic): la pizza sale solo en su cuadrito; la cabecera de Comida lleva la
 // bolsa de entrega.
@@ -33,10 +37,18 @@ const carro = IMG_VIAJE.carros.estandar ?? 0;
 
 export const IMG_NUEVO = {
   logoOscuro,
-  servicios: { comida, mercado, farmacia, licores, carro, moto, envios, flex } as Record<
-    string,
-    number
-  >,
+  servicios: {
+    comida,
+    mercado,
+    farmacia,
+    licores,
+    carro,
+    moto,
+    envios,
+    flex,
+    motocarro,
+    agua,
+  } as Record<string, number>,
   carros: IMG_VIAJE.carros,
   // Las diez cabeceras de marca: una imagen por cada una (C-CABECERAS-MARCA).
   heroes: {

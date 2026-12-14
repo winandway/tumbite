@@ -1,4 +1,11 @@
-import { SUFIJO_TAMANO, TAMANOS_FOTO, medidasWebp, videoRetirado } from '@tumbite/compartido';
+import {
+  ARCHIVO_DIBUJO_VALIDO,
+  PREFIJO_ALMACEN_DIBUJOS,
+  SUFIJO_TAMANO,
+  TAMANOS_FOTO,
+  medidasWebp,
+  videoRetirado,
+} from '@tumbite/compartido';
 import { guardarFoto } from '../fotoLimpia';
 import { type Context, Hono } from 'hono';
 import type { Env } from '../env';
@@ -159,6 +166,36 @@ media.get('/media/docs-grande/:archivo', async (c) => {
   headers.set('x-content-type-options', 'nosniff');
   // La huella va en el nombre: si la captura cambia, cambia la dirección.
   headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return new Response(obj.body, { headers });
+});
+
+/**
+ * C-DIBUJO-DEL-SERVIDOR (14 dic 2026, orden de Richard por Gerencia) — todos los países. El dibujo de
+ * cada servicio (el mismo archivo que trae la app), del almacén `servicio-dibujo/`. Las apps lo usan
+ * primero: un servicio nuevo sale con su dibujo aunque la app sea vieja. Los sube
+ * scripts/marca/subir-dibujos-servicio.mjs. Solo lee; público, sin sesión.
+ */
+media.on(['GET', 'HEAD'], '/datos/servicios/dibujo/:archivo', async (c) => {
+  const { archivo } = c.req.param();
+  if (!ARCHIVO_DIBUJO_VALIDO.test(archivo)) return c.text('No encontrado', 404);
+  const clave = `${PREFIJO_ALMACEN_DIBUJOS}${archivo}`;
+  const headers = new Headers({
+    'content-type': archivo.endsWith('.png') ? 'image/png' : 'image/webp',
+    'x-content-type-options': 'nosniff',
+    // Un día de caché y la etiqueta para revalidar: si el dibujo cambia, llega al día siguiente.
+    'cache-control': 'public, max-age=86400',
+    'access-control-allow-origin': '*',
+  });
+  if (c.req.method === 'HEAD') {
+    const dato = await almacen(c.env).head(clave);
+    if (!dato) return c.text('No encontrado', 404);
+    if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
+    headers.set('etag', dato.httpEtag);
+    return new Response(null, { headers });
+  }
+  const obj = await almacen(c.env).get(clave);
+  if (!obj) return c.text('No encontrado', 404);
+  headers.set('etag', obj.httpEtag);
   return new Response(obj.body, { headers });
 });
 

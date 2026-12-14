@@ -1,5 +1,10 @@
 import { regaloAlAprobar } from '../activacion';
-import { REQUISITOS_DEL_SEGURO, esServicioDeEnvio, tipoDePapelSeguro } from '@tumbite/compartido';
+import {
+  REQUISITOS_DEL_SEGURO,
+  dibujoServicio,
+  esServicioDeEnvio,
+  tipoDePapelSeguro,
+} from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -128,6 +133,8 @@ async function panelDe(db: Db, conductorId: string, ingles: boolean, version: nu
       requisitosFaltantes: s.requisitosFaltantes,
       // C-CAMBIAR-VEHICULO: el vehículo con el que este servicio sí se puede activar.
       cambiarA: s.cambiarA ?? null,
+      // C-DIBUJO-DEL-SERVIDOR: el dibujo del servicio, para que un Driver viejo lo pinte igual.
+      dibujo: dibujoServicio('driver', s.servicioId),
     }))
     .filter((s) => s.estado !== null);
   return {

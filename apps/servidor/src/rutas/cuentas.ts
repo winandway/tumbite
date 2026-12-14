@@ -208,6 +208,12 @@ const esquemaDispositivo = z.object({
     error: 'Ese token de avisos no es válido.',
   }),
   plataforma: z.enum(['ios', 'android', 'web', 'desconocida']).default('desconocida'),
+  // C-AVISO-ACTUALIZAR (14 dic 2026): la versión instalada de verdad (0.1.<compilación>); la cabecera
+  // dice la de app.json, que es siempre 0.1.0. Las apps viejas no la mandan.
+  version: z
+    .string()
+    .regex(/^\d{1,4}\.\d{1,4}\.\d{1,6}$/)
+    .optional(),
   // C-AVISOS-IDIOMA: el idioma de la app en ese teléfono (si no viene, el de la cabecera x-idioma).
   idioma: z.enum(['es', 'en']).optional(),
   // C-OFERTA-SUENA-EN-BUCLE: lo que trae la app (Driver nuevo: el canal de ofertas con tono largo).
@@ -974,7 +980,7 @@ cuentas.post('/dispositivo', async (c) => {
   const app = papelDeLaApp(c.req.header('x-tumbite-app'));
   // C-AVISO-ACTUALIZAR: la versión instalada, para avisar solo a los teléfonos que van atrás.
   const leida = leerCabeceraApp(c.req.header('x-tumbite-app'));
-  const version = leida ? leida.version.join('.') : null;
+  const version = d.version ?? (leida ? leida.version.join('.') : null);
   // C-ESCRITURAS-GPS (presupuesto de escrituras): la app registra su token cada vez que se abre.
   // Si nada cambió, no se reescribe la fila con su índice; solo la hora de la visita, y como mucho
   // cada VISITA_DISPOSITIVO_MIN minutos (la usa «En vivo» para contar apps abiertas en 15 minutos).

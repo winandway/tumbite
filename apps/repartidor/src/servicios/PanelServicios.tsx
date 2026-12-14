@@ -239,7 +239,7 @@ export function PanelServiciosInicio({
                   nombre={nombre}
                   detalle={detalleServicio(s, idioma)}
                   icono={iconoServicio(s.servicioId)}
-                  dibujo={<IconoServicio id={s.servicioId} tamano={40} />}
+                  dibujo={<IconoServicio id={s.servicioId} dibujo={s.dibujo} tamano={40} />}
                   indice={i}
                   cargando={cambiando === s.servicioId}
                   textos={{
@@ -459,7 +459,7 @@ export function FranjaPausa({ panel, idioma }: { panel: Panel; idioma: Idioma })
               justifyContent: 'center',
             }}
           >
-            <IconoServicio id={s.servicioId} tamano={22} />
+            <IconoServicio id={s.servicioId} dibujo={s.dibujo} tamano={22} />
           </View>
         ))}
       </View>
@@ -506,7 +506,11 @@ export function ServiciosBloqueados({
               justifyContent: 'center',
             }}
           >
-            <IconoServicio id={id} tamano={22} />
+            <IconoServicio
+              id={id}
+              dibujo={panel?.servicios.find((x) => x.servicioId === id)?.dibujo}
+              tamano={22}
+            />
           </View>
         ))}
       </View>

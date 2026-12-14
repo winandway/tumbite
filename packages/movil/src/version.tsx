@@ -24,6 +24,9 @@ export const VERSION_APP: InfoVersion = crearInfoVersion(
  */
 export const COMPILACION_APP: string | null = Application.nativeBuildVersion ?? null;
 
+// C-AVISO-ACTUALIZAR (14 dic 2026): la versión instalada de verdad vive en versionInstalada.ts.
+export { VERSION_INSTALADA } from './versionInstalada';
+
 /**
  * «Versión 0.1.47 (47) · a74309f», discreta y en gris, para soporte (C-VERSION-VISIBLE, 18 nov 2026:
  * la versión cambia con cada compilación y sale del mismo número nativo, también en la tienda).

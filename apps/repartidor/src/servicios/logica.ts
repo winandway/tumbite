@@ -39,6 +39,8 @@ export type ServicioPanel = {
   requisitosFaltantes: string[];
   /** C-CAMBIAR-VEHICULO: el vehículo aprobado suyo con el que este servicio sí funciona. */
   cambiarA?: { id: string; nombre: string; tipo: string } | null;
+  /** C-DIBUJO-DEL-SERVIDOR: la dirección del dibujo del servicio en el servidor (si tiene). */
+  dibujo?: string | null;
 };
 export type BloqueFlex = {
   rutaId: string;

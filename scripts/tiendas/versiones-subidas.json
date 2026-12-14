@@ -8,14 +8,14 @@
   },
   "cliente": {
     "paquete": "com.windoce.tumbite",
-    "version": "0.1.93 (93)",
-    "commit": "888da6b4997fa92efac3fb823e3ad870f419360f",
-    "fecha": "2026-12-14T11:29:17.479Z"
+    "version": "0.1.94 (94)",
+    "commit": "dfe7df8ad3039c095e546c334705d10edc4f43d3",
+    "fecha": "2026-12-14T13:33:54.986Z"
   },
   "restaurante": {
     "paquete": "com.windoce.tumbite.restaurants",
-    "version": "0.1.34 (34)",
-    "commit": "cf4e5574a40f3248168006f1fe9e465b5b4ac2cc",
-    "fecha": "2026-12-14T11:40:14.061Z"
+    "version": "0.1.35 (35)",
+    "commit": "8592bc743cd4c9aec9622b5c263f467ab19932cb",
+    "fecha": "2026-12-14T13:50:43.894Z"
   }
 }
