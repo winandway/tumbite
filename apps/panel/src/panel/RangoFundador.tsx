@@ -4,7 +4,10 @@ import {
   type Idioma,
   TEXTOS_PANEL_RANGO_FUNDADOR,
   TOPE_FUNDADOR_MAXIMO,
+  almacenNavegador,
+  useBorrador,
 } from '@tumbite/compartido';
+import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
 import './rangoFundador.css';
@@ -174,7 +177,15 @@ function FilaCiudad({
   setError: (s: string) => void;
 }) {
   const t = idioma === 'en' ? TEXTOS_PANEL_RANGO_FUNDADOR.en : TEXTOS_PANEL_RANGO_FUNDADOR.es;
-  const [valor, setValor] = useState(String(c.tope));
+  // Lo escrito en el campo se guarda como borrador (formulariosConBorrador): si la página se cierra
+  // antes de guardar, el tope que se estaba escribiendo vuelve.
+  const b = useBorrador({
+    formulario: `rango-fundador-${c.zonaId}`,
+    cuenta: 'superadmin',
+    inicial: { tope: String(c.tope) },
+    almacen: almacenNavegador,
+  });
+  const valor = b.valores.tope;
   const [guardando, setGuardando] = useState(false);
   const cambiado = valor.trim() !== String(c.tope);
   async function enviar(e: React.FormEvent) {
@@ -184,6 +195,7 @@ function FilaCiudad({
     if (!cambiado) return;
     setGuardando(true);
     await alGuardar(n);
+    await b.limpiar();
     setGuardando(false);
   }
   return (
@@ -197,6 +209,11 @@ function FilaCiudad({
         <td data-testid="rango-fundador-fundadores">{numero(c.fundadores, idioma)}</td>
         <td data-testid="rango-fundador-quedan">{numero(c.quedan, idioma)}</td>
         <td>
+          <AvisoBorrador
+            visible={dueno && b.recuperado}
+            idioma={idioma}
+            empezar={() => void b.empezarDeNuevo()}
+          />
           <form
             className="rango-fundador-tope pd-en-linea"
             noValidate
@@ -213,7 +230,7 @@ function FilaCiudad({
               disabled={!dueno || guardando}
               aria-label={`${t.tope} · ${c.ciudad}`}
               data-testid="rango-fundador-campo"
-              onChange={(e) => setValor(e.target.value)}
+              onChange={(e) => b.cambiar('tope', e.target.value)}
             />
             {dueno ? (
               <button type="submit" className="boton" disabled={guardando}>

@@ -65,6 +65,8 @@ vi.mock('./AyudaAqui', () => ({ AyudaAqui: () => null }));
 const { RangoFundador } = await import('./RangoFundador');
 
 beforeEach(() => {
+  // Cada caso arranca sin borradores del anterior (el campo del tope guarda lo escrito).
+  localStorage.clear();
   llamadas.length = 0;
   dueno = true;
 });

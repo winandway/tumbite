@@ -152,6 +152,7 @@ export function PerfilConductor({
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
+                maxWidth: '100%',
                 gap: 6,
                 paddingHorizontal: 12,
                 paddingVertical: 5,
@@ -162,7 +163,7 @@ export function PerfilConductor({
               }}
             >
               <Icono nombre="ribbon" tamano={14} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>
+              <Text style={{ flexShrink: 1, color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>
                 {v.rango.insignia}
               </Text>
             </View>

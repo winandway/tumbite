@@ -73,7 +73,9 @@ export function InsigniaRangoFundador({ api, idioma }: { api: Api; idioma: Idiom
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icono nombre="ribbon" tamano={16} color={DK.rojo} />
-          <Text style={{ fontFamily: FUENTE.titulo, fontSize: 16, color: DK.blanco }}>
+          <Text
+            style={{ flexShrink: 1, fontFamily: FUENTE.titulo, fontSize: 16, color: DK.blanco }}
+          >
             {t.titulo}
           </Text>
         </View>
