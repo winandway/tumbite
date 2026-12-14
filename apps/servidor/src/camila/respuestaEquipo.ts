@@ -22,6 +22,12 @@ export type Entrega = {
   enviado: boolean;
   por: Array<'canal' | 'plantilla' | 'aviso' | 'correo'>;
   motivo: string | null;
+  /**
+   * C-RESPUESTA-MOTIVO-PLANTILLA (14 dic 2026): por qué NO salió la plantilla de WhatsApp a quien
+   * escribió por WhatsApp (sin_meta, apagado, plantilla_no_aprobada, sin_permiso, tope, sin_cuenta…).
+   * Antes se perdía: la respuesta salía por aviso y correo y nadie veía que WhatsApp no había salido.
+   */
+  plantilla?: string;
 };
 
 /** Meta no acepta saltos de línea ni tabulaciones en una variable, ni más de 1024 caracteres. */
@@ -80,6 +86,8 @@ export async function responderComoEquipo(
         .first<{ nombre: string; correo: string | null; zona_id: string | null }>()
     : null;
   const nombre = primerNombre(u?.nombre ?? p.nombre);
+  let plantilla: string | undefined;
+  if (p.canal_ultimo === 'whatsapp' && !p.usuario_id) plantilla = 'sin_cuenta';
   if (p.usuario_id && p.canal_ultimo === 'whatsapp') {
     const r = await avisarPorWhatsapp(env, db, {
       usuarioId: p.usuario_id,
@@ -89,6 +97,10 @@ export async function responderComoEquipo(
       valores: () => [nombre || '👋', textoParaPlantilla(texto)],
     });
     if (r === 'enviado') por.push('plantilla');
+    else {
+      plantilla = r;
+      console.error('respuesta del equipo: la plantilla de WhatsApp no salió', p.id, r);
+    }
   }
   // El chat de la app ya muestra el mensaje y su aviso salió arriba; por los demás canales, el aviso.
   if (p.usuario_id && p.canal_ultimo !== 'app' && p.canal_ultimo !== 'web') {
@@ -116,5 +128,6 @@ export async function responderComoEquipo(
     enviado: por.length > 0,
     por,
     motivo: por.length ? null : (salida.motivo ?? 'sin_canal'),
+    ...(plantilla ? { plantilla } : {}),
   };
 }
