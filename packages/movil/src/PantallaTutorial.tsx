@@ -352,7 +352,7 @@ function SinSenal({ t, alReintentar }: { t: (typeof T)['es']; alReintentar: () =
         {t.sinSenal}
       </Text>
       <Text style={{ color: '#C9CCD1', fontSize: 15, textAlign: 'center' }}>{t.sinSenalTexto}</Text>
-      <Boton texto={t.reintentar} alTocar={alReintentar} enFila testID="tutorial-reintentar" />
+      <Boton texto={t.reintentar} alTocar={alReintentar} testID="tutorial-reintentar" />
     </View>
   );
 }
