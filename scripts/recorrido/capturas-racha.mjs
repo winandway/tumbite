@@ -18,7 +18,7 @@
 /* global document, window -- los evaluate() corren dentro del navegador */
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: carpetas fijas del repositorio y de la carpeta privada; idiomas es/en */
 import { execFileSync, execSync, spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -37,6 +37,12 @@ const URL = DATOS.url;
 const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
 const ORIGINALES_PUBLICAS = join(RAIZ, 'docs', 'capturas', 'funciones');
 const ENTREGAS = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'racha-divoox');
+// SOLO_VIDEO=1: solo las pantallas enteras de Driver en español para el video (video-racha.mjs), con la
+// cuenta ya activa (un conductor con racha está conectándose: sin «Activa tu cuenta» encima) y la caja
+// de cada cosa que el video encierra en un círculo. No toca Docs ni la ayuda interna.
+const SOLO_VIDEO = process.env.SOLO_VIDEO === '1';
+const VIDEO = join(RAIZ, '.recorrido', 'video-racha');
+if (SOLO_VIDEO) mkdirSync(VIDEO, { recursive: true });
 for (const d of [ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS, PUBLICAS, ORIGINALES_PUBLICAS, ENTREGAS])
   mkdirSync(d, { recursive: true });
 
@@ -316,6 +322,35 @@ async function publica(p, nombre, idioma, testId, n, pantallaEntera = false) {
   console.log(`captura: racha-${nombre}-${idioma}`);
 }
 
+// Una pantalla entera para el video y las cajas (en píxeles de la foto) de lo que se va a resaltar.
+async function tomaVideo(p, nombre, cajas, centrar) {
+  await p.evaluate(() => document.fonts.ready);
+  // Lo que el video va a mostrar, al centro de la pantalla (la lista se desplaza sola).
+  if (centrar)
+    await centrar(p)
+      .first()
+      .evaluate((x) => x.scrollIntoView({ block: 'center' }));
+  await espera(900);
+  await p.screenshot({ path: join(VIDEO, `${nombre}.png`) });
+  const salida = {};
+  for (const [clave, buscar] of Object.entries(cajas)) {
+    const loc =
+      typeof buscar === 'function'
+        ? buscar(p)
+        : typeof buscar === 'string'
+          ? p.getByTestId(buscar)
+          : p.getByText(buscar);
+    const b = await loc
+      .first()
+      .boundingBox()
+      .catch(() => null);
+    if (!b) throw new Error(`video: no encontré «${clave}» en ${nombre}`);
+    salida[clave] = [b.x * 2, b.y * 2, b.width * 2, b.height * 2].map(Math.round);
+  }
+  writeFileSync(join(VIDEO, `${nombre}.json`), JSON.stringify(salida));
+  console.log(`video: ${nombre}`);
+}
+
 let navegador;
 try {
   for (let i = 0; ; i++) {
@@ -345,7 +380,7 @@ try {
     );
   navegador = await chromium.launch();
 
-  for (const idioma of ['es', 'en']) {
+  for (const idioma of SOLO_VIDEO ? ['es'] : ['es', 'en']) {
     const c = CIUDAD[idioma];
     await sql(`UPDATE zonas SET activa = CASE WHEN id = '${c.id}' THEN 1 ELSE 0 END`);
     await sql('DELETE FROM racha_config');
@@ -378,11 +413,65 @@ try {
         await p.route('**/datos/repartidor/racha/historial', (x) =>
           x.fulfill({ json: historialDe(c) }),
         );
+        if (SOLO_VIDEO)
+          await p.route('**/datos/conductor/que-te-falta', (x) =>
+            x.fulfill({ json: { faltas: [], enEspera: false } }),
+          );
       });
       await d.p.goto('/driver/');
       await espera(3000);
       await cerrarAvisos(d.p, idioma);
-      if (desconectado) {
+      if (SOLO_VIDEO) {
+        const al = async (testId, bloque) => {
+          await d.p.getByTestId(testId).first().waitFor({ timeout: 60_000 });
+          await d.p
+            .getByTestId(testId)
+            .first()
+            .evaluate((x, b) => x.scrollIntoView({ block: b }), bloque);
+        };
+        if (desconectado) {
+          await al('racha-cuenta-regresiva', 'center');
+          await tomaVideo(d.p, 'regresiva', {
+            aviso: 'racha-cuenta-regresiva',
+            tarjeta: 'tarjeta-racha',
+          });
+        } else {
+          await al('tarjeta-racha', 'center');
+          await tomaVideo(d.p, 'tarjeta', {
+            tarjeta: 'tarjeta-racha',
+            dias: 'racha-dias',
+            mult: 'racha-multiplicador',
+            semana: 'racha-semana',
+            hoy: 'racha-hoy',
+            horas: /de 4 h conectado/,
+            barra: (q) => q.getByTestId('tarjeta-racha').getByRole('progressbar'),
+            proximos: /Para tus próximos viajes/,
+          });
+          await d.p.getByTestId('tarjeta-racha').first().click();
+          await al('historial-racha', 'start');
+          await tomaVideo(d.p, 'historial', { saldo: 'racha-saldo', mejor: /Tu mejor racha/ });
+          await tomaVideo(d.p, 'historial-abajo', { bonos: /Bonos:/ }, (q) =>
+            q.getByText(/Bonos:/),
+          );
+          await d.p.goto('/driver/');
+          await espera(2500);
+          await cerrarAvisos(d.p, idioma);
+          await d.p.getByTestId('tus-puntos').first().click();
+          await al('escalera-rangos', 'start');
+          await tomaVideo(d.p, 'rangos', {
+            puntos: /2\.600 puntos de rango/,
+            bronce: 'rango-bronce-ganado',
+            plata: 'rango-plata-siguiente',
+            oro: 'rango-oro-pendiente',
+          });
+          await tomaVideo(
+            d.p,
+            'rangos-abajo',
+            { leyenda: 'rango-leyenda-pendiente', corona: 'rango-corona-pendiente' },
+            (q) => q.getByTestId('rango-leyenda-pendiente'),
+          );
+        }
+      } else if (desconectado) {
         await publica(d.p, 'cuenta-regresiva', idioma, 'racha-cuenta-regresiva', '02');
       } else {
         await publica(d.p, 'tarjeta', idioma, 'tarjeta-racha', '01');
@@ -397,6 +486,7 @@ try {
       }
       await d.cel.close();
     }
+    if (SOLO_VIDEO) continue;
 
     // ── Panel (escritorio): Dinero → Racha Divoox y Configuración ──
     const ctx = await navegador.newContext({
