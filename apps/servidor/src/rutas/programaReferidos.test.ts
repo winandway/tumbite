@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { saldoLibro } from '../internacional/libro';
 import { EL_VIGIA, abrirComida, escenarioVe } from '../pruebas/comidaVe';
-import { PROGRAMAS_POR_DEFECTO, TOPES_REFERIDOS, revisarReferidos } from '../programaReferidos';
+import {
+  PROGRAMAS_POR_DEFECTO,
+  TAREA_REFERIDOS,
+  TOPES_REFERIDOS,
+  revisarReferidos,
+} from '../programaReferidos';
 import { saldoRegalo } from '../tarjetasRegalo';
 
 /**
@@ -267,6 +272,43 @@ describe('C-REFERIDOS-EQUIPOS: equipos con su líder', () => {
 });
 
 describe('C-REFERIDOS-EQUIPOS: referido de conductor', () => {
+  it('C-REFERIDOS-HORARIA: corre una vez por hora y lee el programa de la ciudad UNA vez por pasada (14 dic 2026)', async () => {
+    // En producción corría cada minuto y, por cada invitación pendiente, volvía a leer el programa
+    // (cuatro o cinco consultas): con 27 pendientes se comía 15 s de cada vuelta del reloj.
+    expect(TAREA_REFERIDOS.cada).toBe('hora');
+    const { e, registrar } = await mundo();
+    const invita = await registrar('repartidor', 'Ana Invita');
+    const codigo = (
+      await e.m.llamar('GET', '/datos/repartidor/invitaciones', undefined, invita.token)
+    ).datos.codigo as string;
+    for (const nombre of ['Beto Uno', 'Carla Dos', 'Dani Tres', 'Elsa Cuatro'])
+      await registrar('repartidor', nombre, { invitacion: codigo });
+    expect(
+      Number(
+        (
+          await e.m.DB.prepare(
+            "SELECT COUNT(*) AS n FROM referidos_conductor WHERE estado = 'pendiente'",
+          ).first<{ n: number }>()
+        )?.n,
+      ),
+    ).toBe(4);
+    let lecturas = 0;
+    const contada = new Proxy(e.m.DB, {
+      get(t, prop) {
+        if (prop === 'prepare')
+          return (sql: string) => {
+            if (sql.includes('FROM programas_referido')) lecturas++;
+            return t.prepare(sql);
+          };
+        const v = Reflect.get(t, prop, t) as unknown;
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+      },
+    });
+    await revisarReferidos(contada);
+    // La ciudad y su país: dos lecturas del programa, no dos por cada uno de los cuatro invitados.
+    expect(lecturas).toBeLessThanOrEqual(2);
+  });
+
   it('quien invita gana saldo cuando su invitado completa 10 carreras; las suyas con él no cuentan', async () => {
     const { e, registrar, carrera, programa } = await mundo();
     expect(

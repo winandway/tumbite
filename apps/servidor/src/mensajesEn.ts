@@ -62,6 +62,15 @@ export const MENSAJES_EN = new Map<string, string>([
   ['No llegó ninguna imagen.', 'No image was received.'],
   ['La imagen pesa demasiado. El máximo es 3 MB.', 'The image is too large. The maximum is 3 MB.'],
   ['Sube una imagen en JPG, PNG o WebP.', 'Upload a JPG, PNG or WebP image.'],
+  // C-CARGA-REFRIGERADA
+  [
+    'Para pasarlo a camión refrigerado, primero sube y aprueba la foto del equipo de frío y el permiso sanitario.',
+    'To switch it to a refrigerated truck, first upload and approve the cooling unit photo and the health permit.',
+  ],
+  [
+    'Elige la temperatura y qué tipo de mercancía llevas.',
+    'Choose the temperature and the kind of goods you are shipping.',
+  ],
   // C-DIVOOX-ONE
   [
     'Se me cortó la conexión. Inténtalo otra vez o pide a mano.',

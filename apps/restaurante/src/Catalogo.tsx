@@ -413,7 +413,7 @@ function ListaProductos({
         >
           {palabras.miMenu}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexShrink: 1 }}>
           <Pressable
             onPress={() => editar(null)}
             accessibilityRole="button"

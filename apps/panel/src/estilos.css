@@ -10998,3 +10998,16 @@ body.modo-tableta .cabecera {
 .sin-cortar {
   white-space: nowrap;
 }
+
+/* C-CARGA-REFRIGERADA: las tres propuestas del refrigerado, debajo de su casilla. */
+.fila-propuestas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.fila-propuestas small {
+  flex-basis: 100%;
+  color: #666b73;
+}

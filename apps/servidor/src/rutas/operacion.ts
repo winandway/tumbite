@@ -4621,11 +4621,27 @@ export async function correrReloj(
   // C-PRESUPUESTO-FILAS: las tareas usan la base envuelta que cuenta filas; si la vuelta pasa
   // del tope, las que faltan no corren y la vuelta queda con «presupuesto» fallida.
   const contada = contarFilas(db);
-  const vuelta = await correrTareas(env, contada.db, tareas, Date.now, () =>
+  // C-RELOJ-PESADAS (14 dic 2026): las filas que leyó cada tarea, para nombrar la que se come la
+  // vuelta (el 14 dic una vuelta leyó 311.598 filas y no había forma de saber cuál).
+  const leidasDe = new Map<string, number>();
+  const medidas = tareas.map((t) => ({
+    ...t,
+    correr: async (e: Env, d: D1Database) => {
+      const antes = contada.cuenta.leidas;
+      try {
+        return await t.correr(e, d);
+      } finally {
+        leidasDe.set(t.nombre, contada.cuenta.leidas - antes);
+      }
+    },
+  }));
+  const vuelta = await correrTareas(env, contada.db, medidas, Date.now, () =>
     pasoDelTope(contada.cuenta, PRESUPUESTO_VUELTA_RELOJ),
   );
   const de = (n: string) => vuelta.tareas.find((t) => t.nombre === n);
   const resumen = {
+    // Va PRIMERO: la fila de tareas_programadas se corta a 2.000 caracteres y esto tiene que quedar.
+    pesadas: pesadasDeLaVuelta(vuelta.tareas, leidasDe),
     manager: de('manager')?.datos ?? null,
     sinRepartidor: (de('sin_repartidor')?.datos as number | undefined) ?? 0,
     conciliacion: de('conciliacion')?.datos ?? null,
@@ -4640,6 +4656,27 @@ export async function correrReloj(
     cuando: new Date().toISOString(),
   };
   return { vuelta, resumen };
+}
+
+/**
+ * C-RELOJ-PESADAS: las tareas de la vuelta que tardaron 2 s o más, o leyeron 10.000 filas o más,
+ * con [milisegundos, filas leídas]. Así el latido y las vueltas que escriben dicen cuál pesa.
+ */
+export const PESADA_MS = 2_000;
+export const PESADA_FILAS = 10_000;
+export function pesadasDeLaVuelta(
+  tareas: readonly { nombre: string; ms: number }[],
+  leidasDe: ReadonlyMap<string, number>,
+): Record<string, [number, number]> {
+  return Object.fromEntries(
+    tareas
+      .map((t): [string, [number, number]] => [
+        t.nombre,
+        [Math.round(t.ms), leidasDe.get(t.nombre) ?? 0],
+      ])
+      .filter(([, [ms, filas]]) => ms >= PESADA_MS || filas >= PESADA_FILAS)
+      .sort((a, b) => b[1][0] - a[1][0]),
+  );
 }
 
 async function igualesSeguro(a: string, b: string): Promise<boolean> {

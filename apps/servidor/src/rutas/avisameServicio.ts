@@ -28,6 +28,7 @@ export const SERVICIOS_AVISAME = [
   'carga_van',
   'carga_350',
   'carga_cava',
+  'carga_refrigerado',
   'carga_mudanza',
   // C-MOTOCARGA (13 dic 2026)
   'motocarga',

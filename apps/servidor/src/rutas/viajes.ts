@@ -350,6 +350,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
               v.categoria, v.ayudantes, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
+              -- C-CARGA-REFRIGERADA: la temperatura y la mercancía, para decidir antes de aceptar.
+              (SELECT e.frio_rango FROM envios_persona e WHERE e.operacion_id = o.id) AS frio_rango,
+              (SELECT e.frio_mercancia FROM envios_persona e WHERE e.operacion_id = o.id) AS frio_mercancia,
               v.rutina_id, d.lat AS yo_lat, d.lng AS yo_lng, q.total, v.ref_tasa, v.ref_fecha,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               json_extract(q.desglose_json, '$.idaVuelta') AS ida_vuelta,
@@ -454,6 +457,11 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         categoria: String(f.categoria ?? 'estandar'),
         // C-CARGA: en Carga, la categoría es el vehículo pedido; y cuántos ayudantes lleva.
         ayudantes: Number(f.ayudantes ?? 0),
+        // C-CARGA-REFRIGERADA: la carga en frío dice su temperatura y qué es (null si no es en frío).
+        frio:
+          f.frio_rango != null && f.frio_mercancia != null
+            ? { rango: String(f.frio_rango), mercancia: String(f.frio_mercancia) }
+            : null,
         multiplicadorPb: Number(f.multiplicador_pb ?? 10_000),
         // C-PRECIO-ZONA: el viaje va con el precio fijo de la zona (ya es lo que gana) y si es de ida
         // y vuelta (la vuelta es la parada y termina donde empezó).
@@ -508,7 +516,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               p.nombre AS pasajero,
               e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario,
               e.foto_recogida IS NOT NULL AS paquete_foto, e.foto_entrega IS NOT NULL AS paquete_foto_entrega,
-              e.tamano AS paquete_tamano, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
+              e.tamano AS paquete_tamano, e.frio_rango, e.frio_mercancia, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
               v.ref_tasa, v.ref_fecha,
               -- C-PRECIO-ZONA: con precio de la zona no se saltan paradas (la app esconde el botón).
               json_extract(q.desglose_json, '$.precioZona') IS NOT NULL AS precio_zona,

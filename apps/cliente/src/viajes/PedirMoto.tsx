@@ -71,7 +71,7 @@ import { ElegirCuando, MisProgramados, Segmentos, horaCorta } from './Programar'
 import { IMG_VIAJE } from './recursosViaje';
 import { BotonGrande } from './BotonGrande';
 import { CargaYMudanzas } from './cargaOpcional';
-import { DIBUJO_CARGA, ElegirCarga } from './ElegirCarga';
+import { DIBUJO_CARGA, ElegirCarga, textosElegirCarga } from './ElegirCarga';
 import dibujoMotocarga from '../../assets/inicio-nuevo/carga-motocarga.png';
 import dibujoMotocarro from '../../assets/inicio-nuevo/flota-motocarro.webp';
 import { OpcionMotocarro } from './motocarroOpcional';
@@ -166,6 +166,9 @@ export function PedirMoto({
       // C-CARGA: el vehículo y cuántos ayudantes (texto, para el borrador).
       vehiculoCarga: vehiculoInicial ?? 'pickup',
       ayudantes: '0',
+      // C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío ('' = sin elegir).
+      frioRango: '',
+      frioMercancia: '',
       paqueteValor: '',
       destinatarioNombre: '',
       destinatarioTelefono: '',
@@ -505,6 +508,9 @@ export function PedirMoto({
     } else if (clave === 'paquete') {
       if (!v.paqueteDescripcion.trim()) f.set('paqueteDescripcion', tp.faltaQue);
       if (!v.sinProhibidos) f.set('sinProhibidos', t.faltaProhibidos);
+      // C-CARGA-REFRIGERADA: la carga en frío dice a qué temperatura va y qué es.
+      if (esCarga && vehiculoCarga === 'camion_refrigerado' && (!v.frioRango || !v.frioMercancia))
+        f.set('frio', textosElegirCarga(idioma).faltaFrio);
     } else if (clave === 'recibe') {
       // C-CASILLA-CON-SU-TIPO: el nombre y el celular de quien recibe, con la pieza única.
       const malNombre = errorCasilla('nombre', v.destinatarioNombre, { idioma });
@@ -588,6 +594,12 @@ export function PedirMoto({
                 valorDeclarado: textoAMonto(v.paqueteValor || '0', cotizacion.moneda),
                 destinatario: { nombre: v.destinatarioNombre, telefono: v.destinatarioTelefono },
                 sinProhibidos: v.sinProhibidos,
+                ...(esCarga &&
+                vehiculoCarga === 'camion_refrigerado' &&
+                v.frioRango &&
+                v.frioMercancia
+                  ? { frio: { rango: v.frioRango, mercancia: v.frioMercancia } }
+                  : {}),
               },
             }
           : {}),
@@ -1148,6 +1160,12 @@ export function PedirMoto({
                 cambiar('ayudantes', String(n));
                 setCotizacion(null);
               }}
+              frio={{ rango: v.frioRango, mercancia: v.frioMercancia }}
+              alFrio={(x) => {
+                cambiar('frioRango', x.rango);
+                cambiar('frioMercancia', x.mercancia);
+              }}
+              errorFrio={fallosEnvio.get('frio')}
             />
           ) : null
         ) : esMotocarga ? (

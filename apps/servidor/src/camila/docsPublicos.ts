@@ -1020,7 +1020,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe qué llevas y quién lo recibe.",
    "Revisa el precio y toca pedir."
   ],
-  "cuerpo": "Abre Carro o Moto y baja hasta la fila «Carga y mudanzas». Toca el vehículo que necesitas: pick-up, van, camión 350, camión cava o camión de mudanza. Primero marcas dónde se recoge y adónde va la carga. Luego eliges el vehículo. Cada uno muestra cuánto carga y su precio para tu trayecto. Si necesitas manos para subir y bajar las cosas, suma hasta tres ayudantes; cada uno tiene un precio fijo que ves antes de pedir. Escribe qué llevas, confirma que no es nada prohibido y di quién lo recibe. Al recoger, el conductor toma una foto de la carga; al entregar, quien recibe dicta el código de cuatro números. Si en tu zona todavía no hay Carga, al tocar el vehículo puedes pedir que te avisemos cuando llegue."
+  "cuerpo": "Abre Carro o Moto y baja hasta la fila «Carga y mudanzas». Toca el vehículo que necesitas: pick-up, van, camión 350, camión cava, camión refrigerado o camión de mudanza. Primero marcas dónde se recoge y adónde va la carga. Luego eliges el vehículo. Cada uno muestra cuánto carga y su precio para tu trayecto. Si necesitas manos para subir y bajar las cosas, suma hasta tres ayudantes; cada uno tiene un precio fijo que ves antes de pedir. Escribe qué llevas, confirma que no es nada prohibido y di quién lo recibe. Al recoger, el conductor toma una foto de la carga; al entregar, quien recibe dicta el código de cuatro números. Si en tu zona todavía no hay Carga, al tocar el vehículo puedes pedir que te avisemos cuando llegue."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/refrigerated-cargo",
+  "titulo": "Pedir carga refrigerada",
+  "resumen": "Para alimentos y medicinas que tienen que viajar en frío: eliges «Refrigerado», dices a qué temperatura va y qué llevas, y solo un camión refrigerado aprobado va por tu carga.",
+  "preguntas": [
+   "¿Puedo mandar comida congelada en Divoox?",
+   "¿Cómo pido un camión refrigerado?",
+   "¿A qué temperatura va la carga refrigerada?",
+   "¿Quién lleva mi carga refrigerada?"
+  ],
+  "pasos": [
+   "Abre Carro o Moto y toca «Refrigerado» en «Carga y mudanzas».",
+   "Marca la recogida y el destino.",
+   "Elige la temperatura y qué mercancía llevas.",
+   "Escribe qué llevas y quién lo recibe.",
+   "Revisa el precio y toca pedir."
+  ],
+  "cuerpo": "Abre Carro o Moto y baja hasta la fila «Carga y mudanzas». Toca «Refrigerado». Marca dónde se recoge y adónde va. Luego eliges la temperatura: refrigerado, de 0 a 4 °C; fresco, de 2 a 8 °C; o congelado, de −18 °C o menos. Después dices qué mercancía llevas: carnes y embutidos, pollo y pescado, lácteos, frutas y verduras, congelados, comida preparada, medicinas, flores u otra. El pedido solo llega a conductores con un camión refrigerado aprobado por nuestro equipo, con la foto de su equipo de frío y su permiso sanitario revisados. Un camión seco nunca lo recibe. El conductor ve la temperatura y la mercancía antes de aceptar y durante todo el viaje. El precio lo ves completo antes de pedir, con los ayudantes que sumes. Las guías y permisos de la mercancía, cuando la ley los pide, los lleva quien envía."
  },
  {
   "idioma": "es",
@@ -2452,7 +2472,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe la marca, el modelo, el año, el color y la placa.",
    "Sube los papeles y las fotos, y envíalos a revisión."
   ],
-  "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, tu seguro y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. Donde Carga y mudanzas está abierta, la activas en tus servicios: recibes los pedidos de tu tamaño y, si quieres, también los de vehículos más chicos. Cada pedido dice qué vehículo pidieron y cuántos ayudantes van. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
+  "cuerpo": "En Divoox Driver, al registrar un vehículo de cuatro ruedas eliges su tipo: auto, camioneta de pasajeros, van, pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas, camión cerrado, camión refrigerado o camión de mudanza. También eliges sus plazas para pasajeros, sin contarte a ti. Una camioneta de tres filas de asientos suele tener seis. Con seis plazas o más, además de Carro recibes los viajes de Camioneta. Los papeles son los mismos del carro: el título o carnet de circulación, tu seguro y las fotos del vehículo. La pick-up doble cabina, de cuatro puertas, lleva pasajeros según sus plazas y también carga. La pick-up de cabina sencilla y los camiones son de carga: quedan registrados con sus papeles y no reciben viajes de pasajeros. Donde Carga y mudanzas está abierta, la activas en tus servicios: recibes los pedidos de tu tamaño y, si quieres, también los de vehículos más chicos. Cada pedido dice qué vehículo pidieron y cuántos ayudantes van. Si tu camioneta quedó registrada como auto, escríbele a soporte y nuestro equipo corrige el tipo sin que pierdas tu aprobación."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-refrigerated-truck",
+  "titulo": "Registrar tu camión refrigerado",
+  "resumen": "Si tu camión tiene cava fría con equipo de frío, regístralo como «Camión refrigerado»: además de los papeles del carro, subes la foto del equipo de frío y el permiso sanitario, y recibes los pedidos de carga refrigerada.",
+  "preguntas": [
+   "¿Cómo registro mi camión refrigerado?",
+   "¿Qué papeles pide un camión refrigerado?",
+   "¿Mi camión refrigerado puede llevar carga seca?"
+  ],
+  "pasos": [
+   "En Divoox Driver, toca «Cuenta» y entra a tu vehículo para agregar uno nuevo.",
+   "Elige «Carro» y luego «Camión refrigerado».",
+   "Escribe la marca, el modelo, el año, el color y la placa.",
+   "Sube las fotos y papeles, con la foto del equipo de frío y el permiso sanitario.",
+   "Envíalo a revisión y activa Carga en tus servicios."
+  ],
+  "cuerpo": "En Divoox Driver, al agregar un vehículo de cuatro ruedas, elige «Camión refrigerado» en el tipo de vehículo. Escribe la marca, el modelo, el año, el color y la placa, como salen en el título o carnet de circulación. Además de las fotos y papeles de siempre, subes dos más: la foto del equipo de frío, por fuera, con su marca a la vista, y el permiso sanitario del vehículo para transportar alimentos. Sin los dos, el camión no se aprueba. Con el camión aprobado y Carga activa en tus servicios, recibes los pedidos de carga refrigerada, que solo van a camiones refrigerados. También puedes recibir la carga seca de tu tamaño. Cada pedido dice la temperatura y la mercancía antes de que lo aceptes. Enciende el equipo de frío antes de llegar a la recogida."
  },
  {
   "idioma": "es",
@@ -4568,7 +4607,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tell us what you are moving and who receives it.",
    "Check the price and tap request."
   ],
-  "cuerpo": "Open Car or Moto and scroll to the “Cargo and moving” row. Tap the vehicle you need: pickup, cargo van, stake truck, box truck or moving truck. First, set where the load is picked up and where it goes. Then choose the vehicle. Each one shows how much it carries and its price for your trip. If you need a hand loading and unloading, add up to three helpers; each has a fixed price you see before you request. Tell us what you are moving, confirm it is nothing prohibited and say who receives it. At pickup the driver takes a photo of the load; at drop-off the recipient reads out the four-digit code. If Cargo is not in your area yet, tap the vehicle and ask us to notify you when it arrives."
+  "cuerpo": "Open Car or Moto and scroll to the “Cargo and moving” row. Tap the vehicle you need: pickup, cargo van, stake truck, box truck, refrigerated truck or moving truck. First, set where the load is picked up and where it goes. Then choose the vehicle. Each one shows how much it carries and its price for your trip. If you need a hand loading and unloading, add up to three helpers; each has a fixed price you see before you request. Tell us what you are moving, confirm it is nothing prohibited and say who receives it. At pickup the driver takes a photo of the load; at drop-off the recipient reads out the four-digit code. If Cargo is not in your area yet, tap the vehicle and ask us to notify you when it arrives."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/refrigerated-cargo",
+  "titulo": "Order refrigerated cargo",
+  "resumen": "For food and medicine that must stay cold: choose “Refrigerated,” tell us the temperature and what you are shipping, and only an approved refrigerated truck picks up your load.",
+  "preguntas": [
+   "Can I ship frozen food with Divoox?",
+   "How do I order a refrigerated truck?",
+   "What temperature does refrigerated cargo travel at?",
+   "Who carries my refrigerated cargo?"
+  ],
+  "pasos": [
+   "Open Car or Moto and tap “Refrigerated” in “Cargo and moving.”",
+   "Set pickup and drop-off.",
+   "Choose the temperature and what you are shipping.",
+   "Tell us what you are moving and who receives it.",
+   "Check the price and tap request."
+  ],
+  "cuerpo": "Open Car or Moto and scroll to the “Cargo and moving” row. Tap “Refrigerated.” Set where the load is picked up and where it goes. Then choose the temperature: chilled, 32 to 39 °F; cool, 36 to 46 °F; or frozen, 0 °F or below. Next, tell us what you are shipping: meat and deli, poultry and fish, dairy, fruit and vegetables, frozen food, prepared food, medicine, flowers or something else. The request only goes to drivers with a refrigerated truck approved by our team, with the photo of its cooling unit and its health permit reviewed. A dry truck never gets it. The driver sees the temperature and the goods before accepting and during the whole trip. You see the full price before you request, including any helpers you add. Refrigerated cargo is available where Cargo and moving is open."
  },
  {
   "idioma": "en",
@@ -5990,7 +6049,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Enter the make, model, year, color, and license plate.",
    "Upload the documents and photos, and send them for review."
   ],
-  "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, your insurance, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. Where Cargo and moving is open, you turn it on in your services: you get requests for your size and, if you want, for smaller vehicles too. Each request shows the vehicle asked for and how many helpers go along. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
+  "cuerpo": "In Divoox Driver, when you register a four-wheel vehicle you choose its type: car, SUV, van, single-cab pickup, crew-cab pickup, stake-bed truck (350), box truck, refrigerated truck, or moving truck. You also choose its passenger seats, not counting you. A three-row SUV usually has six. With six seats or more, you get SUV rides on top of Car rides. The documents are the same as for a car: the title or registration card, your insurance, and the vehicle photos. A four-door crew-cab pickup carries riders based on its seats, and cargo too. Single-cab pickups and trucks are for cargo: they stay registered with their documents and don’t get passenger rides. Where Cargo and moving is open, you turn it on in your services: you get requests for your size and, if you want, for smaller vehicles too. Each request shows the vehicle asked for and how many helpers go along. If your SUV was registered as a car, contact support and our team fixes the type without losing your approval."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-refrigerated-truck",
+  "titulo": "Register your refrigerated truck",
+  "resumen": "If your truck has an insulated box with a cooling unit, register it as a “Refrigerated truck”: on top of the car documents, you upload a photo of the cooling unit and the health permit, and you get refrigerated cargo requests.",
+  "preguntas": [
+   "How do I register my refrigerated truck?",
+   "What documents does a refrigerated truck need?",
+   "Can my refrigerated truck carry dry cargo?"
+  ],
+  "pasos": [
+   "In Divoox Driver, tap “Account” and open your vehicle to add a new one.",
+   "Choose “Car” and then “Refrigerated truck.”",
+   "Enter the make, model, year, color and plate.",
+   "Upload the photos and documents, including the cooling unit photo and the health permit.",
+   "Send it for review and turn on Cargo in your services."
+  ],
+  "cuerpo": "In Divoox Driver, when you add a four-wheel vehicle, choose “Refrigerated truck” as the vehicle type. Enter the make, model, year, color and plate, as they appear on the registration. Besides the usual photos and documents, you upload two more: a photo of the cooling unit from the outside, with its brand visible, and the vehicle health permit for food transport. Without both, the truck is not approved. Once the truck is approved and Cargo is on in your services, you get refrigerated cargo requests, which only go to refrigerated trucks. You can also get dry cargo of your size. Each request shows the temperature and the goods before you accept it. Turn on the cooling unit before you reach the pickup."
  },
  {
   "idioma": "en",

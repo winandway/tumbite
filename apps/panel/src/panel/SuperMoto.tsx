@@ -285,6 +285,9 @@ const T = {
       foto_lado: 'Foto de lado',
       foto_placa: 'Foto de la placa',
       foto_interior: 'Foto del interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'Foto del equipo de frío',
+      permiso_sanitario: 'Permiso sanitario del vehículo',
     } as Record<string, string>,
     aprobarCarro: 'Aprobar el carro',
     // C-CARRO-CATEGORIAS (14 nov 2026).
@@ -312,6 +315,9 @@ const T = {
       foto_lado: 'Foto de lado',
       foto_placa: 'Foto de la placa',
       foto_interior: 'Foto del interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'Foto del equipo de frío',
+      permiso_sanitario: 'Permiso sanitario del vehículo',
     } as Record<string, string>,
     aprobarDoc: 'Aprobar documento',
     aprobarMoto: 'Aprobar la moto',
@@ -556,6 +562,9 @@ const T = {
       foto_lado: 'Side photo',
       foto_placa: 'Plate photo',
       foto_interior: 'Interior photo',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'Cooling unit photo',
+      permiso_sanitario: 'Vehicle health permit',
     } as Record<string, string>,
     aprobarCarro: 'Approve car',
     // C-CARRO-CATEGORIAS (Nov 14, 2026).
@@ -583,6 +592,9 @@ const T = {
       foto_lado: 'Side photo',
       foto_placa: 'Plate photo',
       foto_interior: 'Interior photo',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'Cooling unit photo',
+      permiso_sanitario: 'Vehicle health permit',
     } as Record<string, string>,
     aprobarDoc: 'Approve document',
     aprobarMoto: 'Approve motorbike',

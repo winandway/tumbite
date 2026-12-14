@@ -869,6 +869,42 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     vi.restoreAllMocks();
   });
 
+  it('C-RELOJ-PESADAS: la vuelta anota primero las tareas lentas o que leen mucho (14 dic 2026)', async () => {
+    const { correrReloj, pesadasDeLaVuelta } = await import('./rutas/operacion');
+    expect(
+      pesadasDeLaVuelta(
+        [
+          { nombre: 'rapida', ms: 40 },
+          { nombre: 'lenta', ms: 15_000 },
+          { nombre: 'golosa', ms: 300 },
+        ],
+        new Map([
+          ['rapida', 12],
+          ['golosa', 311_598],
+        ]),
+      ),
+    ).toEqual({ lenta: [15_000, 0], golosa: [300, 311_598] });
+    const m = mundo();
+    await m.cuenta('cliente');
+    let reloj = Date.parse('2026-12-14T06:09:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const lenta: TareaReloj = {
+      nombre: 'lenta',
+      critica: false,
+      correr: async () => {
+        reloj += 15_000;
+      },
+    };
+    const { resumen } = await correrReloj({} as never, m.DB, [
+      lenta,
+      contadora('rapida', new Map()),
+    ]);
+    expect(resumen.pesadas).toEqual({ lenta: [15_000, 0] });
+    // Primero en el JSON: la fila se corta a 2.000 caracteres y esto no se puede perder.
+    expect(Object.keys(resumen)[0]).toBe('pesadas');
+    vi.restoreAllMocks();
+  });
+
   it('C-RELOJ-FONDO candado: la lista de tareas de CADA MINUTO es cerrada (una nueva se decide a conciencia)', async () => {
     const { TAREAS_RELOJ } = await import('./rutas/operacion');
     // Una tarea nueva de cada minuto corre ANTES de las periódicas: si tarda (IA, internet, muchas
@@ -912,7 +948,6 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'viajes_fijos',
       'regalos_divoox',
       'saldo_clientes',
-      'referidos',
       'flex_ofertas',
       'flex_ofertas_por_vencer',
       'flex_integraciones',

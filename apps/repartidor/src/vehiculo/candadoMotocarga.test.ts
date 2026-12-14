@@ -196,6 +196,7 @@ describe('C-MOTOCARGA · oferta, viaje e historial', () => {
       nombre: 'Motocarga',
       capacidad: 'Moto de tres ruedas con cajón de carga',
       ayudantes: null,
+      frio: null,
     });
     expect(detalleCarga({ servicio: 'motocarga' }, 'en')?.nombre).toBe('Cargo trike');
     expect(DIBUJO_VEHICULO_CARGA.has('motocarga')).toBe(true);

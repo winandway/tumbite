@@ -28,6 +28,7 @@ import {
   asegurarResumenCatalogo,
 } from './resumenCatalogo';
 import { rehacerConductorDocumentos } from './esquemaPapeles';
+import { rehacerVehiculoDocumentos } from './esquemaVehiculoDocumentos';
 import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
 import { rehacerBanners } from './esquemaBanners';
@@ -67,6 +68,7 @@ import {
   sembrarMotocarro,
   sembrarTresRuedas,
 } from './semillaMotocarga';
+import { sembrarRefrigerado } from './semillaRefrigerado';
 import { TABULADOR_GUAYANA_8DIC } from './tabuladorSectoresGuayana';
 import { SECTORES_GUAYANA } from './tabuladorGuayana';
 import { QUIEN_PAGA_DDL, rehacerQuienPaga } from './esquemaQuienPaga';
@@ -300,6 +302,12 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['tarifas_viaje', 'carga_350_pb', 'INTEGER'],
   ['tarifas_viaje', 'carga_cerrado_pb', 'INTEGER'],
   ['tarifas_viaje', 'carga_mudanza_pb', 'INTEGER'],
+  // C-CARGA-REFRIGERADA (13 dic 2026): factor del camión refrigerado (sin él, la ciudad no lo ofrece)
+  // y lo que el cliente dijo de su carga en frío (temperatura y mercancía).
+  ['tarifas_viaje', 'carga_refrigerado_pb', 'INTEGER'],
+  ['tarifas_viaje', 'carga_refrigerado_minimo', 'INTEGER'],
+  ['envios_persona', 'frio_rango', 'TEXT'],
+  ['envios_persona', 'frio_mercancia', 'TEXT'],
   ['tarifas_viaje', 'cargo_ayudante', 'INTEGER'],
   ['cotizaciones_viaje', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
@@ -1085,6 +1093,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerFlex),
         String(rehacerAprobacionesDinero),
         String(rehacerConductorDocumentos),
+        String(rehacerVehiculoDocumentos),
         String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
         String(rehacerBanners),
@@ -1129,6 +1138,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarMotocarro),
         String(sembrarTresRuedas),
         String(retirarMotorraton),
+        String(sembrarRefrigerado),
         TABULADOR_GUAYANA_8DIC,
         OTROS_NOMBRES_VIGIA,
         SQL_ARRANQUE,
@@ -1263,6 +1273,8 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   await rehacerAprobacionesDinero(db);
   // C-CARRO-PAPELES-PAIS: la licencia de conducir del Autodriver en los papeles del conductor.
   await rehacerConductorDocumentos(db);
+  // C-CARGA-REFRIGERADA: el equipo de frío y el permiso sanitario en los papeles del vehículo.
+  await rehacerVehiculoDocumentos(db);
   // C-UBICACIONES-SIN-AUTOINCREMENTO: el búfer del GPS ya no escribe el contador interno en cada punto.
   await rehacerUbicacionesRecientes(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).
@@ -1349,6 +1361,11 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   );
   await retirarMotorraton(db).catch((e: unknown) =>
     console.error('esquema: el retiro del motorratón falló', e),
+  );
+  // C-CARGA-REFRIGERADA: una sola vez, Valencia enciende el camión refrigerado con el precio que aprobó
+  // Richard (+30 % sobre la cava, mínimo 25 USD). Después de las columnas: usa carga_refrigerado_minimo.
+  await sembrarRefrigerado(db).catch((e: unknown) =>
+    console.error('esquema: la semilla del refrigerado de Valencia falló', e),
   );
   // C-LUGARES-PROPIOS: una sola vez, los puntos corregidos y los lugares propios de El Vigía.
   await sembrarLugaresVigia(db).catch((e: unknown) =>

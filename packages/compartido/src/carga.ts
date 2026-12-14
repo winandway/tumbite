@@ -20,6 +20,8 @@ export const VEHICULOS_CARGA = [
   'van',
   'camion_350',
   'camion_cerrado',
+  // C-CARGA-REFRIGERADA (13 dic 2026): el camión con equipo de frío, del tamaño de la cava.
+  'camion_refrigerado',
   'camion_mudanza',
 ] as const;
 export type VehiculoCarga = (typeof VEHICULOS_CARGA)[number];
@@ -33,6 +35,9 @@ export const RANGO_CARGA: Record<VehiculoCarga, number> = {
   van: 2,
   camion_350: 3,
   camion_cerrado: 4,
+  // C-CARGA-REFRIGERADA: del tamaño de la cava. Un pedido refrigerado SOLO lo recibe un refrigerado
+  // (`vehiculoRecibeCarga`); el refrigerado sí puede llevar la carga seca de su tamaño o más chica.
+  camion_refrigerado: 4,
   camion_mudanza: 5,
 };
 
@@ -48,6 +53,8 @@ export function rangoCargaDeCarroceria(carroceria: string | null | undefined): n
       return RANGO_CARGA.camion_350;
     case 'camion_cerrado':
       return RANGO_CARGA.camion_cerrado;
+    case 'camion_refrigerado':
+      return RANGO_CARGA.camion_refrigerado;
     case 'camion_mudanza':
       return RANGO_CARGA.camion_mudanza;
     default:
@@ -68,6 +75,8 @@ export function vehiculoRecibeCarga(
   pedido: VehiculoCarga,
 ): boolean {
   const tiene = rangoCargaDeCarroceria(vehiculo.carroceria);
+  // C-CARGA-REFRIGERADA: la carga refrigerada solo va en un camión refrigerado, nunca en otro.
+  if (pedido === 'camion_refrigerado') return vehiculo.carroceria === 'camion_refrigerado';
   // eslint-disable-next-line security/detect-object-injection -- `pedido` es uno de los cinco vehículos (tipo cerrado)
   const pide = RANGO_CARGA[pedido];
   if (!tiene) return false;
@@ -82,6 +91,10 @@ type FactoresCarga = {
   cargaVanPb?: number;
   carga350Pb?: number;
   cargaCerradoPb?: number;
+  /** C-CARGA-REFRIGERADA: el camión refrigerado (sin factor, la ciudad no lo ofrece). */
+  cargaRefrigeradoPb?: number;
+  /** C-CARGA-REFRIGERADA: el mínimo por viaje del refrigerado, en centavos (sin valor, el del factor). */
+  cargaRefrigeradoMinimo?: number;
   cargaMudanzaPb?: number;
 };
 
@@ -94,7 +107,9 @@ function factorDe(t: FactoresCarga, v: VehiculoCarga): number | null {
         ? t.carga350Pb
         : v === 'camion_cerrado'
           ? t.cargaCerradoPb
-          : t.cargaMudanzaPb;
+          : v === 'camion_refrigerado'
+            ? t.cargaRefrigeradoPb
+            : t.cargaMudanzaPb;
   return f ? f : null;
 }
 
@@ -114,7 +129,11 @@ export function tarifaDeCarga<
     base: f(t.base),
     porKm: f(t.porKm),
     porMinuto: f(t.porMinuto),
-    minimo: f(t.minimo),
+    // C-CARGA-REFRIGERADA: el viaje refrigerado nunca baja de su mínimo propio (25 USD en Valencia).
+    minimo:
+      vehiculo === 'camion_refrigerado'
+        ? Math.max(f(t.minimo), t.cargaRefrigeradoMinimo ?? 0)
+        : f(t.minimo),
   };
 }
 
@@ -150,6 +169,18 @@ const TEXTOS: Record<
   camion_cerrado: {
     es: { nombre: 'Camión cava', detalle: 'Carga protegida', capacidad: 'Hasta 3.000 kg' },
     en: { nombre: 'Box truck', detalle: 'Covered cargo', capacidad: 'Up to 6,600 lb' },
+  },
+  camion_refrigerado: {
+    es: {
+      nombre: 'Camión refrigerado',
+      detalle: 'Alimentos y medicinas en frío',
+      capacidad: 'Hasta 3.000 kg',
+    },
+    en: {
+      nombre: 'Refrigerated truck',
+      detalle: 'Cold food and medicine',
+      capacidad: 'Up to 6,600 lb',
+    },
   },
   camion_mudanza: {
     es: { nombre: 'Mudanza', detalle: 'Casa u oficina completa', capacidad: 'Hasta 7.000 kg' },
@@ -197,3 +228,107 @@ export const TARIFA_CARGA_VENEZUELA = {
  */
 export const esServicioDeEnvio = (servicio: string | null | undefined): boolean =>
   servicio === 'envios' || servicio === 'carga' || servicio === 'motocarga';
+
+/**
+ * C-CARGA-REFRIGERADA (13 dic 2026, orden de Richard por Gerencia) — todos los países, Venezuela
+ * primero. Lo que el cliente dice de su carga en frío: a qué temperatura va y qué es. El conductor lo
+ * ve en la oferta y durante el flete, y el equipo en el pedido. Ficha:
+ * docs/investigaciones-rea/2026-12-13-carga-refrigerada.md.
+ */
+export const RANGOS_FRIO = ['refrigerado', 'fresco', 'congelado'] as const;
+export type RangoFrio = (typeof RANGOS_FRIO)[number];
+export const MERCANCIAS_FRIO = [
+  'carnes',
+  'pollo_pescado',
+  'lacteos',
+  'frutas_verduras',
+  'congelados',
+  'comida_preparada',
+  'medicinas',
+  'flores',
+  'otros',
+] as const;
+export type MercanciaFrio = (typeof MERCANCIAS_FRIO)[number];
+
+export const esRangoFrio = (x: unknown): x is RangoFrio =>
+  typeof x === 'string' && (RANGOS_FRIO as readonly string[]).includes(x);
+export const esMercanciaFrio = (x: unknown): x is MercanciaFrio =>
+  typeof x === 'string' && (MERCANCIAS_FRIO as readonly string[]).includes(x);
+
+const TEXTOS_RANGO: Record<RangoFrio, Record<Idioma, { nombre: string; temperatura: string }>> = {
+  refrigerado: {
+    es: { nombre: 'Refrigerado', temperatura: 'De 0 a 4 °C' },
+    en: { nombre: 'Chilled', temperatura: '32 to 39 °F' },
+  },
+  fresco: {
+    es: { nombre: 'Fresco', temperatura: 'De 2 a 8 °C' },
+    en: { nombre: 'Cool', temperatura: '36 to 46 °F' },
+  },
+  congelado: {
+    es: { nombre: 'Congelado', temperatura: '−18 °C o menos' },
+    en: { nombre: 'Frozen', temperatura: '0 °F or below' },
+  },
+};
+
+const TEXTOS_MERCANCIA: Record<MercanciaFrio, Record<Idioma, string>> = {
+  carnes: { es: 'Carnes y embutidos', en: 'Meat and deli' },
+  pollo_pescado: { es: 'Pollo y pescado', en: 'Poultry and fish' },
+  lacteos: { es: 'Lácteos y huevos', en: 'Dairy and eggs' },
+  frutas_verduras: { es: 'Frutas y verduras', en: 'Fruit and vegetables' },
+  congelados: { es: 'Congelados y helados', en: 'Frozen food and ice cream' },
+  comida_preparada: { es: 'Comida preparada', en: 'Prepared food' },
+  medicinas: { es: 'Medicinas y vacunas', en: 'Medicine and vaccines' },
+  flores: { es: 'Flores y plantas', en: 'Flowers and plants' },
+  otros: { es: 'Otros', en: 'Other' },
+};
+
+/**
+ * C-CARGA-REFRIGERADA: el precio del refrigerado lo elige Richard (ficha, sección 1). Tres propuestas
+ * sobre el camión cava seco de la ciudad: × 1,15 (piso del mercado), × 1,30 (recomendada) y × 1,45
+ * (prima por escasez de unidades). El panel las ofrece con un toque; hasta elegir una, la ciudad no
+ * ofrece el refrigerado (sin factor).
+ */
+export const PROPUESTAS_REFRIGERADO_SOBRE_CAVA = [11_500, 13_000, 14_500] as const;
+
+/**
+ * El precio que Richard aprobó como punto de partida (13 dic 2026, por Gerencia): +30 % sobre el camión
+ * cava de la ciudad y un mínimo de 25 USD por viaje. Se revisa a las dos semanas con las respuestas de
+ * los conductores fundadores.
+ */
+export const PRECIO_REFRIGERADO_APROBADO = {
+  sobreCavaPb: 13_000,
+  minimo: 2_500,
+  moneda: 'USD',
+} as const;
+
+/** Las ciudades donde el refrigerado sale encendido con ese precio (las demás, apagadas hasta nueva orden). */
+export const ZONAS_REFRIGERADO_APROBADO = ['VE-CAR-VALENCIA'] as const;
+
+/** El factor del refrigerado (sobre la pick-up, como los demás) para una propuesta sobre la cava. */
+export function factorRefrigeradoDesdeCava(cavaPb: number, sobreCavaPb: number): number {
+  return Math.round((cavaPb * sobreCavaPb) / 10_000);
+}
+
+/** Nombre y temperatura de un rango de frío, en el idioma de la app. */
+export function textoRangoFrio(rango: string, idioma: Idioma) {
+  // eslint-disable-next-line security/detect-object-injection -- rango comprobado e idioma de tipo cerrado
+  return esRangoFrio(rango) ? TEXTOS_RANGO[rango][idioma] : null;
+}
+
+/** El nombre de un tipo de mercancía en frío, en el idioma de la app. */
+export function textoMercanciaFrio(mercancia: string, idioma: Idioma): string | null {
+  // eslint-disable-next-line security/detect-object-injection -- mercancía comprobada e idioma de tipo cerrado
+  return esMercanciaFrio(mercancia) ? TEXTOS_MERCANCIA[mercancia][idioma] : null;
+}
+
+/** La línea que ve el conductor: «Congelado (−18 °C o menos) · Carnes y pollo». */
+export function lineaFrio(
+  frio: { rango: string; mercancia: string } | null | undefined,
+  idioma: Idioma,
+): string | null {
+  if (!frio) return null;
+  const r = textoRangoFrio(frio.rango, idioma);
+  const m = textoMercanciaFrio(frio.mercancia, idioma);
+  if (!r || !m) return null;
+  return `${r.nombre} (${r.temperatura}) · ${m}`;
+}

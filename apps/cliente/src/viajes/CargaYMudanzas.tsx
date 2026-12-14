@@ -14,6 +14,7 @@ import c350 from '../../assets/inicio-nuevo/carga-350.png';
 import cava from '../../assets/inicio-nuevo/carga-cava.png';
 import mudanza from '../../assets/inicio-nuevo/carga-mudanza.png';
 import motocarga from '../../assets/inicio-nuevo/carga-motocarga.png';
+import refrigerado from '../../assets/inicio-nuevo/carga-refrigerado.png';
 import { SERVICIO_MOTOCARGA, muestraMotocarga, serviciosAbiertos } from '@tumbite/compartido';
 import { HojaAunNoHay } from '../inicio/PiezasInicio';
 import { useServicios } from '../inicio/useServicios';
@@ -29,6 +30,7 @@ const DIBUJOS = new Map<TarjetaFilaCarga, number>([
   ['carga_van', van],
   ['carga_350', c350],
   ['carga_cava', cava],
+  ['carga_refrigerado', refrigerado],
   ['carga_mudanza', mudanza],
   ['carga_motocarga', motocarga],
 ]);

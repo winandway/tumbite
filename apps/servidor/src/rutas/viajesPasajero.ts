@@ -184,6 +184,8 @@ type FilaTarifa = {
   carga_350_pb?: number | null;
   carga_cerrado_pb?: number | null;
   carga_mudanza_pb?: number | null;
+  carga_refrigerado_pb?: number | null;
+  carga_refrigerado_minimo?: number | null;
   cargo_ayudante?: number | null;
   km_maximo?: number | null;
   umbral_precio_zona_pb?: number | null;
@@ -223,6 +225,9 @@ export function filaATarifa(f: FilaTarifa): TarifaViaje {
     ...(f.carga_350_pb ? { carga350Pb: f.carga_350_pb } : {}),
     ...(f.carga_cerrado_pb ? { cargaCerradoPb: f.carga_cerrado_pb } : {}),
     ...(f.carga_mudanza_pb ? { cargaMudanzaPb: f.carga_mudanza_pb } : {}),
+    // C-CARGA-REFRIGERADA: el camión refrigerado (sin factor, la ciudad no lo ofrece).
+    ...(f.carga_refrigerado_pb ? { cargaRefrigeradoPb: f.carga_refrigerado_pb } : {}),
+    ...(f.carga_refrigerado_minimo ? { cargaRefrigeradoMinimo: f.carga_refrigerado_minimo } : {}),
     ...(f.cargo_ayudante != null ? { cargoAyudante: f.cargo_ayudante } : {}),
     velocidadKmh: f.velocidad_kmh,
     ...(f.km_maximo != null ? { kmMaximo: f.km_maximo } : {}),
@@ -369,8 +374,9 @@ export async function guardarTarifaViaje(
            cargo_no_se_presento, tope_dinamico_pb, redondeo, cargo_fijo, factor_calle_pb, velocidad_kmh,
            de_prueba, motivo, creada_por, xl_pb, valor_maximo, comfort_pb, premium_pb, espera_parada_gratis_s,
            km_maximo, umbral_precio_zona_pb, recargo_noche_pb, noche_desde_h, noche_hasta_h,
-           carga_van_pb, carga_350_pb, carga_cerrado_pb, carga_mudanza_pb, cargo_ayudante)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           carga_van_pb, carga_350_pb, carga_cerrado_pb, carga_mudanza_pb, cargo_ayudante,
+           carga_refrigerado_pb, carga_refrigerado_minimo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -409,6 +415,8 @@ export async function guardarTarifaViaje(
         t.cargaCerradoPb ?? null,
         t.cargaMudanzaPb ?? null,
         t.cargoAyudante ?? null,
+        t.cargaRefrigeradoPb ?? null,
+        t.cargaRefrigeradoMinimo ?? null,
       ),
     db
       .prepare(
@@ -1190,7 +1198,7 @@ viajesPasajero.post('/viajes', async (c) => {
   await exigirSinSuspension(db, u.id);
   const cot = await db
     .prepare(
-      `SELECT id, servicio_id, zona_id, usada_en, operacion_id, total, moneda, tarifa_json, desglose_json, origen_lat, origen_lng, vence_en > datetime('now') AS vigente
+      `SELECT id, servicio_id, zona_id, usada_en, operacion_id, total, moneda, tarifa_json, desglose_json, origen_lat, origen_lng, categoria, vence_en > datetime('now') AS vigente
          FROM cotizaciones_viaje WHERE id = ? AND cliente_id = ?`,
     )
     .bind(d.cotizacionId, u.id)
@@ -1206,6 +1214,7 @@ viajesPasajero.post('/viajes', async (c) => {
       desglose_json: string | null;
       origen_lat: number;
       origen_lng: number;
+      categoria: string | null;
       vigente: number;
     }>();
   if (!cot) throw new ErrorDatos('Esa cotización no existe.', 'cotizacionId', 404);
@@ -1276,6 +1285,11 @@ viajesPasajero.post('/viajes', async (c) => {
       );
     if (!telefonoCanonico(d.paquete.destinatario.telefono))
       throw new ErrorDatos('El celular de quien recibe no parece válido.', 'telefono', 422);
+    // C-CARGA-REFRIGERADA: la carga en frío dice a qué temperatura va y qué es; en lo demás no se guarda.
+    if (cot.servicio_id === 'carga' && cot.categoria === 'camion_refrigerado') {
+      if (!d.paquete.frio)
+        throw new ErrorDatos('Elige la temperatura y qué tipo de mercancía llevas.', 'frio', 422);
+    } else if (d.paquete.frio) d.paquete = { ...d.paquete, frio: undefined };
   }
   // C-VIAJE-TERCERO: los datos de la persona y la forma de pago (efectivo solo con quien pide en el
   // punto de recogida). Se revisa antes de apartar nada.
@@ -1527,7 +1541,7 @@ viajesPasajero.post('/viajes', async (c) => {
 async function paqueteDe(db: D1Database, operacionId: string) {
   const p = await db
     .prepare(
-      'SELECT descripcion, valor_declarado, destinatario_nombre, pin_entrega, recogido_en, entregado_en, tamano, foto_entrega FROM envios_persona WHERE operacion_id = ?',
+      'SELECT descripcion, valor_declarado, destinatario_nombre, pin_entrega, recogido_en, entregado_en, tamano, foto_entrega, frio_rango, frio_mercancia FROM envios_persona WHERE operacion_id = ?',
     )
     .bind(operacionId)
     .first<{
@@ -1539,6 +1553,8 @@ async function paqueteDe(db: D1Database, operacionId: string) {
       entregado_en: string | null;
       tamano: string | null;
       foto_entrega: string | null;
+      frio_rango: string | null;
+      frio_mercancia: string | null;
     }>();
   return p
     ? {
@@ -1550,6 +1566,10 @@ async function paqueteDe(db: D1Database, operacionId: string) {
         entregado: Boolean(p.entregado_en),
         tamano: p.tamano ?? 'pequeno',
         fotoEntrega: Boolean(p.foto_entrega),
+        // C-CARGA-REFRIGERADA: la temperatura y la mercancía de la carga en frío.
+        ...(p.frio_rango && p.frio_mercancia
+          ? { frio: { rango: p.frio_rango, mercancia: p.frio_mercancia } }
+          : {}),
       }
     : null;
 }

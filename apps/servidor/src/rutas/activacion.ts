@@ -107,6 +107,8 @@ const NOMBRE_PEDIDO: Record<ClaveDoc, { es: string; en: string }> = {
   foto_frente: { es: 'la foto del frente de tu vehículo', en: 'the front photo of your vehicle' },
   foto_placa: { es: 'la foto de la placa', en: 'the license plate photo' },
   foto_interior: { es: 'la foto del interior', en: 'the interior photo' },
+  foto_equipo_frio: { es: 'la foto del equipo de frío', en: 'the cooling unit photo' },
+  permiso_sanitario: { es: 'el permiso sanitario del vehículo', en: 'the vehicle health permit' },
   registro: { es: 'el título o registro del vehículo', en: 'your vehicle registration' },
 };
 const PASOS_DE_PEDIDO: Partial<Record<ClaveDoc, string[]>> = {
@@ -134,6 +136,8 @@ activacion.post('/admin/conductores/:id/kyc/pedido', async (c) => {
         'foto_frente',
         'foto_placa',
         'foto_interior',
+        'foto_equipo_frio',
+        'permiso_sanitario',
         'registro',
       ]),
       motivo: z.string().trim().min(3).max(200),

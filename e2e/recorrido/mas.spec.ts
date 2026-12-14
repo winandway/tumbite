@@ -220,7 +220,11 @@ test('cada servicio de viajes dice lo suyo en el formulario (es)', async ({ brow
   await expect(p.getByText(casco)).toBeVisible({ timeout: 30_000 });
   await p.goto('/app/ride?servicio=carro');
   // C-CARRO-CATEGORIAS: las categorías se eligen al ver el precio; el formulario dice lo de Carro.
-  await expect(p.getByText(/Para 6, elige Camioneta/)).toBeVisible({ timeout: 30_000 });
+  // C-AVISO-CARRO-SIN-CAMIONETA: sin precio todavía no se sabe si la ciudad ofrece Camioneta; el
+  // aviso dice solo la capacidad del Carro.
+  await expect(p.getByText(/Hasta 4 pasajeros con equipaje de mano/)).toBeVisible({
+    timeout: 30_000,
+  });
   // C-INICIO-NUEVO: las paradas se agregan después de elegir el destino (borrador aprobado).
   await expect(p.getByText('Tipo de carro')).toBeVisible();
   await expect(p.getByText(casco)).toHaveCount(0);
