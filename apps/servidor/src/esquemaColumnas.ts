@@ -647,6 +647,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "decidida_en",
     "decidida_por"
   ],
+  "fotos_camisa": [
+    "clave",
+    "usuario_id",
+    "resultado",
+    "confianza",
+    "leida_en",
+    "pedida_en"
+  ],
   "kyc_piezas": [
     "usuario_id",
     "pieza",

@@ -195,10 +195,15 @@ describe('C-PAPELES-SOLO-CAMARA: toda foto de verificación se toma en vivo con 
   });
   it('«Tomar foto», «Repetir» y «Cambiar esta foto» abren la cámara', () => {
     expect(asistente).toContain('testID="papeles-tomar"');
-    expect(asistente.match(/alTocar=\{abrirCamara\}/g)?.length).toBeGreaterThanOrEqual(2);
+    // C-FOTO-CON-CAMISA: en la cara pasan antes por «Así te verán tus pasajeros».
+    expect(asistente.match(/alTocar=\{abrirCamaraConEjemplo\}/g)?.length).toBeGreaterThanOrEqual(2);
     expect(asistente).toContain('onPress={abrirCamara}');
+    expect(asistente).toMatch(
+      /abrirCamaraConEjemplo = \(\) => \(paso === 'cara' \? setEjemplo\(true\) : abrirCamara\(\)\)/,
+    );
+    expect(asistente).toMatch(/setEjemplo\(false\);\s*abrirCamara\(\);/);
     const repetirVista = asistente.slice(asistente.indexOf("momento === 'vista_previa'"));
-    expect(repetirVista.slice(0, 900)).toMatch(/setNueva\(null\);\s*abrirCamara\(\);/);
+    expect(repetirVista.slice(0, 900)).toMatch(/setNueva\(null\);\s*abrirCamaraConEjemplo\(\);/);
   });
   it('sin permiso se explica cómo darlo y, en el teléfono, se abren los ajustes', () => {
     const camara = readFileSync(join(carpeta, 'CamaraConMarco.tsx'), 'utf8');

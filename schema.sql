@@ -893,6 +893,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS cambios_foto_una_pendiente ON cambios_foto(usu
 CREATE INDEX IF NOT EXISTS cambios_foto_persona ON cambios_foto(usuario_id, pedida_en);
 CREATE INDEX IF NOT EXISTS cambios_foto_estado ON cambios_foto(estado, pedida_en);
 
+-- C-FOTO-CON-CAMISA (13 dic 2026, Richard): cada foto de perfil (la que ve el pasajero) leída para ver
+-- si la persona salió sin camisa. Una fila por foto (su clave en el almacén): la aprobada de antes y la
+-- nueva que pide un cambio. `pedida_en`: se le pidió cambiarla con un mensaje amable, sin quitarle el
+-- trabajo; deja de estar pendiente sola cuando su foto de perfil cambia.
+CREATE TABLE IF NOT EXISTS fotos_camisa (
+  clave TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  resultado TEXT NOT NULL CHECK (resultado IN ('si', 'duda', 'no', 'sin_ia')),
+  confianza INTEGER,
+  leida_en TEXT NOT NULL DEFAULT (datetime('now')),
+  pedida_en TEXT
+);
+CREATE INDEX IF NOT EXISTS fotos_camisa_persona ON fotos_camisa(usuario_id);
+CREATE INDEX IF NOT EXISTS fotos_camisa_resultado ON fotos_camisa(resultado, pedida_en);
+
 -- C-MERCHANT-POR-FOTO (29 nov 2026, Richard): la decisión del equipo sobre CADA foto de la verificación
 -- de un negocio (documento del dueño, cara y local). «aprobado» o «repetir» (pedida de nuevo, con su
 -- motivo). Cuando todas las fotos están aprobadas y el negocio tiene zona, la verificación queda
