@@ -44,6 +44,7 @@ import { loQuePinta } from '../loQuePinta';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
   type Entorno,
+  dibujoServicio,
   errorPlaca,
   faltaParaAprobarSinEnviar,
   faltaPapelesDeCarroceria,
@@ -485,6 +486,8 @@ servicios.get('/servicios', async (c) => {
       orden: s.orden,
       estado,
       accion,
+      // C-DIBUJO-DEL-SERVIDOR: el dibujo del servicio, para que una app vieja lo pinte igual.
+      dibujo: dibujoServicio('cliente', s.id),
     };
   });
   // Con sesión la lista es de esa persona (el piloto cambia lo que ve): nunca en la caché compartida.

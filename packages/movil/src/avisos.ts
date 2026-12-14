@@ -18,6 +18,7 @@ import {
 } from '@tumbite/compartido/src/avisosWeb';
 import { cuandoEsteActiva } from './primerPlano';
 import { almacenTelefono } from './almacen';
+import { VERSION_INSTALADA } from './versionInstalada';
 import {
   SIN_REGISTRO,
   accionActivar,
@@ -197,6 +198,9 @@ export function useAvisosCelular(
           plataforma: Platform.OS,
           ...(idioma ? { idioma } : {}),
           ...(capacidades.length ? { capacidades } : {}),
+          // C-AVISO-ACTUALIZAR: la versión instalada de verdad (0.1.<compilación>), para que el
+          // aviso de versión nueva llegue solo a los teléfonos que van atrás.
+          version: VERSION_INSTALADA,
         });
         registro.current = { exitoEn: Date.now(), firma, fallo: false, usuarioId: usuario.id };
       } catch (e) {

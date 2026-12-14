@@ -17,7 +17,15 @@ import {
   type Idioma,
   type ServicioCatalogo,
 } from '@tumbite/compartido';
-import { C, COLOR, Icono, type NombreIcono, SelectorIdioma, Text } from '@tumbite/movil';
+import {
+  C,
+  COLOR,
+  DibujoServicio,
+  Icono,
+  type NombreIcono,
+  SelectorIdioma,
+  Text,
+} from '@tumbite/movil';
 import { HojaAbajo } from './HojaAbajo';
 import { IMG_NUEVO } from './recursosNuevo';
 import { textosInicioNuevo } from './textosNuevo';
@@ -225,11 +233,14 @@ export function CuadriculaServicios({
                   ))}
                 </View>
               ) : (
-                <Image
-                  source={IMG_NUEVO.servicios[s.id] ?? IMG_NUEVO.servicios.comida}
-                  style={{ height: 40, width: 58 }}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
+                // C-DIBUJO-DEL-SERVIDOR: primero el dibujo que manda el servidor, después el de la
+                // app y, si no hay ninguno, un vehículo genérico (antes caía a la comida).
+                <DibujoServicio
+                  dibujo={s.dibujo}
+                  local={IMG_NUEVO.servicios[s.id] ?? null}
+                  ancho={58}
+                  alto={40}
+                  testID={`dibujo-servicio-${s.id}`}
                 />
               )}
               {/* C-OCHO-ICONOS-SIEMPRE: los ocho nombres en UN renglón, como el borrador, también con

@@ -1,11 +1,11 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   type Idioma,
   type ServicioCatalogo,
   hayMasServicios,
   serviciosTerminados,
 } from '@tumbite/compartido';
-import { COLOR, LETRA, MARGEN, RADIO, Text } from '@tumbite/movil';
+import { COLOR, DibujoServicio, LETRA, MARGEN, RADIO, Text } from '@tumbite/movil';
 import { DIBUJO_SERVICIO, ICONO_SERVICIO, IMG } from './recursos';
 import { textosInicio } from './textos';
 
@@ -89,9 +89,17 @@ function Mosaico({
   grande?: boolean;
   alTocar: (s: ServicioCatalogo) => void;
 }) {
-  const dibujo =
-    DIBUJO_SERVICIO.get(s.id) ?? ICONO_SERVICIO.get(s.id as Servicio) ?? IMG.servicios.mas;
+  // C-DIBUJO-DEL-SERVIDOR: el dibujo de la app; si no lo trae (un servicio nuevo), el que manda el
+  // servidor; y si tampoco, un vehículo genérico (antes caía al dibujo de «Más»).
+  const local = DIBUJO_SERVICIO.get(s.id) ?? ICONO_SERVICIO.get(s.id as Servicio) ?? null;
   const vehiculo = s.id === 'carro' || s.id === 'moto' || s.id === 'motocarro';
+  const estilo = grande
+    ? vehiculo
+      ? m.dibujoVehiculoGrande
+      : m.dibujoGrande
+    : vehiculo
+      ? m.dibujoVehiculoChico
+      : m.dibujoChico;
   return (
     <Pressable
       onPress={() => alTocar(s)}
@@ -114,20 +122,15 @@ function Mosaico({
       >
         {nombre}
       </Text>
-      <Image
-        source={dibujo}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-        style={
-          grande
-            ? vehiculo
-              ? m.dibujoVehiculoGrande
-              : m.dibujoGrande
-            : vehiculo
-              ? m.dibujoVehiculoChico
-              : m.dibujoChico
-        }
-      />
+      <View pointerEvents="none" style={estilo}>
+        <DibujoServicio
+          dibujo={local ? null : s.dibujo}
+          local={local}
+          ancho={estilo.width}
+          alto={estilo.height}
+          testID={`dibujo-servicio-${s.id}`}
+        />
+      </View>
     </Pressable>
   );
 }

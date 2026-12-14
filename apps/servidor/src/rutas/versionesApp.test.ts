@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { usarTransporteAvisos } from '../notificaciones';
-import { avisarVersionNueva } from './versionesApp';
+import { aprenderVersionTienda, avisarVersionNueva, versionDeLaFicha } from './versionesApp';
 
 /**
  * C-AVISO-ACTUALIZAR (6 dic 2026): la última versión de cada app en la tienda y la mínima que sirve,
@@ -146,5 +146,66 @@ describe('C-AVISO-ACTUALIZAR · versiones de las apps', () => {
     const mandados = expoFalso();
     expect(await avisarVersionNueva({} as never, m.DB)).toBe(1);
     expect(mandados).toHaveLength(1);
+  });
+
+  it('C-AVISO-ACTUALIZAR (14 dic): el reloj aprende de la ficha de Play la versión aprobada; solo sube', async () => {
+    expect(versionDeLaFicha('x[[["0.1.102"]],y')).toBe('0.1.102');
+    expect(versionDeLaFicha('<html>sin versión</html>')).toBeNull();
+    const m = mundo();
+    const fichas = new Map([
+      ['com.windoce.tumbite.driver', 'a[[["0.1.102"]]b'],
+      ['com.windoce.tumbite', 'a[[["0.1.93"]]b'],
+    ]);
+    const leer = async (url: string) =>
+      fichas.get(new URL(url).searchParams.get('id') ?? '') ?? null;
+    expect(await aprenderVersionTienda(m.DB, leer)).toBe(2);
+    expect((await m.llamar('GET', '/datos/version-app/repartidor')).datos).toMatchObject({
+      ultima: '0.1.102',
+    });
+    expect((await m.llamar('GET', '/datos/version-app/cliente')).datos).toMatchObject({
+      ultima: '0.1.93',
+    });
+    // Sin cambios no escribe; una ficha vieja o rota nunca la baja.
+    expect(await aprenderVersionTienda(m.DB, leer)).toBe(0);
+    fichas.set('com.windoce.tumbite.driver', 'a[[["0.1.99"]]b');
+    expect(await aprenderVersionTienda(m.DB, leer)).toBe(0);
+    expect(await aprenderVersionTienda(m.DB, async () => null)).toBe(0);
+    expect((await m.llamar('GET', '/datos/version-app/repartidor')).datos).toMatchObject({
+      ultima: '0.1.102',
+    });
+  });
+
+  it('C-AVISO-ACTUALIZAR (14 dic): el teléfono dice su versión de verdad; «0.1.0» no recibe aviso', async () => {
+    const mandados = expoFalso();
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const viejo = await m.cuenta('repartidor', 'Carlos Rivera');
+    const alDia = await m.cuenta('repartidor', 'Alex Turner');
+    const sinSaber = await m.cuenta('repartidor', 'Luis Pérez');
+    // La cabecera dice 0.1.0 (app.json); el cuerpo, la versión de la compilación.
+    for (const [token, sesion, version] of [
+      ['ExponentPushToken[viejo]', viejo.token, '0.1.101'],
+      ['ExponentPushToken[aldia]', alDia.token, '0.1.103'],
+    ] as const)
+      expect(
+        (
+          await m.llamar(
+            'POST',
+            '/datos/cuentas/dispositivo',
+            { token, plataforma: 'android', idioma: 'es', version },
+            sesion,
+            { 'x-tumbite-app': 'repartidor/0.1.0 android' },
+          )
+        ).estado,
+      ).toBe(200);
+    await telefono(m, 'ExponentPushToken[sinsaber]', sinSaber.token, 'repartidor/0.1.0');
+    await m.llamar(
+      'PUT',
+      '/datos/admin/versiones-app',
+      { app: 'repartidor', ultima: '0.1.103', minima: null },
+      admin.token,
+    );
+    expect(await avisarVersionNueva({} as never, m.DB)).toBe(1);
+    expect(mandados.map((x) => x.to)).toEqual(['ExponentPushToken[viejo]']);
   });
 });

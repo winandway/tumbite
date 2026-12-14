@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { DibujoServicio } from '@tumbite/movil';
 import comida from '../../assets/servicios/comida.webp';
 import moto from '../../assets/servicios/moto.webp';
 import carro from '../../assets/servicios/carro.webp';
@@ -27,15 +27,27 @@ export const DIBUJOS_SERVICIO: ReadonlyMap<string, number> = new Map([
   ['motocarro', motocarro],
 ]);
 
-export function IconoServicio({ id, tamano = 36 }: { id: string; tamano?: number }) {
-  const fuente = DIBUJOS_SERVICIO.get(id) ?? envios;
+/**
+ * C-DIBUJO-DEL-SERVIDOR (14 dic 2026): primero el dibujo que manda el servidor, después el de la app y,
+ * si no hay ninguno, un vehículo genérico. Antes caía a la caja de Envíos y los
+ * conductores con un Driver viejo veían Motocarro y Motocarga como una caja.
+ */
+export function IconoServicio({
+  id,
+  dibujo,
+  tamano = 36,
+}: {
+  id: string;
+  dibujo?: string | null;
+  tamano?: number;
+}) {
   return (
-    <Image
-      source={fuente}
-      style={{ width: tamano, height: tamano }}
-      resizeMode="contain"
-      accessibilityIgnoresInvertColors
-      accessible={false}
+    <DibujoServicio
+      dibujo={dibujo}
+      local={DIBUJOS_SERVICIO.get(id) ?? null}
+      ancho={tamano}
+      alto={tamano}
+      testID={`dibujo-servicio-${id}`}
     />
   );
 }

@@ -33,6 +33,8 @@ export type ServicioCatalogo = {
   orden: number;
   estado: EstadoServicio;
   accion: AccionServicio;
+  /** C-DIBUJO-DEL-SERVIDOR: la dirección del dibujo del servicio en el servidor (si tiene). */
+  dibujo?: string | null;
 };
 export type RespuestaServicios = {
   zona: { id: string; nombre: string } | null;
