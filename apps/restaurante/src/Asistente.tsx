@@ -7,6 +7,7 @@ import {
   type Restaurante,
   type Turno,
   conMenu,
+  datosPais,
   enIdioma,
   formatearMonto,
   textoActivacion,
@@ -615,7 +616,8 @@ function PasoEncender({
             value={telefono}
             onChangeText={setTelefono}
             keyboardType="phone-pad"
-            placeholder="+58 412 555 0134"
+            // C-CAPTURAS-POR-IDIOMA: el ejemplo es del país del comercio, nunca uno fijo de Venezuela.
+            placeholder={datosPais(rest.pais)?.ejemploCelular ?? t.telefono}
             testID="asistente-telefono"
           />
           <BotonGrande

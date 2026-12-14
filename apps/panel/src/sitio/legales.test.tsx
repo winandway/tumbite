@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BORRAR_CUENTA,
@@ -201,8 +203,13 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('12 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 12, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('14 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 14, 2026');
+    // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
+    expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /“Take a photo of the menu”.*translated automatically into English/,
+    );
     // C-AVISO-IA-AMIGABLE (12 dic 2026): decir que no al permiso de IA se puede en cualquier dispositivo.
     expect(JSON.stringify(PRIVACIDAD.es)).toContain(
       'en cualquier dispositivo eliges «Prefiero que lo revise una persona»',
@@ -405,8 +412,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 12 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 12, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 14, 2026');
   });
 });
 
@@ -570,5 +577,65 @@ describe('C-RETIRO-PAGO-MOVIL · la política cuenta el retiro con el Gerente', 
     );
     expect(es).toMatch(/foto de tu vehículo muestre de verdad un vehículo/);
     expect(en).toMatch(/photo of your vehicle really shows a vehicle/);
+  });
+});
+
+// C-PRIVACIDAD-REFRIGERADO-ONE (14 dic 2026, auditor de tiendas, autorizado por Gerencia): la política
+// cuenta los papeles del camión refrigerado y Divoox One, y cada frase sigue diciendo lo que hace el
+// código: si el código cambia (la IA mira los papeles de frío, el audio se guarda, cambia el botón), esto
+// se pone rojo y la política se corrige en el mismo cambio. Nunca nombra al proveedor de IA.
+describe('C-PRIVACIDAD-REFRIGERADO-ONE · camión refrigerado y Divoox One', () => {
+  const raiz = join(__dirname, '..', '..', '..', '..');
+  const codigo = (ruta: string) => readFileSync(join(raiz, ruta), 'utf8');
+  const es = JSON.stringify(PRIVACIDAD.es);
+  const en = JSON.stringify(PRIVACIDAD.en);
+
+  it('los papeles del camión refrigerado y lo que guarda la carga refrigerada, en los dos idiomas', () => {
+    expect(es).toContain('foto de su equipo de frío');
+    expect(es).toContain('permiso sanitario del vehículo');
+    expect(es).toContain('no pasan por la revisión automática');
+    expect(es).toContain('la temperatura y el tipo de mercancía');
+    expect(en).toContain('photo of its cooling unit');
+    expect(en).toContain('vehicle health permit');
+    expect(en).toContain('do not go through the automated review');
+    expect(en).toContain('the temperature and the type of goods');
+  });
+
+  it('Divoox One: micrófono al tocarlo, sin audio, proveedor externo y «Confirmar viaje»', () => {
+    expect(es).toContain('El micrófono se usa solo cuando lo tocas');
+    expect(es).toContain('Divoox no recibe ni guarda el audio');
+    expect(es).toContain('un proveedor externo de inteligencia artificial');
+    expect(es).toContain('«Confirmar viaje»');
+    expect(en).toContain('The microphone is used only when you tap it');
+    expect(en).toContain('Divoox does not receive or store the audio');
+    expect(en).toContain('an external artificial intelligence provider');
+    expect(en).toContain('“Confirm ride.”');
+    for (const t of [es, en]) expect(t).not.toMatch(/deepseek|gemini|openai|anthropic|claude/i);
+  });
+
+  it('el código hace lo que dice la política', () => {
+    // El audio no se guarda y el permiso se pide al tocar el micrófono.
+    const voz = codigo('apps/cliente/src/one/useNotaDeVoz.ts');
+    expect(voz).toContain('recordingOptions: { persist: false }');
+    expect(voz).toMatch(
+      /const empezar = useCallback\(async \(\) => \{[\s\S]*requestPermissionsAsync/,
+    );
+    // El botón de la app se llama como dice la política.
+    const textos = codigo('apps/cliente/src/one/textos.ts');
+    expect(textos).toContain("confirmar: 'Confirmar viaje'");
+    expect(textos).toContain('Confirm ride');
+    // Lo que se guarda de cada mensaje: el canal y el resultado, nunca el texto.
+    const esquema = codigo('schema.sql');
+    const frases = esquema.slice(esquema.indexOf('CREATE TABLE IF NOT EXISTS one_frases'));
+    expect(frases.slice(0, frases.indexOf(');'))).not.toMatch(/^\s*(texto|mensaje|frase)\s/m);
+    // Los papeles de frío no pasan por la IA: la foto no se mira y no hay lectura de placa para ellos.
+    const ia = codigo('apps/servidor/src/verificacionIa.ts');
+    expect(ia).not.toMatch(/foto_equipo_frio|permiso_sanitario/);
+    const kyc = codigo('apps/servidor/src/kycAutoRegla.ts');
+    expect(kyc).not.toMatch(/foto_equipo_frio|permiso_sanitario/);
+    // Se borran con la cuenta (las propuestas y las frases de Divoox One).
+    const borrar = codigo('apps/servidor/src/borrarCuenta.ts');
+    expect(borrar).toContain('DELETE FROM one_frases WHERE usuario_id = ?');
+    expect(borrar).toContain('DELETE FROM one_propuestas WHERE usuario_id = ?');
   });
 });
