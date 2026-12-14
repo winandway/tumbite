@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { T_PANICO } from './AvisoPanico';
 import {
   ErrorApi,
@@ -29,6 +29,7 @@ import {
   factoresCargaDeTexto,
   lineasTarifaCarga,
   textoDeFactor,
+  propuestasRefrigerado,
 } from './tarifaCarga';
 import { MedicionesLugares } from './MedicionesLugares';
 
@@ -79,6 +80,11 @@ const T = {
     carga: 'Carga y mudanzas',
     motocarga: 'Motocarga',
     motocarro: 'Motocarro',
+    propuestasRefrigerado:
+      'Propuestas del estudio de mercado (el precio final lo aprueba la gerencia):',
+    propuestasSinCava: 'Escribe primero el factor del camión cava: las propuestas salen de él.',
+    minimoRefrigerado:
+      'Camión refrigerado: mínimo por viaje (vacío = el mínimo de la pick-up por su factor)',
     vecesPickup:
       'veces el precio de la pick-up (vacío = la ciudad no lo ofrece; 1,25 = un 25 % más)',
     cargoAyudante:
@@ -166,6 +172,10 @@ const T = {
     carga: 'Cargo & moving',
     motocarga: 'Cargo trike',
     motocarro: 'Covered trike',
+    propuestasRefrigerado: 'Market study proposals (management approves the final price):',
+    propuestasSinCava: 'Enter the box truck factor first: the proposals are based on it.',
+    minimoRefrigerado:
+      'Refrigerated truck: minimum per trip (empty = the pickup minimum times its multiplier)',
     vecesPickup: 'times the pickup price (empty = not offered in this city; 1.25 = 25% more)',
     cargoAyudante:
       'Per helper: fixed amount for each helper, which goes to the driver (empty or 0 = no helpers)',
@@ -242,6 +252,8 @@ type Tarifa = Record<(typeof MONTOS)[number], number> & {
   cargaVanPb?: number;
   carga350Pb?: number;
   cargaCerradoPb?: number;
+  cargaRefrigeradoPb?: number;
+  cargaRefrigeradoMinimo?: number;
   cargaMudanzaPb?: number;
   cargoAyudante?: number;
 };
@@ -297,6 +309,9 @@ export function valoresDeTarifa(x: Tarifa): Record<string, string> {
       FACTORES_CARGA.map((f) => [f.campo, textoDeFactor(x, f.campo)]),
     ) as Record<CampoFactorCarga, string>),
     cargoAyudante: x.cargoAyudante ? montoATexto(x.cargoAyudante, x.moneda) : '',
+    minimoRefrigerado: x.cargaRefrigeradoMinimo
+      ? montoATexto(x.cargaRefrigeradoMinimo, x.moneda)
+      : '',
     motivo: '',
   };
 }
@@ -354,6 +369,8 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       cargaVan: '',
       carga350: '',
       cargaCerrado: '',
+      cargaRefrigerado: '',
+      minimoRefrigerado: '',
       cargaMudanza: '',
       cargoAyudante: '',
       motivo: '',
@@ -441,6 +458,9 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       if (!carga.ok) return setFalla(t.malFactorCarga);
       Object.assign(tarifa, carga.factores);
       if (v.cargoAyudante.trim()) tarifa.cargoAyudante = textoAMonto(v.cargoAyudante, m);
+      // C-CARGA-REFRIGERADA: el mínimo por viaje del refrigerado (solo con su factor).
+      if (carga.factores.cargaRefrigeradoPb && v.minimoRefrigerado.trim())
+        tarifa.cargaRefrigeradoMinimo = textoAMonto(v.minimoRefrigerado, m);
     }
     // C-CARRO-CATEGORIAS: los factores de Comfort y Premium (solo Carro); vacío = no se ofrece.
     const veces = (texto: string) => Number(texto.replace(',', '.'));
@@ -755,18 +775,58 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
         ) : (
           // C-CARGA: cada vehículo por su factor sobre la pick-up, y el monto por ayudante.
           <>
-            {FACTORES_CARGA.map((f) => (
-              <label className="campo" key={f.campo}>
-                <span>
-                  {`${textoVehiculoCarga(f.vehiculo, idioma === 'en' ? 'en' : 'es')?.nombre ?? f.vehiculo}: ${t.vecesPickup}`}
-                </span>
-                <input
-                  inputMode="decimal"
-                  data-testid={`tarifa-${f.campo}`}
-                  value={new Map(Object.entries(b.valores)).get(f.campo) ?? ''}
-                  onChange={(e) => b.cambiar(f.campo, e.target.value)}
-                />
-              </label>
+            {FACTORES_CARGA.filter(
+              // C-CARGA-REFRIGERADA: el refrigerado es solo de Carga (no de Motocarga ni Motocarro).
+              (f) => f.campo !== 'cargaRefrigerado' || b.valores.servicio === 'carga',
+            ).map((f) => (
+              <Fragment key={f.campo}>
+                <label className="campo">
+                  <span>
+                    {`${textoVehiculoCarga(f.vehiculo, idioma === 'en' ? 'en' : 'es')?.nombre ?? f.vehiculo}: ${t.vecesPickup}`}
+                  </span>
+                  <input
+                    inputMode="decimal"
+                    data-testid={`tarifa-${f.campo}`}
+                    value={new Map(Object.entries(b.valores)).get(f.campo) ?? ''}
+                    onChange={(e) => b.cambiar(f.campo, e.target.value)}
+                  />
+                </label>
+                {f.campo === 'cargaRefrigerado' ? (
+                  // C-CARGA-REFRIGERADA: las tres propuestas del estudio de mercado, a un toque.
+                  <div className="fila-propuestas" data-testid="tarifa-propuestas-refrigerado">
+                    <small>
+                      {propuestasRefrigerado(b.valores.cargaCerrado, idioma).length
+                        ? t.propuestasRefrigerado
+                        : t.propuestasSinCava}
+                    </small>
+                    {propuestasRefrigerado(b.valores.cargaCerrado, idioma).map((p) => (
+                      <button
+                        type="button"
+                        key={p.sobreCavaPb}
+                        className={
+                          b.valores.cargaRefrigerado === p.factor ? 'boton' : 'boton secundario'
+                        }
+                        aria-pressed={b.valores.cargaRefrigerado === p.factor}
+                        data-testid={`tarifa-propuesta-${p.sobreCavaPb}`}
+                        onClick={() => b.cambiar('cargaRefrigerado', p.factor)}
+                      >
+                        {p.etiqueta}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {f.campo === 'cargaRefrigerado' ? (
+                  <label className="campo">
+                    <span>{t.minimoRefrigerado}</span>
+                    <input
+                      inputMode="decimal"
+                      data-testid="tarifa-minimo-refrigerado"
+                      value={b.valores.minimoRefrigerado}
+                      onChange={(e) => b.cambiar('minimoRefrigerado', e.target.value)}
+                    />
+                  </label>
+                ) : null}
+              </Fragment>
             ))}
             <label className="campo">
               <span>{t.cargoAyudante}</span>

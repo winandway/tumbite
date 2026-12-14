@@ -28,7 +28,10 @@ describe('Divoox Carga (C-CARGA)', () => {
     });
     expect(tarifaDeCarga(t, 'camion_350')).toBeNull();
     expect(vehiculosCargaOfrecidos(t)).toEqual(['pickup', 'van']);
-    expect(vehiculosCargaOfrecidos(TARIFA_CARGA_VENEZUELA)).toEqual([...VEHICULOS_CARGA]);
+    // C-CARGA-REFRIGERADA: Venezuela nace sin el refrigerado (su precio lo aprueba la gerencia).
+    expect(vehiculosCargaOfrecidos(TARIFA_CARGA_VENEZUELA)).toEqual(
+      VEHICULOS_CARGA.filter((v) => v !== 'camion_refrigerado'),
+    );
   });
 
   it('los ayudantes van de 0 a 3 y suman su monto', () => {

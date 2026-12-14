@@ -1636,7 +1636,7 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   id TEXT PRIMARY KEY,
   vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
   tipo TEXT NOT NULL CHECK (tipo IN
-    ('registro', 'seguro', 'seguro_pasajeros', 'inspeccion', 'foto_frente', 'foto_lado', 'foto_placa', 'foto_interior')),
+    ('registro', 'seguro', 'seguro_pasajeros', 'inspeccion', 'foto_frente', 'foto_lado', 'foto_placa', 'foto_interior', 'foto_equipo_frio', 'permiso_sanitario')),
   clave TEXT NOT NULL,
   vence_en TEXT,
   estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado', 'vencido', 'reemplazado')),

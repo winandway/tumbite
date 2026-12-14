@@ -24,6 +24,8 @@ export const CARROCERIAS = [
   'pickup_doble',
   'camion_350',
   'camion_cerrado',
+  // C-CARGA-REFRIGERADA (13 dic 2026): camión con equipo de frío (cava fría).
+  'camion_refrigerado',
   'camion_mudanza',
 ] as const;
 export type Carroceria = (typeof CARROCERIAS)[number];
@@ -38,6 +40,7 @@ export const CARROCERIAS_CARGA: readonly Carroceria[] = [
   'pickup',
   'camion_350',
   'camion_cerrado',
+  'camion_refrigerado',
   'camion_mudanza',
 ];
 
@@ -60,6 +63,7 @@ const ETIQUETAS: Record<Carroceria, { es: string; en: string }> = {
   pickup_doble: { es: 'Pick-up doble cabina', en: 'Crew-cab pickup' },
   camion_350: { es: 'Camión 350 (estacas)', en: 'Stake-bed truck (350)' },
   camion_cerrado: { es: 'Camión cerrado', en: 'Box truck' },
+  camion_refrigerado: { es: 'Camión refrigerado', en: 'Refrigerated truck' },
   camion_mudanza: { es: 'Camión de mudanza', en: 'Moving truck' },
 };
 
@@ -75,6 +79,7 @@ const AYUDAS: Record<Carroceria, { es: string; en: string }> = {
   pickup_doble: { es: '4 puertas: pasajeros y carga', en: '4 doors: riders and cargo' },
   camion_350: { es: 'Carga con estacas', en: 'Cargo with stake sides' },
   camion_cerrado: { es: 'Carga en caja cerrada', en: 'Cargo in a closed box' },
+  camion_refrigerado: { es: 'Cava con equipo de frío', en: 'Box with a cooling unit' },
   camion_mudanza: { es: 'Mudanzas completas', en: 'Full moves' },
 };
 
@@ -283,4 +288,45 @@ export function plazasDelModelo(marca: string, modelo: string): number | null {
   const texto = plano(`${marca} ${modelo}`);
   for (const [m, n] of TRES_FILAS) if (texto.includes(` ${m} `)) return n;
   return null;
+}
+
+/**
+ * C-CARGA-REFRIGERADA (13 dic 2026) — todos los países. Los papeles propios de una carrocería, encima
+ * de los del carro: el camión refrigerado sube la foto de su equipo de frío (la unidad de afuera, con
+ * su marca) y el permiso sanitario del vehículo (obligatorio para transportar alimentos; se renueva
+ * cada año). Sin los dos subidos no se aprueba, ni a mano ni solo (C-VEHICULO-APRUEBA-SOLO).
+ */
+export const PAPELES_DE_CARROCERIA: Readonly<Partial<Record<Carroceria, readonly string[]>>> = {
+  camion_refrigerado: ['foto_equipo_frio', 'permiso_sanitario'],
+};
+
+export function papelesDeCarroceria(carroceria: string | null | undefined): readonly string[] {
+  return new Map(Object.entries(PAPELES_DE_CARROCERIA)).get(String(carroceria ?? '')) ?? [];
+}
+
+export const NOMBRES_PAPEL_CARROCERIA: Readonly<Record<string, { es: string; en: string }>> = {
+  foto_equipo_frio: { es: 'Foto del equipo de frío', en: 'Photo of the cooling unit' },
+  permiso_sanitario: {
+    es: 'Permiso sanitario del vehículo',
+    en: 'Vehicle health permit for food transport',
+  },
+};
+
+/** El nombre de un papel propio de una carrocería, o null si no es uno de ellos. */
+export function nombrePapelCarroceria(tipo: string, idioma: 'es' | 'en'): string | null {
+  const n = new Map(Object.entries(NOMBRES_PAPEL_CARROCERIA)).get(tipo);
+  return n ? (idioma === 'en' ? n.en : n.es) : null;
+}
+
+/** Los papeles propios que le faltan (subidos = pendientes o aprobados). */
+export function faltaPapelesDeCarroceria(
+  carroceria: string | null | undefined,
+  documentos: readonly { tipo: string; estado: string }[],
+): string[] {
+  const subidos = new Set(
+    documentos
+      .filter((d) => d.estado === 'pendiente' || d.estado === 'aprobado')
+      .map((d) => d.tipo),
+  );
+  return papelesDeCarroceria(carroceria).filter((p) => !subidos.has(p));
 }

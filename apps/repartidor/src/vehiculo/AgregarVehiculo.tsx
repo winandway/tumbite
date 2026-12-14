@@ -19,6 +19,9 @@ import {
   type Carroceria,
   errorCasilla,
   nombrePapelPais,
+  faltaPapelesDeCarroceria,
+  nombrePapelCarroceria,
+  papelesDeCarroceria,
   pasoVigente,
   useBorrador,
   type ServicioPasajeros,
@@ -593,11 +596,18 @@ export function AgregarVehiculo({
       void guardarYSeguir();
       return false;
     }
-    const falta = fotosQueFaltan(guardado?.documentos ?? []);
+    // C-CARGA-REFRIGERADA: el refrigerado tampoco termina sin la foto del equipo de frío y el permiso.
+    const papelesFrio =
+      tipo === 'carro' ? faltaPapelesDeCarroceria(carroceria, guardado?.documentos ?? []) : [];
+    const nombreFalta = (f: string) =>
+      f === 'foto_frente'
+        ? t.foto_frente
+        : f === 'foto_placa'
+          ? t.foto_placa
+          : (nombrePapelCarroceria(f, idioma === 'en' ? 'en' : 'es') ?? f);
+    const falta = [...papelesFrio, ...fotosQueFaltan(guardado?.documentos ?? [])];
     if (falta.length) {
-      setPorQue(
-        t.falta(falta.map((f) => (f === 'foto_frente' ? t.foto_frente : t.foto_placa)).join(', ')),
-      );
+      setPorQue(t.falta(falta.map(nombreFalta).join(', ')));
       return false;
     }
     setPorQue('');
@@ -1020,13 +1030,17 @@ export function AgregarVehiculo({
         </View>
       ),
     });
-    const docs = papelesDeAlta(
-      papeles?.perfil.documentosVehiculo
-        ? new Map(Object.entries(papeles.perfil.documentosVehiculo)).get(tipo)
-        : undefined,
-      tipo,
-      new Map(Object.entries(DOCUMENTOS_VEHICULO_PASAJEROS)).get(delServicio) ?? [],
-    );
+    const docs = [
+      ...papelesDeAlta(
+        papeles?.perfil.documentosVehiculo
+          ? new Map(Object.entries(papeles.perfil.documentosVehiculo)).get(tipo)
+          : undefined,
+        tipo,
+        new Map(Object.entries(DOCUMENTOS_VEHICULO_PASAJEROS)).get(delServicio) ?? [],
+      ),
+      // C-CARGA-REFRIGERADA: el refrigerado suma la foto de su equipo de frío y su permiso sanitario.
+      ...(tipo === 'carro' ? papelesDeCarroceria(carroceria) : []),
+    ];
     pasos.push({
       clave: PASOS.fotos.clave,
       casillas: PASOS.fotos.casillas,
@@ -1055,6 +1069,7 @@ export function AgregarVehiculo({
                 testID={`papel-${clave}`}
                 primera={i === 0}
                 nombre={
+                  nombrePapelCarroceria(clave, idioma === 'en' ? 'en' : 'es') ??
                   nombrePapelPais(pais, delServicio, clave, idioma) ??
                   de(textosServicio.docs, clave) ??
                   clave

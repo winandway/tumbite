@@ -1,7 +1,7 @@
 import { carroceriaRecibePasajeros } from './carrocerias';
 import { z } from 'zod';
 import { distanciaKm } from './catalogo';
-import { AYUDANTES_MAXIMOS, VEHICULOS_CARGA } from './carga';
+import { AYUDANTES_MAXIMOS, MERCANCIAS_FRIO, RANGOS_FRIO, VEHICULOS_CARGA } from './carga';
 
 /**
  * Divoox Moto · Fase M1 (C-VIAJE-PRECIO-FIJO): tarifa de un servicio de pasajeros en una ciudad y
@@ -80,6 +80,10 @@ export const esquemaTarifaViaje = z
     cargaVanPb: z.number().int().min(10_000).max(60_000).optional(),
     carga350Pb: z.number().int().min(10_000).max(60_000).optional(),
     cargaCerradoPb: z.number().int().min(10_000).max(60_000).optional(),
+    /** C-CARGA-REFRIGERADA (13 dic 2026): el camión refrigerado; sin factor, la ciudad no lo ofrece. */
+    cargaRefrigeradoPb: z.number().int().min(10_000).max(60_000).optional(),
+    /** Su mínimo por viaje, en centavos (vacío = el del factor). */
+    cargaRefrigeradoMinimo: z.number().int().min(0).max(1_000_000).optional(),
     cargaMudanzaPb: z.number().int().min(10_000).max(60_000).optional(),
     /** C-CARGA: lo que suma cada ayudante pedido (es del conductor, que trae a sus ayudantes). */
     cargoAyudante: monto.optional(),
@@ -182,6 +186,11 @@ export const esquemaPaqueteEnvio = z.object({
     telefono: z.string().trim().min(7).max(20),
   }),
   sinProhibidos: z.literal(true),
+  /**
+   * C-CARGA-REFRIGERADA (13 dic 2026): a qué temperatura va la carga y qué es. Obligatorio cuando se
+   * pide un camión refrigerado (lo exige el servidor); en lo demás no se manda.
+   */
+  frio: z.object({ rango: z.enum(RANGOS_FRIO), mercancia: z.enum(MERCANCIAS_FRIO) }).optional(),
 });
 export type PaqueteEnvio = z.infer<typeof esquemaPaqueteEnvio>;
 /** Sin tope en la tarifa de la ciudad: 100 en la unidad mayor de la moneda. */

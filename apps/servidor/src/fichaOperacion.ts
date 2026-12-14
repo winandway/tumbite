@@ -582,7 +582,7 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
     esEnvio
       ? db
           .prepare(
-            `SELECT descripcion, destinatario_nombre, tamano, foto_recogida IS NOT NULL AS con_foto,
+            `SELECT descripcion, destinatario_nombre, tamano, frio_rango, frio_mercancia, foto_recogida IS NOT NULL AS con_foto,
                 foto_entrega IS NOT NULL AS con_foto_entrega, recogido_en, entregado_en
                FROM envios_persona WHERE operacion_id = ?`,
           )
@@ -804,6 +804,11 @@ export async function fichaViaje(db: D1Database, id: string, ahora = Date.now())
           descripcion: String(envio.descripcion ?? ''),
           destinatario: texto(envio.destinatario_nombre),
           tamano: texto(envio.tamano),
+          // C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío.
+          frio:
+            envio.frio_rango && envio.frio_mercancia
+              ? { rango: String(envio.frio_rango), mercancia: String(envio.frio_mercancia) }
+              : null,
           recogidoEn: texto(envio.recogido_en),
           entregadoEn: texto(envio.entregado_en),
           fotoRecogida:

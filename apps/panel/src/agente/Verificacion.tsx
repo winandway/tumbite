@@ -43,6 +43,9 @@ export const T_VERIFICACION = {
       foto_frente: 'la moto de frente',
       foto_placa: 'la placa',
       foto_interior: 'el interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'la foto del equipo de frío',
+      permiso_sanitario: 'el permiso sanitario',
       registro: 'el título o carnet',
       seguro: 'el seguro',
       vehiculo: 'las fotos de la moto',
@@ -77,6 +80,9 @@ export const T_VERIFICACION = {
       foto_frente: 'the motorcycle, front',
       foto_placa: 'the plate',
       foto_interior: 'the interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'the cooling unit photo',
+      permiso_sanitario: 'the health permit',
       registro: 'the title or registration',
       seguro: 'the insurance',
       vehiculo: 'the motorcycle photos',

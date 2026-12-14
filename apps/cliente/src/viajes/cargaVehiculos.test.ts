@@ -16,6 +16,7 @@ describe('carga y mudanzas a la vista', () => {
       'carga_van',
       'carga_350',
       'carga_cava',
+      'carga_refrigerado',
       'carga_mudanza',
     ]);
     for (const idioma of ['es', 'en'] as const) {

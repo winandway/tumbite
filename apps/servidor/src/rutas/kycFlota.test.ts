@@ -164,6 +164,7 @@ describe('C-VERIFICACIONES-FLOTA · los grupos (puro)', () => {
     expect(carroceriasDeGrupo('camion')).toEqual([
       'camion_350',
       'camion_cerrado',
+      'camion_refrigerado',
       'camion_mudanza',
     ]);
     expect(camionesSonDeCarga()).toBe(true);

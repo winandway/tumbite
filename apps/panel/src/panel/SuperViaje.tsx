@@ -7,6 +7,7 @@ import {
   enIdioma,
   formatearMonto,
   LETRAS_CODIGO_APPS,
+  lineaFrio,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -77,6 +78,7 @@ const T = {
     atendida: 'Atendida por {p}',
     sinAtender: 'Sin atender',
     paquete: 'El paquete',
+    frio: 'Carga refrigerada',
     destinatario: 'Lo recibe',
     tamano: 'Tamaño',
     tamanos: { pequeno: 'Pequeño', mediano: 'Mediano', grande: 'Grande' } as Record<string, string>,
@@ -162,6 +164,7 @@ const T = {
     atendida: 'Handled by {p}',
     sinAtender: 'Not handled',
     paquete: 'The package',
+    frio: 'Refrigerated cargo',
     destinatario: 'Recipient',
     tamano: 'Size',
     tamanos: { pequeno: 'Small', mediano: 'Medium', grande: 'Large' } as Record<string, string>,
@@ -237,6 +240,8 @@ type Viaje = {
     descripcion: string;
     destinatario: string | null;
     tamano: string | null;
+    /** C-CARGA-REFRIGERADA */
+    frio?: { rango: string; mercancia: string } | null;
     fotoRecogida: string | null;
     fotoEntrega: string | null;
   } | null;
@@ -471,6 +476,15 @@ export function SuperViaje({ base, id, idioma }: { base: string; id: string; idi
                 <>
                   <dt>{t.tamano}</dt>
                   <dd>{tamanos.get(v.envio.tamano) ?? v.envio.tamano}</dd>
+                </>
+              ) : null}
+              {v.envio.frio ? (
+                // C-CARGA-REFRIGERADA: a qué temperatura va y qué mercancía es.
+                <>
+                  <dt>{t.frio}</dt>
+                  <dd data-testid="viaje-frio">
+                    {lineaFrio(v.envio.frio, idioma === 'en' ? 'en' : 'es') ?? '—'}
+                  </dd>
                 </>
               ) : null}
             </dl>

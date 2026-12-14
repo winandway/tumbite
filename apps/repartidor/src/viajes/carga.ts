@@ -11,6 +11,7 @@ import {
   ayudaMotocarga,
   esServicioDeEnvio,
   nombreMotocarga,
+  lineaFrio,
   textoVehiculoCarga,
 } from '@tumbite/compartido';
 import pickup from '../../assets/carga/carga-pickup.png';
@@ -18,6 +19,8 @@ import van from '../../assets/carga/carga-van.png';
 import camion350 from '../../assets/carga/carga-350.png';
 import cava from '../../assets/carga/carga-cava.png';
 import mudanza from '../../assets/carga/carga-mudanza.png';
+// C-CARGA-REFRIGERADA: el camión refrigerado (copia byte a byte de la del cliente).
+import refrigerado from '../../assets/carga/carga-refrigerado.png';
 // C-MOTOCARGA: la motocarga (copia byte a byte de la del cliente).
 import motocarga from '../../assets/carga/carga-motocarga.png';
 
@@ -34,6 +37,7 @@ export const DIBUJO_VEHICULO_CARGA: ReadonlyMap<string, number> = new Map([
   ['van', van],
   ['camion_350', camion350],
   ['camion_cerrado', cava],
+  ['camion_refrigerado', refrigerado],
   ['camion_mudanza', mudanza],
   [SERVICIO_MOTOCARGA, motocarga],
 ]);
@@ -46,9 +50,21 @@ const textoAyudantes = (n: number, i: Idioma) =>
  * con un vehículo que existe y para Motocarga; si no, null.
  */
 export function detalleCarga(
-  v: { servicio?: string | null; categoria?: string | null; ayudantes?: number | null },
+  v: {
+    servicio?: string | null;
+    categoria?: string | null;
+    ayudantes?: number | null;
+    /** C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío. */
+    frio?: { rango: string; mercancia: string } | null;
+  },
   idioma: string,
-): { vehiculo: string; nombre: string; capacidad: string; ayudantes: string | null } | null {
+): {
+  vehiculo: string;
+  nombre: string;
+  capacidad: string;
+  ayudantes: string | null;
+  frio: string | null;
+} | null {
   const i = idiomaDe(idioma);
   // C-MOTOCARGA (13 dic 2026): el vehículo es siempre la motocarga, con su dibujo y para qué sirve.
   if (v.servicio === SERVICIO_MOTOCARGA) {
@@ -58,6 +74,7 @@ export function detalleCarga(
       nombre: nombreMotocarga(i),
       capacidad: ayudaMotocarga(i),
       ayudantes: n > 0 ? textoAyudantes(n, i) : null,
+      frio: null,
     };
   }
   if (v.servicio !== 'carga' || !v.categoria) return null;
@@ -69,6 +86,8 @@ export function detalleCarga(
     nombre: texto.nombre,
     capacidad: texto.capacidad,
     ayudantes: n > 0 ? textoAyudantes(n, i) : null,
+    // C-CARGA-REFRIGERADA: «Congelado (−18 °C o menos) · Carnes y embutidos», solo en el refrigerado.
+    frio: v.categoria === 'camion_refrigerado' ? lineaFrio(v.frio, i) : null,
   };
 }
 

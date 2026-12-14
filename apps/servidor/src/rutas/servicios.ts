@@ -19,6 +19,7 @@ import { darRegaloConductorNuevo } from '../saldoConductores';
 import { alActivarseConductor } from '../camila/bienvenida';
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
+import { TIPOS_DOCUMENTO_VEHICULO } from '../esquemaVehiculoDocumentos';
 import { CUMPLE_PEDIDO, cumplirPedidos, pedidosAbiertos } from '../pedidosReemplazo';
 import { esConductorOcupado } from '../operaciones';
 import { z } from 'zod';
@@ -44,6 +45,8 @@ import {
   type Entorno,
   errorPlaca,
   faltaParaAprobarSinEnviar,
+  faltaPapelesDeCarroceria,
+  papelesDeCarroceria,
   textoPlano,
   zAnioVehiculo,
   zPlaca,
@@ -1342,16 +1345,8 @@ async function papelesQueTambien(
   );
   return p?.tambien ?? [];
 }
-const TIPOS_DOC = z.enum([
-  'registro',
-  'seguro',
-  'seguro_pasajeros',
-  'inspeccion',
-  'foto_frente',
-  'foto_lado',
-  'foto_placa',
-  'foto_interior',
-]);
+// C-CARGA-REFRIGERADA: la lista única de la tabla (con el equipo de frío y el permiso sanitario).
+const TIPOS_DOC = z.enum(TIPOS_DOCUMENTO_VEHICULO);
 /** Mira los primeros bytes: JPG, PNG, WebP o PDF. */
 function tipoDeArchivo(b: Uint8Array): [string, string] | null {
   const ascii = (i: number, n: number) => String.fromCharCode(...b.subarray(i, i + n));
@@ -2339,6 +2334,26 @@ servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
   if (v.tipo !== 'carro')
     throw new ErrorDatos('Solo un carro tiene carrocería.', 'carroceria', 422);
   exigirPlazasDeLaCarroceria(d.carroceria, d.plazas);
+  // C-CARGA-REFRIGERADA: un vehículo ya aprobado no pasa a refrigerado sin sus papeles de frío (si no,
+  // recibiría carga en frío sin que nadie viera su equipo ni su permiso sanitario).
+  if (
+    v.estado === 'aprobado' &&
+    d.carroceria !== v.carroceria &&
+    papelesDeCarroceria(d.carroceria).length
+  ) {
+    const { results: docs } = await db
+      .prepare(
+        "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'aprobado'",
+      )
+      .bind(v.id)
+      .all<{ tipo: string; estado: string }>();
+    if (faltaPapelesDeCarroceria(d.carroceria, docs).length)
+      throw new ErrorDatos(
+        'Para pasarlo a camión refrigerado, primero sube y aprueba la foto del equipo de frío y el permiso sanitario.',
+        'carroceria',
+        409,
+      );
+  }
   await db
     .prepare(
       "UPDATE vehiculos SET carroceria = ?, plazas = ?, actualizado_en = datetime('now') WHERE id = ?",
@@ -2357,7 +2372,16 @@ servicios.put('/admin/vehiculos/:id/carroceria', async (c) => {
 });
 
 /** Las fotos y papeles que el equipo sube desde la ficha (los mismos tipos de Driver). */
-const FOTOS_EQUIPO = z.enum(['foto_frente', 'foto_lado', 'foto_placa', 'registro', 'seguro']);
+const FOTOS_EQUIPO = z.enum([
+  'foto_frente',
+  'foto_lado',
+  'foto_placa',
+  'registro',
+  'seguro',
+  // C-CARGA-REFRIGERADA: los papeles del camión refrigerado.
+  'foto_equipo_frio',
+  'permiso_sanitario',
+]);
 
 servicios.post('/admin/vehiculos/:id/fotos', async (c) => {
   const admin = exigir(c, 'admin');
@@ -2551,6 +2575,7 @@ export async function decidirVehiculo(
     estado: string;
     placa: string | null;
     placa_estado: string | null;
+    carroceria: string | null;
   }>();
   if (!antes) throw new ErrorDatos('No encontramos ese vehículo.', undefined, 404);
   // C-FICHA-VEHICULO-SIN-ENVIAR: uno que el conductor no envió se aprueba solo con sus fotos y su
@@ -2567,6 +2592,18 @@ export async function decidirVehiculo(
       docsAntes,
       papelesParaAprobar(await graciaDe(db, antes.conductor_id)),
     );
+    if (falta.length) return { faltaParaAprobar: falta };
+  }
+  // C-CARGA-REFRIGERADA: el camión refrigerado no se aprueba sin la foto de su equipo de frío y su
+  // permiso sanitario (a mano ni solo: la aprobación sola pasa por aquí).
+  if (d.estado === 'aprobado' && papelesDeCarroceria(antes.carroceria).length) {
+    const { results: docsFrio } = await db
+      .prepare(
+        "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado != 'reemplazado'",
+      )
+      .bind(id)
+      .all<{ tipo: string; estado: string }>();
+    const falta = faltaPapelesDeCarroceria(antes.carroceria, docsFrio);
     if (falta.length) return { faltaParaAprobar: falta };
   }
   const pais = d.estado === 'aprobado' ? (await paisDelConductor(db, antes.conductor_id)).pais : '';

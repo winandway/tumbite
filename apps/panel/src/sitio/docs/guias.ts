@@ -8,6 +8,7 @@ import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
 import { GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
 import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
 import { GUIA_CARGA } from './carga';
+import { GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from './cargaRefrigerada';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
@@ -13455,6 +13456,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const mc = idioma === 'es' ? GUIAS_MOTOCARGA.es : GUIAS_MOTOCARGA.en;
   const motocargaCliente = MOTOCARGA_PUBLICADA ? [mc.cliente] : [];
   const motocargaConductor = MOTOCARGA_PUBLICADA ? [mc.conductor] : [];
+  // C-CARGA-REFRIGERADA: pedir carga refrigerada y registrar el camión refrigerado, con capturas reales.
+  const rf = idioma === 'es' ? GUIAS_REFRIGERADO.es : GUIAS_REFRIGERADO.en;
+  const refrigeradoCliente = REFRIGERADO_PUBLICADA ? [rf.cliente] : [];
+  const refrigeradoConductor = REFRIGERADO_PUBLICADA ? [rf.conductor] : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -13474,6 +13479,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...camionetaPasajero,
           ...aguaCliente,
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
+          ...refrigeradoCliente,
           ...motocarroCliente,
           ...motocargaCliente,
           ...destinoPasajero,
@@ -13506,6 +13512,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...moto.conductor,
           ...carro.conductor,
           ...camionetaConductor,
+          ...refrigeradoConductor,
           ...aguaDriver,
           ...anuncioFlota,
           ...motocarroConductor,

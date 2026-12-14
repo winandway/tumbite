@@ -31,6 +31,8 @@ export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
   foto_frente: ['foto_frente'],
   foto_placa: ['foto_placa'],
   foto_interior: ['foto_interior'],
+  foto_equipo_frio: ['foto_equipo_frio'],
+  permiso_sanitario: ['permiso_sanitario'],
   registro: ['registro'],
   vehiculo: ['foto_frente', 'foto_placa'],
 };

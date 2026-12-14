@@ -7,9 +7,13 @@ import { Image, Pressable, View } from 'react-native';
 import {
   AYUDANTES_MAXIMOS,
   type Idioma,
+  MERCANCIAS_FRIO,
+  RANGOS_FRIO,
   VEHICULOS_CARGA,
   type VehiculoCarga,
   formatearMonto,
+  textoMercanciaFrio,
+  textoRangoFrio,
   textoVehiculoCarga,
 } from '@tumbite/compartido';
 import { C, COLOR, Text } from '@tumbite/movil';
@@ -18,14 +22,20 @@ import van from '../../assets/inicio-nuevo/carga-van.png';
 import c350 from '../../assets/inicio-nuevo/carga-350.png';
 import cava from '../../assets/inicio-nuevo/carga-cava.png';
 import mudanza from '../../assets/inicio-nuevo/carga-mudanza.png';
+// C-CARGA-REFRIGERADA: dibujo propio (scripts/marca/dibujar-refrigerado.mjs).
+import refrigerado from '../../assets/inicio-nuevo/carga-refrigerado.png';
 
 export const DIBUJO_CARGA: ReadonlyMap<VehiculoCarga, number> = new Map<VehiculoCarga, number>([
   ['pickup', pickup],
   ['van', van],
   ['camion_350', c350],
   ['camion_cerrado', cava],
+  ['camion_refrigerado', refrigerado],
   ['camion_mudanza', mudanza],
 ]);
+
+/** C-CARGA-REFRIGERADA: lo que el cliente dice de su carga en frío ('' = sin elegir). */
+export type FrioElegido = { rango: string; mercancia: string };
 
 export function textosElegirCarga(idioma: Idioma) {
   const en = idioma === 'en';
@@ -46,6 +56,15 @@ export function textosElegirCarga(idioma: Idioma) {
     menos: en ? 'One helper less' : 'Un ayudante menos',
     mas: en ? 'One helper more' : 'Un ayudante más',
     noDisponible: en ? 'Not available in your city' : 'No disponible en tu ciudad',
+    // C-CARGA-REFRIGERADA
+    temperatura: en ? 'Temperature it needs' : 'Temperatura que necesita',
+    mercancia: en ? 'What are you shipping?' : '¿Qué mercancía llevas?',
+    frioAyuda: en
+      ? 'The driver keeps the cold box at this temperature for the whole trip.'
+      : 'El conductor mantiene la cava a esa temperatura todo el trayecto.',
+    faltaFrio: en
+      ? 'Choose the temperature and what you’re shipping.'
+      : 'Elige la temperatura y qué mercancía llevas.',
   };
 }
 
@@ -57,6 +76,9 @@ export function ElegirCarga({
   moneda,
   alVehiculo,
   alAyudantes,
+  frio,
+  alFrio,
+  errorFrio,
 }: {
   idioma: Idioma;
   vehiculo: VehiculoCarga;
@@ -66,6 +88,10 @@ export function ElegirCarga({
   moneda: string | null;
   alVehiculo: (v: VehiculoCarga) => void;
   alAyudantes: (n: number) => void;
+  /** C-CARGA-REFRIGERADA: temperatura y mercancía (solo con el camión refrigerado). */
+  frio?: FrioElegido;
+  alFrio?: (f: FrioElegido) => void;
+  errorFrio?: string;
 }) {
   const t = textosElegirCarga(idioma);
   const precio = new Map((opciones ?? []).map((o) => [o.vehiculo, o.total]));
@@ -128,6 +154,40 @@ export function ElegirCarga({
           );
         })}
       </View>
+      {vehiculo === 'camion_refrigerado' && frio && alFrio ? (
+        <View style={{ gap: 8, marginTop: 4 }} testID="carga-frio">
+          <Text style={{ fontSize: 16, fontWeight: '700', color: C.secundario }}>
+            {t.temperatura}
+          </Text>
+          <Fichas
+            opciones={RANGOS_FRIO.map((r) => {
+              const x = textoRangoFrio(r, idioma === 'en' ? 'en' : 'es');
+              return { id: r, texto: x ? `${x.nombre} · ${x.temperatura}` : r };
+            })}
+            elegida={frio.rango}
+            alElegir={(r) => alFrio({ ...frio, rango: r })}
+            prefijo="carga-frio-rango"
+          />
+          <Text style={{ fontSize: 16, fontWeight: '700', color: C.secundario, marginTop: 4 }}>
+            {t.mercancia}
+          </Text>
+          <Fichas
+            opciones={MERCANCIAS_FRIO.map((m) => ({
+              id: m,
+              texto: textoMercanciaFrio(m, idioma === 'en' ? 'en' : 'es') ?? m,
+            }))}
+            elegida={frio.mercancia}
+            alElegir={(m) => alFrio({ ...frio, mercancia: m })}
+            prefijo="carga-frio-mercancia"
+          />
+          <Text style={{ color: '#666B73', fontSize: 13 }}>{t.frioAyuda}</Text>
+          {errorFrio ? (
+            <Text style={{ color: C.primario, fontSize: 13 }} testID="carga-frio-error">
+              {errorFrio}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       <View style={{ gap: 4, marginTop: 4 }}>
         <Text style={{ fontSize: 16, fontWeight: '700', color: C.secundario }}>{t.ayudantes}</Text>
         <View
@@ -162,6 +222,46 @@ export function ElegirCarga({
         </View>
         <Text style={{ color: '#666B73', fontSize: 13 }}>{t.ayudantesAyuda}</Text>
       </View>
+    </View>
+  );
+}
+
+/** C-CARGA-REFRIGERADA: fichas de una sola elección (como las de categoría de Carro). */
+function Fichas(p: {
+  opciones: { id: string; texto: string }[];
+  elegida: string;
+  alElegir: (id: string) => void;
+  prefijo: string;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup">
+      {p.opciones.map((o) => {
+        const activa = o.id === p.elegida;
+        return (
+          <Pressable
+            key={o.id}
+            onPress={() => p.alElegir(o.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: activa }}
+            aria-checked={activa}
+            testID={`${p.prefijo}-${o.id}`}
+            style={{
+              minHeight: 40,
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: 20,
+              borderWidth: activa ? 2 : 1,
+              borderColor: activa ? C.secundario : COLOR.borde,
+              backgroundColor: activa ? '#F2F3F5' : '#FFFFFF',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: activa ? '700' : '500', color: C.secundario }}>
+              {o.texto}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

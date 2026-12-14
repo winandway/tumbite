@@ -13,6 +13,7 @@ import {
   claseDePaso,
   faltaParaAprobarSinEnviar,
   fotosParaAprobar,
+  papelesDeCarroceria,
 } from '@tumbite/compartido';
 import { type Activacion, type ClavePaso, type Quien, barraActivacion } from './activacion';
 import type { Env } from './env';
@@ -49,6 +50,9 @@ export type ClaveDoc =
   | 'foto_frente'
   | 'foto_placa'
   | 'foto_interior'
+  // C-CARGA-REFRIGERADA: los dos papeles propios del camión refrigerado.
+  | 'foto_equipo_frio'
+  | 'permiso_sanitario'
   | 'registro';
 
 /** `revision` = le toca al equipo; `falta` y `pedido` = le toca al conductor. */
@@ -276,6 +280,8 @@ const FRENA: Record<ClaveDoc, readonly ClavePaso[]> = {
   foto_frente: ['vehiculo', 'vehiculo_aprobado'],
   foto_placa: ['vehiculo', 'vehiculo_aprobado'],
   foto_interior: ['vehiculo', 'vehiculo_aprobado'],
+  foto_equipo_frio: ['vehiculo', 'vehiculo_aprobado'],
+  permiso_sanitario: ['vehiculo', 'vehiculo_aprobado'],
 };
 
 /** Lo que le falta para trabajar (la luz): los pasos de la barra que de verdad lo frenan. */
@@ -623,7 +629,11 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   });
   // 6. Las fotos del vehículo y su título (registro).
   const conTitulo = veh ? MOTOR.has(veh.tipo) : conMotor;
-  const clavesFoto = (veh ? fotosVeh : conMotor ? ['foto_frente', 'foto_placa'] : []) as ClaveDoc[];
+  // C-CARGA-REFRIGERADA: el camión refrigerado suma la foto del equipo de frío y el permiso sanitario.
+  const clavesFoto = [
+    ...(veh ? fotosVeh : conMotor ? ['foto_frente', 'foto_placa'] : []),
+    ...papelesDeCarroceria(veh?.carroceria),
+  ] as ClaveDoc[];
   for (const clave of [...clavesFoto, ...(conTitulo ? (['registro'] as const) : [])]) {
     const d = docV.get(clave);
     const estado: EstadoDoc = !d
