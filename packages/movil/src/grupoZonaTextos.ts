@@ -1,7 +1,11 @@
 import { type Idioma, type RespuestaGrupoZona, enIdioma } from '@tumbite/compartido';
 
-/** C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): los textos de la bienvenida y de «Grupo de tu zona». */
-export type RolGrupo = 'cliente' | 'repartidor';
+/**
+ * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): los textos de la bienvenida y de «Grupo de tu zona».
+ * C-GRUPOS-POR-PUBLICO (14 dic 2026): cada app muestra SOLO el grupo de su público (el servidor lo
+ * decide): Driver el de conductores, la app Divoox y su web el de clientes, Merchant el de comercios.
+ */
+export type RolGrupo = 'cliente' | 'repartidor' | 'restaurante';
 
 export const TEXTOS_GRUPO_ZONA = {
   es: {
@@ -9,11 +13,23 @@ export const TEXTOS_GRUPO_ZONA = {
     texto: (ciudad: string, rol: RolGrupo) =>
       rol === 'repartidor'
         ? `Divoox está abriendo en ${ciudad} y está sumando conductores a su equipo. Únete al grupo de Divoox en ${ciudad}: ahí el Gerente de Zona te explica cómo empezar a recibir viajes.`
-        : `Divoox está abriendo en ${ciudad}. Únete al grupo de Divoox en ${ciudad}: ahí te explicamos cómo empezar.`,
+        : rol === 'restaurante'
+          ? `Únete al grupo de restaurantes y comercios de Divoox en ${ciudad}: ahí el Gerente de Zona te ayuda a vender más y te cuenta las novedades.`
+          : `Únete al grupo de clientes de Divoox en ${ciudad}: ahí el Gerente de Zona responde tus preguntas y te cuenta las novedades.`,
     entrar: 'Entrar al grupo',
     ahoraNo: 'Ahora no',
     despues: 'Lo tienes siempre en tu cuenta, en «Grupo de tu zona».',
+    despuesPor: {
+      repartidor: 'Lo tienes siempre en tu cuenta, en «Grupo de tu zona».',
+      cliente: 'Lo tienes siempre en tu cuenta, en «Grupo de clientes».',
+      restaurante: 'Lo tienes siempre en «Más», en «Grupo de comercios».',
+    } satisfies Record<RolGrupo, string>,
     fila: 'Grupo de tu zona',
+    filaPor: {
+      repartidor: 'Grupo de tu zona',
+      cliente: 'Grupo de clientes',
+      restaurante: 'Grupo de comercios',
+    } satisfies Record<RolGrupo, string>,
     filaDetalle: (ciudad: string) => `Divoox en ${ciudad}, en WhatsApp`,
     // C-GRUPO-SOPORTE-ZONA: cuando el equipo le puso nombre al grupo (el de soporte de la ciudad).
     soporteTexto: 'Únete para recibir ayuda y novedades.',
@@ -25,11 +41,23 @@ export const TEXTOS_GRUPO_ZONA = {
     texto: (ciudad: string, rol: RolGrupo) =>
       rol === 'repartidor'
         ? `Divoox is opening in ${ciudad} and adding drivers to its team. Join the Divoox ${ciudad} group: that is where the Zone Manager explains how to start getting trips.`
-        : `Divoox is opening in ${ciudad}. Join the Divoox ${ciudad} group: that is where we explain how to get started.`,
+        : rol === 'restaurante'
+          ? `Join the Divoox ${ciudad} restaurants and stores group: that is where the Zone Manager helps you sell more and shares what’s new.`
+          : `Join the Divoox ${ciudad} customer group: that is where the Zone Manager answers your questions and shares what’s new.`,
     entrar: 'Join the group',
     ahoraNo: 'Not now',
     despues: 'You always have it in your account, under "Your zone group".',
+    despuesPor: {
+      repartidor: 'You always have it in your account, under "Your zone group".',
+      cliente: 'You always have it in your account, under "Customer group".',
+      restaurante: 'You always have it under "More", in "Business group".',
+    } satisfies Record<RolGrupo, string>,
     fila: 'Your zone group',
+    filaPor: {
+      repartidor: 'Your zone group',
+      cliente: 'Customer group',
+      restaurante: 'Business group',
+    } satisfies Record<RolGrupo, string>,
     filaDetalle: (ciudad: string) => `Divoox ${ciudad}, on WhatsApp`,
     soporteTexto: 'Join to get help and news.',
     unirme: 'Join the WhatsApp group',
@@ -62,8 +90,18 @@ export function textosDelGrupo(
     titulo: t.titulo(datos.ciudad),
     texto: t.texto(datos.ciudad, rol),
     boton: t.entrar,
-    fila: t.fila,
+    fila:
+      rol === 'cliente'
+        ? t.filaPor.cliente
+        : rol === 'restaurante'
+          ? t.filaPor.restaurante
+          : t.filaPor.repartidor,
     filaDetalle: t.filaDetalle(datos.ciudad),
-    despues: t.despues,
+    despues:
+      rol === 'cliente'
+        ? t.despuesPor.cliente
+        : rol === 'restaurante'
+          ? t.despuesPor.restaurante
+          : t.despuesPor.repartidor,
   };
 }

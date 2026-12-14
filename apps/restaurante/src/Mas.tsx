@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { type OpcionMas, opcionesMasRestaurante } from '@tumbite/compartido';
 import {
   C,
+  FilaGrupoZona,
   OpcionesCuenta,
   TarjetaRegaloCuenta,
   URL_SERVIDOR,
@@ -49,6 +50,8 @@ export function Mas({
       <View style={{ marginBottom: 16 }}>
         <TarjetaRegaloCuenta quien="comercio" />
       </View>
+      {/* C-GRUPOS-POR-PUBLICO: el grupo de restaurantes y comercios de su zona (nunca otro). */}
+      <FilaGrupoZona rol="restaurante" />
       {opcionesMasRestaurante(idioma, { tienda }).map((g) => (
         <View key={g.titulo} style={{ marginBottom: 6 }}>
           <Text style={{ fontWeight: '800', color: '#666B73', fontSize: 13, marginBottom: 6 }}>

@@ -280,6 +280,7 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM gerente_contacto WHERE usuario_id = ?').bind(u.id),
     // C-BIENVENIDA-GRUPO-ZONA: si ya vio la bienvenida con el grupo de su zona.
     db.prepare('DELETE FROM bienvenida_grupo_vista WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM bienvenida_grupo_publico_vista WHERE usuario_id = ?').bind(u.id),
     // C-CUENTAS-TRABADAS y C-OFERTAS-SIN-RESPUESTA: su fila en la lista, sus alertas y sus desconexiones.
     db.prepare('DELETE FROM cuentas_trabadas WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM cuentas_trabadas_alertas WHERE conductor_id = ?').bind(u.id),

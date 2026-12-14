@@ -126,7 +126,34 @@ describe('C-AVISOS-ZONA-LOCALES · panel del Gerente', () => {
     expect(envios.at(-1)).toEqual({
       metodo: 'POST',
       ruta: '/datos/agent/zone-tasks/group',
-      cuerpo: { url: 'https://chat.whatsapp.com/EJEMPLO0000000000000001' },
+      cuerpo: { url: 'https://chat.whatsapp.com/EJEMPLO0000000000000001', publico: 'conductores' },
+    });
+  });
+
+  it('C-GRUPOS-POR-PUBLICO: «Carga el grupo de clientes» y «de comercios», cada uno a su público', async () => {
+    respuesta = {
+      zona: ZONA,
+      plazoHoras: 24,
+      tareas: [
+        { tipo: 'grupo_clientes_sin_cargar', horas: 1, plazoHoras: 72 },
+        { tipo: 'grupo_comercios_sin_cargar', horas: 1, plazoHoras: 72 },
+      ],
+      reporte: [],
+      contactoPanico: null,
+      miNumeroFinal: '',
+    };
+    render(<TareasZona idioma="es" />);
+    expect(await screen.findByText(/Carga el grupo de clientes de/)).toBeTruthy();
+    expect(screen.getByText(/Carga el grupo de comercios de/)).toBeTruthy();
+    await userEvent.type(
+      screen.getByTestId('tarea-zona-grupo-comercios'),
+      'https://chat.whatsapp.com/EJEMPLOCOMERCIOS000000',
+    );
+    await userEvent.click(screen.getByTestId('tarea-zona-guardar-grupo-comercios'));
+    expect(envios.at(-1)).toEqual({
+      metodo: 'POST',
+      ruta: '/datos/agent/zone-tasks/group',
+      cuerpo: { url: 'https://chat.whatsapp.com/EJEMPLOCOMERCIOS000000', publico: 'comercios' },
     });
   });
 

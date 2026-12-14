@@ -381,6 +381,9 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
             />
             {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de la zona (la bienvenida al registrarse). */}
             <GrupoZona zonaId={z.id} idioma={idioma} />
+            {/* C-GRUPOS-POR-PUBLICO: los otros dos grupos de la zona, cada uno aparte. */}
+            <GrupoZona zonaId={z.id} idioma={idioma} publico="clientes" />
+            <GrupoZona zonaId={z.id} idioma={idioma} publico="comercios" />
             {conAreas === z.id && <AreasCiudad zona={z} usuario={usuario} idioma={idioma} />}
           </li>
         ))}

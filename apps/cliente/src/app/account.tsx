@@ -208,8 +208,8 @@ function MiCuenta() {
         <View style={{ marginBottom: 16 }}>
           <TarjetaRegaloCuenta quien="cliente" />
         </View>
-        {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano. */}
-        <FilaGrupoZona />
+        {/* C-GRUPOS-POR-PUBLICO: el grupo de CLIENTES de su zona, siempre a mano. */}
+        <FilaGrupoZona rol="cliente" />
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
             {error}

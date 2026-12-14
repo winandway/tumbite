@@ -3,8 +3,9 @@ import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
 /**
  * C-BIENVENIDA-GRUPO-ZONA (9 dic 2026, orden de Richard para el arranque de Valencia, Maracay y El
  * Vigía) — todos los países. El grupo de WhatsApp de cada zona desde la ficha de la zona: con enlace,
- * quien se registra ahí ve una sola vez la bienvenida con «Entrar al grupo». Ayuda INTERNA (en Docs
- * públicos solo va lo que ven el conductor, el cliente y el Gerente).
+ * el conductor que se registra ahí ve una sola vez la bienvenida con «Entrar al grupo». Ayuda INTERNA (en
+ * Docs públicos solo va lo que ven el conductor y el Gerente). C-GRUPO-SOLO-CONDUCTORES (14 dic 2026): los
+ * clientes nunca lo ven.
  *
  * Capturas en la carpeta privada (~/Divoox-privado/ayuda-interna/capturas), tomadas con
  * `scripts/docs/capturar-bienvenida-grupo.mjs` contra el servidor local.
@@ -20,15 +21,17 @@ export const grupoZonaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'zone-whatsapp-group',
     titulo: 'Grupo de WhatsApp de la zona (bienvenida al registrarse)',
     resumen:
-      'Cada zona tiene un grupo de WhatsApp. Con el enlace cargado, quien se registra en esa zona, conductor o cliente, ve una sola vez la bienvenida «Te damos la bienvenida a Divoox en <ciudad>» con «Entrar al grupo». Sin enlace, la bienvenida no sale.',
+      'Cada zona tiene un grupo de WhatsApp. Es un grupo de conductores y gerentes. Con el enlace cargado, el conductor que se registra en esa zona ve una sola vez en Divoox Driver la bienvenida «Te damos la bienvenida a Divoox en <ciudad>» con «Entrar al grupo». Sin enlace, la bienvenida no sale.',
     explicacion: [
-      'Para qué sirve: en el arranque de una ciudad llega gente antes de que haya suficientes conductores. La bienvenida los lleva al grupo de su zona, donde el Gerente de Zona les explica cómo empezar.',
+      'Para qué sirve: en el arranque de una ciudad, la bienvenida lleva a los conductores nuevos al grupo de su zona, donde el Gerente de Zona les explica cómo empezar.',
       'Dónde está: Sistema y configuración, «Zonas». En la ficha de cada zona, abajo, «Grupo de WhatsApp de la zona». Dice qué grupo tiene hoy y quién lo cargó: el Gerente de Zona o el equipo de Divoox.',
       'Solo se acepta un enlace de invitación de grupo, que empieza con chat.whatsapp.com. El enlace de un chat (wa.me) no sirve y se dice al momento. Lo que viene después del enlace, como «?mode=…», se quita solo.',
       'El Gerente de Zona carga el mismo enlace en su panel, en «Datos para mi equipo», casilla «Grupo de WhatsApp de la zona». Es un solo enlace por zona: gana el último que se guardó, sea del Gerente o del equipo.',
-      'Quién ve la bienvenida: conductores y clientes de esa zona con la cuenta creada en los últimos treinta días, una sola vez. Al tocar «Entrar al grupo» o «Ahora no» no vuelve a salir, en ningún teléfono ni en la web. Nunca le sale al propio Gerente ni a las cuentas internas.',
-      'Después queda siempre a mano: en Divoox Driver, en Cuenta, «Grupo de tu zona», arriba de todo. En la app Divoox y en la web, en «Mi cuenta».',
+      'Quién ve la bienvenida: los conductores de esa zona, en Divoox Driver, con la cuenta creada en los últimos treinta días, una sola vez. Los clientes nunca lo ven, ni en la app Divoox ni en la web: el servidor no les da el enlace. Si algún día hay un grupo de clientes, será otro enlace, aparte. Al tocar «Entrar al grupo» o «Ahora no» no vuelve a salir, en ningún teléfono ni en la web. Nunca le sale al propio Gerente ni a las cuentas internas.',
+      'Después queda siempre a mano: en Divoox Driver, en Cuenta, «Grupo de tu zona», arriba de todo.',
       '«Quitar grupo» lo saca de la zona: desde ese momento la bienvenida deja de salir ahí, hasta que alguien cargue otro.',
+      'Los tres grupos de la ciudad (C-GRUPOS-POR-PUBLICO, 14 dic 2026): en la misma ficha, debajo del de conductores, están «Grupo de clientes» y «Grupo de comercios», cada uno con su enlace aparte. El de clientes solo lo ven los clientes, en la app Divoox y en la web («Mi cuenta», «Grupo de clientes»). El de comercios solo lo ven los restaurantes y comercios, en Divoox Merchant («Más») y en el Inicio de su panel. Lo decide el servidor: un público nunca recibe el grupo de otro, y si falta el suyo no ve nada.',
+      'El Gerente de Zona carga, cambia y quita los dos grupos nuevos en «Datos para mi equipo». Mientras falten, su panel le muestra las tareas «Carga el grupo de clientes» y «Carga el grupo de comercios», y a las 72 horas sin cargar le llegan al equipo central.',
     ],
     capturas: [
       cap(
@@ -57,15 +60,17 @@ export const grupoZonaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'zone-whatsapp-group',
     titulo: 'Zone WhatsApp group (welcome on sign-up)',
     resumen:
-      'Each zone has a WhatsApp group. With the link added, whoever signs up in that zone, driver or customer, sees the "Welcome to Divoox in <city>" screen with "Join the group" once. Without a link, the welcome does not show.',
+      'Each zone has a WhatsApp group. It is a group for drivers and managers. With the link added, every driver who signs up in that zone sees, in Divoox Driver, the "Welcome to Divoox in <city>" screen with "Join the group" once. Without a link, the welcome does not show.',
     explicacion: [
-      'What it is for: when a city opens, people arrive before there are enough drivers. The welcome takes them to their zone group, where the Zone Manager explains how to get started.',
+      'What it is for: when a city opens, the welcome takes new drivers to their zone group, where the Zone Manager explains how to get started.',
       'Where it is: System and settings, "Zones". On each zone card, at the bottom, "Zone WhatsApp group". It shows the group it has today and who added it: the Zone Manager or the Divoox team.',
       'Only a group invite link is accepted, starting with chat.whatsapp.com. A chat link (wa.me) does not work and you are told right away. Anything after the link, like "?mode=…", is removed on its own.',
       'The Zone Manager adds the same link in their panel, under "Details for my team", field "Zone WhatsApp group". There is one link per zone: the last one saved wins, whether it came from the Manager or the team.',
-      'Who sees the welcome: drivers and customers in that zone whose account was created in the last thirty days, once. After "Join the group" or "Not now" it never shows again, on any phone or on the web. It never shows to the Manager themselves or to internal accounts.',
-      'After that it is always at hand: in Divoox Driver, under Account, "Your zone group", at the top. In the Divoox app and on the web, under "My account".',
+      'Who sees the welcome: drivers in that zone, in Divoox Driver, whose account was created in the last thirty days, once. Customers never see it, neither in the Divoox app nor on the web: the server does not give them the link. If there is ever a customer group, it will be a separate link. After "Join the group" or "Not now" it never shows again, on any phone or on the web. It never shows to the Manager themselves or to internal accounts.',
+      'After that it is always at hand: in Divoox Driver, under Account, "Your zone group", at the top.',
       '"Remove group" takes it off the zone: from then on the welcome stops showing there, until someone adds another one.',
+      'The city’s three groups (C-GRUPOS-POR-PUBLICO, Dec 14, 2026): on the same card, below the drivers group, are "Customer group" and "Merchants group", each with its own link. Only customers see the customer group, in the Divoox app and on the web ("My account", "Customer group"). Only restaurants and stores see the business group, in Divoox Merchant ("More") and on their panel Home. The server decides: an audience never gets another audience’s group, and if its own is missing it sees nothing.',
+      'The Zone Manager adds, changes and removes the two new groups under "Details for my team". While they are missing, their panel shows the "Add the customer group" and "Add the business group" tasks, and after 72 hours they go to the central team.',
     ],
     capturas: [
       cap(
