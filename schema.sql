@@ -5558,6 +5558,8 @@ CREATE INDEX IF NOT EXISTS intentos_acceso_fecha ON intentos_acceso(creado_en);
 -- lee por GET /datos/banners (solo lectura, con caché corta: mirar no escribe).
 CREATE TABLE IF NOT EXISTS banners (
   id TEXT PRIMARY KEY,
+  -- C-TUTORIALES-VIDEO: la app donde sale (el cliente o el conductor). La rehace esquemaBanners.ts.
+  app TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor')),
   lugar TEXT NOT NULL CHECK (lugar IN ('cabecera', 'promociones')),
   estado TEXT NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador', 'publicado', 'pausado')),
   imagen TEXT NOT NULL DEFAULT '',
@@ -5565,7 +5567,7 @@ CREATE TABLE IF NOT EXISTS banners (
   titulo_en TEXT NOT NULL DEFAULT '',
   texto_es TEXT NOT NULL DEFAULT '',
   texto_en TEXT NOT NULL DEFAULT '',
-  destino_tipo TEXT NOT NULL DEFAULT 'servicio' CHECK (destino_tipo IN ('servicio', 'restaurante', 'tienda', 'cupon')),
+  destino_tipo TEXT NOT NULL DEFAULT 'servicio' CHECK (destino_tipo IN ('servicio', 'restaurante', 'tienda', 'cupon', 'video', 'pantalla', 'guia')),
   destino_valor TEXT NOT NULL DEFAULT '',
   codigo TEXT NOT NULL DEFAULT '',
   -- Listas en JSON: ids de zonas (ciudades) y códigos de país. Las dos vacías = sale en todas partes.
@@ -5584,6 +5586,33 @@ CREATE TABLE IF NOT EXISTS banners (
 );
 -- Sin índice extra: la tabla es chica y la ruta pública la lee una vez por minuto (caché en memoria).
 -- El tope diario de imágenes con IA vive en `config` (claves ia_banners:<día>), sin tabla propia.
+
+-- C-TUTORIALES-VIDEO (13 dic 2026): el video de cada tutorial del «Manual de arranque», por idioma
+-- (la lista de tutoriales vive en el código: packages/compartido/src/tutoriales.ts). El archivo y la
+-- carátula viven en el almacén del sitio (tutoriales/…); aquí solo la dirección y sus datos.
+CREATE TABLE IF NOT EXISTS tutoriales_videos (
+  tutorial TEXT NOT NULL,
+  idioma TEXT NOT NULL CHECK (idioma IN ('es', 'en')),
+  archivo TEXT NOT NULL,
+  portada TEXT NOT NULL DEFAULT '',
+  bytes INTEGER NOT NULL,
+  segundos INTEGER NOT NULL DEFAULT 0,
+  ancho INTEGER NOT NULL DEFAULT 0,
+  alto INTEGER NOT NULL DEFAULT 0,
+  subido_por TEXT,
+  subido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (tutorial, idioma)
+) WITHOUT ROWID;
+-- Cuántas veces se abrió y se terminó cada tutorial, por día e idioma: una escritura al abrir y una
+-- al terminar, como mucho (nunca por segundo visto).
+CREATE TABLE IF NOT EXISTS tutoriales_vistas (
+  dia TEXT NOT NULL,
+  tutorial TEXT NOT NULL,
+  idioma TEXT NOT NULL,
+  abiertos INTEGER NOT NULL DEFAULT 0,
+  terminados INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, tutorial, idioma)
+) WITHOUT ROWID;
 
 -- C-CAMILA (17 nov 2026, piloto de El Vigía y Tucaní, después el mundo): «Camila Campos», la
 -- asistente de soporte de Divoox para conductores y líderes de equipo. UN cerebro y UNA memoria por
