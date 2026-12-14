@@ -91,7 +91,8 @@ export const CUENTA_RECIBE_REGALO_SQL = `COALESCE(u.es_prueba, 0) = 0
 
 /**
  * SQL: la cuenta `u` es de una persona real. SOLO para contar (tableros y métricas): además saca las
- * cuentas de revisión de las tiendas, que no son clientes. Nunca decide lo que una cuenta ve o recibe.
+ * cuentas de revisión de las tiendas, que no son clientes. Nunca decide lo que una cuenta ve o recibe:
+ * solo la importan los tableros de `USAN_CUENTA_REAL` en revisorSinTratoEspecial.test.ts.
  */
 export const CUENTA_REAL_SQL = `${CUENTA_RECIBE_REGALO_SQL}
   AND lower(u.correo) NOT IN (SELECT lower(r.correo) FROM revisores r)`;

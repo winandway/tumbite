@@ -3,7 +3,7 @@ import type { Env } from './env';
 import { ErrorDatos } from './validar';
 import { notificar } from './notificaciones';
 import { medirViajeReal } from './regalosDivoox';
-import { CUENTA_REAL_SQL } from './regaloTodas';
+import { CUENTA_RECIBE_REGALO_SQL } from './regaloTodas';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { paisDeZona } from './internacional/paises';
 import { alertaUnaVez, esLaMismaPersona } from './programaReferidos';
@@ -364,10 +364,11 @@ export async function contarViajeClienteConductor(
     if (Number(dentro?.si ?? 0) !== 1) return { motivo: 'vencido' };
     const cliente = await db
       .prepare(
-        `SELECT 1 FROM usuarios u WHERE u.id = ? AND u.activo = 1 AND u.telefono_verificado_en IS NOT NULL AND ${CUENTA_REAL_SQL}`,
+        `SELECT 1 FROM usuarios u WHERE u.id = ? AND u.activo = 1 AND u.telefono_verificado_en IS NOT NULL AND ${CUENTA_RECIBE_REGALO_SQL}`,
       )
       .bind(op.cliente_id)
       .first();
+    // C-REVISOR-SIN-TRATO-ESPECIAL: la cuenta de revisión de las tiendas cuenta como cualquier cliente.
     if (!cliente) return { motivo: 'sin_celular' };
     const regalo = await db
       .prepare(

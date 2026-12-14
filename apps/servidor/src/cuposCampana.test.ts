@@ -105,6 +105,29 @@ describe('C-CUPOS-REGALO-ZONA', () => {
     expect(await e.saldoConductor(c.id)).toBe(0);
   });
 
+  it('C-REVISOR-SIN-TRATO-ESPECIAL: la cuenta de revisión de las tiendas recibe el cupo igual que cualquiera', async () => {
+    const e = await escenario();
+    expect((await e.cupo('motos', 500)).estado).toBe(200);
+    expect((await e.cupo('clientes', 200)).estado).toBe(200);
+    const normal = await e.conductor('Conductor Normal', 'moto');
+    const revisor = await e.conductor('Conductor Revisor', 'moto');
+    const clienteRevisor = await e.cliente('Cliente Revisor', '+584141110777');
+    for (const [id, rol] of [
+      [revisor.id, 'repartidor'],
+      [clienteRevisor.id, 'cliente'],
+    ])
+      await e.m.DB.prepare(
+        'INSERT INTO revisores (correo, rol) SELECT correo, ? FROM usuarios WHERE id = ?',
+      )
+        .bind(rol, id)
+        .run();
+    expect(await entregarCampana(undefined, e.m.DB, normal.id)).toBe(500);
+    expect(await entregarCampana(undefined, e.m.DB, revisor.id)).toBe(500);
+    expect(await e.saldoConductor(revisor.id)).toBe(await e.saldoConductor(normal.id));
+    expect(await entregarCampana(undefined, e.m.DB, clienteRevisor.id)).toBe(500);
+    expect(await e.loteCliente(clienteRevisor.id)).toBe(500);
+  });
+
   it('la moto 501 no recibe: con 500 dadas, el cupo está lleno y se cerró solo', async () => {
     const e = await escenario();
     expect((await e.cupo('motos', 500)).estado).toBe(200);

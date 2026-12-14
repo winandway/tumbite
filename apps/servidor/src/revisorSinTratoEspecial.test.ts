@@ -44,6 +44,16 @@ const PERMITIDOS: Record<string, string> = {
 };
 
 const NOMBRA = /\brevisores\b(?!-)|CORREOS_REVISOR|revision_sin_senal/;
+
+/**
+ * `CUENTA_REAL_SQL` saca a las cuentas de revisión: solo puede CONTAR (tableros del equipo). Lo que
+ * decide qué recibe una cuenta (regalos, cupos de campaña, lo que gana un conductor por sus clientes)
+ * usa `CUENTA_RECIBE_REGALO_SQL`, que no las saca. Un archivo nuevo que la use pone la prueba en rojo.
+ */
+const USAN_CUENTA_REAL: Record<string, string> = {
+  'regaloTodas.ts': 'La define.',
+  'clientesNuevos.ts': 'Métrica del equipo: el tablero de clientes nuevos (solo cuenta).',
+};
 /** Las llaves del trato especial que se quitó: no vuelven con ningún nombre parecido. */
 const PROHIBIDO =
   /\besRevisor\s*\(|veRestauranteDeRevision|rutasPractica|ofertasPractica|entregaPractica/;
@@ -73,6 +83,14 @@ describe('C-REVISOR-SIN-TRATO-ESPECIAL: lista cerrada de quien nombra a las cuen
       .map(relativo)
       .sort();
     expect(nombran).toEqual(Object.keys(PERMITIDOS).sort());
+  });
+
+  it('CUENTA_REAL_SQL solo la usan los tableros que cuentan, nunca lo que decide qué recibe una cuenta', () => {
+    const usan = todos
+      .filter((f) => /\bCUENTA_REAL_SQL\b/.test(codigo(f)))
+      .map(relativo)
+      .sort();
+    expect(usan).toEqual(Object.keys(USAN_CUENTA_REAL).sort());
   });
 
   it('las llaves del trato especial no existen en ningún archivo', () => {

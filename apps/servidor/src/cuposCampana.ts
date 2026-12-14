@@ -5,7 +5,7 @@ import { notificar } from './notificaciones';
 import { huellaTelefono } from './regalosDivoox';
 import { asegurarLotes } from './saldoLotes';
 import { sentenciaMovimientoDeLote } from './saldoRegalos';
-import { CUENTA_REAL_SQL, entregarRegaloTodas } from './regaloTodas';
+import { CUENTA_RECIBE_REGALO_SQL, entregarRegaloTodas } from './regaloTodas';
 
 /**
  * C-CUPOS-REGALO-ZONA (6 dic 2026, apertura de Valencia, Richard por Gerencia) — todos los países, por
@@ -25,6 +25,8 @@ import { CUENTA_REAL_SQL, entregarRegaloTodas } from './regaloTodas';
  *   libro, vence como el regalo de arranque); el cliente, a un lote de regalo de su Saldo Divoox.
  * - Aviso al celular del conductor con el texto de siempre del regalo, sin nombre de ciudad. NUNCA va
  *   en una plantilla de WhatsApp.
+ * - C-REVISOR-SIN-TRATO-ESPECIAL (14 dic 2026): quién recibe lo decide `CUENTA_RECIBE_REGALO_SQL`, la
+ *   misma regla del regalo general; la cuenta de revisión de las tiendas recibe lo mismo que cualquiera.
  * - Se configura por zona desde el superadmin (Saldo de conductores → Cupos de campaña), con su fila en
  *   la auditoría. Nace apagado.
  */
@@ -179,7 +181,7 @@ type Persona = {
 async function leerPersona(db: D1Database, id: string): Promise<Persona | null> {
   return db
     .prepare(
-      `SELECT u.id, u.rol, (${CUENTA_REAL_SQL}) AS real,
+      `SELECT u.id, u.rol, (${CUENTA_RECIBE_REGALO_SQL}) AS real,
               CASE WHEN u.rol = 'repartidor' THEN COALESCE(r.zona_id, u.zona_id) ELSE u.zona_id END AS zona,
               u.lugar_espera AS espera, u.telefono_verificado_en AS verificado,
               COALESCE(u.telefono_canonico, u.telefono) AS telefono,
@@ -406,7 +408,7 @@ async function candidatos(
   const { results } = await db
     .prepare(
       `SELECT u.id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
-        WHERE ${filtro} AND ${CUENTA_REAL_SQL} AND COALESCE(u.lugar_espera, 0) = 0
+        WHERE ${filtro} AND ${CUENTA_RECIBE_REGALO_SQL} AND COALESCE(u.lugar_espera, 0) = 0
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
           AND NOT EXISTS (SELECT 1 FROM saldo_bienvenidas b WHERE b.cliente_id = u.id)
           AND NOT EXISTS (SELECT 1 FROM campana_regalos_dados d WHERE d.usuario_id = u.id)
