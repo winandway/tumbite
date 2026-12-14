@@ -483,8 +483,8 @@ describe('C-CANCELAR-VIAJE: los términos del cliente dicen el cargo por cancela
     expect(en).toMatch(/stays as a debt in your name and is added to your next ride/);
   });
   it('la fecha de los términos es la del cambio', () => {
-    expect(TERMINOS.es.actualizado).toBe('Actualizado: 3 de diciembre de 2026');
-    expect(TERMINOS.en.actualizado).toBe('Last updated: December 3, 2026');
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 14, 2026');
   });
 });
 
@@ -637,5 +637,69 @@ describe('C-PRIVACIDAD-REFRIGERADO-ONE · camión refrigerado y Divoox One', () 
     const borrar = codigo('apps/servidor/src/borrarCuenta.ts');
     expect(borrar).toContain('DELETE FROM one_frases WHERE usuario_id = ?');
     expect(borrar).toContain('DELETE FROM one_propuestas WHERE usuario_id = ?');
+  });
+});
+
+describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar', () => {
+  const raiz = join(__dirname, '..', '..', '..', '..');
+  const codigo = (r: string) => readFileSync(join(raiz, r), 'utf8');
+  const seccion = (d: typeof TERMINOS.es, id: string) =>
+    (d.secciones.find((s) => s.id === id)?.parrafos ?? []).join(' ');
+
+  it('los términos del cliente traen la sección en los dos idiomas, con la regla de fábrica', () => {
+    const es = seccion(TERMINOS.es, 'puntos-espera');
+    const en = seccion(TERMINOS.en, 'wait-points');
+    expect(es).toContain('sin sorteo ni azar');
+    expect(en).toContain('with no drawing or element of chance');
+    expect(es).toContain(
+      'los primeros 2 minutos no suman, después 1 punto por cada minuto completo, hasta 10 puntos por viaje, y 10 puntos valen 1 dólar (USD)',
+    );
+    expect(en).toContain(
+      'the first 2 minutes don’t earn points, then 1 point for each full minute, up to 10 points per ride, and 10 points are worth 1 US dollar (USD)',
+    );
+    expect(es).toContain('Los puntos se suman a tu cuenta cuando el viaje termina.');
+    expect(en).toContain('Points are added to your account when the ride is completed.');
+    expect(es).toContain('el conductor recibe siempre su viaje completo');
+    expect(en).toContain('your driver always gets the full fare');
+    expect(es).toContain('los puntos vuelven enteros a tu cuenta');
+    expect(en).toContain('the points go back to your account in full');
+    expect(es).toContain('no se cambian por efectivo ni se pasan a otra cuenta');
+    expect(en).toContain('can’t be exchanged for cash or moved to another account');
+    expect(es).toContain('Los puntos no vencen mientras tu cuenta esté activa.');
+    expect(en).toContain('Points don’t expire while your account is active.');
+    expect(es).toContain('Si borras tu cuenta, los puntos que no usaste se pierden');
+    expect(en).toContain('If you delete your account, any unused points are lost');
+    expect(TERMINOS.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
+    expect(TERMINOS.en.actualizado).toBe('Last updated: December 14, 2026');
+  });
+
+  it('la política de privacidad dice qué se guarda de los puntos', () => {
+    const es = PRIVACIDAD.es.secciones.flatMap((s) => s.parrafos).join(' ');
+    const en = PRIVACIDAD.en.secciones.flatMap((s) => s.parrafos).join(' ');
+    expect(es).toContain('Puntos por esperar (en la app Divoox, donde está disponible)');
+    expect(en).toContain('Wait points (in the Divoox app, where available)');
+  });
+
+  it('el código sigue haciendo lo que dicen los términos', () => {
+    const regla = codigo('packages/compartido/src/esperaPuntos.ts');
+    expect(regla).toMatch(
+      /REGLA_ESPERA_PUNTOS: ReglaEsperaPuntos = \{\s*activa: true,\s*minutosSinPuntos: 2,\s*puntosPorMinuto: 1,\s*puntosUnidad: 10,\s*centavosUnidad: 100,\s*tope: 10,\s*\}/,
+    );
+    expect(regla).toContain("MONEDA_PUNTOS_ESPERA = 'USD'");
+    const srv = codigo('apps/servidor/src/esperaPuntos.ts');
+    // Se ganan solo al terminar, viajes de personas para ahora; la espera llega hasta la primera aceptación.
+    expect(srv).toContain("v.estado = 'terminado'");
+    expect(srv).toContain('v.programado_para IS NULL');
+    expect(srv).toContain("o.tipo_operacion = 'viaje_pasajero'");
+    expect(srv).toContain('SELECT MIN(a.inicio) FROM asignaciones_operacion a');
+    // Lo usado vuelve si el viaje no se hizo (cancelado, sin conductor o no se presentó).
+    expect(srv).toContain("v.estado IN ('cancelado', 'no_show', 'sin_conductor')");
+    // Lo ganado se respeta con la promoción apagada.
+    expect(srv).toContain('se usan aunque la promoción de su ciudad');
+    // Un cambio de regla no toca un viaje que ya buscaba conductor.
+    expect(srv).toContain('INSERT OR IGNORE INTO espera_puntos_regla_viaje');
+    // Sin vencimiento en el código; al borrar la cuenta el libro queda como contabilidad sin persona.
+    expect(srv).not.toMatch(/vence|expir/i);
+    expect(codigo('apps/servidor/src/borradoEsquema.ts')).toContain("espera_puntos: 'dinero'");
   });
 });
