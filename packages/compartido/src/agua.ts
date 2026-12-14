@@ -272,6 +272,9 @@ export function textosRecarga(idioma: Idioma) {
     tamanos: en ? 'Jug sizes and prices' : 'Tamaños y precios',
     guardar: en ? 'Save' : 'Guardar',
     guardado: en ? 'Saved' : 'Guardado',
+    // C-AGUA-FOTO: cada botellón lleva su foto.
+    foto: en ? 'Photo' : 'Foto',
+    fotoDe: (nombre: string) => (en ? `Photo of ${nombre}` : `Foto de ${nombre}`),
     vaciosEnCamino: en ? 'Empty jugs on the way to you' : 'Los vacíos van en camino',
     vaciosAqui: en ? 'Empty jugs dropped off: fill them' : 'Vacíos recibidos: llénalos',
     marcarLlenos: en ? 'Jugs are full' : 'Ya están llenos',

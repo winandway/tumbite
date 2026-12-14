@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rutaDocsSegura } from './tutoriales';
 import {
   CABECERAS_MARCA,
   TOPES_BANNER,
@@ -126,11 +127,42 @@ describe('servicios del inicio (C-INICIO-NUEVO)', () => {
 describe('banners del inicio (C-INICIO-BANNERS)', () => {
   it('la ruta pública del administrador de banners, con ciudad, idioma y el último visto', () => {
     expect(rutaBanners('cabecera', { ciudad: 'VE-MER-ELVIGIA', idioma: 'es', excluir: 'b1' })).toBe(
-      '/datos/banners?lugar=cabecera&idioma=es&ciudad=VE-MER-ELVIGIA&excluir=b1',
+      '/datos/banners?lugar=cabecera&idioma=es&destinos=video%2Cpantalla%2Cguia&ciudad=VE-MER-ELVIGIA&excluir=b1',
     );
     expect(rutaBanners('promociones', { ciudad: null, idioma: 'en' })).toBe(
-      '/datos/banners?lugar=promociones&idioma=en',
+      '/datos/banners?lugar=promociones&idioma=en&destinos=video%2Cpantalla%2Cguia',
     );
+    // C-TUTORIALES-VIDEO: Driver pide los suyos.
+    expect(rutaBanners('promociones', { idioma: 'es', app: 'conductor' })).toBe(
+      '/datos/banners?lugar=promociones&idioma=es&destinos=video%2Cpantalla%2Cguia&app=conductor',
+    );
+  });
+
+  it('C-TUTORIALES-VIDEO: el video y la guía se abren dentro de la app; nunca otro sitio', () => {
+    const b = (tipo: string, valor: string) =>
+      destinoDeBanner({
+        id: 'x',
+        titulo: 'T',
+        texto: '',
+        imagen: '',
+        codigo: null,
+        destino: { tipo, valor },
+      });
+    expect(b('video', 'request-a-moto')).toEqual({
+      pathname: '/tutorial',
+      params: { id: 'request-a-moto' },
+    });
+    expect(b('guia', 'ordering/first-order')).toEqual({
+      pathname: '/guia',
+      params: { guia: 'ordering/first-order' },
+    });
+    expect(b('guia', 'https://otro.com/x')).toBeNull();
+    expect(b('video', '../../etc')).toBeNull();
+    expect(rutaDocsSegura('/es/docs/starter/request-a-moto')).toBe(
+      '/es/docs/starter/request-a-moto',
+    );
+    expect(rutaDocsSegura('https://otro.com/docs/x')).toBeNull();
+    expect(rutaDocsSegura('/docs/a/b/c')).toBeNull();
   });
 
   it('lee el banner que manda el servidor y descarta lo que viene roto', () => {

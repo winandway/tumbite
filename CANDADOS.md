@@ -13,7 +13,15 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Pruebas (vistas en rojo):** `apps/repartidor/src/servicioSeRearma.test.ts` (con el `return true` de antes falla) y `apps/servidor/src/conectadosReales.test.ts` (con el texto y la regla de antes fallan cuatro).
 - **Cómo comprobar:** en un Android, conectarse, forzar el cierre de Driver desde Ajustes, abrirla: la notificación fija vuelve sola. En producción: `SELECT version, COUNT(*) FROM historial_conexion WHERE evento='aviso_senal' AND en > datetime('now','-1 day') GROUP BY 1`: con la versión nueva tiene que caer.
 - **Qué NO tocar:** no volver a `if (hasStarted…) return true` en Android; no rearmar con la app detrás (Android lo prohíbe y quedaría apagado); no volver a poner minutos en el aviso ni a repetirlo cada vuelta del reloj.
-- **Estado (13 dic):** Driver Android 0.1.100 (100) en revisión de Google Play (con el APTO del auditor, reemplazando la revisión de la ficha de datos por orden de Richard vía Gerencia); iPhone compilación 59 en TestFlight. **Probado el 13 dic en el emulador (Android 16) contra el servidor local, con la optimización de batería encendida:** pantalla apagada 15 minutos y otra app delante 15 minutos, un envío de ubicación por minuto sin cortes y el servicio en primer plano vivo todo el tiempo; tras el cierre forzado Android levantó el proceso sin el servicio (el estado exacto del fallo de Venezuela) y al abrir la app se rearmó solo y siguió enviando con la app detrás; tras reiniciar el teléfono, igual. En la rama, para la próxima versión (no se subió encima de la 0.1.100 para no cancelar la revisión de Google): la app además lee la notificación fija entre las activas (`servicioVisible`) y rearma al instante si falta, sin esperar los dos minutos de silencio.
+- **Estado (13 dic):** Driver Android 0.1.100 (100) en revisión de Google Play (con el APTO del auditor, reemplazando la revisión de la ficha de datos por orden de Richard vía Gerencia); iPhone compilación 59 en TestFlight. **Probado el 13 dic en el emulador (Android 16) contra el servidor local, con la optimización de batería encendida:** pantalla apagada 15 minutos y otra app delante 15 minutos, un envío de ubicación por minuto sin cortes y el servicio en primer plano vivo todo el tiempo; tras el cierre forzado Android levantó el proceso sin el servicio (el estado exacto del fallo de Venezuela) y al abrir la app se rearmó solo y siguió enviando con la app detrás; tras reiniciar el teléfono, igual. Google aprobó la 0.1.100 la noche del 13 dic (conductores de Valencia, Guayana y El Vigía ya la usan desde la tienda). El 14 dic se subió la 0.1.101 (101) a producción de Google Play, con el APTO del auditor, desde main 35265a74df: la app además lee la notificación fija entre las activas (`servicioVisible`) y rearma al instante si falta, sin esperar los dos minutos de silencio.
+
+## C-RESPUESTA-MOTIVO-PLANTILLA · Cuando la plantilla de WhatsApp no sale, la respuesta dice por qué (14 dic 2026, al vaciar la bandeja) — todos los países · servidor
+
+- **Qué pasó:** al vaciar la bandeja, 17 personas que escribieron por WhatsApp recibieron la respuesta solo por aviso y correo. La plantilla `divoox_respuesta_soporte` estaba aprobada en Meta, pero el aviso de la aprobación llegó antes de desplegar el código, el servidor no la seguía todavía y la ignoró. La respuesta decía `enviado: true` y nadie veía que WhatsApp no había salido.
+- **Causa real:** `responderComoEquipo` tiraba el motivo de `avisarPorWhatsapp` (`plantilla_no_aprobada`, `sin_permiso`, `tope`…).
+- **Qué se hizo:** la entrega trae `plantilla: <motivo>` cuando quien escribió por WhatsApp no la recibió (`sin_cuenta` si no tiene cuenta) y se anota en el registro de errores. La sincronización de cada hora con Meta (C-WHATSAPP-PLANTILLAS-SYNC) anota la aprobación sola en menos de una hora.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/camila/respuestaEquipo.test.ts` (rojo sin el arreglo: «expected undefined to be 'sin_meta'»).
+- **Qué NO tocar:** no quitar el campo ni tragarse el motivo. Una plantilla nueva tarda hasta una hora en usarse después de desplegar: antes de responder por la puerta, comprobar en `config.whatsapp_plantillas` que esté APPROVED.
 
 ## C-RESPUESTA-FUERA-DE-VENTANA, C-GERENTE-CAMILA, C-SIN-RESPONDER-ESCALA y C-CORREO-REENVIAR-PERDIDOS · Lo que el equipo responde siempre llega, lo que nadie responde escala y lo indispensable no se pierde por el cupo (13 dic 2026, Richard por Gerencia: «34 sin responder») — todos los países · servidor y panel
 
@@ -21,6 +29,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué se hizo:** (1) `camila/respuestaEquipo.ts` · `responderComoEquipo`: su canal; si no sale, la plantilla de utilidad `divoox_respuesta_soporte` (aprobada por Meta el 13 dic 21:09 UTC, es y en_US, servicio `soporte` siempre encendido), el aviso al celular y el correo indispensable de su cuenta. La usan el panel (`POST /admin/camila/hilos/:persona/responder`) y la puerta. (2) Puerta `GET /gerente/camila/hilos`, `POST /gerente/camila/hilos/:persona/responder` y `POST /gerente/camila/casos/:id/cerrar`: llave propia `GERENCIA_CAMILA_SECRETO` (mientras no exista la variable, la de la puerta del gerente), cabecera `x-quien` obligatoria (queda como `puerta:<quien>` en cada mensaje y en el cierre), tope de 40 respuestas por hora. (3) `sinResponder.ts`, tarea horaria `sin_responder`: un ticket de ayuda o queja, o un caso de Camila, sin respuesta del equipo a la hora → Gerente de Zona de su ciudad (aviso al celular + correo indispensable); a las 4 horas → Gerencia (correo indispensable); ciudad sin gerente → Gerencia de una vez. Una vez por caso y nivel (`avisos_sin_responder`). La bandeja del gerente en su panel es de C-SOPORTE-GERENTE (otra rama). (4) `correo.ts`: un indispensable cortado por el cupo queda en `correos_aplazados` y sale PRIMERO al reiniciarse el cupo (sigue pintando el canario de rojo). `correosPerdidos.ts`: lo que ya se perdió y todavía sirve (cuenta sin confirmar sin enlace vigente: enlace nuevo por `mandarConfirmacion` con disculpa, uno por persona; aviso de cobro con su texto original) se reenvía UNA vez (`correos_reenviados`): botón «Reenviar lo que no salió» en el Resumen del superadmin y tarea horaria `correos_perdidos` con el cupo por debajo de la mitad.
 - **Cómo se comprueba (vistas en ROJO):** `apps/servidor/src/camila/respuestaEquipo.test.ts`, `apps/servidor/src/sinResponder.test.ts`, `apps/servidor/src/correosPerdidos.test.ts`.
 - **Qué NO tocar:** no volver a llamar `enviarPorCanal` directo para una respuesta del equipo; no quitar la cabecera `x-quien` ni el tope; no bajar a «normal» los avisos de sin responder (el cupo los tiraría otra vez); no reenviar un perdido sin su marca en `correos_reenviados`.
+
+## C-TUTORIALES-VIDEO · Banners que llevan a un video tutorial, a una pantalla o a una guía de Docs, con el reproductor dentro de la app (13 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, panel, app Divoox, Divoox Driver, Docs y ayuda interna
+
+- **Qué faltaba:** un banner solo podía llevar a un servicio, un restaurante, una tienda o un cupón, y solo en la app del cliente. No había cómo enseñar algo con un video corto («cómo pedir tu moto») ni banners para el conductor.
+- **Qué se hizo:** (1) `banners` tiene columna `app` (cliente o conductor) y tres destinos nuevos: `video` (un tutorial de la lista cerrada `TUTORIALES` de `packages/compartido/src/tutoriales.ts`), `pantalla` (lista cerrada `PANTALLAS_BANNER`) y `guia` (una guía pública que existe en `docsPublicos`). La tabla se rehace con `rehacerBanners` (`apps/servidor/src/esquemaBanners.ts`) porque SQLite no cambia un CHECK. (2) Una app vieja nunca recibe un destino que no sabe abrir: el servidor solo los manda si la app pide `destinos=video,pantalla,guia` (`segunApp`). Un banner de video solo sale en el idioma que tiene video (`segunVideo`). (3) Videos en el almacén del sitio (`tutoriales/<id>-<idioma>-<huella>.mp4`), servidos por `/media/tutoriales/:archivo` con partes (Range). Al subir se lee el MP4 por dentro (`revisarMp4`): se rechaza si no es H.264, si no empieza sin bajarse entero (faststart), si pasa de 8 MB o de 90 s; se avisa sobre 5 MB, 45 s, más de 480 de ancho o no vertical. (4) Contadores por día: una escritura al abrir y una al terminar, como mucho, con tope por minuto; nunca se escribe por mirar la lista. (5) Reproductor `PantallaTutorial` (packages/movil, expo-video): pantalla completa vertical, carátula hasta que empieza, barra de avance, X, botón de acción al final y «Ver otra vez»; sin señal dice qué pasó y deja reintentar. `PantallaGuia` abre solo Docs de nuestro sitio (`rutaDocsSegura`). (6) Driver tiene la franja `FranjaBanners` en su inicio. (7) Docs: sección «Manual de arranque» / «Starter guide» (`apps/panel/src/sitio/docs/manualArranque.ts`) con el video arriba de cada guía (`VideoTutorial`). (8) Panel: «Videos tutoriales» debajo de los banners, con subir, cambiar, carátula (archivo o cámara), quitar en los tres puntos y los contadores.
+- **Cómo se comprueba (vistas en ROJO antes del cambio):** `apps/servidor/src/tutoriales.test.ts` (forzar faststart a verdadero: 3 fallan; darle los destinos nuevos a una app vieja: 1 falla; quitar `segunVideo`: 1 falla) y `packages/compartido/src/inicioNuevo.test.ts` (el video y la guía abren dentro de la app; nunca otro sitio).
+- **Qué NO tocar:** no mandar destinos nuevos sin que la app los pida (las versiones de tienda viejas se romperían); no poner los videos fuera del almacén del sitio ni crear un recurso nuevo; no sumar un contador por segundo visto; no dejar que `PantallaGuia` abra otra dirección. `expo-video` es nativo: las apps lo tienen desde la versión de tienda que lo trae; las anteriores nunca reciben un banner de video.
 
 ## C-CARGA-REFRIGERADA · El camión refrigerado es un vehículo de Carga propio: el cliente pide «Carga refrigerada» con temperatura y mercancía, y solo la recibe un camión refrigerado aprobado (13 dic 2026, orden de Richard por Gerencia; lo pidió la gerente de operaciones de Valencia) — todos los países donde Carga esté abierta · servidor, panel, app Divoox, Divoox Driver, Docs y Camila
 
@@ -429,12 +444,12 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué pidió Richard:** «que cada gerente de zona tenga esa bandeja de entrada con los mensajes para responder… yo lo sigo viendo, porque si ellos no responden, yo debo responder. Camila seguirá respondiendo… un anuncio que diga que esa parte se responde de forma automática… el KYC también… en Valencia, que puedan ver cuántos clientes ya tienen registrados».
 - **Qué se hizo:** permiso `soporte.ver` construido (Gerente de Zona y gerente de operaciones), NACE CERRADO como todo el catálogo (C-PALANCAS-GERENTE); Richard lo enciende persona por persona en «Permisos de gerentes». Pieza única `apps/servidor/src/soporteGerente.ts`; rutas en `rutas/permisosGerente.ts`: `GET /agent/support`, `GET /agent/support/:persona`, `POST …/reply`, `POST …/solve`, todas con `exigirPermisoGerente`.
 - **La bandeja es la de Camila recortada a sus ciudades:** conversaciones con caso abierto o donde la persona habló de último (la misma regla que «Esperando soporte» del superadmin). La ciudad de una conversación es la de la persona o, si no tiene, la de su cuenta (`ZONA_PERSONA_SQL`); las ciudades del gerente salen de la base (`zonasDeRegistros`), nunca de la petición. Otra ciudad responde 404 como lo que no existe. Sin celular ni correo de la persona.
-- **Responder:** sale por el canal de la persona (`enviarPorCanal`), firmado como Soporte Divoox, y toma el hilo 12 horas como el equipo. Queda `autor = 'equipo'` con `herramienta = 'gerencia:<papel>:<id>'` (el superadmin ve el nombre de quien respondió, también del gerente de operaciones). «Resuelto» cierra los casos abiertos de esa persona (`cerrado_por` = la misma marca) y le devuelve el hilo a Camila.
+- **Responder:** desde el 14 dic usa `responderComoEquipo` (C-RESPUESTA-FUERA-DE-VENTANA), la misma vía del resto del equipo: su canal y, si la persona escribió por WhatsApp hace más de 24 horas, la plantilla, el aviso al celular y el correo de su cuenta (antes quedaba guardada sin salir, `fuera_de_ventana`). La ruta devuelve `por`. Firmado como Soporte Divoox, y toma el hilo 12 horas como el equipo. Queda `autor = 'equipo'` con `herramienta = 'gerencia:<papel>:<id>'` (el superadmin ve el nombre de quien respondió, también del gerente de operaciones). «Resuelto» cierra los casos abiertos de esa persona (`cerrado_por` = la misma marca) y le devuelve el hilo a Camila.
 - **Sube a Divoox:** si la ciudad tiene a alguien con `soporte.ver` y la persona lleva más de `HORAS_SUBE_A_DIVOOX` (3) horas esperando, «Camila» del superadmin la marca «El gerente no respondió» y la pone arriba (`subidasADivoox`). Se calcula al leer: no escribe ni necesita reloj. Richard sigue viendo y respondiendo todo.
 - **Franjas fijas:** arriba de la bandeja («Camila, nuestra asistente con inteligencia artificial, responde sola lo que puede…», pedido expreso de Richard para el panel del gerente) y en la verificación (tarea de la zona y pantalla de verificar: «La revisión de documentos es automática…»). Ninguna nombra proveedor. La guía pública no dice «inteligencia artificial» en su texto (C-CAMILA-SIN-AVISO).
 - **Registros:** arriba de la pestaña, «En total tienes N clientes y M conductores registrados».
 - **Contador:** la pestaña «Soporte» lleva en rojo cuántas personas esperan; se relee cada minuto (solo lee) y baja al responder o resolver.
-- **Candados (vistos en rojo el 13 dic quitando la puerta del permiso, el filtro de ciudad, la marca de subida y el cierre de casos; y en el panel quitando la condición de la pestaña y el número):** `apps/servidor/src/soporteGerente.test.ts` (7) y `apps/panel/src/agente/pestanaSoporte.test.tsx` (4).
+- **Candados (vistos en rojo el 13 dic quitando la puerta del permiso, el filtro de ciudad, la marca de subida y el cierre de casos; y en el panel quitando la condición de la pestaña y el número):** `apps/servidor/src/soporteGerente.test.ts` (8; el de WhatsApp fuera de la ventana, visto en rojo el 14 dic con la vía vieja) y `apps/panel/src/agente/pestanaSoporte.test.tsx` (4).
 - **Guía:** `business/zone-manager-support-inbox` (es/en, 4 capturas por idioma, guion `scripts/docs/capturas-soporte-gerente.mjs`). Después de publicar: `node scripts/docs/subir-capturas-grandes.mjs` (las 8 `gerente-soporte-*`).
 - **Qué NO tocar:** no encender `soporte.ver` a nadie por código ni por SQL; no mostrar contacto de la persona al gerente; no quitar la puerta de ninguna de las cuatro rutas.
 
@@ -12179,3 +12194,79 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **What was done:** `panelEnIdioma` and `idiomaDeDireccion` in `packages/compartido/src/idiomaEnPanel.ts`. `abrirPanel` requires the app's language and adds it to the address (`?idioma=en`). The panel reads it in `apps/panel/src/idioma.ts`, it takes priority over the phone's language, and it's saved for the following pages. The business pass (`/datos/cuentas/pase-web`) keeps its closed list of paths and only carries the language over.
 - **How to check:** `packages/compartido/src/idiomaEnPanel.test.ts` and `apps/panel/src/idiomaDeLaApp.test.ts`. Both were seen in red before the fix. On the phone: app in English, phone in Spanish, Account → Change name, email, or password → the page comes out in English.
 - **Don't touch:** don't remove the language from `abrirPanel` (it's a required argument). The C-IPHONE-SOLO-VIAJES lock requires `RUTA_AJUSTES_SIN_MENU, idioma` in the rides variant.
+
+## C-CARTA-FACIL · Subir la carta en minutos desde el celular (14 dic 2026, Richard por Gerencia) — todos los países, Venezuela primero · app Merchant, servidor, Docs y Camila
+
+- **Qué se rompió:** en Venezuela había 113 comercios registrados y solo 2 con productos (6 platos en total). Los dueños decían que subir la carta era «muy complicado, muy exigente». Recorrido real como dueño (local, 375 px): (a) el alta del negocio abría el panel web dentro de la app, con un formulario largo; (b) «Añadir producto» tenía 9 casillas y el precio quedaba debajo del pliegue; (c) diez o más dueños en el mismo wifi u operador se quedaban sin poder subir fotos; (d) la foto original se abría tres veces y trababa los Android sencillos; (e) leer la carta o la lista de precios por foto devolvía vacío desde el 10 dic; (f) la lista del catálogo mostraba al dueño un código interno inventado.
+- **Qué se hizo y su candado:**
+  - **C-ALTA-NATIVA:** sin negocio, Merchant muestra «Tu negocio en un minuto» (`AltaRapida.tsx`): qué vendes, nombre, dirección con `CampoDireccion` y teléfono opcional; borrador en el teléfono. Prueba `altaRapidaLogica.test.ts`.
+  - **C-CARTA-FACIL:** «Carga rápida» (`CargaRapida.tsx`) en «Menú» y en «Catálogo», igual en iOS, Android y web: cámara o galería, foto achicada en el celular y subida en segundo plano, solo nombre y precio obligatorios, borrador, «Guardar y agregar otro». El menú y el catálogo vacíos abren aquí. En comercios de agua sale la tarjeta «Poner precio del botellón» (abre `ConfigAgua`). Prueba `cargaRapidaLogica.test.ts` (el CSV de revisión lo aceptan los lectores de menú y de tiendas).
+  - **C-CARTA-POR-FOTO:** «Tomar foto de la carta» llama a `leer-foto` con el modo `carta` (restaurante) o `lista` (tienda); el dueño revisa cada fila (interruptor, nombre, precio, descripción) y publica con un solo envío a `importar`. Nada se publica sin su toque. La respuesta no nombra al proveedor. Prueba `catalogoCarta.test.ts`.
+  - **C-MOLDE-COMO-EJEMPLO:** causa real del vacío: el modelo de texto COPIABA el molde de estilo viejo (`{"type":"OBJECT",...}`) en su respuesta y el JSON salía roto. `formaDeEjemplo` (`verificacionIa.ts`) manda un ejemplo simple de la forma; sirve a la carta, a la lista, al producto suelto y a los moldes de Camila. Además el tope de salida de las listas sube a 8192 (`SALIDA_MAXIMA_LISTA`) y `rescatarJson` salva una lista cortada hasta el último producto completo. Prueba `moldeComoEjemplo.test.ts`.
+  - **C-FOTOS-POR-CUENTA:** las fotos de comercios se limitan por cuenta (90 por minuto) con un techo por red (600), no por IP: en Venezuela muchos celulares salen por la misma IP. Solo se guarda una huella del token. `limiteFotosComercio` en `seguridad.ts`. Prueba `fotosPorCuenta.test.ts`.
+  - **C-FOTO-ORIGINAL-UNA-VEZ:** `subirFotoLivianaApp` abre la original una sola vez; la tarjeta y la miniatura salen de la completa. Prueba `packages/movil/src/fotoLivianaUnaVez.test.ts`.
+  - **C-SKU-INTERNO-OCULTO:** el código que inventa la app (`app-…`) no se muestra; del código de barras se ven solo los dígitos (`skuVisible` en compartido; app y panel). Prueba `skuVisible.test.ts`.
+  - Docs: guía `restaurants/quick-menu-upload`, primera de «Restaurantes», en español e inglés con capturas reales (`cargaRapida.ts`, prueba `cargaRapida.test.ts`). Camila: la respuesta frecuente «comercio» explica el camino nuevo con el enlace a la guía (prueba en `frecuentes.test.ts`).
+- **Cómo comprobar:** cada prueba nombrada falló en rojo el 14 dic antes de su arreglo. Recorrido medido: alta y cinco platos con foto de 4032×3024 publicados en 18 segundos, todas las subidas en 201; la foto de una carta de siete platos se leyó y publicó entera (unos 0,0003 USD por lectura).
+- **Qué NO tocar:** no volver a pedir más de nombre y precio para publicar un plato. No limitar las fotos por IP. No abrir la original más de una vez. No mandar al modelo el molde de estilo viejo crudo. No publicar lo leído de una foto sin la revisión del dueño. Ninguna pantalla nombra al proveedor de la lectura.
+
+## C-INGLES-SOLO · C-ASISTENTE-COMERCIO · C-ALTA-CON-PUNTO · C-AGUA-FOTO · C-FILA-CABE (14 dic 2026, Richard por Gerencia) — todos los países
+
+**Qué se rompió.** Richard grabó cómo sube una pizza en Merchant: la pantalla «Añadir producto» era
+larga, con el nombre en inglés, la descripción en inglés, calorías, marcas y opciones a la vista, y al
+tocar Guardar no se veía si había funcionado. En la app en inglés la casilla obligatoria se llamaba
+«Item name in Spanish». Además, el negocio nuevo no tenía un camino claro hasta recibir pedidos: la
+portada, el horario y el encendido estaban repartidos en otras pantallas y en el panel web.
+
+**Historial en git (nadie volvió obligatorio el inglés).** El formulario nació el 14 oct 2026
+(fb21c955dd) con los campos en inglés a la vista; se le sumaron las marcas de dieta (3201d21520, 29 oct),
+las opciones (0cd9c76d7f, 30 oct) y las calorías (66e8917b5a, 2 nov, de EE. UU., aplicadas a todos). El
+alta pasó al panel web el 19 nov (b1ce01cc6f). El servidor siempre pidió solo nombre y precio. Lo que
+trababa era la pantalla: el error salía abajo, fuera de la vista; guardar mientras la foto subía dejaba
+el plato sin foto sin avisar; y el rótulo en inglés decía «in Spanish».
+
+**Qué se hizo.**
+
+- C-INGLES-SOLO: el inglés (nombre, descripción y categoría) lo escribe solo el servidor después de
+  guardar (`apps/servidor/src/traduccionMenu.ts`, con el modelo barato, el tope del catálogo y el gasto
+  anotado). Nunca pisa lo que el dueño escribió (`CASE WHEN … = ''`). Sin llave, guarda igual. El
+  formulario muestra arriba nombre, precio, descripción y categoría; el inglés, las calorías, las marcas
+  y las opciones van plegados en «+ Más detalles». El error sale arriba; si la foto sigue subiendo, avisa
+  y no guarda. Prueba: `apps/servidor/src/inglesSolo.test.ts`.
+- C-ASISTENTE-COMERCIO: un solo asistente en Merchant para todo tipo de comercio
+  (`apps/restaurante/src/Asistente.tsx`): después del alta, productos con foto, nombre y precio viendo
+  «Así te ven tus clientes», portada, horario simple y «Encender mi negocio». El inicio muestra «Termina
+  de preparar tu negocio» mientras falte algo. `POST /datos/mi-restaurante/encender` pasa el revisor y
+  abre el negocio solo si está aprobado y su lista de activación completa; si no, devuelve `faltan` (lo
+  del revisor y lo de la lista, juntos). En una zona sin abrir queda «en revisión», nunca encendido. El
+  teléfono del negocio es el celular de la cuenta si no se escribe otro. Pruebas:
+  `apps/servidor/src/asistenteComercio.test.ts`, `apps/restaurante/src/asistenteLogica.test.ts`.
+- C-ALTA-CON-PUNTO: el alta no se guarda sin tocar una sugerencia de dirección (sin el punto, el negocio
+  caía en la ciudad por defecto y una recargadora de Venezuela veía tamaños y moneda de EE. UU.).
+  Prueba: `apps/restaurante/src/altaRapidaLogica.test.ts`.
+- C-AGUA-FOTO: cada botellón lleva su foto en la configuración del agua; guardar sin foto conserva la
+  que tenía. En el asistente, la recargadora pone primero el precio de cada botellón (la recarga de ida y
+  vuelta sale de ahí, no de un producto suelto). Prueba en `asistenteComercio.test.ts`.
+- Capturas de la guía (C-CAPTURAS-ALMACEN): las 16 del asistente (`recorrido-asistente-*`,
+  `recorrido-carga-rapida-revisar-*`) viven en `docs/capturas-almacen/` y se suben al almacén con
+  `node scripts/docs/subir-capturas-almacen.mjs [pruebas|produccion]` ANTES de publicar.
+- C-FILA-CABE: en «Mi catálogo» y «Menú» el título va en una línea y los botones bajan si no caben
+  (antes «Mi catálogo» se partía en dos renglones a 375 px).
+
+**Cómo comprobar.** `npx vitest run apps/servidor/src/asistenteComercio.test.ts
+apps/servidor/src/inglesSolo.test.ts apps/restaurante/src/asistenteLogica.test.ts
+apps/restaurante/src/altaRapidaLogica.test.ts`. A mano: cuenta nueva en Merchant, alta, cinco pasos,
+«Encender mi negocio».
+
+**Qué NO tocar.** No volver a poner el inglés, las calorías o las opciones a la vista ni obligatorios.
+No encender el negocio sin el revisor ni saltar la lista de activación. No encender servicios de una
+zona desde el asistente: eso lo decide Richard. No nombrar al proveedor de la traducción en ninguna
+pantalla.
+
+### C-AVISO-CARRO-SIN-CAMIONETA (13 dic 2026) — todos los países · app de clientes
+
+- **Qué se rompió:** al pedir Carro, la app decía «Para 6, elige Camioneta» aunque la ciudad no tenía Camioneta (Valencia solo tiene Carro). Lo vio el auditor de tiendas en las fotos para Apple.
+- **Causa real:** el aviso era un texto fijo; no miraba qué categorías traía la cotización.
+- **Qué se hizo:** `avisoCarro()` (`apps/cliente/src/viajes/avisoCarro.ts`) elige el texto: con la categoría `xl` en `cotizacion.opciones`, el de siempre; sin ella, «Hasta 4 pasajeros con equipaje de mano» (en inglés, «Up to 4 riders with carry-on bags»).
+- **Cómo comprobar:** `npx vitest run apps/cliente/src/viajes/avisoCarro.test.ts` (dos pruebas en rojo con el texto fijo).
+- **Qué NO tocar:** no volver a nombrar una categoría que la ciudad no ofrece.

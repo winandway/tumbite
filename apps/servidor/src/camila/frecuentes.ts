@@ -171,15 +171,19 @@ function unirse(
           ? 'To sell on Divoox with your restaurant, supermarket or store:'
           : 'Para vender en Divoox con tu restaurante, supermercado o comercio:',
         `1. ${lineasInstalar('merchant', celular, idioma)}`,
+        // C-CARTA-FACIL (14 dic 2026): el alta es de tres datos y la carta se sube con foto, nombre y
+        // precio, o con una foto de la carta impresa. Los nombres de botón son los de Divoox Merchant.
         en
-          ? '2. Tap “New here? Create your account” and fill in the details of your business.'
-          : '2. Toca «¿Eres nuevo? Crea tu cuenta» y completa los datos de tu negocio.',
+          ? '2. Tap “Create a business account.” Then pick what you sell and type your business name and address: that is all you need to start.'
+          : '2. Toca «Crear cuenta de comercio». Luego eliges qué vendes y escribes el nombre y la dirección de tu negocio: con eso ya empiezas.',
         en
-          ? '3. Add your menu or your products with their prices and photos.'
-          : '3. Carga tu menú o tus productos con sus precios y sus fotos.',
+          ? '3. Follow the steps on your screen: a photo, a name and a price for each item, then “Save and add another” (have a printed menu? Tap “Take a photo of the menu” and review the list); then your cover photo and your hours.'
+          : '3. Sigue los pasos de la pantalla: foto, nombre y precio de cada producto, y «Guardar y agregar otro» (¿tienes tu carta impresa? Toca «Tomar foto de la carta» y revisa la lista); luego tu foto de portada y tu horario.',
         en
-          ? '4. Once the team reviews your business, customers in your city can order from you.'
-          : '4. Cuando el equipo revise tu negocio, los clientes de tu ciudad ya te pueden pedir.',
+          ? '4. At the end, tap “Turn on my business.” If something is missing, the screen tells you what. If you leave halfway, tap “Continue step by step” on the home screen.'
+          : '4. Al final toca «Encender mi negocio». Si falta algo, la pantalla te dice qué. Si sales a mitad de camino, toca «Seguir paso a paso» en el inicio.',
+        '',
+        enlaceDeGuia('restaurants/quick-menu-upload', idioma),
         '',
         en
           ? 'A person on our team will also contact you to help you get started.'

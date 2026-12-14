@@ -24,7 +24,9 @@
     "expo-font": "*",
     "@expo/vector-icons": "*",
     "@expo-google-fonts/poppins": "*",
-    "@expo-google-fonts/montserrat": "*"
+    "@expo-google-fonts/montserrat": "*",
+    "expo": "*",
+    "expo-video": "*"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.5"

@@ -5,7 +5,7 @@ import type { Env } from '../env';
 import { paisDeZona } from '../internacional/paises';
 import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { MODELO_VERIFICACION, costoMicroVerificacion, llamarModeloIa } from '../verificacionIa';
+import { SALIDA_MAXIMA_LISTA, costoMicroVerificacion, llamarModeloIa } from '../verificacionIa';
 import { exigirMiRestaurante } from './catalogo';
 import { tasaVigente } from './tasasReferencia';
 
@@ -19,7 +19,7 @@ import { tasaVigente } from './tasasReferencia';
  * foto YA subida a Divoox por esa tienda (`/media/fotos/<tienda>/<archivo>`). Con `lista` devuelve
  * además la planilla lista para «Carga masiva» (la vista previa de siempre, con sus errores por fila).
  *
- * Costos en código: el mismo modelo barato y cerrado de la verificación (DeepSeek Flash, ~0,003 USD la
+ * Costos en código: el mismo modelo barato y cerrado de la verificación (~0,003 USD la
  * foto), un tope diario global (TOPE_CATALOGO_IA_CENTAVOS, 200 de fábrica, nunca sobre 500) y 300
  * lecturas por tienda al día. Sin llave o con el tope, 503 y se escribe a mano.
  */
@@ -53,6 +53,8 @@ const leido = z.object({
         moneda: z.string().max(4).catch(''),
         codigoBarras: z.string().max(20).catch(''),
         categoria: z.string().max(60).catch(''),
+        /** C-CARTA-POR-FOTO: la descripción del plato, si la carta la trae. */
+        descripcion: z.string().max(300).catch(''),
       }),
     )
     .max(200)
@@ -76,6 +78,7 @@ const ESQUEMA_JSON = {
           moneda: { type: 'STRING' },
           codigoBarras: { type: 'STRING' },
           categoria: { type: 'STRING' },
+          descripcion: { type: 'STRING' },
         },
         required: ['nombre', 'precio', 'moneda'],
       },
@@ -93,6 +96,16 @@ Devuelve SOLO lo que se lee en la foto; nunca inventes un precio ni un código.
 - codigoBarras: los dígitos si se leen completos; si no, vacío.
 - categoria: una palabra o dos (Despensa, Bebidas, Limpieza, Farmacia, Ferretería…).`;
 
+/** C-CARTA-POR-FOTO: la carta (el menú) de un restaurante. */
+const SISTEMA_CARTA = `Lees la foto de la carta (el menú) de un restaurante para cargar sus platos en Divoox.
+Devuelve SOLO lo que se lee en la foto; nunca inventes un plato, un precio ni una descripción.
+- nombre: el nombre del plato o la bebida como está en la carta, corto.
+- descripcion: los ingredientes o la explicación que trae la carta debajo del nombre; vacío si no trae.
+- precio: el número del precio si está escrito; si no se ve, null. Si hay varios tamaños, usa el primero.
+- moneda: USD si dice $ o USD; VES si dice Bs; COP, PEN o el código que se lea; vacío si no se sabe.
+- categoria: la sección de la carta donde está (Entradas, Pizzas, Bebidas, Postres…); vacío si no hay.
+- marca, tamano, unidad y codigoBarras: vacíos o null.`;
+
 /** El precio leído, a la unidad menor de la moneda de la tienda (null si no se puede sin inventar). */
 export function precioLeido(
   p: Pick<ProductoLeido, 'precio' | 'moneda'>,
@@ -109,6 +122,30 @@ export function precioLeido(
 }
 
 const hoy = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * C-CARTA-POR-FOTO: el JSON de la lectura. Si el proveedor lo cortó a mitad (una carta muy larga), se
+ * rescatan los productos que llegaron COMPLETOS; el que quedó a medias no cuenta. Null si no hay nada.
+ */
+export function rescatarJson(texto: string): unknown {
+  const limpio = texto
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```\s*$/, '');
+  try {
+    return JSON.parse(limpio) as unknown;
+  } catch {
+    // Se prueba a cerrar la lista justo después de cada producto completo, del último al primero.
+    for (let i = limpio.lastIndexOf('}'); i > 0; i = limpio.lastIndexOf('}', i - 1)) {
+      try {
+        return JSON.parse(`${limpio.slice(0, i + 1)}]}`) as unknown;
+      } catch {
+        // ese cierre no era el de un producto; se prueba el anterior
+      }
+    }
+    return null;
+  }
+}
 
 async function puedeLeer(env: Env, db: D1Database, rid: string) {
   if (!env.DEEPSEEK_API_KEY) return false;
@@ -161,7 +198,10 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
   const rid = await exigirMiRestaurante(c, 'manager');
   const d = await leerCuerpo(
     c,
-    z.object({ imagen: z.string().trim().max(200), modo: z.enum(['uno', 'lista']).default('uno') }),
+    z.object({
+      imagen: z.string().trim().max(200),
+      modo: z.enum(['uno', 'lista', 'carta']).default('uno'),
+    }),
   );
   const m = FOTO.exec(d.imagen);
   if (!m || m[1] !== rid)
@@ -179,13 +219,16 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
   let respuesta: Awaited<ReturnType<typeof llamarModeloIa>>;
   try {
     respuesta = await llamarModeloIa(c.env, {
-      sistema: SISTEMA,
+      sistema: d.modo === 'carta' ? SISTEMA_CARTA : SISTEMA,
       texto:
-        d.modo === 'lista'
-          ? 'La foto es una lista de precios, un cartel o una factura: devuelve cada producto con su precio.'
-          : 'La foto es UN producto (su empaque o su etiqueta): devuelve solo ese producto.',
+        d.modo === 'carta'
+          ? 'La foto es la carta de un restaurante: devuelve cada plato y bebida con su precio.'
+          : d.modo === 'lista'
+            ? 'La foto es una lista de precios, un cartel o una factura: devuelve cada producto con su precio.'
+            : 'La foto es UN producto (su empaque o su etiqueta): devuelve solo ese producto.',
       imagenes: [{ bytes, mime: MIME.get(m[3]!) ?? 'image/webp' }],
       json: ESQUEMA_JSON,
+      ...(d.modo === 'uno' ? {} : { salidaMaxima: SALIDA_MAXIMA_LISTA }),
     });
   } catch (e) {
     console.error('catálogo: la IA no leyó la foto', e);
@@ -203,12 +246,9 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
     )
     .bind(hoy(), rid, costoMicroVerificacion(respuesta.entrada, respuesta.salida))
     .run();
-  let crudo: unknown = {};
-  try {
-    crudo = JSON.parse(respuesta.texto) as unknown;
-  } catch {
-    console.error('catálogo: la IA no devolvió JSON');
-  }
+  const crudo = rescatarJson(respuesta.texto) ?? {};
+  if (!respuesta.texto.trim().startsWith('{'))
+    console.error('catálogo: la IA no devolvió JSON', respuesta.texto.slice(0, 300));
   const r = await db
     .prepare('SELECT zona_id FROM restaurantes WHERE id = ?')
     .bind(rid)
@@ -223,7 +263,6 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
   return c.json({
     modo: d.modo,
     moneda,
-    modelo: MODELO_VERIFICACION.id,
     productos: productos.map((p) => ({
       nombre: p.nombre.trim(),
       marca: p.marca.trim(),
@@ -232,6 +271,7 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
       precio: p.precioMenor,
       codigoBarras: p.codigoBarras.replace(/\D/g, ''),
       categoria: p.categoria.trim(),
+      descripcion: p.descripcion.trim(),
     })),
     csv:
       d.modo === 'lista'

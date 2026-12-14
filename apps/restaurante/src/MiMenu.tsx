@@ -33,6 +33,7 @@ import {
 } from '@tumbite/movil';
 import { IMG } from './piezas/recursos';
 import { EditorOpciones } from './EditorOpciones';
+import { CargaRapida } from './CargaRapida';
 import { BotonGrande, Insignia, Pildora, Tarjeta } from './piezas/ui';
 import { textosRest } from './piezas/textos';
 
@@ -77,6 +78,8 @@ export function MiMenu({
   const t = textosRest(idioma);
   const [categoria, setCategoria] = useState<string | null>(null);
   const [editando, setEditando] = useState<Plato | 'nuevo' | null>(null);
+  // C-CARTA-FACIL: la carga rápida (foto, nombre, precio, siguiente) es la puerta principal.
+  const [rapida, setRapida] = useState(false);
   const [menuDe, setMenuDe] = useState<string | null>(null);
   const [error, setError] = useState('');
   const categorias = useMemo(
@@ -96,6 +99,16 @@ export function MiMenu({
     }
   }
 
+  if (rapida)
+    return (
+      <CargaRapida
+        tipo="menu"
+        moneda={moneda}
+        cerrar={() => setRapida(false)}
+        recargar={recargar}
+      />
+    );
+
   if (editando) {
     return (
       <FormPlato
@@ -113,30 +126,50 @@ export function MiMenu({
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 8,
         }}
       >
+        {/* C-FILA-CABE: si el título y los dos botones no caben, los botones bajan; el título nunca
+            se parte en dos renglones. */}
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 22, fontWeight: '800', color: C.secundario, flexShrink: 1 }}
+          numberOfLines={1}
+          style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}
         >
           {t.miMenu}
         </Text>
-        <Pressable
-          onPress={() => setEditando('nuevo')}
-          accessibilityRole="button"
-          accessibilityLabel={t.anadirProducto}
-          style={{
-            backgroundColor: C.primario,
-            borderRadius: 999,
-            paddingHorizontal: 16,
-            paddingVertical: 9,
-          }}
-        >
-          <Text style={{ color: '#fff', fontWeight: '800' }}>+ {t.anadir}</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexShrink: 1 }}>
+          <Pressable
+            onPress={() => setEditando('nuevo')}
+            accessibilityRole="button"
+            accessibilityLabel={t.anadirProducto}
+            style={{
+              borderColor: '#D6D8DC',
+              borderWidth: 1,
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+            }}
+          >
+            <Text style={{ color: C.secundario, fontWeight: '800' }}>+ {t.anadir}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setRapida(true)}
+            accessibilityRole="button"
+            testID="abrir-carga-rapida"
+            style={{
+              backgroundColor: C.primario,
+              borderRadius: 999,
+              paddingHorizontal: 16,
+              paddingVertical: 9,
+            }}
+          >
+            <Text style={{ color: '#fff', fontWeight: '800' }}>{t.cargaRapida}</Text>
+          </Pressable>
+        </View>
       </View>
       {categorias.length > 1 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 12 }}>
@@ -161,7 +194,15 @@ export function MiMenu({
         <View style={{ height: 12 }} />
       )}
       {error ? <Text style={e.error}>{error}</Text> : null}
-      {platos.length === 0 ? <Text style={e.tarjeta}>{t.sinPlatos}</Text> : null}
+      {platos.length === 0 ? (
+        <Tarjeta style={{ padding: 16 }}>
+          <Text style={{ fontWeight: '800', fontSize: 17, color: C.secundario }}>
+            {t.primerPlatoTitulo}
+          </Text>
+          <Text style={{ color: '#666B73', marginVertical: 8 }}>{t.primerPlatoTexto}</Text>
+          <BotonGrande texto={t.primerPlatoBoton} alTocar={() => setRapida(true)} />
+        </Tarjeta>
+      ) : null}
       {visibles.map((p) => {
         const foto = urlFoto(p.imagen, 'miniatura');
         return (
@@ -335,6 +376,15 @@ function FormPlato({
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
+  // Abierto de entrada solo si el plato ya usa algo de lo opcional (para que no parezca perdido).
+  const [verDetalles, setDetalles] = useState(
+    Boolean(
+      plato &&
+      ((plato.grupos?.length ?? 0) > 0 ||
+        (plato.etiquetas?.length ?? 0) > 0 ||
+        plato.calorias != null),
+    ),
+  );
   const { cargarBase } = b;
   useEffect(() => {
     if (!plato) return;
@@ -384,6 +434,8 @@ function FormPlato({
 
   async function guardar() {
     setError('');
+    // C-INGLES-SOLO: guardar mientras la foto sube dejaba el plato sin foto, sin decir nada.
+    if (subiendo) return setError(t.esperaFoto);
     const precioCentavos = montoEscrito(v.precio, moneda);
     if (precioCentavos === null) return setError(precioMal);
     const caloriasTexto = v.calorias.trim();
@@ -465,6 +517,12 @@ function FormPlato({
         </Pressable>
       </View>
       <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
+      {/* C-INGLES-SOLO: el error se ve arriba, donde está el botón «Guardar» que se tocó. */}
+      {error ? (
+        <Text style={e.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}>
         {foto ? (
           <Image
@@ -507,10 +565,11 @@ function FormPlato({
         placeholder={t.nombreEs}
       />
       <Campo
-        etiqueta={t.nombreEn}
-        value={v.nombreEn}
-        onChangeText={(x) => b.cambiar('nombreEn', x)}
-        placeholder={t.nombreEn}
+        tipo="monto"
+        etiqueta={etiquetaPrecio}
+        value={v.precio}
+        onChangeText={(x) => b.cambiar('precio', x)}
+        placeholder={montoATexto(0, moneda)}
       />
       <Campo
         etiqueta={t.descEs}
@@ -520,37 +579,10 @@ function FormPlato({
         multiline
       />
       <Campo
-        etiqueta={t.descEn}
-        value={v.descripcionEn}
-        onChangeText={(x) => b.cambiar('descripcionEn', x)}
-        placeholder={t.descEn}
-        multiline
-      />
-      <Campo
-        tipo="monto"
-        etiqueta={etiquetaPrecio}
-        value={v.precio}
-        onChangeText={(x) => b.cambiar('precio', x)}
-        placeholder={montoATexto(0, moneda)}
-      />
-      <Campo
-        etiqueta={t.calorias}
-        value={v.calorias}
-        onChangeText={(x) => b.cambiar('calorias', x)}
-        keyboardType="number-pad"
-        placeholder="520"
-      />
-      <Campo
         etiqueta={t.categoria}
         value={v.categoria}
         onChangeText={(x) => b.cambiar('categoria', x)}
         placeholder={t.categoria}
-      />
-      <Campo
-        etiqueta={t.categoriaEn}
-        value={v.categoriaEn}
-        onChangeText={(x) => b.cambiar('categoriaEn', x)}
-        placeholder={t.categoriaEn}
       />
       <View
         style={{
@@ -571,32 +603,77 @@ function FormPlato({
           trackColor={{ true: C.exito, false: '#D6D8DC' }}
         />
       </View>
-      <Text style={{ fontWeight: '800', color: C.secundario, marginTop: 4 }}>{t.marcasDieta}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
-        {ETIQUETAS_DIETA.map((m) => {
-          const marcadas = leerEtiquetasDieta(v.etiquetas);
-          const activa = marcadas.includes(m);
-          return (
-            <Pildora
-              key={m}
-              texto={nombreEtiquetaDieta(m, idioma)}
-              activa={activa}
-              alTocar={() =>
-                b.cambiar(
-                  'etiquetas',
-                  (activa ? marcadas.filter((x) => x !== m) : [...marcadas, m]).join(','),
-                )
-              }
-            />
-          );
-        })}
-      </View>
-      <EditorOpciones
-        valor={v.grupos}
-        cambiar={(x) => b.cambiar('grupos', x)}
-        moneda={moneda}
-        idioma={idioma}
-      />
+      {/* C-INGLES-SOLO: lo opcional va plegado; el inglés lo pone el servidor si queda vacío. */}
+      <Pressable
+        onPress={() => setDetalles((x) => !x)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: verDetalles }}
+        testID="plato-mas-detalles"
+        style={{ paddingVertical: 12 }}
+      >
+        <Text style={{ color: C.primario, fontWeight: '800' }}>
+          {verDetalles ? t.menosDetalles : `+ ${t.masDetalles}`}
+        </Text>
+      </Pressable>
+      {verDetalles ? (
+        <View>
+          <Text style={{ color: '#666B73', marginBottom: 8 }}>{t.inglesSolo}</Text>
+          <Campo
+            etiqueta={t.nombreEn}
+            value={v.nombreEn}
+            onChangeText={(x) => b.cambiar('nombreEn', x)}
+            placeholder={t.nombreEn}
+          />
+          <Campo
+            etiqueta={t.descEn}
+            value={v.descripcionEn}
+            onChangeText={(x) => b.cambiar('descripcionEn', x)}
+            placeholder={t.descEn}
+            multiline
+          />
+          <Campo
+            etiqueta={t.categoriaEn}
+            value={v.categoriaEn}
+            onChangeText={(x) => b.cambiar('categoriaEn', x)}
+            placeholder={t.categoriaEn}
+          />
+          <Campo
+            etiqueta={t.calorias}
+            value={v.calorias}
+            onChangeText={(x) => b.cambiar('calorias', x)}
+            keyboardType="number-pad"
+            placeholder="520"
+          />
+          <Text style={{ fontWeight: '800', color: C.secundario, marginTop: 4 }}>
+            {t.marcasDieta}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
+            {ETIQUETAS_DIETA.map((m) => {
+              const marcadas = leerEtiquetasDieta(v.etiquetas);
+              const activa = marcadas.includes(m);
+              return (
+                <Pildora
+                  key={m}
+                  texto={nombreEtiquetaDieta(m, idioma)}
+                  activa={activa}
+                  alTocar={() =>
+                    b.cambiar(
+                      'etiquetas',
+                      (activa ? marcadas.filter((x) => x !== m) : [...marcadas, m]).join(','),
+                    )
+                  }
+                />
+              );
+            })}
+          </View>
+          <EditorOpciones
+            valor={v.grupos}
+            cambiar={(x) => b.cambiar('grupos', x)}
+            moneda={moneda}
+            idioma={idioma}
+          />
+        </View>
+      ) : null}
       {error ? (
         <Text style={e.error} accessibilityRole="alert">
           {error}

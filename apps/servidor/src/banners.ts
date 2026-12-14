@@ -1,3 +1,4 @@
+import { DESTINOS_BANNER, DESTINOS_NUEVOS, type AppTutorial } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { guardarFoto } from './fotoLimpia';
@@ -24,8 +25,17 @@ export const LUGARES = ['cabecera', 'promociones'] as const;
 export type Lugar = (typeof LUGARES)[number];
 export const ESTADOS = ['borrador', 'publicado', 'pausado'] as const;
 export type EstadoBanner = (typeof ESTADOS)[number];
-export const DESTINOS = ['servicio', 'restaurante', 'tienda', 'cupon'] as const;
+/**
+ * C-TUTORIALES-VIDEO (13 dic 2026): además de un servicio, un comercio o un cupón, un banner puede
+ * llevar a un video tutorial, a una pantalla de la app o a una guía de Docs. Siempre un destino
+ * nuestro: nunca un enlace libre a otro sitio. La lista vive en compartido (una sola pieza).
+ */
+export const DESTINOS = DESTINOS_BANNER;
 export type TipoDestino = (typeof DESTINOS)[number];
+/** Las apps que muestran banners: el cliente (Divoox) y el conductor (Divoox Driver). */
+export const APPS_BANNER = ['cliente', 'conductor'] as const satisfies readonly AppTutorial[];
+/** Los destinos que un banner del conductor puede tener (no compra comida ni usa cupones). */
+export const DESTINOS_CONDUCTOR: readonly TipoDestino[] = ['video', 'pantalla', 'guia'];
 /** Los servicios que pueden ser destino de un banner (los del catálogo de servicios). */
 export const SERVICIOS_DESTINO = [
   'comida',
@@ -40,6 +50,7 @@ export const SERVICIOS_DESTINO = [
 
 export type Banner = {
   id: string;
+  app: AppTutorial;
   lugar: Lugar;
   estado: EstadoBanner;
   imagen: string;
@@ -75,6 +86,7 @@ const lista = (v: unknown): string[] => {
 export function filaABanner(f: Record<string, unknown>): Banner {
   return {
     id: String(f.id),
+    app: f.app === 'conductor' ? 'conductor' : 'cliente',
     lugar: f.lugar === 'promociones' ? 'promociones' : 'cabecera',
     estado: (ESTADOS as readonly string[]).includes(String(f.estado))
       ? (f.estado as EstadoBanner)
@@ -150,6 +162,45 @@ export function segunServicio<T extends Pick<Banner, 'destinoTipo' | 'destinoVal
   return l.filter((b) => b.destinoTipo !== 'servicio' || Boolean(abiertos?.has(b.destinoValor)));
 }
 
+/**
+ * C-TUTORIALES-VIDEO: una app que todavía no sabe abrir un video, una pantalla o una guía (las
+ * versiones de antes) no los recibe: la app nueva los pide con `destinos=video,pantalla,guia`.
+ */
+export function segunApp<T extends Pick<Banner, 'app' | 'destinoTipo'>>(
+  l: T[],
+  app: AppTutorial,
+  entiende: ReadonlySet<string>,
+): T[] {
+  return l.filter(
+    (b) =>
+      b.app === app &&
+      (!(DESTINOS_NUEVOS as readonly string[]).includes(b.destinoTipo) ||
+        entiende.has(b.destinoTipo)),
+  );
+}
+
+/** Lo que la app dice que sabe abrir (`destinos=video,pantalla,guia`), solo de la lista conocida. */
+export function destinosQueEntiende(q: string | undefined): Set<string> {
+  return new Set(
+    (q ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter((x) => (DESTINOS_NUEVOS as readonly string[]).includes(x)),
+  );
+}
+
+/**
+ * Un banner que lleva a un video solo sale en el idioma que ya tiene su video subido: nunca abre un
+ * reproductor vacío. `conVideo` es la lista «tutorial:idioma» (leída una vez por minuto).
+ */
+export function segunVideo<T extends Pick<Banner, 'destinoTipo' | 'destinoValor'>>(
+  l: T[],
+  idioma: 'es' | 'en',
+  conVideo: ReadonlySet<string>,
+): T[] {
+  return l.filter((b) => b.destinoTipo !== 'video' || conVideo.has(`${b.destinoValor}:${idioma}`));
+}
+
 /** ¿Hace falta mirar los servicios de la ciudad? Solo si algún banner lleva a un servicio. */
 export const necesitaServicios = (l: Pick<Banner, 'destinoTipo' | 'destinoValor'>[]) =>
   l.some((b) => b.destinoTipo === 'servicio');
@@ -223,7 +274,7 @@ export async function publicadosDe(db: D1Database, lugar: Lugar, ahoraMs: number
   if (guardado && guardado.hasta > ahoraMs) return guardado.banners;
   const { results } = await db
     .prepare(
-      `SELECT id, lugar, estado, imagen, titulo_es, titulo_en, texto_es, texto_en, destino_tipo,
+      `SELECT id, app, lugar, estado, imagen, titulo_es, titulo_en, texto_es, texto_en, destino_tipo,
          destino_valor, codigo, zonas, paises, inicio, fin, peso, orden
        FROM banners WHERE lugar = ? AND estado = 'publicado' LIMIT 200`,
     )

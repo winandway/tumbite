@@ -1476,5 +1476,21 @@
   "web-comparar-restaurante-en": [960, 675],
   "web-comparar-restaurante-es": [960, 675],
   "web-flota-enlace-en": [540, 1099, 1082, 2202, "dbcbcdff"],
-  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"]
+  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"],
+  "recorrido-asistente-alta-en": [540, 1170],
+  "recorrido-asistente-alta-es": [540, 1170],
+  "recorrido-asistente-horario-en": [540, 1170],
+  "recorrido-asistente-horario-es": [540, 1170],
+  "recorrido-asistente-inicio-en": [540, 1170],
+  "recorrido-asistente-inicio-es": [540, 1170],
+  "recorrido-asistente-listo-en": [540, 1170],
+  "recorrido-asistente-listo-es": [540, 1170],
+  "recorrido-asistente-portada-en": [540, 1170],
+  "recorrido-asistente-portada-es": [540, 1170],
+  "recorrido-asistente-producto-en": [540, 1170],
+  "recorrido-asistente-producto-es": [540, 1170],
+  "recorrido-asistente-vista-en": [540, 1170],
+  "recorrido-asistente-vista-es": [540, 1170],
+  "recorrido-carga-rapida-revisar-en": [540, 1170],
+  "recorrido-carga-rapida-revisar-es": [540, 1170]
 }

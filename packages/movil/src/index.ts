@@ -76,3 +76,5 @@ export * from './RedesSociales';
 export * from './medicionMeta';
 export * from './abrirOtraApp';
 export * from './GrupoZona';
+export * from './PantallaTutorial';
+export * from './PantallaGuia';

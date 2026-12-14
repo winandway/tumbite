@@ -49,7 +49,6 @@ import {
   textosRecarga,
 } from '@tumbite/compartido';
 import {
-  Boton,
   C,
   CodigoQR,
   FotoPedido,
@@ -59,8 +58,6 @@ import {
   Pantalla,
   TarjetaAvisosWeb,
   AvisoActivarAvisos,
-  URL_SERVIDOR,
-  abrirPanel,
   e,
   urlFoto,
   useSesion,
@@ -71,6 +68,8 @@ import {
 import { Estadisticas } from './Estadisticas';
 import { MiMenu } from './MiMenu';
 import { Catalogo } from './Catalogo';
+import { AltaRapida } from './AltaRapida';
+import { Asistente } from './Asistente';
 import { Mas } from './Mas';
 import { PantallaMas } from './MasPantallas';
 import { Promociones } from './Promociones';
@@ -184,6 +183,10 @@ const T = {
     no: 'No',
     mas: 'Más opciones',
     abierto: 'Recibiendo pedidos',
+    asistenteTitulo: 'Termina de preparar tu negocio',
+    asistenteTexto:
+      'Sube tus productos, tu foto de portada y tu horario, y enciende tu negocio. Son pocos minutos.',
+    asistenteBoton: 'Seguir paso a paso',
     fueraHorario: 'Abierto, fuera de horario',
     cerrado: 'Cerrado',
     activacion: 'Para abrir te falta:',
@@ -207,10 +210,7 @@ const T = {
     alergias: 'ALERGIA',
     pedido: 'Pedido',
     estados: { entregado: 'Entregado', cancelado: 'Cancelado' } as Record<string, string>,
-    sinRest:
-      'Tu cuenta ya está creada. Falta completar los datos de tu negocio: el tipo de negocio, el nombre, la dirección, el horario y tu menú o catálogo. Lo haces aquí mismo, desde el teléfono.',
-    completarRest: 'Completar mi negocio',
-    yaLoComplete: 'Ya lo completé',
+    altaTitulo: 'Tu negocio en un minuto',
     tiempo: '¿En cuánto estará listo?',
     sugerido: 'sugerido',
     cocina: 'Cocina ocupada',
@@ -257,6 +257,10 @@ const T = {
     no: 'No',
     mas: 'More options',
     abierto: 'Taking orders',
+    asistenteTitulo: 'Finish setting up your business',
+    asistenteTexto:
+      'Add your items, your cover photo and your hours, then turn on your business. It takes a few minutes.',
+    asistenteBoton: 'Continue step by step',
     fueraHorario: 'Open, outside hours',
     cerrado: 'Closed',
     activacion: 'To open, you still need:',
@@ -280,10 +284,7 @@ const T = {
     alergias: 'ALLERGY',
     pedido: 'Order',
     estados: { entregado: 'Delivered', cancelado: 'Canceled' } as Record<string, string>,
-    sinRest:
-      'Your account is created. Next, complete your business details: business type, name, address, hours and your menu or catalog. You can do it right here, from your phone.',
-    completarRest: 'Complete my business',
-    yaLoComplete: 'I’ve completed it',
+    altaTitulo: 'Your business in a minute',
     tiempo: 'Ready in how long?',
     sugerido: 'suggested',
     cocina: 'Busy kitchen',
@@ -387,6 +388,8 @@ export function Inicio() {
   const { width } = useWindowDimensions();
   const ancha = width >= 768;
   const [vista, setVista] = useState<Pestana>('inicio');
+  // C-ASISTENTE-COMERCIO: el asistente paso a paso (productos, portada, horario y encender).
+  const [asistente, setAsistente] = useState(false);
   // C-APP-RESTAURANTE-PAR: pantalla abierta desde «Más» (reseñas u horario).
   const [pantallaMas, setPantallaMas] = useState<NonNullable<OpcionMas['pantalla']> | null>(null);
   const [detalleId, setDetalleId] = useState<string | null>(null);
@@ -537,15 +540,17 @@ export function Inicio() {
 
   if (rest === null) {
     return (
-      <Pantalla titulo={t.titulo}>
-        {/* C-RESTAURANTE-DESDE-EL-TELEFONO: el alta del restaurante se completa aquí mismo, en el
-            panel abierto dentro de la app con la sesión ya iniciada; al volver se comprueba sola. */}
-        <Text style={e.tarjeta}>{t.sinRest}</Text>
-        <Boton
-          texto={t.completarRest}
-          alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel', idioma)}
+      <Pantalla titulo={t.altaTitulo}>
+        {/* C-ALTA-NATIVA (14 dic 2026): el alta del negocio se hace aquí, con tres datos y sin abrir
+            el panel web. Al guardar, la app lleva directo a subir la carta o los productos. */}
+        <AltaRapida
+          sinTitulo
+          listo={() => {
+            void cargar();
+            setAsistente(true);
+          }}
         />
-        <Boton texto={t.yaLoComplete} alTocar={() => void cargar()} secundario />
+        <View style={{ height: 16 }} />
         {/* Quien creó su cuenta aquí la puede cerrar y BORRAR desde aquí mismo, aunque todavía no
             haya completado el restaurante (Apple 5.1.1 v; hallazgo del auditor de tiendas, 20 nov 2026). */}
         <OpcionesCuenta />
@@ -1047,12 +1052,29 @@ export function Inicio() {
     </>
   );
 
+  // C-ASISTENTE-COMERCIO: mientras no esté encendido, el inicio lleva al asistente (arriba de todo).
+  const tarjetaAsistente =
+    rest && (rest.estado !== 'aprobado' || rest.activacion?.lista === false) ? (
+      <Tarjeta>
+        <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>
+          {t.asistenteTitulo}
+        </Text>
+        <Text style={{ color: '#666B73', marginVertical: 6 }}>{t.asistenteTexto}</Text>
+        <BotonGrande
+          testID="abrir-asistente"
+          texto={t.asistenteBoton}
+          alTocar={() => setAsistente(true)}
+        />
+      </Tarjeta>
+    ) : null;
+
   // BRF-4b: «flex: 1» solo en la tableta (columnas lado a lado). En el celular las columnas van una
   // debajo de otra dentro del scroll, y con flex la web les aplasta la altura y se enciman.
   const columna = ancha ? { flex: 1 } : null;
   const columnaNuevos = (
     <View style={columna}>
       {tarjetaRestaurante}
+      {tarjetaAsistente}
       <CuentaCobroRestaurante alSaber={setPagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
       <SaldoRestaurante visible={pagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
       {contadores}
@@ -1557,7 +1579,15 @@ export function Inicio() {
       />
     );
 
-  const cuerpo = detalle ? (
+  const cuerpo = asistente ? (
+    <Asistente
+      cerrar={() => {
+        setAsistente(false);
+        setVista('inicio');
+        void cargar();
+      }}
+    />
+  ) : detalle ? (
     vistaDetalle(detalle)
   ) : vista === 'pedidos' ? (
     vistaPedidos

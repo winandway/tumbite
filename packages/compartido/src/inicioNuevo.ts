@@ -8,6 +8,7 @@
  */
 import type { Idioma } from './idiomas';
 import type { ServicioCatalogo } from './servicios';
+import { DESTINOS_NUEVOS, GUIA_DOCS } from './tutoriales';
 
 /** El orden del borrador (cuatro columnas, dos filas). */
 export const SERVICIOS_INICIO = [
@@ -104,6 +105,7 @@ export function ordenarPorUso(
 
 export type LugarBanner = 'cabecera' | 'promociones';
 export type DestinoBanner = { tipo: string; valor: string };
+
 export type BannerInicio = {
   id: string;
   titulo: string;
@@ -118,9 +120,18 @@ export type BannerInicio = {
 
 export function rutaBanners(
   lugar: LugarBanner,
-  op: { ciudad?: string | null; idioma: Idioma; excluir?: string | null },
+  op: {
+    ciudad?: string | null;
+    idioma: Idioma;
+    excluir?: string | null;
+    /** C-TUTORIALES-VIDEO: la app que pide (sin ella, el cliente). */
+    app?: 'cliente' | 'conductor';
+  },
 ): string {
   const p = new URLSearchParams({ lugar, idioma: op.idioma });
+  // C-TUTORIALES-VIDEO: esta versión sabe abrir un video, una pantalla o una guía de Docs.
+  p.set('destinos', DESTINOS_NUEVOS.join(','));
+  if (op.app && op.app !== 'cliente') p.set('app', op.app);
   if (op.ciudad) p.set('ciudad', op.ciudad);
   if (op.excluir) p.set('excluir', op.excluir);
   return `/datos/banners?${p.toString()}`;
@@ -160,6 +171,11 @@ export function destinoDeBanner(b: BannerInicio): RutaApp | null {
   if (d.tipo === 'pantalla' && d.valor === 'billetera') return { pathname: '/wallet' };
   if (d.tipo === 'pantalla' && d.valor === 'ferreteria')
     return { pathname: '/stores', params: { servicio: 'mas' } };
+  // C-TUTORIALES-VIDEO: el video tutorial se ve dentro de la app; la guía de Docs, también.
+  if (d.tipo === 'video' && /^[a-z0-9-]{1,60}$/.test(d.valor))
+    return { pathname: '/tutorial', params: { id: d.valor } };
+  if (d.tipo === 'guia' && GUIA_DOCS.test(d.valor))
+    return { pathname: '/guia', params: { guia: d.valor } };
   return null;
 }
 

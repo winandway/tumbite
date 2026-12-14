@@ -54,8 +54,9 @@ describe('C-CARRO-VIAJE-PASAJERO: el pasajero ve lo de su servicio', () => {
     for (const boton of ['Pedir Camioneta', 'Pedir Carro Comfort', 'Pedir Carro Premium'])
       expect(textos).toContain(boton);
     expect(s).toMatch(/t\.pedirCarro\b/);
+    // C-AVISO-CARRO-SIN-CAMIONETA: la Camioneta se recomienda solo si la ciudad la ofrece.
     expect(s).toMatch(
-      /servicio === 'carro'\s*\?\s*t\.avisoCarro\s*:\s*comoCarga\s*\?\s*tc\.aviso\s*:\s*servicio === 'envios'\s*\?\s*t\.avisoEnvio\s*:\s*t\.casco/,
+      /servicio === 'carro'\s*\?\s*avisoCarro\(t, cotizacion\?\.opciones\)\s*:\s*comoCarga\s*\?\s*tc\.aviso\s*:\s*servicio === 'envios'\s*\?\s*t\.avisoEnvio\s*:\s*t\.casco/,
     );
   });
 

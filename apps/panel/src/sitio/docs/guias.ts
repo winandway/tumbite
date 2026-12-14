@@ -4,6 +4,7 @@ import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
 import { AGUA_PUBLICADA, GUIAS_AGUA } from './agua';
+import { GUIA_CARGA_RAPIDA } from './cargaRapida';
 import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
 import { GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
 import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
@@ -33,6 +34,7 @@ import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
+import { conManualArranque } from './manualArranque';
 import { GUIA_CAMISA_OFICIAL } from './camisaOficial';
 import { GUIA_FIRMAR_CONTRATO } from './firmarContrato';
 
@@ -61,9 +63,22 @@ export type Guia = {
    * resumen de cada guía en el idioma de la página: nada se copia dos veces.
    */
   indice?: string[];
+  /**
+   * C-TUTORIALES-VIDEO: el tutorial del «Manual de arranque» cuyo video va arriba de la guía (el
+   * mismo que abre el banner; se sube desde el panel).
+   */
+  tutorial?: string;
 };
 export type SeccionDocs = {
-  id: 'courses' | 'ordering' | 'restaurants' | 'drivers' | 'trust' | 'business' | 'account';
+  id:
+    | 'courses'
+    | 'starter'
+    | 'ordering'
+    | 'restaurants'
+    | 'drivers'
+    | 'trust'
+    | 'business'
+    | 'account';
   titulo: string;
   icono: NombreIcono;
   guias: Guia[];
@@ -13594,6 +13609,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
       return {
         ...s,
         guias: [
+          // C-CARTA-FACIL: «Sube tu carta en minutos», lo primero que lee un comercio nuevo.
+          idioma === 'es' ? GUIA_CARGA_RAPIDA.es : GUIA_CARGA_RAPIDA.en,
           ...s.guias,
           avisosActor.restaurante,
           ...restaurantesUnica,
@@ -13647,8 +13664,9 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
 }
 
 export const DOCS: Record<Idioma, SeccionDocs[]> = {
-  es: conExtras(es, 'es'),
-  en: conExtras(en, 'en'),
+  // C-TUTORIALES-VIDEO: el «Manual de arranque», arriba, después de los cursos.
+  es: conManualArranque(conExtras(es, 'es'), 'es'),
+  en: conManualArranque(conExtras(en, 'en'), 'en'),
 };
 
 export const TEXTOS_DOCS = {
