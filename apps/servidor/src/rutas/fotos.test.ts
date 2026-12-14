@@ -250,6 +250,26 @@ describe('NXT-7 · C-FOTOS-LIVIANAS: tres tamaños en WebP', () => {
     expect((await ver('/media/docs-grande/sin-huella.webp')).status).toBe(404);
   });
 
+  // C-CAPTURAS-ALMACEN (14 dic 2026): las capturas de Docs que no caben en el paquete salen del almacén,
+  // en su dirección de siempre (/docs/<nombre>.webp).
+  it('sirve la captura de Docs desde el almacén en /docs/<nombre>.webp, y nada con nombres raros', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await r2.bucket.put('docs-captura/recarga-pm-pagar-es.webp', new Uint8Array([82, 73, 70, 70]));
+    const ver = (url: string, method = 'GET') =>
+      app.request(url, { method }, { DB: m.DB, BUCKET: r2.bucket });
+    const ok = await ver('/docs/recarga-pm-pagar-es.webp');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/webp');
+    expect(new Uint8Array(await ok.arrayBuffer())).toHaveLength(4);
+    expect((await ver('/docs/recarga-pm-pagar-es.webp', 'HEAD')).status).toBe(200);
+    expect((await ver('/docs/no-existe.webp')).status).toBe(404);
+    expect((await ver('/docs/..%2Fsecreto.webp')).status).toBe(404);
+    expect((await ver('/docs/Con-Mayuscula.WEBP')).status).not.toBe(200);
+    // C-AYUDA-INTERNA: lo del panel interno nunca sale por aquí.
+    expect((await ver('/docs/monitoreo-algo-es.webp')).status).toBe(410);
+  });
+
   // C-PAQUETE-DIETA (21 nov 2026): las presentaciones en PDF salen del almacén, en su dirección de siempre.
   it('sirve la presentación en PDF desde el almacén en /docs/presentaciones, y nada con nombres raros', async () => {
     const r2 = crearAlmacenPruebas();

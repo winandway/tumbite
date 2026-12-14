@@ -187,3 +187,17 @@
     max-width: none;
   }
 }
+
+/* C-DELEGAR-GERENTE: «Puede pasarla a su equipo», debajo de la palanca del Gerente. */
+.pg-delegar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+.pg-delegar small {
+  flex-basis: 100%;
+  color: #666b73;
+}

@@ -48,6 +48,8 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
         'Antes de la primera foto, la app te muestra una sola vez la pantalla «Verificamos tus documentos en segundos». Abajo tocas la casilla: se abre el detalle completo (quién recibe tus fotos, que si todo cuadra una revisión automática puede aprobarte y que nunca te rechaza una máquina). Tocas «Acepto» y después «Siguiente». Si prefieres no darlo, toca «Prefiero que lo revise una persona»: sigues igual y tus fotos las revisa una persona de nuestro equipo.',
         'Si deslizas «Desliza para conectarte» sin la foto, la app te dice por qué no puedes conectarte justo al lado de la barra, con el botón «Tomar mi foto» para hacerlo en ese momento.',
         'En «Tu cara» lees para qué usamos la foto y tocas «Acepto y sigo». Luego tocas «Tomar foto», pones tu cara dentro del óvalo, de frente y con buena luz, y tocas el botón redondo. Ves cómo quedó: si te gusta, «Usar esta»; si no, «Repetir».',
+        'Antes de abrir la cámara, la app te muestra «Así te verán tus pasajeros»: cómo queda tu foto en la tarjeta que ve el pasajero en cada viaje, junto a tu nombre, tu calificación, tu vehículo y tu placa. Debajo, cuatro reglas: ponte camisa o franela, de frente y con buena luz, sin gorra ni lentes oscuros (ni casco puesto) y solo tú en la foto, con un fondo limpio. Tocas «Entendido, tomar mi foto».',
+        'Si te tomas la foto sin camisa, la app te lo dice al momento: «Parece que no tienes camisa puesta. Esta foto la verán tus pasajeros: ponte una franela y tómala otra vez». Te pones una franela y la repites con «Repetir»; esa foto no se puede dejar así. Lo mismo vale cuando cambias tu foto de perfil desde tu perfil.',
         'Si te quedas sin señal mientras se sube, la app te lo dice junto al botón y tu foto sigue ahí: toca «Reintentar» cuando tengas señal, sin volver a tomarla. Si la subida tarda demasiado, la app la corta sola y te lo dice; nunca te quedas esperando sin saber qué pasa.',
         'Si la cámara no arranca, la app te lo dice en unos segundos y te ofrece «Reintentar» o «Revisar el permiso» para que Divoox Driver pueda usar la cámara.',
         'En un celular pequeño, el botón de cada paso siempre se ve abajo, fijo; el texto se desliza por detrás. «Guardar y seguir después» está debajo, por si quieres terminar más tarde.',
@@ -77,6 +79,11 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
           'La cámara de la app con el óvalo para la cara, una cara dibujada de ejemplo dentro y el botón redondo para tomar la foto.',
           'Tu cara dentro del óvalo, de frente y con buena luz.',
         ),
+        {
+          src: '/docs/foto-perfil-ejemplo-es.webp',
+          alt: 'Foto de ejemplo de un conductor de frente, sonriendo, con camisa negra y buena luz, sobre un fondo claro.',
+          pie: 'Así se ve una buena foto: con camisa, de frente y con buena luz.',
+        },
         foto(
           'vista-previa',
           'es',
@@ -173,6 +180,8 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
         'Before your first photo, the app shows you the “We verify your documents in seconds” screen once. At the bottom, tap the box: the full details open (who receives your photos, that if everything matches an automated check can approve you, and that a machine never rejects you). Tap “I agree” and then “Next.” If you’d rather not give it, tap “I’d rather have a person review it”: you keep going and a person on our team reviews your photos.',
         'If you slide “Slide to go online” without the photo, the app tells you why you can’t go online right next to the bar, with a “Take my photo” button to do it right away.',
         'In “Your face,” read what we use the photo for and tap “I agree, continue.” Then tap “Take photo,” place your face inside the oval, facing the camera in good light, and tap the round button. You see how it came out: if you like it, “Use this one”; if not, “Retake.”',
+        'Before the camera opens, the app shows you “This is how riders will see you”: how your photo looks on the card riders see on every trip, next to your name, your rating, your vehicle and your plate. Below, four rules: wear a shirt, face forward in good light, no cap or sunglasses (no helmet either), and only you in the photo, with a plain background. Tap “Got it, take my photo.”',
+        'If you take the photo without a shirt, the app tells you right away: “Looks like you’re not wearing a shirt. Your riders will see this photo: put on a shirt and take it again.” Put on a shirt and tap “Retake”; that photo can’t be kept. The same goes when you change your profile photo from your profile.',
         'If you lose signal while it uploads, the app tells you next to the button and your photo stays there: tap “Retry” when you have signal, without taking it again. If the upload takes too long, the app stops it and tells you; you’re never left waiting without knowing what’s happening.',
         'If the camera doesn’t start, the app tells you within a few seconds and offers “Retry” or “Check the permission” so Divoox Driver can use the camera.',
         'On a small phone, each step’s button always stays visible at the bottom; the text scrolls behind it. “Save and continue later” is below it, in case you want to finish later.',
@@ -202,6 +211,11 @@ export const GUIAS_FOTO_CARA: Record<Idioma, { cara: Guia; falta: Guia }> = {
           'The app camera with the face oval, a sample drawn face inside and the round button to take the photo.',
           'Your face inside the oval, facing the camera in good light.',
         ),
+        {
+          src: '/docs/foto-perfil-ejemplo-en.webp',
+          alt: 'Sample photo of a driver facing the camera, smiling, wearing a black shirt, in good light, on a plain background.',
+          pie: 'A good photo: wearing a shirt, facing forward, in good light.',
+        },
         foto(
           'vista-previa',
           'en',

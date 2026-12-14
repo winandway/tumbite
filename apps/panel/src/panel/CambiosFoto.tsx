@@ -75,6 +75,8 @@ type Cambio = {
   idioma: string | null;
   pedidaEn: string;
   esPrueba: boolean;
+  /** C-FOTO-CON-CAMISA: la lectura tiene la duda de que salió sin camisa. */
+  posibleSinCamisa?: boolean;
 };
 
 const enBase64 = (b: Blob) =>
@@ -145,6 +147,13 @@ function Tarjeta({
         <span className="suave">
           {t.pedida}: {fechaSuper(cambio.pedidaEn, idioma)}
         </span>
+        {cambio.posibleSinCamisa ? (
+          <span className="kyc-doc-motivo" role="alert" data-testid={`sin-camisa-${cambio.id}`}>
+            {idioma === 'es'
+              ? 'Posible sin camisa: míralo antes de aprobar'
+              : 'Possibly no shirt: check before approving'}
+          </span>
+        ) : null}
       </div>
       <div className="cambio-foto-par">
         {(['anterior', 'nueva'] as const).map((cual) => (

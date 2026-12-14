@@ -20,6 +20,8 @@ import flotaCarro from '../../assets/driver/flota-carro.webp';
 import flotaMotocarro from '../../assets/driver/flota-motocarro.webp';
 // C-MOTOCARGA: la moto de tres ruedas con cajón de carga (scripts/marca/generar-motocarga.mjs).
 import flotaMotocarga from '../../assets/driver/flota-motocarga.webp';
+// C-FOTO-CON-CAMISA: la foto de ejemplo de «Así te verán tus pasajeros» (persona que no existe).
+import fotoPerfilEjemplo from '../../assets/driver/foto-perfil-ejemplo.webp';
 
 export const IMG = {
   logo,
@@ -38,5 +40,6 @@ export const IMG = {
   flotaMoto,
   flotaCarro,
   flotaMotocarro,
+  fotoPerfilEjemplo,
   flotaMotocarga,
 } as const;

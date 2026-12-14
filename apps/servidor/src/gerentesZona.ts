@@ -1,3 +1,4 @@
+import { zonaHorariaDe } from './agentesCaja';
 import { repartirCiudad } from './ciudadDeSuGerente';
 import {
   ACUERDO_GERENTE_ANTERIOR,
@@ -63,7 +64,7 @@ export async function gerentesDeVarios(
 export const SITIO_PUBLICO_GERENTES = 'https://divoox.com';
 
 const CLAVE_PORCENTAJES = 'gerentes:porcentajes';
-const CLAVE_ULTIMA_SEMANA = 'gerentes:ultima_semana_liquidada';
+export const CLAVE_ULTIMA_SEMANA = 'gerentes:ultima_semana_liquidada';
 
 // ───────────────────────── Fechas (UTC, formato de SQLite) ─────────────────────────
 
@@ -77,7 +78,47 @@ export function lunesDe(d: Date): string {
   return x.toISOString().slice(0, 10);
 }
 
-const masDias = (dia: string, n: number) => {
+/**
+ * C-SEMANA-HORA-LOCAL (14 dic 2026, Richard por Gerencia): desde la semana del 14 dic, la semana del
+ * Gerente se corta a la medianoche de la hora de SU ciudad (Venezuela, UTC-4), no a la medianoche
+ * universal (que allá es el domingo a las 8 de la noche). Las semanas anteriores quedan como se
+ * liquidaron (en UTC). La del cambio empieza donde terminó la anterior (lunes 00:00 UTC) y termina a la
+ * medianoche local: ninguna hora queda sin contar ni se cuenta dos veces.
+ */
+export const CORTE_SEMANA_LOCAL = '2026-12-14';
+
+/** Cuánto va adelantada (positivo) o atrasada (negativo) la hora de `tz` respecto a UTC, en ms. */
+function desfaseMs(tz: string, ms: number): number {
+  const partes = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(ms));
+  const v = (t: string) => Number(partes.find((x) => x.type === t)?.value ?? 0);
+  return Date.UTC(v('year'), v('month') - 1, v('day'), v('hour'), v('minute'), v('second')) - ms;
+}
+
+/** Las 00:00 de `dia` en la hora de `tz`, como fecha SQL en UTC. */
+export function medianocheLocal(dia: string, tz: string): string {
+  const base = Date.parse(`${dia}T00:00:00Z`);
+  return sqlFecha(new Date(base - desfaseMs(tz, base - desfaseMs(tz, base))));
+}
+
+/** El lunes de la semana del Gerente en que cae `ahora` (local desde el corte; antes, UTC). */
+export function semanaDe(ahora: Date, tz: string): string {
+  const local = lunesDe(new Date(ahora.getTime() + desfaseMs(tz, ahora.getTime())));
+  return local < CORTE_SEMANA_LOCAL ? lunesDe(ahora) : local;
+}
+
+/** La zona horaria de la ciudad del cargo (la misma que usa su caja; Venezuela si no la tiene). */
+export const horaDeZona = (db: D1Database, zonaId: string) => zonaHorariaDe(db, zonaId);
+
+export const masDias = (dia: string, n: number) => {
   const x = new Date(`${dia}T00:00:00Z`);
   x.setUTCDate(x.getUTCDate() + n);
   return x.toISOString().slice(0, 10);
@@ -164,7 +205,7 @@ export async function leerPropios(
 }
 
 /** Los porcentajes que rigen para un cargo: los suyos, si no los generales. */
-async function porcentajesDelCargo(
+export async function porcentajesDelCargo(
   db: D1Database,
   g: Pick<FilaCargo, 'usuario_id' | 'cargo'>,
   p: PorcentajesGerente,
@@ -278,7 +319,7 @@ function auditar(
 
 // ───────────────────────── El cargo ─────────────────────────
 
-type FilaCargo = {
+export type FilaCargo = {
   id: string;
   usuario_id: string;
   zona_id: string;
@@ -294,7 +335,7 @@ type FilaCargo = {
 const COLS_CARGO =
   'g.id, g.usuario_id, g.zona_id, g.equipo_id, g.cargo, g.inicio_en, g.fin_en, g.motivo_fin, g.acuerdo_version, g.acuerdo_aceptado_en';
 
-async function cargoPorId(db: D1Database, id: string) {
+export async function cargoPorId(db: D1Database, id: string) {
   return db
     .prepare(`SELECT ${COLS_CARGO} FROM gerentes_zona g WHERE g.id = ?`)
     .bind(id)
@@ -463,7 +504,7 @@ const SQL_COMERCIOS = `libro l
  *   miembro de su equipo (`…:<conductor>:…`: comisión de viaje, de pedido, por cancelación y lo que se
  *   devuelva), solo desde que ese miembro entró al equipo.
  */
-async function calcularVentana(
+export async function calcularVentana(
   db: D1Database,
   g: FilaCargo,
   desde: string,
@@ -590,13 +631,23 @@ async function calcularVentana(
 }
 
 /** La ventana de una semana recortada al cargo: [max(lunes, inicio), min(lunes+7, vence, fin, ahora)). */
-function ventanaSemana(g: FilaCargo, semana: string, p: PorcentajesGerente, ahora?: Date) {
-  const topes = [`${masDias(semana, 7)} 00:00:00`];
+export function ventanaSemana(
+  g: FilaCargo,
+  semana: string,
+  p: PorcentajesGerente,
+  tz: string,
+  ahora?: Date,
+) {
+  // C-SEMANA-HORA-LOCAL: antes del corte, UTC; la del corte empieza en UTC y termina en hora local.
+  const siguiente = masDias(semana, 7);
+  const topes = [
+    siguiente <= CORTE_SEMANA_LOCAL ? `${siguiente} 00:00:00` : medianocheLocal(siguiente, tz),
+  ];
   const vence = venceDe(g, p);
   if (vence) topes.push(vence);
   if (g.fin_en) topes.push(g.fin_en);
   if (ahora) topes.push(sqlFecha(ahora));
-  const inicio = `${semana} 00:00:00`;
+  const inicio = semana <= CORTE_SEMANA_LOCAL ? `${semana} 00:00:00` : medianocheLocal(semana, tz);
   return {
     desde: g.inicio_en > inicio ? g.inicio_en : inicio,
     hasta: topes.reduce((a, b) => (a < b ? a : b)),
@@ -610,7 +661,8 @@ export async function semanaEnCurso(
   p: PorcentajesGerente,
   ahora = new Date(),
 ) {
-  const { desde, hasta } = ventanaSemana(g, lunesDe(ahora), p, ahora);
+  const tz = await horaDeZona(db, g.zona_id);
+  const { desde, hasta } = ventanaSemana(g, semanaDe(ahora, tz), p, tz, ahora);
   return calcularVentana(db, g, desde, hasta, p);
 }
 
@@ -637,8 +689,9 @@ export async function equipoSemanaEnCurso(db: D1Database, usuarioId: string, aho
  */
 export async function liquidarSemana(db: D1Database, semana: string): Promise<number> {
   const p = await leerPorcentajes(db);
-  const inicio = `${semana} 00:00:00`;
-  const fin = `${masDias(semana, 7)} 00:00:00`;
+  // Con un día de margen a cada lado: la ventana de cada cargo va en la hora de su ciudad.
+  const inicio = `${masDias(semana, -1)} 00:00:00`;
+  const fin = `${masDias(semana, 8)} 00:00:00`;
   const { results } = await db
     .prepare(
       `SELECT ${COLS_CARGO} FROM gerentes_zona g
@@ -650,7 +703,7 @@ export async function liquidarSemana(db: D1Database, semana: string): Promise<nu
     .all<FilaCargo>();
   let escritas = 0;
   for (const g of results) {
-    const { desde, hasta } = ventanaSemana(g, semana, p);
+    const { desde, hasta } = ventanaSemana(g, semana, p, await horaDeZona(db, g.zona_id));
     const filas = await calcularVentana(db, g, desde, hasta, p);
     if (!filas.length) continue;
     const conId = filas.map((l) => ({ ...l, id: nuevoId() }));
@@ -823,7 +876,9 @@ export const TAREA_GERENTES_SEMANAL = {
 };
 
 export async function liquidarSemanaPasada(db: D1Database, ahora = new Date()) {
-  const semana = masDias(lunesDe(ahora), -7);
+  // C-SEMANA-HORA-LOCAL: la semana pasada se liquida cuando ya terminó en TODAS las ciudades (la
+  // medianoche del domingo llega hasta 12 horas después de la universal, al oeste de América).
+  const semana = masDias(lunesDe(new Date(ahora.getTime() - 12 * 3_600_000)), -7);
   const ya = await db
     .prepare('SELECT valor FROM config WHERE clave = ?')
     .bind(CLAVE_ULTIMA_SEMANA)
@@ -960,7 +1015,8 @@ export async function vistaGerente(db: D1Database, g: FilaCargo, p: PorcentajesG
     ? []
     : await (async () => {
         const ahora = new Date();
-        const { desde, hasta } = ventanaSemana(g, lunesDe(ahora), p, ahora);
+        const tz = await horaDeZona(db, g.zona_id);
+        const { desde, hasta } = ventanaSemana(g, semanaDe(ahora, tz), p, tz, ahora);
         return calcularVentana(db, g, desde, hasta, p, agentes);
       })();
   // C-GERENTE-CON-PANEL: si puede entrar a su panel (mirar no escribe: solo se lee).

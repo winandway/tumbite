@@ -130,6 +130,7 @@ import { interno, saludTiempoReal } from './rutas/interno';
 import { relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { contadorDesconexiones } from './historialConexion';
+import { contadorRecargas } from './recargasPagoMovil';
 import { versionMinimaApp } from './versionApp';
 import { compuertaInstaladorViejo } from './instaladorViejo';
 import { saludDisputas } from './disputas';
@@ -905,6 +906,13 @@ app.get('/datos/salud', async (c) => {
       desconexiones: c.env.DB
         ? await contadorDesconexiones(c.env.DB).catch((e: unknown) => {
             console.error('salud: desconexiones', e);
+            return null;
+          })
+        : null,
+      // C-RECARGA-PAGO-MOVIL: recargas por pago móvil esperando y minutos de la más vieja (conteos).
+      recargasPagoMovil: c.env.DB
+        ? await contadorRecargas(c.env.DB).catch((e: unknown) => {
+            console.error('salud: recargas por pago móvil', e);
             return null;
           })
         : null,

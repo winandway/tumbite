@@ -100,6 +100,21 @@ describe('C-GERENTE-ZONA · la pantalla «Mi equipo» del Gerente', () => {
     expect(acuerdo).toBeLessThan(lider.indexOf('{t.equipo}'));
     expect(lider).toContain('<GananciasGerente');
   });
+  it('C-BILLETERA-GANANCIAS: las ganancias se muestran como la billetera (total por cobrar arriba, sin cortes de semana)', () => {
+    const b = readFileSync(join(import.meta.dirname, 'BilleteraGerenteDriver.tsx'), 'utf8');
+    expect(g).toContain('<BilleteraGerenteDriver datos={g.ganancias.billetera}');
+    expect(b.indexOf('billetera-por-cobrar')).toBeLessThan(b.indexOf('billetera-historial'));
+    for (const pieza of [
+      'datos.tasa',
+      'enBolivaresBilletera',
+      'datos.porCobrar',
+      'datos.meses',
+      'datos.historial',
+      'datos.ventas',
+      'calculando',
+    ])
+      expect(b).toContain(pieza);
+  });
   it('dice «equipo» y «Gerente de Zona», nunca «línea» ni «gratis»', () => {
     const textos = readFileSync(join(import.meta.dirname, 'gerenteZonaTextos.ts'), 'utf8');
     for (const s of [g, textos]) {

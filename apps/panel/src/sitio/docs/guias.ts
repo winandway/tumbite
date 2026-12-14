@@ -3040,6 +3040,48 @@ const es: SeccionDocs[] = [
     icono: 'moto',
     guias: [
       {
+        id: 'top-up-by-mobile-payment',
+        titulo: 'Cómo recargar saldo por pago móvil',
+        resumen:
+          'Pagas al pago móvil de tu Gerente, tocas «Ya pagué» y adjuntas la captura. Cuando confirma el pago, el saldo te llega al instante.',
+        explicacion: [
+          'Tu saldo paga la comisión de Divoox de cada viaje. Para recargarlo no tienes que ir al punto de tu Gerente: le pagas por pago móvil y le avisas desde la app Divoox Driver, en «Mi equipo», o desde la web, en divoox.com/panel/top-up.',
+          'Ahí ves a quién pagarle: su banco, su teléfono y su cédula, con un botón para copiar cada dato. Escribe el saldo que recargas en dólares (desde 2 dólares). Si pagas en bolívares, la pantalla te dice el monto exacto a la tasa BCV del día: paga exactamente ese monto.',
+          'Después de pagar, toca «Ya pagué», escribe la referencia que te dio tu banco, elige el banco desde donde pagaste y adjunta la captura del pago con «Tomar foto» o «Elegir de la galería». Toca «Enviar a mi Gerente».',
+          'Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo.',
+          'Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recarga-pm-pagar-es.webp',
+            alt: 'La pantalla Recargar saldo por pago móvil con los datos del pago móvil del Gerente, un botón Copiar en cada dato y el botón Ya pagué.',
+            pie: 'Los datos para pagarle a tu Gerente. Datos de ejemplo.',
+          },
+          {
+            src: '/docs/recarga-pm-ya-pague-es.webp',
+            alt: 'El formulario Ya pagué con el monto, la moneda en bolívares con el monto exacto a la tasa BCV, la referencia, el banco y los botones Tomar foto y Elegir de la galería.',
+            pie: 'En bolívares ves el monto exacto a pagar. Datos de ejemplo.',
+          },
+          {
+            src: '/docs/recarga-pm-enviada-es.webp',
+            alt: 'El aviso Enviado a tu Gerente y la lista Mis recargas con la solicitud enviada.',
+            pie: 'Tu solicitud, esperando a tu Gerente. Datos de ejemplo.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo recargo mi saldo por pago móvil?',
+          '¿Cuánto tengo que pagar en bolívares?',
+          '¿Qué hago si dice «No se encontró el pago»?',
+        ],
+        pasos: [
+          'Abre «Mi equipo» en la app Divoox Driver o entra a divoox.com/panel/top-up.',
+          'Paga al pago móvil de tu Gerente el monto exacto que te indica la pantalla.',
+          'Toca «Ya pagué», escribe el saldo, la referencia y tu banco, y adjunta la captura.',
+          'Toca «Enviar a mi Gerente» y espera el aviso de «Aprobado».',
+        ],
+        nota: 'Paga solo al pago móvil que te muestra la app. Divoox nunca te pide pagar a otra cuenta.',
+      },
+      {
         id: 'points-to-measure',
         titulo: 'Puntos por medir: confirma un lugar con «Estoy aquí»',
         resumen:
@@ -9687,6 +9729,25 @@ const en: SeccionDocs[] = [
     titulo: 'For drivers',
     icono: 'moto',
     guias: [
+      {
+        id: 'top-up-by-mobile-payment',
+        titulo: 'Topping up with your Zone Manager: not needed in the United States',
+        resumen:
+          'In the United States customers pay in the app, so you don’t keep a fee balance and there is nothing to top up: what you earn on each delivery shows under Earnings.',
+        explicacion: [
+          'A fee balance exists only in countries where drivers collect orders in person. There, a driver can pay their Zone Manager from a distance, send the receipt from the app and get the balance as soon as the Zone Manager confirms it.',
+          'In the United States orders are paid by card in the app, so there is no balance to top up.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-repartidor-ganancias-en.webp',
+            alt: 'The Earnings tab in Divoox Driver: today’s total with base pay, bonuses and tips, in US dollars.',
+            pie: 'Your earnings by day, week and month.',
+          },
+        ],
+        preguntas: ['Do I need to top up a balance to deliver in the United States?'],
+        pasos: ['In the app, tap “Earnings” to see what you earned.'],
+      },
       {
         id: 'points-to-measure',
         titulo: 'Points to measure: confirm a place with «I’m here»',

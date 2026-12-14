@@ -334,6 +334,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/errores': 'config.ver',
   // C-CORREO-CUPO: quién gasta el cupo de correo del día, por tipo (sin direcciones).
   'GET /admin/correo/cuentas': 'config.ver',
+  // C-CORREO-REENVIAR-PERDIDOS: lo indispensable que el cupo tiró y todavía sirve.
+  'GET /admin/correo/perdidos': 'config.ver',
+  'POST /admin/correo/perdidos/reenviar': 'config.editar',
   'GET /admin/seguridad': 'auditoria.ver',
   'GET /admin/solicitudes-franquicia': 'config.ver',
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona son de toda la empresa (como las de franquicia).
@@ -519,10 +522,17 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/agentes/:id/aviso-fondo-bs': 'dinero.configurar',
   'POST /admin/agentes/:id/libro/:libro/captura': 'dinero.reembolsar',
   'PUT /admin/agentes-ciudad/:zona': 'dinero.configurar',
+  // C-RECARGA-PAGO-MOVIL: el responsable de recargas, la bandeja de Gerencia y confirmar en su nombre.
+  'PUT /admin/agentes-ciudad/:zona/recargas': 'dinero.configurar',
+  'GET /admin/recargas-pago-movil': 'dinero.ver',
+  'GET /admin/recargas-pago-movil/:id/captura': 'dinero.ver',
+  'POST /admin/recargas-pago-movil/:id/aprobar': 'dinero.reembolsar',
+  'POST /admin/recargas-pago-movil/:id/rechazar': 'dinero.reembolsar',
   // C-PALANCAS-GERENTE: qué ve cada gerente en su panel (solo el superadministrador lo mueve).
   'GET /admin/permisos-gerentes': 'dinero.ver',
   'PUT /admin/permisos-gerentes': 'dinero.configurar',
   'PUT /admin/permisos-gerentes/todos': 'dinero.configurar',
+  'PUT /admin/permisos-gerentes/bloqueo': 'dinero.configurar',
   // Paquete E (30 nov 2026): alertas, doble firma, liquidación semanal y nombrar agente a una cuenta.
   'GET /admin/agentes/alertas': 'dinero.ver',
   'POST /admin/agentes/alertas/:id/vista': 'dinero.configurar',
@@ -1079,6 +1089,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/lista-espera': CONSULTA,
   'GET /admin/errores': CENTRAL,
   'GET /admin/correo/cuentas': CENTRAL,
+  'GET /admin/correo/perdidos': CENTRAL,
+  'POST /admin/correo/perdidos/reenviar': CENTRAL,
   'GET /admin/seguridad': AUDITORIA,
   'GET /admin/solicitudes-franquicia': CENTRAL,
   'GET /admin/postulaciones-gerente': CENTRAL,
@@ -1226,9 +1238,15 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/agentes/:id/aviso-fondo-bs': DINERO,
   'POST /admin/agentes/:id/libro/:libro/captura': DINERO,
   'PUT /admin/agentes-ciudad/:zona': DINERO,
+  'PUT /admin/agentes-ciudad/:zona/recargas': DINERO,
+  'GET /admin/recargas-pago-movil': DINERO,
+  'GET /admin/recargas-pago-movil/:id/captura': DINERO,
+  'POST /admin/recargas-pago-movil/:id/aprobar': DINERO,
+  'POST /admin/recargas-pago-movil/:id/rechazar': DINERO,
   'GET /admin/permisos-gerentes': DINERO,
   'PUT /admin/permisos-gerentes': DINERO,
   'PUT /admin/permisos-gerentes/todos': DINERO,
+  'PUT /admin/permisos-gerentes/bloqueo': DINERO,
   'GET /admin/agentes/alertas': DINERO,
   'POST /admin/agentes/alertas/:id/vista': DINERO,
   'POST /admin/agentes/fondos/:id/firmar': DINERO,

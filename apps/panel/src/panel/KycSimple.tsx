@@ -104,6 +104,8 @@ export type DocKyc = {
     /** C-SIN-LECTURA-CON-MOTIVO: por qué no tuvo lectura automática. */
     motivo?: string;
     confianza: number | null;
+    /** C-FOTO-CON-CAMISA: la lectura vio a la persona sin camisa o tiene la duda. */
+    sinCamisa?: 'si' | 'duda';
   } | null;
   motivo: string;
   accion: AccionDoc | null;
@@ -389,6 +391,8 @@ export const T_KYC = {
     numero: 'Número',
     vence: 'Vence',
     vencido: 'Parece vencido',
+    sinCamisa: 'Sin camisa: el pasajero ve esta foto',
+    posibleSinCamisa: 'Posible sin camisa: míralo antes de aprobar',
     sinFoto: 'Todavía no hay foto',
     ampliar: (n: string) => `Ver en grande: ${n}`,
     aprobar: 'Aprobar',
@@ -561,6 +565,8 @@ export const T_KYC = {
     numero: 'Number',
     vence: 'Expires',
     vencido: 'Looks expired',
+    sinCamisa: 'No shirt: riders see this photo',
+    posibleSinCamisa: 'Possibly no shirt: check before approving',
     sinFoto: 'No photo yet',
     ampliar: (n: string) => `View larger: ${n}`,
     aprobar: 'Approve',
@@ -1197,6 +1203,13 @@ function TarjetaDoc({
             </span>
           ) : null}
           {d.ia.vencido ? <span className="kyc-doc-motivo"> · {t.vencido}</span> : null}
+          {/* C-FOTO-CON-CAMISA: a la vista antes de aprobar la foto que verá el pasajero. */}
+          {d.ia.sinCamisa ? (
+            <span className="kyc-doc-motivo" role="alert" data-testid="kyc-sin-camisa">
+              {' '}
+              · {d.ia.sinCamisa === 'si' ? t.sinCamisa : t.posibleSinCamisa}
+            </span>
+          ) : null}
         </div>
       ) : null}
       {/* C-PLACA-CRUZADA: la matrícula que leyó la IA en la foto de la placa y en el registro. */}

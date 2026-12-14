@@ -46,8 +46,18 @@ export const MAX_CODIGOS_FALLIDOS = 5;
 export const MINUTOS_BUSQUEDA = 15;
 /** Búsquedas de conductor sin resultado, por agente y por hora, antes de frenarlo. */
 export const MAX_BUSQUEDAS_FALLIDAS = 10;
-/** Lo menos que vende un agente de una vez (1 dólar), aunque el país permita menos. */
+/** Lo menos que se puede configurar como venta mínima (1 dólar), aunque el país permita menos. */
 export const VENTA_MINIMA = 100;
+/**
+ * C-VENTA-MINIMA-GERENTE (13 dic 2026, decisión de Richard): la venta mínima de saldo del Gerente de
+ * Zona es de 2 dólares en todas las ciudades. Cada ciudad la cambia en su ajuste (pantalla «Agentes»,
+ * la ciudad); sin valor propio rige esta.
+ */
+export const VENTA_MINIMA_FABRICA = 200;
+
+/** La venta mínima de verdad: la de su ciudad (o la de fábrica), nunca menos que la del país. */
+export const ventaMinimaDe = (ciudad: { ventaMinima: number }, cfg: { recargaMin: number }) =>
+  Math.max(cfg.recargaMin, ciudad.ventaMinima, VENTA_MINIMA);
 
 /** Lo más alto que el equipo puede configurar (centavos de dólar). Nada pasa de aquí por código. */
 export const TOPES_AGENTE = {
@@ -92,6 +102,33 @@ export type Agente = {
 
 /** C-AGENTE-LIMITES: lo más que vende en 24 horas si no tiene un tope propio (centavos de dólar). */
 export const TOPE_VENTA_DIA_DE_FABRICA = 50_000;
+/**
+ * C-VENTA-MOTIVO (13 dic 2026, Gerencia: el Gerente de Ciudad Guayana no podía vender 5 dólares y la
+ * pantalla no le decía por qué) — todos los países. Cada rechazo de una venta de saldo dice en
+ * palabras el motivo y qué hacer, con los montos de verdad.
+ */
+export function dolaresEnPalabras(centavos: number): string {
+  const n = centavos / 100;
+  const entero = Number.isInteger(n);
+  const cifra = new Intl.NumberFormat('es', {
+    minimumFractionDigits: entero ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+  return `${cifra} ${n === 1 ? 'dólar' : 'dólares'}`;
+}
+
+/** El monto de una venta, contra el mínimo de su ciudad y el máximo por venta. */
+export function exigirMontoDeVenta(monto: number, minimo: number, maximo: number) {
+  if (monto < minimo)
+    throw new ErrorDatos(
+      `La recarga mínima en tu ciudad es de ${dolaresEnPalabras(minimo)}.`,
+      'monto',
+      409,
+    );
+  if (monto > maximo)
+    throw new ErrorDatos(`El máximo por venta es de ${dolaresEnPalabras(maximo)}.`, 'monto', 409);
+}
+
 export const topeVentaDia = (a: Pick<Agente, 'tope_venta_dia'>) =>
   a.tope_venta_dia == null ? TOPE_VENTA_DIA_DE_FABRICA : Number(a.tope_venta_dia);
 
@@ -128,7 +165,7 @@ export async function saldoAgente(db: D1Database, agenteId: string, cuenta: 'fon
 export async function ciudadAgentes(db: D1Database, zonaId: string) {
   const f = await db
     .prepare(
-      `SELECT z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_saldo
+      `SELECT z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_saldo, c.venta_minima
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id WHERE z.id = ?`,
     )
     .bind(zonaId)
@@ -142,6 +179,7 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
       minimo: number | null;
       tope_conductor_dia: number | null;
       comision_saldo: string | null;
+      venta_minima: number | null;
     }>();
   if (!f) throw new ErrorDatos('Una de las ciudades no existe.', 'zonaId', 422);
   return {
@@ -161,6 +199,7 @@ export async function ciudadAgentes(db: D1Database, zonaId: string) {
     minimo: Number(f.minimo ?? 500),
     topeConductorDia: Number(f.tope_conductor_dia ?? 20_000),
     comisionSaldo: modoComision(f.comision_saldo),
+    ventaMinima: f.venta_minima == null ? VENTA_MINIMA_FABRICA : Number(f.venta_minima),
   };
 }
 
@@ -469,7 +508,9 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     topePago: Number(a.tope_pago),
     topeDia: Number(a.tope_dia),
     topeVenta: Math.min(Number(a.tope_venta), cfg.recargaMax),
-    ventaMinima: Math.max(cfg.recargaMin, VENTA_MINIMA),
+    ventaMinima: ventaMinimaDe(ciudad, cfg),
+    // C-VENTA-MOTIVO: donde el saldo para vender es prepago, la casilla del monto no deja pasar de él.
+    saldoParaVender: saldoPrepago(ciudad.pagaEn) ? Math.max(0, fondo) : null,
     topeDeuda: Number(a.tope_deuda),
     topeVentaDia: topeVentaDia(a),
     // C-PALANCA-KYC: sin el permiso, el panel no muestra «Registrar conductor» ni la verificación.
@@ -943,6 +984,16 @@ export async function venderSaldo(
     ip?: string;
     /** C-AGENTE-CAJA: cómo le pagó el conductor (efectivo o pago móvil). */
     medio?: 'efectivo' | 'pago_movil';
+    /**
+     * C-VENTA-DOS-MONEDAS (13 dic 2026, Richard): en qué moneda le pagó el conductor ESTA venta. Sin
+     * valor, la de su ciudad. En bolívares queda fijada la tasa BCV del momento y los bolívares exactos.
+     */
+    cobradoEn?: 'USD' | 'VES';
+    /**
+     * C-RECARGA-PAGO-MOVIL: la venta nace de una recarga por pago móvil que el conductor ya pagó. No
+     * hace falta tenerlo delante (pagó a distancia) y en bolívares rige la tasa que quedó fijada al pedir.
+     */
+    deRecarga?: { tasa: number | null; fecha: string | null };
   },
 ) {
   exigirOperando(a);
@@ -956,9 +1007,11 @@ export async function venderSaldo(
       409,
     );
   const cfg = await leerConfigPais(db, ciudad.pais);
-  const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax);
-  if (p.monto < Math.max(cfg.recargaMin, VENTA_MINIMA) || p.monto > maximo)
-    throw new ErrorDatos('La recarga está fuera de los límites permitidos.', 'monto', 409);
+  exigirMontoDeVenta(
+    p.monto,
+    ventaMinimaDe(ciudad, cfg),
+    Math.min(Number(a.tope_venta), cfg.recargaMax),
+  );
   const id = `va-${a.id.slice(0, 8)}-${p.idem}`;
   const ya = await reciboVenta(db, a.id, id);
   if (ya) {
@@ -967,9 +1020,19 @@ export async function venderSaldo(
       throw new ErrorDatos('Esa venta ya quedó hecha. Empieza una venta nueva.', undefined, 409);
     return sinConductor(ya);
   }
-  if (!(await loTieneDelante(db, a.id, p.conductorId)))
+  if (!p.deRecarga && !(await loTieneDelante(db, a.id, p.conductorId)))
     throw new ErrorDatos('Busca de nuevo al conductor antes de venderle saldo.', 'conductor', 409);
-  const mano = await enMano(db, ciudad.pais, ciudad.pagaEn, p.monto);
+  const cobradoEn = p.cobradoEn ?? ciudad.pagaEn;
+  if (cobradoEn === 'VES' && ciudad.pais !== 'VE')
+    throw new ErrorDatos('Solo en Venezuela se cobra en bolívares.', 'cobradoEn', 422);
+  const mano =
+    p.deRecarga && cobradoEn === 'VES' && p.deRecarga.tasa
+      ? {
+          tasa: p.deRecarga.tasa,
+          fecha: p.deRecarga.fecha,
+          refMonto: equivalenteLocal(p.monto, p.deRecarga.tasa),
+        }
+      : await enMano(db, ciudad.pais, cobradoEn, p.monto);
   // C-SALDO-PREPAGO-GERENTE: donde se paga en bolívares, su saldo para vender es prepago: la venta exige
   // que le alcance y, en la MISMA tanda, lo baja (y cancela la deuda que sube el disparador).
   const prepago = saldoPrepago(ciudad.pagaEn);
@@ -993,7 +1056,7 @@ export async function venderSaldo(
       ciudad.pais,
       ciudad.moneda,
       p.monto,
-      ciudad.pagaEn,
+      cobradoEn,
       mano.tasa,
       mano.fecha,
       mano.refMonto,
@@ -1024,21 +1087,34 @@ export async function venderSaldo(
       )
       .bind(a.id)
       .first<{ s: number }>();
-    if (Number(hoy?.s ?? 0) + p.monto > topeVentaDia(a))
-      throw new ErrorDatos('Esa venta pasa tu tope de ventas del día.', 'tope', 409);
-    if (prepago && (await saldoAgente(db, a.id, 'fondo')) < p.monto)
+    const vendido = Number(hoy?.s ?? 0);
+    if (vendido + p.monto > topeVentaDia(a)) {
+      const resta = Math.max(0, topeVentaDia(a) - vendido);
       throw new ErrorDatos(
-        'Tu saldo para vender no alcanza para esta venta. Pídele a Divoox que te lo recargue.',
-        'saldo',
-        409,
-      );
-    if ((await saldoAgente(db, a.id, 'deuda')) + p.monto > Number(a.tope_deuda))
-      throw new ErrorDatos(
-        'Llegaste al tope de saldo vendido sin entregar a Divoox. Entrega lo vendido para seguir.',
+        resta > 0
+          ? `Hoy ya vendiste ${dolaresEnPalabras(vendido)} y tu tope del día es de ${dolaresEnPalabras(topeVentaDia(a))}. Hoy puedes vender hasta ${dolaresEnPalabras(resta)} más.`
+          : `Ya llegaste a tu tope de ventas del día, de ${dolaresEnPalabras(topeVentaDia(a))}. Mañana puedes seguir vendiendo.`,
         'tope',
         409,
       );
-    throw new ErrorDatos('No encontramos a ese conductor en tu ciudad.', 'conductor', 404);
+    }
+    const fondo = prepago ? await saldoAgente(db, a.id, 'fondo') : 0;
+    if (prepago && fondo < p.monto)
+      throw new ErrorDatos(
+        (a as { operador?: unknown }).operador
+          ? `El saldo para vender de tu Gerente de Zona es de ${dolaresEnPalabras(Math.max(0, fondo))} y esta venta es de ${dolaresEnPalabras(p.monto)}. Avísale para que Divoox se lo recargue.`
+          : `Tu saldo para vender es de ${dolaresEnPalabras(Math.max(0, fondo))} y esta venta es de ${dolaresEnPalabras(p.monto)}. Pídele a Divoox que te lo recargue.`,
+        'saldo',
+        409,
+      );
+    const deuda = await saldoAgente(db, a.id, 'deuda');
+    if (deuda + p.monto > Number(a.tope_deuda))
+      throw new ErrorDatos(
+        `Tienes ${dolaresEnPalabras(deuda)} vendidos sin entregar a Divoox y tu tope es de ${dolaresEnPalabras(Number(a.tope_deuda))}. Entrega lo vendido para seguir.`,
+        'tope',
+        409,
+      );
+    throw await conductorNoVendible(db, p.conductorId, a.zona_id);
   }
   await anotarAccion(db, a.id, 'venta', p.conductorId, String(p.monto), p.ip).catch((e: unknown) =>
     console.error('agente: registro de la venta', e),
@@ -1072,6 +1148,30 @@ export async function venderSaldo(
     referencia: `agente:${id}`,
   });
   return recibo;
+}
+
+/** Por qué no se le puede vender a ese conductor (cuenta en pausa, de otra ciudad o no está). */
+export async function conductorNoVendible(db: D1Database, conductorId: string, zonaId: string) {
+  const f = await db
+    .prepare(
+      `SELECT u.activo, r.zona_id FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
+        WHERE u.id = ? AND u.rol = 'repartidor'`,
+    )
+    .bind(conductorId)
+    .first<{ activo: number; zona_id: string | null }>();
+  if (f && Number(f.activo) !== 1)
+    return new ErrorDatos(
+      'Ese conductor tiene su cuenta en pausa. Que escriba a soporte desde su app.',
+      'conductor',
+      409,
+    );
+  if (f && f.zona_id !== zonaId)
+    return new ErrorDatos(
+      'Ese conductor es de otra ciudad: le vende saldo el Gerente de Zona de su ciudad.',
+      'conductor',
+      409,
+    );
+  return new ErrorDatos('No encontramos a ese conductor en tu ciudad.', 'conductor', 404);
 }
 
 /** El recibo que ve el agente no lleva el id del conductor. */
@@ -1330,7 +1430,9 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
          (SELECT COALESCE(SUM(monto), 0) FROM cobros_efectivo WHERE agente_id = a.id AND estado = 'pagado') AS pagado,
          (SELECT COUNT(*) FROM cobros_efectivo WHERE agente_id = a.id AND estado = 'pagado') AS pagos,
          (SELECT COALESCE(SUM(monto), 0) FROM ventas_saldo_agente WHERE agente_id = a.id) AS vendido,
-         (SELECT COUNT(*) FROM ventas_saldo_agente WHERE agente_id = a.id) AS ventas
+         (SELECT COUNT(*) FROM ventas_saldo_agente WHERE agente_id = a.id) AS ventas,
+         CASE WHEN EXISTS (SELECT 1 FROM gerente_fondo_bs fb WHERE fb.agente_id = a.id)
+              THEN ${sqlFondoBsDisponible('a.id')} END AS fondo_bs
          FROM agentes a JOIN zonas z ON z.id = a.zona_id
         ${agenteId ? 'WHERE a.id = ?' : ''} ORDER BY a.estado, a.nombre LIMIT 200`,
     )
@@ -1363,6 +1465,9 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
     lng: a.lng == null ? null : Number(a.lng),
     avisoFondo: Number(a.aviso_fondo),
     fondo: Number(a.fondo),
+    // C-DOS-CAJAS-GERENTE (14 dic 2026, Gerencia): la caja «Para pagar conductores» en bolívares, aparte
+    // de «Saldo para vender» (fondo, en dólares). null = nunca le cargaron bolívares.
+    fondoBs: a.fondo_bs == null ? null : Number(a.fondo_bs),
     // Donde se paga en bolívares los dólares no son para pagar: su fondo bajo es el de bolívares.
     fondoBajo: a.paga_en !== 'VES' && Number(a.fondo) <= Number(a.aviso_fondo),
     deuda: Number(a.deuda),
@@ -1379,7 +1484,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
 export async function ciudadesAgentes(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo,
+      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo, c.venta_minima, c.recargas_agente_id,
               (SELECT COUNT(*) FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo') AS agentes
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id
         WHERE z.activa = 1 ORDER BY z.pais DESC, z.nombre LIMIT 200`,
@@ -1404,6 +1509,11 @@ export async function ciudadesAgentes(db: D1Database) {
     // C-SALDO-PREPAGO-GERENTE: prepago donde se paga en bolívares; su comisión, como diga el ajuste.
     saldoPrepago: saldoPrepago(z.paga_en === 'VES' ? 'VES' : 'USD'),
     comisionSaldo: modoComision(z.comision_saldo),
+    // C-VENTA-MINIMA-GERENTE: null = la de fábrica (2 dólares).
+    ventaMinima: z.venta_minima == null ? null : Number(z.venta_minima),
+    ventaMinimaFabrica: VENTA_MINIMA_FABRICA,
+    // C-RECARGA-PAGO-MOVIL: quién confirma las recargas por pago móvil (null = el Gerente de Zona).
+    recargasAgenteId: z.recargas_agente_id == null ? null : String(z.recargas_agente_id),
     agentes: Number(z.agentes),
   }));
 }

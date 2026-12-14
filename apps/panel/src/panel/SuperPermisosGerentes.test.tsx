@@ -126,4 +126,35 @@ describe('C-PALANCAS-GERENTE: «Permisos de gerentes»', () => {
       'status',
     );
   });
+
+  it('C-DELEGAR-GERENTE: bajo una herramienta encendida del Gerente, «Puede pasarla a su equipo» bloquea o permite', async () => {
+    pedir
+      .mockResolvedValueOnce(lista())
+      .mockResolvedValueOnce({ bloqueado: true })
+      .mockResolvedValue({
+        ...lista(),
+        ciudades: lista().ciudades.map((c) => ({
+          ...c,
+          personas: c.personas.map((x) => (x.id === 'ag-1' ? { ...x, sinDelegar: ['kyc'] } : x)),
+        })),
+      });
+    render(<SuperPermisosGerentes idioma="es" />);
+    const casilla = (await screen.findByTestId('delegar-ag-1-kyc')) as HTMLInputElement;
+    expect(casilla.checked).toBe(true);
+    // Solo en el Gerente y solo con la herramienta encendida.
+    expect(screen.queryByTestId('delegar-op-9-kyc')).toBeNull();
+    expect(screen.queryByTestId('delegar-ag-1-registros.ver')).toBeNull();
+    fireEvent.click(casilla);
+    await waitFor(() =>
+      expect(pedir).toHaveBeenCalledWith('PUT', '/datos/admin/permisos-gerentes/bloqueo', {
+        agenteId: 'ag-1',
+        permiso: 'kyc',
+        bloqueado: true,
+      }),
+    );
+    expect((await screen.findByRole('status')).textContent).toContain(
+      'Gerente De Ejemplo ya no puede pasar',
+    );
+    expect((screen.getByTestId('delegar-ag-1-kyc') as HTMLInputElement).checked).toBe(false);
+  });
 });

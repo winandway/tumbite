@@ -11,6 +11,8 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { numeroDeTicket } from './tickets';
 import { correoEntrante } from './camila';
+import { personaPorId } from '../camila/memoria';
+import { responderComoEquipo } from '../camila/respuestaEquipo';
 
 /**
  * C-GERENTE-TICKETS (1 nov 2026, pedido de Richard por la sesión de su correo): la puerta con la
@@ -22,8 +24,7 @@ import { correoEntrante } from './camila';
 export const gerente = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 /** Tiempo constante: se comparan los hashes, sin cortar en el primer carácter distinto. */
-async function secretoValido(env: Env, cabecera: string | undefined) {
-  const esperado = env.GERENTE_SECRETO;
+async function secretoValido(esperado: string | undefined, cabecera: string | undefined) {
   if (!esperado || !cabecera?.startsWith('Bearer ')) return false;
   const [a, b] = await Promise.all([sha256(cabecera.slice(7)), sha256(esperado)]);
   let diferencia = a.length ^ b.length;
@@ -32,8 +33,18 @@ async function secretoValido(env: Env, cabecera: string | undefined) {
   return diferencia === 0;
 }
 
+/**
+ * C-GERENTE-CAMILA: la puerta de los hilos de Camila tiene su propia llave (GERENCIA_CAMILA_SECRETO,
+ * solo para Gerencia y el servidor). Mientras esa variable no exista en el sitio, abre con la llave de
+ * la puerta del gerente, como el resto. Con ella puesta, SOLO ella abre /gerente/camila/*.
+ */
+export const llaveDeLaRuta = (env: Env, ruta: string) =>
+  ruta.includes('/gerente/camila/')
+    ? (env.GERENCIA_CAMILA_SECRETO ?? env.GERENTE_SECRETO)
+    : env.GERENTE_SECRETO;
+
 gerente.use('/gerente/*', limiteIntentos(30, 60_000), async (c, next) => {
-  if (!(await secretoValido(c.env, c.req.header('authorization'))))
+  if (!(await secretoValido(llaveDeLaRuta(c.env, c.req.path), c.req.header('authorization'))))
     return c.json({ error: 'No autorizado.' }, 401);
   await next();
 });
@@ -214,3 +225,107 @@ gerente.post('/gerente/tickets/:id/responder', async (c) => {
  * soporte+divoox.camila@windoce.com (las respuestas a sus correos). Camila contesta por correo.
  */
 gerente.post('/gerente/camila/correo', correoEntrante);
+
+/**
+ * C-GERENTE-CAMILA (13 dic 2026, Richard por Gerencia: «¿por qué usted directamente no lo respondió?») —
+ * todos los países. La misma puerta deja leer los hilos de Camila que esperan a una persona del equipo,
+ * contestarlos (por la misma ruta que el panel: su canal y, fuera de la ventana de WhatsApp, la
+ * plantilla, el aviso y el correo) y cerrar un caso ya resuelto. Sin datos de pago ni direcciones.
+ * Orden de Gerencia: nunca abierta (la llave de la puerta), quien contesta se nombra en la cabecera
+ * «x-quien» y queda en cada mensaje (autor_id «puerta:<quien>»), y hay un tope por hora.
+ */
+export const TOPE_RESPUESTAS_HORA = 40;
+const quienContesta = (v: string | undefined) => {
+  const q = (v ?? '').trim().toLowerCase();
+  if (!/^[a-z0-9-]{3,30}$/.test(q))
+    throw new ErrorDatos(
+      'Falta la cabecera x-quien con el nombre de quien contesta.',
+      undefined,
+      400,
+    );
+  return `puerta:${q}`;
+};
+gerente.get('/gerente/camila/hilos', async (c) => {
+  const { results } = await base(c)
+    .prepare(
+      `SELECT * FROM (
+         SELECT p.id, p.nombre, p.idioma, p.canal_ultimo, p.zona_id, p.usuario_id, p.actualizado_en,
+           (SELECT m.autor FROM camila_mensajes m WHERE m.persona_id = p.id ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 1) AS ultimo_autor,
+           (SELECT k.id FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS caso,
+           (SELECT k.motivo FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS motivo
+         FROM camila_personas p WHERE p.mensajes > 0
+       ) WHERE caso IS NOT NULL OR ultimo_autor = 'persona'
+       ORDER BY actualizado_en DESC LIMIT 100`,
+    )
+    .all<Record<string, unknown> & { id: string }>();
+  const mensajes = results.length
+    ? (
+        await base(c)
+          .prepare(
+            `SELECT persona_id, autor, canal, texto, creado_en FROM (
+               SELECT m.*, ROW_NUMBER() OVER (PARTITION BY m.persona_id ORDER BY m.creado_en DESC, m.rowid DESC) AS n
+               FROM camila_mensajes m WHERE m.persona_id IN (SELECT value FROM json_each(?))
+             ) WHERE n <= 8 ORDER BY creado_en`,
+          )
+          .bind(JSON.stringify(results.map((r) => r.id)))
+          .all<{
+            persona_id: string;
+            autor: string;
+            canal: string;
+            texto: string;
+            creado_en: string;
+          }>()
+      ).results
+    : [];
+  return c.json({
+    hilos: results.map((h) => ({
+      ...h,
+      mensajes: mensajes
+        .filter((m) => m.persona_id === h.id)
+        .map((m) => ({ autor: m.autor, canal: m.canal, texto: m.texto, creado_en: m.creado_en })),
+    })),
+  });
+});
+
+gerente.post('/gerente/camila/hilos/:persona/responder', async (c) => {
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      texto: z.string().trim().min(1, { error: 'Escribe la respuesta.' }).max(3000),
+      /** Cerrar el caso abierto de la persona después de responder. */
+      cerrar: z.boolean().default(false),
+    }),
+  );
+  const autor = quienContesta(c.req.header('x-quien'));
+  const db = base(c);
+  const hora = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM camila_mensajes WHERE autor = 'equipo' AND autor_id LIKE 'puerta:%' AND creado_en > datetime('now', '-1 hour')",
+    )
+    .first<{ n: number }>();
+  if (Number(hora?.n ?? 0) >= TOPE_RESPUESTAS_HORA)
+    throw new ErrorDatos('Se alcanzó el tope de respuestas por hora de la puerta.', undefined, 429);
+  const p = await personaPorId(db, c.req.param('persona'));
+  if (!p) throw new ErrorDatos('No encontramos esa conversación.', undefined, 404);
+  const entrega = await responderComoEquipo(c.env, db, p, d.texto, autor);
+  if (d.cerrar)
+    await db
+      .prepare(
+        "UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = ? WHERE persona_id = ? AND estado = 'abierto'",
+      )
+      .bind(autor, p.id)
+      .run();
+  return c.json({ ok: true, ...entrega });
+});
+
+gerente.post('/gerente/camila/casos/:id/cerrar', async (c) => {
+  const autor = quienContesta(c.req.header('x-quien'));
+  const r = await base(c)
+    .prepare(
+      "UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = ? WHERE id = ? AND estado = 'abierto'",
+    )
+    .bind(autor, c.req.param('id'))
+    .run();
+  if (!r.meta.changes) throw new ErrorDatos('Ese caso ya estaba cerrado.', undefined, 404);
+  return c.json({ ok: true });
+});

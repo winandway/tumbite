@@ -1,6 +1,8 @@
 import { sqlAptos } from './aprobadosNoElegibles';
 import { veredictoTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
+import { enviarCorreo } from './correo';
+import { correoYaPuedesTrabajar } from './correoYaPuedesTrabajar';
 import { notificar } from './notificaciones';
 import { avisarActivadoPorWhatsapp } from './whatsappFalta';
 import { cobroComoCliente, darRegaloConductorNuevo } from './saldoConductores';
@@ -512,6 +514,7 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
       datos: { tipo: 'conductor_activado' },
     }));
     await avisarActivadoPorWhatsapp(env, db, id, barra.servicios);
+    await correoActivado(env, db, id);
     return true;
   } catch (e) {
     console.error('activación: aviso al conductor', String(e));
@@ -544,4 +547,52 @@ export async function activadosSinWhatsapp(env: Env, db: D1Database): Promise<nu
     if (r.enviado) enviados++;
   }
   return enviados;
+}
+
+/** La hora de cada país para la fecha límite del correo (la del plazo vence a medianoche UTC). */
+const ZONA_HORARIA_PAIS = new Map([
+  ['VE', 'America/Caracas'],
+  ['PE', 'America/Lima'],
+  ['CO', 'America/Bogota'],
+  ['US', 'America/Detroit'],
+]);
+
+/**
+ * C-CORREO-YA-PUEDES-TRABAJAR: el correo «¡Ya puedes trabajar!», UNA vez, al quedar activa la cuenta
+ * (lo llama `avisarSiQuedoActivo` después de tomar su marca única). Lo aprobado en verde y lo que falta
+ * en amarillo con su fecha exacta. Prioridad normal: el aviso en el celular y el WhatsApp ya le llegaron
+ * al momento; si el cupo del día va alto, el correo sale al día siguiente. Nunca rompe la activación.
+ */
+export async function correoActivado(env: Env, db: D1Database, id: string): Promise<boolean> {
+  try {
+    const u = await db
+      .prepare('SELECT nombre, correo, idioma FROM usuarios WHERE id = ?')
+      .bind(id)
+      .first<{ nombre: string | null; correo: string | null; idioma: string | null }>();
+    if (!u?.correo) return false;
+    const { fichaKyc } = await import('./kycSimple');
+    const f = await fichaKyc(db, id, env);
+    const idioma = u.idioma === 'en' ? 'en' : 'es';
+    const c = correoYaPuedesTrabajar({
+      nombre: u.nombre ?? '',
+      idioma,
+      documentos: f.documentos,
+      venceEn: f.plazo.estado === 'en_plazo' ? f.plazo.venceEn : null,
+      zonaHoraria: ZONA_HORARIA_PAIS.get(f.pais) ?? 'America/Caracas',
+    });
+    const r = await enviarCorreo(env, {
+      de: 'avisos',
+      para: u.correo,
+      asunto: c.asunto,
+      texto: c.texto,
+      html: c.html,
+      idioma,
+      prioridad: 'normal',
+      tipo: 'ya puedes trabajar',
+    });
+    return r.ok;
+  } catch (e) {
+    console.error('activación: correo «ya puedes trabajar»', String(e));
+    return false;
+  }
 }

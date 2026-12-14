@@ -291,7 +291,7 @@ describe('C-AGENTE-LIMITES: tope de ventas del día y bloqueo remoto', () => {
     expect(v.estado).toBe(201);
     const pasa = await p.vender(1_000);
     expect(pasa.estado).toBe(409);
-    expect(pasa.datos.error).toMatch(/tope de ventas del día|daily sales limit/);
+    expect(pasa.datos.error).toMatch(/tope del día|daily limit/);
     // Anulada, ya no cuenta para el tope.
     await p.m.como(p.a.cookie, 'POST', `sales/${v.datos.recibo.ventaId}/undo`, { pin: PIN_PRUEBA });
     expect((await p.buscar()).estado).toBe(200);

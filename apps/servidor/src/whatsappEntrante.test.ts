@@ -223,7 +223,10 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(salidas[0]!.texto).not.toMatch(/Marina|persona de nuestro equipo te responder/);
   });
 
-  it('VENTANA: el equipo responde dentro de las 24 h; fuera, no sale y lo dice', async () => {
+  // C-RESPUESTA-FUERA-DE-VENTANA (13 dic 2026): fuera de las 24 h el texto libre sigue sin salir por
+  // WhatsApp (Meta no lo deja), pero la respuesta ya no se queda guardada en silencio: sale por los
+  // respaldos (plantilla de respuesta, aviso al celular, correo de su cuenta) y dice por dónde.
+  it('VENTANA: el equipo responde dentro de las 24 h; fuera, el texto libre no sale por WhatsApp y llega por los respaldos', async () => {
     const s = await escenario();
     const salidas = simularMeta();
     const admin = await s.m.cuenta('admin', 'Soporte Divoox');
@@ -248,7 +251,8 @@ describe('C-WHATSAPP-ENTRANTE', () => {
       { texto: 'Seguimos aquí.' },
       admin.token,
     );
-    expect(fuera.datos).toMatchObject({ enviado: false, motivo: 'fuera_de_ventana' });
+    expect(fuera.datos.por).not.toContain('canal');
+    expect(fuera.datos.enviado).toBe(fuera.datos.por.length > 0);
     expect(salidas.some((x) => x.texto.includes('Seguimos aquí.'))).toBe(false);
   });
 

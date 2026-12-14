@@ -46,6 +46,9 @@ const T = {
     de: (c: string) =>
       `Personas que crearon su cuenta en ${c}. Los días van con la hora de tu ciudad.`,
     pais: 'todo tu país',
+    // C-SOPORTE-GERENTE (13 dic 2026, Richard: «que puedan ver cuántos clientes ya tienen registrados»).
+    enTotal: (clientes: string, conductores: string) =>
+      `En total tienes ${clientes} clientes y ${conductores} conductores registrados.`,
     cargando: 'Cargando los registros…',
     clientes: 'Clientes',
     conductores: 'Conductores',
@@ -84,6 +87,8 @@ const T = {
     titulo: 'Sign-ups',
     de: (c: string) => `People who created their account in ${c}. Days follow your city’s time.`,
     pais: 'your whole country',
+    enTotal: (clientes: string, conductores: string) =>
+      `In total you have ${clientes} customers and ${conductores} drivers signed up.`,
     cargando: 'Loading sign-ups…',
     clientes: 'Customers',
     conductores: 'Drivers',
@@ -351,6 +356,12 @@ export function RegistrosGerente({ idioma }: { idioma: Idioma }) {
     <section className="agente-flujo registros" data-testid="agente-registros">
       <h2>{t.titulo}</h2>
       <p className="pista">{t.de(ciudades)}</p>
+      <p className="registros-en-total" data-testid="registros-en-total">
+        {t.enTotal(
+          miles(datos.totales.clientes.total, idioma),
+          miles(datos.totales.conductores.total, idioma),
+        )}
+      </p>
       <div className="registros-tarjetas">
         <TarjetaPapel
           t={t}

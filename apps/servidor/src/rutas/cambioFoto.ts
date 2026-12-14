@@ -1,3 +1,5 @@
+import { leerCamisa } from '../fotoCamisa';
+import { avisoSinCamisa, permisoIaVigente } from '../verificacionIa';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { TAMANOS_FOTO, medidasWebp } from '@tumbite/compartido';
@@ -98,6 +100,18 @@ cambioFoto.post('/kyc/foto-perfil/cambio', async (c) => {
     .first();
   if (pendiente) throw YA_HAY_UNA();
   const clave = `kyc/${u.id}/selfie-${nuevoId()}`;
+  // C-FOTO-CON-CAMISA: la foto nueva pasa por la misma lectura de la cara. Sin camisa no se acepta
+  // (se repite, con un mensaje amable); con duda, el equipo la ve marcada.
+  const ingles = u.idioma === 'en' || /^en\b/i.test(c.req.header('accept-language') ?? '');
+  const leida = (await permisoIaVigente(db, u.id))
+    ? await leerCamisa(c.env, db, {
+        usuarioId: u.id,
+        clave,
+        imagen: { bytes, mime: tipo },
+        ingles,
+      })
+    : null;
+  if (leida?.sinCamisa === 'si') throw new ErrorDatos(avisoSinCamisa(ingles), 'foto', 422);
   // Es la cara que se compara con el documento: evidencia, se guarda el original (carpeta privada).
   await guardarFoto(almacen(c.env), clave, bytes, tipo, {
     cacheControl: 'private, no-store',
@@ -121,15 +135,23 @@ cambioFoto.get('/admin/cambios-foto', async (c) => {
   const { results } = await base(c)
     .prepare(
       `SELECT f.id AS cambioId, f.usuario_id AS id, u.nombre, u.es_prueba AS esPrueba,
-              d.codigo, f.pedida_en AS pedidaEn, u.idioma AS idioma
+              d.codigo, f.pedida_en AS pedidaEn, u.idioma AS idioma,
+              -- C-FOTO-CON-CAMISA: lo que vio la lectura en la foto nueva (duda = marcada).
+              (SELECT resultado FROM fotos_camisa x WHERE x.clave = f.clave) AS camisa
          FROM cambios_foto f JOIN usuarios u ON u.id = f.usuario_id
          LEFT JOIN repartidores d ON d.usuario_id = f.usuario_id
         WHERE f.estado = 'pendiente'${alcance.sql}
         ORDER BY f.pedida_en LIMIT 50`,
     )
     .bind(...alcance.valores)
-    .all<{ cambioId: string; id: string; esPrueba: number }>();
-  return c.json({ cambios: results.map((r) => ({ ...r, esPrueba: Number(r.esPrueba) === 1 })) });
+    .all<{ cambioId: string; id: string; esPrueba: number; camisa: string | null }>();
+  return c.json({
+    cambios: results.map(({ camisa, ...r }) => ({
+      ...r,
+      esPrueba: Number(r.esPrueba) === 1,
+      posibleSinCamisa: camisa === 'si' || camisa === 'duda',
+    })),
+  });
 });
 
 /** Las dos fotos de la solicitud pendiente, lado a lado. Solo el equipo. */

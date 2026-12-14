@@ -17,6 +17,8 @@ export const esquemaEnv = z.object({
   TURNSTILE_SITE_KEY: z.string().min(10).optional(),
   /** Correos (separados por coma) que PUEDEN volverse administradores con la semilla. */
   ADMIN_CORREOS: z.string().optional(),
+  /** C-GERENTE-CAMILA: llave propia de la puerta de hilos de Camila (si falta, la del gerente). */
+  GERENCIA_CAMILA_SECRETO: z.string().min(32).optional(),
   /** Secreto largo para /datos/cuentas/hacer-admin. Va solo en el panel de YaDominios. */
   ADMIN_SEMILLA: z.string().min(24).optional(),
   /** «1» = sin KYC aprobado, el repartidor no se conecta y el restaurante no se aprueba. Lo decide Richard. */

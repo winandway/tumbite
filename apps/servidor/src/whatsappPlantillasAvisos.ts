@@ -29,7 +29,9 @@ export type Servicio =
   | 'saldo'
   | 'conductor'
   // C-CODIGO-LLEGA: la cuenta de la persona (confirmar su celular). No es un aviso de pedido.
-  | 'cuenta';
+  | 'cuenta'
+  // C-RESPUESTA-FUERA-DE-VENTANA: la respuesta del equipo a lo que la persona preguntó por WhatsApp.
+  | 'soporte';
 
 export type PlantillaAviso = {
   nombre: string;
@@ -118,10 +120,34 @@ export const AVISO = {
   trabadaConectate: 'divoox_driver_trabada_conectate',
   trabadaSinConexion: 'divoox_driver_trabada_sin_conexion',
   trabadaViaje: 'divoox_driver_trabada_viaje',
+  // C-RESPUESTA-FUERA-DE-VENTANA (13 dic 2026): la respuesta del equipo cuando la persona escribió por
+  // WhatsApp hace más de 24 horas (Meta no deja mandar texto libre fuera de esa ventana).
+  respuestaSoporte: 'divoox_respuesta_soporte',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
 const PARES: readonly Par[] = [
+  // ───────── Soporte (C-RESPUESTA-FUERA-DE-VENTANA): contesta lo que la persona nos preguntó.
+  par(
+    AVISO.respuestaSoporte,
+    'soporte',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 Te respondemos lo que nos preguntaste en Soporte de Divoox: {{2}} Si necesitas algo más, responde a este mensaje.',
+      ejemplos: [
+        'María',
+        'Tu cuenta y tu moto ya están aprobadas. Te avisamos apenas abra el servicio en tu ciudad.',
+      ],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 Here’s our answer to what you asked Divoox Support: {{2}} If you need anything else, reply to this message.',
+      ejemplos: [
+        'Maria',
+        'Your account and your motorcycle are approved. We’ll let you know as soon as the service opens in your city.',
+      ],
+    },
+  ),
   // ───────── Mototaxi y taxi
   par(
     AVISO.viajeAsignado,

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { existsSync } from 'node:fs';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { join } from 'node:path';
 import { DOCS } from './guias';
 import { INDICE_MANUAL_GERENTE } from './manualGerente';
@@ -304,10 +305,13 @@ describe('Docs', { timeout: 30_000 }, () => {
     expect(sinMedidas, 'corre node scripts/docs/capturas-grandes.mjs').toEqual([]);
     for (const c of todas) {
       const d = datosDeCaptura(c);
-      // La liviana existe en el paquete; la nítida, si hay, va al almacén con su huella.
-      expect(existsSync(join(__dirname, '../../../public', String(d.liviana.src))), c.src).toBe(
-        true,
-      );
+      // La liviana existe en el paquete (o, C-CAPTURAS-ALMACEN, en el almacén con su misma dirección);
+      // la nítida, si hay, va al almacén con su huella.
+      expect(
+        existsSync(join(__dirname, '../../../public', String(d.liviana.src))) ||
+          CAPTURAS_EN_ALMACEN.has(String(d.liviana.src)),
+        c.src,
+      ).toBe(true);
       expect(String(d.src)).toMatch(
         /^\/docs\/|^\/media\/docs-grande\/[a-z0-9-]+-[0-9a-f]{8}\.webp$/,
       );

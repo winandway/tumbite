@@ -31,6 +31,8 @@ type Persona = {
   otrasCiudades: string[];
   permisos: Record<string, boolean>;
   alcances: Record<string, AlcancePermiso>;
+  /** C-DELEGAR-GERENTE: lo que Divoox no le deja pasar a su equipo (solo del Gerente). */
+  sinDelegar?: string[];
 };
 type Ciudad = { zonaId: string; ciudad: string; pais: string; personas: Persona[] };
 type Datos = { permisos: PermisoGerente[]; ciudades: Ciudad[] };
@@ -65,6 +67,13 @@ const T = {
         : `«${permiso}» quedó apagado para ${nombre}.`,
     listoAlcance: (nombre: string, pais: boolean) =>
       pais ? `${nombre} ahora ve todo su país.` : `${nombre} ahora ve solo sus ciudades.`,
+    delegar: 'Puede pasarla a su equipo',
+    delegarDe: (permiso: string, n: string) => `${n} puede pasar «${permiso}» a su equipo`,
+    delegarPista: 'Si la bloqueas, lo que ya dio sigue igual: apágalo abajo si hace falta.',
+    listoDelegar: (permiso: string, nombre: string, si: boolean) =>
+      si
+        ? `${nombre} ya puede pasar «${permiso}» a su equipo.`
+        : `${nombre} ya no puede pasar «${permiso}» a su equipo.`,
     varios: 'Encender o apagar para varios',
     variosPista:
       'Para no ir persona por persona: elige el permiso y a quiénes. Solo cambia a quien no lo tenga ya así.',
@@ -114,6 +123,14 @@ const T = {
       si ? `“${permiso}” is now on for ${nombre}.` : `“${permiso}” is now off for ${nombre}.`,
     listoAlcance: (nombre: string, pais: boolean) =>
       pais ? `${nombre} now sees their whole country.` : `${nombre} now sees only their cities.`,
+    delegar: 'Can pass it to their team',
+    delegarDe: (permiso: string, n: string) => `${n} can pass “${permiso}” to their team`,
+    delegarPista:
+      'If you block it, what they already gave stays as is: turn it off below if needed.',
+    listoDelegar: (permiso: string, nombre: string, si: boolean) =>
+      si
+        ? `${nombre} can now pass “${permiso}” to their team.`
+        : `${nombre} can no longer pass “${permiso}” to their team.`,
     varios: 'Turn on or off for several',
     variosPista:
       'So you don’t go person by person: choose the permission and who gets it. It only changes people who don’t already have it that way.',
@@ -204,6 +221,32 @@ export function SuperPermisosGerentes({ idioma }: { idioma: Idioma }) {
   const nombreDe = (p: PermisoGerente) => (idioma === 'en' ? p.nombre.en : p.nombre.es);
   const descripcionDe = (p: PermisoGerente) =>
     idioma === 'en' ? p.descripcion.en : p.descripcion.es;
+
+  async function moverDelegar(x: Persona, p: PermisoGerente, puede: boolean) {
+    setOcupado(`${x.tipo}:${x.id}:${p.clave}:delegar`);
+    setAviso(null);
+    try {
+      await pedir('PUT', '/datos/admin/permisos-gerentes/bloqueo', {
+        agenteId: x.id,
+        permiso: p.clave,
+        bloqueado: !puede,
+      });
+      await cargar();
+      setAviso({
+        ok: true,
+        de: `${x.tipo}:${x.id}`,
+        texto: t.listoDelegar(nombreDe(p), x.nombre, puede),
+      });
+    } catch (e) {
+      setAviso({
+        ok: false,
+        de: `${x.tipo}:${x.id}`,
+        texto: e instanceof Error && e.message ? e.message : t.fallo,
+      });
+    } finally {
+      setOcupado('');
+    }
+  }
 
   async function mover(x: Persona, p: PermisoGerente, activo: boolean, alcance?: AlcancePermiso) {
     const clave = `${x.tipo}:${x.id}:${p.clave}`;
@@ -437,6 +480,22 @@ export function SuperPermisosGerentes({ idioma }: { idioma: Idioma }) {
                                       <option value="zonas">{t.zonas}</option>
                                       <option value="pais">{t.pais}</option>
                                     </select>
+                                  </label>
+                                ) : null}
+                                {x.tipo === 'gerente' && p.delegable && activo ? (
+                                  <label className="pg-delegar">
+                                    <input
+                                      type="checkbox"
+                                      checked={!(x.sinDelegar ?? []).includes(p.clave)}
+                                      disabled={ocupado !== ''}
+                                      aria-label={t.delegarDe(nombreDe(p), x.nombre)}
+                                      onChange={(e) => void moverDelegar(x, p, e.target.checked)}
+                                      data-testid={`delegar-${x.id}-${p.clave}`}
+                                    />
+                                    <span>{t.delegar}</span>
+                                    {(x.sinDelegar ?? []).includes(p.clave) ? (
+                                      <small>{t.delegarPista}</small>
+                                    ) : null}
                                   </label>
                                 ) : null}
                               </div>

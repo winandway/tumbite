@@ -4,6 +4,8 @@
  */
 export const TEXTOS_CAJA = {
   es: {
+    // C-BILLETERA-GANANCIAS
+    irBilletera: 'Ver lo cobrado por tus ventas en «Mi billetera»',
     // PIN
     pinTitulo: 'Crea tu PIN de 4 números',
     pinAyuda:
@@ -18,6 +20,13 @@ export const TEXTOS_CAJA = {
     medio: '¿Cómo te pagó el conductor?',
     efectivo: 'Efectivo',
     pagoMovil: 'Pago móvil',
+    // C-VENTA-DOS-MONEDAS: en qué moneda le pagó esta venta.
+    moneda: '¿En qué moneda te pagó?',
+    enDolares: 'Dólares',
+    enBolivares: 'Bolívares',
+    tasaDelDia: (tasa: string) =>
+      `Tasa BCV de hoy: ${tasa} Bs por dólar. Queda fijada con esta venta.`,
+    sinTasa: 'Todavía no hay tasa BCV de hoy. Cobra en dólares o espera unos minutos.',
     // Caja
     caja: 'Mi caja',
     cajaTitulo: 'Mi caja',
@@ -91,6 +100,7 @@ export const TEXTOS_CAJA = {
     ],
   },
   en: {
+    irBilletera: 'See what you collected from your sales in “My wallet”',
     pinTitulo: 'Create your 4-digit PIN',
     pinAyuda:
       'You will type it every time you pay out, sell balance, reverse a sale or close the day. Do not share it with anyone, not even your staff.',
@@ -103,6 +113,12 @@ export const TEXTOS_CAJA = {
     medio: 'How did the driver pay you?',
     efectivo: 'Cash',
     pagoMovil: 'Mobile payment',
+    moneda: 'Which currency did they pay in?',
+    enDolares: 'Dollars',
+    enBolivares: 'Bolívares',
+    tasaDelDia: (tasa: string) =>
+      `Today's BCV rate: ${tasa} Bs per dollar. It is locked in with this sale.`,
+    sinTasa: "Today's BCV rate is not in yet. Take dollars or wait a few minutes.",
     caja: 'My register',
     cajaTitulo: 'My register',
     hoy: 'Today',

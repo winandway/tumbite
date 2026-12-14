@@ -93,6 +93,13 @@ describe('C-GERENTE-DOS-CAJAS: fondo para pagar en bolívares y saldo para vende
     // El Gerente lo ve en bolívares en su panel.
     const yo = await m.como(a.cookie, 'GET', 'me');
     expect(yo.datos.agente.fondoBs).toMatchObject({ disponible: 4_050_000 });
+    // C-DOS-CAJAS-VISIBLES: la tabla «Saldo de Gerentes de Zona» trae las dos cajas, cada una aparte.
+    const lista = (await m.admin('GET', 'agentes')).datos.agentes as {
+      id: string;
+      fondo: number;
+      fondoBs: number | null;
+    }[];
+    expect(lista.find((x) => x.id === a.id)).toMatchObject({ fondo: 0, fondoBs: 4_050_000 });
   });
 
   it('el comprobante no se repite y la carga en bolívares exige captura', async () => {

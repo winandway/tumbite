@@ -99,8 +99,8 @@ export function estadoSinConectar(
           ? 'We’ll let you know as soon as we open. Meanwhile, finish your documents to start that same day.'
           : 'Te avisamos apenas abramos. Mientras tanto, termina tus papeles para empezar ese mismo día.'
         : en
-          ? 'Your account is ready. We’ll let you know as soon as we open.'
-          : 'Tu cuenta ya está lista. Te avisamos apenas abramos.',
+          ? 'Your account is ready and you’re among the first drivers in your city. We’ll let you know as soon as we open.'
+          : 'Tu cuenta ya está lista y estás entre los primeros conductores de tu ciudad. Te avisamos apenas abramos.',
     };
   if (o.registroIncompleto)
     return {
