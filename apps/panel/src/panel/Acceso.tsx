@@ -44,7 +44,6 @@ const INICIAL = {
   paisTelefono: '',
   lugar: '',
   // C-MIS-COMERCIOS: el código del equipo del Gerente de Zona que lo invitó (opcional).
-  invitacion: '',
 };
 /** Las casillas del registro web, en el orden de la pantalla y de «Revisa tus datos». */
 const CASILLAS: CasillaRegistro[] = ['nombre', 'lugar', 'correo', 'telefono', 'clave'];
@@ -102,12 +101,7 @@ export function Acceso({
 
   /** Si falla, lo escrito se queda en pantalla; el error de una casilla se ve a su lado. */
   function alFallar(x: unknown) {
-    // C-MIS-COMERCIOS: un código de Gerente que no vale también vuelve a su casilla.
-    if (
-      x instanceof ErrorApi &&
-      x.campo &&
-      (CASILLAS.some((c) => c === x.campo) || x.campo === 'invitacion')
-    )
+    if (x instanceof ErrorApi && x.campo && CASILLAS.some((c) => c === x.campo))
       setPaso('formulario');
     setError(
       x instanceof ErrorApi
@@ -207,7 +201,6 @@ export function Acceso({
         rol: empresa ? 'cliente' : 'restaurante',
         idioma,
         // C-MIS-COMERCIOS: con el código de su Gerente de Zona, el comercio entra a su equipo.
-        ...(!empresa && v.invitacion.trim() ? { invitacion: v.invitacion.trim() } : {}),
         // C-SMS-CONSENTIMIENTO: la casilla de SMS, aparte y sin marcar.
         smsConsentimiento: v.sms,
         canal: 'web',
@@ -229,10 +222,7 @@ export function Acceso({
     fallos.find((f) => f.campo === campo)?.mensaje ??
     (error?.campo === campo ? error.mensaje : undefined);
   // El error de una casilla se va en cuanto la persona la corrige.
-  const cambiar = (
-    campo: 'nombre' | 'correo' | 'telefono' | 'clave' | 'lugar' | 'invitacion',
-    valor: string,
-  ) => {
+  const cambiar = (campo: 'nombre' | 'correo' | 'telefono' | 'clave' | 'lugar', valor: string) => {
     b.cambiar(campo, valor);
     setError((x) => (x?.campo === campo ? null : x));
     setFallos((f) => f.filter((x) => x.campo !== campo));
@@ -326,16 +316,7 @@ export function Acceso({
               error={errorDe('telefono')}
             />
           )}
-          {modo === 'registro' && !empresa && (
-            <Campo
-              etiqueta={t.codigoGerente}
-              valor={v.invitacion}
-              cambiar={(x) => cambiar('invitacion', x.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-              idioma={idioma}
-              placeholder={t.codigoGerenteAyuda}
-              error={error?.campo === 'invitacion' ? error.mensaje : undefined}
-            />
-          )}
+          {/* C-REGISTRO-SIN-CODIGO: sin casilla de código; la invitación llega sola por el enlace. */}
           <CampoClave
             etiqueta={t.clave}
             valor={v.clave}

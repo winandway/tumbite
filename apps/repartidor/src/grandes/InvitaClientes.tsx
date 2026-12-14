@@ -23,7 +23,7 @@ const T = {
   es: {
     titulo: 'Invita a tus clientes',
     explica: (pct: number) =>
-      `Pásale tu enlace o tu código QR al pasajero. Cuando baje Divoox con tu código, ganas el ${pct} % de la comisión de Divoox en cada viaje que pague. Mientras más clientes traes, más ganas.`,
+      `Pásale tu enlace o tu código QR al pasajero. Cuando abra tu enlace y cree su cuenta, queda unido a ti solo, sin escribir nada. Ganas el ${pct} % de lo que gana Divoox en cada viaje que pague. Mientras más clientes traes, más ganas.`,
     terminos: 'Términos del programa',
     saldo: (minimo: string) =>
       `Lo ganado llega a tu saldo de Divoox Driver cada vez que juntas ${minimo}, y sirve para pagar tus comisiones. No se retira en efectivo.`,
@@ -39,7 +39,7 @@ const T = {
     esteMes: 'Este mes',
     porAcreditar: 'Por llegar a tu saldo',
     reglas: 'Cómo cuenta',
-    regla1: 'Cuenta solo el cliente nuevo que se registra con tu código antes de su primer viaje.',
+    regla1: 'Cuenta solo el cliente nuevo que se registra con tu enlace antes de su primer viaje.',
     regla2: 'Cuenta cada viaje pagado de ese cliente, también si te toca a ti.',
     regla3: 'Tu propia cuenta o la de un familiar en el mismo celular no cuenta.',
     cargando: 'Cargando…',
@@ -47,7 +47,7 @@ const T = {
   en: {
     titulo: 'Invite your riders',
     explica: (pct: number) =>
-      `Give your link or QR code to the rider. When they get Divoox with your code, you earn ${pct}% of Divoox’s fee on every ride they pay for. The more riders you bring, the more you earn.`,
+      `Give your link or QR code to the rider. When they open your link and create their account, they’re linked to you on their own, without typing anything. You earn ${pct}% of what Divoox earns on every ride they pay for. The more riders you bring, the more you earn.`,
     terminos: 'Program terms',
     saldo: (minimo: string) =>
       `What you earn reaches your Divoox Driver balance each time you reach ${minimo}, and it pays your fees. It can’t be cashed out.`,
@@ -63,7 +63,7 @@ const T = {
     esteMes: 'This month',
     porAcreditar: 'On its way to your balance',
     reglas: 'How it counts',
-    regla1: 'Only a new rider who signs up with your code before their first ride counts.',
+    regla1: 'Only a new rider who signs up with your link before their first ride counts.',
     regla2: 'Every paid ride of that rider counts, even when you’re the driver.',
     regla3: 'Your own account, or one on the same phone as yours, doesn’t count.',
     cargando: 'Loading…',

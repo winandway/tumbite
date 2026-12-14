@@ -73,6 +73,8 @@ async function mundo() {
     clienteId: string,
     comision = 12,
     metros: number | null = null,
+    // C-CLIENTES-CUENTA-SERVICIO: en Guayana lo que gana Divoox es el Servicio Divoox del pasajero.
+    concepto: 'comision_viaje' | 'tarifa_servicio_viaje' = 'comision_viaje',
   ) => {
     const op = crypto.randomUUID();
     await e.m.DB.prepare('PRAGMA foreign_keys = OFF').run();
@@ -84,8 +86,13 @@ async function mundo() {
         "INSERT INTO viajes (operacion_id, estado, ultimo_actor, ultima_clave, origen_lat, origen_lng, origen_direccion, destino_lat, destino_lng, destino_direccion, pasajeros, pin_recogida, metodo_pago, total_final_centavos, distancia_m_real) VALUES (?, 'terminado', 'sistema', 'prueba:' || ?, 0, 0, 'a', 0, 0, 'b', 1, '0000', 'efectivo', 300, ?)",
       ).bind(op, op, metros),
       e.m.DB.prepare(
-        "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES (?, 'tumbite', 'comisiones', 'VE', 'USD', ?, 'comision_viaje', ?)",
-      ).bind(crypto.randomUUID(), comision, `reserva_viaje:${op}:${conductorId}:cobrada:divoox`),
+        "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) VALUES (?, 'tumbite', 'comisiones', 'VE', 'USD', ?, ?, ?)",
+      ).bind(
+        crypto.randomUUID(),
+        comision,
+        concepto,
+        `reserva_viaje:${op}:${conductorId}:cobrada:${concepto === 'comision_viaje' ? 'divoox' : 'tarifa'}`,
+      ),
     ]);
     await e.m.DB.prepare('PRAGMA foreign_keys = ON').run();
     return op;
@@ -162,6 +169,20 @@ describe('C-REFERIDOS-CLIENTES-CONDUCTOR', () => {
     expect(vista.datos).not.toHaveProperty('topeMes');
     expect(vista.datos).not.toHaveProperty('presupuesto');
     expect(vista.datos.enlace).toMatch(/\/join\/[A-Z0-9]+\?para=cliente$/);
+  });
+
+  /**
+   * C-CLIENTES-CUENTA-SERVICIO (14 dic 2026, Richard por Gerencia) — Venezuela (Ciudad Guayana y toda
+   * ciudad donde el pasajero paga el «Servicio Divoox»). Allí el conductor no paga comisión: lo que gana
+   * Divoox es el Servicio Divoox. El premio es el 50 % de lo que ganó Divoox, así que cuenta también
+   * eso. Comprobado en ROJO: contando solo la comisión, el viaje de Guayana daba «sin_comision».
+   */
+  it('cuenta el Servicio Divoox que paga el pasajero: el 50 % de eso, igual que la comisión', async () => {
+    const { e, carrera, programa, conductorConCliente } = await mundo();
+    expect((await programa('VE')).estado).toBe(200);
+    const { cond, cliente } = await conductorConCliente();
+    const op = await carrera(cond.id, cliente.id, 28, null, 'tarifa_servicio_viaje');
+    expect(await contarViajeClienteConductor(undefined, e.m.DB, op)).toEqual({ parte: 1400 });
   });
 
   it('no paga viajes con regalo, viajes no reales ni después de los meses del programa', async () => {

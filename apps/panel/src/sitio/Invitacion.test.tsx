@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Invitacion } from './Invitacion';
@@ -95,5 +97,82 @@ describe('C-REFERIDOS-CLIENTES-CONDUCTOR · el enlace del conductor para sus pas
       'Ana invited you to Divoox.',
     );
     expect(screen.getByText('Get Divoox Driver')).toBeTruthy();
+  });
+});
+
+/**
+ * C-ENLACE-INVITA-SOLO (14 dic 2026, orden de Richard por Gerencia) — todos los países. La página del
+ * enlace ya no pide escribir ningún código: deja la invitación guardada (cookie de divoox.com) y los
+ * botones de Google Play la llevan a la app (Install Referrer). El primero siempre es crear la cuenta
+ * en la web, que sirve también en iPhone. El equipo de un Gerente ofrece además registrar un comercio.
+ */
+describe('C-ENLACE-INVITA-SOLO · la página del enlace guarda la invitación y no muestra códigos', () => {
+  afterEach(() => {
+    document.cookie = 'divoox_invitacion=; Path=/; Max-Age=0';
+    window.history.replaceState(null, '', '/');
+  });
+  it('sin «escribe este código»: la invitación queda guardada y viaja en el enlace de la tienda', async () => {
+    servir({ codigo: 'EJEMPLO05', nombre: 'Ana', equipo: null, ciudad: null });
+    render(<Invitacion idioma="es" codigo="EJEMPLO05" />);
+    expect((await screen.findByTestId('invitacion-guardada')).textContent).toBe(
+      'No tienes que escribir ningún código: tu invitación ya quedó guardada.',
+    );
+    expect(document.body.textContent).not.toMatch(/escribe este código|Código de invitación/);
+    expect(screen.queryByTestId('invitacion-codigo')).toBeNull();
+    expect(document.cookie).toContain('divoox_invitacion=EJEMPLO05');
+    expect(screen.getByTestId('invitacion-web-cliente').getAttribute('href')).toBe('/app/');
+    expect(screen.getByTestId('invitacion-bajar-cliente').getAttribute('href')).toContain(
+      'referrer=invitacion%3DEJEMPLO05',
+    );
+    expect(screen.getByTestId('invitacion-bajar-driver').getAttribute('href')).toContain(
+      'referrer=invitacion%3DEJEMPLO05',
+    );
+  });
+  it('en inglés tampoco se pide el código', async () => {
+    servir({ codigo: 'EJEMPLO05', nombre: 'Ana', equipo: null, ciudad: null });
+    render(<Invitacion idioma="en" codigo="EJEMPLO05" />);
+    expect((await screen.findByTestId('invitacion-guardada')).textContent).toBe(
+      'You don’t have to type any code: your invitation is already saved.',
+    );
+    expect(document.body.textContent).not.toMatch(/enter this code|Invitation code/);
+  });
+  it('el pasajero del conductor: crear su cuenta en la web o bajar Divoox con la invitación', async () => {
+    window.history.replaceState(null, '', '/join/EJEMPLO06?para=cliente');
+    servir({ codigo: 'EJEMPLO06', nombre: 'Ana', equipo: null, ciudad: null, deConductor: true });
+    render(<Invitacion idioma="es" codigo="EJEMPLO06" />);
+    expect((await screen.findByTestId('invitacion-web-cliente')).textContent).toBe(
+      'Crear mi cuenta',
+    );
+    expect(screen.getByTestId('invitacion-bajar-cliente').getAttribute('href')).toContain(
+      'referrer=invitacion%3DEJEMPLO06',
+    );
+    expect(screen.queryByText('Bajar Divoox Driver')).toBeNull();
+  });
+  it('el equipo de un Gerente ofrece también registrar un comercio', async () => {
+    servir({
+      codigo: 'EJEMPLO07',
+      nombre: 'Ana',
+      equipo: 'Equipo Ejemplo',
+      ciudad: null,
+      gerente: true,
+    });
+    render(<Invitacion idioma="es" codigo="EJEMPLO07" />);
+    expect((await screen.findByTestId('invitacion-comercio')).getAttribute('href')).toBe(
+      '/panel?registro=restaurante',
+    );
+  });
+});
+
+/**
+ * C-SIN-EQUIPOS-DE-LINEA (14 dic 2026, Richard por Gerencia: «lo de los equipos sí hay que eliminarlo…
+ * eso era lo de los mototaxis… no me gustó») — todos los países. Ningún enlace de invitación dice «Vas a
+ * entrar al equipo…» ni «pedir entrar a la línea…». El Gerente de Zona sigue igual.
+ */
+describe('C-SIN-EQUIPOS-DE-LINEA', () => {
+  it('la página del enlace no tiene textos de entrar a un equipo o a una línea', () => {
+    const s = readFileSync(join(import.meta.dirname, 'Invitacion.tsx'), 'utf8');
+    expect(s).not.toMatch(/Vas a entrar al equipo|pedir entrar a la línea|join the “|line\$\{/);
+    expect(s).not.toMatch(/t\.linea|t\.equipo\(/);
+    expect(s).toMatch(/gerente: \(n: string/);
   });
 });

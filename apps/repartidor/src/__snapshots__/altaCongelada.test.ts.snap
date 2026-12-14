@@ -226,8 +226,6 @@ exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerenci
   "Lo usamos para avisarte y para confirmar que eres tú.",
   "Crea tu contraseña",
   "Al menos 8 caracteres. Toca el ojito para verla.",
-  "Último paso",
-  "Si un amigo te invitó, escribe su código. Después revisas tus datos.",
   "What’s your name?",
   "Where do you live?",
   "Choose your country, your state, and your city or town.",
@@ -237,7 +235,5 @@ exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerenci
   "We use it to keep you posted and to confirm it’s you.",
   "Create your password",
   "At least 8 characters. Tap the eye to see it.",
-  "Last step",
-  "If a friend invited you, enter their code. Then you’ll review your details.",
 ]
 `;

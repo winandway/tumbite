@@ -284,7 +284,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Compartir mi código» y mándaselo a tu amigo.",
    "Tu amigo lo escribe en «¿Te invitaron?» antes de su primer pedido."
   ],
-  "cuerpo": "Cuando las invitaciones están disponibles, aparecen en Mi cuenta → Invita a un amigo. Ahí ves tu código, cuánto recibe tu amigo y cuánto recibes tú. Toca «Compartir mi código» y mándalo por WhatsApp, mensaje o correo, como prefieras. Tu amigo escribe tu código en «Código de invitación» al crear su cuenta, o después en Mi cuenta → Invita a un amigo, antes de su primer pedido o viaje. Su regalo le llega al momento: en las ciudades donde se paga en mano, su primer viaje gratis hasta el monto del programa; con tarjeta, saldo de regalo. Tú recibes tu premio cuando tu amigo completa los pedidos o viajes pagados que pide el programa de tu ciudad (por ejemplo, 3) y, si aplica, el gasto mínimo. La pantalla te dice exactamente qué hace falta. En la misma pantalla ves cuántos amigos usaron tu código y cuántos ya cumplieron. Los viajes o pedidos que tu amigo hace contigo como conductor no cuentan, y cada persona tiene un máximo de premios al mes. Cada amigo usa un solo código, una sola vez, y antes de su primer pedido. No puedes usar tu propio código. El saldo de regalo paga la comida, el envío, el servicio y el impuesto; la propina se paga con tu tarjeta."
+  "cuerpo": "Cuando las invitaciones están disponibles, aparecen en Mi cuenta → Invita a un amigo. Ahí ves tu código, cuánto recibe tu amigo y cuánto recibes tú. Toca «Compartir mi código» y mándalo por WhatsApp, mensaje o correo, como prefieras. Si tu amigo abre tu enlace, crea su cuenta sin escribir nada: la invitación queda puesta sola, en la web y al bajar la app en Android. Si llegó por otro camino y le diste tu código, lo escribe en Mi cuenta → Invita a un amigo, antes de su primer pedido o viaje. Su regalo le llega al momento: en las ciudades donde se paga en mano, su primer viaje gratis hasta el monto del programa; con tarjeta, saldo de regalo. Tú recibes tu premio cuando tu amigo completa los pedidos o viajes pagados que pide el programa de tu ciudad (por ejemplo, 3) y, si aplica, el gasto mínimo. La pantalla te dice exactamente qué hace falta. En la misma pantalla ves cuántos amigos usaron tu código y cuántos ya cumplieron. Los viajes o pedidos que tu amigo hace contigo como conductor no cuentan, y cada persona tiene un máximo de premios al mes. Cada amigo usa un solo código, una sola vez, y antes de su primer pedido. No puedes usar tu propio código. El saldo de regalo paga la comida, el envío, el servicio y el impuesto; la propina se paga con tu tarjeta."
  },
  {
   "idioma": "es",
@@ -1590,11 +1590,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "drivers/invite-drivers-and-teams",
-  "titulo": "Invita conductores y arma tu equipo: gana saldo por cada uno",
-  "resumen": "Con tu código o tu enlace invitas a otros conductores. Cuando tu invitado completa sus primeras carreras, ganas saldo. Si eres Gerente de Zona, tu equipo queda unido a ti y ves cuántos están registrados, aprobados y activos.",
+  "titulo": "Gerentes de Zona: tu equipo en Divoox Driver",
+  "resumen": "Si eres Gerente de Zona, tu equipo queda unido a ti y en «Mi equipo» ves cuántos están registrados, listos y conectados, con lo que le falta a cada uno. Para invitar gente, mira «Tu enlace de Divoox: invita y gana».",
   "preguntas": [
-   "¿Cómo invito a otros conductores?",
-   "¿Cuándo gano el saldo por invitar?",
    "¿Cómo veo a los conductores de mi equipo?",
    "¿Cómo sé qué le falta a cada persona de mi equipo?",
    "¿Cómo sé quién de mi equipo está conectado?",
@@ -1604,30 +1602,33 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Abre Cuenta → «Mi equipo e invitaciones».",
-   "Toca «Compartir mi enlace» o muestra tu QR.",
-   "Tu invitado escribe tu código al crear su cuenta.",
-   "Cuando complete sus carreras, el saldo entra solo."
+   "Arriba ves cuántos están listos, cuántos tienen pendientes y cuántos están conectados.",
+   "Toca a una persona para ver lo que le falta y llamarla o escribirle por WhatsApp.",
+   "Usa los filtros o el mapa cuando te piden un carro o una moto."
   ],
-  "cuerpo": "Abre Cuenta → «Mi equipo e invitaciones». Ahí está tu código, tu QR y el botón «Compartir mi enlace» para mandarlo por WhatsApp. Tu invitado abre el enlace, baja Divoox Driver y escribe tu código en «Código de invitación» al crear su cuenta. Si se le olvidó, lo escribe después en «Mi equipo e invitaciones» → «¿Te invitaron?», antes de su primera carrera. Ganas saldo cuando tu invitado completa las carreras que pide el programa de tu ciudad dentro del plazo (por ejemplo, 1 dólar de saldo después de 10 carreras en 30 días). El saldo entra solo y te sirve para tus comisiones. Tu invitado recibe el regalo de arranque de su ciudad, si está encendido. Las carreras que tú le pidas a tu invitado (o él a ti) no cuentan, nadie puede invitarse a sí mismo con otra cuenta o el mismo teléfono, y hay un máximo de premios por persona al mes. Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con el código de tu equipo aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Como Gerente, en Divoox Driver tienes «Mi equipo» arriba de todo en Cuenta y también en Inicio, de un toque. Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar. Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se con…"
+  "cuerpo": "Gerentes de Zona: el equipo de Divoox crea tu equipo con tu nombre y tu ciudad. Quien se registra con tu enlace en tu ciudad aparece en «Mi equipo» desde ese momento y te llega un aviso. Nadie tiene que aceptarlo: es de tu equipo al instante. Como Gerente, en Divoox Driver tienes «Mi equipo» arriba de todo en Cuenta y también en Inicio, de un toque. Arriba ves tres números: cuántos están listos para trabajar, cuántos tienen pasos pendientes y cuántos están conectados ahora. Debajo está tu gente en una sola lista: primero quien tiene algo pendiente y después quien ya puede trabajar. Cada persona lleva un chulito verde («Listo para trabajar») o una X roja («Le faltan 2 cosas»), y un bombillo: verde si está conectada ahora y gris si no, con cuándo se conectó por última vez («Desconectado · hace 2 h»). Cada persona lleva su vehículo (carro o moto, con su placa) y su número con los botones Llamar y WhatsApp a un toque. Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox. Cuando te piden un carro o una moto: arriba de la lista tienes los filtros Todos, Conectados ahora, Carros y Motos, y un buscador por nombre o placa. El mapa muestra a tu gente conectada ahora en tu ciudad; toca a una persona para ver su nombre, su vehículo y su número. De quien está en un viaje solo ves «en viaje», y de quien está desconectado nunca ves dónde está. A quien está desconectado puedes tocarle «Pedirle que se conecte»: le llega un aviso, «Hay una carrera esperando cerca de ti». Para que no se vuelva molesto,…"
  },
  {
   "idioma": "es",
   "ruta": "drivers/invite-your-riders",
-  "titulo": "Invita a tus clientes: gana con cada viaje de los pasajeros que traes",
-  "resumen": "Pásale tu enlace o tu código QR al pasajero que llevas. Cuando baja Divoox con tu código, ganas el 50 % de la comisión de Divoox en cada viaje que pague, como saldo de Divoox Driver. Sin tope.",
+  "titulo": "Tu enlace de Divoox: invita y gana",
+  "resumen": "Tienes un solo enlace. Lo compartes por WhatsApp o muestras tu QR, la persona crea su cuenta sin escribir ningún código y queda unida a ti. Ganas en cada viaje pagado de los pasajeros que traes y por cada conductor que empieza a trabajar.",
   "preguntas": [
    "¿Cómo invito a mis pasajeros a Divoox?",
+   "¿Cómo invito a otros conductores?",
+   "¿Mi amigo tiene que escribir un código?",
    "¿Cuánto gano por los clientes que traigo?",
+   "¿Cuándo gano el saldo por invitar a un conductor?",
    "¿Dónde veo cuánto llevo ganado con mis clientes?",
-   "¿Puedo sacar en efectivo lo que gano con mis clientes?"
+   "¿Puedo sacar en efectivo lo que gano invitando?"
   ],
   "pasos": [
-   "Abre Cuenta → «Invita a tus clientes».",
-   "Muéstrale tu QR al pasajero o toca «Compartir por WhatsApp».",
-   "Tu pasajero baja Divoox y crea su cuenta con tu código.",
-   "En cada viaje que pague, ganas tu parte; entra sola a tu saldo."
+   "Abre Cuenta → «Invita a tus clientes» o «Mi equipo e invitaciones».",
+   "Toca «Compartir por WhatsApp» o muestra tu QR.",
+   "Tu amigo abre el enlace y crea su cuenta, sin escribir ningún código.",
+   "En cada viaje pagado, o cuando tu conductor completa sus carreras, el saldo entra solo."
   ],
-  "cuerpo": "Abre Cuenta → «Invita a tus clientes». Ahí están tu código, tu QR y los botones «Compartir por WhatsApp» y «Compartir de otra forma». Aparece cuando tu ciudad tiene el programa encendido. Tu pasajero escanea el QR o abre tu enlace, baja la app Divoox y crea su cuenta con tu código ya puesto (o lo escribe en «Código de invitación»). Desde ese momento queda unido a ti. Ganas en cada viaje PAGADO de ese cliente, también cuando el viaje te toca a ti. La pantalla dice el porcentaje de tu ciudad. Por ejemplo, en un viaje en El Vigía donde Divoox cobra 0,12 USD de comisión, con el 50 % ganas 0,06 USD. Mientras más clientes traes, más ganas: no hay tope. Lo ganado se junta y entra a tu saldo de Divoox Driver cada vez que llega al mínimo de tu ciudad. Te sirve para pagar tus comisiones; no se retira en efectivo. En la misma pantalla ves cuántos clientes trajiste, cuántos ya viajaron, cuántos viajes pagaron, lo ganado en total, lo de este mes y lo que está por llegar a tu saldo. Cuenta solo el cliente NUEVO que se registra con tu código antes de su primer viaje. No cuenta tu propia cuenta, ni una cuenta en tu mismo celular, ni los viajes que se pagan con un regalo en vez de dinero. Términos del programa: cada cliente cuenta durante 6 meses desde el día en que se registra con tu código. El porcentaje y el mínimo para acreditar los fija Divoox en cada ciudad y pueden cambiar; lo ya ganado no se pierde. Divoox revisa los viajes y puede dejar sin efecto lo que no sea un viaje real."
+  "cuerpo": "Tu enlace está en Cuenta → «Invita a tus clientes» (para pasajeros) y en Cuenta → «Mi equipo e invitaciones» (para conductores). Toca «Compartir por WhatsApp» o muestra tu QR a quien llevas en el carro o en la moto. Quien abre tu enlace ve quién lo invitó y dos botones: crear su cuenta ahí mismo en la web o bajar la app. No escribe ningún código: la invitación queda guardada y, al crear su cuenta, queda unido a ti solo. Esto funciona en la web, en Android y en iPhone. Pasajeros que traes: ganas el 50 % de lo que gana Divoox en cada viaje que pague ese cliente, durante 6 meses, aunque el viaje lo haga otro conductor. Donde el pasajero paga el «Servicio Divoox», cuenta ese servicio; donde el conductor paga comisión, cuenta la comisión. Por ejemplo, si Divoox gana 0,28 USD en un viaje, tú ganas 0,14 USD. Conductores que traes: ganas 1 USD de saldo cuando tu invitado completa 10 carreras en sus primeros 30 días. Hay un máximo de premios por persona al mes. Lo ganado se junta y entra a tu saldo de Divoox Driver; te sirve para pagar tus comisiones. No se retira en efectivo. En «Invita a tus clientes» ves cuántos clientes trajiste, cuántos ya viajaron, los viajes pagados y lo ganado. Si eres Gerente de Zona, quien se registra con tu enlace en tu ciudad entra a tu equipo solo. Si vive en otra ciudad, entra al equipo del Gerente de esa ciudad. Para que sea justo: no cuenta tu propia cuenta, ni una cuenta con tu mismo celular, aparato o cuenta de cobro; las carreras entre tú y tu invitado no cuentan; un mismo celular no te trae dos clientes; y solo cuentan viajes reales pagados con…"
  },
  {
   "idioma": "es",
@@ -3885,7 +3886,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Share my code” and send it to your friend.",
    "Your friend enters it under “Got an invite?” before their first order."
   ],
-  "cuerpo": "When invites are available, they show in My account → Invite a friend. There you see your code, what your friend gets and what you get. Tap “Share my code” and send it by WhatsApp, text or email, whichever you like. Your friend enters your code in “Invitation code” when creating their account, or later in My account → Invite a friend, before their first order or ride. Their gift lands right away as gift balance, used in the cart with “Use my gift card balance.” You get your reward once your friend completes the paid orders or rides your city’s program asks for and, if it applies, a minimum spend (for example, 5 dollars once they spend 40). The screen tells you exactly what’s needed, and how many friends used your code and already qualified. Orders or rides your friend takes with you as their driver don’t count, and each person has a monthly limit of rewards. Each friend can use one code, once, before their first order. You can’t use your own code, or one from your same phone. Gift balance pays for food, delivery, service and tax; the tip is paid with your card."
+  "cuerpo": "When invites are available, they show in My account → Invite a friend. There you see your code, what your friend gets and what you get. Tap “Share my code” and send it by WhatsApp, text or email, whichever you like. If your friend opens your link, they create their account without typing anything: the invitation is applied on its own, on the web and when they get the app on Android. If they came another way and you gave them your code, they enter it in My account → Invite a friend, before their first order or ride. Their gift lands right away as gift balance, used in the cart with “Use my gift card balance.” You get your reward once your friend completes the paid orders or rides your city’s program asks for and, if it applies, a minimum spend (for example, 5 dollars once they spend 40). The screen tells you exactly what’s needed, and how many friends used your code and already qualified. Orders or rides your friend takes with you as their driver don’t count, and each person has a monthly limit of rewards. Each friend can use one code, once, before their first order. You can’t use your own code, or one from your same phone. Gift balance pays for food, delivery, service and tax; the tip is paid with your card."
  },
  {
   "idioma": "en",
@@ -5168,11 +5169,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "drivers/invite-drivers-and-teams",
-  "titulo": "Invite drivers and build your team: earn balance for each one",
-  "resumen": "With your code or link you invite other drivers. When your invitee completes their first trips, you earn balance. If you are a Zone Manager, your team stays linked to you and you see how many are signed up, approved and active.",
+  "titulo": "Zone Managers: your team in Divoox Driver",
+  "resumen": "If you’re a Zone Manager, your team stays linked to you and in “My team” you see how many are signed up, ready and online, with what each one is missing. To invite people, see “Your Divoox link: invite and earn.”",
   "preguntas": [
-   "How do I invite other drivers?",
-   "When do I earn the balance for inviting?",
    "How do I see the drivers on my team?",
    "How do I know what each person on my team is missing?",
    "How do I know who on my team is online?",
@@ -5182,30 +5181,33 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Open Account → “My team and invitations.”",
-   "Tap “Share my link” or show your QR.",
-   "Your invitee enters your code when creating their account.",
-   "When they complete their trips, the balance goes in on its own."
+   "At the top you see how many are ready, how many have pending steps and how many are online.",
+   "Tap a person to see what they’re missing and call them or message them on WhatsApp.",
+   "Use the filters or the map when someone asks you for a car or a motorcycle."
   ],
-  "cuerpo": "Open Account → “My team and invitations.” There you’ll find your code, your QR and the “Share my link” button. Your invitee opens the link, gets Divoox Driver and enters your code in “Invitation code” when creating their account. If they forgot, they enter it later in “My team and invitations” → “Were you invited?”, before their first trip. You earn balance when your invitee completes the trips your city’s program asks for within the time limit. The balance goes in on its own and covers your commissions. Your invitee gets their city’s starter gift, if it’s on. Trips you request from your invitee (or they from you) don’t count, nobody can invite themselves with another account or the same phone, and there’s a monthly limit of rewards per person. Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your team code shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away. At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work. Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”). Each person shows their vehicle (car or motorcycle, with its plate) and their numb…"
+  "cuerpo": "Zone Managers: the Divoox team creates your team with your name and city. Whoever signs up with your link in your city shows up in “My team” right away and you get a notification. Nobody has to accept them: they are on your team right away. As a Zone Manager, Divoox Driver puts “My team” at the very top of Account and on Home too, one tap away. At the top you see three numbers: how many are ready to work, how many have pending steps and how many are online now. Below are your people in a single list: first anyone with something pending, then those who can already work. Each person has a green check (“Ready to work”) or a red X (“2 things missing”), and a light: green if they’re online now and gray if not, with when they were last online (“Offline · 2 h ago”). Each person shows their vehicle (car or motorcycle, with its plate) and their number with the Call and WhatsApp buttons, one tap away. Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing. When someone asks you for a car or a motorcycle: above the list you have the filters All, Online now, Cars and Motorcycles, and a search by name or plate. The map shows your people online now in your city; tap a person to see their name, vehicle and number. For anyone on a trip you only see “on a trip,” and you never see where someone offline is. For anyone offline you can tap “Ask them to go online”: they get a notice, “A trip is waiting near you.” So it never becomes a nuisance, you can ask the same person once every 30 minutes. If you’re the of…"
  },
  {
   "idioma": "en",
   "ruta": "drivers/invite-your-riders",
-  "titulo": "Invite your riders: earn on every ride of the riders you bring",
-  "resumen": "Give your link or QR code to the rider in your car. When they get Divoox with your code, you earn half of Divoox’s fee on every ride they pay for, as Divoox Driver balance. No cap.",
+  "titulo": "Your Divoox link: invite and earn",
+  "resumen": "You have one link. Share it on WhatsApp or show your QR, the person creates their account without typing any code and is linked to you. You earn on every paid ride of the riders you bring and for every driver who starts working.",
   "preguntas": [
    "How do I invite my riders to Divoox?",
-   "How much do I earn from the riders I bring?",
-   "Where do I see how much I’ve earned from my riders?",
-   "Can I cash out what I earn from my riders?"
+   "How do I invite other drivers?",
+   "Does my friend have to type a code?",
+   "How much do I earn for the riders I bring?",
+   "When do I get the balance for inviting a driver?",
+   "Where do I see how much I’ve earned with my riders?",
+   "Can I cash out what I earn by inviting?"
   ],
   "pasos": [
-   "Open Account → “Invite your riders.”",
-   "Show your QR to the rider or tap “Share on WhatsApp.”",
-   "Your rider gets Divoox and creates their account with your code.",
-   "On every ride they pay for, you earn your share; it goes into your balance on its own."
+   "Open Account → “Invite your riders” or “My team and invitations.”",
+   "Tap “Share on WhatsApp” or show your QR.",
+   "Your friend opens the link and creates their account, without typing any code.",
+   "On every paid ride, or when your driver completes their trips, the balance goes in on its own."
   ],
-  "cuerpo": "Open Account → “Invite your riders.” There you’ll find your code, your QR and the “Share on WhatsApp” and “Share another way” buttons. It shows up when your city has the program turned on. Your rider scans the QR or opens your link, gets the Divoox app and creates their account with your code already filled in (or types it in “Invitation code”). From then on they’re linked to you. You earn on every PAID ride of that rider, even when you’re the one driving. The screen shows your city’s percentage. For example, on a ride in Novi, Michigan where Divoox’s fee is $1.20, at 50% you earn $0.60. The more riders you bring, the more you earn: there’s no cap. What you earn adds up and goes into your Divoox Driver balance each time it reaches your city’s minimum. It pays your fees; it can’t be cashed out. On the same screen you see how many riders you brought, how many already rode, how many paid rides, what you earned in total, this month and what’s on its way to your balance. Only a NEW rider who signs up with your code before their first ride counts. Your own account, an account on your same phone, and rides paid with a gift instead of money don’t count. Program terms: each rider counts for 6 months from the day they sign up with your code. Divoox sets the percentage and the minimum to credit in each city and may change them; what you already earned isn’t lost. Divoox reviews rides and may void anything that isn’t a real ride."
+  "cuerpo": "Your link is in Account → “Invite your riders” (for riders) and in Account → “My team and invitations” (for drivers). Tap “Share on WhatsApp” or show your QR to whoever is riding with you. Whoever opens your link sees who invited them and two buttons: create their account right there on the web or get the app. They don’t type any code: the invitation is saved and, when they create their account, they’re linked to you on their own. This works on the web, on Android and on iPhone. Riders you bring: you earn 50% of what Divoox earns on every ride that rider pays for, for 6 months, even when another driver takes the ride. Where the rider pays the “Divoox service fee,” that fee counts; where the driver pays a commission, the commission counts. For example, if Divoox earns $0.28 on a ride, you earn $0.14. Drivers you bring: you earn $1 of balance when your invitee completes 10 trips in their first 30 days. There’s a monthly limit of rewards per person. What you earn adds up and goes into your Divoox Driver balance; it pays your commissions. It can’t be cashed out. In “Invite your riders” you see how many riders you brought, how many already rode, the paid rides and what you’ve earned. If you’re a Zone Manager, whoever signs up with your link in your city joins your team on their own. If they live in another city, they join the team of that city’s Zone Manager. To keep it fair: your own account doesn’t count, nor an account with your same phone, device or payout account; trips between you and your invitee don’t count; one phone can’t bring you two riders; and only real rides paid…"
  },
  {
   "idioma": "en",

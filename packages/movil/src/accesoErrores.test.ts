@@ -10,14 +10,12 @@ import { mensajeSinCasilla } from './accesoErrores';
  * Ahora cada casilla muestra su error y un error de un campo sin casilla sale como mensaje general.
  */
 describe('ningún error del registro se queda sin mostrar', () => {
-  const visibles = ['nombre', 'correo', 'telefono', 'invitacion', 'clave'];
+  const visibles = ['nombre', 'correo', 'telefono', 'lugar', 'clave'];
   it('sin campo: mensaje general', () => {
     expect(mensajeSinCasilla({ mensaje: 'Algo falló' }, visibles)).toBe('Algo falló');
   });
   it('con campo de una casilla visible: lo muestra la casilla, no el general', () => {
-    expect(
-      mensajeSinCasilla({ mensaje: 'Código no válido', campo: 'invitacion' }, visibles),
-    ).toBeNull();
+    expect(mensajeSinCasilla({ mensaje: 'Elige tu ciudad', campo: 'lugar' }, visibles)).toBeNull();
   });
   it('con un campo que no tiene casilla en pantalla: mensaje general', () => {
     expect(
@@ -29,7 +27,7 @@ describe('ningún error del registro se queda sin mostrar', () => {
     expect(mensajeSinCasilla(null, visibles)).toBeNull();
   });
 
-  it('todas las casillas del registro llevan su error, también la de invitación', () => {
+  it('todas las casillas del registro llevan su error', () => {
     const s = readFileSync(join(__dirname, 'Acceso.tsx'), 'utf8');
     const bloques = s
       .split('<Campo')
@@ -37,7 +35,6 @@ describe('ningún error del registro se queda sin mostrar', () => {
       .map((b) => b.slice(0, b.indexOf('/>')));
     expect(bloques.length).toBeGreaterThanOrEqual(5);
     for (const b of bloques) expect(b).toMatch(/error=\{errorDe\('/);
-    expect(s).toContain("error={errorDe('invitacion')}");
     expect(s).toContain('mensajeSinCasilla(');
     expect(s).not.toContain('error && !error.campo ?');
   });

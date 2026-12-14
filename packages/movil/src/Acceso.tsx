@@ -54,6 +54,7 @@ import { ActivarPapel } from './ActivarPapel';
 import { SelectorLugar } from './SelectorLugar';
 import { marcarOtroPais } from './LugarCuenta';
 import { medirRegistro, referrerDeInstalacion } from './medicionMeta';
+import { useInvitacionGuardada } from './invitacionGuardada';
 import { appDeLaCuenta } from './appDeLaCuenta';
 import { abrirOtraApp } from './abrirOtraApp';
 
@@ -184,8 +185,8 @@ export function Acceso({
     setError((e) => (e?.campo === campo ? null : e));
     setFallos((f) => f.filter((x) => x.campo !== campo));
   };
-  // C-ENLACES-ABREN-APP: abierto desde divoox.com/join/<código> (equipo o línea): directo a «Crear
-  // cuenta» con el código de invitación ya puesto.
+  // C-ENLACES-ABREN-APP: abierto desde divoox.com/join/<código>: directo a «Crear cuenta», con la
+  // invitación guardada aparte (C-REGISTRO-SIN-CODIGO: sin casilla).
   const enlace = useEnlaceEntrante();
   const [codigoDelEnlace, setCodigoDelEnlace] = useState<string | null>(null);
   const codigoEntrante = codigoDeEquipo(enlace);
@@ -203,6 +204,11 @@ export function Acceso({
       b.cambiar('correo', invitacionLider.correo);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando llega la invitación o cambia el modo
   }, [invitacionLider, modo]);
+  // C-ENLACE-INVITA-SOLO: la invitación que llegó sola (Google Play o el enlace en la web).
+  const invitacionGuardada = useInvitacionGuardada(
+    modo === 'registro' && (rolRegistro === 'cliente' || rolRegistro === 'repartidor'),
+    codigoDelEnlace,
+  );
   const turnstileSitio = useTurnstileSitio(api);
   // C-TELEFONO-E164: el selector del país del celular arranca donde está la persona (si no lo eligió).
   const paisSugerido = usePaisSugerido();
@@ -249,7 +255,6 @@ export function Acceso({
     ...(porPasos ? (['lugar'] as const) : []),
     'correo',
     'telefono',
-    'invitacion',
     ...(pideCumple ? (['fechaNacimiento'] as const) : []),
     'clave',
   ];
@@ -257,7 +262,7 @@ export function Acceso({
   const casillasVisibles: string[] = [
     'correo',
     'clave',
-    ...(registro ? ['nombre', 'telefono', 'invitacion'] : []),
+    ...(registro ? ['nombre', 'telefono'] : []),
     ...(registro && porPasos ? ['lugar'] : []),
     ...(registro && pideCumple ? ['fechaNacimiento'] : []),
   ];
@@ -471,7 +476,8 @@ export function Acceso({
         canal: 'app',
         // C-TELEFONO-AL-REGISTRARSE: esta app trae la pantalla del código por SMS.
         verificaTelefono: true,
-        ...(v.invitacion.trim() ? { invitacion: v.invitacion.trim().toUpperCase() } : {}),
+        // C-ENLACE-INVITA-SOLO: el código del enlace con que se abrió la app viaja aparte y en silencio.
+        ...(v.invitacion.trim() ? { invitacionSola: v.invitacion.trim().toUpperCase() } : {}),
         // C-REGISTRO-TODO-EL-PAIS: dónde vive. La cuenta se crea SIEMPRE, haya zona o no.
         ...(porPasos && lugarDeBorrador(v.lugar) ? { lugar: lugarDeBorrador(v.lugar) } : {}),
         ...(installReferrer ? { origen: { installReferrer } } : {}),
@@ -661,20 +667,9 @@ export function Acceso({
       />
     ) : null;
   // C-GERENTE-POR-CIUDAD: un comercio no tiene código que escribir; manda su ciudad.
-  const campoInvitacion =
-    registro && rolRegistro !== 'restaurante' ? (
-      <Campo
-        etiqueta={t.invitacion}
-        value={v.invitacion}
-        onChangeText={(x) => cambiar('invitacion', x.toUpperCase())}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoFocus={enfocar === 'invitacion'}
-        placeholder={t.invitacionAyuda}
-        testID="registro-invitacion"
-        error={errorDe('invitacion')}
-      />
-    ) : null;
+  // C-REGISTRO-SIN-CODIGO (14 dic 2026, Richard: «la gente pregunta mucho por esa… acortar los pasos
+  // para que sea un registro claro, limpio y rápido»): el registro NO tiene casilla de código de
+  // invitación. La invitación llega sola por el enlace (C-ENLACE-INVITA-SOLO).
   const campoCumple =
     registro && pideCumple ? (
       // C-FECHA-MODERNA: opcional de verdad; vacía o a medias no impide crear la cuenta.
@@ -854,6 +849,24 @@ export function Acceso({
           {t.yaTengo}
         </Text>
       ) : null}
+      {registro && invitacionGuardada ? (
+        <Text
+          testID="registro-te-invito"
+          style={{
+            color: '#1a7f37',
+            borderColor: '#1a7f37',
+            borderWidth: 1,
+            borderRadius: 8,
+            padding: 10,
+            fontWeight: '600',
+            marginBottom: 12,
+          }}
+        >
+          {t.teInvitoAntes}
+          {invitacionGuardada.nombre}
+          {t.teInvitoDespues}
+        </Text>
+      ) : null}
       {/* C-APP-DE-PRUEBAS-VISIBLE: la app de pruebas lo dice antes de pedir la cuenta. */}
       <FranjaPruebas />
       {/* C-SESION-TERMINADA: si se llegó aquí porque la sesión venció, se dice una vez, sin ventana. */}
@@ -921,16 +934,9 @@ export function Acceso({
         casillas: ['clave'],
         titulo: tp.clave,
         ayuda: tp.claveAyuda,
-        contenido: campoClave,
-      },
-      {
-        clave: 'final',
-        casillas: ['invitacion'],
-        titulo: tp.final,
-        ayuda: tp.finalAyuda,
         contenido: (
           <>
-            {campoInvitacion}
+            {campoClave}
             {terminos}
           </>
         ),
@@ -965,7 +971,6 @@ export function Acceso({
       {campoNombre}
       {campoCorreo}
       {campoCelular}
-      {campoInvitacion}
       {campoCumple}
       {campoClave}
       {/* En el registro, el escudo va en «Revisa tus datos», donde se crea la cuenta. */}
@@ -1047,7 +1052,6 @@ const PASOS_REGISTRO: readonly PasoDeFormulario[] = [
   { clave: 'correo', casillas: ['correo'] },
   { clave: 'celular', casillas: ['telefono'] },
   { clave: 'clave', casillas: ['clave'] },
-  { clave: 'final', casillas: ['invitacion'] },
 ];
 
 /** C-FORMULARIO-POR-PASOS: el título y la ayuda de cada paso del registro (cliente y Driver). */
@@ -1062,8 +1066,6 @@ const TEXTOS_PASOS_REGISTRO = {
     celularAyuda: 'Lo usamos para avisarte y para confirmar que eres tú.',
     clave: 'Crea tu contraseña',
     claveAyuda: 'Al menos 8 caracteres. Toca el ojito para verla.',
-    final: 'Último paso',
-    finalAyuda: 'Si un amigo te invitó, escribe su código. Después revisas tus datos.',
   },
   en: {
     nombre: 'What’s your name?',
@@ -1075,7 +1077,5 @@ const TEXTOS_PASOS_REGISTRO = {
     celularAyuda: 'We use it to keep you posted and to confirm it’s you.',
     clave: 'Create your password',
     claveAyuda: 'At least 8 characters. Tap the eye to see it.',
-    final: 'Last step',
-    finalAyuda: 'If a friend invited you, enter their code. Then you’ll review your details.',
   },
 };

@@ -202,3 +202,4 @@ export * from './permisosGerente';
 export * from './divooxOne';
 export * from './billeteraGerente';
 export * from './tutoriales';
+export * from './enlaceInvitaSolo';

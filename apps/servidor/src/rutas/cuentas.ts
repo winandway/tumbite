@@ -78,7 +78,14 @@ import {
 import type { Env } from '../env';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
 import { z } from 'zod';
-import { zCelular, zCorreoNuevo, zNombreCompleto } from '@tumbite/compartido';
+import {
+  COOKIE_INVITACION_BORRAR,
+  codigoInvitacion as codigoBienFormado,
+  invitacionQueLlegoSola,
+  zCelular,
+  zCorreoNuevo,
+  zNombreCompleto,
+} from '@tumbite/compartido';
 import { idiomaDeDireccion, panelEnIdioma } from '@tumbite/compartido';
 import { idiomaDeLaApp } from '../avisosWeb';
 import {
@@ -514,17 +521,39 @@ cuentas.post('/registro', async (c) => {
   // C-REFERIDOS-SIN-TRAMPA: un código de invitación que no existe o que es de otro tipo de cuenta se
   // dice ANTES de crear la cuenta, en su casilla; la persona lo corrige o lo borra y sigue.
   // C-GERENTE-POR-CIUDAD: el código de un Gerente (campo viejo o enlace viejo) se ignora: decide la ciudad.
-  const deGerente = Boolean(d.invitacion) && (await esCodigoDeGerente(db, d.invitacion!));
-  const codigoEscrito = deGerente ? undefined : d.invitacion;
+  // C-ENLACE-INVITA-SOLO (14 dic 2026): sin código escrito, la invitación del enlace que llegó sola
+  // (el Install Referrer de Google Play o la cookie que dejó divoox.com/join/<código>). Esa NUNCA frena
+  // el registro: si no vale para esta cuenta o esta ciudad, se ignora en silencio.
+  const escrito = d.invitacion?.trim() || undefined;
+  const llegoSola = escrito
+    ? null
+    : (codigoBienFormado(d.invitacionSola) ??
+      invitacionQueLlegoSola({
+        referrer: d.origen?.installReferrer,
+        cookies: c.req.header('cookie'),
+      }));
+  const pedida = escrito ?? llegoSola ?? undefined;
+  const deGerente = Boolean(pedida) && (await esCodigoDeGerente(db, pedida!));
+  let codigoEscrito = deGerente ? undefined : pedida;
+  const comprobar = async <T>(f: () => Promise<T>): Promise<T | null> => {
+    if (!llegoSola) return f();
+    try {
+      return await f();
+    } catch (e) {
+      if (!(e instanceof ErrorDatos)) throw e;
+      codigoEscrito = undefined;
+      return null;
+    }
+  };
   const codigoInvitacion =
     codigoEscrito && (rol === 'repartidor' || rol === 'cliente')
-      ? await codigoPara(db, rol, codigoEscrito, 'invitacion')
+      ? await comprobar(() => codigoPara(db, rol, codigoEscrito!, 'invitacion'))
       : null;
   // C-MIS-COMERCIOS: un comercio entra con el código del EQUIPO de su Gerente de Zona (se comprueba
   // antes de crear la cuenta, en su casilla, como los demás).
   const codigoComercio =
     codigoEscrito && rol === 'restaurante'
-      ? await codigoDeEquipoParaComercio(db, codigoEscrito)
+      ? await comprobar(() => codigoDeEquipoParaComercio(db, codigoEscrito!))
       : null;
   const id = nuevoId();
   // C-REGISTRO-TODO-EL-PAIS: si su ciudad cae dentro de una zona abierta, esa es su ciudad (como
@@ -558,14 +587,16 @@ cuentas.post('/registro', async (c) => {
   // línea solo vale en su ciudad, y eso se comprobaba DESPUÉS de crear la cuenta, dentro de un
   // `catch` que solo escribía en la consola: la cuenta quedaba sin equipo y el líder nunca se
   // enteraba. Ahora se dice ANTES, en la casilla del código, como los demás errores del código.
-  if (
+  const lineaDeOtraCiudad =
     rol === 'repartidor' &&
     codigoInvitacion?.equipoId &&
     codigoInvitacion.zonaId &&
     zonaCuenta &&
     zonaCuenta !== codigoInvitacion.zonaId &&
-    (await esLinea(db, codigoInvitacion.equipoId))
-  )
+    (await esLinea(db, codigoInvitacion.equipoId));
+  // La que llegó sola y es de una línea de otra ciudad se ignora: entra por su ciudad.
+  if (lineaDeOtraCiudad && llegoSola) codigoEscrito = undefined;
+  else if (lineaDeOtraCiudad)
     throw new ErrorDatos(
       `Ese código es de un equipo de ${codigoInvitacion.ciudad ?? 'otra ciudad'} y solo vale allá. Si vives en otra ciudad, bórralo y sigue.`,
       'invitacion',
@@ -585,9 +616,11 @@ cuentas.post('/registro', async (c) => {
     origenDeCadena(leerCookie(c.req.header('cookie'), 'divoox_origen')),
   );
   const equipoOrigen =
-    codigoInvitacion || codigoComercio || deGerente
-      ? (d.invitacion ?? '').trim().toUpperCase() || null
-      : origenCuenta.team_code;
+    (codigoInvitacion || codigoComercio) && codigoEscrito
+      ? codigoEscrito.toUpperCase()
+      : deGerente
+        ? (pedida ?? '').toUpperCase() || null
+        : origenCuenta.team_code;
   await db
     .prepare(
       // C-TELEFONO-AL-REGISTRARSE: la cuenta de cliente o de conductor creada en una app con la
@@ -753,6 +786,8 @@ cuentas.post('/registro', async (c) => {
     );
   }
   c.header('Set-Cookie', cookie(token));
+  // C-ENLACE-INVITA-SOLO: la invitación guardada ya se usó (o no valía): se borra.
+  if (llegoSola) c.header('Set-Cookie', COOKIE_INVITACION_BORRAR, { append: true });
   return c.json({ token, usuario, correoEnviado: envio.ok, metaEventId }, 201);
 });
 

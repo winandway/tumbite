@@ -1,28 +1,38 @@
 import { useEffect, useState } from 'react';
-import { GOOGLE_PLAY, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  GOOGLE_PLAY,
+  type Idioma,
+  cookieInvitacion,
+  enIdioma,
+  tiendaConInvitacion,
+} from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 
 /**
  * C-REFERIDOS-EQUIPOS (17 nov 2026): la página del enlace de invitación (/join/<código>), como los
  * enlaces de invitación de Uber y DiDi. Dice quién invita (solo su nombre) y a qué equipo, y cómo
  * entrar: bajar la app y escribir el código al registrarse. El código la une a su equipo para siempre.
+ *
+ * C-ENLACE-INVITA-SOLO (14 dic 2026): ya nadie escribe el código. Al abrir la página la invitación queda
+ * guardada en divoox.com (cookie) y el botón de Google Play la lleva a la app (Install Referrer); el
+ * registro la aplica solo. El primer botón siempre es crear la cuenta en la web: sirve también en iPhone.
  */
 const T = {
   es: {
     titulo: 'Te invitaron a Divoox',
     de: (n: string) => `${n} te invitó a Divoox.`,
-    equipo: (e: string, c: string | null) => `Vas a entrar al equipo «${e}»${c ? ` de ${c}` : ''}.`,
-    linea: (e: string, c: string | null) =>
-      `Vas a pedir entrar a la línea «${e}»${c ? ` de ${c}` : ''}. Su líder te acepta con un toque.`,
     // C-EQUIPO-GERENTE-DIRECTO: al equipo del Gerente de Zona se entra directo.
     gerente: (n: string, c: string | null) =>
       `Te unes al equipo de ${n}, Gerente de Zona de Divoox${c ? ` en ${c}` : ''}. Entras directo, sin esperar a que nadie te acepte.`,
     pasos: 'Cómo entrar',
-    paso1: 'Baja la app. Si vas a manejar, baja Divoox Driver; si vas a pedir, baja Divoox.',
+    paso1:
+      'Crea tu cuenta aquí mismo en la web o baja la app. Si vas a manejar, Divoox Driver; si vas a pedir, Divoox.',
     paso1Equipo:
       'Crea tu cuenta de conductor: aquí mismo en la web o bajando Divoox Driver. Es para manejar, no la app de pedir.',
     web: 'Crear mi cuenta de conductor',
-    paso2: 'Al crear tu cuenta, escribe este código en «Código de invitación»:',
+    paso2: 'No tienes que escribir ningún código: tu invitación ya quedó guardada.',
+    webCliente: 'Crear mi cuenta',
+    comercio: '¿Tienes un restaurante o un negocio? Regístralo aquí',
     paso3: 'Listo: quedas registrado con tu invitación.',
     driver: 'Bajar Divoox Driver',
     cliente: 'Bajar Divoox',
@@ -32,23 +42,24 @@ const T = {
     cargando: 'Cargando…',
     // C-REFERIDOS-CLIENTES-CONDUCTOR: el enlace que un conductor le pasa a sus pasajeros.
     clienteDe: (n: string) => `${n}, conductor de Divoox, te invitó a pedir tus viajes en Divoox.`,
-    clientePaso1: 'Baja la app Divoox (la de pedir viajes y comida).',
+    clientePaso1:
+      'Crea tu cuenta aquí mismo en la web o baja la app Divoox (la de pedir viajes y comida).',
     clientePaso3: 'Listo: pide tu viaje cuando quieras. Puede tocarte el mismo conductor.',
   },
   en: {
     titulo: 'You’re invited to Divoox',
     de: (n: string) => `${n} invited you to Divoox.`,
-    equipo: (e: string, c: string | null) => `You’ll join the “${e}” team${c ? ` in ${c}` : ''}.`,
-    linea: (e: string, c: string | null) =>
-      `You’ll ask to join the “${e}” line${c ? ` in ${c}` : ''}. Its leader accepts you with one tap.`,
     gerente: (n: string, c: string | null) =>
       `You join the team of ${n}, Divoox Zone Manager${c ? ` in ${c}` : ''}. You’re in right away, with no one needing to accept you.`,
     pasos: 'How to join',
-    paso1: 'Get the app. If you’ll drive, get Divoox Driver; if you’ll order, get Divoox.',
+    paso1:
+      'Create your account right here on the web or get the app. To drive, Divoox Driver; to order, Divoox.',
     paso1Equipo:
       'Create your driver account: right here on the web or by getting Divoox Driver. It’s for driving, not the ordering app.',
     web: 'Create my driver account',
-    paso2: 'When you create your account, enter this code in “Invitation code”:',
+    paso2: 'You don’t have to type any code: your invitation is already saved.',
+    webCliente: 'Create my account',
+    comercio: 'Do you have a restaurant or a business? Sign it up here',
     paso3: 'Done: you’re signed up with your invitation.',
     driver: 'Get Divoox Driver',
     cliente: 'Get Divoox',
@@ -57,7 +68,8 @@ const T = {
     noExiste: 'This invitation link doesn’t exist or is no longer active.',
     cargando: 'Loading…',
     clienteDe: (n: string) => `${n}, a Divoox driver, invited you to book your rides on Divoox.`,
-    clientePaso1: 'Get the Divoox app (the one for booking rides and ordering food).',
+    clientePaso1:
+      'Create your account right here on the web or get the Divoox app (the one for booking rides and ordering food).',
     clientePaso3: 'Done: book your ride whenever you want. You may even get the same driver.',
   },
 };
@@ -100,7 +112,13 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
         return d.invitacion;
       })
       .then((x) => {
-        if (vivo) setInv(x);
+        if (!vivo) return;
+        setInv(x);
+        // C-ENLACE-INVITA-SOLO: la invitación queda guardada; el registro en la web la aplica solo.
+        const galleta = x
+          ? cookieInvitacion(x.codigo, window.location.protocol === 'https:')
+          : null;
+        if (galleta) document.cookie = galleta;
       })
       .catch(() => {
         if (vivo) setInv(null);
@@ -148,7 +166,9 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
             <p style={{ fontSize: 18 }} data-testid="invitacion-equipo">
               {inv.gerente
                 ? t.gerente(comoNombre(inv.nombre), inv.ciudad)
-                : (inv.linea ? t.linea : t.equipo)(inv.equipo, inv.ciudad)}
+                : // C-SIN-EQUIPOS-DE-LINEA (14 dic 2026, Richard): ningún enlace dice «vas a entrar al
+                  // equipo…» ni «a la línea…»: fuera del Gerente de Zona, el equipo es el de la ciudad.
+                  t.porCiudad}
             </p>
           ) : null}
           <h2>{t.pasos}</h2>
@@ -156,15 +176,7 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
             <li>
               {inv.equipo ? t.paso1Equipo : cliente && inv.deConductor ? t.clientePaso1 : t.paso1}
             </li>
-            <li>
-              {t.paso2}
-              <p
-                data-testid="invitacion-codigo"
-                style={{ fontSize: 32, fontWeight: 800, letterSpacing: 2, margin: '8px 0' }}
-              >
-                {inv.codigo}
-              </p>
-            </li>
+            <li data-testid="invitacion-guardada">{t.paso2}</li>
             <li>{cliente && inv.deConductor ? t.clientePaso3 : t.paso3}</li>
           </ol>
           {/* C-EQUIPO-JOIN-WEB (29 nov 2026): el código de un equipo es para manejar. Con el botón
@@ -181,18 +193,22 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
               </a>
               <a
                 className="boton secundario"
-                href={GOOGLE_PLAY.driver}
+                href={tiendaConInvitacion(GOOGLE_PLAY.driver, inv.codigo)}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-testid="invitacion-bajar-driver"
               >
                 {t.driver}
               </a>
             </div>
           ) : cliente && inv.deConductor ? (
             <div className="fila-botones">
+              <a className="boton" href="/app/" data-testid="invitacion-web-cliente">
+                {t.webCliente}
+              </a>
               <a
-                className="boton"
-                href={GOOGLE_PLAY.cliente}
+                className="boton secundario"
+                href={tiendaConInvitacion(GOOGLE_PLAY.cliente, inv.codigo)}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="invitacion-bajar-cliente"
@@ -202,24 +218,44 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
             </div>
           ) : (
             <div className="fila-botones">
+              <a className="boton" href="/app/" data-testid="invitacion-web-cliente">
+                {t.webCliente}
+              </a>
               <a
-                className="boton"
-                href={GOOGLE_PLAY.driver}
+                className="boton secundario"
+                href="/driver/"
+                data-testid="invitacion-web-conductor"
+              >
+                {t.web}
+              </a>
+              <a
+                className="boton secundario"
+                href={tiendaConInvitacion(GOOGLE_PLAY.driver, inv.codigo)}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-testid="invitacion-bajar-driver"
               >
                 {t.driver}
               </a>
               <a
                 className="boton secundario"
-                href={GOOGLE_PLAY.cliente}
+                href={tiendaConInvitacion(GOOGLE_PLAY.cliente, inv.codigo)}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-testid="invitacion-bajar-cliente"
               >
                 {t.cliente}
               </a>
             </div>
           )}
+          {/* C-ENLACE-INVITA-SOLO: el comercio de la ciudad entra al equipo de su Gerente igual de solo. */}
+          {inv.equipo ? (
+            <p>
+              <a href="/panel?registro=restaurante" data-testid="invitacion-comercio">
+                {t.comercio}
+              </a>
+            </p>
+          ) : null}
           <p>
             <Enlace a="/download">{t.otras}</Enlace>
           </p>

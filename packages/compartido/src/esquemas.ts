@@ -54,6 +54,9 @@ export const esquemaRegistro = z
     canal: z.enum(['web', 'app']).optional(),
     // C-REFERIDOS-EQUIPOS: el código con el que lo invitaron (de un equipo o de una persona).
     invitacion: z.string().trim().max(20).optional(),
+    // C-ENLACE-INVITA-SOLO (14 dic 2026): el código del enlace con que se abrió la app. Nunca frena el
+    // registro: si no vale se ignora en silencio (no hay casilla donde decirlo, C-REGISTRO-SIN-CODIGO).
+    invitacionSola: z.string().trim().max(40).optional(),
     // C-TELEFONO-E164: el país del celular que eligió en la pantalla (el número se lee con él).
     paisTelefono: z.string().trim().toUpperCase().length(2).optional(),
     // C-TELEFONO-AL-REGISTRARSE (22 nov 2026): la app trae la pantalla del código por SMS. Solo esas

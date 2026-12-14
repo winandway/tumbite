@@ -17,6 +17,14 @@ import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS } from '../docs/ayudaPrivada.mjs';
 
+// C-AVISO-IA: la misma versión que manda la app (packages/compartido/src/avisoIaVersion.ts).
+const VERSION_AVISO_IA = /VERSION_AVISO_IA = '([^']+)'/.exec(
+  readFileSync(
+    join(import.meta.dirname, '..', '..', 'packages/compartido/src/avisoIaVersion.ts'),
+    'utf8',
+  ),
+)?.[1];
+
 const RAIZ = join(import.meta.dirname, '..', '..');
 const PUERTO = process.env.PUERTO_PROMOS ?? '8797';
 const DIR = join(RAIZ, '.recorrido');
@@ -245,7 +253,8 @@ try {
     await pedir(
       'POST',
       '/datos/conductor/aviso-ia',
-      { acepto: true, plataforma: 'web', desde: 'aviso' },
+      // La versión vigente del aviso: sin ella Driver lo vuelve a mostrar y tapa la cuenta.
+      { acepto: true, plataforma: 'web', desde: 'aviso', aviso: VERSION_AVISO_IA },
       cond.token,
     ).catch(() => null);
     const cel = await navegador.newContext({

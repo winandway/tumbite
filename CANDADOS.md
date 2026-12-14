@@ -2,6 +2,41 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-REGISTRO-SIN-CODIGO · Ningún registro pide un código de invitación (14 dic 2026, Richard por Gerencia: «la gente pregunta mucho por esa… acortar los pasos para que sea un registro claro, limpio y rápido») — todos los países · Divoox, Driver y Merchant en iOS, Android y web, y el registro web del panel de comercios
+
+- **Qué se rompió y cómo se veía:** el registro de las apps tenía un paso entero con la casilla «Código de invitación (opcional)» y el del panel web la casilla «Código de tu Gerente de Zona (opcional)». La gente se detenía a preguntar qué código era.
+- **Causa real:** antes del enlace que une solo, el código escrito era la única vía de unir al invitado.
+- **Qué se hizo:** se quitaron la casilla, su texto y su ayuda de los dos registros. El registro de las apps tiene un paso menos: los términos van con la contraseña. El código del enlace con que se abrió la app viaja aparte (`invitacionSola`): si vale une, si no vale nunca frena el registro.
+- **Cómo comprobar:** `packages/movil/src/registroSinCodigo.test.ts` (en rojo devolviendo la casilla o su texto) y `apps/servidor/src/rutas/enlaceInvitaSolo.test.ts`.
+- **C-ALTA-CONGELADA:** este cambio mueve los textos del alta de conductor con permiso de Gerencia por orden de Richard (14 dic 2026); la foto de `apps/repartidor/src/altaCongelada.test.ts` se actualizó en el mismo cambio.
+- **Qué NO tocar:** no se vuelve a poner una casilla de código en ningún registro. Quien llegó sin enlace puede escribir el código después, en su cuenta.
+
+## C-CLIENTES-CUENTA-SERVICIO · El premio por clientes cuenta también el Servicio Divoox (14 dic 2026, Richard por Gerencia) — Venezuela (Ciudad Guayana y toda ciudad donde el pasajero paga el Servicio Divoox) · servidor y Driver
+
+- **Qué se rompió:** el premio «Invita a tus clientes» solo miraba la comisión del conductor. En Ciudad Guayana el conductor no paga comisión: Divoox gana el «Servicio Divoox» del pasajero, así que el premio daba siempre cero.
+- **Qué se hizo:** `contarViajeClienteConductor` suma la comisión y la tarifa de servicio del viaje (`tarifa_servicio_viaje`) y paga el porcentaje de eso. Los textos de Driver dicen «de lo que gana Divoox».
+- **Cómo comprobar:** `apps/servidor/src/rutas/clientesConductor.test.ts`, prueba «cuenta el Servicio Divoox…» (en rojo contando solo `comision_viaje`: daba `sin_comision`).
+
+## C-SIN-EQUIPOS-DE-LINEA · Ningún enlace habla de entrar a un equipo de línea (14 dic 2026, Richard por Gerencia: «lo de los equipos sí hay que eliminarlo… eso era lo de los mototaxis… no me gustó») — todos los países · web (página /join) y Docs
+
+- **Qué se hizo:** la página del enlace ya no dice «Vas a entrar al equipo…» ni «pedir entrar a la línea…»: fuera del Gerente de Zona dice que el Gerente es el de la ciudad. La guía de Docs del Gerente quedó solo con «Mi equipo»; invitar vive en «Tu enlace de Divoox: invita y gana». El resto del modelo viejo ya estaba apagado por C-MODELO-GERENTE-ZONA.
+- **Qué NO tocar:** el Gerente de Zona, su «Mi equipo», la ciudad que decide el Gerente, grupos, saldo y pedidos. Nadie pierde su equipo.
+- **Cómo comprobar:** `apps/panel/src/sitio/Invitacion.test.tsx`, bloque C-SIN-EQUIPOS-DE-LINEA.
+
+## C-ENLACE-INVITA-SOLO · El enlace de invitación une solo, sin escribir ningún código (14 dic 2026, orden de Richard por Gerencia: «cuando la persona se registre, ya se va a registrar directamente con el usuario de esa persona, sin necesidad de meterlo manualmente») — todos los países · servidor, web (página /join y registros), Divoox y Driver (app y web), panel de comercios y Docs
+
+- **Qué pasaba:** la página del enlace (divoox.com/join/<código>) le pedía al invitado escribir el código en «Código de invitación» al crear su cuenta. Mucha gente no lo escribía, y quien bajaba la app desde la tienda perdía el código por el camino: el que invitó nunca quedaba unido.
+- **Qué se hizo:** una sola pieza, `packages/compartido/src/enlaceInvitaSolo.ts`.
+  - La página del enlace (`apps/panel/src/sitio/Invitacion.tsx`) deja la cookie `divoox_invitacion` en divoox.com por 30 días, ya no muestra el código ni el paso «escribe este código», y el primer botón es crear la cuenta en la web (sirve también en iPhone).
+  - Los botones de Google Play llevan `referrer=invitacion=<código>` (`tiendaConInvitacion`). Las apps ya mandaban el Install Referrer al registrarse (C-META-MEDICION), así que sirve también con las versiones que ya están en la tienda.
+  - El registro (`POST /datos/cuentas/registro`, `apps/servidor/src/rutas/cuentas.ts`) toma, si no hay código escrito, la invitación del referrer o de la cookie (`invitacionQueLlegoSola`), la aplica como si se hubiera escrito y borra la cookie. Vale para clientes, conductores y comercios; el código de un Gerente sigue ignorándose porque decide la ciudad (C-GERENTE-POR-CIUDAD).
+  - Una invitación que llegó sola y no vale (no existe, es de otro tipo de cuenta o de una línea de otra ciudad) se ignora en silencio: NUNCA impide crear la cuenta. Un código ESCRITO que no vale se sigue diciendo en su casilla.
+  - «Crear cuenta» en Divoox y Driver (app y web) dice «Te invitó …» cuando hay invitación guardada (`packages/movil/src/invitacionGuardada.ts`).
+  - En iPhone no se une por la huella del aparato: sería adivinar por la red y podría unir mal a la gente.
+- **Los premios siguen apagados:** este arreglo solo une a las personas; no enciende ningún programa.
+- **Cómo se comprueba (vista en ROJO):** `npx vitest run apps/servidor/src/rutas/enlaceInvitaSolo.test.ts packages/compartido/src/enlaceInvitaSolo.test.ts apps/panel/src/sitio/Invitacion.test.tsx`. Sin leer la cookie ni el referrer fallan tres pruebas del servidor (cliente por web, cliente por Android y conductor por Android).
+- **Qué NO tocar:** no volver a mostrar el código ni a pedir que se escriba; no hacer que una invitación que llegó sola dé error al registrarse; no quitar `referrer=` de los botones de Google Play.
+
 ## C-AVISOS-REINTENTO · un 503 de Expo se reintenta y el canario dice de quién es el fallo (14 dic 2026, guardia pedida por Gerencia) — todos los países · servidor
 
 - **Qué pasó:** el 14 dic a las 17 UTC la salud marcó `avisosCelular: error` con 54 fallos `http_503` y una persona sin aviso. Era UNA sola petición a Expo para la cuenta interna del restaurante de revisión (dominio de la empresa), que tiene 54 teléfonos activos registrados: Expo contestó 503 una vez y el envío entero se perdió, porque no había ningún reintento. Ningún conductor ni cliente quedó sin aviso (las personas sin aviso se guardan por hora y era solo esa). La página de estado de Expo decía «todo operativo»: fue un 503 suelto.

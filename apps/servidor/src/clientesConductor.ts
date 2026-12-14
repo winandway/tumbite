@@ -1,3 +1,4 @@
+import { CONCEPTO_TARIFA_SERVICIO } from './finanzas/conductor';
 import { formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
@@ -399,10 +400,13 @@ export async function contarViajeClienteConductor(
       );
       return { motivo: 'misma_persona' };
     }
+    // C-CLIENTES-CUENTA-SERVICIO (14 dic 2026): lo que ganó Divoox en el viaje es su comisión MÁS el
+    // «Servicio Divoox» que pagó el pasajero (en Ciudad Guayana es todo lo que gana). El premio es el
+    // porcentaje de eso.
     const com = await db
       .prepare(
         `SELECT COALESCE(SUM(monto), 0) AS monto, MAX(pais) AS pais, MAX(moneda) AS moneda FROM libro
-          WHERE bolsillo = 'comisiones' AND concepto = 'comision_viaje'
+          WHERE bolsillo = 'comisiones' AND concepto IN ('comision_viaje', '${CONCEPTO_TARIFA_SERVICIO}')
             AND referencia >= 'reserva_viaje:' || ?1 || ':' AND referencia < 'reserva_viaje:' || ?1 || ';'`,
       )
       .bind(operacionId)

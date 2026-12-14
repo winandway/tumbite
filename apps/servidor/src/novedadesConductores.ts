@@ -29,6 +29,28 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-invita-y-gana',
+    desde: 'Invita y gana con tu enlace (14 dic 2026)',
+    tituloEs: 'Gana con los pasajeros que traes',
+    cuerpoEs:
+      'Comparte tu enlace desde «Invita a tus clientes». Tu pasajero crea su cuenta sin escribir ningún código y ganas el 50 % de lo que gana Divoox en cada viaje que pague. Donde el pasajero paga el Servicio Divoox, eso también cuenta. Lo ganado entra a tu saldo de Divoox Driver.',
+    tituloEn: 'Earn with the riders you bring',
+    cuerpoEn:
+      'Share your link from “Invite your riders.” Your rider creates their account without typing any code and you earn 50% of what Divoox earns on every ride they pay for. Where the rider pays the Divoox service fee, that counts too. What you earn goes into your Divoox Driver balance.',
+    pais: 'VE',
+  },
+  {
+    clave: 'novedad-2026-12-14-enlace-invita-solo',
+    desde: 'El enlace de invitación une solo (14 dic 2026)',
+    tituloEs: 'Tu enlace de invitación ya une solo',
+    cuerpoEs:
+      'Cuando compartes tu enlace desde «Mi equipo e invitaciones» o desde «Invita a tus clientes», la persona que lo abre crea su cuenta sin escribir ningún código y queda unida a ti. Comparte el enlace o tu QR; ya no hace falta dictar el código.',
+    tituloEn: 'Your invitation link now links people on its own',
+    cuerpoEn:
+      'When you share your link from “My team and invitations” or “Invite your riders,” the person who opens it creates their account without typing any code and is linked to you. Share the link or your QR; there is no need to read out the code anymore.',
+    boton: 'equipo',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',
