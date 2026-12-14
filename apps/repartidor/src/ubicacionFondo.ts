@@ -1,6 +1,7 @@
 import { Alert, AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { URL_SERVIDOR, leerTokenGuardado } from '@tumbite/movil';
 import {
@@ -230,6 +231,22 @@ function explicar(t: { titulo: string; cuerpo: string; seguir: string; ahoraNo: 
   );
 }
 
+/**
+ * C-SERVICIO-SE-REARMA: ¿está viva de verdad la notificación fija del servicio? Android la deja leer
+ * entre las notificaciones activas de la app. Sin permiso de notificaciones (Android 13+) no se
+ * muestra aunque el servicio viva: ahí no se sabe (null) y manda el resto de la regla.
+ */
+async function servicioVisible(titulo: string): Promise<boolean | null> {
+  if (Platform.OS !== 'android') return null;
+  try {
+    if (!(await Notifications.getPermissionsAsync()).granted) return null;
+    const activas = await Notifications.getPresentedNotificationsAsync();
+    return activas.some((n) => n.request.content.title === titulo);
+  } catch {
+    return null;
+  }
+}
+
 let esperandoDelante = false;
 function esperarDelante(f: () => void) {
   if (esperandoDelante) return;
@@ -266,6 +283,7 @@ export async function iniciarUbicacionFondo(textos: {
         armadaEnEsteProceso,
         ultimaLecturaTarea,
         ahora: Date.now(),
+        servicioVisible: await servicioVisible(textos.titulo),
       });
       if (!rearmar) {
         // Recién abierta tras un cierre del proceso, la app puede no estar «delante» todavía: se
