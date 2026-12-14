@@ -141,7 +141,7 @@ export function MiMenu({
         >
           {t.miMenu}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexShrink: 1 }}>
           <Pressable
             onPress={() => setEditando('nuevo')}
             accessibilityRole="button"
