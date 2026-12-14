@@ -1,7 +1,7 @@
-import { Image, Modal, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { enIdioma } from '@tumbite/compartido';
-import { Boton, COLOR, FUENTE, Icono, Text, useSesion } from '@tumbite/movil';
+import { Boton, COLOR, FUENTE, Icono, Modal, Text, useSesion } from '@tumbite/movil';
 import { IMG } from '../piezas/recursos';
 import { TEXTOS_FOTO_PASAJEROS } from './textosFotoPasajeros';
 
@@ -36,7 +36,12 @@ export function AsiTeVeranTusPasajeros({
     />
   );
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={alCerrar}
+    >
       <SafeAreaView style={{ flex: 1, backgroundColor: COLOR.fondo }} testID="foto-pasajeros">
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
           <Image
