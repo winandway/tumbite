@@ -374,7 +374,10 @@ async function abrirRuta(p: Page, nombre: string) {
   const detalles = p
     .getByRole('button', { name: /Ver detalles|Continuar ruta|View details|Continue route/ })
     .first();
-  if (await detalles.isVisible().catch(() => false)) await detalles.click();
+  // El modo bloque puede entrar solo a la ruta justo después de ver el botón: el toque espera poco y,
+  // si el botón ya se fue, sigue (antes esperaba los 4 minutos de la prueba y frenaba el tren).
+  if (await detalles.isVisible().catch(() => false))
+    await detalles.click({ timeout: 5_000 }).catch(() => {});
   await expect(p.getByText(nombre).filter({ visible: true }).first()).toBeVisible({
     timeout: 20_000,
   });
