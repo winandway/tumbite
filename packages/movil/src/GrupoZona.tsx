@@ -3,7 +3,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { type Api, type Idioma, type RespuestaGrupoZona, enIdioma } from '@tumbite/compartido';
 import { Modal } from './Hoja';
 import { Icono, Text } from './diseno';
-import { useHojaLugar } from './hojaLugar';
+import { useHojaAnuncio, useHojaLugar } from './hojaLugar';
 import { useLugarCuenta } from './LugarCuenta';
 import { useSesion } from './sesion';
 import { Boton, e } from './ui';
@@ -95,8 +95,11 @@ export function BienvenidaGrupoZona({
   const t = enIdioma(TEXTOS_GRUPO_ZONA, idioma as Idioma);
   const { datos, marcarVista } = useGrupoZona();
   const hojaLugar = useHojaLugar();
+  // C-UNA-HOJA-A-LA-VEZ: la bienvenida va debajo del anuncio del día (sale cuando este se cierra).
+  const hojaAnuncio = useHojaAnuncio();
   const [cerrada, setCerrada] = useState(false);
-  if (!usuario || cerrada || !visible || hojaLugar !== 'cerrada') return null;
+  if (!usuario || cerrada || !visible || hojaLugar !== 'cerrada' || hojaAnuncio !== 'cerrada')
+    return null;
   if (!datos?.bienvenida || !datos.grupoUrl || !datos.zona) return null;
   const { ciudad } = datos.zona;
   const url = datos.grupoUrl;

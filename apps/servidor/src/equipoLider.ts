@@ -2,7 +2,7 @@ import { type ComercioEquipo, comerciosDelEquipo } from './comerciosEquipo';
 import { barraActivacion } from './activacion';
 import { agrupador } from './agrupador';
 import { type ClientesDelGerente, clientesDelGerente } from './clientesGerente';
-import { gerenteOficialDe } from './equipoAutomatico';
+import { gerenteDeLaZona } from './ciudadDeSuGerente';
 import type { Env } from './env';
 import { faltanDeBarra } from './kycSimple';
 import { notificar } from './notificaciones';
@@ -332,14 +332,21 @@ async function armarVista(
   };
 }
 
-/** Los clientes del Gerente, solo si es el oficial de su ciudad o ya tiene alguno anotado. */
+/**
+ * Los clientes del Gerente, solo si es el Gerente de su ciudad o ya tiene alguno anotado.
+ * C-GERENTE-OFICIAL-LEE-GERENTES (14 dic 2026, Gerencia): «el de su ciudad» es el ÚNICO Gerente activo
+ * de la zona en `gerentes_zona` o, si hay varios, el marcado como oficial (`gerenteDeLaZona`). Antes
+ * se miraba solo la marca de `config`, que solo existe cuando hay varios: José, único Gerente de
+ * Valencia, no veía «Clientes de tu ciudad» mientras no tuviera clientes.
+ */
 async function clientesSiAplica(
   db: D1Database,
   liderId: string,
   zonaId: string,
 ): Promise<{ clientes?: ClientesDelGerente }> {
   const clientes = await clientesDelGerente(db, liderId);
-  if (clientes.total || (await gerenteOficialDe(db, zonaId)) === liderId) return { clientes };
+  if (clientes.total || (await gerenteDeLaZona(db, zonaId))?.usuarioId === liderId)
+    return { clientes };
   return {};
 }
 

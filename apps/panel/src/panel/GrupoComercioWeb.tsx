@@ -12,13 +12,13 @@ const T = {
   es: {
     titulo: 'Grupo de comercios',
     texto: (ciudad: string) =>
-      `El grupo de WhatsApp de restaurantes y comercios de Divoox en ${ciudad}: ahí el Gerente de Zona te ayuda a vender más y te cuenta las novedades.`,
+      `El Grupo de comercios de Divoox en ${ciudad}, en WhatsApp: ahí el Gerente de Zona te ayuda a vender más y te cuenta las novedades.`,
     entrar: 'Entrar al grupo',
   },
   en: {
-    titulo: 'Business group',
+    titulo: 'Merchants group',
     texto: (ciudad: string) =>
-      `The Divoox ${ciudad} WhatsApp group for restaurants and stores: that is where the Zone Manager helps you sell more and shares what’s new.`,
+      `The Divoox ${ciudad} Merchants group on WhatsApp: that is where the Zone Manager helps you sell more and shares what’s new.`,
     entrar: 'Join the group',
   },
 };
