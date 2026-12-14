@@ -1,3 +1,4 @@
+import { olvidarQuienLoTome } from '../servicioSinOferta';
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrible } from '../pasajerosPais';
@@ -136,6 +137,8 @@ describe('Motocarga (C-MOTOCARGA)', () => {
       ).find((x) => x.id === 'motocarga')?.estado;
     expect(await estado()).not.toBe('disponible');
     await ponerMotocarga(e.m, c.vehiculo);
+    // C-QUIEN-LO-TOME-CACHE: el cliente lo ve al pasar el minuto que se recuerda la respuesta.
+    olvidarQuienLoTome(e.m.DB);
     expect(await estado()).toBe('disponible');
   });
 
