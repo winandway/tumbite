@@ -3051,7 +3051,7 @@ const es: SeccionDocs[] = [
       },
       {
         id: 'business-group',
-        titulo: 'Grupo de restaurantes y comercios de tu ciudad, en WhatsApp',
+        titulo: 'Grupo de comercios de tu ciudad, en WhatsApp',
         resumen:
           'En Divoox Merchant y en el panel de tu comercio tienes el grupo de WhatsApp de restaurantes y comercios de Divoox en tu ciudad. Ahí el Gerente de Zona te ayuda a vender más y cuenta las novedades.',
         explicacion: [
@@ -3445,7 +3445,7 @@ const es: SeccionDocs[] = [
           'Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo».',
           'Llena tu teléfono para llamadas y tu WhatsApp. En «Grupo de conductores», pega el enlace de invitación del grupo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento.',
           'Ese grupo es la bienvenida de tu zona: cada conductor que se registra en tu ciudad ve una sola vez en Divoox Driver «Te damos la bienvenida a Divoox en» tu ciudad, con el botón «Entrar al grupo». Ahí le explicas cómo empezar. Sin enlace, la bienvenida no sale.',
-          'Abajo están los otros dos grupos de tu zona, cada uno aparte: «Grupo de clientes» (solo lo ven los clientes, en la app Divoox y en la web) y «Grupo de restaurantes y comercios» (solo lo ven los comercios, en Divoox Merchant y en su panel). Cada enlace le llega solo a su público. Para cambiar uno, pega el enlace nuevo; para quitarlo, deja la casilla vacía y toca «Guardar y publicar».',
+          'Abajo están los otros dos grupos de tu zona, cada uno aparte: «Grupo de clientes» (solo lo ven los clientes, en la app Divoox y en la web) y «Grupo de comercios» (solo lo ven los comercios, en Divoox Merchant y en su panel). Cada enlace le llega solo a su público. Para cambiar uno, pega el enlace nuevo; para quitarlo, deja la casilla vacía y toca «Guardar y publicar».',
           'En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario.',
           'En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia.',
           'Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar».',
@@ -3459,7 +3459,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/grupos-gerente-panel-es.webp',
-            alt: 'Los grupos de WhatsApp de tu zona en «Datos para mi equipo»: «Grupo de conductores» arriba y, debajo, «Grupo de clientes» y «Grupo de restaurantes y comercios», cada uno con su enlace validado.',
+            alt: 'Los grupos de WhatsApp de tu zona en «Datos para mi equipo»: «Grupo de conductores» arriba y, debajo, «Grupo de clientes» y «Grupo de comercios», cada uno con su enlace validado.',
             pie: 'Tres grupos separados: cada enlace solo le llega a su público.',
           },
           {
@@ -9782,7 +9782,7 @@ const en: SeccionDocs[] = [
       },
       {
         id: 'business-group',
-        titulo: 'Your city’s restaurants and stores group, on WhatsApp',
+        titulo: 'Your city’s merchants group, on WhatsApp',
         resumen:
           'In Divoox Merchant and in your business panel you have the Divoox WhatsApp group for restaurants and stores in your city. There the Zone Manager helps you sell more and shares what’s new.',
         explicacion: [
@@ -10153,7 +10153,7 @@ const en: SeccionDocs[] = [
           'Sign in to your panel at divoox.com/panel and open "Details for my team". You also get there from Divoox Driver: Account → "My team" → "Edit details for my team".',
           'Enter your phone for calls and your WhatsApp. Under "Drivers group", paste the group invite link: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away.',
           'That group is the welcome of your zone: every driver who signs up in your city sees "Welcome to Divoox in" your city once in Divoox Driver, with the "Join the group" button. That is where you explain how to get started. Without a link, the welcome does not show.',
-          'Below are your zone’s other two groups, each separate: "Customer group" (only customers see it, in the Divoox app and on the web) and "Restaurants and stores group" (only businesses see it, in Divoox Merchant and in their panel). Each link only reaches its own audience. To change one, paste the new link; to remove it, leave the field empty and tap "Save and publish".',
+          'Below are your zone’s other two groups, each separate: "Customer group" (only customers see it, in the Divoox app and on the web) and "Merchants group" (only businesses see it, in Divoox Merchant and in their panel). Each link only reaches its own audience. To change one, paste the new link; to remove it, leave the field empty and tap "Save and publish".',
           'Under "Where to buy balance", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours.',
           'Check what you accept in person: cash, card or bank transfer.',
           'What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap "Save and publish".',
@@ -10167,7 +10167,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/grupos-gerente-panel-en.webp',
-            alt: 'Your zone’s WhatsApp groups under "Details for my team": "Drivers group" at the top and, below, "Customer group" and "Restaurants and stores group", each with its checked link.',
+            alt: 'Your zone’s WhatsApp groups under "Details for my team": "Drivers group" at the top and, below, "Customer group" and "Merchants group", each with its checked link.',
             pie: 'Three separate groups: each link only reaches its own audience.',
           },
           {

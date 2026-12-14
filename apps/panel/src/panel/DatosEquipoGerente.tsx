@@ -100,7 +100,7 @@ const T = {
     grupoClientes: 'Grupo de clientes',
     grupoClientesAyuda:
       'Solo lo ven los clientes de tu zona, en la app Divoox y en la web. Ahí respondes sus preguntas. Los conductores y los comercios no lo ven.',
-    grupoComercios: 'Grupo de restaurantes y comercios',
+    grupoComercios: 'Grupo de comercios',
     grupoComerciosAyuda:
       'Solo lo ven los restaurantes y comercios de tu zona, en Divoox Merchant y en su panel. Los clientes y los conductores no lo ven.',
     gruposTitulo: 'Grupos de WhatsApp de tu zona',
@@ -151,7 +151,7 @@ const T = {
     grupoClientes: 'Customer group',
     grupoClientesAyuda:
       'Only customers in your zone see it, in the Divoox app and on the web. That is where you answer their questions. Drivers and businesses don’t see it.',
-    grupoComercios: 'Restaurants and stores group',
+    grupoComercios: 'Merchants group',
     grupoComerciosAyuda:
       'Only restaurants and stores in your zone see it, in Divoox Merchant and in their panel. Customers and drivers don’t see it.',
     gruposTitulo: 'Your zone’s WhatsApp groups',

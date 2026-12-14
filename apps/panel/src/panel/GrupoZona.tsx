@@ -28,7 +28,7 @@ const POR_PUBLICO = {
         'Solo lo ven los clientes de esta zona, en la app Divoox y en la web: una sola vez la bienvenida con «Entrar al grupo», y después en «Mi cuenta». Conductores y comercios nunca lo ven. Sin enlace, los clientes no ven ningún grupo.',
     },
     comercios: {
-      titulo: 'Grupo de restaurantes y comercios',
+      titulo: 'Grupo de comercios',
       ayuda:
         'Solo lo ven los restaurantes y comercios de esta zona, en Divoox Merchant y en su panel. Clientes y conductores nunca lo ven. Sin enlace, los comercios no ven ningún grupo.',
     },
@@ -40,7 +40,7 @@ const POR_PUBLICO = {
         'Only customers in this zone see it, in the Divoox app and on the web: the welcome with "Join the group" once, and then under "My account". Drivers and businesses never see it. Without a link, customers see no group.',
     },
     comercios: {
-      titulo: 'Restaurants and stores group',
+      titulo: 'Merchants group',
       ayuda:
         'Only restaurants and stores in this zone see it, in Divoox Merchant and in their panel. Customers and drivers never see it. Without a link, businesses see no group.',
     },
