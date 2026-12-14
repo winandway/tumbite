@@ -74,8 +74,8 @@ export const sqlNoConectadoReal = (alias: string) =>
 export const AVISO_SIGUES_CONECTADO = {
   titulo: { es: 'Abre Divoox Driver', en: 'Open Divoox Driver' },
   cuerpo: {
-    es: 'Tu teléfono dejó de enviar tu ubicación y por eso no te llegan viajes. Toca aquí para abrir Divoox Driver. Si arriba no ves el aviso fijo de Divoox Driver, toca «Desconectarse» y vuelve a conectarte.',
-    en: 'Your phone stopped sending your location, so you aren’t getting requests. Tap here to open Divoox Driver. If you don’t see the Divoox Driver notification at the top, go offline and back online.',
+    es: 'Tu teléfono dejó de enviar tu ubicación. Toca «Desconectarme» y vuelve a «Conectarme» para seguir recibiendo viajes. Toca aquí para abrir Divoox Driver.',
+    en: 'Your phone stopped sending your location. Tap “Go offline” and then “Go online” to keep getting requests. Tap here to open Divoox Driver.',
   },
 } as const;
 
