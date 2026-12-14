@@ -8,6 +8,7 @@ import { repetidosDeComercios } from '../comercioRepetido';
 import { conPatrocinados } from '../anuncios';
 import { promocionesVigentes } from '../promociones';
 import { Hono } from 'hono';
+import { exigirTipoComercioAbierto } from '../tiendasEncendidas';
 import { areaPara } from '../territorio';
 import { z } from 'zod';
 import {
@@ -867,6 +868,14 @@ catalogo.put('/mi-restaurante', async (c) => {
   const db = base(c);
   const actual = await miRestaurante(db, u.id);
   if (actual) await exigirRolRestaurante(db, u.id, 'dueno');
+  // C-MERCHANT-SIN-DORMIDOS: un negocio de tienda no nace (ni cambia de tipo) con su servicio apagado
+  // en todas partes; uno que ya es de ese tipo sigue editando sus datos.
+  await exigirTipoComercioAbierto(
+    c,
+    db,
+    d.tipoComercio,
+    actual ? String(actual.tipo_comercio ?? 'restaurante') : null,
+  );
   // NXT-8x: la portada tiene que ser una foto que subió ESTE restaurante.
   exigirFotoPropia(d.imagen, actual ? String(actual.id) : null);
   // Zona y celda del mapa salen de la ubicación del restaurante.
