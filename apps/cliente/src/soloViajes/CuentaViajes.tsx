@@ -8,6 +8,7 @@ import {
   AjusteMapa,
   Boton,
   C,
+  FilaGrupoZona,
   MenuCuenta,
   RUTA_AJUSTES_SIN_MENU,
   MisCasos,
@@ -101,6 +102,8 @@ function CuentaViajes() {
         <View style={{ marginBottom: 16 }}>
           <TarjetaRegaloCuenta quien="pasajero" />
         </View>
+        {/* C-GRUPOS-POR-PUBLICO: el grupo de CLIENTES de su zona, siempre a mano. */}
+        <FilaGrupoZona rol="cliente" />
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
             {error}

@@ -7357,6 +7357,28 @@ CREATE TABLE IF NOT EXISTS zona_grupo_whatsapp (
   cargado_por TEXT,
   actualizado_en TEXT
 );
+-- C-GRUPOS-POR-PUBLICO (14 dic 2026, orden de Richard): cada ciudad tiene tres grupos separados. El de
+-- conductores sigue en `zona_grupo_whatsapp`; aquí van el de clientes y el de comercios, uno por zona y
+-- público. El servidor le da cada enlace SOLO a su público; sin grupo cargado, ese público no ve nada.
+CREATE TABLE IF NOT EXISTS zona_grupos_publico (
+  zona_id TEXT NOT NULL,
+  publico TEXT NOT NULL CHECK (publico IN ('clientes', 'comercios')),
+  grupo_url TEXT,
+  nombre TEXT NOT NULL DEFAULT '',
+  nombre_en TEXT NOT NULL DEFAULT '',
+  fuente TEXT NOT NULL DEFAULT 'equipo',
+  cargado_por TEXT,
+  actualizado_en TEXT,
+  PRIMARY KEY (zona_id, publico)
+);
+-- La bienvenida de los grupos de clientes y de comercios, vista una sola vez por persona y público.
+CREATE TABLE IF NOT EXISTS bienvenida_grupo_publico_vista (
+  usuario_id TEXT NOT NULL,
+  publico TEXT NOT NULL,
+  zona_id TEXT,
+  visto_en TEXT NOT NULL,
+  PRIMARY KEY (usuario_id, publico)
+);
 -- C-AVISOS-ZONA-LOCALES (12 dic 2026, Richard: «deberían ya descentralizarse en cada punto»): los avisos
 -- operativos abiertos de cada zona y desde cuándo. Lo escribe solo el reloj, y solo cuando algo cambia
 -- (nace o se resuelve un aviso): mirar el panel nunca escribe. Un aviso resuelto se borra.

@@ -63,7 +63,22 @@ describe('C-GRUPO-SOPORTE-ZONA: el grupo con nombre propio de la zona', () => {
     );
     expect(t.titulo).toContain('Maracay');
     expect(t.boton).toBe('Entrar al grupo');
-    expect(t.fila).toBe('Grupo de tu zona');
+    // C-GRUPOS-POR-PUBLICO: cada app nombra su grupo (el de clientes, en la app Divoox).
+    expect(t.fila).toBe('Grupo de clientes');
+    expect(
+      textosDelGrupo(
+        { grupoNombre: null, grupoNombreEn: null, ciudad: 'Maracay' },
+        'es',
+        'repartidor',
+      ).fila,
+    ).toBe('Grupo de tu zona');
+    expect(
+      textosDelGrupo(
+        { grupoNombre: null, grupoNombreEn: null, ciudad: 'Maracay' },
+        'es',
+        'restaurante',
+      ).fila,
+    ).toBe('Grupo de comercios');
   });
   for (const idioma of ['es', 'en'] as const)
     it(`en ${idioma}: sin palabras de empresa pequeña`, () => {

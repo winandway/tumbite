@@ -4836,6 +4836,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cargado_por",
     "actualizado_en"
   ],
+  "zona_grupos_publico": [
+    "zona_id",
+    "publico",
+    "grupo_url",
+    "nombre",
+    "nombre_en",
+    "fuente",
+    "cargado_por",
+    "actualizado_en"
+  ],
+  "bienvenida_grupo_publico_vista": [
+    "usuario_id",
+    "publico",
+    "zona_id",
+    "visto_en"
+  ],
   "avisos_zona": [
     "zona_id",
     "tipo",

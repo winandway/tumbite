@@ -1686,7 +1686,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe tu punto de venta, tu horario y cómo te pagan.",
    "Revisa la vista previa y toca «Guardar y publicar»."
   ],
-  "cuerpo": "Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo». Llena tu teléfono para llamadas y tu WhatsApp. En «Grupo de WhatsApp de la zona», pega el enlace de invitación del grupo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento. Ese grupo es la bienvenida de tu zona: cada conductor que se registra en tu ciudad ve una sola vez en Divoox Driver «Te damos la bienvenida a Divoox en» tu ciudad, con el botón «Entrar al grupo». Ahí le explicas cómo empezar. Sin enlace, la bienvenida no sale. En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario. En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia. Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar». El grupo de WhatsApp solo lo ven los conductores de tu ciudad. Si a un Gerente le faltan datos, le llega una sola vez el aviso «Completa los datos para tu equipo», con el botón que abre esta pantalla."
+  "cuerpo": "Entra a tu panel en divoox.com/panel con tu cuenta y abre «Datos para mi equipo». También llegas desde Divoox Driver: Cuenta → «Mi equipo» → «Editar datos para mi equipo». Llena tu teléfono para llamadas y tu WhatsApp. En «Grupo de conductores», pega el enlace de invitación del grupo: solo se acepta un enlace de grupo, que empieza con chat.whatsapp.com. Si pegas el enlace de un chat, te lo dice al momento. Ese grupo es la bienvenida de tu zona: cada conductor que se registra en tu ciudad ve una sola vez en Divoox Driver «Te damos la bienvenida a Divoox en» tu ciudad, con el botón «Entrar al grupo». Ahí le explicas cómo empezar. Sin enlace, la bienvenida no sale. Abajo están los otros dos grupos de tu zona, cada uno aparte: «Grupo de clientes» (solo lo ven los clientes, en la app Divoox y en la web) y «Grupo de restaurantes y comercios» (solo lo ven los comercios, en Divoox Merchant y en su panel). Cada enlace le llega solo a su público. Para cambiar uno, pega el enlace nuevo; para quitarlo, deja la casilla vacía y toca «Guardar y publicar». En «Dónde comprar saldo» escribe la dirección de tu punto de venta y elige una sugerencia, para que el mapa marque el punto exacto. Agrega tu horario. En Venezuela, llena tu pago móvil: elige tu banco de la lista y escribe el teléfono y la cédula o el RIF. En los demás países, marca lo que aceptas en persona: efectivo, tarjeta o transferencia. Lo que escribes se guarda solo mientras escribes, por si se cierra la página. A la derecha ves, en vivo, cómo lo ve tu equipo en Divoox Driver. Cuando esté listo, toca «Guardar y publicar». El gru…"
  },
  {
   "idioma": "es",
@@ -3324,6 +3324,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "El correo se confirma en segundo plano. Mientras tanto, ya puedes usar Divoox."
   ],
   "cuerpo": "En Divoox hay tres puertas de entrada, una por cada forma de usarlo. Quien pide comida se registra en la app de Divoox. Los restaurantes y comercios crean su cuenta en la app Divoox Merchant o en el panel web. Quien conduce o reparte se registra en la app Divoox Driver. Tu cuenta es una sola. Si ya eres conductor y quieres pedir, entra a la app de Divoox con tu mismo correo y tu misma contraseña: la app te ofrece «Activar mi cuenta de cliente». Si ya pides y quieres conducir, entra a Divoox Driver igual y toca «Empezar mi registro de conductor». Lo explicamos en «Una cuenta para todo». En las tres se pide lo mismo: tu nombre, dónde vives, tu correo, tu celular y una contraseña, que puedes ver con el ojito antes de guardarla. En la app de Divoox y en Divoox Driver vas paso a paso, una pregunta por pantalla, como en las apps grandes: «¿Cómo te llamas?», «¿Dónde vives?», «¿Cuál es tu correo?», «¿Cuál es tu celular?», «Crea tu contraseña» y «Último paso». En «¿Dónde vives?» puedes tocar «Usar mi ubicación» y la app elige tu ciudad; si no la encuentra, la eliges tú. Arriba ves cuántos pasos te faltan en una barra verde, y abajo tienes «Atrás» y «Siguiente». El celular es obligatorio: sin él no se crea la cuenta. Al tocar «Crear mi cuenta», la app te lleva directo a «Confirma tu celular», con un código de 6 números por WhatsApp o SMS. Hasta que lo escribas, la cuenta no queda lista. Si cierras la app y vuelves, te vuelve a pedir el código; no te deja en la portada. Si el código no te llega, puedes pedirlo por SMS, cambiar el número o escribir a soporte. Si algo falta o está mal,…"
+ },
+ {
+  "idioma": "es",
+  "ruta": "account/customer-group",
+  "titulo": "Grupo de clientes de tu ciudad: tus preguntas, en WhatsApp",
+  "resumen": "En la app Divoox y en la web te invitamos una vez al grupo de WhatsApp de clientes de Divoox en tu ciudad. Ahí el Gerente de Zona responde tus preguntas y cuenta las novedades. Después lo tienes en «Mi cuenta», en «Grupo de clientes».",
+  "preguntas": [
+   "¿Cómo entro al grupo de clientes de Divoox en mi ciudad?",
+   "¿Dónde hago una pregunta a Divoox en mi ciudad?",
+   "¿Dónde encuentro el grupo de WhatsApp de clientes?"
+  ],
+  "pasos": [
+   "Abre la app Divoox o la web.",
+   "En la invitación, toca «Entrar al grupo».",
+   "Para volver al grupo: «Mi cuenta» → «Grupo de clientes»."
+  ],
+  "cuerpo": "La app te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad, con la invitación al grupo de clientes. Toca «Entrar al grupo»: se abre WhatsApp con el grupo de clientes de tu ciudad. Ahí preguntas lo que necesites y el Gerente de Zona te responde. Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en la app ni en la web. El grupo queda siempre a mano: abre «Mi cuenta» y toca «Grupo de clientes». Es un grupo solo para clientes: los conductores y los comercios tienen cada uno el suyo, aparte. Si tu ciudad todavía no tiene grupo de clientes, no ves nada y la app funciona igual."
  },
  {
   "idioma": "es",
@@ -5247,7 +5264,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Type your sales point, your hours and how you get paid.",
    "Check the preview and tap \"Save and publish\"."
   ],
-  "cuerpo": "Sign in to your panel at divoox.com/panel and open \"Details for my team\". You also get there from Divoox Driver: Account → \"My team\" → \"Edit details for my team\". Enter your phone for calls and your WhatsApp. Under \"Zone WhatsApp group\", paste the group invite link: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away. That group is the welcome of your zone: every driver who signs up in your city sees \"Welcome to Divoox in\" your city once in Divoox Driver, with the \"Join the group\" button. That is where you explain how to get started. Without a link, the welcome does not show. Under \"Where to buy balance\", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours. Check what you accept in person: cash, card or bank transfer. What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap \"Save and publish\". Only drivers in your city see the WhatsApp group. If a Manager is missing details, they get the \"Complete the details for your team\" notice once, with a button that opens this screen."
+  "cuerpo": "Sign in to your panel at divoox.com/panel and open \"Details for my team\". You also get there from Divoox Driver: Account → \"My team\" → \"Edit details for my team\". Enter your phone for calls and your WhatsApp. Under \"Drivers group\", paste the group invite link: only a group link is accepted, starting with chat.whatsapp.com. If you paste a chat link, it tells you right away. That group is the welcome of your zone: every driver who signs up in your city sees \"Welcome to Divoox in\" your city once in Divoox Driver, with the \"Join the group\" button. That is where you explain how to get started. Without a link, the welcome does not show. Below are your zone’s other two groups, each separate: \"Customer group\" (only customers see it, in the Divoox app and on the web) and \"Restaurants and stores group\" (only businesses see it, in Divoox Merchant and in their panel). Each link only reaches its own audience. To change one, paste the new link; to remove it, leave the field empty and tap \"Save and publish\". Under \"Where to buy balance\", type the address of your sales point and pick a suggestion so the map marks the exact spot. Add your hours. Check what you accept in person: cash, card or bank transfer. What you type saves itself as you go, in case the page closes. On the right you see, live, how your team sees it in Divoox Driver. When it is ready, tap \"Save and publish\". Only drivers in your city see the WhatsApp group. If a Manager is missing details, they get the \"Complete the details for your team\" notice once, with a button that opens this screen."
  },
  {
   "idioma": "en",
@@ -6879,6 +6896,23 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Your email is confirmed in the background. Meanwhile, you can already use Divoox."
   ],
   "cuerpo": "Divoox has three front doors, one for each way to use it. People who order food sign up in the Divoox app. Restaurants and other businesses create their account in the Divoox Merchant app or in the web dashboard. Drivers sign up in the Divoox Driver app. You have just one account. If you already drive and want to order, sign in to the Divoox app with the same email and password: the app offers “Activate my customer account.” If you already order and want to drive, sign in to Divoox Driver the same way and tap “Start my driver sign-up.” We explain it in “One account for everything.” All three ask for the same things: your name, where you live, your email, your phone, and a password, which you can check with the eye icon before saving. In the Divoox app and in Divoox Driver you go step by step, one question per screen, like in the big apps: “What’s your name?”, “Where do you live?”, “What’s your email?”, “What’s your mobile number?”, “Create your password,” and “Last step.” On “Where do you live?” you can tap “Use my location” and the app picks your city; if it can’t find it, you choose it. A green bar at the top shows how many steps are left, and “Back” and “Next” are at the bottom. Your mobile number is required: the account isn’t created without it. When you tap “Create my account,” the app takes you straight to “Confirm your cell phone,” with a 6-digit code by WhatsApp or SMS. Until you enter it, the account isn’t ready. If you close the app and come back, it asks for the code again; it doesn’t drop you on the home screen. If the code doesn’t arrive, you can ask for it b…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "account/customer-group",
+  "titulo": "Your city’s customer group: your questions, on WhatsApp",
+  "resumen": "In the Divoox app and on the web we invite you once to the Divoox customer WhatsApp group in your city. There the Zone Manager answers your questions and shares what’s new. After that it is under \"My account\", in \"Customer group\".",
+  "preguntas": [
+   "How do I join the Divoox customer group in my city?",
+   "Where do I ask Divoox a question in my city?",
+   "Where do I find the customer WhatsApp group?"
+  ],
+  "pasos": [
+   "Open the Divoox app or the web.",
+   "On the invitation, tap \"Join the group\".",
+   "To go back to the group: \"My account\" → \"Customer group\"."
+  ],
+  "cuerpo": "The app shows \"Welcome to Divoox in\" and your city name once, with the invitation to the customer group. Tap \"Join the group\": WhatsApp opens with your city’s customer group. Ask what you need and the Zone Manager answers. If you would rather join later, tap \"Not now\". The screen does not show again, in the app or on the web. The group is always at hand: open \"My account\" and tap \"Customer group\". It is a group only for customers: drivers and businesses each have their own, separate one. If your city does not have a customer group yet, you see nothing and the app works the same."
  },
  {
   "idioma": "en",

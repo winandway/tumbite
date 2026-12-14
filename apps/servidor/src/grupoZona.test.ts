@@ -67,6 +67,7 @@ describe('C-BIENVENIDA-GRUPO-ZONA: bienvenida con el grupo de la zona', () => {
       const p = await enZona(rol, `Persona ${rol} Ejemplo`, VALENCIA);
       expect(await grupo(p.token)).toEqual({
         zona: { id: VALENCIA, ciudad: 'Valencia' },
+        publico: 'conductores',
         grupoUrl: GRUPO,
         bienvenida: true,
         grupoNombre: null,
@@ -249,5 +250,134 @@ describe('C-GRUPO-SOLO-CONDUCTORES: el grupo de la zona nunca llega a un cliente
     expect((await pedir(m, conductor.token, 'repartidor/0.1.102')).datos).toMatchObject({
       grupoUrl: null,
     });
+  });
+});
+
+/**
+ * C-GRUPOS-POR-PUBLICO (14 dic 2026, orden de Richard) — todos los países. Cada ciudad tiene tres
+ * grupos separados (conductores, clientes, comercios). Cada enlace le llega SOLO a su público, y lo
+ * decide el servidor. Sin grupo de su público, nada: nunca el de otro como respaldo.
+ */
+describe('C-GRUPOS-POR-PUBLICO: cada grupo solo a su público', () => {
+  const ENLACE = {
+    conductores: 'https://chat.whatsapp.com/EJEMPLOCONDUCTORES000',
+    clientes: 'https://chat.whatsapp.com/EJEMPLOCLIENTES0000000',
+    comercios: 'https://chat.whatsapp.com/EJEMPLOCOMERCIOS000000',
+  } as const;
+  type Publico = keyof typeof ENLACE;
+
+  async function tresPublicos() {
+    const p = await preparar();
+    const { m, enZona } = p;
+    const conductor = await enZona('repartidor', 'Pedro Ejemplo', VALENCIA);
+    const cliente = await enZona('cliente', 'Ana Ejemplo', VALENCIA);
+    const comercio = await m.cuenta('restaurante', 'Comercio Ejemplo');
+    await m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, zona_id, estado) VALUES ('r-grupo-1', ?, 'Comercio Ejemplo', ?, 'aprobado')",
+    )
+      .bind(comercio.id, VALENCIA)
+      .run();
+    const pedir = async (token: string, app?: string) => {
+      const r = await m.llamar(
+        'GET',
+        '/datos/cuentas/grupo-zona',
+        undefined,
+        token,
+        app ? { 'x-tumbite-app': app } : undefined,
+      );
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      return r.datos as { publico: string | null; grupoUrl: string | null; bienvenida: boolean };
+    };
+    // Cada público, como llega de verdad: su app (y el panel web del comercio, sin cabecera).
+    const quien: Record<Publico, () => Promise<{ grupoUrl: string | null }>[]> = {
+      conductores: () => [pedir(conductor.token, 'repartidor/0.1.103')],
+      clientes: () => [pedir(cliente.token, 'cliente/0.1.94'), pedir(cliente.token)],
+      comercios: () => [pedir(comercio.token, 'restaurante/0.1.35'), pedir(comercio.token)],
+    };
+    const cargar = (publico: Publico, url: string | null) =>
+      m.llamar(
+        'PUT',
+        `/datos/admin/zonas/${VALENCIA}/grupo-whatsapp`,
+        { grupoUrl: url, publico },
+        p.admin.token,
+      );
+    return { ...p, conductor, cliente, comercio, pedir, quien, cargar };
+  }
+
+  it('con los tres grupos cargados, cada público recibe SOLO el suyo (los tres cruzados)', async () => {
+    const { quien, cargar } = await tresPublicos();
+    for (const publico of Object.keys(ENLACE) as Publico[])
+      expect((await cargar(publico, ENLACE[publico])).estado).toBe(200);
+    for (const publico of Object.keys(ENLACE) as Publico[])
+      for (const r of await Promise.all(quien[publico]())) {
+        expect(r.grupoUrl, publico).toBe(ENLACE[publico]);
+        for (const otro of Object.keys(ENLACE) as Publico[])
+          if (otro !== publico)
+            expect(JSON.stringify(r), `${otro} le llegó a ${publico}`).not.toContain(ENLACE[otro]);
+      }
+  });
+
+  it('si la zona no cargó el grupo de un público, ese público no ve nada: nunca el de otro', async () => {
+    for (const falta of Object.keys(ENLACE) as Publico[]) {
+      const { quien, cargar } = await tresPublicos();
+      for (const publico of Object.keys(ENLACE) as Publico[])
+        if (publico !== falta) await cargar(publico, ENLACE[publico]);
+      for (const r of await Promise.all(quien[falta]()))
+        expect(r.grupoUrl, `${falta} sin su grupo recibió otro`).toBeNull();
+    }
+  });
+
+  it('la app de un público no recibe el grupo de otro aunque sea la misma cuenta', async () => {
+    const { pedir, conductor, comercio, cargar } = await tresPublicos();
+    await cargar('conductores', ENLACE.conductores);
+    await cargar('comercios', ENLACE.comercios);
+    // El conductor abre la app de clientes y el comercio Driver: ninguno recibe el grupo ajeno.
+    expect((await pedir(conductor.token, 'cliente/0.1.94')).grupoUrl).toBeNull();
+    expect((await pedir(comercio.token, 'repartidor/0.1.103')).grupoUrl).toBeNull();
+    expect((await pedir(comercio.token, 'cliente/0.1.94')).grupoUrl).toBeNull();
+  });
+
+  it('la bienvenida de clientes sale una vez, también a una cuenta vieja; vista, no vuelve', async () => {
+    const { m, cliente, pedir, cargar } = await tresPublicos();
+    await cargar('clientes', ENLACE.clientes);
+    await m.DB.prepare("UPDATE usuarios SET creado_en = datetime('now', '-200 days') WHERE id = ?")
+      .bind(cliente.id)
+      .run();
+    expect(await pedir(cliente.token, 'cliente/0.1.94')).toMatchObject({
+      publico: 'clientes',
+      bienvenida: true,
+    });
+    await m.llamar('POST', '/datos/cuentas/grupo-zona/vista', {}, cliente.token, {
+      'x-tumbite-app': 'cliente/0.1.94',
+    });
+    expect(await pedir(cliente.token, 'cliente/0.1.94')).toMatchObject({
+      grupoUrl: ENLACE.clientes,
+      bienvenida: false,
+    });
+  });
+
+  it('el Gerente de la zona carga, cambia y quita los grupos de clientes y de comercios', async () => {
+    const { m, admin, pedir, cliente, comercio } = await tresPublicos();
+    const gerente = await m.cuenta('repartidor', 'Gerente Ejemplo');
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/gerentes-zona',
+      { usuarioId: gerente.id, zonaId: VALENCIA },
+      admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const poner = (cuerpo: Record<string, unknown>) =>
+      m.llamar('PUT', '/datos/gerente-zona/datos-equipo', cuerpo, gerente.token);
+    let d = await poner({ grupoClientesUrl: ENLACE.clientes, grupoComerciosUrl: ENLACE.comercios });
+    expect(d.estado, JSON.stringify(d.datos)).toBe(200);
+    expect(d.datos.gruposPublico).toEqual({
+      clientes: ENLACE.clientes,
+      comercios: ENLACE.comercios,
+    });
+    expect((await pedir(cliente.token, 'cliente/0.1.94')).grupoUrl).toBe(ENLACE.clientes);
+    expect((await pedir(comercio.token)).grupoUrl).toBe(ENLACE.comercios);
+    d = await poner({ grupoClientesUrl: null });
+    expect(d.datos.gruposPublico).toEqual({ clientes: null, comercios: ENLACE.comercios });
+    expect((await pedir(cliente.token, 'cliente/0.1.94')).grupoUrl).toBeNull();
   });
 });

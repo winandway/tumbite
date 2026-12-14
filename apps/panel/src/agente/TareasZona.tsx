@@ -15,7 +15,9 @@ type Tipo =
   | 'panico_copiado'
   | 'verificacion_por_completar'
   | 'comercio_por_aprobar'
-  | 'grupo_sin_cargar';
+  | 'grupo_sin_cargar'
+  | 'grupo_clientes_sin_cargar'
+  | 'grupo_comercios_sin_cargar';
 type QueFalta = 'identidad' | 'foto_pedida' | 'vehiculo';
 
 export type TareasDeZona = {
@@ -57,6 +59,11 @@ export const TEXTOS_TAREAS_ZONA = {
         'Negocios nuevos de tu zona esperando su aprobación. Llámalos y ayúdalos a completar lo que les falta: el equipo de Divoox los aprueba.',
       grupo_sin_cargar: (zona: string) =>
         `${zona} no tiene su grupo de WhatsApp. Los conductores nuevos no tienen dónde entrar. Pega aquí el enlace de invitación del grupo.`,
+      // C-GRUPOS-POR-PUBLICO: los otros dos grupos de la zona, cada uno con su enlace aparte.
+      grupo_clientes_sin_cargar: (zona: string) =>
+        `Carga el grupo de clientes de ${zona}. Solo lo ven los clientes, en la app Divoox y en la web: ahí respondes sus preguntas. Pega aquí el enlace de invitación de ese grupo.`,
+      grupo_comercios_sin_cargar: (zona: string) =>
+        `Carga el grupo de comercios de ${zona}. Solo lo ven los restaurantes y comercios, en Divoox Merchant y en su panel. Pega aquí el enlace de invitación de ese grupo.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
       panico_sin_responsable: 'Falta el contacto de pánico',
@@ -64,6 +71,8 @@ export const TEXTOS_TAREAS_ZONA = {
       verificacion_por_completar: 'Conductores nuevos sin completar su verificación',
       comercio_por_aprobar: 'Negocios nuevos esperando su aprobación',
       grupo_sin_cargar: 'Falta el grupo de WhatsApp de la zona',
+      grupo_clientes_sin_cargar: 'Carga el grupo de clientes',
+      grupo_comercios_sin_cargar: 'Carga el grupo de comercios',
     } satisfies Record<Tipo, string>,
     cuantos: (n: number) =>
       n === 1
@@ -132,6 +141,10 @@ export const TEXTOS_TAREAS_ZONA = {
         'New businesses in your zone waiting for approval. Call them and help them finish what’s missing: the Divoox team approves them.',
       grupo_sin_cargar: (zona: string) =>
         `${zona} has no WhatsApp group. New drivers have nowhere to join. Paste the group’s invite link here.`,
+      grupo_clientes_sin_cargar: (zona: string) =>
+        `Add the customer group for ${zona}. Only customers see it, in the Divoox app and on the web: that is where you answer their questions. Paste that group’s invite link here.`,
+      grupo_comercios_sin_cargar: (zona: string) =>
+        `Add the business group for ${zona}. Only restaurants and stores see it, in Divoox Merchant and in their panel. Paste that group’s invite link here.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
       panico_sin_responsable: 'Panic contact missing',
@@ -139,6 +152,8 @@ export const TEXTOS_TAREAS_ZONA = {
       verificacion_por_completar: 'New drivers with an unfinished verification',
       comercio_por_aprobar: 'New businesses waiting for approval',
       grupo_sin_cargar: 'The zone’s WhatsApp group is missing',
+      grupo_clientes_sin_cargar: 'Add the customer group',
+      grupo_comercios_sin_cargar: 'Add the business group',
     } satisfies Record<Tipo, string>,
     cuantos: (n: number) =>
       n === 1
@@ -207,10 +222,9 @@ export function TareasZona({
   const b = useBorrador({
     formulario: 'gerente-grupo-zona',
     cuenta: 'gerente',
-    inicial: { grupo: '' },
+    inicial: { grupo: '', grupo_clientes: '', grupo_comercios: '' },
     almacen: almacenNavegador,
   });
-  const grupo = b.valores.grupo;
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const leer = useCallback(
@@ -228,13 +242,20 @@ export function TareasZona({
   if (!d?.zona || !Array.isArray(d.tareas)) return null;
   const zona = d.zona.nombre;
   const reporte = Array.isArray(d.reporte) ? d.reporte : [];
-  const mandar = async (metodo: 'POST' | 'DELETE', ruta: string, cuerpo?: unknown) => {
+  const mandar = async (
+    metodo: 'POST' | 'DELETE',
+    ruta: string,
+    cuerpo?: unknown,
+    /** Solo se vacía la casilla que se guardó: los otros enlaces pegados se quedan. */
+    campo?: 'grupo' | 'grupo_clientes' | 'grupo_comercios',
+  ) => {
     setEnviando(true);
     setError('');
     try {
       setD(await pedir<TareasDeZona>(metodo, ruta, cuerpo));
       setAcepto(false);
-      await b.limpiar();
+      if (campo) b.cambiar(campo, '');
+      else await b.limpiar();
     } catch (x) {
       setError(x instanceof Error && x.message ? x.message : t.error);
     } finally {
@@ -340,36 +361,57 @@ export function TareasZona({
       </>
     );
   };
-  const grupoForm = () => (
-    <form
-      className="grupo-tarea"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void mandar('POST', '/datos/agent/zone-tasks/group', { url: grupo.trim() });
-      }}
-    >
-      <label>
-        <span>{t.enlace}</span>
-        <input
-          type="url"
-          inputMode="url"
-          autoComplete="off"
-          value={grupo}
-          placeholder={t.enlaceEjemplo}
-          data-testid="tarea-zona-grupo"
-          onChange={(e) => b.cambiar('grupo', e.target.value)}
-        />
-      </label>
-      <button
-        type="submit"
-        className="boton"
-        data-testid="tarea-zona-guardar-grupo"
-        disabled={enviando || !grupo.trim()}
+  // C-GRUPOS-POR-PUBLICO: un formulario por grupo (conductores, clientes, comercios), cada uno aparte.
+  const grupoForm = (publico: 'conductores' | 'clientes' | 'comercios') => {
+    const campo =
+      publico === 'conductores'
+        ? 'grupo'
+        : publico === 'clientes'
+          ? 'grupo_clientes'
+          : 'grupo_comercios';
+    const grupo =
+      campo === 'grupo'
+        ? b.valores.grupo
+        : campo === 'grupo_clientes'
+          ? b.valores.grupo_clientes
+          : b.valores.grupo_comercios;
+    const sufijo = publico === 'conductores' ? '' : `-${publico}`;
+    return (
+      <form
+        className="grupo-tarea"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void mandar(
+            'POST',
+            '/datos/agent/zone-tasks/group',
+            { url: grupo.trim(), publico },
+            campo,
+          );
+        }}
       >
-        {t.guardarGrupo}
-      </button>
-    </form>
-  );
+        <label>
+          <span>{t.enlace}</span>
+          <input
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={grupo}
+            placeholder={t.enlaceEjemplo}
+            data-testid={`tarea-zona-grupo${sufijo}`}
+            onChange={(e) => b.cambiar(campo, e.target.value)}
+          />
+        </label>
+        <button
+          type="submit"
+          className="boton"
+          data-testid={`tarea-zona-guardar-grupo${sufijo}`}
+          disabled={enviando || !grupo.trim()}
+        >
+          {t.guardarGrupo}
+        </button>
+      </form>
+    );
+  };
   return (
     <section className="agente-aviso tareas-zona" data-testid="tareas-zona" aria-live="polite">
       <h2>
@@ -387,8 +429,12 @@ export function TareasZona({
             : x.tipo === 'comercio_por_aprobar'
               ? comercios(x)
               : x.tipo === 'grupo_sin_cargar'
-                ? grupoForm()
-                : panico(x)}
+                ? grupoForm('conductores')
+                : x.tipo === 'grupo_clientes_sin_cargar'
+                  ? grupoForm('clientes')
+                  : x.tipo === 'grupo_comercios_sin_cargar'
+                    ? grupoForm('comercios')
+                    : panico(x)}
         </div>
       ))}
       {reporte.length ? (

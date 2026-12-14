@@ -15,10 +15,40 @@ import { AyudaAqui } from './AyudaAqui';
  * ficha de la zona. Es el mismo que el Gerente de Zona carga en «Datos para mi equipo»: gana el último
  * que se guardó. Con enlace, quien se registra en la zona ve la bienvenida con «Entrar al grupo»; sin
  * enlace, la bienvenida no sale.
+ *
+ * C-GRUPOS-POR-PUBLICO (14 dic 2026): la ficha muestra los TRES grupos de la zona, cada uno aparte
+ * (conductores, clientes, comercios). Cada enlace solo le llega a su público.
  */
+export type PublicoGrupo = 'conductores' | 'clientes' | 'comercios';
+const POR_PUBLICO = {
+  es: {
+    clientes: {
+      titulo: 'Grupo de clientes',
+      ayuda:
+        'Solo lo ven los clientes de esta zona, en la app Divoox y en la web: una sola vez la bienvenida con «Entrar al grupo», y después en «Mi cuenta». Conductores y comercios nunca lo ven. Sin enlace, los clientes no ven ningún grupo.',
+    },
+    comercios: {
+      titulo: 'Grupo de restaurantes y comercios',
+      ayuda:
+        'Solo lo ven los restaurantes y comercios de esta zona, en Divoox Merchant y en su panel. Clientes y conductores nunca lo ven. Sin enlace, los comercios no ven ningún grupo.',
+    },
+  },
+  en: {
+    clientes: {
+      titulo: 'Customer group',
+      ayuda:
+        'Only customers in this zone see it, in the Divoox app and on the web: the welcome with "Join the group" once, and then under "My account". Drivers and businesses never see it. Without a link, customers see no group.',
+    },
+    comercios: {
+      titulo: 'Restaurants and stores group',
+      ayuda:
+        'Only restaurants and stores in this zone see it, in Divoox Merchant and in their panel. Customers and drivers never see it. Without a link, businesses see no group.',
+    },
+  },
+};
 const T = {
   es: {
-    titulo: 'Grupo de WhatsApp de la zona',
+    titulo: 'Grupo de conductores',
     ayuda:
       'Es un grupo de conductores y gerentes: cada conductor que se registra en esta zona ve una sola vez, en Divoox Driver, la bienvenida con «Entrar al grupo». Los clientes nunca lo ven. Sin enlace, la bienvenida no sale.',
     hoy: 'Hoy:',
@@ -42,7 +72,7 @@ const T = {
       'Ej.: «Grupo de soporte de Valencia · Gerente de Operaciones». Vacío = «Grupo de tu zona».',
   },
   en: {
-    titulo: 'Zone WhatsApp group',
+    titulo: 'Drivers group',
     ayuda:
       'It is a group for drivers and managers: every driver who signs up in this zone sees the welcome with "Join the group" once, in Divoox Driver. Customers never see it. Without a link, the welcome does not show.',
     hoy: 'Now:',
@@ -66,31 +96,57 @@ const T = {
   },
 };
 
+type Grupo = {
+  url: string;
+  /** C-GRUPO-SOPORTE-ZONA: el nombre que ven en su cuenta (es / en). */
+  nombre?: string;
+  nombreEn?: string;
+  fuente: 'gerente' | 'equipo';
+  actualizadoEn: string | null;
+} | null;
 type Respuesta = {
-  grupo: {
-    url: string;
-    /** C-GRUPO-SOPORTE-ZONA: el nombre que ven en su cuenta (es / en). */
-    nombre?: string;
-    nombreEn?: string;
-    fuente: 'gerente' | 'equipo';
-    actualizadoEn: string | null;
-  } | null;
+  grupo: Grupo;
+  grupos?: Record<PublicoGrupo, Grupo>;
   gerente: string | null;
 };
 
-export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }) {
-  const t = enIdioma(T, idioma);
+export function GrupoZona({
+  zonaId,
+  idioma,
+  publico = 'conductores',
+}: {
+  zonaId: string;
+  idioma: Idioma;
+  publico?: PublicoGrupo;
+}) {
+  const base = enIdioma(T, idioma);
+  const t =
+    publico === 'conductores'
+      ? base
+      : {
+          ...base,
+          ...(publico === 'clientes'
+            ? enIdioma(POR_PUBLICO, idioma).clientes
+            : enIdioma(POR_PUBLICO, idioma).comercios),
+        };
+  const sufijo = publico === 'conductores' ? '' : `-${publico}`;
   const [datos, setDatos] = useState<Respuesta | null>(null);
   // C-BORRADOR-TODOS: el enlace pegado no se pierde si la página se cierra antes de guardar.
   const b = useBorrador({
-    formulario: `grupo-zona-${zonaId}`,
+    formulario: `grupo-zona-${zonaId}${sufijo}`,
     inicial: { enlace: '', nombre: '', nombreEn: '', tocado: '' },
     almacen: almacenNavegador,
   });
   const texto = b.valores.enlace;
   const setTexto = (x: string) => b.cambiar('enlace', x);
   // C-GRUPO-SOPORTE-ZONA: el nombre del grupo; hasta que se toca, muestra el guardado.
-  const nombreGuardado = { es: datos?.grupo?.nombre ?? '', en: datos?.grupo?.nombreEn ?? '' };
+  const actual: Grupo =
+    publico === 'conductores'
+      ? (datos?.grupo ?? null)
+      : publico === 'clientes'
+        ? (datos?.grupos?.clientes ?? null)
+        : (datos?.grupos?.comercios ?? null);
+  const nombreGuardado = { es: actual?.nombre ?? '', en: actual?.nombreEn ?? '' };
   const tocado = b.valores.tocado === '1';
   const nombre = tocado ? b.valores.nombre : nombreGuardado.es;
   const nombreEn = tocado ? b.valores.nombreEn : nombreGuardado.en;
@@ -129,6 +185,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
     try {
       const r = await pedir<Respuesta>('PUT', `/datos/admin/zonas/${zonaId}/grupo-whatsapp`, {
         grupoUrl: url,
+        publico,
         ...(url ? { nombre: nombre.trim(), nombreEn: nombreEn.trim() } : {}),
       });
       setDatos(r);
@@ -139,14 +196,14 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
     }
   }
 
-  const g = datos?.grupo ?? null;
+  const g = actual;
   // Se guarda con el enlace nuevo o, sin escribir otro, con el que ya está (para cambiar solo el nombre).
   const aGuardar = valido ?? (escrito ? null : (g?.url ?? null));
   return (
     <form
       className="formulario"
       style={{ flexBasis: '100%' }}
-      data-testid={`grupo-zona-${zonaId}`}
+      data-testid={`grupo-zona-${zonaId}${sufijo}`}
       onSubmit={(e) => {
         e.preventDefault();
         if (aGuardar) void guardar(aGuardar);
@@ -179,7 +236,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
           value={texto}
           aria-invalid={mal}
           onChange={(e) => setTexto(e.target.value)}
-          data-testid={`grupo-zona-casilla-${zonaId}`}
+          data-testid={`grupo-zona-casilla-${zonaId}${sufijo}`}
         />
         {valido ? <small className="campo-bien">✓ {t.bien}</small> : null}
         {mal ? (
@@ -195,7 +252,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
           maxLength={80}
           value={nombre}
           onChange={(e) => cambiarNombre('nombre', e.target.value)}
-          data-testid={`grupo-zona-nombre-${zonaId}`}
+          data-testid={`grupo-zona-nombre-${zonaId}${sufijo}`}
         />
         <small className="pista">{t.nombrePista}</small>
       </label>
@@ -206,7 +263,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
           maxLength={80}
           value={nombreEn}
           onChange={(e) => cambiarNombre('nombreEn', e.target.value)}
-          data-testid={`grupo-zona-nombre-en-${zonaId}`}
+          data-testid={`grupo-zona-nombre-en-${zonaId}${sufijo}`}
         />
       </label>
       {error && <p className="error">{error}</p>}

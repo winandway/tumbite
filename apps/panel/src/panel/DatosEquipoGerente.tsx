@@ -39,6 +39,8 @@ type Respuesta = {
   pagoMovilDelPais: boolean;
   conductores: number;
   datos: Datos;
+  /** C-GRUPOS-POR-PUBLICO: los grupos de clientes y de comercios (null = no es el Gerente de la zona). */
+  gruposPublico?: { clientes: string | null; comercios: string | null } | null;
   incompleto: boolean;
 };
 
@@ -46,6 +48,8 @@ const VACIO = {
   telefono: '',
   whatsapp: '',
   grupoUrl: '',
+  grupoClientesUrl: '',
+  grupoComerciosUrl: '',
   direccion: '',
   lat: '',
   lng: '',
@@ -62,7 +66,13 @@ const FORMAS = ['efectivo', 'tarjeta', 'transferencia'] as const;
 const marcada = (v: Valores, f: (typeof FORMAS)[number]) =>
   f === 'efectivo' ? v.efectivo : f === 'tarjeta' ? v.tarjeta : v.transferencia;
 
-const desdeServidor = (d: Datos): Valores => ({
+const desdeServidor = (r: Respuesta): Valores => ({
+  ...desdeDatos(r.datos),
+  grupoClientesUrl: r.gruposPublico?.clientes ?? '',
+  grupoComerciosUrl: r.gruposPublico?.comercios ?? '',
+});
+
+const desdeDatos = (d: Datos): Omit<Valores, 'grupoClientesUrl' | 'grupoComerciosUrl'> => ({
   telefono: d.telefono ?? '',
   whatsapp: d.whatsapp ?? '',
   grupoUrl: d.grupoUrl ?? '',
@@ -86,7 +96,16 @@ const T = {
     contacto: 'Contacto',
     telefono: 'Tu teléfono para llamadas',
     whatsapp: 'Tu WhatsApp',
-    grupo: 'Grupo de WhatsApp de la zona',
+    grupo: 'Grupo de conductores',
+    grupoClientes: 'Grupo de clientes',
+    grupoClientesAyuda:
+      'Solo lo ven los clientes de tu zona, en la app Divoox y en la web. Ahí respondes sus preguntas. Los conductores y los comercios no lo ven.',
+    grupoComercios: 'Grupo de restaurantes y comercios',
+    grupoComerciosAyuda:
+      'Solo lo ven los restaurantes y comercios de tu zona, en Divoox Merchant y en su panel. Los clientes y los conductores no lo ven.',
+    gruposTitulo: 'Grupos de WhatsApp de tu zona',
+    gruposDetalle:
+      'Son tres grupos separados. Cada enlace solo le llega a su público. Si dejas uno vacío, ese público no ve ningún grupo.',
     grupoAyuda:
       'Cada conductor que se registra en tu zona ve en Divoox Driver una bienvenida con este grupo. Ahí le explicas cómo empezar. Es un grupo de conductores: los clientes no lo ven.',
     grupoBien: 'Es un enlace de grupo de WhatsApp.',
@@ -128,7 +147,16 @@ const T = {
     contacto: 'Contact',
     telefono: 'Your phone for calls',
     whatsapp: 'Your WhatsApp',
-    grupo: 'Zone WhatsApp group',
+    grupo: 'Drivers group',
+    grupoClientes: 'Customer group',
+    grupoClientesAyuda:
+      'Only customers in your zone see it, in the Divoox app and on the web. That is where you answer their questions. Drivers and businesses don’t see it.',
+    grupoComercios: 'Restaurants and stores group',
+    grupoComerciosAyuda:
+      'Only restaurants and stores in your zone see it, in Divoox Merchant and in their panel. Customers and drivers don’t see it.',
+    gruposTitulo: 'Your zone’s WhatsApp groups',
+    gruposDetalle:
+      'They are three separate groups. Each link only reaches its own audience. If you leave one empty, that audience sees no group.',
     grupoAyuda:
       'Every driver who signs up in your zone sees a welcome with this group in Divoox Driver. That is where you explain how to get started. It is a drivers’ group: customers don’t see it.',
     grupoBien: 'This is a WhatsApp group link.',
@@ -202,7 +230,7 @@ export function DatosEquipoGerente({
         .pedir<Respuesta>('GET', '/datos/gerente-zona/datos-equipo')
         .then((d) => {
           setR(d);
-          cargarBase(desdeServidor(d.datos));
+          cargarBase(desdeServidor(d));
         })
         .catch((e: unknown) => {
           if (e instanceof ErrorApi && e.estado === 403) setSinCargo(true);
@@ -227,10 +255,14 @@ export function DatosEquipoGerente({
   const grupoEscrito = v.grupoUrl.trim();
   const grupo = grupoEscrito ? normalizarGrupoWhatsapp(grupoEscrito) : null;
   const grupoMal = Boolean(grupoEscrito) && !grupo;
+  const conGrupos = Boolean(r?.gruposPublico);
+  const malEnlace = (x: string) => Boolean(x.trim()) && !normalizarGrupoWhatsapp(x.trim());
+  const clientesMal = malEnlace(v.grupoClientesUrl);
+  const comerciosMal = malEnlace(v.grupoComerciosUrl);
 
   async function publicar(e: React.FormEvent) {
     e.preventDefault();
-    if (grupoMal) return;
+    if (grupoMal || clientesMal || comerciosMal) return;
     setEnviando(true);
     setAviso('');
     setError('');
@@ -240,6 +272,13 @@ export function DatosEquipoGerente({
         telefono: v.telefono.trim() || null,
         whatsapp: v.whatsapp.trim() || null,
         grupoUrl: grupoEscrito || null,
+        // C-GRUPOS-POR-PUBLICO: solo el Gerente de la zona los manda (si no, no se tocan).
+        ...(conGrupos
+          ? {
+              grupoClientesUrl: v.grupoClientesUrl.trim() || null,
+              grupoComerciosUrl: v.grupoComerciosUrl.trim() || null,
+            }
+          : {}),
         venta: v.direccion.trim()
           ? {
               direccion: v.direccion.trim(),
@@ -255,7 +294,7 @@ export function DatosEquipoGerente({
         formasPago: pm ? null : formas,
       });
       setR(d);
-      cargarGuardado(desdeServidor(d.datos));
+      cargarGuardado(desdeServidor(d));
       setAviso(t.publicado);
     } catch (x: unknown) {
       setError(x instanceof ErrorApi && x.message ? x.message : t.error);
@@ -324,6 +363,54 @@ export function DatosEquipoGerente({
               </small>
             ) : null}
           </label>
+          {conGrupos ? (
+            <>
+              <h2>{t.gruposTitulo}</h2>
+              <p className="pista">{t.gruposDetalle}</p>
+              {(
+                [
+                  [
+                    'grupoClientesUrl',
+                    t.grupoClientes,
+                    t.grupoClientesAyuda,
+                    clientesMal,
+                    'clientes',
+                    v.grupoClientesUrl,
+                  ],
+                  [
+                    'grupoComerciosUrl',
+                    t.grupoComercios,
+                    t.grupoComerciosAyuda,
+                    comerciosMal,
+                    'comercios',
+                    v.grupoComerciosUrl,
+                  ],
+                ] as const
+              ).map(([campo, titulo, ayuda, mal, id, valor]) => (
+                <label className="campo" key={campo}>
+                  <span>{titulo}</span>
+                  <small className="pista">{ayuda}</small>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://chat.whatsapp.com/…"
+                    value={valor}
+                    aria-invalid={mal}
+                    onChange={(e) => b.cambiar(campo, e.target.value)}
+                    data-testid={`datos-equipo-grupo-${id}`}
+                  />
+                  {valor.trim() && !mal ? (
+                    <small className="campo-bien">✓ {t.grupoBien}</small>
+                  ) : null}
+                  {mal ? (
+                    <small className="campo-error" role="alert">
+                      {t.grupoMal}
+                    </small>
+                  ) : null}
+                </label>
+              ))}
+            </>
+          ) : null}
           <h2>{t.donde}</h2>
           <CampoDireccion
             etiqueta={t.direccion}
@@ -410,7 +497,7 @@ export function DatosEquipoGerente({
           <button
             type="submit"
             className="boton"
-            disabled={enviando || grupoMal || !r}
+            disabled={enviando || grupoMal || clientesMal || comerciosMal || !r}
             data-testid="datos-equipo-publicar"
           >
             {enviando ? t.publicando : t.publicar}

@@ -13,6 +13,7 @@ import {
   HojaFoto,
   PermisosAvisosExplicados,
   PreguntaLugar,
+  BienvenidaGrupoZona,
   fijarDetectorDeLugar,
   fijarMedidorMeta,
 } from '@tumbite/movil';
@@ -77,7 +78,8 @@ export default function Raiz() {
         <AbrirAvisosViajes />
         {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
         <PreguntaLugar rol="cliente" />
-        {/* C-GRUPO-SOLO-CONDUCTORES: la app de clientes no muestra el grupo de la zona (es de conductores). */}
+        {/* C-GRUPOS-POR-PUBLICO: una sola vez, el grupo de CLIENTES de su zona (espera a la ciudad). El servidor nunca le da a esta app el de conductores ni el de comercios. */}
+        <BienvenidaGrupoZona rol="cliente" />
         {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
         <SobreLosBotones>
           <Stack screenOptions={{ headerShown: false }} />

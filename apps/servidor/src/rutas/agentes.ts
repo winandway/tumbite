@@ -862,11 +862,18 @@ agentes.post('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), asyn
 agentes.post('/agent/zone-tasks/group', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
-  const { url } = await leerCuerpo(c, z.object({ url: z.string().max(300) }));
+  const { url, publico } = await leerCuerpo(
+    c,
+    z.object({
+      url: z.string().max(300),
+      // C-GRUPOS-POR-PUBLICO: sin dar, el de conductores (como siempre).
+      publico: z.enum(['conductores', 'clientes', 'comercios']).optional(),
+    }),
+  );
   if (!a.operador && !(await gerenteActivo(db, a)))
     throw new ErrorDatos('Solo el Gerente de Zona carga el grupo de su zona.', undefined, 403);
   const { cargarGrupoDesdeTarea, tareasDeZona } = await import('../avisosZona');
-  await cargarGrupoDesdeTarea(db, a, url);
+  await cargarGrupoDesdeTarea(db, a, url, publico);
   await anotarAccion(db, a.id, 'grupo_zona_cargado', a.zona_id, 'tarea', ipDe(c)).catch(
     () => undefined,
   );
