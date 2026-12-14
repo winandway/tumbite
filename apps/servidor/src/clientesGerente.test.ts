@@ -113,6 +113,18 @@ describe('C-CLIENTES-GERENTE-OFICIAL', () => {
     expect((await miEquipo(elensi.token)).clientes).toBeUndefined();
   });
 
+  // C-GERENTE-OFICIAL-LEE-GERENTES (14 dic 2026): Valencia tiene UN Gerente (José) y ninguna marca de
+  // oficial en config, porque la marca solo hace falta cuando hay varios. Él es el de su ciudad.
+  it('el único Gerente de la ciudad, sin marca de oficial y sin clientes todavía, ve la sección', async () => {
+    const { m, elensi, otro, miEquipo } = await escenario({ oficial: false });
+    await m.DB.prepare("UPDATE gerentes_zona SET fin_en = datetime('now') WHERE usuario_id = ?")
+      .bind(otro.id)
+      .run();
+    const eq = await miEquipo(elensi.token);
+    expect(eq.clientes).toMatchObject({ total: 0, lista: [] });
+    expect((await miEquipo(otro.token))?.clientes).toBeUndefined();
+  });
+
   it('otro Gerente de la misma ciudad no ve los clientes del oficial', async () => {
     const { otro, registrarCliente, miEquipo } = await escenario();
     await registrarCliente('Flor Cliente');

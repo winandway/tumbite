@@ -18,7 +18,7 @@ describe('GrupoComercioWeb', () => {
     render(<GrupoComercioWeb idioma="es" />);
     const boton = await screen.findByTestId('grupo-comercio-entrar');
     expect(boton.getAttribute('href')).toBe('https://chat.whatsapp.com/EJEMPLOCOMERCIOS000000');
-    expect(screen.getByText(/restaurantes y comercios de Divoox en Ciudad Ejemplo/)).toBeTruthy();
+    expect(screen.getByText(/Grupo de comercios de Divoox en Ciudad Ejemplo/)).toBeTruthy();
   });
 
   it('sin grupo en su zona, no sale nada', async () => {

@@ -58,3 +58,32 @@ export function useHojaLugar(): EstadoHojaLugar {
     () => actual,
   );
 }
+
+/**
+ * C-UNA-HOJA-A-LA-VEZ · el anuncio del día (14 dic 2026, Gerencia): la bienvenida al grupo de la zona
+ * va DEBAJO del anuncio principal. El anuncio publica si está leyendo, abierto o cerrado, y la
+ * bienvenida espera a que esté «cerrada» (sin anuncio montado: «cerrada»).
+ */
+let anuncioActual: EstadoHojaLugar = 'cerrada';
+const oyentesAnuncio = new Set<() => void>();
+
+/** Lo llama el anuncio interno cada vez que cambia (y «cerrada» al desmontarse). */
+export function publicarHojaAnuncio(estado: EstadoHojaLugar) {
+  if (anuncioActual === estado) return;
+  anuncioActual = estado;
+  oyentesAnuncio.forEach((o) => o());
+}
+
+/** El estado del anuncio del día, para que la bienvenida al grupo espere su turno. */
+export function useHojaAnuncio(): EstadoHojaLugar {
+  return useSyncExternalStore(
+    (o) => {
+      oyentesAnuncio.add(o);
+      return () => {
+        oyentesAnuncio.delete(o);
+      };
+    },
+    () => anuncioActual,
+    () => anuncioActual,
+  );
+}

@@ -30,7 +30,7 @@ const POR_PUBLICO = {
     comercios: {
       titulo: 'Grupo de comercios',
       ayuda:
-        'Solo lo ven los restaurantes y comercios de esta zona, en Divoox Merchant y en su panel. Clientes y conductores nunca lo ven. Sin enlace, los comercios no ven ningún grupo.',
+        'Solo lo ven los comercios de esta zona, en Divoox Merchant y en su panel. Clientes y conductores nunca lo ven. Sin enlace, los comercios no ven ningún grupo.',
     },
   },
   en: {
@@ -42,7 +42,7 @@ const POR_PUBLICO = {
     comercios: {
       titulo: 'Merchants group',
       ayuda:
-        'Only restaurants and stores in this zone see it, in Divoox Merchant and in their panel. Customers and drivers never see it. Without a link, businesses see no group.',
+        'Only merchants in this zone see it, in Divoox Merchant and in their panel. Customers and drivers never see it. Without a link, businesses see no group.',
     },
   },
 };
