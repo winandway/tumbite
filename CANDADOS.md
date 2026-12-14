@@ -12312,3 +12312,17 @@ pantalla.
 - **Qué se hizo:** el aviso de lo apagado se dice en positivo y sin fecha: «Te avisamos apenas las promociones se abran para tu negocio» / «We’ll let you know as soon as promotions open for your business» (igual con los anuncios). El formulario sigue sin mostrarse mientras está apagado.
 - **Prueba:** `apps/panel/src/panel/comercioSinPronto.test.ts` recorre TODA la app Merchant (`apps/restaurante/src`) y las pantallas del comercio en el panel, y falla si aparece «muy pronto», «llega(n) pronto», «próximamente», «coming (very) soon» o «en construcción». Con el Promociones viejo de Merchant falla (rojo comprobado).
 - **App:** entra en Merchant con la próxima compilación (la 0.1.34 está en revisión de Google desde el 14 dic, C-PLAY-NO-CANCELAR). En la web y el panel entra al publicar.
+
+## C-BIENVENIDA-SOLO-VALENCIA-500 (14 dic 2026, Richard por Gerencia) — Venezuela · Valencia, Maracay y todas las demás ciudades
+
+**Orden.** «No hay promociones de regalo en ninguna parte, excepto en Valencia… En Valencia, cuando lleguemos a las 500 personas, eso se para… queda todo parado». Maracay va después de terminar de lanzar Valencia.
+
+**Qué se hizo.**
+
+- Producción (ruta de administrador, con el motivo de Richard, sin SQL): la bienvenida de Maracay (`bienvenida:VE-ARA-MARACAY`, 2 US$) quedó apagada; lo ya dado (3 clientes) se respeta y la regla guarda sus valores para encenderla al lanzar. Hoy la única regla de bienvenida de clientes encendida del país es `bienvenida:VE-CAR-VALENCIA` (200 por persona, presupuesto 100.000 = 500 personas). El regalo general (`regalo-todas`) y los cupos de campaña de clientes están apagados en todas las ciudades.
+- El corte en la persona 500 ya lo hacía C-BIENVENIDA-CUPO-EXACTO: una sola sentencia comprueba «lo dado + este regalo ≤ presupuesto» dentro del mismo lote que acredita, así que aunque lleguen varias personas a la vez por el último lugar, el presupuesto nunca se pasa; la regla se apaga sola (`sistema:cupo-lleno`) y quien llega después no recibe nada ni queda en la fila de espera.
+- Nuevo: quien recibió la bienvenida y la regla se apagó sola por cupo lleno ve «Promoción de bienvenida terminada» (`bienvenidaTerminadaPorCupo` en `promoVenceZona.ts`), como en Guayana, durante 30 días.
+
+**Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/saldoLotes.test.ts -t SOLO-VALENCIA`: con 5 lugares y 8 personas a la vez reciben exactamente 5 (la escala de 500); la que llega después, nada; la regla se apaga sola; el mensaje sale en español e inglés (rojo comprobado: sin `bienvenidaTerminadaPorCupo` la prueba falla); una ciudad con la regla apagada o sin regla no da nada ni deja en espera, y el regalo general y los cupos de clientes nacen apagados.
+
+**Qué NO tocar.** Maracay se vuelve a encender solo con orden de Richard cuando se lance (misma pantalla: Configuración → regalos de Saldo Divoox). No encender cupos de campaña ni el regalo general para clientes sin esa orden. El presupuesto de una ciudad = personas × monto: si se cambia uno, se cambia el otro.

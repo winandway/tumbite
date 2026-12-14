@@ -2119,3 +2119,82 @@ describe('C-PROMO-CARRERAS: el premio por carreras pagadas', () => {
     expect(await saldoDeCliente(p.db, c.id)).toBe(300);
   });
 });
+
+describe('C-BIENVENIDA-SOLO-VALENCIA-500 (14 dic 2026): la bienvenida de clientes se corta en seco al llenarse', () => {
+  it('con 5 lugares y 8 personas a la vez, reciben exactamente 5; la 6.ª y la que llega después, nada; la regla se apaga sola', async () => {
+    const p = await preparar();
+    // Es la cuenta de Valencia a escala: 200 por persona y presupuesto para 5 (en producción, 1.000 US$
+    // para 500 personas).
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 200,
+      encendida: true,
+      presupuesto: 1000,
+      topeDiario: 1000,
+    });
+    const gente = [];
+    for (let i = 0; i < 8; i++) gente.push(await p.cliente({ zona: EVG.id }));
+    await Promise.all(gente.map((c, i) => p.confirmar(c, `aparato-v500-${i}`)));
+    const con = [];
+    for (const c of gente) if ((await p.lotes(c.id)).length) con.push(c);
+    expect(con).toHaveLength(5);
+    const suma = await p.db
+      .prepare(
+        "SELECT COALESCE(SUM(monto_inicial), 0) AS s, COUNT(*) AS n FROM saldo_cliente_lotes WHERE origen = 'bienvenida'",
+      )
+      .first<{ s: number; n: number }>();
+    expect(suma).toEqual({ s: 1000, n: 5 });
+    const regla = (await p.admin('GET', '/datos/admin/saldo-regalos/reglas')).datos.reglas[0];
+    expect(regla).toMatchObject({ encendida: false, gastado: 1000, disponible: 0 });
+    // Ninguna de las que quedaron fuera espera en la fila: el reloj no se lo da después.
+    const fila = await p.db
+      .prepare('SELECT COUNT(*) AS n FROM saldo_bienvenida_pendiente')
+      .first<{ n: number }>();
+    expect(fila?.n).toBe(0);
+    // La persona 501 (la que llega cuando ya se llenó): nada.
+    const tarde = await p.cliente({ zona: EVG.id });
+    await p.confirmar(tarde, 'aparato-v500-tarde');
+    expect(await p.lotes(tarde.id)).toEqual([]);
+    // Quien lo recibió ve «Promoción de bienvenida terminada» cuando ya no le queda regalo.
+    const gano = con[0]!;
+    await p.db
+      .prepare('UPDATE saldo_cliente_lotes SET restante = 0 WHERE cliente_id = ?')
+      .bind(gano.id)
+      .run();
+    const r = await p.e.m.llamar('GET', '/datos/cuentas/yo/regalo', undefined, gano.token, {
+      'accept-language': 'es',
+    });
+    expect(r.datos.terminada).toMatchObject({ titulo: 'Promoción de bienvenida terminada' });
+    const en = await p.e.m.llamar('GET', '/datos/cuentas/yo/regalo', undefined, gano.token, {
+      'accept-language': 'en',
+    });
+    expect(en.datos.terminada?.titulo).toBe('Welcome promotion ended');
+  });
+
+  it('una ciudad con la bienvenida apagada (Maracay) o sin regla: el cliente nuevo no recibe nada ni queda en espera', async () => {
+    const p = await preparar();
+    await p.regla({
+      tipo: 'bienvenida',
+      monto: 200,
+      encendida: false,
+      presupuesto: 100_000,
+      topeDiario: 100_000,
+    });
+    const a = await p.cliente({ zona: EVG.id });
+    await p.confirmar(a, 'aparato-apagada-a');
+    expect(await p.lotes(a.id)).toEqual([]);
+    const otra = await p.cliente({ zona: 'VE-OTRA-CIUDAD' });
+    await p.confirmar(otra, 'aparato-sin-regla-a');
+    expect(await p.lotes(otra.id)).toEqual([]);
+    const fila = await p.db
+      .prepare('SELECT COUNT(*) AS n FROM saldo_bienvenida_pendiente')
+      .first<{ n: number }>();
+    expect(fila?.n).toBe(0);
+    // El regalo general y los cupos de campaña de clientes nacen apagados.
+    expect((await p.admin('GET', '/datos/admin/regalo-todas')).datos.config.activo).toBe(false);
+    const cupos = await p.db
+      .prepare("SELECT COUNT(*) AS n FROM campana_cupos WHERE tipo = 'clientes' AND encendido = 1")
+      .first<{ n: number }>();
+    expect(cupos?.n).toBe(0);
+  });
+});

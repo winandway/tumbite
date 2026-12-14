@@ -416,7 +416,41 @@ export async function promoTerminadaDeCuenta(
       .first<{ si: number }>();
     if (f) return idioma === 'en' ? r.textoFin.en : r.textoFin.es;
   }
-  return null;
+  return await bienvenidaTerminadaPorCupo(db, cuentaId, idioma);
+}
+
+/**
+ * C-BIENVENIDA-SOLO-VALENCIA-500 (14 dic 2026, Richard por Gerencia: «cuando lleguemos a las 500
+ * personas, eso se para… En Valencia queda todo parado»): quien recibió la bienvenida de su ciudad y la
+ * regla se apagó SOLA por cupo lleno (`sistema:cupo-lleno`) ve «Promoción de bienvenida terminada»,
+ * como en Guayana, durante DIAS_MENSAJE_FIN días. Una regla que alguien apagó o volvió a encender a
+ * mano (otro `actualizado_por`) ya no lo muestra.
+ */
+async function bienvenidaTerminadaPorCupo(
+  db: D1Database,
+  cuentaId: string,
+  idioma: 'es' | 'en',
+): Promise<{ titulo: string; cuerpo: string } | null> {
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM saldo_cliente_lotes l
+         JOIN saldo_reglas_regalo r ON r.id = l.regla_id
+        WHERE l.cliente_id = ?1 AND r.tipo = 'bienvenida' AND r.encendida = 0
+          AND r.actualizado_por = 'sistema:cupo-lleno'
+          AND r.actualizado_en > datetime('now', '-${DIAS_MENSAJE_FIN} days') LIMIT 1`,
+    )
+    .bind(cuentaId)
+    .first<{ si: number }>();
+  if (!f) return null;
+  return idioma === 'en'
+    ? {
+        titulo: 'Welcome promotion ended',
+        cuerpo: 'Thank you for being among the first to ride with Divoox.',
+      }
+    : {
+        titulo: 'Promoción de bienvenida terminada',
+        cuerpo: 'Gracias por estrenar Divoox con nosotros.',
+      };
 }
 
 /**
