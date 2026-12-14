@@ -21,6 +21,15 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-CARGA-REFRIGERADA
+  [
+    'Para pasarlo a camión refrigerado, primero sube y aprueba la foto del equipo de frío y el permiso sanitario.',
+    'To switch it to a refrigerated truck, first upload and approve the cooling unit photo and the health permit.',
+  ],
+  [
+    'Elige la temperatura y qué tipo de mercancía llevas.',
+    'Choose the temperature and the kind of goods you are shipping.',
+  ],
   // C-DIVOOX-ONE
   [
     'Se me cortó la conexión. Inténtalo otra vez o pide a mano.',

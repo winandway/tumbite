@@ -296,6 +296,11 @@ export async function candidatosParaOperacion(
                    AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                      OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
                          AND h.acepta_menores = 1))))
+          -- C-CARGA-REFRIGERADA: la carga refrigerada solo va en un camión refrigerado (aprobado, como
+          -- todo vehículo elegible); la cava seca del mismo tamaño no la recibe nunca.
+          AND (e.servicio_id <> 'carga'
+               OR COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), '') <> 'camion_refrigerado'
+               OR EXISTS (SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id AND h.carroceria = 'camion_refrigerado'))
           -- C-MOTOCARGA y C-MOTOCARRO: un pedido de Motocarga va a una motocarga o a un motocarro; un
           -- viaje de Motocarro, solo a un motocarro; y ninguna de las dos de tres ruedas recibe viajes
           -- de pasajeros de Moto (la misma regla que motocargaPermite, compartido).
@@ -319,6 +324,8 @@ export async function candidatosParaOperacion(
       PLAZAS_XL,
       op.id,
       op.id,
+      op.id,
+      // C-CARGA-REFRIGERADA
       op.id,
     )
     .all<{

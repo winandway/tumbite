@@ -49,6 +49,9 @@ export const T_SIN_ENVIAR = {
       foto_frente: 'la foto de frente',
       foto_placa: 'la foto de la placa',
       foto_interior: 'la foto del interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'la foto del equipo de frío',
+      permiso_sanitario: 'el permiso sanitario',
       registro: 'el registro (título) del vehículo',
       seguro: 'el seguro (fuera de su plazo de papeles la base lo exige)',
     } as Record<FaltaSinEnviar, string>,
@@ -79,6 +82,9 @@ export const T_SIN_ENVIAR = {
       foto_frente: 'the front photo',
       foto_placa: 'the plate photo',
       foto_interior: 'the interior photo',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'the cooling unit photo',
+      permiso_sanitario: 'the health permit',
       registro: 'the vehicle registration',
       seguro: 'the insurance (required outside their document grace period)',
     } as Record<FaltaSinEnviar, string>,

@@ -31,6 +31,8 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // 13 dic 2026 (C-MOTOCARGA): 49,06 MB con las cuatro capturas de las guías de la Motocarga (0,09 MB,
 // solo las que usan las guías). Ya no quedan copias exactas que quitar. Sube a 49,5; el paquete sigue
 // muy por debajo del límite de la plataforma (C-PAQUETE-TOPE). Lo próximo grande va al almacén.
+// 14 dic 2026 (C-CARGA-REFRIGERADA): las diez capturas del camión refrigerado van al almacén
+// (C-CAPTURAS-ALMACEN), fuera del paquete.
 const TOPE_PUBLICO_MB = 49.5;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;

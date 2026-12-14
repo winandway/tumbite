@@ -285,6 +285,12 @@ const NOMBRES_DE_SIEMPRE: Record<string, { es: string; en: string }> = {
   foto_lado: { es: 'Foto del vehículo de lado', en: 'Side photo of the vehicle' },
   foto_placa: { es: 'Foto de la placa', en: 'Photo of the license plate' },
   foto_interior: { es: 'Foto del interior', en: 'Photo of the interior' },
+  // C-CARGA-REFRIGERADA: los papeles propios del camión refrigerado.
+  foto_equipo_frio: { es: 'Foto del equipo de frío', en: 'Photo of the cooling unit' },
+  permiso_sanitario: {
+    es: 'Permiso sanitario del vehículo',
+    en: 'Vehicle health permit for food transport',
+  },
   licencia_moto: { es: 'Licencia para manejar moto', en: 'Motorcycle license' },
   licencia_conducir: { es: 'Licencia de conducir', en: 'Driver’s license' },
   antecedentes_penales: {
