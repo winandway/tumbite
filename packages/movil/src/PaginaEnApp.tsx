@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { C } from './ui';
+import { panelEnIdioma } from '@tumbite/compartido';
 import { guionSoloLaPagina, puedeSalirAfuera, sigueEnLaPagina } from './paginaPermitida';
 
 /**
@@ -31,14 +32,17 @@ export async function abrirPanel(
   api: { pedir: <T>(m: 'POST', ruta: string, cuerpo?: unknown) => Promise<T> },
   servidor: string,
   ruta: string,
+  /** C-PANEL-EN-IDIOMA-DE-LA-APP: la página llega en el idioma de la app, no en el del teléfono. */
+  idioma: 'es' | 'en',
 ): Promise<void> {
+  const a = panelEnIdioma(ruta, idioma);
   // En la web también va el código: la sesión de la app vive en el navegador, no en la cookie del
   // panel, y sin él el panel pedía entrar otra vez (C-ALTA-COBROS-DENTRO, SIG-5b).
   try {
-    const r = await api.pedir<{ url: string }>('POST', '/datos/cuentas/puente', { a: ruta });
+    const r = await api.pedir<{ url: string }>('POST', '/datos/cuentas/puente', { a });
     abrirPagina(r.url);
   } catch {
-    abrirPagina(`${servidor}${ruta}`);
+    abrirPagina(`${servidor}${a}`);
   }
 }
 

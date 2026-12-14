@@ -459,7 +459,14 @@ describe('C-IPHONE-SOLO-VIAJES: la variante no abre las guías ni el panel con s
       expect(c, rel(f)).not.toMatch(/Linking\.openURL\(/);
       for (const m of c.matchAll(/abrirPanel\(([^)]*)\)/g)) {
         aperturas += 1;
-        expect(m[1]?.split(',').at(-1)?.trim(), rel(f)).toBe('RUTA_AJUSTES_SIN_MENU');
+        // C-PANEL-EN-IDIOMA-DE-LA-APP: después de la ruta va el idioma de la app.
+        expect(
+          m[1]
+            ?.split(',')
+            .map((x) => x.trim())
+            .slice(2),
+          rel(f),
+        ).toEqual(['RUTA_AJUSTES_SIN_MENU', 'idioma']);
       }
     }
     expect(aperturas).toBeGreaterThan(0);
@@ -475,7 +482,7 @@ describe('C-IPHONE-SOLO-VIAJES: la variante no abre las guías ni el panel con s
   it('la cuenta abre la configuración sin menú y pide el menú de tres puntos sin guías', () => {
     const cuenta = codigo(join(SRC, 'soloViajes', 'CuentaViajes.tsx'));
     expect(cuenta).toMatch(/<MenuCuenta soloAjustes \/>/);
-    expect(cuenta).toMatch(/abrirPanel\(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU\)/);
+    expect(cuenta).toMatch(/abrirPanel\(api, URL_SERVIDOR, RUTA_AJUSTES_SIN_MENU, idioma\)/);
     const menu = codigo(join(REPO, 'packages', 'movil', 'src', 'BorrarCuenta.tsx'));
     expect(menu).toMatch(/RUTA_AJUSTES_SIN_MENU = '\/panel\/settings\?vista=app'/);
     // Las guías solo salen cuando la app no declaró «soloAjustes».

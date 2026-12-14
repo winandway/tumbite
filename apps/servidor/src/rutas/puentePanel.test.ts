@@ -48,4 +48,27 @@ describe('puente de la app al panel web', () => {
     const inventado = await m.crudo('/datos/cuentas/puente/xyz?a=/panel', { redirect: 'manual' });
     expect(inventado.headers.get('set-cookie')).toBeNull();
   });
+
+  // C-PANEL-EN-IDIOMA-DE-LA-APP: las apps ya publicadas (iPhone 71) mandan su idioma en «x-idioma»
+  // pero no en la dirección; el puente lo agrega para que el panel no siga al teléfono.
+  it('la página llega en el idioma de la app aunque la app no lo ponga en la dirección', async () => {
+    const m = mundo();
+    const u = await m.cuenta('cliente', 'Ana Idioma');
+    const ir = async (a: string, cabeceras: Record<string, string>) => {
+      const r = await m.llamar('POST', '/datos/cuentas/puente', { a }, u.token, cabeceras);
+      const url = new URL(r.datos.url as string);
+      const ida = await m.crudo(`${url.pathname}${url.search}`, { redirect: 'manual' });
+      return ida.headers.get('location');
+    };
+    expect(await ir('/panel/settings?vista=app', { 'x-idioma': 'en' })).toBe(
+      '/panel/settings?vista=app&idioma=en',
+    );
+    expect(await ir('/panel/earnings', { 'x-idioma': 'es' })).toBe('/panel/earnings?idioma=es');
+    // Lo que la app nueva ya puso en la dirección manda; sin cabecera, nada cambia.
+    expect(await ir('/panel/settings?idioma=es', { 'x-idioma': 'en' })).toBe(
+      '/panel/settings?idioma=es',
+    );
+    expect(await ir('/panel/settings', {})).toBe('/panel/settings');
+    expect(await ir('/panel/settings', { 'x-idioma': 'fr' })).toBe('/panel/settings');
+  });
 });

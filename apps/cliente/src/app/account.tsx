@@ -393,7 +393,7 @@ function MiCuenta() {
         <Text style={estilos.subtitulo}>{t.datos}</Text>
         <Boton
           texto={t.editarDatos}
-          alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel/settings')}
+          alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel/settings', idioma)}
           secundario
         />
 

@@ -543,7 +543,7 @@ export function Inicio() {
         <Text style={e.tarjeta}>{t.sinRest}</Text>
         <Boton
           texto={t.completarRest}
-          alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel')}
+          alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel', idioma)}
         />
         <Boton texto={t.yaLoComplete} alTocar={() => void cargar()} secundario />
         {/* Quien creó su cuenta aquí la puede cerrar y BORRAR desde aquí mismo, aunque todavía no

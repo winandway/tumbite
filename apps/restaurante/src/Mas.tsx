@@ -34,7 +34,7 @@ export function Mas({
     o.pantalla
       ? abrirPantalla(o.pantalla)
       : o.destino
-        ? void abrirPanel(api, URL_SERVIDOR, o.destino)
+        ? void abrirPanel(api, URL_SERVIDOR, o.destino, idioma)
         : void abrirWhatsapp();
 
   return (

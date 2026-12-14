@@ -79,6 +79,7 @@ import type { Env } from '../env';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
 import { z } from 'zod';
 import { zCelular, zCorreoNuevo, zNombreCompleto } from '@tumbite/compartido';
+import { idiomaDeDireccion, panelEnIdioma } from '@tumbite/compartido';
 import { idiomaDeLaApp } from '../avisosWeb';
 import {
   COOKIE_SESION,
@@ -1563,7 +1564,12 @@ cuentas.get('/pase-web/:codigo', async (c) => {
     .bind(await sha256(c.req.param('codigo')))
     .first<{ usuario_id: string }>();
   const ir = c.req.query('ir') ?? '/panel';
-  const destino = DESTINO_PASE.has(ir) ? ir : '/panel';
+  // C-PANEL-EN-IDIOMA-DE-LA-APP: el destino puede traer el idioma de la app («?idioma=en»); la
+  // ruta sigue siendo de la lista cerrada y solo se conserva el idioma.
+  const camino = ir.split('?')[0] ?? '/panel';
+  const idiomaApp = idiomaDeDireccion(ir.slice(camino.length));
+  const rutaPase = DESTINO_PASE.has(camino) ? camino : '/panel';
+  const destino = idiomaApp ? panelEnIdioma(rutaPase, idiomaApp) : rutaPase;
   if (f) c.header('Set-Cookie', cookie(await abrirSesion(c, db, f.usuario_id)));
   return c.redirect(destino, 302);
 });
@@ -2176,7 +2182,14 @@ cuentas.post('/puente', limiteIntentos(20, 60_000), async (c) => {
     .bind(await sha256(codigo), u.id, esPapelDePersona(u.rol) ? u.rol : null)
     .run();
   const origen = new URL(c.req.url).origin;
-  return c.json({ url: `${origen}/datos/cuentas/puente/${codigo}?a=${encodeURIComponent(d.a)}` });
+  // C-PANEL-EN-IDIOMA-DE-LA-APP: las apps ya publicadas mandan su idioma solo en «x-idioma»; la
+  // página llega en ese idioma. Si la dirección ya trae uno (apps nuevas), ese manda.
+  const idiomaApp = idiomaDeDireccion(`?idioma=${c.req.header('x-idioma') ?? ''}`);
+  const a =
+    idiomaApp && !idiomaDeDireccion(d.a.slice(d.a.indexOf('?') + 1 || d.a.length))
+      ? panelEnIdioma(d.a, idiomaApp)
+      : d.a;
+  return c.json({ url: `${origen}/datos/cuentas/puente/${codigo}?a=${encodeURIComponent(a)}` });
 });
 
 cuentas.get('/puente/:codigo', limiteIntentos(30, 60_000), async (c) => {

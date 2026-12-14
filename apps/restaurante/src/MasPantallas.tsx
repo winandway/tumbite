@@ -362,7 +362,7 @@ function Ganancias({ t }: { t: Textos }) {
           <BotonGrande
             texto={t.cobros}
             tipo="claro"
-            alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel/earnings')}
+            alTocar={() => void abrirPanel(api, URL_SERVIDOR, '/panel/earnings', idioma)}
           />
         </>
       ) : null}

@@ -7,6 +7,7 @@ import {
   ErrorApi,
   enIdioma,
   enIdiomaDireccion,
+  panelEnIdioma,
   numeroFiscalDe,
   PAISES_FLEX,
   cuerposRegistro,
@@ -286,7 +287,7 @@ function PantallaEmpresas() {
         <Encabezado titulo={t.titulo} alVolver={() => setVista('info')} etiquetaVolver={t.volver} />
         <WebView
           source={{
-            uri: `${URL_SERVIDOR}/datos/cuentas/pase-web/${pase}?ir=${enIdiomaDireccion('/panel/business', idioma)}`,
+            uri: `${URL_SERVIDOR}/datos/cuentas/pase-web/${pase}?ir=${encodeURIComponent(panelEnIdioma(enIdiomaDireccion('/panel/business', idioma), idioma))}`,
           }}
           sharedCookiesEnabled
           style={{ flex: 1 }}
