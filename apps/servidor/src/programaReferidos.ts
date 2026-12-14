@@ -868,6 +868,18 @@ function turnoDe(pendientes: number) {
  */
 export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
   let dados = 0;
+  // C-REFERIDOS-HORARIA: el programa de una ciudad se lee UNA vez por pasada (antes, de nuevo por
+  // cada invitación: cuatro o cinco consultas cada una).
+  const programas = new Map<string, ReturnType<typeof programaVigente>>();
+  const vigente = (tipo: TipoPrograma, zonaId: string | null) => {
+    const k = `${tipo}|${zonaId ?? ''}`;
+    let p = programas.get(k);
+    if (!p) {
+      p = programaVigente(db, tipo, zonaId);
+      programas.set(k, p);
+    }
+    return p;
+  };
   const solo = soloInvitado ?? '';
   const cuenta = async (sql: string) =>
     solo ? 0 : Number((await db.prepare(sql).first<{ n: number }>())?.n ?? 0);
@@ -905,7 +917,7 @@ export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
           .first<{ zona_id: string | null }>()
       )?.zona_id ??
       null;
-    const programa = await programaVigente(db, 'conductor', zona);
+    const programa = await vigente('conductor', zona);
     if (!programa) continue;
     const reglas = programa.reglas as ReglasConductor;
     const f = await db
@@ -1025,7 +1037,7 @@ export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
           .bind(r.invitado_id)
           .first<{ zona_id: string | null }>()
       )?.zona_id ?? r.zona_id;
-    const programa = await programaVigente(db, 'cliente', zona);
+    const programa = await vigente('cliente', zona);
     if (!programa?.activo) continue;
     const reglas = programa.reglas as ReglasCliente;
     const f = await db
@@ -1079,9 +1091,16 @@ export async function revisarReferidos(db: D1Database, soloInvitado?: string) {
   return dados;
 }
 
+/**
+ * C-REFERIDOS-HORARIA (14 dic 2026): una vez por hora, no cada minuto. Por cada invitación pendiente
+ * hace varias consultas en fila; con 27 pendientes se comía unos 15 s de CADA vuelta del reloj y las
+ * horarias se quedaron sin turno. Un premio de referido no tiene apuro de minutos (los grandes lo
+ * pagan en días), y el del cliente ya se da al entregar su pedido (premiarReferidoDelPedido).
+ */
 export const TAREA_REFERIDOS = {
   nombre: 'referidos',
   critica: false,
+  cada: 'hora' as const,
   escriturasEsperadas: 400,
   correr: (_env: unknown, db: D1Database) => revisarReferidos(db),
 };
