@@ -11398,3 +11398,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Cómo comprobar:** `npx vitest run apps/servidor/src/trabadasAuto.test.ts`. Rojo comprobado el 11 dic: quitando la espera de 24 horas y haciendo que el contador cuente a todos, fallan «manda la plantilla una sola vez» y «a las 24 horas, sin tercer aviso». En el panel, «Ajustes del automático» → «Comprobar ahora» dice cuántos salen por WhatsApp, cuántos por la app y cuántos van a una persona (solo lee).
 - **Qué NO tocar:** no volver a contar todos los casos en el menú; no quitar el índice único de un caso abierto por conductor; no avisar a quien pidió baja ni a cuentas internas; no subir `MAX_AVISOS_TRABADA` sin orden de Richard; no meter un modelo de IA ni SMS aquí; el botón manual de WhatsApp se queda como respaldo.
 - **Pendiente fuera del código:** las seis plantillas nuevas hay que mandarlas a aprobación de Meta (`node scripts/whatsapp/enviar-avisos-a-meta.mjs --enviar --solo <nombre>`). Mientras tanto el aviso sale por «te falta» o por la app.
+
+### C-PRECIO-SIN-PRUEBA-EN-PRODUCCION (13 dic 2026)
+
+- **Qué se rompió:** la app de clientes mostraba «Precio de prueba (sitio de pruebas)» en la cotización de Moto en Valencia, en producción, a clientes reales y a la cuenta de revisión de Apple.
+- **Causa real:** toda ciudad abierta con «abrir ciudad» guarda su tarifa con `de_prueba = 1` (valor por defecto) y la app rotula así cualquier cotización con `dePrueba`.
+- **Qué se hizo:** la ruta `POST /datos/viajes/cotizar` devuelve `dePrueba: false` cuando el sitio es producción. La marca interna de la tarifa no cambia (el panel la sigue viendo).
+- **Cómo comprobar:** prueba «abierto Venezuela, Moto funciona en Caracas en producción…» en `motoVenezuela.test.ts`; en la app de producción, cotizar un viaje en Valencia: sin el rótulo de prueba.
+- **Qué NO tocar:** no volver a mandar `dePrueba` crudo en producción.

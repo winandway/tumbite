@@ -651,7 +651,15 @@ viajesPasajero.post('/viajes/cotizar', async (c) => {
   const d = await leerCuerpo(c, esquemaCotizarViaje);
   // C-CUPON-DIVOOX: con el aparato de la app, la cotización dice el regalo que se aplicaría.
   const aparato = await aparatoDe(c);
-  return c.json({ cotizacion: await cotizarParaCliente(c.env, base(c), u.id, d, aparato) }, 201);
+  const cotizacion = await cotizarParaCliente(c.env, base(c), u.id, d, aparato);
+  // C-PRECIO-SIN-PRUEBA-EN-PRODUCCION (13 dic 2026): la tarifa de una ciudad abierta nace marcada
+  // «de prueba» y la app la rotulaba «Precio de prueba (sitio de pruebas)» a clientes reales. En
+  // producción el precio que se cobra es el de verdad: nunca se presenta como de prueba.
+  const produccion = entornoDeHost(new URL(c.req.url).host) === 'produccion';
+  return c.json(
+    { cotizacion: { ...cotizacion, dePrueba: cotizacion.dePrueba && !produccion } },
+    201,
+  );
 });
 
 /**
