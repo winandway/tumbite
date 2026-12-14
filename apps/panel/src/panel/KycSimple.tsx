@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AvisoPanicoConductor } from './AvisoPanico';
 import { Bike, Car, Check, X } from 'lucide-react';
-import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  type BonoBienvenida,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  mensajeError,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
 import { Insignia } from './diseno/Insignia';
@@ -782,7 +788,7 @@ async function leerPlacaKyc(m: { vehiculoId: string; docId: string }) {
     window.location.reload();
   } catch (e) {
     // Si la lectura no se puede hacer, se dice: antes el botón se quedaba mudo.
-    window.alert(e instanceof Error ? e.message : String(e));
+    window.alert(mensajeError(e));
   }
 }
 
@@ -1104,7 +1110,7 @@ function TarjetaDoc({
     try {
       await fn();
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

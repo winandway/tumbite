@@ -6,6 +6,7 @@ import {
   enIdioma,
   nombreCumpleSoporte,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { Campo, CampoClave } from './CampoClave';
@@ -100,7 +101,7 @@ export function AceptarInvitacion({ idioma }: { idioma: Idioma }) {
         b.cargarBase({ nombre: r.nombre });
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     api
       .pedir<{ turnstileSitio?: string }>('GET', '/datos/publico')
@@ -134,7 +135,7 @@ export function AceptarInvitacion({ idioma }: { idioma: Idioma }) {
       setEstado('listo');
     } catch (x) {
       if (x instanceof ErrorApi && x.estado === 403) reiniciarTurnstile();
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       setEstado('inicio');
     }
   }

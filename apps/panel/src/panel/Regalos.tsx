@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icono } from '../sitio/Icono';
 import {
-  ErrorApi,
   type Idioma,
   type Plato,
   type Usuario,
@@ -10,6 +9,7 @@ import {
   formatearMonto,
   nombrePlato,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -118,7 +118,7 @@ export function Regalos({ usuario, idioma }: { usuario: Usuario; idioma: Idioma 
         setPlatos(m.platos);
         setMoneda(m.restaurante?.moneda ?? 'USD');
       })
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [cargarBase]);
 
   if (!cfg || !p) return error ? <p className="error-general">{error}</p> : null;
@@ -137,7 +137,7 @@ export function Regalos({ usuario, idioma }: { usuario: Usuario; idioma: Idioma 
       b.cargar({ cfg, pct });
       setAviso(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

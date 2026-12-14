@@ -1,7 +1,6 @@
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   NOMBRES_COMERCIO,
   PLANTILLA_PRODUCTOS,
@@ -11,6 +10,7 @@ import {
   formatearMonto,
   precioACentavos,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Campo } from './CampoClave';
 import { pedir } from './api';
@@ -163,7 +163,7 @@ type Previa = {
   guardado: boolean;
 };
 
-const mensaje = (e: unknown) => (e instanceof ErrorApi ? e.message : String(e));
+const mensaje = (e: unknown) => mensajeError(e);
 
 function descargarPlantilla() {
   const ejemplo = [

@@ -1,6 +1,6 @@
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { CIUDADES } from '../sitio/cobertura';
 import { pedir } from './api';
 
@@ -46,7 +46,7 @@ export function CiudadesWeb({ idioma }: { idioma: Idioma }) {
   const cargar = useCallback(() => {
     pedir<{ ciudades: { slug: string; estado: string }[] }>('GET', '/datos/admin/web/ciudades')
       .then((r) => setEstados(Object.fromEntries(r.ciudades.map((c) => [c.slug, c.estado]))))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
   async function cambiar(slug: string, estado: 'activo' | 'pronto') {
@@ -56,7 +56,7 @@ export function CiudadesWeb({ idioma }: { idioma: Idioma }) {
       setPreguntando(null);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   type Idioma,
-  ErrorApi,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -499,7 +499,7 @@ function Editor({
       setEstado('guardado');
       alGuardar(r.tarifas);
     } catch (x) {
-      setEstado(x instanceof ErrorApi ? x.message : String(x));
+      setEstado(mensajeError(x));
     }
   }
 
@@ -838,7 +838,7 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
         setDatos(r);
         setError('');
       })
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { ErrorApi, enIdioma, textoDistancia } from '@tumbite/compartido';
+import { enIdioma, textoDistancia, mensajeError } from '@tumbite/compartido';
 import { BloqueDriver, BotonDriver, DK, FUENTE, Text, useSesion, useSondeo } from '@tumbite/movil';
 
 /**
@@ -98,7 +98,7 @@ export function RegresoACasa() {
     try {
       recibir(await api.pedir<Regreso>(metodo, '/datos/repartidor/regreso'));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

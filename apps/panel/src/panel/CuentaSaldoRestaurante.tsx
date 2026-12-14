@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
   textosPagoParaComercio,
   type Idioma,
@@ -8,6 +7,7 @@ import {
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { Campo, CampoClave } from './CampoClave';
@@ -36,7 +36,7 @@ type Saldo = {
   recargas: { activas: boolean };
 };
 const VACIA = { banco: '', telefono: '', documento: '', titular: '' };
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /**
  * C-COMIDA-PAGO-RESTAURANTE y C-SALDO-RESTAURANTE: lo mismo que el inicio de la app del restaurante,

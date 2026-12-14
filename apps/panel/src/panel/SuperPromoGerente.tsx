@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -143,7 +143,7 @@ export type ReportePromo = {
   alertas: { id: string; detalle: string; personaId: string | null; creadoEn: string }[];
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const aCentavos = (s: string) => Math.round(Number(String(s).replace(',', '.') || 0) * 100);
 const fechaCorta = (sql: string, idioma: Idioma) => {
   const d = new Date(`${sql.replace(' ', 'T')}Z`);

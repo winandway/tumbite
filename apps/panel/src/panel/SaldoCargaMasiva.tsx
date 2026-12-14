@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -214,7 +214,7 @@ export function SaldoCargaMasiva({ idioma }: { idioma: Idioma }) {
         setCargas(m.cargas);
         setTopes({ topes: m.topes, maximos: m.maximos });
       })
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };
@@ -352,7 +352,7 @@ function FormMasiva({
       setPagina(r.lista);
       setSiguiente(r.siguiente);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function confirmar() {
@@ -373,7 +373,7 @@ function FormMasiva({
       await b.limpiar();
       alCrear();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -636,7 +636,7 @@ function Avance({
         else if (r.carga.estado === 'en_curso') return;
         else alTerminar(r.carga.estado === 'terminada' ? t.hecho : null);
       } catch (x) {
-        if (vivo) alError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) alError(mensajeError(x));
       }
     };
     void siguiente();
@@ -678,7 +678,7 @@ function Avance({
             `/datos/admin/saldo-regalos/masiva/${encodeURIComponent(actual.id)}/detener`,
           )
             .then(() => alTerminar(null))
-            .catch((x: unknown) => alError(x instanceof ErrorApi ? x.message : String(x)))
+            .catch((x: unknown) => alError(mensajeError(x)))
         }
       >
         {t.detener}
@@ -793,7 +793,7 @@ function FormTopesMasiva({
       await b.limpiar();
       alGuardar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

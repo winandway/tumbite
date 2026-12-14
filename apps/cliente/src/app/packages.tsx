@@ -3,11 +3,11 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
-  ErrorApi,
   enIdioma,
   lineaReferencia,
   textoFijarEnMapa,
   textosPuntoExacto,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, CampoDireccion, Modal, useSesion, Text } from '@tumbite/movil';
 import { ANCHO_MAX, Encabezado, Tarjeta } from '../comida/piezas';
@@ -147,7 +147,7 @@ function MisPaquetes() {
     api
       .pedir<{ paquetes: Paquete[] }>('GET', '/datos/v1/flex/mis-paquetes')
       .then((r) => setPaquetes(r.paquetes))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
     api
       .pedir<{ direcciones: Direccion[] }>('GET', '/datos/mis-direcciones')
       .then((r) => setDirecciones(r.direcciones.filter((d) => d.lat != null && d.lng != null)))
@@ -173,7 +173,7 @@ function MisPaquetes() {
       setAviso(t.casaGuardada);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -190,7 +190,7 @@ function MisPaquetes() {
       setAviso(t.guardado);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

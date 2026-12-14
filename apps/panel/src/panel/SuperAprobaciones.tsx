@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Hora } from './horario';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
@@ -9,6 +8,7 @@ import {
   montoATexto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Campo, CampoClave } from './CampoClave';
@@ -200,7 +200,7 @@ export function LimitesPorMoneda({ idioma, miId }: { idioma: Idioma; miId: strin
   const cargar = useCallback(() => {
     pedir<Bandeja>('GET', '/datos/admin/aprobaciones-dinero')
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
   if (!d) return error ? <p role="alert">{error}</p> : null;
@@ -221,7 +221,7 @@ export function LimitesPorMoneda({ idioma, miId }: { idioma: Idioma; miId: strin
         setOk(textoPendiente(r, idioma) ?? t.guardado);
         cargar();
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   };
   return (
     <section className="tarjeta-form" aria-labelledby="limites-titulo" data-testid="limites-moneda">
@@ -275,7 +275,7 @@ export function SuperAprobaciones({
   const cargar = useCallback(() => {
     pedir<Bandeja>('GET', '/datos/admin/aprobaciones-dinero')
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
   if (!d) return <p role={error ? 'alert' : 'status'}>{error || '…'}</p>;
@@ -290,7 +290,7 @@ export function SuperAprobaciones({
       setOk(otro || exito);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const aprobar = (s: Solicitud) =>

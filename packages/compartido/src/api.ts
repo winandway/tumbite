@@ -86,6 +86,34 @@ export const TIEMPO_FOTO_MS = 45_000;
 export const ESTADO_CANCELADA = -1;
 
 /**
+ * C-RESPUESTA-ILEGIBLE (14 dic 2026, caso de un conductor en Valencia, Driver 0.1.96): una respuesta
+ * «bien» (200) que llega cortada o que no es JSON (red móvil débil, una página intermedia) ya no se
+ * devuelve como vacía: la pantalla leía una propiedad de algo vacío y le mostraba al conductor
+ * «TypeError: Cannot read property 'bloqueFlex' of null». Ahora es un error con un mensaje amable.
+ */
+export const ESTADO_RESPUESTA_ILEGIBLE = 502;
+const MENSAJE_NO_CARGO = {
+  es: 'No pudimos cargar la información. Revisa tu conexión e intenta de nuevo.',
+  en: 'We couldn’t load your information. Check your connection and try again.',
+} as const;
+/** El idioma de la última petición: el de la persona que usa la app (para `mensajeError`). */
+let idiomaUltimo: 'es' | 'en' | null = null;
+
+/**
+ * C-RESPUESTA-ILEGIBLE: lo que se le muestra a una persona cuando algo falla. Los errores del servidor
+ * (`ErrorApi`) ya vienen en su idioma; un fallo técnico de la app (TypeError y demás, en inglés) NUNCA
+ * se muestra tal cual: se anota para el equipo y la persona ve un mensaje amable en su idioma.
+ */
+export function mensajeError(x: unknown, idioma?: 'es' | 'en'): string {
+  if (x instanceof ErrorApi && x.message) return x.message;
+  // Un aviso propio de la app (`throw new Error('Toma la foto de la puerta')`) sí se muestra; los
+  // fallos técnicos (TypeError, ReferenceError, SyntaxError, RangeError…) nunca.
+  if (x instanceof Error && x.constructor === Error && x.message) return x.message;
+  console.warn('C-RESPUESTA-ILEGIBLE', x);
+  return MENSAJE_NO_CARGO[idioma ?? idiomaUltimo ?? 'es'];
+}
+
+/**
  * C-SESION-TERMINADA (revisor, 18 nov 2026): solo cierra la sesión un 401 marcado sin dudas por el
  * servidor (código `sesion_terminada` o cabecera `x-sesion: terminada`), o con el mensaje exacto de
  * sesión terminada (respuestas de un servidor anterior a la marca). Un 401 por otra cosa (una
@@ -133,6 +161,7 @@ export function crearApi(op: OpcionesApi) {
     // El servidor contesta los avisos y errores en este idioma (el inglés es el principal).
     const idioma = op.idioma?.();
     if (idioma) headers['x-idioma'] = idioma;
+    if (idioma) idiomaUltimo = idioma;
     const token = op.token?.();
     if (token) headers.authorization = `Bearer ${token}`;
     const pase = op.pase?.();
@@ -186,10 +215,34 @@ export function crearApi(op: OpcionesApi) {
         0,
       );
     }
-    const datos: unknown = await res.json().catch(() => null);
+    // C-RESPUESTA-ILEGIBLE: se lee como texto y se interpreta aparte, para saber si llegó entera.
+    const tipo = res.headers?.get?.('content-type') ?? '';
+    let ilegible = false;
+    const leer: Promise<unknown> =
+      typeof res.text === 'function'
+        ? res.text().then((t) => {
+            try {
+              return JSON.parse(t) as unknown;
+            } catch {
+              ilegible = true;
+              return null;
+            }
+          })
+        : res.json();
+    const datos: unknown = await leer.catch(() => {
+      ilegible = true;
+      return null;
+    });
     if (reloj) clearTimeout(reloj);
     // Hubo respuesta: si venía de un rato sin red, los sondeos que esperaban preguntan ya.
     avisarRed(true);
+    // Un 200 sin JSON legible (o con «null») es un fallo, no «nada»: salvo las descargas (CSV, PDF,
+    // texto), que no son JSON a propósito.
+    const descarga = /csv|pdf|text\/plain|octet-stream|markdown/i.test(tipo);
+    if (res.ok && datos === null && !descarga) {
+      console.warn('C-RESPUESTA-ILEGIBLE', metodo, ruta, res.status, tipo, ilegible);
+      throw new ErrorApi(MENSAJE_NO_CARGO[idioma ?? 'es'], ESTADO_RESPUESTA_ILEGIBLE);
+    }
     if (!res.ok) {
       if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
       const d = (datos ?? {}) as { error?: string; campo?: string };

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -317,7 +317,7 @@ function CasoDinero({ base, idioma, clave }: { base: string; idioma: Idioma; cla
   const cargar = useCallback(() => {
     pedir<Detalle>('GET', `/datos/admin/bandeja-dinero/${enc(clave)}`)
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [clave]);
   useEffect(cargar, [cargar]);
 
@@ -334,7 +334,7 @@ function CasoDinero({ base, idioma, clave }: { base: string; idioma: Idioma; cla
       cargar();
     } catch (x) {
       // Lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

@@ -31,6 +31,7 @@ import {
   useBorrador,
   textoLinea,
   errorCasilla,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -598,7 +599,7 @@ function PantallaCarrito() {
       setCupon(r);
     } catch (x) {
       setCupon(null);
-      setCuponError(x instanceof Error ? x.message : String(x));
+      setCuponError(mensajeError(x));
     }
   }
 
@@ -850,7 +851,7 @@ function PantallaCarrito() {
       if (desgloseServidor) setCorregido({ huella, desglose: desgloseServidor });
       // C-FOTO-PUERTA: la zona exige la foto de la puerta; el aviso va también junto a sus fotos.
       if (x instanceof ErrorApi && x.campo === 'fotoPuerta') setErrorFotoPuerta(x.message);
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setPagando(false);
     }

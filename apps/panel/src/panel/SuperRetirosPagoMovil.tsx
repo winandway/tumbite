@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { api, pedir } from './api';
 
@@ -91,7 +91,7 @@ type Retiro = {
 };
 type Datos = { horas: number; retiros: Retiro[]; porPagar: number; atrasados: number };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 export function SuperRetirosPagoMovil({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);

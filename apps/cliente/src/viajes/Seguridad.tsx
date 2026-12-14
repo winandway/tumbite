@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, errorCasilla, useBorrador } from '@tumbite/compartido';
+import { enIdioma, errorCasilla, useBorrador, mensajeError } from '@tumbite/compartido';
 import {
   AvisoBorrador,
   Boton,
@@ -85,7 +85,7 @@ export function ContactosConfianza() {
       cargar();
       return true;
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       return false;
     }
   }

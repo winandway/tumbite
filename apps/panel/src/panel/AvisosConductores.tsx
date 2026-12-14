@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BOTONES_AVISO_GENERAL,
   type BotonAvisoGeneral,
-  ErrorApi,
   type Idioma,
   LARGO_AVISO_GENERAL,
   TOPE_AVISOS_GENERALES_DIA,
@@ -12,6 +11,7 @@ import {
   fechaHoraLocal,
   resumenParaCelular,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -326,7 +326,7 @@ export function AvisosConductores({
   const cargar = useCallback(() => {
     pedir<Datos>('GET', raiz)
       .then(setDatos)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [pedir, raiz]);
   useEffect(cargar, [cargar]);
 
@@ -390,7 +390,7 @@ export function AvisosConductores({
       if (yEnviar && guardado) setPorEnviar(guardado);
       else setOk(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setGuardando(false);
     }
@@ -424,7 +424,7 @@ export function AvisosConductores({
       if (mensaje) setOk(mensaje);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -925,7 +925,7 @@ function DialogoEnviar({
     });
     pedir<Alcance>('GET', `${rutaAlcance}?${q}`)
       .then((a) => setCuantos(a.conductores))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [aviso, pedir, rutaAlcance]);
   useEffect(contar, [contar]);
 
@@ -947,7 +947,7 @@ function DialogoEnviar({
       });
       alListo(r.estado === 'programado' ? t.programado : t.enviado(r.conductores));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       contar();
     } finally {
       setMandando(false);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import { C, Modal, useSesion, Text } from '@tumbite/movil';
 import { PuntoExacto } from '../PuntoExacto';
 import { TEXTOS_MOTO } from './textos';
@@ -92,7 +92,7 @@ export function MoverRecogida({
                     alMover();
                   }
                 })
-                .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+                .catch((x: unknown) => setError(mensajeError(x)));
             }}
           />
         ) : null}

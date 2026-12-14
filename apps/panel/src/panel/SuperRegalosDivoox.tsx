@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -436,7 +436,7 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
         if (vivo) setDatos(d);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -475,7 +475,7 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
       cargar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -487,7 +487,7 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
       setOk(t.guardado);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -874,7 +874,7 @@ function TarjetaRevision({
       alResolver();
     } catch (er) {
       // Lo escrito se queda en pantalla para reintentar.
-      setFallo(er instanceof ErrorApi ? er.message : String(er));
+      setFallo(mensajeError(er));
     } finally {
       setEnviando(false);
     }
@@ -1125,7 +1125,7 @@ function FilaConductor({
       setOk(t.guardado);
       alPagar();
     } catch (er) {
-      setError(er instanceof ErrorApi ? er.message : String(er));
+      setError(mensajeError(er));
     }
   }
   return (

@@ -3,7 +3,7 @@ import { claveEstadoPedido } from '../pedidoAlRecibir';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ErrorApi, type OpcionElegida, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type OpcionElegida, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { C, Pildora, e, urlFoto, useSesion, Text } from '@tumbite/movil';
 import { fotoDeRelleno } from '../inicio/recursos';
 import { usePedirOtraVez } from '../pedirOtraVez';
@@ -98,7 +98,7 @@ function Pedidos() {
     api
       .pedir<{ pedidos: Pedido[] }>('GET', '/datos/mis-pedidos')
       .then((r) => setPedidos(r.pedidos))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
 
@@ -110,7 +110,7 @@ function Pedidos() {
     try {
       await pedirOtraVez(p.id);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setRepitiendo(null);
     }

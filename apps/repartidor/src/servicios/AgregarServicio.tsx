@@ -1,7 +1,7 @@
 import { IconoServicio } from './IconoServicio';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { ErrorApi, esMotocarga, esMotocarro } from '@tumbite/compartido';
+import { esMotocarga, esMotocarro, mensajeError } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -126,7 +126,7 @@ export function AgregarServicio({
       setIdentidad(k?.kyc.estado ?? '');
       setError('');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }, [api, servicio.servicioId]);
   useEffect(() => {
@@ -153,7 +153,7 @@ export function AgregarServicio({
       setAviso(t.pedido);
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setPidiendo(false);
     }
@@ -236,7 +236,7 @@ export function AgregarServicio({
       alCambiar();
       alVolver();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
 

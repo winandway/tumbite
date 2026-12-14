@@ -5,6 +5,7 @@ import {
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { Enlace } from '../Enlace';
@@ -107,7 +108,7 @@ export function TicketPublico({ codigo, idioma }: { codigo: string; idioma: Idio
       await b.limpiar();
       setTicket((x) => (x ? { ...x, estado: 'abierto', mensajes: r.mensajes } : x));
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     } finally {
       setEnviando(false);
     }

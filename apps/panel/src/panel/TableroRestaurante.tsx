@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { ErrorApi, type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { ir } from '../ruta';
 import { PlanillaPedidos } from './PlanillaPedidos';
@@ -136,7 +136,7 @@ export function TableroRestaurante({ nombre, idioma }: { nombre: string; idioma:
       .then((r) => setX(r.tablero))
       .catch((e: unknown) => {
         if (e instanceof ErrorApi && e.estado === 404) setSinNegocio(true);
-        else setError(e instanceof ErrorApi ? e.message : String(e));
+        else setError(mensajeError(e));
       });
   }, []);
   const d = (c: number) => formatearMonto(c, x?.moneda ?? 'USD', idioma);

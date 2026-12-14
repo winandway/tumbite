@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 
@@ -182,7 +182,7 @@ export function SuperPuntos({ idioma }: { idioma: Idioma }) {
           ),
         );
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
 
@@ -196,7 +196,7 @@ export function SuperPuntos({ idioma }: { idioma: Idioma }) {
       cargar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

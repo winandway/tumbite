@@ -3,10 +3,10 @@ import { Pressable, View } from 'react-native';
 import {
   type Api,
   BANCOS_VENEZUELA,
-  ErrorApi,
   type Idioma,
   enIdioma,
   equivalenteLocal,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, Campo, Text, fotoConOrigen } from '@tumbite/movil';
 import { CAMARA, deArchivos } from '../viajes/AltaPasajeros';
@@ -243,7 +243,7 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
       );
       setCaptura(s.captura);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo(false);
     }
@@ -269,7 +269,7 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
       setOk(t.enviado);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

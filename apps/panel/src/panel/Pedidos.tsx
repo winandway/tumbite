@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FotosDelPedido } from './FotosDelPedido';
 import { Icono } from '../sitio/Icono';
 import {
-  ErrorApi,
   type Idioma,
   enIdioma,
   formatearMonto,
@@ -22,6 +21,7 @@ import {
   escposPrueba,
   type VistaPagoComida,
   textosRecarga,
+  mensajeError,
 } from '@tumbite/compartido';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { ReportarPanel } from './ReportarPanel';
@@ -373,7 +373,7 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
       setCocina({ prepSugerida: r.prepSugerida, cocinaOcupada: r.cocinaOcupada });
       setError('');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }, []);
 
@@ -485,7 +485,7 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
       await pedir('POST', ruta, cuerpo);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -652,7 +652,7 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
                   { extraMin: min },
                 )
                   .then(setCocina)
-                  .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+                  .catch((x: unknown) => setError(mensajeError(x)))
               }
             >
               {min ? `+${min} ${t.min}` : t.normal}
@@ -672,7 +672,7 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
               void pedir('PATCH', '/datos/mi-restaurante/aceptar-solo', { activo }).catch(
                 (x: unknown) => {
                   setAceptarSolo(!activo);
-                  setError(x instanceof ErrorApi ? x.message : String(x));
+                  setError(mensajeError(x));
                 },
               );
             }}
@@ -1018,7 +1018,7 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
                       minutos: Math.min(120, (p.tiempoPrepMin ?? 20) + 5),
                     })
                       .then(cargar)
-                      .catch((x) => setError(x instanceof ErrorApi ? x.message : String(x)))
+                      .catch((x) => setError(mensajeError(x)))
                   }
                 >
                   {t.masTiempo}

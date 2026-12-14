@@ -10,6 +10,7 @@ import {
   nombreGrupoFlota,
   nombrePais,
   tramoCoincidente,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
@@ -425,7 +426,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     } catch (x) {
       setAvisoVerde({
         ok: false,
-        texto: t.verdesFallo(hechas, x instanceof Error ? x.message : String(x)),
+        texto: t.verdesFallo(hechas, mensajeError(x)),
       });
     } finally {
       setAprobando(false);
@@ -458,7 +459,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     } catch (x) {
       setAvisoVerde({
         ok: false,
-        texto: t.regaloFallo(x instanceof Error ? x.message : String(x)),
+        texto: t.regaloFallo(mensajeError(x)),
       });
     } finally {
       setAprobando(false);

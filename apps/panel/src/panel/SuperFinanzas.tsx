@@ -7,12 +7,12 @@ import { RecargasLocalesAdmin } from './flex/RecargaLocal';
 import { Hora } from './horario';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   almacenNavegador,
   formatearMonto,
   montoATexto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { Campo, CampoClave } from './CampoClave';
@@ -236,7 +236,7 @@ const T = {
 };
 type TT = (typeof T)['es'];
 const SERVICIOS = ['flex', 'express', 'food', 'ride', 'car', 'grocery'];
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 function Aviso({ error }: { error: string }) {
   return error ? (

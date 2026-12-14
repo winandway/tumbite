@@ -4,7 +4,6 @@ import {
   COMISION_RESTAURANTE_ARRANQUE_PB,
   COMISION_RESTAURANTE_PB,
   type ComisionQueRige,
-  ErrorApi,
   GRUPOS_COMISION,
   type Idioma,
   MAXIMO_COMISION_PB,
@@ -20,6 +19,7 @@ import {
   prioridadNueva,
   revisionDelMercado,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
@@ -138,7 +138,7 @@ const T = {
 };
 type Textos = (typeof T)['es'];
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const enPorciento = (pb: number, idioma: Idioma) =>
   idioma === 'en' ? `${pct(pb)}%` : `${pct(pb)} %`;
 

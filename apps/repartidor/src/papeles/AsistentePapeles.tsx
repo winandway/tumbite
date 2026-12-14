@@ -1,7 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Api, ErrorApi, GOOGLE_PLAY, type PasoVerificacion } from '@tumbite/compartido';
+import {
+  type Api,
+  ErrorApi,
+  GOOGLE_PLAY,
+  type PasoVerificacion,
+  mensajeError,
+} from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -251,7 +257,7 @@ export function AsistentePapeles({
     setError('');
     setPantalla(p);
   };
-  const fallo = (x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x));
+  const fallo = (x: unknown) => setError(mensajeError(x));
 
   async function aceptarConsentimiento() {
     setOcupado(true);

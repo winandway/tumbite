@@ -14,6 +14,7 @@ import {
   TIPOS_ALTA,
   useBorrador,
   textoActivacion,
+  mensajeError,
 } from '@tumbite/compartido';
 import { CampoDireccion } from '../sitio/CampoDireccion';
 import { TraerDivoox } from './TraerDivoox';
@@ -165,7 +166,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
             )
             .catch(() => cargarBase({ ...INICIAL, nombre: usuario.nombre }));
       })
-      .catch((e: unknown) => setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) }))
+      .catch((e: unknown) => setError({ mensaje: mensajeError(e) }))
       .finally(() => setCargado(true));
     // Solo al abrir la pantalla.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,7 +250,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
       // F13: el servidor dice si de verdad está recibiendo (horario y señal); si no lo manda, se asume.
       setRest({ ...rest, abierto: r.abierto, abiertoAhora: r.abiertoAhora ?? r.abierto });
     } catch (x) {
-      setError({ mensaje: x instanceof ErrorApi ? x.message : String(x) });
+      setError({ mensaje: mensajeError(x) });
     }
   }
 

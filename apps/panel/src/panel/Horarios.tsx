@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   type Restaurante,
   type Turno,
@@ -9,6 +8,7 @@ import {
   proximaApertura,
   textoApertura,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 
@@ -105,7 +105,7 @@ export function Horarios({
       await b.limpiar();
       b.cargar({ turnos: JSON.stringify(r.restaurante.horarios ?? []) });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

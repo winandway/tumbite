@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fechaSuper } from './horario';
 import {
-  ErrorApi,
   type Idioma,
   enIdioma,
   formatearMonto,
   nombreFormaPago,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { descargarTexto, nombreReporte, reporteJugadoresCsv } from './reporteCiudad';
@@ -310,7 +310,7 @@ export function SuperCiudad({ idioma }: { idioma: Idioma }) {
   const raiz = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(pestanaVisible);
   const ultimoToque = useRef(0);
-  const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+  const mensaje = (x: unknown) => mensajeError(x);
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<Vivo>('GET', '/datos/admin/ciudad-pruebas');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 
 /**
@@ -67,7 +67,7 @@ export function HorariosMenu({
       await pedir('PUT', '/datos/mi-restaurante/horarios-categoria', { ventanas });
       setAviso(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   if (!categorias.length) return null;

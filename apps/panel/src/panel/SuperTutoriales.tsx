@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorApi, type Idioma, VIDEO_TUTORIAL, enIdioma } from '@tumbite/compartido';
+import { type Idioma, VIDEO_TUTORIAL, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { reducirFoto } from './SubirFoto';
@@ -106,7 +106,7 @@ const T = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 export function SuperTutoriales({
   idioma,

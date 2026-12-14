@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   type Usuario,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -131,7 +131,7 @@ export function GestionFranquicia({
   const [elegidas, setElegidas] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
-  const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+  const mensaje = (x: unknown) => mensajeError(x);
   const miembro = useBorrador({
     formulario: `miembro-franquicia-${id}`,
     cuenta: usuario.id,
@@ -444,7 +444,7 @@ export function SolicitudesFranquicia({
       cargar();
       alCrear();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

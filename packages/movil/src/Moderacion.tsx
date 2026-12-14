@@ -1,7 +1,7 @@
 import { Modal } from './Hoja';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { ErrorApi, enIdioma, useBorrador } from '@tumbite/compartido';
+import { enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import { Text } from './diseno';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -170,7 +170,7 @@ export function HojaReportar({
       await b.limpiar();
       setListo(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -333,7 +333,7 @@ export function MenuBloquear({
       setConfirmar(false);
       alBloquear();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -400,7 +400,7 @@ export function PersonasBloqueadas() {
         '/datos/bloqueos',
       )
       .then((r) => setLista(r.bloqueos))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(() => cargar(), [cargar]);
   async function desbloquear(id: number) {
@@ -409,7 +409,7 @@ export function PersonasBloqueadas() {
       await api.pedir('DELETE', `/datos/bloqueos/${id}`);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const fecha = (sql: string) => {

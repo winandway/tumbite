@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   type Idioma,
   type PasoRegistro,
-  ErrorApi,
   NOMBRE_PASO,
   enIdioma,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -292,10 +292,7 @@ export function ActividadCuenta({
     let vivo = true;
     pedir<{ actividad: Actividad }>('GET', ruta)
       .then((r) => vivo && setRes({ ruta, actividad: r.actividad }))
-      .catch(
-        (e: unknown) =>
-          vivo && setRes({ ruta, error: e instanceof ErrorApi ? e.message : String(e) }),
-      );
+      .catch((e: unknown) => vivo && setRes({ ruta, error: mensajeError(e) }));
     return () => {
       vivo = false;
     };

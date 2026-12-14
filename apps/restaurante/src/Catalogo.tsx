@@ -14,6 +14,7 @@ import {
   montoATexto,
   palabrasComercio,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { ExcelIlegible, type MotivoExcel, xlsxACsv } from '@tumbite/compartido/src/excel';
 import {
@@ -279,7 +280,7 @@ const CAMARA_LISTA = {
   tomar: () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 }),
 };
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 
 type Vista =
   | { tipo: 'lista' }

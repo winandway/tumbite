@@ -18,6 +18,7 @@ import {
   rutaFotoPuerta,
   textosFotoPuerta,
   tipoLugarDe,
+  mensajeError,
 } from '@tumbite/compartido';
 import { useSesion } from './sesion';
 import { textosCamara } from './camaraLogica';
@@ -352,7 +353,7 @@ function ContenidoFotosPuerta<F>({
         if (!vivo.current) return;
         tipoRef.current = antes;
         setTipo(antes);
-        setErrorTipo(x instanceof Error ? x.message : String(x));
+        setErrorTipo(mensajeError(x));
       } finally {
         if (vivo.current) setGuardandoTipo(false);
       }
@@ -415,7 +416,7 @@ function ContenidoFotosPuerta<F>({
       if (foto) await subir(orden, foto);
     } catch (x) {
       // Sin permiso de cámara: el mensaje en palabras, y los archivos siguen a mano.
-      fijar(orden, { error: x instanceof Error ? x.message : String(x) });
+      fijar(orden, { error: mensajeError(x) });
     }
   }
 
@@ -431,8 +432,7 @@ function ContenidoFotosPuerta<F>({
       setFotos(n);
       avisar(tipoRef.current, n);
     } catch (x) {
-      if (vivo.current)
-        fijar(orden, { subiendo: false, error: x instanceof Error ? x.message : String(x) });
+      if (vivo.current) fijar(orden, { subiendo: false, error: mensajeError(x) });
     }
   }
 

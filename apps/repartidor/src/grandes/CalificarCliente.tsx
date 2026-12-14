@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { C, e, Text } from '@tumbite/movil';
 
 /**
@@ -62,7 +62,7 @@ function Una({
       });
       alListo();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

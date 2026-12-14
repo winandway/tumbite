@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   type PagaComida,
   TEXTO_PAGA_COMIDA,
   enIdioma,
   textoMotivoCancelacion,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 
@@ -96,7 +96,7 @@ export function SolicitudCancelacion({
       setS(null);
       alResolver();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

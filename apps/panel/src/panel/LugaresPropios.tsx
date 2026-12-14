@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   llanoLugar,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -167,7 +167,7 @@ export function LugaresPropios({
         setDatos(null);
         setFalla(t.listaIlegible);
       })
-      .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setFalla(mensajeError(x)));
   }, [zona, t.listaIlegible]);
   useEffect(() => {
     cargar();
@@ -220,7 +220,7 @@ export function LugaresPropios({
       );
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 
@@ -246,7 +246,7 @@ export function LugaresPropios({
       setAviso(t.guardado);
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 

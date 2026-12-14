@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   type ConfigDinero,
-  ErrorApi,
   type Idioma,
   type Usuario,
   almacenNavegador,
@@ -11,6 +10,7 @@ import {
   enIdioma,
   formatearDolares,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -194,7 +194,7 @@ export function AdminDinero({ usuario, idioma }: { usuario: Usuario; idioma: Idi
   useEffect(() => {
     pedir<{ config: ConfigDinero }>('GET', '/datos/config-dinero')
       .then((r) => cargarBase({ campos: aTextos(r.config) }))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [cargarBase]);
 
   if (!valores) return error ? <p className="error-general">{error}</p> : null;
@@ -220,7 +220,7 @@ export function AdminDinero({ usuario, idioma }: { usuario: Usuario; idioma: Idi
       setAviso(t.guardado);
       setVuelta((x) => x + 1);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

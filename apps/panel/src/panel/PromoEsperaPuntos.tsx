@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   LIMITES_REGLA_ESPERA,
   REGLA_ESPERA_PUNTOS,
@@ -10,6 +9,7 @@ import {
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
@@ -125,7 +125,7 @@ const T = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const clave = (pais: string, ciudad: string | null) => `${pais}:${ciudad ?? ''}`;
 
 const aCampos = (r: ReglaEsperaPuntos): Campos => ({

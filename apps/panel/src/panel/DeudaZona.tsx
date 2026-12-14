@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -39,7 +39,7 @@ export type DeudaZona = {
   }[];
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 export function DeudaZonaGerente({
   agenteId,

@@ -1,12 +1,12 @@
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -117,7 +117,7 @@ type Datos = {
   sinRepartidor: { id: string; codigo: string }[];
 };
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 
 export function Flota({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import {
   type Idioma,
   type LugarCuenta,
-  ErrorApi,
   almacenNavegador,
   enIdioma,
   leerLugarCuenta,
   lugarEscrito,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -103,7 +103,7 @@ export function PonerCiudadCuenta({
       alGuardar(r.zona ? t.enZona(r.zona.nombre) : t.enEspera(lugarEscrito(r.lugar ?? lugar)));
     } catch (x) {
       // Lo elegido se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

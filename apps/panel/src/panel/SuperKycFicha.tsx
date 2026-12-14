@@ -3,12 +3,12 @@ import { palabra } from './diseno/palabras';
 import {
   type BonoBienvenida,
   CONFIANZA_NACIMIENTO,
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
   nombreTipoComercio,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -374,7 +374,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
   const cargar = useCallback(() => {
     pedir<Detalle>('GET', `/datos/admin/kyc/${id}`)
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [id]);
   useEffect(cargar, [cargar]);
   async function decidir(estado: 'aprobado' | 'rechazado') {
@@ -407,7 +407,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       setVueltaFicha((v) => v + 1);
     } catch (x) {
       // Si falla, lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -418,7 +418,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       await pedir('POST', `/datos/admin/kyc/${id}/liberar-foto`, { motivo });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -427,7 +427,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       await pedir('PATCH', `/datos/admin/kyc/${id}/control/${cid}`, { resultado });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

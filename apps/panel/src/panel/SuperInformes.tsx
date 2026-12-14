@@ -1,12 +1,12 @@
 import { HistorialDinero } from './HistorialDinero';
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { CampoFecha } from './CampoFecha';
 import { pedir } from './api';
@@ -110,7 +110,7 @@ export function SuperInformes({ idioma }: { idioma: Idioma }) {
       setFilas(r.filas);
       setEmbudo(r.embudo ?? null);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const m = (n: number, moneda: string) => formatearMonto(n, moneda, idioma);

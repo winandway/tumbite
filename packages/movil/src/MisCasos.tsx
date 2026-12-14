@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text } from './diseno';
 import { Image, Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, tituloCaso, useBorrador } from '@tumbite/compartido';
+import { enIdioma, tituloCaso, useBorrador, mensajeError } from '@tumbite/compartido';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { useSesion } from './sesion';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -135,7 +135,7 @@ function ChatCaso({
     api
       .pedir<{ ticket: { mensajes: Mensaje[] } }>('GET', `/datos/tickets/${caso.codigo}`)
       .then((r) => setMensajes(r.ticket.mensajes))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api, caso.codigo]);
   useEffect(leer, [leer]);
 
@@ -147,7 +147,7 @@ function ChatCaso({
       const nuevas = await elegirCapturas(libres);
       setCapturas((x) => [...x, ...nuevas].slice(0, MAX_CAPTURAS));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -178,7 +178,7 @@ function ChatCaso({
       alEnviar();
     } catch (x) {
       // Lo escrito se queda para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -275,7 +275,7 @@ export function VencePromoZona({ idioma, zonas }: { idioma: Idioma; zonas: Zona[
     let vivo = true;
     pedir<{ reglas: Resumen[]; dueno: boolean }>('GET', '/datos/admin/saldo-regalos/promo-vence')
       .then((d) => vivo && setDatos(d))
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };
@@ -317,7 +317,7 @@ export function VencePromoZona({ idioma, zonas }: { idioma: Idioma; zonas: Zona[
       await b.limpiar();
       setOk(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -336,7 +336,7 @@ export function VencePromoZona({ idioma, zonas }: { idioma: Idioma; zonas: Zona[
       setOk(t.revertido(d.revertidos));
       setVuelta((n) => n + 1);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

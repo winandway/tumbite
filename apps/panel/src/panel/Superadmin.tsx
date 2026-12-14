@@ -24,6 +24,7 @@ import {
   formatearMonto,
   nombreServicioMonitoreo,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { VerDato } from './DatoProtegido';
@@ -491,7 +492,7 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
         setError('');
         guardar('/datos/admin/resumen', x);
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
     tomarPrecarga<{ conciliaciones: { dia: string; cuadra: boolean }[] }>(
       '/datos/admin/conciliacion',
     )
@@ -511,7 +512,7 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       );
       setWallets(`${t.walletsOk} ${w.applePay} · Google Pay: ${w.googlePay}`);
     } catch (x) {
-      setWallets(x instanceof ErrorApi ? x.message : String(x));
+      setWallets(mensajeError(x));
     }
   }
   async function crearRevisores() {
@@ -532,7 +533,7 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
         })),
       );
     } catch (e) {
-      setErrorRevisores(e instanceof ErrorApi ? e.message : String(e));
+      setErrorRevisores(mensajeError(e));
     } finally {
       candadoRevisores.current = false;
       setOcupadoRevisores(false);
@@ -552,7 +553,7 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       setRevisores((anteriores) => anteriores.map((a) => (a.rol === rol ? x : a)));
       setRenovarRol(null);
     } catch (e) {
-      setErrorRevisores(e instanceof ErrorApi ? e.message : String(e));
+      setErrorRevisores(mensajeError(e));
     } finally {
       candadoRevisores.current = false;
       setOcupadoRevisores(false);
@@ -1096,7 +1097,7 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
   const cargar = useCallback(() => {
     pedir<{ ticket: Ticket }>('GET', `/datos/admin/tickets/${id}`)
       .then((r) => setX(r.ticket))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [id]);
   useEffect(cargar, [cargar]);
 
@@ -1111,7 +1112,7 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
       setAntes(null);
       cargar();
     } catch (er) {
-      setError(er instanceof ErrorApi ? er.message : String(er));
+      setError(mensajeError(er));
     } finally {
       setEnviando(false);
     }
@@ -1128,7 +1129,7 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
       setAntes(b.valores.texto);
       b.cambiar('texto', r.texto);
     } catch (er) {
-      setError(er instanceof ErrorApi ? er.message : String(er));
+      setError(mensajeError(er));
     } finally {
       setMejorando(false);
     }
@@ -1143,7 +1144,7 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
       await pedir('PATCH', `/datos/admin/tickets/${id}`, cambio);
       cargar();
     } catch (er) {
-      setError(er instanceof ErrorApi ? er.message : String(er));
+      setError(mensajeError(er));
     }
   }
   async function guardarPlantilla() {
@@ -1158,7 +1159,7 @@ function SuperTicket({ base, idioma, id }: { base: string; idioma: Idioma; id: s
       });
       cargarPlantillas();
     } catch (er) {
-      setError(er instanceof ErrorApi ? er.message : String(er));
+      setError(mensajeError(er));
     }
   }
 

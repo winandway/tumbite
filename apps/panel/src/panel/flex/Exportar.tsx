@@ -1,3 +1,4 @@
+import { mensajeError } from '@tumbite/compartido';
 import { useState } from 'react';
 import { descargarTexto } from '../reporteCiudad';
 import { BASE_FLEX, type Contexto } from './PanelEmpresa';
@@ -66,7 +67,7 @@ export function BotonExportar({
       );
     } catch (x) {
       setEstado('error');
-      setAviso(x instanceof Error ? x.message : String(x));
+      setAviso(mensajeError(x));
     }
   }
   return (

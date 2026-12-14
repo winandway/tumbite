@@ -1,3 +1,4 @@
+import { mensajeError } from '@tumbite/compartido';
 import { useEffect, useState } from 'react';
 import type { Idioma } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -31,7 +32,7 @@ export function InterruptoresRepartidor({ idioma }: { idioma: Idioma }) {
   useEffect(() => {
     pedir<Estado>('GET', '/datos/admin/interruptores-repartidor')
       .then(setEstado)
-      .catch((e: unknown) => setAviso(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setAviso(mensajeError(e)));
   }, []);
   const cambiar = (nuevo: Estado) => {
     setAviso('');
@@ -40,7 +41,7 @@ export function InterruptoresRepartidor({ idioma }: { idioma: Idioma }) {
         setEstado(r);
         setAviso(t.guardado);
       })
-      .catch((e: unknown) => setAviso(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setAviso(mensajeError(e)));
   };
   if (!estado) return aviso ? <p role="alert">{aviso}</p> : null;
   return (

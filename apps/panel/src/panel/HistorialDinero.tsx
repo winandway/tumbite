@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { type BonoBienvenida, type Idioma, ErrorApi, formatearMonto } from '@tumbite/compartido';
+import {
+  type BonoBienvenida,
+  type Idioma,
+  formatearMonto,
+  mensajeError,
+} from '@tumbite/compartido';
 import { Wallet } from 'lucide-react';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
@@ -173,7 +178,7 @@ export function HistorialDinero({
           d.filas.every((f) => typeof f?.fecha === 'string' && typeof f?.tipo === 'string') &&
           (setDatos(d), setError('')),
       )
-      .catch((e: unknown) => vivo && setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => vivo && setError(mensajeError(e)));
     return () => {
       vivo = false;
     };

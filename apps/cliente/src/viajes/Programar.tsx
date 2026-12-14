@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
-  ErrorApi,
   type Idioma,
   enIdioma,
   formatearMonto,
   horasParaProgramar,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, Pildora as Etiqueta, useSesion, Text } from '@tumbite/movil';
 import { Pildora, Tarjeta } from '../comida/piezas';
@@ -162,7 +162,7 @@ export function MisProgramados({ recargar }: { recargar?: number }) {
       );
       setVuelta((n) => n + 1);
     } catch (x) {
-      setAviso(x instanceof ErrorApi ? x.message : String(x));
+      setAviso(mensajeError(x));
     }
   }
   if (!lista.length && !aviso) return null;

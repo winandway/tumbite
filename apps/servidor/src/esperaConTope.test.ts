@@ -130,6 +130,28 @@ describe('C-ESPERA-CON-TOPE: la espera del pasajero tiene tope y el Gerente de l
     ]);
   });
 
+  it('C-RESPUESTA-ILEGIBLE: con el viaje parado en «llegó» una hora, el estado del conductor llega completo (nunca vacío)', async () => {
+    const m = await mundo();
+    const v = await esperando(m, await gerenteDeLaZona(m), 60);
+    const estado = await m.e.m.llamar(
+      'GET',
+      '/datos/repartidor/estado',
+      undefined,
+      v.conductor.token,
+    );
+    expect(estado.estado, JSON.stringify(estado.datos)).toBe(200);
+    expect(estado.datos).toEqual(expect.objectContaining({ bloqueFlex: null }));
+    expect(typeof estado.datos.conectado).toBe('boolean');
+    const actual = await m.e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      v.conductor.token,
+    );
+    expect(actual.estado).toBe(200);
+    expect(actual.datos.operacion).toMatchObject({ id: v.id, estado: 'conductor_llego' });
+  });
+
   it('el Gerente de la zona lo cierra desde su panel: sin cargo, sin deuda y el conductor queda libre', async () => {
     const m = await mundo();
     const gerente = await gerenteDeLaZona(m);

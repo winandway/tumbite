@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { ErrorApi, RUTINA, enIdioma, fechaLocalRutina } from '@tumbite/compartido';
+import { RUTINA, enIdioma, fechaLocalRutina, mensajeError } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -189,7 +189,7 @@ export function ViajesFijos({
         );
         setMax(r.max);
       })
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };
@@ -221,7 +221,7 @@ export function ViajesFijos({
       cargar();
     } catch (x) {
       cerrar();
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Idioma, mensajeError } from '@tumbite/compartido';
 import { api, pedir } from './api';
 
 /**
@@ -70,7 +70,7 @@ export const TEXTOS_RECARGAS_GERENCIA = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const bsTexto = (c: number, idioma: Idioma) =>
   `Bs ${(c / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

@@ -3,7 +3,6 @@ import { Alert, Image, Platform, Pressable, Switch, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import {
-  ErrorApi,
   type Plato,
   categoriaPlato,
   formatearMonto,
@@ -17,6 +16,7 @@ import {
   formularioAGrupos,
   gruposAFormulario,
   leerFormularioGrupos,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -95,7 +95,7 @@ export function MiMenu({
       await f();
       await recargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -426,7 +426,7 @@ function FormPlato({
       const url = await subirFotoLivianaApp(api.subirFoto, foto, manipulateAsync, SaveFormat.WEBP);
       b.cambiar('imagen', url);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo(false);
     }
@@ -476,7 +476,7 @@ function FormPlato({
       await recargar();
       cerrar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setGuardando(false);
     }

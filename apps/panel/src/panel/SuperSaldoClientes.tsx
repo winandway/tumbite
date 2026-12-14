@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   MOTIVOS_CARGA_SALDO,
   type MotivoCargaSaldo,
@@ -10,6 +9,7 @@ import {
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -238,7 +238,7 @@ export function SuperSaldoClientes({ idioma }: { idioma: Idioma }) {
           if (vivo) setDatos(d);
         })
         .catch((x: unknown) => {
-          if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+          if (vivo) setError(mensajeError(x));
         });
     }, 250);
     return () => {
@@ -373,7 +373,7 @@ function FichaCliente({
         if (vivo) setFicha(f);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -542,7 +542,7 @@ function FormCarga({
       alTerminar(t.cargado);
     } catch (x) {
       setRevisando(false);
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -677,7 +677,7 @@ function Revisiones({
       });
       alResolver();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (
@@ -763,7 +763,7 @@ function FormTopes({
       await b.limpiar();
       alGuardar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

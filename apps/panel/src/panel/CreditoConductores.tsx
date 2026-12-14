@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -138,7 +138,7 @@ export function CreditoConductores({ zonaId, idioma }: { zonaId: string; idioma:
         if (c && !b.recuperado) b.cambiar('limite', String(c.limite / 100));
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -160,7 +160,7 @@ export function CreditoConductores({ zonaId, idioma }: { zonaId: string; idioma:
       setOk(t.guardado);
       setVuelta((n) => n + 1);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

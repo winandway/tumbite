@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -68,7 +68,7 @@ export function Equipo({ idioma }: { idioma: Idioma }) {
   const cargar = useCallback(() => {
     pedir<{ miRol: string; equipo: Miembro[] }>('GET', '/datos/mi-restaurante/equipo')
       .then(setD)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   useEffect(cargar, [cargar]);
   const dueno = d?.miRol === 'dueno';
@@ -114,9 +114,7 @@ export function Equipo({ idioma }: { idioma: Idioma }) {
                         onClick={() =>
                           pedir('DELETE', `/datos/mi-restaurante/equipo/${m.usuarioId}`)
                             .then(cargar)
-                            .catch((e: unknown) =>
-                              setError(e instanceof ErrorApi ? e.message : String(e)),
-                            )
+                            .catch((e: unknown) => setError(mensajeError(e)))
                         }
                       >
                         {t.quitar}
@@ -145,7 +143,7 @@ export function Equipo({ idioma }: { idioma: Idioma }) {
                 setAviso(t.agregado);
                 cargar();
               })
-              .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+              .catch((e: unknown) => setError(mensajeError(e)));
           }}
         >
           <h2>{t.agregar}</h2>

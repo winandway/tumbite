@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, formatearMonto, textoVehiculoCarga } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, textoVehiculoCarga, mensajeError } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 import { type SaldoEnRevision, textoSaldoEnRevision } from '../billetera/saldoEnRevision';
 import { CancelacionesConductor } from './CancelacionesConductor';
@@ -136,7 +136,7 @@ export function MisViajesConductor() {
           setSiguiente(r.siguiente);
           if (!antes) setOlvidados(r.objetosOlvidados);
         })
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
+        .catch((x: unknown) => setError(mensajeError(x))),
     [api],
   );
   useEffect(() => {
@@ -149,7 +149,7 @@ export function MisViajesConductor() {
     api
       .pedir<{ recibo: Recibo }>('GET', `/datos/conductor/viajes/${id}/recibo`)
       .then((r) => setAbierto({ id, recibo: r.recibo }))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }
 
   const nombre = (f: Fila) => {

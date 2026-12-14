@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
   type Api,
-  ErrorApi,
   type Idioma,
   enIdioma,
   equivalenteLocal,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -238,7 +238,7 @@ export function CobrarEfectivo({
       setE(await leer());
       alCambiar?.();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

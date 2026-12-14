@@ -7,6 +7,7 @@ import {
   posicionFrescaWeb,
   contar,
   tecladoDe,
+  mensajeError,
 } from '@tumbite/compartido';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -25,7 +26,6 @@ import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   type AccionFlex,
-  ErrorApi,
   type Idioma,
   METODOS_COBRO,
   METODOS_CON_REFERENCIA,
@@ -412,7 +412,7 @@ function MiRutaContenido({
       api
         .pedir<{ rutas: Fila[] }>('GET', B)
         .then((r) => setLista(r.rutas))
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
+        .catch((x: unknown) => setError(mensajeError(x))),
     [api],
   );
   const cargarRuta = useCallback(
@@ -421,7 +421,7 @@ function MiRutaContenido({
         ? api
             .pedir<{ ruta: Ruta }>('GET', `${B}/${rutaId}`)
             .then((r) => setRuta(r.ruta))
-            .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+            .catch((x: unknown) => setError(mensajeError(x)))
         : Promise.resolve(),
     [api, rutaId],
   );
@@ -451,7 +451,7 @@ function MiRutaContenido({
       } catch (x) {
         // C-COLA-ERROR-PASAJERO: sin red o con un error pasajero del servidor, la acción se queda.
         const sinRed = sePuedeReintentar(x);
-        return { ok: false, sinRed, error: x instanceof Error ? x.message : String(x) } as const;
+        return { ok: false, sinRed, error: mensajeError(x) } as const;
       }
     },
     [api],
@@ -532,7 +532,7 @@ function MiRutaContenido({
         if (sub === 'rechazar') setRutaId(null);
       }
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

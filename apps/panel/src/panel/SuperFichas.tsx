@@ -6,7 +6,6 @@ import { fechaSuper } from './horario';
 import { ImportarMenu } from './ImportarMenu';
 import {
   type BonoBienvenida,
-  ErrorApi,
   type Idioma,
   type LugarCuenta,
   almacenNavegador,
@@ -14,6 +13,7 @@ import {
   formatearMonto,
   formatearTotales,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { VerDato } from './DatoProtegido';
@@ -531,7 +531,7 @@ function BotonSuspender({
       setBorrada(true);
       recargar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
   async function cambiar(malaConducta = false) {
@@ -552,7 +552,7 @@ function BotonSuspender({
       });
       recargar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
   return (
@@ -667,7 +667,7 @@ function useCargar<T>(url: string | null) {
     if (!url) return;
     pedir<T>('GET', url)
       .then(setX)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [url]);
   useEffect(recargar, [recargar]);
   return { x, error, recargar };
@@ -745,7 +745,7 @@ function ModoPilotoCiudad({
       await b.limpiar();
       alCambiar();
     } catch (err) {
-      setAviso({ texto: err instanceof ErrorApi ? err.message : String(err), error: true });
+      setAviso({ texto: mensajeError(err), error: true });
     } finally {
       setEnviando(false);
     }
@@ -938,7 +938,7 @@ function useBuscador<T>(ruta: string, clave: 'repartidores' | 'clientes') {
         if (typeof r.sinZona === 'number') setSinZona(r.sinZona);
         setError('');
       } catch (e) {
-        setError(e instanceof ErrorApi ? e.message : String(e));
+        setError(mensajeError(e));
       }
     },
     [ruta, clave],

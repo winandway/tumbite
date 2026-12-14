@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import {
   CARROCERIAS,
-  ErrorApi,
   type Idioma,
   esCarroceria,
   etiquetaCarroceria,
@@ -9,6 +8,7 @@ import {
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { BotonCamara } from './camara';
@@ -116,7 +116,7 @@ export type DocumentoFicha = {
   estado: string;
 };
 
-const mensaje = (e: unknown) => (e instanceof ErrorApi ? e.message : String(e));
+const mensaje = (e: unknown) => mensajeError(e);
 
 export function EditarVehiculoEquipo({
   v,

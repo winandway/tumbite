@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-object-injection -- las claves son servicios, ciudades y estados de listas propias o del servidor (validadas con zod) */
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
 import { usePermisos } from './permisosPanel';
@@ -158,7 +158,7 @@ export function WhatsappAvisos({ idioma }: { idioma: Idioma }) {
         setD(x);
         setA(x.ajustes);
       })
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   useEffect(leer, [leer]);
   async function guardar() {
@@ -171,7 +171,7 @@ export function WhatsappAvisos({ idioma }: { idioma: Idioma }) {
       setMsg(t.guardado);
       leer();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     } finally {
       setOcupado(false);
     }
@@ -401,7 +401,7 @@ export function LlamadoConectarse({ idioma }: { idioma: Idioma }) {
         setD(x);
         setA(x.ajustes);
       })
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   if (!d || !a)
     return (
@@ -477,7 +477,7 @@ export function LlamadoConectarse({ idioma }: { idioma: Idioma }) {
             setError('');
             pedir('PUT', '/datos/admin/camila/llamado-conectarse', a)
               .then(() => setMsg(t.guardado))
-              .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+              .catch((e: unknown) => setError(mensajeError(e)));
           }}
         >
           {t.guardar}

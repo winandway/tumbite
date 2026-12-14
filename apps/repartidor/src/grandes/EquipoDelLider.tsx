@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import {
   type Api,
-  ErrorApi,
   type Idioma,
   enIdioma,
   fichasDe,
   mensajeFaltas,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, Campo, CodigoQR, Icono, Pildora, Text } from '@tumbite/movil';
 import { celularVisible, type Falta, soloDigitos } from './equipoLiderTextos';
@@ -354,7 +354,7 @@ export function EquipoDelLider({
       await api.pedir('POST', `/datos/repartidor/mi-equipo/${p.id}/pedir-conexion`, {});
       setPedidos((x) => ({ ...x, [p.id]: t.pedido }));
     } catch (e) {
-      setPedidos((x) => ({ ...x, [p.id]: e instanceof ErrorApi ? e.message : String(e) }));
+      setPedidos((x) => ({ ...x, [p.id]: mensajeError(e) }));
     }
   }
   const avisoPedido = (id: string) => new Map(Object.entries(pedidos)).get(id);

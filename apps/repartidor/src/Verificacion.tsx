@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { CALIDAD_FOTO_DOCUMENTO, type Api, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { CALIDAD_FOTO_DOCUMENTO, type Api, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, abrirPagina, Text } from '@tumbite/movil';
 import { CambiarFotoPerfil } from './CambiarFotoPerfil';
 
@@ -179,7 +179,7 @@ export function Verificacion() {
       await api.subirFoto(blob, `/datos/kyc/foto/${pieza}`);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo('');
     }
@@ -192,7 +192,7 @@ export function Verificacion() {
       setAntecedentes(r);
       if (r.url) abrirPagina(r.url);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -202,7 +202,7 @@ export function Verificacion() {
       await api.pedir('POST', '/datos/kyc/consentimiento', { acepto: true });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -220,7 +220,7 @@ export function Verificacion() {
       );
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { ErrorApi, deSqlUtc, enIdioma, textoEtiqueta, useBorrador } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  deSqlUtc,
+  enIdioma,
+  textoEtiqueta,
+  useBorrador,
+  mensajeError,
+} from '@tumbite/compartido';
 import {
   BotonReportar,
   C,
@@ -128,7 +135,7 @@ export function Resenas({ alVolver }: { alVolver: () => void }) {
     api
       .pedir<NonNullable<typeof datos>>('GET', '/datos/mi-restaurante/resenas')
       .then(setDatos)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
   return (

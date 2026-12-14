@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -142,7 +142,7 @@ export function MunicipioZona({
       await alGuardar();
     } catch (x) {
       // Lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

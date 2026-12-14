@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 
 /**
@@ -38,7 +38,7 @@ export function Resumen1099({ idioma }: { idioma: Idioma }) {
   useEffect(() => {
     pedir<{ repartidores: Fila[] }>('GET', '/datos/admin/fiscal/1099')
       .then((r) => setFilas(r.repartidores))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   return (
     <section aria-label={t.titulo}>

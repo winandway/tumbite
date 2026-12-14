@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 
 /**
@@ -58,7 +58,7 @@ export function InvitacionesFlota({ alAceptar }: { alAceptar: (aviso: string) =>
       if (respuesta === 'aceptar') alAceptar(t.listo(i.restaurante));
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

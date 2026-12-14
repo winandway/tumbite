@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import { AvisoVencePromo, PromoTerminadaAviso, e, useSesion, Text } from '@tumbite/movil';
 import { ANCHO_MAX, Encabezado, Tarjeta } from '../comida/piezas';
 import { conCuenta } from '../ConCuenta';
@@ -63,7 +63,7 @@ export function WalletPantalla({ pie }: { pie?: ReactNode }) {
       setSaldo(s);
       setTarjetas(Boolean(g.activas));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setCargando(false);
     }

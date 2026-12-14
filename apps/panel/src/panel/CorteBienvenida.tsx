@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -83,7 +83,7 @@ export function CorteBienvenida({ idioma }: { idioma: Idioma }) {
     let vivo = true;
     pedir<Cortes>('GET', '/datos/admin/saldo-regalos/corte-bono')
       .then((d) => vivo && setCortes(d))
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };
@@ -116,7 +116,7 @@ export function CorteBienvenida({ idioma }: { idioma: Idioma }) {
       b.cambiar(clave === 'fin_clientes' ? 'finHora' : 'venceHora', hora);
       setOk(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

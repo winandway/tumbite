@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 
@@ -101,7 +101,7 @@ export function TraerDivoox({
       setHecho(r?.lugar?.escrito || b.valores.ciudad);
       await b.limpiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   almacenNavegador,
   enIdioma,
   fechaHoraLocal,
   formatearMonto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Campo } from './CampoClave';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -79,7 +79,7 @@ type Pendiente = {
   creadoEn: string;
 };
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 
 export function RecargasRestaurantesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
   const t = enIdioma(T, idioma);

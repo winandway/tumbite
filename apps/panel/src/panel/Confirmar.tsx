@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { ir } from '../ruta';
 import { api } from './api';
@@ -54,7 +54,7 @@ export function Confirmar({ idioma }: { idioma: Idioma }) {
         setEstado('listo');
       })
       .catch((x: unknown) => {
-        setError(x instanceof ErrorApi ? x.message : String(x));
+        setError(mensajeError(x));
         setEstado('error');
       });
     // Solo al abrir la página.

@@ -1,13 +1,13 @@
 import { ControlesAvisos } from './avisosEnVivo';
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   abreviaturaZona,
   enIdioma,
   formatearFechaHora,
   nombreZona,
   zonaDelNavegador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { useAjustesHorario, useHora } from './horario';
@@ -145,7 +145,7 @@ export function SuperConfiguracion({
   useEffect(() => {
     pedir<{ ciudades: Ciudad[] }>('GET', '/datos/admin/horario/ciudades')
       .then((r) => setCiudades(r.ciudades))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
     // La hora de cada ciudad se renueva cada 30 segundos (sin pedir nada al servidor).
     const reloj = setInterval(() => setAhora(Date.now()), 30_000);
     return () => clearInterval(reloj);

@@ -4,11 +4,11 @@ import * as ImagePicker from 'expo-image-picker';
 import {
   CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
-  ErrorApi,
   esMotocarga,
   esMotocarro,
   etiquetaCarroceria,
   type Idioma,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -319,7 +319,7 @@ export function PerfilAcordeon({
       );
       setError('');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }, [api, ids]);
   useEffect(() => {
@@ -349,7 +349,7 @@ export function PerfilAcordeon({
       await api.subirFoto(blob, ruta);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo('');
     }
@@ -362,7 +362,7 @@ export function PerfilAcordeon({
       await cargar();
       alCambiarVehiculo?.();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -373,7 +373,7 @@ export function PerfilAcordeon({
       await api.pedir('POST', `/datos/conductor/vehiculos/${id}/enviar`, {});
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -384,7 +384,7 @@ export function PerfilAcordeon({
       await api.pedir('POST', `/datos/conductor/vehiculos/${id}/retirar`, {});
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -372,7 +372,7 @@ function ZonaNegocio({
       );
       setAbierta(false);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -469,7 +469,7 @@ function TarjetaFoto({
         }),
       );
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -101,7 +101,7 @@ export function DinamicaCiudad({ zona, idioma }: { zona: string; idioma: Idioma 
     api
       .pedir<{ dinamica: Estado | null }>('GET', ruta)
       .then((r) => setD(r.dinamica))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [ruta]);
   useEffect(() => {
     cargar();
@@ -123,7 +123,7 @@ export function DinamicaCiudad({ zona, idioma }: { zona: string; idioma: Idioma 
       setOk(t.hecho);
     } catch (x) {
       // Lo escrito se queda para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

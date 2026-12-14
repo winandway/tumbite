@@ -3,12 +3,12 @@ import { Alert, Platform, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  ErrorApi,
   type OpcionElegida,
   type Plan,
   enIdioma,
   formatearMonto,
   textoLinea,
+  mensajeError,
 } from '@tumbite/compartido';
 import { C, e, useSesion, useSondeo, Text } from '@tumbite/movil';
 import { useCarrito } from '../../carrito';
@@ -122,7 +122,7 @@ function PedidoEnGrupo() {
           return true;
         })
         .catch((x: unknown) => {
-          setError(x instanceof ErrorApi ? x.message : String(x));
+          setError(mensajeError(x));
           return false;
         }),
     [api, codigo],
@@ -148,7 +148,7 @@ function PedidoEnGrupo() {
       });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function quitar(itemId: string) {
@@ -156,7 +156,7 @@ function PedidoEnGrupo() {
       await api.pedir('DELETE', `/datos/grupos/${String(codigo)}/items/${itemId}`);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function cerrar() {
@@ -185,7 +185,7 @@ function PedidoEnGrupo() {
       llenar(r.restaurante, r.lineas);
       router.replace('/cart');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

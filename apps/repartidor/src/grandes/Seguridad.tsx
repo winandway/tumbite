@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, Share, Switch, TextInput, View } from 'react-native';
 import * as Location from 'expo-location';
-import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, Deslizador, e, Text } from '@tumbite/movil';
 import { cargarAccesibilidad, fijarAuditiva } from './accesibilidad';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
@@ -99,7 +99,7 @@ export function Seguridad({ api, idioma }: { api: Api; idioma: Idioma }) {
   const [error, setError] = useState('');
   const [motivo, setMotivo] = useState('');
   const [detalle, setDetalle] = useState('');
-  const falla = (x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x));
+  const falla = (x: unknown) => setError(mensajeError(x));
   const [auditiva, setAuditiva] = useState(false);
   useEffect(() => {
     cargarAccesibilidad(api).then(setAuditiva).catch(falla);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { api, pedir } from './api';
 import { BotonCamara } from './camara';
 import { type DeudaZona, DeudaZonaGerente } from './DeudaZona';
@@ -206,7 +206,7 @@ export type FondoBs = {
   movimientos: MovimientoBs[];
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const fecha = (iso: string, idioma: Idioma) =>
   new Date(`${iso.replace(' ', 'T')}Z`).toLocaleDateString(idioma === 'es' ? 'es' : 'en-US', {
     day: 'numeric',

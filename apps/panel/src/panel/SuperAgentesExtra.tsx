@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import type { Bienvenida } from './BienvenidaAgente';
@@ -164,7 +164,7 @@ export const T_EXTRA = {
 type TX = (typeof T_EXTRA)['es'];
 export const textosExtra = (idioma: Idioma): TX => enIdioma(T_EXTRA, idioma);
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 /** C-HORARIO-EMPLEADO: el día por la pieza única de fechas del superadmin (mediodía UTC: el mismo día en América). */
 function useDiaCorto(idioma: Idioma) {
   const hora = useHora(idioma);

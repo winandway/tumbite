@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   fechaHoraLocal,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -233,7 +233,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
       .then((r) => {
         setDatos(r);
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
 
@@ -247,7 +247,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
         if (vivo) setAlcance(r);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -288,7 +288,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
       });
       setOk(t.pruebaEnviada(r.enviados));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -309,7 +309,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
       setOk(t.enviado(r.enviados, r.fallos));
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -333,7 +333,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
       setRevisado(r.problemas.length === 0);
       if (r.problemas.length === 0) setOk(t.sinErrores);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -357,7 +357,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
       setOk(t.guardada);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -370,7 +370,7 @@ export function Marketing({ idioma }: { idioma: Idioma }) {
       if (plantillaId === p.id) setPlantillaId('');
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

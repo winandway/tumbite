@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   montoATexto,
   textoAMonto,
   textosRecarga,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -89,7 +89,7 @@ export function ConfigAgua({ idioma }: { idioma: Idioma }) {
             b.cargar(b.valores);
             setAviso(t.guardado);
           })
-          .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+          .catch((e: unknown) => setError(mensajeError(e)));
       }}
       noValidate
     >

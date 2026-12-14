@@ -1,11 +1,11 @@
 /* eslint-disable security/detect-object-injection -- las claves son motivos, estados y países de listas propias o del servidor (validadas con zod) */
 import { useCallback, useEffect, useId, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -246,7 +246,7 @@ function nombrePais(codigo: string, idioma: Idioma) {
 /** Cada idioma escrito en su propio idioma (como el selector de la app). */
 const NOMBRE_IDIOMA: Record<Idioma, string> = { es: 'Español', en: 'English' };
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 const motivoEn = (t: (typeof T)['es'], m: string | null) =>
   m ? (new Map(Object.entries(t.motivo)).get(m) ?? m) : '';
 

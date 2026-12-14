@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   type CotizacionViaje,
-  ErrorApi,
   enIdioma,
   formatearMonto,
   llaveBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -147,7 +147,7 @@ function Contenido({
       setCot(r.cotizacion);
     } catch (x) {
       setCot(null);
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setCotizando(false);
     }
@@ -221,7 +221,7 @@ function Contenido({
         setCarreraActiva(activa);
         return;
       }
-      setErrorPago(x instanceof ErrorApi ? x.message : String(x));
+      setErrorPago(mensajeError(x));
       // Si el precio venció entre medio, se trae uno nuevo.
       void cotizar();
     } finally {

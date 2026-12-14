@@ -15,6 +15,7 @@ import {
   problemaDeCaptura,
   useBorrador,
   VERSION_PERMISO_IA_CHAT,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -490,7 +491,7 @@ function BloqueCapturaApp({
     } catch (x) {
       // Sin cámara o sin permiso: el motivo en palabras; «Subir desde archivos» sigue ahí.
       setFallida(null);
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const quieto = subiendo || ocupado;

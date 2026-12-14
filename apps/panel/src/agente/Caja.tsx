@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck, KeyRound, Lock } from 'lucide-react';
-import { ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Idioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './zonaPanel';
 import { TEXTOS_CAJA } from './textosCaja';
 import { type Billetera, BilleteraVentas } from './BilleteraVentas';
@@ -15,7 +15,7 @@ import { type Billetera, BilleteraVentas } from './BilleteraVentas';
 export type TC = (typeof TEXTOS_CAJA)['es'];
 export const textosCaja = (idioma: Idioma): TC => TEXTOS_CAJA[idioma === 'en' ? 'en' : 'es'];
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** La casilla del PIN: 4 números, oculta, con el teclado numérico del celular. */
 export function CampoPin({

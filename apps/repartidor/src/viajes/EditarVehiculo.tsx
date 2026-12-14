@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, errorCasilla, useBorrador } from '@tumbite/compartido';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  errorCasilla,
+  useBorrador,
+  mensajeError,
+} from '@tumbite/compartido';
 import {
   AvisoBorrador,
   Boton,
@@ -156,7 +163,7 @@ export function EditarVehiculo({
     } catch (x) {
       setError({
         campo: x instanceof ErrorApi ? (x.campo ?? '') : '',
-        texto: x instanceof ErrorApi ? x.message : String(x),
+        texto: mensajeError(x),
       });
     } finally {
       setOcupado(false);

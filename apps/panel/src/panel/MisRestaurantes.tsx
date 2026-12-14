@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   enIdiomaDireccion,
   leerLugarCuenta,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { SelectorLugar } from '../SelectorLugar';
 import { pedir } from './api';
@@ -183,7 +183,7 @@ function RegistrarRestaurante({ idioma, cerrar }: { idioma: Idioma; cerrar: () =
       window.location.href = '/panel/restaurant';
     } catch (x) {
       // Si falla, lo escrito se queda para corregir y reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

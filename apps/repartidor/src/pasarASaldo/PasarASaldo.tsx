@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { Boton, C, Campo, Text } from '@tumbite/movil';
 import { textosPasarASaldo } from '../billetera/pasarASaldo';
 import { type FalloPasar, montoAPasar, mostrarPasarASaldo } from './logica';
@@ -96,7 +96,7 @@ export function PasarASaldo({
       setTexto('');
       alPasado();
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

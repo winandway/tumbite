@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { router } from 'expo-router';
 import {
-  ErrorApi,
   enIdioma,
   enIdiomaDireccion,
   panelEnIdioma,
@@ -16,6 +15,7 @@ import {
   pasoVigente,
   useBorrador,
   type PasoDeFormulario,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -237,7 +237,7 @@ function PantallaEmpresas() {
       setPase(r.codigo);
       setVista('panel');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -275,7 +275,7 @@ function PantallaEmpresas() {
       await abrirPanel();
     } catch (x) {
       // Lo escrito se queda en pantalla (regla de formularios).
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

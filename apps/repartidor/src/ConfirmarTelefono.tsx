@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
@@ -53,7 +53,7 @@ export function ConfirmarTelefono({
       await api.pedir('POST', ruta, cuerpo);
       despues();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

@@ -1,4 +1,4 @@
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 
 /**
@@ -93,7 +93,7 @@ export function opcionMarcarPrueba(
       if (!window.confirm(esPrueba ? t.confirmarQuitar : t.confirmarMarcar)) return;
       void pedir('POST', `/datos/admin/usuarios/${usuarioId}/prueba`, { prueba: !esPrueba })
         .then(alCambiar)
-        .catch((e: unknown) => alFallar(e instanceof Error ? e.message : String(e)));
+        .catch((e: unknown) => alFallar(mensajeError(e)));
     },
   };
 }

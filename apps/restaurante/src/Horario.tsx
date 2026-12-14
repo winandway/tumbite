@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, type Turno, enIdioma, useBorrador } from '@tumbite/compartido';
+import { type Turno, enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import {
   C,
   Campo,
@@ -61,7 +61,7 @@ export function Horario({ alVolver }: { alVolver: () => void }) {
   const [cierres, setCierres] = useState<{ id: string; fecha: string; motivo: string }[]>([]);
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
-  const fallo = (x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x));
+  const fallo = (x: unknown) => setError(mensajeError(x));
   const b = useBorrador({
     formulario: 'app-cierre',
     cuenta: usuario?.id,

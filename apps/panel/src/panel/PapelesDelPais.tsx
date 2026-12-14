@@ -9,6 +9,7 @@ import {
   enIdioma,
   nombreDePapel,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -83,7 +84,7 @@ const T = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof Error ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const OPCIONES = [
   ...TIPOS_PAPEL_CONDUCTOR.map((tipo) => ({ tipo, donde: 'conductor' as const })),
   ...TIPOS_PAPEL_VEHICULO.map((tipo) => ({ tipo, donde: 'vehiculo' as const })),

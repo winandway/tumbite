@@ -1,7 +1,7 @@
 import { textosOperaciones } from './Operaciones';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { BotonCamara } from '../panel/camara';
 import { pedir, subirFotoAgente, verFotoAgente } from './zonaPanel';
 
@@ -172,7 +172,7 @@ type Lista = {
   };
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** Los que esperan pago (para el número de la pestaña y la portada). */
 export function useRetirosPorPagar() {

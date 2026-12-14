@@ -16,6 +16,7 @@ import {
   textoMotivoTrabada,
   enIdioma,
   mensajeConductorTrabado,
+  mensajeError,
 } from '@tumbite/compartido';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
 import { type CuentaTrabada, EstadoCaso } from '../panel/CuentasTrabadas';
@@ -505,7 +506,7 @@ export function TrabadasGerente({
       setLista(r.cuentas);
       setAviso(t.cerrado);
     } catch (x) {
-      setAviso(x instanceof Error ? x.message : String(x));
+      setAviso(mensajeError(x));
     } finally {
       setCerrando('');
     }

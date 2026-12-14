@@ -3,13 +3,13 @@ import {
   type Idioma,
   type LugarCuenta,
   type RespuestaLugarCuenta,
-  ErrorApi,
   almacenNavegador,
   enIdioma,
   faltaCiudad,
   leerLugarCuenta,
   lugarEscrito,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { SesionArmazon } from './armazon/Armazon';
 import { pedir } from './api';
@@ -156,7 +156,7 @@ export function PuertaCiudad({
       if (r.enEspera) setEstado({ paso: 'espera', lugar: lugarEscrito(r.lugar ?? lugar) });
       else setEstado({ paso: 'libre' });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

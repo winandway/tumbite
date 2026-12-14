@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -103,7 +103,7 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
     api
       .pedir<Respuesta>('GET', '/datos/admin/regreso/ajustes')
       .then(setDatos)
-      .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setFalla(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
 
@@ -135,7 +135,7 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
       cargar();
     } catch (x) {
       // Lo escrito se queda para corregirlo.
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     } finally {
       setEnviando(false);
     }

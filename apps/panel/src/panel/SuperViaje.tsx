@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   type Tramo,
   codigoCorto,
@@ -8,6 +7,7 @@ import {
   formatearMonto,
   LETRAS_CODIGO_APPS,
   lineaFrio,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -273,7 +273,7 @@ export function SuperViaje({ base, id, idioma }: { base: string; id: string; idi
     () =>
       pedir<{ viaje: Viaje }>('GET', `/datos/admin/viajes/${encodeURIComponent(id)}`)
         .then((r) => setV(r.viaje))
-        .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e))),
+        .catch((e: unknown) => setError(mensajeError(e))),
     [id],
   );
   useEffect(() => {
@@ -291,7 +291,7 @@ export function SuperViaje({ base, id, idioma }: { base: string; id: string; idi
       });
       await cargar();
     } catch (x) {
-      setErrorCierre(x instanceof ErrorApi ? x.message : String(x));
+      setErrorCierre(mensajeError(x));
     } finally {
       setCerrando(false);
     }

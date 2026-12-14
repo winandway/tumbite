@@ -14,6 +14,7 @@ import {
   segundosHasta,
   textoTasaUsada,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -182,13 +183,13 @@ export function PagoComida({
       if (captura)
         await api
           .subirFoto(captura, `/datos/pedidos/${pedidoId}/pago-comida/comprobante`)
-          .catch((x: unknown) => setError(x instanceof Error ? x.message : String(x)));
+          .catch((x: unknown) => setError(mensajeError(x)));
       await b.limpiar();
       setCaptura(null);
       alCambiar();
     } catch (x) {
       // Lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

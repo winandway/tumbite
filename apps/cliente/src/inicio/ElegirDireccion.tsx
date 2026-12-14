@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Idioma, type PuntoConfirmado, iconoDeLugar } from '@tumbite/compartido';
+import { type Idioma, type PuntoConfirmado, iconoDeLugar, mensajeError } from '@tumbite/compartido';
 import {
   C,
   CampoDireccion,
@@ -165,7 +165,7 @@ export function ElegirDireccion({
     } catch (x) {
       // Ya quedó elegida para este pedido: no se frena a nadie, pero se dice qué pasó.
       console.warn('dirección: no se pudo guardar', x);
-      setAviso(x instanceof Error ? x.message : String(x));
+      setAviso(mensajeError(x));
       setPaso({ tipo: 'buscar' });
     } finally {
       setGuardando(false);
@@ -200,7 +200,7 @@ export function ElegirDireccion({
       await api.pedir('DELETE', `/datos/mis-direcciones/${encodeURIComponent(d.id)}`);
       setGuardadas((g) => g.filter((x) => x.id !== d.id));
     } catch (x) {
-      const m = x instanceof Error ? x.message : String(x);
+      const m = mensajeError(x);
       if (Platform.OS === 'web') window.alert(m);
       else Alert.alert('', m);
     }

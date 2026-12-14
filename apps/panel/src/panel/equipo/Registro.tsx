@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useHora } from '../horario';
-import { ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Idioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from '../api';
 import { EstadoVacio } from '../armazon/Piezas';
 import { usePermisos } from '../permisosPanel';
@@ -69,7 +69,7 @@ export function Registro({ idioma }: { idioma: Idioma }) {
           setSiguiente(r.siguiente);
           setError('');
         })
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+        .catch((x: unknown) => setError(mensajeError(x)));
     },
     [consulta],
   );

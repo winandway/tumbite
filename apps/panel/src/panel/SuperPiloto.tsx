@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Hora } from './horario';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -149,7 +149,7 @@ export function SuperPiloto({ idioma }: { idioma: Idioma }) {
         setLista(r.participantes);
         setEventos(r.eventos);
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
     pedir<{ porPedidoCentavos: number; porDiaCentavos: number }>(
       'GET',
       '/datos/admin/piloto/limites',
@@ -181,7 +181,7 @@ export function SuperPiloto({ idioma }: { idioma: Idioma }) {
       setOk(t.topesGuardados);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -191,7 +191,7 @@ export function SuperPiloto({ idioma }: { idioma: Idioma }) {
       await pedir('PUT', '/datos/admin/piloto/servicios', { servicio, zona, piloto });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -209,7 +209,7 @@ export function SuperPiloto({ idioma }: { idioma: Idioma }) {
       cargar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -221,7 +221,7 @@ export function SuperPiloto({ idioma }: { idioma: Idioma }) {
       await pedir('DELETE', `/datos/admin/piloto/${p.usuarioId}`);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

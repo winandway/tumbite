@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type BonoBienvenida, type Idioma, ErrorApi } from '@tumbite/compartido';
+import { type BonoBienvenida, type Idioma, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { Tarjeta, TarjetaMetrica } from './armazon/Piezas';
@@ -154,7 +154,7 @@ export function ClientesNuevos({
     pedir<DatosClientesNuevos>('GET', `/datos/admin/clientes-nuevos?${q}`)
       // Una respuesta sin contadores (otra versión del servidor) no tumba la pantalla de Clientes.
       .then((d) => vivo && d?.total && Array.isArray(d.lista) && (setDatos(d), setError('')))
-      .catch((e: unknown) => vivo && setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => vivo && setError(mensajeError(e)));
     return () => {
       vivo = false;
     };

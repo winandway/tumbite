@@ -19,6 +19,7 @@ import {
   nombreEtiquetaDieta,
   leerEtiquetasDieta,
   rutaFotoTamano,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Campo } from './CampoClave';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -212,7 +213,7 @@ export function Menu({ usuario, idioma }: { usuario: Usuario; idioma: Idioma }) 
     try {
       await pedir('PUT', '/datos/mi-restaurante/orden-platos', { ids: nueva.map((x) => x.id) });
     } catch (e) {
-      setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
+      setError({ mensaje: mensajeError(e) });
       setPlatos(lista);
     }
   }
@@ -231,7 +232,7 @@ export function Menu({ usuario, idioma }: { usuario: Usuario; idioma: Idioma }) 
     try {
       await pedir('PUT', '/datos/mi-restaurante/orden-categorias', { categorias: reordenadas });
     } catch (e) {
-      setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
+      setError({ mensaje: mensajeError(e) });
       setPlatos(lista);
     }
   }
@@ -266,7 +267,7 @@ export function Menu({ usuario, idioma }: { usuario: Usuario; idioma: Idioma }) 
         setPlatos(r.platos);
         setVentanas(r.horariosCategoria ?? []);
       })
-      .catch((e: unknown) => setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) }));
+      .catch((e: unknown) => setError({ mensaje: mensajeError(e) }));
   }, [recarga]);
 
   // Si había un plato a medio escribir, se vuelve a abrir el formulario.
@@ -384,7 +385,7 @@ export function Menu({ usuario, idioma }: { usuario: Usuario; idioma: Idioma }) 
         ),
       );
     } catch (x) {
-      setError({ mensaje: x instanceof ErrorApi ? x.message : String(x) });
+      setError({ mensaje: mensajeError(x) });
     }
   }
 
@@ -394,7 +395,7 @@ export function Menu({ usuario, idioma }: { usuario: Usuario; idioma: Idioma }) 
       await pedir('DELETE', `/datos/mi-restaurante/platos/${p.id}`);
       setPlatos((ps) => (ps ?? []).filter((x) => x.id !== p.id));
     } catch (x) {
-      setError({ mensaje: x instanceof ErrorApi ? x.message : String(x) });
+      setError({ mensaje: mensajeError(x) });
     }
   }
 

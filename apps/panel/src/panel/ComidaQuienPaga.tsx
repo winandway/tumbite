@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ErrorApi,
   almacenNavegador,
   formatearMonto,
   montoATexto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
@@ -232,7 +232,7 @@ export function ejemploComida(v: {
   };
 }
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const RUTA = '/datos/admin/finanzas/comida-quien-paga';
 
 export function ComidaQuienPaga({ idioma }: { idioma: 'es' | 'en' }) {

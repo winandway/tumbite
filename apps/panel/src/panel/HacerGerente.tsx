@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { ErrorApi, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { ChuloGerente } from './ChuloGerente';
 import { useZonas } from './equipo/Piezas';
@@ -97,7 +97,7 @@ export function errorGerente(e: unknown, idioma: Idioma): string {
     if (e.estado === 404) return errores.get('sin_cuenta') ?? e.message;
     return e.message;
   }
-  return e instanceof Error ? e.message : String(e);
+  return mensajeError(e);
 }
 
 /**

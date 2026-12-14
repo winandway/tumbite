@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { C, e, useSesion, Text } from '@tumbite/movil';
 
 /**
@@ -49,7 +49,7 @@ export function ModoPago({
       await api.pedir('PUT', '/datos/repartidor/modo-pago', { modo });
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const opcion = (modo: 'oferta' | 'tiempo', titulo: string, ayuda: string) => {

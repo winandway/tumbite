@@ -1,12 +1,12 @@
 import { useId, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   PERMISOS_INTERNOS,
   type PermisoInterno,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from '../api';
 import { Pastilla } from '../armazon/Piezas';
@@ -105,7 +105,7 @@ export function Plantillas({
       setEd(null);
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function borrar(p: Plantilla) {
@@ -114,7 +114,7 @@ export function Plantillas({
       await pedir('DELETE', `/datos/admin/equipo/plantillas/${p.id}`);
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

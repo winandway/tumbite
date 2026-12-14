@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TablaContrato } from '../sitio/TablaContrato';
 import {
-  ErrorApi,
   type DatosContratoZona,
   type EjemploGanancia,
   type EstadoContrato,
@@ -15,6 +14,7 @@ import {
   prohibidasEnContrato,
   textoContrato,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -486,13 +486,13 @@ export function SuperContratos({ idioma }: { idioma: Idioma }) {
         setLista(r.contratos);
         setZonas(r.zonas);
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [setError]);
   useEffect(cargar, [cargar]);
 
   const avisar = (x: unknown) => {
     setOk('');
-    setError(x instanceof ErrorApi ? x.message : String(x));
+    setError(mensajeError(x));
   };
   const abrir = async (id: string) => {
     setError('');

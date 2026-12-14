@@ -2,12 +2,12 @@ import { FotoConLupa } from './KycPiezas';
 import { MarcaVerificado } from './MarcaVerificado';
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   nombrePais,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { api, pedir } from './api';
@@ -268,7 +268,7 @@ type Pregunta = {
   estado: 'propuesta' | 'aprobada';
 };
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 
 /** Las fechas de la base van en UTC sin zona («2026-11-17 14:05:00») o en ISO. */
 function fecha(s: unknown, idioma: Idioma): string {

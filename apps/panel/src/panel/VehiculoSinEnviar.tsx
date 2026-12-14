@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type FaltaSinEnviar,
   type Idioma,
   enIdioma,
@@ -9,6 +8,7 @@ import {
   faltaParaAprobarSinEnviar,
   nombreTipoVehiculo,
   nombrePapelPais,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
@@ -152,7 +152,7 @@ export function VehiculoSinEnviar({
   const puede = falta.length === 0;
   const nombresDoc = v.tipo === 'carro' ? tm.documentosCarro : tm.documentosMoto;
   const servicio = v.tipo === 'carro' ? 'carro' : 'moto';
-  const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+  const mensaje = (x: unknown) => mensajeError(x);
 
   async function recordarle() {
     if (!v.conductor_id || ocupado) return;

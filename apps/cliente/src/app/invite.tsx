@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ErrorApi, enIdioma, formatearMonto, useBorrador } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, useBorrador, mensajeError } from '@tumbite/compartido';
 import {
   AvisoBorrador,
   Boton,
@@ -86,7 +86,7 @@ function InvitarAmigo() {
     api
       .pedir<Estado>('GET', '/datos/referidos')
       .then(setEstado)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
   const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
@@ -103,7 +103,7 @@ function InvitarAmigo() {
       setAviso(t.listo(dinero(r.credito)));
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
   TOPES_BANNER,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -343,7 +343,7 @@ export function deCasilla(v: string): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** La vista previa: así se ve en el teléfono del cliente. */
 export function VistaTelefono({

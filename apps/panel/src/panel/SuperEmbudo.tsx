@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   type Idioma,
   type PasoRegistro,
-  ErrorApi,
   NOMBRE_HITO,
   NOMBRE_MOTIVO_HITO,
   NOMBRE_PASO,
   enIdioma,
   pasoQueNoFrena,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { FiltroEstadoLugar } from './LugarCuentaPanel';
@@ -218,10 +218,7 @@ export function SuperEmbudo({ idioma }: { idioma: Idioma }) {
     let vivo = true;
     pedir<Embudo>('GET', `/datos/admin/embudo?${consulta}`)
       .then((r) => vivo && setRes({ consulta, x: r }))
-      .catch(
-        (e: unknown) =>
-          vivo && setRes({ consulta, error: e instanceof ErrorApi ? e.message : String(e) }),
-      );
+      .catch((e: unknown) => vivo && setRes({ consulta, error: mensajeError(e) }));
     return () => {
       vivo = false;
     };

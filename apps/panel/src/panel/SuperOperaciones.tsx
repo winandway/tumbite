@@ -1,13 +1,13 @@
 import { PalancaKyc, textoPalancaKyc } from './PalancaKyc';
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   montoACentavos,
   telefonoParaMostrar,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { type AvancePerfil, nombrePieza, textosPerfil } from '../agente/textosPerfil';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -401,7 +401,7 @@ function AgregarOperadorSuper({
       await b.limpiar();
       alListo({ ...r, nombre });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

@@ -8,6 +8,7 @@ import {
   enIdioma,
   pareceCorreo,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -158,7 +159,7 @@ export async function reenviarConfirmacion(
   } catch (x) {
     if (x instanceof ErrorApi && x.campo === 'segundo_factor')
       return { ok: false, texto: '', segundoFactor: true };
-    return { ok: false, texto: x instanceof ErrorApi ? x.message : String(x) };
+    return { ok: false, texto: mensajeError(x) };
   }
 }
 
@@ -202,7 +203,7 @@ export function FormCorregirCorreo({
     } catch (x) {
       // Si falla, lo escrito se queda para corregir y reintentar.
       if (x instanceof ErrorApi && x.campo === 'segundo_factor') setPideCodigo(true);
-      else setError(x instanceof ErrorApi ? x.message : String(x));
+      else setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -334,7 +335,7 @@ export function AccionesCorreo({
         setRepetir('rebote');
         return setPideCodigo(true);
       }
-      setAviso({ ok: false, texto: x instanceof ErrorApi ? x.message : String(x) });
+      setAviso({ ok: false, texto: mensajeError(x) });
     }
   }
   const opciones = opcionesCorreo(

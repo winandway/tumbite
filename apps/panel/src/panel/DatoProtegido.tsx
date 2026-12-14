@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { type Idioma, ErrorApi, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { pedir } from './api';
 import { MarcaVerificado } from './MarcaVerificado';
@@ -74,7 +74,7 @@ export function VerDato({
       setValor(r.valor);
     } catch (x) {
       if (x instanceof ErrorApi && x.campo === 'segundo_factor') setPideCodigo(true);
-      else setError(x instanceof ErrorApi ? x.message : String(x));
+      else setError(mensajeError(x));
     }
   }
   return (

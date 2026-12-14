@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, View } from 'react-native';
 import {
   type Api,
-  ErrorApi,
   type Idioma,
   TURNO,
   deSqlUtc,
   enIdioma,
   inicioDelDia,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, e, Text } from '@tumbite/movil';
 
@@ -121,7 +121,7 @@ export function Turnos({ api, idioma }: { api: Api; idioma: Idioma }) {
     api
       .pedir<{ turnos: Turno[] }>('GET', '/datos/repartidor/turnos')
       .then((r) => setLista(r.turnos))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
 
@@ -158,7 +158,7 @@ export function Turnos({ api, idioma }: { api: Api; idioma: Idioma }) {
       setInicio(null);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function cancelar(id: string) {
@@ -167,7 +167,7 @@ export function Turnos({ api, idioma }: { api: Api; idioma: Idioma }) {
       await api.pedir('DELETE', `/datos/repartidor/turnos/${id}`);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

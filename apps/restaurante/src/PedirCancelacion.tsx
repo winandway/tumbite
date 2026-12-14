@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
-  ErrorApi,
   type Idioma,
   MOTIVOS_CANCELACION,
   TEXTO_PAGA_COMIDA,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -88,7 +88,7 @@ export function PedirCancelacion({
       alEnviar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

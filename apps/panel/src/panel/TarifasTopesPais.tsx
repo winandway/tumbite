@@ -6,6 +6,7 @@ import {
   montoATexto,
   montoEscrito,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 
@@ -205,7 +206,7 @@ export function TarifasTopesPais({
       await b.limpiar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregir y reintentar.
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

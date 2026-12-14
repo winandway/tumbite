@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
@@ -155,7 +155,7 @@ export function SuperReportes({ idioma }: { idioma: Idioma }) {
         setError('');
         setLista(r.reportes);
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [estado]);
   useEffect(() => cargar(), [cargar]);
 
@@ -168,7 +168,7 @@ export function SuperReportes({ idioma }: { idioma: Idioma }) {
       setAviso(`${t.hecho} ${de(t.accion, accion)}`);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

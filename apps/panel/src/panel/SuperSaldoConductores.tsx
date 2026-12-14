@@ -1,12 +1,12 @@
 import { SelectorCiudad } from './SelectorCiudad';
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -207,7 +207,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
         if (vivo) setDatos(d);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -464,7 +464,7 @@ function FormCarga({
       alTerminar(r.id ? t.cargado : t.pendiente);
     } catch (x) {
       setRevisando(false);
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -612,7 +612,7 @@ function RegaloArranque({
       await b.limpiar();
       alGuardar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const pct = regalo

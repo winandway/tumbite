@@ -5,6 +5,7 @@ import {
   type ServicioAlcance,
   enIdioma,
   permisosFuera,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from '../api';
 import { type Plantilla, type Zona, textosEquipo } from './textos';
@@ -221,7 +222,7 @@ export function ConfirmarConMotivo({
               setEnviando(true);
               setError('');
               alConfirmar(motivo.trim())
-                .catch((x: unknown) => setError(x instanceof Error ? x.message : String(x)))
+                .catch((x: unknown) => setError(mensajeError(x)))
                 .finally(() => setEnviando(false));
             }}
           >

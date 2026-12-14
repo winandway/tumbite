@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -51,7 +51,7 @@ export function Cierres({ idioma }: { idioma: Idioma }) {
       '/datos/mi-restaurante/cierres',
     )
       .then((r) => setLista(r.cierres))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   useEffect(cargar, [cargar]);
   return (
@@ -70,7 +70,7 @@ export function Cierres({ idioma }: { idioma: Idioma }) {
             setAviso(t.guardado);
             cargar();
           })
-          .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+          .catch((e: unknown) => setError(mensajeError(e)));
       }}
       noValidate
     >
@@ -95,7 +95,7 @@ export function Cierres({ idioma }: { idioma: Idioma }) {
               onClick={() =>
                 pedir('DELETE', `/datos/mi-restaurante/cierres/${c.id}`)
                   .then(cargar)
-                  .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)))
+                  .catch((e: unknown) => setError(mensajeError(e)))
               }
             >
               {t.quitar}

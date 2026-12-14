@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
@@ -85,7 +85,7 @@ export function SuspenderCuenta({
       alSuspender();
     } catch (x) {
       // Lo escrito se queda para corregir y reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

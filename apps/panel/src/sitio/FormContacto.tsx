@@ -7,6 +7,7 @@ import {
   enIdioma,
   sugerirCorreo,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { AvisoBorrador } from '../panel/AvisoBorrador';
@@ -120,7 +121,7 @@ export function FormContacto({ idioma }: { idioma: Idioma }) {
       setListo(true);
     } catch (x) {
       if (x instanceof ErrorApi && x.estado === 403) reiniciarTurnstile();
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

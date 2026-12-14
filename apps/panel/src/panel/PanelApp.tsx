@@ -43,6 +43,7 @@ import {
   type Idioma,
   entornoDeHost,
   llevaABaseAdmin,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { SelectorIdioma } from '../SelectorIdioma';
@@ -353,7 +354,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
       await borrarBorradoresDe(almacenNavegador, usuario.id);
       window.location.href = '/';
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : String(e));
+      window.alert(mensajeError(e));
     }
   }
 

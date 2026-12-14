@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import {
   type Api,
-  ErrorApi,
   type Idioma,
   formatearMonto,
   montoATexto,
   textoAMonto,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, COLOR_TEXTO_DE_FONDO, e, Text } from '@tumbite/movil';
 import { textosGrandes } from './textos';
@@ -63,7 +63,7 @@ export function PagoEnLocal({
         setPagado(montoATexto(r.montoEsperado, r.moneda));
         setTicket(montoATexto(r.subtotal, r.moneda));
       } catch (x) {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       }
     })();
     return () => {
@@ -86,7 +86,7 @@ export function PagoEnLocal({
       setD((v) => (v ? { ...v, registrado: r.registrado } : v));
       alRegistrar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

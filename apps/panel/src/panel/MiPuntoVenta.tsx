@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -92,7 +92,7 @@ export function MiPuntoVenta({ idioma, cuenta = '' }: { idioma: Idioma; cuenta?:
       await b.limpiar();
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -102,7 +102,7 @@ export function MiPuntoVenta({ idioma, cuenta = '' }: { idioma: Idioma; cuenta?:
       await pedir('POST', `/datos/punto-venta/codigos/${id}/anular`, {});
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

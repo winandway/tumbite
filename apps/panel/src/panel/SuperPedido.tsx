@@ -24,6 +24,7 @@ import {
   interpretarBusqueda,
   quisoDecirCodigo,
   textosRecarga,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -605,7 +606,7 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
   const cargar = () =>
     pedir<{ pedido: Pedido }>('GET', `/datos/admin/pedidos/${id}`)
       .then((r) => setP(r.pedido))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   useEffect(() => {
     void cargar();
     // Solo al abrir la ficha.
@@ -618,7 +619,7 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
       setAviso(t.autorizadaOk);
       await cargar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
   // Acciones de soporte (auditoría final, punto 26): cancelar con devolución y quitar al repartidor.
@@ -631,7 +632,7 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
       setAviso(ok);
       await cargar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
   const vivo = ['pago_pendiente', 'pagado', 'aceptado', 'listo', 'en_camino'].includes(
@@ -661,7 +662,7 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
       setAviso(textoPendiente(r, idioma) ?? t.devueltoOk);
       await cargar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
   if (!p) return <p role={error ? 'alert' : 'status'}>{error || '…'}</p>;
@@ -1439,7 +1440,7 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
         .catch((e: unknown) => {
           if (!vivo || este.signal.aborted) return;
           if (e instanceof ErrorApi && e.estado === ESTADO_CANCELADA) return;
-          setError(e instanceof ErrorApi ? e.message : String(e));
+          setError(mensajeError(e));
         });
     };
     if (!guardada?.vigente) void cargar(false);
@@ -1482,7 +1483,7 @@ export function SuperPedidos({ base, idioma }: { base: string; idioma: Idioma })
         pedidos: [...datos.pedidos, ...r.pedidos.filter((x) => !ya.has(x.id))],
       });
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     } finally {
       setCargandoMas(false);
     }

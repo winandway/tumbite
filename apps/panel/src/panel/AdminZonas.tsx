@@ -9,6 +9,7 @@ import {
   useBorrador,
   nombrePais,
   zonaDeFabrica,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AreasCiudad } from './AreasCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -189,7 +190,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
   const cargar = () =>
     pedir<{ zonas: Zona[] }>('GET', '/datos/admin/zonas')
       .then((r) => setZonas(r.zonas))
-      .catch((e: unknown) => setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) }));
+      .catch((e: unknown) => setError({ mensaje: mensajeError(e) }));
   useEffect(() => {
     void cargar();
   }, []);
@@ -217,7 +218,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
         setPidePanico({ zona: z.id, vez: (vueltas.current += 1) });
         return;
       }
-      setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
+      setError({ mensaje: mensajeError(e) });
     }
   }
 
@@ -230,7 +231,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
       });
       await cargar();
     } catch (e) {
-      setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
+      setError({ mensaje: mensajeError(e) });
     }
   }
 
@@ -454,7 +455,7 @@ export function AdminEspera({ idioma }: { idioma: Idioma }) {
       porPais?: Record<string, number>;
     }>('GET', `/datos/admin/lista-espera${tipo ? `?tipo=${tipo}` : ''}`)
       .then(setDatos)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [tipo]);
 
   const total = (k: string) => new Map(Object.entries(datos?.totales ?? {})).get(k) ?? 0;

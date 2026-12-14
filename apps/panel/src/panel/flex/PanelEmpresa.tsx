@@ -12,6 +12,7 @@ import {
   numeroFiscalDe,
   paisFlex,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { CampoDireccion } from '../../sitio/CampoDireccion';
 import { Enlace } from '../../Enlace';
@@ -63,7 +64,7 @@ export type Contexto = {
   recargar: () => void;
 };
 
-export const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+export const mensajeDe = (x: unknown) => mensajeError(x);
 
 /**
  * Panel de Divoox Flex en /panel/business…: cualquier cuenta con sesión puede crear una empresa

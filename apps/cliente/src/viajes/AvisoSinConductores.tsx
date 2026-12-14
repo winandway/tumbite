@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi } from '@tumbite/compartido';
+import { mensajeError } from '@tumbite/compartido';
 import { C, COLOR, Icono, Text, useSesion } from '@tumbite/movil';
 import { TEXTOS_SIN_CONDUCTORES, textoSinConductores } from './textosSinConductores';
 
@@ -36,7 +36,7 @@ export function AvisoSinConductores({
       await api.pedir('POST', '/datos/viajes/avisame', { servicio, origen });
       setAvisado(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setGuardando(false);
     }

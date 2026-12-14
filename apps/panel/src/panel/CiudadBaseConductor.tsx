@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -75,7 +75,7 @@ export function CiudadBaseConductor({
   useEffect(() => {
     pedir<Datos>('GET', `/datos/admin/conductores/${id}/ciudad-base`)
       .then(setDatos)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [id]);
 
   // C-BORRADOR-SIN-AVISO-VACIO: una ciudad recuperada que ya no se puede elegir (o que ya es su base) se
@@ -102,7 +102,7 @@ export function CiudadBaseConductor({
       await b.limpiar();
       alCambiar(t.listo(r.actual?.nombre ?? ''));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

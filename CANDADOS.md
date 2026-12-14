@@ -2,6 +2,17 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-RESPUESTA-ILEGIBLE · una respuesta que llega cortada nunca es «vacío» y ningún fallo técnico se le muestra a nadie (14 dic 2026, orden de Gerencia) — todos los países · Driver, Divoox, Merchant y panel
+
+- **Qué se rompió:** un conductor de Valencia (Driver 0.1.96, Android), tras su primera carrera, veía en su inicio, en rojo: «TypeError: Cannot read property 'bloqueFlex' of null».
+- **Causa real:** el cliente del servidor (`packages/compartido/src/api.ts`, `pedir`) hacía `res.json().catch(() => null)`: una respuesta 200 que llegaba cortada o sin JSON (red móvil débil, página intermedia) se devolvía como `null`. El inicio leía `s.bloqueFlex` de ese vacío, y la pantalla mostraba `String(x)` del fallo, en inglés. El servidor nunca manda el estado vacío (prueba nueva con el viaje parado una hora en «llegó»).
+- **Qué se hizo:**
+  - `pedir` lee el cuerpo como texto: un 200 vacío, con «null», cortado o en HTML es `ErrorApi` con estado `ESTADO_RESPUESTA_ILEGIBLE` (502) y un mensaje amable en el idioma de la persona. Las descargas (CSV, PDF, texto) siguen igual.
+  - `mensajeError(x)` (compartido): el error del servidor o el aviso propio de la app (`new Error('…')`) se muestran; un fallo técnico (TypeError y demás) nunca: se anota en la consola y se ve «No pudimos cargar la información…». Reemplaza a `x instanceof ErrorApi ? x.message : String(x)` y a `x instanceof Error ? x.message : String(x)` en Driver, Divoox, Merchant, el paquete móvil y el panel (unos 250 archivos).
+  - Inicio de Driver: sin estado, error amable y botón «Intentar de nuevo» (`inicio-reintentar`).
+- **Pruebas (vistas en ROJO con el código viejo):** `packages/compartido/src/respuestaIlegible.test.ts` (incluye el candado que recorre las cinco carpetas buscando `String(x)` de un error), `apps/repartidor/src/inicioSinEstado.test.ts` y el caso «C-RESPUESTA-ILEGIBLE» de `apps/servidor/src/esperaConTope.test.ts`.
+- **Qué NO tocar:** no volver a `res.json().catch(() => null)` en `pedir`; no mostrar `String(x)` ni `x.message` de un error cualquiera en una pantalla: siempre `mensajeError(x)`.
+
 ## C-AVISOS-GENERALES · Avisos de Divoox a los conductores: se escriben en el panel, salen al celular por tandas con tope y quedan en «Avisos» de Driver; cada novedad del tren deja su borrador (13 dic 2026, Richard por Gerencia: «programar las notificaciones generales para todos los conductores de todo lo que se haga») — todos los países · servidor, panel (superadmin y Gerente de Zona), Divoox Driver (iOS, Android y web), Docs y ayuda interna
 
 - **Qué faltaba:** cada novedad para los conductores (el arreglo de la desconexión, cambiar la foto con camisa, recargar por pago móvil) la contaba Richard a mano por WhatsApp en cada grupo. No había forma de mandarla desde Divoox ni de saber quién la vio.

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   normalizarGrupoWhatsapp,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
@@ -112,7 +112,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
         if (vivo) setDatos(r);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -135,7 +135,7 @@ export function GrupoZona({ zonaId, idioma }: { zonaId: string; idioma: Idioma }
       void b.limpiar();
       setAviso(url ? t.guardado : t.quitado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

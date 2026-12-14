@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -92,7 +92,7 @@ export function CuposCampana({ zonaId, idioma }: { zonaId: string; idioma: Idiom
         if (vivo) setCupos(d.cupos);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -193,7 +193,7 @@ function UnCupo({
       await b.limpiar();
       alGuardar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const pct = cupo ? `${Math.min(100, (cupo.dados / Math.max(1, cupo.cupo)) * 100)}%` : '0%';

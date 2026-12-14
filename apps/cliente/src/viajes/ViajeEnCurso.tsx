@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, Image, Linking, Platform, Pressable, Share, View } from 'react-native';
 import {
-  ErrorApi,
   type LlegadaEnVivo,
   type MontoEnMano as MontoEnManoTipo,
   type Referencia,
@@ -20,6 +19,7 @@ import {
   nombreMotocarro,
   type ReglaEsperaPuntos,
   TEXTOS_ESPERA_PUNTOS,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -476,7 +476,7 @@ export function ViajeEnCurso({
       await api.pedir('POST', `/datos/viajes/${viaje.id}/propina`, { centavos });
       setPropina(centavos);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -486,7 +486,7 @@ export function ViajeEnCurso({
       await api.pedir('POST', `/datos/viajes/${viaje.id}/calificar`, { estrellas, comentario });
       setCalificado(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   // C-VIAJE-TERCERO: los títulos hablan de la persona («José va por Rosa»).
@@ -554,7 +554,7 @@ export function ViajeEnCurso({
       await api.pedir('POST', `/datos/viajes/${viaje.id}/aviso-conductor`, { tipo });
       setAvisoListo(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function responderRecogidaReal(aceptar: boolean) {
@@ -567,7 +567,7 @@ export function ViajeEnCurso({
       });
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       alCambiar();
     } finally {
       setRespondiendo(false);
@@ -605,7 +605,7 @@ export function ViajeEnCurso({
       setStrikes(r.avisoStrikes ? (r.strikes ?? 0) : 0);
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setCancelando(false);
     }
@@ -617,7 +617,7 @@ export function ViajeEnCurso({
       const r = await api.pedir<{ url: string }>('POST', `/datos/viajes/${viaje.id}/compartir`);
       await Share.share({ message: `${t.compartirMensaje} ${r.url}` });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -629,7 +629,7 @@ export function ViajeEnCurso({
       await api.pedir('POST', `/datos/viajes/${viaje.id}/llamar`, {});
       setAvisoLlamada(t.llamando);
     } catch (x) {
-      setAvisoLlamada(x instanceof ErrorApi ? x.message : String(x));
+      setAvisoLlamada(mensajeError(x));
     }
   }
 

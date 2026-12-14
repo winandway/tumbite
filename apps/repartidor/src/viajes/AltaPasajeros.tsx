@@ -19,6 +19,7 @@ import {
   nombreRequisitoPais,
   useBorrador,
   type ServicioPasajeros,
+  mensajeError,
 } from '@tumbite/compartido';
 import { EditarVehiculo } from './EditarVehiculo';
 import { FilaPapel } from '../servicios/FilaPapel';
@@ -493,7 +494,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
           setSeguroEnPlazo(Boolean(v.seguroEnPlazo));
           setEstado(s.servicios.find((x) => x.servicioId === servicio) ?? null);
         })
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
+        .catch((x: unknown) => setError(mensajeError(x))),
     [api, servicio, familia, esMc],
   );
   useEffect(() => {
@@ -521,7 +522,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
         (x.campo === 'placa' || x.campo === 'placaEstado' || x.campo === 'anio')
       )
         setErrorCampo({ campo: x.campo, texto: x.message });
-      else setError(x instanceof ErrorApi ? x.message : String(x));
+      else setError(mensajeError(x));
     }
   }
 
@@ -537,7 +538,7 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
       await api.subirFoto(blob, ruta);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo('');
     }

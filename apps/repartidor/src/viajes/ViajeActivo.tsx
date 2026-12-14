@@ -27,6 +27,7 @@ import {
   metrosDeLectura,
   radioConPrecision,
   textoPasoGuardado,
+  mensajeError,
 } from '@tumbite/compartido';
 import { guardarPaso } from './pasosSinSenal';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
@@ -957,9 +958,7 @@ export function ViajeActivo({
                 void api
                   .pedir('POST', `/datos/viajes/${viaje.id}/llamar`, {})
                   .then(() => setAvisoLlamada(t.llamando))
-                  .catch((x: unknown) =>
-                    setAvisoLlamada(x instanceof Error ? x.message : String(x)),
-                  );
+                  .catch((x: unknown) => setAvisoLlamada(mensajeError(x)));
               }}
             />
             {avisoLlamada ? (

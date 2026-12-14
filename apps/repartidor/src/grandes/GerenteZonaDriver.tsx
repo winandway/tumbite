@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import {
   ACUERDO_GERENTE_VERSION,
   type Api,
-  ErrorApi,
   type Idioma,
   enIdioma,
   formatearMonto,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, Text } from '@tumbite/movil';
 import { BilleteraGerenteDriver } from './BilleteraGerenteDriver';
@@ -52,7 +52,7 @@ export function useGerenteZona(api: Api) {
         if (vivo) setG(r.gerente ?? null);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -72,7 +72,7 @@ export function useGerenteZona(api: Api) {
       );
       setAceptado(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

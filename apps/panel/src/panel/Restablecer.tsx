@@ -4,12 +4,12 @@ import {
   soloNumerosTelefono,
   textoAccionAcceso,
   correoEjemplo,
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   enIdiomaDireccion,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { ir } from '../ruta';
@@ -215,7 +215,7 @@ export function Olvide({ idioma }: { idioma: Idioma }) {
       b.cambiar('canal', canal);
       b.cambiar('paso', 'codigo');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
       // El pase del escudo sirve una sola vez.
@@ -237,7 +237,7 @@ export function Olvide({ idioma }: { idioma: Idioma }) {
       setCuentas(r.cuentas);
       if (r.cuentas.length === 1) setElegida(r.cuentas[0] ?? null);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -499,7 +499,7 @@ function ClaveNueva({
       await api.pedir('POST', '/datos/cuentas/restablecer', { token: pase, clave });
       alTerminar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       setEnviando(false);
     }
   }
@@ -552,7 +552,7 @@ export function Restablecer({ idioma }: { idioma: Idioma }) {
       await api.pedir('POST', '/datos/cuentas/restablecer', { token, clave });
       setEstado('listo');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       setEstado('inicio');
     }
   }

@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, type Plan, type Restaurante, enIdioma } from '@tumbite/compartido';
+import {
+  type Idioma,
+  type Plan,
+  type Restaurante,
+  enIdioma,
+  mensajeError,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { Enlace } from '../Enlace';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
@@ -217,7 +223,7 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
     p.set('cuentas', cuentas);
     pedir<{ restaurantes: Fila[] }>('GET', `/datos/admin/restaurantes?${p.toString()}`)
       .then((r) => setLista(r.restaurantes))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [cuentas, vuelta]);
 
   async function cambiar(r: Fila, cambio: { estado?: Restaurante['estado']; plan?: Plan }) {
@@ -230,7 +236,7 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
       );
       setLista((l) => (l ?? []).map((f) => (f.id === r.id ? { ...f, ...x.restaurante } : f)));
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
 

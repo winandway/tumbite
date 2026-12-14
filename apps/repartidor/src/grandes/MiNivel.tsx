@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma, useBorrador } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import { AvisoBorrador, Boton, C, Campo, almacenTelefono, e, Text } from '@tumbite/movil';
 import { Elogios } from './Elogios';
 
@@ -118,7 +118,7 @@ export function MiNivel({ api, idioma }: { api: Api; idioma: Idioma }) {
       cargarAp();
     } catch (x) {
       // Lo escrito se queda para reintentar.
-      setAviso(x instanceof ErrorApi ? x.message : String(x));
+      setAviso(mensajeError(x));
     }
   }
   if (!d) return null;

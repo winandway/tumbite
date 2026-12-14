@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   arregloTrabada,
   detalleCasoTrabada,
-  ErrorApi,
   ESTADO_CASO_TRABADA,
   type EstadoCasoTrabada,
   type Idioma,
@@ -15,6 +14,7 @@ import {
   type ViaAvisoTrabada,
   enIdioma,
   mensajeConductorTrabado,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
@@ -209,7 +209,7 @@ export function BotonWhatsappTrabado({
       if (ventana) ventana.location.href = `https://wa.me/${digitos}?text=${texto}`;
     } catch (x) {
       ventana?.close();
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (
@@ -270,7 +270,7 @@ function Acciones({
       );
       alCambiar(t.hecho);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -340,7 +340,7 @@ function AjustesAutomatico({ inicial, idioma }: { inicial: Ajustes; idioma: Idio
       await pedir('PUT', '/datos/admin/viajes/trabadas-ajustes', a);
       setAviso(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -352,7 +352,7 @@ function AjustesAutomatico({ inicial, idioma }: { inicial: Ajustes; idioma: Idio
         await pedir<Comprobacion>('GET', '/datos/admin/cuentas-trabadas/comprobacion'),
       );
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, nombrePais } from '@tumbite/compartido';
+import { type Idioma, nombrePais, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
 
@@ -120,7 +120,7 @@ export function VerificacionCelular({ idioma }: { idioma: Idioma }) {
     pedir<Datos>('GET', '/datos/admin/telefono-codigo')
       // Una respuesta sin la forma esperada no rompe la página de Configuración: el bloque no sale.
       .then((r) => setDatos(Array.isArray(r?.paises) && Array.isArray(r.cuentas) ? r : null))
-      .catch((e: unknown) => setAviso(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setAviso(mensajeError(e)));
   useEffect(() => {
     void cargar();
   }, []);
@@ -131,7 +131,7 @@ export function VerificacionCelular({ idioma }: { idioma: Idioma }) {
         setAviso(t.guardado);
         return cargar();
       })
-      .catch((e: unknown) => setAviso(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setAviso(mensajeError(e)));
   };
   if (!datos) return aviso ? <p role="alert">{aviso}</p> : null;
   return (
@@ -204,9 +204,7 @@ export function VerificacionCelular({ idioma }: { idioma: Idioma }) {
                               setAviso(t.guardado);
                               return cargar();
                             })
-                            .catch((e: unknown) =>
-                              setAviso(e instanceof Error ? e.message : String(e)),
-                            );
+                            .catch((e: unknown) => setAviso(mensajeError(e)));
                         }}
                       >
                         {t.aMano}

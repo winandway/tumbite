@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   compararConOtras,
   planesEquivalentes,
@@ -13,6 +12,7 @@ import {
   nombrarMovimiento,
   retiroMinimo,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AltaCobros } from './AltaCobros';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -200,7 +200,7 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   const cargar = () =>
     pedir<Datos>('GET', '/datos/billetera')
       .then(setD)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   useEffect(() => {
     void cargar();
     pedir<{
@@ -238,7 +238,7 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
       setAviso(r.retiro?.estado === 'en_proceso' ? t.retiroEnProceso : t.retirado);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

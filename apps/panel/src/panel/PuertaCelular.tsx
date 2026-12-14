@@ -7,6 +7,7 @@ import {
   enIdioma,
   soloNumerosTelefono,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { SesionArmazon } from './armazon/Armazon';
 import { pedir } from './api';
@@ -269,7 +270,7 @@ function ConfirmarCelular({
       setCodigo('');
       setEspera(Math.max(0, r.proximoEnSegundos));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       const s = /(\d+)/.exec(x instanceof Error ? x.message : '');
       if (x instanceof ErrorApi && x.estado === 429) {
         setEnviado(true);
@@ -297,7 +298,7 @@ function ConfirmarCelular({
       await pedir('POST', '/datos/cuentas/telefono/verificar', { codigo: valor });
       alConfirmar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       setCodigo('');
     } finally {
       setOcupado('');
@@ -313,7 +314,7 @@ function ConfirmarCelular({
       setWaEsperando(true);
       window.open(r.enlace, '_blank', 'noopener');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }
@@ -342,7 +343,7 @@ function ConfirmarCelular({
       await enviar();
     } catch (x) {
       // Si falla, lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }

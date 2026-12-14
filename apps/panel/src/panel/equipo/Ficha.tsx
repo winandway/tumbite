@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useHora } from '../horario';
-import { type Alcance, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Alcance, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { pedir } from '../api';
 import { EncabezadoPagina, Pastilla, Tarjeta } from '../armazon/Piezas';
@@ -74,7 +74,7 @@ export function Ficha({
   const cargar = useCallback(() => {
     pedir<DatosFicha>('GET', `/datos/admin/equipo/miembros/${encodeURIComponent(id)}`)
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [id]);
   useEffect(cargar, [cargar]);
 
@@ -132,7 +132,7 @@ export function Ficha({
       setOk(t.guardado);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

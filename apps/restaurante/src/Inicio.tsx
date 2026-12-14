@@ -47,6 +47,7 @@ import {
   conMenu,
   palabrasComercio,
   textosRecarga,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   C,
@@ -425,7 +426,7 @@ export function Inicio() {
   const imprimir = useCallback(
     (p: Pedido) =>
       imprimirComanda(p, rest?.nombre ?? '', idioma === 'en' ? 'en' : 'es').catch((x: unknown) =>
-        setError(x instanceof Error ? x.message : String(x)),
+        setError(mensajeError(x)),
       ),
     [rest?.nombre, idioma],
   );
@@ -451,7 +452,7 @@ export function Inicio() {
     } catch (x) {
       if (x instanceof ErrorApi && x.estado === 404) setRest(null);
       else {
-        setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
+        setErrorCarga(mensajeError(x));
         return false;
       }
     }
@@ -518,7 +519,7 @@ export function Inicio() {
       await api.pedir('POST', ruta, cuerpo);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -528,7 +529,7 @@ export function Inicio() {
       await api.pedir('PATCH', '/datos/mi-restaurante/abierto', { abierto: !rest.abierto });
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -1000,7 +1001,7 @@ export function Inicio() {
                       },
                     )
                     .then(setCocina)
-                    .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+                    .catch((x: unknown) => setError(mensajeError(x)))
                 }
               />
             ))}
@@ -1025,7 +1026,7 @@ export function Inicio() {
                   .pedir('PATCH', '/datos/mi-restaurante/aceptar-solo', { activo })
                   .catch((x: unknown) => {
                     setRest({ ...rest, aceptarSolo: !activo });
-                    setError(x instanceof ErrorApi ? x.message : String(x));
+                    setError(mensajeError(x));
                   });
               }}
             />
@@ -1410,7 +1411,7 @@ export function Inicio() {
                       minutos: Math.min(120, (p.tiempoPrepMin ?? 20) + 5),
                     })
                     .then(() => cargar())
-                    .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+                    .catch((x: unknown) => setError(mensajeError(x)))
                 }
               />
             ) : null}

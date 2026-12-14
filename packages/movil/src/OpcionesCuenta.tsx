@@ -2,7 +2,7 @@ import { Modal } from './Hoja';
 import { useEffect, useState } from 'react';
 import { Text } from './diseno';
 import { Pressable, TextInput, View } from 'react-native';
-import { enIdioma, formatearMonto } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { useSesion } from './sesion';
 import { Boton, C, e } from './ui';
 import { PreferenciaSms } from './CasillaSms';
@@ -160,7 +160,7 @@ export function ConfirmarBorrado({
       setBorrada(true);
     } catch (x) {
       borrandoCuenta(false);
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setBorrando(false);
     }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
-import { ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Idioma, mensajeError } from '@tumbite/compartido';
 import { pedir, verFotoAgente } from './zonaPanel';
 import { CampoPin } from './Caja';
 
@@ -107,7 +107,7 @@ export const TEXTOS_RECARGAS = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const bsTexto = (c: number, idioma: Idioma) =>
   `Bs ${(c / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const minutosDesde = (f: string) =>

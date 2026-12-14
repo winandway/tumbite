@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import {
   type CotizacionViaje,
-  ErrorApi,
   PAQUETE_MAX_KG,
   TAMANOS_PAQUETE,
   type TamanoPaquete,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -160,7 +160,7 @@ export function FormularioViajeFijo({
           pinBase.current = f.pin;
           b.cargarBase(f);
         })
-        .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)))
+        .catch((x: unknown) => vivo && setError(mensajeError(x)))
         .finally(() => vivo && setCargando(false));
     return () => {
       vivo = false;
@@ -206,7 +206,7 @@ export function FormularioViajeFijo({
             setCotizada({
               clave: claveRuta,
               cotizacion: null,
-              error: x instanceof ErrorApi ? x.message : String(x),
+              error: mensajeError(x),
             });
         });
     }, 400);
@@ -242,7 +242,7 @@ export function FormularioViajeFijo({
       await b.limpiar();
       alGuardar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setGuardando(false);
     }

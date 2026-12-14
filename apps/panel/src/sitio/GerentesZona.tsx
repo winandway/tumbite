@@ -9,6 +9,7 @@ import {
   errorCasilla,
   sugerirCorreo,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { Turnstile, reiniciarTurnstile } from '../panel/Turnstile';
@@ -479,7 +480,7 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
         setErrores({ [x.campo]: x.message });
         setGeneral(t.revisa);
         document.getElementById(`${id}-${x.campo}`)?.focus();
-      } else setGeneral(x instanceof ErrorApi ? x.message : String(x));
+      } else setGeneral(mensajeError(x));
       setEstado('libre');
     }
   }

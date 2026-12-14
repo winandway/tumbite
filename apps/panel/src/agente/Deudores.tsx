@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
 import { type Deudor, TablaDeudores } from '../panel/CreditoConductores';
 
@@ -31,7 +31,7 @@ export function Deudores({ idioma }: { idioma: Idioma }) {
         if (vivo) setLista(d.deudores);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;

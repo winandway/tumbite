@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   REFERENCIA_PAGO_VALIDA,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
   textosPagoParaComercio,
@@ -11,6 +10,7 @@ import {
   formatearMonto,
   limpiarReferenciaPago,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 
@@ -63,7 +63,7 @@ export function PagoComidaPanel({
       setDudando(false);
       alCambiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -83,7 +83,7 @@ export function PagoComidaPanel({
       alCambiar();
     } catch (x) {
       // Lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

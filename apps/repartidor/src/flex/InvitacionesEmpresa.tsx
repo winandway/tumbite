@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { ErrorApi, enIdioma, esEnlaceDeEmpresa } from '@tumbite/compartido';
+import { enIdioma, esEnlaceDeEmpresa, mensajeError } from '@tumbite/compartido';
 import { Boton, C, e, useEnlaceEntrante, useSesion, Text } from '@tumbite/movil';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
@@ -67,7 +67,7 @@ export function InvitacionesEmpresa({ alAceptar }: { alAceptar: (aviso: string) 
       if (respuesta === 'aceptar') alAceptar(t.listo(i.empresa));
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -96,7 +96,7 @@ export function InvitacionesEmpresa({ alAceptar }: { alAceptar: (aviso: string) 
       setConEnlace(false);
       alAceptar(t.listo(r.empresa));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

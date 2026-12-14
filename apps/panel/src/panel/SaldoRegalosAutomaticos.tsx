@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -132,7 +132,7 @@ export function SaldoRegalosAutomaticos({ idioma }: { idioma: Idioma }) {
     let vivo = true;
     pedir<{ reglas: Regla[]; zonas: Zona[] }>('GET', '/datos/admin/saldo-regalos/reglas')
       .then((d) => vivo && setDatos(d))
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };
@@ -309,7 +309,7 @@ function FormRegla({
       await b.limpiar();
       alGuardar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

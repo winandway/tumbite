@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import {
-  ErrorApi,
   formatearMonto,
   horaCorta,
   nombrePlato,
   ventanaHoras,
+  mensajeError,
 } from '@tumbite/compartido';
 import { C, e, useSesion, Text } from '@tumbite/movil';
 import { Pildora, Tarjeta } from './piezas/ui';
@@ -123,7 +123,7 @@ export function Estadisticas() {
         setTablero(a.tablero);
         setHoy(b.resumen);
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
 
   const d = (c: number) => formatearMonto(c, tablero?.moneda ?? 'USD', idioma);

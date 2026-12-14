@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Image, Platform, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { type Plato, formatearMonto, textosRecarga } from '@tumbite/compartido';
+import { type Plato, formatearMonto, textosRecarga, mensajeError } from '@tumbite/compartido';
 import { C, useSesion, Text } from '@tumbite/movil';
 import { useCarrito } from '../../carrito';
 import {
@@ -121,7 +121,7 @@ export default function Tienda() {
       const r = await api.pedir<{ codigo: string }>('POST', '/datos/grupos', { restauranteId: id });
       router.push(`/group/${r.codigo}`);
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function alMas(p: ProductoTienda) {
@@ -136,7 +136,7 @@ export default function Tienda() {
           idioma === 'en' ? 'Added to the group order.' : 'Agregado al pedido en grupo.',
         );
       } catch (x) {
-        setError(x instanceof Error ? x.message : String(x));
+        setError(mensajeError(x));
       }
       return;
     }

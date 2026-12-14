@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   type Idioma,
-  ErrorApi,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { usePermisos } from './permisosPanel';
@@ -124,7 +124,7 @@ const T = {
   },
 };
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 /** Busca un texto por su clave sin indexar el objeto a mano (regla de seguridad del lint). */
 const textoDe = (lista: Record<string, string>, clave: string | null) =>
   clave ? new Map(Object.entries(lista)).get(clave) : undefined;

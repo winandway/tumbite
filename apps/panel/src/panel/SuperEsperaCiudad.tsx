@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AperturasPorConfirmar } from './AperturasPorConfirmar';
-import { type Idioma, ErrorApi, nombreRubro, enIdioma, estadosDelPais } from '@tumbite/compartido';
+import {
+  type Idioma,
+  nombreRubro,
+  enIdioma,
+  estadosDelPais,
+  mensajeError,
+} from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
@@ -196,7 +202,7 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
       setCompletado(t.completado(r.porUbicacion, r.porCuenta, r.sinDato));
       setRecarga((n) => n + 1);
     } catch (e) {
-      setCompletado(e instanceof ErrorApi ? e.message : String(e));
+      setCompletado(mensajeError(e));
     } finally {
       setCompletando(false);
     }
@@ -214,9 +220,7 @@ export function SuperEsperaCiudad({ base, idioma }: { base: string; idioma: Idio
       `/datos/admin/espera-ciudades${qs ? `?${qs}` : ''}`,
     )
       .then((r) => vivo && setRes({ ciudades: Array.isArray(r.ciudades) ? r.ciudades : [] }))
-      .catch(
-        (e: unknown) => vivo && setRes({ error: e instanceof ErrorApi ? e.message : String(e) }),
-      );
+      .catch((e: unknown) => vivo && setRes({ error: mensajeError(e) }));
     return () => {
       vivo = false;
     };
@@ -457,9 +461,7 @@ function PersonasCiudad({
             anotados: Array.isArray(r.anotados) ? r.anotados : [],
           }),
       )
-      .catch(
-        (e: unknown) => vivo && setRes({ error: e instanceof ErrorApi ? e.message : String(e) }),
-      );
+      .catch((e: unknown) => vivo && setRes({ error: mensajeError(e) }));
     return () => {
       vivo = false;
     };

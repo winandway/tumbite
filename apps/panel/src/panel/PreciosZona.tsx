@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   montoATexto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -245,7 +245,7 @@ export function PreciosZona({
         setRutas([]);
         setFalla(t.listaIlegible);
       })
-      .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setFalla(mensajeError(x)));
   }, [t.listaIlegible]);
   useEffect(() => {
     cargar();
@@ -292,7 +292,7 @@ export function PreciosZona({
       });
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 
@@ -316,7 +316,7 @@ export function PreciosZona({
       }
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 
@@ -362,7 +362,7 @@ export function PreciosZona({
       setAviso(t.guardada);
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 

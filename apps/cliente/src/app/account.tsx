@@ -3,7 +3,7 @@ import { claveEstadoPedido } from '../pedidoAlRecibir';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { ErrorApi, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import {
   Boton,
   C,
@@ -132,7 +132,7 @@ function MiCuenta() {
     api
       .pedir<{ pedidos: Pedido[] }>('GET', '/datos/mis-pedidos')
       .then((r) => setPedidos(r.pedidos))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
     api
       .pedir<{ tarjetas: Tarjeta[] }>('GET', '/datos/mis-tarjetas')
       .then((r) => setTarjetas(r.tarjetas))
@@ -171,7 +171,7 @@ function MiCuenta() {
       setMenu(null);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

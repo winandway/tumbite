@@ -2,13 +2,13 @@ import { PalancaKyc } from './PalancaKyc';
 import { type Billetera, BilleteraVentas } from '../agente/BilleteraVentas';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { RecargasGerencia } from './RecargasGerencia';
@@ -387,7 +387,7 @@ type Ficha = CajaEquipo & {
 
 const aCentavos = (s: string) => Math.round(Number(String(s).replace(',', '.') || 0) * 100);
 const aDolares = (c: number) => String(c / 100);
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const cuando = (sql: string, idioma: Idioma) => {
   const d = new Date(`${sql.replace(' ', 'T')}Z`);
   return Number.isNaN(d.getTime())

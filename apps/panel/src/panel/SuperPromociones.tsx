@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 
 /**
@@ -31,7 +31,7 @@ export function SuperPromociones({ idioma }: { idioma: Idioma }) {
   useEffect(() => {
     pedir<{ encendidas: boolean }>('GET', '/datos/admin/promociones')
       .then((r) => setEncendidas(r.encendidas))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
 
   async function cambiar(valor: boolean) {
@@ -44,7 +44,7 @@ export function SuperPromociones({ idioma }: { idioma: Idioma }) {
       setEncendidas(r.encendidas);
       setOk(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

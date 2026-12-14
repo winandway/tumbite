@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { CALIDAD_FOTO_DOCUMENTO, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { CALIDAD_FOTO_DOCUMENTO, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, useSesion, Text } from '@tumbite/movil';
 import { AsiTeVeranTusPasajeros } from './papeles/AsiTeVeranTusPasajeros';
 
@@ -68,7 +68,7 @@ export function CambiarFotoPerfil() {
       await api.subirFoto(blob, '/datos/kyc/foto-perfil/cambio');
       setCambio({ estado: 'pendiente', motivo: '' });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       cargar();
     } finally {
       setSubiendo(false);

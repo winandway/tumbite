@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type Idioma, ErrorApi, almacenNavegador, enIdioma } from '@tumbite/compartido';
+import { type Idioma, almacenNavegador, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
 import { MapaFicha } from './FichaPiezas';
@@ -674,7 +674,7 @@ function Contacto({ c, idioma }: { c: Conductor; idioma: Idioma }) {
       else if (ventana) ventana.location.href = `https://wa.me/${digitos}`;
     } catch (x) {
       ventana?.close();
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

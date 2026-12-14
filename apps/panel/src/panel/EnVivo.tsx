@@ -8,8 +8,8 @@ import {
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
-import { ErrorApi } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
 import {
@@ -588,7 +588,7 @@ function AltaClientePiloto({
       b.limpiar();
       alCrear();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

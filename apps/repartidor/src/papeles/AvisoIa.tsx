@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type Api, ErrorApi, type Idioma, VERSION_AVISO_IA } from '@tumbite/compartido';
+import { type Api, type Idioma, VERSION_AVISO_IA, mensajeError } from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
 import { ContenidoDetalleAvisoIa } from './DetalleAvisoIa';
 import { IconoDocumentoFeliz } from './IconoDocumentoFeliz';
@@ -67,7 +67,7 @@ export function AvisoIa({
       });
       await alListo(acepto);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

@@ -21,7 +21,6 @@ import {
 import { BilleteraGerente } from './BilleteraGerente';
 import {
   TEXTOS_BILLETERA_GERENTE,
-  ErrorApi,
   type Idioma,
   MARCA,
   almacenNavegador,
@@ -29,6 +28,7 @@ import {
   formatearMonto,
   textoLocal,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { SelectorIdioma } from '../SelectorIdioma';
 import { Campo, CampoClave } from '../panel/CampoClave';
@@ -159,7 +159,7 @@ type Movimiento = {
   hechoPor?: string | null;
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 /** Las fechas del servidor vienen en UTC («2026-11-18 14:05:00»). */
 /**
  * C-EFECTIVO-EN (9 dic 2026): el aviso en rojo cuando su fondo está en una moneda y su ciudad entrega

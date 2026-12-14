@@ -2,7 +2,7 @@ import { abrirPagina } from './PaginaEnApp';
 import { useEffect, useState } from 'react';
 import { Text } from './diseno';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, formatearMonto, useBorrador } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, useBorrador, mensajeError } from '@tumbite/compartido';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { URL_SERVIDOR, useSesion } from './sesion';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -158,7 +158,7 @@ export function ReportarProblema({
       if (avisoFoto) setError(avisoFoto);
       setEnlace(r.enlace);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

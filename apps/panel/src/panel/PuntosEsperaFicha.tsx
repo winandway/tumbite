@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto, relojEspera } from '@tumbite/compartido';
+import {
+  type Idioma,
+  enIdioma,
+  formatearMonto,
+  relojEspera,
+  mensajeError,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { fechaSuper } from './horario';
 
@@ -87,7 +93,7 @@ export function PuntosEsperaFicha({ id, idioma }: { id: string; idioma: Idioma }
           movimientos: Array.isArray(d?.movimientos) ? d.movimientos : [],
         }),
       )
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [id]);
   return (
     <div className="tarjeta-form" data-testid="ficha-puntos-espera">

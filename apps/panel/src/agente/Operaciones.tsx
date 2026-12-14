@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Banknote, ImageIcon, Lock, Plus, Wallet } from 'lucide-react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   formatearMonto,
   rutaPanelGerente,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Campo } from '../panel/CampoClave';
 import { pedir } from '../panel/api';
@@ -33,7 +33,7 @@ export type TO = (typeof TEXTOS_OPERACIONES)['es'];
 export const textosOperaciones = (idioma: Idioma): TO =>
   TEXTOS_OPERACIONES[idioma === 'en' ? 'en' : 'es'];
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** Lo que el servidor manda del Gerente de Operaciones en «/agent/me». */
 export type DatosOperaciones = {

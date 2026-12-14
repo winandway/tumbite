@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
@@ -228,7 +228,7 @@ export const T_ACTIVACION = {
 
 // C-SIN-CODIGOS-CRUDOS: lo que la tabla no conoce se dice en palabras, nunca el código.
 const de = (tabla: Record<string, string>, clave: string) => palabra(tabla, clave);
-const mensaje = (x: unknown) => (x instanceof Error ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** Dónde se hace, en esta misma pantalla, un paso que le toca al equipo. */
 const ANCLA: Partial<Record<ClavePaso, string>> = {

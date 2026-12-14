@@ -25,6 +25,7 @@ import {
   pasoVigente,
   useBorrador,
   type ServicioPasajeros,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -364,10 +365,7 @@ export function AgregarVehiculo({
   }, [api]);
   useEffect(() => {
     const primero = setTimeout(
-      () =>
-        void cargar().catch((x: unknown) =>
-          setError(x instanceof ErrorApi ? x.message : String(x)),
-        ),
+      () => void cargar().catch((x: unknown) => setError(mensajeError(x))),
       0,
     );
     return () => clearTimeout(primero);
@@ -511,7 +509,7 @@ export function AgregarVehiculo({
       setFallos(new Map([[x.campo, x.message]]));
       setPorQue(t.revisa);
       b.cambiar('paso', 'datos');
-    } else setPorQue(x instanceof ErrorApi ? x.message : String(x));
+    } else setPorQue(mensajeError(x));
   }
 
   async function guardarYSeguir() {
@@ -543,7 +541,7 @@ export function AgregarVehiculo({
       );
       await cargar();
     } catch (x) {
-      setPorQue(x instanceof ErrorApi ? x.message : String(x));
+      setPorQue(mensajeError(x));
     } finally {
       setSubiendo('');
     }
@@ -570,7 +568,7 @@ export function AgregarVehiculo({
         await api.pedir('POST', `/datos/conductor/vehiculos/${id}/enviar`, {});
       } catch (x) {
         // Lo que falta lo dice el servidor; el vehículo queda guardado y el borrador se conserva.
-        setHecho({ enviado: false, mensaje: x instanceof ErrorApi ? x.message : String(x) });
+        setHecho({ enviado: false, mensaje: mensajeError(x) });
         return;
       }
       await b.limpiar();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type Idioma, enIdioma, nombrePais } from '@tumbite/compartido';
+import { type Idioma, enIdioma, nombrePais, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { fechaSuper } from './horario';
@@ -215,7 +215,7 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
       setAviso(t.guardado(r.aprobadas, Number(r.pedidas ?? 0)));
       await cargar();
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { ErrorApi, type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import {
   Dona,
@@ -216,7 +216,7 @@ export function PanelFranquicia({ ruta, idioma }: { ruta: string; idioma: Idioma
       await pedir('PATCH', `/datos/franquicia/${ruta}/incidencias/${id}`, { estado });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const nombreDe = (mapa: Record<string, string>, k: string) =>

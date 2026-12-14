@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useHora } from './horario';
-import { type Alcance, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Alcance, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { EncabezadoPagina, EstadoVacio, Pastilla, type Tono } from './armazon/Piezas';
@@ -207,7 +207,7 @@ function Personas({
           setMiembros((antes) => (despues ? [...antes, ...r.miembros] : r.miembros));
           setSiguiente(r.siguiente);
         })
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+        .catch((x: unknown) => setError(mensajeError(x)));
     },
     [q],
   );
@@ -229,7 +229,7 @@ function Personas({
       await pedir('DELETE', `/datos/admin/equipo/invitaciones/${id}`);
       cargarInvitaciones();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -435,7 +435,7 @@ function InterruptorSegundoFactor({ idioma }: { idioma: Idioma }) {
             setError('');
             pedir('PUT', '/datos/admin/equipo/ajustes/segundo-factor', { activo: nuevo })
               .then(() => setActivo(nuevo))
-              .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+              .catch((x: unknown) => setError(mensajeError(x)));
           }}
         />{' '}
         <strong>{t.segundoFactor}</strong> · {activo ? t.encendido : t.apagado}
@@ -470,7 +470,7 @@ function MisAvisos({ idioma }: { idioma: Idioma }) {
       await pedir('PUT', '/datos/admin/mis-avisos', { tipo, activo });
       cargarAvisos();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

@@ -44,6 +44,7 @@ import {
   ESPERA_MAXIMA_CRITICA_MS,
   type VistaPagoComida,
   textosRecarga,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -644,7 +645,7 @@ function SeguirPedido() {
       });
       setReclamoCobro(t.problemaEnviado);
     } catch (x) {
-      setReclamoCobro(x instanceof Error ? x.message : String(x));
+      setReclamoCobro(mensajeError(x));
     }
   }
   const t = enIdioma(T, idioma);
@@ -697,7 +698,7 @@ function SeguirPedido() {
       const r = await api.pedir<{ pedido: Pedido }>('GET', `/datos/pedidos/${id}/seguimiento`);
       setP(r.pedido);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setDecidiendo(false);
     }
@@ -718,7 +719,7 @@ function SeguirPedido() {
       );
       setConfirmar(false);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setCancelando(false);
     }
@@ -745,7 +746,7 @@ function SeguirPedido() {
           : undefined;
       if (x instanceof ErrorApi && x.campo === 'total' && info?.nuevoTotal != null)
         setPropuesta({ antes: info.totalActual ?? 0, despues: info.nuevoTotal });
-      else setError(x instanceof ErrorApi ? x.message : String(x));
+      else setError(mensajeError(x));
     }
   }
 
@@ -759,7 +760,7 @@ function SeguirPedido() {
       const calle = await calleDelPunto(pos);
       if (calle) setNuevaDireccion(calle);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -769,7 +770,7 @@ function SeguirPedido() {
       await api.pedir('POST', `/datos/pedidos/${id}/propina`, { centavos });
       setPropinaEnviada(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -787,7 +788,7 @@ function SeguirPedido() {
       });
       setCalificado(true);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -812,7 +813,7 @@ function SeguirPedido() {
           return true;
         })
         .catch((x: unknown) => {
-          setError(x instanceof ErrorApi ? x.message : String(x));
+          setError(mensajeError(x));
           return false;
         }),
     [api, id, nuevo, vaciar],
@@ -1532,9 +1533,7 @@ function SeguirPedido() {
                       void api
                         .pedir('POST', `/datos/pedidos/${p.id}/llamar`, {})
                         .then(() => setAvisoLlamada(t.llamando))
-                        .catch((x: unknown) =>
-                          setError(x instanceof ErrorApi ? x.message : String(x)),
-                        )
+                        .catch((x: unknown) => setError(mensajeError(x)))
                     }
                   />
                   <Circulo
@@ -1887,7 +1886,7 @@ function SeguirPedido() {
                     setCopiado(true);
                   } else await Share.share({ message: mensaje });
                 })
-                .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+                .catch((x: unknown) => setError(mensajeError(x)))
             }
           >
             {copiado ? t.copiado : t.compartir}
@@ -1933,9 +1932,7 @@ function SeguirPedido() {
             exito
             texto={otraVez.texto}
             alTocar={() =>
-              void otraVez
-                .pedirOtraVez(p.id)
-                .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+              void otraVez.pedirOtraVez(p.id).catch((x: unknown) => setError(mensajeError(x)))
             }
           />
         ) : null}

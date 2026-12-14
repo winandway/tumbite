@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { Insignia } from './diseno/Insignia';
 import { pedir } from './api';
@@ -95,7 +95,7 @@ export function RegalosPorZona({ idioma }: { idioma: Idioma }) {
     let vivo = true;
     pedir<Datos>('GET', '/datos/admin/regalos-zona')
       .then((d) => vivo && setDatos(d))
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };

@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { T_PANICO } from './AvisoPanico';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
@@ -9,6 +8,7 @@ import {
   textoAMonto,
   textoVehiculoCarga,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -383,7 +383,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
     api
       .pedir<Datos>('GET', '/datos/admin/viajes?lista=0')
       .then(setDatos)
-      .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setFalla(mensajeError(x)));
     api
       .pedir<{
         zonasSinResponsable?: { id: string; nombre: string }[];
@@ -409,7 +409,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       });
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 
@@ -514,7 +514,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       setAviso(t.guardada);
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   respuestasSugeridas,
   textoEtiqueta,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -137,7 +137,7 @@ function Respuesta({
             await b.limpiar();
             alPublicar();
           })
-          .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+          .catch((e: unknown) => setError(mensajeError(e)));
       }}
       className="formulario"
     >
@@ -185,7 +185,7 @@ export function Resenas({ idioma }: { idioma: Idioma }) {
   const cargar = useCallback(() => {
     pedir<Datos>('GET', '/datos/mi-restaurante/resenas')
       .then(setD)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   useEffect(cargar, [cargar]);
   const estrellas = (n: number) => `${n}/5`;

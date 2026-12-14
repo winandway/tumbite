@@ -3,7 +3,6 @@ import { Alert, Image, Platform, Pressable, ScrollView, TextInput, View } from '
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  ErrorApi,
   type GrupoOpciones,
   type OpcionElegida,
   type Plato,
@@ -23,6 +22,7 @@ import {
   type PromocionRestaurante,
   insigniaPromocion,
   categoriaRestaurante,
+  mensajeError,
 } from '@tumbite/compartido';
 import { C, e, urlFoto, useSesion, Text, Modal } from '@tumbite/movil';
 import { useCarrito } from '../../carrito';
@@ -94,7 +94,7 @@ export default function MenuRestaurante() {
     // C-MENU-RAPIDO: si ya se pidió (desde la portada), sale al instante; si no, se pide ahora.
     pedirFicha<NonNullable<typeof datos>>(api, String(id))
       .then(setDatos)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api, id]);
 
   /** Mete el plato n veces; si el carrito es de otro restaurante, pregunta antes de vaciarlo. */
@@ -108,7 +108,7 @@ export default function MenuRestaurante() {
       });
       setAvisoGrupo(idioma === 'en' ? 'Added to the group order.' : 'Agregado al pedido en grupo.');
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function crearGrupo() {
@@ -117,7 +117,7 @@ export default function MenuRestaurante() {
       const r = await api.pedir<{ codigo: string }>('POST', '/datos/grupos', { restauranteId: id });
       router.push(`/group/${r.codigo}`);
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function meter(p: Plato, opciones: OpcionElegida[], n: number, nota = '') {

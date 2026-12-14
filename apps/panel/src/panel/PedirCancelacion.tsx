@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   MOTIVOS_CANCELACION,
   TEXTO_PAGA_COMIDA,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 
@@ -85,7 +85,7 @@ export function PedirCancelacion({
       alEnviar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

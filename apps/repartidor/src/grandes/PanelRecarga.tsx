@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Platform, TextInput, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, textosRecarga } from '@tumbite/compartido';
+import { type Api, type Idioma, textosRecarga, mensajeError } from '@tumbite/compartido';
 import { Boton, C, ParadasRecarga, Text } from '@tumbite/movil';
 
 export type RecargaActiva = {
@@ -82,7 +82,7 @@ export function PanelRecarga({
       alCambio();
       return r;
     } catch (x) {
-      alError(x instanceof ErrorApi ? x.message : String(x));
+      alError(mensajeError(x));
       return null;
     } finally {
       setOcupado(false);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type Idioma, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Bike, Car, Megaphone, Phone, Store } from 'lucide-react';
 import { pedir } from './api';
 
@@ -143,7 +143,7 @@ function TarjetaApertura({
       setConfirmando(false);
       alCambiar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     } finally {
       setAvisando(false);
     }
@@ -235,7 +235,7 @@ function Contactos({
       `/datos/admin/aperturas/${encodeURIComponent(zonaId)}/contactos?idioma=${idioma}`,
     )
       .then((r) => setLista(Array.isArray(r.contactos) ? r.contactos : []))
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [zonaId, idioma]);
   useEffect(cargar, [cargar]);
   async function marcar(c: Contacto, contactado: boolean) {
@@ -247,7 +247,7 @@ function Contactos({
       cargar();
       alCambiar();
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     }
   }
   if (error)

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   NOMBRE_PROMO_FUNDADOR,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -324,7 +324,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
         if (Array.isArray(d?.zonas) && Array.isArray(d?.conductores)) setDatos(d);
         else console.error('fundador: respuesta sin zonas ni conductores', d);
       })
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     pedir<{ zonas: Zona[] }>('GET', '/datos/admin/zonas')
       .then((d) => vivo && setZonas(Array.isArray(d?.zonas) ? d.zonas : []))
       .catch((x: unknown) => console.error('fundador: no se pudieron leer las ciudades', x));
@@ -356,7 +356,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
       b.cambiar('motivo', '');
       setOk(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -380,7 +380,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
         `${t.nombrado(d.nombrado.nombre, d.nombrado.sinCobroHasta)}${d.nombrado.diasNuevos ? '' : ` ${t.yaTuvo}`}`,
       );
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -397,7 +397,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
       b.cambiar('motivoConvocar', '');
       setOkConvocar(t.convocadoOk(d.avisos.avisados, d.avisos.quedan));
     } catch (x) {
-      setErrorConvocar(x instanceof ErrorApi ? x.message : String(x));
+      setErrorConvocar(mensajeError(x));
     }
   }
 
@@ -414,7 +414,7 @@ export function ConductorFundador({ idioma }: { idioma: Idioma }) {
       b.cambiar('motivoSalida', '');
       setOkSalida(accion === 'sacar' ? t.sacadoOk(c.nombre) : t.incluidoOk(c.nombre));
     } catch (x) {
-      setErrorSalida(x instanceof ErrorApi ? x.message : String(x));
+      setErrorSalida(mensajeError(x));
     }
   }
 

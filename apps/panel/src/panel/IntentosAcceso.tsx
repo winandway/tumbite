@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, ErrorApi, correoEjemplo, enIdioma } from '@tumbite/compartido';
+import { type Idioma, correoEjemplo, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
 
@@ -138,9 +138,7 @@ export function IntentosAcceso({
     const espera = setTimeout(() => {
       pedir<Respuesta>('GET', `/datos/admin/accesos?${consulta}`)
         .then((x) => vivo && setRes({ x }))
-        .catch(
-          (e: unknown) => vivo && setRes({ error: e instanceof ErrorApi ? e.message : String(e) }),
-        );
+        .catch((e: unknown) => vivo && setRes({ error: mensajeError(e) }));
     }, 300);
     return () => {
       vivo = false;

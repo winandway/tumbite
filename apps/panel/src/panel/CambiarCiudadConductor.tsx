@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -97,7 +97,7 @@ export function CambiarCiudadConductor({
   useEffect(() => {
     pedir<Destinos>('GET', `/datos/admin/conductores/${id}/ciudades-destino`)
       .then(setDestinos)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [id]);
   // C-BORRADOR-SIN-AVISO-VACIO: una ciudad recuperada que ya no se puede elegir (la actual, una cerrada
   // o de una versión vieja) se descarta al llegar las ciudades: así no queda un «Recuperamos…» con la
@@ -133,7 +133,7 @@ export function CambiarCiudadConductor({
           : t.listo(r.codigo ?? ''),
       );
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

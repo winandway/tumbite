@@ -1,11 +1,11 @@
 /* eslint-disable security/detect-object-injection -- las claves son pasos, idiomas, canales y zonas de listas propias (PASOS_MENSAJE, es/en, CANALES) o que vienen del servidor validadas con zod */
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -477,11 +477,11 @@ export function ajustesDe(
       },
     };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { error: mensajeError(e) };
   }
 }
 
-const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensajeDe = (x: unknown) => mensajeError(x);
 
 export function SuperRezagados({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);

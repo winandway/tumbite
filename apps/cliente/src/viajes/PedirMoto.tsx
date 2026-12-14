@@ -39,6 +39,7 @@ import {
   nombreMotocarro,
   paraQueMotocarro,
   paraQueMotocarga,
+  mensajeError,
 } from '@tumbite/compartido';
 import { MapaEntrega } from '../MapaEntrega';
 import {
@@ -453,7 +454,7 @@ export function PedirMoto({
         if (x instanceof ErrorApi && x.campo === 'servicio') setSinServicioEn(claveRutaRef.current);
         // C-PRECIO-ZONA: este trayecto ya no tiene ida y vuelta: vuelve a solo ida.
         if (x instanceof ErrorApi && x.campo === 'idaVuelta') setIdaVueltaEn('');
-        setError(x instanceof ErrorApi ? x.message : String(x));
+        setError(mensajeError(x));
       } finally {
         setTrabajando(false);
       }
@@ -639,7 +640,7 @@ export function PedirMoto({
       }
       // C-METODO-PAGO-PANTALLA: el error se dice en la pantalla de pago, que sigue abierta con todo lo
       // elegido (p. ej. Pago Móvil ya no disponible: la nueva cotización lo apaga y pasa a Efectivo).
-      setErrorPago(x instanceof ErrorApi ? x.message : String(x));
+      setErrorPago(mensajeError(x));
       // C-CONDUCTOR-CONFIANZA: si lo quitó en otra pantalla, vuelve a «que elija el servidor».
       if (x instanceof ErrorApi && x.campo === 'confianza') cambiar('confianza', '');
       // Si el precio venció entre medio, se trae uno nuevo.

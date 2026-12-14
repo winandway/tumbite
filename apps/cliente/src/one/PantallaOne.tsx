@@ -20,6 +20,7 @@ import {
   type OneServicio,
   distanciaLegible,
   formatearMonto,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   C,
@@ -238,7 +239,7 @@ export function PantallaOne({ servicio }: { servicio: OneServicio }) {
         responder({ texto: t.vencio });
         return;
       }
-      setErrorPago(x instanceof ErrorApi ? x.message : String(x));
+      setErrorPago(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

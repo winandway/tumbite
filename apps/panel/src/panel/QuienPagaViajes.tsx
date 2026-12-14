@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   QUIEN_PAGA,
   type QuienPaga,
   almacenNavegador,
   repartirComision,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
@@ -91,7 +91,7 @@ const T = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 export function QuienPagaViajes({ idioma }: { idioma: 'es' | 'en' }) {
   const t = idioma === 'en' ? T.en : T.es;

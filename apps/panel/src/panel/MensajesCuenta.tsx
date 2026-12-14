@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
 import type { Tono } from './diseno/estados';
@@ -239,10 +239,7 @@ export function MensajesCuenta({ ruta, idioma }: { ruta: string; idioma: Idioma 
     let vivo = true;
     pedir<{ mensajes: MensajeCuenta[] }>('GET', pedida)
       .then((r) => vivo && setRes({ de: pedida, lista: r.mensajes }))
-      .catch(
-        (e: unknown) =>
-          vivo && setRes({ de: pedida, error: e instanceof ErrorApi ? e.message : String(e) }),
-      );
+      .catch((e: unknown) => vivo && setRes({ de: pedida, error: mensajeError(e) }));
     return () => {
       vivo = false;
     };

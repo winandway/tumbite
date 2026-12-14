@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
@@ -8,6 +7,7 @@ import {
   montoATexto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -287,7 +287,7 @@ export function TabuladorSectores({ idioma }: { idioma: Idioma }) {
       );
       return true;
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
       return false;
     } finally {
       setOcupado(false);
@@ -379,7 +379,7 @@ export function TabuladorSectores({ idioma }: { idioma: Idioma }) {
       setFilasImportar(r.filas);
       setErrores(r.errores);
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     } finally {
       setOcupado(false);
     }
@@ -416,7 +416,7 @@ export function TabuladorSectores({ idioma }: { idioma: Idioma }) {
       setVista((x) => ({ ...x, ...r, ciudades: x?.ciudades ?? [] }));
       setMensaje(t.aplicada);
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : String(e));
+      setError(mensajeError(e));
     } finally {
       setOcupado(false);
     }

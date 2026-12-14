@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, Switch, TextInput, View } from 'react-native';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
-import { ErrorApi, montoATexto, textoAMonto, textosRecarga } from '@tumbite/compartido';
+import { montoATexto, textoAMonto, textosRecarga, mensajeError } from '@tumbite/compartido';
 import {
   C,
   COLOR_TEXTO_DE_FONDO,
@@ -91,7 +91,7 @@ export function ConfigAgua({ alGuardar }: { alGuardar?: () => void } = {}) {
       setAviso(t.guardado);
       alGuardar?.();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setGuardando(false);
     }
@@ -107,7 +107,7 @@ export function ConfigAgua({ alGuardar }: { alGuardar?: () => void } = {}) {
       setFotos((x) => ({ ...x, [id]: ruta }));
       setActivos((a) => ({ ...a, [id]: true }));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo('');
     }

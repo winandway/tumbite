@@ -2,11 +2,11 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { CircleCheck, Copy } from 'lucide-react';
 import {
   BANCOS_VENEZUELA,
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   equivalenteLocal,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api, pedir } from './api';
 import { reducirFoto } from './SubirFoto';
@@ -150,7 +150,7 @@ export const TEXTOS_RECARGAR = {
   },
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const usd = (c: number, idioma: Idioma) =>
   `$${(c / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const bsTexto = (c: number, idioma: Idioma) =>

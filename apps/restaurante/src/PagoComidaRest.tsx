@@ -2,7 +2,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
-  ErrorApi,
   REFERENCIA_PAGO_VALIDA,
   TEXTOS_PAGO_COMIDA_RESTAURANTE,
   textosPagoParaComercio,
@@ -11,6 +10,7 @@ import {
   formatearMonto,
   limpiarReferenciaPago,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -46,8 +46,7 @@ const caja = {
   gap: 8,
 } as const;
 
-const mensaje = (x: unknown) =>
-  x instanceof ErrorApi || x instanceof Error ? x.message : String(x);
+const mensaje = (x: unknown) => mensajeError(x);
 
 function useTextos(tienda = false) {
   const { api, idioma: idiomaSesion, usuario } = useSesion();

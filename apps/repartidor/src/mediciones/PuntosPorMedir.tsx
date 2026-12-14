@@ -5,7 +5,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import {
   type Api,
-  ErrorApi,
   FOTOS_MEDICION,
   type Idioma,
   PRECISION_MEDICION_M,
@@ -14,6 +13,7 @@ import {
   distanciaLegible,
   enIdioma,
   nombreFotoMedicion,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -148,7 +148,7 @@ function textoEstado(
   }
 }
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** Cuántos lugares asignados quedan por medir (para el renglón del perfil). */
 export const porMedir = (tareas: Tarea[]) =>

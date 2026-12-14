@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -93,7 +93,7 @@ export function Anuncios({ usuario, idioma }: { usuario: { id: string }; idioma:
   useEffect(() => {
     pedir<Resumen>('GET', '/datos/mi-restaurante/anuncios')
       .then(mostrar)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [mostrar]);
 
   async function guardar(e: React.FormEvent) {
@@ -110,7 +110,7 @@ export function Anuncios({ usuario, idioma }: { usuario: { id: string }; idioma:
       setOk(t.guardado);
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

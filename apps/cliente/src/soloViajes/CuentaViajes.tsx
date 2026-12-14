@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import {
   AjusteMapa,
   Boton,
@@ -73,7 +73,7 @@ function CuentaViajes() {
       setMenu(null);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

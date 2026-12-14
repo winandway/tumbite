@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   telefonoParaMostrar,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { SugerenciaCelular, useSugerenciaCelular } from '../agente/BienvenidaOperador';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -101,7 +101,7 @@ export function CorregirCelularOperador({
       await b.limpiar();
       alListo(r.operaciones, t.listo(operador.nombre.split(' ')[0] ?? operador.nombre));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

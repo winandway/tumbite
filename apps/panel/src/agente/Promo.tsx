@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Gift } from 'lucide-react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Campo } from '../panel/CampoClave';
 import { pedir, subirFotoAgente } from './zonaPanel';
@@ -46,7 +46,7 @@ type Persona = {
   propio: boolean;
 };
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 const fechaCorta = (sql: string, idioma: Idioma) => {
   const d = new Date(`${sql.replace(' ', 'T')}Z`);
   if (Number.isNaN(d.getTime())) return sql;

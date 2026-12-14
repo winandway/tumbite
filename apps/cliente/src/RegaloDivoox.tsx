@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
-  ErrorApi,
   type Idioma,
   type RegaloDivoox,
   enIdioma,
@@ -9,6 +8,7 @@ import {
   nombreRegalo,
   normalizarCodigoRegalo,
   pagaEnMano,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, CASILLA_EN_FILA, Campo, FilaConBoton, Text, useSesion } from '@tumbite/movil';
 import { SOLO_VIAJES } from './variante';
@@ -115,7 +115,7 @@ export function AgregarCodigoRegalo({ alAgregar }: { alAgregar: () => void }) {
       setCodigo('');
       alAgregar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

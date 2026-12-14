@@ -9,6 +9,7 @@ import {
   formatearMonto,
   quisoDecirCodigo,
   tramoCoincidente,
+  mensajeError,
 } from '@tumbite/compartido';
 import { ir } from '../ruta';
 import { pedir } from './api';
@@ -399,7 +400,7 @@ export function BuscadorSuper({
           .catch((e: unknown) => {
             if (control.signal.aborted || (e instanceof ErrorApi && e.estado === ESTADO_CANCELADA))
               return;
-            setError(e instanceof ErrorApi ? e.message : String(e));
+            setError(mensajeError(e));
           })
           .finally(() => {
             if (!control.signal.aborted) setBuscando(false);

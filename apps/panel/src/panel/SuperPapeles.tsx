@@ -3,7 +3,6 @@ import { palabra } from './diseno/palabras';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   PAPELES_PARA_EMPEZAR,
   PLAZO_DIAS_MAXIMO,
@@ -14,6 +13,7 @@ import {
   enIdioma,
   textosDePaso,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -323,7 +323,7 @@ const T = {
 /** Lee un texto por su clave sin indexar el objeto con un valor que viene de fuera. */
 const de = (textos: Record<string, string>, clave: string) =>
   new Map(Object.entries(textos)).get(clave) ?? clave;
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 // C-HORARIO-EMPLEADO: con el reloj y la zona del empleado (la misma pieza de todo el superadmin).
 const fechaDia = (s: string | null, idioma: Idioma) => fechaSuper(s, idioma, { estilo: 'fecha' });
 

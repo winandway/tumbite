@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   type TipoPromocion,
   TIPOS_PROMOCION,
@@ -11,6 +10,7 @@ import {
   textoAMonto,
   useBorrador,
   diaDeHoyLocal,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -131,7 +131,7 @@ export function Promociones({ usuario, idioma }: { usuario: { id: string }; idio
   useEffect(() => {
     pedir<Resumen>('GET', '/datos/mi-restaurante/promociones')
       .then(setResumen)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, []);
   const moneda = resumen?.moneda ?? 'USD';
   const v = b.valores;
@@ -161,7 +161,7 @@ export function Promociones({ usuario, idioma }: { usuario: { id: string }; idio
       setOk(t.creada);
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -177,7 +177,7 @@ export function Promociones({ usuario, idioma }: { usuario: { id: string }; idio
       setResumen((x) => (x ? { ...x, promociones: r.promociones } : x));
       setOk(t.terminada);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

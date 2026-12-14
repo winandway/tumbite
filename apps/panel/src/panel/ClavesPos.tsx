@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Campo } from './CampoClave';
 import { pedir } from './api';
@@ -87,7 +87,7 @@ export function ClavesPos({ idioma }: { idioma: Idioma }) {
       await b.limpiar();
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function revocar(id: string) {
@@ -96,7 +96,7 @@ export function ClavesPos({ idioma }: { idioma: Idioma }) {
       await pedir('POST', `/datos/mi-restaurante/claves-api/${id}/revocar`, {});
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

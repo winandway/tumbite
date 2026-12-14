@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Smartphone, Store, UserRound, Users } from 'lucide-react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from '../panel/api';
 
 /**
@@ -326,7 +326,7 @@ export function RegistrosGerente({ idioma }: { idioma: Idioma }) {
     // Sin zona en la petición: el servidor decide las ciudades por quién es el gerente.
     pedir<DatosRegistros>('GET', '/datos/agent/signups')
       .then((d) => vivo && setDatos(d))
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };

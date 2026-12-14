@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text, Modal } from '@tumbite/movil';
 import { Tarjeta } from './comida/piezas';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
@@ -86,7 +86,7 @@ export function RastrearPaquete({
       cargar();
       if (r.suyo) alVincular();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

@@ -1,6 +1,6 @@
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useId, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { api, pedir } from './api';
 import { mensajeDeFoto, reducirFoto } from './SubirFoto';
 
@@ -123,7 +123,7 @@ export function VerificacionPanel({ idioma }: { idioma: Idioma }) {
       await pedir('POST', '/datos/kyc/enviar', { docTipo });
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

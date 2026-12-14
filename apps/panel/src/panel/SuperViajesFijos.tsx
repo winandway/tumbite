@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { usePreferencias } from './usePreferencias';
 import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
@@ -230,7 +230,7 @@ export function SuperViajesFijos({ base, idioma }: { base: string; idioma: Idiom
         setDatos(r);
         setError('');
       })
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Linking, Share, View } from 'react-native';
 import {
   type Api,
-  ErrorApi,
   type Idioma,
   enIdioma,
   enIdiomaDireccion,
   formatearMonto,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, CodigoQR, Text, URL_SERVIDOR, abrirPagina } from '@tumbite/movil';
 
@@ -141,7 +141,7 @@ export function InvitaClientes({
         if (vivo) setDatos(d);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;

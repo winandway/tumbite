@@ -9,6 +9,7 @@ import {
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -168,7 +169,7 @@ export function Configuracion({
           sms: Boolean(r.perfil.smsConsentimiento),
         });
       })
-      .catch((e: unknown) => setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) }));
+      .catch((e: unknown) => setError({ mensaje: mensajeError(e) }));
   }, [cargarBase]);
 
   const v = b.valores;

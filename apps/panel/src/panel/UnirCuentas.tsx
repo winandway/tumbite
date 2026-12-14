@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -89,7 +89,7 @@ export function UnirCuentas({ idioma }: { idioma: Idioma }) {
     try {
       setRevision(await pedir<Revision>('POST', '/datos/admin/cuentas/unir/revisar', ids));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -109,7 +109,7 @@ export function UnirCuentas({ idioma }: { idioma: Idioma }) {
       setListo(t.listo);
     } catch (x) {
       // Lo escrito se queda: se corrige y se vuelve a intentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

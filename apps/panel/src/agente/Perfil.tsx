@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Camera, CircleCheck, IdCard, UserRound } from 'lucide-react';
 import {
   BANCOS_VENEZUELA,
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from '../panel/AvisoBorrador';
 import { Campo } from '../panel/CampoClave';
@@ -47,7 +47,7 @@ export type VistaPerfil = {
 const tieneFoto = (fotos: Record<FotoPerfil, boolean>, f: FotoPerfil) =>
   new Map(Object.entries(fotos)).get(f) === true;
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 const desdeServidor = (d: VistaPerfil['datos']) => ({
   correo: d.correo ?? '',

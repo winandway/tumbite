@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -201,7 +201,7 @@ export function ResolverAutorizacion({
     inicial: { nota: '' },
     almacen: almacenNavegador,
   });
-  const mensaje = (e: unknown) => (e instanceof ErrorApi ? e.message : String(e));
+  const mensaje = (e: unknown) => mensajeError(e);
 
   async function abrir() {
     setError('');

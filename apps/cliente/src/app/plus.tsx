@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ErrorApi, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { Boton, e, useSesion, Text } from '@tumbite/movil';
 import { ANCHO_MAX, Encabezado, Tarjeta } from '../comida/piezas';
 import { PagoTarjeta } from '../PagoTarjeta';
@@ -83,7 +83,7 @@ function Plus() {
           return r;
         })
         .catch((x: unknown) => {
-          setError(x instanceof ErrorApi ? x.message : String(x));
+          setError(mensajeError(x));
           return null;
         }),
     [api],
@@ -104,7 +104,7 @@ function Plus() {
       }>('POST', '/datos/plus/suscribirse', {});
       setCobro({ pedidoId: 'plus', ...r });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -130,7 +130,7 @@ function Plus() {
       setAviso(t.cancelada);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

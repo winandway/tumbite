@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { StripeConnectInstance } from '@stripe/connect-js';
-import { ErrorApi, type Idioma, MARCA, enIdioma } from '@tumbite/compartido';
+import { ErrorApi, type Idioma, MARCA, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 
 /**
@@ -89,9 +89,7 @@ export function AltaCobros({ idioma, alTerminar }: { idioma: Idioma; alTerminar:
         try {
           await abrirPaginaDeStripe();
         } catch (y) {
-          setAviso(
-            y instanceof ErrorApi ? y.message : x instanceof ErrorApi ? x.message : String(y),
-          );
+          setAviso(y instanceof ErrorApi ? y.message : mensajeError(x instanceof ErrorApi ? x : y));
         }
       }
     })();

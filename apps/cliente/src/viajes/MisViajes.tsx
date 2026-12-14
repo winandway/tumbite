@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
-  ErrorApi,
   type Referencia,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   MontoEnMano,
@@ -132,7 +132,7 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
           setR(x.recibo);
           setAyuda(x.ayuda);
         })
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
+        .catch((x: unknown) => setError(mensajeError(x))),
     [api, id],
   );
   useEffect(() => {
@@ -157,7 +157,7 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
       await b.limpiar();
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -553,7 +553,7 @@ export function MisViajes({
           setFilas((x) => (antes ? [...(x ?? []), ...r.viajes] : r.viajes));
           setSiguiente(r.siguiente);
         })
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
+        .catch((x: unknown) => setError(mensajeError(x)))
         .finally(() => setCargando(false)),
     [api],
   );
@@ -573,7 +573,7 @@ export function MisViajes({
       setFilas((x) => (x ?? []).map((f) => (f.id === v.id ? { ...f, deConfianza: !quitar } : f)));
       setAvisoConfianza(quitar ? tf.quitado(nombre) : tf.marcado(nombre));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

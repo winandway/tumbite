@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Idioma, ErrorApi, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import {
   type PasoEspera,
@@ -74,7 +74,7 @@ export function PasarEspera({
       setPaso(r);
       alPasar?.();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

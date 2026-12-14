@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma } from '@tumbite/compartido';
+import { enIdioma, mensajeError } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -182,7 +182,7 @@ export function ConductoresConfianza({ alMisViajes }: { alMisViajes: () => void 
       api
         .pedir<RespuestaConfianza>('GET', '/datos/confianza')
         .then(setDatos)
-        .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
+        .catch((x: unknown) => setError(mensajeError(x))),
     [api],
   );
   useEffect(() => {
@@ -199,7 +199,7 @@ export function ConductoresConfianza({ alMisViajes }: { alMisViajes: () => void 
       await cargar();
     } catch (x) {
       setConfirmar(null);
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

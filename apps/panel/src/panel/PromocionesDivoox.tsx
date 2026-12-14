@@ -1,12 +1,12 @@
 /* eslint-disable security/detect-object-injection -- las llaves son tipos de cuenta de una unión cerrada (clientes, conductores, comercios) y campos fijos del formulario */
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -297,7 +297,7 @@ export function PromocionesDivoox({ idioma }: { idioma: Idioma }) {
       if (!d?.cortes) throw new Error(t.cargando);
       setDatos(d);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   useEffect(() => {
@@ -309,7 +309,7 @@ export function PromocionesDivoox({ idioma }: { idioma: Idioma }) {
         else setError(t.cargando);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -324,7 +324,7 @@ export function PromocionesDivoox({ idioma }: { idioma: Idioma }) {
       await cargar();
       return true;
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       return false;
     }
   }

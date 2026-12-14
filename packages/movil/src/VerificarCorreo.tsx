@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Text } from './diseno';
 import { ActivityIndicator, AppState, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { enIdioma, useBorrador } from '@tumbite/compartido';
+import { enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
 import { ConfirmarBorrado } from './OpcionesCuenta';
@@ -235,7 +235,7 @@ function ConfirmaTuCorreo({
       if (r.yaConfirmado) await comprobar();
       else setAviso(t.reenviado);
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }
@@ -432,7 +432,7 @@ export function AvisoCorreo({
       if (r.yaConfirmado) await comprobar();
       else setAviso(t.reenviado);
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -597,7 +597,7 @@ export function CambiarCorreo({
       alCambiar(r.usuario.correo);
     } catch (x) {
       // Si falla, lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

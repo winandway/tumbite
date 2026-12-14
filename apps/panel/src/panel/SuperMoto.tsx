@@ -22,6 +22,7 @@ import {
   nombreRequisitoPais,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -621,7 +622,7 @@ export const T_MOTO = T;
 // C-SIN-CODIGOS-CRUDOS: un código que la tabla no conoce se dice en palabras, nunca crudo.
 const enPalabras = (mapa: Record<string, string>, clave: string | null | undefined) =>
   palabra(mapa, clave);
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 // ---------------------------------------------------------------- 1. abrir en una ciudad
 

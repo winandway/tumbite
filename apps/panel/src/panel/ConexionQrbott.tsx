@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, nombreTipoComercio } from '@tumbite/compartido';
+import { type Idioma, enIdioma, nombreTipoComercio, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
 
@@ -149,7 +149,7 @@ export function ConexionQrbott({
       setVuelta((v) => v + 1);
       alSincronizar?.();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }
@@ -162,7 +162,7 @@ export function ConexionQrbott({
       setLlave('');
       setVuelta((v) => v + 1);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

@@ -7,8 +7,8 @@ import {
   PERMISOS_DELICADOS,
   almacenNavegador,
   enIdioma,
-  ErrorApi,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import type { GrupoMenu } from './armazon/menus';
 import { pedir } from './api';
@@ -226,7 +226,7 @@ export function ConfirmarCodigo({
       setPrueba(r.codigoPrueba ?? '');
       setPaso('enviado');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function confirmar(e: React.FormEvent) {
@@ -236,7 +236,7 @@ export function ConfirmarCodigo({
       await pedir('POST', '/datos/equipo-interno/segundo-factor/verificar', { codigo });
       alConfirmar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

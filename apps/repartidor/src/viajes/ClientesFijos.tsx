@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import {
   Boton,
   COLOR,
@@ -288,7 +288,7 @@ export function ClientesFijos({ api, idioma }: { api: Api; idioma: Idioma }) {
     api
       .pedir<Datos>('GET', '/datos/conductor/clientes-fijos')
       .then((r) => vivo && setDatos(r))
-      .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => vivo && setError(mensajeError(x)));
     return () => {
       vivo = false;
     };
@@ -303,7 +303,7 @@ export function ClientesFijos({ api, idioma }: { api: Api; idioma: Idioma }) {
       setOk(aviso);
       setVuelta((n) => n + 1);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setNoPuedo(null);
       setDejar(null);

@@ -1,12 +1,12 @@
 /* eslint-disable security/detect-object-injection -- las claves son servicios de una lista propia */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Insignia } from './diseno/Insignia';
@@ -157,7 +157,7 @@ export function MetasBono({ idioma }: { idioma: Idioma }) {
   const leer = useCallback(() => {
     pedir<Datos>('GET', '/datos/admin/saldo-regalos/metas')
       .then(setD)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, []);
   useEffect(leer, [leer]);
   const elegidos = v.servicios.split(',').filter(Boolean) as Servicio[];
@@ -190,7 +190,7 @@ export function MetasBono({ idioma }: { idioma: Idioma }) {
       setMsg(t.creada);
       leer();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function activar(m: Meta) {
@@ -199,7 +199,7 @@ export function MetasBono({ idioma }: { idioma: Idioma }) {
       await pedir('POST', `/datos/admin/saldo-regalos/metas/${m.id}/activa`, { activa: !m.activa });
       leer();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   const moneda = d?.zonas.find((z) => z.id === v.zonaId)?.moneda ?? 'USD';

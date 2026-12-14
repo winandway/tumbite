@@ -8,6 +8,7 @@ import {
   montoATexto,
   textoAMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { BotonCamara } from '../camara';
 import { Campo } from '../CampoClave';
@@ -170,7 +171,7 @@ export function RecargaLocal({ ctx }: { ctx: Contexto }) {
       const id = await subirComprobante(ctx.empresa.id, reducida);
       setFoto({ id, vista: URL.createObjectURL(reducida) });
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

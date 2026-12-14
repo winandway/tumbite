@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
-import { type Idioma, type TipoLugar, rutaFotoPuerta } from '@tumbite/compartido';
+import { type Idioma, type TipoLugar, rutaFotoPuerta, mensajeError } from '@tumbite/compartido';
 import {
   type DireccionConFotos,
   type FotoElegidaPuerta,
@@ -171,7 +171,7 @@ export function TarjetaFotosPuerta({
     try {
       setAbierta(await guardar());
     } catch (x) {
-      setAviso(x instanceof Error ? x.message : String(x));
+      setAviso(mensajeError(x));
     } finally {
       setGuardando(false);
     }

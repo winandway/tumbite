@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -56,7 +56,7 @@ export function SuperAnuncios({ idioma }: { idioma: Idioma }) {
           presupuesto: String(r.maxEnLista),
         }),
       )
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [cargarBase]);
   useEffect(cargar, [cargar]);
 
@@ -74,7 +74,7 @@ export function SuperAnuncios({ idioma }: { idioma: Idioma }) {
       cargar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { Boton, C, Campo, CodigoQR, FilaMonto, Text } from '@tumbite/movil';
 import { EquipoDelLider, type EquipoLider } from './EquipoDelLider';
 
@@ -113,7 +113,7 @@ export function MiEquipo({
         if (vivo) setDatos(d);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -128,7 +128,7 @@ export function MiEquipo({
       setMensaje(t.listo(r.nombre));
       setCodigoInvito('');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   if (!datos)

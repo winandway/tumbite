@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
@@ -115,7 +115,7 @@ export function ReportarResenaWeb({ id, idioma }: { id: number; idioma: Idioma }
                       await b.limpiar();
                       setListo(true);
                     })
-                    .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)))
+                    .catch((e: unknown) => setError(mensajeError(e)))
                     .finally(() => setEnviando(false));
                 }}
               >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { api, pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaPrueba } from './CuentasPrueba';
@@ -120,7 +120,7 @@ function Tarjeta({
     try {
       await que();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(mensajeError(e));
       setOcupado(false);
     }
   }

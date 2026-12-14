@@ -102,6 +102,8 @@ import {
   APP_STORE,
   playDeApp,
   type DestinoBotonAviso,
+  mensajeError,
+  ESTADO_RESPUESTA_ILEGIBLE,
 } from '@tumbite/compartido';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -547,6 +549,8 @@ const T = {
     escanear: 'Escanear el código del restaurante',
     escribirCodigo: 'O escribe el número del pedido (4 letras o números)',
     verificar: 'Verificar',
+    // C-RESPUESTA-ILEGIBLE: si el inicio no se pudo cargar, se vuelve a intentar con un toque.
+    reintentar: 'Intentar de nuevo',
     verificadoOk:
       'Código verificado: es tu pedido. Ahora toma la foto de la bolsa y sales de una, sin esperar al restaurante.',
     cerrar: 'Cerrar',
@@ -699,6 +703,7 @@ const T = {
     escanear: 'Scan the restaurant’s code',
     escribirCodigo: 'Or type the order number (4 characters)',
     verificar: 'Verify',
+    reintentar: 'Try again',
     verificadoOk:
       'Code verified: it’s your order. Now photograph the bag and you’re on your way, no need to wait for the restaurant.',
     cerrar: 'Close',
@@ -1218,7 +1223,10 @@ export function Inicio() {
         .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
         .then((r) => setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null))
         .catch(() => undefined);
-      const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+      const s = await api.pedir<Estado | null>('GET', '/datos/repartidor/estado');
+      // C-RESPUESTA-ILEGIBLE: sin estado no se lee nada de él (antes: «Cannot read property
+      // 'bloqueFlex' of null» en rojo, en inglés). El error se muestra amable, con «Intentar de nuevo».
+      if (!s) throw new ErrorApi(mensajeError(null), ESTADO_RESPUESTA_ILEGIBLE);
       setEstado(s);
       // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
       // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
@@ -1263,7 +1271,7 @@ export function Inicio() {
       setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
       setErrorCarga('');
     } catch (x) {
-      setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
+      setErrorCarga(mensajeError(x));
       return false;
     }
   }, [api, recargarPanel]);
@@ -1648,7 +1656,7 @@ export function Inicio() {
       await cargar();
       return foto.uri;
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       await cargar();
       return null;
     } finally {
@@ -1684,7 +1692,7 @@ export function Inicio() {
       setFotoTomada((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== pedidoId)));
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -1882,7 +1890,7 @@ export function Inicio() {
       await api.pedir('POST', `/datos/conductor/servicios/${id}/conexion`, { conectado: false });
       return true;
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       return false;
     } finally {
       await cargar();
@@ -1894,7 +1902,7 @@ export function Inicio() {
    * hubo, para decirlo junto al botón.
    */
   async function accionFalta(accion: AccionFalta, f: FaltaServidor): Promise<string | void> {
-    const fallo = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+    const fallo = (x: unknown) => mensajeError(x);
     switch (accion) {
       case 'cara':
       case 'papeles':
@@ -1958,7 +1966,7 @@ export function Inicio() {
       setCodigo('');
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -2008,7 +2016,7 @@ export function Inicio() {
       setPinEntrega('');
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setSubiendo(false);
     }
@@ -2169,7 +2177,7 @@ export function Inicio() {
       setMontoCobro('');
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function noPago(pedidoId: string) {
@@ -2184,7 +2192,7 @@ export function Inicio() {
       setCodigoRecarga('');
       await cargarPrepago();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   /** Acciones de viajes: llevan su clave de idempotencia (el servidor la exige). */
@@ -2204,7 +2212,7 @@ export function Inicio() {
       // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
       if (ruta.endsWith('/aceptar') && usuario?.id) void medirConductorActivo(usuario.id);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       if (x instanceof ErrorApi && x.campo === 'selfie_casco') setPideCasco(true);
     }
     await cargar();
@@ -2217,7 +2225,7 @@ export function Inicio() {
       await cargar();
       return true;
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       await cargar();
       return false;
     }
@@ -2238,7 +2246,7 @@ export function Inicio() {
       else setError(tg.pedido.llegueLejos.replace('{m}', String(r.metros)));
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -2247,7 +2255,7 @@ export function Inicio() {
       // C-ALTA-COBROS-DENTRO: el alta se hace dentro de Divoox, en el panel con la sesión iniciada.
       await abrirPanel(api, URL_SERVIDOR, '/panel/earnings', idioma);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -2265,7 +2273,7 @@ export function Inicio() {
       setAviso(r.retiro?.estado === 'en_proceso' ? t.retiroEnProceso : t.retirado);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -2311,9 +2319,19 @@ export function Inicio() {
   // de control). En el inicio van ARRIBA, junto a lo que le falta; en las demás pantallas, como siempre.
   const lineaError =
     error || errorCarga ? (
-      <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
-        {error || errorCarga}
-      </Text>
+      <View style={{ marginBottom: 8, gap: 6 }}>
+        <Text style={e.error} accessibilityRole="alert" testID="inicio-error">
+          {error || errorCarga}
+        </Text>
+        {!error && errorCarga ? (
+          <Boton
+            texto={t.reintentar}
+            alTocar={() => void cargar()}
+            secundario
+            testID="inicio-reintentar"
+          />
+        ) : null}
+      </View>
     ) : null;
   const tarjetaTelefono = estado?.telefonoPorVerificar ? (
     <ConfirmarTelefono
@@ -2385,7 +2403,7 @@ export function Inicio() {
               void api
                 .pedir('POST', '/datos/repartidor/terminos', { version: estado.terminosPorAceptar })
                 .then(() => cargar())
-                .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+                .catch((x: unknown) => setError(mensajeError(x)));
             }}
             secundario={!aceptoTerminos}
           />
@@ -3816,9 +3834,7 @@ export function Inicio() {
                   ? void api
                       .pedir('POST', `/datos/pedidos/${activo.id}/llamar`, {})
                       .then(() => setAviso(t.llamandoCliente))
-                      .catch((x: unknown) =>
-                        setError(x instanceof ErrorApi ? x.message : String(x)),
-                      )
+                      .catch((x: unknown) => setError(mensajeError(x)))
                   : activo.restaurante.telefono
                     ? void Linking.openURL(`tel:${activo.restaurante.telefono}`)
                     : undefined
@@ -3924,9 +3940,7 @@ export function Inicio() {
                     void api
                       .pedir('POST', `/datos/repartidor/pedidos/${activo.id}/no-esta-listo`, {})
                       .then(() => setAviso(tg.pedido.noListoOk))
-                      .catch((x: unknown) =>
-                        setError(x instanceof ErrorApi ? x.message : String(x)),
-                      )
+                      .catch((x: unknown) => setError(mensajeError(x)))
                   }
                   secundario
                 />
@@ -4544,9 +4558,7 @@ export function Inicio() {
                     void api
                       .pedir('POST', `/datos/pedidos/${activo.id}/llamar`, {})
                       .then(() => setAviso(t.llamandoCliente))
-                      .catch((x: unknown) =>
-                        setError(x instanceof ErrorApi ? x.message : String(x)),
-                      )
+                      .catch((x: unknown) => setError(mensajeError(x)))
                   }
                   secundario
                 />

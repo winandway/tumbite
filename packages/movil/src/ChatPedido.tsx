@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text } from './diseno';
 import { FlatList, Image, Pressable, TextInput, View } from 'react-native';
-import { ErrorApi, enIdioma, unirMensajes } from '@tumbite/compartido';
+import { enIdioma, unirMensajes, mensajeError } from '@tumbite/compartido';
 import { Boton, C, CASILLA_EN_FILA, FilaConBoton, e } from './ui';
 import { useSesion } from './sesion';
 import { BotonReportar, MenuBloquear } from './Moderacion';
@@ -155,7 +155,7 @@ export function ChatPedido({
       setTexto('');
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }
@@ -171,7 +171,7 @@ export function ChatPedido({
       await api.subirFoto(f, `${raiz}/mensajes/foto`);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setEnviando(false);
     }

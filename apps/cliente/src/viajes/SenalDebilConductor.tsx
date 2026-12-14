@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { Boton, Text } from '@tumbite/movil';
 
 /**
@@ -77,7 +77,7 @@ export function SenalDebilConductor({
                   await pedirOtro();
                   setPreguntar(false);
                 } catch (x) {
-                  setError(x instanceof ErrorApi ? x.message : String(x));
+                  setError(mensajeError(x));
                 } finally {
                   setEnviando(false);
                 }

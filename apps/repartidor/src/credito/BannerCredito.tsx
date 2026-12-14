@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { Boton, C, Text } from '@tumbite/movil';
 import { type Credito, nivelCredito } from './logica';
 
@@ -74,7 +74,7 @@ export function BannerCredito({
       setListo(t.pagado(dinero(r.pagado)));
       alPagado();
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

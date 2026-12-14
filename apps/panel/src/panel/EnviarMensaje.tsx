@@ -1,11 +1,11 @@
 /* eslint-disable security/detect-object-injection -- las claves son pasos, idiomas, canales y zonas de listas propias (PASOS_MENSAJE, es/en, CANALES) o que vienen del servidor validadas con zod */
 import { useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -177,7 +177,7 @@ export function EnviarMensaje({
       );
       setVista({ firma, datos: r.vista });
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }
@@ -197,7 +197,7 @@ export function EnviarMensaje({
       setVista(null);
       alEnviar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }

@@ -6,6 +6,7 @@ import {
   enIdioma,
   formatearMonto,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { textoPendiente } from './SuperAprobaciones';
@@ -531,7 +532,7 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
       await accion();
       await cargar();
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

@@ -3,7 +3,6 @@ import {
   type FilaPenetracion,
   type Idioma,
   ESTADOS_CATALOGO_VE,
-  ErrorApi,
   almacenNavegador,
   enIdioma,
   EJES_POR_ESTADO,
@@ -11,6 +10,7 @@ import {
   errorCiudadEnIdioma,
   leerImportacionCiudades,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
@@ -122,7 +122,7 @@ type Zona = { id: string; nombre: string; pais: string };
 type EstadoCatalogo = { pais: string; codigo: string; nombre: string; ciudades: number };
 type Respuesta = { ciudades: FilaPenetracion[]; zonas: Zona[]; estados: EstadoCatalogo[] };
 
-const mensaje = (e: unknown) => (e instanceof ErrorApi ? e.message : String(e));
+const mensaje = (e: unknown) => mensajeError(e);
 
 export function CiudadesMunicipios({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);

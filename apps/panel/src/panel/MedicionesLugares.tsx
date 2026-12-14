@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ErrorApi,
   FOTOS_MEDICION,
   type Idioma,
   type TipoFotoMedicion,
@@ -10,6 +9,7 @@ import {
   llanoLugar,
   nombreFotoMedicion,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
@@ -295,7 +295,7 @@ function MapaDosPuntosLibre({
 
 const LLAVE_MAPA = (import.meta.env.VITE_GOOGLE_MAPS_WEB_KEY as string | undefined) ?? '';
 
-const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+const mensaje = (x: unknown) => mensajeError(x);
 
 /** Buscar y elegir conductores (cuentas de conductor de la ciudad y de Soporte). */
 function ElegirConductores({

@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 // El saldo y los movimientos son de Stripe, que hoy solo cobra en dólares (C-MONEDA-RECORRIDO).
 import {
-  ErrorApi,
   correoEjemplo,
   enIdioma,
   formatearMonto,
   palabrasComercio,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   AvisoBorrador,
@@ -226,7 +226,7 @@ function MiRestauranteApp({ t }: { t: Textos }) {
         setRest(r.restaurante);
         if (r.restaurante) cargarBase(aFormulario(r.restaurante));
       })
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api, cargarBase]);
   const v = b.valores;
   async function guardar() {
@@ -247,7 +247,7 @@ function MiRestauranteApp({ t }: { t: Textos }) {
       setAviso(t.guardado);
     } catch (x) {
       // Lo escrito se queda en pantalla si falla (regla de formularios).
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   // C-MERCHANT-PALABRAS: un comercio ve «Mi comercio», «Nombre del comercio»…; el restaurante, lo de siempre.
@@ -314,7 +314,7 @@ function Ganancias({ t }: { t: Textos }) {
     api
       .pedir<{ saldo: number; movimientos: Mov[] }>('GET', '/datos/billetera')
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   return (
     <View testID="app-ganancias">
@@ -389,7 +389,7 @@ function Equipo({ t }: { t: Textos }) {
     api
       .pedir<{ equipo: Miembro[]; miRol: string }>('GET', '/datos/mi-restaurante/equipo')
       .then(setD)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
   async function agregar() {
@@ -404,7 +404,7 @@ function Equipo({ t }: { t: Textos }) {
       setAviso(t.guardado);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   function quitar(m: Miembro) {
@@ -417,7 +417,7 @@ function Equipo({ t }: { t: Textos }) {
           void api
             .pedir('DELETE', `/datos/mi-restaurante/equipo/${m.usuarioId}`)
             .then(cargar)
-            .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x))),
+            .catch((x: unknown) => setError(mensajeError(x))),
       },
     ]);
   }
@@ -533,7 +533,7 @@ function Configuracion({ t }: { t: Textos }) {
     api
       .pedir<{ perfil: { nombre: string; telefono: string } }>('GET', '/datos/cuentas/perfil')
       .then((r) => cargarBase({ nombre: r.perfil.nombre, telefono: r.perfil.telefono }))
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api, cargarBase]);
   async function guardar() {
     setError('');
@@ -547,7 +547,7 @@ function Configuracion({ t }: { t: Textos }) {
       b.cargar(b.valores);
       setAviso(t.guardado);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function cambiarClave() {
@@ -559,7 +559,7 @@ function Configuracion({ t }: { t: Textos }) {
       setNueva('');
       setAviso(t.claveCambiada);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

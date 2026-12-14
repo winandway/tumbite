@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
-  ErrorApi,
   type TipoPromocion,
   TIPOS_PROMOCION,
   enIdioma,
@@ -11,6 +10,7 @@ import {
   useBorrador,
   diaDeHoyLocal,
   contar,
+  mensajeError,
 } from '@tumbite/compartido';
 import {
   C,
@@ -130,7 +130,7 @@ export function Promociones({ alVolver }: { alVolver: () => void }) {
     api
       .pedir<Resumen>('GET', '/datos/mi-restaurante/promociones')
       .then(setDatos)
-      .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setError(mensajeError(x)));
   }, [api]);
   useEffect(cargar, [cargar]);
   const moneda = datos?.moneda ?? 'USD';
@@ -164,7 +164,7 @@ export function Promociones({ alVolver }: { alVolver: () => void }) {
       setAviso(t.creada);
     } catch (x) {
       // Lo escrito se queda en pantalla si falla (regla de formularios).
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -178,7 +178,7 @@ export function Promociones({ alVolver }: { alVolver: () => void }) {
       );
       setDatos((x) => (x ? { ...x, promociones: r.promociones } : x));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

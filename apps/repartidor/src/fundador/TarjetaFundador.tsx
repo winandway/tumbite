@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { Boton, C, COLOR, Icono, Text } from '@tumbite/movil';
 import { type EstadoFundador, TEXTOS_FUNDADOR, avanceBronce, fechaCorta } from './textos';
 
@@ -81,7 +81,7 @@ export function TarjetaFundador({ api, idioma }: { api: Api; idioma: Idioma }) {
       setAbierto(false);
       setMarcada(false);
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado(false);
     }

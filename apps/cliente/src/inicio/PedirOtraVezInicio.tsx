@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { type Idioma, enIdioma, formatearMonto, mensajeError } from '@tumbite/compartido';
 import { C, useSesion, Text } from '@tumbite/movil';
 import { usePedirOtraVez } from '../pedirOtraVez';
 
@@ -81,9 +81,7 @@ export function PedirOtraVezInicio({ idioma }: { idioma: Idioma }) {
             <Pressable
               key={p.id}
               onPress={() =>
-                void pedirOtraVez(p.id).catch((x: unknown) =>
-                  setError(x instanceof Error ? x.message : String(x)),
-                )
+                void pedirOtraVez(p.id).catch((x: unknown) => setError(mensajeError(x)))
               }
               accessibilityRole="button"
               accessibilityLabel={`${t.titulo}: ${p.restauranteNombre ?? ''}`}

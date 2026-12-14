@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ErrorApi,
   type Idioma,
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -58,7 +58,7 @@ export function InterruptoresViaje({ idioma }: { idioma: Idioma }) {
     api
       .pedir<{ ajustes: Ajuste[] }>('GET', '/datos/admin/viajes/ajustes')
       .then((r) => setAjustes(r.ajustes))
-      .catch((x: unknown) => setFalla(x instanceof ErrorApi ? x.message : String(x)));
+      .catch((x: unknown) => setFalla(mensajeError(x)));
   }, []);
   useEffect(cargar, [cargar]);
 
@@ -77,7 +77,7 @@ export function InterruptoresViaje({ idioma }: { idioma: Idioma }) {
       setAviso(t.guardado);
       cargar();
     } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
+      setFalla(mensajeError(x));
     }
   }
 

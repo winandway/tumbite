@@ -4,6 +4,7 @@ import {
   type EstadoPostulacionGerente,
   type Idioma,
   enIdioma,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
@@ -192,7 +193,7 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
       `/datos/admin/postulaciones-gerente${estado ? `?estado=${estado}` : ''}`,
     )
       .then((r) => vivo && setLista(r.postulaciones))
-      .catch((e: unknown) => vivo && setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => vivo && setError(mensajeError(e)));
     return () => {
       vivo = false;
     };
@@ -262,7 +263,7 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
         setP(r.postulacion);
         setNota(r.postulacion.nota);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setError(mensajeError(e)));
   }, [id]);
 
   async function guardar(cambio: Partial<{ estado: string; esPrueba: boolean; nota: string }>) {
@@ -278,7 +279,7 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
       setP(r.postulacion);
       setAviso(cambio.estado === 'aprobada' ? t.aprobarAviso : t.guardado);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(mensajeError(e));
     } finally {
       setOcupado(false);
     }

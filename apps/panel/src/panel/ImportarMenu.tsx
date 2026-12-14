@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COLUMNAS_PLANTILLA_MENU, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { COLUMNAS_PLANTILLA_MENU, type Idioma, enIdioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 
 /**
@@ -81,7 +81,7 @@ export function ImportarMenu({
         alGuardar?.();
       }
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   return (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma } from '@tumbite/compartido';
+import { type Api, type Idioma, mensajeError } from '@tumbite/compartido';
 import { Boton, C, Campo, e, Text } from '@tumbite/movil';
 import { textosGrandes } from './textos';
 
@@ -37,7 +37,7 @@ export function AyudaPedido({
       });
       setMensaje(t.listo);
     } catch (x) {
-      setMensaje(x instanceof ErrorApi ? x.message : String(x));
+      setMensaje(mensajeError(x));
     } finally {
       setEnviando(false);
     }

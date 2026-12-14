@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma, useBorrador } from '@tumbite/compartido';
+import { type Api, type Idioma, enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import {
   AvisoBorrador,
   Boton,
@@ -166,7 +166,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
         if (vivo) setDatos(d);
       })
       .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+        if (vivo) setError(mensajeError(x));
       });
     return () => {
       vivo = false;
@@ -199,7 +199,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
       setAviso(t.pedida(r.linea));
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
   async function sacar(id: string) {
@@ -209,7 +209,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
       setConfirmar(null);
       cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -220,7 +220,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
       </View>
     );
   const l = datos.linea;
-  const mensajeError = error ? (
+  const lineaDeError = error ? (
     <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
       {error}
     </Text>
@@ -271,7 +271,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
               </View>
             ))}
           </View>
-          {mensajeError}
+          {lineaDeError}
         </View>
       ) : l.rol === 'lider' ? (
         <View style={{ gap: 12 }} testID="linea-lider">
@@ -329,7 +329,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
               </View>
             ))}
           </View>
-          {mensajeError}
+          {lineaDeError}
         </View>
       ) : (
         <View style={tarjeta} testID={`linea-${l.rol}`}>
@@ -340,7 +340,7 @@ export function MiLinea({ api, idioma }: { api: Api; idioma: Idioma }) {
             {l.lider ? ` · ${t.lider(l.lider)}` : ''}
           </Text>
           {l.rol === 'miembro' ? <Text style={{ color: '#666B73' }}>{t.emergencia}</Text> : null}
-          {mensajeError}
+          {lineaDeError}
         </View>
       )}
     </View>

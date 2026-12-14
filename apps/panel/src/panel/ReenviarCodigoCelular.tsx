@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Idioma, ErrorApi } from '@tumbite/compartido';
+import { type Idioma, mensajeError } from '@tumbite/compartido';
 import { pedir } from './api';
 import { usePermisos } from './permisosPanel';
 
@@ -50,7 +50,7 @@ export function ReenviarCodigoCelular({ id, idioma }: { id: string; idioma: Idio
                 setEstado('hecho');
               })
               .catch((e: unknown) => {
-                setError(e instanceof ErrorApi ? e.message : String(e));
+                setError(mensajeError(e));
                 setEstado('listo');
               });
           }}

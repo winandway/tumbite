@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ErrorApi, datosPais, enIdioma, useBorrador } from '@tumbite/compartido';
+import { ErrorApi, datosPais, enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import { Text } from './diseno';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -391,7 +391,7 @@ function ConfirmaTuCelular({
       setWaEsperando(true);
       await abrirEnlaceWhatsapp(r.enlace);
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }
@@ -431,7 +431,7 @@ function ConfirmaTuCelular({
         setCodigo('');
         setEspera(Math.max(0, r.proximoEnSegundos));
       } catch (x) {
-        setError(x instanceof ErrorApi ? x.message : String(x));
+        setError(mensajeError(x));
         // Si el servidor pide esperar, la cuenta atrás sale de su mensaje («Espera 60 segundos…»).
         const s = /(\d+)/.exec(x instanceof Error ? x.message : '');
         if (x instanceof ErrorApi && x.estado === 429 && s) setEspera(Number(s[1]));
@@ -459,7 +459,7 @@ function ConfirmaTuCelular({
       await api.pedir('POST', '/datos/cuentas/telefono/verificar', { codigo: valor });
       alConfirmar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
       setCodigo('');
     } finally {
       setOcupado('');
@@ -486,7 +486,7 @@ function ConfirmaTuCelular({
       await enviar();
     } catch (x) {
       // Si falla, lo escrito se queda en pantalla para reintentar.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setOcupado('');
     }

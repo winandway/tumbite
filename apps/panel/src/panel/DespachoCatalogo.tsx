@@ -1,3 +1,4 @@
+import { mensajeError } from '@tumbite/compartido';
 import { useEffect, useState } from 'react';
 import type { Idioma } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -31,7 +32,7 @@ export function DespachoCatalogo({ idioma }: { idioma: Idioma }) {
   useEffect(() => {
     pedir<{ zonas: Zona[] }>('GET', '/datos/admin/despacho-catalogo')
       .then((r) => setZonas(r.zonas))
-      .catch((e: unknown) => setAviso(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setAviso(mensajeError(e)));
   }, []);
   const cambiar = (z: Zona, activo: boolean) => {
     setAviso('');
@@ -44,7 +45,7 @@ export function DespachoCatalogo({ idioma }: { idioma: Idioma }) {
         setZonas((l) => (l ?? []).map((x) => (x.id === r.zonaId ? { ...x, activo: r.activo } : x)));
         setAviso(t.guardado);
       })
-      .catch((e: unknown) => setAviso(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setAviso(mensajeError(e)));
   };
   if (!zonas) return aviso ? <p role="alert">{aviso}</p> : null;
   return (

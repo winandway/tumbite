@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, useBorrador } from '@tumbite/compartido';
+import { enIdioma, useBorrador, mensajeError } from '@tumbite/compartido';
 import {
   C,
   CampoDireccion,
@@ -78,7 +78,7 @@ export function ModoDestino({ cerca }: { cerca?: { lat: number; lng: number } | 
           return true;
         })
         .catch((x: unknown) => {
-          setError(x instanceof ErrorApi ? x.message : String(x));
+          setError(mensajeError(x));
           return false;
         }),
     [api],
@@ -103,7 +103,7 @@ export function ModoDestino({ cerca }: { cerca?: { lat: number; lng: number } | 
       await b.limpiar();
     } catch (x) {
       // Lo escrito se queda en pantalla para corregirlo.
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 
@@ -112,7 +112,7 @@ export function ModoDestino({ cerca }: { cerca?: { lat: number; lng: number } | 
     try {
       setEstado(await api.pedir<Destino>('DELETE', '/datos/repartidor/destino'));
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     }
   }
 

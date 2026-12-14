@@ -2,7 +2,6 @@ import { Insignia } from './diseno/Insignia';
 import { useEffect, useRef, useState } from 'react';
 import {
   ESTADOS_AREA,
-  ErrorApi,
   type EstadoArea,
   type Idioma,
   type Poligono,
@@ -10,6 +9,7 @@ import {
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { EditorArea } from './EditorArea';
@@ -113,7 +113,7 @@ export function AreasCiudad({
     almacen: almacenNavegador,
   });
   const nueva = b.valores;
-  const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+  const mensaje = (x: unknown) => mensajeError(x);
 
   const cargar = () =>
     pedir<{ areas: Area[] }>('GET', `/datos/admin/zonas/${zona.id}/areas`)

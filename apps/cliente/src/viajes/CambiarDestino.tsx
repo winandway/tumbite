@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
-  ErrorApi,
   type Referencia,
   enIdioma,
   formatearMonto,
   textoReferencia,
+  mensajeError,
 } from '@tumbite/compartido';
 import { Boton, C, CampoDireccion, useSesion, Text } from '@tumbite/movil';
 import { Tarjeta } from '../comida/piezas';
@@ -91,7 +91,7 @@ export function CambiarDestino({
     } catch (x) {
       // Si el precio cambió entre medio, se vuelve a pedir la vista con el precio de ahora.
       setVista(null);
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      setError(mensajeError(x));
     } finally {
       setTrabajando(false);
     }

@@ -8,6 +8,7 @@ import {
   almacenNavegador,
   enIdioma,
   useBorrador,
+  mensajeError,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { Campo } from './CampoClave';
@@ -82,7 +83,7 @@ export function MiEmpresa({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   useEffect(() => {
     pedir<{ empresa: typeof INICIAL }>('GET', '/datos/mi-restaurante/empresa')
       .then((r) => cargarBase({ ...INICIAL, ...r.empresa }))
-      .catch((x: unknown) => setError({ mensaje: x instanceof ErrorApi ? x.message : String(x) }));
+      .catch((x: unknown) => setError({ mensaje: mensajeError(x) }));
   }, [cargarBase]);
 
   async function guardar(e: React.FormEvent) {
