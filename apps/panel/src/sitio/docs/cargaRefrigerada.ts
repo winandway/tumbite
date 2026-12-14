@@ -63,13 +63,13 @@ const ES: Par = {
       foto(
         'cliente-frio',
         'es',
-        'La pantalla de Carga con «Camión refrigerado» elegido y, debajo, las opciones de temperatura y de mercancía, con «Congelado» y «Pollo y pescado» marcados.',
+        'Las opciones de temperatura y de mercancía de la carga refrigerada, con «Congelado» y «Pollo y pescado» marcados.',
         'Eliges la temperatura y qué mercancía llevas.',
       ),
       foto(
         'cliente-precio',
         'es',
-        'El precio del camión refrigerado para el trayecto, junto a los demás vehículos de carga.',
+        'La tarjeta «Camión refrigerado» elegida, con lo que carga, para qué sirve y su precio para el trayecto.',
         'Ves el precio completo antes de pedir.',
       ),
     ],
@@ -104,13 +104,13 @@ const ES: Par = {
       foto(
         'driver-tipo',
         'es',
-        'El registro del vehículo en Divoox Driver con «Camión refrigerado» elegido y su descripción «Cava con equipo de frío».',
+        'Los tipos de vehículo de cuatro ruedas en Divoox Driver, con «Camión refrigerado» elegido y su descripción «Cava con equipo de frío».',
         'Eliges «Camión refrigerado» como tipo de vehículo.',
       ),
       foto(
         'driver-papeles',
         'es',
-        'El paso de fotos y papeles del camión refrigerado, con la foto del equipo de frío y el permiso sanitario del vehículo en la lista.',
+        'Los dos papeles propios del camión refrigerado en Divoox Driver: la foto del equipo de frío y el permiso sanitario del vehículo, cada uno con «Tomar foto» y «Subir archivo».',
         'Subes la foto del equipo de frío y el permiso sanitario.',
       ),
     ],
@@ -154,13 +154,13 @@ const EN: Par = {
       foto(
         'cliente-frio',
         'en',
-        'The Cargo screen with “Refrigerated truck” selected and, below it, the temperature and goods options, with “Frozen” and “Poultry and fish” selected.',
+        'The temperature and goods options for refrigerated cargo, with “Frozen” and “Poultry and fish” selected.',
         'Choose the temperature and what you are shipping.',
       ),
       foto(
         'cliente-precio',
         'en',
-        'The price of the refrigerated truck for the trip, next to the other cargo vehicles.',
+        'The selected “Refrigerated truck” card, with its load limit, what it is for and its price for the trip.',
         'You see the full price before you request.',
       ),
     ],
@@ -195,13 +195,13 @@ const EN: Par = {
       foto(
         'driver-tipo',
         'en',
-        'Vehicle registration in Divoox Driver with “Refrigerated truck” selected and its description “Box with a cooling unit.”',
+        'The four-wheel vehicle types in Divoox Driver, with “Refrigerated truck” selected and its description “Box with a cooling unit.”',
         'Choose “Refrigerated truck” as the vehicle type.',
       ),
       foto(
         'driver-papeles',
         'en',
-        'The photos and documents step of the refrigerated truck, listing the photo of the cooling unit and the vehicle health permit.',
+        'The two documents of the refrigerated truck in Divoox Driver: the photo of the cooling unit and the vehicle health permit, each with “Take photo” and “Upload file.”',
         'Upload the cooling unit photo and the health permit.',
       ),
     ],

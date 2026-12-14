@@ -271,6 +271,28 @@ async function cerrarAnuncio(c) {
   }
 }
 
+/**
+ * C-PAQUETE-DIETA: cada captura se recorta a lo que explica (lo público del sitio tiene tope de peso).
+ * Recorta lo que se ve en pantalla entre dos elementos (coordenadas de la ventana: la pantalla de Carga
+ * se desplaza dentro de su caja y la de Driver, en la página).
+ */
+async function recorteVisible(p, desde, hasta, ruta, tope = 120) {
+  const caja = (l) =>
+    l.evaluate((x) => {
+      const r = x.getBoundingClientRect();
+      return { y: r.top, fin: r.bottom };
+    });
+  const a = await caja(desde);
+  const b = await caja(hasta);
+  const alto = p.viewportSize().height;
+  const y = Math.max(0, a.y - 16);
+  const fin = Math.min(alto - tope, b.fin + 16);
+  await p.screenshot({
+    path: ruta,
+    clip: { x: 0, y, width: p.viewportSize().width, height: fin - y },
+  });
+}
+
 async function capturas(idioma) {
   const en = idioma === 'en';
   // eslint-disable-next-line security/detect-object-injection -- idioma es 'es' o 'en', fijo en este guion
@@ -352,10 +374,10 @@ async function capturas(idioma) {
     const elegido = c.getByTestId('carga-vehiculo-camion_refrigerado');
     await conDigitos(c, 'carga-vehiculo-camion_refrigerado').catch(() => null);
     await espera(1_000);
-    // Los precios de cada vehículo, con el refrigerado elegido (lo que se ve al llegar).
-    await c.getByTestId('carga-elegir').evaluate((x) => x.scrollIntoView({ block: 'start' }));
+    // La tarjeta del refrigerado elegido, con su precio para el trayecto.
+    await elegido.evaluate((x) => x.scrollIntoView({ block: 'center' }));
     await espera(800);
-    await c.screenshot({ path: archivo('cliente-precio', idioma) });
+    await recorteVisible(c, elegido, elegido, archivo('cliente-precio', idioma));
     // La pantalla se desplaza dentro de su caja: se baja hasta las opciones de frío y se fotografía
     // lo que se ve, con el camión elegido arriba.
     if ((await c.getByTestId('carga-frio-rango-congelado').getAttribute('aria-checked')) !== 'true')
@@ -366,9 +388,10 @@ async function capturas(idioma) {
     )
       await c.getByTestId('carga-frio-mercancia-pollo_pescado').click();
     await espera(600);
-    await elegido.evaluate((x) => x.scrollIntoView({ block: 'start' }));
+    // Solo la temperatura y la mercancía (el camión elegido ya sale en la captura de los precios).
+    await frio.evaluate((x) => x.scrollIntoView({ block: 'start' }));
     await espera(800);
-    await c.screenshot({ path: archivo('cliente-frio', idioma) });
+    await recorteVisible(c, frio, frio, archivo('cliente-frio', idioma));
     await ctxC.close();
 
     // ───────── Driver: «Agrega tu vehículo» con «Camión refrigerado» y sus papeles.
@@ -397,7 +420,13 @@ async function capturas(idioma) {
         globalThis.scrollBy(0, -110);
       });
       await espera(600);
-      await d.screenshot({ path: archivo('driver-tipo', idioma) });
+      await recorteVisible(
+        d,
+        d.getByTestId('vehiculo-carrocerias'),
+        d.getByTestId('vehiculo-carroceria-camion_mudanza'),
+        archivo('driver-tipo', idioma),
+        75,
+      );
       // Datos del camión (neutros) y al paso de fotos y papeles.
       await d.getByTestId('pasos-siguiente').last().click();
       await d.getByTestId('agregar-marca').waitFor({ timeout: 30_000 });
@@ -423,7 +452,13 @@ async function capturas(idioma) {
         globalThis.scrollBy(0, 60);
       });
       await espera(600);
-      await d.screenshot({ path: archivo('driver-papeles', idioma) });
+      await recorteVisible(
+        d,
+        d.getByTestId('papel-foto_equipo_frio'),
+        d.getByTestId('papel-permiso_sanitario'),
+        archivo('driver-papeles', idioma),
+        75,
+      );
     } catch (x) {
       await d.screenshot({
         path: join(RAIZ, '.recorrido', `fallo-refrigerado-driver-${idioma}.png`),
