@@ -6864,6 +6864,72 @@ CREATE INDEX IF NOT EXISTS suspensiones_negocio_persona ON suspensiones_negocio(
 -- cliente con su referencia) y que el pasajero usa en sus viajes. Libro PROPIO e INMUTABLE: el saldo es
 -- la suma de los movimientos; nada se cambia ni se borra (los disparadores lo impiden) y cada
 -- movimiento lleva una referencia única (idempotencia). Solo `saldoCliente.ts` escribe aquí.
+-- C-ESPERA-PUNTOS (13 dic 2026, Richard): el libro de los puntos de espera de cada pasajero. Cada fila
+-- es un movimiento (ganados al terminar un viaje, usados al pedir otro, devueltos si ese viaje no se
+-- hizo); el saldo es la suma. La referencia es única: ganar, usar o devolver dos veces es imposible.
+-- Los puntos no son dinero suelto: solo pagan el «Servicio Divoox». Cada fila guarda su valor en
+-- centavos (los «ganados», lo que valían al ganarse; los «usados» y «devueltos», lo que pagaron): el valor
+-- del saldo es la suma con signo, así cambiar la promoción no toca lo que ya ganó nadie.
+CREATE TABLE IF NOT EXISTS espera_puntos (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  operacion_id TEXT,
+  tipo TEXT NOT NULL CHECK (tipo IN ('ganados', 'usados', 'devueltos')),
+  puntos INTEGER NOT NULL CHECK (puntos <> 0),
+  -- Lo que esperó buscando conductor (solo «ganados») y lo que valen o pagaron en centavos de dólar.
+  segundos INTEGER,
+  monto_centavos INTEGER NOT NULL DEFAULT 0 CHECK (monto_centavos >= 0),
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  referencia TEXT NOT NULL UNIQUE,
+  motivo TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (tipo <> 'ganados' OR puntos BETWEEN 1 AND 100),
+  CHECK (tipo <> 'usados' OR puntos < 0),
+  CHECK (tipo <> 'devueltos' OR puntos > 0)
+);
+CREATE INDEX IF NOT EXISTS espera_puntos_cliente ON espera_puntos(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS espera_puntos_operacion ON espera_puntos(operacion_id, tipo);
+CREATE INDEX IF NOT EXISTS espera_puntos_creado ON espera_puntos(creado_en);
+-- C-ESPERA-PUNTOS-PROMO (13 dic 2026, Richard por Gerencia): la espera con puntos es una promoción que
+-- se configura desde el superadmin por país (ciudad = '') o por ciudad (ciudad = id de la zona). Sin
+-- fila rige la regla de fábrica aprobada (2 minutos sin puntos, 1 por minuto, 10 = 1 USD, tope 10).
+CREATE TABLE IF NOT EXISTS espera_puntos_promo (
+  pais TEXT NOT NULL,
+  ciudad TEXT NOT NULL DEFAULT '',
+  activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+  minutos_sin_puntos INTEGER NOT NULL CHECK (minutos_sin_puntos BETWEEN 0 AND 30),
+  puntos_por_minuto INTEGER NOT NULL CHECK (puntos_por_minuto BETWEEN 1 AND 10),
+  puntos_unidad INTEGER NOT NULL CHECK (puntos_unidad BETWEEN 1 AND 1000),
+  centavos_unidad INTEGER NOT NULL CHECK (centavos_unidad BETWEEN 1 AND 10000),
+  tope INTEGER NOT NULL CHECK (tope BETWEEN 1 AND 100),
+  cambiado_por TEXT,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (pais, ciudad)
+);
+-- Cada cambio de la promoción: quién, cuándo, antes → después (inmutable: los disparadores lo impiden).
+CREATE TABLE IF NOT EXISTS espera_puntos_promo_historial (
+  id TEXT PRIMARY KEY,
+  pais TEXT NOT NULL,
+  ciudad TEXT NOT NULL DEFAULT '',
+  antes_json TEXT,
+  despues_json TEXT,
+  cambiado_por TEXT NOT NULL,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS espera_puntos_promo_historial_en ON espera_puntos_promo_historial(cambiado_en);
+-- La regla con que nació cada viaje (un cambio de la promoción vale solo para esperas nuevas).
+CREATE TABLE IF NOT EXISTS espera_puntos_regla_viaje (
+  operacion_id TEXT PRIMARY KEY,
+  activa INTEGER NOT NULL CHECK (activa IN (0, 1)),
+  minutos_sin_puntos INTEGER NOT NULL,
+  puntos_por_minuto INTEGER NOT NULL,
+  puntos_unidad INTEGER NOT NULL,
+  centavos_unidad INTEGER NOT NULL,
+  tope INTEGER NOT NULL,
+  origen TEXT NOT NULL CHECK (origen IN ('ciudad', 'pais', 'fabrica')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS saldo_cliente_movimientos (
   id TEXT PRIMARY KEY,
   cliente_id TEXT NOT NULL,
@@ -7851,6 +7917,56 @@ CREATE TABLE IF NOT EXISTS permisos_gerente (
   cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (sujeto_tipo, sujeto_id, permiso)
 );
+
+-- C-AVISOS-GENERALES (13 dic 2026, Richard por Gerencia): los avisos generales a los conductores que
+-- escribe y manda el equipo (o el Gerente de Zona para su ciudad). Un borrador no sale solo: alguien lo
+-- revisa y lo manda (ahora o programado). Los de «tren» y «fabrica» nacen como borrador con su clave.
+CREATE TABLE IF NOT EXISTS avisos_generales (
+  id TEXT PRIMARY KEY,
+  estado TEXT NOT NULL DEFAULT 'borrador'
+    CHECK (estado IN ('borrador', 'programado', 'enviando', 'enviado', 'cancelado', 'descartado')),
+  origen TEXT NOT NULL DEFAULT 'panel' CHECK (origen IN ('panel', 'gerente', 'tren')),
+  clave_origen TEXT UNIQUE,
+  titulo_es TEXT NOT NULL,
+  cuerpo_es TEXT NOT NULL,
+  titulo_en TEXT NOT NULL,
+  cuerpo_en TEXT NOT NULL,
+  imagen_url TEXT NOT NULL DEFAULT '',
+  boton TEXT NOT NULL DEFAULT '',
+  urgente INTEGER NOT NULL DEFAULT 0,
+  pais TEXT NOT NULL DEFAULT '',
+  zona_id TEXT NOT NULL DEFAULT '',
+  version_op TEXT NOT NULL DEFAULT '' CHECK (version_op IN ('', 'menor', 'desde')),
+  version TEXT NOT NULL DEFAULT '',
+  programado_para TEXT,
+  zona_horaria TEXT NOT NULL DEFAULT '',
+  destinatarios INTEGER NOT NULL DEFAULT 0,
+  creado_por TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  enviado_por TEXT NOT NULL DEFAULT '',
+  enviado_en TEXT,
+  terminado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_avisos_generales_estado ON avisos_generales (estado, programado_para);
+
+-- Una fila por conductor y aviso: si le salió al celular, si quedó solo en su bandeja (tope del día o
+-- sin celular), los reintentos y cuándo lo abrió. Su bandeja «Avisos» de Driver sale de aquí.
+CREATE TABLE IF NOT EXISTS avisos_generales_destinos (
+  aviso_id TEXT NOT NULL,
+  usuario_id TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente'
+    CHECK (estado IN ('pendiente', 'enviado', 'fallido', 'tope', 'sin_telefono')),
+  intentos INTEGER NOT NULL DEFAULT 0,
+  proximo_intento TEXT,
+  error TEXT NOT NULL DEFAULT '',
+  enviado_en TEXT,
+  abierto_en TEXT,
+  PRIMARY KEY (aviso_id, usuario_id)
+);
+CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_pendientes
+  ON avisos_generales_destinos (estado, proximo_intento) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_usuario
+  ON avisos_generales_destinos (usuario_id, enviado_en);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
