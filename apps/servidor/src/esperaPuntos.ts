@@ -1,6 +1,7 @@
 import {
   MARGEN_ESPERA_LLEGADA,
   MONEDA_PUNTOS_ESPERA,
+  PRESUPUESTO_ESPERA,
   type PuntosEsperaDelViaje,
   REGLA_ESPERA_PUNTOS,
   type ReglaEsperaPuntos,
@@ -13,10 +14,12 @@ import {
  * la suma de sus filas y cada fila lleva una referencia única (ganar, usar o devolver dos veces es
  * imposible, aunque el reloj, la app y el cierre del viaje lo intenten a la vez).
  *
- * - GANAR: al terminar el viaje. La espera va desde que pidió (la operación nace) hasta que el PRIMER
- *   conductor aceptó (la primera asignación), con la regla con que NACIÓ el viaje
- *   (`espera_puntos_regla_viaje`, C-ESPERA-PUNTOS-PROMO): minutos sin puntos, puntos por minuto y tope.
- *   Cada fila «ganados» guarda lo que valen esos puntos con esa regla. Un viaje que no terminó no da nada.
+ * - GANAR: al terminar el viaje. La espera va desde que el conductor ACEPTA hasta que LLEGA (decisión
+ *   final de Richard, 14 dic 2026: buscar conductor no cuenta), con el tope de la llegada estimada y la
+ *   regla con que NACIÓ el viaje (`espera_puntos_regla_viaje`, C-ESPERA-PUNTOS-PROMO). Solo si el
+ *   conductor marcó «Llegué» con el GPS en el punto (`llegadas_viaje.lejos = 0`) y sin pasar del
+ *   presupuesto del mes de su ciudad (C-COBRA-PRESUPUESTO). Cada fila «ganados» guarda lo que valen
+ *   esos puntos (un punto es un minuto pagado). Un viaje que no terminó no da nada.
  * - USAR: al pedir el viaje siguiente, los puntos pagan hasta el 100 % del «Servicio Divoox» (la parte
  *   de Divoox: el conductor cobra completo, nunca se toca su precio). Se apartan en la misma sentencia
  *   que comprueba que alcanzan.
@@ -94,32 +97,160 @@ const SQL_VALOR = "SUM(CASE WHEN tipo = 'usados' THEN -monto_centavos ELSE monto
 const nuevoIdMov = () => crypto.randomUUID();
 
 /**
- * Pone el libro de la persona al día, en dos sentencias idempotentes:
- * 1. los puntos de cada viaje suyo que terminó y todavía no los tiene;
+ * C-COBRA-POR-ESPERAR: el conductor marcó «Llegué» con el GPS en el punto de recogida (a 300 m o menos,
+ * C-LLEGUE-LEJOS). Sin esa prueba (lejos, sin señal o arrancó con el PIN sin marcar «Llegué») la espera
+ * no paga: así se paga solo la espera de un conductor que de verdad venía y llegó.
+ */
+const SQL_LLEGO_CON_GPS =
+  'EXISTS (SELECT 1 FROM llegadas_viaje l WHERE l.operacion_id = o.id AND l.lejos = 0)';
+
+/** Lo que una ciudad dejó de «Servicio Divoox» (centavos de dólar) en viajes terminados entre dos fechas. */
+async function servicioCobrado(db: D1Database, zonaId: string, desde: string, hasta: string) {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(SUM(MAX(0, COALESCE(CAST(json_extract(q.desglose_json, '$.tarifaServicio') AS INTEGER), 0))), 0) AS c
+         FROM viajes v JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+        WHERE q.zona_id = ? AND q.moneda = '${MONEDA_PUNTOS_ESPERA}' AND v.estado = 'terminado'
+          AND v.terminado_en >= ? AND v.terminado_en < ?`,
+    )
+    .bind(zonaId, desde, hasta)
+    .first<{ c: number }>();
+  return Math.max(0, Number(f?.c ?? 0));
+}
+
+export type EstadoPresupuestoEspera = 'normal' | 'poco' | 'agotada' | 'sin';
+
+/**
+ * C-COBRA-PRESUPUESTO (14 dic 2026, decisión final de Richard): lo que «Cobra por esperar» puede pagar
+ * en una ciudad en un mes (`mes` = 'AAAA-MM', el del final del viaje): el 50 % del «Servicio Divoox»
+ * que la ciudad dejó el mes anterior; el primer mes de la promoción en la ciudad, el de los últimos 30
+ * días. Lo usado es lo ganado por los viajes de esa ciudad que terminaron ese mes. «sin»: la ciudad no
+ * dejó servicio (no hay de dónde pagar: no se muestra la tarjeta).
+ */
+export async function presupuestoEspera(
+  db: D1Database,
+  zonaId: string,
+  mes: string,
+): Promise<{
+  topeCentavos: number;
+  usadoCentavos: number;
+  restante: number;
+  estado: EstadoPresupuestoEspera;
+}> {
+  const inicio = `${/^\d{4}-\d{2}$/.test(mes) ? mes : new Date().toISOString().slice(0, 7)}-01 00:00:00`;
+  const fechas = await db
+    .prepare(
+      `SELECT datetime(?1, '-1 month') AS antes, datetime(?1, '+1 month') AS fin,
+              datetime('now', '-${PRESUPUESTO_ESPERA.diasPrimerMes} days') AS hace, datetime('now') AS ahora,
+              NOT EXISTS (SELECT 1 FROM espera_puntos_regla_viaje r
+                            JOIN viajes v ON v.operacion_id = r.operacion_id
+                            JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+                           WHERE q.zona_id = ?2 AND r.creado_en < ?1) AS primero`,
+    )
+    .bind(inicio, zonaId)
+    .first<{ antes: string; fin: string; hace: string; ahora: string; primero: number }>();
+  if (!fechas) return { topeCentavos: 0, usadoCentavos: 0, restante: 0, estado: 'sin' };
+  const base =
+    Number(fechas.primero) === 1
+      ? await servicioCobrado(db, zonaId, fechas.hace, fechas.ahora)
+      : await servicioCobrado(db, zonaId, fechas.antes, inicio);
+  const topeCentavos = Math.floor((base * PRESUPUESTO_ESPERA.porcentajePb) / 10_000);
+  const u = await db
+    .prepare(
+      `SELECT COALESCE(SUM(e.monto_centavos), 0) AS c
+         FROM espera_puntos e
+         JOIN viajes v ON v.operacion_id = e.operacion_id
+         JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+        WHERE e.tipo = 'ganados' AND q.zona_id = ? AND v.terminado_en >= ? AND v.terminado_en < ?`,
+    )
+    .bind(zonaId, inicio, fechas.fin)
+    .first<{ c: number }>();
+  const usadoCentavos = Math.max(0, Number(u?.c ?? 0));
+  const restante = Math.max(0, topeCentavos - usadoCentavos);
+  const estado: EstadoPresupuestoEspera =
+    topeCentavos <= 0
+      ? 'sin'
+      : restante <= 0
+        ? 'agotada'
+        : restante * 10_000 < topeCentavos * PRESUPUESTO_ESPERA.avisoPocoPb
+          ? 'poco'
+          : 'normal';
+  return { topeCentavos, usadoCentavos, restante, estado };
+}
+
+/**
+ * Pone el libro de la persona al día:
+ * 1. los puntos (minutos pagados) de cada viaje suyo que terminó, con el conductor llegado por GPS, y
+ *    todavía no los tiene, sin pasar del presupuesto del mes de su ciudad (si queda poco, recibe hasta
+ *    lo que queda; si no queda nada, ese viaje no suma);
  * 2. la devolución de lo usado en un viaje que no se hizo.
+ * Cada fila lleva su referencia única: repetir no duplica nada.
  */
 export async function conciliarPuntosEspera(db: D1Database, clienteId: string): Promise<void> {
+  const { results: pendientes } = await db
+    .prepare(
+      `SELECT e.id, e.s, e.cu, e.pu, e.puntos, e.zona, e.mes
+         FROM (SELECT o.id AS id, ${SQL_SEGUNDOS_ESPERA} AS s, ${R_CU} AS cu, MAX(1, ${R_PU}) AS pu,
+                      ${sqlPuntosDe(SQL_SEGUNDOS_ESPERA)} AS puntos, q.zona_id AS zona,
+                      strftime('%Y-%m', v.terminado_en) AS mes
+                 FROM operaciones o
+                 JOIN viajes v ON v.operacion_id = o.id
+                 JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+                 LEFT JOIN espera_puntos_regla_viaje r ON r.operacion_id = o.id
+                WHERE o.cliente_id = ?1 AND v.estado = 'terminado' AND o.creado_en >= ?2
+                  AND ${SQL_VIAJE_CON_PUNTOS}
+                  AND ${SQL_LLEGO_CON_GPS}
+                  AND NOT EXISTS (SELECT 1 FROM espera_puntos x
+                                   WHERE x.referencia = 'ganados:' || o.id)) e
+        WHERE e.s IS NOT NULL AND e.puntos > 0
+        ORDER BY e.mes LIMIT 50`,
+    )
+    .bind(clienteId, ESPERA_PUNTOS_DESDE)
+    .all<{
+      id: string;
+      s: number;
+      cu: number;
+      pu: number;
+      puntos: number;
+      zona: string;
+      mes: string;
+    }>();
+  const quedan = new Map<string, number>();
+  const ganar: D1PreparedStatement[] = [];
+  for (const p of pendientes) {
+    const llave = `${p.zona}|${p.mes}`;
+    if (!quedan.has(llave))
+      quedan.set(llave, (await presupuestoEspera(db, p.zona, p.mes)).restante);
+    const cu = Math.max(0, Number(p.cu));
+    const pu = Math.max(1, Number(p.pu));
+    const resta = quedan.get(llave) ?? 0;
+    const alcanza = cu > 0 ? Math.floor((resta * pu) / cu) : 0;
+    const puntos = Math.min(Number(p.puntos), alcanza);
+    if (puntos <= 0) continue;
+    const monto = Math.floor((puntos * cu) / pu);
+    quedan.set(llave, resta - monto);
+    ganar.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO espera_puntos (id, cliente_id, operacion_id, tipo, puntos, segundos, monto_centavos, moneda, referencia, motivo)
+           VALUES (?, ?, ?, 'ganados', ?, ?, ?, '${MONEDA_PUNTOS_ESPERA}', 'ganados:' || ?, ?)`,
+        )
+        .bind(
+          nuevoIdMov(),
+          clienteId,
+          p.id,
+          puntos,
+          Number(p.s),
+          monto,
+          p.id,
+          puntos < Number(p.puntos)
+            ? 'Espera a que llegara el conductor (hasta lo que quedaba del mes en su ciudad)'
+            : 'Espera a que llegara el conductor',
+        ),
+    );
+  }
   await db.batch([
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO espera_puntos (id, cliente_id, operacion_id, tipo, puntos, segundos, monto_centavos, moneda, referencia, motivo)
-         SELECT lower(hex(randomblob(16))), ?1, w.id, 'ganados', w.puntos, w.s, (w.puntos * w.cu) / w.pu,
-                '${MONEDA_PUNTOS_ESPERA}', 'ganados:' || w.id, 'Espera a que llegara el conductor'
-           FROM (SELECT e.id, e.s, e.cu, e.pu, e.puntos
-                   FROM (SELECT o.id AS id, ${SQL_SEGUNDOS_ESPERA} AS s, ${R_CU} AS cu, MAX(1, ${R_PU}) AS pu,
-                                ${sqlPuntosDe(SQL_SEGUNDOS_ESPERA)} AS puntos
-                           FROM operaciones o
-                           JOIN viajes v ON v.operacion_id = o.id
-                           JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
-                           LEFT JOIN espera_puntos_regla_viaje r ON r.operacion_id = o.id
-                          WHERE o.cliente_id = ?1 AND v.estado = 'terminado' AND o.creado_en >= ?2
-                            AND ${SQL_VIAJE_CON_PUNTOS}
-                            AND NOT EXISTS (SELECT 1 FROM espera_puntos x
-                                             WHERE x.referencia = 'ganados:' || o.id)) e
-                  WHERE e.s IS NOT NULL) w
-          WHERE w.puntos > 0`,
-      )
-      .bind(clienteId, ESPERA_PUNTOS_DESDE),
+    ...ganar,
     db
       .prepare(
         `INSERT OR IGNORE INTO espera_puntos (id, cliente_id, operacion_id, tipo, puntos, monto_centavos, moneda, referencia, motivo)
@@ -241,13 +372,15 @@ export async function esperaDelViaje(
   segundos: number;
   topeS: number;
   estado: string;
+  /** La ciudad del viaje (para el presupuesto del mes, C-COBRA-PRESUPUESTO). */
+  zona: string;
   regla: ReglaEsperaPuntos;
 } | null> {
   const f = await db
     .prepare(
       `SELECT CASE WHEN v.asignado_en IS NULL THEN 0
                    ELSE MAX(0, ${sqlSegundosEspera("COALESCE(v.llego_en, v.iniciado_en, 'now')")}) END AS s,
-              ${sqlTopeEspera(SQL_ETA_LLEGADA)} AS tope_s, v.estado AS estado,
+              ${sqlTopeEspera(SQL_ETA_LLEGADA)} AS tope_s, v.estado AS estado, q.zona_id AS zona,
               (CASE WHEN ${SQL_VIAJE_CON_PUNTOS} AND ${R_ACTIVA} = 1 THEN 1 ELSE 0 END) AS aplica,
               ${R_ACTIVA} AS activa, ${R_SIN} AS sin, ${R_PPM} AS ppm, ${R_PU} AS pu, ${R_CU} AS cu,
               ${R_TOPE} AS tope
@@ -262,6 +395,7 @@ export async function esperaDelViaje(
       s: number;
       tope_s: number;
       estado: string;
+      zona: string;
       aplica: number;
       activa: number;
       sin: number;
@@ -276,6 +410,7 @@ export async function esperaDelViaje(
     segundos: Math.max(0, Number(f.s ?? 0)),
     topeS: Math.max(0, Number(f.tope_s ?? 0)),
     estado: String(f.estado),
+    zona: String(f.zona),
     regla: {
       activa: Number(f.activa) === 1,
       minutosSinPuntos: Number(f.sin),
@@ -285,6 +420,24 @@ export async function esperaDelViaje(
       tope: Number(f.tope),
     },
   };
+}
+
+/**
+ * C-COBRA-POR-ESPERAR (decisión final): lo GANADO en total por la persona (minutos pagados y lo que
+ * valen), para el contador «Llevas 37 minutos = $0.74». Usar lo ganado no lo baja.
+ */
+export async function acumuladoEspera(
+  db: D1Database,
+  clienteId: string,
+): Promise<{ minutos: number; centavos: number }> {
+  const f = await db
+    .prepare(
+      `SELECT COALESCE(SUM(puntos), 0) AS m, COALESCE(SUM(monto_centavos), 0) AS c
+         FROM espera_puntos WHERE cliente_id = ? AND tipo = 'ganados'`,
+    )
+    .bind(clienteId)
+    .first<{ m: number; c: number }>();
+  return { minutos: Math.max(0, Number(f?.m ?? 0)), centavos: Math.max(0, Number(f?.c ?? 0)) };
 }
 
 /** Los puntos que ganó un viaje (0 si ninguno), para decirlo al terminar. */

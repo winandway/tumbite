@@ -3,8 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   NOMBRE_ESPERA_PUNTOS,
+  PRESUPUESTO_ESPERA,
   REGLA_ESPERA_PUNTOS,
   TEXTOS_ESPERA_PUNTOS,
+  centavosPorMinuto,
+  contadorEspera,
   dolaresGanadosPorEsperar,
   lemaEsperaPuntos,
   segundosEsperaQueCuentan,
@@ -23,62 +26,115 @@ const raiz = join(import.meta.dirname, '..', '..', '..');
 const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
 
 describe('C-COBRA-POR-ESPERAR', () => {
-  it('el nombre y la línea son los que eligió Richard', () => {
+  it('el nombre y el mensaje son los que eligió Richard', () => {
     expect(NOMBRE_ESPERA_PUNTOS).toEqual({ es: 'Cobra por esperar', en: 'Get paid to wait' });
     expect(lemaEsperaPuntos(REGLA_ESPERA_PUNTOS, 'es')).toBe(
-      'Desde el minuto tres, cada minuto suma. Diez minutos, un dólar',
+      'Si tu conductor tarda más de diez minutos, cobras por esperar',
     );
     expect(lemaEsperaPuntos(REGLA_ESPERA_PUNTOS, 'en')).toBe(
-      'From minute three, every minute counts. Ten minutes, one dollar',
+      'If your driver takes more than ten minutes, you get paid to wait',
     );
     expect(TEXTOS_ESPERA_PUNTOS.es.nombre).toBe('Cobra por esperar');
-    expect(TEXTOS_ESPERA_PUNTOS.en.lema(REGLA_ESPERA_PUNTOS)).toContain('From minute three');
   });
 
-  it('la línea dice lo que calcula el código: el primer punto al cumplir el minuto tres, diez puntos un dólar', () => {
+  // DECISIÓN FINAL DE RICHARD (14 dic 2026): los textos de la tarjeta verde, del contador y de
+  // confirmar, tal como los dictó. Si un número o una palabra cambia, esto se pone rojo.
+  it('la tarjeta verde, el contador y confirmar dicen lo que dictó Richard', () => {
+    const t = TEXTOS_ESPERA_PUNTOS.es;
     const r = REGLA_ESPERA_PUNTOS;
-    expect(puntosPorEspera(3 * 60 - 1, r)).toBe(0);
-    expect(puntosPorEspera(3 * 60, r)).toBe(1);
-    // «Diez minutos» que suman: del minuto 3 al 12.
-    expect(puntosPorEspera(12 * 60, r)).toBe(10);
-    expect(valorPuntosEspera(10, r)).toBe(100);
-    // Y la tarjeta antes del primer punto dice el mismo minuto.
-    expect(TEXTOS_ESPERA_PUNTOS.es.antesDe(r)).toContain('minuto 3');
-    expect(TEXTOS_ESPERA_PUNTOS.en.antesDe(r)).toContain('minute 3');
+    expect(`${t.lleva(12)} ${t.cobrasDesde(r)}`).toBe(
+      'Tu conductor lleva 12 minutos. Desde el minuto 11 cobras 2 centavos por minuto.',
+    );
+    expect(t.acumulado(37, '$0.74')).toBe('Llevas 37 minutos = $0.74');
+    const c = contadorEspera(37, 74, r);
+    expect(t.faltanPara(c.faltanMinutos, c.siguienteDolar)).toBe(
+      'Te faltan 13 minutos para tu primer dólar.',
+    );
+    expect(c.hitos).toEqual([1, 2, 3]);
+    expect(t.yaCasiTitulo).toBe('¡Ya casi! No te vayas');
+    expect(t.puntosPagan).toBe('Tu espera paga el servicio');
+    expect(t.agotada).toContain('ya se agotó este mes');
+    expect(t.poco).toContain('Queda poco');
+    // A la persona se le habla en minutos y dinero, nunca en «puntos».
+    for (const idioma of ['es', 'en'] as const) {
+      const x = TEXTOS_ESPERA_PUNTOS[idioma];
+      const todo = [
+        x.lleva(3),
+        x.cobrasDesde(r),
+        x.ganando(2, '$0.04'),
+        x.tope(10),
+        x.proximoEn('0:30'),
+        x.primeroEn('1:00'),
+        x.acumulado(5, '$0.10'),
+        x.faltanPara(45, 1),
+        x.yaCasiLlevas(2, '$0.04'),
+        x.yaCasiAntes(r),
+        x.tienes(5, '$0.10'),
+        x.teQuedan(5, '$0.10'),
+        x.ganaste(5, '$0.10'),
+      ].join(' ');
+      expect(todo).not.toMatch(/\bpuntos?\b|\bpoints?\b/i);
+    }
   });
 
-  it('con otra regla de ciudad, la línea sale de esa regla y no de un texto fijo', () => {
-    const otra = {
-      ...REGLA_ESPERA_PUNTOS,
-      minutosSinPuntos: 4,
-      puntosUnidad: 20,
-      centavosUnidad: 200,
-    };
+  it('el código calcula lo que dice: 10 minutos gratis, 2 centavos el minuto, tope 10 minutos (20 centavos)', () => {
+    const r = REGLA_ESPERA_PUNTOS;
+    expect(puntosPorEspera(11 * 60 - 1, r)).toBe(0);
+    expect(puntosPorEspera(11 * 60, r)).toBe(1);
+    expect(puntosPorEspera(20 * 60, r)).toBe(10);
+    expect(puntosPorEspera(60 * 60, r)).toBe(10);
+    expect(valorPuntosEspera(1, r)).toBe(2);
+    expect(valorPuntosEspera(10, r)).toBe(20);
+    expect(centavosPorMinuto(r)).toBe(2);
+    // El ejemplo de Richard: 12 minutos suman 2 (4 centavos), 13 suman 3: van 5 minutos, 10 centavos.
+    const a = puntosPorEspera(12 * 60, r);
+    const b = puntosPorEspera(13 * 60, r);
+    expect([a, valorPuntosEspera(a, r)]).toEqual([2, 4]);
+    expect([b, valorPuntosEspera(b, r)]).toEqual([3, 6]);
+    expect(valorPuntosEspera(a, r) + valorPuntosEspera(b, r)).toBe(10);
+    // El presupuesto: 50 % del servicio del mes anterior; aviso con menos del 20 %; primer mes, 30 días.
+    expect(PRESUPUESTO_ESPERA).toEqual({
+      porcentajePb: 5_000,
+      avisoPocoPb: 2_000,
+      diasPrimerMes: 30,
+    });
+  });
+
+  it('con otra regla de ciudad, el mensaje sale de esa regla y no de un texto fijo', () => {
+    const otra = { ...REGLA_ESPERA_PUNTOS, minutosSinPuntos: 5 };
     expect(lemaEsperaPuntos(otra, 'es')).toBe(
-      'Desde el minuto cinco, cada minuto suma. Veinte minutos, dos dólares',
+      'Si tu conductor tarda más de cinco minutos, cobras por esperar',
     );
-    expect(puntosPorEspera(5 * 60, otra)).toBe(1);
+    expect(TEXTOS_ESPERA_PUNTOS.es.cobrasDesde(otra)).toContain('minuto 6');
   });
 
   it('la tarjeta verde, Docs, los términos y Camila llevan el nombre', () => {
     const tarjeta = leer('apps/cliente/src/viajes/EsperaConPuntos.tsx');
     expect(tarjeta).toContain('{t.nombre}');
-    expect(tarjeta).toContain('{t.lema(regla)}');
+    expect(tarjeta).toContain('{t.lleva(lleva)} {t.cobrasDesde(regla)}');
+    expect(tarjeta).toContain('<ContadorEspera');
+    expect(tarjeta).toContain("presupuesto === 'agotada'");
     const guia = leer('apps/panel/src/sitio/docs/esperaPuntos.ts');
     expect(guia).toContain("titulo: 'Cobra por esperar:");
     expect(guia).toContain("titulo: 'Get paid to wait:");
-    expect(guia).toContain('Desde el minuto tres, cada minuto suma. Diez minutos, un dólar');
-    expect(guia).toContain('From minute three, every minute counts. Ten minutes, one dollar');
     expect(guia).toContain('¿Qué es Cobra por esperar?');
     expect(guia).toContain('What is Get paid to wait?');
+    expect(guia).toContain('2 centavos');
+    expect(guia).toContain('2 cents');
     const terminos = leer('apps/panel/src/sitio/legales.ts');
-    expect(terminos).toContain('12. Cobra por esperar (puntos por esperar)');
-    expect(terminos).toContain('12. Get paid to wait (wait points)');
+    expect(terminos).toContain('12. Cobra por esperar');
+    expect(terminos).toContain('12. Get paid to wait');
     const camila = leer('apps/servidor/src/camila/docsPublicos.ts');
     expect(camila).toContain('Cobra por esperar');
     expect(camila).toContain('Get paid to wait');
-    // Ya no queda el nombre viejo en lo que ve el pasajero.
-    for (const texto of [guia, camila]) expect(texto).not.toContain('¡Estás ganando por esperar!');
+    expect(camila).toContain('2 centavos');
+  });
+
+  it('solo paga si el conductor llegó por GPS y sin pasar del presupuesto de la ciudad', () => {
+    const servidor = leer('apps/servidor/src/esperaPuntos.ts');
+    expect(servidor).toContain('l.lejos = 0');
+    expect(servidor).toContain('AND ${SQL_LLEGO_CON_GPS}');
+    expect(servidor).toContain('Math.min(Number(p.puntos), alcanza)');
   });
 
   it('la espera que cuenta tiene tope: la llegada estimada × 1,5 y al menos 3 minutos más', () => {
@@ -90,7 +146,7 @@ describe('C-COBRA-POR-ESPERAR', () => {
     expect(topeEsperaLlegada(0)).toBe(900);
     expect(segundosEsperaQueCuentan(1800, 195)).toBe(375);
     expect(segundosEsperaQueCuentan(200, 195)).toBe(200);
-    expect(puntosPorEspera(segundosEsperaQueCuentan(1800, 195))).toBe(4);
+    expect(puntosPorEspera(segundosEsperaQueCuentan(1800, 585))).toBe(4);
   });
 });
 
@@ -103,9 +159,9 @@ describe('C-COBRA-DOLAR · la tarjeta «¡Ganaste 1 dólar por esperar!»', () =
     const es = textosDolarPorEsperar(1, 12, 120, 'es');
     expect(es.titulo).toBe('¡Ganaste 1 dólar por esperar!');
     expect(es.etiqueta).toBe('Cobra por esperar');
-    expect(es.saldo).toContain('12 puntos');
+    expect(es.saldo).toBe('Tu saldo: 12 minutos de espera ($1.20).');
     expect(textosDolarPorEsperar(2, 1, 10, 'es').titulo).toBe('¡Ya ganaste 2 dólares por esperar!');
-    expect(textosDolarPorEsperar(2, 1, 10, 'es').saldo).toContain('1 punto (');
+    expect(textosDolarPorEsperar(2, 1, 10, 'es').saldo).toContain('1 minuto de espera (');
     const en = textosDolarPorEsperar(1, 10, 100, 'en');
     expect(en.titulo).toBe('You earned $1 for waiting!');
     expect(en.etiqueta).toBe('Get paid to wait');

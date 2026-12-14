@@ -6876,7 +6876,8 @@ CREATE TABLE IF NOT EXISTS espera_puntos (
   operacion_id TEXT,
   tipo TEXT NOT NULL CHECK (tipo IN ('ganados', 'usados', 'devueltos')),
   puntos INTEGER NOT NULL CHECK (puntos <> 0),
-  -- Lo que esperó buscando conductor (solo «ganados») y lo que valen o pagaron en centavos de dólar.
+  -- Lo que esperó desde que el conductor aceptó hasta que llegó (solo «ganados»; un punto es un minuto
+  -- pagado, C-COBRA-POR-ESPERAR) y lo que valen o pagaron en centavos de dólar.
   segundos INTEGER,
   monto_centavos INTEGER NOT NULL DEFAULT 0 CHECK (monto_centavos >= 0),
   moneda TEXT NOT NULL DEFAULT 'USD',

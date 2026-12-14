@@ -7,12 +7,16 @@
  * Gerencia, 13 dic 2026): encendida o apagada, los minutos sin puntos al inicio, los puntos por minuto,
  * cuántos puntos hacen falta y cuánto valen, y el tope por viaje. La regla de fábrica es la aprobada:
  *
- * - La espera va desde que el conductor acepta hasta que llega a la recogida (desde el 14 dic 2026;
- *   antes contaba la búsqueda), con el tope de `topeEsperaLlegada`. Los primeros 2 minutos no dan
- *   puntos. Desde ahí, 1 punto por cada minuto completo, hasta 10 por viaje.
- * - Solo se acreditan si el viaje TERMINA. Si cancela o nadie llega, esa espera no cuenta.
- * - 10 puntos = 1 USD. Los puntos SOLO pagan el «Servicio Divoox» de un viaje siguiente: el descuento
- *   lo pone Divoox de su parte y el conductor cobra SIEMPRE su viaje completo. Lo que sobra se guarda.
+ * - DECISIÓN FINAL de Richard (14 dic 2026, «Cobra por esperar»): la espera va desde que el conductor
+ *   acepta hasta que llega a la recogida (mientras se busca conductor no cuenta), con el tope de
+ *   `topeEsperaLlegada`. Los primeros 10 minutos no pagan (es lo que prometemos); desde el minuto 11,
+ *   cada minuto completo vale 2 centavos de dólar, hasta 10 minutos (20 centavos) por viaje.
+ * - Un punto es UN MINUTO PAGADO (50 minutos = 1 USD); a la persona se le habla en minutos y dinero.
+ *   Lo ganado se ACUMULA entre viajes (12 minutos de espera suman 2; 13 suman 3: van 5, 10 centavos).
+ * - Solo se acreditan si el viaje TERMINA y el conductor marcó «Llegué» con el GPS en el punto de
+ *   recogida. Si cancela o nadie llega, esa espera no cuenta. Tope por ciudad y mes: C-COBRA-PRESUPUESTO.
+ * - SOLO pagan el «Servicio Divoox» de los viajes siguientes, nunca en efectivo: el descuento lo pone
+ *   Divoox de su parte y el conductor cobra SIEMPRE su viaje completo. Lo que sobra se guarda.
  *
  * Cada viaje guarda la regla con que nació (un cambio vale solo para esperas nuevas) y cada punto ganado
  * guarda lo que valía (cambiar el valor no toca los puntos que ya tienen las personas).
@@ -35,15 +39,72 @@ export type ReglaEsperaPuntos = {
   tope: number;
 };
 
-/** La regla aprobada por Richard el 13 dic 2026: la de fábrica cuando nadie la cambió. */
+/**
+ * La regla de fábrica: DECISIÓN FINAL de Richard (14 dic 2026, por Gerencia). Los primeros 10 minutos
+ * con el conductor en camino no pagan (es lo que prometemos); desde el minuto 11, cada minuto completo
+ * vale 2 centavos de dólar (precio tope, no se sube), hasta 10 minutos extra (20 centavos) por viaje.
+ * Un punto es UN MINUTO PAGADO: 50 minutos = 100 centavos. Lo ganado se acumula entre viajes.
+ */
 export const REGLA_ESPERA_PUNTOS: ReglaEsperaPuntos = {
   activa: true,
-  minutosSinPuntos: 2,
+  minutosSinPuntos: 10,
   puntosPorMinuto: 1,
-  puntosUnidad: 10,
+  puntosUnidad: 50,
   centavosUnidad: 100,
   tope: 10,
 };
+
+/**
+ * C-COBRA-PRESUPUESTO (14 dic 2026, decisión final de Richard): lo que se paga en una ciudad en un mes
+ * no pasa del 50 % del «Servicio Divoox» que esa ciudad dejó el mes anterior (el primer mes de la
+ * promoción en la ciudad, los últimos 30 días). Cuando queda menos del 20 % la app avisa que queda
+ * poco; cuando se acaba, que se agotó este mes.
+ */
+export const PRESUPUESTO_ESPERA = {
+  porcentajePb: 5_000,
+  avisoPocoPb: 2_000,
+  diasPrimerMes: 30,
+} as const;
+
+/** Centavos de dólar que vale un minuto de espera pagado con esta regla (de fábrica: 2). */
+export function centavosPorMinuto(r: ReglaEsperaPuntos = REGLA_ESPERA_PUNTOS): number {
+  const n =
+    (Math.max(1, entero(r.puntosPorMinuto)) * entero(r.centavosUnidad)) /
+    Math.max(1, entero(r.puntosUnidad));
+  return Math.round(n * 100) / 100;
+}
+
+/**
+ * El contador de lo acumulado (C-COBRA-POR-ESPERAR, decisión final): «Llevas 37 minutos = $0.74. Te
+ * faltan 13 minutos para tu primer dólar», con la barra hacia $1, $2 y $3 (y después de tres en tres).
+ * `minutos` y `centavos` son lo GANADO en total (usar lo ganado no lo baja).
+ */
+export function contadorEspera(
+  minutos: number,
+  centavos: number,
+  r: ReglaEsperaPuntos = REGLA_ESPERA_PUNTOS,
+): {
+  minutos: number;
+  centavos: number;
+  siguienteDolar: number;
+  faltanMinutos: number;
+  hitos: [number, number, number];
+  avance: number;
+} {
+  const c = entero(centavos);
+  const siguienteDolar = Math.floor(c / 100) + 1;
+  const porMinuto = Math.max(0.01, centavosPorMinuto(r));
+  const faltanMinutos = Math.max(1, Math.ceil((siguienteDolar * 100 - c) / porMinuto));
+  const base = Math.floor((siguienteDolar - 1) / 3) * 3;
+  return {
+    minutos: entero(minutos),
+    centavos: c,
+    siguienteDolar,
+    faltanMinutos,
+    hitos: [base + 1, base + 2, base + 3],
+    avance: Math.min(1, Math.max(0, (c - base * 100) / 300)),
+  };
+}
 
 /** Los límites de lo que se puede poner en el panel (el servidor los exige). */
 export const LIMITES_REGLA_ESPERA = {
@@ -205,35 +266,44 @@ export function relojEspera(segundos: number): string {
 type TextosEsperaPuntos = {
   /** El nombre comercial de la promoción (Richard, 14 dic 2026): «Cobra por esperar». */
   nombre: string;
-  /** La línea bajo el nombre: «Desde el minuto tres, cada minuto suma. Diez minutos, un dólar». */
+  /** El mensaje: «Si tu conductor tarda más de diez minutos, cobras por esperar». */
   lema: (r: ReglaEsperaPuntos) => string;
-  ganando: string;
-  /** «+1 punto cada minuto · 10 puntos = $1 para tus próximos viajes» (`valor` ya con su moneda). */
-  regla: (r: ReglaEsperaPuntos, valor: string) => string;
-  /** Antes de los minutos sin puntos. */
-  antesDe: (r: ReglaEsperaPuntos) => string;
+  /** «Tu conductor lleva 12 minutos.» */
+  lleva: (minutos: number) => string;
+  /** «Desde el minuto 11 cobras 2 centavos por minuto.» */
+  cobrasDesde: (r: ReglaEsperaPuntos) => string;
+  /** «¡Estás ganando por esperar! +2 minutos = 4 centavos» (`monto` ya escrito). */
+  ganando: (minutos: number, monto: string) => string;
+  /** Lo que gana este viaje, en la insignia redonda. */
+  esteViaje: string;
   tope: (n: number) => string;
-  puntos: (n: number) => string;
-  proximoEn: (reloj: string, porMinuto: number) => string;
-  primeroEn: (reloj: string, porMinuto: number) => string;
+  proximoEn: (reloj: string) => string;
+  primeroEn: (reloj: string) => string;
+  /** El contador de lo acumulado: «Llevas 37 minutos = $0.74». */
+  acumulado: (minutos: number, monto: string) => string;
+  /** «Te faltan 13 minutos para tu primer dólar.» */
+  faltanPara: (minutos: number, dolar: number) => string;
+  /** El presupuesto del mes en la ciudad (C-COBRA-PRESUPUESTO). */
+  poco: string;
+  agotada: string;
   cancelar: string;
   yaCasiTitulo: string;
   yaCasiAvisando: string;
-  /** «¡Ya casi!» con el conductor en camino (la espera que da puntos). */
+  /** «¡Ya casi!» con el conductor en camino (la espera que paga). */
   yaCasiEnCamino: string;
-  yaCasiLlevas: (n: number) => string;
+  yaCasiLlevas: (minutos: number, monto: string) => string;
   yaCasiAntes: (r: ReglaEsperaPuntos) => string;
   yaCasiPierdes: string;
   seguirEsperando: string;
   siCancelar: string;
-  tienes: (n: number, m: string) => string;
+  tienes: (minutos: number, monto: string) => string;
   viajeConductor: string;
   servicio: string;
   puntosPagan: string;
   pagas: string;
-  teQuedan: (n: number, m: string) => string;
+  teQuedan: (minutos: number, monto: string) => string;
   seUsanSolos: string;
-  ganaste: (n: number) => string;
+  ganaste: (minutos: number, monto: string) => string;
 };
 
 /**
@@ -290,118 +360,134 @@ const NUMEROS_EN = [
   'twenty',
 ];
 const enPalabras = (lista: readonly string[], n: number) => lista.at(n) ?? String(n);
-const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /**
- * La línea bajo el nombre, sacada de la regla (con la de fábrica: «Desde el minuto tres, cada minuto
- * suma. Diez minutos, un dólar»). El primer punto llega al cumplir el minuto siguiente a los minutos
- * sin puntos; «diez minutos» son los que hacen falta para juntar lo que vale un dólar (o la unidad).
+ * El mensaje bajo el nombre, sacado de la regla (con la de fábrica: «Si tu conductor tarda más de diez
+ * minutos, cobras por esperar»). Decisión final de Richard, 14 dic 2026.
  */
 export function lemaEsperaPuntos(r: ReglaEsperaPuntos, idioma: 'es' | 'en'): string {
-  const desde = entero(r.minutosSinPuntos) + 1;
-  const porMinuto = Math.max(1, entero(r.puntosPorMinuto));
-  const minutos = Math.max(1, Math.ceil(Math.max(1, entero(r.puntosUnidad)) / porMinuto));
-  const c = entero(r.centavosUnidad);
-  const dolares = c % 100 === 0 ? c / 100 : null;
-  if (idioma === 'en') {
-    const valor =
-      dolares === 1
-        ? 'one dollar'
-        : dolares !== null
-          ? `${enPalabras(NUMEROS_EN, dolares)} dollars`
-          : `${c} cents`;
-    const cada =
-      porMinuto === 1 ? 'every minute counts' : `every minute is worth ${porMinuto} points`;
-    return `From minute ${enPalabras(NUMEROS_EN, desde)}, ${cada}. ${mayuscula(enPalabras(NUMEROS_EN, minutos))} ${minutos === 1 ? 'minute' : 'minutes'}, ${valor}`;
-  }
-  const valor =
-    dolares === 1
-      ? 'un dólar'
-      : dolares !== null
-        ? `${enPalabras(NUMEROS_ES, dolares)} dólares`
-        : `${c} centavos`;
-  const cada = porMinuto === 1 ? 'cada minuto suma' : `cada minuto suma ${porMinuto} puntos`;
-  return `Desde el minuto ${enPalabras(NUMEROS_ES, desde)}, ${cada}. ${mayuscula(enPalabras(NUMEROS_ES, minutos))} ${minutos === 1 ? 'minuto' : 'minutos'}, ${valor}`;
+  const sin = entero(r.minutosSinPuntos);
+  if (idioma === 'en')
+    return sin > 0
+      ? `If your driver takes more than ${enPalabras(NUMEROS_EN, sin)} ${sin === 1 ? 'minute' : 'minutes'}, you get paid to wait`
+      : 'Every minute your driver takes, you get paid to wait';
+  return sin > 0
+    ? `Si tu conductor tarda más de ${enPalabras(NUMEROS_ES, sin)} ${sin === 1 ? 'minuto' : 'minutos'}, cobras por esperar`
+    : 'Cada minuto que tarde tu conductor, cobras por esperar';
 }
 
-const puntoEs = (n: number) => (n === 1 ? 'punto' : 'puntos');
-const puntoEn = (n: number) => (n === 1 ? 'point' : 'points');
+/** «2 centavos» / «2 cents» (o «1,5 centavos» si la regla lo da). */
+const centavosEs = (c: number) =>
+  `${String(c).replace('.', ',')} ${c === 1 ? 'centavo' : 'centavos'}`;
+const centavosEn = (c: number) => `${c} ${c === 1 ? 'cent' : 'cents'}`;
+const ORDINALES_ES = [
+  '',
+  'primer',
+  'segundo',
+  'tercer',
+  'cuarto',
+  'quinto',
+  'sexto',
+  'séptimo',
+  'octavo',
+  'noveno',
+  'décimo',
+];
+const ORDINALES_EN = [
+  '',
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+  'tenth',
+];
 
-/** Los textos de la espera con puntos (app del pasajero), en los dos idiomas. Ningún número fijo. */
+const minutoEs = (n: number) => (n === 1 ? 'minuto' : 'minutos');
+const minutoEn = (n: number) => (n === 1 ? 'minute' : 'minutes');
+
+/**
+ * Los textos de «Cobra por esperar» (app del pasajero), en los dos idiomas, sacados de la regla.
+ * A la persona se le habla en MINUTOS y en dinero (un punto es un minuto pagado), nunca en «puntos».
+ */
 export const TEXTOS_ESPERA_PUNTOS: Record<'es' | 'en', TextosEsperaPuntos> = {
   es: {
     nombre: NOMBRE_ESPERA_PUNTOS.es,
     lema: (r) => lemaEsperaPuntos(r, 'es'),
-    ganando: '¡Estás ganando por esperar!',
-    regla: (r, valor) =>
-      `+${r.puntosPorMinuto} ${puntoEs(r.puntosPorMinuto)} cada minuto · ${r.puntosUnidad} ${puntoEs(r.puntosUnidad)} = ${valor} para tus próximos viajes`,
-    antesDe: (r) =>
-      r.minutosSinPuntos > 0
-        ? `Desde el minuto ${r.minutosSinPuntos + 1} empiezas a ganar puntos por esperar`
-        : 'Desde el primer minuto empiezas a ganar puntos por esperar',
-    tope: (n) => `Llegaste al máximo de ${n} ${puntoEs(n)} de este viaje`,
-    puntos: (n) => (n === 1 ? 'PUNTO' : 'PUNTOS'),
-    proximoEn: (reloj, k) => (k === 1 ? `Próximo punto en ${reloj}` : `+${k} puntos en ${reloj}`),
-    primeroEn: (reloj, k) =>
-      k === 1 ? `Primer punto en ${reloj}` : `Primeros ${k} puntos en ${reloj}`,
+    lleva: (m) => `Tu conductor lleva ${m} ${minutoEs(m)}.`,
+    cobrasDesde: (r) =>
+      `Desde el minuto ${entero(r.minutosSinPuntos) + 1} cobras ${centavosEs(centavosPorMinuto(r))} por minuto.`,
+    ganando: (m, monto) => `¡Estás ganando por esperar! +${m} ${minutoEs(m)} = ${monto}`,
+    esteViaje: 'ESTE VIAJE',
+    tope: (n) => `Llegaste al máximo de ${n} ${minutoEs(n)} pagados de este viaje`,
+    proximoEn: (reloj) => `Próximo minuto pagado en ${reloj}`,
+    primeroEn: (reloj) => `Empiezas a cobrar en ${reloj}`,
+    acumulado: (m, monto) => `Llevas ${m} ${minutoEs(m)} = ${monto}`,
+    faltanPara: (m, d) =>
+      `Te faltan ${m} ${minutoEs(m)} para tu ${ORDINALES_ES.at(d) || `dólar número ${d}`}${d <= 10 ? ' dólar' : ''}.`,
+    poco: 'Queda poco de Cobra por esperar este mes en tu ciudad.',
+    agotada: 'Cobra por esperar ya se agotó este mes en tu ciudad. Vuelve el mes que viene.',
     cancelar: 'Cancelar',
     yaCasiTitulo: '¡Ya casi! No te vayas',
     yaCasiAvisando: 'Estamos avisándoles a los conductores más cerca de ti.',
     yaCasiEnCamino: 'Tu conductor ya va en camino hacia ti.',
-    yaCasiLlevas: (n) => `Si esperas, ya llevas ${n} ${puntoEs(n)} y sigues sumando.`,
+    yaCasiLlevas: (m, monto) =>
+      `Si esperas, ya llevas ${m} ${minutoEs(m)} pagados (${monto}) y sigues sumando.`,
     yaCasiAntes: (r) =>
-      r.minutosSinPuntos > 0
-        ? `Si esperas un poco más, desde el minuto ${r.minutosSinPuntos + 1} empiezas a ganar puntos.`
-        : 'Si esperas un poco más, ganas puntos por cada minuto.',
-    yaCasiPierdes: 'Si cancelas ahora, pierdes los puntos de esta espera.',
+      `Si esperas un poco más, desde el minuto ${entero(r.minutosSinPuntos) + 1} cobras ${centavosEs(centavosPorMinuto(r))} por minuto.`,
+    yaCasiPierdes: 'Si cancelas ahora, pierdes lo que llevas de esta espera.',
     seguirEsperando: 'Seguir esperando',
     siCancelar: 'Sí, cancelar el viaje',
-    tienes: (n, m) => `Tienes ${n} ${puntoEs(n)} = ${m}`,
+    tienes: (m, monto) => `Tienes ${m} ${minutoEs(m)} de espera = ${monto}`,
     viajeConductor: 'Viaje (lo cobra el conductor)',
     servicio: 'Servicio Divoox',
-    puntosPagan: 'Tus puntos pagan el servicio',
+    puntosPagan: 'Tu espera paga el servicio',
     pagas: 'Pagas',
-    teQuedan: (n, m) => `Te quedan ${n} ${puntoEs(n)} (${m})`,
+    teQuedan: (m, monto) => `Te quedan ${m} ${minutoEs(m)} (${monto})`,
     seUsanSolos: 'Se usan solos en tu próximo viaje.',
-    ganaste: (n) =>
-      `Cobra por esperar: ganaste ${n} ${puntoEs(n)}. Pagan el servicio de tu próximo viaje.`,
+    ganaste: (m, monto) =>
+      `Cobra por esperar: ganaste ${m} ${minutoEs(m)} = ${monto}. Pagan el servicio de tu próximo viaje.`,
   },
   en: {
     nombre: NOMBRE_ESPERA_PUNTOS.en,
     lema: (r) => lemaEsperaPuntos(r, 'en'),
-    ganando: "You're earning for waiting!",
-    regla: (r, valor) =>
-      `+${r.puntosPorMinuto} ${puntoEn(r.puntosPorMinuto)} every minute · ${r.puntosUnidad} ${puntoEn(r.puntosUnidad)} = ${valor} for your next rides`,
-    antesDe: (r) =>
-      r.minutosSinPuntos > 0
-        ? `From minute ${r.minutosSinPuntos + 1} you start earning points for waiting`
-        : 'From the first minute you earn points for waiting',
-    tope: (n) => `You reached the ${n}-point maximum for this ride`,
-    puntos: (n) => (n === 1 ? 'POINT' : 'POINTS'),
-    proximoEn: (reloj, k) => (k === 1 ? `Next point in ${reloj}` : `+${k} points in ${reloj}`),
-    primeroEn: (reloj, k) =>
-      k === 1 ? `First point in ${reloj}` : `First ${k} points in ${reloj}`,
+    lleva: (m) => `Your driver has taken ${m} ${minutoEn(m)}.`,
+    cobrasDesde: (r) =>
+      `From minute ${entero(r.minutosSinPuntos) + 1} you earn ${centavosEn(centavosPorMinuto(r))} per minute.`,
+    ganando: (m, monto) => `You're earning for waiting! +${m} ${minutoEn(m)} = ${monto}`,
+    esteViaje: 'THIS RIDE',
+    tope: (n) => `You reached the ${n}-minute maximum for this ride`,
+    proximoEn: (reloj) => `Next paid minute in ${reloj}`,
+    primeroEn: (reloj) => `You start earning in ${reloj}`,
+    acumulado: (m, monto) => `You have ${m} ${minutoEn(m)} = ${monto}`,
+    faltanPara: (m, d) =>
+      `${m} more ${minutoEn(m)} to your ${ORDINALES_EN.at(d) || `dollar number ${d}`}${d <= 10 ? ' dollar' : ''}.`,
+    poco: 'Get paid to wait is almost used up this month in your city.',
+    agotada: 'Get paid to wait is used up this month in your city. It comes back next month.',
     cancelar: 'Cancel',
     yaCasiTitulo: "Almost there! Don't go",
     yaCasiAvisando: "We're letting the drivers closest to you know.",
     yaCasiEnCamino: 'Your driver is already on the way to you.',
-    yaCasiLlevas: (n) => `If you wait, you already have ${n} ${puntoEn(n)} and you keep adding.`,
+    yaCasiLlevas: (m, monto) =>
+      `If you wait, you already have ${m} paid ${minutoEn(m)} (${monto}) and you keep adding.`,
     yaCasiAntes: (r) =>
-      r.minutosSinPuntos > 0
-        ? `If you wait a little longer, you start earning points at minute ${r.minutosSinPuntos + 1}.`
-        : 'If you wait a little longer, you earn points every minute.',
-    yaCasiPierdes: 'If you cancel now, you lose the points from this wait.',
+      `If you wait a little longer, from minute ${entero(r.minutosSinPuntos) + 1} you earn ${centavosEn(centavosPorMinuto(r))} per minute.`,
+    yaCasiPierdes: 'If you cancel now, you lose what you have from this wait.',
     seguirEsperando: 'Keep waiting',
     siCancelar: 'Yes, cancel the ride',
-    tienes: (n, m) => `You have ${n} ${puntoEn(n)} = ${m}`,
+    tienes: (m, monto) => `You have ${m} ${minutoEn(m)} of waiting = ${monto}`,
     viajeConductor: 'Ride (paid to the driver)',
     servicio: 'Divoox service fee',
-    puntosPagan: 'Your points pay the service fee',
+    puntosPagan: 'Your wait pays the service fee',
     pagas: 'You pay',
-    teQuedan: (n, m) => `You have ${n} ${puntoEn(n)} left (${m})`,
+    teQuedan: (m, monto) => `You have ${m} ${minutoEn(m)} left (${monto})`,
     seUsanSolos: 'They apply automatically on your next ride.',
-    ganaste: (n) =>
-      `Get paid to wait: you earned ${n} ${puntoEn(n)}. They pay the service fee on your next ride.`,
+    ganaste: (m, monto) =>
+      `Get paid to wait: you earned ${m} ${minutoEn(m)} = ${monto}. They pay the service fee on your next ride.`,
   },
 };
 
@@ -424,8 +510,8 @@ export function textosDolarPorEsperar(
       titulo:
         dolares === 1 ? 'You earned $1 for waiting!' : `You've earned $${dolares} for waiting!`,
       valor: `$${dolares}`,
-      saldo: `Your balance: ${saldoPuntos} ${saldoPuntos === 1 ? 'point' : 'points'} (${monto}).`,
-      uso: 'Your points pay the Divoox service fee on your next rides.',
+      saldo: `Your balance: ${saldoPuntos} ${minutoEn(saldoPuntos)} of waiting (${monto}).`,
+      uso: 'Your wait pays the Divoox service fee on your next rides.',
       cerrar: 'Got it',
     };
   return {
@@ -436,8 +522,8 @@ export function textosDolarPorEsperar(
         : `¡Ya ganaste ${dolares} dólares por esperar!`,
     // Igual que el saldo de abajo («$1.20»): los montos en dólares se escriben con «$».
     valor: `$${dolares}`,
-    saldo: `Tu saldo: ${saldoPuntos} ${saldoPuntos === 1 ? 'punto' : 'puntos'} (${monto}).`,
-    uso: 'Tus puntos pagan el Servicio Divoox de tus próximos viajes.',
+    saldo: `Tu saldo: ${saldoPuntos} ${minutoEs(saldoPuntos)} de espera (${monto}).`,
+    uso: 'Tu espera paga el Servicio Divoox de tus próximos viajes.',
     cerrar: 'Listo',
   };
 }

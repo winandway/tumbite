@@ -1,4 +1,5 @@
-import { Image, Modal, Platform, View, type ViewStyle } from 'react-native';
+import { Image, Platform, View, type ViewStyle } from 'react-native';
+import { Modal } from './Hoja';
 import { type Idioma, textosDolarPorEsperar } from '@tumbite/compartido';
 import { Icono, Text } from './diseno';
 import { Boton } from './ui';

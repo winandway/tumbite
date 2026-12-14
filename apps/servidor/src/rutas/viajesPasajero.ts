@@ -113,19 +113,21 @@ import { multiplicadorVigente } from '../viajesDinamica';
 import { paradasDe } from './paradasViaje';
 import { SQL_TARIFA_SERVICIO, quienPagaViaje, tarifaServicioViaje } from '../finanzas/quienPaga';
 import {
+  acumuladoEspera,
   apartarPuntosEspera,
   devolverPuntosEspera,
   esperaDelViaje,
   fijarReglaDelViaje,
   guardarPromoEspera,
   historialPuntosEspera,
+  presupuestoEspera,
   promosEsperaPuntos,
   puntosDeOperacion,
   puntosGanadosEn,
   saldoPuntosEspera,
   usoDePuntos,
 } from '../esperaPuntos';
-import type { DesgloseViaje } from '@tumbite/compartido';
+import { type DesgloseViaje, valorPuntosEspera } from '@tumbite/compartido';
 import { accesoDe, filtroAlcance, servicioOperacionSql, tienePermiso } from '../accesoInterno';
 import { conductorDeConfianzaParaPedir } from './viajesFijos';
 import { aparatoDe } from './regalosDivoox';
@@ -2039,7 +2041,13 @@ async function esperaPuntosDelViaje(
   segundos: number;
   topeS: number;
   ganados: number;
+  /** Lo que valen los ganados de este viaje, en centavos de dólar. */
+  ganadosCentavos: number;
   usados: number;
+  /** Lo ganado en total por la persona (el contador hacia cada dólar). */
+  acumulado: { minutos: number; centavos: number };
+  /** C-COBRA-PRESUPUESTO: cómo va el presupuesto del mes en su ciudad. */
+  presupuesto: 'normal' | 'poco' | 'agotada';
   regla: ReglaEsperaPuntos;
 } | null> {
   const vivo = ['pago_pendiente', 'buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(
@@ -2050,12 +2058,22 @@ async function esperaPuntosDelViaje(
   if (!e) return null;
   if (estado === 'terminado' && e.aplica) await saldoPuntosEspera(db, clienteId);
   const enCamino = estado === 'asignado';
+  // El presupuesto solo se mira cuando hace falta (conductor en camino): son lecturas, no escrituras.
+  const p =
+    e.aplica && enCamino
+      ? await presupuestoEspera(db, e.zona, new Date().toISOString().slice(0, 7))
+      : null;
+  const ganados = estado === 'terminado' ? await puntosGanadosEn(db, id) : 0;
   return {
-    aplica: e.aplica,
+    // Una ciudad sin «Servicio Divoox» del que pagar no muestra la tarjeta.
+    aplica: e.aplica && p?.estado !== 'sin',
     segundos: enCamino ? e.segundos : 0,
     topeS: e.topeS,
-    ganados: estado === 'terminado' ? await puntosGanadosEn(db, id) : 0,
+    ganados,
+    ganadosCentavos: ganados > 0 ? valorPuntosEspera(ganados, e.regla) : 0,
     usados: await puntosDeOperacion(db, id),
+    acumulado: e.aplica ? await acumuladoEspera(db, clienteId) : { minutos: 0, centavos: 0 },
+    presupuesto: p && p.estado !== 'sin' ? p.estado : 'normal',
     // La regla con que nació el viaje: la app arma sus textos con ella, nunca con números fijos.
     regla: e.regla,
   };

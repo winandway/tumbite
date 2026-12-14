@@ -1261,23 +1261,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "ordering/ride-wait-points",
-  "titulo": "Cobra por esperar: tu espera paga tus próximos viajes",
-  "resumen": "Cobra por esperar: desde el minuto tres, cada minuto suma. Diez minutos, un dólar. Desde que tu conductor acepta el viaje hasta que llega a buscarte, ganas puntos por cada minuto de espera, y esos puntos pagan el Servicio Divoox en tus próximos viajes; el conductor siempre recibe su viaje completo.",
+  "titulo": "Cobra por esperar: si tu conductor tarda, tu espera paga tus próximos viajes",
+  "resumen": "Cobra por esperar: si tu conductor tarda más de diez minutos en llegar, cobras por esperar. Desde el minuto 11, cada minuto vale 2 centavos de dólar, hasta 20 centavos por viaje. Lo que ganas se va sumando de un viaje a otro y paga el Servicio Divoox de tus próximos viajes; el conductor siempre recibe su viaje completo.",
   "preguntas": [
    "¿Qué es Cobra por esperar?",
-   "¿Cómo gano puntos por esperar a mi conductor?",
-   "¿Cuánto valen los puntos de Cobra por esperar?",
+   "¿Cuánto cobro si mi conductor tarda?",
+   "¿Desde qué minuto empiezo a cobrar por esperar?",
    "¿Me pagan en efectivo por esperar?",
-   "¿Qué pagan mis puntos?",
-   "¿Pierdo mis puntos si cancelo el viaje?",
-   "¿El conductor recibe menos si uso mis puntos?"
+   "¿Qué paga lo que gano por esperar?",
+   "¿Pierdo lo ganado si cancelo el viaje?",
+   "¿El conductor recibe menos si uso mi saldo de espera?",
+   "¿Por qué dice que la promoción se agotó este mes?"
   ],
   "pasos": [
-   "Pide tu viaje como siempre. Cuando un conductor lo acepte, mira el reloj y la tarjeta verde con tus puntos mientras viene.",
-   "Pasados los primeros minutos, ganas puntos por cada minuto completo, hasta el tope del viaje. Se suman al terminar el viaje.",
-   "En tu próximo viaje, al confirmar, verás «Tus puntos pagan el servicio» y lo que pagas. No tienes que hacer nada: se usan solos."
+   "Pide tu viaje como siempre. Cuando un conductor lo acepte, mira la tarjeta verde y el contador mientras viene.",
+   "Si tarda más de 10 minutos, desde el minuto 11 cobras 2 centavos por minuto, hasta 20 centavos por viaje. Se suma a tu cuenta cuando el viaje termina.",
+   "En tu próximo viaje, al confirmar, verás «Tu espera paga el servicio» y lo que pagas. No tienes que hacer nada: se usa solo."
   ],
-  "cuerpo": "Cobra por esperar es la promoción de Divoox que premia tu espera. No se cobra en efectivo: cobras en puntos, y los puntos pagan el Servicio Divoox de tus próximos viajes. Cuando un conductor acepta tu viaje, la app te muestra cuánto llevas esperando a que llegue a buscarte. Mientras se busca conductor no cuenta nada. Los primeros minutos no suman puntos; después ganas puntos por cada minuto completo de espera, hasta un tope por viaje. Los números exactos los ves en la tarjeta verde, porque dependen de la promoción de tu ciudad. Con la promoción de siempre: desde el minuto tres, cada minuto suma un punto, hasta 10 por viaje, y diez puntos valen un dólar. La espera que cuenta llega hasta un poco más de lo que se calculó que tardaría tu conductor al aceptar: si se detiene en el camino, eso no suma. Mientras tu conductor viene, la tarjeta verde «Cobra por esperar» te dice cuántos puntos llevas y cuánto falta para el siguiente. Antes de que empiecen a contar, te dice en qué minuto empiezan. Los puntos se suman a tu cuenta cuando el viaje termina. Cada vez que juntas un dólar entero en puntos, la app te muestra una vez la tarjeta «¡Ganaste 1 dólar por esperar!» con tu saldo; la cierras con «Listo» y tus puntos siguen en tu cuenta. Si cancelas el viaje o no se consigue conductor, ese viaje no suma puntos. Por eso, si tocas «Cancelar» mientras tu conductor va en camino, la app te pregunta antes si prefieres seguir esperando. La tarjeta te dice cuánto valen tus puntos (por ejemplo, 10 puntos = 1 dólar), y cada punto guarda el valor con que lo ganaste. En tu próximo viaje, al confir…"
+  "cuerpo": "Cobra por esperar es la promoción de Divoox que premia tu espera. No se cobra en efectivo: lo que ganas paga el Servicio Divoox de tus próximos viajes. La espera cuenta desde que un conductor acepta tu viaje hasta que llega a buscarte. Mientras se busca conductor no cuenta. Los primeros 10 minutos no pagan: es lo que prometemos. Desde el minuto 11, cada minuto completo vale 2 centavos de dólar, hasta 10 minutos (20 centavos) por viaje. Lo que ganas se acumula entre viajes. Por ejemplo: en un viaje esperas 12 minutos y sumas 2 minutos (4 centavos); en otro esperas 13 y sumas 3 más. En total llevas 5 minutos, 10 centavos. Mientras tu conductor viene, la tarjeta verde «Cobra por esperar» te dice cuántos minutos lleva y desde qué minuto cobras. Debajo, el contador te muestra lo que llevas acumulado y cuántos minutos te faltan para tu próximo dólar, con una barra hacia 1, 2 y 3 dólares. Solo cuentan los viajes que terminan, con tu conductor en camino y tú en el punto de recogida. La espera que cuenta llega hasta un poco más de lo que se calculó que tardaría tu conductor al aceptar: si se detiene en el camino, eso no suma. Si cancelas, ese viaje no suma. Por eso, si tocas «Cancelar» mientras tu conductor va en camino, la app te pregunta antes si prefieres seguir esperando. Cada vez que juntas un dólar entero, la app te muestra una vez la tarjeta «¡Ganaste 1 dólar por esperar!» con tu saldo; la cierras con «Listo» y tu saldo sigue en tu cuenta. En tu próximo viaje, al confirmar, tu espera paga el Servicio Divoox sola: ves el viaje (lo cobra el conductor), el Servicio Divoox, la l…"
  },
  {
   "idioma": "es",
@@ -4850,23 +4851,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "ordering/ride-wait-points",
-  "titulo": "Get paid to wait: your wait pays for your next rides",
-  "resumen": "Get paid to wait: from minute three, every minute counts. Ten minutes, one dollar. From the moment your driver accepts the ride until they arrive to pick you up, you earn points for every minute you wait, and those points pay the Divoox service fee on your next rides; your driver always gets the full fare.",
+  "titulo": "Get paid to wait: if your driver is late, your wait pays for your next rides",
+  "resumen": "Get paid to wait: if your driver takes more than ten minutes to arrive, you get paid to wait. From minute 11, each minute is worth 2 US cents, up to 20 cents per ride. What you earn adds up from ride to ride and pays the Divoox service fee on your next rides; your driver always gets the full fare.",
   "preguntas": [
    "What is Get paid to wait?",
-   "How do I earn points while waiting for my driver?",
-   "How much are Get paid to wait points worth?",
+   "How much do I earn if my driver is late?",
+   "From which minute do I start earning for waiting?",
    "Am I paid in cash for waiting?",
-   "What do my points pay for?",
-   "Do I lose my points if I cancel the ride?",
-   "Does my driver get less if I use my points?"
+   "What does my waiting balance pay for?",
+   "Do I lose what I earned if I cancel the ride?",
+   "Does my driver get less if I use my waiting balance?",
+   "Why does it say the promotion is used up this month?"
   ],
   "pasos": [
-   "Request your ride as usual. Once a driver accepts it, check the clock and the green card with your points while they come.",
-   "After the first few minutes, you earn points for each full minute, up to the ride’s cap. They are added when the ride is completed.",
-   "On your next ride, at checkout, you will see “Your points pay the service fee” and what you pay. You do not need to do anything: they are used automatically."
+   "Request your ride as usual. Once a driver accepts it, check the green card and the counter while they come.",
+   "If they take more than 10 minutes, from minute 11 you earn 2 cents per minute, up to 20 cents per ride. It is added to your account when the ride is completed.",
+   "On your next ride, at checkout, you will see “Your wait pays the service fee” and what you pay. You do not need to do anything: it is used automatically."
   ],
-  "cuerpo": "Get paid to wait is the Divoox promotion that rewards your wait. It is not paid in cash: you are paid in points, and the points pay the Divoox service fee on your next rides. When a driver accepts your ride, the app shows how long you have been waiting for them to arrive. Nothing counts while we look for a driver. The first few minutes do not earn points; after that you earn points for each full minute you wait, up to a cap per ride. The green card shows the exact numbers, since they depend on your city’s promotion. With the standard promotion: from minute three, every minute earns one point, up to 10 per ride, and ten points are worth one dollar. The wait that counts goes up to a little more than the arrival time estimated when your driver accepted: if they stop along the way, that does not count. While your driver is on the way, the green card “Get paid to wait” shows how many points you have and how long until the next one. Before points start, it tells you at which minute they begin. Points are added to your account when the ride is completed. Each time you reach a full dollar in points, the app shows you the card “You earned $1 for waiting!” once, with your balance; close it with “Got it” and your points stay in your account. If you cancel the ride or no driver is found, that ride earns no points. That is why, if you tap “Cancel” while your driver is on the way, the app first asks if you would rather keep waiting. The card shows what your points are worth (for example, 10 points = USD 1), and each point keeps the value it was earned with. On your next ride, at checkou…"
+  "cuerpo": "Get paid to wait is the Divoox promotion that rewards your wait. It is not paid in cash: what you earn pays the Divoox service fee on your next rides. The wait counts from the moment a driver accepts your ride until they arrive to pick you up. Nothing counts while we look for a driver. The first 10 minutes are not paid: that is our promise. From minute 11, each full minute is worth 2 US cents, up to 10 minutes (20 cents) per ride. What you earn adds up across rides. For example: on one ride you wait 12 minutes and earn 2 minutes (4 cents); on another you wait 13 and earn 3 more. In total you have 5 minutes, 10 cents. While your driver is on the way, the green card “Get paid to wait” shows how long they have taken and the minute you start earning. Below it, the counter shows what you have saved up and how many minutes until your next dollar, with a bar toward $1, $2 and $3. Only completed rides count, with your driver on the way and you at the pickup spot. The wait that counts goes up to a little more than the arrival time estimated when your driver accepted: if they stop along the way, that does not count. If you cancel, that ride earns nothing. That is why, if you tap “Cancel” while your driver is on the way, the app first asks if you would rather keep waiting. Each time you reach a full dollar, the app shows you the card “You earned $1 for waiting!” once, with your balance; close it with “Got it” and your balance stays in your account. On your next ride, at checkout, your wait pays the Divoox service fee automatically: you see the ride (paid to the driver), the Divoox se…"
  },
  {
   "idioma": "en",

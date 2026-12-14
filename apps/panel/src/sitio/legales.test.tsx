@@ -656,14 +656,25 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     expect(es).toContain('no se paga en efectivo ni en saldo');
     expect(en).toContain('it isn’t paid in cash or as a balance');
     expect(en).toContain('with no drawing or element of chance');
+    // La decisión final de Richard (14 dic 2026), con su ejemplo de 12 y 13 minutos.
     expect(es).toContain(
-      'los primeros 2 minutos no suman, después 1 punto por cada minuto completo, hasta 10 puntos por viaje, y 10 puntos valen 1 dólar (USD)',
+      'los primeros 10 minutos no pagan; desde el minuto 11, cada minuto completo vale 2 centavos de dólar (USD), hasta 10 minutos (20 centavos) por viaje',
     );
     expect(en).toContain(
-      'the first 2 minutes don’t earn points, then 1 point for each full minute, up to 10 points per ride, and 10 points are worth 1 US dollar (USD)',
+      'the first 10 minutes aren’t paid; from minute 11, each full minute is worth 2 US cents (USD), up to 10 minutes (20 cents) per ride',
     );
-    expect(es).toContain('Los puntos se suman a tu cuenta cuando el viaje termina.');
-    expect(en).toContain('Points are added to your account when the ride is completed.');
+    expect(es).toContain('en total 5 minutos (10 centavos)');
+    expect(en).toContain('for a total of 5 minutes (10 cents)');
+    expect(es).toContain('según el GPS de su teléfono');
+    expect(en).toContain('according to their phone’s GPS');
+    expect(es).toContain(
+      'hasta la mitad de lo que esa ciudad dejó de «Servicio Divoox» el mes anterior',
+    );
+    expect(en).toContain(
+      'up to half of the “Divoox service fee” that city generated the previous month',
+    );
+    expect(es).toContain('Los puntos se suman a tu cuenta cuando el viaje termina');
+    expect(en).toContain('Points are added to your account when the ride is completed');
     expect(es).toContain('el conductor recibe siempre su viaje completo');
     expect(en).toContain('your driver always gets the full fare');
     expect(es).toContain('los puntos vuelven enteros a tu cuenta');
@@ -690,7 +701,7 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
   it('el código sigue haciendo lo que dicen los términos', () => {
     const regla = codigo('packages/compartido/src/esperaPuntos.ts');
     expect(regla).toMatch(
-      /REGLA_ESPERA_PUNTOS: ReglaEsperaPuntos = \{\s*activa: true,\s*minutosSinPuntos: 2,\s*puntosPorMinuto: 1,\s*puntosUnidad: 10,\s*centavosUnidad: 100,\s*tope: 10,\s*\}/,
+      /REGLA_ESPERA_PUNTOS: ReglaEsperaPuntos = \{\s*activa: true,\s*minutosSinPuntos: 10,\s*puntosPorMinuto: 1,\s*puntosUnidad: 50,\s*centavosUnidad: 100,\s*tope: 10,\s*\}/,
     );
     expect(regla).toContain("MONEDA_PUNTOS_ESPERA = 'USD'");
     const srv = codigo('apps/servidor/src/esperaPuntos.ts');
@@ -704,6 +715,9 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     expect(srv).not.toContain('julianday(o.creado_en)');
     const margen = codigo('packages/compartido/src/esperaPuntos.ts');
     expect(margen).toMatch(/factorPb: 15_000,[\s\S]*minimoS: 180,[\s\S]*sinEstimacionS: 600,/);
+    // Solo con la llegada comprobada por GPS y con el tope del mes de la ciudad (50 %, 30 días).
+    expect(srv).toContain('l.lejos = 0');
+    expect(margen).toMatch(/porcentajePb: 5_000,\s*avisoPocoPb: 2_000,\s*diasPrimerMes: 30/);
     // Lo usado vuelve si el viaje no se hizo (cancelado, sin conductor o no se presentó).
     expect(srv).toContain("v.estado IN ('cancelado', 'no_show', 'sin_conductor')");
     // Lo ganado se respeta con la promoción apagada.

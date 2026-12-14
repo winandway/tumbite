@@ -171,7 +171,13 @@ export type ViajePasajero = {
     /** Lo más que cuenta la espera (la llegada estimada más el margen). */
     topeS?: number;
     ganados: number;
+    /** Lo que valen los minutos ganados en este viaje, en centavos de dólar. */
+    ganadosCentavos?: number;
     usados: number;
+    /** Lo ganado en total por la persona: el contador hacia cada dólar (C-COBRA-POR-ESPERAR). */
+    acumulado?: { minutos: number; centavos: number };
+    /** C-COBRA-PRESUPUESTO: cómo va el presupuesto del mes en su ciudad. */
+    presupuesto?: 'normal' | 'poco' | 'agotada';
     /** C-ESPERA-PUNTOS-PROMO: la regla con que nació el viaje (la promoción de su ciudad). */
     regla?: ReglaEsperaPuntos;
   } | null;
@@ -825,6 +831,8 @@ export function ViajeEnCurso({
         <RelojDeEspera
           segundos={segundosEspera}
           regla={viaje.esperaPuntos?.regla}
+          acumulado={viaje.esperaPuntos?.acumulado}
+          presupuesto={viaje.esperaPuntos?.presupuesto}
           idioma={idioma}
         />
       ) : null}
@@ -1408,7 +1416,10 @@ export function ViajeEnCurso({
       {/* C-ESPERA-PUNTOS: al terminar, los puntos que ganó por esperar. */}
       {viaje.estado === 'terminado' && (viaje.esperaPuntos?.ganados ?? 0) > 0 ? (
         <Text testID="viaje-puntos-ganados" style={{ color: C.exito, fontWeight: '700' }}>
-          {enIdioma(TEXTOS_ESPERA_PUNTOS, idioma).ganaste(viaje.esperaPuntos?.ganados ?? 0)}
+          {enIdioma(TEXTOS_ESPERA_PUNTOS, idioma).ganaste(
+            viaje.esperaPuntos?.ganados ?? 0,
+            formatearMonto(viaje.esperaPuntos?.ganadosCentavos ?? 0, 'USD', idioma),
+          )}
         </Text>
       ) : null}
       {/* C-COBRA-DOLAR: si con este viaje juntó un dólar entero, la tarjeta sale aquí mismo. */}

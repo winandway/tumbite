@@ -4,12 +4,16 @@
 // teléfono de 375 px de ancho. Toma, en español y en inglés:
 //   - puntos-confirmar: la confirmación del viaje con Viaje, Servicio Divoox, «Tus puntos pagan el
 //     servicio», Pagas y la tarjeta verde con los puntos que quedan;
-//   - puntos-espera: el conductor en camino con el reloj y la tarjeta «Cobra por esperar»
-//     (C-COBRA-POR-ESPERAR, 14 dic 2026: la espera que paga es desde que acepta hasta que llega);
+//   - puntos-espera: el conductor en camino con el reloj, la tarjeta «Cobra por esperar» y el contador
+//     hacia el dólar (decisión final de Richard, 14 dic 2026: lleva 12 minutos y 20 segundos, y había
+//     juntado 35 minutos antes: «Llevas 37 minutos = $0.74. Te faltan 13 minutos para tu primer dólar»);
+//   - puntos-poco y puntos-agotada: el aviso de que queda poco del monto del mes de la ciudad y la
+//     tarjeta de que ya se agotó (C-COBRA-PRESUPUESTO);
 //   - puntos-no-te-vayas: la ventana «¡Ya casi! No te vayas» al tocar «Cancelar» con el conductor en camino;
 //   - puntos-dolar: la tarjeta «¡Ganaste 1 dólar por esperar!» que sale una vez al abrir la app (C-COBRA-DOLAR).
-// El saldo de puntos de la persona de prueba se siembra en la base LOCAL con dos movimientos
-// «ganados» (el libro solo admite agregar filas). El viaje que se pide en cada pasada se cancela al
+// El saldo de la persona de prueba se siembra en la base LOCAL con movimientos «ganados»; antes de
+// cada pasada se vacía su libro (en la base local se quitan y se vuelven a poner los candados que lo
+// hacen inmutable, para que las dos pasadas muestren los mismos números). El viaje que se pide en cada pasada se cancela al
 // final: sus puntos vuelven solos.
 // C-CAPTURAS-POR-IDIOMA: la pasada en inglés no muestra bolívares (la tasa del día se quita de la
 // respuesta de la cotización, como se ve en una ciudad que solo cobra en dólares) ni ciudad.
@@ -93,13 +97,67 @@ await pedir(
   { pais: 'VE', valor: 'cliente' },
   tokens.equipo,
 );
-// 18 puntos (1,80 USD) de dos viajes anteriores, solo en la base local.
-const sello = Date.now().toString(36);
+// C-COBRA-PRESUPUESTO: la ciudad dejó Servicio Divoox en los últimos 30 días (un viaje terminado de
+// la ciudad, en la base LOCAL, lleva un servicio grande): así tiene de dónde pagar la espera.
+const deLaCiudad = (
+  await sql(
+    `SELECT v.operacion_id AS id FROM viajes v JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+      WHERE q.zona_id = '${ZONA}' AND q.moneda = 'USD' AND v.estado = 'terminado'
+        AND v.terminado_en >= datetime('now', '-30 days') LIMIT 1`,
+  )
+).results?.[0]?.id;
+if (!deLaCiudad) throw new Error('no hay un viaje terminado de la ciudad para el monto del mes');
 await sql(
-  `INSERT INTO espera_puntos (id, cliente_id, tipo, puntos, segundos, monto_centavos, referencia, motivo) VALUES
-     ('cap-a-${sello}', '${IDS.cliente}', 'ganados', 10, 780, 100, 'ganados:captura-a-${sello}', 'captura'),
-     ('cap-b-${sello}', '${IDS.cliente}', 'ganados', 8, 600, 80, 'ganados:captura-b-${sello}', 'captura')`,
+  `UPDATE cotizaciones_viaje SET desglose_json = json_set(desglose_json, '$.tarifaServicio', 1000000)
+    WHERE id = (SELECT cotizacion_id FROM viajes WHERE operacion_id = '${deLaCiudad}')`,
 );
+const montoDelMes = async () =>
+  Math.floor(
+    Number(
+      (
+        await sql(
+          `SELECT COALESCE(SUM(MAX(0, COALESCE(CAST(json_extract(q.desglose_json, '$.tarifaServicio') AS INTEGER), 0))), 0) AS c
+             FROM viajes v JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
+            WHERE q.zona_id = '${ZONA}' AND q.moneda = 'USD' AND v.estado = 'terminado'
+              AND v.terminado_en >= datetime('now', '-30 days')`,
+        )
+      ).results[0].c,
+    ) / 2,
+  );
+const candados = (
+  await sql(
+    "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'espera_puntos'",
+  )
+).results;
+let sello = 0;
+/** Vacía el libro de la prueba (solo en la base local) y siembra `minutos` ganados antes. */
+async function libroDesde(minutos) {
+  for (const t of candados) await sql(`DROP TRIGGER IF EXISTS ${t.name}`);
+  await sql(
+    `DELETE FROM espera_puntos WHERE cliente_id = '${IDS.cliente}' OR motivo = 'captura-ciudad'`,
+  );
+  for (const t of candados) await sql(t.sql);
+  await sumar(minutos);
+}
+/** Suma `minutos` ganados de viajes anteriores (de a 10, el tope de un viaje), a 2 centavos. */
+async function sumar(minutos) {
+  for (let quedan = minutos; quedan > 0; quedan -= 10) {
+    const m = Math.min(10, quedan);
+    const id = `cap-${Date.now().toString(36)}-${++sello}`;
+    await sql(
+      `INSERT INTO espera_puntos (id, cliente_id, tipo, puntos, segundos, monto_centavos, referencia, motivo)
+       VALUES ('${id}', '${IDS.cliente}', 'ganados', ${m}, ${600 + m * 60}, ${m * 2}, 'ganados:${id}', 'captura')`,
+    );
+  }
+}
+/** Lo usado este mes en la ciudad (en otra cuenta), para ver «queda poco» y «agotada». */
+async function usadoEnLaCiudad(centavos) {
+  const id = `cap-ciudad-${Date.now().toString(36)}-${++sello}`;
+  await sql(
+    `INSERT INTO espera_puntos (id, cliente_id, operacion_id, tipo, puntos, monto_centavos, referencia, motivo)
+     VALUES ('${id}', '${IDS.equipo}', '${deLaCiudad}', 'ganados', 10, ${centavos}, 'ganados:${id}', 'captura-ciudad')`,
+  );
+}
 const cancelarColgado = async () => {
   const v = (await pedir('GET', '/datos/viajes/actual', undefined, tokens.cliente)).viaje;
   if (v)
@@ -178,6 +236,8 @@ try {
     const restaurarCiudad = await ciudadNeutra(sql, ZONA, idioma);
     try {
       await cancelarColgado();
+      // 35 minutos juntados en viajes anteriores (70 centavos).
+      await libroDesde(35);
       // El conductor de prueba, conectado cerca (a unos 3 km), para recibir la oferta del viaje.
       const cerca = { lat: ORIGEN.lat + 0.02, lng: ORIGEN.lng + 0.01 };
       await pedir(
@@ -233,9 +293,9 @@ try {
       await espera(2_500);
       const viaje = (await pedir('GET', '/datos/viajes/actual', undefined, tokens.cliente)).viaje;
       if (!viaje) throw new Error('el pasajero no quedó con un viaje');
-      // El conductor acepta (por la API, como en su app) y la persona lo lleva esperando 4 minutos y
-      // 20 segundos: 2 puntos ganados. Estaba a 3 km: el tope (la llegada estimada más el margen) no
-      // se mete en la foto.
+      // El conductor acepta (por la API, como en su app) y la persona lo lleva esperando 12 minutos y
+      // 20 segundos: 2 minutos pagados (4 centavos). Estaba a 3 km: el tope (la llegada estimada más
+      // el margen, 878 segundos) no se mete en la foto.
       let oferta = null;
       for (let i = 0; i < 15 && !oferta; i++) {
         const o = await pedir(
@@ -256,16 +316,20 @@ try {
         { 'idempotency-key': `capturas-puntos-aceptar-${idioma}-${Date.now().toString(36)}` },
       );
       await sql(
-        `UPDATE viajes SET asignado_en = datetime('now', '-260 seconds') WHERE operacion_id = '${viaje.id}'`,
+        `UPDATE viajes SET asignado_en = datetime('now', '-740 seconds') WHERE operacion_id = '${viaje.id}'`,
       );
       await sql(
         `UPDATE ofertas_operacion SET km = 3 WHERE operacion_id = '${viaje.id}' AND estado = 'aceptada'`,
       );
       await c.reload();
       await c.getByTestId('espera-ganando').waitFor({ timeout: 60_000 });
-      await c.getByTestId('espera-puntos').scrollIntoViewIfNeeded();
+      await c.getByTestId('espera-contador').waitFor({ timeout: 10_000 });
+      // Que se vean juntos el reloj, la tarjeta verde y el contador.
+      await c.getByTestId('espera-puntos').evaluate((x) => x.scrollIntoView({ block: 'center' }));
       await espera(1_200);
-      await c.screenshot({ path: guardar('espera', idioma) });
+      // En inglés, sin el mapa (C-CAPTURAS-POR-IDIOMA: nada de la ciudad de Venezuela): desde el reloj.
+      if (en) await recorte(c, 'espera', idioma, c.getByTestId('espera-puntos'));
+      else await c.screenshot({ path: guardar('espera', idioma) });
 
       // 3. «Cancelar» con el conductor en camino abre «¡Ya casi! No te vayas».
       await c.getByTestId('viaje-cancelar-en-camino').click();
@@ -274,6 +338,20 @@ try {
       await c.screenshot({ path: guardar('no-te-vayas', idioma) });
       await c.getByTestId('seguir-esperando').click();
       await espera(800);
+
+      // 4. C-COBRA-PRESUPUESTO: queda poco del monto del mes de la ciudad (menos del 20 %) y, después,
+      // se agota. La tarjeta lo dice.
+      const tope = await montoDelMes();
+      await usadoEnLaCiudad(Math.ceil(tope * 0.9));
+      await c.reload();
+      await c.getByTestId('espera-poco').waitFor({ timeout: 60_000 });
+      await espera(900);
+      await recorte(c, 'poco', idioma, c.getByTestId('espera-puntos'));
+      await usadoEnLaCiudad(tope);
+      await c.reload();
+      await c.getByTestId('espera-agotada').waitFor({ timeout: 60_000 });
+      await espera(900);
+      await recorte(c, 'agotada', idioma, c.getByTestId('espera-agotada'));
       await cancelarColgado();
       await pedir(
         'POST',
@@ -282,8 +360,9 @@ try {
         tokens.conductor,
       ).catch(() => null);
 
-      // 4. C-COBRA-DOLAR: con un dólar entero ganado, al abrir la app sale una vez la tarjeta
-      // «¡Ganaste 1 dólar por esperar!» (los 18 puntos sembrados arriba son 1,80 USD).
+      // 5. C-COBRA-DOLAR: con un dólar entero ganado (35 + 15 = 50 minutos), al abrir la app sale
+      // una vez la tarjeta «¡Ganaste 1 dólar por esperar!».
+      await sumar(15);
       const inicio = await ctx.newPage();
       await inicio.goto('/app');
       await inicio.getByTestId('cobra-dolar').waitFor({ timeout: 60_000 });

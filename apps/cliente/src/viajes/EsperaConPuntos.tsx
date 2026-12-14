@@ -8,6 +8,7 @@ import {
   type ReglaEsperaPuntos,
   TEXTOS_ESPERA_PUNTOS,
   avanceHaciaProximoPunto,
+  contadorEspera,
   enIdioma,
   equivalenteLocal,
   formatearMonto,
@@ -15,6 +16,7 @@ import {
   relojEspera,
   segundosParaProximoPunto,
   textoLocal,
+  valorPuntosEspera,
 } from '@tumbite/compartido';
 import { Boton, COLOR, LETRA, Modal, Text } from '@tumbite/movil';
 
@@ -58,15 +60,15 @@ export function useSegundosEspera(segundosServidor: number): number {
   return segundosServidor + extra;
 }
 
-/** La insignia redonda «+2 PUNTOS» de la tarjeta verde. */
-function Insignia({ puntos, idioma }: { puntos: number; idioma: Idioma }) {
+/** La insignia redonda de la tarjeta verde: lo que lleva ganado este viaje («+4¢ · ESTE VIAJE»). */
+function Insignia({ centavos, idioma }: { centavos: number; idioma: Idioma }) {
   const t = enIdioma(TEXTOS_ESPERA_PUNTOS, idioma);
   return (
     <View
       style={{
-        width: 64,
-        height: 64,
-        borderRadius: 32,
+        width: 68,
+        height: 68,
+        borderRadius: 34,
         backgroundColor: COLOR.blanco,
         alignItems: 'center',
         justifyContent: 'center',
@@ -74,31 +76,72 @@ function Insignia({ puntos, idioma }: { puntos: number; idioma: Idioma }) {
     >
       <Text
         testID="espera-puntos-numero"
-        style={{ color: VERDE, fontFamily: 'Poppins_700Bold', fontSize: 24, lineHeight: 28 }}
+        style={{ color: VERDE, fontFamily: 'Poppins_700Bold', fontSize: 22, lineHeight: 26 }}
       >
-        +{puntos}
+        +{centavos}¢
       </Text>
-      <Text style={{ color: VERDE, fontFamily: 'Poppins_700Bold', fontSize: 9, lineHeight: 11 }}>
-        {t.puntos(puntos)}
+      <Text style={{ color: VERDE, fontFamily: 'Poppins_700Bold', fontSize: 8.5, lineHeight: 11 }}>
+        {t.esteViaje}
       </Text>
     </View>
   );
 }
 
-/** El reloj de la espera y la tarjeta verde de los puntos (solo si este viaje gana puntos). */
+export type PresupuestoEspera = 'normal' | 'poco' | 'agotada';
+
+/**
+ * C-COBRA-POR-ESPERAR (decisión final de Richard, 14 dic 2026): con el conductor en camino, el reloj
+ * de la espera, cuánto falta para el próximo minuto pagado, la tarjeta VERDE «Cobra por esperar»
+ * («Tu conductor lleva 12 minutos. Desde el minuto 11 cobras 2 centavos por minuto») y el contador de
+ * lo acumulado entre viajes hacia cada dólar. Si el presupuesto del mes de la ciudad se acabó
+ * (C-COBRA-PRESUPUESTO), en su lugar lo dice; si queda poco, lo avisa antes.
+ */
 export function RelojDeEspera({
   segundos,
   regla = REGLA_ESPERA_PUNTOS,
+  acumulado = { minutos: 0, centavos: 0 },
+  presupuesto = 'normal',
   idioma,
 }: {
   segundos: number;
   regla?: ReglaEsperaPuntos;
+  acumulado?: { minutos: number; centavos: number };
+  presupuesto?: PresupuestoEspera;
   idioma: Idioma;
 }) {
   const t = enIdioma(TEXTOS_ESPERA_PUNTOS, idioma);
-  const puntos = puntosPorEspera(segundos, regla);
+  if (presupuesto === 'agotada')
+    return (
+      <View
+        testID="espera-agotada"
+        accessibilityRole="summary"
+        style={{
+          marginTop: 14,
+          borderWidth: 1,
+          borderColor: '#2a2a2a',
+          borderRadius: 16,
+          padding: 16,
+          gap: 4,
+          backgroundColor: COLOR.blanco,
+        }}
+      >
+        <Text style={{ fontFamily: 'Poppins_700Bold', fontSize: 16, color: COLOR.texto }}>
+          {t.nombre}
+        </Text>
+        <Text style={{ color: GRIS, lineHeight: 20 }}>{t.agotada}</Text>
+      </View>
+    );
+  const minutosPagados = puntosPorEspera(segundos, regla);
+  const centavosViaje = valorPuntosEspera(minutosPagados, regla);
   const falta = segundosParaProximoPunto(segundos, regla);
   const avance = avanceHaciaProximoPunto(segundos, regla);
+  const lleva = Math.floor(segundos / 60);
+  const cuenta = contadorEspera(
+    acumulado.minutos + minutosPagados,
+    acumulado.centavos + centavosViaje,
+    regla,
+  );
+  const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
   return (
     <View testID="espera-puntos" style={{ marginTop: 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
@@ -122,9 +165,9 @@ export function RelojDeEspera({
         >
           {falta == null
             ? t.tope(regla.tope)
-            : puntos === 0
-              ? t.primeroEn(relojEspera(falta), regla.puntosPorMinuto)
-              : t.proximoEn(relojEspera(falta), regla.puntosPorMinuto)}
+            : minutosPagados === 0
+              ? t.primeroEn(relojEspera(falta))
+              : t.proximoEn(relojEspera(falta))}
         </Text>
       </View>
       <View
@@ -142,7 +185,7 @@ export function RelojDeEspera({
         />
       </View>
       <View
-        testID={puntos > 0 ? 'espera-ganando' : 'espera-antes-de-2'}
+        testID={minutosPagados > 0 ? 'espera-ganando' : 'espera-antes-de-2'}
         accessibilityRole="summary"
         style={{
           flexDirection: 'row',
@@ -153,9 +196,8 @@ export function RelojDeEspera({
           padding: 16,
         }}
       >
-        <Insignia puntos={puntos} idioma={idioma} />
+        <Insignia centavos={centavosViaje} idioma={idioma} />
         <View style={{ flex: 1, gap: 4 }}>
-          {/* C-COBRA-POR-ESPERAR: el nombre de la promoción y su línea, y debajo cómo va esta espera. */}
           <Text
             testID="espera-nombre"
             accessibilityRole="header"
@@ -164,20 +206,105 @@ export function RelojDeEspera({
             {t.nombre}
           </Text>
           <Text
-            testID="espera-lema"
+            testID="espera-lleva"
             style={{
               color: COLOR.blanco,
               fontFamily: 'Poppins_600SemiBold',
-              fontSize: 13.5,
-              lineHeight: 19,
+              fontSize: 14,
+              lineHeight: 20,
             }}
           >
-            {t.lema(regla)}
+            {t.lleva(lleva)} {t.cobrasDesde(regla)}
           </Text>
-          <Text style={{ color: COLOR.blanco, fontSize: 12.5, lineHeight: 17, opacity: 0.92 }}>
-            {puntos > 0 ? t.ganando : t.antesDe(regla)}
-          </Text>
+          {minutosPagados > 0 ? (
+            <Text style={{ color: COLOR.blanco, fontSize: 12.5, lineHeight: 17, opacity: 0.95 }}>
+              {t.ganando(minutosPagados, dinero(centavosViaje))}
+            </Text>
+          ) : null}
+          {presupuesto === 'poco' ? (
+            <Text
+              testID="espera-poco"
+              style={{ color: COLOR.blanco, fontSize: 12.5, lineHeight: 17, fontWeight: '700' }}
+            >
+              {t.poco}
+            </Text>
+          ) : null}
         </View>
+      </View>
+      <ContadorEspera cuenta={cuenta} idioma={idioma} />
+    </View>
+  );
+}
+
+/**
+ * El contador de lo acumulado entre viajes: «Llevas 37 minutos = $0.74. Te faltan 13 minutos para tu
+ * primer dólar», con la barra hacia $1, $2 y $3 (después, de tres en tres).
+ */
+export function ContadorEspera({
+  cuenta,
+  idioma,
+}: {
+  cuenta: ReturnType<typeof contadorEspera>;
+  idioma: Idioma;
+}) {
+  const t = enIdioma(TEXTOS_ESPERA_PUNTOS, idioma);
+  const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
+  return (
+    <View
+      testID="espera-contador"
+      accessibilityRole="summary"
+      style={{
+        borderWidth: 1,
+        borderColor: '#2a2a2a',
+        borderRadius: 16,
+        padding: 16,
+        gap: 8,
+        backgroundColor: COLOR.blanco,
+      }}
+    >
+      <Text
+        testID="espera-acumulado"
+        style={{ fontFamily: 'Poppins_700Bold', fontSize: 17, color: COLOR.texto }}
+      >
+        {t.acumulado(cuenta.minutos, dinero(cuenta.centavos))}
+      </Text>
+      <Text testID="espera-faltan" style={{ color: GRIS, lineHeight: 20 }}>
+        {t.faltanPara(cuenta.faltanMinutos, cuenta.siguienteDolar)}
+      </Text>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(cuenta.avance * 100) }}
+        style={{
+          height: 10,
+          borderRadius: 5,
+          backgroundColor: COLOR.superficieFuerte,
+          marginTop: 4,
+        }}
+      >
+        <View
+          style={{
+            width: `${Math.round(cuenta.avance * 100)}%`,
+            height: 10,
+            borderRadius: 5,
+            backgroundColor: VERDE,
+          }}
+        />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {cuenta.hitos.map((d) => (
+          <Text
+            key={d}
+            style={{
+              flex: 1,
+              textAlign: 'right',
+              fontFamily: 'Poppins_700Bold',
+              fontSize: 13,
+              color: cuenta.centavos >= d * 100 ? VERDE : GRIS,
+            }}
+          >
+            {dinero(d * 100).replace(/\.00$/, '')}
+          </Text>
+        ))}
       </View>
     </View>
   );
@@ -265,7 +392,14 @@ export function VentanaNoTeVayas({
           <Text style={{ color: GRIS, textAlign: 'center', lineHeight: 21 }}>
             {enCamino ? t.yaCasiEnCamino : t.yaCasiAvisando}
             {conPuntos ? ' ' : ''}
-            {conPuntos ? (puntos > 0 ? t.yaCasiLlevas(puntos) : t.yaCasiAntes(regla)) : ''}
+            {conPuntos
+              ? puntos > 0
+                ? t.yaCasiLlevas(
+                    puntos,
+                    formatearMonto(valorPuntosEspera(puntos, regla), 'USD', idioma),
+                  )
+                : t.yaCasiAntes(regla)
+              : ''}
           </Text>
           {conPuntos && puntos > 0 ? (
             <Text style={{ color: GRIS, textAlign: 'center', lineHeight: 21 }}>

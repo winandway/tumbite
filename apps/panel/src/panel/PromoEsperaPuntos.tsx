@@ -69,7 +69,7 @@ const T = {
     usd: 'USD',
     tope: 'Tope de puntos por viaje',
     ejemplo: (p: number, v: string) =>
-      `Con esto, un cliente que espera 7 minutos gana ${p} ${p === 1 ? 'punto' : 'puntos'} = ${v}.`,
+      `Con esto, un cliente que espera 15 minutos gana ${p} ${p === 1 ? 'punto' : 'puntos'} = ${v}.`,
     ejemploApagada:
       'Apagada: no aparece la tarjeta verde y nadie gana puntos nuevos. Los ya ganados se siguen usando.',
     guardar: 'Guardar',
@@ -106,7 +106,7 @@ const T = {
     usd: 'USD',
     tope: 'Points cap per ride',
     ejemplo: (p: number, v: string) =>
-      `With this, a rider who waits 7 minutes earns ${p} ${p === 1 ? 'point' : 'points'} = ${v}.`,
+      `With this, a rider who waits 15 minutes earns ${p} ${p === 1 ? 'point' : 'points'} = ${v}.`,
     ejemploApagada:
       'Off: the green card doesn’t show and no one earns new points. Points already earned can still be used.',
     guardar: 'Save',
@@ -246,7 +246,7 @@ export function PromoEsperaPuntos({ idioma }: { idioma: Idioma }) {
     const poner = (campo: keyof Campos, valor: string | boolean) =>
       b.cambiar('cambios', { ...cambios, [k]: { ...c, [campo]: valor } });
     const regla = aRegla(c, t);
-    const ej = typeof regla === 'string' ? null : ejemploEspera(7, regla);
+    const ej = typeof regla === 'string' ? null : ejemploEspera(15, regla);
     const tienePropia = propia(pais, ciudad) != null;
     const id = `pep-${k.replace(/[^a-zA-Z0-9]/g, '-')}`;
     return (

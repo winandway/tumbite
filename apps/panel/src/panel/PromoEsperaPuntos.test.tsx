@@ -22,13 +22,13 @@ describe('C-ESPERA-PUNTOS-PROMO: la pantalla de la promoción', () => {
     localStorage.clear();
   });
 
-  it('el ejemplo cambia en vivo: 10 puntos = 0,50 USD da «7 minutos = 5 puntos = $0.25»', async () => {
+  it('el ejemplo cambia en vivo: con la regla de fábrica, 15 minutos = 5 puntos = $0.10; con 50 puntos = 0,50 USD, $0.05', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify(DATOS), { status: 200 }));
     render(<PromoEsperaPuntos idioma="es" />);
     const ej = await screen.findByTestId('pep-VE--ejemplo');
-    expect(ej.textContent).toMatch(/7 minutos gana 5 puntos = .*0[.,]50/);
+    expect(ej.textContent).toMatch(/15 minutos gana 5 puntos = .*0[.,]10/);
     fireEvent.change(screen.getByTestId('pep-VE--usd'), { target: { value: '0.50' } });
-    expect(ej.textContent).toMatch(/gana 5 puntos = .*0[.,]25/);
+    expect(ej.textContent).toMatch(/gana 5 puntos = .*0[.,]05/);
     // Apagada: la frase lo dice; fuera de rango: dice el porqué y no deja guardar.
     fireEvent.click(screen.getByTestId('pep-VE--activa'));
     expect(ej.textContent).toMatch(/Apagada/);

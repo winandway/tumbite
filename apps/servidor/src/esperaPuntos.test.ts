@@ -3,8 +3,11 @@ import {
   CIUDAD_PRUEBAS_VENEZUELA as CCS,
   type ReglaEsperaPuntos,
   REGLA_ESPERA_PUNTOS,
+  centavosPorMinuto,
+  contadorEspera,
   ejemploEspera,
   puntosParaElServicio,
+  valorPuntosEspera,
   puntosPorEspera,
   segundosParaProximoPunto,
   avanceHaciaProximoPunto,
@@ -20,53 +23,73 @@ import {
 import { conciliarPuntosEspera, saludEsperaPuntos } from './esperaPuntos';
 
 /**
- * C-ESPERA-PUNTOS (13 dic 2026, Richard; candados de Gerencia) — Venezuela (viajes de personas en
- * dólares con «Servicio Divoox»). Los primeros 2 minutos buscando no dan puntos; luego 1 por minuto
- * completo, tope 10. Solo cuentan si el viaje termina. 10 puntos = 1 USD y SOLO pagan el servicio de
- * Divoox del viaje siguiente: el conductor cobra completo. Nada se acredita ni se descuenta dos veces.
+ * C-COBRA-POR-ESPERAR (decisión final de Richard, 14 dic 2026) — Venezuela (viajes de personas en
+ * dólares con «Servicio Divoox»). Cuenta desde que el conductor acepta hasta que llega. Los primeros 10
+ * minutos no pagan; desde el minuto 11, cada minuto completo vale 2 centavos, hasta 10 minutos (20
+ * centavos) por viaje. Se acumula entre viajes. Solo cuenta si el viaje termina y el conductor marcó
+ * «Llegué» en el punto. Tope por ciudad y mes: el 50 % del Servicio Divoox. Lo ganado SOLO paga el
+ * servicio de Divoox del viaje siguiente: el conductor cobra completo. Nada se acredita dos veces.
  */
 
-describe('C-ESPERA-PUNTOS: la regla (una sola pieza para servidor, app y panel)', () => {
-  it('0 puntos los primeros 2 minutos, luego 1 por minuto completo, tope 10', () => {
+describe('C-COBRA-POR-ESPERAR: la regla final (una sola pieza para servidor, app y panel)', () => {
+  it('los primeros 10 minutos no pagan; desde el minuto 11, 1 minuto pagado por minuto completo, tope 10', () => {
     expect(puntosPorEspera(0)).toBe(0);
-    expect(puntosPorEspera(6)).toBe(0);
-    expect(puntosPorEspera(119)).toBe(0);
-    expect(puntosPorEspera(120)).toBe(0);
-    expect(puntosPorEspera(179)).toBe(0);
-    expect(puntosPorEspera(180)).toBe(1);
-    expect(puntosPorEspera(239)).toBe(1);
-    expect(puntosPorEspera(240)).toBe(2);
-    expect(puntosPorEspera(720)).toBe(10);
+    expect(puntosPorEspera(599)).toBe(0);
+    expect(puntosPorEspera(600)).toBe(0);
+    expect(puntosPorEspera(659)).toBe(0);
+    expect(puntosPorEspera(660)).toBe(1);
+    expect(puntosPorEspera(720)).toBe(2);
+    expect(puntosPorEspera(780)).toBe(3);
+    expect(puntosPorEspera(1200)).toBe(10);
     expect(puntosPorEspera(5000)).toBe(10);
     expect(puntosPorEspera(Number.NaN)).toBe(0);
+    // Cada minuto vale 2 centavos; 10 minutos, 20 centavos (el precio tope de Richard).
+    expect(centavosPorMinuto()).toBe(2);
+    expect(valorPuntosEspera(1)).toBe(2);
+    expect(valorPuntosEspera(10)).toBe(20);
+    expect(valorPuntosEspera(50)).toBe(100);
   });
 
-  it('el reloj y el próximo punto se cuentan igual que la regla', () => {
+  it('el reloj y el próximo minuto pagado se cuentan igual que la regla', () => {
     expect(relojEspera(157)).toBe('2:37');
     expect(relojEspera(5)).toBe('0:05');
-    expect(segundosParaProximoPunto(0)).toBe(180);
-    expect(segundosParaProximoPunto(157)).toBe(23);
-    expect(segundosParaProximoPunto(180)).toBe(60);
-    expect(segundosParaProximoPunto(200)).toBe(40);
-    expect(segundosParaProximoPunto(720)).toBeNull();
-    expect(avanceHaciaProximoPunto(90)).toBeCloseTo(0.5);
-    expect(avanceHaciaProximoPunto(210)).toBeCloseTo(0.5);
-    expect(avanceHaciaProximoPunto(900)).toBe(1);
+    expect(segundosParaProximoPunto(0)).toBe(660);
+    expect(segundosParaProximoPunto(657)).toBe(3);
+    expect(segundosParaProximoPunto(660)).toBe(60);
+    expect(segundosParaProximoPunto(680)).toBe(40);
+    expect(segundosParaProximoPunto(1200)).toBeNull();
+    expect(avanceHaciaProximoPunto(330)).toBeCloseTo(0.5);
+    expect(avanceHaciaProximoPunto(690)).toBeCloseTo(0.5);
+    expect(avanceHaciaProximoPunto(1300)).toBe(1);
   });
 
-  it('los puntos cubren el servicio entero si alcanzan, nunca más que el servicio', () => {
-    // 10 puntos que valen 100 centavos (la regla de fábrica).
+  it('el contador hacia cada dólar: «Llevas 37 minutos = $0.74. Te faltan 13 minutos para tu primer dólar»', () => {
+    expect(contadorEspera(37, 74)).toEqual({
+      minutos: 37,
+      centavos: 74,
+      siguienteDolar: 1,
+      faltanMinutos: 13,
+      hitos: [1, 2, 3],
+      avance: 74 / 300,
+    });
+    expect(contadorEspera(50, 100).siguienteDolar).toBe(2);
+    expect(contadorEspera(50, 100).faltanMinutos).toBe(50);
+    expect(contadorEspera(160, 320).hitos).toEqual([4, 5, 6]);
+    expect(contadorEspera(0, 0).faltanMinutos).toBe(50);
+  });
+
+  it('lo ganado cubre el servicio si alcanza, nunca más que el servicio', () => {
     expect(puntosParaElServicio(10, 100, 30)).toEqual({ puntos: 3, monto: 30 });
     expect(puntosParaElServicio(10, 100, 25)).toEqual({ puntos: 3, monto: 25 });
     expect(puntosParaElServicio(2, 20, 30)).toEqual({ puntos: 2, monto: 20 });
     expect(puntosParaElServicio(0, 0, 30)).toEqual({ puntos: 0, monto: 0 });
     expect(puntosParaElServicio(10, 100, 0)).toEqual({ puntos: 0, monto: 0 });
-    // 10 puntos que valen 50 centavos (10 puntos = 0,50 USD): pagan con lo que valen, no más.
-    expect(puntosParaElServicio(10, 50, 30)).toEqual({ puntos: 6, monto: 30 });
-    expect(puntosParaElServicio(10, 50, 80)).toEqual({ puntos: 10, monto: 50 });
+    // 10 minutos ganados valen 20 centavos: con un servicio de 30, pagan 20 y se usan todos.
+    expect(puntosParaElServicio(10, 20, 30)).toEqual({ puntos: 10, monto: 20 });
+    expect(puntosParaElServicio(10, 20, 8)).toEqual({ puntos: 4, monto: 8 });
   });
 
-  it('la regla se configura: minutos sin puntos, puntos por minuto, valor y tope', () => {
+  it('la regla se configura: minutos sin pagar, por minuto, valor y tope', () => {
     const r: ReglaEsperaPuntos = {
       activa: true,
       minutosSinPuntos: 2,
@@ -75,13 +98,11 @@ describe('C-ESPERA-PUNTOS: la regla (una sola pieza para servidor, app y panel)'
       centavosUnidad: 50,
       tope: 10,
     };
-    // El ejemplo del panel: «un cliente que espera 7 minutos gana 5 puntos = 0,25 USD».
     expect(ejemploEspera(7, r)).toEqual({ puntos: 5, centavos: 25 });
-    expect(ejemploEspera(7, REGLA_ESPERA_PUNTOS)).toEqual({ puntos: 5, centavos: 50 });
+    expect(ejemploEspera(15, REGLA_ESPERA_PUNTOS)).toEqual({ puntos: 5, centavos: 10 });
     expect(ejemploEspera(7, { ...r, puntosPorMinuto: 2 })).toEqual({ puntos: 10, centavos: 50 });
     expect(ejemploEspera(30, { ...r, tope: 4 })).toEqual({ puntos: 4, centavos: 20 });
     expect(ejemploEspera(1, { ...r, minutosSinPuntos: 0 })).toEqual({ puntos: 1, centavos: 5 });
-    // Apagada: nada.
     expect(ejemploEspera(30, { ...r, activa: false })).toEqual({ puntos: 0, centavos: 0 });
     expect(segundosParaProximoPunto(0, { ...r, minutosSinPuntos: 5 })).toBe(360);
     expect(segundosParaProximoPunto(10, { ...r, activa: false })).toBeNull();
@@ -161,13 +182,56 @@ async function aceptarYEsperar(e: EscenarioVe, c: Conductor, id: string, enCamin
     .run();
 }
 
-async function hacerViaje(e: EscenarioVe, c: Conductor, id: string, enCamino = 0, km = 20) {
+async function hacerViaje(
+  e: EscenarioVe,
+  c: Conductor,
+  id: string,
+  enCamino = 0,
+  km = 20,
+  llegada: 'gps' | 'lejos' | 'sin-llegue' = 'gps',
+) {
   await aceptarYEsperar(e, c, id, enCamino, km);
-  expect((await c.paso(id, 'llegue')).estado).toBe(200);
+  if (llegada !== 'sin-llegue') expect((await c.paso(id, 'llegue')).estado).toBe(200);
+  if (llegada === 'lejos')
+    await e.m.DB.prepare('UPDATE llegadas_viaje SET lejos = 1 WHERE operacion_id = ?')
+      .bind(id)
+      .run();
   const pin = (await e.m.llamar('GET', `/datos/viajes/${id}`, undefined, e.cliente.token)).datos
     .viaje.pin;
   expect((await c.paso(id, 'iniciar', { pin })).estado).toBe(200);
   expect((await c.paso(id, 'terminar')).estado).toBe(200);
+}
+
+/**
+ * C-COBRA-PRESUPUESTO: la ciudad dejó `centavos` de «Servicio Divoox» el mes pasado (un viaje hecho y
+ * llevado al mes anterior, con ese servicio). Sin esto, la ciudad no tiene de dónde pagar la espera.
+ */
+async function servicioDelMesPasado(e: EscenarioVe, c: Conductor, centavos = 1_000_000) {
+  const { id } = await pedir(e, false);
+  await hacerViaje(e, c, id);
+  const antes = "datetime('now', 'start of month', '-5 days')";
+  await e.m.DB.prepare(
+    `UPDATE cotizaciones_viaje SET desglose_json = json_set(desglose_json, '$.tarifaServicio', ?)
+      WHERE id = (SELECT cotizacion_id FROM viajes WHERE operacion_id = ?)`,
+  )
+    .bind(centavos, id)
+    .run();
+  await e.m.DB.prepare(`UPDATE viajes SET terminado_en = ${antes} WHERE operacion_id = ?`)
+    .bind(id)
+    .run();
+  await e.m.DB.prepare(
+    `UPDATE espera_puntos_regla_viaje SET creado_en = ${antes} WHERE operacion_id = ?`,
+  )
+    .bind(id)
+    .run();
+}
+
+/** Una ciudad lista para «Cobra por esperar»: abierta, con conductor y con servicio del mes pasado. */
+async function ciudadLista(e: EscenarioVe, centavos = 1_000_000) {
+  await abrirCaracas(e);
+  const c = await conductorListoVe(e, 300);
+  await servicioDelMesPasado(e, c, centavos);
+  return c;
 }
 
 const saldoConductor = async (c: Conductor) =>
@@ -183,10 +247,9 @@ const libroDivoox = async (e: EscenarioVe) =>
   );
 
 describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
-  it('C-COBRA-POR-ESPERAR: buscar conductor no cuenta; 5 minutos con el conductor en camino dan 3 puntos al terminar', async () => {
+  it('C-COBRA-POR-ESPERAR: buscar conductor no cuenta; 12 minutos con el conductor en camino pagan 2 minutos (4 centavos)', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const { id } = await pedir(e);
     // Diez minutos buscando conductor: no cuentan nada.
     await esperó(e, id, 600);
@@ -194,14 +257,16 @@ describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
       .datos.viaje;
     expect(buscando.esperaPuntos.aplica).toBe(true);
     expect(buscando.esperaPuntos.segundos).toBe(0);
-    // El conductor acepta y la persona lo espera 5 minutos: la app ve los segundos del servidor.
-    await aceptarYEsperar(e, c, id, 300);
+    // El conductor acepta y la persona lo espera 12 minutos: la app ve los segundos del servidor.
+    await aceptarYEsperar(e, c, id, 720);
     const enCamino = (await e.m.llamar('GET', `/datos/viajes/${id}`, undefined, e.cliente.token))
       .datos.viaje;
     expect(enCamino.estado).toBe('asignado');
-    expect(enCamino.esperaPuntos.segundos).toBeGreaterThanOrEqual(299);
-    expect(enCamino.esperaPuntos.segundos).toBeLessThan(310);
-    expect(enCamino.esperaPuntos.topeS).toBeGreaterThan(600);
+    expect(enCamino.esperaPuntos.segundos).toBeGreaterThanOrEqual(719);
+    expect(enCamino.esperaPuntos.segundos).toBeLessThan(730);
+    expect(enCamino.esperaPuntos.topeS).toBeGreaterThan(1200);
+    expect(enCamino.esperaPuntos.presupuesto).toBe('normal');
+    expect(enCamino.esperaPuntos.acumulado).toEqual({ minutos: 0, centavos: 0 });
     expect((await misPuntos(e)).saldo).toBe(0);
     expect((await c.paso(id, 'llegue')).estado).toBe(200);
     const pin = (await e.m.llamar('GET', `/datos/viajes/${id}`, undefined, e.cliente.token)).datos
@@ -209,61 +274,173 @@ describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
     expect((await c.paso(id, 'iniciar', { pin })).estado).toBe(200);
     expect((await c.paso(id, 'terminar')).estado).toBe(200);
     const p = await misPuntos(e);
-    expect(p.saldo).toBe(3);
-    expect(p.valorCentavos).toBe(30);
+    expect(p.saldo).toBe(2);
+    expect(p.valorCentavos).toBe(4);
     // C-COBRA-DOLAR: lo ganado en total, en centavos (la tarjeta de cada dólar entero).
-    expect(p.ganadosCentavos).toBe(30);
+    expect(p.ganadosCentavos).toBe(4);
     expect(p.movimientos).toEqual([
-      expect.objectContaining({ tipo: 'ganados', puntos: 3, operacionId: id }),
+      expect.objectContaining({ tipo: 'ganados', puntos: 2, operacionId: id }),
     ]);
     // El viaje terminado dice cuántos ganó.
     const fin = (await e.m.llamar('GET', `/datos/viajes/${id}`, undefined, e.cliente.token)).datos
       .viaje;
-    expect(fin.esperaPuntos.ganados).toBe(3);
+    expect(fin.esperaPuntos.ganados).toBe(2);
+    expect(fin.esperaPuntos.ganadosCentavos).toBe(4);
     // Repetir la conciliación no duplica nada.
     await conciliarPuntosEspera(e.m.DB, e.cliente.id);
     await conciliarPuntosEspera(e.m.DB, e.cliente.id);
-    expect((await misPuntos(e)).saldo).toBe(3);
+    expect((await misPuntos(e)).saldo).toBe(2);
+  });
+
+  // EL EJEMPLO DE RICHARD (14 dic 2026): «en un viaje espera 12 minutos y suma 2 minutos (4 centavos);
+  // en otro espera 13 y suma 3 más. En total lleva 5 minutos, 10 centavos». Si deja de acumularse, o
+  // los primeros 10 minutos vuelven a pagar, o el minuto deja de valer 2 centavos, esto se pone rojo.
+  it('SE ACUMULA ENTRE VIAJES: 12 minutos y luego 13 minutos = 5 minutos pagados, 10 centavos', async () => {
+    const e = await escenarioVe();
+    const c = await ciudadLista(e);
+    const a = await pedir(e, false);
+    await hacerViaje(e, c, a.id, 720);
+    let p = await misPuntos(e);
+    expect(p.saldo).toBe(2);
+    expect(p.valorCentavos).toBe(4);
+    const b = await pedir(e, false);
+    await aceptarYEsperar(e, c, b.id, 60);
+    // Con el conductor en camino, la app ve lo acumulado de antes para el contador hacia el dólar.
+    const vb = (await e.m.llamar('GET', `/datos/viajes/${b.id}`, undefined, e.cliente.token)).datos
+      .viaje;
+    expect(vb.esperaPuntos.acumulado).toEqual({ minutos: 2, centavos: 4 });
+    await e.m.DB.prepare(
+      "UPDATE viajes SET asignado_en = datetime('now', '-780 seconds') WHERE operacion_id = ?",
+    )
+      .bind(b.id)
+      .run();
+    expect((await c.paso(b.id, 'llegue')).estado).toBe(200);
+    const pin = (await e.m.llamar('GET', `/datos/viajes/${b.id}`, undefined, e.cliente.token)).datos
+      .viaje.pin;
+    expect((await c.paso(b.id, 'iniciar', { pin })).estado).toBe(200);
+    expect((await c.paso(b.id, 'terminar')).estado).toBe(200);
+    p = await misPuntos(e);
+    expect(p.saldo).toBe(5);
+    expect(p.valorCentavos).toBe(10);
+    expect(p.ganadosCentavos).toBe(10);
+  });
+
+  it('C-COBRA-POR-ESPERAR: sin «Llegué» con el GPS en el punto, la espera no paga', async () => {
+    const e = await escenarioVe();
+    const c = await ciudadLista(e);
+    // Marcó «Llegué» lejos del punto (o sin señal): no paga.
+    const lejos = await pedir(e, false);
+    await hacerViaje(e, c, lejos.id, 1800, 20, 'lejos');
+    expect((await misPuntos(e)).saldo).toBe(0);
+    // Arrancó con el PIN sin marcar «Llegué»: tampoco.
+    const sinLlegue = await pedir(e, false);
+    await hacerViaje(e, c, sinLlegue.id, 1800, 20, 'sin-llegue');
+    expect((await misPuntos(e)).saldo).toBe(0);
+    // Llegó de verdad: paga.
+    const bien = await pedir(e, false);
+    await hacerViaje(e, c, bien.id, 1800);
+    expect((await misPuntos(e)).saldo).toBe(10);
+  });
+
+  it('C-COBRA-PRESUPUESTO: la ciudad paga hasta el 50 % de su Servicio Divoox del mes pasado; avisa antes y al agotarse', async () => {
+    const e = await escenarioVe();
+    // El mes pasado la ciudad dejó 40 centavos de servicio: este mes puede pagar 20.
+    const c = await ciudadLista(e, 40);
+    const a = await pedir(e, false);
+    await aceptarYEsperar(e, c, a.id, 60);
+    const va = (await e.m.llamar('GET', `/datos/viajes/${a.id}`, undefined, e.cliente.token)).datos
+      .viaje;
+    expect(va.esperaPuntos.aplica).toBe(true);
+    expect(va.esperaPuntos.presupuesto).toBe('normal');
+    await e.m.DB.prepare(
+      "UPDATE viajes SET asignado_en = datetime('now', '-960 seconds') WHERE operacion_id = ?",
+    )
+      .bind(a.id)
+      .run();
+    expect((await c.paso(a.id, 'llegue')).estado).toBe(200);
+    const pin = (await e.m.llamar('GET', `/datos/viajes/${a.id}`, undefined, e.cliente.token)).datos
+      .viaje.pin;
+    expect((await c.paso(a.id, 'iniciar', { pin })).estado).toBe(200);
+    expect((await c.paso(a.id, 'terminar')).estado).toBe(200);
+    // 16 minutos = 6 pagados = 12 centavos: quedan 8 de 20 (menos del 20 % no: 40 %).
+    expect((await misPuntos(e)).valorCentavos).toBe(12);
+    // Otro viaje de 20 minutos: 10 pagados serían 20 centavos, pero solo quedan 8 (4 minutos).
+    const b = await pedir(e, false);
+    await hacerViaje(e, c, b.id, 1200);
+    expect((await misPuntos(e)).saldo).toBe(10);
+    expect((await misPuntos(e)).valorCentavos).toBe(20);
+    // Se agotó: el viaje siguiente lo dice y no suma nada.
+    const d = await pedir(e, false);
+    await aceptarYEsperar(e, c, d.id, 60);
+    const vd = (await e.m.llamar('GET', `/datos/viajes/${d.id}`, undefined, e.cliente.token)).datos
+      .viaje;
+    expect(vd.esperaPuntos.presupuesto).toBe('agotada');
+    await e.m.DB.prepare(
+      "UPDATE viajes SET asignado_en = datetime('now', '-1200 seconds') WHERE operacion_id = ?",
+    )
+      .bind(d.id)
+      .run();
+    expect((await c.paso(d.id, 'llegue')).estado).toBe(200);
+    const pin2 = (await e.m.llamar('GET', `/datos/viajes/${d.id}`, undefined, e.cliente.token))
+      .datos.viaje.pin;
+    expect((await c.paso(d.id, 'iniciar', { pin: pin2 })).estado).toBe(200);
+    expect((await c.paso(d.id, 'terminar')).estado).toBe(200);
+    expect((await misPuntos(e)).valorCentavos).toBe(20);
+  });
+
+  it('C-COBRA-PRESUPUESTO: cuando queda poco (menos del 20 %), la app lo avisa', async () => {
+    const e = await escenarioVe();
+    // 180 centavos de servicio el mes pasado: este mes se pueden pagar 90.
+    const c = await ciudadLista(e, 180);
+    for (let i = 0; i < 4; i++) {
+      const v = await pedir(e, false);
+      await hacerViaje(e, c, v.id, 1200);
+    }
+    // Usados 80 de 90: quedan 10 (11 %), «queda poco».
+    expect((await misPuntos(e)).valorCentavos).toBe(80);
+    const v = await pedir(e, false);
+    await aceptarYEsperar(e, c, v.id, 60);
+    const vv = (await e.m.llamar('GET', `/datos/viajes/${v.id}`, undefined, e.cliente.token)).datos
+      .viaje;
+    expect(vv.esperaPuntos.presupuesto).toBe('poco');
+    expect(vv.esperaPuntos.aplica).toBe(true);
   });
 
   it('C-COBRA-POR-ESPERAR: si el conductor se detiene, cuenta como mucho la llegada estimada más el margen', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
-    // Estaba a 1 km: llegada estimada 195 s (factor 1,3 a 24 km/h); tope = máx(293, 195 + 180) = 375 s.
+    const c = await ciudadLista(e);
+    // Estaba a 3 km: llegada estimada 585 s (factor 1,3 a 24 km/h); tope = máx(878, 585 + 180) = 878 s.
     const { id } = await pedir(e);
-    await hacerViaje(e, c, id, 1800, 1);
-    // 375 s cuentan: (375 − 120) ÷ 60 = 4 puntos, no los 10 de media hora.
+    await hacerViaje(e, c, id, 1800, 3);
+    // 878 s cuentan: (878 − 600) ÷ 60 = 4 minutos pagados, no los 10 de media hora.
     expect((await misPuntos(e)).saldo).toBe(4);
   });
 
-  it('tope de 10 puntos por viaje aunque espere media hora', async () => {
+  it('tope de 10 minutos pagados (20 centavos) por viaje aunque espere media hora', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const { id } = await pedir(e);
     await hacerViaje(e, c, id, 1800);
     expect((await misPuntos(e)).saldo).toBe(10);
+    expect((await misPuntos(e)).valorCentavos).toBe(20);
   });
 
-  it('menos de 3 minutos no da puntos; cancelar después de esperar tampoco', async () => {
+  it('los primeros 10 minutos no pagan; cancelar después de esperar tampoco', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const corto = await pedir(e);
-    await hacerViaje(e, c, corto.id, 170);
+    await hacerViaje(e, c, corto.id, 650);
     expect((await misPuntos(e)).saldo).toBe(0);
-    // Cancelar con el conductor en camino, después de esperarlo 10 minutos: tampoco suma.
+    // Cancelar con el conductor en camino, después de esperarlo 20 minutos: tampoco suma.
     const cancelado = await pedir(e);
-    await aceptarYEsperar(e, c, cancelado.id, 600);
+    await aceptarYEsperar(e, c, cancelado.id, 1200);
     expect(await cancelar(e, cancelado.id)).toBe(200);
     expect((await misPuntos(e)).saldo).toBe(0);
   });
 
   it('los puntos pagan SOLO el Servicio Divoox: el conductor cobra completo y Divoox recibe menos', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const primero = await pedir(e);
     await hacerViaje(e, c, primero.id, 1800);
     expect((await misPuntos(e)).saldo).toBe(10);
@@ -273,61 +450,60 @@ describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
     const { id, q } = await pedir(e);
     const precio = q.desglose.precioViaje as number;
     const servicio = Math.round(precio / 10);
-    const puntos = Math.ceil(servicio / 10);
-    // La cotización: Viaje (lo cobra el conductor), Servicio Divoox, «Tus puntos pagan el servicio».
-    expect(q.puntosEspera.usados).toEqual({ puntos, monto: servicio, servicio });
+    // 10 minutos ganados valen 20 centavos: pagan hasta eso del servicio.
+    const monto = Math.min(servicio, 20);
+    const puntos = monto === 20 ? 10 : Math.ceil((10 * monto) / 20);
+    // La cotización: Viaje (lo cobra el conductor), Servicio Divoox, «Tu espera paga el servicio».
+    expect(q.puntosEspera.usados).toEqual({ puntos, monto, servicio });
     expect(q.puntosEspera.quedan).toBe(10 - puntos);
-    // Lo que queda vale lo que valían los 10 puntos (1 USD) menos lo que pagó el servicio.
-    expect(q.puntosEspera.valor).toBe(100);
-    expect(q.puntosEspera.quedanMonto).toBe(100 - servicio);
-    expect(q.tarifaServicio).toBe(0);
-    expect(q.total).toBe(precio);
-    expect(q.enMano.monto).toBe(precio);
-    // Al pedir, los puntos quedan apartados.
+    expect(q.puntosEspera.valor).toBe(20);
+    expect(q.puntosEspera.quedanMonto).toBe(20 - monto);
+    expect(q.tarifaServicio).toBe(servicio - monto);
+    expect(q.total).toBe(precio + servicio - monto);
+    expect(q.enMano.monto).toBe(precio + servicio - monto);
+    // Al pedir, lo ganado queda apartado.
     expect((await misPuntos(e)).saldo).toBe(10 - puntos);
-    // El conductor: cobra el precio entero en mano y no le toca entregar nada a Divoox.
+    // El conductor: lo suyo es el precio entero; a Divoox le entrega el servicio menos la rebaja.
     const oferta = (await c.yo('GET', '/datos/conductor/operaciones/ofertas')).datos.ofertas.find(
       (o: { operacionId: string }) => o.operacionId === id,
     );
-    expect(oferta.enMano.monto).toBe(precio);
+    expect(oferta.enMano.monto).toBe(precio + servicio - monto);
     expect(oferta.gananciaCentavos).toBe(precio);
-    expect(oferta.comisionDivoox).toBe(0);
+    expect(oferta.comisionDivoox).toBe(servicio - monto);
     await hacerViaje(e, c, id);
     const conductorDespues = await saldoConductor(c);
-    expect(conductorDespues.disponible).toBe(conductorAntes.disponible);
+    expect(conductorAntes.disponible - conductorDespues.disponible).toBe(servicio - monto);
     expect(conductorDespues.reservado).toBe(0);
-    // Divoox no cobró el servicio de este viaje (lo pagaron los puntos de su parte).
-    expect(await libroDivoox(e)).toBe(divooxAntes);
+    // Divoox cobró el servicio menos la rebaja (la rebaja salió de su parte).
+    expect((await libroDivoox(e)) - divooxAntes).toBe(servicio - monto);
   });
 
   it('con puntos que no alcanzan, pagan una parte del servicio y el resto lo paga la persona', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const primero = await pedir(e);
-    await hacerViaje(e, c, primero.id, 180); // 1 punto
+    await hacerViaje(e, c, primero.id, 660); // 1 minuto pagado = 2 centavos
     expect((await misPuntos(e)).saldo).toBe(1);
     const conductorAntes = await saldoConductor(c);
     const { id, q } = await pedir(e);
     const precio = q.desglose.precioViaje as number;
     const servicio = Math.round(precio / 10);
-    expect(q.puntosEspera.usados).toEqual({ puntos: 1, monto: 10, servicio });
-    expect(q.tarifaServicio).toBe(servicio - 10);
-    expect(q.total).toBe(precio + servicio - 10);
+    expect(q.puntosEspera.usados).toEqual({ puntos: 1, monto: 2, servicio });
+    expect(q.tarifaServicio).toBe(servicio - 2);
+    expect(q.total).toBe(precio + servicio - 2);
     const oferta = (await c.yo('GET', '/datos/conductor/operaciones/ofertas')).datos.ofertas.find(
       (o: { operacionId: string }) => o.operacionId === id,
     );
     // Lo suyo sigue siendo el precio entero; a Divoox le entrega el servicio menos lo de los puntos.
     expect(oferta.gananciaCentavos).toBe(precio);
-    expect(oferta.comisionDivoox).toBe(servicio - 10);
+    expect(oferta.comisionDivoox).toBe(servicio - 2);
     await hacerViaje(e, c, id);
-    expect((await saldoConductor(c)).disponible).toBe(conductorAntes.disponible - (servicio - 10));
+    expect((await saldoConductor(c)).disponible).toBe(conductorAntes.disponible - (servicio - 2));
   });
 
   it('si el viaje que usó puntos se cancela, los puntos vuelven enteros (una vez)', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const primero = await pedir(e);
     await hacerViaje(e, c, primero.id, 1800);
     const { id } = await pedir(e);
@@ -342,8 +518,7 @@ describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
 
   it('una app de antes (sin la pieza de los puntos) no los usa: quedan guardados', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const primero = await pedir(e);
     await hacerViaje(e, c, primero.id, 1800);
     const q = await cotizar(e, false);
@@ -354,10 +529,9 @@ describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
 
   it('el panel ve los puntos y el historial de un cliente; otra persona no', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const primero = await pedir(e);
-    await hacerViaje(e, c, primero.id, 400);
+    await hacerViaje(e, c, primero.id, 840);
     const r = await e.m.llamar(
       'GET',
       `/datos/admin/clientes/${e.cliente.id}/puntos-espera`,
@@ -483,34 +657,32 @@ describe('C-ESPERA-PUNTOS-PROMO: la promoción se configura por país y por ciud
 
   it('un cambio vale solo para esperas nuevas y los puntos ya ganados conservan su valor', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
-    // Un viaje que nació con la regla de fábrica: 5 minutos = 3 puntos = 0,30 USD.
+    const c = await ciudadLista(e);
+    // Un viaje que nació con la regla de fábrica: 15 minutos = 5 pagados = 10 centavos.
     const a = await pedir(e);
     expect(
       (await promo(e, { pais: 'VE', regla: { ...MEDIO_DOLAR, puntosPorMinuto: 2 } })).estado,
     ).toBe(200);
-    await hacerViaje(e, c, a.id, 300);
+    await hacerViaje(e, c, a.id, 900);
     let p = await misPuntos(e);
-    expect(p.saldo).toBe(3);
-    expect(p.valorCentavos).toBe(30);
-    // Uno nuevo nace con la regla nueva: 5 minutos = 6 puntos a 0,05 USD = 0,30 USD.
+    expect(p.saldo).toBe(5);
+    expect(p.valorCentavos).toBe(10);
+    // Uno nuevo nace con la regla nueva: 15 minutos = 10 puntos (tope) a 1 centavo = 10 centavos.
     const b = await pedir(e, false);
     const vb = await e.m.llamar('GET', `/datos/viajes/${b.id}`, undefined, e.cliente.token);
     expect(vb.datos.viaje.esperaPuntos.regla).toEqual({ ...MEDIO_DOLAR, puntosPorMinuto: 2 });
-    await hacerViaje(e, c, b.id, 300);
+    await hacerViaje(e, c, b.id, 900);
     p = await misPuntos(e);
-    expect(p.saldo).toBe(9);
-    // Los 3 de antes siguen valiendo 0,30 aunque hoy 10 puntos valgan 0,50.
-    expect(p.valorCentavos).toBe(60);
+    expect(p.saldo).toBe(15);
+    // Los 5 de antes siguen valiendo 10 centavos aunque hoy cada punto valga 1.
+    expect(p.valorCentavos).toBe(20);
   });
 
   it('apagada: no hay tarjeta ni puntos nuevos, y los ya ganados se siguen usando', async () => {
     const e = await escenarioVe();
-    await abrirCaracas(e);
-    const c = await conductorListoVe(e, 300);
+    const c = await ciudadLista(e);
     const a = await pedir(e);
-    await hacerViaje(e, c, a.id, 600);
+    await hacerViaje(e, c, a.id, 1080);
     expect((await misPuntos(e)).saldo).toBe(8);
     expect(
       (
@@ -526,7 +698,7 @@ describe('C-ESPERA-PUNTOS-PROMO: la promoción se configura por país y por ciud
     expect(b.q.puntosEspera.usados.puntos).toBeGreaterThan(0);
     const vb = await e.m.llamar('GET', `/datos/viajes/${b.id}`, undefined, e.cliente.token);
     expect(vb.datos.viaje.esperaPuntos.aplica).toBe(false);
-    await hacerViaje(e, c, b.id, 900);
+    await hacerViaje(e, c, b.id, 1500);
     const tipos = (await misPuntos(e)).movimientos.map((m: { tipo: string }) => m.tipo);
     expect(tipos.filter((t: string) => t === 'ganados')).toHaveLength(1);
   });
@@ -549,6 +721,7 @@ describe('C-ESPERA-PUNTOS-PROMO: la promoción se configura por país y por ciud
       await abrirCaracas(e);
       expect((await promo(e, { pais: 'VE', regla })).estado).toBe(200);
       const c = await conductorListoVe(e, 300);
+      await servicioDelMesPasado(e, c);
       const a = await pedir(e);
       await hacerViaje(e, c, a.id, 1800);
       expect((await misPuntos(e)).saldo).toBeGreaterThan(0);
