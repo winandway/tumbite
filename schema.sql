@@ -893,6 +893,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS cambios_foto_una_pendiente ON cambios_foto(usu
 CREATE INDEX IF NOT EXISTS cambios_foto_persona ON cambios_foto(usuario_id, pedida_en);
 CREATE INDEX IF NOT EXISTS cambios_foto_estado ON cambios_foto(estado, pedida_en);
 
+-- C-FOTO-CON-CAMISA (13 dic 2026, Richard): cada foto de perfil (la que ve el pasajero) leída para ver
+-- si la persona salió sin camisa. Una fila por foto (su clave en el almacén): la aprobada de antes y la
+-- nueva que pide un cambio. `pedida_en`: se le pidió cambiarla con un mensaje amable, sin quitarle el
+-- trabajo; deja de estar pendiente sola cuando su foto de perfil cambia.
+CREATE TABLE IF NOT EXISTS fotos_camisa (
+  clave TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  resultado TEXT NOT NULL CHECK (resultado IN ('si', 'duda', 'no', 'sin_ia')),
+  confianza INTEGER,
+  leida_en TEXT NOT NULL DEFAULT (datetime('now')),
+  pedida_en TEXT
+);
+CREATE INDEX IF NOT EXISTS fotos_camisa_persona ON fotos_camisa(usuario_id);
+CREATE INDEX IF NOT EXISTS fotos_camisa_resultado ON fotos_camisa(resultado, pedida_en);
+
 -- C-MERCHANT-POR-FOTO (29 nov 2026, Richard): la decisión del equipo sobre CADA foto de la verificación
 -- de un negocio (documento del dueño, cara y local). «aprobado» o «repetir» (pedida de nuevo, con su
 -- motivo). Cuando todas las fotos están aprobadas y el negocio tiene zona, la verificación queda
@@ -6096,7 +6111,54 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   comision_saldo TEXT NOT NULL DEFAULT 'sumar_saldo',
   -- C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro ('USD' o 'VES'). Sin
   -- valor hereda paga_en. paga_en sigue decidiendo el modo de la venta de saldo.
-  efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES'))
+  efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES')),
+  -- C-VENTA-MINIMA-GERENTE (13 dic 2026, Richard): lo menos que vende el Gerente de una vez, en
+  -- centavos de dólar. Sin valor rige el de fábrica (2 dólares). No es el mínimo del cobro en efectivo.
+  venta_minima INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100),
+  -- C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard): quién confirma las recargas por pago móvil de la
+  -- ciudad. Sin valor, el Gerente de Zona de la ciudad.
+  recargas_agente_id TEXT
+) WITHOUT ROWID;
+
+-- C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard): el conductor le pagó por pago móvil al responsable de su
+-- ciudad y tocó «Ya pagué». Monto en centavos de dólar de saldo; en bolívares, la tasa y los bolívares
+-- quedan FIJADOS al pedir. «Sí llegó» acredita con la venta de saldo de siempre (venta_id).
+CREATE TABLE IF NOT EXISTS recargas_pago_movil (
+  id TEXT PRIMARY KEY,
+  -- Sin REFERENCES, como ventas_saldo_agente: borrar una cuenta no recorre esta tabla (C-LECTURAS).
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  agente_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  pagado_en TEXT NOT NULL CHECK (pagado_en IN ('USD', 'VES')),
+  tasa REAL,
+  tasa_fecha TEXT,
+  bs INTEGER,
+  referencia TEXT NOT NULL,
+  banco_origen TEXT NOT NULL,
+  captura TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobada', 'rechazada')),
+  motivo TEXT,
+  venta_id TEXT,
+  atendida_por TEXT,
+  atendida_en TEXT,
+  recordada_en TEXT,
+  escalada_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (pagado_en = 'USD' OR (tasa IS NOT NULL AND bs IS NOT NULL))
+);
+-- Una referencia no se usa dos veces con el mismo responsable (salvo la que dijo «No llegó»).
+CREATE UNIQUE INDEX IF NOT EXISTS recargas_pm_referencia ON recargas_pago_movil (agente_id, referencia) WHERE estado <> 'rechazada';
+CREATE INDEX IF NOT EXISTS recargas_pm_pendientes ON recargas_pago_movil (estado, creado_en);
+CREATE INDEX IF NOT EXISTS recargas_pm_agente ON recargas_pago_movil (agente_id, estado, creado_en);
+CREATE INDEX IF NOT EXISTS recargas_pm_conductor ON recargas_pago_movil (conductor_id, creado_en);
+
+-- C-RECARGA-PAGO-MOVIL: el aviso diario «sin saldo» o «sin pago móvil» sale una vez por día.
+CREATE TABLE IF NOT EXISTS recargas_pm_avisos (
+  agente_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  PRIMARY KEY (agente_id, tipo, dia)
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo
@@ -6355,6 +6417,23 @@ CREATE TABLE IF NOT EXISTS correo_cuentas (
 -- C-CORREO-CUPO: los correos que no son indispensables y llegaron con el cupo del día sobre el 80 %.
 -- Salen solos al día siguiente (reloj «correos_aplazados»); a los 3 días sin salir se dan por vencidos
 -- y quedan contados. `para` (en minúsculas) deja que el borrado de cuenta los quite.
+-- C-SIN-RESPONDER-ESCALA (13 dic 2026): a quién ya se le avisó de un caso que nadie responde (nivel 1 =
+-- Gerente de Zona de su ciudad; nivel 2 = Gerencia). Una fila por caso y nivel: nunca se avisa dos veces.
+CREATE TABLE IF NOT EXISTS avisos_sin_responder (
+  tipo TEXT NOT NULL CHECK (tipo IN ('ticket', 'camila')),
+  ref TEXT NOT NULL,
+  nivel INTEGER NOT NULL CHECK (nivel IN (1, 2)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (tipo, ref, nivel)
+) WITHOUT ROWID;
+-- C-CORREO-REENVIAR-PERDIDOS (13 dic 2026): cada correo indispensable perdido por el cupo que ya se
+-- volvió a mandar (una vez). La fila apunta al registro del historial de comunicaciones.
+CREATE TABLE IF NOT EXISTS correos_reenviados (
+  comunicacion_id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  clase TEXT NOT NULL CHECK (clase IN ('confirmar', 'cobro')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS correos_aplazados (
   id INTEGER PRIMARY KEY,
   para TEXT NOT NULL,
