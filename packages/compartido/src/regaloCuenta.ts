@@ -40,6 +40,11 @@ export type RegaloCuenta = {
    * «Vence en 3 días».
    */
   aviso?: { texto: string; cuenta: string } | null;
+  /**
+   * C-REGALO-COMERCIO-TARJETA-UNA-VEZ (solo comercios): la tarjeta grande ya salió una vez. Con true,
+   * el inicio no la pinta y el saldo de regalo queda como una línea (`lineaSaldoRegalo`).
+   */
+  vista?: boolean;
 };
 
 /**
@@ -84,6 +89,17 @@ const PASOS: Record<'es' | 'en', Record<PasoRegalo, string>> = {
 };
 
 /** 500 USD-centavos → «5 USD». */
+/**
+ * C-REGALO-COMERCIO-TARJETA-UNA-VEZ: la línea discreta del saldo de regalo del comercio, después de
+ * la tarjeta grande. «Saldo de regalo: 5 USD, cubre tus comisiones».
+ */
+export function lineaSaldoRegalo(r: RegaloCuenta, idioma: 'es' | 'en'): string {
+  const valor = montoRegalo(r.monto, r.moneda);
+  return idioma === 'en'
+    ? `Gift balance: ${valor}, covers your fees`
+    : `Saldo de regalo: ${valor}, cubre tus comisiones`;
+}
+
 export function montoRegalo(monto: number, moneda: string): string {
   const n = monto / 100;
   return `${Number.isInteger(n) ? n : n.toFixed(2)} ${moneda.toUpperCase()}`;

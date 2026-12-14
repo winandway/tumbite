@@ -49,5 +49,52 @@ const TEXTOS_EN = new Map<ClaveActivacion, string>([
   ['cobro', 'Payout account connected to withdraw your money (recommended)'],
 ]);
 
-export const textoActivacion = (clave: ClaveActivacion, idioma: Idioma) =>
-  (idioma === 'en' ? TEXTOS_EN : TEXTOS_ES).get(clave) ?? clave;
+/**
+ * C-ACTIVACION-DICE-QUE-FALTA: una tienda (agua, mercado, farmacia…) no vende «platos» ni es un
+ * «restaurante»: con su tipo, el texto habla de productos y de comercio.
+ */
+const COMO_TIENDA_ES: [RegExp, string][] = [
+  [/platos/g, 'productos'],
+  [/plato/g, 'producto'],
+  [/restaurante/g, 'comercio'],
+];
+const COMO_TIENDA_EN: [RegExp, string][] = [
+  [/dishes/g, 'products'],
+  [/dish/g, 'product'],
+  [/Restaurant/g, 'Business'],
+];
+
+export const textoActivacion = (
+  clave: ClaveActivacion,
+  idioma: Idioma,
+  tipoComercio?: string | null,
+) => {
+  const t = (idioma === 'en' ? TEXTOS_EN : TEXTOS_ES).get(clave) ?? clave;
+  if (!tipoComercio || tipoComercio === 'restaurante') return t;
+  return (idioma === 'en' ? COMO_TIENDA_EN : COMO_TIENDA_ES).reduce(
+    (x, [a, b]) => x.replace(a, b),
+    t,
+  );
+};
+
+/**
+ * C-ACTIVACION-DICE-QUE-FALTA (14 dic 2026, Richard por Gerencia): el aviso al intentar abrir dice
+ * exactamente qué falta («Antes de abrir te falta: horario… y al menos un producto…»), nunca «te falta
+ * algo». Solo lo obligatorio; null si no falta nada.
+ */
+export function faltaParaAbrir(
+  a: Activacion,
+  idioma: Idioma,
+  tipoComercio?: string | null,
+): string | null {
+  const en = idioma === 'en';
+  const partes = a.items
+    .filter((i) => i.obligatorio && !i.listo)
+    .map((i) => textoActivacion(i.clave, idioma, tipoComercio))
+    .map((t) => t.charAt(0).toLowerCase() + t.slice(1));
+  if (!partes.length) return null;
+  const y = en ? 'and' : 'y';
+  const lista =
+    partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} ${y} ${partes.at(-1)}`;
+  return en ? `Before opening you still need: ${lista}.` : `Antes de abrir te falta: ${lista}.`;
+}

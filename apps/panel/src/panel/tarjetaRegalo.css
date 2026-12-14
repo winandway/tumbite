@@ -98,3 +98,22 @@
   margin: 0;
   color: #c20a1a;
 }
+/* C-REGALO-COMERCIO-TARJETA-UNA-VEZ: la X para cerrar la tarjeta grande y la línea discreta del saldo. */
+.tregalo-cerrar {
+  align-self: flex-end;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #2a2a2a;
+  background: #fff;
+  color: #101010;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.tregalo-linea {
+  margin: 0 0 12px;
+  color: #666b73;
+  font-size: 14px;
+}

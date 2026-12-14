@@ -1629,8 +1629,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'We couldn’t connect the call. Try again or use the chat.',
   ],
   [
-    'Antes de abrir, completa la lista de activación: te falta algo (mírala en «Mi comercio»).',
-    'Before opening, complete the activation checklist: something is missing (see “My business”).',
+    'Antes de abrir, completa la lista de activación.',
+    'Before opening, complete the activation checklist.',
   ],
   ['Esa foto no existe.', 'That photo doesn’t exist.'],
   ['Esa franquicia no existe.', 'That franchise doesn’t exist.'],

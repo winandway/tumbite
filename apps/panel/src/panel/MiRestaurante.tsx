@@ -264,8 +264,6 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
   return (
     <section>
       <h1>{w.miNegocio}</h1>
-      {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en su cuenta. */}
-      <TarjetaRegaloWeb quien="comercio" idioma={idioma} />
       {rest && (
         <div className={`estado estado-${rest.estado}`}>
           <span>{t.estados[rest.estado]}</span>
@@ -287,6 +285,8 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
         usuarioId={usuario.id}
         tienda={Boolean(rest?.tipoComercio && rest.tipoComercio !== 'restaurante')}
       />
+      {/* C-REGALO-COMERCIO-TARJETA-UNA-VEZ: aquí el regalo es solo una línea en su saldo. */}
+      <TarjetaRegaloWeb quien="comercio" idioma={idioma} modo="linea" />
       {rest?.activacion && (
         <div className="activacion" aria-label={t.activacion}>
           <h2>{t.activacion}</h2>
@@ -295,7 +295,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
             {rest.activacion.items.map((i) => (
               <li key={i.clave} className={i.listo ? 'activacion-ok' : 'activacion-falta'}>
                 <span aria-hidden="true">{i.listo ? '✓' : '○'}</span>{' '}
-                {textoActivacion(i.clave, idioma)}
+                {textoActivacion(i.clave, idioma, rest.tipoComercio)}
               </li>
             ))}
           </ul>

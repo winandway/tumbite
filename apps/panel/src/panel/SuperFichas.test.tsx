@@ -371,7 +371,7 @@ describe('superadmin: ciudades, repartidores, clientes y restaurantes', () => {
     );
     const negado = await screen.findByTestId('regalo-comercio');
     expect(negado).toHaveTextContent(
-      'Regalo de bienvenida: no lo recibió porque su celular ya lo recibió con «Tienda Uno».',
+      'Regalo de bienvenida: no lo recibió porque el mismo dueño o el mismo celular ya lo recibió con «Tienda Uno».',
     );
     expect(screen.getByRole('link', { name: '«Tienda Uno»' })).toHaveAttribute(
       'href',

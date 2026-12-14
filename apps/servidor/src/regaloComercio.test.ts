@@ -51,6 +51,7 @@ async function preparar() {
     return x.datos.regalo;
   };
   let n = 0;
+  const duenos = new Map<string, { id: string; token: string }>();
   // C-REGALO-COMERCIO-UN-CELULAR: cada negocio con su propio celular, salvo que la prueba diga otro.
   const negocio = async (o: { prueba?: boolean; telefono?: string; nombre?: string } = {}) => {
     const dueno = await e.m.cuenta('restaurante', `Negocio ${'ABCDEFGHIJ'[++n]}x`);
@@ -66,6 +67,7 @@ async function preparar() {
     );
     expect(x.estado, JSON.stringify(x.datos)).toBe(201);
     const rid = x.datos.restaurante.id as string;
+    duenos.set(rid, dueno);
     await db.prepare('UPDATE restaurantes SET zona_id = ? WHERE id = ?').bind(EVG.id, rid).run();
     if (o.prueba)
       await db.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(dueno.id).run();
@@ -74,7 +76,7 @@ async function preparar() {
   const aprobar = (rid: string, estado = 'aprobado') =>
     e.m.llamar('PATCH', `/datos/admin/restaurantes/${rid}`, { estado }, e.admin.token);
   const saldo = (rid: string) => saldoRestaurante(db, rid, 'VE', 'USD');
-  return { e, db, regla, negocio, aprobar, saldo };
+  return { e, db, regla, negocio, aprobar, saldo, duenos };
 }
 
 describe('C-REGALO-COMERCIO-NUEVO: 5 $ al negocio nuevo aprobado', () => {
@@ -223,6 +225,55 @@ describe('C-REGALO-COMERCIO-NUEVO: 5 $ al negocio nuevo aprobado', () => {
   });
 });
 
+describe('C-REGALO-COMERCIO-TARJETA-UNA-VEZ: la tarjeta grande sale una vez y después es una línea', () => {
+  it('recién llegado: vista=false; al mostrarla se marca vista y no vuelve; el saldo sigue igual', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const rid = await p.negocio();
+    expect((await p.aprobar(rid)).estado).toBe(200);
+    const d = p.duenos.get(rid);
+    if (!d) throw new Error('sin dueño');
+    const leer = async () => {
+      const r = await p.e.m.llamar('GET', '/datos/cuentas/yo/regalo', undefined, d.token);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      return r.datos.regalo as { monto: number; vista?: boolean };
+    };
+    const antes = await leer();
+    expect(antes.monto).toBe(500);
+    expect(antes.vista).toBe(false);
+    const v = await p.e.m.llamar('POST', '/datos/cuentas/yo/regalo/vista', {}, d.token);
+    expect(v.estado, JSON.stringify(v.datos)).toBe(200);
+    const despues = await leer();
+    expect(despues.vista).toBe(true);
+    expect(despues.monto).toBe(500);
+    // Un regalo nuevo (más reciente que la marca) vuelve a mostrarse una vez.
+    await p.db
+      .prepare(
+        "UPDATE regalo_tarjeta_vista SET visto_en = datetime('now', '-1 day') WHERE usuario_id = ?",
+      )
+      .bind(d.id)
+      .run();
+    expect((await leer()).vista).toBe(false);
+  });
+
+  it('el regalo dado antes del corte (14 dic 2026) ya cuenta como visto', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const rid = await p.negocio();
+    expect((await p.aprobar(rid)).estado).toBe(200);
+    await p.db
+      .prepare(
+        "UPDATE regalos_comercio_dados SET creado_en = '2026-12-09 14:52:51' WHERE restaurante_id = ?",
+      )
+      .bind(rid)
+      .run();
+    const d = p.duenos.get(rid);
+    if (!d) throw new Error('sin dueño');
+    const r = await p.e.m.llamar('GET', '/datos/cuentas/yo/regalo', undefined, d.token);
+    expect(r.datos.regalo.vista).toBe(true);
+  });
+});
+
 describe('C-CANARIO-REGALOS: el robot diario de los 5 $', () => {
   it('cliente, conductor y negocio de prueba reciben su regalo sin gastar el presupuesto; una vez al día; si no llega, alerta', async () => {
     const { canarioRegalos } = await import('./canarioRegalos');
@@ -344,6 +395,57 @@ describe('C-REGALO-COMERCIO-UN-CELULAR: una vez por celular, no solo por negocio
     await p.aprobar(segundo);
     expect(await p.saldo(primero)).toBe(500);
     expect(await p.saldo(segundo)).toBe(0);
+  });
+
+  it('C-REGALO-COMERCIO-UNA-PERSONA: la misma persona con dos negocios y dos celulares recibe uno solo', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const a = await p.negocio();
+    const b = await p.negocio();
+    // Los dos negocios cuelgan de la MISMA persona (cuenta única), cada uno con su propio celular.
+    const persona = await p.e.m.cuenta('repartidor', 'Persona Dueña');
+    await p.db
+      .prepare(
+        `INSERT INTO duenos_negocio (negocio_id, persona_id)
+         SELECT dueno_id, ? FROM restaurantes WHERE id IN (?, ?)`,
+      )
+      .bind(persona.id, a, b)
+      .run();
+    await p.aprobar(a);
+    await p.aprobar(b);
+    expect(await p.saldo(a)).toBe(500);
+    expect(await p.saldo(b)).toBe(0);
+    const ficha = await p.e.m.llamar(
+      'GET',
+      `/datos/admin/restaurantes/${b}`,
+      undefined,
+      p.e.admin.token,
+    );
+    expect(ficha.datos.restaurante.regalo).toMatchObject({ dado: null, negado: { otroId: a } });
+  });
+
+  it('C-REGALO-COMERCIO-UNA-PERSONA: el celular de la persona dueña cuenta como el del negocio', async () => {
+    const p = await preparar();
+    await p.regla({});
+    const a = await p.negocio({ telefono: '+584121817669' });
+    const b = await p.negocio();
+    // El negocio B es de una persona cuyo celular personal es el del negocio A.
+    const persona = await p.e.m.cuenta('repartidor', 'Persona Dueña');
+    await p.db
+      .prepare(
+        "UPDATE usuarios SET telefono = '+584121817669', telefono_canonico = '584121817669' WHERE id = ?",
+      )
+      .bind(persona.id)
+      .run();
+    await p.db
+      .prepare(
+        'INSERT INTO duenos_negocio (negocio_id, persona_id) SELECT dueno_id, ? FROM restaurantes WHERE id = ?',
+      )
+      .bind(persona.id, b)
+      .run();
+    await p.aprobar(a);
+    await p.aprobar(b);
+    expect(await p.saldo(b)).toBe(0);
   });
 
   it('celulares distintos: cada negocio recibe el suyo', async () => {

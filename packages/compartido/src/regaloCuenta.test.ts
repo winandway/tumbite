@@ -48,12 +48,20 @@ describe('C-REGALO-PAGA-TRANSPORTE · lo que dice la tarjeta', () => {
       'apps/cliente/src/Inicio.tsx',
       'apps/cliente/src/app/account.tsx',
       'apps/repartidor/src/Inicio.tsx',
-      'apps/repartidor/src/rediseno/CuentaDriver.tsx',
       'apps/restaurante/src/Inicio.tsx',
-      'apps/restaurante/src/Mas.tsx',
       'apps/panel/src/panel/TableroRestaurante.tsx',
-      'apps/panel/src/panel/MiRestaurante.tsx',
     ])
       expect(readFileSync(join(raiz, archivo), 'utf8'), archivo).toMatch(/<TarjetaRegalo/);
+    // C-REGALO-COMERCIO-TARJETA-UNA-VEZ: en la Cuenta del comercio el regalo es una línea del saldo.
+    // C-REGALO-TARJETA-UNA-VEZ: igual en la Cuenta de Driver.
+    expect(
+      readFileSync(join(raiz, 'apps/repartidor/src/rediseno/CuentaDriver.tsx'), 'utf8'),
+    ).toMatch(/<LineaSaldoRegaloVista/);
+    expect(readFileSync(join(raiz, 'apps/restaurante/src/Mas.tsx'), 'utf8')).toMatch(
+      /<LineaSaldoRegalo/,
+    );
+    expect(readFileSync(join(raiz, 'apps/panel/src/panel/MiRestaurante.tsx'), 'utf8')).toMatch(
+      /<TarjetaRegaloWeb[^>]*modo="linea"/,
+    );
   });
 });

@@ -63,7 +63,7 @@ import {
   useSesion,
   Text,
   useSondeo,
-  TarjetaRegaloCuenta,
+  TarjetaRegaloUnaVez,
 } from '@tumbite/movil';
 import { Estadisticas } from './Estadisticas';
 import { MiMenu } from './MiMenu';
@@ -973,7 +973,7 @@ export function Inicio() {
           {rest.activacion.items
             .filter((i) => !i.listo && i.obligatorio)
             .map((i) => (
-              <Text key={i.clave}>○ {textoActivacion(i.clave, idioma)}</Text>
+              <Text key={i.clave}>○ {textoActivacion(i.clave, idioma, rest.tipoComercio)}</Text>
             ))}
         </Tarjeta>
       ) : null}
@@ -1665,12 +1665,8 @@ export function Inicio() {
         {!detalle && vista === 'inicio' ? (
           <AvisoActivarAvisos app="restaurante" estilo={{ marginBottom: 16 }} />
         ) : null}
-        {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en Inicio. */}
-        {!detalle && vista === 'inicio' ? (
-          <View style={{ marginBottom: 16 }}>
-            <TarjetaRegaloCuenta quien="comercio" />
-          </View>
-        ) : null}
+        {/* C-TARJETA-VIRTUAL + C-REGALO-COMERCIO-TARJETA-UNA-VEZ: sale grande una vez y se cierra. */}
+        {!detalle && vista === 'inicio' ? <TarjetaRegaloUnaVez /> : null}
         {cuerpo}
       </ScrollView>
       <BarraInferior

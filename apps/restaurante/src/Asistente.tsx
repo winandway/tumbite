@@ -574,7 +574,7 @@ function PasoEncender({
   const items = [
     ...(rest.activacion?.items.filter((i) => i.obligatorio) ?? []).map((i) => ({
       clave: i.clave,
-      texto: nombres.get(i.clave) ?? textoActivacion(i.clave, idioma),
+      texto: nombres.get(i.clave) ?? textoActivacion(i.clave, idioma, rest.tipoComercio),
       listo: i.listo,
     })),
     { clave: 'portada', texto: t.portadaItem, listo: Boolean(rest.imagen) },

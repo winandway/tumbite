@@ -8,6 +8,7 @@ import {
   entregarRegaloTodas,
   guardarRegaloTodas,
   leerRegaloTodas,
+  marcarTarjetaRegaloVista,
   regaloDeCuenta,
 } from '../regaloTodas';
 import { entregarCampana } from '../cuposCampana';
@@ -28,6 +29,16 @@ regaloTodas.get('/cuentas/yo/regalo', async (c) => {
   // C-PROMO-TERMINADA: sin tarjeta, el mensaje amable de que la promoción de su zona terminó.
   const terminada = regalo ? null : await promoTerminadaDeCuenta(base(c), u.id, idioma);
   return c.json({ regalo, terminada });
+});
+
+/**
+ * C-REGALO-COMERCIO-TARJETA-UNA-VEZ: el inicio del comercio la llama apenas pinta la tarjeta grande.
+ * Desde ahí el regalo es solo una línea en su saldo. No mueve dinero.
+ */
+regaloTodas.post('/cuentas/yo/regalo/vista', async (c) => {
+  const u = exigir(c);
+  await marcarTarjetaRegaloVista(base(c), u.id);
+  return c.json({ ok: true });
 });
 
 regaloTodas.get('/admin/regalo-todas', async (c) => {

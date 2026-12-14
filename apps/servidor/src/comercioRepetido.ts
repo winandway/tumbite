@@ -31,19 +31,26 @@ type Fila = {
   pais: string | null;
 };
 
+/**
+ * Los celulares que cuentan para el aviso: los del negocio y su cuenta, nunca la persona dueña
+ * (C-REGALO-COMERCIO-UNA-PERSONA solo vale para el regalo: una persona puede tener varios negocios).
+ */
+const celularesAviso = (f: Fila) =>
+  celularesDeComercio({ ...f, persona_id: null, ptel: null, pcan: null });
+
 /** Los parecidos de cada negocio pedido (solo los que tienen alguno). */
 export function buscarRepetidos(ids: readonly string[], todos: readonly Fila[]) {
   const porId = new Map(todos.map((f) => [f.id, f]));
   const datos = todos.map((f) => ({
     f,
-    celulares: celularesDeComercio(f),
+    celulares: celularesAviso(f),
     clave: nombreComercioClave(f.nombre),
   }));
   const res = new Map<string, Repetido[]>();
   for (const id of ids) {
     const yo = porId.get(id);
     if (!yo) continue;
-    const mios = new Set(celularesDeComercio(yo));
+    const mios = new Set(celularesAviso(yo));
     const clave = nombreComercioClave(yo.nombre);
     const lista: Repetido[] = [];
     for (const o of datos) {

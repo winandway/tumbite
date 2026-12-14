@@ -136,7 +136,8 @@ const T = {
     } as Record<string, string>,
     enLinea: 'En línea',
     regaloDado: (monto: string) => `Regalo de bienvenida: recibió ${monto}.`,
-    regaloNegado: 'Regalo de bienvenida: no lo recibió porque su celular ya lo recibió con',
+    regaloNegado:
+      'Regalo de bienvenida: no lo recibió porque el mismo dueño o el mismo celular ya lo recibió con',
     fueraLinea: 'Desconectado',
     sinZona: 'Sin zona',
     // C-REGISTRO-TODO-EL-PAIS: «Sin zona» se parte en dos: espera su ciudad, o no dijo dónde vive.
@@ -315,7 +316,7 @@ const T = {
     } as Record<string, string>,
     enLinea: 'Online',
     regaloDado: (monto: string) => `Welcome gift: received ${monto}.`,
-    regaloNegado: 'Welcome gift: not given because their phone already got it with',
+    regaloNegado: 'Welcome gift: not given because the same owner or phone already got it with',
     fueraLinea: 'Offline',
     sinZona: 'No zone',
     enEspera: 'Waiting for their city',

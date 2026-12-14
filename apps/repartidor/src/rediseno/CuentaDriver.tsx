@@ -9,7 +9,7 @@ import {
   PerfilCabeceraDriver,
   SelectorIdioma,
   textosDelGrupo,
-  TarjetaRegalo,
+  LineaSaldoRegaloVista,
   abrirGrupoZona,
   Text,
   useGrupoZona,
@@ -163,7 +163,8 @@ export function CuentaDriver({
     <View testID="cuenta-driver" style={{ backgroundColor: DK.fondo, flexGrow: 1 }}>
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
-        <TarjetaRegalo regalo={regalo} quien="conductor" />
+        {/* C-REGALO-TARJETA-UNA-VEZ: en Cuenta el regalo es una línea discreta de su saldo. */}
+        <LineaSaldoRegaloVista regalo={regalo} quien="conductor" marginBottom={0} />
         {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano y arriba. */}
         {grupoZona.datos?.grupoUrl && tz ? (
           <ListaDriver testID="cuenta-lista-grupo-zona">

@@ -7103,6 +7103,13 @@ CREATE TABLE IF NOT EXISTS regalos_comercio_dados (
   vencido_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-REGALO-COMERCIO-TARJETA-UNA-VEZ (14 dic 2026, Richard por Gerencia): la tarjeta grande del regalo
+-- sale UNA vez en el inicio del comercio; aquí queda cuándo la vio. Un regalo más nuevo que la marca
+-- vuelve a salir una vez. Se borra con la cuenta (borrarCuenta). Sin clave foránea a propósito.
+CREATE TABLE IF NOT EXISTS regalo_tarjeta_vista (
+  usuario_id TEXT PRIMARY KEY,
+  visto_en TEXT NOT NULL
+) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS regalos_comercio_dados_zona ON regalos_comercio_dados(zona_id, prueba, creado_en);
 -- C-REGALO-COMERCIO-UN-CELULAR (13 dic 2026): el negocio que no recibió el regalo porque su celular (el
 -- del dueño o el del negocio) ya lo recibió con otro negocio. Sin el número: solo el otro negocio. El

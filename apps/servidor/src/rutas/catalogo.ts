@@ -18,6 +18,7 @@ import {
   type Restaurante,
   distanciaKm,
   abiertoPorHorario,
+  faltaParaAbrir,
   listaActivacion,
   esquemaGrupos,
   esquemaHorarios,
@@ -63,6 +64,7 @@ import { leerConfigDinero } from './dinero';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import { esDeRevision } from '../revisionAislada';
+import { idiomaDeLaPeticion } from '../mensajesEn';
 import { traducirDespues } from '../traduccionMenu';
 
 export const catalogo = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -1016,9 +1018,15 @@ catalogo.patch('/mi-restaurante/abierto', async (c) => {
       409,
     );
   // Lista de activación bloqueante: sin teléfono, pin, horario y un plato vendible no se abre.
-  if (abierto && !(await activacionDe(db, f)).lista)
+  // C-ACTIVACION-DICE-QUE-FALTA: el aviso nombra lo que falta, con las palabras de su tipo de negocio.
+  const act = abierto ? await activacionDe(db, f) : null;
+  if (act && !act.lista)
     throw new ErrorDatos(
-      'Antes de abrir, completa la lista de activación: te falta algo (mírala en «Mi comercio»).',
+      faltaParaAbrir(
+        act,
+        idiomaDeLaPeticion((n) => c.req.header(n)),
+        String(f.tipo_comercio ?? ''),
+      ) ?? 'Antes de abrir, completa la lista de activación.',
       'activacion',
       409,
     );

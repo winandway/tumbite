@@ -283,7 +283,7 @@ import {
   COLOR_TEXTO_DE_FONDO,
   FilaMonto,
   Icono,
-  TarjetaRegalo,
+  TarjetaRegaloUnaVezVista,
   useEnlaceEntrante,
   useRegaloCuenta,
 } from '@tumbite/movil';
@@ -4779,8 +4779,8 @@ export function Inicio() {
           />
         </ListaDriver>
       ) : null}
-      {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
-      <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
+      {/* C-REGALO-TARJETA-UNA-VEZ (14 dic 2026): la tarjeta grande sale una vez y se cierra. */}
+      <TarjetaRegaloUnaVezVista regalo={regaloCuenta} quien="conductor" marginBottom={0} />
       {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (se apunta él; sin salida). */}
       {!estado?.activo ? <TarjetaFundador api={api} idioma={idioma} /> : null}
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}

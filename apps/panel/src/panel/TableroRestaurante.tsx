@@ -163,7 +163,7 @@ export function TableroRestaurante({ nombre, idioma }: { nombre: string; idioma:
   return (
     <section className="super tablero">
       <EncabezadoPagina titulo={`${t.hola}, ${nombre}`} detalle={t.detalle} />
-      {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio. */}
+      {/* C-TARJETA-VIRTUAL + C-REGALO-COMERCIO-TARJETA-UNA-VEZ: sale grande una sola vez y se cierra. */}
       <TarjetaRegaloWeb quien="comercio" idioma={idioma} />
       {sinNegocio && (
         <EstadoVacio titulo={t.sinNegocio} texto={t.sinNegocioTexto}>

@@ -251,14 +251,28 @@ async function regaloAcumulado(db: D1Database, c: Cuenta): Promise<number> {
   return Number(f?.s ?? 0);
 }
 
+/**
+ * C-REGALO-COMERCIO-TARJETA-UNA-VEZ y C-REGALO-TARJETA-UNA-VEZ (14 dic 2026, Richard por Gerencia):
+ * los regalos dados antes de esta fecha ya se vieron (la tarjeta estuvo fija en el inicio); no vuelven
+ * a salir en grande.
+ */
+export const CORTE_TARJETA_REGALO_COMERCIO = '2026-12-14 00:00:00';
+
+/** ¿La tarjeta grande ya salió para el regalo dado en `ultimo`? */
+function tarjetaYaVista(ultimo: string | null, vistoEn: string | null): boolean {
+  const u = ultimo ?? '';
+  return u < CORTE_TARJETA_REGALO_COMERCIO || (vistoEn !== null && vistoEn >= u);
+}
+
 /** El regalo de bienvenida de los negocios de esta cuenta (C-REGALO-COMERCIO-NUEVO), si está vigente. */
 async function regaloDeComercio(db: D1Database, c: Cuenta): Promise<RegaloCuenta | null> {
   const f = await db
     .prepare(
       `SELECT COALESCE(SUM(g.monto), 0) AS monto, MAX(g.moneda) AS moneda, MIN(g.vence_en) AS vence_en,
-              MAX(r.nombre) AS nombre
+              MAX(r.nombre) AS nombre, MAX(g.creado_en) AS ultimo,
+              (SELECT visto_en FROM regalo_tarjeta_vista WHERE usuario_id = ?1) AS visto_en
          FROM regalos_comercio_dados g JOIN restaurantes r ON r.id = g.restaurante_id
-        WHERE r.dueno_id = ? AND g.vencido = 0`,
+        WHERE r.dueno_id = ?1 AND g.vencido = 0`,
     )
     .bind(c.id)
     .first<{
@@ -266,8 +280,11 @@ async function regaloDeComercio(db: D1Database, c: Cuenta): Promise<RegaloCuenta
       moneda: string | null;
       vence_en: string | null;
       nombre: string | null;
+      ultimo: string | null;
+      visto_en: string | null;
     }>();
   if (!f || Number(f.monto) <= 0) return null;
+  const vista = tarjetaYaVista(f.ultimo, f.visto_en);
   return {
     monto: Number(f.monto),
     moneda: f.moneda ?? 'USD',
@@ -276,7 +293,19 @@ async function regaloDeComercio(db: D1Database, c: Cuenta): Promise<RegaloCuenta
     // C-REGALO-COMERCIO-NO-VENCE: el regalo del negocio no vence; nunca se le dice «tu saldo vence».
     venceEn: null,
     nombre: f.nombre ?? c.nombre,
+    vista,
   };
+}
+
+/** C-REGALO-COMERCIO-TARJETA-UNA-VEZ: la tarjeta grande ya salió; desde ahora, solo la línea. */
+export async function marcarTarjetaRegaloVista(db: D1Database, usuarioId: string): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO regalo_tarjeta_vista (usuario_id, visto_en) VALUES (?, datetime('now'))
+       ON CONFLICT (usuario_id) DO UPDATE SET visto_en = excluded.visto_en`,
+    )
+    .bind(usuarioId)
+    .run();
 }
 
 /**
@@ -290,8 +319,11 @@ export async function regaloDeCuenta(
   id: string,
   idioma: 'es' | 'en' = 'es',
 ): Promise<RegaloCuenta | null> {
-  const r = await regaloDeCuentaSinAviso(env, db, id, idioma);
-  if (!r || r.estado === 'por_recibir') return r;
+  const r0 = await regaloDeCuentaSinAviso(env, db, id, idioma);
+  if (!r0 || r0.estado === 'por_recibir') return r0;
+  // C-REGALO-TARJETA-UNA-VEZ (14 dic 2026, Richard por Gerencia, tras verla fija en la Cuenta de
+  // Driver): la tarjeta grande del conductor sale una vez; después es una línea en su saldo.
+  const r = r0.vista === undefined ? { ...r0, vista: await vistaConductor(db, id) } : r0;
   // C-PROMO-VENCE-ZONA: si su saldo de promoción vence por una regla de su zona, la tarjeta lo dice.
   const rol = await db
     .prepare('SELECT rol FROM usuarios WHERE id = ?')
@@ -300,6 +332,21 @@ export async function regaloDeCuenta(
   if (rol?.rol !== 'cliente' && rol?.rol !== 'repartidor') return r;
   const a = await avisoVenceDeCuenta(db, { id, rol: rol.rol }, idioma);
   return a ? { ...r, venceEn: a.venceEn, aviso: { texto: a.texto, cuenta: a.cuenta } } : r;
+}
+
+/** undefined para quien no es conductor (el cliente sigue con su tarjeta de siempre). */
+async function vistaConductor(db: D1Database, id: string): Promise<boolean | undefined> {
+  const f = await db
+    .prepare(
+      `SELECT (SELECT MAX(creado_en) FROM cargas_saldo_conductor
+                WHERE conductor_id = ?1 AND tipo = 'regalo_nuevo') AS ultimo,
+              (SELECT visto_en FROM regalo_tarjeta_vista WHERE usuario_id = ?1) AS visto_en,
+              (SELECT rol FROM usuarios WHERE id = ?1) AS rol`,
+    )
+    .bind(id)
+    .first<{ ultimo: string | null; visto_en: string | null; rol: string | null }>();
+  if (f?.rol !== 'repartidor' || !f.ultimo) return undefined;
+  return tarjetaYaVista(f.ultimo, f.visto_en);
 }
 
 async function regaloDeCuentaSinAviso(

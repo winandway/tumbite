@@ -90,6 +90,26 @@ describe('C-REGALO-TODAS', () => {
     expect(libro?.s).toBe(500);
   });
 
+  it('C-REGALO-TARJETA-UNA-VEZ en Driver: la tarjeta grande sale una vez; después vista=true', async () => {
+    const e = await escenario();
+    const c = await e.conductor('Conductor Nuevo');
+    expect((await e.encender()).estado).toBe(200);
+    expect((await e.regalo(c.token)).vista).toBe(false);
+    const v = await e.m.llamar('POST', '/datos/cuentas/yo/regalo/vista', {}, c.token);
+    expect(v.estado).toBe(200);
+    const r = await e.regalo(c.token);
+    expect(r.vista).toBe(true);
+    expect(r.monto).toBe(500);
+    // Un regalo dado antes del corte (14 dic 2026) ya se vio: no vuelve a salir en grande.
+    await e.m.DB.prepare('DELETE FROM regalo_tarjeta_vista WHERE usuario_id = ?').bind(c.id).run();
+    await e.m.DB.prepare(
+      "UPDATE cargas_saldo_conductor SET creado_en = '2026-12-09 10:00:00' WHERE conductor_id = ?",
+    )
+      .bind(c.id)
+      .run();
+    expect((await e.regalo(c.token)).vista).toBe(true);
+  });
+
   it('el cliente con celular confirmado lo recibe en su Saldo Divoox; sin confirmar, la tarjeta dice que le falta', async () => {
     const e = await escenario();
     await e.encender();

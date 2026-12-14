@@ -174,18 +174,34 @@ type FilaCelulares = {
   utel: string | null;
   ucan: string | null;
   pais: string | null;
+  /** C-REGALO-COMERCIO-UNA-PERSONA: la persona dueña (cuenta única) y su celular personal. */
+  persona_id?: string | null;
+  ptel?: string | null;
+  pcan?: string | null;
 };
 export const SQL_CELULARES_COMERCIO = `SELECT r.id, r.nombre, r.zona_id, r.estado, COALESCE(u.es_prueba, 0) AS prueba,
-       r.telefono AS rtel, u.telefono AS utel, u.telefono_canonico AS ucan, z.pais
-  FROM restaurantes r LEFT JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN zonas z ON z.id = r.zona_id`;
+       r.telefono AS rtel, u.telefono AS utel, u.telefono_canonico AS ucan, z.pais,
+       dn.persona_id, p.telefono AS ptel, p.telefono_canonico AS pcan
+  FROM restaurantes r LEFT JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN zonas z ON z.id = r.zona_id
+  LEFT JOIN duenos_negocio dn ON dn.negocio_id = r.dueno_id LEFT JOIN usuarios p ON p.id = dn.persona_id`;
 
-/** C-REGALO-COMERCIO-UN-CELULAR: los celulares de un negocio en su forma única (sin repetir). */
-export function celularesDeComercio(f: Pick<FilaCelulares, 'rtel' | 'utel' | 'ucan' | 'pais'>) {
+/**
+ * C-REGALO-COMERCIO-UN-CELULAR: los celulares de un negocio en su forma única (sin repetir).
+ * C-REGALO-COMERCIO-UNA-PERSONA (14 dic 2026, Gerencia: dos «Villa Recarga» de Yuswaldo con 5 $ cada
+ * uno): también la persona dueña (`persona:<id>`, la de la cuenta única) y su celular personal. La misma
+ * persona con dos negocios y dos números distintos recibe el regalo una sola vez.
+ */
+export function celularesDeComercio(
+  f: Pick<FilaCelulares, 'rtel' | 'utel' | 'ucan' | 'pais' | 'persona_id' | 'ptel' | 'pcan'>,
+) {
   const s = new Set<string>();
   const dueno = f.ucan || telefonoCanonico(f.utel, f.pais);
   if (dueno) s.add(dueno);
   const negocio = telefonoCanonico(f.rtel, f.pais);
   if (negocio) s.add(negocio);
+  if (f.persona_id) s.add(`persona:${f.persona_id}`);
+  const persona = f.pcan || telefonoCanonico(f.ptel ?? null, f.pais);
+  if (persona) s.add(persona);
   return [...s];
 }
 

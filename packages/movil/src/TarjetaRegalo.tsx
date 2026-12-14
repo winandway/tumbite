@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Image, Platform, View, type ViewStyle } from 'react-native';
-import { type QuienRegalo, type RegaloCuenta, textosRegalo } from '@tumbite/compartido';
+import { Image, Platform, Pressable, View, type ViewStyle } from 'react-native';
+import {
+  type QuienRegalo,
+  type RegaloCuenta,
+  lineaSaldoRegalo,
+  textosRegalo,
+} from '@tumbite/compartido';
 import { Icono, Text } from './diseno';
 import { useSesion } from './sesion';
 import logoOscuro from '../assets/marca/logo-oscuro.png';
@@ -295,4 +300,107 @@ export function TarjetaRegaloCuenta({ quien }: { quien: QuienRegalo }) {
   const { regalo, terminada } = useRegaloYTerminada();
   if (!regalo && terminada) return <PromoTerminadaAviso terminada={terminada} />;
   return <TarjetaRegalo regalo={regalo} quien={quien} />;
+}
+
+/**
+ * C-REGALO-COMERCIO-TARJETA-UNA-VEZ y C-REGALO-TARJETA-UNA-VEZ (14 dic 2026, Richard por Gerencia,
+ * tras ver la tarjeta fija en Merchant y en la Cuenta de Driver de Yuswaldo): la tarjeta grande sale
+ * UNA vez, cuando llega el regalo. Al pintarla se marca vista en el servidor (no mueve dinero) y la
+ * persona la puede cerrar. Después el saldo de regalo es solo una línea (`LineaSaldoRegalo`). Nunca
+ * una tarjeta fija. La versión «Vista» recibe el regalo que la pantalla ya leyó (no lo pide otra vez).
+ */
+export function TarjetaRegaloUnaVezVista({
+  regalo,
+  quien,
+  marginBottom = 16,
+}: {
+  regalo: RegaloCuenta | null;
+  quien: QuienRegalo;
+  marginBottom?: number;
+}) {
+  const { api, idioma } = useSesion();
+  const [cerrada, setCerrada] = useState(false);
+  const mostrar = regalo !== null && regalo.vista === false && !cerrada;
+  useEffect(() => {
+    // Si la marca falla, sale una vez más: sin daño.
+    if (mostrar) api.pedir('POST', '/datos/cuentas/yo/regalo/vista', {}).catch(() => undefined);
+  }, [api, mostrar]);
+  if (!mostrar) return null;
+  const en = idioma === 'en';
+  return (
+    <View style={{ marginBottom, width: '100%', maxWidth: 420, alignSelf: 'center', gap: 6 }}>
+      <Pressable
+        testID="tarjeta-regalo-cerrar"
+        accessibilityRole="button"
+        accessibilityLabel={en ? 'Close the gift card' : 'Cerrar la tarjeta regalo'}
+        onPress={() => setCerrada(true)}
+        hitSlop={10}
+        style={{
+          alignSelf: 'flex-end',
+          width: 32,
+          height: 32,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: '#2a2a2a',
+          backgroundColor: '#fff',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icono nombre="close" tamano={18} color="#101010" />
+      </Pressable>
+      <TarjetaRegalo regalo={regalo} quien={quien} />
+    </View>
+  );
+}
+
+export function TarjetaRegaloUnaVez({
+  quien = 'comercio',
+  marginBottom = 16,
+}: {
+  quien?: QuienRegalo;
+  marginBottom?: number;
+}) {
+  const { regalo } = useRegaloYTerminada();
+  return <TarjetaRegaloUnaVezVista regalo={regalo} quien={quien} marginBottom={marginBottom} />;
+}
+
+/**
+ * La línea discreta del saldo de regalo: «Saldo de regalo: 5 USD, cubre tus comisiones». Si al
+ * conductor todavía le falta algo para usarlo, la frase de qué le falta va debajo, en pequeño.
+ */
+export function LineaSaldoRegaloVista({
+  regalo,
+  quien = 'comercio',
+  marginBottom = 16,
+}: {
+  regalo: RegaloCuenta | null;
+  quien?: QuienRegalo;
+  marginBottom?: number;
+}) {
+  const { idioma } = useSesion();
+  if (!regalo || regalo.estado === 'por_recibir') return null;
+  const i = idioma === 'en' ? 'en' : 'es';
+  const estado = textosRegalo(regalo, i, quien).estado;
+  return (
+    <View testID="saldo-regalo-linea-caja" style={{ marginBottom, gap: 2 }}>
+      <Text testID="saldo-regalo-linea" style={{ color: '#666B73', fontSize: 14, lineHeight: 19 }}>
+        {lineaSaldoRegalo(regalo, i)}
+      </Text>
+      {estado ? (
+        <Text style={{ color: '#666B73', fontSize: 13, lineHeight: 18 }}>{estado}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function LineaSaldoRegalo({
+  quien = 'comercio',
+  marginBottom = 16,
+}: {
+  quien?: QuienRegalo;
+  marginBottom?: number;
+}) {
+  const { regalo } = useRegaloYTerminada();
+  return <LineaSaldoRegaloVista regalo={regalo} quien={quien} marginBottom={marginBottom} />;
 }

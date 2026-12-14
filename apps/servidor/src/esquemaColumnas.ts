@@ -4648,6 +4648,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vencido_en",
     "creado_en"
   ],
+  "regalo_tarjeta_vista": [
+    "usuario_id",
+    "visto_en"
+  ],
   "regalos_comercio_negados": [
     "restaurante_id",
     "motivo",
