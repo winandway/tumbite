@@ -684,7 +684,12 @@ describe('C-MOTO-POR-PAIS: la compuerta de producción por país (hoy cerrada)',
     const ok = await abrir(e, 'VE', { abierto: true, confirmo: true });
     expect(ok.estado).toBe(200);
     expect((await abrirCaracas(e)).estado).toBe(201);
-    expect((await cotizar(e, { lat: 10.4806, lng: -66.8406 })).estado).toBe(201);
+    const cot = await cotizar(e, { lat: 10.4806, lng: -66.8406 });
+    expect(cot.estado).toBe(201);
+    // C-PRECIO-SIN-PRUEBA-EN-PRODUCCION (13 dic 2026): la tarifa de una ciudad abierta nace marcada
+    // «de prueba», y la app decía «Precio de prueba (sitio de pruebas)» a clientes reales (y a Apple).
+    // En producción el precio que se cobra nunca se presenta como de prueba.
+    expect(cot.datos.cotizacion.dePrueba).toBe(false);
     const { saludServicios } = await import('./servicios');
     expect(await saludServicios(e.m.DB, 'produccion')).toBe('ok');
     const miami = await e.m.llamar(
