@@ -1,3 +1,4 @@
+import { CACHE_QUIEN_LO_TOME_MS, hayQuienLoTome, olvidarQuienLoTome } from '../servicioSinOferta';
 import { describe, expect, it } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
@@ -73,10 +74,44 @@ describe('C-SERVICIO-SIN-OFERTA: Envíos al cliente solo donde alguien lo toma',
     expect(await envios(m)).toMatchObject({ estado: 'disponible', accion: 'abrir' });
   });
 
+  it('C-QUIEN-LO-TOME-CACHE: la respuesta se recuerda 60 s por zona y servicio; la base se consulta una vez (14 dic 2026)', async () => {
+    // En producción el inicio de la app de clientes lo preguntaba en CADA carga: unas 190 consultas por
+    // minuto y el 85 % de todas las filas leídas.
+    const m = await enviosAbierto();
+    await conductorDeMoto(m, MIAMI, 'US-FL-MIAMI', 'envios');
+    let consultas = 0;
+    const contada = new Proxy(m.DB, {
+      get(t, prop) {
+        if (prop === 'prepare')
+          return (sql: string) => {
+            if (sql.includes('WITH dz AS')) consultas++;
+            return t.prepare(sql);
+          };
+        const v = Reflect.get(t, prop, t) as unknown;
+        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+      },
+    });
+    const t0 = Date.parse('2026-12-14T10:00:00Z');
+    for (let i = 0; i < 5; i++)
+      expect(await hayQuienLoTome(contada, 'US-FL-MIAMI', 'envios', t0 + i * 10_000)).toBe(true);
+    expect(consultas).toBe(1);
+    // Otro servicio u otra zona: su propia respuesta.
+    expect(await hayQuienLoTome(contada, 'US-FL-MIAMI', 'carga', t0)).toBe(false);
+    expect(consultas).toBe(2);
+    // Pasado el minuto, vuelve a preguntar (un conductor que se va deja de contar).
+    await m.DB.prepare("UPDATE vehiculos SET estado = 'retirado'").run();
+    expect(
+      await hayQuienLoTome(contada, 'US-FL-MIAMI', 'envios', t0 + CACHE_QUIEN_LO_TOME_MS + 1),
+    ).toBe(false);
+    expect(consultas).toBe(3);
+  });
+
   it('el banner público tampoco anuncia Envíos sin quien lo tome', async () => {
     const m = await enviosAbierto();
     expect((await serviciosPublicosEnZona(m.DB, 'US-FL-MIAMI')).has('envios')).toBe(false);
     await conductorDeMoto(m, MIAMI, 'US-FL-MIAMI', 'envios');
+    // C-QUIEN-LO-TOME-CACHE: el cliente lo ve al pasar el minuto que se recuerda la respuesta.
+    olvidarQuienLoTome(m.DB);
     expect((await serviciosPublicosEnZona(m.DB, 'US-FL-MIAMI')).has('envios')).toBe(true);
   });
 });

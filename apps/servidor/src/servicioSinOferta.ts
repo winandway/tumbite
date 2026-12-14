@@ -74,7 +74,45 @@ export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga', 'motocarga', 
  * C-CARGA-PILOTO (11 dic 2026): en Carga además hace falta pick-up, van o camión. La vista solo mira
  * el tipo («carro»), así que un auto contaba como «hay quien lo tome» y el flete quedaba buscando.
  */
-export async function hayQuienLoTome(db: D1Database, zonaId: string, servicioId: string) {
+/**
+ * C-QUIEN-LO-TOME-CACHE (14 dic 2026, orden de Gerencia) — todos los países. El inicio de la app de
+ * clientes (y los banners y la web) preguntaba esto en CADA carga: unas 190 consultas por minuto y
+ * el 85 % de todas las filas leídas de producción (5,5 millones cada media hora). La respuesta se
+ * recuerda 60 s por zona y servicio en el aislado (como los banners): lo que ve el cliente es el
+ * mismo, con hasta un minuto de retraso cuando un conductor se aprueba o deja de estar apto.
+ */
+export const CACHE_QUIEN_LO_TOME_MS = 60_000;
+// El VALOR ya resuelto, nunca la promesa (C-SIN-PROMESA-COMPARTIDA: una promesa de otra petición
+// no se puede esperar en Workers).
+const recordados = new WeakMap<object, Map<string, { hasta: number; si: boolean }>>();
+
+export async function hayQuienLoTome(
+  db: D1Database,
+  zonaId: string,
+  servicioId: string,
+  ahora: number = Date.now(),
+): Promise<boolean> {
+  let deLaBase = recordados.get(db);
+  if (!deLaBase) {
+    deLaBase = new Map();
+    recordados.set(db, deLaBase);
+  }
+  const clave = `${zonaId}|${servicioId}`;
+  const g = deLaBase.get(clave);
+  if (g && g.hasta > ahora) return g.si;
+  // Un error no se recuerda: sale de aquí y la próxima carga vuelve a preguntar.
+  const si = await consultarQuienLoTome(db, zonaId, servicioId);
+  if (deLaBase.size > 2_000) deLaBase.clear();
+  deLaBase.set(clave, { hasta: ahora + CACHE_QUIEN_LO_TOME_MS, si });
+  return si;
+}
+
+/** Olvida lo recordado (al aprobar o apagar a alguien, o en las pruebas). */
+export function olvidarQuienLoTome(db: D1Database) {
+  recordados.delete(db);
+}
+
+async function consultarQuienLoTome(db: D1Database, zonaId: string, servicioId: string) {
   const aptos = sqlAptos(undefined, 'dz');
   // C-MOTOCARGA: en Motocarga hace falta una motocarga o un motocarro (la vista solo mira el tipo
   // «moto»). C-MOTOCARRO: en Motocarro, un motocarro.

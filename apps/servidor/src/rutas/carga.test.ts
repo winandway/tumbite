@@ -1,3 +1,4 @@
+import { olvidarQuienLoTome } from '../servicioSinOferta';
 import { describe, expect, it } from 'vitest';
 import { COLUMNAS } from '../esquema';
 import { abrible } from '../pasajerosPais';
@@ -244,6 +245,8 @@ describe('Divoox Carga (C-CARGA)', () => {
     // El conductor del ayudante tiene un auto: nadie puede llevar un flete.
     expect(await carga()).toBe('no_disponible_zona');
     await poner(e.m, c.vehiculo, 'camion_350');
+    // C-QUIEN-LO-TOME-CACHE: el cliente lo ve al pasar el minuto que se recuerda la respuesta.
+    olvidarQuienLoTome(e.m.DB);
     expect(await carga()).toBe('disponible');
   });
 
