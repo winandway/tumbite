@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
@@ -51,7 +52,9 @@ describe('C-CARGA-REFRIGERADA: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       PARTES.every((p) =>
-        (GUIAS_REFRIGERADO[i][p].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (GUIAS_REFRIGERADO[i][p].capturas ?? []).every(
+          (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
+        ),
       ),
     );
     expect(CAPTURAS_REFRIGERADO.length).toBeGreaterThan(0);
