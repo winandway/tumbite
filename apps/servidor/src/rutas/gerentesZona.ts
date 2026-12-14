@@ -1,6 +1,7 @@
 import { darleElEstado, estadosPorGerente } from '../gerenteDelEstado';
 import { marcarGerenteOficial } from '../equipoAutomatico';
 import { Hono } from 'hono';
+import { billeteraGerente } from '../billeteraGerente';
 import { z } from 'zod';
 import type { Env } from '../env';
 import {
@@ -11,6 +12,7 @@ import {
   guardarPorcentajes,
   guardarPropios,
   liquidacionesDe,
+  cargoPorId,
   listarGerentes,
   marcarPagada,
   nombrarGerente,
@@ -37,8 +39,16 @@ const zonaId = z.string().trim().min(2, { error: 'Elige una zona.' }).max(60);
 gerentesZona.get('/admin/gerentes-zona', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
+  const lista = await listarGerentes(db);
+  // C-BILLETERA-GANANCIAS: en la ficha de cada Gerente activo, su «Total por cobrar» sin cortes de
+  // semana (lo liquidado sin pagar, lo cerrado que el reloj todavía no liquidó y lo de esta semana).
+  const gerentes = [];
+  for (const v of lista.gerentes) {
+    const g = await cargoPorId(db, v.id);
+    gerentes.push(g ? { ...v, porCobrar: (await billeteraGerente(db, g)).porCobrar } : v);
+  }
   // C-GERENTE-DEL-ESTADO: la ficha dice quién es Gerente de todo su estado.
-  return c.json({ ...(await listarGerentes(db)), estados: await estadosPorGerente(db) });
+  return c.json({ ...lista, gerentes, estados: await estadosPorGerente(db) });
 });
 
 /**

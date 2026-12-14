@@ -4,7 +4,8 @@ import {
   misClientesInvitados,
 } from '../clientesConductor';
 import { esCodigoDeGerente } from '../ciudadDeSuGerente';
-import { gerenteParaDriver } from '../gerentesZona';
+import { cargoPorId, gerenteParaDriver } from '../gerentesZona';
+import { billeteraGerente } from '../billeteraGerente';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -250,9 +251,41 @@ programaReferidos.get('/repartidor/mi-equipo', async (c) => {
       : null,
     // C-GERENTE-ZONA: su cargo, sus porcentajes, su acuerdo y sus ganancias (null si no es gerente).
     // C-ACUERDO-FUNDADOR: la app nueva pide el texto del acuerdo al servidor (`?acuerdo=2`).
-    gerente: await gerenteParaDriver(base(c), u.id, c.req.query('acuerdo') === '2'),
+    gerente: await conBilletera(
+      base(c),
+      await gerenteParaDriver(base(c), u.id, c.req.query('acuerdo') === '2'),
+    ),
   });
 });
+
+/**
+ * C-BILLETERA-GANANCIAS: la billetera del Gerente (todo lo ganado y no pagado, sin cortes de semana)
+ * y, para la app que ya está en las tiendas, la semana cerrada que el reloj todavía no liquidó dentro
+ * de sus «últimas liquidaciones» (antes, en ese rato, no salía en ninguna parte).
+ */
+async function conBilletera(db: D1Database, g: Awaited<ReturnType<typeof gerenteParaDriver>>) {
+  if (!g) return g;
+  const cargo = await cargoPorId(db, g.id);
+  if (!cargo) return g;
+  const billetera = await billeteraGerente(db, cargo);
+  const calculando = billetera.historial
+    .filter((f) => f.origen === 'equipo' && f.estado === 'calculando')
+    .map((f) => ({
+      id: `calculando-${f.semana}-${f.moneda}`,
+      semana: f.semana,
+      moneda: f.moneda,
+      total: f.total,
+      estado: 'por_pagar' as const,
+    }));
+  return {
+    ...g,
+    ganancias: {
+      ...g.ganancias,
+      liquidaciones: [...calculando, ...g.ganancias.liquidaciones].slice(0, 8),
+      billetera,
+    },
+  };
+}
 
 /**
  * C-EQUIPO-CONTACTAR: el Gerente le pide a un miembro desconectado de su equipo que se conecte (aviso

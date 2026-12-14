@@ -86,6 +86,8 @@ export const TEXTOS_SUPER_AGENTES = {
       bloqueado: 'Pagos bloqueados',
     },
     fondo: 'Fondo',
+    saldoVender: 'Saldo para vender (USD)',
+    fondoBsCol: 'Fondo para pagar (Bs.)',
     debe: 'Debe por saldo vendido',
     pagado: 'Pagado',
     vendido: 'Vendido',
@@ -202,6 +204,8 @@ export const TEXTOS_SUPER_AGENTES = {
       bloqueado: 'Payouts locked',
     },
     fondo: 'Float',
+    saldoVender: 'Balance to sell (USD)',
+    fondoBsCol: 'Fund to pay drivers (local currency)',
     debe: 'Owes for balance sold',
     pagado: 'Paid out',
     vendido: 'Sold',
@@ -315,6 +319,8 @@ type Ag = {
   lng?: number | null;
   avisoFondo: number;
   fondo: number;
+  /** C-DOS-CAJAS-GERENTE: la caja en bolívares para pagar conductores (null = no tiene). */
+  fondoBs?: number | null;
   fondoBajo: boolean;
   deuda: number;
   fondoRecibido: number;
@@ -531,7 +537,8 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                 <th>{t.agente}</th>
                 <th>{t.ciudad}</th>
                 <th>{t.estado}</th>
-                <th>{t.fondo}</th>
+                <th>{t.saldoVender}</th>
+                <th>{t.fondoBsCol}</th>
                 <th>{t.debe}</th>
                 <th>{t.pagado}</th>
                 <th>{t.vendido}</th>
@@ -544,7 +551,15 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                   <td>{a.nombre}</td>
                   <td>{a.ciudad}</td>
                   <td>{estadoDe(a)}</td>
-                  <td className={a.fondoBajo ? 'peligro' : undefined}>{dinero(a.fondo)}</td>
+                  <td
+                    className={a.fondoBajo ? 'peligro' : undefined}
+                    data-testid={`agente-saldo-vender-${a.id}`}
+                  >
+                    {dinero(a.fondo)}
+                  </td>
+                  <td data-testid={`agente-fondo-bs-${a.id}`}>
+                    {a.fondoBs == null ? '—' : formatearMonto(a.fondoBs, 'VES', idioma)}
+                  </td>
                   <td>{dinero(a.deuda)}</td>
                   <td>{dinero(a.pagado)}</td>
                   <td>{dinero(a.vendido)}</td>
@@ -1244,7 +1259,10 @@ function FichaAgente({
           <div className="flex-kpis" data-testid="agente-conciliacion">
             {(
               [
-                [t.fondo, dinero(a.fondo), a.fondoBajo],
+                [t.saldoVender, dinero(a.fondo), a.fondoBajo],
+                ...(a.fondoBs == null
+                  ? []
+                  : ([[t.fondoBsCol, formatearMonto(a.fondoBs, 'VES', idioma), false]] as const)),
                 [t.debe, dinero(a.deuda), false],
                 [t.enLaMano, dinero(a.fondo + a.deuda), false],
                 [t.fondoRecibido, dinero(a.fondoRecibido), false],

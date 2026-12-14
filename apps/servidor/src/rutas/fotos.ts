@@ -162,6 +162,40 @@ media.get('/media/docs-grande/:archivo', async (c) => {
 });
 
 /**
+ * C-CAPTURAS-ALMACEN (14 dic 2026, autorizado por Gerencia) — todos los países. Las capturas de Docs
+ * que ya no caben en el paquete del sitio (C-PAQUETE-DIETA) viven en el almacén (`docs-captura/<nombre>`)
+ * y se sirven en su dirección de siempre, /docs/<nombre>.webp: la plataforma entrega primero lo que
+ * está en el paquete y, si no está ahí, llega aquí. Las sube `scripts/docs/subir-capturas-almacen.mjs`
+ * desde docs/capturas-almacen/. Solo lee.
+ */
+const CAPTURA_ALMACEN = /^[a-z0-9-]{1,100}\.webp$/;
+
+media.on(['GET', 'HEAD'], '/docs/:archivo', async (c, siguiente) => {
+  const { archivo } = c.req.param();
+  if (!CAPTURA_ALMACEN.test(archivo)) return siguiente();
+  if (CAPTURA_INTERNA.test(archivo))
+    return c.text('Esta captura ya no existe.', 410, { 'X-Robots-Tag': 'noindex, nofollow' });
+  const clave = `docs-captura/${archivo}`;
+  const headers = new Headers({
+    'content-type': 'image/webp',
+    'x-content-type-options': 'nosniff',
+    // El nombre no lleva huella (es el de siempre): un día de caché y la etiqueta para revalidar.
+    'cache-control': 'public, max-age=86400',
+  });
+  if (c.req.method === 'HEAD') {
+    const dato = await almacen(c.env).head(clave);
+    if (!dato) return c.text('No encontrado', 404);
+    if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
+    headers.set('etag', dato.httpEtag);
+    return new Response(null, { headers });
+  }
+  const obj = await almacen(c.env).get(clave);
+  if (!obj) return c.text('No encontrado', 404);
+  headers.set('etag', obj.httpEtag);
+  return new Response(obj.body, { headers });
+});
+
+/**
  * C-PAQUETE-DIETA (21 nov 2026): las presentaciones en PDF de Docs. Viven en el almacén del sitio
  * (`docs-pdf/<nombre>.pdf`), no en el paquete: eran 14 MB de los 120 que admite la plataforma y el
  * paquete se quedó sin publicar. La dirección es la de siempre (/docs/presentaciones/<nombre>.pdf),

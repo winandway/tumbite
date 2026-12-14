@@ -568,20 +568,26 @@ const es: Guia[] = [
     explicacion: [
       'Por el saldo que vendes: el 10 % de cada venta es tuyo. No se paga aparte: te lo quedas al hacer tu entrega semanal a Divoox, que es lo vendido menos tu comisión. En «Mi caja» ves «Tu comisión ganada esta semana».',
       'Por tu equipo: el 15 % de lo que Divoox gana con los conductores de tu equipo, es decir, de la comisión de Divoox en sus viajes y pedidos, desde el día en que cada uno entró a tu equipo. Si Divoox devuelve una comisión, se descuenta. El saldo promocional no genera comisión: la parte de una comisión que un conductor paga con saldo promocional no cuenta, porque es un regalo de Divoox y no una ganancia.',
-      'Todo se calcula solo. Cada lunes se arma la liquidación de la semana anterior y queda «Por pagar» hasta que Divoox te la paga; entonces pasa a «Pagada».',
-      'En Divoox Driver, en «Mi equipo», ves «Mis ganancias de Gerente de Zona»: lo de esta semana por lo que Divoox ganó con tu equipo, el total de la semana y tus últimas liquidaciones con su estado.',
+      'Todo se calcula solo y lo ves en «Mi billetera», en tu panel y en Divoox Driver («Mi equipo»). Arriba, en grande, está tu «Total por cobrar»: todo lo que has ganado y todavía no te han pagado, sin cortes de semana. Lo de esta semana se suma al momento.',
+      'Debajo ves lo que ya cobraste, cada mes con cuánto salió de la venta de saldo y cuánto de lo que Divoox gana con tu equipo, y tus liquidaciones. Cada semana cierra el domingo a la medianoche de la hora de tu ciudad. Va «En curso» mientras pasa; al cerrar queda «Calculando» unas horas, luego «Por pagar» hasta que Divoox te la paga, y entonces «Pagado». Lo ganado nunca sale de tu total por cobrar hasta que te lo pagan. Donde se cobra en bolívares, debajo de cada total ves cuánto es en bolívares a la tasa BCV del día.',
+      'Al final de «Mi billetera» está el dinero de tus ventas de saldo: lo que cobraste, lo que entregaste a Divoox y lo que tienes en tu poder, venta por venta.',
       'Para cobrar tienes que aceptar el acuerdo del Gerente de Zona: aparece en «Mi equipo» y lo aceptas con «Acepto». Lo que ganas es tuyo y siempre se te paga. Mientras más gente trabaje en tu equipo y más se mueva, más crece lo que ganas.',
     ],
     capturas: [
       {
-        src: '/docs/gerente-manual-ganancias-es.webp',
-        alt: 'La tarjeta Mis ganancias de Gerente de Zona en Divoox Driver con los porcentajes, lo de esta semana y las últimas liquidaciones, pagadas o por pagar.',
-        pie: 'Tus ganancias de Gerente de Zona, en «Mi equipo». Montos de ejemplo.',
+        src: '/docs/billetera-gz-arriba-es.webp',
+        alt: '«Mi billetera» del Gerente de Zona: arriba, en grande, el total por cobrar, con lo de esta semana y lo por pagar; debajo, lo ya cobrado y lo ganado en total.',
+        pie: 'Tu total por cobrar, en grande y al momento. Montos de ejemplo.',
       },
       {
-        src: '/docs/gerente-manual-caja-liquidar-es.webp',
-        alt: '«Mi caja» en el panel con tu comisión ganada esta semana, el 10 % de lo vendido.',
-        pie: 'Tu 10 % por el saldo vendido, en «Mi caja». Montos de ejemplo.',
+        src: '/docs/billetera-gz-meses-es.webp',
+        alt: 'Cada mes con su total y una barra: en rojo la venta de saldo (10 %) y en azul lo que Divoox gana con tu equipo (15 %).',
+        pie: 'Por mes: de dónde salió lo que ganaste. Montos de ejemplo.',
+      },
+      {
+        src: '/docs/billetera-gz-liquidaciones-es.webp',
+        alt: 'Las liquidaciones por semana con su estado: En curso, Calculando, Por pagar y Pagado.',
+        pie: 'Tus liquidaciones y en qué va cada una. Montos de ejemplo.',
       },
     ],
     preguntas: [
@@ -592,8 +598,8 @@ const es: Guia[] = [
     pasos: [
       'En Divoox Driver, abre «Mi equipo».',
       'Si aparece el acuerdo del Gerente de Zona, léelo y toca «Acepto».',
-      'Baja hasta «Mis ganancias de Gerente de Zona» para ver la semana y tus liquidaciones.',
-      'En tu panel, abre «Mi caja» para ver tu 10 % por el saldo vendido.',
+      'Abre «Mi billetera» (en tu panel, la pestaña con la billetera; en Driver, dentro de «Mi equipo»).',
+      'Mira arriba tu «Total por cobrar», y debajo cada mes y tus liquidaciones.',
     ],
   },
   {
@@ -1319,20 +1325,26 @@ const en: Guia[] = [
     explicacion: [
       'From the balance you sell: 10% of each sale is yours. It isn’t paid separately: you keep it when you make your weekly handover to Divoox, which is what you sold minus your commission. In “My register” you see “Your commission earned this week.”',
       'From your team: 15% of what Divoox earns from the drivers on your team, meaning the Divoox commission on their trips and orders, starting the day each of them joined your team. If Divoox refunds a commission, it is deducted. Promotional balance does not generate commission: the part of a commission a driver pays with promotional balance does not count, because it is a Divoox gift and not earnings.',
-      'Everything is calculated automatically. Every Monday the settlement for the previous week is prepared and shows “To be paid” until Divoox pays it; then it changes to “Paid.”',
-      'In Divoox Driver, under “My team,” you see “My Zone Manager earnings”: this week’s amount from what Divoox earned with your team, the week’s total and your latest settlements with their status.',
+      'Everything is calculated automatically and you see it in “My wallet,” on your panel and in Divoox Driver (“My team”). At the top, in large type, is your “Total to collect”: everything you’ve earned and haven’t been paid yet, with no weekly cutoffs. This week’s earnings add up right away.',
+      'Below it you see what you’ve already collected, each month with how much came from balance sales and how much from what Divoox earns with your team, and your payouts. Each week closes at midnight on Sunday, in your city’s time zone. It shows “In progress” while it runs; when it closes it shows “Calculating” for a few hours, then “To be paid” until Divoox pays it, and then “Paid.” What you earned never leaves your total to collect until you are paid.',
+      'At the bottom of “My wallet” is the money from your balance sales: what you collected, what you handed over to Divoox and what is still with you, sale by sale.',
       'To get paid you need to accept the Zone Manager agreement: it shows in “My team” and you accept it with “I accept.” What you earn is yours and is always paid to you. The more people work on your team and the more they move, the more you earn.',
     ],
     capturas: [
       {
-        src: '/docs/gerente-manual-ganancias-en.webp',
-        alt: 'The My Zone Manager earnings card in Divoox Driver with the percentages, this week’s amount and the latest settlements, paid or to be paid.',
-        pie: 'Your Zone Manager earnings, in “My team.” Sample amounts.',
+        src: '/docs/billetera-gz-arriba-en.webp',
+        alt: 'The Zone Manager’s “My wallet”: at the top, in large type, the total to collect, with this week’s amount and what is to be paid; below, what was already collected and the total earned.',
+        pie: 'Your total to collect, large and up to the minute. Sample amounts.',
       },
       {
-        src: '/docs/gerente-manual-caja-liquidar-en.webp',
-        alt: '“My register” on the panel with your commission earned this week, 10% of what you sold.',
-        pie: 'Your 10% from balance sold, in “My register.” Sample amounts.',
+        src: '/docs/billetera-gz-meses-en.webp',
+        alt: 'Each month with its total and a bar: red for balance sales (10%) and blue for what Divoox earns with your team (15%).',
+        pie: 'By month: where your earnings came from. Sample amounts.',
+      },
+      {
+        src: '/docs/billetera-gz-liquidaciones-en.webp',
+        alt: 'Payouts by week with their status: In progress, Calculating, To be paid and Paid.',
+        pie: 'Your payouts and where each one stands. Sample amounts.',
       },
     ],
     preguntas: [
@@ -1343,8 +1355,8 @@ const en: Guia[] = [
     pasos: [
       'In Divoox Driver, open “My team.”',
       'If the Zone Manager agreement shows up, read it and tap “I accept.”',
-      'Scroll down to “My Zone Manager earnings” to see the week and your settlements.',
-      'On your panel, open “My register” to see your 10% from balance sold.',
+      'Open “My wallet” (on your panel, the wallet tab; in Driver, inside “My team”).',
+      'Check your “Total to collect” at the top, and each month and your payouts below it.',
     ],
   },
   {

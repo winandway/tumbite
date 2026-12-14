@@ -1,3 +1,5 @@
+import { billeteraGerente } from '../billeteraGerente';
+import { cargoDeUsuario } from '../gerentesZona';
 import { TIPOS_OPERADOR, conductorDelTipo } from '../tipoOperador';
 import { dineroDeConductores } from '../dineroConductor';
 import { comerciosDelAgente, venderSaldoComercio } from '../ventaComercio';
@@ -1250,6 +1252,21 @@ agentes.get('/agent/cash', async (c) => {
     // C-BILLETERA-GERENTE: lo cobrado en dólares y en bolívares, lo entregado y venta por venta.
     billetera: await billeteraVentas(db, a.id),
   });
+});
+
+/**
+ * C-BILLETERA-GANANCIAS: «Mi billetera» del Gerente de Zona en su panel web: todo lo ganado y no
+ * pagado, por mes y semana, con el dinero de sus ventas. El Gerente de Operaciones nunca la ve
+ * (C-GERENTE-OPERACIONES: ninguna ruta le muestra el dinero del Gerente). Sin cargo, `null`.
+ */
+agentes.get('/agent/wallet', async (c) => {
+  const a = await exigirAgente(c);
+  c.header('Cache-Control', 'no-store');
+  if (esOperador(a))
+    throw new ErrorDatos('La billetera es solo del Gerente de Zona.', undefined, 403);
+  const db = base(c);
+  const g = a.usuario_id ? await cargoDeUsuario(db, a.usuario_id, a.zona_id) : null;
+  return c.json({ billetera: g ? await billeteraGerente(db, g) : null });
 });
 
 /** C-AGENTE-CIERRE: el cierre del día en un toque (con su PIN). */

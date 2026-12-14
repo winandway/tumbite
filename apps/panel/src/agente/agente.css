@@ -2161,3 +2161,198 @@ small.agente-op-perfil.completo {
     max-height: 160px;
   }
 }
+
+/* C-BILLETERA-GANANCIAS: «Mi billetera» del Gerente de Zona. */
+.billetera-gz {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+}
+.billetera-gz h3 {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 16px;
+  margin: 10px 2px 0;
+}
+.billetera-gz-hero {
+  background: #1f4d69;
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  display: grid;
+  gap: 6px;
+}
+.billetera-gz-lab {
+  font-weight: 600;
+  opacity: 0.85;
+}
+.billetera-gz-monto {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.billetera-gz-hero small {
+  opacity: 0.85;
+}
+.billetera-gz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.billetera-gz-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.billetera-gz-chip b {
+  color: #7ce0a0;
+}
+.billetera-gz-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.billetera-gz-verde {
+  color: #0d7a3a;
+}
+.billetera-gz-azul {
+  color: #1f4d69;
+}
+.billetera-gz-tarjeta {
+  background: #fff;
+  border: 1px solid #e3e4e6;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+.billetera-gz-mes {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eef0f2;
+}
+.billetera-gz-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: #3a3d42;
+}
+.billetera-gz-fila.fuerte b {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 16px;
+  color: #101010;
+}
+.billetera-gz-fila.fuerte b.billetera-gz-verde {
+  color: #0d7a3a;
+}
+.billetera-gz-barra {
+  height: 8px;
+  border-radius: 99px;
+  background: #eef0f2;
+  overflow: hidden;
+  display: flex;
+}
+.billetera-gz-barra i {
+  display: block;
+  height: 100%;
+}
+.billetera-gz-barra i.venta,
+.billetera-gz-leyenda .venta::before {
+  background: #f20d20;
+}
+.billetera-gz-barra i.equipo,
+.billetera-gz-leyenda .equipo::before {
+  background: #1f4d69;
+}
+.billetera-gz-leyenda {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #666b73;
+}
+.billetera-gz-leyenda span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.billetera-gz-historial li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  border-top: 1px solid #eef0f2;
+  padding-top: 12px;
+}
+.billetera-gz-historial li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.billetera-gz-historial li > div {
+  flex: 1;
+  min-width: 0;
+}
+.billetera-gz-historial small {
+  display: block;
+  color: #666b73;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.billetera-gz-pill {
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.billetera-gz-pill.en_curso {
+  background: #e6eef3;
+  color: #1f4d69;
+}
+.billetera-gz-pill.calculando {
+  background: #eef0f2;
+  color: #3a3d42;
+}
+.billetera-gz-pill.por_pagar {
+  background: #ffb300;
+  color: #101010;
+}
+.billetera-gz-pill.pagada {
+  background: #0d7a3a;
+  color: #ffffff;
+}
+.billetera-gz-bs {
+  display: block;
+  font-size: 13px;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+.billetera-gz-vacia {
+  color: #666b73;
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .billetera-gz-monto {
+    font-size: 36px;
+  }
+  .billetera-gz-historial li {
+    flex-wrap: wrap;
+  }
+}
+.billetera-gz .agente-billetera h2 {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 16px;
+  margin: 10px 2px 0;
+}

@@ -4,6 +4,8 @@
  */
 export const TEXTOS_CAJA = {
   es: {
+    // C-BILLETERA-GANANCIAS
+    irBilletera: 'Ver lo cobrado por tus ventas en «Mi billetera»',
     // PIN
     pinTitulo: 'Crea tu PIN de 4 números',
     pinAyuda:
@@ -98,6 +100,7 @@ export const TEXTOS_CAJA = {
     ],
   },
   en: {
+    irBilletera: 'See what you collected from your sales in “My wallet”',
     pinTitulo: 'Create your 4-digit PIN',
     pinAyuda:
       'You will type it every time you pay out, sell balance, reverse a sale or close the day. Do not share it with anyone, not even your staff.',

@@ -81,6 +81,11 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Hoy no hay tasa del día para convertir los bolívares. Escribe el monto en dólares.',
     'There’s no exchange rate today to convert the bolívares. Enter the amount in dollars.',
   ],
+  ['La billetera es solo del Gerente de Zona.', 'The wallet is for the Zone Manager only.'],
+  [
+    'No pudimos abrir tu billetera. Revisa tu conexión e inténtalo otra vez.',
+    'We couldn’t open your wallet. Check your connection and try again.',
+  ],
   ['No encontramos esa captura.', 'We couldn’t find that screenshot.'],
   // C-REABRIR-CIUDAD (7 dic 2026).
   [
