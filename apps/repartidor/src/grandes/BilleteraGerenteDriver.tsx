@@ -176,14 +176,14 @@ export function BilleteraGerenteDriver({
                 </View>
               );
             })}
-            <View style={{ flexDirection: 'row', gap: 16 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
               {[
                 [t.leyendaVenta, ROJO],
                 [t.leyendaEquipo, AZUL],
               ].map(([a, color]) => (
                 <View key={a} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-                  <Text style={{ color: GRIS, fontSize: 12 }}>{a}</Text>
+                  <Text style={{ color: GRIS, fontSize: 12, flexShrink: 1 }}>{a}</Text>
                 </View>
               ))}
             </View>
