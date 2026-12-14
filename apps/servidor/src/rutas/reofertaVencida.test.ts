@@ -113,18 +113,51 @@ describe('C-REOFERTA-VENCIDA: con el reloj parado y un solo conductor en la ciud
     expect(await ofertas(e, a.token)).toHaveLength(0);
   });
 
-  it('quien la RECHAZÓ no la vuelve a recibir, y su sondeo no mueve el despacho', async () => {
+  it('quien la RECHAZÓ no la vuelve a recibir antes de 3 minutos, y su sondeo no mueve el despacho', async () => {
     const e = await listo();
     const a = await conductorDeMoto(e.m, ORIGEN);
     const op = await pedir(e);
     expect(await a.paso(op, 'rechazar')).toBe(200);
     await e.m.DB.prepare(
-      "UPDATE ofertas_operacion SET respondida_en = datetime('now', '-5 minutes'), expira_en = datetime('now', '-5 minutes') WHERE operacion_id = ?",
+      "UPDATE ofertas_operacion SET respondida_en = datetime('now', '-2 minutes'), expira_en = datetime('now', '-2 minutes') WHERE operacion_id = ?",
     )
       .bind(op)
       .run();
     expect(await ofertas(e, a.token)).toHaveLength(0);
     await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token);
+    expect(await ofertas(e, a.token)).toHaveLength(0);
+  });
+
+  // C-ASISTENTE-BUSQUEDA (14 dic 2026): el caso de Valencia. Un solo carro conectado lo rechazó y el
+  // viaje se quedó sin nadie a quien ofrecerse hasta cerrarse. Pasados 3 minutos, si sigue siendo el
+  // único, le vuelve a llegar; con otro conductor libre, va al otro.
+  it('pasados 3 minutos, quien la rechazó la vuelve a recibir si sigue siendo el único', async () => {
+    const e = await listo();
+    const a = await conductorDeMoto(e.m, ORIGEN);
+    const op = await pedir(e);
+    expect(await a.paso(op, 'rechazar')).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE ofertas_operacion SET respondida_en = datetime('now', '-4 minutes'), expira_en = datetime('now', '-4 minutes') WHERE operacion_id = ?",
+    )
+      .bind(op)
+      .run();
+    await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token);
+    expect(await ofertas(e, a.token)).toHaveLength(1);
+  });
+
+  it('con otro conductor libre, el viaje va al otro y no vuelve a quien lo rechazó', async () => {
+    const e = await listo();
+    const a = await conductorDeMoto(e.m, ORIGEN);
+    const op = await pedir(e);
+    expect(await a.paso(op, 'rechazar')).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE ofertas_operacion SET respondida_en = datetime('now', '-4 minutes'), expira_en = datetime('now', '-4 minutes') WHERE operacion_id = ?",
+    )
+      .bind(op)
+      .run();
+    const b = await conductorDeMoto(e.m, { lat: ORIGEN.lat + 0.02, lng: ORIGEN.lng });
+    await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token);
+    expect(await ofertas(e, b.token)).toHaveLength(1);
     expect(await ofertas(e, a.token)).toHaveLength(0);
   });
 

@@ -190,6 +190,12 @@ function PantallaMoto() {
             abrirChat={Number(params.chat) || 0}
             paquete={paquete}
             alCambiar={() => void cargar()}
+            alNuevoViaje={(id) => {
+              // C-ASISTENTE-BUSQUEDA: el viaje nuevo (moto o tarifa más alta) reemplaza al que buscaba.
+              viajeIdRef.current = id;
+              setViajeId(id);
+              void cargar();
+            }}
             alTerminar={async () => {
               // C-PEDIR-OTRA-VEZ: el formulario abre con ESTE viaje escrito (recogida, destino,
               // paradas, categoría y pago), como «Cambiar algo» de Mis viajes.

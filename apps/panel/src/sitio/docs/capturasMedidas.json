@@ -866,6 +866,8 @@
   "recorrido-envios-driver-oferta-v2-es": [540, 596, 1082, 1194, "8dedb589"],
   "recorrido-envios-driver-pin-v2-en": [540, 1099, 1082, 2202, "6092ddbf"],
   "recorrido-envios-driver-pin-v2-es": [540, 1099, 1082, 2202, "e5221117"],
+  "recorrido-espera-asistente-en": [540, 1099, 1082, 2202, "a6edda90"],
+  "recorrido-espera-asistente-es": [540, 1099, 1082, 2202, "9776f999"],
   "recorrido-espera-carro-en": [540, 1099, 1082, 2202, "c1366b01"],
   "recorrido-espera-carro-envio-en": [540, 1099, 1082, 2202, "33b9e869"],
   "recorrido-espera-carro-envio-es": [540, 1099, 1082, 2202, "34cee3ed"],

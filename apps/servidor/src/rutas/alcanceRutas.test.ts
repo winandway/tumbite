@@ -250,6 +250,8 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/resumen',
   // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: números por zona, con el alcance en la consulta.
   'GET /admin/en-vivo',
+  // C-ASISTENTE-BUSQUEDA: viajes buscando por zona, con el alcance en la consulta.
+  'GET /admin/viajes-sin-conductor',
   // C-OPERACION-CIUDAD: una ciudad elegida, que pasa por zonaVisible (fuera del alcance: 404).
   'GET /admin/operacion-ciudad',
   // C-CUENTAS-TRABADAS: el alcance va en la consulta (alcanceObjetoSql sobre el conductor); el filtro

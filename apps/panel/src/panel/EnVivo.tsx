@@ -24,6 +24,7 @@ import {
 } from './armazon/Piezas';
 import { usePermisos } from './permisosPanel';
 import { MarcaVerificado } from './MarcaVerificado';
+import { ViajesSinConductorAhora } from './ViajesSinConductorAhora';
 
 /**
  * C-EN-VIVO-ZONA (roadmap 0.5b-1) y C-PILOTO-TABLERO (roadmap P4), 30 nov 2026, Richard vía
@@ -262,6 +263,8 @@ export function EnVivo({ idioma }: { idioma: Idioma }) {
       <EncabezadoPagina titulo={t.titulo} detalle={hora ? t.actualizado(hora) : t.detalle}>
         <AyudaAqui guia="live-board" idioma={idioma} />
       </EncabezadoPagina>
+      {/* C-ASISTENTE-BUSQUEDA: los viajes que llevan buscando, con su motivo, arriba de todo. */}
+      <ViajesSinConductorAhora idioma={idioma} />
       {fallo ? (
         <p className="error-general" role="alert">
           {t.error}

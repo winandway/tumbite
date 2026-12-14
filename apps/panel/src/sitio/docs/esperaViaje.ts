@@ -7,7 +7,13 @@ import type { Captura, Guia } from './guias';
  * con pasajero, envío en moto y envío en carro. Las capturas las toma
  * `scripts/recorrido/capturas-espera.mjs` (español en El Vigía, inglés en Novi).
  */
-export const CAPTURAS_ESPERA = ['carro', 'moto-pasajero', 'moto-envio', 'carro-envio'] as const;
+export const CAPTURAS_ESPERA = [
+  'carro',
+  'moto-pasajero',
+  'moto-envio',
+  'carro-envio',
+  'asistente',
+] as const;
 
 const foto = (
   nombre: (typeof CAPTURAS_ESPERA)[number],
@@ -27,6 +33,8 @@ const ES: Guia = {
     'Si tu teléfono tiene activado «reducir movimiento», la escena se queda quieta. Cuando un conductor acepta, la escena se cambia suavemente por el mapa con el conductor en camino.',
     'Si en este momento no hay conductores conectados cerca, te lo decimos antes de pedir: «Ahora no hay Autodrivers conectados cerca». Si de Moto sí hay (o de Carro, si pediste Moto), ves «Prueba con Moto», que abre Moto con tu recogida y tu destino ya escritos. Con «Avísame cuando haya uno» te llega un aviso en la app apenas aparezca uno cerca, durante las próximas 2 horas.',
     'Si pides igual y en un minuto ningún conductor recibió tu viaje, la pantalla te lo dice: «Todavía no hay conductores conectados cerca. Seguimos buscando y te avisamos». Mientras tanto les avisamos a los conductores más cercanos para que se conecten.',
+    'Si la búsqueda se complica, Camila, del equipo Divoox, te cuenta en la misma pantalla qué está pasando y qué puedes hacer, en menos de un minuto. Por ejemplo: «No hay carros libres cerca ahora y el único disponible no pudo tomar tu viaje. Puedo pedirte una moto: llega en unos 4 minutos y cuesta $3.50.» Con «Pedir moto» cancelamos este viaje sin costo y pedimos la moto con ese precio exacto; con «Seguir esperando un carro» seguimos buscando como hasta ahora.',
+    'Según el caso, también puedes ver «Subir a …» para ofrecer un poco más por tu viaje (el precio nuevo está en el botón y solo cambia si lo tocas) o «Avísame cuando haya uno», que cancela sin costo y te avisa apenas haya un conductor cerca. El precio y el tiempo de llegada los calcula siempre Divoox; nada cambia en tu viaje sin que lo toques. Si algo de lo que te escribimos no está bien, toca «Reportar esta respuesta» debajo del mensaje.',
   ],
   capturas: [
     foto(
@@ -53,6 +61,12 @@ const ES: Guia = {
       'La espera de un envío grande: el carro con una caja amarrada al techo y el título «Buscando quién lleve tu envío».',
       'Envío mediano o grande: va en carro.',
     ),
+    foto(
+      'asistente',
+      'es',
+      'La espera de un viaje en Carro con el mensaje de Camila: no hay carros libres cerca y le ofrece una moto con su precio y su tiempo de llegada, con los botones «Pedir moto» y «Seguir esperando un carro», y el enlace «Reportar esta respuesta».',
+      'Si no hay carros libres, te ofrecemos una moto con su precio.',
+    ),
   ],
   preguntas: [
     '¿Cuánto tarda en aparecer un conductor?',
@@ -60,6 +74,7 @@ const ES: Guia = {
     '¿Puedo agregar una parada mientras buscan?',
     '¿Cómo detengo la animación de la pantalla de espera?',
     '¿Qué pasa si no hay conductores cerca?',
+    '¿Puedo cambiar a moto si no hay carros?',
   ],
   pasos: [
     'Pide tu viaje o tu envío como siempre y toca el botón para confirmarlo.',
@@ -67,6 +82,7 @@ const ES: Guia = {
     'Si quieres, toca «Parada» para agregar una parada (en un viaje) o «Qué envías» para revisar tu paquete (en un envío).',
     'Toca «Compartir» para mandarle el enlace del viaje a alguien.',
     'Si cambiaste de idea, toca «Cancelar el viaje» (o «Cancelar el envío»): mientras buscamos no tiene costo.',
+    'Si Camila te ofrece otra opción (por ejemplo «Pedir moto»), mira el precio en el mensaje y tócala para pedirla, o toca «Seguir esperando».',
   ],
   nota: 'Para que la escena no se mueva, activa «reducir movimiento» en los ajustes de accesibilidad de tu teléfono.',
 };
@@ -82,6 +98,8 @@ const EN: Guia = {
     'If your phone has “reduce motion” turned on, the scene stays still. When a driver accepts, the scene fades into the map with your driver on the way.',
     'If no drivers are online near you right now, we tell you before you request: “No car drivers are online near you right now.” If Moto has drivers nearby (or Car, if you chose Moto), you see “Try Moto,” which opens Moto with your pickup and destination already filled in. With “Notify me when one is available,” you get an alert in the app as soon as one is nearby, over the next 2 hours.',
     'If you request anyway and no driver has received your trip within a minute, the screen tells you: “No drivers are online near you yet. We’re still searching and will let you know.” Meanwhile, we let the closest drivers know so they go online.',
+    'If the search gets tricky, Camila, from the Divoox team, tells you on the same screen what’s happening and what you can do, in less than a minute. For example: “There are no free cars nearby right now, and the only one available couldn’t take your ride. I can get you a motorcycle instead: it arrives in about 4 minutes and costs $3.50.” With “Request a motorcycle,” we cancel this ride at no cost and request the motorcycle at that exact price; with “Keep waiting for a car,” we keep searching as before.',
+    'Depending on the situation, you may also see “Raise to …” to offer a little more for your ride (the new price is on the button and only changes if you tap it) or “Notify me when one is available,” which cancels at no cost and alerts you as soon as a driver is nearby. Divoox always calculates the price and the arrival time; nothing about your ride changes unless you tap. If something we wrote isn’t right, tap “Report this response” below the message.',
   ],
   capturas: [
     foto(
@@ -108,6 +126,12 @@ const EN: Guia = {
       'The waiting screen for a large delivery: the car with a box strapped to the roof and the title “Finding a courier.”',
       'Medium or large delivery: it goes by car.',
     ),
+    foto(
+      'asistente',
+      'en',
+      'The waiting screen for a Car ride with Camila’s message: there are no free cars nearby and she offers a motorcycle with its price and arrival time, with the “Request a motorcycle” and “Keep waiting for a car” buttons and the “Report this response” link.',
+      'If there are no free cars, we offer you a motorcycle with its price.',
+    ),
   ],
   preguntas: [
     'How long does it take to find a driver?',
@@ -115,6 +139,7 @@ const EN: Guia = {
     'Can I add a stop while you search?',
     'How do I stop the animation on the waiting screen?',
     'What happens if there are no drivers nearby?',
+    'Can I switch to a motorcycle if there are no cars?',
   ],
   pasos: [
     'Request your ride or delivery as usual and tap the button to confirm it.',
@@ -122,6 +147,7 @@ const EN: Guia = {
     'If you like, tap “Stop” to add a stop (on a ride) or “Your package” to check your package (on a delivery).',
     'Tap “Share” to send someone the trip link.',
     'If you changed your mind, tap “Cancel ride” (or “Cancel delivery”): it’s free while we search.',
+    'If Camila offers you another option (for example “Request a motorcycle”), check the price in the message and tap it to request it, or tap “Keep waiting.”',
   ],
   nota: 'To keep the scene still, turn on “reduce motion” in your phone’s accessibility settings.',
 };

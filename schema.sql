@@ -3139,6 +3139,55 @@ CREATE TABLE IF NOT EXISTS empresa_finanzas (
 );
 
 -- =====================================================================================
+-- C-ASISTENTE-BUSQUEDA (14 dic 2026, Richard por Gerencia) — todos los países. Lo que Camila le dice al
+-- pasajero mientras su viaje busca conductor: una fila por viaje, al día como mucho cada 25 segundos.
+CREATE TABLE IF NOT EXISTS asistente_busqueda (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  medido_en TEXT NOT NULL DEFAULT (datetime('now')),
+  clave TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL DEFAULT 'buscando',
+  idioma TEXT NOT NULL DEFAULT 'es',
+  mensaje TEXT NOT NULL DEFAULT '',
+  fuente TEXT NOT NULL DEFAULT 'fijo' CHECK (fuente IN ('fijo', 'ia')),
+  acciones_json TEXT NOT NULL DEFAULT '[]',
+  alternativas_json TEXT NOT NULL DEFAULT '[]',
+  datos_json TEXT NOT NULL DEFAULT '{}',
+  version INTEGER NOT NULL DEFAULT 1,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Lo que gasta la redacción por día (su propio tope, dentro del de Divoox One) y su último error.
+CREATE TABLE IF NOT EXISTS asistente_busqueda_gasto (
+  dia TEXT PRIMARY KEY,
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  llamadas INTEGER NOT NULL DEFAULT 0,
+  error_en TEXT,
+  error TEXT
+);
+-- «Reportar esta respuesta»: el pasajero marca un mensaje; el equipo lo revisa.
+CREATE TABLE IF NOT EXISTS asistente_busqueda_reportes (
+  id TEXT PRIMARY KEY,
+  operacion_id TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  mensaje TEXT NOT NULL DEFAULT '',
+  fuente TEXT NOT NULL DEFAULT 'fijo',
+  motivo TEXT NOT NULL DEFAULT '',
+  nota TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'revisado')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (operacion_id, version, cliente_id)
+);
+-- El pasajero tocó «Pedir moto» o «Subir la tarifa»: el viaje de antes y el nuevo.
+CREATE TABLE IF NOT EXISTS asistente_busqueda_cambios (
+  operacion_anterior TEXT NOT NULL,
+  operacion_nueva TEXT NOT NULL,
+  accion TEXT NOT NULL CHECK (accion IN ('cambiar_servicio', 'subir_tarifa')),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_anterior, operacion_nueva)
+);
+CREATE INDEX IF NOT EXISTS idx_asistente_cambios_nueva ON asistente_busqueda_cambios (operacion_nueva);
+
 -- FASE 3 · EXCLUSIVIDAD Y ASIGNACIÓN (16 oct 2026, rama fase-3-exclusividad). Diseño:
 -- docs/ARQUITECTURA-MULTISERVICIO-V1.2.md §3.1–§3.4 y §5. Aquí solo van TABLAS e ÍNDICES.
 -- Los disparadores, las vistas y el cuadre de la ocupación los crea el servidor al arrancar

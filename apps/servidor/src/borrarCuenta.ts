@@ -322,6 +322,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM llamados_bajas WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_cliente_cerca WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM avisame_conductor WHERE cliente_id = ?').bind(u.id),
+    // C-ASISTENTE-BUSQUEDA: sus reportes de los mensajes de búsqueda (llevan su nota).
+    db.prepare('DELETE FROM asistente_busqueda_reportes WHERE cliente_id = ?').bind(u.id),
     // C-OCHO-ICONOS-SIEMPRE: sus «Avísame cuando llegue» (llevan su zona y su punto aproximado).
     db.prepare('DELETE FROM avisos_servicio WHERE usuario_id = ?').bind(u.id),
     // C-CUPON-DIVOOX: los códigos de regalo que agregó. Los usos quedan (son contabilidad) y solo

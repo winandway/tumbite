@@ -3209,6 +3209,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'This ride no longer has a driver assigned. Refresh the screen.',
   ],
   ['Ese viaje no existe.', 'That ride doesn’t exist.'],
+  // C-ASISTENTE-BUSQUEDA: «Reportar esta respuesta» de un viaje que no es suyo.
+  ['No encontramos ese mensaje.', 'We couldn’t find that message.'],
   [
     'El viaje ya empezó: ya no se puede cancelar desde la app.',
     'The ride has started and can’t be canceled from the app.',

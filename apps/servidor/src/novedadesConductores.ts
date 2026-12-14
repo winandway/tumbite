@@ -29,6 +29,16 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-viaje-esperando',
+    desde: 'Viajes que esperan conductor (14 dic 2026)',
+    tituloEs: 'Un viaje que rechazaste puede volver a ti',
+    cuerpoEs:
+      'Si rechazas un viaje y a los pocos minutos sigues siendo el único conductor libre cerca, ese viaje te vuelve a llegar para que lo pienses de nuevo. Y si estás desconectado y un pasajero espera cerca de ti, te llega el aviso «Hay un viaje esperándote cerca», como mucho una vez cada 15 minutos. Conéctate en Divoox Driver para recibirlo.',
+    tituloEn: 'A ride you declined may come back to you',
+    cuerpoEn:
+      'If you decline a ride and a few minutes later you are still the only free driver nearby, that ride comes back to you so you can reconsider. And if you are offline and a rider is waiting near you, you get the alert “A ride is waiting for you nearby,” at most once every 15 minutes. Go online in Divoox Driver to receive it.',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

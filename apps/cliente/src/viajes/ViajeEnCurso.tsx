@@ -53,6 +53,7 @@ import { BuscandoConductor, useReducirMovimiento } from './BuscandoConductor';
 import { TIEMPOS, vehiculoDeEspera } from './escenaBuscando';
 import { TEXTOS_ESPERA } from './textosEspera';
 import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
+import { type Asistente, AsistenteBusqueda } from './AsistenteBusqueda';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
 import { pila, textosParaOtro } from './paraOtro';
@@ -68,6 +69,8 @@ export type ViajePasajero = {
   id: string;
   /** C-SIN-CONDUCTORES-CERCA: lleva 60 segundos buscando y nadie recibió la oferta todavía. */
   sinConductoresCerca?: boolean;
+  /** C-ASISTENTE-BUSQUEDA: lo que Camila le dice mientras busca, con sus opciones (del servidor). */
+  asistente?: Asistente | null;
   /** C-CHAT-VIAJE-LLEGA: lo que no ha visto del chat y el último mensaje (de la ficha del viaje). */
   mensajesSinLeer?: number;
   ultimoMensaje?: UltimoMensajeViaje | null;
@@ -405,6 +408,7 @@ export function ViajeEnCurso({
   paquete = null,
   alCambiar,
   alTerminar,
+  alNuevoViaje,
   abrirChat = 0,
 }: {
   /** C-CHAT-VIAJE-LLEGA: se abrió desde un aviso de mensaje: el chat empieza abierto. */
@@ -414,6 +418,8 @@ export function ViajeEnCurso({
   paquete?: PaqueteCliente | null;
   alCambiar: () => void;
   alTerminar: () => void;
+  /** C-ASISTENTE-BUSQUEDA: el pasajero pidió otro viaje desde el asistente (moto o tarifa más alta). */
+  alNuevoViaje?: (id: string) => void;
 }) {
   const { api, idioma, usuario } = useSesion();
   // C-META-MEDICION: el primer viaje o envío terminado de la cuenta se cuenta en Meta (una vez).
@@ -711,14 +717,27 @@ export function ViajeEnCurso({
               ? tsc.buscandoTitulo
               : new Map(Object.entries(te.titulo)).get(vehiculoEspera)}
           </Text>
-          <Text
-            testID={viaje.sinConductoresCerca ? 'buscando-sin-conductores' : undefined}
-            style={[LETRA.secundario, { marginTop: 6 }]}
-          >
-            {viaje.sinConductoresCerca && viaje.estado === 'buscando'
-              ? tsc.buscandoCuerpo
-              : new Map(Object.entries(te.calma)).get(vehiculoEspera)}
-          </Text>
+          {/* C-ASISTENTE-BUSQUEDA: si Camila ya está contando qué pasa, la línea de calma («suele
+              tardar menos de un minuto») se quita para no contradecirla. */}
+          {viaje.asistente && viaje.estado === 'buscando' && alNuevoViaje ? null : (
+            <Text
+              testID={viaje.sinConductoresCerca ? 'buscando-sin-conductores' : undefined}
+              style={[LETRA.secundario, { marginTop: 6 }]}
+            >
+              {viaje.sinConductoresCerca && viaje.estado === 'buscando'
+                ? tsc.buscandoCuerpo
+                : new Map(Object.entries(te.calma)).get(vehiculoEspera)}
+            </Text>
+          )}
+          {/* C-ASISTENTE-BUSQUEDA: Camila cuenta qué pasa y ofrece lo que el servidor permite. */}
+          {viaje.asistente && viaje.estado === 'buscando' && alNuevoViaje ? (
+            <AsistenteBusqueda
+              asistente={viaje.asistente}
+              viaje={viaje}
+              alNuevoViaje={alNuevoViaje}
+              alCambiar={alCambiar}
+            />
+          ) : null}
           {conPuntos ? (
             <RelojDeEspera
               segundos={segundosEspera}

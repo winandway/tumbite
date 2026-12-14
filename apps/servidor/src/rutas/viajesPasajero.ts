@@ -109,7 +109,8 @@ import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internaciona
 import { zonaPara } from './zonas';
 import { conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
-import { multiplicadorVigente } from '../viajesDinamica';
+import { SERVICIOS_DINAMICA, multiplicadorVigente } from '../viajesDinamica';
+import { anotarCambio, asistenteDelViaje } from '../asistenteBusquedaViaje';
 import { paradasDe } from './paradasViaje';
 import { SQL_TARIFA_SERVICIO, quienPagaViaje, tarifaServicioViaje } from '../finanzas/quienPaga';
 import {
@@ -699,6 +700,11 @@ export async function cotizarParaCliente(
   d: PedidoCotizacion,
   /** C-CUPON-DIVOOX: la huella del aparato (sin ella no se calcula regalo: viajes fijos del reloj). */
   aparato: string | null = null,
+  /**
+   * C-ASISTENTE-BUSQUEDA: puntos básicos de más sobre la dinámica de este momento («Subir a …»), solo
+   * en servicios con dinámica y nunca por encima del tope de la tarifa ni del país. 0 = como siempre.
+   */
+  extraPb = 0,
 ) {
   const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
@@ -756,7 +762,18 @@ export async function cotizarParaCliente(
     throw new ErrorDatos('El destino está demasiado lejos para este servicio.', 'destino', 422);
   // C-CARRO-DINAMICA: el multiplicador de la ciudad en este momento (10 000 = precio normal), nunca
   // por encima del tope de la tarifa ni del tope del país. Queda fijo para este viaje.
-  const multiplicadorPb = await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
+  const vigentePb = await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
+  const multiplicadorPb =
+    extraPb > 0 && (SERVICIOS_DINAMICA as readonly string[]).includes(d.servicio)
+      ? Math.max(
+          vigentePb,
+          Math.min(
+            vigentePb + extraPb,
+            tarifa.topeDinamicoPb,
+            perfilPasajeros(zona.pais).carro.dinamica.topePb,
+          ),
+        )
+      : vigentePb;
   // C-QUIEN-PAGA-VIAJES: quién paga la comisión en esta ciudad. Solo se le suma la tarifa de
   // servicio al pasajero si su app la muestra en una línea aparte; si no, como siempre (conductor).
   // Solo viajes de personas (Moto y Carro): los envíos siguen como siempre.
@@ -959,6 +976,8 @@ export async function cotizarParaCliente(
     ...(vehiculo ? { vehiculoCarga: vehiculo, ayudantes: ayudantesN } : {}),
     paradasMaximas: esEnvio ? 0 : perfilPasajeros(zona.pais).carro.paradasMaximas,
     multiplicadorPb,
+    // C-ASISTENTE-BUSQUEDA: si de verdad subió sobre la dinámica de este momento.
+    subida: multiplicadorPb > vigentePb,
     zona: { id: zona.id, nombre: zona.nombre },
     moneda: fila.moneda,
     distanciaM: ruta.distanciaM,
@@ -1190,6 +1209,14 @@ viajesPasajero.post('/viajes', async (c) => {
       pagoMovilParte: z.number().int().positive().max(100_000_000).optional(),
       // C-VIAJE-TERCERO: el viaje es para otra persona que no tiene la app (paga quien pide).
       paraOtro: esquemaParaOtro.optional(),
+      // C-ASISTENTE-BUSQUEDA: el pasajero tocó «Pedir moto» o «Subir a …» en la búsqueda de otro
+      // viaje suyo; queda anotado (el equipo lo ve y no se ofrecen dos subidas).
+      desdeAsistente: z
+        .object({
+          anterior: z.string().min(8).max(64),
+          accion: z.enum(['cambiar_servicio', 'subir_tarifa']),
+        })
+        .optional(),
     }),
   );
   // C-CANCELACION-JUSTA: lo que debe se paga solo con su saldo (si no alcanza, se suma a este viaje);
@@ -1518,6 +1545,13 @@ viajesPasajero.post('/viajes', async (c) => {
       409,
     );
   }
+  if (d.desdeAsistente)
+    await anotarCambio(db, {
+      anterior: d.desdeAsistente.anterior,
+      nueva: op,
+      accion: d.desdeAsistente.accion,
+      clienteId: u.id,
+    }).catch((e: unknown) => console.error('viajes: cambio del asistente', e));
   if (esEnvio && d.paquete)
     await avisarDestinatario(c.env, db, sitioDe(c), op, d.paquete, pinEntrega, u.nombre).catch(
       (e: unknown) => console.error('envios: aviso a quien recibe', e),
@@ -2126,6 +2160,36 @@ viajesPasajero.put('/admin/espera-puntos/promo', async (c) => {
   return c.json(await promosEsperaPuntos(db));
 });
 
+/**
+ * C-ASISTENTE-BUSQUEDA: el asistente de la búsqueda para la ficha del viaje. Si falla, el viaje se
+ * muestra igual (sin el mensaje), pero el fallo queda escrito: nunca se tapa en silencio.
+ */
+async function asistenteDe(c: Ctx, f: { id: string; estado: string }, clienteId: string) {
+  try {
+    return await asistenteDelViaje(
+      c.env,
+      base(c),
+      (p) => {
+        try {
+          c.executionCtx.waitUntil(p);
+        } catch {
+          // Sin contexto de ejecución (pruebas): se espera aquí mismo.
+          void p;
+        }
+      },
+      {
+        id: f.id,
+        estado: f.estado,
+        clienteId,
+        idioma: idiomaDeLaPeticion((n) => c.req.header(n)),
+      },
+    );
+  } catch (e) {
+    console.error('asistente de búsqueda: no se pudo armar', String(e));
+    return null;
+  }
+}
+
 viajesPasajero.get('/viajes/actual', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -2174,6 +2238,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
+        // C-ASISTENTE-BUSQUEDA: lo que Camila le dice mientras busca (y sus opciones).
+        asistente: await asistenteDe(c, f, u.id),
       }
     : null;
   return c.json({
@@ -2217,6 +2283,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
+    // C-ASISTENTE-BUSQUEDA: también aquí.
+    asistente: await asistenteDe(c, f, u.id),
   };
   return c.json({
     viaje,

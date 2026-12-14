@@ -30,7 +30,7 @@ import { AVISO, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
  *   de ese servicio. De 5 en 5; cada 60 segundos, los 5 siguientes, mientras el viaje siga buscando
  *   (aceptado, cancelado o sin conductor ya no entra al despacho). Por la app si tiene avisos de Driver;
  *   si no, por WhatsApp (pieza única `avisarPorWhatsapp`; sin plantilla aprobada queda su motivo). Como
- *   mucho una vez cada 30 minutos por conductor, con registro en `llamados_cliente_cerca`. Nunca a
+ *   mucho una vez cada 15 minutos por conductor, con registro en `llamados_cliente_cerca`. Nunca a
  *   cuentas de prueba, de ejemplo, de revisión de las tiendas ni del equipo interno.
  * - Respeta el interruptor del llamado a conectarse (`llamado_conectarse`: encendido y ciudades
  *   apagadas) y la baja del conductor («Avisos de mucha demanda», `llamados_bajas`).
@@ -38,7 +38,11 @@ import { AVISO, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
 export const POR_TANDA = 5;
 export const SEGUNDOS_ENTRE_TANDAS = 60;
-export const MINUTOS_TOPE_CONDUCTOR = 30;
+/**
+ * C-ASISTENTE-BUSQUEDA (14 dic 2026, Richard por Gerencia): uno cada 15 minutos por conductor (antes
+ * 30). En Valencia había seis carros aprobados desconectados mientras un pasajero esperaba un carro.
+ */
+export const MINUTOS_TOPE_CONDUCTOR = 15;
 export const HORAS_AVISAME = 2;
 export const SEGUNDOS_SIN_OFERTA = 60;
 /** C-INSTALADOR-VIEJO: el instalador directo de Driver sin número de tienda dice «0.1.0». */
@@ -224,8 +228,7 @@ export function textoClienteCerca(idioma: 'es' | 'en', km: number, instaladorVie
     idioma,
   );
   return {
-    titulo:
-      idioma === 'en' ? 'A rider is waiting near you' : 'Hay un cliente esperando cerca de ti',
+    titulo: idioma === 'en' ? 'A ride is waiting for you nearby' : 'Hay un viaje esperándote cerca',
     cuerpo: textoAviso(def, [kmAproximado(km, idioma)]),
   };
 }

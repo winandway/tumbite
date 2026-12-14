@@ -14,8 +14,19 @@ import { Boton, C, Campo, e } from './ui';
  * «Bloquear» a la otra persona del pedido o del viaje. Quien fue reportado o bloqueado no se entera.
  * Una sola pieza para las tres apps (Android, iPhone y web).
  */
-export type TipoReporte = 'mensaje_pedido' | 'mensaje_viaje' | 'resena' | 'respuesta_resena';
-const MOTIVOS = ['ofensivo', 'acoso', 'spam', 'otro'] as const;
+export type TipoReporte =
+  | 'mensaje_pedido'
+  | 'mensaje_viaje'
+  | 'resena'
+  | 'respuesta_resena'
+  // C-ASISTENTE-BUSQUEDA: el mensaje de Camila mientras el viaje busca conductor.
+  | 'respuesta_asistente';
+type Motivo = 'ofensivo' | 'acoso' | 'spam' | 'incorrecto' | 'otro';
+/** Los motivos que se ofrecen por tipo: un mensaje de la búsqueda puede estar mal, no es acoso. */
+const motivosDe = (tipo: TipoReporte): readonly Motivo[] =>
+  tipo === 'respuesta_asistente'
+    ? ['incorrecto', 'ofensivo', 'otro']
+    : ['ofensivo', 'acoso', 'spam', 'otro'];
 
 /** Lee un texto de una lista por su clave (sin índices sueltos). */
 const de = (o: Record<string, string>, k: string) => new Map(Object.entries(o)).get(k) ?? k;
@@ -28,6 +39,7 @@ const T = {
       mensaje_viaje: 'Reportar este mensaje',
       resena: 'Reportar esta reseña',
       respuesta_resena: 'Reportar esta respuesta',
+      respuesta_asistente: 'Reportar esta respuesta',
     } as Record<TipoReporte, string>,
     ayuda:
       'Lo revisa una persona de nuestro equipo en menos de 24 horas. Nadie sabrá que fuiste tú.',
@@ -36,6 +48,7 @@ const T = {
       ofensivo: 'Es ofensivo',
       acoso: 'Es acoso o una amenaza',
       spam: 'Es spam o publicidad',
+      incorrecto: 'La información no es correcta',
       otro: 'Otra cosa',
     } as Record<string, string>,
     nota: 'Cuéntanos más (opcional)',
@@ -62,6 +75,7 @@ const T = {
       mensaje_viaje: 'Report this message',
       resena: 'Report this review',
       respuesta_resena: 'Report this reply',
+      respuesta_asistente: 'Report this response',
     } as Record<TipoReporte, string>,
     ayuda: 'A person on our team reviews it within 24 hours. No one will know it was you.',
     motivo: 'What’s wrong?',
@@ -69,6 +83,7 @@ const T = {
       ofensivo: 'It’s offensive',
       acoso: 'It’s harassment or a threat',
       spam: 'It’s spam or advertising',
+      incorrecto: 'The information isn’t right',
       otro: 'Something else',
     } as Record<string, string>,
     nota: 'Tell us more (optional)',
@@ -146,7 +161,8 @@ export function HojaReportar({
 }) {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(T, idioma);
-  const [motivo, setMotivo] = useState<(typeof MOTIVOS)[number]>('ofensivo');
+  const MOTIVOS = motivosDe(tipo);
+  const [motivo, setMotivo] = useState<Motivo>(MOTIVOS[0] ?? 'otro');
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState('');
@@ -166,7 +182,13 @@ export function HojaReportar({
     setEnviando(true);
     setError('');
     try {
-      await api.pedir('POST', '/datos/reportes', { tipo, id, motivo, nota: b.valores.nota });
+      if (tipo === 'respuesta_asistente')
+        await api.pedir('POST', '/datos/viajes/asistente/reportar', {
+          id,
+          motivo,
+          nota: b.valores.nota,
+        });
+      else await api.pedir('POST', '/datos/reportes', { tipo, id, motivo, nota: b.valores.nota });
       await b.limpiar();
       setListo(true);
     } catch (x) {
@@ -288,7 +310,7 @@ export function BotonReportar({
             textDecorationLine: 'underline',
           }}
         >
-          {t.reportar}
+          {tipo === 'respuesta_asistente' ? de(t.titulo, tipo) : t.reportar}
         </Text>
       </Pressable>
       <HojaReportar visible={abierto} tipo={tipo} id={id} alCerrar={() => setAbierto(false)} />

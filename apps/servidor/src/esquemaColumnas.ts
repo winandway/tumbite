@@ -1930,6 +1930,46 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "alerta_enviada_en",
     "actualizado_en"
   ],
+  "asistente_busqueda": [
+    "operacion_id",
+    "medido_en",
+    "clave",
+    "motivo",
+    "idioma",
+    "mensaje",
+    "fuente",
+    "acciones_json",
+    "alternativas_json",
+    "datos_json",
+    "version",
+    "creado_en"
+  ],
+  "asistente_busqueda_gasto": [
+    "dia",
+    "microdolares",
+    "llamadas",
+    "error_en",
+    "error"
+  ],
+  "asistente_busqueda_reportes": [
+    "id",
+    "operacion_id",
+    "version",
+    "cliente_id",
+    "mensaje",
+    "fuente",
+    "motivo",
+    "nota",
+    "estado",
+    "creado_en"
+  ],
+  "asistente_busqueda_cambios": [
+    "operacion_anterior",
+    "operacion_nueva",
+    "accion",
+    "cliente_id",
+    "creado_en"
+  ],
   "operaciones": [
     "id",
     "servicio_id",

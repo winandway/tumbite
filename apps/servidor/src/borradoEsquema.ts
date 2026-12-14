@@ -74,6 +74,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   camila_gasto: 'sin_persona',
   // C-DIVOOX-ONE-TOPE: el gasto de IA de Divoox One por día (sin persona).
   one_gasto: 'sin_persona',
+  // C-ASISTENTE-BUSQUEDA: lo que se le dijo a un viaje mientras buscaba (motivo y conteos, sin texto
+  // de la persona) y el viaje que lo reemplazó, por número interno; el gasto por día, sin persona.
+  asistente_busqueda: 'historial',
+  asistente_busqueda_cambios: 'historial',
+  asistente_busqueda_gasto: 'sin_persona',
   camila_preguntas: 'sin_persona',
   // C-BUSCADOR-SIN-RESULTADO: la palabra que nadie encontró en Docs y cuántas veces; sin cuenta,
   // sin dirección de red y sin nada de quien la escribió.

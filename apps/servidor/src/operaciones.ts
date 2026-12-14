@@ -73,6 +73,13 @@ export const SEGUNDOS_RESPIRO_REOFERTA = 30;
  * y en la primera vuelta (`AVISOS_POR_CONDUCTOR`).
  */
 export const OFERTAS_POR_CONDUCTOR = 3;
+/**
+ * C-ASISTENTE-BUSQUEDA (14 dic 2026, Richard por Gerencia) — todos los países. Quien RECHAZÓ un viaje
+ * lo vuelve a recibir pasado este respiro, pero SOLO si sigue siendo el único que puede llevarlo (en
+ * Valencia, un carro de pasajeros fue el único conectado, lo rechazó y el viaje se quedó sin nadie a
+ * quien ofrecerse hasta cerrarse). Con el mismo tope de vueltas (`OFERTAS_POR_CONDUCTOR`).
+ */
+export const MINUTOS_RESPIRO_RECHAZO = 3;
 export const AVISOS_POR_CONDUCTOR = 2;
 /**
  * SQL: «este conductor puede recibir (otra vez) la oferta de esta operación». Una «ofrecida» ya
@@ -80,8 +87,17 @@ export const AVISOS_POR_CONDUCTOR = 2;
  */
 export function puedeRecibirOferta(op: string, conductor: string): string {
   return `NOT EXISTS (SELECT 1 FROM ofertas_operacion v WHERE v.operacion_id = ${op} AND v.conductor_id = ${conductor}
-     AND NOT (v.estado IN ('vencida', 'ofrecida') AND v.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
-              AND v.intentos < ${OFERTAS_POR_CONDUCTOR}))`;
+     AND NOT (${sqlPuedeVolver('v')}))`;
+}
+/**
+ * SQL: la oferta `v` (ya respondida o vencida) deja volver a ofrecer el viaje a ese conductor: la dejó
+ * vencer (C-REOFERTA-VENCIDA) o la rechazó hace más de `MINUTOS_RESPIRO_RECHAZO` (C-ASISTENTE-BUSQUEDA;
+ * el despacho la usa solo si no queda nadie más), siempre por debajo del tope de vueltas.
+ */
+export function sqlPuedeVolver(v: string): string {
+  return `${v}.intentos < ${OFERTAS_POR_CONDUCTOR}
+     AND ((${v}.estado IN ('vencida', 'ofrecida') AND ${v}.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds'))
+       OR (${v}.estado = 'rechazada' AND ${v}.respondida_en <= datetime('now', '-${MINUTOS_RESPIRO_RECHAZO} minutes')))`;
 }
 /**
  * C-CARGA: el tamaño de carga de una carrocería o de un vehículo de Carga pedido, en SQL (0 = no hace
@@ -246,6 +262,8 @@ type Candidato = {
   lng: number;
   /** C-REOFERTA-VENCIDA: ya tuvo (y dejó vencer) esta oferta; va después de los que no la vieron. */
   visto?: boolean;
+  /** C-ASISTENTE-BUSQUEDA: la rechazó hace más del respiro; solo se le ofrece si no queda nadie más. */
+  rechazo?: boolean;
 };
 
 /**
@@ -264,7 +282,8 @@ export async function candidatosParaOperacion(
   const { results } = await db
     .prepare(
       `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
-              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto
+              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto,
+              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id AND w.estado = 'rechazada') AS rechazo
          FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
@@ -317,6 +336,8 @@ export async function candidatosParaOperacion(
     )
     .bind(
       op.id,
+      // C-ASISTENTE-BUSQUEDA: «rechazo».
+      op.id,
       op.servicioId,
       op.zonaId,
       `-${MINUTOS_UBICACION_VIGENTE} minutes`,
@@ -336,6 +357,7 @@ export async function candidatosParaOperacion(
       lng: number;
       puntos: number;
       visto: number;
+      rechazo: number;
     }>();
   const porId = new Map(results.map((r) => [r.conductor_id, r]));
   if (!porId.size) return { candidatos: [], fuente: 'base' };
@@ -354,6 +376,7 @@ export async function candidatosParaOperacion(
           lat: Number(f.lat),
           lng: Number(f.lng),
           visto: f.visto === 1,
+          rechazo: f.rechazo === 1,
         };
       })
       // C-REOFERTA-VENCIDA: primero quien no la vio (el orden por cercanía se mantiene dentro).
@@ -370,6 +393,7 @@ export async function candidatosParaOperacion(
       lat: Number(r.lat),
       lng: Number(r.lng),
       visto: r.visto === 1,
+      rechazo: r.rechazo === 1,
     }))
     .filter((c) => c.km <= KM_MAXIMO_OFERTA)
     .sort((a, b) => Number(a.visto) - Number(b.visto) || a.km - b.km || b.puntos - a.puntos);
@@ -979,7 +1003,7 @@ export async function repartirOperaciones(
         rumboHaciaCasa(c, recogida, destinoViaje, d, d.ajustes)
       );
     };
-    const aptos = candidatos.filter((c) => {
+    const todosAptos = candidatos.filter((c) => {
       if (yaOfrecidos.has(c.conductorId)) return false;
       if (conMenores && !conMenores.has(c.vehiculoId)) return false;
       if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return false;
@@ -996,6 +1020,10 @@ export async function repartirOperaciones(
       if (destino.tipo === 'regreso') return vaDeRegreso(c);
       return destinoViaje != null && acercaAlDestino(c, destinoViaje, destino);
     });
+    // C-ASISTENTE-BUSQUEDA: quien lo rechazó vuelve a recibirlo solo si no queda nadie más.
+    const aptos = todosAptos.some((c) => !c.rechazo)
+      ? todosAptos.filter((c) => !c.rechazo)
+      : todosAptos;
     // C-PROMO-CONDUCTOR-FUNDADOR: entre los apuntados cercanos va primero al que le faltan menos
     // invitadas para completar las suyas (así cierran y nadie queda a medias); a igual cuenta, el
     // orden de siempre (el orden de `sort` es estable).
@@ -1045,9 +1073,7 @@ export async function repartirOperaciones(
            ganancia_centavos = excluded.ganancia_centavos, km = excluded.km,
            creada_en = datetime('now'), respondida_en = NULL,
            intentos = ofertas_operacion.intentos + 1
-         WHERE ofertas_operacion.estado = 'vencida'
-           AND ofertas_operacion.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
-           AND ofertas_operacion.intentos < ${OFERTAS_POR_CONDUCTOR}
+         WHERE ${sqlPuedeVolver('ofertas_operacion')}
          RETURNING intentos`,
       )
       .bind(

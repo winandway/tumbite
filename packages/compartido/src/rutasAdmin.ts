@@ -25,6 +25,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/tablero': 'monitoreo.ver',
   // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): el tablero en vivo y la prueba piloto.
   'GET /admin/en-vivo': 'monitoreo.ver',
+  // C-ASISTENTE-BUSQUEDA: «Viajes sin conductor ahora», por las ciudades de la persona.
+  'GET /admin/viajes-sin-conductor': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
   'GET /admin/operacion-ciudad': 'monitoreo.ver',
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
@@ -862,6 +864,7 @@ const PROPIO_DINERO = sinCiudad(
 export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
   'GET /admin/en-vivo': CONSULTA,
+  'GET /admin/viajes-sin-conductor': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
   'GET /admin/cuentas-trabadas/comprobacion': CONSULTA,

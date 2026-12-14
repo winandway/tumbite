@@ -16,7 +16,7 @@ import { AVISO, plantillaAviso } from './whatsappPlantillasAvisos';
  * C-SIN-CONDUCTORES-CERCA (6 dic 2026, emergencia de Gerencia) — todos los países. 19 de 22 viajes de
  * Moto y Carro en producción los canceló el pasajero porque no había conductores conectados cerca y
  * su pantalla solo decía «Buscando conductor». Comprobado en ROJO: sin el campo de la cotización, sin
- * la verdad a los 60 segundos, sin el llamado de Camila de 5 en 5, sin el tope de 30 minutos y sin el
+ * la verdad a los 60 segundos, sin el llamado de Camila de 5 en 5, sin el tope de 15 minutos y sin el
  * texto del instalador viejo, estas pruebas fallan.
  */
 afterEach(() => vi.unstubAllGlobals());
@@ -271,7 +271,7 @@ describe('C-SIN-CONDUCTORES-CERCA · Camila llama a los desconectados más cerca
     expect(await llamados(id)).toHaveLength(2 * POR_TANDA);
   });
 
-  it('con avisos de Driver activos va por la app; nunca dos veces en 30 minutos al mismo conductor', async () => {
+  it('con avisos de Driver activos va por la app; nunca dos veces en 15 minutos al mismo conductor', async () => {
     const { m, pedir, llamados, atras, cancelar } = await escenario();
     const cond = [];
     for (const km of [1, 2, 3, 4, 5, 6, 7]) cond.push(await desconectado(m, km));
@@ -285,7 +285,7 @@ describe('C-SIN-CONDUCTORES-CERCA · Camila llama a los desconectados más cerca
     expect(l1).toHaveLength(5);
     expect(l1[0]?.canal).toBe('app');
     expect(await cancelar(primero)).toBe(200);
-    // Otro pasajero pide al rato: los 5 ya llamados (hace menos de 30 minutos) no se repiten.
+    // Otro pasajero pide al rato: los 5 ya llamados (hace menos de 15 minutos) no se repiten.
     await atras(10 * 60);
     const otra = await m.cuenta('cliente', 'Otra Pasajera');
     const segundo = await pedir(otra);
@@ -294,8 +294,8 @@ describe('C-SIN-CONDUCTORES-CERCA · Camila llama a los desconectados más cerca
       cond[5]!.id,
       cond[6]!.id,
     ]);
-    // Pasados los 30 minutos, vuelven a poder recibirlo (para un viaje nuevo).
-    await atras(21 * 60);
+    // C-ASISTENTE-BUSQUEDA: pasados los 15 minutos, vuelven a poder recibirlo (para un viaje nuevo).
+    await atras(6 * 60);
     const tercera = await m.cuenta('cliente', 'Tercera Pasajera');
     const tercero = await pedir(tercera);
     expect((await llamados(tercero)).map((x) => x.conductor_id)).toEqual(

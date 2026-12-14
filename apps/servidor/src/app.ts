@@ -77,6 +77,8 @@ import { cuentaPrueba } from './rutas/cuentaPrueba';
 import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
+import { asistenteReportar } from './rutas/asistenteReportar';
+import { viajesSinConductor } from './rutas/viajesSinConductor';
 import { operacionCiudad } from './rutas/operacionCiudad';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { rutasCampana } from './campana';
@@ -162,6 +164,7 @@ import { saludCamila } from './camila/salud';
 import { saludEsperaPuntos } from './esperaPuntos';
 import { oneRutas, usarRaizOne } from './one/rutas';
 import { saludOne } from './one/gasto';
+import { saludAsistenteBusqueda } from './asistenteBusquedaIa';
 import { saludCorreoEntrante } from './camila/correoEntrante';
 import { direcciones } from './rutas/direcciones';
 import { fotoPuerta } from './rutas/fotoPuerta';
@@ -806,6 +809,13 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: divoox one', e);
       return 'error' as const;
     });
+  // C-ASISTENTE-BUSQUEDA: el asistente de la búsqueda no gasta más que su tope del día (dentro del
+  // de Divoox One); con el tope o sin modelo sigue con sus mensajes fijos.
+  if (c.env.DB)
+    piezas.asistenteBusqueda = await saludAsistenteBusqueda(c.env.DB).catch((e: unknown) => {
+      console.error('salud: asistente de búsqueda', e);
+      return 'error' as const;
+    });
   // C-VERIFICACION-IA: la verificación de fotos con IA no gasta más que su tope del día.
   if (c.env.DB)
     piezas.verificacion_ia = await saludVerificacionIa(c.env, c.env.DB).catch((e: unknown) => {
@@ -1346,6 +1356,8 @@ app.route('/datos', recogidaViaje);
 app.route('/datos', llamadaViaje);
 app.route('/datos', pinMataMapa);
 app.route('/datos', dinamicaViaje);
+// C-ASISTENTE-BUSQUEDA: antes que viajesPasajero, para que /viajes/asistente no caiga en /viajes/:id.
+app.route('/datos', asistenteReportar);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).
 app.route('/datos', preciosZona);
@@ -1400,6 +1412,7 @@ app.route('/datos', informes);
 // C-PANEL-ARMAZON: lecturas de los tableros del panel web (nunca escriben).
 app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
+app.route('/datos', viajesSinConductor);
 // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
 app.route('/datos', operacionCiudad);
 // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
