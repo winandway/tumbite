@@ -144,6 +144,8 @@ export function skuNuevo(codigo: string, ahora: number = Date.now(), azar: numbe
     .padStart(2, '0')}`;
 }
 
+export { skuVisible } from '@tumbite/compartido';
+
 export type FormProducto = {
   nombre: string;
   precio: string;

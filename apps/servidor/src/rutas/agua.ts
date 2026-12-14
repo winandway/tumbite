@@ -245,12 +245,17 @@ async function vistaComercio(c: Ctx) {
   const modo = (await modoAguaDe(t.db, t.id, t.tipo)) ?? conf.modos[0]!;
   const { results } = await t.db
     .prepare(
-      `SELECT p.sku, o.precio, o.disponible FROM catalogo_productos p
+      `SELECT p.sku, p.imagen, o.precio, o.disponible FROM catalogo_productos p
          LEFT JOIN catalogo_ofertas o ON o.producto_id = p.id AND o.comercio_id = p.comercio_id
         WHERE p.comercio_id = ? AND p.sku LIKE 'AGUA-%'`,
     )
     .bind(t.id)
-    .all<{ sku: string; precio: number | null; disponible: number | null }>();
+    .all<{
+      sku: string;
+      imagen: string | null;
+      precio: number | null;
+      disponible: number | null;
+    }>();
   const porTamano = new Map(results.map((r) => [tamanoDeSku(r.sku), r]));
   return {
     esAgua: t.tipo === 'agua',
@@ -269,6 +274,7 @@ async function vistaComercio(c: Ctx) {
         nombreEn: x.en,
         precio: f?.precio == null ? null : Number(f.precio),
         disponible: Number(f?.disponible ?? 0) === 1,
+        imagen: f?.imagen ?? '',
       };
     }),
   };
@@ -284,6 +290,9 @@ const esquemaAgua = z.object({
         id: z.string().trim().min(1).max(20),
         precio: z.number().int().min(0).max(100_000_000),
         disponible: z.boolean(),
+        // C-AGUA-FOTO (14 dic 2026): la foto del botellón, como la sube la carga rápida. Vacía = se
+        // queda la que ya tenía.
+        imagen: z.string().trim().max(500).optional(),
       }),
     )
     .min(1)
@@ -326,6 +335,7 @@ agua.put('/mi-restaurante/agua', async (c) => {
       categoria1: conf.pasillo,
       precio: x.precio,
       disponible: x.disponible,
+      imagen: x.imagen ?? '',
       pasillo: conf.pasillo,
       descripcion:
         d.modo === 'recarga'

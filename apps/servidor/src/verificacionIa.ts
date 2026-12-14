@@ -58,7 +58,14 @@ export function topeVerificacionMicro(env: Pick<Env, 'TOPE_VERIFICACION_IA_CENTA
 }
 
 export type Imagen = { bytes: Uint8Array; mime: string };
-export type PedidoIa = { sistema: string; texto: string; imagenes: Imagen[]; json: unknown };
+export type PedidoIa = {
+  sistema: string;
+  texto: string;
+  imagenes: Imagen[];
+  json: unknown;
+  /** C-CARTA-POR-FOTO: fichas de salida (una carta o una lista no caben en las de una sola foto). */
+  salidaMaxima?: number;
+};
 export type RespuestaIa = { texto: string; entrada: number; salida: number; cortada?: boolean };
 export type LlamadaIa = (env: Env, p: PedidoIa) => Promise<RespuestaIa>;
 
@@ -71,6 +78,37 @@ function aBase64(bytes: Uint8Array): string {
 
 /** Fichas de salida de sobra para el JSON (ocupa unas 60); el tope solo corta un desvarío. */
 export const SALIDA_MAXIMA_IA = 1024;
+/**
+ * C-CARTA-POR-FOTO (14 dic 2026): una carta o una lista de precios entera. 8192 fichas de salida
+ * cuestan como mucho un centavo de dólar; el tope de gasto del día sigue mandando.
+ */
+export const SALIDA_MAXIMA_LISTA = 8192;
+
+const TIPOS_MOLDE_VIEJO = new Set(['OBJECT', 'ARRAY', 'STRING', 'NUMBER', 'INTEGER', 'BOOLEAN']);
+
+/**
+ * C-MOLDE-COMO-EJEMPLO (14 dic 2026): un molde al estilo del proveedor anterior (`type: 'OBJECT'`…) se
+ * vuelve un ejemplo simple de la respuesta; con el molde tal cual, el modelo lo copiaba antes de
+ * contestar y la respuesta dejaba de ser JSON. Cualquier otra forma (los esquemas de la verificación)
+ * se manda como está.
+ */
+export function formaDeEjemplo(molde: unknown): unknown {
+  const m = molde as { type?: unknown; properties?: unknown; items?: unknown; nullable?: unknown };
+  if (!m || typeof m !== 'object' || typeof m.type !== 'string' || !TIPOS_MOLDE_VIEJO.has(m.type))
+    return molde;
+  if (m.type === 'OBJECT')
+    return Object.fromEntries(
+      Object.entries((m.properties ?? {}) as Record<string, unknown>).map(([k, v]) => [
+        k,
+        formaDeEjemplo(v),
+      ]),
+    );
+  if (m.type === 'ARRAY') return [formaDeEjemplo(m.items)];
+  if (m.nullable === true) return null;
+  if (m.type === 'STRING') return '';
+  if (m.type === 'BOOLEAN') return false;
+  return 0;
+}
 
 /**
  * C-VERIFICACION-IA-RESPONDE — todos los países. El cuerpo de la consulta, aparte para que lleve su
@@ -83,7 +121,7 @@ export function cuerpoIa(p: PedidoIa) {
     messages: [
       {
         role: 'system',
-        content: `${p.sistema}\n\nResponde SOLO con un objeto JSON válido con esta forma:\n${JSON.stringify(p.json)}`,
+        content: `${p.sistema}\n\nResponde SOLO con un objeto JSON válido con esta forma:\n${JSON.stringify(formaDeEjemplo(p.json))}`,
       },
       {
         role: 'user',
@@ -98,7 +136,7 @@ export function cuerpoIa(p: PedidoIa) {
     ],
     thinking: { type: 'disabled' },
     temperature: 0,
-    max_tokens: SALIDA_MAXIMA_IA,
+    max_tokens: Math.min(p.salidaMaxima ?? SALIDA_MAXIMA_IA, SALIDA_MAXIMA_LISTA),
     response_format: { type: 'json_object' },
   };
 }

@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 
 /** Cabeceras de seguridad en TODAS las respuestas. */
@@ -37,11 +37,14 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
  * Límite de intentos por IP y ruta. Vive en memoria del aislado: frena ráfagas
  * de un mismo origen. Para el login y los pagos se refuerza con Turnstile.
  */
-export function limiteIntentos(maximo: number, ventanaMs: number): MiddlewareHandler {
+export function limiteIntentos(
+  maximo: number,
+  ventanaMs: number,
+  quien: (c: Context) => string = (c) => c.req.header('cf-connecting-ip') ?? 'desconocida',
+): MiddlewareHandler {
   const registro = new Map<string, { cuenta: number; desde: number }>();
   return async (c, next) => {
-    const ip = c.req.header('cf-connecting-ip') ?? 'desconocida';
-    const llave = `${ip}:${c.req.path}`;
+    const llave = `${quien(c)}:${c.req.path}`;
     const ahora = Date.now();
     const r = registro.get(llave);
     if (!r || ahora - r.desde > ventanaMs) {
@@ -153,3 +156,57 @@ export function frenoLlaveVencida(maximo = 20, ventanaMs = 10 * 60_000): Middlew
     if (registro.size > 5000) registro.clear();
   };
 }
+
+/** La cookie de la sesión en la web (COOKIE_SESION de sesion.ts). */
+const GALLETA_SESION = /(?:^|; )tumbite_sesion=([^;]+)/;
+
+/** Huella corta (FNV-1a) del token de la sesión: el límite nunca guarda el token en sí. */
+function huellaToken(token: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < token.length; i++) {
+    h ^= token.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/**
+ * Límite por CUENTA (la sesión de la cabecera o de la cookie) y ruta, con un techo aparte para toda
+ * la red. Sin sesión, la red cuenta como una cuenta. En memoria del aislado, como limiteIntentos.
+ */
+export function limiteIntentosPorCuenta(
+  maximoCuenta: number,
+  maximoRed: number,
+  ventanaMs: number,
+): MiddlewareHandler {
+  const token = (c: Context) => {
+    const auth = c.req.header('authorization') ?? '';
+    return auth.startsWith('Bearer ')
+      ? auth.slice(7).trim()
+      : (GALLETA_SESION.exec(c.req.header('cookie') ?? '')?.[1] ?? '');
+  };
+  const ip = (c: Context) => c.req.header('cf-connecting-ip') ?? 'desconocida';
+  const porRed = limiteIntentos(maximoRed, ventanaMs, (c) => `red-${ip(c)}`);
+  const porCuenta = limiteIntentos(maximoCuenta, ventanaMs, (c) => {
+    const t = token(c);
+    return t ? `cuenta-${huellaToken(t)}` : ip(c);
+  });
+  return async (c, next) => {
+    // Sin sesión, la red cuenta como una cuenta (lo de siempre).
+    if (!token(c)) return porCuenta(c, next);
+    let paso = false;
+    const frenoRed = await porRed(c, async () => {
+      paso = true;
+    });
+    if (!paso) return frenoRed;
+    return porCuenta(c, next);
+  };
+}
+
+/**
+ * C-FOTOS-POR-CUENTA (14 dic 2026): cada foto de un plato son tres subidas. Contaba 30 por RED y en
+ * Venezuela muchos celulares comparten la dirección del operador o el wifi de una reunión: diez
+ * dueños subiendo su carta a la vez se trababan. Ahora, 90 por cuenta (30 fotos por minuto) y un
+ * techo de 600 por red, que solo frena un abuso.
+ */
+export const limiteFotosComercio = limiteIntentosPorCuenta(90, 600, 60_000);

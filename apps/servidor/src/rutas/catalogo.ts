@@ -63,6 +63,7 @@ import { leerConfigDinero } from './dinero';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import { esDeRevision } from '../revisionAislada';
+import { traducirDespues } from '../traduccionMenu';
 
 export const catalogo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -883,12 +884,23 @@ catalogo.put('/mi-restaurante', async (c) => {
   const celda = d.lat != null && d.lng != null ? geohash(d.lat, d.lng) : null;
   // Área de cobertura en la que cae el local (C-TERRITORIO): define qué franquicia lo ve.
   const areaId = d.lat != null && d.lng != null ? await areaPara(db, d.lat, d.lng) : null;
+  // C-ASISTENTE-COMERCIO: sin teléfono del negocio, el celular confirmado de la cuenta del dueño
+  // (la lista de activación lo pide y el dueño ya lo escribió al registrarse).
+  const telefono =
+    d.telefono ||
+    (
+      await db
+        .prepare('SELECT telefono FROM usuarios WHERE id = ?')
+        .bind(u.id)
+        .first<{ telefono: string | null }>()
+    )?.telefono ||
+    '';
   const valores = [
     d.nombre,
     d.descripcionEs,
     d.descripcionEn,
     d.categoria,
-    d.telefono,
+    telefono,
     d.direccion,
     d.lat,
     d.lng,
@@ -953,6 +965,42 @@ catalogo.patch('/mi-restaurante/aceptar-solo', async (c) => {
     .bind(activo ? 1 : 0, rid)
     .run();
   return c.json({ ok: true, aceptarSolo: activo });
+});
+
+/**
+ * C-ASISTENTE-COMERCIO (14 dic 2026, Richard por Gerencia): el último paso del asistente de Merchant,
+ * «Encender mi negocio». Pasa el revisor de comercios (aprueba solo si no falta nada ni hay dudas) y,
+ * si queda aprobado y la lista de activación está completa, lo abre. Nunca enciende un servicio en
+ * una zona: si el servicio no está abierto en su ciudad, el negocio queda listo y abre ese día.
+ */
+catalogo.post('/mi-restaurante/encender', async (c) => {
+  const rid = await exigirMiRestaurante(c, 'dueno');
+  const db = base(c);
+  await revisarComercio(c.env, db, rid);
+  const f = (await db
+    .prepare('SELECT * FROM restaurantes WHERE id = ?')
+    .bind(rid)
+    .first<FilaRest>())!;
+  const activacion = await activacionDe(db, f);
+  const rev = await db
+    .prepare(
+      'SELECT resultado, faltan_json, dudas_json FROM revision_comercios WHERE restaurante_id = ?',
+    )
+    .bind(rid)
+    .first<{ resultado: string; faltan_json: string | null; dudas_json: string | null }>();
+  // Lo que pide el revisor y lo que pide la lista de activación, en una sola lista y sin repetir.
+  const faltan = [
+    ...new Set([
+      ...(JSON.parse(String(rev?.faltan_json ?? '[]')) as string[]),
+      ...activacion.items.filter((i) => i.obligatorio && !i.listo).map((i) => i.clave),
+    ]),
+  ];
+  const enRevision =
+    f.estado !== 'aprobado' && (JSON.parse(String(rev?.dudas_json ?? '[]')) as string[]).length > 0;
+  const encendido = f.estado === 'aprobado' && activacion.lista;
+  if (encendido)
+    await db.prepare('UPDATE restaurantes SET abierto = 1 WHERE id = ?').bind(rid).run();
+  return c.json({ encendido, estado: f.estado, enRevision, faltan, activacion });
 });
 
 catalogo.patch('/mi-restaurante/abierto', async (c) => {
@@ -1044,6 +1092,8 @@ catalogo.post('/mi-restaurante/platos', async (c) => {
     )
     .run();
   const f = await base(c).prepare('SELECT * FROM platos WHERE id = ?').bind(id).first<FilaRest>();
+  // C-INGLES-SOLO: el inglés lo pone el servidor después de responder.
+  await traducirDespues(c.env, base(c), rid);
   return c.json({ plato: aPlato(f as FilaRest) }, 201);
 });
 
@@ -1140,7 +1190,9 @@ const idiomaMensajes = (c: Ctx): 'es' | 'en' =>
 catalogo.post('/mi-restaurante/platos/importar', async (c) => {
   const rid = await exigirMiRestaurante(c, 'manager');
   const d = await leerCuerpo(c, esquemaImportarMenu);
-  return c.json(await importarMenu(base(c), rid, d.csv, d.confirmar, idiomaMensajes(c)));
+  const r = await importarMenu(base(c), rid, d.csv, d.confirmar, idiomaMensajes(c));
+  if (r.guardado) await traducirDespues(c.env, base(c), rid);
+  return c.json(r);
 });
 
 /** Alta asistida: nuestro equipo carga el menú por el restaurante (queda en la auditoría). */
@@ -1194,6 +1246,7 @@ catalogo.put('/mi-restaurante/platos/:id', async (c) => {
     )
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Ese plato no existe en tu menú.', undefined, 404);
+  await traducirDespues(c.env, base(c), rid);
   const f = await base(c)
     .prepare('SELECT * FROM platos WHERE id = ?')
     .bind(c.req.param('id'))

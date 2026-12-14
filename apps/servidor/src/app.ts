@@ -45,6 +45,7 @@ import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 import {
   cabecerasSeguridad,
   frenoLlaveVencida,
+  limiteFotosComercio,
   limiteIntentos,
   limiteIntentosPersistente,
 } from './seguridad';
@@ -439,7 +440,7 @@ app.use('/datos/cuentas/telefono/verificar', limiteIntentos(10, 60_000));
 app.use('/datos/cuentas/telefono/whatsapp', limiteIntentos(5, 60_000));
 app.use('/datos/repartidor/telefono/verificar', limiteIntentos(10, 60_000));
 app.use('/datos/equipo-interno/invitacion/*', limiteIntentosPersistente(10, 60_000));
-app.use('/datos/mi-restaurante/fotos', limiteIntentos(30, 60_000));
+app.use('/datos/mi-restaurante/fotos', limiteFotosComercio);
 app.use('/datos/viajes/cotizar', limiteIntentos(30, 60_000));
 // C-VIAJE-PARADAS: mirar o cambiar las paradas pide una ruta cada vez (como cotizar).
 app.use('/datos/viajes/:id/paradas', limiteIntentos(30, 60_000));

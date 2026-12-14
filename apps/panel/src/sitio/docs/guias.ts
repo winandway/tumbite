@@ -4,6 +4,7 @@ import { GUIAS_MOTO } from './borradores/moto';
 import { GUIAS_CARRO } from './carro';
 import { CAMIONETA_PUBLICADA, GUIAS_CAMIONETA } from './camioneta';
 import { AGUA_PUBLICADA, GUIAS_AGUA } from './agua';
+import { GUIA_CARGA_RAPIDA } from './cargaRapida';
 import { ANUNCIO_FLOTA_PUBLICADA, GUIA_ANUNCIO_FLOTA } from './anuncioFlota';
 import { GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
 import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
@@ -13526,6 +13527,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
       return {
         ...s,
         guias: [
+          // C-CARTA-FACIL: «Sube tu carta en minutos», lo primero que lee un comercio nuevo.
+          idioma === 'es' ? GUIA_CARGA_RAPIDA.es : GUIA_CARGA_RAPIDA.en,
           ...s.guias,
           avisosActor.restaurante,
           ...restaurantesUnica,
