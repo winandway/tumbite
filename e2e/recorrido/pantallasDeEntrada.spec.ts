@@ -199,10 +199,16 @@ for (const idioma of ['es', 'en'] as const) {
       if (r.request().method() === 'DELETE' && r.url().includes('/datos/cuentas/yo')) borrada();
     });
     await p.getByTestId('crear-mi-cuenta').click();
-    // Ya dentro: la app le ofrece completar su restaurante ahí mismo, sin pedirle una computadora.
+    // Ya dentro: C-ALTA-NATIVA (14 dic 2026), el alta del negocio se hace ahí mismo con tres datos
+    // (nombre, dirección y guardar), sin pedirle una computadora ni abrir el panel web.
     await expect(
-      p.getByRole('button', { name: en ? 'Complete my business' : 'Completar mi negocio' }),
-    ).toBeVisible({ timeout: 30_000 });
+      p.getByText(en ? 'Your business in a minute' : 'Tu negocio en un minuto'),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(p.getByTestId('alta-nombre')).toBeVisible();
+    await expect(p.getByTestId('alta-direccion')).toBeVisible();
+    await expect(p.getByTestId('alta-guardar')).toBeVisible();
     await guardar(p, 'app-restaurante-app-completar', true);
     if (!STAGING)
       expect(sqlLocal(`SELECT rol FROM usuarios WHERE correo = '${correo}'`)[0]).toMatchObject({
