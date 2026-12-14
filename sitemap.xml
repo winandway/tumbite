@@ -168,6 +168,7 @@
   <url><loc>https://divoox.com/docs/restaurants/verify</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/gifts</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/earnings</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/restaurants/business-group</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/restaurant-notifications</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/own-restaurants-with-your-account</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/restaurants/sell-bottled-water</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
@@ -320,7 +321,7 @@
   <url><loc>https://divoox.com/docs/business/flex-tracking-page</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/create-account</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
-  <url><loc>https://divoox.com/docs/account/zone-group</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/account/customer-group</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/map-colors</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/install-from-browser</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/account/password</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
@@ -565,6 +566,7 @@
   <url><loc>https://divoox.com/es/docs/restaurants/verify</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/gifts</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/earnings</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/restaurants/business-group</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/restaurant-notifications</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/own-restaurants-with-your-account</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/restaurants/sell-bottled-water</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
@@ -717,7 +719,7 @@
   <url><loc>https://divoox.com/es/docs/business/flex-tracking-page</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/create-account</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
-  <url><loc>https://divoox.com/es/docs/account/zone-group</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/account/customer-group</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/map-colors</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/install-from-browser</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/account/password</loc><lastmod>2026-12-14</lastmod><priority>0.7</priority></url>
