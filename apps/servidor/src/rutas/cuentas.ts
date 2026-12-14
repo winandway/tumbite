@@ -2182,7 +2182,14 @@ cuentas.post('/puente', limiteIntentos(20, 60_000), async (c) => {
     .bind(await sha256(codigo), u.id, esPapelDePersona(u.rol) ? u.rol : null)
     .run();
   const origen = new URL(c.req.url).origin;
-  return c.json({ url: `${origen}/datos/cuentas/puente/${codigo}?a=${encodeURIComponent(d.a)}` });
+  // C-PANEL-EN-IDIOMA-DE-LA-APP: las apps ya publicadas mandan su idioma solo en «x-idioma»; la
+  // página llega en ese idioma. Si la dirección ya trae uno (apps nuevas), ese manda.
+  const idiomaApp = idiomaDeDireccion(`?idioma=${c.req.header('x-idioma') ?? ''}`);
+  const a =
+    idiomaApp && !idiomaDeDireccion(d.a.slice(d.a.indexOf('?') + 1 || d.a.length))
+      ? panelEnIdioma(d.a, idiomaApp)
+      : d.a;
+  return c.json({ url: `${origen}/datos/cuentas/puente/${codigo}?a=${encodeURIComponent(a)}` });
 });
 
 cuentas.get('/puente/:codigo', limiteIntentos(30, 60_000), async (c) => {
