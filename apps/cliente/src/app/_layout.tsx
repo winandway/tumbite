@@ -76,7 +76,7 @@ export default function Raiz() {
           <AbrirAvisos />
           {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez. */}
           <PreguntaLugar rol="cliente" />
-          {/* C-BIENVENIDA-GRUPO-ZONA: una sola vez, el grupo de WhatsApp de su zona (espera a la ciudad). */}
+          {/* C-GRUPOS-POR-PUBLICO: una sola vez, el grupo de CLIENTES de su zona (espera a la ciudad). El servidor nunca le da a esta app el de conductores ni el de comercios. */}
           <BienvenidaGrupoZona rol="cliente" />
           {/* C-SOBRE-LOS-BOTONES: nada queda debajo de los botones del teléfono (Android). */}
           <SobreLosBotones>

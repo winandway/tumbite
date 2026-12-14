@@ -5,6 +5,8 @@ import type { LugarCuenta } from './lugarCuenta';
 
 /** C-BIENVENIDA-GRUPO-ZONA: lo que responde `GET /datos/cuentas/grupo-zona`. */
 export type RespuestaGrupoZona = {
+  /** C-GRUPOS-POR-PUBLICO: de quién es el grupo que llegó (lo decide el servidor por la app). */
+  publico?: 'conductores' | 'clientes' | 'comercios' | null;
   zona: { id: string; ciudad: string } | null;
   grupoUrl: string | null;
   /** C-GRUPO-SOPORTE-ZONA: el nombre del grupo que cargó el equipo (null = «Grupo de tu zona»). */

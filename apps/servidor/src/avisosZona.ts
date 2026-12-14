@@ -1,6 +1,6 @@
 import { type QuienOpera, nombreCorto } from './gerentesOperaciones';
 import { correoNoDePruebaSql } from './correosDePrueba';
-import { leerEnlaceGrupo, sentenciaGrupoZona } from './grupoZona';
+import { type PublicoGrupo, leerEnlaceGrupo, sentenciaGrupoPublico } from './grupoZona';
 import { puedeKyc } from './palancaKyc';
 import { SQL_COMERCIO_POR_APROBAR } from './pendientesUnicos';
 import { CONDUCTOR_REAL_EN_ZONA, ZONA_REVISION_TIENDAS, olvidarSaludPanico } from './panicoZona';
@@ -56,7 +56,9 @@ export type TipoAvisoZona =
   | 'zona_sin_gerente'
   | 'verificacion_por_completar'
   | 'comercio_por_aprobar'
-  | 'grupo_sin_cargar';
+  | 'grupo_sin_cargar'
+  | 'grupo_clientes_sin_cargar'
+  | 'grupo_comercios_sin_cargar';
 
 /** Lo que la zona necesita, en orden: primero lo que deja a alguien sin ayuda. */
 export const TIPOS_AVISO_ZONA: readonly TipoAvisoZona[] = [
@@ -66,6 +68,8 @@ export const TIPOS_AVISO_ZONA: readonly TipoAvisoZona[] = [
   'verificacion_por_completar',
   'comercio_por_aprobar',
   'grupo_sin_cargar',
+  'grupo_clientes_sin_cargar',
+  'grupo_comercios_sin_cargar',
 ];
 
 /** Quién puede resolverlo en la zona (`central` = nadie local: sube directo). */
@@ -75,6 +79,8 @@ export const QUIEN_RESUELVE: Record<TipoAvisoZona, 'local' | 'central'> = {
   verificacion_por_completar: 'local',
   comercio_por_aprobar: 'local',
   grupo_sin_cargar: 'local',
+  grupo_clientes_sin_cargar: 'local',
+  grupo_comercios_sin_cargar: 'local',
   // Nombrar al Gerente de una zona es del equipo central: nadie de la zona puede hacerlo.
   zona_sin_gerente: 'central',
 };
@@ -86,6 +92,8 @@ export const PLAZO_HORAS: Record<TipoAvisoZona, number> = {
   verificacion_por_completar: 48,
   comercio_por_aprobar: 24,
   grupo_sin_cargar: 72,
+  grupo_clientes_sin_cargar: 72,
+  grupo_comercios_sin_cargar: 72,
   zona_sin_gerente: 0,
 };
 
@@ -111,6 +119,8 @@ type FilaZona = {
   h: string;
   gerentes: number;
   grupo: number;
+  grupo_clientes: number;
+  grupo_comercios: number;
 };
 
 /**
@@ -124,6 +134,11 @@ const SQL_ZONA_CON_GRUPO = `CASE WHEN EXISTS (SELECT 1 FROM zona_grupo_whatsapp 
                  WHERE gz.zona_id = z.id AND gz.fin_en IS NULL AND length(COALESCE(gc.grupo_url, '')) > 0)
  END`;
 
+/** C-GRUPOS-POR-PUBLICO: ¿la zona tiene su grupo de clientes / de comercios? */
+const SQL_ZONA_CON_GRUPO_DE = (publico: 'clientes' | 'comercios') =>
+  `EXISTS (SELECT 1 FROM zona_grupos_publico gp WHERE gp.zona_id = z.id AND gp.publico = '${publico}'
+            AND length(COALESCE(gp.grupo_url, '')) > 0)`;
+
 /**
  * Las zonas que cuentan: abiertas, con al menos un conductor real que puede trabajar (C-PANICO-SOLO-REALES)
  * y fuera de la de revisión de las tiendas. `soloZona` limita a una (el panel de un gerente).
@@ -134,14 +149,18 @@ async function zonasQueCuentan(db: D1Database, soloZona?: string) {
       `SELECT z.id, z.nombre, z.responsable_telefono AS t,
               COALESCE(z.responsable_heredado_de, '') AS h,
               (SELECT COUNT(*) FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo') AS gerentes,
-              ${SQL_ZONA_CON_GRUPO} AS grupo
+              ${SQL_ZONA_CON_GRUPO} AS grupo,
+              ${SQL_ZONA_CON_GRUPO_DE('clientes')} AS grupo_clientes,
+              ${SQL_ZONA_CON_GRUPO_DE('comercios')} AS grupo_comercios
          FROM zonas z
         WHERE z.activa = 1 AND z.id <> ?1 AND (?2 IS NULL OR z.id = ?2)
           -- Primero lo barato: solo las zonas con algo pendiente pagan la búsqueda de conductores.
           AND (length(COALESCE(z.responsable_telefono, '')) < 8
                OR COALESCE(z.responsable_heredado_de, '') <> ''
                OR NOT EXISTS (SELECT 1 FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo')
-               OR NOT (${SQL_ZONA_CON_GRUPO}))
+               OR NOT (${SQL_ZONA_CON_GRUPO})
+               OR NOT ${SQL_ZONA_CON_GRUPO_DE('clientes')}
+               OR NOT ${SQL_ZONA_CON_GRUPO_DE('comercios')})
           AND ${CONDUCTOR_REAL_EN_ZONA}
         LIMIT 500`,
     )
@@ -156,6 +175,8 @@ const avisosDeFila = (z: FilaZona): AvisoZona[] => {
   if (!telefonoE164(z.t)) tipos.push('panico_sin_responsable');
   else if (z.h) tipos.push('panico_copiado');
   if (!Number(z.grupo)) tipos.push('grupo_sin_cargar');
+  if (!Number(z.grupo_clientes)) tipos.push('grupo_clientes_sin_cargar');
+  if (!Number(z.grupo_comercios)) tipos.push('grupo_comercios_sin_cargar');
   return tipos.map((tipo) => ({ zonaId: z.id, zonaNombre: z.nombre, tipo }));
 };
 
@@ -552,7 +573,12 @@ export async function tareasDeZona(db: D1Database, a: QuienOpera, ahora = Date.n
   const opsKyc = ops.filter((o) => Number(o.puede_kyc) === 1);
   // Quién tiene a cargo cada tarea en esta zona (nombres cortos), y si es quien mira.
   const aCargo = (tipo: TipoAvisoZona): { nombres: string[]; mia: boolean } => {
-    if (tipo === 'grupo_sin_cargar' || tipo === 'comercio_por_aprobar')
+    if (
+      tipo === 'grupo_sin_cargar' ||
+      tipo === 'grupo_clientes_sin_cargar' ||
+      tipo === 'grupo_comercios_sin_cargar' ||
+      tipo === 'comercio_por_aprobar'
+    )
       return { nombres: [nombreGerente], mia: yo };
     if (tipo === 'verificacion_por_completar') {
       if (opsKyc.length)
@@ -625,12 +651,17 @@ export async function tareasDeZona(db: D1Database, a: QuienOpera, ahora = Date.n
  * El Gerente de Zona pega el enlace del grupo de WhatsApp de SU zona desde la tarea (el mismo guardado
  * que «Datos para mi equipo» y la ficha de la zona: gana el último que guardó).
  */
-export async function cargarGrupoDesdeTarea(db: D1Database, a: QuienOpera, texto: string) {
+export async function cargarGrupoDesdeTarea(
+  db: D1Database,
+  a: QuienOpera,
+  texto: string,
+  publico: PublicoGrupo = 'conductores',
+) {
   if (a.operador || !a.usuario_id)
     throw new ErrorDatos('Solo el Gerente de Zona carga el grupo de su zona.', undefined, 403);
   const url = leerEnlaceGrupo(texto, 'url');
   if (!url) throw new ErrorDatos('Pega el enlace de invitación del grupo.', 'url', 400);
-  await sentenciaGrupoZona(db, a.zona_id, url, 'gerente', a.usuario_id).run();
+  await sentenciaGrupoPublico(db, a.zona_id, publico, url, 'gerente', a.usuario_id).run();
 }
 
 /**

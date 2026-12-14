@@ -12,6 +12,7 @@ import {
   useFuentesDivoox,
   HojaFoto,
   PermisosAvisosExplicados,
+  BienvenidaGrupoZona,
 } from '@tumbite/movil';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
@@ -60,6 +61,8 @@ export default function Raiz() {
           <HojaFoto />
           {/* C-AVISOS-PARA-TODOS: para qué son los avisos, antes de la ventana del sistema. */}
           <PermisosAvisosExplicados app="restaurante" />
+          {/* C-GRUPOS-POR-PUBLICO: una sola vez, el grupo de restaurantes y comercios de su zona. */}
+          <BienvenidaGrupoZona rol="restaurante" />
         </SobreLosBotones>
       </SesionProvider>
     </SafeAreaProvider>
