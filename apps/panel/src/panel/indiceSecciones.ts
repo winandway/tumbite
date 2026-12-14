@@ -187,6 +187,26 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['gerente de zona', 'gerentes', 'postulaciones', 'candidatos', 'coordinador de zona'],
     en: ['zone manager', 'managers', 'applications', 'candidates', 'area coordinator'],
   },
+  'driver-notices': {
+    es: [
+      'avisos a conductores',
+      'avisos',
+      'novedades',
+      'notificaciones a conductores',
+      'mensaje a todos los conductores',
+      'programar aviso',
+      'comunicado',
+    ],
+    en: [
+      'driver notices',
+      'notices',
+      'updates',
+      'driver notifications',
+      'message all drivers',
+      'schedule notice',
+      'announcement',
+    ],
+  },
   'manager-permissions': {
     es: [
       'permisos de gerentes',

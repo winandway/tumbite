@@ -292,6 +292,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM avisos_verificacion WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-GUARDADOS: lo que llegó a su campana se va con la cuenta.
     db.prepare('DELETE FROM avisos_enviados WHERE usuario_id = ?').bind(u.id),
+    // C-AVISOS-GENERALES: su bandeja de avisos generales (lo que le llegó y lo que abrió).
+    db.prepare('DELETE FROM avisos_generales_destinos WHERE usuario_id = ?').bind(u.id),
     // C-RECIBOS-AVISOS: los tickets de sus avisos de campaña (llevan el token de su teléfono).
     db.prepare('DELETE FROM avisos_recibos WHERE usuario_id = ?').bind(u.id),
     // C-AVISOS-PARA-TODOS: el permiso de avisos de su teléfono se va con la cuenta.

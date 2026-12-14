@@ -43,6 +43,8 @@ export const PERMISO_KYC = 'kyc';
 export const PERMISO_REGISTROS = 'registros.ver';
 export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
 export const PERMISO_SOPORTE = 'soporte.ver';
+/** C-AVISOS-GENERALES: el Gerente de Zona escribe y manda avisos a los conductores de SU ciudad. */
+export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
 
 export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
   {
@@ -97,6 +99,19 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     papeles: ['gerente', 'operaciones'],
     construido: true,
     delegable: true,
+  },
+  {
+    clave: PERMISO_AVISOS_CONDUCTORES,
+    nombre: {
+      es: 'Mandar avisos a los conductores de su ciudad',
+      en: 'Send notices to drivers in their city',
+    },
+    descripcion: {
+      es: 'Escribe un aviso en español y en inglés y lo manda (ahora o programado) a los conductores de su ciudad: les llega al celular y queda en «Avisos» de Divoox Driver. Nunca a otra ciudad.',
+      en: 'Writes a notice in Spanish and English and sends it (now or scheduled) to the drivers in their city: it reaches their phone and stays in “Inbox” in Divoox Driver. Never to another city.',
+    },
+    papeles: ['gerente'],
+    construido: true,
   },
   // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
   {

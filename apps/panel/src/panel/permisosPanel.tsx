@@ -141,6 +141,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   reports: 'monitoreo.exportar',
   // C-MARKETING-AVISOS: ver la sección; enviar y guardar piden sus permisos de acción.
   marketing: 'marketing.ver',
+  // C-AVISOS-GENERALES: los avisos a conductores (mismos permisos que Marketing).
+  'driver-notices': 'marketing.ver',
   rides: 'viajes.ver',
   moto: 'viajes.ver',
   rewards: 'config.ver',

@@ -367,7 +367,7 @@ const ERRORES: [RegExp, string][] = [
   ],
 ];
 
-function problemasDeTexto(texto: string, max: number, etiqueta: string): string[] {
+export function problemasDeTexto(texto: string, max: number, etiqueta: string): string[] {
   const p: string[] = [];
   if (!texto.trim()) return [`${etiqueta}: escríbelo.`];
   if (texto !== texto.trim()) p.push(`${etiqueta}: no empieces ni termines con espacios.`);

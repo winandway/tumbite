@@ -118,6 +118,7 @@ export * from './comanda';
 export * from './escpos';
 export * from './enlacesTiendas';
 export * from './avisoVersion';
+export * from './avisosGenerales';
 export * from './anunciosInternos';
 export * from './smsConsentimiento';
 export * from './perfilPasajeros';

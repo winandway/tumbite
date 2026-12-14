@@ -26,6 +26,7 @@ import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
 import { GUIA_MOVIMIENTOS } from './movimientosGanancias';
 import { GUIAS_AVISOS_QUE_RECIBES } from './avisosQueRecibes';
+import { GUIA_AVISOS_DIVOOX } from './avisosDivoox';
 import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
@@ -13561,6 +13562,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...fotoCara,
           avisosActor.conductor,
+          // C-AVISOS-GENERALES: las novedades de Divoox en «Avisos» de Driver.
+          GUIA_AVISOS_DIVOOX[idioma === 'es' ? 'es' : 'en'],
           cancelacion.conductor,
           // C-AJUSTE-CON-NOMBRE: qué es cada movimiento y por qué un saldo sale en negativo.
           idioma === 'es' ? GUIA_MOVIMIENTOS.es : GUIA_MOVIMIENTOS.en,

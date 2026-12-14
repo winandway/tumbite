@@ -13,7 +13,8 @@ import {
   marcarOfertasEnCampana,
 } from '../ofertaNoDisponible';
 import { SEGUNDOS_OFERTA_OPERACION } from '../operaciones';
-import { CONFIANZA } from '@tumbite/compartido';
+import { type AvisoGeneralConductor, CONFIANZA } from '@tumbite/compartido';
+import { bandejaConductor } from '../avisosGenerales';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { z } from 'zod';
 import {
@@ -437,6 +438,7 @@ repartidorGrandes.get('/admin/fiscal/1099', async (c) => {
 repartidorGrandes.get('/repartidor/avisos', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
+  const idiomaCampana = idiomaDeLaPeticion((n) => c.req.header(n));
   type Aviso = {
     tipo: string;
     pedidoId: string | null;
@@ -447,6 +449,8 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
     /** C-MONEDA-RECORRIDO: la moneda de «centavos» (unidad menor). */
     moneda?: string;
     en: string;
+    /** C-AVISOS-GENERALES: el aviso de Divoox completo (título, texto, imagen y botón). */
+    general?: AvisoGeneralConductor;
   };
   const lista: Aviso[] = [];
   const TIPOS = new Map<string, string>([
@@ -553,7 +557,6 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
     });
   // C-AVISOS-GUARDADOS: todo aviso que le llegó al teléfono (oferta, cliente fijo, mensaje, recarga,
   // papeles, viaje cancelado), con su hora. Lo de un pedido que ya está arriba no se repite.
-  const idiomaCampana = idiomaDeLaPeticion((n) => c.req.header(n));
   const historial = historialParaRepartidor(
     guardados,
     new Set(lista.map((a) => a.pedidoId).filter((x): x is string => Boolean(x))),
@@ -609,6 +612,20 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       detalle: '',
       centavos: null,
       en: selfie.pedida_en,
+    });
+  // C-AVISOS-GENERALES: los avisos de Divoox a todos los conductores (novedades, cambios de la app),
+  // con su imagen y su botón. Entran a la misma campana: su punto se vacía al abrir «Avisos».
+  const origen = new URL(c.req.url).origin;
+  for (const g of await bandejaConductor(db, u.id, idiomaCampana))
+    lista.push({
+      tipo: 'aviso_general',
+      pedidoId: null,
+      codigo: null,
+      restaurante: null,
+      detalle: '',
+      centavos: null,
+      en: g.en,
+      general: { ...g, imagen: g.imagen ? new URL(g.imagen, origen).toString() : null },
     });
   lista.sort((a, b) => b.en.localeCompare(a.en));
   // C-CAMPANA-SE-VACIA: cada aviso dice si ya lo vio, y `sinLeer` es el punto de la campana (baja a

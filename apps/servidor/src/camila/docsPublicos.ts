@@ -2212,6 +2212,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/divoox-notices",
+  "titulo": "Avisos de Divoox: novedades para conductores",
+  "resumen": "Cuando hay algo nuevo en la app o algo que cambia para ti, Divoox te avisa al celular y lo deja guardado en «Avisos» de Divoox Driver, para que lo leas cuando quieras.",
+  "preguntas": [
+   "¿Dónde veo las novedades de Divoox?",
+   "¿Por qué me llegó un aviso de Divoox?",
+   "¿Cuántos avisos me pueden llegar por día?",
+   "¿Cómo dejo de ver el número rojo de avisos?"
+  ],
+  "pasos": [
+   "Permite los avisos de Divoox Driver la primera vez que abras la app.",
+   "Cuando te llegue un aviso, tócalo: se abre «Avisos» con ese aviso abierto.",
+   "Si no lo tocaste, entra a «Avisos» en la barra de abajo cuando quieras.",
+   "Toca el aviso para leerlo entero y, si trae botón, tócalo para ir a esa pantalla."
+  ],
+  "cuerpo": "Divoox te manda avisos con las novedades que te sirven: una función nueva, un arreglo, un cambio en tu ciudad o un recordatorio importante. Te llegan al celular aunque tengas la app cerrada. Cada aviso queda guardado en «Avisos», en la barra de abajo de Divoox Driver. El número rojo cuenta lo que todavía no viste y se va a cero al abrir la bandeja. Toca un aviso para leerlo entero. Algunos traen una imagen y un botón que te lleva directo a la pantalla de la que habla, por ejemplo «Cambiar mi foto» o «Recargar saldo». Para no molestarte, te llegan como mucho dos avisos al celular por día. Si hay más, igual los ves en «Avisos». Solo un aviso urgente puede pasar de ahí. Los avisos llegan en el idioma de tu cuenta."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/cancellation-fees-drivers",
   "titulo": "Cobra las cancelaciones de tus pasajeros",
   "resumen": "Si un pasajero cancela cuando ya hiciste camino para buscarlo, o no se presenta, te pagamos lo que recorriste al instante, en tu saldo para trabajar, aunque el pasajero todavía no haya pagado.",
@@ -5709,6 +5728,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap the bell to see all your notifications."
   ],
   "cuerpo": "Balance: when your balance covers only a few more trips, you get “Balance for 3 more trips” (the number depends on your country), and if it runs out, “You’re out of balance.” We tell you once until you top up, and the notification tells you how: with “View my balance” on the app’s home screen or with your Zone Manager. What you accept is yours: losing signal never takes a ride, delivery, or order off your list. If your phone stops sending your location for a few minutes, you get “Are you still on your way?” just to let you know; the app saves your route and sends it as soon as your signal is back. An accepted ride or delivery only stops being yours if you release it, or if the rider cancels or asks for another driver. Right then you get “This ride is no longer yours. Don’t go.” and the app shows it in red, full screen, also when your signal comes back. If you were already on your way and the rider canceled, the same notification tells you how much we paid you for your time and distance: “The rider canceled: you get…” If Divoox Driver notifications are off on your phone, we send it to you on WhatsApp. If support takes an order off your list or cancels it, we let you know too. When your account is ready to get trips, you get “Your account is active: you can start working,” in the app and on WhatsApp. If you haven’t added the account where riders can pay you by phone, the notification tells you that for now you only get cash trips. If your account can work and trips aren’t reaching you, we write to you. From Divoox’s official WhatsApp you get a message with what’s going on an…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/divoox-notices",
+  "titulo": "Divoox notices: updates for drivers",
+  "resumen": "When there is something new in the app or something changes for you, Divoox sends a notification to your phone and keeps it in “Inbox” in Divoox Driver, so you can read it whenever you want.",
+  "preguntas": [
+   "Where do I see updates from Divoox?",
+   "Why did I get a notice from Divoox?",
+   "How many notices can I get per day?",
+   "How do I clear the red number on my inbox?"
+  ],
+  "pasos": [
+   "Allow Divoox Driver notifications the first time you open the app.",
+   "When a notice arrives, tap it: “Inbox” opens with that notice open.",
+   "If you didn’t tap it, open “Inbox” in the bottom bar whenever you want.",
+   "Tap the notice to read all of it and, if it has a button, tap it to go to that screen."
+  ],
+  "cuerpo": "Divoox sends you notices with updates that matter to you: a new feature, a fix, a change in your city or an important reminder. They reach your phone even when the app is closed. Every notice stays in “Inbox,” in the bottom bar of Divoox Driver. The red number counts what you haven’t seen yet and goes to zero when you open it. Tap a notice to read all of it. Some include an image and a button that takes you straight to the screen it talks about, like “Change my photo” or “Add balance.” To avoid bothering you, you get at most two notices on your phone per day. If there are more, you still see them in “Inbox.” Only an urgent notice can go past that. Notices arrive in your account’s language."
  },
  {
   "idioma": "en",

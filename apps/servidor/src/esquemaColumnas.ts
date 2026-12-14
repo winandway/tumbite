@@ -5067,5 +5067,40 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "alcance",
     "cambiado_por",
     "cambiado_en"
+  ],
+  "avisos_generales": [
+    "id",
+    "estado",
+    "origen",
+    "clave_origen",
+    "titulo_es",
+    "cuerpo_es",
+    "titulo_en",
+    "cuerpo_en",
+    "imagen_url",
+    "boton",
+    "urgente",
+    "pais",
+    "zona_id",
+    "version_op",
+    "version",
+    "programado_para",
+    "zona_horaria",
+    "destinatarios",
+    "creado_por",
+    "creado_en",
+    "enviado_por",
+    "enviado_en",
+    "terminado_en"
+  ],
+  "avisos_generales_destinos": [
+    "aviso_id",
+    "usuario_id",
+    "estado",
+    "intentos",
+    "proximo_intento",
+    "error",
+    "enviado_en",
+    "abierto_en"
   ]
 };

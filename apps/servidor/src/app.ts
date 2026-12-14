@@ -123,6 +123,8 @@ import { buscar } from './rutas/buscar';
 import { demanda } from './rutas/demanda';
 import { avisos } from './rutas/avisos';
 import { marketing } from './rutas/marketing';
+import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales';
+import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
@@ -560,6 +562,18 @@ app.get('/datos/salud', async (c) => {
     : ultimoErrorAviso
       ? 'error'
       : 'ok';
+  // C-AVISOS-GENERALES: un aviso a conductores programado que no salió, o uno trabado saliendo.
+  const avisosGenerales = c.env.DB
+    ? await saludAvisosGenerales(c.env.DB).catch((e: unknown) => {
+        console.error('salud: avisos generales', e);
+        return null;
+      })
+    : null;
+  piezas.avisosGenerales = !c.env.DB
+    ? 'pendiente'
+    : avisosGenerales
+      ? avisosGenerales.estado
+      : 'error';
   // C-AVISOS-GUARDADOS: un aviso que no quedó en la campana de la persona.
   piezas.avisosGuardados = ultimoErrorGuardarAviso ? 'error' : 'ok';
   // C-AVISOS-WEB: sin llaves VAPID, «pendiente».
@@ -942,6 +956,15 @@ app.get('/datos/salud', async (c) => {
         // C-AVISOS-DICE-LA-CAUSA (11 dic 2026): el motivo del último aviso al celular que falló, sin
         // las llaves de los teléfonos. Antes la pieza se ponía roja sin decir por qué.
         // C-AVISOS-CONTADOS: cuántos fallaron en 24 h, por código, y cuántas personas no recibieron.
+        // C-AVISOS-GENERALES: cuántos avisos a conductores están atrasados o trabados.
+        ...(piezas.avisosGenerales === 'error' && avisosGenerales
+          ? {
+              avisosGenerales: {
+                atrasados: avisosGenerales.atrasados,
+                trabados: avisosGenerales.trabados,
+              },
+            }
+          : {}),
         ...(piezas.avisosCelular === 'error' || avisos24h?.fallos24h
           ? {
               avisosCelular: {
@@ -1285,6 +1308,8 @@ app.route('/datos', buscar);
 app.route('/datos', demanda);
 app.route('/datos', avisos);
 app.route('/datos', marketing);
+// C-AVISOS-GENERALES: «Avisos a conductores» (equipo y Gerente de Zona) y abrir un aviso en Driver.
+app.route('/datos', rutasAvisosGenerales);
 // C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
 app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);

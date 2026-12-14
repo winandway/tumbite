@@ -888,6 +888,8 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'codigos_cola',
       'verificar_celular',
       'dinamica',
+      // C-AVISOS-GENERALES: sin aviso vivo es una lectura; un aviso programado sale a su hora.
+      'avisos_generales',
       'recibos_avisos',
       'desconectar_sin_ubicacion',
       'metas_bono',

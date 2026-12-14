@@ -3,6 +3,10 @@
 Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
 Las reglas globales de Richard aplican; estas se suman.
 
+## CADA NOVEDAD PARA LOS CONDUCTORES DEJA SU AVISO LISTO (REGLA, Richard por Gerencia, 13 dic 2026)
+
+- Si una rama cambia algo que el conductor tiene que saber (una función nueva, un arreglo, un paso distinto en Driver), agrega en el mismo cambio su entrada a `NOVEDADES_CONDUCTORES` (`apps/servidor/src/novedadesConductores.ts`), en español y en inglés, con su botón y su país si aplica. Al llegar a producción aparece como borrador en «Avisos a conductores» para que Gerencia lo revise y lo mande; nunca sale solo. Candado C-AVISOS-GENERALES.
+
 ## UN SOLO GERENTE DE ZONA, SIN LÍNEAS CON JEFE (REGLA PRINCIPAL, Richard, 30 nov 2026)
 
 - **Antes de tocar líderes, equipos, invitaciones, registro con código, publicidad, videos o textos de conductores, se lee `docs/MODELO-GERENTE-DE-ZONA.md`** (copia de la fuente única de Gerencia). Si un pedido lo contradice, se para y se dice en una línea qué regla choca.
@@ -331,12 +335,14 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 - Toda función nueva visible **para clientes y terceros** lleva su guía en `/docs` (`apps/panel/src/sitio/docs/guias.ts`), en español e inglés, para el público (cliente, restaurante, repartidor, vendedor, empresa), con capturas en `apps/panel/public/docs/`. Nada técnico ni privado (nunca la dirección del superadmin). Lo del superadmin lleva su guía en la ayuda interna «?», no aquí (regla de arriba).
 
 ## REGLA ESTRICTA (Richard, 1 dic 2026): todo cambio de una app va a la tienda EL MISMO DÍA
+
 - Lo que se haga en Driver, Divoox o Merchant se compila y se manda a revisión de la tienda de inmediato, el mismo día, con el APTO del auditor-tiendas. No se espera a «probarla afuera» ni a que Richard lo pida.
 - Publicar solo la web NO cierra un trabajo de app: el reporte de «hecho» lleva la versión subida a la tienda.
 - Si hay una versión en revisión, no se cancela (C-PLAY-NO-CANCELAR): la siguiente queda lista y se sube al salir.
 - Origen: el 1 dic, Heriberto, reunido con su equipo en pleno lanzamiento, no veía «Mi equipo»: estaba en la web desde el 30 nov y la app de Play era vieja.
 
 ## REGLA (Gerencia, 2 dic 2026): turno de main y verificación de la rama antes de subir
+
 - Una sola sesión sube a main a la vez: se pide turno a Gerencia y se sube en un solo empuje. Las subidas simultáneas se cancelan la verificación unas a otras y frenan a todos.
 - Antes de subir a main, la rama tiene que pasar su verificación COMPLETA en la nube (pruebas de la rama o vista previa), no solo las pruebas de los archivos tocados: hay candados que recorren todo el esquema, todas las rutas y todos los textos.
 - Nunca se salta la compuerta local (--no-verify). Si main está en rojo por otra sesión, se espera su arreglo.

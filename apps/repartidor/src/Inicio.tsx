@@ -99,6 +99,9 @@ import {
   tecladoDe,
   LINEAS_CON_JEFE_ACTIVAS,
   conMenu,
+  APP_STORE,
+  playDeApp,
+  type DestinoBotonAviso,
 } from '@tumbite/compartido';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -272,6 +275,7 @@ import {
   BienvenidaGrupoZona,
   useGrupoZona,
   leerTokenGuardado,
+  abrirOtraApp,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -955,6 +959,22 @@ export function Inicio() {
     if (!papeles.v) void recargarPapeles();
     setVista('papeles');
   };
+  // C-AVISOS-GENERALES: el botón de un aviso de Divoox abre su pantalla (o la tienda para actualizar).
+  const irDesdeAviso = (destino: DestinoBotonAviso) => {
+    setAvisoGeneralDelToque(null);
+    if (destino === 'billetera') return verBilletera();
+    if (destino === 'tienda') {
+      if (Platform.OS === 'web') return window.location.reload();
+      // C-IOS-SIN-PLAY: en iPhone, solo el App Store (si Driver ya tiene su ficha); nunca Google Play.
+      const tienda = Platform.OS === 'ios' ? APP_STORE.driver : playDeApp('repartidor');
+      if (tienda) abrirOtraApp(tienda);
+      return;
+    }
+    if (destino === 'papeles') return abrirPapeles('inicio');
+    if (destino === 'datos' || destino === 'miEquipo' || destino === 'vehiculo')
+      setUltimaPestana('cuenta');
+    setVista(destino);
+  };
   // C-QUE-TE-FALTA: lo que le falta para recibir carreras, calculado por el servidor con la regla
   // del reparto. Se lee al entrar al inicio, al volver a él y después de conectarse o de un «no».
   const [faltas, setFaltas] = useState<FaltaServidor[] | null>(null);
@@ -1025,6 +1045,8 @@ export function Inicio() {
   const [rutaDelAviso, setRutaDelAviso] = useState<string | null>(null);
   // C-CHAT-VIAJE-LLEGA: tocar el aviso de un mensaje abre el viaje con el chat abierto.
   const [chatDelAviso, setChatDelAviso] = useState(0);
+  // C-AVISOS-GENERALES: tocar en el celular un aviso de Divoox abre «Avisos» con ese aviso abierto.
+  const [avisoGeneralDelToque, setAvisoGeneralDelToque] = useState<string | null>(null);
   const alTocarAviso = useCallback(
     (d: Record<string, unknown>) => {
       // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): la oferta tocada que ya no se puede aceptar dice
@@ -1043,6 +1065,11 @@ export function Inicio() {
             else Alert.alert(r.titulo, r.cuerpo ?? '');
           })
           .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
+        return;
+      }
+      if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
+        setAvisoGeneralDelToque(d.avisoId);
+        setVista('avisos');
         return;
       }
       if (d.tipo === 'viaje' && d.mensaje === '1') {
@@ -3092,7 +3119,18 @@ export function Inicio() {
   // ───────── Como los grandes (18 oct 2026): calificaciones, avisos y alta guiada ─────────
   if (vista === 'calificaciones')
     return lienzo('perfil', <Calificaciones api={api} idioma={idioma} />);
-  if (vista === 'avisos') return lienzo('inicio', <Avisos api={api} idioma={idioma} />);
+  if (vista === 'avisos')
+    return lienzo(
+      'inicio',
+      <Avisos
+        // Otra llave por aviso tocado: la bandeja se vuelve a leer y abre ese aviso.
+        key={avisoGeneralDelToque ?? 'avisos'}
+        api={api}
+        idioma={idioma}
+        abrir={avisoGeneralDelToque}
+        alBoton={irDesdeAviso}
+      />,
+    );
   // C-REFERIDOS-EQUIPOS: su código, sus invitados y, si es líder, su equipo.
   if (vista === 'miEquipo')
     return lienzo(
