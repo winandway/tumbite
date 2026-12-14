@@ -134,8 +134,11 @@ export async function queTeFalta(
         .prepare(
           `SELECT d.conectado, d.vehiculo_activo_id AS activo, z.pais, z.moneda, d.zona_id AS zona,
              (d.ubicacion_en IS NOT NULL AND d.ubicacion_en > datetime('now', '-${MINUTOS_UBICACION_VIGENTE} minutes')) AS ubicacion,
-             EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id) AS elegible,
-             EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id AND e.servicio_id != 'comida') AS elegible_sin_comida,
+             -- C-BASE-SATURADA: la vista del reparto se recorre UNA vez (antes dos EXISTS la recorrían
+             -- dos veces; esta lectura es la más cara de la barra y el equipo del Gerente pide 200).
+             -- 0: no elegible; 1: solo para comida; 2: para algún servicio que no es comida.
+             COALESCE((SELECT MAX(CASE WHEN e.servicio_id != 'comida' THEN 2 ELSE 1 END)
+                         FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id), 0) AS elegible_nivel,
              EXISTS (SELECT 1 FROM restaurantes r WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado') AS restaurantes,
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL) AS cara,
              (SELECT k.estado FROM kyc k WHERE k.usuario_id = d.usuario_id) AS identidad,
@@ -181,8 +184,7 @@ export async function queTeFalta(
         moneda: string | null;
         zona: string | null;
         ubicacion: number;
-        elegible: number;
-        elegible_sin_comida: number;
+        elegible_nivel: number;
         restaurantes: number;
         cara: number;
         identidad: string | null;
@@ -193,6 +195,8 @@ export async function queTeFalta(
         solo_comida: number;
       }
     | undefined;
+  const elegible = Number(f?.elegible_nivel ?? 0) >= 1;
+  const elegibleSinComida = Number(f?.elegible_nivel ?? 0) === 2;
   const vehiculos = (filas[1]?.results ?? []) as FilaVehiculo[];
   const cuentas = (filas[2]?.results ?? []) as { tipo: string; pais: string; vigente: number }[];
   const faltas: Falta[] = [];
@@ -263,9 +267,9 @@ export async function queTeFalta(
   }
 
   // 4. Los servicios de su ciudad, su aprobación y su encendido.
-  if (f && !Number(f.abierto) && !Number(f.elegible))
+  if (f && !Number(f.abierto) && !Number(elegible))
     poner({ clave: 'servicio_no_disponible', quien: 'divoox' });
-  else if (f && !Number(f.habilitado) && !g.activa && !Number(f.elegible))
+  else if (f && !Number(f.habilitado) && !g.activa && !Number(elegible))
     poner({ clave: 'sin_habilitacion', quien: 'divoox' });
   // Al deslizar «Conectarme» se encienden todos los aprobados: solo falta si ya está conectado.
   if (f && Number(f.conectado) && !Number(f.encendido))
@@ -278,7 +282,7 @@ export async function queTeFalta(
   // con solo conectarse (la regla única). Si es solo Comida y su ciudad no tiene comercios, lo que lo
   // frena es su ciudad, no un papel suyo ni una aprobación del equipo.
   const sinOfertaAlConectarse =
-    Boolean(f) && !Number(f?.elegible) && !Number(f?.restaurantes)
+    Boolean(f) && !Number(elegible) && !Number(f?.restaurantes)
       ? await veredictoTrabajo(db, id).then(
           (v) => v.sinComercios && v.aptos.length > 0 && v.aptos.every((x) => x === 'comida'),
         )
@@ -286,8 +290,8 @@ export async function queTeFalta(
   const soloComidaVacia =
     sinOfertaAlConectarse ||
     (Boolean(f) &&
-      Number(f?.elegible) === 1 &&
-      !Number(f?.elegible_sin_comida) &&
+      Number(elegible) === 1 &&
+      !Number(elegibleSinComida) &&
       !Number(f?.restaurantes));
   if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
   // C-CIUDAD-SIN-ABRIR: si además su ciudad no tiene abierto nada fuera de Comida, para él su ciudad
@@ -343,7 +347,7 @@ export async function queTeFalta(
     );
 
   // 7. Conectado, pero sin ubicación reciente (GPS apagado o sin señal): no le llegan ofertas.
-  if (f && Number(f.conectado) && Number(f.elegible) && !Number(f.ubicacion))
+  if (f && Number(f.conectado) && Number(elegible) && !Number(f.ubicacion))
     poner({ clave: 'ubicacion_vieja', quien: 'conductor' });
   if (f && !Number(f.conectado) && !faltas.some((x) => x.quien === 'conductor'))
     poner({ clave: 'desconectado', quien: 'conductor' });
@@ -352,7 +356,7 @@ export async function queTeFalta(
   // el reparto exige para ofrecer (C-BARRA-IGUAL-REPARTO): conectado con la señal de hace horas no recibe.
   return {
     recibeViajes:
-      !espera && Boolean(f && Number(f.elegible) && Number(f.ubicacion)) && !soloComidaVacia,
+      !espera && Boolean(f && Number(elegible) && Number(f.ubicacion)) && !soloComidaVacia,
     enEspera: espera,
     // C-GERENTE-ZONA: al Gerente de Zona solo se le pide identidad (nunca vehículo, papeles ni saldo).
     faltas: gerente

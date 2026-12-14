@@ -91,6 +91,14 @@ exigir(
   ['ok', 'pendiente'].includes(pieza.get('retiros')),
   `salud · retiros = ok o pendiente (está «${pieza.get('retiros')}»)`,
 );
+// C-BASE-SATURADA: la base llena («D1 DB is overloaded») no tumba la publicación, pero se dice con
+// su ruta y su minuto para revisarla.
+if (pieza.get('baseSaturada') === 'error') {
+  const d = salud.detalles?.baseSaturada;
+  avisos.push(
+    `atención · base saturada: ${d?.ultimaHora} veces en la última hora, la última a las ${d?.ultimoMinuto} UTC (${(d?.rutas ?? []).map((r) => `${r.ruta} ×${r.veces}`).join(', ')})`,
+  );
+}
 // C-ERRORES-VISIBLES: después de publicar la pieza existe; «pendiente» = hubo errores no
 // controlados en la última hora (no tumba la publicación, pero se dice para revisarlos).
 if (modo === 'despues')

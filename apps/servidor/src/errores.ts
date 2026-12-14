@@ -58,3 +58,51 @@ export async function saludErrores(db: D1Database): Promise<'ok' | 'pendiente'> 
     .first<{ n: number }>();
   return Number(f?.n ?? 0) > 0 ? 'pendiente' : 'ok';
 }
+
+/**
+ * C-BASE-SATURADA (14 dic 2026, emergencia): D1 responde «D1 DB is overloaded. Too many resources
+ * consumed within a 10 second window» cuando en diez segundos se le pide más trabajo del que da. No es
+ * un fallo de la petición: es la base llena un momento. El servidor lo dice con un 503 marcado
+ * (`codigo: 'base_saturada'` y `Retry-After`), y las apps reintentan solas sin mostrar error.
+ */
+export const CODIGO_BASE_SATURADA = 'base_saturada';
+export const MENSAJE_BASE_SATURADA = 'D1 DB is overloaded';
+
+export function esBaseSaturada(err: unknown): boolean {
+  const m = err instanceof Error ? err.message : String(err ?? '');
+  return m.includes(MENSAJE_BASE_SATURADA) || /Too many resources consumed/i.test(m);
+}
+
+export type SaludBaseSaturada = {
+  /** Errores de base saturada en la última hora. */
+  ultimaHora: number;
+  /** El último minuto con saturación (UTC, «AAAA-MM-DD HH:MM»). */
+  ultimoMinuto: string | null;
+  /** Las rutas que más la sufrieron en la última hora, con cuántas veces. */
+  rutas: { ruta: string; veces: number }[];
+};
+
+/** Desde cuántos errores de base saturada en la hora la pieza se pone roja. */
+export const SATURADA_HORA_ROJO = 5;
+
+/**
+ * C-BASE-SATURADA: lo que el canario dice de la saturación (de la tabla de errores, que ya la guarda
+ * con su ruta y su minuto). Solo lee la última hora por el índice de la fecha.
+ */
+export async function saludBaseSaturada(db: D1Database): Promise<SaludBaseSaturada> {
+  const { results } = await db
+    .prepare(
+      `SELECT ruta, COUNT(*) AS veces, MAX(substr(creado_en, 1, 16)) AS ultimo
+         FROM errores_servidor
+        WHERE creado_en > datetime('now', '-1 hour') AND mensaje LIKE '%' || ? || '%'
+        GROUP BY ruta ORDER BY veces DESC LIMIT 50`,
+    )
+    .bind(MENSAJE_BASE_SATURADA)
+    .all<{ ruta: string; veces: number; ultimo: string }>();
+  const filas = results ?? [];
+  return {
+    ultimaHora: filas.reduce((a, f) => a + Number(f.veces), 0),
+    ultimoMinuto: filas.reduce<string | null>((a, f) => (!a || f.ultimo > a ? f.ultimo : a), null),
+    rutas: filas.slice(0, 5).map((f) => ({ ruta: rutaSinIds(f.ruta), veces: Number(f.veces) })),
+  };
+}

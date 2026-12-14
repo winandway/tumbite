@@ -46,7 +46,22 @@ export class ErrorApi extends Error {
   get sinConexion() {
     return this.estado === 0;
   }
+  /**
+   * C-BASE-SATURADA: el servidor estuvo lleno un momento (503 «base_saturada»). No es un error de la
+   * persona ni de su conexión: las pantallas que se refrescan solas lo callan y reintentan.
+   */
+  get baseSaturada() {
+    return this.estado === 503 && this.datos?.codigo === CODIGO_BASE_SATURADA;
+  }
 }
+
+/** C-BASE-SATURADA: el código con que el servidor marca la base llena un momento. */
+export const CODIGO_BASE_SATURADA = 'base_saturada';
+/**
+ * C-BASE-SATURADA: una lectura que choca con la base llena se repite UNA vez, tras una espera al azar
+ * entre estos dos valores (al azar para que cientos de teléfonos no vuelvan todos en el mismo instante).
+ */
+export const ESPERA_REINTENTO_SATURADA_MS = [800, 2_000] as const;
 
 export type OpcionesApi = {
   base: string;
@@ -69,7 +84,11 @@ export type OpcionesApi = {
    * se encarga de actuar una sola vez.
    */
   alSesionTerminada?: (tokenUsado: string) => void;
+  /** Solo para pruebas: cómo se espera antes del reintento de C-BASE-SATURADA. */
+  esperar?: (ms: number) => Promise<void>;
 };
+
+const esperarMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Una respuesta que tarda más que esto se corta y se cuenta como «sin conexión». */
 export const TIEMPO_PEDIDO_MS = 30_000;
@@ -117,16 +136,36 @@ export function crearApi(op: OpcionesApi) {
   // la app (el cliente veía «Ese pedido no existe»). El panel, sin token, sigue con la cookie.
   const credenciales: 'omit' | 'include' = op.token ? 'omit' : 'include';
 
+  type Extra = {
+    cabeceras?: Record<string, string>;
+    /** Cancela la petición (p. ej. el buscador, al escribir otra letra). No se reintenta. */
+    senal?: AbortSignal;
+  };
+
   async function pedir<T>(
     metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     ruta: string,
     cuerpo?: unknown,
     /** Cabeceras extra (p. ej. `Idempotency-Key` en las rutas de Divoox Flex que crean cosas). */
-    extra?: {
-      cabeceras?: Record<string, string>;
-      /** Cancela la petición (p. ej. el buscador, al escribir otra letra). No se reintenta. */
-      senal?: AbortSignal;
-    },
+    extra?: Extra,
+  ): Promise<T> {
+    try {
+      return await pedirUnaVez<T>(metodo, ruta, cuerpo, extra);
+    } catch (e) {
+      // C-BASE-SATURADA: solo una lectura (nunca un envío: podría quedar hecho dos veces).
+      if (metodo !== 'GET' || !(e instanceof ErrorApi) || !e.baseSaturada || extra?.senal?.aborted)
+        throw e;
+      const [min, max] = ESPERA_REINTENTO_SATURADA_MS;
+      await (op.esperar ?? esperarMs)(min + Math.floor(Math.random() * (max - min)));
+      return pedirUnaVez<T>(metodo, ruta, cuerpo, extra);
+    }
+  }
+
+  async function pedirUnaVez<T>(
+    metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    ruta: string,
+    cuerpo: unknown,
+    extra: Extra | undefined,
   ): Promise<T> {
     const headers: Record<string, string> = { accept: 'application/json', ...extra?.cabeceras };
     if (cuerpo !== undefined) headers['content-type'] = 'application/json';

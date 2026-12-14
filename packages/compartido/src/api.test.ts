@@ -184,3 +184,59 @@ describe('cliente del servidor', () => {
     expect(llamadas).toBe(1);
   });
 });
+
+describe('C-BASE-SATURADA · la base llena un momento no se le muestra a nadie', () => {
+  const saturada = () =>
+    new Response(
+      JSON.stringify({ error: 'Estamos con mucha actividad.', codigo: 'base_saturada' }),
+      {
+        status: 503,
+        headers: { 'content-type': 'application/json', 'retry-after': '3' },
+      },
+    );
+  const bien = () =>
+    new Response(JSON.stringify({ conectado: true }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  it('una lectura que choca con la saturación se repite una vez, tras una espera, y llega bien', async () => {
+    const respuestas = [saturada(), bien()];
+    const esperas: number[] = [];
+    const api = crearApi({
+      base: '',
+      fetch: () => Promise.resolve(respuestas.shift()!),
+      esperar: (ms) => {
+        esperas.push(ms);
+        return Promise.resolve();
+      },
+    });
+    await expect(api.pedir('GET', '/datos/repartidor/estado')).resolves.toEqual({
+      conectado: true,
+    });
+    expect(esperas).toHaveLength(1);
+    expect(esperas[0]).toBeGreaterThanOrEqual(800);
+  });
+
+  it('si sigue llena, el error dice baseSaturada (las pantallas lo callan); un envío nunca se repite', async () => {
+    let llamadas = 0;
+    const api = crearApi({
+      base: '',
+      fetch: () => {
+        llamadas++;
+        return Promise.resolve(saturada());
+      },
+      esperar: () => Promise.resolve(),
+    });
+    const e = await api.pedir('GET', '/datos/repartidor/ofertas').catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErrorApi);
+    expect((e as ErrorApi).baseSaturada).toBe(true);
+    expect(llamadas).toBe(2);
+    llamadas = 0;
+    await api.pedir('POST', '/datos/repartidor/conectar', {}).catch(() => undefined);
+    expect(llamadas).toBe(1);
+    // Un 503 cualquiera (sin la marca) no es «base saturada».
+    const otro = new ErrorApi('x', 503, undefined, { codigo: 'otro' });
+    expect(otro.baseSaturada).toBe(false);
+  });
+});

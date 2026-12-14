@@ -146,6 +146,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'You can only remove your own contact number.',
   ],
   [
+    'Estamos con mucha actividad. Intenta de nuevo en un momento.',
+    'We’re very busy right now. Please try again in a moment.',
+  ],
+  [
     'Solo el Gerente de Zona carga el grupo de su zona.',
     'Only the Zone Manager can add their zone’s group.',
   ],

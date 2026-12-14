@@ -1,3 +1,5 @@
+import { esBaseSaturada } from './errores';
+
 /**
  * C-EQUIPO-SIN-N-MAS-1 (9 dic 2026, emergencia) — todos los países.
  *
@@ -37,7 +39,14 @@ export function agrupador(db: D1Database): D1Database {
       try {
         const res = await db.batch(parte.map((p) => p.st));
         parte.forEach((p, j) => p.ok(res.at(j)!));
-      } catch {
+      } catch (err) {
+        // C-BASE-SATURADA (14 dic 2026): con la base llena, repetir cada lectura sola eran ~200
+        // consultas más justo cuando no cabía ninguna (la ráfaga de 1.900 por minuto del 14 dic). Todas
+        // se llevan el mismo error y nadie vuelve a la base.
+        if (esBaseSaturada(err)) {
+          parte.forEach((p) => p.mal(err));
+          continue;
+        }
         // Una sola mala no tumba a las demás: cada una vuelve sola y se lleva su propio error.
         await Promise.all(
           parte.map((p) =>

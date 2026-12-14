@@ -2,6 +2,21 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-BASE-SATURADA · la base llena no se alimenta sola, Driver no muestra error y el canario dice ruta y minuto (14 dic 2026, emergencia pedida por Gerencia) — todos los países · servidor, Driver y la pieza común de las apps
+
+- **Qué se rompió:** desde el 8 dic la base respondió en ráfagas «D1 DB is overloaded. Too many resources consumed within a 10 second window» (44 el 8 dic, 215 el 9, 94 el 12, 66 el 13, 106 el 14). Conductores con la app abierta no veían su estado ni las ofertas («Algo salió mal de nuestro lado»).
+- **Causa real (analítica de D1, solo lectura):** la vista «Mi equipo» del Gerente (`equipoDelLider`, panel `/agent/team` y Driver `/repartidor/mi-equipo` e invitaciones) arma hasta 200 barras con `barraActivacion` → `queTeFalta`, cuya consulta recorría DOS veces la vista `conductores_elegibles` (la lectura más cara). Si la vista fallaba por saturación no se guardaba y cada petición volvía a armarla; además el agrupador repetía una por una las ~200 lecturas de una tanda fallida. El 14 dic a las 17:07 UTC: 357 vistas en un minuto y ~3.700 barras entre 17:08 y 17:09. La tarea de referidos de las 00:04 (12 al 14 dic) ya se había arreglado aparte (C-REFERIDOS-HORARIA).
+- **Qué se hizo:**
+  - `equipoLider.ts`: con saturación devuelve la última vista buena y espera `MS_ESPERA_TRAS_SATURADA` (15 s) sin volver a la base; mientras otra petición la arma, quien tenga una vista guardada la recibe sin ir a la base (sin promesas compartidas: C-SIN-PROMESA-COMPARTIDA).
+  - `agrupador.ts`: una tanda que falla por saturación no se repite lectura por lectura.
+  - `queTeFalta.ts`: la vista del reparto se recorre UNA vez (`elegible_nivel` 0/1/2).
+  - `app.ts` `onError`: la saturación sale como 503 `codigo: 'base_saturada'` con `Retry-After: 3` y un mensaje amable (queda escrita en `errores_servidor` con su ruta).
+  - `packages/compartido/src/api.ts`: una lectura (GET) con 503 `base_saturada` se repite UNA vez tras 0,8–2 s al azar; nunca un envío. `ErrorApi.baseSaturada`.
+  - Driver (`Inicio.tsx`): si aun así sigue saturada, no muestra error; deja el estado y las ofertas que tenía y el sondeo se espacia.
+  - Salud: pieza `baseSaturada` (roja desde 5 en la última hora) con `detalles.baseSaturada` = veces, último minuto y rutas. `verificar-publicacion.mjs` lo dice como aviso.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/baseSaturada.test.ts packages/compartido/src/api.test.ts` (en rojo sin cada pieza: comprobado). En producción, `GET /datos/salud` → `piezas.baseSaturada`.
+- **Qué NO tocar:** no volver a dos EXISTS sobre `conductores_elegibles` en la barra; no reintentar envíos (POST) ante saturación; no quitar la espera tras saturación de la vista del equipo; no mostrar al conductor el error de saturación.
+
 ## C-AVISOS-GENERALES · Avisos de Divoox a los conductores: se escriben en el panel, salen al celular por tandas con tope y quedan en «Avisos» de Driver; cada novedad del tren deja su borrador (13 dic 2026, Richard por Gerencia: «programar las notificaciones generales para todos los conductores de todo lo que se haga») — todos los países · servidor, panel (superadmin y Gerente de Zona), Divoox Driver (iOS, Android y web), Docs y ayuda interna
 
 - **Qué faltaba:** cada novedad para los conductores (el arreglo de la desconexión, cambiar la foto con camisa, recargar por pago móvil) la contaba Richard a mano por WhatsApp en cada grupo. No había forma de mandarla desde Divoox ni de saber quién la vio.

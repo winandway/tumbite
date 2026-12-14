@@ -7,6 +7,7 @@ import type { Env } from './env';
 import { faltanDeBarra } from './kycSimple';
 import { notificar } from './notificaciones';
 import { ErrorDatos } from './validar';
+import { MENSAJE_BASE_SATURADA, esBaseSaturada } from './errores';
 
 /**
  * C-EQUIPO-LIDER-CUENTA y C-EQUIPO-LIDER-REYES (29 nov 2026, Richard: «a Yuswaldo le sale todo en
@@ -165,10 +166,55 @@ export async function equipoDelLider(
   // servidor; mirar no escribe en la base). El panel del Gerente, el mapa y Driver la piden seguido.
   const guardada = guardadas(db).get(e.id);
   if (guardada && guardada.hasta > Date.now()) return guardada.vista;
-  const vista = await armarVista(db, liderId, e, env);
-  guardadas(db).set(e.id, { hasta: Date.now() + MS_VISTA_GUARDADA, vista });
-  return vista;
+  // C-BASE-SATURADA (14 dic 2026): con la base llena, armar la vista fallaba, nada quedaba guardado y
+  // cada petición siguiente (el panel, Driver del Gerente) volvía a pedir las ~200 barras: el 14 dic a
+  // las 17:07 UTC, 357 vistas en un minuto mantuvieron la base saturada. Ahora (1) si falla por
+  // saturación, se devuelve la última buena y se espera MS_ESPERA_TRAS_SATURADA antes de volver a la
+  // base; sin ninguna buena, se contesta «base saturada» al instante durante esa espera; (2) mientras
+  // otra petición la está armando, quien tenga una vista anterior la recibe sin volver a la base. No
+  // se comparte una promesa entre peticiones (C-SIN-PROMESA-COMPARTIDA): solo marcas con su hora.
+  const ahora = Date.now();
+  const fallo = fallos(db).get(e.id);
+  if (fallo && fallo > ahora) {
+    if (guardada) return guardada.vista;
+    throw baseSaturada();
+  }
+  const armandoDesde = armando(db).get(e.id);
+  if (guardada && armandoDesde && armandoDesde > ahora - MS_ARMANDO) return guardada.vista;
+  armando(db).set(e.id, ahora);
+  try {
+    const vista = await armarVista(db, liderId, e, env);
+    guardadas(db).set(e.id, { hasta: Date.now() + MS_VISTA_GUARDADA, vista });
+    fallos(db).delete(e.id);
+    return vista;
+  } catch (err) {
+    if (!esBaseSaturada(err)) throw err;
+    fallos(db).set(e.id, Date.now() + MS_ESPERA_TRAS_SATURADA);
+    if (guardada) return guardada.vista;
+    throw baseSaturada();
+  } finally {
+    armando(db).delete(e.id);
+  }
 }
+
+/** C-BASE-SATURADA: cuánto se espera, después de una vista que falló por saturación, para volver a armarla. */
+export const MS_ESPERA_TRAS_SATURADA = 15_000;
+/** C-BASE-SATURADA: una armada que lleva más que esto se da por perdida (la instancia pudo cortarla). */
+const MS_ARMANDO = 20_000;
+const armandoMemoria = new WeakMap<D1Database, Map<string, number>>();
+function armando(db: D1Database) {
+  let m = armandoMemoria.get(db);
+  if (!m) armandoMemoria.set(db, (m = new Map()));
+  return m;
+}
+const fallosMemoria = new WeakMap<D1Database, Map<string, number>>();
+function fallos(db: D1Database) {
+  let m = fallosMemoria.get(db);
+  if (!m) fallosMemoria.set(db, (m = new Map()));
+  return m;
+}
+/** El mismo error que da la base llena: el servidor lo contesta como 503 «base saturada». */
+const baseSaturada = () => new Error(`${MENSAJE_BASE_SATURADA} (vista del equipo en espera)`);
 
 /** C-EQUIPO-SIN-N-MAS-1: cuánto se guarda la vista de un equipo. */
 export const MS_VISTA_GUARDADA = 60_000;
@@ -185,11 +231,14 @@ function guardadas(db: D1Database) {
  */
 export function olvidarVistaEquipo(db: D1Database, equipoId: string) {
   memoria.get(db)?.delete(equipoId);
+  fallosMemoria.get(db)?.delete(equipoId);
 }
 
 /** Olvida todas las vistas guardadas de una base (lo usan las pruebas). */
 export function olvidarVistasEquipo(db: D1Database) {
   memoria.delete(db);
+  fallosMemoria.delete(db);
+  armandoMemoria.delete(db);
 }
 
 async function armarVista(

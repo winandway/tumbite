@@ -1263,6 +1263,10 @@ export function Inicio() {
       setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
       setErrorCarga('');
     } catch (x) {
+      // C-BASE-SATURADA: el servidor lleno un momento no es un error del conductor. La pieza común ya
+      // reintentó una vez; aquí se calla, se queda lo último que dijo el servidor (estado y ofertas
+      // siguen en pantalla) y el sondeo se espacia solo hasta que la base responda.
+      if (x instanceof ErrorApi && x.baseSaturada) return false;
       setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
       return false;
     }

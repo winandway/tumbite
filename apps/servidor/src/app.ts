@@ -11,7 +11,14 @@ import { CARPETA_PAGINAS, DOMINIO_PRINCIPAL, esDominioViejo, redireccionDominio 
 import { armarTrozos, RUTA_TROZOS, tieneTrozos } from './trozosPagina';
 import { rewardsSombra } from './rewards/rutas';
 import { puntosAdmin } from './rutas/puntos';
-import { guardarError, saludErrores } from './errores';
+import {
+  CODIGO_BASE_SATURADA,
+  SATURADA_HORA_ROJO,
+  esBaseSaturada,
+  guardarError,
+  saludBaseSaturada,
+  saludErrores,
+} from './errores';
 import { saludBandeja } from './internacional/bandeja';
 import { finanzasAdmin } from './finanzas/rutasAdmin';
 import { comidaQuienPaga } from './finanzas/comidaQuienPaga';
@@ -833,6 +840,15 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: errores', e);
       return 'error' as const;
     });
+  // C-BASE-SATURADA: la base llena («D1 DB is overloaded») con la ruta y el minuto. Roja desde
+  // SATURADA_HORA_ROJO errores en la última hora; uno suelto no la pone roja.
+  const saturada = c.env.DB
+    ? await saludBaseSaturada(c.env.DB).catch((e: unknown) => {
+        console.error('salud: base saturada', e);
+        return null;
+      })
+    : null;
+  if (saturada) piezas.baseSaturada = saturada.ultimaHora >= SATURADA_HORA_ROJO ? 'error' : 'ok';
   // C-BANDEJA-DINERO: casos del cobro en mano esperando a soporte («pendiente», no es un error).
   if (c.env.DB)
     piezas.bandeja = await saludBandeja(c.env.DB).catch((e: unknown) => {
@@ -974,6 +990,7 @@ app.get('/datos/salud', async (c) => {
               },
             }
           : {}),
+        ...(saturada?.ultimaHora ? { baseSaturada: saturada } : {}),
         ...(piezas.avisosCelular === 'error' || avisos24h?.fallos24h
           ? {
               avisosCelular: {
@@ -1506,6 +1523,21 @@ app.onError(async (err, c) => {
       err,
       (c.get('usuario') as { id?: string } | null | undefined)?.id ?? null,
     ).catch((e: unknown) => console.error('no se pudo guardar el error', e));
+  // C-BASE-SATURADA: la base llena un momento no es un fallo de la petición. Va marcada (503,
+  // código y Retry-After) para que las apps reintenten solas sin mostrar error.
+  if (esBaseSaturada(err)) {
+    c.header('retry-after', '3');
+    return c.json(
+      {
+        error: enIdiomaDePeticion(
+          'Estamos con mucha actividad. Intenta de nuevo en un momento.',
+          idioma,
+        ),
+        codigo: CODIGO_BASE_SATURADA,
+      },
+      503,
+    );
+  }
   return c.json(
     {
       error: enIdiomaDePeticion('Algo salió mal de nuestro lado. Ya lo estamos revisando.', idioma),
