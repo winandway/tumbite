@@ -660,6 +660,8 @@ export function estadoRebotes(rebotes: number, enlaces: number): EstadoRebotes {
   return 'ok';
 }
 
+export const escaparCorreo = (s: string): string => escapar(s);
+
 function escapar(s: string): string {
   return s
     .replace(/&/g, '&amp;')
@@ -773,9 +775,14 @@ export function aHtml(
       0,
       `<img src="${escapar(imagen.url)}" alt="${escapar(imagen.alt)}" width="500" style="display:block;width:100%;max-width:500px;height:auto;border:0;border-radius:10px;margin:0 0 18px">`,
     );
+  return envolverCorreo(parrafos.join(''), en);
+}
+
+/** La envoltura de marca de todos los correos (logo, tarjeta blanca y pie), con el cuerpo ya en HTML. */
+export function envolverCorreo(cuerpo: string, en: boolean): string {
   const pie = en
     ? `Need help? <a href="https://${DOMINIO_PUBLICO}/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`
     : `¿Necesitas ayuda? <a href="https://${DOMINIO_PUBLICO}/es/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`;
   const anio = new Date().getUTCFullYear();
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${MARCA.nombre}</title></head><body style="margin:0;padding:0;background:#F4F4F4;font-family:Arial,Helvetica,sans-serif;color:#101010"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F4F4"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px"><tr><td style="padding:0 0 20px"><img src="https://${DOMINIO_PUBLICO}/marca/divoox-logo-correo.png" width="160" height="39" alt="${MARCA.nombre}" style="display:block;border:0"></td></tr><tr><td style="background:#FFFFFF;border:1px solid #E6E6E6;border-radius:12px;padding:32px 28px">${parrafos.join('')}</td></tr><tr><td style="padding:20px 8px 0;font-size:12px;line-height:1.7;color:#666B73;text-align:center">${pie}<br>© ${anio} ${MARCA.empresa} · <a href="https://${DOMINIO_PUBLICO}" style="color:#666B73">${DOMINIO_PUBLICO}</a></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${MARCA.nombre}</title></head><body style="margin:0;padding:0;background:#F4F4F4;font-family:Arial,Helvetica,sans-serif;color:#101010"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F4F4"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px"><tr><td style="padding:0 0 20px"><img src="https://${DOMINIO_PUBLICO}/marca/divoox-logo-correo.png" width="160" height="39" alt="${MARCA.nombre}" style="display:block;border:0"></td></tr><tr><td style="background:#FFFFFF;border:1px solid #E6E6E6;border-radius:12px;padding:32px 28px">${cuerpo}</td></tr><tr><td style="padding:20px 8px 0;font-size:12px;line-height:1.7;color:#666B73;text-align:center">${pie}<br>© ${anio} ${MARCA.empresa} · <a href="https://${DOMINIO_PUBLICO}" style="color:#666B73">${DOMINIO_PUBLICO}</a></td></tr></table></td></tr></table></body></html>`;
 }
