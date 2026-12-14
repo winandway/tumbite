@@ -58,7 +58,9 @@ for _ in $(seq 1 20); do
   X="$(pantalla)"
   # El emulador puede estar en español o en inglés (19 nov 2026: en inglés no se reconocía la pantalla).
   if echo "$X" | grep -q 'text="Contraseña"\|text="Password"'; then VISTA="$X"; break; fi
-  tocar "Mientras se usa la aplicación" || tocar "While using the app" || tocar "Permitir" || tocar "Allow" || tocar "Mi cuenta" || tocar "Account" || true
+  # C-FRANJA-ANUNCIO (14 dic 2026): el anuncio interno de camiones de carga (una vez al día) tapa «Mi
+  # cuenta» en la app de clientes; se cierra con su botón «Cerrar» antes de seguir.
+  tocar "Mientras se usa la aplicación" || tocar "While using the app" || tocar "Permitir" || tocar "Allow" || tocar "Cerrar" || tocar "Close" || tocar "Mi cuenta" || tocar "Account" || true
   esperar 3
 done
 [ -z "$VISTA" ] && { echo "NO: no se llegó a la pantalla de entrar; no se puede dar por buena"; exit 1; }
