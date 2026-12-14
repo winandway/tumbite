@@ -410,7 +410,7 @@ const PUNTOS_ESPERA_EJEMPLO = {
       id: 'pe-ejemplo-2',
       operacionId: 'viaje-ejemplo-2',
       tipo: 'usados',
-      puntos: 3,
+      puntos: -3,
       segundos: null,
       montoCentavos: 30,
       motivo: 'servicio',
