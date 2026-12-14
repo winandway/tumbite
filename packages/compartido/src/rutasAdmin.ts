@@ -172,6 +172,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-CLIENTES-PANEL: clientes nuevos de un vistazo (contadores y lista).
   'GET /admin/clientes-nuevos': 'clientes.ver',
   'GET /admin/clientes/:id': 'clientes.ver',
+  // C-ESPERA-PUNTOS: los puntos de espera de un cliente y su historial.
+  'GET /admin/clientes/:id/puntos-espera': 'clientes.ver',
   'GET /admin/clientes/:id/actividad': 'clientes.ver',
   // C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» (solo lectura) va con el permiso de su ficha.
   'GET /admin/clientes/:id/mensajes': 'clientes.ver',
@@ -589,6 +591,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-QUIEN-PAGA-VIAJES: la palanca de quién paga la comisión en los viajes.
   'GET /admin/finanzas/quien-paga': 'dinero.ver',
   'PUT /admin/finanzas/quien-paga': 'dinero.configurar',
+  // C-ESPERA-PUNTOS-PROMO: la promoción de espera con puntos por país y por ciudad.
+  'GET /admin/espera-puntos/promo': 'dinero.ver',
+  'PUT /admin/espera-puntos/promo': 'dinero.configurar',
   // C-COMIDA-VE-QUIEN-PAGA: la palanca de quién paga qué en la comida con pago directo.
   'GET /admin/finanzas/comida-quien-paga': 'dinero.ver',
   'PUT /admin/finanzas/comida-quien-paga': 'dinero.configurar',
@@ -975,6 +980,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/clientes': CONSULTA,
   'GET /admin/clientes-nuevos': CONSULTA,
   'GET /admin/clientes/:id': ficha('cliente'),
+  'GET /admin/clientes/:id/puntos-espera': ficha('cliente'),
   'GET /admin/clientes/:id/actividad': ficha('cliente'),
   'GET /admin/clientes/:id/mensajes': ficha('cliente'),
   'PATCH /admin/usuarios/:id': ficha('persona'),
@@ -1316,6 +1322,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/finanzas/cancelaciones': DINERO,
   'GET /admin/finanzas/quien-paga': DINERO,
   'PUT /admin/finanzas/quien-paga': DINERO,
+  'GET /admin/espera-puntos/promo': DINERO,
+  'PUT /admin/espera-puntos/promo': DINERO,
   'GET /admin/finanzas/comida-quien-paga': DINERO,
   'PUT /admin/finanzas/comida-quien-paga': DINERO,
   'GET /admin/finanzas/conciliacion': DINERO,

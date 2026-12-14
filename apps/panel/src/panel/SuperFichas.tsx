@@ -32,6 +32,7 @@ import { ClientesNuevos } from './ClientesNuevos';
 import { NuevoHoy } from './NuevoHoy';
 import { DineroConductorFicha } from './DineroConductor';
 import { CabeceraCliente, HistorialDinero } from './HistorialDinero';
+import { PuntosEsperaFicha } from './PuntosEsperaFicha';
 import { SuspenderCuenta } from './SuspenderCuenta';
 import { AyudaAqui } from './AyudaAqui';
 import { MandarEnlaceVerificar, SinVerificarLista } from './VerificarCelularPanel';
@@ -2134,6 +2135,8 @@ export function SuperCliente({ base, id, idioma }: { base: string; id: string; i
       <MensajesCuenta ruta={`/datos/admin/clientes/${id}/mensajes`} idioma={idioma} />
       {/* C-HISTORIAL-DINERO: cada viaje con su pago, regalo usado y comisiones; recargas y regalos. */}
       <HistorialDinero persona={c.id} idioma={idioma} />
+      {/* C-ESPERA-PUNTOS: sus puntos de espera y cada movimiento. */}
+      <PuntosEsperaFicha id={c.id} idioma={idioma} />
       <div className="tarjeta-form">
         <h2>{t.historial}</h2>
         <ul className="super-lista">

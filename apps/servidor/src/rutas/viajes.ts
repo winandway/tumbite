@@ -160,6 +160,7 @@ import {
   textoPagoMovilNoLlego,
 } from '../viajeTercero';
 import { acreditarPuntos } from '../puntos';
+import { conciliarPuntosEspera } from '../esperaPuntos';
 import {
   CODIGO_PIN_PARA_INICIAR,
   PIN_PARA_INICIAR,
@@ -1826,6 +1827,12 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
   await acreditarPuntos(db, conductorId).catch((e: unknown) =>
     console.error('puntos: al terminar el viaje (los pone la vuelta del reloj)', operacionId, e),
   );
+  // C-ESPERA-PUNTOS: los puntos por la espera del pasajero (solo ahora: el viaje terminó). Si esto
+  // falla, se ponen solos la próxima vez que su app pregunte (el libro se concilia al leer).
+  if (f?.cliente_id)
+    await conciliarPuntosEspera(db, f.cliente_id).catch((e: unknown) =>
+      console.error('espera-puntos: al terminar el viaje (se ponen al leer)', operacionId, e),
+    );
   if (!f || f.total == null) return null;
   if (f.total_final_centavos != null) return f.total_final_centavos;
   let espera = 0;

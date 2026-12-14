@@ -345,9 +345,14 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     await page.route('**/datos/admin/historial-dinero*', (r) =>
       r.fulfill({ contentType: 'application/json', body: JSON.stringify(HISTORIAL_EJEMPLO) }),
     );
+    // C-ESPERA-PUNTOS (14 dic 2026): la tarjeta de puntos de espera con su libro de EJEMPLO.
+    await page.route('**/datos/admin/clientes/cliente-ejemplo/puntos-espera', (r) =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(PUNTOS_ESPERA_EJEMPLO) }),
+    );
     await abrir(page, 'customers/cliente-ejemplo');
     await expect(page.getByTestId('cabecera-saldo-cliente')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('historial-fila').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('puntos-espera-movimientos')).toBeVisible({ timeout: 30_000 });
     await quieta(page);
     await expect(page).toHaveScreenshot('super-ficha-cliente.png', {
       fullPage: true,
@@ -394,6 +399,35 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
     });
   });
 });
+
+const PUNTOS_ESPERA_EJEMPLO = {
+  saldo: 6,
+  valorCentavos: 60,
+  ganados: 9,
+  usados: 3,
+  movimientos: [
+    {
+      id: 'pe-ejemplo-2',
+      operacionId: 'viaje-ejemplo-2',
+      tipo: 'usados',
+      puntos: -3,
+      segundos: null,
+      montoCentavos: 30,
+      motivo: 'servicio',
+      creadoEn: '2026-12-01 15:20:00',
+    },
+    {
+      id: 'pe-ejemplo-1',
+      operacionId: 'viaje-ejemplo-1',
+      tipo: 'ganados',
+      puntos: 9,
+      segundos: 660,
+      montoCentavos: 90,
+      motivo: 'espera',
+      creadoEn: '2026-11-30 10:05:00',
+    },
+  ],
+};
 
 const COMERCIO_BASE = {
   descripcionEs: '',

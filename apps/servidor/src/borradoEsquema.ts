@@ -311,6 +311,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-SALDO-CLIENTE: el libro del Saldo Divoox es inmutable (contabilidad: lo cargado, lo usado y lo
   // pagado al conductor, por número interno, sin nombre). La política de privacidad lo declara.
   saldo_cliente_movimientos: 'dinero',
+  // C-ESPERA-PUNTOS: el libro de los puntos de espera (por número interno, sin nombre).
+  espera_puntos: 'dinero',
+  espera_puntos_promo: 'sin_persona',
+  espera_puntos_promo_historial: 'equipo',
+  espera_puntos_regla_viaje: 'historial',
   usos_saldo_divoox: 'dinero',
   // C-SALDO-LOTES: de qué está hecho el saldo (lotes y sus consumos), por número interno, sin nombre;
   // al borrar la cuenta quedan en cero con su movimiento «cierre_cuenta» (contabilidad).

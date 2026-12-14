@@ -159,6 +159,7 @@ import { detalleSaldoClientes, saludSaldoClientes } from './saldoCliente';
 import { camila } from './rutas/camila';
 import { camilaFallos } from './rutas/camilaFallos';
 import { saludCamila } from './camila/salud';
+import { saludEsperaPuntos } from './esperaPuntos';
 import { oneRutas, usarRaizOne } from './one/rutas';
 import { saludOne } from './one/gasto';
 import { saludCorreoEntrante } from './camila/correoEntrante';
@@ -639,6 +640,12 @@ app.get('/datos/salud', async (c) => {
   if (c.env.DB)
     piezas.retiros = await saludRetiros(c.env, c.env.DB, presentes).catch((e: unknown) => {
       console.error('salud: retiros', e);
+      return 'error' as const;
+    });
+  // C-ESPERA-PUNTOS: nadie con puntos de espera en negativo y ningún viaje con más rebaja que su servicio.
+  if (c.env.DB)
+    piezas.esperaPuntos = await saludEsperaPuntos(c.env.DB).catch((e: unknown) => {
+      console.error('salud: puntos de espera', e);
       return 'error' as const;
     });
   // C-AGENTE-DIVOOX: ningún fondo de agente en negativo y lo pagado cuadra con lo que bajó de los fondos.
