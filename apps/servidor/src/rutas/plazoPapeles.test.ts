@@ -341,7 +341,7 @@ describe('C-VERIFICACION-ASISTENTE: una foto por paso, y cada papel completo lle
       (await c.yo('POST', '/datos/conductor/verificacion/foto/doc_frente/insistir')).estado,
     ).toBe(200);
     const bien = await c.foto('doc_frente');
-    expect(bien.datos.ia).toEqual({ color: 'verde', aviso: '' });
+    expect(bien.datos.ia).toEqual({ color: 'verde', aviso: '', repetir: false });
     // Solo vale la última: la anterior quedó reemplazada.
     const d = (await c.yo('GET', '/datos/conductor/verificacion')).datos;
     expect(d.pasos.find((p: { paso: string }) => p.paso === 'doc_frente').foto.color).toBe('verde');
@@ -498,7 +498,7 @@ describe('C-VERIFICACION-IA: la IA adelanta, nunca bloquea, y tiene tope', () =>
     modelo(() => new Error('Gemini respondió 503'));
     const r = await c.foto('doc_frente');
     expect(r.estado).toBe(201);
-    expect(r.datos.ia).toEqual({ color: 'sin_ia', aviso: '' });
+    expect(r.datos.ia).toEqual({ color: 'sin_ia', aviso: '', repetir: false });
     const g = await c.m.DB.prepare('SELECT llamadas, fallos FROM verificacion_ia_gasto').first();
     expect(g).toEqual({ llamadas: 0, fallos: 1 });
   });
@@ -539,7 +539,7 @@ describe('C-VERIFICACION-IA: la IA adelanta, nunca bloquea, y tiene tope', () =>
     }));
     const r = await c.foto('doc_frente');
     expect(r.estado).toBe(201);
-    expect(r.datos.ia).toEqual({ color: 'sin_ia', aviso: '' });
+    expect(r.datos.ia).toEqual({ color: 'sin_ia', aviso: '', repetir: false });
     const g = await c.m.DB.prepare('SELECT llamadas, fallos FROM verificacion_ia_gasto').first();
     expect(g).toEqual({ llamadas: 1, fallos: 1 });
     expect(await saludVerificacionIa({}, c.m.DB)).toBe('ok');

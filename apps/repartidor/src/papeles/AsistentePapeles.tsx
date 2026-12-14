@@ -17,6 +17,7 @@ import {
   useSesion,
 } from '@tumbite/movil';
 import { AvisoIa } from './AvisoIa';
+import { AsiTeVeranTusPasajeros } from './AsiTeVeranTusPasajeros';
 import { hayQueMostrarAvisoIa } from './textosAvisoIa';
 import { CamaraConMarco } from './CamaraConMarco';
 import { sistemaWeb, tomarConCamaraNativa, usaCamaraNativaWeb } from './camaraNativaWeb';
@@ -224,6 +225,10 @@ export function AsistentePapeles({
   // C-PAPELES-SOLO-CAMARA: toda foto sale de la cámara de la app; nunca de los archivos.
   const [nueva, setNueva] = useState<{ uri: string } | null>(null);
   const [aviso, setAviso] = useState('');
+  // C-FOTO-CON-CAMISA: el servidor dice que esta foto se repite (sin camisa): no hay «usar igual».
+  const [soloRepetir, setSoloRepetir] = useState(false);
+  // C-FOTO-CON-CAMISA: antes de la cámara de la cara, «Así te verán tus pasajeros».
+  const [ejemplo, setEjemplo] = useState(false);
   const [recien, setRecien] = useState<PasoVerificacion | null>(null);
   const [camara, setCamara] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -271,10 +276,9 @@ export function AsistentePapeles({
     setError('');
     try {
       const blob = await (await fetch(nueva.uri)).blob();
-      const r = await api.subirFotoCon<{ ia?: { color?: string; aviso?: string } }>(
-        blob,
-        `/datos/conductor/verificacion/foto/${paso}?origen=camara`,
-      );
+      const r = await api.subirFotoCon<{
+        ia?: { color?: string; aviso?: string; repetir?: boolean };
+      }>(blob, `/datos/conductor/verificacion/foto/${paso}?origen=camara`);
       poner(paso, nueva.uri);
       alSubida?.(paso);
       setNueva(null);
@@ -282,6 +286,7 @@ export function AsistentePapeles({
       const nuevo = await recargar();
       const dice = avisoDeLaIa(r.ia);
       setAviso(dice);
+      setSoloRepetir(Boolean(r.ia?.repetir));
       // La cara es lo que deja empezar: la primera vez, dentro del plazo, se celebra.
       if (!dice && paso === 'cara' && nuevo?.plazo.estado === 'en_plazo') {
         let visto: string | null = null;
@@ -657,6 +662,7 @@ export function AsistentePapeles({
   const anchoHorma = redonda ? (momento === 'horma' ? 150 : 164) : 240;
   const abrirCamara = () => {
     setError('');
+    setSoloRepetir(false);
     void api.hito('camara_abierta');
     // C-CAMARA-WEB-NATIVA: en el navegador del celular, la cámara del TELÉFONO, abierta dentro del
     // mismo toque (sin permisos de la página que se cuelgan). La cámara con marco queda para la app
@@ -681,6 +687,8 @@ export function AsistentePapeles({
     }
     setCamara(true);
   };
+  // C-FOTO-CON-CAMISA: la foto de la cara la ve el pasajero; antes de la cámara, el ejemplo y las reglas.
+  const abrirCamaraConEjemplo = () => (paso === 'cara' ? setEjemplo(true) : abrirCamara());
   const nota = (texto: string, id?: string) => (
     <Text
       testID={id}
@@ -737,7 +745,7 @@ export function AsistentePapeles({
         <Boton
           texto={t.tomar}
           icono="camera-outline"
-          alTocar={abrirCamara}
+          alTocar={abrirCamaraConEjemplo}
           testID="papeles-tomar"
         />
         {nota(
@@ -777,7 +785,7 @@ export function AsistentePapeles({
           icono="camera-outline"
           alTocar={() => {
             setNueva(null);
-            abrirCamara();
+            abrirCamaraConEjemplo();
           }}
           secundario
           testID="papeles-repetir"
@@ -809,19 +817,21 @@ export function AsistentePapeles({
         <Boton
           texto={t.repetir}
           icono="camera-outline"
-          alTocar={abrirCamara}
+          alTocar={abrirCamaraConEjemplo}
           testID="papeles-repetir"
         />
-        <Pressable
-          testID="papeles-usar-igual"
-          onPress={() => void insistir(paso)}
-          accessibilityRole="button"
-          style={{ alignSelf: 'center', padding: 6 }}
-        >
-          <Text style={{ fontFamily: FUENTE.textoFuerte, textDecorationLine: 'underline' }}>
-            {t.usarIgual}
-          </Text>
-        </Pressable>
+        {soloRepetir ? null : (
+          <Pressable
+            testID="papeles-usar-igual"
+            onPress={() => void insistir(paso)}
+            accessibilityRole="button"
+            style={{ alignSelf: 'center', padding: 6 }}
+          >
+            <Text style={{ fontFamily: FUENTE.textoFuerte, textDecorationLine: 'underline' }}>
+              {t.usarIgual}
+            </Text>
+          </Pressable>
+        )}
       </>
     );
   } else if (momento === 'lista') {
@@ -976,6 +986,14 @@ export function AsistentePapeles({
         ) : null}
       </ScrollView>
       <PieFijo error={textoError} principal={principal} secundario={enlaces} />
+      <AsiTeVeranTusPasajeros
+        visible={ejemplo}
+        alCerrar={() => setEjemplo(false)}
+        alEntender={() => {
+          setEjemplo(false);
+          abrirCamara();
+        }}
+      />
       {camara ? (
         <CamaraConMarco
           paso={paso}

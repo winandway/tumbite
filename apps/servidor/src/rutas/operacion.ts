@@ -1,3 +1,4 @@
+import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
@@ -4287,6 +4288,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     fondo: true,
     escriturasEsperadas: 40,
     correr: (env, db) => releerAtrasadas(env, db, revisarPendientesConIa),
+  },
+  // C-FOTO-CON-CAMISA: las fotos de perfil ya aprobadas se leen una vez para ver si salieron sin
+  // camisa (de a 25 por hora, con el tope de gasto del día); a quien sí, se le pide cambiarla, amable y
+  // sin quitarle el trabajo. Con todo leído: una lectura y cero escrituras.
+  {
+    nombre: 'camisa_aprobadas',
+    cada: 'hora',
+    critica: false,
+    fondo: true,
+    escriturasEsperadas: 50,
+    correr: (env, db) => revisarCamisaAprobadas(env, db),
   },
   // C-CARRO-DINAMICA: el multiplicador de cada ciudad con tarifa dinámica encendida. Escribe como
   // mucho una fila por ciudad y solo cuando cambia (o cada 5 minutos mientras dura un recargo).

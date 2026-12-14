@@ -160,6 +160,23 @@ try {
         },
         yo.token,
       );
+      // C-SIN-CIUDAD-NO-EXISTE: con su ciudad, para que no se abra «Elige tu ciudad».
+      await pedir(
+        'PUT',
+        '/datos/cuentas/lugar',
+        {
+          lugar: {
+            pais: 'VE',
+            estado: 'L',
+            municipio: 'Alberto Adriani',
+            ciudad: 'El Vigía',
+            lugarId: 'gn:3830307',
+            lat: ORIGEN.lat,
+            lng: ORIGEN.lng,
+          },
+        },
+        yo.token,
+      ).catch(() => null);
       await pedir('GET', '/datos/conductor/verificacion', undefined, yo.token);
       await pedir('PUT', '/datos/conductor/vehiculo-activo', { vehiculoId: moto.id }, yo.token);
       await pedir(
@@ -184,6 +201,8 @@ try {
             localStorage.setItem('tumbite.idioma', i);
             localStorage.setItem('tumbite.sesion', pase);
             localStorage.setItem(`divoox.permisos.${u}`, '1');
+            // El anuncio de la flota pesada no tapa este recorrido.
+            localStorage.setItem('divoox:anuncio-interno:flota-pesada-2027', '2999-12-31');
           },
           [cuenta.token, cuenta.id, idioma],
         );
@@ -280,12 +299,18 @@ try {
         await foto('tu-cara-tomar');
         await p.getByTestId('papeles-tomar').click();
 
-        // 6 · La cámara con el óvalo.
-        await p.getByTestId('camara-disparo').waitFor({ timeout: 30_000 });
-        await espera(3500);
-        await aLaVista('camara-disparo', 'cámara');
-        await foto('camara');
-        await p.getByTestId('camara-disparo').click();
+        // 5b · C-FOTO-CON-CAMISA: «Así te verán tus pasajeros», antes de la cámara.
+        await p.getByTestId('foto-pasajeros-entendido').waitFor({ timeout: 30_000 });
+        await espera(1200);
+        await aLaVista('foto-pasajeros-entendido', 'Así te verán tus pasajeros');
+        await foto('asi-te-veran');
+        // 6 · C-CAMARA-WEB-NATIVA: en el navegador del celular, «Entendido» abre la cámara del
+        // TELÉFONO dentro del mismo toque; aquí se le entrega la cara dibujada.
+        const [selector] = await Promise.all([
+          p.waitForEvent('filechooser', { timeout: 30_000 }),
+          p.getByTestId('foto-pasajeros-entendido').click(),
+        ]);
+        await selector.setFiles({ name: 'cara.jpg', mimeType: 'image/jpeg', buffer: JPEG_EJEMPLO });
 
         // 7 · La vista previa: «Usar esta» y «Repetir».
         await p.getByTestId('papeles-usar').waitFor({ timeout: 30_000 });
