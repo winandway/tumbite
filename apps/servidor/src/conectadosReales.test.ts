@@ -212,7 +212,8 @@ describe('C-SENAL-NO-DESCONECTA: perder la señal un rato no desconecta', () => 
     expect(aviso?.cuerpo_es).not.toMatch(/minuto/i);
     expect(aviso?.cuerpo_en).not.toMatch(/minute/i);
     expect(aviso?.cuerpo_es).toMatch(/Toca aquí para abrir Divoox Driver/);
-    expect(aviso?.cuerpo_es).toMatch(/vuelve a conectarte/);
+    expect(aviso?.cuerpo_es).toMatch(/Toca «Desconectarme» y vuelve a «Conectarme»/);
+    expect(aviso?.cuerpo_en).toMatch(/“Go offline” and then “Go online”/);
   });
 
   it('no se repite cada rato: como mucho un aviso por hora aunque la ubicación vuelva y se vaya', async () => {
