@@ -52,12 +52,38 @@ export async function contarFalloAviso(
     .run();
 }
 
+/**
+ * C-AVISOS-REINTENTO: un código que dice que el proveedor de avisos (Expo) estuvo caído o nos limitó
+ * (5xx o 429, ya reintentado). Todo lo demás (token mal formado, credencial, mensaje inválido) es nuestro.
+ */
+export const esFalloDelProveedor = (codigo: string) =>
+  /^http_(5\d\d|429)$/.test(codigo) || codigo === 'MessageRateExceeded';
+
+export type OrigenFallosAvisos = 'servicio_externo' | 'nuestro' | 'mixto';
+
 export type FallosAvisos24h = {
   fallos24h: number;
   personasSinAviso24h: number;
   fallosUltimaHora: number;
   codigos: Record<string, number>;
+  /** De quién son los fallos de las 24 horas: del proveedor de avisos, nuestros, o de los dos. */
+  origen?: OrigenFallosAvisos;
+  explicacion?: string;
 };
+
+function origenDe(codigos: Map<string, number>): OrigenFallosAvisos | undefined {
+  const lista = [...codigos.entries()].filter(([, n]) => n > 0).map(([c]) => c);
+  if (!lista.length) return undefined;
+  const externos = lista.filter(esFalloDelProveedor).length;
+  return externos === lista.length ? 'servicio_externo' : externos ? 'mixto' : 'nuestro';
+}
+
+const explicacionDe = (origen: OrigenFallosAvisos) =>
+  origen === 'servicio_externo'
+    ? 'El servicio de avisos (Expo) contestó caído o saturado aun después de reintentar dos veces. No es un fallo de nuestro código.'
+    : origen === 'nuestro'
+      ? 'Expo rechazó los avisos por algo nuestro (mensaje, teléfono o credencial). Revisar los códigos.'
+      : 'Hubo fallos del servicio de avisos (Expo) y también rechazos por algo nuestro. Revisar los códigos.';
 
 /** Los fallos de las últimas 24 horas (24 filas como mucho, por la llave). */
 export async function fallosAvisos24h(
@@ -89,10 +115,12 @@ export async function fallosAvisos24h(
     for (const [c, k] of Object.entries(v.codigos ?? {}))
       codigos.set(c, (codigos.get(c) ?? 0) + Number(k));
   }
+  const origen = origenDe(codigos);
   return {
     fallos24h,
     personasSinAviso24h: personas.size,
     fallosUltimaHora,
     codigos: Object.fromEntries(codigos),
+    ...(origen ? { origen, explicacion: explicacionDe(origen) } : {}),
   };
 }
