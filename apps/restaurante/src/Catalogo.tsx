@@ -51,8 +51,10 @@ import {
   resumenImportacion,
   rutaLista,
   skuNuevo,
+  skuVisible,
   tipoDeArchivo,
 } from './catalogoLogica';
+import { CargaRapida } from './CargaRapida';
 
 /**
  * Catálogo de Divoox Merchant (C-MERCHANT-CATALOGO, 27 nov 2026). Todos los países.
@@ -68,7 +70,11 @@ const T = {
     anadir: 'Agregar',
     subir: 'Subir Excel o CSV',
     sinResultados: 'No encontramos nada con esa búsqueda.',
-    vacio: 'Todavía no tienes productos. Agrega uno o sube tu Excel.',
+    vacio:
+      'Toma la foto del producto, escribe el nombre y el precio, y sigue con el siguiente. También puedes subir una foto de tu lista de precios.',
+    rapida: 'Carga rápida',
+    primeroTitulo: 'Sube tus productos en minutos',
+    primeroBoton: 'Agregar mi primer producto',
     totales: (n: number, d: number) => `${n} en total · ${d} disponibles`,
     todas: 'Todas',
     existencias: (n: number) => `${n} en inventario`,
@@ -161,7 +167,11 @@ const T = {
     anadir: 'Add',
     subir: 'Upload Excel or CSV',
     sinResultados: 'We couldn’t find anything for that search.',
-    vacio: 'You don’t have products yet. Add one or upload your spreadsheet.',
+    vacio:
+      'Take a photo of the product, type the name and the price, and move on to the next one. You can also upload a photo of your price list.',
+    rapida: 'Quick add',
+    primeroTitulo: 'Upload your products in minutes',
+    primeroBoton: 'Add my first product',
     totales: (n: number, d: number) => `${n} in total · ${d} available`,
     todas: 'All',
     existencias: (n: number) => `${n} in stock`,
@@ -272,7 +282,10 @@ const CAMARA_LISTA = {
 const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
 type Vista =
-  { tipo: 'lista' } | { tipo: 'producto'; producto: ProductoCat | null } | { tipo: 'excel' };
+  | { tipo: 'lista' }
+  | { tipo: 'producto'; producto: ProductoCat | null }
+  | { tipo: 'excel' }
+  | { tipo: 'rapida' };
 
 export function Catalogo({ moneda }: { moneda: string }) {
   const [vista, setVista] = useState<Vista>({ tipo: 'lista' });
@@ -291,10 +304,21 @@ export function Catalogo({ moneda }: { moneda: string }) {
     );
   if (vista.tipo === 'excel')
     return <CargaMasiva cerrar={() => setVista({ tipo: 'lista' })} recargar={recargar} />;
+  // C-CARTA-FACIL: tiendas y comercios de agua también cargan con foto, nombre y precio.
+  if (vista.tipo === 'rapida')
+    return (
+      <CargaRapida
+        tipo="tienda"
+        moneda={moneda}
+        cerrar={() => setVista({ tipo: 'lista' })}
+        recargar={recargar}
+      />
+    );
   return (
     <ListaProductos
       moneda={moneda}
       version={version}
+      rapida={() => setVista({ tipo: 'rapida' })}
       editar={(p) => setVista({ tipo: 'producto', producto: p })}
       importar={() => setVista({ tipo: 'excel' })}
     />
@@ -308,9 +332,11 @@ function ListaProductos({
   version,
   editar,
   importar,
+  rapida,
 }: {
   moneda: string;
   version: number;
+  rapida: () => void;
   editar: (p: ProductoCat | null) => void;
   importar: () => void;
 }) {
@@ -372,30 +398,50 @@ function ListaProductos({
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 8,
         }}
       >
+        {/* C-FILA-CABE: si el título y los dos botones no caben, los botones bajan; el título nunca
+            se parte en dos renglones. */}
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 22, fontWeight: '800', color: C.secundario, flexShrink: 1 }}
+          numberOfLines={1}
+          style={{ fontSize: 22, fontWeight: '800', color: C.secundario }}
         >
           {palabras.miMenu}
         </Text>
-        <Pressable
-          onPress={() => editar(null)}
-          accessibilityRole="button"
-          accessibilityLabel={palabras.agregarArticulo}
-          style={{
-            backgroundColor: C.primario,
-            borderRadius: 999,
-            paddingHorizontal: 16,
-            paddingVertical: 9,
-          }}
-        >
-          <Text style={{ color: '#fff', fontWeight: '800' }}>+ {t.anadir}</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={() => editar(null)}
+            accessibilityRole="button"
+            accessibilityLabel={palabras.agregarArticulo}
+            style={{
+              borderColor: '#D6D8DC',
+              borderWidth: 1,
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+            }}
+          >
+            <Text style={{ color: C.secundario, fontWeight: '800' }}>+ {t.anadir}</Text>
+          </Pressable>
+          <Pressable
+            onPress={rapida}
+            accessibilityRole="button"
+            testID="abrir-carga-rapida"
+            style={{
+              backgroundColor: C.primario,
+              borderRadius: 999,
+              paddingHorizontal: 16,
+              paddingVertical: 9,
+            }}
+          >
+            <Text style={{ color: '#fff', fontWeight: '800' }}>{t.rapida}</Text>
+          </Pressable>
+        </View>
       </View>
       {datos ? (
         <Text style={{ color: '#666B73', marginTop: 4 }}>
@@ -441,8 +487,17 @@ function ListaProductos({
       ) : null}
       {error ? <Text style={e.error}>{error}</Text> : null}
       {cargando && !datos ? <Text style={e.tarjeta}>{t.cargando}</Text> : null}
-      {datos && !productos.length ? (
-        <Text style={e.tarjeta}>{q || categoria ? t.sinResultados : t.vacio}</Text>
+      {datos && !productos.length && (q || categoria) ? (
+        <Text style={e.tarjeta}>{t.sinResultados}</Text>
+      ) : null}
+      {datos && !productos.length && !q && !categoria ? (
+        <Tarjeta style={{ padding: 16 }}>
+          <Text style={{ fontWeight: '800', fontSize: 17, color: C.secundario }}>
+            {t.primeroTitulo}
+          </Text>
+          <Text style={{ color: '#666B73', marginVertical: 8 }}>{t.vacio}</Text>
+          <BotonGrande texto={t.primeroBoton} alTocar={rapida} />
+        </Tarjeta>
       ) : null}
       {productos.map((p) => {
         const foto = fotoDeProducto(p.imagen, (r) => urlFoto(r, 'miniatura'));
@@ -478,7 +533,7 @@ function ListaProductos({
                   {nombreDeProducto(p, idiomaNombres)}
                 </Text>
                 <Text numberOfLines={1} style={{ color: '#666B73', fontSize: 13 }}>
-                  {[p.marca, p.sku].filter(Boolean).join(' · ')}
+                  {[p.marca, skuVisible(p.sku)].filter(Boolean).join(' · ')}
                 </Text>
                 <Text style={{ fontWeight: '700', color: C.secundario }}>
                   {p.precio != null ? formatearMonto(p.precio, moneda, idioma) : '—'}

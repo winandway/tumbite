@@ -12170,3 +12170,71 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **What was done:** `panelEnIdioma` and `idiomaDeDireccion` in `packages/compartido/src/idiomaEnPanel.ts`. `abrirPanel` requires the app's language and adds it to the address (`?idioma=en`). The panel reads it in `apps/panel/src/idioma.ts`, it takes priority over the phone's language, and it's saved for the following pages. The business pass (`/datos/cuentas/pase-web`) keeps its closed list of paths and only carries the language over.
 - **How to check:** `packages/compartido/src/idiomaEnPanel.test.ts` and `apps/panel/src/idiomaDeLaApp.test.ts`. Both were seen in red before the fix. On the phone: app in English, phone in Spanish, Account → Change name, email, or password → the page comes out in English.
 - **Don't touch:** don't remove the language from `abrirPanel` (it's a required argument). The C-IPHONE-SOLO-VIAJES lock requires `RUTA_AJUSTES_SIN_MENU, idioma` in the rides variant.
+
+## C-CARTA-FACIL · Subir la carta en minutos desde el celular (14 dic 2026, Richard por Gerencia) — todos los países, Venezuela primero · app Merchant, servidor, Docs y Camila
+
+- **Qué se rompió:** en Venezuela había 113 comercios registrados y solo 2 con productos (6 platos en total). Los dueños decían que subir la carta era «muy complicado, muy exigente». Recorrido real como dueño (local, 375 px): (a) el alta del negocio abría el panel web dentro de la app, con un formulario largo; (b) «Añadir producto» tenía 9 casillas y el precio quedaba debajo del pliegue; (c) diez o más dueños en el mismo wifi u operador se quedaban sin poder subir fotos; (d) la foto original se abría tres veces y trababa los Android sencillos; (e) leer la carta o la lista de precios por foto devolvía vacío desde el 10 dic; (f) la lista del catálogo mostraba al dueño un código interno inventado.
+- **Qué se hizo y su candado:**
+  - **C-ALTA-NATIVA:** sin negocio, Merchant muestra «Tu negocio en un minuto» (`AltaRapida.tsx`): qué vendes, nombre, dirección con `CampoDireccion` y teléfono opcional; borrador en el teléfono. Prueba `altaRapidaLogica.test.ts`.
+  - **C-CARTA-FACIL:** «Carga rápida» (`CargaRapida.tsx`) en «Menú» y en «Catálogo», igual en iOS, Android y web: cámara o galería, foto achicada en el celular y subida en segundo plano, solo nombre y precio obligatorios, borrador, «Guardar y agregar otro». El menú y el catálogo vacíos abren aquí. En comercios de agua sale la tarjeta «Poner precio del botellón» (abre `ConfigAgua`). Prueba `cargaRapidaLogica.test.ts` (el CSV de revisión lo aceptan los lectores de menú y de tiendas).
+  - **C-CARTA-POR-FOTO:** «Tomar foto de la carta» llama a `leer-foto` con el modo `carta` (restaurante) o `lista` (tienda); el dueño revisa cada fila (interruptor, nombre, precio, descripción) y publica con un solo envío a `importar`. Nada se publica sin su toque. La respuesta no nombra al proveedor. Prueba `catalogoCarta.test.ts`.
+  - **C-MOLDE-COMO-EJEMPLO:** causa real del vacío: el modelo de texto COPIABA el molde de estilo viejo (`{"type":"OBJECT",...}`) en su respuesta y el JSON salía roto. `formaDeEjemplo` (`verificacionIa.ts`) manda un ejemplo simple de la forma; sirve a la carta, a la lista, al producto suelto y a los moldes de Camila. Además el tope de salida de las listas sube a 8192 (`SALIDA_MAXIMA_LISTA`) y `rescatarJson` salva una lista cortada hasta el último producto completo. Prueba `moldeComoEjemplo.test.ts`.
+  - **C-FOTOS-POR-CUENTA:** las fotos de comercios se limitan por cuenta (90 por minuto) con un techo por red (600), no por IP: en Venezuela muchos celulares salen por la misma IP. Solo se guarda una huella del token. `limiteFotosComercio` en `seguridad.ts`. Prueba `fotosPorCuenta.test.ts`.
+  - **C-FOTO-ORIGINAL-UNA-VEZ:** `subirFotoLivianaApp` abre la original una sola vez; la tarjeta y la miniatura salen de la completa. Prueba `packages/movil/src/fotoLivianaUnaVez.test.ts`.
+  - **C-SKU-INTERNO-OCULTO:** el código que inventa la app (`app-…`) no se muestra; del código de barras se ven solo los dígitos (`skuVisible` en compartido; app y panel). Prueba `skuVisible.test.ts`.
+  - Docs: guía `restaurants/quick-menu-upload`, primera de «Restaurantes», en español e inglés con capturas reales (`cargaRapida.ts`, prueba `cargaRapida.test.ts`). Camila: la respuesta frecuente «comercio» explica el camino nuevo con el enlace a la guía (prueba en `frecuentes.test.ts`).
+- **Cómo comprobar:** cada prueba nombrada falló en rojo el 14 dic antes de su arreglo. Recorrido medido: alta y cinco platos con foto de 4032×3024 publicados en 18 segundos, todas las subidas en 201; la foto de una carta de siete platos se leyó y publicó entera (unos 0,0003 USD por lectura).
+- **Qué NO tocar:** no volver a pedir más de nombre y precio para publicar un plato. No limitar las fotos por IP. No abrir la original más de una vez. No mandar al modelo el molde de estilo viejo crudo. No publicar lo leído de una foto sin la revisión del dueño. Ninguna pantalla nombra al proveedor de la lectura.
+
+## C-INGLES-SOLO · C-ASISTENTE-COMERCIO · C-ALTA-CON-PUNTO · C-AGUA-FOTO · C-FILA-CABE (14 dic 2026, Richard por Gerencia) — todos los países
+
+**Qué se rompió.** Richard grabó cómo sube una pizza en Merchant: la pantalla «Añadir producto» era
+larga, con el nombre en inglés, la descripción en inglés, calorías, marcas y opciones a la vista, y al
+tocar Guardar no se veía si había funcionado. En la app en inglés la casilla obligatoria se llamaba
+«Item name in Spanish». Además, el negocio nuevo no tenía un camino claro hasta recibir pedidos: la
+portada, el horario y el encendido estaban repartidos en otras pantallas y en el panel web.
+
+**Historial en git (nadie volvió obligatorio el inglés).** El formulario nació el 14 oct 2026
+(fb21c955dd) con los campos en inglés a la vista; se le sumaron las marcas de dieta (3201d21520, 29 oct),
+las opciones (0cd9c76d7f, 30 oct) y las calorías (66e8917b5a, 2 nov, de EE. UU., aplicadas a todos). El
+alta pasó al panel web el 19 nov (b1ce01cc6f). El servidor siempre pidió solo nombre y precio. Lo que
+trababa era la pantalla: el error salía abajo, fuera de la vista; guardar mientras la foto subía dejaba
+el plato sin foto sin avisar; y el rótulo en inglés decía «in Spanish».
+
+**Qué se hizo.**
+
+- C-INGLES-SOLO: el inglés (nombre, descripción y categoría) lo escribe solo el servidor después de
+  guardar (`apps/servidor/src/traduccionMenu.ts`, con el modelo barato, el tope del catálogo y el gasto
+  anotado). Nunca pisa lo que el dueño escribió (`CASE WHEN … = ''`). Sin llave, guarda igual. El
+  formulario muestra arriba nombre, precio, descripción y categoría; el inglés, las calorías, las marcas
+  y las opciones van plegados en «+ Más detalles». El error sale arriba; si la foto sigue subiendo, avisa
+  y no guarda. Prueba: `apps/servidor/src/inglesSolo.test.ts`.
+- C-ASISTENTE-COMERCIO: un solo asistente en Merchant para todo tipo de comercio
+  (`apps/restaurante/src/Asistente.tsx`): después del alta, productos con foto, nombre y precio viendo
+  «Así te ven tus clientes», portada, horario simple y «Encender mi negocio». El inicio muestra «Termina
+  de preparar tu negocio» mientras falte algo. `POST /datos/mi-restaurante/encender` pasa el revisor y
+  abre el negocio solo si está aprobado y su lista de activación completa; si no, devuelve `faltan` (lo
+  del revisor y lo de la lista, juntos). En una zona sin abrir queda «en revisión», nunca encendido. El
+  teléfono del negocio es el celular de la cuenta si no se escribe otro. Pruebas:
+  `apps/servidor/src/asistenteComercio.test.ts`, `apps/restaurante/src/asistenteLogica.test.ts`.
+- C-ALTA-CON-PUNTO: el alta no se guarda sin tocar una sugerencia de dirección (sin el punto, el negocio
+  caía en la ciudad por defecto y una recargadora de Venezuela veía tamaños y moneda de EE. UU.).
+  Prueba: `apps/restaurante/src/altaRapidaLogica.test.ts`.
+- C-AGUA-FOTO: cada botellón lleva su foto en la configuración del agua; guardar sin foto conserva la
+  que tenía. En el asistente, la recargadora pone primero el precio de cada botellón (la recarga de ida y
+  vuelta sale de ahí, no de un producto suelto). Prueba en `asistenteComercio.test.ts`.
+- Capturas de la guía (C-CAPTURAS-ALMACEN): las 16 del asistente (`recorrido-asistente-*`,
+  `recorrido-carga-rapida-revisar-*`) viven en `docs/capturas-almacen/` y se suben al almacén con
+  `node scripts/docs/subir-capturas-almacen.mjs [pruebas|produccion]` ANTES de publicar.
+- C-FILA-CABE: en «Mi catálogo» y «Menú» el título va en una línea y los botones bajan si no caben
+  (antes «Mi catálogo» se partía en dos renglones a 375 px).
+
+**Cómo comprobar.** `npx vitest run apps/servidor/src/asistenteComercio.test.ts
+apps/servidor/src/inglesSolo.test.ts apps/restaurante/src/asistenteLogica.test.ts
+apps/restaurante/src/altaRapidaLogica.test.ts`. A mano: cuenta nueva en Merchant, alta, cinco pasos,
+«Encender mi negocio».
+
+**Qué NO tocar.** No volver a poner el inglés, las calorías o las opciones a la vista ni obligatorios.
+No encender el negocio sin el revisor ni saltar la lista de activación. No encender servicios de una
+zona desde el asistente: eso lo decide Richard. No nombrar al proveedor de la traducción en ninguna
+pantalla.

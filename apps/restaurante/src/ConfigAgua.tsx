@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Switch, TextInput, View } from 'react-native';
+import { Image, Pressable, Switch, TextInput, View } from 'react-native';
+import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import { ErrorApi, montoATexto, textoAMonto, textosRecarga } from '@tumbite/compartido';
-import { C, COLOR_TEXTO_DE_FONDO, e, Text, useSesion } from '@tumbite/movil';
+import {
+  C,
+  COLOR_TEXTO_DE_FONDO,
+  e,
+  subirFotoLivianaApp,
+  Text,
+  urlFoto,
+  useSesion,
+} from '@tumbite/movil';
+import { fotoPreguntando } from './fotoComercio';
 import { BotonGrande, Tarjeta } from './piezas/ui';
 
 type Tamano = {
@@ -10,6 +20,7 @@ type Tamano = {
   nombreEn: string;
   precio: number | null;
   disponible: boolean;
+  imagen?: string;
 };
 type Datos = {
   esAgua: boolean;
@@ -25,7 +36,7 @@ type Datos = {
  * En Configuración de Merchant, la recargadora o distribuidora de agua elige cómo vende (recarga de
  * ida y vuelta o venta directa) y el precio de cada botellón. Solo se ve si el negocio es de agua.
  */
-export function ConfigAgua() {
+export function ConfigAgua({ alGuardar }: { alGuardar?: () => void } = {}) {
   const { api, idioma } = useSesion();
   const t = textosRecarga(idioma);
   const [datos, setDatos] = useState<Datos | null>(null);
@@ -35,6 +46,9 @@ export function ConfigAgua() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // C-AGUA-FOTO: la foto de cada botellón (la ruta subida) y cuál se está subiendo.
+  const [fotos, setFotos] = useState<Record<string, string>>({});
+  const [subiendo, setSubiendo] = useState('');
 
   useEffect(() => {
     api
@@ -48,6 +62,7 @@ export function ConfigAgua() {
           ),
         );
         setActivos(Object.fromEntries(r.tamanos.map((x) => [x.id, x.disponible])));
+        setFotos(Object.fromEntries(r.tamanos.map((x) => [x.id, x.imagen ?? ''])));
       })
       // Un comercio que no es de agua (o sin ficha todavía) no ve esta tarjeta: el fallo se anota.
       .catch((x: unknown) => console.warn('agua: no se pudo leer la configuración', x));
@@ -69,14 +84,32 @@ export function ConfigAgua() {
             id: x.id,
             precio: Number.isFinite(precio) && precio > 0 ? precio : 0,
             disponible: Boolean(activos[x.id]),
+            imagen: fotos[x.id] ?? '',
           };
         }),
       });
       setAviso(t.guardado);
+      alGuardar?.();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     } finally {
       setGuardando(false);
+    }
+  }
+
+  async function foto(id: string) {
+    setError('');
+    try {
+      const f = await fotoPreguntando(idioma);
+      if (!f) return;
+      setSubiendo(id);
+      const ruta = await subirFotoLivianaApp(api.subirFoto, f, manipulateAsync, SaveFormat.WEBP);
+      setFotos((x) => ({ ...x, [id]: ruta }));
+      setActivos((a) => ({ ...a, [id]: true }));
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setSubiendo('');
     }
   }
 
@@ -122,6 +155,36 @@ export function ConfigAgua() {
                 onValueChange={(v) => setActivos((a) => ({ ...a, [x.id]: v }))}
                 accessibilityLabel={nombre}
               />
+              <Pressable
+                testID={`agua-foto-${x.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={t.fotoDe(nombre)}
+                disabled={Boolean(subiendo)}
+                onPress={() => void foto(x.id)}
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: '#2a2a2a',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                  backgroundColor: '#EEEFF1',
+                }}
+              >
+                {fotos[x.id] ? (
+                  <Image
+                    source={{ uri: urlFoto(fotos[x.id] ?? null, 'miniatura') ?? '' }}
+                    style={{ width: 48, height: 48 }}
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: C.secundario }}>
+                    {subiendo === x.id ? '…' : `+ ${t.foto}`}
+                  </Text>
+                )}
+              </Pressable>
               <Text style={{ flex: 1 }}>{nombre}</Text>
               <TextInput
                 testID={`agua-precio-${x.id}`}

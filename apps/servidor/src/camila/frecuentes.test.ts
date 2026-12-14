@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { cuidarTono, instrucciones } from './cerebro';
 import { esCasoDeDinero } from './dinero';
-import { esRespuestaAutomatica, soloEmojis, temaConContexto, temaFrecuente } from './frecuentes';
+import {
+  esRespuestaAutomatica,
+  respuestaFrecuente,
+  soloEmojis,
+  temaConContexto,
+  temaFrecuente,
+} from './frecuentes';
 import { guiasPara } from './herramientas';
 import { pideHumano } from './identidad';
 
@@ -240,5 +246,28 @@ describe('C-CAMILA-AUTOMATICOS: más respuestas automáticas de otros negocios (
     expect(esRespuestaAutomatica('Mi nombre es Ana y quiero ser conductora')).toBe(false);
     expect(esRespuestaAutomatica('Me cobraron 5$ y luego 5$ otra vez')).toBe(false);
     expect(esRespuestaAutomatica('¿Cuál es el horario de soporte?')).toBe(false);
+  });
+});
+
+describe('C-CARTA-FACIL: Camila explica la carga rápida a un comercio', () => {
+  it('en los dos idiomas, con los botones de Merchant y el enlace a la guía', () => {
+    const es = respuestaFrecuente('comercio', 'es');
+    expect(es).toContain('Crear cuenta de comercio');
+    expect(es).toContain('Guardar y agregar otro');
+    expect(es).toContain('Tomar foto de la carta');
+    // C-ASISTENTE-COMERCIO: los pasos terminan en «Encender mi negocio»; si sale, sigue desde el inicio.
+    expect(es).toContain('Encender mi negocio');
+    expect(es).toContain('Seguir paso a paso');
+    expect(es).toContain('https://divoox.com/es/docs/restaurants/quick-menu-upload');
+    const en = respuestaFrecuente('comercio', 'en');
+    expect(en).toContain('Create a business account');
+    expect(en).toContain('Take a photo of the menu');
+    expect(en).toContain('Turn on my business');
+    expect(en).toContain('Continue step by step');
+    expect(en).toContain('https://divoox.com/docs/restaurants/quick-menu-upload');
+    for (const t of [es, en])
+      expect(t.toLowerCase()).not.toMatch(
+        /asistente virtual|deepseek|gemini|inteligencia artificial/,
+      );
   });
 });

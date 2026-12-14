@@ -455,3 +455,12 @@ export function puedeMarcarFalta(
   if (!ajuste) return true;
   return ajuste.estado === 'quitado' && lineas.some((l) => Boolean(l.sustitucion));
 }
+
+/**
+ * El SKU que se le enseña al dueño (C-SKU-INTERNO-OCULTO): el que inventa la app no se ve,
+ * y del código de barras se ven solo los dígitos.
+ */
+export function skuVisible(sku: string | null | undefined): string {
+  if (!sku || sku.startsWith('app-')) return '';
+  return sku.startsWith('bc-') ? sku.slice(3) : sku;
+}

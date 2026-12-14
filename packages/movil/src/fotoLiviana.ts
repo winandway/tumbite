@@ -22,24 +22,25 @@ export async function subirFotoLivianaApp<F>(
   ruta = '/datos/mi-restaurante/fotos',
   leer: (uri: string) => Promise<Blob> = async (uri) => (await fetch(uri)).blob(),
 ): Promise<string> {
-  const convertir = async (lado: number, calidad: number) => {
-    const { ancho, alto } = medidasReducidas(foto.width, foto.height, lado);
-    const r = await manipular(foto.uri, [{ resize: { width: ancho, height: alto } }], {
-      compress: calidad,
-      format: webp,
-    });
-    return leer(r.uri);
-  };
-  const { url } = await subir(
-    await convertir(TAMANOS_FOTO.completa.lado, TAMANOS_FOTO.completa.calidad),
-    ruta,
-  );
+  // C-FOTO-ORIGINAL-UNA-VEZ: la original (12 MP en muchos celulares) se abre UNA sola vez; los
+  // tamaños chicos salen de la completa ya reducida, que es liviana.
+  const c = medidasReducidas(foto.width, foto.height, TAMANOS_FOTO.completa.lado);
+  const completa = await manipular(foto.uri, [{ resize: { width: c.ancho, height: c.alto } }], {
+    compress: TAMANOS_FOTO.completa.calidad,
+    format: webp,
+  });
+  const { url } = await subir(await leer(completa.uri), ruta);
   const id = idDeFoto(url);
   if (!id) return url;
   for (const tam of ['tarjeta', 'miniatura'] as const) {
     const regla = tam === 'tarjeta' ? TAMANOS_FOTO.tarjeta : TAMANOS_FOTO.miniatura;
     try {
-      await subir(await convertir(regla.lado, regla.calidad), `${ruta}?de=${id}&tam=${tam}`);
+      const { ancho, alto } = medidasReducidas(c.ancho, c.alto, regla.lado);
+      const r = await manipular(completa.uri, [{ resize: { width: ancho, height: alto } }], {
+        compress: regla.calidad,
+        format: webp,
+      });
+      await subir(await leer(r.uri), `${ruta}?de=${id}&tam=${tam}`);
     } catch (e) {
       console.warn('foto: no se subió el tamaño', tam, e);
     }

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { type Idioma, enIdioma, formatearMonto, nombreTipoComercio } from '@tumbite/compartido';
+import {
+  type Idioma,
+  enIdioma,
+  formatearMonto,
+  nombreTipoComercio,
+  skuVisible,
+} from '@tumbite/compartido';
 import { pedir } from './api';
 import { Insignia } from './diseno/Insignia';
 import type { Tono } from './diseno/estados';
@@ -674,7 +680,7 @@ function ProductosTienda({
                   <strong>{p.nombre}</strong>
                   {p.marca || p.sku ? (
                     <small className="suave">
-                      {[p.marca, p.codigoBarras || p.sku].filter(Boolean).join(' · ')}
+                      {[p.marca, p.codigoBarras || skuVisible(p.sku)].filter(Boolean).join(' · ')}
                     </small>
                   ) : null}
                   {p.origen === 'qrbott' ? <Insignia tono="apagado">{t.deQrbott}</Insignia> : null}
