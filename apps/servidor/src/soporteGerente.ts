@@ -3,9 +3,8 @@ import type { Env } from './env';
 import { ErrorDatos } from './validar';
 import type { QuienOpera } from './gerentesOperaciones';
 import { zonasDeRegistros } from './registrosCiudad';
-import { enviarPorCanal } from './camila/canales';
-import { firmaDelEquipo } from './camila/identidad';
-import { humanoActivo, leerAjustes, personaPorId, sentenciaMensaje } from './camila/memoria';
+import { responderComoEquipo } from './camila/respuestaEquipo';
+import { humanoActivo, personaPorId } from './camila/memoria';
 
 /**
  * C-SOPORTE-GERENTE (13 dic 2026, Richard por Gerencia: «que cada gerente de zona tenga esa bandeja
@@ -270,35 +269,20 @@ export async function responderGerente(
   texto: string,
 ) {
   const p = await personaDeSusCiudades(db, a, personaId);
-  const autorId = a.operador ? null : (a.usuario_id ?? null);
-  await db.batch([
-    sentenciaMensaje(db, {
-      personaId: p.id,
-      canal: p.canal_ultimo,
-      autor: 'equipo',
-      texto,
-      autorId,
-      herramienta: firmaInterna(a),
-    }),
-    db
-      .prepare(
-        "UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours'), humano_id = ?, actualizado_en = datetime('now') WHERE id = ?",
-      )
-      .bind(autorId, p.id),
-  ]);
-  const en = p.idioma === 'en';
-  // C-FIRMA-EQUIPO: firma como el equipo de soporte (la persona no ve a qué gerente le tocó).
-  const firma = firmaDelEquipo((await leerAjustes(db)).nombreFirmaEquipo, en ? 'en' : 'es');
-  const porCorreo = p.canal_ultimo === 'correo';
-  const salida = await enviarPorCanal(
+  // C-RESPUESTA-FUERA-DE-VENTANA: la misma vía que el resto del equipo. Si la persona escribió por
+  // WhatsApp hace más de 24 horas, sale por la plantilla, el aviso al celular y el correo de su cuenta,
+  // en vez de quedarse guardada sin salir. Firma como el equipo (la persona no ve a qué gerente le tocó).
+  const r = await responderComoEquipo(
     env,
     db,
     p,
-    p.canal_ultimo,
-    porCorreo ? texto : `${texto}\n\n${firma}`,
-    { aviso: true, ...(porCorreo ? { firma } : {}) },
+    texto,
+    a.operador ? null : (a.usuario_id ?? null),
+    {
+      herramienta: firmaInterna(a),
+    },
   );
-  return { ok: true, enviado: salida.enviado, motivo: salida.motivo ?? null };
+  return { ok: true, enviado: r.enviado, por: r.por, motivo: r.motivo };
 }
 
 /** «Resuelto»: cierra sus casos abiertos y le devuelve la conversación a Camila. */

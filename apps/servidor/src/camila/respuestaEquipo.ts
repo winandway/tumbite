@@ -40,6 +40,8 @@ export async function responderComoEquipo(
   p: Persona,
   texto: string,
   autorId: string | null,
+  /** Quién del equipo contestó, para el hilo (p. ej. `gerencia:gerente:<id>` de C-SOPORTE-GERENTE). */
+  extra: { herramienta?: string | null } = {},
 ): Promise<Entrega> {
   const mensajeId = nuevoId();
   await db.batch([
@@ -50,6 +52,7 @@ export async function responderComoEquipo(
       autor: 'equipo',
       texto,
       autorId,
+      herramienta: extra.herramienta ?? null,
     }),
     db
       .prepare(
