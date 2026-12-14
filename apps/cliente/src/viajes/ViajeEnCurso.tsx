@@ -18,6 +18,8 @@ import {
   textoVehiculoCarga,
   nombreMotocarga,
   nombreMotocarro,
+  type ReglaEsperaPuntos,
+  TEXTOS_ESPERA_PUNTOS,
 } from '@tumbite/compartido';
 import {
   Boton,
@@ -54,6 +56,12 @@ import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
 import { pila, textosParaOtro } from './paraOtro';
+import {
+  CancelarDiscreto,
+  RelojDeEspera,
+  VentanaNoTeVayas,
+  useSegundosEspera,
+} from './EsperaConPuntos';
 
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
@@ -151,6 +159,18 @@ export type ViajePasajero = {
   precioZona?: boolean;
   /** C-CARRO-DINAMICA: el multiplicador con que se cotizó (10 000 = precio normal). */
   multiplicadorPb?: number;
+  /**
+   * C-ESPERA-PUNTOS: si este viaje gana puntos por la espera, cuántos segundos lleva buscando (del
+   * servidor), cuántos ganó al terminar y cuánto pagaron sus puntos del servicio.
+   */
+  esperaPuntos?: {
+    aplica: boolean;
+    segundos: number;
+    ganados: number;
+    usados: number;
+    /** C-ESPERA-PUNTOS-PROMO: la regla con que nació el viaje (la promoción de su ciudad). */
+    regla?: ReglaEsperaPuntos;
+  } | null;
 };
 
 /** C-ENVIOS: lo que manda el servidor del paquete de un envío. */
@@ -520,6 +540,11 @@ export function ViajeEnCurso({
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
+  // C-ESPERA-PUNTOS: el reloj de la espera (segundos del servidor) y «¡Ya casi! No te vayas».
+  const conPuntos = buscando && viaje.esperaPuntos?.aplica === true;
+  const segundosEspera = useSegundosEspera(viaje.esperaPuntos?.segundos ?? 0);
+  const [noTeVayas, setNoTeVayas] = useState(false);
+  if (noTeVayas && !buscando) setNoTeVayas(false);
   // C-PIN-MATA-MAPA: «Estoy afuera» / «Voy a la entrada» y el precio desde el punto real.
   const [avisoListo, setAvisoListo] = useState(false);
   const [respondiendo, setRespondiendo] = useState(false);
@@ -694,7 +719,15 @@ export function ViajeEnCurso({
               ? tsc.buscandoCuerpo
               : new Map(Object.entries(te.calma)).get(vehiculoEspera)}
           </Text>
-          <BarraBuscando />
+          {conPuntos ? (
+            <RelojDeEspera
+              segundos={segundosEspera}
+              regla={viaje.esperaPuntos?.regla}
+              idioma={idioma}
+            />
+          ) : (
+            <BarraBuscando />
+          )}
           <View testID="buscando-lista" style={es.lista}>
             <View style={es.fila}>
               <View style={es.recogida} />
@@ -1244,12 +1277,36 @@ export function ViajeEnCurso({
       ) : null}
       {viaje.cancelacion ? (
         <>
-          <Boton
-            texto={paquete ? t.cancelarEnvio : t.cancelar}
-            alTocar={() => void cancelar()}
-            cargando={cancelando}
-            tipo="borde"
-          />
+          {/* C-ESPERA-PUNTOS: mientras busca (sin cargo), «Cancelar» es discreto y antes de cancelar
+              pregunta «¡Ya casi! No te vayas». Con conductor asignado, el botón de siempre. */}
+          {buscando && viaje.cancelacion.cargo === 0 ? (
+            <>
+              <CancelarDiscreto
+                idioma={idioma}
+                texto={paquete ? t.cancelarEnvio : t.cancelar}
+                alTocar={() => setNoTeVayas(true)}
+              />
+              <VentanaNoTeVayas
+                visible={noTeVayas}
+                segundos={segundosEspera}
+                regla={viaje.esperaPuntos?.regla}
+                conPuntos={conPuntos}
+                idioma={idioma}
+                cancelando={cancelando}
+                alSeguir={() => setNoTeVayas(false)}
+                alCancelar={() => {
+                  void cancelar().finally(() => setNoTeVayas(false));
+                }}
+              />
+            </>
+          ) : (
+            <Boton
+              texto={paquete ? t.cancelarEnvio : t.cancelar}
+              alTocar={() => void cancelar()}
+              cargando={cancelando}
+              tipo="borde"
+            />
+          )}
           {/* Fase cero: la nota va debajo del botón, chica y en gris. */}
           <Text style={[LETRA.pequeno, { textAlign: 'center', marginTop: -4 }]}>
             {viaje.cancelacion.cargo === 0
@@ -1311,6 +1368,12 @@ export function ViajeEnCurso({
         </Tarjeta>
       ) : null}
       {calificado ? <Text style={{ color: C.exito, fontWeight: '700' }}>{t.gracias}</Text> : null}
+      {/* C-ESPERA-PUNTOS: al terminar, los puntos que ganó por esperar. */}
+      {viaje.estado === 'terminado' && (viaje.esperaPuntos?.ganados ?? 0) > 0 ? (
+        <Text testID="viaje-puntos-ganados" style={{ color: C.exito, fontWeight: '700' }}>
+          {enIdioma(TEXTOS_ESPERA_PUNTOS, idioma).ganaste(viaje.esperaPuntos?.ganados ?? 0)}
+        </Text>
+      ) : null}
       {viaje.estado === 'terminado' && viaje.metodoPago === 'tarjeta' ? (
         <Tarjeta>
           {propina ? (

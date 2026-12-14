@@ -10,6 +10,7 @@ import { saldoRetirable } from '../retiros';
 import { ErrorDatos } from '../validar';
 import { politicaVigente } from './politicas';
 import { baseComisionConInvitada, fundadorDeOperacion, sinCobroVigente } from '../fundador';
+import { puntosDeOperacion } from '../esperaPuntos';
 
 /**
  * Divoox · Fase 4: modalidad PREPAGO de conductores, reutilizable por cualquier servicio
@@ -228,7 +229,12 @@ export async function reservarComisionViaje(
 ): Promise<{ ok: boolean; monto: number; credito: number }> {
   // C-PROMO-CONDUCTOR-FUNDADOR: en sus días sin cobro (Bronce) no se aparta nada: acepta sin recargar.
   if (await sinCobroVigente(db, p.conductorId)) return { ok: true, monto: 0, credito: 0 };
-  const c = await comisionConductor(db, p);
+  const entera = await comisionConductor(db, p);
+  // C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero sale de la parte de Divoox. El conductor
+  // cobra en mano el total ya rebajado y entrega la comisión rebajada igual: su precio queda entero.
+  const c = entera
+    ? { ...entera, monto: Math.max(0, entera.monto - (await puntosDeOperacion(db, p.operacionId))) }
+    : null;
   if (!c || c.monto <= 0) return { ok: true, monto: 0, credito: 0 };
   const r = refReserva(p.operacionId, p.conductorId);
   if ((await reservaDeViaje(db, p.operacionId, p.conductorId)).monto > 0)
@@ -291,11 +297,16 @@ export async function reajustarReservaViaje(
   const actual = await reservaDeViaje(db, p.operacionId, p.conductorId);
   if (actual.monto <= 0) return 0;
   // C-PROMO-CONDUCTOR-FUNDADOR: el precio nuevo tampoco paga comisión sobre la parte invitada.
-  const c = await comisionConductor(db, {
+  const entera = await comisionConductor(db, {
     ...p,
     valor: baseComisionConInvitada(p.valor, await fundadorDeOperacion(db, p.operacionId)),
   });
-  if (!c) return 0;
+  if (!entera) return 0;
+  // C-ESPERA-PUNTOS: también con el precio nuevo, lo de los puntos sale de la parte de Divoox.
+  const c = {
+    ...entera,
+    monto: Math.max(0, entera.monto - (await puntosDeOperacion(db, p.operacionId))),
+  };
   const delta = c.monto - actual.monto;
   if (delta === 0) return 0;
   const r = `${refReserva(p.operacionId, p.conductorId)}:ajuste:${p.cambioId}`;

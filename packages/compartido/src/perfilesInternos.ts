@@ -92,6 +92,8 @@ const FINANZAS = [
   'regalo-arranque',
   // C-REGALO-TODAS: los 5 USD para toda cuenta real.
   'regalo-todas',
+  // C-ESPERA-PUNTOS-PROMO: la promoción de espera con puntos por país y ciudad.
+  'espera-puntos',
   // C-AGENTE-DIVOOX: los agentes (fondo, topes y conciliación) son de finanzas.
   'agentes',
   'agentes-ciudad',

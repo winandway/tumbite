@@ -4468,6 +4468,51 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "persona_id",
     "creado_en"
   ],
+  "espera_puntos": [
+    "id",
+    "cliente_id",
+    "operacion_id",
+    "tipo",
+    "puntos",
+    "segundos",
+    "monto_centavos",
+    "moneda",
+    "referencia",
+    "motivo",
+    "creado_en"
+  ],
+  "espera_puntos_promo": [
+    "pais",
+    "ciudad",
+    "activa",
+    "minutos_sin_puntos",
+    "puntos_por_minuto",
+    "puntos_unidad",
+    "centavos_unidad",
+    "tope",
+    "cambiado_por",
+    "cambiado_en"
+  ],
+  "espera_puntos_promo_historial": [
+    "id",
+    "pais",
+    "ciudad",
+    "antes_json",
+    "despues_json",
+    "cambiado_por",
+    "cambiado_en"
+  ],
+  "espera_puntos_regla_viaje": [
+    "operacion_id",
+    "activa",
+    "minutos_sin_puntos",
+    "puntos_por_minuto",
+    "puntos_unidad",
+    "centavos_unidad",
+    "tope",
+    "origen",
+    "creado_en"
+  ],
   "saldo_cliente_movimientos": [
     "id",
     "cliente_id",

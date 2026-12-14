@@ -39,6 +39,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SaldoRegalosAutomaticos.tsx', 'customer-balance-auto-gifts'],
   // C-REGALOS-TOPE-ZONA
   ['RegalosPorZona.tsx', 'zone-gift-limits'],
+  // C-ESPERA-PUNTOS-PROMO
+  ['PromoEsperaPuntos.tsx', 'wait-points-promotion'],
   ['RecargasRestaurantesAdmin.tsx', 'restaurant-balance-top-ups'],
   ['QuienPagaViajes.tsx', 'who-pays-ride-fee'],
   ['ComidaQuienPaga.tsx', 'food-who-pays-what'],

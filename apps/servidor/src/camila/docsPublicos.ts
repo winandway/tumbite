@@ -1240,6 +1240,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-wait-points",
+  "titulo": "Gana puntos mientras esperas a tu conductor",
+  "resumen": "Si tu conductor tarda en aceptar, ganas puntos por cada minuto de espera. Tus puntos pagan el Servicio Divoox en tus próximos viajes; el conductor siempre recibe su viaje completo.",
+  "preguntas": [
+   "¿Cómo gano puntos por esperar a mi conductor?",
+   "¿Cuánto valen los puntos de espera?",
+   "¿Qué pagan mis puntos?",
+   "¿Pierdo mis puntos si cancelo el viaje?",
+   "¿El conductor recibe menos si uso mis puntos?"
+  ],
+  "pasos": [
+   "Pide tu viaje como siempre. Mientras esperas, mira el reloj y la tarjeta verde con tus puntos.",
+   "Pasados los primeros minutos, ganas puntos por cada minuto completo, hasta el tope del viaje. Se suman al terminar el viaje.",
+   "En tu próximo viaje, al confirmar, verás «Tus puntos pagan el servicio» y lo que pagas. No tienes que hacer nada: se usan solos."
+  ],
+  "cuerpo": "Cuando pides un viaje, la app te muestra cuánto llevas esperando a que un conductor lo acepte. Los primeros minutos no suman puntos; después ganas puntos por cada minuto completo de espera, hasta un tope por viaje. Los números exactos los ves en la tarjeta verde, porque dependen de la promoción de tu ciudad. Por ejemplo: los primeros 2 minutos sin puntos y desde ahí 1 punto por minuto, hasta 10 por viaje. Mientras esperas, la tarjeta verde «¡Estás ganando por esperar!» te dice cuántos puntos llevas y cuánto falta para el siguiente. Antes de que empiecen a contar, te dice en qué minuto empiezan. Los puntos se suman a tu cuenta cuando el viaje termina. Si cancelas el viaje o no se consigue conductor, ese viaje no suma puntos. Por eso, si tocas «Cancelar» mientras ganas puntos, la app te pregunta antes si prefieres seguir esperando. La tarjeta te dice cuánto valen tus puntos (por ejemplo, 10 puntos = 1 dólar), y cada punto guarda el valor con que lo ganaste. En tu próximo viaje, al confirmar, tus puntos pagan el Servicio Divoox solos: ves el viaje (lo cobra el conductor), el Servicio Divoox, la línea «Tus puntos pagan el servicio» y lo que pagas. Si te alcanza, el servicio queda en cero. Los puntos solo pagan el Servicio Divoox, nunca el precio del viaje: tu conductor recibe siempre su viaje completo. Los puntos que sobran quedan guardados para tus siguientes viajes. Si usaste puntos en un viaje y ese viaje se cancela o no consigue conductor, los puntos vuelven a tu cuenta."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/divoox-aguinaldo-first-ride",
   "titulo": "El Aguinaldo Divoox: tu primera carrera",
   "resumen": "Si eres cliente nuevo en una ciudad donde está activa, tu primera carrera en Moto o en Carro va por cuenta de un Conductor Fundador, hasta 2 dólares. Si cuesta más, pagas solo la diferencia.",
@@ -4747,6 +4766,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Choose how you pay and request your ride. When you arrive, pay the total to your driver."
   ],
   "cuerpo": "When you request a moto or a car, the app shows the upfront price before you request it. In the cities where it applies, under the total you see two lines: “Ride fare,” which is what your driver gets, and “Divoox service fee,” which is what Divoox charges for connecting the ride. The fee is already included in the total at the top. Nothing is hidden: what you see before you request is what you pay, and the price stays fixed for that ride. If you pay in cash, you pay the total to your driver, who passes the Divoox part along. There is nothing else for you to do. In some cities the service fee is half of what Divoox charges, because your driver covers the other half. You see it the same way, on its own line, before you request. If you have a Divoox gift that covers your ride, the gift also covers the service fee: you pay nothing in hand. The fee also shows on your ride in progress and on the receipt in “My rides.”"
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-wait-points",
+  "titulo": "Earn points while you wait for your driver",
+  "resumen": "If your driver takes a while to accept, you earn points for every minute you wait. Your points pay the Divoox service fee on your next rides; your driver always gets the full fare.",
+  "preguntas": [
+   "How do I earn points while waiting for my driver?",
+   "How much are wait points worth?",
+   "What do my points pay for?",
+   "Do I lose my points if I cancel the ride?",
+   "Does my driver get less if I use my points?"
+  ],
+  "pasos": [
+   "Request your ride as usual. While you wait, check the clock and the green card with your points.",
+   "After the first few minutes, you earn points for each full minute, up to the ride’s cap. They are added when the ride is completed.",
+   "On your next ride, at checkout, you will see “Your points pay the service fee” and what you pay. You do not need to do anything: they are used automatically."
+  ],
+  "cuerpo": "When you request a ride, the app shows how long you have been waiting for a driver to accept it. The first few minutes do not earn points; after that you earn points for each full minute you wait, up to a cap per ride. The green card shows the exact numbers, since they depend on your city’s promotion. For example: no points for the first 2 minutes, then 1 point per minute, up to 10 per ride. While you wait, the green card “You’re earning for waiting!” shows how many points you have and how long until the next one. Before points start, it tells you at which minute they begin. Points are added to your account when the ride is completed. If you cancel the ride or no driver is found, that ride earns no points. That is why, if you tap “Cancel” while you are earning points, the app first asks if you would rather keep waiting. The card shows what your points are worth (for example, 10 points = USD 1), and each point keeps the value it was earned with. On your next ride, at checkout, your points pay the Divoox service fee automatically: you see the ride (paid to the driver), the Divoox service fee, the line “Your points pay the service fee” and what you pay. If you have enough, the fee goes to zero. Points only pay the Divoox service fee, never the ride fare: your driver always gets the full fare. Any points left over stay saved for your next rides. If you used points on a ride and that ride is canceled or no driver is found, the points go back to your account."
  },
  {
   "idioma": "en",

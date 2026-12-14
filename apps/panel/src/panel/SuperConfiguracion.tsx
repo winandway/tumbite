@@ -16,6 +16,7 @@ import { usePermisos } from './permisosPanel';
 import { AyudaAqui } from './AyudaAqui';
 import { LimitesPorMoneda } from './SuperAprobaciones';
 import { SaldoRegalosAutomaticos } from './SaldoRegalosAutomaticos';
+import { PromoEsperaPuntos } from './PromoEsperaPuntos';
 import { RegalosPorZona } from './RegalosPorZona';
 import { MetasBono } from './MetasBono';
 import { VersionesApps } from './VersionesApps';
@@ -201,6 +202,8 @@ export function SuperConfiguracion({
       ) : null}
       {/* C-REGALOS-TOPE-ZONA: los regalos encendidos por zona, con lo gastado y el tope de la zona. */}
       {base && puedeVer('dinero.ver') ? <RegalosPorZona idioma={idioma} /> : null}
+      {/* C-ESPERA-PUNTOS-PROMO: la promoción de espera con puntos, por país y por ciudad. */}
+      {base && puedeVer('dinero.ver') ? <PromoEsperaPuntos idioma={idioma} /> : null}
       {/* C-SALDO-BIENVENIDA / C-SALDO-FIDELIDAD: los regalos automáticos del Saldo Divoox por ciudad. */}
       {base && puedeVer('dinero.ver') ? <SaldoRegalosAutomaticos idioma={idioma} /> : null}
       {/* 0.5b-3: bonos por meta para conductores, con presupuesto y cupo. */}

@@ -14,6 +14,7 @@ import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
 import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
+import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
 import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
@@ -13472,6 +13473,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const ts = idioma === 'es' ? GUIAS_TARIFA_SERVICIO.es : GUIAS_TARIFA_SERVICIO.en;
   const tarifaPasajero = TARIFA_SERVICIO_PUBLICADA ? [ts.pasajero] : [];
   const tarifaConductor = TARIFA_SERVICIO_PUBLICADA ? [ts.conductor] : [];
+  // C-ESPERA-PUNTOS: los puntos por esperar al conductor pagan el Servicio Divoox.
+  const esperaPuntos = ESPERA_PUNTOS_PUBLICADA
+    ? [idioma === 'es' ? GUIA_ESPERA_PUNTOS.es : GUIA_ESPERA_PUNTOS.en]
+    : [];
   // C-PRECIO-ZONA: el precio fijo de la zona (etiquetas de ruta) y la ida y vuelta.
   const precioZona = PRECIO_ZONA_PUBLICADA
     ? [idioma === 'es' ? GUIA_PRECIO_ZONA.es : GUIA_PRECIO_ZONA.en]
@@ -13546,6 +13551,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           cancelacion.pasajero,
           avisosActor.cliente,
           ...tarifaPasajero,
+          ...esperaPuntos,
           aguinaldo.cliente,
           ...precioZona,
           ...mismaRuta,

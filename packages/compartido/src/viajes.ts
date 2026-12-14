@@ -251,6 +251,11 @@ export type DesgloseViaje = {
   vehiculoCarga?: string;
   ayudantesN?: number;
   ayudantes?: number;
+  /**
+   * C-ESPERA-PUNTOS: los puntos de espera pagan el «Servicio Divoox» (ya descontados de
+   * `tarifaServicio` y de `total`; `precioViaje` no cambia). Sin el campo: el viaje no usó puntos.
+   */
+  puntosEspera?: import('./esperaPuntos').PuntosEsperaDelViaje;
 };
 
 /** Redondeo de la mitad hacia arriba al paso de la tarifa. */
@@ -418,6 +423,11 @@ export const esquemaCotizarViaje = z.object({
    * se le cobra al pasajero una tarifa que su app no le muestra.
    */
   tarifaServicio: z.boolean().optional(),
+  /**
+   * C-ESPERA-PUNTOS: la app sabe mostrar «Tus puntos pagan el servicio». Sin esto (apps de antes), los
+   * puntos no se usan y quedan guardados: nunca cambia un precio que la app no sabe explicar.
+   */
+  puntosEspera: z.boolean().optional(),
   /**
    * C-PRECIO-ZONA: el pasajero eligió el precio de ida y vuelta de la ruta (la vuelta va como una
    * parada en el destino y el viaje termina donde empezó). Las apps de antes no lo mandan.
@@ -740,6 +750,19 @@ export type CotizacionViaje = {
   ofertaIdaVuelta?: { total: number } | null;
   /** C-RECARGO-NOCHE: la cotización lleva la tarifa nocturna (porcentaje en puntos básicos). */
   recargoNoche?: { pb: number; monto: number } | null;
+  /**
+   * C-ESPERA-PUNTOS: los puntos de espera de la persona (solo apps que los muestran y viajes donde se
+   * ganan y se usan). `usados` es lo que pagan en ESTE viaje (o null); `quedan` lo que sigue guardado.
+   */
+  puntosEspera?: {
+    saldo: number;
+    /** Lo que valen todos sus puntos, en centavos de dólar (cada punto guarda su valor). */
+    valor: number;
+    usados: import('./esperaPuntos').PuntosEsperaDelViaje | null;
+    quedan: number;
+    /** Lo que valen los que quedan, en centavos de dólar. */
+    quedanMonto: number;
+  } | null;
 };
 
 /**

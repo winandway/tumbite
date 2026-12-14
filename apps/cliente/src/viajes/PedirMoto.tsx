@@ -82,6 +82,7 @@ import { MetodoPago } from './MetodoPago';
 import { AvisoCarreraActiva, type CarreraActiva, carreraActivaDe } from './AvisoCarreraActiva';
 import { ChipParaQuien, HojaParaQuien } from './ParaQuien';
 import { claveDePrecio, precioVigente } from './precioVigente';
+import { DesgloseConPuntos } from './EsperaConPuntos';
 import { cuerpoParaOtro, personaDelBorrador, pila, textosParaOtro } from './paraOtro';
 import {
   EditorParadas,
@@ -424,6 +425,8 @@ export function PedirMoto({
             },
             // C-QUIEN-PAGA-VIAJES: esta app muestra la tarifa de servicio de Divoox en su línea.
             tarifaServicio: true,
+            // C-ESPERA-PUNTOS: esta app muestra «Tus puntos pagan el servicio».
+            puntosEspera: true,
             ...(vuelta ? { idaVuelta: true } : {}),
             // C-RECARGO-NOCHE: una reserva se cotiza con SU hora (la tarifa nocturna depende de ella).
             ...(cuando ? { programadoPara: cuando } : {}),
@@ -1336,7 +1339,10 @@ export function PedirMoto({
             ) : null}
             {/* C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox, aparte y a la vista, ANTES de
                 pedir: el viaje, la tarifa y (arriba) el total. Nunca escondida dentro del precio. */}
-            {(cotizacion.tarifaServicio ?? 0) > 0 ? (
+            {/* C-ESPERA-PUNTOS: si sus puntos pagan el servicio, las cuatro líneas con bolívares. */}
+            {cotizacion.puntosEspera?.usados ? (
+              <DesgloseConPuntos cotizacion={cotizacion} idioma={idioma} />
+            ) : (cotizacion.tarifaServicio ?? 0) > 0 ? (
               <View testID="moto-tarifa-servicio" style={{ gap: 2, marginTop: 4 }}>
                 <View style={{ flexDirection: 'row' }}>
                   <Text style={{ flex: 1, color: '#666B73' }}>{t.precioDelViaje}</Text>

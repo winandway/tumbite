@@ -1466,5 +1466,11 @@
   "web-comparar-restaurante-en": [960, 675],
   "web-comparar-restaurante-es": [960, 675],
   "web-flota-enlace-en": [540, 1099, 1082, 2202, "dbcbcdff"],
-  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"]
+  "web-flota-enlace-es": [540, 1099, 1082, 2202, "16380a2b"],
+  "recorrido-puntos-confirmar-en": [540, 448, 1125, 933, "d08aa71d"],
+  "recorrido-puntos-confirmar-es": [540, 568, 1125, 1182, "06810fff"],
+  "recorrido-puntos-espera-en": [540, 1170, 1125, 2436, "5f2e7657"],
+  "recorrido-puntos-espera-es": [540, 1170, 1125, 2436, "68b77c3e"],
+  "recorrido-puntos-no-te-vayas-en": [540, 1170, 1125, 2436, "845c3ebe"],
+  "recorrido-puntos-no-te-vayas-es": [540, 1170, 1125, 2436, "bd95db3b"]
 }

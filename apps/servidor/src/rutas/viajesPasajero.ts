@@ -1,4 +1,9 @@
-import { entornoDeHost } from '@tumbite/compartido';
+import {
+  LIMITES_REGLA_ESPERA,
+  type PuntosEsperaDelViaje,
+  type ReglaEsperaPuntos,
+  entornoDeHost,
+} from '@tumbite/compartido';
 import { cargoARevision, llegadaLejosSinPin, recogidaRealParaPasajero } from './pinMataMapa';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
@@ -107,6 +112,19 @@ import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../ruta
 import { multiplicadorVigente } from '../viajesDinamica';
 import { paradasDe } from './paradasViaje';
 import { SQL_TARIFA_SERVICIO, quienPagaViaje, tarifaServicioViaje } from '../finanzas/quienPaga';
+import {
+  apartarPuntosEspera,
+  devolverPuntosEspera,
+  esperaDelViaje,
+  fijarReglaDelViaje,
+  guardarPromoEspera,
+  historialPuntosEspera,
+  promosEsperaPuntos,
+  puntosDeOperacion,
+  puntosGanadosEn,
+  saldoPuntosEspera,
+  usoDePuntos,
+} from '../esperaPuntos';
 import type { DesgloseViaje } from '@tumbite/compartido';
 import { accesoDe, filtroAlcance, servicioOperacionSql, tienePermiso } from '../accesoInterno';
 import { conductorDeConfianzaParaPedir } from './viajesFijos';
@@ -738,6 +756,12 @@ export async function cotizarParaCliente(
     d.tarifaServicio && !esEnvio
       ? await quienPagaViaje(db, zona.pais, zona.id, d.servicio)
       : 'conductor';
+  // C-ESPERA-PUNTOS: los puntos de espera pagan el «Servicio Divoox» (nunca el precio del viaje). Solo
+  // con una app que lo muestra, en viajes de personas para ahora, y solo si la persona tiene puntos.
+  const saldoPuntos =
+    d.puntosEspera && !esEnvio && !d.programadoPara && quienPaga !== 'conductor'
+      ? await saldoPuntosEspera(db, clienteId)
+      : { puntos: 0, valor: 0 };
   const conTarifa = async (dg: DesgloseViaje): Promise<DesgloseViaje> => {
     const t = await tarifaServicioViaje(db, {
       servicioId: d.servicio,
@@ -747,12 +771,15 @@ export async function cotizarParaCliente(
       precio: dg.total,
       quienPaga,
     });
+    const puntos = usoDePuntos(saldoPuntos, t.tarifaServicio, fila.moneda);
+    const tarifa = t.tarifaServicio - (puntos?.monto ?? 0);
     return {
       ...dg,
       precioViaje: dg.total,
-      tarifaServicio: t.tarifaServicio,
+      tarifaServicio: tarifa,
       quienPaga,
-      total: dg.total + t.tarifaServicio,
+      total: dg.total + tarifa,
+      ...(puntos ? { puntosEspera: puntos } : {}),
     };
   };
   // C-PRECIO-ZONA: el precio del viaje es el MENOR entre el de la zona y el calculado (si la
@@ -942,6 +969,17 @@ export async function cotizarParaCliente(
     ...(desglose.precioZona != null && rutaZona ? { lugarZona: rutaZona.hasta_nombre } : {}),
     idaVuelta,
     ofertaIdaVuelta,
+    // C-ESPERA-PUNTOS: lo que pagan los puntos en este viaje y lo que queda guardado.
+    puntosEspera: d.puntosEspera
+      ? {
+          saldo: saldoPuntos.puntos,
+          // Lo que valen: cada punto ganado guarda su valor (C-ESPERA-PUNTOS-PROMO).
+          valor: saldoPuntos.valor,
+          usados: desglose.puntosEspera ?? null,
+          quedan: saldoPuntos.puntos - (desglose.puntosEspera?.puntos ?? 0),
+          quedanMonto: saldoPuntos.valor - (desglose.puntosEspera?.monto ?? 0),
+        }
+      : null,
     // C-RECARGO-NOCHE: la app dice «Tarifa nocturna (+30 %)» en una línea clara antes de pedir.
     recargoNoche: desglose.recargoNoche
       ? { pb: desglose.recargoNochePb ?? 0, monto: desglose.recargoNoche }
@@ -1105,6 +1143,17 @@ function claveDe(c: Ctx, accion: string, id: string): string {
  * cotización se marca usada, nacen la operación y el viaje, o no pasa nada.
  * M2: efectivo (el conductor cobra en mano). La tarjeta llega con el dinero (M7).
  */
+/** C-ESPERA-PUNTOS: lo que pagan los puntos según la cotización guardada (o null). */
+function puntosDeLaCotizacion(desglose: string | null): PuntosEsperaDelViaje | null {
+  try {
+    const p = (JSON.parse(desglose ?? '{}') as { puntosEspera?: PuntosEsperaDelViaje })
+      .puntosEspera;
+    return p && p.puntos > 0 && p.monto > 0 ? p : null;
+  } catch {
+    return null;
+  }
+}
+
 viajesPasajero.post('/viajes', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -1239,6 +1288,13 @@ viajesPasajero.post('/viajes', async (c) => {
         esEnvio,
       })
     : null;
+  // C-ESPERA-PUNTOS: los puntos pagan viajes para ahora; un precio con puntos no se reserva.
+  if (d.programadoPara && puntosDeLaCotizacion(cot.desglose_json))
+    throw new ErrorDatos(
+      'Tus puntos se usan en los viajes de ahora. Vuelve a ver el precio para reservar.',
+      'programadoPara',
+      409,
+    );
   if (tercero && d.programadoPara)
     throw new ErrorDatos(
       'El viaje para otra persona se pide para ahora. Para reservar, pídelo cuando falte poco.',
@@ -1372,6 +1428,21 @@ viajesPasajero.post('/viajes', async (c) => {
     });
     return c.json(programado, 201);
   }
+  // C-ESPERA-PUNTOS: los puntos que pagan el servicio se apartan ahora, en la misma sentencia que
+  // comprueba que alcanzan. Si ya no alcanzan (otro pedido los usó), se devuelve lo apartado y se dice.
+  const usoPuntos = puntosDeLaCotizacion(cot.desglose_json);
+  if (
+    usoPuntos &&
+    !(await apartarPuntosEspera(db, { clienteId: u.id, operacionId: op, uso: usoPuntos }))
+  ) {
+    if (regalo) await liberarRegalo(db, op, 'puntos_no_alcanzan');
+    await deshacerSaldo('puntos_no_alcanzan');
+    throw new ErrorDatos(
+      'Tus puntos cambiaron mientras pedías. Revisa el precio y vuelve a pedir.',
+      'cotizacionId',
+      409,
+    );
+  }
   const inicial = metodoPago === 'tarjeta' ? 'pago_pendiente' : 'buscando';
   const pinEntrega = pinNuevo();
   const creado = await crearViajeDeCotizacion(db, {
@@ -1403,9 +1474,13 @@ viajesPasajero.post('/viajes', async (c) => {
         !(await pinParaViajeNuevo(db, cot.servicio_id, cot.zona_id))))
   )
     await db.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?').bind(op).run();
+  // C-ESPERA-PUNTOS-PROMO: el viaje guarda la regla de su ciudad con que nació (un cambio de la
+  // promoción vale solo para las esperas nuevas).
+  if (creado && !esEnvio) await fijarReglaDelViaje(db, op, cot.zona_id);
   if (!creado) {
     if (regalo) await liberarRegalo(db, op, 'no_creado');
     await deshacerSaldo('no_creado');
+    if (usoPuntos) await devolverPuntosEspera(db, op, 'El viaje no llegó a pedirse');
     const otra = await db
       .prepare('SELECT operacion_id FROM cotizaciones_viaje WHERE id = ? AND usada_en IS NOT NULL')
       .bind(cot.id)
@@ -1927,6 +2002,110 @@ viajesPasajero.post('/viajes/avisame', async (c) => {
   return c.json({ ok: true, venceEn: r.venceEn }, 201);
 });
 
+/**
+ * C-ESPERA-PUNTOS: lo que la app muestra de los puntos de espera de un viaje. Mientras busca, si gana
+ * puntos y cuántos segundos lleva (contados por el servidor); al terminar, cuántos ganó (con el libro
+ * al día). Siempre, lo que pagaron los puntos en este viaje. Null en los demás estados.
+ */
+async function esperaPuntosDelViaje(
+  db: D1Database,
+  clienteId: string,
+  id: string,
+  estado: string,
+): Promise<{
+  aplica: boolean;
+  segundos: number;
+  ganados: number;
+  usados: number;
+  regla: ReglaEsperaPuntos;
+} | null> {
+  const buscando = estado === 'buscando' || estado === 'pago_pendiente';
+  if (!buscando && estado !== 'terminado') return null;
+  const e = await esperaDelViaje(db, id);
+  if (!e) return null;
+  if (estado === 'terminado' && e.aplica) await saldoPuntosEspera(db, clienteId);
+  return {
+    aplica: e.aplica,
+    segundos: buscando ? e.segundos : 0,
+    ganados: estado === 'terminado' ? await puntosGanadosEn(db, id) : 0,
+    usados: await puntosDeOperacion(db, id),
+    // La regla con que nació el viaje: la app arma sus textos con ella, nunca con números fijos.
+    regla: e.regla,
+  };
+}
+
+/** C-ESPERA-PUNTOS: los puntos de la persona y sus últimos movimientos. */
+viajesPasajero.get('/puntos-espera', async (c) => {
+  const u = exigir(c, 'cliente');
+  return c.json(await historialPuntosEspera(base(c), u.id, 30));
+});
+
+/** C-ESPERA-PUNTOS: los puntos de espera de un cliente y su historial (panel). */
+viajesPasajero.get('/admin/clientes/:id/puntos-espera', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const id = c.req.param('id');
+  const f = await db
+    .prepare("SELECT id FROM usuarios WHERE id = ? AND rol = 'cliente'")
+    .bind(id)
+    .first();
+  if (!f) throw new ErrorDatos('No encontramos a ese cliente.', undefined, 404);
+  return c.json(await historialPuntosEspera(db, id, 100));
+});
+
+/**
+ * C-ESPERA-PUNTOS-PROMO (13 dic 2026, Richard por Gerencia): la promoción de espera con puntos por país
+ * y por ciudad. El panel la lee y la cambia; cada cambio queda en el historial (quién, cuándo, antes →
+ * después) y vale solo para las esperas nuevas.
+ */
+viajesPasajero.get('/admin/espera-puntos/promo', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await promosEsperaPuntos(base(c)));
+});
+
+/** Un número entero dentro de los límites del panel, con un mensaje fijo (traducible) por campo. */
+const entre = (l: { min: number; max: number }, error: string) =>
+  z.number({ error }).int({ error }).min(l.min, { error }).max(l.max, { error });
+
+viajesPasajero.put('/admin/espera-puntos/promo', async (c) => {
+  const u = exigir(c, 'admin');
+  const L = LIMITES_REGLA_ESPERA;
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      pais: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{2}$/, { error: 'Elige el país.' }),
+      /** Vacío o ausente: todo el país. */
+      ciudad: z.string().trim().max(60).optional(),
+      /** null: la ciudad sigue la regla del país (o el país vuelve a la de fábrica). */
+      regla: z
+        .object({
+          activa: z.boolean(),
+          minutosSinPuntos: entre(L.minutosSinPuntos, 'Los minutos sin puntos van de 0 a 30.'),
+          puntosPorMinuto: entre(L.puntosPorMinuto, 'Los puntos por minuto van de 1 a 10.'),
+          puntosUnidad: entre(L.puntosUnidad, 'Los puntos de la equivalencia van de 1 a 1000.'),
+          centavosUnidad: entre(L.centavosUnidad, 'El valor de los puntos va de 0,01 a 100 USD.'),
+          tope: entre(L.tope, 'El tope por viaje va de 1 a 100 puntos.'),
+        })
+        .nullable(),
+    }),
+  );
+  const db = base(c);
+  const ciudad = d.ciudad ?? '';
+  if (ciudad) {
+    const z0 = await db
+      .prepare('SELECT 1 FROM zonas WHERE id = ? AND pais = ?')
+      .bind(ciudad, d.pais)
+      .first();
+    if (!z0) throw new ErrorDatos('Esa ciudad no es de ese país.', 'ciudad', 422);
+  }
+  await guardarPromoEspera(db, { pais: d.pais, ciudad, regla: d.regla, actorId: u.id });
+  return c.json(await promosEsperaPuntos(db));
+});
+
 viajesPasajero.get('/viajes/actual', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -1973,6 +2152,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
+        // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
+        esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
     : null;
   return c.json({
@@ -2014,6 +2195,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
+    // C-ESPERA-PUNTOS: también aquí.
+    esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };
   return c.json({
     viaje,

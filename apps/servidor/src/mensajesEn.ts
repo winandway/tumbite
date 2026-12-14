@@ -335,6 +335,15 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Ese país no tiene ciudades.', 'That country has no cities.'],
   // C-QUIEN-PAGA-VIAJES
   ['Esa ciudad no es de ese país.', 'That city is not in that country.'],
+  // C-ESPERA-PUNTOS-PROMO
+  ['Los minutos sin puntos van de 0 a 30.', 'Minutes with no points go from 0 to 30.'],
+  ['Los puntos por minuto van de 1 a 10.', 'Points per minute go from 1 to 10.'],
+  [
+    'Los puntos de la equivalencia van de 1 a 1000.',
+    'The points in the conversion go from 1 to 1000.',
+  ],
+  ['El valor de los puntos va de 0,01 a 100 USD.', 'The points value goes from USD 0.01 to 100.'],
+  ['El tope por viaje va de 1 a 100 puntos.', 'The cap per ride goes from 1 to 100 points.'],
   ['Elige quién paga en todo el país.', 'Choose who pays across the whole country.'],
   ['Elige el país.', 'Choose the country.'],
   // C-PERFIL-CONDUCTOR (20 nov 2026): «Así te ven los pasajeros».
@@ -2324,6 +2333,15 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'No se pudo cambiar el vehículo. Intenta otra vez.',
     'We couldn’t switch your vehicle. Please try again.',
+  ],
+  // C-ESPERA-PUNTOS: los puntos por esperar pagan el Servicio Divoox.
+  [
+    'Tus puntos se usan en los viajes de ahora. Vuelve a ver el precio para reservar.',
+    'Your points apply to rides you request now. Check the price again to book.',
+  ],
+  [
+    'Tus puntos cambiaron mientras pedías. Revisa el precio y vuelve a pedir.',
+    'Your points changed while you were requesting. Check the price and request again.',
   ],
   // C-RECARGO-NOCHE: una reserva cotizada con otra hora vuelve a cotizarse.
   [

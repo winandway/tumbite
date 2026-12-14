@@ -26,6 +26,7 @@ import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { topeRegalos } from './topeRegalos';
+import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
@@ -4497,6 +4498,9 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(topeRegalos),
         de(saldoRestaurantes),
         de(quienPagaViajes),
+        // C-ESPERA-PUNTOS: los puntos de espera de un cliente, en su ficha.
+        de(esperaPuntosAyuda),
+        de(promoEsperaPuntosAyuda),
         // Lugares propios de tu ciudad (Viajes · Emergencias y tarifas).
         de(lugaresCiudad),
         // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).

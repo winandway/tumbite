@@ -52,6 +52,7 @@ export * from './finanzas';
 export * from './comisionesCiudad';
 export * from './viajes';
 export * from './quienPaga';
+export * from './esperaPuntos';
 export * from './flexPaises';
 export * from './perfilChile';
 export * from './perfilPeru';

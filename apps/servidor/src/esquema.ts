@@ -77,6 +77,7 @@ import {
 import { ESQUEMA_CUENTA_UNICA } from './esquemaCuentaUnica';
 import { ESQUEMA_ZONA_CONDUCTOR } from './zonaPorDefecto';
 import { ESQUEMA_CONTRATOS } from './esquemaContratos';
+import { ESQUEMA_ESPERA_PUNTOS } from './esquemaEsperaPuntos';
 import {
   DISPARADORES_RASTRO,
   FUENTES_PASO,
@@ -986,6 +987,8 @@ async function asegurarFase3(db: D1Database): Promise<void> {
     ...ESQUEMA_SALDO_CLIENTE,
     // C-AGUA-RECARGA: la etapa de una recarga solo avanza por las transiciones de la lista.
     ...ESQUEMA_AGUA,
+    // C-ESPERA-PUNTOS: el libro de los puntos de espera no se edita ni se borra.
+    ...ESQUEMA_ESPERA_PUNTOS,
   ];
   const nombres = todo
     .map((sql) => /CREATE (?:TRIGGER|VIEW) IF NOT EXISTS (\w+)/.exec(sql)?.[1])
@@ -1066,6 +1069,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         ESQUEMA_CONTRATOS,
         ESQUEMA_SALDO_CLIENTE,
         ESQUEMA_AGUA,
+        ESQUEMA_ESPERA_PUNTOS,
         MOVIMIENTOS_DDL,
         String(rehacerSaldoClienteMovimientos),
         String(sentenciasMigrarLotes),

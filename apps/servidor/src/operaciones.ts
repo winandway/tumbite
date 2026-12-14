@@ -32,6 +32,7 @@ import {
 import { type DestinoActivo, destinosActivos } from './modoDestino';
 import { comisionConductor } from './finanzas/conductor';
 import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
+import { SQL_PUNTOS_ESPERA_MONTO } from './esperaPuntos';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
@@ -515,6 +516,8 @@ type OpConfianza = {
   total: number | null;
   /** C-QUIEN-PAGA-VIAJES: la tarifa de servicio del pasajero (ya sumada en `total`). */
   tarifa_servicio: number;
+  /** C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero (sale de la comisión de Divoox). */
+  puntos_monto?: number;
   moneda: string | null;
   pais: string | null;
   metodo_pago: string | null;
@@ -580,7 +583,7 @@ export async function turnoDeConfianza(
     const v = (await vehiculosActivos(db, [pref])).get(pref);
     if (!v || !vehiculoLlevaPaquete(op.tamano, v)) return 'libre';
   }
-  const comision =
+  const comisionEntera =
     op.total != null && op.moneda && op.pais
       ? ((
           await comisionConductor(db, {
@@ -593,6 +596,8 @@ export async function turnoDeConfianza(
           }).catch(() => null)
         )?.monto ?? 0)
       : 0;
+  // C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero sale de la comisión de Divoox.
+  const comision = Math.max(0, comisionEntera - Number(op.puntos_monto ?? 0));
   if (comision > 0 && op.pais && op.moneda) {
     const sin = await sinSaldoPara(db, [pref], op.pais, op.moneda, comision);
     if (sin.has(pref)) return noEsta;
@@ -805,7 +810,7 @@ export async function repartirOperaciones(
   const { results: buscando } = await db
     .prepare(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
-              ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
+              ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_PUNTOS_ESPERA_MONTO} AS puntos_monto, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
               v.conductor_preferido_id, v.programado_para, v.menor_nombre,
               EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada
          FROM operaciones o
@@ -827,6 +832,7 @@ export async function repartirOperaciones(
       destino_lng: number | null;
       total: number | null;
       tarifa_servicio: number;
+      puntos_monto: number;
       moneda: string | null;
       pais: string | null;
       metodo_pago: string | null;
@@ -885,7 +891,7 @@ export async function repartirOperaciones(
     );
     // M3 (C-OFERTA-COMPLETA): el conductor ve cuánto gana antes de aceptar, como en Uber: el
     // precio fijo del viaje menos la comisión de la política de Divoox que rija (si rige).
-    const comision =
+    const comisionEntera =
       op.total != null && op.moneda && op.pais
         ? ((
             await comisionConductor(db, {
@@ -902,6 +908,9 @@ export async function repartirOperaciones(
             })
           )?.monto ?? 0)
         : 0;
+    // C-ESPERA-PUNTOS: lo que pagaron los puntos sale de la comisión de Divoox; lo que gana el
+    // conductor (lo que cobra en mano menos lo que entrega) sigue siendo su precio entero.
+    const comision = Math.max(0, comisionEntera - Number(op.puntos_monto ?? 0));
     const ganancia = op.total != null ? op.total - comision : 0;
     // C-SALDO-OFERTAS (13 nov 2026): donde rige el prepago, no se le ofrece el viaje a quien no le
     // alcanza el saldo para la comisión (igual no podría aceptarlo); en su app ve por qué.

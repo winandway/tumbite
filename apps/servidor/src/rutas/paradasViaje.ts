@@ -1,3 +1,4 @@
+import type { PuntosEsperaDelViaje } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
@@ -142,6 +143,8 @@ export type ViajeParaCambiar = {
   precio_zona: number | null;
   /** C-RECARGO-NOCHE: el recargo de noche con que nació el viaje (NULL = de día). */
   recargo_noche_pb: number | null;
+  /** C-ESPERA-PUNTOS: lo que pagaron los puntos al pedir (JSON del desglose, o NULL). */
+  puntos_espera?: string | null;
 };
 
 export async function viajeParaCambiar(db: D1Database, id: string) {
@@ -153,6 +156,7 @@ export async function viajeParaCambiar(db: D1Database, id: string) {
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_QUIEN_PAGA} AS quien_paga,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
+              json_extract(q.desglose_json, '$.puntosEspera') AS puntos_espera,
               (SELECT k.autorizado FROM cobros_viaje k WHERE k.operacion_id = o.id) AS autorizado
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -188,6 +192,16 @@ const MOTIVO_TARJETA =
  * tarifa y el multiplicador COPIADOS en su cotización, con la noche con que nació y la tarifa de
  * servicio de quien paga en ESE viaje. Lo usan C-VIAJE-PARADAS y C-CAMBIAR-DESTINO.
  */
+/** C-ESPERA-PUNTOS: los puntos que pagaron el servicio al pedir (o null). */
+function puntosAlPedir(json: string | null | undefined): PuntosEsperaDelViaje | null {
+  try {
+    const p = JSON.parse(json ?? 'null') as PuntosEsperaDelViaje | null;
+    return p && p.puntos > 0 ? p : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function precioDelRecorrido(
   env: Env,
   db: D1Database,
@@ -235,17 +249,22 @@ export async function precioDelRecorrido(
             quienPaga,
           })
         ).tarifaServicio;
+  // C-ESPERA-PUNTOS: los puntos que se apartaron al pedir siguen pagando el servicio del precio nuevo
+  // (nunca más que ese servicio). Los puntos apartados no cambian.
+  const puntos = puntosAlPedir(v.puntos_espera);
+  const rebaja = puntos ? Math.min(puntos.monto, tarifaNueva) : 0;
   const desglose: DesgloseViaje =
     quienPaga === 'conductor'
       ? sinTarifa
       : {
           ...sinTarifa,
           precioViaje: sinTarifa.total,
-          tarifaServicio: tarifaNueva,
+          tarifaServicio: tarifaNueva - rebaja,
           quienPaga,
-          total: sinTarifa.total + tarifaNueva,
+          total: sinTarifa.total + tarifaNueva - rebaja,
+          ...(puntos ? { puntosEspera: { ...puntos, monto: rebaja, servicio: tarifaNueva } } : {}),
         };
-  return { ruta, desglose, tarifaNueva };
+  return { ruta, desglose, tarifaNueva: tarifaNueva - rebaja };
 }
 
 /**
