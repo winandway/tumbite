@@ -132,6 +132,8 @@ export type PersonaGerencia = {
   otrasCiudades: string[];
   permisos: Record<string, boolean>;
   alcances: Record<string, AlcancePermiso>;
+  /** C-DELEGAR-GERENTE: solo del Gerente: lo que Divoox no le deja pasar a su equipo. */
+  sinDelegar?: string[];
 };
 
 export type CiudadGerencia = {
@@ -223,6 +225,10 @@ export async function listarGerencia(db: D1Database): Promise<CiudadGerencia[]> 
       estado: a.estado,
       otrasCiudades: otras.get(a.id) ?? [],
       ...estado({ tipo: 'gerente', id: a.id }, Number(a.puede_kyc) === 1),
+      sinDelegar: (filas.get(`gerente:${a.id}`) ?? [])
+        .filter((f) => f.permiso.startsWith('bloqueo:') && Number(f.activo) === 1)
+        .map((f) => f.permiso.slice('bloqueo:'.length))
+        .sort(),
     });
     ciudades.set(a.zona_id, c);
   }

@@ -17,6 +17,7 @@ import {
   CONCEPTOS_EQUIPO,
   type ExtraFondo,
   TOPES_AGENTE,
+  VENTA_MINIMA,
   accionesDeAgente,
   anotarAccion,
   anotarEnAgente,
@@ -97,6 +98,18 @@ import {
 import { enviarCorreo } from '../correo';
 import { guardarFoto } from '../fotoLimpia';
 import { tasaVigente } from './tasasReferencia';
+import { billeteraVentas } from '../billeteraVentas';
+import {
+  PREFIJO_CAPTURA,
+  agenteDeRecarga,
+  aprobarRecarga,
+  bandejaRecargas,
+  capturaDeRecarga,
+  pedirRecarga,
+  recargaDelConductor,
+  recargasParaGerencia,
+  rechazarRecarga,
+} from '../recargasPagoMovil';
 import {
   PROMO_CARGA_MAXIMA,
   buscarPersonaPromo,
@@ -1025,6 +1038,8 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
       monto: z.number().int().min(1).max(TOPES_AGENTE.ventaMaxima),
       idem: z.string().regex(/^[a-zA-Z0-9-]{8,40}$/),
       medio: z.enum(['efectivo', 'pago_movil']).default('efectivo'),
+      // C-VENTA-DOS-MONEDAS: dólares o bolívares (sin el campo, la moneda de su ciudad).
+      cobradoEn: z.enum(['USD', 'VES']).optional(),
       pin: zPin,
     }),
   );
@@ -1037,6 +1052,7 @@ agentes.post('/agent/sales', limiteIntentos(20, 60_000), async (c) => {
     monto: d.monto,
     idem: d.idem,
     medio: d.medio,
+    cobradoEn: d.cobradoEn,
     ip: ipDe(c),
   });
   await firmar(db, a, {
@@ -1231,6 +1247,8 @@ agentes.get('/agent/cash', async (c) => {
     caja: await cajaAgente(db, a),
     liquidaciones: await liquidacionesDe(db, a.id),
     cierres: await cierresDe(db, a.id),
+    // C-BILLETERA-GERENTE: lo cobrado en dólares y en bolívares, lo entregado y venta por venta.
+    billetera: await billeteraVentas(db, a.id),
   });
 });
 
@@ -1796,6 +1814,7 @@ agentes.get('/admin/agentes/:id', async (c) => {
     operaciones: await operacionesParaElEquipo(db, agente.id),
     acciones: await accionesDeAgente(db, agente.id),
     caja: fila ? await cajaAgente(db, fila) : null,
+    billetera: await billeteraVentas(db, agente.id),
     liquidaciones: await liquidacionesDe(db, agente.id),
     cierres: await cierresDe(db, agente.id),
     alertas: await alertasAbiertas(db, agente.id),
@@ -2492,6 +2511,15 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
       // C-EFECTIVO-EN (9 dic 2026): en qué se entrega el efectivo del código de cobro. null = como
       // paga_en; sin el campo, queda como estaba.
       efectivoEn: z.enum(['USD', 'VES']).nullable().optional(),
+      // C-VENTA-MINIMA-GERENTE: la venta mínima del Gerente (centavos). null = la de fábrica (2
+      // dólares); sin el campo, queda como estaba.
+      ventaMinima: z
+        .number()
+        .int()
+        .min(VENTA_MINIMA)
+        .max(TOPES_AGENTE.ventaMaxima)
+        .nullable()
+        .optional(),
     }),
   );
   const db = base(c);
@@ -2506,11 +2534,12 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo, efectivo_en) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        `INSERT INTO agentes_ciudad (zona_id, activo, paga_en, minimo, tope_conductor_dia, actualizado_por, comision_bp, doble_firma_desde, comision_saldo, efectivo_en, venta_minima) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?12)
          ON CONFLICT(zona_id) DO UPDATE SET activo = excluded.activo, paga_en = excluded.paga_en, minimo = excluded.minimo,
            tope_conductor_dia = excluded.tope_conductor_dia, actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now'),
            comision_bp = excluded.comision_bp, doble_firma_desde = excluded.doble_firma_desde, comision_saldo = excluded.comision_saldo,
-           efectivo_en = CASE WHEN ?11 = 1 THEN excluded.efectivo_en ELSE agentes_ciudad.efectivo_en END`,
+           efectivo_en = CASE WHEN ?11 = 1 THEN excluded.efectivo_en ELSE agentes_ciudad.efectivo_en END,
+           venta_minima = CASE WHEN ?13 = 1 THEN excluded.venta_minima ELSE agentes_ciudad.venta_minima END`,
       )
       .bind(
         zona,
@@ -2524,6 +2553,8 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
         d.comisionSaldo,
         d.efectivoEn ?? null,
         d.efectivoEn === undefined ? 0 : 1,
+        d.ventaMinima ?? null,
+        d.ventaMinima === undefined ? 0 : 1,
       ),
     db
       .prepare(
@@ -2531,5 +2562,190 @@ agentes.put('/admin/agentes-ciudad/:zona', async (c) => {
       )
       .bind(u.id, 'agente.ciudad', `zona:${zona}`, JSON.stringify(antes), JSON.stringify(d)),
   ]);
+  return c.json({ ciudades: await ciudadesAgentes(db) });
+});
+
+// ───────────────────────────── C-RECARGA-PAGO-MOVIL ─────────────────────────────
+
+/** El conductor sube la captura del pago (privada). La solicitud la nombra después. */
+agentes.post('/repartidor/recargas-pago-movil/captura', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c, 'repartidor');
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0) throw new ErrorDatos('No llegó ninguna foto.', 'captura', 400);
+  if (bytes.byteLength > MAX_FOTO_BYTES)
+    throw new ErrorDatos('La foto pesa demasiado. El máximo es 3 MB.', 'captura', 413);
+  const tipo = tipoReal(bytes);
+  if (!tipo) throw new ErrorDatos('Sube una foto en JPG, PNG o WebP.', 'captura', 415);
+  if (!c.env.BUCKET)
+    throw new ErrorDatos(
+      'El almacén de fotos no está disponible en este momento. Intenta más tarde.',
+      undefined,
+      503,
+    );
+  const clave = `${PREFIJO_CAPTURA}${u.id}/${nuevoId()}`;
+  await guardarFoto(c.env.BUCKET, clave, bytes, tipo, { cacheControl: 'private, no-store' });
+  return c.json({ captura: clave }, 201);
+});
+
+/** Lo que ve el conductor: a quién le paga, la tasa, los montos y sus solicitudes. */
+agentes.get('/repartidor/recargas-pago-movil', async (c) => {
+  const u = exigir(c, 'repartidor');
+  c.header('Cache-Control', 'no-store');
+  return c.json(await recargaDelConductor(base(c), u.id));
+});
+
+/** «Ya pagué». */
+agentes.post('/repartidor/recargas-pago-movil', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c, 'repartidor');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      monto: z.number().int().min(1).max(TOPES_AGENTE.ventaMaxima),
+      pagadoEn: z.enum(['USD', 'VES']),
+      tasaVista: z.number().positive().nullable().optional(),
+      referencia: z.string().trim().min(1).max(60),
+      bancoOrigen: z.string().trim().min(4).max(4),
+      captura: z.string().trim().min(1).max(200),
+    }),
+  );
+  const db = base(c);
+  if (c.env.BUCKET && !(await c.env.BUCKET.head(d.captura)))
+    throw new ErrorDatos('Adjunta la captura del pago.', 'captura', 422);
+  return c.json({ recarga: await pedirRecarga(c.env, db, u.id, d) }, 201);
+});
+
+/** La bandeja «Recargas por confirmar» del responsable (y de sus Gerentes de Operaciones). */
+agentes.get('/agent/recharges', async (c) => {
+  const a = await exigirAgente(c);
+  c.header('Cache-Control', 'no-store');
+  return c.json(await bandejaRecargas(base(c), a.id));
+});
+
+/** La captura de una recarga de su bandeja. */
+agentes.get('/agent/recharges/:id/photo', async (c) => {
+  const a = await exigirAgente(c);
+  const clave = await capturaDeRecarga(base(c), c.req.param('id'), a.id);
+  const o = clave && c.env.BUCKET ? await c.env.BUCKET.get(clave) : null;
+  if (!o) throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
+  return new Response(o.body, {
+    headers: {
+      'content-type': o.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
+});
+
+/** «Sí llegó»: con su PIN, acredita con la venta de saldo de siempre (una sola vez). */
+agentes.post('/agent/recharges/:id/approve', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const { pin } = await leerCuerpo(c, z.object({ pin: zPin }));
+  const db = base(c);
+  await exigirPinDeSesion(db, a, pin);
+  await exigirPagoMovilParaVender(db, a);
+  const r = await db
+    .prepare('SELECT monto, estado FROM recargas_pago_movil WHERE id = ? AND agente_id = ?')
+    .bind(c.req.param('id'), a.id)
+    .first<{ monto: number; estado: string }>();
+  if (!r) throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
+  if (r.estado === 'pendiente') await exigirTopeOperador(db, a, 'venta', Number(r.monto));
+  const hecho = await aprobarRecarga(c.env, db, a, c.req.param('id'), {
+    autorId: a.operador?.id ?? a.usuario_id ?? a.id,
+    ip: ipDe(c),
+  });
+  if (hecho.nueva)
+    await firmar(db, a, {
+      tipo: 'venta',
+      objeto: hecho.recibo.ventaId,
+      persona: hecho.recibo.conductor,
+      monto: hecho.recibo.monto,
+      efectivo: 0,
+    });
+  return c.json({ recarga: hecho.recarga, recibo: reciboPara(a, hecho.recibo) });
+});
+
+/** «No llegó», con su motivo. */
+agentes.post('/agent/recharges/:id/reject', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const { motivo } = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(1).max(200) }));
+  return c.json({
+    recarga: await rechazarRecarga(c.env, base(c), a, c.req.param('id'), {
+      motivo,
+      autorId: a.operador?.id ?? a.usuario_id ?? a.id,
+    }),
+  });
+});
+
+/** Gerencia: lo que subió (más de una hora sin confirmar) en todas las ciudades. */
+agentes.get('/admin/recargas-pago-movil', async (c) => {
+  exigir(c, 'admin');
+  c.header('Cache-Control', 'no-store');
+  return c.json({ recargas: await recargasParaGerencia(base(c)) });
+});
+
+agentes.get('/admin/recargas-pago-movil/:id/captura', async (c) => {
+  exigir(c, 'admin');
+  const clave = await capturaDeRecarga(base(c), c.req.param('id'), null);
+  const o = clave && c.env.BUCKET ? await c.env.BUCKET.get(clave) : null;
+  if (!o) throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
+  return new Response(o.body, {
+    headers: {
+      'content-type': o.httpMetadata?.contentType ?? 'image/jpeg',
+      'cache-control': 'private, no-store',
+    },
+  });
+});
+
+/** Gerencia confirma en nombre del responsable: con SU saldo para vender, una sola vez. */
+agentes.post('/admin/recargas-pago-movil/:id/aprobar', async (c) => {
+  const u = exigir(c, 'admin');
+  const db = base(c);
+  const a = await agenteDeRecarga(db, c.req.param('id'));
+  if (!a) throw new ErrorDatos('Esa recarga no existe.', undefined, 404);
+  const hecho = await aprobarRecarga(c.env, db, a, c.req.param('id'), {
+    autorId: u.id,
+    ip: ipDe(c),
+  });
+  return c.json({ recarga: hecho.recarga });
+});
+
+agentes.post('/admin/recargas-pago-movil/:id/rechazar', async (c) => {
+  const u = exigir(c, 'admin');
+  const { motivo } = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(1).max(200) }));
+  const db = base(c);
+  const a = await agenteDeRecarga(db, c.req.param('id'));
+  if (!a) throw new ErrorDatos('Esa recarga no existe.', undefined, 404);
+  return c.json({
+    recarga: await rechazarRecarga(c.env, db, a, c.req.param('id'), { motivo, autorId: u.id }),
+  });
+});
+
+/** El responsable de recargas de una ciudad (null = su Gerente de Zona). Lo elige Gerencia. */
+agentes.put('/admin/agentes-ciudad/:zona/recargas', async (c) => {
+  const u = exigir(c, 'admin');
+  const { agenteId } = await leerCuerpo(
+    c,
+    z.object({ agenteId: z.string().min(1).max(64).nullable() }),
+  );
+  const db = base(c);
+  const zona = c.req.param('zona');
+  if (agenteId) {
+    const a = await db
+      .prepare("SELECT id FROM agentes WHERE id = ? AND zona_id = ? AND estado = 'activo'")
+      .bind(agenteId, zona)
+      .first();
+    if (!a) throw new ErrorDatos('Elige a un Gerente activo de esa ciudad.', 'agenteId', 422);
+  }
+  const [r] = await db.batch([
+    db
+      .prepare('UPDATE agentes_ciudad SET recargas_agente_id = ? WHERE zona_id = ?')
+      .bind(agenteId, zona),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(u.id, 'agente.ciudad.recargas', `zona:${zona}`, null, JSON.stringify({ agenteId })),
+  ]);
+  if (!r?.meta.changes)
+    throw new ErrorDatos('Primero guarda el ajuste de esa ciudad.', undefined, 409);
   return c.json({ ciudades: await ciudadesAgentes(db) });
 });

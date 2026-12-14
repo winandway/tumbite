@@ -32,11 +32,17 @@ export type PermisoGerente = {
   conAlcancePais?: boolean;
   /** Este permiso solo sirve con otro encendido (se dice en la pantalla). */
   requiere?: string;
+  /**
+   * C-DELEGAR-GERENTE: el Gerente de Zona puede pasarlo a su equipo de operaciones (solo si él lo
+   * tiene). Nunca lo de dinero ni los datos de contacto: esos solo los da Divoox.
+   */
+  delegable?: boolean;
 };
 
 export const PERMISO_KYC = 'kyc';
 export const PERMISO_REGISTROS = 'registros.ver';
 export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
+export const PERMISO_SOPORTE = 'soporte.ver';
 
 export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
   {
@@ -48,6 +54,7 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
+    delegable: true,
   },
   {
     clave: PERMISO_REGISTROS,
@@ -58,6 +65,7 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente', 'operaciones'],
     construido: true,
+    delegable: true,
     conAlcancePais: true,
   },
   {
@@ -73,6 +81,22 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     papeles: ['gerente', 'operaciones'],
     construido: true,
     requiere: PERMISO_REGISTROS,
+  },
+  {
+    // C-SOPORTE-GERENTE (13 dic 2026, Richard: «que cada gerente de zona tenga esa bandeja de entrada
+    // con los mensajes para responder… si ellos no responden, yo debo responder»).
+    clave: PERMISO_SOPORTE,
+    nombre: {
+      es: 'Atender el soporte de su ciudad',
+      en: 'Handle support in their city',
+    },
+    descripcion: {
+      es: 'Su bandeja «Soporte»: las conversaciones de clientes y conductores de su ciudad que Camila dejó para una persona. Responde por la misma vía por la que le escribieron y marca resuelto. Si pasan tres horas sin respuesta, el caso sube a Divoox.',
+      en: 'Their “Support” inbox: conversations from customers and drivers in their city that Camila left for a person. They reply through the same channel the person used and mark it solved. If three hours go by without a reply, the case goes up to Divoox.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    delegable: true,
   },
   // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
   {
@@ -137,19 +161,6 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     papeles: ['gerente', 'operaciones'],
     construido: false,
   },
-  {
-    clave: 'soporte.ver',
-    nombre: {
-      es: 'Ver los casos de soporte de su ciudad',
-      en: 'See the support cases in their city',
-    },
-    descripcion: {
-      es: 'Los casos abiertos de clientes y conductores de su ciudad, para ayudar a resolverlos.',
-      en: 'The open cases from customers and drivers in their city, to help solve them.',
-    },
-    papeles: ['gerente'],
-    construido: false,
-  },
 ];
 
 export const permisoGerente = (clave: string): PermisoGerente | undefined =>
@@ -157,3 +168,6 @@ export const permisoGerente = (clave: string): PermisoGerente | undefined =>
 
 /** Los que ya tienen pantalla: los únicos que se muestran y se pueden encender. */
 export const PERMISOS_GERENTE_CONSTRUIDOS = PERMISOS_GERENTE.filter((p) => p.construido);
+
+/** C-DELEGAR-GERENTE: lo que el Gerente de Zona puede pasar a su equipo de operaciones. */
+export const PERMISOS_DELEGABLES = PERMISOS_GERENTE.filter((p) => p.construido && p.delegable);

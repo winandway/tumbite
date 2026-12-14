@@ -72,6 +72,9 @@ export const T_EXTRA = {
     sinCierres: 'Todavía no cerró ningún día.',
     comisionCiudad: 'Comisión del Gerente de Zona (% del saldo vendido)',
     comisionCiudadAyuda: 'De fábrica, el 10 % de todo el saldo que vende. Vacío = 10 %.',
+    ventaMinima: 'Venta mínima de saldo del Gerente (dólares)',
+    ventaMinimaAyuda:
+      'Lo menos que el Gerente vende de una vez. Vacío = 2 dólares. No es el mínimo del cobro en efectivo.',
     comisionAgente: 'Comisión de este Gerente de Zona (%)',
     comisionAgenteVacio: 'Vacío = la de su ciudad',
     dobleFirma: 'Doble firma desde (dólares)',
@@ -140,6 +143,9 @@ export const T_EXTRA = {
     sinCierres: 'No day closed yet.',
     comisionCiudad: 'Zone Manager commission (% of balance sold)',
     comisionCiudadAyuda: 'By default, 10% of all the balance they sell. Empty = 10%.',
+    ventaMinima: "Manager's minimum balance sale (dollars)",
+    ventaMinimaAyuda:
+      'The least the Manager sells at once. Empty = 2 dollars. Not the cash-out minimum.',
     comisionAgente: 'This Zone Manager’s commission (%)',
     comisionAgenteVacio: 'Empty = their city’s',
     dobleFirma: 'Second signature from (dollars)',

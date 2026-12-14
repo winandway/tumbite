@@ -80,7 +80,7 @@ describe('C-SALDO-PREPAGO-GERENTE: el saldo para vender es prepago', () => {
     const sin = await p.vender(9_500);
     expect(sin.estado).toBe(409);
     expect(String(sin.datos.error ?? sin.datos.mensaje ?? JSON.stringify(sin.datos))).toMatch(
-      /saldo para vender no alcanza|balance to sell isn’t enough/,
+      /Tu saldo para vender es de .* y esta venta es de|balance to sell is/,
     );
     expect(await p.cuenta('fondo')).toBe(9_000);
     // Anular en sus 10 minutos le devuelve el saldo, sin deuda.

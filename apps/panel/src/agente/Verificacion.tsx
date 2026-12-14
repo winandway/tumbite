@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
 import { pedir } from './zonaPanel';
+import { FranjaAutomatica } from './Soporte';
 import { CasillaFoto, FOTOS_REGISTRO, T_REGISTRAR } from '../panel/RegistrarConductor';
 import type { ZonaGerente } from './Equipo';
 import '../panel/registrarConductor.css';
@@ -27,6 +28,9 @@ type Estado = {
 export const T_VERIFICACION = {
   es: {
     titulo: 'Verificación',
+    // C-SOPORTE-GERENTE: la franja de lo automático.
+    automatico:
+      'La revisión de documentos es automática. Aquí te quedan solo los casos que el sistema no pudo aprobar solo.',
     identidad: 'Identidad',
     vehiculo: 'Vehículo',
     estados: {
@@ -61,6 +65,8 @@ export const T_VERIFICACION = {
   },
   en: {
     titulo: 'Verification',
+    automatico:
+      'Document review is automatic. Here you only get the cases the system could not approve on its own.',
     identidad: 'Identity',
     vehiculo: 'Vehicle',
     estados: {
@@ -262,6 +268,7 @@ export function VerificacionConductor({
       <h2>
         {t.titulo} · {estado.conductor.nombre}
       </h2>
+      <FranjaAutomatica texto={t.automatico} />
       <ul className="gerente-pasos" data-testid="gerente-verificacion-pasos">
         <li>
           <strong>{t.identidad}</strong> {chip(estado.identidad)}

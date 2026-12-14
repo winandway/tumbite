@@ -21,8 +21,10 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-forgot-pin',
   'business/zone-manager-several-zones',
   'business/zone-manager-sign-ups',
+  'business/zone-manager-support-inbox',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
+  'business/zone-manager-confirm-top-ups',
   'business/zone-manager-pay-cash-outs',
   'business/zone-manager-withdrawals',
   'business/zone-manager-earnings',
@@ -289,6 +291,58 @@ const es: Guia[] = [
     nota: 'Estos números son para tu trabajo en tu zona. No los compartas fuera de tu equipo.',
   },
   {
+    // C-SOPORTE-GERENTE (13 dic 2026): qué es automático y qué atiendes tú (soporte y verificación).
+    id: 'zone-manager-support-inbox',
+    titulo: 'Tu panel de gerente: qué es automático y qué atiendes tú',
+    resumen:
+      'En tu ciudad, Camila responde sola, de forma automática, todo lo que puede, y la revisión de documentos de los conductores también es automática. A ti te quedan solo los casos que necesitan a una persona: los ves en la pestaña «Soporte» y en la tarea de verificación de tu inicio, los respondes desde ahí y los marcas resueltos.',
+    explicacion: [
+      'Lo automático: Camila contesta las preguntas de clientes y conductores de tu ciudad por WhatsApp, por correo, en la web y en la app, a cualquier hora. Cuando un caso necesita a una persona, Camila lo deja abierto y te llega a ti. La revisión de cédulas, licencias y fotos de los conductores también es automática: el sistema aprueba lo que está claro.',
+      'Lo que atiendes tú, en soporte: la pestaña «Soporte» aparece en tu panel cuando Divoox la habilita para tu cuenta. El número rojo es cuántas personas esperan tu respuesta. Arriba siempre ves la franja que te recuerda qué hace Camila sola.',
+      'Toca una conversación para abrirla. Ves lo que pidió la persona y todo lo que escribió, con las respuestas de Camila. Escribe tu respuesta y toca «Enviar respuesta»: le llega por la misma vía por la que escribió (WhatsApp, correo, web o app), firmada como Soporte Divoox. Mientras atiendes, Camila no contesta en esa conversación.',
+      'Cuando el caso queda resuelto, toca «Marcar resuelto». El caso se cierra y, si la persona vuelve a escribir, Camila le contesta de nuevo.',
+      'Si una persona lleva más de tres horas esperando tu respuesta, el caso pasa también al equipo de Divoox, que lo ve marcado. Puedes seguir respondiéndolo tú.',
+      'Lo que atiendes tú, en verificación: en tu inicio, la tarea «Conductores nuevos sin completar su verificación» te muestra solo a los que el sistema no pudo aprobar solo (le falta una foto o el equipo pidió una nueva). Toca «Completar» y termina la verificación en persona.',
+      'Ves solo tu ciudad. No ves el celular ni el correo de la persona: respondes desde tu panel.',
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-soporte-verificacion-es.webp',
+        alt: 'El inicio del panel del Gerente de Zona con la tarea de verificación, la franja que dice que la revisión de documentos es automática y dos conductores con el botón Completar.',
+        pie: 'En tu inicio, solo los conductores que el sistema no pudo aprobar solo. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-soporte-bandeja-es.webp',
+        alt: 'La pestaña Soporte con la franja de Camila arriba, el aviso de que dos personas esperan respuesta y la lista de conversaciones.',
+        pie: 'La pestaña «Soporte»: el número rojo son las personas que esperan. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-soporte-responder-es.webp',
+        alt: 'Una conversación abierta: lo que pidió la persona, sus mensajes, la respuesta de Camila y la casilla Tu respuesta.',
+        pie: 'Abres la conversación y escribes tu respuesta. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/gerente-soporte-enviado-es.webp',
+        alt: 'La respuesta enviada, con los botones Enviar respuesta y Marcar resuelto.',
+        pie: 'Respuesta enviada por la misma vía. Al terminar, «Marcar resuelto». Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Qué responde Camila sola y qué me toca a mí?',
+      '¿Cómo respondo a una persona que pidió soporte en mi ciudad?',
+      '¿Por qué no me aparece la pestaña Soporte en mi panel?',
+      '¿Qué pasa si no respondo un caso a tiempo?',
+    ],
+    pasos: [
+      'Abre tu panel de Gerente de Zona.',
+      'Toca la pestaña «Soporte».',
+      'Toca la conversación que espera respuesta.',
+      'Escribe tu respuesta y toca «Enviar respuesta».',
+      'Cuando quede resuelto, toca «Marcar resuelto».',
+    ],
+    nota: 'Responde siempre con respeto y sin prometer lo que no depende de ti. Si no sabes la respuesta, dilo y el equipo de Divoox lo revisa.',
+  },
+  {
     id: 'zone-manager-forgot-pin',
     titulo: 'Entrar a tu panel y qué hacer si olvidaste tu PIN',
     resumen:
@@ -367,9 +421,10 @@ const es: Guia[] = [
     explicacion: [
       'Los conductores usan su saldo para pagar la comisión de Divoox de cada viaje. Cuando se les acaba, vienen contigo a recargarlo y te pagan.',
       'Buscas al conductor por su número de teléfono completo o por su código de invitación. Solo aparecen los conductores de tu ciudad. Antes de cobrar, comprueba que la persona es la de la foto y pídele su documento de identidad. Si el conductor no tiene foto, compara el nombre del documento con el de la pantalla.',
-      'Eliges el monto en dólares, con los botones rápidos o escribiéndolo. Donde se paga en bolívares, el panel muestra «Le cobras» con el monto ya calculado en bolívares a la tasa del día. Esa tasa queda fija en la venta.',
-      'Antes de confirmar, eliges cómo te pagó: en efectivo o por pago móvil. Al tocar «Ya cobré: acreditar el saldo» con tu PIN, el saldo le llega al conductor en el momento, recibe el aviso en su app y tú ves el recibo, que puedes imprimir.',
+      'Eliges el monto en dólares, con los botones rápidos o escribiéndolo. La venta mínima es de 2 dólares; debajo de la casilla ves el mínimo y el máximo, y si el monto no entra, el panel te dice por qué.',
+      'Antes de confirmar, eliges en qué moneda te pagó: dólares o bolívares. En bolívares, el panel muestra el monto exacto a la tasa BCV del día, y esa tasa queda fija en la venta. También eliges cómo te pagó: en efectivo o por pago móvil. Al tocar «Ya cobré: acreditar el saldo» con tu PIN, el saldo le llega al conductor en el momento, recibe el aviso en su app y tú ves el recibo, que puedes imprimir.',
       'Si te equivocaste, puedes anular la venta desde «Historial» en los primeros 10 minutos, siempre que el conductor no haya usado ese saldo.',
+      'En «Mi caja» está tu «Billetera de ventas»: lo que tienes en tu poder en dólares y en bolívares por lo que vendiste, lo que ya entregaste a Divoox y cada venta con su moneda, su tasa y cómo te pagaron. Divoox ve lo mismo.',
     ],
     capturas: [
       {
@@ -403,11 +458,59 @@ const es: Guia[] = [
       'En el inicio de tu panel, toca «Vender saldo».',
       'Escribe el teléfono del conductor o su código de invitación y toca «Buscar».',
       'Comprueba que es la persona de la foto y pídele su documento de identidad.',
-      'Elige el monto en dólares. Si cobras en bolívares, mira «Le cobras»: ya está calculado a la tasa del día.',
-      'Toca «Revisar la venta», cobra el monto y elige si te pagó en efectivo o por pago móvil.',
+      'Elige el monto en dólares (desde 2 dólares).',
+      'Toca «Revisar la venta» y elige si te pagó en dólares o en bolívares. En bolívares, cobra el monto exacto que muestra la pantalla.',
+      'Elige si te pagó en efectivo o por pago móvil.',
       'Escribe tu PIN y toca «Ya cobré: acreditar el saldo». Entrégale el recibo o tócalo para imprimirlo.',
     ],
     nota: 'Cobra siempre primero y acredita después: una venta confirmada no se puede deshacer pasados 10 minutos.',
+  },
+  {
+    id: 'zone-manager-confirm-top-ups',
+    titulo: 'Cómo confirmar recargas por pago móvil',
+    resumen:
+      'Un conductor te paga por pago móvil y toca «Ya pagué» con la captura. Te llega el aviso, revisas tu banco y tocas «Sí llegó» con tu PIN: el saldo le llega al instante, una sola vez.',
+    explicacion: [
+      'Los conductores de tu ciudad pueden recargar su saldo sin ir a tu punto: te pagan a tu pago móvil y, en su app o en la web, tocan «Ya pagué». Escriben el saldo que recargan, si pagaron en bolívares o en dólares, la referencia, el banco desde donde pagaron y adjuntan la captura del pago.',
+      'En ese momento te llega un aviso al celular y la solicitud aparece en la pestaña «Recargas» de tu panel, con su número. Ves la captura, el saldo que vas a acreditar, lo que te pagó (en bolívares, el monto exacto a la tasa BCV que quedó fija al pedir), la referencia y el banco.',
+      'Revisa en tu banco que el pago llegó con ese monto y esa referencia. Si llegó, toca «Sí llegó» y confirma con tu PIN: el saldo sale de tu saldo para vender, le llega al conductor y queda en tu «Billetera de ventas» como una venta por pago móvil. Aunque toques dos veces, se acredita una sola vez.',
+      'Si no llegó, toca «No llegó» y elige el motivo. El conductor lo ve en su app y puede corregir la solicitud y enviarla de nuevo. Una misma referencia no se puede usar dos veces contigo.',
+      'Si una recarga lleva media hora esperando, te llega un recordatorio. A la hora, la ve la Gerencia de Divoox, que puede confirmarla en tu nombre. Para recibir recargas tienes que tener cargado tu pago móvil en «Datos para mi equipo» y saldo para vender: si te falta alguno, a tus conductores no les aparece «Ya pagué» y a ti te llega el aviso.',
+    ],
+    capturas: [
+      {
+        src: '/docs/recarga-pm-bandeja-es.webp',
+        alt: 'La pestaña Recargas del panel del Gerente de Zona con dos recargas por confirmar, cada una con la captura del pago, el saldo a acreditar, lo pagado en bolívares, la referencia y el banco.',
+        pie: 'La bandeja «Recargas por confirmar». Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-pm-confirmar-es.webp',
+        alt: 'La recarga abierta con el texto de cuánto se va a acreditar, la casilla del PIN y el botón Acreditar el saldo.',
+        pie: '«Sí llegó» se confirma con tu PIN. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-pm-aprobada-es.webp',
+        alt: 'El aviso en verde de que el saldo ya está en la cuenta del conductor y la recarga en la lista de atendidas.',
+        pie: 'El saldo le llega al conductor al instante. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-pm-no-llego-es.webp',
+        alt: 'La lista de motivos para decir que el pago no llegó y el botón Avisar al conductor.',
+        pie: '«No llegó» lleva su motivo. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo confirmo una recarga por pago móvil?',
+      '¿Qué hago si el pago no llegó a mi banco?',
+      '¿Por qué mis conductores no ven «Ya pagué»?',
+    ],
+    pasos: [
+      'Cuando te llegue el aviso «Recarga por confirmar», abre tu panel en la pestaña «Recargas».',
+      'Mira la captura, el monto y la referencia, y revisa en tu banco que el pago llegó.',
+      'Si llegó, toca «Sí llegó», escribe tu PIN y toca «Acreditar el saldo».',
+      'Si no llegó, toca «No llegó», elige el motivo y toca «Avisar al conductor».',
+    ],
+    nota: 'Acredita solo lo que ya ves en tu banco. Una captura no es el pago.',
   },
   {
     id: 'zone-manager-pay-cash-outs',
@@ -622,7 +725,7 @@ const es: Guia[] = [
     resumen:
       'Un Gerente de Operaciones es la persona de tu confianza que atiende tu zona contigo, con las mismas herramientas de tu panel, sin ver tu dinero. Así lo agregas, cómo trabaja y cómo se calcula su parte.',
     explicacion: [
-      'Tu Gerente de Operaciones trabaja con las mismas herramientas que tú: vende saldo, paga ganancias en efectivo, paga los retiros por pago móvil con su captura, da saldo promocional, ve a tu equipo en vivo y atiende el soporte. Registrar y verificar conductores en persona es un permiso aparte: Divoox se lo activa a cada Gerente de Operaciones, y uno nuevo empieza sin él. Si lo necesitas para alguien de tu equipo, pídeselo al equipo de Divoox.',
+      'Tu Gerente de Operaciones trabaja con las mismas herramientas que tú: vende saldo, paga ganancias en efectivo, paga los retiros por pago móvil con su captura, da saldo promocional, ve a tu equipo en vivo y atiende el soporte. Verificar conductores, ver los registros y atender el soporte son herramientas aparte: uno nuevo empieza sin ellas. Tú se las das o se las quitas, una por una, en «Operaciones», en «Herramientas de tu equipo»: solo puedes darle las que tú tienes encendidas. Lo de dinero (ganancias, porcentajes y comisiones) y los datos de contacto de los registros solo los da Divoox.',
       'Nunca ve tu dinero: ni tus ganancias, ni tu porcentaje, ni lo que entra a la zona, ni lo que debes a Divoox, ni tu entrega semanal, ni las comisiones. En su panel solo ve «Tu parte esta semana», el monto, sin la base del cálculo.',
       'Su parte es un porcentaje de tus ganancias que tú eliges con «Cambiar» en su tarjeta; al agregarlo empieza en 0 %. Divoox la calcula y se la muestra a los dos cada semana. Se la pagas tú, de tu bolsillo: Divoox no mueve dinero nuevo ni cambia tu liquidación.',
       'Los conductores que registra entran a tu equipo: en cada zona manda un solo Gerente de Zona y el equipo se arma por la ciudad, sin códigos.',
@@ -968,6 +1071,58 @@ const en: Guia[] = [
     nota: 'These numbers are for your work in your zone. Do not share them outside your team.',
   },
   {
+    // C-SOPORTE-GERENTE (Dec 13, 2026): what is automatic and what you handle (support and verification).
+    id: 'zone-manager-support-inbox',
+    titulo: 'Your manager panel: what is automatic and what you handle',
+    resumen:
+      'In your city, Camila answers automatically, on her own, whatever she can, and the review of driver documents is automatic too. You only get the cases that need a person: you see them in the "Support" tab and in the verification task on your home screen, you reply from there and you mark them solved.',
+    explicacion: [
+      'What is automatic: Camila answers questions from customers and drivers in your city on WhatsApp, by email, on the web and in the app, at any time. When a case needs a person, Camila leaves it open and it comes to you. The review of driver IDs, licenses and photos is automatic too: the system approves whatever is clear.',
+      'What you handle, in support: the "Support" tab appears in your panel when Divoox enables it for your account. The red number is how many people are waiting for your reply. At the top you always see the banner that reminds you what Camila does on her own.',
+      'Tap a conversation to open it. You see what the person asked for and everything they wrote, with Camila\'s answers. Write your reply and tap "Send reply": it reaches them through the same channel they used (WhatsApp, email, web or app), signed as Divoox Support. While you handle it, Camila does not answer in that conversation.',
+      'When the case is solved, tap "Mark as solved". The case closes and, if the person writes again, Camila answers again.',
+      'If someone waits more than three hours for your reply, the case also goes to the Divoox team, who see it flagged. You can still reply to it.',
+      'What you handle, in verification: on your home screen, the task "New drivers with an unfinished verification" only shows the ones the system could not approve on its own (a photo is missing or the team asked for a new one). Tap "Complete" and finish the verification in person.',
+      "You only see your city. You do not see the person's phone or email: you reply from your panel.",
+    ],
+    capturas: [
+      {
+        src: '/docs/gerente-soporte-verificacion-en.webp',
+        alt: 'The Zone Manager home screen with the verification task, the banner saying document review is automatic and two drivers with the Complete button.',
+        pie: 'On your home screen, only the drivers the system could not approve on its own. Sample data.',
+      },
+      {
+        src: '/docs/gerente-soporte-bandeja-en.webp',
+        alt: 'The Support tab with the Camila banner at the top, the notice that two people are waiting for a reply and the list of conversations.',
+        pie: 'The "Support" tab: the red number is the people waiting. Sample data.',
+      },
+      {
+        src: '/docs/gerente-soporte-responder-en.webp',
+        alt: "An open conversation: what the person asked for, their messages, Camila's answer and the Your reply box.",
+        pie: 'You open the conversation and write your reply. Sample data.',
+      },
+      {
+        src: '/docs/gerente-soporte-enviado-en.webp',
+        alt: 'The reply sent, with the Send reply and Mark as solved buttons.',
+        pie: 'Reply sent through the same channel. When you are done, "Mark as solved". Sample data.',
+      },
+    ],
+    preguntas: [
+      'What does Camila answer on her own and what do I handle?',
+      'How do I reply to someone who asked for support in my city?',
+      'Why is the Support tab missing from my panel?',
+      'What happens if I do not reply to a case in time?',
+    ],
+    pasos: [
+      'Open your Zone Manager panel.',
+      'Tap the "Support" tab.',
+      'Tap the conversation that is waiting for a reply.',
+      'Write your reply and tap "Send reply".',
+      'When it is solved, tap "Mark as solved".',
+    ],
+    nota: 'Always reply with respect and do not promise what does not depend on you. If you do not know the answer, say so and the Divoox team will check it.',
+  },
+  {
     id: 'zone-manager-forgot-pin',
     titulo: 'Signing in to your panel and what to do if you forgot your PIN',
     resumen:
@@ -1046,9 +1201,10 @@ const en: Guia[] = [
     explicacion: [
       'Drivers use their balance to pay the Divoox commission on each trip. When it runs out, they come to you to top it up and pay you.',
       'You find the driver by their full phone number or by their invite code. Only drivers in your city show up. Before you collect, check that the person matches the photo and ask for their ID. If the driver has no photo, compare the name on the ID with the one on the screen.',
-      'You choose the amount with the quick buttons or by typing it. Where drivers pay in another currency, the panel shows “You collect” with the amount already converted at the day’s rate, which stays fixed for that sale.',
+      'You choose the amount with the quick buttons or by typing it. The minimum sale is 2 dollars; under the field you see the minimum and the maximum, and if the amount doesn’t fit, the panel tells you why. Where drivers pay in another currency, the panel shows “You collect” with the amount already converted at the day’s rate, which stays fixed for that sale.',
       'When you tap “I collected: credit the balance” with your PIN, the balance reaches the driver right away, they get a notification in their app and you see the receipt, which you can print.',
       'If you made a mistake, you can void the sale from “History” within the first 10 minutes, as long as the driver hasn’t used that balance.',
+      'Under “My register” you have your “Sales wallet”: what you hold from your sales, what you already handed to Divoox and every sale with how they paid you. Divoox sees the same.',
     ],
     capturas: [
       {
@@ -1087,6 +1243,25 @@ const en: Guia[] = [
       'Enter your PIN and tap “I collected: credit the balance.” Give them the receipt or tap it to print.',
     ],
     nota: 'Always collect first and credit after: a confirmed sale can’t be undone after 10 minutes.',
+  },
+  {
+    id: 'zone-manager-confirm-top-ups',
+    titulo: 'Confirming remote top-ups: not used in the United States',
+    resumen:
+      'In the United States drivers don’t keep a fee balance, so there are no top-ups for you to confirm. This tool is used only in countries where drivers pay the Divoox fee from a prepaid balance.',
+    explicacion: [
+      'In countries where drivers collect orders in person, the Divoox fee comes out of a prepaid balance. There, a driver can pay their Zone Manager from a distance and send the receipt; the Zone Manager checks it in their bank and credits the balance with their PIN, only once.',
+      'In the United States customers pay by card in the app and drivers are paid out by Stripe Connect, so there is no balance to top up and nothing to confirm.',
+    ],
+    capturas: [
+      {
+        src: '/docs/recorrido-repartidor-ganancias-en.webp',
+        alt: 'The Earnings tab in Divoox Driver: today’s total with base pay, bonuses and tips, in US dollars.',
+        pie: 'In the United States drivers see their earnings; there is no balance to top up.',
+      },
+    ],
+    preguntas: ['Do I confirm driver top-ups in the United States?'],
+    pasos: ['Nothing to do in the United States: drivers are paid in the app.'],
   },
   {
     id: 'zone-manager-pay-cash-outs',
@@ -1301,7 +1476,7 @@ const en: Guia[] = [
     resumen:
       'An Operations Manager is someone you trust who runs your zone with you, with the same tools as your panel, without seeing your money. Here is how to add one, how they work and how their share is calculated.',
     explicacion: [
-      'Your Operations Manager works with the same tools you do: they sell balance, pay out earnings in cash, give promotional balance, see your team live and handle support. Registering and verifying drivers in person is a separate permission: Divoox turns it on for each Operations Manager, and a new one starts without it. If you need it for someone on your team, ask the Divoox team.',
+      'Your Operations Manager works with the same tools you do: they sell balance, pay out earnings in cash, give promotional balance, see your team live and handle support. Verifying drivers, seeing sign-ups and handling support are separate tools: a new one starts without them. You give them or take them away, one by one, in “Operations”, under “Your team’s tools”: you can only give the ones you have turned on. Money matters (earnings, percentages and fees) and sign-up contact details are only granted by Divoox.',
       'They never see your money: not your earnings, your percentage, what comes into the zone, what you owe Divoox, your weekly settlement or the commissions. In their panel they only see “Your share this week”, the amount, without the base of the calculation.',
       'Their share is a percentage of your earnings that you set with “Edit” on their card; it starts at 0% when you add them. Divoox calculates it and shows it to both of you every week. You pay it, out of your own pocket: Divoox moves no new money and your settlement does not change.',
       'The drivers they register join your team: each zone has one Zone Manager and the team is built from the city, with no codes.',

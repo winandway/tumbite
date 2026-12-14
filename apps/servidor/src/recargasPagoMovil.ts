@@ -1,0 +1,701 @@
+import { BANCOS_VENEZUELA, equivalenteLocal } from '@tumbite/compartido';
+import {
+  type Agente,
+  COLUMNAS_AGENTE,
+  ciudadAgentes,
+  dolaresEnPalabras,
+  saldoAgente,
+  venderSaldo,
+  ventaMinimaDe,
+} from './agentes';
+import { cortesLocales, zonaHorariaDe } from './agentesCaja';
+import { nuevoId } from './cripto';
+import type { Env } from './env';
+import { leerConfigPais } from './internacional/paises';
+import { notificar } from './notificaciones';
+import { tasaVigente } from './rutas/tasasReferencia';
+import { saldoPrepago } from './saldoPrepagoGerente';
+import { ErrorDatos } from './validar';
+
+/**
+ * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard: «que las personas hagan el pago, adjunten la captura, lo
+ * hagan al pago móvil para que el gerente verifique ese pago móvil y le active el saldo a la persona…
+ * que eso esté funcionando») — Venezuela (todo país con pago móvil).
+ *
+ * 1. El conductor paga al pago móvil del responsable de recargas de su ciudad y toca «Ya pagué»: el
+ *    monto en dólares de saldo (desde la venta mínima), si pagó en bolívares o dólares (en bolívares,
+ *    el monto exacto a la tasa BCV del día), la referencia, el banco desde donde pagó y la captura.
+ * 2. La solicitud le llega al instante al responsable (aviso al celular y bandeja «Recargas por
+ *    confirmar»). El responsable de cada ciudad se elige en el ajuste de la ciudad; sin elegir, es el
+ *    Gerente de Zona de la ciudad.
+ * 3. «Sí llegó» acredita con el MISMO circuito de la venta de saldo (`venderSaldo`: su saldo para
+ *    vender, sus topes, la tasa que quedó fijada, el registro en bolívares y su billetera), una sola vez
+ *    aunque se toque dos veces (la venta lleva el id de la recarga). «No llegó» lleva su motivo y el
+ *    conductor puede corregir y enviar de nuevo. Una referencia no se usa dos veces con el mismo
+ *    responsable (índice único en la base).
+ * 4. A los 30 minutos sin atender (en horario de la ciudad, de 7 a 22) se le recuerda; a la hora sube a
+ *    Gerencia (correo, campana y la bandeja del superadmin). La salud cuenta pendientes y la más vieja.
+ * 5. Sin saldo para vender o sin pago móvil, al conductor no le aparece «Ya pagué»: le aparece por qué.
+ *    Al responsable (y, sin saldo, a Gerencia) le llega el aviso una vez al día.
+ */
+
+export const MINUTOS_RECORDAR = 30;
+export const MINUTOS_ESCALAR = 60;
+export const HORA_ABRE = 7;
+export const HORA_CIERRA = 22;
+/** Solicitudes abiertas a la vez por conductor (no llena la bandeja de su Gerente). */
+export const MAX_PENDIENTES_CONDUCTOR = 3;
+export const PREFIJO_CAPTURA = 'recarga-pm/';
+
+export type MotivoNoDisponible =
+  'servicio_apagado' | 'sin_responsable' | 'sin_pago_movil' | 'sin_saldo' | 'sin_zona';
+
+type FilaRecarga = {
+  id: string;
+  conductor_id: string;
+  zona_id: string;
+  agente_id: string;
+  monto: number;
+  pagado_en: 'USD' | 'VES';
+  tasa: number | null;
+  tasa_fecha: string | null;
+  bs: number | null;
+  referencia: string;
+  banco_origen: string;
+  captura: string;
+  estado: 'pendiente' | 'aprobada' | 'rechazada';
+  motivo: string | null;
+  venta_id: string | null;
+  atendida_por: string | null;
+  atendida_en: string | null;
+  recordada_en: string | null;
+  escalada_en: string | null;
+  creado_en: string;
+};
+
+const bancoNombre = (codigo: string) =>
+  BANCOS_VENEZUELA.find((b) => b.codigo === codigo)?.nombre ?? codigo;
+
+/** La referencia como la escribe el banco: solo letras y números, en mayúsculas. */
+export const normalizarReferencia = (r: string) => r.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+// ───────────────────────────── Quién recibe las recargas ─────────────────────────────
+
+/**
+ * El responsable de recargas de una ciudad: el que eligió el equipo en el ajuste de la ciudad (si sigue
+ * activo y es de esa ciudad); si no, el Gerente de Zona de la ciudad (su panel de venta). Null = nadie.
+ */
+export async function responsableDe(db: D1Database, zonaId: string): Promise<Agente | null> {
+  const elegido = await db
+    .prepare(
+      `SELECT ${COLUMNAS_AGENTE} FROM agentes_ciudad c JOIN agentes a ON a.id = c.recargas_agente_id
+        WHERE c.zona_id = ?1 AND a.zona_id = ?1 AND a.estado = 'activo'`,
+    )
+    .bind(zonaId)
+    .first<Agente>();
+  if (elegido) return elegido;
+  return (
+    (await db
+      .prepare(
+        `SELECT ${COLUMNAS_AGENTE} FROM gerentes_zona g JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
+          WHERE g.zona_id = ?1 AND g.fin_en IS NULL AND a.estado = 'activo' ORDER BY g.inicio_en LIMIT 1`,
+      )
+      .bind(zonaId)
+      .first<Agente>()) ?? null
+  );
+}
+
+async function pagoMovilDe(db: D1Database, usuarioId: string | null) {
+  if (!usuarioId) return null;
+  const f = await db
+    .prepare(
+      'SELECT pm_banco, pm_telefono, pm_documento FROM gerente_contacto WHERE usuario_id = ?',
+    )
+    .bind(usuarioId)
+    .first<{ pm_banco: string | null; pm_telefono: string | null; pm_documento: string | null }>();
+  if (!f?.pm_banco) return null;
+  return {
+    banco: f.pm_banco,
+    bancoNombre: bancoNombre(f.pm_banco),
+    telefono: f.pm_telefono,
+    documento: f.pm_documento,
+  };
+}
+
+/** Lo que puede vender ahora el responsable y entre qué montos (centavos de dólar). */
+async function limitesDe(db: D1Database, a: Agente) {
+  const ciudad = await ciudadAgentes(db, a.zona_id);
+  const cfg = await leerConfigPais(db, ciudad.pais);
+  const minimo = ventaMinimaDe(ciudad, cfg);
+  const prepago = saldoPrepago(ciudad.pagaEn);
+  const saldo = prepago ? Math.max(0, await saldoAgente(db, a.id, 'fondo')) : null;
+  const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax, saldo ?? Number.MAX_SAFE_INTEGER);
+  return { ciudad, minimo, maximo, prepago, saldo };
+}
+
+async function zonaDelConductor(db: D1Database, conductorId: string) {
+  const f = await db
+    .prepare('SELECT zona_id FROM repartidores WHERE usuario_id = ?')
+    .bind(conductorId)
+    .first<{ zona_id: string | null }>();
+  return f?.zona_id ?? null;
+}
+
+const vista = (r: FilaRecarga) => ({
+  id: r.id,
+  monto: Number(r.monto),
+  pagadoEn: r.pagado_en,
+  tasa: r.tasa == null ? null : Number(r.tasa),
+  bs: r.bs == null ? null : Number(r.bs),
+  referencia: r.referencia,
+  bancoOrigen: r.banco_origen,
+  bancoOrigenNombre: bancoNombre(r.banco_origen),
+  estado: r.estado,
+  motivo: r.motivo,
+  creadoEn: r.creado_en,
+  atendidaEn: r.atendida_en,
+});
+
+// ───────────────────────────── El conductor ─────────────────────────────
+
+/** Lo que ve el conductor: si puede pedir, a quién le paga, la tasa, los montos y sus solicitudes. */
+export async function recargaDelConductor(db: D1Database, conductorId: string) {
+  const zona = await zonaDelConductor(db, conductorId);
+  const { results } = await db
+    .prepare(
+      'SELECT * FROM recargas_pago_movil WHERE conductor_id = ? ORDER BY creado_en DESC LIMIT 10',
+    )
+    .bind(conductorId)
+    .all<FilaRecarga>();
+  const recargas = results.map(vista);
+  const nada = (motivo: MotivoNoDisponible) => ({
+    disponible: false as const,
+    motivo,
+    receptor: null,
+    tasa: null,
+    minimo: 0,
+    maximo: 0,
+    recargas,
+  });
+  if (!zona) return nada('sin_zona');
+  const ciudad = await ciudadAgentes(db, zona);
+  if (!ciudad.activo) return nada('servicio_apagado');
+  const a = await responsableDe(db, zona);
+  if (!a || a.bloqueado_en) return nada('sin_responsable');
+  const pm = await pagoMovilDe(db, a.usuario_id);
+  if (!pm) return nada('sin_pago_movil');
+  const l = await limitesDe(db, a);
+  if (l.maximo < l.minimo)
+    return { ...nada('sin_saldo'), receptor: { nombre: a.nombre, pagoMovil: pm } };
+  const t = await tasaVigente(db, ciudad.pais);
+  return {
+    disponible: true as const,
+    motivo: null,
+    receptor: { nombre: a.nombre, pagoMovil: pm },
+    tasa: t ? { tasa: t.tasa, fecha: t.fecha } : null,
+    minimo: l.minimo,
+    maximo: l.maximo,
+    recargas,
+  };
+}
+
+/** «Ya pagué»: la solicitud queda pendiente y le llega al instante al responsable de su ciudad. */
+export async function pedirRecarga(
+  env: Env,
+  db: D1Database,
+  conductorId: string,
+  p: {
+    monto: number;
+    pagadoEn: 'USD' | 'VES';
+    /** La tasa que vio en su pantalla: si cambió, se le avisa antes de guardar. */
+    tasaVista?: number | null;
+    referencia: string;
+    bancoOrigen: string;
+    captura: string;
+  },
+) {
+  const zona = await zonaDelConductor(db, conductorId);
+  if (!zona) throw new ErrorDatos('Tu cuenta todavía no tiene ciudad.', undefined, 409);
+  const ciudad = await ciudadAgentes(db, zona);
+  if (!ciudad.activo)
+    throw new ErrorDatos(
+      'La recarga con tu Gerente todavía no está encendida en tu ciudad.',
+      undefined,
+      409,
+    );
+  const a = await responsableDe(db, zona);
+  if (!a || a.bloqueado_en)
+    throw new ErrorDatos(
+      'Tu ciudad todavía no tiene quién confirme recargas. Escribe a soporte.',
+      undefined,
+      409,
+    );
+  if (!(await pagoMovilDe(db, a.usuario_id)))
+    throw new ErrorDatos(
+      'Tu Gerente todavía no cargó su pago móvil. Escríbele por WhatsApp.',
+      undefined,
+      409,
+    );
+  const l = await limitesDe(db, a);
+  if (l.maximo < l.minimo)
+    throw new ErrorDatos(
+      'Tu Gerente no tiene saldo para vender en este momento. No le pagues todavía: ya le avisamos.',
+      'saldo',
+      409,
+    );
+  if (!Number.isSafeInteger(p.monto) || p.monto < l.minimo)
+    throw new ErrorDatos(
+      `La recarga mínima en tu ciudad es de ${dolaresEnPalabras(l.minimo)}.`,
+      'monto',
+      409,
+    );
+  if (p.monto > l.maximo)
+    throw new ErrorDatos(
+      `Lo más que puedes recargar ahora es ${dolaresEnPalabras(l.maximo)}.`,
+      'monto',
+      409,
+    );
+  if (p.pagadoEn === 'VES' && ciudad.pais !== 'VE')
+    throw new ErrorDatos('Solo en Venezuela se cobra en bolívares.', 'pagadoEn', 422);
+  const referencia = normalizarReferencia(p.referencia);
+  if (referencia.length < 4 || referencia.length > 30)
+    throw new ErrorDatos(
+      'Escribe la referencia del pago tal como sale en tu banco.',
+      'referencia',
+      422,
+    );
+  if (!BANCOS_VENEZUELA.some((b) => b.codigo === p.bancoOrigen))
+    throw new ErrorDatos('Elige el banco desde donde pagaste.', 'bancoOrigen', 422);
+  if (!p.captura.startsWith(`${PREFIJO_CAPTURA}${conductorId}/`))
+    throw new ErrorDatos('Adjunta la captura del pago.', 'captura', 422);
+  let tasa: number | null = null;
+  let tasaFecha: string | null = null;
+  let bs: number | null = null;
+  if (p.pagadoEn === 'VES') {
+    const t = await tasaVigente(db, ciudad.pais);
+    if (!t)
+      throw new ErrorDatos(
+        'Todavía no hay tasa del día. Intenta de nuevo en unos minutos.',
+        undefined,
+        409,
+      );
+    tasa = t.tasa;
+    tasaFecha = t.fecha;
+    bs = equivalenteLocal(p.monto, t.tasa);
+    if (p.tasaVista != null && Math.abs(p.tasaVista - t.tasa) > 1e-9)
+      throw new ErrorDatos(
+        'La tasa BCV cambió mientras pagabas. Revisa el monto en bolívares y envíalo de nuevo.',
+        'tasa',
+        409,
+      );
+  }
+  const abiertas = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM recargas_pago_movil WHERE conductor_id = ? AND estado = 'pendiente'",
+    )
+    .bind(conductorId)
+    .first<{ n: number }>();
+  if (Number(abiertas?.n ?? 0) >= MAX_PENDIENTES_CONDUCTOR)
+    throw new ErrorDatos(
+      'Ya tienes recargas esperando a tu Gerente. Espera a que las confirme.',
+      undefined,
+      409,
+    );
+  const id = `rpm-${nuevoId()}`;
+  try {
+    await db
+      .prepare(
+        `INSERT INTO recargas_pago_movil (id, conductor_id, zona_id, agente_id, monto, pagado_en, tasa, tasa_fecha, bs, referencia, banco_origen, captura)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        conductorId,
+        zona,
+        a.id,
+        p.monto,
+        p.pagadoEn,
+        tasa,
+        tasaFecha,
+        bs,
+        referencia,
+        p.bancoOrigen,
+        p.captura,
+      )
+      .run();
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e)))
+      throw new ErrorDatos(
+        'Esa referencia ya se usó con tu Gerente. Revisa el número en tu banco.',
+        'referencia',
+        409,
+      );
+    throw e;
+  }
+  const conductor = await db
+    .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+    .bind(conductorId)
+    .first<{ nombre: string }>();
+  if (a.usuario_id)
+    await notificar(env, db, a.usuario_id, (i) => ({
+      titulo: i === 'es' ? 'Recarga por confirmar' : 'Top-up to confirm',
+      cuerpo:
+        i === 'es'
+          ? `${conductor?.nombre ?? 'Un conductor'} dice que te pagó ${dolaresEnPalabras(p.monto)} por pago móvil. Revisa tu banco y confírmalo.`
+          : `${conductor?.nombre ?? 'A driver'} says they paid you $${(p.monto / 100).toFixed(2)} by mobile payment. Check your bank and confirm it.`,
+      canal: 'dinero',
+      datos: { tipo: 'recarga_pago_movil', ruta: '/es/gerente?vista=recargas' },
+    })).catch((e: unknown) => console.error('recargas: aviso al responsable', String(e)));
+  return vista((await filaRecarga(db, id))!);
+}
+
+const filaRecarga = (db: D1Database, id: string) =>
+  db.prepare('SELECT * FROM recargas_pago_movil WHERE id = ?').bind(id).first<FilaRecarga>();
+
+// ───────────────────────────── El responsable ─────────────────────────────
+
+/** La bandeja «Recargas por confirmar»: lo pendiente (lo más viejo arriba) y lo último atendido. */
+export async function bandejaRecargas(db: D1Database, agenteId: string) {
+  const [pendientes, atendidas] = await db.batch([
+    db
+      .prepare(
+        `SELECT r.*, u.nombre AS conductor, u.telefono FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+          WHERE r.agente_id = ? AND r.estado = 'pendiente' ORDER BY r.creado_en LIMIT 100`,
+      )
+      .bind(agenteId),
+    db
+      .prepare(
+        `SELECT r.*, u.nombre AS conductor, u.telefono FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+          WHERE r.agente_id = ? AND r.estado <> 'pendiente' ORDER BY r.atendida_en DESC LIMIT 30`,
+      )
+      .bind(agenteId),
+  ]);
+  const conPersona = (r: FilaRecarga & { conductor: string; telefono: string | null }) => ({
+    ...vista(r),
+    conductor: r.conductor,
+    conductorId: r.conductor_id,
+    telefonoFinal: (r.telefono ?? '').replace(/\D/g, '').slice(-4),
+  });
+  type Con = FilaRecarga & { conductor: string; telefono: string | null };
+  return {
+    pendientes: ((pendientes?.results ?? []) as Con[]).map(conPersona),
+    atendidas: ((atendidas?.results ?? []) as Con[]).map(conPersona),
+  };
+}
+
+export async function contarPendientes(db: D1Database, agenteId: string) {
+  const f = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM recargas_pago_movil WHERE agente_id = ? AND estado = 'pendiente'",
+    )
+    .bind(agenteId)
+    .first<{ n: number }>();
+  return Number(f?.n ?? 0);
+}
+
+/**
+ * «Sí llegó»: acredita con la venta de saldo de siempre. La venta lleva el id de la recarga: dos
+ * toques (o el responsable y Gerencia a la vez) acreditan UNA sola vez.
+ */
+export async function aprobarRecarga(
+  env: Env,
+  db: D1Database,
+  a: Agente,
+  id: string,
+  p: { autorId: string; ip?: string },
+) {
+  const r = await filaRecarga(db, id);
+  if (!r || r.agente_id !== a.id)
+    throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
+  if (r.estado === 'rechazada')
+    throw new ErrorDatos('Esa recarga ya la marcaste como no llegó.', undefined, 409);
+  const recibo = await venderSaldo(env, db, a, {
+    conductorId: r.conductor_id,
+    monto: Number(r.monto),
+    idem: r.id,
+    medio: 'pago_movil',
+    cobradoEn: r.pagado_en,
+    deRecarga: { tasa: r.tasa, fecha: r.tasa_fecha },
+    ip: p.ip,
+  });
+  const u = await db
+    .prepare(
+      `UPDATE recargas_pago_movil SET estado = 'aprobada', venta_id = ?, atendida_por = ?, atendida_en = datetime('now')
+        WHERE id = ? AND estado = 'pendiente'`,
+    )
+    .bind(recibo.ventaId, p.autorId, id)
+    .run();
+  // `nueva`: este toque fue el que la aprobó (el segundo toque no firma ni avisa otra vez).
+  return { recarga: vista((await filaRecarga(db, id))!), recibo, nueva: Boolean(u.meta.changes) };
+}
+
+/** «No llegó»: con su motivo. El conductor lo ve y puede corregir y enviar de nuevo. */
+export async function rechazarRecarga(
+  env: Env,
+  db: D1Database,
+  a: Pick<Agente, 'id'>,
+  id: string,
+  p: { motivo: string; autorId: string },
+) {
+  const motivo = p.motivo.trim();
+  if (motivo.length < 3)
+    throw new ErrorDatos(
+      'Escribe por qué no llegó, para que el conductor lo corrija.',
+      'motivo',
+      422,
+    );
+  const r = await filaRecarga(db, id);
+  if (!r || r.agente_id !== a.id)
+    throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
+  const u = await db
+    .prepare(
+      `UPDATE recargas_pago_movil SET estado = 'rechazada', motivo = ?, atendida_por = ?, atendida_en = datetime('now')
+        WHERE id = ? AND estado = 'pendiente'`,
+    )
+    .bind(motivo.slice(0, 200), p.autorId, id)
+    .run();
+  if (!u.meta.changes) {
+    if (r.estado === 'aprobada')
+      throw new ErrorDatos('Esa recarga ya quedó aprobada y el saldo acreditado.', undefined, 409);
+    return vista(r);
+  }
+  await notificar(env, db, { id: r.conductor_id, app: 'repartidor' }, (i) => ({
+    titulo: i === 'es' ? 'No se encontró tu pago' : 'Your payment was not found',
+    cuerpo:
+      i === 'es'
+        ? `Tu Gerente no encontró el pago de ${dolaresEnPalabras(Number(r.monto))}: ${motivo}. Corrígelo y envíalo de nuevo.`
+        : `Your Manager could not find the payment of $${(Number(r.monto) / 100).toFixed(2)}: ${motivo}. Fix it and send it again.`,
+    canal: 'dinero',
+  })).catch((e: unknown) => console.error('recargas: aviso de no llegó', String(e)));
+  return vista((await filaRecarga(db, id))!);
+}
+
+/** La captura del pago, solo para el responsable de esa recarga (o el equipo). */
+export async function capturaDeRecarga(db: D1Database, id: string, agenteId: string | null) {
+  const r = await filaRecarga(db, id);
+  if (!r || (agenteId !== null && r.agente_id !== agenteId)) return null;
+  return r.captura;
+}
+
+// ───────────────────────────── Gerencia ─────────────────────────────
+
+/** Lo que subió a Gerencia (o lleva más de una hora) en todas las ciudades. */
+export async function recargasParaGerencia(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT r.*, u.nombre AS conductor, a.nombre AS responsable, z.nombre AS ciudad FROM recargas_pago_movil r
+         JOIN usuarios u ON u.id = r.conductor_id JOIN agentes a ON a.id = r.agente_id JOIN zonas z ON z.id = r.zona_id
+        WHERE r.estado = 'pendiente' AND (r.escalada_en IS NOT NULL OR r.creado_en <= datetime('now', ?))
+        ORDER BY r.creado_en LIMIT 100`,
+    )
+    .bind(`-${MINUTOS_ESCALAR} minutes`)
+    .all<FilaRecarga & { conductor: string; responsable: string; ciudad: string }>();
+  return results.map((r) => ({
+    ...vista(r),
+    conductor: r.conductor,
+    responsable: r.responsable,
+    agenteId: r.agente_id,
+    ciudad: r.ciudad,
+  }));
+}
+
+/** Gerencia confirma en nombre del responsable (con SU saldo para vender y su registro). */
+export async function agenteDeRecarga(db: D1Database, id: string) {
+  return db
+    .prepare(
+      `SELECT ${COLUMNAS_AGENTE} FROM recargas_pago_movil r JOIN agentes a ON a.id = r.agente_id WHERE r.id = ?`,
+    )
+    .bind(id)
+    .first<Agente>();
+}
+
+/** Para la salud: cuántas esperan y cuántos minutos lleva la más vieja. Solo lee. */
+export async function contadorRecargas(db: D1Database) {
+  const f = await db
+    .prepare(
+      `SELECT COUNT(*) AS n, CAST((julianday('now') - julianday(MIN(creado_en))) * 1440 AS INTEGER) AS min
+         FROM recargas_pago_movil WHERE estado = 'pendiente'`,
+    )
+    .first<{ n: number; min: number | null }>();
+  return { pendientes: Number(f?.n ?? 0), masViejaMin: f?.min == null ? null : Number(f.min) };
+}
+
+// ───────────────────────────── El reloj ─────────────────────────────
+
+const enHorario = (tz: string, ahora: Date) => {
+  const h = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(
+      ahora,
+    ),
+  );
+  return h >= HORA_ABRE && h < HORA_CIERRA;
+};
+
+async function admins(db: D1Database) {
+  const { results } = await db
+    .prepare("SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1 LIMIT 20")
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+}
+
+/**
+ * Cada vuelta: recuerda a los 30 minutos y sube a Gerencia a la hora, en horario de la ciudad. La
+ * marca se pone en la MISMA sentencia que decide: nunca sale dos veces.
+ */
+export async function vigilarRecargas(env: Env, db: D1Database, ahora = new Date()) {
+  const { results } = await db
+    .prepare(
+      `SELECT r.id, r.agente_id, r.zona_id, r.monto, r.recordada_en, r.escalada_en, r.creado_en, a.usuario_id, a.nombre, u.nombre AS conductor
+         FROM recargas_pago_movil r JOIN agentes a ON a.id = r.agente_id JOIN usuarios u ON u.id = r.conductor_id
+        WHERE r.estado = 'pendiente' AND r.creado_en <= datetime('now', ?)
+          AND (r.recordada_en IS NULL OR (r.escalada_en IS NULL AND r.creado_en <= datetime('now', ?)))
+        ORDER BY r.creado_en LIMIT 50`,
+    )
+    .bind(`-${MINUTOS_RECORDAR} minutes`, `-${MINUTOS_ESCALAR} minutes`)
+    .all<{
+      id: string;
+      agente_id: string;
+      zona_id: string;
+      monto: number;
+      recordada_en: string | null;
+      escalada_en: string | null;
+      creado_en: string;
+      usuario_id: string | null;
+      nombre: string;
+      conductor: string;
+    }>();
+  let recordadas = 0;
+  let escaladas = 0;
+  const horario = new Map<string, boolean>();
+  for (const r of results) {
+    if (!horario.has(r.zona_id))
+      horario.set(r.zona_id, enHorario(await zonaHorariaDe(db, r.zona_id), ahora));
+    if (!horario.get(r.zona_id)) continue;
+    const minutos = (Date.now() - Date.parse(`${r.creado_en.replace(' ', 'T')}Z`)) / 60_000;
+    if (minutos >= MINUTOS_ESCALAR && !r.escalada_en) {
+      const u = await db
+        .prepare(
+          `UPDATE recargas_pago_movil SET escalada_en = datetime('now'), recordada_en = COALESCE(recordada_en, datetime('now'))
+            WHERE id = ? AND estado = 'pendiente' AND escalada_en IS NULL`,
+        )
+        .bind(r.id)
+        .run();
+      if (!u.meta.changes) continue;
+      escaladas++;
+      for (const id of await admins(db))
+        await notificar(env, db, id, (i) => ({
+          titulo:
+            i === 'es' ? 'Recarga sin confirmar hace una hora' : 'Top-up unconfirmed for an hour',
+          cuerpo:
+            i === 'es'
+              ? `${r.conductor} espera una recarga de ${dolaresEnPalabras(Number(r.monto))}. ${r.nombre} no la ha confirmado.`
+              : `${r.conductor} is waiting for a $${(Number(r.monto) / 100).toFixed(2)} top-up. ${r.nombre} has not confirmed it.`,
+          canal: 'dinero',
+          datos: { tipo: 'recarga_pago_movil_gerencia', ruta: '/panel/agents' },
+        })).catch((e: unknown) => console.error('recargas: aviso a Gerencia', String(e)));
+      continue;
+    }
+    if (!r.recordada_en) {
+      const u = await db
+        .prepare(
+          `UPDATE recargas_pago_movil SET recordada_en = datetime('now') WHERE id = ? AND estado = 'pendiente' AND recordada_en IS NULL`,
+        )
+        .bind(r.id)
+        .run();
+      if (!u.meta.changes || !r.usuario_id) continue;
+      recordadas++;
+      await notificar(env, db, r.usuario_id, (i) => ({
+        titulo: i === 'es' ? 'Tienes una recarga esperando' : 'A top-up is waiting',
+        cuerpo:
+          i === 'es'
+            ? `${r.conductor} espera su recarga de ${dolaresEnPalabras(Number(r.monto))} desde hace media hora. Revisa tu banco y confírmala.`
+            : `${r.conductor} has been waiting half an hour for a $${(Number(r.monto) / 100).toFixed(2)} top-up. Check your bank and confirm it.`,
+        canal: 'dinero',
+        datos: { tipo: 'recarga_pago_movil', ruta: '/es/gerente?vista=recargas' },
+      })).catch((e: unknown) => console.error('recargas: recordatorio', String(e)));
+    }
+  }
+  return { recordadas, escaladas };
+}
+
+/**
+ * Una vez al día por responsable: sin saldo para vender (a él y a Gerencia) o sin pago móvil cargado
+ * (a él: «Carga tu pago móvil para recibir recargas»). Solo en ciudades con el servicio encendido.
+ */
+export async function avisosDeRecargas(env: Env, db: D1Database, ahora = new Date()) {
+  const { results } = await db
+    .prepare('SELECT zona_id FROM agentes_ciudad WHERE activo = 1 LIMIT 100')
+    .all<{ zona_id: string }>();
+  let avisos = 0;
+  for (const { zona_id } of results) {
+    const a = await responsableDe(db, zona_id);
+    if (!a?.usuario_id) continue;
+    const pm = await pagoMovilDe(db, a.usuario_id);
+    const l = pm ? await limitesDe(db, a) : null;
+    const tipo = !pm ? 'sin_pago_movil' : l && l.maximo < l.minimo ? 'sin_saldo' : null;
+    if (!tipo) continue;
+    const { dia } = cortesLocales(await zonaHorariaDe(db, zona_id), ahora);
+    const r = await db
+      .prepare('INSERT OR IGNORE INTO recargas_pm_avisos (agente_id, tipo, dia) VALUES (?, ?, ?)')
+      .bind(a.id, tipo, dia)
+      .run();
+    if (!r.meta.changes) continue;
+    avisos++;
+    const usuario = a.usuario_id;
+    await notificar(env, db, usuario, (i) =>
+      tipo === 'sin_pago_movil'
+        ? {
+            titulo:
+              i === 'es'
+                ? 'Carga tu pago móvil para recibir recargas'
+                : 'Add your mobile payment to receive top-ups',
+            cuerpo:
+              i === 'es'
+                ? 'Tus conductores no ven a dónde pagarte. Cárgalo en tu panel, en «Datos para mi equipo».'
+                : 'Your drivers cannot see where to pay you. Add it in your panel, under “Details for my team.”',
+            canal: 'dinero',
+          }
+        : {
+            titulo:
+              i === 'es' ? 'Te quedaste sin saldo para vender' : 'You are out of balance to sell',
+            cuerpo:
+              i === 'es'
+                ? 'Tus conductores no pueden recargar contigo hasta que Divoox te recargue el saldo para vender.'
+                : 'Your drivers cannot top up with you until Divoox reloads your balance to sell.',
+            canal: 'dinero',
+          },
+    ).catch((e: unknown) => console.error('recargas: aviso diario', String(e)));
+    if (tipo === 'sin_saldo')
+      for (const id of await admins(db))
+        await notificar(env, db, id, (i) => ({
+          titulo:
+            i === 'es'
+              ? 'Un Gerente se quedó sin saldo para vender'
+              : 'A Manager ran out of balance to sell',
+          cuerpo:
+            i === 'es'
+              ? `${a.nombre} no tiene saldo para vender: sus conductores no pueden recargar por pago móvil.`
+              : `${a.nombre} has no balance to sell: their drivers cannot top up by mobile payment.`,
+          canal: 'dinero',
+          datos: { tipo: 'gerente_sin_saldo', ruta: '/panel/agents' },
+        })).catch((e: unknown) => console.error('recargas: aviso a Gerencia sin saldo', String(e)));
+  }
+  return { avisos };
+}
+
+export const TAREA_RECARGAS_VIGILAR = {
+  nombre: 'recargas_pago_movil',
+  critica: false,
+  // De fondo: el recordatorio es a los 30 minutos; no le come el turno a las periódicas.
+  fondo: true,
+  escriturasEsperadas: 100,
+  correr: (env: Env, db: D1Database) => vigilarRecargas(env, db),
+};
+
+export const TAREA_RECARGAS_AVISOS = {
+  nombre: 'recargas_pago_movil_avisos',
+  critica: false,
+  cada: 'hora' as const,
+  escriturasEsperadas: 50,
+  correr: (env: Env, db: D1Database) => avisosDeRecargas(env, db),
+};

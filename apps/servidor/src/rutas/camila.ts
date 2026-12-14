@@ -32,6 +32,7 @@ import {
   unirConCorreo,
 } from '../camila/memoria';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
+import { subidasADivoox } from '../soporteGerente';
 import {
   VERSION_PERMISO_IA_CHAT,
   VERSION_PERMISO_IA_CHAT_ANTERIOR,
@@ -541,8 +542,13 @@ camila.get('/admin/camila/hilos', async (c) => {
     )
     .bind(...alcance(c).valores)
     .all<Record<string, unknown>>();
-  return c.json({
-    hilos: results.map(({ ultimo_autor, ultimo_persona, ultimo_equipo, caso_abierto, ...h }) => ({
+  // C-SOPORTE-GERENTE: lo que el gerente de su ciudad no respondió en unas horas sube a Divoox.
+  const subidas = await subidasADivoox(
+    base(c),
+    results.map((h) => String(h.id)),
+  );
+  const hilos = results.map(
+    ({ ultimo_autor, ultimo_persona, ultimo_equipo, caso_abierto, ...h }) => ({
       ...h,
       casoAbierto: Number(caso_abierto) === 1,
       esperando:
@@ -550,7 +556,12 @@ camila.get('/admin/camila/hilos', async (c) => {
         (Number(caso_abierto) === 1 &&
           Boolean(ultimo_persona) &&
           String(ultimo_persona) > String(ultimo_equipo ?? '')),
-    })),
+      subioADivoox: subidas.has(String(h.id)),
+    }),
+  );
+  // Lo que subió va primero (el orden de lo demás no cambia).
+  return c.json({
+    hilos: [...hilos.filter((h) => h.subioADivoox), ...hilos.filter((h) => !h.subioADivoox)],
   });
 });
 
@@ -561,7 +572,10 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
   const [mensajes, casos] = await Promise.all([
     db
       .prepare(
-        `SELECT m.id, m.canal, m.autor, m.texto, m.creado_en, replace(u.nombre, 'Tumbite', 'Divoox') AS autor_nombre,
+        `SELECT m.id, m.canal, m.autor, m.texto, m.creado_en,
+           -- C-SOPORTE-GERENTE: si respondió un gerente de operaciones (sin cuenta), su nombre de la ficha.
+           COALESCE(replace(u.nombre, 'Tumbite', 'Divoox'), (SELECT o.nombre FROM gerentes_operaciones o
+             WHERE m.herramienta = 'gerencia:operaciones:' || o.id)) AS autor_nombre,
            (SELECT a.id FROM camila_adjuntos a WHERE a.mensaje_id = m.id LIMIT 1) AS adjunto FROM camila_mensajes m
            LEFT JOIN usuarios u ON u.id = m.autor_id WHERE m.persona_id = ? ORDER BY m.creado_en, m.rowid LIMIT 300`,
       )

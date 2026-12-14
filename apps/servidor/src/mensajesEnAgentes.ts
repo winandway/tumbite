@@ -92,6 +92,8 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Solo el Gerente de Zona registra conductores desde aquí.',
     'Only the Zone Manager can register drivers from here.',
   ],
+  // C-VENTA-DOS-MONEDAS (13 dic 2026).
+  ['Solo en Venezuela se cobra en bolívares.', 'Only in Venezuela can you collect in bolívares.'],
   [
     'Todavía no hay tasa del día. Intenta de nuevo en unos minutos.',
     'Today’s exchange rate isn’t available yet. Try again in a few minutes.',
@@ -437,4 +439,77 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'That Operations Manager isn’t on this Manager’s team.',
   ],
   ['Escribe el motivo.', 'Write the reason.'],
+  // C-VENTA-MOTIVO (13 dic 2026)
+  [
+    'Ese conductor tiene su cuenta en pausa. Que escriba a soporte desde su app.',
+    'That driver’s account is paused. Ask them to write to support from their app.',
+  ],
+  [
+    'Ese conductor es de otra ciudad: le vende saldo el Gerente de Zona de su ciudad.',
+    'That driver is from another city: their city’s Zone Manager sells them balance.',
+  ],
+  // C-DELEGAR-GERENTE (13 dic 2026)
+  ['Esa herramienta solo la da Divoox.', 'Only Divoox can grant that tool.'],
+  [
+    'Tu cuenta de gerente no está completa para dar herramientas. Escríbele a Divoox.',
+    'Your manager account isn’t complete enough to share tools. Write to Divoox.',
+  ],
+  [
+    'Solo puedes dar a tu equipo las herramientas que tú tienes encendidas.',
+    'You can only give your team the tools you have turned on.',
+  ],
+  [
+    'Divoox dejó esta herramienta solo para ti: no se puede pasar a tu equipo.',
+    'Divoox kept this tool for you only: it can’t be passed to your team.',
+  ],
+  ['Esa herramienta no se puede pasar al equipo.', 'That tool can’t be passed to the team.'],
+  // C-RECARGA-PAGO-MOVIL (13 dic 2026).
+  ['Tu cuenta todavía no tiene ciudad.', 'Your account has no city yet.'],
+  [
+    'La recarga con tu Gerente todavía no está encendida en tu ciudad.',
+    'Top-ups with your Manager are not on in your city yet.',
+  ],
+  [
+    'Tu ciudad todavía no tiene quién confirme recargas. Escribe a soporte.',
+    'Your city has no one to confirm top-ups yet. Write to support.',
+  ],
+  [
+    'Tu Gerente todavía no cargó su pago móvil. Escríbele por WhatsApp.',
+    'Your Manager has not added their mobile payment yet. Message them on WhatsApp.',
+  ],
+  [
+    'Tu Gerente no tiene saldo para vender en este momento. No le pagues todavía: ya le avisamos.',
+    'Your Manager has no balance to sell right now. Do not pay yet: we already let them know.',
+  ],
+  [
+    'Escribe la referencia del pago tal como sale en tu banco.',
+    'Write the payment reference exactly as your bank shows it.',
+  ],
+  ['Elige el banco desde donde pagaste.', 'Choose the bank you paid from.'],
+  ['Adjunta la captura del pago.', 'Attach the payment screenshot.'],
+  [
+    'La tasa BCV cambió mientras pagabas. Revisa el monto en bolívares y envíalo de nuevo.',
+    'The BCV rate changed while you were paying. Check the bolívar amount and send it again.',
+  ],
+  [
+    'Ya tienes recargas esperando a tu Gerente. Espera a que las confirme.',
+    'You already have top-ups waiting for your Manager. Wait for them to confirm.',
+  ],
+  [
+    'Esa referencia ya se usó con tu Gerente. Revisa el número en tu banco.',
+    'That reference was already used with your Manager. Check the number in your bank.',
+  ],
+  ['Esa recarga no está en tu bandeja.', 'That top-up is not in your inbox.'],
+  ['Esa recarga ya la marcaste como no llegó.', 'You already marked that top-up as not arrived.'],
+  [
+    'Esa recarga ya quedó aprobada y el saldo acreditado.',
+    'That top-up was already approved and the balance credited.',
+  ],
+  [
+    'Escribe por qué no llegó, para que el conductor lo corrija.',
+    'Write why it did not arrive, so the driver can fix it.',
+  ],
+  ['Esa recarga no existe.', 'That top-up does not exist.'],
+  ['Elige a un Gerente activo de esa ciudad.', 'Choose an active Manager in that city.'],
+  ['Primero guarda el ajuste de esa ciudad.', 'Save that city’s settings first.'],
 ];

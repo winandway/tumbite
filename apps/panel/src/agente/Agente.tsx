@@ -6,10 +6,12 @@ import {
   CircleHelp,
   History,
   House,
+  LifeBuoy,
   LogOut,
   Printer,
   ScanLine,
   ShieldCheck,
+  Smartphone,
   UserPlus,
   Users,
   Wallet,
@@ -53,6 +55,8 @@ import {
 } from './Operaciones';
 import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
+import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
+import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import './agente.css';
 import { TareasZona } from './TareasZona';
 
@@ -86,6 +90,8 @@ type Yo = {
   topeDia: number;
   topeVenta: number;
   ventaMinima: number;
+  /** C-VENTA-MOTIVO: donde es prepago, su saldo para vender (la venta no puede pasar de él). */
+  saldoParaVender?: number | null;
   topeDeuda: number;
   pagosBloqueados: boolean;
   /** C-AGENTE-PIN: sin PIN el panel le pide crearlo antes de mover dinero. */
@@ -182,6 +188,18 @@ const fecha = (sql: string, idioma: Idioma, soloHora = false) => {
 };
 const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
   monto == null ? '' : textoLocal({ moneda: 'VES', monto, tasa: tasa ?? 0, fecha: '' }, idioma);
+
+/**
+ * C-ENLACE-BANDEJA (13 dic 2026): los avisos al Gerente (correo, celular) abren su panel directo en la
+ * bandeja que toca: «?vista=soporte», «?vista=recargas» o «?vista=caja». Cualquier otro valor: el inicio.
+ */
+export const VISTAS_DE_ENLACE = ['soporte', 'recargas', 'caja', 'registros'] as const;
+export function vistaDeEnlace(search: string): 'inicio' | (typeof VISTAS_DE_ENLACE)[number] {
+  const v = new URLSearchParams(search).get('vista');
+  return (VISTAS_DE_ENLACE as readonly string[]).includes(v ?? '')
+    ? (v as (typeof VISTAS_DE_ENLACE)[number])
+    : 'inicio';
+}
 
 export function Agente({
   ruta,
@@ -630,9 +648,11 @@ function Dentro({
     | 'retiros'
     | 'operaciones'
     | 'registros'
+    | 'soporte'
     | 'perfil'
     | 'ayuda'
-  >('inicio');
+    | 'recargas'
+  >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
   // C-GERENTE-COMPLETA-VERIFICACION: el conductor cuya verificación está abierta.
@@ -659,8 +679,18 @@ function Dentro({
   const retiros = useRetirosPorPagar();
   const tr = enIdioma(TEXTOS_RETIROS, idioma);
   const veRegistros = yo.permisos?.['registros.ver'] === true;
+  // C-SOPORTE-GERENTE: «Soporte», solo con el permiso encendido; su número son las personas que esperan.
+  const veSoporte = yo.permisos?.['soporte.ver'] === true;
+  const soporte = useSoporte(veSoporte);
+  const ts = enIdioma(TEXTOS_SOPORTE, idioma);
+  // C-RECARGA-PAGO-MOVIL: «Recargas por confirmar» de su ciudad; su número son las que esperan.
+  const [vueltaRecargas, setVueltaRecargas] = useState(0);
+  const recargasEsperan = useRecargasPendientes(true, vueltaRecargas);
+  const tre = enIdioma(TEXTOS_RECARGAS, idioma);
   const pestanas = [
     ['inicio', t.inicio, House],
+    ['recargas', tre.pestana, Smartphone],
+    ...(veSoporte ? ([['soporte', ts.pestana, LifeBuoy]] as const) : []),
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
     ...(!op && equipo.vista?.esGerente ? ([['operaciones', to.pestana, Briefcase]] as const) : []),
@@ -694,10 +724,21 @@ function Dentro({
             onClick={() => {
               setRecibo(null);
               setVista(clave);
+              if (clave === 'soporte') void soporte.releer();
             }}
           >
             <Icono size={18} aria-hidden="true" />
             {nombre}
+            {clave === 'soporte' && soporte.esperando ? (
+              <span className="agente-insignia" aria-label={ts.esperan(soporte.esperando)}>
+                {soporte.esperando}
+              </span>
+            ) : null}
+            {clave === 'recargas' && recargasEsperan ? (
+              <span className="agente-insignia" aria-label={tre.esperan(recargasEsperan)}>
+                {recargasEsperan}
+              </span>
+            ) : null}
             {clave === 'retiros' && retiros.porPagar ? (
               // El número va en una insignia: la palabra no se alarga ni pisa la pestaña de al lado.
               <span className="agente-insignia" aria-label={tr.porPagarN(retiros.porPagar)}>
@@ -842,6 +883,22 @@ function Dentro({
         />
       ) : vista === 'operaciones' && !op ? (
         <PestanaOperaciones idioma={idioma} />
+      ) : vista === 'soporte' && veSoporte ? (
+        <SoporteGerente
+          idioma={idioma}
+          bandeja={soporte.bandeja}
+          fallo={soporte.fallo}
+          releer={soporte.releer}
+        />
+      ) : vista === 'recargas' ? (
+        <Recargas
+          idioma={idioma}
+          dinero={dinero}
+          alCambiar={() => {
+            setVueltaRecargas((n) => n + 1);
+            void recargar();
+          }}
+        />
       ) : vista === 'registros' && veRegistros ? (
         <RegistrosGerente idioma={idioma} />
       ) : vista === 'perfil' && op ? (
@@ -1352,15 +1409,32 @@ function Vender({
   const [medio, setMedio] = useState<'efectivo' | 'pago_movil'>('efectivo');
   const tc = textosCaja(idioma);
   const conPagoMovil = yo.pais === 'VE';
+  // C-VENTA-DOS-MONEDAS (13 dic 2026, Richard): en Venezuela cada venta se cobra en dólares o en
+  // bolívares (a la tasa BCV del momento, que queda fijada con la venta).
+  const [cobradoEn, setCobradoEn] = useState<'USD' | 'VES'>(yo.pagaEn === 'VES' ? 'VES' : 'USD');
   // Una llave por venta: repetir el toque (sin internet, doble clic) no vende dos veces.
   const idem = useRef(crypto.randomUUID());
   const centavos = Math.round(Number(v.monto.replace(',', '.')) * 100);
+  // C-VENTA-MOTIVO: el máximo de verdad (por venta y, donde es prepago, su saldo para vender), y por
+  // qué no deja seguir: nunca un botón apagado sin explicar.
+  const saldo = typeof yo.saldoParaVender === 'number' ? yo.saldoParaVender : null;
+  const maximoVenta = saldo === null ? yo.topeVenta : Math.min(yo.topeVenta, saldo);
   const montoOk =
-    Number.isSafeInteger(centavos) && centavos >= yo.ventaMinima && centavos <= yo.topeVenta;
+    Number.isSafeInteger(centavos) && centavos >= yo.ventaMinima && centavos <= maximoVenta;
+  const motivoMonto =
+    !v.monto.trim() || montoOk
+      ? ''
+      : !Number.isSafeInteger(centavos) || centavos < yo.ventaMinima
+        ? t.bajoMinimo(dinero(yo.ventaMinima))
+        : centavos > yo.topeVenta
+          ? t.sobreMaximo(dinero(yo.topeVenta))
+          : t.sinSaldoVenta(dinero(saldo ?? 0));
+  const enBs = conductor ? cobradoEn === 'VES' : yo.pagaEn === 'VES';
   const bs =
-    yo.pagaEn === 'VES' && yo.tasa && montoOk
+    enBs && yo.tasa && montoOk
       ? bolivares(Math.round(centavos * yo.tasa.tasa), yo.tasa.tasa, idioma)
       : '';
+  const faltaTasa = enBs && !yo.tasa;
   const cobra = bs || (montoOk ? dinero(centavos) : '');
   async function buscar(e: React.FormEvent) {
     e.preventDefault();
@@ -1390,6 +1464,7 @@ function Vender({
           monto: centavos,
           idem: idem.current,
           medio: conPagoMovil ? medio : 'efectivo',
+          ...(conductor && conPagoMovil ? { cobradoEn } : {}),
           pin,
         },
       );
@@ -1493,6 +1568,38 @@ function Vender({
           {revisando ? (
             <div className="agente-confirmar" data-testid="agente-confirmar">
               <p>{t.confirmaVenta(cobra, quien.nombre)}</p>
+              {conductor && conPagoMovil ? (
+                <fieldset className="agente-medio" data-testid="agente-moneda">
+                  <legend>{tc.moneda}</legend>
+                  {(
+                    [
+                      ['USD', tc.enDolares],
+                      ['VES', tc.enBolivares],
+                    ] as const
+                  ).map(([valor, nombre]) => (
+                    <label key={valor}>
+                      <input
+                        type="radio"
+                        name="agente-moneda"
+                        value={valor}
+                        data-testid={`agente-moneda-${valor}`}
+                        checked={cobradoEn === valor}
+                        onChange={() => setCobradoEn(valor)}
+                      />
+                      {nombre}
+                    </label>
+                  ))}
+                  {cobradoEn === 'VES' ? (
+                    <small className="pista" data-testid="agente-tasa-venta">
+                      {yo.tasa
+                        ? tc.tasaDelDia(
+                            yo.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
+                          )
+                        : tc.sinTasa}
+                    </small>
+                  ) : null}
+                </fieldset>
+              ) : null}
               {conPagoMovil ? (
                 <fieldset className="agente-medio" data-testid="agente-medio">
                   <legend>{tc.medio}</legend>
@@ -1532,7 +1639,7 @@ function Vender({
                   type="button"
                   className="boton"
                   data-testid="agente-ya-cobre"
-                  disabled={ocupado || pin.length !== 4}
+                  disabled={ocupado || pin.length !== 4 || faltaTasa}
                   onClick={() => void vender()}
                 >
                   {ocupado ? t.vendiendo : t.yaCobre}
@@ -1560,7 +1667,7 @@ function Vender({
               />
               <div className="agente-rapidos">
                 {[500, 1000, 2000]
-                  .filter((c) => c >= yo.ventaMinima && c <= yo.topeVenta)
+                  .filter((c) => c >= yo.ventaMinima && c <= maximoVenta)
                   .map((c) => (
                     <button
                       key={c}
@@ -1572,7 +1679,19 @@ function Vender({
                     </button>
                   ))}
               </div>
-              <p className="pista">{t.limites(dinero(yo.ventaMinima), dinero(yo.topeVenta))}</p>
+              <p className="pista" data-testid="agente-venta-limites">
+                {t.limites(dinero(yo.ventaMinima), dinero(yo.topeVenta))}
+              </p>
+              {saldo !== null && saldo < yo.ventaMinima ? (
+                <p className="agente-aviso" role="status" data-testid="agente-venta-sin-saldo">
+                  {t.sinSaldoVenta(dinero(saldo))}
+                </p>
+              ) : null}
+              {motivoMonto ? (
+                <p className="error-general" role="alert" data-testid="agente-venta-motivo">
+                  {motivoMonto}
+                </p>
+              ) : null}
               {cobra ? (
                 <dl className="agente-montos">
                   <div className="entrega">

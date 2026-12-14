@@ -4002,7 +4002,36 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "comision_bp",
     "doble_firma_desde",
     "comision_saldo",
-    "efectivo_en"
+    "efectivo_en",
+    "venta_minima",
+    "recargas_agente_id"
+  ],
+  "recargas_pago_movil": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "agente_id",
+    "monto",
+    "pagado_en",
+    "tasa",
+    "tasa_fecha",
+    "bs",
+    "referencia",
+    "banco_origen",
+    "captura",
+    "estado",
+    "motivo",
+    "venta_id",
+    "atendida_por",
+    "atendida_en",
+    "recordada_en",
+    "escalada_en",
+    "creado_en"
+  ],
+  "recargas_pm_avisos": [
+    "agente_id",
+    "tipo",
+    "dia"
   ],
   "cobros_efectivo": [
     "id",

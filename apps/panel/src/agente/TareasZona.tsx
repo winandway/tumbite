@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
+import { FranjaAutomatica } from './Soporte';
 import { pedir } from './zonaPanel';
 
 /**
@@ -42,6 +43,9 @@ const lista = (xs: string[], y: string) =>
 export const TEXTOS_TAREAS_ZONA = {
   es: {
     titulo: (zona: string) => `Tareas de ${zona}`,
+    // C-SOPORTE-GERENTE (13 dic 2026): la franja de lo automático, arriba de la verificación.
+    kycAutomatico:
+      'La revisión de documentos es automática. Aquí te quedan solo los casos que el sistema no pudo aprobar solo.',
     que: {
       panico_sin_responsable: (zona: string) =>
         `${zona} no tiene contacto de pánico. Si un conductor o un pasajero toca el botón de pánico, nadie de la zona recibe el aviso.`,
@@ -115,6 +119,8 @@ export const TEXTOS_TAREAS_ZONA = {
   },
   en: {
     titulo: (zona: string) => `${zona} tasks`,
+    kycAutomatico:
+      'Document review is automatic. Here you only get the cases the system could not approve on its own.',
     que: {
       panico_sin_responsable: (zona: string) =>
         `${zona} has no panic contact. If a driver or a rider taps the panic button, no one in the zone gets the alert.`,
@@ -278,6 +284,7 @@ export function TareasZona({
     const resto = (x.cuantos ?? lista.length) - lista.length;
     return (
       <>
+        <FranjaAutomatica texto={t.kycAutomatico} />
         <ul className="conductores-tarea">
           {lista.map((c) => (
             <li key={c.id} data-testid="tarea-zona-conductor">
