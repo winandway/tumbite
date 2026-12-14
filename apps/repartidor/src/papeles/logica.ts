@@ -95,32 +95,37 @@ export function sePuedeCambiar(v: Pick<Verificacion, 'papeles'>, p: PasoDelServi
   return v.papeles.find((x) => x.papel === p.papel)?.estado !== 'aprobado';
 }
 
+/**
+ * C-PAPEL-APROBADO-NO-SE-PIDE (14 dic 2026): una foto cuenta como cumplida también si su papel ya está
+ * aprobado (se aprobó con otra foto o por otro camino): pedirla de nuevo dejaba al conductor sin salida.
+ */
+type ConPapeles = Pick<Verificacion, 'pasos'> & Partial<Pick<Verificacion, 'papeles'>>;
+export const pasoCumplido = (v: ConPapeles, p: PasoDelServidor) =>
+  fotoLista(p) || v.papeles?.find((x) => x.papel === p.papel)?.estado === 'aprobado';
+
 /** El paso por donde se retoma: la primera foto que falta o que hay que repetir. null = están todas. */
-export function pasoPendiente(v: Pick<Verificacion, 'pasos'>): PasoVerificacion | null {
-  return pasosEnOrden(v).find((p) => !p.opcional && !fotoLista(p))?.paso ?? null;
+export function pasoPendiente(v: ConPapeles): PasoVerificacion | null {
+  return pasosEnOrden(v).find((p) => !p.opcional && !pasoCumplido(v, p))?.paso ?? null;
 }
 
 /** ¿Están todas las fotos que se exigen? (las opcionales no cuentan) */
-export const todasLasExigidas = (v: Pick<Verificacion, 'pasos'>) =>
-  v.pasos.filter((p) => !p.opcional).every(fotoLista);
+export const todasLasExigidas = (v: ConPapeles) =>
+  v.pasos.filter((p) => !p.opcional).every((p) => pasoCumplido(v, p));
 
 /** El paso que sigue a `actual`: la siguiente foto que falta; si no falta ninguna, a «Revisa tus papeles». */
-export function siguientePaso(
-  v: Pick<Verificacion, 'pasos'>,
-  actual: PasoVerificacion,
-): PasoVerificacion | null {
+export function siguientePaso(v: ConPapeles, actual: PasoVerificacion): PasoVerificacion | null {
   const orden = pasosEnOrden(v);
   const i = orden.findIndex((p) => p.paso === actual);
   // El opcional se ofrece en su lugar (el reverso, justo después del frente), nunca se vuelve a él.
-  const despues = orden.slice(i + 1).find((p) => !fotoLista(p));
+  const despues = orden.slice(i + 1).find((p) => !pasoCumplido(v, p));
   if (despues) return despues.paso;
-  return orden.find((p) => !p.opcional && !fotoLista(p) && p.paso !== actual)?.paso ?? null;
+  return orden.find((p) => !p.opcional && !pasoCumplido(v, p) && p.paso !== actual)?.paso ?? null;
 }
 
 /** «Paso 2 de 6» y el avance de la barra (fotos tomadas sobre el total). */
-export function avanceDeFotos(v: Pick<Verificacion, 'pasos'>): { listas: number; total: number } {
+export function avanceDeFotos(v: ConPapeles): { listas: number; total: number } {
   const exigidas = v.pasos.filter((p) => !p.opcional);
-  return { listas: exigidas.filter(fotoLista).length, total: exigidas.length };
+  return { listas: exigidas.filter((p) => pasoCumplido(v, p)).length, total: exigidas.length };
 }
 
 /** Qué dibujo lleva cada paso (la horma gris antes de la foto y la ilustración del borrador). */

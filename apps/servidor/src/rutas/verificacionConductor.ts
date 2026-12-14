@@ -586,8 +586,25 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
     await cumplirPedidos(db, u.id, paso);
     return c.json({ id, paso, ia: { color: 'verde', aviso: '' } }, 201);
   }
-  if (!e.pasos.includes(paso) && !e.opcionales.includes(paso))
-    throw new ErrorDatos('Esa foto no corresponde.', 'foto', 400);
+  // C-GUARDAR-TODO-LO-QUE-LLEGUE: una foto de un paso que ya no está en su lista (la app con una lista
+  // vieja, o un cambio de reglas del país) tampoco se rechaza con un error sin salida: se guarda como
+  // evidencia, sin contarla, y se responde bien. El asistente sigue con lo que sí falta.
+  if (!e.pasos.includes(paso) && !e.opcionales.includes(paso)) {
+    const id = nuevoId();
+    const clave = `verificacion/${u.id}/${paso}-${id}`;
+    await guardarFoto(c.env.BUCKET, clave, bytes, tipo, {
+      cacheControl: 'private, no-store',
+      conservarOriginal: 'evidencia',
+    });
+    await db
+      .prepare(
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, estado, ia_color, ia_clase, ia_confianza, ia_json, ia_motivo)
+         VALUES (?, ?, ?, ?, ?, 'reemplazada', 'sin_ia', '', NULL, '', 'no_se_pide')`,
+      )
+      .bind(id, u.id, paso, clave, g.pais)
+      .run();
+    return c.json({ id, paso, ia: { color: 'verde', aviso: '' } }, 201);
+  }
   // C-PAPELES-SOLO-CAMARA: con asistente, toda foto de verificación se toma en vivo; sin él, solo la
   // cara. `origen` lo declara la app (barrera razonable, no infalsificable); la IA, que avisa si es la
   // foto de una pantalla o de otra foto, y la revisión del equipo son las barreras siguientes.
@@ -598,8 +615,34 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
       422,
     );
   const papel = e.papeles.find((p) => p.papel === papelDePaso(paso));
-  if (papel?.estado === 'aprobado')
-    throw new ErrorDatos('Ese papel ya está aprobado. No hace falta cambiarlo.', undefined, 409);
+  // C-GUARDAR-TODO-LO-QUE-LLEGUE (14 dic 2026, Richard: «debe guardar todo lo que le manden, y aquí lo
+  // verificamos. ¿Para qué le dice que no?»): la foto de un papel ya aprobado NO se rechaza. Se guarda
+  // como evidencia, SIN quitar la aprobación ni tocar lo que revisó el equipo, y la app la toma como
+  // cumplida: ese paso queda hecho y el asistente avanza. Antes respondía 409 y la app, que seguía
+  // pidiendo el paso, dejaba al conductor en «Reintentar» para siempre.
+  if (papel?.estado === 'aprobado') {
+    const id = nuevoId();
+    const clave = `verificacion/${u.id}/${paso}-${id}`;
+    await guardarFoto(c.env.BUCKET, clave, bytes, tipo, {
+      cacheControl: 'private, no-store',
+      conservarOriginal: 'evidencia',
+    });
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE verificacion_fotos SET estado = 'reemplazada' WHERE conductor_id = ? AND paso = ? AND estado IN ('vigente', 'repetir')",
+        )
+        .bind(u.id, paso),
+      db
+        .prepare(
+          `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json, ia_motivo)
+           VALUES (?, ?, ?, ?, ?, 'verde', '', NULL, '', 'ya_aprobado')`,
+        )
+        .bind(id, u.id, paso, clave, g.pais),
+    ]);
+    await cumplirPedidos(db, u.id, paso);
+    return c.json({ id, paso, ia: { color: 'verde', aviso: '' } }, 201);
+  }
   if (paso === 'cara' && !e.consentimiento)
     throw new ErrorDatos(
       'Antes de la foto de tu cara, acepta que la usemos para comprobar que el documento es tuyo.',
