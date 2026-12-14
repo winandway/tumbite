@@ -39,7 +39,7 @@ async function conversacion(
     cuentaEn?: string;
     horas?: number;
     caso?: boolean;
-    canal?: 'web' | 'app' | 'correo';
+    canal?: 'web' | 'app' | 'correo' | 'whatsapp';
   },
 ) {
   n++;
@@ -182,6 +182,30 @@ describe('C-SOPORTE-GERENTE: la bandeja', () => {
     expect(Number(p?.tomada)).toBe(1);
     const lista = await m.como(a.cookie, 'GET', 'support');
     expect(lista.datos.esperando).toBe(0);
+  });
+
+  it('C-RESPUESTA-FUERA-DE-VENTANA: a quien escribió por WhatsApp hace más de un día, la respuesta del gerente le llega por el correo de su cuenta', async () => {
+    const { m, a } = await escenario();
+    await encender(m, a.id);
+    const persona = await conversacion(m, {
+      zona: EL_VIGIA.id,
+      cuentaEn: EL_VIGIA.id,
+      canal: 'whatsapp',
+      horas: 30,
+    });
+    const r = await m.como(a.cookie, 'POST', `support/${persona}/reply`, {
+      texto: 'Ya activé tu cuenta, entra de nuevo.',
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    // Antes: enviado=false «fuera_de_ventana» y la persona nunca lo recibía.
+    expect(r.datos.enviado).toBe(true);
+    expect(r.datos.por).toContain('correo');
+    const m3 = await m.DB.prepare(
+      "SELECT herramienta FROM camila_mensajes WHERE persona_id = ? AND autor = 'equipo'",
+    )
+      .bind(persona)
+      .first<{ herramienta: string }>();
+    expect(m3?.herramienta).toBe(`gerencia:gerente:${a.id}`);
   });
 
   it('«Resuelto» cierra sus casos, le devuelve la conversación a Camila y sale de la bandeja', async () => {
