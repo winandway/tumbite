@@ -8,6 +8,7 @@ import {
   leerIdiomasGuardados,
   limpiarDato,
   trayectoriaPublica,
+  ciudadCorta,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -40,6 +41,8 @@ type FilaPerfil = {
   linea: string | null;
   pedidos: number | null;
   operaciones: number | null;
+  rango_numero: number | null;
+  rango_ciudad: string | null;
 };
 
 /** El perfil público de un conductor. `vehiculoId` = el del viaje (pasajero) o el activo (propio). */
@@ -62,7 +65,11 @@ export async function perfilPublicoConductor(
                   WHERE e.lider_id = u.id AND e.activo = 1 LIMIT 1)) AS linea,
               (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS pedidos,
               (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = u.id
-                 AND o.estado_general = 'terminada') AS operaciones
+                 AND o.estado_general = 'terminada') AS operaciones,
+              -- C-RANGO-FUNDADOR: su número y su ciudad de «Conductor fundador» (si lo tiene).
+              (SELECT g.numero FROM rango_fundador g WHERE g.conductor_id = u.id) AS rango_numero,
+              (SELECT z.nombre FROM rango_fundador g JOIN zonas z ON z.id = g.zona_id
+                WHERE g.conductor_id = u.id) AS rango_ciudad
          FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
     )
     .bind(conductorId)
@@ -99,6 +106,11 @@ export async function perfilPublicoConductor(
     dato: limpiarDato(f.dato_perfil) || null,
     // C-PROMO-CONDUCTOR-FUNDADOR: su título del programa, con chulito para los clientes.
     fundador: await tituloFundador(db, conductorId),
+    // C-RANGO-FUNDADOR: el rango permanente, con su número en la ciudad.
+    rangoFundador:
+      f.rango_numero != null
+        ? { numero: Number(f.rango_numero), ciudad: ciudadCorta(f.rango_ciudad) }
+        : null,
   };
 }
 

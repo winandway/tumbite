@@ -143,6 +143,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   marketing: 'marketing.ver',
   // C-AVISOS-GENERALES: los avisos a conductores (mismos permisos que Marketing).
   'driver-notices': 'marketing.ver',
+  // C-RANGO-FUNDADOR: lo mira quien ve la configuración; el tope lo cambia solo el dueño.
+  'founding-drivers': 'config.ver',
   rides: 'viajes.ver',
   moto: 'viajes.ver',
   rewards: 'config.ver',

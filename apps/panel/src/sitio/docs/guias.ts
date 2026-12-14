@@ -25,6 +25,7 @@ import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIAS_AGUINALDO } from './aguinaldo';
+import { GUIA_RANGO_FUNDADOR } from './rangoFundador';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
 import { GUIA_MOVIMIENTOS } from './movimientosGanancias';
@@ -13608,6 +13609,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...mapaSinSenal,
           ...tarifaConductor,
           aguinaldo.conductor,
+          // C-RANGO-FUNDADOR: el rango permanente de los primeros conductores de cada ciudad.
+          GUIA_RANGO_FUNDADOR[idioma === 'es' ? 'es' : 'en'],
           ...fijosConductor,
           ...lineasDocs,
           ...peruConductor,

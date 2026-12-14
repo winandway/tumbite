@@ -69,6 +69,7 @@ import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
 import { flotaDeVerificaciones, leerGrupoFlota, leerZonaLugar } from '../flotaVerificaciones';
 import { marcasVerificadoSql, sinMarcasCrudas } from '../marcasVerificado';
+import { rangoAlAprobar } from '../rangoFundador';
 import {
   type FilaBandeja,
   type FilaSinEnviar,
@@ -500,6 +501,9 @@ kyc.post('/kyc/enviar', async (c) => {
             u.id,
           )
           .run();
+        // C-RANGO-FUNDADOR: la aprobación del motor no pasa por avisarSiQuedoActivo; el rango de
+        // «Conductor fundador» se da aquí también (nunca lanza).
+        if (d.decision === 'verificado') await rangoAlAprobar(db, u.id);
         return c.json({ ok: true, distanciaM: distancia, decision: d.decision });
       }
     }

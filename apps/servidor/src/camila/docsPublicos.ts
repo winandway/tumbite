@@ -2660,6 +2660,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/founding-driver-rank",
+  "titulo": "Conductor fundador: el rango de los primeros de tu ciudad",
+  "resumen": "Los primeros conductores aprobados de cada ciudad llevan el rango de «Conductor fundador», con su número dentro de la ciudad. Es un rango para siempre: no se pierde.",
+  "preguntas": [
+   "¿Qué es un Conductor fundador?",
+   "¿Cómo sé si soy Conductor fundador?",
+   "¿Qué significa el número de mi rango?",
+   "¿Puedo perder el rango de Conductor fundador?",
+   "¿El pasajero ve que soy Conductor fundador?"
+  ],
+  "pasos": [
+   "Abre Divoox Driver y actualízalo a la última versión.",
+   "Toca «Cuenta».",
+   "Si eres fundador, arriba ves la tarjeta «Conductor fundador» con tu número y tu ciudad.",
+   "Toca «Así te ven los pasajeros» para ver la cinta en tu perfil."
+  ],
+  "cuerpo": "Cuando Divoox abre en una ciudad, los primeros conductores que el equipo aprueba reciben el rango de «Conductor fundador». Cuenta el orden de aprobación, no el día en que te registraste. Cada fundador tiene su número dentro de su ciudad. Por ejemplo: «Conductor fundador #27 · Ciudad Ejemplo». Ese número es solo tuyo y no cambia. Lo ves en Divoox Driver, en «Cuenta», arriba de todo, con la frase «Fuiste de los primeros en mover tu ciudad con Divoox». También aparece en «Así te ven los pasajeros». Cuando te asignan un viaje, el pasajero ve en tu perfil la cinta «Conductor fundador» con tu número y la frase «De los primeros conductores de Divoox» en tu ciudad. El rango es permanente. No se quita, aunque pase el tiempo o lleguen muchos conductores nuevos. Cada ciudad tiene un número de cupos de fundador. Cuando se llenan, los conductores que se aprueban después tienen su perfil de siempre."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/regular-riders",
   "titulo": "Tus clientes fijos y tu agenda",
   "resumen": "Los clientes que te eligen de confianza te ven primero cuando piden, y sus viajes fijos aparecen en tu agenda de la semana.",
@@ -6233,6 +6253,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Check the card to see how many of your 20 you’ve done and your points."
   ],
   "cuerpo": "When The Divoox Aguinaldo comes to your city, we send you a phone notification. When you open Divoox Driver, the home screen shows “Do you want to be a Founding Driver in your city?” with everything you get, how it works, and the conditions. What you get: the Founding Driver title on your profile, with the green check your customers see, from your first promotion ride; 100 points for each one; when you complete 20 you move up to Founding Driver Bronze; and the first in your city to complete their 20, up to the number of awards shown, get their aguinaldo: 15 days with no Divoox fees, once. How it works: these are rides from new customers. You treat them to their first ride, up to 2 dollars; if it costs more, the customer pays you the difference in hand. Divoox doesn’t pay you money for these rides and charges you no commission on the treated part. You get at most 20 treated rides in total and 6 per day. You won’t know which ride is the treated one: it comes in like any other. To accept, check “I want to be a Founding Driver” and tap “Accept.” If you haven’t decided yet, tap “Not now”: the card stays on your home screen with “See the promotion” so you can accept whenever you want. If you accept before the promotion opens to customers in your city, you’re already a Founding Driver and treated rides start that day. The promotion runs for a limited time. If it ends before you complete your 20, you keep your title and your points, but the 15 fee-free days are only for those who win a Bronze award. If your aguinaldo already started, it runs in full. If you accept, you can’t leave…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/founding-driver-rank",
+  "titulo": "Founding driver: the rank of the first drivers in your city",
+  "resumen": "The first approved drivers in each city hold the “Founding driver” rank, with their number within the city. It is a permanent rank: you never lose it.",
+  "preguntas": [
+   "What is a Founding driver?",
+   "How do I know if I am a Founding driver?",
+   "What does the number on my rank mean?",
+   "Can I lose the Founding driver rank?",
+   "Can riders see that I am a Founding driver?"
+  ],
+  "pasos": [
+   "Open Divoox Driver and update it to the latest version.",
+   "Tap “Account.”",
+   "If you are a founder, you see the “Founding driver” card at the top with your number and city.",
+   "Tap “How riders see you” to see the ribbon on your profile."
+  ],
+  "cuerpo": "When Divoox opens in a city, the first drivers the team approves get the “Founding driver” rank. What counts is the order of approval, not the day you signed up. Each founder has their own number within their city. For example: “Founding driver #27 · Sample City.” That number is yours alone and never changes. You see it in Divoox Driver, at the very top of “Account,” with the line “You were one of the first to move your city with Divoox.” It also shows in “How riders see you.” When you are assigned a ride, the rider sees the “Founding driver” ribbon with your number on your profile, along with “One of the first Divoox drivers” in your city. The rank is permanent. It is never taken away, no matter how much time passes or how many new drivers join. Each city has a set number of founder spots. Once they are filled, drivers approved after that keep the usual profile."
  },
  {
   "idioma": "en",

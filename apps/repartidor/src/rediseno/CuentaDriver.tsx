@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { type Idioma } from '@tumbite/compartido';
 import {
@@ -121,6 +122,7 @@ export function CuentaDriver({
   puntosPorMedir = null,
   gerente = false,
   invitaClientes = false,
+  insignia = null,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -138,6 +140,8 @@ export function CuentaDriver({
    * Gerente, «Mi equipo» va arriba de todo, en su propia lista, y no se repite abajo.
    */
   gerente?: boolean;
+  /** C-RANGO-FUNDADOR: el distintivo de «Conductor fundador», debajo de la cabecera (null = no tiene). */
+  insignia?: ReactNode;
   /** C-REFERIDOS-CLIENTES-CONDUCTOR: el programa está encendido en su ciudad. */
   invitaClientes?: boolean;
 }) {
@@ -163,6 +167,7 @@ export function CuentaDriver({
     <View testID="cuenta-driver" style={{ backgroundColor: DK.fondo, flexGrow: 1 }}>
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
+        {insignia}
         <TarjetaRegalo regalo={regalo} quien="conductor" />
         {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano y arriba. */}
         {grupoZona.datos?.grupoUrl && tz ? (

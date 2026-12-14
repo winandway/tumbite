@@ -1,0 +1,59 @@
+/* C-RANGO-FUNDADOR: «Conductores fundadores». Tabla sobria, borde fino, sin franjas de color. */
+.rango-fundador .avc-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rango-fundador .rango-fundador-tope {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+.rango-fundador .rango-fundador-tope input[type='number'] {
+  flex: 0 0 96px;
+  width: 96px !important;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #c9ccd1;
+  border-radius: 8px;
+  font: inherit;
+}
+.rango-fundador .rango-fundador-tope input:disabled {
+  background: #f6f6f6;
+  color: #101010;
+}
+.rango-fundador .rango-fundador-tope .boton {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+  min-height: 0;
+}
+.rango-fundador tr.rango-fundador-aviso td {
+  padding-top: 0;
+}
+.rango-fundador tr.rango-fundador-aviso .pista {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #f0d9a8;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #6b4a00;
+}
+.rango-fundador h2 {
+  margin-top: 28px;
+  font-size: 1.05rem;
+}
+.rango-fundador .rango-fundador-defecto {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #666b73;
+}

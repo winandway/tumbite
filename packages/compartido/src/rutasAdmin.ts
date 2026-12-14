@@ -467,6 +467,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/fundador/bronce': 'dinero.configurar',
   'POST /admin/fundador/conductores/:id/sacar': 'dinero.configurar',
   'POST /admin/fundador/conductores/:id/incluir': 'dinero.configurar',
+  // C-RANGO-FUNDADOR: el rango de «Conductor fundador» por ciudad (el tope lo cambia solo el dueño).
+  // Va con «config.ver» y alcance CONFIG: con «repartidores.ver» y CENTRAL, ese permiso pasaba a
+  // «solo alcance total» y se lo quitaba a todo el equipo con ciudades (lo atrapó equipoInterno.test).
+  'GET /admin/rango-fundador': 'config.ver',
+  'PUT /admin/rango-fundador/zonas/:zona': 'config.editar',
   // 0.5b-3: bonos por meta.
   'GET /admin/saldo-regalos/metas': 'dinero.ver',
   'POST /admin/saldo-regalos/metas': 'dinero.configurar',
@@ -1219,6 +1224,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/fundador/bronce': DINERO,
   'POST /admin/fundador/conductores/:id/sacar': DINERO,
   'POST /admin/fundador/conductores/:id/incluir': DINERO,
+  'GET /admin/rango-fundador': CONFIG,
+  'PUT /admin/rango-fundador/zonas/:zona': CONFIG,
   'GET /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas': DINERO,
   'POST /admin/saldo-regalos/metas/:id/activa': DINERO,

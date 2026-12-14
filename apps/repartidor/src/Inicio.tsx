@@ -117,6 +117,7 @@ import { ConfirmarTelefono } from './ConfirmarTelefono';
 import { InvitacionesEmpresa } from './flex/InvitacionesEmpresa';
 import { InvitacionesFlota } from './InvitacionesFlota';
 import { TarjetaFundador } from './fundador/TarjetaFundador';
+import { InsigniaRangoFundador } from './fundador/InsigniaRangoFundador';
 import { UnidadDistancia, useUnidadDistancia } from './piezas/UnidadDistancia';
 import { ModoPago } from './piezas/ModoPago';
 import { ModoDestino } from './piezas/ModoDestino';
@@ -3406,6 +3407,7 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        insignia={<InsigniaRangoFundador api={api} idioma={idioma} />}
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);

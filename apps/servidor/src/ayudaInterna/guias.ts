@@ -36,6 +36,7 @@ import { cuentasTrabadas } from './cuentasTrabadas';
 import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
+import { rangoFundadorAyuda } from './rangoFundador';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
@@ -4548,6 +4549,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(contratosZona),
         // C-PALANCAS-GERENTE: qué ve cada gerente en su panel, con un interruptor por permiso.
         de(permisosGerentes),
+        // C-RANGO-FUNDADOR: el tope de conductores fundadores de cada ciudad.
+        de(rangoFundadorAyuda),
         // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de cada zona y la bienvenida al registrarse.
         de(grupoZonaAyuda),
       ],

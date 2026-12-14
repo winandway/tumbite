@@ -141,6 +141,44 @@ export function PerfilConductor({
             ) : null}
           </Text>
         ) : null}
+        {/* C-RANGO-FUNDADOR: la cinta permanente «Conductor fundador #27 · Valencia» y su frase. */}
+        {v.rango ? (
+          <View
+            testID={`${testID}-rango`}
+            accessibilityLabel={`${v.rango.insignia}. ${v.rango.frase}`}
+            style={{ alignItems: 'center', marginTop: ESPACIO.s }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingHorizontal: 12,
+                paddingVertical: 5,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: '#F20D20',
+                backgroundColor: 'rgba(242,13,32,0.16)',
+              }}
+            >
+              <Icono nombre="ribbon" tamano={14} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>
+                {v.rango.insignia}
+              </Text>
+            </View>
+            <Text
+              style={{
+                color: '#FFFFFF',
+                opacity: 0.78,
+                fontSize: 12.5,
+                marginTop: 6,
+                textAlign: 'center',
+              }}
+            >
+              {v.rango.frase}
+            </Text>
+          </View>
+        ) : null}
         {v.cifras ? (
           <View
             testID={`${testID}-cifras`}

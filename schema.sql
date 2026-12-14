@@ -3139,6 +3139,50 @@ CREATE TABLE IF NOT EXISTS empresa_finanzas (
 );
 
 -- =====================================================================================
+-- C-RANGO-FUNDADOR (14 dic 2026, Richard por Gerencia) — todos los países. El rango permanente de
+-- «Conductor fundador»: los primeros conductores aprobados de cada ciudad, por orden de aprobación,
+-- hasta el tope de la ciudad, cada uno con su número. Ver apps/servidor/src/rangoFundador.ts.
+-- Sin llaves foráneas a propósito (como el resto: no frenan borrados ni cuestan lecturas).
+CREATE TABLE IF NOT EXISTS rango_fundador (
+  conductor_id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  numero INTEGER NOT NULL CHECK (numero >= 1),
+  -- La fecha de aprobación con la que entró en la fila (identidad aprobada o cuenta activada).
+  aprobado_en TEXT,
+  otorgado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  origen TEXT NOT NULL CHECK (origen IN ('retroactivo', 'al_aprobar', 'tope')),
+  UNIQUE (zona_id, numero)
+);
+-- El rango NO se quita nunca: ni borrándolo ni cambiándole el número, la ciudad o el dueño.
+CREATE TRIGGER IF NOT EXISTS rango_fundador_no_se_borra BEFORE DELETE ON rango_fundador
+BEGIN
+  SELECT RAISE(ABORT, 'C-RANGO-FUNDADOR: el rango de conductor fundador no se quita');
+END;
+CREATE TRIGGER IF NOT EXISTS rango_fundador_no_se_cambia
+BEFORE UPDATE OF conductor_id, zona_id, numero ON rango_fundador
+BEGIN
+  SELECT RAISE(ABORT, 'C-RANGO-FUNDADOR: el rango de conductor fundador no se cambia');
+END;
+-- El tope de cada ciudad que cambió el dueño (sin fila: el de fábrica, 300; Valencia 500).
+CREATE TABLE IF NOT EXISTS rango_fundador_topes (
+  zona_id TEXT PRIMARY KEY,
+  tope INTEGER NOT NULL CHECK (tope BETWEEN 0 AND 100000),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- El registro de quién cambió cada tope, de cuánto a cuánto y cuántos rangos dio en ese momento.
+CREATE TABLE IF NOT EXISTS rango_fundador_cambios (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  antes INTEGER NOT NULL,
+  despues INTEGER NOT NULL,
+  por_id TEXT,
+  por_nombre TEXT NOT NULL DEFAULT '',
+  otorgados INTEGER NOT NULL DEFAULT 0,
+  en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS rango_fundador_cambios_en ON rango_fundador_cambios(en);
+
 -- FASE 3 · EXCLUSIVIDAD Y ASIGNACIÓN (16 oct 2026, rama fase-3-exclusividad). Diseño:
 -- docs/ARQUITECTURA-MULTISERVICIO-V1.2.md §3.1–§3.4 y §5. Aquí solo van TABLAS e ÍNDICES.
 -- Los disparadores, las vistas y el cuadre de la ocupación los crea el servidor al arrancar
@@ -7994,4 +8038,3 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
-

@@ -207,6 +207,18 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
       'announcement',
     ],
   },
+  'founding-drivers': {
+    es: [
+      'conductores fundadores',
+      'fundador',
+      'pionero',
+      'primeros conductores',
+      'tope de fundadores',
+      'rango',
+      'insignia',
+    ],
+    en: ['founding drivers', 'founder', 'pioneer', 'first drivers', 'founder cap', 'rank', 'badge'],
+  },
   'manager-permissions': {
     es: [
       'permisos de gerentes',

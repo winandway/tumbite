@@ -1,5 +1,6 @@
 import {
   Activity,
+  Medal,
   RadioTower,
   UserX,
   BellRing,
@@ -149,6 +150,8 @@ export const ICONOS_MENU = {
   // C-PALANCAS-GERENTE: qué ve cada gerente en su panel.
   'manager-permissions': ToggleRight,
   'driver-notices': Send,
+  // C-RANGO-FUNDADOR: el tope de conductores fundadores de cada ciudad.
+  'founding-drivers': Medal,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -416,6 +419,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       // C-PALANCAS-GERENTE (12 dic 2026): qué ve cada gerente. Es configuración: se toca al nombrar a
       // alguien o al abrir una ciudad, no a diario. Va junto a los contratos de los Gerentes.
       'manager-permissions',
+      // C-RANGO-FUNDADOR (14 dic 2026): el tope de fundadores por ciudad. Es configuración: se toca al
+      // abrir una ciudad o cuando Richard lo decide, no a diario.
+      'founding-drivers',
       'moto',
       'cities',
       'zones',

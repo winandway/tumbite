@@ -1,3 +1,4 @@
+import { pasadaRetroactivaFundador } from './rangoFundador';
 import { SQL_PALANCA_KYC_INICIAL, sembrarPalancaKyc } from './palancaKyc';
 import { CONFIG_DINERO_ANTERIOR, CONFIG_DINERO_INICIAL, type Entorno } from '@tumbite/compartido';
 import { COLUMNAS_DEL_ESQUEMA } from './esquemaColumnas';
@@ -1370,6 +1371,12 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // C-LUGARES-PROPIOS: una sola vez, los puntos corregidos y los lugares propios de El Vigía.
   await sembrarLugaresVigia(db).catch((e: unknown) =>
     console.error('esquema: la semilla de lugares propios de El Vigía falló', e),
+  );
+  // C-RANGO-FUNDADOR: una sola vez, los conductores ya aprobados reciben su rango de «Conductor
+  // fundador», en el orden en que fueron aprobados, hasta el tope de su ciudad. Después de las
+  // columnas: usa activacion_avisada_en y zona_base_id.
+  await pasadaRetroactivaFundador(db).catch((e: unknown) =>
+    console.error('esquema: la pasada retroactiva de conductores fundadores falló', e),
   );
 }
 

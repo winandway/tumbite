@@ -497,6 +497,12 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CLASIFICAR,
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
+  // C-RANGO-FUNDADOR (14 dic 2026): el tope de conductores fundadores.
+  ['El tope lo cambia solo el dueño de Divoox.', 'Only the owner of Divoox can change the limit.'],
+  [
+    'No pudimos cargar los conductores fundadores. Vuelve a intentarlo.',
+    'We couldn’t load the founding drivers. Try again.',
+  ],
   ...MENSAJES_EN_CREDITO,
   ...MENSAJES_EN_BANNERS,
   ...MENSAJES_EN_CONTRATOS,

@@ -338,6 +338,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // ahora no), por número interno.
   fundador_convocatorias: 'equipo',
   fundador_respuestas: 'historial',
+  // C-RANGO-FUNDADOR: el rango permanente por número interno (el número queda ocupado: no se quita
+  // nunca, tampoco al borrar la cuenta); los topes son configuración; el registro es del equipo.
+  rango_fundador: 'historial',
+  rango_fundador_topes: 'sin_persona',
+  rango_fundador_cambios: 'equipo',
   // C-SALDO-MASIVO / C-SALDO-FIDELIDAD: cargas del equipo y viajes contados, por número interno.
   saldo_cargas_masivas: 'equipo',
   saldo_fidelidad_viajes: 'dinero',

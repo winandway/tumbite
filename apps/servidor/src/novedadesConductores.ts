@@ -29,6 +29,17 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-conductor-fundador',
+    desde: 'Rango de conductor fundador (14 dic 2026)',
+    tituloEs: 'Eres de los primeros: Conductor fundador',
+    cuerpoEs:
+      'Los primeros conductores aprobados de cada ciudad tienen ahora el rango de «Conductor fundador», con su número dentro de la ciudad. Es tuyo para siempre. Si lo tienes, lo ves en «Cuenta», arriba, y los pasajeros lo ven en tu perfil cuando te asignan un viaje. Actualiza Divoox Driver para verlo.',
+    tituloEn: 'One of the first: Founding driver',
+    cuerpoEn:
+      'The first approved drivers in each city now hold the “Founding driver” rank, with their number within the city. It is yours for good. If you have it, you will see it at the top of “Account,” and riders see it on your profile when you are assigned a ride. Update Divoox Driver to see it.',
+    boton: 'actualizar',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

@@ -5167,5 +5167,29 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "error",
     "enviado_en",
     "abierto_en"
+  ],
+  "rango_fundador": [
+    "conductor_id",
+    "zona_id",
+    "numero",
+    "aprobado_en",
+    "otorgado_en",
+    "origen"
+  ],
+  "rango_fundador_topes": [
+    "zona_id",
+    "tope",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "rango_fundador_cambios": [
+    "id",
+    "zona_id",
+    "antes",
+    "despues",
+    "por_id",
+    "por_nombre",
+    "otorgados",
+    "en"
   ]
 };

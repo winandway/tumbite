@@ -8,6 +8,7 @@ import { avisarActivadoPorWhatsapp } from './whatsappFalta';
 import { cobroComoCliente, darRegaloConductorNuevo } from './saldoConductores';
 import { type ClaveFalta, type Falta, queTeFalta } from './queTeFalta';
 import { type PapelQueFalta, papelesPaisQueFaltan } from './papelesPais';
+import { rangoAlAprobar } from './rangoFundador';
 
 /**
  * C-BARRA-ACTIVACION (23 nov 2026, Richard: «una barra del usuario, su barra verde, con los pasos
@@ -477,6 +478,9 @@ export async function regalosAtrasados(env: Env | undefined, db: D1Database): Pr
  */
 export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string): Promise<boolean> {
   try {
+    // C-RANGO-FUNDADOR: toda decisión del equipo pasa por aquí; si con ella quedó aprobado y su ciudad
+    // tiene cupo, recibe su rango de «Conductor fundador» (en orden; nunca rompe la decisión).
+    await rangoAlAprobar(db, id);
     const ya = await db
       .prepare('SELECT activacion_avisada_en AS en FROM repartidores WHERE usuario_id = ?')
       .bind(id)
@@ -500,6 +504,8 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
       .bind(id)
       .run();
     if (!Number(marca.meta?.changes ?? 0)) return false;
+    // C-RANGO-FUNDADOR: quedar activo también es quedar aprobado (en el plazo de papeles de su país).
+    await rangoAlAprobar(db, id);
     const soloEfectivo = barra.pasos.some((p) => p.clave === 'pago_movil' && p.estado !== 'hecho');
     // C-KYC-ACTIVADO (28 nov 2026, Richard): «Tu cuenta fue activada, ya puedes trabajar».
     await notificar(env, db, { id: id, app: 'repartidor' }, (i) => ({

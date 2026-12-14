@@ -148,6 +148,7 @@ import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
 import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
+import { rangoFundador } from './rutas/rangoFundador';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
@@ -1427,6 +1428,8 @@ app.route('/datos', robotIdentidadRutas);
 app.route('/datos', saldoClientes);
 // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (conductor y panel).
 app.route('/datos', fundador);
+// C-RANGO-FUNDADOR: el rango permanente de «Conductor fundador» (conductor y panel).
+app.route('/datos', rangoFundador);
 app.route('/datos', programaReferidos);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);

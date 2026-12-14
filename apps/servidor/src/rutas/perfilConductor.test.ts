@@ -20,6 +20,8 @@ const CLAVES_PUBLICAS = [
   'linea',
   'nombre',
   'placa',
+  // C-RANGO-FUNDADOR: su número y su ciudad de «Conductor fundador» (público); null si no lo tiene.
+  'rangoFundador',
   'trayectoria',
   'vehiculo',
   'vehiculoVerificado',

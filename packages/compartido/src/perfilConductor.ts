@@ -1,4 +1,5 @@
 import type { Idioma } from './idiomas';
+import { type RangoFundador, leerRangoFundador, textosRangoFundador } from './rangoFundador';
 
 /**
  * C-PERFIL-CONDUCTOR (20 nov 2026, todos los países): «Así te ven los pasajeros». El perfil del
@@ -52,6 +53,11 @@ export type PerfilConductorPublico = {
    * Fundador Bronce»), con su chulito visible para los clientes. Ausente o null = no tiene.
    */
   fundador?: 'inicio' | 'bronce' | null;
+  /**
+   * C-RANGO-FUNDADOR: el rango permanente de «Conductor fundador» con su número en la ciudad. Ausente o
+   * null = no lo tiene (el perfil de siempre).
+   */
+  rangoFundador?: RangoFundador | null;
 };
 
 /**
@@ -252,6 +258,11 @@ export type VistaPerfilConductor = {
   sellos: { clave: 'identidad' | 'vehiculo' | 'fundador'; texto: string; verificado: boolean }[];
   /** C-PROMO-CONDUCTOR-FUNDADOR: el nivel, para el perfil distinto de Bronce (o null). */
   fundador: 'inicio' | 'bronce' | null;
+  /**
+   * C-RANGO-FUNDADOR: el distintivo («Conductor fundador #27 · Valencia») y su frase: la de orgullo
+   * para el propio conductor, «De los primeros conductores de Divoox en Valencia» para el pasajero.
+   */
+  rango: { numero: string; titulo: string; ciudad: string; insignia: string; frase: string } | null;
   filas: FilaPerfil[];
   /** El aro verde de la foto: identidad verificada. */
   fotoVerificada: boolean;
@@ -284,6 +295,17 @@ export function vistaPerfilConductor(
         ]
       : null;
   const fundador = p.fundador === 'inicio' || p.fundador === 'bronce' ? p.fundador : null;
+  const r = leerRangoFundador(p.rangoFundador);
+  const tr2 = textosRangoFundador(idioma);
+  const rango = r
+    ? {
+        numero: tr2.numero(r),
+        titulo: tr2.titulo,
+        ciudad: r.ciudad,
+        insignia: tr2.insignia(r),
+        frase: propio ? tr2.orgullo : tr2.pasajero(r),
+      }
+    : null;
   const sellos = [
     // C-PROMO-CONDUCTOR-FUNDADOR: el título del programa va primero, con su chulito.
     ...(fundador
@@ -314,6 +336,7 @@ export function vistaPerfilConductor(
     nuevoAyuda: cifras || !propio ? null : t.nuevoPropio,
     sellos,
     fundador,
+    rango,
     filas,
     fotoVerificada: p.identidadVerificada,
     textoFalta: t.agrega,
