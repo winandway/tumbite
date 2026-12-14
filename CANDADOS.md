@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-AVISOS-ESCALONADOS · un aviso masivo a conductores sale de a 40 por minuto (14 dic 2026, emergencia de la base saturada) — todos los países · servidor y ayuda interna
+
+- **Qué pasó:** el 14 dic a las 19:58 UTC salió un aviso a 155 conductores de El Vigía y a las 20:02 otro a 214 de Guayana. Con 300 por minuto (y 100 al tocar «Enviar») casi todos lo recibieron a la vez, abrieron Driver y pidieron estado, ofertas, panel y «hay quien lo tome» juntos: la carga de la base se triplicó (de unos 2 s a unos 6,5 s de base por minuto) y respondió «D1 DB is overloaded» de 19:59 a 20:02. El reloj quedó en rojo (tres vueltas fallidas: rezagados, alertas de saldo, recarga automática, llamado a conectarse) y las tareas por hora de las 20 se atrasaron.
+- **Qué se hizo:** `CONDUCTORES_POR_VUELTA = 40` y la primera tanda al enviar es la misma (`PRIMERA_TANDA_AVISO`): 214 conductores lo reciben en unos seis minutos. La ayuda interna de «Avisos a conductores» lo explica.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/avisosGenerales.test.ts -t ESCALONADOS` (100 conductores: 40, 80, 100). En rojo con 300.
+- **Qué NO tocar:** no volver a subir la tanda sin medir la base en un envío real; un aviso urgente sigue el mismo ritmo (lo urgente es saltar el tope de 24 horas, no llegar en el mismo segundo).
+
 ## C-AVISOS-REINTENTO · un 503 de Expo se reintenta y el canario dice de quién es el fallo (14 dic 2026, guardia pedida por Gerencia) — todos los países · servidor
 
 - **Qué pasó:** el 14 dic a las 17 UTC la salud marcó `avisosCelular: error` con 54 fallos `http_503` y una persona sin aviso. Era UNA sola petición a Expo para la cuenta interna del restaurante de revisión (dominio de la empresa), que tiene 54 teléfonos activos registrados: Expo contestó 503 una vez y el envío entero se perdió, porque no había ningún reintento. Ningún conductor ni cliente quedó sin aviso (las personas sin aviso se guardan por hora y era solo esa). La página de estado de Expo decía «todo operativo»: fue un 503 suelto.

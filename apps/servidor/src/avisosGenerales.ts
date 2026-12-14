@@ -26,7 +26,7 @@ import { nuevoId } from './cripto';
  *   si quiere una imagen y un botón que abre una pantalla de la app, lo ve como llega al celular y lo
  *   manda ahora o programado a la hora de la ciudad. Antes de salir, confirma el número de conductores.
  * - Al salir se anota una fila por conductor (`avisos_generales_destinos`); el reloj los manda por
- *   lotes de 100, con tres intentos (a los 2 y a los 10 minutos) y el motivo del que falla.
+ *   tandas de CONDUCTORES_POR_VUELTA por minuto (C-AVISOS-ESCALONADOS), con tres intentos (a los 2 y a los 10 minutos) y el motivo del que falla.
  * - Tope para no molestar: como mucho TOPE_AVISOS_GENERALES_DIA avisos generales al celular en 24 horas.
  *   El que pasa el tope (o no tiene celular con avisos) lo encuentra igual en «Avisos» de Driver.
  *   Un aviso urgente no cuenta el tope.
@@ -272,8 +272,16 @@ export async function ponerASalir(db: D1Database, aviso: FilaAviso, quien: strin
 /** Reintentos: el segundo a los 2 minutos, el tercero a los 10; después queda fallido. */
 export const REINTENTOS_AVISO_MIN = [2, 10] as const;
 export const INTENTOS_AVISO = REINTENTOS_AVISO_MIN.length + 1;
-/** Cuántos conductores atiende el reloj por vuelta (cada minuto): mil en diez minutos, sin apuros. */
-export const CONDUCTORES_POR_VUELTA = 300;
+/**
+ * C-AVISOS-ESCALONADOS (14 dic 2026, emergencia de la base saturada): cuántos conductores reciben el
+ * aviso por minuto. Cada aviso abre Driver y la app pide su estado, sus ofertas y su panel a la vez:
+ * con 300 por minuto, el aviso de Guayana (214 conductores, 20:02 UTC) y el de El Vigía (155, 19:58)
+ * llegaron casi juntos y la base respondió «D1 DB is overloaded». Con 40 por minuto, 214 conductores
+ * lo reciben en unos seis minutos y la carga se reparte (como los envíos masivos de los grandes).
+ */
+export const CONDUCTORES_POR_VUELTA = 40;
+/** La primera tanda, que sale al tocar «Enviar» (el resto, el reloj cada minuto). */
+export const PRIMERA_TANDA_AVISO = CONDUCTORES_POR_VUELTA;
 
 export type VueltaAvisos = {
   programadosSalieron: number;

@@ -475,3 +475,36 @@ describe('C-AVISOS-GENERALES: el Gerente de Zona, solo su ciudad y con su permis
     expect(fila).toEqual({ zona_id: EL_VIGIA.id, origen: 'gerente' });
   });
 });
+
+describe('C-AVISOS-ESCALONADOS: un aviso masivo no abre todos los Driver a la vez', () => {
+  afterEach(() => usarTransporteAvisos(null));
+  it('100 conductores: al enviar salen 40; el reloj manda 40 por minuto; nadie queda sin aviso', async () => {
+    const m = mundo();
+    await zonas(m);
+    const admin = await m.cuenta('admin');
+    const lote: D1PreparedStatement[] = [];
+    for (let i = 0; i < 100; i++) {
+      const id = `esc-${i}-${crypto.randomUUID()}`;
+      lote.push(
+        m.DB.prepare(
+          "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash, zona_id, idioma) VALUES (?, ?, 'Conductor Ejemplo', 'repartidor', 'x', ?, 'es')",
+        ).bind(id, `${id}@ejemplo.com`, SF),
+        m.DB.prepare('INSERT INTO repartidores (usuario_id, zona_id) VALUES (?, ?)').bind(id, SF),
+        m.DB.prepare(
+          "INSERT INTO dispositivos (token, usuario_id, plataforma, app, version) VALUES (?, ?, 'android', 'repartidor', '0.1.100')",
+        ).bind(`ExponentPushToken[${id}]`, id),
+      );
+    }
+    await m.DB.batch(lote);
+    const x = expoFalso();
+    const { envio } = await crearYEnviar(m, admin.token, { zonaId: SF });
+    expect(envio.estado, JSON.stringify(envio.datos)).toBe(200);
+    expect(envio.datos.conductores).toBe(100);
+    expect(x.mensajes(), 'al tocar «Enviar»').toHaveLength(40);
+    await procesarAvisosGenerales(env(m), m.DB);
+    expect(x.mensajes(), 'primer minuto del reloj').toHaveLength(80);
+    await procesarAvisosGenerales(env(m), m.DB);
+    expect(x.mensajes()).toHaveLength(100);
+    expect(new Set(x.mensajes().map((e) => e.to)).size).toBe(100);
+  });
+});

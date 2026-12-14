@@ -27,6 +27,7 @@ import {
   leerAviso,
   marcarAvisoAbierto,
   ponerASalir,
+  PRIMERA_TANDA_AVISO,
   procesarAvisosGenerales,
   revisarAvisoGeneral,
   textosDe,
@@ -365,8 +366,8 @@ async function enviar(c: C, quien: Quien) {
     return c.json({ estado: 'programado', programadoPara: utc, conductores: cuantos.conductores });
   }
   const anotados = await ponerASalir(db, a, quienManda);
-  // La primera tanda sale ya; el resto la manda el reloj cada minuto.
-  await procesarAvisosGenerales(c.env, db, 100).catch((e: unknown) =>
+  // La primera tanda sale ya; el resto la manda el reloj cada minuto (C-AVISOS-ESCALONADOS).
+  await procesarAvisosGenerales(c.env, db, PRIMERA_TANDA_AVISO).catch((e: unknown) =>
     console.error('avisos generales: la primera tanda no salió; sigue el reloj', e),
   );
   return c.json({ estado: 'enviando', conductores: anotados });
