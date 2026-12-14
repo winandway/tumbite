@@ -26,7 +26,7 @@ const T = {
     ayuda:
       'Atrae clientes nuevos y haz que vuelvan. Tu promoción sale con su insignia en la lista, en tu página y en el carrito, y se aplica sola en los pedidos con tarjeta. Tú la pagas: el descuento se resta de lo que te toca de cada pedido. Divoox no cobra comisión extra por ella.',
     pronto:
-      'Las promociones llegan muy pronto. Cuando estén disponibles, aquí vas a poder crear la tuya.',
+      'Te avisamos apenas las promociones se abran para tu negocio. Ese día creas la tuya aquí mismo.',
     nueva: 'Nueva promoción',
     tipo: 'Tipo',
     tipos: {
@@ -57,7 +57,8 @@ const T = {
     titulo: 'Promotions',
     ayuda:
       'Attract new customers and bring them back. Your promotion shows with its badge in the list, on your page and in the cart, and applies automatically to card orders. You fund it: the discount comes out of what you earn on each order. Divoox charges no extra commission for it.',
-    pronto: 'Promotions are coming very soon. When they’re available, you’ll create yours here.',
+    pronto:
+      'We’ll let you know as soon as promotions open for your business. That day, you create yours right here.',
     nueva: 'New promotion',
     tipo: 'Type',
     tipos: {

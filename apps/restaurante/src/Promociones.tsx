@@ -33,7 +33,7 @@ const T = {
     titulo: 'Promociones',
     ayuda:
       'Tu promoción sale con su insignia y se aplica sola en los pedidos con tarjeta. La pagas tú: el descuento se resta de lo que te toca de cada pedido.',
-    pronto: 'Las promociones llegan muy pronto.',
+    pronto: 'Te avisamos apenas las promociones se abran para tu negocio.',
     tipos: {
       porcentaje: '% de descuento',
       envio_gratis: 'Envío gratis',
@@ -59,7 +59,7 @@ const T = {
     titulo: 'Promotions',
     ayuda:
       'Your promotion shows with its badge and applies automatically to card orders. You fund it: the discount comes out of what you earn on each order.',
-    pronto: 'Promotions are coming very soon.',
+    pronto: 'We’ll let you know as soon as promotions open for your business.',
     tipos: {
       porcentaje: '% off',
       envio_gratis: 'Free delivery',

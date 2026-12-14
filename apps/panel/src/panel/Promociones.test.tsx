@@ -33,7 +33,9 @@ describe('C-PROMO-RESTAURANTE en el panel', () => {
         }),
     );
     render(<Promociones usuario={{ id: 'u1' }} idioma="es" />);
-    expect(await screen.findByRole('status')).toHaveTextContent('muy pronto');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Te avisamos apenas las promociones se abran',
+    );
     expect(screen.queryByRole('button', { name: 'Crear promoción' })).toBeNull();
   });
 
