@@ -287,21 +287,29 @@ async function publica(p, nombre, idioma, testId, n, pantallaEntera = false) {
     await p.screenshot({ path: join(ORIGINALES_PUBLICAS, `fallo-racha-${nombre}-${idioma}.png`) });
     throw e;
   });
-  await el.evaluate((x) => x.scrollIntoView({ block: 'center' }));
   await p.evaluate(() => document.fonts.ready);
-  await espera(900);
   const png = join(ORIGINALES_PUBLICAS, `racha-${nombre}-${idioma}.png`);
-  await el.screenshot({ path: png });
-  aWebp(png, join(PUBLICAS, `racha-${nombre}-${idioma}.webp`), 540, 45);
-  // Las pantallas enteras (historial, rangos) se ven desde arriba, con su título.
-  if (pantallaEntera)
+  const entera = join(ENTREGAS, `${n}-${nombre}-375-${idioma}.png`);
+  if (pantallaEntera) {
+    // Las pantallas enteras (historial, rangos) son más altas que el celular y van dentro de una
+    // lista que se desplaza: la foto de la pieza sola sale en blanco o con el título encima. Se
+    // muestran desde arriba, con su título, como las ve el conductor (la misma para Docs).
     await el.evaluate((x) => {
       x.scrollIntoView({ block: 'start' });
       for (let y = x.parentElement; y; y = y.parentElement) y.scrollTop = 0;
       window.scrollTo(0, 0);
     });
-  await espera(500);
-  await p.screenshot({ path: join(ENTREGAS, `${n}-${nombre}-375-${idioma}.png`) });
+    await espera(900);
+    await p.screenshot({ path: entera });
+    await p.screenshot({ path: png });
+  } else {
+    await el.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+    await espera(900);
+    await el.screenshot({ path: png });
+    await espera(300);
+    await p.screenshot({ path: entera });
+  }
+  aWebp(png, join(PUBLICAS, `racha-${nombre}-${idioma}.webp`), 540, 45);
   // A 375 px nada se sale de la pantalla.
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth);
   if (ancho > 380) throw new Error(`${idioma}: ${nombre} se sale a 375 px (${ancho})`);

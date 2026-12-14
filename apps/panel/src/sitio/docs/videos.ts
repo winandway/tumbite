@@ -59,7 +59,32 @@ export type VideoDocs = {
 };
 
 /** Los videos publicados. Vacía hasta que entre el primero: la página «Videos» no se publica vacía. */
-export const VIDEOS: readonly VideoDocs[] = [];
+export const VIDEOS: readonly VideoDocs[] = [
+  // C-RACHA-DIVOOX (14 dic 2026, orden de Richard por Gerencia): la racha y los rangos, en español.
+  // Se rehace con `node scripts/recorrido/video-racha.mjs` (pantallas reales y la regla real).
+  {
+    id: 'streak-and-rank-rewards',
+    tema: 'drivers',
+    guia: 'drivers/streak-and-rank-rewards',
+    lugar: 'arriba',
+    segundos: 55,
+    publicado: '2026-12-14',
+    es: {
+      titulo: 'Racha Divoox y premios de rango',
+      descripcion:
+        'En menos de un minuto: cómo la racha te baja la comisión por estar conectado y cómo tu rango te da premios en dólares por tus viajes.',
+      archivo: 'racha-y-rangos-es-7f97976f.mp4',
+      portada: '/docs/video-streak-and-rank-rewards-es.webp',
+      texto: [
+        'Divoox Driver te premia dos veces: por las horas que te conectas y por cada viaje que haces.',
+        'Parte 1, tu racha: mientras más te conectas, menos comisión pagas. Cada hora conectado dentro de tu ciudad te da 1 centavo de descuento en la comisión de Divoox de tus próximos viajes, contado por minutos. Con 4 horas el día cuenta, y los días seguidos suben tu multiplicador: ×1 los días 1 y 2, ×1,2 los días 3 y 4, ×1,5 los días 5 y 6 y ×2 desde el día 7. Hay bonos de 2, 5 y 30 centavos a los 3, 7 y 30 días.',
+        'Si te desconectas tú, tienes 25 minutos para volver; a los 15 minutos te avisamos. Si se cae la señal, no pierdes nada. Tu descuento paga hasta el 50 % de la comisión de cada viaje: se usa solo, no es efectivo ni se retira, y vence a los 60 días.',
+        'Parte 2, tu rango: mientras más viajas, más premios en dólares. Cada viaje suma puntos de rango, un punto por cada 0,10 US$ que gana Divoox en tu viaje. De Bronce a Corona: Bronce 20 US$, Plata 30 US$, Oro 25 US$, Platino 50 US$, Diamante 150 US$, Zafiro 250 US$, Leyenda 500 US$ y Corona 1.000 US$. Cada premio llega a tu billetera.',
+        'Actualiza Divoox Driver.',
+      ],
+    },
+  },
+];
 
 /** El orden y el nombre de cada tema en la página «Videos». */
 export const TEMAS_VIDEO: readonly { id: TemaVideo; es: string; en: string }[] = [
