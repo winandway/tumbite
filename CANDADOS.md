@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-AVISOS-REINTENTO · un 503 de Expo se reintenta y el canario dice de quién es el fallo (14 dic 2026, guardia pedida por Gerencia) — todos los países · servidor
+
+- **Qué pasó:** el 14 dic a las 17 UTC la salud marcó `avisosCelular: error` con 54 fallos `http_503` y una persona sin aviso. Era UNA sola petición a Expo para la cuenta interna del restaurante de revisión (dominio de la empresa), que tiene 54 teléfonos activos registrados: Expo contestó 503 una vez y el envío entero se perdió, porque no había ningún reintento. Ningún conductor ni cliente quedó sin aviso (las personas sin aviso se guardan por hora y era solo esa). La página de estado de Expo decía «todo operativo»: fue un 503 suelto.
+- **Qué se hizo:** `mandarAExpo` (`apps/servidor/src/notificaciones.ts`) reintenta dos veces, con esperas de 400 ms y 1,2 s, ante 429, 500, 502, 503, 504 o un corte de red. Un tiempo agotado (10 s) no se reintenta, y un 400 (algo nuestro) tampoco. Lo que sigue fallando se cuenta como siempre (C-AVISOS-CONTADOS). El detalle de la salud suma `origen` (`servicio_externo`, `nuestro` o `mixto`) y una `explicacion` en palabras (`avisosFallos.ts`, `esFalloDelProveedor`). La pieza sigue roja desde tres fallos en la hora, porque un aviso perdido es real aunque la culpa sea de Expo.
+- **Las ofertas a los conductores** usan este mismo envío (`notificar`). Si el aviso se pierde, la oferta no se pierde: Driver la sigue leyendo en `/datos/repartidor/ofertas`. Pero con Driver en segundo plano el conductor no se entera, y por eso el reintento importa.
+- **Cómo se comprueba (vista en ROJO):** `npx vitest run apps/servidor/src/notificaciones.test.ts`, prueba «C-AVISOS-REINTENTO». Sin el reintento falla esa prueba; sin `origen` fallan esa y «C-AVISOS-CONTADOS». En producción, en solo lectura: `GET /datos/salud` → `detalles.avisosCelular.origen`.
+- **Qué NO tocar:** no reintentar un tiempo agotado ni un 400 (duplicaría el envío o insistiría en un error nuestro); no subir las esperas, porque los avisos salen dentro de la petición o en `waitUntil`.
+- **Aparte, sin arreglar aquí:** «errores: pendiente» en la misma hora era otra cosa. Eran ráfagas de «D1 DB is overloaded» (17:07 a 17:09 UTC, en rutas de Driver), que siguen apareciendo desde el 8 dic, también después del arreglo de C-EQUIPO-SIN-N-MAS-1. Se reportó a Gerencia como frente propio.
+
 ## C-AVISOS-GENERALES · Avisos de Divoox a los conductores: se escriben en el panel, salen al celular por tandas con tope y quedan en «Avisos» de Driver; cada novedad del tren deja su borrador (13 dic 2026, Richard por Gerencia: «programar las notificaciones generales para todos los conductores de todo lo que se haga») — todos los países · servidor, panel (superadmin y Gerente de Zona), Divoox Driver (iOS, Android y web), Docs y ayuda interna
 
 - **Qué faltaba:** cada novedad para los conductores (el arreglo de la desconexión, cambiar la foto con camisa, recargar por pago móvil) la contaba Richard a mano por WhatsApp en cada grupo. No había forma de mandarla desde Divoox ni de saber quién la vio.
