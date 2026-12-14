@@ -31,6 +31,7 @@ import { RecargaPedido, type RecargaVista } from './RecargaPedido';
 import { LuzSemaforo } from './LuzSemaforo';
 import QRCode from 'qrcode';
 import { pedir } from './api';
+import { crearAudioAlarma, ponerVolumenAlarma, useAjustesAlarma } from './volumenAlarma';
 import { useModoTableta } from './modoTableta';
 import { imprimirComanda, type ResultadoImpresion } from './comanda';
 import { useImpresora } from './impresora';
@@ -295,7 +296,8 @@ const T = {
 
 /** La alarma de pedidos nuevos: suena en bucle hasta que se atienden (C-ALARMA-SIEMPRE). */
 function crearAlarma() {
-  const a = new Audio('/alarma.wav');
+  // C-VOLUMEN-ALARMA: con el volumen de la cuenta (una sola pieza para todas las alarmas del panel).
+  const a = crearAudioAlarma('/alarma.wav');
   a.loop = true;
   return a;
 }
@@ -355,7 +357,10 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
   const [pesos, setPesos] = useState<Record<string, string>>({});
   // C-ALARMA-SIEMPRE (8 nov 2026): la alarma nace encendida, como la tableta de DoorDash. Antes solo
   // sonaba si alguien tocaba «Activar sonido» y el primer pedido de prueba de Richard no sonó.
-  const [sonido, setSonido] = useState(true);
+  const [sonidoLocal, setSonido] = useState(true);
+  // C-VOLUMEN-ALARMA: con el interruptor de la alarma apagado no suena nada, pero el aviso visual se queda.
+  const ajustesAlarma = useAjustesAlarma();
+  const sonido = sonidoLocal && !ajustesAlarma.silenciado;
   // El navegador puede bloquear el sonido hasta que la persona toque la página: se avisa en grande.
   const [bloqueado, setBloqueado] = useState(false);
   // Los códigos QR de los pedidos listos (uno por pedido, dibujados una sola vez).
@@ -399,8 +404,16 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
   const hayNuevos = pedidos.some((p) => p.estado === 'pagado' && p.ajuste?.estado !== 'pendiente');
   // Amarillo con alarma: la foto del repartidor lleva más de 2 minutos sin confirmar.
   const hayUrgente = pedidos.some((p) => fotoSinConfirmar(p));
+  // El volumen se mueve en vivo: el bucle que ya suena lo toma al instante.
   useEffect(() => {
-    if (!sonido) return;
+    if (audio.current) ponerVolumenAlarma(audio.current);
+  }, [ajustesAlarma.volumen]);
+  useEffect(() => {
+    if (!sonido) {
+      // Interruptor apagado: lo que sonaba se calla, la tarjeta amarilla y el aviso siguen.
+      audio.current?.pause();
+      return;
+    }
     audio.current ??= crearAlarma();
     const a = audio.current;
     if (hayNuevos || hayUrgente) {
@@ -437,7 +450,9 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
       const clave = `${p.id}:${aviso}`;
       if (avisados.current.has(clave)) continue;
       avisados.current.add(clave);
-      void new Audio('/alarma.wav').play().catch(() => undefined);
+      void crearAudioAlarma('/alarma.wav')
+        .play()
+        .catch(() => undefined);
     }
   }, [pedidos, sonido]);
 
@@ -530,14 +545,14 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
             className="boton"
             title={t.tabletaAyuda}
             onClick={() => {
-              if (!sonido) activarSonido();
+              if (!sonidoLocal) activarSonido();
               void tableta.entrar();
             }}
           >
             {t.tableta}
           </button>
         )}
-        {sonido ? (
+        {sonidoLocal ? (
           <span className="ok">
             <Icono nombre="alarma" tamano={18} /> {t.sonidoOk}
           </span>

@@ -1,4 +1,4 @@
-import { ControlesAvisos } from './avisosEnVivo';
+import { ControlesAvisos, VolumenAlarma } from './avisosEnVivo';
 import { useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -54,7 +54,7 @@ const T = {
     automaticoTodo: 'Volver a automático',
     alarma: 'Alarma de avisos',
     alarmaAyuda:
-      'Cuando llega un mensaje a soporte, un documento o una verificación, la alarma suena una vez y el aviso de arriba sigue hasta que toques «Visto». Aquí la silencias o la vuelves a encender; se guarda en tu cuenta.',
+      'Cuando llega un mensaje a soporte, un documento o una verificación, la alarma suena una vez y el aviso de arriba sigue hasta que toques «Visto». Aquí la silencias, la vuelves a encender y le ajustas el volumen (el mismo para todas las alarmas del panel); se guarda en tu cuenta. El altavoz de la barra de arriba hace lo mismo sin venir aquí.',
     equipo: 'Equipo interno',
     equipoAyuda:
       'Quién entra al panel, con qué plantilla de puesto y en qué ciudades; invitaciones, registro de lo que hizo y vio cada persona, y tus avisos por correo.',
@@ -91,7 +91,7 @@ const T = {
     automaticoTodo: 'Back to automatic',
     alarma: 'Alert sound',
     alarmaAyuda:
-      'When a support message, a document or a verification arrives, the alarm rings once and the notice at the top stays until you tap «Seen». Mute it or turn it back on here; it’s saved to your account.',
+      'When a support message, a document or a verification arrives, the alarm rings once and the notice at the top stays until you tap «Seen». Mute it, turn it back on and set its volume here (the same for every dashboard alarm); it’s saved to your account. The speaker in the top bar does the same without coming here.',
     equipo: 'Internal team',
     equipoAyuda:
       'Who can sign in to the panel, with which role template and in which cities; invitations, the log of what each person did and viewed, and your email alerts.',
@@ -179,6 +179,8 @@ export function SuperConfiguracion({
         <h2 id="alarma-titulo">{t.alarma}</h2>
         <p className="ficha-nota">{t.alarmaAyuda}</p>
         <ControlesAvisos idioma={idioma} />
+        {/* C-VOLUMEN-ALARMA: el volumen de TODAS las alarmas del panel y «Probar sonido». */}
+        <VolumenAlarma idioma={idioma} conInterruptor={false} />
       </section>
       {base && (puedeVer('equipo.ver') || puedeVer('avisos.recibir')) ? (
         <section className="tarjeta-form" aria-labelledby="equipo-titulo">

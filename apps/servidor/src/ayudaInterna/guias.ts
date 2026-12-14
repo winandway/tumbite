@@ -4255,6 +4255,14 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// C-VOLUMEN-ALARMA (14 dic 2026, Richard): el volumen de la alarma y su acceso rápido arriba.
+const capVolumen = (
+  nombre: string,
+  idioma: IdiomaAyuda,
+  alt: string,
+  pie: string,
+): CapturaAyuda => ({ archivo: `alarma-volumen-${nombre}-${idioma}.webp`, alt, pie });
+
 // C-VERIFICACIONES-EN-VIVO (23 nov 2026, Richard): Verificaciones se actualiza sola, suena y avisa.
 const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
   es: {
@@ -4267,6 +4275,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'Cuando llega un mensaje a soporte (un caso de Camila que espera a una persona o un ticket), un documento o un vehículo por revisar, o una verificación lista, suena una alarma clara una sola vez. Arriba sale una franja negra que dice qué llegó; cuando es un documento, dice quién y qué: «Nuevo: <nombre> subió <documento>», con el botón «Revisar», que abre su ficha justo en ese documento (queda resaltado unos segundos). El título de la pestaña parpadea: los dos siguen hasta que toques «Visto», «Revisar» o cualquier parte de la pantalla. Suena aunque la pestaña esté detrás. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel.',
       'Los navegadores no dejan sonar una página hasta que la tocas una vez. Si al entrar ves «Toca aquí para activar la alarma de avisos», tócala una vez y listo.',
       'El botón «Sonido encendido» silencia la alarma (y otra vez la enciende). Está en Configuración y en Soporte; en Verificaciones está dentro de la tuerca de arriba a la derecha, junto con «Avisarme también fuera del panel». Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
+      'El volumen de la alarma tiene su propia barra, de 0 a 100 %, con el botón «Probar sonido» para oírla al volumen que elegiste. La encuentras en Configuración, debajo del interruptor, y también en el ícono del altavoz de la barra de arriba, junto a la campana: al tocarlo se abre el interruptor y la barra sin salir de la pantalla donde estás (sirve de noche). El volumen se guarda con tu cuenta, igual que el interruptor, y es el mismo para todas las alarmas del panel (mensajes a soporte, documentos, verificaciones y la alarma de pedidos). Con el interruptor apagado no suena ninguna, pero el aviso de arriba y la fila resaltada se quedan. La sirena de pánico no baja con este volumen: siempre suena entera.',
       '«Avisarme también fuera del panel» le pide al navegador el permiso de avisos (solo cuando tocas el botón, nunca al abrir la página) y deja ese aparato recibiendo un aviso cada vez que una verificación queda lista, aunque el panel esté cerrado. Hazlo en tu teléfono para tenerlo en el bolsillo. En iPhone, primero agrega el panel a la pantalla de inicio.',
       'Al equipo le llega además UN correo por persona cuando queda lista para revisar (no uno por foto), con su nombre, su ciudad, cuántas esperan y el enlace directo a su ficha, que pide entrar con tu cuenta del equipo. Va a la lista del equipo para verificaciones; en «Configuración» cada persona puede sumarse o salirse.',
       'Con la pestaña a la vista y alguien trabajando, el panel pregunta cada 5 segundos; si nadie toca nada por diez minutos, cada 30; con la pestaña en segundo plano, cada minuto. Mirar no escribe nada en la base.',
@@ -4278,17 +4287,31 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
         'La pantalla Verificaciones con una fila nueva resaltada en verde en Por revisar.',
         'La verificación que acaba de entrar, resaltada, sin recargar la página.',
       ),
+      capVolumen(
+        'acceso',
+        'es',
+        'El ícono del altavoz de la barra de arriba abierto, con el interruptor, la barra de volumen al 30 % y «Probar sonido».',
+        'El acceso rápido: interruptor, volumen y prueba sin salir de la pantalla.',
+      ),
+      capVolumen(
+        'configuracion',
+        'es',
+        'La tarjeta «Alarma de avisos» de Configuración con el interruptor y, debajo, la barra de volumen.',
+        'En Configuración, la barra de volumen va debajo del interruptor.',
+      ),
     ],
     preguntas: [
       '¿Por qué suena el panel?',
       '¿Cómo silencio el aviso de verificaciones?',
       '¿Cómo apago la alarma del panel?',
+      '¿Cómo le bajo el volumen a la alarma?',
       '¿Cómo me llega un aviso al teléfono cuando hay una verificación?',
     ],
     pasos: [
       'Deja abierto el panel en Verificaciones: la lista se actualiza sola.',
       'Cuando suene, toca «Revisar» para abrir el documento que llegó, o «Visto» o la pantalla para callarla.',
       'Para silenciar la alarma, toca «Sonido encendido» en Configuración.',
+      'Para bajarle el volumen, toca el altavoz de la barra de arriba y mueve la barra; toca «Probar sonido» para oírlo.',
       'Para recibirlo en el teléfono, abre el panel en el teléfono, toca la tuerca de Verificaciones y «Avisarme también fuera del panel».',
     ],
     nota: 'La alarma es propia de Divoox. Solo cuentan las verificaciones de tu zona de trabajo en la lista; el sonido avisa de cualquier verificación nueva.',
@@ -4303,6 +4326,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'When a support message (a Camila case waiting for a person, or a ticket), a document or vehicle to review, or a verification ready to review comes in, a clear alarm rings once. A black bar at the top says what came in; for a document it says who and what: «New: <name> uploaded <document>», with a «Review» button that opens their file right at that document (highlighted for a few seconds). The tab title blinks: both stay until you tap «Seen», «Review» or anywhere on the screen. It rings even with the tab in the background. It doesn’t ring again when you refresh, or for what was already there when you opened the dashboard.',
       'Browsers don’t let a page play sound until you tap it once. If you see «Tap here to turn on the alert sound» when you open it, tap it once and you’re set.',
       'The “Sound on” button mutes the alarm (and turns it back on). It’s in Settings and Support; in Verifications it’s inside the gear at the top right, together with “Also notify me outside the dashboard.” It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
+      'The alarm has its own volume bar, from 0 to 100%, with a “Test sound” button to hear it at the volume you picked. You’ll find it in Settings, under the switch, and also on the speaker icon in the top bar, next to the bell: tap it and the switch and the bar open without leaving the screen you’re on (handy at night). The volume is saved with your account, like the switch, and it’s the same for every dashboard alarm (support messages, documents, verifications and the orders alarm). With the switch off none of them ring, but the banner at the top and the highlighted row stay. The panic siren does not follow this volume: it always rings at full.',
       '“Also notify me outside the dashboard” asks the browser for notification permission (only when you tap the button, never when the page opens) and sets that device to get an alert every time a verification is ready, even with the dashboard closed. Do it on your phone to have it in your pocket. On iPhone, add the dashboard to your Home Screen first.',
       'The team also gets ONE email per person when they’re ready to review (not one per photo), with their name, their city, how many are waiting and a direct link to their file, which asks you to sign in with your team account. It goes to the team list for verifications; in “Settings” each person can opt in or out.',
       'With the tab visible and someone working, the dashboard checks every 5 seconds; if nobody touches anything for ten minutes, every 30; with the tab in the background, every minute. Looking never writes anything to the database.',
@@ -4314,17 +4338,31 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
         'The Verifications screen with a new row highlighted in green under To review.',
         'The verification that just came in, highlighted, without refreshing the page.',
       ),
+      capVolumen(
+        'acceso',
+        'en',
+        'The speaker icon in the top bar, opened, with the switch, the volume bar at 30% and “Test sound”.',
+        'The quick access: switch, volume and test without leaving the screen.',
+      ),
+      capVolumen(
+        'configuracion',
+        'en',
+        'The “Alert sound” card in Settings with the switch and, under it, the volume bar.',
+        'In Settings, the volume bar sits under the switch.',
+      ),
     ],
     preguntas: [
       'Why does the dashboard play a sound?',
       'How do I mute the verification alert?',
       'How do I turn off the dashboard alarm?',
+      'How do I lower the alarm volume?',
       'How do I get a phone alert when there’s a verification?',
     ],
     pasos: [
       'Keep the dashboard open on Verifications: the list updates on its own.',
       'When it rings, tap «Review» to open the document that came in, or «Seen» or the screen to stop it.',
       'To mute the alarm, tap “Sound on” in Settings.',
+      'To lower the volume, tap the speaker in the top bar and move the bar; tap “Test sound” to hear it.',
       'To get it on your phone, open the dashboard on your phone, tap the gear in Verifications and then “Also notify me outside the dashboard”.',
     ],
     nota: 'The alarm is Divoox’s own. The list only shows verifications in your work area; the sound alerts you to any new verification.',
