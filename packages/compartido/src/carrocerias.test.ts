@@ -24,6 +24,7 @@ describe('Carrocerías (C-CAMIONETA)', () => {
       'pickup_doble',
       'camion_350',
       'camion_cerrado',
+      'camion_refrigerado',
       'camion_mudanza',
     ]);
     expect(indice.CARROCERIAS).toBe(CARROCERIAS);
@@ -52,7 +53,13 @@ describe('Carrocerías (C-CAMIONETA)', () => {
       'van',
       'pickup_doble',
     ]);
-    expect(CARROCERIAS_CARGA).toEqual(['pickup', 'camion_350', 'camion_cerrado', 'camion_mudanza']);
+    expect(CARROCERIAS_CARGA).toEqual([
+      'pickup',
+      'camion_350',
+      'camion_cerrado',
+      'camion_refrigerado',
+      'camion_mudanza',
+    ]);
     expect(carroceriaRecibePasajeros(null)).toBe(true); // vehículos de antes (sin carrocería) = auto
   });
 

@@ -212,4 +212,42 @@ describe('C-CARGA · la pantalla de tarifas', () => {
       false,
     );
   });
+
+  it('C-CARGA-REFRIGERADA: las tres propuestas salen de la cava y se eligen con un toque', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas);
+    pintar();
+    await screen.findByText('No hay emergencias abiertas.');
+    const f = formulario();
+    await userEvent.selectOptions(f.getByLabelText('Servicio'), 'carga');
+    // El borrador de la prueba anterior (una van fuera de rango) no cuenta aquí.
+    await userEvent.clear(f.getByLabelText(/^Van: veces/));
+    await userEvent.clear(f.getByLabelText(/^Camión cava: veces/));
+    expect(f.getByText(/Escribe primero el factor del camión cava/)).toBeInTheDocument();
+    await userEvent.type(f.getByLabelText(/Código de la ciudad/), 'VE-MER-ELVIGIA');
+    await userEvent.type(f.getByLabelText('Banderazo'), '4');
+    await userEvent.type(f.getByLabelText('Por kilómetro'), '0.70');
+    await userEvent.type(f.getByLabelText('Por minuto'), '0.08');
+    await userEvent.type(f.getByLabelText('Precio mínimo'), '8');
+    await userEvent.type(f.getByLabelText(/^Camión cava: veces/), '2,3');
+    const propuestas = within(f.getByTestId('tarifa-propuestas-refrigerado'));
+    expect(propuestas.getAllByRole('button')).toHaveLength(3);
+    await userEvent.click(propuestas.getByRole('button', { name: /\+30 % sobre la cava/ }));
+    expect(f.getByLabelText(/^Camión refrigerado: veces/)).toHaveValue('2.99');
+    // El precio aprobado por Richard: mínimo de 25 USD por viaje refrigerado.
+    await userEvent.clear(f.getByLabelText(/^Camión refrigerado: mínimo por viaje/));
+    await userEvent.type(f.getByLabelText(/^Camión refrigerado: mínimo por viaje/), '25');
+    await userEvent.type(f.getByLabelText('Motivo del cambio'), 'Refrigerado Valencia');
+    await userEvent.click(f.getByRole('button', { name: 'Guardar tarifa' }));
+    await waitFor(() => {
+      const post = llamadas.find((l) => l.metodo === 'POST' && l.url.endsWith('/viajes/tarifas'));
+      expect(post?.cuerpo).toMatchObject({
+        tarifa: {
+          cargaCerradoPb: 23_000,
+          cargaRefrigeradoPb: 29_900,
+          cargaRefrigeradoMinimo: 2_500,
+        },
+      });
+    });
+  });
 });

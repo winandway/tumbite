@@ -4,13 +4,21 @@
  * va por su factor (veces el precio de la pick-up, de 1 a 6; vacío = la ciudad no lo ofrece) y cada
  * ayudante suma un monto fijo, que es del conductor. Sin React para probarlo aparte.
  */
-import { type Idioma, formatearMonto, textoVehiculoCarga } from '@tumbite/compartido';
+import {
+  type Idioma,
+  PROPUESTAS_REFRIGERADO_SOBRE_CAVA,
+  factorRefrigeradoDesdeCava,
+  formatearMonto,
+  textoVehiculoCarga,
+} from '@tumbite/compartido';
 
 /** Las casillas del formulario, la clave que guarda el servidor y el vehículo de cada una. */
 export const FACTORES_CARGA = [
   { campo: 'cargaVan', clave: 'cargaVanPb', vehiculo: 'van' },
   { campo: 'carga350', clave: 'carga350Pb', vehiculo: 'camion_350' },
   { campo: 'cargaCerrado', clave: 'cargaCerradoPb', vehiculo: 'camion_cerrado' },
+  // C-CARGA-REFRIGERADA: vacío = la ciudad no ofrece el refrigerado (así nace, hasta que Richard elija).
+  { campo: 'cargaRefrigerado', clave: 'cargaRefrigeradoPb', vehiculo: 'camion_refrigerado' },
   { campo: 'cargaMudanza', clave: 'cargaMudanzaPb', vehiculo: 'camion_mudanza' },
 ] as const;
 
@@ -75,4 +83,31 @@ export function lineasTarifaCarga(
       ? 'No helpers'
       : 'Sin ayudantes';
   return [`${pickup} (${i === 'en' ? 'base fare' : 'tarifa base'})`, ...vehiculos, ayudante];
+}
+
+/**
+ * C-CARGA-REFRIGERADA (13 dic 2026): las tres propuestas del estudio de mercado para el refrigerado,
+ * sobre la cava de la ciudad (cava fría = cava seca × 1,15, × 1,30 o × 1,45). Cada una dice cuánto más
+ * cuesta que la cava y el factor que queda sobre la pick-up (lo que se guarda). Sin cava válida
+ * escrita, ninguna: el refrigerado se calcula desde ella.
+ */
+export function propuestasRefrigerado(
+  textoCava: string,
+  idioma: Idioma,
+): { factor: string; etiqueta: string; sobreCavaPb: number }[] {
+  const n = Number(textoCava.trim().replace(',', '.'));
+  if (!textoCava.trim() || !Number.isFinite(n) || n < FACTOR_MINIMO || n > FACTOR_MAXIMO) return [];
+  const cavaPb = Math.round(n * 10_000);
+  return PROPUESTAS_REFRIGERADO_SOBRE_CAVA.map((sobre) => {
+    const pb = Math.min(FACTOR_MAXIMO * 10_000, factorRefrigeradoDesdeCava(cavaPb, sobre));
+    const mas = Math.round((sobre - 10_000) / 100);
+    return {
+      factor: String(pb / 10_000),
+      sobreCavaPb: sobre,
+      etiqueta:
+        idioma === 'en'
+          ? `+${mas}% over box truck (× ${veces(pb, idioma)})`
+          : `+${mas} % sobre la cava (× ${veces(pb, idioma)})`,
+    };
+  });
 }

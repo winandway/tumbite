@@ -38,12 +38,14 @@ describe('C-CARGA · lo que dice la oferta y el viaje', () => {
       nombre: 'Camión 350',
       capacidad: 'Hasta 3.000 kg',
       ayudantes: '2 ayudantes',
+      frio: null,
     });
     expect(detalleCarga({ servicio: 'carga', categoria: 'van', ayudantes: 1 }, 'en')).toEqual({
       vehiculo: 'van',
       nombre: 'Cargo van',
       capacidad: 'Up to 2,200 lb',
       ayudantes: '1 helper',
+      frio: null,
     });
     expect(
       detalleCarga({ servicio: 'carga', categoria: 'pickup', ayudantes: 1 }, 'es')?.ayudantes,
@@ -114,6 +116,8 @@ describe('C-CARGA · lo que dice la oferta y el viaje', () => {
       van: 'carga-van.png',
       camion_350: 'carga-350.png',
       camion_cerrado: 'carga-cava.png',
+      // C-CARGA-REFRIGERADA (13 dic 2026).
+      camion_refrigerado: 'carga-refrigerado.png',
       camion_mudanza: 'carga-mudanza.png',
       // C-MOTOCARGA (13 dic 2026).
       motocarga: 'carga-motocarga.png',
@@ -158,5 +162,22 @@ describe('C-CARGA · historial y clientes fijos', () => {
     }
     // En «Mis viajes» la carga dice con qué vehículo fue («Carga · Camión 350»).
     expect(leer('viajes/MisViajesConductor.tsx')).toContain("f.servicio === 'carga'");
+  });
+
+  it('C-CARGA-REFRIGERADA: la carga en frío dice su temperatura y su mercancía; la seca, no', () => {
+    const frio = { rango: 'congelado', mercancia: 'pollo_pescado' };
+    expect(
+      detalleCarga({ servicio: 'carga', categoria: 'camion_refrigerado', frio }, 'es')?.frio,
+    ).toBe('Congelado (−18 °C o menos) · Pollo y pescado');
+    expect(
+      detalleCarga({ servicio: 'carga', categoria: 'camion_refrigerado', frio }, 'en')?.frio,
+    ).toContain('Frozen (0 °F or below)');
+    // Un dato de frío en otro vehículo no se muestra.
+    expect(detalleCarga({ servicio: 'carga', categoria: 'camion_cerrado', frio }, 'es')?.frio).toBe(
+      null,
+    );
+    // La oferta y el viaje lo ponen a la vista.
+    expect(leer('viajes/OfertaViaje.tsx')).toContain('testID="oferta-carga-frio"');
+    expect(leer('viajes/ViajeActivo.tsx')).toContain('testID="viaje-carga-frio"');
   });
 });

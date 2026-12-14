@@ -104,6 +104,9 @@ export type ViajeConductor = {
   /** C-CARGA: el vehículo que pidió el cliente (pickup, van, camion_350…) y cuántos ayudantes. */
   categoria?: string | null;
   ayudantes?: number | null;
+  /** C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío. */
+  frio_rango?: string | null;
+  frio_mercancia?: string | null;
   /** C-ENVIOS: el paquete de un envío (qué es y para quién) y si ya tiene su foto. */
   paquete_descripcion?: string | null;
   paquete_destinatario?: string | null;
@@ -277,7 +280,15 @@ export function ViajeActivo({
   const enMoto = viaje.servicio_id === 'moto' || !viaje.servicio_id;
   const esEnvio = esServicioConEnvio(viaje.servicio_id);
   const carga = detalleCarga(
-    { servicio: viaje.servicio_id, categoria: viaje.categoria, ayudantes: viaje.ayudantes },
+    {
+      servicio: viaje.servicio_id,
+      categoria: viaje.categoria,
+      ayudantes: viaje.ayudantes,
+      frio:
+        viaje.frio_rango && viaje.frio_mercancia
+          ? { rango: viaje.frio_rango, mercancia: viaje.frio_mercancia }
+          : null,
+    },
     idioma,
   );
   const dibujoCarga = carga ? DIBUJO_VEHICULO_CARGA.get(carga.vehiculo) : undefined;
@@ -1375,6 +1386,12 @@ export function ViajeActivo({
               </Text>
               {carga.ayudantes ? (
                 <Text style={{ fontWeight: '700', color: C.secundario }}>{carga.ayudantes}</Text>
+              ) : null}
+              {carga.frio ? (
+                // C-CARGA-REFRIGERADA: la temperatura y la mercancía, a la vista todo el viaje.
+                <Text testID="viaje-carga-frio" style={{ fontWeight: '700', color: C.secundario }}>
+                  {carga.frio}
+                </Text>
               ) : null}
             </View>
           </View>

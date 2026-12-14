@@ -75,6 +75,8 @@ export type OfertaViaje = {
   categoria?: string;
   /** C-CARGA: cuántos ayudantes pidió el cliente (0 a 3). */
   ayudantes?: number;
+  /** C-CARGA-REFRIGERADA: temperatura y mercancía de la carga en frío (null si no es en frío). */
+  frio?: { rango: string; mercancia: string } | null;
   /** C-CARRO-DINAMICA: el multiplicador del viaje (10 000 = precio normal). */
   multiplicadorPb?: number;
   /** C-PRECIO-ZONA: el viaje va con el precio fijo de la zona; y si es de ida y vuelta. */
@@ -129,7 +131,12 @@ export function OfertaViajeModal({
   const t = textosOfertaDe(textos, oferta.servicioId);
   const esEnvio = esServicioConEnvio(oferta.servicioId);
   const carga = detalleCarga(
-    { servicio: oferta.servicioId, categoria: oferta.categoria, ayudantes: oferta.ayudantes },
+    {
+      servicio: oferta.servicioId,
+      categoria: oferta.categoria,
+      ayudantes: oferta.ayudantes,
+      frio: oferta.frio,
+    },
     idioma,
   );
   const dibujoCarga = carga ? DIBUJO_VEHICULO_CARGA.get(carga.vehiculo) : undefined;
@@ -363,6 +370,15 @@ export function OfertaViajeModal({
                 style={{ fontSize: 16, fontWeight: '800', color: C.secundario }}
               >
                 {carga.ayudantes}
+              </Text>
+            ) : null}
+            {carga.frio ? (
+              // C-CARGA-REFRIGERADA: a qué temperatura va y qué es, antes de aceptar.
+              <Text
+                testID="oferta-carga-frio"
+                style={{ fontSize: 15, fontWeight: '800', color: C.secundario }}
+              >
+                {carga.frio}
               </Text>
             ) : null}
           </View>

@@ -9,6 +9,8 @@ export const VEHICULOS_CARGA = [
   'carga_van',
   'carga_350',
   'carga_cava',
+  // C-CARGA-REFRIGERADA (13 dic 2026): la cava fría, para alimentos y medicinas.
+  'carga_refrigerado',
   'carga_mudanza',
 ] as const;
 export type VehiculoCarga = (typeof VEHICULOS_CARGA)[number];
@@ -27,6 +29,7 @@ export const VEHICULO_DEL_SERVIDOR = new Map<VehiculoCarga, string>([
   ['carga_van', 'van'],
   ['carga_350', 'camion_350'],
   ['carga_cava', 'camion_cerrado'],
+  ['carga_refrigerado', 'camion_refrigerado'],
   ['carga_mudanza', 'camion_mudanza'],
 ]);
 
@@ -40,6 +43,7 @@ const ES: Textos = {
     carga_van: ['Van', 'Carga cerrada mediana'],
     carga_350: ['Camión 350', 'Estacas, carga pesada'],
     carga_cava: ['Camión cava', 'Carga protegida'],
+    carga_refrigerado: ['Refrigerado', 'Alimentos y medicinas en frío'],
     carga_mudanza: ['Mudanza', 'Camión para carga grande'],
   },
 };
@@ -51,6 +55,7 @@ const EN: Textos = {
     carga_van: ['Cargo van', 'Medium covered cargo'],
     carga_350: ['Stake truck', 'Heavy cargo'],
     carga_cava: ['Box truck', 'Protected cargo'],
+    carga_refrigerado: ['Refrigerated', 'Cold food and medicine'],
     carga_mudanza: ['Moving truck', 'Large moves'],
   },
 };

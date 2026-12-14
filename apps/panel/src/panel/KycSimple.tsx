@@ -74,6 +74,8 @@ export type ClaveDoc =
   | 'foto_frente'
   | 'foto_placa'
   | 'foto_interior'
+  | 'foto_equipo_frio'
+  | 'permiso_sanitario'
   | 'registro';
 
 export type AccionDoc =
@@ -320,6 +322,9 @@ export const T_KYC = {
       foto_frente: 'Foto del frente',
       foto_placa: 'Foto de la placa',
       foto_interior: 'Foto del interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'Foto del equipo de frío',
+      permiso_sanitario: 'Permiso sanitario del vehículo',
       registro: 'Título o registro',
     } as Record<string, string>,
     estados: {
@@ -338,6 +343,9 @@ export const T_KYC = {
       foto_frente: 'tomar la foto del frente',
       foto_placa: 'tomar la foto de la placa',
       foto_interior: 'tomar la foto del interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'tomar la foto del equipo de frío',
+      permiso_sanitario: 'subir el permiso sanitario',
       registro: 'subir el título o registro',
     } as Record<string, string>,
     enPlazo: (f: string) => `No lo frena: tiene plazo hasta el ${f}`,
@@ -413,6 +421,9 @@ export const T_KYC = {
       foto_frente: 'la foto del frente',
       foto_placa: 'la foto de la placa',
       foto_interior: 'la foto del interior',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'la foto del equipo de frío',
+      permiso_sanitario: 'el permiso sanitario',
       registro: 'el título o registro',
       seguro: 'el seguro',
     } as Record<string, string>,
@@ -488,6 +499,9 @@ export const T_KYC = {
       foto_frente: 'Front photo',
       foto_placa: 'License plate photo',
       foto_interior: 'Interior photo',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'Cooling unit photo',
+      permiso_sanitario: 'Vehicle health permit',
       registro: 'Title or registration',
     } as Record<string, string>,
     estados: {
@@ -506,6 +520,9 @@ export const T_KYC = {
       foto_frente: 'take the front photo',
       foto_placa: 'take the plate photo',
       foto_interior: 'take the interior photo',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'take the cooling unit photo',
+      permiso_sanitario: 'upload the health permit',
       registro: 'upload the title or registration',
     } as Record<string, string>,
     enPlazo: (f: string) => `Not blocking: they have until ${f}`,
@@ -578,6 +595,9 @@ export const T_KYC = {
       foto_frente: 'the front photo',
       foto_placa: 'the plate photo',
       foto_interior: 'the interior photo',
+      // C-CARGA-REFRIGERADA
+      foto_equipo_frio: 'the cooling unit photo',
+      permiso_sanitario: 'the health permit',
       registro: 'the title or registration',
       seguro: 'the insurance',
     } as Record<string, string>,
