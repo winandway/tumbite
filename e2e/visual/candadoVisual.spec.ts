@@ -639,10 +639,11 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(tarjeta).toHaveScreenshot('driver-tu-gerente-soporte.png');
   });
 
-  // C-BIENVENIDA-GRUPO-ZONA: la bienvenida con el grupo de WhatsApp de la zona (Driver y la app Divoox).
+  // C-BIENVENIDA-GRUPO-ZONA: la bienvenida con el grupo de WhatsApp de la zona (solo Driver).
   for (const [app, rol, ruta] of [
+    // C-GRUPO-SOLO-CONDUCTORES (14 dic 2026): el grupo de la zona es de conductores; la app de
+    // clientes ya no muestra la bienvenida al grupo (lo cuida grupoSoloConductores.test.ts).
     ['driver', 'repartidor', '/driver'],
-    ['cliente', 'cliente', '/app'],
   ] as const)
     test(`${app}-bienvenida-grupo`, async ({ page, request }) => {
       const c = await cuenta(request, rol);
