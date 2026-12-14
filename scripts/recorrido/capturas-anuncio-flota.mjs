@@ -22,7 +22,7 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const PUERTO = new globalThis.URL(URL).port;
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'recorrido');
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 mkdirSync(ORIGINALES, { recursive: true });
 const HORA = new Date('2026-12-12T10:00:00-05:00');
 const MIAMI = { latitude: 25.774, longitude: -80.194 };

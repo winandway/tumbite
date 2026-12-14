@@ -19,7 +19,7 @@ const RAIZ = process.cwd();
 const PANEL = process.env.PANEL ?? 'http://localhost:5187';
 if (!/^http:\/\/localhost:\d+$/.test(PANEL))
   throw new Error('Este guion solo corre contra el panel local.');
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'gerente-soporte');
 const REVISAR = join(RAIZ, '.recorrido', 'capturas-soporte');
 const ENTREGA = process.env.ENTREGA ?? '';

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Guia } from './guias';
@@ -11,6 +11,7 @@ import { SINONIMOS } from './sinonimos';
 import { iconoDeGuia } from './iconosGuia';
 import { TEXTOS_FLEX, imgFlex } from '../Flex';
 import { TEXTOS_SITIO } from '../textos';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-DOCS-CARRO y C-DOCS-SEMANA (14 nov 2026) — todos los países: lo construido esta semana tiene su
@@ -74,7 +75,7 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
         for (const c of g.capturas ?? []) {
           expect(c.src).toMatch(/^\/docs\/recorrido-[a-z0-9-]+\.webp$/);
           expect(c.src.endsWith(`-${idioma}.webp`), c.src).toBe(true);
-          expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
+          expect(capturaExiste(c.src), c.src).toBe(true);
           expect(c.alt.length).toBeGreaterThan(10);
         }
       }
@@ -214,7 +215,7 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
     expect(TEXTOS_FLEX.es.cobro.texto).toMatch(/En Venezuela el cliente paga al recibir/);
     // C-PAQUETE-DIETA (10 dic): esas dos salen de la carpeta de las guías, ya no copiadas.
     for (const n of ['panel-caja', 'driver-cobrar'])
-      expect(existsSync(join(PUBLICO, imgFlex(n, 'es'))), n).toBe(true);
+      expect(capturaExiste(imgFlex(n, 'es')), n).toBe(true);
     // …y esas no existen en inglés en la carpeta de la web: nadie las puede volver a enlazar.
     const flex = readdirSync(join(PUBLICO, 'flex'));
     for (const vieja of [
@@ -239,7 +240,7 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
       en.sinTecnologia.panel,
     ])
       // C-PAQUETE-DIETA (7 dic 2026): las que comparte con Docs se leen de public/docs (imgFlex).
-      expect(existsSync(join(PUBLICO, imgFlex(n, 'en'))), n).toBe(true);
+      expect(capturaExiste(imgFlex(n, 'en')), n).toBe(true);
     // El guion que toma la recarga y la parada en Novi deja también las de la web.
     const raiz = join(__dirname, '..', '..', '..', '..', '..', 'scripts');
     expect(readFileSync(join(raiz, 'recorrido', 'capturas-flex.mjs'), 'utf8')).toContain(

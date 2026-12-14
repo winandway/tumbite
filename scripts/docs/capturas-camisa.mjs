@@ -14,7 +14,7 @@ import { join } from 'node:path';
 const raiz = join(import.meta.dirname, '..', '..');
 const base = process.argv[2] ?? 'http://localhost:5173';
 const originales = join(raiz, 'docs', 'capturas', 'camisa');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+const publicas = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(originales, { recursive: true });
 
 const navegador = await chromium.launch();

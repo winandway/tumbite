@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import {
@@ -7,13 +5,13 @@ import {
   CAPTURAS_PIN_MATA_MAPA,
   GUIAS_PIN_MATA_MAPA,
 } from './pinMataMapa';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-PIN-MATA-MAPA (8 dic 2026) — todos los países. Las guías del pasajero y del conductor están
  * completas en los dos idiomas, sin nada interno, y se publican en Docs exactamente cuando sus
  * capturas existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-CAMBIAR-DESTINO: las guías públicas', () => {
   for (const quien of ['pasajero', 'conductor'] as const)
@@ -40,7 +38,7 @@ describe('C-CAMBIAR-DESTINO: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       [GUIAS_PIN_MATA_MAPA[i].pasajero, GUIAS_PIN_MATA_MAPA[i].conductor].every((g) =>
-        (g.capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (g.capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(PIN_MATA_MAPA_PUBLICADA, 'cambia PIN_MATA_MAPA_PUBLICADA al tomar las capturas').toBe(

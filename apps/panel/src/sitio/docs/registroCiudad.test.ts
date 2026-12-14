@@ -109,13 +109,13 @@ describe('C-REGISTRO-TODO-EL-PAIS (parte C): la guía pública del registro desd
     }
   });
 
-  it('publicada, cada captura es REAL y está: original en docs/capturas y WebP en lo público', () => {
+  it('publicada, cada captura es REAL y está: original en docs/capturas y WebP en el almacén (C-CAPTURAS-ALMACEN)', () => {
     if (!REGISTRO_CIUDAD_PUBLICADA) return;
     const raiz = join(__dirname, '..', '..', '..', '..', '..');
     const faltan = (['es', 'en'] as const).flatMap((idioma) =>
       PASOS_CAPTURA_REGISTRO_CIUDAD.flatMap((paso) => [
         `docs/capturas/registro-ciudad-${paso}-${idioma}.png`,
-        `apps/panel/public/docs/registro-ciudad-${paso}-${idioma}.webp`,
+        `docs/capturas-almacen/registro-ciudad-${paso}-${idioma}.webp`,
       ]).filter((r) => !existsSync(join(raiz, r))),
     );
     expect(faltan).toEqual([]);

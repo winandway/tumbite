@@ -1,15 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { CAPTURAS_CUENTA_UNICA, CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-CUENTA-UNICA (24 nov 2026): las guías públicas «Una cuenta para todo» y «Tener uno o varios
  * restaurantes con tu cuenta» están completas en los dos idiomas, dicen «conductor», no cuentan nada
  * interno (unir cuentas es del equipo) y entran en Docs solo con sus capturas reales.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-CUENTA-UNICA: las guías públicas', () => {
   it('completas en español e inglés, con «conductor» y sin nada interno', () => {
@@ -44,12 +42,9 @@ describe('C-CUENTA-UNICA: las guías públicas', () => {
 
   it('entran en Docs solo con sus capturas reales en los dos idiomas', () => {
     const todas = [...CAPTURAS_CUENTA_UNICA.cuenta, ...CAPTURAS_CUENTA_UNICA.restaurantes].flatMap(
-      (n) =>
-        (['es', 'en'] as const).map((i) =>
-          join(PUBLICO, 'docs', `recorrido-cuenta-unica-${n}-${i}.webp`),
-        ),
+      (n) => (['es', 'en'] as const).map((i) => `/docs/recorrido-cuenta-unica-${n}-${i}.webp`),
     );
-    expect(todas.every((f) => existsSync(f))).toBe(CUENTA_UNICA_PUBLICADA);
+    expect(todas.every((f) => capturaExiste(f))).toBe(CUENTA_UNICA_PUBLICADA);
     for (const idioma of ['es', 'en'] as const) {
       const ids = DOCS[idioma].flatMap((s) => s.guias.map((g) => `${s.id}/${g.id}`));
       expect(ids.includes('account/one-account-for-everything')).toBe(CUENTA_UNICA_PUBLICADA);

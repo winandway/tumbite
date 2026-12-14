@@ -14,7 +14,7 @@ const DATOS = JSON.parse(readFileSync(join(raiz, '.recorrido', 'datos.json'), 'u
 const privada = process.argv[2];
 if (!privada) throw new Error('Falta la carpeta de la ayuda interna.');
 mkdirSync(privada, { recursive: true });
-const publica = join(raiz, 'apps', 'panel', 'public', 'docs');
+const publica = join(raiz, 'docs', 'capturas-almacen');
 
 const navegador = await chromium.launch();
 const api = await request.newContext({ baseURL: DATOS.url });

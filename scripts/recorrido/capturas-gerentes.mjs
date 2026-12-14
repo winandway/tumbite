@@ -18,7 +18,7 @@ const RAIZ = join(import.meta.dirname, '..', '..');
 const PUERTO = process.env.PUERTO_CAMPANA ?? '8797';
 const DIR = join(RAIZ, '.recorrido');
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'recorrido');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 execSync('node scripts/recorrido/preparar.mjs', {
   cwd: RAIZ,
   stdio: 'inherit',

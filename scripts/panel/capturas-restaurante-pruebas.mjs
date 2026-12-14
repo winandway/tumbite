@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 // SITIO deja apuntar al panel en desarrollo (con los datos del sitio de pruebas) para una captura suelta.
 const SITIO = process.env.SITIO ?? 'https://staging.tumbite.com';
 const ORIGINALES = join(process.cwd(), 'docs', 'capturas', 'funciones');
-const WEB = join(process.cwd(), 'apps', 'panel', 'public', 'docs');
+const WEB = join(process.cwd(), 'docs', 'capturas-almacen');
 mkdirSync(ORIGINALES, { recursive: true });
 const navegador = await chromium.launch();
 const T = {

@@ -1,13 +1,14 @@
 // Pasa las capturas del recorrido (docs/capturas/recorrido/*.png, las originales) a las versiones
-// livianas de Docs (apps/panel/public/docs/recorrido-<nombre>-<idioma>.webp). Las del celular se
+// livianas de Docs (docs/capturas-almacen/recorrido-<nombre>-<idioma>.webp, C-CAPTURAS-ALMACEN). Las del celular se
 // achican a la mitad; las del panel quedan a su ancho. Uso: npm run recorrido:docs
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { ordenarCapturas } from '../docs/lugarCaptura.mjs';
 
 const raiz = join(import.meta.dirname, '..', '..');
 const origen = join(raiz, 'docs', 'capturas', 'recorrido');
-const destino = join(raiz, 'apps', 'panel', 'public', 'docs');
+const destino = join(raiz, 'docs', 'capturas-almacen');
 let n = 0;
 // C-AYUDA-INTERNA: lo del superadmin nunca pasa a Docs públicos, aunque quede una original aquí.
 const INTERNA = /^(moderacion-computadora-bandeja-|super-)/;
@@ -29,4 +30,6 @@ for (const archivo of readdirSync(origen).filter((f) => f.endsWith('.png') && !I
   ]);
   n++;
 }
+// C-CAPTURAS-ALMACEN: las de «Cómo funciona» se quedan en el sitio; el resto, al almacén.
+ordenarCapturas();
 console.log(`recorrido: ${n} capturas listas para Docs`);

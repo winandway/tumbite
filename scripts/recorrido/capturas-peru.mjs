@@ -29,7 +29,7 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, CARPETA, 'datos.json'), 'utf8')
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'recorrido');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 const ZONA = 'PE-ICA-ICA';
 // Las coordenadas son reales (el precio y la ruta salen del servidor); las direcciones, genéricas.
 const ORIGEN = { lat: -14.0648, lng: -75.7296, direccion: 'Plaza Central' };

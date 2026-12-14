@@ -27,7 +27,7 @@ execSync('node scripts/recorrido/preparar.mjs', {
 });
 const DATOS = JSON.parse(readFileSync(join(DIR, 'datos.json'), 'utf8'));
 const URL = DATOS.url;
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 const ORIGINALES_PUBLICAS = join(RAIZ, 'docs', 'capturas', 'funciones');
 for (const d of [ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS, PUBLICAS, ORIGINALES_PUBLICAS])
   mkdirSync(d, { recursive: true });

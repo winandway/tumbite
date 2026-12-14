@@ -20,7 +20,7 @@ import { mapaSinRotulos } from '../recorrido/neutro.mjs';
 const SITIO = 'https://staging.tumbite.com';
 const RAIZ = process.cwd();
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'funciones');
-const WEB = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const WEB = join(RAIZ, 'docs', 'capturas-almacen');
 fs.mkdirSync(ORIGINALES, { recursive: true });
 
 const fila = fs

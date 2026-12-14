@@ -41,7 +41,7 @@ cpSync(join(RAIZ, 'apps/repartidor/dist-web'), join(DIR, 'sitio', 'driver'), { r
 cpSync(join(RAIZ, 'apps/cliente/dist-web'), join(DIR, 'sitio', 'app'), { recursive: true });
 const DATOS = JSON.parse(readFileSync(join(DIR, 'datos.json'), 'utf8'));
 const URL = DATOS.url;
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'recorrido');
 mkdirSync(ORIGINALES_PRIVADAS, { recursive: true });
 mkdirSync(CAPTURAS_PRIVADAS, { recursive: true });

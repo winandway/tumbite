@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import {
@@ -7,12 +5,12 @@ import {
   GUIA_VERIFICAR_CELULAR,
   VERIFICAR_CELULAR_PUBLICADA,
 } from './verificarCelular';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-TELEFONO-AL-REGISTRARSE (22 nov 2026): la guía pública «Confirma tu celular» está completa en los
  * dos idiomas, sin nada interno, y se publica exactamente cuando sus capturas reales existen.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-TELEFONO-AL-REGISTRARSE: la guía pública', () => {
   it('está completa en español e inglés, con las mismas partes y sin nada interno', () => {
@@ -47,9 +45,9 @@ describe('C-TELEFONO-AL-REGISTRARSE: la guía pública', () => {
 
   it('entra en Docs («Tu cuenta») solo con sus capturas reales en los dos idiomas', () => {
     const todas = CAPTURAS_VERIFICAR_CELULAR.flatMap((n) =>
-      (['es', 'en'] as const).map((i) => join(PUBLICO, 'docs', `recorrido-celular-${n}-${i}.webp`)),
+      (['es', 'en'] as const).map((i) => `/docs/recorrido-celular-${n}-${i}.webp`),
     );
-    expect(todas.every((f) => existsSync(f))).toBe(VERIFICAR_CELULAR_PUBLICADA);
+    expect(todas.every((f) => capturaExiste(f))).toBe(VERIFICAR_CELULAR_PUBLICADA);
     for (const idioma of ['es', 'en'] as const) {
       const cuenta = DOCS[idioma].find((s) => s.id === 'account');
       expect(cuenta?.guias.some((g) => g.id === 'verify-your-phone')).toBe(

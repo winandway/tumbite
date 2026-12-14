@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test';
 const raiz = join(import.meta.dirname, '..', '..');
 const base = `http://localhost:${process.env.PUERTO_RECORRIDO ?? '8790'}`;
 const carpeta = join(raiz, 'docs', 'capturas', 'recorrido');
-const publica = join(raiz, 'apps', 'panel', 'public', 'docs');
+const publica = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(carpeta, { recursive: true });
 
 const TODAS = [

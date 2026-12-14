@@ -26,7 +26,7 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'viajes-fijos');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 mkdirSync(SALIDA, { recursive: true });
 
 const LUGARES = {

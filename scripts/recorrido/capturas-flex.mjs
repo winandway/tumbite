@@ -617,7 +617,7 @@ if (IDIOMAS.includes('en')) {
 await navegador.close();
 // Para Docs, SOLO las de esta corrida (no se corre recorrido:docs entero): las del celular a 540 de
 // ancho y las del panel a su ancho, como las convierte scripts/recorrido/a-docs.mjs.
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 for (const idioma of IDIOMAS)
   for (const n of [
     'importar',

@@ -1,15 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { GUIAS_AVISOS_QUE_RECIBES } from './avisosQueRecibes';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-AVISOS-COMIDA, C-SALDO-BAJO y C-PANICO-INSISTE (24 nov 2026) — todos los países. Las guías «Qué
  * avisos recibes» del cliente, del conductor y del restaurante están completas en los dos idiomas, con
  * capturas reales, sin nada interno ni ciudades ni montos, y publicadas en su sección de Docs.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const DONDE = { cliente: 'ordering', conductor: 'drivers', restaurante: 'restaurants' } as const;
 
 describe('Docs: «Qué avisos recibes» por actor', () => {
@@ -28,7 +26,7 @@ describe('Docs: «Qué avisos recibes» por actor', () => {
         expect(g.capturas?.length).toBeGreaterThanOrEqual(1);
         for (const c of g.capturas ?? []) {
           expect(c.src).toContain(`-${idioma}.webp`);
-          expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
+          expect(capturaExiste(c.src), c.src).toBe(true);
         }
         for (const q of g.preguntas ?? []) expect(q).toMatch(/\?$/);
         const texto = JSON.stringify(g);

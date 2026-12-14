@@ -16,3 +16,14 @@ export const CAPTURAS_EN_ALMACEN: ReadonlySet<string> = new Set(
         .map((f) => `/docs/${f}`)
     : [],
 );
+
+const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
+
+/**
+ * ¿Existe esta captura de Docs? Cuenta igual si está en la carpeta del sitio (las de las páginas
+ * públicas: Divoox Flex y «Cómo funciona») o en el almacén (todas las demás). Recibe la dirección
+ * pública, /docs/<nombre>.webp, como la usan las guías.
+ */
+export const capturaExiste = (src: string): boolean =>
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- dirección de una guía, dentro de public
+  CAPTURAS_EN_ALMACEN.has(src) || existsSync(join(PUBLICO, src));

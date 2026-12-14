@@ -15,7 +15,7 @@ import { chromium } from '@playwright/test';
 const RAIZ = join(import.meta.dirname, '..', '..');
 const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'utf8'));
 const URL = DATOS.url;
-const PUBLICA = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICA = join(RAIZ, 'docs', 'capturas-almacen');
 const webp = (png, destino) =>
   execFileSync('cwebp', ['-quiet', '-q', '82', '-resize', '540', '0', png, '-o', destino]);
 

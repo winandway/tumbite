@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const raiz = join(import.meta.dirname, '..', '..');
 const referencias = join(raiz, 'e2e', 'visual', 'referencias');
 const originales = join(raiz, 'docs', 'capturas', 'recorrido');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+const publicas = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(originales, { recursive: true });
 // La de Driver se corta por encima de lo que la nube tapa (el mapa y el deslizador animados salen como
 // un bloque de color en la referencia): en Docs se ve la tarjeta del PIN, el chat y el cobro.

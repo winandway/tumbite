@@ -108,6 +108,6 @@ for (const idioma of ['es', 'en']) {
 await navegador.close();
 for (const l of ['es', 'en'])
   execSync(
-    `cwebp -quiet -q 82 "${join(salida, `productos-${l}.png`)}" -o "${join(raiz, 'apps', 'panel', 'public', 'docs', `tiendas-productos-${l}.webp`)}"`,
+    `cwebp -quiet -q 82 "${join(salida, `productos-${l}.png`)}" -o "${join(raiz, 'docs', 'capturas-almacen', `tiendas-productos-${l}.webp`)}"`,
   );
 console.log('ok');

@@ -23,7 +23,7 @@ import { CAPTURAS_PRIVADAS, ORIGINALES_PRIVADAS } from './ayudaPrivada.mjs';
 const RAIZ = process.cwd();
 const API = process.env.API ?? 'http://localhost:8798';
 const PANEL = process.env.PANEL ?? 'http://localhost:5181';
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 // Las originales de las públicas, en buena calidad (regla de Docs): docs/capturas/contratos/.
 const ORIGINALES_PUBLICAS = join(RAIZ, 'docs', 'capturas', 'contratos');
 const REVISAR = join(RAIZ, '.simulador', 'capturas-contratos');

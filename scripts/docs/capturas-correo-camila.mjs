@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 
 const RAIZ = process.cwd();
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'funciones');
-const WEB = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const WEB = join(RAIZ, 'docs', 'capturas-almacen');
 fs.mkdirSync(ORIGINALES, { recursive: true });
 
 const entrada = join(RAIZ, 'scripts', 'docs', '.entrada-correo-camila.ts');

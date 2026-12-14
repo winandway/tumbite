@@ -16,7 +16,7 @@ const RAIZ = join(import.meta.dirname, '..', '..');
 const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'utf8'));
 const URL = DATOS.url;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'metas');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 mkdirSync(SALIDA, { recursive: true });
 
 const L = {

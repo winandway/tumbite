@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import {
@@ -7,13 +5,13 @@ import {
   GUIA_VIAJE_TERCERO,
   VIAJE_TERCERO_PUBLICADA,
 } from './viajeTercero';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-VIAJE-TERCERO (6 dic 2026) — todos los países con Moto o Carro. La guía «Pide un viaje para otra
  * persona» está completa en los dos idiomas (quien pide, la persona sin app y Driver), sin nada
  * interno, y se publica en Docs exactamente cuando sus capturas existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-VIAJE-TERCERO: la guía pública', () => {
   it('está completa y pareja en español e inglés', () => {
@@ -42,7 +40,7 @@ describe('C-VIAJE-TERCERO: la guía pública', () => {
 
   it('se publica en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      (GUIA_VIAJE_TERCERO[i].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+      (GUIA_VIAJE_TERCERO[i].capturas ?? []).every((c) => capturaExiste(c.src)),
     );
     expect(VIAJE_TERCERO_PUBLICADA, 'cambia VIAJE_TERCERO_PUBLICADA al tomar las capturas').toBe(
       existen,

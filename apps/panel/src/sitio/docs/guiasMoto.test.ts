@@ -1,14 +1,12 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { BORRADORES_MOTO, GUIAS_MOTO } from './borradores/moto';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-DOCS-MOTO (13 nov 2026, Venezuela): las guías de Divoox Moto publicadas en Docs, con capturas
  * REALES, en los dos idiomas, sin «Pronto» y diciendo que Moto se abre ciudad por ciudad.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-DOCS-MOTO: guías de Moto publicadas', () => {
   it('están en «Para pedir» y en «Repartidores», en español y en inglés', () => {
@@ -40,7 +38,7 @@ describe('C-DOCS-MOTO: guías de Moto publicadas', () => {
         expect(g.capturas?.length ?? 0).toBeGreaterThanOrEqual(3);
         for (const c of g.capturas ?? []) {
           expect(c.src).toMatch(/^\/docs\/recorrido-moto-(ve|us)-/);
-          expect(existsSync(join(PUBLICO, c.src))).toBe(true);
+          expect(capturaExiste(c.src)).toBe(true);
           expect(c.alt.length).toBeGreaterThan(10);
         }
       }

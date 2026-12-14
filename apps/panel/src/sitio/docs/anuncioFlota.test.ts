@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import {
@@ -7,13 +5,13 @@ import {
   CAPTURAS_ANUNCIO_FLOTA,
   GUIA_ANUNCIO_FLOTA,
 } from './anuncioFlota';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-ANUNCIO-FLOTA-PESADA (9 dic 2026) — todos los países. La guía del conductor está completa en los dos
  * idiomas, cada captura en su idioma, sin nada interno ni «pronto», y entra en Docs exactamente cuando
  * sus capturas reales existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-ANUNCIO-FLOTA-PESADA: la guía pública', () => {
   it('está completa en español e inglés', () => {
@@ -50,7 +48,7 @@ describe('C-ANUNCIO-FLOTA-PESADA: la guía pública', () => {
 
   it('se publica en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      (GUIA_ANUNCIO_FLOTA[i].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+      (GUIA_ANUNCIO_FLOTA[i].capturas ?? []).every((c) => capturaExiste(c.src)),
     );
     expect(ANUNCIO_FLOTA_PUBLICADA, 'cambia ANUNCIO_FLOTA_PUBLICADA al tomar las capturas').toBe(
       existen,

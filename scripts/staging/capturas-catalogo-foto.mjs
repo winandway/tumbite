@@ -15,7 +15,7 @@ import { pedirConReintento } from './pedirConReintento.mjs';
 
 const URL_PRUEBAS = 'https://staging.tumbite.com';
 const CLAVE = process.env.CLAVE_DEMO ?? 'Demo2026!';
-const SALIDA = join(import.meta.dirname, '..', '..', 'apps', 'panel', 'public', 'docs');
+const SALIDA = join(import.meta.dirname, '..', '..', 'docs', 'capturas-almacen');
 const tmp = mkdtempSync(join(tmpdir(), 'catalogo-foto-'));
 
 const r = await pedirConReintento(`${URL_PRUEBAS}/datos/cuentas/entrar`, {

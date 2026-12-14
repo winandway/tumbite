@@ -12,7 +12,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { basename, extname, join } from 'node:path';
 
 const raiz = join(import.meta.dirname, '..', '..');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN (14 dic 2026): las capturas de Docs están en el almacén y unas pocas (Flex,
+// «Cómo funciona», descargas) en la carpeta del sitio. Se miden todas, estén donde estén.
+const carpetas = [
+  join(raiz, 'apps', 'panel', 'public', 'docs'),
+  join(raiz, 'docs', 'capturas-almacen'),
+];
 const grandes = join(raiz, '.docs-grande');
 const originales = join(raiz, 'docs', 'capturas');
 const salida = join(raiz, 'apps', 'panel', 'src', 'sitio', 'docs', 'capturasMedidas.json');
@@ -50,11 +55,14 @@ const anterior = existsSync(salida) ? JSON.parse(readFileSync(salida, 'utf8')) :
 mkdirSync(grandes, { recursive: true });
 const manifiesto = {};
 let hechas = 0;
-for (const archivo of readdirSync(publicas)
-  .filter((f) => f.endsWith('.webp'))
-  .sort()) {
+const publicas = carpetas
+  .filter((d) => existsSync(d))
+  .flatMap((d) => readdirSync(d).map((f) => ({ f, d })))
+  .filter(({ f }) => f.endsWith('.webp'))
+  .sort((a, b) => a.f.localeCompare(b.f));
+for (const { f: archivo, d: carpeta } of publicas) {
   const nombre = archivo.replace(/\.webp$/, '');
-  const ruta = join(publicas, archivo);
+  const ruta = join(carpeta, archivo);
   const [w, h] = medidas(ruta);
   manifiesto[nombre] = [w, h];
   // La original tiene que ser LA MISMA imagen (misma proporción), no otra con el mismo nombre.

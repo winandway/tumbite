@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const raiz = join(import.meta.dirname, '..', '..');
 const referencias = join(raiz, 'e2e', 'visual', 'referencias');
 const originales = join(raiz, 'docs', 'capturas', 'recorrido');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+const publicas = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(originales, { recursive: true });
 const PARES = [
   ['cliente-destino-boton', 'boton'],

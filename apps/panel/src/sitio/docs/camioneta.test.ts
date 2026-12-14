@@ -1,15 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { CAMIONETA_PUBLICADA, CAPTURAS_CAMIONETA, GUIAS_CAMIONETA } from './camioneta';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-CAMIONETA (6 dic 2026) — todos los países. Las guías del pasajero y del conductor están completas
  * en los dos idiomas, cada captura en su idioma, sin nada interno, y se publican en Docs exactamente
  * cuando sus capturas reales existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-CAMIONETA: las guías públicas', () => {
   for (const quien of ['pasajero', 'conductor'] as const)
@@ -48,7 +46,7 @@ describe('C-CAMIONETA: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       [GUIAS_CAMIONETA[i].pasajero, GUIAS_CAMIONETA[i].conductor].every((g) =>
-        (g.capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (g.capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(CAMIONETA_PUBLICADA, 'cambia CAMIONETA_PUBLICADA al tomar las capturas').toBe(existen);

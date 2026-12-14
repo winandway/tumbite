@@ -27,7 +27,7 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'recorrido');
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 const REVISION = process.env.CAPTURAS_REVISION ?? '';
 for (const d of [SALIDA, ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS, ...(REVISION ? [REVISION] : [])])
   mkdirSync(d, { recursive: true });

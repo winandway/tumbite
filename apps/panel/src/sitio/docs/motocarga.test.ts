@@ -1,15 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { CAPTURAS_MOTOCARGA, GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-MOTOCARGA (13 dic 2026) — Venezuela. Las dos guías (pedir una Motocarga y registrarla en Driver)
  * están completas en los dos idiomas, cada captura en su idioma, sin nada interno, y se publican en
  * Docs exactamente cuando sus capturas reales existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const PARTES = ['cliente', 'conductor'] as const;
 
 describe('C-MOTOCARGA: las guías públicas', () => {
@@ -48,7 +46,7 @@ describe('C-MOTOCARGA: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       PARTES.every((p) =>
-        (GUIAS_MOTOCARGA[i][p].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (GUIAS_MOTOCARGA[i][p].capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(CAPTURAS_MOTOCARGA.length).toBeGreaterThan(0);

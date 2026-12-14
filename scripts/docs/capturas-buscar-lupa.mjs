@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 const base = process.argv[2] ?? 'http://localhost:5181';
 const raiz = join(import.meta.dirname, '..', '..');
 const originales = join(raiz, 'docs', 'capturas', 'funciones');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+const publicas = join(raiz, 'docs', 'capturas-almacen');
 
 const PASADAS = {
   es: { prefijo: '/es', busqueda: 'wallet', guia: '/docs/ordering/ride-moto', captura: 1 },

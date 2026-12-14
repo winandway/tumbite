@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { CAPTURAS_PERU, GUIAS_PERU, PERU_PUBLICADA } from './peru';
+import { capturaExiste } from './capturasAlmacenPruebas';
 
 /**
  * C-PERFIL-PERU y C-PAGO-A-CELULAR (19 nov 2026) — Perú. Las guías públicas de Perú están completas en
@@ -11,7 +12,6 @@ import { CAPTURAS_PERU, GUIAS_PERU, PERU_PUBLICADA } from './peru';
  * pantallas de Estados Unidos. C-DOCS-SIN-DATOS-REALES: ninguna captura se describe con una ciudad.
  */
 const RAIZ = join(__dirname, '..', '..', '..', '..', '..');
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const CLAVES = ['pagar', 'cobrar', 'recargar', 'papeles'] as const;
 
 describe('C-PERFIL-PERU: las guías públicas de Perú', () => {
@@ -58,9 +58,7 @@ describe('C-PERFIL-PERU: las guías públicas de Perú', () => {
 
   it('sus capturas reales existen, y están en Docs solo si el interruptor está encendido', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      CLAVES.every((k) =>
-        (GUIAS_PERU[i][k].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
-      ),
+      CLAVES.every((k) => (GUIAS_PERU[i][k].capturas ?? []).every((c) => capturaExiste(c.src))),
     );
     // Las capturas ya existen; publicar es además una decisión: solo cuando Ica esté encendida.
     expect(existen, 'faltan capturas: node scripts/recorrido/capturas-peru.mjs').toBe(true);

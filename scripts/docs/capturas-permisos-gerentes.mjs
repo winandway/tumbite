@@ -30,7 +30,7 @@ const API = process.env.API ?? 'http://localhost:8790';
 const PANEL = process.env.PANEL ?? 'http://localhost:5187';
 if (!/^http:\/\/localhost:\d+$/.test(API) || !/^http:\/\/localhost:\d+$/.test(PANEL))
   throw new Error('Este guion solo corre contra el servidor y el panel locales.');
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 const ORIGINALES_PUBLICAS = join(RAIZ, 'docs', 'capturas', 'gerente-registros');
 const REVISAR = join(RAIZ, '.recorrido', 'capturas-permisos');
 for (const d of [ORIGINALES_PRIVADAS, CAPTURAS_PRIVADAS, ORIGINALES_PUBLICAS, REVISAR])

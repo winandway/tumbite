@@ -17,7 +17,7 @@ import { sql, q } from '../aceptacion/base-pruebas.mjs';
 import { pedirConReintento } from './pedirConReintento.mjs';
 
 const URL = 'https://staging.tumbite.com';
-const DOCS = join(process.cwd(), 'apps', 'panel', 'public', 'docs');
+const DOCS = join(process.cwd(), 'docs', 'capturas-almacen');
 const ORIGINALES = join(process.cwd(), 'docs', 'capturas', 'camila');
 const ENTREGA = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'camila', 'docs');
 mkdirSync(ENTREGA, { recursive: true });
