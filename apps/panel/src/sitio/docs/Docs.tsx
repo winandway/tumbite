@@ -18,6 +18,7 @@ import { type PaginaParaBuscar, cargarPaginas } from './indicePaginas';
 import { ESPERA_MS, registrarSinResultado } from './sinResultado';
 import { CapturasConLupa } from './Lupa';
 import { PaginaVideos, VideoDeDocs } from './VideoDocs';
+import { VideoTutorial } from './VideoTutorial';
 import { PaginaMarketing } from './Marketing';
 import { TEXTOS_VIDEO, VIDEOS, type VideoDocs, videosDeGuia, videosEnIdioma } from './videos';
 import { CIUDADES } from '../cobertura';
@@ -850,6 +851,8 @@ function PaginaGuia({
         </ul>
       )}
       {videos.filter((v) => v.lugar === 'arriba').map(video)}
+      {/* C-TUTORIALES-VIDEO: el video del «Manual de arranque» (el mismo del banner de la app). */}
+      {guia.tutorial ? <VideoTutorial id={guia.tutorial} idioma={idioma} /> : null}
       {/* C-CATALOGO-VIDEOS: el video publicado en las redes que explica esta guía (catálogo único). */}
       {(() => {
         // Solo si la guía no tiene su propio video de Docs (no se cargan dos ni nada de YouTube de más).

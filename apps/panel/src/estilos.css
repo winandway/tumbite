@@ -8990,6 +8990,25 @@ body.modo-tableta .cabecera {
   border-radius: 10px;
   padding: 10px 14px;
 }
+/* C-TUTORIALES-VIDEO: el video vertical del «Manual de arranque», arriba de los pasos. */
+.docs-tutorial-video {
+  margin: 16px 0 24px;
+  max-width: 320px;
+}
+.docs-tutorial-video video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  background: #101010;
+  object-fit: contain;
+}
+.docs-tutorial-video figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #666b73;
+}
 /* C-MARKETING-TUTORIALES: la lista de piezas y la ficha de cada una. */
 .docs-marketing-lista {
   list-style: none;

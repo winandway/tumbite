@@ -384,3 +384,64 @@
   flex-direction: column;
   gap: 2px;
 }
+
+/* C-TUTORIALES-VIDEO: los videos del «Manual de arranque» (tarjeta por tutorial, columna por idioma). */
+.tutoriales-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.tutoriales-tarjeta {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.tutoriales-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.tutoriales-idiomas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.tutoriales-idioma {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.tutoriales-idioma-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.tutoriales-video {
+  width: 160px;
+  aspect-ratio: 9 / 16;
+  border-radius: 10px;
+  background: #101010;
+  object-fit: cover;
+}
+.tutoriales-vacio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #666b73;
+  padding: 12px;
+  border: 1px dashed #c9ccd1;
+  border-radius: 10px;
+}
+.tutoriales-avisos {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: #b45309;
+}

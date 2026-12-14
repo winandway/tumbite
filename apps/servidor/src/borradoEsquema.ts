@@ -62,6 +62,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   anuncios_dia: 'sin_persona',
   avisos_stripe: 'sin_persona',
   banners: 'sin_persona',
+  // C-TUTORIALES-VIDEO: los videos los sube el equipo; las vistas son contadores por día, sin persona.
+  tutoriales_videos: 'equipo',
+  tutoriales_vistas: 'sin_persona',
   camila_conocimiento: 'sin_persona',
   camila_correo_dia: 'sin_persona',
   camila_fallos: 'sin_persona',

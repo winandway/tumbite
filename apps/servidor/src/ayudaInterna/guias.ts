@@ -3785,6 +3785,9 @@ const banners: Record<IdiomaAyuda, Guia> = {
       'Cada banner lleva su imagen, el titular y el texto en español y en inglés, a dónde lleva al tocarlo (un servicio, un restaurante, una tienda o un cupón), en qué países o ciudades sale, desde cuándo y hasta cuándo, y su peso y su orden. Sin marcar países ni ciudades, sale en todas partes; un país incluye todas sus ciudades. Si lleva a un servicio (Moto, Carro, Envíos…), además solo sale en las ciudades donde ese servicio está encendido para el público, así nunca se anuncia algo que no se puede pedir; Comida sale siempre.',
       'La imagen se sube desde archivos, se toma con la cámara o se crea con IA: escribes la idea, eliges dos o tres opciones y tocas «Elegir esta». La IA usa solo el modelo económico aprobado y tiene un tope de imágenes por día para todo Divoox; el panel te dice cuántas van. Si se llega al tope, se sube la imagen a mano.',
       'Todo banner nace en borrador y no lo ve nadie fuera del equipo. Sale al público solo cuando tocas «Aprobar y publicar»; la app lo muestra en menos de un minuto. Si cambias un banner publicado, vuelve a borrador hasta que lo apruebes otra vez. «Pausar» lo quita de la app sin borrarlo; borrar está en los tres puntos y pide confirmación.',
+      'Un banner también puede llevar a un video tutorial, a una pantalla de la app (la billetera; en Driver, Ganancias o Billetera) o a una guía de Docs, que se abre dentro de la app. Arriba eliges para qué app es: la del cliente o Divoox Driver. Los de Driver salen en la franja de promociones de su inicio y solo pueden llevar a un video, una pantalla o una guía.',
+      'Los videos tutoriales se suben abajo, en «Videos tutoriales», uno por idioma: MP4 vertical, de 480 de ancho, de 30 a 45 segundos, con los subtítulos dentro y preparado para empezar sin bajarse entero. El panel rechaza lo que no sirve (otro formato o más de 8 MB) y avisa en amarillo lo que pasa de 5 MB o de 45 segundos. Después del video se sube su carátula. Un banner con video no se puede publicar hasta que su video esté subido, y en cada idioma solo sale si ese idioma tiene video.',
+      'Cada tutorial muestra cuántas personas lo abrieron y cuántas lo terminaron en los últimos 30 días.',
     ],
     capturas: [
       capBanners(
@@ -3804,6 +3807,7 @@ const banners: Record<IdiomaAyuda, Guia> = {
       '¿Cómo pongo un banner solo en una ciudad?',
       '¿Por qué no sale mi banner en la app?',
       '¿Cuántas imágenes con IA puedo crear por día?',
+      '¿Cómo pongo un video tutorial en un banner?',
     ],
     pasos: [
       'Abre «Banners de la app» en el menú y toca «Nuevo banner».',
@@ -3824,6 +3828,9 @@ const banners: Record<IdiomaAyuda, Guia> = {
       'Each banner has its image, the headline and text in Spanish and English, where tapping it leads (a service, a restaurant, a store, or a coupon), which countries or cities it shows in, its start and end, and its weight and order. With no countries or cities checked, it shows everywhere; a country includes all its cities. If it opens a service (Moto, Car, Deliveries…), it also only shows in the cities where that service is on for the public, so nothing is advertised that can’t be ordered; Food always shows.',
       'The image is uploaded from files, taken with the camera, or created with AI: write the idea, pick two or three options, and tap “Pick this one.” AI uses only the approved low-cost model and has a daily image limit for all of Divoox; the panel shows how many are used. If the limit is reached, upload the image by hand.',
       'Every banner starts as a draft and nobody outside the team sees it. It goes live only when you tap “Approve and publish”; the app shows it in less than a minute. If you change a published banner, it goes back to draft until you approve it again. “Pause” removes it from the app without deleting it; delete is in the three-dot menu and asks for confirmation.',
+      'A banner can also open a video tutorial, an app screen (the wallet; in Driver, Earnings or Wallet), or a Docs guide, which opens inside the app. At the top you choose which app it’s for: the customer app or Divoox Driver. Driver banners show in the promotions strip on its home screen and can only open a video, a screen, or a guide.',
+      'Video tutorials are uploaded below, in “Video tutorials,” one per language: a vertical MP4, 480 wide, 30 to 45 seconds, with subtitles burned in and set up to start before it fully downloads. The panel rejects what won’t work (another format or over 8 MB) and warns in yellow about anything over 5 MB or 45 seconds. After the video, upload its cover. A video banner can’t be published until its video is uploaded, and in each language it only shows if that language has a video.',
+      'Each tutorial shows how many people opened it and how many finished it in the last 30 days.',
     ],
     capturas: [
       capBanners(
@@ -3843,6 +3850,7 @@ const banners: Record<IdiomaAyuda, Guia> = {
       'How do I show a banner in just one city?',
       'Why isn’t my banner showing in the app?',
       'How many AI images can I create per day?',
+      'How do I put a video tutorial on a banner?',
     ],
     pasos: [
       'Open “App banners” in the menu and tap “New banner.”',

@@ -1,5 +1,13 @@
 import { bannersDeComercios } from '../prioridadComercio';
-import { TOPES_BANNER } from '@tumbite/compartido';
+import {
+  GUIA_DOCS,
+  PANTALLAS_BANNER,
+  TOPES_BANNER,
+  TUTORIALES,
+  tutorialPorId,
+} from '@tumbite/compartido';
+import { DOCS_PUBLICOS } from '../camila/docsPublicos';
+import { conVideo, videosSubidos } from '../tutoriales';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -9,8 +17,13 @@ import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import {
+  APPS_BANNER,
   type Banner,
   DESTINOS,
+  DESTINOS_CONDUCTOR,
+  destinosQueEntiende,
+  segunApp,
+  segunVideo,
   LUGARES,
   type Lugar,
   SERVICIOS_DESTINO,
@@ -51,6 +64,9 @@ const PAIS = /^[A-Z]{2}$/;
 
 /**
  * GET /datos/banners?lugar=cabecera|promociones&ciudad=<zona>&pais=<XX>&idioma=es|en&excluir=<id>
+ *   &app=cliente|conductor&destinos=video,pantalla,guia
+ * C-TUTORIALES-VIDEO: sin `app` es el cliente (las apps de antes no la mandan); un video, una
+ * pantalla o una guía solo llegan a la app que dice que sabe abrirlos (`destinos`).
  * Solo lee (mirar no escribe) y lo leído se recuerda 60 s en memoria. La cabecera elige uno por peso
  * en cada llamada (por eso no se guarda en cachés compartidas); el carrusel se puede guardar 60 s.
  */
@@ -67,11 +83,16 @@ banners.get('/banners', async (c) => {
   // El inglés es el idioma principal (EE. UU.); el español, cuando la app lo pide.
   const idioma = c.req.query('idioma') === 'es' ? 'es' : 'en';
   const origen = new URL(c.req.url).origin;
-  const porCiudad = visiblesPara(
-    await publicadosDe(db, lugar as Lugar, ahora),
-    { zona, pais },
-    ahora,
+  const app = c.req.query('app') === 'conductor' ? 'conductor' : 'cliente';
+  const deLaApp = segunApp(
+    visiblesPara(await publicadosDe(db, lugar as Lugar, ahora), { zona, pais }, ahora),
+    app,
+    destinosQueEntiende(c.req.query('destinos')),
   );
+  // Un banner de video solo sale en el idioma que ya tiene su video (nunca abre un reproductor vacío).
+  const porCiudad = deLaApp.some((b) => b.destinoTipo === 'video')
+    ? segunVideo(deLaApp, idioma, conVideo(await videosSubidos(db, ahora)))
+    : deLaApp;
   // C-BANNER-SEGUN-SERVICIO: el anuncio de un servicio solo donde ese servicio se puede pedir.
   const visibles = necesitaServicios(porCiudad)
     ? segunServicio(
@@ -91,7 +112,8 @@ banners.get('/banners', async (c) => {
   }
   // C-COMISION-10-13: después de los del equipo, el banner automático de cada comercio que ya paga
   // el 13 % (el 3 % de más le da publicidad, prioridad y su banner).
-  const deComercios = zona ? await bannersDeComercios(db, zona, idioma, origen) : [];
+  const deComercios =
+    zona && app === 'cliente' ? await bannersDeComercios(db, zona, idioma, origen) : [];
   const res = c.json({
     lugar,
     banners: [
@@ -113,6 +135,7 @@ const fecha = z
   .transform((v) => v ?? null);
 
 const esquemaBanner = z.object({
+  app: z.enum(APPS_BANNER).optional().default('cliente'),
   lugar: z.enum(LUGARES),
   // Vacía, o una imagen guardada por el administrador de banners en el almacén del sitio.
   imagen: z.string().max(300).refine(imagenDeBanners),
@@ -169,6 +192,7 @@ async function leerBanner(db: D1Database, id: string): Promise<Banner> {
 }
 
 const valores = (d: DatosBanner) => [
+  d.app,
   d.lugar,
   d.imagen,
   d.tituloEs,
@@ -211,11 +235,24 @@ banners.get('/admin/banners', async (c) => {
       .all<{ codigo: string; descripcion_es: string; descripcion_en: string }>(),
     imagenesDeHoy(db, ahora),
   ]);
+  const subidos = await videosSubidos(db, ahora);
   const res = c.json({
     banners: lista.results.map(filaABanner),
     opciones: {
       zonas: zonas.results.map((z) => ({ ...z, activa: Boolean(z.activa) })),
       servicios: SERVICIOS_DESTINO,
+      // C-TUTORIALES-VIDEO: los destinos nuevos (videos, pantallas y guías de Docs), todos nuestros.
+      tutoriales: TUTORIALES.map((t) => ({
+        id: t.id,
+        app: t.app,
+        titulo: t.titulo,
+        conVideo: subidos.filter((v) => v.tutorial === t.id).map((v) => v.idioma),
+      })),
+      pantallas: PANTALLAS_BANNER,
+      guias: DOCS_PUBLICOS.filter((g) => g.idioma === 'es').map((g) => ({
+        ruta: g.ruta,
+        titulo: g.titulo,
+      })),
       comercios: comercios.results.map((r) => ({
         id: r.id,
         nombre: r.nombre,
@@ -245,9 +282,9 @@ banners.post('/admin/banners', async (c) => {
   const id = nuevoId();
   await base(c)
     .prepare(
-      `INSERT INTO banners (lugar, imagen, titulo_es, titulo_en, texto_es, texto_en, destino_tipo,
+      `INSERT INTO banners (app, lugar, imagen, titulo_es, titulo_en, texto_es, texto_en, destino_tipo,
         destino_valor, codigo, zonas, paises, inicio, fin, peso, orden, idea, id, creado_por, estado)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'borrador')`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'borrador')`,
     )
     .bind(...valores(d), id, u.id)
     .run();
@@ -264,7 +301,7 @@ banners.put('/admin/banners/:id', async (c) => {
   fechasBien(d);
   await db
     .prepare(
-      `UPDATE banners SET lugar = ?, imagen = ?, titulo_es = ?, titulo_en = ?, texto_es = ?,
+      `UPDATE banners SET app = ?, lugar = ?, imagen = ?, titulo_es = ?, titulo_en = ?, texto_es = ?,
         texto_en = ?, destino_tipo = ?, destino_valor = ?, codigo = ?, zonas = ?, paises = ?,
         inicio = ?, fin = ?, peso = ?, orden = ?, idea = ?,
         estado = CASE WHEN estado = 'publicado' THEN 'borrador' ELSE estado END,
@@ -285,6 +322,39 @@ async function revisarParaPublicar(db: D1Database, b: Banner) {
     throw new ErrorDatos('La fecha de fin ya pasó. Cámbiala para publicarlo.', 'fin', 422);
   if (!b.destinoValor)
     throw new ErrorDatos('Elige a dónde lleva el banner al tocarlo.', 'destinoValor', 422);
+  // C-TUTORIALES-VIDEO: el banner del conductor solo lleva a un video, una pantalla o una guía, y
+  // va en la franja de Driver (el carrusel de promociones).
+  if (b.app === 'conductor' && !DESTINOS_CONDUCTOR.includes(b.destinoTipo))
+    throw new ErrorDatos(
+      'Un banner de Divoox Driver lleva a un video, a una pantalla o a una guía.',
+      'destinoTipo',
+      422,
+    );
+  if (b.app === 'conductor' && b.lugar !== 'promociones')
+    throw new ErrorDatos(
+      'En Divoox Driver los banners van en la franja de promociones.',
+      'lugar',
+      422,
+    );
+  if (b.destinoTipo === 'video') {
+    const t = tutorialPorId(b.destinoValor);
+    if (!t || t.app !== b.app)
+      throw new ErrorDatos('Ese video tutorial no existe en esta app.', 'destinoValor', 422);
+    const subidos = await videosSubidos(db);
+    if (!subidos.some((v) => v.tutorial === t.id))
+      throw new ErrorDatos(
+        'Ese tutorial todavía no tiene video. Súbelo en «Videos tutoriales» y vuelve a publicar.',
+        'destinoValor',
+        422,
+      );
+  }
+  if (b.destinoTipo === 'pantalla' && !PANTALLAS_BANNER[b.app].includes(b.destinoValor))
+    throw new ErrorDatos('Esa pantalla no existe en esta app.', 'destinoValor', 422);
+  if (
+    b.destinoTipo === 'guia' &&
+    !(GUIA_DOCS.test(b.destinoValor) && DOCS_PUBLICOS.some((g) => g.ruta === b.destinoValor))
+  )
+    throw new ErrorDatos('Esa guía de Docs no existe.', 'destinoValor', 422);
   if (
     b.destinoTipo === 'servicio' &&
     !(SERVICIOS_DESTINO as readonly string[]).includes(b.destinoValor)

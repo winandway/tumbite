@@ -11,6 +11,7 @@ import { Icono } from '../sitio/Icono';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
+import { SuperTutoriales } from './SuperTutoriales';
 import { mensajeDeFoto, reducirFoto } from './SubirFoto';
 import { BotonCamara } from './camara';
 import { useHora } from './horario';
@@ -26,9 +27,16 @@ import './superBanners.css';
  */
 type Lugar = 'cabecera' | 'promociones';
 type Estado = 'borrador' | 'publicado' | 'pausado';
-type TipoDestino = 'servicio' | 'restaurante' | 'tienda' | 'cupon';
+type TipoDestino = 'servicio' | 'restaurante' | 'tienda' | 'cupon' | 'video' | 'pantalla' | 'guia';
+type AppBanner = 'cliente' | 'conductor';
+/** C-TUTORIALES-VIDEO: los destinos de cada app (Driver no compra comida ni usa cupones). */
+const destinosDe = (app: AppBanner): readonly TipoDestino[] =>
+  app === 'conductor'
+    ? ['video', 'pantalla', 'guia']
+    : ['servicio', 'restaurante', 'tienda', 'cupon', 'video', 'pantalla', 'guia'];
 export type BannerPanel = {
   id: string;
+  app: AppBanner;
   lugar: Lugar;
   estado: Estado;
   imagen: string;
@@ -53,6 +61,14 @@ type Opciones = {
   servicios: string[];
   comercios: { id: string; nombre: string; tipo: 'restaurante' | 'tienda'; zona: string }[];
   cupones: { codigo: string; descripcionEs: string; descripcionEn: string }[];
+  tutoriales: {
+    id: string;
+    app: AppBanner;
+    titulo: Record<Idioma, string>;
+    conVideo: Idioma[];
+  }[];
+  pantallas: Record<AppBanner, string[]>;
+  guias: { ruta: string; titulo: string }[];
 };
 type Respuesta = {
   banners: BannerPanel[];
@@ -128,7 +144,26 @@ const T = {
       restaurante: 'Un comercio',
       tienda: 'Una tienda',
       cupon: 'Una promoción o cupón',
-    },
+      video: 'Un video tutorial',
+      pantalla: 'Una pantalla de la app',
+      guia: 'Una guía de Docs',
+    } as Record<TipoDestino, string>,
+    app: 'App',
+    apps: { cliente: 'Divoox (clientes)', conductor: 'Divoox Driver (conductores)' } as Record<
+      AppBanner,
+      string
+    >,
+    appCorta: { cliente: 'Divoox', conductor: 'Driver' } as Record<AppBanner, string>,
+    driverFranja:
+      'En Divoox Driver el banner sale en la franja de arriba del inicio y lleva a un video, una pantalla o una guía.',
+    pantallas: {
+      billetera: 'Billetera',
+      ganancias: 'Ganancias',
+    } as Record<string, string>,
+    sinVideo: ' (sin video todavía)',
+    videoAyuda:
+      'Al tocarlo se abre el video dentro de la app, a pantalla completa, con su botón al final. Sale solo en el idioma que ya tiene video.',
+    guiaAyuda: 'Al tocarlo se abre la guía de Docs dentro de la app, en el idioma de la persona.',
     elegirDestino: 'Elige…',
     servicios: {
       comida: 'Comida',
@@ -222,7 +257,26 @@ const T = {
       restaurante: 'A merchant',
       tienda: 'A store',
       cupon: 'A promotion or coupon',
-    },
+      video: 'A video tutorial',
+      pantalla: 'An app screen',
+      guia: 'A Docs guide',
+    } as Record<TipoDestino, string>,
+    app: 'App',
+    apps: { cliente: 'Divoox (customers)', conductor: 'Divoox Driver (drivers)' } as Record<
+      AppBanner,
+      string
+    >,
+    appCorta: { cliente: 'Divoox', conductor: 'Driver' } as Record<AppBanner, string>,
+    driverFranja:
+      'In Divoox Driver the banner shows in the strip at the top of the home screen and opens a video, a screen, or a guide.',
+    pantallas: {
+      billetera: 'Wallet',
+      ganancias: 'Earnings',
+    } as Record<string, string>,
+    sinVideo: ' (no video yet)',
+    videoAyuda:
+      'Tapping it opens the video inside the app, full screen, with its button at the end. It only shows in a language that already has the video.',
+    guiaAyuda: 'Tapping it opens the Docs guide inside the app, in the person’s language.',
     elegirDestino: 'Choose…',
     servicios: {
       comida: 'Food',
@@ -254,6 +308,7 @@ const T = {
 
 const VACIO = {
   editando: '',
+  app: 'cliente' as AppBanner,
   lugar: 'cabecera' as Lugar,
   imagen: '',
   tituloEs: '',
@@ -394,6 +449,7 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
   function editar(x: BannerPanel) {
     b.cargar({
       editando: x.id,
+      app: x.app ?? 'cliente',
       lugar: x.lugar,
       imagen: x.imagen,
       tituloEs: x.tituloEs,
@@ -473,7 +529,8 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
   }
 
   const cuerpo = () => ({
-    lugar: v.lugar,
+    app: v.app,
+    lugar: v.app === 'conductor' ? 'promociones' : v.lugar,
     imagen: v.imagen,
     tituloEs: v.tituloEs,
     tituloEn: v.tituloEn,
@@ -566,14 +623,17 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
       ? conServicio(x, t.todas)
       : conServicio(x, [...x.paises, ...x.zonas.map((z) => nombreZona.get(z) ?? z)].join(' · '));
 
-  const nombreDestino = (d: TipoDestino) =>
-    d === 'servicio'
-      ? t.destinos.servicio
-      : d === 'restaurante'
-        ? t.destinos.restaurante
-        : d === 'tienda'
-          ? t.destinos.tienda
-          : t.destinos.cupon;
+  const nombreDestino = (d: TipoDestino) => new Map(Object.entries(t.destinos)).get(d) ?? d;
+  const tutorialesDeApp = (datos?.opciones.tutoriales ?? []).filter((x) => x.app === v.app);
+  /** C-TUTORIALES-VIDEO: cambiar de app deja el destino en uno que esa app sabe abrir. */
+  const cambiarApp = (app: AppBanner) => {
+    b.cambiar('app', app);
+    if (app === 'conductor') b.cambiar('lugar', 'promociones');
+    if (!destinosDe(app).includes(v.destinoTipo)) {
+      b.cambiar('destinoTipo', destinosDe(app)[0] ?? 'video');
+      b.cambiar('destinoValor', '');
+    }
+  };
   const comercios = (datos?.opciones.comercios ?? []).filter(
     (c) => c.tipo === (v.destinoTipo === 'tienda' ? 'tienda' : 'restaurante'),
   );
@@ -627,21 +687,41 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
               }}
             >
               <fieldset className="banners-grupo">
-                <legend>{t.lugar}</legend>
+                <legend>{t.app}</legend>
                 <div className="banners-radios">
-                  {(['cabecera', 'promociones'] as const).map((l) => (
-                    <label key={l} className="banners-radio">
+                  {(['cliente', 'conductor'] as const).map((a) => (
+                    <label key={a} className="banners-radio">
                       <input
                         type="radio"
-                        name="lugar"
-                        checked={v.lugar === l}
-                        onChange={() => b.cambiar('lugar', l)}
+                        name="app"
+                        checked={v.app === a}
+                        onChange={() => cambiarApp(a)}
                       />
-                      {l === 'cabecera' ? t.cabecera : t.promociones}
+                      {a === 'conductor' ? t.apps.conductor : t.apps.cliente}
                     </label>
                   ))}
                 </div>
+                {v.app === 'conductor' ? <small>{t.driverFranja}</small> : null}
               </fieldset>
+
+              {v.app === 'cliente' && (
+                <fieldset className="banners-grupo">
+                  <legend>{t.lugar}</legend>
+                  <div className="banners-radios">
+                    {(['cabecera', 'promociones'] as const).map((l) => (
+                      <label key={l} className="banners-radio">
+                        <input
+                          type="radio"
+                          name="lugar"
+                          checked={v.lugar === l}
+                          onChange={() => b.cambiar('lugar', l)}
+                        />
+                        {l === 'cabecera' ? t.cabecera : t.promociones}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <fieldset className="banners-grupo">
                 <legend>{t.imagen}</legend>
@@ -803,7 +883,7 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                       b.cambiar('destinoValor', '');
                     }}
                   >
-                    {(['servicio', 'restaurante', 'tienda', 'cupon'] as const).map((d) => (
+                    {destinosDe(v.app).map((d) => (
                       <option key={d} value={d}>
                         {nombreDestino(d)}
                       </option>
@@ -829,6 +909,27 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                           {c.nombre} · {nombreZona.get(c.zona) ?? c.zona}
                         </option>
                       ))}
+                    {v.destinoTipo === 'video' &&
+                      tutorialesDeApp.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {idioma === 'en' ? x.titulo.en : x.titulo.es}
+                          {x.conVideo.length
+                            ? ` (${x.conVideo.map((i) => i.toUpperCase()).join(' · ')})`
+                            : t.sinVideo}
+                        </option>
+                      ))}
+                    {v.destinoTipo === 'pantalla' &&
+                      datos.opciones.pantallas[v.app].map((x) => (
+                        <option key={x} value={x}>
+                          {new Map(Object.entries(t.pantallas)).get(x) ?? x}
+                        </option>
+                      ))}
+                    {v.destinoTipo === 'guia' &&
+                      datos.opciones.guias.map((g) => (
+                        <option key={g.ruta} value={g.ruta}>
+                          {g.titulo}
+                        </option>
+                      ))}
                     {v.destinoTipo === 'cupon' &&
                       datos.opciones.cupones.map((c) => (
                         <option key={c.codigo} value={c.codigo}>
@@ -841,6 +942,8 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                   </select>
                 </label>
               </div>
+              {v.destinoTipo === 'video' ? <p className="pista">{t.videoAyuda}</p> : null}
+              {v.destinoTipo === 'guia' ? <p className="pista">{t.guiaAyuda}</p> : null}
               {v.destinoTipo === 'servicio' && v.destinoValor && v.destinoValor !== 'comida' ? (
                 <p className="pista" data-testid="banner-solo-donde-servicio">
                   {t.soloDondeServicio}
@@ -975,7 +1078,7 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                 </div>
               </div>
               <VistaTelefono
-                lugar={v.lugar}
+                lugar={v.app === 'conductor' ? 'promociones' : v.lugar}
                 titulo={vistaTitulo}
                 texto={vistaTexto}
                 imagen={v.imagen}
@@ -1019,6 +1122,7 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
                           {t.estado[x.estado]}
                         </span>
                         <small>
+                          {t.appCorta[x.app ?? 'cliente']} · {nombreDestino(x.destinoTipo)} ·{' '}
                           {alcance(x)} · {vigencia(x)} · {t.peso} {x.peso} · {t.orden} {x.orden}
                         </small>
                         {borrando === x.id && (
@@ -1084,6 +1188,8 @@ export function SuperBanners({ idioma }: { idioma: Idioma }) {
             </section>
           );
         })}
+      {/* C-TUTORIALES-VIDEO: los videos del «Manual de arranque» a los que puede llevar un banner. */}
+      <SuperTutoriales idioma={idioma} alCambiar={cargar} />
     </div>
   );
 }

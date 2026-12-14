@@ -3619,6 +3619,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   ],
   "banners": [
     "id",
+    "app",
     "lugar",
     "estado",
     "imagen",
@@ -3641,6 +3642,25 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "aprobado_en",
     "creado_en",
     "actualizado_en"
+  ],
+  "tutoriales_videos": [
+    "tutorial",
+    "idioma",
+    "archivo",
+    "portada",
+    "bytes",
+    "segundos",
+    "ancho",
+    "alto",
+    "subido_por",
+    "subido_en"
+  ],
+  "tutoriales_vistas": [
+    "dia",
+    "tutorial",
+    "idioma",
+    "abiertos",
+    "terminados"
   ],
   "camila_personas": [
     "id",

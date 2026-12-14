@@ -30,6 +30,7 @@ import {
 import { rehacerConductorDocumentos } from './esquemaPapeles';
 import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
+import { rehacerBanners } from './esquemaBanners';
 import { rehacerPoliticasFinancieras } from './esquemaPoliticas';
 import {
   DISPARADORES_HABILITACION,
@@ -670,6 +671,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-VENTA-MINIMA-GERENTE (13 dic 2026): la venta mínima de saldo del Gerente, por ciudad.
   ['agentes_ciudad', 'venta_minima', 'INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100)'],
   ['agentes_ciudad', 'recargas_agente_id', 'TEXT'],
+  // C-TUTORIALES-VIDEO (13 dic 2026): la app de cada banner. Después, rehacerBanners amplía el CHECK
+  // de destinos (video, pantalla, guía) sin perder filas.
+  ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],
 ];
 
 /**
@@ -1079,6 +1083,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerConductorDocumentos),
         String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
+        String(rehacerBanners),
         String(rehacerPoliticasFinancieras),
         DISPARADORES_HABILITACION,
         String(rehacerElegibilidad),
@@ -1258,6 +1263,8 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   await rehacerUbicacionesRecientes(db);
   // C-PAGO-A-CELULAR: Yape y Plin en los tipos de cuenta de cobro (Perú).
   await rehacerCuentasCobro(db);
+  // C-TUTORIALES-VIDEO: los banners llevan a un video, una pantalla o una guía, y saben su app.
+  await rehacerBanners(db);
   // C-QUIEN-PAGA-SERVICIO: la regla de quién paga por servicio (clave primaria nueva).
   await rehacerQuienPaga(db);
   // C-SALDO-RESTAURANTE: la política de comisión también puede ser de un restaurante.
