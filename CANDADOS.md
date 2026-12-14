@@ -2,6 +2,14 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-COBRA-DOLAR · «¡Ganaste 1 dólar por esperar!»: la tarjeta que sale una vez por cada dólar entero ganado con «Cobra por esperar» (14 dic 2026, idea de Richard por Gerencia) — todos los países donde corre la promoción · app Divoox (y su versión web), servidor y Docs
+
+- **Qué hace:** cuando la persona junta un dólar entero en puntos (por lo GANADO en total, no por el saldo, así usar puntos no la repite), sale una vez una tarjeta del mismo estilo de la tarjeta regalo (degradado de la marca, logo, «$1», etiqueta «Cobra por esperar»), con su saldo y «Listo». Cada dólar entero nuevo la vuelve a mostrar una vez. Los puntos siguen en su saldo.
+- **Piezas:** textos en `textosDolarPorEsperar` y `dolaresGanadosPorEsperar` (`packages/compartido/src/esperaPuntos.ts`); la tarjeta en `packages/movil/src/TarjetaDolarPorEsperar.tsx`; quién la muestra en `apps/cliente/src/viajes/DolarPorEsperar.tsx`, montada en Inicio, en el Inicio de viajes y al terminar el viaje. El servidor manda `ganadosCentavos` en `GET /datos/puntos-espera`.
+- **Lo visto se guarda en el teléfono o el navegador** (`divoox.cobra-dolar.<usuario>`): mirar no escribe nada en la nube. En otro teléfono puede salir una vez más; es a propósito.
+- **Cómo comprobar:** `packages/compartido/src/cobraPorEsperar.test.ts` (bloque C-COBRA-DOLAR; quitarla de un Inicio la pone en rojo) y `apps/servidor/src/esperaPuntos.test.ts` (`ganadosCentavos`). Captura en la guía: `recorrido-puntos-dolar-<es|en>`.
+- **Qué NO tocar:** no contar por el saldo (se repetiría al usar puntos); no guardar lo visto en la base.
+
 ## C-COBRA-POR-ESPERAR · «Cobra por esperar»: la espera que paga va desde que el conductor acepta hasta que llega, con tope (14 dic 2026, encargo de Gerencia) — todos los países donde corre la promoción (hoy Venezuela en dólares) · servidor, app Divoox (versión nueva de tienda), Docs, términos y Camila
 
 - **Qué cambió:** la promoción se llama «Cobra por esperar» / «Get paid to wait», con la línea «Desde el minuto tres, cada minuto suma. Diez minutos, un dólar». Antes contaba el tiempo buscando conductor; ahora cuenta SOLO desde que el conductor acepta (`viajes.asignado_en`, que se reinicia si se reasigna) hasta que llega (`llego_en`, o `iniciado_en` si no marcó «llegué»). Buscar conductor no suma nada.

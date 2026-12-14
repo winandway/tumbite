@@ -5,10 +5,12 @@ import {
   NOMBRE_ESPERA_PUNTOS,
   REGLA_ESPERA_PUNTOS,
   TEXTOS_ESPERA_PUNTOS,
+  dolaresGanadosPorEsperar,
   lemaEsperaPuntos,
   segundosEsperaQueCuentan,
   topeEsperaLlegada,
   puntosPorEspera,
+  textosDolarPorEsperar,
   valorPuntosEspera,
 } from './esperaPuntos';
 
@@ -89,5 +91,44 @@ describe('C-COBRA-POR-ESPERAR', () => {
     expect(segundosEsperaQueCuentan(1800, 195)).toBe(375);
     expect(segundosEsperaQueCuentan(200, 195)).toBe(200);
     expect(puntosPorEspera(segundosEsperaQueCuentan(1800, 195))).toBe(4);
+  });
+});
+
+describe('C-COBRA-DOLAR · la tarjeta «¡Ganaste 1 dólar por esperar!»', () => {
+  it('cuenta los dólares enteros de lo ganado y dice el saldo de hoy', () => {
+    expect(dolaresGanadosPorEsperar(0)).toBe(0);
+    expect(dolaresGanadosPorEsperar(99)).toBe(0);
+    expect(dolaresGanadosPorEsperar(100)).toBe(1);
+    expect(dolaresGanadosPorEsperar(290)).toBe(2);
+    const es = textosDolarPorEsperar(1, 12, 120, 'es');
+    expect(es.titulo).toBe('¡Ganaste 1 dólar por esperar!');
+    expect(es.etiqueta).toBe('Cobra por esperar');
+    expect(es.saldo).toContain('12 puntos');
+    expect(textosDolarPorEsperar(2, 1, 10, 'es').titulo).toBe('¡Ya ganaste 2 dólares por esperar!');
+    expect(textosDolarPorEsperar(2, 1, 10, 'es').saldo).toContain('1 punto (');
+    const en = textosDolarPorEsperar(1, 10, 100, 'en');
+    expect(en.titulo).toBe('You earned $1 for waiting!');
+    expect(en.etiqueta).toBe('Get paid to wait');
+  });
+
+  it('sale en Inicio, en el Inicio de viajes y al terminar el viaje; lo visto queda en el teléfono', () => {
+    const tarjeta = leer('apps/cliente/src/viajes/DolarPorEsperar.tsx');
+    // Cuenta lo ganado (no el saldo: usar puntos no la repite) y no escribe nada en la nube por mirar.
+    expect(tarjeta).toContain('dolaresGanadosPorEsperar(p.ganadosCentavos');
+    expect(tarjeta).toContain('almacenTelefono.guardar(llaveDolarVisto(id)');
+    expect(tarjeta).not.toMatch(/'(POST|PUT|PATCH)'/);
+    expect(leer('apps/servidor/src/esperaPuntos.ts')).toContain('ganadosCentavos:');
+    for (const r of [
+      'apps/cliente/src/Inicio.tsx',
+      'apps/cliente/src/soloViajes/InicioViajes.tsx',
+      'apps/cliente/src/viajes/ViajeEnCurso.tsx',
+    ])
+      expect(leer(r)).toContain('<DolarPorEsperar />');
+    // Del mismo estilo de la tarjeta regalo: el degradado y el logo de la marca.
+    const estilo = leer('packages/movil/src/TarjetaDolarPorEsperar.tsx');
+    expect(estilo).toContain(
+      leer('packages/movil/src/TarjetaRegalo.tsx').match(/const DEGRADADO = '[^']+'/)![0],
+    );
+    expect(estilo).toContain('logo-oscuro.png');
   });
 });

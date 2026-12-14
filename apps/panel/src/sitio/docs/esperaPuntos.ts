@@ -15,7 +15,7 @@ import type { Captura, Guia } from './guias';
  */
 export const ESPERA_PUNTOS_PUBLICADA = true;
 
-export const CAPTURAS_ESPERA_PUNTOS = ['espera', 'no-te-vayas', 'confirmar'] as const;
+export const CAPTURAS_ESPERA_PUNTOS = ['espera', 'no-te-vayas', 'dolar', 'confirmar'] as const;
 
 const foto = (nombre: string, idioma: Idioma, alt: string, pie: string): Captura => ({
   src: `/docs/recorrido-puntos-${nombre}-${idioma}.webp`,
@@ -33,7 +33,7 @@ export const GUIA_ESPERA_PUNTOS: Record<Idioma, Guia> = {
       'Cobra por esperar es la promoción de Divoox que premia tu espera. No se cobra en efectivo: cobras en puntos, y los puntos pagan el Servicio Divoox de tus próximos viajes.',
       'Cuando un conductor acepta tu viaje, la app te muestra cuánto llevas esperando a que llegue a buscarte. Mientras se busca conductor no cuenta nada. Los primeros minutos no suman puntos; después ganas puntos por cada minuto completo de espera, hasta un tope por viaje. Los números exactos los ves en la tarjeta verde, porque dependen de la promoción de tu ciudad. Con la promoción de siempre: desde el minuto tres, cada minuto suma un punto, hasta 10 por viaje, y diez puntos valen un dólar. La espera que cuenta llega hasta un poco más de lo que se calculó que tardaría tu conductor al aceptar: si se detiene en el camino, eso no suma.',
       'Mientras tu conductor viene, la tarjeta verde «Cobra por esperar» te dice cuántos puntos llevas y cuánto falta para el siguiente. Antes de que empiecen a contar, te dice en qué minuto empiezan.',
-      'Los puntos se suman a tu cuenta cuando el viaje termina. Si cancelas el viaje o no se consigue conductor, ese viaje no suma puntos. Por eso, si tocas «Cancelar» mientras tu conductor va en camino, la app te pregunta antes si prefieres seguir esperando.',
+      'Los puntos se suman a tu cuenta cuando el viaje termina. Cada vez que juntas un dólar entero en puntos, la app te muestra una vez la tarjeta «¡Ganaste 1 dólar por esperar!» con tu saldo; la cierras con «Listo» y tus puntos siguen en tu cuenta. Si cancelas el viaje o no se consigue conductor, ese viaje no suma puntos. Por eso, si tocas «Cancelar» mientras tu conductor va en camino, la app te pregunta antes si prefieres seguir esperando.',
       'La tarjeta te dice cuánto valen tus puntos (por ejemplo, 10 puntos = 1 dólar), y cada punto guarda el valor con que lo ganaste. En tu próximo viaje, al confirmar, tus puntos pagan el Servicio Divoox solos: ves el viaje (lo cobra el conductor), el Servicio Divoox, la línea «Tus puntos pagan el servicio» y lo que pagas. Si te alcanza, el servicio queda en cero.',
       'Los puntos solo pagan el Servicio Divoox, nunca el precio del viaje: tu conductor recibe siempre su viaje completo. Los puntos que sobran quedan guardados para tus siguientes viajes.',
       'Si usaste puntos en un viaje y ese viaje se cancela o no consigue conductor, los puntos vuelven a tu cuenta.',
@@ -50,6 +50,12 @@ export const GUIA_ESPERA_PUNTOS: Record<Idioma, Guia> = {
         'es',
         'La ventana «¡Ya casi! No te vayas» que aparece al tocar Cancelar: dice cuántos puntos llevas y que se pierden si cancelas, con el botón rojo grande «Seguir esperando» y debajo «Sí, cancelar el viaje».',
         'Al tocar «Cancelar», la app te recuerda los puntos que perderías.',
+      ),
+      foto(
+        'dolar',
+        'es',
+        'La tarjeta «¡Ganaste 1 dólar por esperar!»: una tarjeta roja y negra con el logo de Divoox, «$1» en grande y la etiqueta «Cobra por esperar»; debajo, «Tu saldo: 18 puntos ($1.80)», para qué sirven y el botón rojo «Listo».',
+        'Cuando juntas un dólar en puntos, la app te lo cuenta una vez.',
       ),
       foto(
         'confirmar',
@@ -83,7 +89,7 @@ export const GUIA_ESPERA_PUNTOS: Record<Idioma, Guia> = {
       'Get paid to wait is the Divoox promotion that rewards your wait. It is not paid in cash: you are paid in points, and the points pay the Divoox service fee on your next rides.',
       'When a driver accepts your ride, the app shows how long you have been waiting for them to arrive. Nothing counts while we look for a driver. The first few minutes do not earn points; after that you earn points for each full minute you wait, up to a cap per ride. The green card shows the exact numbers, since they depend on your city’s promotion. With the standard promotion: from minute three, every minute earns one point, up to 10 per ride, and ten points are worth one dollar. The wait that counts goes up to a little more than the arrival time estimated when your driver accepted: if they stop along the way, that does not count.',
       'While your driver is on the way, the green card “Get paid to wait” shows how many points you have and how long until the next one. Before points start, it tells you at which minute they begin.',
-      'Points are added to your account when the ride is completed. If you cancel the ride or no driver is found, that ride earns no points. That is why, if you tap “Cancel” while your driver is on the way, the app first asks if you would rather keep waiting.',
+      'Points are added to your account when the ride is completed. Each time you reach a full dollar in points, the app shows you the card “You earned $1 for waiting!” once, with your balance; close it with “Got it” and your points stay in your account. If you cancel the ride or no driver is found, that ride earns no points. That is why, if you tap “Cancel” while your driver is on the way, the app first asks if you would rather keep waiting.',
       'The card shows what your points are worth (for example, 10 points = USD 1), and each point keeps the value it was earned with. On your next ride, at checkout, your points pay the Divoox service fee automatically: you see the ride (paid to the driver), the Divoox service fee, the line “Your points pay the service fee” and what you pay. If you have enough, the fee goes to zero.',
       'Points only pay the Divoox service fee, never the ride fare: your driver always gets the full fare. Any points left over stay saved for your next rides.',
       'If you used points on a ride and that ride is canceled or no driver is found, the points go back to your account.',
@@ -100,6 +106,12 @@ export const GUIA_ESPERA_PUNTOS: Record<Idioma, Guia> = {
         'en',
         'The “Almost there! Don’t go” window that opens when you tap Cancel: it shows how many points you have and that you lose them if you cancel, with the large red “Keep waiting” button and “Yes, cancel the ride” below.',
         'When you tap “Cancel”, the app reminds you of the points you would lose.',
+      ),
+      foto(
+        'dolar',
+        'en',
+        'The “You earned $1 for waiting!” card: a red and black card with the Divoox logo, a large “$1” and the label “Get paid to wait”; below, “Your balance: 18 points ($1.80)”, what they pay for and the red “Got it” button.',
+        'When you reach a dollar in points, the app tells you once.',
       ),
       foto(
         'confirmar',

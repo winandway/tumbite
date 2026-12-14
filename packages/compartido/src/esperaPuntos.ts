@@ -17,6 +17,7 @@
  * Cada viaje guarda la regla con que nació (un cambio vale solo para esperas nuevas) y cada punto ganado
  * guarda lo que valía (cambiar el valor no toca los puntos que ya tienen las personas).
  */
+import { formatearMonto } from './dinero';
 
 /** La regla de una promoción de espera (por país o por ciudad). */
 export type ReglaEsperaPuntos = {
@@ -403,3 +404,44 @@ export const TEXTOS_ESPERA_PUNTOS: Record<'es' | 'en', TextosEsperaPuntos> = {
       `Get paid to wait: you earned ${n} ${puntoEn(n)}. They pay the service fee on your next ride.`,
   },
 };
+
+/**
+ * C-COBRA-DOLAR (14 dic 2026, idea de Richard por Gerencia): la tarjeta que sale UNA vez cuando la
+ * persona junta cada dólar entero en puntos de «Cobra por esperar» (por lo ganado en total, así usar
+ * puntos no la vuelve a mostrar). `dolares` es cuántos dólares enteros lleva ganados; el saldo es lo
+ * que le queda hoy.
+ */
+export function textosDolarPorEsperar(
+  dolares: number,
+  saldoPuntos: number,
+  saldoCentavos: number,
+  idioma: 'es' | 'en',
+) {
+  const monto = formatearMonto(saldoCentavos, 'USD', idioma);
+  if (idioma === 'en')
+    return {
+      etiqueta: NOMBRE_ESPERA_PUNTOS.en,
+      titulo:
+        dolares === 1 ? 'You earned $1 for waiting!' : `You've earned $${dolares} for waiting!`,
+      valor: `$${dolares}`,
+      saldo: `Your balance: ${saldoPuntos} ${saldoPuntos === 1 ? 'point' : 'points'} (${monto}).`,
+      uso: 'Your points pay the Divoox service fee on your next rides.',
+      cerrar: 'Got it',
+    };
+  return {
+    etiqueta: NOMBRE_ESPERA_PUNTOS.es,
+    titulo:
+      dolares === 1
+        ? '¡Ganaste 1 dólar por esperar!'
+        : `¡Ya ganaste ${dolares} dólares por esperar!`,
+    // Igual que el saldo de abajo («$1.20»): los montos en dólares se escriben con «$».
+    valor: `$${dolares}`,
+    saldo: `Tu saldo: ${saldoPuntos} ${saldoPuntos === 1 ? 'punto' : 'puntos'} (${monto}).`,
+    uso: 'Tus puntos pagan el Servicio Divoox de tus próximos viajes.',
+    cerrar: 'Listo',
+  };
+}
+
+/** Cuántos dólares enteros suma lo ganado (en centavos) con «Cobra por esperar». */
+export const dolaresGanadosPorEsperar = (ganadosCentavos: number) =>
+  Math.max(0, Math.floor(ganadosCentavos / 100));

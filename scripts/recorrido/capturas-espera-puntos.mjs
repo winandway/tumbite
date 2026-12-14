@@ -6,7 +6,8 @@
 //     servicio», Pagas y la tarjeta verde con los puntos que quedan;
 //   - puntos-espera: el conductor en camino con el reloj y la tarjeta «Cobra por esperar»
 //     (C-COBRA-POR-ESPERAR, 14 dic 2026: la espera que paga es desde que acepta hasta que llega);
-//   - puntos-no-te-vayas: la ventana «¡Ya casi! No te vayas» al tocar «Cancelar» con el conductor en camino.
+//   - puntos-no-te-vayas: la ventana «¡Ya casi! No te vayas» al tocar «Cancelar» con el conductor en camino;
+//   - puntos-dolar: la tarjeta «¡Ganaste 1 dólar por esperar!» que sale una vez al abrir la app (C-COBRA-DOLAR).
 // El saldo de puntos de la persona de prueba se siembra en la base LOCAL con dos movimientos
 // «ganados» (el libro solo admite agregar filas). El viaje que se pide en cada pasada se cancela al
 // final: sus puntos vuelven solos.
@@ -280,6 +281,15 @@ try {
         { conectado: false },
         tokens.conductor,
       ).catch(() => null);
+
+      // 4. C-COBRA-DOLAR: con un dólar entero ganado, al abrir la app sale una vez la tarjeta
+      // «¡Ganaste 1 dólar por esperar!» (los 18 puntos sembrados arriba son 1,80 USD).
+      const inicio = await ctx.newPage();
+      await inicio.goto('/app');
+      await inicio.getByTestId('cobra-dolar').waitFor({ timeout: 60_000 });
+      await espera(1_200);
+      await recorte(inicio, 'dolar', idioma, inicio.getByTestId('cobra-dolar'), 16, 16);
+      await inicio.getByTestId('cobra-dolar-cerrar').click();
       await ctx.close();
     } finally {
       await restaurarCiudad();

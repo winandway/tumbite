@@ -329,16 +329,19 @@ export async function historialPuntosEspera(db: D1Database, clienteId: string, l
   const totales = await db
     .prepare(
       `SELECT COALESCE(SUM(CASE WHEN tipo = 'ganados' THEN puntos END), 0) AS ganados,
+              COALESCE(SUM(CASE WHEN tipo = 'ganados' THEN monto_centavos END), 0) AS ganados_c,
               COALESCE(-SUM(CASE WHEN tipo = 'usados' THEN puntos END), 0)
                 - COALESCE(SUM(CASE WHEN tipo = 'devueltos' THEN puntos END), 0) AS usados
          FROM espera_puntos WHERE cliente_id = ?`,
     )
     .bind(clienteId)
-    .first<{ ganados: number; usados: number }>();
+    .first<{ ganados: number; ganados_c: number; usados: number }>();
   return {
     saldo: saldo.puntos,
     valorCentavos: saldo.valor,
     ganados: Number(totales?.ganados ?? 0),
+    /** C-COBRA-DOLAR: lo ganado en total, en centavos (la tarjeta de cada dólar entero). */
+    ganadosCentavos: Number(totales?.ganados_c ?? 0),
     usados: Math.max(0, Number(totales?.usados ?? 0)),
     movimientos: results.map((r): MovimientoPuntosEspera => ({
       id: r.id,

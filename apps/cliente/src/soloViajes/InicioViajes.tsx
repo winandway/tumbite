@@ -27,6 +27,7 @@ import { useVolverAlViaje } from '../viajes/useVolverAlViaje';
 import { SERVICIOS_QUE_PINTA } from '../variante';
 import { BarraViajes } from './BarraViajes';
 import { textosViajes } from './textos';
+import { DolarPorEsperar } from '../viajes/DolarPorEsperar';
 
 const ANCHO = 640;
 const SOMBRA = {
@@ -199,6 +200,8 @@ export function InicioViajes() {
               <TarjetaRegaloCuenta quien="pasajero" />
             </View>
           ) : null}
+          {/* C-COBRA-DOLAR: «¡Ganaste 1 dólar por esperar!», una vez por cada dólar entero. */}
+          {usuario ? <DolarPorEsperar /> : null}
           {/* C-MISMA-RUTA: el último viaje, para pedirlo otra vez de un toque. */}
           <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
             <RepetirUltimoViaje />

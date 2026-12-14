@@ -71,6 +71,7 @@ import {
 } from './inicio/EspaciosInicio';
 import { textosInicioNuevo } from './inicio/textosNuevo';
 import { useVolverAlViaje } from './viajes/useVolverAlViaje';
+import { DolarPorEsperar } from './viajes/DolarPorEsperar';
 
 const ANCHO_PORTADA = 640;
 /** Cuántos restaurantes salen por tanda en «Todos los restaurantes». */
@@ -513,6 +514,8 @@ export function Inicio() {
                     <TarjetaRegaloCuenta quien="cliente" />
                   </View>
                 ) : null}
+                {/* C-COBRA-DOLAR: «¡Ganaste 1 dólar por esperar!», una vez por cada dólar entero. */}
+                {usuario ? <DolarPorEsperar /> : null}
                 {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (nunca es saldo). */}
                 {usuario ? (
                   <View style={{ marginTop: 12 }}>

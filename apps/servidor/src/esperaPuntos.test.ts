@@ -211,6 +211,8 @@ describe('C-ESPERA-PUNTOS de punta a punta en Venezuela', () => {
     const p = await misPuntos(e);
     expect(p.saldo).toBe(3);
     expect(p.valorCentavos).toBe(30);
+    // C-COBRA-DOLAR: lo ganado en total, en centavos (la tarjeta de cada dólar entero).
+    expect(p.ganadosCentavos).toBe(30);
     expect(p.movimientos).toEqual([
       expect.objectContaining({ tipo: 'ganados', puntos: 3, operacionId: id }),
     ]);

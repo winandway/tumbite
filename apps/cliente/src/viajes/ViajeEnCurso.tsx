@@ -56,6 +56,7 @@ import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
 import { pila, textosParaOtro } from './paraOtro';
+import { DolarPorEsperar } from './DolarPorEsperar';
 import {
   CancelarDiscreto,
   RelojDeEspera,
@@ -1409,6 +1410,10 @@ export function ViajeEnCurso({
         <Text testID="viaje-puntos-ganados" style={{ color: C.exito, fontWeight: '700' }}>
           {enIdioma(TEXTOS_ESPERA_PUNTOS, idioma).ganaste(viaje.esperaPuntos?.ganados ?? 0)}
         </Text>
+      ) : null}
+      {/* C-COBRA-DOLAR: si con este viaje juntó un dólar entero, la tarjeta sale aquí mismo. */}
+      {viaje.estado === 'terminado' && (viaje.esperaPuntos?.ganados ?? 0) > 0 ? (
+        <DolarPorEsperar />
       ) : null}
       {viaje.estado === 'terminado' && viaje.metodoPago === 'tarjeta' ? (
         <Tarjeta>
