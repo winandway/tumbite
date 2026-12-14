@@ -12057,3 +12057,11 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 - **Qué se hizo:** la ruta `POST /datos/viajes/cotizar` devuelve `dePrueba: false` cuando el sitio es producción. La marca interna de la tarifa no cambia (el panel la sigue viendo).
 - **Cómo comprobar:** prueba «abierto Venezuela, Moto funciona en Caracas en producción…» en `motoVenezuela.test.ts`; en la app de producción, cotizar un viaje en Valencia: sin el rótulo de prueba.
 - **Qué NO tocar:** no volver a mandar `dePrueba` crudo en producción.
+
+### C-AVISO-CARRO-SIN-CAMIONETA (13 dic 2026) — todos los países · app de clientes
+
+- **Qué se rompió:** al pedir Carro, la app decía «Para 6, elige Camioneta» aunque la ciudad no tenía Camioneta (Valencia solo tiene Carro). Lo vio el auditor de tiendas en las fotos para Apple.
+- **Causa real:** el aviso era un texto fijo; no miraba qué categorías traía la cotización.
+- **Qué se hizo:** `avisoCarro()` (`apps/cliente/src/viajes/avisoCarro.ts`) elige el texto: con la categoría `xl` en `cotizacion.opciones`, el de siempre; sin ella, «Hasta 4 pasajeros con equipaje de mano» (en inglés, «Up to 4 riders with carry-on bags»).
+- **Cómo comprobar:** `npx vitest run apps/cliente/src/viajes/avisoCarro.test.ts` (dos pruebas en rojo con el texto fijo).
+- **Qué NO tocar:** no volver a nombrar una categoría que la ciudad no ofrece.
