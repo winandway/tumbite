@@ -60,6 +60,18 @@ export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
     pais: 'VE',
   },
   {
+    clave: 'novedad-2026-12-14-racha-divoox',
+    desde: 'Racha Divoox y premios de rango (14 dic 2026)',
+    tituloEs: 'Nueva Racha Divoox: conéctate y paga menos comisión',
+    cuerpoEs:
+      'Cada hora conectado en tu ciudad te da centavos de descuento en la comisión de Divoox de tus próximos viajes. Con 4 horas el día cuenta para tu racha, y los días seguidos suben tu multiplicador hasta el doble. Si te desconectas tú, vuelve antes de 25 minutos o pierdes lo de ese día; si se cae la señal, no pierdes nada. Mírala en el inicio. En «Cuenta», «Premios de rango» te dice cuántos puntos te faltan para tu próximo premio. Actualiza la app.',
+    tituloEn: 'New Divoox Streak: stay online, pay a lower fee',
+    cuerpoEn:
+      'Every hour online in your city gives you cents off the Divoox fee on your next rides. With 4 hours, the day counts for your streak, and days in a row raise your multiplier up to double. If you go offline yourself, come back within 25 minutes or you lose that day’s discount; if your signal drops, you lose nothing. See it on the home screen. In “Account,” “Rank rewards” shows how many points you need for your next reward. Update the app.',
+    boton: 'actualizar',
+    pais: 'VE',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

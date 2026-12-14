@@ -119,6 +119,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   flexfinance: 'dinero.ver',
   'gift-codes': 'dinero.ver',
   'driver-balance': 'dinero.ver',
+  // C-RACHA-DIVOOX: el costo de la racha es dinero.
+  streak: 'dinero.ver',
   'customer-balance': 'dinero.ver',
   signups: 'monitoreo.ver',
   // C-CAMPANA-PANEL: números de la campaña (como el embudo).

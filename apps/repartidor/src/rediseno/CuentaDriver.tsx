@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { type Idioma } from '@tumbite/compartido';
 import {
@@ -30,6 +31,8 @@ export type DestinoCuenta =
   | 'asiTeVen'
   | 'seguridad'
   | 'ayuda'
+  | 'racha'
+  | 'rangos'
   | 'inicio';
 
 const T = {
@@ -66,6 +69,10 @@ const T = {
     salir: 'Cerrar sesión',
     nivel: 'Nivel',
     pendientes: (n: number) => (n === 1 ? 'Falta 1' : `Faltan ${n}`),
+    rangos: 'Premios de rango',
+    rangosDetalle: 'Todos tus premios y cuánto te falta',
+    racha: 'Racha Divoox',
+    rachaDetalle: 'Tus días seguidos y tu descuento',
   },
   en: {
     papeles: 'Documents',
@@ -100,6 +107,10 @@ const T = {
     salir: 'Sign out',
     nivel: 'Level',
     pendientes: (n: number) => (n === 1 ? '1 missing' : `${n} missing`),
+    rangos: 'Rank rewards',
+    rangosDetalle: 'All your rewards and how far you are',
+    racha: 'Divoox Streak',
+    rachaDetalle: 'Your days in a row and your discount',
   },
 };
 
@@ -121,6 +132,7 @@ export function CuentaDriver({
   puntosPorMedir = null,
   gerente = false,
   invitaClientes = false,
+  premios = null,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -140,6 +152,8 @@ export function CuentaDriver({
   gerente?: boolean;
   /** C-REFERIDOS-CLIENTES-CONDUCTOR: el programa está encendido en su ciudad. */
   invitaClientes?: boolean;
+  /** C-BARRA-RANGOS: la tarjeta de premios de rango (la barra verde), arriba en Cuenta. */
+  premios?: ReactNode;
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
@@ -164,6 +178,8 @@ export function CuentaDriver({
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
         <TarjetaRegalo regalo={regalo} quien="conductor" />
+        {/* C-BARRA-RANGOS (Richard): los premios de rango a la vista, con la barra verde llenándose. */}
+        {premios}
         {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano y arriba. */}
         {grupoZona.datos?.grupoUrl && tz ? (
           <ListaDriver testID="cuenta-lista-grupo-zona">
@@ -217,6 +233,23 @@ export function CuentaDriver({
             detalle={t.ofertasDetalle}
             alTocar={() => alIr('inicio')}
             testID="cuenta-ofertas"
+          />
+        </ListaDriver>
+        <ListaDriver testID="cuenta-lista-premios">
+          <FilaDriver
+            primera
+            icono="trophy-outline"
+            titulo={t.rangos}
+            detalle={t.rangosDetalle}
+            alTocar={() => alIr('rangos')}
+            testID="cuenta-rangos"
+          />
+          <FilaDriver
+            icono="flame-outline"
+            titulo={t.racha}
+            detalle={t.rachaDetalle}
+            alTocar={() => alIr('racha')}
+            testID="cuenta-racha"
           />
         </ListaDriver>
         <ListaDriver testID="cuenta-lista-viajes">

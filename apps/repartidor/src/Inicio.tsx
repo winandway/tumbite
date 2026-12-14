@@ -117,6 +117,9 @@ import { ConfirmarTelefono } from './ConfirmarTelefono';
 import { InvitacionesEmpresa } from './flex/InvitacionesEmpresa';
 import { InvitacionesFlota } from './InvitacionesFlota';
 import { TarjetaFundador } from './fundador/TarjetaFundador';
+import { TarjetaRacha } from './racha/TarjetaRacha';
+import { HistorialRacha } from './racha/HistorialRacha';
+import { PantallaRangos, TarjetaRangos } from './racha/BarraRangos';
 import { UnidadDistancia, useUnidadDistancia } from './piezas/UnidadDistancia';
 import { ModoPago } from './piezas/ModoPago';
 import { ModoDestino } from './piezas/ModoDestino';
@@ -377,14 +380,6 @@ type Pedido = {
     cantidad: number;
     opciones?: OpcionElegida[];
   }[];
-};
-/** Miles con su separador: 2.000 en español, 2,000 en inglés (sin depender de Intl en el celular). */
-const miles = (n: number, idioma: string) => {
-  const cifras = String(Math.max(0, Math.floor(n)));
-  const grupos: string[] = [];
-  for (let fin = cifras.length; fin > 0; fin -= 3)
-    grupos.unshift(cifras.slice(Math.max(0, fin - 3), fin));
-  return grupos.join(idioma === 'en' ? ',' : '.');
 };
 
 type Estado = {
@@ -880,6 +875,8 @@ export function Inicio() {
     | 'vehiculo'
     | 'agregarCarga'
     | 'cuenta'
+    | 'racha'
+    | 'rangos'
   >('inicio');
   // C-ESTOY-AQUI: cuántas tareas de medición tiene asignadas (el renglón solo sale si tiene alguna).
   const [medicion, setMedicion] = useState<{ tareas: number; faltan: number }>({
@@ -3171,6 +3168,10 @@ export function Inicio() {
   // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» y «Completar mi perfil».
   if (vista === 'asiTeVen')
     return lienzo('perfil', <AsiTeVen api={api} idioma={idioma} />, false, true);
+  // C-RACHA-DIVOOX: el historial de la racha y cómo funciona.
+  if (vista === 'racha') return lienzo('inicio', <HistorialRacha api={api} idioma={idioma} />);
+  // C-BARRA-RANGOS: la escalera completa de premios de rango.
+  if (vista === 'rangos') return lienzo('cuenta', <PantallaRangos api={api} idioma={idioma} />);
   // C-TURNOS-REPARTIDOR: reservar horas, como el «Schedule» de DoorDash.
   if (vista === 'turnos') return lienzo('inicio', <Turnos api={api} idioma={idioma} />);
   // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: la agenda de sus clientes fijos y «No puedo».
@@ -3406,6 +3407,7 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        premios={<TarjetaRangos api={api} idioma={idioma} alAbrir={() => setVista('rangos')} />}
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);
@@ -4783,6 +4785,10 @@ export function Inicio() {
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
       {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (se apunta él; sin salida). */}
       {!estado?.activo ? <TarjetaFundador api={api} idioma={idioma} /> : null}
+      {/* C-RACHA-DIVOOX: la racha (días, semana, lo de hoy y la cuenta regresiva si se desconectó). */}
+      {!estado?.activo ? (
+        <TarjetaRacha api={api} idioma={idioma} alAbrir={() => setVista('racha')} />
+      ) : null}
       {/* C-MAPA-SIN-SENAL: al conectarse, una sola vez, cómo descargar el mapa de su zona. */}
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
@@ -5110,59 +5116,11 @@ export function Inicio() {
             </View>
           ) : null}
           {estado?.reputacion ? <MiNivel api={api} idioma={idioma} /> : null}
-          {/* C-PUNTOS-POR-COMISION: los puntos (0,10 USD de comisión cada uno), el nivel, cuánto falta
-              y el premio del siguiente hito. Siempre a la vista, también con el puntaje de calidad. */}
-          {estado && (
-            <View style={e.tarjeta} testID="tus-puntos">
-              <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.tusPuntos}</Text>
-              <Text style={{ fontSize: 28, fontWeight: '800' }}>
-                {miles(estado.puntos, idioma)} {t.puntos}
-              </Text>
-              <Text style={{ fontWeight: '800' }}>
-                {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)}
-              </Text>
-              {estado.nivel.siguiente ? (
-                <Text style={{ color: '#666B73' }}>
-                  {t.faltan} {miles(estado.nivel.siguiente.faltan, idioma)} {t.puntos} {t.para}{' '}
-                  {enIdioma(
-                    { es: estado.nivel.siguiente.es, en: estado.nivel.siguiente.en },
-                    idioma,
-                  )}
-                  {estado.nivel.siguiente.premioCentavos
-                    ? ` · ${t.premioDe} ${formatearMonto(estado.nivel.siguiente.premioCentavos, 'USD', idioma)}`
-                    : ''}
-                </Text>
-              ) : (
-                <Text style={{ color: '#666B73' }}>{t.nivelMaximo}</Text>
-              )}
-              {/* Barra de avance al siguiente nivel, en verde: cada carrera es un paso hacia adelante. */}
-              <View
-                accessibilityRole="progressbar"
-                accessibilityValue={{
-                  min: 0,
-                  max: 100,
-                  now: Math.round(estado.nivel.avance * 100),
-                }}
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: '#E6E7EA',
-                  marginTop: 8,
-                  overflow: 'hidden',
-                }}
-              >
-                <View
-                  style={{
-                    width: `${Math.max(2, Math.round(estado.nivel.avance * 100))}%`,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: C.exito,
-                  }}
-                />
-              </View>
-              <Text style={{ color: '#666B73', fontSize: 12, marginTop: 6 }}>{t.unPunto}</Text>
-            </View>
-          )}
+          {/* C-PUNTOS-POR-COMISION + C-BARRA-RANGOS: el rango, el siguiente premio llenándose en verde
+              y «Ver todos los premios» (la escalera completa, con el premio de la configuración). */}
+          {estado ? (
+            <TarjetaRangos api={api} idioma={idioma} alAbrir={() => setVista('rangos')} />
+          ) : null}
           {billetera && (
             <Pressable
               onPress={() => verBilletera()}

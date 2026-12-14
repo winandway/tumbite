@@ -11,6 +11,7 @@ import { ErrorDatos } from '../validar';
 import { politicaVigente } from './politicas';
 import { baseComisionConInvitada, fundadorDeOperacion, sinCobroVigente } from '../fundador';
 import { puntosDeOperacion } from '../esperaPuntos';
+import { aplicarRachaAViaje } from '../racha';
 
 /**
  * Divoox · Fase 4: modalidad PREPAGO de conductores, reutilizable por cualquier servicio
@@ -473,6 +474,15 @@ export async function cobrarReservaViaje(
         ]
       : []),
   ]);
+  // C-RACHA-DIVOOX: lo ganado con la racha paga hasta el 50 % de esta comisión (vuelve a su saldo
+  // prepago, lo pone Divoox). Si falla, el viaje queda cobrado igual y lo de la racha sigue guardado.
+  await aplicarRachaAViaje(db, {
+    operacionId,
+    conductorId,
+    comisionCentavos: v.monto,
+    pais: v.pais,
+    moneda: v.moneda,
+  }).catch((e: unknown) => console.error('racha: canje del viaje', operacionId, e));
   return v.monto;
 }
 

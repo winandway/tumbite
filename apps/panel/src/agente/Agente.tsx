@@ -17,6 +17,7 @@ import {
   Wallet,
   UserRound,
   Send,
+  Flame,
 } from 'lucide-react';
 import { BilleteraGerente } from './BilleteraGerente';
 import {
@@ -63,6 +64,7 @@ import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import { AvisosConductores } from '../panel/AvisosConductores';
 import './agente.css';
 import { TareasZona } from './TareasZona';
+import { RachaGerente, TEXTOS_RACHA_GERENTE } from './RachaGerente';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): el panel del Agente Divoox (`/agent`, español en `/es/agent`).
@@ -681,6 +683,7 @@ function Dentro({
     | 'ayuda'
     | 'recargas'
     | 'billetera'
+    | 'racha'
   >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
@@ -727,6 +730,10 @@ function Dentro({
       : []),
     ...(veSoporte ? ([['soporte', ts.pestana, LifeBuoy]] as const) : []),
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
+    // C-RACHA-DIVOOX: el ranking de racha de su equipo y su costo del mes.
+    ...(equipo.vista?.esGerente || op
+      ? ([['racha', enIdioma(TEXTOS_RACHA_GERENTE, idioma).pestana, Flame]] as const)
+      : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
     ...(!op && equipo.vista?.esGerente ? ([['operaciones', to.pestana, Briefcase]] as const) : []),
     // C-PALANCAS-GERENTE: «Registros», solo con el permiso encendido por el superadministrador.
@@ -917,6 +924,8 @@ function Dentro({
           alCambiar={() => void recargar()}
           conQuien={!op}
         />
+      ) : vista === 'racha' ? (
+        <RachaGerente idioma={idioma} />
       ) : vista === 'operaciones' && !op ? (
         <PestanaOperaciones idioma={idioma} />
       ) : vista === 'soporte' && veSoporte ? (

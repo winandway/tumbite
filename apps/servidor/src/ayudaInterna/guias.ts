@@ -28,6 +28,7 @@ import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { topeRegalos } from './topeRegalos';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
+import { rachaAyuda, rachaConfigAyuda } from './racha';
 import { medirLugares } from './medirLugares';
 import { postulacionesGerente } from './postulacionesGerente';
 import { enVivo } from './enVivo';
@@ -4512,6 +4513,9 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         // C-ESPERA-PUNTOS: los puntos de espera de un cliente, en su ficha.
         de(esperaPuntosAyuda),
         de(promoEsperaPuntosAyuda),
+        // C-RACHA-DIVOOX: el costo, el ranking y los números por ciudad de la racha de conductores.
+        de(rachaAyuda),
+        de(rachaConfigAyuda),
         // Lugares propios de tu ciudad (Viajes · Emergencias y tarifas).
         de(lugaresCiudad),
         // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).

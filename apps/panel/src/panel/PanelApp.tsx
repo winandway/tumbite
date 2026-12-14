@@ -96,6 +96,7 @@ import { SuperBanners } from './SuperBanners';
 import { SuperGastos } from './SuperGastos';
 import { SuperRegalosDivoox } from './SuperRegalosDivoox';
 import { SuperSaldoConductores } from './SuperSaldoConductores';
+import { SuperRacha } from './SuperRacha';
 import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
 import { SuperRetirosPagoMovil } from './SuperRetirosPagoMovil';
@@ -246,6 +247,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/gift-codes') return <SuperRegalosDivoox idioma={idioma} />;
   // C-SALDO-CONDUCTOR: conductores por ciudad, carga de saldo y regalo de arranque.
   if (sub === '/driver-balance') return <SuperSaldoConductores idioma={idioma} />;
+  // C-RACHA-DIVOOX: costo del mes y ranking de la racha.
+  if (sub === '/streak') return <SuperRacha idioma={idioma} />;
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes (buscar, cargar, revisar).
   if (sub === '/customer-balance') return <SuperSaldoClientes idioma={idioma} />;
   // C-AGENTE-DIVOOX: agentes que pagan ganancias en efectivo y venden saldo.

@@ -94,6 +94,8 @@ const FINANZAS = [
   'regalo-todas',
   // C-ESPERA-PUNTOS-PROMO: la promoción de espera con puntos por país y ciudad.
   'espera-puntos',
+  // C-RACHA-DIVOOX: la racha de conductores (configuración, costo y ranking) es dinero.
+  'racha',
   // C-AGENTE-DIVOOX: los agentes (fondo, topes y conciliación) son de finanzas.
   'agentes',
   'agentes-ciudad',

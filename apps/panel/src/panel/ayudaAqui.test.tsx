@@ -41,6 +41,9 @@ const MAPA: [archivo: string, guia: string][] = [
   ['RegalosPorZona.tsx', 'zone-gift-limits'],
   // C-ESPERA-PUNTOS-PROMO
   ['PromoEsperaPuntos.tsx', 'wait-points-promotion'],
+  // C-RACHA-DIVOOX
+  ['SuperRacha.tsx', 'driver-streak'],
+  ['SuperRacha.tsx', 'driver-streak-settings'],
   ['RecargasRestaurantesAdmin.tsx', 'restaurant-balance-top-ups'],
   ['QuienPagaViajes.tsx', 'who-pays-ride-fee'],
   ['ComidaQuienPaga.tsx', 'food-who-pays-what'],

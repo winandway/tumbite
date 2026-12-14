@@ -604,6 +604,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ESPERA-PUNTOS-PROMO: la promoción de espera con puntos por país y por ciudad.
   'GET /admin/espera-puntos/promo': 'dinero.ver',
   'PUT /admin/espera-puntos/promo': 'dinero.configurar',
+  // C-RACHA-DIVOOX: el costo, el ranking y los números por ciudad de la racha de conductores.
+  'GET /admin/racha': 'dinero.ver',
+  'PUT /admin/racha/config': 'dinero.configurar',
+  'DELETE /admin/racha/config/:zonaId': 'dinero.configurar',
   // C-COMIDA-VE-QUIEN-PAGA: la palanca de quién paga qué en la comida con pago directo.
   'GET /admin/finanzas/comida-quien-paga': 'dinero.ver',
   'PUT /admin/finanzas/comida-quien-paga': 'dinero.configurar',
@@ -1342,6 +1346,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/finanzas/quien-paga': DINERO,
   'GET /admin/espera-puntos/promo': DINERO,
   'PUT /admin/espera-puntos/promo': DINERO,
+  'GET /admin/racha': DINERO,
+  'PUT /admin/racha/config': DINERO,
+  'DELETE /admin/racha/config/:zonaId': DINERO,
   'GET /admin/finanzas/comida-quien-paga': DINERO,
   'PUT /admin/finanzas/comida-quien-paga': DINERO,
   'GET /admin/finanzas/conciliacion': DINERO,

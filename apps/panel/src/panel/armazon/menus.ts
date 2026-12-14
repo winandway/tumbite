@@ -12,6 +12,7 @@ import {
   ChartColumn,
   ChartPie,
   Filter,
+  Flame,
   ClipboardCheck,
   FileUp,
   FileSignature,
@@ -95,6 +96,8 @@ export const ICONOS_MENU = {
   'gift-codes': Gift,
   // C-SALDO-CONDUCTOR: el saldo de los conductores por ciudad.
   'driver-balance': PiggyBank,
+  // C-RACHA-DIVOOX: la racha de conductores (costo del mes y ranking).
+  streak: Flame,
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes.
   'customer-balance': Wallet,
   // C-AGENTE-DIVOOX: los agentes que pagan en efectivo y venden saldo.
@@ -395,6 +398,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       // C-RETIRO-PAGO-MOVIL: lo que los Gerentes pagan por pago móvil (y lo atrasado en rojo).
       'mobile-payouts',
       'driver-balance',
+      // C-RACHA-DIVOOX (14 dic 2026): lo que cuesta la racha se mira junto al saldo de conductores.
+      'streak',
       'customer-balance',
       'referrals',
       'gift-codes',

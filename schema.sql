@@ -6971,6 +6971,124 @@ CREATE TABLE IF NOT EXISTS espera_puntos_regla_viaje (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-RACHA-DIVOOX (14 dic 2026, Richard por Gerencia): «Racha Divoox» premia ESTAR CONECTADO con
+-- centavos de descuento en la comisión de Divoox de los próximos viajes (nunca efectivo ni retiro).
+-- No son los puntos del rango (C-PUNTOS-POR-COMISION): no se mezclan.
+-- La configuración por ciudad (zona_id) o para todas ('*'). Sin fila rige la de fábrica del código,
+-- encendida solo en Venezuela (donde hay comisión prepago en dólares).
+CREATE TABLE IF NOT EXISTS racha_config (
+  zona_id TEXT PRIMARY KEY,
+  activa INTEGER NOT NULL CHECK (activa IN (0, 1)),
+  centavos_hora INTEGER NOT NULL CHECK (centavos_hora BETWEEN 0 AND 100),
+  rechazo_max_pct INTEGER NOT NULL CHECK (rechazo_max_pct BETWEEN 0 AND 100),
+  minutos_gracia INTEGER NOT NULL CHECK (minutos_gracia BETWEEN 5 AND 240),
+  minutos_aviso INTEGER NOT NULL CHECK (minutos_aviso BETWEEN 1 AND 239),
+  horas_dia INTEGER NOT NULL CHECK (horas_dia BETWEEN 1 AND 16),
+  multiplicadores_json TEXT NOT NULL,
+  bonos_json TEXT NOT NULL,
+  canje_pct INTEGER NOT NULL CHECK (canje_pct BETWEEN 0 AND 50),
+  vence_dias INTEGER NOT NULL CHECK (vence_dias BETWEEN 1 AND 365),
+  tope_mes_pct INTEGER NOT NULL CHECK (tope_mes_pct BETWEEN 0 AND 100),
+  cambiado_por TEXT,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Cada cambio de la configuración: quién, cuándo, antes → después (inmutable: disparadores).
+CREATE TABLE IF NOT EXISTS racha_config_historial (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  antes_json TEXT,
+  despues_json TEXT NOT NULL,
+  cambiado_por TEXT NOT NULL,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS racha_config_historial_en ON racha_config_historial(cambiado_en);
+-- La racha de cada conductor (una fila): días seguidos, la mejor, el protector guardado y el último
+-- día ya cerrado (fecha de su ciudad).
+CREATE TABLE IF NOT EXISTS racha_conductores (
+  conductor_id TEXT PRIMARY KEY,
+  zona_id TEXT,
+  dias INTEGER NOT NULL DEFAULT 0 CHECK (dias >= 0),
+  mejor INTEGER NOT NULL DEFAULT 0 CHECK (mejor >= 0),
+  protectores INTEGER NOT NULL DEFAULT 0 CHECK (protectores BETWEEN 0 AND 1),
+  ultimo_dia TEXT,
+  -- El último logro que Driver celebra (multiplicador, bono o protector) y cuándo.
+  logro TEXT,
+  logro_en TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS racha_conductores_zona ON racha_conductores(zona_id, dias);
+-- Cada día de cada conductor (fecha de su ciudad). Abierto mientras corre; al cerrarse guarda el
+-- resultado, lo acreditado y el bono. `perdido_evento` / `aviso_evento`: la desconexión voluntaria
+-- (historial_conexion.id) que ya hizo perder lo de hoy o ya tuvo su aviso (una vez cada una).
+CREATE TABLE IF NOT EXISTS racha_dias (
+  conductor_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  zona_id TEXT,
+  cerrado INTEGER NOT NULL DEFAULT 0 CHECK (cerrado IN (0, 1)),
+  resultado TEXT CHECK (resultado IS NULL OR resultado IN ('cumplido', 'protegido', 'roto')),
+  minutos_validos INTEGER NOT NULL DEFAULT 0,
+  multiplicador INTEGER NOT NULL DEFAULT 1000,
+  centavos INTEGER NOT NULL DEFAULT 0 CHECK (centavos >= 0),
+  bono_centavos INTEGER NOT NULL DEFAULT 0 CHECK (bono_centavos >= 0),
+  perdido_evento INTEGER,
+  perdido_en TEXT,
+  aviso_evento INTEGER,
+  cerrado_en TEXT,
+  PRIMARY KEY (conductor_id, dia)
+);
+CREATE INDEX IF NOT EXISTS racha_dias_abiertos ON racha_dias(dia) WHERE cerrado = 0;
+CREATE INDEX IF NOT EXISTS racha_dias_zona ON racha_dias(zona_id, dia);
+-- Los minutos conectado de verdad en su ciudad, por hora del reloj de la ciudad. `perdidos`: los que
+-- ya no dan centavos porque se desconectó él mismo más de la gracia (sí cuentan como horas).
+CREATE TABLE IF NOT EXISTS racha_horas (
+  conductor_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  hora INTEGER NOT NULL CHECK (hora BETWEEN 0 AND 23),
+  minutos INTEGER NOT NULL DEFAULT 0 CHECK (minutos BETWEEN 0 AND 60),
+  perdidos INTEGER NOT NULL DEFAULT 0 CHECK (perdidos BETWEEN 0 AND 60),
+  PRIMARY KEY (conductor_id, dia, hora)
+);
+-- Lo ganado, por lotes (un día cerrado o un bono): `restante` baja con cada canje y nunca queda
+-- negativo (el CHECK frena un canje doble). Vence a los días de la configuración.
+CREATE TABLE IF NOT EXISTS racha_lotes (
+  id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  origen TEXT NOT NULL CHECK (origen IN ('dia', 'bono')),
+  dia TEXT NOT NULL,
+  centavos INTEGER NOT NULL CHECK (centavos > 0),
+  restante INTEGER NOT NULL CHECK (restante >= 0),
+  vence_en TEXT NOT NULL,
+  referencia TEXT NOT NULL UNIQUE,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (restante <= centavos)
+);
+CREATE INDEX IF NOT EXISTS racha_lotes_conductor ON racha_lotes(conductor_id, vence_en);
+CREATE INDEX IF NOT EXISTS racha_lotes_zona ON racha_lotes(zona_id, creado_en);
+-- Cada descuento aplicado a la comisión de un viaje (uno por viaje: la clave lo impide dos veces).
+CREATE TABLE IF NOT EXISTS racha_canjes (
+  operacion_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT,
+  mes TEXT NOT NULL,
+  comision_centavos INTEGER NOT NULL CHECK (comision_centavos > 0),
+  centavos INTEGER NOT NULL CHECK (centavos > 0),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-RACHA-DIVOOX: nunca más de la mitad de la comisión del viaje.
+  CHECK (centavos * 2 <= comision_centavos)
+);
+CREATE INDEX IF NOT EXISTS racha_canjes_zona_mes ON racha_canjes(zona_id, mes);
+CREATE INDEX IF NOT EXISTS racha_canjes_conductor ON racha_canjes(conductor_id, creado_en);
+-- El tope del mes de cada ciudad (se calcula una vez al mes con el servicio del mes anterior).
+CREATE TABLE IF NOT EXISTS racha_tope_mes (
+  zona_id TEXT NOT NULL,
+  mes TEXT NOT NULL,
+  servicio_centavos INTEGER NOT NULL DEFAULT 0,
+  tope_centavos INTEGER NOT NULL DEFAULT 0,
+  calculado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, mes)
+);
+
 CREATE TABLE IF NOT EXISTS saldo_cliente_movimientos (
   id TEXT PRIMARY KEY,
   cliente_id TEXT NOT NULL,

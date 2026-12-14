@@ -24,6 +24,9 @@ const TITULOS: Record<string, { es: string; en: string } | null> = {
   vehiculo: { es: 'Vehículo', en: 'Vehicle' },
   agregar: { es: 'Agregar un servicio', en: 'Add a service' },
   agregarCarga: { es: 'Registrar mi camión', en: 'Register my truck' },
+  // C-RACHA-DIVOOX y C-BARRA-RANGOS.
+  racha: { es: 'Racha Divoox', en: 'Divoox Streak' },
+  rangos: { es: 'Premios de rango', en: 'Rank rewards' },
 };
 
 export function tituloDeVista(vista: string, idioma: Idioma): string | null {

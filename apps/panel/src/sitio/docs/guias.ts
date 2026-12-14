@@ -25,6 +25,7 @@ import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
 import { GUIAS_AGUINALDO } from './aguinaldo';
+import { GUIAS_RACHA } from './racha';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
 import { GUIA_MOVIMIENTOS } from './movimientosGanancias';
@@ -13664,6 +13665,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const espera = idioma === 'es' ? GUIA_ESPERA.es : GUIA_ESPERA.en;
   // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox», para el cliente y para el conductor.
   const aguinaldo = idioma === 'es' ? GUIAS_AGUINALDO.es : GUIAS_AGUINALDO.en;
+  const racha = idioma === 'es' ? GUIAS_RACHA.es : GUIAS_RACHA.en;
   // C-AVISOS-VIAJE: qué avisos recibe el pasajero en cada paso de su viaje.
   const avisosViaje = idioma === 'es' ? GUIA_AVISOS_VIAJE.es : GUIA_AVISOS_VIAJE.en;
   // C-CANCELACION-JUSTA: cuándo es gratis cancelar y cómo cobra el conductor las cancelaciones.
@@ -13792,6 +13794,9 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...mapaSinSenal,
           ...tarifaConductor,
           aguinaldo.conductor,
+          // C-RACHA-DIVOOX y C-BARRA-RANGOS: la racha y la escalera de premios de rango.
+          racha.racha,
+          racha.rangos,
           ...fijosConductor,
           ...lineasDocs,
           ...peruConductor,

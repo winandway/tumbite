@@ -491,7 +491,11 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // cada aviso de zona (una vez por hora). Con esta base, la zona sin contacto de pánico recorre
       // sus 1.000 conductores de prueba buscando uno real (la misma búsqueda que la salud hace cada
       // minuto); en producción solo la pagan las zonas con algo pendiente.
-      ['f2', 80_300],
+      // +500 (14 dic 2026, C-RACHA-DIVOOX): la vuelta del reloj suma los minutos de la racha (una fila
+      // por conductor conectado, por su índice de conectados, con su ciudad) y lee el historial de
+      // conexión nuevo desde la vuelta anterior (las desconexiones de 25 minutos). Con este volumen,
+      // unas 360 filas; en producción es una vez por minuto y solo cuenta a los conectados.
+      ['f2', 80_800],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];

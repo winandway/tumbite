@@ -87,6 +87,8 @@ const es = {
     flexfinance: 'Flex · Dinero',
     'gift-codes': 'Regalos Divoox',
     'driver-balance': 'Saldo de conductores',
+    // C-RACHA-DIVOOX: el costo y el ranking de la racha de conductores.
+    streak: 'Racha Divoox',
     'customer-balance': 'Saldo de clientes',
     // C-CAMPANA-PANEL: cómo va la campaña.
     campaign: 'Campaña',
@@ -218,6 +220,7 @@ const en: T = {
     flexfinance: 'Flex · Money',
     'gift-codes': 'Divoox gifts',
     'driver-balance': 'Driver balances',
+    streak: 'Divoox Streak',
     'customer-balance': 'Customer balances',
     // C-CAMPANA-PANEL
     campaign: 'Campaign',

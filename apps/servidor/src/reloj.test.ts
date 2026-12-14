@@ -935,6 +935,9 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'panico',
       'pagos_comida',
       'rewards_sombra',
+      // C-RACHA-DIVOOX: el aviso a los 15 minutos y la pérdida a los 25 van al minuto; los minutos
+      // conectados se escriben cada 5 (una fila por conductor) y mirar no escribe.
+      'racha',
       'platos_vuelven',
       'liquidaciones',
       'cobros_viaje',

@@ -2106,6 +2106,24 @@ export const MENSAJES_EN = new Map<string, string>([
     'Before accepting rides, take a selfie with your helmet on.',
   ],
   ['Esa ciudad no existe.', 'That city doesn’t exist.'],
+  // C-RACHA-DIVOOX: la configuración de la racha por ciudad.
+  ['Los centavos por hora van de 0 a 100.', 'Cents per hour go from 0 to 100.'],
+  ['El rechazo máximo va de 0 a 100 %.', 'The max decline rate goes from 0 to 100%.'],
+  ['Los minutos para volver van de 5 a 240.', 'Minutes to come back go from 5 to 240.'],
+  ['El aviso va de 1 a 239 minutos.', 'The alert goes from 1 to 239 minutes.'],
+  ['Las horas del día van de 1 a 16.', 'Hours per day go from 1 to 16.'],
+  ['El multiplicador va de ×1 a ×5.', 'The multiplier goes from ×1 to ×5.'],
+  ['Cada bono va de 0 a 10.000 centavos.', 'Each bonus goes from 0 to 10,000 cents.'],
+  [
+    'El descuento por viaje va de 0 a 50 % de la comisión.',
+    'The discount per ride goes from 0 to 50% of the fee.',
+  ],
+  ['El vencimiento va de 1 a 365 días.', 'Expiration goes from 1 to 365 days.'],
+  ['El tope del mes va de 0 a 100 %.', 'The monthly cap goes from 0 to 100%.'],
+  [
+    'El aviso tiene que llegar antes de que pierda lo de hoy.',
+    'The alert has to arrive before they lose today’s discount.',
+  ],
   // C-TARIFAS-PUBLICAS: la página de precios de una ciudad sin precios publicados.
   ['Sin precios publicados en esa ciudad.', 'No prices posted for that city.'],
   [

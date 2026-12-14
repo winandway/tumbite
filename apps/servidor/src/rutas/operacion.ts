@@ -4461,6 +4461,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 25 * 4,
     correr: (_env, db) => ponerAlDiaPuntos(db),
   },
+  // C-RACHA-DIVOOX: cada 5 minutos suma los minutos de los conductores conectados de verdad en su
+  // ciudad (una escritura por conductor), vigila las desconexiones voluntarias (aviso a los 15 minutos,
+  // pierde lo de hoy pasados 25) y cierra los días ya pasados. Mirar no escribe.
+  {
+    nombre: 'racha',
+    critica: false,
+    escriturasEsperadas: 1_000,
+    correr: async (env, db) => {
+      const { correrRacha } = await import('../racha');
+      return correrRacha(env, db);
+    },
+  },
   // C-AGOTADO-HOY: los platos agotados «por hoy» vuelven a la medianoche del restaurante.
   { nombre: 'platos_vuelven', critica: false, correr: (_env, db) => volverPlatosAgotados(db) },
   // C-COBRO-AL-ENTREGAR: termina los cobros de entregas que Stripe no pudo capturar en el momento.

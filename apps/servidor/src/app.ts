@@ -125,6 +125,8 @@ import { demanda } from './rutas/demanda';
 import { avisos } from './rutas/avisos';
 import { marketing } from './rutas/marketing';
 import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales';
+import { racha as rutasRacha } from './rutas/racha';
+import { saludRacha } from './racha';
 import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
@@ -655,6 +657,14 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: retiros', e);
       return 'error' as const;
     });
+  // C-RACHA-DIVOOX: el canario del costo de la racha (lotes sanos, canje hasta el 50 %, tope del mes).
+  const racha = c.env.DB
+    ? await saludRacha(c.env.DB).catch((e: unknown) => {
+        console.error('salud: racha', e);
+        return null;
+      })
+    : null;
+  if (c.env.DB) piezas.racha = racha?.estado === 'ok' ? 'ok' : 'error';
   // C-ESPERA-PUNTOS: nadie con puntos de espera en negativo y ningún viaje con más rebaja que su servicio.
   if (c.env.DB)
     piezas.esperaPuntos = await saludEsperaPuntos(c.env.DB).catch((e: unknown) => {
@@ -964,6 +974,8 @@ app.get('/datos/salud', async (c) => {
               },
             }
           : {}),
+        // C-RACHA-DIVOOX: qué se pasó (lotes, canjes de más del 50 % o ciudades sobre su tope).
+        ...(piezas.racha === 'error' && racha ? { racha } : {}),
         ...(piezas.saldo_clientes !== 'ok' && detalleSaldoClientes
           ? { saldo_clientes: detalleSaldoClientes }
           : {}),
@@ -1332,6 +1344,8 @@ app.route('/datos', avisos);
 app.route('/datos', marketing);
 // C-AVISOS-GENERALES: «Avisos a conductores» (equipo y Gerente de Zona) y abrir un aviso en Driver.
 app.route('/datos', rutasAvisosGenerales);
+// C-RACHA-DIVOOX y C-BARRA-RANGOS: la racha de Driver, la escalera de rangos, superadmin y Gerente.
+app.route('/datos', rutasRacha);
 // C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
 app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);

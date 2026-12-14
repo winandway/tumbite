@@ -4560,6 +4560,91 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "origen",
     "creado_en"
   ],
+  "racha_config": [
+    "zona_id",
+    "activa",
+    "centavos_hora",
+    "rechazo_max_pct",
+    "minutos_gracia",
+    "minutos_aviso",
+    "horas_dia",
+    "multiplicadores_json",
+    "bonos_json",
+    "canje_pct",
+    "vence_dias",
+    "tope_mes_pct",
+    "cambiado_por",
+    "cambiado_en"
+  ],
+  "racha_config_historial": [
+    "id",
+    "zona_id",
+    "antes_json",
+    "despues_json",
+    "cambiado_por",
+    "cambiado_en"
+  ],
+  "racha_conductores": [
+    "conductor_id",
+    "zona_id",
+    "dias",
+    "mejor",
+    "protectores",
+    "ultimo_dia",
+    "logro",
+    "logro_en",
+    "actualizado_en"
+  ],
+  "racha_dias": [
+    "conductor_id",
+    "dia",
+    "zona_id",
+    "cerrado",
+    "resultado",
+    "minutos_validos",
+    "multiplicador",
+    "centavos",
+    "bono_centavos",
+    "perdido_evento",
+    "perdido_en",
+    "aviso_evento",
+    "cerrado_en"
+  ],
+  "racha_horas": [
+    "conductor_id",
+    "dia",
+    "hora",
+    "minutos",
+    "perdidos"
+  ],
+  "racha_lotes": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "origen",
+    "dia",
+    "centavos",
+    "restante",
+    "vence_en",
+    "referencia",
+    "creado_en"
+  ],
+  "racha_canjes": [
+    "operacion_id",
+    "conductor_id",
+    "zona_id",
+    "mes",
+    "comision_centavos",
+    "centavos",
+    "creado_en"
+  ],
+  "racha_tope_mes": [
+    "zona_id",
+    "mes",
+    "servicio_centavos",
+    "tope_centavos",
+    "calculado_en"
+  ],
   "saldo_cliente_movimientos": [
     "id",
     "cliente_id",

@@ -351,6 +351,24 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     ],
     en: ['cities', 'municipalities', 'population', 'penetration', 'import cities', 'city catalog'],
   },
+  streak: {
+    es: [
+      'racha',
+      'racha divoox',
+      'ranking de racha',
+      'descuento en la comisión',
+      'conectado',
+      'costo de la racha',
+    ],
+    en: [
+      'streak',
+      'divoox streak',
+      'streak ranking',
+      'fee discount',
+      'online hours',
+      'streak cost',
+    ],
+  },
   'driver-balance': {
     es: ['saldo', 'recargas', 'recargar', 'billetera', 'ganancias de conductores', 'prepago'],
     en: ['balance', 'top-ups', 'top up', 'wallet', 'driver earnings', 'prepaid'],

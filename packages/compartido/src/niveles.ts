@@ -162,3 +162,56 @@ export function nivelDe(puntos: number, hitos: readonly HitoPuntos[] = HITOS_PUN
     avance: sig ? (p - desde) / (sig.puntos - desde) : 1,
   };
 }
+
+/** Un escalón de la barra de premios de rango (Driver, Perfil y tarjeta del inicio). */
+export type EscalonRango = {
+  clave: string;
+  es: string;
+  en: string;
+  puntos: number;
+  /** El premio de ese rango, el que diga la configuración del servidor (`puntos_premios`). */
+  premioCentavos: number;
+  /** ganado = con su check; siguiente = el que se está llenando en verde; pendiente = en gris. */
+  estado: 'ganado' | 'siguiente' | 'pendiente';
+  /** De 0 a 1: cuánto lleva de ESTE escalón (1 en los ganados, 0 en los pendientes). */
+  avance: number;
+  /** Puntos que le faltan para este rango (0 en los ganados). */
+  faltan: number;
+};
+
+/**
+ * C-BARRA-RANGOS (14 dic 2026, Richard: «una barra verde que se está llenando en la parte del primer
+ * premio y el resto de premios en gris»). La escalera completa de rangos, del primero al último, con
+ * el premio de la configuración: los ganados con su check, el siguiente llenándose desde el rango de
+ * antes y el resto en gris. Una sola pieza: el servidor la manda y Driver solo la dibuja.
+ */
+export function escaleraRangos(
+  puntos: number,
+  hitos: readonly HitoPuntos[] = HITOS_PUNTOS,
+): EscalonRango[] {
+  const p = Math.max(0, Math.floor(Number(puntos) || 0));
+  const orden = [...hitos].sort((a, b) => a.puntos - b.puntos);
+  let siguienteMarcado = false;
+  return orden.map((h, i) => {
+    const desde = i === 0 ? 0 : orden[i - 1]!.puntos;
+    if (p >= h.puntos) return { ...base(h), estado: 'ganado' as const, avance: 1, faltan: 0 };
+    if (!siguienteMarcado) {
+      siguienteMarcado = true;
+      return {
+        ...base(h),
+        estado: 'siguiente' as const,
+        avance: Math.min(1, Math.max(0, (p - desde) / (h.puntos - desde))),
+        faltan: h.puntos - p,
+      };
+    }
+    return { ...base(h), estado: 'pendiente' as const, avance: 0, faltan: h.puntos - p };
+  });
+}
+
+const base = (h: HitoPuntos) => ({
+  clave: h.clave,
+  es: h.es,
+  en: h.en,
+  puntos: h.puntos,
+  premioCentavos: h.premioCentavos,
+});

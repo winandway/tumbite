@@ -322,6 +322,13 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   espera_puntos_promo: 'sin_persona',
   espera_puntos_promo_historial: 'equipo',
   espera_puntos_regla_viaje: 'historial',
+  // C-RACHA-DIVOOX: lo ganado y lo usado son dinero (por número interno, sin nombre); la configuración
+  // y el tope del mes no son de nadie; el historial de cambios es del equipo.
+  racha_lotes: 'dinero',
+  racha_canjes: 'dinero',
+  racha_config: 'sin_persona',
+  racha_config_historial: 'equipo',
+  racha_tope_mes: 'sin_persona',
   usos_saldo_divoox: 'dinero',
   // C-SALDO-LOTES: de qué está hecho el saldo (lotes y sus consumos), por número interno, sin nombre;
   // al borrar la cuenta quedan en cero con su movimiento «cierre_cuenta» (contabilidad).
