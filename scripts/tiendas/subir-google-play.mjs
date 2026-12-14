@@ -26,7 +26,7 @@ const novedades = process.env.NOVEDADES_JSON
     }))
   : undefined;
 // C-FRANJA-SOLO-EN-PRUEBAS: tampoco la prueba interna recibe un archivo que pinte la franja.
-exigirSinFranja(paquete, aab);
+exigirSinFranja(paquete, aab, nombre);
 const { pedir, editar } = await googlePlay(paquete);
 await editar(async (id) => {
   const subido = await pedir(`/edits/${id}/bundles`, { subir: true, binario: readFileSync(aab) });

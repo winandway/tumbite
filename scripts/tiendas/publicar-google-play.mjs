@@ -32,7 +32,7 @@ if (existsSync(candado) && process.env.FORZAR !== '1') {
   process.exit(3);
 }
 // C-FRANJA-SOLO-EN-PRUEBAS: nada se sube sin abrir antes la pantalla de entrar de ESTE archivo.
-exigirSinFranja(paquete, aab);
+exigirSinFranja(paquete, aab, nombre);
 const notas = [
   ['es-419', process.env.NOTAS_ES],
   ['en-US', process.env.NOTAS_EN],

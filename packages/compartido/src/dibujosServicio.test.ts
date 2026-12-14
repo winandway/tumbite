@@ -100,4 +100,9 @@ describe('C-AVISO-ACTUALIZAR · la versión instalada de verdad', () => {
     );
     expect(leer('apps/servidor/src/rutas/cuentas.ts')).toContain('const version = d.version ??');
   });
+
+  it('las tres apps, Merchant incluida, muestran el aviso «Hay una versión nueva»', () => {
+    for (const app of ['restaurante', 'repartidor', 'cliente'])
+      expect(leer(`apps/${app}/src/app/_layout.tsx`), app).toContain('<AvisoVersion');
+  });
 });

@@ -126,6 +126,40 @@ export function faltasDelPaquete(app, bytesDelManifiesto) {
 }
 
 /**
+ * C-VERSION-VISIBLE-EN-LA-SUBIDA (14 dic 2026, Gerencia) — todos los países · las tres apps de Android.
+ * La ficha de Merchant decía siempre 0.1.0 porque se compilaba sin el número (la versión de app.json):
+ * el aviso «Hay una versión nueva» nunca le salía a ningún comercio. Ningún paquete sube si su versión
+ * visible no es «0.1.<compilación>» con el mismo número que se anuncia al subirlo.
+ */
+export function versionVisibleDelManifiesto(bytesDelManifiesto) {
+  const b = Buffer.from(bytesDelManifiesto);
+  for (const marca of [Buffer.from('versionName', 'utf8'), Buffer.from('versionName', 'utf16le')]) {
+    const i = b.indexOf(marca);
+    if (i < 0) continue;
+    const tramo = b
+      .subarray(i + marca.length, i + marca.length + 160)
+      .toString('latin1')
+      .replace(/\0/g, '');
+    const m = /(\d{1,4})\.(\d{1,4})\.(\d{1,6})/.exec(tramo);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+/** null si la versión visible está bien; si no, por qué no sube. `nombre`: «0.1.35 (35)». */
+export function faltaVersionVisible(bytesDelManifiesto, nombre) {
+  const visible = versionVisibleDelManifiesto(bytesDelManifiesto);
+  if (!visible) return 'el paquete no dice su versión';
+  if (!/^\d+\.\d+\.[1-9]\d*$/.test(visible))
+    return `la versión visible es ${visible} (la de app.json): falta el número de compilación`;
+  const anunciada = /^(\d+\.\d+\.(\d+))\s*\((\d+)\)$/.exec(String(nombre ?? '').trim());
+  if (nombre && !anunciada) return `el nombre «${nombre}» no tiene la forma «0.1.35 (35)»`;
+  if (anunciada && (anunciada[2] !== anunciada[3] || anunciada[1] !== visible))
+    return `el paquete dice ${visible} y se anuncia como «${nombre}»`;
+  return null;
+}
+
+/**
  * C-EAS-SIN-IGNORADOS (2 dic 2026): Divoox 0.1.76 y Driver 0.1.87 se compilaron con los datos de Meta en
  * el manifiesto pero SIN el SDK (la compilación de Expo dejó fuera packages/meta-eventos/android por la
  * regla «android/» de .gitignore). Las apps que miden con Meta y la clase que tiene que estar adentro.

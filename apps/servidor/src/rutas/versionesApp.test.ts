@@ -155,10 +155,15 @@ describe('C-AVISO-ACTUALIZAR · versiones de las apps', () => {
     const fichas = new Map([
       ['com.windoce.tumbite.driver', 'a[[["0.1.102"]]b'],
       ['com.windoce.tumbite', 'a[[["0.1.93"]]b'],
+      // Merchant: su ficha decía 0.1.0 hasta la 0.1.35 (C-VERSION-VISIBLE-EN-LA-SUBIDA).
+      ['com.windoce.tumbite.restaurants', 'a[[["0.1.35"]]b'],
     ]);
     const leer = async (url: string) =>
       fichas.get(new URL(url).searchParams.get('id') ?? '') ?? null;
-    expect(await aprenderVersionTienda(m.DB, leer)).toBe(2);
+    expect(await aprenderVersionTienda(m.DB, leer)).toBe(3);
+    expect((await m.llamar('GET', '/datos/version-app/restaurante')).datos).toMatchObject({
+      ultima: '0.1.35',
+    });
     expect((await m.llamar('GET', '/datos/version-app/repartidor')).datos).toMatchObject({
       ultima: '0.1.102',
     });

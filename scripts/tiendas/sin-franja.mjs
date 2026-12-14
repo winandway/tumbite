@@ -3,7 +3,7 @@
 // cliente, la 42 de Driver y la 18 de Restaurants se publicaron pintando la franja «PRUEBAS».
 // Sin salida de emergencia: si el emulador no está, se enciende; no se salta.
 import { execFileSync } from 'node:child_process';
-import { faltasDelPaquete } from './guardia-nube.mjs';
+import { faltaVersionVisible, faltasDelPaquete } from './guardia-nube.mjs';
 
 export const APP_DE_PAQUETE = {
   'com.windoce.tumbite': 'cliente',
@@ -12,7 +12,7 @@ export const APP_DE_PAQUETE = {
 };
 
 /** Corta el proceso (salida 4) si el paquete no es conocido o su pantalla de entrar pinta la franja. */
-export function exigirSinFranja(paquete, aab) {
+export function exigirSinFranja(paquete, aab, nombre) {
   const app = new Map(Object.entries(APP_DE_PAQUETE)).get(paquete);
   if (!app) {
     console.error(`NO SE SUBE ${paquete}: no es un paquete de la tienda conocido.`);
@@ -33,6 +33,14 @@ export function exigirSinFranja(paquete, aab) {
     console.error(
       `NO SE SUBE ${paquete}: el paquete salió sin la llave del mapa (${faltas.join(', ')}). ` +
         'Compílalo con node scripts/tiendas/compilar.mjs, que pone la llave.',
+    );
+    process.exit(4);
+  }
+  // C-VERSION-VISIBLE-EN-LA-SUBIDA: la ficha tiene que decir 0.1.<compilación>, nunca 0.1.0.
+  const version = faltaVersionVisible(manifiesto, nombre);
+  if (version) {
+    console.error(
+      `NO SE SUBE ${paquete}: ${version}. Compílalo con node scripts/tiendas/compilar.mjs, que pone el número.`,
     );
     process.exit(4);
   }
