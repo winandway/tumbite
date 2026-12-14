@@ -2023,9 +2023,11 @@ viajesPasajero.post('/viajes/avisame', async (c) => {
 });
 
 /**
- * C-ESPERA-PUNTOS: lo que la app muestra de los puntos de espera de un viaje. Mientras busca, si gana
- * puntos y cuántos segundos lleva (contados por el servidor); al terminar, cuántos ganó (con el libro
- * al día). Siempre, lo que pagaron los puntos en este viaje. Null en los demás estados.
+ * C-ESPERA-PUNTOS / C-COBRA-POR-ESPERAR (14 dic 2026): lo que la app muestra de los puntos de espera de
+ * un viaje. Mientras el conductor va en camino («asignado»), si gana puntos, cuántos segundos de espera
+ * cuentan (desde que aceptó, contados por el servidor) y hasta cuántos pueden contar; al terminar,
+ * cuántos ganó (con el libro al día). Siempre, lo que pagaron los puntos en este viaje. Mientras se
+ * busca conductor la espera no cuenta. Null en los estados finales que no son «terminado».
  */
 async function esperaPuntosDelViaje(
   db: D1Database,
@@ -2035,18 +2037,23 @@ async function esperaPuntosDelViaje(
 ): Promise<{
   aplica: boolean;
   segundos: number;
+  topeS: number;
   ganados: number;
   usados: number;
   regla: ReglaEsperaPuntos;
 } | null> {
-  const buscando = estado === 'buscando' || estado === 'pago_pendiente';
-  if (!buscando && estado !== 'terminado') return null;
+  const vivo = ['pago_pendiente', 'buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(
+    estado,
+  );
+  if (!vivo && estado !== 'terminado') return null;
   const e = await esperaDelViaje(db, id);
   if (!e) return null;
   if (estado === 'terminado' && e.aplica) await saldoPuntosEspera(db, clienteId);
+  const enCamino = estado === 'asignado';
   return {
     aplica: e.aplica,
-    segundos: buscando ? e.segundos : 0,
+    segundos: enCamino ? e.segundos : 0,
+    topeS: e.topeS,
     ganados: estado === 'terminado' ? await puntosGanadosEn(db, id) : 0,
     usados: await puntosDeOperacion(db, id),
     // La regla con que nació el viaje: la app arma sus textos con ella, nunca con números fijos.

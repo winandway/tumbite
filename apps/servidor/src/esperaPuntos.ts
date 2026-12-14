@@ -1,4 +1,5 @@
 import {
+  MARGEN_ESPERA_LLEGADA,
   MONEDA_PUNTOS_ESPERA,
   type PuntosEsperaDelViaje,
   REGLA_ESPERA_PUNTOS,
@@ -26,6 +27,8 @@ import {
  * que cobra en mano (rebajado) menos lo que entrega a Divoox (rebajado igual) es su precio completo.
  */
 
+const M = MARGEN_ESPERA_LLEGADA;
+
 /** Desde cuándo cuentan las esperas (el día que Richard aprobó la regla). */
 export const ESPERA_PUNTOS_DESDE = '2026-12-13 00:00:00';
 
@@ -43,9 +46,32 @@ const SQL_VIAJE_CON_PUNTOS = `q.moneda = '${MONEDA_PUNTOS_ESPERA}'
   AND COALESCE(CAST(json_extract(q.desglose_json, '$.puntosEspera.servicio') AS INTEGER),
                CAST(json_extract(q.desglose_json, '$.tarifaServicio') AS INTEGER), 0) > 0`;
 
-/** Los segundos que esperó buscando conductor: de pedir a la primera aceptación. */
-const SQL_SEGUNDOS_ESPERA = `CAST(ROUND((julianday((SELECT MIN(a.inicio) FROM asignaciones_operacion a
-    WHERE a.operacion_id = o.id)) - julianday(o.creado_en)) * 86400) AS INTEGER)`;
+/**
+ * C-COBRA-POR-ESPERAR (14 dic 2026): la llegada estimada del conductor que aceptó, en segundos, con la
+ * misma cuenta que `segundosPorKm` (km a la recogida al ofrecérselo × factor de calle ÷ velocidad de la
+ * tarifa del viaje, al menos un minuto). NULL si no se guardó a cuántos km estaba.
+ */
+const SQL_ETA_LLEGADA = `(SELECT CASE WHEN oo.km IS NULL THEN NULL ELSE
+      MAX(60, CAST(ROUND((MAX(0, oo.km) * COALESCE(json_extract(q.tarifa_json, '$.factorCallePb'), 13000) / 10000.0)
+        / MAX(1, COALESCE(json_extract(q.tarifa_json, '$.velocidadKmh'), 24)) * 3600) AS INTEGER)) END
+    FROM ofertas_operacion oo
+   WHERE oo.operacion_id = o.id AND oo.conductor_id = o.conductor_id AND oo.estado = 'aceptada')`;
+
+/** El tope de la espera que cuenta (`topeEsperaLlegada`): la estimación × 1,5, y al menos + 3 min. */
+const sqlTopeEspera = (eta: string) =>
+  `(CASE WHEN ${eta} IS NULL THEN MAX(CAST(ROUND(${M.sinEstimacionS} * ${M.factorPb} / 10000.0) AS INTEGER), ${M.sinEstimacionS} + ${M.minimoS})
+         ELSE MAX(CAST(ROUND(${eta} * ${M.factorPb} / 10000.0) AS INTEGER), ${eta} + ${M.minimoS}) END)`;
+
+/**
+ * C-COBRA-POR-ESPERAR (14 dic 2026, orden de Richard): los segundos que cuentan de la espera del
+ * pasajero, desde que el conductor ACEPTA hasta que LLEGA (o arranca, si no marcó la llegada), con el
+ * tope. `hasta` es el final de la espera (el momento de llegar, o «ahora» mientras viene en camino).
+ * Antes contaba la búsqueda de conductor: eso está mal y ya no cuenta.
+ */
+const sqlSegundosEspera = (hasta: string) => `MIN(
+    CAST(ROUND((julianday(${hasta}) - julianday(v.asignado_en)) * 86400) AS INTEGER),
+    ${sqlTopeEspera(SQL_ETA_LLEGADA)})`;
+const SQL_SEGUNDOS_ESPERA = sqlSegundosEspera('COALESCE(v.llego_en, v.iniciado_en)');
 
 /** Cada valor de la regla del viaje, o el de fábrica si el viaje nació antes de guardarla. */
 const rv = (col: string, fabrica: number) => `COALESCE(r.${col}, ${fabrica})`;
@@ -78,7 +104,7 @@ export async function conciliarPuntosEspera(db: D1Database, clienteId: string): 
       .prepare(
         `INSERT OR IGNORE INTO espera_puntos (id, cliente_id, operacion_id, tipo, puntos, segundos, monto_centavos, moneda, referencia, motivo)
          SELECT lower(hex(randomblob(16))), ?1, w.id, 'ganados', w.puntos, w.s, (w.puntos * w.cu) / w.pu,
-                '${MONEDA_PUNTOS_ESPERA}', 'ganados:' || w.id, 'Espera buscando conductor'
+                '${MONEDA_PUNTOS_ESPERA}', 'ganados:' || w.id, 'Espera a que llegara el conductor'
            FROM (SELECT e.id, e.s, e.cu, e.pu, e.puntos
                    FROM (SELECT o.id AS id, ${SQL_SEGUNDOS_ESPERA} AS s, ${R_CU} AS cu, MAX(1, ${R_PU}) AS pu,
                                 ${sqlPuntosDe(SQL_SEGUNDOS_ESPERA)} AS puntos
@@ -203,16 +229,25 @@ export async function puntosDeOperacion(db: D1Database, operacionId: string): Pr
 }
 
 /**
- * Lo que la app del pasajero necesita mientras busca conductor: si este viaje gana puntos y cuántos
- * segundos lleva buscando (contados por el servidor, no por el reloj del teléfono).
+ * Lo que la app del pasajero necesita mientras su conductor va en camino: si este viaje gana puntos,
+ * cuántos segundos de espera cuentan (desde que el conductor aceptó, contados por el servidor y no por
+ * el reloj del teléfono) y hasta cuántos pueden contar (C-COBRA-POR-ESPERAR).
  */
 export async function esperaDelViaje(
   db: D1Database,
   operacionId: string,
-): Promise<{ aplica: boolean; segundos: number; regla: ReglaEsperaPuntos } | null> {
+): Promise<{
+  aplica: boolean;
+  segundos: number;
+  topeS: number;
+  estado: string;
+  regla: ReglaEsperaPuntos;
+} | null> {
   const f = await db
     .prepare(
-      `SELECT CAST(ROUND((julianday('now') - julianday(o.creado_en)) * 86400) AS INTEGER) AS s,
+      `SELECT CASE WHEN v.asignado_en IS NULL THEN 0
+                   ELSE MAX(0, ${sqlSegundosEspera("COALESCE(v.llego_en, v.iniciado_en, 'now')")}) END AS s,
+              ${sqlTopeEspera(SQL_ETA_LLEGADA)} AS tope_s, v.estado AS estado,
               (CASE WHEN ${SQL_VIAJE_CON_PUNTOS} AND ${R_ACTIVA} = 1 THEN 1 ELSE 0 END) AS aplica,
               ${R_ACTIVA} AS activa, ${R_SIN} AS sin, ${R_PPM} AS ppm, ${R_PU} AS pu, ${R_CU} AS cu,
               ${R_TOPE} AS tope
@@ -225,6 +260,8 @@ export async function esperaDelViaje(
     .bind(operacionId)
     .first<{
       s: number;
+      tope_s: number;
+      estado: string;
       aplica: number;
       activa: number;
       sin: number;
@@ -237,6 +274,8 @@ export async function esperaDelViaje(
   return {
     aplica: Number(f.aplica) === 1,
     segundos: Math.max(0, Number(f.s ?? 0)),
+    topeS: Math.max(0, Number(f.tope_s ?? 0)),
+    estado: String(f.estado),
     regla: {
       activa: Number(f.activa) === 1,
       minutosSinPuntos: Number(f.sin),

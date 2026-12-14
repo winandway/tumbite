@@ -23,7 +23,7 @@ import { Boton, COLOR, LETRA, Modal, Text } from '@tumbite/movil';
  * para que el pasajero no cancele a los pocos segundos:
  *
  * - `RelojDeEspera`: el reloj de la espera, cuánto falta para el próximo punto, la barra verde y la
- *   tarjeta VERDE «¡Estás ganando por esperar!» con los puntos. Antes del minuto 2 dice que desde ahí
+ *   tarjeta VERDE «Cobra por esperar» (C-COBRA-POR-ESPERAR) con los puntos. Antes del minuto 3 dice que desde ahí
  *   empieza a ganar.
  * - `VentanaNoTeVayas`: al tocar «Cancelar» mientras busca, «¡Ya casi! No te vayas», con «Seguir
  *   esperando» (rojo, grande) y «Sí, cancelar el viaje».
@@ -99,7 +99,6 @@ export function RelojDeEspera({
   const puntos = puntosPorEspera(segundos, regla);
   const falta = segundosParaProximoPunto(segundos, regla);
   const avance = avanceHaciaProximoPunto(segundos, regla);
-  const valorUnidad = formatearMonto(regla.centavosUnidad, 'USD', idioma);
   return (
     <View testID="espera-puntos" style={{ marginTop: 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
@@ -156,11 +155,27 @@ export function RelojDeEspera({
       >
         <Insignia puntos={puntos} idioma={idioma} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ color: COLOR.blanco, fontFamily: 'Poppins_700Bold', fontSize: 16 }}>
-            {puntos > 0 ? t.ganando : t.antesDe(regla)}
+          {/* C-COBRA-POR-ESPERAR: el nombre de la promoción y su línea, y debajo cómo va esta espera. */}
+          <Text
+            testID="espera-nombre"
+            accessibilityRole="header"
+            style={{ color: COLOR.blanco, fontFamily: 'Poppins_700Bold', fontSize: 17 }}
+          >
+            {t.nombre}
           </Text>
-          <Text style={{ color: COLOR.blanco, fontSize: 13.5, lineHeight: 19 }}>
-            {t.regla(regla, valorUnidad)}
+          <Text
+            testID="espera-lema"
+            style={{
+              color: COLOR.blanco,
+              fontFamily: 'Poppins_600SemiBold',
+              fontSize: 13.5,
+              lineHeight: 19,
+            }}
+          >
+            {t.lema(regla)}
+          </Text>
+          <Text style={{ color: COLOR.blanco, fontSize: 12.5, lineHeight: 17, opacity: 0.92 }}>
+            {puntos > 0 ? t.ganando : t.antesDe(regla)}
           </Text>
         </View>
       </View>
@@ -185,12 +200,16 @@ function RelojDeArena() {
   );
 }
 
-/** «¡Ya casi! No te vayas»: lo que se ve al tocar «Cancelar» mientras busca conductor. */
+/**
+ * «¡Ya casi! No te vayas»: lo que se ve al tocar «Cancelar» mientras busca conductor y, con puntos en
+ * juego, mientras el conductor va en camino (C-COBRA-POR-ESPERAR).
+ */
 export function VentanaNoTeVayas({
   visible,
   segundos,
   regla = REGLA_ESPERA_PUNTOS,
   conPuntos,
+  enCamino = false,
   idioma,
   cancelando,
   alSeguir,
@@ -201,6 +220,8 @@ export function VentanaNoTeVayas({
   regla?: ReglaEsperaPuntos;
   /** Este viaje gana puntos (si no, la ventana no habla de puntos). */
   conPuntos: boolean;
+  /** El conductor ya aceptó y va en camino (si no, se está buscando). */
+  enCamino?: boolean;
   idioma: Idioma;
   cancelando: boolean;
   alSeguir: () => void;
@@ -242,7 +263,7 @@ export function VentanaNoTeVayas({
             {t.yaCasiTitulo}
           </Text>
           <Text style={{ color: GRIS, textAlign: 'center', lineHeight: 21 }}>
-            {t.yaCasiAvisando}
+            {enCamino ? t.yaCasiEnCamino : t.yaCasiAvisando}
             {conPuntos ? ' ' : ''}
             {conPuntos ? (puntos > 0 ? t.yaCasiLlevas(puntos) : t.yaCasiAntes(regla)) : ''}
           </Text>

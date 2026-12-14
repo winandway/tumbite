@@ -2,6 +2,15 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-COBRA-POR-ESPERAR · «Cobra por esperar»: la espera que paga va desde que el conductor acepta hasta que llega, con tope (14 dic 2026, encargo de Gerencia) — todos los países donde corre la promoción (hoy Venezuela en dólares) · servidor, app Divoox (versión nueva de tienda), Docs, términos y Camila
+
+- **Qué cambió:** la promoción se llama «Cobra por esperar» / «Get paid to wait», con la línea «Desde el minuto tres, cada minuto suma. Diez minutos, un dólar». Antes contaba el tiempo buscando conductor; ahora cuenta SOLO desde que el conductor acepta (`viajes.asignado_en`, que se reinicia si se reasigna) hasta que llega (`llego_en`, o `iniciado_en` si no marcó «llegué»). Buscar conductor no suma nada.
+- **Tope (protección):** cuenta como mucho la llegada estimada al aceptar × 1,5, y al menos esa llegada + 3 minutos. La llegada estimada sale de los km en línea recta de la oferta aceptada (`ofertas_operacion.km`) con la tarifa (`factorCallePb`, `velocidadKmh`), la misma fórmula de `segundosPorKm`. Sin km, se toman 10 minutos (tope 15). Vive en `MARGEN_ESPERA_LLEGADA` y `topeEsperaLlegada` (`packages/compartido/src/esperaPuntos.ts`) y en el SQL de `apps/servidor/src/esperaPuntos.ts` (`sqlSegundosEspera`).
+- **App:** la tarjeta verde y el reloj están en la pantalla «Tu conductor va en camino»; «Cancelar» ahí abre «¡Ya casi! No te vayas» con el texto de conductor en camino y los puntos que perdería. Mientras busca, solo la barra de búsqueda. El reloj local nunca pasa del tope del servidor (`topeS`).
+- **Medición (14 dic 2026, solo lectura, `scripts/mediciones/medir-cobra-por-esperar.mts`):** últimos 7 días, 55 viajes que aplican, 45 habrían ganado puntos, 287 puntos = 28,70 USD; el tope se metió en 16.
+- **Cómo comprobar:** `packages/compartido/src/cobraPorEsperar.test.ts`, `apps/servidor/src/esperaPuntos.test.ts` (buscar no cuenta; 5 minutos en camino = 3 puntos; conductor detenido a 1 km = 4 puntos, no 10) y `apps/panel/src/sitio/legales.test.tsx`. En rojo: volver a contar desde `o.creado_en` rompe seis pruebas.
+- **Qué NO tocar:** no volver a contar la búsqueda; no quitar el tope; no cambiar el margen sin cambiar a la vez los términos (sección 12) y la guía de Docs.
+
 ## C-AVISOS-GENERALES · Avisos de Divoox a los conductores: se escriben en el panel, salen al celular por tandas con tope y quedan en «Avisos» de Driver; cada novedad del tren deja su borrador (13 dic 2026, Richard por Gerencia: «programar las notificaciones generales para todos los conductores de todo lo que se haga») — todos los países · servidor, panel (superadmin y Gerente de Zona), Divoox Driver (iOS, Android y web), Docs y ayuda interna
 
 - **Qué faltaba:** cada novedad para los conductores (el arreglo de la desconexión, cambiar la foto con camisa, recargar por pago móvil) la contaba Richard a mano por WhatsApp en cada grupo. No había forma de mandarla desde Divoox ni de saber quién la vio.

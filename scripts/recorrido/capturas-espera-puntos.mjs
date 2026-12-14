@@ -4,8 +4,9 @@
 // teléfono de 375 px de ancho. Toma, en español y en inglés:
 //   - puntos-confirmar: la confirmación del viaje con Viaje, Servicio Divoox, «Tus puntos pagan el
 //     servicio», Pagas y la tarjeta verde con los puntos que quedan;
-//   - puntos-espera: la búsqueda de conductor con el reloj y «¡Estás ganando por esperar!»;
-//   - puntos-no-te-vayas: la ventana «¡Ya casi! No te vayas» al tocar «Cancelar».
+//   - puntos-espera: el conductor en camino con el reloj y la tarjeta «Cobra por esperar»
+//     (C-COBRA-POR-ESPERAR, 14 dic 2026: la espera que paga es desde que acepta hasta que llega);
+//   - puntos-no-te-vayas: la ventana «¡Ya casi! No te vayas» al tocar «Cancelar» con el conductor en camino.
 // El saldo de puntos de la persona de prueba se siembra en la base LOCAL con dos movimientos
 // «ganados» (el libro solo admite agregar filas). El viaje que se pide en cada pasada se cancela al
 // final: sus puntos vuelven solos.
@@ -70,7 +71,11 @@ execFileSync('node', ['scripts/staging/probar-moto-venezuela.mjs'], {
   env: { ...process.env, URL_PRUEBAS: URL, RELOJ_SECRETO: SECRETO, CIUDAD_VE: 'el-vigia' },
   stdio: ['ignore', 'ignore', 'inherit'],
 });
-const tokens = { cliente: await sesion(IDS.cliente), equipo: await sesion(IDS.equipo) };
+const tokens = {
+  cliente: await sesion(IDS.cliente),
+  equipo: await sesion(IDS.equipo),
+  conductor: await sesion(IDS.conductor),
+};
 await sql(SQL_TASA_EJEMPLO);
 await sql(`UPDATE tarifas_viaje SET de_prueba = 0 WHERE zona_id = '${ZONA}' AND activa = 1`);
 await sql(
@@ -79,8 +84,7 @@ await sql(
      lugar_lat = ${ORIGEN.lat}, lugar_lng = ${ORIGEN.lng}, lugar_en = datetime('now')
    WHERE id = '${IDS.cliente}'`,
 );
-// Nadie acepta mientras se toman las fotos de la búsqueda.
-await sql(`UPDATE repartidores SET conectado = 0 WHERE usuario_id = '${IDS.conductor}'`);
+// El conductor de prueba acepta por la API cuando el guion lo pide (nunca solo).
 // Como queda en Venezuela: el Servicio Divoox lo paga el pasajero.
 await pedir(
   'PUT',
@@ -173,6 +177,21 @@ try {
     const restaurarCiudad = await ciudadNeutra(sql, ZONA, idioma);
     try {
       await cancelarColgado();
+      // El conductor de prueba, conectado cerca (a unos 3 km), para recibir la oferta del viaje.
+      const cerca = { lat: ORIGEN.lat + 0.02, lng: ORIGEN.lng + 0.01 };
+      await pedir(
+        'PUT',
+        '/datos/conductor/preferencias',
+        { servicioId: 'moto', activa: true },
+        tokens.conductor,
+      );
+      await pedir(
+        'POST',
+        '/datos/repartidor/conectar',
+        { conectado: true, ...cerca },
+        tokens.conductor,
+      );
+      await pedir('POST', '/datos/repartidor/ubicacion', cerca, tokens.conductor);
       const ctx = await telefono(idioma);
       const c = await ctx.newPage();
       await c.goto('/app/ride');
@@ -213,22 +232,54 @@ try {
       await espera(2_500);
       const viaje = (await pedir('GET', '/datos/viajes/actual', undefined, tokens.cliente)).viaje;
       if (!viaje) throw new Error('el pasajero no quedó con un viaje');
-      // Lleva 4 minutos y 20 segundos buscando: 2 puntos ganados.
+      // El conductor acepta (por la API, como en su app) y la persona lo lleva esperando 4 minutos y
+      // 20 segundos: 2 puntos ganados. Estaba a 3 km: el tope (la llegada estimada más el margen) no
+      // se mete en la foto.
+      let oferta = null;
+      for (let i = 0; i < 15 && !oferta; i++) {
+        const o = await pedir(
+          'GET',
+          '/datos/conductor/operaciones/ofertas',
+          undefined,
+          tokens.conductor,
+        );
+        oferta = o.ofertas?.find((x) => x.operacionId === viaje.id) ?? null;
+        if (!oferta) await espera(2_000);
+      }
+      if (!oferta) throw new Error('la oferta no le llegó al conductor de prueba');
+      await pedir(
+        'POST',
+        `/datos/conductor/operaciones/${viaje.id}/aceptar`,
+        {},
+        tokens.conductor,
+        { 'idempotency-key': `capturas-puntos-aceptar-${idioma}-${Date.now().toString(36)}` },
+      );
       await sql(
-        `UPDATE operaciones SET creado_en = datetime('now', '-260 seconds') WHERE id = '${viaje.id}'`,
+        `UPDATE viajes SET asignado_en = datetime('now', '-260 seconds') WHERE operacion_id = '${viaje.id}'`,
+      );
+      await sql(
+        `UPDATE ofertas_operacion SET km = 3 WHERE operacion_id = '${viaje.id}' AND estado = 'aceptada'`,
       );
       await c.reload();
       await c.getByTestId('espera-ganando').waitFor({ timeout: 60_000 });
+      await c.getByTestId('espera-puntos').scrollIntoViewIfNeeded();
       await espera(1_200);
       await c.screenshot({ path: guardar('espera', idioma) });
 
-      // 3. «Cancelar» abre «¡Ya casi! No te vayas».
-      await c.getByTestId('cancelar-discreto').click();
+      // 3. «Cancelar» con el conductor en camino abre «¡Ya casi! No te vayas».
+      await c.getByTestId('viaje-cancelar-en-camino').click();
       await c.getByTestId('ventana-no-te-vayas').waitFor({ timeout: 10_000 });
       await espera(900);
       await c.screenshot({ path: guardar('no-te-vayas', idioma) });
-      await c.getByTestId('si-cancelar-viaje').click();
-      await espera(1_500);
+      await c.getByTestId('seguir-esperando').click();
+      await espera(800);
+      await cancelarColgado();
+      await pedir(
+        'POST',
+        '/datos/repartidor/conectar',
+        { conectado: false },
+        tokens.conductor,
+      ).catch(() => null);
       await ctx.close();
     } finally {
       await restaurarCiudad();

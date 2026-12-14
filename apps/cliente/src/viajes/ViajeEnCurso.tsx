@@ -160,12 +160,15 @@ export type ViajePasajero = {
   /** C-CARRO-DINAMICA: el multiplicador con que se cotizó (10 000 = precio normal). */
   multiplicadorPb?: number;
   /**
-   * C-ESPERA-PUNTOS: si este viaje gana puntos por la espera, cuántos segundos lleva buscando (del
-   * servidor), cuántos ganó al terminar y cuánto pagaron sus puntos del servicio.
+   * C-ESPERA-PUNTOS / C-COBRA-POR-ESPERAR: si este viaje gana puntos por la espera, cuántos segundos
+   * cuentan desde que el conductor aceptó (del servidor) y hasta cuántos, cuántos ganó al terminar y
+   * cuánto pagaron sus puntos del servicio.
    */
   esperaPuntos?: {
     aplica: boolean;
     segundos: number;
+    /** Lo más que cuenta la espera (la llegada estimada más el margen). */
+    topeS?: number;
     ganados: number;
     usados: number;
     /** C-ESPERA-PUNTOS-PROMO: la regla con que nació el viaje (la promoción de su ciudad). */
@@ -540,11 +543,17 @@ export function ViajeEnCurso({
 
   // C-CANCELACION-JUSTA: con cargo, primero se dice cuánto y por qué; se cancela al confirmar.
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
-  // C-ESPERA-PUNTOS: el reloj de la espera (segundos del servidor) y «¡Ya casi! No te vayas».
-  const conPuntos = buscando && viaje.esperaPuntos?.aplica === true;
-  const segundosEspera = useSegundosEspera(viaje.esperaPuntos?.segundos ?? 0);
+  // C-COBRA-POR-ESPERAR (14 dic 2026): la espera que paga es la del conductor en camino («asignado»):
+  // el reloj (segundos del servidor, con su tope) y «¡Ya casi! No te vayas» al tocar «Cancelar».
+  // Mientras se busca conductor no cuenta nada.
+  const enCamino = viaje.estado === 'asignado';
+  const conPuntos = enCamino && viaje.esperaPuntos?.aplica === true;
+  const segundosEspera = Math.min(
+    useSegundosEspera(viaje.esperaPuntos?.segundos ?? 0),
+    viaje.esperaPuntos?.topeS ?? Number.MAX_SAFE_INTEGER,
+  );
   const [noTeVayas, setNoTeVayas] = useState(false);
-  if (noTeVayas && !buscando) setNoTeVayas(false);
+  if (noTeVayas && !buscando && !conPuntos) setNoTeVayas(false);
   // C-PIN-MATA-MAPA: «Estoy afuera» / «Voy a la entrada» y el precio desde el punto real.
   const [avisoListo, setAvisoListo] = useState(false);
   const [respondiendo, setRespondiendo] = useState(false);
@@ -719,15 +728,7 @@ export function ViajeEnCurso({
               ? tsc.buscandoCuerpo
               : new Map(Object.entries(te.calma)).get(vehiculoEspera)}
           </Text>
-          {conPuntos ? (
-            <RelojDeEspera
-              segundos={segundosEspera}
-              regla={viaje.esperaPuntos?.regla}
-              idioma={idioma}
-            />
-          ) : (
-            <BarraBuscando />
-          )}
+          <BarraBuscando />
           <View testID="buscando-lista" style={es.lista}>
             <View style={es.fila}>
               <View style={es.recogida} />
@@ -816,6 +817,15 @@ export function ViajeEnCurso({
             }))}
           />
         </Fundido>
+      ) : null}
+
+      {/* C-COBRA-POR-ESPERAR: con el conductor en camino, la tarjeta verde y el reloj de la espera. */}
+      {conPuntos ? (
+        <RelojDeEspera
+          segundos={segundosEspera}
+          regla={viaje.esperaPuntos?.regla}
+          idioma={idioma}
+        />
       ) : null}
 
       {/* C-VIAJE-PARADAS: las paradas del viaje y, mientras no termine, cambiarlas viendo el precio. */}
@@ -1277,9 +1287,35 @@ export function ViajeEnCurso({
       ) : null}
       {viaje.cancelacion ? (
         <>
-          {/* C-ESPERA-PUNTOS: mientras busca (sin cargo), «Cancelar» es discreto y antes de cancelar
-              pregunta «¡Ya casi! No te vayas». Con conductor asignado, el botón de siempre. */}
-          {buscando && viaje.cancelacion.cargo === 0 ? (
+          {/* Mientras busca (sin cargo), «Cancelar» es discreto y antes de cancelar pregunta «¡Ya casi!
+              No te vayas». C-COBRA-POR-ESPERAR: con el conductor en camino y puntos en juego, el botón
+              de siempre abre la misma ventana, que recuerda los puntos que perdería; si cancela y hay
+              cargo, después se le dice cuánto (C-CANCELACION-JUSTA). */}
+          {conPuntos ? (
+            <>
+              <Boton
+                testID="viaje-cancelar-en-camino"
+                texto={paquete ? t.cancelarEnvio : t.cancelar}
+                alTocar={() => setNoTeVayas(true)}
+                cargando={cancelando}
+                tipo="borde"
+              />
+              <VentanaNoTeVayas
+                visible={noTeVayas}
+                segundos={segundosEspera}
+                regla={viaje.esperaPuntos?.regla}
+                conPuntos
+                enCamino
+                idioma={idioma}
+                cancelando={cancelando}
+                alSeguir={() => setNoTeVayas(false)}
+                alCancelar={() => {
+                  setNoTeVayas(false);
+                  void cancelar();
+                }}
+              />
+            </>
+          ) : buscando && viaje.cancelacion.cargo === 0 ? (
             <>
               <CancelarDiscreto
                 idioma={idioma}

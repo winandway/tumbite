@@ -650,6 +650,11 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     const es = seccion(TERMINOS.es, 'puntos-espera');
     const en = seccion(TERMINOS.en, 'wait-points');
     expect(es).toContain('sin sorteo ni azar');
+    // C-COBRA-POR-ESPERAR: «cobrar» es en puntos, nunca en efectivo (el título lo cuida cobraPorEsperar.test.ts).
+    expect(es).toContain('«Cobra por esperar» (puntos por esperar)');
+    expect(en).toContain('“Get paid to wait” (wait points)');
+    expect(es).toContain('no se paga en efectivo ni en saldo');
+    expect(en).toContain('it isn’t paid in cash or as a balance');
     expect(en).toContain('with no drawing or element of chance');
     expect(es).toContain(
       'los primeros 2 minutos no suman, después 1 punto por cada minuto completo, hasta 10 puntos por viaje, y 10 puntos valen 1 dólar (USD)',
@@ -676,8 +681,10 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
   it('la política de privacidad dice qué se guarda de los puntos', () => {
     const es = PRIVACIDAD.es.secciones.flatMap((s) => s.parrafos).join(' ');
     const en = PRIVACIDAD.en.secciones.flatMap((s) => s.parrafos).join(' ');
-    expect(es).toContain('Puntos por esperar (en la app Divoox, donde está disponible)');
-    expect(en).toContain('Wait points (in the Divoox app, where available)');
+    expect(es).toContain(
+      'Cobra por esperar, los puntos por esperar (en la app Divoox, donde está disponible)',
+    );
+    expect(en).toContain('Get paid to wait, the wait points (in the Divoox app, where available)');
   });
 
   it('el código sigue haciendo lo que dicen los términos', () => {
@@ -687,11 +694,16 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     );
     expect(regla).toContain("MONEDA_PUNTOS_ESPERA = 'USD'");
     const srv = codigo('apps/servidor/src/esperaPuntos.ts');
-    // Se ganan solo al terminar, viajes de personas para ahora; la espera llega hasta la primera aceptación.
+    // Se ganan solo al terminar, viajes de personas para ahora. C-COBRA-POR-ESPERAR (14 dic): la espera
+    // va de la aceptación del conductor a su llegada, con el tope de la llegada estimada.
     expect(srv).toContain("v.estado = 'terminado'");
     expect(srv).toContain('v.programado_para IS NULL');
     expect(srv).toContain("o.tipo_operacion = 'viaje_pasajero'");
-    expect(srv).toContain('SELECT MIN(a.inicio) FROM asignaciones_operacion a');
+    expect(srv).toContain('julianday(v.asignado_en)');
+    expect(srv).toContain("sqlSegundosEspera('COALESCE(v.llego_en, v.iniciado_en)')");
+    expect(srv).not.toContain('julianday(o.creado_en)');
+    const margen = codigo('packages/compartido/src/esperaPuntos.ts');
+    expect(margen).toMatch(/factorPb: 15_000,[\s\S]*minimoS: 180,[\s\S]*sinEstimacionS: 600,/);
     // Lo usado vuelve si el viaje no se hizo (cancelado, sin conductor o no se presentó).
     expect(srv).toContain("v.estado IN ('cancelado', 'no_show', 'sin_conductor')");
     // Lo ganado se respeta con la promoción apagada.
