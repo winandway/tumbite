@@ -1430,7 +1430,9 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
          (SELECT COALESCE(SUM(monto), 0) FROM cobros_efectivo WHERE agente_id = a.id AND estado = 'pagado') AS pagado,
          (SELECT COUNT(*) FROM cobros_efectivo WHERE agente_id = a.id AND estado = 'pagado') AS pagos,
          (SELECT COALESCE(SUM(monto), 0) FROM ventas_saldo_agente WHERE agente_id = a.id) AS vendido,
-         (SELECT COUNT(*) FROM ventas_saldo_agente WHERE agente_id = a.id) AS ventas
+         (SELECT COUNT(*) FROM ventas_saldo_agente WHERE agente_id = a.id) AS ventas,
+         CASE WHEN EXISTS (SELECT 1 FROM gerente_fondo_bs fb WHERE fb.agente_id = a.id)
+              THEN ${sqlFondoBsDisponible('a.id')} END AS fondo_bs
          FROM agentes a JOIN zonas z ON z.id = a.zona_id
         ${agenteId ? 'WHERE a.id = ?' : ''} ORDER BY a.estado, a.nombre LIMIT 200`,
     )
@@ -1463,6 +1465,9 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
     lng: a.lng == null ? null : Number(a.lng),
     avisoFondo: Number(a.aviso_fondo),
     fondo: Number(a.fondo),
+    // C-DOS-CAJAS-GERENTE (14 dic 2026, Gerencia): la caja «Para pagar conductores» en bolívares, aparte
+    // de «Saldo para vender» (fondo, en dólares). null = nunca le cargaron bolívares.
+    fondoBs: a.fondo_bs == null ? null : Number(a.fondo_bs),
     // Donde se paga en bolívares los dólares no son para pagar: su fondo bajo es el de bolívares.
     fondoBajo: a.paga_en !== 'VES' && Number(a.fondo) <= Number(a.aviso_fondo),
     deuda: Number(a.deuda),

@@ -1458,5 +1458,11 @@
   "recarga-pm-enviada-es": [480, 1039],
   "recarga-pm-no-llego-es": [480, 1039],
   "recarga-pm-pagar-es": [480, 1039],
-  "recarga-pm-ya-pague-es": [480, 1039]
+  "recarga-pm-ya-pague-es": [480, 1039],
+  "billetera-gz-arriba-en": [480, 1039],
+  "billetera-gz-arriba-es": [480, 1039],
+  "billetera-gz-liquidaciones-en": [480, 1039],
+  "billetera-gz-liquidaciones-es": [480, 1039],
+  "billetera-gz-meses-en": [480, 1039],
+  "billetera-gz-meses-es": [480, 1039]
 }

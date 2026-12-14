@@ -413,6 +413,8 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     // C-RECARGA-PAGO-MOVIL: la bandeja de recargas por confirmar (datos del conductor, nada del Gerente).
     for (const [metodo, patron, ruta, cuerpo] of [
       ['GET', '/agent/recharges', 'recharges', undefined],
+      // C-BILLETERA-GANANCIAS: la billetera del Gerente nunca se abre para su equipo.
+      ['GET', '/agent/wallet', 'wallet', undefined],
       ['GET', '/agent/recharges/:id/photo', 'recharges/rpm-no-existe/photo', undefined],
       ['POST', '/agent/recharges/:id/approve', 'recharges/rpm-no-existe/approve', { pin: '2580' }],
       [
@@ -424,6 +426,7 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     ] as const) {
       const r = await revisar(metodo, patron, ruta, cuerpo);
       expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(500);
+      if (ruta === 'wallet') expect([401, 403]).toContain(r.estado);
     }
     // El grupo de la zona lo carga solo el Gerente de Zona: el Gerente de Operaciones recibe 403.
     const grupo = await revisar('POST', '/agent/zone-tasks/group', 'zone-tasks/group', {

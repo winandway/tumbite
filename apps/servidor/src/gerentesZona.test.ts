@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sentencias } from './migraciones/sentencias';
 import { mundo } from './pruebas/ayuda';
 import { TAREAS_RELOJ } from './rutas/operacion';
@@ -406,6 +406,34 @@ const leerLiq = (m: Awaited<ReturnType<typeof conGanancias>>['m'], gid: string) 
     .all()
     .then((r) => r.results);
 
+describe('C-SEMANA-HORA-LOCAL: la semana del Gerente cierra a la medianoche de su ciudad', () => {
+  it('el viaje del domingo a las 10 p. m. en Venezuela cuenta en esa semana; el cambio no deja horas sin contar', async () => {
+    const { m, g, mio } = await conGanancias();
+    await m.DB.prepare("UPDATE zonas SET zona_horaria = 'America/Caracas' WHERE id = ?")
+      .bind(OTRA)
+      .run();
+    const viaje = (n: string, monto: number, en: string) =>
+      m.DB.prepare(
+        "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en) VALUES (?, 'tumbite', 'comisiones', 'VE', 'USD', ?, 'comision', ?, ?)",
+      )
+        .bind(`l-loc-${n}`, monto, `reserva_viaje:loc${n}:${mio.id}:cobrada:divoox`, en)
+        .run();
+    // Domingo 13 dic a las 10 p. m. en Venezuela (lunes 02:00 UTC): la semana del cambio empieza
+    // donde terminó la anterior (lunes 00:00 UTC), así que va en la del 14 dic, no se pierde.
+    await viaje('a', 1000, '2026-12-14 02:00:00');
+    // Domingo 20 dic a las 11 p. m. en Venezuela (lunes 21 a las 03:00 UTC): todavía es la semana del 14.
+    await viaje('b', 2000, '2026-12-21 03:00:00');
+    // Lunes 21 a la 1 a. m. en Venezuela (05:00 UTC): ya es la semana del 21.
+    await viaje('c', 4000, '2026-12-21 05:00:00');
+    await liquidarSemana(m.DB, '2026-12-14');
+    await liquidarSemana(m.DB, '2026-12-21');
+    const filas = (await leerLiq(m, g.id)) as { semana: string; comision_equipo: number }[];
+    const de = (semana: string) => filas.find((f) => f.semana === semana)?.comision_equipo;
+    expect(de('2026-12-14')).toBe(3000);
+    expect(de('2026-12-21')).toBe(4000);
+  });
+});
+
 describe('C-GERENTE-POR-VIAJE: la parte del Gerente en cada viaje cuadra al centavo con la semana', () => {
   it('el reparto suma exacto lo de la semana, aunque cada viaje tenga centavos sueltos', () => {
     expect(repartirParte([1, 1, 1], 50, 1)).toEqual([1, 0, 0]);
@@ -581,10 +609,12 @@ describe('C-GERENTE-ZONA pieza 3: ganancias y liquidación semanal', () => {
   it('el reloj liquida la semana pasada una sola vez', async () => {
     const { m, g } = await conGanancias();
     expect(TAREAS_RELOJ.some((t) => t.nombre === 'gerentes_liquidacion_semanal')).toBe(true);
-    const lunes = new Date('2026-11-16T05:00:00Z');
+    const lunes = new Date('2026-11-16T13:00:00Z');
+    // Antes de que termine en todas las ciudades, todavía no.
+    expect(await liquidarSemanaPasada(m.DB, new Date('2026-11-16T05:00:00Z'))).toBe(0);
     expect(await liquidarSemanaPasada(m.DB, lunes)).toBe(2);
     await m.DB.prepare('DELETE FROM gerente_liquidaciones').run();
-    expect(await liquidarSemanaPasada(m.DB, new Date('2026-11-17T05:00:00Z'))).toBe(0);
+    expect(await liquidarSemanaPasada(m.DB, new Date('2026-11-17T13:00:00Z'))).toBe(0);
     expect(await leerLiq(m, g.id)).toEqual([]);
   });
 
@@ -810,5 +840,95 @@ describe('C-GERENTE-ZONA pieza 6: al Gerente de Zona solo se le pide identidad',
       .solicitudes;
     const fila = lista.find((x: { id: string }) => x.id === ger.id);
     if (fila?.luz) for (const x of fila.luz.faltan) expect(IDENTIDAD).toContain(x.clave);
+  });
+});
+
+describe('C-BILLETERA-GANANCIAS: lo ganado nunca desaparece entre el corte de la semana y la liquidación', () => {
+  /** Lunes 16 nov a las 00:10 UTC: en Venezuela, domingo a las 8:10 de la noche. El reloj todavía no liquidó. */
+  const RECIEN_CORTADA = new Date('2026-11-16T00:10:00Z');
+
+  async function conVentaPropia() {
+    const x = await conGanancias();
+    // Su Punto Divoox unido a su cuenta: de ahí sale el 10 % de lo que vende.
+    await x.m.DB.prepare("UPDATE agentes SET usuario_id = ? WHERE id = 'ag-yus'")
+      .bind(x.ger.id)
+      .run();
+    return x;
+  }
+
+  it('la semana recién cortada sale «calculando» en la billetera y en el total por cobrar; al liquidarla queda igual, y al pagarla pasa a cobrado', async () => {
+    const { billeteraGerente } = await import('./billeteraGerente');
+    const { cargoPorId } = await import('./gerentesZona');
+    const { m, g } = await conVentaPropia();
+    const cargo = (await cargoPorId(m.DB, g.id))!;
+    const antes = await billeteraGerente(m.DB, cargo, RECIEN_CORTADA);
+    expect(antes.historial.filter((f) => f.semana === SEMANA)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          origen: 'equipo',
+          moneda: 'USD',
+          total: 195,
+          estado: 'calculando',
+        }),
+        // La caja va en hora de su ciudad: el domingo a las 8 de la noche su semana sigue en curso.
+        expect.objectContaining({ origen: 'venta', moneda: 'USD', total: 300, estado: 'en_curso' }),
+      ]),
+    );
+    const usd = (b: typeof antes, k: 'porCobrar' | 'cobrado') =>
+      b[k].find((s) => s.moneda === 'USD')?.total ?? 0;
+    expect(usd(antes, 'porCobrar')).toBe(495);
+    expect(antes.meses.find((x) => x.moneda === 'USD')).toEqual({
+      mes: '2026-11',
+      moneda: 'USD',
+      venta: 300,
+      equipo: 195,
+      total: 495,
+    });
+    // El reloj liquida: lo del equipo pasa a «por pagar» con el MISMO monto y no se cuenta dos veces.
+    await liquidarSemana(m.DB, SEMANA);
+    const liquidada = await billeteraGerente(m.DB, cargo, RECIEN_CORTADA);
+    expect(usd(liquidada, 'porCobrar')).toBe(495);
+    expect(liquidada.historial.filter((f) => f.semana === SEMANA && f.origen === 'equipo')).toEqual(
+      [
+        expect.objectContaining({ moneda: 'USD', total: 195, estado: 'por_pagar' }),
+        expect.anything(),
+      ],
+    );
+    // Pagada: sale del total por cobrar y entra en lo cobrado.
+    await m.DB.prepare(
+      "UPDATE gerente_liquidaciones SET estado = 'pagada', pagada_en = '2026-11-17 10:00:00' WHERE gerente_id = ? AND moneda = 'USD'",
+    )
+      .bind(g.id)
+      .run();
+    const pagada = await billeteraGerente(m.DB, cargo, RECIEN_CORTADA);
+    expect(usd(pagada, 'porCobrar')).toBe(300);
+    expect(usd(pagada, 'cobrado')).toBe(195);
+  });
+
+  it('la app que ya está en las tiendas ve la semana recién cortada en «Últimas liquidaciones», y la nueva su billetera', async () => {
+    const { m, ger } = await conVentaPropia();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(RECIEN_CORTADA);
+    try {
+      const r = await m.llamar('GET', '/datos/repartidor/mi-equipo', undefined, ger.token);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      const gan = r.datos.gerente.ganancias;
+      expect(gan.semanaEnCurso).toEqual([]);
+      expect(gan.liquidaciones).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            semana: SEMANA,
+            moneda: 'USD',
+            total: 195,
+            estado: 'por_pagar',
+          }),
+        ]),
+      );
+      expect(gan.billetera.porCobrar).toEqual(
+        expect.arrayContaining([{ moneda: 'USD', total: 495 }]),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -165,11 +165,17 @@ export function Caja({
   idioma,
   dinero,
   pagoMovil,
+  alBilletera,
 }: {
   idioma: Idioma;
   dinero: (c: number) => string;
   /** Solo donde existe el pago móvil (Venezuela). */
   pagoMovil: boolean;
+  /**
+   * C-BILLETERA-GANANCIAS: el Gerente de Zona tiene una sola billetera («Mi billetera», con sus
+   * ganancias y sus ventas); aquí solo el enlace. Un punto sin cargo la sigue viendo aquí.
+   */
+  alBilletera?: () => void;
 }) {
   const t = textosCaja(idioma);
   const [datos, setDatos] = useState<{
@@ -275,7 +281,18 @@ export function Caja({
         </div>
       </div>
 
-      <BilleteraVentas datos={datos.billetera} idioma={idioma} dinero={dinero} />
+      {alBilletera ? (
+        <button
+          type="button"
+          className="boton secundario"
+          onClick={alBilletera}
+          data-testid="caja-ir-billetera"
+        >
+          {t.irBilletera}
+        </button>
+      ) : (
+        <BilleteraVentas datos={datos.billetera} idioma={idioma} dinero={dinero} />
+      )}
 
       <div className="agente-cierre" data-testid="agente-cierre">
         {caja.cerradoHoy && ultimoCierre ? (

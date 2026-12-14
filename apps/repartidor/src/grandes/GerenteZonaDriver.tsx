@@ -9,6 +9,7 @@ import {
   formatearMonto,
 } from '@tumbite/compartido';
 import { Boton, C, Text } from '@tumbite/movil';
+import { BilleteraGerenteDriver } from './BilleteraGerenteDriver';
 import {
   type GerenteDriver,
   T_GERENTE,
@@ -162,63 +163,70 @@ export function GananciasGerente({
       {necesitaAcuerdo(g) ? (
         <Text style={{ color: AMBAR, fontWeight: '700' }}>{t.faltaAcuerdo}</Text>
       ) : null}
-      <Text style={{ fontWeight: '800', color: C.secundario, marginTop: 4 }}>{t.semana}</Text>
-      {semana.length ? (
-        semana.map((l) => (
-          <View key={l.moneda} style={{ gap: 4 }} testID={`gerente-semana-${l.moneda}`}>
-            {fila(t.deEquipo, dinero(l.montoEquipo, l.moneda))}
-            {fila(t.total, dinero(l.total, l.moneda), true)}
-          </View>
-        ))
+      {g.ganancias?.billetera ? (
+        // C-BILLETERA-GANANCIAS: la billetera nueva (todo lo ganado y no pagado, sin cortes de semana).
+        <BilleteraGerenteDriver datos={g.ganancias.billetera} idioma={idioma} />
       ) : (
-        <Text style={{ color: GRIS }}>{t.sinMovimiento}</Text>
-      )}
-      <Text style={{ fontWeight: '800', color: C.secundario, marginTop: 4 }}>
-        {t.liquidaciones}
-      </Text>
-      {liquidaciones.length ? (
-        liquidaciones.map((l) => {
-          const e = estadoLiquidacion(l.estado, idioma);
-          return (
-            <View
-              key={l.id ?? `${l.semana}-${l.moneda}`}
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 6,
-                borderTopWidth: 1,
-                borderTopColor: '#E3E4E6',
-                paddingTop: 6,
-              }}
-            >
-              <Text style={{ flex: 1, minWidth: 140, color: C.secundario }}>
-                {t.semanaDel(fechaGerenteDriver(l.semana, idioma))}
-              </Text>
-              <Text style={{ fontWeight: '700', color: C.secundario }}>
-                {dinero(l.total, l.moneda)}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontWeight: '700',
-                  fontSize: 12,
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                  borderRadius: 999,
-                  overflow: 'hidden',
-                  color: e.tono === 'exito' ? C.exito : AMBAR,
-                  backgroundColor: e.tono === 'exito' ? '#E8F4EC' : '#FFF6E0',
-                }}
-              >
-                {e.texto}
-              </Text>
-            </View>
-          );
-        })
-      ) : (
-        <Text style={{ color: GRIS }}>{t.sinLiquidaciones}</Text>
+        <>
+          <Text style={{ fontWeight: '800', color: C.secundario, marginTop: 4 }}>{t.semana}</Text>
+          {semana.length ? (
+            semana.map((l) => (
+              <View key={l.moneda} style={{ gap: 4 }} testID={`gerente-semana-${l.moneda}`}>
+                {fila(t.deEquipo, dinero(l.montoEquipo, l.moneda))}
+                {fila(t.total, dinero(l.total, l.moneda), true)}
+              </View>
+            ))
+          ) : (
+            <Text style={{ color: GRIS }}>{t.sinMovimiento}</Text>
+          )}
+          <Text style={{ fontWeight: '800', color: C.secundario, marginTop: 4 }}>
+            {t.liquidaciones}
+          </Text>
+          {liquidaciones.length ? (
+            liquidaciones.map((l) => {
+              const e = estadoLiquidacion(l.estado, idioma);
+              return (
+                <View
+                  key={l.id ?? `${l.semana}-${l.moneda}`}
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 6,
+                    borderTopWidth: 1,
+                    borderTopColor: '#E3E4E6',
+                    paddingTop: 6,
+                  }}
+                >
+                  <Text style={{ flex: 1, minWidth: 140, color: C.secundario }}>
+                    {t.semanaDel(fechaGerenteDriver(l.semana, idioma))}
+                  </Text>
+                  <Text style={{ fontWeight: '700', color: C.secundario }}>
+                    {dinero(l.total, l.moneda)}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontWeight: '700',
+                      fontSize: 12,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                      overflow: 'hidden',
+                      color: e.tono === 'exito' ? C.exito : AMBAR,
+                      backgroundColor: e.tono === 'exito' ? '#E8F4EC' : '#FFF6E0',
+                    }}
+                  >
+                    {e.texto}
+                  </Text>
+                </View>
+              );
+            })
+          ) : (
+            <Text style={{ color: GRIS }}>{t.sinLiquidaciones}</Text>
+          )}
+        </>
       )}
     </View>
   );

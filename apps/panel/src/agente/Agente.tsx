@@ -17,7 +17,9 @@ import {
   Wallet,
   UserRound,
 } from 'lucide-react';
+import { BilleteraGerente } from './BilleteraGerente';
 import {
+  TEXTOS_BILLETERA_GERENTE,
   ErrorApi,
   type Idioma,
   MARCA,
@@ -652,6 +654,7 @@ function Dentro({
     | 'perfil'
     | 'ayuda'
     | 'recargas'
+    | 'billetera'
   >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
@@ -690,6 +693,10 @@ function Dentro({
   const pestanas = [
     ['inicio', t.inicio, House],
     ['recargas', tre.pestana, Smartphone],
+    // C-BILLETERA-GANANCIAS: «Mi billetera», solo del Gerente de Zona (nunca de su equipo).
+    ...(!op && equipo.vista?.esGerente
+      ? ([['billetera', enIdioma(TEXTOS_BILLETERA_GERENTE, idioma).pestana, Wallet]] as const)
+      : []),
     ...(veSoporte ? ([['soporte', ts.pestana, LifeBuoy]] as const) : []),
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
@@ -909,10 +916,17 @@ function Dentro({
           {/* C-CREDITO-CONDUCTOR: quién de su zona le debe a Divoox por comisiones. */}
           <Deudores idioma={idioma} />
         </>
+      ) : vista === 'billetera' && !op ? (
+        <BilleteraGerente idioma={idioma} />
       ) : vista === 'caja' && op ? (
         <CajaOperador idioma={idioma} pagoMovil={yo.pais === 'VE'} />
       ) : vista === 'caja' ? (
-        <Caja idioma={idioma} dinero={dinero} pagoMovil={yo.pais === 'VE'} />
+        <Caja
+          idioma={idioma}
+          dinero={dinero}
+          pagoMovil={yo.pais === 'VE'}
+          alBilletera={equipo.vista?.esGerente ? () => setVista('billetera') : undefined}
+        />
       ) : op ? (
         <AyudaOperador idioma={idioma} />
       ) : (

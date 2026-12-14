@@ -30,6 +30,8 @@ export type Billetera = {
 
 export const TEXTOS_BILLETERA = {
   es: {
+    introUsd: 'Lo que cobraste por vender saldo, venta por venta.',
+    introEquipoUsd: 'Lo que este Gerente cobró por vender saldo, venta por venta.',
     titulo: 'Billetera de ventas',
     intro:
       'Lo que cobraste por vender saldo, en la moneda en que te pagaron. Cada venta en bolívares guarda su tasa BCV.',
@@ -63,6 +65,8 @@ export const TEXTOS_BILLETERA = {
   },
   en: {
     titulo: 'Sales wallet',
+    introUsd: 'What you collected for selling balance, sale by sale.',
+    introEquipoUsd: 'What this Manager collected for selling balance, sale by sale.',
     intro:
       'What you collected for selling balance, in the currency you were paid. Every sale in bolívares keeps its BCV rate.',
     introEquipo:
@@ -125,10 +129,21 @@ export function BilleteraVentas({
   if (!datos || !datos.cobrado || !Array.isArray(datos.movimientos)) return null;
   const t = TEXTOS_BILLETERA[idioma === 'en' ? 'en' : 'es'];
   const conBs = datos.cobrado.bs > 0 || datos.entregado.bs > 0;
+  // C-BILLETERA-GANANCIAS: los bolívares solo existen donde la ciudad cobra en bolívares (allí el saldo
+  // es prepago); un Gerente de Estados Unidos no ve ni la casilla ni la tasa BCV.
+  const enBolivares = conBs || datos.prepago;
   return (
     <section className="agente-billetera" data-testid="agente-billetera">
       <h2>{t.titulo}</h2>
-      <p className="pista">{delEquipo ? t.introEquipo : t.intro}</p>
+      <p className="pista">
+        {enBolivares
+          ? delEquipo
+            ? t.introEquipo
+            : t.intro
+          : delEquipo
+            ? t.introEquipoUsd
+            : t.introUsd}
+      </p>
       <div className="agente-tarjetas">
         <div className="agente-tarjeta" data-testid="billetera-usd">
           <span>
@@ -139,21 +154,23 @@ export function BilleteraVentas({
             {t.cobrado}: {dinero(datos.cobrado.usd)} · {t.entregado}: {dinero(datos.entregado.usd)}
           </small>
         </div>
-        <div className="agente-tarjeta" data-testid="billetera-bs">
-          <span>
-            {delEquipo ? t.enSuPoderEquipo : t.enSuPoder} · {t.bolivares}
-          </span>
-          <strong>{bsTexto(datos.enSuPoder.bs, idioma)}</strong>
-          <small>
-            {t.cobrado}: {bsTexto(datos.cobrado.bs, idioma)}
-            {conBs ? ` · ${t.equivale(dinero(datos.cobrado.usdDeBs))}` : ''}
-          </small>
-          {datos.entregado.bs > 0 ? (
+        {enBolivares ? (
+          <div className="agente-tarjeta" data-testid="billetera-bs">
+            <span>
+              {delEquipo ? t.enSuPoderEquipo : t.enSuPoder} · {t.bolivares}
+            </span>
+            <strong>{bsTexto(datos.enSuPoder.bs, idioma)}</strong>
             <small>
-              {t.entregado}: {bsTexto(datos.entregado.bs, idioma)}
+              {t.cobrado}: {bsTexto(datos.cobrado.bs, idioma)}
+              {conBs ? ` · ${t.equivale(dinero(datos.cobrado.usdDeBs))}` : ''}
             </small>
-          ) : null}
-        </div>
+            {datos.entregado.bs > 0 ? (
+              <small>
+                {t.entregado}: {bsTexto(datos.entregado.bs, idioma)}
+              </small>
+            ) : null}
+          </div>
+        ) : null}
         <div className="agente-tarjeta" data-testid="billetera-debe">
           <span>{t.debe}</span>
           <strong>{dinero(datos.debe)}</strong>

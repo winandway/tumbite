@@ -95,6 +95,8 @@ export type Gerente = {
   /** C-GERENTE-CON-PANEL: si puede entrar a su panel del Gerente con su celular. */
   panel?: { estado: EstadoPanel };
   ganancias: { semanaEnCurso: Liquidacion[]; porPagar: Total[]; pagado: Total[] };
+  /** C-BILLETERA-GANANCIAS: todo lo ganado y no pagado, sin cortes de semana (solo los activos). */
+  porCobrar?: Total[];
 };
 export type EstadoPanel = 'listo' | 'sin_celular' | 'sin_panel' | 'celular_de_otro' | 'suspendido';
 type Porcentajes = { saldo: number; equipo: number; extraDirector: number; meses: number };
@@ -190,6 +192,7 @@ const T = {
       'Escribe los puntos y la comisión del viaje, los dos, con hasta dos decimales; los puntos no pasan la comisión.',
     total: 'Total',
     porPagar: 'Por pagar',
+    porCobrar: 'Total por cobrar',
     pagado: 'Pagado',
     nada: '—',
     verLiq: 'Ver liquidaciones',
@@ -316,6 +319,7 @@ const T = {
       'Enter both the points and the trip commission, with up to two decimals; the points cannot exceed the commission.',
     total: 'Total',
     porPagar: 'To pay',
+    porCobrar: 'Total to collect',
     pagado: 'Paid',
     nada: '—',
     verLiq: 'View settlements',
@@ -782,6 +786,12 @@ function TarjetaGerente({
           <p className="pista">{t.sinMovimiento}</p>
         )}
         <div className="gz-cifras">
+          {g.porCobrar ? (
+            <div className="gz-cifra" data-testid={`gerente-por-cobrar-${g.id}`}>
+              <span>{t.porCobrar}</span>
+              <strong>{totales(g.porCobrar, idioma, t.nada)}</strong>
+            </div>
+          ) : null}
           <div className="gz-cifra">
             <span>{t.porPagar}</span>
             <strong>{totales(g.ganancias?.porPagar, idioma, t.nada)}</strong>
