@@ -29,6 +29,20 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    // C-AGUA-PRODUCCION (14 dic 2026): el agua en botellón se enciende ciudad por ciudad, primero en
+    // Puerto Ordaz y San Félix. Gerencia la manda solo cuando la ciudad tenga su recargadora lista.
+    clave: 'novedad-2026-12-14-agua-botellon',
+    desde: 'Agua en botellón (14 dic 2026)',
+    pais: 'VE',
+    tituloEs: 'Te pueden llegar pedidos de agua',
+    cuerpoEs:
+      'En tu ciudad ya se pide agua en botellón. Si te llega una recarga, primero verás «Recoge los botellones vacíos»: ve a la casa del cliente y toma la «Foto de los vacíos» o usa el código del cliente. Después «Llévalos a la recargadora». Cuando estén llenos, los entregas con la foto y el deslizador de siempre. Actualiza Divoox Driver para verlo.',
+    tituloEn: 'You may get water orders',
+    cuerpoEn:
+      'Bottled water can now be ordered in your city. If you get a refill, you will first see “Pick up the empty jugs”: go to the customer’s home and take the “Photo of the empty jugs” or use the customer’s code. Then “Take them to the refill station.” When they are full, deliver them with the usual photo and slider. Update Divoox Driver to see it.',
+    boton: 'actualizar',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

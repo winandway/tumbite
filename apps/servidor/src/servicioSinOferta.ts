@@ -159,6 +159,23 @@ export const COMERCIOS_DE_SERVICIO: ReadonlyMap<string, readonly string[]> = new
 export async function hayComerciosEnZona(db: D1Database, zonaId: string, servicioId: string) {
   const tipos = COMERCIOS_DE_SERVICIO.get(servicioId);
   if (!tipos) return true;
+  // C-AGUA-PRODUCCION: una recargadora cuenta solo LISTA: con su modo guardado y al menos un botellón
+  // activo con precio. Aprobada a medio armar dejaría al cliente frente a una vitrina vacía.
+  if (servicioId === 'agua')
+    return Boolean(
+      await db
+        .prepare(
+          `SELECT 1 FROM restaurantes r
+             JOIN agua_comercios a ON a.comercio_id = r.id
+            WHERE r.zona_id = ? AND r.estado = 'aprobado' AND r.tipo_comercio = 'agua'
+              AND EXISTS (SELECT 1 FROM catalogo_productos p
+                            JOIN catalogo_ofertas o ON o.producto_id = p.id AND o.comercio_id = p.comercio_id
+                           WHERE p.comercio_id = r.id AND p.sku LIKE 'AGUA-%' AND o.disponible = 1 AND o.precio > 0)
+            LIMIT 1`,
+        )
+        .bind(zonaId)
+        .first(),
+    );
   return Boolean(
     await db
       .prepare(

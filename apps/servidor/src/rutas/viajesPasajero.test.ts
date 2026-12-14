@@ -68,7 +68,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
     expect((await ponerTarifa(e)).estado).toBe(201);
     expect((await cotizar(e)).estado).toBe(409);
     const lista = await e.m.llamar('GET', '/datos/admin/servicios', undefined, e.admin.token);
-    expect(lista.datos.implementadosEnEsteCodigo).toEqual(['comida']);
+    // C-AGUA-PRODUCCION (14 dic 2026): el agua en botellón también la atiende producción.
+    expect(lista.datos.implementadosEnEsteCodigo).toEqual(['comida', 'agua']);
   });
 
   it('en el sitio de pruebas Moto se enciende y la salud sigue en verde', async () => {
@@ -77,6 +78,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
     const lista = await e.m.llamar('GET', '/datos/admin/servicios', undefined, e.admin.token);
     expect(lista.datos.implementadosEnEsteCodigo).toEqual([
       'comida',
+      // C-AGUA-PRODUCCION (14 dic 2026): el agua ya es de producción (y por eso también de pruebas).
+      'agua',
       'moto',
       // C-CARRO-PRUEBAS (30 oct 2026): Carro se construye sobre el motor de Moto, solo en pruebas.
       'carro',
@@ -92,8 +95,6 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
       'mercado',
       'farmacia',
       'licores',
-      // C-AGUA-RECARGA (9 dic 2026): agua en botellón, sobre las tiendas, solo en pruebas.
-      'agua',
       'mas',
     ]);
     expect((await e.m.llamar('GET', '/datos/salud')).datos.piezas.servicios).toBe('ok');

@@ -582,7 +582,8 @@ describe('Fase 3 · elegibilidad', () => {
     const imp = await m.DB.prepare('SELECT servicio_id FROM servicios_implementados').all<{
       servicio_id: string;
     }>();
-    expect(imp.results.map((r) => r.servicio_id)).toEqual(['comida']);
+    // C-AGUA-PRODUCCION (14 dic 2026): el agua en botellón se suma a Comida; Moto y Carro, no.
+    expect(imp.results.map((r) => r.servicio_id).sort()).toEqual(['agua', 'comida']);
   });
 });
 
