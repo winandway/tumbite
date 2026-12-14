@@ -142,6 +142,9 @@ test('el restaurante crea un grupo de opciones desde la app', async ({ browser, 
   await p.goto('/restaurant/');
   await p.getByRole('tab', { name: 'Menú' }).click({ timeout: 30_000 });
   await p.getByRole('button', { name: 'Editar: Pizza Margarita' }).click();
+  // C-INGLES-SOLO (14 dic 2026): lo opcional (inglés, calorías, marcas y opciones) va plegado en
+  // «Más detalles»; las opciones se siguen editando desde la app.
+  await p.getByTestId('plato-mas-detalles').click();
   await p.getByRole('button', { name: '+ Grupo de opciones' }).click();
   await p.getByLabel('Nombre del grupo 1', { exact: true }).fill('Tamaño');
   await p.getByLabel('Mínimo 1').fill('1');
