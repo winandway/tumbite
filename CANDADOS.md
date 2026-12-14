@@ -2,6 +2,17 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-MERCHANT-SIN-DORMIDOS · lo que Apple vio como escondido o dormido en Divoox Merchant se quitó de verdad (14 dic 2026, plan de Apple, por Gerencia) — todos los países · panel web, app Divoox Merchant y servidor
+
+- **Qué se rompió:** Apple rechazó Divoox Merchant (iPhone) dos veces con la guía 5.6 (funciones escondidas o dormidas, 2.3.1 y 2.5.19). Plan: «PLAN-APPLE-REVISION-2026-12-11», secciones 4.1 y 6.2.
+- **Causa real, punto por punto:**
+  1. **Chat de ayuda escondido en iPhone.** `app-ios.js` marca la web abierta dentro de la app de iPhone (`en-app-ios`) y `Sitio.tsx` no montaba el chat de ayuda con esa marca. La misma página se veía distinta según el aparato.
+- **Qué se hizo:**
+  1. `Sitio.tsx` monta `<ChatSoporte>` siempre. El chat pide su permiso de IA antes de mandar nada (C-PERMISO-IA-CHAT), que es lo que pide la 5.1.2 de Apple. `app-ios.js` y el CSS siguen escondiendo SOLO los enlaces a otra tienda (Google Play, «Descarga las apps»): eso lo exige la regla 2.3.10 y no se toca. Afecta igual a las tres apps de iPhone (cliente solo viajes, Driver y Merchant) en sus páginas web: ahora ven la burbuja del chat como cualquiera.
+- **Cómo comprobar (vistas en ROJO antes del arreglo):**
+  1. `node scripts/verify/en-fila.mjs npx vitest run --coverage=false apps/panel/src/sitio/enAppIos.test.tsx`: dibuja la página con el agente de la app de iPhone, iPad, Android y navegador y exige el chat montado en las cuatro. Con el código de antes fallaban dos pruebas (sin chat con el agente de iPhone; el guion hablaba del chat).
+- **Qué NO tocar:** no volver a decidir el chat (ni ninguna función) con `en-app-ios`, `enAppIos()` ni el agente del aparato. La marca `en-app-ios` sirve SOLO para los enlaces a otra tienda.
+
 ## C-AVISOS-REINTENTO · un 503 de Expo se reintenta y el canario dice de quién es el fallo (14 dic 2026, guardia pedida por Gerencia) — todos los países · servidor
 
 - **Qué pasó:** el 14 dic a las 17 UTC la salud marcó `avisosCelular: error` con 54 fallos `http_503` y una persona sin aviso. Era UNA sola petición a Expo para la cuenta interna del restaurante de revisión (dominio de la empresa), que tiene 54 teléfonos activos registrados: Expo contestó 503 una vez y el envío entero se perdió, porque no había ningún reintento. Ningún conductor ni cliente quedó sin aviso (las personas sin aviso se guardan por hora y era solo esa). La página de estado de Expo decía «todo operativo»: fue un 503 suelto.
@@ -11041,6 +11052,7 @@ Completa a C-DOCS-AL-GRANO y C-SEO-DESCRIPCION (más arriba, mismo día), que ya
 
 - **Qué se rompía:** las páginas web que la app de iPhone abre por dentro (términos, privacidad, guías, borrar la cuenta, alta de comercios) llevan el pie con los botones de Google Play, el menú «Descarga las apps» y el chat de IA. Apple lee eso como tiendas de otra plataforma (2.3.10) y como IA de terceros sin permiso (5.1.2).
 - **Qué se hizo:** la app ya manda el agente `DivooxApp`. `apps/panel/public/app-ios.js` marca la página con `en-app-ios` solo si además es iPhone. El CSS esconde los enlaces a Google Play, `/download` y los botones de tienda, y `Sitio.tsx` no monta el chat de IA. En Android y en el navegador todo sigue igual.
+- **14 dic 2026, C-MERCHANT-SIN-DORMIDOS:** el chat de ayuda YA NO se esconde en iPhone (Apple lo leyó como función escondida según el aparato, guía 5.6). `Sitio.tsx` lo monta siempre; su permiso de IA (C-PERMISO-IA-CHAT) cubre la 5.1.2. Lo único que sigue cambiando en iPhone son los enlaces a otra tienda.
 - **Candado:** `apps/panel/src/sitio/enAppIos.test.ts` (solo iPhone con `DivooxApp` marca la página; la página carga el script; las reglas CSS y el chat sin montar están en su sitio).
 - **Qué NO tocar:** no quitar `app-ios.js` de `index.html`; una pantalla web nueva con un enlace a otra tienda debe llevar su enlace a `play.google.com` o la clase `pie-tienda` para que el CSS la esconda.
 - 7 dic 2026: en iPad las páginas se piden como «Macintosh»; con la marca «DivooxApp» también se esconden las tiendas y el chat. No quitar «Macintosh» de `app-ios.js`.
