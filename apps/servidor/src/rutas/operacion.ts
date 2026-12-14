@@ -4376,6 +4376,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await procesarAvisosGenerales(env, db);
     },
   },
+  // C-CLIENTES-CIUDAD-SIN-NOMBRE: los recordatorios que pidió un Gerente para sus clientes, de a 40
+  // por minuto. Lee por índice parcial (solo los pendientes); escribe solo si hay cola.
+  {
+    nombre: 'recordatorios_clientes',
+    critica: false,
+    // Sale a internet (Expo) por cada cliente: va de fondo, sin comerles el turno a las demás.
+    fondo: true,
+    escriturasEsperadas: 120,
+    correr: async (env, db) => {
+      const { procesarRecordatoriosClientes } = await import('../clientesGerente');
+      await procesarRecordatoriosClientes(env, db);
+    },
+  },
   // C-RECIBOS-AVISOS: los recibos de entrega de los avisos de campaña. Lee por índice; escribe solo
   // cuando hay tickets de más de 15 minutos sin revisar (una fila por ticket, hasta 1000).
   {

@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { aliasCliente, procesarRecordatoriosClientes } from './clientesGerente';
+import type { Env } from './env';
+import { usarTransporteAvisos } from './notificaciones';
 import { EL_VIGIA, abrirComida, escenarioVe } from './pruebas/comidaVe';
 
 /**
@@ -74,8 +77,10 @@ describe('C-CLIENTES-GERENTE-OFICIAL', () => {
     expect(fila).toEqual({ gerente_id: elensi.id, zona_id: EL_VIGIA.id });
     const eq = await miEquipo(elensi.token);
     expect(eq.clientes.total).toBe(1);
+    // C-CLIENTES-CIUDAD-SIN-NOMBRE: llegó sin su código, así que va con su alias, no con su nombre.
     expect(eq.clientes.lista[0]).toMatchObject({
-      nombre: 'Carla Cliente',
+      nombre: expect.stringMatching(/^Cliente C-\d{5}$/),
+      invitadoPorTi: false,
       celularConfirmado: false,
       primerViaje: false,
     });
@@ -289,5 +294,160 @@ describe('C-EQUIPO-CONTACTAR', () => {
       "SELECT COUNT(*) AS n FROM avisos_enviados WHERE tipo = 'pedir_conexion'",
     ).first<{ n: number }>();
     expect(n?.n).toBe(0);
+  });
+});
+
+/**
+ * C-CLIENTES-CIUDAD-SIN-NOMBRE (14 dic 2026, Gerencia; Richard lo notó) — todos los países. El cliente
+ * que llegó SIN el código del Gerente es un desconocido para él: el servidor no manda su nombre ni su
+ * id, solo un alias estable. El que el Gerente invitó con su código sigue con su nombre. Los
+ * recordatorios los manda Divoox por la app del cliente, uno cada 72 horas, por tandas.
+ */
+describe('C-CLIENTES-CIUDAD-SIN-NOMBRE', () => {
+  afterEach(() => usarTransporteAvisos(null));
+
+  it('la respuesta nunca trae el nombre ni el id de un cliente que llegó sin su código', async () => {
+    const { elensi, registrarCliente, miEquipo, m } = await escenario();
+    const r = await registrarCliente('Carla Desconocida');
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const id = r.datos.usuario.id as string;
+    const alias = await aliasCliente(id);
+    expect(alias).toMatch(/^C-\d{5}$/);
+    for (const respuesta of [
+      await miEquipo(elensi.token),
+      (await m.llamar('GET', '/datos/repartidor/invitaciones', undefined, elensi.token)).datos,
+    ]) {
+      const texto = JSON.stringify(respuesta);
+      expect(texto).not.toContain('Carla Desconocida');
+      expect(texto).not.toContain('Carla');
+      expect(texto).not.toContain(id);
+    }
+    expect(JSON.stringify((await miEquipo(elensi.token)).clientes)).toContain(`Cliente ${alias}`);
+    // Estable: el mismo alias en cada vista.
+    const otraVez = await miEquipo(elensi.token);
+    expect(otraVez.clientes.lista[0]).toMatchObject({ id: alias, alias, invitadoPorTi: false });
+  });
+
+  it('el cliente que el Gerente invitó con su propio código sigue con su nombre', async () => {
+    const { m, elensi, registrarCliente, miEquipo } = await escenario();
+    const r = await registrarCliente('Hilda Invitada');
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    // Llegó con el código personal del Gerente (C-REFERIDOS-CLIENTES-CONDUCTOR).
+    await m.DB.prepare(
+      "INSERT INTO clientes_de_conductor (cliente_id, conductor_id, zona_id, estado) VALUES (?, ?, ?, 'activo')",
+    )
+      .bind(r.datos.usuario.id, elensi.id, EL_VIGIA.id)
+      .run();
+    const eq = await miEquipo(elensi.token);
+    expect(eq.clientes.lista[0]).toMatchObject({ nombre: 'Hilda Invitada', invitadoPorTi: true });
+  });
+
+  it('los recordatorios los manda Divoox por la app del cliente: uno cada 72 horas y por tandas', async () => {
+    const { m, elensi, otro, registrarCliente, miEquipo } = await escenario();
+    const r = await registrarCliente('Iris Cliente');
+    const cliente = r.datos;
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      { token: 'ExponentPushToken[iris]', plataforma: 'android' },
+      cliente.token,
+      { 'x-tumbite-app': 'cliente/0.1.90 android' },
+    );
+    const enviados: { to: string; title: string }[] = [];
+    usarTransporteAvisos(async (url, init) => {
+      if (String(url).includes('getReceipts'))
+        return new Response(JSON.stringify({ data: {} }), { status: 200 });
+      const lote = JSON.parse(String(init.body)) as { to: string; title: string }[];
+      enviados.push(...lote);
+      return new Response(
+        JSON.stringify({ data: lote.map((_, i) => ({ status: 'ok', id: `t-${i}` })) }),
+        { status: 200 },
+      );
+    });
+    expect((await miEquipo(elensi.token)).clientes.porRecordar).toEqual({ celular: 1, viaje: 1 });
+    const recordar = (token: string, tipo: string) =>
+      m.llamar('POST', '/datos/repartidor/mi-equipo/clientes/recordar', { tipo }, token);
+    // Un Gerente sin clientes no puede pedirlo.
+    expect((await recordar(otro.token, 'celular')).estado).toBe(403);
+    const a = await recordar(elensi.token, 'celular');
+    expect(a.estado, JSON.stringify(a.datos)).toBe(200);
+    expect(a.datos).toEqual({ encolados: 1, recientes: 0 });
+    // Nada sale al tocar el botón: lo manda el reloj, y nunca el teléfono al Gerente.
+    expect(enviados).toHaveLength(0);
+    expect(JSON.stringify(a.datos)).not.toContain('5842470000');
+    // Otro recordatorio (de lo mismo o de lo otro) antes de 72 horas: no.
+    expect((await recordar(elensi.token, 'celular')).estado).toBe(429);
+    expect((await recordar(elensi.token, 'viaje')).estado).toBe(429);
+    expect((await miEquipo(elensi.token)).clientes.porRecordar).toEqual({ celular: 0, viaje: 0 });
+    const env = { DB: m.DB } as unknown as Env;
+    expect(await procesarRecordatoriosClientes(env, m.DB)).toEqual({
+      enviados: 1,
+      innecesarios: 0,
+      sinTelefono: 0,
+    });
+    expect(enviados.map((e) => e.to)).toEqual(['ExponentPushToken[iris]']);
+    expect(['Confirma tu celular en Divoox', 'Confirm your phone on Divoox']).toContain(
+      enviados[0]?.title,
+    );
+    // La segunda vuelta no repite.
+    await procesarRecordatoriosClientes(env, m.DB);
+    expect(enviados).toHaveLength(1);
+    // Pasadas las 72 horas se puede otra vez; si al salir ya confirmó, no se le manda.
+    await m.DB.prepare(
+      "UPDATE recordatorios_clientes SET creado_en = datetime('now', '-73 hours')",
+    ).run();
+    expect((await recordar(elensi.token, 'celular')).datos.encolados).toBe(1);
+    await m.DB.prepare("UPDATE usuarios SET telefono_verificado_en = datetime('now') WHERE id = ?")
+      .bind(cliente.usuario.id)
+      .run();
+    expect((await procesarRecordatoriosClientes(env, m.DB)).innecesarios).toBe(1);
+    expect(enviados).toHaveLength(1);
+  });
+
+  it('un recordatorio de una cuenta que ya no existe no frena la cola', async () => {
+    const { m, elensi } = await escenario();
+    await m.DB.prepare(
+      "INSERT INTO recordatorios_clientes (id, cliente_id, gerente_id, tipo) VALUES ('rc-huerfano', 'no-existe', ?, 'viaje')",
+    )
+      .bind(elensi.id)
+      .run();
+    const env = { DB: m.DB } as unknown as Env;
+    expect((await procesarRecordatoriosClientes(env, m.DB)).innecesarios).toBe(1);
+    const f = await m.DB.prepare(
+      "SELECT estado FROM recordatorios_clientes WHERE id = 'rc-huerfano'",
+    ).first<{
+      estado: string;
+    }>();
+    expect(f?.estado).toBe('innecesario');
+  });
+
+  it('la cola sale de a 40 por vuelta', async () => {
+    const { m, elensi } = await escenario();
+    const lote: D1PreparedStatement[] = [];
+    for (let i = 0; i < 50; i++) {
+      const id = `cl-${i}-${crypto.randomUUID()}`;
+      lote.push(
+        m.DB.prepare(
+          "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash) VALUES (?, ?, 'Cliente Ejemplo', 'cliente', 'x')",
+        ).bind(id, `${id}@ejemplo.com`),
+        m.DB.prepare(
+          'INSERT INTO clientes_de_gerente (cliente_id, gerente_id, zona_id) VALUES (?, ?, ?)',
+        ).bind(id, elensi.id, EL_VIGIA.id),
+      );
+    }
+    await m.DB.batch(lote);
+    const a = await m.llamar(
+      'POST',
+      '/datos/repartidor/mi-equipo/clientes/recordar',
+      { tipo: 'viaje' },
+      elensi.token,
+    );
+    expect(a.datos.encolados).toBe(50);
+    usarTransporteAvisos(async () => new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    const env = { DB: m.DB } as unknown as Env;
+    const v1 = await procesarRecordatoriosClientes(env, m.DB);
+    expect(v1.enviados + v1.sinTelefono + v1.innecesarios).toBe(40);
+    const v2 = await procesarRecordatoriosClientes(env, m.DB);
+    expect(v2.enviados + v2.sinTelefono + v2.innecesarios).toBe(10);
   });
 });

@@ -3215,7 +3215,8 @@ const es: SeccionDocs[] = [
           'Cada persona lleva su vehículo (carro o moto, con su placa) y su número con los botones Llamar y WhatsApp a un toque. Toca a una persona para abrir su ficha: lo que tiene que hacer, dónde se hace en la app, la frase para decírselo y lo que está revisando Divoox.',
           'Cuando te piden un carro o una moto: arriba de la lista tienes los filtros Todos, Conectados ahora, Carros y Motos, y un buscador por nombre o placa. El mapa muestra a tu gente conectada ahora en tu ciudad; toca a una persona para ver su nombre, su vehículo y su número. De quien está en un viaje solo ves «en viaje», y de quien está desconectado nunca ves dónde está.',
           'A quien está desconectado puedes tocarle «Pedirle que se conecte»: le llega un aviso, «Hay una carrera esperando cerca de ti». Para que no se vuelva molesto, a la misma persona se le puede pedir una vez cada 30 minutos.',
-          'Si eres el Gerente oficial de tu ciudad, también ves a los clientes que llegaron a Divoox sin código en tu ciudad: si ya confirmaron su celular y si ya hicieron su primer viaje, para que les ayudes a empezar.',
+          'Si eres el Gerente oficial de tu ciudad, también ves a los clientes que llegaron a Divoox sin código en tu ciudad: cuántos se registraron, cuántos confirmaron su celular y cuántos hicieron su primer viaje. Para cuidar su privacidad, cada uno sale con un número («Cliente C-48213») en lugar de su nombre; solo el cliente que invitaste con tu propio código sale con su nombre.',
+          'Para ayudarlos a empezar, toca «Recordarles que confirmen su celular» o «Invitarlos a su primer viaje». El aviso lo manda Divoox por la app de cada cliente, en unos minutos y como mucho uno cada 72 horas. Tú nunca recibes sus teléfonos.',
           'Solo ves a tu propio equipo, y nunca sus documentos ni sus fotos. Cada miembro ve, arriba de su pantalla, a qué equipo pertenece y quién es su Gerente de Zona.',
         ],
         capturas: [
@@ -3236,8 +3237,8 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/mi-equipo-clientes-es.webp',
-            alt: 'Clientes de tu ciudad en Mi equipo de Divoox Driver: cada cliente que llegó sin código con su nombre, si confirmó su celular y si ya hizo su primer viaje.',
-            pie: 'Solo el Gerente oficial de la ciudad ve a estos clientes, para ayudarles a empezar. Los nombres de la imagen son de ejemplo.',
+            alt: 'Clientes de tu ciudad en Mi equipo de Divoox Driver: las cifras de registrados, celular confirmado y primer viaje, los botones Recordarles que confirmen su celular e Invitarlos a su primer viaje, y cada cliente con su número en lugar del nombre.',
+            pie: 'Solo el Gerente oficial de la ciudad ve a estos clientes, con un número en lugar del nombre. Los avisos los manda Divoox. Los números de la imagen son de ejemplo.',
           },
           {
             src: '/docs/invitar-enlace-es.webp',
@@ -9882,7 +9883,8 @@ const en: SeccionDocs[] = [
           'Each person shows their vehicle (car or motorcycle, with its plate) and their number with the Call and WhatsApp buttons, one tap away. Tap a person to open their details: what they need to do, where to do it in the app, the sentence to tell them and what Divoox is reviewing.',
           'When someone asks you for a car or a motorcycle: above the list you have the filters All, Online now, Cars and Motorcycles, and a search by name or plate. The map shows your people online now in your city; tap a person to see their name, vehicle and number. For anyone on a trip you only see “on a trip,” and you never see where someone offline is.',
           'For anyone offline you can tap “Ask them to go online”: they get a notice, “A trip is waiting near you.” So it never becomes a nuisance, you can ask the same person once every 30 minutes.',
-          'If you’re the official Zone Manager of your city, you also see the customers who joined Divoox in your city without a code: whether they confirmed their phone and whether they took their first trip, so you can help them get started.',
+          'If you’re the official Zone Manager of your city, you also see the customers who joined Divoox in your city without a code: how many signed up, how many confirmed their phone and how many took their first trip. To protect their privacy, each one shows up as a number (“Customer C-48213”) instead of their name; only a customer you invited with your own code shows up with their name.',
+          'To help them get started, tap “Remind them to confirm their phone” or “Invite them to their first trip”. Divoox sends the reminder through each customer’s app within a few minutes, at most one every 72 hours. You never get their phone numbers.',
           'You only see your own team, and never their documents or photos. Each member sees at the top of their screen which team they’re on and who their Zone Manager is.',
         ],
         capturas: [
@@ -9903,8 +9905,8 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/mi-equipo-clientes-en.webp',
-            alt: 'Customers in your city in My team on Divoox Driver: each customer who joined without a code with their name, whether they confirmed their phone and whether they took their first trip.',
-            pie: 'Only the official Zone Manager of the city sees these customers, to help them get started. The names in the image are examples.',
+            alt: 'Customers in your city in My team on Divoox Driver: the counts of signed up, phone confirmed and first trip, the Remind them to confirm their phone and Invite them to their first trip buttons, and each customer with a number instead of their name.',
+            pie: 'Only the official Zone Manager of the city sees these customers, with a number instead of their name. Divoox sends the reminders. The numbers in the image are examples.',
           },
           {
             src: '/docs/invitar-enlace-en.webp',

@@ -41,6 +41,8 @@ import { type ComercioEquipo, MisComercios } from './MisComercios';
  * ficha con lo que le falta, Llamar y WhatsApp.
  * C-CLIENTES-GERENTE-OFICIAL: el Gerente oficial de una ciudad ve además a los clientes que llegaron sin
  * código, para ayudarles con su primer viaje. Sin dinero ni contacto, y sin prometer ganancias.
+ * C-CLIENTES-CIUDAD-SIN-NOMBRE: los ve con un número en lugar del nombre y les pide a Divoox que les
+ * recuerde confirmar el celular o hacer su primer viaje (el aviso lo manda Divoox, nunca él).
  * Nada sensible: ni documentos, ni fotos, ni correo, ni saldo. Solo su propio equipo (lo decide el
  * servidor).
  */
@@ -119,8 +121,22 @@ const T = {
     // C-CLIENTES-GERENTE-OFICIAL
     clientes: (n: number) => `Clientes de tu ciudad (${n})`,
     clientesAyuda:
-      'Se registraron en tu ciudad. Ayúdales a confirmar su celular y a hacer su primer viaje.',
+      'Se registraron en tu ciudad sin tu código. Para cuidar su privacidad ves un número en lugar de su nombre, y Divoox les avisa por ti.',
+    // C-CLIENTES-CIUDAD-SIN-NOMBRE
+    recordarCelular: 'Recordarles que confirmen su celular',
+    invitarViaje: 'Invitarlos a su primer viaje',
+    recordarAyuda:
+      'El aviso lo manda Divoox por la app de cada cliente, como mucho uno cada 72 horas. Tú no recibes sus teléfonos.',
+    enCola: (n: number) =>
+      n === 1
+        ? 'Listo. Divoox le avisa a 1 cliente por la app en los próximos minutos.'
+        : `Listo. Divoox les avisa a ${n} clientes por la app en los próximos minutos.`,
+    yaRecordado: (que: string) =>
+      `${que}: Divoox ya les avisó hace poco. Podrás pedirlo otra vez 72 horas después del último aviso.`,
+    invitadoPorTi: 'Lo invitaste tú',
+    clienteAlias: (a: string) => `Cliente ${a}`,
     sinClientes: 'Todavía no llegó ningún cliente nuevo a tu ciudad.',
+    registrados: (n: number) => `Registrados: ${n}`,
     confirmaron: (n: number) => `Confirmaron su celular: ${n}`,
     primerViaje: (n: number) => `Hicieron su primer viaje: ${n}`,
     celularOk: 'Celular confirmado',
@@ -199,8 +215,21 @@ const T = {
       `Signed up: ${r} · Working: ${t} · Direct: ${d}`,
     clientes: (n: number) => `Customers in your city (${n})`,
     clientesAyuda:
-      'They joined Divoox in your city. Help them confirm their phone and take their first trip.',
+      'They joined Divoox in your city without your code. To protect their privacy you see a number instead of their name, and Divoox reminds them for you.',
+    recordarCelular: 'Remind them to confirm their phone',
+    invitarViaje: 'Invite them to their first trip',
+    recordarAyuda:
+      'Divoox sends the reminder through each customer’s app, at most one every 72 hours. You never get their phone numbers.',
+    enCola: (n: number) =>
+      n === 1
+        ? 'Done. Divoox will notify 1 customer through the app in the next few minutes.'
+        : `Done. Divoox will notify ${n} customers through the app in the next few minutes.`,
+    yaRecordado: (que: string) =>
+      `${que}: Divoox already reminded them recently. You can ask again 72 hours after the last reminder.`,
+    invitadoPorTi: 'You invited them',
+    clienteAlias: (a: string) => `Customer ${a}`,
     sinClientes: 'No new customers have joined in your city yet.',
+    registrados: (n: number) => `Signed up: ${n}`,
     confirmaron: (n: number) => `Confirmed their phone: ${n}`,
     primerViaje: (n: number) => `Took their first trip: ${n}`,
     celularOk: 'Phone confirmed',
@@ -252,10 +281,16 @@ export type ContadoresEquipo = {
   carreras: number;
 };
 
-/** C-CLIENTES-GERENTE-OFICIAL: un cliente que llegó sin código a su ciudad (sin dinero ni contacto). */
+/**
+ * C-CLIENTES-GERENTE-OFICIAL: un cliente que llegó sin código a su ciudad (sin dinero ni contacto).
+ * C-CLIENTES-CIUDAD-SIN-NOMBRE: `id` y `nombre` ya no son los de la cuenta: el servidor manda un alias
+ * («Cliente C-48213») salvo para el que el Gerente invitó con su código.
+ */
 export type ClienteDeGerente = {
   id: string;
   nombre: string;
+  alias?: string;
+  invitadoPorTi?: boolean;
   celularConfirmado: boolean;
   primerViaje: boolean;
   desde: string;
@@ -277,6 +312,8 @@ export type EquipoLider = {
     total: number;
     confirmaron: number;
     conPrimerViaje: number;
+    /** C-CLIENTES-CIUDAD-SIN-NOMBRE: a cuántos se les puede recordar ahora (un servidor viejo no lo manda). */
+    porRecordar?: { celular: number; viaje: number };
     lista: ClienteDeGerente[];
   };
 };
@@ -358,6 +395,24 @@ export function EquipoDelLider({
     }
   }
   const avisoPedido = (id: string) => new Map(Object.entries(pedidos)).get(id);
+  // C-CLIENTES-CIUDAD-SIN-NOMBRE: el recordatorio lo manda Divoox; aquí solo se pide y se dice cómo quedó.
+  const [recordando, setRecordando] = useState<'celular' | 'viaje' | null>(null);
+  const [recordados, setRecordados] = useState<Partial<Record<'celular' | 'viaje', string>>>({});
+  async function recordar(tipo: 'celular' | 'viaje') {
+    setRecordando(tipo);
+    try {
+      const r = await api.pedir<{ encolados: number }>(
+        'POST',
+        '/datos/repartidor/mi-equipo/clientes/recordar',
+        { tipo },
+      );
+      setRecordados((x) => ({ ...x, [tipo]: t.enCola(r.encolados) }));
+    } catch (e) {
+      setRecordados((x) => ({ ...x, [tipo]: e instanceof ErrorApi ? e.message : String(e) }));
+    } finally {
+      setRecordando(null);
+    }
+  }
   /** «Carro · AB123CD · Toyota Corolla», o «Sin vehículo registrado». */
   const vehiculoDe = (p: PersonaEquipo) => {
     const v = p.vehiculo;
@@ -680,16 +735,70 @@ export function EquipoDelLider({
           </View>
           {clientes.total ? (
             <Text style={{ color: GRIS }} testID="equipo-clientes-resumen">
-              {t.confirmaron(clientes.confirmaron)} · {t.primerViaje(clientes.conPrimerViaje)}
+              {t.registrados(clientes.total)} · {t.confirmaron(clientes.confirmaron)} ·{' '}
+              {t.primerViaje(clientes.conPrimerViaje)}
             </Text>
           ) : (
             <Text style={{ color: GRIS }}>{t.sinClientes}</Text>
           )}
+          {/* C-CLIENTES-CIUDAD-SIN-NOMBRE: los dos recordatorios, que manda Divoox (nunca el Gerente). */}
+          {clientes.total && clientes.porRecordar ? (
+            <View style={[tarjeta, { gap: 10 }]} testID="equipo-clientes-recordar">
+              <Text style={{ color: GRIS, fontSize: 13 }}>{t.recordarAyuda}</Text>
+              {(
+                [
+                  ['celular', t.recordarCelular, clientes.total - clientes.confirmaron],
+                  ['viaje', t.invitarViaje, clientes.total - clientes.conPrimerViaje],
+                ] as const
+              ).map(([tipo, texto, faltan]) => {
+                if (!faltan) return null;
+                const hecho = tipo === 'celular' ? recordados.celular : recordados.viaje;
+                if (hecho)
+                  return (
+                    <Text
+                      key={tipo}
+                      style={{ color: C.secundario, fontSize: 13 }}
+                      testID={`equipo-recordar-${tipo}-hecho`}
+                    >
+                      {hecho}
+                    </Text>
+                  );
+                if (
+                  !(tipo === 'celular'
+                    ? clientes.porRecordar?.celular
+                    : clientes.porRecordar?.viaje)
+                )
+                  return (
+                    <Text
+                      key={tipo}
+                      style={{ color: GRIS, fontSize: 13 }}
+                      testID={`equipo-recordar-${tipo}-espera`}
+                    >
+                      {t.yaRecordado(texto)}
+                    </Text>
+                  );
+                return (
+                  <Boton
+                    key={tipo}
+                    texto={texto}
+                    secundario
+                    icono={tipo === 'celular' ? 'call-outline' : 'car-outline'}
+                    cargando={recordando === tipo}
+                    alTocar={() => void recordar(tipo)}
+                    testID={`equipo-recordar-${tipo}`}
+                  />
+                );
+              })}
+            </View>
+          ) : null}
           {clientes.lista.map((cl) => (
             <View key={cl.id} style={[tarjeta, { gap: 4 }]} testID={`equipo-cliente-${cl.id}`}>
               <Text style={{ fontWeight: '800', fontSize: 15, color: C.secundario }}>
-                {cl.nombre}
+                {cl.alias && !cl.invitadoPorTi ? t.clienteAlias(cl.alias) : cl.nombre}
               </Text>
+              {cl.invitadoPorTi ? (
+                <Text style={{ color: GRIS, fontSize: 12 }}>{t.invitadoPorTi}</Text>
+              ) : null}
               {[
                 [cl.celularConfirmado, t.celularOk, t.celularFalta],
                 [cl.primerViaje, t.viajeOk, t.viajeFalta],

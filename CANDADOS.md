@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-CLIENTES-CIUDAD-SIN-NOMBRE · el Gerente no ve el nombre del cliente que llegó sin su código (14 dic 2026, Gerencia; Richard lo notó) — todos los países · servidor, Driver, Docs y privacidad
+
+- **Qué pasó:** en «Clientes de tu ciudad» de «Mi equipo» el Gerente veía el nombre completo de clientes que llegaron sin su código: desconocidos para él. El nombre no le servía para ayudarlos (no tiene su celular) y sí exponía al cliente.
+- **Qué se hizo:** `clientesDelGerente` (`apps/servidor/src/clientesGerente.ts`) ya no saca el nombre de la base salvo que el Gerente lo invitó con su código personal (`clientes_de_conductor` activo o `referidos`). Al resto lo manda con un alias estable e irreversible («Cliente C-48213», cinco cifras de la huella SHA-256 del id); el campo `id` también es el alias. Una app vieja de Driver, que muestra `nombre`, ya ve el alias. Arriba siguen las cifras (registrados, confirmaron su celular, primer viaje). Dos botones: «Recordarles que confirmen su celular» e «Invitarlos a su primer viaje» (`POST /datos/repartidor/mi-equipo/clientes/recordar`): se anotan en `recordatorios_clientes` y el reloj (tarea de fondo `recordatorios_clientes`) los manda por la app del cliente, de a 40 por minuto, como mucho uno por cliente cada 72 horas, y no manda el que ya lo hizo mientras tanto. El Gerente nunca recibe teléfonos. La política de privacidad y la guía `invite-drivers-and-teams` (español e inglés, captura nueva) lo dicen.
+- **Cómo comprobar:** `npx vitest run apps/servidor/src/clientesGerente.test.ts -t SIN-NOMBRE` (en rojo si la respuesta trae el nombre o el id de un cliente sin código). Captura: `SOLO_CLIENTES=1 node scripts/docs/capturar-mi-equipo.mjs <sitio> <carpeta>`.
+- **Qué NO tocar:** no volver a mandar `u.nombre` ni el id real de esos clientes al Gerente; no darle al Gerente un botón que use el teléfono del cliente; no subir el tope de 72 horas sin orden.
+
 ## C-AVISOS-REINTENTO · un 503 de Expo se reintenta y el canario dice de quién es el fallo (14 dic 2026, guardia pedida por Gerencia) — todos los países · servidor
 
 - **Qué pasó:** el 14 dic a las 17 UTC la salud marcó `avisosCelular: error` con 54 fallos `http_503` y una persona sin aviso. Era UNA sola petición a Expo para la cuenta interna del restaurante de revisión (dominio de la empresa), que tiene 54 teléfonos activos registrados: Expo contestó 503 una vez y el envío entero se perdió, porque no había ningún reintento. Ningún conductor ni cliente quedó sin aviso (las personas sin aviso se guardan por hora y era solo esa). La página de estado de Expo decía «todo operativo»: fue un 503 suelto.

@@ -3,8 +3,18 @@
 // REAL de Driver en la web (un sitio de pruebas o una vista previa), con datos neutros fijos (la
 // respuesta del servidor se fija aquí, como en el candado visual). Celular de 375 px a 2x → 750 × 1624.
 // Uso: node scripts/docs/capturar-mi-equipo.mjs <https://sitio-de-pruebas> <carpeta-de-salida>
+// (con SOLO_CLIENTES=1, solo la de «Clientes de tu ciudad»; sirve con el servidor local del recorrido).
 import { chromium } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+// C-AVISO-IA-UNICO: la versión vigente del aviso de IA (con otra, Driver lo vuelve a mostrar).
+const VERSION_AVISO_IA = /VERSION_AVISO_IA = '([^']+)'/.exec(
+  readFileSync(
+    join(import.meta.dirname, '..', '..', 'packages', 'compartido', 'src', 'avisoIaVersion.ts'),
+    'utf8',
+  ),
+)?.[1];
 
 const [base, salida] = process.argv.slice(2);
 if (!base || !salida) {
@@ -98,24 +108,39 @@ const datos = (en) => {
         }),
       ],
       comercios: [],
+      // C-CLIENTES-CIUDAD-SIN-NOMBRE: quien llegó sin el código del Gerente sale con su alias.
       clientes: {
-        total: 2,
+        total: 3,
         confirmaron: 1,
         conPrimerViaje: 1,
+        porRecordar: { celular: 2, viaje: 2 },
         lista: [
           {
-            id: 'cl-1',
-            nombre: en ? 'Dana Example' : 'Dora Ejemplo',
+            id: 'C-48213',
+            alias: 'C-48213',
+            nombre: 'Cliente C-48213',
+            invitadoPorTi: false,
             celularConfirmado: true,
             primerViaje: true,
             desde: '2026-12-01 10:00:00',
           },
           {
-            id: 'cl-2',
-            nombre: en ? 'Eli Sample' : 'Eva Muestra',
+            id: 'C-30957',
+            alias: 'C-30957',
+            nombre: 'Cliente C-30957',
+            invitadoPorTi: false,
             celularConfirmado: false,
             primerViaje: false,
             desde: '2026-12-01 11:00:00',
+          },
+          {
+            id: 'C-71604',
+            alias: 'C-71604',
+            nombre: 'Cliente C-71604',
+            invitadoPorTi: false,
+            celularConfirmado: false,
+            primerViaje: false,
+            desde: '2026-12-01 12:00:00',
           },
         ],
       },
@@ -166,7 +191,12 @@ for (const idioma of ['es', 'en']) {
   const ia = await fetch(`${base}/datos/conductor/aviso-ia`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${d.token}` },
-    body: JSON.stringify({ acepto: true, plataforma: 'web', desde: 'aviso' }),
+    body: JSON.stringify({
+      acepto: true,
+      plataforma: 'web',
+      desde: 'aviso',
+      aviso: VERSION_AVISO_IA,
+    }),
   });
   if (!ia.ok) throw new Error(`aviso IA: ${ia.status} ${await ia.text()}`);
   const ctx = await navegador.newContext({
@@ -208,42 +238,65 @@ for (const idioma of ['es', 'en']) {
       await page.screenshot({ path: join(salida, `fallo-${idioma}.png`) });
       throw e;
     });
-  await page.getByTestId('equipo-abrir-p-falta-on').click();
-  await page.getByTestId('equipo-ficha-p-falta-on').waitFor({ state: 'visible' });
-  await page.waitForLoadState('networkidle').catch(() => undefined);
-  await page.evaluate(() => document.fonts.ready);
-  // Las tres cifras de arriba y la lista con la ficha abierta: lo que el Gerente ve al abrir «Mi equipo».
+  // SOLO_CLIENTES=1: solo la captura de «Clientes de tu ciudad» (sin el mapa, que pide su llave).
+  if (!process.env.SOLO_CLIENTES) {
+    await page.getByTestId('equipo-abrir-p-falta-on').click({ force: true });
+    await page.getByTestId('equipo-ficha-p-falta-on').waitFor({ state: 'visible' });
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await page.evaluate(() => document.fonts.ready);
+    // Las tres cifras de arriba y la lista con la ficha abierta: lo que el Gerente ve al abrir «Mi equipo».
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="equipo-con-pendientes"]');
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - 16);
+    });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(salida, `invitar-mi-equipo-${idioma}.png`) });
+    // C-EQUIPO-CONTACTAR: el mapa de los conectados con la ficha de quien se tocó.
+    const mapa = page.getByTestId('equipo-mapa');
+    await mapa.scrollIntoViewIfNeeded();
+    // Que se vean las calles (no un recuadro gris): se espera a que carguen los cuadros del mapa.
+    await page
+      .waitForFunction(
+        () =>
+          document.querySelectorAll('.leaflet-tile-loaded').length >= 4 ||
+          document.querySelectorAll('[data-testid="equipo-mapa"] img[src*="googleapis"]').length >
+            0,
+        undefined,
+        { timeout: 30_000 },
+      )
+      .catch(() => console.warn('el mapa no cargó sus calles'));
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="equipo-mapa"]');
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - 16);
+    });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: join(salida, `mi-equipo-mapa-${idioma}.png`) });
+    // Los filtros y el botón «Pedirle que se conecte» de quien está desconectado.
+    await page.getByTestId('equipo-filtro-carros').click({ force: true });
+    // La pantalla se desplaza dentro de su propia caja (no la ventana): se sube al título «Tu gente».
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="equipo-filtro-carros"]');
+      if (!el) return;
+      el.scrollIntoView({ block: 'start' });
+      let caja = el.parentElement;
+      while (
+        caja &&
+        !(
+          caja.scrollHeight > caja.clientHeight + 4 &&
+          getComputedStyle(caja).overflowY !== 'visible'
+        )
+      )
+        caja = caja.parentElement;
+      (caja ?? window).scrollBy(0, -170);
+    });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(salida, `mi-equipo-filtros-${idioma}.png`) });
+    await page.getByTestId('equipo-filtro-todos').click({ force: true });
+  }
+  // Desde el título «Clientes de tu ciudad»: las cifras, los dos botones de recordatorio y la lista.
   await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="equipo-con-pendientes"]');
-    if (el) window.scrollBy(0, el.getBoundingClientRect().top - 16);
-  });
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: join(salida, `invitar-mi-equipo-${idioma}.png`) });
-  // C-EQUIPO-CONTACTAR: el mapa de los conectados con la ficha de quien se tocó.
-  const mapa = page.getByTestId('equipo-mapa');
-  await mapa.scrollIntoViewIfNeeded();
-  // Que se vean las calles (no un recuadro gris): se espera a que carguen los cuadros del mapa.
-  await page
-    .waitForFunction(
-      () =>
-        document.querySelectorAll('.leaflet-tile-loaded').length >= 4 ||
-        document.querySelectorAll('[data-testid="equipo-mapa"] img[src*="googleapis"]').length > 0,
-      undefined,
-      { timeout: 30_000 },
-    )
-    .catch(() => console.warn('el mapa no cargó sus calles'));
-  await page.waitForTimeout(1500);
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="equipo-mapa"]');
-    if (el) window.scrollBy(0, el.getBoundingClientRect().top - 16);
-  });
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: join(salida, `mi-equipo-mapa-${idioma}.png`) });
-  // Los filtros y el botón «Pedirle que se conecte» de quien está desconectado.
-  await page.getByTestId('equipo-filtro-carros').click();
-  // La pantalla se desplaza dentro de su propia caja (no la ventana): se sube al título «Tu gente».
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="equipo-filtro-carros"]');
+    const el = document.querySelector('[data-testid="equipo-clientes"]');
     if (!el) return;
     el.scrollIntoView({ block: 'start' });
     let caja = el.parentElement;
@@ -252,12 +305,9 @@ for (const idioma of ['es', 'en']) {
       !(caja.scrollHeight > caja.clientHeight + 4 && getComputedStyle(caja).overflowY !== 'visible')
     )
       caja = caja.parentElement;
-    (caja ?? window).scrollBy(0, -170);
+    (caja ?? window).scrollBy(0, -16);
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(salida, `mi-equipo-filtros-${idioma}.png`) });
-  await page.getByTestId('equipo-filtro-todos').click();
-  await page.getByTestId('equipo-clientes').scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(salida, `mi-equipo-clientes-${idioma}.png`) });
   await ctx.close();
   console.log(`listo: ${idioma}`);

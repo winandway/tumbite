@@ -640,6 +640,10 @@ export async function borrarCuenta(
     db
       .prepare('DELETE FROM clientes_de_gerente WHERE cliente_id = ?1 OR gerente_id = ?1')
       .bind(u.id),
+    // C-CLIENTES-CIUDAD-SIN-NOMBRE: sus recordatorios, como cliente o como Gerente que los pidió.
+    db
+      .prepare('DELETE FROM recordatorios_clientes WHERE cliente_id = ?1 OR gerente_id = ?1')
+      .bind(u.id),
     db.prepare('DELETE FROM recorridos_compartidos WHERE repartidor_id = ?').bind(u.id),
     db.prepare('DELETE FROM pedidos_compartidos WHERE creado_por = ?').bind(u.id),
     // Lo que contó en un incidente (y dónde estaba) y en una apelación. El registro del hecho queda.

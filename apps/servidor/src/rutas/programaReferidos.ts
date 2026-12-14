@@ -300,6 +300,22 @@ programaReferidos.post(
   },
 );
 
+/**
+ * C-CLIENTES-CIUDAD-SIN-NOMBRE: el Gerente pide que Divoox les recuerde a sus clientes que confirmen
+ * su celular o que hagan su primer viaje. Sale por la app del cliente, por tandas y como mucho uno
+ * cada 72 horas por cliente. El Gerente nunca recibe sus teléfonos.
+ */
+programaReferidos.post(
+  '/repartidor/mi-equipo/clientes/recordar',
+  limiteIntentos(10, 60_000),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    const d = await leerCuerpo(c, z.object({ tipo: z.enum(['celular', 'viaje']) }));
+    const { recordarAClientes } = await import('../clientesGerente');
+    return c.json(await recordarAClientes(base(c), u.id, d.tipo));
+  },
+);
+
 /** Un conductor nuevo escribe el código con el que lo invitaron (si no lo puso al registrarse). */
 programaReferidos.post('/repartidor/invitacion', limiteIntentos(10, 60_000), async (c) => {
   const u = exigir(c, 'repartidor');

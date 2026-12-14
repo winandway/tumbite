@@ -62,4 +62,16 @@ export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
     boton: 'equipo',
     pais: 'VE',
   },
+  {
+    // C-CLIENTES-CIUDAD-SIN-NOMBRE: solo para Gerentes de Zona; Gerencia decide a quién mandarlo.
+    clave: 'novedad-2026-12-14-recordar-clientes',
+    desde: 'Recordatorios a los clientes de tu ciudad (14 dic 2026)',
+    tituloEs: 'Gerentes: Divoox les avisa a tus clientes',
+    cuerpoEs:
+      'Si eres Gerente de Zona, en «Mi equipo» › «Clientes de tu ciudad» ahora tienes dos botones: «Recordarles que confirmen su celular» e «Invitarlos a su primer viaje». El aviso lo manda Divoox por la app de cada cliente. Para cuidar su privacidad, cada cliente sale con un número en lugar de su nombre. Actualiza Divoox Driver para verlo.',
+    tituloEn: 'Managers: Divoox reminds your customers',
+    cuerpoEn:
+      'If you’re a Zone Manager, “My team” › “Customers in your city” now has two buttons: “Remind them to confirm their phone” and “Invite them to their first trip.” Divoox sends the reminder through each customer’s app. To protect their privacy, each customer shows up as a number instead of their name. Update Divoox Driver to see it.',
+    boton: 'equipo',
+  },
 ];

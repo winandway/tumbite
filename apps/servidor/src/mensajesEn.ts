@@ -1746,6 +1746,23 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Elige un período de un año o menos.', 'Choose a period of one year or less.'],
   ['Elige un período de tres meses o menos.', 'Choose a period of three months or less.'],
   ['Ese Gerente de Zona no está activo.', 'That Zone Manager isn’t active.'],
+  // C-CLIENTES-CIUDAD-SIN-NOMBRE (14 dic 2026): los recordatorios de «Clientes de tu ciudad».
+  [
+    'Solo el Gerente de Zona de la ciudad puede pedir esto.',
+    'Only the city’s Zone Manager can request this.',
+  ],
+  [
+    'Todos tus clientes ya confirmaron su celular.',
+    'All your customers have already confirmed their phone number.',
+  ],
+  [
+    'Todos tus clientes ya hicieron su primer viaje.',
+    'All your customers have already taken their first trip.',
+  ],
+  [
+    'Ya les llegó un recordatorio hace poco. Divoox les vuelve a avisar 72 horas después del último.',
+    'They got a reminder recently. Divoox reminds them again 72 hours after the last one.',
+  ],
   [
     'Las cuentas de revisión de las tiendas no se borran.',
     'The app store review accounts can’t be deleted.',

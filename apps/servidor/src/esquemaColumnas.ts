@@ -3497,6 +3497,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "zona_id",
     "creado_en"
   ],
+  "recordatorios_clientes": [
+    "id",
+    "cliente_id",
+    "gerente_id",
+    "tipo",
+    "estado",
+    "creado_en",
+    "enviado_en"
+  ],
   "miembros_equipo": [
     "usuario_id",
     "equipo_id",

@@ -5397,6 +5397,21 @@ CREATE TABLE IF NOT EXISTS clientes_de_gerente (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS clientes_de_gerente_gerente ON clientes_de_gerente(gerente_id, creado_en);
+-- C-CLIENTES-CIUDAD-SIN-NOMBRE (14 dic 2026): los recordatorios que Divoox manda a los clientes de un
+-- Gerente cuando él toca «Recordarles que confirmen su celular» o «Invitarlos a su primer viaje». Uno
+-- por cliente cada 72 horas; el reloj los manda por tandas. El Gerente nunca ve el teléfono.
+CREATE TABLE IF NOT EXISTS recordatorios_clientes (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  gerente_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('celular', 'viaje')),
+  estado TEXT NOT NULL DEFAULT 'pendiente'
+    CHECK (estado IN ('pendiente', 'enviado', 'sin_telefono', 'innecesario')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  enviado_en TEXT
+);
+CREATE INDEX IF NOT EXISTS recordatorios_clientes_cliente ON recordatorios_clientes(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS recordatorios_clientes_pendientes ON recordatorios_clientes(creado_en) WHERE estado = 'pendiente';
 CREATE TABLE IF NOT EXISTS miembros_equipo (
   usuario_id TEXT PRIMARY KEY,
   equipo_id TEXT NOT NULL,
