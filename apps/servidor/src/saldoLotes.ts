@@ -335,13 +335,17 @@ export function sentenciasDevolver(
             AND NOT EXISTS (SELECT 1 FROM saldo_cliente_consumos x WHERE x.referencia = ?2)`,
       )
       .bind(p.operacionId, p.referencia, p.monto, p.movimientoId),
-    // El regalo que venció mientras estaba apartado vuelve con su prórroga (y sus avisos de nuevo).
+    // El regalo que venció mientras estaba apartado vuelve con su prórroga (y sus avisos de nuevo),
+    // salvo el de una promoción que terminó por regla (C-PROMO-FIN-SE-CUMPLE): ese vence enseguida.
     db
       .prepare(
         `UPDATE saldo_cliente_lotes SET vence_en = datetime('now', '+${PRORROGA_DIAS} days'), prorrogado_en = datetime('now'),
                 aviso_3d_en = NULL, aviso_hoy_en = NULL
           WHERE id IN (SELECT lote_id FROM saldo_cliente_consumos WHERE referencia = ?1)
             AND vence_en IS NOT NULL AND vence_en <= datetime('now')
+            -- C-PROMO-FIN-SE-CUMPLE: lo de una promoción que terminó por regla no se prorroga.
+            AND id NOT IN (SELECT p.lote_id FROM promo_vence_lotes p
+                            WHERE p.tipo = 'cliente' AND p.revertido_en IS NULL)
             AND EXISTS (SELECT 1 FROM saldo_cliente_movimientos WHERE referencia = ?1 AND id = ?2)`,
       )
       .bind(p.referencia, p.movimientoId),

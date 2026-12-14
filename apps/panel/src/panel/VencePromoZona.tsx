@@ -45,7 +45,47 @@ type Resumen = {
   saldoClientes: number;
   conductores: number;
   vencidoClientes: number;
+} & DespuesDelFin;
+type DespuesDelFin = {
+  /** C-PROMO-FIN-SE-CUMPLE: saldo de la campaña que todavía no se cortó después del fin. */
+  vivosDespuesDelFin?: { cuentas: number; saldo: number };
+  /** Lo que se gastó de la campaña después del fin, por ciudad. */
+  gastadoDespuesDelFin?: { zona: string; cuentas: number; monto: number }[];
 };
+
+/**
+ * C-PROMO-FIN-SE-CUMPLE (14 dic 2026, Richard por Gerencia): en palabras, lo que la regla todavía no
+ * alcanzó después del fin y lo que se gastó tarde, por ciudad. Null si no hay nada de eso.
+ */
+export function textoDespuesDelFin(
+  n: DespuesDelFin,
+  idioma: 'es' | 'en',
+  nombreZona: (id: string) => string,
+  dinero: (centavos: number) => string,
+): string | null {
+  const en = idioma === 'en';
+  const quien = (k: number) =>
+    en ? `${k} ${k === 1 ? 'customer' : 'customers'}` : `${k} ${k === 1 ? 'cliente' : 'clientes'}`;
+  const partes: string[] = [];
+  const v = n.vivosDespuesDelFin;
+  if (v && v.cuentas > 0)
+    partes.push(
+      en
+        ? `After the end: ${quien(v.cuentas)} with ${dinero(v.saldo)} that is cut on the next pass`
+        : `Después del fin: ${quien(v.cuentas)} con ${dinero(v.saldo)} que se cortan en la próxima pasada`,
+    );
+  const g = (n.gastadoDespuesDelFin ?? []).filter((x) => x.monto !== 0);
+  if (g.length)
+    partes.push(
+      `${en ? 'spent after the end' : 'gastado después del fin'}: ${g
+        .map((x) => `${nombreZona(x.zona)}, ${dinero(x.monto)} (${quien(x.cuentas)})`)
+        .join('; ')}`,
+    );
+  if (!partes.length) return null;
+  const t = partes.join(' · ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 type Zona = { id: string; nombre: string; pais: string; zonaHoraria?: string };
 
 const CAMPANAS: Campana[] = ['bienvenida', 'masiva', 'fidelidad', 'regalo_manual'];
@@ -392,6 +432,11 @@ export function VencePromoZona({ idioma, zonas }: { idioma: Idioma; zonas: Zona[
                 {dinero(n.vencidoClientes)} {t.vencido}
                 {r.conductores ? ` · ${t.conductoresN(n.conductores)}` : ''}
               </p>
+              {textoDespuesDelFin(n, idioma === 'en' ? 'en' : 'es', nombreZona, dinero) ? (
+                <p className="pista" data-testid={`vence-despues-fin-${r.id}`}>
+                  {textoDespuesDelFin(n, idioma === 'en' ? 'en' : 'es', nombreZona, dinero)}
+                </p>
+              ) : null}
               {datos.dueno ? (
                 <div className="fila-campos">
                   <button type="button" className="boton secundario" onClick={() => editarRegla(r)}>

@@ -227,11 +227,17 @@ const marcas = (n: number, desde: number) =>
   Array.from({ length: n }, (_, i) => `?${desde + i}`).join(', ');
 
 /**
- * Aplica una regla mientras no pasó su fin: anota los lotes que entran (con su fecha de antes) y les
- * pone la fecha de la regla. Nunca alarga una fecha ni toca lo revertido. Devuelve cuántos movió.
+ * Aplica una regla: anota los lotes que entran (con su fecha de antes) y les pone la fecha de la regla.
+ * Nunca alarga una fecha ni toca lo revertido. Devuelve cuántos movió.
+ *
+ * C-PROMO-FIN-SE-CUMPLE (14 dic 2026, Richard por Gerencia: los clientes de Guayana seguían viendo la
+ * tarjeta después del fin): sigue corriendo DESPUÉS del fin. Un lote de la campaña que no tenía saldo
+ * cuando pasó la hora (estaba apartado para un viaje) y volvió después, o uno que se prorrogó al
+ * devolverse, se corta en la pasada siguiente: lo de la promoción vence a la hora límite, sin excepción.
+ * Solo entra lo creado ANTES del fin (una promoción nueva no choca).
  */
-export async function aplicarReglaVence(db: D1Database, r: ReglaVencePromo, ahora = new Date()) {
-  if (!r.activa || ahoraSql(ahora) >= r.venceEn) return 0;
+export async function aplicarReglaVence(db: D1Database, r: ReglaVencePromo) {
+  if (!r.activa) return 0;
   const zonas = marcas(r.zonas.length, 3);
   const origenes = marcas(r.origenes.length, 3 + r.zonas.length);
   const campanas = r.reglas.length
@@ -530,11 +536,55 @@ export async function correrReglasVence(env: Env | undefined, db: D1Database, ah
   await sembrarReglasVence(db, ahora);
   let n = 0;
   for (const r of await leerReglasVence(db)) {
-    n += await aplicarReglaVence(db, r, ahora);
+    n += await aplicarReglaVence(db, r);
     n += await avisarRegla(env, db, r, ahora);
     n += await vencerConductoresRegla(db, r, ahora);
   }
   return n;
+}
+
+/**
+ * C-PROMO-FIN-SE-CUMPLE: lo que la regla todavía no alcanzó (saldo de su campaña vivo después del fin,
+ * cuentas que todavía verían la tarjeta) y lo que se gastó de su campaña después del fin, por ciudad.
+ * Solo lee.
+ */
+async function diagnosticoFin(db: D1Database, r: ReglaVencePromo) {
+  const zonas = marcas(r.zonas.length, 2);
+  const origenes = marcas(r.origenes.length, 2 + r.zonas.length);
+  const campanas = r.reglas.length
+    ? `AND l.regla_id IN (${marcas(r.reglas.length, 2 + r.zonas.length + r.origenes.length)})`
+    : '';
+  const binds = [r.venceEn, ...r.zonas, ...r.origenes, ...r.reglas];
+  const deLaCampana = `l.tipo = 'regalo' AND l.creado_en < ?1
+            AND l.origen IN (${origenes}) ${campanas}
+            AND COALESCE(l.zona_id, (SELECT u.zona_id FROM usuarios u WHERE u.id = l.cliente_id)) IN (${zonas})
+            AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = l.cliente_id AND u.rol = 'repartidor')`;
+  const [vivos, gasto] = await db.batch([
+    db
+      .prepare(
+        `SELECT COUNT(DISTINCT l.cliente_id) AS n, COALESCE(SUM(l.restante), 0) AS s
+           FROM saldo_cliente_lotes l
+          WHERE ${deLaCampana} AND l.restante > 0
+            AND (l.vence_en IS NULL OR l.vence_en > MAX(?1, datetime('now')))`,
+      )
+      .bind(...binds),
+    db
+      .prepare(
+        `SELECT COALESCE(l.zona_id, (SELECT u.zona_id FROM usuarios u WHERE u.id = l.cliente_id)) AS zona,
+                COUNT(DISTINCT c.cliente_id) AS n, COALESCE(SUM(c.monto), 0) AS s
+           FROM saldo_cliente_consumos c JOIN saldo_cliente_lotes l ON l.id = c.lote_id
+          WHERE ${deLaCampana} AND c.tipo IN ('uso', 'devolucion') AND c.creado_en >= ?1
+          GROUP BY 1`,
+      )
+      .bind(...binds),
+  ]);
+  const f = (vivos?.results?.[0] ?? {}) as { n?: number; s?: number };
+  return {
+    vivosDespuesDelFin: { cuentas: Number(f.n ?? 0), saldo: Number(f.s ?? 0) },
+    gastadoDespuesDelFin: ((gasto?.results ?? []) as { zona: string; n: number; s: number }[]).map(
+      (x) => ({ zona: x.zona, cuentas: Number(x.n), monto: Number(x.s) }),
+    ),
+  };
 }
 
 /** Para el panel: por regla, cuántas cuentas y cuánto saldo de promoción le queda por vencer o venció. */
@@ -566,12 +616,14 @@ export async function resumenReglasVence(db: D1Database) {
         .bind(r.id),
     ]);
     const uno = (x: D1Result | undefined) => (x?.results?.[0] ?? {}) as { n?: number; s?: number };
+    const d = await diagnosticoFin(db, r);
     out.push({
       regla: r,
       clientes: Number(uno(cli).n ?? 0),
       saldoClientes: Number(uno(cli).s ?? 0),
       conductores: Number(uno(con).n ?? 0),
       vencidoClientes: Number(uno(ven).s ?? 0),
+      ...d,
     });
   }
   return out;

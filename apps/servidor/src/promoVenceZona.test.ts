@@ -251,9 +251,9 @@ describe('C-PROMO-VENCE-ZONA: el saldo de promoción de una zona vence en la fec
     const regaloAna = await p.lote(ana.id, { monto: 500, zona: GUAYANA });
     await p.lote(ana.id, { tipo: 'prepago', monto: 1_000 });
     await p.regaloConductor(pedro.id, GUAYANA);
-    // La regla terminó hace un minuto: se aplicó cuando todavía corría.
+    // La regla terminó hace un minuto (C-PROMO-FIN-SE-CUMPLE: también se aplica después del fin).
     const r = regla({ venceEn: en(-60_000), avisoDesde: en(-2 * DIA), avisosCelular: [] });
-    await aplicarReglaVence(p.db, r, new Date(Date.now() - DIA));
+    await aplicarReglaVence(p.db, r);
     await p.guardar([r]);
     expect(await vencerLotes(p.db)).toBe(1);
     const mov = await p.db
@@ -400,6 +400,98 @@ describe('C-PROMO-VENCE-ZONA: el saldo de promoción de una zona vence en la fec
     expect(await saldoDeCliente(p.db, ana.id)).toBe(1_200);
     const conNuevo = await p.m.llamar('GET', '/datos/cliente/saldo-divoox', undefined, ana.token);
     expect(conNuevo.datos.promoTerminada).toBeNull();
+  });
+
+  it('C-PROMO-FIN-SE-CUMPLE: después de la hora límite, lo de la campaña que la regla no alcanzó o que se prorrogó vence igual; lo nuevo y lo del conductor no', async () => {
+    const p = await preparar();
+    const ana = await p.cuenta('cliente', GUAYANA);
+    const carla = await p.cuenta('cliente', GUAYANA);
+    const pedro = await p.cuenta('repartidor', GUAYANA);
+    const r = regla({
+      reglas: ['bienvenida:VE-BOL-GUAYANA', 'regalo-todas'],
+      origenes: ['bienvenida'],
+      avisar: false,
+      conductores: false,
+      venceEn: en(-HORA),
+      avisoDesde: en(-HORA),
+      avisosCelular: [],
+      textoFin: {
+        es: {
+          titulo: 'Promoción de lanzamiento terminada',
+          cuerpo: 'Gracias por estrenar Divoox con nosotros.',
+        },
+        en: { titulo: 'Launch promotion ended', cuerpo: 'Thank you.' },
+      },
+    });
+    await p.guardar([r]);
+    // Ana: su lote estaba apartado para un viaje cuando pasó la hora; volvió después, sin cortar.
+    const tarde = await p.lote(ana.id, {
+      monto: 500,
+      zona: GUAYANA,
+      regla: 'bienvenida:VE-BOL-GUAYANA',
+    });
+    // Y gastó 1 US$ de él después de la hora.
+    await p.db
+      .prepare(
+        `INSERT INTO saldo_cliente_consumos (id, lote_id, cliente_id, referencia, tipo, monto)
+         VALUES ('uso-tarde', ?1, ?2, 'viaje-tarde', 'uso', 100)`,
+      )
+      .bind(tarde, ana.id)
+      .run();
+    await p.db
+      .prepare('UPDATE saldo_cliente_lotes SET restante = 400 WHERE id = ?')
+      .bind(tarde)
+      .run();
+    // Carla: la regla ya la había cortado, pero una devolución le dio prórroga.
+    const prorrogado = await p.lote(carla.id, {
+      monto: 300,
+      zona: GUAYANA,
+      regla: 'regalo-todas',
+      vence: en(7 * DIA),
+    });
+    await p.db
+      .prepare(
+        `INSERT INTO promo_vence_lotes (regla_id, tipo, lote_id, cuenta_id, vence_antes)
+         VALUES (?, 'cliente', ?, ?, ?)`,
+      )
+      .bind(r.id, prorrogado, carla.id, en(30 * DIA))
+      .run();
+    // Lo nuevo (creado después de la hora) y el regalo de arranque del conductor no se tocan.
+    const nuevo = await p.lote(carla.id, {
+      monto: 200,
+      zona: GUAYANA,
+      regla: 'bienvenida:VE-BOL-GUAYANA',
+    });
+    await p.db
+      .prepare("UPDATE saldo_cliente_lotes SET creado_en = datetime('now') WHERE id = ?")
+      .bind(nuevo)
+      .run();
+    await p.regaloConductor(pedro.id, GUAYANA);
+    // El panel dice cuántos siguen viendo la tarjeta y cuánto se gastó tarde, por ciudad.
+    const [antes] = await resumenReglasVence(p.db);
+    expect(antes?.vivosDespuesDelFin).toEqual({ cuentas: 2, saldo: 700 });
+    expect(antes?.gastadoDespuesDelFin).toEqual([{ zona: GUAYANA, cuentas: 1, monto: 100 }]);
+    await correrReglasVence(undefined, p.db);
+    await vencerLotes(p.db);
+    const restante = async (id: string) =>
+      (
+        await p.db
+          .prepare('SELECT restante FROM saldo_cliente_lotes WHERE id = ?')
+          .bind(id)
+          .first<{ restante: number }>()
+      )?.restante;
+    expect(await restante(tarde)).toBe(0);
+    expect(await restante(prorrogado)).toBe(0);
+    expect(await saldoDeCliente(p.db, carla.id)).toBe(200);
+    expect(await p.venceDe(nuevo)).not.toBe(r.venceEn);
+    expect((await regaloVigenteConductor(p.db, pedro.id))?.venceEn).not.toBe(r.venceEn);
+    const tarjeta = await p.m.llamar('GET', '/datos/cuentas/yo/regalo', undefined, ana.token, {
+      'accept-language': 'es',
+    });
+    expect(tarjeta.datos.regalo).toBeNull();
+    expect(tarjeta.datos.terminada?.titulo).toBe('Promoción de lanzamiento terminada');
+    const [despues] = await resumenReglasVence(p.db);
+    expect(despues?.vivosDespuesDelFin).toEqual({ cuentas: 0, saldo: 0 });
   });
 
   it('el panel: solo el dueño guarda las reglas, con motivo y en la auditoría', async () => {
