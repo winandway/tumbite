@@ -13795,8 +13795,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...tarifaConductor,
           aguinaldo.conductor,
           // C-RACHA-DIVOOX y C-BARRA-RANGOS: la racha y la escalera de premios de rango.
-          racha.racha,
-          racha.rangos,
+          racha,
           ...fijosConductor,
           ...lineasDocs,
           ...peruConductor,

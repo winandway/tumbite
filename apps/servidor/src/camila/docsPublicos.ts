@@ -2679,43 +2679,29 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
-  "ruta": "drivers/divoox-streak",
-  "titulo": "Racha Divoox: conéctate y paga menos comisión",
-  "resumen": "Cada hora que pasas conectado en tu ciudad te da centavos de descuento en la comisión de Divoox de tus próximos viajes. Los días seguidos suben tu multiplicador. No es efectivo ni se retira: se descuenta solo de la comisión.",
+  "ruta": "drivers/streak-and-rank-rewards",
+  "titulo": "Racha Divoox y premios de rango: gana por estar conectado y por tus viajes",
+  "resumen": "La racha te baja la comisión; el rango te da premios en dólares. Son dos cosas distintas que corren al mismo tiempo en Divoox Driver: la racha premia las horas que pasas conectado y el rango premia tus viajes.",
   "preguntas": [
+   "¿Qué diferencia hay entre la racha y el rango?",
    "¿Qué es la Racha Divoox?",
    "¿Cuántas horas necesito para que el día cuente?",
    "¿Qué pasa si me desconecto?",
    "¿Qué pasa si se me cae la señal?",
-   "¿Puedo retirar mi descuento en efectivo?",
-   "¿Cuándo vence mi descuento?"
+   "¿Puedo retirar mi descuento de la racha en efectivo?",
+   "¿Cómo gano puntos de rango?",
+   "¿Cuánto paga cada rango?",
+   "¿Cuándo me llega el premio de mi rango?"
   ],
   "pasos": [
    "Abre Divoox Driver y conéctate como siempre, dentro de tu ciudad.",
    "Mira tu Racha Divoox en el inicio: tus horas de hoy y los centavos que llevas.",
-   "Acepta tus ofertas: una hora con más de la mitad rechazadas no cuenta.",
-   "Llega a 4 horas para que el día cuente y quede guardado.",
+   "Acepta tus ofertas y llega a 4 horas para que el día cuente.",
    "Si te desconectas, vuelve antes de que termine la cuenta regresiva.",
-   "Toca la tarjeta para ver tu historial y cómo funciona en tu ciudad."
+   "Toca la tarjeta de la racha para ver tu historial y cómo funciona en tu ciudad.",
+   "Toca «Cuenta» y luego «Premios de rango» para ver tus puntos, tu próximo rango y su premio."
   ],
-  "cuerpo": "En el inicio de Divoox Driver ves tu Racha Divoox: la llamita con tus días seguidos, los siete círculos de la semana, tus horas de hoy y, en grande, «Hoy llevas … centavos de descuento». Cada hora conectado dentro de tu ciudad te da 1 centavo de descuento, contado por minutos. Una hora no cuenta si en ella rechazaste o dejaste vencer más de la mitad de las ofertas que te llegaron. Con 4 horas válidas el día cuenta para tu racha y lo de ese día queda guardado. Tu multiplicador sube con los días seguidos: ×1 los días 1 y 2, ×1,2 los días 3 y 4, ×1,5 los días 5 y 6 y ×2 desde el día 7. Bonos: 2 centavos al llegar a 3 días, 5 centavos a los 7 días y 30 centavos a los 30 días. Al completar 7 días ganas un día de descanso protegido: si un día no llegas a las 4 horas, tu racha no se rompe y se gasta el descanso. Sin descanso guardado, un día sin las 4 horas pone tu racha en cero; lo que ya ganaste no se pierde. Si te desconectas tú o cierras la app, tienes 25 minutos para volver. A los 15 minutos te llega un aviso al celular y en el inicio ves la cuenta regresiva en rojo. Si no vuelves a tiempo, pierdes los centavos de ese día (tus horas siguen contando para la racha). Si se cae la señal o el sistema te desconecta, no pierdes nada. Tu descuento se usa solo: en cada viaje que termines paga hasta el 50 % de la comisión de Divoox de ese viaje. No es efectivo, no se retira y vence a los 60 días. Estos son los números de fábrica. Tu ciudad puede tener los suyos: Driver siempre te muestra los que valen para ti en «Cómo funciona», dentro de tu Racha Divoox."
- },
- {
-  "idioma": "es",
-  "ruta": "drivers/rank-rewards",
-  "titulo": "Premios de rango: tu escalera de premios",
-  "resumen": "En «Cuenta», «Premios de rango» te muestra todos los rangos, del primero al último, con el premio de cada uno. Los que ganaste llevan su chulito y el siguiente se llena en verde con los puntos que te faltan.",
-  "preguntas": [
-   "¿Cómo gano puntos de rango?",
-   "¿Cuánto me falta para mi próximo premio?",
-   "¿Dónde veo todos los rangos?"
-  ],
-  "pasos": [
-   "Abre Divoox Driver y toca «Cuenta».",
-   "Toca «Premios de rango».",
-   "Mira el rango que sigue: la barra verde y los puntos que te faltan."
-  ],
-  "cuerpo": "Ganas puntos de rango con tus viajes: cada viaje suma según la comisión de Divoox que pagas. La escalera muestra cada rango con sus puntos y su premio. El premio que ves es el que rige hoy para los conductores. Los rangos que ya ganaste llevan un chulito verde. El siguiente se va llenando en verde y dice «Te faltan … puntos». Los demás quedan en gris hasta que llegues. En el inicio ves una tarjeta corta con tu próximo rango; tócala para abrir la escalera completa."
+  "cuerpo": "Parte 1 · Tu Racha Divoox: mientras más te conectas, menos comisión pagas. En el inicio de Divoox Driver ves tu racha: la llamita con tus días seguidos, los siete círculos de la semana, tus horas de hoy y, en grande, «Hoy llevas … centavos de descuento». Cada hora conectado dentro de tu ciudad te da 1 centavo de descuento, contado por minutos. Una hora no cuenta si en ella rechazaste o dejaste vencer más de la mitad de las ofertas que te llegaron. Con 4 horas válidas el día cuenta para tu racha y lo de ese día queda guardado. Tu multiplicador sube con los días seguidos: ×1 los días 1 y 2, ×1,2 los días 3 y 4, ×1,5 los días 5 y 6 y ×2 desde el día 7. Bonos: 2 centavos al llegar a 3 días, 5 centavos a los 7 días y 30 centavos a los 30 días. Si te desconectas tú o cierras la app, tienes 25 minutos para volver. A los 15 minutos te llega un aviso al celular y en el inicio ves la cuenta regresiva en rojo. Si no vuelves a tiempo, pierdes los centavos de ese día (tus horas siguen contando para la racha). Si se cae la señal o el sistema te desconecta, no pierdes nada. Qué rompe tu racha: un día sin las 4 horas. Al completar 7 días ganas un día de descanso protegido: ese día no llegas y tu racha sigue. Sin descanso guardado, la racha vuelve a cero; lo que ya ganaste no se pierde. Tu descuento se usa solo: en cada viaje que termines paga hasta el 50 % de la comisión de Divoox de ese viaje. No es efectivo, no se retira y vence a los 60 días. Parte 2 · Tu rango: mientras más viajas, más premios en dólares. Cada viaje o entrega terminada te suma puntos de rango: un punto por cada 0,10 U…"
  },
  {
   "idioma": "es",
@@ -6314,43 +6300,29 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
-  "ruta": "drivers/divoox-streak",
-  "titulo": "Divoox Streak: stay online and pay a lower fee",
-  "resumen": "Every hour you spend online in your city gives you cents off the Divoox fee on your next rides. Days in a row raise your multiplier. It isn’t cash and can’t be withdrawn: it only comes off the fee.",
+  "ruta": "drivers/streak-and-rank-rewards",
+  "titulo": "Divoox Streak and rank rewards: earn for staying online and for your rides",
+  "resumen": "Your streak lowers your fee; your rank gives you rewards in dollars. They are two different things that run at the same time in Divoox Driver: the streak rewards the hours you stay online and the rank rewards your rides.",
   "preguntas": [
+   "What’s the difference between the streak and the rank?",
    "What is the Divoox Streak?",
    "How many hours do I need for the day to count?",
    "What happens if I go offline?",
    "What happens if my signal drops?",
-   "Can I withdraw my discount as cash?",
-   "When does my discount expire?"
+   "Can I withdraw my streak discount as cash?",
+   "How do I earn rank points?",
+   "How much does each rank pay?",
+   "When do I get my rank reward?"
   ],
   "pasos": [
    "Open Divoox Driver and go online as usual, inside your city.",
    "Check your Divoox Streak on the home screen: your hours today and the cents you have.",
-   "Accept your offers: an hour with more than half declined doesn’t count.",
-   "Reach 4 hours so the day counts and is saved.",
+   "Accept your offers and reach 4 hours so the day counts.",
    "If you go offline, come back before the countdown ends.",
-   "Tap the card to see your history and how it works in your city."
+   "Tap the streak card to see your history and how it works in your city.",
+   "Tap “Account,” then “Rank rewards” to see your points, your next rank and its reward."
   ],
-  "cuerpo": "On the Divoox Driver home screen you see your Divoox Streak: the flame with your days in a row, the seven circles of the week, your hours today and, in large type, “Today you have …¢ off.” Every hour online inside your city gives you 1 cent off, counted by the minute. An hour doesn’t count if you declined or let expire more than half of the offers you got in it. With 4 valid hours, the day counts for your streak and that day’s discount is saved. Your multiplier grows with days in a row: ×1 on days 1 and 2, ×1.2 on days 3 and 4, ×1.5 on days 5 and 6 and ×2 from day 7. Bonuses: 2 cents when you reach 3 days, 5 cents at 7 days and 30 cents at 30 days. When you complete 7 days you earn a protected rest day: if one day you don’t reach 4 hours, your streak doesn’t break and the rest day is used. With no rest day saved, a day without 4 hours sets your streak back to zero; what you already earned isn’t lost. If you go offline yourself or close the app, you have 25 minutes to come back. At 15 minutes you get a phone alert and the home screen shows a red countdown. If you don’t come back in time, you lose that day’s cents (your hours still count for the streak). If your signal drops or the system takes you offline, you lose nothing. Your discount is applied automatically: on every ride you complete it pays up to 50% of the Divoox fee for that ride. It isn’t cash, it can’t be withdrawn and it expires after 60 days. These are the default numbers. Your city may have its own: Divoox Driver always shows the ones that apply to you in “How it works,” inside your Divoox Streak."
- },
- {
-  "idioma": "en",
-  "ruta": "drivers/rank-rewards",
-  "titulo": "Rank rewards: your rewards ladder",
-  "resumen": "In “Account,” “Rank rewards” shows every rank, from the first to the last, with the reward for each one. The ones you earned have a check mark and the next one fills in green with the points you still need.",
-  "preguntas": [
-   "How do I earn rank points?",
-   "How many points do I need for my next reward?",
-   "Where do I see all the ranks?"
-  ],
-  "pasos": [
-   "Open Divoox Driver and tap “Account.”",
-   "Tap “Rank rewards.”",
-   "Look at the next rank: the green bar and the points you still need."
-  ],
-  "cuerpo": "You earn rank points with your rides: each ride adds points based on the Divoox fee you pay. The ladder shows each rank with its points and its reward. The reward you see is the one in effect for drivers today. Ranks you already earned have a green check mark. The next one fills in green and says “… points to go.” The rest stay gray until you get there. On the home screen you see a short card with your next rank; tap it to open the full ladder."
+  "cuerpo": "Part 1 · Your Divoox Streak: the more you stay online, the lower your fee. On the Divoox Driver home screen you see your streak: the flame with your days in a row, the seven circles of the week, your hours today and, in large type, “Today you have …¢ off.” Every hour online inside your city gives you 1 cent off, counted by the minute. An hour doesn’t count if you declined or let expire more than half of the offers you got in it. With 4 valid hours, the day counts for your streak and that day’s discount is saved. Your multiplier grows with days in a row: ×1 on days 1 and 2, ×1.2 on days 3 and 4, ×1.5 on days 5 and 6 and ×2 from day 7. Bonuses: 2 cents when you reach 3 days, 5 cents at 7 days and 30 cents at 30 days. If you go offline yourself or close the app, you have 25 minutes to come back. At 15 minutes you get a phone alert and the home screen shows a red countdown. If you don’t come back in time, you lose that day’s cents (your hours still count for the streak). If your signal drops or the system takes you offline, you lose nothing. What breaks your streak: a day without 4 hours. When you complete 7 days you earn a protected rest day: you can miss that day and your streak keeps going. With no rest day saved, the streak goes back to zero; what you already earned isn’t lost. Your discount is applied automatically: on every ride you complete it pays up to 50% of the Divoox fee for that ride. It isn’t cash, it can’t be withdrawn and it expires after 60 days. Part 2 · Your rank: the more you drive, the bigger your dollar rewards. Every completed ride or delivery adds rank…"
  },
  {
   "idioma": "en",
