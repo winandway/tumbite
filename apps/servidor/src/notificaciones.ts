@@ -61,9 +61,22 @@ export let ultimoErrorGuardarAviso: { cuando: string; motivo: string } | null = 
 
 type Transporte = (entrada: string, init: RequestInit) => Promise<Response>;
 let transporte: Transporte = (e, i) => fetch(e, i);
+/**
+ * C-AVISOS-REINTENTO (14 dic 2026): Expo a veces contesta 503 (o 429, 502, 504) un segundo y al
+ * siguiente acepta. Antes un 503 dejaba sin aviso a TODOS los teléfonos del envío (el 14 dic a las
+ * 17 UTC, 54 de una sola cuenta). Ahora se reintenta dos veces con espera antes de darlo por perdido.
+ * Lo que sigue fallando después se cuenta como siempre (C-AVISOS-CONTADOS).
+ */
+export const ESPERAS_REINTENTO_AVISOS_MS = [400, 1_200] as const;
+let esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const REINTENTABLE = new Set([429, 500, 502, 503, 504]);
 /** Solo para pruebas: nunca se le pega a Expo desde una prueba. */
-export function usarTransporteAvisos(t: Transporte | null) {
+export function usarTransporteAvisos(
+  t: Transporte | null,
+  espera: ((ms: number) => Promise<void>) | null = null,
+) {
   transporte = t ?? ((e, i) => fetch(e, i));
+  esperar = espera ?? (t ? () => Promise.resolve() : (ms) => new Promise((r) => setTimeout(r, ms)));
   ultimoErrorAviso = null;
 }
 
@@ -91,13 +104,30 @@ async function mandarAExpo(
   };
   if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
   const enviar = async (lote: { to: string }[]) => {
-    const res = await transporte(ENDPOINT, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(lote),
-      // C-LLAMADAS-CON-LIMITE: un Expo que no contesta no deja colgada la petición.
-      signal: AbortSignal.timeout(10_000),
-    });
+    const pedir = () =>
+      transporte(ENDPOINT, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(lote),
+        // C-LLAMADAS-CON-LIMITE: un Expo que no contesta no deja colgada la petición.
+        signal: AbortSignal.timeout(10_000),
+      });
+    let res: Response | null = null;
+    // C-AVISOS-REINTENTO: un 503 o un corte de red se reintenta; un tiempo agotado no (ya esperó 10 s).
+    for (const [intento, espera] of [0, ...ESPERAS_REINTENTO_AVISOS_MS].entries()) {
+      if (intento > 0) await esperar(espera);
+      const ultimo = intento === ESPERAS_REINTENTO_AVISOS_MS.length;
+      try {
+        res = await pedir();
+      } catch (e) {
+        if (ultimo || (e instanceof Error && e.name === 'TimeoutError')) throw e;
+        console.error('avisos: Expo no contestó, se reintenta', e);
+        continue;
+      }
+      if (!REINTENTABLE.has(res.status) || ultimo) break;
+      console.error(`avisos: Expo respondió ${res.status}, se reintenta`);
+    }
+    if (!res) throw new Error('avisos: sin respuesta de Expo');
     const r = (await res.json().catch(() => null)) as {
       data?: BoletoExpo[];
       errors?: { code?: string; details?: Record<string, unknown> }[];

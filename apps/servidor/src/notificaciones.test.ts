@@ -288,9 +288,81 @@ describe('avisos al celular', () => {
       personasSinAviso24h: 2,
       fallosUltimaHora: 4,
       codigos: { InvalidCredentials: 1, PUSH_TOO_MANY_NOTIFICATIONS: 3 },
+      origen: 'nuestro',
     });
     // Ninguna llave de teléfono en la salud.
     expect(JSON.stringify(salud.detalles.avisosCelular)).not.toContain('ExponentPushToken');
+  });
+
+  it('C-AVISOS-REINTENTO: un 503 de Expo se reintenta con espera y llega; si Expo sigue caído, el canario dice que es del servicio externo', async () => {
+    const m = mundo();
+    const u = await m.cuenta('repartidor');
+    await m.llamar('POST', '/datos/cuentas/dispositivo', { token: TOKEN }, u.token);
+    const { notificar, ESPERAS_REINTENTO_AVISOS_MS } = await import('./notificaciones');
+    const esperas: number[] = [];
+    const espera = async (ms: number) => {
+      esperas.push(ms);
+    };
+    // Expo contesta 503 dos veces y a la tercera acepta: el aviso llega y no se cuenta como fallo.
+    let llamadas = 0;
+    usarTransporteAvisos(async (_url, init) => {
+      llamadas += 1;
+      if (llamadas <= 2) return new Response('Service Unavailable', { status: 503 });
+      const lote = JSON.parse(String(init.body)) as Mensaje[];
+      return new Response(JSON.stringify({ data: lote.map(() => ({ status: 'ok', id: 't' })) }), {
+        status: 200,
+      });
+    }, espera);
+    await notificar({} as never, m.DB, u.id, { titulo: 'Oferta', cuerpo: 'Nueva oferta' });
+    expect(llamadas).toBe(3);
+    expect(esperas).toEqual([...ESPERAS_REINTENTO_AVISOS_MS]);
+    let salud = (await m.llamar('GET', '/datos/salud')).datos;
+    expect(salud.piezas.avisosCelular).toBe('ok');
+    expect(salud.detalles.avisosCelular).toBeUndefined();
+    // Un corte de red también se reintenta.
+    llamadas = 0;
+    usarTransporteAvisos(async (_url, init) => {
+      llamadas += 1;
+      if (llamadas === 1) throw new TypeError('network connection lost');
+      const lote = JSON.parse(String(init.body)) as Mensaje[];
+      return new Response(JSON.stringify({ data: lote.map(() => ({ status: 'ok', id: 't' })) }), {
+        status: 200,
+      });
+    }, espera);
+    await notificar({} as never, m.DB, u.id, { titulo: 'Oferta', cuerpo: 'Nueva oferta' });
+    expect(llamadas).toBe(2);
+    // Un 400 (algo nuestro) NO se reintenta.
+    llamadas = 0;
+    usarTransporteAvisos(async () => {
+      llamadas += 1;
+      return new Response(JSON.stringify({ errors: [{ code: 'VALIDATION_ERROR' }] }), {
+        status: 400,
+      });
+    }, espera);
+    await notificar({} as never, m.DB, u.id, { titulo: 'a', cuerpo: 'b' });
+    expect(llamadas).toBe(1);
+    salud = (await m.llamar('GET', '/datos/salud')).datos;
+    expect(salud.detalles.avisosCelular).toMatchObject({ origen: 'nuestro' });
+    // Expo caído de verdad: tres intentos y se cuenta como fallo del servicio externo.
+    const m2 = mundo();
+    const v = await m2.cuenta('repartidor');
+    await m2.llamar('POST', '/datos/cuentas/dispositivo', { token: TOKEN }, v.token);
+    llamadas = 0;
+    usarTransporteAvisos(async () => {
+      llamadas += 1;
+      return new Response('Service Unavailable', { status: 503 });
+    }, espera);
+    for (let i = 0; i < 3; i += 1)
+      await notificar({} as never, m2.DB, v.id, { titulo: 'a', cuerpo: 'b' });
+    expect(llamadas).toBe(9);
+    salud = (await m2.llamar('GET', '/datos/salud')).datos;
+    expect(salud.piezas.avisosCelular).toBe('error');
+    expect(salud.detalles.avisosCelular).toMatchObject({
+      fallos24h: 3,
+      codigos: { http_503: 3 },
+      origen: 'servicio_externo',
+    });
+    expect(salud.detalles.avisosCelular.explicacion).toContain('Expo');
   });
 
   it('todo aviso va por el canal «pedidos» y el pedido nuevo suena con la alarma del restaurante', async () => {
