@@ -917,7 +917,8 @@ export function ViajeActivo({
               maxLength={4}
               autoFocus
               accessibilityLabel={t.codigo}
-              style={[estiloCasillaCodigo, { fontSize: 24 }]}
+              // C-VIAJE-SIN-EMPEZAR: el código de la recogida, más grande que nada en la pantalla.
+              style={[estiloCasillaCodigo, { fontSize: 34, minHeight: 68 }]}
             />
           </CodigoALaVistaDriver>
         ) : null}
@@ -1176,6 +1177,25 @@ export function ViajeActivo({
         <View style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12 }}>
           <Text style={{ fontWeight: '800', color: C.secundario }}>{direccion}</Text>
         </View>
+        {/* C-VIAJE-SIN-EMPEZAR (14 dic 2026): antes de empezar, el destino también va escrito (la
+            navegación sigue yendo a la recogida): nadie cree que el viaje no tiene destino. */}
+        {!parada && (viaje.estado === 'asignado' || viaje.estado === 'conductor_llego') ? (
+          <View
+            testID="viaje-destino-antes"
+            style={{
+              borderWidth: 1,
+              borderColor: '#2a2a2a',
+              borderRadius: 12,
+              padding: 12,
+              gap: 2,
+            }}
+          >
+            <Text style={{ color: '#666B73' }}>{t.llevasA}:</Text>
+            <Text style={{ fontWeight: '800', color: C.secundario }}>
+              {viaje.destino_direccion}
+            </Text>
+          </View>
+        ) : null}
         {/* C-FOTOS-PUBLICAS: si el punto al que va es un lugar propio medido, sus fotos aprobadas. */}
         <AsiSeVeElLugar punto={{ lat: punto.lat, lng: punto.lng }} idioma={idioma} />
         {/* C-FOTO-RECOGIDA: la foto de la entrada del pasajero, solo mientras va a recoger. */}
@@ -1310,6 +1330,25 @@ export function ViajeActivo({
                 </View>
                 <Text style={{ color: '#666B73', fontSize: 12 }}>{t.cascoAviso}</Text>
               </>
+            ) : null}
+            {/* C-VIAJE-SIN-EMPEZAR: si todavía no se puede deslizar «Iniciar», dice qué falta (nunca
+                una pantalla sin botón y sin explicación). */}
+            {pidePin && pin.length < 4 ? (
+              <Text
+                testID="viaje-falta-para-iniciar"
+                accessibilityRole="alert"
+                style={{ color: DK.rojoOscuro, fontWeight: '700', fontSize: 15, lineHeight: 21 }}
+              >
+                {t.faltaCodigo}
+              </Text>
+            ) : !casco ? (
+              <Text
+                testID="viaje-falta-para-iniciar"
+                accessibilityRole="alert"
+                style={{ color: DK.rojoOscuro, fontWeight: '700', fontSize: 15, lineHeight: 21 }}
+              >
+                {t.faltaCasco}
+              </Text>
             ) : null}
             {casco && (!pidePin || pin.length === 4) && pagoListoTercero ? (
               // C-PASOS-DESLIZANDO: iniciar el viaje (o «recogí el paquete») se desliza.

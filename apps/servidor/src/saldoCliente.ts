@@ -825,7 +825,14 @@ export type CierreSaldoViaje = { monto: number; enRevision: boolean };
  */
 export async function cerrarSaldoDeViaje(
   db: D1Database,
-  p: { operacionId: string; conductorId: string; maximo: number; alTerminar: boolean },
+  p: {
+    operacionId: string;
+    conductorId: string;
+    maximo: number;
+    alTerminar: boolean;
+    /** C-VIAJE-SIN-EMPEZAR: el equipo confirmó el viaje con el sí de Richard; no se mide. */
+    verificado?: boolean;
+  },
 ): Promise<CierreSaldoViaje> {
   const u = await db
     .prepare(
@@ -864,7 +871,7 @@ export async function cerrarSaldoDeViaje(
       }),
     ]);
   }
-  const medida = await medirViajeReal(db, p);
+  const medida = p.verificado === true ? null : await medirViajeReal(db, p);
   if (!medida || medida.motivos.length === 0) {
     await pagarSaldoAlConductor(db, { ...p, monto, desde: 'apartado' });
     return { monto, enRevision: false };

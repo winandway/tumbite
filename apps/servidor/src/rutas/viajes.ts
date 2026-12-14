@@ -1279,134 +1279,10 @@ viajes.post(
       }).catch((e: unknown) => console.error('viajes: alerta de «Llegué» lejos', id, e));
     if (nombre === 'terminar' && finViaje) await guardarFinViaje(db, id, u.id, finViaje);
     if (nombre === 'terminar') {
-      const totalFinal = await cerrarCuentaViaje(c, id, u.id);
-      // C-VIAJE-TARJETA: con tarjeta, se cobra al terminar (nunca más de lo autorizado).
-      // C-COBRO-SEGUNDO-PLANO: si Stripe falla, el viaje se termina igual (regalo y cierre incluidos)
-      // y la tarea «cobros_viaje» del reloj lo cobra después.
-      if (totalFinal != null)
-        await capturarCobroViaje(c.env, db, id, u.id, totalFinal).catch((e: unknown) =>
-          console.error('viajes: el cobro al terminar queda para el reloj', id, e),
-        );
-      // C-CUPON-DIVOOX: lo que cubre el regalo se cierra y se le acredita al conductor; él cobra en
-      // mano solo el resto.
-      // C-REGALO-VIAJE-REAL: solo se acredita si el viaje fue real; si no, queda en revisión (el
-      // pasajero paga igual solo su parte y el viaje se termina).
-      const cierre =
-        totalFinal != null
-          ? await cerrarRegaloDeViaje(db, {
-              operacionId: id,
-              conductorId: u.id,
-              maximo: totalFinal,
-              alTerminar: true,
-            })
-          : { monto: 0, enRevision: false };
-      const regaloDivoox = cierre.monto;
-      // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada cubre lo que costó hasta su tope (lo que sobra
-      // desaparece; Divoox no le paga nada a nadie). Los puntos del conductor, solo con viaje real.
-      const invitada =
-        totalFinal != null
-          ? ((
-              await cerrarFundador(db, id, {
-                totalFinal,
-                real: !(
-                  await medirViajeReal(db, { operacionId: id, conductorId: u.id, alTerminar: true })
-                )?.motivos.length,
-              }).catch((e: unknown) => {
-                console.error('fundador: cierre de la carrera invitada', id, e);
-                return null;
-              })
-            )?.cubre ?? 0)
-          : 0;
-      // C-SALDO-CLIENTE: después del regalo, lo que cubre el Saldo Divoox del pasajero (hasta lo
-      // apartado; si el total bajó, lo que sobra vuelve a su saldo). Mismas protecciones del regalo.
-      const saldo =
-        totalFinal != null
-          ? await cerrarSaldoDeViaje(db, {
-              operacionId: id,
-              conductorId: u.id,
-              maximo: Math.max(0, totalFinal - regaloDivoox - invitada),
-              alTerminar: true,
-            })
-          : { monto: 0, enRevision: false };
-      const saldoDivoox = saldo.monto;
-      const cobrarEnMano =
-        totalFinal == null
-          ? null
-          : pagaEnMano(totalFinal, { monto: regaloDivoox + invitada }, saldoDivoox);
-      if (cierre.enRevision || saldo.enRevision)
-        await notificar(c.env, db, { id: u.id, app: 'repartidor' }, (i) =>
-          !cierre.enRevision
-            ? i === 'es'
-              ? {
-                  titulo: 'Divoox está revisando el pago de este viaje',
-                  cuerpo:
-                    'El pasajero pagó con su Saldo Divoox y no pudimos comprobar el recorrido. Nuestro equipo lo revisa y te avisamos; no tienes que hacer nada.',
-                }
-              : {
-                  titulo: 'Divoox is reviewing this trip’s payment',
-                  cuerpo:
-                    'The rider paid with their Divoox Balance and we couldn’t confirm the route. Our team is reviewing it and will let you know; there’s nothing you need to do.',
-                }
-            : i === 'es'
-              ? {
-                  titulo: 'Divoox está revisando este regalo',
-                  cuerpo:
-                    'No pudimos comprobar el recorrido de este viaje. Nuestro equipo lo revisa y te avisamos; no tienes que hacer nada.',
-                }
-              : {
-                  titulo: 'Divoox is reviewing this gift',
-                  cuerpo:
-                    'We couldn’t confirm the route of this trip. Our team is reviewing it and will let you know; there’s nothing you need to do.',
-                },
-        ).catch((e: unknown) => console.error('viajes: aviso del regalo en revisión', e));
-      // C-REFERIDOS-EQUIPOS: si el conductor o el pasajero son invitados, se revisa su premio (nunca frena).
-      const cliente = await db
-        .prepare('SELECT cliente_id FROM operaciones WHERE id = ?')
-        .bind(id)
-        .first<{ cliente_id: string }>();
-      for (const quien of [u.id, cliente?.cliente_id])
-        if (quien)
-          await revisarReferidos(db, quien).catch((e: unknown) =>
-            console.error('viajes: premio de referidos', e),
-          );
-      // C-SALDO-FIDELIDAD: el viaje real cuenta para el regalo por viajes de su ciudad (si está
-      // encendido; nace apagado). Nunca frena el cierre.
-      await contarViajeFidelidad(c.env, db, { operacionId: id, conductorId: u.id });
-      // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
-      await contarViajePromo(c.env, db, { operacionId: id, conductorId: u.id });
-      // C-REFERIDOS-CLIENTES-CONDUCTOR: si el pasajero es cliente de un conductor, ese conductor gana su
-      // parte de la comisión de este viaje (si el programa está encendido). Nunca frena el cierre.
-      await contarViajeClienteConductor(c.env, db, id);
-      // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
-      // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
-      // tarjeta no hay nada en mano: ni bolívares ni monto guardado.
-      // C-CREDITO-CONDUCTOR: si debe a Divoox, lo que ganó en la app paga primero la deuda.
-      await pagarDeudaAlGanar(db, u.id);
-      const enMano = (await cobroEnManoDeViaje(db, id))?.enMano ?? null;
-      // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
-      // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
-      const anterior = await db
-        .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
-        .bind(id)
-        .first<{ s: number }>();
-      return c.json({
-        ok: true,
-        estado: paso.hacia,
-        totalFinal,
-        deudaAnterior: Number(anterior?.s ?? 0),
-        regaloDivoox,
-        regaloEnRevision: cierre.enRevision || saldo.enRevision,
-        // C-SALDO-CLIENTE: lo que se revisa es el pago con Saldo Divoox (Driver lo dice así).
-        saldoEnRevision: saldo.enRevision,
-        saldoDivoox,
-        // C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó él en esta carrera (0 si no lo era).
-        invitadaFundador: invitada,
-        cobrarEnMano,
-        referencia: enMano?.local ?? null,
-        enMano,
-        // C-PAGO-DIVIDIDO: la pantalla de cobro dice cuánto por Pago Móvil y cuánto en efectivo.
-        partes: cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano),
-      });
+      // C-VIAJE-SIN-EMPEZAR: el cierre del dinero vive en una sola función (la usa también el cierre
+      // «el viaje sí se hizo» del equipo): el conductor recibe lo mismo por los dos caminos.
+      const cierreDinero = await cerrarDineroDelViaje(c.env, db, id, u.id);
+      return c.json({ ok: true, estado: paso.hacia, ...cierreDinero });
     }
     if (nombre === 'no-se-presento') {
       await devolverReservaViaje(db, id, u.id, 'no_se_presento');
@@ -1810,8 +1686,165 @@ async function cobrarTerminarRepetido(env: Env, db: D1Database, id: string, cond
     );
 }
 
-async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: string) {
-  const db = base(c);
+/**
+ * El cierre del dinero de un viaje que acaba de pasar a «terminado»: total final, cobro con tarjeta,
+ * regalo, carrera invitada, Saldo Divoox, referidos, premios, deudas y lo que se cobra en mano.
+ *
+ * C-VIAJE-SIN-EMPEZAR (14 dic 2026): una sola función para los dos caminos. El conductor al deslizar
+ * «Terminar», y el equipo al cerrar «el viaje sí se hizo» con el sí de Richard (`verificado`: una
+ * persona confirmó que el viaje ocurrió, así que el regalo y el Saldo Divoox no esperan la medición
+ * del recorrido, que en ese caso no existe). Mismo cálculo: el conductor recibe exactamente lo mismo.
+ */
+export async function cerrarDineroDelViaje(
+  env: Env,
+  db: D1Database,
+  id: string,
+  conductorId: string,
+  opciones: { verificado?: boolean } = {},
+) {
+  const verificado = opciones.verificado === true;
+  const totalFinal = await cerrarCuentaViaje(env, db, id, conductorId);
+  // C-VIAJE-TARJETA: con tarjeta, se cobra al terminar (nunca más de lo autorizado).
+  // C-COBRO-SEGUNDO-PLANO: si Stripe falla, el viaje se termina igual (regalo y cierre incluidos)
+  // y la tarea «cobros_viaje» del reloj lo cobra después.
+  if (totalFinal != null)
+    await capturarCobroViaje(env, db, id, conductorId, totalFinal).catch((e: unknown) =>
+      console.error('viajes: el cobro al terminar queda para el reloj', id, e),
+    );
+  // C-CUPON-DIVOOX: lo que cubre el regalo se cierra y se le acredita al conductor; él cobra en
+  // mano solo el resto.
+  // C-REGALO-VIAJE-REAL: solo se acredita si el viaje fue real; si no, queda en revisión (el
+  // pasajero paga igual solo su parte y el viaje se termina).
+  const cierre =
+    totalFinal != null
+      ? await cerrarRegaloDeViaje(db, {
+          operacionId: id,
+          conductorId: conductorId,
+          maximo: totalFinal,
+          alTerminar: true,
+          verificado,
+        })
+      : { monto: 0, enRevision: false };
+  const regaloDivoox = cierre.monto;
+  // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada cubre lo que costó hasta su tope (lo que sobra
+  // desaparece; Divoox no le paga nada a nadie). Los puntos del conductor, solo con viaje real.
+  const invitada =
+    totalFinal != null
+      ? ((
+          await cerrarFundador(db, id, {
+            totalFinal,
+            real:
+              verificado ||
+              !(
+                await medirViajeReal(db, {
+                  operacionId: id,
+                  conductorId: conductorId,
+                  alTerminar: true,
+                })
+              )?.motivos.length,
+          }).catch((e: unknown) => {
+            console.error('fundador: cierre de la carrera invitada', id, e);
+            return null;
+          })
+        )?.cubre ?? 0)
+      : 0;
+  // C-SALDO-CLIENTE: después del regalo, lo que cubre el Saldo Divoox del pasajero (hasta lo
+  // apartado; si el total bajó, lo que sobra vuelve a su saldo). Mismas protecciones del regalo.
+  const saldo =
+    totalFinal != null
+      ? await cerrarSaldoDeViaje(db, {
+          operacionId: id,
+          conductorId: conductorId,
+          maximo: Math.max(0, totalFinal - regaloDivoox - invitada),
+          alTerminar: true,
+          verificado,
+        })
+      : { monto: 0, enRevision: false };
+  const saldoDivoox = saldo.monto;
+  const cobrarEnMano =
+    totalFinal == null
+      ? null
+      : pagaEnMano(totalFinal, { monto: regaloDivoox + invitada }, saldoDivoox);
+  if (cierre.enRevision || saldo.enRevision)
+    await notificar(env, db, { id: conductorId, app: 'repartidor' }, (i) =>
+      !cierre.enRevision
+        ? i === 'es'
+          ? {
+              titulo: 'Divoox está revisando el pago de este viaje',
+              cuerpo:
+                'El pasajero pagó con su Saldo Divoox y no pudimos comprobar el recorrido. Nuestro equipo lo revisa y te avisamos; no tienes que hacer nada.',
+            }
+          : {
+              titulo: 'Divoox is reviewing this trip’s payment',
+              cuerpo:
+                'The rider paid with their Divoox Balance and we couldn’t confirm the route. Our team is reviewing it and will let you know; there’s nothing you need to do.',
+            }
+        : i === 'es'
+          ? {
+              titulo: 'Divoox está revisando este regalo',
+              cuerpo:
+                'No pudimos comprobar el recorrido de este viaje. Nuestro equipo lo revisa y te avisamos; no tienes que hacer nada.',
+            }
+          : {
+              titulo: 'Divoox is reviewing this gift',
+              cuerpo:
+                'We couldn’t confirm the route of this trip. Our team is reviewing it and will let you know; there’s nothing you need to do.',
+            },
+    ).catch((e: unknown) => console.error('viajes: aviso del regalo en revisión', e));
+  // C-REFERIDOS-EQUIPOS: si el conductor o el pasajero son invitados, se revisa su premio (nunca frena).
+  const cliente = await db
+    .prepare('SELECT cliente_id FROM operaciones WHERE id = ?')
+    .bind(id)
+    .first<{ cliente_id: string }>();
+  for (const quien of [conductorId, cliente?.cliente_id])
+    if (quien)
+      await revisarReferidos(db, quien).catch((e: unknown) =>
+        console.error('viajes: premio de referidos', e),
+      );
+  // C-SALDO-FIDELIDAD: el viaje real cuenta para el regalo por viajes de su ciudad (si está
+  // encendido; nace apagado). Nunca frena el cierre.
+  await contarViajeFidelidad(env, db, { operacionId: id, conductorId: conductorId });
+  // C-PROMO-CARRERAS: la carrera pagada cuenta para el premio (si la promo corre). Nunca frena.
+  await contarViajePromo(env, db, { operacionId: id, conductorId: conductorId });
+  // C-REFERIDOS-CLIENTES-CONDUCTOR: si el pasajero es cliente de un conductor, ese conductor gana su
+  // parte de la comisión de este viaje (si el programa está encendido). Nunca frena el cierre.
+  await contarViajeClienteConductor(env, db, id);
+  // C-BS-REFERENCIA y C-BS-EN-MANO: en la pantalla de cobro, lo cobrado en mano en bolívares con
+  // la tasa del viaje (si no se fijó al cotizar, se fija ahora); queda guardado con él. Con
+  // tarjeta no hay nada en mano: ni bolívares ni monto guardado.
+  // C-CREDITO-CONDUCTOR: si debe a Divoox, lo que ganó en la app paga primero la deuda.
+  await pagarDeudaAlGanar(db, conductorId);
+  const enMano = (await cobroEnManoDeViaje(db, id))?.enMano ?? null;
+  // C-AJUSTE-CON-NOMBRE: cuánto de ese total era una cancelación anterior del pasajero (es de
+  // Divoox). El conductor lo ve desglosado al terminar, antes de verlo en su billetera.
+  const anterior = await db
+    .prepare('SELECT COALESCE(SUM(monto), 0) AS s FROM deudas_pasajero WHERE cobrada_en = ?')
+    .bind(id)
+    .first<{ s: number }>();
+  return {
+    totalFinal,
+    deudaAnterior: Number(anterior?.s ?? 0),
+    regaloDivoox,
+    regaloEnRevision: cierre.enRevision || saldo.enRevision,
+    // C-SALDO-CLIENTE: lo que se revisa es el pago con Saldo Divoox (Driver lo dice así).
+    saldoEnRevision: saldo.enRevision,
+    saldoDivoox,
+    // C-PROMO-CONDUCTOR-FUNDADOR: lo que invitó él en esta carrera (0 si no lo era).
+    invitadaFundador: invitada,
+    cobrarEnMano,
+    referencia: enMano?.local ?? null,
+    enMano,
+    // C-PAGO-DIVIDIDO: la pantalla de cobro dice cuánto por Pago Móvil y cuánto en efectivo.
+    partes: cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano),
+  };
+}
+
+async function cerrarCuentaViaje(
+  env: Env,
+  db: D1Database,
+  operacionId: string,
+  conductorId: string,
+) {
   const f = await db
     .prepare(
       `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
@@ -1876,7 +1909,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       )
       .bind(f.total, espera, operacionId, operacionId),
   ]);
-  await pasarDeudasAlAfectado(c.env, db, operacionId, conductorId);
+  await pasarDeudasAlAfectado(env, db, operacionId, conductorId);
   const fin = await db
     .prepare('SELECT total_final_centavos FROM viajes WHERE operacion_id = ?')
     .bind(operacionId)

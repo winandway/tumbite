@@ -243,6 +243,52 @@ describe('C-VIGIA-SALDO-CIRCUITO: tabulador de El Vigía + Saldo Divoox + Métod
     await cuadra(v);
   });
 
+  it('(a2) C-VIAJE-SIN-EMPEZAR: el mismo viaje todo con saldo, que nunca se empezó en la app y el equipo cierra como hecho, le acredita al conductor los mismos 3,90 y la misma comisión', async () => {
+    const v = await elVigia();
+    await v.fijarNoche(true);
+    await v.cargar(1000);
+    const c = await v.conductor();
+    const q = await v.cotizar();
+    const p = await v.pasajero('POST', '/datos/viajes', {
+      cotizacionId: q.id,
+      metodoPago: 'saldo',
+      usarSaldo: true,
+    });
+    expect(p.estado, JSON.stringify(p.datos)).toBe(201);
+    const id = p.datos.viaje.id as string;
+    expect((await c.paso(id, 'aceptar')).estado).toBe(200);
+    expect((await c.paso(id, 'llegue')).estado).toBe(200);
+    // Viajaron sin meter el código: una hora en «llegó», sin recorrido medido.
+    await v.e.m.DB.prepare(
+      "UPDATE viajes SET llego_en = datetime('now', '-60 minutes') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    const r = await v.e.m.llamar(
+      'POST',
+      `/datos/admin/viajes/${id}/cerrar-hecho-con-pago`,
+      {
+        motivo: 'Viajaron sin empezar el viaje en la app; el pasajero lo confirmó.',
+        autorizacion: 'Richard, por Gerencia, 14 dic 2026',
+      },
+      v.e.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos).toMatchObject({
+      totalFinal: 390,
+      cobrarEnMano: 0,
+      saldoDivoox: 390,
+      saldoEnRevision: false,
+    });
+    const a = await acreditado(v, id);
+    expect(a.salio).toBe(390);
+    expect(a.mov).toEqual({ usuario_id: c.rep.id, monto: 390 });
+    expect(a.libro).toEqual({ cuenta_id: CUENTA_TUMBITE, monto: -390 });
+    expect(await comisionDelViaje(v, id)).toEqual({ n: 1, suma: 39 });
+    expect(await prepago(c)).toMatchObject({ disponible: 1000 - 39, reservado: 0 });
+    await cuadra(v);
+  });
+
   it('(b) de día, saldo 1,00 + efectivo 2,00: el mismo monto en mano en cliente, conductor y panel, en $ y Bs', async () => {
     const v = await elVigia();
     await v.fijarNoche(false);

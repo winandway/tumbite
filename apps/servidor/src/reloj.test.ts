@@ -952,6 +952,8 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'flex_ofertas_por_vencer',
       'flex_integraciones',
       'flex_limpieza',
+      // C-VIAJE-SIN-EMPEZAR: rápida (índice parcial de los viajes en «llegó») y urgente: a los 5 minutos.
+      'viajes_sin_empezar',
       'fin_conciliacion',
       'fin_recarga_automatica',
       'fin_alertas_saldo',

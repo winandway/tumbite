@@ -29,6 +29,17 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-codigo-para-iniciar',
+    desde: 'Viaje que no se empezó en la app (14 dic 2026)',
+    tituloEs: 'Mete el código para que tu viaje cuente',
+    cuerpoEs:
+      'Cuando te encuentres con tu pasajero, escribe su código de 4 números y desliza «Desliza para iniciar el viaje». Si no lo haces, el viaje y tu pago no quedan registrados. A los 5 minutos de tocar «Llegué» te recordamos. Antes de empezar ya ves escrito a dónde llevas al pasajero. Actualiza Divoox Driver a la última versión.',
+    tituloEn: 'Enter the code so your trip counts',
+    cuerpoEn:
+      'When you meet your rider, enter their 4-digit code and use “Slide to start the ride.” If you don’t, the trip and your payment aren’t recorded. We remind you 5 minutes after you tap “I’ve arrived.” Before starting, you can already see where you’re taking the rider. Update Divoox Driver to the latest version.',
+    boton: 'actualizar',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

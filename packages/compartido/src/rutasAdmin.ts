@@ -41,6 +41,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/repartidores/:id/trabada/cerrar-viaje': 'pedidos.reasignar',
   // C-ESPERA-CON-TOPE: el mismo cierre desde la ficha del viaje (solo viajes que no empezaron).
   'POST /admin/viajes/:id/cerrar-sin-empezar': 'pedidos.reasignar',
+  // C-VIAJE-SIN-EMPEZAR: el viaje que sí ocurrió, cerrado como terminado con su pago (mueve dinero:
+  // solo con el sí de Richard por cada caso, con motivo y autorización en la auditoría).
+  // C-VIAJE-SIN-EMPEZAR: entra como «cerrar sin empezar» y la ruta exige además «dinero.aprobar».
+  'POST /admin/viajes/:id/cerrar-hecho-con-pago': 'pedidos.reasignar',
   'GET /admin/piloto/clientes': 'monitoreo.ver',
   'GET /admin/piloto/tablero': 'monitoreo.ver',
   // Crear un cliente piloto carga su regalo: va en la familia del saldo de clientes.
@@ -911,6 +915,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/:id/rastreo': ficha('viaje'),
   'GET /admin/viajes/:id/foto/:tipo': ficha('viaje'),
   'POST /admin/viajes/:id/cerrar-sin-empezar': ficha('viaje'),
+  'POST /admin/viajes/:id/cerrar-hecho-con-pago': ficha('viaje'),
   'GET /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,

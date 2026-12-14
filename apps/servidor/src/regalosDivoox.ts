@@ -719,7 +719,14 @@ export type CierreRegaloViaje = { monto: number; enRevision: boolean };
  */
 export async function cerrarRegaloDeViaje(
   db: D1Database,
-  p: { operacionId: string; conductorId: string; maximo: number; alTerminar: boolean },
+  p: {
+    operacionId: string;
+    conductorId: string;
+    maximo: number;
+    alTerminar: boolean;
+    /** C-VIAJE-SIN-EMPEZAR: el equipo confirmó el viaje con el sí de Richard; no se mide. */
+    verificado?: boolean;
+  },
 ): Promise<CierreRegaloViaje> {
   const u = await db
     .prepare(
@@ -742,7 +749,7 @@ export async function cerrarRegaloDeViaje(
   const monto = Math.max(0, Math.min(Number(u.monto), p.maximo));
   if (u.revision === 'pendiente') return { monto, enRevision: true };
   const pagar = async () => ({ monto: await cerrarRegalo(db, p), enRevision: false });
-  if (u.revision === 'aprobado' || monto === 0) return pagar();
+  if (u.revision === 'aprobado' || monto === 0 || p.verificado === true) return pagar();
   if (u.revision === 'rechazado') {
     // El rechazo se cortó antes de devolver el dinero al presupuesto: se termina aquí.
     await liberarRegalo(db, p.operacionId, 'revision_rechazada');

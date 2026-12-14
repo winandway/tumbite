@@ -1,7 +1,7 @@
 import { etiquetarDesconexion, leerHistorialConexion } from '../historialConexion';
 import { Hono } from 'hono';
 import { alcanceEsTotal } from '@tumbite/compartido';
-import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
+import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
 import { listarCuentasTrabadas, revisarConductor } from '../cuentasTrabadas';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -10,7 +10,8 @@ import { cambiarEstadoViaje } from '../operaciones';
 import { alerta, liberarRegalo } from '../regalosDivoox';
 import { liberarSaldoViaje } from '../saldoCliente';
 import { type Variables, base, exigir } from '../sesion';
-import { ErrorDatos } from '../validar';
+import { z } from 'zod';
+import { ErrorDatos, leerCuerpo } from '../validar';
 import { soltarCobroViaje } from '../viajesCobro';
 import {
   esquemaAjustesTrabadas,
@@ -305,6 +306,129 @@ cuentasTrabadasRutas.post('/admin/viajes/:id/cerrar-sin-empezar', async (c) => {
       operacionId: c.req.param('id'),
       actorId: u.id,
       hecho: await leerViajeHecho(c),
+    }),
+  );
+});
+
+/**
+ * C-VIAJE-SIN-EMPEZAR (14 dic 2026, orden de Gerencia por el viaje 595c9cac de Valencia): el viaje SÍ
+ * ocurrió pero nunca se empezó en la app (el conductor no metió el código). Lo cierra como TERMINADO y
+ * le acredita al conductor exactamente lo que habría recibido: pasa por la MISMA función de cierre del
+ * dinero que «Terminar» (`cerrarDineroDelViaje`), con el viaje confirmado por una persona, así que el
+ * regalo y el Saldo Divoox no esperan una medición del recorrido que no existe. La espera de la
+ * recogida no se cobra (el inicio se pone a la hora de «Llegué»).
+ *
+ * Solo con el sí de Richard por cada caso: la ruta pide el motivo y quién lo autorizó, y todo queda en
+ * la auditoría. Distinto de «el viaje sí se hizo» de cerrarViajeSinEmpezar, que cancela sin mover dinero.
+ */
+export async function cerrarViajeHechoConPago(
+  env: Env,
+  db: D1Database,
+  p: { operacionId: string; actorId: string; motivo: string; autorizacion: string },
+) {
+  const t = await db
+    .prepare(
+      `SELECT v.estado, o.conductor_id FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+        WHERE v.operacion_id = ?`,
+    )
+    .bind(p.operacionId)
+    .first<{ estado: string; conductor_id: string | null }>();
+  if (!t) throw new ErrorDatos('No encontramos ese viaje.', undefined, 404);
+  if (t.estado === 'en_curso')
+    throw new ErrorDatos(
+      'El viaje está en curso: el conductor lo termina en Driver, o se cierra desde su ficha.',
+      undefined,
+      409,
+    );
+  if (t.estado !== 'conductor_llego' || !t.conductor_id)
+    throw new ErrorDatos(
+      'Solo se cierra así un viaje con «Llegué» marcado que nunca empezó.',
+      undefined,
+      409,
+    );
+  // C-AVISOS-VIAJE: sin aviso — el viaje ya ocurrió (a veces horas antes); «empezó» y «terminó» a
+  // destiempo confundirían al pasajero. El conductor ve el pago en sus ganancias.
+  const clave = `soporte-hecho-con-pago:${p.operacionId}`;
+  const empezo = await cambiarEstadoViaje(db, {
+    operacionId: p.operacionId,
+    desde: 'conductor_llego',
+    hacia: 'en_curso',
+    actor: 'soporte',
+    actorId: p.actorId,
+    clave: `${clave}:iniciar`,
+    motivo: 'viaje_hecho_sin_iniciar',
+  });
+  if (!empezo) throw new ErrorDatos('El viaje cambió. Vuelve a revisar.', undefined, 409);
+  // La espera de la recogida no se cobra: el pasajero ya estaba con el conductor.
+  await db
+    .prepare(
+      'UPDATE viajes SET iniciado_en = COALESCE(llego_en, iniciado_en) WHERE operacion_id = ?',
+    )
+    .bind(p.operacionId)
+    .run();
+  await db
+    .prepare(
+      "UPDATE inicios_viaje SET precio_estado = 'rechazado' WHERE operacion_id = ? AND precio_estado = 'pendiente'",
+    )
+    .bind(p.operacionId)
+    .run();
+  // C-AVISOS-VIAJE: sin aviso — mismo motivo que arriba (el viaje ya ocurrió).
+  const termino = await cambiarEstadoViaje(db, {
+    operacionId: p.operacionId,
+    desde: 'en_curso',
+    hacia: 'terminado',
+    actor: 'soporte',
+    actorId: p.actorId,
+    clave: `${clave}:terminar`,
+    motivo: 'cerrado_por_soporte_viaje_hecho_con_pago',
+  });
+  if (!termino) throw new ErrorDatos('El viaje cambió. Vuelve a revisar.', undefined, 409);
+  // Importado al vuelo: rutas/viajes.ts es grande y no debe cargar esta ruta en un ciclo.
+  const { cerrarDineroDelViaje } = await import('./viajes');
+  const cierre = await cerrarDineroDelViaje(env, db, p.operacionId, t.conductor_id, {
+    verificado: true,
+  });
+  await auditar(db, p.actorId, 'viaje.cerrar_hecho_con_pago', `viaje:${p.operacionId}`, {
+    motivo: p.motivo,
+    autorizacion: p.autorizacion,
+    conductor: t.conductor_id,
+    totalFinal: cierre.totalFinal,
+    regaloDivoox: cierre.regaloDivoox,
+    saldoDivoox: cierre.saldoDivoox,
+    cobrarEnMano: cierre.cobrarEnMano,
+  });
+  return {
+    ok: true,
+    ...cierre,
+    motivos: await revisarConductor(db, t.conductor_id),
+  };
+}
+
+cuentasTrabadasRutas.post('/admin/viajes/:id/cerrar-hecho-con-pago', async (c) => {
+  const u = exigir(c, 'admin');
+  // Mueve dinero: además del permiso de la ruta, el de aprobar dinero.
+  if (!tienePermiso(c, 'dinero.aprobar'))
+    throw new ErrorDatos(
+      'Para cerrar un viaje con su pago hace falta el permiso de aprobar dinero.',
+      undefined,
+      403,
+    );
+  const { motivo, autorizacion } = await leerCuerpo(
+    c,
+    z.object({
+      motivo: z.string().trim().min(10, 'Escribe qué pasó con este viaje (10 letras o más).'),
+      autorizacion: z
+        .string()
+        .trim()
+        .min(5, 'Escribe quién autorizó este cierre con pago y cuándo (es el sí de Richard).'),
+    }),
+  );
+  return c.json(
+    await cerrarViajeHechoConPago(c.env, base(c), {
+      operacionId: c.req.param('id'),
+      actorId: u.id,
+      motivo,
+      autorizacion,
     }),
   );
 });

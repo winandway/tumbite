@@ -37,6 +37,7 @@ import {
 } from '../regalosDivoox';
 import { aparatoDe } from './regalosDivoox';
 import { TAREA_REFERIDOS } from '../programaReferidos';
+import { TAREA_VIAJES_SIN_EMPEZAR } from '../viajeSinEmpezar';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
 import { apagarRegresoAlDesconectar, destinosActivos, revisarLlegadaDestino } from '../modoDestino';
 import { premiarReferidoDelPedido } from '../referidos';
@@ -4609,6 +4610,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   ...TAREAS_FLEX,
   // C-AVISO-ACTUALIZAR: un aviso al celular por versión nueva en la tienda, a quien va atrás.
   TAREA_AVISO_VERSION,
+  // C-VIAJE-SIN-EMPEZAR: a los 5 minutos de «Llegué» sin empezar, «¿Ya se encontraron?» a los dos.
+  TAREA_VIAJES_SIN_EMPEZAR,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
 ];

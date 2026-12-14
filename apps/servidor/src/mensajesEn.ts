@@ -3378,6 +3378,27 @@ export const MENSAJES_EN = new Map<string, string>([
     'Solo un Gerente de Zona puede cargar los datos para su equipo.',
     'Only a Zone Manager can enter the details for their team.',
   ],
+  // C-VIAJE-SIN-EMPEZAR (14 dic 2026).
+  [
+    'El viaje está en curso: el conductor lo termina en Driver, o se cierra desde su ficha.',
+    'The trip is in progress: the driver ends it in Driver, or it can be closed from its record.',
+  ],
+  [
+    'Solo se cierra así un viaje con «Llegué» marcado que nunca empezó.',
+    'Only a trip marked “I’ve arrived” that never started can be closed this way.',
+  ],
+  [
+    'Escribe qué pasó con este viaje (10 letras o más).',
+    'Write what happened with this trip (10 characters or more).',
+  ],
+  [
+    'Escribe quién autorizó este cierre con pago y cuándo (es el sí de Richard).',
+    'Write who authorized this paid closing and when (Richard’s approval).',
+  ],
+  [
+    'Para cerrar un viaje con su pago hace falta el permiso de aprobar dinero.',
+    'Closing a trip with its payment requires the approve-money permission.',
+  ],
 ]);
 
 /** El idioma que pidió quien llama: «x-idioma» (apps y panel) o, si no viene, el del navegador. */

@@ -5167,5 +5167,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "error",
     "enviado_en",
     "abierto_en"
+  ],
+  "recordatorios_inicio_viaje": [
+    "operacion_id",
+    "creado_en"
   ]
 };

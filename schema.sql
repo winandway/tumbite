@@ -3223,7 +3223,9 @@ INSERT OR IGNORE INTO transiciones_viaje (desde, hacia, actor) VALUES
   ('asignado', 'conductor_llego', 'conductor'), ('asignado', 'conductor_llego', 'sistema'),
   ('asignado', 'buscando', 'conductor'), ('asignado', 'buscando', 'cliente'), ('asignado', 'buscando', 'soporte'),
   ('asignado', 'cancelado', 'cliente'), ('asignado', 'cancelado', 'soporte'),
-  ('conductor_llego', 'en_curso', 'conductor'),
+  -- C-VIAJE-SIN-EMPEZAR: el equipo cierra con su pago un viaje que sí ocurrió y nunca se empezó en la
+  -- app (solo la ruta «cerrar-hecho-con-pago», con permiso de dinero y el sí de Richard).
+  ('conductor_llego', 'en_curso', 'conductor'), ('conductor_llego', 'en_curso', 'soporte'),
   ('conductor_llego', 'no_show', 'conductor'),
   ('conductor_llego', 'buscando', 'conductor'), ('conductor_llego', 'buscando', 'cliente'), ('conductor_llego', 'buscando', 'soporte'),
   ('conductor_llego', 'cancelado', 'cliente'), ('conductor_llego', 'cancelado', 'soporte'),
@@ -7968,6 +7970,16 @@ CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_pendientes
 CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_usuario
   ON avisos_generales_destinos (usuario_id, enviado_en);
 
+-- C-VIAJE-SIN-EMPEZAR (14 dic 2026): el recordatorio de «¿Ya se encontraron?» a los 5 minutos de
+-- «Llegué» sin empezar el viaje. Una fila por viaje (nunca dos avisos); la escribe solo el reloj.
+CREATE TABLE IF NOT EXISTS recordatorios_inicio_viaje (
+  operacion_id TEXT PRIMARY KEY,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Los viajes en «llegó», por la hora de «Llegué» (el reloj y la lista de cuentas trabadas los miran
+-- cada minuto sin recorrer todos los viajes).
+CREATE INDEX IF NOT EXISTS viajes_llego_sin_empezar ON viajes(llego_en) WHERE estado = 'conductor_llego';
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
@@ -7994,4 +8006,3 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
-

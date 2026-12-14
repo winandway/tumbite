@@ -62,7 +62,11 @@ export const TEXTOS_VIAJE = {
       soltar: 'Soltar el envío',
       noSePresento: 'Quien envía no se presentó',
       codigo: 'Código de quien envía',
-      codigoAyuda: 'Pídele a quien envía el código de 4 dígitos que ve en su app.',
+      codigoAyuda:
+        'Pídele a quien envía el código de 4 dígitos que ve en su app. Sin el código, el envío y tu pago no quedan registrados.',
+      llevasA: 'Llevas el paquete a',
+      faltaCodigo:
+        'Para recoger el paquete, escribe arriba el código de quien envía. Sin el código, el envío y tu pago no quedan registrados.',
       avisoCodigo: 'Pídele el código a quien envía',
       iniciar: 'Recogí el paquete',
       deslizarIniciar: 'Desliza: recogí el paquete',
@@ -96,6 +100,11 @@ export const TEXTOS_VIAJE = {
     },
     activoCarga: {
       irARecoger: 'Ve a recoger la carga de',
+      llevasA: 'Llevas la carga a',
+      faltaCodigo:
+        'Para recoger la carga, escribe arriba el código de quien envía. Sin el código, la carga y tu pago no quedan registrados.',
+      codigoAyuda:
+        'Pídele a quien envía el código de 4 dígitos que ve en su app. Sin el código, la carga y tu pago no quedan registrados.',
       soltar: 'Soltar esta carga',
       iniciar: 'Recogí la carga',
       deslizarIniciar: 'Desliza: recogí la carga',
@@ -167,7 +176,14 @@ export const TEXTOS_VIAJE = {
       casco: 'Llevo casco y le ofrecí uno a mi pasajero',
       cascoAviso: 'El casco es obligatorio para los dos.',
       codigo: 'Código del pasajero',
-      codigoAyuda: 'Pídele a tu pasajero el código de 4 dígitos que ve en su app.',
+      codigoAyuda:
+        'Pídele a tu pasajero el código de 4 dígitos que ve en su app. Sin el código, el viaje y tu pago no quedan registrados.',
+      // C-VIAJE-SIN-EMPEZAR (14 dic 2026): el destino escrito desde antes de empezar, y qué falta para
+      // poder deslizar «Iniciar».
+      llevasA: 'Llevas al pasajero a',
+      faltaCodigo:
+        'Para iniciar el viaje, escribe arriba el código de tu pasajero. Sin el código, el viaje y tu pago no quedan registrados.',
+      faltaCasco: 'Para iniciar el viaje, marca la casilla del casco.',
       intentos: 'intentos',
       // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto, el PIN del pasajero basta para empezar.
       pinLejosTitulo: '¿Ya estás con el pasajero? Pídele su PIN',
@@ -311,7 +327,11 @@ export const TEXTOS_VIAJE = {
       soltar: 'Unassign this delivery',
       noSePresento: 'Sender didn’t show up',
       codigo: 'Sender’s code',
-      codigoAyuda: 'Ask the sender for the 4-digit code shown in their app.',
+      codigoAyuda:
+        'Ask the sender for the 4-digit code shown in their app. Without the code, the delivery and your payment aren’t recorded.',
+      llevasA: 'You’re taking the package to',
+      faltaCodigo:
+        'To pick up the package, enter the sender’s code above. Without the code, the delivery and your payment aren’t recorded.',
       avisoCodigo: 'Ask the sender for their code',
       iniciar: 'I picked up the package',
       deslizarIniciar: 'Slide: I picked up the package',
@@ -346,6 +366,11 @@ export const TEXTOS_VIAJE = {
     },
     activoCarga: {
       irARecoger: 'Go pick up the cargo from',
+      llevasA: 'You’re taking the cargo to',
+      faltaCodigo:
+        'To pick up the cargo, enter the sender’s code above. Without the code, the cargo job and your payment aren’t recorded.',
+      codigoAyuda:
+        'Ask the sender for the 4-digit code shown in their app. Without the code, the cargo job and your payment aren’t recorded.',
       soltar: 'Unassign this cargo job',
       iniciar: 'I picked up the cargo',
       deslizarIniciar: 'Slide: I picked up the cargo',
@@ -418,7 +443,13 @@ export const TEXTOS_VIAJE = {
       casco: 'I’m wearing a helmet and offered one to my rider',
       cascoAviso: 'Helmets are required for both of you.',
       codigo: 'Rider’s code',
-      codigoAyuda: 'Ask your rider for the 4-digit code shown in their app.',
+      codigoAyuda:
+        'Ask your rider for the 4-digit code shown in their app. Without the code, the trip and your payment aren’t recorded.',
+      // C-VIAJE-SIN-EMPEZAR (14 dic 2026).
+      llevasA: 'You’re taking the rider to',
+      faltaCodigo:
+        'To start the trip, enter your rider’s code above. Without the code, the trip and your payment aren’t recorded.',
+      faltaCasco: 'To start the trip, check the helmet box.',
       intentos: 'attempts left',
       // C-PIN-MATA-MAPA (8 dic 2026).
       pinLejosTitulo: 'Already with your rider? Ask for their PIN',

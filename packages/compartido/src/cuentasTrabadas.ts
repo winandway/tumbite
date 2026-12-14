@@ -25,8 +25,12 @@ export const HORAS_VIAJE_TRABADO = 3;
  * «esperando al pasajero»): minutos con «Llegué» marcado y el viaje sin empezar para darlo por
  * trabado. Ninguna plataforma publica un tope; 30 minutos es decisión de producto (seis veces la
  * espera gratis de 5 minutos). Ficha: docs/investigaciones-rea/2026-12-12-viaje-sin-senal-y-colgado.md.
+ *
+ * C-VIAJE-SIN-EMPEZAR (14 dic 2026, orden de Gerencia, viaje 595c9cac de Valencia: viajaron sin empezar
+ * el viaje en la app): baja a 15. A los 5 minutos se recuerda a los dos (viajeSinEmpezar.ts); a los 15
+ * el viaje sale en Operación y en el panel del Gerente para que alguien lo atienda.
  */
-export const MINUTOS_ESPERA_TRABADA = 30;
+export const MINUTOS_ESPERA_TRABADA = 15;
 
 export type MotivoTrabada =
   'viaje_trabado' | 'ofertas_sin_respuesta' | 'sin_avisos' | 'nunca_conectado' | 'sin_conectarse';

@@ -49,6 +49,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-MOVER-RECOGIDA: cada llamada del viaje (quién llamó, cuándo y en qué estado), por número
   // interno y sin teléfonos ni audio.
   llamadas_viaje: 'historial',
+  // C-VIAJE-SIN-EMPEZAR: la marca de «ya se recordó» por número de viaje, sin persona ni texto.
+  recordatorios_inicio_viaje: 'historial',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.
   versiones_app: 'equipo',
   // Configuración, catálogo, contadores o registros técnicos
