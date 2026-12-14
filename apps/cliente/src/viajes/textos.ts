@@ -103,6 +103,7 @@ export const TEXTOS_MOTO = {
     recogidaEnvio: 'Dónde recogemos el paquete',
     destinoEnvio: '¿A dónde lo llevamos?',
     avisoCarro: 'Hasta 4 pasajeros con equipaje de mano. Para 6, elige Camioneta.',
+    avisoCarroSinXl: 'Hasta 4 pasajeros con equipaje de mano.',
     avisoEnvio:
       'Algo que quepa en el maletero de un carro mediano. Quien recibe tendrá un PIN de entrega.',
     destino: '¿A dónde vas?',
@@ -385,6 +386,7 @@ export const TEXTOS_MOTO = {
     recogidaEnvio: 'Where we pick up the package',
     destinoEnvio: 'Where are we taking it?',
     avisoCarro: 'Up to 4 riders with carry-on bags. For 6, choose SUV.',
+    avisoCarroSinXl: 'Up to 4 riders with carry-on bags.',
     avisoEnvio:
       'Something that fits in the trunk of a midsize car. The recipient gets a delivery PIN.',
     destino: 'Where to?',

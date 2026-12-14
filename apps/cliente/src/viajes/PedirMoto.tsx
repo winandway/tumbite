@@ -1,3 +1,4 @@
+import { avisoCarro } from './avisoCarro';
 import { estadoBotonPedir } from './botonPedir';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type ReactNode } from 'react';
@@ -1450,7 +1451,7 @@ export function PedirMoto({
             <Icono nombre="information-circle-outline" tamano={18} color={COLOR.textoSuave} />
             <Text style={{ color: '#666B73', flex: 1 }}>
               {servicio === 'carro'
-                ? t.avisoCarro
+                ? avisoCarro(t, cotizacion?.opciones)
                 : comoCarga
                   ? tc.aviso
                   : servicio === 'envios'
