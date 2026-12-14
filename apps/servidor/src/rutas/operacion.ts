@@ -4657,7 +4657,10 @@ export function pesadasDeLaVuelta(
 ): Record<string, [number, number]> {
   return Object.fromEntries(
     tareas
-      .map((t) => [t.nombre, [Math.round(t.ms), leidasDe.get(t.nombre) ?? 0]] as const)
+      .map((t): [string, [number, number]] => [
+        t.nombre,
+        [Math.round(t.ms), leidasDe.get(t.nombre) ?? 0],
+      ])
       .filter(([, [ms, filas]]) => ms >= PESADA_MS || filas >= PESADA_FILAS)
       .sort((a, b) => b[1][0] - a[1][0]),
   );
