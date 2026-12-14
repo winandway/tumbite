@@ -1,0 +1,87 @@
+/*
+ * C-AVISOS-ZONA-TARJETAS (14 dic 2026) — todos los países. Una tarjeta por ciudad con un recuadro por
+ * problema (cada uno es un enlace). Rojo, negro, blanco y gris de Divoox; borde fino gris oscuro y
+ * sombra suave, sin franjas de color. Se ve bien desde 375 px.
+ */
+.avisos-central {
+  margin: 0 0 16px;
+}
+.avisos-central-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.avisos-central-cab strong {
+  color: #f20d20;
+  font-size: 1.05rem;
+}
+.avisos-central-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.avisos-ciudad {
+  background: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(16, 16, 16, 0.08);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.avisos-ciudad-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.avisos-ciudad-cab h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #101010;
+}
+.avisos-problemas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.avisos-problema {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid #d9dce1;
+  border-radius: 8px;
+  background: #f6f7f8;
+  color: #101010;
+  text-decoration: none;
+}
+.avisos-problema:hover,
+.avisos-problema:focus-visible {
+  border-color: #f20d20;
+  background: #fff;
+  outline: none;
+}
+.avisos-problema-texto {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.avisos-problema-meta {
+  color: #c20a1a;
+  font-size: 0.8rem;
+}
+.avisos-problema-ir {
+  color: #666b73;
+  font-size: 0.78rem;
+}
+.avisos-problema:hover .avisos-problema-ir {
+  color: #f20d20;
+}

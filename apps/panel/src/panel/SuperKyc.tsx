@@ -233,6 +233,21 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const estado: Estado = enVehiculos ? 'por_revisar' : pestana;
   const tv = enIdioma(T_VEHICULOS, idioma);
   const zona = pref.valores.zona ?? '';
+  // C-AVISOS-ZONA-TARJETAS: un enlace con ?zona= (desde las tarjetas del Resumen) abre la bandeja ya
+  // filtrada por esa ciudad. La ciudad no se guarda (C-FILTROS-AL-ENTRAR): vale solo en esta visita.
+  const alEnlace = useRef(false);
+  useEffect(() => {
+    if (alEnlace.current) return;
+    alEnlace.current = true;
+    const q = new URLSearchParams(window.location.search);
+    const z = q.get('zona');
+    if (z && /^[A-Za-z0-9_-]{1,40}$/.test(z)) pref.cambiar('zona', z);
+    if (q.get('tipo') === 'conductores' || q.get('tipo') === 'negocios')
+      pref.cambiar('tipo', q.get('tipo') ?? 'conductores');
+    // «No pueden trabajar todavía» es donde caen los que les falta completar algo.
+    if (q.get('estado') === 'no_pueden') pref.cambiar('estado', 'no_pueden');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const cuentas = pref.valores.cuentas || 'reales';
   // C-REVISION-AUTOMATICA-A-LA-VISTA: lo que decidió sola o lo que marcó, junto y a la vista.
   const revision =

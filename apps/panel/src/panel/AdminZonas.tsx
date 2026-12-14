@@ -81,6 +81,8 @@ const T = {
     sinMunicipio: 'Sin municipio',
     ningunaZona: 'Ninguna zona en ese municipio.',
     nueva: 'Nueva zona',
+    soloEsta: 'Mostrando solo la ciudad que abriste desde el Resumen.',
+    verTodas: 'Ver todas las zonas',
     codigo: 'Código (ej. US-FL-OCALA)',
     nombre: 'Nombre',
     lat: 'Latitud del centro',
@@ -120,6 +122,8 @@ const T = {
     sinMunicipio: 'No municipality',
     ningunaZona: 'No zones in that municipality.',
     nueva: 'New zone',
+    soloEsta: 'Showing only the city you opened from the Overview.',
+    verTodas: 'Show all zones',
     codigo: 'Code (e.g. US-FL-OCALA)',
     nombre: 'Name',
     lat: 'Center latitude',
@@ -174,8 +178,20 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
         .map((z) => [z.municipioClave ?? '', z.municipioNombre ?? ''] as const),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
+  // C-AVISOS-ZONA-TARJETAS: un enlace con ?zona= (desde el Resumen) muestra solo esa ciudad, con un
+  // botón para ver todas. No cambia los filtros guardados.
+  const [soloZona, setSoloZona] = useState<string | null>(() => {
+    const z = new URLSearchParams(window.location.search).get('zona');
+    return z && /^[A-Za-z0-9_-]{1,40}$/.test(z) ? z : null;
+  });
   const visibles = zonas.filter((z) =>
-    !filtro ? true : filtro === SIN_MUNICIPIO ? !z.municipioClave : z.municipioClave === filtro,
+    soloZona
+      ? z.id === soloZona
+      : !filtro
+        ? true
+        : filtro === SIN_MUNICIPIO
+          ? !z.municipioClave
+          : z.municipioClave === filtro,
   );
   const paisNueva = nueva.id.slice(0, 2).toUpperCase();
   const usadosEn = (pais: string) =>
@@ -291,6 +307,14 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
         idioma={idioma}
         restablecer={pref.restablecer}
       />
+      {soloZona ? (
+        <p className="aviso-alarma" role="status" data-testid="zona-solo">
+          {t.soloEsta}{' '}
+          <button type="button" className="enlace" onClick={() => setSoloZona(null)}>
+            {t.verTodas}
+          </button>
+        </p>
+      ) : null}
       {zonas.length > 0 && visibles.length === 0 && <p className="suave">{t.ningunaZona}</p>}
       <ul className="lista">
         {visibles.map((z) => (

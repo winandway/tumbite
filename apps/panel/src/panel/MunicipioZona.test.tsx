@@ -96,6 +96,20 @@ describe('C-ZONA-MUNICIPIO · casilla de municipio en Zonas', () => {
     expect(screen.getByTestId('zona-municipio-US-MI-NOVI')).toBeInTheDocument();
   });
 
+  it('C-AVISOS-ZONA-TARJETAS: un enlace con ?zona= muestra solo esa ciudad y deja ver todas', async () => {
+    servidor();
+    window.history.replaceState(null, '', '/panel/zones?zona=US-MI-NOVI');
+    try {
+      pintar();
+      expect(await screen.findByTestId('zona-municipio-US-MI-NOVI')).toBeInTheDocument();
+      expect(screen.queryByTestId('zona-municipio-VE-MER-ELVIGIA')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Ver todas las zonas' }));
+      expect(await screen.findByTestId('zona-municipio-VE-MER-ELVIGIA')).toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('la zona nueva sugiere El Vigía y Tucaní en Venezuela y manda el municipio al guardar', async () => {
     const llamadas = servidor();
     pintar();
