@@ -4363,6 +4363,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-AVISOS-GENERALES: los avisos a conductores que salen (programados y por tandas de 300, con sus
+  // reintentos) y las novedades de cada tren como borrador. Sin avisos vivos: dos lecturas y cero
+  // escrituras; con un aviso saliendo, una fila por conductor atendido.
+  {
+    nombre: 'avisos_generales',
+    critica: false,
+    escriturasEsperadas: 700,
+    correr: async (env, db) => {
+      const { procesarAvisosGenerales, sembrarNovedades } = await import('../avisosGenerales');
+      await sembrarNovedades(db);
+      await procesarAvisosGenerales(env, db);
+    },
+  },
   // C-RECIBOS-AVISOS: los recibos de entrega de los avisos de campaña. Lee por índice; escribe solo
   // cuando hay tickets de más de 15 minutos sin revisar (una fila por ticket, hasta 1000).
   {

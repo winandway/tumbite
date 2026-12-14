@@ -102,6 +102,7 @@ const es = {
     'zone-managers': 'Gerentes de Zona',
     contracts: 'Contratos',
     'manager-permissions': 'Permisos de gerentes',
+    'driver-notices': 'Avisos a conductores',
     // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
     'zone-manager-applications': 'Postulaciones de Gerente de Zona',
     approvals: 'Para aprobar',
@@ -229,6 +230,7 @@ const en: T = {
     'zone-managers': 'Zone Managers',
     contracts: 'Agreements',
     'manager-permissions': 'Manager permissions',
+    'driver-notices': 'Driver notices',
     'zone-manager-applications': 'Zone Manager applications',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',

@@ -26,6 +26,8 @@ export const RUTAS_CORTAS_ADMIN = [
   // C-CONTRATO-FIRMA: el enlace de Gerencia a los contratos de zona.
   'contracts',
   'manager-permissions',
+  // C-AVISOS-GENERALES: el enlace de Gerencia a los borradores del tren.
+  'driver-notices',
 ] as const;
 
 const CORTAS = new Set<string>(RUTAS_CORTAS_ADMIN.map((r) => `/panel/${r}`));

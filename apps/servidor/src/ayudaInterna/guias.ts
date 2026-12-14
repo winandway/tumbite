@@ -19,6 +19,7 @@ import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
+import { avisosConductores } from './avisosConductores';
 import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
@@ -4537,6 +4538,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(celularAlRegistrarse),
         // C-AVISO-ACTUALIZAR: la última versión en la tienda y el aviso de actualizar.
         de(versionesApps),
+        // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
+        de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
         de(contratosZona),
         // C-PALANCAS-GERENTE: qué ve cada gerente en su panel, con un interruptor por permiso.

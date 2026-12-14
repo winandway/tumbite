@@ -16,6 +16,7 @@ import {
   Users,
   Wallet,
   UserRound,
+  Send,
 } from 'lucide-react';
 import { BilleteraGerente } from './BilleteraGerente';
 import {
@@ -59,6 +60,7 @@ import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
 import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
 import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
+import { AvisosConductores } from '../panel/AvisosConductores';
 import './agente.css';
 import { TareasZona } from './TareasZona';
 
@@ -651,6 +653,7 @@ function Dentro({
     | 'operaciones'
     | 'registros'
     | 'soporte'
+    | 'avisos'
     | 'perfil'
     | 'ayuda'
     | 'recargas'
@@ -690,6 +693,8 @@ function Dentro({
   const [vueltaRecargas, setVueltaRecargas] = useState(0);
   const recargasEsperan = useRecargasPendientes(true, vueltaRecargas);
   const tre = enIdioma(TEXTOS_RECARGAS, idioma);
+  // C-AVISOS-GENERALES: «Avisos» a los conductores de su ciudad, solo con su permiso encendido.
+  const veAvisos = yo.permisos?.['avisos.conductores'] === true;
   const pestanas = [
     ['inicio', t.inicio, House],
     ['recargas', tre.pestana, Smartphone],
@@ -705,6 +710,7 @@ function Dentro({
     ...(veRegistros
       ? ([['registros', enIdioma(TEXTOS_REGISTROS, idioma).pestana, UserPlus]] as const)
       : []),
+    ...(veAvisos ? ([['avisos', idioma === 'en' ? 'Notices' : 'Avisos', Send]] as const) : []),
     ['retiros', tr.pestana, Banknote],
     ['caja', tc.caja, Calculator],
     ['historial', t.historial, History],
@@ -908,6 +914,8 @@ function Dentro({
         />
       ) : vista === 'registros' && veRegistros ? (
         <RegistrosGerente idioma={idioma} />
+      ) : vista === 'avisos' && veAvisos ? (
+        <AvisosConductores idioma={idioma} modo="gerente" />
       ) : vista === 'perfil' && op ? (
         <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (

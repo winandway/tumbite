@@ -182,6 +182,8 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   // caída. Un 0 % puesto a propósito (la palanca de Comida, los guiones de pruebas) dejaba la salud en
   // 503 y frenaba la vista previa y la publicación (12 dic 2026).
   'comisionComercios',
+  // C-AVISOS-GENERALES: un aviso a conductores atrasado o trabado se ve en rojo y avisa, sin tumbar el sitio.
+  'avisosGenerales',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */

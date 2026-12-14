@@ -21,6 +21,47 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-AVISOS-GENERALES: «Avisos a conductores» del panel.
+  ['Revisa el aviso.', 'Check the notice.'],
+  [
+    'Sube la imagen desde el botón «Agregar imagen».',
+    'Upload the image with the “Add image” button.',
+  ],
+  [
+    'Ese botón no existe. Elige uno de la lista.',
+    'That button does not exist. Choose one from the list.',
+  ],
+  ['Escribe la versión así: 0.1.100.', 'Write the version like this: 0.1.100.'],
+  [
+    'Los avisos urgentes los manda el equipo de Divoox.',
+    'Urgent notices are sent by the Divoox team.',
+  ],
+  ['Ese aviso ya no existe.', 'That notice no longer exists.'],
+  ['Elige a quién va el aviso.', 'Choose who gets the notice.'],
+  [
+    'Solo se edita un borrador. Si está programado, cancélalo primero.',
+    'Only a draft can be edited. If it is scheduled, cancel it first.',
+  ],
+  ['Solo se descarta un borrador.', 'Only a draft can be discarded.'],
+  [
+    'Ese aviso ya no está programado: ya salió o se canceló.',
+    'That notice is no longer scheduled: it already went out or was canceled.',
+  ],
+  ['Ese aviso ya salió o está programado.', 'That notice already went out or is scheduled.'],
+  [
+    'Ningún conductor cumple lo que elegiste. Revisa el país, la ciudad o la versión.',
+    'No driver matches what you chose. Check the country, the city or the version.',
+  ],
+  ['Elige en qué hora se programa el aviso.', 'Choose which time zone the notice is scheduled in.'],
+  [
+    'Esa hora ya pasó en la ciudad. Elige una hora de más adelante o mándalo ahora.',
+    'That time already passed in the city. Choose a later time or send it now.',
+  ],
+  ['Se puede programar hasta con 30 días.', 'You can schedule up to 30 days ahead.'],
+  ['Ese aviso ya salió.', 'That notice already went out.'],
+  ['No llegó ninguna imagen.', 'No image was received.'],
+  ['La imagen pesa demasiado. El máximo es 3 MB.', 'The image is too large. The maximum is 3 MB.'],
+  ['Sube una imagen en JPG, PNG o WebP.', 'Upload a JPG, PNG or WebP image.'],
   // C-DIVOOX-ONE
   [
     'Se me cortó la conexión. Inténtalo otra vez o pide a mano.',

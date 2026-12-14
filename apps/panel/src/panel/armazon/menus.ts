@@ -148,6 +148,7 @@ export const ICONOS_MENU = {
   contracts: FileSignature,
   // C-PALANCAS-GERENTE: qué ve cada gerente en su panel.
   'manager-permissions': ToggleRight,
+  'driver-notices': Send,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -369,6 +370,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
     g.personas,
     [
       'drivers',
+      // C-AVISOS-GENERALES (13 dic 2026): las novedades para todos los conductores. Va junto a
+      // «Conductores»: se usa con cada tren que cambia algo para ellos.
+      'driver-notices',
       // C-GERENTE-ZONA: un Gerente de Zona por zona, con su equipo y sus ganancias.
       'zone-managers',
       // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.

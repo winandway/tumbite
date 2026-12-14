@@ -1,6 +1,14 @@
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { type Api, type Idioma, formatearMonto, marcarCampanaVista } from '@tumbite/compartido';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Pressable, View } from 'react-native';
+import {
+  type Api,
+  type AvisoGeneralConductor,
+  type DestinoBotonAviso,
+  type Idioma,
+  destinoBotonAviso,
+  formatearMonto,
+  marcarCampanaVista,
+} from '@tumbite/compartido';
 import { DK, Icono, type NombreIcono, Text } from '@tumbite/movil';
 import { textosGrandes } from './textos';
 
@@ -16,6 +24,8 @@ export type AvisoRep = {
   en: string;
   /** C-CAMPANA-SE-VACIA: si ya lo vio (los servidores viejos no lo traen). */
   leido?: boolean;
+  /** C-AVISOS-GENERALES: el aviso que manda Divoox a los conductores (título, texto, foto y botón). */
+  general?: AvisoGeneralConductor;
 };
 export type RespuestaAvisosRep = { avisos: AvisoRep[]; pendientes: number; sinLeer?: number };
 
@@ -24,9 +34,37 @@ export type RespuestaAvisosRep = { avisos: AvisoRep[]; pendientes: number; sinLe
  * C-CAMPANA-SE-VACIA (23 nov 2026): abrirla deja el punto en cero y lo guarda en el servidor por
  * cuenta (una escritura como mucho). Lo nuevo lleva su punto rojo; lo leído queda apagado.
  */
-export function Avisos({ api, idioma }: { api: Api; idioma: Idioma }) {
+export function Avisos({
+  api,
+  idioma,
+  abrir,
+  alBoton,
+}: {
+  api: Api;
+  idioma: Idioma;
+  /** C-AVISOS-GENERALES: el aviso general que se abre solo (el que tocó en el celular). */
+  abrir?: string | null;
+  /** Lo que hace el botón de un aviso general: abrir esa pantalla de Driver. */
+  alBoton?: (destino: DestinoBotonAviso) => void;
+}) {
   const t = textosGrandes(idioma).avisos;
   const [d, setD] = useState<RespuestaAvisosRep | null>(null);
+  // C-AVISOS-GENERALES: el aviso general abierto (se ve entero, con su foto y su botón).
+  const [abierto, setAbierto] = useState<string | null>(abrir ?? null);
+  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set());
+  // Abrirlo cuenta una vez («cuántos lo abrieron» del panel): una escritura por aviso y conductor.
+  const yaMarcados = useRef(new Set<string>());
+  const marcarAbierto = useCallback(
+    (id: string) => {
+      if (yaMarcados.current.has(id)) return;
+      yaMarcados.current.add(id);
+      setAbiertos((x) => new Set(x).add(id));
+      void api
+        .pedir('POST', `/datos/repartidor/avisos-generales/${encodeURIComponent(id)}/abierto`)
+        .catch((x: unknown) => console.warn('aviso general: no se pudo marcar abierto', x));
+    },
+    [api],
+  );
   useEffect(() => {
     let vivo = true;
     void api
@@ -34,6 +72,8 @@ export function Avisos({ api, idioma }: { api: Api; idioma: Idioma }) {
       .then((r) => {
         if (!vivo) return;
         setD(r);
+        // El aviso tocado en el celular llega abierto: cuenta como abierto.
+        if (abrir) marcarAbierto(abrir);
         // El gesto de abrir la campana: «visto hasta» el aviso más nuevo (nada si no había nada nuevo).
         void marcarCampanaVista(api, 'repartidor', r.avisos);
       })
@@ -41,12 +81,122 @@ export function Avisos({ api, idioma }: { api: Api; idioma: Idioma }) {
     return () => {
       vivo = false;
     };
-  }, [api]);
+  }, [api, abrir, marcarAbierto]);
   const titulos = new Map<string, string>(Object.entries(t));
   const avisos = d?.avisos ?? [];
   const nuevos = avisos.filter((a) => a.leido === false);
   const anteriores = avisos.filter((a) => a.leido !== false);
+  const general = (a: AvisoRep & { general: AvisoGeneralConductor }) => {
+    const g = a.general;
+    const nuevo = a.leido === false;
+    const visto = g.abierto || abiertos.has(g.id);
+    const esteAbierto = abierto === g.id;
+    const destino = destinoBotonAviso(g.boton);
+    return (
+      <Pressable
+        key={`general-${g.id}`}
+        testID={esteAbierto ? 'aviso-general-abierto' : 'aviso-general'}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: esteAbierto }}
+        onPress={() => {
+          setAbierto(esteAbierto ? null : g.id);
+          if (!esteAbierto) marcarAbierto(g.id);
+        }}
+        style={{
+          flexDirection: 'row',
+          gap: 12,
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          borderBottomWidth: 1,
+          borderBottomColor: DK.borde,
+          backgroundColor: nuevo || !visto ? DK.blanco : DK.fondo,
+        }}
+      >
+        <View
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: g.urgente ? DK.ambarSuave : '#ECEEF1',
+          }}
+        >
+          <Icono
+            nombre={g.urgente ? 'alert-circle-outline' : 'megaphone-outline'}
+            tamano={20}
+            color={g.urgente ? DK.ambar : DK.negro}
+          />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            style={{ fontWeight: visto ? '600' : '700', fontSize: 14.5, color: DK.negro }}
+            testID={nuevo ? 'aviso-nuevo' : undefined}
+          >
+            {g.titulo}
+          </Text>
+          <Text
+            style={{ color: DK.gris, fontSize: 13, lineHeight: 18, marginTop: 3 }}
+            numberOfLines={esteAbierto ? undefined : 2}
+          >
+            {g.cuerpo}
+          </Text>
+          {esteAbierto && g.imagen ? (
+            <Image
+              source={{ uri: g.imagen }}
+              accessibilityIgnoresInvertColors
+              resizeMode="cover"
+              style={{
+                width: '100%',
+                aspectRatio: 16 / 9,
+                borderRadius: 10,
+                marginTop: 10,
+                backgroundColor: '#ECEEF1',
+              }}
+            />
+          ) : null}
+          {esteAbierto && destino && g.textoBoton && alBoton ? (
+            <Pressable
+              testID="aviso-general-boton"
+              accessibilityRole="button"
+              onPress={() => alBoton(destino)}
+              style={{
+                alignSelf: 'flex-start',
+                marginTop: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+                borderRadius: 999,
+                backgroundColor: DK.negro,
+              }}
+            >
+              <Text style={{ color: DK.blanco, fontWeight: '700', fontSize: 14 }}>
+                {g.textoBoton}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Text style={{ color: DK.gris2, fontSize: 12, marginTop: 6 }}>
+            {new Date(`${a.en.replace(' ', 'T')}Z`).toLocaleString(
+              idioma === 'en' ? 'en-US' : 'es-US',
+              { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' },
+            )}
+          </Text>
+        </View>
+        {!visto ? (
+          <View
+            style={{
+              width: 9,
+              height: 9,
+              borderRadius: 5,
+              backgroundColor: DK.negro,
+              marginTop: 6,
+            }}
+          />
+        ) : null}
+      </Pressable>
+    );
+  };
   const fila = (a: AvisoRep, i: number) => {
+    if (a.tipo === 'aviso_general' && a.general) return general({ ...a, general: a.general });
     const nuevo = a.leido === false;
     const icono = ICONOS.get(a.tipo) ?? { nombre: 'notifications-outline' as NombreIcono };
     return (

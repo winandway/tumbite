@@ -29,6 +29,9 @@ export const MOTIVOS_CONSERVAR = {
 export type MotivoConservar = keyof typeof MOTIVOS_CONSERVAR;
 
 export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
+  // C-AVISOS-GENERALES: el aviso que escribió y mandó el equipo (sin la persona que lo recibió; esa
+  // fila, `avisos_generales_destinos`, se borra con la cuenta).
+  avisos_generales: 'equipo',
   // C-AVISOS-ZONA-LOCALES: desde cuándo está abierto cada aviso de una zona (zona y tipo, sin persona).
   avisos_zona: 'sin_persona',
   // C-SIN-RESPONDER-ESCALA: marcas de aviso al equipo por número de caso, sin persona ni texto.
