@@ -10,11 +10,10 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { recibirMensaje } from '../camila/cerebro';
 import { usarPersonaDelChat } from './camilaFallos';
-import { enviarPorCanal } from '../camila/canales';
-import { firmaDelEquipo } from '../camila/identidad';
 import { recibirCorreo } from '../camila/correoEntrante';
 import { anotarErrorDeCorreo, hiloDeCorreo } from '../camila/correoHilo';
 import { armarListaSemanal, decidirPropuesta } from '../camila/aprendizaje';
+import { responderComoEquipo } from '../camila/respuestaEquipo';
 import {
   type AjustesCamila,
   type Persona,
@@ -28,7 +27,6 @@ import {
   personaDeUsuario,
   personaDeVisitante,
   personaPorId,
-  sentenciaMensaje,
   unirConCorreo,
 } from '../camila/memoria';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
@@ -626,36 +624,11 @@ camila.post('/admin/camila/hilos/:persona/responder', async (c) => {
     c,
     z.object({ texto: z.string().trim().min(1, { error: 'Escribe la respuesta.' }).max(3000) }),
   );
-  const db = base(c);
   const p = await personaEnAlcance(c, c.req.param('persona'));
-  await db.batch([
-    sentenciaMensaje(db, {
-      personaId: p.id,
-      canal: p.canal_ultimo,
-      autor: 'equipo',
-      texto: d.texto,
-      autorId: yo.id,
-    }),
-    db
-      .prepare(
-        "UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours'), humano_id = ?, actualizado_en = datetime('now') WHERE id = ?",
-      )
-      .bind(yo.id, p.id),
-  ]);
-  const en = p.idioma === 'en';
-  // C-FIRMA-EQUIPO: lo que escribe una persona del equipo firma con el nombre de atención de los ajustes.
-  const firma = firmaDelEquipo((await leerAjustes(db)).nombreFirmaEquipo, en ? 'en' : 'es');
-  // C-CAMILA-CORREO-HILO: por correo sale en el mismo hilo de la persona, firmado por quien responde.
-  const porCorreo = p.canal_ultimo === 'correo';
-  const salida = await enviarPorCanal(
-    c.env,
-    db,
-    p,
-    p.canal_ultimo,
-    porCorreo ? d.texto : `${d.texto}\n\n${firma}`,
-    { aviso: true, ...(porCorreo ? { firma } : {}) },
-  );
-  return c.json({ ok: true, enviado: salida.enviado, motivo: salida.motivo ?? null });
+  // C-RESPUESTA-FUERA-DE-VENTANA: sale por su canal y, si no se puede (WhatsApp de hace más de
+  // 24 horas), por la plantilla de respuesta, el aviso al celular y el correo de su cuenta.
+  const r = await responderComoEquipo(c.env, base(c), p, d.texto, yo.id);
+  return c.json({ ok: true, enviado: r.enviado, por: r.por, motivo: r.motivo });
 });
 
 /** El equipo le devuelve la conversación a Camila. */

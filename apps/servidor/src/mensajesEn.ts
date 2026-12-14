@@ -28,6 +28,17 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Escribe o di a dónde vas.', 'Type or say where you are going.'],
   ['Esa tarjeta ya no existe. Vuelve a pedirlo.', 'That card no longer exists. Ask again.'],
+  // C-GERENTE-CAMILA
+  ['Ese caso ya estaba cerrado.', 'That case was already closed.'],
+  ['No encontramos esa conversación.', 'We could not find that conversation.'],
+  [
+    'Falta la cabecera x-quien con el nombre de quien contesta.',
+    'The x-quien header with the name of who is answering is missing.',
+  ],
+  [
+    'Se alcanzó el tope de respuestas por hora de la puerta.',
+    'The hourly reply limit for this door was reached.',
+  ],
   // C-AVISOS-ZONA-LOCALES
   [
     'Marca la casilla: aceptas recibir las emergencias de tu zona en tu celular.',

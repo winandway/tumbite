@@ -455,8 +455,10 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
   if (!res.ok || !datos?.success) {
     const motivo = datos?.error ?? `El servicio de correo respondió ${res.status}.`;
     const codigo = datos?.codigo ?? datos?.code;
-    // C-CORREO-CUPO: se acabó el cupo del día. Lo que no es indispensable espera a mañana; lo
-    // indispensable queda como fallo del sistema (el canario lo pinta de rojo).
+    // C-CORREO-CUPO: se acabó el cupo del día. Lo que no es indispensable espera a mañana.
+    // C-CORREO-REENVIAR-PERDIDOS (13 dic 2026): lo indispensable ya no se pierde: queda como fallo del
+    // sistema (el canario lo pinta de rojo) Y en la fila de aplazados, que lo manda primero apenas el
+    // cupo se reinicia. La noche del 12 se perdieron así 38 confirmaciones y 2 avisos de cobro.
     if ((res.status === 429 || codigo === 'limite_alcanzado') && env.DB) {
       if (prioridad !== 'indispensable')
         return guardarParaMañana(
@@ -466,7 +468,10 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
           prioridad,
           `Cupo del día agotado (${motivo})`,
         );
-      await contarCorreo(env.DB, tipo, 'omitidos');
+      // C-CORREO-FALLO-VENCE: también en la memoria de la instancia, como todo fallo del sistema.
+      ultimoErrorCorreo = { cuando: new Date().toISOString(), motivo };
+      await anotarFallo(env, 'sistema', motivo);
+      return guardarParaMañana(env.DB, correo, tipo, prioridad, `Cupo del día agotado (${motivo})`);
     }
     if (datos?.rebotados?.length || esFalloDeDestinatario(motivo, codigo))
       return falloDeDestinatario(env, motivo, correo.para);
@@ -519,7 +524,7 @@ async function guardarParaMañana(
   prioridad: PrioridadCorreo,
   causa = 'El cupo diario de correo pasó del 80 %',
 ): Promise<ResultadoCorreo> {
-  if (prioridad === 'normal') {
+  if (prioridad === 'normal' || prioridad === 'indispensable') {
     try {
       await db
         .prepare('INSERT INTO correos_aplazados (para, tipo, correo_json) VALUES (?, ?, ?)')
@@ -562,7 +567,11 @@ export async function enviarCorreosAplazados(
   if (cupoPasado(await cupoDelDia(db), CUPO_VACIAR_APLAZADOS))
     return { enviados: 0, vencidos: vencidos.results?.length ?? 0 };
   const lote = await db
-    .prepare('SELECT id, correo_json FROM correos_aplazados ORDER BY id LIMIT ?')
+    // C-CORREO-REENVIAR-PERDIDOS: lo indispensable sale primero.
+    .prepare(
+      `SELECT id, correo_json FROM correos_aplazados
+        ORDER BY (json_extract(correo_json, '$.prioridad') = 'indispensable') DESC, id LIMIT ?`,
+    )
     .bind(LOTE_APLAZADOS)
     .all<{ id: number; correo_json: string }>();
   let enviados = 0;

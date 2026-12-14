@@ -6417,6 +6417,23 @@ CREATE TABLE IF NOT EXISTS correo_cuentas (
 -- C-CORREO-CUPO: los correos que no son indispensables y llegaron con el cupo del día sobre el 80 %.
 -- Salen solos al día siguiente (reloj «correos_aplazados»); a los 3 días sin salir se dan por vencidos
 -- y quedan contados. `para` (en minúsculas) deja que el borrado de cuenta los quite.
+-- C-SIN-RESPONDER-ESCALA (13 dic 2026): a quién ya se le avisó de un caso que nadie responde (nivel 1 =
+-- Gerente de Zona de su ciudad; nivel 2 = Gerencia). Una fila por caso y nivel: nunca se avisa dos veces.
+CREATE TABLE IF NOT EXISTS avisos_sin_responder (
+  tipo TEXT NOT NULL CHECK (tipo IN ('ticket', 'camila')),
+  ref TEXT NOT NULL,
+  nivel INTEGER NOT NULL CHECK (nivel IN (1, 2)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (tipo, ref, nivel)
+) WITHOUT ROWID;
+-- C-CORREO-REENVIAR-PERDIDOS (13 dic 2026): cada correo indispensable perdido por el cupo que ya se
+-- volvió a mandar (una vez). La fila apunta al registro del historial de comunicaciones.
+CREATE TABLE IF NOT EXISTS correos_reenviados (
+  comunicacion_id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  clase TEXT NOT NULL CHECK (clase IN ('confirmar', 'cobro')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS correos_aplazados (
   id INTEGER PRIMARY KEY,
   para TEXT NOT NULL,

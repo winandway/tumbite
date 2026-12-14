@@ -121,7 +121,9 @@ describe('C-CORREO-CUPO: quién gasta el cupo y qué sale cuando va alto', () =>
     expect(fila).toEqual({ para: 'persona@ejemplo.com', tipo: 'verificamos tus documentos' });
   });
 
-  it('cupo acabado (429): lo normal espera; lo indispensable se dice como fallo, nunca en silencio', async () => {
+  // C-CORREO-REENVIAR-PERDIDOS (13 dic 2026): lo indispensable ya no se pierde: se dice como fallo
+  // (canario en rojo) Y queda en la fila de aplazados, para salir primero cuando el cupo se reinicie.
+  it('cupo acabado (429): lo normal espera; lo indispensable se dice como fallo y también espera, nunca se pierde', async () => {
     proveedor({ enviadosHoy: 0, status: 429, codigo: 'limite_alcanzado' });
     const { m, env } = entorno();
     const normal = await enviarCorreo(env, correo('Ya puedes trabajar'));
@@ -130,8 +132,8 @@ describe('C-CORREO-CUPO: quién gasta el cupo y qué sale cuando va alto', () =>
       correo('Tu código', { prioridad: 'indispensable', tipo: 'codigo para recuperar' }),
     );
     expect(normal).toMatchObject({ ok: false, porCupo: 'aplazado', rebotado: false });
-    expect(codigo.ok).toBe(false);
-    expect(await cuentasCorreoDia(m.DB)).toMatchObject({ aplazados: 1, omitidos: 1 });
+    expect(codigo).toMatchObject({ ok: false, porCupo: 'aplazado' });
+    expect(await cuentasCorreoDia(m.DB)).toMatchObject({ aplazados: 2, omitidos: 0 });
     const salud = await m.llamar('GET', '/datos/salud');
     expect(salud.datos.piezas.correo).toBe('error');
   });

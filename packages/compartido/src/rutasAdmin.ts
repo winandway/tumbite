@@ -334,6 +334,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/errores': 'config.ver',
   // C-CORREO-CUPO: quién gasta el cupo de correo del día, por tipo (sin direcciones).
   'GET /admin/correo/cuentas': 'config.ver',
+  // C-CORREO-REENVIAR-PERDIDOS: lo indispensable que el cupo tiró y todavía sirve.
+  'GET /admin/correo/perdidos': 'config.ver',
+  'POST /admin/correo/perdidos/reenviar': 'config.editar',
   'GET /admin/seguridad': 'auditoria.ver',
   'GET /admin/solicitudes-franquicia': 'config.ver',
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona son de toda la empresa (como las de franquicia).
@@ -1086,6 +1089,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/lista-espera': CONSULTA,
   'GET /admin/errores': CENTRAL,
   'GET /admin/correo/cuentas': CENTRAL,
+  'GET /admin/correo/perdidos': CENTRAL,
+  'POST /admin/correo/perdidos/reenviar': CENTRAL,
   'GET /admin/seguridad': AUDITORIA,
   'GET /admin/solicitudes-franquicia': CENTRAL,
   'GET /admin/postulaciones-gerente': CENTRAL,
