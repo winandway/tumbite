@@ -7,7 +7,7 @@
 // Uso:
 //   (en apps/panel) npx vite --port 5187
 //   PANEL=http://localhost:5187 node scripts/docs/capturas-recargas-pago-movil.mjs
-// Salida: apps/panel/public/docs/recarga-pm-<paso>-<es|en>.webp (originales en
+// Salida: docs/capturas-almacen/recarga-pm-<paso>-<es|en>.webp (originales en
 // docs/capturas/recarga-pago-movil/), y copias a 375 y 1280 en .recorrido/capturas-recargas.
 import fs from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,9 @@ const RAIZ = process.cwd();
 const PANEL = process.env.PANEL ?? 'http://localhost:5187';
 if (!/^http:\/\/localhost:\d+$/.test(PANEL))
   throw new Error('Este guion solo corre contra el panel local.');
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: las capturas nuevas no van al paquete del sitio sino al almacén
+// (docs/capturas-almacen/), que se sube con scripts/docs/subir-capturas-almacen.mjs.
+const ALMACEN = join(RAIZ, 'docs', 'capturas-almacen');
 const ORIGINALES = join(RAIZ, 'docs', 'capturas', 'recarga-pago-movil');
 const REVISAR = join(RAIZ, '.recorrido', 'capturas-recargas');
 for (const d of [ORIGINALES, REVISAR])
@@ -157,8 +159,8 @@ async function guardar(buffer, nombre, idioma, ancho) {
     .webp({ quality: 55, effort: 6 })
     .toBuffer();
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpetas fijas del guion
-  fs.writeFileSync(join(PUBLICAS, `recarga-pm-${nombre}-${idioma}.webp`), webp);
-  console.log('captura pública:', `recarga-pm-${nombre}-${idioma}.webp`);
+  fs.writeFileSync(join(ALMACEN, `recarga-pm-${nombre}-${idioma}.webp`), webp);
+  console.log('captura al almacén:', `recarga-pm-${nombre}-${idioma}.webp`);
 }
 
 async function gerente(idioma, ancho) {

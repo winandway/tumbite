@@ -71,9 +71,12 @@ describe('C-RESPUESTA-FUERA-DE-VENTANA · la respuesta del equipo siempre llega'
       cerrar: true,
     });
     expect(r.status).toBe(200);
-    const d = (await r.json()) as { enviado: boolean; por: string[] };
+    const d = (await r.json()) as { enviado: boolean; por: string[]; plantilla?: string };
     expect(d.enviado).toBe(true);
     expect(d.por).toContain('correo');
+    // C-RESPUESTA-MOTIVO-PLANTILLA: escribió por WhatsApp y la plantilla no salió: se dice por qué.
+    expect(d.por).not.toContain('plantilla');
+    expect(d.plantilla).toBe('sin_meta');
     expect(correos.find((c) => c.para.includes(correo))?.texto).toContain('asesor de seguros');
     // Queda en su conversación como mensaje del equipo, y el caso cerrado.
     const ultimo = await m.DB.prepare(
