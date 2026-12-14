@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Anuncios } from './Anuncios';
 
-// C-ANUNCIOS en el panel del restaurante: apagado dice «muy pronto»; encendido guarda en centavos.
+// C-ANUNCIOS en el panel del restaurante: apagado avisa en positivo, sin «pronto» (C-COMERCIO-SIN-PRONTO); encendido guarda en centavos.
 describe('C-ANUNCIOS en el panel del restaurante', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
@@ -24,7 +24,9 @@ describe('C-ANUNCIOS en el panel del restaurante', () => {
         ),
     );
     render(<Anuncios usuario={{ id: 'u1' }} idioma="es" />);
-    expect(await screen.findByRole('status')).toHaveTextContent('muy pronto');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Te avisamos apenas los anuncios se abran',
+    );
     expect(screen.queryByRole('button', { name: 'Guardar anuncio' })).toBeNull();
   });
 

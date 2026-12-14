@@ -20,7 +20,7 @@ const T = {
     ayuda:
       'Sal primero en el inicio de la app con la etiqueta «Patrocinado». Pagas solo cuando un cliente pide desde tu anuncio y el pedido se entrega: nunca por vistas ni toques. El cobro se descuenta de tu saldo y nunca pasa de tu presupuesto semanal.',
     pronto:
-      'Los anuncios llegan muy pronto. Cuando estén disponibles, aquí vas a poder encender el tuyo.',
+      'Te avisamos apenas los anuncios se abran para tu negocio. Ese día enciendes el tuyo aquí mismo.',
     precio: 'Precio por pedido',
     activa: 'Anuncio encendido',
     presupuesto: 'Presupuesto semanal',
@@ -38,7 +38,8 @@ const T = {
     titulo: 'Ads',
     ayuda:
       'Show first on the app’s home screen with a “Sponsored” label. You pay only when a customer orders from your ad and the order is delivered: never for views or taps. The charge comes out of your balance and never goes over your weekly budget.',
-    pronto: 'Ads are coming very soon. When they’re available, you’ll turn yours on here.',
+    pronto:
+      'We’ll let you know as soon as ads open for your business. That day, you turn yours on right here.',
     precio: 'Price per order',
     activa: 'Ad on',
     presupuesto: 'Weekly budget',

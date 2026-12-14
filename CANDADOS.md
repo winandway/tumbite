@@ -12277,3 +12277,10 @@ pantalla.
 - **Qué se hizo:** un párrafo nuevo en español y en inglés justo después de «Fotos del catálogo», (la fecha de la política ya es el 14 de diciembre por el tren de privacidad del refrigerado). La casilla del teléfono del asistente deja el ejemplo fijo de Venezuela: ahora usa el ejemplo del país del comercio (C-CAPTURAS-POR-IDIOMA).
 - **Prueba:** `apps/panel/src/sitio/legales.test.tsx` exige los dos textos y la fecha; con la política sin el párrafo falla (rojo comprobado).
 - **No tocar:** la política se publica en la web ANTES de subir a Google Play cualquier versión de Merchant con la foto de la carta.
+
+## C-COMERCIO-SIN-PRONTO (14 dic 2026, orden de Gerencia) — todos los países · Merchant y panel del comercio
+
+- **Qué estaba mal:** Promociones en Merchant decía «Promotions are coming very soon» / «Las promociones llegan muy pronto», y el panel del comercio decía lo mismo en Promociones y en Anuncios. Choca con C-SOLO-LO-TERMINADO (lo que no está terminado no se promete). Lo notó el auditor de tiendas al revisar Merchant 0.1.34.
+- **Qué se hizo:** el aviso de lo apagado se dice en positivo y sin fecha: «Te avisamos apenas las promociones se abran para tu negocio» / «We’ll let you know as soon as promotions open for your business» (igual con los anuncios). El formulario sigue sin mostrarse mientras está apagado.
+- **Prueba:** `apps/panel/src/panel/comercioSinPronto.test.ts` recorre TODA la app Merchant (`apps/restaurante/src`) y las pantallas del comercio en el panel, y falla si aparece «muy pronto», «llega(n) pronto», «próximamente», «coming (very) soon» o «en construcción». Con el Promociones viejo de Merchant falla (rojo comprobado).
+- **App:** entra en Merchant con la próxima compilación (la 0.1.34 está en revisión de Google desde el 14 dic, C-PLAY-NO-CANCELAR). En la web y el panel entra al publicar.
