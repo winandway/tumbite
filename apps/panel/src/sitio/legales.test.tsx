@@ -205,6 +205,11 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     expect(PRIVACIDAD.es.actualizado).toContain('14 de diciembre de 2026');
     expect(PRIVACIDAD.en.actualizado).toContain('December 14, 2026');
+    // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
+    expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /“Take a photo of the menu”.*translated automatically into English/,
+    );
     // C-AVISO-IA-AMIGABLE (12 dic 2026): decir que no al permiso de IA se puede en cualquier dispositivo.
     expect(JSON.stringify(PRIVACIDAD.es)).toContain(
       'en cualquier dispositivo eliges «Prefiero que lo revise una persona»',
