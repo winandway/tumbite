@@ -246,6 +246,7 @@ import {
   useSondeo,
   useToqueAviso,
   ofertaDelToque,
+  esLlamadoAConectarse,
   useAvisosPrimerPlano,
   URL_SERVIDOR,
   capturasConCamara,
@@ -1068,6 +1069,13 @@ export function Inicio() {
           .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
         return;
       }
+      // C-LLAMADO-AUTOMATICO: «Te necesitan en …» (y el llamado de un pasajero cerca) abre el inicio,
+      // donde está «Desliza para conectarte».
+      if (esLlamadoAConectarse(d)) {
+        setUltimaPestana('inicio');
+        setVista('inicio');
+        return;
+      }
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
         setAvisoGeneralDelToque(d.avisoId);
         setVista('avisos');
@@ -1090,7 +1098,11 @@ export function Inicio() {
         return;
       }
       // C-GERENTE-CONTACTO: «Completa los datos para tu equipo» abre «Datos para mi equipo» en su panel.
-      if (d.tipo === 'gerente_completar_datos' && typeof d.ruta === 'string')
+      // C-LLAMADO-AUTOMATICO: «Faltan carros en …» abre el panel del Gerente con sus llamados.
+      if (
+        (d.tipo === 'gerente_completar_datos' || d.tipo === 'gerente_llamado') &&
+        typeof d.ruta === 'string'
+      )
         void abrirPanel(api, URL_SERVIDOR, d.ruta, idioma).catch(() => {});
     },
     [api, idioma],

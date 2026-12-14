@@ -57,3 +57,10 @@ export function comoMostrarEnPrimerPlano(
     },
   };
 }
+
+/**
+ * C-LLAMADO-AUTOMATICO (14 dic 2026): el aviso «Te necesitan en …» (llamado automático) y el llamado
+ * por un pasajero cerca abren el inicio de Driver, donde está «Desliza para conectarte».
+ */
+export const esLlamadoAConectarse = (datos: Record<string, unknown> | null | undefined) =>
+  datos?.tipo === 'llamado_conectarse' || datos?.tipo === 'cliente_cerca';

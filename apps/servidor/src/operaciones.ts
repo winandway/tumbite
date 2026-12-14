@@ -111,7 +111,7 @@ export function sqlRangoCarga(expr: string): string {
   return `(CASE ${expr} ${casos} ELSE 0 END)`;
 }
 /** El servicio del catálogo en la capa financiera (C-FIN-POLITICAS). */
-const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
+export const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
   ['moto', 'ride'],
   ['carro', 'car'],
   ['carga', 'car'],

@@ -79,6 +79,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   asistente_busqueda: 'historial',
   asistente_busqueda_cambios: 'historial',
   asistente_busqueda_gasto: 'sin_persona',
+  llamados_disparos: 'sin_persona',
   camila_preguntas: 'sin_persona',
   // C-BUSCADOR-SIN-RESULTADO: la palabra que nadie encontró en Docs y cuántas veces; sin cuenta,
   // sin dirección de red y sin nada de quien la escribió.

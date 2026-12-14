@@ -245,7 +245,9 @@ export function esVersionViejaDriver(
 }
 
 /** Cuentas reales: ni de prueba, ni de ejemplo, ni de revisión de las tiendas, ni del equipo interno. */
-const CUENTA_REAL = (u: string) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
+export const CUENTA_REAL = (
+  u: string,
+) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
           AND NOT EXISTS (SELECT 1 FROM revisores rv WHERE rv.correo = ${u}.correo)
           AND NOT EXISTS (SELECT 1 FROM asignaciones_internas ai WHERE ai.usuario_id = ${u}.id)`;
 

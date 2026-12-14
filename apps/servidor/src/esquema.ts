@@ -683,6 +683,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-TUTORIALES-VIDEO (13 dic 2026): la app de cada banner. Después, rehacerBanners amplía el CHECK
   // de destinos (video, pantalla, guía) sin perder filas.
   ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],
+  // C-LLAMADO-AUTOMATICO (14 dic 2026): de qué disparo salió cada llamado (para medir lo salvado).
+  ['llamados_conectarse', 'disparo_id', 'TEXT'],
 ];
 
 /**
@@ -771,6 +773,8 @@ const INDICES = [
   // El de pedidos también lo usa la retención de fotos (NOT EXISTS de un reclamo abierto).
   'CREATE INDEX IF NOT EXISTS tickets_pedido ON tickets(pedido_id) WHERE pedido_id IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS tickets_operacion ON tickets(operacion_id) WHERE operacion_id IS NOT NULL',
+  // C-LLAMADO-AUTOMATICO: los llamados de cada disparo (sobre disparo_id, que llega con COLUMNAS).
+  'CREATE INDEX IF NOT EXISTS llamados_conectarse_disparo ON llamados_conectarse(disparo_id) WHERE disparo_id IS NOT NULL',
 ];
 
 /**

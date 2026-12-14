@@ -379,6 +379,9 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect((await revisar('POST', '/agent/close-day', 'close-day', { pin: PIN_OP })).estado).toBe(
       403,
     );
+    // C-LLAMADO-AUTOMATICO: los llamados a conductores de la zona (cuántos, sin dinero del Gerente).
+    const llamados = await revisar('GET', '/agent/driver-calls', 'driver-calls');
+    expect(llamados.estado, JSON.stringify(llamados.datos)).toBe(200);
     expect((await revisar('PUT', '/agent/language', 'language', { idioma: 'en' })).estado).toBe(
       200,
     );

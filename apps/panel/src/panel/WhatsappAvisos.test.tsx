@@ -109,8 +109,8 @@ describe('C-WHATSAPP-PEDIDOS · la pantalla de los avisos', () => {
   });
 });
 
-describe('0.5b-2 · la tarjeta del llamado a conectarse', () => {
-  it('muestra cuántos se llamaron y cuántos se conectaron por el aviso, y guarda los topes', async () => {
+describe('C-LLAMADO-AUTOMATICO · la tarjeta del llamado automático de conductores', () => {
+  it('muestra llamados, conectados en 15 minutos y pedidos salvados; guarda el interruptor y cada ciudad', async () => {
     const llamadas: { metodo: string; cuerpo: unknown }[] = [];
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
       llamadas.push({
@@ -119,17 +119,30 @@ describe('0.5b-2 · la tarjeta del llamado a conectarse', () => {
       });
       return json({
         ajustes: {
+          version: 2,
           encendido: true,
-          demandaMinima: 2,
-          factor: 2,
-          porPersonaDia: 1,
-          horasEntre: 6,
+          sinConductorMinimo: 2,
+          minutosVentana: 20,
+          minutosBuscando: 4,
+          maxPorDisparo: 30,
+          porPersonaDia: 3,
+          horasEntre: 2,
           horaDesde: 6,
-          horaHasta: 22,
-          lotePorZona: 15,
+          horaHasta: 23,
+          horasUbicacion: 48,
           zonasApagadas: [],
+          zonasMadrugada: [],
         },
-        resumen: { hoy: 4, hoyConectados: 1, semana: 10, semanaConectados: 3 },
+        resumen: {
+          hoy: 18,
+          hoyConectados: 4,
+          semana: 10,
+          semanaConectados: 3,
+          disparosHoy: 2,
+          salvadosHoy: 2,
+          salvadosSemana: 5,
+        },
+        zonas: [{ id: 'VE-EJ', nombre: 'Ciudad Ejemplo', pais: 'VE', disparos: 2, llamados: 18 }],
       });
     });
     render(
@@ -141,8 +154,18 @@ describe('0.5b-2 · la tarjeta del llamado a conectarse', () => {
     );
     const resumen = await screen.findByTestId('llamado-resumen');
     expect(within(resumen).getByText('30 %')).toBeTruthy();
+    expect(resumen.textContent).toContain('Pedidos salvados hoy');
+    expect(screen.getByTestId('llamado-ciudad-VE-EJ').textContent).toContain(
+      '2 veces · 18 llamados',
+    );
+    await userEvent.click(screen.getByLabelText('También de madrugada: Ciudad Ejemplo'));
+    await userEvent.click(screen.getByLabelText('Llama: Ciudad Ejemplo'));
     await userEvent.click(screen.getByTestId('llamado-encendido'));
     await userEvent.click(screen.getByTestId('llamado-guardar'));
-    expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toMatchObject({ encendido: false });
+    expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toMatchObject({
+      encendido: false,
+      zonasApagadas: ['VE-EJ'],
+      zonasMadrugada: ['VE-EJ'],
+    });
   });
 });

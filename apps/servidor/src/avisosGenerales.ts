@@ -143,6 +143,71 @@ const porPersona = (tel: Telefono[]) => {
   return m;
 };
 
+/** Quiénes de estos conductores tienen Driver en algún teléfono con avisos encendidos. */
+export async function conCelularDriver(db: D1Database, ids: string[]): Promise<Set<string>> {
+  return new Set((await telefonosDriver(db, ids)).map((t) => t.usuarioId));
+}
+
+/**
+ * C-LLAMADO-AUTOMATICO (14 dic 2026): el llamado automático NO manda sus avisos de golpe. Entra a esta
+ * misma cola escalonada (C-AVISOS-ESCALONADOS: CONDUCTORES_POR_VUELTA por minuto entre TODOS los
+ * avisos), así un llamado en varias ciudades a la vez no satura la base cuando los conductores abren
+ * Driver. Así se marca el aviso que nace de un llamado: no sale en la lista de «Avisos a conductores» y
+ * al tocarlo abre el inicio de Driver, donde está «Desliza para conectarte».
+ */
+export const CREADO_POR_LLAMADO = 'llamado_automatico';
+
+/** Las sentencias que ponen un aviso ya armado en la cola, para estos conductores (sin filtro). */
+export function encolarAviso(
+  db: D1Database,
+  a: {
+    id: string;
+    clave: string;
+    textos: TextosAviso;
+    boton: BotonAvisoGeneral | '';
+    pais: string;
+    zonaId: string;
+    creadoPor: string;
+    ids: readonly string[];
+  },
+): D1PreparedStatement[] {
+  const sentencias = [
+    db
+      .prepare(
+        `INSERT INTO avisos_generales (id, estado, origen, clave_origen, titulo_es, cuerpo_es, titulo_en,
+           cuerpo_en, boton, pais, zona_id, destinatarios, creado_por, enviado_por, enviado_en)
+         VALUES (?, 'enviando', 'panel', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+      )
+      .bind(
+        a.id,
+        a.clave,
+        a.textos.tituloEs,
+        a.textos.cuerpoEs,
+        a.textos.tituloEn,
+        a.textos.cuerpoEn,
+        a.boton,
+        a.pais,
+        a.zonaId,
+        a.ids.length,
+        a.creadoPor,
+        a.creadoPor,
+      ),
+  ];
+  for (let i = 0; i < a.ids.length; i += 45) {
+    const parte = a.ids.slice(i, i + 45);
+    sentencias.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO avisos_generales_destinos (aviso_id, usuario_id) VALUES ${parte
+            .map(() => '(?, ?)')
+            .join(', ')}`,
+        )
+        .bind(...parte.flatMap((u) => [a.id, u])),
+    );
+  }
+  return sentencias;
+}
+
 /** La versión más nueva de Driver que tiene esa persona en alguno de sus teléfonos. */
 const versionDe = (tel: Telefono[] | undefined) =>
   (tel ?? []).reduce<string | null>((v, t) => versionMayor(v, t.version), null);
@@ -298,6 +363,7 @@ type Pendiente = {
   imagen_url: string;
   idioma: string;
   ciudad: string;
+  creado_por: string;
 };
 
 export async function procesarAvisosGenerales(
@@ -331,7 +397,7 @@ export async function procesarAvisosGenerales(
   const { results: pendientes } = await db
     .prepare(
       `SELECT d.aviso_id, d.usuario_id, d.intentos, a.titulo_es, a.cuerpo_es, a.titulo_en, a.cuerpo_en,
-              a.boton, a.urgente, a.imagen_url, COALESCE(u.idioma, '') AS idioma,
+              a.boton, a.urgente, a.imagen_url, a.creado_por, COALESCE(u.idioma, '') AS idioma,
               COALESCE(z.nombre, '') AS ciudad
          FROM avisos_generales_destinos d
          JOIN avisos_generales a ON a.id = d.aviso_id AND a.estado = 'enviando'
@@ -425,7 +491,8 @@ async function mandarPendientes(
           title: texto.titulo,
           body: resumenParaCelular(texto.cuerpo),
           data: {
-            tipo: 'aviso_general',
+            // C-LLAMADO-AUTOMATICO: el llamado abre el inicio de Driver («Desliza para conectarte»).
+            tipo: p.creado_por === CREADO_POR_LLAMADO ? 'llamado_conectarse' : 'aviso_general',
             avisoId: p.aviso_id,
             ...(esBotonAvisoGeneral(p.boton) ? { boton: p.boton } : {}),
           },

@@ -29,6 +29,16 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-llamado-automatico',
+    desde: 'Llamado automático de conductores (14 dic 2026)',
+    tituloEs: 'Te avisamos cuando te necesitan cerca',
+    cuerpoEs:
+      'Cuando en tu ciudad hay clientes pidiendo y faltan conductores conectados, Divoox te manda un aviso con lo que pasa de verdad, por ejemplo: «Hay 3 clientes pidiendo carro cerca de ti». Al tocarlo, Divoox Driver se abre listo para que deslices y te conectes. Te llega como mucho una vez cada 2 horas y 3 veces al día, nunca de madrugada. Si no quieres recibirlo, apágalo en tu perfil, en «Avisos de mucha demanda».',
+    tituloEn: 'We let you know when you’re needed nearby',
+    cuerpoEn:
+      'When customers in your city are requesting and there aren’t enough drivers online, Divoox sends you an alert with what is really happening, for example: “3 customers are requesting a car near you.” Tap it and Divoox Driver opens ready for you to slide and go online. You get it at most once every 2 hours and 3 times a day, never overnight. If you don’t want it, turn it off in your profile, under “High-demand alerts.”',
+  },
+  {
     clave: 'novedad-2026-12-14-viaje-esperando',
     desde: 'Viajes que esperan conductor (14 dic 2026)',
     tituloEs: 'Un viaje que rechazaste puede volver a ti',

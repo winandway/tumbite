@@ -165,6 +165,7 @@ import { saludEsperaPuntos } from './esperaPuntos';
 import { oneRutas, usarRaizOne } from './one/rutas';
 import { saludOne } from './one/gasto';
 import { saludAsistenteBusqueda } from './asistenteBusquedaIa';
+import { piezaCanarioLlamado, saludLlamado } from './llamadoConectarse';
 import { saludCorreoEntrante } from './camila/correoEntrante';
 import { direcciones } from './rutas/direcciones';
 import { fotoPuerta } from './rutas/fotoPuerta';
@@ -816,6 +817,15 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: asistente de búsqueda', e);
       return 'error' as const;
     });
+  // C-LLAMADO-AUTOMATICO: el llamado automático de conductores encendido y si sus disparos de 24
+  // horas tuvieron a quién llamar («sin_a_quien»: la ciudad necesita más conductores aprobados).
+  if (c.env.DB)
+    piezas.llamadoAutomatico = await saludLlamado(c.env.DB)
+      .then(piezaCanarioLlamado)
+      .catch((e: unknown) => {
+        console.error('salud: llamado automático', e);
+        return 'error' as const;
+      });
   // C-VERIFICACION-IA: la verificación de fotos con IA no gasta más que su tope del día.
   if (c.env.DB)
     piezas.verificacion_ia = await saludVerificacionIa(c.env, c.env.DB).catch((e: unknown) => {

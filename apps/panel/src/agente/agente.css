@@ -1774,25 +1774,33 @@ small.agente-op-perfil.completo {
   white-space: nowrap;
 }
 
-/* C-AVISOS-ZONA-LOCALES: las tareas de la zona, arriba del inicio del Gerente. */
-.tareas-zona h2 {
+/* C-AVISOS-ZONA-LOCALES: las tareas de la zona, arriba del inicio del Gerente. C-LLAMADO-AUTOMATICO:
+   los llamados a conductores de su ciudad usan la misma tarjeta. */
+.tareas-zona h2,
+.llamados-zona h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
   font-size: 1.05rem;
 }
-.tareas-zona .tarea-zona {
+.tareas-zona .tarea-zona,
+.llamados-zona .tarea-zona {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding-top: 8px;
 }
-.tareas-zona .tarea-zona + .tarea-zona {
+.tareas-zona .tarea-zona + .tarea-zona,
+.llamados-zona .tarea-zona + .tarea-zona {
   border-top: 1px solid #e3e3e3;
 }
-.tareas-zona p {
+.tareas-zona p,
+.llamados-zona p {
   margin: 0;
+}
+.llamados-zona > .pista {
+  margin-top: 10px;
 }
 .tareas-zona .casilla {
   display: flex;

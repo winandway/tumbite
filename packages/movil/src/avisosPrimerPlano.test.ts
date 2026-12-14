@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { comoMostrarEnPrimerPlano, ofertaDelToque } from './avisosPrimerPlanoRegla';
+import {
+  comoMostrarEnPrimerPlano,
+  esLlamadoAConectarse,
+  ofertaDelToque,
+} from './avisosPrimerPlanoRegla';
 
 /**
  * C-AVISOS-PRIMER-PLANO (24 nov 2026; todos los países). Con expo-notifications 57, un aviso que llega
@@ -102,5 +106,14 @@ describe('C-OFERTA-NO-DISPONIBLE · el toque de un aviso de oferta (8 dic 2026, 
       /\/datos\/conductor\/ofertas\/\$\{encodeURIComponent\(oferta\.id\)\}\/estado/,
     );
     expect(inicio).toMatch(/Alert\.alert\(r\.titulo/);
+  });
+});
+
+describe('C-LLAMADO-AUTOMATICO: el aviso «Te necesitan en …» abre el inicio de Driver', () => {
+  it('el llamado automático y el del pasajero cerca abren el inicio; los demás avisos, no', () => {
+    expect(esLlamadoAConectarse({ tipo: 'llamado_conectarse', servicio: 'carro' })).toBe(true);
+    expect(esLlamadoAConectarse({ tipo: 'cliente_cerca', servicio: 'moto' })).toBe(true);
+    expect(esLlamadoAConectarse({ tipo: 'aviso_general' })).toBe(false);
+    expect(esLlamadoAConectarse(null)).toBe(false);
   });
 });

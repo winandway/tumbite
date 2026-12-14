@@ -1,5 +1,6 @@
 import { distanciaKm, formatearMonto } from '@tumbite/compartido';
 import { KM_MAXIMO_OFERTA, MINUTOS_UBICACION_VIGENTE, sqlPuedeVolver } from './operaciones';
+import { llamadoEnCurso } from './llamadoConectarse';
 
 /**
  * C-ASISTENTE-BUSQUEDA (14 dic 2026, orden de Richard por Gerencia) — todos los países.
@@ -61,6 +62,8 @@ export type Medida = {
   ofertaAbierta: { km: number | null } | null;
   /** El otro servicio (Moto ↔ Carro), si hay alguno libre cerca. */
   otro: { servicio: 'moto' | 'carro'; libres: number; kmCercano: number } | null;
+  /** C-LLAMADO-AUTOMATICO: el llamado automático de conductores está en curso en su ciudad. */
+  llamando?: boolean;
 };
 
 export type Decision = {
@@ -198,6 +201,10 @@ export async function medirBusqueda(db: D1Database, operacionId: string): Promis
       otro && otros.length
         ? { servicio: otro, libres: otros.length, kmCercano: Math.min(...otros.map((r) => r.km)) }
         : null,
+    llamando: await llamadoEnCurso(db, op.zona_id, op.servicio_id).catch((e: unknown) => {
+      console.error('asistente: llamado en curso', String(e));
+      return false;
+    }),
   };
 }
 
@@ -229,9 +236,13 @@ export function decidir(m: Medida, p: { subidaPosible: boolean }): Decision {
   }
   // La llave cambia solo cuando cambia lo que se diría: el motivo, las acciones y el tramo de tiempo.
   const tramo = m.segundos < SEGUNDOS_PARA_AVISAME ? 'antes' : 'despues';
-  const clave = [motivo, acciones.join('+'), tramo, m.conectados === 1 ? 'uno' : 'varios'].join(
-    '|',
-  );
+  const clave = [
+    motivo,
+    acciones.join('+'),
+    tramo,
+    m.conectados === 1 ? 'uno' : 'varios',
+    m.llamando ? 'llamando' : '',
+  ].join('|');
   return { motivo, acciones, clave };
 }
 
@@ -338,9 +349,13 @@ export function mensajeFijo(
     );
   else if (d.motivo === 'sin_conectados')
     partes.push(
-      es
-        ? 'No hay {servicio} conectados cerca ahora. Ya les avisamos a los que están cerca para que se conecten.'
-        : 'There are no {servicio} online nearby right now. We already let the ones nearby know.',
+      m.llamando
+        ? es
+          ? 'No hay {servicio} conectados cerca ahora. Estamos llamando a conductores cerca de ti para que se conecten.'
+          : 'There are no {servicio} online nearby right now. We’re calling drivers near you to go online.'
+        : es
+          ? 'No hay {servicio} conectados cerca ahora. Ya les avisamos a los que están cerca para que se conecten.'
+          : 'There are no {servicio} online nearby right now. We already let the ones nearby know.',
     );
   else if (d.motivo === 'todos_ocupados')
     partes.push(
@@ -359,6 +374,11 @@ export function mensajeFijo(
       es
         ? 'Los {servicio} cercanos no pudieron tomar tu viaje.'
         : 'The nearby {servicio} couldn’t take your trip.',
+    );
+  // C-LLAMADO-AUTOMATICO: con el llamado en curso, el pasajero sabe que estamos trayendo conductores.
+  if (m.llamando && (d.motivo === 'todos_ocupados' || d.motivo === 'todos_rechazaron'))
+    partes.push(
+      es ? 'Estamos llamando a conductores cerca de ti.' : 'We’re calling drivers near you.',
     );
   if (conAlternativa.cambio && d.acciones.includes('cambiar_servicio'))
     partes.push(

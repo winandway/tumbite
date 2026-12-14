@@ -3188,6 +3188,22 @@ CREATE TABLE IF NOT EXISTS asistente_busqueda_cambios (
 );
 CREATE INDEX IF NOT EXISTS idx_asistente_cambios_nueva ON asistente_busqueda_cambios (operacion_nueva);
 
+-- C-LLAMADO-AUTOMATICO (14 dic 2026): cada disparo del llamado automático de conductores (ciudad y
+-- servicio con pedidos sin conductor) y qué pedidos buscaban en ese momento, para medir lo salvado. Lo
+-- escribe solo el reloj, una fila por disparo; mirar no escribe.
+CREATE TABLE IF NOT EXISTS llamados_disparos (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  sin_conductor INTEGER NOT NULL DEFAULT 0,
+  buscando INTEGER NOT NULL DEFAULT 0,
+  llamados INTEGER NOT NULL DEFAULT 0,
+  pedidos_json TEXT NOT NULL DEFAULT '[]',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS llamados_disparos_zona ON llamados_disparos(zona_id, servicio_id, creado_en);
+CREATE INDEX IF NOT EXISTS llamados_disparos_dia ON llamados_disparos(creado_en);
+
 -- FASE 3 · EXCLUSIVIDAD Y ASIGNACIÓN (16 oct 2026, rama fase-3-exclusividad). Diseño:
 -- docs/ARQUITECTURA-MULTISERVICIO-V1.2.md §3.1–§3.4 y §5. Aquí solo van TABLAS e ÍNDICES.
 -- Los disparadores, las vistas y el cuadre de la ocupación los crea el servidor al arrancar
@@ -3215,6 +3231,10 @@ CREATE TABLE IF NOT EXISTS operaciones (
 );
 CREATE INDEX IF NOT EXISTS operaciones_cliente ON operaciones(cliente_id, creado_en);
 CREATE INDEX IF NOT EXISTS operaciones_busqueda ON operaciones(zona_id, servicio_id, creado_en) WHERE estado_general = 'buscando';
+-- C-LLAMADO-AUTOMATICO: los pedidos que terminaron sin conductor, por su hora (el reloj mira solo los
+-- de los últimos minutos; parcial: un pedido con conductor no entra).
+CREATE INDEX IF NOT EXISTS operaciones_sin_conductor_recientes ON operaciones(actualizado_en)
+  WHERE conductor_id IS NULL AND estado_general IN ('sin_conductor', 'cancelada');
 CREATE UNIQUE INDEX IF NOT EXISTS operaciones_una_activa ON operaciones(conductor_id) WHERE estado_general IN ('asignada', 'en_curso');
 
 CREATE TABLE IF NOT EXISTS viajes (

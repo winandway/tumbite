@@ -1970,6 +1970,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cliente_id",
     "creado_en"
   ],
+  "llamados_disparos": [
+    "id",
+    "zona_id",
+    "servicio_id",
+    "sin_conductor",
+    "buscando",
+    "llamados",
+    "pedidos_json",
+    "creado_en"
+  ],
   "operaciones": [
     "id",
     "servicio_id",

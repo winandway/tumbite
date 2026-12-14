@@ -834,6 +834,22 @@ agentes.post('/agent/team/stuck/:id/close-trip', limiteIntentos(20, 60_000), asy
  * C-AVISOS-ZONA-LOCALES: lo que la zona necesita y le toca resolver a quien está en el panel (tarea al
  * Gerente de Operaciones; reporte al Gerente de Zona). Solo SU zona, solo lee.
  */
+/**
+ * C-LLAMADO-AUTOMATICO: los llamados automáticos de conductores de SU ciudad en 24 horas (cuántos
+ * pedidos sin conductor, a cuántos llamamos, cuántos se conectaron y cuántos pedidos se salvaron).
+ */
+agentes.get('/agent/driver-calls', async (c) => {
+  const a = await exigirAgente(c);
+  if (!a.zona_id) return c.json({ zona: null, disparos: [] });
+  const db = base(c);
+  const { disparosDeZona } = await import('../llamadoConectarse');
+  const zona = await db
+    .prepare('SELECT nombre FROM zonas WHERE id = ?')
+    .bind(a.zona_id)
+    .first<{ nombre: string }>();
+  return c.json({ zona: zona?.nombre ?? null, disparos: await disparosDeZona(db, a.zona_id) });
+});
+
 agentes.get('/agent/zone-tasks', async (c) => {
   const a = await exigirAgente(c);
   const { tareasDeZona } = await import('../avisosZona');

@@ -327,61 +327,97 @@ export function WhatsappAvisos({ idioma }: { idioma: Idioma }) {
   );
 }
 
-// ───────── 0.5b-2: el llamado a conectarse cuando la ciudad está en rojo
+// ───────── C-LLAMADO-AUTOMATICO (14 dic 2026): el llamado automático de conductores (antes 0.5b-2)
 
 type AjustesLlamado = {
+  version: 2;
   encendido: boolean;
-  demandaMinima: number;
-  factor: number;
+  sinConductorMinimo: number;
+  minutosVentana: number;
+  minutosBuscando: number;
+  maxPorDisparo: number;
   porPersonaDia: number;
   horasEntre: number;
   horaDesde: number;
   horaHasta: number;
-  lotePorZona: number;
+  horasUbicacion: number;
   zonasApagadas: string[];
+  zonasMadrugada: string[];
 };
+type ZonaLlamado = { id: string; nombre: string; pais: string; disparos: number; llamados: number };
 type DatosLlamado = {
   ajustes: AjustesLlamado;
-  resumen: { hoy: number; hoyConectados: number; semana: number; semanaConectados: number };
+  resumen: {
+    hoy: number;
+    hoyConectados: number;
+    semana: number;
+    semanaConectados: number;
+    disparosHoy: number;
+    salvadosHoy: number;
+    salvadosSemana: number;
+  };
+  zonas?: ZonaLlamado[];
 };
 
 const TL = {
   es: {
-    titulo: 'Llamado a conectarse',
+    titulo: 'Llamado automático de conductores',
     ayuda:
-      'Cuando una ciudad está en rojo (muchos pedidos esperando conductor y pocos libres), avisamos en la app y por WhatsApp a los conductores que podrían recibirlos y no están conectados. Cada conductor puede apagarlo en su perfil.',
+      'Cuando en una ciudad hay pedidos sin conductor (o uno lleva demasiado buscando), Divoox llama a los conductores aprobados de ese tipo de vehículo que están desconectados, primero a los más cerca, con un aviso que dice cuántos clientes están pidiendo. El Gerente de Zona lo sabe en su celular y en su panel. Cada conductor puede apagarlo en su perfil.',
     encendido: 'Encendido',
-    hoy: 'Llamados hoy',
-    hoyConectados: 'Se conectaron por el aviso hoy',
-    semana: 'Llamados (7 días)',
+    disparosHoy: 'Veces que se disparó hoy',
+    hoy: 'Conductores llamados hoy',
+    hoyConectados: 'Se conectaron en 15 minutos (hoy)',
+    salvadosHoy: 'Pedidos salvados hoy',
     tasa: 'Se conectaron (7 días)',
-    demandaMinima: 'Pedidos esperando, como mínimo',
-    factor: 'Veces más pedidos que conductores libres',
-    porPersonaDia: 'Avisos por conductor al día',
-    horasEntre: 'Horas entre un aviso y otro',
+    salvadosSemana: 'Pedidos salvados (7 días)',
+    sinConductorMinimo: 'Pedidos sin conductor para llamar',
+    minutosVentana: 'En cuántos minutos',
+    minutosBuscando: 'O un pedido buscando más de (minutos)',
+    maxPorDisparo: 'Conductores por llamado, como mucho',
+    porPersonaDia: 'Llamados por conductor al día',
+    horasEntre: 'Horas entre un llamado y otro',
     horaDesde: 'Desde la hora (de la ciudad)',
     horaHasta: 'Hasta la hora',
-    lote: 'Conductores por ciudad en cada vuelta',
+    horasUbicacion: 'Última ubicación válida (horas)',
+    ciudades: 'Por ciudad',
+    ciudad: 'Ciudad',
+    llama: 'Llama',
+    madrugada: 'También de madrugada',
+    ultimas24: 'Últimas 24 horas',
+    disparos24: (d: number, l: number) =>
+      d === 0 ? 'Sin llamados' : `${d} ${d === 1 ? 'vez' : 'veces'} · ${l} llamados`,
     guardar: 'Guardar',
     guardado: 'Guardado.',
     cargando: 'Cargando…',
   },
   en: {
-    titulo: 'Call to go online',
+    titulo: 'Automatic driver call',
     ayuda:
-      'When a city is in red (many requests waiting for a driver and few free), we alert in the app and on WhatsApp the drivers who could take them and are offline. Each driver can turn it off in their profile.',
+      'When a city has requests without a driver (or one has been searching too long), Divoox calls the approved drivers of that vehicle type who are offline, the closest first, with an alert that says how many customers are requesting. The Zone Manager is told on their phone and in their panel. Each driver can turn it off in their profile.',
     encendido: 'On',
-    hoy: 'Calls today',
-    hoyConectados: 'Went online from the alert today',
-    semana: 'Calls (7 days)',
+    disparosHoy: 'Times it fired today',
+    hoy: 'Drivers called today',
+    hoyConectados: 'Went online within 15 minutes (today)',
+    salvadosHoy: 'Requests saved today',
     tasa: 'Went online (7 days)',
-    demandaMinima: 'Minimum requests waiting',
-    factor: 'Times more requests than free drivers',
-    porPersonaDia: 'Alerts per driver per day',
-    horasEntre: 'Hours between alerts',
+    salvadosSemana: 'Requests saved (7 days)',
+    sinConductorMinimo: 'Requests without a driver to call',
+    minutosVentana: 'Within how many minutes',
+    minutosBuscando: 'Or one request searching more than (minutes)',
+    maxPorDisparo: 'Most drivers per call',
+    porPersonaDia: 'Calls per driver per day',
+    horasEntre: 'Hours between calls',
     horaDesde: 'From hour (city time)',
     horaHasta: 'Until hour',
-    lote: 'Drivers per city each round',
+    horasUbicacion: 'Last valid location (hours)',
+    ciudades: 'By city',
+    ciudad: 'City',
+    llama: 'Calls',
+    madrugada: 'Also overnight',
+    ultimas24: 'Last 24 hours',
+    disparos24: (d: number, l: number) =>
+      d === 0 ? 'No calls' : `${d} ${d === 1 ? 'time' : 'times'} · ${l} called`,
     guardar: 'Save',
     guardado: 'Saved.',
     cargando: 'Loading…',
@@ -438,10 +474,12 @@ export function LlamadoConectarse({ idioma }: { idioma: Idioma }) {
       <p className="pista">{t.ayuda}</p>
       <div className="wa-cifras" data-testid="llamado-resumen">
         {[
+          [t.disparosHoy, r.disparosHoy ?? 0],
           [t.hoy, r.hoy],
           [t.hoyConectados, r.hoyConectados],
-          [t.semana, r.semana],
+          [t.salvadosHoy, r.salvadosHoy ?? 0],
           [t.tasa, r.semana ? `${Math.round((r.semanaConectados / r.semana) * 100)} %` : '—'],
+          [t.salvadosSemana, r.salvadosSemana ?? 0],
         ].map(([etq, n]) => (
           <div key={String(etq)} className="wa-cifra">
             <strong>{n}</strong>
@@ -460,14 +498,69 @@ export function LlamadoConectarse({ idioma }: { idioma: Idioma }) {
           {t.encendido}
         </label>
         <div className="wa-fila">
-          {numero('demandaMinima', t.demandaMinima, 1, 100)}
-          {numero('factor', t.factor, 1, 10, 0.5)}
-          {numero('porPersonaDia', t.porPersonaDia, 0, 5)}
+          {numero('sinConductorMinimo', t.sinConductorMinimo, 1, 50)}
+          {numero('minutosVentana', t.minutosVentana, 5, 120)}
+          {numero('minutosBuscando', t.minutosBuscando, 1, 30)}
+          {numero('maxPorDisparo', t.maxPorDisparo, 1, 100)}
+          {numero('porPersonaDia', t.porPersonaDia, 0, 10)}
           {numero('horasEntre', t.horasEntre, 1, 24)}
           {numero('horaDesde', t.horaDesde, 0, 23)}
           {numero('horaHasta', t.horaHasta, 1, 24)}
-          {numero('lotePorZona', t.lote, 1, 50)}
+          {numero('horasUbicacion', t.horasUbicacion, 1, 168)}
         </div>
+        {d.zonas?.length ? (
+          <table className="tabla" data-testid="llamado-ciudades">
+            <caption>{t.ciudades}</caption>
+            <thead>
+              <tr>
+                <th>{t.ciudad}</th>
+                <th>{t.llama}</th>
+                <th>{t.madrugada}</th>
+                <th>{t.ultimas24}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.zonas.map((z) => (
+                <tr key={z.id} data-testid={`llamado-ciudad-${z.id}`}>
+                  <td>
+                    {z.nombre} <span className="pista">{z.pais}</span>
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`${t.llama}: ${z.nombre}`}
+                      checked={!a.zonasApagadas.includes(z.id)}
+                      onChange={(e) =>
+                        setA({
+                          ...a,
+                          zonasApagadas: e.target.checked
+                            ? a.zonasApagadas.filter((x) => x !== z.id)
+                            : [...a.zonasApagadas, z.id],
+                        })
+                      }
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`${t.madrugada}: ${z.nombre}`}
+                      checked={a.zonasMadrugada.includes(z.id)}
+                      onChange={(e) =>
+                        setA({
+                          ...a,
+                          zonasMadrugada: e.target.checked
+                            ? [...a.zonasMadrugada, z.id]
+                            : a.zonasMadrugada.filter((x) => x !== z.id),
+                        })
+                      }
+                    />
+                  </td>
+                  <td>{t.disparos24(z.disparos, z.llamados)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
         <button
           type="button"
           className="boton"

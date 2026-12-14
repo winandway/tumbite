@@ -19,6 +19,7 @@ import { exigirAgente } from './agentes';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import {
   type FilaAviso,
+  CREADO_POR_LLAMADO,
   alcanceAviso,
   cifrasDe,
   desdeDeNovedad,
@@ -128,8 +129,9 @@ async function listar(c: C, quien: Quien) {
   const filtro =
     quien.tipo === 'gerente'
       ? "WHERE estado <> 'descartado' AND origen = 'gerente' AND zona_id = ?"
-      : "WHERE estado <> 'descartado' AND ? = ?";
-  const params = quien.tipo === 'gerente' ? [quien.zonaId] : [1, 1];
+      : // C-LLAMADO-AUTOMATICO: los avisos del llamado automático se miden en su propia sección.
+        "WHERE estado <> 'descartado' AND creado_por <> ?";
+  const params = quien.tipo === 'gerente' ? [quien.zonaId] : [CREADO_POR_LLAMADO];
   const [avisos, zonas] = await Promise.all([
     db
       .prepare(

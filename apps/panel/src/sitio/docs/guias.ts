@@ -3171,7 +3171,9 @@ const es: SeccionDocs[] = [
           'Cuentan los viajes y entregas terminados dentro de las fechas de la meta y de los servicios que dice la meta.',
           'Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez.',
           'Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay.',
-          'Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
+          'Avisos de mucha demanda: cuando en tu ciudad hay clientes pidiendo y faltan conductores conectados (dos o más pedidos se quedan sin conductor en 20 minutos, o uno lleva más de 4 minutos buscando), Divoox llama a los conductores aprobados de ese vehículo que están desconectados, primero a los más cerca. El aviso dice lo que pasa de verdad, por ejemplo «Hay 3 clientes pidiendo carro cerca de ti en tu ciudad. Conéctate ahora.». Al tocarlo, Divoox Driver se abre en el inicio, listo para que deslices y te conectes.',
+          'Para no molestarte: te llega como mucho una vez cada 2 horas y 3 veces al día, nunca entre las 11 de la noche y las 6 de la mañana (hora de tu ciudad), y nunca si estás en pausa o no tienes saldo para la comisión. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
+          'Gerentes de Zona: cada vez que en tu ciudad faltan conductores, te llega el aviso a tu celular («Faltan carros en tu ciudad: 3 pedidos sin conductor; llamamos a 18 conductores») y en el inicio de tu panel ves cada llamado con cuántos se conectaron en 15 minutos y cuántos pedidos se salvaron.',
           'Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 15 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga.',
         ],
         capturas: [
@@ -3185,12 +3187,23 @@ const es: SeccionDocs[] = [
             alt: 'El perfil de Divoox Driver con la fila «Avisos de mucha demanda» encendida.',
             pie: 'Aquí enciendes o apagas los avisos de mucha demanda.',
           },
+          {
+            src: '/docs/recorrido-llamado-aviso-es.webp',
+            alt: 'El aviso de Divoox Driver en el celular: «Te necesitan en Ciudad Ejemplo. Hay 3 clientes pidiendo carro cerca de ti en Ciudad Ejemplo. Conéctate ahora.»',
+            pie: 'El aviso dice cuántos clientes están pidiendo. Al tocarlo, deslizas y te conectas.',
+          },
+          {
+            src: '/docs/recorrido-llamado-gerente-es.webp',
+            alt: 'El inicio del panel del Gerente de Zona con la tarjeta «Llamados a conductores»: faltan carros, 3 pedidos sin conductor, llamamos a 18 conductores, cuántos se conectaron y cuántos pedidos se salvaron.',
+            pie: 'El Gerente de Zona ve cada llamado de su ciudad y su resultado.',
+          },
         ],
         preguntas: [
           '¿Cómo gano un bono por meta?',
           '¿Cuándo me pagan el bono de una meta?',
           '¿Cómo dejo de recibir los avisos de mucha demanda?',
           '¿Por qué me avisan que hay un cliente esperando cerca de mí?',
+          '¿Cada cuánto me llega el aviso de que me necesitan?',
         ],
         pasos: [
           'Abre Ganancias: tus metas con bono están arriba.',
@@ -9838,7 +9851,9 @@ const en: SeccionDocs[] = [
           'Finished trips and deliveries count when they happen within the goal’s dates and for the services the goal names.',
           'When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once.',
           'Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available.',
-          'High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”',
+          'High-demand alerts: when customers in your city are requesting and there aren’t enough drivers online (two or more requests go without a driver within 20 minutes, or one has been searching for more than 4 minutes), Divoox calls the approved drivers of that vehicle who are offline, the closest first. The alert says what is really happening, for example “3 customers are requesting a car near you in your city. Go online now.” Tap it and Divoox Driver opens on the home screen, ready for you to slide and go online.',
+          'So we don’t bother you: you get it at most once every 2 hours and 3 times a day, never between 11 p.m. and 6 a.m. (your city’s time), and never while you’re paused or don’t have the balance for the commission. To stop them, open your profile and tap “High-demand alerts.”',
+          'Zone Managers: every time your city is short on drivers, you get the alert on your phone (“More car drivers needed in your city: 3 requests without a driver; we called 18 drivers”), and on your panel’s home you see each call with how many went online within 15 minutes and how many requests were saved.',
           'A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 15 minutes. The same “High-demand alerts” switch turns them off.',
         ],
         capturas: [
@@ -9852,12 +9867,23 @@ const en: SeccionDocs[] = [
             alt: 'The Divoox Driver profile with the “High-demand alerts” row turned on.',
             pie: 'This is where you turn high-demand alerts on or off.',
           },
+          {
+            src: '/docs/recorrido-llamado-aviso-en.webp',
+            alt: 'The Divoox Driver alert on the phone: “You’re needed in Sample City. 3 customers are requesting a car near you in Sample City. Go online now.”',
+            pie: 'The alert says how many customers are requesting. Tap it, slide, and go online.',
+          },
+          {
+            src: '/docs/recorrido-llamado-gerente-en.webp',
+            alt: 'The Zone Manager panel home with the “Driver calls” card: more car drivers needed, 3 requests without a driver, we called 18 drivers, how many went online and how many requests were saved.',
+            pie: 'The Zone Manager sees each call in their city and its result.',
+          },
         ],
         preguntas: [
           'How do I earn a goal bonus?',
           'When do I get paid a goal bonus?',
           'How do I stop high-demand alerts?',
           'Why am I told a rider is waiting near me?',
+          'How often can I get the alert that I’m needed?',
         ],
         pasos: [
           'Open Earnings: your goals with a bonus are at the top.',

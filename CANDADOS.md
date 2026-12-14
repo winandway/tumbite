@@ -2,6 +2,23 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-LLAMADO-AUTOMATICO · Cuando faltan conductores en una ciudad, Divoox llama solo a los desconectados más cercanos, por la cola escalonada, y avisa al Gerente de Zona (14 dic 2026, orden de Richard por Gerencia: «debería haber un cerebro que piense a dónde enviar») — todos los países · servidor, panel (superadmin y Gerente de Zona), Divoox Driver (versión nueva de tienda), Docs y Camila
+
+- **Qué se rompía.** En Ciudad Guayana, en 24 horas, 14 de 21 pedidos se quedaron sin conductor con solo 6 conectados. El llamado del 30 nov contaba solo los pedidos que seguían buscando frente a los libres: cuando los pedidos ya se habían cancelado o vencido, no quedaba ninguno «buscando» y el llamado nunca salía. Gerencia mandó el aviso a mano.
+- **Causa real.** La regla miraba la foto del momento (buscando contra libres), no lo que había pasado en los últimos minutos.
+- **Qué se hizo.**
+  - Disparo por ciudad y vehículo: dos o más pedidos sin conductor en 20 minutos (los que buscan más de un minuto y los que terminaron sin conductor o cancelados sin conductor), o uno buscando más de 4 minutos. Una misma ciudad y vehículo no se vuelve a disparar antes de 15 minutos.
+  - A quién: aprobados de ese vehículo, desconectados, de la ciudad, con cuenta real, sin pausa, sin bloqueo, con saldo para la comisión y sin haber apagado «Avisos de mucha demanda». Primero los más cerca de los pedidos (última ubicación de las últimas 48 horas); sin ubicación, al final. Como mucho 30 por disparo.
+  - Para no molestar: 1 cada 2 horas y 3 al día por conductor, y el tope de avisos generales del día (los llamados no son urgentes: no lo saltan). Nunca de 11 de la noche a 6 de la mañana, hora de la ciudad, salvo la ciudad marcada «También de madrugada».
+  - Texto verdadero: «Hay 3 clientes pidiendo carro cerca de ti en …» (solo dice «cerca de ti» si está a 10 km o menos) o «En los últimos 20 minutos, N clientes pidieron … y no encontraron conductor».
+  - **Nada sale de golpe (C-AVISOS-ESCALONADOS):** el llamado no manda avisos directos. Pone un aviso en la cola de los avisos generales (uno para los de cerca y otro para el resto) y el reloj los reparte por tandas por minuto, junto con los demás avisos. Esos avisos llevan `creado_por = 'llamado_automatico'`: no salen en la lista de «Avisos a conductores» y al tocarlos abren el inicio de Driver («Desliza para conectarte»). Solo quien no tiene Driver con avisos en ningún teléfono recibe WhatsApp.
+  - Al Gerente de Zona: aviso a su celular («Faltan carros en …: 3 pedidos sin conductor; llamamos a 18 conductores») y la tarjeta «Llamados a conductores» en su panel.
+  - Medición en el superadmin (WhatsApp y avisos → Llamado automático): disparos, llamados, conectados en 15 minutos, pedidos salvados (buscaban en el disparo y los tomó un conductor llamado en ese disparo), y cada ciudad con su interruptor. Canario `llamadoAutomatico`.
+  - Camila (asistente de la búsqueda): mientras hay un llamado en curso en esa ciudad y vehículo, le dice al pasajero «Estamos llamando a conductores cerca de ti».
+- **Commit.** Rama `fase-llamado-automatico`.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/llamadoConectarse.test.ts` (el caso de Guayana, la cercanía, los topes, la madrugada, el Gerente, la medición, Camila y la cola escalonada). Comprobado en ROJO: con la regla vieja el caso de Guayana no llamaba a nadie, y si el llamado vuelve a mandar directo la prueba de la cola falla.
+- **Qué NO tocar.** No mandar el llamado directo al celular (siempre por la cola). No marcarlo urgente. No llamar a cuentas de prueba ni a quien apagó los avisos. No quitar el tope de 15 minutos entre disparos de una ciudad.
+
 ## C-AVISOS-GENERALES · Avisos de Divoox a los conductores: se escriben en el panel, salen al celular por tandas con tope y quedan en «Avisos» de Driver; cada novedad del tren deja su borrador (13 dic 2026, Richard por Gerencia: «programar las notificaciones generales para todos los conductores de todo lo que se haga») — todos los países · servidor, panel (superadmin y Gerente de Zona), Divoox Driver (iOS, Android y web), Docs y ayuda interna
 
 - **Qué faltaba:** cada novedad para los conductores (el arreglo de la desconexión, cambiar la foto con camisa, recargar por pago móvil) la contaba Richard a mano por WhatsApp en cada grupo. No había forma de mandarla desde Divoox ni de saber quién la vio.

@@ -102,6 +102,8 @@ avisosWhatsappRutas.get('/admin/camila/llamado-conectarse', async (c) => {
     ajustes: await l.leerAjustesLlamado(db),
     fabrica: l.AJUSTES_LLAMADO_DE_FABRICA,
     resumen: await l.resumenLlamados(db),
+    // C-LLAMADO-AUTOMATICO: cada ciudad con su interruptor y sus disparos de 24 horas.
+    zonas: await l.zonasDelLlamado(db),
   });
 });
 

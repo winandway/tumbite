@@ -63,6 +63,7 @@ import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import { AvisosConductores } from '../panel/AvisosConductores';
 import './agente.css';
 import { TareasZona } from './TareasZona';
+import { LlamadosZona } from './LlamadosZona';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): el panel del Agente Divoox (`/agent`, español en `/es/agent`).
@@ -799,6 +800,7 @@ function Dentro({
                 idioma={idioma}
                 alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
               />
+              <LlamadosZona idioma={idioma} />
               <TarjetaPerfil
                 idioma={idioma}
                 avance={op.perfil}
@@ -969,6 +971,8 @@ function Inicio({
     <section data-testid="agente-inicio">
       {/* C-AVISOS-ZONA-LOCALES: lo que la zona necesita, arriba de todo. */}
       <TareasZona idioma={idioma} alVerificar={alVerificar} />
+      {/* C-LLAMADO-AUTOMATICO: cuándo faltaron conductores y a cuántos llamamos. */}
+      <LlamadosZona idioma={idioma} />
       <TarjetaEnVivo
         idioma={idioma}
         vista={equipo}
