@@ -1,3 +1,4 @@
+import { recordarPorBase } from './recordarPorBase';
 import type { Env } from './env';
 import { cuentaDeGuion } from './entorno';
 import { TELEFONO_DIEZ } from './esquema';
@@ -292,7 +293,17 @@ export async function codigoPosiblePara(
   const pais = paisDeE164(para);
   if (!pais || (await paisesApagados(db)).has(pais)) return false;
   try {
-    if (!(await canalesPara(env, db, para)).length) return false;
+    // C-RECORDAR-POR-BASE (14 dic 2026): para decidir si se PIDE el código, el gasto del día de hace
+    // menos de un minuto basta mientras esté lejos del tope (se leía en cada carga de pantalla). Desde
+    // el 80 % de cualquier presupuesto se cuenta en la base cada vez: al llenarse, la puerta se abre en
+    // la llamada siguiente y nadie queda trancado. Al MANDAR, canalesPara vuelve a contar sin memoria.
+    let gasto = await recordarPorBase(db, 'gasto-codigos-hoy', () => gastoHoy(db));
+    if (
+      gasto.smsUsd >= 0.8 * presupuestoSmsDia(env) ||
+      gasto.whatsappUsd >= 0.8 * presupuestoWhatsappDia(env)
+    )
+      gasto = await gastoHoy(db);
+    if (!(await canalesPara(env, db, para, gasto)).length) return false;
     if (!enCola && (await cupoCodigos(env, db)).lleno) return false;
   } catch (e) {
     // Si no se puede contar, no se exige: nadie queda trancado por una lectura fallida.

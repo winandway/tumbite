@@ -1,3 +1,4 @@
+import { olvidarPorBase } from '../recordarPorBase';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { olvidarErrorSmsMasivo } from '../smsMasivo';
@@ -314,6 +315,28 @@ describe('C-TELEFONO-TOPES · ningún robot convierte el código en una factura'
     expect(sms).toHaveLength(0);
   });
 
+  it('C-RECORDAR-POR-BASE: cerca del tope el gasto se cuenta en la base cada vez; al llenarse, la puerta se abre en la llamada siguiente', async () => {
+    espiarSms();
+    const m = mundo({ ...TWILIO, SMS_PRESUPUESTO_DIA_USD: '1' });
+    const cli = await registrar(m, 'cliente', '+13055558877');
+    const sms = async (desde: number, hasta: number) => {
+      for (let i = desde; i < hasta; i++)
+        await m.DB.prepare(
+          "INSERT INTO sms_enviados (id, usuario_id, tipo, estado, proveedor) VALUES (?, ?, 'aviso', 'enviado', 'twilio')",
+        )
+          .bind(`b${i}`, cli.id)
+          .run();
+    };
+    const puerta = async () =>
+      (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta;
+    // 9 SMS de Twilio a 0,09 = 0,81 dólares: más del 80 % de 1 dólar, todavía se pide el código.
+    await sms(0, 9);
+    expect(await puerta()).not.toBeNull();
+    // Tres más pasan el tope (1,08 dólares): la llamada siguiente ya lo ve, sin esperar el minuto recordado.
+    await sms(9, 12);
+    expect(await puerta()).toBeNull();
+  });
+
   it('el presupuesto agotado abre la puerta (nadie queda trancado) y el canario lo dice', async () => {
     espiarSms();
     const m = mundo({ ...TWILIO, SMS_PRESUPUESTO_DIA_USD: '1' });
@@ -328,6 +351,8 @@ describe('C-TELEFONO-TOPES · ningún robot convierte el código en una factura'
       )
         .bind(`s${i}`, cli.id)
         .run();
+    // C-RECORDAR-POR-BASE: el gasto saltó del 0 al tope de golpe, dentro del minuto recordado.
+    olvidarPorBase(m.DB);
     expect(
       (await m.llamar('GET', '/datos/cuentas/telefono', undefined, cli.token)).datos.puerta,
     ).toBeNull();
