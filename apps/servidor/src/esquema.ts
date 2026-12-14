@@ -669,6 +669,7 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ],
   // C-VENTA-MINIMA-GERENTE (13 dic 2026): la venta mínima de saldo del Gerente, por ciudad.
   ['agentes_ciudad', 'venta_minima', 'INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100)'],
+  ['agentes_ciudad', 'recargas_agente_id', 'TEXT'],
 ];
 
 /**

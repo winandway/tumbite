@@ -1451,5 +1451,12 @@
   "gerente-tarea-panico-listo-en": [750, 520],
   "gerente-tarea-panico-listo-es": [750, 520],
   "gerente-tarea-verificacion-en": [750, 795],
-  "gerente-tarea-verificacion-es": [750, 870]
+  "gerente-tarea-verificacion-es": [750, 870],
+  "recarga-pm-aprobada-es": [480, 1039],
+  "recarga-pm-bandeja-es": [480, 1039],
+  "recarga-pm-confirmar-es": [480, 1039],
+  "recarga-pm-enviada-es": [480, 1039],
+  "recarga-pm-no-llego-es": [480, 1039],
+  "recarga-pm-pagar-es": [480, 1039],
+  "recarga-pm-ya-pague-es": [480, 1039]
 }

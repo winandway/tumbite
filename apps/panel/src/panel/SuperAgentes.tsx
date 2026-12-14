@@ -11,6 +11,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { RecargasGerencia } from './RecargasGerencia';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { TEXTOS_OPERACIONES } from '../agente/textosOperaciones';
@@ -324,6 +325,8 @@ type Ag = {
 };
 type Ciudad = {
   zonaId: string;
+  /** C-RECARGA-PAGO-MOVIL: quién confirma las recargas (null = el Gerente de Zona). */
+  recargasAgenteId?: string | null;
   nombre: string;
   pais: string;
   moneda: string;
@@ -589,6 +592,14 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
           setBienvenida(bv ?? null);
           recargar();
         }}
+      />
+      {/* C-RECARGA-PAGO-MOVIL: lo atrasado y quién confirma en cada ciudad. */}
+      <RecargasGerencia
+        idioma={idioma}
+        ciudades={datos.ciudades}
+        agentes={datos.agentes}
+        dinero={dinero}
+        alCambiar={recargar}
       />
       <h3>{t.ciudades}</h3>
       <p className="pista">{t.ciudadesAyuda}</p>

@@ -989,6 +989,11 @@ export async function venderSaldo(
      * valor, la de su ciudad. En bolívares queda fijada la tasa BCV del momento y los bolívares exactos.
      */
     cobradoEn?: 'USD' | 'VES';
+    /**
+     * C-RECARGA-PAGO-MOVIL: la venta nace de una recarga por pago móvil que el conductor ya pagó. No
+     * hace falta tenerlo delante (pagó a distancia) y en bolívares rige la tasa que quedó fijada al pedir.
+     */
+    deRecarga?: { tasa: number | null; fecha: string | null };
   },
 ) {
   exigirOperando(a);
@@ -1015,12 +1020,19 @@ export async function venderSaldo(
       throw new ErrorDatos('Esa venta ya quedó hecha. Empieza una venta nueva.', undefined, 409);
     return sinConductor(ya);
   }
-  if (!(await loTieneDelante(db, a.id, p.conductorId)))
+  if (!p.deRecarga && !(await loTieneDelante(db, a.id, p.conductorId)))
     throw new ErrorDatos('Busca de nuevo al conductor antes de venderle saldo.', 'conductor', 409);
   const cobradoEn = p.cobradoEn ?? ciudad.pagaEn;
   if (cobradoEn === 'VES' && ciudad.pais !== 'VE')
     throw new ErrorDatos('Solo en Venezuela se cobra en bolívares.', 'cobradoEn', 422);
-  const mano = await enMano(db, ciudad.pais, cobradoEn, p.monto);
+  const mano =
+    p.deRecarga && cobradoEn === 'VES' && p.deRecarga.tasa
+      ? {
+          tasa: p.deRecarga.tasa,
+          fecha: p.deRecarga.fecha,
+          refMonto: equivalenteLocal(p.monto, p.deRecarga.tasa),
+        }
+      : await enMano(db, ciudad.pais, cobradoEn, p.monto);
   // C-SALDO-PREPAGO-GERENTE: donde se paga en bolívares, su saldo para vender es prepago: la venta exige
   // que le alcance y, en la MISMA tanda, lo baja (y cancela la deuda que sube el disparador).
   const prepago = saldoPrepago(ciudad.pagaEn);
@@ -1467,7 +1479,7 @@ export async function listarAgentes(db: D1Database, agenteId?: string) {
 export async function ciudadesAgentes(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo, c.venta_minima,
+      `SELECT z.id, z.nombre, z.pais, z.moneda, c.activo, c.paga_en, c.efectivo_en, c.minimo, c.tope_conductor_dia, c.comision_bp, c.doble_firma_desde, c.comision_saldo, c.venta_minima, c.recargas_agente_id,
               (SELECT COUNT(*) FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo') AS agentes
          FROM zonas z LEFT JOIN agentes_ciudad c ON c.zona_id = z.id
         WHERE z.activa = 1 ORDER BY z.pais DESC, z.nombre LIMIT 200`,
@@ -1495,6 +1507,8 @@ export async function ciudadesAgentes(db: D1Database) {
     // C-VENTA-MINIMA-GERENTE: null = la de fábrica (2 dólares).
     ventaMinima: z.venta_minima == null ? null : Number(z.venta_minima),
     ventaMinimaFabrica: VENTA_MINIMA_FABRICA,
+    // C-RECARGA-PAGO-MOVIL: quién confirma las recargas por pago móvil (null = el Gerente de Zona).
+    recargasAgenteId: z.recargas_agente_id == null ? null : String(z.recargas_agente_id),
     agentes: Number(z.agentes),
   }));
 }

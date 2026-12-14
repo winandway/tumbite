@@ -3276,6 +3276,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     (m) => `The minimum top-up in your city is ${dolaresEn(m[1])}.`,
   ],
   [/^El máximo por venta es de (.+)\.$/, (m) => `The maximum per sale is ${dolaresEn(m[1])}.`],
+  // C-RECARGA-PAGO-MOVIL: lo más que el conductor puede recargar ahora con su Gerente.
+  [
+    /^Lo más que puedes recargar ahora es (.+)\.$/,
+    (m) => `The most you can top up right now is ${dolaresEn(m[1])}.`,
+  ],
   [
     /^Hoy ya vendiste (.+) y tu tope del día es de (.+)\. Hoy puedes vender hasta (.+) más\.$/,
     (m) =>

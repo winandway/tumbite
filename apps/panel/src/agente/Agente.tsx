@@ -11,6 +11,7 @@ import {
   Printer,
   ScanLine,
   ShieldCheck,
+  Smartphone,
   UserPlus,
   Users,
   Wallet,
@@ -55,6 +56,7 @@ import {
 import { Deudores } from './Deudores';
 import { RegistrosGerente, TEXTOS_REGISTROS } from './Registros';
 import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
+import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import './agente.css';
 import { TareasZona } from './TareasZona';
 
@@ -681,8 +683,13 @@ function Dentro({
   const veSoporte = yo.permisos?.['soporte.ver'] === true;
   const soporte = useSoporte(veSoporte);
   const ts = enIdioma(TEXTOS_SOPORTE, idioma);
+  // C-RECARGA-PAGO-MOVIL: «Recargas por confirmar» de su ciudad; su número son las que esperan.
+  const [vueltaRecargas, setVueltaRecargas] = useState(0);
+  const recargasEsperan = useRecargasPendientes(true, vueltaRecargas);
+  const tre = enIdioma(TEXTOS_RECARGAS, idioma);
   const pestanas = [
     ['inicio', t.inicio, House],
+    ['recargas', tre.pestana, Smartphone],
     ...(veSoporte ? ([['soporte', ts.pestana, LifeBuoy]] as const) : []),
     ...(equipo.vista?.esGerente ? ([['equipo', te.enVivo, Users]] as const) : []),
     // C-GERENTE-OPERACIONES: su equipo de operaciones, solo para el Gerente de Zona.
@@ -725,6 +732,11 @@ function Dentro({
             {clave === 'soporte' && soporte.esperando ? (
               <span className="agente-insignia" aria-label={ts.esperan(soporte.esperando)}>
                 {soporte.esperando}
+              </span>
+            ) : null}
+            {clave === 'recargas' && recargasEsperan ? (
+              <span className="agente-insignia" aria-label={tre.esperan(recargasEsperan)}>
+                {recargasEsperan}
               </span>
             ) : null}
             {clave === 'retiros' && retiros.porPagar ? (
@@ -877,6 +889,15 @@ function Dentro({
           bandeja={soporte.bandeja}
           fallo={soporte.fallo}
           releer={soporte.releer}
+        />
+      ) : vista === 'recargas' ? (
+        <Recargas
+          idioma={idioma}
+          dinero={dinero}
+          alCambiar={() => {
+            setVueltaRecargas((n) => n + 1);
+            void recargar();
+          }}
         />
       ) : vista === 'registros' && veRegistros ? (
         <RegistrosGerente idioma={idioma} />

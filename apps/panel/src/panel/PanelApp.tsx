@@ -63,6 +63,7 @@ import { Anuncios } from './Anuncios';
 import { Promociones } from './Promociones';
 import { Equipo } from './Equipo';
 import { Billetera } from './Billetera';
+import { RecargarPagoMovil } from './RecargarPagoMovil';
 import { Regalos } from './Regalos';
 import { Pedidos } from './Pedidos';
 import { AdminEspera, AdminZonas } from './AdminZonas';
@@ -634,6 +635,9 @@ export function PanelApp({ ruta }: { ruta: string }) {
     contenido = <TabuladorGerente idioma={idioma} />;
   else if (!esAdmin && !esRestaurante && ruta === '/panel/team-details')
     contenido = <DatosEquipoGerente idioma={idioma} nombre={usuario.nombre} />;
+  else if (usuario.rol === 'repartidor' && ruta === '/panel/top-up')
+    // C-RECARGA-PAGO-MOVIL: «Ya pagué» por pago móvil desde la web (divoox.com/panel/top-up).
+    contenido = <RecargarPagoMovil idioma={idioma} />;
   else if (usuario.rol === 'repartidor' && ruta === '/panel/earnings')
     // C-ALTA-COBROS-DENTRO: Driver abre aquí sus cobros (puente con la sesión ya iniciada).
     contenido = <Billetera usuario={usuario} idioma={idioma} />;

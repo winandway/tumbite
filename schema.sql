@@ -6099,7 +6099,51 @@ CREATE TABLE IF NOT EXISTS agentes_ciudad (
   efectivo_en TEXT CHECK (efectivo_en IS NULL OR efectivo_en IN ('USD', 'VES')),
   -- C-VENTA-MINIMA-GERENTE (13 dic 2026, Richard): lo menos que vende el Gerente de una vez, en
   -- centavos de dólar. Sin valor rige el de fábrica (2 dólares). No es el mínimo del cobro en efectivo.
-  venta_minima INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100)
+  venta_minima INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100),
+  -- C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard): quién confirma las recargas por pago móvil de la
+  -- ciudad. Sin valor, el Gerente de Zona de la ciudad.
+  recargas_agente_id TEXT
+) WITHOUT ROWID;
+
+-- C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard): el conductor le pagó por pago móvil al responsable de su
+-- ciudad y tocó «Ya pagué». Monto en centavos de dólar de saldo; en bolívares, la tasa y los bolívares
+-- quedan FIJADOS al pedir. «Sí llegó» acredita con la venta de saldo de siempre (venta_id).
+CREATE TABLE IF NOT EXISTS recargas_pago_movil (
+  id TEXT PRIMARY KEY,
+  -- Sin REFERENCES, como ventas_saldo_agente: borrar una cuenta no recorre esta tabla (C-LECTURAS).
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  agente_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto > 0),
+  pagado_en TEXT NOT NULL CHECK (pagado_en IN ('USD', 'VES')),
+  tasa REAL,
+  tasa_fecha TEXT,
+  bs INTEGER,
+  referencia TEXT NOT NULL,
+  banco_origen TEXT NOT NULL,
+  captura TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobada', 'rechazada')),
+  motivo TEXT,
+  venta_id TEXT,
+  atendida_por TEXT,
+  atendida_en TEXT,
+  recordada_en TEXT,
+  escalada_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (pagado_en = 'USD' OR (tasa IS NOT NULL AND bs IS NOT NULL))
+);
+-- Una referencia no se usa dos veces con el mismo responsable (salvo la que dijo «No llegó»).
+CREATE UNIQUE INDEX IF NOT EXISTS recargas_pm_referencia ON recargas_pago_movil (agente_id, referencia) WHERE estado <> 'rechazada';
+CREATE INDEX IF NOT EXISTS recargas_pm_pendientes ON recargas_pago_movil (estado, creado_en);
+CREATE INDEX IF NOT EXISTS recargas_pm_agente ON recargas_pago_movil (agente_id, estado, creado_en);
+CREATE INDEX IF NOT EXISTS recargas_pm_conductor ON recargas_pago_movil (conductor_id, creado_en);
+
+-- C-RECARGA-PAGO-MOVIL: el aviso diario «sin saldo» o «sin pago móvil» sale una vez por día.
+CREATE TABLE IF NOT EXISTS recargas_pm_avisos (
+  agente_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  PRIMARY KEY (agente_id, tipo, dia)
 ) WITHOUT ROWID;
 
 -- «Cobrar en efectivo»: el conductor aparta un monto de sus ganancias y recibe un código de un solo

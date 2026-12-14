@@ -24,6 +24,7 @@ export const INDICE_MANUAL_GERENTE = [
   'business/zone-manager-support-inbox',
   'business/zone-manager-settle-with-divoox',
   'business/zone-manager-sell-balance',
+  'business/zone-manager-confirm-top-ups',
   'business/zone-manager-pay-cash-outs',
   'business/zone-manager-withdrawals',
   'business/zone-manager-earnings',
@@ -463,6 +464,53 @@ const es: Guia[] = [
       'Escribe tu PIN y toca «Ya cobré: acreditar el saldo». Entrégale el recibo o tócalo para imprimirlo.',
     ],
     nota: 'Cobra siempre primero y acredita después: una venta confirmada no se puede deshacer pasados 10 minutos.',
+  },
+  {
+    id: 'zone-manager-confirm-top-ups',
+    titulo: 'Cómo confirmar recargas por pago móvil',
+    resumen:
+      'Un conductor te paga por pago móvil y toca «Ya pagué» con la captura. Te llega el aviso, revisas tu banco y tocas «Sí llegó» con tu PIN: el saldo le llega al instante, una sola vez.',
+    explicacion: [
+      'Los conductores de tu ciudad pueden recargar su saldo sin ir a tu punto: te pagan a tu pago móvil y, en su app o en la web, tocan «Ya pagué». Escriben el saldo que recargan, si pagaron en bolívares o en dólares, la referencia, el banco desde donde pagaron y adjuntan la captura del pago.',
+      'En ese momento te llega un aviso al celular y la solicitud aparece en la pestaña «Recargas» de tu panel, con su número. Ves la captura, el saldo que vas a acreditar, lo que te pagó (en bolívares, el monto exacto a la tasa BCV que quedó fija al pedir), la referencia y el banco.',
+      'Revisa en tu banco que el pago llegó con ese monto y esa referencia. Si llegó, toca «Sí llegó» y confirma con tu PIN: el saldo sale de tu saldo para vender, le llega al conductor y queda en tu «Billetera de ventas» como una venta por pago móvil. Aunque toques dos veces, se acredita una sola vez.',
+      'Si no llegó, toca «No llegó» y elige el motivo. El conductor lo ve en su app y puede corregir la solicitud y enviarla de nuevo. Una misma referencia no se puede usar dos veces contigo.',
+      'Si una recarga lleva media hora esperando, te llega un recordatorio. A la hora, la ve la Gerencia de Divoox, que puede confirmarla en tu nombre. Para recibir recargas tienes que tener cargado tu pago móvil en «Datos para mi equipo» y saldo para vender: si te falta alguno, a tus conductores no les aparece «Ya pagué» y a ti te llega el aviso.',
+    ],
+    capturas: [
+      {
+        src: '/docs/recarga-pm-bandeja-es.webp',
+        alt: 'La pestaña Recargas del panel del Gerente de Zona con dos recargas por confirmar, cada una con la captura del pago, el saldo a acreditar, lo pagado en bolívares, la referencia y el banco.',
+        pie: 'La bandeja «Recargas por confirmar». Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-pm-confirmar-es.webp',
+        alt: 'La recarga abierta con el texto de cuánto se va a acreditar, la casilla del PIN y el botón Acreditar el saldo.',
+        pie: '«Sí llegó» se confirma con tu PIN. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-pm-aprobada-es.webp',
+        alt: 'El aviso en verde de que el saldo ya está en la cuenta del conductor y la recarga en la lista de atendidas.',
+        pie: 'El saldo le llega al conductor al instante. Datos de ejemplo.',
+      },
+      {
+        src: '/docs/recarga-pm-no-llego-es.webp',
+        alt: 'La lista de motivos para decir que el pago no llegó y el botón Avisar al conductor.',
+        pie: '«No llegó» lleva su motivo. Datos de ejemplo.',
+      },
+    ],
+    preguntas: [
+      '¿Cómo confirmo una recarga por pago móvil?',
+      '¿Qué hago si el pago no llegó a mi banco?',
+      '¿Por qué mis conductores no ven «Ya pagué»?',
+    ],
+    pasos: [
+      'Cuando te llegue el aviso «Recarga por confirmar», abre tu panel en la pestaña «Recargas».',
+      'Mira la captura, el monto y la referencia, y revisa en tu banco que el pago llegó.',
+      'Si llegó, toca «Sí llegó», escribe tu PIN y toca «Acreditar el saldo».',
+      'Si no llegó, toca «No llegó», elige el motivo y toca «Avisar al conductor».',
+    ],
+    nota: 'Acredita solo lo que ya ves en tu banco. Una captura no es el pago.',
   },
   {
     id: 'zone-manager-pay-cash-outs',
@@ -1195,6 +1243,25 @@ const en: Guia[] = [
       'Enter your PIN and tap “I collected: credit the balance.” Give them the receipt or tap it to print.',
     ],
     nota: 'Always collect first and credit after: a confirmed sale can’t be undone after 10 minutes.',
+  },
+  {
+    id: 'zone-manager-confirm-top-ups',
+    titulo: 'Confirming remote top-ups: not used in the United States',
+    resumen:
+      'In the United States drivers don’t keep a fee balance, so there are no top-ups for you to confirm. This tool is used only in countries where drivers pay the Divoox fee from a prepaid balance.',
+    explicacion: [
+      'In countries where drivers collect orders in person, the Divoox fee comes out of a prepaid balance. There, a driver can pay their Zone Manager from a distance and send the receipt; the Zone Manager checks it in their bank and credits the balance with their PIN, only once.',
+      'In the United States customers pay by card in the app and drivers are paid out by Stripe Connect, so there is no balance to top up and nothing to confirm.',
+    ],
+    capturas: [
+      {
+        src: '/docs/recorrido-repartidor-ganancias-en.webp',
+        alt: 'The Earnings tab in Divoox Driver: today’s total with base pay, bonuses and tips, in US dollars.',
+        pie: 'In the United States drivers see their earnings; there is no balance to top up.',
+      },
+    ],
+    preguntas: ['Do I confirm driver top-ups in the United States?'],
+    pasos: ['Nothing to do in the United States: drivers are paid in the app.'],
   },
   {
     id: 'zone-manager-pay-cash-outs',

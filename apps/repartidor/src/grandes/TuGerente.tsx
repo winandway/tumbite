@@ -6,6 +6,7 @@ import { Boton, C, Text, abrirPagina } from '@tumbite/movil';
 import { comoLlegar } from '../comoLlegar';
 import { Mapa } from '../piezas/Mapa';
 import type { UbicacionLider } from './PermisoUbicacion';
+import { RecargaPagoMovil } from './RecargaPagoMovil';
 
 /**
  * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia: «Tu Gerente de Zona», borrador aprobado tal
@@ -327,7 +328,10 @@ export function TuGerente({
   alEscribirSoporte,
   alRecargar,
   alEditar,
+  api,
 }: {
+  /** C-RECARGA-PAGO-MOVIL: con la sesión, «Ya pagué» debajo del pago móvil de su Gerente. */
+  api?: Api;
   datos: MiGerente | null;
   idioma: Idioma;
   alEscribirSoporte: () => void;
@@ -449,7 +453,9 @@ export function TuGerente({
             </Text>
           ) : null}
         </View>
-      ) : g.formasPago.length ? (
+      ) : null}
+      {g.pagoMovil && api && !g.esUsted ? <RecargaPagoMovil api={api} idioma={idioma} /> : null}
+      {g.pagoMovil ? null : g.formasPago.length ? (
         <View style={tarjeta} testID="gerente-formas-pago">
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.comoPagar}</Text>
           <Text style={{ color: C.secundario }}>

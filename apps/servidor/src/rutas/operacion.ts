@@ -18,6 +18,7 @@ import {
   TAREA_CAMILA_SEMANAL,
 } from '../camila/aprendizaje';
 import { TAREA_GERENTES_SEMANAL } from '../gerentesZona';
+import { TAREA_RECARGAS_AVISOS, TAREA_RECARGAS_VIGILAR } from '../recargasPagoMovil';
 import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '../llegadaEstimada';
@@ -4523,6 +4524,10 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_SEMANAL,
   // C-GERENTE-ZONA: deja «por pagar» la semana pasada de cada Gerente de Zona (una vez por semana).
   TAREA_GERENTES_SEMANAL,
+  // C-RECARGA-PAGO-MOVIL: recuerda a los 30 minutos y sube a Gerencia a la hora (en horario).
+  TAREA_RECARGAS_VIGILAR,
+  // C-RECARGA-PAGO-MOVIL (cada hora): sin saldo o sin pago móvil, el aviso del día al responsable.
+  TAREA_RECARGAS_AVISOS,
   TAREA_COMPLETAR_DATOS_GERENTE,
   // C-CAMILA: una vez al día borra los contadores de códigos de días anteriores y los códigos vencidos.
   TAREA_CAMILA_LIMPIEZA,

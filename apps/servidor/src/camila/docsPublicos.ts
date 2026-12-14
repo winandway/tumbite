@@ -1474,6 +1474,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/top-up-by-mobile-payment",
+  "titulo": "Cómo recargar saldo por pago móvil",
+  "resumen": "Pagas al pago móvil de tu Gerente, tocas «Ya pagué» y adjuntas la captura. Cuando confirma el pago, el saldo te llega al instante.",
+  "preguntas": [
+   "¿Cómo recargo mi saldo por pago móvil?",
+   "¿Cuánto tengo que pagar en bolívares?",
+   "¿Qué hago si dice «No se encontró el pago»?"
+  ],
+  "pasos": [
+   "Abre «Mi equipo» en la app Divoox Driver o entra a divoox.com/panel/top-up.",
+   "Paga al pago móvil de tu Gerente el monto exacto que te indica la pantalla.",
+   "Toca «Ya pagué», escribe el saldo, la referencia y tu banco, y adjunta la captura.",
+   "Toca «Enviar a mi Gerente» y espera el aviso de «Aprobado»."
+  ],
+  "cuerpo": "Tu saldo paga la comisión de Divoox de cada viaje. Para recargarlo no tienes que ir al punto de tu Gerente: le pagas por pago móvil y le avisas desde la app Divoox Driver, en «Mi equipo», o desde la web, en divoox.com/panel/top-up. Ahí ves a quién pagarle: su banco, su teléfono y su cédula, con un botón para copiar cada dato. Escribe el saldo que recargas en dólares (desde 2 dólares). Si pagas en bolívares, la pantalla te dice el monto exacto a la tasa BCV del día: paga exactamente ese monto. Después de pagar, toca «Ya pagué», escribe la referencia que te dio tu banco, elige el banco desde donde pagaste y adjunta la captura del pago con «Tomar foto» o «Elegir de la galería». Toca «Enviar a mi Gerente». Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo. Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/points-to-measure",
   "titulo": "Puntos por medir: confirma un lugar con «Estoy aquí»",
   "resumen": "Si el equipo de Divoox te pide confirmar lugares en la calle, te aparecen en «Puntos por medir». Vas a cada uno, en el punto exacto tocas «Estoy aquí» y tomas tres fotos del lugar con la cámara. El equipo revisa cada medición antes de cambiar el mapa.",
@@ -4940,6 +4958,19 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When they arrive, check that their photo, vehicle, and plate match and tell them your code."
   ],
   "cuerpo": "As soon as a driver accepts your ride, their profile appears on the ride screen with the label “Your driver”: their photo, first name, arrival time, and their vehicle with its color and license plate. If they have a track record, you see how many trips they’ve done, their rating, and how long they’ve been with Divoox. If they’re new, it says “New to Divoox”: you’ll never see zeros or an empty rating. The green ring and the “Identity verified” badge mean Divoox checked their identity. “Vehicle verified” means we checked the vehicle. They only show if they really are verified. If the driver added them, you also see their fleet, the languages they speak, and something short about them. You only see what you need to recognize them: never their last name, phone number, or email. Below the profile is your code to start the ride: you tell it to your driver when they pick you up."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/top-up-by-mobile-payment",
+  "titulo": "Topping up with your Zone Manager: not needed in the United States",
+  "resumen": "In the United States customers pay in the app, so you don’t keep a fee balance and there is nothing to top up: what you earn on each delivery shows under Earnings.",
+  "preguntas": [
+   "Do I need to top up a balance to deliver in the United States?"
+  ],
+  "pasos": [
+   "In the app, tap “Earnings” to see what you earned."
+  ],
+  "cuerpo": "A fee balance exists only in countries where drivers collect orders in person. There, a driver can pay their Zone Manager from a distance, send the receipt from the app and get the balance as soon as the Zone Manager confirms it. In the United States orders are paid by card in the app, so there is no balance to top up."
  },
  {
   "idioma": "en",
