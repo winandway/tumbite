@@ -2,6 +2,7 @@ import { poderParaComision } from './creditoConductor';
 import { esGerenteSql } from './gerentesZona';
 import { cuentasQueReciben, esPagoACelular, perfilPasajeros } from '@tumbite/compartido';
 import type { Env } from './env';
+import { SQL_SOLO_COMIDA_O_NADA } from './ciudadSinAbrir';
 import { ZONA_REAL_SQL } from './cuentaPais';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
 import { MINUTOS_UBICACION_VIGENTE } from './operaciones';
@@ -141,7 +142,8 @@ export async function queTeFalta(
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.doc_frente IS NOT NULL) AS documento,
              EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = d.usuario_id AND p.activa = 1) AS encendido,
              EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = d.usuario_id AND h.estado = 'aprobada') AS habilitado,
-             EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto
+             EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto,
+             ${SQL_SOLO_COMIDA_O_NADA('d.zona_id')} AS solo_comida
              FROM repartidores d LEFT JOIN zonas z ON z.id = d.zona_id
             WHERE d.usuario_id = ?`,
         )
@@ -188,6 +190,7 @@ export async function queTeFalta(
         encendido: number;
         habilitado: number;
         abierto: number;
+        solo_comida: number;
       }
     | undefined;
   const vehiculos = (filas[1]?.results ?? []) as FilaVehiculo[];
@@ -287,6 +290,10 @@ export async function queTeFalta(
       !Number(f?.elegible_sin_comida) &&
       !Number(f?.restaurantes));
   if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
+  // C-CIUDAD-SIN-ABRIR: si además su ciudad no tiene abierto nada fuera de Comida, para él su ciudad
+  // aún no abre: queda en espera, como quien vive donde no hay zona (su cuenta lista, le avisamos).
+  const ciudadSinAbrir = soloComidaVacia && Boolean(f?.zona) && Number(f?.solo_comida) === 1;
+  const espera = enEspera || ciudadSinAbrir;
 
   // 5. Lo subido que todavía nadie revisa porque falta enviarlo (C-PAPEL-DICE-LA-VERDAD). Va ANTES del
   // dinero (C-REGALO-ESPERA, 30 nov 2026): Driver muestra una cosa a la vez, y pedir saldo primero
@@ -345,12 +352,12 @@ export async function queTeFalta(
   // el reparto exige para ofrecer (C-BARRA-IGUAL-REPARTO): conectado con la señal de hace horas no recibe.
   return {
     recibeViajes:
-      !enEspera && Boolean(f && Number(f.elegible) && Number(f.ubicacion)) && !soloComidaVacia,
-    enEspera,
+      !espera && Boolean(f && Number(f.elegible) && Number(f.ubicacion)) && !soloComidaVacia,
+    enEspera: espera,
     // C-GERENTE-ZONA: al Gerente de Zona solo se le pide identidad (nunca vehículo, papeles ni saldo).
     faltas: gerente
       ? faltas.filter((x) => FALTAS_GERENTE.has(x.clave))
-      : enEspera
+      : espera
         ? faltas.filter((x) => FALTAS_EN_ESPERA.has(x.clave))
         : faltas,
     gerente,

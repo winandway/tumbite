@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { CAPTURAS_CARGA_RAPIDA, GUIA_CARGA_RAPIDA } from './cargaRapida';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 
 /**
  * C-CARTA-FACIL (14 dic 2026) — todos los países. La guía «Sube tu carta en minutos» está publicada en
@@ -19,7 +20,9 @@ describe('C-CARTA-FACIL: la guía pública de la carga rápida', () => {
       expect(g.capturas?.map((c) => c.src)).toEqual(
         CAPTURAS_CARGA_RAPIDA.map((n) => `/docs/recorrido-${n}-${idioma}.webp`),
       );
-      for (const c of g.capturas ?? []) expect(existsSync(join(PUBLICO, c.src))).toBe(true);
+      // C-CAPTURAS-ALMACEN: viven en el almacén (fuera del paquete) y se sirven en /docs/<nombre>.webp.
+      for (const c of g.capturas ?? [])
+        expect(existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src)).toBe(true);
       expect(g.pasos.length).toBeGreaterThanOrEqual(3);
       for (const q of g.preguntas ?? []) expect(q).toMatch(/\?$/);
       const texto = JSON.stringify(g).toLowerCase();

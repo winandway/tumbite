@@ -647,6 +647,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "decidida_en",
     "decidida_por"
   ],
+  "fotos_camisa": [
+    "clave",
+    "usuario_id",
+    "resultado",
+    "confianza",
+    "leida_en",
+    "pedida_en"
+  ],
   "kyc_piezas": [
     "usuario_id",
     "pieza",
@@ -3994,7 +4002,36 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "comision_bp",
     "doble_firma_desde",
     "comision_saldo",
-    "efectivo_en"
+    "efectivo_en",
+    "venta_minima",
+    "recargas_agente_id"
+  ],
+  "recargas_pago_movil": [
+    "id",
+    "conductor_id",
+    "zona_id",
+    "agente_id",
+    "monto",
+    "pagado_en",
+    "tasa",
+    "tasa_fecha",
+    "bs",
+    "referencia",
+    "banco_origen",
+    "captura",
+    "estado",
+    "motivo",
+    "venta_id",
+    "atendida_por",
+    "atendida_en",
+    "recordada_en",
+    "escalada_en",
+    "creado_en"
+  ],
+  "recargas_pm_avisos": [
+    "agente_id",
+    "tipo",
+    "dia"
   ],
   "cobros_efectivo": [
     "id",
@@ -4170,6 +4207,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "aplazados",
     "omitidos",
     "incluidos"
+  ],
+  "avisos_sin_responder": [
+    "tipo",
+    "ref",
+    "nivel",
+    "creado_en"
+  ],
+  "correos_reenviados": [
+    "comunicacion_id",
+    "usuario_id",
+    "clase",
+    "creado_en"
   ],
   "correos_aplazados": [
     "id",

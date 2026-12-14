@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 
 /**
@@ -6,11 +7,13 @@ import { DOCS } from './guias';
  * Docs, en español e inglés, sin nada técnico ni privado, y con capturas que existen de verdad.
  */
 // Las imágenes que de verdad están en la carpeta pública (solo los nombres; no se cargan).
-const ARCHIVOS = new Set(
-  Object.keys(import.meta.glob('../../../public/docs/*.webp')).map((r) =>
+// C-CAPTURAS-ALMACEN: y las que viven en el almacén del sitio, servidas en la misma dirección.
+const ARCHIVOS = new Set([
+  ...Object.keys(import.meta.glob('../../../public/docs/*.webp')).map((r) =>
     r.replace('../../../public', ''),
   ),
-);
+  ...CAPTURAS_EN_ALMACEN,
+]);
 const PROHIBIDO = [
   /superadmin/i,
   /control-[0-9a-f]/i,

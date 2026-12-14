@@ -1,4 +1,5 @@
 import { PalancaKyc } from './PalancaKyc';
+import { type Billetera, BilleteraVentas } from '../agente/BilleteraVentas';
 import { useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
@@ -10,6 +11,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { RecargasGerencia } from './RecargasGerencia';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
 import { TEXTOS_OPERACIONES } from '../agente/textosOperaciones';
@@ -84,6 +86,8 @@ export const TEXTOS_SUPER_AGENTES = {
       bloqueado: 'Pagos bloqueados',
     },
     fondo: 'Fondo',
+    saldoVender: 'Saldo para vender (USD)',
+    fondoBsCol: 'Fondo para pagar (Bs.)',
     debe: 'Debe por saldo vendido',
     pagado: 'Pagado',
     vendido: 'Vendido',
@@ -200,6 +204,8 @@ export const TEXTOS_SUPER_AGENTES = {
       bloqueado: 'Payouts locked',
     },
     fondo: 'Float',
+    saldoVender: 'Balance to sell (USD)',
+    fondoBsCol: 'Fund to pay drivers (local currency)',
     debe: 'Owes for balance sold',
     pagado: 'Paid out',
     vendido: 'Sold',
@@ -313,6 +319,8 @@ type Ag = {
   lng?: number | null;
   avisoFondo: number;
   fondo: number;
+  /** C-DOS-CAJAS-GERENTE: la caja en bolívares para pagar conductores (null = no tiene). */
+  fondoBs?: number | null;
   fondoBajo: boolean;
   deuda: number;
   fondoRecibido: number;
@@ -323,6 +331,8 @@ type Ag = {
 };
 type Ciudad = {
   zonaId: string;
+  /** C-RECARGA-PAGO-MOVIL: quién confirma las recargas (null = el Gerente de Zona). */
+  recargasAgenteId?: string | null;
   nombre: string;
   pais: string;
   moneda: string;
@@ -339,6 +349,8 @@ type Ciudad = {
   /** C-SALDO-PREPAGO-GERENTE: prepago donde se paga en bolívares, y cómo cobra su comisión. */
   saldoPrepago?: boolean;
   comisionSaldo?: 'sumar_saldo' | 'pago_aparte' | 'descuento_carga';
+  /** C-VENTA-MINIMA-GERENTE: la venta mínima propia (null = la de fábrica, 2 dólares). */
+  ventaMinima?: number | null;
   agentes: number;
 };
 type Topes = Record<string, number>;
@@ -369,6 +381,8 @@ type Ficha = CajaEquipo & {
   acciones: { accion: string; objeto: string; detalle: string; ip: string; creadoEn: string }[];
   /** C-CARGAR-SALDO-GERENTE: la tasa del día de su país (null si no usa bolívares o no hay). */
   tasa?: { tasa: number; fecha: string } | null;
+  /** C-BILLETERA-GERENTE: lo cobrado en dólares y bolívares, lo entregado y venta por venta. */
+  billetera?: Billetera;
 };
 
 const aCentavos = (s: string) => Math.round(Number(String(s).replace(',', '.') || 0) * 100);
@@ -523,7 +537,8 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                 <th>{t.agente}</th>
                 <th>{t.ciudad}</th>
                 <th>{t.estado}</th>
-                <th>{t.fondo}</th>
+                <th>{t.saldoVender}</th>
+                <th>{t.fondoBsCol}</th>
                 <th>{t.debe}</th>
                 <th>{t.pagado}</th>
                 <th>{t.vendido}</th>
@@ -536,7 +551,15 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
                   <td>{a.nombre}</td>
                   <td>{a.ciudad}</td>
                   <td>{estadoDe(a)}</td>
-                  <td className={a.fondoBajo ? 'peligro' : undefined}>{dinero(a.fondo)}</td>
+                  <td
+                    className={a.fondoBajo ? 'peligro' : undefined}
+                    data-testid={`agente-saldo-vender-${a.id}`}
+                  >
+                    {dinero(a.fondo)}
+                  </td>
+                  <td data-testid={`agente-fondo-bs-${a.id}`}>
+                    {a.fondoBs == null ? '—' : formatearMonto(a.fondoBs, 'VES', idioma)}
+                  </td>
                   <td>{dinero(a.deuda)}</td>
                   <td>{dinero(a.pagado)}</td>
                   <td>{dinero(a.vendido)}</td>
@@ -584,6 +607,14 @@ export function SuperAgentes({ idioma }: { idioma: Idioma }) {
           setBienvenida(bv ?? null);
           recargar();
         }}
+      />
+      {/* C-RECARGA-PAGO-MOVIL: lo atrasado y quién confirma en cada ciudad. */}
+      <RecargasGerencia
+        idioma={idioma}
+        ciudades={datos.ciudades}
+        agentes={datos.agentes}
+        dinero={dinero}
+        alCambiar={recargar}
       />
       <h3>{t.ciudades}</h3>
       <p className="pista">{t.ciudadesAyuda}</p>
@@ -683,6 +714,7 @@ function FormCiudad({
       comision: String(c.comisionBp / 100),
       dobleFirma: c.dobleFirmaDesde == null ? '' : aDolares(c.dobleFirmaDesde),
       comisionSaldo: (c.comisionSaldo ?? 'sumar_saldo') as string,
+      ventaMinima: c.ventaMinima == null ? '' : aDolares(c.ventaMinima),
     },
     almacen: almacenNavegador,
   });
@@ -708,6 +740,8 @@ function FormCiudad({
           : null,
         dobleFirmaDesde: v.dobleFirma.trim() ? aCentavos(v.dobleFirma) : null,
         comisionSaldo: v.comisionSaldo,
+        // C-VENTA-MINIMA-GERENTE: vacío = la de fábrica (2 dólares).
+        ventaMinima: v.ventaMinima.trim() ? aCentavos(v.ventaMinima) : null,
       });
       await b.limpiar();
       alGuardar();
@@ -798,6 +832,20 @@ function FormCiudad({
             onChange={(e) => b.cambiar('comision', e.target.value)}
           />
           <small className="pista">{textosExtra(idioma).comisionCiudadAyuda}</small>
+        </label>
+        <label className="campo">
+          {textosExtra(idioma).ventaMinima}
+          <input
+            type="number"
+            inputMode="decimal"
+            min="1"
+            step="0.01"
+            placeholder="2"
+            value={v.ventaMinima}
+            data-testid="agentes-ciudad-venta-minima"
+            onChange={(e) => b.cambiar('ventaMinima', e.target.value)}
+          />
+          <small className="pista">{textosExtra(idioma).ventaMinimaAyuda}</small>
         </label>
         <label className="campo">
           {textosExtra(idioma).dobleFirma}
@@ -1211,7 +1259,10 @@ function FichaAgente({
           <div className="flex-kpis" data-testid="agente-conciliacion">
             {(
               [
-                [t.fondo, dinero(a.fondo), a.fondoBajo],
+                [t.saldoVender, dinero(a.fondo), a.fondoBajo],
+                ...(a.fondoBs == null
+                  ? []
+                  : ([[t.fondoBsCol, formatearMonto(a.fondoBs, 'VES', idioma), false]] as const)),
                 [t.debe, dinero(a.deuda), false],
                 [t.enLaMano, dinero(a.fondo + a.deuda), false],
                 [t.fondoRecibido, dinero(a.fondoRecibido), false],
@@ -1227,6 +1278,7 @@ function FichaAgente({
           </div>
           <p className="pista">{t.enLaManoAyuda}</p>
           <CajaGerente key={`caja-${vuelta}`} agenteId={a.id} idioma={idioma} />
+          <BilleteraVentas datos={ficha?.billetera} idioma={idioma} dinero={dinero} delEquipo />
           <CajaDeAgente
             idioma={idioma}
             agenteId={a.id}

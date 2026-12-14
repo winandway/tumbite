@@ -31,6 +31,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { GestionFranquicia, SolicitudesFranquicia } from './GestionFranquicia';
 import { pedir } from './api';
+import { CorreosPerdidos } from './CorreosPerdidos';
 import { EncabezadoPagina, EsqueletoTabla, Pastilla } from './armazon/Piezas';
 import { guardado, guardar, tomarPrecarga } from './precarga';
 import { TableroSuper } from './TableroSuper';
@@ -668,6 +669,7 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       <h2>{t.salud}</h2>
       <p className="suave">{t.saludAyuda}</p>
       <SaludPiezas />
+      <CorreosPerdidos idioma={idioma} />
       <h2>{t.errores}</h2>
       <p className="suave">{t.erroresAyuda}</p>
       <ErroresServidor idioma={idioma} />

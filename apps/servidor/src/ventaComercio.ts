@@ -1,9 +1,10 @@
 import {
   type Agente,
-  VENTA_MINIMA,
+  ventaMinimaDe,
   anotarAccion,
   ciudadAgentes,
   enMano,
+  exigirMontoDeVenta,
   exigirOperando,
   numeroRecibo,
   saldoAgente,
@@ -102,8 +103,7 @@ export async function venderSaldoComercio(
     );
   const cfg = await leerConfigPais(db, ciudad.pais);
   const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax);
-  if (p.monto < Math.max(cfg.recargaMin, VENTA_MINIMA) || p.monto > maximo)
-    throw new ErrorDatos('La recarga está fuera de los límites permitidos.', 'monto', 409);
+  exigirMontoDeVenta(p.monto, ventaMinimaDe(ciudad, cfg), maximo);
   const id = `vc-${a.id.slice(0, 8)}-${p.idem}`;
   const ya = await reciboVentaComercio(db, a.id, id);
   if (ya) {

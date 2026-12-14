@@ -3103,6 +3103,7 @@ export function Inicio() {
           <TuGerente
             datos={miGerente}
             idioma={idioma}
+            api={api}
             alEscribirSoporte={() => {
               setAyudaEnChat(true);
               setVista('ayuda');

@@ -100,7 +100,9 @@ describe('C-REGISTRO-TODO-EL-PAIS · Driver en espera de su ciudad no promete tr
       'Te avisamos apenas abramos. Mientras tanto, termina tus papeles para empezar ese mismo día.',
     );
     const lista = estadoSinConectar('es', { enEspera: true, registroIncompleto: false })!;
-    expect(lista.detalle).toBe('Tu cuenta ya está lista. Te avisamos apenas abramos.');
+    expect(lista.detalle).toBe(
+      'Tu cuenta ya está lista y estás entre los primeros conductores de tu ciudad. Te avisamos apenas abramos.',
+    );
     expect(lista.detalle).not.toMatch(/papeles/);
     const en = estadoSinConectar('en', { enEspera: true, registroIncompleto: true })!;
     expect(en.titulo).toBe('No trips in your city yet');

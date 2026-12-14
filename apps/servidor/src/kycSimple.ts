@@ -1,3 +1,4 @@
+import { camisaDelPerfil } from './fotoCamisa';
 import {
   QUE_MUESTRA,
   type QueMuestra,
@@ -5,6 +6,7 @@ import {
   colorGuardadoConFecha,
   esperadoDeFoto,
   lecturaGuardadaConFecha,
+  sinCamisaDe,
 } from './verificacionIa';
 import { agrupador } from './agrupador';
 import { cruceDePlacas } from './placaCruzada';
@@ -74,6 +76,8 @@ export type LecturaDoc = {
   vence: string | null;
   vencido: boolean;
   confianza: number | null;
+  /** C-FOTO-CON-CAMISA: en la cara, si la lectura vio a la persona sin camisa (`si`) o con duda. */
+  sinCamisa?: 'si' | 'duda';
   /**
    * C-SIN-LECTURA-CON-MOTIVO: en una foto sin lectura, por qué (para decirlo en la ficha en vez de
    * «sin lectura automática»): `aviso_anterior`, `sin_permiso`, `espera_si`, `tope_dia` o `proveedor`.
@@ -343,7 +347,7 @@ export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaK
 const MOTOR = new Set(['moto', 'carro']);
 
 export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<FichaKyc> {
-  const [barra, e, kyc, cara, otras, g] = await Promise.all([
+  const [barra, e, kyc, cara, otras, g, camisa] = await Promise.all([
     barraActivacion(db, id, env),
     estadoVerificacion(db, id),
     db
@@ -356,6 +360,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       .first<{ resultado: string; confianza: number | null; color: string }>(),
     fotosDeOtrosCaminos(db, id),
     graciaDe(db, id),
+    // C-FOTO-CON-CAMISA: lo que vio la lectura en su foto de perfil ya aprobada.
+    camisaDelPerfil(db, id),
   ]);
   const vId = barra.vehiculo?.id ?? e.vehiculo?.id ?? null;
   const [veh, docsV, lic] = await Promise.all([
@@ -457,6 +463,11 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       vence: l?.vence ?? null,
       vencido: l?.vencido === 'si',
       confianza: f.ia_confianza,
+      ...(paso === 'cara' && sinCamisaDe(cruda as Record<string, unknown> | null) !== 'no'
+        ? { sinCamisa: sinCamisaDe(cruda as Record<string, unknown> | null) as 'si' | 'duda' }
+        : paso === 'cara' && camisa
+          ? { sinCamisa: camisa.sinCamisa }
+          : {}),
     };
   };
   const pedidaDe = (pasos: readonly PasoVerificacion[]) =>

@@ -32,6 +32,12 @@ describe('C-SERVICIO-SE-REARMA: Driver vuelve a levantar el servicio de ubicaci�
       debeRearmarServicio({ ...base, ahora: base.ultimaLecturaTarea + SERVICIO_CALLADO_MS + 1 }),
     ).toBe(true);
   });
+  it('si la notificación fija del servicio no está, el servicio está muerto: se rearma', () => {
+    expect(debeRearmarServicio({ ...base, servicioVisible: false })).toBe(true);
+    expect(debeRearmarServicio({ ...base, servicioVisible: true })).toBe(false);
+    // Sin poder saberlo (sin permiso de notificaciones), manda el resto de la regla.
+    expect(debeRearmarServicio({ ...base, servicioVisible: null })).toBe(false);
+  });
   it('nunca con la app detrás (Android no deja arrancarlo), ni en iPhone, ni sin tarea', () => {
     const roto = { ...base, armadaEnEsteProceso: false };
     expect(debeRearmarServicio({ ...roto, appDelante: false })).toBe(false);
@@ -41,6 +47,8 @@ describe('C-SERVICIO-SE-REARMA: Driver vuelve a levantar el servicio de ubicaci�
   it('el servicio de ubicación usa la regla: apaga y vuelve a armar, nunca «ya está» a ciegas', () => {
     const src = fuente('ubicacionFondo.ts');
     expect(src).toMatch(/debeRearmarServicio\(\{/);
+    expect(src).toMatch(/servicioVisible: await servicioVisible\(textos\.titulo\)/);
+    expect(src).toMatch(/getPresentedNotificationsAsync\(\)/);
     expect(src).not.toMatch(
       /if \(await Location\.hasStartedLocationUpdatesAsync\(TAREA_UBICACION\)\) return true;/,
     );

@@ -66,8 +66,11 @@ export const SERVICIO_CALLADO_MS = 2 * 60_000;
  * que sí y volver a arrancarla no hace nada. Desde ahí la ubicación solo llega con la app abierta.
  *
  * Regla: con Android, la app delante y la tarea registrada, se apaga y se vuelve a armar (eso sí
- * levanta el servicio con su notificación fija) cuando este proceso todavía no la armó él mismo o
- * cuando la tarea lleva más de SERVICIO_CALLADO_MS sin dar una lectura. Nunca con la app detrás:
+ * levanta el servicio con su notificación fija) cuando este proceso todavía no la armó él mismo,
+ * cuando la tarea lleva más de SERVICIO_CALLADO_MS sin dar una lectura, o cuando la notificación
+ * fija del servicio NO está entre las notificaciones activas de la app (`servicioVisible` false: el
+ * servicio está muerto aunque la tarea siga registrada). `servicioVisible` null = no se puede saber
+ * (sin permiso de notificaciones, Android no la muestra aunque el servicio esté vivo). Nunca con la app detrás:
  * Android no deja arrancar el servicio desde atrás y quedaría apagado.
  */
 export function debeRearmarServicio(p: {
@@ -77,9 +80,10 @@ export function debeRearmarServicio(p: {
   armadaEnEsteProceso: boolean;
   ultimaLecturaTarea: number | null;
   ahora: number;
+  servicioVisible?: boolean | null;
 }): boolean {
   if (p.plataforma !== 'android' || !p.appDelante || !p.tareaRegistrada) return false;
-  if (!p.armadaEnEsteProceso) return true;
+  if (!p.armadaEnEsteProceso || p.servicioVisible === false) return true;
   return p.ultimaLecturaTarea === null || p.ahora - p.ultimaLecturaTarea > SERVICIO_CALLADO_MS;
 }
 

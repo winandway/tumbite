@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import { equivalenteLocal } from '@tumbite/compartido';
+import { FOTO_PRUEBA } from './pruebas/ayuda';
+import { mundo } from './pruebas/agentesMundo';
+import { avisosDeRecargas, contadorRecargas, vigilarRecargas } from './recargasPagoMovil';
+
+/**
+ * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard) — Venezuela. De punta a punta: el conductor paga al pago
+ * móvil de su Gerente, toca «Ya pagué» con la captura; la solicitud llega a la bandeja del Gerente;
+ * «Sí llegó» acredita una sola vez (aunque se toque dos veces), «No llegó» lleva su motivo; la
+ * referencia no se repite; sin saldo para vender no aparece «Ya pagué»; a los 30 minutos se recuerda
+ * y a la hora sube a Gerencia.
+ */
+const TASA = 400;
+
+async function listo(o: { pagaEn?: 'USD' | 'VES'; fondo?: number; sinPagoMovil?: boolean } = {}) {
+  const m = await mundo();
+  await m.DB.prepare(
+    `INSERT INTO tasas_cambio (pais, fecha, fuente, tasa) VALUES ('VE', date('now', '-4 hours'), 'bcv', ${TASA})`,
+  ).run();
+  expect((await m.ciudad({ pagaEn: o.pagaEn ?? 'USD' })).estado).toBe(200);
+  const a = await m.agente('Gerente De Ejemplo');
+  if (o.fondo) expect((await m.fondo(a.id, o.fondo, 'ZELLE-0009')).estado).toBe(200);
+  if (!o.sinPagoMovil)
+    await m.DB.prepare(
+      "INSERT INTO gerente_contacto (usuario_id, pm_banco, pm_telefono, pm_documento) VALUES (?, '0102', '04140000000', 'V-00000000')",
+    )
+      .bind(a.usuarioId)
+      .run();
+  const c = await m.conductor('Conductor De Ejemplo');
+  const token = (c as { token: string }).token;
+  const estado = () =>
+    m.e.m.llamar('GET', '/datos/repartidor/recargas-pago-movil', undefined, token);
+  const captura = async () => {
+    const res = await m.e.m.crudo('/datos/repartidor/recargas-pago-movil/captura', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'image/webp' },
+      body: FOTO_PRUEBA as BodyInit,
+    });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as { captura: string }).captura;
+  };
+  const yaPague = async (cuerpo: Record<string, unknown> = {}) =>
+    m.e.m.llamar(
+      'POST',
+      '/datos/repartidor/recargas-pago-movil',
+      {
+        monto: 500,
+        pagadoEn: 'VES',
+        tasaVista: TASA,
+        referencia: `REF${Math.floor(Math.random() * 1e8)}`,
+        bancoOrigen: '0105',
+        captura: await captura(),
+        ...cuerpo,
+      },
+      token,
+    );
+  const bandeja = () => m.como(a.cookie, 'GET', 'recharges');
+  const aprobar = (id: string) =>
+    m.como(a.cookie, 'POST', `recharges/${id}/approve`, { pin: '2580' });
+  const rechazar = (id: string, motivo = 'No aparece en mi banco') =>
+    m.como(a.cookie, 'POST', `recharges/${id}/reject`, { motivo });
+  const saldo = async () =>
+    Number(
+      (
+        await m.DB.prepare(
+          "SELECT COALESCE(SUM(monto), 0) AS s FROM libro WHERE cuenta_id = ? AND bolsillo = 'prepago'",
+        )
+          .bind(c.id)
+          .first<{ s: number }>()
+      )?.s ?? 0,
+    );
+  return { m, a, c, token, estado, yaPague, bandeja, aprobar, rechazar, saldo };
+}
+
+const envDe = (p: { m: { DB: D1Database } }) => ({ DB: p.m.DB }) as never;
+
+describe('C-RECARGA-PAGO-MOVIL: de punta a punta', () => {
+  it('pedir, verla en la bandeja con su captura, aprobar: el saldo llega UNA vez aunque toque dos', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const e = await p.estado();
+    expect(e.datos).toMatchObject({ disponible: true, minimo: 200 });
+    expect(e.datos.receptor.pagoMovil).toMatchObject({ banco: '0102' });
+    const r = await p.yaPague();
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    expect(r.datos.recarga).toMatchObject({
+      estado: 'pendiente',
+      bs: equivalenteLocal(500, TASA),
+      tasa: TASA,
+    });
+    const b = await p.bandeja();
+    expect(b.datos.pendientes).toHaveLength(1);
+    expect(b.datos.pendientes[0]).toMatchObject({
+      monto: 500,
+      pagadoEn: 'VES',
+      bancoOrigen: '0105',
+    });
+    const foto = await p.m.e.m.crudo(`/datos/agent/recharges/${r.datos.recarga.id}/photo`, {
+      headers: { cookie: p.a.cookie },
+    });
+    expect(foto.status).toBe(200);
+    const [uno, dos] = await Promise.all([
+      p.aprobar(r.datos.recarga.id),
+      p.aprobar(r.datos.recarga.id),
+    ]);
+    expect(uno.estado, JSON.stringify(uno.datos)).toBe(200);
+    expect(dos.estado, JSON.stringify(dos.datos)).toBe(200);
+    expect(await p.saldo()).toBe(500);
+    expect((await p.aprobar(r.datos.recarga.id)).estado).toBe(200);
+    expect(await p.saldo()).toBe(500);
+    const venta = await p.m.DB.prepare(
+      'SELECT paga_en, ref_tasa, ref_monto, medio FROM ventas_saldo_agente',
+    ).all();
+    expect(venta.results).toEqual([
+      {
+        paga_en: 'VES',
+        ref_tasa: TASA,
+        ref_monto: equivalenteLocal(500, TASA),
+        medio: 'pago_movil',
+      },
+    ]);
+    expect((await p.estado()).datos.recargas[0].estado).toBe('aprobada');
+    expect((await p.bandeja()).datos.pendientes).toHaveLength(0);
+  });
+
+  it('«No llegó» con su motivo: el conductor lo ve, no recibe saldo y puede enviarla de nuevo con la misma referencia', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const r = await p.yaPague({ referencia: 'ABC12345' });
+    expect((await p.rechazar(r.datos.recarga.id)).estado).toBe(200);
+    expect(await p.saldo()).toBe(0);
+    const yo = await p.estado();
+    expect(yo.datos.recargas[0]).toMatchObject({
+      estado: 'rechazada',
+      motivo: 'No aparece en mi banco',
+    });
+    expect((await p.yaPague({ referencia: 'ABC12345' })).estado).toBe(201);
+    // Ya no se puede aprobar la rechazada.
+    expect((await p.aprobar(r.datos.recarga.id)).estado).toBe(409);
+  });
+
+  it('la misma referencia no se usa dos veces con el mismo Gerente', async () => {
+    const p = await listo({ fondo: 20_000 });
+    expect((await p.yaPague({ referencia: 'ref-0001-x' })).estado).toBe(201);
+    const otra = await p.yaPague({ referencia: 'REF0001X' });
+    expect(otra.estado).toBe(409);
+    expect(otra.datos.error).toBe(
+      'That reference was already used with your Manager. Check the number in your bank.',
+    );
+  });
+
+  it('sin saldo para vender (prepago) no aparece «Ya pagué», no deja pedir y avisa una vez al día', async () => {
+    const p = await listo({ pagaEn: 'VES' });
+    const e = await p.estado();
+    expect(e.datos).toMatchObject({ disponible: false, motivo: 'sin_saldo' });
+    expect((await p.yaPague()).estado).toBe(409);
+    expect((await avisosDeRecargas(envDe(p), p.m.DB)).avisos).toBe(1);
+    expect((await avisosDeRecargas(envDe(p), p.m.DB)).avisos).toBe(0);
+  });
+
+  it('sin pago móvil cargado no aparece y al Gerente le llega «Carga tu pago móvil»', async () => {
+    const p = await listo({ fondo: 20_000, sinPagoMovil: true });
+    expect((await p.estado()).datos).toMatchObject({ disponible: false, motivo: 'sin_pago_movil' });
+    expect((await avisosDeRecargas(envDe(p), p.m.DB)).avisos).toBe(1);
+  });
+
+  it('fuera de los montos dice por qué; la tasa que cambió se avisa', async () => {
+    const p = await listo({ fondo: 20_000 });
+    expect((await p.yaPague({ monto: 199 })).datos.error).toBe(
+      'The minimum top-up in your city is 2 dollars.',
+    );
+    expect((await p.yaPague({ tasaVista: 399 })).estado).toBe(409);
+  });
+
+  it('a los 30 minutos se recuerda, a la hora sube a Gerencia, una sola vez; la salud las cuenta', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const r = await p.yaPague();
+    await p.m.DB.prepare(
+      "UPDATE recargas_pago_movil SET creado_en = datetime('now', '-31 minutes') WHERE id = ?",
+    )
+      .bind(r.datos.recarga.id)
+      .run();
+    const ahora = new Date(Date.now());
+    const hora = (h: number) => {
+      const d = new Date(ahora);
+      d.setUTCHours(h, 0, 0, 0);
+      return d;
+    };
+    expect(await vigilarRecargas(envDe(p), p.m.DB, hora(15))).toMatchObject({ recordadas: 1 });
+    expect(await vigilarRecargas(envDe(p), p.m.DB, hora(15))).toMatchObject({
+      recordadas: 0,
+      escaladas: 0,
+    });
+    await p.m.DB.prepare(
+      "UPDATE recargas_pago_movil SET creado_en = datetime('now', '-61 minutes') WHERE id = ?",
+    )
+      .bind(r.datos.recarga.id)
+      .run();
+    // De noche (03:00 UTC = 23:00 en Venezuela) espera.
+    expect(await vigilarRecargas(envDe(p), p.m.DB, hora(3))).toMatchObject({ escaladas: 0 });
+    expect(await vigilarRecargas(envDe(p), p.m.DB, hora(15))).toMatchObject({ escaladas: 1 });
+    expect(await vigilarRecargas(envDe(p), p.m.DB, hora(15))).toMatchObject({ escaladas: 0 });
+    const g = await p.m.admin('GET', 'recargas-pago-movil');
+    expect(g.datos.recargas).toHaveLength(1);
+    const c = await contadorRecargas(p.m.DB);
+    expect(c.pendientes).toBe(1);
+    expect(c.masViejaMin).toBeGreaterThanOrEqual(60);
+    // Gerencia confirma en nombre del Gerente: con su saldo y una sola vez.
+    expect(
+      (await p.m.admin('POST', `recargas-pago-movil/${r.datos.recarga.id}/aprobar`)).estado,
+    ).toBe(200);
+    expect(await p.saldo()).toBe(500);
+  });
+
+  it('nadie confirma recargas de otro Gerente', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const r = await p.yaPague();
+    const cols = (
+      await p.m.DB.prepare('PRAGMA table_info(zonas)').all<{ name: string }>()
+    ).results.map((x) => x.name);
+    const resto = cols.filter((x) => x !== 'id' && x !== 'nombre').join(', ');
+    await p.m.DB.prepare(
+      `INSERT INTO zonas (id, nombre, ${resto}) SELECT 'VE-PRU-ZONADOS', 'Zona Dos', ${resto} FROM zonas WHERE id = 'VE-MER-ELVIGIA'`,
+    ).run();
+    const otro = await p.m.agente('Otro Gerente De Ejemplo', 'VE-PRU-ZONADOS');
+    expect(
+      (
+        await p.m.como(otro.cookie, 'POST', `recharges/${r.datos.recarga.id}/approve`, {
+          pin: '2580',
+        })
+      ).estado,
+    ).toBe(404);
+    expect(await p.saldo()).toBe(0);
+  });
+});

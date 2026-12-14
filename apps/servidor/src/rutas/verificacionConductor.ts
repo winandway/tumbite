@@ -1,3 +1,4 @@
+import { anotarCamisa } from '../fotoCamisa';
 import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -39,7 +40,9 @@ import {
   estadoPermisoIa,
   fotoSinIa,
   compararCaras,
+  avisoSinCamisa,
   comprobarFoto,
+  sinCamisaDe,
   gastoVerificacionHoy,
   topeVerificacionMicro,
   permisoIaVigente,
@@ -662,16 +665,32 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
   ]);
   // C-FECHA-GUARDADA: lo leído del documento pasa a la cuenta (propuesta) en ese momento.
   if (ia.lectura) await guardarDatosLeidos(db, u.id);
+  // C-FOTO-CON-CAMISA: la cara leída queda anotada (la vuelta de las aprobadas no la vuelve a leer).
+  if (paso === 'cara' && ia.lectura)
+    await anotarCamisa(db, u.id, clave, ia.sinCamisa ?? 'no', ia.lectura.confianzaTorso);
   // C-LLEGA-SOLO-A-REVISION: con esta foto, ¿algún papel quedó completo? Entonces va a revisión solo.
   await enviarSoloTrasSubir(c.env, db, u);
   // C-PEDIR-NO-QUITA-VERDE: lo que se le había pedido de nuevo queda cumplido (y su pausa levantada).
   await cumplirPedidos(db, u.id, paso);
-  return c.json({ id, paso, ia: { color: ia.color, aviso: ia.aviso } }, 201);
+  // C-FOTO-CON-CAMISA: sin camisa no se acepta; Driver muestra solo «Repetir».
+  return c.json(
+    { id, paso, ia: { color: ia.color, aviso: ia.aviso, repetir: ia.sinCamisa === 'si' } },
+    201,
+  );
 }
 
 /** «Usar de todos modos»: la persona deja la foto pese al aviso. Se marca para quien revisa. */
 verificacionConductor.post('/conductor/verificacion/foto/:paso/insistir', async (c) => {
   const u = exigir(c, 'repartidor');
+  // C-FOTO-CON-CAMISA: la foto sin camisa no se deja «de todos modos» (también desde un Driver viejo).
+  const vigente = await base(c)
+    .prepare(
+      "SELECT ia_json FROM verificacion_fotos WHERE conductor_id = ? AND paso = ? AND estado = 'vigente' ORDER BY creado_en DESC LIMIT 1",
+    )
+    .bind(u.id, c.req.param('paso'))
+    .first<{ ia_json: string | null }>();
+  if (c.req.param('paso') === 'cara' && sinCamisaDe(leerJsonSeguro(vigente?.ia_json)) === 'si')
+    throw new ErrorDatos(avisoSinCamisa(ingles(c, u.idioma)), 'foto', 409);
   const r = await base(c)
     .prepare(
       "UPDATE verificacion_fotos SET insistio = 1 WHERE conductor_id = ? AND paso = ? AND estado = 'vigente'",
@@ -1472,4 +1491,14 @@ export async function revisarFotoKycConIa(
       ),
   ]);
   if (ia.lectura) await guardarDatosLeidos(db, u.id);
+}
+
+function leerJsonSeguro(texto: string | null | undefined): Record<string, unknown> | null {
+  if (!texto) return null;
+  try {
+    const v = JSON.parse(texto) as unknown;
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }

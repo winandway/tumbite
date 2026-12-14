@@ -1,6 +1,7 @@
 import {
   ACUERDO_GERENTE_VERSION,
   type CargoGerente,
+  type DatosBilleteraGerente,
   type Idioma,
   type LiquidacionGerente,
   enIdioma,
@@ -36,7 +37,12 @@ export type GerenteDriver = {
     aceptadoEn: string | null;
     texto?: { es: string; en: string };
   };
-  ganancias: { semanaEnCurso: LiquidacionGerente[]; liquidaciones: LiquidacionSemanaDriver[] };
+  ganancias: {
+    semanaEnCurso: LiquidacionGerente[];
+    liquidaciones: LiquidacionSemanaDriver[];
+    /** C-BILLETERA-GANANCIAS: todo lo ganado y no pagado, sin cortes de semana. */
+    billetera?: DatosBilleteraGerente;
+  };
 };
 
 export const T_GERENTE = {

@@ -114,6 +114,11 @@ export const TEXTOS_AGENTE = {
     oCodigo: 'o su código de invitación',
     montoVenta: 'Monto del saldo (dólares)',
     limites: (a: string, b: string) => `Entre ${a} y ${b} por venta.`,
+    // C-VENTA-MOTIVO: por qué no deja seguir, antes de enviar.
+    bajoMinimo: (a: string) => `La recarga mínima en tu ciudad es de ${a}.`,
+    sobreMaximo: (a: string) => `El máximo por venta es de ${a}.`,
+    sinSaldoVenta: (saldo: string) =>
+      `Tu saldo para vender es de ${saldo}. Pídele a Divoox que te lo recargue para vender más.`,
     cobras: 'Le cobras',
     revisar: 'Revisar la venta',
     confirmaVenta: (m: string, n: string) =>
@@ -289,6 +294,10 @@ export const TEXTOS_AGENTE = {
     oCodigo: 'or their invite code',
     montoVenta: 'Balance amount (dollars)',
     limites: (a: string, b: string) => `Between ${a} and ${b} per sale.`,
+    bajoMinimo: (a: string) => `The minimum top-up in your city is ${a}.`,
+    sobreMaximo: (a: string) => `The maximum per sale is ${a}.`,
+    sinSaldoVenta: (saldo: string) =>
+      `Your balance to sell is ${saldo}. Ask Divoox to top it up to sell more.`,
     cobras: 'You collect',
     revisar: 'Review the sale',
     confirmaVenta: (m: string, n: string) =>

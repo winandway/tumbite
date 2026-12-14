@@ -197,3 +197,4 @@ export * from './tabuladorTexto';
 export * from './avisoIaVersion';
 export * from './permisosGerente';
 export * from './divooxOne';
+export * from './billeteraGerente';

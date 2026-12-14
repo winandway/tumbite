@@ -72,6 +72,7 @@ const T = {
     conversaciones: 'Conversaciones',
     sinConversaciones: 'Nadie espera respuesta ahora.',
     esperandoSoporte: 'Esperando soporte',
+    subioADivoox: 'El gerente no respondió',
     elige: 'Elige una conversación de la lista o de la bandeja.',
     mensajes: (n: number) => (n === 1 ? '1 mensaje' : `${n} mensajes`),
     autor: {
@@ -190,6 +191,7 @@ const T = {
     conversaciones: 'Conversations',
     sinConversaciones: 'Nobody is waiting for an answer right now.',
     esperandoSoporte: 'Waiting for support',
+    subioADivoox: 'The manager did not reply',
     elige: 'Pick a conversation from the list or the inbox.',
     mensajes: (n: number) => (n === 1 ? '1 message' : `${n} messages`),
     autor: { persona: 'Person', camila: 'Camila', equipo: 'Team' } as Record<string, string>,
@@ -305,6 +307,8 @@ type HiloLista = {
   /** C-CAMILA-ESPERANDO: la persona espera respuesta del equipo. */
   esperando?: boolean;
   casoAbierto?: boolean;
+  /** C-SOPORTE-GERENTE: el gerente de su ciudad lleva horas sin responder: le toca a Divoox. */
+  subioADivoox?: boolean;
 };
 type MensajeEquipo = {
   id: string;
@@ -614,7 +618,11 @@ function Conversaciones({
                 >
                   <span className="camila-fila-cabeza">
                     <strong>{h.nombre || h.correo || t.sinCuenta}</strong>
-                    {h.esperando ? (
+                    {h.subioADivoox ? (
+                      <Insignia tono="problema" testId="camila-subio">
+                        {t.subioADivoox}
+                      </Insignia>
+                    ) : h.esperando ? (
                       <Insignia tono="hecho" testId="camila-esperando">
                         {t.esperandoSoporte}
                       </Insignia>

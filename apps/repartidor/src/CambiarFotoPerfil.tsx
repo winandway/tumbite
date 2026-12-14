@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CALIDAD_FOTO_DOCUMENTO, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { Boton, C, useSesion, Text } from '@tumbite/movil';
+import { AsiTeVeranTusPasajeros } from './papeles/AsiTeVeranTusPasajeros';
 
 const T = {
   es: {
@@ -38,6 +39,8 @@ export function CambiarFotoPerfil() {
   const [cambio, setCambio] = useState<Cambio | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState('');
+  // C-FOTO-CON-CAMISA: antes de la cámara, «Así te verán tus pasajeros».
+  const [ejemplo, setEjemplo] = useState(false);
 
   const cargar = useCallback(() => {
     api
@@ -86,7 +89,7 @@ export function CambiarFotoPerfil() {
             </Text>
           ) : null}
           <Text style={{ color: '#666B73', marginBottom: 6 }}>{t.ayuda}</Text>
-          <Boton texto={t.tomar} alTocar={() => void tomar()} cargando={subiendo} secundario />
+          <Boton texto={t.tomar} alTocar={() => setEjemplo(true)} cargando={subiendo} secundario />
         </>
       )}
       {error ? (
@@ -94,6 +97,14 @@ export function CambiarFotoPerfil() {
           {error}
         </Text>
       ) : null}
+      <AsiTeVeranTusPasajeros
+        visible={ejemplo}
+        alCerrar={() => setEjemplo(false)}
+        alEntender={() => {
+          setEjemplo(false);
+          void tomar();
+        }}
+      />
     </View>
   );
 }
