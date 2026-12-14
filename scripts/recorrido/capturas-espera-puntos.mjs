@@ -13,7 +13,7 @@
 // respuesta de la cotización, como se ve en una ciudad que solo cobra en dólares) ni ciudad.
 // C-DOCS-SIN-DATOS-REALES: ciudad y direcciones neutras.
 // Guarda las originales en docs/capturas/recorrido/puntos-*-<es|en>.png y las WebP en
-// apps/panel/public/docs/recorrido-puntos-*-<es|en>.webp.
+// docs/capturas-almacen/recorrido-puntos-*-<es|en>.webp (C-CAPTURAS-ALMACEN; se suben con scripts/docs/subir-capturas-almacen.mjs).
 // Uso: node scripts/recorrido/capturas-espera-puntos.mjs
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -28,7 +28,7 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'recorrido');
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 mkdirSync(SALIDA, { recursive: true });
 const ZONA = 'VE-MER-ELVIGIA';
 const ORIGEN = { lat: 8.6219, lng: -71.6506, direccion: 'Plaza Central' };
