@@ -149,8 +149,9 @@ try {
       const { ctx, page } = await tomar(d, idioma, 375, 812);
       await fijarGrupo(page, en, true, 'clientes');
       await page.goto(`${base}/app`);
-      await esperar(page, 'bienvenida-grupo-entrar', `app-bienvenida-${idioma}`);
+      // C-UNA-HOJA-A-LA-VEZ: la bienvenida sale debajo del anuncio del día, al cerrarlo.
       await sinAnuncio(page, en);
+      await esperar(page, 'bienvenida-grupo-entrar', `app-bienvenida-${idioma}`);
       await page.screenshot({ path: join(salida, `grupo-clientes-app-${idioma}.png`) });
       await ctx.close();
       const s = await tomar(d, idioma, 375, 812);

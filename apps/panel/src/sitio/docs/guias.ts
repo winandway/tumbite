@@ -3053,17 +3053,17 @@ const es: SeccionDocs[] = [
         id: 'business-group',
         titulo: 'Grupo de comercios de tu ciudad, en WhatsApp',
         resumen:
-          'En Divoox Merchant y en el panel de tu comercio tienes el grupo de WhatsApp de restaurantes y comercios de Divoox en tu ciudad. Ahí el Gerente de Zona te ayuda a vender más y cuenta las novedades.',
+          'En Divoox Merchant y en el panel de tu comercio tienes el Grupo de comercios de Divoox en tu ciudad, en WhatsApp. Ahí el Gerente de Zona te ayuda a vender más y cuenta las novedades.',
         explicacion: [
-          'En Divoox Merchant te sale una sola vez la invitación al grupo de restaurantes y comercios de tu ciudad, con «Entrar al grupo» y «Ahora no».',
+          'En Divoox Merchant te sale una sola vez la invitación al Grupo de comercios de tu ciudad, con «Entrar al grupo» y «Ahora no».',
           'Después lo tienes siempre en «Más», en «Grupo de comercios».',
           'En el panel de tu comercio, en la computadora, lo ves en el Inicio: toca «Entrar al grupo».',
-          'Es un grupo solo para restaurantes y comercios: los clientes y los conductores tienen cada uno el suyo, aparte. Si tu ciudad todavía no tiene grupo de comercios, no ves nada.',
+          'Es un grupo solo para comercios: los clientes y los conductores tienen cada uno el suyo, aparte. Si tu ciudad todavía no tiene grupo de comercios, no ves nada.',
         ],
         capturas: [
           {
             src: '/docs/grupo-comercios-merchant-es.webp',
-            alt: 'La invitación en Divoox Merchant: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto del grupo de restaurantes y comercios y los botones «Entrar al grupo» y «Ahora no».',
+            alt: 'La invitación en Divoox Merchant: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto del Grupo de comercios y los botones «Entrar al grupo» y «Ahora no».',
             pie: 'Sale una sola vez. Los datos de la imagen son de ejemplo.',
           },
           {
@@ -5646,7 +5646,7 @@ const es: SeccionDocs[] = [
           'Toca «Completar» junto al conductor y toma en persona lo que falta, con la misma pantalla de verificación de siempre. Tú completas: aprobar sigue siendo del equipo de Divoox. Si en 48 horas nadie lo completa, ese conductor le llega al equipo central.',
           'Negocios por aprobar: cada negocio nuevo de tu zona que se registró en Divoox y espera su aprobación le sale al Gerente de Zona, con lo que le falta (la foto de portada, el horario, el punto en el mapa) y desde cuándo espera. Toca «Llamar» y ayúdalo a completarlo. Aprobarlo es del equipo de Divoox. Si en 24 horas sigue esperando, le llega al equipo central.',
           'Grupo de WhatsApp de la zona: si tu zona tiene conductores y todavía no tiene su grupo, la tarea es del Gerente de Zona. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com) y toca «Guardar el grupo». Desde ese momento, los conductores nuevos de tu zona ven «Entrar al grupo» en Divoox Driver. Es un grupo de conductores: los clientes no lo ven. Si en 72 horas no se carga, le llega al equipo central.',
-          '«Carga el grupo de clientes» y «Carga el grupo de comercios»: cada ciudad tiene además un grupo de clientes y uno de restaurantes y comercios, separados. Pega el enlace de cada uno en su tarea y toca «Guardar el grupo». El de clientes solo lo ven los clientes, y el de comercios solo los comercios.',
+          '«Carga el grupo de clientes» y «Carga el grupo de comercios»: cada ciudad tiene además un Grupo de clientes y un Grupo de comercios, separados. Pega el enlace de cada uno en su tarea y toca «Guardar el grupo». El de clientes solo lo ven los clientes, y el de comercios solo los comercios.',
           'El Gerente de Zona ve en «Reporte de tu zona» lo que tiene su equipo: cuántos conductores esperan y quién lo tiene, sin la lista de nombres.',
           'Cada gerente ve y toca solo su zona.',
         ],
@@ -9784,34 +9784,34 @@ const en: SeccionDocs[] = [
         id: 'business-group',
         titulo: 'Your city’s merchants group, on WhatsApp',
         resumen:
-          'In Divoox Merchant and in your business panel you have the Divoox WhatsApp group for restaurants and stores in your city. There the Zone Manager helps you sell more and shares what’s new.',
+          'In Divoox Merchant and in your business panel you have the Divoox Merchants group in your city, on WhatsApp. There the Zone Manager helps you sell more and shares what’s new.',
         explicacion: [
-          'In Divoox Merchant you see the invitation to your city’s restaurants and stores group once, with "Join the group" and "Not now".',
-          'After that it is always under "More", in "Business group".',
+          'In Divoox Merchant you see the invitation to your city’s Merchants group once, with "Join the group" and "Not now".',
+          'After that it is always under "More", in "Merchants group".',
           'In your business panel, on the computer, you see it on Home: tap "Join the group".',
-          'It is a group only for restaurants and stores: customers and drivers each have their own, separate one. If your city does not have a business group yet, you see nothing.',
+          'It is a group only for merchants: customers and drivers each have their own, separate one. If your city does not have a Merchants group yet, you see nothing.',
         ],
         capturas: [
           {
             src: '/docs/grupo-comercios-merchant-en.webp',
-            alt: 'The invitation in Divoox Merchant: the WhatsApp icon, "Welcome to Divoox in Sample City", the restaurants and stores group text and the "Join the group" and "Not now" buttons.',
+            alt: 'The invitation in Divoox Merchant: the WhatsApp icon, "Welcome to Divoox in Sample City", the Merchants group text and the "Join the group" and "Not now" buttons.',
             pie: 'It shows once. The data in the image is sample data.',
           },
           {
             src: '/docs/grupo-comercios-panel-en.webp',
-            alt: 'Home in the business panel with the "Business group" card, its text and the "Join the group" button.',
+            alt: 'Home in the business panel with the "Merchants group" card, its text and the "Join the group" button.',
             pie: 'In the panel, always on Home.',
           },
         ],
         preguntas: [
-          'How do I join the Divoox business group in my city?',
+          'How do I join the Divoox Merchants group in my city?',
           'Where is the restaurants WhatsApp group?',
           'How do I talk to the Zone Manager as a business?',
         ],
         pasos: [
           'Open Divoox Merchant or your business panel.',
           'Tap "Join the group".',
-          'To go back: in Merchant, "More" → "Business group"; in the panel, Home.',
+          'To go back: in Merchant, "More" → "Merchants group"; in the panel, Home.',
         ],
       },
     ],
@@ -12351,7 +12351,7 @@ const en: SeccionDocs[] = [
           'Tap “Complete” next to the driver and take what’s missing in person, with the same verification screen as always. You complete it: approving is still up to the Divoox team. If no one completes it within 48 hours, that driver goes to the central team.',
           'Businesses to approve: every new business in your zone that signed up with Divoox and is waiting for approval shows up for the Zone Manager, with what it’s missing (the cover photo, the opening hours, the map location) and how long it has been waiting. Tap “Call” and help them finish it. Approving it is up to the Divoox team. If it’s still waiting after 24 hours, it goes to the central team.',
           'Zone WhatsApp group: if your zone has drivers and no group yet, the task belongs to the Zone Manager. Paste the group’s invite link (it starts with chat.whatsapp.com) and tap “Save the group.” From then on, new drivers in your zone see “Join the group” in Divoox Driver. It is a drivers’ group: customers don’t see it. If it isn’t added within 72 hours, it goes to the central team.',
-          '“Add the customer group” and “Add the business group”: each city also has a customer group and a restaurants and stores group, separate. Paste each link in its task and tap “Save the group.” Only customers see the customer group, and only businesses see the business group.',
+          '“Add the customer group” and “Add the Merchants group”: each city also has a Customer group and a Merchants group, separate. Paste each link in its task and tap “Save the group.” Only customers see the customer group, and only businesses see the Merchants group.',
           'The Zone Manager sees what their team has under “Your zone report”: how many drivers are waiting and who has it, without the list of names.',
           'Each manager only sees and changes their own zone.',
         ],

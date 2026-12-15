@@ -75,7 +75,7 @@ export const TEXTOS_AVISOS_CENTRAL = {
       comercio_por_aprobar: 'new businesses waiting for approval',
       grupo_sin_cargar: 'no WhatsApp group',
       grupo_clientes_sin_cargar: 'no customer group',
-      grupo_comercios_sin_cargar: 'no business group',
+      grupo_comercios_sin_cargar: 'no Merchants group',
     } satisfies Record<Tipo, string>,
     cuantos: (tipo: Tipo, n: number) =>
       tipo === 'comercio_por_aprobar'

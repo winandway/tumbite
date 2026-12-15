@@ -63,7 +63,7 @@ export const TEXTOS_TAREAS_ZONA = {
       grupo_clientes_sin_cargar: (zona: string) =>
         `Carga el grupo de clientes de ${zona}. Solo lo ven los clientes, en la app Divoox y en la web: ahí respondes sus preguntas. Pega aquí el enlace de invitación de ese grupo.`,
       grupo_comercios_sin_cargar: (zona: string) =>
-        `Carga el grupo de comercios de ${zona}. Solo lo ven los restaurantes y comercios, en Divoox Merchant y en su panel. Pega aquí el enlace de invitación de ese grupo.`,
+        `Carga el grupo de comercios de ${zona}. Solo lo ven los comercios, en Divoox Merchant y en su panel. Pega aquí el enlace de invitación de ese grupo.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
       panico_sin_responsable: 'Falta el contacto de pánico',
@@ -144,7 +144,7 @@ export const TEXTOS_TAREAS_ZONA = {
       grupo_clientes_sin_cargar: (zona: string) =>
         `Add the customer group for ${zona}. Only customers see it, in the Divoox app and on the web: that is where you answer their questions. Paste that group’s invite link here.`,
       grupo_comercios_sin_cargar: (zona: string) =>
-        `Add the business group for ${zona}. Only restaurants and stores see it, in Divoox Merchant and in their panel. Paste that group’s invite link here.`,
+        `Add the Merchants group for ${zona}. Only merchants see it, in Divoox Merchant and in their panel. Paste that group’s invite link here.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
       panico_sin_responsable: 'Panic contact missing',
@@ -153,7 +153,7 @@ export const TEXTOS_TAREAS_ZONA = {
       comercio_por_aprobar: 'New businesses waiting for approval',
       grupo_sin_cargar: 'The zone’s WhatsApp group is missing',
       grupo_clientes_sin_cargar: 'Add the customer group',
-      grupo_comercios_sin_cargar: 'Add the business group',
+      grupo_comercios_sin_cargar: 'Add the Merchants group',
     } satisfies Record<Tipo, string>,
     cuantos: (n: number) =>
       n === 1
