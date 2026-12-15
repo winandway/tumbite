@@ -57,6 +57,16 @@ Las reglas globales de Richard aplican; estas se suman.
 - Stripe: solo la cuenta de Windoce LLC (modo de prueba hasta probar el circuito completo).
 - Nada más existe para la IA en este proyecto.
 
+## LISTA DE ENTREGA: `npm run pre-entrega` ANTES de avisar «lista» a Trenes (REGLA, Richard por Gerencia, 15 dic 2026)
+
+> Motivo: en un día, 9 de unas 16 ramas llegaron a la fila única con un error evitable y se perdieron unas 14 horas (1,3 h solo por una columna que faltaba en la lista de esquema). Richard: «se va a repetir mañana y pasado, y si cambio la sesión se repite». Por eso la lista vive en código, no en la memoria de ninguna sesión.
+
+- Toda rama que se mande a Trenes pasa antes `npm run pre-entrega -- --area=<prefijos de tu tarea>` y **pega su salida en el aviso**. Si algo sale ❌, se arregla ANTES de avisar, no después.
+- Qué hace solo: (a) comprueba que la rama incluye el último `origin/main` (si main se movió, se rebasa y se repiten las pruebas: cada rechazo por main movido cuesta 30 min); (b) cruza `schema.sql`, la lista `COLUMNAS` de `apps/servidor/src/esquema.ts` y el canario (`esquemaColumnas.ts`) y falla si una columna nueva de una tabla que ya existe en main no tiene su migración; (c) corre los textos en español e inglés y las pruebas ligadas a lo que tocaste (y el candado visual de datos fijos si tocaste el sitio); (d) lista los archivos que tocaste fuera del área declarada.
+- Una columna nueva en una tabla que YA existe se escribe A MANO en `COLUMNAS` de `esquema.ts`, además de `schema.sql`; regenerar `esquemaColumnas.ts` (`node scripts/generar-columnas.mjs`) NO basta. La prueba `esquemaCruce.test.ts` lo exige en la compuerta aunque nadie corra el comando (C-PRE-ENTREGA).
+- Si tocaste la conexión del conductor, las apps o el flujo del pedido, revisa también `e2e/recorrido` (los recorridos de punta a punta; 15 dic 2026 la palanca de la foto los dejó en rojo) y repite el comando con `--e2e-revisado`.
+- El commit no toca archivos fuera de la tarea.
+
 ## Compuertas
 
 `npm run verify` = typecheck + lint + pruebas con cobertura + build + audit. El pre-push lo exige.

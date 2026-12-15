@@ -21,6 +21,7 @@
     "build:restaurante-web": "cd apps/restaurante && EXPO_PUBLIC_API_URL=${URL_API:-https://divoox.com} EXPO_PUBLIC_COMMIT=${COMMIT:-local} EXPO_NO_TELEMETRY=1 CI=1 npx expo export --platform web --output-dir dist-web --clear && node ../cliente/scripts/claro.mjs dist-web && node ../cliente/scripts/instalable.mjs dist-web .",
     "audit": "node scripts/auditoria.mjs",
     "secrets": "gitleaks git --no-banner --redact .",
+    "pre-entrega": "node scripts/pre-entrega.mjs",
     "verify": "node scripts/verify/en-fila.mjs npm run verify:completo",
     "verify:completo": "npm run typecheck && npm run lint && npm run test && npm run build && npm run audit",
     "prepare": "husky",
