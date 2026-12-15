@@ -9,7 +9,7 @@
 //     nunca todo negro ni todo blanco;
 //   · voz en off de ElevenLabs («Paul», multilingual v2), la voz que eligió Richard, a -16 LUFS; música
 //     suave por debajo, a unos -28 LUFS; subtítulos en una franja fija abajo.
-// Vertical 1080×1920, H.264 + AAC con arranque rápido, una sola versión de menos de 12 MB.
+// Se dibuja a 1080×1920 y sale vertical de 720×1280 (el formato de Docs), H.264 + AAC con arranque rápido, una sola versión de menos de 12 MB.
 //
 // Las pantallas y la caja de cada cosa salen de `capturas-racha.mjs` en modo solo video:
 //   PUERTO_RACHA=8843 SOLO_VIDEO=1 node scripts/recorrido/capturas-racha.mjs   (→ .recorrido/video-racha)
@@ -477,6 +477,9 @@ const armar = (crf) =>
     '[0:a]loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100,asplit=2[vz][det];[1:a]aresample=44100[m];' +
       '[m][det]sidechaincompress=threshold=0.05:ratio=2.5:attack=30:release=500[md];' +
       '[vz][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]',
+    // Una sola versión: la de Docs (720×1280), que también sirve para WhatsApp y las redes.
+    '-vf',
+    'scale=720:1280:flags=lanczos',
     '-map',
     '0:v',
     '-map',
