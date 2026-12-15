@@ -21,6 +21,43 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-LISTA-PRECIOS: subir la lista de precios.
+  [
+    'Solo puedes cambiar los precios de tu propia ciudad.',
+    'You can only change the prices of your own city.',
+  ],
+  [
+    'No pudimos leer la hoja ahora. Escribe los precios a mano en la tabla.',
+    'We couldn’t read the sheet right now. Type the prices into the table by hand.',
+  ],
+  [
+    'Una página pesa demasiado. Tómale la foto otra vez.',
+    'One page is too large. Take the photo again.',
+  ],
+  ['La lista no trae ningún precio para aplicar.', 'The list has no prices to apply.'],
+  [
+    'Esta ciudad todavía no tiene la tarifa de este servicio. Créala primero.',
+    'This city doesn’t have a rate for this service yet. Create it first.',
+  ],
+  [
+    'Esos precios ya son los de hoy: no hay nada que cambiar.',
+    'Those are already today’s prices: there’s nothing to change.',
+  ],
+  ['Esa carga ya se deshizo.', 'That list was already undone.'],
+  [
+    'Primero deshaz la lista más nueva de esta ciudad.',
+    'First undo the newest list for this city.',
+  ],
+  [
+    'La tarifa de la ciudad cambió después de esta lista. Corrígela a mano.',
+    'The city rate changed after this list. Fix it by hand.',
+  ],
+  ['Sube la hoja.', 'Upload the sheet.'],
+  ['Escribe el nombre del lugar.', 'Type the name of the place.'],
+  [
+    'Hay cambios de más de la mitad del precio de hoy. Confírmalos para aplicar.',
+    'Some prices change by more than half of today’s price. Confirm them to apply.',
+  ],
   // C-AVISOS-GENERALES: «Avisos a conductores» del panel.
   ['Revisa el aviso.', 'Check the notice.'],
   [

@@ -2332,6 +2332,26 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "rutas_precio_noche": [
+    "ruta_id",
+    "precio",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "tabulador_cargas": [
+    "id",
+    "zona_id",
+    "servicio_id",
+    "actor_id",
+    "archivo",
+    "filas_json",
+    "tarifa_antes_id",
+    "tarifa_nueva_id",
+    "estado",
+    "creada_en",
+    "revertida_por",
+    "revertida_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",

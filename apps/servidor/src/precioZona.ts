@@ -56,6 +56,8 @@ export type FilaRutaPrecio = {
   /** C-TABULADOR-VIGIA: la vía o grupo (NULL = sin grupo) y si el punto hay que revisarlo. */
   grupo?: string | null;
   revisar?: number | null;
+  /** C-LISTA-PRECIOS: el precio de noche de la ruta, si la lista lo trae (NULL = el de día con el recargo). */
+  precio_noche?: number | null;
   creada_por: string | null;
   creada_en: string;
   actualizada_por: string | null;
@@ -163,11 +165,18 @@ export async function rutaPrecioPara(
   const exacto =
     (ciudad?.results?.[0] as { exacto?: number } | undefined)?.exacto === 1 ||
     (delServicio?.results?.[0] as { exacto?: number } | undefined)?.exacto === 1;
-  if (exacto) {
-    const f = rutaExacta(filas, origen, destino);
-    return f ? { ...f, exacto: true } : null;
-  }
-  return filas.find((f) => caeEnRuta(f, origen, destino)) ?? null;
+  const elegida = exacto
+    ? rutaExacta(filas, origen, destino)
+    : (filas.find((f) => caeEnRuta(f, origen, destino)) ?? null);
+  if (!elegida) return null;
+  // C-LISTA-PRECIOS: el precio de noche solo del lugar elegido (una fila), nunca unido a todas las
+  // rutas de la zona: eso leía una fila más por ruta y rompía el presupuesto (C-TABULADOR-VIGIA).
+  const noche = await db
+    .prepare('SELECT precio FROM rutas_precio_noche WHERE ruta_id = ?')
+    .bind(elegida.id)
+    .first<{ precio: number }>();
+  const conNoche = noche ? { ...elegida, precio_noche: noche.precio } : elegida;
+  return exacto ? { ...conNoche, exacto: true } : conNoche;
 }
 
 /**
@@ -191,6 +200,31 @@ export function conPrecioZona(
   if ((calculado.total - precio) * 10_000 < umbral * calculado.total) return calculado;
   if (precio >= calculado.total) return calculado;
   return soloPrecioZona(calculado, precio, extra);
+}
+
+/**
+ * C-LISTA-PRECIOS: de noche, una ruta con su propio precio de noche (lo trae la lista de la ciudad) cobra
+ * ese precio en vez del de día con el recargo. Solo si de día ganó esa ruta (el pasajero pagaba su precio
+ * fijo) y el de noche es mayor: la diferencia queda como recargo de noche (así los recálculos de paradas y
+ * espera siguen igual). Pura: lleva su prueba.
+ */
+export function conPrecioNocheRuta(
+  deDia: DesgloseViaje,
+  conNoche: DesgloseViaje,
+  ruta: { id: string; precio_noche?: number | null } | null,
+  esNoche: boolean,
+  idaVuelta = false,
+): DesgloseViaje {
+  if (!esNoche || !ruta || idaVuelta || ruta.precio_noche == null) return conNoche;
+  if (deDia.precioZonaId !== ruta.id) return conNoche;
+  const recargo = ruta.precio_noche - deDia.total;
+  if (recargo <= 0) return deDia;
+  return {
+    ...deDia,
+    total: ruta.precio_noche,
+    recargoNoche: recargo,
+    recargoNochePb: Math.round((recargo * 10_000) / Math.max(1, deDia.total)),
+  };
 }
 
 function soloPrecioZona(
@@ -258,7 +292,7 @@ export function repartoDePrecio(
 type ContextoReparto = Parameters<typeof repartoDePrecio>[1];
 
 /** El contexto del reparto de una zona y un servicio (unas cuatro lecturas, una vez por zona). */
-async function contextoReparto(
+export async function contextoReparto(
   db: D1Database,
   zonaId: string,
   servicio: string,

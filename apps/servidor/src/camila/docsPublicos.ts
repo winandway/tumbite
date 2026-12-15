@@ -1747,6 +1747,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/upload-price-list",
+  "titulo": "Subir la lista de precios de tu ciudad (Gerente de Zona)",
+  "resumen": "Si eres Gerente de Zona, subes el PDF o la foto de la hoja de precios de tu ciudad. Divoox lee cada lugar con su precio de día y de noche, tú revisas y al tocar «Aplicar» los precios quedan en vivo en la app al instante.",
+  "preguntas": [
+   "¿Cómo subo la lista de precios de mi ciudad?",
+   "¿Por qué me pide confirmar otra vez?",
+   "¿Cómo deshago una lista que subí mal?"
+  ],
+  "pasos": [
+   "Entra al panel web de Divoox y abre «Tabulador de mi zona».",
+   "En «Subir lista de precios», elige Carro o Moto y de quién son los precios.",
+   "Toca «Subir PDF o fotos» o «Tomar foto».",
+   "Revisa la tabla, corrige lo que haga falta y ubica en el mapa los lugares nuevos.",
+   "Toca «Aplicar»; si te pide confirmar un cambio grande, revísalo y toca «Confirmar y aplicar»."
+  ],
+  "cuerpo": "Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona», en la tarjeta «Subir lista de precios». Solo aparece si eres Gerente de Zona, y solo cambia los precios de tu ciudad. Elige el servicio (Carro o Moto) y di de quién son los precios de la hoja: lo que recibe el conductor (lo normal, lo que escriben los conductores) o lo que paga el cliente. Si son del cliente, Divoox calcula lo que recibe el conductor. Toca «Subir PDF o fotos» y elige la hoja, o toca «Tomar foto» y fotografía la hoja llenada a mano. Puedes subir hasta seis páginas o fotos a la vez. Divoox lee cada lugar con su precio de día y de noche, y la tarifa general de la ciudad si la hoja la trae. En la tabla ves el precio de hoy al lado del nuevo: lo que cambia va resaltado y lo que no se leyó bien va en amarillo para que lo revises. Cada fila se puede corregir: el nombre, el precio de día y el de noche. Si un lugar es nuevo, búscalo con el buscador de direcciones para ubicarlo en el mapa. Con la «×» quitas una fila que no quieres cambiar. Toca «Aplicar». Los precios quedan en vivo al momento: los pasajeros ya los ven en la app, sin esperar ninguna actualización. Lo que no cambió no se toca. Para cuidar los precios hay dos topes: ningún precio puede quedar por debajo del mínimo de la ciudad, y si un precio cambia más de la mitad frente al de hoy, Divoox te muestra la lista y te pide confirmarlo otra vez. Cada lista queda en el «Historial de listas» con la fecha, quién la subió y cuántos precios cambió. Si te equivocaste, toca «Volver a la anterior» y todos los precios vuelven a como estaban."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/cash-out-with-a-divoox-agent",
   "titulo": "Cobrar tus ganancias en efectivo con tu Gerente de Zona",
   "resumen": "En las ciudades con Gerente de Zona puedes cobrar tus ganancias en efectivo. Pides un código en tu app, vas al Gerente de Zona, se lo muestras y te entrega el dinero.",
@@ -5322,6 +5341,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "To ask your team: create the survey, share the link and, once they vote, approve the prices."
   ],
   "cuerpo": "The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” It only shows up if you are a Zone Manager. Type the area and pick it from the list, so it gets its point on the map. Choose Moto or Car, type the price and tap “Save price.” If the price is between half and double what your city fare charges for that distance, it goes live right away and riders see it in the app. If it is outside that range, Divoox reviews it. If the area has no point on the map, it shows “To review” and no fixed price applies until it is placed. Some prices may already be proposed by Divoox. If you agree, tap “Confirm” and it becomes yours. If not, save your own: the new price replaces the old one. If you use the reference price page, tap “Guardar en Divoox”: the dashboard opens with your prices and you send them in one tap. Survey your team: on the same screen you create a link with YOUR prices. Your team opens it and only votes: agree or disagree with each area, and if they disagree they say what they would charge. Nobody can change a price from that link, so nobody can sabotage the list. Once they vote, on that same screen you see how many voted for and against each area, who they were and what price they suggest. You approve one or all, and the price is charged in the app right away."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/upload-price-list",
+  "titulo": "Upload your city price list (Zone Manager)",
+  "resumen": "If you are a Zone Manager, you upload the PDF or a photo of your city price sheet. Divoox reads each place with its day and night price, you review it, and when you tap “Apply” the prices go live in the app right away.",
+  "preguntas": [
+   "How do I upload my city price list?",
+   "Why is it asking me to confirm again?",
+   "How do I undo a list I uploaded by mistake?"
+  ],
+  "pasos": [
+   "Sign in to the Divoox web dashboard and open “My zone price list.”",
+   "In “Upload price list,” choose Car or Moto and whose prices they are.",
+   "Tap “Upload PDF or photos” or “Take photo.”",
+   "Review the table, fix what you need and put new places on the map.",
+   "Tap “Apply”; if it asks you to confirm a big change, check it and tap “Confirm and apply.”"
+  ],
+  "cuerpo": "You find it in the Divoox web dashboard, under “My zone price list,” in the “Upload price list” card. It only shows up if you are a Zone Manager, and it only changes your city prices. Choose the service (Car or Moto) and say whose prices are on the sheet: what the driver receives (the usual one, what drivers write down) or what the rider pays. If they are rider prices, Divoox works out what the driver receives. Tap “Upload PDF or photos” and pick the sheet, or tap “Take photo” and snap the handwritten sheet. You can upload up to six pages or photos at a time. Divoox reads each place with its day and night price, plus the city base rate if the sheet includes it. In the table you see today’s price next to the new one: changes are highlighted and anything that wasn’t read clearly is in yellow so you can check it. Every row can be edited: the name, the day price and the night price. If a place is new, look it up with the address search to put it on the map. Use the “×” to remove a row you don’t want to change. Tap “Apply.” The prices go live right away: riders already see them in the app, with no update needed. Anything that didn’t change is left alone. Two safeguards protect your prices: no price can go below the city minimum, and if a price changes by more than half compared to today, Divoox shows you the list and asks you to confirm again. Each list is saved in the “Price list history” with the date, who uploaded it and how many prices changed. If you made a mistake, tap “Go back to the previous one” and every price returns to how it was."
  },
  {
   "idioma": "en",
