@@ -7,6 +7,7 @@ import { TableroVerificacionIa } from './SuperPapeles';
 import { VerificacionCelular } from './VerificacionCelular';
 import { PlazoReemplazo } from './PlazoReemplazo';
 import { RobotIdentidad } from './RobotIdentidad';
+import { FotoAlConectar } from './FotoAlConectar';
 import './verificaciones.css';
 
 const T = {
@@ -20,6 +21,7 @@ const T = {
     comprobacion: 'Comprobación automática: gasto, tope y acierto',
     celular: 'Código de verificación al registrarse',
     robot: 'Robot de verificación',
+    fotoControl: 'Foto de control al conectarse',
   },
   en: {
     volver: '← Verifications',
@@ -31,6 +33,7 @@ const T = {
     comprobacion: 'Automatic check: spend, cap and accuracy',
     celular: 'Verification code at sign-up',
     robot: 'Verification robot',
+    fotoControl: 'Identity check photo when going online',
   },
 };
 
@@ -50,6 +53,9 @@ export function ConfiguracionVerificaciones({ base, idioma }: { base: string; id
       <EncabezadoPagina titulo={t.titulo} detalle={t.detalle} />
       <section className="kyc-config-bloque" aria-label={t.robot}>
         <RobotIdentidad base={base} idioma={idioma} />
+      </section>
+      <section className="kyc-config-bloque" aria-label={t.fotoControl}>
+        <FotoAlConectar idioma={idioma} />
       </section>
       <section className="kyc-config-bloque" aria-label={t.reglas}>
         <InterruptoresRepartidor idioma={idioma} />

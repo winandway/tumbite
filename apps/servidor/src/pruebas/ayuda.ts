@@ -332,3 +332,10 @@ export async function darPermisoIa(db: D1Database, conductorId: string, acepto =
     .bind(conductorId, acepto ? 1 : 0, `${VERSION_AVISO_IA}/android/aviso`)
     .run();
 }
+
+/** C-SIN-FOTO-AL-CONECTAR: enciende la palanca de la foto de control (apagada por defecto) en un mundo de pruebas. */
+export async function encenderFotoAlConectar(m: { DB: D1Database }): Promise<void> {
+  await m.DB.prepare(
+    'INSERT OR REPLACE INTO config (clave, valor) VALUES (\'foto_al_conectar\', \'{"activo":true,"paises":{}}\')',
+  ).run();
+}
