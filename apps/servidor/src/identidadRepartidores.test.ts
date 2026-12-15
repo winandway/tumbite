@@ -28,8 +28,19 @@ describe('foto verificada del repartidor (C-FOTO-VERIFICADA)', () => {
       (await m.llamar('PATCH', `/datos/admin/kyc/${rep.id}`, { estado: 'aprobado' }, admin.token))
         .estado,
     ).toBe(200);
-    // Ya aprobada: el repartidor no la puede reemplazar.
-    expect((await subir('selfie')).status).toBe(409);
+    // Ya aprobada: el repartidor no la puede reemplazar. C-GUARDAR-TODO-LO-QUE-LLEGUE: la foto que mande
+    // no se rechaza (se guarda como evidencia y responde bien), pero la aprobada sigue siendo la misma.
+    const aprobada = await m.DB.prepare('SELECT selfie FROM kyc WHERE usuario_id = ?')
+      .bind(rep.id)
+      .first<{ selfie: string }>();
+    expect((await subir('selfie')).status).toBe(201);
+    expect(
+      (
+        await m.DB.prepare('SELECT selfie FROM kyc WHERE usuario_id = ?')
+          .bind(rep.id)
+          .first<{ selfie: string }>()
+      )?.selfie,
+    ).toBe(aprobada?.selfie);
     const ver = (ruta: string, token: string) =>
       m.crudo(ruta, { headers: { authorization: `Bearer ${token}` } });
     expect((await ver('/datos/kyc/mi-foto', rep.token)).status).toBe(200);

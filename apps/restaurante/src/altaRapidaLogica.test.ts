@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { datosAltaRapida, faltaEnAlta } from './altaRapidaLogica';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { TIPOS_COMERCIO } from '@tumbite/compartido';
+import { datosAltaRapida, faltaEnAlta, tiposDelAlta } from './altaRapidaLogica';
 
 /** C-ALTA-NATIVA (14 dic 2026): el negocio se crea con tres datos, sin salir de la app. */
 const BASE = { tipo: '', nombre: '', direccion: '', lat: '', lng: '', telefono: '' };
@@ -50,5 +53,38 @@ describe('C-ALTA-NATIVA: alta del negocio con tres datos', () => {
     });
     expect(sinPunto.lat).toBeNull();
     expect(sinPunto.lng).toBeNull();
+  });
+});
+
+/**
+ * C-MERCHANT-SIN-DORMIDOS (14 dic 2026, rechazo 5.6 de Apple a Divoox Merchant) — todos los países.
+ * El alta solo ofrece los tipos que el servidor dice abiertos; un tipo de tienda cerrado no pasa,
+ * con su motivo (nunca un botón apagado sin explicar).
+ */
+describe('C-MERCHANT-SIN-DORMIDOS: tipos de tienda con el servicio apagado', () => {
+  const LLENO = {
+    ...BASE,
+    nombre: 'Mercado Ejemplo',
+    direccion: 'Av. Bolívar 10',
+    lat: '8.29',
+    lng: '-62.73',
+  };
+  it('con solo restaurantes abiertos, un mercado no pasa y un restaurante sí', () => {
+    expect(faltaEnAlta({ ...LLENO, tipo: 'mercado' }, ['restaurante'])).toBe('tipoCerrado');
+    expect(faltaEnAlta({ ...LLENO, tipo: 'restaurante' }, ['restaurante'])).toBeNull();
+    expect(faltaEnAlta({ ...LLENO, tipo: 'agua' }, ['restaurante', 'agua'])).toBeNull();
+  });
+  it('se pintan solo los tipos abiertos; sin respuesta del servidor, solo el restaurante', () => {
+    expect(tiposDelAlta(['restaurante'])).toEqual(['restaurante']);
+    expect(tiposDelAlta(null)).toEqual(['restaurante']);
+    expect(tiposDelAlta(['agua', 'restaurante'])).toEqual(['restaurante', 'agua']);
+    expect(tiposDelAlta([...TIPOS_COMERCIO])).toEqual([...TIPOS_COMERCIO]);
+  });
+  it('la pantalla pide la lista al servidor, pinta solo esa y explica por qué faltan tipos', () => {
+    const s = readFileSync(join(__dirname, 'AltaRapida.tsx'), 'utf8');
+    expect(s).toContain("'/datos/mi-restaurante/tipos'");
+    expect(s).toMatch(/tiposDelAlta\(abiertos\)\.map\(/);
+    expect(s).not.toMatch(/TIPOS_COMERCIO\.map\(/);
+    expect(s).toContain('TEXTOS_TIPO_COMERCIO_CERRADO');
   });
 });

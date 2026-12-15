@@ -1,4 +1,12 @@
 {
+  "lista-precios-confirmar-en": [1200, 211],
+  "lista-precios-confirmar-es": [1200, 211],
+  "lista-precios-historial-en": [1200, 597],
+  "lista-precios-historial-es": [1200, 597],
+  "lista-precios-revision-en": [1200, 1169],
+  "lista-precios-revision-es": [1200, 1169],
+  "lista-precios-subir-en": [1200, 487],
+  "lista-precios-subir-es": [1200, 487],
   "acceso-clave-incorrecta-en": [1082, 1480],
   "acceso-clave-incorrecta-es": [1082, 1480],
   "acceso-correo-sin-cuenta-en": [1082, 1480],

@@ -14,6 +14,8 @@ import {
   tasaGuardada,
 } from '@tumbite/compartido';
 import type { TareaReloj } from '../reloj';
+import { correosEquipo, smsEquipo } from '../avisosEquipo';
+import { DOMINIO_CORREO, dominioCorreo, enviarCorreo } from '../correo';
 import { paisDeZona } from '../internacional/paises';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -238,7 +240,48 @@ export const HORAS_SIN_LECTURA = 48;
 /** Dos lecturas seguidas de una tasa nueva que no se apartan más que esto la confirman. */
 export const MARGEN_CONFIRMA_PCT = 2;
 
-/** Lee la portada del Banco Central: UNA petición, con tope de tiempo, sin reintentos. */
+/** C-TASA-FECHA-VALOR: la misma fecha si es día hábil; si cae en fin de semana, el viernes anterior. */
+export function ultimoDiaHabil(fecha: string): string {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** C-TASA-FECHA-VALOR: días hábiles (lunes a viernes) después de `desde` y hasta `hasta` incluido. */
+export function diasHabilesEntre(desde: string, hasta: string): number {
+  const fin = Date.parse(`${hasta}T12:00:00Z`);
+  const d = new Date(`${desde}T12:00:00Z`);
+  let n = 0;
+  for (
+    d.setUTCDate(d.getUTCDate() + 1);
+    d.getTime() <= fin && n < 60;
+    d.setUTCDate(d.getUTCDate() + 1)
+  )
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) n++;
+  return n;
+}
+
+/** C-TASA-FECHA-VALOR: intentos al Banco Central y al respaldo, y la espera entre uno y otro. */
+export const INTENTOS_PORTADA = 3;
+export const INTENTOS_RESPALDO = 2;
+const ESPERAS_MS = [1_500, 4_000];
+
+/** Repite una lectura que falla (red caída, error del servidor) hasta `intentos` veces. */
+async function conReintentos<T>(leer: () => Promise<T>, intentos: number): Promise<T> {
+  let ultimo: unknown;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      return await leer();
+    } catch (e) {
+      ultimo = e;
+      const espera = enVitest() ? 0 : (ESPERAS_MS.at(i) ?? 4_000);
+      if (i < intentos - 1 && espera) await new Promise((r) => setTimeout(r, espera));
+    }
+  }
+  throw ultimo;
+}
+
+/** Lee la portada del Banco Central: una petición con tope de tiempo (los reintentos van afuera). */
 async function leerPortadaBcv(): Promise<string> {
   const r = await fetch(URL_BCV, {
     headers: { 'user-agent': 'Divoox/1.0 (+https://divoox.com)' },
@@ -259,8 +302,17 @@ async function leerRespaldoBcv(): Promise<unknown> {
   return r.json();
 }
 
-/** La tasa y su fecha valor del respaldo, o null si no trae la forma esperada. */
-function leerRespuestaRespaldo(d: unknown): { tasa: number; fecha: string } | null {
+/**
+ * La tasa y su fecha valor del respaldo, o null si no trae la forma esperada.
+ *
+ * C-TASA-FECHA-VALOR (15 dic 2026): `fechaActualizacion` del respaldo ES la fecha valor. Comprobado el
+ * martes 15: traía 939,5581 con fecha 15, la misma tasa y fecha valor de la portada del Banco Central.
+ * El lunes 14 seguía con la del viernes 11 porque el respaldo se ATRASÓ un día. El 14 se creyó que era
+ * la fecha de publicación y se sumó un día hábil: la tasa del 15 quedó guardada como del 16 y tapó las
+ * lecturas. Nunca se corre esta fecha: si el respaldo está atrasado, se guarda con su fecha real, el
+ * canario lo marca y la tarea vuelve a leer cada hora hasta tener la de hoy.
+ */
+export function leerRespuestaRespaldo(d: unknown): { tasa: number; fecha: string } | null {
   const r = d as { promedio?: unknown; fechaActualizacion?: unknown } | null;
   const tasa = r?.promedio;
   const fecha = typeof r?.fechaActualizacion === 'string' ? r.fechaActualizacion.slice(0, 10) : '';
@@ -370,7 +422,7 @@ export async function tomarTasaBcv(
   const delRespaldo = async (): Promise<{ tasa: number; fecha: string } | null> => {
     if (!lectorRespaldo) return null;
     try {
-      const r = leerRespuestaRespaldo(await lectorRespaldo());
+      const r = leerRespuestaRespaldo(await conReintentos(lectorRespaldo, INTENTOS_RESPALDO));
       if (!r) console.error('tasa bcv: el respaldo no trae la tasa o su fecha valor');
       return r;
     } catch (e) {
@@ -381,7 +433,8 @@ export async function tomarTasaBcv(
   let leida: { tasa: number; fecha: string | null } | null = null;
   let motivo = 'la portada cambió de forma';
   try {
-    leida = leerTasaBcv(await (opciones.leer ?? leerPortadaBcv)());
+    // C-TASA-FECHA-VALOR: si el Banco Central no responde, se reintenta antes de ir al respaldo.
+    leida = leerTasaBcv(await conReintentos(opciones.leer ?? leerPortadaBcv, INTENTOS_PORTADA));
   } catch (e) {
     console.error('tasa bcv: no se pudo leer la portada', e);
     motivo = String(e);
@@ -394,23 +447,37 @@ export async function tomarTasaBcv(
   const portada = { tasa: leida.tasa, fecha: leida.fecha };
   const resultado = await guardarOficial(db, portada, pct);
   if (portada.fecha > hoy) {
-    // Fecha valor futura: ¿hay alguna oficial vigente hoy? Si no, la del día sale del respaldo.
+    // Fecha valor futura: ¿hay la oficial con fecha valor de hoy (o, en fin de semana, la del viernes)?
+    // C-TASA-FECHA-VALOR: antes bastaba cualquiera de los últimos cinco días, y una vieja tapaba la de hoy.
     const vigente = await db
       .prepare(
         `SELECT 1 FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv' AND fecha <= ?1
-           AND fecha >= date(?1, '-${DIAS_VIGENCIA_BCV} days') LIMIT 1`,
+           AND fecha >= ?2 LIMIT 1`,
       )
-      .bind(hoy)
+      .bind(hoy, ultimoDiaHabil(hoy))
       .first();
     if (!vigente) {
       const r = await delRespaldo();
       const minimo = new Date(Date.parse(`${hoy}T00:00:00Z`) - DIAS_VIGENCIA_BCV * 86_400_000)
         .toISOString()
         .slice(0, 10);
-      if (r && r.fecha <= hoy && r.fecha >= minimo) await guardarOficial(db, r, pct);
+      const maximo = new Date(Date.parse(`${hoy}T00:00:00Z`) + DIAS_ADELANTO_BCV * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      // C-TASA-FECHA-VALOR: el respaldo ya trae su fecha valor real; se guarda si está en la ventana.
+      if (r && r.fecha >= minimo && r.fecha <= maximo) await guardarOficial(db, r, pct);
     }
   }
   return resultado;
+}
+
+/** C-TASA-FECHA-VALOR: más de estos días hábiles sin una oficial nueva: rojo en producción y Camila avisa. */
+export const DIAS_HABILES_ALARMA = 1;
+
+/** Días hábiles entre la fecha valor de la oficial que rige y hoy (0 = está al día). */
+export function diasDeAtrasoTasa(fechaValor: string, ahora = Date.now()): number {
+  const hoy = hoyEn('VE', ahora);
+  return fechaValor >= hoy ? 0 : diasHabilesEntre(fechaValor, hoy);
 }
 
 /**
@@ -423,12 +490,15 @@ export async function tomarTasaBcv(
 export async function saludTasaBcv(
   db: D1Database,
   ahora = Date.now(),
+  /** C-TASA-FECHA-VALOR: solo en producción el atraso pone la pieza en rojo. */
+  produccion = false,
 ): Promise<'ok' | 'error' | 'pendiente' | 'atrasado'> {
   const r = await db
     .prepare(
       `SELECT
          (SELECT max(creado_en) FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv') AS buena,
          (SELECT max(fecha) FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv') AS fecha,
+         (SELECT max(fecha) FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv' AND fecha <= ?2) AS vigente,
          (SELECT max(fecha) FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv-retenida') AS retenida,
          (SELECT tasa FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv' ORDER BY fecha DESC LIMIT 1) AS oficial,
          (SELECT tasa FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv-retenida' ORDER BY fecha DESC LIMIT 1) AS tasa_retenida,
@@ -436,10 +506,11 @@ export async function saludTasaBcv(
              AND creado_en > datetime(?1, '-${HORAS_VIGENCIA_TASA} hours') ORDER BY creado_en DESC LIMIT 1) AS equipo,
          (SELECT tasa_fija FROM tasas_modo WHERE pais = 'VE' AND modo = 'fija') AS fija`,
     )
-    .bind(sqlUtc(ahora))
+    .bind(sqlUtc(ahora), hoyEn('VE', ahora))
     .first<{
       buena: string | null;
       fecha: string | null;
+      vigente: string | null;
       retenida: string | null;
       oficial: number | null;
       tasa_retenida: number | null;
@@ -454,10 +525,13 @@ export async function saludTasaBcv(
   if (r?.equipo != null && !tasaCreible(r.equipo, ref, SALTO_MAXIMO_PCT)) return 'error';
   if (r?.fija != null && !tasaCreible(r.fija, ref, AJUSTE_MAXIMO_PCT)) return 'error';
   if (!r?.buena || !r.fecha) return 'pendiente';
-  const limite = new Date(ahora - 4 * 3600_000 - DIAS_VIGENCIA_BCV * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  if (r.fecha < limite) return 'atrasado';
+  // C-TASA-FECHA-VALOR: en producción, la oficial que rige lleva más de un día hábil sin actualizarse:
+  // rojo (el canario avisa y Camila le escribe a Gerencia). Fuera de producción el atraso es solo
+  // amarillo: el 15 dic el sitio de pruebas, cuyo reloj no lee la tasa, quedó en 503 y frenó todas las
+  // publicaciones (decisión de Gerencia). Un día hábil de atraso: amarillo en todos lados.
+  const atraso = diasDeAtrasoTasa(r.vigente ?? r.fecha, ahora);
+  if (atraso > DIAS_HABILES_ALARMA && produccion) return 'error';
+  if (atraso > 0) return 'atrasado';
   return r.buena < sqlUtc(ahora - HORAS_SIN_LECTURA * 3600_000) ? 'atrasado' : 'ok';
 }
 
@@ -483,12 +557,18 @@ export const TAREA_TASA_BCV: TareaReloj = {
     // Ninguna prueba sale a internet: sin lector de prueba, dentro de vitest no se lee nada.
     const enPruebas = enVitest();
     if (enPruebas && !prueba.__lectorTasaBcv) return null;
+    // C-TASA-FECHA-VALOR: no basta con una lectura reciente; también tiene que estar la oficial que
+    // rige HOY (fecha valor de hoy o, en fin de semana, la del viernes). Una futura no cuenta: el 15 dic
+    // una fila con fecha del 16 tapó las lecturas. Si falta, se vuelve a leer cada hora.
     const hubo = await db
       .prepare(
         `SELECT 1 FROM tasas_cambio WHERE pais = 'VE' AND fuente IN ('bcv', 'bcv-retenida')
-            AND creado_en >= datetime(?, '-${HORAS_ENTRE_LECTURAS} hours') LIMIT 1`,
+            AND creado_en >= datetime(?1, '-${HORAS_ENTRE_LECTURAS} hours')
+            AND EXISTS (SELECT 1 FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv'
+                          AND fecha >= ?2 AND fecha <= ?3)
+          LIMIT 1`,
       )
-      .bind(sqlUtc(ahora))
+      .bind(sqlUtc(ahora), ultimoDiaHabil(hoyEn('VE', ahora)), hoyEn('VE', ahora))
       .first();
     if (hubo) return null;
     // Rango de cordura configurable por variable del sitio (por defecto, 20 %).
@@ -501,6 +581,71 @@ export const TAREA_TASA_BCV: TareaReloj = {
       saltoMaximoPct: pct > 0 ? pct : undefined,
     });
   },
+};
+
+/**
+ * C-TASA-FECHA-VALOR (14 dic 2026, Venezuela): Camila vigila la tasa cada mañana (8:00 de Caracas) y
+ * cada tarde (17:00). Si la oficial que rige lleva más de un día hábil sin actualizarse, le escribe a
+ * Gerencia por correo y SMS, una sola vez por turno (la marca vive en `config`). Sin alarma no escribe
+ * nada en la base.
+ */
+export const HORAS_VIGILA_TASA_UTC = [12, 21] as const;
+
+export async function vigilarTasaBcv(
+  env: Parameters<TareaReloj['correr']>[0],
+  db: D1Database,
+  ahora = Date.now(),
+): Promise<{ estado: 'fuera-de-hora' | 'ok' | 'avisado' | 'ya-avisado'; atraso?: number }> {
+  // Solo en producción: el sitio de pruebas no lee la tasa y avisaría a Gerencia dos veces al día.
+  if (dominioCorreo(env) !== DOMINIO_CORREO) return { estado: 'fuera-de-hora' };
+  const hora = new Date(ahora).getUTCHours();
+  if (!(HORAS_VIGILA_TASA_UTC as readonly number[]).includes(hora))
+    return { estado: 'fuera-de-hora' };
+  // La que rige hoy (la más reciente hasta hoy; si solo hay futuras, la más cercana).
+  const ultima = await db
+    .prepare(
+      `SELECT tasa, fecha FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv'
+        ORDER BY CASE WHEN fecha <= ?1 THEN 0 ELSE 1 END,
+                 CASE WHEN fecha <= ?1 THEN fecha END DESC, fecha ASC
+        LIMIT 1`,
+    )
+    .bind(hoyEn('VE', ahora))
+    .first<{ tasa: number; fecha: string }>();
+  const atraso = ultima ? diasDeAtrasoTasa(ultima.fecha, ahora) : 0;
+  if (ultima && atraso <= DIAS_HABILES_ALARMA) return { estado: 'ok' };
+  const turno = `vigila_tasa_bcv:${hoyEn('VE', ahora)}:${hora < 18 ? 'manana' : 'tarde'}`;
+  const marca = await db
+    .prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)')
+    .bind(turno, String(atraso))
+    .run();
+  if (!marca.meta.changes) return { estado: 'ya-avisado', atraso };
+  const asunto = 'La tasa del Banco Central no se ha actualizado';
+  const texto = ultima
+    ? `Hola, soy Camila, del equipo de soporte. La tasa oficial que estamos mostrando es la de fecha valor ${ultima.fecha} (Bs. ${ultima.tasa} por dólar) y lleva ${atraso} días hábiles sin actualizarse. Revisa si el Banco Central publicó la de hoy y, si hace falta, cárgala a mano en el panel (Configuración, tasa del día).`
+    : 'Hola, soy Camila, del equipo de soporte. No hay ninguna tasa oficial del Banco Central guardada. Cárgala a mano en el panel (Configuración, tasa del día).';
+  for (const para of await correosEquipo(env, 'sistema'))
+    await enviarCorreo(env, {
+      de: 'soporte',
+      para,
+      asunto,
+      texto,
+      autor: 'camila',
+      prioridad: 'indispensable',
+    }).catch((e: unknown) => console.error('vigila tasa: correo a Gerencia', e));
+  await smsEquipo(
+    env,
+    'sistema',
+    `Divoox: ${asunto} (${atraso} días hábiles). Revisa el panel.`,
+  ).catch((e: unknown) => console.error('vigila tasa: SMS a Gerencia', e));
+  return { estado: 'avisado', atraso };
+}
+
+export const TAREA_VIGILA_TASA_BCV: TareaReloj = {
+  nombre: 'vigila_tasa_bcv',
+  critica: false,
+  cada: 'hora',
+  correr: (env, db) =>
+    vigilarTasaBcv(env, db, (env as unknown as { __ahora?: number }).__ahora ?? Date.now()),
 };
 
 /** El equivalente local de un monto en dólares, o null si no aplica o no hay tasa vigente. */

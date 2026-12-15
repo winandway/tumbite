@@ -53,6 +53,8 @@ export type OperadorEquipo = {
   nuncaEntro?: boolean;
   sinEntrarAviso?: boolean;
   whatsapp?: string | null;
+  /** C-CONTACTO-DE-ATENCION: es quien atiende a los conductores de la zona. */
+  atiende?: boolean;
 };
 
 export const TEXTOS_SUPER_OPERACIONES = {
@@ -101,6 +103,12 @@ export const TEXTOS_SUPER_OPERACIONES = {
     guardando: 'Agregando…',
     cancelar: 'Cancelar',
     agregado: (n: string) => `Listo: ${n} ya puede entrar con su celular.`,
+    atiendeEtiqueta: 'Atiende a los conductores',
+    hacerAtiende: 'Que atienda a los conductores',
+    dejarAtender: 'Volver al Gerente de Zona',
+    atiendeListo: (n: string) => `Listo. ${n} es ahora quien atiende a los conductores de la zona.`,
+    atiendeQuitado: 'Listo. Los conductores vuelven a ver al Gerente de Zona.',
+    atiendeError: 'No se pudo cambiar quién atiende. Inténtalo de nuevo.',
   },
   en: {
     titulo: 'Operations Managers',
@@ -148,6 +156,12 @@ export const TEXTOS_SUPER_OPERACIONES = {
     guardando: 'Adding…',
     cancelar: 'Cancel',
     agregado: (n: string) => `Done: ${n} can now sign in with their mobile number.`,
+    atiendeEtiqueta: 'Helps the drivers',
+    hacerAtiende: 'Make them the drivers’ contact',
+    dejarAtender: 'Back to the Zone Manager',
+    atiendeListo: (n: string) => `Done. ${n} is now who helps the zone’s drivers.`,
+    atiendeQuitado: 'Done. Drivers see the Zone Manager again.',
+    atiendeError: 'Could not change who helps the drivers. Try again.',
   },
 };
 
@@ -185,6 +199,7 @@ export function OperadoresDelGerente({
 }) {
   const [agregando, setAgregando] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
+  const [errorAtencion, setErrorAtencion] = useState('');
   const tb = textosBienvenidaOperador(idioma);
   const tc = textosCorregirCelular(idioma);
   const t = textosSuperOperaciones(idioma);
@@ -195,6 +210,21 @@ export function OperadoresDelGerente({
       : a.hechos >= a.total
         ? tp.perfilCompleto
         : `${tp.deTotal(a.hechos, a.total)} · ${tp.leFalta} ${a.faltan.map((x) => nombrePieza(tp.piezasDe, x)).join(', ')}`;
+  // C-CONTACTO-DE-ATENCION: elegir (o quitar) quién atiende a los conductores de la zona.
+  async function elegirAtencion(o: OperadorEquipo, hacer: boolean) {
+    if (!agenteId) return;
+    setErrorAtencion('');
+    try {
+      const r = await pedir<{ operaciones: OperadorEquipo[] }>(
+        'PUT',
+        `/datos/admin/agentes/${agenteId}/atencion`,
+        { operadorId: hacer ? o.id : null },
+      );
+      alCorregir?.(r.operaciones, hacer ? t.atiendeListo(o.nombre) : t.atiendeQuitado);
+    } catch {
+      setErrorAtencion(t.atiendeError);
+    }
+  }
   const estado = (o: OperadorEquipo) =>
     o.bloqueado && o.estado === 'activo' ? t.estados.bloqueado : t.estados[o.estado];
   const tope = (c: number | null) => (c == null ? t.sinTope : dinero(c));
@@ -246,6 +276,11 @@ export function OperadoresDelGerente({
             ) : null;
           })()
         : null}
+      {errorAtencion ? (
+        <p role="alert" className="error-general">
+          {errorAtencion}
+        </p>
+      ) : null}
       {lista.length === 0 ? (
         <p className="pista">{t.vacio}</p>
       ) : (
@@ -289,6 +324,21 @@ export function OperadoresDelGerente({
                       >
                         {tc.corregir}
                       </button>
+                    ) : null}
+                    {agenteId && o.estado === 'activo' ? (
+                      <>
+                        {o.atiende ? (
+                          <small className="agente-op-bienvenida">{t.atiendeEtiqueta}</small>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="boton secundario chico"
+                          data-testid="super-op-atiende"
+                          onClick={() => void elegirAtencion(o, !o.atiende)}
+                        >
+                          {o.atiende ? t.dejarAtender : t.hacerAtiende}
+                        </button>
+                      </>
                     ) : null}
                   </td>
                   <td>{estado(o)}</td>

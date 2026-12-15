@@ -12,6 +12,7 @@ import { api } from './api';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CampoDireccion } from '../sitio/CampoDireccion';
 import { EncuestaTabulador } from './EncuestaTabulador';
+import { SubirListaPrecios } from './SubirListaPrecios';
 
 /** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
 const CLASE_ESTADO = new Map<string, string>([
@@ -400,6 +401,8 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
           alAprobar={() => void cargar()}
         />
       ) : null}
+      {/* C-LISTA-PRECIOS: el Gerente sube la lista de su ciudad y queda en vivo al aplicar. */}
+      {z0 ? <SubirListaPrecios idioma={idioma} como="gerente" ciudad={z0.zona} /> : null}
       {importar.length ? (
         <div className="tarjeta-form" data-testid="tabulador-importar">
           <p>{t.importar.replace('{n}', String(importar.length))}</p>

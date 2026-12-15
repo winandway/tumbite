@@ -488,7 +488,8 @@
   }
 }
 
-/* C-IOS-WEB-SIN-PLAY: dentro de la app de iPhone (agente DivooxApp), la web no ofrece otras tiendas ni el chat de IA. */
+/* C-IOS-WEB-SIN-PLAY: dentro de la app de iPhone (agente DivooxApp), la web no ofrece otras tiendas.
+   El chat de ayuda sí se ve, igual que en todos los aparatos (C-MERCHANT-SIN-DORMIDOS). */
 html.en-app-ios a[href*='play.google.com'],
 html.en-app-ios a[href='/download'],
 html.en-app-ios a[href='/descargas'],

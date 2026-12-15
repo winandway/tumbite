@@ -63,12 +63,12 @@ import {
   useSesion,
   Text,
   useSondeo,
-  TarjetaRegaloCuenta,
 } from '@tumbite/movil';
 import { Estadisticas } from './Estadisticas';
 import { MiMenu } from './MiMenu';
 import { Catalogo } from './Catalogo';
 import { AltaRapida } from './AltaRapida';
+import { RegaloComercio } from './RegaloComercio';
 import { Asistente } from './Asistente';
 import { Mas } from './Mas';
 import { PantallaMas } from './MasPantallas';
@@ -1665,12 +1665,9 @@ export function Inicio() {
         {!detalle && vista === 'inicio' ? (
           <AvisoActivarAvisos app="restaurante" estilo={{ marginBottom: 16 }} />
         ) : null}
-        {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en Inicio. */}
-        {!detalle && vista === 'inicio' ? (
-          <View style={{ marginBottom: 16 }}>
-            <TarjetaRegaloCuenta quien="comercio" />
-          </View>
-        ) : null}
+        {/* C-TARJETA-VIRTUAL: la tarjeta regalo del comercio, en Inicio. En iPhone no va
+            (C-MERCHANT-SIN-DORMIDOS: RegaloComercio.ios.tsx no dibuja nada). */}
+        {!detalle && vista === 'inicio' ? <RegaloComercio /> : null}
         {cuerpo}
       </ScrollView>
       <BarraInferior

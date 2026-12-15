@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
   ErrorApi,
+  TEXTOS_TIPO_COMERCIO_CERRADO,
   TIPOS_COMERCIO,
   enIdioma,
   nombreTipoComercio,
@@ -19,7 +20,9 @@ import {
   useSesion,
 } from '@tumbite/movil';
 import { BotonGrande, Pildora } from './piezas/ui';
-import { datosAltaRapida, faltaEnAlta } from './altaRapidaLogica';
+import { datosAltaRapida, faltaEnAlta, tiposDelAlta } from './altaRapidaLogica';
+
+const TIPOS_COMERCIO_TOTAL = TIPOS_COMERCIO.length;
 
 const T = {
   es: {
@@ -86,21 +89,40 @@ export function AltaRapida({
   const v = b.valores;
   const [error, setError] = useState<{ campo: string; texto: string } | null>(null);
   const [guardando, setGuardando] = useState(false);
+  // C-MERCHANT-SIN-DORMIDOS: los tipos que se pueden registrar hoy los dice el servidor (el mismo
+  // interruptor que las tiendas para el cliente). Mientras llega, o si falla, el restaurante.
+  const [abiertos, setAbiertos] = useState<readonly string[] | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ tipos: string[] }>('GET', '/datos/mi-restaurante/tipos')
+      .then((r) => {
+        if (vivo) setAbiertos(r.tipos);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [api]);
+  const tipos = tiposDelAlta(abiertos);
+  const cerrado = enIdioma(TEXTOS_TIPO_COMERCIO_CERRADO, idioma);
 
   async function guardar() {
     setError(null);
-    const falta = faltaEnAlta(v);
+    const falta = faltaEnAlta(v, tipos);
     if (falta)
       return setError({
         campo: falta,
         texto:
           falta === 'tipo'
             ? t.faltaTipo
-            : falta === 'nombre'
-              ? t.faltaNombre
-              : falta === 'punto'
-                ? t.faltaPunto
-                : t.faltaDireccion,
+            : falta === 'tipoCerrado'
+              ? cerrado.error
+              : falta === 'nombre'
+                ? t.faltaNombre
+                : falta === 'punto'
+                  ? t.faltaPunto
+                  : t.faltaDireccion,
       });
     setGuardando(true);
     try {
@@ -131,7 +153,7 @@ export function AltaRapida({
       <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
       <Text style={{ fontWeight: '800', color: C.secundario, marginBottom: 8 }}>{t.tipo}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-        {TIPOS_COMERCIO.map((x) => (
+        {tiposDelAlta(abiertos).map((x) => (
           <Pildora
             key={x}
             texto={nombreTipoComercio(x, idioma)}
@@ -140,7 +162,14 @@ export function AltaRapida({
           />
         ))}
       </View>
-      {error?.campo === 'tipo' ? <Text style={e.error}>{error.texto}</Text> : null}
+      {tipos.length < TIPOS_COMERCIO_TOTAL ? (
+        <Text testID="alta-tipos-nota" style={{ color: '#666B73', fontSize: 13, marginBottom: 6 }}>
+          {cerrado.nota}
+        </Text>
+      ) : null}
+      {error?.campo === 'tipo' || error?.campo === 'tipoCerrado' ? (
+        <Text style={e.error}>{error.texto}</Text>
+      ) : null}
       <View style={{ height: 10 }} />
       <Campo
         etiqueta={t.nombre}

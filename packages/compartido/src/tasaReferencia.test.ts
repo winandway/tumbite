@@ -81,8 +81,8 @@ describe('C-BS-EN-MANO: lo que se cobra en mano, en dólares y en bolívares con
     const r = { ...tasa, monto: 20_572 };
     expect(textoLocal(r, 'es')).toBe('Bs. 205,72');
     expect(textoLocal(r, 'en')).toBe('Bs. 205.72');
-    expect(textoTasaUsada(r, 'es')).toBe('Tasa del 13 nov: Bs. 236,4567 por dólar');
-    expect(textoTasaUsada(r, 'en')).toBe('Rate of Nov 13: Bs. 236.4567 per dollar');
+    expect(textoTasaUsada(r, 'es')).toBe('Tasa vigente del 13 nov: Bs. 236,4567 por dólar');
+    expect(textoTasaUsada(r, 'en')).toBe('Rate in effect Nov 13: Bs. 236.4567 per dollar');
     expect(textoLocal(null, 'es')).toBe('');
     expect(textoTasaUsada(null, 'es')).toBe('');
   });

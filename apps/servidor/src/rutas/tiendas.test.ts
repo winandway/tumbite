@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
 import { jpegConGps } from '../pruebas/fotoConGps';
 
+// C-MERCHANT-SIN-DORMIDOS: en la computadora las tiendas se encienden con TIENDAS_LOCAL (como el recorrido).
+const TIENDAS_EN_LA_COMPU = { TIENDAS_LOCAL: '1' };
+
 /**
  * C-TIENDAS-CATALOGO · todos los países: el comercio elige su tipo y sube su catálogo (planilla
  * estándar o uno por uno), con vista previa y errores por fila; nunca se borra, se agota; las tiendas
@@ -28,7 +31,7 @@ const HOJA = [
 
 describe('C-TIENDAS-CATALOGO · catálogo de tiendas', () => {
   it('la planilla: vista previa sin guardar, después guarda solo las filas válidas', async () => {
-    const m = mundo();
+    const m = mundo(TIENDAS_EN_LA_COMPU);
     const d = await tienda(m);
     const previa = await m.llamar(
       'POST',
@@ -85,7 +88,7 @@ describe('C-TIENDAS-CATALOGO · catálogo de tiendas', () => {
   });
 
   it('uno por uno: crear, agotar por hoy y reactivar; receta bloqueada', async () => {
-    const m = mundo();
+    const m = mundo(TIENDAS_EN_LA_COMPU);
     const d = await tienda(m, 'farmacia');
     const base = {
       sku: 'F1',
@@ -128,7 +131,7 @@ describe('C-TIENDAS-CATALOGO · catálogo de tiendas', () => {
   });
 
   it('una tienda no sale entre los restaurantes de comida', async () => {
-    const m = mundo();
+    const m = mundo(TIENDAS_EN_LA_COMPU);
     const admin = await m.cuenta('admin');
     const d = await tienda(m);
     const yo = await m.llamar('GET', '/datos/mi-restaurante', undefined, d.token);
@@ -146,7 +149,7 @@ describe('C-TIENDAS-CATALOGO · catálogo de tiendas', () => {
   });
 
   it('los avisos de la planilla salen en el idioma de quien la sube', async () => {
-    const m = mundo();
+    const m = mundo(TIENDAS_EN_LA_COMPU);
     const d = await tienda(m);
     // La tienda es de Miami (los nombres en inglés), pero el panel está en español.
     const r = await m.llamar(
@@ -181,7 +184,7 @@ describe('NXT-8 · C-TIENDAS-FOTO-PROPIA: la tienda sube la foto del producto', 
     });
 
   it('la foto se guarda sin datos ocultos, queda en el producto y el «sin foto» baja', async () => {
-    const m = mundo();
+    const m = mundo(TIENDAS_EN_LA_COMPU);
     const d = await tienda(m);
     const producto = {
       sku: 'P1',
@@ -211,7 +214,7 @@ describe('NXT-8 · C-TIENDAS-FOTO-PROPIA: la tienda sube la foto del producto', 
   });
 
   it('la foto de OTRA tienda o una ruta inventada no se aceptan; el manager sube y el staff no', async () => {
-    const m = mundo();
+    const m = mundo(TIENDAS_EN_LA_COMPU);
     const d = await tienda(m);
     const otra = await tienda(m);
     const { url } = (await (await subir(m, otra.token, jpegConGps())).json()) as { url: string };
