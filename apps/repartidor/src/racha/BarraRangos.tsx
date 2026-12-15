@@ -8,6 +8,7 @@ import {
   formatearMonto,
 } from '@tumbite/compartido';
 import { COLOR, Icono, Tarjeta, Text } from '@tumbite/movil';
+import { CajaGanancia } from './TarjetaRacha';
 import { TEXTOS_RANGOS } from './textos';
 
 export type RangosDriver = { puntos: number; escalera: EscalonRango[] };
@@ -77,7 +78,14 @@ export function EscaleraRangos({ rangos, idioma }: { rangos: RangosDriver; idiom
               idioma,
             )}
           </Text>
-          <Text style={{ fontWeight: '700' }}>{t.puntos(miles(rangos.puntos, corto))}</Text>
+          <CajaGanancia>
+            <Text
+              style={{ fontWeight: '800', fontSize: 18, color: COLOR.exito }}
+              testID="rangos-puntos"
+            >
+              {t.puntos(miles(rangos.puntos, corto))}
+            </Text>
+          </CajaGanancia>
           <Text style={{ color: COLOR.textoSuave }}>{t.comoSeGana}</Text>
           {todo ? (
             <Text style={{ color: COLOR.exito, fontWeight: '700' }}>{t.todoGanado}</Text>
@@ -128,7 +136,9 @@ export function EscaleraRangos({ rangos, idioma }: { rangos: RangosDriver; idiom
                       style={{ color: gris ? COLOR.textoTenue : COLOR.textoSuave, fontSize: 13 }}
                     >
                       {miles(e.puntos, corto)} ·{' '}
-                      {t.premio(formatearMonto(e.premioCentavos, 'USD', corto))}
+                      <Text style={{ color: COLOR.exito, fontWeight: '700' }} testID="rango-premio">
+                        {t.premio(formatearMonto(e.premioCentavos, 'USD', corto))}
+                      </Text>
                     </Text>
                   </View>
                   <Text
@@ -196,7 +206,9 @@ export function TarjetaRangosVista({
             <Text style={{ color: COLOR.textoSuave, fontSize: 13 }}>{t.tuRango}</Text>
             <Text style={{ fontWeight: '800', fontSize: 18 }}>
               {actual ? enIdioma({ es: actual.es, en: actual.en }, idioma) : t.inicial} ·{' '}
-              {t.puntos(miles(rangos.puntos, corto))}
+              <Text style={{ color: COLOR.exito }} testID="tus-puntos-cifra">
+                {t.puntos(miles(rangos.puntos, corto))}
+              </Text>
             </Text>
           </View>
         </View>
@@ -205,7 +217,9 @@ export function TarjetaRangosVista({
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Text style={{ fontWeight: '700', flexShrink: 1 }}>
                 {enIdioma({ es: siguiente.es, en: siguiente.en }, idioma)} ·{' '}
-                {t.premio(formatearMonto(siguiente.premioCentavos, 'USD', corto))}
+                <Text style={{ color: COLOR.exito }} testID="tus-puntos-premio">
+                  {t.premio(formatearMonto(siguiente.premioCentavos, 'USD', corto))}
+                </Text>
               </Text>
               <Text style={{ color: COLOR.textoSuave }}>
                 {t.faltan(miles(siguiente.faltan, corto))}

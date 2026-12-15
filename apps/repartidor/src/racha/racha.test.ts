@@ -78,3 +78,45 @@ describe('C-RACHA-DIVOOX · dónde vive en Driver', () => {
     expect(barra).not.toMatch(/premio[A-Za-z]*:\s*\d/);
   });
 });
+
+describe('C-GANANCIA-EN-VERDE · la racha y los rangos muestran lo ganado en verde', () => {
+  // Regla de Richard (15 dic 2026): toda ganancia, premio, beneficio o punto ganado va en VERDE,
+  // sobre una caja verde suave tipo billetera; el rojo es solo para gastos, deudas y pérdidas.
+  const elemento = (codigo: string, testID: string) => {
+    const i = codigo.indexOf(`testID="${testID}"`);
+    expect(i, `falta ${testID}`).toBeGreaterThan(-1);
+    return codigo.slice(codigo.lastIndexOf('<Text', i), i);
+  };
+  const tarjeta = fuente('TarjetaRacha.tsx');
+  const historial = fuente('HistorialRacha.tsx');
+  const rangos = fuente('BarraRangos.tsx');
+  const ganancias: [string, string][] = [
+    [tarjeta, 'racha-multiplicador'],
+    [tarjeta, 'racha-hoy'],
+    [tarjeta, 'racha-saldo-tarjeta'],
+    [historial, 'racha-saldo'],
+    [rangos, 'rangos-puntos'],
+    [rangos, 'rango-premio'],
+    [rangos, 'tus-puntos-cifra'],
+    [rangos, 'tus-puntos-premio'],
+  ];
+
+  it.each(ganancias)('cada cifra ganada va en verde, nunca en rojo (%#)', (codigo, testID) => {
+    const e = elemento(codigo, testID);
+    expect(e).toContain('COLOR.exito');
+    expect(e).not.toMatch(/COLOR\.(marca|primario|error|peligro)/);
+  });
+
+  it('el descuento de hoy y lo guardado van sobre la caja verde suave', () => {
+    expect(tarjeta).toMatch(/backgroundColor: COLOR\.exitoSuave, borderRadius: 12/);
+    const caja = tarjeta.slice(tarjeta.lastIndexOf('<CajaGanancia>', tarjeta.indexOf('racha-hoy')));
+    expect(caja.indexOf('</CajaGanancia>')).toBeGreaterThan(caja.indexOf('racha-saldo-tarjeta'));
+    expect(historial).toMatch(/<CajaGanancia>[\s\S]*racha-saldo[\s\S]*<\/CajaGanancia>/);
+    expect(rangos).toMatch(/<CajaGanancia>[\s\S]*rangos-puntos[\s\S]*<\/CajaGanancia>/);
+  });
+
+  it('el multiplicador no lleva el fondo rojo suave de la marca', () => {
+    const i = tarjeta.indexOf('testID="racha-multiplicador"');
+    expect(tarjeta.slice(i - 400, i)).not.toContain('marcaSuave');
+  });
+});

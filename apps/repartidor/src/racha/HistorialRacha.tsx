@@ -8,7 +8,7 @@ import {
   textoMultiplicadorRacha,
 } from '@tumbite/compartido';
 import { COLOR, Icono, Tarjeta, Text } from '@tumbite/movil';
-import { SemanaRacha, useRacha } from './TarjetaRacha';
+import { CajaGanancia, SemanaRacha, useRacha } from './TarjetaRacha';
 import { type HistorialRachaDriver, type RachaDriver, TEXTOS_RACHA, horasYMinutos } from './textos';
 
 const fechaCorta = (iso: string, idioma: 'es' | 'en') =>
@@ -79,7 +79,7 @@ export function HistorialRachaVista({
         </View>
       </Tarjeta>
       <Tarjeta>
-        <View style={{ gap: 4 }}>
+        <CajaGanancia>
           <Text style={{ color: COLOR.textoSuave }}>{t.tuDescuento}</Text>
           <Text
             style={{ fontSize: 30, fontWeight: '800', color: COLOR.exito }}
@@ -95,7 +95,7 @@ export function HistorialRachaVista({
           {racha.protectores > 0 ? (
             <Text style={{ color: COLOR.textoSuave }}>{t.protector}</Text>
           ) : null}
-        </View>
+        </CajaGanancia>
       </Tarjeta>
       <Tarjeta>
         <View style={{ gap: 8 }}>

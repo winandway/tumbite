@@ -67,13 +67,13 @@ export const VIDEOS: readonly VideoDocs[] = [
     tema: 'drivers',
     guia: 'drivers/streak-and-rank-rewards',
     lugar: 'arriba',
-    segundos: 50,
+    segundos: 48,
     publicado: '2026-12-14',
     es: {
       titulo: 'Racha Divoox y premios de rango',
       descripcion:
         'En menos de un minuto: cómo la racha te baja la comisión por estar conectado y cómo tu rango te da premios en dólares por tus viajes.',
-      archivo: 'racha-y-rangos-es-1cbe344a.mp4',
+      archivo: 'racha-y-rangos-es-b38834ff.mp4',
       portada: '/docs/video-streak-and-rank-rewards-es.webp',
       texto: [
         '¿Sabías que conectarte en Divoox te baja la comisión?',

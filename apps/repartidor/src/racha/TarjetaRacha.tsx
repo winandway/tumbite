@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import {
   type Api,
@@ -10,6 +10,21 @@ import {
 } from '@tumbite/compartido';
 import { Boton, COLOR, Icono, Tarjeta, Text, almacenTelefono } from '@tumbite/movil';
 import { type RachaDriver, TEXTOS_RACHA, centavosConDecimal, horasYMinutos } from './textos';
+
+/**
+ * Regla de Richard (15 dic 2026): toda ganancia, premio o beneficio va en VERDE sobre una caja verde
+ * suave, como una billetera; el rojo queda solo para gastos, deudas y pérdidas (la cuenta regresiva).
+ */
+export function CajaGanancia({ children, testID }: { children: ReactNode; testID?: string }) {
+  return (
+    <View
+      testID={testID}
+      style={{ backgroundColor: COLOR.exitoSuave, borderRadius: 12, padding: 12, gap: 2 }}
+    >
+      {children}
+    </View>
+  );
+}
 
 /** La llave del último logro ya celebrado (una celebración por logro). */
 const LLAVE_LOGRO = 'divoox.racha.logroVisto';
@@ -262,28 +277,35 @@ export function TarjetaRachaVista({
             <View
               accessibilityLabel={`${t.multiplicador}: ${textoMultiplicadorRacha(racha.multiplicador, corto)}`}
               style={{
-                backgroundColor: COLOR.marcaSuave,
+                backgroundColor: COLOR.exitoSuave,
                 borderRadius: 999,
                 paddingHorizontal: 12,
                 paddingVertical: 6,
               }}
             >
-              <Text
-                style={{ color: COLOR.marcaOscuro, fontWeight: '800' }}
-                testID="racha-multiplicador"
-              >
+              <Text style={{ color: COLOR.exito, fontWeight: '800' }} testID="racha-multiplicador">
                 {textoMultiplicadorRacha(racha.multiplicador, corto)}
               </Text>
             </View>
           </View>
           <SemanaRacha semana={racha.semana} idioma={idioma} />
-          <View>
+          <CajaGanancia>
             <Text style={{ color: COLOR.textoSuave }}>{t.hoyLlevas}</Text>
-            <Text style={{ fontSize: 30, fontWeight: '800' }} testID="racha-hoy">
-              {corto === 'en' ? `${c}¢ ` : `${c} ${t.centavosPalabra(c)} `}
-              <Text style={{ fontSize: 17, fontWeight: '700' }}>{t.deDescuento}</Text>
+            <Text
+              style={{ fontSize: 30, fontWeight: '800', color: COLOR.exito }}
+              testID="racha-hoy"
+            >
+              {corto === 'en' ? `${c}¢` : `${c} ${t.centavosPalabra(c)}`}
             </Text>
-          </View>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: COLOR.exito }}>
+              {t.deDescuento}
+            </Text>
+            {racha.saldo.centavos > 0 ? (
+              <Text style={{ color: COLOR.exito, fontWeight: '600' }} testID="racha-saldo-tarjeta">
+                {t.saldo(racha.saldo.centavos)}
+              </Text>
+            ) : null}
+          </CajaGanancia>
           <View style={{ gap: 6 }}>
             <Text style={{ fontWeight: '600' }}>
               {t.horasHoy(horasYMinutos(racha.hoy.minutosValidos), racha.hoy.horasMeta)}
@@ -313,15 +335,8 @@ export function TarjetaRachaVista({
               <Text style={{ color: COLOR.marcaOscuro }}>{t.perdido}</Text>
             ) : null}
           </View>
-          {racha.saldo.centavos > 0 || racha.protectores > 0 ? (
-            <View style={{ gap: 2 }}>
-              {racha.saldo.centavos > 0 ? (
-                <Text style={{ color: COLOR.textoSuave }}>{t.saldo(racha.saldo.centavos)}</Text>
-              ) : null}
-              {racha.protectores > 0 ? (
-                <Text style={{ color: COLOR.textoSuave }}>{t.protector}</Text>
-              ) : null}
-            </View>
+          {racha.protectores > 0 ? (
+            <Text style={{ color: COLOR.textoSuave }}>{t.protector}</Text>
           ) : null}
           <Pressable onPress={alAbrir} accessibilityRole="link">
             <Text style={{ color: COLOR.marcaOscuro, fontWeight: '700' }}>{t.verHistorial} ›</Text>
