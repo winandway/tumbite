@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { type Page, expect, test } from './fixtures';
+import { esperarOferta } from './esperarOferta';
 import { sqlLocal } from './sqlLocal';
 
 /**
@@ -205,11 +206,9 @@ for (const t of TAMANOS)
       data: { cotizacionId: cotizacion.id, metodoPago: 'efectivo' },
     });
     expect(pedido.ok(), await pedido.text()).toBe(true);
-    viajesDeEstaPrueba.push({
-      op: ((await pedido.json()) as { viaje: { id: string } }).viaje.id,
-      token: cli.token,
-    });
-    await expect(p.getByTestId('oferta-viaje')).toBeVisible({ timeout: 30_000 });
+    const viajeId = ((await pedido.json()) as { viaje: { id: string } }).viaje.id;
+    viajesDeEstaPrueba.push({ op: viajeId, token: cli.token });
+    await esperarOferta(p, viajeId, c);
     await p.evaluate(() => document.fonts.ready.then(() => true));
     await p.waitForTimeout(1000);
     mkdirSync(ENTREGA, { recursive: true });

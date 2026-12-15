@@ -31,7 +31,15 @@ export const TANDAS_FIJAS = [
 
 // 12 dic 2026 (plan CI/CD): Camila (~155 s) y el correo (~95 s) en su propia máquina. Siguen juntas y
 // en el mismo orden que tenían al principio de la tanda 1, con la base recién creada.
-export const TANDA_CINCO = ['camila.spec.ts', 'correoObligatorio.spec.ts'];
+// 15 dic 2026: el Inicio nuevo de Driver (~343 s) y «Aceptar» siempre a la vista (~160 s) van al final
+// de la 5, después de Camila y el correo (que siguen primero, con la base recién creada): en la 3 o la 4
+// las dejaban al borde de los 20 min y juntaban el rediseño de Driver con otro pesado. La 5 queda en ~750 s.
+export const TANDA_CINCO = [
+  'camila.spec.ts',
+  'correoObligatorio.spec.ts',
+  'inicioMapaProtagonista.spec.ts',
+  'aceptarSiempreVisible.spec.ts',
+];
 export const NUMERO_DE_TANDAS = 5;
 
 export function archivosDeRecorrido() {
@@ -47,7 +55,11 @@ export function archivosDeRecorrido() {
  * liviana. Una prueba nueva, sin medir, pesa PESO_SIN_MEDIR y entra sola donde haya lugar.
  */
 export const PESOS = {
+  // 15 dic 2026: el Inicio nuevo de Driver y «Aceptar» siempre a la vista, medidos en la nube (verify
+  // 49624655762). Sin su peso contaban como livianos y dejaban la tanda 3 en 20 min y cortada.
+  'inicioMapaProtagonista.spec.ts': 343,
   'redisenoDriver.spec.ts': 266,
+  'aceptarSiempreVisible.spec.ts': 160,
   'regresoPasajero.spec.ts': 115,
   'conectarDeslizando.spec.ts': 101,
   'panelCelular.spec.ts': 96,

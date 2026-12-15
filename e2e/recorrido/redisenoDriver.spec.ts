@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { type Browser, type Page, expect, test } from './fixtures';
 import { sinDesbordes } from './desbordes';
 import { deslizar } from './deslizar';
+import { esperarOferta } from './esperarOferta';
 import { sqlLocal } from './sqlLocal';
 
 /**
@@ -289,41 +290,7 @@ for (const idioma of ['es', 'en'] as const)
       expect(pedido.ok(), await pedido.text()).toBe(true);
       const viajeId = ((await pedido.json()) as { viaje: { id: string } }).viaje.id;
       expect(viajeId).toBeTruthy();
-      try {
-        await expect(p.getByTestId('oferta-viaje')).toBeVisible({ timeout: 30_000 });
-      } catch (e) {
-        // Si la oferta no llega, la prueba dice por qué (el estado del despacho en la base), en vez
-        // de solo «no se vio»: el viaje, sus ofertas, si el conductor cuenta como disponible y qué
-        // más está buscando conductor delante de él.
-        const leer = (consulta: string) => {
-          try {
-            return sql(consulta);
-          } catch (fallo) {
-            return String(fallo).slice(0, 200);
-          }
-        };
-        const diagnostico = {
-          viaje: leer(
-            `SELECT o.estado_general, o.creado_en, v.estado FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = '${viajeId}'`,
-          ),
-          ofertas: leer(
-            `SELECT conductor_id = '${c}' AS es_el, estado, creada_en, expira_en, intentos FROM ofertas_operacion WHERE operacion_id = '${viajeId}'`,
-          ),
-          elegible: leer(
-            `SELECT servicio_id, ubicacion_en, datetime('now') AS ahora FROM conductores_elegibles WHERE conductor_id = '${c}'`,
-          ),
-          conductor: leer(
-            `SELECT conectado, pausado, zona_id, ubicacion_en, (SELECT COUNT(*) FROM conductor_ocupacion x WHERE x.conductor_id = '${c}') AS ocupado FROM repartidores WHERE usuario_id = '${c}'`,
-          ),
-          buscando: leer(
-            `SELECT servicio_id, zona_id, COUNT(*) AS n FROM operaciones WHERE estado_general = 'buscando' GROUP BY 1, 2`,
-          ),
-          conectadosMiami: leer(
-            `SELECT COUNT(*) AS n FROM repartidores WHERE conectado = 1 AND zona_id = 'US-FL-MIAMI'`,
-          ),
-        };
-        throw new Error(`La oferta no llegó: ${JSON.stringify(diagnostico)}`, { cause: e });
-      }
+      await esperarOferta(p, viajeId, c);
       await expect(p.getByTestId('etiqueta-servicio')).toBeVisible();
       await expect(p.getByTestId('datos-tres')).toBeVisible();
       await expect(p.getByTestId('ruta-driver')).toBeVisible();

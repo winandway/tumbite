@@ -50,7 +50,18 @@ describe('C-RECORRIDO-TANDAS', () => {
     // 12 dic 2026 (plan CI/CD): la 1 era la más larga de todo verify (802 s); el pedido de punta a
     // punta queda solo y Camila y el correo pasan juntas a la tanda 5.
     expect(t.tanda(1)).toEqual(['recorrido.spec.ts']);
-    expect(t.tanda(5)).toEqual(['camila.spec.ts', 'correoObligatorio.spec.ts']);
+    // 15 dic 2026: el Inicio nuevo de Driver (~343 s) y «Aceptar» (~160 s) cierran la 5, después de
+    // Camila y el correo.
+    expect(t.tanda(5)).toEqual([
+      'camila.spec.ts',
+      'correoObligatorio.spec.ts',
+      'inicioMapaProtagonista.spec.ts',
+      'aceptarSiempreVisible.spec.ts',
+    ]);
+    // Y la 3 y la 4 quedan con margen: cada una por debajo de 760 s medidos (el corte es a los 20 min,
+    // con unos 4 de compilación y espacio para un reintento).
+    for (const n of [3, 4])
+      expect(t.tanda(n).reduce((suma, f) => suma + t.pesoDe(f), 0)).toBeLessThan(760);
     expect(t.tanda(2)).toEqual(
       expect.arrayContaining(['regalosDivoox.spec.ts', 'agenteDivoox.spec.ts']),
     );
