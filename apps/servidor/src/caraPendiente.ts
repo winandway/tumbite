@@ -1,5 +1,5 @@
 import type { Env } from './env';
-import { sqlIphoneSinSi } from './verificacionIa';
+import { sqlCaraAlDia, sqlIphoneSinSi } from './verificacionIa';
 
 /**
  * C-CARA-PENDIENTE (13 dic 2026, fallo real en producción) — todos los países.
@@ -12,6 +12,8 @@ import { sqlIphoneSinSi } from './verificacionIa';
  * Qué hace: en cada vuelta del reloj (trabajo de fondo) toma UN conductor con la identidad por decidir,
  * sus dos fotos puestas y la comparación sin hacer, y la pone al día (`ponerAlDiaIdentidad`: compara y
  * corre la aprobación automática para esa persona). Lo mismo si el lector falló o el tope del día cortó.
+ * C-CARA-INSTRUCCION (15 dic 2026): también rehace, UNA vez, la que quedó «dudoso» con una instrucción
+ * anterior a la de hoy (`INSTRUCCION_CARAS`): la de antes daba «dudoso» a casi toda cédula venezolana.
  *
  * Límites: una comparación por vuelta; a la misma persona, como mucho una vez por hora (la fila guarda
  * cuándo se intentó); nunca a quien eligió revisión solo por una persona ni al conductor de iPhone sin
@@ -25,7 +27,7 @@ export const SQL_CARA_PENDIENTE = `SELECT k.usuario_id AS id FROM kyc k
   WHERE k.estado = 'pendiente' AND k.selfie IS NOT NULL AND k.doc_frente IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM verificacion_caras vc
                      WHERE vc.conductor_id = k.usuario_id
-                       AND (vc.resultado != 'sin_ia' OR vc.comparado_en > datetime('now', '${ESPERA_ENTRE_INTENTOS}')))
+                       AND (${sqlCaraAlDia('vc')} OR vc.comparado_en > datetime('now', '${ESPERA_ENTRE_INTENTOS}')))
     AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia p
                      WHERE p.conductor_id = k.usuario_id AND p.acepto = 0)
     AND NOT ${sqlIphoneSinSi('k.usuario_id')}

@@ -4334,7 +4334,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "resultado",
     "confianza",
     "color",
-    "comparado_en"
+    "comparado_en",
+    "instruccion"
   ],
   "verificacion_permiso_ia": [
     "conductor_id",

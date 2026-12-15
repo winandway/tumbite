@@ -6609,7 +6609,10 @@ CREATE TABLE IF NOT EXISTS verificacion_caras (
   resultado TEXT NOT NULL CHECK (resultado IN ('misma', 'distinta', 'dudoso', 'sin_ia')),
   confianza INTEGER,
   color TEXT NOT NULL DEFAULT 'sin_ia' CHECK (color IN ('verde', 'amarillo', 'rojo', 'sin_ia')),
-  comparado_en TEXT NOT NULL DEFAULT (datetime('now'))
+  comparado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-CARA-INSTRUCCION (15 dic 2026): con qué versión de la instrucción se comparó (0 = la de antes).
+  -- Un «dudoso» de una versión vieja se rehace solo mientras la identidad siga por decidir. También en COLUMNAS.
+  instruccion INTEGER NOT NULL DEFAULT 0
 );
 
 -- C-VERIFICACION-IA-TOPE: lo gastado cada día en verificar fotos con IA, en millonésimas de dólar.

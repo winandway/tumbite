@@ -592,6 +592,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['kyc', 'selfie_miniatura', 'TEXT'],
   // C-SIN-LECTURA-CON-MOTIVO (12 dic 2026): por qué una foto quedó sin lectura de la IA.
   ['verificacion_fotos', 'ia_motivo', "TEXT NOT NULL DEFAULT ''"],
+  // C-CARA-INSTRUCCION (15 dic 2026): la versión de la instrucción con la que se comparó la cara.
+  ['verificacion_caras', 'instruccion', 'INTEGER NOT NULL DEFAULT 0'],
   // C-ENVIO-TAMANO y C-ENVIO-FOTO-ENTREGA (14 nov 2026): el tamaño del paquete, si la moto lleva
   // cajón (mediano) y la foto opcional al entregar.
   ['envios_persona', 'tamano', "TEXT NOT NULL DEFAULT 'pequeno'"],

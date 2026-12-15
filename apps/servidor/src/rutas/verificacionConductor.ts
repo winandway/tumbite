@@ -46,6 +46,7 @@ import {
   gastoVerificacionHoy,
   topeVerificacionMicro,
   permisoIaVigente,
+  caraPorRehacer,
 } from '../verificacionIa';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
@@ -1002,14 +1003,15 @@ async function compararYGuardarCara(
   const r =
     a && b
       ? await compararCaras(env, db, { cara: a, documento: b })
-      : { resultado: 'sin_ia' as const, confianza: null, color: 'sin_ia' as const };
+      : { resultado: 'sin_ia' as const, confianza: null, color: 'sin_ia' as const, instruccion: 0 };
   await db
     .prepare(
-      `INSERT INTO verificacion_caras (conductor_id, resultado, confianza, color) VALUES (?, ?, ?, ?)
+      `INSERT INTO verificacion_caras (conductor_id, resultado, confianza, color, instruccion) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(conductor_id) DO UPDATE SET resultado = excluded.resultado,
-         confianza = excluded.confianza, color = excluded.color, comparado_en = datetime('now')`,
+         confianza = excluded.confianza, color = excluded.color, instruccion = excluded.instruccion,
+         comparado_en = datetime('now')`,
     )
-    .bind(conductorId, r.resultado, r.confianza, r.color)
+    .bind(conductorId, r.resultado, r.confianza, r.color, r.instruccion)
     .run();
   return true;
 }
@@ -1031,13 +1033,14 @@ export async function ponerAlDiaIdentidad(
 ): Promise<{ comparada: boolean; aprobada: boolean }> {
   const f = await db
     .prepare(
-      `SELECT k.estado, (SELECT vc.resultado FROM verificacion_caras vc WHERE vc.conductor_id = k.usuario_id) AS cara
-         FROM kyc k WHERE k.usuario_id = ?`,
+      `SELECT k.estado, vc.resultado AS cara, vc.instruccion
+         FROM kyc k LEFT JOIN verificacion_caras vc ON vc.conductor_id = k.usuario_id
+        WHERE k.usuario_id = ?`,
     )
     .bind(conductorId)
-    .first<{ estado: string; cara: string | null }>();
+    .first<{ estado: string; cara: string | null; instruccion: number | null }>();
   let comparada = false;
-  if (f?.estado === 'pendiente' && (!f.cara || f.cara === 'sin_ia'))
+  if (f?.estado === 'pendiente' && caraPorRehacer(f.cara, f.instruccion))
     comparada = await compararYGuardarCara(
       env,
       db,

@@ -7,7 +7,15 @@ import { abrirCaracas } from './pruebas/motoVe';
 import { ROBOT_ID } from './robotIdentidad';
 import { TAREAS_RELOJ } from './rutas/operacion';
 import { ponerAlDiaIdentidad, revisarPendientesConIa } from './rutas/verificacionConductor';
-import { type RespuestaIa, usarModeloVerificacion } from './verificacionIa';
+import {
+  INSTRUCCION_CARAS,
+  type PedidoIa,
+  type RespuestaIa,
+  SISTEMA_CARAS,
+  caraPorRehacer,
+  colorDeCaras,
+  usarModeloVerificacion,
+} from './verificacionIa';
 
 /**
  * C-CARA-PENDIENTE (13 dic 2026, fallo real en producción) — todos los países. 75 conductores con la
@@ -25,10 +33,12 @@ afterEach(() => usarModeloVerificacion(null));
 
 async function escenario(env: Record<string, string> = {}) {
   const llamadas = { caras: 0, fotos: 0 };
+  const pedidosCaras: PedidoIa[] = [];
   let caras: unknown = { resultado: 'misma', confianza: 95 };
   usarModeloVerificacion(async (_env, p) => {
     if (p.texto.includes('misma persona')) {
       llamadas.caras++;
+      pedidosCaras.push(p);
       if (caras === null) throw new Error('el lector no contesta');
       return respuesta(caras);
     }
@@ -131,11 +141,21 @@ async function escenario(env: Record<string, string> = {}) {
     m.DB.prepare('SELECT resultado, color FROM verificacion_caras WHERE conductor_id = ?')
       .bind(id)
       .first<{ resultado: string; color: string }>();
+  /** Como quedaron las de producción del 12 al 15 dic: «dudoso 55» con la instrucción vieja (0). */
+  const dudosoViejo = (id: string, horas = 3) =>
+    m.DB.prepare(
+      `UPDATE verificacion_caras SET resultado = 'dudoso', confianza = 55, color = 'amarillo', instruccion = 0,
+         comparado_en = datetime('now', ?) WHERE conductor_id = ?`,
+    )
+      .bind(`-${horas} hours`, id)
+      .run();
   const vuelta = () => compararCarasPendientes(entorno, m.DB, ponerAlDiaIdentidad);
   return {
     m,
     entorno,
     llamadas,
+    pedidosCaras,
+    dudosoViejo,
     conductor,
     kyc,
     cara,
@@ -260,5 +280,99 @@ describe('C-CARA-PENDIENTE: la comparación de la cara que faltó se rehace sola
     const t = TAREAS_RELOJ.find((x) => x.nombre === 'cara_pendiente');
     expect(t?.fondo).toBe(true);
     expect(t?.cada).toBeUndefined();
+  });
+});
+
+describe('C-CARA-INSTRUCCION: el «dudoso» de la instrucción vieja se rehace solo, una vez', () => {
+  it('la instrucción no manda dudar por una foto del documento pequeña o vieja (la cédula venezolana siempre lo es)', () => {
+    expect(SISTEMA_CARAS).not.toMatch(/muy pequeña, vieja o borrosa/);
+    expect(SISTEMA_CARAS).toMatch(/NO es motivo de duda/);
+    expect(SISTEMA_CARAS).toMatch(/rasgos que no cambian con los años/);
+    // La regla de oro sigue igual: verde solo con «misma» y 80 o más; «dudoso» nunca es verde.
+    expect(SISTEMA_CARAS).toMatch(/Ante una duda real, «dudoso»/);
+    expect(colorDeCaras('misma', 79)).toBe('amarillo');
+    expect(colorDeCaras('dudoso', 99)).toBe('amarillo');
+    expect(INSTRUCCION_CARAS).toBeGreaterThanOrEqual(1);
+  });
+
+  it('qué se rehace: lo que falta, lo sin lectura y el «dudoso» viejo; nunca «misma», «distinta» ni el «dudoso» de hoy', () => {
+    expect(caraPorRehacer(null, null)).toBe(true);
+    expect(caraPorRehacer('sin_ia', 0)).toBe(true);
+    expect(caraPorRehacer('dudoso', 0)).toBe(true);
+    expect(caraPorRehacer('dudoso', INSTRUCCION_CARAS)).toBe(false);
+    expect(caraPorRehacer('misma', 0)).toBe(false);
+    expect(caraPorRehacer('distinta', 0)).toBe(false);
+  });
+
+  it('el reloj rehace el «dudoso 55» viejo con la instrucción de hoy y, si sale clara, la aprueba sola', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Cedula Con Foto Vieja');
+    await e.dudosoViejo(a.id);
+    expect(await e.vuelta()).toEqual({ conductores: 1, comparadas: 1, aprobadas: 1 });
+    expect(e.pedidosCaras[0]?.sistema).toContain(SISTEMA_CARAS);
+    const f = await e.m.DB.prepare(
+      'SELECT resultado, instruccion FROM verificacion_caras WHERE conductor_id = ?',
+    )
+      .bind(a.id)
+      .first<{ resultado: string; instruccion: number }>();
+    expect(f).toEqual({ resultado: 'misma', instruccion: INSTRUCCION_CARAS });
+    expect(await e.kyc(a.id)).toEqual({ estado: 'aprobado', por: ROBOT_ID });
+  });
+
+  it('si con la instrucción de hoy sigue «dudoso», queda para una persona y no se vuelve a gastar en ella', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Sigue Dudoso');
+    await e.dudosoViejo(a.id);
+    e.contestar({ resultado: 'dudoso', confianza: 50 });
+    expect(await e.vuelta()).toEqual({ conductores: 1, comparadas: 1, aprobadas: 0 });
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+    // Aunque pase la hora, ya tiene su comparación de hoy: nadie la vuelve a pedir.
+    await e.m.DB.prepare(
+      "UPDATE verificacion_caras SET comparado_en = datetime('now', '-5 hours') WHERE conductor_id = ?",
+    )
+      .bind(a.id)
+      .run();
+    expect((await e.vuelta()).conductores).toBe(0);
+    expect(e.llamadas.caras).toBe(1);
+  });
+
+  it('respeta la hora de espera, la revisión por persona y no toca identidades ya decididas', async () => {
+    const e = await escenario();
+    const reciente = await e.conductor('Dudoso Reciente');
+    await e.dudosoViejo(reciente.id, 0);
+    const persona = await e.conductor('Prefiere Persona Dudoso', { soloPersona: true });
+    await e.dudosoViejo(persona.id);
+    const decidido = await e.conductor('Ya Aprobado A Mano');
+    await e.dudosoViejo(decidido.id);
+    await e.m.DB.prepare("UPDATE kyc SET estado = 'aprobado' WHERE usuario_id = ?")
+      .bind(decidido.id)
+      .run();
+    expect((await e.vuelta()).conductores).toBe(0);
+    expect(e.llamadas.caras).toBe(0);
+  });
+
+  it('la aprobación automática al releer también rehace el «dudoso» viejo (ponerAlDiaIdentidad)', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Al Dia Directo');
+    await e.dudosoViejo(a.id, 0);
+    expect(await ponerAlDiaIdentidad(e.entorno, e.m.DB, a.id)).toEqual({
+      comparada: true,
+      aprobada: true,
+    });
+  });
+
+  it('una «distinta» nunca se rehace sola (la decide una persona)', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Cara Distinta');
+    await e.m.DB.prepare(
+      "UPDATE verificacion_caras SET resultado = 'distinta', confianza = 90, color = 'rojo', instruccion = 0 WHERE conductor_id = ?",
+    )
+      .bind(a.id)
+      .run();
+    expect((await e.vuelta()).conductores).toBe(0);
+    expect(await ponerAlDiaIdentidad(e.entorno, e.m.DB, a.id)).toEqual({
+      comparada: false,
+      aprobada: false,
+    });
   });
 });
