@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
@@ -64,7 +65,8 @@ describe('C-DOCS-VIDEO · la lista real de videos', () => {
       for (const x of [v.es, ...(v.en ? [v.en] : [])])
         for (const archivo of [x.portada, ...(x.subtitulos ? [x.subtitulos] : [])])
           expect(
-            existsSync(join(RAIZ, 'apps', 'panel', 'public', archivo)),
+            existsSync(join(RAIZ, 'apps', 'panel', 'public', archivo)) ||
+              CAPTURAS_EN_ALMACEN.has(archivo),
             `${v.id}: falta ${archivo}`,
           ).toBe(true);
   });

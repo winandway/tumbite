@@ -5,7 +5,7 @@
 //   racha-cuenta-regresiva-<es|en>   → Driver: el aviso rojo «Vuelve en …» tras desconectarse
 //   racha-historial-<es|en>          → Driver: la pantalla de la racha (saldo, semana, reglas, días)
 //   racha-rangos-<es|en>             → Driver: la escalera de premios de rango (puntos de verdad)
-//     → apps/panel/public/docs/ (públicas: las guías de Docs) y docs/capturas/funciones/
+//     → docs/capturas-almacen/ (públicas: las guías de Docs, servidas desde el almacén) y docs/capturas/funciones/
 //   racha-super-costo-<es|en>        → el superadmin: costo del mes y ranking
 //   racha-super-config-<es|en>       → el superadmin: la tarjeta de una ciudad en Configuración
 //     → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas: el superadmin no va a Docs)
@@ -34,7 +34,8 @@ execSync('node scripts/recorrido/preparar.mjs', {
 });
 const DATOS = JSON.parse(readFileSync(join(DIR, 'datos.json'), 'utf8'));
 const URL = DATOS.url;
-const PUBLICAS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: no caben en el paquete del sitio; se suben con scripts/docs/subir-capturas-almacen.mjs.
+const PUBLICAS = join(RAIZ, 'docs', 'capturas-almacen');
 const ORIGINALES_PUBLICAS = join(RAIZ, 'docs', 'capturas', 'funciones');
 const ENTREGAS = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'racha-divoox');
 // SOLO_VIDEO=1: solo las pantallas enteras de Driver en español para el video (video-racha.mjs), con la

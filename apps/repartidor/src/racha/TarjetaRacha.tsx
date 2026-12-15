@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   type Api,
   type DiaSemanaRacha,
@@ -8,7 +8,7 @@ import {
   relojRegresivo,
   textoMultiplicadorRacha,
 } from '@tumbite/compartido';
-import { Boton, COLOR, Icono, Tarjeta, Text, almacenTelefono } from '@tumbite/movil';
+import { Boton, COLOR, Icono, Modal, Tarjeta, Text, almacenTelefono } from '@tumbite/movil';
 import { type RachaDriver, TEXTOS_RACHA, centavosConDecimal, horasYMinutos } from './textos';
 
 /**

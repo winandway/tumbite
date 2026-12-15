@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { join } from 'node:path';
 import { HITOS_PUNTOS } from '@tumbite/compartido';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +28,9 @@ describe('C-RACHA-DIVOOX: la guía pública de la racha y los rangos', () => {
       expect(g.capturas?.length).toBe(4);
       for (const c of g.capturas ?? []) {
         expect(c.src).toContain(`-${idioma}.webp`);
-        expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
+        expect(existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src), c.src).toBe(
+          true,
+        );
       }
       for (const q of g.preguntas ?? []) expect(q).toMatch(/\?$/);
       const texto = JSON.stringify(g).toLowerCase();
