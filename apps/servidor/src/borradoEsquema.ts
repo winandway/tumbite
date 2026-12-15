@@ -158,6 +158,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tabulador_salidas: 'sin_persona',
   // C-TABULADOR-SECTORES: si la ciudad cobra el tabulador exacto (configuración de la ciudad).
   tabulador_ciudades: 'sin_persona',
+  // C-TABULADOR-EXACTO-SERVICIO: el exacto de un servicio en una ciudad (configuración de la ciudad).
+  tabulador_exacto_servicio: 'sin_persona',
   // C-LUGARES-PROPIOS: los lugares de una ciudad son de la ciudad, no de quien los escribió.
   lugares_propios: 'sin_persona',
   // C-ESTOY-AQUI: las tareas de medición son trabajo del equipo sobre los lugares de la ciudad.

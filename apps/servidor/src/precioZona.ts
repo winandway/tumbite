@@ -146,7 +146,7 @@ export async function rutaPrecioPara(
   origen: Punto,
   destino: Punto,
 ): Promise<(FilaRutaPrecio & { exacto?: boolean }) | null> {
-  const [rutas, ciudad] = await db.batch([
+  const [rutas, ciudad, delServicio] = await db.batch([
     db
       .prepare(
         `SELECT * FROM rutas_precio_zona WHERE zona_id = ? AND servicio_id = ? AND activa = 1
@@ -154,9 +154,15 @@ export async function rutaPrecioPara(
       )
       .bind(zona.id, servicio, moneda),
     db.prepare('SELECT exacto FROM tabulador_ciudades WHERE zona_id = ?').bind(zona.id),
+    // C-TABULADOR-EXACTO-SERVICIO: el exacto de UN servicio en la ciudad (el carro de El Vigía).
+    db
+      .prepare('SELECT exacto FROM tabulador_exacto_servicio WHERE zona_id = ? AND servicio_id = ?')
+      .bind(zona.id, servicio),
   ]);
   const filas = (rutas?.results ?? []) as FilaRutaPrecio[];
-  const exacto = (ciudad?.results?.[0] as { exacto?: number } | undefined)?.exacto === 1;
+  const exacto =
+    (ciudad?.results?.[0] as { exacto?: number } | undefined)?.exacto === 1 ||
+    (delServicio?.results?.[0] as { exacto?: number } | undefined)?.exacto === 1;
   if (exacto) {
     const f = rutaExacta(filas, origen, destino);
     return f ? { ...f, exacto: true } : null;

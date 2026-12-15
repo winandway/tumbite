@@ -13,6 +13,7 @@ import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
  * Los mensajes que el servidor le muestra a la persona, en inglés (el idioma principal de
@@ -21,6 +22,8 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-MERCHANT-SIN-DORMIDOS: un tipo de tienda con su servicio apagado en todas partes.
+  [TEXTOS_TIPO_COMERCIO_CERRADO.es.error, TEXTOS_TIPO_COMERCIO_CERRADO.en.error],
   // C-AVISOS-GENERALES: «Avisos a conductores» del panel.
   ['Revisa el aviso.', 'Check the notice.'],
   [

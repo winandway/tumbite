@@ -334,9 +334,16 @@ export async function subirPiezaKyc(
     .prepare('SELECT estado FROM kyc WHERE usuario_id = ?')
     .bind(u.id)
     .first<{ estado: string }>();
-  if (estado?.estado === 'aprobado')
-    throw new ErrorDatos('Tu verificación ya está aprobada.', undefined, 409);
   const clave = `kyc/${u.id}/${pieza}-${nuevoId()}`;
+  // C-GUARDAR-TODO-LO-QUE-LLEGUE: con la verificación ya aprobada la foto no se rechaza: se guarda como
+  // evidencia (privada) sin tocar lo aprobado, y se responde bien.
+  if (estado?.estado === 'aprobado') {
+    await guardarFoto(almacen(env), clave, bytes, tipo, {
+      cacheControl: 'private, no-store',
+      conservarOriginal: 'evidencia',
+    });
+    return clave;
+  }
   // Identidad: es evidencia que se revisa; conserva el original (carpeta privada kyc/).
   await guardarFoto(almacen(env), clave, bytes, tipo, {
     cacheControl: 'private, no-store',

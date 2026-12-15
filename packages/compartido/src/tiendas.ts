@@ -400,6 +400,32 @@ export const SERVICIOS_TIENDA = ['mercado', 'farmacia', 'licores', 'agua', 'mas'
 export const tiposDeServicio = (servicio: string): TipoComercio[] =>
   TIPOS_COMERCIO.filter((t) => t !== 'restaurante' && servicioDeComercio(t) === servicio);
 
+/**
+ * C-MERCHANT-SIN-DORMIDOS (14 dic 2026, rechazo 5.6 de Apple a Divoox Merchant) — todos los países.
+ * Los tipos de comercio que se pueden registrar hoy: el restaurante siempre; cada tipo de tienda solo
+ * si su servicio (`servicioDeComercio`) está encendido en alguna parte. La lista de servicios
+ * encendidos la da el servidor (`GET /datos/mi-restaurante/tipos`), con el mismo interruptor de la
+ * vitrina de tiendas. La app, el panel y el servidor usan esta misma pieza.
+ */
+export function tiposComercioAbiertos(serviciosEncendidos: Iterable<string>): TipoComercio[] {
+  const encendidos = new Set(serviciosEncendidos);
+  return TIPOS_COMERCIO.filter((t) => t === 'restaurante' || encendidos.has(servicioDeComercio(t)));
+}
+
+/** Los textos de un tipo de negocio que todavía no se puede registrar (sin «pronto»). */
+export const TEXTOS_TIPO_COMERCIO_CERRADO: Record<'es' | 'en', { nota: string; error: string }> = {
+  es: {
+    nota: 'Aquí ves los tipos de negocio que Divoox recibe hoy. Los demás aparecen en esta lista el día que su servicio abra en alguna ciudad.',
+    error:
+      'Ese tipo de negocio todavía no se puede registrar en Divoox: su servicio no está abierto en ninguna ciudad. Elige uno de los tipos de la lista.',
+  },
+  en: {
+    nota: 'These are the types of business Divoox takes today. Others show up in this list the day their service opens in a city.',
+    error:
+      "That type of business can't sign up on Divoox yet: its service isn't open in any city. Choose one of the types in the list.",
+  },
+};
+
 /** Precio de un artículo por peso, estimado con el peso promedio (se ajusta al pesar). */
 export const precioEstimado = (precio: number, vendidoPor: string, pesoPromedio: number | null) =>
   vendidoPor === 'weight' && pesoPromedio ? Math.round(precio * pesoPromedio) : precio;

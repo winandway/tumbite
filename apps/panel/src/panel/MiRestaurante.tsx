@@ -11,6 +11,7 @@ import {
   esTipoComercio,
   nombreTipoComercio,
   palabrasComercio,
+  TEXTOS_TIPO_COMERCIO_CERRADO,
   TIPOS_ALTA,
   useBorrador,
   textoActivacion,
@@ -131,6 +132,19 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
   const [aviso, setAviso] = useState('');
   const [cobertura, setCobertura] = useState('');
   const { cargar, cargarBase } = b;
+  // C-MERCHANT-SIN-DORMIDOS (14 dic 2026): el alta ofrece solo los tipos que se pueden registrar hoy
+  // (los dice el servidor, con el mismo interruptor que la vitrina de tiendas). Mientras llega, o si
+  // falla, el restaurante. El tipo que el negocio ya tiene se sigue mostrando, marcado.
+  const [abiertos, setAbiertos] = useState<readonly string[]>(['restaurante']);
+  useEffect(() => {
+    pedir<{ tipos?: string[] }>('GET', '/datos/mi-restaurante/tipos')
+      .then((r) => {
+        if (Array.isArray(r.tipos)) setAbiertos(r.tipos);
+      })
+      .catch(() => undefined);
+  }, []);
+  const tiposAlta = TIPOS_ALTA.filter((x) => x === 'restaurante' || abiertos.includes(x));
+  const cerrado = enIdioma(TEXTOS_TIPO_COMERCIO_CERRADO, idioma);
 
   useEffect(() => {
     pedir<{ restaurante: Restaurante | null; cobertura?: string }>('GET', '/datos/mi-restaurante')
@@ -321,7 +335,7 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
             {t.tipoAyuda}
           </p>
           <div className="tipos-negocio-lista">
-            {TIPOS_ALTA.map((tipo) => (
+            {tiposAlta.map((tipo) => (
               <label key={tipo} className="opcion tipo-negocio">
                 <input
                   type="radio"
@@ -335,13 +349,18 @@ export function MiRestaurante({ usuario, idioma }: { usuario: Usuario; idioma: I
             ))}
             {/* Un tipo que no está en la lista corta del alta (p. ej. «Farmacia» de antes o
                 «Mascotas» puesto por Divoox) se muestra igual, marcado, para no perderlo. */}
-            {v.tipoComercio && !(TIPOS_ALTA as readonly string[]).includes(v.tipoComercio) ? (
+            {v.tipoComercio && !(tiposAlta as readonly string[]).includes(v.tipoComercio) ? (
               <label className="opcion tipo-negocio">
                 <input type="radio" name="tipoComercio" value={v.tipoComercio} checked readOnly />
                 <span>{nombreTipoComercio(v.tipoComercio, idioma)}</span>
               </label>
             ) : null}
           </div>
+          {tiposAlta.length < TIPOS_ALTA.length ? (
+            <p className="suave" data-testid="alta-tipos-nota">
+              {cerrado.nota}
+            </p>
+          ) : null}
           {errorDe('tipoComercio') ? (
             <p className="error-campo" role="alert">
               {errorDe('tipoComercio')}
