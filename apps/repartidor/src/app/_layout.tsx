@@ -43,7 +43,7 @@ const PERMISOS = {
     {
       titulo: 'Ubicación',
       porque:
-        'Para ofrecerte pedidos y viajes cerca de ti, guiarte y que el cliente vea que vas en camino. Mientras estás conectado o tienes un trabajo en curso, Divoox usa tu ubicación también con la pantalla apagada o la app en segundo plano, y verás un aviso fijo. Al desconectarte y sin un trabajo en curso, deja de usarse.',
+        'Divoox Driver usa tu ubicación mientras estás conectado y durante cada viaje o entrega, también con la pantalla apagada o la app en segundo plano, para enviarte ofertas cercanas y mostrarles a los pasajeros y clientes dónde estás. Verás un aviso fijo. Al desconectarte y sin un trabajo en curso, deja de usarse.',
     },
     {
       titulo: 'Avisos',
@@ -58,7 +58,7 @@ const PERMISOS = {
     {
       titulo: 'Location',
       porque:
-        'To offer you nearby orders and rides, guide you, and let the customer see you’re on the way. While you’re online or have a job in progress, Divoox uses your location even with the screen off or the app in the background, and you’ll see an ongoing notification. When you go offline with no job in progress, it stops.',
+        'Divoox Driver uses your location while you are online and during each trip or delivery, even with the screen off or the app in the background, to send you nearby offers and show riders and customers where you are. You’ll see an ongoing notification. When you go offline with no job in progress, it stops.',
     },
     {
       titulo: 'Notifications',
