@@ -215,6 +215,12 @@ for (const idioma of ['es', 'en'] as const)
     await p.waitForTimeout(700);
     await foto('conectados');
 
+    // C-INICIO-MAPA-PROTAGONISTA: la hoja del Inicio nace corta (estado, meta y deslizador); los
+    // servicios se ven al subirla con la rayita, como lo hace el conductor.
+    await p.getByTestId('hoja-inicio-asa').click();
+    await p.getByTestId('servicio-comida').scrollIntoViewIfNeeded();
+    await p.waitForTimeout(400);
+
     // Deslizar un poco (menos del 85 %) no desconecta: la tarjeta vuelve sola.
     const pulgar = p.getByTestId('servicio-comida-pulgar');
     const tarjeta = p.getByTestId('servicio-comida');

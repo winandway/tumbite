@@ -205,11 +205,36 @@ async function registrar(
   return (await r.json()) as { token: string; usuario: { id: string } };
 }
 
+/**
+ * Los viajes que pide esta prueba. Al terminar cada caso el pasajero los cancela (como en la app):
+ * si quedaran buscando conductor, la prueba siguiente recibiría primero esa oferta vieja y la suya
+ * chocaría (así falló la nube el 15 dic: «oferta-viaje» no llegaba y Carro respondía 409).
+ */
+const viajesDeEstaPrueba: { op: string; token: string }[] = [];
+
+/** Los conductores que crea esta prueba (se desconectan al final). */
+const conductoresDeEstaPrueba: string[] = [];
+
 const ZONAS_INICIO = ['inicio-arriba', 'inicio-sobre-mapa', 'inicio-hoja-corta'];
 
 test.describe('el Inicio final', () => {
+  test.afterEach(async ({ request }) => {
+    for (const v of viajesDeEstaPrueba.splice(0)) {
+      // La misma clave que manda la app; si la cancelación falla, la prueba lo dice (nada en silencio).
+      const r = await request.post(`${STAGING ? DATOS!.url : ''}/datos/viajes/${v.op}/cancelar`, {
+        headers: { authorization: `Bearer ${v.token}`, 'idempotency-key': `limpieza-${v.op}` },
+      });
+      expect(r.ok(), await r.text()).toBe(true);
+    }
+  });
   test.afterAll(() => {
     if (STAGING) return;
+    // Sus conductores no se quedan conectados en Miami: si no, se llevarían las ofertas de las pruebas
+    // que corren después (así falló la nube el 15 dic: «oferta-viaje» no llegaba y Carro daba 409).
+    if (conductoresDeEstaPrueba.length)
+      sql(
+        `UPDATE repartidores SET conectado = 0 WHERE usuario_id IN (${conductoresDeEstaPrueba.map((id) => `'${id}'`).join(',')})`,
+      );
     sql(REQUISITOS_CARRO);
     sql(`UPDATE servicios_zona SET estado = 'proximamente' WHERE servicio_id = 'carro'`);
     sql(`UPDATE servicios SET estado = 'proximamente' WHERE id = 'carro'`);
@@ -228,6 +253,7 @@ test.describe('el Inicio final', () => {
         sql(`UPDATE usuarios SET rol = 'admin' WHERE id = '${admin.usuario.id}'`);
         const cond = await registrar(request, en, `con${id}`);
         const c = cond.usuario.id;
+        conductoresDeEstaPrueba.push(c);
         const v = `veh-inicio-final-${c}`;
         sql(REQUISITOS_CARRO);
         sql(
@@ -350,6 +376,10 @@ test.describe('el Inicio final', () => {
           data: { cotizacionId: cotizacion.id, metodoPago: 'efectivo' },
         });
         expect(pedido.ok(), await pedido.text()).toBe(true);
+        viajesDeEstaPrueba.push({
+          op: ((await pedido.json()) as { viaje: { id: string } }).viaje.id,
+          token: cli.token,
+        });
         await expect(p.getByTestId('oferta-viaje')).toBeVisible({ timeout: 30_000 });
         await p.waitForTimeout(1000);
         await foto(p, `3-oferta-${t.nombre}-${idioma}`);

@@ -50,6 +50,23 @@ const REQUISITOS_CARRO = `INSERT OR IGNORE INTO servicio_requisitos (servicio_id
   ('carro', 'licencia', 1), ('carro', 'edad_minima_21', 1), ('carro', 'seguro_pasajeros', 1),
   ('carro', 'inspeccion_vehiculo', 1)`;
 
+/**
+ * Los viajes que pide esta prueba. Al terminar cada caso el pasajero los cancela (como en la app):
+ * si quedaran buscando conductor, la prueba siguiente recibiría primero esa oferta vieja y la suya
+ * chocaría (así falló la nube el 15 dic: «oferta-viaje» no llegaba y Carro respondía 409).
+ */
+const viajesDeEstaPrueba: { op: string; token: string }[] = [];
+
+test.afterEach(async ({ request }) => {
+  for (const v of viajesDeEstaPrueba.splice(0)) {
+    // La misma clave que manda la app; si la cancelación falla, la prueba lo dice (nada en silencio).
+    const r = await request.post(`${DATOS?.url ?? ''}/datos/viajes/${v.op}/cancelar`, {
+      headers: { authorization: `Bearer ${v.token}`, 'idempotency-key': `limpieza-${v.op}` },
+    });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+});
+
 test.afterAll(() => {
   if (STAGING) return;
   sql(REQUISITOS_CARRO);
@@ -188,6 +205,10 @@ for (const t of TAMANOS)
       data: { cotizacionId: cotizacion.id, metodoPago: 'efectivo' },
     });
     expect(pedido.ok(), await pedido.text()).toBe(true);
+    viajesDeEstaPrueba.push({
+      op: ((await pedido.json()) as { viaje: { id: string } }).viaje.id,
+      token: cli.token,
+    });
     await expect(p.getByTestId('oferta-viaje')).toBeVisible({ timeout: 30_000 });
     await p.evaluate(() => document.fonts.ready.then(() => true));
     await p.waitForTimeout(1000);

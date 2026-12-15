@@ -5177,7 +5177,9 @@ export function Inicio() {
               alignItems: 'center',
               gap: 10,
               paddingHorizontal: 14,
-              paddingBottom: 12,
+              // En pantallas muy bajas (o con letra grande) los botones se achican para que el
+              // deslizador quepa siempre en la hoja plegada (C-INICIO-MAPA-PROTAGONISTA).
+              paddingBottom: breve ? 6 : 12,
               width: '100%',
               maxWidth: 600,
               alignSelf: 'center',
@@ -5189,7 +5191,7 @@ export function Inicio() {
               etiqueta={enIngles ? 'Safety' : 'Seguridad'}
               alTocar={() => setVista('seguridad')}
               testID="escudo-seguridad"
-              tamano={48}
+              tamano={breve ? 40 : 48}
               color={DI.azul}
             />
             <View style={{ flex: 1 }} pointerEvents="none" />
@@ -5211,7 +5213,7 @@ export function Inicio() {
               etiqueta={enIngles ? 'Center the map on me' : 'Centrar el mapa en mí'}
               alTocar={() => setCentrarMapa((n) => n + 1)}
               testID="inicio-centrar-mapa"
-              tamano={48}
+              tamano={breve ? 40 : 48}
               color={DI.azul}
             />
           </View>
@@ -5226,7 +5228,10 @@ export function Inicio() {
           altoPlegado={
             estado?.activo || !altoInicio || !corteHoja
               ? undefined
-              : Math.min(Math.max(altoInicio - altoArriba - 80, 0), corteHoja + 22 + 18)
+              : Math.min(
+                  Math.max(altoInicio - altoArriba - (breve ? 66 : 80), 0),
+                  corteHoja + 22 + 18,
+                )
           }
           textosAsa={enIngles ? ['See more', 'See less'] : ['Ver más', 'Ver menos']}
         >
