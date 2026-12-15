@@ -1100,6 +1100,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-by-the-hour",
+  "titulo": "Pide un carro por horas",
+  "resumen": "Reserva un carro con conductor por horas enteras, de 1 a 8. Haces todas las paradas que quieras dentro de la ciudad y el precio queda cerrado al pedir.",
+  "preguntas": [
+   "¿Cómo pido un carro por horas?",
+   "¿Cuántas paradas puedo hacer en un servicio por horas?",
+   "¿Qué pasa si termino antes de tiempo?",
+   "¿Puedo agregar más horas durante el servicio?",
+   "¿Cuándo empieza a contar el reloj?"
+  ],
+  "pasos": [
+   "En Carro, toca «Por horas».",
+   "Elige cuántas horas lo necesitas.",
+   "Elige dónde te buscamos y agrega tus paradas si quieres.",
+   "Toca «Revisar y pedir» y luego «Pedir carro por N horas»."
+  ],
+  "cuerpo": "En Carro, arriba, elige «Por horas». Toca cuántas horas lo necesitas: 1, 2, 3, 4 o «Más», hasta 8. Ves el total en grande y el precio de cada hora, de día y de noche. Cada hora se cobra con la tarifa del momento en que empieza: de día o de noche. La tarjeta que dice «Aplica ahora» es la de la hora de tu pedido. Elige dónde te buscamos y, si quieres, agrega tus paradas. Las paradas y los kilómetros dentro de la ciudad están incluidos, y el conductor te espera en el carro en cada parada. El servicio es dentro de la ciudad: una parada fuera de ella no se acepta. Toca «Revisar y pedir». Revisa el resumen, el total y la forma de pago, y toca «Pedir carro por N horas». El precio es cerrado: no cambia durante el servicio. El reloj empieza cuando te subes, o a los diez minutos de que tu conductor llegue si todavía no has salido. En la pantalla ves cuánto tiempo te queda y a qué hora terminas. Quince minutos antes del final te avisamos. Si necesitas más tiempo, toca «Agregar 1 hora»: ves su precio antes de tocar y se la pagas al conductor. Si terminas antes, pagas las horas que pediste. Si te pasas sin agregar una hora, tienes cinco minutos de cortesía; después, cada minuto se cobra al precio de la hora dividido entre sesenta. Se paga con tu saldo Divoox (se descuenta al pedir), en efectivo o con pago móvil (al subir al carro, al conductor). Durante el servicio, desde la misma pantalla llamas o le escribes a tu conductor, compartes tu viaje, agregas una parada con «+ Parada» y abres el Centro de seguridad. En las ciudades con Moto por horas es igual: una sola tarifa por hora, un pa…"
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/ride-move-pickup",
   "titulo": "Mueve el punto de recogida",
   "resumen": "Si el pin quedó en el lugar equivocado, no tienes que cancelar. Mueve el punto de recogida una vez, cerca de donde pediste, y tu conductor va al punto nuevo. El precio no cambia.",
@@ -2582,6 +2602,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Sigue la navegación al destino nuevo y cobra el precio que ves en la pantalla."
   ],
   "cuerpo": "El pasajero puede cambiar a dónde va mientras vas a recogerlo o con el viaje en marcha, como en las apps de viajes más grandes. Te llega un aviso al celular: «El pasajero cambió el destino». En la pantalla del viaje aparece un recuadro con el destino nuevo, el de antes y el precio nuevo del viaje. Toca «Entendido» para quitarlo. El mapa y el botón «Navegar» ya te llevan al destino nuevo. Si el viaje tiene paradas, siguen igual. Lo que cobras es el precio nuevo: en efectivo o pago móvil, cobras el total que ves en la pantalla. Lo que ganas se calcula con ese precio."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/drive-by-the-hour",
+  "titulo": "Viajes por horas",
+  "resumen": "Un pasajero te reserva por horas enteras. La oferta te dice cuántas horas son y cuánto ganas. Durante el servicio ves el mismo reloj que el pasajero.",
+  "preguntas": [
+   "¿Qué es un viaje por horas?",
+   "¿Cuándo empieza a contar el reloj de un viaje por horas?",
+   "¿Qué hago si el pasajero quiere más tiempo?"
+  ],
+  "pasos": [
+   "Acepta la oferta «Por horas».",
+   "Toca «Llegué» en la recogida y, si paga en efectivo o pago móvil, cobra las horas al subir.",
+   "Lleva al pasajero a sus paradas dentro de la ciudad.",
+   "Termina el viaje cuando el reloj llegue a cero o cuando el pasajero termine."
+  ],
+  "cuerpo": "La oferta dice «Por horas» y cuántas horas son, con lo que ganas por todo el servicio. Acéptala como cualquier viaje. Ve a la recogida y toca «Llegué». El reloj empieza cuando el pasajero sube, o a los diez minutos de tu llegada si todavía no ha salido. Si el pasajero paga en efectivo o con pago móvil, cobras las horas al subir, antes de iniciar el viaje. Lleva al pasajero a todas las paradas que te pida dentro de la ciudad y espéralo en el carro en cada una. Las paradas y los kilómetros dentro de la ciudad ya están incluidos en el precio. Quince minutos antes del final, los dos reciben un aviso. Si el pasajero agrega una hora, ves la hora nueva en tu reloj y cobras su precio en mano. Si el pasajero se pasa del tiempo sin agregar una hora, tiene cinco minutos de cortesía; después cada minuto se suma a lo que cobras."
  },
  {
   "idioma": "es",
@@ -4687,6 +4725,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/ride-by-the-hour",
+  "titulo": "Book a car by the hour",
+  "resumen": "Book a car with a driver for whole hours, from 1 to 8. Make as many stops as you want inside the city, and the price is locked in when you book.",
+  "preguntas": [
+   "How do I book a car by the hour?",
+   "How many stops can I make on an hourly booking?",
+   "What happens if I finish early?",
+   "Can I add more hours during the service?",
+   "When does the clock start?"
+  ],
+  "pasos": [
+   "In Car, tap “By the hour.”",
+   "Choose how many hours you need.",
+   "Choose where we pick you up and add your stops if you want.",
+   "Tap “Review and book,” then “Book car for N hours.”"
+  ],
+  "cuerpo": "In Car, at the top, choose “By the hour.” Tap how many hours you need: 1, 2, 3, 4 or “More,” up to 8. You see the total in large type and the price of each hour, by day and by night. Each hour is charged at the rate of the time it starts: day or night. The card that says “Applies now” is the one for the hour you book. Choose where we pick you up and, if you want, add your stops. Stops and miles inside the city are included, and your driver waits in the car at each stop. The service is inside the city: a stop outside it is not accepted. Tap “Review and book.” Check the summary, the total and the payment method, and tap “Book car for N hours.” The price is locked: it does not change during the service. The clock starts when you get in, or ten minutes after your driver arrives if you have not come out yet. On screen you see how much time is left and when you finish. We let you know fifteen minutes before the end. If you need more time, tap “Add 1 hour”: you see its price before you tap, and you pay it to your driver. If you finish early, you pay for the hours you booked. If you go over without adding an hour, you get five courtesy minutes; after that, each minute is charged at the hourly price divided by sixty. You pay with your Divoox balance (taken when you book), or in cash (to your driver when you get in). During the service, from the same screen you call or message your driver, share your trip, add a stop with “+ Stop” and open the Safety center. In cities with Moto by the hour it works the same way: one hourly rate, one rider and the helmet included (your driver brings…"
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/ride-move-pickup",
   "titulo": "Move your pickup point",
   "resumen": "If the pin ended up in the wrong place, you don’t need to cancel. Move your pickup point once, near where you requested, and your driver heads to the new point. The price stays the same.",
@@ -6158,6 +6216,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Follow navigation to the new destination and collect the price you see on screen."
   ],
   "cuerpo": "The rider can change where they are going while you head to the pickup or during the ride, as in the largest ride apps. You get a notification on your phone: “The rider changed the destination.” On the ride screen, a box shows the new destination, the previous one and the new ride price. Tap “Got it” to dismiss it. The map and the “Navigate” button already take you to the new destination. If the ride has stops, they stay the same. You collect the new price: in cash, you collect the total you see on screen. Your earnings are calculated from that price."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/drive-by-the-hour",
+  "titulo": "Rides by the hour",
+  "resumen": "A rider books you for whole hours. The offer tells you how many hours and how much you earn. During the service you see the same clock as the rider.",
+  "preguntas": [
+   "What is a ride by the hour?",
+   "When does the clock of an hourly ride start?",
+   "What do I do if the rider wants more time?"
+  ],
+  "pasos": [
+   "Accept the “By the hour” offer.",
+   "Tap “I’m here” at the pickup and, if they pay in cash, collect the hours when they get in.",
+   "Take the rider to their stops inside the city.",
+   "End the ride when the clock reaches zero or when the rider is done."
+  ],
+  "cuerpo": "The offer says “By the hour” and how many hours, with what you earn for the whole service. Accept it like any ride. Go to the pickup and tap “I’m here.” The clock starts when the rider gets in, or ten minutes after you arrive if they have not come out yet. If the rider pays in cash, you collect the hours when they get in, before you start the ride. Take the rider to every stop they ask for inside the city and wait in the car at each one. Stops and miles inside the city are already included in the price. Fifteen minutes before the end, you both get a notification. If the rider adds an hour, you see the new hour on your clock and collect its price in hand. If the rider goes over without adding an hour, they get five courtesy minutes; after that, each minute is added to what you collect."
  },
  {
   "idioma": "en",

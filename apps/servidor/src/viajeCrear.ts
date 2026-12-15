@@ -7,6 +7,7 @@ import {
 import type { Env } from './env';
 import { crearStripe } from './stripe';
 import { ErrorDatos } from './validar';
+import { sentenciaNacerPorHoras } from './porHoras';
 
 /**
  * Nacimiento de un viaje (o envío) desde su cotización: la operación, el viaje y, en Envíos, el
@@ -135,6 +136,8 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
         v.paraOtro?.nombre ?? null,
         v.paraOtro?.telefono ?? null,
       ),
+    // C-POR-HORAS: el servicio por horas nace con el viaje (no hace nada si la cotización no lo es).
+    sentenciaNacerPorHoras(db, v.op, v.cotizacionId),
     // C-VIAJE-PARADAS: las paradas de la cotización nacen con el viaje, en su orden.
     db
       .prepare(

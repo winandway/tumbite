@@ -5,6 +5,7 @@ import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
 import { avisarPagoMovilSinConfirmar } from '../viajeTercero';
 import { SEGUNDOS_OFERTA_COMIDA } from '../ofertaNoDisponible';
 import { TAREA_SALDO_CLIENTES, TAREA_SALDO_LOTES } from '../saldoCliente';
+import { TAREA_POR_HORAS } from '../porHoras';
 import { TAREA_AVISO_VERSION } from './versionesApp';
 import { insistirPanicos } from '../panicoZona';
 import { revisarSaldoBajo } from '../saldoBajo';
@@ -4577,6 +4578,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-VIAJE-PROGRAMADO (todos los países): los viajes reservados empiezan a buscar conductor unos
   // minutos antes de su hora. Lee solo el índice de pendientes; sin ninguna que venza, no escribe.
   TAREA_VIAJES_PROGRAMADOS,
+  // C-POR-HORAS (todos los países): el aviso de los 15 minutos del servicio por horas (cliente y
+  // conductor), una vez por final. Lee solo los servicios en curso sin aviso.
+  TAREA_POR_HORAS,
   // C-VIAJES-FIJOS (todos los países): cada salida de un viaje fijo nace 24 horas antes y el conductor
   // de confianza recibe su aviso 30 minutos antes. Lee solo los índices parciales de lo que vence.
   TAREA_VIAJES_FIJOS,

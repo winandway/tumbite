@@ -5183,5 +5183,46 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "error",
     "enviado_en",
     "abierto_en"
+  ],
+  "tarifas_por_horas": [
+    "zona_id",
+    "servicio_id",
+    "activo",
+    "moneda",
+    "ganancia_dia",
+    "ganancia_noche",
+    "noche_desde_h",
+    "noche_hasta_h",
+    "horas_max",
+    "cortesia_min",
+    "aviso_min",
+    "espera_min",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "viajes_por_horas": [
+    "operacion_id",
+    "servicio_id",
+    "horas",
+    "horas_agregadas",
+    "detalle_json",
+    "precios_json",
+    "noche_desde_h",
+    "noche_hasta_h",
+    "horas_max",
+    "cortesia_min",
+    "aviso_min",
+    "espera_min",
+    "aviso_enviado_en",
+    "extra_minutos",
+    "extra_cliente",
+    "extra_conductor",
+    "total_al_subir",
+    "creado_en"
+  ],
+  "conductores_funciones": [
+    "conductor_id",
+    "funcion",
+    "desde"
   ]
 };

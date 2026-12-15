@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  faltaEnManoPorHoras,
   pagaEnMano,
   HORAS_VIGENCIA_TASA,
   MONEDA_REFERENCIA,
@@ -632,6 +633,8 @@ export async function cobroEnManoDeViaje(
     .prepare(
       `SELECT v.total_final_centavos AS total, v.metodo_pago, v.ref_tasa, v.ref_fecha, v.ref_monto,
               z.pais, q.moneda, COALESCE(v.saldo_divoox, 0) AS saldo,
+              -- C-POR-HORAS: lo que ya se cobró en mano al subir (no se cobra dos veces).
+              (SELECT ph.total_al_subir FROM viajes_por_horas ph WHERE ph.operacion_id = o.id) AS al_subir,
               -- C-PROMO-CONDUCTOR-FUNDADOR: más lo que invitó el conductor (no se cobra en mano).
               COALESCE((SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id
                  AND rg.estado <> 'liberado'), 0) + COALESCE((SELECT fv.cubre FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado <> 'liberado'), 0) AS regalo
@@ -650,11 +653,18 @@ export async function cobroEnManoDeViaje(
       moneda: string | null;
       regalo: number | null;
       saldo: number | null;
+      al_subir: number | null;
     }>();
   if (!f || f.total == null) return null;
   const total = Number(f.total);
   // C-SALDO-CLIENTE: la misma cuenta de todas las pantallas: total − regalo − Saldo Divoox.
-  const cobrarEnMano = pagaEnMano(total, { monto: Number(f.regalo ?? 0) }, Number(f.saldo ?? 0));
+  const enManoDe = (t: number) =>
+    pagaEnMano(t, { monto: Number(f.regalo ?? 0) }, Number(f.saldo ?? 0));
+  // C-POR-HORAS: menos lo que ya se cobró al subir.
+  const cobrarEnMano = faltaEnManoPorHoras(
+    enManoDe(total),
+    f.al_subir == null ? null : enManoDe(Number(f.al_subir)),
+  );
   if (f.metodo_pago === 'tarjeta') return { cobrarEnMano, enMano: null };
   const enMano = montoEnMano(
     cobrarEnMano,

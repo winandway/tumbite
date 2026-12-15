@@ -59,12 +59,15 @@ export function EditorParadas({
   maximo,
   cerca,
   prefijo = 'parada',
+  sinCobroEspera = false,
 }: {
   paradas: readonly ParadaEscrita[];
   cambiar: (nuevas: ParadaEscrita[]) => void;
   maximo: number;
   cerca: { lat: number; lng: number } | null;
   prefijo?: string;
+  /** C-POR-HORAS: el tiempo ya está pagado; la espera en las paradas no se cobra aparte. */
+  sinCobroEspera?: boolean;
 }) {
   const { idioma } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
@@ -127,7 +130,7 @@ export function EditorParadas({
       ) : (
         <Text style={{ color: '#666B73', fontSize: 13 }}>{t.paradasMaximo(maximo)}</Text>
       )}
-      {paradas.length ? (
+      {paradas.length && !sinCobroEspera ? (
         <Text style={{ color: '#666B73', fontSize: 13 }}>{t.paradasEspera}</Text>
       ) : null}
     </View>
@@ -164,6 +167,7 @@ export function ParadasDelViaje({
   alCambiar,
   sinBoton = false,
   abrirCon = 0,
+  soloEditor = false,
 }: {
   viajeId: string;
   paradas: readonly ParadaDelViaje[];
@@ -175,6 +179,11 @@ export function ParadasDelViaje({
   sinBoton?: boolean;
   /** Cada vez que sube, se abre el editor (lo toca el botón «Parada» de la espera). */
   abrirCon?: number;
+  /**
+   * C-POR-HORAS: la lista ya se ve en «Próxima parada»; aquí solo aparece el editor abierto (y el
+   * aviso de que quedó).
+   */
+  soloEditor?: boolean;
 }) {
   const { api, idioma } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
@@ -241,7 +250,7 @@ export function ParadasDelViaje({
 
   if (!paradas.length && !puedeCambiar) return null;
   // Sin paradas, sin editor abierto y con el botón afuera, no hay nada que mostrar.
-  if (sinBoton && !paradas.length && !editando && !listo) return null;
+  if (((sinBoton && !paradas.length) || soloEditor) && !editando && !listo) return null;
   const monto = (m: number, moneda: string) => formatearMonto(m, moneda, idioma);
   return (
     <Tarjeta>

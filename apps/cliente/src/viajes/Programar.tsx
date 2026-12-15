@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   ErrorApi,
@@ -7,10 +7,19 @@ import {
   formatearMonto,
   horasParaProgramar,
 } from '@tumbite/compartido';
-import { Boton, C, Pildora as Etiqueta, useSesion, Text } from '@tumbite/movil';
+import {
+  Boton,
+  C,
+  Icono,
+  type NombreIcono,
+  Pildora as Etiqueta,
+  useSesion,
+  Text,
+} from '@tumbite/movil';
 import { Pildora, Tarjeta } from '../comida/piezas';
 import { TEXTOS_MOTO } from './textos';
 import { TEXTOS_FIJOS } from './textosFijos';
+import { InsigniaNuevo, textosPorHoras } from './PorHoras';
 
 /**
  * C-VIAJE-PROGRAMADO (14 nov 2026, todos los países): elegir «Ahora» o «Programar» con día y hora
@@ -27,10 +36,16 @@ const claveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}
 export function ElegirCuando({
   valor,
   cambiar,
+  porHoras,
 }: {
   /** '' = ahora; si no, la hora elegida en ISO. */
   valor: string;
   cambiar: (iso: string) => void;
+  /**
+   * C-POR-HORAS: la tercera opción «Por horas» (con «NUEVO»), solo donde la ciudad la tiene
+   * encendida para este servicio. Sin esto, el selector queda como siempre.
+   */
+  porHoras?: { activo: boolean; cambiar: (si: boolean) => void };
 }) {
   const { idioma } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
@@ -64,16 +79,30 @@ export function ElegirCuando({
         opciones={[
           { clave: 'ahora', texto: t.ahora },
           { clave: 'programar', texto: t.programar },
+          ...(porHoras
+            ? [
+                {
+                  clave: 'porHoras' as const,
+                  texto: textosPorHoras(idioma).porHoras,
+                  insignia: <InsigniaNuevo idioma={idioma} />,
+                  // C-POR-HORAS (diseño aprobado): con su reloj y, sin elegir, el borde punteado azul.
+                  icono: 'time-outline' as const,
+                  destacada: true,
+                },
+              ]
+            : []),
         ]}
-        activa={programar ? 'programar' : 'ahora'}
+        activa={porHoras?.activo ? 'porHoras' : programar ? 'programar' : 'ahora'}
         cambiar={(k) => {
+          porHoras?.cambiar(k === 'porHoras');
           if (k === 'programar') return setProgramar(true);
           setProgramar(false);
           cambiar('');
         }}
         etiqueta={t.cuando}
+        testID="viaje-cuando-opciones"
       />
-      {programar ? (
+      {programar && !porHoras?.activo ? (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup">
@@ -216,6 +245,9 @@ export function MisProgramados({ recargar }: { recargar?: number }) {
   );
 }
 
+/** El azul de lo nuevo («Por horas») del diseño aprobado. */
+const AZUL_NUEVO = '#1d3c5a';
+
 /** Control de dos (o más) partes del borrador: la elegida en rojo con letra blanca. */
 export function Segmentos<K extends string>({
   opciones,
@@ -224,7 +256,14 @@ export function Segmentos<K extends string>({
   etiqueta,
   testID,
 }: {
-  opciones: { clave: K; texto: string }[];
+  opciones: {
+    clave: K;
+    texto: string;
+    insignia?: ReactNode;
+    icono?: NombreIcono;
+    /** Sin elegir: fondo blanco, borde punteado y letra azul (lo nuevo, a la vista). */
+    destacada?: boolean;
+  }[];
   activa: K;
   cambiar: (k: K) => void;
   etiqueta?: string;
@@ -239,6 +278,10 @@ export function Segmentos<K extends string>({
     >
       {opciones.map((o) => {
         const si = o.clave === activa;
+        const destacada = Boolean(o.destacada) && !si;
+        const colorTexto = si ? '#FFFFFF' : destacada ? AZUL_NUEVO : '#666B73';
+        // Con tres partes (y un ícono) la letra baja a 14, como en el diseño aprobado.
+        const tamano = opciones.length > 2 ? 14 : 16;
         return (
           <Pressable
             key={o.clave}
@@ -252,10 +295,16 @@ export function Segmentos<K extends string>({
               borderRadius: 10,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: si ? C.primario : 'transparent',
+              backgroundColor: si ? C.primario : destacada ? '#FFFFFF' : 'transparent',
+              borderWidth: destacada ? 1.5 : 0,
+              borderStyle: 'dashed',
+              borderColor: AZUL_NUEVO,
               paddingHorizontal: 6,
+              flexDirection: 'row',
+              gap: 5,
             }}
           >
+            {o.icono ? <Icono nombre={o.icono} tamano={15} color={colorTexto} /> : null}
             {/* C-DESBORDES-360: a 360 px «Multipaquete (Flex)» no cabe en un renglón; baja entero al
                 segundo (nunca cortado con «…» ni partido a la mitad de una palabra). */}
             <Text
@@ -264,13 +313,15 @@ export function Segmentos<K extends string>({
               minimumFontScale={0.8}
               style={{
                 fontWeight: '700',
-                fontSize: 16,
+                fontSize: tamano,
                 textAlign: 'center',
-                color: si ? '#FFFFFF' : '#666B73',
+                color: colorTexto,
               }}
             >
               {o.texto}
             </Text>
+            {/* La insignia «NUEVO» va solo mientras la opción no está elegida (diseño aprobado). */}
+            {si ? null : (o.insignia ?? null)}
           </Pressable>
         );
       })}

@@ -1,4 +1,5 @@
 import { sha256, nuevoId } from './cripto';
+import { UMBRALES_POR_HORAS, esPorHoras } from './porHoras';
 import {
   type RegaloDivoox,
   TEXTOS_PROMO_FUNDADOR,
@@ -681,16 +682,20 @@ export async function medirViajeReal(
         ),
       )
     : Number(v.recorrido);
+  // C-POR-HORAS: un servicio por horas no tiene destino ni recorrido cotizado: termina donde el cliente
+  // diga y puede terminar antes (se cobran las horas pedidas). Se mide contra un servicio mínimo real
+  // (UMBRALES_POR_HORAS); terminar lejos de la recogida no es motivo.
+  const porHoras = await esPorHoras(db, p.operacionId);
   const medidas: MedidasViaje = {
-    cotizadaM: Number(v.distancia_m),
-    cotizadaS: Number(v.duracion_s),
+    cotizadaM: porHoras ? UMBRALES_POR_HORAS.distanciaM : Number(v.distancia_m),
+    cotizadaS: porHoras ? UMBRALES_POR_HORAS.duracionS : Number(v.duracion_s),
     recorridoM,
     ...(estimado ? { recorridoEstimado: true } : {}),
     ...(v.fin_fuera_destino === 'pasajero_bajo_antes' ? { bajoAntes: true } : {}),
     duracionS: Number(v.duracion ?? 0),
     pasajeroCerca: Number(v.pasajero_cerca ?? 0),
     pasajeroLejos: Number(v.pasajero_lejos ?? 0),
-    ...(p.alTerminar
+    ...(p.alTerminar && !porHoras
       ? {
           alDestinoM: aqui
             ? Math.round(

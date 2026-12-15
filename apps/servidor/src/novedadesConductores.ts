@@ -29,6 +29,18 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-por-horas',
+    desde: 'Carro por horas (14 dic 2026)',
+    tituloEs: 'Nuevo: viajes por horas',
+    cuerpoEs:
+      'Ahora los clientes pueden pedir tu carro por horas, de 1 a 8. En la oferta ves «Ganas» y cuánto te pagan por esas horas. El tiempo empieza cuando el cliente sube; lo ves en el reloj del viaje. Lleva al cliente a todas las paradas que quiera dentro de la ciudad y espéralo en el carro. Si paga en efectivo o pago móvil, cóbrale al subir. Si agrega una hora, te avisamos y el reloj se pone al día. Actualiza Divoox Driver para recibirlos.',
+    tituloEn: 'New: hourly rides',
+    cuerpoEn:
+      'Riders can now book your car by the hour, from 1 to 8 hours. The offer shows “You earn” and how much you get for those hours. Time starts when the rider gets in; you see it on the trip clock. Take the rider to every stop they want inside the city and wait for them in the car. If they pay in cash or mobile payment, collect when they get in. If they add an hour, we let you know and the clock updates. Update Divoox Driver to receive them.',
+    boton: 'actualizar',
+    pais: 'VE',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

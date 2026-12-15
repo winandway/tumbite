@@ -1,4 +1,12 @@
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
+import {
+  anotarFuncionesDriver,
+  cerrarTiempoExtra,
+  anotarCobradoAlSubir,
+  totalCobradoAlSubir,
+  esPorHoras,
+  servicioPorHorasVivo,
+} from '../porHoras';
 import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
 import {
@@ -52,6 +60,7 @@ import {
   esquemaTarifaViaje,
   recargoNocheDe,
   sinPlusCode,
+  faltaEnManoPorHoras,
 } from '@tumbite/compartido';
 import {
   aceptarOperacion,
@@ -343,6 +352,10 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   // el despacho, pero solo si es ELEGIBLE para un viaje buscando de su ciudad, sin oferta abierta, que puede
   // recibir (no lo rechazó). Una lectura con LIMIT 1; sin eso, nada más (cero escrituras de más).
   await moverDespachoSiToca(c, u.id);
+  // C-POR-HORAS: la app que sabe mostrar el servicio por horas lo dice (queda anotado una vez).
+  await anotarFuncionesDriver(base(c), u.id, c.req.header('x-funciones')).catch((e: unknown) =>
+    console.error('por horas: anotar la función de la app', e),
+  );
   const { results } = await base(c)
     .prepare(
       `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id,
@@ -364,7 +377,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre,
+              -- C-POR-HORAS: «Ganas X por N horas».
+              (SELECT ph.horas + ph.horas_agregadas FROM viajes_por_horas ph WHERE ph.operacion_id = o.id) AS por_horas
          FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -470,6 +485,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         paradas: leerParadas(f.paradas_json == null ? null : String(f.paradas_json)).map(
           (p) => p.direccion,
         ),
+        // C-POR-HORAS: la oferta por horas dice cuántas horas (lo que gana es por todas ellas).
+        porHoras: f.por_horas == null ? null : { horas: Number(f.por_horas) },
         // C-VIAJE-PROGRAMADO: la oferta dice que es una reserva y para cuándo (UTC, ISO).
         programadoPara:
           f.programado_para == null
@@ -550,10 +567,14 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
   // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita él (hasta el tope):
   // cobra en mano solo lo que pasa de ahí.
   const invitada = Number(f.invitada ?? 0);
+  // C-POR-HORAS: lo que ya cobró al subir no se vuelve a cobrar (solo lo que se sumó después).
+  const alSubir = await totalCobradoAlSubir(base(c), String(f.id));
+  const enManoDe = (total: number) =>
+    pagaEnMano(total, { monto: regaloDivoox + invitada }, saldoDivoox);
   const cobrarEnMano =
     f.total == null
       ? null
-      : pagaEnMano(Number(f.total), { monto: regaloDivoox + invitada }, saldoDivoox);
+      : faltaEnManoPorHoras(enManoDe(Number(f.total)), alSubir == null ? null : enManoDe(alSubir));
   // C-BS-EN-MANO: la tasa FIJADA del viaje (la misma que ve el pasajero), no la de este momento.
   const tasa = await tasaDeOperacion(base(c), str(f.pais), str(f.moneda), {
     tasa: f.ref_tasa == null ? null : Number(f.ref_tasa),
@@ -637,6 +658,8 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       intentos_pin_quedan: Math.max(0, INTENTOS_PIN_MAXIMOS - Number(f.intentos_pin ?? 0)),
       // C-CHAT-VIAJE-LLEGA: lo que el conductor no ha visto del chat y el último mensaje.
       ...(await resumenChatViaje(base(c), String(f.id), u.id)),
+      // C-POR-HORAS: el mismo reloj que ve el cliente (null: viaje de siempre).
+      por_horas: await servicioPorHorasVivo(base(c), String(f.id)),
     },
   });
 });
@@ -974,6 +997,8 @@ viajes.post(
     const clave = claveDe(c, nombre, id);
     const op = await miOperacion(c, id, u.id);
     const db = base(c);
+    // C-POR-HORAS: el servicio por horas no tiene destino ni precio por recorrido.
+    const porHoras = (nombre === 'iniciar' || nombre === 'terminar') && (await esPorHoras(db, id));
     // C-VIAJE-DESTINO (5 dic 2026, orden de Richard): la carrera se cumple de verdad. Al llegar y al
     // empezar tiene que estar en el punto de recogida; al terminar, a 100 m o menos del destino. Antes
     // `terminar` no miraba dónde estaba: cualquiera aceptaba y terminaba en el mismo punto de recogida
@@ -1094,7 +1119,8 @@ viajes.post(
           esPasajero,
         );
       // C-PIN-MATA-MAPA: a más de 1 km se cobra desde el punto real; el pasajero lo acepta antes.
-      if (pinBueno && yoAlIniciar && inicioViaje?.distanciaM != null)
+      // C-POR-HORAS: el precio es por horas: el punto real no lo cambia.
+      if (pinBueno && yoAlIniciar && inicioViaje?.distanciaM != null && !porHoras)
         notaPrecio = await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
       // «Llegué» no traba el inicio con PIN: el paso se marca por dentro (la base guarda la hora).
       // C-AVISOS-VIAJE: sin aviso — el pasajero está con el conductor y en el mismo paso recibe
@@ -1123,6 +1149,8 @@ viajes.post(
       nombre === 'terminar' &&
       op.estado === paso.desde &&
       op.tipo_operacion === 'viaje_pasajero' &&
+      // C-POR-HORAS: termina donde el cliente diga (no hay destino que alcanzar).
+      !porHoras &&
       op.destino_lat != null &&
       op.destino_lng != null
     ) {
@@ -1158,8 +1186,9 @@ viajes.post(
     // C-VIAJE-TERCERO: en un viaje para otra persona, la persona sube con el viaje ya pagado. Con
     // pago móvil, el conductor confirma ANTES que le llegó; con efectivo, que se lo cobró a quien
     // pidió (que está en el punto). Sin eso, el viaje no arranca.
-    if (nombre === 'iniciar' && op.estado === paso.desde && op.pasajero_nombre) {
-      const pila = primerNombre(op.pasajero_nombre);
+    // C-POR-HORAS: el servicio por horas en efectivo o pago móvil se paga al subir, igual.
+    if (nombre === 'iniciar' && op.estado === paso.desde && (op.pasajero_nombre || porHoras)) {
+      const pila = primerNombre(op.pasajero_nombre ?? op.cliente_nombre) || 'tu cliente';
       // C-VIAJE-SIN-SENAL: sin conexión no pudo confirmar el pago móvil; el viaje no se le devuelve.
       if (!sinSenal && esPagoACelular(op.metodo_pago) && op.pago_movil_estado !== 'recibido')
         throw new ErrorDatos(
@@ -1188,8 +1217,22 @@ viajes.post(
           .bind(id)
           .run();
       }
+      // C-POR-HORAS: cobrado en mano al subir (efectivo o pago móvil): desde aquí solo lo que se sume.
+      if (
+        porHoras &&
+        (esPagoACelular(op.metodo_pago) || llevaEfectivo(op.metodo_pago, op.pago_movil_parte))
+      )
+        await anotarCobradoAlSubir(db, id);
     }
     // C-VIAJE-PARADAS: con una parada por hacer (o detenido en una) el viaje no se termina.
+    // C-POR-HORAS: el cliente decide cuándo termina; las paradas que no hizo se quitan.
+    if (nombre === 'terminar' && op.estado === paso.desde && porHoras)
+      await db
+        .prepare(
+          "UPDATE paradas_viaje SET estado = 'quitada' WHERE operacion_id = ? AND estado IN ('pendiente', 'en_parada')",
+        )
+        .bind(id)
+        .run();
     if (nombre === 'terminar' && op.estado === paso.desde && (await paradaSinCerrar(db, id)))
       throw new ErrorDatos(
         'Te falta una parada. Si tu pasajero ya no va a parar, toca «Saltar parada».',
@@ -1329,10 +1372,14 @@ viajes.post(
             })
           : { monto: 0, enRevision: false };
       const saldoDivoox = saldo.monto;
+      // C-POR-HORAS: al cerrar, solo lo que se sumó después de cobrar al subir.
+      const alSubir = await totalCobradoAlSubir(db, id);
+      const enManoDe = (total: number) =>
+        pagaEnMano(total, { monto: regaloDivoox + invitada }, saldoDivoox);
       const cobrarEnMano =
         totalFinal == null
           ? null
-          : pagaEnMano(totalFinal, { monto: regaloDivoox + invitada }, saldoDivoox);
+          : faltaEnManoPorHoras(enManoDe(totalFinal), alSubir == null ? null : enManoDe(alSubir));
       if (cierre.enRevision || saldo.enRevision)
         await notificar(c.env, db, { id: u.id, app: 'repartidor' }, (i) =>
           !cierre.enRevision
@@ -1830,6 +1877,16 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
       recargo_noche_pb: number | null;
       espera_s: number | null;
     }>();
+  // C-POR-HORAS: el tiempo pasado de la cortesía se cobra por minuto; la comisión apartada se pone al
+  // día ANTES de cobrarla. Si terminó antes, se cobran las horas pedidas (nada se descuenta).
+  const porHoras = await esPorHoras(db, operacionId);
+  const extraPorHoras =
+    porHoras && f?.total_final_centavos == null
+      ? await cerrarTiempoExtra(db, { operacionId, conductorId }).catch((e: unknown) => {
+          console.error('por horas: el tiempo extra al cerrar', operacionId, e);
+          return 0;
+        })
+      : 0;
   await cobrarReservaViaje(db, operacionId, conductorId);
   // C-PUNTOS-POR-COMISION: la comisión del viaje, pagada con su saldo, se vuelve puntos.
   await acreditarPuntos(db, conductorId).catch((e: unknown) =>
@@ -1843,24 +1900,26 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     );
   if (!f || f.total == null) return null;
   if (f.total_final_centavos != null) return f.total_final_centavos;
-  let espera = 0;
-  try {
-    const tarifa = esquemaTarifaViaje.parse(JSON.parse(f.tarifa_json ?? '{}'));
-    // C-LLEGUE-LEJOS: con «Llegué» marcado lejos y un viaje que empezó sin el PIN, la espera de la
-    // recogida no se cobra (no hay prueba de que el conductor esperara en el punto).
-    const esperaRecogida = (await llegadaLejosSinPin(db, operacionId))
-      ? 0
-      : cargoEspera(tarifa, f.espera_s ?? 0);
-    // C-VIAJE-PARADAS: la espera de más en cada parada se cobra igual que la de la recogida.
-    espera = esperaRecogida + (await cargoParadasDe(db, operacionId, tarifa));
-    // C-RECARGO-NOCHE: un viaje de noche cobra la espera con el mismo recargo que el viaje.
-    espera += recargoNocheDe(espera, {
-      recargoNochePb: Number(f.recargo_noche_pb ?? 0),
-      redondeo: tarifa.redondeo,
-    });
-  } catch {
-    console.error('viajes: copia de tarifa dañada al cerrar', operacionId);
-  }
+  // C-POR-HORAS: la espera ya va dentro de las horas (no se cobra aparte); lo que suma es el extra.
+  let espera = porHoras ? extraPorHoras : 0;
+  if (!porHoras)
+    try {
+      const tarifa = esquemaTarifaViaje.parse(JSON.parse(f.tarifa_json ?? '{}'));
+      // C-LLEGUE-LEJOS: con «Llegué» marcado lejos y un viaje que empezó sin el PIN, la espera de la
+      // recogida no se cobra (no hay prueba de que el conductor esperara en el punto).
+      const esperaRecogida = (await llegadaLejosSinPin(db, operacionId))
+        ? 0
+        : cargoEspera(tarifa, f.espera_s ?? 0);
+      // C-VIAJE-PARADAS: la espera de más en cada parada se cobra igual que la de la recogida.
+      espera = esperaRecogida + (await cargoParadasDe(db, operacionId, tarifa));
+      // C-RECARGO-NOCHE: un viaje de noche cobra la espera con el mismo recargo que el viaje.
+      espera += recargoNocheDe(espera, {
+        recargoNochePb: Number(f.recargo_noche_pb ?? 0),
+        redondeo: tarifa.redondeo,
+      });
+    } catch {
+      console.error('viajes: copia de tarifa dañada al cerrar', operacionId);
+    }
   await db.batch([
     db
       .prepare(

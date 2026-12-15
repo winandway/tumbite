@@ -24,7 +24,13 @@ import { nuevoId } from '../cripto';
 import { reajustarReservaViaje, servicioFinancieroViaje } from '../finanzas/conductor';
 import { SQL_QUIEN_PAGA, SQL_TARIFA_SERVICIO, tarifaServicioViaje } from '../finanzas/quienPaga';
 import { notificar } from '../notificaciones';
-import { rutaParaCotizar } from '../rutaPorCalles';
+import { type RutaCotizada, rutaParaCotizar } from '../rutaPorCalles';
+import {
+  CAMBIOS_PARADAS_POR_HORAS,
+  PARADAS_MAXIMAS_POR_HORAS,
+  exigirDentroDeLaCiudad,
+} from '../porHoras';
+import { zonaPara } from './zonas';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { tasaDeOperacion } from './tasasReferencia';
@@ -145,6 +151,10 @@ export type ViajeParaCambiar = {
   recargo_noche_pb: number | null;
   /** C-ESPERA-PUNTOS: lo que pagaron los puntos al pedir (JSON del desglose, o NULL). */
   puntos_espera?: string | null;
+  /** C-POR-HORAS: las horas del servicio por horas (NULL = viaje normal). */
+  por_horas_horas?: number | null;
+  /** C-POR-HORAS: el desglose vigente (el precio cerrado no cambia con las paradas). */
+  desglose_json?: string | null;
 };
 
 export async function viajeParaCambiar(db: D1Database, id: string) {
@@ -157,6 +167,7 @@ export async function viajeParaCambiar(db: D1Database, id: string) {
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
               json_extract(q.desglose_json, '$.puntosEspera') AS puntos_espera,
+              json_extract(q.desglose_json, '$.porHoras.horas') AS por_horas_horas, q.desglose_json,
               (SELECT k.autorizado FROM cobros_viaje k WHERE k.operacion_id = o.id) AS autorizado
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -212,6 +223,23 @@ export async function precioDelRecorrido(
   demasiadoLargo: string,
   campo: 'paradas' | 'destino',
 ) {
+  // C-POR-HORAS: en el servicio por horas las paradas y los kilómetros dentro de la ciudad van
+  // incluidos. El precio cerrado no cambia; solo se exige que todo quede dentro de la ciudad.
+  if (v.por_horas_horas != null) {
+    await exigirDentroDeLaCiudad((pt) => zonaPara(db, pt.lat, pt.lng), v.zona_id, [
+      ...todas,
+      destino,
+    ]);
+    const desglose = JSON.parse(v.desglose_json ?? 'null') as DesgloseViaje;
+    const ruta: RutaCotizada = {
+      distanciaM: 0,
+      duracionS: Number(v.por_horas_horas) * 3600,
+      fuente: 'estimada',
+      motivo: '',
+      reutilizada: false,
+    };
+    return { ruta, desglose, tarifaNueva: Number(v.tarifa_servicio) };
+  }
   let tarifa;
   try {
     tarifa = esquemaTarifaViaje.parse(JSON.parse(v.tarifa_json));
@@ -288,7 +316,10 @@ export async function cambiarParadas(
   if (v.precio_zona != null) throw new ErrorDatos(SIN_CAMBIOS_PRECIO_ZONA, 'paradas', 409);
   const actuales = await paradasDe(db, v.id);
   const fijas = actuales.filter((p) => p.estado === 'visitada' || p.estado === 'en_parada');
-  const maximo = perfilPasajeros(v.pais).carro.paradasMaximas;
+  const maximo =
+    v.por_horas_horas != null
+      ? PARADAS_MAXIMAS_POR_HORAS
+      : perfilPasajeros(v.pais).carro.paradasMaximas;
   if (fijas.length + nuevas.length > maximo)
     throw new ErrorDatos(
       maximo === 1
@@ -297,7 +328,10 @@ export async function cambiarParadas(
       'paradas',
       422,
     );
-  await exigirParadasValidas(env, db, v.servicio_id, { id: v.zona_id, pais: v.pais }, nuevas);
+  // C-POR-HORAS: el servicio por horas pide que todo quede dentro de la ciudad (lo revisa
+  // precioDelRecorrido), que ya es más estricto que «dentro del país».
+  if (v.por_horas_horas == null)
+    await exigirParadasValidas(env, db, v.servicio_id, { id: v.zona_id, pais: v.pais }, nuevas);
   const origen = { lat: Number(v.origen_lat), lng: Number(v.origen_lng) };
   const destino = { lat: Number(v.destino_lat), lng: Number(v.destino_lng) };
   const todas: PuntoViaje[] = [
@@ -341,7 +375,8 @@ export async function cambiarParadas(
       )
       .bind(v.id)
       .first<{ n: number }>();
-    if (Number(hechos?.n ?? 0) >= CAMBIOS_PARADAS_MAXIMOS)
+    const tope = v.por_horas_horas != null ? CAMBIOS_PARADAS_POR_HORAS : CAMBIOS_PARADAS_MAXIMOS;
+    if (Number(hechos?.n ?? 0) >= tope)
       throw new ErrorDatos(
         'Ya cambiaste las paradas de este viaje muchas veces. Si necesitas otro cambio, díselo a tu conductor.',
         'paradas',

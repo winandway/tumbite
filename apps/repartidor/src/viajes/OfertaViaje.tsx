@@ -93,7 +93,25 @@ export type OfertaViaje = {
   menor?: string | null;
   /** C-VIAJE-TERCERO: el viaje es para otra persona (y, en efectivo, el nombre de quien paga). */
   paraOtro?: (TerceroOferta & { pide?: string | null }) | null;
+  /** C-POR-HORAS: el servicio por horas (cuántas horas); null en un viaje normal. */
+  porHoras?: { horas: number } | null;
 };
+
+/** C-POR-HORAS: los textos de la oferta por horas (es/en). */
+export function textosOfertaPorHoras(idioma: Idioma) {
+  const en = idioma === 'en';
+  const horas = (n: number) => (en ? (n === 1 ? 'hour' : 'hours') : n === 1 ? 'hora' : 'horas');
+  return {
+    ganas: (n: number) => (en ? `You earn for ${n} ${horas(n)}` : `Ganas por ${n} ${horas(n)}`),
+    titulo: (n: number) => (en ? `By the hour · ${n} ${horas(n)}` : `Por horas · ${n} ${horas(n)}`),
+    explica: en
+      ? 'The rider tells you where to go, with every stop inside the city. Time starts when they get in.'
+      : 'El cliente te dice a dónde ir, con todas las paradas dentro de la ciudad. El tiempo empieza cuando sube.',
+    horas: en ? 'hours' : 'horas',
+    // Por horas el efectivo se cobra al subir, antes de arrancar el reloj.
+    enEfectivo: en ? 'You collect cash when they get in' : 'Cobras en efectivo al subir',
+  };
+}
 
 const distancia = (m: number, i: Idioma) =>
   i === 'en' ? `${((m / 1000) * 0.621371).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`;
@@ -232,10 +250,30 @@ export function OfertaViajeModal({
             }}
             idioma={idioma === 'en' ? 'en' : 'es'}
             quien="conductor"
-            etiqueta={t.ganas}
+            etiqueta={
+              oferta.porHoras ? textosOfertaPorHoras(idioma).ganas(oferta.porHoras.horas) : t.ganas
+            }
             color={C.exito}
             tamano="grande"
           />
+          {oferta.porHoras ? (
+            // C-POR-HORAS: un servicio por horas no tiene destino fijo: se dice qué es, en grande.
+            <View
+              testID="oferta-viaje-por-horas"
+              style={{
+                borderWidth: 1,
+                borderColor: '#2a2a2a',
+                borderRadius: 12,
+                padding: 12,
+                gap: 4,
+              }}
+            >
+              <Text style={{ fontSize: 20, fontWeight: '900', color: C.secundario }}>
+                {textosOfertaPorHoras(idioma).titulo(oferta.porHoras.horas)}
+              </Text>
+              <Text style={{ color: C.secundario }}>{textosOfertaPorHoras(idioma).explica}</Text>
+            </View>
+          ) : null}
           {(() => {
             // C-VIAJE-LARGO-A-LA-VISTA: un viaje largo se avisa en grande antes de aceptar.
             const largo = avisoViajeLargo(
@@ -282,7 +320,13 @@ export function OfertaViajeModal({
                   monto={oferta.enMano}
                   idioma={idioma === 'en' ? 'en' : 'es'}
                   quien="conductor"
-                  etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.cobraEnMano}
+                  etiqueta={
+                    oferta.metodoPago === 'efectivo'
+                      ? oferta.porHoras
+                        ? textosOfertaPorHoras(idioma).enEfectivo
+                        : t.enEfectivo
+                      : t.cobraEnMano
+                  }
                   color={C.exito}
                   tamano="grande"
                 />
@@ -316,7 +360,9 @@ export function OfertaViajeModal({
               testID="oferta-viaje-efectivo"
               style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
             >
-              <Text style={{ fontWeight: '800', color: C.secundario }}>{t.enEfectivo}</Text>
+              <Text style={{ fontWeight: '800', color: C.secundario }}>
+                {oferta.porHoras ? textosOfertaPorHoras(idioma).enEfectivo : t.enEfectivo}
+              </Text>
             </View>
           ) : null}
         </>
@@ -519,10 +565,13 @@ export function OfertaViajeModal({
           ...(oferta.recogidaM != null
             ? [{ valor: distancia(oferta.recogidaM, idioma), nombre: t.recogida }]
             : []),
-          ...(oferta.viajeM != null
+          ...(oferta.porHoras
+            ? [{ valor: `${oferta.porHoras.horas}`, nombre: textosOfertaPorHoras(idioma).horas }]
+            : []),
+          ...(oferta.viajeM != null && !oferta.porHoras
             ? [{ valor: distancia(oferta.viajeM, idioma), nombre: t.viaje }]
             : []),
-          ...(oferta.viajeS != null
+          ...(oferta.viajeS != null && !oferta.porHoras
             ? [{ valor: `${Math.max(1, Math.round(oferta.viajeS / 60))}`, nombre: t.minutos }]
             : []),
         ]}
@@ -540,7 +589,8 @@ export function OfertaViajeModal({
           puntos={[
             { etiqueta: t.recoger, lugar: oferta.origen },
             ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
-            { etiqueta: t.llevar, lugar: oferta.destino },
+            // C-POR-HORAS: sin destino fijo (lo dice el cliente en el viaje).
+            ...(oferta.porHoras ? [] : [{ etiqueta: t.llevar, lugar: oferta.destino }]),
           ]}
         />
       </View>

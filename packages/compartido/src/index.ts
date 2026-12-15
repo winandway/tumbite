@@ -52,6 +52,7 @@ export * from './flexOptimizar';
 export * from './finanzas';
 export * from './comisionesCiudad';
 export * from './viajes';
+export * from './porHoras';
 export * from './quienPaga';
 export * from './esperaPuntos';
 export * from './flexPaises';

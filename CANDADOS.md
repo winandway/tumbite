@@ -12349,3 +12349,20 @@ pantalla.
 - **Qué se hizo:** el aviso de lo apagado se dice en positivo y sin fecha: «Te avisamos apenas las promociones se abran para tu negocio» / «We’ll let you know as soon as promotions open for your business» (igual con los anuncios). El formulario sigue sin mostrarse mientras está apagado.
 - **Prueba:** `apps/panel/src/panel/comercioSinPronto.test.ts` recorre TODA la app Merchant (`apps/restaurante/src`) y las pantallas del comercio en el panel, y falla si aparece «muy pronto», «llega(n) pronto», «próximamente», «coming (very) soon» o «en construcción». Con el Promociones viejo de Merchant falla (rojo comprobado).
 - **App:** entra en Merchant con la próxima compilación (la 0.1.34 está en revisión de Google desde el 14 dic, C-PLAY-NO-CANCELAR). En la web y el panel entra al publicar.
+
+## C-POR-HORAS · Carro (y Moto) por horas con precio cerrado (14 dic 2026, aprobado por Richard) — todos los países; encendido solo en El Vigía · servidor, app Divoox, Driver, panel y Docs
+
+- **Qué es:** el cliente pide el carro con conductor por horas enteras (de 1 a 8). Precio cerrado al pedir: cada hora se cobra con la franja en que empieza (día 6 am a 10 pm, noche 10 pm a 6 am, en la hora de la ciudad). Paradas y kilómetros dentro de la ciudad incluidos; fuera de la ciudad no se puede. Diseño aprobado en Entregas, carpeta «carro-por-horas»; estudio en `docs/investigacion/carro-por-horas-referentes-2026-12-14.md`.
+- **Dónde vive:** reglas puras en `packages/compartido/src/porHoras.ts`; servidor en `apps/servidor/src/porHoras.ts` (tablas `tarifas_por_horas`, `viajes_por_horas`, `conductores_funciones`). Las tarifas son por ciudad y vehículo desde el panel (nunca escritas en el código); El Vigía nace con Carro 12/14 USD la hora para el conductor y Moto apagada.
+- **Reglas que no se tocan:**
+  - El reloj empieza cuando el cliente sube, o a los 10 minutos de «Llegué» (lo que pase primero).
+  - Terminar antes cobra las horas pedidas. «Agregar 1 hora» solo con el total nuevo que el cliente vio (si cambió, 409).
+  - Aviso a los 15 minutos del final, una vez por final (tarea del reloj `por_horas_aviso`).
+  - Pasado el final: 5 minutos de cortesía y luego por minuto (la hora entre 60), cobrado al cerrar con la comisión puesta al día.
+  - Cambiar paradas a mitad del servicio NO cambia el precio; todo dentro de la ciudad.
+  - Con Saldo Divoox, el saldo apartado al pedir no crece: la hora agregada y el tiempo extra se pagan en mano. Efectivo y pago móvil se cobran al subir («Cobré en efectivo», como el viaje para otra persona). Sin tarjeta ni programado.
+  - **Solo le llega a un Driver que manda la cabecera `x-funciones: por-horas`** (anotado en `conductores_funciones`): una app vieja no sabe mostrar el reloj y nunca lo recibe.
+  - El viaje real (regalos) y el desvío de ruta no miden destino en un servicio por horas.
+- **Pruebas (en rojo comprobadas el 14 dic):** `packages/compartido/src/porHoras.test.ts` y `apps/servidor/src/porHorasCircuito.test.ts`. Quitar la compuerta de Driver, recalcular el precio al cambiar paradas o no cobrar el tiempo extra las pone en rojo.
+- **Nunca se cobra dos veces en mano:** con efectivo o pago móvil, al marcar que el cliente subió se guarda el total de ese momento (`total_al_subir` de `viajes_por_horas`). Desde ahí lo que el conductor cobra en mano, durante y al cerrar, y lo que ve el cliente, es solo lo que se sumó (horas agregadas y tiempo extra), con la pieza única `faltaEnManoPorHoras`. Lo encontraron las capturas: la pantalla del viaje en curso pedía otra vez los 27,60 ya cobrados. Prueba en rojo en el circuito por horas («expected 3080 to be 0» sin la regla).
+- **No tocar:** la tarifa por kilómetro de El Vigía (es de otra sesión) ni el precio cerrado del servicio por horas desde las rutas de paradas o destino.

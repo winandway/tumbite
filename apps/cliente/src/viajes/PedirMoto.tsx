@@ -39,7 +39,18 @@ import {
   nombreMotocarro,
   paraQueMotocarro,
   paraQueMotocarga,
+  type OpcionesPorHoras,
+  nombreFormaPago,
+  PARADAS_MAXIMAS_ABSOLUTO,
 } from '@tumbite/compartido';
+import {
+  AgregarParadas,
+  ElegirHoras,
+  PiePorHoras,
+  RevisarPorHoras,
+  textosPorHoras,
+  totalPorHoras,
+} from './PorHoras';
 import { MapaEntrega } from '../MapaEntrega';
 import {
   AvisoBorrador,
@@ -112,7 +123,13 @@ export function PedirMoto({
   vehiculoInicial,
   extras,
   arriba,
+  cambiarEncabezado,
 }: {
+  /**
+   * C-POR-HORAS: al revisar el pedido por horas, el encabezado de la pantalla dice «Revisa tu pedido»
+   * y su flecha vuelve a elegir las horas (null: el encabezado de siempre).
+   */
+  cambiarEncabezado?: (c: { titulo: string; alVolver: () => void } | null) => void;
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
   extras?: ReactNode;
   /** C-DIVOOX-ONE: lo que va arriba de la ruta, debajo del dibujo del servicio (la entrada de Divoox One). */
@@ -210,7 +227,22 @@ export function PedirMoto({
   const enPasos = esEnvio;
   const tp = comoCarga ? textosPasosCarga(idioma) : enIdioma(TEXTOS_PASOS_ENVIO, idioma);
   const pasoEnv = pasoVigente(PASOS_ENVIO, v.pasoEnvio);
-  const ver = (clave: string) => !enPasos || pasoEnv === clave;
+  // C-POR-HORAS: con «Por horas» elegido, el formulario de siempre se esconde y va el de las horas
+  // (el encabezado y el selector «Ahora · Programar · Por horas» se quedan arriba).
+  const [ph, setPh] = useState({ activo: false, horas: 2, revisando: false });
+  const verCabeza = !enPasos || pasoEnv === 'ruta';
+  const revisandoPorHoras = ph.activo && ph.revisando;
+  useEffect(() => {
+    cambiarEncabezado?.(
+      revisandoPorHoras
+        ? {
+            titulo: textosPorHoras(idioma).revisa,
+            alVolver: () => setPh((x) => ({ ...x, revisando: false })),
+          }
+        : null,
+    );
+  }, [cambiarEncabezado, revisandoPorHoras, idioma]);
+  const ver = (clave: string) => !ph.activo && (!enPasos || pasoEnv === clave);
   const pasoAntesEnvio = pasoAnterior(PASOS_ENVIO, pasoEnv);
   // El error de cada casilla del envío, a su lado; y junto al botón, por qué no avanza.
   const [fallosEnvio, setFallosEnvio] = useState<Map<string, string>>(new Map());
@@ -303,6 +335,7 @@ export function PedirMoto({
   const [reservado, setReservado] = useState<string | null>(null);
   const [vueltaLista, setVueltaLista] = useState(0);
   const cuando = v.cuando;
+  const [opcionesPH, setOpcionesPH] = useState<OpcionesPorHoras | null>(null);
 
   // La recogida arranca en la ubicación de ahora (se puede mover en el mapa de recogida).
   useEffect(() => {
@@ -333,6 +366,31 @@ export function PedirMoto({
     () => (v.destinoLat ? { lat: Number(v.destinoLat), lng: Number(v.destinoLng) } : null),
     [v.destinoLat, v.destinoLng],
   );
+  // C-POR-HORAS: la opción «Por horas» sale solo si la ciudad de la recogida la tiene encendida para
+  // este servicio (Carro o Moto). Se pregunta al servidor al cambiar de punto (sin escribir nada).
+  const conPorHoras = servicio === 'carro' || servicio === 'moto';
+  const puedePorHoras = conPorHoras && recogida != null && Boolean(usuario);
+  useEffect(() => {
+    if (!puedePorHoras || !recogida) return;
+    let vivo = true;
+    api
+      .pedir<{ porHoras: OpcionesPorHoras | null }>(
+        'GET',
+        `/datos/viajes/por-horas/opciones?lat=${recogida.lat.toFixed(4)}&lng=${recogida.lng.toFixed(4)}&servicio=${servicio}`,
+      )
+      .then((r) => {
+        if (!vivo) return;
+        setOpcionesPH(r.porHoras?.disponible ? r.porHoras : null);
+        if (!r.porHoras?.disponible) setPh((x) => (x.activo ? { ...x, activo: false } : x));
+      })
+      .catch(() => vivo && setOpcionesPH(null));
+    return () => {
+      vivo = false;
+    };
+    // Solo al cambiar la ciudad (el punto redondeado) o el servicio.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puedePorHoras, servicio, recogida?.lat.toFixed(3), recogida?.lng.toFixed(3)]);
+  const opcionesPorHoras = puedePorHoras ? opcionesPH : null;
   // C-AVISO-BORRADOR-JUSTO (18 nov 2026): el aviso «Recuperamos lo que estabas escribiendo» mira
   // si AL ABRIR había un destino guardado; un destino elegido ahora no lo hace aparecer.
   const [destinoRecuperado, setDestinoRecuperado] = useState<boolean | null>(null);
@@ -482,11 +540,46 @@ export function PedirMoto({
     ],
   );
 
+  /**
+   * C-POR-HORAS: el precio cerrado de las horas elegidas (recogida, paradas opcionales y sin destino:
+   * el servicio termina donde el cliente diga, dentro de la ciudad).
+   */
+  const cotizarPorHoras = useCallback(async () => {
+    setError('');
+    if (!recogida) return setError(t.faltaOrigen);
+    const intermedias = paradasListas(paradas);
+    if (!intermedias) return setError(t.faltaParada);
+    setTrabajando(true);
+    try {
+      const origen = { ...recogida, direccion: textoRecogida, referencia: v.recogidaRef };
+      const r = await api.pedir<{ cotizacion: CotizacionViaje }>('POST', '/datos/viajes/cotizar', {
+        servicio,
+        categoria: 'estandar',
+        origen,
+        ...(intermedias.length ? { paradas: intermedias } : {}),
+        destino: origen,
+        tarifaServicio: true,
+        porHoras: { horas: ph.horas },
+      });
+      setCotizacion(r.cotizacion);
+      setPh((x) => ({ ...x, revisando: true }));
+    } catch (x) {
+      setCotizacion(null);
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setTrabajando(false);
+    }
+  }, [api, recogida, paradas, t, textoRecogida, v.recogidaRef, servicio, ph.horas]);
+  const recotizar = useCallback(
+    () => void (ph.activo ? cotizarPorHoras() : cotizar()),
+    [ph.activo, cotizarPorHoras, cotizar],
+  );
+
   // Volver a cotizar sola 20 segundos antes de que venza el precio.
-  const cotizarRef = useRef(cotizar);
+  const cotizarRef = useRef(recotizar);
   useEffect(() => {
-    cotizarRef.current = cotizar;
-  }, [cotizar]);
+    cotizarRef.current = recotizar;
+  }, [recotizar]);
   useEffect(() => {
     if (!cotizacion) return;
     const vence = Date.parse(`${cotizacion.venceEn.replace(' ', 'T')}Z`);
@@ -643,7 +736,7 @@ export function PedirMoto({
       // C-CONDUCTOR-CONFIANZA: si lo quitó en otra pantalla, vuelve a «que elija el servidor».
       if (x instanceof ErrorApi && x.campo === 'confianza') cambiar('confianza', '');
       // Si el precio venció entre medio, se trae uno nuevo.
-      void cotizar();
+      recotizar();
     } finally {
       setTrabajando(false);
     }
@@ -672,11 +765,22 @@ export function PedirMoto({
     claveRutaRef.current = claveRuta;
   }, [claveRuta]);
   useEffect(() => {
+    if (ph.activo) return;
     if (!recogida || !destino || cotizacion || trabajando || cobro || leyendoCalle) return;
     if (intentado.current === claveRuta) return;
     intentado.current = claveRuta;
     void cotizar();
-  }, [recogida, destino, cotizacion, trabajando, cobro, cotizar, claveRuta, leyendoCalle]);
+  }, [
+    recogida,
+    destino,
+    cotizacion,
+    trabajando,
+    cobro,
+    cotizar,
+    claveRuta,
+    leyendoCalle,
+    ph.activo,
+  ]);
   const imagenServicio = esCarga
     ? (DIBUJO_CARGA.get(vehiculoCarga) ?? 0)
     : esMotocarga
@@ -801,7 +905,8 @@ export function PedirMoto({
           <ChipParaQuien persona={persona} idioma={idioma} alTocar={() => setVerParaQuien(true)} />
         ) : null}
         {/* El encabezado del servicio: dibujo, titular y una frase. */}
-        {ver('ruta') ? (
+        {/* C-POR-HORAS: el diseño aprobado de «Por horas» va sin el dibujo del servicio. */}
+        {verCabeza && !ph.activo ? (
           <View
             style={{
               backgroundColor: COLOR.superficie,
@@ -848,8 +953,82 @@ export function PedirMoto({
             testID="envios-tipos"
           />
         ) : null}
-        {ver('ruta') && !persona ? (
-          <ElegirCuando valor={cuando} cambiar={(iso) => cambiar('cuando', iso)} />
+        {verCabeza && !persona && !(ph.activo && ph.revisando) ? (
+          <ElegirCuando
+            valor={cuando}
+            cambiar={(iso) => cambiar('cuando', iso)}
+            porHoras={
+              opcionesPorHoras
+                ? {
+                    activo: ph.activo,
+                    cambiar: (si) => {
+                      if (si === ph.activo) return;
+                      setCotizacion(null);
+                      setError('');
+                      setPh((x) => ({ ...x, activo: si, revisando: false }));
+                    },
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {/* C-POR-HORAS: elegir las horas y, después, «Revisa tu pedido» (diseño aprobado). */}
+        {ph.activo && opcionesPorHoras && !ph.revisando ? (
+          <ElegirHoras
+            idioma={idioma}
+            servicio={servicio}
+            opciones={opcionesPorHoras}
+            horas={ph.horas}
+            cambiarHoras={(n) => {
+              setCotizacion(null);
+              setPh((x) => ({ ...x, horas: n }));
+            }}
+            recogida={recogida ? textoRecogida : ''}
+            alTocarRecogida={() => setBuscando('recogida')}
+            paradas={
+              paradas.length ? (
+                <EditorParadas
+                  paradas={paradas}
+                  cambiar={(n) => {
+                    setCotizacion(null);
+                    ponerParadas(n);
+                  }}
+                  maximo={PARADAS_MAXIMAS_ABSOLUTO}
+                  cerca={recogida}
+                  prefijo="por-horas-parada"
+                  sinCobroEspera
+                />
+              ) : (
+                // El diseño: «Agregar paradas · Opcional» abre la primera parada.
+                <AgregarParadas
+                  idioma={idioma}
+                  alTocar={() => {
+                    setCotizacion(null);
+                    ponerParadas([{ direccion: '', lat: null, lng: null }]);
+                  }}
+                />
+              )
+            }
+          />
+        ) : null}
+        {ph.activo && ph.revisando && cotizacion?.porHoras ? (
+          <RevisarPorHoras
+            idioma={idioma}
+            servicio={servicio}
+            cotizacion={cotizacion}
+            recogida={textoRecogida}
+            paradas={(paradasListas(paradas) ?? []).map((p) => p.direccion)}
+            metodo={
+              v.metodo === 'tarjeta' || !v.metodo
+                ? nombreFormaPago('efectivo', idioma)
+                : nombreFormaPago(v.metodo, idioma)
+            }
+            imagen={imagenServicio}
+            alCambiarPago={() => {
+              setErrorPago('');
+              setVerPago(true);
+            }}
+          />
         ) : null}
         {reservado ? (
           <Tarjeta>
@@ -1004,7 +1183,7 @@ export function PedirMoto({
           </>
         ) : null}
         {/* C-VIAJE-PARADAS: paradas intermedias, antes de ver el precio (Moto y Carro). */}
-        {!esEnvio && destinoFijado ? (
+        {!esEnvio && destinoFijado && !ph.activo ? (
           <EditorParadas
             paradas={paradas}
             cambiar={ponerParadas}
@@ -1120,7 +1299,10 @@ export function PedirMoto({
                     : tn.tipoViaje}
           </Text>
         ) : null}
-        {servicio === 'carro' && cotizacion && (cotizacion.opciones?.length ?? 0) > 1 ? (
+        {servicio === 'carro' &&
+        cotizacion &&
+        !ph.activo &&
+        (cotizacion.opciones?.length ?? 0) > 1 ? (
           <View style={{ gap: 8 }} accessibilityRole="radiogroup" testID="carro-categorias">
             {(cotizacion.opciones ?? []).map((o) => {
               const elegida = (cotizacion.categoria ?? 'estandar') === o.categoria;
@@ -1204,7 +1386,8 @@ export function PedirMoto({
               </Text>
             </View>
           ) : null
-        ) : (
+        ) : ph.activo ? null : (
+          // C-POR-HORAS: «Por horas» tiene su propia pantalla y su propio botón.
           <TarjetaTipo
             imagen={imagenServicio}
             titulo={
@@ -1234,7 +1417,7 @@ export function PedirMoto({
         ) : null}
 
         {/* C-CARGA-SE-VE: los vehículos de carga se ven aunque todavía no se puedan pedir. */}
-        {!esEnvio && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
+        {!esEnvio && !ph.activo && CargaYMudanzas ? <CargaYMudanzas punto={recogida} /> : null}
 
         {cotizacion && recogida && destino && ver('pagar') ? (
           // C-MAPA-PRECIO-PEDIR: como Uber, DiDi e inDrive, el recorrido en un mapa pequeño junto al
@@ -1628,13 +1811,17 @@ export function PedirMoto({
             usarSaldo={v.usarSaldo !== false}
             cambiarUsarSaldo={(x) => cambiar('usarSaldo', x)}
             reserva={Boolean(cuando)}
-            textoBoton={textoSolicitar}
+            textoBoton={
+              ph.activo && cotizacion.porHoras
+                ? textosPorHoras(idioma).pedirPorHoras(servicio, cotizacion.porHoras.horas)
+                : textoSolicitar
+            }
             trabajando={trabajando}
             error={errorPago}
             alSolicitar={(pago) => void pedir(pago)}
             volver={() => setVerPago(false)}
             paraOtro={persona}
-            actualizar={() => void cotizar()}
+            actualizar={recotizar}
           />
         ) : null}
       </Modal>
@@ -1665,7 +1852,38 @@ export function PedirMoto({
         }}
         cerrar={() => setVerParaQuien(false)}
       />
-      {cobro?.clavePublica ? null : (
+      {/* C-POR-HORAS: el pie fijo del diseño («Revisar y pedir · $X» y, al revisar, «Pedir carro por
+          N horas» con «Precio cerrado» debajo). */}
+      {ph.activo && opcionesPorHoras && !cobro?.clavePublica ? (
+        ph.revisando && cotizacion?.porHoras ? (
+          <PiePorHoras
+            texto={textosPorHoras(idioma).pedirPorHoras(servicio, cotizacion.porHoras.horas)}
+            nota={textosPorHoras(idioma).precioCerrado}
+            alTocar={() => {
+              setErrorPago('');
+              setVerPago(true);
+            }}
+            cargando={trabajando}
+            testID="por-horas-pedir"
+          />
+        ) : (
+          <PiePorHoras
+            texto={textosPorHoras(idioma).revisarYPedir(
+              formatearMonto(
+                totalPorHoras(opcionesPorHoras, ph.horas),
+                opcionesPorHoras.moneda,
+                idioma,
+              ),
+            )}
+            alTocar={() => void cotizarPorHoras()}
+            cargando={trabajando}
+            apagado={!recogida}
+            error={error}
+            testID="por-horas-revisar"
+          />
+        )
+      ) : null}
+      {cobro?.clavePublica || ph.activo ? null : (
         <SafeAreaView
           edges={['bottom']}
           style={{ borderTopWidth: 1, borderColor: COLOR.borde, backgroundColor: '#FFFFFF' }}

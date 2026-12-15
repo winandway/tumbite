@@ -945,6 +945,9 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'conciliacion_directa',
       'pausa_sin_senal',
       'viajes_programados',
+      // C-POR-HORAS (14 dic 2026): el aviso de los 15 minutos tiene que llegar a tiempo; lee solo
+      // los servicios por horas en curso sin aviso (LIMIT 50).
+      'por_horas_aviso',
       'viajes_fijos',
       'regalos_divoox',
       'saldo_clientes',

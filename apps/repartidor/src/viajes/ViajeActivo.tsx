@@ -1,5 +1,8 @@
 import { CuentaTarifa } from './CuentaTarifa';
 import { type TerceroOferta, textosTercero } from './tercero';
+import { RelojPorHorasDriver } from './RelojPorHorasDriver';
+import type { ServicioPorHorasVivo } from '@tumbite/compartido';
+
 import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
@@ -84,6 +87,23 @@ import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar } from '@tumbite/movil';
 import { textoOfertaConfianza } from './agendaFijos';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+
+/** C-POR-HORAS: el cobro de un servicio por horas (es/en): al subir, y después solo lo que se sume. */
+function textosCobroPorHoras(idioma: string) {
+  return idioma === 'en'
+    ? {
+        cobrar: 'Collect the hours in cash when the rider gets in, before you start.',
+        yaCobraste: (m: string) =>
+          `You already collected ${m} when they got in. You only collect what is added: extra hours and overtime.`,
+        cobraAgregado: 'Collect what was added',
+      }
+    : {
+        cobrar: 'Cobra las horas en efectivo cuando el cliente suba, antes de empezar.',
+        yaCobraste: (m: string) =>
+          `Ya cobraste ${m} al subir. Solo cobras lo que se agregue: horas de más y tiempo extra.`,
+        cobraAgregado: 'Cobra lo que se agregó',
+      };
+}
 
 type Api = {
   pedir<T>(
@@ -178,6 +198,8 @@ export type ViajeConductor = {
   pide_nombre?: string | null;
   efectivo_cobrado?: boolean;
   pago_movil_estado?: 'recibido' | 'no_recibido' | null;
+  /** C-POR-HORAS: el servicio por horas (el mismo reloj que ve el cliente); null en un viaje normal. */
+  por_horas?: ServicioPorHorasVivo | null;
 };
 
 /** Lo que devuelve el servidor al cerrar un viaje (el cobro final). */
@@ -453,14 +475,18 @@ export function ViajeActivo({
       ? nombreFormaPago(viaje.metodo_pago, idioma)
       : null;
   /** La etiqueta de lo que cobra en mano: con regalo, «Cobra al pasajero» (la diferencia). */
+  // C-POR-HORAS: ya cobró las horas al subir; desde ahí solo lo que se agregó.
+  const cobradoAlSubir = viaje.por_horas?.cobradoAlSubir ?? null;
   const etiquetaCobro =
-    regaloDivoox > 0 || invitada > 0
-      ? t.cobraAlPasajero
-      : medioCelular
-        ? t.cobraCelular(medioCelular)
-        : viaje.metodo_pago === 'pago_movil'
-          ? t.cobraPagoMovil
-          : t.cobra;
+    cobradoAlSubir != null
+      ? textosCobroPorHoras(idioma).cobraAgregado
+      : regaloDivoox > 0 || invitada > 0
+        ? t.cobraAlPasajero
+        : medioCelular
+          ? t.cobraCelular(medioCelular)
+          : viaje.metodo_pago === 'pago_movil'
+            ? t.cobraPagoMovil
+            : t.cobra;
   const referenciaFinal = respuesta?.referencia ?? null;
   const enManoFinal = respuesta?.enMano ?? null;
   // C-BS-EN-MANO: lo que cobra en mano (con regalo, la diferencia) en dólares y en bolívares. Una app
@@ -632,7 +658,7 @@ export function ViajeActivo({
   // C-PAGO-MOVIL-VIAJE: lo que el conductor ya confirmó del pago móvil (en esta pantalla). En un
   // viaje para otra persona se confirma ANTES de que suba (C-VIAJE-TERCERO), así que se recuerda.
   const [pagoMovil, setPagoMovil] = useState<'recibido' | 'no_recibido' | null>(
-    viaje.paraOtro ? (viaje.pago_movil_estado ?? null) : null,
+    viaje.paraOtro || viaje.por_horas ? (viaje.pago_movil_estado ?? null) : null,
   );
   // C-VIAJE-TERCERO: en efectivo, «Cobré en efectivo» (a quien pidió) antes de empezar.
   const tercero = viaje.paraOtro ?? null;
@@ -640,11 +666,20 @@ export function ViajeActivo({
   const pide = viaje.pide_nombre ?? '';
   const [cobre, setCobre] = useState(Boolean(viaje.efectivo_cobrado));
   const antesDeSubir = viaje.estado === 'asignado' || viaje.estado === 'conductor_llego';
-  const pagoListoTercero = !tercero
-    ? true
-    : tercero.cobrarEfectivo
-      ? cobre
-      : !aCelular || pagoMovil === 'recibido';
+  // C-POR-HORAS: el servicio por horas en efectivo o pago móvil se cobra al subir (como el viaje para
+  // otra persona): «Cobré en efectivo» o «Me llegó el pago móvil» antes de empezar.
+  const porHoras = viaje.por_horas ?? null;
+  const efectivoAlSubir = Boolean(
+    porHoras && (viaje.metodo_pago === 'efectivo' || (viaje.partes?.efectivo?.monto ?? 0) > 0),
+  );
+  const cobrarEfectivoAlSubir = Boolean(tercero?.cobrarEfectivo) || efectivoAlSubir;
+  const pagoListoTercero = porHoras
+    ? (!efectivoAlSubir || cobre) && (!aCelular || pagoMovil === 'recibido')
+    : !tercero
+      ? true
+      : tercero.cobrarEfectivo
+        ? cobre
+        : !aCelular || pagoMovil === 'recibido';
   async function confirmarPagoMovil(recibido: boolean) {
     setError('');
     try {
@@ -744,7 +779,13 @@ export function ViajeActivo({
                   testID="viaje-cobra-sin-cobro"
                   style={{ fontSize: 16, fontWeight: '800', color: C.exito }}
                 >
-                  {regaloDivoox > 0 || invitada <= 0 ? t.sinCobroEnMano : tf.sinCobroInvitada}
+                  {cobradoAlSubir != null
+                    ? textosCobroPorHoras(idioma).yaCobraste(
+                        formatearMonto(cobradoAlSubir, viaje.moneda ?? 'USD', idioma),
+                      )
+                    : regaloDivoox > 0 || invitada <= 0
+                      ? t.sinCobroEnMano
+                      : tf.sinCobroInvitada}
                 </Text>
               )}
               {lineaRegalo}
@@ -990,6 +1031,47 @@ export function ViajeActivo({
             {verChat ? <ChatPedido pedidoId={viaje.id} ruta={`/datos/viajes/${viaje.id}`} /> : null}
           </>
         ) : null}
+        {porHoras && ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
+          <RelojPorHorasDriver idioma={idioma} vivo={porHoras} />
+        ) : null}
+        {porHoras && efectivoAlSubir && antesDeSubir ? (
+          // C-POR-HORAS: el servicio por horas en efectivo se cobra al subir.
+          <View
+            testID="viaje-por-horas-cobro"
+            style={{
+              borderWidth: 1,
+              borderColor: '#2a2a2a',
+              borderRadius: 12,
+              padding: 12,
+              gap: 8,
+            }}
+          >
+            <Text style={{ color: C.secundario }}>{textosCobroPorHoras(idioma).cobrar}</Text>
+            <Pressable
+              onPress={() => setCobre((x) => !x)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: cobre }}
+              testID="viaje-por-horas-cobre"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+            >
+              <View
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 6,
+                  borderWidth: 2,
+                  borderColor: cobre ? C.exito : '#6B7078',
+                  backgroundColor: cobre ? C.exito : '#fff',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {cobre ? <Text style={{ color: '#fff', fontWeight: '800' }}>✓</Text> : null}
+              </View>
+              <Text style={{ flex: 1, fontWeight: '800', color: C.secundario }}>{tt.cobre}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {tercero && antesDeSubir ? (
           // C-VIAJE-TERCERO: quién viaja y cómo se paga, antes de que suba.
           <View
@@ -1110,7 +1192,13 @@ export function ViajeActivo({
                 testID="viaje-sin-cobro"
                 style={{ fontSize: 16, fontWeight: '800', color: C.exito }}
               >
-                {regaloDivoox > 0 || invitada <= 0 ? t.sinCobroEnMano : tf.sinCobroInvitada}
+                {cobradoAlSubir != null
+                  ? textosCobroPorHoras(idioma).yaCobraste(
+                      formatearMonto(cobradoAlSubir, viaje.moneda ?? 'USD', idioma),
+                    )
+                  : regaloDivoox > 0 || invitada <= 0
+                    ? t.sinCobroEnMano
+                    : tf.sinCobroInvitada}
               </Text>
             )
           ) : viaje.total != null ? (
@@ -1232,7 +1320,7 @@ export function ViajeActivo({
                     alConfirmar={() =>
                       paso('iniciar', {
                         pin,
-                        ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
+                        ...(cobrarEfectivoAlSubir ? { efectivoCobrado: true } : {}),
                       })
                     }
                   />
@@ -1325,7 +1413,7 @@ export function ViajeActivo({
                   alConfirmar={() =>
                     paso('iniciar', {
                       ...(pidePin ? { pin } : {}),
-                      ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
+                      ...(cobrarEfectivoAlSubir ? { efectivoCobrado: true } : {}),
                     })
                   }
                 />
@@ -1423,7 +1511,7 @@ export function ViajeActivo({
           </>
         ) : null}
         {/* C-PAGO-MOVIL-VIAJE: confirmación MANUAL de que el pago móvil llegó (nunca «del banco»). */}
-        {(viaje.estado === 'en_curso' || (tercero && antesDeSubir)) && aCelular ? (
+        {(viaje.estado === 'en_curso' || ((tercero || porHoras) && antesDeSubir)) && aCelular ? (
           <View
             testID="viaje-pago-movil"
             style={{

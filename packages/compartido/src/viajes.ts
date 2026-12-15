@@ -265,6 +265,8 @@ export type DesgloseViaje = {
    * `tarifaServicio` y de `total`; `precioViaje` no cambia). Sin el campo: el viaje no usó puntos.
    */
   puntosEspera?: import('./esperaPuntos').PuntosEsperaDelViaje;
+  /** C-POR-HORAS: el servicio por horas (horas, franjas y precios). Sin el campo: viaje de siempre. */
+  porHoras?: import('./porHoras').CotizacionPorHoras;
 };
 
 /** Redondeo de la mitad hacia arriba al paso de la tarifa. */
@@ -451,6 +453,11 @@ export const esquemaCotizarViaje = z.object({
   vehiculo: z.enum(VEHICULOS_CARGA).optional(),
   /** C-CARGA: cuántos ayudantes (0 a 3), solo en Carga. */
   ayudantes: z.number().int().min(0).max(AYUDANTES_MAXIMOS).default(0),
+  /**
+   * C-POR-HORAS: el servicio por horas (de 1 a 8 horas enteras, precio cerrado). Sin destino: el viaje
+   * termina donde el cliente diga. Las apps de antes no lo mandan.
+   */
+  porHoras: z.object({ horas: z.number().int().min(1).max(8) }).optional(),
 });
 
 /** C-CARRO-XL: plazas mínimas del vehículo para un viaje XL. */
@@ -682,6 +689,8 @@ export type RecogidaCambiada = { id: string; antes: string; despues: string; en:
 /** Lo que devuelve POST /datos/viajes/cotizar. */
 export type CotizacionViaje = {
   id: string;
+  /** C-POR-HORAS: el servicio por horas cotizado (null o ausente: viaje de siempre). */
+  porHoras?: import('./porHoras').CotizacionPorHoras | null;
   /** C-FOTO-RECOGIDA: si la recogida cae en una dirección guardada del pasajero y si esa tiene fotos. */
   recogida?: { guardada: boolean; conFotos: boolean; direccionId?: string | null };
   servicio: ServicioViaje;

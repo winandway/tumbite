@@ -1,4 +1,5 @@
 import { poderParaComision } from './creditoConductor';
+import { conductoresConPorHoras } from './porHoras';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
 import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
@@ -532,6 +533,8 @@ type OpConfianza = {
   conductor_preferido_id: string | null;
   programado_para: string | null;
   menor_nombre: string | null;
+  /** C-POR-HORAS: 1 si es un servicio por horas. */
+  por_horas?: number;
 };
 
 /**
@@ -584,6 +587,9 @@ export async function turnoDeConfianza(
     }>();
   if (!e) return noEsta;
   if (op.menor_nombre && e.lleva_menores !== 1) return 'libre';
+  // C-POR-HORAS: su conductor de confianza también necesita la app que muestra el reloj.
+  if (Number(op.por_horas) === 1 && !(await conductoresConPorHoras(db, [pref])).has(pref))
+    return 'libre';
   const km = distanciaKm({ lat: e.lat, lng: e.lng }, { lat: op.origen_lat, lng: op.origen_lng });
   if (km > CONFIANZA.kmMaximo) return noEsta;
   if (op.tamano === 'mediano' || op.tamano === 'grande') {
@@ -819,7 +825,8 @@ export async function repartirOperaciones(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_PUNTOS_ESPERA_MONTO} AS puntos_monto, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
               v.conductor_preferido_id, v.programado_para, v.menor_nombre,
-              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada
+              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada,
+              EXISTS (SELECT 1 FROM viajes_por_horas ph WHERE ph.operacion_id = o.id) AS por_horas
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -848,6 +855,7 @@ export async function repartirOperaciones(
       programado_para: string | null;
       menor_nombre: string | null;
       invitada: number;
+      por_horas: number;
     }>();
   let ofrecidas = 0;
   const yaOfrecidos = new Set<string>();
@@ -979,8 +987,17 @@ export async function repartirOperaciones(
         rumboHaciaCasa(c, recogida, destinoViaje, d, d.ajustes)
       );
     };
+    // C-POR-HORAS: el servicio por horas solo va a quien tiene la app que muestra su reloj.
+    const conPorHoras =
+      Number(op.por_horas) === 1
+        ? await conductoresConPorHoras(
+            db,
+            candidatos.map((c) => c.conductorId),
+          )
+        : null;
     const aptos = candidatos.filter((c) => {
       if (yaOfrecidos.has(c.conductorId)) return false;
+      if (conPorHoras && !conPorHoras.has(c.conductorId)) return false;
       if (conMenores && !conMenores.has(c.vehiculoId)) return false;
       if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return false;
       if (vehiculos && op.tamano) {

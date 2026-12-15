@@ -1,5 +1,15 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Animated, Easing, Image, Linking, Platform, Pressable, Share, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  Share,
+  View,
+} from 'react-native';
 import {
   ErrorApi,
   type LlegadaEnVivo,
@@ -20,7 +30,9 @@ import {
   nombreMotocarro,
   type ReglaEsperaPuntos,
   TEXTOS_ESPERA_PUNTOS,
+  type ServicioPorHorasVivo,
 } from '@tumbite/compartido';
+import { RelojPorHoras, ServicioPorHorasEnCurso, textosPorHoras } from './PorHoras';
 import {
   Boton,
   C,
@@ -66,6 +78,8 @@ import {
 /** Lo que manda GET /datos/viajes/actual y /datos/viajes/:id. */
 export type ViajePasajero = {
   id: string;
+  /** C-POR-HORAS: el servicio por horas (su reloj y «Agregar 1 hora»); null en un viaje normal. */
+  porHoras?: ServicioPorHorasVivo | null;
   /** C-SIN-CONDUCTORES-CERCA: lleva 60 segundos buscando y nadie recibió la oferta todavía. */
   sinConductoresCerca?: boolean;
   /** C-CHAT-VIAJE-LLEGA: lo que no ha visto del chat y el último mensaje (de la ficha del viaje). */
@@ -147,6 +161,8 @@ export type ViajePasajero = {
   referencia?: Referencia | null;
   /** C-BS-EN-MANO: lo que paga en mano al conductor, en dólares y en bolívares (tasa fijada). */
   enMano?: MontoEnManoTipo | null;
+  /** C-POR-HORAS: lo que ya pagó en mano al subir (null: no aplica). */
+  pagadoAlSubir?: number | null;
   /** C-PAGO-DIVIDIDO: lo que paga por Pago Móvil y lo que paga en efectivo (cada uno con su Bs). */
   partes?: { pagoMovil: MontoEnManoTipo | null; efectivo: MontoEnManoTipo | null } | null;
   dividido?: boolean;
@@ -406,7 +422,13 @@ export function ViajeEnCurso({
   alCambiar,
   alTerminar,
   abrirChat = 0,
+  alVolver,
 }: {
+  /**
+   * C-POR-HORAS: con esto, el servicio por horas en curso va en la pantalla completa del diseño (mapa
+   * arriba con esta flecha de volver, la hoja y «Agregar 1 hora» fijo abajo).
+   */
+  alVolver?: () => void;
   /** C-CHAT-VIAJE-LLEGA: se abrió desde un aviso de mensaje: el chat empieza abierto. */
   /** Hora del último aviso de mensaje tocado (0 = ninguno): cada valor nuevo abre el chat. */
   abrirChat?: number;
@@ -443,6 +465,8 @@ export function ViajeEnCurso({
   const [calificado, setCalificado] = useState(false);
   // C-CHAT-VIAJE: mensajes con el conductor mientras el viaje está activo (sin teléfonos).
   const [verChat, setVerChat] = useState(abrirChat > 0);
+  // C-POR-HORAS: el centro de seguridad del servicio por horas en curso.
+  const [verSeguridad, setVerSeguridad] = useState(false);
   // Un aviso de mensaje tocado con esta pantalla ya abierta también abre el chat.
   const [abrirVisto, setAbrirVisto] = useState(abrirChat);
   if (abrirChat !== abrirVisto) {
@@ -458,6 +482,8 @@ export function ViajeEnCurso({
   const puedeCambiarDestino =
     !esServicioDeEnvio(viaje.servicio) &&
     !viaje.precioZona &&
+    // C-POR-HORAS: sin destino que cambiar (el cliente dice al conductor a dónde va, en la ciudad).
+    !viaje.porHoras &&
     ['buscando', 'asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   // C-ESPERA-VEHICULO: cada servicio espera con su vehículo (y el envío, según el tamaño del paquete).
   const vehiculoEspera = vehiculoDeEspera(viaje.servicio, paquete?.tamano);
@@ -515,7 +541,12 @@ export function ViajeEnCurso({
     ['sin_conductor', t.sinConductor],
     ['no_show', t.noShow],
   ]).get(viaje.estado);
-  const titulo = tituloTercero ?? tituloBase;
+  // C-POR-HORAS: por horas no hay destino; el título habla del tiempo con el conductor.
+  const titulo =
+    tituloTercero ??
+    (viaje.porHoras && viaje.estado === 'en_curso'
+      ? textosPorHoras(idioma).tituloEnCurso
+      : tituloBase);
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
   // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Camioneta, Envío).
@@ -665,8 +696,170 @@ export function ViajeEnCurso({
       </Text>
     ) : null;
 
+  // C-POR-HORAS: el servicio por horas en curso, en la pantalla completa del diseño aprobado.
+  if (viaje.porHoras && viaje.estado === 'en_curso' && alVolver) {
+    const tph = textosPorHoras(idioma);
+    const proxima =
+      (viaje.paradas ?? []).find((p) => p.estado === 'pendiente' || p.estado === 'en_parada') ??
+      null;
+    const vehiculo = viaje.conductor?.vehiculo;
+    const tipo = viaje.servicio === 'moto' ? t.moto : t.vehiculoCarro;
+    const calificacion = perfilConductor?.trayectoria?.calificacion;
+    return (
+      <>
+        <ServicioPorHorasEnCurso
+          idioma={idioma}
+          servicio={viaje.servicio ?? 'carro'}
+          vivo={viaje.porHoras}
+          totalActual={viaje.total ?? 0}
+          agregar={async (totalVisto) => {
+            await api.pedir('POST', `/datos/viajes/${viaje.id}/por-horas/agregar`, { totalVisto });
+            alCambiar();
+          }}
+          alVolver={alVolver}
+          mapa={(h) => (
+            <MapaEntrega
+              restaurante={{ lat: viaje.origen.lat, lng: viaje.origen.lng }}
+              casa={proxima ? { lat: proxima.lat, lng: proxima.lng } : null}
+              repartidor={viaje.conductor?.ubicacion ?? null}
+              nombreRepartidor={viaje.conductor?.nombre}
+              meta="casa"
+              direccion={proxima?.direccion ?? null}
+              etiquetas={{
+                restaurante: t.etiquetaRecogida,
+                casa: base.parada(1),
+                repartidor: t.etiquetaConductor,
+              }}
+              alto={h}
+            />
+          )}
+          conductor={
+            viaje.conductor
+              ? {
+                  nombre: viaje.conductor.nombre,
+                  detalle: tph.vehiculoYNota(
+                    // «Carro gris» en español; «Gray car» en inglés.
+                    vehiculo?.color
+                      ? idioma === 'en'
+                        ? `${vehiculo.color.charAt(0).toLocaleUpperCase()}${vehiculo.color.slice(1).toLocaleLowerCase()} ${tipo.toLocaleLowerCase()}`
+                        : `${tipo} ${vehiculo.color.toLocaleLowerCase()}`
+                      : tipo,
+                    calificacion != null
+                      ? calificacion.toLocaleString(idioma === 'en' ? 'en-US' : 'es', {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })
+                      : perfilConductor
+                        ? tp.nuevo
+                        : null,
+                  ),
+                  placa: vehiculo?.placa ?? null,
+                }
+              : null
+          }
+          proximaParada={proxima?.direccion ?? null}
+          llamar={viaje.llamadaOculta ? () => void llamar() : null}
+          mensaje={() => setVerChat(true)}
+          compartir={() => void compartir()}
+          agregarParada={
+            (viaje.paradasMaximas ?? 0) > 0 && !viaje.precioZona
+              ? () => setAbrirParadas((n) => n + 1)
+              : null
+          }
+          seguridad={() => setVerSeguridad(true)}
+          debajo={
+            <View style={{ gap: 12, marginTop: 12 }}>
+              {avisoLlamada ? (
+                <Text accessibilityRole="alert" style={{ color: '#666B73', fontWeight: '700' }}>
+                  {avisoLlamada}
+                </Text>
+              ) : null}
+              {error ? (
+                <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
+                  {error}
+                </Text>
+              ) : null}
+              {verChat ? (
+                <>
+                  <TarjetaChatViaje
+                    idioma={idioma}
+                    sinLeer={viaje.mensajesSinLeer ?? 0}
+                    ultimo={viaje.ultimoMensaje ?? null}
+                    abierto={verChat}
+                    alTocar={() => setVerChat(false)}
+                  />
+                  <ChatPedido pedidoId={viaje.id} ruta={`/datos/viajes/${viaje.id}`} />
+                </>
+              ) : null}
+              {/* El editor de paradas (lo abre «+ Parada»): ver el precio antes de confirmar. */}
+              <ParadasDelViaje
+                viajeId={viaje.id}
+                paradas={viaje.paradas ?? []}
+                maximo={viaje.paradasMaximas ?? 0}
+                puedeCambiar={(viaje.paradasMaximas ?? 0) > 0 && !viaje.precioZona}
+                cerca={{ lat: viaje.origen.lat, lng: viaje.origen.lng }}
+                alCambiar={alCambiar}
+                sinBoton
+                soloEditor
+                abrirCon={abrirParadas}
+              />
+            </View>
+          }
+        />
+        {/* El centro de seguridad: compartir el viaje y la llamada de emergencia. */}
+        <Modal
+          visible={verSeguridad}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setVerSeguridad(false)}
+        >
+          <Pressable
+            style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }}
+            onPress={() => setVerSeguridad(false)}
+            accessibilityRole="button"
+            accessibilityLabel={tph.volver}
+          />
+          <View
+            testID="por-horas-centro-seguridad"
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 16,
+              paddingBottom: 32,
+              gap: 10,
+            }}
+          >
+            <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: '700' }}>
+              {tph.centroSeguridad}
+            </Text>
+            <Boton texto={t.compartir} alTocar={() => void compartir()} secundario />
+            <Boton texto={t.emergencia} alTocar={() => void emergencia()} />
+            <Text style={{ color: '#666B73', fontSize: 12, textAlign: 'center' }}>
+              {t.emergenciaAyuda}
+            </Text>
+          </View>
+        </Modal>
+      </>
+    );
+  }
+
   return (
     <View testID="viaje-pasajero" style={{ gap: 12 }}>
+      {/* C-POR-HORAS: el reloj manda (diseño aprobado): cuenta regresiva y «Agregar 1 hora». */}
+      {viaje.porHoras && ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
+        <RelojPorHoras
+          idioma={idioma}
+          servicio={viaje.servicio ?? 'carro'}
+          vivo={viaje.porHoras}
+          totalActual={viaje.total ?? 0}
+          pagoMovil={viaje.metodoPago === 'pago_movil'}
+          agregar={async (totalVisto) => {
+            await api.pedir('POST', `/datos/viajes/${viaje.id}/por-horas/agregar`, { totalVisto });
+            alCambiar();
+          }}
+        />
+      ) : null}
       {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
         <>
           {/* C-CHAT-VIAJE-LLEGA: el último mensaje y lo no leído, a la vista; tocar abre el chat. */}
@@ -1237,6 +1430,15 @@ export function ViajeEnCurso({
                 etiqueta={t.pagasEnEfectivo}
               />
             </View>
+          ) : viaje.pagadoAlSubir != null ? (
+            // C-POR-HORAS: las horas ya se pagaron al subir; solo se paga en mano lo que se agregue.
+            <Text testID="viaje-pagado-al-subir" style={{ color: '#666B73' }}>
+              {textosPorHoras(idioma).pagadoAlSubir(
+                monto(viaje.pagadoAlSubir),
+                (viaje.enMano?.monto ?? 0) > 0 ? monto(viaje.enMano?.monto ?? 0) : null,
+                viaje.estado === 'terminado',
+              )}
+            </Text>
           ) : viaje.enMano ? (
             <MontoEnMano
               testID="viaje-precio-bs"

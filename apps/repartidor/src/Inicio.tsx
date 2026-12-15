@@ -1,3 +1,4 @@
+import { FUNCIONES_DRIVER } from '@tumbite/compartido';
 import { AjusteIaChat } from './soporte/AjusteIaChat';
 import { AjusteNavegacion } from './AjusteNavegacion';
 import { TarjetaMapaSinSenal } from './mapaSinSenal/TarjetaMapaSinSenal';
@@ -1255,7 +1256,13 @@ export function Inicio() {
         s.conectado && !s.activo && !v.operacion
           ? (
               await api
-                .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
+                .pedir<{ ofertas: OfertaViaje[] }>(
+                  'GET',
+                  '/datos/conductor/operaciones/ofertas',
+                  undefined,
+                  // C-POR-HORAS: esta app sabe mostrar el servicio por horas (su reloj y su cobro).
+                  { cabeceras: { 'x-funciones': FUNCIONES_DRIVER } },
+                )
                 .catch(() => ({ ofertas: [] }))
             ).ofertas
           : [],

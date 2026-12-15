@@ -7990,6 +7990,79 @@ CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_pendientes
 CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_usuario
   ON avisos_generales_destinos (usuario_id, enviado_en);
 
+-- C-POR-HORAS (14 dic 2026, aprobado por Richard: «lo de los carros queda aprobado para comenzar a
+-- trabajar ya»; todos los países, se enciende por ciudad). El cliente alquila un vehículo con conductor
+-- por horas enteras. La tarifa de cada ciudad y vehículo: lo que recibe el conductor por hora de día y
+-- de noche (el cliente paga eso más el servicio de Divoox de la ciudad). Se edita en el panel; nunca
+-- va escrita en el código. Una fila por ciudad y vehículo.
+CREATE TABLE IF NOT EXISTS tarifas_por_horas (
+  -- Sin claves foráneas (cada una encarece el borrado de una ciudad o de una operación): el código
+  -- solo escribe ciudades que existen.
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL CHECK (servicio_id IN ('carro', 'moto')),
+  activo INTEGER NOT NULL DEFAULT 0 CHECK (activo IN (0, 1)),
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  ganancia_dia INTEGER NOT NULL CHECK (ganancia_dia > 0 AND ganancia_dia <= 20000),
+  ganancia_noche INTEGER NOT NULL CHECK (ganancia_noche > 0 AND ganancia_noche <= 20000),
+  noche_desde_h INTEGER NOT NULL DEFAULT 22 CHECK (noche_desde_h BETWEEN 0 AND 23),
+  noche_hasta_h INTEGER NOT NULL DEFAULT 6 CHECK (noche_hasta_h BETWEEN 0 AND 23),
+  horas_max INTEGER NOT NULL DEFAULT 8 CHECK (horas_max BETWEEN 1 AND 8),
+  cortesia_min INTEGER NOT NULL DEFAULT 5 CHECK (cortesia_min BETWEEN 0 AND 30),
+  aviso_min INTEGER NOT NULL DEFAULT 15 CHECK (aviso_min BETWEEN 1 AND 60),
+  espera_min INTEGER NOT NULL DEFAULT 10 CHECK (espera_min BETWEEN 0 AND 30),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
+-- C-POR-HORAS: el servicio por horas de un viaje. Nace en el MISMO lote que el viaje (de su
+-- cotización). Las horas pedidas tienen precio cerrado; cada hora agregada suma su precio; el tiempo
+-- pasado de la cortesía se cobra por minuto al terminar. `detalle_json` = las horas cobradas, cada una
+-- con su franja y su precio.
+CREATE TABLE IF NOT EXISTS viajes_por_horas (
+  operacion_id TEXT PRIMARY KEY,
+  servicio_id TEXT NOT NULL,
+  horas INTEGER NOT NULL CHECK (horas BETWEEN 1 AND 8),
+  horas_agregadas INTEGER NOT NULL DEFAULT 0 CHECK (horas_agregadas BETWEEN 0 AND 7),
+  detalle_json TEXT NOT NULL DEFAULT '[]',
+  precios_json TEXT NOT NULL DEFAULT '{}',
+  noche_desde_h INTEGER NOT NULL DEFAULT 22,
+  noche_hasta_h INTEGER NOT NULL DEFAULT 6,
+  horas_max INTEGER NOT NULL DEFAULT 8,
+  cortesia_min INTEGER NOT NULL DEFAULT 5,
+  aviso_min INTEGER NOT NULL DEFAULT 15,
+  espera_min INTEGER NOT NULL DEFAULT 10,
+  aviso_enviado_en TEXT,
+  extra_minutos INTEGER NOT NULL DEFAULT 0,
+  extra_cliente INTEGER NOT NULL DEFAULT 0,
+  extra_conductor INTEGER NOT NULL DEFAULT 0,
+  -- El total cerrado del viaje cuando el conductor lo cobró en mano al subir (efectivo o pago móvil).
+  -- Desde ahí solo cobra lo que se sume (horas agregadas y tiempo extra): nunca dos veces lo mismo.
+  total_al_subir INTEGER,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-POR-HORAS: el arranque aprobado por Richard (14 dic 2026): encendido solo en El Vigía, en Carro
+-- (día 12,00 y noche 14,00 por hora para el conductor). Moto queda con su precio (9,00, una sola
+-- tarifa) y APAGADA hasta que Gerencia mande su diseño. «OR IGNORE»: lo que el panel cambie después no
+-- se pisa nunca. Solo si la ciudad existe en esta base.
+INSERT OR IGNORE INTO tarifas_por_horas (zona_id, servicio_id, activo, moneda, ganancia_dia, ganancia_noche)
+  SELECT id, 'carro', 1, 'USD', 1200, 1400 FROM zonas WHERE id = 'VE-MER-ELVIGIA';
+INSERT OR IGNORE INTO tarifas_por_horas (zona_id, servicio_id, activo, moneda, ganancia_dia, ganancia_noche)
+  SELECT id, 'moto', 0, 'USD', 900, 900 FROM zonas WHERE id = 'VE-MER-ELVIGIA';
+
+-- C-POR-HORAS: las funciones que la app de Driver de cada conductor sabe mostrar (la declara la app al
+-- pedir sus ofertas, una vez). Un servicio por horas solo se le ofrece a quien tiene la app que lo
+-- muestra; las apps de antes nunca lo reciben.
+CREATE TABLE IF NOT EXISTS conductores_funciones (
+  -- Sin clave foránea a `usuarios` (cada una encarece el borrado de cualquier cuenta): la limpia
+  -- borrarCuenta.
+  conductor_id TEXT NOT NULL,
+  funcion TEXT NOT NULL,
+  desde TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (conductor_id, funcion)
+);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
@@ -8016,4 +8089,3 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
-

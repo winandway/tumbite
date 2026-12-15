@@ -239,6 +239,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM saldo_bienvenida_pendiente WHERE cliente_id = ?').bind(u.id),
     // C-ID-DEL-PAIS: los ID viejos del conductor se van con su cuenta.
     db.prepare('DELETE FROM codigos_repartidor_anteriores WHERE usuario_id = ?').bind(u.id),
+    // C-POR-HORAS: lo que la app de Driver dijo que sabe mostrar (sin clave foránea a usuarios).
+    db.prepare('DELETE FROM conductores_funciones WHERE conductor_id = ?').bind(u.id),
     // C-KYC-AUTO: la huella de la cara se borra con la cuenta (la de mala conducta se queda).
     db.prepare('DELETE FROM huellas_caras WHERE usuario_id = ? AND mala_conducta = 0').bind(u.id),
     db

@@ -164,6 +164,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   mediciones_tareas: 'equipo',
   mediciones_tarea_lugares: 'sin_persona',
   tarifas_viaje: 'sin_persona',
+  // C-POR-HORAS: la tarifa por horas de cada ciudad y el reloj de cada viaje por horas (por número).
+  tarifas_por_horas: 'sin_persona',
+  viajes_por_horas: 'historial',
   tasas_cambio: 'sin_persona',
   tasas_modo: 'sin_persona',
   trabajos_en_proceso: 'sin_persona',

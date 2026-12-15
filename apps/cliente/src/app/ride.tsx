@@ -34,6 +34,9 @@ const FINALES = new Set(['terminado', 'cancelado', 'sin_conductor', 'no_show']);
 function PantallaMoto() {
   const { api, idioma, usuario } = useSesion();
   const t = enIdioma(TEXTOS_MOTO, idioma);
+  const [encabezado, setEncabezado] = useState<{ titulo: string; alVolver: () => void } | null>(
+    null,
+  );
   const tc = enIdioma(TEXTOS_MOVIL, idioma);
   // C-CARRO-PRUEBAS: la misma pantalla pide Moto o Carro.
   // C-AVISOS-VIAJE: tocar un aviso de viaje abre ESE viaje (`viaje`), aunque ya haya terminado
@@ -143,6 +146,23 @@ function PantallaMoto() {
   // C-REGALO-VIAJE-REAL: en un viaje con regalo en curso, la app manda dónde está el pasajero.
   useUbicacionConRegalo(api, viaje);
 
+  const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // C-POR-HORAS: el servicio por horas en curso va en la pantalla completa del diseño aprobado (el
+  // mapa llega hasta arriba, con su propia flecha de volver).
+  if (viaje?.porHoras && viaje.estado === 'en_curso')
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} edges={['left', 'right']}>
+        <ViajeEnCurso
+          viaje={viaje}
+          abrirChat={Number(params.chat) || 0}
+          paquete={paquete}
+          alCambiar={() => void cargar()}
+          alTerminar={() => void cargar()}
+          alVolver={volver}
+        />
+      </SafeAreaView>
+    );
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: viaje ? '#F6F6F6' : '#FFFFFF' }}
@@ -150,21 +170,24 @@ function PantallaMoto() {
     >
       <Encabezado
         titulo={
-          servicio === 'carro'
-            ? t.tituloCarro
-            : servicio === 'envios'
-              ? t.tituloEnvios
-              : servicio === 'carga'
-                ? idioma === 'en'
-                  ? 'Cargo and moving'
-                  : 'Carga y mudanzas'
-                : servicio === 'motocarga'
-                  ? nombreMotocarga(idioma)
-                  : servicio === 'motocarro'
-                    ? nombreMotocarro(idioma)
-                    : t.titulo
+          // C-POR-HORAS: al revisar el pedido por horas, «Revisa tu pedido».
+          encabezado && !viaje
+            ? encabezado.titulo
+            : servicio === 'carro'
+              ? t.tituloCarro
+              : servicio === 'envios'
+                ? t.tituloEnvios
+                : servicio === 'carga'
+                  ? idioma === 'en'
+                    ? 'Cargo and moving'
+                    : 'Carga y mudanzas'
+                  : servicio === 'motocarga'
+                    ? nombreMotocarga(idioma)
+                    : servicio === 'motocarro'
+                      ? nombreMotocarro(idioma)
+                      : t.titulo
         }
-        alVolver={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        alVolver={encabezado && !viaje ? encabezado.alVolver : volver}
         etiquetaVolver={tc.volver}
       />
       {viaje ? (
@@ -225,6 +248,7 @@ function PantallaMoto() {
           vehiculoInicial={vehiculoInicial}
           deudaPendiente={deuda}
           alPedir={(id) => setViajeId(id)}
+          cambiarEncabezado={setEncabezado}
           // C-DIVOOX-ONE: pedir hablando o escribiendo, solo Moto y Carro y donde esté encendido.
           arriba={
             servicio === 'moto' || servicio === 'carro' ? <EntradaOne servicio={servicio} /> : null

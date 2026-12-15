@@ -32,6 +32,7 @@ import {
   propuestasRefrigerado,
 } from './tarifaCarga';
 import { MedicionesLugares } from './MedicionesLugares';
+import { PorHorasPanel } from './PorHorasPanel';
 
 const T = {
   es: {
@@ -944,6 +945,15 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       <TabuladorPropuestas idioma={idioma} />
       {/* C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas (la suspensión, apagada). */}
       <TableroCancelaciones idioma={idioma} />
+      {/* C-POR-HORAS: «Por horas» por ciudad (encender y lo que recibe el conductor por hora). */}
+      <PorHorasPanel
+        idioma={idioma}
+        zonas={[
+          ...new Map(
+            (datos?.tarifas ?? []).map((x) => [x.zona, { id: x.zona, nombre: x.zonaNombre }]),
+          ).values(),
+        ]}
+      />
       <PreciosZona
         idioma={idioma}
         monedaDe={(zona) => datos?.tarifas.find((x) => x.zona === zona)?.moneda ?? 'USD'}

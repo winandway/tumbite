@@ -3,6 +3,8 @@ import {
   type PuntosEsperaDelViaje,
   type ReglaEsperaPuntos,
   entornoDeHost,
+  PARADAS_MAXIMAS_ABSOLUTO,
+  faltaEnManoPorHoras,
 } from '@tumbite/compartido';
 import { cargoARevision, llegadaLejosSinPin, recogidaRealParaPasajero } from './pinMataMapa';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
@@ -76,6 +78,7 @@ import {
   textoPanico,
 } from '../panicoZona';
 import { smsEquipo } from '../avisosEquipo';
+import { notificar } from '../notificaciones';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { cambiarEstadoViaje, hayConductorQueRecibe, repartirOperaciones } from '../operaciones';
@@ -111,6 +114,18 @@ import { conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
 import { paradasDe } from './paradasViaje';
+import {
+  agregarHora,
+  cotizarPorHoras,
+  guardarTarifaPorHoras,
+  preciosPorHoras,
+  tarifasPorHorasDeZona,
+  exigirDentroDeLaCiudad,
+  opcionesPorHoras,
+  porHorasDelDesglose,
+  totalCobradoAlSubir,
+  servicioPorHorasVivo,
+} from '../porHoras';
 import { SQL_TARIFA_SERVICIO, quienPagaViaje, tarifaServicioViaje } from '../finanzas/quienPaga';
 import {
   apartarPuntosEspera,
@@ -317,6 +332,56 @@ viajesPasajero.get('/admin/viajes/tarifas', async (c) => {
     .bind(q.servicio ?? null, q.servicio ?? null, q.zona ?? null, q.zona ?? null)
     .all<FilaTarifa>();
   return c.json({ tarifas: results.map(tarifaPublica) });
+});
+
+/**
+ * C-POR-HORAS: el panel ve, para una ciudad, si «Por horas» está encendido en Carro y en Moto y sus
+ * tarifas (lo del conductor y lo que paga el cliente, con el servicio de Divoox de la ciudad).
+ */
+viajesPasajero.get('/admin/viajes/por-horas', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const zonaId = z.string().trim().min(2).max(40).parse(c.req.query('zona'));
+  const zona = await db
+    .prepare('SELECT id, pais, zona_horaria FROM zonas WHERE id = ?')
+    .bind(zonaId)
+    .first<{ id: string; pais: string; zona_horaria: string | null }>();
+  if (!zona) throw new ErrorDatos('Esa ciudad no existe.', 'zona', 404);
+  const tarifas = await tarifasPorHorasDeZona(db, zonaId);
+  return c.json({
+    tarifas: await Promise.all(
+      tarifas.map(async (t) => ({
+        ...t,
+        precios: await preciosPorHoras(
+          db,
+          { id: zona.id, pais: zona.pais, zonaHoraria: zona.zona_horaria ?? 'UTC' },
+          t,
+        ),
+      })),
+    ),
+  });
+});
+
+viajesPasajero.put('/admin/viajes/por-horas/:zona/:servicio', async (c) => {
+  const admin = exigir(c, 'admin');
+  const hora = z.number().int().min(0).max(23);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      activo: z.boolean(),
+      gananciaDia: z.number().int().positive().max(20_000),
+      gananciaNoche: z.number().int().positive().max(20_000),
+      nocheDesdeH: hora.default(22),
+      nocheHastaH: hora.default(6),
+      horasMax: z.number().int().min(1).max(8).default(8),
+      cortesiaMin: z.number().int().min(0).max(30).default(5),
+      avisoMin: z.number().int().min(1).max(60).default(15),
+      esperaMin: z.number().int().min(0).max(30).default(10),
+    }),
+  );
+  const servicio = z.enum(['carro', 'moto']).parse(c.req.param('servicio'));
+  const tarifa = await guardarTarifaPorHoras(base(c), admin.id, c.req.param('zona'), servicio, d);
+  return c.json({ tarifa });
 });
 
 /**
@@ -705,7 +770,16 @@ export async function cotizarParaCliente(
   // C-DESTINO-EN-EL-PAIS: la recogida en una ciudad abierta; el destino, en el mismo país.
   if ((await estadoServicioEnZona(db, d.servicio, zona.id, clienteId)) !== 'disponible')
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);
-  await exigirPuntoEnElPais(env, db, zona, d.destino, 'destino');
+  // C-POR-HORAS: el servicio por horas no tiene destino (termina donde diga el cliente), va para
+  // ahora, en el vehículo estándar, y todo dentro de la ciudad.
+  const porHorasPedido = d.porHoras ?? null;
+  if (porHorasPedido) {
+    if (d.servicio !== 'carro' && d.servicio !== 'moto')
+      throw new ErrorDatos('El servicio por horas es en carro o en moto.', 'servicio', 422);
+    if (d.programadoPara || d.idaVuelta || d.categoria !== 'estandar')
+      throw new ErrorDatos('El servicio por horas se pide para ahora.', 'porHoras', 422);
+    await exigirDentroDeLaCiudad((pt) => zonaPara(db, pt.lat, pt.lng), zona.id, d.paradas);
+  } else await exigirPuntoEnElPais(env, db, zona, d.destino, 'destino');
   const fila = await tarifaActiva(db, d.servicio, zona.id);
   if (!fila)
     throw new ErrorDatos('Este servicio todavía no tiene precio en tu ciudad.', 'servicio', 409);
@@ -734,7 +808,7 @@ export async function cotizarParaCliente(
   // C-PRECIO-ZONA: la etiqueta de ruta (precio fijo de la zona) en la que caen la recogida y el
   // destino. Solo viajes sin paradas: con paradas el trayecto ya no es el acostumbrado.
   const rutaZona =
-    d.paradas.length || esCarga
+    d.paradas.length || esCarga || porHorasPedido
       ? null
       : await rutaPrecioPara(db, d.servicio, zona, fila.moneda, d.origen, d.destino);
   const idaVuelta = d.idaVuelta === true;
@@ -744,30 +818,39 @@ export async function cotizarParaCliente(
   // empezó. Usa el ciclo de paradas de siempre (C-VIAJE-PARADAS): espera en la parada y la ruta
   // completa para el conductor.
   const paradas: PuntoViaje[] = idaVuelta ? [d.destino] : d.paradas;
-  const destino: PuntoViaje = idaVuelta ? d.origen : d.destino;
-  // C-VIAJE-PARADAS: paradas intermedias (máximo del país, todas en el mismo país).
-  await exigirParadasValidas(env, db, d.servicio, zona, paradas);
+  // C-POR-HORAS: sin destino; el viaje «termina» en la recogida (el conductor lo cierra donde esté).
+  const destino: PuntoViaje = idaVuelta || porHorasPedido ? d.origen : d.destino;
+  // C-VIAJE-PARADAS: paradas intermedias (máximo del país, todas en el mismo país). C-POR-HORAS: las
+  // paradas no tienen tope del país (las del esquema sí) y ya se comprobó que van en la ciudad.
+  if (!porHorasPedido) await exigirParadasValidas(env, db, d.servicio, zona, paradas);
   // C-RUTA-POR-CALLES: distancia y tiempo reales por calles (Google Routes, sin tráfico); si no se
   // puede, la fórmula de siempre, sin error para el pasajero. Solo para el precio.
-  const ruta = await rutaParaCotizar(env, db, clienteId, tarifa, d.origen, destino, paradas);
-  if (ruta.distanciaM < 200)
+  // C-POR-HORAS: el precio es por horas; no se consulta ninguna ruta (cero gasto de Google).
+  const ruta = porHorasPedido
+    ? { distanciaM: 0, duracionS: porHorasPedido.horas * 3600, fuente: 'estimada' as const }
+    : await rutaParaCotizar(env, db, clienteId, tarifa, d.origen, destino, paradas);
+  if (!porHorasPedido && ruta.distanciaM < 200)
     throw new ErrorDatos('El destino está demasiado cerca del punto de recogida.', 'destino', 422);
   if (ruta.distanciaM > kmMaximoDe(d.servicio, tarifa) * 1000)
     throw new ErrorDatos('El destino está demasiado lejos para este servicio.', 'destino', 422);
   // C-CARRO-DINAMICA: el multiplicador de la ciudad en este momento (10 000 = precio normal), nunca
   // por encima del tope de la tarifa ni del tope del país. Queda fijo para este viaje.
-  const multiplicadorPb = await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
+  // C-POR-HORAS: el precio por horas es cerrado: sin tarifa dinámica.
+  const multiplicadorPb = porHorasPedido
+    ? 10_000
+    : await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
   // C-QUIEN-PAGA-VIAJES: quién paga la comisión en esta ciudad. Solo se le suma la tarifa de
   // servicio al pasajero si su app la muestra en una línea aparte; si no, como siempre (conductor).
   // Solo viajes de personas (Moto y Carro): los envíos siguen como siempre.
-  const quienPaga =
-    d.tarifaServicio && !esEnvio
+  const quienPaga = porHorasPedido
+    ? 'cliente'
+    : d.tarifaServicio && !esEnvio
       ? await quienPagaViaje(db, zona.pais, zona.id, d.servicio)
       : 'conductor';
   // C-ESPERA-PUNTOS: los puntos de espera pagan el «Servicio Divoox» (nunca el precio del viaje). Solo
   // con una app que lo muestra, en viajes de personas para ahora, y solo si la persona tiene puntos.
   const saldoPuntos =
-    d.puntosEspera && !esEnvio && !d.programadoPara && quienPaga !== 'conductor'
+    d.puntosEspera && !esEnvio && !d.programadoPara && quienPaga !== 'conductor' && !porHorasPedido
       ? await saldoPuntosEspera(db, clienteId)
       : { puntos: 0, valor: 0 };
   const conTarifa = async (dg: DesgloseViaje): Promise<DesgloseViaje> => {
@@ -833,11 +916,19 @@ export async function cotizarParaCliente(
       total: conNoche.total + ayudantes,
     };
   };
-  const desglose: DesgloseViaje = {
-    ...(await conTarifa(precioDe(tarifa, categoriaGuardada as CategoriaViaje))),
-    // C-RECARGO-NOCHE: la hora reservada que declaró la app (para comprobarla al pedir).
-    ...(d.programadoPara ? { horaPrecio: d.programadoPara } : {}),
-  };
+  // C-POR-HORAS: el precio cerrado de las horas (cada una con la franja en que empieza).
+  const porHorasCot = porHorasPedido
+    ? await cotizarPorHoras(db, zona, d.servicio, porHorasPedido.horas)
+    : null;
+  if (porHorasCot && porHorasCot.moneda !== fila.moneda)
+    throw new ErrorDatos('El servicio por horas no tiene precio en tu ciudad.', 'porHoras', 409);
+  const desglose: DesgloseViaje = porHorasCot
+    ? porHorasCot.desglose
+    : {
+        ...(await conTarifa(precioDe(tarifa, categoriaGuardada as CategoriaViaje))),
+        // C-RECARGO-NOCHE: la hora reservada que declaró la app (para comprobarla al pedir).
+        ...(d.programadoPara ? { horaPrecio: d.programadoPara } : {}),
+      };
   // C-PRECIO-ZONA: si la ruta tiene precio de ida y vuelta, se ofrece (la vuelta estimada como el
   // doble del trayecto, sin otra consulta de rutas). Al elegirla, la app vuelve a cotizar con
   // `idaVuelta` y ese es el precio fijo.
@@ -855,7 +946,7 @@ export async function cotizarParaCliente(
   // C-CARRO-CATEGORIAS: el precio de cada categoría que ofrece la ciudad para este mismo trayecto,
   // calculado aquí mismo (sin guardar nada): la app las muestra para elegir (con su tarifa).
   const opciones =
-    d.servicio === 'carro'
+    d.servicio === 'carro' && !porHorasPedido
       ? (
           await Promise.all(
             categoriasOfrecidas(normal).map(async (categoria) => {
@@ -888,16 +979,18 @@ export async function cotizarParaCliente(
       ).filter((o) => o != null)
     : [];
   // C-RUTA-POR-CALLES: si el pasajero ya veía un precio para este mismo trayecto y cambió, se dice.
-  const anterior = await cotizacionAnteriorMismoTrayecto(
-    db,
-    clienteId,
-    d.servicio,
-    categoriaGuardada,
-    d.origen,
-    destino,
-    paradas,
-    ayudantesN,
-  );
+  const anterior = porHorasPedido
+    ? null
+    : await cotizacionAnteriorMismoTrayecto(
+        db,
+        clienteId,
+        d.servicio,
+        categoriaGuardada,
+        d.origen,
+        destino,
+        paradas,
+        ayudantesN,
+      );
   // C-FOTO-RECOGIDA: si la recogida cae en una dirección guardada del pasajero (solo viajes de
   // personas), queda anotada con la cotización: el conductor asignado verá la foto de esa entrada.
   const recogida = esEnvio
@@ -947,6 +1040,8 @@ export async function cotizarParaCliente(
     .run();
   const cotizacion: CotizacionViaje = {
     id,
+    // C-POR-HORAS: las horas, sus franjas y precios (null: viaje de siempre).
+    porHoras: porHorasCot?.porHoras ?? null,
     // C-FOTO-RECOGIDA: la app invita a agregar la foto si sale de una dirección guardada sin fotos.
     recogida: {
       guardada: recogida.direccionId != null,
@@ -957,7 +1052,12 @@ export async function cotizarParaCliente(
     categoria: d.categoria,
     paradas,
     ...(vehiculo ? { vehiculoCarga: vehiculo, ayudantes: ayudantesN } : {}),
-    paradasMaximas: esEnvio ? 0 : perfilPasajeros(zona.pais).carro.paradasMaximas,
+    // C-POR-HORAS: por horas, las pendientes a la vez son las del esquema (sin tope del país).
+    paradasMaximas: esEnvio
+      ? 0
+      : porHorasPedido
+        ? PARADAS_MAXIMAS_ABSOLUTO
+        : perfilPasajeros(zona.pais).carro.paradasMaximas,
     multiplicadorPb,
     zona: { id: zona.id, nombre: zona.nombre },
     moneda: fila.moneda,
@@ -971,7 +1071,10 @@ export async function cotizarParaCliente(
     quienPaga,
     venceEn,
     dePrueba: fila.de_prueba === 1,
-    metodosPago: [...perfilPasajeros(zona.pais).metodosPago],
+    // C-POR-HORAS: el servicio por horas se paga en mano o con saldo (sin tarjeta).
+    metodosPago: perfilPasajeros(zona.pais).metodosPago.filter(
+      (m) => !porHorasPedido || m !== 'tarjeta',
+    ),
     // C-PRECIO-ZONA: el precio fijo de la zona (con el lugar de la ruta) y la ida y vuelta.
     precioZona: desglose.precioZona != null,
     ...(desglose.precioZona != null && rutaZona ? { lugarZona: rutaZona.hasta_nombre } : {}),
@@ -1003,18 +1106,21 @@ export async function cotizarParaCliente(
   // C-PROMO-CONDUCTOR-FUNDADOR: la primera carrera de un cliente nuevo la invita el conductor (hasta
   // 2 US$); va en el lugar del regalo y le gana a cualquier cupón (Divoox no pone dinero).
   // Solo se sirve con un Conductor Fundador libre cerca; si no, `espera` y la invitación no se pierde.
-  const primera = await fundadorParaCliente(db, {
-    clienteId,
-    zonaId: zona.id,
-    servicio: d.servicio,
-    moneda: fila.moneda,
-    total: desglose.total,
-    origen: d.origen,
-  });
+  // C-POR-HORAS: el precio por horas es cerrado: sin carrera invitada ni regalo de código.
+  const primera = porHorasPedido
+    ? { regalo: null, espera: false }
+    : await fundadorParaCliente(db, {
+        clienteId,
+        zonaId: zona.id,
+        servicio: d.servicio,
+        moneda: fila.moneda,
+        total: desglose.total,
+        origen: d.origen,
+      });
   const invitada = primera.regalo;
   const regalo =
     invitada ??
-    (aparato
+    (aparato && !porHorasPedido
       ? await regaloParaCliente(db, {
           clienteId,
           servicio: d.servicio,
@@ -1243,6 +1349,18 @@ viajesPasajero.post('/viajes', async (c) => {
     throw new ErrorDatos('Ese método de pago no está disponible en tu ciudad.', 'metodoPago', 422);
   if (conSaldo && cot.moneda !== MONEDA_SALDO_DIVOOX)
     throw new ErrorDatos('El Saldo Divoox se usa en viajes en dólares.', 'metodoPago', 422);
+  // C-POR-HORAS: el servicio por horas va para ahora y se paga con saldo (al pedir), en efectivo o con
+  // pago móvil (al subir). Con tarjeta no: lo agregado durante el viaje no cabría en lo autorizado.
+  if (porHorasDelDesglose(cot.desglose_json)) {
+    if (d.programadoPara)
+      throw new ErrorDatos('El servicio por horas se pide para ahora.', 'programadoPara', 422);
+    if (d.metodoPago === 'tarjeta')
+      throw new ErrorDatos(
+        'El servicio por horas se paga con tu saldo, en efectivo o con pago móvil.',
+        'metodoPago',
+        422,
+      );
+  }
   // C-PAGO-MOVIL-DISPONIBLE: si mientras elegía ya no queda ningún conductor con Pago Móvil, se dice
   // en palabras y la app vuelve a la selección (lo elegido no se pierde). Con todo pagado con saldo no
   // se paga nada en mano: no importa.
@@ -1942,6 +2060,7 @@ function viajePublico(f: FilaViajeCliente) {
 async function enDosMonedas(
   db: D1Database,
   f: {
+    id?: string;
     pais: string | null;
     moneda: string | null;
     total: number | null;
@@ -1968,8 +2087,11 @@ async function enDosMonedas(
     f.estado === 'terminado' && f.total_final_centavos != null ? f.total_final_centavos : f.total;
   const regalo = f.regalo_estado === 'liberado' ? 0 : Number(f.regalo_monto ?? 0);
   // C-SALDO-CLIENTE: la misma cuenta de siempre (pagaEnMano): total − regalo − Saldo Divoox.
+  const enManoDe = (t: number) => pagaEnMano(t, { monto: regalo }, Number(f.saldo_divoox ?? 0));
+  // C-POR-HORAS: lo que ya pagó en mano al subir no se le vuelve a pedir.
+  const alSubir = f.id ? await totalCobradoAlSubir(db, f.id) : null;
   const enMano = montoEnMano(
-    pagaEnMano(total, { monto: regalo }, Number(f.saldo_divoox ?? 0)),
+    faltaEnManoPorHoras(enManoDe(total), alSubir == null ? null : enManoDe(alSubir)),
     f.moneda,
     f.pais,
     tasa,
@@ -1987,6 +2109,8 @@ async function enDosMonedas(
     enMano,
     partes: partesConMonto(enMano, partes),
     dividido: esPagoDividido(partes),
+    // C-POR-HORAS: lo que ya pagó en mano al subir (null: viaje de siempre o todavía no subió).
+    pagadoAlSubir: alSubir == null ? null : enManoDe(alSubir),
   };
 }
 
@@ -2174,22 +2298,28 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
+        // C-POR-HORAS: el reloj del servicio por horas (null: viaje de siempre).
+        porHoras: await servicioPorHorasVivo(db, f.id),
       }
     : null;
+  // C-POR-HORAS: por horas, las paradas pendientes a la vez son las del esquema (sin tope del país).
+  if (viaje?.porHoras) viaje.paradasMaximas = PARADAS_MAXIMAS_ABSOLUTO;
   return c.json({
     viaje,
     paquete: viaje ? await paqueteDe(db, viaje.id) : null,
     // C-VIAJE-SEGURIDAD-2 (RideCheck): si el conductor se salió de la ruta, la app pregunta.
-    alerta: viaje
-      ? await revisarDesvio(db, {
-          id: viaje.id,
-          estado: viaje.estado,
-          origen: viaje.origen,
-          destino: viaje.destino,
-          paradas: viaje.paradas,
-          conductor: viaje.conductor?.ubicacion ?? null,
-        })
-      : null,
+    // C-POR-HORAS: un servicio por horas no tiene ruta fija: no hay desvío que preguntar.
+    alerta:
+      viaje && !viaje.porHoras
+        ? await revisarDesvio(db, {
+            id: viaje.id,
+            estado: viaje.estado,
+            origen: viaje.origen,
+            destino: viaje.destino,
+            paradas: viaje.paradas,
+            conductor: viaje.conductor?.ubicacion ?? null,
+          })
+        : null,
     deudaPendiente: deuda?.monto ? { monto: deuda.monto, moneda: deuda.moneda } : null,
   });
 });
@@ -2217,18 +2347,71 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
+    // C-POR-HORAS: también aquí.
+    porHoras: await servicioPorHorasVivo(db, f.id),
   };
+  if (viaje.porHoras) viaje.paradasMaximas = PARADAS_MAXIMAS_ABSOLUTO;
   return c.json({
     viaje,
     paquete: await paqueteDe(db, viaje.id),
-    alerta: await revisarDesvio(db, {
-      id: viaje.id,
-      estado: viaje.estado,
-      origen: viaje.origen,
-      destino: viaje.destino,
-      paradas,
-      conductor: viaje.conductor?.ubicacion ?? null,
-    }),
+    alerta: viaje.porHoras
+      ? null
+      : await revisarDesvio(db, {
+          id: viaje.id,
+          estado: viaje.estado,
+          origen: viaje.origen,
+          destino: viaje.destino,
+          paradas,
+          conductor: viaje.conductor?.ubicacion ?? null,
+        }),
+  });
+});
+
+/**
+ * C-POR-HORAS: las tarifas por horas de la ciudad de ese punto para Carro o Moto (la app pinta la
+ * opción «Por horas» solo si está encendida ahí, con las dos tarifas y la que aplica ahora).
+ */
+viajesPasajero.get('/viajes/por-horas/opciones', async (c) => {
+  exigir(c, 'cliente');
+  const db = base(c);
+  const lat = Number(c.req.query('lat'));
+  const lng = Number(c.req.query('lng'));
+  const servicio = c.req.query('servicio') ?? 'carro';
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return c.json({ porHoras: null });
+  const zona = await zonaPara(db, lat, lng);
+  if (!zona) return c.json({ porHoras: null });
+  return c.json({ porHoras: await opcionesPorHoras(db, zona, servicio) });
+});
+
+/**
+ * C-POR-HORAS: «Agregar 1 hora» desde el viaje, con el total nuevo que el cliente vio en el botón.
+ * El conductor recibe el aviso y ve el reloj nuevo.
+ */
+viajesPasajero.post('/viajes/:id/por-horas/agregar', async (c) => {
+  const u = exigir(c, 'cliente');
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ totalVisto: z.number().int().nonnegative().max(100_000_000).optional() }),
+  );
+  const r = await agregarHora(db, {
+    operacionId: c.req.param('id'),
+    clienteId: u.id,
+    totalVisto: d.totalVisto ?? null,
+  });
+  if (r.conductorId)
+    await notificar(c.env, db, { id: r.conductorId, app: 'repartidor' }, (i) => ({
+      titulo: i === 'en' ? 'The rider added 1 hour' : 'El cliente agregó 1 hora',
+      cuerpo:
+        i === 'en'
+          ? `The service is now ${r.horasTotales} hours. Open the trip to see the clock.`
+          : `El servicio ahora es de ${r.horasTotales} horas. Abre el viaje para ver el reloj.`,
+      datos: { tipo: 'viaje', viajeId: c.req.param('id') },
+    })).catch((e: unknown) => console.error('por horas: aviso de hora agregada', e));
+  return c.json({
+    totalNuevo: r.totalNuevo,
+    horasTotales: r.horasTotales,
+    porHoras: await servicioPorHorasVivo(db, c.req.param('id')),
   });
 });
 
