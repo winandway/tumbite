@@ -110,7 +110,7 @@ describe('C-TASA-FECHA-VALOR', () => {
     expect(respaldo).toBe(0);
   });
 
-  it('el canario «tasa_bcv»: al día en verde, un día hábil atrás en amarillo, más en rojo', async () => {
+  it('el canario «tasa_bcv»: al día en verde, un día hábil en amarillo, más en rojo solo en producción', async () => {
     const alDia = crearBasePruebas();
     await fila(alDia, '2026-12-14', 939.3233);
     expect(await saludTasaBcv(alDia, LUNES)).toBe('ok');
@@ -123,7 +123,11 @@ describe('C-TASA-FECHA-VALOR', () => {
     expect(await saludTasaBcv(unDia, LUNES)).toBe('atrasado');
     const dosDias = crearBasePruebas();
     await fila(dosDias, '2026-12-11', 939.3233);
-    expect(await saludTasaBcv(dosDias, Date.UTC(2026, 11, 15, 15, 0))).toBe('error');
+    const martes = Date.UTC(2026, 11, 15, 15, 0);
+    expect(await saludTasaBcv(dosDias, martes, true)).toBe('error');
+    // Fuera de producción (el sitio de pruebas no lee la tasa) el atraso nunca frena: amarillo.
+    expect(await saludTasaBcv(dosDias, martes, false)).toBe('atrasado');
+    expect(await saludTasaBcv(dosDias, martes)).toBe('atrasado');
   });
 
   it('Camila vigila mañana y tarde y avisa a Gerencia una sola vez por turno', async () => {
@@ -145,5 +149,10 @@ describe('C-TASA-FECHA-VALOR', () => {
       .prepare("SELECT count(*) AS n FROM config WHERE clave LIKE 'vigila_tasa_bcv:%'")
       .first<{ n: number }>();
     expect(marcas?.n).toBe(0);
+    // En el sitio de pruebas no vigila (su reloj no lee la tasa): nunca avisa a Gerencia desde ahí.
+    const pruebas = crearBasePruebas();
+    await fila(pruebas, '2026-12-11', 939.3233);
+    const staging = { SITIO_URL: 'https://staging.tumbite.com' } as never;
+    expect((await vigilarTasaBcv(staging, pruebas, martes(12))).estado).toBe('fuera-de-hora');
   });
 });

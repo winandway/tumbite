@@ -244,8 +244,8 @@ describe('C-TASA-BCV-AUTO', () => {
     // domingo no cuentan como días hábiles de atraso (C-TASA-FECHA-VALOR).
     await db.prepare("UPDATE tasas_cambio SET creado_en = datetime('now', '-50 hours')").run();
     expect(await saludTasaBcv(db, Date.UTC(2026, 10, 15, 14, 0))).toBe('ok');
-    // Con el reloj de hoy, esa oficial lleva semanas sin actualizarse: rojo.
-    expect(await saludTasaBcv(db)).toBe('error');
+    // Con el reloj de hoy, esa oficial lleva semanas sin actualizarse: amarillo (Camila avisa aparte).
+    expect(await saludTasaBcv(db)).toBe('atrasado');
     // Una lectura con la misma tasa y la misma fecha valor no crea filas, pero deja la marca.
     await tomarTasaBcv(db, { leer: l.leer });
     expect(await filas(db)).toHaveLength(1);

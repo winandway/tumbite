@@ -15,7 +15,7 @@ import {
 } from '@tumbite/compartido';
 import type { TareaReloj } from '../reloj';
 import { correosEquipo, smsEquipo } from '../avisosEquipo';
-import { enviarCorreo } from '../correo';
+import { DOMINIO_CORREO, dominioCorreo, enviarCorreo } from '../correo';
 import { paisDeZona } from '../internacional/paises';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -483,7 +483,7 @@ export async function tomarTasaBcv(
   return resultado;
 }
 
-/** C-TASA-FECHA-VALOR: más de estos días hábiles sin una oficial nueva y el canario se pone en rojo. */
+/** C-TASA-FECHA-VALOR: más de estos días hábiles sin una oficial nueva: rojo en producción y Camila avisa. */
 export const DIAS_HABILES_ALARMA = 1;
 
 /** Días hábiles entre la fecha valor de la oficial que rige y hoy (0 = está al día). */
@@ -502,6 +502,8 @@ export function diasDeAtrasoTasa(fechaValor: string, ahora = Date.now()): number
 export async function saludTasaBcv(
   db: D1Database,
   ahora = Date.now(),
+  /** C-TASA-FECHA-VALOR: solo en producción el atraso pone la pieza en rojo. */
+  produccion = false,
 ): Promise<'ok' | 'error' | 'pendiente' | 'atrasado'> {
   const r = await db
     .prepare(
@@ -535,10 +537,12 @@ export async function saludTasaBcv(
   if (r?.equipo != null && !tasaCreible(r.equipo, ref, SALTO_MAXIMO_PCT)) return 'error';
   if (r?.fija != null && !tasaCreible(r.fija, ref, AJUSTE_MAXIMO_PCT)) return 'error';
   if (!r?.buena || !r.fecha) return 'pendiente';
-  // C-TASA-FECHA-VALOR: la oficial que rige hoy lleva más de un día hábil sin actualizarse: rojo (el
-  // canario avisa y Camila le escribe a Gerencia). Un día hábil (un feriado, por ejemplo): amarillo.
+  // C-TASA-FECHA-VALOR: en producción, la oficial que rige lleva más de un día hábil sin actualizarse:
+  // rojo (el canario avisa y Camila le escribe a Gerencia). Fuera de producción el atraso es solo
+  // amarillo: el 15 dic el sitio de pruebas, cuyo reloj no lee la tasa, quedó en 503 y frenó todas las
+  // publicaciones (decisión de Gerencia). Un día hábil de atraso: amarillo en todos lados.
   const atraso = diasDeAtrasoTasa(r.vigente ?? r.fecha, ahora);
-  if (atraso > DIAS_HABILES_ALARMA) return 'error';
+  if (atraso > DIAS_HABILES_ALARMA && produccion) return 'error';
   if (atraso > 0) return 'atrasado';
   return r.buena < sqlUtc(ahora - HORAS_SIN_LECTURA * 3600_000) ? 'atrasado' : 'ok';
 }
@@ -603,18 +607,23 @@ export async function vigilarTasaBcv(
   db: D1Database,
   ahora = Date.now(),
 ): Promise<{ estado: 'fuera-de-hora' | 'ok' | 'avisado' | 'ya-avisado'; atraso?: number }> {
+  // Solo en producción: el sitio de pruebas no lee la tasa y avisaría a Gerencia dos veces al día.
+  if (dominioCorreo(env) !== DOMINIO_CORREO) return { estado: 'fuera-de-hora' };
   const hora = new Date(ahora).getUTCHours();
   if (!(HORAS_VIGILA_TASA_UTC as readonly number[]).includes(hora))
     return { estado: 'fuera-de-hora' };
-  if ((await saludTasaBcv(db, ahora)) !== 'error') return { estado: 'ok' };
+  // La que rige hoy (la más reciente hasta hoy; si solo hay futuras, la más cercana).
   const ultima = await db
     .prepare(
-      `SELECT tasa, fecha FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv' AND fecha <= ?
-        ORDER BY fecha DESC LIMIT 1`,
+      `SELECT tasa, fecha FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv'
+        ORDER BY CASE WHEN fecha <= ?1 THEN 0 ELSE 1 END,
+                 CASE WHEN fecha <= ?1 THEN fecha END DESC, fecha ASC
+        LIMIT 1`,
     )
     .bind(hoyEn('VE', ahora))
     .first<{ tasa: number; fecha: string }>();
   const atraso = ultima ? diasDeAtrasoTasa(ultima.fecha, ahora) : 0;
+  if (ultima && atraso <= DIAS_HABILES_ALARMA) return { estado: 'ok' };
   const turno = `vigila_tasa_bcv:${hoyEn('VE', ahora)}:${hora < 18 ? 'manana' : 'tarde'}`;
   const marca = await db
     .prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)')
