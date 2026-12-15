@@ -72,13 +72,15 @@ describe('C-INICIO-MAPA-PROTAGONISTA', () => {
     const d = readFileSync(join(__dirname, '../../../packages/movil/src/Deslizador.tsx'), 'utf8');
     expect(d).toMatch(/verde: '#22c55e'/);
     const encendido = d.slice(d.indexOf("props.tono === 'encendido' || props.tono === 'apagado'"));
-    expect(encendido).toContain("fontWeight: encendido ? '800' : '600'");
+    expect(encendido).toContain("fontWeight: encendido ? '700' : '600'");
     expect(encendido).toContain("color: encendido ? '#000000'");
     expect(encendido).toContain('-brillo');
     expect(panel).toMatch(/tono="encendido"/);
   });
   it('la racha sale del servidor y la meta la pone el conductor', () => {
-    expect(inicio).toMatch(/\/datos\/repartidor\/estado\?desfase=/);
+    expect(inicio).toContain("'x-desfase'");
+    // La dirección del estado no cambia (las pruebas y las apps viejas la interceptan tal cual).
+    expect(inicio).not.toMatch(/repartidor\/estado\?desfase/);
     expect(leer('piezas/MetaDelDia.tsx')).toContain('divoox.meta-dia.');
   });
 });

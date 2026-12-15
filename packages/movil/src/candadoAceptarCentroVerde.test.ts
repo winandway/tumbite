@@ -22,7 +22,7 @@ describe('C-ACEPTAR-CENTRO-VERDE', () => {
     expect(boton).toContain('borderColor: DI.azul');
     expect(boton).toMatch(/hundido \? DI\.verdeHundido : DI\.verdeVivo/);
     expect(boton).toContain("color: '#000000'");
-    expect(boton).toContain("fontWeight: '800'");
+    expect(boton).toContain("fontWeight: '700'");
   });
   it('en relieve y se hunde: canto de 4 px, baja 3 px en 80 ms y vibra', () => {
     expect(kit).toMatch(/verdeCanto: '#15803d'/);

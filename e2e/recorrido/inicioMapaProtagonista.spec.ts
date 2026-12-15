@@ -318,7 +318,7 @@ test.describe('el Inicio final', () => {
             const cs = getComputedStyle(el);
             return `${cs.color} ${cs.fontWeight}`;
           });
-        expect(letraDesl, 'letras negras en negrita').toBe('rgb(0, 0, 0) 800');
+        expect(letraDesl, 'letras negras en negrita').toBe('rgb(0, 0, 0) 700');
         const hoja = (await p.getByTestId('hoja-inicio').boundingBox())!;
         for (const pieza of ['driver-estado-conectado', 'meta-del-dia', 'desconectarme']) {
           const caja = (await p.getByTestId(pieza).first().boundingBox())!;

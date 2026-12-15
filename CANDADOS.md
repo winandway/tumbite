@@ -12378,7 +12378,7 @@ pantalla.
 
 ## C-RACHA-CONDUCTOR — la racha sale de días con trabajo terminado (14 dic 2026) — todos los países · servidor
 
-- `/datos/repartidor/estado?desfase=<min>` devuelve `racha`: días seguidos (hasta hoy, o hasta ayer si hoy aún no trabajó; tope 60) con un pedido entregado o una operación terminada, en el día local del celular. Prueba: `apps/servidor/src/rachaConductor.test.ts`. Solo lee; no escribe nada.
+- `/datos/repartidor/estado` (con la cabecera `x-desfase: <min>`, nunca en la dirección: cambiarla rompió las pruebas que la interceptan) devuelve `racha`: días seguidos (hasta hoy, o hasta ayer si hoy aún no trabajó; tope 60) con un pedido entregado o una operación terminada, en el día local del celular. Prueba: `apps/servidor/src/rachaConductor.test.ts`. Solo lee; no escribe nada.
 
 ## C-ACEPTAR-SIEMPRE-VISIBLE — «Aceptar» de cada oferta siempre a la vista, a la altura del pulgar (14 dic 2026, Richard por Gerencia) — todos los países · Driver (app y web)
 

@@ -1239,11 +1239,11 @@ export function Inicio() {
         .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
         .then((r) => setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null))
         .catch(() => undefined);
-      // C-RACHA-CONDUCTOR: el día de la racha es el del celular (su desfase en minutos).
-      const s = await api.pedir<Estado>(
-        'GET',
-        `/datos/repartidor/estado?desfase=${-new Date().getTimezoneOffset()}`,
-      );
+      // C-RACHA-CONDUCTOR: el día de la racha es el del celular (su desfase en minutos). Va en una
+      // cabecera, no en la dirección: así la dirección del estado sigue siendo la de siempre.
+      const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado', undefined, {
+        cabeceras: { 'x-desfase': String(-new Date().getTimezoneOffset()) },
+      });
       setEstado(s);
       // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
       // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).

@@ -379,7 +379,7 @@ export function Deslizador(
             right: 16,
             textAlign: 'center',
             fontFamily: FUENTE.titulo,
-            fontWeight: encendido ? '800' : '600',
+            fontWeight: encendido ? '700' : '600',
             fontSize: letraQueCabe(props.texto, ancho - pulgar - 32, 16),
             lineHeight: 21,
             color: encendido ? '#000000' : COLOR_CONEXION.perilla,

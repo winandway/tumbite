@@ -1467,7 +1467,7 @@ export function BotonAceptarDriver({
             numberOfLines={2}
             style={{
               fontFamily: FUENTE.titulo,
-              fontWeight: '800',
+              fontWeight: '700',
               fontSize: 20,
               lineHeight: 26,
               color: '#000000',
