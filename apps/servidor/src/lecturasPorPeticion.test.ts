@@ -356,6 +356,12 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
   });
 });
 
+/**
+ * Tope de F2 (ver el detalle de cada suma en la lista de topes). C-AVISOS-EQUIPO-LECTURAS (15 dic
+ * 2026): NO se subió por el vigilante de la tasa; lo que leía de más era la consulta de a quién avisar.
+ */
+const TOPE_F2 = 80_300;
+
 describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de filas', () => {
   it('S2, S4, S11, S12, L1, F1, F2, F3, migraciones y reloj leen por debajo de su tope con volumen', async () => {
     const { m, medidor } = await escenario();
@@ -491,7 +497,7 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // cada aviso de zona (una vez por hora). Con esta base, la zona sin contacto de pánico recorre
       // sus 1.000 conductores de prueba buscando uno real (la misma búsqueda que la salud hace cada
       // minuto); en producción solo la pagan las zonas con algo pendiente.
-      ['f2', 80_300],
+      ['f2', TOPE_F2],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];
@@ -538,6 +544,54 @@ function baseQueInforma(db: D1Database, porConsulta: number): D1Database {
     },
   });
 }
+
+describe('C-AVISOS-EQUIPO-LECTURAS · F2 a las horas del vigilante de la tasa', () => {
+  it('a las 12 y a las 21 UTC, con aviso real al equipo, F2 sigue bajo el mismo tope', async () => {
+    // El 15 dic 2026 el candado de arriba salía rojo SOLO de 12 a 13 y de 21 a 22 UTC: a esas horas
+    // el vigilante de la tasa avisa al equipo y saber a quién recorría a todos los administradores.
+    // Aquí el reloj se fija a esas horas para que la prueba no dependa de cuándo corre.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-15T12:30:00Z'));
+      const { m, medidor } = await escenario();
+      vi.stubGlobal(
+        'fetch',
+        async () =>
+          new Response(
+            JSON.stringify({
+              id: 'pi_x',
+              status: 'succeeded',
+              amount_received: 0,
+              client_secret: 's',
+              data: [],
+            }),
+            { status: 200 },
+          ),
+      );
+      await m.llamar('GET', '/datos/version');
+      for (const hora of ['2026-12-15T12:30:00Z', '2026-12-15T21:30:00Z']) {
+        vi.setSystemTime(new Date(hora));
+        const r = await medidor.medir(() =>
+          m.llamar('POST', '/datos/interno/diagnostico/f2', {}, undefined, {
+            'x-reloj-secreto': SEC,
+          }),
+        );
+        expect(r.resultado.estado, hora).toBe(200);
+        expect(
+          r.total,
+          `f2 a las ${hora} leyó ${r.total} (tope ${TOPE_F2}):\n${culpables(r.lecturas)}`,
+        ).toBeLessThanOrEqual(TOPE_F2);
+      }
+      // El vigilante de verdad avisó en los dos turnos (si no, esta prueba no probaría nada).
+      const marcas = await m.DB.prepare(
+        "SELECT clave FROM config WHERE clave LIKE 'vigila_tasa_bcv:%' ORDER BY clave",
+      ).all<{ clave: string }>();
+      expect(marcas.results.map((f) => f.clave.split(':').pop())).toEqual(['manana', 'tarde']);
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 180_000);
+});
 
 describe('C-LECTURAS-POR-PETICION · el contador de la vuelta ve también lo que solo lee', () => {
   it('con conFirst, las lecturas con first cuentan; sin él (el reloj), no', async () => {
