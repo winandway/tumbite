@@ -312,6 +312,7 @@ export function Segmentos<K extends string>({
               adjustsFontSizeToFit
               minimumFontScale={0.8}
               style={{
+                flexShrink: 1,
                 fontWeight: '700',
                 fontSize: tamano,
                 textAlign: 'center',

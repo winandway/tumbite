@@ -6,7 +6,8 @@
 // neutros (C-DOCS-SIN-DATOS-REALES: «Calle Ejemplo», «Sample Street»), con la forma exacta que
 // devuelve el servidor (la de porHorasCircuito.test.ts) y los precios de la tarifa aprobada.
 // Guarda las originales en <carpeta> y en docs/capturas/recorrido/por-horas-<nombre>-<es|en>.png, y
-// las WebP en apps/panel/public/docs/recorrido-por-horas-<nombre>-<es|en>.webp.
+// las WebP en docs/capturas-almacen/recorrido-por-horas-<nombre>-<es|en>.webp (se suben al almacén
+// con scripts/docs/subir-capturas-almacen.mjs antes de publicar).
 // Uso: node scripts/docs/capturar-por-horas.mjs <url> <carpeta-de-salida>
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -24,7 +25,8 @@ if (/(^|\.)divoox\.com|tumbite\.com/.test(new URL(base).host) && !/staging/.test
 /* eslint-disable security/detect-non-literal-fs-filename */
 const raiz = join(import.meta.dirname, '..', '..');
 const originales = join(raiz, 'docs', 'capturas', 'recorrido');
-const publicas = join(raiz, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: las WebP van al almacén (fuera del paquete del sitio, C-PAQUETE-DIETA).
+const publicas = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(salida, { recursive: true });
 mkdirSync(originales, { recursive: true });
 

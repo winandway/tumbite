@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import { POR_HORAS_PUBLICADA, CAPTURAS_POR_HORAS, GUIAS_POR_HORAS } from './porHoras';
 
 /**
@@ -36,7 +37,10 @@ describe('C-POR-HORAS: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       [GUIAS_POR_HORAS[i].pasajero, GUIAS_POR_HORAS[i].conductor].every((g) =>
-        (g.capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        // En el paquete o en el almacén (C-CAPTURAS-ALMACEN).
+        (g.capturas ?? []).every(
+          (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
+        ),
       ),
     );
     expect(POR_HORAS_PUBLICADA, 'cambia POR_HORAS_PUBLICADA al tomar las capturas').toBe(existen);

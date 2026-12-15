@@ -1,15 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  Pressable,
-  Share,
-  View,
-} from 'react-native';
+import { Animated, Easing, Image, Linking, Platform, Pressable, Share, View } from 'react-native';
 import {
   ErrorApi,
   type LlegadaEnVivo,
@@ -51,6 +41,7 @@ import {
   LETRA,
   PerfilConductor,
   AsiSeVeElLugar,
+  Modal,
 } from '@tumbite/movil';
 import { MapaEntrega } from '../MapaEntrega';
 import { Tarjeta } from '../comida/piezas';

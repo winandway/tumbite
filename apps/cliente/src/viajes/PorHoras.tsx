@@ -382,7 +382,12 @@ export function PiePorHoras({
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <>
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16.5 }}>{texto}</Text>
+            <Text
+              numberOfLines={1}
+              style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16.5, flexShrink: 1 }}
+            >
+              {texto}
+            </Text>
             {precio ? (
               <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13, opacity: 0.9 }}>
                 {`· ${precio}`}
@@ -684,7 +689,9 @@ export function AgregarParadas({ idioma, alTocar }: { idioma: Idioma; alTocar: (
       }}
     >
       <Icono nombre="add" tamano={18} color={AZUL} />
-      <Text style={{ fontSize: 13.5, fontWeight: '600', color: AZUL }}>{t.agregarParadas}</Text>
+      <Text style={{ fontSize: 13.5, fontWeight: '600', color: AZUL, flexShrink: 1 }}>
+        {t.agregarParadas}
+      </Text>
       <Text style={{ marginLeft: 'auto', fontSize: 12, color: SUAVE }}>{t.opcional}</Text>
     </Pressable>
   );
@@ -812,7 +819,7 @@ export function RevisarPorHoras({
             paddingTop: 9,
           }}
         >
-          <Text style={{ fontSize: 17, fontWeight: '700', color: NEGRO }}>{t.total}</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: NEGRO, flex: 1 }}>{t.total}</Text>
           <Text style={{ fontSize: 17, fontWeight: '700', color: NEGRO }}>
             {monto(cotizacion.total)}
           </Text>
@@ -1363,7 +1370,7 @@ export function ServicioPorHorasEnCurso({
             }}
           >
             <Icono nombre="shield-outline" tamano={18} color={NEGRO} />
-            <Text style={{ fontSize: 15, fontWeight: '700', color: NEGRO }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: NEGRO, flexShrink: 1 }}>
               {t.centroSeguridad}
             </Text>
           </Pressable>

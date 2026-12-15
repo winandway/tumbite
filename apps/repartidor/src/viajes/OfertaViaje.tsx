@@ -146,7 +146,15 @@ export function OfertaViajeModal({
   const conSaldo = (oferta.saldoDivoox ?? 0) > 0;
   // C-ENVIO-TEXTOS: la oferta de un envío dice «envío de paquete», no «viaje»; C-CARGA: la de una
   // carga dice «carga», con el vehículo pedido y los ayudantes.
-  const t = textosOfertaDe(textos, oferta.servicioId);
+  const tBase = textosOfertaDe(textos, oferta.servicioId);
+  // C-POR-HORAS: la oferta por horas dice «Ganas por N horas» y «Cobras en efectivo al subir».
+  const t = oferta.porHoras
+    ? {
+        ...tBase,
+        ganas: textosOfertaPorHoras(idioma).ganas(oferta.porHoras.horas),
+        enEfectivo: textosOfertaPorHoras(idioma).enEfectivo,
+      }
+    : tBase;
   const esEnvio = esServicioConEnvio(oferta.servicioId);
   const carga = detalleCarga(
     {
@@ -250,9 +258,7 @@ export function OfertaViajeModal({
             }}
             idioma={idioma === 'en' ? 'en' : 'es'}
             quien="conductor"
-            etiqueta={
-              oferta.porHoras ? textosOfertaPorHoras(idioma).ganas(oferta.porHoras.horas) : t.ganas
-            }
+            etiqueta={t.ganas}
             color={C.exito}
             tamano="grande"
           />
@@ -320,13 +326,7 @@ export function OfertaViajeModal({
                   monto={oferta.enMano}
                   idioma={idioma === 'en' ? 'en' : 'es'}
                   quien="conductor"
-                  etiqueta={
-                    oferta.metodoPago === 'efectivo'
-                      ? oferta.porHoras
-                        ? textosOfertaPorHoras(idioma).enEfectivo
-                        : t.enEfectivo
-                      : t.cobraEnMano
-                  }
+                  etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.cobraEnMano}
                   color={C.exito}
                   tamano="grande"
                 />
@@ -360,9 +360,7 @@ export function OfertaViajeModal({
               testID="oferta-viaje-efectivo"
               style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
             >
-              <Text style={{ fontWeight: '800', color: C.secundario }}>
-                {oferta.porHoras ? textosOfertaPorHoras(idioma).enEfectivo : t.enEfectivo}
-              </Text>
+              <Text style={{ fontWeight: '800', color: C.secundario }}>{t.enEfectivo}</Text>
             </View>
           ) : null}
         </>
