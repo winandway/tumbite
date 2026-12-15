@@ -15,7 +15,14 @@ import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { gerenteOficialDe } from './equipoAutomatico';
 import { decidirUbicacionLider, ubicacionLiderDe } from './permisoUbicacionEquipo';
-import { gerenteDeLaZona, grupoDeZona, sentenciaGrupoZona } from './grupoZona';
+import {
+  gerenteDeLaZona,
+  grupoDeZona,
+  grupoPublicoDeZona,
+  leerEnlaceGrupo,
+  sentenciaGrupoPublico,
+  sentenciaGrupoZona,
+} from './grupoZona';
 
 export { normalizarGrupoWhatsapp };
 
@@ -129,6 +136,9 @@ const esquemaDatos = z.object({
   telefono: telefonoOpcional,
   whatsapp: telefonoOpcional,
   grupoUrl: z.string().trim().max(300).nullish(),
+  // C-GRUPOS-POR-PUBLICO: sin dar = no se tocan; vacío o null = se quitan.
+  grupoClientesUrl: z.string().trim().max(300).nullish(),
+  grupoComerciosUrl: z.string().trim().max(300).nullish(),
   venta: z
     .object({
       direccion: z.string().trim().min(3).max(200),
@@ -183,15 +193,23 @@ async function respuestaPanel(db: D1Database, cargo: CargoZona) {
   // C-BIENVENIDA-GRUPO-ZONA: el Gerente de la zona ve en su casilla el grupo de la zona tal como está
   // (si el superadmin lo cambió, ve el nuevo).
   const datos = datosPropios(contacto);
+  // C-GRUPOS-POR-PUBLICO: los grupos de clientes y de comercios de su zona (solo el Gerente de la zona).
+  let gruposPublico: { clientes: string | null; comercios: string | null } | null = null;
   if ((await gerenteDeLaZona(db, cargo.zona_id)) === cargo.usuario_id) {
-    const g = await grupoDeZona(db, cargo.zona_id);
+    const [g, cli, com] = await Promise.all([
+      grupoDeZona(db, cargo.zona_id),
+      grupoPublicoDeZona(db, cargo.zona_id, 'clientes'),
+      grupoPublicoDeZona(db, cargo.zona_id, 'comercios'),
+    ]);
     datos.grupoUrl = g?.url ?? null;
+    gruposPublico = { clientes: cli?.url ?? null, comercios: com?.url ?? null };
   }
   return {
     zona,
     pagoMovilDelPais: usaPagoMovil(cargo.pais),
     conductores: Number(n?.n ?? 0),
     datos,
+    gruposPublico,
     incompleto: datosIncompletos(contacto, cargo.pais),
   };
 }
@@ -236,6 +254,27 @@ gerenteContacto.put('/gerente-zona/datos-equipo', async (c) => {
   const grupoAntes = esDeLaZona ? ((await grupoDeZona(db, cargo.zona_id))?.url ?? null) : null;
   if (esDeLaZona && grupo !== grupoAntes)
     await sentenciaGrupoZona(db, cargo.zona_id, grupo, 'gerente', cargo.usuario_id).run();
+  // C-GRUPOS-POR-PUBLICO: el grupo de clientes y el de comercios, cada uno aparte.
+  const otros = [
+    ['clientes', d.grupoClientesUrl, 'grupoClientesUrl'],
+    ['comercios', d.grupoComerciosUrl, 'grupoComerciosUrl'],
+  ] as const;
+  for (const [publico, texto, campo] of otros) {
+    if (texto === undefined) continue;
+    if (!esDeLaZona)
+      throw new ErrorDatos('Solo el Gerente de la zona carga sus grupos.', campo, 403);
+    const url = leerEnlaceGrupo(texto, campo);
+    const antes = (await grupoPublicoDeZona(db, cargo.zona_id, publico))?.url ?? null;
+    if (url !== antes)
+      await sentenciaGrupoPublico(
+        db,
+        cargo.zona_id,
+        publico,
+        url,
+        'gerente',
+        cargo.usuario_id,
+      ).run();
+  }
   await db
     .prepare(
       `INSERT INTO gerente_contacto (usuario_id, telefono, whatsapp, grupo_url, venta_direccion, venta_lat,

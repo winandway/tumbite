@@ -394,6 +394,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // de Valencia · Gerente de Operaciones»). Vacío = los textos de siempre («Grupo de tu zona»).
   ['zona_grupo_whatsapp', 'nombre', "TEXT NOT NULL DEFAULT ''"],
   ['zona_grupo_whatsapp', 'nombre_en', "TEXT NOT NULL DEFAULT ''"],
+  // C-GRUPO-SOLO-CONDUCTORES (14 dic 2026, emergencia por orden de Richard): para quién es el grupo.
+  // Hoy todos son «conductores» (conductores y gerentes); un grupo de clientes sería otra fila aparte.
+  ['zona_grupo_whatsapp', 'publico', "TEXT NOT NULL DEFAULT 'conductores'"],
   // C-OPCIONES-ANIDADAS: la opción abre otro grupo del mismo plato (combo → bebida → tamaño).
   ['opciones', 'abre_grupo_id', 'TEXT'],
   // C-CHAT-FOTOS: foto dentro del chat del pedido (privada, en chat/<pedido>/…).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosParaCentral, sincronizarAvisosZona } from './avisosZona';
-import { grupoDeZona } from './grupoZona';
+import { grupoDeZona, grupoPublicoDeZona } from './grupoZona';
 import { PIN_PRUEBA, type Mundo, mundo } from './pruebas/agentesMundo';
 import { RESTAURANTE_BASE } from './pruebas/ayuda';
 import { EL_VIGIA } from './pruebas/comidaVe';
@@ -40,7 +40,19 @@ const conGrupo = (m: Mundo, zona: string) =>
     "INSERT OR REPLACE INTO zona_grupo_whatsapp (zona_id, grupo_url, fuente, cargado_por, actualizado_en) VALUES (?, 'https://chat.whatsapp.com/EJEMPLO0000000000000001', 'equipo', 'x', datetime('now'))",
   )
     .bind(zona)
-    .run();
+    .run()
+    .then(() => conGruposPublico(m, zona));
+
+/** C-GRUPOS-POR-PUBLICO: los grupos de clientes y de comercios ya cargados. */
+const conGruposPublico = (m: Mundo, zona: string, publicos = ['clientes', 'comercios']) =>
+  m.DB.batch(
+    publicos.map((p) =>
+      m.DB.prepare(
+        `INSERT OR REPLACE INTO zona_grupos_publico (zona_id, publico, grupo_url, fuente, cargado_por, actualizado_en)
+         VALUES (?, ?, 'https://chat.whatsapp.com/EJEMPLO000000000000000' || ?, 'equipo', 'x', datetime('now'))`,
+      ).bind(zona, p, p.length),
+    ),
+  );
 
 async function entrarOperador(m: Mundo) {
   const r = await m.e.m.llamar('POST', '/datos/agent/login/phone', { telefono: OP_TEL });
@@ -172,6 +184,8 @@ describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al super
       ['zona_sin_gerente', 'solo_central'],
       ['panico_sin_responsable', 'sin_gerente_local'],
       ['grupo_sin_cargar', 'sin_gerente_local'],
+      ['grupo_clientes_sin_cargar', 'sin_gerente_local'],
+      ['grupo_comercios_sin_cargar', 'sin_gerente_local'],
     ]);
     await sincronizarAvisosZona(m.DB);
     await m.DB.prepare("UPDATE zonas SET responsable_telefono = '+584121112233' WHERE id = ?")
@@ -256,6 +270,7 @@ describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al super
 
   it('zona sin grupo de WhatsApp: tarea del Gerente de Zona, que lo pega ahí; al centro a las 72 horas', async () => {
     const { m, a, op } = await escenario({ grupo: false });
+    await conGruposPublico(m, EL_VIGIA.id);
     await m.DB.prepare(
       "UPDATE zonas SET responsable_nombre = 'Ana', responsable_telefono = '+584149990011' WHERE id = ?",
     )
@@ -293,6 +308,43 @@ describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al super
       'https://chat.whatsapp.com/EJEMPLO0000000000000002',
     );
     expect((await sincronizarAvisosZona(m.DB)).resueltos).toBe(1);
+  });
+
+  it('C-GRUPOS-POR-PUBLICO: «Carga el grupo de clientes» y «Carga el grupo de comercios», cada una con su enlace', async () => {
+    const { m, a, op } = await escenario({ grupo: false });
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO zona_grupo_whatsapp (zona_id, grupo_url, fuente, cargado_por, actualizado_en) VALUES (?, 'https://chat.whatsapp.com/EJEMPLO0000000000000001', 'equipo', 'x', datetime('now'))",
+    )
+      .bind(EL_VIGIA.id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE zonas SET responsable_nombre = 'Ana', responsable_telefono = '+584149990011' WHERE id = ?",
+    )
+      .bind(EL_VIGIA.id)
+      .run();
+    const g = await m.como(a.cookie, 'GET', 'zone-tasks');
+    expect(g.datos.tareas).toMatchObject([
+      { tipo: 'grupo_clientes_sin_cargar', plazoHoras: 72 },
+      { tipo: 'grupo_comercios_sin_cargar', plazoHoras: 72 },
+    ]);
+    const CLIENTES = 'https://chat.whatsapp.com/EJEMPLOCLIENTES0000000';
+    const ok = await m.como(a.cookie, 'POST', 'zone-tasks/group', {
+      url: CLIENTES,
+      publico: 'clientes',
+    });
+    expect(ok.estado, JSON.stringify(ok.datos)).toBe(200);
+    expect(ok.datos.tareas).toMatchObject([{ tipo: 'grupo_comercios_sin_cargar' }]);
+    // Cada grupo va a su lugar: el de conductores sigue igual y el de comercios sigue vacío.
+    expect((await grupoDeZona(m.DB, EL_VIGIA.id))?.url).toBe(
+      'https://chat.whatsapp.com/EJEMPLO0000000000000001',
+    );
+    expect((await grupoPublicoDeZona(m.DB, EL_VIGIA.id, 'clientes'))?.url).toBe(CLIENTES);
+    expect(await grupoPublicoDeZona(m.DB, EL_VIGIA.id, 'comercios')).toBeNull();
+    // Solo el Gerente de Zona; el operador no.
+    expect(
+      (await m.como(op, 'POST', 'zone-tasks/group', { url: CLIENTES, publico: 'comercios' }))
+        .estado,
+    ).toBe(403);
   });
 
   // ─── Tercera parte: comercios por aprobar (Richard por Gerencia, 12 dic 2026) ───

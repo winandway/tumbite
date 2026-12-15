@@ -14,6 +14,7 @@ import {
   TarjetaMetrica,
 } from './armazon/Piezas';
 import { TarjetaRegaloWeb } from './TarjetaRegaloWeb';
+import { GrupoComercioWeb } from './GrupoComercioWeb';
 
 const T = {
   es: {
@@ -165,6 +166,8 @@ export function TableroRestaurante({ nombre, idioma }: { nombre: string; idioma:
       <EncabezadoPagina titulo={`${t.hola}, ${nombre}`} detalle={t.detalle} />
       {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio. */}
       <TarjetaRegaloWeb quien="comercio" idioma={idioma} />
+      {/* C-GRUPOS-POR-PUBLICO: el grupo de restaurantes y comercios de su zona (solo ese). */}
+      <GrupoComercioWeb idioma={idioma} />
       {sinNegocio && (
         <EstadoVacio titulo={t.sinNegocio} texto={t.sinNegocioTexto}>
           <button type="button" className="boton" onClick={() => ir('/panel/restaurant')}>

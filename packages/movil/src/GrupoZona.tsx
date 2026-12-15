@@ -168,7 +168,7 @@ export function BienvenidaGrupoZona({
 }
 
 /** «Grupo de tu zona», siempre a mano en la cuenta. Sin grupo en su zona, no se muestra. */
-export function FilaGrupoZona({ rol = 'cliente' }: { rol?: RolGrupo } = {}) {
+export function FilaGrupoZona({ rol = 'repartidor' }: { rol?: RolGrupo } = {}) {
   const { idioma } = useSesion();
   const { datos } = useGrupoZona();
   if (!datos?.grupoUrl || !datos.zona) return null;

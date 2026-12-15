@@ -15,7 +15,9 @@ type Tipo =
   | 'zona_sin_gerente'
   | 'verificacion_por_completar'
   | 'comercio_por_aprobar'
-  | 'grupo_sin_cargar';
+  | 'grupo_sin_cargar'
+  | 'grupo_clientes_sin_cargar'
+  | 'grupo_comercios_sin_cargar';
 type Motivo = 'sin_gerente_local' | 'sin_atender' | 'solo_central';
 type Escalado = {
   zonaId: string;
@@ -39,6 +41,8 @@ export const TEXTOS_AVISOS_CENTRAL = {
       verificacion_por_completar: 'conductores nuevos sin completar su verificación',
       comercio_por_aprobar: 'negocios nuevos esperando su aprobación',
       grupo_sin_cargar: 'sin grupo de WhatsApp',
+      grupo_clientes_sin_cargar: 'sin grupo de clientes',
+      grupo_comercios_sin_cargar: 'sin grupo de comercios',
     } satisfies Record<Tipo, string>,
     cuantos: (tipo: Tipo, n: number) =>
       tipo === 'comercio_por_aprobar'
@@ -70,6 +74,8 @@ export const TEXTOS_AVISOS_CENTRAL = {
       verificacion_por_completar: 'new drivers with an unfinished verification',
       comercio_por_aprobar: 'new businesses waiting for approval',
       grupo_sin_cargar: 'no WhatsApp group',
+      grupo_clientes_sin_cargar: 'no customer group',
+      grupo_comercios_sin_cargar: 'no business group',
     } satisfies Record<Tipo, string>,
     cuantos: (tipo: Tipo, n: number) =>
       tipo === 'comercio_por_aprobar'

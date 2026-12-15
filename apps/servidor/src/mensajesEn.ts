@@ -152,6 +152,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Solo el Gerente de Zona carga el grupo de su zona.',
     'Only the Zone Manager can add their zone’s group.',
   ],
+  ['Solo el Gerente de la zona carga sus grupos.', 'Only the zone’s Manager can add its groups.'],
   ['Pega el enlace de invitación del grupo.', 'Paste the group’s invite link.'],
   // C-CIUDADES-MUNICIPIOS
   [
