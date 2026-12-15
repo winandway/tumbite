@@ -377,3 +377,44 @@ describe('C-CHAT-WEB-SIN-MURO: Driver conserva su pantalla de permiso en todas l
     expect(hayQueMostrarAvisoIa({ avisoIaPendiente: true })).toBe(true);
   });
 });
+
+describe('C-PAPEL-APROBADO-NO-SE-PIDE: un papel aprobado no se vuelve a pedir', () => {
+  // Caso real (14 dic 2026): la licencia ya estaba aprobada con el frente y la app seguía ofreciendo
+  // «Tu licencia, por el reverso»; al subirla el servidor la rechazaba y el conductor no avanzaba.
+  const conLicencia = (estadoLicencia: string): Verificacion => {
+    const v = base(['cara', 'doc_frente', 'licencia_frente', 'seguro']);
+    return {
+      ...v,
+      pasos: v.pasos
+        .filter((p) => p.paso !== 'doc_reverso')
+        .map((p) =>
+          p.paso === 'licencia_frente' || p.paso === 'licencia_reverso'
+            ? {
+                ...p,
+                papel: 'licencia',
+                ...(p.paso === 'licencia_reverso' ? { opcional: true } : {}),
+              }
+            : p,
+        ),
+      papeles: [
+        { papel: 'licencia', pasos: ['licencia_frente'], estado: estadoLicencia, motivo: '' },
+      ],
+    } as Verificacion;
+  };
+  it('con la licencia aprobada no se ofrece el reverso después del frente', () => {
+    expect(siguientePaso(conLicencia('aprobado'), 'licencia_frente')).toBeNull();
+  });
+  it('un paso EXIGIDO de un papel aprobado tampoco queda pendiente', () => {
+    const v = conLicencia('aprobado');
+    const sinFrente = {
+      ...v,
+      pasos: v.pasos.map((p) => (p.paso === 'licencia_frente' ? { ...p, foto: null } : p)),
+    } as Verificacion;
+    expect(pasoPendiente(sinFrente)).toBeNull();
+    expect(todasLasExigidas(sinFrente)).toBe(true);
+    // Con la licencia por revisar, sí falta.
+    expect(
+      pasoPendiente({ ...sinFrente, papeles: [{ ...sinFrente.papeles[0]!, estado: 'pendiente' }] }),
+    ).toBe('licencia_frente');
+  });
+});

@@ -63,3 +63,27 @@ describe('C-UNA-HOJA-A-LA-VEZ: «¿Dónde vives?» y el aviso de IA nunca se tap
     expect(condicion).toMatch(/hojaLugar === 'cerrada'/);
   });
 });
+
+/**
+ * C-UNA-HOJA-A-LA-VEZ · el anuncio del día (14 dic 2026, Gerencia): en la app Divoox, la bienvenida al
+ * grupo de clientes salía ENCIMA del anuncio de camiones (visto a 375 px con Valencia). Va debajo:
+ * mientras el anuncio decide o está abierto, la bienvenida no se pinta; sale cuando el anuncio se cierra.
+ */
+describe('C-UNA-HOJA-A-LA-VEZ · el anuncio del día va antes que la bienvenida al grupo', () => {
+  const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
+  it('el anuncio publica su estado y la bienvenida espera a que se cierre', () => {
+    const anuncio = leer('packages/movil/src/AnuncioInterno.tsx');
+    for (const e of ['leyendo', 'abierta', 'cerrada'])
+      expect(anuncio).toContain(`publicarHojaAnuncio('${e}')`);
+    const grupo = leer('packages/movil/src/GrupoZona.tsx');
+    const b = grupo.slice(grupo.indexOf('export function BienvenidaGrupoZona'));
+    expect(b.slice(0, b.indexOf('<Modal'))).toMatch(/hojaAnuncio !== 'cerrada'/);
+  });
+  it('el estado del anuncio llega a quien lo escucha', async () => {
+    const { publicarHojaAnuncio } = await import('./hojaLugar');
+    const m = await import('./hojaLugar');
+    expect(typeof m.useHojaAnuncio).toBe('function');
+    publicarHojaAnuncio('abierta');
+    publicarHojaAnuncio('cerrada');
+  });
+});

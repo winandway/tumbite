@@ -15,6 +15,7 @@ import { abrirOtraApp } from './abrirOtraApp';
 import { almacenTelefono } from './almacen';
 import { Icono, Text } from './diseno';
 import { Modal } from './Hoja';
+import { publicarHojaAnuncio } from './hojaLugar';
 import { URL_SERVIDOR } from './servidor';
 import { useSesion } from './sesion';
 import { COLOR } from './tokens';
@@ -50,6 +51,8 @@ export function AnuncioInterno({
     // Primero la pantalla de permisos del Driver: nunca dos ventanas a la vez.
     if (permisosPorExplicar) return;
     let vivo = true;
+    // C-UNA-HOJA-A-LA-VEZ: mientras decide si hay anuncio, la bienvenida al grupo espera.
+    publicarHojaAnuncio('leyendo');
     const hoy = diaDelAnuncio();
     const llaves = ANUNCIOS_INTERNOS.map((a) => llaveAnuncioVisto(a.id));
     void Promise.all(
@@ -57,7 +60,11 @@ export function AnuncioInterno({
     ).then(async (valores) => {
       const vistos = new Map(llaves.map((k, i) => [k, valores.at(i) ?? null]));
       const a = anuncioParaMostrar({ publico, hoy, visto: (k) => vistos.get(k), pais, ciudad });
-      if (!vivo || !a) return;
+      if (!vivo) return;
+      if (!a) {
+        publicarHojaAnuncio('cerrada');
+        return;
+      }
       // Solo dice «ya puedes pedir» si el servicio está abierto en la zona de esta persona.
       const servicios = a.servicio
         ? await Promise.race([
@@ -66,6 +73,7 @@ export function AnuncioInterno({
           ])
         : null;
       if (!vivo) return;
+      publicarHojaAnuncio('abierta');
       setAbierto(a.servicio ? servicioAbierto(servicios, a.servicio) : false);
       setAnuncio(a);
       // Visto hoy: mañana vuelve a salir (una vez al día como máximo).
@@ -75,12 +83,16 @@ export function AnuncioInterno({
     });
     return () => {
       vivo = false;
+      publicarHojaAnuncio('cerrada');
     };
   }, [api, publico, pais, ciudad, permisosPorExplicar]);
 
   if (!anuncio) return null;
   const t = textosAnuncio(anuncio, idioma, abierto);
-  const cerrar = () => setAnuncio(null);
+  const cerrar = () => {
+    setAnuncio(null);
+    publicarHojaAnuncio('cerrada');
+  };
   const tocar = () => {
     cerrar();
     if (alTocar) alTocar(anuncio);

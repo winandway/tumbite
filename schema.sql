@@ -3744,6 +3744,19 @@ CREATE TABLE IF NOT EXISTS tabulador_ciudades (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-TABULADOR-EXACTO-SERVICIO (14 dic 2026, Richard por Gerencia: la lista de carro de El Vigía «aprobada
+-- para que la cargue de emergencia»): el tabulador exacto de UN solo servicio en una ciudad (el carro de
+-- El Vigía cobra la ruta tal cual y la moto de la misma ciudad sigue con el menor). Sin fila: lo de la
+-- ciudad (`tabulador_ciudades`) o la regla de siempre.
+CREATE TABLE IF NOT EXISTS tabulador_exacto_servicio (
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  exacto INTEGER NOT NULL DEFAULT 1 CHECK (exacto IN (0, 1)),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
 -- C-LUGARES-PROPIOS (27 nov 2026, Richard): los lugares que la ciudad conoce por su nombre y que Google
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su

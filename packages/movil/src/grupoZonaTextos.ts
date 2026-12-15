@@ -14,7 +14,7 @@ export const TEXTOS_GRUPO_ZONA = {
       rol === 'repartidor'
         ? `Divoox está abriendo en ${ciudad} y está sumando conductores a su equipo. Únete al grupo de Divoox en ${ciudad}: ahí el Gerente de Zona te explica cómo empezar a recibir viajes.`
         : rol === 'restaurante'
-          ? `Únete al grupo de restaurantes y comercios de Divoox en ${ciudad}: ahí el Gerente de Zona te ayuda a vender más y te cuenta las novedades.`
+          ? `Únete al Grupo de comercios de Divoox en ${ciudad}: ahí el Gerente de Zona te ayuda a vender más y te cuenta las novedades.`
           : `Únete al grupo de clientes de Divoox en ${ciudad}: ahí el Gerente de Zona responde tus preguntas y te cuenta las novedades.`,
     entrar: 'Entrar al grupo',
     ahoraNo: 'Ahora no',
@@ -42,7 +42,7 @@ export const TEXTOS_GRUPO_ZONA = {
       rol === 'repartidor'
         ? `Divoox is opening in ${ciudad} and adding drivers to its team. Join the Divoox ${ciudad} group: that is where the Zone Manager explains how to start getting trips.`
         : rol === 'restaurante'
-          ? `Join the Divoox ${ciudad} restaurants and stores group: that is where the Zone Manager helps you sell more and shares what’s new.`
+          ? `Join the Divoox ${ciudad} Merchants group: that is where the Zone Manager helps you sell more and shares what’s new.`
           : `Join the Divoox ${ciudad} customer group: that is where the Zone Manager answers your questions and shares what’s new.`,
     entrar: 'Join the group',
     ahoraNo: 'Not now',
@@ -50,13 +50,13 @@ export const TEXTOS_GRUPO_ZONA = {
     despuesPor: {
       repartidor: 'You always have it in your account, under "Your zone group".',
       cliente: 'You always have it in your account, under "Customer group".',
-      restaurante: 'You always have it under "More", in "Business group".',
+      restaurante: 'You always have it under "More", in "Merchants group".',
     } satisfies Record<RolGrupo, string>,
     fila: 'Your zone group',
     filaPor: {
       repartidor: 'Your zone group',
       cliente: 'Customer group',
-      restaurante: 'Business group',
+      restaurante: 'Merchants group',
     } satisfies Record<RolGrupo, string>,
     filaDetalle: (ciudad: string) => `Divoox ${ciudad}, on WhatsApp`,
     soporteTexto: 'Join to get help and news.',
