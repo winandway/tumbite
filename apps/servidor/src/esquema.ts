@@ -69,6 +69,7 @@ import {
   sembrarTresRuedas,
 } from './semillaMotocarga';
 import { sembrarRefrigerado } from './semillaRefrigerado';
+import { sembrarCarroVigia } from './semillaCarroVigia';
 import { TABULADOR_GUAYANA_8DIC } from './tabuladorSectoresGuayana';
 import { SECTORES_GUAYANA } from './tabuladorGuayana';
 import { QUIEN_PAGA_DDL, rehacerQuienPaga } from './esquemaQuienPaga';
@@ -1142,6 +1143,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarTresRuedas),
         String(retirarMotorraton),
         String(sembrarRefrigerado),
+        String(sembrarCarroVigia),
         TABULADOR_GUAYANA_8DIC,
         OTROS_NOMBRES_VIGIA,
         SQL_ARRANQUE,
@@ -1369,6 +1371,11 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   // Richard (+30 % sobre la cava, mínimo 25 USD). Después de las columnas: usa carga_refrigerado_minimo.
   await sembrarRefrigerado(db).catch((e: unknown) =>
     console.error('esquema: la semilla del refrigerado de Valencia falló', e),
+  );
+  // C-PRECIOS-CARRO-VIGIA: una sola vez, la lista de carro de El Vigía aprobada el 14 dic (solo carro,
+  // exacto solo para carro). Después de los tabuladores: usa los puntos de las rutas de moto.
+  await sembrarCarroVigia(db).catch((e: unknown) =>
+    console.error('esquema: la semilla de precios de carro de El Vigía falló', e),
   );
   // C-LUGARES-PROPIOS: una sola vez, los puntos corregidos y los lugares propios de El Vigía.
   await sembrarLugaresVigia(db).catch((e: unknown) =>

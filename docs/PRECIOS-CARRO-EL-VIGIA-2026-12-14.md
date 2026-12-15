@@ -1,7 +1,11 @@
-# Precios de Carro en El Vigía · propuesta del 14 dic 2026 (NO aplicada)
+# Precios de Carro en El Vigía · aprobada el 14 dic 2026 (emergencia)
 
 > Venezuela · zona `VE-MER-ELVIGIA` · solo **Carro** (Moto, Motocarga y Motocarro no se tocan).
-> Estado: **propuesta**. Nada de esto está en producción. Se aplica cuando Richard diga «sí».
+> Estado: **APROBADA por Richard el 14 dic 2026** («queda aprobada para que la cargue de emergencia en El Vigía»).
+> La tarifa nueva está en vivo desde el 14 dic por la ruta del panel (Traki → Junior comprobado: 2,50 de
+> día y 3,24 de noche). Las 81 rutas y el exacto solo para carro los carga `sembrarCarroVigia` al publicar
+> (C-PRECIOS-CARRO-VIGIA, C-TABULADOR-EXACTO-SERVICIO). El SQL de la sección 7 queda solo como referencia:
+> nunca se corre a mano.
 > Entrega impresa: `~/Documents/Entregas/Divoox/El Vigia - Lista de precios para imprimir/Divoox - Nueva lista de precios El Vigia - CARROS.pdf`.
 > Cálculo reproducible: `scripts/tabulador/carro-vigia/` (`datos.py` = las tres hojas, `calcular.py`, `armar.py` = el PDF).
 

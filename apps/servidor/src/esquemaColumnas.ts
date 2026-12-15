@@ -2325,6 +2325,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "tabulador_exacto_servicio": [
+    "zona_id",
+    "servicio_id",
+    "exacto",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",
