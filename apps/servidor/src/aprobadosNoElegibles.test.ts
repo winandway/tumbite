@@ -112,6 +112,31 @@ describe('C-APROBADOS-NO-ELEGIBLES: el canario dice lo mismo que el reparto', ()
     expect(await aprobadosNoElegibles(s.m.DB)).toEqual([]);
     expect(await saludAprobadosNoElegibles(s.m.DB)).toBe('ok');
   });
+  // C-CANARIO-PEDIDO-AL-CONDUCTOR (15 dic 2026): el canario se puso en rojo (00:03 UTC) por un conductor real
+  // de Guayana bloqueado a propósito por el equipo hasta que mande de nuevo su foto. Espera por él.
+  it('C-CANARIO-PEDIDO-AL-CONDUCTOR: bloqueado por un pedido de reemplazo reciente no pone rojo; viejo o de otro tipo, sí', async () => {
+    const s = await escenario();
+    const bloquear = (motivo: string, desde: string) =>
+      s.m.DB.prepare(
+        `INSERT INTO conductor_bloqueos (id, conductor_id, motivo, desde, creado_por)
+         VALUES (?, ?, ?, datetime('now', ?), ?)`,
+      )
+        .bind(crypto.randomUUID(), s.rep.id, motivo, desde, s.rep.id)
+        .run();
+    const limpiar = () =>
+      s.m.DB.prepare('DELETE FROM conductor_bloqueos WHERE conductor_id = ?').bind(s.rep.id).run();
+    await bloquear('pedido_reemplazo:foto_frente', '-1 hours');
+    expect(await aprobadosNoElegibles(s.m.DB)).toEqual([]);
+    expect(await saludAprobadosNoElegibles(s.m.DB, Date.now() + 3_600_000)).toBe('ok');
+    // Hace semanas y nadie lo atendió: vuelve a salir.
+    await limpiar();
+    await bloquear('pedido_reemplazo:foto_frente', '-20 days');
+    expect((await aprobadosNoElegibles(s.m.DB)).map((x) => x.motivo)).toEqual(['bloqueado']);
+    // Un bloqueo de otra clase nunca se esconde.
+    await limpiar();
+    await bloquear('fraude', '-1 hours');
+    expect((await aprobadosNoElegibles(s.m.DB)).map((x) => x.motivo)).toEqual(['bloqueado']);
+  });
   it('C-SALUD-SIN-CUENTAS-DE-EJEMPLO: una cuenta de ejemplo o de guion se lista, pero no pone rojo', async () => {
     const s = await escenario();
     await s.m.DB.prepare('UPDATE repartidores SET vehiculo_activo_id = NULL WHERE usuario_id = ?')
