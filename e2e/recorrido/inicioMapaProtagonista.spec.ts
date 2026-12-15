@@ -233,7 +233,7 @@ test.describe('el Inicio final', () => {
     // que corren después (así falló la nube el 15 dic: «oferta-viaje» no llegaba y Carro daba 409).
     if (conductoresDeEstaPrueba.length)
       sql(
-        `UPDATE repartidores SET conectado = 0 WHERE usuario_id IN (${conductoresDeEstaPrueba.map((id) => `'${id}'`).join(',')})`,
+        `UPDATE repartidores SET conectado = 0 WHERE conectado = 1 AND usuario_id IN (${conductoresDeEstaPrueba.map((id) => `'${id}'`).join(',')})`,
       );
     sql(REQUISITOS_CARRO);
     sql(`UPDATE servicios_zona SET estado = 'proximamente' WHERE servicio_id = 'carro'`);

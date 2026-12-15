@@ -51,3 +51,24 @@ describe('C-ACEPTAR-CENTRO-VERDE', () => {
     expect(r).toContain('DI.grisSuave');
   });
 });
+
+describe('C-GANANCIA-EN-VERDE: lo que gana va en verde sobre la tarjeta verde suave', () => {
+  const raiz = join(__dirname, '..', '..', '..');
+  for (const [archivo, id] of [
+    ['apps/repartidor/src/viajes/OfertaViaje.tsx', 'oferta-viaje-ganancia'],
+    ['apps/repartidor/src/grandes/Oferta.tsx', 'oferta-ganancia'],
+  ] as const)
+    it(`${archivo}: «Ganas» en verde dentro de la tarjeta de billetera`, () => {
+      const f = readFileSync(join(raiz, archivo), 'utf8');
+      const tarjeta = f.indexOf(`<TarjetaGananciaDriver testID="${id}-tarjeta">`);
+      const monto = f.indexOf(`testID="${id}"`);
+      const cierre = f.indexOf('</TarjetaGananciaDriver>', tarjeta);
+      expect(tarjeta, 'la tarjeta verde suave').toBeGreaterThan(-1);
+      expect(monto > tarjeta && monto < cierre, 'la cifra va dentro de la tarjeta').toBe(true);
+      expect(f.slice(monto, cierre)).toContain('color={C.exito}');
+    });
+  it('la tarjeta es verde suave, nunca roja', () => {
+    const kit = readFileSync(join(__dirname, 'driverKit.tsx'), 'utf8');
+    expect(kit).toContain("GANANCIA_TARJETA = { fondo: '#E8F7EE', borde: '#BBE5C8' }");
+  });
+});

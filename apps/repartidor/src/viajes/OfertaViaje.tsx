@@ -19,6 +19,7 @@ import {
   HojaOferta,
   LineaInfoDriver,
   MontoEnMano,
+  TarjetaGananciaDriver,
   RechazarDriver,
   RelojOfertaDriver,
   RutaDriver,
@@ -221,22 +222,25 @@ export function OfertaViajeModal({
             <RelojOfertaDriver quedan={quedan} segundos={t.segundos} />
           </View>
           <CuentaAtrasDriver quedan={quedan} total={total} />
-          {/* C-PRECIO-PROTAGONISTA: lo que gana, grande, en negrita y en verde, arriba de todo. */}
-          <MontoEnMano
-            testID="oferta-viaje-ganancia"
-            monto={{
-              monto: oferta.gananciaCentavos,
-              moneda: oferta.moneda ?? 'USD',
-              local: null,
-              sinTasa: false,
-            }}
-            idioma={idioma === 'en' ? 'en' : 'es'}
-            quien="conductor"
-            etiqueta={t.ganas}
-            color={C.exito}
-            tamano="grande"
-            centrado
-          />
+          {/* C-PRECIO-PROTAGONISTA: lo que gana, grande, en negrita y en verde, arriba de todo,
+          sobre la tarjeta verde suave de billetera (C-GANANCIA-EN-VERDE). */}
+          <TarjetaGananciaDriver testID="oferta-viaje-ganancia-tarjeta">
+            <MontoEnMano
+              testID="oferta-viaje-ganancia"
+              monto={{
+                monto: oferta.gananciaCentavos,
+                moneda: oferta.moneda ?? 'USD',
+                local: null,
+                sinTasa: false,
+              }}
+              idioma={idioma === 'en' ? 'en' : 'es'}
+              quien="conductor"
+              etiqueta={t.ganas}
+              color={C.exito}
+              tamano="grande"
+              centrado
+            />
+          </TarjetaGananciaDriver>
         </>
       }
       aceptar={

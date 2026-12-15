@@ -16,6 +16,7 @@ import {
   HojaOferta,
   LineaInfoDriver,
   MontoEnMano,
+  TarjetaGananciaDriver,
   RechazarDriver,
   RelojOfertaDriver,
   RutaDriver,
@@ -132,22 +133,25 @@ export function Oferta({
             <RelojOfertaDriver quedan={quedan} segundos={t.segundos} />
           </View>
           <CuentaAtrasDriver quedan={quedan} total={total} />
-          {/* C-PRECIO-PROTAGONISTA: lo que gana, grande, en negrita y en verde, arriba de todo. */}
-          <MontoEnMano
-            testID="oferta-ganancia"
-            monto={{
-              monto: oferta.pagoRepartidor,
-              moneda: oferta.moneda ?? 'USD',
-              local: null,
-              sinTasa: false,
-            }}
-            idioma={idioma === 'en' ? 'en' : 'es'}
-            quien="conductor"
-            etiqueta={t.garantizado}
-            color={C.exito}
-            tamano="grande"
-            centrado
-          />
+          {/* C-PRECIO-PROTAGONISTA: lo que gana, grande, en negrita y en verde, arriba de todo,
+          sobre la tarjeta verde suave de billetera (C-GANANCIA-EN-VERDE). */}
+          <TarjetaGananciaDriver testID="oferta-ganancia-tarjeta">
+            <MontoEnMano
+              testID="oferta-ganancia"
+              monto={{
+                monto: oferta.pagoRepartidor,
+                moneda: oferta.moneda ?? 'USD',
+                local: null,
+                sinTasa: false,
+              }}
+              idioma={idioma === 'en' ? 'en' : 'es'}
+              quien="conductor"
+              etiqueta={t.garantizado}
+              color={C.exito}
+              tamano="grande"
+              centrado
+            />
+          </TarjetaGananciaDriver>
         </>
       }
       aceptar={

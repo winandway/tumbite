@@ -1394,6 +1394,39 @@ export const DI = {
  * relieve; al presionar baja 3 px, el canto desaparece y se oscurece un poco (80 ms), con una vibración
  * corta y ligera del celular.
  */
+/**
+ * C-GANANCIA-EN-VERDE (15 dic 2026, Richard por Gerencia: «números de ganancia SIEMPRE en verde, nunca
+ * rojo, sobre tarjeta de fondo verde suave tipo billetera; solo gastos y pérdidas en rojo»). La tarjeta
+ * que va detrás de «Ganas $X» en las ofertas de Driver. La cifra va en verde (`C.exito`).
+ */
+export const GANANCIA_TARJETA = { fondo: '#E8F7EE', borde: '#BBE5C8' } as const;
+
+export function TarjetaGananciaDriver({
+  children,
+  testID,
+}: {
+  children: React.ReactNode;
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      style={{
+        backgroundColor: GANANCIA_TARJETA.fondo,
+        borderColor: GANANCIA_TARJETA.borde,
+        borderWidth: 1,
+        borderRadius: 16,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        alignSelf: 'stretch',
+        alignItems: 'center',
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 export function BotonAceptarDriver({
   texto,
   alTocar,

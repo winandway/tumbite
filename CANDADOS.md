@@ -12350,9 +12350,16 @@ pantalla.
 - **Prueba:** `apps/panel/src/panel/comercioSinPronto.test.ts` recorre TODA la app Merchant (`apps/restaurante/src`) y las pantallas del comercio en el panel, y falla si aparece «muy pronto», «llega(n) pronto», «próximamente», «coming (very) soon» o «en construcción». Con el Promociones viejo de Merchant falla (rojo comprobado).
 - **App:** entra en Merchant con la próxima compilación (la 0.1.34 está en revisión de Google desde el 14 dic, C-PLAY-NO-CANCELAR). En la web y el panel entra al publicar.
 
+## C-GANANCIA-EN-VERDE (15 dic 2026, Richard por Gerencia) — todos los países · Driver
+
+- Qué pidió: los números de ganancia SIEMPRE en verde (nunca rojo), sobre una tarjeta de fondo verde suave tipo billetera; solo gastos y pérdidas en rojo.
+- Qué se hizo: pieza única `TarjetaGananciaDriver` (`packages/movil/src/driverKit.tsx`, fondo `#E8F7EE`, borde `#BBE5C8`) detrás de «Ganas $X» en la oferta de viaje (`OfertaViaje.tsx`) y de pedido (`grandes/Oferta.tsx`); la cifra sigue en `C.exito`.
+- Cómo comprobar: `packages/movil/src/candadoAceptarCentroVerde.test.ts` (bloque C-GANANCIA-EN-VERDE; en rojo sin la tarjeta) y la captura `3-oferta-375-es.png` de `e2e/recorrido/inicioMapaProtagonista.spec.ts`.
+- Qué NO tocar: no poner una ganancia en rojo ni quitar la tarjeta; la píldora azul de «Hoy» del Inicio es la aprobada por Richard.
+
 ## C-ACEPTAR-CENTRO-VERDE — «Aceptar» verde, en relieve y justo debajo de «Ganas» (14 dic 2026, diseño elegido por Richard) — todos los países · Driver (app y web)
 
-- **Qué se pidió:** «Aceptar» en el medio, justo debajo de lo que gana, verde vivo #22c55e, letras negras en negrita, borde azul de 2 px #1d3c5a, «que esté como salido y cuando lo toca se hunda… acolchonado». «Rechazar» queda como texto gris pequeño al final.
+- **Qué se pidió:** «Aceptar» en el medio, justo debajo de lo que gana, verde vivo #22c55e, letras negras en negrita (peso 700: la regla de la casa no deja 800 ni 900 en estas piezas), borde azul de 2 px #1d3c5a, «que esté como salido y cuando lo toca se hunda… acolchonado». «Rechazar» queda como texto gris pequeño al final.
 - **Qué se hizo:** pieza única `BotonAceptarDriver` (`packages/movil/src/driverKit.tsx`): canto de 4 px #15803d en reposo; al presionar baja 3 px en 80 ms, el canto desaparece, se oscurece y vibra corto (`vibrarLigero`: háptica ligera con expo-haptics, `navigator.vibrate(12)` en la web). La usan la oferta de viajes, envíos y carga (`OfertaViaje.tsx`) y la de pedidos (`grandes/Oferta.tsx`). Lo que gana va centrado.
 - **Cómo comprobar:** `packages/movil/src/candadoAceptarCentroVerde.test.ts` (en rojo con el código de main) y en navegador `e2e/recorrido/inicioMapaProtagonista.spec.ts` (mide el color, el borde, la distancia a «Ganas» y que se hunde).
 - **No tocar:** el orden arriba → Aceptar → detalle → Rechazar, el verde ni el borde azul. Un «Aceptar» nuevo usa `BotonAceptarDriver`, nunca `BotonDriver`.
