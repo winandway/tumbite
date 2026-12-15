@@ -178,6 +178,7 @@ import { asegurarCodigoRepartidor, papelesObligatorios } from './superadmin';
 import { kycAprobado } from './kyc';
 import { fotoVehiculoDe, graciaDe } from '../plazoPapeles';
 import { correrRezagados } from '../rezagados';
+import { fotoAlConectarEncendida, sqlFotoQueFrena } from '../fotoAlConectar';
 import { rellenarDatosDocumento } from '../edadYDocumento';
 import { compararCarasPendientes } from '../caraPendiente';
 import { releerAtrasadas } from '../relecturaAtrasadas';
@@ -1619,8 +1620,11 @@ operacion.get('/repartidor/estado', async (c) => {
   const { u, db, ficha } = await miFicha(c);
   const bloqueFlex = await bloqueFlexDe(db, u.id);
   const activo = await entregaActiva(db, u.id);
+  // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada (lo normal) ninguna foto pendiente se muestra.
   const selfiePendiente = await db
-    .prepare('SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
+    .prepare(
+      `SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(await fotoAlConectarEncendida(db, u.id))}`,
+    )
     .bind(u.id)
     .first<{ clave: string }>();
   const terminos = await terminosPorAceptar(db, u.id);
@@ -2037,7 +2041,9 @@ export async function conectarRepartidor(
   // Identidad continua: al conectarse, a algunos se les pide una selfie de control (al azar, no
   // más de una por semana). Mientras esté pendiente, no se conecta. Igual para todas las cuentas,
   // también la de revisión de las tiendas (C-REVISOR-SIN-TRATO-ESPECIAL, 11 dic 2026).
-  if (d.conectado) {
+  // C-SIN-FOTO-AL-CONECTAR (15 dic 2026): con la palanca apagada (lo normal) nadie ve esta foto al
+  // conectarse ni al aceptar una carrera; solo si se enciende para su país por un fraude.
+  if (d.conectado && (await fotoAlConectarEncendida(db, u.id))) {
     const pendiente = await db
       .prepare('SELECT 1 FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
       .bind(u.id)

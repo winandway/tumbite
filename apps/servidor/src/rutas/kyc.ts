@@ -1,4 +1,5 @@
 import { asegurarMarcaIphone } from '../rastro';
+import { fotoAlConectarEncendida, sqlFotoQueFrena } from '../fotoAlConectar';
 import { quienesPuedenTrabajar } from '../puedeTrabajar';
 import { lecturaGuardadaConFecha } from '../verificacionIa';
 import { bonosDeVarios } from '../saldoConductores';
@@ -185,7 +186,7 @@ async function extrasRepartidor(db: D1Database, usuarioId: string) {
     .first<{ antecedentes: string }>();
   const sc = await db
     .prepare(
-      'SELECT id, pedida_en FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL ORDER BY pedida_en DESC LIMIT 1',
+      `SELECT id, pedida_en FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(await fotoAlConectarEncendida(db, usuarioId))} ORDER BY pedida_en DESC LIMIT 1`,
     )
     .bind(usuarioId)
     .first<{ id: string; pedida_en: string }>();

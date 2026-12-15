@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { app } from '../app';
-import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { RESTAURANTE_BASE, encenderFotoAlConectar, mundo } from '../pruebas/ayuda';
 import { crearAlmacenPruebas } from '../pruebas/r2';
 import { usarTransporteCorreo } from '../correo';
 
@@ -215,6 +215,7 @@ describe('KYC (C-KYC)', () => {
 describe('identidad continua y antecedentes con Checkr (C-ANTECEDENTES)', () => {
   it('prueba de vida: foto de frente y después mirando a la derecha; el equipo ve las dos (C-PRUEBA-DE-VIDA)', async () => {
     const { m, r2 } = conAlmacen({ SELFIE_CONTROL_SIEMPRE: '1' });
+    await encenderFotoAlConectar(m);
     const rep = await m.cuenta('repartidor', 'Paula Pose');
     const admin = await m.cuenta('admin');
     const conectar = () =>
@@ -254,6 +255,7 @@ describe('identidad continua y antecedentes con Checkr (C-ANTECEDENTES)', () => 
   it('al volver tras 14 días o más sin conectarse, la foto de control se pide siempre (C-VUELTA-VERIFICA)', async () => {
     // «0» = nunca al azar: si se pide, es por la regla de la vuelta (como DoorDash al volver).
     const { m } = conAlmacen({ SELFIE_CONTROL_SIEMPRE: '0' });
+    await encenderFotoAlConectar(m);
     const conectar = (token: string) =>
       m.llamar(
         'POST',
@@ -296,6 +298,7 @@ describe('identidad continua y antecedentes con Checkr (C-ANTECEDENTES)', () => 
 
   it('al conectarse se pide la selfie de control; sin tomarla no se conecta; el equipo la ve y la califica', async () => {
     const { m, r2 } = conAlmacen({ SELFIE_CONTROL_SIEMPRE: '1' });
+    await encenderFotoAlConectar(m);
     const rep = await m.cuenta('repartidor', 'Rita Control');
     const admin = await m.cuenta('admin');
     const intento = await m.llamar(

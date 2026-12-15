@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
+import { RESTAURANTE_BASE, encenderFotoAlConectar, mundo } from './pruebas/ayuda';
 
 /**
  * C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026, plan de Apple aprobado por Richard; guía 5.6) — todos
@@ -111,6 +111,7 @@ describe('C-REVISOR-SIN-TRATO-ESPECIAL: el conductor de revisión pasa las misma
   /** Lo que le pasa a un conductor recién registrado al abrir Driver y conectarse. */
   async function recorrido(como: 'tabla' | 'variable' | 'nadie') {
     const m = mundo({ SELFIE_CONTROL_SIEMPRE: '1' });
+    await encenderFotoAlConectar(m);
     const rep = await m.cuenta('repartidor');
     await marcar(m, rep.id, 'repartidor', como);
     // Los términos cambiaron desde que se registró (como en terminos.test.ts).

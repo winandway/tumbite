@@ -1,4 +1,5 @@
 import { avisarPasoComida } from '../avisosComida';
+import { fotoAlConectarEncendida, sqlFotoQueFrena } from '../fotoAlConectar';
 import { CONCEPTOS_RECARGA } from '../avisoSaldo';
 import { recargaDe } from '../agua';
 import { Hono } from 'hono';
@@ -600,7 +601,9 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       en: vencidas?.ultima ?? '',
     });
   const selfie = await db
-    .prepare('SELECT pedida_en FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
+    .prepare(
+      `SELECT pedida_en FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(await fotoAlConectarEncendida(db, u.id))}`,
+    )
     .bind(u.id)
     .first<{ pedida_en: string }>();
   if (selfie)

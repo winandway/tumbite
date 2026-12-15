@@ -146,6 +146,7 @@ import { saldoConductores } from './rutas/saldoConductores';
 import { regaloTodas } from './rutas/regaloTodas';
 import { cuposCampanaRutas } from './rutas/cuposCampana';
 import { robotIdentidadRutas } from './rutas/robotIdentidad';
+import { fotoAlConectarRutas } from './rutas/fotoAlConectar';
 import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
@@ -1437,6 +1438,7 @@ app.route('/datos', regaloTodas);
 // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).
 app.route('/datos', cuposCampanaRutas);
 app.route('/datos', robotIdentidadRutas);
+app.route('/datos', fotoAlConectarRutas);
 app.route('/datos', saldoClientes);
 // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (conductor y panel).
 app.route('/datos', fundador);
