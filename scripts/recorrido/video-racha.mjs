@@ -1,25 +1,31 @@
 // C-RACHA-DIVOOX (14 dic 2026, orden de Richard por Gerencia): el video de la Racha Divoox y los
-// premios de rango, para conductores, en español. Segunda versión, después de que Richard rechazó la
-// primera («otra vez el video mudo… mucho negro… muy pocas capturas… arranca de una vez»):
-//   · voz en off de principio a fin (la voz neural de la Mac, «Paulina (Enhanced)», sin costo), música
-//     suave por debajo (la pista de chachachá de las cortinas libres de Richard) y subtítulos grandes;
-//   · arranca en el primer cuadro con la pantalla real de la racha y la pregunta del gancho;
-//   · casi todo son las capturas REALES de Divoox Driver a pantalla completa, con zoom suave y un
-//     círculo verde sobre lo que nombra la voz;
-//   · fondo claro, verde para lo que se gana y el rojo de Divoox solo de acento; cortinillas claras de
-//     un segundo; cierre con el ícono de Driver.
-// Vertical de 720×1280, H.264 + AAC con arranque rápido, una sola versión de menos de 12 MB.
+// premios de rango, para conductores, en español. Tercera versión. Richard rechazó la primera (muda,
+// toda negra) y la segunda (toda blanca, el mismo encuadre de principio a fin y la voz de la Mac). Esta
+// sigue el estilo del video «Tu enlace de Divoox», que sí le gustó:
+//   · tres tipos de escena que se alternan cada dos o tres segundos: G = el celular GRANDE (la captura
+//     a todo lo ancho) con acercamiento y un recuadro sobre el detalle; P = el celular PEQUEÑO a un lado
+//     con letras grandes al otro; F = una frase sola y corta. Y L = el cierre con el ícono de Driver;
+//   · fondos alternados: el azul oscuro de la marca (#1F4D69, el de Driver), blanco y verde suave;
+//     nunca todo negro ni todo blanco;
+//   · voz en off de ElevenLabs («Paul», multilingual v2), la voz que eligió Richard, a -16 LUFS; música
+//     suave por debajo, a unos -28 LUFS; subtítulos en una franja fija abajo.
+// Vertical 1080×1920, H.264 + AAC con arranque rápido, una sola versión de menos de 12 MB.
 //
 // Las pantallas y la caja de cada cosa salen de `capturas-racha.mjs` en modo solo video:
 //   PUERTO_RACHA=8843 SOLO_VIDEO=1 node scripts/recorrido/capturas-racha.mjs   (→ .recorrido/video-racha)
-// Uso: node scripts/recorrido/video-racha.mjs
-//   → ~/Documents/Entregas/Divoox/racha-divoox/video-racha-y-rangos-divoox.mp4
-//   → apps/panel/public/docs/video-streak-and-rank-rewards-es.webp (la portada de Docs)
-//   Los cuadros quedan en .recorrido/video-racha-trabajo/cuadros para revisarlos uno por uno.
+// Uso:
+//   CUADROS=1 node scripts/recorrido/video-racha.mjs   → un cuadro de cada tipo de escena, sin voz,
+//     en ~/Documents/Entregas/Divoox/racha-divoox/cuadros-de-muestra (para revisar antes de armar)
+//   node scripts/recorrido/video-racha.mjs             → el video entero (pide la voz a ElevenLabs)
+//     → ~/Documents/Entregas/Divoox/racha-divoox/video-racha-y-rangos-divoox.mp4
+// La clave de ElevenLabs se lee solo en memoria (ELEVENLABS_CLAVE_ARCHIVO, por defecto la cuenta de
+// Richard en ~/.config/motor-escenia/elevenlabs-agents); nunca se imprime ni se guarda. Cada frase se
+// guarda en .recorrido/video-racha-voz por su texto: rehacer el video no vuelve a cobrar lo que no cambió.
 // Música: MUSICA_RACHA=<archivo> o ~/Divoox-privado/musica/cha-cha-cha-1950s-flute-violins-playful.mp3.
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: rutas fijas del repositorio y de Entregas, escenas por su índice */
-/* global document, window -- los evaluate() corren dentro del navegador */
-import { execFileSync } from 'node:child_process';
+/* global document -- los evaluate() corren dentro del navegador */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -27,222 +33,421 @@ import { chromium } from 'playwright';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
 const TOMAS = join(RAIZ, '.recorrido', 'video-racha');
+const VOCES = join(RAIZ, '.recorrido', 'video-racha-voz');
 const TRABAJO = join(RAIZ, '.recorrido', 'video-racha-trabajo');
-const CUADROS = join(TRABAJO, 'cuadros');
 const ENTREGAS = join(homedir(), 'Documents', 'Entregas', 'Divoox', 'racha-divoox');
+const MUESTRAS = join(ENTREGAS, 'cuadros-de-muestra');
 const SALIDA = join(ENTREGAS, 'video-racha-y-rangos-divoox.mp4');
-const PORTADA = join(
-  RAIZ,
-  'apps',
-  'panel',
-  'public',
-  'docs',
-  'video-streak-and-rank-rewards-es.webp',
-);
 const MUSICA =
   process.env.MUSICA_RACHA ??
   join(homedir(), 'Divoox-privado', 'musica', 'cha-cha-cha-1950s-flute-violins-playful.mp3');
-const VOZ = 'Paulina (Enhanced)';
-const RITMO = '188';
+const CLAVE_ARCHIVO =
+  process.env.ELEVENLABS_CLAVE_ARCHIVO ??
+  join(homedir(), '.config', 'motor-escenia', 'elevenlabs-agents');
+const VOZ_ID = 'wF7p6L9pwDvZVDoqbRiE'; // «Paul», la voz que eligió Richard
+const SOLO_CUADROS = process.env.CUADROS === '1';
+const W = 1080;
+const H = 1920;
+const FRANJA = 330; // la franja fija del subtítulo
+const ALTO_UTIL = H - FRANJA;
+const AZUL = '#1F4D69';
+const VERDE_SUAVE = '#E7F6EC';
+const BLANCO = '#FFFFFF';
 const FPS = 30;
-const NOMBRES = ['tarjeta', 'regresiva', 'historial', 'historial-abajo', 'rangos', 'rangos-abajo'];
 
-rmSync(TRABAJO, { recursive: true, force: true });
-mkdirSync(CUADROS, { recursive: true });
-mkdirSync(ENTREGAS, { recursive: true });
-
+const b64 = (ruta) => readFileSync(ruta).toString('base64');
+const fuente = (paquete, archivo) =>
+  `url(data:font/ttf;base64,${b64(join(RAIZ, 'node_modules', '@expo-google-fonts', paquete, archivo))})`;
 const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 const duracion = (f) =>
   Number(sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]));
-const base64 = (ruta) => readFileSync(ruta).toString('base64');
-const fuente = (paquete, archivo) =>
-  `data:font/ttf;base64,${base64(join(RAIZ, 'node_modules', '@expo-google-fonts', paquete, archivo))}`;
 
+const NOMBRES = ['tarjeta', 'regresiva', 'historial', 'historial-abajo', 'rangos', 'rangos-abajo'];
 for (const n of NOMBRES)
   if (!existsSync(join(TOMAS, `${n}.png`)))
     throw new Error(`falta la toma ${n}: corre capturas-racha.mjs con SOLO_VIDEO=1`);
-if (!existsSync(MUSICA)) throw new Error(`falta la música: ${MUSICA}`);
-
 const TOMA = Object.fromEntries(
   NOMBRES.map((n) => [
     n,
     {
-      src: `data:image/png;base64,${base64(join(TOMAS, `${n}.png`))}`,
+      png: join(TOMAS, `${n}.png`),
       cajas: JSON.parse(readFileSync(join(TOMAS, `${n}.json`), 'utf8')),
-      medida: [750, 1624],
     },
   ]),
 );
+const ANCHO_TOMA = 750;
 
-// ── El guion ──
-// voz: lo que se lee (Divoox se escribe «Dívox» para que la voz lo diga bien); sub: el subtítulo
-// (*así* va en verde). foco: las cajas que el encuadre muestra; marcas: el círculo y en qué parte de la
-// frase aparece; arriba: el borde de arriba que el encuadre no pasa (deja fuera lo que no es de la
-// racha). Las cifras son las de la regla de fábrica (RACHA_FABRICA) y la escalera (HITOS_PUNTOS).
+// ── El guion: una escena cada dos o tres segundos ──
+// G: toma, marca (cajas que encierra el recuadro), color del recuadro y `arriba` (lo que no se muestra
+//    por encima: en el inicio, los contadores del día, que no son de la racha).
+// P: toma, fondo, título grande y texto al lado. F: fondo, frase grande y texto. L: el cierre.
+// voz: lo que dice Paul; sub: el subtítulo (<b> rojo de acento, <b class="v"> verde de lo que se gana).
+// Las cifras son las de la regla de fábrica (RACHA_FABRICA) y la escalera de rangos (HITOS_PUNTOS).
 const ESCENAS = [
   {
+    t: 'G',
     toma: 'tarjeta',
-    seccion: 1,
-    voz: '¿Sabías que conectarte en Dívox te baja la comisión?',
-    sub: '¿Sabías que conectarte en Divoox *te baja la comisión*?',
-    foco: ['dias', 'mult', 'semana'],
-    marcas: [
-      ['dias', 0],
-      ['mult', 0.55],
-    ],
+    marca: ['dias', 'semana', 'mult'],
+    color: 'verde',
     arriba: 470,
+    voz: '¿Sabías que conectarte en Divoox te baja la comisión?',
+    sub: '¿Sabías que conectarte en Divoox <b class="v">te baja la comisión</b>?',
   },
   {
-    cortina: 1,
-    voz: 'Primero: tu racha.',
-    titulo: 'Tu racha',
-    lema: ['Más te conectas, ', 'menos comisión'],
+    t: 'F',
+    fondo: AZUL,
+    grande: '1 · Tu racha',
+    texto: 'Más te conectas,<br><b class="v">menos comisión</b>',
+    voz: 'Primero, tu racha.',
   },
   {
+    t: 'G',
     toma: 'tarjeta',
-    seccion: 1,
+    marca: ['hoy'],
+    color: 'verde',
+    arriba: 470,
     voz: 'Cada hora conectado te da un centavo de descuento.',
-    sub: 'Cada hora conectado: *1 centavo de descuento*',
-    foco: ['hoy'],
-    marcas: [['hoy', 0.15]],
-    arriba: 470,
+    sub: 'Cada hora conectado: <b class="v">1 centavo de descuento</b>.',
   },
   {
+    t: 'P',
     toma: 'tarjeta',
-    seccion: 1,
-    voz: 'Con cuatro horas conectado, el día cuenta para tu racha.',
-    sub: 'Con *4 horas* conectado, el día cuenta para tu racha',
-    foco: ['horas', 'barra'],
-    marcas: [['barra', 0.1]],
-    arriba: 470,
+    fondo: BLANCO,
+    titulo: '4 horas',
+    texto: 'conectado y el día <b class="v">cuenta para tu racha</b>',
+    voz: 'Con cuatro horas conectado, el día cuenta.',
+    sub: 'Con <b class="v">4 horas</b> conectado, el día cuenta.',
   },
   {
-    toma: 'tarjeta',
-    seccion: 1,
-    voz: 'Y mientras más días seguidos, más sube tu multiplicador: hasta el doble, desde el día siete.',
-    sub: 'Más días seguidos, más sube tu multiplicador: *hasta ×2 desde el día 7*',
-    foco: ['semana', 'mult'],
-    marcas: [
-      ['semana', 0],
-      ['mult', 0.5],
-    ],
-    arriba: 470,
+    t: 'F',
+    fondo: VERDE_SUAVE,
+    grande: '<span class="v">×2</span>',
+    texto: 'desde el día 7<br>de racha seguida',
+    voz: 'Y mientras más días seguidos, más sube tu multiplicador: hasta el doble.',
   },
   {
+    t: 'G',
     toma: 'regresiva',
-    seccion: 1,
-    voz: 'Si te desconectas, tienes veinticinco minutos para volver. Y si se cae la señal, no pierdes nada.',
-    sub: 'Si te desconectas, tienes *25 minutos* para volver. Si se cae la señal, *no pierdes nada*',
-    foco: ['aviso'],
-    marcas: [['aviso', 0.1]],
-    arriba: 740,
+    marca: ['aviso'],
+    color: 'rojo',
+    arriba: 380,
+    voz: '¿Te desconectas? Tienes veinticinco minutos para volver.',
+    sub: '¿Te desconectas? Tienes <b>25 minutos</b> para volver.',
   },
   {
+    t: 'F',
+    fondo: BLANCO,
+    grande: '¿Sin señal?',
+    texto: '<b class="v">No pierdes nada.</b>',
+    voz: 'Y si se cae la señal, no pierdes nada.',
+  },
+  {
+    t: 'P',
     toma: 'historial',
-    seccion: 1,
+    fondo: AZUL,
+    titulo: 'Se guarda',
+    texto: 'y te <b class="v">baja la comisión</b> de tus próximos viajes',
     voz: 'Lo que juntas se guarda, y te baja la comisión de tus próximos viajes.',
-    sub: 'Lo que juntas se guarda y *baja la comisión* de tus próximos viajes',
-    foco: ['saldo', 'mejor'],
-    marcas: [['saldo', 0.2]],
+    sub: 'Lo que juntas se guarda y <b class="v">baja tu comisión</b>.',
   },
   {
+    t: 'G',
     toma: 'historial-abajo',
-    seccion: 1,
-    voz: 'Además, ganas bonos a los tres, a los siete y a los treinta días.',
-    sub: 'Además, *bonos* a los 3, a los 7 y a los 30 días',
-    foco: ['bonos'],
-    marcas: [['bonos', 0.15]],
+    marca: ['bonos'],
+    color: 'verde',
+    voz: 'Y ganas bonos a los tres, a los siete y a los treinta días.',
+    sub: 'Y ganas <b class="v">bonos</b> a los 3, 7 y 30 días.',
   },
   {
-    cortina: 2,
-    voz: 'Segundo: tu rango.',
-    titulo: 'Tu rango',
-    lema: ['Más viajas, ', 'más premios en dólares'],
+    t: 'F',
+    fondo: AZUL,
+    grande: '2 · Tu rango',
+    texto: 'Más viajas,<br><b class="v">más premios en dólares</b>',
+    voz: 'Segundo, tu rango.',
   },
   {
+    t: 'G',
     toma: 'rangos',
-    seccion: 2,
+    marca: ['puntos'],
+    color: 'verde',
     voz: 'Cada viaje te suma puntos de rango.',
-    sub: 'Cada viaje te suma *puntos de rango*',
-    foco: ['puntos'],
-    marcas: [['puntos', 0.2]],
+    sub: 'Cada viaje te suma <b class="v">puntos de rango</b>.',
   },
   {
+    t: 'P',
     toma: 'rangos',
-    seccion: 2,
-    voz: 'Llegas a Bronce y ganas tu premio. Y la barra de Plata ya se va llenando.',
-    sub: 'Llegas a Bronce y *ganas tu premio*. La barra de Plata ya se va llenando',
-    foco: ['bronce', 'plata', 'oro'],
-    marcas: [
-      ['bronce', 0],
-      ['plata', 0.55],
-    ],
+    fondo: VERDE_SUAVE,
+    titulo: 'Bronce: ganado',
+    texto: 'y la barra de <b class="v">Plata</b> ya se va llenando',
+    voz: 'Llegas a Bronce y ganas tu premio. Y Plata ya se va llenando.',
+    sub: 'Llegas a Bronce y <b class="v">ganas tu premio</b>.',
   },
   {
+    t: 'G',
     toma: 'rangos-abajo',
-    seccion: 2,
-    voz: 'Cada rango trae su premio en dólares: desde veinte, hasta mil dólares con Corona.',
-    sub: 'Cada rango trae su premio: *de 20 hasta 1.000 dólares* con Corona',
-    foco: ['leyenda', 'corona'],
-    marcas: [['corona', 0.45]],
+    marca: ['corona'],
+    color: 'verde',
+    voz: 'Cada rango trae su premio en dólares.',
+    sub: 'Cada rango trae su <b class="v">premio en dólares</b>.',
   },
-  { cierre: true, voz: 'Actualiza Dívox Driver, y empieza tu racha hoy.' },
+  {
+    t: 'F',
+    fondo: BLANCO,
+    grande: 'Hasta <span class="v">1.000 US$</span>',
+    texto: 'con Corona',
+    voz: 'Desde veinte, hasta mil dólares con Corona.',
+  },
+  {
+    t: 'L',
+    voz: 'Actualiza Divoox Driver, y empieza tu racha hoy.',
+  },
 ];
 
-// Un subtítulo largo va en dos tramos, cortado en su primer punto o dos puntos.
-const partir = (texto) => {
-  if (texto.length <= 56) return [texto];
-  const m = /^(.+?[.:])\s+(.+)$/.exec(texto);
-  return m ? [m[1], m[2]] : [texto];
-};
-for (const e of ESCENAS) if (e.sub) e.trozos = partir(e.sub);
+const CSS = `
+@font-face{font-family:P;font-weight:800;src:${fuente('poppins', '800ExtraBold/Poppins_800ExtraBold.ttf')};}
+@font-face{font-family:P;font-weight:700;src:${fuente('poppins', '700Bold/Poppins_700Bold.ttf')};}
+@font-face{font-family:M;src:${fuente('montserrat', '500Medium/Montserrat_500Medium.ttf')};}
+*{margin:0;box-sizing:border-box}
+body{width:${W}px;height:${H}px;overflow:hidden;font-family:M;color:#101010;background:transparent}
+.full{position:absolute;inset:0}
+.cap{position:absolute;left:0;top:0;width:${W}px;height:${ALTO_UTIL}px;overflow:hidden;background:#F4F5F6}
+.cap img{position:absolute}
+.marca{position:absolute;border-radius:28px}
+.rojo{border:10px solid #F20D20}
+.verde{border:10px solid #0D7A3A}
+.sombra{box-shadow:0 0 0 9999px rgba(16,16,16,.14)}
+.franja{position:absolute;left:0;bottom:0;width:${W}px;height:${FRANJA}px;background:#F4F5F6;border-top:1px solid #e3e5e8;display:flex;align-items:center;justify-content:center;padding:0 64px;text-align:center}
+.franja p{font-family:P;font-weight:700;font-size:56px;line-height:1.22}
+b{color:#F20D20}
+.v,b.v{color:#0D7A3A}
+.oscuro .v,.oscuro b.v{color:#5EDC8C}
+.oscuro b{color:#FF6B76}
+.tel{position:absolute;border:3px solid #2a2a2a;border-radius:46px;overflow:hidden;background:#fff;box-shadow:0 26px 60px rgba(0,0,0,.24)}
+.tel img{position:absolute;left:0}
+.lado{position:absolute;left:560px;right:56px;top:0;bottom:${FRANJA}px;display:flex;flex-direction:column;justify-content:center}
+.lado h2{font-family:P;font-weight:800;font-size:84px;line-height:1.05}
+.lado p{font-size:52px;line-height:1.28;margin-top:30px}
+.frase{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 80px}
+.frase h1{font-family:P;font-weight:800;font-size:150px;line-height:1.02}
+.frase p{font-size:68px;line-height:1.25;margin-top:44px}
+.oscuro{color:#fff}
+.icono{width:360px;height:360px;border-radius:82px;box-shadow:0 22px 60px rgba(0,0,0,.35)}
+.boton{margin-top:56px;background:#0D7A3A;color:#fff;border-radius:999px;padding:30px 70px;font-family:P;font-weight:800;font-size:54px}
+.logo{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);width:420px}
+.logo svg{width:100%;height:auto}
+`;
 
-// ── La voz: un bloque por escena, con su duración real ──
-let reloj = 0;
-const ENTRADA = 0.12; // la voz entra un poco después del corte
-for (const [i, e] of ESCENAS.entries()) {
-  const aiff = join(TRABAJO, `voz-${i}.aiff`);
-  const wav = join(TRABAJO, `voz-${i}.wav`);
-  sh('say', ['-v', VOZ, '-r', RITMO, '-o', aiff, e.voz]);
-  sh('ffmpeg', ['-loglevel', 'error', '-y', '-i', aiff, '-ar', '48000', '-ac', '1', wav]);
-  e.wav = wav;
-  e.dur = duracion(wav);
-  e.inicio = reloj;
-  e.vozEn = i === 0 ? 0.02 : reloj + ENTRADA;
-  const cola = e.cortina ? 0.15 : e.cierre ? 1.6 : 0.3;
-  e.fin = e.vozEn + e.dur + cola;
-  reloj = e.fin;
-}
-const TOTAL = ESCENAS.at(-1).fin;
-console.log(`duración: ${TOTAL.toFixed(1)} s`);
-if (TOTAL < 40 || TOTAL > 56) throw new Error(`el video dura ${TOTAL.toFixed(1)} s (40 a 55)`);
-writeFileSync(
-  join(TRABAJO, 'tiempos.json'),
-  JSON.stringify(
-    ESCENAS.map((e) => ({ voz: e.voz, inicio: e.inicio, vozEn: e.vozEn, fin: e.fin })),
-    null,
-    1,
-  ),
+const ICONO = `data:image/png;base64,${b64(join(RAIZ, 'apps', 'repartidor', 'assets', 'icon.png'))}`;
+const LOGO = readFileSync(
+  join(RAIZ, 'identidad-divoox', 'Divoox_Vectoriales', '02_Logo_Completo_Fondo_Oscuro.svg'),
+  'utf8',
 );
+const imagen = (toma) => `data:image/png;base64,${b64(TOMA[toma].png)}`;
+const union = (toma, claves) => {
+  const cajas = claves.map((c) => TOMA[toma].cajas[c]);
+  const x0 = Math.min(...cajas.map((c) => c[0]));
+  const y0 = Math.min(...cajas.map((c) => c[1]));
+  const x1 = Math.max(...cajas.map((c) => c[0] + c[2]));
+  const y1 = Math.max(...cajas.map((c) => c[1] + c[3]));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+};
 
-// ── El sonido: voz a -15 LUFS; la música muy por debajo, y se agacha cuando habla la voz ──
-const pistaVoz = join(TRABAJO, 'voz.wav');
+// Devuelve el cuerpo de la escena (lo que se acerca), la franja (fija) y el punto hacia donde se acerca.
+function escena(e) {
+  const oscuro = e.fondo === AZUL ? 'oscuro' : '';
+  const franja = e.sub ? `<div class="franja"><p>${e.sub}</p></div>` : '';
+  if (e.t === 'G') {
+    const m = union(e.toma, e.marca);
+    // Acercado para que el detalle ocupe casi todo el ancho, al medio del espacio útil. Lo de arriba de
+    // `arriba` no se muestra (queda fondo claro) y la foto nunca deja hueco a los lados.
+    const f = Math.max(W / ANCHO_TOMA, Math.min(2.2, (W - 80) / (m.w + 60)));
+    const ancho = ANCHO_TOMA * f;
+    const left = Math.max(W - ancho, Math.min(0, W / 2 - (m.x + m.w / 2) * f));
+    // Sin franjas vacías: el borde de `arriba` queda pegado arriba y la foto llega hasta la franja.
+    let top = ALTO_UTIL * 0.46 - (m.y + m.h / 2) * f;
+    if (e.arriba) top = Math.min(top, 60 - e.arriba * f);
+    top = Math.max(top, ALTO_UTIL - 1624 * f);
+    const mx = m.x * f + left;
+    const my = m.y * f + top;
+    const recorte = e.arriba ? `clip-path:inset(${e.arriba * f}px 0 0 0);` : '';
+    return {
+      foco: [mx + (m.w * f) / 2, my + (m.h * f) / 2],
+      cuerpo: `<div class="cap"><img style="left:${left}px;top:${top}px;width:${ancho}px;${recorte}" src="${imagen(e.toma)}"><div class="marca sombra ${e.color}" style="left:${mx - 16}px;top:${my - 16}px;width:${m.w * f + 32}px;height:${m.h * f + 32}px"></div></div>`,
+      franja,
+    };
+  }
+  if (e.t === 'P') {
+    const tw = 460;
+    const th = 1000;
+    return {
+      foco: [W / 2, ALTO_UTIL / 2],
+      cuerpo: `<div class="full ${oscuro}" style="background:${e.fondo}"><div class="tel" style="left:56px;top:${(ALTO_UTIL - th) / 2}px;width:${tw}px;height:${th}px"><img style="top:0;width:${tw}px" src="${imagen(e.toma)}"></div><div class="lado"><h2>${e.titulo}</h2><p>${e.texto}</p></div></div>`,
+      franja,
+    };
+  }
+  if (e.t === 'F')
+    return {
+      foco: [W / 2, H / 2],
+      cuerpo: `<div class="full ${oscuro}" style="background:${e.fondo}"><div class="frase"><h1>${e.grande}</h1><p>${e.texto}</p></div></div>`,
+      franja: '',
+    };
+  return {
+    foco: [W / 2, H / 2 - 120],
+    cuerpo: `<div class="full oscuro" style="background:${AZUL}"><div class="frase" style="padding-bottom:200px"><img class="icono" src="${ICONO}"><h1 style="font-size:96px;margin-top:70px">Actualiza<br>Divoox Driver</h1><div class="boton">Empieza tu racha hoy</div></div><div class="logo">${LOGO}</div></div>`,
+    franja: '',
+  };
+}
+
+// ── La voz de Paul (ElevenLabs), guardada por su texto ──
+async function hablar(texto) {
+  mkdirSync(VOCES, { recursive: true });
+  const huella = createHash('sha256').update(`${VOZ_ID}|${texto}`).digest('hex').slice(0, 16);
+  const archivo = join(VOCES, `${huella}.mp3`);
+  if (existsSync(archivo)) return archivo;
+  const clave = readFileSync(CLAVE_ARCHIVO, 'utf8').trim();
+  const r = await fetch(
+    `https://api.elevenlabs.io/v1/text-to-speech/${VOZ_ID}?output_format=mp3_44100_128`,
+    {
+      method: 'POST',
+      headers: { 'xi-api-key': clave, 'content-type': 'application/json', accept: 'audio/mpeg' },
+      body: JSON.stringify({
+        text: texto,
+        model_id: 'eleven_multilingual_v2',
+        voice_settings: {
+          stability: 0.45,
+          similarity_boost: 0.8,
+          style: 0.25,
+          use_speaker_boost: true,
+        },
+      }),
+    },
+  );
+  if (!r.ok) throw new Error(`ElevenLabs respondió ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  writeFileSync(archivo, Buffer.from(await r.arrayBuffer()));
+  return archivo;
+}
+
+const navegador = await chromium.launch();
+const pagina = await navegador.newPage({
+  viewport: { width: W, height: H },
+  deviceScaleFactor: 2,
+});
+const pintar = async (html, ruta, transparente = false) => {
+  await pagina.setContent(`<html><head><style>${CSS}</style></head><body>${html}</body></html>`);
+  await pagina.evaluate(() => document.fonts.ready);
+  await pagina.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+  await pagina.screenshot({ path: ruta, omitBackground: transparente });
+};
+
+if (SOLO_CUADROS) {
+  // Un cuadro de cada tipo de escena, tal como sale (la escena y su franja juntas), para revisar.
+  rmSync(MUESTRAS, { recursive: true, force: true });
+  mkdirSync(MUESTRAS, { recursive: true });
+  const muestra = [
+    ['1-celular-grande', 0],
+    ['1b-celular-grande-aviso', 5],
+    ['1c-celular-grande-corona', 12],
+    ['2-celular-pequeno-con-texto', 3],
+    ['3-frase-sola-azul', 1],
+    ['4-frase-sola-verde', 4],
+    ['5-frase-sola-blanco', 6],
+    ['6-cierre', ESCENAS.length - 1],
+  ];
+  for (const [nombre, i] of muestra) {
+    const { cuerpo, franja } = escena(ESCENAS[i]);
+    const grande = join(MUESTRAS, `${nombre}-2x.png`);
+    const png = join(MUESTRAS, `${nombre}.png`);
+    await pintar(cuerpo + franja, grande);
+    sh('ffmpeg', ['-loglevel', 'error', '-y', '-i', grande, '-vf', `scale=${W}:${H}`, png]);
+    rmSync(grande);
+    console.log(`cuadro: ${png}`);
+  }
+  await navegador.close();
+  process.exit(0);
+}
+
+if (!existsSync(MUSICA)) throw new Error(`falta la música: ${MUSICA}`);
+rmSync(TRABAJO, { recursive: true, force: true });
+mkdirSync(TRABAJO, { recursive: true });
+const piezas = [];
+try {
+  for (const [i, e] of ESCENAS.entries()) {
+    const voz = await hablar(e.voz);
+    const d = duracion(voz) + (e.t === 'L' ? 1.6 : 0.35);
+    const { foco, cuerpo, franja } = escena(e);
+    const fondo = join(TRABAJO, `c${i}.png`);
+    const capa = join(TRABAJO, `s${i}.png`);
+    await pintar(cuerpo, fondo);
+    await pintar(franja, capa, true);
+    const n = Math.round(d * FPS);
+    const zmax = e.t === 'G' ? 1.16 : e.t === 'P' ? 1.06 : 1.08;
+    const [cx, cy] = foco;
+    const zx = `max(0,min(iw-iw/zoom,${cx * 2}-iw/zoom/2))`;
+    const zy = `max(0,min(ih-ih/zoom,${cy * 2}-ih/zoom/2))`;
+    const mp4 = join(TRABAJO, `e${i}.mp4`);
+    sh('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      String(d),
+      '-i',
+      fondo,
+      '-loop',
+      '1',
+      '-framerate',
+      String(FPS),
+      '-t',
+      String(d),
+      '-i',
+      capa,
+      '-i',
+      voz,
+      '-filter_complex',
+      `[0:v]zoompan=z='1+${(zmax - 1).toFixed(3)}*(1-cos(PI*min(on/${n},1)))/2':x='${zx}':y='${zy}':d=1:s=${W}x${H}:fps=${FPS}[c];` +
+        `[1:v]scale=${W}:${H},format=rgba[s];[c][s]overlay=0:0,format=yuv420p,setsar=1[v];` +
+        `[2:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,adelay=120|120,apad=whole_dur=${d}[a]`,
+      '-map',
+      '[v]',
+      '-map',
+      '[a]',
+      '-t',
+      String(d),
+      '-c:v',
+      'libx264',
+      '-preset',
+      'medium',
+      '-crf',
+      '20',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '160k',
+      mp4,
+    ]);
+    piezas.push([mp4, d]);
+    console.log(`escena ${i} (${e.t}): ${d.toFixed(1)} s`);
+  }
+} finally {
+  await navegador.close();
+}
+
+const total = piezas.reduce((s, [, d]) => s + d, 0);
+console.log(`duración: ${total.toFixed(1)} s`);
+if (total < 40 || total > 56) throw new Error(`el video dura ${total.toFixed(1)} s (40 a 55)`);
+const lista = join(TRABAJO, 'lista.txt');
+writeFileSync(lista, piezas.map(([p]) => `file '${p}'`).join('\n'));
+const unido = join(TRABAJO, 'unido.mp4');
+sh('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lista, '-c', 'copy', unido]);
+
+// Voz a -16 LUFS; música a -28 LUFS por debajo, que se agacha un poco cuando habla la voz.
+const musica = join(TRABAJO, 'musica.wav');
 sh('ffmpeg', [
-  '-loglevel',
-  'error',
-  '-y',
-  ...ESCENAS.flatMap((e) => ['-i', e.wav]),
-  '-filter_complex',
-  `${ESCENAS.map((e, i) => `[${i}]adelay=${Math.round(e.vozEn * 1000)}:all=1[v${i}]`).join(';')};${ESCENAS.map((_, i) => `[v${i}]`).join('')}amix=inputs=${ESCENAS.length}:normalize=0,apad,atrim=0:${TOTAL.toFixed(3)},acompressor=threshold=0.1:ratio=3:attack=5:release=80,loudnorm=I=-15:TP=-1.5:LRA=7[s]`,
-  '-map',
-  '[s]',
-  '-ar',
-  '48000',
-  pistaVoz,
-]);
-const pistaMusica = join(TRABAJO, 'musica.wav');
-sh('ffmpeg', [
-  '-loglevel',
+  '-v',
   'error',
   '-y',
   '-stream_loop',
@@ -250,292 +455,61 @@ sh('ffmpeg', [
   '-i',
   MUSICA,
   '-t',
-  TOTAL.toFixed(3),
+  total.toFixed(3),
   '-af',
-  `loudnorm=I=-20:TP=-2,afade=t=in:d=0.4,afade=t=out:st=${(TOTAL - 1.4).toFixed(3)}:d=1.4`,
+  `loudnorm=I=-28:TP=-6:LRA=7,afade=t=in:d=0.8,afade=t=out:st=${(total - 2).toFixed(2)}:d=2`,
   '-ar',
-  '48000',
+  '44100',
   '-ac',
   '2',
-  pistaMusica,
+  musica,
 ]);
-const pistaFinal = join(TRABAJO, 'sonido.m4a');
-sh('ffmpeg', [
-  '-loglevel',
-  'error',
-  '-y',
-  '-i',
-  pistaVoz,
-  '-i',
-  pistaMusica,
-  '-filter_complex',
-  // La música suave por debajo y, mientras habla la voz, más abajo; todo a -14 LUFS (lo de las redes).
-  '[0]asplit=2[voz][llave];[1]volume=0.3[m];[m][llave]sidechaincompress=threshold=0.03:ratio=4:attack=30:release=400[mb];[voz]pan=stereo|c0=c0|c1=c0[vs];[vs][mb]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[s]',
-  '-map',
-  '[s]',
-  '-ar',
-  '48000',
-  '-c:a',
-  'aac',
-  '-b:a',
-  '128k',
-  pistaFinal,
-]);
-
-// ── La imagen: una página que pinta el cuadro del segundo que se le pida ──
-const ICONO = `data:image/png;base64,${base64(join(RAIZ, 'apps', 'repartidor', 'assets', 'icon.png'))}`;
-const LOGO = `data:image/svg+xml;base64,${base64(join(RAIZ, 'identidad-divoox', 'Divoox_Vectoriales', '01_Logo_Completo_Fondo_Claro.svg'))}`;
-const VERDE = '#0D7A3A';
-const ROJO = '#F20D20';
-const CSS = `
-@font-face { font-family: P; font-weight: 800; src: url(${fuente('poppins', '800ExtraBold/Poppins_800ExtraBold.ttf')}); }
-@font-face { font-family: P; font-weight: 700; src: url(${fuente('poppins', '700Bold/Poppins_700Bold.ttf')}); }
-@font-face { font-family: M; font-weight: 600; src: url(${fuente('montserrat', '600SemiBold/Montserrat_600SemiBold.ttf')}); }
-* { box-sizing: border-box; margin: 0; }
-body { width: 720px; height: 1280px; overflow: hidden; background: #F4F6F5; font-family: P; color: #101010; }
-.capa { position: absolute; inset: 0; overflow: hidden; background: #F4F6F5; }
-.capa img.toma { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.capa svg { position: absolute; inset: 0; }
-.seccion { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); background: #fff;
-  border-radius: 999px; padding: 12px 28px; font-size: 28px; font-weight: 800; white-space: nowrap;
-  box-shadow: 0 6px 24px rgba(0,0,0,.16); display: flex; align-items: center; gap: 14px; }
-.seccion b { background: ${VERDE}; color: #fff; width: 42px; height: 42px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 26px; }
-.velo { position: absolute; left: 0; right: 0; top: 800px; bottom: 0;
-  background: linear-gradient(to bottom, rgba(244,246,245,0), rgba(244,246,245,.97) 90px, #F4F6F5 150px); }
-.sub { position: absolute; left: 36px; right: 36px; top: 905px; text-align: center; }
-.sub span { display: inline; background: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone;
-  padding: 6px 16px; border-radius: 14px; font-size: 48px; line-height: 1.42; font-weight: 800;
-  box-shadow: 0 6px 22px rgba(0,0,0,.18); }
-.sub i { font-style: normal; color: ${VERDE}; }
-.cortina { background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.cortina .num { width: 220px; height: 220px; border-radius: 50%; background: ${VERDE}; color: #fff;
-  display: flex; align-items: center; justify-content: center; font-size: 140px; font-weight: 800; }
-.cortina h1 { margin-top: 34px; font-size: 104px; font-weight: 800; line-height: 1; }
-.cortina p { margin: 30px 60px 0; font-family: M; font-weight: 600; font-size: 40px; text-align: center; line-height: 1.3; }
-.cortina p i { font-style: normal; color: ${VERDE}; font-family: P; font-weight: 800; }
-.cortina .raya { margin-top: 36px; width: 120px; height: 10px; border-radius: 5px; background: ${ROJO}; }
-.cierre { background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.cierre .icono { width: 280px; height: 280px; border-radius: 64px; box-shadow: 0 18px 50px rgba(31,77,105,.28); }
-.cierre h1 { margin: 56px 50px 0; font-size: 76px; font-weight: 800; line-height: 1.05; text-align: center; }
-.cierre .boton { margin-top: 44px; background: ${VERDE}; color: #fff; border-radius: 999px; padding: 24px 56px;
-  font-size: 40px; font-weight: 800; }
-.cierre .logo { position: absolute; bottom: 120px; height: 58px; }
-`;
-
-const navegador = await chromium.launch();
-try {
-  const p = await navegador.newPage({
-    viewport: { width: 720, height: 1280 },
-    deviceScaleFactor: 1,
-  });
-  await p.setContent(
-    `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body></body></html>`,
-  );
-  await p.evaluate(
-    ({ escenas, tomas, icono, logo, verde }) => {
-      const ANCHO = 720;
-      const ALTO = 1280;
-      const RAZON = ANCHO / ALTO;
-      const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-      const mezcla = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-      // El encuadre: lo importante, lo más grande que quepa entre el rótulo de arriba (130 px) y los
-      // subtítulos (860 px), con su centro a 500 px; la foto llena siempre el ancho. Lo que queda fuera
-      // de la foto (arriba del borde que no se muestra, o debajo de ella) es fondo claro.
-      const MEDIO = 500 / ALTO;
-      const encuadre = (toma, e, holgura) => {
-        const [W] = toma.medida;
-        const cajas = e.foco.map((c) => toma.cajas[c]);
-        const x0 = Math.min(...cajas.map((c) => c[0]));
-        const y0 = Math.min(...cajas.map((c) => c[1]));
-        const x1 = Math.max(...cajas.map((c) => c[0] + c[2]));
-        const y1 = Math.max(...cajas.map((c) => c[1] + c[3]));
-        const k = Math.max(
-          ANCHO / W,
-          Math.min((ANCHO - 60) / (x1 - x0 + holgura), 700 / (y1 - y0 + holgura), 1.55),
-        );
-        const w = ANCHO / k;
-        const h = w / RAZON;
-        const x = Math.max(0, Math.min(W - w, (x0 + x1) / 2 - w / 2));
-        // Sin hueco vacío arriba: lo primero que se ve de la foto entra a lo más a 140 px del borde.
-        const y = Math.max((y0 + y1) / 2 - h * MEDIO, (e.arriba ?? 0) - 140 / k);
-        return [x, y, w, h];
-      };
-      for (const e of escenas) {
-        const capa = document.createElement('div');
-        capa.className = 'capa';
-        capa.style.opacity = '0';
-        if (e.toma) {
-          const toma = tomas[e.toma];
-          const img = document.createElement('img');
-          img.className = 'toma';
-          img.src = toma.src;
-          if (e.arriba) img.style.clipPath = `inset(${e.arriba}px 0 0 0)`;
-          capa.append(img);
-          const ns = 'http://www.w3.org/2000/svg';
-          const svg = document.createElementNS(ns, 'svg');
-          svg.setAttribute('viewBox', `0 0 ${ANCHO} ${ALTO}`);
-          e.elipses = e.marcas.map(() => {
-            const el = document.createElementNS(ns, 'ellipse');
-            el.setAttribute('fill', 'none');
-            el.setAttribute('stroke', verde);
-            el.setAttribute('stroke-width', '9');
-            el.setAttribute('stroke-linecap', 'round');
-            el.setAttribute('pathLength', '100');
-            el.setAttribute('stroke-dasharray', '100');
-            svg.append(el);
-            return el;
-          });
-          capa.append(svg);
-          const sec = document.createElement('div');
-          sec.className = 'seccion';
-          sec.innerHTML =
-            e.seccion === 1 ? '<b>1</b>Tu Racha Divoox' : '<b>2</b>Tu rango y sus premios';
-          capa.append(sec);
-          const velo = document.createElement('div');
-          velo.className = 'velo';
-          capa.append(velo);
-          e.subs = e.trozos.map((trozo) => {
-            const sub = document.createElement('div');
-            sub.className = 'sub';
-            sub.innerHTML = `<span>${trozo.replace(/\*([^*]+)\*/g, '<i>$1</i>')}</span>`;
-            capa.append(sub);
-            return sub;
-          });
-          e.img = img;
-          e.final = encuadre(toma, e, 60);
-          e.ancho = encuadre(toma, e, 260);
-        } else if (e.cortina) {
-          capa.classList.add('cortina');
-          capa.innerHTML = `<div class="num">${e.cortina}</div><h1>${e.titulo}</h1><p>${e.lema[0]}<i>${e.lema[1]}</i></p><div class="raya"></div>`;
-        } else {
-          capa.classList.add('cierre');
-          capa.innerHTML = `<img class="icono" src="${icono}"><h1>Actualiza Divoox Driver</h1><div class="boton">Empieza tu racha hoy</div><img class="logo" src="${logo}">`;
-        }
-        e.capa = capa;
-        document.body.append(capa);
-      }
-      // Si la escena anterior es la misma pantalla, la cámara viaja desde donde quedó (sin fundido).
-      escenas.forEach((e, i) => {
-        const prev = escenas[i - 1];
-        e.continua = Boolean(e.toma && prev?.toma === e.toma);
-        e.desde = e.continua ? prev.final : e.toma ? e.ancho : null;
-      });
-      window.pintar = (t) => {
-        const i = escenas.findIndex((e) => t >= e.inicio && t < e.fin);
-        const actual = i < 0 ? escenas.length - 1 : i;
-        const e = escenas[actual];
-        const entra = t - e.inicio;
-        escenas.forEach((x, j) => {
-          const debajo = j === actual - 1 && !e.continua && entra < 0.22;
-          x.capa.style.opacity = j === actual || debajo ? '1' : '0';
-          x.capa.style.zIndex = String(j);
-        });
-        if (!e.continua && actual > 0) e.capa.style.opacity = String(suave(entra / 0.22));
-        if (e.toma) {
-          // Llega a su encuadre en 0,7 s y después se sigue acercando muy despacio.
-          const llegada = suave(entra / 0.7);
-          const largo = Math.max(0.1, e.fin - e.inicio - 0.7);
-          const empuje = 1 - 0.035 * suave((entra - 0.7) / largo);
-          let [x, y, w, h] = mezcla(e.desde, e.final, llegada);
-          const cx = x + w / 2;
-          const cy = y + h * MEDIO;
-          w *= empuje;
-          h *= empuje;
-          x = cx - w / 2;
-          y = cy - h * MEDIO;
-          const k = ANCHO / w;
-          // Cada tramo del subtítulo, cuando la voz llega a él (por la cantidad de letras).
-          const avance = (t - e.vozEn) / e.dur;
-          let letras = 0;
-          const total = e.trozos.join('').length;
-          e.subs.forEach((sub, n) => {
-            const desde = letras / total;
-            letras += e.trozos[n].length;
-            const hasta = n === e.subs.length - 1 ? 9 : letras / total;
-            sub.style.opacity = (n === 0 ? avance < hasta : avance >= desde && avance < hasta)
-              ? '1'
-              : '0';
-          });
-          e.img.style.transform = `scale(${k}) translate(${-x}px, ${-y}px)`;
-          e.marcas.forEach(([caja, cuando], n) => {
-            const [bx, by, bw, bh] = tomas[e.toma].cajas[caja];
-            const el = e.elipses[n];
-            el.setAttribute('cx', String((bx + bw / 2 - x) * k));
-            el.setAttribute('cy', String((by + bh / 2 - y) * k));
-            el.setAttribute('rx', String((bw / 2 + 22) * k));
-            el.setAttribute('ry', String((bh / 2 + 18) * k));
-            const desde = e.vozEn - e.inicio + Math.max(0.35, cuando * e.dur);
-            const trazo = suave((entra - desde) / 0.45);
-            el.setAttribute('stroke-dashoffset', String(100 - 100 * trazo));
-            el.style.visibility = trazo > 0 ? 'visible' : 'hidden';
-          });
-        } else if (e.cortina) {
-          e.capa.firstElementChild.style.transform = `scale(${0.86 + 0.14 * suave(entra / 0.3)})`;
-        } else {
-          e.capa.querySelector('.icono').style.transform =
-            `scale(${0.82 + 0.18 * suave(entra / 0.4)})`;
-        }
-      };
-    },
-    {
-      escenas: ESCENAS.map((e) => ({ ...e, wav: undefined })),
-      tomas: TOMA,
-      icono: ICONO,
-      logo: LOGO,
-      verde: VERDE,
-    },
-  );
-  await p.evaluate(() => document.fonts.ready);
-  await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
-  const cuadros = Math.ceil(TOTAL * FPS);
-  for (let n = 0; n < cuadros; n++) {
-    await p.evaluate((s) => window.pintar(s), n / FPS);
-    await p.screenshot({
-      path: join(CUADROS, `${String(n).padStart(5, '0')}.jpg`),
-      type: 'jpeg',
-      quality: 92,
-    });
-  }
-} finally {
-  await navegador.close();
-}
-
 const armar = (crf) =>
   sh('ffmpeg', [
-    '-loglevel',
+    '-v',
     'error',
     '-y',
-    '-framerate',
-    String(FPS),
     '-i',
-    join(CUADROS, '%05d.jpg'),
+    unido,
     '-i',
-    pistaFinal,
+    musica,
+    '-filter_complex',
+    '[0:a]loudnorm=I=-16:TP=-1.5:LRA=9,aresample=44100,asplit=2[vz][det];[1:a]aresample=44100[m];' +
+      '[m][det]sidechaincompress=threshold=0.05:ratio=2.5:attack=30:release=500[md];' +
+      '[vz][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]',
+    '-map',
+    '0:v',
+    '-map',
+    '[a]',
     '-c:v',
     'libx264',
     '-preset',
     'slow',
     '-crf',
     String(crf),
-    // Los cuadros son JPEG (rango completo): se pasan al rango de video normal que piden Docs y las redes.
-    '-vf',
-    'scale=in_range=pc:out_range=tv,format=yuv420p',
-    '-color_range',
-    'tv',
+    '-pix_fmt',
+    'yuv420p',
     '-c:a',
-    'copy',
-    '-shortest',
+    'aac',
+    '-b:a',
+    '160k',
+    '-ar',
+    '44100',
     '-movflags',
     '+faststart',
     SALIDA,
   ]);
-armar(21);
-if (statSync(SALIDA).size > 11.5 * 1024 * 1024) armar(25);
+armar(24);
+if (statSync(SALIDA).size > 11.5 * 1024 * 1024) armar(28);
 const mb = statSync(SALIDA).size / 1024 / 1024;
 if (mb > 12) throw new Error(`el video pesa ${mb.toFixed(1)} MB (máximo 12)`);
-
-// Portada de Docs: el gancho con su círculo ya dibujado.
-const cuadroPortada = join(CUADROS, `${String(Math.round(1.6 * FPS)).padStart(5, '0')}.jpg`);
-sh('cwebp', ['-quiet', '-q', '82', '-resize', '540', '960', cuadroPortada, '-o', PORTADA]);
-console.log(`video: ${SALIDA} · ${TOTAL.toFixed(1)} s · ${mb.toFixed(1)} MB`);
+// Sin voz audible no se entrega (Richard: «¿por qué sigue mudo?»): el promedio tiene que pasar de -30 dB.
+const medida =
+  spawnSync('ffmpeg', ['-hide_banner', '-i', SALIDA, '-af', 'volumedetect', '-f', 'null', '-'], {
+    encoding: 'utf8',
+  }).stderr ?? '';
+const promedio = Number(/mean_volume: (-?[\d.]+) dB/.exec(medida)?.[1] ?? '-99');
+if (!(promedio > -30)) throw new Error(`el sonido está muy bajo o no hay voz (${promedio} dB)`);
+console.log(
+  `video: ${SALIDA} · ${total.toFixed(1)} s · ${mb.toFixed(1)} MB · volumen medio ${promedio} dB`,
+);
