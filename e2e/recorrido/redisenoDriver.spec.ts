@@ -287,8 +287,36 @@ for (const idioma of ['es', 'en'] as const)
         data: { cotizacionId: cotizacion.id, metodoPago: 'efectivo' },
       });
       expect(pedido.ok(), await pedido.text()).toBe(true);
-      expect(((await pedido.json()) as { viaje: { id: string } }).viaje.id).toBeTruthy();
-      await expect(p.getByTestId('oferta-viaje')).toBeVisible({ timeout: 30_000 });
+      const viajeId = ((await pedido.json()) as { viaje: { id: string } }).viaje.id;
+      expect(viajeId).toBeTruthy();
+      try {
+        await expect(p.getByTestId('oferta-viaje')).toBeVisible({ timeout: 30_000 });
+      } catch (e) {
+        // Si la oferta no llega, la prueba dice por qué (el estado del despacho en la base), en vez
+        // de solo «no se vio»: el viaje, sus ofertas, si el conductor cuenta como disponible y qué
+        // más está buscando conductor delante de él.
+        const diagnostico = {
+          viaje: sql(
+            `SELECT o.estado_general, o.creado_en, v.estado FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = '${viajeId}'`,
+          ),
+          ofertas: sql(
+            `SELECT conductor_id = '${c}' AS es_el, estado, creado_en, expira_en FROM ofertas_operacion WHERE operacion_id = '${viajeId}'`,
+          ),
+          elegible: sql(
+            `SELECT servicio_id, ubicacion_en, datetime('now') AS ahora FROM conductores_elegibles WHERE conductor_id = '${c}'`,
+          ),
+          conductor: sql(
+            `SELECT conectado, pausado, zona_id, ubicacion_en, (SELECT COUNT(*) FROM conductor_ocupacion x WHERE x.conductor_id = '${c}') AS ocupado FROM repartidores WHERE usuario_id = '${c}'`,
+          ),
+          buscando: sql(
+            `SELECT servicio_id, zona_id, COUNT(*) AS n FROM operaciones WHERE estado_general = 'buscando' GROUP BY 1, 2`,
+          ),
+          conectadosMiami: sql(
+            `SELECT COUNT(*) AS n FROM repartidores WHERE conectado = 1 AND zona_id = 'US-FL-MIAMI'`,
+          ),
+        };
+        throw new Error(`La oferta no llegó: ${JSON.stringify(diagnostico)}`, { cause: e });
+      }
       await expect(p.getByTestId('etiqueta-servicio')).toBeVisible();
       await expect(p.getByTestId('datos-tres')).toBeVisible();
       await expect(p.getByTestId('ruta-driver')).toBeVisible();
