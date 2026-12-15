@@ -55,3 +55,16 @@ describe('C-CODIGO-EN-PRUEBAS', () => {
     expect(screen.queryByTestId('agente-codigo-prueba')).toBeNull();
   });
 });
+
+// C-ENTRADA-NUNCA-MUDA (15 dic 2026): Fernando, gerente de operaciones, escribía un 422 donde su cuenta
+// guardaba 412: el servidor responde lo mismo exista o no el número (no regala la lista), y la pantalla
+// quedaba muda tres días. Ahora enseña el número escrito y qué revisar.
+describe('C-ENTRADA-NUNCA-MUDA', () => {
+  it('el segundo paso muestra el número que escribió y qué revisar si no llega', async () => {
+    servidor(false);
+    await entrar();
+    const aviso = screen.getByTestId('agente-codigo-numero').textContent ?? '';
+    expect(aviso).toContain('04145551000');
+    expect(aviso).toContain('Si no llega en un minuto');
+  });
+});
