@@ -25,6 +25,7 @@ const T = {
       frio_o_danado: 'Llegó frío o dañado',
       tarde: 'Llegó muy tarde',
       repartidor: 'Problema con el repartidor',
+      repartidor_distinto: 'Quien llegó no era la persona de la foto',
       otro: 'Otra cosa',
     } as Record<string, string>,
     queFalto: '¿Qué faltó? Marca los platos.',
@@ -52,6 +53,7 @@ const T = {
       frio_o_danado: 'It arrived cold or damaged',
       tarde: 'It arrived very late',
       repartidor: 'Problem with the driver',
+      repartidor_distinto: 'The person who arrived wasn’t the one in the photo',
       otro: 'Something else',
     } as Record<string, string>,
     queFalto: 'What was missing? Check the items.',
@@ -186,27 +188,30 @@ export function ReportarProblema({
         <>
           <Text style={{ fontWeight: '700', marginBottom: 6 }}>{t.motivo}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-            {Object.entries(t.motivos).map(([clave, etiqueta]) => (
-              <Pressable
-                key={clave}
-                onPress={() => setMotivo(clave)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: motivo === clave }}
-                accessibilityLabel={etiqueta}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: motivo === clave ? '#F20D20' : '#D6D8DC',
-                  backgroundColor: motivo === clave ? '#F20D20' : '#fff',
-                }}
-              >
-                <Text style={{ color: motivo === clave ? '#fff' : '#101010', fontWeight: '700' }}>
-                  {etiqueta}
-                </Text>
-              </Pressable>
-            ))}
+            {Object.entries(t.motivos)
+              // C-FOTO-CONTROL-SOSPECHA: «no era la persona de la foto» lo dice solo el cliente del pedido.
+              .filter(([clave]) => clave !== 'repartidor_distinto' || usuario?.rol === 'cliente')
+              .map(([clave, etiqueta]) => (
+                <Pressable
+                  key={clave}
+                  onPress={() => setMotivo(clave)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: motivo === clave }}
+                  accessibilityLabel={etiqueta}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: motivo === clave ? '#F20D20' : '#D6D8DC',
+                    backgroundColor: motivo === clave ? '#F20D20' : '#fff',
+                  }}
+                >
+                  <Text style={{ color: motivo === clave ? '#fff' : '#101010', fontWeight: '700' }}>
+                    {etiqueta}
+                  </Text>
+                </Pressable>
+              ))}
           </View>
           {POR_PLATO.has(motivo) && lineas.length ? (
             <View style={{ marginBottom: 10, gap: 6 }}>

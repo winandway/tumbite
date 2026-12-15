@@ -77,6 +77,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperContratos.tsx', 'zone-agreements'],
   // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas en Verificaciones.
   ['CambiosFoto.tsx', 'driver-profile-photo'],
+  // C-FOTO-CONTROL-SOSPECHA: las fotos de control por revisar en Verificaciones.
+  ['FotosControl.tsx', 'identity-check-photos'],
   // C-PROMO-CONDUCTOR-FUNDADOR: el bloque «El Aguinaldo Divoox» de Promociones.
   ['ConductorFundador.tsx', 'divoox-aguinaldo'],
 ];

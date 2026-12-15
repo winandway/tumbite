@@ -49,6 +49,7 @@ import { anotarAparato, codigoPara, vincularCliente } from '../programaReferidos
 import { esLinea, usarCodigoDeConductor } from '../lineas';
 import { guardarError } from '../errores';
 import { huellaAparato } from '../regalosDivoox';
+import { pedirFotoControl, revisarAparatoDeConductor } from '../fotoControl';
 import { alConfirmarCelular } from '../saldoRegalos';
 import {
   enviarCapiDespues,
@@ -893,8 +894,14 @@ cuentas.post('/entrar', async (c) => {
   await anotarRastro(db, fila.id, 'entrada', origenDePeticion(c.req)).catch((e: unknown) =>
     console.error('entrar: rastro', e),
   );
-  await anotarAparato(db, fila.id, await huellaAparato(c.req.header('x-aparato'))).catch(
-    (e: unknown) => console.error('entrar: aparato', e),
+  // C-FOTO-CONTROL-SOSPECHA: un aparato nuevo del conductor deja su foto de control pedida (antes de anotarlo).
+  const huellaNueva = await huellaAparato(c.req.header('x-aparato'));
+  if (fila.rol === 'repartidor')
+    await revisarAparatoDeConductor(db, fila.id, huellaNueva).catch((e: unknown) =>
+      console.error('entrar: aparato nuevo del conductor', e),
+    );
+  await anotarAparato(db, fila.id, huellaNueva).catch((e: unknown) =>
+    console.error('entrar: aparato', e),
   );
   const usuario: Usuario = {
     id: fila.id,
@@ -1919,10 +1926,16 @@ cuentas.put('/telefono', async (c) => {
         409,
       );
   }
+  const telefonoAnterior = f?.rol === 'repartidor' ? await telefonoCanonicoDe(db, u.id) : null;
   await db
     .prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
     .bind(tel.telefono, tel.canonico, u.id)
     .run();
+  // C-FOTO-CONTROL-SOSPECHA: el conductor que cambia su celular deja su foto de control pedida.
+  if (f?.rol === 'repartidor' && telefonoAnterior && telefonoAnterior !== tel.canonico)
+    await pedirFotoControl(db, u.id, 'telefono_cambiado').catch((e: unknown) =>
+      console.error('teléfono: foto de control', e),
+    );
   await anularCodigoAnterior(db, u.id);
   const p = await puertaTelefono(c.env, db, u.id);
   return c.json({ puerta: p });
@@ -2209,3 +2222,11 @@ cuentas.get('/puente/:codigo', limiteIntentos(30, 60_000), async (c) => {
   c.header('Cache-Control', 'no-store');
   return c.redirect(destino, 302);
 });
+
+async function telefonoCanonicoDe(db: D1Database, usuarioId: string): Promise<string | null> {
+  const f = await db
+    .prepare('SELECT telefono_canonico FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ telefono_canonico: string | null }>();
+  return f?.telefono_canonico ?? null;
+}

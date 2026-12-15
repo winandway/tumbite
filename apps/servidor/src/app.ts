@@ -118,6 +118,7 @@ import { socios } from './rutas/socios';
 import { catalogoFoto } from './rutas/catalogoFoto';
 import { verificacionConductor } from './rutas/verificacionConductor';
 import { detalleVerificacionIa, saludVerificacionIa } from './verificacionIa';
+import { saludFotosControl } from './fotoControl';
 import { serviciosConectados } from './rutas/serviciosConectados';
 import { tasasReferencia } from './rutas/tasasReferencia';
 import { buscar } from './rutas/buscar';
@@ -810,6 +811,12 @@ app.get('/datos/salud', async (c) => {
   if (c.env.DB)
     piezas.verificacion_ia = await saludVerificacionIa(c.env, c.env.DB).catch((e: unknown) => {
       console.error('salud: verificación con IA', e);
+      return 'error' as const;
+    });
+  // C-FOTO-CONTROL-SOSPECHA: una foto de control tomada y sin revisar pasada una hora («atrasado»).
+  if (c.env.DB)
+    piezas.fotos_control = await saludFotosControl(c.env.DB).catch((e: unknown) => {
+      console.error('salud: fotos de control', e);
       return 'error' as const;
     });
   // C-CAMILA-CORREO-HILO: la entrada de correo de Camila (y sus respuestas) no falló en 24 horas.

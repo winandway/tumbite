@@ -1278,7 +1278,16 @@ CREATE TABLE IF NOT EXISTS selfies_control (
   pedida_en TEXT NOT NULL DEFAULT (datetime('now')),
   tomada_en TEXT,
   revisada_en TEXT,
-  resultado TEXT NOT NULL DEFAULT ''
+  resultado TEXT NOT NULL DEFAULT '',
+  -- C-FOTO-CONTROL-SOSPECHA (14 dic 2026): por qué se pidió (vacío = antes de esta regla), lo que leyó la
+  -- comparación con la foto del registro (misma / distinta / dudoso), su confianza, si quedó en duda
+  -- (el conductor espera a una persona) y quién la dio por buena (automatica / equipo / repaso).
+  motivo TEXT NOT NULL DEFAULT '',
+  lectura_ia TEXT NOT NULL DEFAULT '',
+  similitud INTEGER,
+  en_duda INTEGER NOT NULL DEFAULT 0,
+  revisada_por TEXT NOT NULL DEFAULT '',
+  comparada_en TEXT
 );
 CREATE INDEX IF NOT EXISTS selfies_control_usuario ON selfies_control(usuario_id, pedida_en);
 

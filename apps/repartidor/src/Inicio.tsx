@@ -415,6 +415,8 @@ type Estado = {
   vuelveTrasDias?: number | null;
   /** C-PRUEBA-DE-VIDA: cuál de las dos fotos falta. */
   selfieControlFalta?: 'frente' | 'giro' | null;
+  /** C-FOTO-CONTROL-SOSPECHA: la foto enviada espera a una persona o no coincidió. */
+  selfieControlRevision?: 'espera' | 'no_coincide' | null;
   /** Otros pedidos del mismo restaurante que lleva en este viaje. */
   agrupados?: Pedido[];
   /** C-OCUPADO-VISIBLE (BRF-1): una ruta Flex o un viaje lo ocupa; no le llegan pedidos de comida. */
@@ -520,9 +522,17 @@ const T = {
     mayorEdad: 'Revisé el documento: quien recibe es mayor de 21',
     mayorEdadAyuda: 'Este pedido tiene productos para mayores de 21: solo en mano y con documento.',
     selfieControlAyuda:
-      'De vez en cuando, antes de conectarte, te pedimos una foto de tu cara. Nuestro equipo la compara con la de tu registro. De frente y con buena luz.',
+      'De vez en cuando, o si notamos algo distinto en tu cuenta (como un teléfono nuevo), te pedimos una foto de tu cara. La comparamos con la de tu registro y, si hay duda, la mira una persona. De frente y con buena luz.',
     tomarSelfie: 'Tomarme la foto ahora',
     selfieLista: 'Foto enviada. Ya puedes conectarte.',
+    selfieRevision:
+      'Estamos revisando tu foto de control. Te avisamos apenas esté lista; no tienes que hacer nada.',
+    selfieNoCoincide:
+      'Tu foto de control no coincidió con la de tu registro. Escríbenos a soporte para resolverlo.',
+    selfieSinRed:
+      'No hubo conexión y tu foto no se perdió: está guardada en tu teléfono. Toca «Reintentar envío» cuando tengas internet.',
+    selfieReintentar: 'Reintentar envío',
+    selfieRevisionEnviada: 'Foto enviada. La está revisando una persona; te avisamos.',
     pasoFrente: 'Paso 1 de 2: mira de frente a la cámara.',
     terminosTitulo: 'Actualizamos los términos para conductores',
     terminosAyuda:
@@ -672,9 +682,17 @@ const T = {
     mayorEdad: 'I checked the ID: the recipient is 21 or older',
     mayorEdadAyuda: 'This order has 21+ items: hand delivery only, with an ID check.',
     selfieControlAyuda:
-      'Every so often, before you go online, we ask for a photo of your face. Our team compares it with the one on file. Face the camera in good light.',
+      'Every so often, or if we notice something different on your account (like a new phone), we ask for a photo of your face. We compare it with the one on file and, if there’s any doubt, a person looks at it. Face the camera in good light.',
     tomarSelfie: 'Take my photo now',
     selfieLista: 'Photo sent. You can go online now.',
+    selfieRevision:
+      'We’re reviewing your identity check photo. We’ll let you know as soon as it’s done; you don’t need to do anything.',
+    selfieNoCoincide:
+      'Your identity check photo didn’t match the one on file. Contact support so we can sort it out.',
+    selfieSinRed:
+      'There was no connection, but your photo isn’t lost: it’s saved on your phone. Tap “Retry sending” when you have internet.',
+    selfieReintentar: 'Retry sending',
+    selfieRevisionEnviada: 'Photo sent. A person is reviewing it; we’ll let you know.',
     pasoFrente: 'Step 1 of 2: look straight at the camera.',
     terminosTitulo: 'We updated the terms for drivers',
     terminosAyuda:
@@ -1179,6 +1197,9 @@ export function Inicio() {
   const [gpsSimulado, setGpsSimulado] = useState(false);
   const [motivoGps, setMotivoGps] = useState('');
   const [subiendo, setSubiendo] = useState(false);
+  // C-FOTO-CONTROL-SOSPECHA: la foto de control que no pudo subirse por la red queda aquí (no se pierde)
+  // y se reenvía con un toque; sin esto, el conductor sin internet tenía que volver a tomarla.
+  const [selfieEnEspera, setSelfieEnEspera] = useState<{ ruta: string; blob: Blob } | null>(null);
   // C-DESLIZAR-ENTREGA: la foto de la puerta tomada en este celular (aunque espere señal para subir).
   const [fotoTomada, setFotoTomada] = useState<Record<string, string>>({});
   // Verificar el pedido en el restaurante (QR o número), soltarlo, y la entrega en la puerta.
@@ -1628,7 +1649,17 @@ export function Inicio() {
       const rutaCompleta = `${ruta}${ruta.includes('?') ? '&' : '?'}lat=${p.coords.latitude}&lng=${p.coords.longitude}`;
       try {
         await api.subirFoto(blob, rutaCompleta);
+        if (ruta.includes('/kyc/selfie-control')) setSelfieEnEspera(null);
       } catch (x) {
+        // C-FOTO-CONTROL-SOSPECHA: la foto de control no se vuelve a tomar si falló la red o el servidor.
+        if (
+          ruta.includes('/kyc/selfie-control') &&
+          (!(x instanceof ErrorApi) || x.sinConexion || x.estado >= 500)
+        ) {
+          setSelfieEnEspera({ ruta: rutaCompleta, blob });
+          setError(t.selfieSinRed);
+          return null;
+        }
         // Sin señal (o con un error pasajero) la foto de la recogida y la de la entrega se guardan
         // en el celular y se reintentan solas cada 10 segundos (C-FOTO-EVIDENCIA-LIVIANA).
         const seReintenta =
@@ -2392,6 +2423,16 @@ export function Inicio() {
         </View>
       ) : null}
       {sinTelefono ? null : tarjetaTelefono}
+      {/* C-FOTO-CONTROL-SOSPECHA: una persona está revisando la foto, o no coincidió y la revisa una persona.
+          Nunca una máquina la rechaza: el mensaje explica qué pasa y que no hay que hacer nada. */}
+      {estado?.selfieControlRevision ? (
+        <View style={[e.tarjeta, { borderWidth: 2, borderColor: C.secundario }]}>
+          <Text style={{ fontWeight: '800', fontSize: 16 }}>{t.selfieControl}</Text>
+          <Text style={{ color: '#666B73', fontSize: 13 }}>
+            {estado.selfieControlRevision === 'no_coincide' ? t.selfieNoCoincide : t.selfieRevision}
+          </Text>
+        </View>
+      ) : null}
       {estado?.selfieControlPendiente ? (
         <View style={[e.tarjeta, { borderWidth: 2, borderColor: C.secundario }]}>
           <Text style={{ fontWeight: '800', fontSize: 16 }}>{t.selfieControl}</Text>
@@ -2419,6 +2460,28 @@ export function Inicio() {
             }
             cargando={subiendo}
           />
+          {/* Sin señal: la foto ya tomada se conserva y se reintenta con un toque, sin volver a tomarla. */}
+          {selfieEnEspera ? (
+            <Boton
+              texto={t.selfieReintentar}
+              secundario
+              alTocar={() => {
+                const espera = selfieEnEspera;
+                setSubiendo(true);
+                void api
+                  .subirFoto(espera.blob, espera.ruta)
+                  .then(async () => {
+                    setSelfieEnEspera(null);
+                    setError('');
+                    setAviso(t.selfieRevisionEnviada);
+                    await cargar();
+                  })
+                  .catch(() => setError(t.selfieSinRed))
+                  .finally(() => setSubiendo(false));
+              }}
+              cargando={subiendo}
+            />
+          ) : null}
         </View>
       ) : null}
     </>

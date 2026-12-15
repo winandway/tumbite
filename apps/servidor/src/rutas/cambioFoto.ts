@@ -8,6 +8,7 @@ import { nuevoId } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { guardarFoto } from '../fotoLimpia';
+import { pedirFotoControl } from '../fotoControl';
 import { notificar } from '../notificaciones';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
@@ -125,6 +126,10 @@ cambioFoto.post('/kyc/foto-perfil/cambio', async (c) => {
     .bind(nuevoId(), u.id, clave, perfil.selfie, perfil.selfie_miniatura)
     .run();
   if (!r.meta.changes) throw YA_HAY_UNA();
+  // C-FOTO-CONTROL-SOSPECHA: cambiar la foto de perfil deja su foto de control pedida.
+  await pedirFotoControl(db, u.id, 'foto_perfil_cambiada').catch((e: unknown) =>
+    console.error('cambio de foto: foto de control', e),
+  );
   return c.json({ ok: true, url: clave }, 201);
 });
 

@@ -64,6 +64,7 @@ import {
   pedirAntecedentes,
   procesarAvisoCheckr,
 } from '../antecedentes';
+import { compararFotoControl, pedirFotoControl } from '../fotoControl';
 import { guardarDecision, motorEncendido, pedirDecision, textoMotivos } from '../verificacionAuto';
 import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
@@ -297,17 +298,30 @@ kyc.post('/kyc/selfie-control', async (c) => {
     await db.prepare('UPDATE selfies_control SET clave = ? WHERE id = ?').bind(clave, sc.id).run();
     return c.json({ ok: true, falta: 'giro' }, 201);
   }
+  // C-FOTO-CONTROL-SOSPECHA: una pedida antes de la regla (motivo vacío) se toma ya como «al azar»: la
+  // comparación la trata como nueva y puede dejarla en duda.
   if (pose === 'giro')
     await db
-      .prepare("UPDATE selfies_control SET tomada_en = datetime('now') WHERE id = ?")
+      .prepare(
+        "UPDATE selfies_control SET tomada_en = datetime('now'), motivo = CASE WHEN motivo = '' THEN 'al_azar' ELSE motivo END WHERE id = ?",
+      )
       .bind(sc.id)
       .run();
   else
     await db
-      .prepare("UPDATE selfies_control SET clave = ?, tomada_en = datetime('now') WHERE id = ?")
+      .prepare(
+        "UPDATE selfies_control SET clave = ?, tomada_en = datetime('now'), motivo = CASE WHEN motivo = '' THEN 'al_azar' ELSE motivo END WHERE id = ?",
+      )
       .bind(clave, sc.id)
       .run();
-  return c.json({ ok: true, url: `/datos/kyc/selfie-control` }, 201);
+  // Se compara sola con el retrato del registro (el mismo lector y tope de la verificación). Nunca
+  // rechaza: coincide = dada por buena; duda = espera a una persona. Si falla o no hay lectura, no pasa
+  // nada: la foto queda por revisar y la tarea del reloj la reintenta.
+  const lectura = await compararFotoControl(c.env, db, sc.id).catch((e: unknown) => {
+    console.error('foto de control: comparación', e);
+    return 'sin_lectura' as const;
+  });
+  return c.json({ ok: true, url: `/datos/kyc/selfie-control`, revision: lectura === 'duda' }, 201);
 });
 
 /** Sube una pieza (foto) del KYC. Solo imágenes de verdad, máximo 3 MB. Va a la carpeta privada. */
@@ -525,11 +539,68 @@ kyc.post('/kyc/enviar', async (c) => {
  * el último registro de conductor o restaurante (usuarios_rol_creado) y la última foto subida (rowid).
  * Solo si la firma cambió el panel vuelve a traer la lista. Mirar no escribe.
  */
+/**
+ * C-FOTO-CONTROL-SOSPECHA: las fotos de control que esperan a una persona. Las que NO coincidieron o
+ * quedaron en duda (el conductor no se conecta hasta que se miren), las nuevas que nadie pudo leer y las
+ * de antes de la regla que la comparación marcó distintas o dudosas (esas no bloquean a nadie). Cada
+ * una con su motivo y lo que leyó la comparación; las dos fotos se piden aparte (registro y control).
+ */
+kyc.get('/admin/kyc/controles', async (c) => {
+  exigir(c, 'admin');
+  const alcance = alcanceObjetoSql(accesoDe(c), 'persona', 'sc.usuario_id');
+  const { results } = await base(c)
+    .prepare(
+      `SELECT sc.id AS cid, sc.usuario_id AS id, u.nombre, u.idioma, sc.motivo, sc.lectura_ia AS lectura,
+              sc.similitud, sc.tomada_en AS tomadaEn, sc.en_duda AS bloquea
+         FROM selfies_control sc JOIN usuarios u ON u.id = sc.usuario_id
+        WHERE sc.tomada_en IS NOT NULL AND sc.revisada_en IS NULL AND sc.clave <> ''
+          AND (sc.en_duda = 1 OR (sc.motivo <> '' AND sc.lectura_ia = '')
+               OR (sc.motivo = '' AND sc.lectura_ia IN ('distinta', 'dudoso')))${alcance.sql}
+        ORDER BY sc.en_duda DESC, sc.tomada_en LIMIT 50`,
+    )
+    .bind(...alcance.valores)
+    .all<Record<string, unknown>>();
+  c.header('Cache-Control', 'no-store');
+  return c.json({
+    controles: results.map((r) => ({
+      cid: String(r.cid),
+      id: String(r.id),
+      nombre: String(r.nombre ?? ''),
+      motivo: String(r.motivo ?? ''),
+      lectura: String(r.lectura ?? ''),
+      similitud: r.similitud === null ? null : Number(r.similitud),
+      tomadaEn: String(r.tomadaEn ?? ''),
+      bloquea: Number(r.bloquea) === 1,
+    })),
+  });
+});
+
+/** C-FOTO-CONTROL-SOSPECHA: el equipo pide una foto de control a un conductor (queda con su motivo). */
+kyc.post('/admin/kyc/:id/control', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const id = c.req.param('id');
+  const pedida = await pedirFotoControl(db, id, 'pedida_por_equipo', { exigeRegistro: false });
+  if (!pedida)
+    throw new ErrorDatos(
+      'No se pudo pedir: esa persona no es conductor o ya tiene una foto de control por tomar.',
+      undefined,
+      409,
+    );
+  await db
+    .prepare(
+      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(admin.id, 'pedir_foto_control', `kyc:${id}`, null, null)
+    .run();
+  return c.json({ ok: true }, 201);
+});
+
 kyc.get('/admin/kyc/marca', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   // Nueve preguntas chicas en UN viaje, cada una por su índice y con su tope (una fila cada una).
-  const [p, u, rc, rr, f, vh, pp, cs, tk, co] = await db.batch<Record<string, unknown>>([
+  const [p, u, rc, rr, f, vh, pp, cs, tk, co, fc] = await db.batch<Record<string, unknown>>([
     db.prepare("SELECT COUNT(*) AS n FROM kyc WHERE estado = 'pendiente'"),
     db.prepare(
       "SELECT enviado_en AS v FROM kyc WHERE estado = 'pendiente' ORDER BY enviado_en DESC LIMIT 1",
@@ -567,6 +638,11 @@ kyc.get('/admin/kyc/marca', async (c) => {
     // (resultado, desde), dos lecturas: la tabla de comercios entera no se toca (se pide cada 5 s).
     db.prepare(
       "SELECT MAX(desde) AS v FROM revision_comercios WHERE resultado IN ('persona', 'falta')",
+    ),
+    // C-FOTO-CONTROL-SOSPECHA: la foto de control en duda (el conductor espera a una persona) suena como
+    // una verificación. Por su índice (en_duda, revisada_en, tomada_en): una fila.
+    db.prepare(
+      'SELECT COUNT(*) AS n, MAX(tomada_en) AS v FROM selfies_control WHERE en_duda = 1 AND revisada_en IS NULL',
     ),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
@@ -607,12 +683,27 @@ kyc.get('/admin/kyc/marca', async (c) => {
       : null,
     ultimaEnviada: ultima,
     eventos: {
-      verificacion: ultima,
+      verificacion: mayor(ultima, v(fc) as string | null),
       documento: mayor(fechaDe(v(vh)), fechaDe(v(pp))),
       soporte: mayor(v(cs) as string | null, v(tk) as string | null),
       comercio: v(co) as string | null,
     },
-    firma: [pendientes, ultima, v(rc), v(rr), v(f), v(vh), v(pp), v(cs), v(tk), v(co)].join('|'),
+    firma: [
+      pendientes,
+      ultima,
+      v(rc),
+      v(rr),
+      v(f),
+      v(vh),
+      v(pp),
+      v(cs),
+      v(tk),
+      v(co),
+      v(fc, 'n'),
+      v(fc),
+    ].join('|'),
+    // Fotos de control por revisar (en duda): el panel las lista aparte, con las dos fotos.
+    controlesEnDuda: Number(v(fc, 'n') ?? 0),
   });
 });
 
@@ -1077,7 +1168,7 @@ kyc.patch('/admin/kyc/:id/control/:cid', async (c) => {
   );
   const r = await base(c)
     .prepare(
-      "UPDATE selfies_control SET resultado = ?, revisada_en = datetime('now') WHERE id = ? AND usuario_id = ? AND tomada_en IS NOT NULL",
+      "UPDATE selfies_control SET resultado = ?, revisada_en = datetime('now'), revisada_por = 'equipo' WHERE id = ? AND usuario_id = ? AND tomada_en IS NOT NULL",
     )
     .bind(resultado, c.req.param('cid'), c.req.param('id'))
     .run();

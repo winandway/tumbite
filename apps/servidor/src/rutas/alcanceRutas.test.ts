@@ -265,6 +265,8 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/kyc/miniaturas-faltantes',
   // C-VERIFICACIONES-FLOTA: solo números, con el alcance en la consulta (sobre el conductor del vehículo).
   'GET /admin/kyc/flota',
+  // C-FOTO-CONTROL-SOSPECHA: las fotos de control por revisar, solo las de su alcance.
+  'GET /admin/kyc/controles',
   // C-CAMBIAR-FOTO-PERFIL: la lista va con el alcance sobre la persona en la consulta.
   'GET /admin/cambios-foto',
   // C-RASTRO: contadores con el alcance en la consulta (prueba propia en rastro.test.ts).

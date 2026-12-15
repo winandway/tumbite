@@ -563,6 +563,12 @@ const JSON_CARAS = {
 };
 const SISTEMA_CARAS = `Comparas dos fotos: la primera es un retrato tomado ahora; la segunda es el frente de un documento con la foto de su titular. Dices si son la MISMA persona. resultado: «misma», «distinta» o «dudoso» (si la foto del documento es muy pequeña, vieja o borrosa, o no estás seguro). confianza: de 0 a 100. Ante la duda, «dudoso»: una persona lo decide. Contesta SOLO el JSON.`;
 
+/**
+ * C-FOTO-CONTROL-SOSPECHA: la foto de control se compara con el retrato del registro (no con un documento).
+ * Misma regla: ante la duda, «dudoso»; una máquina nunca rechaza, una persona decide.
+ */
+const SISTEMA_CARAS_REGISTRO = `Comparas dos fotos: la primera es un retrato tomado ahora (con una cámara frontal); la segunda es el retrato con el que esa persona se registró. Dices si son la MISMA persona. resultado: «misma», «distinta» o «dudoso» (si alguna foto es borrosa, está oscura, tapa parte de la cara, o no estás seguro). Cambios de peinado, barba, gafas o luz no cambian a la persona. confianza: de 0 a 100. Ante la duda, «dudoso»: una persona lo decide. Contesta SOLO el JSON.`;
+
 export type ResultadoCaras = {
   resultado: 'misma' | 'distinta' | 'dudoso' | 'sin_ia';
   confianza: number | null;
@@ -578,12 +584,12 @@ export function colorDeCaras(resultado: string, confianza: number): ColorIa {
 export async function compararCaras(
   env: Env,
   db: D1Database,
-  d: { cara: Imagen; documento: Imagen },
+  d: { cara: Imagen; documento: Imagen; contraRegistro?: boolean },
 ): Promise<ResultadoCaras> {
   const r = esquemaCaras.safeParse(
     (
       await preguntar(env, db, {
-        sistema: SISTEMA_CARAS,
+        sistema: d.contraRegistro ? SISTEMA_CARAS_REGISTRO : SISTEMA_CARAS,
         texto: '¿Son la misma persona? Contesta el JSON.',
         imagenes: [d.cara, d.documento],
         json: JSON_CARAS,

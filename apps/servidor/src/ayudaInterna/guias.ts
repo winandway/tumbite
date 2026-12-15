@@ -1477,6 +1477,65 @@ const fotoPerfil: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// ───────────────────────── Fotos de control (C-FOTO-CONTROL-SOSPECHA, 14 dic 2026) ─────────
+
+const fotoControl: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'identity-check-photos',
+    titulo: 'Revisar una foto de control que no coincidió',
+    resumen:
+      'La foto de control se compara sola con la del registro. Si coincide, nadie la mira. Si no coincide o queda en duda, el conductor no se conecta hasta que la mires aquí, con las dos fotos lado a lado.',
+    explicacion: [
+      'La foto de control se pide una vez al mes (cada treinta días) y, fuera de ese plazo, solo cuando pasa algo sospechoso: un celular nuevo, un cambio de número o de foto de perfil, la queja de un cliente que dice que no era el conductor, o cuando tú la pides desde su ficha. Cada pedido queda con su motivo.',
+      'Una máquina nunca rechaza a nadie. Si la comparación dice que es la misma persona, queda revisada sola. Si dice que no o duda, aparece en Verificaciones en «Fotos de control por revisar», suena la alarma y el conductor ve que una persona la está revisando.',
+      '«Es la misma persona» le devuelve el acceso al instante. «No coincide» lo deja sin conectarse: habla con él y, si hace falta, pídele otra desde su ficha. Si el conductor no tiene señal al enviarla, la app conserva la foto y puede reintentar sin volver a tomarla.',
+    ],
+    capturas: [
+      {
+        archivo: 'foto-control-revisar-es.webp',
+        alt: 'Verificaciones con el bloque Fotos de control por revisar: la foto del registro y la foto de control del conductor lado a lado, con los botones Es la misma persona y No coincide.',
+        pie: 'Compara las dos y decide.',
+      },
+    ],
+    preguntas: [
+      '¿Por qué un conductor no puede conectarse y dice que una persona revisa su foto?',
+      '¿Cuándo se pide la foto de control?',
+    ],
+    pasos: [
+      'Abre Verificaciones. Las fotos de control por revisar salen arriba de la lista.',
+      'Compara la foto del registro con la de control; toca cada una para verla en grande.',
+      'Toca «Es la misma persona» o «No coincide».',
+    ],
+  },
+  en: {
+    id: 'identity-check-photos',
+    titulo: 'Review an identity check photo that didn’t match',
+    resumen:
+      'The identity check photo is compared automatically with the sign-up photo. If it matches, nobody looks at it. If it doesn’t match or is in doubt, the driver can’t go online until you review it here, with both photos side by side.',
+    explicacion: [
+      'The identity check photo is requested once a month (every thirty days) and, outside that window, only when something suspicious happens: a new phone, a change of phone number or profile photo, a rider complaint saying it wasn’t the driver, or when you request it from their page. Every request is saved with its reason.',
+      'A machine never rejects anyone. If the comparison says it’s the same person, it’s marked reviewed on its own. If it says no or is unsure, it shows in Verifications under “Identity check photos to review,” the alarm sounds and the driver sees that a person is reviewing it.',
+      '“Same person” gives access back right away. “Doesn’t match” keeps them offline: talk to them and, if needed, request another from their page. If the driver has no signal when sending it, the app keeps the photo and they can retry without retaking it.',
+    ],
+    capturas: [
+      {
+        archivo: 'foto-control-revisar-en.webp',
+        alt: 'Verifications with the Identity check photos to review block: the driver’s sign-up photo and identity check photo side by side, with the Same person and Doesn’t match buttons.',
+        pie: 'Compare both and decide.',
+      },
+    ],
+    preguntas: [
+      'Why can’t a driver go online and sees that a person is reviewing their photo?',
+      'When is the identity check photo requested?',
+    ],
+    pasos: [
+      'Open Verifications. Identity check photos to review show above the list.',
+      'Compare the sign-up photo with the identity check photo; tap each to see it large.',
+      'Tap “Same person” or “Doesn’t match.”',
+    ],
+  },
+};
+
 const capRegalo = (
   nombre: string,
   idioma: IdiomaAyuda,
@@ -4461,6 +4520,7 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(dobleFirma),
         de(cambiarCiudad),
         de(fotoPerfil),
+        de(fotoControl),
         de(perfilTienda),
         // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad y «Poner su ciudad».
         de(esperaCiudad),

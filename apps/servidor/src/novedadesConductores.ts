@@ -29,6 +29,17 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-foto-control',
+    desde: 'Foto de control cada treinta días (14 dic 2026)',
+    tituloEs: 'Te pedimos menos la foto de tu cara',
+    cuerpoEs:
+      'Ahora la foto de tu cara para conectarte se pide más o menos una vez al mes, y antes solo si algo cambia en tu cuenta, por ejemplo un celular nuevo. Si no tienes señal al enviarla, la app guarda la foto y la reintentas con un toque, sin volver a tomarla. Actualiza Divoox Driver a la última versión.',
+    tituloEn: 'We ask for your face photo less often',
+    cuerpoEn:
+      'The face photo to go online is now requested about once a month, and earlier only if something changes on your account, such as a new phone. If you have no signal when sending it, the app keeps the photo and you retry with one tap, without retaking it. Update Divoox Driver to the latest version.',
+    boton: 'actualizar',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

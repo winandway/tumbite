@@ -44,6 +44,7 @@ import {
 import { usePreferencias } from './usePreferencias';
 import { ControlesAvisos } from './avisosEnVivo';
 import { FlotaVerificaciones } from './FlotaVerificaciones';
+import { FotosControl } from './FotosControl';
 import { EVENTO_CAMBIO } from './sonarEvento';
 import { T_VEHICULOS, VerificacionesVehiculos, useTotalVehiculos } from './VerificacionesVehiculos';
 import { LuzTrabajo, useLuces } from './KycSimple';
@@ -522,6 +523,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
 
       {/* C-CAMBIAR-FOTO-PERFIL: arriba, porque es corto y alguien está esperando. */}
       <CambiosFoto idioma={idioma} vuelta={vuelta} alCambiar={() => setVuelta((v) => v + 1)} />
+      {/* C-FOTO-CONTROL-SOSPECHA: las fotos de control que no coincidieron, con las dos fotos. */}
+      <FotosControl idioma={idioma} vuelta={vuelta} alCambiar={() => setVuelta((v) => v + 1)} />
 
       {tipo === 'conductores' ? (
         <FlotaVerificaciones

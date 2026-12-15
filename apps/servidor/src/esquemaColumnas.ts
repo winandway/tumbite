@@ -903,7 +903,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pedida_en",
     "tomada_en",
     "revisada_en",
-    "resultado"
+    "resultado",
+    "motivo",
+    "lectura_ia",
+    "similitud",
+    "en_duda",
+    "revisada_por",
+    "comparada_en"
   ],
   "recogidas": [
     "pedido_id",

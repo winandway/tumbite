@@ -179,6 +179,12 @@ import { fotoVehiculoDe, graciaDe } from '../plazoPapeles';
 import { correrRezagados } from '../rezagados';
 import { rellenarDatosDocumento } from '../edadYDocumento';
 import { compararCarasPendientes } from '../caraPendiente';
+import {
+  DIAS_ENTRE_FOTOS_CONTROL,
+  bloqueoPorFotoControl,
+  compararFotosControlPendientes,
+  pedirFotoControl,
+} from '../fotoControl';
 import { releerAtrasadas } from '../relecturaAtrasadas';
 import { ponerAlDiaIdentidad, releerCedula, revisarPendientesConIa } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
@@ -278,7 +284,10 @@ export const operacion = new Hono<{ Bindings: Env; Variables: Variables }>();
 const SEGUNDOS_OFERTA = SEGUNDOS_OFERTA_COMIDA;
 /** C-REOFERTA-UNICO: segundos después de terminar su oferta antes de volver a ofrecérsela. */
 const RESPIRO_REOFERTA = 60;
-/** Probabilidad de pedir la selfie de control en cada conexión (como la identidad continua de los grandes). */
+/**
+ * Probabilidad de pedir la selfie de control en cada conexión, ya pasada la ventana de
+ * `DIAS_ENTRE_FOTOS_CONTROL` (C-FOTO-CONTROL-SOSPECHA). Dentro de la ventana solo se pide por un evento sospechoso.
+ */
 const PROBABILIDAD_SELFIE = 0.2;
 /** Días sin conectarse a partir de los cuales la foto de control es obligatoria al volver. */
 const DIAS_PARA_VERIFICAR_AL_VOLVER = 14;
@@ -1653,6 +1662,9 @@ operacion.get('/repartidor/estado', async (c) => {
     telefonoPorVerificar: await telefonoPorVerificar(c.env, db, u.id),
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
+    // C-FOTO-CONTROL-SOSPECHA: la foto ya enviada espera a una persona del equipo («espera») o no
+    // coincidió («no_coincide»); null = nada. Driver lo dice claro en vez de dejar un botón muerto.
+    selfieControlRevision: selfiePendiente ? null : await bloqueoPorFotoControl(db, u.id),
     conectado: Number(ficha.conectado) === 1,
     // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
     // el botón para volver). Conectado no se lee nada.
@@ -2033,9 +2045,10 @@ export async function conectarRepartidor(
         409,
       );
   }
-  // Identidad continua: al conectarse, a algunos se les pide una selfie de control (al azar, no
-  // más de una por semana). Mientras esté pendiente, no se conecta. Igual para todas las cuentas,
-  // también la de revisión de las tiendas (C-REVISOR-SIN-TRATO-ESPECIAL, 11 dic 2026).
+  // Identidad continua: al conectarse, a algunos se les pide una selfie de control. C-FOTO-CONTROL-SOSPECHA
+  // (14 dic 2026): como mucho una cada DIAS_ENTRE_FOTOS_CONTROL días (al azar); antes de eso solo si pasó
+  // algo sospechoso (esa foto ya quedó pedida, con su motivo, cuando pasó). Mientras esté pendiente, no se
+  // conecta. Igual para todas las cuentas, también la de revisión de las tiendas (C-REVISOR-SIN-TRATO-ESPECIAL).
   if (d.conectado) {
     const pendiente = await db
       .prepare('SELECT 1 FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
@@ -2044,12 +2057,12 @@ export async function conectarRepartidor(
     if (!pendiente) {
       const reciente = await db
         .prepare(
-          "SELECT 1 FROM selfies_control WHERE usuario_id = ? AND pedida_en > datetime('now','-7 days')",
+          `SELECT 1 FROM selfies_control WHERE usuario_id = ? AND pedida_en > datetime('now','-${DIAS_ENTRE_FOTOS_CONTROL} days')`,
         )
         .bind(u.id)
         .first();
       // C-VUELTA-VERIFICA (31 oct 2026, como DoorDash al volver a la app): si lleva 14 días o más
-      // sin conectarse, la foto de control va siempre, sin importar el azar ni la de la semana.
+      // sin conectarse, la foto de control va siempre, sin importar el azar ni la ventana.
       const vuelve = await db
         .prepare(
           `SELECT 1 FROM repartidores WHERE usuario_id = ?1 AND ubicacion_en IS NOT NULL
@@ -2064,10 +2077,7 @@ export async function conectarRepartidor(
         c.env.SELFIE_CONTROL_SIEMPRE === '1' ||
         (c.env.SELFIE_CONTROL_SIEMPRE !== '0' && Math.random() < PROBABILIDAD_SELFIE);
       if (vuelve || (!reciente && toca))
-        await db
-          .prepare('INSERT INTO selfies_control (id, usuario_id) VALUES (?, ?)')
-          .bind(nuevoId(), u.id)
-          .run();
+        await pedirFotoControl(db, u.id, vuelve ? 'vuelta' : 'al_azar', { exigeRegistro: false });
     }
     const debe = await db
       .prepare('SELECT 1 FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL')
@@ -2077,6 +2087,16 @@ export async function conectarRepartidor(
       throw new ErrorDatos(
         'Antes de conectarte, tómate la foto de control: es rápida y confirma que eres tú.',
         'selfie',
+        409,
+      );
+    // C-FOTO-CONTROL-SOSPECHA: la foto que no coincidió (o quedó en duda) espera a una persona del equipo.
+    const bloqueo = await bloqueoPorFotoControl(db, u.id);
+    if (bloqueo)
+      throw new ErrorDatos(
+        bloqueo === 'espera'
+          ? 'Estamos revisando tu foto de control. Te avisamos apenas esté lista; no tienes que hacer nada.'
+          : 'Tu foto de control no coincidió con la de tu registro. Escríbenos a soporte para resolverlo.',
+        'selfie_revision',
         409,
       );
   }
@@ -4332,6 +4352,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     fondo: true,
     escriturasEsperadas: 40,
     correr: (env, db) => compararCarasPendientes(env, db, ponerAlDiaIdentidad),
+  },
+  // C-FOTO-CONTROL-SOSPECHA: la foto de control que quedó sin comparar (sin permiso, tope del día o
+  // fallo del lector) y las de antes de la regla (una sola pasada, sin bloquear a nadie) se comparan
+  // con el retrato del registro, una por vuelta. Sin nada pendiente: una lectura y cero escrituras.
+  {
+    nombre: 'foto_control_comparar',
+    critica: false,
+    // C-RELOJ-FONDO: una llamada a la IA con dos fotos (varios segundos); va al final de la vuelta.
+    fondo: true,
+    escriturasEsperadas: 20,
+    correr: (env, db) => compararFotosControlPendientes(env, db),
   },
   // C-FOTO-CON-CAMISA: las fotos de perfil ya aprobadas se leen una vez para ver si salieron sin
   // camisa (de a 25 por hora, con el tope de gasto del día); a quien sí, se le pide cambiarla, amable y

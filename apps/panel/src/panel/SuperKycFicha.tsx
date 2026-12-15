@@ -187,6 +187,8 @@ const T = {
     giroDerecha: 'Mirando a la derecha',
     conPruebaVida: 'con prueba de vida (frente y giro)',
     sinControles: 'Todavía no se le pidió ninguna.',
+    pedirControl: 'Pedir foto de control',
+    controlPedida: 'Listo: la app le pedirá la foto de control.',
     pedida: 'Pedida',
     sinTomar: 'sin tomar',
     coincide: 'Coincide',
@@ -282,6 +284,8 @@ const T = {
     giroDerecha: 'Looking to the right',
     conPruebaVida: 'with liveness check (front and turn)',
     sinControles: 'None requested yet.',
+    pedirControl: 'Request identity check photo',
+    controlPedida: 'Done: the app will ask for the identity check photo.',
     pedida: 'Requested',
     sinTomar: 'not taken',
     coincide: 'Matches',
@@ -416,6 +420,16 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
     if (motivo.trim().length < 5) return;
     try {
       await pedir('POST', `/datos/admin/kyc/${id}/liberar-foto`, { motivo });
+      cargar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
+  async function pedirControl() {
+    try {
+      await pedir('POST', `/datos/admin/kyc/${id}/control`, {});
+      setAviso(t.controlPedida);
       cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -843,6 +857,14 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
           <div className="kyc-controles">
             <h2>{t.controles}</h2>
             {d.selfiesControl.length === 0 ? <p className="suave">{t.sinControles}</p> : null}
+            <button
+              type="button"
+              className="boton secundario chico"
+              data-testid="pedir-foto-control"
+              onClick={() => void pedirControl()}
+            >
+              {t.pedirControl}
+            </button>
             <div className="kyc-fotos">
               {d.selfiesControl.map((c) => (
                 <figure key={c.id}>

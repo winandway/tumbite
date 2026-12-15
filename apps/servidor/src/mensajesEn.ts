@@ -21,6 +21,19 @@ import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-FOTO-CONTROL-SOSPECHA: la foto de control que espera a una persona.
+  [
+    'No se pudo pedir: esa persona no es conductor o ya tiene una foto de control por tomar.',
+    'Could not request it: that person is not a driver or already has an identity check photo to take.',
+  ],
+  [
+    'Estamos revisando tu foto de control. Te avisamos apenas esté lista; no tienes que hacer nada.',
+    'We are reviewing your identity check photo. We will let you know as soon as it is ready; you do not need to do anything.',
+  ],
+  [
+    'Tu foto de control no coincidió con la de tu registro. Escríbenos a soporte para resolverlo.',
+    'Your identity check photo did not match your sign-up photo. Write to support so we can sort it out.',
+  ],
   // C-AVISOS-GENERALES: «Avisos a conductores» del panel.
   ['Revisa el aviso.', 'Check the notice.'],
   [

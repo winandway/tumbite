@@ -17,6 +17,7 @@ import { topesDeZona } from '../internacional/tarifas';
 import { devolverParcial, leerConfigQuejas } from '../devoluciones';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { pedirFotoControl } from '../fotoControl';
 import { zCelular } from '@tumbite/compartido';
 import type { AccesoInterno, Idioma } from '@tumbite/compartido';
 import type { Env } from '../env';
@@ -726,6 +727,8 @@ export const MOTIVOS_QUEJA = [
   'frio_o_danado',
   'tarde',
   'repartidor',
+  // C-FOTO-CONTROL-SOSPECHA: «quien llegó no era la persona de la foto»: deja la foto de control del conductor pedida.
+  'repartidor_distinto',
   'otro',
 ] as const;
 const esquemaQueja = z.object({
@@ -747,13 +750,24 @@ tickets.post('/quejas', limiteIntentos(10, 60_000), async (c) => {
   if (d.pedidoId) {
     const p = await db
       .prepare(
-        `SELECT p.zona_id, p.cliente_id, p.estado, p.lineas_json FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+        `SELECT p.zona_id, p.cliente_id, p.estado, p.lineas_json, p.repartidor_id FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
          WHERE p.id = ? AND (p.cliente_id = ? OR p.repartidor_id = ? OR r.dueno_id = ?)`,
       )
       .bind(d.pedidoId, u.id, u.id, u.id)
-      .first<{ zona_id: string; cliente_id: string; estado: string; lineas_json: string }>();
+      .first<{
+        zona_id: string;
+        cliente_id: string;
+        estado: string;
+        lineas_json: string;
+        repartidor_id: string | null;
+      }>();
     if (!p) throw new ErrorDatos('Ese pedido no existe.', 'pedidoId', 404);
     zonaId = p.zona_id;
+    // C-FOTO-CONTROL-SOSPECHA: solo el cliente del pedido puede decir que quien llegó no era el conductor.
+    if (d.motivo === 'repartidor_distinto' && p.cliente_id === u.id && p.repartidor_id)
+      await pedirFotoControl(db, p.repartidor_id, 'queja_identidad').catch((e: unknown) =>
+        console.error('queja de identidad: foto de control', e),
+      );
     // Queja guiada: con «artículo faltante» se calcula lo que valen esos platos; si el reembolso
     // automático está encendido (Richard) y cabe en el tope, se devuelve ya; si no, va al ticket.
     // C-AYUDA-PEDIDO: como el «Get help» de DoorDash, también el plato equivocado o dañado.

@@ -95,6 +95,13 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // C-FOTO-CONTROL-SOSPECHA (14 dic 2026): la foto de control guarda por qué se pidió y qué leyó la comparación.
+  ['selfies_control', 'motivo', "TEXT NOT NULL DEFAULT ''"],
+  ['selfies_control', 'lectura_ia', "TEXT NOT NULL DEFAULT ''"],
+  ['selfies_control', 'similitud', 'INTEGER'],
+  ['selfies_control', 'en_duda', 'INTEGER NOT NULL DEFAULT 0'],
+  ['selfies_control', 'revisada_por', "TEXT NOT NULL DEFAULT ''"],
+  ['selfies_control', 'comparada_en', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
@@ -697,6 +704,8 @@ export const TELEFONO_DIEZ =
 
 /** Índices compuestos: primero la zona (filtra casi todo), luego el estado, luego orden o celda. */
 const INDICES = [
+  // C-FOTO-CONTROL-SOSPECHA: la marca en vivo del panel (cada 5 s) y la fila de revisión miran solo las fotos en duda.
+  'CREATE INDEX IF NOT EXISTS selfies_control_duda ON selfies_control(en_duda, revisada_en, tomada_en)',
   // C-CANCELACION-JUSTA: las cancelaciones de cada conductor (su lista y su tope del día).
   'CREATE INDEX IF NOT EXISTS deudas_pasajero_conductor ON deudas_pasajero(conductor_id, creado_en)',
   // C-AVISOS-WEB: sobre la columna sesion_id (llega con COLUMNAS). Una sesión cerrada, vencida o
