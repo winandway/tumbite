@@ -295,23 +295,30 @@ for (const idioma of ['es', 'en'] as const)
         // Si la oferta no llega, la prueba dice por qué (el estado del despacho en la base), en vez
         // de solo «no se vio»: el viaje, sus ofertas, si el conductor cuenta como disponible y qué
         // más está buscando conductor delante de él.
+        const leer = (consulta: string) => {
+          try {
+            return sql(consulta);
+          } catch (fallo) {
+            return String(fallo).slice(0, 200);
+          }
+        };
         const diagnostico = {
-          viaje: sql(
+          viaje: leer(
             `SELECT o.estado_general, o.creado_en, v.estado FROM operaciones o JOIN viajes v ON v.operacion_id = o.id WHERE o.id = '${viajeId}'`,
           ),
-          ofertas: sql(
-            `SELECT conductor_id = '${c}' AS es_el, estado, creado_en, expira_en FROM ofertas_operacion WHERE operacion_id = '${viajeId}'`,
+          ofertas: leer(
+            `SELECT conductor_id = '${c}' AS es_el, estado, creada_en, expira_en, intentos FROM ofertas_operacion WHERE operacion_id = '${viajeId}'`,
           ),
-          elegible: sql(
+          elegible: leer(
             `SELECT servicio_id, ubicacion_en, datetime('now') AS ahora FROM conductores_elegibles WHERE conductor_id = '${c}'`,
           ),
-          conductor: sql(
+          conductor: leer(
             `SELECT conectado, pausado, zona_id, ubicacion_en, (SELECT COUNT(*) FROM conductor_ocupacion x WHERE x.conductor_id = '${c}') AS ocupado FROM repartidores WHERE usuario_id = '${c}'`,
           ),
-          buscando: sql(
+          buscando: leer(
             `SELECT servicio_id, zona_id, COUNT(*) AS n FROM operaciones WHERE estado_general = 'buscando' GROUP BY 1, 2`,
           ),
-          conectadosMiami: sql(
+          conectadosMiami: leer(
             `SELECT COUNT(*) AS n FROM repartidores WHERE conectado = 1 AND zona_id = 'US-FL-MIAMI'`,
           ),
         };
