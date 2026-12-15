@@ -155,6 +155,26 @@ describe('C-LECTURAS-POR-PETICION · ninguna ruta recorre una tabla grande', () 
         200,
         () => m.llamar('GET', '/datos/repartidor/ofertas', undefined, rep.token),
       ],
+      // C-BASE-OCUPADA (15 dic 2026): las rutas que el teléfono del conductor pregunta seguido y que
+      // caían juntas en cada ráfaga de saturación. Ninguna recorre una tabla entera.
+      [
+        'el estado del repartidor',
+        200,
+        () => m.llamar('GET', '/datos/repartidor/estado', undefined, rep.token),
+      ],
+      [
+        'los servicios del conductor',
+        // ~600 son la medida pesimista de «¿hay un restaurante aprobado en su zona?» (por índice y con
+        // LIMIT 1: lee una fila; la medida cuenta todo el tramo del índice del volumen sembrado).
+        1000,
+        () => m.llamar('GET', '/datos/conductor/panel-servicios', undefined, rep.token),
+      ],
+      [
+        'lo que le falta al conductor',
+        1000,
+        () => m.llamar('GET', '/datos/conductor/que-te-falta', undefined, rep.token),
+      ],
+      ['la billetera', 200, () => m.llamar('GET', '/datos/billetera', undefined, rep.token)],
       [
         'la limpieza del recorrido',
         200,

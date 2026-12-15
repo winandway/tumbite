@@ -29,8 +29,8 @@ export type OpcionesSondeo = {
 };
 
 export type Sondeo = {
-  /** Vuelve a preguntar ya, con los fallos en cero (al volver la app o la red, al reintentar). */
-  ya: () => void;
+  /** Vuelve a preguntar ya (o en `enMs`), con los fallos en cero (al volver la app o la red, al reintentar). */
+  ya: (enMs?: number) => void;
   detener: () => void;
   /** Fallos seguidos (para pruebas y diagnóstico). */
   fallos: () => number;
@@ -48,7 +48,23 @@ let sinRed = false;
  * por falta de red (uno que falla por otra causa, un 500, sigue con su espera).
  */
 export function reanudarSondeos(motivo: 'todo' | 'red' = 'todo') {
-  for (const s of activos) if (s.fallos() > 0 && (motivo === 'todo' || s.fallaPorRed())) s.ya();
+  for (const s of activos)
+    if (s.fallos() > 0 && (motivo === 'todo' || s.fallaPorRed()))
+      // C-BASE-OCUPADA: al volver la red, cada sondeo pregunta dentro de unos segundos al azar (no
+      // todos los sondeos de todos los teléfonos en el mismo instante).
+      s.ya(motivo === 'red' ? Math.floor(azarSondeo() * MS_AZAR_AL_VOLVER_RED) : 0);
+}
+
+/** C-BASE-OCUPADA: hasta cuánto se reparte la vuelta de los sondeos al volver la red. */
+export const MS_AZAR_AL_VOLVER_RED = 3000;
+let azarSondeo = () => Math.random();
+/** Solo las pruebas: un azar fijo. */
+export function _azarSondeo(f: () => number) {
+  azarSondeo = f;
+}
+/** La espera tras un fallo, repartida al azar entre la mitad y la entera. */
+export function conAzarSondeo(ms: number, azar = azarSondeo()): number {
+  return Math.round(ms / 2 + (ms / 2) * azar);
 }
 
 /**
@@ -100,13 +116,19 @@ export function crearSondeo(op: OpcionesSondeo): Sondeo {
     if (repetir) {
       repetir = false;
       programar(0);
-    } else programar(esperaSondeo(op.cadaMs, fallos, op.topeMs));
+    } else {
+      const ms = esperaSondeo(op.cadaMs, fallos, op.topeMs);
+      // C-BASE-OCUPADA: después de un fallo cada teléfono espera su propio rato (entre la mitad y
+      // la espera entera): tras una caída o una publicación, cientos de teléfonos ya no vuelven a
+      // preguntar en el mismo segundo y no saturan la base.
+      programar(fallos > 0 ? conAzarSondeo(ms) : ms);
+    }
   };
   const s: Sondeo = {
-    ya: () => {
+    ya: (enMs = 0) => {
       if (!vivo) return;
       fallos = 0;
-      programar(0);
+      programar(enMs);
     },
     detener: () => {
       vivo = false;
