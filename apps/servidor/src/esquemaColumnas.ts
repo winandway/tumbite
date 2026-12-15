@@ -4854,7 +4854,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "pm_documento",
     "formas_pago",
     "actualizado_en",
-    "aviso_completar_en"
+    "aviso_completar_en",
+    "atiende_operador_id"
   ],
   "zona_grupo_whatsapp": [
     "zona_id",

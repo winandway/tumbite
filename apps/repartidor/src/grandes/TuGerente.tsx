@@ -25,6 +25,8 @@ export type MiGerente = {
   ubicacionLider?: UbicacionLider | null;
   gerente: {
     nombre: string;
+    /** C-CONTACTO-DE-ATENCION: el cargo de quien se muestra (sin valor en servidores viejos = Zona). */
+    cargo?: 'zona' | 'operaciones';
     iniciales: string;
     esUsted: boolean;
     conductores: number;
@@ -52,8 +54,11 @@ export type MiGerente = {
 export const TEXTOS_TU_GERENTE = {
   es: {
     tuGerente: 'Tu Gerente de Zona',
+    tuGerenteOperaciones: 'Tu Gerente de operaciones',
     teAyuda: 'Te ayuda a empezar y te vende saldo',
     gerenteDe: (n: number) => `Gerente de Zona · ${n === 1 ? '1 conductor' : `${n} conductores`}`,
+    gerenteOperacionesDe: (n: number) =>
+      `Gerente de operaciones · ${n === 1 ? '1 conductor' : `${n} conductores`}`,
     llamar: 'Llamar',
     whatsapp: 'WhatsApp',
     verTodo: 'Ver todo en Mi equipo',
@@ -90,8 +95,11 @@ export const TEXTOS_TU_GERENTE = {
   },
   en: {
     tuGerente: 'Your Zone Manager',
+    tuGerenteOperaciones: 'Your Operations Manager',
     teAyuda: 'Helps you get started and sells you balance',
     gerenteDe: (n: number) => `Zone Manager · ${n === 1 ? '1 driver' : `${n} drivers`}`,
+    gerenteOperacionesDe: (n: number) =>
+      `Operations Manager · ${n === 1 ? '1 driver' : `${n} drivers`}`,
     llamar: 'Call',
     whatsapp: 'WhatsApp',
     verTodo: 'See all in My team',
@@ -209,7 +217,9 @@ function Cabecera({
   const t = enIdioma(TEXTOS_TU_GERENTE, idioma);
   return (
     <View style={{ backgroundColor: PETROLEO, borderRadius: 16, padding: 14, gap: 12 }}>
-      <Text style={{ color: '#D9E4EA', fontWeight: '700' }}>{t.tuGerente}</Text>
+      <Text style={{ color: '#D9E4EA', fontWeight: '700' }}>
+        {g.cargo === 'operaciones' ? t.tuGerenteOperaciones : t.tuGerente}
+      </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View
           style={{
@@ -375,7 +385,15 @@ export function TuGerente({
   return (
     <View style={{ gap: 12 }} testID="tu-gerente">
       {g.esUsted ? <Text style={{ color: '#666B73', fontWeight: '700' }}>{t.asiTeVen}</Text> : null}
-      <Cabecera g={g} idioma={idioma} subtitulo={t.gerenteDe(g.conductores)} />
+      <Cabecera
+        g={g}
+        idioma={idioma}
+        subtitulo={
+          g.cargo === 'operaciones'
+            ? t.gerenteOperacionesDe(g.conductores)
+            : t.gerenteDe(g.conductores)
+        }
+      />
       {g.grupoUrl ? (
         <Boton
           texto={t.grupo}

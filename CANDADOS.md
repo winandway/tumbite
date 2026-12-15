@@ -12423,3 +12423,10 @@ pantalla.
 - **Qué se hizo:** el segundo paso (`SegundoPaso` en `apps/panel/src/agente/Agente.tsx`) muestra el número que la persona escribió y qué revisar si no llega (el celular que registró su Gerente; un dígito cambiado basta), en español e inglés. El servidor NO cambia: sigue sin decir si el número existe.
 - **Cómo comprobar:** `codigoPrueba.test.tsx`, bloque «C-ENTRADA-NUNCA-MUDA», visto en ROJO sin el cambio.
 - **Qué NO tocar:** la respuesta neutra del servidor (anti-enumeración); no se le debe decir a la pantalla si el número existe.
+
+## C-CONTACTO-DE-ATENCION · el Gerente de Zona (o el equipo) elige quién atiende a los conductores (15 dic 2026) — todos los países · servidor, panel, Driver
+
+- **Qué pasó:** en Valencia el Gerente de Zona es José Martínez pero quien atiende a los conductores es Loriana Ortega, Gerente de Operaciones. La tarjeta «Tu Gerente de Zona» de Driver solo podía mostrar al Gerente de Zona.
+- **Qué se hizo:** `gerente_contacto.atiende_operador_id` (en COLUMNAS). `PUT /gerente-zona/contacto-atencion` (su panel, «Datos para mi equipo») y `PUT /admin/agentes/:id/atencion` (panel de control, botón en la fila del Gerente de Operaciones) lo ponen con una sola pieza, `ponerContactoAtencion`: solo un operador ACTIVO de ese Gerente, bitácora (`auditoria_admin`, `gerente.contacto_atencion`), sin avisar a nadie. `GET /repartidor/mi-gerente` devuelve `gerente.cargo` y usa su nombre y su WhatsApp; Driver pone «Tu Gerente de operaciones». Camila agrega la línea «Gerente de operaciones, para atenderte». Si el elegido se pausa o se quita, vuelve sola al Gerente de Zona.
+- **Cómo comprobar:** `contactoAtencion.test.ts` (servidor, visto en ROJO sin la pieza), `contactoAtencion.test.tsx` (panel) y `tuGerente.test.ts` (Driver).
+- **Qué NO tocar:** el resto de la tarjeta (dónde comprar saldo, pago móvil, grupo) sigue siendo del Gerente de Zona; la bitácora; que solo se pueda elegir a un operador activo de su propio equipo. Los comercios no tienen esta tarjeta todavía.

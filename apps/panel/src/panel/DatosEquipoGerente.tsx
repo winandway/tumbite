@@ -42,6 +42,9 @@ type Respuesta = {
   /** C-GRUPOS-POR-PUBLICO: los grupos de clientes y de comercios (null = no es el Gerente de la zona). */
   gruposPublico?: { clientes: string | null; comercios: string | null } | null;
   incompleto: boolean;
+  /** C-CONTACTO-DE-ATENCION: quién puede atender en su lugar y a quién eligió. */
+  operadores?: { id: string; nombre: string }[];
+  atiendeOperadorId?: string | null;
 };
 
 const VACIO = {
@@ -92,6 +95,12 @@ const T = {
   es: {
     titulo: 'Datos para mi equipo',
     detalle: 'Esto lo ve cada conductor de tu equipo en Driver, desde que se registra.',
+    atiendeTitulo: '¿Quién atiende a tus conductores?',
+    atiendeAyuda:
+      'En la tarjeta que ven tus conductores aparece esta persona, con su cargo y su WhatsApp. Tú sigues siendo el Gerente de Zona.',
+    atiendeYo: 'Yo mismo (Gerente de Zona)',
+    atiendeGuardado: 'Listo. Tus conductores ya ven a quien elegiste.',
+    atiendeError: 'No se pudo guardar. Inténtalo de nuevo.',
     nada: 'Todavía no eres Gerente de Zona. Cuando Divoox te nombre, aquí cargarás los datos para tu equipo.',
     contacto: 'Contacto',
     telefono: 'Tu teléfono para llamadas',
@@ -143,6 +152,12 @@ const T = {
   en: {
     titulo: 'Details for my team',
     detalle: 'Every driver on your team sees this in Driver from the moment they sign up.',
+    atiendeTitulo: 'Who helps your drivers?',
+    atiendeAyuda:
+      'Your drivers see this person on their card, with their role and WhatsApp. You stay the Zone Manager.',
+    atiendeYo: 'Me (Zone Manager)',
+    atiendeGuardado: 'Done. Your drivers now see who you chose.',
+    atiendeError: 'Could not save. Try again.',
     nada: 'You are not a Zone Manager yet. Once Divoox names you, you will enter the details for your team here.',
     contacto: 'Contact',
     telefono: 'Your phone for calls',
@@ -315,6 +330,35 @@ export function DatosEquipoGerente({
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       {r?.incompleto && !aviso ? <p className="aviso-suave">{t.faltan}</p> : null}
+      {r?.operadores?.length ? (
+        <div className="campo" data-testid="datos-equipo-atiende">
+          <h2>{t.atiendeTitulo}</h2>
+          <p className="detalle">{t.atiendeAyuda}</p>
+          <select
+            aria-label={t.atiendeTitulo}
+            value={r.atiendeOperadorId ?? ''}
+            data-testid="datos-equipo-atiende-elegir"
+            onChange={(e) => {
+              const operadorId = e.target.value || null;
+              setError('');
+              api
+                .pedir<Respuesta>('PUT', '/datos/gerente-zona/contacto-atencion', { operadorId })
+                .then((d) => {
+                  setR(d);
+                  setAviso(t.atiendeGuardado);
+                })
+                .catch(() => setError(t.atiendeError));
+            }}
+          >
+            <option value="">{t.atiendeYo}</option>
+            {r.operadores.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <div className="datos-equipo-columnas">
         <form className="flex-form" onSubmit={(e) => void publicar(e)} noValidate>
           <AvisoBorrador

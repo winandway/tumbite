@@ -7387,7 +7387,10 @@ CREATE TABLE IF NOT EXISTS gerente_contacto (
   pm_documento TEXT,
   formas_pago TEXT,
   actualizado_en TEXT,
-  aviso_completar_en TEXT
+  aviso_completar_en TEXT,
+  -- C-CONTACTO-DE-ATENCION (15 dic 2026): el Gerente de Operaciones que atiende a los conductores en lugar del
+  -- Gerente de Zona (sin valor = lo atiende él mismo; también en COLUMNAS).
+  atiende_operador_id TEXT
 );
 -- C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): el enlace del grupo de WhatsApp de cada zona (uno por zona).
 -- Lo carga el Gerente de la zona (fuente «gerente») o el superadmin (fuente «equipo»); gana el último.

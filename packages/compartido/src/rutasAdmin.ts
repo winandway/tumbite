@@ -527,6 +527,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/agentes/:id/operaciones': 'dinero.configurar',
   // C-OPERACIONES-BIENVENIDA: corregir el celular de un Gerente de Operaciones y «¿Quisiste decir …?».
   'PUT /admin/agentes/:id/operaciones/:operador/telefono': 'dinero.configurar',
+  // C-CONTACTO-DE-ATENCION: quién atiende a los conductores de la zona de un Gerente.
+  'PUT /admin/agentes/:id/atencion': 'dinero.configurar',
   'POST /admin/agentes/:id/operaciones/phone-check': 'dinero.configurar',
   'POST /admin/agentes/:id/libro': 'dinero.reembolsar',
   'POST /admin/agentes/:id/captura': 'dinero.reembolsar',
@@ -1267,6 +1269,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/agentes/:id/operaciones/:operador/kyc': DINERO,
   'POST /admin/agentes/:id/operaciones': DINERO,
   'PUT /admin/agentes/:id/operaciones/:operador/telefono': DINERO,
+  'PUT /admin/agentes/:id/atencion': DINERO,
   'POST /admin/agentes/:id/operaciones/phone-check': DINERO,
   'POST /admin/agentes/:id/libro': DINERO,
   'POST /admin/agentes/:id/captura': DINERO,

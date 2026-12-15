@@ -30,6 +30,8 @@ export type GerenteEnBienvenida = {
   grupoUrl: string | null;
   /** Dígitos con su código de país (sin «+»), o null si el Gerente no tiene WhatsApp. */
   whatsapp: string | null;
+  /** C-CONTACTO-DE-ATENCION: quien atiende, si no es el propio Gerente de Zona. */
+  atiende?: { nombre: string; whatsapp: string | null } | null;
 };
 
 /**
@@ -52,6 +54,15 @@ function lineasGerente(g: GerenteEnBienvenida | null | undefined, idioma: 'es' |
       ? `Your Zone Manager: ${g.nombre}${wa}`
       : `Tu Gerente de Zona: ${g.nombre}${wa}`,
   );
+  // C-CONTACTO-DE-ATENCION: quien atiende a los conductores de la zona, con su cargo.
+  if (g.atiende) {
+    const w = g.atiende.whatsapp ? `, WhatsApp +${g.atiende.whatsapp}` : '';
+    lineas.push(
+      idioma === 'en'
+        ? `Operations Manager, here to help you: ${g.atiende.nombre}${w}`
+        : `Gerente de operaciones, para atenderte: ${g.atiende.nombre}${w}`,
+    );
+  }
   return `\n\n${lineas.join('\n')}`;
 }
 
@@ -142,6 +153,13 @@ export async function alRegistrarseConductor(
             nombre: g.nombre.split(' ')[0] ?? g.nombre,
             grupoUrl: g.grupoUrl,
             whatsapp: g.waDigitos,
+            atiende:
+              g.atencion.cargo === 'operaciones'
+                ? {
+                    nombre: g.atencion.nombre.split(' ')[0] ?? g.atencion.nombre,
+                    whatsapp: g.atencion.waDigitos,
+                  }
+                : null,
           }
         : null;
     await mensajeDeCamila(

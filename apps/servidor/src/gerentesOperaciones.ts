@@ -975,12 +975,21 @@ export async function operacionesParaElEquipo(db: D1Database, agenteId: string) 
     await anotarADe(db, agenteId),
     results.map((o) => o.id),
   );
+  // C-CONTACTO-DE-ATENCION: quién atiende a los conductores de la zona (si es uno de estos).
+  const atiende = await db
+    .prepare(
+      `SELECT c.atiende_operador_id AS id FROM agentes a JOIN gerente_contacto c ON c.usuario_id = a.usuario_id
+        WHERE a.id = ?`,
+    )
+    .bind(agenteId)
+    .first<{ id: string | null }>();
   const lista = [];
   for (const o of results)
     lista.push({
       id: o.id,
       nombre: o.nombre,
       telefono: o.telefono,
+      atiende: o.estado === 'activo' && atiende?.id === o.id,
       estado: o.estado,
       bloqueado: Boolean(o.bloqueado_en),
       parteBp: Number(o.parte_bp),
