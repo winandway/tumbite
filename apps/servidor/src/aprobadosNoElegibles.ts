@@ -114,6 +114,20 @@ const LE_TOCA_AL_CONDUCTOR = `EXISTS (
                             WHERE vd.vehiculo_id = d.vehiculo_activo_id AND vd.tipo = 'foto_frente'
                               AND vd.estado IN ('pendiente', 'aprobado'))))))`;
 
+/**
+ * C-CANARIO-PEDIDO-AL-CONDUCTOR (15 dic 2026): un conductor con un pedido de reemplazo vigente (el equipo
+ * le pidió de nuevo una foto o documento y lo bloqueó hasta que lo mande) espera por ÉL, no por el
+ * equipo: es un bloqueo a propósito, no un aprobado que el reparto ignore por error. No pone el canario en
+ * rojo mientras el pedido sea reciente; si pasan más de `DIAS_PEDIDO_AL_CONDUCTOR` días sin que lo mande,
+ * es un caso que nadie atendió y vuelve a salir. Cualquier otro bloqueo sigue saliendo.
+ */
+export const DIAS_PEDIDO_AL_CONDUCTOR = 14;
+const PEDIDO_AL_CONDUCTOR = `EXISTS (
+  SELECT 1 FROM conductor_bloqueos b WHERE b.conductor_id = d.usuario_id
+     AND b.levantado_en IS NULL AND (b.hasta IS NULL OR b.hasta > datetime('now'))
+     AND b.motivo LIKE 'pedido_reemplazo:%'
+     AND b.desde > datetime('now', '-${DIAS_PEDIDO_AL_CONDUCTOR} days'))`;
+
 export async function aprobadosNoElegibles(
   db: D1Database,
   limite = 50,
@@ -145,7 +159,8 @@ export async function aprobadosNoElegibles(
          JOIN usuarios u ON u.id = d.usuario_id AND u.activo = 1 AND u.rol = 'repartidor'
          LEFT JOIN vehiculos va ON va.id = d.vehiculo_activo_id AND va.conductor_id = d.usuario_id
         WHERE d.usuario_id NOT IN (SELECT conductor_id FROM aptos)
-          AND NOT ${LE_TOCA_AL_CONDUCTOR}${alcance.sql}
+          AND NOT ${LE_TOCA_AL_CONDUCTOR}
+          AND NOT ${PEDIDO_AL_CONDUCTOR}${alcance.sql}
         ORDER BY d.codigo
         LIMIT ?`,
     )
