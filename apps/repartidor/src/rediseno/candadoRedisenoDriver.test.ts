@@ -31,13 +31,16 @@ describe('C-REDISENO-DRIVER: las pantallas clave usan las piezas nuevas', () => 
     const i = leer('Inicio.tsx');
     const inicio = i.slice(i.indexOf('C-REDISENO-DRIVER: el inicio del borrador'));
     for (const pieza of [
-      '<FlotanteDriver',
+      // C-INICIO-MAPA-PROTAGONISTA (14 dic 2026): arriba la racha, lo de hoy con su ojo y las
+      // preferencias; sobre el mapa el escudo, «Grupo» y la ubicación.
+      '<ChipRachaDriver',
       '<BotonRedondoDriver',
-      '<PildoraGanancias',
+      '<PildoraHoyDriver',
       '<BarraActivacionDriver',
-      '<HojaDriver testID="hoja-inicio"',
     ])
       expect(inicio, pieza).toContain(pieza);
+    // La hoja de abajo (C-INICIO-MAPA-PROTAGONISTA la deja plegada; el formato la parte en líneas).
+    expect(inicio).toMatch(/<HojaDriver\s+testID="hoja-inicio"/);
     expect(inicio).toContain('testID="escudo-seguridad"');
     // Sin la cabecera vieja con menú de hamburguesa y logo.
     expect(i).not.toMatch(/<CabeceraDriver\s/);
@@ -71,14 +74,17 @@ describe('C-REDISENO-DRIVER: las pantallas clave usan las piezas nuevas', () => 
         '<CuentaAtrasDriver',
         '<DatosTresDriver',
         '<RutaDriver',
-        '<BotonDriver',
+        '<BotonAceptarDriver',
         '<RechazarDriver',
       ])
         expect(o, `${archivo.join('/')}: ${pieza}`).toContain(pieza);
     }
     // Envíos (y Carga, que es logística: C-CARGA) en azul petróleo.
     const oferta = leer('viajes', 'OfertaViaje.tsx');
-    expect(oferta).toMatch(/variante=\{esEnvio \? 'petroleo' : 'negro'\}/);
+    // C-ACEPTAR-CENTRO-VERDE (14 dic 2026): «Aceptar» es verde en TODAS las ofertas; lo logístico se
+    // reconoce por la etiqueta del servicio, en azul petróleo.
+    expect(oferta).toMatch(/tipo=\{esEnvio \? 'envio'/);
+    expect(oferta).toContain('<BotonAceptarDriver');
     expect(oferta).toContain('const esEnvio = esServicioConEnvio(oferta.servicioId);');
   });
 

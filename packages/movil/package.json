@@ -26,7 +26,13 @@
     "@expo-google-fonts/poppins": "*",
     "@expo-google-fonts/montserrat": "*",
     "expo": "*",
-    "expo-video": "*"
+    "expo-video": "*",
+    "expo-haptics": "*"
+  },
+  "peerDependenciesMeta": {
+    "expo-haptics": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.5"

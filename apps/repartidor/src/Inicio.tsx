@@ -140,6 +140,7 @@ import type { ZonaDemanda } from './piezas/mapaWeb';
 import { Progreso } from './piezas/Progreso';
 import { MiniaturaPuerta } from './piezas/FotosPuerta';
 import { ResumenDia } from './piezas/ResumenDia';
+import { HojaMetaDelDia, useMetaDelDia } from './piezas/MetaDelDia';
 import { palabraDeHoy } from './piezas/resumenDiaLogica';
 import { SaldoInicio } from './piezas/SaldoInicio';
 import { PasarASaldo } from './pasarASaldo/PasarASaldo';
@@ -151,7 +152,7 @@ import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
 import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
-import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
+import { TuGerente, useMiGerente } from './grandes/TuGerente';
 import {
   InterruptorUbicacionLider,
   PreguntaUbicacionLider,
@@ -263,9 +264,13 @@ import {
   CabeceraDriverPantalla,
   CodigoALaVistaDriver,
   EstadoConexionDriver,
-  FlotanteDriver,
   HojaDriver,
-  PildoraGanancias,
+  BotonGrupoDriver,
+  ChipRachaDriver,
+  DI,
+  FUENTE,
+  MetaDelDiaDriver,
+  PildoraHoyDriver,
   SegmentadoDriver,
   AvisoLugarCuenta,
   AvisoActivarAvisos,
@@ -275,6 +280,7 @@ import {
   useHojaLugar,
   BienvenidaGrupoZona,
   useGrupoZona,
+  abrirGrupoZona,
   leerTokenGuardado,
   abrirOtraApp,
 } from '@tumbite/movil';
@@ -389,6 +395,8 @@ const miles = (n: number, idioma: string) => {
 
 type Estado = {
   conectado: boolean;
+  /** C-RACHA-CONDUCTOR: días seguidos con trabajo terminado. Un servidor viejo no lo manda. */
+  racha?: number;
   /** C-SENAL-NO-DESCONECTA: lo desconectó el sistema (motivo real). Un servidor viejo no lo manda. */
   desconexion?: DesconexionAjena | null;
   /** C-MI-EQUIPO-A-LA-VISTA: es Gerente (lidera un equipo activo). Un servidor viejo no lo manda. */
@@ -916,6 +924,19 @@ export function Inicio() {
     if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
   }
   const [hojaDestino, setHojaDestino] = useState(false);
+  // C-INICIO-MAPA-PROTAGONISTA: la meta del día, el ojo de lo de hoy, centrar el mapa y la hoja plegada.
+  const [hojaMeta, setHojaMeta] = useState(false);
+  const [anchoArriba, setAnchoArriba] = useState(400);
+  const metaDia = useMetaDelDia(usuario?.id);
+  useEffect(() => {
+    AsyncStorage.getItem('divoox.ocultar-hoy')
+      .then((v) => setOcultarHoy(v === '1'))
+      .catch(() => undefined);
+  }, []);
+  const [ocultarHoy, setOcultarHoy] = useState(false);
+  const [centrarMapa, setCentrarMapa] = useState(0);
+  const [corteHoja, setCorteHoja] = useState(0);
+  const [hojaInicioAbierta, setHojaInicioAbierta] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
   // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
   const [abrirOficina, setAbrirOficina] = useState(0);
@@ -1218,7 +1239,11 @@ export function Inicio() {
         .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
         .then((r) => setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null))
         .catch(() => undefined);
-      const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+      // C-RACHA-CONDUCTOR: el día de la racha es el del celular (su desfase en minutos).
+      const s = await api.pedir<Estado>(
+        'GET',
+        `/datos/repartidor/estado?desfase=${-new Date().getTimezoneOffset()}`,
+      );
       setEstado(s);
       // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
       // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
@@ -3406,6 +3431,7 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        miGerente={miGerente}
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);
@@ -4655,18 +4681,7 @@ export function Inicio() {
           alCerrar={() => setDesconexionDescartada(desconexionVisible.en)}
         />
       ) : null}
-      {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
-        <AvisoWebSegundoPlano idioma={idioma} />
-      ) : null}
-      {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
-      <TarjetaGerenteInicio
-        datos={miGerente}
-        idioma={idioma}
-        alVerTodo={() => {
-          setUltimaPestana('cuenta');
-          setVista('miEquipo');
-        }}
-      />
+      {/* C-GERENTE-FUERA-DE-INICIO (14 dic 2026): el Gerente de Zona ya no va aquí; está en Cuenta. */}
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
       <QueTeFalta
@@ -4779,6 +4794,12 @@ export function Inicio() {
           />
         </ListaDriver>
       ) : null}
+      {/* C-INICIO-MAPA-PROTAGONISTA: la explicación de la versión web va debajo del estado y de la fila
+          de hoy (la hoja plegada muestra primero lo del día). */}
+      {!estado?.activo &&
+      avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
+        <AvisoWebSegundoPlano idioma={idioma} />
+      ) : null}
       {/* C-REGALO-TODAS (Richard, 1 dic 2026): la tarjeta regalo, siempre que tenga o le toque regalo. */}
       <TarjetaRegalo regalo={regaloCuenta} quien="conductor" />
       {/* C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (se apunta él; sin salida). */}
@@ -4818,6 +4839,50 @@ export function Inicio() {
   // C-REGISTRO-TODO-EL-PAIS: el bloque de conectarse sin poder (registro incompleto o ciudad en
   // espera), con los textos de una sola pieza.
   const sinConectar = estadoSinConectar(idioma, { enEspera, registroIncompleto });
+  const ganadoHoy = hoyConEnMano.partes[0] ?? { monto: 0, moneda: 'USD' };
+  // C-DESCONECTADO-TODO-GRIS (14 dic 2026, Richard): desconectado, NADA del Inicio es verde: la
+  // píldora, la racha, «Grupo», el punto, la meta, el deslizador y el mapa pasan a gris.
+  const apagado = !estado?.conectado;
+  const metaVigente =
+    metaDia.meta && metaDia.meta.moneda === ganadoHoy.moneda ? metaDia.meta : null;
+  const enIngles = idioma === 'en';
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  const viajesHoy =
+    palabraHoy === 'viajes'
+      ? plural(entregasHoy, enIngles ? 'trip' : 'viaje', enIngles ? 'trips' : 'viajes')
+      : plural(
+          entregasHoy,
+          enIngles ? 'delivery' : 'entrega',
+          enIngles ? 'deliveries' : 'entregas',
+        );
+  // Poca altura (celular chico con letra grande): la hoja corta se aprieta para que el deslizador
+  // quepa; lo de hoy ya está en la píldora de arriba.
+  const breve = altoInicio > 0 && altoInicio < 470;
+  const hoyDerecha = breve
+    ? undefined
+    : estado?.conectado
+      ? [
+          `${Math.floor(segundosConectado / 3600)} h ${Math.floor((segundosConectado % 3600) / 60)} min`,
+          viajesHoy,
+        ]
+      : [`${enIngles ? 'Today' : 'Hoy'}: ${viajesHoy}`];
+  const metaDelDia = (
+    <MetaDelDiaDriver
+      etiqueta={enIngles ? 'Today’s goal' : 'Meta de hoy'}
+      lleva={formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma)}
+      de={enIngles ? 'of' : 'de'}
+      meta={
+        metaVigente
+          ? formatearMonto(metaVigente.monto, metaVigente.moneda, idioma).replace(/[.,]00$/, '')
+          : null
+      }
+      avance={metaVigente ? ganadoHoy.monto / metaVigente.monto : 0}
+      sinMeta={enIngles ? 'Set a goal' : 'Ponte una meta'}
+      apagado={apagado}
+      alTocar={() => setHojaMeta(true)}
+    />
+  );
+  const racha = estado?.racha ?? 0;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
@@ -4854,6 +4919,10 @@ export function Inicio() {
       motivoServicio={motivoConexion?.servicio}
       tituloEstado={sinConectar?.titulo}
       detalleEstado={sinConectar?.detalle}
+      hoyDerecha={hoyDerecha}
+      breve={breve}
+      meta={metaDelDia}
+      alMedirCorte={setCorteHoja}
     />
   ) : (
     <>
@@ -4928,7 +4997,6 @@ export function Inicio() {
           ? 'Shaded areas are busier right now.'
           : 'Las zonas marcadas tienen más pedidos ahora.'
         : undefined;
-  const ganadoHoy = hoyConEnMano.partes[0] ?? { monto: 0, moneda: 'USD' };
 
   return lienzo(
     'inicio',
@@ -4939,11 +5007,18 @@ export function Inicio() {
     >
       {/* C-ANUNCIO-INTERNO: el anuncio del día (una vez al día como máximo, se cierra con un toque). */}
       <AnuncioInterno publico="conductores" alTocar={() => setVista('agregarCarga')} />
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+      {/* C-INICIO-MAPA-PROTAGONISTA (14 dic 2026, diseño elegido por Richard; como Uber Driver, DiDi y
+          Bolt): el mapa de borde a borde. El botón de ubicación lo vuelve a centrar en el conductor. */}
+      <View
+        // zIndex 0: las capas del mapa de la web (z 400+) quedan dentro y el velo puede taparlas.
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 0 }}
+        testID={apagado ? 'inicio-mapa-apagado' : 'inicio-mapa'}
+      >
         <Mapa
+          key={`mapa-${centrarMapa}`}
           yo={aqui}
-          marcadores={marcadoresOfertas}
-          zonasDemanda={zonasDemanda}
+          marcadores={apagado ? [] : marcadoresOfertas}
+          zonasDemanda={apagado ? [] : zonasDemanda}
           etiquetaZona={(n, pico) =>
             pico
               ? td.pagoPico.replace('{monto}', formatearMonto(pico, monedaDemanda, idioma))
@@ -4952,41 +5027,137 @@ export function Inicio() {
           alto={Math.max(alturaMapa, altoInicio)}
           etiquetas={etiquetasMapa}
         />
+        {apagado ? (
+          // C-DESCONECTADO-TODO-GRIS: el mapa apagado, con un velo gris encima.
+          <View
+            pointerEvents="none"
+            testID="inicio-mapa-velo"
+            style={[
+              {
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 1000,
+                backgroundColor: DI.velo,
+              },
+              Platform.OS === 'web'
+                ? ({
+                    backdropFilter: 'grayscale(1)',
+                    WebkitBackdropFilter: 'grayscale(1)',
+                  } as object)
+                : null,
+            ]}
+          />
+        ) : null}
       </View>
       <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, gap: 12 }}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, gap: 10 }}
         onLayout={(ev) => setAltoArriba(Math.round(ev.nativeEvent.layout.height))}
       >
-        <FlotanteDriver
-          izquierda={
-            // C-SEGURIDAD-A-LA-VISTA: el escudo, siempre a un toque (como SafeDash de DoorDash).
-            <BotonRedondoDriver
-              icono="shield-outline"
-              etiqueta={idioma === 'en' ? 'Safety' : 'Seguridad'}
-              alTocar={() => setVista('seguridad')}
-              testID="escudo-seguridad"
+        {/* Arriba: la racha, lo de hoy con su ojo y las preferencias. */}
+        <View
+          pointerEvents="box-none"
+          testID="inicio-arriba"
+          onLayout={(e) => setAnchoArriba(e.nativeEvent.layout.width)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: anchoArriba < 300 ? 6 : 8,
+            paddingHorizontal: anchoArriba < 300 ? 10 : 14,
+            paddingTop: 14,
+            width: '100%',
+            maxWidth: 600,
+            alignSelf: 'center',
+          }}
+        >
+          {/* Sin flex: 1 en los costados: con letra grande la píldora de hoy se encoge, nunca tapa la
+              racha ni las preferencias. */}
+          <View style={{ flexShrink: 0 }} pointerEvents="box-none">
+            <ChipRachaDriver
+              // Fila angosta (celular chico o letra grande): solo la llamita y el número.
+              texto={
+                anchoArriba < 300
+                  ? String(racha)
+                  : enIngles
+                    ? plural(racha, 'day', 'days')
+                    : plural(racha, 'día', 'días')
+              }
+              etiqueta={
+                enIngles
+                  ? `Streak: ${plural(racha, 'day', 'days')} in a row with completed work`
+                  : `Racha: ${plural(racha, 'día', 'días')} seguidos con trabajo terminado`
+              }
+              apagado={apagado || racha === 0}
             />
-          }
-          centro={
-            <PildoraGanancias
-              monto={formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma)}
-              hoy={idioma === 'en' ? 'today' : 'hoy'}
-              alTocar={() => irAPestana('ganancias')}
-            />
-          }
-          derecha={
-            // Con un pedido en curso no hay modo destino (C-MODO-DESTINO-UN-LUGAR).
-            estado?.activo ? null : (
+          </View>
+          <PildoraHoyDriver
+            etiqueta={enIngles ? 'TODAY' : 'HOY'}
+            monto={formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma)}
+            oculto={ocultarHoy}
+            etiquetaOjo={
+              enIngles
+                ? ['Show earnings', 'Hide earnings']
+                : ['Mostrar lo ganado', 'Ocultar lo ganado']
+            }
+            alAlternarOculto={() => {
+              const nuevo = !ocultarHoy;
+              setOcultarHoy(nuevo);
+              void AsyncStorage.setItem('divoox.ocultar-hoy', nuevo ? '1' : '0').catch(
+                () => undefined,
+              );
+            }}
+            alTocar={() => irAPestana('ganancias')}
+            apagado={apagado}
+          />
+          <View style={{ flexShrink: 0, minWidth: 40 }} pointerEvents="box-none">
+            {/* Con un pedido en curso no hay modo destino (C-MODO-DESTINO-UN-LUGAR). */}
+            {estado?.activo ? null : (
               <BotonRedondoDriver
-                icono="flag-outline"
-                etiqueta={idioma === 'en' ? 'Destination mode' : 'Modo destino'}
+                icono="options-outline"
+                etiqueta={enIngles ? 'Preferences' : 'Preferencias'}
                 alTocar={() => setHojaDestino(true)}
                 testID="boton-modo-destino"
+                tamano={40}
+                color={DI.azul}
               />
-            )
-          }
-        />
+            )}
+          </View>
+        </View>
+        {!apagado && zonasDemanda.length > 0 && !estado?.activo ? (
+          <View
+            pointerEvents="none"
+            testID="inicio-zona-pedidos"
+            style={{
+              alignSelf: 'center',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(255,255,255,0.95)',
+              borderRadius: 14,
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+            }}
+          >
+            <View
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 3,
+                backgroundColor: 'rgba(242,13,32,0.35)',
+              }}
+            />
+            <Text
+              numberOfLines={1}
+              style={{ fontFamily: FUENTE.textoMedio, fontSize: 11, color: DI.azul, flexShrink: 1 }}
+            >
+              {enIngles ? 'More orders in this area' : 'Más pedidos en esta zona'}
+            </Text>
+          </View>
+        ) : null}
         {barraActivacion ? (
           <AnchoDriver estilo={{ paddingHorizontal: 12 }}>{barraActivacion}</AnchoDriver>
         ) : null}
@@ -4996,7 +5167,69 @@ export function Inicio() {
         pointerEvents="box-none"
       >
         <View style={{ flex: 1 }} pointerEvents="none" />
-        <HojaDriver testID="hoja-inicio" altoMaximo="100%">
+        {hojaInicioAbierta ? null : (
+          // Sobre el mapa, justo encima de la hoja: el escudo, «Grupo» y la ubicación.
+          <View
+            pointerEvents="box-none"
+            testID="inicio-sobre-mapa"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              paddingHorizontal: 14,
+              paddingBottom: 12,
+              width: '100%',
+              maxWidth: 600,
+              alignSelf: 'center',
+            }}
+          >
+            {/* C-SEGURIDAD-A-LA-VISTA: el escudo, siempre a un toque (como SafeDash de DoorDash). */}
+            <BotonRedondoDriver
+              icono="shield-checkmark"
+              etiqueta={enIngles ? 'Safety' : 'Seguridad'}
+              alTocar={() => setVista('seguridad')}
+              testID="escudo-seguridad"
+              tamano={48}
+              color={DI.azul}
+            />
+            <View style={{ flex: 1 }} pointerEvents="none" />
+            {/* C-GRUPO-ZONA-DRIVER: el grupo de WhatsApp de los conductores de su ciudad. */}
+            {grupoZona.datos?.grupoUrl ? (
+              <BotonGrupoDriver
+                texto={enIngles ? 'Group' : 'Grupo'}
+                etiqueta={
+                  enIngles
+                    ? 'WhatsApp group for drivers in your city'
+                    : 'Grupo de WhatsApp de los conductores de tu ciudad'
+                }
+                alTocar={() => abrirGrupoZona(grupoZona.datos?.grupoUrl ?? '')}
+                apagado={apagado}
+              />
+            ) : null}
+            <BotonRedondoDriver
+              icono="locate-outline"
+              etiqueta={enIngles ? 'Center the map on me' : 'Centrar el mapa en mí'}
+              alTocar={() => setCentrarMapa((n) => n + 1)}
+              testID="inicio-centrar-mapa"
+              tamano={48}
+              color={DI.azul}
+            />
+          </View>
+        )}
+        {/* C-INICIO-MAPA-PROTAGONISTA: la hoja nace plegada justo debajo del deslizador (lo que falta,
+            el estado, la meta y conectarse) y el mapa queda a la vista; se sube con la rayita. Con un
+            pedido o un viaje en curso va entera. */}
+        <HojaDriver
+          testID="hoja-inicio"
+          altoMaximo="100%"
+          alCambiar={setHojaInicioAbierta}
+          altoPlegado={
+            estado?.activo || !altoInicio || !corteHoja
+              ? undefined
+              : Math.min(Math.max(altoInicio - altoArriba - 80, 0), corteHoja + 22 + 18)
+          }
+          textosAsa={enIngles ? ['See more', 'See less'] : ['Ver más', 'Ver menos']}
+        >
           {servicios.panel ? null : (
             <EstadoConexionDriver
               conectado={Boolean(estado?.conectado)}
@@ -5005,8 +5238,10 @@ export function Inicio() {
               )}
               titulo={tituloEstado}
               detalle={detalleEstado}
+              derecha={hoyDerecha}
             />
           )}
+          {servicios.panel ? null : metaDelDia}
           {panelInicio}
           {/* C-TUTORIALES-VIDEO: los banners del conductor (video, pantalla o guía); sin banners, nada. */}
           <FranjaBanners
@@ -5180,6 +5415,14 @@ export function Inicio() {
           )}
         </HojaDriver>
       </View>
+      <HojaMetaDelDia
+        visible={hojaMeta}
+        idioma={idioma}
+        moneda={ganadoHoy.moneda}
+        actual={metaDia.meta}
+        alGuardar={metaDia.guardar}
+        alCerrar={() => setHojaMeta(false)}
+      />
       <Modal
         visible={hojaDestino}
         transparent
@@ -5191,7 +5434,7 @@ export function Inicio() {
         >
           <HojaDriver testID="hoja-modo-destino" altoMaximo="86%">
             <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: '600' }}>
-              {idioma === 'en' ? 'Destination mode' : 'Modo destino'}
+              {idioma === 'en' ? 'Preferences' : 'Preferencias'}
             </Text>
             {!estado?.activo ? <ModoDestino cerca={aqui} /> : null}
             <BotonDriver texto={t.cerrar} variante="texto" alTocar={() => setHojaDestino(false)} />

@@ -140,7 +140,10 @@ describe('C-CARGA · las pantallas usan la pieza', () => {
     expect(oferta).toContain('testID="oferta-carga"');
     expect(oferta).toContain('textosOfertaDe(');
     // Carga es logística: el botón va en azul petróleo, como Envíos.
-    expect(oferta).toMatch(/variante=\{esEnvio \? 'petroleo' : 'negro'\}/);
+    // C-ACEPTAR-CENTRO-VERDE (14 dic 2026): «Aceptar» es verde en TODAS las ofertas; lo logístico se
+    // reconoce por la etiqueta del servicio, en azul petróleo.
+    expect(oferta).toMatch(/tipo=\{esEnvio \? 'envio'/);
+    expect(oferta).toContain('<BotonAceptarDriver');
     expect(oferta).not.toMatch(/servicioId === 'envios'/);
   });
 

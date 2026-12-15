@@ -12349,3 +12349,40 @@ pantalla.
 - **Qué se hizo:** el aviso de lo apagado se dice en positivo y sin fecha: «Te avisamos apenas las promociones se abran para tu negocio» / «We’ll let you know as soon as promotions open for your business» (igual con los anuncios). El formulario sigue sin mostrarse mientras está apagado.
 - **Prueba:** `apps/panel/src/panel/comercioSinPronto.test.ts` recorre TODA la app Merchant (`apps/restaurante/src`) y las pantallas del comercio en el panel, y falla si aparece «muy pronto», «llega(n) pronto», «próximamente», «coming (very) soon» o «en construcción». Con el Promociones viejo de Merchant falla (rojo comprobado).
 - **App:** entra en Merchant con la próxima compilación (la 0.1.34 está en revisión de Google desde el 14 dic, C-PLAY-NO-CANCELAR). En la web y el panel entra al publicar.
+
+## C-ACEPTAR-CENTRO-VERDE — «Aceptar» verde, en relieve y justo debajo de «Ganas» (14 dic 2026, diseño elegido por Richard) — todos los países · Driver (app y web)
+
+- **Qué se pidió:** «Aceptar» en el medio, justo debajo de lo que gana, verde vivo #22c55e, letras negras en negrita, borde azul de 2 px #1d3c5a, «que esté como salido y cuando lo toca se hunda… acolchonado». «Rechazar» queda como texto gris pequeño al final.
+- **Qué se hizo:** pieza única `BotonAceptarDriver` (`packages/movil/src/driverKit.tsx`): canto de 4 px #15803d en reposo; al presionar baja 3 px en 80 ms, el canto desaparece, se oscurece y vibra corto (`vibrarLigero`: háptica ligera con expo-haptics, `navigator.vibrate(12)` en la web). La usan la oferta de viajes, envíos y carga (`OfertaViaje.tsx`) y la de pedidos (`grandes/Oferta.tsx`). Lo que gana va centrado.
+- **Cómo comprobar:** `packages/movil/src/candadoAceptarCentroVerde.test.ts` (en rojo con el código de main) y en navegador `e2e/recorrido/inicioMapaProtagonista.spec.ts` (mide el color, el borde, la distancia a «Ganas» y que se hunde).
+- **No tocar:** el orden arriba → Aceptar → detalle → Rechazar, el verde ni el borde azul. Un «Aceptar» nuevo usa `BotonAceptarDriver`, nunca `BotonDriver`.
+
+## C-INICIO-MAPA-PROTAGONISTA — el Inicio de Driver es el mapa (14 dic 2026, diseño elegido por Richard: «Ese me gusta más, de hecho, está más llamativo») — todos los países · Driver (app y web)
+
+- **Qué se hizo:** mapa de borde a borde; arriba la racha (`ChipRachaDriver`, días seguidos calculados en el servidor: `apps/servidor/src/rachaConductor.ts`, candado C-RACHA-CONDUCTOR), la píldora azul de hoy con su ojo (`PildoraHoyDriver`, se guarda en `divoox.ocultar-hoy`) y Preferencias (el modo destino); sobre el mapa el escudo, «Grupo» (`BotonGrupoDriver`) y volver a la ubicación; abajo una hoja corta (estado, meta del día que pone el conductor —`piezas/MetaDelDia.tsx`, se guarda en el celular— y el deslizador). La hoja se pliega justo debajo del deslizador (medido con `alMedirCorte`) y se sube con la rayita. Conectado: deslizador verde vivo, letras negras en negrita y un brillo que lo recorre.
+- **Cómo comprobar:** `apps/repartidor/src/candadoGerenteFueraDeInicio.test.ts` (en rojo con main) y `e2e/recorrido/inicioMapaProtagonista.spec.ts` a 320, 360 y 375 y con letra grande, en español y en inglés.
+- **No tocar:** el orden de arriba, de sobre el mapa y de la hoja; C-QUE-TE-FALTA sigue arriba de la hoja.
+
+## C-GERENTE-FUERA-DE-INICIO — el Gerente de Zona vive en Cuenta (14 dic 2026, Richard por Gerencia) — todos los países · Driver
+
+- **Qué se rompía:** la tarjeta del Gerente se robaba la pantalla del Inicio y mostraba su nombre todo el día.
+- **Qué se hizo:** se quitó `TarjetaGerenteInicio`; en Cuenta, la fila `cuenta-tu-gerente` abre la hoja `hoja-tu-gerente` (nombre, Llamar, WhatsApp, «Ver todo»). Guía de Docs con capturas `tu-gerente-cuenta-{es,en}`.
+- **Cómo comprobar:** `candadoGerenteFueraDeInicio.test.ts` y la prueba en navegador (el nombre del Gerente no aparece en el Inicio).
+- **No tocar:** no se vuelve a poner al Gerente en el Inicio.
+
+## C-DESCONECTADO-TODO-GRIS — desconectado, ni un verde en el Inicio (14 dic 2026, diseño elegido por Richard) — todos los países · Driver
+
+- **Qué se hizo:** con `apagado = !estado?.conectado`, la píldora de hoy, la racha, «Grupo», el punto, la meta, el deslizador (tono «apagado») y el mapa (velo gris, sin zonas) pasan a gris.
+- **Cómo comprobar:** `apps/repartidor/src/candadoDesconectadoTodoGris.test.ts` (en rojo con main) y la prueba en navegador, que recorre los colores calculados de arriba, de sobre el mapa y de la hoja y exige cero verdes.
+- **No tocar:** ninguna pieza nueva del Inicio sin su propiedad `apagado`.
+
+## C-RACHA-CONDUCTOR — la racha sale de días con trabajo terminado (14 dic 2026) — todos los países · servidor
+
+- `/datos/repartidor/estado?desfase=<min>` devuelve `racha`: días seguidos (hasta hoy, o hasta ayer si hoy aún no trabajó; tope 60) con un pedido entregado o una operación terminada, en el día local del celular. Prueba: `apps/servidor/src/rachaConductor.test.ts`. Solo lee; no escribe nada.
+
+## C-ACEPTAR-SIEMPRE-VISIBLE — «Aceptar» de cada oferta siempre a la vista, a la altura del pulgar (14 dic 2026, Richard por Gerencia) — todos los países · Driver (app y web)
+
+- **Qué se rompía:** conductores con celular de pantalla chica decían que, al sonar la carrera, «Aceptar» quedaba muy abajo, casi escondido. La hoja de la oferta iba pegada abajo, lo de arriba (lo que gana y el cobro en mano) no se encogía y el medio tenía un alto mínimo de 120: con letra grande en un celular de 320×568, «Aceptar» quedaba FUERA de la pantalla (visto en la web de Driver).
+- **Arreglo (una sola pieza, `packages/movil/src/HojaOferta.tsx`, para viaje, envío, carga y pedido de comida):** tarjeta CENTRADA con aire arriba y abajo (barra de estado, gestos del iPhone, botones de Android), en el orden que dictó Richard: «el botón tiene que estar en el medio… ganas 450 arriba, aceptarlo… no puede quedar tan escondido abajo». Arriba el encabezado con la cuenta regresiva y «Ganas $X»; JUSTO DEBAJO «Aceptar» (`BotonDriver` `grande`, 60 de alto, letra 18,5, mismos colores), fijo y sin encogerse; después la recogida y el destino, el pago (el cobro en mano baja aquí, antes iba arriba por C-PRECIO-PROTAGONISTA) y el resto del detalle, que es lo ÚNICO que se desplaza; al final «Rechazar» como texto.
+- **Cómo comprobar:** `e2e/recorrido/aceptarSiempreVisible.spec.ts` (320×568, 360×640, 375×667 y letra grande a 320×568 y 375×667: «Aceptar» justo debajo de «Ganas» y antes de la ruta, nunca debajo de la mitad de la tarjeta, entero en pantalla, recibe el toque y mide 52 px o más; en rojo con el código anterior) y `packages/movil/src/candadoAceptarSiempreVisible.test.ts` (el orden en la pieza y en las dos ofertas). Fotos del antes y el después en Documentos › Entregas › Divoox › aceptar-siempre-visible.
+- **No tocar:** no mover «Aceptar» debajo del detalle ni meterlo en la parte que se desplaza; no subir otra vez el cobro en mano por encima de «Aceptar»; no pegar la tarjeta al borde de abajo. C-HOJA-OFERTA sigue: nunca encima de la barra de estado.

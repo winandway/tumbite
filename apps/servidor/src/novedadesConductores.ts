@@ -29,6 +29,28 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-14-inicio-nuevo',
+    desde: 'Inicio nuevo de Driver (14 dic 2026)',
+    tituloEs: 'Tu Inicio ahora es el mapa',
+    cuerpoEs:
+      'El mapa ocupa toda la pantalla. Arriba ves tu racha, lo que llevas hoy (el ojo lo oculta) y tus preferencias. Sobre el mapa, la seguridad, el grupo de tu zona y tu ubicación. Abajo, tu estado, tu meta del día y el deslizador: verde si estás conectado, gris si no. Tu Gerente de Zona ahora está en «Cuenta», y «Aceptar» es verde y grande. Actualiza Divoox Driver para tenerlo.',
+    tituloEn: 'Your Home screen is now the map',
+    cuerpoEn:
+      'The map fills the screen. At the top: your streak, today’s earnings (the eye hides them) and your preferences. On the map: safety, your zone group and your location. At the bottom: your status, your daily goal and the slider, green when online and gray when not. Your Zone Manager is now in “Account,” and “Accept” is big and green. Update Divoox Driver to get it.',
+    boton: 'actualizar',
+  },
+  {
+    clave: 'novedad-2026-12-14-aceptar-en-el-medio',
+    desde: '«Aceptar» siempre a la vista (14 dic 2026)',
+    tituloEs: 'La carrera ahora sale en el medio de la pantalla',
+    cuerpoEs:
+      'Cuando suena una carrera, un pedido o un envío, la oferta sale en el medio de la pantalla y el botón «Aceptar» es más grande y se ve siempre, sin bajar, aunque tu celular sea pequeño o uses letra grande. Arriba ves lo que ganas y, justo debajo, el botón «Aceptar»; después vienen la recogida, el destino y el pago, y si quieres ver más, desliza dentro de la tarjeta. Actualiza Divoox Driver a la última versión para tenerlo.',
+    tituloEn: 'Ride offers now appear in the middle of the screen',
+    cuerpoEn:
+      'When a ride, order or delivery comes in, the offer appears in the middle of the screen, and the “Accept” button is bigger and always visible without scrolling, even on a small phone or with large text. What you earn is at the top with the “Accept” button right below it; pickup, drop-off and payment come next, and you can swipe inside the card to see more. Update Divoox Driver to the latest version to get it.',
+    boton: 'actualizar',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

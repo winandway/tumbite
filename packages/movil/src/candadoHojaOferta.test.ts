@@ -20,45 +20,51 @@ const raiz = join(import.meta.dirname, '..', '..', '..');
 const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
 
 describe('C-HOJA-OFERTA: la hoja de la oferta nunca se monta sobre la barra de estado', () => {
-  it('la pieza respeta el área segura y desplaza solo el medio', () => {
+  it('la pieza respeta el área segura y desplaza solo el detalle', () => {
     const s = leer('packages/movil/src/HojaOferta.tsx');
     expect(s).toMatch(/<SafeAreaProvider/);
     expect(s).toMatch(/paddingTop: bordes\.top/);
     expect(s).toMatch(/bordes\.bottom/);
     expect(s).toMatch(/statusBarTranslucent/);
-    // Orden: arriba fijo, el medio se desplaza, abajo fijo.
-    const arriba = s.indexOf('>{arriba}<');
+    // C-ACEPTAR-SIEMPRE-VISIBLE (orden de Richard, 14 dic): arriba y «Aceptar» fijos, después el
+    // detalle (lo único que se desplaza) y al final «Rechazar».
+    const arriba = s.indexOf('{arriba}');
+    const aceptar = s.indexOf('{aceptar}');
     const medio = s.indexOf('<ScrollView');
-    const abajo = s.indexOf('>{abajo}<');
+    const fin = s.indexOf('</ScrollView>');
+    const abajo = s.lastIndexOf('{abajo}');
     expect(arriba).toBeGreaterThan(0);
-    expect(medio).toBeGreaterThan(arriba);
-    expect(abajo).toBeGreaterThan(medio);
+    expect(aceptar).toBeGreaterThan(arriba);
+    expect(medio).toBeGreaterThan(aceptar);
+    expect(fin).toBeGreaterThan(medio);
+    expect(abajo).toBeGreaterThan(fin);
     expect(s).toMatch(/flexShrink: 1/);
   });
 
-  // Revisor (paquete 13): lo que cobra en mano es parte del precio protagonista: va arriba, fijo,
-  // junto a lo que gana; y el medio que se desplaza conserva un alto mínimo útil. En rojo antes: el
-  // cobro en mano estaba en el medio y el medio no tenía alto mínimo.
-  it('el medio conserva un alto mínimo útil aunque la pantalla sea baja y la letra grande', () => {
-    expect(leer('packages/movil/src/HojaOferta.tsx')).toMatch(/minHeight: ALTO_MINIMO_MEDIO/);
+  // C-ACEPTAR-SIEMPRE-VISIBLE (14 dic 2026): el alto mínimo del medio empujaba «Aceptar» fuera de la
+  // pantalla con letra grande en un celular chico. Ya no hay alto mínimo: lo que baja es el detalle.
+  it('nada empuja los botones fuera: sin alto mínimo en el medio y los botones sin encogerse', () => {
+    const s = leer('packages/movil/src/HojaOferta.tsx');
+    expect(s).not.toMatch(/ALTO_MINIMO_MEDIO/);
+    expect(s).toMatch(/testID=\{`\$\{testID\}-botones`\} style=\{\{[^}]*flexShrink: 0/);
   });
 
   for (const [archivo, ganancia, enMano] of [
     ['apps/repartidor/src/viajes/OfertaViaje.tsx', 'oferta-viaje-ganancia', 'oferta-viaje-en-mano'],
     ['apps/repartidor/src/grandes/Oferta.tsx', 'oferta-ganancia', 'oferta-cobro-en-mano'],
   ] as const)
-    it(`${archivo}: lo que gana y lo que cobra en mano arriba, Aceptar/Rechazar abajo, fuera del desplazamiento`, () => {
+    it(`${archivo}: lo que gana arriba, «Aceptar» fijo debajo, el cobro en el detalle y «Rechazar» al final`, () => {
       const s = leer(archivo);
       expect(s).toMatch(/<HojaOferta/);
       expect(s).not.toMatch(/<Modal\b/);
-      const arriba = s.slice(s.indexOf('arriba={'), s.indexOf('abajo={'));
+      const arriba = s.slice(s.indexOf('arriba={'), s.indexOf('aceptar={'));
       expect(arriba).toContain(`testID="${ganancia}"`);
-      expect(arriba).toContain(`testID="${enMano}"`);
+      // Orden de Richard (14 dic): el cobro en mano baja al detalle, después de la ruta.
+      expect(arriba).not.toContain(`testID="${enMano}"`);
+      expect(s).toContain(`testID="${enMano}"`);
+      const aceptar = s.slice(s.indexOf('aceptar={'), s.indexOf('abajo={'));
+      expect(aceptar).toMatch(/<BotonAceptarDriver\s+texto=\{t\.aceptar\}/);
       const abajo = s.slice(s.indexOf('abajo={'));
-      // C-REDISENO-DRIVER: Aceptar y Rechazar con las piezas del rediseño (o las de siempre).
-      expect(abajo).toMatch(/<Boton texto=\{t\.aceptar\}|<BotonDriver\s+texto=\{t\.aceptar\}/);
-      expect(abajo).toMatch(
-        /accessibilityLabel=\{t\.rechazar\}|<RechazarDriver texto=\{t\.rechazar\}/,
-      );
+      expect(abajo).toMatch(/<RechazarDriver texto=\{t\.rechazar\}/);
     });
 });

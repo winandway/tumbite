@@ -1,3 +1,4 @@
+import { desfaseValido, rachaDe } from '../rachaConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
@@ -1654,6 +1655,8 @@ operacion.get('/repartidor/estado', async (c) => {
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
+    // C-RACHA-CONDUCTOR: los días seguidos con trabajo terminado (la llamita del Inicio de Driver).
+    racha: await rachaDe(db, u.id, desfaseValido(c.req.query('desfase'))),
     // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
     // el botón para volver). Conectado no se lee nada.
     desconexion: Number(ficha.conectado) === 1 ? null : await desconexionAjena(db, u.id),

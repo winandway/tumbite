@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
+  Platform,
+  PanResponder,
   Pressable,
   ScrollView,
   View,
@@ -12,6 +14,7 @@ import {
 import { Icono, Text, type NombreIcono } from './diseno';
 import { useReducirMovimiento } from './movimiento';
 import { FUENTE } from './tokens';
+import { vibrarLigero } from './vibrarLigero';
 
 /**
  * C-REDISENO-DRIVER (24 nov 2026, borrador aprobado por Richard; todos los países). Las piezas ÚNICAS
@@ -70,16 +73,63 @@ export function AnchoDriver({
 /**
  * La hoja blanca de abajo, sobre el mapa: esquinas de 20, sombra suave, la rayita para arrastrar y lo
  * de adentro desplazable si no cabe. En tableta, centrada y con su ancho máximo.
+ *
+ * C-INICIO-MAPA-PROTAGONISTA (14 dic 2026, Richard por Gerencia; como Uber Driver y DiDi): con
+ * `altoPlegado` la hoja nace PLEGADA a ese alto (el mapa queda a la vista) y se sube arrastrando la
+ * rayita hacia arriba o tocándola («Ver más»); hacia abajo, o otro toque, se vuelve a plegar. Lo de
+ * adentro se desplaza igual en los dos estados: nada queda fuera de alcance.
  */
 export function HojaDriver({
   children,
   testID,
   altoMaximo = '62%',
+  altoPlegado,
+  textosAsa,
+  alCambiar,
 }: {
   children: ReactNode;
   testID?: string;
+  /** Avisa cuando la hoja se sube o se pliega (el Inicio esconde los botones de encima al subirla). */
+  alCambiar?: (abierta: boolean) => void;
   altoMaximo?: `${number}%` | number;
+  /** Alto de la hoja plegada (px). Sin él, la hoja no se pliega. */
+  altoPlegado?: number;
+  /** Lo que lee el lector de pantalla en la rayita: [plegada, abierta]. */
+  textosAsa?: readonly [string, string];
 }) {
+  const [abierta, setAbiertaEstado] = useState(false);
+  const avisar = useRef(alCambiar);
+  useEffect(() => {
+    avisar.current = alCambiar;
+  });
+  const setAbierta = (v: boolean | ((a: boolean) => boolean)) =>
+    setAbiertaEstado((a) => {
+      const nueva = typeof v === 'function' ? v(a) : v;
+      if (nueva !== a) avisar.current?.(nueva);
+      return nueva;
+    });
+  const plegable = altoPlegado != null;
+  const plegada = plegable && !abierta;
+  const [arrastre] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy < -24) setAbierta(true);
+        else if (g.dy > 24) setAbierta(false);
+      },
+    }),
+  );
+  const rayita = (
+    <View
+      style={{
+        width: 40,
+        height: 4,
+        borderRadius: 4,
+        backgroundColor: '#D5D8DC',
+        alignSelf: 'center',
+      }}
+    />
+  );
   return (
     <View
       testID={testID}
@@ -90,7 +140,7 @@ export function HojaDriver({
         width: '100%',
         maxWidth: ANCHO_MAXIMO_DRIVER,
         alignSelf: 'center',
-        maxHeight: altoMaximo,
+        maxHeight: plegada ? altoPlegado : altoMaximo,
         shadowColor: '#000',
         shadowOpacity: 0.12,
         shadowRadius: 20,
@@ -98,17 +148,22 @@ export function HojaDriver({
         elevation: 12,
       }}
     >
-      <View
-        style={{
-          width: 40,
-          height: 4,
-          borderRadius: 4,
-          backgroundColor: '#D5D8DC',
-          alignSelf: 'center',
-          marginTop: 10,
-          marginBottom: 8,
-        }}
-      />
+      {plegable ? (
+        <Pressable
+          {...arrastre.panHandlers}
+          onPress={() => setAbierta((a) => !a)}
+          accessibilityRole="button"
+          accessibilityLabel={textosAsa ? textosAsa[abierta ? 1 : 0] : undefined}
+          accessibilityState={{ expanded: abierta }}
+          testID={testID ? `${testID}-asa` : undefined}
+          hitSlop={{ top: 6, bottom: 6, left: 40, right: 40 }}
+          style={{ paddingTop: 10, paddingBottom: 8, alignSelf: 'stretch' }}
+        >
+          {rayita}
+        </Pressable>
+      ) : (
+        <View style={{ marginTop: 10, marginBottom: 8 }}>{rayita}</View>
+      )}
       <ScrollView
         style={{ flexGrow: 0 }}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 18, gap: 12 }}
@@ -126,11 +181,16 @@ export function BotonRedondoDriver({
   etiqueta,
   alTocar,
   testID,
+  tamano = 44,
+  color = DK.negro,
 }: {
   icono: NombreIcono;
   etiqueta: string;
   alTocar: () => void;
   testID?: string;
+  /** C-INICIO-MAPA-PROTAGONISTA: los del Inicio miden 48 y van en azul. */
+  tamano?: number;
+  color?: string;
 }) {
   return (
     <Pressable
@@ -140,9 +200,9 @@ export function BotonRedondoDriver({
       testID={testID}
       hitSlop={4}
       style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: tamano,
+        height: tamano,
+        borderRadius: tamano / 2,
         backgroundColor: DK.blanco,
         borderWidth: 1,
         borderColor: DK.borde,
@@ -156,7 +216,7 @@ export function BotonRedondoDriver({
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Icono nombre={icono} tamano={22} color={DK.negro} />
+      <Icono nombre={icono} tamano={tamano > 44 ? 24 : 22} color={color} />
     </Pressable>
   );
 }
@@ -248,6 +308,7 @@ export function BotonDriver({
   icono,
   deshabilitado,
   testID,
+  grande,
 }: {
   texto: string;
   alTocar: () => void;
@@ -255,6 +316,8 @@ export function BotonDriver({
   icono?: NombreIcono;
   deshabilitado?: boolean;
   testID?: string;
+  /** C-ACEPTAR-SIEMPRE-VISIBLE: el «Aceptar» de una oferta, más alto y con letra más grande (pulgar). */
+  grande?: boolean;
 }) {
   const fondo = deshabilitado
     ? '#E4E6E9'
@@ -281,8 +344,8 @@ export function BotonDriver({
       accessibilityState={{ disabled: Boolean(deshabilitado) }}
       testID={testID}
       style={({ pressed }) => ({
-        minHeight: variante === 'texto' ? 40 : 52,
-        borderRadius: 12,
+        minHeight: variante === 'texto' ? 40 : grande ? 60 : 52,
+        borderRadius: grande ? 14 : 12,
         backgroundColor:
           pressed && variante === 'rojo' ? DK.rojoOscuro : variante === 'texto' ? undefined : fondo,
         borderWidth: variante === 'borde' ? 1 : 0,
@@ -299,7 +362,7 @@ export function BotonDriver({
       <Text
         style={{
           fontFamily: FUENTE.tituloMedio,
-          fontSize: variante === 'texto' ? 14.5 : 16.5,
+          fontSize: variante === 'texto' ? 14.5 : grande ? 18.5 : 16.5,
           color: tinta,
           textAlign: 'center',
           flexShrink: 1,
@@ -329,7 +392,10 @@ function PuntoEstado({ vivo }: { vivo: boolean }) {
     return () => bucle.stop();
   }, [vivo, reducir, pulso]);
   return (
-    <View style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      testID="driver-estado-punto"
+      style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }}
+    >
       {vivo && !reducir ? (
         <Animated.View
           style={{
@@ -337,7 +403,7 @@ function PuntoEstado({ vivo }: { vivo: boolean }) {
             width: 10,
             height: 10,
             borderRadius: 5,
-            backgroundColor: DK.verde,
+            backgroundColor: DI.verde,
             opacity: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
             transform: [
               { scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 2.8] }) },
@@ -350,82 +416,102 @@ function PuntoEstado({ vivo }: { vivo: boolean }) {
           width: 10,
           height: 10,
           borderRadius: 5,
-          backgroundColor: vivo ? DK.verde : DK.gris2,
+          backgroundColor: vivo ? DI.verde : DI.gris,
         }}
       />
     </View>
   );
 }
 
-/** La línea verde que barre mientras busca ofertas. */
-function BarraBuscando() {
-  const reducir = useReducirMovimiento();
-  const [x] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (reducir) return;
-    const bucle = Animated.loop(
-      Animated.timing(x, {
-        toValue: 1,
-        duration: 1400,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
-      }),
-    );
-    bucle.start();
-    return () => bucle.stop();
-  }, [reducir, x]);
-  return (
-    <View
-      testID="driver-buscando"
-      accessibilityElementsHidden
-      style={{ height: 3, borderRadius: 3, backgroundColor: DK.verdeSuave, overflow: 'hidden' }}
-    >
-      <Animated.View
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          width: '35%',
-          borderRadius: 3,
-          backgroundColor: DK.verde,
-          left: reducir
-            ? '32%'
-            : x.interpolate({ inputRange: [0, 1], outputRange: ['-35%', '100%'] }),
-        }}
-      />
-    </View>
-  );
-}
-
-/** El estado arriba de la hoja: «Estás desconectado» o «Conectado · buscando ofertas». */
+/**
+ * El estado arriba de la hoja: el punto (verde con su halo conectado, gris desconectado), «Conectado» o
+ * «Desconectado», el detalle debajo y, a la derecha, lo de hoy (tiempo en línea y viajes). C-INICIO-MAPA-
+ * PROTAGONISTA: los colores de la propuesta final; desconectado, ni un verde (C-DESCONECTADO-TODO-GRIS).
+ */
 export function EstadoConexionDriver({
   conectado,
-  buscando,
   titulo: tituloEstado,
   detalle,
+  derecha,
+  breve,
 }: {
   conectado: boolean;
+  /** Ya no cambia el dibujo (el detalle va entero); se acepta por compatibilidad. */
   buscando?: boolean;
   titulo: string;
   detalle?: string;
+  /** Lo de hoy, a la derecha (una o dos líneas cortas). */
+  derecha?: readonly string[];
+  /** Poca altura (celular chico con letra grande): sin el detalle, para que quepa el deslizador. */
+  breve?: boolean;
 }) {
   return (
-    <View testID={conectado ? 'driver-estado-conectado' : 'driver-estado-desconectado'}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View
+      testID={conectado ? 'driver-estado-conectado' : 'driver-estado-desconectado'}
+      // Lo de hoy va a la derecha; si no cabe (pantalla chica o letra grande) pasa debajo, nunca
+      // parte el título en dos.
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: 10,
+        rowGap: 4,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 190,
+          minWidth: 0,
+        }}
+      >
         <PuntoEstado vivo={conectado} />
-        <Text accessibilityRole="header" style={{ ...titulo(18), flexShrink: 1 }}>
-          {tituloEstado}
-        </Text>
-      </View>
-      {conectado && buscando ? (
-        <View style={{ marginTop: 12 }}>
-          <BarraBuscando />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={{
+              fontFamily: FUENTE.tituloMedio,
+              fontSize: 17,
+              lineHeight: 22,
+              color: conectado ? DI.azul : DI.grisTexto,
+              flexShrink: 1,
+            }}
+          >
+            {tituloEstado}
+          </Text>
+          {/* Entero, nunca cortado con «…»; con poca altura se omite. */}
+          {detalle && !breve ? (
+            <Text style={{ color: DI.grisTexto, fontSize: 12, lineHeight: 17, flexShrink: 1 }}>
+              {detalle}
+            </Text>
+          ) : null}
         </View>
-      ) : null}
-      {detalle ? (
-        <Text style={{ color: DK.gris, fontSize: 13.5, lineHeight: 20, marginTop: 6 }}>
-          {detalle}
-        </Text>
+      </View>
+      {derecha?.length ? (
+        <View
+          testID="driver-estado-hoy"
+          style={{ alignItems: 'flex-start', flexShrink: 0, paddingLeft: 20 }}
+        >
+          {derecha.map((l) => (
+            <Text
+              key={l}
+              numberOfLines={1}
+              style={{
+                fontFamily: FUENTE.textoMedio,
+                fontSize: 12,
+                lineHeight: 17,
+                color: DI.grisTexto,
+              }}
+            >
+              {l}
+            </Text>
+          ))}
+        </View>
       ) : null}
     </View>
   );
@@ -770,8 +856,10 @@ export function RechazarDriver({
         gap: 6,
       }}
     >
-      <Icono nombre="close" tamano={18} color={DK.gris} />
-      <Text style={{ fontFamily: FUENTE.textoFuerte, fontSize: 14, color: DK.gris, flexShrink: 1 }}>
+      {/* C-ACEPTAR-CENTRO-VERDE: «Rechazar» es texto gris pequeño, al final de la tarjeta. */}
+      <Text
+        style={{ fontFamily: FUENTE.textoMedio, fontSize: 13, color: DI.grisSuave, flexShrink: 1 }}
+      >
         {texto}
       </Text>
     </Pressable>
@@ -1271,5 +1359,416 @@ export function CodigoALaVistaDriver({
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * C-INICIO-MAPA-PROTAGONISTA y C-DESCONECTADO-TODO-GRIS (14 dic 2026, diseño elegido por Richard: «Ese
+ * me gusta más, de hecho, está más llamativo»; como Uber Driver, DiDi Conductor y Bolt Driver). Los
+ * colores del Inicio y de la oferta, calcados de la propuesta final. Desconectado, NADA es verde: todo
+ * pasa a gris (la píldora, la racha, «Grupo», el punto, la meta, el deslizador y el mapa).
+ */
+export const DI = {
+  azul: '#1d3c5a',
+  verde: '#16a34a',
+  verdeVivo: '#22c55e',
+  verdeCanto: '#15803d',
+  verdeHundido: '#1fb455',
+  verdeClaro: '#4ade80',
+  ambar: '#f59e0b',
+  gris: '#9aa5b1',
+  grisPildora: '#5b6672',
+  grisCifra: '#d5dbe2',
+  grisTexto: '#5b6b7c',
+  grisSuave: '#7a8896',
+  grisBarra: '#e6ebf0',
+  grisDeslizador: '#e3e7ec',
+  grisPerilla: '#4b5866',
+  velo: 'rgba(120,130,142,0.38)',
+} as const;
+
+/**
+ * C-ACEPTAR-CENTRO-VERDE (14 dic 2026, Richard por Gerencia) — todos los países. «Aceptar» de cada oferta:
+ * verde vivo #22c55e, letras negras en negrita y borde azul de 2 px. Sus palabras: «que esté como salido
+ * y cuando lo toca se hunda… acolchonado»: en reposo, un canto de 4 px verde oscuro abajo lo hace ver en
+ * relieve; al presionar baja 3 px, el canto desaparece y se oscurece un poco (80 ms), con una vibración
+ * corta y ligera del celular.
+ */
+export function BotonAceptarDriver({
+  texto,
+  alTocar,
+  testID = 'oferta-aceptar',
+}: {
+  texto: string;
+  alTocar: () => void;
+  testID?: string;
+}) {
+  const [hundido, setHundido] = useState(false);
+  const [y] = useState(() => new Animated.Value(0));
+  const mover = (abajo: boolean) => {
+    setHundido(abajo);
+    Animated.timing(y, {
+      toValue: abajo ? 3 : 0,
+      duration: 80,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  };
+  return (
+    <View style={{ paddingBottom: 4 }}>
+      {/* El canto: asoma 4 px por debajo del botón; al hundirlo, desaparece. */}
+      <View
+        pointerEvents="none"
+        testID={`${testID}-canto`}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 4,
+          bottom: 0,
+          borderRadius: 18,
+          backgroundColor: DI.verdeCanto,
+          opacity: hundido ? 0 : 1,
+        }}
+      />
+      <Pressable
+        onPressIn={() => {
+          mover(true);
+          vibrarLigero();
+        }}
+        onPressOut={() => mover(false)}
+        onPress={alTocar}
+        accessibilityRole="button"
+        accessibilityLabel={texto}
+        testID={testID}
+        // En la web, sin el marco de foco del navegador: el botón ya lleva su borde azul.
+        style={Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : undefined}
+      >
+        <Animated.View
+          style={{
+            minHeight: 64,
+            borderRadius: 18,
+            borderWidth: 2,
+            borderColor: DI.azul,
+            backgroundColor: hundido ? DI.verdeHundido : DI.verdeVivo,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            transform: [{ translateY: y }],
+            shadowColor: DI.verde,
+            shadowOpacity: hundido ? 0.2 : 0.4,
+            shadowRadius: hundido ? 8 : 18,
+            shadowOffset: { width: 0, height: hundido ? 3 : 8 },
+            elevation: hundido ? 2 : 6,
+          }}
+        >
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: FUENTE.titulo,
+              fontWeight: '800',
+              fontSize: 20,
+              lineHeight: 26,
+              color: '#000000',
+              textAlign: 'center',
+              flexShrink: 1,
+            }}
+          >
+            {texto}
+          </Text>
+        </Animated.View>
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * La píldora azul de lo de hoy, arriba al centro del mapa: «HOY» y la cifra en verde, con su ojo para
+ * ocultarla (como Uber Driver). Un toque en la cifra lleva a Ganancias. Desconectado, gris (C-DESCONECTADO-
+ * TODO-GRIS).
+ */
+export function PildoraHoyDriver({
+  etiqueta,
+  monto,
+  oculto,
+  etiquetaOjo,
+  alAlternarOculto,
+  alTocar,
+  apagado,
+  testID = 'pildora-ganancias',
+}: {
+  etiqueta: string;
+  monto: string;
+  oculto: boolean;
+  /** Lo que lee el lector de pantalla en el ojo: [mostrar, ocultar]. */
+  etiquetaOjo: readonly [string, string];
+  alAlternarOculto: () => void;
+  alTocar: () => void;
+  apagado: boolean;
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      style={{
+        backgroundColor: apagado ? DI.grisPildora : DI.azul,
+        borderRadius: 24,
+        paddingLeft: 16,
+        paddingRight: 4,
+        paddingVertical: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 2,
+        flexShrink: 1,
+        shadowColor: apagado ? '#000' : DI.azul,
+        shadowOpacity: apagado ? 0.2 : 0.4,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 5,
+      }}
+    >
+      <Pressable
+        onPress={alTocar}
+        accessibilityRole="button"
+        accessibilityLabel={`${etiqueta}: ${oculto ? etiquetaOjo[0] : monto}`}
+        testID={`${testID}-cifra`}
+        // Nunca se aplasta: lo de hoy se lee entero aunque la fila de arriba sea angosta.
+        style={{ flexShrink: 1, minWidth: 72 }}
+      >
+        <Text
+          numberOfLines={1}
+          style={{
+            fontFamily: FUENTE.textoMedio,
+            fontSize: 10,
+            letterSpacing: 0.3,
+            color: 'rgba(255,255,255,0.75)',
+          }}
+        >
+          {etiqueta}
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{
+            fontFamily: FUENTE.titulo,
+            fontSize: 20,
+            lineHeight: 24,
+            color: apagado ? DI.grisCifra : DI.verdeClaro,
+            flexShrink: 1,
+          }}
+        >
+          {oculto ? '••••' : monto}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={alAlternarOculto}
+        accessibilityRole="button"
+        accessibilityLabel={oculto ? etiquetaOjo[0] : etiquetaOjo[1]}
+        testID={`${testID}-ojo`}
+        hitSlop={8}
+        style={{ padding: 6 }}
+      >
+        <Icono
+          nombre={oculto ? 'eye-off-outline' : 'eye-outline'}
+          tamano={18}
+          color="rgba(255,255,255,0.75)"
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+/** La racha de días seguidos con trabajo terminado (C-RACHA-CONDUCTOR): llamita y «5 días». */
+export function ChipRachaDriver({
+  texto,
+  etiqueta,
+  apagado,
+  testID = 'inicio-racha',
+}: {
+  texto: string;
+  etiqueta: string;
+  apagado: boolean;
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityLabel={etiqueta}
+      style={{
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: DK.blanco,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingLeft: 9,
+        paddingRight: 12,
+        shadowColor: DI.azul,
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 3,
+        flexShrink: 1,
+      }}
+    >
+      <Icono nombre="flame" tamano={18} color={apagado ? DI.gris : DI.ambar} />
+      <Text
+        numberOfLines={1}
+        style={{ fontFamily: FUENTE.tituloMedio, fontSize: 13, color: DI.azul, flexShrink: 1 }}
+      >
+        {texto}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * «Grupo» sobre el mapa: el grupo de WhatsApp de los conductores de su ciudad (C-GRUPO-ZONA-DRIVER).
+ * Verde con el ícono de WhatsApp; desconectado, gris.
+ */
+export function BotonGrupoDriver({
+  texto,
+  etiqueta,
+  alTocar,
+  apagado,
+  testID = 'inicio-grupo-zona',
+}: {
+  texto: string;
+  etiqueta: string;
+  alTocar: () => void;
+  apagado: boolean;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={alTocar}
+      accessibilityRole="link"
+      accessibilityLabel={etiqueta}
+      testID={testID}
+      hitSlop={4}
+      style={({ pressed }) => ({
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: apagado ? DI.gris : DI.verde,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingLeft: 10,
+        paddingRight: 14,
+        opacity: pressed ? 0.85 : 1,
+        shadowColor: apagado ? '#000' : DI.verde,
+        shadowOpacity: apagado ? 0.15 : 0.4,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 4,
+      })}
+    >
+      <Icono nombre="logo-whatsapp" tamano={20} color={DK.blanco} />
+      <Text
+        numberOfLines={1}
+        style={{ fontFamily: FUENTE.tituloMedio, fontSize: 13, color: DK.blanco, flexShrink: 1 }}
+      >
+        {texto}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * La meta del día (como la meta de ganancias de Uber Driver): «Meta de hoy», «$24.50 de $60» y su
+ * barra. Sin meta, «Ponte una meta» abre la hoja para elegirla. Desconectado, la cifra y la barra en
+ * gris (C-DESCONECTADO-TODO-GRIS).
+ */
+export function MetaDelDiaDriver({
+  etiqueta,
+  lleva,
+  de,
+  meta,
+  avance,
+  sinMeta,
+  apagado,
+  alTocar,
+  testID = 'meta-del-dia',
+}: {
+  etiqueta: string;
+  lleva: string;
+  /** «de» / «of». */
+  de: string;
+  meta: string | null;
+  avance: number;
+  /** El texto del enlace cuando todavía no hay meta. */
+  sinMeta: string;
+  apagado: boolean;
+  alTocar: () => void;
+  testID?: string;
+}) {
+  const color = apagado ? DI.grisTexto : DI.verde;
+  return (
+    <Pressable
+      onPress={alTocar}
+      accessibilityRole="button"
+      accessibilityLabel={meta ? `${etiqueta}: ${lleva} ${de} ${meta}` : sinMeta}
+      testID={testID}
+      style={{ gap: 6 }}
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+        <Text
+          numberOfLines={1}
+          style={{
+            fontFamily: FUENTE.textoMedio,
+            fontSize: 12,
+            color: DI.grisTexto,
+            flexShrink: 1,
+          }}
+        >
+          {etiqueta}
+        </Text>
+        {meta ? (
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: FUENTE.textoMedio,
+              fontSize: 12,
+              color: DI.grisTexto,
+              flexShrink: 1,
+            }}
+          >
+            <Text testID={`${testID}-lleva`} style={{ fontFamily: FUENTE.titulo, color }}>
+              {lleva}
+            </Text>{' '}
+            {de} {meta}
+          </Text>
+        ) : (
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: FUENTE.tituloMedio,
+              fontSize: 12,
+              color: DI.azul,
+              textDecorationLine: 'underline',
+              flexShrink: 1,
+            }}
+          >
+            {sinMeta}
+          </Text>
+        )}
+      </View>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(avance * 100) }}
+        style={{ height: 6, borderRadius: 3, backgroundColor: DI.grisBarra, overflow: 'hidden' }}
+      >
+        <View
+          testID={`${testID}-barra`}
+          style={{
+            width: `${Math.round(Math.min(1, Math.max(0, avance)) * 100)}%`,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: apagado ? DI.gris : DI.verde,
+          }}
+        />
+      </View>
+    </Pressable>
   );
 }

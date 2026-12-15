@@ -7,7 +7,7 @@ import {
   textoDistancia,
 } from '@tumbite/compartido';
 import {
-  BotonDriver,
+  BotonAceptarDriver,
   C,
   CuentaAtrasDriver,
   DK,
@@ -146,50 +146,16 @@ export function Oferta({
             etiqueta={t.garantizado}
             color={C.exito}
             tamano="grande"
+            centrado
           />
-          {oferta.metodoPago && oferta.metodoPago !== 'tarjeta' && cobro ? (
-            // C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: cuánto cobra en mano, tan grande como lo que gana,
-            // con los bolívares debajo donde el país los usa (en EE. UU., solo dólares).
-            <View
-              testID="oferta-cobro-en-mano"
-              style={{
-                borderWidth: 1,
-                borderColor: '#2a2a2a',
-                borderRadius: 12,
-                padding: 12,
-                gap: 4,
-              }}
-            >
-              <MontoEnMano
-                testID="oferta-cobro-monto"
-                monto={cobro}
-                idioma={idioma === 'en' ? 'en' : 'es'}
-                quien="conductor"
-                etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.porTransferencia}
-                color={C.exito}
-                tamano="grande"
-              />
-              <Text style={{ color: '#666B73', fontSize: 13 }}>{t.propinaAparte}</Text>
-              {oferta.adelantoLocal ? (
-                <Text style={{ color: '#666B73' }}>
-                  {t.adelantas.replace(
-                    '{monto}',
-                    formatearMonto(oferta.adelantoLocal, oferta.moneda, idioma),
-                  )}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
         </>
+      }
+      aceptar={
+        // C-ACEPTAR-CENTRO-VERDE: verde vivo, letras negras, borde azul, en relieve y que se hunde.
+        <BotonAceptarDriver texto={t.aceptar} alTocar={aceptar} testID="oferta-aceptar" />
       }
       abajo={
         <>
-          <BotonDriver
-            texto={t.aceptar}
-            alTocar={aceptar}
-            variante="negro"
-            testID="oferta-aceptar"
-          />
           <RechazarDriver texto={t.rechazar} alTocar={rechazar} testID="oferta-rechazar" />
           <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
             {t.vence} {t.sinCastigo}
@@ -197,17 +163,8 @@ export function Oferta({
         </>
       }
     >
-      {oferta.propina > 0 ? (
-        <Text style={{ color: '#666B73' }}>
-          {t.conPropina} {formatearMonto(oferta.propina, oferta.moneda, idioma)}
-        </Text>
-      ) : null}
-      {oferta.bono ? (
-        <Text style={{ color: C.exito, fontWeight: '700' }}>
-          {oferta.bonoMotivo === 'hora_pico' ? t.bonoPico : t.bono}{' '}
-          {formatearMonto(oferta.bono, oferta.moneda, idioma)}
-        </Text>
-      ) : null}
+      {/* C-ACEPTAR-SIEMPRE-VISIBLE (orden de Richard): debajo de «Aceptar», primero la recogida y el
+          destino, después el pago y luego el resto del detalle. */}
       {/* C-REDISENO-DRIVER: los datos en cajitas y la ruta local → cliente. */}
       <DatosTresDriver
         datos={[
@@ -248,6 +205,50 @@ export function Oferta({
       <Text style={{ color: DK.gris, fontSize: 12.5 }} numberOfLines={2}>
         {oferta.restaurante.direccion}
       </Text>
+      {oferta.metodoPago && oferta.metodoPago !== 'tarjeta' && cobro ? (
+        // C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: cuánto cobra en mano, tan grande como lo que gana,
+        // con los bolívares debajo donde el país los usa (en EE. UU., solo dólares).
+        <View
+          testID="oferta-cobro-en-mano"
+          style={{
+            borderWidth: 1,
+            borderColor: '#2a2a2a',
+            borderRadius: 12,
+            padding: 12,
+            gap: 4,
+          }}
+        >
+          <MontoEnMano
+            testID="oferta-cobro-monto"
+            monto={cobro}
+            idioma={idioma === 'en' ? 'en' : 'es'}
+            quien="conductor"
+            etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.porTransferencia}
+            color={C.exito}
+            tamano="grande"
+          />
+          <Text style={{ color: '#666B73', fontSize: 13 }}>{t.propinaAparte}</Text>
+          {oferta.adelantoLocal ? (
+            <Text style={{ color: '#666B73' }}>
+              {t.adelantas.replace(
+                '{monto}',
+                formatearMonto(oferta.adelantoLocal, oferta.moneda, idioma),
+              )}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {oferta.propina > 0 ? (
+        <Text style={{ color: '#666B73' }}>
+          {t.conPropina} {formatearMonto(oferta.propina, oferta.moneda, idioma)}
+        </Text>
+      ) : null}
+      {oferta.bono ? (
+        <Text style={{ color: C.exito, fontWeight: '700' }}>
+          {oferta.bonoMotivo === 'hora_pico' ? t.bonoPico : t.bono}{' '}
+          {formatearMonto(oferta.bono, oferta.moneda, idioma)}
+        </Text>
+      ) : null}
       {n ? (
         <LineaInfoDriver
           icono="bag-handle-outline"

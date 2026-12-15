@@ -10,7 +10,7 @@ import {
   SERVICIO_MOTOCARRO,
 } from '@tumbite/compartido';
 import {
-  BotonDriver,
+  BotonAceptarDriver,
   C,
   CuentaAtrasDriver,
   DK,
@@ -169,8 +169,8 @@ export function OfertaViajeModal({
   const lineas = textoOfertaConfianza(oferta, idioma === 'en' ? 'en' : 'es');
   const rotulo = rotuloClienteFijo(oferta, idioma === 'en' ? 'en' : 'es');
   return (
-    // C-HOJA-OFERTA: arriba (título, cuenta atrás y lo que gana) y abajo (Aceptar y Rechazar) siempre
-    // a la vista; el medio se desplaza si no cabe. Nunca encima de la barra de estado.
+    // C-HOJA-OFERTA y C-ACEPTAR-SIEMPRE-VISIBLE: arriba la cuenta atrás y lo que gana, justo debajo
+    // «Aceptar»; después el detalle (se desplaza si no cabe) y al final «Rechazar».
     <HojaOferta
       testID="oferta-viaje"
       alCerrar={rechazar}
@@ -235,100 +235,16 @@ export function OfertaViajeModal({
             etiqueta={t.ganas}
             color={C.exito}
             tamano="grande"
+            centrado
           />
-          {(() => {
-            // C-VIAJE-LARGO-A-LA-VISTA: un viaje largo se avisa en grande antes de aceptar.
-            const largo = avisoViajeLargo(
-              oferta.viajeM,
-              oferta.destino,
-              idioma === 'en' ? 'en' : 'es',
-            );
-            return largo ? (
-              <View
-                testID="oferta-viaje-largo"
-                accessibilityRole="alert"
-                style={{
-                  borderWidth: 1,
-                  borderColor: '#2a2a2a',
-                  borderRadius: 12,
-                  padding: 12,
-                  gap: 4,
-                }}
-              >
-                <Text style={{ fontSize: 22, fontWeight: '900', color: C.secundario }}>
-                  {largo.titulo}
-                </Text>
-                {largo.hasta ? (
-                  <Text
-                    numberOfLines={2}
-                    style={{ fontSize: 16, fontWeight: '700', color: C.secundario }}
-                  >
-                    {largo.hasta}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null;
-          })()}
-          {oferta.metodoPago !== 'tarjeta' && oferta.enMano ? (
-            oferta.enMano.monto > 0 ? (
-              // C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: lo que cobra en mano, tan grande como lo que gana,
-              // con los bolívares debajo donde el país los usa (en EE. UU., solo dólares).
-              <View
-                testID="oferta-viaje-en-mano"
-                style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12 }}
-              >
-                <MontoEnMano
-                  testID="oferta-en-mano"
-                  monto={oferta.enMano}
-                  idioma={idioma === 'en' ? 'en' : 'es'}
-                  quien="conductor"
-                  etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.cobraEnMano}
-                  color={C.exito}
-                  tamano="grande"
-                />
-                {oferta.partes && oferta.partes.pagoMovil > 0 && oferta.partes.efectivo > 0 ? (
-                  // C-PAGO-DIVIDIDO: el cobro va en dos partes.
-                  <Text testID="oferta-partes" style={{ color: C.secundario, fontWeight: '700' }}>
-                    {`${t.partePagoMovil}: ${formatearMonto(oferta.partes.pagoMovil, oferta.moneda ?? 'USD', idioma)} · ${t.parteEfectivo}: ${formatearMonto(oferta.partes.efectivo, oferta.moneda ?? 'USD', idioma)}`}
-                  </Text>
-                ) : null}
-                <CuentaTarifa
-                  testID="oferta-cuenta-tarifa"
-                  total={oferta.gananciaCentavos + (oferta.comisionDivoox ?? 0)}
-                  deDivoox={oferta.comisionDivoox ?? 0}
-                  tarifaServicio={oferta.tarifaServicio ?? 0}
-                  conRegalo={(oferta.regaloDivoox ?? 0) > 0}
-                  moneda={oferta.moneda ?? 'USD'}
-                  idioma={idioma}
-                />
-              </View>
-            ) : (
-              // C-OFERTA-SIN-COBRO: el regalo cubre todo; se dice en palabras, sin un cero grande.
-              <View
-                testID="oferta-viaje-sin-cobro"
-                style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
-              >
-                <Text style={{ fontWeight: '800', color: C.exito }}>{t.noCobrasEnMano}</Text>
-              </View>
-            )
-          ) : oferta.metodoPago === 'efectivo' ? (
-            <View
-              testID="oferta-viaje-efectivo"
-              style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
-            >
-              <Text style={{ fontWeight: '800', color: C.secundario }}>{t.enEfectivo}</Text>
-            </View>
-          ) : null}
         </>
+      }
+      aceptar={
+        // C-ACEPTAR-CENTRO-VERDE: verde vivo, letras negras, borde azul, en relieve y que se hunde.
+        <BotonAceptarDriver texto={t.aceptar} alTocar={aceptar} testID="oferta-aceptar" />
       }
       abajo={
         <>
-          <BotonDriver
-            texto={t.aceptar}
-            alTocar={aceptar}
-            variante={esEnvio ? 'petroleo' : 'negro'}
-            testID="oferta-aceptar"
-          />
           <RechazarDriver texto={t.rechazar} alTocar={rechazar} testID="oferta-rechazar" />
           <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
             {t.sinCastigo}
@@ -336,6 +252,124 @@ export function OfertaViajeModal({
         </>
       }
     >
+      {/* C-ACEPTAR-SIEMPRE-VISIBLE (orden de Richard): debajo de «Aceptar», primero la recogida y el
+          destino, después el pago y luego el resto del detalle. */}
+      {/* C-REDISENO-DRIVER: tres datos en cajitas y la ruta recoger → paradas → llevar. */}
+      <DatosTresDriver
+        datos={[
+          ...(oferta.recogidaM != null
+            ? [{ valor: distancia(oferta.recogidaM, idioma), nombre: t.recogida }]
+            : []),
+          ...(oferta.viajeM != null
+            ? [{ valor: distancia(oferta.viajeM, idioma), nombre: t.viaje }]
+            : []),
+          ...(oferta.viajeS != null
+            ? [{ valor: `${Math.max(1, Math.round(oferta.viajeS / 60))}`, nombre: t.minutos }]
+            : []),
+        ]}
+      />
+      <View testID="oferta-viaje-paradas-y-ruta">
+        {oferta.paradas?.length ? (
+          // C-VIAJE-PARADAS: por dónde para el viaje antes del destino.
+          <View testID="oferta-viaje-paradas" style={{ marginBottom: 4 }}>
+            <Text style={{ color: DK.gris, fontSize: 12 }}>
+              {textos.oferta.conParadas(oferta.paradas.length)}
+            </Text>
+          </View>
+        ) : null}
+        <RutaDriver
+          puntos={[
+            { etiqueta: t.recoger, lugar: oferta.origen },
+            ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
+            { etiqueta: t.llevar, lugar: oferta.destino },
+          ]}
+        />
+      </View>
+      {(() => {
+        // C-VIAJE-LARGO-A-LA-VISTA: un viaje largo se avisa en grande antes de aceptar.
+        const largo = avisoViajeLargo(oferta.viajeM, oferta.destino, idioma === 'en' ? 'en' : 'es');
+        return largo ? (
+          <View
+            testID="oferta-viaje-largo"
+            accessibilityRole="alert"
+            style={{
+              borderWidth: 1,
+              borderColor: '#2a2a2a',
+              borderRadius: 12,
+              padding: 12,
+              gap: 4,
+            }}
+          >
+            <Text style={{ fontSize: 22, fontWeight: '900', color: C.secundario }}>
+              {largo.titulo}
+            </Text>
+            {largo.hasta ? (
+              <Text
+                numberOfLines={2}
+                style={{ fontSize: 16, fontWeight: '700', color: C.secundario }}
+              >
+                {largo.hasta}
+              </Text>
+            ) : null}
+          </View>
+        ) : null;
+      })()}
+      {oferta.metodoPago !== 'tarjeta' && oferta.enMano ? (
+        oferta.enMano.monto > 0 ? (
+          // C-PRECIO-PROTAGONISTA y C-BS-EN-MANO: lo que cobra en mano, tan grande como lo que gana,
+          // con los bolívares debajo donde el país los usa (en EE. UU., solo dólares).
+          <View
+            testID="oferta-viaje-en-mano"
+            style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12 }}
+          >
+            <MontoEnMano
+              testID="oferta-en-mano"
+              monto={oferta.enMano}
+              idioma={idioma === 'en' ? 'en' : 'es'}
+              quien="conductor"
+              etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.cobraEnMano}
+              color={C.exito}
+              tamano="grande"
+            />
+            {oferta.partes && oferta.partes.pagoMovil > 0 && oferta.partes.efectivo > 0 ? (
+              // C-PAGO-DIVIDIDO: el cobro va en dos partes.
+              <Text testID="oferta-partes" style={{ color: C.secundario, fontWeight: '700' }}>
+                {`${t.partePagoMovil}: ${formatearMonto(oferta.partes.pagoMovil, oferta.moneda ?? 'USD', idioma)} · ${t.parteEfectivo}: ${formatearMonto(oferta.partes.efectivo, oferta.moneda ?? 'USD', idioma)}`}
+              </Text>
+            ) : null}
+            <CuentaTarifa
+              testID="oferta-cuenta-tarifa"
+              total={oferta.gananciaCentavos + (oferta.comisionDivoox ?? 0)}
+              deDivoox={oferta.comisionDivoox ?? 0}
+              tarifaServicio={oferta.tarifaServicio ?? 0}
+              conRegalo={(oferta.regaloDivoox ?? 0) > 0}
+              moneda={oferta.moneda ?? 'USD'}
+              idioma={idioma}
+            />
+          </View>
+        ) : (
+          // C-OFERTA-SIN-COBRO: el regalo cubre todo; se dice en palabras, sin un cero grande.
+          <View
+            testID="oferta-viaje-sin-cobro"
+            style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
+          >
+            <Text style={{ fontWeight: '800', color: C.exito }}>{t.noCobrasEnMano}</Text>
+          </View>
+        )
+      ) : oferta.metodoPago === 'efectivo' ? (
+        <View
+          testID="oferta-viaje-efectivo"
+          style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
+        >
+          <Text style={{ fontWeight: '800', color: C.secundario }}>{t.enEfectivo}</Text>
+        </View>
+      ) : null}
+      {oferta.metodoPago === 'tarjeta' ? (
+        <LineaInfoDriver
+          icono="card-outline"
+          texto={idioma === 'en' ? 'Paid by card in the app' : 'Pago con tarjeta en la app'}
+        />
+      ) : null}
       {carga ? (
         // C-CARGA: qué vehículo pidió el cliente (su dibujo, nombre y capacidad) y cuántos ayudantes.
         <View
@@ -512,43 +546,6 @@ export function OfertaViajeModal({
             }}
           />
         </View>
-      ) : null}
-      {/* C-REDISENO-DRIVER: tres datos en cajitas y la ruta recoger → paradas → llevar. */}
-      <DatosTresDriver
-        datos={[
-          ...(oferta.recogidaM != null
-            ? [{ valor: distancia(oferta.recogidaM, idioma), nombre: t.recogida }]
-            : []),
-          ...(oferta.viajeM != null
-            ? [{ valor: distancia(oferta.viajeM, idioma), nombre: t.viaje }]
-            : []),
-          ...(oferta.viajeS != null
-            ? [{ valor: `${Math.max(1, Math.round(oferta.viajeS / 60))}`, nombre: t.minutos }]
-            : []),
-        ]}
-      />
-      <View testID="oferta-viaje-paradas-y-ruta">
-        {oferta.paradas?.length ? (
-          // C-VIAJE-PARADAS: por dónde para el viaje antes del destino.
-          <View testID="oferta-viaje-paradas" style={{ marginBottom: 4 }}>
-            <Text style={{ color: DK.gris, fontSize: 12 }}>
-              {textos.oferta.conParadas(oferta.paradas.length)}
-            </Text>
-          </View>
-        ) : null}
-        <RutaDriver
-          puntos={[
-            { etiqueta: t.recoger, lugar: oferta.origen },
-            ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
-            { etiqueta: t.llevar, lugar: oferta.destino },
-          ]}
-        />
-      </View>
-      {oferta.metodoPago === 'tarjeta' ? (
-        <LineaInfoDriver
-          icono="card-outline"
-          texto={idioma === 'en' ? 'Paid by card in the app' : 'Pago con tarjeta en la app'}
-        />
       ) : null}
     </HojaOferta>
   );

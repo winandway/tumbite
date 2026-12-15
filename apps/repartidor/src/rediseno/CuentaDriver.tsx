@@ -1,11 +1,15 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { type Idioma } from '@tumbite/compartido';
 import {
   AnchoDriver,
+  BotonDriver,
   DK,
   EstadoPapelDriver,
   FilaDriver,
+  HojaDriver,
   ListaDriver,
+  Modal,
   PerfilCabeceraDriver,
   SelectorIdioma,
   textosDelGrupo,
@@ -16,6 +20,7 @@ import {
   useRegaloCuenta,
   useSesion,
 } from '@tumbite/movil';
+import { GerenteBreve, type MiGerente, tieneGerente } from '../grandes/TuGerente';
 
 export type DestinoCuenta =
   | 'datos'
@@ -52,6 +57,9 @@ const T = {
     invitaClientesDetalle: 'Gana con cada viaje de los pasajeros que traes',
     equipo: 'Mi equipo e invitaciones',
     equipoDetalle: 'Tu Gerente de Zona, tu código y tu gente',
+    tuGerente: 'Tu Gerente de Zona',
+    tuGerenteDetalle: 'Llámalo o escríbele por WhatsApp',
+    cerrar: 'Cerrar',
     equipoGerente: 'Mi equipo',
     equipoGerenteDetalle: 'Tu gente: quién está conectado y qué le falta a cada uno',
     calificaciones: 'Mis calificaciones',
@@ -86,6 +94,9 @@ const T = {
     invitaClientesDetalle: 'Earn on every ride of the riders you bring',
     equipo: 'My team and invitations',
     equipoDetalle: 'Your Zone Manager, your code and your people',
+    tuGerente: 'Your Zone Manager',
+    tuGerenteDetalle: 'Call them or message them on WhatsApp',
+    cerrar: 'Close',
     equipoGerente: 'My team',
     equipoGerenteDetalle: 'Your people: who’s online and what each one is missing',
     calificaciones: 'My ratings',
@@ -121,7 +132,13 @@ export function CuentaDriver({
   puntosPorMedir = null,
   gerente = false,
   invitaClientes = false,
+  miGerente = null,
 }: {
+  /**
+   * C-GERENTE-FUERA-DE-INICIO: su Gerente de Zona (o null). Con Gerente, la fila «Tu Gerente de Zona»
+   * abre una hoja con su nombre, Llamar, WhatsApp y «Ver todo en Mi equipo».
+   */
+  miGerente?: MiGerente | null;
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
   nombre: string;
@@ -146,6 +163,7 @@ export function CuentaDriver({
   // C-REGALO-TODAS: la tarjeta regalo también en Cuenta (Richard, 1 dic 2026).
   const regalo = useRegaloCuenta();
   const grupoZona = useGrupoZona();
+  const [hojaGerente, setHojaGerente] = useState(false);
   // C-GRUPO-SOPORTE-ZONA: con nombre del grupo, la fila dice ese nombre y «Únete para recibir ayuda…».
   const tz =
     grupoZona.datos?.zona != null
@@ -175,6 +193,20 @@ export function CuentaDriver({
               detalle={tz.filaDetalle}
               alTocar={() => abrirGrupoZona(grupoZona.datos?.grupoUrl ?? '')}
               testID="ir-grupo-zona"
+            />
+          </ListaDriver>
+        ) : null}
+        {/* C-GERENTE-FUERA-DE-INICIO: su Gerente de Zona, aquí y no en el Inicio. */}
+        {tieneGerente(miGerente) ? (
+          <ListaDriver testID="cuenta-lista-tu-gerente">
+            <FilaDriver
+              primera
+              icono="person-circle-outline"
+              colorIcono={DK.petroleo}
+              titulo={t.tuGerente}
+              detalle={t.tuGerenteDetalle}
+              alTocar={() => setHojaGerente(true)}
+              testID="cuenta-tu-gerente"
             />
           </ListaDriver>
         ) : null}
@@ -331,6 +363,38 @@ export function CuentaDriver({
           />
         </ListaDriver>
       </AnchoDriver>
+      <Modal
+        visible={hojaGerente}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setHojaGerente(false)}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.cerrar}
+          onPress={() => setHojaGerente(false)}
+          style={{ flex: 1, backgroundColor: 'rgba(16,16,16,0.25)', justifyContent: 'flex-end' }}
+        >
+          <Pressable onPress={() => undefined} accessible={false}>
+            <HojaDriver testID="hoja-tu-gerente" altoMaximo="86%">
+              <GerenteBreve
+                datos={miGerente}
+                idioma={idioma}
+                alVerTodo={() => {
+                  setHojaGerente(false);
+                  alIr('miEquipo');
+                }}
+              />
+              <BotonDriver
+                texto={t.cerrar}
+                variante="texto"
+                alTocar={() => setHojaGerente(false)}
+                testID="hoja-tu-gerente-cerrar"
+              />
+            </HojaDriver>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

@@ -12,11 +12,14 @@ import { RecargaPagoMovil } from './RecargaPagoMovil';
  * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia: «Tu Gerente de Zona», borrador aprobado tal
  * cual) — todos los países; el pago móvil, solo en Venezuela.
  *
- * El conductor ve a SU Gerente de Zona: arriba en el inicio los primeros días (`TarjetaGerenteInicio`)
- * y siempre en Perfil › Mi equipo (`TuGerente`), con Llamar, WhatsApp, «Unirme al grupo de WhatsApp
+ * El conductor ve a SU Gerente de Zona en Cuenta › «Tu Gerente de Zona» (`GerenteBreve`, en una hoja)
+ * y en Perfil › Mi equipo (`TuGerente`), con Llamar, WhatsApp, «Unirme al grupo de WhatsApp
  * del equipo», «Dónde comprar saldo» con su mapa y el pago móvil con «Copiar» por dato. El grupo solo
  * llega si el conductor es de la zona del Gerente (lo decide el servidor). Sin Gerente: Soporte Divoox,
  * nunca una tarjeta vacía.
+ *
+ * C-GERENTE-FUERA-DE-INICIO (14 dic 2026, Richard por Gerencia: «se roba toda la pantalla… expone todo
+ * el día el nombre… moverlo a Cuenta»): el Inicio ya NO muestra al Gerente; su nombre no sale ahí.
  */
 export type MiGerente = {
   tipo: 'gerente' | 'soporte';
@@ -256,8 +259,13 @@ function Cabecera({
   );
 }
 
-/** La tarjeta de arriba del inicio para el conductor nuevo. Nada si no es nuevo o es el Gerente. */
-export function TarjetaGerenteInicio({
+/** ¿Tiene un Gerente de Zona que no es él mismo? (Si no, la fila de Cuenta no se muestra.) */
+export function tieneGerente(datos: MiGerente | null) {
+  return Boolean(datos?.tipo === 'gerente' && datos.gerente && !datos.gerente.esUsted);
+}
+
+/** La hoja de Cuenta › «Tu Gerente de Zona»: su nombre, Llamar, WhatsApp y «Ver todo en Mi equipo». */
+export function GerenteBreve({
   datos,
   idioma,
   alVerTodo,
@@ -268,11 +276,11 @@ export function TarjetaGerenteInicio({
 }) {
   const t = enIdioma(TEXTOS_TU_GERENTE, idioma);
   const g = datos?.gerente;
-  if (!datos?.nuevo || datos.tipo !== 'gerente' || !g || g.esUsted) return null;
+  if (!tieneGerente(datos) || !g) return null;
   return (
-    <View style={{ gap: 8 }} testID="inicio-tu-gerente">
+    <View style={{ gap: 8 }} testID="tu-gerente-breve">
       <Cabecera g={g} idioma={idioma} subtitulo={t.teAyuda} />
-      <Pressable onPress={alVerTodo} accessibilityRole="button" testID="inicio-tu-gerente-ver">
+      <Pressable onPress={alVerTodo} accessibilityRole="button" testID="tu-gerente-ver-todo">
         <Text style={{ color: PETROLEO, fontWeight: '700', textAlign: 'center', padding: 6 }}>
           {t.verTodo} ›
         </Text>

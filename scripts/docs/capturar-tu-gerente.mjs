@@ -175,19 +175,19 @@ for (const idioma of ['es', 'en']) {
     await quieta(page);
   };
 
-  // 1. El inicio del conductor nuevo: la tarjeta arriba.
+  // 1. Cuenta › «Tu Gerente de Zona»: la hoja con su nombre, Llamar y WhatsApp
+  //    (C-GERENTE-FUERA-DE-INICIO: desde el 14 dic 2026 el Gerente ya no sale en el Inicio).
   {
     const { ctx, page } = await tomar(375, 812);
     await page.route('**/datos/repartidor/mi-gerente', (x) =>
       x.fulfill({ json: gerente(en, { nuevo: true }) }),
     );
-    await ir(page, '/driver', 'inicio-tu-gerente');
-    await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="inicio-tu-gerente"]');
-      if (el) window.scrollBy(0, el.getBoundingClientRect().top - 90);
-    });
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: join(salida, `tu-gerente-inicio-${idioma}.png`) });
+    await ir(page, '/driver', 'hoja-inicio');
+    await page.getByTestId('pestana-cuenta').click();
+    await page.getByTestId('cuenta-tu-gerente').click();
+    await page.getByTestId('tu-gerente-breve').waitFor({ state: 'visible', timeout: 30_000 });
+    await quieta(page);
+    await page.screenshot({ path: join(salida, `tu-gerente-cuenta-${idioma}.png`) });
     await ctx.close();
   }
   // 2 y 3. Mi equipo: arriba el Gerente, el grupo y dónde comprar; más abajo, cómo pagarle (con «Copiar»).

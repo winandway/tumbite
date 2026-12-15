@@ -3342,7 +3342,7 @@ const es: SeccionDocs[] = [
           'En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.',
         explicacion: [
           'Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre.',
-          'Los primeros días, la tarjeta de tu Gerente también sale arriba en el Inicio, con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto.',
+          'También lo tienes en Cuenta → «Tu Gerente de Zona»: se abre con su nombre, Llamar y WhatsApp a un toque, y «Ver todo en Mi equipo» abre el resto. El grupo de WhatsApp de los conductores de tu ciudad está a un toque en el Inicio, en el botón «Grupo» que va sobre el mapa.',
           '«Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo.',
           '«Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas.',
           'En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante.',
@@ -3353,9 +3353,9 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/tu-gerente-inicio-es.webp',
-            alt: 'Inicio de Divoox Driver con la tarjeta Tu Gerente de Zona arriba: las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo.',
-            pie: 'Los primeros días, tu Gerente sale arriba en el Inicio. Los datos de la imagen son de ejemplo.',
+            src: '/docs/tu-gerente-cuenta-es.webp',
+            alt: 'Cuenta en Divoox Driver con la hoja Tu Gerente de Zona abierta: las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo.',
+            pie: 'En Cuenta → Tu Gerente de Zona, Llamar y WhatsApp a un toque. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-es.webp',
@@ -4425,27 +4425,28 @@ const es: SeccionDocs[] = [
         resumen:
           'Divoox Driver se ve como las apps de conductores más grandes: el mapa ocupa toda la pantalla, lo importante va en una hoja blanca abajo y todo lo demás está a un toque en la barra de abajo.',
         explicacion: [
-          'Arriba del mapa tienes tres cosas: el escudo a la izquierda (para una emergencia), lo que ganaste hoy en el centro (un toque te lleva a Ganancias) y la bandera del modo destino a la derecha, para recibir solo ofertas que te acercan a donde vas.',
+          'Arriba tienes tres cosas: tu racha (los días seguidos que has trabajado), lo que llevas ganado hoy en una píldora azul (un toque te lleva a Ganancias y el ojo lo oculta) y Preferencias, con el modo destino para recibir solo ofertas que te acercan a donde vas.',
+          'Sobre el mapa, a la altura de la hoja, están el escudo (para una emergencia), «Grupo», que abre el grupo de WhatsApp de los conductores de tu ciudad, y el botón que vuelve a poner el mapa en tu ubicación.',
           'Mientras te falta algo del registro, sobre el mapa aparece «Activa tu cuenta», con una barra verde que dice cuánto llevas y qué te falta. Un toque te lleva a tus papeles.',
-          'En la hoja de abajo ves tu estado: «Desconectado» con un punto gris, o «Conectado a» tus servicios con un punto verde que late y una línea que se mueve mientras buscamos ofertas. Ahí mismo te conectas deslizando, ves tus servicios y el resumen de hoy.',
-          'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Aceptas con un toque; «Rechazar» va debajo.',
+          'La hoja de abajo es corta para que veas el mapa: tu estado, tu meta del día (la pones tú; la barra te dice cuánto llevas) y el deslizador. Desconectado, todo se ve en gris y el mapa se apaga; conectado, el deslizador se pone verde y el punto verde late mientras buscamos ofertas. Sube la hoja con la rayita para ver tus servicios y el resumen de hoy.',
+          'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Justo debajo de lo que ganas está «Aceptar», grande y verde, en el medio de la pantalla: se hunde al tocarlo. «Rechazar» va al final, en letra pequeña.',
           'Con un trabajo en curso, una barra de tres pasos te dice dónde vas: ir a recoger, recoger y llevar. Al llegar, si hace falta un código, arriba sale «Pídele el código al pasajero» con la casilla lista; y los mensajes nuevos salen arriba con su número rojo. Llegar, iniciar y terminar se hacen deslizando, nunca con un toque suelto.',
           'Abajo hay cuatro pestañas: Inicio, Ganancias (con Ganancias y Billetera), Avisos (con el número de lo que no has visto) y Cuenta, donde están tus papeles, tus datos y tu vehículo, tus entregas, tus turnos, tus clientes fijos, emergencias, ayuda, el idioma y cerrar sesión.',
         ],
         capturas: [
           {
             src: '/docs/recorrido-driver-rediseno-inicio-es.webp',
-            alt: 'Inicio de Divoox Driver con el mapa entero, el escudo, lo ganado hoy, la bandera del modo destino, la barra «Activa tu cuenta» y la hoja blanca abajo.',
+            alt: 'Inicio de Divoox Driver desconectado, todo en gris: el mapa entero, la racha, lo ganado hoy, Preferencias, el escudo, Grupo y la hoja corta con el deslizador para conectarse.',
             pie: 'El mapa entero y lo importante en la hoja de abajo.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-conectado-es.webp',
-            alt: 'Divoox Driver conectado: punto verde, línea que busca ofertas y la tarjeta del servicio conectado.',
+            alt: 'Divoox Driver conectado: el punto verde, la meta del día y el deslizador verde para desconectarse.',
             pie: 'Conectado: el punto verde late mientras buscamos ofertas.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-oferta-es.webp',
-            alt: 'Oferta en Divoox Driver con la etiqueta del servicio, el tiempo, lo que ganas en verde, tres datos y la ruta.',
+            alt: 'Oferta en Divoox Driver: el servicio y el tiempo arriba, lo que ganas y justo debajo el botón verde Aceptar; luego los tres datos y la ruta.',
             pie: 'La oferta: lo que ganas primero y la ruta completa.',
           },
           {
@@ -10051,7 +10052,7 @@ const en: SeccionDocs[] = [
           'In Divoox Driver you see your Zone Manager from the moment you sign up: their name, Call and WhatsApp, your team WhatsApp group, where to buy balance with their hours, and how to pay them. Where there is no Manager, Divoox Support helps you.',
         explicacion: [
           'Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → "My team and invitations", at the top, always.',
-          'For your first days, your Manager\'s card also shows at the top of Home, with Call and WhatsApp one tap away. "See all in My team" opens the rest.',
+          'You also have them under Account → "Your Zone Manager": it opens with their name, and Call and WhatsApp one tap away. "See all in My team" opens the rest. The WhatsApp group for drivers in your city is one tap away on Home, in the "Group" button over the map.',
           '"Join the team WhatsApp group" takes you to the group for drivers in your city. Only drivers in the Manager\'s city see that button: if you move to another city, you still see your Manager, but not the group.',
           '"Where to buy balance" shows your Manager\'s address or landmark, their hours and the "Directions" button, which opens your maps app.',
           'You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly.',
@@ -10061,9 +10062,9 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/tu-gerente-inicio-en.webp',
-            alt: 'Divoox Driver home with the Your Zone Manager card at the top: initials, name, Call and WhatsApp buttons and the See all in My team link.',
-            pie: 'For your first days, your Manager shows at the top of Home. Sample data.',
+            src: '/docs/tu-gerente-cuenta-en.webp',
+            alt: 'Account in Divoox Driver with the Your Zone Manager sheet open: initials, name, Call and WhatsApp buttons and the See all in My team link.',
+            pie: 'Under Account → Your Zone Manager, Call and WhatsApp are one tap away. Sample data.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-en.webp',
@@ -11129,27 +11130,28 @@ const en: SeccionDocs[] = [
         resumen:
           'Divoox Driver looks like the biggest driver apps: the map fills the screen, what matters sits in a white sheet at the bottom, and everything else is one tap away in the bottom bar.',
         explicacion: [
-          'Above the map you have three things: the safety shield on the left, what you earned today in the middle (one tap takes you to Earnings) and the destination-mode flag on the right, to get only offers that take you closer to where you’re headed.',
+          'At the top you have three things: your streak (the days in a row you’ve worked), what you’ve earned today in a blue pill (one tap takes you to Earnings and the eye hides it) and Preferences, with destination mode to get only offers that take you closer to where you’re headed.',
+          'On the map, just above the sheet, you have the safety shield (for an emergency), “Group,” which opens the WhatsApp group of drivers in your city, and the button that puts the map back on your location.',
           'While something from your sign-up is still missing, “Activate your account” shows on the map, with a green bar for how far along you are and what’s left. One tap takes you to your documents.',
-          'The bottom sheet shows your status: “Offline” with a gray dot, or “Online for” your services with a pulsing green dot and a moving line while we look for offers. That’s where you go online by sliding, see your services and today’s summary.',
-          'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. You accept with one tap; “Decline” sits below.',
+          'The bottom sheet is short so you can see the map: your status, your daily goal (you set it; the bar shows how far along you are) and the slider. Offline, everything turns gray and the map dims; online, the slider turns green and the green dot pulses while we look for offers. Pull the sheet up by its handle to see your services and today’s summary.',
+          'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. Right below what you earn is “Accept,” big and green, in the middle of the screen: it presses down when you tap it. “Decline” sits at the end in small type.',
           'During the trip, a three-step bar shows where you are: head to pickup, pick up and drop off. At pickup, if a code is needed, “Ask your rider for their code” shows at the top with the box ready; and new messages show at the top with their red number. Arriving, starting and finishing are done by sliding, never by a stray tap.',
           'At the bottom there are four tabs: Home, Earnings (with Earnings and Wallet), Inbox (with the number of things you haven’t seen) and Account, with your documents, your details and vehicle, your deliveries, your shifts, your regular riders, safety, help, language and sign out.',
         ],
         capturas: [
           {
             src: '/docs/recorrido-driver-rediseno-inicio-en.webp',
-            alt: 'Divoox Driver home with the full map, the shield, today’s earnings, the destination flag, the “Activate your account” bar and the white sheet at the bottom.',
+            alt: 'Divoox Driver home while offline, all in gray: the full map, the streak, today’s earnings, Preferences, the shield, Group and the short sheet with the slider to go online.',
             pie: 'The full map, with what matters in the bottom sheet.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-conectado-en.webp',
-            alt: 'Divoox Driver online: green dot, the line looking for offers and the connected service card.',
+            alt: 'Divoox Driver online: the green dot, the daily goal and the green slider to go offline.',
             pie: 'Online: the green dot pulses while we look for offers.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-oferta-en.webp',
-            alt: 'Ride offer in Divoox Driver with the service label, the time left, earnings in green, three numbers and the route.',
+            alt: 'Ride offer in Divoox Driver: the service and time at the top, what you earn with the green Accept button right below; then three numbers and the route.',
             pie: 'The offer: what you earn first, and the whole route.',
           },
           {

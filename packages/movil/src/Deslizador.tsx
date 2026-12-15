@@ -33,6 +33,13 @@ import { COLOR, FUENTE, RADIO } from './tokens';
  * («Conectarme» pide confirmar antes).
  */
 export const ALTO_TARJETA = 68;
+/** C-INICIO-MAPA-PROTAGONISTA: los colores del deslizador de conexión (propuesta final de Richard). */
+export const COLOR_CONEXION = {
+  verde: '#22c55e',
+  gris: '#e3e7ec',
+  perilla: '#4b5866',
+  azul: '#1d3c5a',
+} as const;
 const PULGAR_TARJETA = 56;
 const ALTO_ACCION = 60;
 const PULGAR_ACCION = 52;
@@ -91,8 +98,13 @@ export function Deslizador(
       | {
           variante: 'accion';
           texto: string;
-          /** «exito» (verde): conectarse. «neutro» (negro): desconectarse. */
-          tono?: 'marca' | 'logistica' | 'exito' | 'neutro';
+          /**
+           * «exito» (verde) y «neutro» (negro): reanudar y lo demás. C-INICIO-MAPA-PROTAGONISTA y
+           * C-DESCONECTADO-TODO-GRIS (14 dic 2026): «apagado» es conectarse (gris, perilla gris con el
+           * botón de encender) y «encendido» es estar conectado (verde vivo, letras negras en negrita
+           * y el brillo que lo recorre).
+           */
+          tono?: 'marca' | 'logistica' | 'exito' | 'neutro' | 'encendido' | 'apagado';
           ocupado?: boolean;
           /** Con lector de pantalla, antes de hacerlo se pregunta (conectar y desconectar). */
           confirmar?: { pregunta: string; si: string; no: string };
@@ -302,6 +314,104 @@ export function Deslizador(
           }}
         >
           {props.pulgar}
+        </Animated.View>
+      </View>
+    );
+  }
+
+  if (props.tono === 'encendido' || props.tono === 'apagado') {
+    const encendido = props.tono === 'encendido';
+    const brillo = faseDe(reloj, MOVIMIENTO.brillo, 0, -90, Math.max(1, ancho));
+    return (
+      <View
+        testID={props.testID}
+        onLayout={medir}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={props.texto}
+        accessibilityState={{ disabled: !habilitado, busy: Boolean(props.ocupado) }}
+        accessibilityActions={[{ name: 'activate', label: props.accionLector }]}
+        onAccessibilityAction={(ev) => {
+          if (ev.nativeEvent.actionName !== 'activate' || !activo) return;
+          const c = props.confirmar;
+          if (!c) return void confirmar();
+          void confirmarConSistema(c.pregunta, c.si, c.no, encendido).then((si) => {
+            if (si) void confirmar();
+          });
+        }}
+        style={{
+          height: ALTO_ACCION,
+          borderRadius: ALTO_ACCION / 2,
+          backgroundColor: encendido ? COLOR_CONEXION.verde : COLOR_CONEXION.gris,
+          justifyContent: 'center',
+          overflow: 'hidden',
+          ...(encendido
+            ? {
+                shadowColor: COLOR_CONEXION.verde,
+                shadowOpacity: 0.45,
+                shadowRadius: 16,
+                shadowOffset: { width: 0, height: 6 },
+                elevation: 6,
+              }
+            : {}),
+        }}
+      >
+        {encendido && habilitado && !reducir && !props.ocupado ? (
+          <Animated.View
+            pointerEvents="none"
+            testID={props.testID ? `${props.testID}-brillo` : undefined}
+            style={{
+              position: 'absolute',
+              top: -10,
+              bottom: -10,
+              width: 70,
+              backgroundColor: 'rgba(255,255,255,0.45)',
+              transform: [{ translateX: brillo }, { skewX: '-20deg' }],
+            }}
+          />
+        ) : null}
+        <Text
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          style={{
+            position: 'absolute',
+            left: pulgar + 16,
+            right: 16,
+            textAlign: 'center',
+            fontFamily: FUENTE.titulo,
+            fontWeight: encendido ? '800' : '600',
+            fontSize: letraQueCabe(props.texto, ancho - pulgar - 32, 16),
+            lineHeight: 21,
+            color: encendido ? '#000000' : COLOR_CONEXION.perilla,
+          }}
+        >
+          {props.texto}
+        </Text>
+        <Animated.View
+          {...gesto.panHandlers}
+          testID={props.testID ? `${props.testID}-pulgar` : 'deslizar-bola'}
+          style={{
+            position: 'absolute',
+            left: margen,
+            width: pulgar - 2,
+            height: pulgar - 2,
+            borderRadius: (pulgar - 2) / 2,
+            backgroundColor: encendido ? COLOR.blanco : COLOR_CONEXION.perilla,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ translateX: x }],
+            shadowColor: '#000',
+            shadowOpacity: encendido ? 0.2 : 0,
+            shadowRadius: 6,
+            shadowOffset: { width: 0, height: 2 },
+            ...(Platform.OS === 'web' ? ({ cursor: 'grab' } as object) : {}),
+          }}
+        >
+          <Icono
+            nombre="power"
+            tamano={24}
+            color={encendido ? COLOR_CONEXION.azul : COLOR.blanco}
+          />
         </Animated.View>
       </View>
     );

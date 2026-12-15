@@ -610,17 +610,21 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(tarjeta).toHaveScreenshot('driver-tu-gerente.png');
   });
 
-  test('driver-inicio-tu-gerente', async ({ page, request }) => {
+  // C-GERENTE-FUERA-DE-INICIO (14 dic 2026): el Gerente ya no va en el Inicio; va en Cuenta, en una hoja.
+  test('driver-cuenta-tu-gerente', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);
     await page.route('**/datos/repartidor/mi-gerente', (r) =>
       r.fulfill({ json: miGerenteEjemplo(true) }),
     );
     await page.goto('/driver');
-    const tarjeta = page.getByTestId('inicio-tu-gerente');
-    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('hoja-inicio')).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId('pestana-cuenta').click({ timeout: 60_000 });
+    await page.getByTestId('cuenta-tu-gerente').click();
+    const tarjeta = page.getByTestId('tu-gerente-breve');
+    await expect(tarjeta).toBeVisible({ timeout: 20_000 });
     await quieta(page);
-    await expect(tarjeta).toHaveScreenshot('driver-inicio-tu-gerente.png');
+    await expect(tarjeta).toHaveScreenshot('driver-cuenta-tu-gerente.png');
   });
 
   test('driver-tu-gerente-soporte', async ({ page, request }) => {

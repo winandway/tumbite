@@ -105,8 +105,8 @@ describe('C-FOTO-CARA-A-LA-VISTA · nada importante queda fuera de pantalla', ()
     const conectarme = panel.indexOf('testID="conectarme"');
     const motivo = panel.indexOf('{motivoArriba}');
     expect(conectarme).toBeGreaterThan(0);
-    // Pegado a la barra: justo encima de ella (después del resumen, antes de la lista de servicios).
-    expect(motivo).toBeGreaterThan(panel.indexOf('{resumen}'));
+    // Pegado a la barra: justo encima de ella (después de la meta del día, C-INICIO-MAPA-PROTAGONISTA).
+    expect(motivo).toBeGreaterThan(panel.indexOf('{meta}'));
     expect(motivo).toBeLessThan(conectarme);
     // Lo de arriba (la tarjeta de la cara y las puertas) va antes de la tarjeta del estado.
     expect(panel.indexOf('{arriba}')).toBeLessThan(panel.indexOf('<TarjetaEstado'));

@@ -70,6 +70,8 @@ function TarjetaEstado({
   textoPausado,
   titulo,
   detalle,
+  derecha,
+  breve,
 }: {
   panel: Panel;
   idioma: Idioma;
@@ -77,6 +79,8 @@ function TarjetaEstado({
   textoPausado: string;
   titulo?: string;
   detalle?: string;
+  derecha?: readonly string[];
+  breve?: boolean;
 }) {
   const t = textosServicios(idioma);
   const conectado = panel.conectadoGeneral && panel.conectados > 0;
@@ -89,6 +93,8 @@ function TarjetaEstado({
         detalle={
           conectado ? (pausado ? textoPausado : t.esperando) : (detalle ?? t.desconectadoTexto)
         }
+        derecha={derecha}
+        breve={breve}
       />
     </View>
   );
@@ -125,7 +131,22 @@ export function PanelServiciosInicio({
   motivoServicio,
   tituloEstado,
   detalleEstado,
+  hoyDerecha,
+  breve,
+  meta,
+  alMedirCorte,
 }: {
+  /**
+   * C-INICIO-MAPA-PROTAGONISTA: el alto de lo que va en la hoja plegada (lo que falta, el estado, la
+   * meta y el deslizador). El Inicio pliega la hoja justo debajo del deslizador.
+   */
+  alMedirCorte?: (alto: number) => void;
+  /** C-INICIO-MAPA-PROTAGONISTA: lo de hoy a la derecha del estado (tiempo en línea y viajes). */
+  hoyDerecha?: readonly string[];
+  /** Poca altura para la hoja corta: el estado en versión breve, para que el deslizador quepa. */
+  breve?: boolean;
+  /** C-INICIO-MAPA-PROTAGONISTA: la meta del día, entre el estado y el deslizador. */
+  meta?: ReactNode;
   /** C-REDISENO-DRIVER: el título y el detalle del estado desconectado (registro sin terminar). */
   tituloEstado?: string;
   detalleEstado?: string;
@@ -173,42 +194,66 @@ export function PanelServiciosInicio({
   return (
     <ConRelojBucle>
       <View style={{ gap: 16 }}>
-        {arriba}
-        {panel.lleva ? (
-          <>
-            <AvisoLlevando
-              tipo={panel.lleva.tipo}
-              servicioId={panel.lleva.servicioId}
+        <View
+          style={{ gap: 16 }}
+          testID="inicio-hoja-corta"
+          onLayout={(ev) => alMedirCorte?.(Math.round(ev.nativeEvent.layout.height))}
+        >
+          {arriba}
+          {panel.lleva ? (
+            <>
+              <AvisoLlevando
+                tipo={panel.lleva.tipo}
+                servicioId={panel.lleva.servicioId}
+                idioma={idioma}
+              />
+              <FranjaPausa panel={panel} idioma={idioma} />
+            </>
+          ) : (
+            <TarjetaEstado
+              panel={panel}
               idioma={idioma}
+              pausado={pausado}
+              textoPausado={textoPausado}
+              titulo={tituloEstado}
+              detalle={detalleEstado}
+              derecha={hoyDerecha}
+              breve={breve}
             />
-            <FranjaPausa panel={panel} idioma={idioma} />
-          </>
-        ) : (
-          <TarjetaEstado
-            panel={panel}
-            idioma={idioma}
-            pausado={pausado}
-            textoPausado={textoPausado}
-            titulo={tituloEstado}
-            detalle={detalleEstado}
-          />
-        )}
+          )}
+          {meta}
+          {/* C-FOTO-CARA-A-LA-VISTA: el motivo va justo encima de la barra que se acaba de deslizar. */}
+          {motivoArriba}
+          {!conectado && hayAprobados ? (
+            // C-CONECTAR-DESLIZANDO: conectarse se desliza (un toque en el bolsillo no conecta).
+            // C-DESCONECTADO-TODO-GRIS: desconectado, el deslizador va en gris con su perilla de encender.
+            <Deslizador
+              variante="accion"
+              tono="apagado"
+              texto={cambiando === 'todo' ? t.buscandoUbicacion : t.deslizarConectarme}
+              ocupado={cambiando === 'todo'}
+              accionLector={t.conectarme}
+              confirmar={{ pregunta: t.confirmarConectarme, si: t.siConectar, no: t.no }}
+              alConfirmar={alConectarTodo}
+              testID="conectarme"
+            />
+          ) : null}
+          {conectado && servicios.length ? (
+            // C-INICIO-MAPA-PROTAGONISTA: conectado, el deslizador verde vivo con su brillo queda arriba,
+            // en la hoja plegada (como Uber Driver y Bolt); la lista de servicios va al subirla.
+            <Deslizador
+              variante="accion"
+              tono="encendido"
+              texto={t.deslizarDesconectarme}
+              ocupado={cambiando === 'todo'}
+              accionLector={t.desconectarme}
+              confirmar={{ pregunta: t.confirmarDesconectarme, si: t.si, no: t.no }}
+              alConfirmar={alDesconectarTodo}
+              testID="desconectarme"
+            />
+          ) : null}
+        </View>
         {resumen}
-        {/* C-FOTO-CARA-A-LA-VISTA: el motivo va justo encima de la barra que se acaba de deslizar. */}
-        {motivoArriba}
-        {!conectado && hayAprobados ? (
-          // C-CONECTAR-DESLIZANDO: conectarse se desliza (un toque en el bolsillo no conecta).
-          <Deslizador
-            variante="accion"
-            tono="exito"
-            texto={cambiando === 'todo' ? t.buscandoUbicacion : t.deslizarConectarme}
-            ocupado={cambiando === 'todo'}
-            accionLector={t.conectarme}
-            confirmar={{ pregunta: t.confirmarConectarme, si: t.siConectar, no: t.no }}
-            alConfirmar={alConectarTodo}
-            testID="conectarme"
-          />
-        ) : null}
         {servicios.length ? (
           <View style={{ gap: 8 }}>
             <View style={{ gap: 2, marginBottom: 4 }}>
@@ -275,20 +320,6 @@ export function PanelServiciosInicio({
                 tarjeta
               );
             })}
-            {conectado ? (
-              <View style={{ marginTop: 8 }}>
-                <Deslizador
-                  variante="accion"
-                  tono="neutro"
-                  texto={t.deslizarDesconectarme}
-                  ocupado={cambiando === 'todo'}
-                  accionLector={t.desconectarme}
-                  confirmar={{ pregunta: t.confirmarDesconectarme, si: t.si, no: t.no }}
-                  alConfirmar={alDesconectarTodo}
-                  testID="desconectarme"
-                />
-              </View>
-            ) : null}
           </View>
         ) : null}
         {debajo}
