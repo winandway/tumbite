@@ -4,7 +4,7 @@
 
 ## Where Divoox is live
 
-- Live today in Venezuela (El Vigía, Tucaní, Valencia, Mérida, Maracay): Food, Moto, Car, Delivery, Cargo & moving. https://divoox.com/country/venezuela
+- Live today in Venezuela (El Vigía, Tucaní, Valencia, Mérida, Maracay): Food, Moto, Car, Delivery, Cargo trike, Cargo & moving. https://divoox.com/country/venezuela
 
 ## Main pages
 
@@ -163,7 +163,7 @@
 - [Verify your restaurant · Divoox](https://divoox.com/docs/restaurants/verify): Four photos from your phone: your ID, your face, and your storefront. That’s how your customers know you’re real.
 - [Gifts and marketing · Divoox](https://divoox.com/docs/restaurants/gifts): Set aside a share of your sales to reward loyal customers.
 - [Daily summary and your wallet · Divoox](https://divoox.com/docs/restaurants/earnings): Orders, sales, commission, and your payout. Cash out to your bank.
-- [Your city’s merchants group, on WhatsApp · Divoox](https://divoox.com/docs/restaurants/business-group): In Divoox Merchant and in your business panel you have the Divoox WhatsApp group for restaurants and stores in your city. There the Zone Manager helps you 
+- [Your city’s merchants group, on WhatsApp · Divoox](https://divoox.com/docs/restaurants/business-group): In Divoox Merchant and in your business panel you have the Divoox Merchants group in your city, on WhatsApp. There the Zone Manager helps you sell more and
 - [Notifications your restaurant gets · Divoox](https://divoox.com/docs/restaurants/restaurant-notifications): A new order rings like a long alarm even with the app closed, and every other notification plays a normal tone. We also let you know when the customer canc
 - [Own one or more businesses with your account · Divoox](https://divoox.com/docs/restaurants/own-restaurants-with-your-account): If you already use Divoox to order or to drive, register your business with the same account from the web dashboard. You can have several, and each one kee
 - [Sell bottled water on Divoox](https://divoox.com/docs/restaurants/sell-bottled-water): Turn on the jug sizes you sell, set a price for each one, and Divoox adds them to your catalog.
@@ -346,7 +346,7 @@
 - [Divoox in Costa Rica](https://divoox.com/country/costa-rica): Divoox connects neighbors in Costa Rica with their restaurants and their drivers, with support in your language. Get the app: it tells you which services r
 - [Divoox in Panama](https://divoox.com/country/panama): Divoox connects neighbors in Panama with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach
 - [Divoox in Colombia](https://divoox.com/country/colombia): Divoox connects neighbors in Colombia with their restaurants and their drivers, with support in your language. Get the app: it tells you which services rea
-- [Now in Venezuela · Divoox](https://divoox.com/country/venezuela): Divoox is now live in Venezuela with food delivery, motorbike and car rides, package delivery, and cargo &amp; moving. Download the app and request it from
+- [Now in Venezuela · Divoox](https://divoox.com/country/venezuela): Divoox is now live in Venezuela with food delivery, motorbike and car rides, package delivery, cargo trike, and cargo &amp; moving. Download the app and re
 - [Divoox in Ecuador](https://divoox.com/country/ecuador): Divoox connects neighbors in Ecuador with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reac
 - [Divoox in Peru](https://divoox.com/country/peru): Divoox connects neighbors in Peru with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reach y
 - [Divoox in Bolivia](https://divoox.com/country/bolivia): Divoox connects neighbors in Bolivia with their restaurants and their drivers, with support in your language. Get the app: it tells you which services reac
