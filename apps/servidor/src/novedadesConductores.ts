@@ -29,6 +29,16 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-15-sin-foto-al-conectar',
+    desde: 'Sin foto al conectarse (15 dic 2026)',
+    tituloEs: 'Ya no te pedimos foto para conectarte',
+    cuerpoEs:
+      'Te conectas y aceptas tus carreras sin que la app te pida una foto de tu cara. Solo la pedimos si el equipo de Divoox descubre algo raro. Si estabas esperando para conectarte, toca «Conectarme» otra vez.',
+    tituloEn: 'No more photo to go online',
+    cuerpoEn:
+      'You go online and accept your trips without the app asking for a photo of your face. We only ask for one if the Divoox team finds something unusual. If you were waiting to go online, tap “Go online” again.',
+  },
+  {
     clave: 'novedad-2026-12-15-contacto-atencion',
     desde: 'Contacto de atención de la zona (15 dic 2026)',
     tituloEs: 'Quién te atiende en tu zona',

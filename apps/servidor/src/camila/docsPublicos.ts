@@ -3153,7 +3153,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "trust/background-check-and-identity",
   "titulo": "Antecedentes con Checkr y la foto de control",
-  "resumen": "Como en las grandes plataformas: revisamos antecedentes penales y récord de manejo con un proveedor, y de vez en cuando te pedimos una foto de tu cara antes de conectarte.",
+  "resumen": "Como en las grandes plataformas: revisamos antecedentes penales y récord de manejo con un proveedor, y solo si el equipo descubre algo raro en tu cuenta te pide una foto de tu cara.",
   "preguntas": [
    "¿Por qué me piden una foto antes de conectarme?",
    "¿Cómo hago la verificación de antecedentes?"
@@ -3163,7 +3163,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si al conectarte aparece «Foto de control», toca «Tomarme la foto ahora».",
    "Enviada la foto, desliza otra vez para conectarte."
   ],
-  "cuerpo": "Antecedentes: en «Mis datos y vehículo» toca «Iniciar la verificación de antecedentes». Se abre el formulario de Checkr, un proveedor especializado, donde escribes tus datos sensibles (nunca en Divoox). Suele tardar de 1 a 3 días. Cuando el resultado es limpio, tu cuenta queda aprobada sola; si hay algo que revisar, lo mira nuestro equipo. Foto de control: de vez en cuando (no más de una vez por semana, al azar), al deslizar para conectarte la app te pide una foto de tu cara. Es rápida: de frente y con buena luz. Nuestro equipo la compara con la foto de tu registro para confirmar que quien reparte eres tú. Mientras la foto de control esté pendiente, no puedes conectarte. Apenas la envías, puedes seguir. Al volver después de 14 días o más sin conectarte, además confirmas tu teléfono: toca «Enviar el código», te llega un SMS con seis números y lo escribes en la app. El código vence a los 10 minutos. Así nadie puede usar tu cuenta con otro número. Estas dos medidas protegen a los clientes, a los restaurantes y a ti: nadie puede repartir con la cuenta de otro."
+  "cuerpo": "Antecedentes: en «Mis datos y vehículo» toca «Iniciar la verificación de antecedentes». Se abre el formulario de Checkr, un proveedor especializado, donde escribes tus datos sensibles (nunca en Divoox). Suele tardar de 1 a 3 días. Cuando el resultado es limpio, tu cuenta queda aprobada sola; si hay algo que revisar, lo mira nuestro equipo. Foto de control: ya no te la pedimos al conectarte ni al aceptar una carrera. Solo si el equipo de Divoox descubre algo raro y la activa en tu país, la app te la pide: de frente y con buena luz. Si la app te pide la foto de control, mientras esté pendiente no puedes conectarte. Apenas la envías, puedes seguir. Al volver después de 14 días o más sin conectarte, además confirmas tu teléfono: toca «Enviar el código», te llega un SMS con seis números y lo escribes en la app. El código vence a los 10 minutos. Así nadie puede usar tu cuenta con otro número. Estas dos medidas protegen a los clientes, a los restaurantes y a ti: nadie puede repartir con la cuenta de otro."
  },
  {
   "idioma": "es",
@@ -6744,7 +6744,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "trust/background-check-and-identity",
   "titulo": "Background check with Checkr and the identity check photo",
-  "resumen": "Like the big platforms: we check criminal records and driving history with a provider, and every so often we ask for a photo of your face before you go online.",
+  "resumen": "Like the big platforms: we check criminal records and driving history with a provider, and only if the team finds something unusual on your account does it ask for a photo of your face.",
   "preguntas": [
    "Why am I asked for a photo before going online?",
    "How do I do the background check?"
@@ -6754,7 +6754,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If “Identity check photo” shows up when going online, tap “Take my photo now.”",
    "Once the photo is sent, slide again to go online."
   ],
-  "cuerpo": "Background check: under “My details and vehicle,” tap “Start the background check.” The Checkr form opens, a specialized provider, where you enter your sensitive details (never in Divoox). It usually takes 1 to 3 days. When the result is clear, your account is approved automatically; if something needs review, our team looks at it. Identity check photo: every so often (no more than once a week, at random), when you slide to go online the app asks for a photo of your face. It’s quick: face the camera in good light. Our team compares it with the photo on file to confirm the person delivering is you. While the check photo is pending, you can’t go online. As soon as you send it, you can continue. When you come back after 14 days or more without going online, you also confirm your phone: tap “Send the code,” you’ll get a text with six digits, and you type it in the app. The code expires in 10 minutes. That way nobody can use your account with another number. These two measures protect customers, restaurants and you: nobody can deliver using someone else’s account."
+  "cuerpo": "Background check: under “My details and vehicle,” tap “Start the background check.” The Checkr form opens, a specialized provider, where you enter your sensitive details (never in Divoox). It usually takes 1 to 3 days. When the result is clear, your account is approved automatically; if something needs review, our team looks at it. Identity check photo: we no longer ask for it when you go online or accept a trip. Only if the Divoox team finds something unusual and turns it on in your country does the app ask for it: face on, in good light. If the app asks for the identity check photo, you can’t go online while it is pending. As soon as you send it, you can continue. When you come back after 14 days or more without going online, you also confirm your phone: tap “Send the code,” you’ll get a text with six digits, and you type it in the app. The code expires in 10 minutes. That way nobody can use your account with another number. These two measures protect customers, restaurants and you: nobody can deliver using someone else’s account."
  },
  {
   "idioma": "en",

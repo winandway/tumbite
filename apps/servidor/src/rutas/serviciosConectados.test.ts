@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mundo } from '../pruebas/ayuda';
+import { encenderFotoAlConectar, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { estadoTarjeta } from './serviciosConectados';
 import type { EstadoConductor } from './servicios';
@@ -285,6 +285,7 @@ describe('C-SERVICIOS-CONECTADOS · puertas y solicitudes', () => {
     const { m, cond, conexion } = await conComidaYEnvios();
     await conexion('comida', false);
     await conexion('envios', false);
+    await encenderFotoAlConectar(m);
     await m.DB.prepare("INSERT INTO selfies_control (id, usuario_id) VALUES ('sc-1', ?)")
       .bind(cond.id)
       .run();
