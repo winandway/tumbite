@@ -107,7 +107,7 @@ import { enviarSms } from '../sms';
 import { encenderServicioEnZona, estadoServicioEnZona, exigirPuedeEncender } from './servicios';
 import { leerConfigPais, MONEDA_POR_PAIS, paisIncompleto } from '../internacional/paises';
 import { zonaPara } from './zonas';
-import { conPrecioZona, rutaPrecioPara } from '../precioZona';
+import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona';
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
 import { paradasDe } from './paradasViaje';
@@ -156,7 +156,7 @@ import { recogidaParaPasajero } from './recogidaViaje';
  */
 export const viajesPasajero = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-type FilaTarifa = {
+export type FilaTarifa = {
   id: string;
   servicio_id: string;
   zona_id: string;
@@ -821,7 +821,14 @@ export async function cotizarParaCliente(
           });
     // C-RECARGO-NOCHE: primero el más bajo de los dos de día, después el recargo de la noche. Así de
     // noche el precio nunca pasa el de la zona por (1 + recargo).
-    const conNoche = conRecargoNoche(deDia, t, cuando, zona.zonaHoraria);
+    // C-LISTA-PRECIOS: la ruta con su precio de noche cobra ese precio de noche.
+    const conNoche = conPrecioNocheRuta(
+      deDia,
+      conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
+      categoria === 'estandar' ? rutaZona : null,
+      esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
+      vuelta,
+    );
     // C-CARGA: los ayudantes suman su monto fijo (sin recargo dinámico ni nocturno).
     if (!esCarga) return conNoche;
     const ayudantes = montoAyudantes(normal, ayudantesN);
