@@ -87,16 +87,6 @@ export const PAISES: Lugar[] = [
     moneda: { es: 'peso dominicano', en: 'Dominican peso' },
   },
   {
-    slug: 'cuba',
-    nombre: { es: 'Cuba', en: 'Cuba' },
-    estado: 'pronto',
-    codigo: 'CU',
-    region: 'caribe',
-    primerasCiudades: ['La Habana', 'Santiago de Cuba', 'Camagüey'],
-    idioma: { es: 'español', en: 'Spanish' },
-    moneda: { es: 'peso cubano', en: 'Cuban peso' },
-  },
-  {
     slug: 'guatemala',
     nombre: { es: 'Guatemala', en: 'Guatemala' },
     estado: 'pronto',
@@ -510,7 +500,6 @@ export const cocinaDe = (slug: string) => COCINAS.find((c) => c.slug === slug) ?
 /** Nombre en inglés de las ciudades que en español se escriben distinto (Berlín → Berlin). */
 const CIUDAD_EN = new Map([
   ['Ciudad de México', 'Mexico City'],
-  ['La Habana', 'Havana'],
   ['Ciudad de Guatemala', 'Guatemala City'],
   ['Antigua Guatemala', 'Antigua'],
   ['Ciudad de Panamá', 'Panama City'],

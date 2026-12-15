@@ -36,7 +36,12 @@ import {
   enIdiomaDireccion,
   panelNuevo,
 } from '@tumbite/compartido';
-import { asociacionAndroid, asociacionApple, redireccionPanelGerente } from '@tumbite/compartido';
+import {
+  asociacionAndroid,
+  asociacionApple,
+  esRutaRestringida,
+  redireccionPanelGerente,
+} from '@tumbite/compartido';
 import { conAbrirEnApp } from './abrirEnApp';
 import { conMedicion, rutasMedicionMeta } from './medicionMeta';
 import { type Env, revisarEnv } from './env';
@@ -1156,6 +1161,13 @@ app.notFound(async (c) => {
   // C-AYUDA-INTERNA (16 nov 2026, Richard): lo que fue la sección pública del equipo de operaciones
   // ya no existe (410, fuera de los buscadores); esas guías viven solo en la ayuda interna.
   if (esDocsInterno(c.req.path))
+    return c.html(PAGINA_RETIRADA, 410, {
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': 'public, max-age=300',
+    });
+  // C-SIN-JURISDICCIONES-RESTRINGIDAS (15 dic 2026, Stripe): la página de un país o ciudad sancionado
+  // (Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk, Luhansk) ya no existe: 410, nunca 200.
+  if (esRutaRestringida(c.req.path))
     return c.html(PAGINA_RETIRADA, 410, {
       'X-Robots-Tag': 'noindex, nofollow',
       'Cache-Control': 'public, max-age=300',
