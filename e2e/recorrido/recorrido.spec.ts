@@ -619,21 +619,32 @@ for (const idioma of ['en', 'es'] as const) {
     // la hoja y el gesto cae en el vacío (falló así en la vista previa de fase-gerente-equipo).
     await expect(rep.getByTestId('inicio-cuenta-cargada')).toBeAttached({ timeout: 30_000 });
     await deslizar(rep, 'conectarme');
-    await expect(rep.getByRole('button', { name: L.tomarSelfie })).toBeVisible({ timeout: 20_000 });
-    await foto(rep, 'repartidor-foto-identidad');
-    const [selectorSelfie] = await Promise.all([
-      rep.waitForEvent('filechooser'),
-      rep.getByRole('button', { name: L.tomarSelfie }).click(),
-    ]);
-    await selectorSelfie.setFiles(FOTO_RECOGIDA);
-    // C-PRUEBA-DE-VIDA: la segunda foto, con la cabeza girada a la derecha (como DoorDash).
-    const [selectorGiro] = await Promise.all([
-      rep.waitForEvent('filechooser', { timeout: 20_000 }),
-      rep.getByRole('button', { name: L.tomarGiro }).click({ timeout: 20_000 }),
-    ]);
-    await selectorGiro.setFiles(FOTO_RECOGIDA);
-    await expect(rep.getByText(L.selfieLista)).toBeVisible({ timeout: 20_000 });
-    await deslizar(rep, 'conectarme');
+    // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada (lo normal) el primer deslizamiento ya conecta; si está
+    // encendida, sigue pidiendo la foto de control y la prueba de vida como antes.
+    const pideFoto = await rep
+      .getByRole('button', { name: L.tomarSelfie })
+      .waitFor({ state: 'visible', timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (pideFoto) {
+      await expect(rep.getByRole('button', { name: L.tomarSelfie })).toBeVisible({
+        timeout: 20_000,
+      });
+      await foto(rep, 'repartidor-foto-identidad');
+      const [selectorSelfie] = await Promise.all([
+        rep.waitForEvent('filechooser'),
+        rep.getByRole('button', { name: L.tomarSelfie }).click(),
+      ]);
+      await selectorSelfie.setFiles(FOTO_RECOGIDA);
+      // C-PRUEBA-DE-VIDA: la segunda foto, con la cabeza girada a la derecha (como DoorDash).
+      const [selectorGiro] = await Promise.all([
+        rep.waitForEvent('filechooser', { timeout: 20_000 }),
+        rep.getByRole('button', { name: L.tomarGiro }).click({ timeout: 20_000 }),
+      ]);
+      await selectorGiro.setFiles(FOTO_RECOGIDA);
+      await expect(rep.getByText(L.selfieLista)).toBeVisible({ timeout: 20_000 });
+      await deslizar(rep, 'conectarme');
+    }
     await expect(
       rep
         .getByText(/Online for \d+ services?|Conectado a \d+ servicios?/)

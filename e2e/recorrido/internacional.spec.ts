@@ -379,22 +379,30 @@ for (const P of PAISES) {
       }
       const conectar = () => deslizar(rep, 'conectarme');
       await conectar();
-      await expect(rep.getByRole('button', { name: L.tomarSelfie })).toBeVisible({
-        timeout: 20_000,
-      });
-      const [sel] = await Promise.all([
-        rep.waitForEvent('filechooser'),
-        rep.getByRole('button', { name: L.tomarSelfie }).click(),
-      ]);
-      await sel.setFiles(join(__dirname, 'fotos', 'bolsa-recogida.jpg'));
-      // C-PRUEBA-DE-VIDA: la segunda foto, con la cabeza girada.
-      const [giro] = await Promise.all([
-        rep.waitForEvent('filechooser', { timeout: 20_000 }),
-        rep.getByRole('button', { name: L.tomarGiro }).click({ timeout: 20_000 }),
-      ]);
-      await giro.setFiles(join(__dirname, 'fotos', 'bolsa-recogida.jpg'));
-      await expect(rep.getByText(L.selfieLista)).toBeVisible({ timeout: 20_000 });
-      await conectar();
+      // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada el primer deslizamiento ya conecta.
+      const pideFoto = await rep
+        .getByRole('button', { name: L.tomarSelfie })
+        .waitFor({ state: 'visible', timeout: 10_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (pideFoto) {
+        await expect(rep.getByRole('button', { name: L.tomarSelfie })).toBeVisible({
+          timeout: 20_000,
+        });
+        const [sel] = await Promise.all([
+          rep.waitForEvent('filechooser'),
+          rep.getByRole('button', { name: L.tomarSelfie }).click(),
+        ]);
+        await sel.setFiles(join(__dirname, 'fotos', 'bolsa-recogida.jpg'));
+        // C-PRUEBA-DE-VIDA: la segunda foto, con la cabeza girada.
+        const [giro] = await Promise.all([
+          rep.waitForEvent('filechooser', { timeout: 20_000 }),
+          rep.getByRole('button', { name: L.tomarGiro }).click({ timeout: 20_000 }),
+        ]);
+        await giro.setFiles(join(__dirname, 'fotos', 'bolsa-recogida.jpg'));
+        await expect(rep.getByText(L.selfieLista)).toBeVisible({ timeout: 20_000 });
+        await conectar();
+      }
       const paseRep = await rep.evaluate(() => localStorage.getItem('tumbite.sesion') ?? '');
       limpiezas.push({
         que: 'repartidor de la corrida',
