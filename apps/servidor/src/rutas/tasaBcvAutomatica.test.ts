@@ -128,8 +128,7 @@ describe('C-TASA-BCV-AUTO', () => {
     const db = crearBasePruebas();
     const respaldo = lectorRespaldo({
       promedio: 911.6243,
-      // Publicada el jueves 12: su fecha valor es el viernes 13 (C-TASA-FECHA-VALOR).
-      fechaActualizacion: '2026-11-12T00:00:00-04:00',
+      fechaActualizacion: '2026-11-13T00:00:00-04:00',
     });
     const r = await tomarTasaBcv(db, {
       leer: lector(pagina('914,02180000', '2026-11-16')).leer,
@@ -159,8 +158,7 @@ describe('C-TASA-BCV-AUTO', () => {
     const db = crearBasePruebas();
     const respaldo = lectorRespaldo({
       promedio: 911.6243,
-      // Publicada el jueves 12: su fecha valor es el viernes 13 (C-TASA-FECHA-VALOR).
-      fechaActualizacion: '2026-11-12T00:00:00-04:00',
+      fechaActualizacion: '2026-11-13T00:00:00-04:00',
     });
     const r = await tomarTasaBcv(db, {
       leer: lector(null).leer,

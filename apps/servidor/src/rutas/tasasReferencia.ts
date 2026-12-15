@@ -240,17 +240,6 @@ export const HORAS_SIN_LECTURA = 48;
 /** Dos lecturas seguidas de una tasa nueva que no se apartan más que esto la confirman. */
 export const MARGEN_CONFIRMA_PCT = 2;
 
-/**
- * C-TASA-FECHA-VALOR (14 dic 2026): el día hábil (lunes a viernes) siguiente a una fecha AAAA-MM-DD.
- * El Banco Central publica cada día hábil la tasa con fecha valor del día hábil siguiente.
- */
-export function diaHabilSiguiente(fecha: string): string {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  do d.setUTCDate(d.getUTCDate() + 1);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
-  return d.toISOString().slice(0, 10);
-}
-
 /** C-TASA-FECHA-VALOR: la misma fecha si es día hábil; si cae en fin de semana, el viernes anterior. */
 export function ultimoDiaHabil(fecha: string): string {
   const d = new Date(`${fecha}T12:00:00Z`);
@@ -316,20 +305,19 @@ async function leerRespaldoBcv(): Promise<unknown> {
 /**
  * La tasa y su fecha valor del respaldo, o null si no trae la forma esperada.
  *
- * C-TASA-FECHA-VALOR (14 dic 2026): `fechaActualizacion` del respaldo es el día en que el Banco Central
- * PUBLICÓ la tasa, no su fecha valor. Comprobado ese lunes: el respaldo traía 939,3233 con fecha del
- * viernes 11, que es la que el Banco Central publicó el viernes con fecha valor del lunes 14. Antes se
- * guardaba la fecha de publicación y los conductores veían «Tasa del 11 dic» el lunes 14. La fecha
- * valor es el día hábil siguiente a la publicación.
+ * C-TASA-FECHA-VALOR (15 dic 2026): `fechaActualizacion` del respaldo ES la fecha valor. Comprobado el
+ * martes 15: traía 939,5581 con fecha 15, la misma tasa y fecha valor de la portada del Banco Central.
+ * El lunes 14 seguía con la del viernes 11 porque el respaldo se ATRASÓ un día. El 14 se creyó que era
+ * la fecha de publicación y se sumó un día hábil: la tasa del 15 quedó guardada como del 16 y tapó las
+ * lecturas. Nunca se corre esta fecha: si el respaldo está atrasado, se guarda con su fecha real, el
+ * canario lo marca y la tarea vuelve a leer cada hora hasta tener la de hoy.
  */
 export function leerRespuestaRespaldo(d: unknown): { tasa: number; fecha: string } | null {
   const r = d as { promedio?: unknown; fechaActualizacion?: unknown } | null;
   const tasa = r?.promedio;
-  const publicada =
-    typeof r?.fechaActualizacion === 'string' ? r.fechaActualizacion.slice(0, 10) : '';
-  if (typeof tasa !== 'number' || !(tasa > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(publicada))
-    return null;
-  return { tasa, fecha: diaHabilSiguiente(publicada) };
+  const fecha = typeof r?.fechaActualizacion === 'string' ? r.fechaActualizacion.slice(0, 10) : '';
+  if (typeof tasa !== 'number' || !(tasa > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
+  return { tasa, fecha };
 }
 
 const enVitest = () =>
@@ -569,17 +557,18 @@ export const TAREA_TASA_BCV: TareaReloj = {
     // Ninguna prueba sale a internet: sin lector de prueba, dentro de vitest no se lee nada.
     const enPruebas = enVitest();
     if (enPruebas && !prueba.__lectorTasaBcv) return null;
-    // C-TASA-FECHA-VALOR: no basta con una lectura reciente; también tiene que estar la oficial con
-    // fecha valor de hoy (o una posterior, publicada para el día hábil siguiente). Si falta, se vuelve
-    // a leer cada hora: el 14 dic una lectura de las 11:09 con la tasa del viernes tapó todo el día.
+    // C-TASA-FECHA-VALOR: no basta con una lectura reciente; también tiene que estar la oficial que
+    // rige HOY (fecha valor de hoy o, en fin de semana, la del viernes). Una futura no cuenta: el 15 dic
+    // una fila con fecha del 16 tapó las lecturas. Si falta, se vuelve a leer cada hora.
     const hubo = await db
       .prepare(
         `SELECT 1 FROM tasas_cambio WHERE pais = 'VE' AND fuente IN ('bcv', 'bcv-retenida')
             AND creado_en >= datetime(?1, '-${HORAS_ENTRE_LECTURAS} hours')
-            AND EXISTS (SELECT 1 FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv' AND fecha >= ?2)
+            AND EXISTS (SELECT 1 FROM tasas_cambio WHERE pais = 'VE' AND fuente = 'bcv'
+                          AND fecha >= ?2 AND fecha <= ?3)
           LIMIT 1`,
       )
-      .bind(sqlUtc(ahora), ultimoDiaHabil(hoyEn('VE', ahora)))
+      .bind(sqlUtc(ahora), ultimoDiaHabil(hoyEn('VE', ahora)), hoyEn('VE', ahora))
       .first();
     if (hubo) return null;
     // Rango de cordura configurable por variable del sitio (por defecto, 20 %).
