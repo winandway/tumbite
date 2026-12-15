@@ -12453,3 +12453,12 @@ pantalla.
 - **Lo que se queda a propósito:** la cocina «Comida cubana» / Cuban food (`/food/cuban`, un tipo de restaurante), los platos («Cubano») y el nombre «Cuba» en `paisesNombres.ts`, que solo sirve para mostrar nombres de países.
 - **Cómo comprobar:** `apps/panel/src/sitio/sinJurisdiccionesRestringidas.test.ts` (cobertura, ciudades y direcciones del mapa) y `apps/servidor/src/sinJurisdiccionesRestringidas.test.ts` (410 en cada variante). Vistas en ROJO reintroduciendo Cuba en `PAISES` y apagando el 410: fallan 3.
 - **Qué NO tocar:** no volver a agregar ninguno de esos países o ciudades a la cobertura, aunque sea como «pronto»; no quitar el 410; no abrir servicio, cobro ni registro en ellos. Antes de abrir un país nuevo se cruza con esta lista.
+
+## C-GPS-TEMBLOR-SIN-ESCRIBIR · el temblor del GPS de un conductor quieto no reescribe su ficha en cada latido (15 dic 2026, Gerencia) — todos los países · servidor
+
+- **Qué se rompió:** el 14 dic «UPDATE repartidores» escribió 58.204 filas (de 138.722 del día, con tope de 10 mil). A las 22 UTC del 15 dic, 13 de 52 conductores con señal habían reescrito su ficha en los últimos 20 s.
+- **Causa real:** la ficha se reescribe cada 60 s (hora de señal) o cuando la lectura se mueve 25 m o más (C-ESCRITURAS-GPS). Con GPS impreciso (30 a 100 m), el temblor de un conductor QUIETO pasa de 25 m y reescribía en cada latido (cada 10 a 15 s).
+- **Qué se hizo:** sin pedido ni viaje (`guardarMuestra` devuelve `libre`), `hayQueReescribirPosicion` cuenta como movimiento solo lo que pasa de la mayor entre 25 m y la precisión que reporta el celular. Con trabajo activo, todo igual.
+- **Qué NO cambia (candados C-SENAL-NO-DESCONECTA, C-APP-NO-APAGA-EL-RASTREO, C-AVISO-ANTES-DE-DESCONECTAR):** cuándo y cómo se desconecta a un conductor, el aviso «¿Sigues conectado?», el envío de ubicación de la app y el piso de 60 s de `ubicacion_en`: un conductor quieto con mal GPS queda igual que uno quieto con buen GPS.
+- **Cómo comprobar:** `escriturasGps.test.ts`, «C-GPS-TEMBLOR-SIN-ESCRIBIR»: ocho latidos de 15 s con temblor de 40 m y precisión de 60 m escriben 2 veces como mucho y la hora de señal queda a menos de 60 s (ROJO sin el arreglo: 8); con precisión de 10 m, 40 m sigue siendo movimiento (4 de 4). Y en verde `conectadosReales.test.ts` e `historialConexion.test.ts`.
+- **Qué NO tocar:** no usar la precisión como umbral con pedido o viaje en curso; no bajar ni subir el piso de 60 s sin orden de Gerencia.

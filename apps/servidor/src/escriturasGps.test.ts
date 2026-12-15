@@ -270,3 +270,57 @@ describe('C-ESCRITURAS-GPS · el celular que vuelve a registrar su token de avis
     expect(ajeno.estado).toBe(409);
   });
 });
+
+describe('C-GPS-TEMBLOR-SIN-ESCRIBIR (15 dic 2026, Gerencia) · conductor quieto con GPS impreciso', () => {
+  it('el temblor dentro de la precisión no reescribe la ficha en cada latido; el refresco de 60 s sigue', async () => {
+    // El 14 dic «UPDATE repartidores» escribió 58.204 filas. Un conductor quieto con GPS de 60 m de
+    // precisión «salta» 40 m de un lado a otro: pasaba de 25 m y reescribía la ficha en cada latido
+    // (cada 15 s). Ese temblor no es movimiento: el piso de 60 s mantiene la hora de señal al día.
+    const { m, rep, cuenta } = await conductorConectado();
+    const antes = cuenta.fichaLigera + cuenta.fichaConIndices;
+    // Ocho latidos, uno cada 15 s (dos minutos), alternando 40 m al norte y de vuelta.
+    for (let i = 1; i <= 8; i++) {
+      await m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, '-15 seconds') WHERE usuario_id = ?",
+      )
+        .bind(rep.id)
+        .run();
+      const r = await m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...norte(i % 2 ? 40 : 0), precision: 60 },
+        rep.token,
+      );
+      expect(r.estado).toBe(200);
+    }
+    const ficha = cuenta.fichaLigera + cuenta.fichaConIndices - antes;
+    // Dos minutos quieto: dos refrescos por tiempo como mucho (antes, ocho: uno por latido).
+    expect(ficha).toBeLessThanOrEqual(2);
+    // Y la hora de señal sigue al día: nunca más vieja que el refresco de 60 s.
+    const f = await m.DB.prepare(
+      "SELECT (julianday('now') - julianday(ubicacion_en)) * 86400 AS s FROM repartidores WHERE usuario_id = ?",
+    )
+      .bind(rep.id)
+      .first<{ s: number }>();
+    expect(Number(f?.s)).toBeLessThan(60);
+  });
+
+  it('con buena precisión, 40 m sí es movimiento y se escribe como hoy', async () => {
+    const { m, rep, cuenta } = await conductorConectado();
+    const antes = cuenta.fichaLigera + cuenta.fichaConIndices;
+    for (let i = 1; i <= 4; i++) {
+      await m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, '-15 seconds') WHERE usuario_id = ?",
+      )
+        .bind(rep.id)
+        .run();
+      await m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...norte(i * 40), precision: 10 },
+        rep.token,
+      );
+    }
+    expect(cuenta.fichaLigera + cuenta.fichaConIndices - antes).toBe(4);
+  });
+});
