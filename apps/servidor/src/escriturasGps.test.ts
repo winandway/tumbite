@@ -323,4 +323,27 @@ describe('C-GPS-TEMBLOR-SIN-ESCRIBIR (15 dic 2026, Gerencia) · conductor quieto
     }
     expect(cuenta.fichaLigera + cuenta.fichaConIndices - antes).toBe(4);
   });
+
+  it('con una precisión enorme (2 km), el umbral se queda en 100 m: quien se mueve no se congela', async () => {
+    const { m, rep, cuenta } = await conductorConectado();
+    const antes = cuenta.fichaLigera + cuenta.fichaConIndices;
+    for (let i = 1; i <= 4; i++) {
+      await m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime(ubicacion_en, '-15 seconds') WHERE usuario_id = ?",
+      )
+        .bind(rep.id)
+        .run();
+      await m.llamar(
+        'POST',
+        '/datos/repartidor/ubicacion',
+        { ...norte(i * 150), precision: 2000 },
+        rep.token,
+      );
+    }
+    expect(cuenta.fichaLigera + cuenta.fichaConIndices - antes).toBe(4);
+    const f = await m.DB.prepare('SELECT lat FROM repartidores WHERE usuario_id = ?')
+      .bind(rep.id)
+      .first<{ lat: number }>();
+    expect(Number(f?.lat)).toBeCloseTo(norte(600).lat, 6);
+  });
 });

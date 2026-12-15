@@ -2152,6 +2152,8 @@ export async function conectarRepartidor(
  */
 export const MOVIDO_MIN_M = 25;
 export const REFRESCO_POSICION_S = 60;
+/** C-GPS-TEMBLOR-SIN-ESCRIBIR: tope del umbral por precisión (Gerencia, 15 dic 2026). */
+export const TEMBLOR_MAX_M = 100;
 
 export function hayQueReescribirPosicion(
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
@@ -2167,7 +2169,10 @@ export function hayQueReescribirPosicion(
   const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
   // El piso de 60 s no cambia: la hora de señal (ubicacion_en) sigue al día igual que hoy.
   if (!Number.isFinite(en) || ahora - en >= REFRESCO_POSICION_S * 1000) return true;
-  const umbral = libre ? Math.max(MOVIDO_MIN_M, Number(d.precision) || 0) : MOVIDO_MIN_M;
+  // Nunca más de TEMBLOR_MAX_M: un celular que dice 2 km de precisión no congela en el mapa a quien se mueve.
+  const umbral = libre
+    ? Math.min(TEMBLOR_MAX_M, Math.max(MOVIDO_MIN_M, Number(d.precision) || 0))
+    : MOVIDO_MIN_M;
   return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= umbral;
 }
 
