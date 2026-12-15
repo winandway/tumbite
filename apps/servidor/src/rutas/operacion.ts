@@ -563,7 +563,7 @@ async function guardarMuestra(
   repartidorId: string,
   d: { lat: number; lng: number; precision?: number | null },
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-): Promise<{ muestras: Muestra[]; salto: boolean }> {
+): Promise<{ muestras: Muestra[]; salto: boolean; libre?: boolean }> {
   const nuevaYa: Muestra = {
     lat: d.lat,
     lng: d.lng,
@@ -575,6 +575,7 @@ async function guardarMuestra(
     return {
       muestras: anterior ? [nuevaYa, anterior] : [nuevaYa],
       salto: saltoImposible(anterior, nuevaYa),
+      libre: true,
     };
   }
   const leer = async () => {
@@ -2151,16 +2152,28 @@ export async function conectarRepartidor(
  */
 export const MOVIDO_MIN_M = 25;
 export const REFRESCO_POSICION_S = 60;
+/** C-GPS-TEMBLOR-SIN-ESCRIBIR: tope del umbral por precisión (Gerencia, 15 dic 2026). */
+export const TEMBLOR_MAX_M = 100;
 
 export function hayQueReescribirPosicion(
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-  d: { lat: number; lng: number },
+  d: { lat: number; lng: number; precision?: number | null },
   ahora = Date.now(),
+  /**
+   * C-GPS-TEMBLOR-SIN-ESCRIBIR (15 dic 2026): sin pedido ni viaje, un salto menor que la precisión que
+   * reporta el celular es temblor del GPS, no movimiento. Con trabajo activo no se usa (todo igual).
+   */
+  libre = false,
 ): boolean {
   if (ficha.lat == null || ficha.lng == null || !ficha.ubicacion_en) return true;
   const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
+  // El piso de 60 s no cambia: la hora de señal (ubicacion_en) sigue al día igual que hoy.
   if (!Number.isFinite(en) || ahora - en >= REFRESCO_POSICION_S * 1000) return true;
-  return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= MOVIDO_MIN_M;
+  // Nunca más de TEMBLOR_MAX_M: un celular que dice 2 km de precisión no congela en el mapa a quien se mueve.
+  const umbral = libre
+    ? Math.min(TEMBLOR_MAX_M, Math.max(MOVIDO_MIN_M, Number(d.precision) || 0))
+    : MOVIDO_MIN_M;
+  return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= umbral;
 }
 
 /**
@@ -2315,7 +2328,7 @@ async function recibirUbicacion(
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
   if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
-  const { muestras, salto } = await guardarMuestra(db, u.id, d, ficha);
+  const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
     const activo = await db
@@ -2328,7 +2341,7 @@ async function recibirUbicacion(
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
     return { ok: true, salto: true };
   }
-  if (hayQueReescribirPosicion(ficha, d)) {
+  if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
     const aqui = await cobertura(db, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
