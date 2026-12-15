@@ -3640,6 +3640,56 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'upload-price-list',
+        titulo: 'Subir la lista de precios de tu ciudad (Gerente de Zona)',
+        resumen:
+          'Si eres Gerente de Zona, subes el PDF o la foto de la hoja de precios de tu ciudad. Divoox lee cada lugar con su precio de día y de noche, tú revisas y al tocar «Aplicar» los precios quedan en vivo en la app al instante.',
+        explicacion: [
+          'Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona», en la tarjeta «Subir lista de precios». Solo aparece si eres Gerente de Zona, y solo cambia los precios de tu ciudad.',
+          'Elige el servicio (Carro o Moto) y di de quién son los precios de la hoja: lo que recibe el conductor (lo normal, lo que escriben los conductores) o lo que paga el cliente. Si son del cliente, Divoox calcula lo que recibe el conductor.',
+          'Toca «Subir PDF o fotos» y elige la hoja, o toca «Tomar foto» y fotografía la hoja llenada a mano. Puedes subir hasta seis páginas o fotos a la vez.',
+          'Divoox lee cada lugar con su precio de día y de noche, y la tarifa general de la ciudad si la hoja la trae. En la tabla ves el precio de hoy al lado del nuevo: lo que cambia va resaltado y lo que no se leyó bien va en amarillo para que lo revises.',
+          'Cada fila se puede corregir: el nombre, el precio de día y el de noche. Si un lugar es nuevo, búscalo con el buscador de direcciones para ubicarlo en el mapa. Con la «×» quitas una fila que no quieres cambiar.',
+          'Toca «Aplicar». Los precios quedan en vivo al momento: los pasajeros ya los ven en la app, sin esperar ninguna actualización. Lo que no cambió no se toca.',
+          'Para cuidar los precios hay dos topes: ningún precio puede quedar por debajo del mínimo de la ciudad, y si un precio cambia más de la mitad frente al de hoy, Divoox te muestra la lista y te pide confirmarlo otra vez.',
+          'Cada lista queda en el «Historial de listas» con la fecha, quién la subió y cuántos precios cambió. Si te equivocaste, toca «Volver a la anterior» y todos los precios vuelven a como estaban.',
+        ],
+        capturas: [
+          {
+            src: '/docs/lista-precios-subir-es.webp',
+            alt: 'La tarjeta «Subir lista de precios» en el panel, con el servicio, de quién son los precios y los botones «Subir PDF o fotos» y «Tomar foto».',
+            pie: 'Eliges el servicio y subes la hoja.',
+          },
+          {
+            src: '/docs/lista-precios-revision-es.webp',
+            alt: 'La tabla de revisión con cada lugar, su precio de hoy y el nuevo de día y de noche; lo que cambia resaltado y una fila dudosa en amarillo.',
+            pie: 'Revisas la tabla: lo que cambia resaltado y lo dudoso en amarillo.',
+          },
+          {
+            src: '/docs/lista-precios-confirmar-es.webp',
+            alt: 'El aviso que pide confirmar los precios que cambian más de la mitad, con el precio de hoy y el nuevo.',
+            pie: 'Un cambio grande se confirma dos veces.',
+          },
+          {
+            src: '/docs/lista-precios-historial-es.webp',
+            alt: 'El aviso de precios en vivo y el historial de listas con el botón «Volver a la anterior».',
+            pie: 'Los precios quedan en vivo y puedes volver a la lista anterior.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo subo la lista de precios de mi ciudad?',
+          '¿Por qué me pide confirmar otra vez?',
+          '¿Cómo deshago una lista que subí mal?',
+        ],
+        pasos: [
+          'Entra al panel web de Divoox y abre «Tabulador de mi zona».',
+          'En «Subir lista de precios», elige Carro o Moto y de quién son los precios.',
+          'Toca «Subir PDF o fotos» o «Tomar foto».',
+          'Revisa la tabla, corrige lo que haga falta y ubica en el mapa los lugares nuevos.',
+          'Toca «Aplicar»; si te pide confirmar un cambio grande, revísalo y toca «Confirmar y aplicar».',
+        ],
+      },
+      {
         id: 'cash-out-with-a-divoox-agent',
         titulo: 'Cobrar tus ganancias en efectivo con tu Gerente de Zona',
         resumen:
@@ -10344,6 +10394,56 @@ const en: SeccionDocs[] = [
           'Choose Moto or Car, type the price and tap “Save price.”',
           'Check “Your latest changes” to see whether it went live or Divoox is reviewing it.',
           'To ask your team: create the survey, share the link and, once they vote, approve the prices.',
+        ],
+      },
+      {
+        id: 'upload-price-list',
+        titulo: 'Upload your city price list (Zone Manager)',
+        resumen:
+          'If you are a Zone Manager, you upload the PDF or a photo of your city price sheet. Divoox reads each place with its day and night price, you review it, and when you tap “Apply” the prices go live in the app right away.',
+        explicacion: [
+          'You find it in the Divoox web dashboard, under “My zone price list,” in the “Upload price list” card. It only shows up if you are a Zone Manager, and it only changes your city prices.',
+          'Choose the service (Car or Moto) and say whose prices are on the sheet: what the driver receives (the usual one, what drivers write down) or what the rider pays. If they are rider prices, Divoox works out what the driver receives.',
+          'Tap “Upload PDF or photos” and pick the sheet, or tap “Take photo” and snap the handwritten sheet. You can upload up to six pages or photos at a time.',
+          'Divoox reads each place with its day and night price, plus the city base rate if the sheet includes it. In the table you see today’s price next to the new one: changes are highlighted and anything that wasn’t read clearly is in yellow so you can check it.',
+          'Every row can be edited: the name, the day price and the night price. If a place is new, look it up with the address search to put it on the map. Use the “×” to remove a row you don’t want to change.',
+          'Tap “Apply.” The prices go live right away: riders already see them in the app, with no update needed. Anything that didn’t change is left alone.',
+          'Two safeguards protect your prices: no price can go below the city minimum, and if a price changes by more than half compared to today, Divoox shows you the list and asks you to confirm again.',
+          'Each list is saved in the “Price list history” with the date, who uploaded it and how many prices changed. If you made a mistake, tap “Go back to the previous one” and every price returns to how it was.',
+        ],
+        capturas: [
+          {
+            src: '/docs/lista-precios-subir-en.webp',
+            alt: 'The “Upload price list” card in the dashboard, with the service, whose prices they are and the “Upload PDF or photos” and “Take photo” buttons.',
+            pie: 'Choose the service and upload the sheet.',
+          },
+          {
+            src: '/docs/lista-precios-revision-en.webp',
+            alt: 'The review table with each place, today’s price and the new day and night prices; changes highlighted and one unclear row in yellow.',
+            pie: 'Review the table: changes highlighted, anything unclear in yellow.',
+          },
+          {
+            src: '/docs/lista-precios-confirmar-en.webp',
+            alt: 'The notice asking you to confirm prices that change by more than half, with today’s price and the new one.',
+            pie: 'A big change is confirmed twice.',
+          },
+          {
+            src: '/docs/lista-precios-historial-en.webp',
+            alt: 'The notice that prices are live and the price list history with the “Go back to the previous one” button.',
+            pie: 'Prices go live and you can go back to the previous list.',
+          },
+        ],
+        preguntas: [
+          'How do I upload my city price list?',
+          'Why is it asking me to confirm again?',
+          'How do I undo a list I uploaded by mistake?',
+        ],
+        pasos: [
+          'Sign in to the Divoox web dashboard and open “My zone price list.”',
+          'In “Upload price list,” choose Car or Moto and whose prices they are.',
+          'Tap “Upload PDF or photos” or “Take photo.”',
+          'Review the table, fix what you need and put new places on the map.',
+          'Tap “Apply”; if it asks you to confirm a big change, check it and tap “Confirm and apply.”',
         ],
       },
       {

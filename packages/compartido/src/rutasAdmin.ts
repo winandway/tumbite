@@ -115,6 +115,11 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/tabulador/propuestas/:id/rechazar': 'viajes.aprobar_tabulador',
   'POST /admin/tabulador/propuestas/:id/deshacer': 'viajes.aprobar_tabulador',
   'POST /admin/tabulador/zonas/:zona/aprobar-todas': 'viajes.aprobar_tabulador',
+  // C-LISTA-PRECIOS: subir la lista de precios de una ciudad (leer, aplicar, historial y volver).
+  'POST /admin/tabulador/lista/leer': 'viajes.aprobar_tabulador',
+  'POST /admin/tabulador/lista/aplicar': 'viajes.aprobar_tabulador',
+  'GET /admin/tabulador/lista/historial': 'viajes.ver',
+  'POST /admin/tabulador/lista/:id/volver': 'viajes.aprobar_tabulador',
   'PUT /admin/tabulador/salidas/:zona': 'viajes.aprobar_tabulador',
   // C-LUGARES-PROPIOS (27 nov 2026): los lugares propios de cada ciudad (buscador de destino).
   'GET /admin/lugares-propios': 'viajes.ver',
@@ -934,6 +939,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/tabulador/propuestas/:id/rechazar': CONFIG,
   'POST /admin/tabulador/propuestas/:id/deshacer': CONFIG,
   'POST /admin/tabulador/zonas/:zona/aprobar-todas': CONFIG,
+  // C-LISTA-PRECIOS: subir la lista de precios de una ciudad (Configuración).
+  'POST /admin/tabulador/lista/leer': CONFIG,
+  'POST /admin/tabulador/lista/aplicar': CONFIG,
+  'GET /admin/tabulador/lista/historial': CONFIG,
+  'POST /admin/tabulador/lista/:id/volver': CONFIG,
   'PUT /admin/tabulador/salidas/:zona': CONFIG,
   'GET /admin/lugares-propios': CONFIG,
   'POST /admin/lugares-propios': CONFIG,
