@@ -14,6 +14,7 @@ import { notificar } from './notificaciones';
 import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { gerenteOficialDe } from './equipoAutomatico';
+import { operacionesParaElEquipo } from './gerentesOperaciones';
 import { decidirUbicacionLider, ubicacionLiderDe } from './permisoUbicacionEquipo';
 import {
   gerenteDeLaZona,
@@ -67,6 +68,7 @@ type FilaContacto = {
   pm_documento: string | null;
   formas_pago: string | null;
   actualizado_en: string | null;
+  atiende_operador_id: string | null;
 };
 
 type CargoZona = { usuario_id: string; zona_id: string; equipo_id: string; pais: string };
@@ -211,8 +213,140 @@ async function respuestaPanel(db: D1Database, cargo: CargoZona) {
     datos,
     gruposPublico,
     incompleto: datosIncompletos(contacto, cargo.pais),
+    // C-CONTACTO-DE-ATENCION: quién puede atender en su lugar y a quién eligió.
+    operadores: await operadoresParaAtencion(db, cargo.usuario_id),
+    atiendeOperadorId: contacto?.atiende_operador_id ?? null,
   };
 }
+
+/**
+ * C-CONTACTO-DE-ATENCION (15 dic 2026, orden de Richard por Gerencia) — todos los países. Quién atiende a
+ * los conductores de una zona: el propio Gerente de Zona o uno de sus Gerentes de Operaciones activos
+ * (en Valencia, Loriana Ortega, mientras José Martínez sigue siendo el Gerente de Zona). La tarjeta de
+ * Driver y la bienvenida de Camila usan el nombre y el WhatsApp de esa persona con su cargo correcto.
+ * Si el elegido se pausa, se quita o ya no es de ese Gerente, la atención vuelve sola al Gerente de Zona:
+ * nunca una tarjeta con alguien que ya no atiende.
+ */
+export type Atencion = {
+  cargo: 'zona' | 'operaciones';
+  nombre: string;
+  telefono: string | null;
+  waDigitos: string | null;
+};
+
+/** Los Gerentes de Operaciones activos de un Gerente de Zona (quién puede ser su contacto de atención). */
+export async function operadoresParaAtencion(db: D1Database, gerenteUsuarioId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT o.id, o.nombre, o.telefono FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id
+        WHERE a.usuario_id = ? AND o.estado = 'activo' ORDER BY o.nombre`,
+    )
+    .bind(gerenteUsuarioId)
+    .all<{ id: string; nombre: string; telefono: string }>();
+  return results;
+}
+
+async function atencionDe(
+  db: D1Database,
+  cargo: CargoZona,
+  contacto: FilaContacto | null,
+  zona: { nombre: string; telefono: string | null; whatsapp: string | null },
+): Promise<Atencion> {
+  const delGerente: Atencion = {
+    cargo: 'zona',
+    nombre: zona.nombre,
+    telefono: zona.telefono,
+    waDigitos: telefonoCanonico(zona.whatsapp, cargo.pais),
+  };
+  if (!contacto?.atiende_operador_id) return delGerente;
+  const op = (await operadoresParaAtencion(db, cargo.usuario_id)).find(
+    (o) => o.id === contacto.atiende_operador_id,
+  );
+  if (!op) return delGerente;
+  return {
+    cargo: 'operaciones',
+    nombre: nombrePropio(op.nombre),
+    telefono: op.telefono,
+    waDigitos: telefonoCanonico(op.telefono, cargo.pais),
+  };
+}
+
+/**
+ * Elegir quién atiende (null = el propio Gerente de Zona). Una sola pieza para su panel y para el panel
+ * de control; deja el antes y el después en la bitácora, sin avisar a nadie.
+ */
+export async function ponerContactoAtencion(
+  db: D1Database,
+  actorId: string,
+  gerenteUsuarioId: string,
+  operadorId: string | null,
+) {
+  if (operadorId) {
+    const op = (await operadoresParaAtencion(db, gerenteUsuarioId)).find(
+      (o) => o.id === operadorId,
+    );
+    if (!op)
+      throw new ErrorDatos(
+        'Ese Gerente de Operaciones no está activo en tu equipo.',
+        'operadorId',
+        409,
+      );
+  }
+  const antes = await contactoDe(db, gerenteUsuarioId);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO gerente_contacto (usuario_id, atiende_operador_id, actualizado_en)
+         VALUES (?1, ?2, datetime('now'))
+         ON CONFLICT (usuario_id) DO UPDATE SET atiende_operador_id = ?2, actualizado_en = datetime('now')`,
+      )
+      .bind(gerenteUsuarioId, operadorId),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         VALUES (?, 'gerente.contacto_atencion', ?, ?, ?)`,
+      )
+      .bind(
+        actorId,
+        `gerente:${gerenteUsuarioId}`,
+        JSON.stringify({ operadorId: antes?.atiende_operador_id ?? null }),
+        JSON.stringify({ operadorId }),
+      ),
+  ]);
+}
+
+gerenteContacto.put('/gerente-zona/contacto-atencion', async (c) => {
+  const u = exigir(c);
+  const cargo = await exigirCargo(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({ operadorId: z.string().trim().min(1).max(64).nullable() }),
+  );
+  const db = base(c);
+  await ponerContactoAtencion(db, u.id, cargo.usuario_id, d.operadorId);
+  return c.json(await respuestaPanel(db, cargo));
+});
+
+/** El equipo de Divoox elige quién atiende en la zona de un Gerente (desde el panel de control). */
+gerenteContacto.put('/admin/agentes/:id/atencion', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ operadorId: z.string().trim().min(1).max(64).nullable() }),
+  );
+  const db = base(c);
+  const g = await db
+    .prepare('SELECT usuario_id FROM agentes WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ usuario_id: string | null }>();
+  if (!g?.usuario_id) throw new ErrorDatos('Ese Gerente de Zona no existe.', undefined, 404);
+  await ponerContactoAtencion(db, u.id, g.usuario_id, d.operadorId);
+  return c.json({
+    operadores: await operadoresParaAtencion(db, g.usuario_id),
+    atiendeOperadorId: (await contactoDe(db, g.usuario_id))?.atiende_operador_id ?? null,
+    operaciones: await operacionesParaElEquipo(db, c.req.param('id')),
+  });
+});
 
 gerenteContacto.get('/gerente-zona/datos-equipo', async (c) => {
   const cargo = await exigirCargo(c);
@@ -380,6 +514,8 @@ export async function gerenteParaConductor(db: D1Database, usuarioId: string) {
   const telefono = contacto?.telefono ?? persona?.telefono ?? null;
   const whatsapp = contacto?.whatsapp ?? persona?.telefono ?? null;
   const waDigitos = telefonoCanonico(whatsapp, cargo.pais);
+  // C-CONTACTO-DE-ATENCION: quien atiende (el Gerente de Zona u otro de su equipo).
+  const atencion = await atencionDe(db, cargo, contacto, { nombre, telefono, whatsapp });
   // C-GERENTE-CONTACTO: el grupo del equipo, SOLO para los conductores de la zona del Gerente.
   const mismaZona = zona !== null && zona.toUpperCase() === cargo.zona_id.toUpperCase();
   return {
@@ -389,6 +525,7 @@ export async function gerenteParaConductor(db: D1Database, usuarioId: string) {
     nombre,
     telefono,
     waDigitos,
+    atencion,
     conductores: Number(n?.n ?? 0),
     // C-BIENVENIDA-GRUPO-ZONA: el grupo de la zona manda; si no hay, el que dejó su Gerente.
     grupoUrl: mismaZona
@@ -405,7 +542,8 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
   // C-GERENTE-VE-CON-PERMISO: quién puede verlo en el mapa y qué decidió.
   const ubicacionLider = await ubicacionLiderDe(db, u.id);
   if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null, ubicacionLider });
-  const { contacto, nombre, telefono, waDigitos } = g;
+  const { contacto, atencion } = g;
+  const { nombre, telefono, waDigitos } = atencion;
   const pm = usaPagoMovil(cargo.pais) && contacto?.pm_banco ? contacto : null;
   return c.json({
     tipo: 'gerente' as const,
@@ -414,6 +552,8 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
     gerente: {
       nombre,
       iniciales: iniciales(nombre),
+      // C-CONTACTO-DE-ATENCION: el cargo de quien se muestra («zona» u «operaciones»).
+      cargo: atencion.cargo,
       esUsted: cargo.usuario_id === u.id,
       conductores: g.conductores,
       pais: cargo.pais,

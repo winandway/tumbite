@@ -2394,6 +2394,11 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Escribe un celular para llamarte.', 'Enter a mobile number we can call you at.'],
   ['Ese servicio no existe.', 'That service doesn’t exist.'],
   [
+    'Ese Gerente de Operaciones no está activo en tu equipo.',
+    'That Operations Manager is not active on your team.',
+  ],
+  ['Ese Gerente de Zona no existe.', 'That Zone Manager doesn’t exist.'],
+  [
     'Ya lo pediste hace poco. Corrige lo que te indicamos y vuelve a pedirlo mañana.',
     'You asked recently. Fix what we pointed out and ask again tomorrow.',
   ],
