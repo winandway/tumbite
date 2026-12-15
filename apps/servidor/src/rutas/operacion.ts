@@ -46,7 +46,7 @@ import { correosEquipo } from '../avisosEquipo';
 import { topesDeZona } from '../internacional/tarifas';
 import { TAREAS_FLEX } from '../flex/automatizacion';
 import { TAREAS_FINANZAS } from '../finanzas/reloj';
-import { TAREA_TASA_BCV } from './tasasReferencia';
+import { TAREA_TASA_BCV, TAREA_VIGILA_TASA_BCV } from './tasasReferencia';
 import {
   conciliarPedidoDirecto,
   esDirecto,
@@ -4575,6 +4575,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // hubo lectura). Una fila al día (dos si la portada trae la del lunes y falta la de hoy:
   // C-TASA-MODOS); el resto de las vueltas no lee ni escribe nada.
   { ...TAREA_TASA_BCV, escriturasEsperadas: 2 },
+  // C-TASA-FECHA-VALOR: Camila vigila la tasa a las 8:00 y a las 17:00 de Caracas; solo escribe la
+  // marca del turno (una fila) cuando avisa a Gerencia.
+  { ...TAREA_VIGILA_TASA_BCV, escriturasEsperadas: 1 },
   // C-VIAJE-PROGRAMADO (todos los países): los viajes reservados empiezan a buscar conductor unos
   // minutos antes de su hora. Lee solo el índice de pendientes; sin ninguna que venza, no escribe.
   TAREA_VIAJES_PROGRAMADOS,

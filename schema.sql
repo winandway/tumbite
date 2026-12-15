@@ -3744,6 +3744,47 @@ CREATE TABLE IF NOT EXISTS tabulador_ciudades (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-TABULADOR-EXACTO-SERVICIO (14 dic 2026, Richard por Gerencia: la lista de carro de El Vigía «aprobada
+-- para que la cargue de emergencia»): el tabulador exacto de UN solo servicio en una ciudad (el carro de
+-- El Vigía cobra la ruta tal cual y la moto de la misma ciudad sigue con el menor). Sin fila: lo de la
+-- ciudad (`tabulador_ciudades`) o la regla de siempre.
+CREATE TABLE IF NOT EXISTS tabulador_exacto_servicio (
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  exacto INTEGER NOT NULL DEFAULT 1 CHECK (exacto IN (0, 1)),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
+-- C-LISTA-PRECIOS (14 dic 2026, Richard: «que usted suba un PDF y que se cargue de forma automática por
+-- dentro los precios… en tiempo real»): el precio de NOCHE de una ruta fija, cuando la lista lo trae.
+-- De noche esa ruta cobra este precio en vez del de día con el recargo de la ciudad.
+CREATE TABLE IF NOT EXISTS rutas_precio_noche (
+  ruta_id TEXT PRIMARY KEY,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-LISTA-PRECIOS: cada lista subida y aplicada (quién, cuándo, el antes y el después de cada ruta y la
+-- tarifa de antes), para el historial y el botón de volver a la anterior. Nunca se borra.
+CREATE TABLE IF NOT EXISTS tabulador_cargas (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL CHECK (servicio_id IN ('moto', 'carro')),
+  actor_id TEXT NOT NULL,
+  archivo TEXT,
+  filas_json TEXT NOT NULL,
+  tarifa_antes_id TEXT,
+  tarifa_nueva_id TEXT,
+  estado TEXT NOT NULL DEFAULT 'aplicada' CHECK (estado IN ('aplicada', 'revertida')),
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  revertida_por TEXT,
+  revertida_en TEXT
+);
+CREATE INDEX IF NOT EXISTS tabulador_cargas_zona ON tabulador_cargas(zona_id, servicio_id, creada_en);
+
 -- C-LUGARES-PROPIOS (27 nov 2026, Richard): los lugares que la ciudad conoce por su nombre y que Google
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su
@@ -7346,7 +7387,10 @@ CREATE TABLE IF NOT EXISTS gerente_contacto (
   pm_documento TEXT,
   formas_pago TEXT,
   actualizado_en TEXT,
-  aviso_completar_en TEXT
+  aviso_completar_en TEXT,
+  -- C-CONTACTO-DE-ATENCION (15 dic 2026): el Gerente de Operaciones que atiende a los conductores en lugar del
+  -- Gerente de Zona (sin valor = lo atiende él mismo; también en COLUMNAS).
+  atiende_operador_id TEXT
 );
 -- C-BIENVENIDA-GRUPO-ZONA (9 dic 2026): el enlace del grupo de WhatsApp de cada zona (uno por zona).
 -- Lo carga el Gerente de la zona (fuente «gerente») o el superadmin (fuente «equipo»); gana el último.

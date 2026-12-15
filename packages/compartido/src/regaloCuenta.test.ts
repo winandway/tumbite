@@ -49,11 +49,19 @@ describe('C-REGALO-PAGA-TRANSPORTE · lo que dice la tarjeta', () => {
       'apps/cliente/src/app/account.tsx',
       'apps/repartidor/src/Inicio.tsx',
       'apps/repartidor/src/rediseno/CuentaDriver.tsx',
-      'apps/restaurante/src/Inicio.tsx',
-      'apps/restaurante/src/Mas.tsx',
       'apps/panel/src/panel/TableroRestaurante.tsx',
       'apps/panel/src/panel/MiRestaurante.tsx',
     ])
       expect(readFileSync(join(raiz, archivo), 'utf8'), archivo).toMatch(/<TarjetaRegalo/);
+  });
+
+  // C-MERCHANT-SIN-DORMIDOS: en la app de comercios la tarjeta pasa por RegaloComercio (en iPhone no
+  // se dibuja). Inicio y Más la usan, y la versión de Android sigue mostrando la tarjeta.
+  it('en la app de comercios va por RegaloComercio, que en Android dibuja la tarjeta', () => {
+    for (const archivo of ['apps/restaurante/src/Inicio.tsx', 'apps/restaurante/src/Mas.tsx'])
+      expect(readFileSync(join(raiz, archivo), 'utf8'), archivo).toMatch(/<RegaloComercio/);
+    expect(readFileSync(join(raiz, 'apps/restaurante/src/RegaloComercio.tsx'), 'utf8')).toMatch(
+      /<TarjetaRegalo/,
+    );
   });
 });

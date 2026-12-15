@@ -20,6 +20,7 @@ import { Hora } from './horario';
 import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
+import { SubirListaPrecios } from './SubirListaPrecios';
 import { TabuladorPropuestas } from './TabuladorPropuestas';
 import { TableroCancelaciones } from './TableroCancelaciones';
 import { LugaresPropios } from './LugaresPropios';
@@ -942,6 +943,8 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
         </button>
       </form>
       {/* C-TABULADOR-SERVIDOR: lo que proponen los Gerentes de Zona, arriba de los precios fijos. */}
+      {/* C-LISTA-PRECIOS: subir la lista de precios de una ciudad (PDF o foto) y aplicarla al instante. */}
+      <SubirListaPrecios idioma={idioma} como="admin" />
       <TabuladorPropuestas idioma={idioma} />
       {/* C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas (la suspensión, apagada). */}
       <TableroCancelaciones idioma={idioma} />

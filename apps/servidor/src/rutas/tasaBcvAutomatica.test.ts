@@ -198,11 +198,12 @@ describe('C-TASA-BCV-AUTO', () => {
     expect(await tasaVigente(db, 'VE', AHORA)).toMatchObject({ tasa: 920, fuente: 'equipo' });
   });
 
-  it('si la página no responde o cambió, no escribe nada ni reintenta', async () => {
+  it('si la página no responde (tras sus reintentos) o cambió, no escribe nada', async () => {
     const db = crearBasePruebas();
     const caida = lector(null);
     expect((await tomarTasaBcv(db, { leer: caida.leer, ahora: AHORA })).estado).toBe('sin-lectura');
-    expect(caida.llamadas).toBe(1);
+    // C-TASA-FECHA-VALOR: tres intentos al Banco Central antes de rendirse.
+    expect(caida.llamadas).toBe(3);
     const rara = lector('<html>otra página</html>');
     expect((await tomarTasaBcv(db, { leer: rara.leer, ahora: AHORA })).estado).toBe('sin-lectura');
     expect(await filas(db)).toEqual([]);
@@ -229,15 +230,19 @@ describe('C-TASA-BCV-AUTO', () => {
       TAREA_TASA_BCV.correr({ __lectorTasaBcv: caida.leer, __ahora: ms } as never, otra);
     await correrCaida(Date.UTC(2026, 10, 14, 14, 0));
     await correrCaida(Date.UTC(2026, 10, 14, 15, 0));
-    expect(caida.llamadas).toBe(2);
+    // Tres intentos en cada hora (C-TASA-FECHA-VALOR).
+    expect(caida.llamadas).toBe(6);
   });
 
   it('C-TASA-CORDURA: la misma tasa leída otro día (fin de semana) deja la marca de lectura y el canario sigue vivo', async () => {
     const db = crearBasePruebas();
     const l = lector(pagina('914,02180000', '2026-11-14'));
     await tomarTasaBcv(db, { leer: l.leer, ahora: AHORA });
-    // Dos días después nadie leyó: «atrasado» (antes seguía en «ok» cinco días).
+    // Dos días después nadie leyó: «atrasado» (antes seguía en «ok» cinco días). El sábado y el
+    // domingo no cuentan como días hábiles de atraso (C-TASA-FECHA-VALOR).
     await db.prepare("UPDATE tasas_cambio SET creado_en = datetime('now', '-50 hours')").run();
+    expect(await saludTasaBcv(db, Date.UTC(2026, 10, 15, 14, 0))).toBe('ok');
+    // Con el reloj de hoy, esa oficial lleva semanas sin actualizarse: amarillo (Camila avisa aparte).
     expect(await saludTasaBcv(db)).toBe('atrasado');
     // Una lectura con la misma tasa y la misma fecha valor no crea filas, pero deja la marca.
     await tomarTasaBcv(db, { leer: l.leer });
@@ -366,8 +371,8 @@ describe('C-TASA-BCV-AUTO', () => {
     };
     const sinTasa = await vueltas(null);
     const conTasa = await vueltas(pagina('914,02180000', '2026-11-14'));
-    // Sin respuesta, un intento por hora (las 13 y las 14); con respuesta, una sola lectura.
-    expect(sinTasa.lecturas).toBe(2);
+    // Sin respuesta, una lectura por hora (las 13 y las 14) con sus tres intentos; con respuesta, una.
+    expect(sinTasa.lecturas).toBe(6);
     expect(conTasa.lecturas).toBe(1);
     // Con la tasa ya leída, la hora entera no escribe ni una fila de más por la tasa.
     expect(conTasa.escritas - sinTasa.escritas).toBeLessThanOrEqual(1);

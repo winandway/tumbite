@@ -183,6 +183,7 @@ import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
 import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
 import { tabuladorZona } from './tabuladorZona';
+import { listaPrecios } from './listaPrecios';
 import { tabuladorSectores } from './tabuladorSectores';
 import { gerenteContacto } from './gerenteContacto';
 import { grupoZona } from './grupoZona';
@@ -217,7 +218,13 @@ import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
-import { correoConfigurado, errorCorreoVigente, saludCorreo } from './correo';
+import {
+  DOMINIO_CORREO,
+  correoConfigurado,
+  dominioCorreo,
+  errorCorreoVigente,
+  saludCorreo,
+} from './correo';
 import { detalleAviso, ultimoErrorAviso, ultimoErrorGuardarAviso } from './notificaciones';
 import { FALLOS_HORA_ROJO, fallosAvisos24h } from './avisosFallos';
 // C-AVISOS-WEB (13 nov 2026): avisos de las apps instaladas desde el navegador.
@@ -583,7 +590,12 @@ app.get('/datos/salud', async (c) => {
   piezas.avisosWeb = saludAvisosWeb(c.env);
   // C-TASA-BCV-AUTO: «pendiente» mientras no se haya tomado nunca; «error» si la última quedó retenida.
   if (c.env.DB)
-    piezas.tasaBcv = await saludTasaBcv(c.env.DB).catch((e: unknown) => {
+    // C-TASA-FECHA-VALOR: el atraso de la tasa solo pone la pieza en rojo en producción.
+    piezas.tasaBcv = await saludTasaBcv(
+      c.env.DB,
+      Date.now(),
+      dominioCorreo(c.env) === DOMINIO_CORREO,
+    ).catch((e: unknown) => {
       console.error('salud: tasa bcv', e);
       return 'error' as const;
     });
@@ -1351,6 +1363,7 @@ app.route('/datos', viajesPasajero);
 app.route('/datos', preciosZona);
 // C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
 app.route('/datos', tabuladorZona);
+app.route('/datos', listaPrecios);
 // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad (Configuración → Tarifas por país o ciudad).
 app.route('/datos', tabuladorSectores);
 app.route('/datos', gerenteContacto);

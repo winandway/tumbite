@@ -134,15 +134,18 @@ export function textoLocal(r: Referencia | null | undefined, idioma: 'es' | 'en'
     : formatearMonto(r.monto, r.moneda, idioma);
 }
 
-/** «Tasa del 13 nov: Bs. 236,4567 por dólar» / «Rate of Nov 13: Bs. 236.4567 per dollar». */
+/**
+ * «Tasa vigente del 13 nov: Bs. 236,4567 por dólar» / «Rate in effect Nov 13: Bs. 236.4567 per dollar».
+ * C-TASA-FECHA-VALOR: la fecha es la FECHA VALOR de la tasa (el día en que rige), nunca la de publicación.
+ */
 export function textoTasaUsada(r: TasaFijada | null | undefined, idioma: 'es' | 'en'): string {
   if (!r) return '';
   const [, m, d] = r.fecha.split('-').map(Number);
   const mes = MESES.get(idioma)?.at((m ?? 1) - 1) ?? '';
   const tasa = `${r.moneda === 'VES' ? 'Bs.' : r.moneda} ${formatoLocal(r.tasa, idioma, 4)}`;
   return idioma === 'en'
-    ? `Rate of ${mes} ${d ?? ''}: ${tasa} per dollar`
-    : `Tasa del ${d ?? ''} ${mes}: ${tasa} por dólar`;
+    ? `Rate in effect ${mes} ${d ?? ''}: ${tasa} per dollar`
+    : `Tasa vigente del ${d ?? ''} ${mes}: ${tasa} por dólar`;
 }
 
 /** Sin tasa vigente: qué hacer, en palabras (nunca un número inventado). */

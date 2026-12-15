@@ -18,7 +18,12 @@ import {
   TRAMOS_RECARGA,
 } from '@tumbite/compartido';
 import { entornoDe } from '../entorno';
-import { SERVICIOS_PILOTO, serviciosImplementados } from '../esquema';
+import { SERVICIOS_PILOTO } from '../esquema';
+import {
+  exigirTipoComercioAbierto,
+  tiendaConstruidaAqui,
+  tiposComercioQueSeRegistran,
+} from '../tiendasEncendidas';
 import { esParticipante } from './piloto';
 import { zonaPara } from './zonas';
 import { aRestaurante, conHorarios } from './catalogo';
@@ -26,7 +31,7 @@ import { minutosPausa } from '../pausa';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { paisDeZona } from '../internacional/paises';
-import { type Variables, base } from '../sesion';
+import { type Variables, base, exigir } from '../sesion';
 import { exigirFotoPropia } from '../fotoPropia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirMiRestaurante } from './catalogo';
@@ -86,11 +91,27 @@ async function miComercio(c: Parameters<typeof base>[0], minimo: 'staff' | 'mana
 tiendas.put('/mi-restaurante/tipo', async (c) => {
   const id = await exigirMiRestaurante(c, 'dueno');
   const d = await leerCuerpo(c, z.object({ tipo: z.enum(TIPOS_COMERCIO) }));
+  // C-MERCHANT-SIN-DORMIDOS: no se pasa a un tipo de tienda cuyo servicio está apagado en todas partes.
+  const actual = await base(c)
+    .prepare('SELECT tipo_comercio FROM restaurantes WHERE id = ?')
+    .bind(id)
+    .first<{ tipo_comercio: string | null }>();
+  await exigirTipoComercioAbierto(c, base(c), d.tipo, actual?.tipo_comercio ?? 'restaurante');
   await base(c)
     .prepare('UPDATE restaurantes SET tipo_comercio = ? WHERE id = ?')
     .bind(d.tipo, id)
     .run();
   return c.json({ tipo: d.tipo });
+});
+
+/**
+ * C-MERCHANT-SIN-DORMIDOS (14 dic 2026): los tipos de negocio que se pueden registrar hoy (el alta de
+ * Merchant y del panel pintan solo estos). El restaurante siempre; cada tienda si su servicio está
+ * encendido en alguna parte (`tiendasEncendidas.ts`). Igual para toda cuenta de comercio.
+ */
+tiendas.get('/mi-restaurante/tipos', async (c) => {
+  exigir(c, 'restaurante');
+  return c.json({ tipos: await tiposComercioQueSeRegistran(c, base(c)) });
 });
 
 const esquemaBusqueda = z.object({
@@ -417,12 +438,11 @@ const coordenada = z.coerce.number().min(-180).max(180).optional();
 
 /** Solo donde el servicio está encendido (pruebas hoy; en producción cuando Richard abra el país). */
 async function exigirServicio(c: Parameters<typeof base>[0], servicio: string) {
-  const entorno = entornoDe(c.req.url);
-  // En la computadora (recorrido local) se pueden encender con TIENDAS_LOCAL; en los sitios, no.
-  const local = entorno === 'local' && c.env.TIENDAS_LOCAL === '1';
   if (!tiposDeServicio(servicio).length)
     throw new ErrorDatos('Este servicio llega muy pronto.', undefined, 404);
-  if (local || serviciosImplementados(entorno).has(servicio)) return;
+  // C-MERCHANT-SIN-DORMIDOS: el mismo interruptor que el alta de tiendas (`tiendasEncendidas.ts`):
+  // construido en este sitio, o TIENDAS_LOCAL en la computadora.
+  if (tiendaConstruidaAqui(c, servicio)) return;
   // C-PILOTO-SERVICIOS: encendido «solo piloto» en alguna ciudad y la persona es participante.
   const u = c.get('usuario');
   if (SERVICIOS_PILOTO.has(servicio) && u) {

@@ -6,7 +6,6 @@ import { SelectorIdioma } from '../SelectorIdioma';
 import { TEXTOS_SITIO } from './textos';
 import { Pie } from './Pie';
 import { BotonDescargas } from './Tiendas';
-import { enAppIos } from './enAppIos';
 
 export function Sitio({
   idioma,
@@ -111,8 +110,9 @@ export function Sitio({
       {children}
       <Pie idioma={idioma} />
       {/* C-CAMILA-CHAT: la burbuja del chat de soporte, en todas las páginas públicas. */}
-      {/* C-IOS-WEB-SIN-PLAY: en la app de iPhone no hay chat de IA en las páginas web (ni se monta). */}
-      {enAppIos() ? null : <ChatSoporte idioma={idioma} />}
+      {/* C-MERCHANT-SIN-DORMIDOS (14 dic 2026): el chat se monta igual en todos los aparatos, también
+          dentro de la app de iPhone; pide su permiso de IA antes de mandar nada (C-PERMISO-IA-CHAT). */}
+      <ChatSoporte idioma={idioma} />
     </div>
   );
 }

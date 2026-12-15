@@ -34,13 +34,27 @@ const existente = {
 };
 
 let llamadas: { url: string; metodo: string; cuerpo: unknown }[] = [];
-function servidor(restaurante: unknown) {
+const TODOS = [
+  'restaurante',
+  'mercado',
+  'farmacia',
+  'licores',
+  'agua',
+  'ferreteria',
+  'tienda',
+  'otro',
+];
+function servidor(restaurante: unknown, tipos: string[] = TODOS) {
   llamadas = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const metodo = init?.method ?? 'GET';
     const cuerpo = init?.body ? JSON.parse(String(init.body)) : undefined;
     llamadas.push({ url, metodo, cuerpo });
-    const datos = metodo === 'PUT' ? { restaurante: { ...existente, ...cuerpo } } : { restaurante };
+    const datos = String(url).includes('/mi-restaurante/tipos')
+      ? { tipos }
+      : metodo === 'PUT'
+        ? { restaurante: { ...existente, ...cuerpo } }
+        : { restaurante };
     return new Response(JSON.stringify(datos), {
       status: metodo === 'PUT' ? 201 : 200,
       headers: { 'content-type': 'application/json' },
@@ -110,5 +124,29 @@ describe('C-MERCHANT-PALABRAS · el menú del panel', () => {
     expect(tienda.map((i) => i.clave)).not.toContain('menu');
     expect(tienda.find((i) => i.clave === 'products')?.texto).toBe('Catálogo');
     expect(tienda.find((i) => i.clave === 'restaurant')?.texto).toBe('Mi comercio');
+  });
+});
+
+/**
+ * C-MERCHANT-SIN-DORMIDOS (14 dic 2026, rechazo 5.6 de Apple a Divoox Merchant) — todos los países.
+ * Con las tiendas apagadas en todas partes, el alta ofrece solo «Restaurante» y dice por qué.
+ */
+describe('C-MERCHANT-SIN-DORMIDOS · el alta sin tiendas abiertas', () => {
+  it('solo se ofrece el restaurante, con la nota que explica el resto', async () => {
+    servidor(null, ['restaurante']);
+    render(<MiRestaurante usuario={usuario} idioma="es" />);
+    await screen.findByTestId('alta-tipos-nota');
+    const radios = await screen.findAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('value'))).toEqual(['restaurante']);
+    expect(screen.getByTestId('alta-tipos-nota')).toHaveTextContent(
+      'tipos de negocio que Divoox recibe hoy',
+    );
+  });
+
+  it('una tienda que ya existe sigue viendo su tipo, marcado', async () => {
+    servidor({ ...existente, tipoComercio: 'mercado' }, ['restaurante']);
+    render(<MiRestaurante usuario={usuario} idioma="es" />);
+    await screen.findByTestId('alta-tipos-nota');
+    expect(await screen.findByRole('radio', { name: 'Mercado' })).toBeChecked();
   });
 });

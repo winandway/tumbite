@@ -15,7 +15,9 @@ const TODOS = Array.from({ length: 7 }, (_, dia) => ({ dia, abre: '00:00', cierr
 
 async function preparar(tipoComercio: 'restaurante' | 'agua', activa = 1) {
   const r2 = crearAlmacenPruebas();
-  const m = mundo({ BUCKET: r2.bucket });
+  // C-MERCHANT-SIN-DORMIDOS: el agua se registra solo con su servicio encendido; en la computadora,
+  // con TIENDAS_LOCAL (como el recorrido).
+  const m = mundo({ BUCKET: r2.bucket, TIENDAS_LOCAL: '1' });
   await m.DB.prepare(
     "INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES ('VE-ZZ-ASIS', 'Ciudad Ejemplo', 'VE', 'USD', 'America/Caracas', 8.3, -62.7, 30, ?)",
   )

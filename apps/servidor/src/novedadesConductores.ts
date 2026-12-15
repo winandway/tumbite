@@ -41,6 +41,27 @@ export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
     pais: 'VE',
   },
   {
+    clave: 'novedad-2026-12-15-contacto-atencion',
+    desde: 'Contacto de atención de la zona (15 dic 2026)',
+    tituloEs: 'Quién te atiende en tu zona',
+    cuerpoEs:
+      'En «Mi equipo» ahora ves a la persona que te atiende en tu zona, con su cargo y su WhatsApp. Puede ser tu Gerente de Zona o un Gerente de operaciones de tu equipo. Si necesitas ayuda, escríbele desde ahí.',
+    tituloEn: 'Who helps you in your zone',
+    cuerpoEn:
+      'In “My team” you now see the person who helps you in your zone, with their role and WhatsApp. It can be your Zone Manager or an Operations Manager on your team. If you need help, message them from there.',
+  },
+  {
+    clave: 'novedad-2026-12-14-licencia-reverso',
+    desde: 'Arreglo del paso «Tu licencia, por el reverso» (14 dic 2026)',
+    tituloEs: 'Ya puedes seguir con tus papeles',
+    cuerpoEs:
+      'Si la app se quedó en «Tu licencia, por el reverso» y solo te dejaba tocar «Reintentar», ya está arreglado. Toca «Reintentar» otra vez: tu foto se guarda y sigues con el paso que sigue. Tu licencia ya aprobada no cambia.',
+    tituloEn: 'You can keep going with your documents',
+    cuerpoEn:
+      'If the app got stuck on “Your license, back” and only let you tap “Try again,” it is fixed. Tap “Try again” once more: your photo is saved and you move on to the next step. Your already approved license does not change.',
+    pais: 'VE',
+  },
+  {
     clave: 'novedad-2026-12-13-desconexion',
     desde: 'Arreglo de la desconexión (13 dic 2026)',
     tituloEs: 'Si estás conectado y no te entran viajes',

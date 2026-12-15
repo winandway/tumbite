@@ -4,7 +4,6 @@ import {
   C,
   FilaGrupoZona,
   OpcionesCuenta,
-  TarjetaRegaloCuenta,
   URL_SERVIDOR,
   VersionInstalada,
   useSesion,
@@ -13,6 +12,7 @@ import {
   Text,
 } from '@tumbite/movil';
 import { Tarjeta } from './piezas/ui';
+import { RegaloComercio } from './RegaloComercio';
 
 /**
  * Pestaña «Más» (C-MAS-RESTAURANTE): la lista de DoorDash Merchant con lo del local y la ayuda.
@@ -46,10 +46,9 @@ export function Mas({
       >
         {titulo}
       </Text>
-      {/* C-TARJETA-VIRTUAL (Richard, 1 dic 2026): la tarjeta regalo del comercio, en Cuenta. */}
-      <View style={{ marginBottom: 16 }}>
-        <TarjetaRegaloCuenta quien="comercio" />
-      </View>
+      {/* C-TARJETA-VIRTUAL: la tarjeta regalo del comercio, en Cuenta. En iPhone no va
+          (C-MERCHANT-SIN-DORMIDOS: RegaloComercio.ios.tsx no dibuja nada). */}
+      <RegaloComercio />
       {/* C-GRUPOS-POR-PUBLICO: el grupo de restaurantes y comercios de su zona (nunca otro). */}
       <FilaGrupoZona rol="restaurante" />
       {opcionesMasRestaurante(idioma, { tienda }).map((g) => (
