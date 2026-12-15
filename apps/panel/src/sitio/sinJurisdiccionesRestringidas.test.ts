@@ -17,14 +17,14 @@ import { CIUDADES, COCINAS, PAISES } from './cobertura';
 describe('C-SIN-JURISDICCIONES-RESTRINGIDAS · la cobertura del sitio', () => {
   it('ningún país de la lista de cobertura es una jurisdicción restringida', () => {
     const malos = PAISES.filter(
-      (p) => CODIGOS_RESTRINGIDOS.includes(p.codigo) || PAISES_RESTRINGIDOS.includes(p.slug),
+      (p) => CODIGOS_RESTRINGIDOS.includes(p.codigo ?? '') || PAISES_RESTRINGIDOS.includes(p.slug),
     ).map((p) => p.slug);
     expect(malos).toEqual([]);
   });
 
   it('ninguna ciudad de cobertura es de esas jurisdicciones ni cuelga de ellas', () => {
     const malos = CIUDADES.filter(
-      (c) => CIUDADES_RESTRINGIDAS.includes(c.slug) || PAISES_RESTRINGIDOS.includes(c.pais),
+      (c) => CIUDADES_RESTRINGIDAS.includes(c.slug) || PAISES_RESTRINGIDOS.includes(c.pais ?? ''),
     ).map((c) => c.slug);
     expect(malos).toEqual([]);
   });
