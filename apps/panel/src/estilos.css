@@ -11017,6 +11017,8 @@ body.modo-tableta .cabecera {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  /* En computadora va en la fila del pie: nunca partido en dos renglones. */
+  white-space: nowrap;
   margin: 4px 0 10px;
   color: #e6e6e6;
   text-decoration: none;
