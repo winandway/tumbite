@@ -627,7 +627,10 @@ describe('C-PAGINA-ESTADO-MINUTOS: no corre en los minutos de las tareas de la b
  * cierra, el fin es su hora. Nunca una hora futura ni anterior al inicio.
  */
 describe('C-ESTADO-HORA-ACTUALIZACION: cada actualización con su hora real', () => {
-  const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  // El reloj se lee UNA vez: leerlo al publicar y otra vez al comparar fallaba si cambiaba el
+  // segundo en medio, y esa prueba sacaba del tren a ramas buenas.
+  const AHORA = Date.now();
+  const hace = (min: number) => new Date(AHORA - min * 60_000).toISOString();
   const seg = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
   it('cargadas después y fuera de orden: el paso es el de la más nueva y el fin, su hora', async () => {

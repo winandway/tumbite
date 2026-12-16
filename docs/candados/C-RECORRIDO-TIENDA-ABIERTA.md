@@ -1,0 +1,7 @@
+## C-RECORRIDO-TIENDA-ABIERTA · el recorrido comprueba que la tienda abrió antes de buscar su menú (16 dic 2026, sesión DevEx: una prueba que saca a ramas buenas es un fallo para todos) — todos los países · pruebas en la nube
+
+- **Qué se rompió:** el verify 49778602333 de fase-devex-vista-previa-aviso, que no toca ninguna pantalla, cayó en «recorrido completo de un pedido (es)» por tiempo (10 minutos), esperando el botón «Agregar Pizza margarita». En las corridas verdes esa prueba tarda de 4 a 6 minutos.
+- **Causa real (rastro de Playwright):** la prueba abre el inicio y toca la tarjeta del restaurante a medio segundo, mientras el inicio sigue cargando y redibuja sus tarjetas. El toque quedó «hecho», pero la app siguió en el inicio (cuadro final: inicio con «Ver carrito (7)»). La prueba no comprobaba que la tienda hubiera abierto, así que esperó el menú hasta agotar su tiempo. Los mismos cuatro lugares hacían lo mismo.
+- **Qué se hizo:** una sola ayuda, `entrarATienda(plato)`, en `e2e/recorrido/recorrido.spec.ts`. Toca la tarjeta solo si sigue fuera de la tienda, espera hasta 10 segundos el primer plato y, si el toque se perdió, toca otra vez (hasta 90 segundos). Es lo que haría una persona. No se subieron los reintentos de la prueba.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/recorridoTiendaAbierta.test.ts`.
+- **Qué NO tocar:** no volver a tocar la tarjeta del restaurante fuera de `entrarATienda`; no subir el tiempo de la prueba para tapar un toque perdido.
