@@ -184,6 +184,24 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
       /Emergencies.*our team and the person in charge of your zone.*text message/,
     );
   });
+  it('C-PANICO-PRIVACIDAD (es y en): quienes atienden los pánicos ven los datos y la conversación, también de pasajeros', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /Emergencias \(pasajeros, conductores y repartidores\).*Gerente de Zona y sus Gerentes de Operaciones.*correo y teléfono.*direcciones de origen y destino.*conversación con soporte/,
+    );
+    expect(en).toMatch(
+      /Emergencies \(passengers, drivers and couriers\).*Zone Manager and their Operations Managers.*email and phone number.*pickup and drop-off addresses.*conversation with support/,
+    );
+    // Cada «nunca ve» del Gerente lleva su excepción: sin ella, la política y el panel se contradicen.
+    for (const idioma of ['es', 'en'] as const) {
+      const nunca = PRIVACIDAD[idioma].secciones
+        .flatMap((s) => s.parrafos)
+        .filter((x) => /Gerente|Manager/.test(x) && /[Nn]unca ve|never sees?\b/.test(x));
+      expect(nunca.length).toBeGreaterThanOrEqual(3);
+      for (const x of nunca) expect(x).toMatch(/«Emergencias»|“Emergencies”/);
+    }
+  });
   it('C-EQUIPO-LIDER-REYES (es y en): qué ve el líder de un equipo y qué nunca ve', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
       /Equipos de conductores con su líder, el Gerente de Zona.*teléfono.*conectado.*pasos de tu registro.*nunca ve tus documentos/,
