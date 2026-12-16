@@ -8034,6 +8034,44 @@ CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_pendientes
 CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_usuario
   ON avisos_generales_destinos (usuario_id, enviado_en);
 
+-- C-PAGINA-ESTADO (15 dic 2026, Richard por Gerencia): la página pública de estado
+-- (https://divoox.com/status y /es/estado). Los incidentes y mantenimientos que escribe el equipo desde
+-- «Estado público», los que abre una publicación de la plataforma y los que abre el reloj ante una
+-- ráfaga de errores. Todo su texto es público (español e inglés); nada interno.
+CREATE TABLE IF NOT EXISTS estado_incidentes (
+  id TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL DEFAULT 'incidente' CHECK (tipo IN ('incidente', 'mantenimiento')),
+  origen TEXT NOT NULL DEFAULT 'equipo' CHECK (origen IN ('equipo', 'automatico', 'publicacion')),
+  clave TEXT UNIQUE,
+  titulo_es TEXT NOT NULL,
+  titulo_en TEXT NOT NULL,
+  componentes TEXT NOT NULL DEFAULT '[]',
+  gravedad TEXT NOT NULL DEFAULT 'menor' CHECK (gravedad IN ('menor', 'mayor', 'critica')),
+  estado TEXT NOT NULL DEFAULT 'investigando'
+    CHECK (estado IN ('investigando', 'identificado', 'vigilando', 'resuelto', 'programado', 'en_curso', 'completado')),
+  inicio TEXT NOT NULL,
+  fin TEXT,
+  fin_previsto TEXT,
+  creado_por TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_estado_incidentes_inicio ON estado_incidentes (inicio);
+CREATE INDEX IF NOT EXISTS idx_estado_incidentes_estado ON estado_incidentes (estado);
+
+-- Cada actualización publicada («qué estamos haciendo ahora»), con su hora.
+CREATE TABLE IF NOT EXISTS estado_actualizaciones (
+  id TEXT PRIMARY KEY,
+  incidente_id TEXT NOT NULL,
+  estado TEXT NOT NULL,
+  texto_es TEXT NOT NULL,
+  texto_en TEXT NOT NULL,
+  creado_por TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_estado_actualizaciones_incidente
+  ON estado_actualizaciones (incidente_id, creado_en);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
@@ -8060,4 +8098,3 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
-
