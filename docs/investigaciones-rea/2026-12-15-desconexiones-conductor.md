@@ -99,7 +99,7 @@ Patrón común: el conductor se conecta con la app delante (el servicio arranca)
 
 - **Driver de pruebas**, compilado de la punta de esta rama (`driver-pruebas.apk`, SHA-256 `e5c17917697869533dfb995588f75ea2fbea97cf37dd92336aea6932565e997b`; el mismo código de rastreo y la misma expo-location 57.0.22 que la 0.1.103, apuntando a staging), instalado con REA [`ev_7102d81c…`]. Solo con permiso «mientras se usa la app», como los conductores reales. Cuenta `demo.repartidor`, conectada a 3 servicios. A la hoja de batería se le respondió «Ahora no», como hace la mayoría.
 - **Traccar Client 7.9** (`app-regular-release.apk`, SHA-256 `756dbfd952195b7ba03d25c354353358517c12d6fc0ec063e38f59327d489ad0`, Apache 2.0), instalado con REA [`ev_1356071b…`], con «permitir todo el tiempo», precisión alta, cada 15 segundos, enviando a un receptor local en la Mac. Su cuadro de batería se canceló: quedó optimizada, igual que Driver.
-- Medida: «entregas» = veces que Android le pasa la ubicación a Driver (línea `Handling job` de expo-task-manager); «procesadas» = veces que el JavaScript de Driver la procesó (`Finished task`); en Traccar, envíos que llegaron al receptor. Además `dumpsys activity services` (primer plano), `dumpsys location`, `top` y el registro. Todo queda en `evidencia-2026-12-15-desconexiones-mediciones-emulador.txt` (SHA-256 `fe178f2ac4c663ff24b2c25ca40e0d991a1d632c8624d947f432727eef51e4e2`) y en el paquete de REA `evidencia-rea-2026-12-15-desconexiones-ejecucion-emulador.json` (SHA-256 tal como lo exportó REA `794e9e96a8444c8a3b585c0975eefb66dfedf72feb80d8fc9a7f5ebf3024a868`; en el repositorio, con la llave de Google Maps reemplazada por [LLAVE-OCULTA], `7a492cf48d83b22c9b318bec23100af376e6248686ee1758afb1f4042a5f01b1`).
+- Medida: «entregas» = veces que Android le pasa la ubicación a Driver (línea `Handling job` de expo-task-manager); «procesadas» = veces que el JavaScript de Driver la procesó (`Finished task`); en Traccar, envíos que llegaron al receptor. Además `dumpsys activity services` (primer plano), `dumpsys location`, `top` y el registro. Todo queda en `evidencia-2026-12-15-desconexiones-mediciones-emulador.txt` (SHA-256 `fe178f2ac4c663ff24b2c25ca40e0d991a1d632c8624d947f432727eef51e4e2`) y en el paquete de REA `evidencia-rea-2026-12-15-desconexiones-ejecucion-emulador.json` (SHA-256 tal como lo exportó REA `794e9e96a8444c8a3b585c0975eefb66dfedf72feb80d8fc9a7f5ebf3024a868`; en el repositorio, con la llave de Google Maps reemplazada por [LLAVE-OCULTA] y después del formateo automático, `a692201a78f7e3fc1d615f04e8cbf75f55c45ed6c61b211309d01b6350b3dbfd`).
 
 **Tabla por prueba (ventanas de 2 a 3 minutos; Traccar manda cada 15 a 20 s, o sea unos 8 a 12 por ventana):**
 
@@ -257,6 +257,26 @@ El puente de React Native es MIT, pero **el motor nativo es privativo** y exige 
 - Apuntar `REA_JADX_MCP_JAR` en la configuración de REA (cambio de herramienta, con el sí de Gerencia) para que `inspect_android_class` y `trace_android_references` dejen evidencia con REA y no solo con jadx.
 - Pedir a dos conductores de Valencia o El Vigía con Xiaomi y Tecno una captura de los ajustes de batería de Driver (lo coordina el Gerente de Zona) mientras llega el dato de marca del punto 7.
 
+## 6b. Guayana, 15 dic 2026: diez conductores en una sala y los viajes de Carro no llegaban
+
+Diagnóstico solo con lectura (SELECT en producción y código de main), pedido por Gerencia; detalle con cifras en las notas compartidas de Gerencia (`guayana-15dic-diagnostico.md`).
+
+- [OBS] El cliente pidió 16 viajes de CARRO entre 11:16 y 12:55 UTC y los canceló entre 5 y 323 segundos después; uno se cerró sin conductor. En Guayana había 16 motos conectadas y solo 3 carros: los conductores de moto de la sala no pueden recibir Carro.
+- [OBS] Cada viaje recibió una o dos ofertas, casi siempre para el mismo conductor (16 ofertas: 5 rechazadas, 6 vencidas, 5 retiradas). Cuando no había nadie más, el sistema llamó por «cliente cerca» a 20 conductores de carro desconectados, en tandas de 5.
+- [OBS] Del resto de los carros: dos se desconectaron ellos mismos, uno se conectaba y desconectaba, otro estaba «sin señal» (el cuelgue en segundo plano de esta ficha) y al que recibía las ofertas el servidor lo desconectó por 3 vencidas seguidas.
+- [INF] Riesgo del código: si el tiempo real veía a alguien, la lista salía SOLO de quienes tenían la app abierta, y quedaban fuera los conectados con la app en el fondo. La fuente no se guardaba, así que no se puede medir cuánto pesó ese día.
+- [OBS] Los rechazos de 10 segundos los hizo una persona: con el botón «Rechazar» o con el botón Atrás de Android, que también rechaza (`HojaOferta` con `onRequestClose`).
+- [NV] Si las ofertas sonaron o no: salieron hacia Expo, pero su recibo de entrega no se guardaba (solo el de los avisos masivos).
+- [DOC] Uber: la solicitud exclusiva llega a un solo conductor «por un tiempo limitado», y el emparejamiento evalúa a conductores y pasajeros cercanos por tandas, en los segundos siguientes al pedido (páginas de Uber «How to take trips» y «Matching»). [OBS de terceros] The Rideshare Guy reporta que la ventana era de unos 10 segundos y que Uber la alargó. [INF] DiDi sigue el mismo esquema de un conductor a la vez, con tiempo corto.
+
+Arreglos del servidor (rama `fase-guayana-ofertas`, todos los países):
+
+1. **C-CANDIDATOS-JUNTOS**: el despacho junta a los del tiempo real con los conectados con ubicación fresca en la base, todos por cercanía, y la oferta guarda su `fuente`.
+2. **C-OFERTA-15-SEGUNDOS**: Moto y Carro, 15 segundos; Envíos, Carga y lo demás, 30. Una sola pieza por servicio y país (`tiempoOferta.ts`). Las 3 vencidas seguidas que desconectan se quedan en 3: la regla cuenta ofertas, no segundos, y el número se cambia en el panel.
+3. **C-OFERTA-ENTREGA**: la oferta guarda si el aviso salió (`aviso_estado`: enviado, sin teléfono o no enviado) y cuándo la app la mostró (`vista_en`). El recibo de entrega de Expo va a `avisos_recibos` y el reloj lo confirma a los 15 minutos.
+
+Fuera de esta rama: el botón Atrás que rechaza es de Driver (lo hace la sesión del arreglo de Driver), y el aviso al equipo de Guayana sobre conectar carros lo decide Gerencia.
+
 ## 7. Fuentes
 
 - Android 8, límites de ubicación: https://developer.android.com/about/versions/oreo/background-location-limits
@@ -276,3 +296,6 @@ El puente de React Native es MIT, pero **el motor nativo es privativo** y exige 
 - REA en ejecución (15 dic, segunda pasada): `evidencia-rea-2026-12-15-desconexiones-ejecucion-emulador.json` (13 registros: inventario e inspección de Driver 0.1.103, apktool de Driver, Traccar y OwnTracks, instalaciones en el emulador, paquete instalado, registro del sistema y principal, capturas de las páginas de Lyft, Uber, DoorDash y DiDi) y `evidencia-2026-12-15-desconexiones-mediciones-emulador.txt` (tabla de mediciones, líneas del ANR y del reinicio, pila del hilo de JavaScript).
 - Traccar Client Android 7.9, versión publicada en github.com/traccar/traccar-client-android (Apache 2.0); OwnTracks Android 2.6.0 oss, github.com/owntracks/android (EPL 1.0).
 - expo-task-manager, comentario de `defineTask` en su código publicado (debe llamarse en el ámbito global del programa).
+- Uber, cómo tomar viajes (solicitudes exclusivas por tiempo limitado): https://www.uber.com/us/en/drive/basics/how-to-take-trips
+- Uber, cómo empareja conductores y pasajeros (por tandas): https://www.uber.com/us/en/marketplace/matching/
+- The Rideshare Guy, Uber alarga el tiempo para aceptar (dato de terceros): https://therideshareguy.com/uber-extends-offer-acceptance-time-ping-for-drivers/

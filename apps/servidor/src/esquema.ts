@@ -99,6 +99,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],
+  // C-OFERTAS-GUAYANA (15 dic 2026, todos los países): de dónde salió el candidato de la oferta, si su
+  // aviso salió al celular y cuándo la app la mostró. Sin estas líneas la base que ya existe no las tiene.
+  ['ofertas_operacion', 'fuente', 'TEXT'],
+  ['ofertas_operacion', 'aviso_estado', 'TEXT'],
+  ['ofertas_operacion', 'vista_en', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
