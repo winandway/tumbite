@@ -1188,6 +1188,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SIN-CIUDAD-NO-EXISTE](docs/candados/C-SIN-CIUDAD-NO-EXISTE.md) · C-SIN-CIUDAD-NO-EXISTE — ninguna cuenta se queda «Sin ciudad»: se repara la que ya la tenía en algún lado y a las demás se la pide la app al entrar, sin dejarlas pasar (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-SIN-CODIGOS-CRUDOS--2](docs/candados/C-SIN-CODIGOS-CRUDOS--2.md) · C-SIN-CODIGOS-CRUDOS · Ningún código del servidor sale crudo en la ficha (Richard, 25 nov 2026) — todos los países · panel
 - [C-SIN-CODIGOS-CRUDOS](docs/candados/C-SIN-CODIGOS-CRUDOS.md) · C-SIN-CODIGOS-CRUDOS en la bandeja de Camila · Cada motivo de caso dicho en palabras (Gerencia en vivo, 26 nov 2026) — todos los países · panel
+- [C-SIN-COMPILADOS-EN-GIT](docs/candados/C-SIN-COMPILADOS-EN-GIT.md) · C-SIN-COMPILADOS-EN-GIT · la salida de Gradle de los módulos nativos no va al repositorio (16 dic 2026, Gerencia) — todos los países · apps Android
 - [C-SIN-CONDUCTORES-CERCA](docs/candados/C-SIN-CONDUCTORES-CERCA.md) · C-SIN-CONDUCTORES-CERCA — el pasajero sabe la verdad y Camila llama a los conductores desconectados más cercanos (6 dic 2026, emergencia de Gerencia) — todos los países
 - [C-SIN-DATOS-REALES](docs/candados/C-SIN-DATOS-REALES.md) · C-SIN-DATOS-REALES · Ejemplos neutros en las casillas, sin Miami (14 nov 2026) — todos los países
 - [C-SIN-EMOJIS](docs/candados/C-SIN-EMOJIS.md) · C-SIN-EMOJIS — Íconos de línea, nunca emojis (10 oct 2026)
