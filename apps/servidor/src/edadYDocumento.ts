@@ -172,8 +172,7 @@ export async function edadPorServicio(
   servicios: readonly string[],
   config?: EdadesPais,
 ): Promise<Map<string, EdadServicio>> {
-  const p = await persona(db, conductorId);
-  const cfg = config ?? (await edadesConfiguradas(db));
+  const [p, cfg] = await Promise.all([persona(db, conductorId), config ?? edadesConfiguradas(db)]);
   const edad = edadEnAnios(p?.fecha ?? null);
   return new Map(
     servicios.map((servicio) => {

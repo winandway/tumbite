@@ -79,6 +79,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['CambiosFoto.tsx', 'driver-profile-photo'],
   // C-PROMO-CONDUCTOR-FUNDADOR: el bloque «El Aguinaldo Divoox» de Promociones.
   ['ConductorFundador.tsx', 'divoox-aguinaldo'],
+  // C-TURNO-REPARTO: la tarjeta «Orden del reparto» de Configuración.
+  ['RepartoTurnos.tsx', 'dispatch-order'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

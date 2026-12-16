@@ -1,3 +1,4 @@
+import { agrupador } from '../agrupador';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
 import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
@@ -238,11 +239,19 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
 /** C-SIN-PLUS-CODE: una dirección guardada, para mostrar al conductor. */
 const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? '');
 
-async function moverDespachoSiToca(c: Ctx, conductorId: string) {
+async function moverDespachoSiToca(
+  c: Ctx,
+  conductorId: string,
+  junta: D1Database,
+): Promise<boolean> {
   const db = base(c);
-  const hay = await db
+  // C-TURNO-REPARTO: si hay un viaje que puede recibir, va primero en la vuelta, y la vuelta suma los
+  // de su ciudad más cercanos a él (la cercanía se calcula en memoria: aquí basta uno, como antes).
+  // C-MENOS-LLAMADAS: esta pregunta viaja junta con sus ofertas (`junta`); el despacho usa la base suelta.
+  const hay = await junta
     .prepare(
-      `SELECT 1 FROM conductores_elegibles e JOIN operaciones o
+      `SELECT o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng
+         FROM conductores_elegibles e JOIN operaciones o
            ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
         WHERE e.conductor_id = ?1 AND o.estado_general = 'buscando'
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
@@ -252,15 +261,26 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
         LIMIT 1`,
     )
     .bind(conductorId)
-    .first()
+    .first<{
+      id: string;
+      zona: string;
+      servicio: string;
+      lat: number | null;
+      lng: number | null;
+    }>()
     .catch((e: unknown) => {
       console.error('viajes: ¿mover el despacho?', e);
       return null;
     });
   if (hay)
-    await repartirOperaciones(c.env, db).catch((e: unknown) =>
-      console.error('viajes: despacho al sondear el conductor', e),
-    );
+    await repartirOperaciones(c.env, db, undefined, {
+      primero: [hay.id],
+      cerca:
+        hay.lat != null && hay.lng != null
+          ? { zona: hay.zona, servicio: hay.servicio, lat: Number(hay.lat), lng: Number(hay.lng) }
+          : null,
+    }).catch((e: unknown) => console.error('viajes: despacho al sondear el conductor', e));
+  return Boolean(hay);
 }
 
 /** El precio del viaje para el conductor: el de la cotización sin la tarifa de servicio de Divoox. */
@@ -349,10 +369,12 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   // C-REOFERTA-VENCIDA: sin reloj (o entre vuelta y vuelta), el sondeo del conductor también mueve
   // el despacho, pero solo si es ELEGIBLE para un viaje buscando de su ciudad, sin oferta abierta, que puede
   // recibir (no lo rechazó). Una lectura con LIMIT 1; sin eso, nada más (cero escrituras de más).
-  await moverDespachoSiToca(c, u.id);
-  const { results } = await base(c)
-    .prepare(
-      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
+  // C-MENOS-LLAMADAS: esa pregunta y sus ofertas viajan juntas a la base (`agrupador.ts`).
+  const junta = agrupador(base(c));
+  const misOfertas = (db: D1Database) =>
+    db
+      .prepare(
+        `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
@@ -378,9 +400,15 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
          LEFT JOIN repartidores d ON d.usuario_id = f.conductor_id
         WHERE f.conductor_id = ? AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')
           AND o.estado_general = 'buscando'`,
-    )
-    .bind(u.id)
-    .all<Record<string, unknown>>();
+      )
+      .bind(u.id)
+      .all<Record<string, unknown>>();
+  // En el mismo viaje a la base: «¿hay algo que mover?» y mis ofertas. Solo si movió, se vuelven a leer.
+  const [movio, leidas] = await Promise.all([
+    moverDespachoSiToca(c, u.id, junta),
+    misOfertas(junta),
+  ]);
+  const { results } = movio ? await misOfertas(base(c)) : leidas;
   // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
   // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
   if (results.some((f) => f.vista_en == null))
@@ -520,7 +548,12 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
  */
 viajes.get('/conductor/operaciones/actual', async (c) => {
   const u = exigir(c, 'repartidor');
-  const f = await base(c)
+  // C-MENOS-LLAMADAS: el viaje en curso y el que dejó de ser suyo, en la misma llamada.
+  const junta = agrupador(base(c));
+  const perdidoDe = viajePerdido(junta, u.id);
+  // Si hay viaje en curso nadie la espera: un error suyo no puede quedar suelto.
+  perdidoDe.catch(() => undefined);
+  const f = await junta
     .prepare(
       `SELECT o.id, o.servicio_id, o.version, v.estado, v.origen_direccion, v.destino_direccion,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
@@ -552,7 +585,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .first<Record<string, unknown>>();
   // C-UN-VIAJE-UN-CONDUCTOR: sin viaje en curso, si en las últimas horas uno dejó de ser suyo sin que
   // él lo soltara (el pasajero canceló o pidió otro), la app pone la pantalla roja (una vez).
-  if (!f) return c.json({ operacion: null, perdido: await viajePerdido(base(c), u.id) });
+  if (!f) return c.json({ operacion: null, perdido: await perdidoDe });
   // C-VIAJE-TERCERO: a quién recoge (la persona) y quién pidió y paga (a quien llama si hace falta).
   const paraOtro = terceroParaConductor({
     pasajero_nombre: str(f.tercero_nombre),
@@ -829,8 +862,8 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
     .bind(c.req.param('id'), u.id)
     .run();
   // M3: si lo rechaza, el viaje pasa al siguiente conductor de una vez (no espera al reloj).
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
-    console.error('viajes: despacho al rechazar', e),
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [c.req.param('id')] }).catch(
+    (e: unknown) => console.error('viajes: despacho al rechazar', e),
   );
   return c.json({ ok: true });
 });
@@ -873,7 +906,7 @@ viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
     }
     throw new ErrorDatos('Este viaje ya no se puede soltar.', undefined, 409);
   }
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [id] }).catch((e: unknown) =>
     console.error('viajes: despacho al soltar', e),
   );
   return c.json({ ok: true });

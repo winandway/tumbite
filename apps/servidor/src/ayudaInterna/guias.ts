@@ -42,6 +42,7 @@ import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
+import { repartoTurnosAyuda } from './repartoTurnos';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -4593,6 +4594,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(versionesApps),
         // C-ANUNCIOS-CON-TOPE: el interruptor, los topes y el alcance de los anuncios emergentes.
         de(anunciosInternosAyuda),
+        // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
+        de(repartoTurnosAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
         de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.
