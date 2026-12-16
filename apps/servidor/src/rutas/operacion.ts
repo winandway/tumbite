@@ -4839,6 +4839,11 @@ export async function correrReloj(
   const resumen = {
     // Va PRIMERO: la fila de tareas_programadas se corta a 2.000 caracteres y esto tiene que quedar.
     pesadas: pesadasDeLaVuelta(vuelta.tareas, leidasDe),
+    // C-RELOJ-OCIOSO-SIN-ESCRITURAS: lo que leyeron y escribieron las tareas en esta vuelta. Queda
+    // en tareas_programadas.resultado (la misma fila que ya se actualiza: no cuesta una escritura).
+    // C-RELOJ-FILAS-PRIMERO: va antes de la lista de tareas, que pasa de los 2.000 caracteres y la
+    // cortaba (16 dic 2026: desde las 16:00 UTC el dato se perdía y no se podía medir la vuelta).
+    filas: { leidas: contada.cuenta.leidas, escritas: contada.cuenta.escritas },
     manager: de('manager')?.datos ?? null,
     sinRepartidor: (de('sin_repartidor')?.datos as number | undefined) ?? 0,
     conciliacion: de('conciliacion')?.datos ?? null,
@@ -4847,9 +4852,6 @@ export async function correrReloj(
     conciliacionRetiros: de('conciliacion_retiros')?.datos ?? null,
     operaciones: de('operaciones')?.datos ?? null,
     tareas: Object.fromEntries(vuelta.tareas.map((t) => [t.nombre, t.ok ? 'ok' : 'error'])),
-    // C-RELOJ-OCIOSO-SIN-ESCRITURAS: lo que leyeron y escribieron las tareas en esta vuelta. Queda
-    // en tareas_programadas.resultado (la misma fila que ya se actualiza: no cuesta una escritura).
-    filas: { leidas: contada.cuenta.leidas, escritas: contada.cuenta.escritas },
     cuando: new Date().toISOString(),
   };
   return { vuelta, resumen };
