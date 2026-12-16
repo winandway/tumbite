@@ -9,7 +9,12 @@ Las reglas globales de Richard aplican; estas se suman.
 
 - **Ganchos centrales (C-GANCHOS-CENTRALES).** Todas las copias usan UNA carpeta de ganchos con ruta absoluta en la carpeta común de git, generada desde origin/main: el commit solo pasa formato y secretos de lo preparado; el empuje, el pre-push ligero. Se pone al día y se repara sola en cada gancho. Si algo falla: `node scripts/devex/ganchos.mjs instalar`; para ver el estado de todas: `… inventario`. Nunca `--no-verify` ni `HUSKY=0`, y nunca se edita la carpeta central a mano.
 - **Un archivo por candado y por novedad (C-CANDADOS-UN-ARCHIVO, C-NOVEDADES-UN-ARCHIVO).** Candado nuevo: `node scripts/devex/candados.mjs nuevo C-NOMBRE`. Novedad nueva: `node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`. CANDADOS.md y `novedadesConductores.ts` son índices generados: nunca se editan a mano y git los une solo.
-- **Las pruebas de verdad corren en la nube** (verify por commit). En la Mac no se corren baterías completas.
+- **Unir una rama vieja.** Si choca en CANDADOS.md o en `novedadesConductores.ts`: `node scripts/devex/candados.mjs resolver` y `node scripts/devex/novedades.mjs resolver`; con los ganchos centrales instalados lo hace solo la unión.
+- **Cada copia con su instalación (C-INSTALACION-PROPIA).** `node scripts/devex/instalar.mjs` (npm ci con la caché compartida, unos 15 s). Ninguna copia usa los paquetes de la carpeta principal.
+- **La Mac al empezar (C-ARRANQUE-SESION, C-ESTADO-MAC).** Cada sesión corre sola `scripts/devex/arranque.mjs`: repara los ganchos, avisa si falta la instalación y da el semáforo de memoria. En amarillo o rojo no se abren sesiones ni compuertas pesadas. Nunca se cierran procesos ajenos.
+- **Copias que sobran (C-COPIAS-LIMPIEZA-EN-SECO).** `node scripts/devex/copias.mjs inventario --salida <archivo>` lista las que se podrían limpiar. No borra: borrar es orden de Gerencia.
+- **Medir (C-MEDICION-DEVEX).** `node scripts/devex/eventos.mjs informe --dias 7`: p50, p90 y p95 de cada tramo, del commit a la versión confirmada en producción. No escribe en ninguna base.
+- **Las pruebas de verdad corren en la nube** (verify por commit). En la Mac no se corren baterías completas. Ninguna prueba se borra ni se salta para poner algo en verde.
 
 ## CADA NOVEDAD PARA LOS CONDUCTORES DEJA SU AVISO LISTO (REGLA, Richard por Gerencia, 13 dic 2026)
 
