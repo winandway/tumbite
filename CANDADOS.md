@@ -1155,6 +1155,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SALUD-1](docs/candados/C-SALUD-1.md) · C-SALUD-1 · Canario del servidor
 - [C-SALUD-SIN-CUENTAS-DE-EJEMPLO](docs/candados/C-SALUD-SIN-CUENTAS-DE-EJEMPLO.md) · C-SALUD-SIN-CUENTAS-DE-EJEMPLO · la salud no cuenta como reales los correos de ejemplo ni de guiones (2 dic 2026, Gerencia) — todos los países
 - [C-SECRETOS-EN-LO-QUE-SUBE](docs/candados/C-SECRETOS-EN-LO-QUE-SUBE.md) · C-SECRETOS-EN-LO-QUE-SUBE · El verify que pide la cola revisa secretos sin recorrer la historia entera (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+- [C-SECTOR-EN-OFERTA](docs/candados/C-SECTOR-EN-OFERTA.md) · C-SECTOR-EN-OFERTA · el sector de cada punto en la oferta y en el viaje activo (16 dic 2026, Richard por Gerencia) — todos los países; Ciudad Guayana con detalle · servidor y Driver
 - [C-SEGUIMIENTO-COMPARTIDO](docs/candados/C-SEGUIMIENTO-COMPARTIDO.md) · C-SEGUIMIENTO-COMPARTIDO (29 oct 2026) — todos los países
 - [C-SEGUIMIENTO-HONESTO](docs/candados/C-SEGUIMIENTO-HONESTO.md) · C-SEGUIMIENTO-HONESTO (2 nov 2026, BRE-2) — todos los países
 - [C-SEGURIDAD-REPARTIDOR](docs/candados/C-SEGURIDAD-REPARTIDOR.md) · C-SEGURIDAD-REPARTIDOR (29 oct 2026) — todos los países

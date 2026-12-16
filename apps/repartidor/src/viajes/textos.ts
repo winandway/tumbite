@@ -41,6 +41,10 @@ export const TEXTOS_VIAJE = {
       saldoOfertaTodo: 'Paga con su Saldo Divoox: no cobras en mano y Divoox te paga {monto}.',
       recoger: 'Recoger en',
       llevar: 'Llevar a',
+      // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» en grande (la calle va debajo).
+      rotuloRecoger: 'Recoger',
+      rotuloLlevar: 'Llevar',
+      rotuloParada: 'Parada',
       aceptar: 'Aceptar viaje',
       rechazar: 'Rechazar',
       segundos: 's',
@@ -54,6 +58,7 @@ export const TEXTOS_VIAJE = {
       enEfectivo: 'Cobras en efectivo a quien envía',
       recoger: 'Recoger el paquete en',
       llevar: 'Entregar en',
+      rotuloLlevar: 'Entregar',
       aceptar: 'Aceptar envío',
     },
     activoEnvio: {
@@ -291,6 +296,9 @@ export const TEXTOS_VIAJE = {
         'Paying with their Divoox Balance: nothing to collect in hand and Divoox pays you {monto}.',
       recoger: 'Pick up at',
       llevar: 'Drop off at',
+      rotuloRecoger: 'Pick up',
+      rotuloLlevar: 'Drop off',
+      rotuloParada: 'Stop',
       aceptar: 'Accept ride',
       rechazar: 'Decline',
       segundos: 's',
@@ -303,6 +311,7 @@ export const TEXTOS_VIAJE = {
       enEfectivo: 'You collect cash from the sender',
       recoger: 'Pick up the package at',
       llevar: 'Deliver to',
+      rotuloLlevar: 'Deliver',
       aceptar: 'Accept delivery',
     },
     activoEnvio: {

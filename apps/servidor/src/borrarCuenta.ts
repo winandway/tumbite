@@ -388,7 +388,7 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE viajes SET origen_direccion = 'Dirección borrada', destino_direccion = 'Dirección borrada',
-         origen_lat = 0, origen_lng = 0, destino_lat = 0, destino_lng = 0 WHERE operacion_id IN (${comoPasajero})`,
+         origen_lat = 0, origen_lng = 0, destino_lat = 0, destino_lng = 0, sectores_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
     db

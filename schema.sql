@@ -3831,6 +3831,18 @@ CREATE INDEX IF NOT EXISTS tabulador_cargas_zona ON tabulador_cargas(zona_id, se
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su
 -- precio. El buscador de destino los pone primero, solo en su ciudad. Nunca se borran: se apagan.
+-- C-SECTOR-EN-OFERTA (16 dic 2026): el barrio que dio Google para una celda de unos 110 m (lat y lng
+-- con tres decimales), para no pagarlo dos veces. Sin personas: solo el punto redondeado y el barrio.
+-- También cuenta las llamadas del día (tope en sectorPunto.ts).
+CREATE TABLE IF NOT EXISTS sectores_google (
+  celda TEXT PRIMARY KEY,
+  zona_id TEXT,
+  sector TEXT,
+  localidad TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS sectores_google_dia ON sectores_google(creado_en);
+
 CREATE TABLE IF NOT EXISTS lugares_propios (
   id TEXT PRIMARY KEY,
   zona_id TEXT NOT NULL,

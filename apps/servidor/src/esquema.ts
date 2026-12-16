@@ -690,6 +690,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'fin_lng', 'REAL'],
   ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
   ['viajes', 'fin_fuera_destino', 'TEXT'],
+  // C-SECTOR-EN-OFERTA (16 dic 2026): la ciudad y el sector de cada punto del viaje, sacados del punto
+  // exacto del mapa al nacer el viaje (sectorPunto.ts). La oferta y el viaje activo solo lo leen.
+  ['viajes', 'sectores_json', 'TEXT'],
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],
