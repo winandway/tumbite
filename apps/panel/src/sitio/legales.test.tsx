@@ -178,10 +178,10 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.es)).not.toMatch(/Líneas de taxi y mototaxi/);
     expect(texto(PRIVACIDAD.en)).not.toMatch(/Taxi and moto-taxi lines/);
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /Emergencias.*nuestro equipo y la persona responsable de tu zona.*mensaje de texto/,
+      /Emergencias.*nuestro equipo, a la persona responsable de tu zona.*mensaje de texto/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /Emergencies.*our team and the person in charge of your zone.*text message/,
+      /Emergencies.*our team, the person in charge of your zone.*text message/,
     );
   });
   it('C-EQUIPO-LIDER-REYES (es y en): qué ve el líder de un equipo y qué nunca ve', () => {
@@ -718,5 +718,27 @@ describe('privacidad dice la marca y el modelo del teléfono que mandan las apps
   it('en español y en inglés', () => {
     expect(texto(PRIVACIDAD.es)).toContain('la marca y el modelo de tu teléfono');
     expect(texto(PRIVACIDAD.en)).toContain('your phone’s make and model');
+  });
+});
+
+/**
+ * Candado C-PRIVACIDAD-EMERGENCIA-POSTULACION (16 dic 2026, auditor de tiendas, Google Play datos de
+ * usuario): la política dice quién recibe la emergencia, también la del pasajero, y qué se guarda del
+ * formulario de Gerente de Zona.
+ */
+describe('privacidad: la emergencia y la postulación a Gerente de Zona', () => {
+  it('la emergencia incluye al pasajero y dice quién la recibe', () => {
+    expect(texto(PRIVACIDAD.es)).toContain('Emergencias (pasajeros, conductores y repartidores)');
+    expect(texto(PRIVACIDAD.es)).toContain('quienes atienden los pánicos de tu ciudad');
+    expect(texto(PRIVACIDAD.en)).toContain('Emergencies (riders, drivers and couriers)');
+    expect(texto(PRIVACIDAD.en)).toContain('handle emergency alerts in your city');
+  });
+  it('donde dice que el Gerente nunca ve algo, nombra la excepción de la emergencia', () => {
+    expect(texto(PRIVACIDAD.es)).toContain('salvo en una emergencia (ver «Emergencias»)');
+    expect(texto(PRIVACIDAD.en)).toContain('except in an emergency (see “Emergencies”)');
+  });
+  it('el formulario de Gerente de Zona está en la política', () => {
+    expect(texto(PRIVACIDAD.es)).toContain('Postulación a Gerente de Zona (opcional)');
+    expect(texto(PRIVACIDAD.en)).toContain('Zone Manager application (optional)');
   });
 });
