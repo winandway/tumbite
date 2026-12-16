@@ -39,6 +39,7 @@ import {
   LETRA,
   PerfilConductor,
   AsiSeVeElLugar,
+  PreguntaPanico,
 } from '@tumbite/movil';
 import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
 import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
@@ -637,12 +638,20 @@ export function ViajeEnCurso({
     }
   }
 
+  // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
+  const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
   /** Emergencia: primero la llamada (aunque falle el aviso), después el aviso al equipo. */
   async function emergencia() {
     const p = await miUbicacion({ aMano: true }).catch(() => null);
     const r = await api
-      .pedir<{ numero: string }>('POST', `/datos/viajes/${viaje.id}/emergencia`, p ?? {})
-      .catch(() => ({ numero: '911' }));
+      .pedir<{ numero: string; panicoId?: string }>(
+        'POST',
+        `/datos/viajes/${viaje.id}/emergencia`,
+        p ?? {},
+      )
+      .catch((): { numero: string; panicoId?: string } => ({ numero: '911' }));
+    // La ventana queda lista ANTES de marcar: al volver de la llamada, ahí está la pregunta.
+    if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
     void Linking.openURL(`tel:${r.numero}`);
   }
   const conConductor = ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
@@ -1275,6 +1284,18 @@ export function ViajeEnCurso({
           <Text style={{ color: '#666B73', fontSize: 12, textAlign: 'center' }}>
             {t.emergenciaAyuda}
           </Text>
+          {panico ? (
+            <PreguntaPanico
+              idioma={idioma}
+              numero={panico.numero}
+              responder={(respuesta) =>
+                api.pedir('POST', `/datos/viajes/${viaje.id}/emergencia/${panico.id}/respuesta`, {
+                  respuesta,
+                })
+              }
+              alCerrar={() => setPanico(null)}
+            />
+          ) : null}
         </View>
       ) : null}
       {cargoCobrado ? (

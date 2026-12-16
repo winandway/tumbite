@@ -880,7 +880,9 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PANEL-DISENO](docs/candados/C-PANEL-DISENO.md) · C-PANEL-DISENO: un solo sistema de diseño en todo el panel web (21 nov 2026, Gerencia) — todos los países
 - [C-PANEL-GERENTE](docs/candados/C-PANEL-GERENTE.md) · C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
 - [C-PANEL-SIN-RECHAZO-SUELTO](docs/candados/C-PANEL-SIN-RECHAZO-SUELTO.md) · C-PANEL-SIN-RECHAZO-SUELTO · El panel no deja errores sin atrapar si falla la red (16 nov 2026, todos los países)
+- [C-PANICO-ALERTAS-ZONA](docs/candados/C-PANICO-ALERTAS-ZONA.md) · C-PANICO-ALERTAS-ZONA · cada pánico de la ciudad le llega a quien lo atiende, solo con su consentimiento (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel del Gerente, WhatsApp
 - [C-PANICO-ANTES-DE-ACTIVAR](docs/candados/C-PANICO-ANTES-DE-ACTIVAR.md) · C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
+- [C-PANICO-PREGUNTA](docs/candados/C-PANICO-PREGUNTA.md) · C-PANICO-PREGUNTA · el pánico es un caso que pregunta «¿Estás bien?» solo (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel, Gerente de Zona, Divoox, Driver y la web
 - [C-PANICO-SIEMPRE-CON-DESTINO](docs/candados/C-PANICO-SIEMPRE-CON-DESTINO.md) · C-PANICO-SIEMPRE-CON-DESTINO · el botón de pánico nunca queda sin nadie que lo reciba (15 dic 2026, Gerencia por orden de Richard: «el botón de pánico nunca puede quedar sin destino») — todos los países · servidor
 - [C-PANICO-SIN-COPIA](docs/candados/C-PANICO-SIN-COPIA.md) · C-PANICO-SIN-COPIA · Ningún número de pánico sin permiso de su dueño; Valencia y Maracay reciben conductores (11 dic 2026, Richard por Gerencia) — todos los países · servidor (reparación: Venezuela)
 - [C-PANICO-SOLO-REALES](docs/candados/C-PANICO-SOLO-REALES.md) · C-PANICO-SOLO-REALES · La alarma de pánico cuenta solo zonas con conductores reales (25 nov 2026) — todos los países · servidor
@@ -961,6 +963,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PRESUPUESTO-VUELTA-PRUEBAS](docs/candados/C-PRESUPUESTO-VUELTA-PRUEBAS.md) · C-PRESUPUESTO-VUELTA-PRUEBAS (12 nov 2026, orden de Gerencia) — todos los países
 - [C-PRIVACIDAD-EVENTOS-DRIVER](docs/candados/C-PRIVACIDAD-EVENTOS-DRIVER.md) · C-PRIVACIDAD-EVENTOS-DRIVER — la política dice que Driver manda eventos de uso (24 nov 2026) — todos los países
 - [C-PRIVACIDAD-INTENTOS](docs/candados/C-PRIVACIDAD-INTENTOS.md) · C-PRIVACIDAD-INTENTOS — la política dice que se guardan los intentos fallidos de entrar y de crear cuenta (24 nov 2026) — todos los países
+- [C-PRIVACIDAD-MODELO-TELEFONO](docs/candados/C-PRIVACIDAD-MODELO-TELEFONO.md) · C-PRIVACIDAD-MODELO-TELEFONO · la política dice la marca y el modelo del teléfono que mandan las apps (16 dic 2026, auditor de tiendas) — todos los países · web
 - [C-PRIVACIDAD-REGALO-LINEAS](docs/candados/C-PRIVACIDAD-REGALO-LINEAS.md) · C-PRIVACIDAD-REGALO-LINEAS (19 nov 2026) — todos los países
 - [C-PRIVACIDAD-REGRESO](docs/candados/C-PRIVACIDAD-REGRESO.md) · C-PRIVACIDAD-REGRESO · La política nombra la ciudad base y «Voy de regreso» (auditor de tiendas, 25 nov 2026) — todos los países · web
 - [C-PROGRESO-CUENTAS](docs/candados/C-PROGRESO-CUENTAS.md) · C-PROGRESO-CUENTAS · Las cuentas de prueba están en la página de progreso, solo con la clave del equipo (14 nov 2026, pedido de Richard) — todos los países
