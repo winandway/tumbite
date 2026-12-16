@@ -3,10 +3,19 @@ import { Image, Pressable, View } from 'react-native';
 import {
   ANUNCIOS_INTERNOS,
   type AnuncioInterno as Anuncio,
+  type ConteoAnuncio,
+  LLAVE_PERSONA_ANUNCIOS,
+  PERSONA_ANUNCIO_VALIDA,
   type PublicoAnuncio,
   anuncioParaMostrar,
+  anunciosVivosDe,
+  conteoTrasCerrarlo,
+  conteoTrasVerlo,
   diaDelAnuncio,
+  guardarConteoAnuncio,
+  leerConteoAnuncio,
   llaveAnuncioVisto,
+  nuevaPersonaAnuncio,
   servicioAbierto,
   textosAnuncio,
 } from '@tumbite/compartido';
@@ -21,13 +30,24 @@ import { useSesion } from './sesion';
 import { COLOR } from './tokens';
 import { Boton } from './ui';
 
-const FOTOS = { 'camion-mudanza': camionMudanza } as const;
+// Los anuncios de las apps solo usan fotos que vienen dentro de la app (el de restaurantes es solo web).
+const FOTOS = { 'camion-mudanza': camionMudanza, restaurante: camionMudanza } as const;
+
+/** Lee el almacén del celular sin romper la pantalla si falla. */
+const leerAlmacen = (k: string) => Promise.resolve(almacenTelefono.leer(k)).catch(() => null);
+const guardarAlmacen = (k: string, v: string) =>
+  Promise.resolve(almacenTelefono.guardar(k, v)).then(
+    () => true,
+    () => false,
+  );
 
 /**
- * C-ANUNCIO-INTERNO (9 dic 2026) — todos los países. La ventana del anuncio interno al abrir la app:
- * una tarjeta encima que se cierra con un toque (la X, «Cerrar» o tocando afuera). Qué anuncio sale,
- * a quién y cada cuánto lo decide la pieza única `anunciosInternos.ts`; el día que la persona lo vio
- * se guarda en SU celular (o navegador, en la web), nunca en la base.
+ * C-ANUNCIO-INTERNO (9 dic 2026) y C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard) — todos los países. La
+ * ventana del anuncio interno al abrir la app: una tarjeta encima que se cierra con un toque (la X,
+ * «Cerrar» o tocando afuera). Sale solo si el servidor lo dice vivo (`/datos/anuncios-internos`:
+ * interruptor, meta de alcance y fecha de fin) y si a esta persona le toca (`anunciosInternos.ts`: dos
+ * veces como mucho, nunca dos días seguidos; cerrarlo o tocar el botón = no vuelve). El conteo va en
+ * SU celular; solo la primera vez se avisa al servidor, para contar el alcance.
  *
  * `alTocar`: qué hace el botón. Sin él, abre el enlace del anuncio en divoox.com (o el sitio de
  * pruebas en las apps de prueba): la app que lo tiene, si está instalada, o la web.
@@ -45,7 +65,10 @@ export function AnuncioInterno({
 }) {
   const { api, idioma, permisosPorExplicar } = useSesion();
   const [anuncio, setAnuncio] = useState<Anuncio | null>(null);
+  const [conteo, setConteo] = useState<ConteoAnuncio | null>(null);
   const [abierto, setAbierto] = useState(false);
+  // Driver muestra los de conductores; la app Divoox, los de clientes.
+  const superficie = publico === 'conductores' ? 'driver' : 'cliente';
 
   useEffect(() => {
     // Primero la pantalla de permisos del Driver: nunca dos ventanas a la vez.
@@ -55,16 +78,52 @@ export function AnuncioInterno({
     publicarHojaAnuncio('leyendo');
     const hoy = diaDelAnuncio();
     const llaves = ANUNCIOS_INTERNOS.map((a) => llaveAnuncioVisto(a.id));
-    void Promise.all(
-      llaves.map((k) => Promise.resolve(almacenTelefono.leer(k)).catch(() => null)),
-    ).then(async (valores) => {
-      const vistos = new Map(llaves.map((k, i) => [k, valores.at(i) ?? null]));
-      const a = anuncioParaMostrar({ publico, hoy, visto: (k) => vistos.get(k), pais, ciudad });
+    void Promise.all([
+      Promise.race([
+        api.pedir('GET', '/datos/anuncios-internos').catch(() => null),
+        new Promise((r) => setTimeout(() => r(null), 4000)),
+      ]),
+      ...llaves.map(leerAlmacen),
+    ]).then(async ([respuesta, ...valores]) => {
+      const vistos = new Map(llaves.map((k, i) => [k, (valores.at(i) as string | null) ?? null]));
+      const a = anuncioParaMostrar({
+        publico,
+        superficie,
+        hoy,
+        vivos: anunciosVivosDe(respuesta),
+        visto: (k) => vistos.get(k),
+        pais,
+        ciudad,
+      });
       if (!vivo) return;
       if (!a) {
         publicarHojaAnuncio('cerrada');
         return;
       }
+      // Sin conteo guardado no hay tope: si el celular no deja guardar, no sale.
+      const { conteo: nuevo, primera } = conteoTrasVerlo(
+        leerConteoAnuncio(vistos.get(llaveAnuncioVisto(a.id))),
+        hoy,
+      );
+      let persona = await leerAlmacen(LLAVE_PERSONA_ANUNCIOS);
+      if (!persona || !PERSONA_ANUNCIO_VALIDA.test(persona)) {
+        persona = nuevaPersonaAnuncio();
+        if (!(await guardarAlmacen(LLAVE_PERSONA_ANUNCIOS, persona))) persona = null;
+      }
+      if (
+        !persona ||
+        !(await guardarAlmacen(llaveAnuncioVisto(a.id), guardarConteoAnuncio(nuevo)))
+      ) {
+        if (vivo) publicarHojaAnuncio('cerrada');
+        return;
+      }
+      // Solo la primera vez de esta persona: una fila en la base (el alcance). Nunca más.
+      if (primera)
+        void api
+          .pedir('POST', `/datos/anuncios-internos/${encodeURIComponent(a.id)}/alcance`, {
+            persona,
+          })
+          .catch(() => undefined);
       // Solo dice «ya puedes pedir» si el servicio está abierto en la zona de esta persona.
       const servicios = a.servicio
         ? await Promise.race([
@@ -75,21 +134,24 @@ export function AnuncioInterno({
       if (!vivo) return;
       publicarHojaAnuncio('abierta');
       setAbierto(a.servicio ? servicioAbierto(servicios, a.servicio) : false);
+      setConteo(nuevo);
       setAnuncio(a);
-      // Visto hoy: mañana vuelve a salir (una vez al día como máximo).
-      void Promise.resolve(almacenTelefono.guardar(llaveAnuncioVisto(a.id), hoy)).catch(
-        () => undefined,
-      );
     });
     return () => {
       vivo = false;
       publicarHojaAnuncio('cerrada');
     };
-  }, [api, publico, pais, ciudad, permisosPorExplicar]);
+  }, [api, publico, superficie, pais, ciudad, permisosPorExplicar]);
 
   if (!anuncio) return null;
   const t = textosAnuncio(anuncio, idioma, abierto);
+  // Cerrarlo o tocar el botón: no vuelve más a esta persona.
   const cerrar = () => {
+    if (conteo)
+      void guardarAlmacen(
+        llaveAnuncioVisto(anuncio.id),
+        guardarConteoAnuncio(conteoTrasCerrarlo(conteo)),
+      );
     setAnuncio(null);
     publicarHojaAnuncio('cerrada');
   };

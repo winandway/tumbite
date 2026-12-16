@@ -51,6 +51,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "anuncios_estado": [
+    "id",
+    "apagado",
+    "alcanzados",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "anuncios_alcance": [
+    "anuncio_id",
+    "persona",
+    "visto_en"
+  ],
   "avisos_permiso": [
     "usuario_id",
     "app",

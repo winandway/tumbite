@@ -12,7 +12,10 @@ import type { Captura, Guia } from './guias';
  * `apps/panel/public/docs/recorrido-anuncio-flota-<nombre>-<es|en>.webp`. Ninguna guía sin capturas:
  * entra en Docs SOLO cuando `ANUNCIO_FLOTA_PUBLICADA` es true (anuncioFlota.test.ts lo cuida).
  */
-export const ANUNCIO_FLOTA_PUBLICADA = true;
+// C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el aviso del camión se apagó («Registra un camión
+// cuando ese no es el fuerte… lo que buscamos son restaurantes»), así que su guía sale del menú de Docs
+// y Camila no habla de ese aviso. La guía queda aquí por si un día vuelve, con su orden escrita.
+export const ANUNCIO_FLOTA_PUBLICADA = false;
 
 /** Los nombres de las capturas, en su orden. */
 export const CAPTURAS_ANUNCIO_FLOTA = [

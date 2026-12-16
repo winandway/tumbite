@@ -3,6 +3,14 @@
 Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
 Las reglas globales de Richard aplican; estas se suman.
 
+## NINGÚN ANUNCIO EMERGENTE SIN TOPE (REGLA PRINCIPAL, Richard, 16 dic 2026)
+
+> Sus palabras: _«molesta mucho… una página profesional no puede tener el mismo banner mostrándose cada rato. Eso es inaudito… Registra un camión cuando ese no es el fuerte… lo que buscamos son restaurantes… si hay un toggle, desconéctalo, que no salga más desde el servidor»_.
+
+- Todo anuncio emergente o banner que salga encima (web, Driver, la app Divoox, Merchant) lleva SIEMPRE: tope por persona (dos veces como mucho, nunca dos días seguidos; si lo cierra o toca el botón, no vuelve), meta de alcance (personas distintas; al llegar se apaga solo), interruptor en el servidor (Configuración → «Anuncios emergentes», lo apaga al instante sin compilar) y fecha de fin.
+- Vive en una sola pieza (`packages/compartido/src/anunciosInternos.ts` y `/datos/anuncios-internos`). Mirar no escribe en la base: solo la primera vez de cada persona, una fila.
+- Lo que buscamos ahora son restaurantes: nada de camiones sin orden escrita de Richard. Candado C-ANUNCIOS-CON-TOPE.
+
 ## CADA NOVEDAD PARA LOS CONDUCTORES DEJA SU AVISO LISTO (REGLA, Richard por Gerencia, 13 dic 2026)
 
 - Si una rama cambia algo que el conductor tiene que saber (una función nueva, un arreglo, un paso distinto en Driver), agrega en el mismo cambio su entrada a `NOVEDADES_CONDUCTORES` (`apps/servidor/src/novedadesConductores.ts`), en español y en inglés, con su botón y su país si aplica. Al llegar a producción aparece como borrador en «Avisos a conductores» para que Gerencia lo revise y lo mande; nunca sale solo. Candado C-AVISOS-GENERALES.
