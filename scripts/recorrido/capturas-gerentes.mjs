@@ -109,6 +109,7 @@ const L = {
       zona: 'Tu ciudad',
       localDireccion: 'Avenida principal, local 1',
       dedicacion: 'Tengo una tienda de repuestos para motos.',
+      negocioCual: 'Tienda de repuestos para motos',
       experiencia: 'Dirijo un equipo de seis vendedores desde hace cinco años.',
       comoConsigue: 'Reuniones en mi local, alianzas con comercios y publicidad en mis redes.',
       porque: 'Quiero crecer con una empresa de tecnología en mi zona.',
@@ -129,6 +130,7 @@ const L = {
       zona: 'Your city',
       localDireccion: 'Main Street, Suite 1',
       dedicacion: 'I own a motorbike parts store.',
+      negocioCual: 'Motorbike parts store',
       experiencia: 'I have led a team of six salespeople for five years.',
       comoConsigue:
         'Meetings at my store, partnerships with local shops and ads on my social media.',
@@ -209,20 +211,41 @@ try {
     webpDocs(png, `web-gerentes-pagina-${idioma}`);
 
     const f = p.locator('form.form-gerente');
-    for (const [campo, valor] of Object.entries(T.datos)) {
-      if (campo === 'localDireccion') continue;
+    // Las preguntas de sí o no, en orden: negocio propio, local o punto, vehículo, líneas de taxi.
+    const sino = (n, valor) =>
+      f.locator('fieldset.gerentes-sino').nth(n).getByRole('radio', { name: valor }).check();
+    await sino(0, T.si);
+    await sino(1, T.si);
+    for (const [campo, valor] of Object.entries(T.datos))
       await f.locator(`[name="${campo}"]`).fill(valor);
-    }
     await f.locator('select[name="pais"]').selectOption(T.pais);
-    await f.getByRole('radio', { name: T.si }).first().check();
-    await f.locator('[name="localDireccion"]').fill(T.datos.localDireccion);
-    await f.locator('select[name="horas"]').selectOption('5-6');
-    await f.getByRole('radio', { name: T.no }).nth(1).check();
-    await f.getByRole('checkbox').check();
+    // C-CANDIDATO-CAPITAL: el perfil de emprendedor y el capital de lanzamiento.
+    for (const [campo, valor] of [
+      ['residencia', 'mas_5'],
+      ['ocupacion', 'negocio_propio'],
+      ['equipo', '6_20'],
+      ['comercios', '6_20'],
+      ['horas', '5-6'],
+      ['capital', '3000_5000'],
+      ['origenCapital', 'propio'],
+      ['inicio', 'un_mes'],
+    ])
+      await f.locator(`select[name="${campo}"]`).selectOption(valor);
+    await sino(2, T.no);
+    await sino(3, T.no);
+    for (const casilla of await f.getByRole('checkbox').all()) await casilla.check();
     await f.locator('[name="nombre"]').scrollIntoViewIfNeeded();
+    await f.getByTestId('gerentes-encabezado').scrollIntoViewIfNeeded();
     png = join(ORIGINALES, `web-gerentes-formulario-${idioma}.png`);
     await p.screenshot({ path: png });
     webpDocs(png, `web-gerentes-formulario-${idioma}`);
+    await f.locator('select[name="capital"]').scrollIntoViewIfNeeded();
+    await p.evaluate(() =>
+      document.querySelector('select[name="capital"]')?.scrollIntoView({ block: 'center' }),
+    );
+    png = join(ORIGINALES, `web-gerentes-capital-${idioma}.png`);
+    await p.screenshot({ path: png });
+    webpDocs(png, `web-gerentes-capital-${idioma}`);
 
     await f.getByRole('button', { name: T.enviar }).click();
     await p.locator('.ld-form-listo').waitFor({ timeout: 30_000 });

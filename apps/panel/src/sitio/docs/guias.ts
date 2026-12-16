@@ -3408,9 +3408,10 @@ const es: SeccionDocs[] = [
           'Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox.',
           'Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí.',
           'En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí.',
-          'Toca «Puedes ser el Gerente de Zona →» y llena el formulario corto: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si invertirías en publicidad local y el mejor horario para llamarte.',
+          'Arriba del formulario te contamos qué es el cargo y qué prepara el Gerente de Zona para el lanzamiento: los uniformes de su equipo, la publicidad local y su punto de atención, con un capital de lanzamiento propio que depende del tamaño de la ciudad. Antes de arrancar hacemos juntos un estudio de tu ciudad y te damos el monto estimado.',
+          'Toca «Puedes ser el Gerente de Zona →» y llena el formulario: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si vives en esa ciudad, a qué te dedicas, si has dirigido un equipo, si tienes negocio propio, cuántos comercios conoces, si tienes local y vehículo, con cuánto capital cuentas para el lanzamiento, de dónde saldría, cuándo podrías empezar y el mejor horario para llamarte. Al final marcas que entiendes que el capital es tuyo.',
           'Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver.',
-          'Al enviarlo, el equipo de Divoox lo revisa y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir.',
+          'Al enviarlo, si dejaste tu correo te llega «Recibimos tu postulación». El equipo de Divoox la revisa con atención y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir.',
           'En la web pasa lo mismo: al entrar a tu cuenta ves la invitación, y el botón abre el formulario de Gerente de Zona con tu ciudad ya escrita.',
         ],
         capturas: [
@@ -3440,6 +3441,7 @@ const es: SeccionDocs[] = [
           '¿Cómo me postulo para Gerente de Zona?',
           '¿Qué pasa si mi ciudad todavía no tiene Divoox?',
           '¿Tengo que invertir un monto exacto en publicidad?',
+          '¿Cuánto capital necesito para llevar Divoox a mi ciudad?',
           '¿Cuándo me llaman?',
         ],
         pasos: [
@@ -5606,7 +5608,9 @@ const es: SeccionDocs[] = [
           'Los comercios también: un restaurante, un supermercado, una tienda de repuestos o cualquier negocio que se registre en Divoox Merchant con su código entra a «Mis comercios», dentro de «Mi equipo». Ahí el Gerente de Zona ve cada comercio con su teléfono, si ya está aprobado, si subió sus productos, su saldo y si recibió su primer pedido, con lo que le falta y los botones de WhatsApp y Llamar con el mensaje listo.',
           'El Gerente de Zona es un empresario: invierte su tiempo y sus propios recursos en su operación, su movilidad, su local u oficina, las reuniones con su gente y la publicidad local con la que mueve a su equipo. Cuanto más mueve a su equipo, más personas trabajan con él y más crece lo que gana.',
           'El Gerente de Zona gana el 10 % del saldo que vende y el 15 % de lo que Divoox gana con los conductores de su equipo, mientras sea Gerente de Zona y sin fecha de vencimiento. Todo lo que hace está en el «Manual del Gerente de Zona», en Docs.',
-          'La postulación se hace en un formulario: tus datos, tu zona, si tienes local, tu experiencia y por qué quieres el cargo. Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo de confirmación y la Gerencia de Divoox te contacta si tu perfil encaja.',
+          'Para el lanzamiento, el Gerente de Zona prepara los uniformes de su equipo (camisas y, donde hace frío, chaquetas), la publicidad local (redes sociales, volantes, eventos) y su punto de atención. Para eso hace falta un capital de lanzamiento propio, que depende del tamaño de la ciudad. Antes de arrancar hacemos juntos un estudio de tu ciudad y te damos el monto estimado. Ese capital es tuyo y lo inviertes en tu propia operación.',
+          'La postulación se hace en un formulario: tus datos, tu ciudad, si vives ahí y desde hace cuánto, a qué te dedicas, si has dirigido un equipo, si tienes negocio propio, cuántos comercios conoces que se sumarían, si tienes local o vehículo, tu experiencia y por qué quieres el cargo. Al final eliges con cuánto capital cuentas para el lanzamiento (en dólares, por rangos), de dónde saldría y cuándo podrías empezar, y marcas que entiendes que ese capital es tuyo.',
+          'Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo: «Recibimos tu postulación». Revisamos cada una con atención y te escribimos en los próximos días; si tu perfil encaja con tu ciudad, te invitamos por correo a una llamada.',
         ],
         capturas: [
           {
@@ -5620,6 +5624,11 @@ const es: SeccionDocs[] = [
             pie: 'El formulario de postulación, con cada casilla revisada en tu idioma.',
           },
           {
+            src: '/docs/recorrido-web-gerentes-capital-es.webp',
+            alt: 'La parte final del formulario: Tu capital de lanzamiento, con el rango de capital, de dónde saldría, cuándo podrías empezar y la casilla Entiendo que el capital de lanzamiento es mío.',
+            pie: 'Tu capital de lanzamiento, por rangos y en dólares. Los datos son de ejemplo.',
+          },
+          {
             src: '/docs/recorrido-web-gerentes-enviado-es.webp',
             alt: 'El aviso verde que confirma que Divoox recibió la postulación y envió un correo de confirmación.',
             pie: 'Al enviarla, ves la confirmación y te llega un correo.',
@@ -5630,11 +5639,14 @@ const es: SeccionDocs[] = [
           '¿Cómo me postulo como Gerente de Zona?',
           '¿Necesito vehículo para ser Gerente de Zona?',
           '¿Cómo gana un Gerente de Zona?',
+          '¿Cuánto capital necesito para ser Gerente de Zona?',
+          '¿Le pago algo a Divoox para ser Gerente de Zona?',
         ],
         pasos: [
           'Abre divoox.com/gerentes y lee qué hace el cargo.',
-          'Toca «Postularme» y llena el formulario con tus datos y tu zona.',
-          'Marca la casilla de los términos y toca «Enviar mi postulación».',
+          'Toca «Postularme» y llena el formulario con tus datos, tu ciudad y tu perfil.',
+          'Elige tu capital de lanzamiento, de dónde saldría y cuándo podrías empezar.',
+          'Marca las dos casillas y toca «Enviar mi postulación».',
           'Revisa tu correo: llega la confirmación. La Gerencia de Divoox te contacta si tu perfil encaja.',
         ],
       },
@@ -10212,9 +10224,10 @@ const en: SeccionDocs[] = [
           'Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team.',
           'When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there.',
           'On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there.',
-          'Tap “You can be the Zone Manager →” and fill out the short form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you would invest in local advertising, and the best time to call you.',
+          'At the top of the form we explain the role and what the Zone Manager prepares for the launch: their team’s uniforms, local advertising and their service point, with launch capital of their own that depends on the size of the city. Before starting, we study your city together and give you the estimated amount.',
+          'Tap “You can be the Zone Manager →” and fill out the form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you live in that city, what you do, whether you have led a team, whether you have your own business, how many businesses you know, whether you have a shop and a vehicle, how much capital you have for the launch, where it would come from, when you could start, and the best time to call you. At the end you check that you understand the capital is yours.',
           'What you type is saved automatically: if you close the app halfway, it is there when you come back.',
-          'Once you send it, the Divoox team reviews it and calls you at the time you chose. “Not now” closes the invitation and it does not come back.',
+          'Once you send it, if you left your email you get “We received your application.” The Divoox team reviews it carefully and calls you at the time you chose. “Not now” closes the invitation and it does not come back.',
           'The same happens on the web: when you open your account you see the invitation, and the button opens the Zone Manager form with your city already filled in.',
         ],
         capturas: [
@@ -10244,6 +10257,7 @@ const en: SeccionDocs[] = [
           'How do I apply to be a Zone Manager?',
           'What happens if Divoox is not in my city yet?',
           'Do I have to invest an exact amount in advertising?',
+          'How much capital do I need to bring Divoox to my city?',
           'When will you call me?',
         ],
         pasos: [
@@ -12408,7 +12422,9 @@ const en: SeccionDocs[] = [
           'Businesses too: a restaurant, a supermarket, an auto parts store or any business that signs up in Divoox Merchant with their code joins “My businesses,” inside “My team.” There the Zone Manager sees each business with its phone number, whether it’s approved, whether it uploaded its products, its balance and whether it got its first order, with what’s missing and WhatsApp and Call buttons with the message ready.',
           'A Zone Manager is an entrepreneur: they invest their own time and resources in their operation, from getting around and their shop or office to meetings with their people and the local advertising that keeps their team moving. The more they move their team, the more people work with them and the more their earnings grow.',
           'A Zone Manager earns 10% of the balance they sell and 15% of what Divoox earns from the drivers on their team, for as long as they are Zone Manager and with no end date. Everything they do is in the “Zone Manager handbook,” in Docs.',
-          'You apply with a form: your details, your area, whether you have a shop, your experience and why you want the role. What you type is saved automatically in case the page closes. When you send it, you get a confirmation email, and Divoox Management contacts you if your profile is a fit.',
+          'For the launch, the Zone Manager prepares their team’s uniforms (shirts and, where it’s cold, jackets), local advertising (social media, flyers, events) and their service point. This takes launch capital of their own, which depends on the size of the city. Before starting, we study your city together and give you the estimated amount. That capital is yours and you invest it in your own operation.',
+          'You apply with a form: your details, your city, whether you live there and for how long, what you do, whether you have led a team, whether you have your own business, how many businesses you know that would join, whether you have a shop or a vehicle, your experience and why you want the role. At the end you choose how much capital you have for the launch (in US dollars, by ranges), where it would come from and when you could start, and you check that you understand the capital is yours.',
+          'What you type is saved automatically in case the page closes. When you send it, you get an email: “We received your application.” We review each one carefully and write to you in the coming days; if your profile is a fit for your city, we invite you to a call by email.',
         ],
         capturas: [
           {
@@ -12422,6 +12438,11 @@ const en: SeccionDocs[] = [
             pie: 'The application form, with every field checked in your language.',
           },
           {
+            src: '/docs/recorrido-web-gerentes-capital-en.webp',
+            alt: 'The last part of the form: Your launch capital, with the capital range, where it would come from, when you could start and the box I understand the launch capital is mine.',
+            pie: 'Your launch capital, by ranges and in US dollars. The data is sample data.',
+          },
+          {
             src: '/docs/recorrido-web-gerentes-enviado-en.webp',
             alt: 'The green notice confirming that Divoox received the application and sent a confirmation email.',
             pie: 'Once you send it, you see the confirmation and get an email.',
@@ -12432,11 +12453,14 @@ const en: SeccionDocs[] = [
           'How do I apply to be a Zone Manager?',
           'Do I need a vehicle to be a Zone Manager?',
           'How does a Zone Manager earn?',
+          'How much capital do I need to be a Zone Manager?',
+          'Do I pay Divoox anything to be a Zone Manager?',
         ],
         pasos: [
           'Open divoox.com/zone-managers and read what the role involves.',
-          'Tap “Apply now” and fill out the form with your details and your area.',
-          'Check the terms box and tap “Send my application.”',
+          'Tap “Apply now” and fill out the form with your details, your city and your profile.',
+          'Choose your launch capital, where it would come from and when you could start.',
+          'Check both boxes and tap “Send my application.”',
           'Check your email for the confirmation. Divoox Management will contact you if your profile is a fit.',
         ],
       },
