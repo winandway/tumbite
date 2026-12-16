@@ -22,13 +22,15 @@ export const tocaCarrilLento = (completa: unknown, ahora: number, lentoHasta: nu
 
 /**
  * C-SONDEO-UNA-LLAMADA (16 dic 2026, base saturada): el carril rápido en UNA llamada
- * (`/datos/conductor/sondeo`: estado, ofertas de comida, viaje en curso y ofertas de viaje). Con un
+ * (`/datos/conductor/sondeo`: estado, ofertas de comida, viaje en curso, ofertas de viaje y panel). Con un
  * servidor que todavía no la tiene (404), se hace como antes, con las cuatro llamadas y las mismas
  * reglas, y no se vuelve a probar en esta sesión de la app.
  */
 export type Pedir = <T>(metodo: 'GET', ruta: string) => Promise<T>;
 export type VueltaRapida<E, P, V, O, X> = {
   estado: E;
+  /** El panel de servicios; null con un servidor viejo (lo pide quien llama, como antes). */
+  panel: unknown;
   ofertas: P[];
   actual: { operacion: V | null; perdido?: X | null };
   ofertasViaje: O[];
@@ -53,6 +55,7 @@ export async function traerVueltaRapida<
         ofertas: { ofertas: P[] } | null;
         actual: { operacion: V | null; perdido?: X | null } | null;
         ofertasViaje: { ofertas: O[] } | null;
+        panel?: unknown;
       }>('GET', '/datos/conductor/sondeo');
       // Las ofertas de comida fallidas hacen fallar la vuelta, como antes (y el sondeo espacia).
       if (!r.ofertas) throw new Error('ofertas');
@@ -61,6 +64,7 @@ export async function traerVueltaRapida<
         ofertas: r.ofertas.ofertas,
         actual: r.actual ?? { operacion: null, perdido: null },
         ofertasViaje: r.ofertasViaje?.ofertas ?? [],
+        panel: r.panel ?? null,
       };
     } catch (x) {
       if ((x as { estado?: number } | null)?.estado !== 404) throw x;
@@ -88,5 +92,5 @@ export async function traerVueltaRapida<
           )
         ).ofertas
       : [];
-  return { estado, ofertas, actual, ofertasViaje };
+  return { estado, ofertas, actual, ofertasViaje, panel: null };
 }

@@ -1221,18 +1221,16 @@ export function Inicio() {
   }, [api]);
 
   const recargarPanel = servicios.cargar;
+  const setPanelServicios = servicios.setPanel;
   // C-SONDEO-DEL-SERVIDOR (16 dic 2026, base saturada): el servidor dice el ritmo. El carril rápido
-  // (estado, ofertas, viaje en curso) va cada `sondeoMs` (5 s); el lento (panel de servicios,
-  // billetera, ruta de Flex) cada `sondeoLentoMs` (30 s). Cualquier otra llamada a `cargar()` (tras
+  // (estado, ofertas, viaje en curso y panel de servicios, en una llamada) va cada `sondeoMs` (5 s); el
+  // lento (billetera y ruta de Flex) cada `sondeoLentoMs` (30 s). Cualquier otra llamada a `cargar()` (tras
   // conectar, aceptar, terminar, un aviso o volver a la app) trae todo en el acto.
   const [ritmo, setRitmo] = useState(RITMO_INICIAL);
   const lentoHasta = useRef(0);
   const cargar = useCallback(
     async (completa: unknown = true) => {
       const lento = tocaCarrilLento(completa, Date.now(), lentoHasta.current);
-      // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (en el carril lento y
-      // tras conectar, aceptar o terminar algo).
-      if (lento) void recargarPanel();
       try {
         // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
         if (lento)
@@ -1253,6 +1251,10 @@ export function Inicio() {
           (metodo, ruta) => api.pedir(metodo, ruta),
           (x) => x instanceof ErrorApi && x.sinConexion,
         );
+        // C-SERVICIOS-CONECTADOS: el panel de servicios llega junto con el estado; con un servidor viejo
+        // (sin la llamada junta) se pide aparte, como antes.
+        if (r.panel) setPanelServicios(r.panel as Parameters<typeof setPanelServicios>[0]);
+        else void recargarPanel();
         const s = r.estado;
         setEstado(s);
         setRitmo((antes) => ritmoDelServidor(antes, s));
@@ -1284,7 +1286,7 @@ export function Inicio() {
         return false;
       }
     },
-    [api, recargarPanel],
+    [api, recargarPanel, setPanelServicios],
   );
   // El sondeo pide solo el carril rápido (el lento entra cuando le toca).
   const sondear = useCallback(() => cargar(false), [cargar]);

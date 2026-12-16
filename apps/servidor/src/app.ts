@@ -1534,7 +1534,8 @@ app.route('/datos', rewardsSombra);
 app.route('/datos', puntosAdmin);
 
 // C-SONDEO-UNA-LLAMADA (16 dic 2026, emergencia por base saturada, Gerencia): el carril rápido de
-// Driver en UNA llamada. Junta estado, ofertas de comida, viaje en curso y ofertas de viaje con las
+// Driver en UNA llamada. Junta estado, ofertas de comida, viaje en curso, ofertas de viaje y el panel
+// de servicios con las
 // mismas reglas que usaba la app (cada parte es la misma ruta de siempre, con su sesión y sus
 // candados). Un estado que no es 200 (sesión terminada, sin conexión con la base) sale tal cual.
 app.get('/datos/conductor/sondeo', async (c) => {
@@ -1560,16 +1561,18 @@ app.get('/datos/conductor/sondeo', async (c) => {
     const r = await pedir(ruta).catch(() => null);
     return r && r.status === 200 ? ((await r.json()) as T) : siFalla;
   };
-  const [ofertas, actual] = await Promise.all([
+  const [ofertas, actual, panel] = await Promise.all([
     libre ? parte<{ ofertas: unknown[] } | null>('/repartidor/ofertas', null) : { ofertas: [] },
     parte<{ operacion: unknown; perdido?: unknown } | null>('/conductor/operaciones/actual', null),
+    // El panel de servicios (lo pesado sale de la memoria corta: C-DRIVER-MEMORIA-POR-CONDUCTOR).
+    parte<unknown>('/conductor/panel-servicios', null),
   ]);
   const ofertasViaje =
     libre && actual && !actual.operacion
       ? await parte('/conductor/operaciones/ofertas', { ofertas: [] })
       : { ofertas: [] };
   c.header('cache-control', 'private, no-store');
-  return c.json({ estado: e, ofertas, actual, ofertasViaje });
+  return c.json({ estado: e, ofertas, actual, ofertasViaje, panel });
 });
 
 app.onError(async (err, c) => {

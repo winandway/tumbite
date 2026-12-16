@@ -18,3 +18,5 @@
 - Driver (`traerVueltaRapida` en `apps/repartidor/src/sondeoRitmo.ts`) la usa en el carril rápido. Con un servidor que no la tiene (404) vuelve a las cuatro llamadas de antes.
 - Medido en `apps/repartidor/src/sondeoRitmo.test.ts`: un conductor conectado y libre pasa de unas 72 llamadas por minuto a 18 (unas 1,5 cada 5 s). Con la ruta vieja, la misma prueba da 55: es el rojo.
 - **Qué NO tocar:** las ofertas de comida que fallan siguen haciendo fallar la vuelta, como antes: el sondeo espacia y no se pierde una oferta en silencio. El viaje en curso sin conexión no desaparece (C-VIAJE-SIN-SENAL).
+
+- **Ajuste (17:20 UTC):** el panel de servicios va en la llamada rápida, no en el carril lento. Con C-DRIVER-MEMORIA-POR-CONDUCTOR ya es barato: lo pesado sale de la memoria y lo que cambia desde afuera (lo que lleva, conectado) se ve en 5 s. El carril lento queda para la billetera y la ruta de Flex. Medido: 16 llamadas por minuto (antes unas 72); con un servidor viejo, 65.

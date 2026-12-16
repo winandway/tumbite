@@ -32,8 +32,8 @@ describe('C-SONDEO-DEL-SERVIDOR · el ritmo de Driver', () => {
 });
 
 describe('C-SONDEO-UNA-LLAMADA · llamadas por minuto de un conductor conectado y libre', () => {
-  // Un minuto de Driver: el sondeo cada 5 s (carril rápido) y el carril lento (panel de servicios,
-  // ruta de Flex y billetera: 3 llamadas) cuando le toca.
+  // Un minuto de Driver: el sondeo cada 5 s (carril rápido; con un servidor viejo, el panel de servicios
+  // va aparte en cada vuelta) y el carril lento (ruta de Flex y billetera: 2 llamadas) cuando le toca.
   async function unMinuto(conRutaJunta: boolean) {
     olvidarServidorViejo();
     const llamadas: string[] = [];
@@ -42,6 +42,7 @@ describe('C-SONDEO-UNA-LLAMADA · llamadas por minuto de un conductor conectado 
       if (ruta === '/datos/conductor/sondeo') {
         if (!conRutaJunta) throw Object.assign(new Error('no existe'), { estado: 404 });
         return {
+          panel: { servicios: [] },
           estado: { conectado: true, activo: null },
           ofertas: { ofertas: [] },
           actual: { operacion: null },
@@ -55,20 +56,21 @@ describe('C-SONDEO-UNA-LLAMADA · llamadas por minuto de un conductor conectado 
     let lentoHasta = 0;
     for (let t = 0; t < 60_000; t += RITMO_INICIAL.rapido) {
       if (tocaCarrilLento(false, t, lentoHasta)) {
-        llamadas.push('panel', 'flex', 'billetera');
+        llamadas.push('flex', 'billetera');
         lentoHasta = t + RITMO_INICIAL.lento;
       }
-      await traerVueltaRapida(pedir, () => false);
+      const r = await traerVueltaRapida(pedir, () => false);
+      if (!r.panel) llamadas.push('panel');
     }
     return llamadas.length;
   }
 
-  it('baja de unas 72 llamadas por minuto (6 cada 5 s) a 18, unas 1,5 cada 5 s', async () => {
-    expect(await unMinuto(true)).toBe(18);
+  it('baja de unas 72 llamadas por minuto (6 cada 5 s) a 16, unas 1,3 cada 5 s', async () => {
+    expect(await unMinuto(true)).toBe(16);
   });
 
   it('con un servidor viejo (sin la ruta junta) sigue funcionando como antes', async () => {
-    // 1 intento de la ruta junta + 12 vueltas de 4 llamadas + 2 del carril lento de 3.
-    expect(await unMinuto(false)).toBe(1 + 12 * 4 + 6);
+    // 1 intento de la ruta junta + 12 vueltas de 5 llamadas (con el panel) + 2 del carril lento de 2.
+    expect(await unMinuto(false)).toBe(1 + 12 * 5 + 4);
   });
 });
