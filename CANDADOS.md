@@ -31,6 +31,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Qué NO tocar:** no volver a repetir una tanda lectura por lectura cuando la base está saturada; no repetir escrituras; no crear una envoltura nueva de la base por petición (las vistas guardadas se pierden). No toca la desconexión ni el rastreo del conductor (C-SENAL-NO-DESCONECTA, C-APP-NO-APAGA-EL-RASTREO, C-AVISO-ANTES-DE-DESCONECTAR).
 - **Las apps** reciben el azar de los sondeos y el reintento en su próxima compilación; el panel web lo tiene al publicar.
 
+## C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países · Driver)
+
+- **Qué se rompió:** en el sitio de pruebas, un pedido de comida en Novi pasó más de quince minutos sin que el único conductor conectado viera ninguna oferta. El servidor sí se la ofrecía cada dos minutos.
+- **Causa real:** el teléfono guardaba como vencido el PEDIDO entero (clave `comida@<pedido>`). Si el conductor dejaba pasar la primera oferta, la reoferta del mismo pedido nunca se mostraba durante toda la sesión. En los viajes ya se había resuelto con `claveOferta` (viaje y vencimiento); en comida faltaba.
+- **Qué se hizo:** `claveOfertaComida` (pedido y hora de la oferta) y `ofertaComidaParaMostrar` en `apps/repartidor/src/viajes/ofertaTiempo.ts`; el inicio la usa para elegir la tarjeta, como `key` (cuenta atrás y alarma desde cero) y al vencer.
+- **Pruebas:** `ofertaComidaReoferta.test.ts` (comprobada en rojo) y `ofertaVencida.test.ts` al día.
+- **Qué NO tocar:** la clave de una oferta de comida nunca vuelve a ser solo el pedido.
+
 ## C-SESION-OTRO-TELEFONO · el teléfono que queda fuera de sesión dice por qué (16 dic 2026, Gerencia: «un conductor que queda fuera de sesión es otra forma de desconexión») — todos los países · las tres apps, servidor
 
 - **Qué pasaba:** en el emulador, Driver amaneció en «Entrar» sin explicación. La llave guardada sobrevive al cierre forzado y al reinicio (comprobado), así que fue el servidor: por C-REPARTIDOR-UN-TELEFONO, entrar con la misma cuenta en otro teléfono BORRA las sesiones de conductor anteriores, sin dejar rastro. Con la app cerrada, al abrirla la sesión salía «inválida» y se mostraba «Entrar» sin ningún aviso (el aviso «Tu sesión terminó» solo salía si pasaba con la app abierta). Tampoco había forma de medir cuántas veces le pasa a un conductor real.
