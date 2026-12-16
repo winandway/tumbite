@@ -39,7 +39,7 @@ async function escenario() {
  * C-DRIVER-LIVIANO (16 dic 2026, emergencia por base saturada) — todos los países. Las dos rutas que
  * el Driver pregunta cada pocos segundos, medidas en la segunda petición de un mismo conductor (la de
  * régimen). Sobre C-MENOS-LLAMADAS (que ya juntó las llamadas en lotes), panel-servicios pasaba de
- * 17 consultas y 862 filas (medida pesimista con el volumen sembrado) a 13 consultas y 171 filas. El
+ * 17 consultas y 862 filas (medida pesimista con el volumen sembrado) a 15 consultas y menos de 250 filas. El
  * estado queda en 11 consultas y sin ninguna escritura. Lo personal (conectado, habilitaciones,
  * pedidos, saldo) se sigue leyendo siempre.
  */
@@ -60,8 +60,8 @@ describe('C-DRIVER-LIVIANO', () => {
     expect(estado.consultas, estado.sql.join('\n')).toBeLessThanOrEqual(11);
     expect(estado.sql.some((q) => /INSERT|UPDATE/i.test(q))).toBe(false);
     const panel = await medir('/datos/conductor/panel-servicios');
-    expect(panel.consultas, panel.sql.join('\n')).toBeLessThanOrEqual(13);
-    expect(panel.filas).toBeLessThan(200);
+    expect(panel.consultas, panel.sql.join('\n')).toBeLessThanOrEqual(15);
+    expect(panel.filas).toBeLessThan(250);
   });
 
   it('un conductor nuevo sigue naciendo con su ficha en la primera petición', async () => {

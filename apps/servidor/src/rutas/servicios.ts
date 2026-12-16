@@ -624,16 +624,12 @@ export async function estadoDelConductor(
   // (y si no tiene, la misma de fábrica que usa la tabla de repartidores).
   // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez (con la base del panel de
   // servicios, `agrupador.ts`, sale en pocas tandas). El vehículo activo se lee unido a su ficha.
-  // C-DRIVER-LIVIANO: lo que no cambia en segundos (qué servicios piden edad, los vehículos de cada
-  // servicio y el catálogo de la zona) sale de la memoria corta de 60 s.
-  const edadesDe = recordar('servicios_piden_edad', () => serviciosQuePidenEdad(db)).then(
-    async (piden) => ({
-      piden,
-      edades: piden.length
-        ? await edadPorServicio(db, conductorId, piden)
-        : new Map<string, { falta: string | null }>(),
-    }),
-  );
+  const edadesDe = serviciosQuePidenEdad(db).then(async (piden) => ({
+    piden,
+    edades: piden.length
+      ? await edadPorServicio(db, conductorId, piden)
+      : new Map<string, { falta: string | null }>(),
+  }));
   // Si lo de abajo falla primero, este error no queda suelto (se espera más abajo).
   edadesDe.catch(() => undefined);
   const [rep, vehiculo, leida, prueba, habs, prefs, compat] = await Promise.all([
@@ -671,6 +667,7 @@ export async function estadoDelConductor(
       .prepare('SELECT servicio_id, activa FROM preferencias_servicio WHERE conductor_id = ?')
       .bind(conductorId)
       .all<{ servicio_id: string; activa: number }>(),
+    // C-DRIVER-LIVIANO: los vehículos de cada servicio (tabla de configuración), de la memoria corta.
     recordar('servicio_vehiculos', () =>
       db
         .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
@@ -680,9 +677,10 @@ export async function estadoDelConductor(
   const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
   const vale = (v: { estado: string } | null) =>
     Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
-  const zonaCatalogo = rep?.zona_id ?? null;
+  // El catálogo de la zona se lee siempre: el equipo abre o pausa un servicio y el conductor lo ve
+  // (y se conecta) en el acto.
   const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
-    recordar(`catalogo:${zonaCatalogo ?? ''}`, () => catalogo(db, zonaCatalogo)),
+    catalogo(db, rep?.zona_id ?? null),
     edadesDe,
     db
       .prepare(

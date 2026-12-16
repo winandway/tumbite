@@ -1,9 +1,8 @@
 /**
  * C-DRIVER-LIVIANO (16 dic 2026, emergencia por base saturada, orden de Gerencia) — todos los países.
- * Lo que el Driver pregunta cada pocos segundos y no cambia en segundos (el catálogo de servicios de
- * la zona, los vehículos de cada servicio, qué servicios piden edad, si la zona tiene restaurantes,
- * los ajustes de ganar por tiempo) sale de una memoria de 60 segundos dentro del servidor, en vez de
- * leerse en la base en cada petición de cada conductor. Lo personal (conectado, habilitaciones,
+ * Lo que el Driver pregunta cada pocos segundos y no cambia en segundos (los vehículos de cada
+ * servicio y el «sí» de si la zona tiene restaurantes) sale de una memoria
+ * de 60 segundos dentro del servidor, en vez de leerse en la base en cada petición de cada conductor. Lo personal (conectado, habilitaciones,
  * preferencias, saldo, pedidos, ofertas) se sigue leyendo siempre: nada de dinero ni de despacho sale
  * de aquí.
  *
