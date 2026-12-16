@@ -50,4 +50,11 @@ describe('EstadoOficialZonas', () => {
     await waitFor(() => expect(llamadas.length).toBe(1));
     expect(screen.queryByTestId('estado-oficial')).toBeNull();
   });
+
+  it('una respuesta con otra forma no rompe la pantalla: la sección no sale', async () => {
+    plan = { zonas: [] };
+    render(<EstadoOficialZonas idioma="es" />);
+    await waitFor(() => expect(llamadas.length).toBe(1));
+    expect(screen.queryByTestId('estado-oficial')).toBeNull();
+  });
 });

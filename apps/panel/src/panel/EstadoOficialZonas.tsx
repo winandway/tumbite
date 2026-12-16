@@ -65,7 +65,14 @@ export function EstadoOficialZonas({ idioma }: { idioma: Idioma }) {
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const cargar = useCallback(() => {
     pedir<Plan>('GET', '/datos/admin/zonas/estados-oficiales')
-      .then(setPlan)
+      // Una respuesta sin la forma esperada no rompe la pantalla de Zonas: la sección no sale.
+      .then((r) =>
+        setPlan(
+          Array.isArray(r?.cambios) && Array.isArray(r?.sinResolver)
+            ? r
+            : { cambios: [], sinResolver: [] },
+        ),
+      )
       .catch((e: unknown) => console.error('estado oficial de las zonas', e));
   }, []);
   useEffect(cargar, [cargar]);
