@@ -1,0 +1,208 @@
+// C-ENSAYO-RECUPERACION (16 dic 2026, orden de Gerencia en el plan de la versión estable 1.1) — todos los
+// países. Ensaya la recuperación de la base de punta a punta, SOLO en una vista previa por rama
+// (C-VISTA-PREVIA-RAMA): su propia base D1 «divoox-preview-<rama>», que se crea y se borra sola.
+// Nunca producción ni la base del sitio de pruebas compartido: el guion se niega con esas bases.
+//
+// Qué hace, midiendo cada paso:
+//   1. Huella ANTES: filas de cada tabla (menos sesiones, que no se respaldan a propósito), el libro de
+//      dinero sumado por cuenta, bolsillo y moneda, y los viajes y pedidos por estado.
+//   2. Respaldo con el mismo código de producción: POST /datos/respaldo.
+//   3. Daño a propósito: se borra el libro de dinero y los viajes (como una pérdida de datos real).
+//   4. Restauración con el mismo código: POST /datos/respaldo/restaurar?dia=<hoy>.
+//   5. Huella DESPUÉS y conciliación: cada número tiene que ser idéntico al de antes.
+//   6. Salud del servidor (/datos/salud) y llaves foráneas sin romper.
+//
+// Uso (después de `node scripts/vista-previa/vista-previa.mjs abrir <rama>`, que imprime url y reloj):
+//   RELOJ_SECRETO=<reloj> node scripts/estable/ensayo-recuperacion.mjs <rama> [--salida archivo.json]
+// Sin token de Cloudflare usa la sesión aparte HOME=~/.tumbite-cloudflare (la cuenta de Divoox).
+/* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: el archivo de salida lo elige quien lo corre y las claves son nombres de tablas y saldos leídos de la propia base de la vista previa */
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import {
+  CUENTA,
+  nombreVistaPrevia,
+  urlVistaPrevia,
+  validarBaseVistaPrevia,
+} from '../vista-previa/reglas.mjs';
+
+const NO_SE_RESPALDAN = new Set(['sesiones']);
+
+/** Compara dos huellas y devuelve las diferencias, una línea por cada número que no cuadra. */
+export function diferencias(antes, despues) {
+  const fuera = [];
+  for (const [grupo, filas] of Object.entries(antes)) {
+    const otro = despues[grupo] ?? {};
+    const claves = new Set([...Object.keys(filas), ...Object.keys(otro)]);
+    for (const k of claves)
+      if (JSON.stringify(filas[k]) !== JSON.stringify(otro[k]))
+        fuera.push(
+          `${grupo} · ${k}: antes ${JSON.stringify(filas[k])}, después ${JSON.stringify(otro[k])}`,
+        );
+  }
+  return fuera;
+}
+
+/** Las filas de wrangler («[{ results }]») a un objeto clave → valor. */
+export function aMapa(filas, clave, valor) {
+  return Object.fromEntries(filas.map((f) => [clave(f), valor(f)]));
+}
+
+function wrangler(args) {
+  const env = { ...process.env };
+  if (!env.CLOUDFLARE_API_TOKEN) env.HOME = join(homedir(), '.tumbite-cloudflare');
+  env.CLOUDFLARE_ACCOUNT_ID = CUENTA;
+  return execFileSync('npx', ['--yes', 'wrangler', ...args], {
+    encoding: 'utf8',
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+}
+
+function sql(base, comando) {
+  validarBaseVistaPrevia({ nombre: base });
+  const salida = wrangler([
+    'd1',
+    'execute',
+    base,
+    '--remote',
+    '--yes',
+    '--json',
+    '--command',
+    comando,
+  ]);
+  const j = JSON.parse(salida.slice(salida.indexOf('[')));
+  return j.flatMap((r) => r.results ?? []);
+}
+
+function huella(base) {
+  const tablas = sql(
+    base,
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name",
+  )
+    .map((f) => f.name)
+    .filter((t) => /^[a-z_0-9]+$/.test(t) && !NO_SE_RESPALDAN.has(t));
+  const filas = {};
+  // Una sola consulta por tanda (cientos de tablas): cuántas filas tiene cada una.
+  for (let i = 0; i < tablas.length; i += 100) {
+    const tanda = tablas.slice(i, i + 100);
+    const r = sql(
+      base,
+      tanda.map((t) => `SELECT '${t}' AS t, COUNT(*) AS n FROM "${t}"`).join(' UNION ALL '),
+    );
+    for (const f of r) filas[f.t] = f.n;
+  }
+  const dinero = aMapa(
+    sql(
+      base,
+      'SELECT cuenta_id, bolsillo, moneda, SUM(monto) AS suma, COUNT(*) AS n FROM libro GROUP BY 1, 2, 3',
+    ),
+    (f) => `${f.cuenta_id}|${f.bolsillo}|${f.moneda}`,
+    (f) => [f.suma, f.n],
+  );
+  const viajes = aMapa(
+    sql(base, 'SELECT estado, COUNT(*) AS n FROM viajes GROUP BY 1'),
+    (f) => f.estado,
+    (f) => f.n,
+  );
+  const pedidos = aMapa(
+    sql(base, 'SELECT estado, COUNT(*) AS n FROM pedidos GROUP BY 1'),
+    (f) => f.estado,
+    (f) => f.n,
+  );
+  return { filas, dinero, viajes, pedidos };
+}
+
+async function llamar(url, ruta, secreto) {
+  const t = Date.now();
+  const r = await fetch(`${url}${ruta}`, {
+    method: 'POST',
+    headers: { 'x-reloj-secreto': secreto },
+  });
+  const cuerpo = await r.text();
+  if (!r.ok) throw new Error(`${ruta} respondió ${r.status}: ${cuerpo.slice(0, 300)}`);
+  return { ms: Date.now() - t, respuesta: JSON.parse(cuerpo) };
+}
+
+async function principal() {
+  const rama = process.argv[2];
+  const secreto = process.env.RELOJ_SECRETO;
+  if (!rama || !secreto)
+    throw new Error(
+      'Uso: RELOJ_SECRETO=<reloj> node scripts/estable/ensayo-recuperacion.mjs <rama>',
+    );
+  const base = nombreVistaPrevia(rama);
+  validarBaseVistaPrevia({ nombre: base });
+  const url = urlVistaPrevia(base);
+  const iSalida = process.argv.indexOf('--salida');
+  const salida = iSalida > 0 ? process.argv[iSalida + 1] : null;
+  const pasos = {};
+  const medir = async (nombre, fn) => {
+    const t = Date.now();
+    const r = await fn();
+    pasos[nombre] = Date.now() - t;
+    console.log(`${nombre}: ${(pasos[nombre] / 1000).toFixed(1)} s`);
+    return r;
+  };
+
+  const antes = await medir('huella antes', () => huella(base));
+  const totalFilas = Object.values(antes.filas).reduce((s, n) => s + n, 0);
+  console.log(
+    `antes: ${Object.keys(antes.filas).length} tablas, ${totalFilas} filas, ${Object.keys(antes.dinero).length} saldos del libro, ${Object.values(antes.viajes).reduce((s, n) => s + n, 0)} viajes`,
+  );
+  const respaldo = await medir('respaldo', () => llamar(url, '/datos/respaldo', secreto));
+  const dia = new Date().toISOString().slice(0, 10);
+
+  const inicioCaida = Date.now();
+  await medir('daño a propósito', () =>
+    sql(base, 'PRAGMA defer_foreign_keys = ON; DELETE FROM libro; DELETE FROM viajes;'),
+  );
+  const danada = huella(base);
+  const perdidas = diferencias(antes, danada).length;
+  console.log(`daño: ${perdidas} números distintos de los de antes (tiene que ser más de cero)`);
+  if (!perdidas) throw new Error('El daño no cambió nada: el ensayo no probaría la restauración.');
+
+  const restaurada = await medir('restauración', () =>
+    llamar(url, `/datos/respaldo/restaurar?dia=${dia}`, secreto),
+  );
+  const despues = await medir('huella después', () => huella(base));
+  const llaves = sql(base, 'PRAGMA foreign_key_check');
+  const salud = await fetch(`${url}/datos/salud`).then((r) => r.json().catch(() => null));
+  const recuperacionMs = Date.now() - inicioCaida;
+  const malas = diferencias(antes, despues);
+
+  const informe = {
+    rama,
+    base,
+    dia,
+    respaldo: respaldo.respuesta,
+    restauracion: restaurada.respuesta,
+    tablas: Object.keys(antes.filas).length,
+    filas: totalFilas,
+    saldosLibro: Object.keys(antes.dinero).length,
+    viajes: antes.viajes,
+    pedidos: antes.pedidos,
+    pasosMs: pasos,
+    recuperacionMs,
+    llavesRotas: llaves.length,
+    salud: salud?.estado ?? salud?.ok ?? null,
+    diferencias: malas,
+    ok: malas.length === 0 && llaves.length === 0,
+  };
+  if (salida) writeFileSync(salida, JSON.stringify(informe, null, 2));
+  console.log(
+    `recuperación: ${(recuperacionMs / 1000).toFixed(1)} s desde el daño hasta la conciliación; diferencias: ${malas.length}; llaves rotas: ${llaves.length}`,
+  );
+  for (const m of malas.slice(0, 20)) console.log(`  ✗ ${m}`);
+  if (!informe.ok) process.exit(1);
+  console.log('ensayo de recuperación en VERDE: todo cuadra como antes del daño.');
+}
+
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+  principal().catch((e) => {
+    console.error(String(e?.message ?? e));
+    process.exit(1);
+  });
+}
