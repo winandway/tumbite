@@ -132,41 +132,61 @@ export function sueltos(textoIndice) {
   return partir(sinCabecera).secciones;
 }
 
+/** Cada sección con su clave: el título y en qué vez aparece (hay títulos repetidos). */
+const conClave = (secciones) => {
+  const veces = new Map();
+  return secciones.map((s) => {
+    const n = (veces.get(s.titulo) ?? 0) + 1;
+    veces.set(s.titulo, n);
+    return { ...s, clave: `${s.titulo}\u0000${n}` };
+  });
+};
+
+/** La marca que dice a qué archivo va un candado corregido por una rama vieja (la quita `ordenar`). */
+const MARCA = /^<!-- archivo: ([^ ]+\.md) -->$/m;
+const conMarca = (texto, archivo) => {
+  const [titulo, ...resto] = aArchivo(texto).split('\n');
+  return [titulo, `<!-- archivo: ${archivo} -->`, ...resto].join('\n');
+};
+
 /**
  * El controlador de unión de git para CANDADOS.md. Recibe la base, lo nuestro y lo de ellos y devuelve un
- * texto SIN conflicto: el índice de la versión nueva (o el nuestro) más, al final, cada candado completo
- * que una rama vieja agregó o cambió frente a la base. El gancho del commit de la unión los saca a su
- * archivo (`ordenar`) y regenera el índice; si no hay gancho, la prueba candado lo marca en la nube.
+ * texto SIN conflicto: el índice unido (sus líneas como conjunto) más, al final, cada candado completo
+ * que una rama vieja agregó o corrigió frente a la base (el corregido lleva la marca de su archivo).
+ * Después de la unión, el gancho «post-merge» los pasa a su archivo (`ordenar`) en un commit
+ * automático; si no hay gancho, la prueba candado lo marca en la nube. Nunca se pierde un candado.
  */
 export function fusionar(base, nuestro, deEllos) {
   const esIndice = (t) => t.startsWith(CABECERA_INDICE.split('\n')[0]);
-  const enBase = new Map(partir(base).secciones.map((s) => [s.titulo, s.texto]));
+  const deBase = nombrar(conClave(partir(base).secciones));
+  const enBase = new Map(deBase.map((s) => [s.clave, s]));
 
   if (!esIndice(nuestro) && !esIndice(deEllos)) {
     // Dos ramas viejas entre sí: unión sección por sección. Lo nuevo de ellos va arriba; lo que solo
     // ellos corrigieron reemplaza lo nuestro; si los dos corrigieron lo mismo, quedan las dos versiones.
     const { cabecera, secciones } = partir(nuestro);
-    const nuestras = new Map(secciones.map((s) => [s.titulo, s.texto]));
+    const nuestras = new Map(conClave(secciones).map((s) => [s.clave, s.texto]));
     const arriba = [];
     const cambios = new Map();
     const extra = new Map();
-    for (const s of partir(deEllos).secciones) {
-      if (!nuestras.has(s.titulo)) {
-        if (!enBase.has(s.titulo)) arriba.push(s);
-      } else if (s.texto !== enBase.get(s.titulo) && s.texto !== nuestras.get(s.titulo)) {
-        if (nuestras.get(s.titulo) === enBase.get(s.titulo)) cambios.set(s.titulo, s.texto);
-        else extra.set(s.titulo, s.texto);
+    for (const s of conClave(partir(deEllos).secciones)) {
+      const enB = enBase.get(s.clave)?.texto;
+      if (!nuestras.has(s.clave)) {
+        if (enB === undefined) arriba.push(s);
+      } else if (s.texto !== enB && s.texto !== nuestras.get(s.clave)) {
+        if (nuestras.get(s.clave) === enB) cambios.set(s.clave, s.texto);
+        else extra.set(s.clave, s.texto);
       }
     }
     const conSalto = (t) => aArchivo(t) + '\n';
     const lista = [
       ...arriba.map((s) => ({ ...s, texto: conSalto(s.texto) })),
-      ...secciones.flatMap((s) => {
-        const texto = cambios.get(s.titulo) ?? s.texto;
-        return extra.has(s.titulo)
+      ...conClave(secciones).flatMap((s) => {
+        const texto = cambios.get(s.clave) ?? s.texto;
+        return extra.has(s.clave)
           ? [
               { ...s, texto: conSalto(texto) },
-              { ...s, texto: extra.get(s.titulo) },
+              { ...s, texto: extra.get(s.clave) },
             ]
           : [{ ...s, texto }];
       }),
@@ -177,7 +197,7 @@ export function fusionar(base, nuestro, deEllos) {
   }
 
   // Al menos un lado ya es el índice: las líneas del índice se unen como conjunto (cada una es un
-  // archivo) y, al final, cada candado completo que una rama vieja agregó o cambió frente a la base.
+  // archivo) y, al final, cada candado completo que una rama vieja agregó o corrigió frente a la base.
   const ENTRADA = /^- \[[^\]]+\]\(docs\/candados\/([^)]+)\)/;
   const entradas = (t) =>
     esIndice(t)
@@ -198,13 +218,18 @@ export function fusionar(base, nuestro, deEllos) {
 
   const nuevas = [];
   const vistos = new Set();
-  for (const lado of [nuestro, deEllos])
-    for (const s of esIndice(lado) ? sueltos(lado) : partir(lado).secciones) {
-      const clave = aArchivo(s.texto);
-      if (enBase.get(s.titulo) === s.texto || vistos.has(clave)) continue;
-      vistos.add(clave);
-      nuevas.push(clave);
+  for (const lado of [nuestro, deEllos]) {
+    // Un lado índice solo aporta lo que ya traía suelto (con su marca, si la tiene).
+    const lista = esIndice(lado) ? sueltos(lado) : conClave(partir(lado).secciones);
+    for (const s of lista) {
+      const enB = s.clave ? enBase.get(s.clave) : undefined;
+      if (enB && enB.texto === s.texto) continue;
+      const texto = enB ? conMarca(s.texto, enB.archivo) : aArchivo(s.texto);
+      if (vistos.has(texto)) continue;
+      vistos.add(texto);
+      nuevas.push(texto);
     }
+  }
   const indice = `${CABECERA_INDICE}\n${lineas.join('\n')}\n`;
   return nuevas.length ? `${indice}\n${nuevas.join('\n')}` : indice;
 }
@@ -230,21 +255,19 @@ export function ordenar(raiz) {
   const movidos = [];
   const actuales = new Map(leerCarpeta(raiz).map((a) => [a.nombre, a.texto]));
   for (const s of sueltos(texto)) {
+    // Un candado corregido por una rama vieja trae la marca de su archivo: se reemplaza. Uno nuevo va
+    // a un archivo nuevo (con «--n» si el nombre ya está ocupado).
+    const marca = s.texto.match(MARCA);
+    const cuerpo = marca ? s.texto.replace(MARCA, '').replace(/\n\n+/, '\n\n') : s.texto;
     const base = nombreBase(s.titulo);
-    // Si ya hay un archivo con ese mismo título, la sección es su versión nueva (una rama vieja lo
-    // corrigió): se reemplaza. Si no, archivo nuevo (con «--n» si el nombre ya está ocupado).
-    let nombre = [...actuales.keys()].find(
-      (n) =>
-        (n === `${base}.md` || n.startsWith(`${base}--`)) &&
-        actuales.get(n).split('\n')[0] === s.titulo,
-    );
+    let nombre = marca?.[1];
     if (!nombre) {
       nombre = `${base}.md`;
       for (let i = 2; actuales.has(nombre); i++) nombre = `${base}--${i}.md`;
     }
     mkdirSync(join(raiz, CARPETA), { recursive: true });
-    writeFileSync(join(raiz, CARPETA, nombre), aArchivo(s.texto));
-    actuales.set(nombre, aArchivo(s.texto));
+    writeFileSync(join(raiz, CARPETA, nombre), aArchivo(cuerpo));
+    actuales.set(nombre, aArchivo(cuerpo));
     movidos.push(nombre);
   }
   const indice = generarIndice(leerCarpeta(raiz));
@@ -345,6 +368,37 @@ function principal(argv) {
       `original: ${lineasOriginal.length} líneas, ${Buffer.byteLength(original)} bytes · reconstruido: ${reconstruido.split('\n').length} líneas · idéntico: ${reconstruido === original ? 'sí' : 'NO'} · líneas perdidas: ${perdidas.length}`,
     );
     return reconstruido === original ? 0 : 1;
+  }
+  if (orden === 'resolver') {
+    // Para una unión que ya quedó en conflicto (el controlador todavía no estaba instalado): toma las
+    // tres versiones que guardó git, las une igual que el controlador, pasa lo suelto a su archivo y
+    // deja todo preparado. Uso: node scripts/devex/candados.mjs resolver
+    const raizR = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      encoding: 'utf8',
+    }).trim();
+    const version = (n) => {
+      try {
+        return execFileSync('git', ['show', `:${n}:CANDADOS.md`], {
+          cwd: raizR,
+          encoding: 'utf8',
+          maxBuffer: 64e6,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        });
+      } catch {
+        return '';
+      }
+    };
+    const [o, a, b] = [1, 2, 3].map(version);
+    if (!a && !b) {
+      console.log('candados: no hay conflicto en CANDADOS.md.');
+      return 0;
+    }
+    writeFileSync(join(raizR, 'CANDADOS.md'), fusionar(o, a, b));
+    const raiz = raizR;
+    ordenar(raiz);
+    execFileSync('git', ['add', '--', 'CANDADOS.md', CARPETA], { cwd: raizR, stdio: 'ignore' });
+    console.log('candados: conflicto resuelto y preparado (CANDADOS.md).');
+    return 0;
   }
   const raiz = raizRepo();
   if (orden === 'indice' || orden === 'ordenar') {

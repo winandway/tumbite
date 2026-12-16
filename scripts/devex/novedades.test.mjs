@@ -6,7 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { clavesDe, comprobar, fusionar, generarIndice, regenerar } from './novedades.mjs';
+import {
+  clavesDe,
+  comprobar,
+  fusionar,
+  generarIndice,
+  ordenar,
+  regenerar,
+  sueltas,
+} from './novedades.mjs';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const GUION = fileURLToPath(new URL('./novedades.mjs', import.meta.url));
@@ -99,5 +107,26 @@ describe('dos ramas con novedades nuevas', () => {
     expect(
       clavesDe(readFileSync(join(d, 'apps/servidor/src/novedadesConductores.ts'), 'utf8')),
     ).toEqual([B, A, VIEJA]);
+  });
+
+  it('una rama vieja que agregó su novedad dentro de la lista de siempre no la pierde', () => {
+    const vieja = (...xs) =>
+      `export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [\n${xs
+        .map((c) => `  {\n    clave: '${c}',\n    desde: 'x',\n  },\n`)
+        .join('')}];\n`;
+    const t = fusionar(vieja(VIEJA), generarIndice([VIEJA, A]), vieja(B, VIEJA));
+    expect(clavesDe(t)).toEqual([A, VIEJA]);
+    expect(sueltas(t).map((x) => x.clave)).toEqual([B]);
+    const { d } = repo();
+    mkdirSync(join(d, 'apps/servidor/src/novedades'), { recursive: true });
+    archivo(d, VIEJA);
+    archivo(d, A);
+    writeFileSync(join(d, 'apps/servidor/src/novedadesConductores.ts'), t);
+    expect(comprobar(d)[0]).toMatch(/sueltas/);
+    expect(ordenar(d).movidas).toEqual([B]);
+    expect(readFileSync(join(d, `apps/servidor/src/novedades/${B}.ts`), 'utf8')).toContain(
+      `clave: '${B}'`,
+    );
+    expect(comprobar(d)).toEqual([]);
   });
 });

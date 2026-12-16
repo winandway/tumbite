@@ -46,6 +46,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-APROBADOS-NO-ELEGIBLES](docs/candados/C-APROBADOS-NO-ELEGIBLES.md) · C-APROBADOS-NO-ELEGIBLES · Canario de conductores aprobados que el reparto no toma (23 nov 2026, Richard: «ninguno de los dos conductores reales ha recibido una carrera») — todos los países
 - [C-APTO-SIN-CONECTAR](docs/candados/C-APTO-SIN-CONECTAR.md) · C-APTO-SIN-CONECTAR · Desconectarse no es «le falta un requisito del equipo» (1 dic 2026, Richard por Gerencia, conductor real de Guayana) — todos los países
 - [C-ARRANQUE-RAPIDO](docs/candados/C-ARRANQUE-RAPIDO.md) · C-ARRANQUE-RAPIDO: la revisión de columnas al arrancar va en un solo lote (18 oct 2026)
+- [C-ARRANQUE-SESION](docs/candados/C-ARRANQUE-SESION.md) · C-ARRANQUE-SESION · cada sesión de Claude repara los ganchos y mide la Mac al empezar (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto f) — todos los países · repositorio
 - [C-ASIGNAR-EQUIPO-FICHA](docs/candados/C-ASIGNAR-EQUIPO-FICHA.md) · C-ASIGNAR-EQUIPO-FICHA · «Asignar al equipo de…» en la ficha del conductor, solo con los Gerentes de Zona de su ciudad (30 nov 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-ASIGNAR-EQUIPO](docs/candados/C-ASIGNAR-EQUIPO.md) · C-ASIGNAR-EQUIPO y C-PANEL-DATOS · «Asignar a un equipo» desde la ficha, Repartidores y Verificaciones, en lote, cambiar y sacar; filtro «Sin equipo» (30 nov 2026, orden de Richard) — todos los países · servidor y panel
 - [C-AUDITIVA-REPARTIDOR](docs/candados/C-AUDITIVA-REPARTIDOR.md) · C-AUDITIVA-REPARTIDOR (2 nov 2026) — todos los países
@@ -302,6 +303,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONTROL-DUAL--3](docs/candados/C-CONTROL-DUAL--3.md) · C-CONTROL-DUAL · apartado atómico (SIG-4y, 3 nov 2026). Todos los países.
 - [C-CONTROL-DUAL--4](docs/candados/C-CONTROL-DUAL--4.md) · C-CONTROL-DUAL · conciliación de diagnóstico, arreglos de la revisión (NXT-2x, 3 nov 2026). Todos los países.
 - [C-CONTROL-DUAL](docs/candados/C-CONTROL-DUAL.md) · C-CONTROL-DUAL (SIG-4, 2 nov 2026). Todos los países.
+- [C-COPIAS-LIMPIEZA-EN-SECO](docs/candados/C-COPIAS-LIMPIEZA-EN-SECO.md) · C-COPIAS-LIMPIEZA-EN-SECO · inventario de copias que se podrían limpiar, sin borrar nada (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto b) — todos los países · Mac del equipo
 - [C-CORREGIR-AL-ROBOT](docs/candados/C-CORREGIR-AL-ROBOT.md) · C-CORREGIR-AL-ROBOT y C-REVISION-AUTOMATICA-A-LA-VISTA (11 dic 2026, pedido de Richard) — todos los países · superadmin
 - [C-CORREGIR-CORREO](docs/candados/C-CORREGIR-CORREO.md) · C-CORREGIR-CORREO — soporte corrige el correo de una cuenta y reenvía la confirmación (20 nov 2026) — todos los países
 - [C-CORREO-CUPO-DEL-PROVEEDOR](docs/candados/C-CORREO-CUPO-DEL-PROVEEDOR.md) · C-CORREO-CUPO-DEL-PROVEEDOR y C-CORREO-FALLO-VENCE — el freno de correo sigue el cupo real y el canario se cura solo (13 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
@@ -452,6 +454,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ESPERA-PUNTOS](docs/candados/C-ESPERA-PUNTOS.md) · C-ESPERA-PUNTOS y C-ESPERA-PUNTOS-PROMO · Espera con puntos: el pasajero gana puntos por esperar al conductor y los puntos pagan solo el Servicio Divoox; promoción configurable por país y ciudad (13 dic 2026, regla aprobada por Richard, encargo de Gerencia) — Venezuela (viajes en dólares con «Servicio Divoox»; en EE. UU. no hay servicio que pagar) · servidor, app Divoox (versión nueva de tienda), panel y Docs
 - [C-ESQUEMA-1](docs/candados/C-ESQUEMA-1.md) · C-ESQUEMA-1 · Migraciones seguras al arrancar
 - [C-ESQUEMA-SIN-ATASCO](docs/candados/C-ESQUEMA-SIN-ATASCO.md) · C-ESQUEMA-SIN-ATASCO (29 oct 2026) — todos los países
+- [C-ESTADO-MAC](docs/candados/C-ESTADO-MAC.md) · C-ESTADO-MAC · semáforo de memoria e intercambio de la Mac al empezar cada sesión (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto b) — todos los países · Mac del equipo
 - [C-ESTADO-MIEMBRO](docs/candados/C-ESTADO-MIEMBRO.md) · C-ESTADO-MIEMBRO y C-CLIENTES-GERENTE-OFICIAL · «Mi equipo» con el estado de cada miembro y los clientes del Gerente oficial (2 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver (celular y web) y Docs
 - [C-ESTATICOS-1](docs/candados/C-ESTATICOS-1.md) · C-ESTATICOS-1 · Las páginas que no son la portada no pueden dar error 500
 - [C-ESTOY-AQUI](docs/candados/C-ESTOY-AQUI.md) · C-ESTOY-AQUI — medir los lugares propios en la calle con Driver y aprobarlos en el panel (27 nov 2026) — todas las ciudades, primer uso El Vigía (Venezuela)
@@ -594,6 +597,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-GANANCIAS-EN-MANO](docs/candados/C-GANANCIAS-EN-MANO.md) · C-GANANCIAS-EN-MANO — el total del conductor suma lo cobrado en mano (19 nov 2026) — Venezuela y Perú
 - [C-GANAR-POR-TIEMPO](docs/candados/C-GANAR-POR-TIEMPO.md) · C-GANAR-POR-TIEMPO — el repartidor elige cobrar por oferta o por tiempo (R-T1, 1 nov 2026, todos los países)
 - [C-GANCHO-CAE-COMPLETO](docs/candados/C-GANCHO-CAE-COMPLETO.md) · C-GANCHO-CAE-COMPLETO · El empuje de una rama vieja no muere sin el guion ligero (12 dic 2026, orden de Gerencia) — todos los países · herramientas
+- [C-GANCHOS-CENTRALES](docs/candados/C-GANCHOS-CENTRALES.md) · C-GANCHOS-CENTRALES · todas las copias corren los ganchos de origin/main desde una carpeta central con ruta absoluta (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto a) — todos los países · repositorio y trenes
 - [C-GASTOS-ENVIOS](docs/candados/C-GASTOS-ENVIOS.md) · C-GASTOS-ENVIOS · «Gastos» calcula cuánto se gasta en envíos, con la tarifa oficial y su cuadre contra la factura, sin frenar nada (2 dic 2026, Richard vía Gerencia: «solo para saber cuánto estoy gastando… No quiero restricciones») — todos los países · servidor, base, panel y ayuda interna
 - [C-GASTOS-META-OFICIAL](docs/candados/C-GASTOS-META-OFICIAL.md) · C-GASTOS-META-OFICIAL y C-ENTREGA-NO-RETROCEDE · «Gastos» trae lo que cobró Meta y cuadra la factura en la zona de su cuenta; ningún envío de WhatsApp se queda sin fila y un «failed» tardío no pisa una entrega (3 dic 2026, Gerencia) — todos los países · servidor, panel y ayuda interna
 - [C-GENERADOS-FUERA](docs/candados/C-GENERADOS-FUERA.md) · C-GENERADOS-FUERA · Lo que la compilación trae de producción no ensucia el repositorio ni las pruebas (2 dic 2026, Gerencia) — herramientas · web
@@ -660,6 +664,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-INICIO-FUERA-DEL-PUNTO](docs/candados/C-INICIO-FUERA-DEL-PUNTO.md) · C-INICIO-FUERA-DEL-PUNTO · «Iniciar» ya no deja trabado al conductor cuando el pasajero sale a buscarlo (8 dic 2026, emergencia de Richard) — todos los países · servidor
 - [C-INICIO-GRANDES](docs/candados/C-INICIO-GRANDES.md) · C-INICIO-GRANDES: el inicio del cliente copia el estándar del mercado (18 oct 2026)
 - [C-INICIO-NUEVO](docs/candados/C-INICIO-NUEVO.md) · C-INICIO-NUEVO, C-SIN-PANTALLAS-INTERMEDIAS, C-LUGARES-GUARDADOS, C-DESTINO-RECIENTES, C-DESTINO-POPULARES y C-VOLVER-AL-VIAJE · El inicio aprobado y pedir en tres toques (17 nov 2026) — todos los países
+- [C-INSTALACION-PROPIA](docs/candados/C-INSTALACION-PROPIA.md) · C-INSTALACION-PROPIA · cada copia activa tiene sus propios paquetes (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto d) — todos los países · repositorio
 - [C-INSTALADOR-VIEJO](docs/candados/C-INSTALADOR-VIEJO.md) · C-INSTALADOR-VIEJO: el instalador directo viejo de Driver pasa a Google Play en dos pasos (6 dic 2026, decisión de Gerencia, apertura de Guayana) — todos los países
 - [C-INTENTOS](docs/candados/C-INTENTOS.md) · C-INTENTOS: tope del PIN de entrega y límite de entrada persistente (F19, 18 oct 2026)
 - [C-INVITAR-LIDER-UN-PASO](docs/candados/C-INVITAR-LIDER-UN-PASO.md) · C-INVITAR-LIDER-UN-PASO: el líder sin cuenta queda invitado en un solo paso, con correo automático y su enlace personal (21 nov 2026, pedido de Gerencia tras el primer líder de El Vigía) — todos los países
@@ -731,6 +736,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAS-EN-LA-APP](docs/candados/C-MAS-EN-LA-APP.md) · C-MAS-EN-LA-APP (31 oct 2026, Richard grabando el video para Apple) — todos los países
 - [C-MAS-PEDIDOS](docs/candados/C-MAS-PEDIDOS.md) · C-MAS-PEDIDOS (2 nov 2026) — todos los países
 - [C-MAS-RESTAURANTE](docs/candados/C-MAS-RESTAURANTE.md) · C-MAS-RESTAURANTE (30 oct 2026) — todos los países
+- [C-MEDICION-DEVEX](docs/candados/C-MEDICION-DEVEX.md) · C-MEDICION-DEVEX · cuánto tarda un cambio de punta a punta, sin escribir en ninguna base (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto g) — todos los países · repositorio y nube
 - [C-MENSAJES-ACCESO](docs/candados/C-MENSAJES-ACCESO.md) · C-MENSAJES-ACCESO, C-LIMITES-SIN-ESCUDO, C-INTENTOS-ACCESO y C-SIN-EXITO-FALSO · Crear cuenta y entrar dicen qué pasó, y el equipo ve cada intento (24 nov 2026, Richard, URGENTE) — todos los países · el texto sale por servidor; los botones nuevos y el pase de un solo uso necesitan app nueva (cliente, Driver, Restaurants)
 - [C-MENU-HORARIO](docs/candados/C-MENU-HORARIO.md) · C-MENU-HORARIO (30 oct 2026) — todos los países
 - [C-MENU-PLANILLA](docs/candados/C-MENU-PLANILLA.md) · C-MENU-PLANILLA (30 oct 2026) — todos los países

@@ -187,7 +187,7 @@ describe('la unión de ramas', () => {
     mkdirSync(join(d, 'docs/candados'), { recursive: true });
     for (const s of nombrar(secciones))
       writeFileSync(join(d, 'docs/candados', s.archivo), s.texto.replace(/\s+$/, '') + '\n');
-    ordenar(d);
+    writeFileSync(join(d, 'CANDADOS.md'), generarIndice(leerCarpeta(d)));
     g('add', '.');
     g('commit', '-qm', 'migración');
     // Unir la rama vieja: el controlador no deja conflicto; «ordenar» (lo corre el gancho) lo reparte.

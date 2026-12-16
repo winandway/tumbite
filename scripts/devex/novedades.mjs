@@ -7,6 +7,7 @@
 // Uso:
 //   node scripts/devex/novedades.mjs nueva novedad-2026-12-16-algo   crea el archivo con la plantilla
 //   node scripts/devex/novedades.mjs indice [--stage]                 regenera el índice desde la carpeta
+//   node scripts/devex/novedades.mjs ordenar [--stage]                pasa a su archivo las novedades sueltas
 //   node scripts/devex/novedades.mjs comprobar                        falla si el índice no es el generado
 //   node scripts/devex/novedades.mjs fusionar %O %A %B                controlador de unión de git del índice
 //
@@ -52,11 +53,60 @@ export const clavesDe = (texto) =>
     .map((l) => l.match(IMPORTACION)?.[2])
     .filter(Boolean);
 
-/** Unión de git: el índice depende solo del CONJUNTO de novedades, así que se une como conjunto. */
+// Las novedades de una rama vieja que todavía las escribía dentro de la lista: van al final del índice,
+// dentro de un comentario (compila igual y no se pierden), hasta que `ordenar` las pasa a su archivo.
+const INICIO_SUELTAS =
+  '/* NOVEDADES SUELTAS de una rama vieja: `node scripts/devex/novedades.mjs ordenar`';
+const SUELTA = /<<<novedad\n([\s\S]*?)\nnovedad>>>/g;
+
+/** Los objetos de la lista de siempre (`  {` … `  },`, con dos espacios), con su clave. */
+export function bloquesViejos(texto) {
+  const lista = String(texto ?? '').split('export const NOVEDADES_CONDUCTORES')[1];
+  if (!lista || IMPORTACION.test(lista)) return [];
+  const bloques = [];
+  let actual = null;
+  for (const l of lista.split('\n')) {
+    if (l === '  {') actual = [l];
+    else if (actual) {
+      actual.push(l);
+      if (l === '  },') {
+        const t = actual.join('\n');
+        const clave = t.match(/^\s{4}clave: '([^']+)',$/m)?.[1];
+        if (clave) bloques.push({ clave, texto: t });
+        actual = null;
+      }
+    }
+  }
+  return bloques;
+}
+
+export const sueltas = (texto) =>
+  [...String(texto ?? '').matchAll(SUELTA)].map((m) => ({
+    clave: m[1].match(/clave: '([^']+)'/)?.[1],
+    texto: m[1],
+  }));
+
+/**
+ * Unión de git: el índice depende solo del CONJUNTO de novedades, así que se une como conjunto. Una
+ * rama vieja que agregó su novedad dentro de la lista de siempre no la pierde: queda suelta al final.
+ */
 export function fusionar(base, nuestro, deEllos) {
   const [o, a, b] = [base, nuestro, deEllos].map((t) => new Set(clavesDe(t)));
   const quitadas = new Set([...o].filter((c) => !a.has(c) || !b.has(c)));
-  return generarIndice([...a, ...b].filter((c) => !quitadas.has(c)));
+  const claves = [...a, ...b].filter((c) => !quitadas.has(c));
+  const enBase = new Set([...o, ...bloquesViejos(base).map((x) => x.clave)]);
+  const vistas = new Set(claves);
+  const extra = [];
+  for (const lado of [nuestro, deEllos])
+    for (const x of [...sueltas(lado), ...bloquesViejos(lado)])
+      if (x.clave && !enBase.has(x.clave) && !vistas.has(x.clave)) {
+        vistas.add(x.clave);
+        extra.push(x.texto);
+      }
+  const indice = generarIndice(claves);
+  return extra.length
+    ? `${indice}\n${INICIO_SUELTAS}\n${extra.map((t) => `<<<novedad\n${t}\nnovedad>>>`).join('\n')}\n*/\n`
+    : indice;
 }
 
 export function clavesEnCarpeta(raiz) {
@@ -76,11 +126,36 @@ export function comprobar(raiz) {
         `«${c}.ts» no tiene nombre de novedad (novedad-AAAA-MM-DD-algo-en-minusculas).`,
       );
   const actual = existsSync(join(raiz, INDICE)) ? readFileSync(join(raiz, INDICE), 'utf8') : '';
-  if (actual !== generarIndice(claves))
+  if (sueltas(actual).length)
+    problemas.push(
+      `${INDICE} trae novedades sueltas de una rama vieja. Corre: node scripts/devex/novedades.mjs ordenar`,
+    );
+  else if (actual !== generarIndice(claves))
     problemas.push(
       `${INDICE} no es el índice generado. Corre: node scripts/devex/novedades.mjs indice`,
     );
   return problemas;
+}
+
+/** Pasa a su archivo cada novedad suelta del índice y lo regenera. Devuelve las claves movidas. */
+export function ordenar(raiz) {
+  const ruta = join(raiz, INDICE);
+  const actual = existsSync(ruta) ? readFileSync(ruta, 'utf8') : '';
+  const movidas = [];
+  for (const x of sueltas(actual)) {
+    if (!x.clave || !CLAVE.test(x.clave)) continue;
+    const destino = join(raiz, CARPETA, `${x.clave}.ts`);
+    if (!existsSync(destino)) {
+      const cuerpo = x.texto.replace(/^ {2}/gm, '').replace(/,\s*$/, '');
+      writeFileSync(
+        destino,
+        `import type { NovedadConductores } from './tipo';\n\nexport default ${cuerpo} satisfies NovedadConductores;\n`,
+      );
+    }
+    movidas.push(x.clave);
+  }
+  const cambio = regenerar(raiz);
+  return { movidas, cambio };
 }
 
 export function regenerar(raiz) {
@@ -112,15 +187,52 @@ function principal(argv) {
     writeFileSync(a, fusionar(leer(o), leer(a), leer(b)));
     return 0;
   }
+  if (orden === 'resolver') {
+    // Para una unión que ya quedó en conflicto (el controlador todavía no estaba instalado): toma las
+    // tres versiones que guardó git, las une igual que el controlador, pasa lo suelto a su archivo y
+    // deja todo preparado. Uso: node scripts/devex/novedades.mjs resolver
+    const raizR = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      encoding: 'utf8',
+    }).trim();
+    const version = (n) => {
+      try {
+        return execFileSync('git', ['show', `:${n}:apps/servidor/src/novedadesConductores.ts`], {
+          cwd: raizR,
+          encoding: 'utf8',
+          maxBuffer: 64e6,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        });
+      } catch {
+        return '';
+      }
+    };
+    const [o, a, b] = [1, 2, 3].map(version);
+    if (!a && !b) {
+      console.log('novedades: no hay conflicto en apps/servidor/src/novedadesConductores.ts.');
+      return 0;
+    }
+    writeFileSync(join(raizR, 'apps/servidor/src/novedadesConductores.ts'), fusionar(o, a, b));
+    const raiz = raizR;
+    ordenar(raiz);
+    execFileSync('git', ['add', '--', 'apps/servidor/src/novedadesConductores.ts', CARPETA], {
+      cwd: raizR,
+      stdio: 'ignore',
+    });
+    console.log(
+      'novedades: conflicto resuelto y preparado (apps/servidor/src/novedadesConductores.ts).',
+    );
+    return 0;
+  }
   const raiz = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  if (orden === 'indice') {
+  if (orden === 'indice' || orden === 'ordenar') {
     // Una rama vieja sin la carpeta todavía no usa este índice: no se toca nada.
     if (!existsSync(join(raiz, CARPETA))) return 0;
-    if (regenerar(raiz)) {
-      console.log('novedades: índice regenerado');
-      if (resto.includes('--stage'))
-        execFileSync('git', ['add', '--', INDICE], { cwd: raiz, stdio: 'ignore' });
-    }
+    const { movidas, cambio } = ordenar(raiz);
+    if (movidas.length)
+      console.log(`novedades: ${movidas.length} pasada(s) a su archivo: ${movidas.join(', ')}`);
+    if (cambio) console.log('novedades: índice regenerado');
+    if (resto.includes('--stage') && (cambio || movidas.length))
+      execFileSync('git', ['add', '--', INDICE, CARPETA], { cwd: raiz, stdio: 'ignore' });
     return 0;
   }
   if (orden === 'comprobar') {
@@ -145,7 +257,7 @@ function principal(argv) {
     console.log(`Creada ${CARPETA}/${clave}.ts (y el índice). Llénala en español y en inglés.`);
     return 0;
   }
-  console.error('Uso: node scripts/devex/novedades.mjs <nueva|indice|comprobar|fusionar>');
+  console.error('Uso: node scripts/devex/novedades.mjs <nueva|indice|ordenar|comprobar|fusionar>');
   return 2;
 }
 
