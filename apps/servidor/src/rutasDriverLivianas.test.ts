@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
+import { medidorDeLecturas, sembrarVolumen } from './pruebas/lecturas';
+import { forzarMemoriaCorta } from './memoriaCorta';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  forzarMemoriaCorta(null);
+});
+
+async function escenario() {
+  vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+  let medidor!: ReturnType<typeof medidorDeLecturas>;
+  const m = mundo(
+    { STRIPE_SECRET_KEY: 'sk_test_x' },
+    { host: 'staging.tumbite.com', envolver: (db) => (medidor = medidorDeLecturas(db)).db },
+  );
+  await sembrarVolumen(m.DB);
+  await m.llamar('GET', '/datos/version');
+  const dueno = await m.cuenta('restaurante');
+  const admin = await m.cuenta('admin', 'Soporte Livianas');
+  const r = await m.llamar('PUT', '/datos/mi-restaurante', RESTAURANTE_BASE, dueno.token);
+  await m.llamar(
+    'PATCH',
+    `/datos/admin/restaurantes/${r.datos.restaurante.id}`,
+    { estado: 'aprobado' },
+    admin.token,
+  );
+  const rep = await m.cuenta('repartidor', 'Repartidor Livianas');
+  await m.DB.prepare(
+    "INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES (?, 1, 25.77, -80.19, datetime('now'), 'US-FL-MIAMI')",
+  )
+    .bind(rep.id)
+    .run();
+  return { m, medidor, rep };
+}
+
+/**
+ * C-DRIVER-LIVIANO (16 dic 2026, emergencia por base saturada) — todos los países. Las dos rutas que
+ * el Driver pregunta cada pocos segundos, medidas en la segunda petición de un mismo conductor (la de
+ * régimen). Sobre C-MENOS-LLAMADAS (que ya juntó las llamadas en lotes), panel-servicios pasaba de
+ * 17 consultas y 862 filas (medida pesimista con el volumen sembrado) a 13 consultas y 171 filas. El
+ * estado queda en 11 consultas y sin ninguna escritura. Lo personal (conectado, habilitaciones,
+ * pedidos, saldo) se sigue leyendo siempre.
+ */
+describe('C-DRIVER-LIVIANO', () => {
+  it('el estado y el panel de servicios del Driver hacen menos consultas en régimen', async () => {
+    const { m, medidor, rep } = await escenario();
+    forzarMemoriaCorta(true);
+    const medir = async (ruta: string) => {
+      await m.llamar('GET', ruta, undefined, rep.token);
+      const r = await medidor.medir(async () => {
+        const x = await m.llamar('GET', ruta, undefined, rep.token);
+        expect(x.estado).toBe(200);
+        return x;
+      });
+      return { consultas: r.lecturas.length, filas: r.total, sql: r.lecturas.map((l) => l.sql) };
+    };
+    const estado = await medir('/datos/repartidor/estado');
+    expect(estado.consultas, estado.sql.join('\n')).toBeLessThanOrEqual(11);
+    expect(estado.sql.some((q) => /INSERT|UPDATE/i.test(q))).toBe(false);
+    const panel = await medir('/datos/conductor/panel-servicios');
+    expect(panel.consultas, panel.sql.join('\n')).toBeLessThanOrEqual(13);
+    expect(panel.filas).toBeLessThan(200);
+  });
+
+  it('un conductor nuevo sigue naciendo con su ficha en la primera petición', async () => {
+    const { m, rep } = await escenario();
+    forzarMemoriaCorta(true);
+    const nuevo = await m.cuenta('repartidor', 'Repartidor Recien Llegado');
+    const r = await m.llamar('GET', '/datos/repartidor/estado', undefined, nuevo.token);
+    expect(r.estado).toBe(200);
+    const fila = await m.DB.prepare('SELECT 1 AS si FROM repartidores WHERE usuario_id = ?')
+      .bind(nuevo.id)
+      .first();
+    expect(fila).not.toBeNull();
+    expect(rep.id).not.toBe(nuevo.id);
+  });
+});

@@ -1,6 +1,7 @@
 import { CARROCERIAS, carroceriaHaceCarga } from '@tumbite/compartido';
 import type { Env } from './env';
 import { sqlAptos } from './aprobadosNoElegibles';
+import { recordar } from './memoriaCorta';
 import { notificar } from './notificaciones';
 
 /**
@@ -14,14 +15,17 @@ export const MENSAJE_SIN_RESTAURANTES =
 
 /** ¿Hay algún restaurante aprobado en la zona del conductor? (una lectura por índice). */
 export async function hayRestaurantesDelConductor(db: D1Database, conductorId: string) {
-  return Boolean(
-    await db
-      .prepare(
-        `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
+  // C-DRIVER-LIVIANO: de la memoria corta (un restaurante aprobado aparece en menos de un minuto).
+  return recordar(`hay_restaurantes:${conductorId}`, async () =>
+    Boolean(
+      await db
+        .prepare(
+          `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
           WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado' LIMIT 1`,
-      )
-      .bind(conductorId)
-      .first(),
+        )
+        .bind(conductorId)
+        .first(),
+    ),
   );
 }
 

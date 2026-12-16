@@ -1,4 +1,5 @@
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
@@ -623,12 +624,16 @@ export async function estadoDelConductor(
   // (y si no tiene, la misma de fábrica que usa la tabla de repartidores).
   // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez (con la base del panel de
   // servicios, `agrupador.ts`, sale en pocas tandas). El vehículo activo se lee unido a su ficha.
-  const edadesDe = serviciosQuePidenEdad(db).then(async (piden) => ({
-    piden,
-    edades: piden.length
-      ? await edadPorServicio(db, conductorId, piden)
-      : new Map<string, { falta: string | null }>(),
-  }));
+  // C-DRIVER-LIVIANO: lo que no cambia en segundos (qué servicios piden edad, los vehículos de cada
+  // servicio y el catálogo de la zona) sale de la memoria corta de 60 s.
+  const edadesDe = recordar('servicios_piden_edad', () => serviciosQuePidenEdad(db)).then(
+    async (piden) => ({
+      piden,
+      edades: piden.length
+        ? await edadPorServicio(db, conductorId, piden)
+        : new Map<string, { falta: string | null }>(),
+    }),
+  );
   // Si lo de abajo falla primero, este error no queda suelto (se espera más abajo).
   edadesDe.catch(() => undefined);
   const [rep, vehiculo, leida, prueba, habs, prefs, compat] = await Promise.all([
@@ -666,15 +671,18 @@ export async function estadoDelConductor(
       .prepare('SELECT servicio_id, activa FROM preferencias_servicio WHERE conductor_id = ?')
       .bind(conductorId)
       .all<{ servicio_id: string; activa: number }>(),
-    db
-      .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
-      .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    recordar('servicio_vehiculos', () =>
+      db
+        .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
+        .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    ),
   ]);
   const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
   const vale = (v: { estado: string } | null) =>
     Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
+  const zonaCatalogo = rep?.zona_id ?? null;
   const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
-    catalogo(db, rep?.zona_id ?? null),
+    recordar(`catalogo:${zonaCatalogo ?? ''}`, () => catalogo(db, zonaCatalogo)),
     edadesDe,
     db
       .prepare(
