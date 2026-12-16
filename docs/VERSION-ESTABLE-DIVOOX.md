@@ -109,10 +109,11 @@ nunca se queda sin destino. No queda como pendiente de Richard.
   y ciento treinta conversaciones de Camila. Son cerca de siete de cada diez de lo que hubo esta semana
   en el mismo tiempo. Comida y recargas por pago móvil no tienen uso: no entran en la 1.0 y siguen
   marcadas como sin certificar hasta que lo tengan.
-- **Ensayo de recuperación antes de la 1.0.** Se restaura el sitio de pruebas desde una copia de la base
-  (la copia del día o el viaje en el tiempo de la base), siguiendo la guía de restauración. Después se
-  cuadran el dinero y los viajes contra el original y se mide cuánto tarda todo. Sin ese ensayo hecho y
-  medido no se declara la 1.0.
+- **Ensayo de recuperación antes de la 1.0.** Se hace en una vista previa propia, con su base aparte
+  que se crea y se borra sola, nunca en el sitio de pruebas compartido (borraría lo de todos) ni en
+  producción. Ahí se restaura la copia de la base de pruebas siguiendo la guía de restauración, se
+  cuadran el dinero y los viajes contra el original y se mide cuánto tarda todo. Se hace cuando la
+  versión estable haya entrado a la rama principal. Sin ese ensayo hecho y medido no se declara la 1.0.
 - **Manifiesto de la versión.** Ese día se marca la versión con la etiqueta `divoox-estable-1.0`, y la
   etiqueta guarda el sistema entero, no solo el código: el commit, la versión del servidor publicada, la
   versión de Driver, del cliente y de Merchant en cada tienda, los servicios externos de Cloudflare, el
