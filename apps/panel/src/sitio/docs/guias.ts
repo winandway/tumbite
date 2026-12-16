@@ -3427,8 +3427,13 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/lleva-divoox-formulario-2-es.webp',
-            alt: 'La segunda parte del formulario: si conoces conductores, el tiempo que puedes dedicarle, la publicidad local, por qué te interesa y el mejor horario para llamarte.',
+            alt: 'La segunda parte del formulario: si conoces conductores, el tiempo que puedes dedicarle, la publicidad local, por qué te interesa, si vives en esa ciudad, a qué te dedicas y si has dirigido un equipo.',
             pie: 'Eliges con un toque; la publicidad va por rangos, sin montos exactos.',
+          },
+          {
+            src: '/docs/lleva-divoox-capital-es.webp',
+            alt: 'El final del formulario: el capital para el lanzamiento por rangos en dólares, de dónde saldría, cuándo podrías empezar, la casilla Entiendo que el capital de lanzamiento es mío y el mejor horario para llamarte.',
+            pie: 'Tu capital de lanzamiento, por rangos. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/lleva-divoox-listo-es.webp',
@@ -10243,8 +10248,13 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/lleva-divoox-formulario-2-en.webp',
-            alt: 'The second part of the form: whether you know drivers, the time you can dedicate, local advertising, why you are interested and the best time to call you.',
+            alt: 'The second part of the form: whether you know drivers, the time you can dedicate, local advertising, why you are interested, whether you live in that city, what you do and whether you have led a team.',
             pie: 'You choose with a tap; advertising goes by ranges, with no exact amounts.',
+          },
+          {
+            src: '/docs/lleva-divoox-capital-en.webp',
+            alt: 'The end of the form: launch capital by ranges in US dollars, where it would come from, when you could start, the box I understand the launch capital is mine, and the best time to call you.',
+            pie: 'Your launch capital, by ranges. The data in the image is sample data.',
           },
           {
             src: '/docs/lleva-divoox-listo-en.webp',

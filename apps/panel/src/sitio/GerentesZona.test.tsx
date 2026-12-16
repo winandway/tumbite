@@ -50,7 +50,7 @@ async function llenar(idioma: 'es' | 'en') {
   );
   await opcion(t('¿A qué te dedicas hoy?', 'What do you do today?'), 'negocio_propio');
   await userEvent.type(
-    screen.getByLabelText(t('Cuéntanos en una línea qué haces', 'Tell us in one line what you do')),
+    screen.getByLabelText(t('En una línea, qué haces', 'In one line, what you do')),
     'Comercio',
   );
   await opcion(

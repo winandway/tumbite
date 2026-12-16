@@ -123,10 +123,33 @@ for (const idioma of ['es', 'en']) {
         ? 'I want my city to have a reliable delivery and ride app.'
         : 'Quiero que mi ciudad tenga una app de viajes y pedidos confiable.',
     );
-  await page.getByTestId('candidato-horario-tarde').click();
-  await page.getByTestId('candidato-horario-tarde').scrollIntoViewIfNeeded();
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor y el capital de lanzamiento.
+  for (const id of [
+    'candidato-residencia-mas_5',
+    'candidato-ocupacion-negocio_propio',
+    'candidato-equipo-6_20',
+    'candidato-negocio-no',
+    'candidato-comercios-6_20',
+    'candidato-punto-si',
+    'candidato-vehiculo-si',
+  ])
+    await page.getByTestId(id).click();
+  await page.getByTestId('candidato-ocupacion').scrollIntoViewIfNeeded();
   await quieta();
   await page.screenshot({ path: join(salida, `lleva-divoox-formulario-2-${idioma}.png`) });
+  for (const id of [
+    'candidato-capital-3000_5000',
+    'candidato-origenCapital-propio',
+    'candidato-inicio-un_mes',
+    'candidato-aceptaCapital',
+    'candidato-horario-tarde',
+  ])
+    await page.getByTestId(id).click();
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="candidato-capital"]')?.scrollIntoView({ block: 'start' }),
+  );
+  await quieta();
+  await page.screenshot({ path: join(salida, `lleva-divoox-capital-${idioma}.png`) });
   await page.getByTestId('candidato-enviar').click();
   await page
     .getByTestId('candidato-listo-cerrar')
