@@ -230,6 +230,42 @@ describe('C-SOPORTE-GERENTE: la bandeja', () => {
     expect((lista.datos.conversaciones as Conv[]).map((c) => c.id)).not.toContain(persona);
   });
 
+  it('C-SOPORTE-RESUELTO-QUEDA: si la persona escribió de último («Gracias») y se marca resuelto, sale de pendientes y no vuelve sola', async () => {
+    const { m, a } = await escenario();
+    await encender(m, a.id);
+    const persona = await conversacion(m, { zona: EL_VIGIA.id, horas: 3 });
+    await m.DB.prepare(
+      `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en)
+       VALUES (?, ?, 'web', 'persona', 'Gracias', datetime('now', '-60 minutes'))`,
+    )
+      .bind(`${persona}-gracias`, persona)
+      .run();
+    const antes = await m.como(a.cookie, 'GET', 'support');
+    expect((antes.datos.conversaciones as Conv[]).map((c) => c.id)).toContain(persona);
+    expect((await m.como(a.cookie, 'POST', `support/${persona}/solve`)).estado).toBe(200);
+    // Una segunda vez, ya sin caso abierto, también cuenta (antes no dejaba huella).
+    expect((await m.como(a.cookie, 'POST', `support/${persona}/solve`)).estado).toBe(200);
+    const lista = await m.como(a.cookie, 'GET', 'support');
+    expect((lista.datos.conversaciones as Conv[]).map((c) => c.id)).not.toContain(persona);
+    expect(lista.datos.esperando).toBe(0);
+    // Lo mismo en la bandeja del superadministrador.
+    const sa = await m.admin('GET', 'camila/hilos?filtro=esperando');
+    const hilos = (sa.datos.hilos ?? sa.datos.personas ?? []) as Array<{
+      id: string;
+      esperando?: boolean;
+    }>;
+    expect(hilos.filter((h) => h.id === persona && h.esperando)).toHaveLength(0);
+    // Si la persona vuelve a escribir después, sí vuelve a la bandeja.
+    await m.DB.prepare(
+      `INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en)
+       VALUES (?, ?, 'web', 'persona', 'Otra cosa', datetime('now', '+1 minutes'))`,
+    )
+      .bind(`${persona}-otra`, persona)
+      .run();
+    const despues = await m.como(a.cookie, 'GET', 'support');
+    expect((despues.datos.conversaciones as Conv[]).map((c) => c.id)).toContain(persona);
+  });
+
   it('el gerente de operaciones con el permiso ve la ciudad de su Gerente y responde con su ficha', async () => {
     const { m, a } = await escenario();
     const lista = await m.como(a.cookie, 'GET', 'operations');

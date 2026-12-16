@@ -12,6 +12,9 @@ export function ponerZonaAgente(zona: string | null) {
   zonaActual = zona;
 }
 
+/** La zona que mira ahora (null = la principal). */
+export const zonaAgenteActual = () => zonaActual;
+
 export function pedir<T>(
   metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,
