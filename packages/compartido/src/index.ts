@@ -202,6 +202,7 @@ export * from './carga';
 export * from './tabuladorTexto';
 export * from './avisoIaVersion';
 export * from './permisosGerente';
+export * from './panicoCaso';
 export * from './divooxOne';
 export * from './billeteraGerente';
 export * from './tutoriales';

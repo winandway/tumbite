@@ -4133,7 +4133,15 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   atendida_en TEXT,
   atendida_por TEXT REFERENCES usuarios(id),
-  nota TEXT NOT NULL DEFAULT ''
+  nota TEXT NOT NULL DEFAULT '',
+  -- C-PANICO-PREGUNTA (16 dic 2026): lo que respondió la persona a «¿Estás bien?» ('bien' | 'ayuda'),
+  -- cuántas veces tocó el botón en ese viaje (5 minutos = un caso), cuándo subió a rojo y cómo se cerró.
+  respuesta TEXT,
+  respondida_en TEXT,
+  toques INTEGER NOT NULL DEFAULT 1,
+  ultimo_toque_en TEXT,
+  escalada_en TEXT,
+  cierre TEXT
 );
 CREATE INDEX IF NOT EXISTS emergencias_viaje_abiertas ON emergencias_viaje(atendida_en, creado_en);
 CREATE TABLE IF NOT EXISTS viajes_compartidos (

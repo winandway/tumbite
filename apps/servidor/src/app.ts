@@ -166,6 +166,7 @@ import { programaReferidos } from './rutas/programaReferidos';
 import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
+import { panicoGerente } from './rutas/panicoGerente';
 import { ponerAppPuente, puenteKycZona } from './rutas/puenteKycZona';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
@@ -1496,6 +1497,8 @@ app.route('/datos', socioFlota);
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
 app.route('/datos', permisosGerenteRutas);
+// C-PANICO-PREGUNTA: la pestaña «Pánico» del Gerente de Zona (permiso `panico.zona`).
+app.route('/datos', panicoGerente);
 // C-KYC-ZONA: la bandeja de Verificaciones del superadmin, recortada a la ciudad del gerente.
 app.route('/datos', puenteKycZona);
 ponerAppPuente(app);
