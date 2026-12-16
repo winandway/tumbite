@@ -55,7 +55,8 @@ jobs:
   # cambie una referencia trae su motivo («[referencias-visuales: …]»). Guía en CANDADOS.md.
   candado-visual:
     needs: previo
-    if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' }}
+    # C-VERIFY-PANTALLAS-EN-TRENES: solo en main, trenes y cola (las ramas sueltas, en su vista previa).
+    if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/')) }}
     runs-on: ubuntu-latest
     steps:
       # C-VERIFY-HISTORIA-LIGERA (12 dic 2026): la regla del motivo necesita los mensajes y los nombres
@@ -105,7 +106,8 @@ jobs:
       matrix:
         tanda: [1, 2, 3, 4, 5]
     needs: previo
-    if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' }}
+    # C-VERIFY-PANTALLAS-EN-TRENES: solo en main, trenes y cola (las ramas sueltas, en su vista previa).
+    if: ${{ needs.previo.outputs.ya != 'true' && needs.previo.outputs.ligero != 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/')) }}
     name: recorrido (tanda ${{ matrix.tanda }})
     steps:
       - uses: actions/checkout@v4
@@ -132,6 +134,9 @@ jobs:
   verify-listo:
     needs: [previo, compuerta, candado-visual, recorrido]
     if: ${{ always() }}
+    # C-VERIFY-PANTALLAS-EN-TRENES: en una rama suelta el veredicto se llama «verify-rama», nunca
+    # «verify-listo»: la protección de main solo acepta el verify completo (main, trenes y cola).
+    name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/')) && 'verify-listo' || 'verify-rama' }}
     runs-on: ubuntu-latest
     steps:
       # Solo hace falta el guion: bajar el repositorio entero tardaba medio minuto.
@@ -143,6 +148,7 @@ jobs:
           PREVIO: ${{ needs.previo.result }}
           YA: ${{ needs.previo.outputs.ya }}
           LIGERO: ${{ needs.previo.outputs.ligero }}
+          COMPLETO: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/')) }}
           COMPUERTA: ${{ needs.compuerta.result }}
           VISUAL: ${{ needs.candado-visual.result }}
           RECORRIDO: ${{ needs.recorrido.result }}

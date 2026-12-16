@@ -49,7 +49,7 @@ export function destinoPermitido(destino, colaAMain) {
 
 /**
  * Quiénes van en el próximo tren. `prs`: [{ numero, rama, sha, etiquetas: [], deOtroRepositorio }];
- * `verde(sha)` dice si esa versión tiene su verify completo en verde. Pura.
+ * `verde(sha)` dice si esa versión tiene el verify de su rama en verde. Pura.
  * - Solo entran PR de este repositorio, con «cola», sin «cola-rojo» ni «cola-conflicto», y en verde.
  * - Si alguno viene de un tren que salió en rojo («cola-solo»), pasa UNO solo, el más antiguo.
  * - Si no, hasta MAXIMO_POR_TREN, por orden de llegada (número de PR).
@@ -114,11 +114,14 @@ function corridas(sha) {
       '--limit',
       '50',
       '--json',
-      'name,status,conclusion,headSha,event,databaseId,url,createdAt',
+      'name,status,conclusion,headSha,event,databaseId,url,createdAt,headBranch',
     ]),
   );
 }
 const verde = (sha) => veredictoTren(corridas(sha), sha).ok;
+// C-VERIFY-PANTALLAS-EN-TRENES: para ENTRAR al tren basta el verify de su rama (sin pantallas); para
+// subir a main, «verde» exige el completo (tren o candidata).
+const verdeRama = (sha) => veredictoTren(corridas(sha), sha, { soloCompletas: false }).ok;
 
 function prsDe(destino) {
   return JSON.parse(
@@ -217,7 +220,7 @@ async function tren() {
     return 0;
   }
   etiquetasListas();
-  const { modo, tren: elegidos } = elegir(prsDe(destino), verde);
+  const { modo, tren: elegidos } = elegir(prsDe(destino), verdeRama);
   if (elegidos.length === 0) {
     aviso(
       `Cola de ${destino}: nadie listo (sin etiqueta «cola» o su verify todavía no está verde).`,
@@ -276,7 +279,7 @@ async function tren() {
   }
   // Si queda gente esperando, otra vuelta (solo si esta avanzó en algo: nunca un bucle en seco).
   const avanzo = integrado || !resultado.verde || fuera.length > 0 || aMano.length > 0;
-  if (avanzo && elegir(prsDe(destino), verde).tren.length > 0)
+  if (avanzo && elegir(prsDe(destino), verdeRama).tren.length > 0)
     intento('gh', [
       'workflow',
       'run',

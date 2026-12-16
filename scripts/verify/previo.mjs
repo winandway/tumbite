@@ -10,6 +10,7 @@
 // TODO: aquí solo se ahorra lo que es seguro ahorrar.
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { esRamaCompleta } from './ramaCompleta.mjs';
 
 /** Solo documentos internos: nada que entre en lo compilado ni en una pantalla. */
 const DOCUMENTO = [/^docs\/.+\.(md|pdf|txt)$/, /^[^/]+\.md$/];
@@ -29,6 +30,8 @@ export function yaVerificado(corridas, { sha, corrida, repositorio }) {
       c.status === 'completed' &&
       c.conclusion === 'success' &&
       (c.event === 'push' || c.event === 'workflow_dispatch') &&
+      // C-VERIFY-PANTALLAS-EN-TRENES: el verde de una rama suelta no trae las pantallas; no cuenta.
+      esRamaCompleta(c.head_branch) &&
       c.head_repository?.full_name === repositorio,
   );
 }

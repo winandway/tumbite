@@ -11,6 +11,7 @@
 //   node scripts/verify/tren.mjs subir <rama>                    → sube a main SOLO si esa versión está verde
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { esRamaCompleta } from './ramaCompleta.mjs';
 
 /** Una rama de tren se llama fase-tren-* para que la nube le corra el candado visual y sus pruebas. */
 export const esRamaDeTren = (rama) => /^fase-tren-[a-z0-9-]+$/.test(String(rama ?? ''));
@@ -19,12 +20,20 @@ export const esRamaDeTren = (rama) => /^fase-tren-[a-z0-9-]+$/.test(String(rama 
  * ¿Se puede subir a main la versión `sha`? Solo con un verify completo de la nube TERMINADO y VERDE
  * sobre ese mismo commit. Pura: recibe la lista de corridas de GitHub (gh run list --json).
  */
-export function veredictoTren(corridas, sha) {
+export function veredictoTren(corridas, sha, { soloCompletas = true } = {}) {
   const falta = [];
   if (!/^[0-9a-f]{7,40}$/.test(String(sha ?? '')))
     return { ok: false, falta: ['commit de la rama'] };
+  // C-VERIFY-PANTALLAS-EN-TRENES: para subir a main solo cuenta el verify de main, de un tren o de una
+  // candidata de la cola. El de una rama suelta no corre las pantallas: su verde no deja subir (la
+  // cola, con un solo PR, arma su candidata). `soloCompletas: false` = «¿su rama está verde?», lo que
+  // la cola mira para dejar entrar un PR al tren.
   const propias = (corridas ?? []).filter(
-    (c) => c && c.name === 'verify' && String(c.headSha ?? '').startsWith(sha),
+    (c) =>
+      c &&
+      c.name === 'verify' &&
+      String(c.headSha ?? '').startsWith(sha) &&
+      (!soloCompletas || esRamaCompleta(c.headBranch)),
   );
   if (propias.length === 0) falta.push('verify completo de la nube sobre este commit');
   else if (propias.some((c) => c.status !== 'completed')) falta.push('verify todavía corriendo');
@@ -50,7 +59,7 @@ function corridasDe(sha) {
       '--limit',
       '50',
       '--json',
-      'name,status,conclusion,headSha,event',
+      'name,status,conclusion,headSha,event,headBranch',
     ]),
   );
 }

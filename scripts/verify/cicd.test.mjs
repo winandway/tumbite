@@ -24,6 +24,8 @@ import {
   tocaFlujos,
 } from './cola.mjs';
 import { veredicto } from './listo.mjs';
+import { esRamaCompleta } from './ramaCompleta.mjs';
+import { veredictoTren } from './tren.mjs';
 import { corridaDe } from './nube.mjs';
 import { empujes, pasos, plan } from './prepush-ligero.mjs';
 import { esDocumento, soloDocumentos, yaVerificado } from './previo.mjs';
@@ -199,6 +201,7 @@ describe('C-VERIFY-UNA-SOLA-VEZ y C-VERIFY-SELECTIVO: el trabajo «previo»', ()
     status: 'completed',
     conclusion: 'success',
     event: 'push',
+    head_branch: 'fase-tren-16dic',
     head_repository: { full_name: 'winandway/tumbite' },
   };
 
@@ -581,5 +584,77 @@ describe('C-PUBLICAR-REVISA-ANTES: los dos paquetes se revisan antes de publicar
       en('publish_branch: yapanel-pruebas'),
     );
     expect(en('publish_branch: yapanel-pruebas')).toBeLessThan(en('publish_branch: yapanel-build'));
+  });
+});
+
+describe('C-VERIFY-PANTALLAS-EN-TRENES: las pruebas de pantalla corren en main, trenes y cola; nunca dos veces', () => {
+  it('main, los trenes y las candidatas de la cola corren el verify completo; una rama suelta no', () => {
+    for (const r of ['main', 'refs/heads/main', 'fase-tren-16dic', 'cola/main-123'])
+      expect(esRamaCompleta(r)).toBe(true);
+    for (const r of ['fase-devex-x', 'fase-tren', 'claude/algo', '', undefined])
+      expect(esRamaCompleta(r)).toBe(false);
+  });
+
+  it('verify.yml dice lo mismo que esRamaCompleta en las pantallas, el veredicto y su nombre', () => {
+    const condicion =
+      "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/'))";
+    // candado visual, recorrido, nombre del veredicto y COMPLETO: las cuatro con la misma condición.
+    expect(verify.split(condicion).length - 1).toBe(4);
+    expect(verify).toContain(`name: \${{ ${condicion} && 'verify-listo' || 'verify-rama' }}`);
+    expect(verify).toContain(`COMPLETO: \${{ ${condicion} }}`);
+    const prefijos = [...condicion.matchAll(/refs\/heads\/([\w/-]+)'/g)].map((m) => m[1]);
+    expect(prefijos).toEqual(['main', 'fase-tren-', 'cola/']);
+    for (const p of prefijos) expect(esRamaCompleta(p === 'main' ? p : `${p}x`)).toBe(true);
+  });
+
+  it('EN ROJO: en una rama suelta las pantallas saltadas valen; en un tren o sin dato, NUNCA', () => {
+    const suelta = {
+      previo: 'success',
+      ya: 'false',
+      ligero: 'false',
+      completo: 'false',
+      compuerta: 'success',
+      visual: 'skipped',
+      recorrido: 'skipped',
+    };
+    expect(veredicto(suelta)).toEqual([]);
+    expect(veredicto({ ...suelta, compuerta: 'skipped' })).toEqual(['compuerta: skipped']);
+    expect(veredicto({ ...suelta, recorrido: 'failure' })).toEqual(['recorrido: failure']);
+    expect(veredicto({ ...suelta, completo: 'true' })).toHaveLength(2);
+    expect(veredicto({ ...suelta, completo: undefined })).toHaveLength(2);
+  });
+
+  it('EN ROJO: el verde de una rama suelta no evita el verify completo de main', () => {
+    const base = { sha: 'abc', corrida: '10', repositorio: 'winandway/tumbite' };
+    const corrida = {
+      id: 9,
+      head_sha: 'abc',
+      status: 'completed',
+      conclusion: 'success',
+      event: 'push',
+      head_repository: { full_name: 'winandway/tumbite' },
+    };
+    expect(yaVerificado([{ ...corrida, head_branch: 'fase-devex-x' }], base)).toBe(false);
+    expect(yaVerificado([{ ...corrida, head_branch: 'cola/main-1' }], base)).toBe(true);
+  });
+
+  it('EN ROJO: para subir a main solo vale el verde completo; para entrar al tren, el de su rama', () => {
+    const sha = 'a'.repeat(40);
+    const suelta = {
+      name: 'verify',
+      status: 'completed',
+      conclusion: 'success',
+      headSha: sha,
+      headBranch: 'fase-devex-x',
+    };
+    expect(veredictoTren([suelta], sha).ok).toBe(false);
+    expect(veredictoTren([suelta], sha, { soloCompletas: false }).ok).toBe(true);
+    expect(veredictoTren([{ ...suelta, headBranch: 'cola/main-9' }], sha).ok).toBe(true);
+    expect(leer('scripts/verify/cola.mjs')).toMatch(/elegir\(prsDe\(destino\), verdeRama\)/);
+    expect(leer('scripts/verify/cola.mjs')).not.toMatch(/elegir\(prsDe\(destino\), verde\)/);
+    expect(leer('scripts/verify/cola.mjs')).toContain('headBranch');
+    expect(leer('scripts/verify/tren.mjs')).toContain(
+      "'name,status,conclusion,headSha,event,headBranch'",
+    );
   });
 });
