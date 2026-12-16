@@ -434,6 +434,69 @@ describe('C-SIN-CONDUCTORES-CERCA · lee poco con el volumen de un sitio con uso
   });
 });
 
+describe('C-LLAMADO-SOLO-LOS-CERCANOS', () => {
+  it('la tanda solo mira si el reparto tomaría a los 40 desconectados más cercanos, nunca a toda la ciudad', async () => {
+    const { sembrarVolumen } = await import('./pruebas/lecturas');
+    const { CERCANOS_POR_LLAMADO } = await import('./sinConductoresCerca');
+    sinExpo();
+    // Cada consulta del llamado que pregunta «¿lo tomaría el reparto?» (la vista del reparto, decenas de
+    // lecturas por conductor), con los conductores sobre los que corre.
+    const aptos: unknown[][] = [];
+    let espiada!: D1Database;
+    const m = mundo(
+      {},
+      {
+        host: 'staging.tumbite.com',
+        envolver: (db) =>
+          (espiada = new Proxy(db, {
+            get(t, prop) {
+              if (prop !== 'prepare') return Reflect.get(t, prop, t) as unknown;
+              return (sql: string) => {
+                const st = t.prepare(sql);
+                if (!sql.includes('de_la_zona')) return st;
+                return new Proxy(st, {
+                  get(x, q) {
+                    if (q !== 'bind') return Reflect.get(x, q, x) as unknown;
+                    return (...b: unknown[]) => {
+                      aptos.push(b);
+                      return x.bind(...b);
+                    };
+                  },
+                });
+              };
+            },
+          })),
+      },
+    );
+    await sembrarVolumen(m.DB);
+    await m.llamar('GET', '/datos/version');
+    // Cuentas reales (las de ejemplo nunca se llaman): así la tanda llega a mirar a quién llamar.
+    await m.DB.prepare(
+      "UPDATE usuarios SET correo = replace(correo, '@ejemplo.com', '@correo-real.com') WHERE rol = 'repartidor' AND id LIKE 'vol-u-%'",
+    ).run();
+    const enLaCiudad = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM repartidores WHERE zona_id = 'US-FL-MIAMI' AND conectado = 0 AND lat IS NOT NULL",
+    ).first<{ n: number }>();
+    expect(Number(enLaCiudad?.n)).toBeGreaterThan(3 * CERCANOS_POR_LLAMADO);
+    await llamarConductoresCerca(undefined, espiada, {
+      id: 'op-volumen',
+      servicioId: 'carro',
+      zonaId: 'US-FL-MIAMI',
+      lat: ORIGEN.lat,
+      lng: ORIGEN.lng,
+      pais: 'US',
+      moneda: 'USD',
+      comision: 0,
+    });
+    expect(aptos).toHaveLength(1);
+    const lista = aptos[0]!.find((b) => typeof b === 'string' && b.startsWith('['));
+    expect(lista, 'la vista del reparto corre sobre toda la ciudad').toBeDefined();
+    const ids = JSON.parse(String(lista)) as string[];
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.length).toBeLessThanOrEqual(CERCANOS_POR_LLAMADO);
+  });
+});
+
 /**
  * Tope de filas por consulta con el volumen de pruebas (unos 500 conductores desconectados en la misma ciudad: 537 filas; sin acotar a la ciudad, 18.696). La tanda
  * del llamado lee los conductores DESCONECTADOS de esa ciudad por índice (nunca la tabla entera de
