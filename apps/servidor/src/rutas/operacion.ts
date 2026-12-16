@@ -4221,6 +4221,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'camila_tickets_atrasados',
     critica: false,
     cada: 'media_hora',
+    minuto: 5, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
     correr: async (env, db) => {
       await camilaTicketsAtrasados(env, db);
@@ -4446,6 +4447,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'rezagados',
     critica: false,
     cada: 'media_hora',
+    minuto: 11, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 960,
     correr: (env, db) => correrRezagados(env, db),
   },
@@ -4635,6 +4637,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'puntos',
     critica: false,
     cada: 'media_hora',
+    minuto: 17, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 25 * 4,
     correr: (_env, db) => ponerAlDiaPuntos(db),
   },
