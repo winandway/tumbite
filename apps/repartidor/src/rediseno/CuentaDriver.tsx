@@ -174,6 +174,20 @@ export function CuentaDriver({
             agentes cerca) vive aquí, arriba, y no en el inicio. Para el Gerente, «Mi equipo» sigue
             primero (C-MI-EQUIPO-A-LA-VISTA). El bloque lo arma el inicio, que tiene la sesión. */}
         {zonaYSoporte}
+        {/* C-WHATSAPP-EN-CUENTA (precisión de Richard por Gerencia, 16 dic 2026): los datos de su
+            Gerente de Zona quedan junto a «Mi equipo e invitaciones», que va justo debajo. */}
+        {gerente ? null : (
+          <ListaDriver testID="cuenta-lista-equipo">
+            <FilaDriver
+              primera
+              icono="people-outline"
+              titulo={t.equipo}
+              detalle={t.equipoDetalle}
+              alTocar={() => alIr('miEquipo')}
+              testID="cuenta-mi-equipo"
+            />
+          </ListaDriver>
+        )}
         <ListaDriver testID="cuenta-lista-trabajo">
           <FilaDriver
             primera
@@ -271,15 +285,6 @@ export function CuentaDriver({
               testID="cuenta-invita-clientes"
             />
           ) : null}
-          {gerente ? null : (
-            <FilaDriver
-              icono="people-outline"
-              titulo={t.equipo}
-              detalle={t.equipoDetalle}
-              alTocar={() => alIr('miEquipo')}
-              testID="cuenta-mi-equipo"
-            />
-          )}
         </ListaDriver>
         <ListaDriver testID="cuenta-lista-ayuda">
           <FilaDriver

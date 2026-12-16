@@ -9,6 +9,9 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+// La versión del texto del aviso de IA que trae hoy la app (packages/compartido/src/avisoIaVersion.ts).
+const VERSION_AVISO_IA = 'aviso-2026-12-10';
+
 const [base, salida] = process.argv.slice(2);
 if (!base || !salida) {
   console.error('Uso: node scripts/docs/capturar-whatsapp-en-cuenta.mjs <url> <carpeta>');
@@ -34,9 +37,23 @@ const gerente = (en) => ({
     telefonoUrl: 'tel:+10000000000',
     whatsappUrl: 'https://wa.me/10000000000',
     grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
-    venta: null,
-    pagoMovil: null,
-    formasPago: [],
+    venta: {
+      direccion: en
+        ? '120 Main Street, Novi, across from the park'
+        : 'Avenida Principal 120, El Vigía, frente a la plaza',
+      lat: null,
+      lng: null,
+      horario: en ? 'Mon to Sat, 8:00 AM to 6:00 PM' : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+    },
+    pagoMovil: en
+      ? null
+      : {
+          banco: '0000',
+          bancoNombre: 'Banco de ejemplo',
+          telefono: '0412-000-0000',
+          documento: 'V-00000000',
+        },
+    formasPago: en ? ['efectivo', 'tarjeta'] : [],
   },
 });
 const grupo = (en, bienvenida) => ({
@@ -93,6 +110,8 @@ async function cuenta(idioma) {
     acepto: true,
     plataforma: 'web',
     desde: 'aviso',
+    // C-AVISO-IA-ROBOT: con la versión del texto de hoy, para que el aviso no tape el inicio.
+    aviso: VERSION_AVISO_IA,
   });
   await pedir('/datos/cuentas/lugar', d.token, { lugar: LUGAR }, 'PUT');
   return d;
@@ -121,6 +140,16 @@ const tomar = async (d, idioma) => {
   await page.route('**/datos/repartidor/mi-gerente', (x) => x.fulfill({ json: gerente(en) }));
   await page.route('**/datos/repartidor/agentes-cerca', (x) => x.fulfill({ json: agentes(en) }));
   await page.route('**/datos/cuentas/grupo-zona/vista', (x) => x.fulfill({ json: { ok: true } }));
+  // Un conductor ya APROBADO (sin pasos pendientes) y, en español, de la zona de El Vigía (con su
+  // Gerente de Zona). Todo de prueba: la cuenta es nueva y las respuestas se fijan aquí.
+  await page.route('**/datos/conductor/que-te-falta', (x) =>
+    x.fulfill({ json: { faltas: [], enEspera: false } }),
+  );
+  await page.route('**/datos/repartidor/estado', async (x) => {
+    const r = await x.fetch();
+    const j = await r.json();
+    x.fulfill({ response: r, json: en ? j : { ...j, zonaId: 'VE-MER-ELVIGIA' } });
+  });
   return { ctx, page };
 };
 const quieta = async (page) => {

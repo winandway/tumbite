@@ -61,6 +61,15 @@ describe('C-WHATSAPP-EN-CUENTA: Cuenta reúne las tres piezas en «Tu zona y sop
     expect(inicio).toMatch(/zonaYSoporte=\{\s*<ZonaYSoporteDriver\b/);
   });
 
+  it('«Mi equipo e invitaciones» va justo debajo del bloque, junto a los datos del Gerente', () => {
+    const cuerpo = cuenta.slice(cuenta.indexOf('export function CuentaDriver'));
+    const bloque = cuerpo.indexOf('{zonaYSoporte}');
+    const equipo = cuerpo.indexOf('testID="cuenta-lista-equipo"');
+    expect(equipo).toBeGreaterThan(bloque);
+    expect(equipo).toBeLessThan(cuerpo.indexOf('testID="cuenta-lista-trabajo"'));
+    expect(cuerpo.match(/testID="cuenta-mi-equipo"/g)).toHaveLength(2);
+  });
+
   it('el bloque tiene su título en español y en inglés', () => {
     expect(bloque).toContain("titulo: 'Tu zona y soporte'");
     expect(bloque).toContain("titulo: 'Your zone and support'");
