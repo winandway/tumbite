@@ -70,6 +70,7 @@ export * from './TarjetaChatViaje';
 export * from './SelectorLugar';
 export * from './ubicacionRegistro';
 export * from './LugarCuenta';
+export * from './InvitacionGerente';
 export * from './hojaLugar';
 export * from './AsiSeVeElLugar';
 export * from './RedesSociales';

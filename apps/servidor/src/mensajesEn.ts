@@ -227,19 +227,15 @@ export const MENSAJES_EN = new Map<string, string>([
     'Escribe la versión con tres números, como 0.1.52.',
     'Write the version with three numbers, like 0.1.52.',
   ],
-  // C-PANICO-ANTES-DE-ACTIVAR
-  [
-    'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
-    'This zone has no panic contact: add one before activating drivers.',
-  ],
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES y C-CUPOS-REGALO-ZONA
   [
     'Esta ciudad todavía no recibe conductores. Te avisamos apenas abra.',
     "This city isn't taking drivers yet. We'll let you know as soon as it opens.",
   ],
+  // C-SIN-AVISO-PANICO-SIN-RESPONSABLE: el mensaje ya no habla del contacto de pánico.
   [
-    'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
-    'This city is not taking drivers yet: it needs its panic contact (Zones).',
+    'Esta ciudad todavía no recibe conductores. Escribe al equipo de Divoox para abrirla.',
+    "This city isn't taking drivers yet. Write to the Divoox team to open it.",
   ],
   ['Ese cupo no existe.', 'That quota does not exist.'],
   [

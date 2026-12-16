@@ -165,8 +165,6 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-FECHA-GUARDADA: la fecha de nacimiento escrita a mano (con motivo y auditoría).
   'PUT /admin/conductores/:id/fecha-nacimiento': 'repartidores.gestionar',
   'GET /admin/conductores/:id/ciudades-destino': 'repartidores.ver',
-  // C-PANICO-ANTES-DE-ACTIVAR: si su zona tiene responsable de pánico (solo lee).
-  'GET /admin/conductores/:id/panico-zona': 'repartidores.ver',
   // C-REGRESO-PASAJERO (25 nov 2026): la ciudad base del conductor y los números del regreso por país.
   'GET /admin/conductores/:id/ciudad-base': 'repartidores.ver',
   'PUT /admin/conductores/:id/ciudad-base': 'repartidores.gestionar',
@@ -360,6 +358,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/solicitudes-franquicia': 'config.ver',
   // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona son de toda la empresa (como las de franquicia).
   'GET /admin/postulaciones-gerente': 'config.ver',
+  'GET /admin/postulaciones-gerente/demanda': 'config.ver',
   'GET /admin/postulaciones-gerente/:id': 'config.ver',
   'PUT /admin/postulaciones-gerente/:id': 'config.editar',
   // ─── Comercios
@@ -987,7 +986,6 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/usuarios/:id/lugar': ficha('persona'),
   'PUT /admin/conductores/:id/fecha-nacimiento': ficha('repartidor'),
   'GET /admin/conductores/:id/ciudades-destino': ficha('repartidor'),
-  'GET /admin/conductores/:id/panico-zona': ficha('repartidor'),
   'GET /admin/conductores/:id/ciudad-base': ficha('repartidor'),
   'PUT /admin/conductores/:id/ciudad-base': ficha('repartidor'),
   'GET /admin/regreso/ajustes': CONFIG,
@@ -1139,6 +1137,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/seguridad': AUDITORIA,
   'GET /admin/solicitudes-franquicia': CENTRAL,
   'GET /admin/postulaciones-gerente': CENTRAL,
+  'GET /admin/postulaciones-gerente/demanda': CENTRAL,
   'GET /admin/postulaciones-gerente/:id': CENTRAL,
   'PUT /admin/postulaciones-gerente/:id': CENTRAL,
   'GET /admin/restaurantes': CONSULTA,

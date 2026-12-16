@@ -2,6 +2,7 @@ import { avisarRed } from './sondeo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
 import type { HitoDesdeApp } from './rastro';
 import type { LugarCuenta } from './lugarCuenta';
+import type { CandidatoGerenteEnvio, InvitacionGerente } from './candidatoGerente';
 
 /** C-BIENVENIDA-GRUPO-ZONA: lo que responde `GET /datos/cuentas/grupo-zona`. */
 export type RespuestaGrupoZona = {
@@ -28,6 +29,11 @@ export type RespuestaLugarCuenta = {
    * se la deja pasar sin elegirla. Un servidor viejo no la manda: entonces cuenta `lugar === null`.
    */
   falta?: boolean;
+  /**
+   * C-CANDIDATO-GERENTE: su ciudad no tiene servicio o no tiene Gerente de Zona: se le dan las gracias
+   * y se la invita a ser el Gerente de Zona. Un servidor viejo no la manda.
+   */
+  invitarGerente?: InvitacionGerente | null;
 };
 
 /** C-SIN-CIUDAD-NO-EXISTE: ¿a esta cuenta le falta su ciudad? (con la regla de un servidor viejo). */
@@ -441,6 +447,9 @@ export function crearApi(op: OpcionesApi) {
     /** C-REGISTRO-TODO-EL-PAIS: cambia dónde vive. Nunca responde «no disponible». */
     cambiarLugarCuenta: (lugar: LugarCuenta) =>
       pedir<RespuestaLugarCuenta>('PUT', '/datos/cuentas/lugar', { lugar }),
+    /** C-CANDIDATO-GERENTE: el formulario corto «Sé el Gerente de Zona de {zona}». */
+    candidatoGerente: (d: CandidatoGerenteEnvio) =>
+      pedir<{ ok: true; id: string }>('POST', '/datos/cuentas/candidato-gerente', d),
     /** C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona y si toca la bienvenida (una vez). */
     grupoZona: () => pedir<RespuestaGrupoZona>('GET', '/datos/cuentas/grupo-zona'),
     /** C-BIENVENIDA-GRUPO-ZONA: ya vio la bienvenida; no vuelve a salir en ningún aparato. */

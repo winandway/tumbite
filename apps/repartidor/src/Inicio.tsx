@@ -269,6 +269,7 @@ import {
   SegmentadoDriver,
   AvisoLugarCuenta,
   AvisoActivarAvisos,
+  TarjetaInvitacionGerente,
   HojaAvisosApagados,
   useHojaSinAvisos,
   useAvisoActivarVisible,
@@ -4669,6 +4670,8 @@ export function Inicio() {
       />
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
+      {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. */}
+      <TarjetaInvitacionGerente estilo={{ marginTop: 12 }} />
       <QueTeFalta
         api={api}
         idioma={idioma}

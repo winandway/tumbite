@@ -18,7 +18,7 @@ type Cobertura = {
 const TEXTOS = {
   es: {
     zonaVacia: 'Todavía no hay restaurantes en tu zona.',
-    fueraDeZona: 'Todavía no llegamos a tu zona. Pronto estaremos en más ciudades.',
+    fueraDeZona: 'Todavía no llegamos a tu zona. Te avisamos apenas abramos.',
     error: 'No pudimos cargar los restaurantes. Revisa tu conexión.',
     noSeActualizo: 'No pudimos actualizar la lista. Te mostramos la última que cargó.',
     reintentar: 'Intentar de nuevo',
@@ -28,7 +28,7 @@ const TEXTOS = {
   },
   en: {
     zonaVacia: 'No restaurants in your area yet.',
-    fueraDeZona: 'We’re not in your area yet. We’re coming to more cities soon.',
+    fueraDeZona: 'We’re not in your area yet. We’ll let you know as soon as we open.',
     error: 'We couldn’t load the restaurants. Check your connection.',
     noSeActualizo: 'We couldn’t refresh the list. Showing the last one that loaded.',
     reintentar: 'Try again',

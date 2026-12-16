@@ -186,11 +186,8 @@ export async function aprobadosNoElegibles(
 }
 
 /** Piezas de la salud que se ven en rojo y avisan, pero no ponen el sitio en 503. */
-// C-PANICO-CENTRAL: una zona sin responsable de pánico es de operación: se ve en rojo y avisa, sin
-// tumbar la salud del sitio.
 export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'aprobadosNoElegibles',
-  'panicoZonas',
   // C-REGISTRO-TODO-EL-PAIS: un paso fallido de los que esperan su ciudad no es una caída del sitio.
   'esperaCiudades',
   // C-COMISION-VE-POR-DEFECTO: una ciudad con comercios sin comisión es un aviso de negocio, no una

@@ -24,7 +24,6 @@ import { guardarFoto } from '../fotoLimpia';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { heredarResponsablesPanico } from '../panicoZona';
-import { telefonoE164 } from '../sms';
 import { MAX_DOC_BYTES, estadoDelConductor } from './servicios';
 import { paisDelConductor } from '../paisConductor';
 import { anotarDecisionHumana } from './verificacionConductor';
@@ -292,14 +291,11 @@ conductorPapeles.get('/admin/conductores/:id/ciudades-destino', async (c) => {
   const id = c.req.param('id');
   const actual = await paisDelConductor(db, id);
   const { results } = await db
-    .prepare(
-      'SELECT id, nombre, pais, responsable_telefono FROM zonas WHERE activa = 1 ORDER BY pais, nombre',
-    )
+    .prepare('SELECT id, nombre, pais FROM zonas WHERE activa = 1 ORDER BY pais, nombre')
     .all<{
       id: string;
       nombre: string;
       pais: string | null;
-      responsable_telefono: string | null;
     }>();
   const acceso = accesoDe(c);
   const ciudades = results
@@ -317,39 +313,12 @@ conductorPapeles.get('/admin/conductores/:id/ciudades-destino', async (c) => {
       id: z.id,
       nombre: z.nombre,
       pais: z.pais ?? 'US',
-      // C-PANICO-ANTES-DE-ACTIVAR: el panel avisa ANTES de pasar a alguien a una ciudad sin responsable.
-      sinResponsablePanico: !telefonoE164(z.responsable_telefono),
     }));
   return c.json({ actual: { zonaId: actual.zona_id, pais: actual.pais }, ciudades });
 });
 
-/**
- * C-PANICO-ANTES-DE-ACTIVAR: la ficha del conductor (Verificaciones y su ficha) avisa ANTES de aprobarlo
- * si su zona no tiene responsable de pánico, o si el que tiene se copió de otra zona. Solo lee.
- */
-conductorPapeles.get('/admin/conductores/:id/panico-zona', async (c) => {
-  exigir(c, 'admin');
-  const f = await base(c)
-    .prepare(
-      `SELECT z.id, z.nombre, z.responsable_telefono AS t, f.nombre AS de
-         FROM repartidores r JOIN zonas z ON z.id = r.zona_id
-         LEFT JOIN zonas f ON f.id = z.responsable_heredado_de AND z.responsable_heredado_de <> ''
-        WHERE r.usuario_id = ?`,
-    )
-    .bind(c.req.param('id'))
-    .first<{ id: string; nombre: string; t: string | null; de: string | null }>();
-  if (!f) return c.json({ zona: null });
-  const sinResponsable = !telefonoE164(f.t);
-  // C-AVISOS-ZONA-LOCALES: mientras el equipo de la zona tiene el aviso en su plazo, aquí solo se informa.
-  const { escaladoEnZona } = await import('../avisosZona');
-  const tipo = sinResponsable ? 'panico_sin_responsable' : f.de ? 'panico_copiado' : null;
-  return c.json({
-    zona: { id: f.id, nombre: f.nombre },
-    sinResponsable,
-    heredadoDe: f.de ?? '',
-    atiendeLocal: tipo ? !(await escaladoEnZona(base(c), f.id, tipo)) : false,
-  });
-});
+// C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): la ficha del conductor ya no
+// avisa de una zona sin responsable de pánico (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
 
 conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
   const admin = exigir(c, 'admin');
