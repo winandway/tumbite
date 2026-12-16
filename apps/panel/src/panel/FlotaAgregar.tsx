@@ -1,0 +1,395 @@
+import { useEffect, useState } from 'react';
+import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { MenuTresPuntos } from './MenuTresPuntos';
+import { pedir } from './api';
+
+/**
+ * C-FLOTA-REGIMEN (16 dic 2026, Richard por Gerencia: «cuando él nos pase la lista de los nombres,
+ * buscarlos uno por uno e irlos agregando… que él los vea cuántos tiene»). En la ficha del Socio de
+ * Flota, «Agregar conductores»: un buscador (nombre, celular, cédula o placa) y una casilla para pegar
+ * la lista del socio, que se busca línea por línea. Si hay dudas (dos personas con el mismo nombre) se
+ * elige a mano por su placa, su celular y su ciudad. Entrar a la flota cambia su forma de cobro: el
+ * regalo queda en cero y su dinero a su favor (lo dice el servidor al agregar). Cada alta y baja queda
+ * en el historial con quién la hizo y cuándo.
+ */
+const T = {
+  es: {
+    titulo: 'Agregar conductores',
+    ayuda: (s: string) =>
+      `Para quien ya estaba registrado y no usó el código. Al entrar a la flota de ${s} trabaja sin recargar y paga cada semana lo que trabajó: su saldo de regalo queda en cero y lo que cargó con su dinero queda a su favor. Le llega un aviso en Divoox Driver.`,
+    buscar: 'Buscar por nombre, celular, cédula o placa',
+    botonBuscar: 'Buscar',
+    lista: 'Pega la lista de nombres (uno por línea)',
+    botonLista: 'Buscar la lista',
+    buscando: 'Buscando…',
+    nadie: 'No encontramos a nadie. Prueba con su celular, su cédula o su placa.',
+    varios: (n: number) => `Hay ${n} personas con ese nombre. Elige la correcta.`,
+    uno: 'Encontramos a esta persona.',
+    agregar: 'Agregar a la flota',
+    yaEn: (f: string) => `Ya está en la flota de ${f}`,
+    sinPlaca: 'sin placa',
+    sinAprobar: 'sin aprobar todavía',
+    agregado: (n: string, promo: string | null, propio: string | null) =>
+      `${n} entró a la flota.${promo ? ` Su saldo de regalo (${promo}) quedó en cero.` : ''}${propio ? ` ${propio} de su dinero quedan a su favor.` : ''}`,
+    enFlota: (n: number) =>
+      n === 1 ? 'En la flota: 1 conductor' : `En la flota: ${n} conductores`,
+    vacia: 'Todavía no hay nadie en la flota.',
+    persona: 'Conductor',
+    desde: 'Desde',
+    semana: 'Esta semana',
+    deuda: 'Deuda',
+    viajes: (n: number) => (n === 1 ? '1 viaje' : `${n} viajes`),
+    acciones: 'Más acciones',
+    quitar: 'Quitar de la flota',
+    confirmarQuitar: (n: string) =>
+      `¿Quitar a ${n} de la flota? Su deuda queda a su nombre y vuelve a la forma de cobro normal de su ciudad.`,
+    quitado: (n: string) => `${n} salió de la flota.`,
+    historial: 'Historial de altas y bajas',
+    alta: 'Entró',
+    baja: 'Salió',
+    porCodigo: 'con el código',
+    porEquipo: (a: string | null) => (a ? `agregado por ${a}` : 'agregado por el equipo'),
+    quitadoPor: (a: string | null) => (a ? `quitado por ${a}` : 'quitado por el equipo'),
+    sinHistorial: 'Sin movimientos todavía.',
+  },
+  en: {
+    titulo: 'Add drivers',
+    ayuda: (s: string) =>
+      `For people who were already signed up and didn’t use the code. Once in ${s}’s fleet they work without topping up and pay each week for what they worked: their gift balance goes to zero and what they loaded with their own money stays in their favor. They get a notice in Divoox Driver.`,
+    buscar: 'Search by name, cell phone, ID number or plate',
+    botonBuscar: 'Search',
+    lista: 'Paste the list of names (one per line)',
+    botonLista: 'Search the list',
+    buscando: 'Searching…',
+    nadie: 'We didn’t find anyone. Try their cell phone, ID number or plate.',
+    varios: (n: number) => `There are ${n} people with that name. Pick the right one.`,
+    uno: 'We found this person.',
+    agregar: 'Add to the fleet',
+    yaEn: (f: string) => `Already in ${f}’s fleet`,
+    sinPlaca: 'no plate',
+    sinAprobar: 'not approved yet',
+    agregado: (n: string, promo: string | null, propio: string | null) =>
+      `${n} joined the fleet.${promo ? ` Their gift balance (${promo}) went to zero.` : ''}${propio ? ` ${propio} of their own money stays in their favor.` : ''}`,
+    enFlota: (n: number) => (n === 1 ? 'In the fleet: 1 driver' : `In the fleet: ${n} drivers`),
+    vacia: 'No one is in the fleet yet.',
+    persona: 'Driver',
+    desde: 'Since',
+    semana: 'This week',
+    deuda: 'Owed',
+    viajes: (n: number) => (n === 1 ? '1 trip' : `${n} trips`),
+    acciones: 'More actions',
+    quitar: 'Remove from the fleet',
+    confirmarQuitar: (n: string) =>
+      `Remove ${n} from the fleet? Their debt stays in their name and they go back to their city’s regular billing.`,
+    quitado: (n: string) => `${n} left the fleet.`,
+    historial: 'History of joins and removals',
+    alta: 'Joined',
+    baja: 'Left',
+    porCodigo: 'with the code',
+    porEquipo: (a: string | null) => (a ? `added by ${a}` : 'added by the team'),
+    quitadoPor: (a: string | null) => (a ? `removed by ${a}` : 'removed by the team'),
+    sinHistorial: 'No activity yet.',
+  },
+};
+
+type Candidato = {
+  id: string;
+  nombre: string;
+  celular: string | null;
+  ciudad: string | null;
+  placa: string | null;
+  flota: string | null;
+  aprobado: boolean;
+};
+type Cuenta = {
+  moneda: string;
+  deuda: number;
+  tope: number;
+  viajes: number;
+  generado: number;
+  estado: string;
+};
+type Miembro = { id: string; nombre: string; desde: string; cuenta: Cuenta | null };
+type Movimiento = {
+  accion: 'alta' | 'baja';
+  via: 'codigo' | 'admin';
+  cuando: string;
+  conductor: string;
+  autor: string | null;
+  promoBorrado: number;
+  saldoPropio: number;
+  moneda: string | null;
+};
+type Linea = { texto: string; candidatos: Candidato[] | null };
+
+export function FlotaAgregar({
+  idioma,
+  socio,
+}: {
+  idioma: Idioma;
+  socio: { id: string; nombre: string };
+}) {
+  const t = enIdioma(T, idioma);
+  const i = idioma === 'en' ? 'en' : 'es';
+  const [q, setQ] = useState('');
+  const [resultados, setResultados] = useState<Candidato[] | null>(null);
+  const [lista, setLista] = useState('');
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [miembros, setMiembros] = useState<Miembro[]>([]);
+  const [historial, setHistorial] = useState<Movimiento[]>([]);
+  const [ok, setOk] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const base = `/datos/admin/socios-flota/${encodeURIComponent(socio.id)}`;
+
+  // Cada alta o baja pide la lista de nuevo (sube «vuelta»); la respuesta llega en el callback.
+  const [vuelta, setVuelta] = useState(0);
+  const cargar = () => setVuelta((v) => v + 1);
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ conductores: Miembro[]; historial: Movimiento[] }>('GET', `${base}/conductores`)
+      .then((r) => {
+        if (!vivo) return;
+        setMiembros(r.conductores);
+        setHistorial(r.historial);
+      })
+      .catch((x: unknown) => {
+        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [base, vuelta]);
+
+  const buscarUno = (texto: string) =>
+    pedir<{ conductores: Candidato[] }>(
+      'GET',
+      `${base}/buscar?q=${encodeURIComponent(texto)}`,
+    ).then((r) => r.conductores);
+
+  async function buscar(e: React.FormEvent) {
+    e.preventDefault();
+    if (q.trim().length < 2) return;
+    setError('');
+    setOcupado(true);
+    try {
+      setResultados(await buscarUno(q.trim()));
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function buscarLista(e: React.FormEvent) {
+    e.preventDefault();
+    const textos = [
+      ...new Set(
+        lista
+          .split('\n')
+          .map((l) => l.trim())
+          .filter((l) => l.length >= 2),
+      ),
+    ].slice(0, 100);
+    setError('');
+    setLineas(textos.map((texto) => ({ texto, candidatos: null })));
+    // Una por una (como lo pidió Richard), para no cargar la base con cien búsquedas a la vez.
+    for (const [n, texto] of textos.entries()) {
+      let candidatos: Candidato[] = [];
+      try {
+        candidatos = await buscarUno(texto);
+      } catch (x) {
+        setError(x instanceof ErrorApi ? x.message : String(x));
+      }
+      setLineas((ls) => ls.map((l, k) => (k === n ? { ...l, candidatos } : l)));
+    }
+  }
+
+  async function agregar(c: Candidato) {
+    setError('');
+    setOk('');
+    try {
+      const r = await pedir<{ promoBorrado: number; saldoPropio: number }>(
+        'POST',
+        `${base}/conductores`,
+        { usuarioId: c.id },
+      );
+      setOk(
+        t.agregado(
+          c.nombre,
+          r.promoBorrado > 0 ? formatearMonto(r.promoBorrado, 'USD', i) : null,
+          r.saldoPropio > 0 ? formatearMonto(r.saldoPropio, 'USD', i) : null,
+        ),
+      );
+      const marcar = (x: Candidato) => (x.id === c.id ? { ...x, flota: socio.nombre } : x);
+      setResultados((rs) => rs?.map(marcar) ?? null);
+      setLineas((ls) => ls.map((l) => ({ ...l, candidatos: l.candidatos?.map(marcar) ?? null })));
+      cargar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
+  async function quitar(m: Miembro) {
+    if (!window.confirm(t.confirmarQuitar(m.nombre))) return;
+    setError('');
+    setOk('');
+    try {
+      await pedir('DELETE', `${base}/conductores/${encodeURIComponent(m.id)}`);
+      setOk(t.quitado(m.nombre));
+      cargar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+
+  const tarjeta = (c: Candidato) => (
+    <li key={c.id} className="flota-candidato">
+      <div>
+        <strong>{c.nombre}</strong>
+        <span className="pista">
+          {' · '}
+          {[c.placa ?? t.sinPlaca, c.celular, c.ciudad, c.aprobado ? null : t.sinAprobar]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </div>
+      {c.flota ? (
+        <span className="insignia">{t.yaEn(c.flota)}</span>
+      ) : (
+        <button type="button" className="boton secundario" onClick={() => void agregar(c)}>
+          {t.agregar}
+        </button>
+      )}
+    </li>
+  );
+
+  return (
+    <div className="flex-tarjeta" data-testid="flota-agregar">
+      <h4>{t.titulo}</h4>
+      <p className="pista">{t.ayuda(socio.nombre)}</p>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {ok ? (
+        <p className="texto-exito" role="status">
+          {ok}
+        </p>
+      ) : null}
+      <form className="formulario" noValidate onSubmit={(e) => void buscar(e)}>
+        <label className="campo">
+          {t.buscar}
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <button type="submit" className="boton" disabled={ocupado}>
+          {ocupado ? t.buscando : t.botonBuscar}
+        </button>
+      </form>
+      {resultados ? (
+        <ul className="flota-candidatos" data-testid="flota-resultados">
+          {resultados.length ? resultados.map(tarjeta) : <li className="pista">{t.nadie}</li>}
+        </ul>
+      ) : null}
+      <form className="formulario" noValidate onSubmit={(e) => void buscarLista(e)}>
+        <label className="campo">
+          {t.lista}
+          <textarea rows={5} value={lista} onChange={(e) => setLista(e.target.value)} />
+        </label>
+        <button type="submit" className="boton secundario">
+          {t.botonLista}
+        </button>
+      </form>
+      {lineas.length ? (
+        <ol className="flota-lineas">
+          {lineas.map((l, n) => (
+            <li key={`${n}-${l.texto}`} data-testid={`flota-linea-${n}`}>
+              <p>
+                <strong>{l.texto}</strong>{' '}
+                <span className="pista">
+                  {l.candidatos == null
+                    ? t.buscando
+                    : l.candidatos.length === 0
+                      ? t.nadie
+                      : l.candidatos.length === 1
+                        ? t.uno
+                        : t.varios(l.candidatos.length)}
+                </span>
+              </p>
+              {l.candidatos?.length ? (
+                <ul className="flota-candidatos">{l.candidatos.map(tarjeta)}</ul>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      <h4>{t.enFlota(miembros.length)}</h4>
+      {miembros.length === 0 ? (
+        <p className="pista">{t.vacia}</p>
+      ) : (
+        <div className="tabla-ancha">
+          <table
+            className="tabla"
+            data-testid="flota-miembros"
+            aria-label={t.enFlota(miembros.length)}
+          >
+            <thead>
+              <tr>
+                <th>{t.persona}</th>
+                <th>{t.desde}</th>
+                <th>{t.semana}</th>
+                <th>{t.deuda}</th>
+                <th aria-label={t.acciones} />
+              </tr>
+            </thead>
+            <tbody>
+              {miembros.map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    <strong>{m.nombre}</strong>
+                  </td>
+                  <td>{m.desde.slice(0, 10)}</td>
+                  <td>
+                    {m.cuenta
+                      ? `${t.viajes(m.cuenta.viajes)} · ${formatearMonto(m.cuenta.generado, m.cuenta.moneda, i)}`
+                      : '—'}
+                  </td>
+                  <td>
+                    {m.cuenta
+                      ? `${formatearMonto(m.cuenta.deuda, m.cuenta.moneda, i)} / ${formatearMonto(m.cuenta.tope, m.cuenta.moneda, i)}`
+                      : '—'}
+                  </td>
+                  <td>
+                    <MenuTresPuntos
+                      etiqueta={`${t.acciones}: ${m.nombre}`}
+                      opciones={[{ texto: t.quitar, peligro: true, alTocar: () => void quitar(m) }]}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <h4>{t.historial}</h4>
+      {historial.length === 0 ? (
+        <p className="pista">{t.sinHistorial}</p>
+      ) : (
+        <ul className="flota-historial" data-testid="flota-historial">
+          {historial.map((h, n) => (
+            <li key={`${h.cuando}-${n}`}>
+              <span className="pista">{h.cuando.slice(0, 16)}</span>{' '}
+              <strong>{h.accion === 'alta' ? t.alta : t.baja}</strong> {h.conductor} ·{' '}
+              {h.accion === 'baja'
+                ? t.quitadoPor(h.autor)
+                : h.via === 'codigo'
+                  ? t.porCodigo
+                  : t.porEquipo(h.autor)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

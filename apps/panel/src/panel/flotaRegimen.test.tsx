@@ -1,0 +1,243 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+vi.mock('qrcode', () => ({
+  default: { toDataURL: vi.fn(async () => 'data:image/png;base64,QR') },
+}));
+
+import { FlotaAgregar } from './FlotaAgregar';
+import { FlotaCobroSemanal } from './FlotaCobroSemanal';
+import { MiFlotaSocio } from './MiFlotaSocio';
+
+/**
+ * C-FLOTA-REGIMEN (16 dic 2026, Richard por Gerencia) — todos los países. «Agregar conductores» del
+ * superadmin (buscador y lista pegada, uno por uno, elegir a mano si hay dudas, quitar, historial), el
+ * interruptor del cobro semanal y el dinero de la semana en «Mi flota». Respuestas simuladas con la
+ * forma exacta del contrato del servidor.
+ */
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+type Llamada = { metodo: string; ruta: string; cuerpo: unknown };
+function servidor(respuestas: Record<string, (c: Llamada) => unknown>): Llamada[] {
+  const llamadas: Llamada[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const c = {
+      metodo: init?.method ?? 'GET',
+      ruta: String(url),
+      cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined,
+    };
+    llamadas.push(c);
+    for (const [clave, f] of Object.entries(respuestas)) {
+      const [m, r] = clave.split(' ');
+      if (m === c.metodo && c.ruta.includes(r ?? ''))
+        return new Response(JSON.stringify(f(c)), { status: m === 'POST' ? 201 : 200 });
+    }
+    return new Response(JSON.stringify({ error: 'sin simular' }), { status: 404 });
+  });
+  return llamadas;
+}
+
+const ANA = {
+  id: 'u-ana',
+  nombre: 'Ana Pérez',
+  celular: '•••• 0101',
+  ciudad: 'Ciudad Ejemplo',
+  placa: 'AB123CD',
+  flota: null,
+  aprobado: true,
+};
+const ANA2 = { ...ANA, id: 'u-ana2', placa: 'XY987ZW', celular: '•••• 0202' };
+const LUIS = { ...ANA, id: 'u-luis', nombre: 'Luis Gómez', placa: null, flota: 'Otro Socio' };
+
+describe('C-FLOTA-REGIMEN · Agregar conductores (superadmin)', () => {
+  it('la lista pegada se busca línea por línea; con dos iguales se elige a mano', async () => {
+    let enFlota: unknown[] = [];
+    const llamadas = servidor({
+      'GET /buscar?q=Ana%20P%C3%A9rez': () => ({ conductores: [ANA, ANA2] }),
+      'GET /buscar?q=Luis%20G%C3%B3mez': () => ({ conductores: [LUIS] }),
+      'GET /buscar?q=Nadie': () => ({ conductores: [] }),
+      'GET /conductores': () => ({ conductores: enFlota, historial: [] }),
+      'POST /conductores': () => {
+        enFlota = [{ id: 'u-ana2', nombre: 'Ana Pérez', desde: '2026-12-16', cuenta: null }];
+        return { ok: true, promoBorrado: 500, saldoPropio: 300 };
+      },
+    });
+    render(<FlotaAgregar idioma="es" socio={{ id: 's1', nombre: 'Socio Ejemplo' }} />);
+    await userEvent.type(
+      await screen.findByLabelText('Pega la lista de nombres (uno por línea)'),
+      'Ana Pérez\nLuis Gómez\nNadie',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar la lista' }));
+    const ana = await screen.findByTestId('flota-linea-0');
+    expect(ana.textContent).toContain('Hay 2 personas con ese nombre. Elige la correcta.');
+    expect(ana.textContent).toContain('AB123CD');
+    expect(ana.textContent).toContain('XY987ZW');
+    const luis = await screen.findByTestId('flota-linea-1');
+    expect(luis.textContent).toContain('Ya está en la flota de Otro Socio');
+    expect(within(luis).queryByRole('button', { name: /Agregar/ })).toBeNull();
+    expect((await screen.findByTestId('flota-linea-2')).textContent).toContain(
+      'No encontramos a nadie',
+    );
+    // Elige la segunda Ana (la placa XY987ZW).
+    const botones = within(ana).getAllByRole('button', { name: /Agregar a la flota/ });
+    await userEvent.click(botones[1]!);
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({ usuarioId: 'u-ana2' }),
+    );
+    expect(await screen.findByText(/Ana Pérez entró a la flota/)).toBeTruthy();
+    expect(screen.getByText(/5,00 US\$|5.00/)).toBeTruthy();
+  });
+
+  it('el buscador encuentra uno y se puede quitar a quien ya está, con su historial', async () => {
+    const llamadas = servidor({
+      'GET /buscar?q=AB123': () => ({ conductores: [ANA] }),
+      'GET /conductores': () => ({
+        conductores: [
+          {
+            id: 'u-ana',
+            nombre: 'Ana Pérez',
+            desde: '2026-12-16 10:00:00',
+            cuenta: {
+              conductorId: 'u-ana',
+              moneda: 'USD',
+              deuda: 1200,
+              aFavor: 0,
+              tope: 5000,
+              viajes: 4,
+              generado: 8000,
+              comision: 1200,
+              estado: 'al_dia',
+            },
+          },
+        ],
+        historial: [
+          {
+            accion: 'alta',
+            via: 'admin',
+            cuando: '2026-12-16 10:00:00',
+            conductor: 'Ana Pérez',
+            autor: 'Equipo Divoox',
+            promoBorrado: 500,
+            saldoPropio: 0,
+            moneda: 'USD',
+          },
+        ],
+      }),
+      'DELETE /conductores/u-ana': () => ({ ok: true }),
+    });
+    vi.stubGlobal('confirm', () => true);
+    render(<FlotaAgregar idioma="es" socio={{ id: 's1', nombre: 'Socio Ejemplo' }} />);
+    const tabla = await screen.findByTestId('flota-miembros');
+    expect(tabla.textContent).toContain('Ana Pérez');
+    expect(screen.getByTestId('flota-historial').textContent).toContain('Equipo Divoox');
+    await userEvent.type(
+      screen.getByLabelText('Buscar por nombre, celular, cédula o placa'),
+      'AB123',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect((await screen.findByTestId('flota-resultados')).textContent).toContain('AB123CD');
+    // Quitar vive en el menú de tres puntos, nunca a la vista.
+    expect(within(tabla).queryByRole('menuitem', { name: 'Quitar de la flota' })).toBeNull();
+    await userEvent.click(within(tabla).getByRole('button', { name: 'Más acciones: Ana Pérez' }));
+    await userEvent.click(within(tabla).getByRole('menuitem', { name: 'Quitar de la flota' }));
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === 'DELETE')).toBe(true));
+  });
+
+  it('en inglés', async () => {
+    servidor({ 'GET /conductores': () => ({ conductores: [], historial: [] }) });
+    render(<FlotaAgregar idioma="en" socio={{ id: 's1', nombre: 'Socio Ejemplo' }} />);
+    expect(await screen.findByLabelText('Paste the list of names (one per line)')).toBeTruthy();
+    expect(screen.getByLabelText('Search by name, cell phone, ID number or plate')).toBeTruthy();
+  });
+});
+
+describe('C-FLOTA-REGIMEN · el interruptor del cobro semanal', () => {
+  it('nace apagado y se enciende con un toque', async () => {
+    let encendido = false;
+    const llamadas = servidor({
+      'GET /datos/admin/flota-cobro-semanal': () => ({ encendido, actualizadoEn: null }),
+      'PUT /datos/admin/flota-cobro-semanal': (c) => {
+        encendido = (c.cuerpo as { encendido: boolean }).encendido;
+        return { encendido };
+      },
+    });
+    render(<FlotaCobroSemanal idioma="es" />);
+    const caja = await screen.findByRole('checkbox', { name: /Cobro semanal de las flotas/ });
+    expect((caja as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(caja);
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toEqual({ encendido: true }),
+    );
+  });
+});
+
+describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
+  const VISTA = {
+    socio: {
+      nombre: 'Socio Ejemplo',
+      codigo: 'EJEMPLO05',
+      ciudad: 'Ciudad Ejemplo',
+      enlace: 'https://divoox.com/join/EJEMPLO05',
+    },
+    resumen: {
+      total: 1,
+      conectados: 0,
+      aprobados: 1,
+      enVerificacion: 0,
+      generado: 30000,
+      viajes: 12,
+      deuda: 5000,
+      bloqueados: 1,
+      moneda: 'USD',
+    },
+    semana: { semana: '2026-12-11', diaPago: '2026-12-17', vence: '2026-12-18 03:59:00' },
+    cobroSemanal: false,
+    participacion: null,
+    conductores: [
+      {
+        id: 'c1',
+        nombre: 'Conductor Uno',
+        desde: '2026-12-16 10:00:00',
+        vehiculo: 'auto',
+        estado: 'aprobado',
+        conectado: false,
+        cuenta: {
+          conductorId: 'c1',
+          moneda: 'USD',
+          deuda: 5000,
+          aFavor: 0,
+          tope: 5000,
+          viajes: 12,
+          generado: 30000,
+          comision: 4500,
+          estado: 'tope',
+        },
+      },
+    ],
+  };
+  it('lo generado, la deuda contra el tope, el día de pago y quién llegó al tope', async () => {
+    servidor({ 'GET /datos/socio-flota/mi-flota': () => VISTA });
+    render(<MiFlotaSocio idioma="es" />);
+    const tabla = await screen.findByTestId('mi-flota-tabla');
+    expect(tabla.textContent).toContain('Llegó al tope');
+    expect(tabla.textContent).toMatch(/50[.,]00/);
+    expect(screen.getByTestId('mi-flota-semana').textContent).toContain('jueves 17 dic');
+    // Sin el cobro semanal encendido no se promete ningún 3 %.
+    expect(screen.queryByText(/3 %/)).toBeNull();
+  });
+  it('con el cobro semanal encendido muestra su 3 %', async () => {
+    servidor({
+      'GET /datos/socio-flota/mi-flota': () => ({
+        ...VISTA,
+        cobroSemanal: true,
+        participacion: { ganancia: 600, publicidad: 300 },
+      }),
+    });
+    render(<MiFlotaSocio idioma="en" />);
+    expect(await screen.findByText(/Your 3 %/)).toBeTruthy();
+  });
+});

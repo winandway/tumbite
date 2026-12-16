@@ -8,6 +8,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
+import { FlotaAgregar } from './FlotaAgregar';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { pedir } from './api';
 
@@ -37,6 +38,8 @@ const T = {
     descargar: 'Descargar el QR para imprimir',
     unir: 'Su cuenta de Divoox: correo o celular con el que entra',
     unirBoton: 'Unir la cuenta',
+    agregarConductores: 'Agregar conductores',
+    cerrarAgregar: 'Cerrar «Agregar conductores»',
     unida: (n: string) => `Cuenta unida: ${n}. Ya ve «Mi flota» en su panel.`,
   },
   en: {
@@ -59,6 +62,8 @@ const T = {
     descargar: 'Download the QR to print',
     unir: 'Their Divoox account: the email or cell phone they sign in with',
     unirBoton: 'Link the account',
+    agregarConductores: 'Add drivers',
+    cerrarAgregar: 'Close “Add drivers”',
     unida: (n: string) => `Account linked: ${n}. They now see “My fleet” in their panel.`,
   },
 };
@@ -277,6 +282,7 @@ function FichaSocio({
   setError: (s: string) => void;
 }) {
   const [qr, setQr] = useState('');
+  const [agregando, setAgregando] = useState(false);
   const b = useBorrador({
     formulario: `socio-flota-cuenta-${socio.id}`,
     cuenta: 'superadmin',
@@ -324,11 +330,24 @@ function FichaSocio({
           <p>
             {t.enlace}: <a href={socio.enlace}>{socio.enlace}</a>
           </p>
-          <button type="button" className="boton" onClick={() => void descargar()}>
-            {t.descargar}
-          </button>
+          <div className="flex-inline" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="boton" onClick={() => void descargar()}>
+              {t.descargar}
+            </button>
+            <button
+              type="button"
+              className="boton secundario"
+              aria-expanded={agregando}
+              onClick={() => setAgregando((a) => !a)}
+            >
+              {agregando ? t.cerrarAgregar : t.agregarConductores}
+            </button>
+          </div>
         </div>
       </div>
+      {agregando ? (
+        <FlotaAgregar idioma={idioma} socio={{ id: socio.id, nombre: socio.nombre }} />
+      ) : null}
       <AvisoBorrador
         visible={b.recuperado}
         idioma={idioma}

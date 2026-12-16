@@ -1,0 +1,32 @@
+/* C-FLOTA-REGIMEN: el dinero de la semana en «Mi flota». Ganancia en verde, deuda en rojo. */
+.mi-flota-parte {
+  display: grid;
+  gap: 4px;
+  background: #e8f6ee;
+  border: 1px solid #bfe5cd;
+  border-radius: 14px;
+  padding: 16px 18px;
+  max-width: 420px;
+  margin: 12px 0;
+}
+.mi-flota-parte span {
+  font-weight: 600;
+  color: #0d5c2e;
+}
+.mi-flota-parte strong {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  color: #0d7a3a;
+}
+.mi-flota-parte small {
+  color: #2f5a40;
+}
+.mi-flota-verde {
+  color: #0d7a3a;
+  font-weight: 600;
+}
+.mi-flota-rojo {
+  color: #c20a1a;
+  font-weight: 600;
+}
