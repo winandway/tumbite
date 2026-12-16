@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-SEMAFORO-COMPARA-ANTES · el semáforo de producción compara la salud de antes y de después de publicar (16 dic 2026, Gerencia) — todos los países · flujo publicar
+
+- **Qué se rompía:** el paso «Semáforo de producción» exigía 200 en `/datos/salud` y marcaba «failure» en CADA publicación (6208ce4, 1426856) aunque la versión quedaba en vivo: la salud da 503 por piezas que ya estaban rojas antes (viajes, panicoZonas, revisiones olvidadas del saldo). Una marca roja que sale siempre no la mira nadie.
+- **Qué se hizo:** el flujo `publicar` guarda la salud de producción ANTES de publicar (`node scripts/verify/saludComparada.mjs leer`, solo lectura) y el semáforo, con `SALUD_ANTES`, compara: confirma la versión tres veces seguidas aunque la salud dé 503 y falla solo si una pieza pasó a rojo («error»), si la base, el esquema o el entorno no están «ok», si la versión no es la publicada o si la salud no responde. Los rojos que ya estaban salen como aviso con su nombre y su detalle. Sin la salud de antes, todo rojo cuenta como nuevo. El semáforo de PRUEBAS no cambia (sigue exigiendo 200).
+- **Cómo comprobar (vista en ROJO):** `npx vitest run --coverage=false scripts/verify/saludComparada.test.mjs`. Con `const nuevas = []` (esconder los rojos nuevos) fallan tres pruebas. Contra producción, en solo lectura: `leer https://divoox.com <archivo>` y `comparar <archivo> https://divoox.com <versión>`.
+- **Qué NO tocar:** la salud NO se cambia para que responda 200 a la fuerza; no se quita la base, el esquema ni el entorno de las piezas críticas; no se trata un rojo como viejo si no se leyó la salud de antes.
+
 ## C-ESTADO-HORA-ACTUALIZACION y C-ESTADO-PAGINA-CORTA · cada actualización con su hora real y la página corta (16 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y web pública
 
 - **Qué faltaba:** para contar el incidente del 15 dic de punta a punta (diez o más pasos) había que cargarlo después, y cada actualización quedaba con la hora de la carga. Y con muchas actualizaciones la página se volvía larga.
