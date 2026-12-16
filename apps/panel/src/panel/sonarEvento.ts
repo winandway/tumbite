@@ -1,3 +1,5 @@
+import { crearAudioAlarma } from './volumenAlarma';
+
 /**
  * C-VERIFICACIONES-EN-VIVO (23 nov 2026, Richard) — la pieza ÚNICA «sonar por evento nuevo» del panel.
  * Suenan la verificación lista para revisar, los documentos y vehículos por revisar y los mensajes a
@@ -124,7 +126,8 @@ export function entornoNavegador(): Entorno {
   };
   return {
     sonarUnaVez: (src, alTerminar) => {
-      const audio = new Audio(src);
+      // C-VOLUMEN-ALARMA: el volumen de la cuenta, puesto al nacer el sonido.
+      const audio = crearAudioAlarma(src);
       let vivo = true;
       const soltar = () => {
         vivo = false;

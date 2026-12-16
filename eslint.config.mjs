@@ -71,6 +71,16 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
+    // C-RASTREO-NO-SE-APAGA: el parche propio de expo-location (postinstall y plugin de Driver) y el
+    // plugin que escribe los archivos Kotlin: rutas armadas desde la raíz del repositorio.
+    files: ['scripts/parches/*.cjs', 'plugins/rastreo-fondo-android.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'security/detect-non-literal-fs-filename': 'off',
+    },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     languageOptions: { globals: { ...globals.browser, ...globals.node } },

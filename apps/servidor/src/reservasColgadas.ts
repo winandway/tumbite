@@ -18,66 +18,108 @@ import {
 import { cerrarReservasPorCancelacion } from './internacional/cobroDirecto';
 import { liberarReserva, reservaVigente } from './internacional/libro';
 
-/** Cuántas revisa como mucho en una vuelta (cada una son dos filas del libro). */
+/** Cuántas arregla como mucho en una vuelta (cada una son dos filas del libro). */
 export const LOTE_RESERVAS_COLGADAS = 50;
+/** Cuántas filas de lo apartado mira como mucho en una vuelta (la ventana desde el corte). */
+const FILAS_VENTANA = 500;
 
-/** Reservas de comida de repartidores que ya no tienen el pedido (o el pedido se canceló). */
-export async function reservasComidaColgadas(
+type Colgada =
+  | { tipo: 'viaje'; operacionId: string; conductorId: string }
+  | { tipo: 'comida'; pedidoId: string; repartidorId: string };
+
+/**
+ * UNA pasada por lo apartado desde el corte y de más de N minutos, por FECHA con el índice parcial
+ * `libro_reservado_fecha` (C-LECTURAS-VUELTA-RUTAS: nunca todas las reservas de la historia). De ahí
+ * salen las candidatas; cada una se confirma después por su clave (viaje o pedido). Una devolución
+ * de los últimos minutos que quede fuera de la ventana solo hace que se pida devolver otra vez, y
+ * la devolución es idempotente.
+ */
+export async function candidatasColgadas(
   db: D1Database,
-  o: { desde: string | null; minutos: number | null; limite?: number },
-): Promise<{ pedidoId: string; repartidorId: string; cancelado: boolean }[]> {
+  desde: string,
+  minutos = MINUTOS_RESERVA_COLGADA,
+): Promise<Colgada[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.pedido_id AS pedidoId, l.cuenta_id AS repartidorId,
-              (p.estado = 'cancelado') AS cancelado
-         FROM libro l JOIN pedidos p ON p.id = l.pedido_id
-        -- Por el índice único de la referencia: solo las reservas de comida, nunca el libro entero.
-        WHERE l.referencia >= 'reserva:' AND l.referencia < 'reserva;'
-          AND l.bolsillo = 'reservado' AND substr(l.referencia, -10) = ':reservado'
-          AND (p.estado = 'cancelado'
-               OR (p.estado <> 'entregado' AND (p.repartidor_id IS NULL OR p.repartidor_id <> l.cuenta_id))
-               OR (p.estado = 'entregado' AND p.repartidor_id <> l.cuenta_id))
-          AND (?1 IS NULL OR l.creado_en >= ?1)
-          AND (?2 IS NULL OR l.creado_en < datetime('now', ?2))
+      `SELECT l.cuenta_id, l.monto, l.referencia, l.pedido_id FROM libro l INDEXED BY libro_reservado_fecha
+        WHERE l.bolsillo = 'reservado' AND l.creado_en >= ?1 AND l.creado_en < datetime('now', ?2)
         LIMIT ?3`,
     )
-    .bind(
-      o.desde,
-      o.minutos == null ? null : `-${o.minutos} minutes`,
-      o.limite ?? LOTE_RESERVAS_COLGADAS,
-    )
-    .all<{ pedidoId: string; repartidorId: string; cancelado: number }>();
-  const colgadas: { pedidoId: string; repartidorId: string; cancelado: boolean }[] = [];
-  for (const f of results)
-    if ((await reservaVigente(db, f.pedidoId, f.repartidorId)).monto > 0)
-      colgadas.push({ ...f, cancelado: Number(f.cancelado) === 1 });
-  return colgadas;
+    .bind(desde, `-${minutos} minutes`, FILAS_VENTANA)
+    .all<{
+      cuenta_id: string;
+      monto: number;
+      referencia: string | null;
+      pedido_id: string | null;
+    }>();
+  const viajes = new Map<string, { operacionId: string; conductorId: string; suma: number }>();
+  const comida = new Map<string, Colgada>();
+  for (const f of results) {
+    const ref = f.referencia ?? '';
+    if (ref.startsWith('reserva_viaje:')) {
+      const operacionId = ref.slice('reserva_viaje:'.length).split(':')[0] ?? '';
+      const clave = `${operacionId}|${f.cuenta_id}`;
+      const v = viajes.get(clave) ?? { operacionId, conductorId: f.cuenta_id, suma: 0 };
+      v.suma += Number(f.monto);
+      viajes.set(clave, v);
+    } else if (ref.startsWith('reserva:') && ref.endsWith(':reservado') && f.pedido_id)
+      comida.set(`${f.pedido_id}|${f.cuenta_id}`, {
+        tipo: 'comida',
+        pedidoId: f.pedido_id,
+        repartidorId: f.cuenta_id,
+      });
+  }
+  return [
+    ...[...viajes.values()]
+      .filter((v) => v.suma > 0)
+      .map((v): Colgada => ({
+        tipo: 'viaje',
+        operacionId: v.operacionId,
+        conductorId: v.conductorId,
+      })),
+    ...comida.values(),
+  ].slice(0, LOTE_RESERVAS_COLGADAS);
 }
 
-/** Cierra una reserva de comida colgada: cancelado = la regla de cancelación; si no, se libera. */
-async function cerrarComida(
-  db: D1Database,
-  r: { pedidoId: string; repartidorId: string; cancelado: boolean },
-) {
-  if (r.cancelado) await cerrarReservasPorCancelacion(db, r.pedidoId);
-  else await liberarReserva(db, r.pedidoId, r.repartidorId, 'reparada_colgada');
-  return (await reservaVigente(db, r.pedidoId, r.repartidorId)).monto <= 0;
+/** ¿El pedido ya no es de ese repartidor (o se canceló)? Por su clave. */
+async function pedidoAjeno(db: D1Database, pedidoId: string, repartidorId: string) {
+  const p = await db
+    .prepare('SELECT estado, repartidor_id FROM pedidos WHERE id = ?')
+    .bind(pedidoId)
+    .first<{ estado: string; repartidor_id: string | null }>();
+  if (!p) return null;
+  if (p.estado === 'cancelado') return { cancelado: true };
+  return p.repartidor_id !== repartidorId ? { cancelado: false } : null;
 }
 
 /** La vuelta del reloj. Devuelve cuántas reservas arregló (viajes y comida). */
 export async function repararReservasColgadas(db: D1Database) {
   const desde = await corteReservasColgadas(db);
   let viajes = 0;
-  for (const r of await reservasSinViaje(db, {
-    desde,
-    minutos: MINUTOS_RESERVA_COLGADA,
-    limite: LOTE_RESERVAS_COLGADAS,
-  }))
-    if ((await devolverReservaViaje(db, r.operacionId, r.conductorId, 'reparada_colgada')) > 0)
-      viajes++;
   let comida = 0;
-  for (const r of await reservasComidaColgadas(db, { desde, minutos: MINUTOS_RESERVA_COLGADA }))
-    if (await cerrarComida(db, r)) comida++;
+  for (const c of await candidatasColgadas(db, desde)) {
+    if (c.tipo === 'viaje') {
+      // Se confirma con la misma regla de siempre: el viaje ya no es suyo y la reserva es del corte.
+      const sigue = (
+        await reservasSinViaje(db, {
+          operacionId: c.operacionId,
+          desde,
+          minutos: MINUTOS_RESERVA_COLGADA,
+        })
+      ).some((r) => r.conductorId === c.conductorId);
+      if (
+        sigue &&
+        (await devolverReservaViaje(db, c.operacionId, c.conductorId, 'reparada_colgada')) > 0
+      )
+        viajes++;
+      continue;
+    }
+    const ajeno = await pedidoAjeno(db, c.pedidoId, c.repartidorId);
+    if (!ajeno || (await reservaVigente(db, c.pedidoId, c.repartidorId)).monto <= 0) continue;
+    if (ajeno.cancelado) await cerrarReservasPorCancelacion(db, c.pedidoId);
+    else await liberarReserva(db, c.pedidoId, c.repartidorId, 'reparada_colgada');
+    if ((await reservaVigente(db, c.pedidoId, c.repartidorId)).monto <= 0) comida++;
+  }
   return { viajes, comida, desde };
 }
 

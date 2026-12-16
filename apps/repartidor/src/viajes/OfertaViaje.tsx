@@ -173,7 +173,6 @@ export function OfertaViajeModal({
     // a la vista; el medio se desplaza si no cabe. Nunca encima de la barra de estado.
     <HojaOferta
       testID="oferta-viaje"
-      alCerrar={rechazar}
       arriba={
         <>
           {rotulo ? (

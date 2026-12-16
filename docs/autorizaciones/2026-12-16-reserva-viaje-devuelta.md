@@ -1,13 +1,13 @@
 # Autorización: la comisión apartada vuelve sola al conductor (C-RESERVA-VIAJE-DEVUELTA)
 
 Aprobado-por: Gerencia (16 dic 2026, por mensaje entre sesiones)
-Commit: 0902572be9
+Commits: 0902572be9 (arreglo, en vivo desde el 16 dic 04:22 UTC) y 5bebc0dfd8 (lectura por fecha, dentro del tope del reloj)
 Riesgo: alto (dinero de conductores)
 Países: todos · servidor
 
 ## Qué se autoriza
 
-Publicar por tren el arreglo del commit de arriba. Hace cuatro cosas:
+Publicar por tren el arreglo de los commits de arriba. Hace cuatro cosas:
 
 1. Los reintentos de cancelar, soltar, buscar otro conductor y «no se presentó» terminan la devolución que el primer intento pudo dejar a medias. Cada devolución es idempotente.
 2. Soltar un pedido de comida libera la comisión en el mismo lote.

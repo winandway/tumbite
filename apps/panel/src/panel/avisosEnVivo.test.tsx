@@ -181,9 +181,13 @@ describe('C-VERIFICACIONES-EN-VIVO · sonar por evento nuevo', () => {
     const r = montar(nav, <ControlesAvisos idioma="es" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Sonido de avisos' }));
     expect(screen.getByTestId('interruptor-sonido')).toHaveTextContent('Sonido silenciado');
-    await waitFor(() => expect(s.guardadas).toEqual([{ valor: { sonido: 'no', aparato: 'no' } }]), {
-      timeout: 4_000,
-    });
+    await waitFor(
+      () =>
+        expect(s.guardadas).toEqual([{ valor: { sonido: 'no', aparato: 'no', volumen: '100' } }]),
+      {
+        timeout: 4_000,
+      },
+    );
     r.unmount();
   });
 

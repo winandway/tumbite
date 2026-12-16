@@ -928,6 +928,10 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'avisos_generales',
       'recibos_avisos',
       'desconectar_sin_ubicacion',
+      // C-DESPERTAR-SIN-SENAL: una lectura por índice que casi siempre vuelve vacía; solo llama a
+      // Expo (con tope de 10 s) si hay conductores callados. Sus ventanas son de un minuto: en el
+      // fondo se aplazaría y el teléfono no se despertaría a tiempo.
+      'despertar_sin_senal',
       'metas_bono',
       'llamado_conectarse',
       'avisame_conductor',

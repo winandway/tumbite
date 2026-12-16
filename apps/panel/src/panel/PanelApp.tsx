@@ -13,7 +13,7 @@ import { BaseAyudaInterna } from './AyudaAqui';
 import { RUTA_VISTA_APP, esVistaDeApp } from './vistaApp';
 import { Armazon, type CampanaArmazon, SesionArmazon } from './armazon/Armazon';
 import { guardarVisto } from './armazon/Campana';
-import { ProveedorAvisosEnVivo } from './avisosEnVivo';
+import { AccesoAlarma, ProveedorAvisosEnVivo } from './avisosEnVivo';
 import { EVENTO_CAMBIO } from './sonarEvento';
 import {
   type AvisoServidor,
@@ -799,6 +799,12 @@ export function PanelApp({ ruta }: { ruta: string }) {
                   }
                   ayuda={
                     esAdmin && baseAdmin && baseAdmin !== '/panel' ? `${baseAdmin}/help` : undefined
+                  }
+                  // C-VOLUMEN-ALARMA: el ícono de la alarma, con su interruptor y su volumen.
+                  accesos={
+                    esAdmin && baseAdmin && baseAdmin !== '/panel' ? (
+                      <AccesoAlarma idioma={idioma} />
+                    ) : undefined
                   }
                 >
                   {esAdmin ? <FranjaSegundoFactor idioma={idioma} /> : null}
