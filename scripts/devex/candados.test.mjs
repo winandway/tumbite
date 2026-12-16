@@ -203,6 +203,79 @@ describe('la unión de ramas', () => {
     expect(comprobar(d)).toEqual([]);
   });
 
+  // Visto al unir origin/main el 16 dic: main le cambió el TÍTULO a C-CANDIDATOS-JUNTOS («REVERTIDO…»)
+  // y la unión lo guardó como candado nuevo (C-CANDIDATOS-JUNTOS--2) dejando el viejo al lado.
+  it('una rama vieja que le cambia el título a un candado lo corrige en su archivo, sin duplicarlo', () => {
+    const { d, g } = repo();
+    conDriver(g);
+    writeFileSync(join(d, '.gitattributes'), 'CANDADOS.md merge=candados\n');
+    writeFileSync(join(d, 'CANDADOS.md'), VIEJO);
+    g('add', '.');
+    g('commit', '-qm', 'base vieja');
+    g('checkout', '-qb', 'vieja');
+    writeFileSync(
+      join(d, 'CANDADOS.md'),
+      VIEJO.replace('## C-UNO · el primero (1 dic', '## C-UNO (REVERTIDO) · el primero (1 dic'),
+    );
+    g('commit', '-qam', 'vieja');
+    g('checkout', '-q', 'main');
+    mkdirSync(join(d, 'docs/candados'), { recursive: true });
+    for (const s of nombrar(partir(VIEJO).secciones))
+      writeFileSync(join(d, 'docs/candados', s.archivo), s.texto.replace(/\s+$/, '') + '\n');
+    writeFileSync(join(d, 'CANDADOS.md'), generarIndice(leerCarpeta(d)));
+    g('add', '.');
+    g('commit', '-qm', 'migración');
+    g('merge', '-q', '--no-commit', 'vieja');
+    expect(g('diff', '--name-only', '--diff-filter=U')).toBe('');
+    ordenar(d);
+    expect(readFileSync(join(d, 'docs/candados/C-UNO.md'), 'utf8')).toContain('(REVERTIDO)');
+    // C-UNO--2 es el otro C-UNO del ejemplo (repetido desde antes); no nace un tercero.
+    expect(readFileSync(join(d, 'docs/candados/C-UNO--2.md'), 'utf8')).toContain('repetido');
+    expect(existsSync(join(d, 'docs/candados/C-UNO--3.md'))).toBe(false);
+    expect(comprobar(d)).toEqual([]);
+    // Correr la resolución dos veces no duplica: el candado ya está en su archivo con el mismo texto.
+    const indice = readFileSync(join(d, 'CANDADOS.md'), 'utf8');
+    writeFileSync(join(d, 'CANDADOS.md'), `${indice}\n## C-NUEVO-UNA-VEZ · uno\n\n- x\n`);
+    ordenar(d);
+    writeFileSync(join(d, 'CANDADOS.md'), `${indice}\n## C-NUEVO-UNA-VEZ · uno\n\n- x\n`);
+    ordenar(d);
+    expect(existsSync(join(d, 'docs/candados/C-NUEVO-UNA-VEZ--2.md'))).toBe(false);
+    // Entre dos ramas viejas, igual: una sola sección con el título nuevo.
+    const t = fusionar(VIEJO, VIEJO, VIEJO.replace('## C-UNO · el', '## C-UNO (REVERTIDO) · el'));
+    expect(partir(t).secciones.filter((s) => nombreBase(s.titulo) === 'C-UNO')).toHaveLength(2);
+    expect(t).toContain('C-UNO (REVERTIDO)');
+  });
+
+  it('lo que una rama vieja QUITA del CANDADOS.md de siempre también se quita de su archivo', () => {
+    const sinDos = VIEJO.replace(/## C-DOS y C-TRES[\s\S]*?(?=## Ensayo general)/, '');
+    // Entre dos ramas viejas: se va.
+    expect(fusionar(VIEJO, VIEJO, sinDos)).not.toContain('C-DOS y C-TRES');
+    // Contra el índice: la marca hace que «ordenar» borre el archivo.
+    const { d, g } = repo();
+    conDriver(g);
+    writeFileSync(join(d, '.gitattributes'), 'CANDADOS.md merge=candados\n');
+    writeFileSync(join(d, 'CANDADOS.md'), VIEJO);
+    g('add', '.');
+    g('commit', '-qm', 'base vieja');
+    g('checkout', '-qb', 'vieja');
+    writeFileSync(join(d, 'CANDADOS.md'), sinDos);
+    g('commit', '-qam', 'vieja quita C-DOS');
+    g('checkout', '-q', 'main');
+    mkdirSync(join(d, 'docs/candados'), { recursive: true });
+    for (const s of nombrar(partir(VIEJO).secciones))
+      writeFileSync(join(d, 'docs/candados', s.archivo), s.texto.replace(/\s+$/, '') + '\n');
+    writeFileSync(join(d, 'CANDADOS.md'), generarIndice(leerCarpeta(d)));
+    g('add', '.');
+    g('commit', '-qm', 'migración');
+    g('merge', '-q', '--no-commit', 'vieja');
+    expect(g('diff', '--name-only', '--diff-filter=U')).toBe('');
+    expect(comprobar(d)).not.toEqual([]);
+    expect(ordenar(d).quitados).toEqual(['C-DOS.md']);
+    expect(existsSync(join(d, 'docs/candados/C-DOS.md'))).toBe(false);
+    expect(existsSync(join(d, 'docs/candados/C-UNO.md'))).toBe(true);
+    expect(comprobar(d)).toEqual([]);
+  });
+
   it('fusionar entre dos ramas viejas pone arriba los candados nuevos de las dos', () => {
     const a = VIEJO.replace('## C-UNO · el primero (1', '## C-A · a\n\n## C-UNO · el primero (1');
     const b = VIEJO.replace('## C-UNO · el primero (1', '## C-B · b\n\n## C-UNO · el primero (1');

@@ -13,7 +13,7 @@
 //
 // Solo usa módulos de Node: el gancho central lo copia tal cual desde origin/main.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,6 +58,21 @@ export const clavesDe = (texto) =>
 const INICIO_SUELTAS =
   '/* NOVEDADES SUELTAS de una rama vieja: `node scripts/devex/novedades.mjs ordenar`';
 const SUELTA = /<<<novedad\n([\s\S]*?)\nnovedad>>>/g;
+// Las novedades que una rama quitó (por ejemplo, una que se revirtió): `ordenar` borra su archivo.
+const INICIO_QUITADAS =
+  '/* NOVEDADES QUITADAS por una rama: `node scripts/devex/novedades.mjs ordenar` borra su archivo';
+
+/** Las claves que el índice marca para quitar. */
+export function quitadasDe(texto) {
+  const t = String(texto ?? '');
+  const i = t.indexOf(INICIO_QUITADAS);
+  if (i < 0) return [];
+  return t
+    .slice(i + INICIO_QUITADAS.length, t.indexOf('*/', i))
+    .split('\n')
+    .map((l) => l.match(/^- (novedad-[a-z0-9-]+)$/)?.[1])
+    .filter(Boolean);
+}
 
 /** Los objetos de la lista de siempre (`  {` … `  },`, con dos espacios), con su clave. */
 export function bloquesViejos(texto) {
@@ -91,22 +106,44 @@ export const sueltas = (texto) =>
  * rama vieja que agregó su novedad dentro de la lista de siempre no la pierde: queda suelta al final.
  */
 export function fusionar(base, nuestro, deEllos) {
-  const [o, a, b] = [base, nuestro, deEllos].map((t) => new Set(clavesDe(t)));
+  // Todas las novedades que nombra un lado, esté en el formato que esté (índice, lista vieja o sueltas).
+  const todas = (t) =>
+    new Set([
+      ...clavesDe(t),
+      ...bloquesViejos(t).map((x) => x.clave),
+      ...sueltas(t).map((x) => x.clave),
+    ]);
+  const [o, a, b] = [base, nuestro, deEllos].map(todas);
+  // Lo que estaba en la base y un lado quitó se quita (también si ese lado es una rama vieja).
   const quitadas = new Set([...o].filter((c) => !a.has(c) || !b.has(c)));
-  const claves = [...a, ...b].filter((c) => !quitadas.has(c));
-  const enBase = new Set([...o, ...bloquesViejos(base).map((x) => x.clave)]);
+  const claves = [...new Set([...clavesDe(nuestro), ...clavesDe(deEllos)])].filter(
+    (c) => !quitadas.has(c),
+  );
   const vistas = new Set(claves);
   const extra = [];
   for (const lado of [nuestro, deEllos])
     for (const x of [...sueltas(lado), ...bloquesViejos(lado)])
-      if (x.clave && !enBase.has(x.clave) && !vistas.has(x.clave)) {
+      if (x.clave && !o.has(x.clave) && !vistas.has(x.clave)) {
         vistas.add(x.clave);
         extra.push(x.texto);
       }
-  const indice = generarIndice(claves);
-  return extra.length
-    ? `${indice}\n${INICIO_SUELTAS}\n${extra.map((t) => `<<<novedad\n${t}\nnovedad>>>`).join('\n')}\n*/\n`
-    : indice;
+  // Las quitadas por una rama VIEJA que todavía tienen archivo en el otro lado: `ordenar` lo borra. (Si
+  // la que quitó ya usa archivos, git borra el archivo solo.)
+  const esIndice = (t) => clavesDe(t).length > 0;
+  const conArchivo = new Set([...clavesDe(nuestro), ...clavesDe(deEllos)]);
+  const aQuitar = [...quitadas].filter(
+    (c) =>
+      conArchivo.has(c) && ((!a.has(c) && !esIndice(nuestro)) || (!b.has(c) && !esIndice(deEllos))),
+  );
+  let texto = generarIndice(claves);
+  if (extra.length)
+    texto += `\n${INICIO_SUELTAS}\n${extra.map((t) => `<<<novedad\n${t}\nnovedad>>>`).join('\n')}\n*/\n`;
+  if (aQuitar.length)
+    texto += `\n${INICIO_QUITADAS}\n${aQuitar
+      .sort()
+      .map((c) => `- ${c}`)
+      .join('\n')}\n*/\n`;
+  return texto;
 }
 
 export function clavesEnCarpeta(raiz) {
@@ -126,7 +163,11 @@ export function comprobar(raiz) {
         `«${c}.ts» no tiene nombre de novedad (novedad-AAAA-MM-DD-algo-en-minusculas).`,
       );
   const actual = existsSync(join(raiz, INDICE)) ? readFileSync(join(raiz, INDICE), 'utf8') : '';
-  if (sueltas(actual).length)
+  if (quitadasDe(actual).length)
+    problemas.push(
+      `${INDICE} trae novedades que una rama quitó. Corre: node scripts/devex/novedades.mjs ordenar`,
+    );
+  else if (sueltas(actual).length)
     problemas.push(
       `${INDICE} trae novedades sueltas de una rama vieja. Corre: node scripts/devex/novedades.mjs ordenar`,
     );
@@ -154,8 +195,15 @@ export function ordenar(raiz) {
     }
     movidas.push(x.clave);
   }
+  const quitadas = [];
+  for (const c of quitadasDe(actual)) {
+    if (!CLAVE.test(c)) continue;
+    const archivo = join(raiz, CARPETA, `${c}.ts`);
+    if (existsSync(archivo)) unlinkSync(archivo);
+    quitadas.push(c);
+  }
   const cambio = regenerar(raiz);
-  return { movidas, cambio };
+  return { movidas, quitadas, cambio };
 }
 
 export function regenerar(raiz) {
@@ -227,11 +275,13 @@ function principal(argv) {
   if (orden === 'indice' || orden === 'ordenar') {
     // Una rama vieja sin la carpeta todavía no usa este índice: no se toca nada.
     if (!existsSync(join(raiz, CARPETA))) return 0;
-    const { movidas, cambio } = ordenar(raiz);
+    const { movidas, quitadas, cambio } = ordenar(raiz);
+    if (quitadas.length)
+      console.log(`novedades: ${quitadas.length} quitada(s) por una rama: ${quitadas.join(', ')}`);
     if (movidas.length)
       console.log(`novedades: ${movidas.length} pasada(s) a su archivo: ${movidas.join(', ')}`);
     if (cambio) console.log('novedades: índice regenerado');
-    if (resto.includes('--stage') && (cambio || movidas.length))
+    if (resto.includes('--stage') && (cambio || movidas.length || quitadas.length))
       execFileSync('git', ['add', '--', INDICE, CARPETA], { cwd: raiz, stdio: 'ignore' });
     return 0;
   }

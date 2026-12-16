@@ -20,7 +20,14 @@
 //
 // Solo usa módulos de Node: el gancho central lo copia tal cual desde origin/main.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -144,6 +151,8 @@ const conClave = (secciones) => {
 
 /** La marca que dice a qué archivo va un candado corregido por una rama vieja (la quita `ordenar`). */
 const MARCA = /^<!-- archivo: ([^ ]+\.md) -->$/m;
+/** Un candado que una rama vieja quitó: `ordenar` borra su archivo. */
+const QUITAR = /^<!-- quitar: ([A-Za-z0-9-]+\.md) -->$/gm;
 const conMarca = (texto, archivo) => {
   const [titulo, ...resto] = aArchivo(texto).split('\n');
   return [titulo, `<!-- archivo: ${archivo} -->`, ...resto].join('\n');
@@ -156,6 +165,24 @@ const conMarca = (texto, archivo) => {
  * Después de la unión, el gancho «post-merge» los pasa a su archivo (`ordenar`) en un commit
  * automático; si no hay gancho, la prueba candado lo marca en la nube. Nunca se pierde un candado.
  */
+/**
+ * Un candado al que la rama le cambió el TÍTULO no coincide por clave con la base. Se busca, entre los de
+ * la base que ese lado ya no tiene, el de su mismo nombre (primer C-XXX): primero el de cuerpo idéntico;
+ * si no, el único con ese nombre. Así se corrige en su archivo en vez de duplicarse (C-X--2).
+ */
+const cuerpo = (t) => aArchivo(t).split('\n').slice(1).join('\n').trim();
+function renombrado(s, deBase, clavesLado, usados) {
+  const nombre = nombreBase(s.titulo);
+  const candidatos = deBase.filter(
+    (b) => !clavesLado.has(b.clave) && !usados.has(b.clave) && nombreBase(b.titulo) === nombre,
+  );
+  const elegido =
+    candidatos.find((b) => cuerpo(b.texto) === cuerpo(s.texto)) ??
+    (candidatos.length === 1 ? candidatos[0] : undefined);
+  if (elegido) usados.add(elegido.clave);
+  return elegido;
+}
+
 export function fusionar(base, nuestro, deEllos) {
   const esIndice = (t) => t.startsWith(CABECERA_INDICE.split('\n')[0]);
   const deBase = nombrar(conClave(partir(base).secciones));
@@ -169,27 +196,44 @@ export function fusionar(base, nuestro, deEllos) {
     const arriba = [];
     const cambios = new Map();
     const extra = new Map();
-    for (const s of conClave(partir(deEllos).secciones)) {
+    const deEllosConClave = conClave(partir(deEllos).secciones);
+    const clavesEllos = new Set(deEllosConClave.map((s) => s.clave));
+    const usados = new Set();
+    for (const s of deEllosConClave) {
       const enB = enBase.get(s.clave)?.texto;
       if (!nuestras.has(s.clave)) {
-        if (enB === undefined) arriba.push(s);
+        if (enB !== undefined) continue;
+        // Ellos le cambiaron el título a uno de la base: si nosotros no lo tocamos, va el suyo en su lugar.
+        const b = renombrado(s, deBase, clavesEllos, usados);
+        if (b && nuestras.get(b.clave) === b.texto) cambios.set(b.clave, s.texto);
+        else if (b && nuestras.has(b.clave)) extra.set(b.clave, s.texto);
+        else arriba.push(s);
       } else if (s.texto !== enB && s.texto !== nuestras.get(s.clave)) {
         if (nuestras.get(s.clave) === enB) cambios.set(s.clave, s.texto);
         else extra.set(s.clave, s.texto);
       }
     }
+    // Lo que ellos quitaron (ni está ni le cambiaron el título) y nosotros no tocamos, se va.
+    const quitadas = new Set(
+      deBase
+        .filter((b) => !clavesEllos.has(b.clave) && !usados.has(b.clave))
+        .filter((b) => nuestras.get(b.clave) === b.texto)
+        .map((b) => b.clave),
+    );
     const conSalto = (t) => aArchivo(t) + '\n';
     const lista = [
       ...arriba.map((s) => ({ ...s, texto: conSalto(s.texto) })),
-      ...conClave(secciones).flatMap((s) => {
-        const texto = cambios.get(s.clave) ?? s.texto;
-        return extra.has(s.clave)
-          ? [
-              { ...s, texto: conSalto(texto) },
-              { ...s, texto: extra.get(s.clave) },
-            ]
-          : [{ ...s, texto }];
-      }),
+      ...conClave(secciones)
+        .filter((s) => !quitadas.has(s.clave))
+        .flatMap((s) => {
+          const texto = cambios.get(s.clave) ?? s.texto;
+          return extra.has(s.clave)
+            ? [
+                { ...s, texto: conSalto(texto) },
+                { ...s, texto: extra.get(s.clave) },
+              ]
+            : [{ ...s, texto }];
+        }),
     ];
     const ultimo = lista.at(-1);
     if (ultimo) ultimo.texto = aArchivo(ultimo.texto);
@@ -218,20 +262,32 @@ export function fusionar(base, nuestro, deEllos) {
 
   const nuevas = [];
   const vistos = new Set();
+  const aQuitar = new Set();
   for (const lado of [nuestro, deEllos]) {
     // Un lado índice solo aporta lo que ya traía suelto (con su marca, si la tiene).
     const lista = esIndice(lado) ? sueltos(lado) : conClave(partir(lado).secciones);
+    const clavesLado = new Set(lista.map((s) => s.clave));
+    const usados = new Set();
     for (const s of lista) {
-      const enB = s.clave ? enBase.get(s.clave) : undefined;
+      const enB =
+        (s.clave ? enBase.get(s.clave) : undefined) ??
+        (esIndice(lado) ? undefined : renombrado(s, deBase, clavesLado, usados));
       if (enB && enB.texto === s.texto) continue;
       const texto = enB ? conMarca(s.texto, enB.archivo) : aArchivo(s.texto);
       if (vistos.has(texto)) continue;
       vistos.add(texto);
       nuevas.push(texto);
     }
+    // Lo que una rama VIEJA quitó de la base (ni está ni le cambió el título): se quita su archivo.
+    if (!esIndice(lado))
+      for (const b of deBase)
+        if (!clavesLado.has(b.clave) && !usados.has(b.clave) && porArchivo.has(b.archivo))
+          aQuitar.add(b.archivo);
   }
-  const indice = `${CABECERA_INDICE}\n${lineas.join('\n')}\n`;
-  return nuevas.length ? `${indice}\n${nuevas.join('\n')}` : indice;
+  const quedan = lineas.filter((l) => !aQuitar.has(l.match(ENTRADA)[1]));
+  const indice = `${CABECERA_INDICE}\n${quedan.join('\n')}\n`;
+  const quitar = [...aQuitar].sort().map((a) => `<!-- quitar: ${a} -->`);
+  return [indice, ...(quitar.length ? [quitar.join('\n') + '\n'] : []), ...nuevas].join('\n');
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -261,6 +317,9 @@ export function ordenar(raiz) {
     const cuerpo = marca ? s.texto.replace(MARCA, '').replace(/\n\n+/, '\n\n') : s.texto;
     const base = nombreBase(s.titulo);
     let nombre = marca?.[1];
+    // Si ya hay un archivo con este mismo texto (la resolución corrió dos veces), no se duplica.
+    const igual = [...actuales].find(([, t]) => t === aArchivo(cuerpo))?.[0];
+    if (!nombre && igual) nombre = igual;
     if (!nombre) {
       nombre = `${base}.md`;
       for (let i = 2; actuales.has(nombre); i++) nombre = `${base}--${i}.md`;
@@ -270,17 +329,27 @@ export function ordenar(raiz) {
     actuales.set(nombre, aArchivo(cuerpo));
     movidos.push(nombre);
   }
+  const quitados = [];
+  for (const m of texto.matchAll(QUITAR)) {
+    const archivo = join(raiz, CARPETA, m[1]);
+    if (existsSync(archivo)) unlinkSync(archivo);
+    quitados.push(m[1]);
+  }
   const indice = generarIndice(leerCarpeta(raiz));
   const cambio = indice !== texto;
   if (cambio) writeFileSync(ruta, indice);
-  return { movidos, cambio };
+  return { movidos, quitados, cambio };
 }
 
 export function comprobar(raiz) {
   const problemas = [];
   const texto = existsSync(join(raiz, INDICE)) ? readFileSync(join(raiz, INDICE), 'utf8') : '';
   const s = sueltos(texto);
-  if (s.length)
+  if ([...texto.matchAll(QUITAR)].length)
+    problemas.push(
+      'CANDADOS.md trae candados que una rama quitó. Corre: node scripts/devex/candados.mjs ordenar',
+    );
+  else if (s.length)
     problemas.push(
       `CANDADOS.md trae ${s.length} candado(s) completo(s) que no están en docs/candados/ (${s
         .map((x) => nombreBase(x.titulo))
@@ -402,11 +471,13 @@ function principal(argv) {
   }
   const raiz = raizRepo();
   if (orden === 'indice' || orden === 'ordenar') {
-    const { movidos, cambio } = ordenar(raiz);
+    const { movidos, quitados, cambio } = ordenar(raiz);
+    if (quitados.length)
+      console.log(`candados: ${quitados.length} quitado(s) por una rama: ${quitados.join(', ')}`);
     if (movidos.length)
       console.log(`candados: ${movidos.length} movido(s) a su archivo: ${movidos.join(', ')}`);
     if (cambio) console.log('candados: índice CANDADOS.md regenerado');
-    if (conStage && (cambio || movidos.length)) stage(raiz, INDICE, CARPETA);
+    if (conStage && (cambio || movidos.length || quitados.length)) stage(raiz, INDICE, CARPETA);
     return 0;
   }
   if (orden === 'comprobar') {

@@ -1,7 +1,7 @@
 // C-NOVEDADES-UN-ARCHIVO: cada novedad de conductores en su archivo, el índice generado y la unión de
 // dos ramas sin choque. Vista en ROJO: la lista de siempre (dos ramas agregan arriba) chocaba.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,6 +127,25 @@ describe('dos ramas con novedades nuevas', () => {
     expect(readFileSync(join(d, `apps/servidor/src/novedades/${B}.ts`), 'utf8')).toContain(
       `clave: '${B}'`,
     );
+    expect(comprobar(d)).toEqual([]);
+  });
+  // Visto al unir origin/main el 16 dic: main BORRÓ una novedad revertida de la lista de siempre y la
+  // unión la dejaba viva (su archivo seguía, el índice la importaba). Lo que un lado quita, se quita.
+  it('una rama vieja que BORRÓ una novedad de la lista de siempre la quita también del archivo', () => {
+    const vieja = (...xs) =>
+      `export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [\n${xs
+        .map((c) => `  {\n    clave: '${c}',\n    desde: 'x',\n  },\n`)
+        .join('')}];\n`;
+    // base: la lista vieja con VIEJA y B; nosotros: el índice con las dos más A; ellos: quitaron B.
+    const t = fusionar(vieja(VIEJA, B), generarIndice([VIEJA, B, A]), vieja(VIEJA));
+    expect(clavesDe(t)).toEqual([A, VIEJA]);
+    const { d } = repo();
+    mkdirSync(join(d, 'apps/servidor/src/novedades'), { recursive: true });
+    for (const c of [VIEJA, A, B]) archivo(d, c);
+    writeFileSync(join(d, 'apps/servidor/src/novedadesConductores.ts'), t);
+    expect(comprobar(d)).not.toEqual([]);
+    expect(ordenar(d).quitadas).toEqual([B]);
+    expect(existsSync(join(d, `apps/servidor/src/novedades/${B}.ts`))).toBe(false);
     expect(comprobar(d)).toEqual([]);
   });
 });
