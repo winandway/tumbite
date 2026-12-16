@@ -8964,6 +8964,31 @@ body.modo-tableta .cabecera {
   margin-top: 2px;
   flex: none;
 }
+/* C-CANDIDATO-CAPITAL: qué es el cargo y qué prepara para el lanzamiento, arriba del formulario. */
+.form-gerente .gerentes-encabezado {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.form-gerente .gerentes-encabezado p {
+  margin: 0;
+  line-height: 1.55;
+}
+.form-gerente .gerentes-encabezado p + p {
+  margin-top: 10px;
+  color: #3d4046;
+}
+.form-gerente .gerentes-subtitulo {
+  margin: 12px 0 0;
+  font-size: 1.05rem;
+}
+.form-gerente .campo > small {
+  display: block;
+  color: #666b73;
+  margin-bottom: 6px;
+}
 /* Verde para lo que salió bien (regla de Richard): la postulación enviada. */
 .form-gerente-listo svg {
   color: #0d7a3a;

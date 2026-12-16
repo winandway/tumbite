@@ -154,9 +154,8 @@ export type CandidatoGerenteEnvio = {
   porque: string;
   horario: HorarioCandidato;
   idioma: Idioma;
-  /** C-CANDIDATO-CAPITAL: el perfil de emprendedor (las versiones viejas de las apps no lo mandan). */
-  perfil?: PerfilCandidato;
-};
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor, plano (las versiones viejas de las apps no lo mandan).
+} & Partial<PerfilCandidato>;
 
 // ─────────── C-CANDIDATO-CAPITAL (16 dic 2026, orden de Richard por Gerencia) ───────────
 //

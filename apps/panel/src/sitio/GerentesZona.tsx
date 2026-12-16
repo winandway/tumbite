@@ -1,8 +1,18 @@
 import { useEffect, useId, useState } from 'react';
 import {
   ErrorApi,
+  CAPITAL_CANDIDATO,
+  COMERCIOS_CANDIDATO,
+  EQUIPO_CANDIDATO,
   HORAS_POSTULACION_GERENTE,
+  INICIO_CANDIDATO,
+  OCUPACION_CANDIDATO,
+  ORIGEN_CAPITAL,
+  RESIDENCIA_CANDIDATO,
   type Idioma,
+  encabezadoCandidato,
+  textoPerfil,
+  textosPerfilCandidato,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
@@ -262,9 +272,10 @@ const F = {
     pais: 'País',
     zona: 'Ciudad o zona',
     zonaEjemplo: 'Ciudad o zona donde quieres trabajar',
-    tieneLocal: '¿Tienes local u oficina propia?',
+    tieneLocal: '¿Tienes local, oficina o un punto donde atender a tu equipo?',
     localDireccion: 'Dirección del local u oficina',
-    dedicacion: '¿A qué te dedicas hoy?',
+    dedicacion: 'Cuéntanos en una línea qué haces',
+    capitalTitulo: 'Tu capital de lanzamiento',
     experiencia: 'Tu experiencia dirigiendo gente o un negocio',
     horas: 'Horas al día que puedes dedicarle',
     horasOpciones: {
@@ -311,9 +322,10 @@ const F = {
     pais: 'Country',
     zona: 'City or area',
     zonaEjemplo: 'City or area where you want to work',
-    tieneLocal: 'Do you have your own shop or office?',
+    tieneLocal: 'Do you have a shop, an office or a place to serve your team?',
     localDireccion: 'Address of your shop or office',
-    dedicacion: 'What do you do today?',
+    dedicacion: 'Tell us in one line what you do',
+    capitalTitulo: 'Your launch capital',
     experiencia: 'Your experience leading people or a business',
     horas: 'Hours a day you can dedicate',
     horasOpciones: {
@@ -369,6 +381,18 @@ const INICIAL = {
   lineasDetalle: '',
   redes: '',
   porque: '',
+  // C-CANDIDATO-CAPITAL (16 dic 2026): el perfil de emprendedor y el capital de lanzamiento.
+  residencia: '',
+  ocupacion: '',
+  equipo: '',
+  negocio: '',
+  negocioCual: '',
+  comercios: '',
+  vehiculo: '',
+  capital: '',
+  origenCapital: '',
+  inicio: '',
+  aceptaCapital: '',
   acepta: '',
 };
 type Campo = keyof typeof INICIAL;
@@ -402,6 +426,14 @@ function errorLocal(campo: Campo, v: typeof INICIAL, idioma: Idioma): string | n
         : en
           ? 'Accept the terms and being contacted to send your application.'
           : 'Acepta los términos y que te contactemos para enviar tu postulación.';
+    case 'negocioCual':
+      return v.negocio === 'si' && !v.negocioCual.trim()
+        ? en
+          ? 'Tell us which business.'
+          : 'Cuéntanos cuál negocio.'
+        : null;
+    case 'aceptaCapital':
+      return v.aceptaCapital === 'si' ? null : textosPerfilCandidato(idioma).aceptaCapitalFalta;
     case 'lineasDetalle':
     case 'redes':
       return null;
@@ -416,6 +448,7 @@ function errorLocal(campo: Campo, v: typeof INICIAL, idioma: Idioma): string | n
  */
 export function FormGerente({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(F, idioma);
+  const pt = textosPerfilCandidato(idioma);
   const b = useBorrador({
     formulario: 'postulacion-gerente',
     cuenta: 'publico',
@@ -478,6 +511,10 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
       await api.pedir('POST', '/datos/publico/gerentes/postulaciones', {
         ...v,
         acepta: v.acepta === 'si',
+        aceptaCapital: v.aceptaCapital === 'si',
+        // La misma pregunta: el local u oficina es su punto de atención.
+        punto: v.tieneLocal,
+        negocioCual: v.negocio === 'si' ? v.negocioCual : '',
         idioma,
       });
       // Solo con la confirmación del servidor se borra lo escrito.
@@ -538,7 +575,7 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
       {aviso(campo)}
     </div>
   );
-  const siNo = (campo: 'tieneLocal' | 'conoceLineas', etiqueta: string, ayuda?: string) => (
+  const siNo = (campo: Campo, etiqueta: string, ayuda?: string) => (
     <fieldset className="campo gerentes-sino" id={`${id}-${campo}`} tabIndex={-1}>
       <legend>{etiqueta}</legend>
       {ayuda && <small>{ayuda}</small>}
@@ -560,6 +597,29 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
     </fieldset>
   );
   const sugerencia = sugerirCorreo(v.correo);
+  /** Una pregunta de opciones del perfil (C-CANDIDATO-CAPITAL), con sus textos de compartido. */
+  const opcion = (
+    campo:
+      'residencia' | 'ocupacion' | 'equipo' | 'comercios' | 'capital' | 'origenCapital' | 'inicio',
+    valores: readonly string[],
+    etiqueta: string,
+    ayuda?: string,
+  ) => (
+    <div className="campo">
+      <label htmlFor={`${id}-${campo}`}>{etiqueta}</label>
+      {ayuda && <small>{ayuda}</small>}
+      <select {...props(campo)} onChange={(e) => cambiar(campo, e.target.value)}>
+        <option value="">{t.elegir}</option>
+        {valores.map((x) => (
+          <option key={x} value={x}>
+            {textoPerfil(campo, x, idioma)}
+          </option>
+        ))}
+      </select>
+      {aviso(campo)}
+    </div>
+  );
+  const [encabezado1, encabezado2] = encabezadoCandidato(v.zona, idioma);
 
   return (
     <form className="ld-form form-gerente" onSubmit={enviar} noValidate aria-label={t.enviar}>
@@ -571,6 +631,10 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
           </button>
         </p>
       )}
+      <div className="gerentes-encabezado" data-testid="gerentes-encabezado">
+        <p>{encabezado1}</p>
+        <p>{encabezado2}</p>
+      </div>
       {texto('nombre', t.nombre, { autoComplete: 'name' })}
       <div className="ld-dos">
         {texto('documento', t.documento, {
@@ -614,10 +678,19 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
         </div>
         {texto('zona', t.zona, { autoComplete: 'address-level2', placeholder: t.zonaEjemplo })}
       </div>
+      {opcion('residencia', RESIDENCIA_CANDIDATO, pt.residencia)}
+      <div className="ld-dos">
+        {opcion('ocupacion', OCUPACION_CANDIDATO, pt.ocupacion)}
+        {texto('dedicacion', t.dedicacion)}
+      </div>
+      {opcion('equipo', EQUIPO_CANDIDATO, pt.equipo)}
+      {siNo('negocio', pt.negocio)}
+      {v.negocio === 'si' && texto('negocioCual', pt.negocioCual)}
+      {largo('experiencia', t.experiencia)}
+      {opcion('comercios', COMERCIOS_CANDIDATO, pt.comercios)}
       {siNo('tieneLocal', t.tieneLocal)}
       {v.tieneLocal === 'si' && texto('localDireccion', t.localDireccion)}
-      {texto('dedicacion', t.dedicacion)}
-      {largo('experiencia', t.experiencia)}
+      {siNo('vehiculo', pt.vehiculo)}
       <div className="campo">
         <label htmlFor={`${id}-horas`}>{t.horas}</label>
         <select {...props('horas')} onChange={(e) => cambiar('horas', e.target.value)}>
@@ -635,6 +708,25 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
       {v.conoceLineas === 'si' && texto('lineasDetalle', t.lineasDetalle)}
       {texto('redes', t.redes, { placeholder: t.redesEjemplo, autoCapitalize: 'none' })}
       {largo('porque', t.porque)}
+      <h3 className="gerentes-subtitulo">{t.capitalTitulo}</h3>
+      {opcion('capital', CAPITAL_CANDIDATO, pt.capital, pt.capitalAyuda)}
+      <div className="ld-dos">
+        {opcion('origenCapital', ORIGEN_CAPITAL, pt.origenCapital)}
+        {opcion('inicio', INICIO_CANDIDATO, pt.inicio)}
+      </div>
+      <div className="campo gerentes-acepta">
+        <label>
+          <input
+            type="checkbox"
+            id={`${id}-aceptaCapital`}
+            checked={v.aceptaCapital === 'si'}
+            aria-invalid={Boolean(errores.aceptaCapital)}
+            onChange={(e) => cambiar('aceptaCapital', e.target.checked ? 'si' : '')}
+          />
+          <span>{pt.aceptaCapital}</span>
+        </label>
+        {aviso('aceptaCapital')}
+      </div>
       <div className="campo gerentes-acepta">
         <label>
           <input

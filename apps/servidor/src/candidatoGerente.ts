@@ -14,6 +14,7 @@ import {
   nombreLimpio,
   textoDe,
   type CandidatoGerenteEnvio,
+  type PerfilCandidato,
   type Idioma,
 } from '@tumbite/compartido';
 import type { Env } from './env';
@@ -115,7 +116,11 @@ export function esquemaCandidato(idioma: Idioma) {
 }
 
 /** El correo al equipo: todo lo que escribió la persona y el enlace a su ficha. */
-export function correoEquipoCandidato(d: CandidatoGerenteEnvio, enlace: string, prueba: boolean) {
+export function correoEquipoCandidato(
+  d: CandidatoGerenteEnvio & { perfil?: PerfilCandidato },
+  enlace: string,
+  prueba: boolean,
+) {
   const es = (t: Record<string, { es: string; en: string }>, k: string) => textoDe(t, k, 'es');
   return [
     prueba ? '(MARCADA COMO PRUEBA: no es una postulación real.)' : '',
@@ -152,7 +157,7 @@ function adminsDe(env: Env): string[] {
 export async function guardarCandidato(
   env: Env,
   db: D1Database,
-  d: CandidatoGerenteEnvio,
+  d: CandidatoGerenteEnvio & { perfil?: PerfilCandidato },
   cuentaId: string | null,
   sitio: string,
   esPruebaCuenta: boolean,

@@ -3,20 +3,31 @@ import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AREAS_CANDIDATO,
+  CAPITAL_CANDIDATO,
+  COMERCIOS_CANDIDATO,
+  EQUIPO_CANDIDATO,
   ErrorApi,
   HORARIO_CANDIDATO,
   HORAS_CANDIDATO,
+  INICIO_CANDIDATO,
   INVERSION_CANDIDATO,
+  OCUPACION_CANDIDATO,
+  ORIGEN_CAPITAL,
+  RESIDENCIA_CANDIDATO,
   TEXTO_AREA,
   TEXTO_HORARIO,
   TEXTO_HORAS_CANDIDATO,
   TEXTO_INVERSION,
+  encabezadoCandidato,
   leerTelefono,
   mensajeInvitacionGerente,
   textoDe,
+  textoPerfil,
   textosFormularioCandidato,
+  textosPerfilCandidato,
   useBorrador,
   type AreaCandidato,
+  type PerfilCandidato,
   type Idioma,
   type InvitacionGerente,
 } from '@tumbite/compartido';
@@ -150,7 +161,51 @@ type Valores = {
   inversion: string;
   porque: string;
   horario: string;
+  // C-CANDIDATO-CAPITAL (16 dic 2026): el perfil de emprendedor y el capital de lanzamiento.
+  residencia: string;
+  ocupacion: string;
+  equipo: string;
+  negocio: string;
+  negocioCual: string;
+  comercios: string;
+  punto: string;
+  vehiculo: string;
+  capital: string;
+  origenCapital: string;
+  inicio: string;
+  aceptaCapital: boolean;
 };
+
+/**
+ * C-CANDIDATO-CAPITAL: lo que se manda del perfil. Solo lo elegido viaja; la casilla del capital va
+ * siempre, así el servidor exige todas las preguntas (si falta una, dice cuál).
+ */
+function perfilDeValores(v: Valores): Partial<PerfilCandidato> {
+  const elegido = <T extends string>(x: string) => (x ? { valor: x as T } : null);
+  const out: Partial<PerfilCandidato> = { aceptaCapital: v.aceptaCapital };
+  const r = elegido<PerfilCandidato['residencia']>(v.residencia);
+  if (r) out.residencia = r.valor;
+  const o = elegido<PerfilCandidato['ocupacion']>(v.ocupacion);
+  if (o) out.ocupacion = o.valor;
+  const eq = elegido<PerfilCandidato['equipo']>(v.equipo);
+  if (eq) out.equipo = eq.valor;
+  const n = elegido<'si' | 'no'>(v.negocio);
+  if (n) out.negocio = n.valor;
+  out.negocioCual = v.negocio === 'si' ? v.negocioCual : '';
+  const c = elegido<PerfilCandidato['comercios']>(v.comercios);
+  if (c) out.comercios = c.valor;
+  const p = elegido<'si' | 'no'>(v.punto);
+  if (p) out.punto = p.valor;
+  const ve = elegido<'si' | 'no'>(v.vehiculo);
+  if (ve) out.vehiculo = ve.valor;
+  const ca = elegido<PerfilCandidato['capital']>(v.capital);
+  if (ca) out.capital = ca.valor;
+  const oc = elegido<PerfilCandidato['origenCapital']>(v.origenCapital);
+  if (oc) out.origenCapital = oc.valor;
+  const i = elegido<PerfilCandidato['inicio']>(v.inicio);
+  if (i) out.inicio = i.valor;
+  return out;
+}
 
 /** Una fila de opciones como botones (una o varias). */
 function Opciones({
@@ -220,6 +275,7 @@ export function FormularioCandidato({
   const { api, usuario } = useSesion();
   const { datos } = useLugarCuenta();
   const t = textosFormularioCandidato(invitacion.zona, idioma);
+  const pt = textosPerfilCandidato(idioma);
   const codigoPais = datos?.lugar?.pais ?? '';
   const pais = textoDe(NOMBRE_PAIS, codigoPais, idioma);
   const b = useBorrador<Valores>({
@@ -238,6 +294,18 @@ export function FormularioCandidato({
       inversion: '',
       porque: '',
       horario: '',
+      residencia: '',
+      ocupacion: '',
+      equipo: '',
+      negocio: '',
+      negocioCual: '',
+      comercios: '',
+      punto: '',
+      vehiculo: '',
+      capital: '',
+      origenCapital: '',
+      inicio: '',
+      aceptaCapital: false,
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -249,6 +317,32 @@ export function FormularioCandidato({
   const errorDe = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
   const opciones = (lista: readonly string[], tabla: Record<string, { es: string; en: string }>) =>
     lista.map((valor) => ({ valor, texto: textoDe(tabla, valor, idioma) }));
+  type Pregunta = Parameters<typeof textoPerfil>[0];
+  const perfil = (campo: Pregunta, lista: readonly string[], etiqueta: string, ayuda?: string) => (
+    <Opciones
+      etiqueta={etiqueta}
+      ayuda={ayuda}
+      opciones={lista.map((valor) => ({ valor, texto: textoPerfil(campo, valor, idioma) }))}
+      elegidas={[String(new Map(Object.entries(v)).get(campo) ?? '')]}
+      error={errorDe(campo)}
+      testID={`candidato-${campo}`}
+      alTocar={(x) => b.cambiar(campo, x)}
+    />
+  );
+  const siNo = (campo: 'negocio' | 'punto' | 'vehiculo', etiqueta: string) => (
+    <Opciones
+      etiqueta={etiqueta}
+      opciones={[
+        { valor: 'si', texto: t.si },
+        { valor: 'no', texto: t.no },
+      ]}
+      elegidas={[String(new Map(Object.entries(v)).get(campo) ?? '')]}
+      error={errorDe(campo)}
+      testID={`candidato-${campo}`}
+      alTocar={(x) => b.cambiar(campo, x)}
+    />
+  );
+  const [encabezado1, encabezado2] = encabezadoCandidato(v.zona || invitacion.zona, idioma);
 
   async function enviar() {
     setEnviando(true);
@@ -269,6 +363,8 @@ export function FormularioCandidato({
         porque: v.porque,
         horario: v.horario as (typeof HORARIO_CANDIDATO)[number],
         idioma,
+        // C-CANDIDATO-CAPITAL: el perfil viaja completo; el servidor revisa cada pregunta.
+        ...perfilDeValores(v),
       });
       await b.limpiar();
       setListo(true);
@@ -313,7 +409,10 @@ export function FormularioCandidato({
             <Text style={e.titulo} accessibilityRole="header">
               {t.titulo}
             </Text>
-            <Text style={{ color: COLOR.textoSuave, marginBottom: 12 }}>{t.intro}</Text>
+            <View testID="candidato-encabezado" style={{ gap: 8, marginBottom: 12 }}>
+              <Text style={{ fontSize: 16, lineHeight: 22 }}>{encabezado1}</Text>
+              <Text style={{ color: COLOR.textoSuave, lineHeight: 21 }}>{encabezado2}</Text>
+            </View>
             <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
             <Campo
               etiqueta={t.nombre}
@@ -414,6 +513,55 @@ export function FormularioCandidato({
               testID="candidato-inversion"
               alTocar={(x) => b.cambiar('inversion', x)}
             />
+            {perfil('residencia', RESIDENCIA_CANDIDATO, pt.residencia)}
+            {perfil('ocupacion', OCUPACION_CANDIDATO, pt.ocupacion)}
+            {perfil('equipo', EQUIPO_CANDIDATO, pt.equipo)}
+            {siNo('negocio', pt.negocio)}
+            {v.negocio === 'si' ? (
+              <Campo
+                etiqueta={pt.negocioCual}
+                obligatorio
+                value={v.negocioCual}
+                onChangeText={(x) => b.cambiar('negocioCual', x)}
+                error={errorDe('negocioCual')}
+                testID="candidato-negocioCual"
+              />
+            ) : null}
+            {perfil('comercios', COMERCIOS_CANDIDATO, pt.comercios)}
+            {siNo('punto', pt.punto)}
+            {siNo('vehiculo', pt.vehiculo)}
+            {perfil('capital', CAPITAL_CANDIDATO, pt.capital, pt.capitalAyuda)}
+            {perfil('origenCapital', ORIGEN_CAPITAL, pt.origenCapital)}
+            {perfil('inicio', INICIO_CANDIDATO, pt.inicio)}
+            <Pressable
+              onPress={() => b.cambiar('aceptaCapital', !v.aceptaCapital)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: v.aceptaCapital }}
+              testID="candidato-aceptaCapital"
+              style={[e.campo, { flexDirection: 'row', gap: 10, alignItems: 'flex-start' }]}
+            >
+              <View
+                style={{
+                  width: 22,
+                  height: 22,
+                  marginTop: 1,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: v.aceptaCapital ? COLOR.negro : COLOR.bordeFuerte,
+                  backgroundColor: v.aceptaCapital ? COLOR.negro : COLOR.blanco,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {v.aceptaCapital ? (
+                  <Text style={{ color: COLOR.blanco, fontWeight: '700' }}>✓</Text>
+                ) : null}
+              </View>
+              <Text style={{ flex: 1, lineHeight: 21 }}>{pt.aceptaCapital}</Text>
+            </Pressable>
+            {errorDe('aceptaCapital') ? (
+              <Text style={e.error}>{errorDe('aceptaCapital')}</Text>
+            ) : null}
             <Campo
               etiqueta={t.porque}
               obligatorio

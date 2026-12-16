@@ -2,7 +2,7 @@ import { RUTAS_FIJAS } from './docs/paginasBuscador';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { direccionNueva, enIdiomaDireccion } from '@tumbite/compartido';
 import { App } from '../App';
@@ -34,15 +34,65 @@ async function llenar(idioma: 'es' | 'en') {
   await userEvent.type(screen.getByLabelText(t('Correo', 'Email')), 'andrea@negocio.co');
   await userEvent.selectOptions(screen.getByLabelText(t('País', 'Country')), 'Venezuela');
   await userEvent.type(screen.getByLabelText(t('Ciudad o zona', 'City or area')), 'Zona centro');
-  await userEvent.click(screen.getAllByRole('radio', { name: t('Sí', 'Yes') })[0]!);
+  // Sí o no dentro de su pregunta (cada pregunta es un grupo con su título).
+  const elegir = async (pregunta: string, si: boolean) =>
+    userEvent.click(
+      within(screen.getByRole('group', { name: pregunta })).getByRole('radio', {
+        name: si ? t('Sí', 'Yes') : 'No',
+      }),
+    );
+  const opcion = async (pregunta: string, valor: string) =>
+    userEvent.selectOptions(screen.getByLabelText(pregunta), valor);
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor.
+  await opcion(
+    t('¿Vives en esa ciudad? ¿Desde hace cuánto?', 'Do you live in that city? For how long?'),
+    'mas_5',
+  );
+  await opcion(t('¿A qué te dedicas hoy?', 'What do you do today?'), 'negocio_propio');
+  await userEvent.type(
+    screen.getByLabelText(t('Cuéntanos en una línea qué haces', 'Tell us in one line what you do')),
+    'Comercio',
+  );
+  await opcion(
+    t('¿Has dirigido un equipo? ¿De cuántas personas?', 'Have you led a team? How many people?'),
+    '6_20',
+  );
+  await elegir(
+    t(
+      '¿Tienes o has tenido un negocio propio?',
+      'Do you have, or have you had, your own business?',
+    ),
+    true,
+  );
+  await userEvent.type(screen.getByLabelText(t('¿Cuál?', 'Which one?')), 'Tienda de repuestos');
+  await opcion(
+    t(
+      '¿Conoces comercios o restaurantes que se sumarían?',
+      'Do you know businesses or restaurants that would join?',
+    ),
+    '6_20',
+  );
+  await elegir(
+    t(
+      '¿Tienes local, oficina o un punto donde atender a tu equipo?',
+      'Do you have a shop, an office or a place to serve your team?',
+    ),
+    true,
+  );
   await userEvent.type(
     screen.getByLabelText(t('Dirección del local u oficina', 'Address of your shop or office')),
     'Avenida principal, local 4',
   );
-  await userEvent.type(
-    screen.getByLabelText(t('¿A qué te dedicas hoy?', 'What do you do today?')),
-    'Comercio',
+  await elegir(t('¿Tienes vehículo propio?', 'Do you have your own vehicle?'), false);
+  await opcion(
+    t(
+      '¿Con cuánto capital cuentas para el lanzamiento?',
+      'How much capital do you have for the launch?',
+    ),
+    '3000_5000',
   );
+  await opcion(t('¿De dónde saldría?', 'Where would it come from?'), 'propio');
+  await opcion(t('¿Cuándo podrías empezar?', 'When could you start?'), 'un_mes');
   await userEvent.type(
     screen.getByLabelText(
       t(
@@ -65,7 +115,13 @@ async function llenar(idioma: 'es' | 'en') {
     ),
     'Reuniones en mi local y redes.',
   );
-  await userEvent.click(screen.getAllByRole('radio', { name: t('No', 'No') })[1]!);
+  await elegir(
+    t(
+      '¿Conoces líneas de taxi o mototaxi en tu zona?',
+      'Do you know any taxi or moto-taxi lines in your area?',
+    ),
+    false,
+  );
   await userEvent.type(
     screen.getByLabelText(t('¿Por qué quieres el cargo?', 'Why do you want the role?')),
     'Quiero crecer con Divoox.',
@@ -133,6 +189,13 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
       return new Response('{}', { status: 200 });
     });
     render(<FormGerente idioma="es" />);
+    // C-CANDIDATO-CAPITAL: arriba dice qué es el cargo y qué prepara, sin monto fijo.
+    const encabezado = screen.getByTestId('gerentes-encabezado');
+    expect(encabezado).toHaveTextContent('Lleva Divoox a tu ciudad.');
+    expect(encabezado).toHaveTextContent('capital de lanzamiento propio');
+    expect(encabezado.textContent).not.toMatch(/\d|gratis|franquicia/i);
+    await userEvent.type(screen.getByLabelText('Ciudad o zona'), 'Maracaibo');
+    expect(encabezado).toHaveTextContent('Buscamos al Gerente de Zona de Maracaibo');
     await userEvent.type(screen.getByLabelText('Nombre y apellido'), 'andrea@correo.com');
     await userEvent.type(screen.getByLabelText('Celular con código de país'), '04120000000');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mi postulación' }));
@@ -140,6 +203,11 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     expect(screen.getByLabelText('Nombre y apellido')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText(/código de tu país/)).toBeInTheDocument();
     expect(screen.getByText(/Acepta los términos/)).toBeInTheDocument();
+    // C-CANDIDATO-CAPITAL: sin la casilla del capital tampoco se envía.
+    expect(screen.getByText('Marca esta casilla para enviar tu postulación.')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('¿Con cuánto capital cuentas para el lanzamiento?'),
+    ).toHaveAttribute('aria-invalid', 'true');
     expect(envios).toEqual([]);
   });
 
@@ -154,7 +222,7 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     });
     render(<FormGerente idioma="en" />);
     await llenar('en');
-    await userEvent.click(screen.getByRole('checkbox'));
+    for (const casilla of screen.getAllByRole('checkbox')) await userEvent.click(casilla);
     await userEvent.click(screen.getByRole('button', { name: 'Send my application' }));
     await waitFor(() => expect(envios).toHaveLength(1));
     expect(envios[0]).toMatchObject({
@@ -166,6 +234,19 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
       conoceLineas: 'no',
       acepta: true,
       idioma: 'en',
+      // C-CANDIDATO-CAPITAL
+      residencia: 'mas_5',
+      ocupacion: 'negocio_propio',
+      equipo: '6_20',
+      negocio: 'si',
+      negocioCual: 'Tienda de repuestos',
+      comercios: '6_20',
+      punto: 'si',
+      vehiculo: 'no',
+      capital: '3000_5000',
+      origenCapital: 'propio',
+      inicio: 'un_mes',
+      aceptaCapital: true,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('We received your application');
   });
@@ -180,7 +261,7 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     );
     const { unmount } = render(<FormGerente idioma="es" />);
     await llenar('es');
-    await userEvent.click(screen.getByRole('checkbox'));
+    for (const casilla of screen.getAllByRole('checkbox')) await userEvent.click(casilla);
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mi postulación' }));
     expect(await screen.findByText('Escribe tu ciudad o zona.')).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre y apellido')).toHaveValue('Andrea Rojas');
