@@ -480,7 +480,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // zona y en el resumen de servicios que la ruta lee (igual que Carga y Agua).
       // +16 (13 dic 2026, C-MOTOCARRO): un servicio más en el catálogo (Motocarro, +15 como la
       // Motocarga) y la marca de su semilla en `config` (+1).
-      ['f1', 608 + 2 * objetosEsquema],
+      // +1 (16 dic 2026, C-FLOTA-REGIMEN): la fecha de inicio del cobro de las flotas
+      // (`flota_cobro_desde`) en `config`, que la ruta recorre (una fila).
+      ['f1', 609 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
