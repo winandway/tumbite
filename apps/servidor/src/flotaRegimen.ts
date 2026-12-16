@@ -2,6 +2,8 @@ import { formatearMonto } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
+import { CLAVE_COBRO_DESDE, COBRO_DESDE_FABRICA, COMISION_FLOTA_PB } from './flotaComision';
+export { CLAVE_COBRO_DESDE, comisionFlota } from './flotaComision';
 
 /**
  * C-FLOTA-REGIMEN (16 dic 2026, orden de Richard por Gerencia: «si tienen saldo se les borra y quedan
@@ -62,6 +64,12 @@ const CONCEPTOS_RETIRO_PROMO = ['vence_regalo_nuevo', 'paso_flota'] as const;
 /** Lo que paga la deuda de la semana: una recarga confirmada, una carga, una venta o sus ganancias. */
 export const SQL_ES_PAGO = (l: string) =>
   `(${l}.concepto LIKE 'recarga%' OR ${l}.concepto IN ('carga_manual', 'carga_regalo_a_saldo', 'venta_saldo'))`;
+
+/** Lo que mueve la comisión de los viajes en el saldo (lo apartado, lo devuelto y lo cobrado). */
+export const SQL_ES_COMISION = (l: string) =>
+  `(${l}.concepto LIKE 'reserva_viaje:%' OR ${l}.concepto LIKE 'devolucion_viaje:%'
+    OR ${l}.concepto LIKE 'comision_conductor:%' OR ${l}.concepto = 'reserva_comision'
+    OR ${l}.concepto LIKE 'liberacion:%')`;
 
 /** SQL: ¿el conductor (columna o parámetro con su id) está en la flota de algún socio activo? */
 export const sqlEnFlota = (u: string) =>
@@ -300,6 +308,8 @@ export async function cuentasDeSemana(
   const salida = new Map<string, CuentaSemana>();
   if (!ids.length) return salida;
   const lista = JSON.stringify([...new Set(ids)]);
+  // Lo de antes de la fecha de inicio es de gracia: no se cuenta ni se muestra como de la semana.
+  const inicio = await cobroDesde(db);
   const [dinero, viajes] = await Promise.all([
     db
       .prepare(
@@ -308,25 +318,23 @@ export async function cuentasDeSemana(
                   AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda) AS saldo,
                 (SELECT COALESCE(-SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = j.value
                   AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
-                  AND l.creado_en >= ?2 AND l.creado_en < ?3
-                  AND (l.concepto LIKE 'reserva_viaje:%' OR l.concepto LIKE 'devolucion_viaje:%'
-                    OR l.concepto LIKE 'comision_conductor:%' OR l.concepto = 'reserva_comision'
-                    OR l.concepto LIKE 'liberacion:%')) AS comision,
+                  AND l.creado_en >= MAX(?2, ?4) AND l.creado_en < ?3
+                  AND ${SQL_ES_COMISION('l')}) AS comision,
                 ${sqlPausaCorte('j.value')} AS pausado
            FROM json_each(?1) j JOIN repartidores d ON d.usuario_id = j.value
            JOIN zonas z ON z.id = d.zona_id`,
       )
-      .bind(lista, semana.desde, semana.hasta)
+      .bind(lista, semana.desde, semana.hasta, inicio)
       .all<{ id: string; moneda: string; saldo: number; comision: number; pausado: number }>(),
     db
       .prepare(
         `SELECT o.conductor_id AS id, COUNT(*) AS n, COALESCE(SUM(v.total_final_centavos), 0) AS total
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
           WHERE o.conductor_id IN (SELECT value FROM json_each(?1)) AND o.creado_en >= datetime(?2, '-1 day')
-            AND v.estado = 'terminado' AND v.terminado_en >= ?2 AND v.terminado_en < ?3
+            AND v.estado = 'terminado' AND v.terminado_en >= MAX(?2, ?4) AND v.terminado_en < ?3
           GROUP BY o.conductor_id`,
       )
-      .bind(lista, semana.desde, semana.hasta)
+      .bind(lista, semana.desde, semana.hasta, inicio)
       .all<{ id: string; n: number; total: number }>(),
   ]);
   const porViajes = new Map(viajes.results.map((v) => [v.id, v]));
@@ -399,17 +407,79 @@ export async function estadoCuentaConductor(db: D1Database, conductorId: string)
  *   quien debía queda pausado hasta que se confirme su pago (`sqlPausaCorte`).
  */
 export async function relojFlota(env: Env | null, db: D1Database, ahora: Date = new Date()) {
-  if (!(await cobroSemanalEncendido(db))) return { encendido: false, recordados: 0, cortados: 0 };
+  if (!(await cobroSemanalEncendido(db)))
+    return { encendido: false, recordados: 0, cortados: 0, participaciones: 0 };
   const local = new Date(ahora.getTime() - DESFASE_VENEZUELA_MS);
   const dia = local.getUTCDay();
   let recordados = 0;
   if (dia === 3 && local.getUTCHours() >= 12) {
-    recordados = await marcarYAvisar(env, db, 'recordatorio', semanaFlota(ahora));
+    recordados = await marcarYAvisar(env, db, 'recordatorio', semanaFlota(ahora), ahora);
   }
   // El corte de la semana que terminó: se intenta en cada vuelta desde el viernes (si el reloj
   // estuvo parado, se hace en la primera que llegue). El índice único lo deja en una sola vez.
-  const cortados = await marcarYAvisar(env, db, 'corte', semanaAnterior(ahora));
-  return { encendido: true, recordados, cortados };
+  const cortados = await marcarYAvisar(env, db, 'corte', semanaAnterior(ahora), ahora);
+  // Decisión de Richard (16 dic 2026): el 3 % del socio se le paga cada jueves.
+  const participaciones = dia === 4 ? await pagarParticipaciones(env, db, ahora) : 0;
+  return { encendido: true, recordados, cortados, participaciones };
+}
+
+/** La fecha de inicio del cobro de las flotas (Configuración), en UTC. */
+export async function cobroDesde(db: D1Database): Promise<string> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_COBRO_DESDE)
+    .first<{ valor: string }>();
+  return f?.valor || COBRO_DESDE_FABRICA;
+}
+
+type FilaCobro = {
+  id: string;
+  socio_id: string;
+  pais: string;
+  moneda: string;
+  deuda: number;
+  comision: number;
+  pagado: number;
+};
+
+/**
+ * Lo que cada conductor de flota debe de UNA semana (decisiones de Richard, 16 dic 2026):
+ * - «comision»: lo trabajado en la semana, contado desde lo más tarde entre el viernes que la abre, la
+ *   fecha de inicio (lo de antes es de gracia) y la hora en que entró a la flota (quien entra a mitad
+ *   de semana paga solo sus días).
+ * - «monto»: lo que falta pagar de eso. Su dinero a favor paga primero: nunca más que su deuda al cierre.
+ * - «pagado»: lo que entró como pago desde el cierre (paga lo de esa semana).
+ */
+async function cobrosDeSemana(db: D1Database, cierre: string, desde: string) {
+  const inicio = await cobroDesde(db);
+  const { results } = await db
+    .prepare(
+      `SELECT f.usuario_id AS id, f.socio_id, z.pais, z.moneda,
+              -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
+                 AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
+                 AND l.creado_en < ?1) AS deuda,
+              -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
+                 AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
+                 AND l.creado_en >= MAX(?2, ?3, f.creado_en) AND l.creado_en < ?1
+                 AND ${SQL_ES_COMISION('l')}) AS comision,
+              (SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
+                 AND l.bolsillo = 'prepago' AND l.monto > 0 AND l.creado_en >= ?1
+                 AND ${SQL_ES_PAGO('l')}) AS pagado
+         FROM flota_socio f JOIN socios_flota s ON s.id = f.socio_id AND s.activo = 1
+         JOIN repartidores d ON d.usuario_id = f.usuario_id JOIN zonas z ON z.id = d.zona_id
+        LIMIT 2000`,
+    )
+    .bind(cierre, desde, inicio)
+    .all<FilaCobro>();
+  return results.map((r) => {
+    const comision = Math.max(0, Number(r.comision));
+    return {
+      ...r,
+      comision,
+      monto: Math.max(0, Math.min(Number(r.deuda), comision)),
+      pagado: Number(r.pagado),
+    };
+  });
 }
 
 async function marcarYAvisar(
@@ -417,36 +487,49 @@ async function marcarYAvisar(
   db: D1Database,
   tipo: 'recordatorio' | 'corte',
   semana: SemanaFlota,
+  ahora: Date,
 ) {
-  // Quien debe hoy (para el corte: la deuda al cierre de la semana, sin lo de después).
-  const { results } = await db
-    .prepare(
-      `SELECT f.usuario_id AS id, z.moneda, s.nombre AS socio,
-              -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l WHERE l.cuenta_id = f.usuario_id
-                 AND l.bolsillo = 'prepago' AND l.pais = z.pais AND l.moneda = z.moneda
-                 AND (?2 = 'recordatorio' OR l.creado_en < ?3)) AS deuda
-         FROM flota_socio f JOIN socios_flota s ON s.id = f.socio_id AND s.activo = 1
-         JOIN repartidores d ON d.usuario_id = f.usuario_id JOIN zonas z ON z.id = d.zona_id
-        WHERE NOT EXISTS (SELECT 1 FROM flota_cortes c WHERE c.conductor_id = f.usuario_id
-                            AND c.semana = ?1 AND c.tipo = ?2)
-        LIMIT 500`,
-    )
-    .bind(semana.semana, tipo, semana.hasta)
-    .all<{ id: string; moneda: string; socio: string; deuda: number }>();
-  const deben = results.filter((r) => Number(r.deuda) > 0);
-  if (!deben.length) return 0;
+  // El recordatorio mira lo de esta semana hasta ahora; el corte, la semana cerrada. El corte se
+  // fecha en el cierre: lo que entre como pago desde ahí paga esa semana (C-FLOTA-REGIMEN).
+  const cierre = tipo === 'corte' ? semana.hasta : aBase(ahora.getTime());
+  const ya = new Set(
+    (
+      await db
+        .prepare('SELECT conductor_id AS id FROM flota_cortes WHERE semana = ? AND tipo = ?')
+        .bind(semana.semana, tipo)
+        .all<{ id: string }>()
+    ).results.map((r) => r.id),
+  );
+  const filas = (await cobrosDeSemana(db, cierre, semana.desde)).filter(
+    (r) => !ya.has(r.id) && (tipo === 'corte' ? r.comision > 0 : r.monto > 0),
+  );
+  if (!filas.length) return 0;
   await db.batch(
-    deben.map((r) =>
+    filas.map((r) =>
       db
         .prepare(
-          `INSERT OR IGNORE INTO flota_cortes (id, semana, tipo, conductor_id, monto, moneda) VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT OR IGNORE INTO flota_cortes (id, semana, tipo, conductor_id, monto, comision, socio_id, pais, moneda, creado_en)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(nuevoId(), semana.semana, tipo, r.id, Number(r.deuda), r.moneda),
+        .bind(
+          nuevoId(),
+          semana.semana,
+          tipo,
+          r.id,
+          r.monto,
+          r.comision,
+          r.socio_id,
+          r.pais,
+          r.moneda,
+          cierre,
+        ),
     ),
   );
+  // Solo se avisa a quien de verdad debe (el corte, a quien todavía no lo cubrió).
+  const deben = filas.filter((r) => r.monto > 0 && (tipo === 'recordatorio' || r.pagado < r.monto));
   if (env)
     for (const r of deben) {
-      const monto = (i: 'es' | 'en') => formatearMonto(Number(r.deuda), r.moneda, i);
+      const monto = (i: 'es' | 'en') => formatearMonto(r.monto, r.moneda, i);
       await notificar(env, db, { id: r.id, app: 'repartidor' }, (i) =>
         tipo === 'recordatorio'
           ? {
@@ -467,5 +550,71 @@ async function marcarYAvisar(
             },
       ).catch((e: unknown) => console.error('flota: aviso de la semana', String(e)));
     }
-  return deben.length;
+  return filas.length;
+}
+
+/**
+ * El 3 % del socio (decisión de Richard, 16 dic 2026): cada jueves, como saldo a su favor en Divoox,
+ * solo sobre lo que su flota de verdad pagó. Por cada corte cubierto (lo que faltaba ya entró como
+ * pago, o su dinero a favor lo pagó), 3 de los 15 puntos de la comisión: el 3 % del viaje. Una sola vez
+ * por corte (referencia única en el libro y la marca participacion_en). Un socio sin cuenta unida
+ * todavía no cobra: queda pendiente para el jueves en que la tenga.
+ */
+async function pagarParticipaciones(env: Env | null, db: D1Database, ahora: Date) {
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, c.comision, c.pais, c.moneda, s.usuario_id AS cuenta
+         FROM flota_cortes c JOIN socios_flota s ON s.id = c.socio_id
+        WHERE c.tipo = 'corte' AND c.participacion_en IS NULL AND c.comision > 0
+          AND c.pais IS NOT NULL AND s.usuario_id IS NOT NULL
+          AND c.monto <= COALESCE((SELECT SUM(l.monto) FROM libro l WHERE l.cuenta_id = c.conductor_id
+                AND l.bolsillo = 'prepago' AND l.monto > 0 AND l.creado_en >= c.creado_en
+                AND ${SQL_ES_PAGO('l')}), 0)
+        LIMIT 500`,
+    )
+    .all<{ id: string; comision: number; pais: string; moneda: string; cuenta: string }>();
+  if (!results.length) return 0;
+  const cuando = aBase(ahora.getTime());
+  const puntos = PARTICIPACION_SOCIO_PB.ganancia + PARTICIPACION_SOCIO_PB.publicidad;
+  const sentencias = results.flatMap((r) => {
+    const monto = Math.floor((Number(r.comision) * puntos) / COMISION_FLOTA_PB);
+    const marcar = db
+      .prepare(
+        'UPDATE flota_cortes SET participacion_en = ? WHERE id = ? AND participacion_en IS NULL',
+      )
+      .bind(cuando, r.id);
+    if (monto <= 0) return [marcar];
+    return [
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+           VALUES (?, ?, 'prepago', ?, ?, ?, 'participacion_flota', ?)`,
+        )
+        .bind(nuevoId(), r.cuenta, r.pais, r.moneda, monto, `participacion_flota:${r.id}`),
+      marcar,
+    ];
+  });
+  await db.batch(sentencias);
+  if (env) {
+    const porSocio = new Map<string, { moneda: string; monto: number }>();
+    for (const r of results) {
+      const monto = Math.floor((Number(r.comision) * puntos) / COMISION_FLOTA_PB);
+      if (monto <= 0) continue;
+      const a = porSocio.get(r.cuenta);
+      porSocio.set(r.cuenta, { moneda: r.moneda, monto: (a?.monto ?? 0) + monto });
+    }
+    for (const [cuenta, t] of porSocio)
+      await notificar(env, db, { id: cuenta, app: 'repartidor' }, (i) => ({
+        titulo:
+          i === 'en'
+            ? 'Your fleet 3% is in your balance'
+            : 'Tu 3 % de la flota ya está en tu saldo',
+        cuerpo:
+          i === 'en'
+            ? `We added ${formatearMonto(t.monto, t.moneda, 'en')} to your Divoox balance: your 3% of what your fleet paid.`
+            : `Te sumamos ${formatearMonto(t.monto, t.moneda, 'es')} a tu saldo de Divoox: tu 3 % de lo que pagó tu flota.`,
+        datos: { tipo: 'flota_participacion' },
+      })).catch((e: unknown) => console.error('flota: aviso del 3 %', String(e)));
+  }
+  return results.length;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('qrcode', () => ({
@@ -159,10 +159,14 @@ describe('C-FLOTA-REGIMEN · el interruptor del cobro semanal', () => {
   it('nace apagado y se enciende con un toque', async () => {
     let encendido = false;
     const llamadas = servidor({
-      'GET /datos/admin/flota-cobro-semanal': () => ({ encendido, actualizadoEn: null }),
+      'GET /datos/admin/flota-cobro-semanal': () => ({
+        encendido,
+        actualizadoEn: null,
+        desde: '2026-12-18 04:00:00',
+      }),
       'PUT /datos/admin/flota-cobro-semanal': (c) => {
         encendido = (c.cuerpo as { encendido: boolean }).encendido;
-        return { encendido };
+        return { encendido, desde: '2026-12-18 04:00:00' };
       },
     });
     render(<FlotaCobroSemanal idioma="es" />);
@@ -172,6 +176,32 @@ describe('C-FLOTA-REGIMEN · el interruptor del cobro semanal', () => {
     await waitFor(() =>
       expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toEqual({ encendido: true }),
     );
+  });
+
+  it('la fecha de inicio se ve y se cambia desde aquí (decisión de Richard, 16 dic 2026)', async () => {
+    const llamadas = servidor({
+      'GET /datos/admin/flota-cobro-semanal': () => ({
+        encendido: false,
+        actualizadoEn: null,
+        desde: '2026-12-18 04:00:00',
+      }),
+      'PUT /datos/admin/flota-cobro-semanal': (c) => ({
+        encendido: false,
+        desde: `${(c.cuerpo as { desde: string }).desde} 04:00:00`,
+      }),
+    });
+    render(<FlotaCobroSemanal idioma="es" />);
+    const fecha = (await screen.findByLabelText('El cobro cuenta desde')) as HTMLInputElement;
+    expect(fecha.value).toBe('2026-12-18');
+    fireEvent.change(fecha, { target: { value: '2026-12-25' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar fecha' }));
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toEqual({
+        encendido: false,
+        desde: '2026-12-25',
+      }),
+    );
+    expect(await screen.findByText('Fecha guardada.')).toBeTruthy();
   });
 });
 

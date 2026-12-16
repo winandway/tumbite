@@ -3,7 +3,12 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { accesoDe } from '../accesoInterno';
-import { CLAVE_COBRO_SEMANAL, cobroSemanalEncendido } from '../flotaRegimen';
+import {
+  CLAVE_COBRO_DESDE,
+  CLAVE_COBRO_SEMANAL,
+  cobroDesde,
+  cobroSemanalEncendido,
+} from '../flotaRegimen';
 import {
   agregarAFlota,
   buscarParaFlota,
@@ -133,21 +138,37 @@ socioFlota.get('/admin/flota-cobro-semanal', async (c) => {
   return c.json({
     encendido: await cobroSemanalEncendido(db),
     actualizadoEn: f?.actualizado_en ?? null,
+    // C-FLOTA-REGIMEN: desde cuándo cuenta el cobro (UTC); lo de antes es de gracia.
+    desde: await cobroDesde(db),
   });
 });
 
 socioFlota.put('/admin/flota-cobro-semanal', async (c) => {
   const u = exigir(c, 'admin');
-  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const { encendido, desde } = await leerCuerpo(
+    c,
+    z.object({
+      encendido: z.boolean(),
+      // El día en que empieza a contar el cobro: a las 00:00 de Venezuela (04:00 UTC).
+      desde: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'Escribe la fecha de inicio como año-mes-día.')
+        .optional(),
+    }),
+  );
   const db = base(c);
-  const antes = await cobroSemanalEncendido(db);
-  await db.batch([
+  const antes = { encendido: await cobroSemanalEncendido(db), desde: await cobroDesde(db) };
+  const desdeNuevo = desde ? `${desde} 04:00:00` : antes.desde;
+  const guardar = (clave: string, valor: string) =>
     db
       .prepare(
         `INSERT INTO config (clave, valor) VALUES (?, ?)
          ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
       )
-      .bind(CLAVE_COBRO_SEMANAL, encendido ? '1' : '0'),
+      .bind(clave, valor);
+  await db.batch([
+    guardar(CLAVE_COBRO_SEMANAL, encendido ? '1' : '0'),
+    guardar(CLAVE_COBRO_DESDE, desdeNuevo),
     db
       .prepare(
         'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
@@ -157,8 +178,8 @@ socioFlota.put('/admin/flota-cobro-semanal', async (c) => {
         'flota_cobro_semanal.cambiar',
         `config:${CLAVE_COBRO_SEMANAL}`,
         JSON.stringify(antes),
-        JSON.stringify(encendido),
+        JSON.stringify({ encendido, desde: desdeNuevo }),
       ),
   ]);
-  return c.json({ encendido });
+  return c.json({ encendido, desde: desdeNuevo });
 });

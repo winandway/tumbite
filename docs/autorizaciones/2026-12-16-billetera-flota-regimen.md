@@ -33,3 +33,13 @@ Apagar el interruptor levanta todas las pausas del corte al instante. Para quita
 
 Aprobado-por: Gerencia (sesión Gerencia de relevo, 16 dic 2026; orden de Richard en el chat de Gerencia, citada en el papel)
 Cambio: 5f788ea9a8
+
+## Anexo: las decisiones de Richard del 16 dic 2026 (por Gerencia, «todo eso está bien»)
+
+Qué cambia además en la billetera, solo para los conductores de flota y sus socios:
+
+- La comisión de un conductor de flota es el 15 % del viaje (no la de su ciudad), y antes de la fecha de inicio de Configuración (de fábrica el viernes 18 dic, 00:00 de Venezuela) no se le aparta ninguna: es de gracia.
+- El corte del jueves cuenta solo lo trabajado desde la fecha de inicio y desde que entró a la flota.
+- Con el interruptor encendido, cada jueves el reloj suma al saldo del socio su 3 % (3 de los 15 puntos de la comisión) de los cortes que su flota ya pagó. Es el único asiento que el sistema escribe solo, una vez por corte, y solo a favor del socio. Apagar el interruptor lo frena.
+
+Riesgo: un socio cobraría un 3 % de algo que no se pagó si un pago se revirtiera después; se ve en su libro con la referencia del corte y se corrige con la doble firma de siempre. Vuelta atrás: apagar el interruptor (frena cortes, pausas y el 3 %) o revertir el commit por el tren.

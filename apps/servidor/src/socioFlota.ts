@@ -1,6 +1,7 @@
 import { telefonoCanonico } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
+import { COMISION_FLOTA_PB } from './flotaComision';
 import { entrarAlUnicoGerente } from './equipoAutomatico';
 import {
   PARTICIPACION_SOCIO_PB,
@@ -507,6 +508,7 @@ export async function miFlota(db: D1Database, usuarioId: string, sitio: string) 
   const suma = (f: (x: NonNullable<(typeof conCuenta)[number]['cuenta']>) => number) =>
     conCuenta.reduce((s, c) => s + (c.cuenta ? f(c.cuenta) : 0), 0);
   const generado = suma((x) => x.generado);
+  const comision = suma((x) => x.comision);
   const encendido = await cobroSemanalEncendido(db);
   return {
     socio: {
@@ -530,12 +532,15 @@ export async function miFlota(db: D1Database, usuarioId: string, sitio: string) 
     },
     semana: { semana: semana.semana, diaPago: semana.diaPago, vence: semana.vence },
     cobroSemanal: encendido,
-    // Su 3 % (2 % ganancia, 1 % publicidad) solo se muestra con el cobro semanal encendido: hasta
-    // entonces no hay acuerdo firmado ni forma de pagárselo (pregunta para Richard).
+    // Su 3 % (2 % ganancia, 1 % publicidad), con el cobro semanal encendido. Decisión de Richard
+    // (16 dic 2026): se le paga cada jueves como saldo, solo sobre lo que su flota pagó: 3 de los 15
+    // puntos de la comisión (relojFlota). Aquí, lo que va de esta semana si todos pagan.
     participacion: encendido
       ? {
-          ganancia: Math.floor((generado * PARTICIPACION_SOCIO_PB.ganancia) / 10_000),
-          publicidad: Math.floor((generado * PARTICIPACION_SOCIO_PB.publicidad) / 10_000),
+          ganancia: Math.floor((comision * PARTICIPACION_SOCIO_PB.ganancia) / COMISION_FLOTA_PB),
+          publicidad: Math.floor(
+            (comision * PARTICIPACION_SOCIO_PB.publicidad) / COMISION_FLOTA_PB,
+          ),
         }
       : null,
     conductores: conCuenta,

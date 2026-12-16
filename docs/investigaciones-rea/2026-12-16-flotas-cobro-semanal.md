@@ -66,3 +66,13 @@ Fuentes públicas solamente (documentación oficial y observación de webs como 
 3. ¿Quién confirma los pagos de la flota: el Gerente de Zona (Elensi) como cualquier recarga, o el socio?
 4. ¿Tope en bolívares o en otras monedas? Hoy el tope de 50 solo vale en dólares; en otra moneda el crédito de flota queda en 0.
 5. ¿Cuándo se enciende el cobro semanal en producción (interruptor apagado hasta su orden)?
+
+## Lo que decidió Richard (16 dic 2026, por Gerencia: «todo eso está bien»)
+
+1. **El 3 % del socio** se le paga cada jueves, como saldo a su favor en Divoox, solo sobre lo que su flota de verdad pagó.
+2. **La flota paga el 15 % del documento**, no la comisión de la ciudad.
+3. **Los pagos de la flota los confirma el Gerente de Zona** de la ciudad (en El Vigía, Elensi). El socio solo mira.
+4. **Tope en bolívares** = el equivalente a 50 US$ a la tasa del día. Hoy todas las ciudades de Venezuela llevan el saldo en dólares, así que los 50 US$ ya rigen.
+5. **Fecha de inicio:** el cobro cuenta desde el viernes 18 dic 2026 a las 00:00 de Venezuela (04:00 UTC). Lo de antes es de gracia. El corte es cada jueves a las 11:59 p. m.; el primero, el jueves 24. Quien entra a mitad de semana paga solo sus días. La fecha vive en Configuración. Richard ordena encender el cobro semanal en producción apenas la rama esté en vivo.
+
+Todo quedó programado y probado en la rama `fase-flota-regimen` (candado C-FLOTA-REGIMEN).

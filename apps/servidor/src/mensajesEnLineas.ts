@@ -14,6 +14,7 @@ export const MENSAJES_EN_LINEAS: [string, string][] = [
     'That driver doesn’t exist or their account isn’t active.',
   ],
   ['Ya está en esta flota.', 'Already in this fleet.'],
+  ['Escribe la fecha de inicio como año-mes-día.', 'Enter the start date as year-month-day.'],
   ['Ese conductor no está en esta flota.', 'That driver isn’t in this fleet.'],
   ['No pudimos crear el código. Intenta de nuevo.', 'We couldn’t create the code. Try again.'],
   ['Ese Socio de Flota ya no existe.', 'That Fleet Partner no longer exists.'],

@@ -96,6 +96,12 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // C-FLOTA-REGIMEN (16 dic 2026): lo que se cobró de la semana, de qué socio, en qué país y cuándo se le pagó
+  // su 3 %. La tabla nace en el mismo cambio; estas líneas cubren la base de una vista previa ya creada.
+  ['flota_cortes', 'comision', 'INTEGER NOT NULL DEFAULT 0'],
+  ['flota_cortes', 'socio_id', 'TEXT'],
+  ['flota_cortes', 'pais', 'TEXT'],
+  ['flota_cortes', 'participacion_en', 'TEXT'],
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],

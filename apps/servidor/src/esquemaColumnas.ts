@@ -3584,7 +3584,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "tipo",
     "conductor_id",
     "monto",
+    "comision",
+    "socio_id",
+    "pais",
     "moneda",
+    "participacion_en",
     "creado_en"
   ],
   "lineas": [

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { limiteCredito, poderParaComision } from './creditoConductor';
-import { relojFlota, semanaFlota } from './flotaRegimen';
+import { reservarComisionViaje } from './finanzas/conductor';
+import { CLAVE_COBRO_DESDE, comisionFlota, relojFlota, semanaFlota } from './flotaRegimen';
+import { ORIGEN_CCS, abrirCaracas, conductorListoVe, escenarioVe } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { darRegaloConductorNuevo } from './saldoConductores';
 
@@ -40,12 +42,17 @@ async function escenario() {
       .run();
     return c;
   };
-  const libro = (id: string, monto: number, concepto: string) =>
+  // C-FLOTA-REGIMEN: la fecha de inicio del cobro sale de Configuración. Las pruebas de siempre la
+  // ponen en el pasado (así no dependen del día en que corren); las de la fecha, la fijan ellas.
+  await m.DB.prepare("UPDATE config SET valor = '2020-01-01 04:00:00' WHERE clave = ?")
+    .bind(CLAVE_COBRO_DESDE)
+    .run();
+  const libro = (id: string, monto: number, concepto: string, en?: string) =>
     m.DB.prepare(
-      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
-       VALUES (?, ?, 'prepago', 'VE', 'USD', ?, ?, ?)`,
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en)
+       VALUES (?, ?, 'prepago', 'VE', 'USD', ?, ?, ?, COALESCE(?, datetime('now')))`,
     )
-      .bind(crypto.randomUUID(), id, monto, concepto, `prueba:${crypto.randomUUID()}`)
+      .bind(crypto.randomUUID(), id, monto, concepto, `prueba:${crypto.randomUUID()}`, en ?? null)
       .run();
   const saldo = async (id: string) =>
     Number(
@@ -309,10 +316,17 @@ describe('C-FLOTA-REGIMEN: el cobro semanal, detrás de su interruptor', () => {
     const alDia = await e.conductor('Al Dia');
     await e.agregar(debe.id);
     await e.agregar(alDia.id);
-    await e.libro(debe.id, -2_000, 'reserva_viaje:car');
+    for (const c of [debe, alDia])
+      await e.m.DB.prepare(
+        "UPDATE flota_socio SET creado_en = '2026-12-14 12:00:00' WHERE usuario_id = ?",
+      )
+        .bind(c.id)
+        .run();
+    await e.libro(debe.id, -2_000, 'reserva_viaje:car', '2026-12-20 15:00:00');
     expect((await e.interruptor(true)).estado).toBe(200);
-    // El reloj de la semana siguiente corta la semana en la que se hizo la deuda.
-    const r = await relojFlota(null, e.m.DB, new Date(Date.now() + 7 * 86_400_000));
+    // El reloj del viernes siguiente corta la semana en la que se hizo la deuda.
+    const viernes = new Date('2026-12-25T05:00:00Z');
+    const r = await relojFlota(null, e.m.DB, viernes);
     expect(r).toMatchObject({ encendido: true, cortados: 1 });
     const corte = await e.m.DB.prepare(
       "SELECT monto FROM flota_cortes WHERE conductor_id = ? AND tipo = 'corte'",
@@ -323,13 +337,11 @@ describe('C-FLOTA-REGIMEN: el cobro semanal, detrás de su interruptor', () => {
     expect(await limiteCredito(e.m.DB, debe.id)).toBe(0);
     expect(await limiteCredito(e.m.DB, alDia.id)).toBe(5_000);
     // Otra vuelta no duplica.
-    expect((await relojFlota(null, e.m.DB, new Date(Date.now() + 7 * 86_400_000))).cortados).toBe(
-      0,
-    );
+    expect((await relojFlota(null, e.m.DB, viernes)).cortados).toBe(0);
     // Un pago parcial no lo reactiva; el pago completo sí.
-    await e.libro(debe.id, 1_000, 'recarga_agente');
+    await e.libro(debe.id, 1_000, 'recarga_agente', '2026-12-25 12:00:00');
     expect(await limiteCredito(e.m.DB, debe.id)).toBe(0);
-    await e.libro(debe.id, 1_000, 'recarga_agente');
+    await e.libro(debe.id, 1_000, 'recarga_agente', '2026-12-25 13:00:00');
     expect(await limiteCredito(e.m.DB, debe.id)).toBe(5_000);
   });
 
@@ -337,9 +349,14 @@ describe('C-FLOTA-REGIMEN: el cobro semanal, detrás de su interruptor', () => {
     const e = await escenario();
     const c = await e.conductor('Pausa Apagada');
     await e.agregar(c.id);
-    await e.libro(c.id, -2_000, 'reserva_viaje:car');
+    await e.m.DB.prepare(
+      "UPDATE flota_socio SET creado_en = '2026-12-14 12:00:00' WHERE usuario_id = ?",
+    )
+      .bind(c.id)
+      .run();
+    await e.libro(c.id, -2_000, 'reserva_viaje:car', '2026-12-20 15:00:00');
     await e.interruptor(true);
-    await relojFlota(null, e.m.DB, new Date(Date.now() + 7 * 86_400_000));
+    await relojFlota(null, e.m.DB, new Date('2026-12-25T05:00:00Z'));
     expect(await limiteCredito(e.m.DB, c.id)).toBe(0);
     await e.interruptor(false);
     expect(await limiteCredito(e.m.DB, c.id)).toBe(5_000);
@@ -372,5 +389,178 @@ describe('C-FLOTA-REGIMEN: el cobro semanal, detrás de su interruptor', () => {
     expect(uno?.cuenta).toMatchObject({ deuda: 4_500, estado: 'cerca_del_tope' });
     // Su 3 % solo se muestra con el cobro semanal encendido (todavía no hay forma de pagárselo).
     expect(r.datos.participacion).toBeNull();
+  });
+});
+
+describe('C-FLOTA-REGIMEN: las decisiones de Richard del 16 dic 2026', () => {
+  /** El viernes 25 a la 1:00 a. m. de Venezuela: corta la semana del viernes 18 al jueves 24. */
+  const VIERNES_25 = new Date('2026-12-25T05:00:00Z');
+  const desde = (e: Awaited<ReturnType<typeof escenario>>, valor: string) =>
+    e.m.DB.prepare('UPDATE config SET valor = ? WHERE clave = ?')
+      .bind(valor, CLAVE_COBRO_DESDE)
+      .run();
+  const altaEn = (e: Awaited<ReturnType<typeof escenario>>, id: string, en: string) =>
+    e.m.DB.prepare('UPDATE flota_socio SET creado_en = ? WHERE usuario_id = ?').bind(en, id).run();
+  const corteDe = async (e: Awaited<ReturnType<typeof escenario>>, id: string) =>
+    e.m.DB.prepare(
+      "SELECT monto, comision FROM flota_cortes WHERE conductor_id = ? AND tipo = 'corte' AND semana = '2026-12-18'",
+    )
+      .bind(id)
+      .first<{ monto: number; comision: number }>();
+
+  it('la fecha de inicio vive en Configuración: de fábrica, el viernes 18 a las 00:00 de Venezuela', async () => {
+    const e = await escenario();
+    const m = mundo({ ADMIN_CORREOS: 'dueno@ejemplo.com' });
+    const fabrica = await m.DB.prepare('SELECT valor FROM config WHERE clave = ?')
+      .bind(CLAVE_COBRO_DESDE)
+      .first<{ valor: string }>();
+    expect(fabrica?.valor).toBe('2026-12-18 04:00:00');
+    // El equipo la cambia desde el panel (un día, que empieza a las 00:00 de Venezuela).
+    const r = await e.m.llamar(
+      'PUT',
+      '/datos/admin/flota-cobro-semanal',
+      { encendido: false, desde: '2026-12-18' },
+      e.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const g = await e.m.llamar('GET', '/datos/admin/flota-cobro-semanal', undefined, e.admin.token);
+    expect(g.datos).toMatchObject({ encendido: false, desde: '2026-12-18 04:00:00' });
+  });
+
+  it('lo trabajado antes de la fecha de inicio es de gracia y no entra en ningún corte', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const c = await e.conductor('Gracia Antes');
+    await e.agregar(c.id);
+    await altaEn(e, c.id, '2026-12-14 12:00:00');
+    // El jueves 17 a las 11:00 p. m. de Venezuela: gracia. El sábado 19: se cobra.
+    await e.libro(c.id, -800, 'reserva_viaje:car', '2026-12-18 03:00:00');
+    await e.libro(c.id, -1_200, 'reserva_viaje:car', '2026-12-19 15:00:00');
+    await e.interruptor(true);
+    // El primer viernes (18) no hay nada que cortar: la semana anterior entera es de gracia.
+    expect((await relojFlota(null, e.m.DB, new Date('2026-12-18T05:00:00Z'))).cortados).toBe(0);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    expect(await corteDe(e, c.id)).toMatchObject({ monto: 1_200, comision: 1_200 });
+  });
+
+  it('quien entró el miércoles paga el jueves solo el miércoles y el jueves', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const c = await e.conductor('Entra Miercoles');
+    // Antes de entrar era un conductor normal y debía 3 USD de crédito de su ciudad.
+    await e.libro(c.id, -300, 'reserva_viaje:car', '2026-12-21 15:00:00');
+    await e.agregar(c.id);
+    await altaEn(e, c.id, '2026-12-23 12:00:00');
+    await e.libro(c.id, -700, 'reserva_viaje:car', '2026-12-23 18:00:00');
+    await e.libro(c.id, -500, 'reserva_viaje:car', '2026-12-25 02:00:00');
+    await e.interruptor(true);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    expect(await corteDe(e, c.id)).toMatchObject({ monto: 1_200, comision: 1_200 });
+  });
+
+  it('su dinero a favor paga primero: el corte es solo lo que falta', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const c = await e.conductor('Con Su Dinero');
+    await e.libro(c.id, 1_000, 'recarga_agente', '2026-12-10 12:00:00');
+    await e.agregar(c.id);
+    await altaEn(e, c.id, '2026-12-14 12:00:00');
+    await e.libro(c.id, -1_500, 'reserva_viaje:car', '2026-12-20 15:00:00');
+    await e.interruptor(true);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    expect(await corteDe(e, c.id)).toMatchObject({ monto: 500, comision: 1_500 });
+  });
+
+  it('en la flota la comisión es el 15 % del viaje; antes de la fecha de inicio, ninguna', async () => {
+    const e = await escenario();
+    const c = await e.conductor('Quince Por Ciento');
+    expect(await comisionFlota(e.m.DB, c.id, 10_000)).toBeNull();
+    await e.agregar(c.id);
+    expect(await comisionFlota(e.m.DB, c.id, 10_000)).toBe(1_500);
+    await desde(e, '2999-01-01 04:00:00');
+    expect(await comisionFlota(e.m.DB, c.id, 10_000)).toBe(0);
+  });
+
+  it('el 3 % del socio se paga el jueves como saldo, solo sobre lo que su flota pagó', async () => {
+    const e = await escenario();
+    await desde(e, '2026-12-18 04:00:00');
+    const dueno = await e.m.cuenta('repartidor', 'Socio Cobra');
+    await e.m.DB.prepare('UPDATE socios_flota SET usuario_id = ? WHERE id = ?')
+      .bind(dueno.id, e.socio.id)
+      .run();
+    const paga = await e.conductor('Si Pago');
+    const noPaga = await e.conductor('No Pago');
+    for (const c of [paga, noPaga]) {
+      await e.agregar(c.id);
+      await altaEn(e, c.id, '2026-12-14 12:00:00');
+      await e.libro(c.id, -1_500, 'reserva_viaje:car', '2026-12-20 15:00:00');
+    }
+    await e.interruptor(true);
+    await relojFlota(null, e.m.DB, VIERNES_25);
+    // Paga el sábado 26; el otro, no.
+    await e.libro(paga.id, 1_500, 'recarga_agente', '2026-12-26 15:00:00');
+    // El jueves 31 al mediodía de Venezuela: su 3 % de lo pagado (3 de los 15 puntos: 300 de 1.500).
+    const jueves = new Date('2026-12-31T16:00:00Z');
+    await relojFlota(null, e.m.DB, jueves);
+    await relojFlota(null, e.m.DB, jueves);
+    const pagos = await e.m.DB.prepare(
+      "SELECT monto, concepto FROM libro WHERE cuenta_id = ? AND bolsillo = 'prepago'",
+    )
+      .bind(dueno.id)
+      .all<{ monto: number; concepto: string }>();
+    expect(pagos.results).toEqual([{ monto: 300, concepto: 'participacion_flota' }]);
+  });
+
+  it('el 15 % y la gracia valen al tomar el viaje (la reserva de la comisión)', async () => {
+    const v = await escenarioVe();
+    expect((await abrirCaracas(v)).estado).toBe(201);
+    const c = await conductorListoVe(v, 5_000);
+    const s = await v.m.llamar(
+      'POST',
+      '/datos/admin/socios-flota',
+      { nombre: 'Socio Caracas', zonaId: 'VE-CCS-PRUEBAS' },
+      v.admin.token,
+    );
+    const zona = await v.m.DB.prepare(
+      'SELECT z.id, z.pais, z.moneda FROM repartidores d JOIN zonas z ON z.id = d.zona_id WHERE d.usuario_id = ?',
+    )
+      .bind(c.rep.id)
+      .first<{ id: string; pais: string; moneda: string }>();
+    expect(s.estado, JSON.stringify(s.datos)).toBe(201);
+    await v.m.llamar(
+      'POST',
+      `/datos/admin/socios-flota/${s.datos.socio.id}/conductores`,
+      { usuarioId: c.rep.id },
+      v.admin.token,
+    );
+    await v.m.DB.prepare("UPDATE config SET valor = '2020-01-01 04:00:00' WHERE clave = ?")
+      .bind(CLAVE_COBRO_DESDE)
+      .run();
+    const cot = await v.m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      {
+        servicio: 'moto',
+        origen: ORIGEN_CCS,
+        destino: { lat: 10.4806, lng: -66.8406, direccion: 'Destino' },
+      },
+      v.cliente.token,
+    );
+    const viaje = await v.m.llamar(
+      'POST',
+      '/datos/viajes',
+      { cotizacionId: cot.datos.cotizacion.id, metodoPago: 'efectivo' },
+      v.cliente.token,
+    );
+    const r = await reservarComisionViaje(v.m.DB, {
+      servicio: 'ride',
+      pais: zona!.pais,
+      ciudad: zona!.id,
+      moneda: zona!.moneda,
+      operacionId: viaje.datos.viaje.id,
+      conductorId: c.rep.id,
+      valor: 10_000,
+    });
+    expect(r).toMatchObject({ ok: true, monto: 1_500 });
   });
 });

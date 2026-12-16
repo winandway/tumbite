@@ -5531,16 +5531,28 @@ CREATE INDEX IF NOT EXISTS flota_altas_usuario ON flota_altas(usuario_id, creado
 -- C-FLOTA-REGIMEN: el recordatorio del miércoles y el corte del jueves, UNA fila por conductor y semana (con el
 -- interruptor flota_cobro_semanal encendido). Un «corte» con deuda pausa al conductor hasta que lo que entre como
 -- pago desde ese momento la cubra. La semana es el viernes que la abre (hora de Venezuela).
+-- Decisiones de Richard (16 dic 2026): el corte cuenta solo lo trabajado desde la fecha de inicio
+-- (config flota_cobro_desde) y desde que entró a la flota; «comision» es eso, «monto» lo que falta pagar
+-- (su dinero a favor paga primero). El 3 % del socio sale de «comision» cuando el corte quedó pagado, el
+-- jueves siguiente, como saldo a su favor (participacion_en = cuándo se le pagó).
 CREATE TABLE IF NOT EXISTS flota_cortes (
   id TEXT PRIMARY KEY,
   semana TEXT NOT NULL,
   tipo TEXT NOT NULL CHECK (tipo IN ('recordatorio', 'corte')),
   conductor_id TEXT NOT NULL,
   monto INTEGER NOT NULL CHECK (monto >= 0),
+  comision INTEGER NOT NULL DEFAULT 0 CHECK (comision >= 0),
+  socio_id TEXT,
+  pais TEXT,
   moneda TEXT NOT NULL,
+  participacion_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS flota_cortes_una_vez ON flota_cortes(conductor_id, semana, tipo);
+CREATE INDEX IF NOT EXISTS flota_cortes_por_pagar ON flota_cortes(tipo, participacion_en);
+-- C-FLOTA-REGIMEN: la fecha de inicio del cobro de las flotas (UTC), editable en Configuración. De fábrica, el
+-- viernes 18 dic 2026 a las 00:00 de Venezuela (orden de Richard: lo de antes es de gracia).
+INSERT OR IGNORE INTO config (clave, valor) VALUES ('flota_cobro_desde', '2026-12-18 04:00:00');
 -- C-LINEAS-TAXI (19 nov 2026): una LÍNEA de taxi o mototaxi es un equipo con líder (equipos) más estos datos.
 -- Separada de los referidos: entrar a una línea no da premios. Un conductor, una sola línea (miembros_equipo).
 CREATE TABLE IF NOT EXISTS lineas (
