@@ -23,3 +23,14 @@ Es seguridad de personas: si la pregunta no llega o la respuesta no se guarda, e
 ## Cómo se vuelve atrás
 
 Se revierten los cuatro commits de la rama (servidor, panel, apps y papeles) y se publica por el tren; las seis columnas nuevas de emergencias_viaje se quedan sin uso y no estorban. La pestaña del Gerente se apaga sola quitando el permiso panico.zona desde «Permisos de gerentes», al instante y sin publicar.
+
+## Suma del mismo día: alertas de pánico a quien atiende la ciudad (C-PANICO-ALERTAS-ZONA)
+
+Ordenó: Gerencia, por orden de Richard (16 dic 2026), en dos mensajes: el Gerente de Zona tiene que tomar nota y control de cada pánico de su zona por WhatsApp, SMS y correo; y las alertas van a quien tenga el permiso de pánico de la zona (panico.zona), cada uno con su consentimiento desde su panel.
+Commits: a9e3d2fbbd, cd2bbbe2b3 y bea8730d4c.
+
+Qué se cambia: en un pánico nuevo se avisa a cada persona de la ciudad con panico.zona que encendió ella misma «Recibir alertas de pánico de mi zona» (con confirmación expresa): su panel, WhatsApp (plantilla de utilidad divoox_panico_zona, enviada a Meta y en revisión; mientras tanto no sale), SMS con el tope por persona de siempre y correo. Cada aviso queda anotado y la tarjeta del caso dice a quién se avisó, por qué canal y si llegó. El Gerente de Zona ve un aviso si nadie de su ciudad las recibe.
+
+Riesgo: nunca se usa el número de nadie sin que esa persona lo acepte; el equipo central sigue recibiendo todo pánico como antes; los toques repetidos no repiten avisos. Gasto acotado: SMS con el tope por persona y diario de siempre, WhatsApp de utilidad.
+
+Cómo se vuelve atrás: cada persona apaga su interruptor al instante; quitar panico.zona desde «Permisos de gerentes» corta los avisos a esa persona; revertir los tres commits deja las dos tablas nuevas sin uso.
