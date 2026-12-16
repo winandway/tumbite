@@ -189,7 +189,7 @@ jobs:
       # la salud de antes; los rojos viejos salen como aviso). Si no, queda en rojo para actuar ya.
       - name: Semáforo de producción (solo lectura)
         env:
-          YAD_LLAVE_SITIO: ${{ secrets.YAD_LLAVE_PRODUCCION }}
           SALUD_ANTES: ${{ runner.temp }}/salud-antes.json
+          YAD_LLAVE_SITIO: ${{ secrets.YAD_LLAVE_PRODUCCION }}
         run: bash scripts/semaforo.sh "https://divoox.com" "${VERSION:0:7}" yapanel-build
         timeout-minutes: 50
