@@ -101,7 +101,7 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
     const e = await escenario();
     const aviso = e.expo.find((x) => x.to === `ExponentPushToken[${e.imeldo.id}]`);
     expect(aviso?.data).toMatchObject({ tipo: 'oferta_operacion', operacionId: e.id });
-    // C-OFERTA-15-SEGUNDOS: la de Moto dura 15 segundos (tiempoOferta.ts).
+    // C-OFERTA-30-SEGUNDOS: la de Moto dura 30 segundos (tiempoOferta.ts).
     expect(aviso?.ttl).toBe(segundosOfertaOperacion('moto', 'US'));
   });
 
@@ -124,15 +124,15 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
       e.imeldo.token,
     );
     expect(abierta.datos).toEqual({ disponible: true, tuya: false });
-    // Pasan los 15 segundos sin que la acepte: vence y pasa al otro conductor, que la acepta.
+    // Pasan los 30 segundos sin que la acepte: vence y pasa al otro conductor, que la acepta.
     await e.m.DB.prepare(
       "UPDATE ofertas_operacion SET expira_en = datetime('now', '-1 minute') WHERE operacion_id = ?",
     )
       .bind(e.id)
       .run();
     await e.m.DB.prepare(
-      // C-OFERTA-15-SEGUNDOS: creada 15 s antes de vencer (el texto dice lo que duró la oferta).
-      "UPDATE ofertas_operacion SET creada_en = datetime('now', '-75 seconds') WHERE operacion_id = ?",
+      // C-OFERTA-30-SEGUNDOS: creada 30 s antes de vencer (el texto dice lo que duró la oferta).
+      "UPDATE ofertas_operacion SET creada_en = datetime('now', '-90 seconds') WHERE operacion_id = ?",
     )
       .bind(e.id)
       .run();
@@ -164,7 +164,7 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
       disponible: false,
       motivo: 'vencida',
       titulo: 'Este viaje ya no está disponible',
-      cuerpo: 'Pasaron los 15 segundos para aceptarlo y se le ofreció a otro conductor.',
+      cuerpo: 'Pasaron los 30 segundos para aceptarlo y se le ofreció a otro conductor.',
     });
     // Nadie ve el estado de una oferta que no fue suya.
     const ajeno = await e.m.cuenta('repartidor', 'Conductor Ajeno');
@@ -182,7 +182,7 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
     );
     expect(oferta).toMatchObject({
       restaurante:
-        'Este viaje ya no está disponible. Pasaron los 15 segundos para aceptarlo y se le ofreció a otro conductor.',
+        'Este viaje ya no está disponible. Pasaron los 30 segundos para aceptarlo y se le ofreció a otro conductor.',
       noDisponible: 'vencida',
     });
     expect(String(oferta?.tipo)).toMatch(/· ya no disponible$/);

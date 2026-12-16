@@ -85,7 +85,7 @@ describe('C-REOFERTA-VENCIDA: con el reloj parado y un solo conductor en la ciud
     const o = await ofertas(e, a.token);
     expect(o).toHaveLength(1);
     expect(o[0]?.operacionId).toBe(op);
-    // C-OFERTA-15-SEGUNDOS: la vuelta dura lo de Moto, desde cero.
+    // C-OFERTA-30-SEGUNDOS: la vuelta dura lo de Moto, desde cero.
     const dura = segundosOfertaOperacion('moto', 'US');
     expect(o[0]?.segundosRestantes).toBeGreaterThanOrEqual(dura - 2);
     expect(o[0]?.segundosRestantes).toBeLessThanOrEqual(dura);
