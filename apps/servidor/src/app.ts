@@ -85,6 +85,7 @@ import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
+import { reservasColgadasRutas } from './rutas/reservasColgadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -1431,6 +1432,7 @@ app.route('/datos', enVivo);
 app.route('/datos', operacionCiudad);
 // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
 app.route('/datos', cuentasTrabadasRutas);
+app.route('/datos', reservasColgadasRutas);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);

@@ -91,8 +91,10 @@ import { bienvenidaPendiente, bienvenidaPorConfirmar } from '../saldoRegalos';
 import {
   comisionConductor,
   devolverReservaViaje,
+  devolverReservasSinViaje,
   devolverReservasViaje,
   exigirComisionEnMoneda,
+  horaDelEvento,
 } from '../finanzas/conductor';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
@@ -2325,6 +2327,17 @@ viajesPasajero.post('/viajes/:id/mi-ubicacion', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * Lo apartado de un viaje cancelado vuelve a su dueño: la comisión al conductor (C-RESERVA-VIAJE-
+ * DEVUELTA), el regalo al cupón (C-CUPON-DIVOOX) y el Saldo Divoox al pasajero (C-SALDO-CLIENTE).
+ * Todo idempotente: el reintento lo vuelve a llamar sin devolver dos veces.
+ */
+async function devolverApartadosViaje(db: D1Database, id: string, motivo: string) {
+  await devolverReservasViaje(db, id, motivo);
+  await liberarRegalo(db, id, motivo);
+  await liberarSaldoViaje(db, id, motivo);
+}
+
 viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -2332,7 +2345,12 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   const clave = claveDe(c, 'cancelar-cliente', id);
   const f = await viajeDelCliente(db, u.id, id);
   if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  if (f.estado === 'cancelado') return c.json({ ok: true, cargo: 0 }); // reintento
+  if (f.estado === 'cancelado') {
+    // C-RESERVA-VIAJE-DEVUELTA: el reintento termina lo que el primer intento dejó a medias (si se
+    // cortó entre cancelar y devolver, la comisión del conductor se quedaba apartada). Idempotente.
+    await devolverApartadosViaje(db, id, 'cancelado_por_pasajero');
+    return c.json({ ok: true, cargo: 0 });
+  }
   // C-CANCELACION-JUSTA: el cargo se calcula con el recorrido del conductor (su GPS) en el servidor.
   const cargo =
     cancelacionDe(f)?.cargo ?? (['pago_pendiente', 'buscando'].includes(f.estado) ? 0 : null);
@@ -2366,11 +2384,7 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
           pago: pago > 0 && f.moneda ? { monto: pago, moneda: f.moneda } : null,
         })
       : Promise.resolve();
-  await devolverReservasViaje(db, id, 'cancelado_por_pasajero');
-  // C-CUPON-DIVOOX: el regalo apartado vuelve al presupuesto del cupón.
-  await liberarRegalo(db, id, 'cancelado_por_pasajero');
-  // C-SALDO-CLIENTE: el Saldo Divoox apartado vuelve entero a su cuenta.
-  await liberarSaldoViaje(db, id, 'cancelado_por_pasajero');
+  await devolverApartadosViaje(db, id, 'cancelado_por_pasajero');
   if (revision) {
     if (f.moneda) {
       await cargoARevision(db, id, { motivo: 'cancelacion', monto: cargo, moneda: f.moneda });
@@ -2472,7 +2486,17 @@ viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
     .prepare('SELECT 1 FROM eventos_operacion WHERE idempotencia = ?')
     .bind(clave)
     .first();
-  if (hecho) return c.json({ ok: true });
+  if (hecho) {
+    // C-RESERVA-VIAJE-DEVUELTA: si el primer intento se cortó antes de devolver, el conductor que
+    // soltó recupera lo apartado (solo reservas de antes del cambio: el conductor nuevo no se toca).
+    await devolverReservasSinViaje(
+      db,
+      id,
+      MOTIVO_CLIENTE_PIDIO_OTRO,
+      await horaDelEvento(db, clave),
+    );
+    return c.json({ ok: true });
+  }
   if (f.estado !== 'asignado' && f.estado !== 'conductor_llego')
     throw new ErrorDatos(
       f.estado === 'en_curso'
@@ -2496,12 +2520,13 @@ viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
   });
   if (!ok) throw new ErrorDatos('El viaje cambió. Actualiza la pantalla.', undefined, 409);
   if (conductor?.conductor_id) {
+    // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo). C-RESERVA-VIAJE-DEVUELTA:
+    // ANTES del aviso, para que un aviso lento o fallido no deje la comisión apartada.
+    await devolverReservaViaje(db, id, conductor.conductor_id, MOTIVO_CLIENTE_PIDIO_OTRO);
     // C-AVISOS-VIAJE: el conductor sabe al instante que ya no es suya (pantalla roja en su app).
     await avisarPasoViaje(c.env, db, id, 'otro_conductor_pedido', {
       conductorId: conductor.conductor_id,
     });
-    // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo).
-    await devolverReservaViaje(db, id, conductor.conductor_id, MOTIVO_CLIENTE_PIDIO_OTRO);
   }
   await repartirOperaciones(c.env, db).catch((e: unknown) =>
     console.error('viajes: despacho al pedir otro conductor', e),
