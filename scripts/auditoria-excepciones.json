@@ -2,8 +2,8 @@
   {
     "aviso": "GHSA-fc5q-39xc-vjpf",
     "paquete": "picomatch",
-    "motivo": "ReDoS con extglobs. Ninguna versión corregida existe (4.0.7 es la última y el aviso cubre <= 4.0.7; actualizado por GitHub el 17 nov 2026). picomatch, fdir y tinyglobby solo los usan herramientas de compilación y pruebas (vite, vitest, lint-staged, expo): no viajan en el servidor ni en el panel publicado. Sin esta excepción ningún cambio podía publicarse.",
+    "motivo": "ReDoS con extglobs. Ninguna versión corregida existe (4.0.7 es la última y el aviso cubre <= 4.0.7; actualizado por GitHub el 17 nov 2026). picomatch, fdir y tinyglobby solo los usan herramientas de compilación y pruebas (vite, vitest, lint-staged, expo): no viajan en el servidor ni en el panel publicado. Sin esta excepción ningún cambio podía publicarse. Revisada el 2026-12-16 (emergencia de la base saturada, por orden de Gerencia): sigue sin versión corregida (4.0.7 es la última). `npm ls picomatch --omit=dev -w apps/servidor` sale vacío: no entra en el servidor publicado; en producción solo llega por las herramientas de compilación de Expo (expo/cli, metro). Renovada corta, 14 días.",
     "anotado": "2026-11-17",
-    "revisarAntesDe": "2026-12-15"
+    "revisarAntesDe": "2026-12-30"
   }
 ]
