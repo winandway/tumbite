@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  type Idioma,
+  almacenNavegador,
+  enIdioma,
+  formatearMonto,
+  useBorrador,
+} from '@tumbite/compartido';
+import { AvisoBorrador } from './AvisoBorrador';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
 import './miFlotaSocio.css';
@@ -149,23 +157,30 @@ export function FlotaAgregar({
 }) {
   const t = enIdioma(T, idioma);
   const i = idioma === 'en' ? 'en' : 'es';
-  const [q, setQ] = useState('');
+  // Lo escrito (la búsqueda y la lista que pasó el socio) no se pierde si se cierra la pestaña.
+  const b = useBorrador({
+    formulario: `flota-agregar-${socio.id}`,
+    cuenta: 'superadmin',
+    inicial: { q: '', lista: '' },
+    almacen: almacenNavegador,
+  });
+  const q = b.valores.q;
+  const lista = b.valores.lista;
   const [resultados, setResultados] = useState<Candidato[] | null>(null);
-  const [lista, setLista] = useState('');
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [historial, setHistorial] = useState<Movimiento[]>([]);
   const [ok, setOk] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const base = `/datos/admin/socios-flota/${encodeURIComponent(socio.id)}`;
+  const rutaSocio = `/datos/admin/socios-flota/${encodeURIComponent(socio.id)}`;
 
   // Cada alta o baja pide la lista de nuevo (sube «vuelta»); la respuesta llega en el callback.
   const [vuelta, setVuelta] = useState(0);
   const cargar = () => setVuelta((v) => v + 1);
   useEffect(() => {
     let vivo = true;
-    pedir<{ conductores: Miembro[]; historial: Movimiento[] }>('GET', `${base}/conductores`)
+    pedir<{ conductores: Miembro[]; historial: Movimiento[] }>('GET', `${rutaSocio}/conductores`)
       .then((r) => {
         if (!vivo) return;
         setMiembros(r.conductores);
@@ -177,12 +192,12 @@ export function FlotaAgregar({
     return () => {
       vivo = false;
     };
-  }, [base, vuelta]);
+  }, [rutaSocio, vuelta]);
 
   const buscarUno = (texto: string) =>
     pedir<{ conductores: Candidato[] }>(
       'GET',
-      `${base}/buscar?q=${encodeURIComponent(texto)}`,
+      `${rutaSocio}/buscar?q=${encodeURIComponent(texto)}`,
     ).then((r) => r.conductores);
 
   async function buscar(e: React.FormEvent) {
@@ -229,7 +244,7 @@ export function FlotaAgregar({
     try {
       const r = await pedir<{ promoBorrado: number; saldoPropio: number }>(
         'POST',
-        `${base}/conductores`,
+        `${rutaSocio}/conductores`,
         { usuarioId: c.id },
       );
       setOk(
@@ -253,7 +268,7 @@ export function FlotaAgregar({
     setError('');
     setOk('');
     try {
-      await pedir('DELETE', `${base}/conductores/${encodeURIComponent(m.id)}`);
+      await pedir('DELETE', `${rutaSocio}/conductores/${encodeURIComponent(m.id)}`);
       setOk(t.quitado(m.nombre));
       cargar();
     } catch (x) {
@@ -296,10 +311,15 @@ export function FlotaAgregar({
           {ok}
         </p>
       ) : null}
+      <AvisoBorrador
+        visible={b.recuperado}
+        idioma={idioma}
+        empezar={() => void b.empezarDeNuevo()}
+      />
       <form className="formulario" noValidate onSubmit={(e) => void buscar(e)}>
         <label className="campo">
           {t.buscar}
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" value={q} onChange={(e) => b.cambiar('q', e.target.value)} />
         </label>
         <button type="submit" className="boton" disabled={ocupado}>
           {ocupado ? t.buscando : t.botonBuscar}
@@ -313,7 +333,7 @@ export function FlotaAgregar({
       <form className="formulario" noValidate onSubmit={(e) => void buscarLista(e)}>
         <label className="campo">
           {t.lista}
-          <textarea rows={5} value={lista} onChange={(e) => setLista(e.target.value)} />
+          <textarea rows={5} value={lista} onChange={(e) => b.cambiar('lista', e.target.value)} />
         </label>
         <button type="submit" className="boton secundario">
           {t.botonLista}

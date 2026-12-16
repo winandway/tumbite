@@ -8,6 +8,13 @@ export const MENSAJES_EN_LINEAS: [string, string][] = [
   [MENSAJE_EQUIPO_DE_ZONA.es, MENSAJE_EQUIPO_DE_ZONA.en],
   // C-SOCIO-FLOTA
   ['Esta cuenta no tiene una flota.', 'This account doesn’t have a fleet.'],
+  // C-FLOTA-REGIMEN
+  [
+    'Ese conductor no existe o su cuenta no está activa.',
+    'That driver doesn’t exist or their account isn’t active.',
+  ],
+  ['Ya está en esta flota.', 'Already in this fleet.'],
+  ['Ese conductor no está en esta flota.', 'That driver isn’t in this fleet.'],
   ['No pudimos crear el código. Intenta de nuevo.', 'We couldn’t create the code. Try again.'],
   ['Ese Socio de Flota ya no existe.', 'That Fleet Partner no longer exists.'],
   [

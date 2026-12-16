@@ -3553,6 +3553,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     /^Antes de empezar, cobra el viaje en efectivo a (.+) y toca «Cobré en efectivo»\.$/,
     (m) => `Before starting, collect the cash from ${m[1]} and tap “Cash collected”.`,
   ],
+  // C-FLOTA-REGIMEN: agregar a la flota a quien ya está en la de otro socio.
+  [
+    /^Ya está en la flota de (.+)\. Primero hay que quitarlo de esa flota\.$/,
+    (m) => `Already in ${m[1]}’s fleet. Remove them from that fleet first.`,
+  ],
   // C-INGLES-LIMITE (2 dic 2026): los errores por fila de la importación de Flex.
   [
     /^Ya existe un envío con la referencia «(.+)»\.$/,
