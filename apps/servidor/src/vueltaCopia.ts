@@ -1,12 +1,12 @@
-import { MARCA_COPIA, NO_SE_RESPALDAN } from './copiaBase';
+import { CLAVE_COPIA, MARCA_COPIA, NO_SE_RESPALDAN } from './copiaBase';
 import { ErrorDatos } from './validar';
 
 /**
  * C-VUELTA-POR-PARTES (16 dic 2026, fase cero F0-9) — todos los países · servidor.
  *
- * La vuelta de una copia (restaurar), por partes. Medida en una vista previa con un volumen parecido
- * al real, la vuelta de un solo lote se cortaba por el límite de recursos del worker: bajaba todas las
- * filas a la memoria y las mandaba en una sola transacción. Ahora va por pasos, y quien la pide llama
+ * La vuelta de una copia (restaurar), por partes. Medida en una vista previa con volumen (filas
+ * inventadas), la vuelta de un solo lote se cortaba por el límite de recursos del worker: bajaba todas
+ * las filas a la memoria y las mandaba en una sola transacción. Ahora va por pasos, y quien la pide llama
  * otra vez mientras la respuesta diga «enCurso»:
  *  1. El primero revisa la marca (solo una copia completa), arma el plan (un trozo por archivo, en
  *     orden) y lo guarda en el almacén; después quita los disparadores y vacía las tablas de la copia.
@@ -294,14 +294,21 @@ export async function avanzarVuelta(
     await guardarPlan(almacen, plan);
   }
 
-  // Los disparadores vuelven con su mismo SQL (quitar antes lo hace repetible si se corta aquí).
-  if (plan.disparadores.length)
-    await db.batch(
-      plan.disparadores.flatMap((d) => [
-        db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`),
-        db.prepare(d.sql),
-      ]),
-    );
+  // Los disparadores vuelven con su mismo SQL (quitar antes lo hace repetible si se corta aquí). Y la
+  // copia trae dentro su propio turno y su avance (los guardaba en `config` mientras copiaba): se
+  // sueltan, o la próxima copia quedaría frenada por un copiador que ya no existe.
+  await db.batch([
+    ...plan.disparadores.flatMap((d) => [
+      db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`),
+      db.prepare(d.sql),
+    ]),
+    db
+      .prepare(
+        `UPDATE config SET valor = json_remove(valor, '$.dueno', '$.hasta', '$.avance')
+          WHERE clave = ? AND json_valid(valor)`,
+      )
+      .bind(CLAVE_COPIA),
+  ]);
   const rotas = await db
     .prepare('SELECT COUNT(*) AS n FROM pragma_foreign_key_check')
     .first<{ n: number }>();

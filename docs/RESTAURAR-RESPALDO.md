@@ -86,7 +86,7 @@ borraría pedidos y dinero reales. Si alguna vez hiciera falta:
    `PRAGMA defer_foreign_keys = ON`, los INSERT de varias filas y `PRAGMA defer_foreign_keys = OFF`
    (la API corre varias sentencias en una sola transacción); al final, volver a crear los
    disparadores y contar las llaves rotas con `SELECT COUNT(*) FROM pragma_foreign_key_check`.
-   Nunca todo en una sola llamada: con el volumen real no cabe.
+   Nunca todo en una sola llamada: con volumen no cabe.
 6. Comprobar: `/datos/salud`, la conciliación del día, `scripts/produccion/verificar-publicacion.mjs`
    y una compra de prueba en pruebas, nunca en producción.
 7. Anotar en `CANDADOS.md` qué pasó, qué día se restauró y por qué.

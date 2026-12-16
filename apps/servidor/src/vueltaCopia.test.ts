@@ -7,7 +7,7 @@ import { avanzarVuelta, restaurarDesdeRespaldo } from './vueltaCopia';
 /**
  * C-VUELTA-POR-PARTES (16 dic 2026, fase cero F0-9) — todos los países · servidor.
  * La vuelta de una copia por partes: ninguna llamada baja toda la base a la memoria ni la manda en un
- * solo lote (con un volumen parecido al real, eso cortaba el worker por límite de recursos).
+ * solo lote (con volumen, eso cortaba el worker por límite de recursos).
  */
 const SEC = 'secreto-del-reloj-de-prueba-123456';
 const TODO = { ms: 60_000, filas: Number.POSITIVE_INFINITY };
@@ -123,6 +123,13 @@ describe('la vuelta de la copia va por partes (C-VUELTA-POR-PARTES)', () => {
     expect(r.llavesRotas).toBe(0);
     expect(await contar(m.DB, 'zz_grande')).toBe(45);
     expect(await disparadores(m.DB)).toEqual(antes);
+  });
+
+  it('después de la vuelta se puede copiar enseguida: el turno que venía dentro de la copia no bloquea', async () => {
+    // La copia guarda su propio turno en `config` mientras copia, y esa fila viaja en la copia.
+    const { m, r2 } = await baseConTablaGrande();
+    await restaurarDesdeRespaldo(m.DB, r2.bucket, hoy());
+    expect('terminada' in (await avanzarCopia(m.DB, r2.bucket, 'nueva', TODO))).toBe(true);
   });
 
   it('por la ruta: un paso por llamada, «enCurso» mientras falte, y «terminada» al final', async () => {

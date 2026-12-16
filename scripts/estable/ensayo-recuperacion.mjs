@@ -36,19 +36,30 @@ import {
 const NO_SE_RESPALDAN = new Set(['sesiones']);
 
 /** Compara dos huellas y devuelve las diferencias, una línea por cada número que no cuadra. */
-export function diferencias(antes, despues) {
+export function diferencias(antes, despues, { enVivo = new Set() } = {}) {
   const fuera = [];
   for (const [grupo, filas] of Object.entries(antes)) {
     const otro = despues[grupo] ?? {};
     const claves = new Set([...Object.keys(filas), ...Object.keys(otro)]);
-    for (const k of claves)
+    for (const k of claves) {
+      // Una tabla con tráfico en vivo puede tener MÁS filas después (llegaron durante el ensayo);
+      // menos filas sigue siendo una diferencia.
+      if (grupo === 'filas' && enVivo.has(k) && Number(otro[k]) >= Number(filas[k])) continue;
       if (JSON.stringify(filas[k]) !== JSON.stringify(otro[k]))
         fuera.push(
           `${grupo} · ${k}: antes ${JSON.stringify(filas[k])}, después ${JSON.stringify(otro[k])}`,
         );
+    }
   }
   return fuera;
 }
+
+/**
+ * Tablas que reciben tráfico en vivo mientras corre el ensayo: las vistas previas comparten la cuenta
+ * de Stripe de prueba y su aviso recibe los eventos de todas (C-VUELTA-POR-PARTES, 16 dic 2026: ocho
+ * avisos llegaron durante una medición). Que sobren filas ahí no es un fallo de la vuelta.
+ */
+export const TABLAS_EN_VIVO = new Set(['avisos_stripe']);
 
 /** Las tablas de relleno y su parte del total (--relleno). Nombres sin dígitos, como los de la base. */
 export const TABLAS_RELLENO = [
@@ -262,7 +273,14 @@ async function principal() {
   const llaves = sql(base, 'PRAGMA foreign_key_check');
   const salud = await fetch(`${url}/datos/salud`).then((r) => r.json().catch(() => null));
   const recuperacionMs = Date.now() - inicioCaida;
-  const malas = diferencias(antes, despues);
+  const malas = diferencias(antes, despues, { enVivo: TABLAS_EN_VIVO });
+  const llegadas = [...TABLAS_EN_VIVO]
+    .map((t) => [t, Number(despues.filas[t] ?? 0) - Number(antes.filas[t] ?? 0)])
+    .filter(([, n]) => n > 0);
+  for (const [t, n] of llegadas)
+    console.log(
+      `en vivo durante el ensayo: ${n} filas nuevas en ${t} (no cuentan como diferencia)`,
+    );
 
   const informe = {
     rama,
@@ -281,6 +299,7 @@ async function principal() {
     llavesRotas: llaves.length,
     salud: salud?.estado ?? salud?.ok ?? null,
     diferencias: malas,
+    enVivo: Object.fromEntries(llegadas),
     ok: malas.length === 0 && llaves.length === 0,
   };
   if (salida) writeFileSync(salida, JSON.stringify(informe, null, 2));

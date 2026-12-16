@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TABLAS_RELLENO, diferencias, sqlRelleno } from './ensayo-recuperacion.mjs';
+import { TABLAS_EN_VIVO, TABLAS_RELLENO, diferencias, sqlRelleno } from './ensayo-recuperacion.mjs';
 
 // C-ENSAYO-RECUPERACION: la conciliación del ensayo ve cualquier número que no volvió igual.
 describe('C-ENSAYO-RECUPERACION · conciliación antes y después', () => {
@@ -44,5 +44,24 @@ describe('C-COPIA-A-SU-HORA · relleno inventado del ensayo', () => {
     expect(q).toContain('WHERE i < 1234)');
     expect(q).toContain('randomblob');
     expect(() => sqlRelleno('usuarios', 10)).toThrow();
+  });
+});
+
+// C-VUELTA-POR-PARTES: los avisos de Stripe que llegan en vivo durante el ensayo no son un fallo de la
+// vuelta; que falten filas, sí.
+describe('C-VUELTA-POR-PARTES · tráfico en vivo durante el ensayo', () => {
+  const antes = { filas: { avisos_stripe: 54, libro: 4 }, dinero: {}, viajes: {}, pedidos: {} };
+
+  it('más avisos de Stripe después no cuentan como diferencia', () => {
+    const despues = structuredClone(antes);
+    despues.filas.avisos_stripe = 62;
+    expect(diferencias(antes, despues, { enVivo: TABLAS_EN_VIVO })).toEqual([]);
+  });
+
+  it('menos avisos de Stripe después sí es una diferencia, y otras tablas no tienen excepción', () => {
+    const despues = structuredClone(antes);
+    despues.filas.avisos_stripe = 50;
+    despues.filas.libro = 5;
+    expect(diferencias(antes, despues, { enVivo: TABLAS_EN_VIVO })).toHaveLength(2);
   });
 });
