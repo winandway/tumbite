@@ -154,6 +154,19 @@ export async function aceptarOperacion(
     throw e;
   }
   if (fila) return { resultado: 'tomada', operacionId: fila.id, version: Number(fila.version) };
+  return porQueNoSeTomo(db, a.operacionId, a.conductorId);
+}
+
+/**
+ * Por qué ese conductor no se queda con el viaje (o si ya es suyo). Solo lee. La usan `aceptarOperacion`
+ * después de intentarlo y la ruta de aceptar antes de apartar nada, cuando la oferta ya cerró
+ * (C-RESERVA-POR-VUELTA).
+ */
+export async function porQueNoSeTomo(
+  db: D1Database,
+  operacionId: string,
+  conductorId: string,
+): Promise<ResultadoAceptar> {
   const r = await db
     .prepare(
       `SELECT CASE
@@ -162,16 +175,16 @@ export async function aceptarOperacion(
                 ELSE 'no_disponible' END AS resultado, o.version
          FROM operaciones o WHERE o.id = ?1`,
     )
-    .bind(a.operacionId, a.conductorId)
+    .bind(operacionId, conductorId)
     .first<{ resultado: 'ya_es_tuya' | 'otro_conductor' | 'no_disponible'; version: number }>();
   if (!r) return { resultado: 'no_disponible' };
   if (r.resultado === 'ya_es_tuya')
-    return { resultado: 'ya_es_tuya', operacionId: a.operacionId, version: Number(r.version) };
+    return { resultado: 'ya_es_tuya', operacionId, version: Number(r.version) };
   // Si no la tomó porque ya está ocupado con otra cosa, se le dice eso (no «otro la tomó»).
   if (r.resultado === 'no_disponible') {
     const ocupado = await db
       .prepare('SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?')
-      .bind(a.conductorId)
+      .bind(conductorId)
       .first();
     if (ocupado) return { resultado: 'ocupado' };
   }

@@ -29,12 +29,7 @@ import { avisarAutorizacionesPorVencer } from '../autorizacionVencida';
 import { flotasActivas } from './flota';
 import { TAREA_VIAJES_PROGRAMADOS } from './viajesProgramados';
 import { TAREA_VIAJES_FIJOS } from './viajesFijos';
-import {
-  TAREA_REGALOS,
-  regaloDeOperacion,
-  soltarRegaloConductor,
-  tomarRegaloConductor,
-} from '../regalosDivoox';
+import { TAREA_REGALOS, regaloDeOperacion, tomarRegaloConductor } from '../regalosDivoox';
 import { aparatoDe } from './regalosDivoox';
 import { TAREA_REFERIDOS } from '../programaReferidos';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
@@ -57,7 +52,11 @@ import {
   exigirPagoLocal,
   registrarPerdidaComida,
 } from '../internacional/pagoLocal';
-import { reservaVigente, sentenciasLiberarSiSoltado } from '../internacional/libro';
+import {
+  liberarSiNoEsSuyo,
+  reservaVigente,
+  sentenciasLiberarSiSoltado,
+} from '../internacional/libro';
 import { LOTE_RESERVAS_COLGADAS, repararReservasColgadas } from '../reservasColgadas';
 import {
   ESCRITURAS_VIGILANTE_PAGO_COMIDA,
@@ -3027,13 +3026,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   const id = c.req.param('id');
   // C-ACEPTAR-DOBLE-TOQUE: si el pedido ya es suyo (segundo toque o reintento), responde ok antes
   // de mirar la oferta, que ya quedó «aceptada».
-  const yaSuyo = await db
-    .prepare(
-      "SELECT 1 FROM pedidos WHERE id = ? AND repartidor_id = ? AND estado IN ('aceptado','listo','en_camino')",
-    )
-    .bind(id, u.id)
-    .first();
-  if (yaSuyo) return c.json({ ok: true });
+  const pedido = await db
+    .prepare('SELECT repartidor_id, estado FROM pedidos WHERE id = ?')
+    .bind(id)
+    .first<{ repartidor_id: string | null; estado: string }>();
+  if (pedido?.repartidor_id === u.id && ['aceptado', 'listo', 'en_camino'].includes(pedido.estado))
+    return c.json({ ok: true });
   const oferta = await db
     .prepare(
       "SELECT 1 FROM ofertas WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
@@ -3041,6 +3039,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     .bind(id, u.id)
     .first();
   if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  // C-RESERVA-POR-VUELTA: si otro ya lo tomó (o dejó de estar para recoger), se le dice sin tocar su
+  // saldo ni sus ganancias.
+  if (pedido?.repartidor_id && pedido.repartidor_id !== u.id)
+    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+  if (!['aceptado', 'listo'].includes(String(pedido?.estado)))
+    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
   // Fase 2 · cobro directo: sin saldo para la comisión (o pasado el tope de efectivo) no se acepta.
   const directo = await puedeTomarDirecto(db, id, u.id);
   if (!directo.ok)
@@ -3067,6 +3071,10 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
     grupo = nuevoId();
   }
+  // C-RESERVA-POR-VUELTA: la comisión se aparta en el libro ANTES de tomar el pedido (como en los
+  // viajes): un pedido que ya es suyo siempre tiene su comisión apartada. Si no alcanza, 409 y nada
+  // cambió; si no se lo queda, vuelve a su saldo (y si la petición se corta, la devuelve el reloj).
+  const apartado = await reservarAlAceptar(db, id, u.id);
   // Atómico: si dos tocan a la vez, solo uno se lo lleva. Fase 3: en la MISMA sentencia se
   // exige que el repartidor siga como lo vimos arriba (sin pedido, o con el único que se agrupa)
   // y la base (conductor_ocupacion) aborta si está en una operación de otro servicio.
@@ -3074,6 +3082,7 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   try {
     r = await tomarPedidoComida(db, id, u.id, activa ? 1 : 0);
   } catch (e) {
+    if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (esConductorOcupado(e))
       throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
     throw e;
@@ -3084,30 +3093,20 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       .bind(id)
       .first<{ repartidor_id: string | null; estado: string }>();
     if (tomado?.repartidor_id === u.id) return c.json({ ok: true }); // doble toque: ya es tuyo
+    if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (tomado && !tomado.repartidor_id && ['aceptado', 'listo'].includes(tomado.estado))
       throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
     if (tomado && !tomado.repartidor_id)
       throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
     throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
   }
-  // La comisión se aparta en el libro; si entre la comprobación y aquí otro canje la consumió,
-  // el pedido vuelve a la fila y el repartidor recibe el aviso claro.
   // C-CUPON-DIVOOX: un pedido con regalo de Divoox no lo toma quien lo pidió (su cuenta, teléfono o
-  // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila.
+  // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila (y su comisión, a su saldo).
   try {
     await tomarRegaloConductor(db, id, u.id, await aparatoDe(c));
   } catch (e) {
     // C-AVISOS-COMIDA: sin aviso — el conductor lo ve en la respuesta de su propio «aceptar».
     await soltarPedido(db, id, u.id, 'regalo de Divoox: no puede tomarlo');
-    throw e;
-  }
-  let apartado: Awaited<ReturnType<typeof reservarAlAceptar>>;
-  try {
-    apartado = await reservarAlAceptar(db, id, u.id);
-  } catch (e) {
-    // C-AVISOS-COMIDA: sin aviso — el conductor lo ve en la respuesta de su propio «aceptar».
-    await soltarPedido(db, id, u.id, 'sin saldo para la comisión');
-    await soltarRegaloConductor(db, id, u.id);
     throw e;
   }
   // C-SALDO-BAJO: si con esta comisión le queda poco saldo, se le avisa una vez.

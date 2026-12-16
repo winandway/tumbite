@@ -60,6 +60,7 @@ import {
   aceptarOperacion,
   cambiarEstadoViaje,
   liberarViaje,
+  porQueNoSeTomo,
   primerNombre,
   puedeRecibirOferta,
   repartirOperaciones,
@@ -657,17 +658,34 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
   });
 });
 
+/** El viaje no es para este conductor: el mismo aviso antes de intentarlo o después. */
+function avisarNoSeTomo(resultado: 'ocupado' | 'otro_conductor' | 'no_disponible'): never {
+  if (resultado === 'ocupado')
+    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+  if (resultado === 'otro_conductor')
+    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
+  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+}
+
 viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
   const clave = claveDe(c, 'aceptar', id);
   const oferta = await base(c)
     .prepare(
-      'SELECT vehiculo_id FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?',
+      `SELECT vehiculo_id, (estado = 'ofrecida' AND expira_en > datetime('now')) AS vigente
+         FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?`,
     )
     .bind(id, u.id)
-    .first<{ vehiculo_id: string }>();
+    .first<{ vehiculo_id: string; vigente: number }>();
   if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  // C-RESERVA-POR-VUELTA: con la oferta ya cerrada solo sigue quien tiene el viaje (un reintento). A
+  // los demás se les dice por qué sin tocar nada: ni el regalo, ni el saldo, ni la comisión.
+  if (!oferta.vigente) {
+    const cerrada = await porQueNoSeTomo(base(c), id, u.id);
+    if (cerrada.resultado !== 'ya_es_tuya' && cerrada.resultado !== 'tomada')
+      avisarNoSeTomo(cerrada.resultado);
+  }
   // C-VIAJE-SEGURIDAD-2: con 12 horas al volante en 24, primero descansa.
   await revisarHorasAlVolante(base(c), u.id);
   // C-MOTO-CIUDAD: donde la ciudad lo pide, la selfie con el casco puesto de las últimas 12 horas.
@@ -711,8 +729,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       moneda: string | null;
       tarifa_servicio: number;
     }>();
+  let comision: Parameters<typeof reservarComisionViaje>[1] | null = null;
   if (info?.total != null && info.moneda) {
-    const reserva = await reservarComisionViaje(base(c), {
+    comision = {
       servicio: info.servicio_id === 'carro' ? 'car' : 'ride',
       pais: info.pais,
       ciudad: info.zona_id,
@@ -726,7 +745,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
         info.total - Number(info.tarifa_servicio ?? 0),
         await fundadorDeOperacion(base(c), id),
       ),
-    });
+    };
+    const reserva = await reservarComisionViaje(base(c), comision);
+    if (reserva.monto <= 0) comision = null; // Aquí no rige comisión: nada que comprobar después.
     if (!reserva.ok) {
       await soltarLoTomado();
       throw new ErrorDatos(
@@ -755,6 +776,19 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
     clave,
   });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
+    // C-RESERVA-POR-VUELTA: con el viaje ya suyo, su comisión tiene que estar apartada (otra petición
+    // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo.
+    if (comision && !(await reservaDeViaje(base(c), id, u.id)).apartada) {
+      const otra = await reservarComisionViaje(base(c), comision);
+      if (!otra.ok)
+        await guardarError(
+          base(c),
+          'POST',
+          '/viajes · comision-al-aceptar',
+          new Error(`El viaje ${id} quedó sin la comisión apartada (${otra.monto})`),
+          u.id,
+        ).catch((x: unknown) => console.error('viajes: comisión sin apartar', id, x));
+    }
     // C-VIAJES-FIJOS: el responsable del menor sabe quién va por él.
     if (r.resultado === 'tomada') await avisarResponsableMenor(c.env, base(c), id, 'aceptado');
     // C-AVISOS-VIAJE: el pasajero sabe que su conductor va por él (nombre, vehículo y placa).
@@ -783,11 +817,7 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   await devolverReservaViaje(base(c), id, u.id, 'no_aceptado');
   await soltarRegaloConductor(base(c), id, u.id);
   await soltarSaldoConductor(base(c), id, u.id);
-  if (r.resultado === 'ocupado')
-    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
-  if (r.resultado === 'otro_conductor')
-    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
-  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  return avisarNoSeTomo(r.resultado);
 });
 
 viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
@@ -1221,6 +1251,9 @@ viajes.post(
           .run();
       }
     }
+    // C-RESERVA-POR-VUELTA: «terminar» repetido cierra primero la cuenta del viaje (comisión apartada y
+    // total), por si el primer intento se cortó antes de cerrarla. Cerrada ya, no repite nada.
+    if (op.estado === paso.hacia && nombre === 'terminar') await cerrarCuentaViaje(c, id, u.id);
     // C-VIAJE-PARADAS: con una parada por hacer (o detenido en una) el viaje no se termina.
     if (nombre === 'terminar' && op.estado === paso.desde && (await paradaSinCerrar(db, id)))
       throw new ErrorDatos(
