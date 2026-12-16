@@ -2,9 +2,10 @@
 // C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard por Gerencia): capturas del inicio y de Cuenta de Divoox
 // Driver con todo lo de WhatsApp (grupo de la zona con su bienvenida, quien atiende y los Agentes
 // Divoox cerca). Sirve para el antes (contra el sitio de pruebas con main) y el después (contra la
-// vista previa de la rama). Datos neutros fijados aquí: en español, El Vigía; en inglés, Novi,
-// Michigan (C-CAPTURAS-POR-IDIOMA). Celular de 375 px a 2x.
-// Uso: node scripts/docs/capturar-whatsapp-en-cuenta.mjs <url> <carpeta-de-salida>
+// vista previa de la rama). Datos de prueba fijados aquí: un conductor aprobado; en español, El
+// Vigía; en inglés, Novi (C-CAPTURAS-POR-IDIOMA). Con NEUTRO=1, ciudad de ejemplo para Docs
+// públicos (C-DOCS-SIN-DATOS-REALES). Celular de 375 px a 2x.
+// Uso: [NEUTRO=1] node scripts/docs/capturar-whatsapp-en-cuenta.mjs <url> <carpeta-de-salida>
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +23,19 @@ if (/(^|\.)divoox\.com|tumbite\.com/.test(new URL(base).host) && !/staging/.test
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- carpeta que da quien lo corre
 mkdirSync(salida, { recursive: true });
 
-const ciudad = (en) => (en ? 'Novi' : 'El Vigía');
+// NEUTRO=1: para Docs públicos, ciudad y direcciones de ejemplo (C-DOCS-SIN-DATOS-REALES). Sin él,
+// El Vigía y Novi, para que Gerencia revise como lo vería un conductor de verdad.
+const NEUTRO = process.env.NEUTRO === '1';
+const ciudad = (en) =>
+  NEUTRO ? (en ? 'Sample City' : 'Ciudad Ejemplo') : en ? 'Novi' : 'El Vigía';
+const calle = (en) =>
+  NEUTRO
+    ? en
+      ? '120 Main Street, Sample City'
+      : 'Avenida Principal 120, Ciudad Ejemplo'
+    : en
+      ? '120 Main Street, Novi'
+      : 'Avenida Principal 120, El Vigía';
 const gerente = (en) => ({
   tipo: 'gerente',
   nuevo: true,
@@ -38,9 +51,7 @@ const gerente = (en) => ({
     whatsappUrl: 'https://wa.me/10000000000',
     grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
     venta: {
-      direccion: en
-        ? '120 Main Street, Novi, across from the park'
-        : 'Avenida Principal 120, El Vigía, frente a la plaza',
+      direccion: calle(en),
       lat: null,
       lng: null,
       horario: en ? 'Mon to Sat, 8:00 AM to 6:00 PM' : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
@@ -65,8 +76,8 @@ const agentes = (en) => ({
   disponible: true,
   agentes: [
     {
-      nombre: en ? 'Novi Center' : 'Punto Centro',
-      direccion: en ? '120 Main Street, Novi' : 'Avenida Principal 120, El Vigía',
+      nombre: en ? 'Downtown Point' : 'Punto Centro',
+      direccion: calle(en),
       horario: en ? 'Mon to Sat, 8:00 AM to 6:00 PM' : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
       whatsapp: 'https://wa.me/10000000000',
       distanciaKm: 1.2,
@@ -145,6 +156,13 @@ const tomar = async (d, idioma) => {
   await page.route('**/datos/conductor/que-te-falta', (x) =>
     x.fulfill({ json: { faltas: [], enEspera: false } }),
   );
+  // Su ciudad tiene Gerente de Zona: no ve la invitación a ser Gerente (C-REGISTRO-FUERA-DE-ZONA).
+  await page.route('**/datos/cuentas/lugar', async (x) => {
+    if (x.request().method() !== 'GET') return x.continue();
+    const r = await x.fetch();
+    const j = await r.json();
+    x.fulfill({ response: r, json: { ...j, invitarGerente: null } });
+  });
   await page.route('**/datos/repartidor/estado', async (x) => {
     const r = await x.fetch();
     const j = await r.json();
