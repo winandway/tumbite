@@ -13,6 +13,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { ChuloGerente } from './ChuloGerente';
 import { CreditoConductores } from './CreditoConductores';
 import { CuposCampana } from './CuposCampana';
+import { ReservasColgadas } from './ReservasColgadas';
 import { pedir } from './api';
 import { conFirmaDueno } from './firmaDueno';
 
@@ -239,6 +240,7 @@ export function SuperSaldoConductores({ idioma }: { idioma: Idioma }) {
         <AyudaAqui guia="driver-balance-top-up" idioma={idioma} />
       </h2>
       <p className="pista">{t.ayuda}</p>
+      <ReservasColgadas idioma={idioma} />
       {/* C-SELECTOR-CIUDAD-PANEL: País → Estado → Ciudad en vez de una fila de botones. */}
       <SelectorCiudad
         zonas={datos.zonas}
