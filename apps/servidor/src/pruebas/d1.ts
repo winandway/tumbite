@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
  */
 import { reiniciarEsquema } from '../esquema';
 
+/** C-LIMITE-PROFUNDIDAD: los niveles de expresión que acepta Cloudflare D1 (SQLite trae mil). */
+export const LIMITE_PROFUNDIDAD_D1 = 100;
+
 /**
  * `archivo`: abre esa base SQLite (una COPIA) en vez de una vacía; sirve para probar una
  * restauración aislada con datos reales del recorrido (restauracionAislada.test.ts).
@@ -15,6 +18,10 @@ import { reiniciarEsquema } from '../esquema';
 export function crearBasePruebas(archivo?: string): D1Database {
   reiniciarEsquema();
   const db = new DatabaseSync(archivo ?? ':memory:');
+  // C-LIMITE-PROFUNDIDAD (16 dic 2026): como Cloudflare D1, una expresión de más de cien niveles es un
+  // error («Expression tree is too large (maximum depth 100)»). SQLite trae mil: con eso la pregunta
+  // corta pasó todas las pruebas y en producción fallaba en cada llamada de Driver y del restaurante.
+  db.limits.exprDepth = LIMITE_PROFUNDIDAD_D1;
   if (!archivo) {
     const schema = readFileSync(
       fileURLToPath(new URL('../../../../schema.sql', import.meta.url).href),

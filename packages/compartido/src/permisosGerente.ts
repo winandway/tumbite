@@ -45,6 +45,10 @@ export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
 export const PERMISO_SOPORTE = 'soporte.ver';
 /** C-AVISOS-GENERALES: el Gerente de Zona escribe y manda avisos a los conductores de SU ciudad. */
 export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
+/** C-KYC-ZONA: revisar y decidir las verificaciones de SU ciudad (la bandeja del superadmin). */
+export const PERMISO_KYC_REVISAR = 'kyc.revisar';
+/** C-PANICO-PREGUNTA: atender los pánicos de los viajes de SU ciudad como un caso (respuesta, mapa, chat). */
+export const PERMISO_PANICO_ZONA = 'panico.zona';
 
 export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
   {
@@ -112,6 +116,38 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente'],
     construido: true,
+  },
+  // C-KYC-ZONA (15 dic 2026, Richard por Gerencia): los Gerentes revisan la verificación de su ciudad.
+  {
+    // C-KYC-ZONA: la MISMA bandeja de Verificaciones del superadministrador, recortada a su ciudad.
+    clave: PERMISO_KYC_REVISAR,
+    nombre: {
+      es: 'Revisar las verificaciones de su ciudad',
+      en: 'Review verifications in their city',
+    },
+    descripcion: {
+      es: 'Revisa y decide los documentos de los conductores de su ciudad (identidad, cara, licencia, seguro y vehículo), igual que Verificaciones de Divoox. La revisión automática va primero: le llegan solo los casos que el sistema no pudo aprobar solo. Cada decisión queda a su nombre.',
+      en: 'Reviews and decides the documents of drivers in their city (ID, face, license, insurance and vehicle), the same as Divoox Verifications. Automatic review goes first: they only get the cases the system could not approve on its own. Every decision is logged under their name.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    delegable: true,
+  },
+  // C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia: «si yo no sé, menos van a saber los gerentes
+  // de zona»): la misma tarjeta de emergencia del superadmin, recortada a su ciudad, con la misma guía.
+  {
+    clave: PERMISO_PANICO_ZONA,
+    nombre: {
+      es: 'Atender los pánicos de su ciudad',
+      en: 'Handle panic alerts in their city',
+    },
+    descripcion: {
+      es: 'Su pestaña «Pánico»: cada vez que alguien de un viaje de su ciudad toca el botón de pánico, ve si respondió «Fue sin querer» o «Necesito ayuda», el mapa, el botón para llamar y un chat por el canal oficial de Divoox con preguntas listas. Lo cierra eligiendo qué pasó.',
+      en: 'Their “Panic” tab: every time someone on a ride in their city taps the panic button, they see whether they answered “It was an accident” or “I need help”, the map, a call button and a chat through the official Divoox channel with ready-made questions. They close it by choosing what happened.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    delegable: true,
   },
   // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
   {

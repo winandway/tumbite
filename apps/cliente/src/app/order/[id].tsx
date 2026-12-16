@@ -42,6 +42,8 @@ import {
   textoReferencia,
   nombreFormaPago,
   ESPERA_MAXIMA_CRITICA_MS,
+  type RespuestaPreguntaCorta,
+  crearPreguntaCorta,
   type VistaPagoComida,
   textosRecarga,
 } from '@tumbite/compartido';
@@ -795,8 +797,13 @@ function SeguirPedido() {
   // cada 5 segundos y vaciaba el carrito en CADA vuelta; con esta pantalla abierta detrás, «Pedir otra
   // vez» o un carrito nuevo se borraban solos. Se vacía UNA vez, y solo al llegar recién pagado.
   const carritoVaciado = useRef(false);
-  // Seguimiento: se pregunta cada 5 segundos mientras la pantalla está abierta; si falla, cada vez
-  // más espaciado (C-SESION-TERMINADA).
+  // C-PREGUNTA-CORTA (F0-8, 16 dic 2026): cada 5 s va solo la pregunta corta («¿hay algo nuevo en mi
+  // pedido?», una llamada a la base). El seguimiento entero se carga cuando algo cambió y cada
+  // minuto; con el repartidor en camino, su punto en el mapa se mueve con cada pregunta. Con la
+  // pregunta apagada en el servidor (Configuración → «Pregunta corta de las apps» → App Divoox), la
+  // vuelta es la de siempre: el seguimiento cada 5 s, sin actualizar la app.
+  const [preguntaCorta] = useState(() => crearPreguntaCorta());
+  // Seguimiento: si falla, cada vez más espaciado (C-SESION-TERMINADA).
   const cargarSeguimiento = useCallback(
     () =>
       api
@@ -809,15 +816,45 @@ function SeguirPedido() {
             carritoVaciado.current = true;
             vaciar();
           }
+          // Una carga hecha por una acción cuenta como la última.
+          preguntaCorta.cargado('todo');
           return true;
         })
         .catch((x: unknown) => {
           setError(x instanceof ErrorApi ? x.message : String(x));
           return false;
         }),
-    [api, id, nuevo, vaciar],
+    [api, id, nuevo, vaciar, preguntaCorta],
   );
-  useSondeo(cargarSeguimiento, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  const preguntarPedido = useCallback(async () => {
+    const r = await api.pedir<RespuestaPreguntaCorta>(
+      'GET',
+      `/datos/pregunta-corta?app=cliente&pedido=${encodeURIComponent(String(id))}`,
+    );
+    const u = r.activa ? r.ubicacion : null;
+    if (u) {
+      setP((x) =>
+        x?.repartidor
+          ? {
+              ...x,
+              repartidor: {
+                ...x.repartidor,
+                lat: u.lat,
+                lng: u.lng,
+                haceSegundos: u.haceSegundos,
+              },
+            }
+          : x,
+      );
+      setRecibido(Date.now());
+    }
+    return r;
+  }, [api, id]);
+  const vueltaSeguimiento = useCallback(
+    () => preguntaCorta.vuelta({ preguntar: preguntarPedido, cargar: cargarSeguimiento }),
+    [preguntaCorta, preguntarPedido, cargarSeguimiento],
+  );
+  useSondeo(vueltaSeguimiento, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
 
   // Cuatro pasos como en el diseño: Confirmado, En preparación, En camino, Entregado.
   const recoge = p?.entrega === 'recoger';

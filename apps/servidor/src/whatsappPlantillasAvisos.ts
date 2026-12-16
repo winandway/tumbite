@@ -31,7 +31,9 @@ export type Servicio =
   // C-CODIGO-LLEGA: la cuenta de la persona (confirmar su celular). No es un aviso de pedido.
   | 'cuenta'
   // C-RESPUESTA-FUERA-DE-VENTANA: la respuesta del equipo a lo que la persona preguntó por WhatsApp.
-  | 'soporte';
+  | 'soporte'
+  // C-PANICO-ALERTAS-ZONA: la alerta de pánico a quien atiende los pánicos de la ciudad.
+  | 'seguridad';
 
 export type PlantillaAviso = {
   nombre: string;
@@ -126,6 +128,10 @@ export const AVISO = {
   // C-CANDIDATO-ESCRIBIRLE (16 dic 2026): el primer mensaje del equipo a un candidato a Gerente de Zona
   // cuando no hay una conversación abierta en las últimas 24 horas. Lleva el mensaje del equipo.
   candidatoGerente: 'divoox_candidato_gerente',
+  // C-PANICO-ALERTAS-ZONA (16 dic 2026, Richard por Gerencia): a quien atiende los pánicos de la
+  // ciudad (permiso panico.zona y su propio consentimiento). Nada sensible: nombre de pila, quién es,
+  // la hora y el botón al caso en su panel.
+  panicoZona: 'divoox_panico_zona',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
@@ -151,6 +157,32 @@ const PARES: readonly Par[] = [
         'Novi',
         'We reviewed your application and we’d like to talk with you. What two or three times this week work for you?',
       ],
+    },
+  ),
+  // ───────── Seguridad (C-PANICO-ALERTAS-ZONA): {{1}} ciudad, {{2}} nombre de pila, {{3}} pasajero o
+  // conductor, {{4}} la hora. El botón abre el caso en su panel (el final del enlace es el caso).
+  par(
+    AVISO.panicoZona,
+    'seguridad',
+    {
+      cuerpo:
+        'Alerta de pánico en {{1}}: {{2}}, {{3}} de un viaje, tocó el botón de pánico a las {{4}}. Abre el caso en tu panel de Divoox para ver su respuesta, llamar y escribirle por el canal de Divoox.',
+      ejemplos: ['El Vigía', 'María', 'pasajera', '3:25 p. m.'],
+      boton: {
+        texto: 'Abrir el caso',
+        url: 'https://divoox.com/es/gerente?vista=panico&panico={{1}}',
+        ejemplo: 'https://divoox.com/es/gerente?vista=panico&panico=3f2a9c1e-ejemplo',
+      },
+    },
+    {
+      cuerpo:
+        'Panic alert in {{1}}: {{2}}, the {{3}} on a ride, pressed the panic button at {{4}}. Open the case in your Divoox panel to see their answer, call them and message them through the Divoox channel.',
+      ejemplos: ['Novi', 'Maria', 'rider', '3:25 PM'],
+      boton: {
+        texto: 'Open the case',
+        url: 'https://divoox.com/manager?vista=panico&panico={{1}}',
+        ejemplo: 'https://divoox.com/manager?vista=panico&panico=3f2a9c1e-sample',
+      },
     },
   ),
   // ───────── Soporte (C-RESPUESTA-FUERA-DE-VENTANA): contesta lo que la persona nos preguntó.

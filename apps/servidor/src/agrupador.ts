@@ -16,6 +16,11 @@ import { esBaseOcupada } from './baseOcupada';
 
 /** La sentencia real de cada una envuelta (para pasarla tal cual a `db.batch`). */
 const REAL = new WeakMap<object, D1PreparedStatement>();
+/** La base de verdad detrás de cada base agrupada (para guardar memoria por base, no por petición). */
+const ORIGEN = new WeakMap<object, D1Database>();
+
+/** C-PREGUNTA-CORTA: la base real, aunque llegue agrupada (una memoria por base se guarda con esta). */
+export const baseReal = (db: D1Database): D1Database => ORIGEN.get(db) ?? db;
 
 type Pendiente = {
   st: D1PreparedStatement;
@@ -93,5 +98,6 @@ export function agrupador(db: D1Database): D1Database {
     withSession: (...a: unknown[]) =>
       (db as unknown as { withSession: (...x: unknown[]) => unknown }).withSession(...a),
   };
+  ORIGEN.set(agrupada, db);
   return agrupada as unknown as D1Database;
 }

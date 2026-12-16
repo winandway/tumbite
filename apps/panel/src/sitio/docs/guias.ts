@@ -3343,7 +3343,7 @@ const es: SeccionDocs[] = [
           'En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.',
         explicacion: [
           'Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre.',
-          'Los primeros días, la tarjeta de tu Gerente también sale arriba en el Inicio, con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto.',
+          'La tarjeta de tu Gerente también está en Cuenta, arriba, en «Tu zona y soporte», con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto. El Inicio queda libre para tus ofertas.',
           '«Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo.',
           '«Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas.',
           'En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante.',
@@ -3354,9 +3354,9 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/tu-gerente-inicio-es.webp',
-            alt: 'Inicio de Divoox Driver con la tarjeta Tu Gerente de Zona arriba: las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo.',
-            pie: 'Los primeros días, tu Gerente sale arriba en el Inicio. Los datos de la imagen son de ejemplo.',
+            src: '/docs/tu-gerente-cuenta-es.webp',
+            alt: 'Cuenta de Divoox Driver con el bloque «Tu zona y soporte»: el grupo de tu zona, la tarjeta Tu Gerente de Zona con las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo, y los Gerentes de Zona cerca de ti.',
+            pie: 'En Cuenta, en «Tu zona y soporte», tu Gerente con Llamar y WhatsApp. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-es.webp',
@@ -3462,24 +3462,24 @@ const es: SeccionDocs[] = [
         id: 'zone-group',
         titulo: 'Grupo de tu zona: la bienvenida al registrarte en Divoox Driver',
         resumen:
-          'Al terminar tu registro en Divoox Driver, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Grupo de tu zona».',
+          'Después de tu registro en Divoox Driver, al abrir Cuenta te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Tu zona y soporte».',
         explicacion: [
-          'Cuando terminas de crear tu cuenta, el Inicio te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo.',
+          'Cuando terminas de crear tu cuenta, toca «Cuenta», abajo a la derecha. Ahí ves una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo. El Inicio queda libre para tus ofertas.',
           'Toca «Entrar al grupo»: se abre WhatsApp con el grupo de tu zona. Ahí el Gerente de Zona explica cómo empezar a recibir viajes, qué papeles subir y dónde comprar saldo.',
           'Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en tu teléfono ni en otro.',
-          'El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba de todo.',
+          'El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba, en «Tu zona y soporte». Ahí también están tu Gerente de Zona con Llamar y WhatsApp y los Gerentes de Zona cerca de ti.',
           'La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada: te atiende tu Gerente de Zona o Soporte Divoox desde «Mi equipo».',
         ],
         capturas: [
           {
             src: '/docs/bienvenida-grupo-driver-es.webp',
-            alt: 'La bienvenida en Divoox Driver al terminar el registro: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto que invita al grupo de la zona y los botones «Entrar al grupo» y «Ahora no».',
-            pie: 'Sale una sola vez, al terminar tu registro. Los datos de la imagen son de ejemplo.',
+            alt: 'La bienvenida en Divoox Driver al abrir Cuenta después del registro: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto que invita al grupo de la zona y los botones «Entrar al grupo» y «Ahora no».',
+            pie: 'Sale una sola vez, al abrir Cuenta después de tu registro. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/bienvenida-grupo-driver-cuenta-es.webp',
-            alt: 'La pantalla Cuenta de Divoox Driver con «Grupo de tu zona» arriba de todo, con el ícono de WhatsApp y «Divoox en Ciudad Ejemplo, en WhatsApp».',
-            pie: 'Siempre en Cuenta: «Grupo de tu zona».',
+            alt: 'La pantalla Cuenta de Divoox Driver con el bloque «Tu zona y soporte»: «Grupo de tu zona» con el ícono de WhatsApp y «Divoox en Ciudad Ejemplo, en WhatsApp», la tarjeta de tu Gerente de Zona con Llamar y WhatsApp y los Gerentes de Zona cerca de ti.',
+            pie: 'Siempre en Cuenta, en «Tu zona y soporte».',
           },
         ],
         preguntas: [
@@ -3490,6 +3490,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Termina tu registro en Divoox Driver.',
+          'Toca «Cuenta», abajo a la derecha.',
           'En la bienvenida, toca «Entrar al grupo».',
           'En WhatsApp, únete al grupo y lee cómo empezar.',
           'Para volver al grupo: Cuenta → «Grupo de tu zona».',
@@ -3858,7 +3859,7 @@ const es: SeccionDocs[] = [
           'El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día.',
           'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones».',
           'Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda.',
-          'En Ganancias, en tu billetera, «Gerentes de Zona cerca de ti» te muestra al Gerente de Zona de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir.',
+          'En Ganancias, en tu billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
           'Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano.',
         ],
         capturas: [
@@ -3874,7 +3875,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-cerca-es.webp',
-            alt: 'Tarjeta «Gerentes de Zona cerca de ti» en la billetera de Divoox Driver con un Gerente de Zona de ejemplo, su dirección, su horario y el botón de WhatsApp.',
+            alt: 'Tarjeta «Equipo Divoox de tu ciudad» en la billetera de Divoox Driver con un Gerente de Zona de ejemplo, su dirección, su horario y el botón de WhatsApp.',
             pie: 'El Gerente de Zona de tu ciudad, con su WhatsApp.',
           },
         ],
@@ -10176,7 +10177,7 @@ const en: SeccionDocs[] = [
           'In Divoox Driver you see your Zone Manager from the moment you sign up: their name, Call and WhatsApp, your team WhatsApp group, where to buy balance with their hours, and how to pay them. Where there is no Manager, Divoox Support helps you.',
         explicacion: [
           'Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → "My team and invitations", at the top, always.',
-          'For your first days, your Manager\'s card also shows at the top of Home, with Call and WhatsApp one tap away. "See all in My team" opens the rest.',
+          'Your Manager\'s card is also in Account, at the top, under "Your zone and support", with Call and WhatsApp one tap away. "See all in My team" opens the rest. Home stays clear for your offers.',
           '"Join the team WhatsApp group" takes you to the group for drivers in your city. Only drivers in the Manager\'s city see that button: if you move to another city, you still see your Manager, but not the group.',
           '"Where to buy balance" shows your Manager\'s address or landmark, their hours and the "Directions" button, which opens your maps app.',
           'You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly.',
@@ -10186,9 +10187,9 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/tu-gerente-inicio-en.webp',
-            alt: 'Divoox Driver home with the Your Zone Manager card at the top: initials, name, Call and WhatsApp buttons and the See all in My team link.',
-            pie: 'For your first days, your Manager shows at the top of Home. Sample data.',
+            src: '/docs/tu-gerente-cuenta-en.webp',
+            alt: 'Divoox Driver Account with the Your zone and support section: your zone group, the Your Zone Manager card with initials, name, Call and WhatsApp buttons and the See all in My team link, and the Zone Managers near you.',
+            pie: 'In Account, under "Your zone and support": your Manager with Call and WhatsApp. Sample data.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-en.webp',
@@ -10294,24 +10295,24 @@ const en: SeccionDocs[] = [
         id: 'zone-group',
         titulo: 'Your zone group: the welcome when you sign up for Divoox Driver',
         resumen:
-          'When you finish signing up for Divoox Driver, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in "Your zone group".',
+          'After you sign up for Divoox Driver, when you open Account we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in "Your zone and support".',
         explicacion: [
-          'When you finish creating your account, Home shows "Welcome to Divoox in" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team.',
+          'When you finish creating your account, tap "Account" at the bottom right. There you see "Welcome to Divoox in" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team. Home stays clear for your offers.',
           'Tap "Join the group": WhatsApp opens with your zone group. There the Zone Manager explains how to start getting trips, which documents to upload and where to buy balance.',
           'If you would rather join later, tap "Not now". The screen does not show again, on your phone or any other.',
-          'The group is always at hand: open Account and tap "Your zone group", at the top.',
+          'The group is always at hand: open Account and tap "Your zone group", at the top, under "Your zone and support". Your Zone Manager with Call and WhatsApp and the Zone Managers near you are there too.',
           'The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing: your Zone Manager or Divoox Support helps you from "My team".',
         ],
         capturas: [
           {
             src: '/docs/bienvenida-grupo-driver-en.webp',
-            alt: 'The welcome in Divoox Driver after sign-up: the WhatsApp icon, "Welcome to Divoox in Sample City", the text inviting you to the zone group and the "Join the group" and "Not now" buttons.',
-            pie: 'It shows once, when you finish signing up. The data in the image is sample data.',
+            alt: 'The welcome in Divoox Driver when you open Account after sign-up: the WhatsApp icon, "Welcome to Divoox in Sample City", the text inviting you to the zone group and the "Join the group" and "Not now" buttons.',
+            pie: 'It shows once, when you open Account after signing up. The data in the image is sample data.',
           },
           {
             src: '/docs/bienvenida-grupo-driver-cuenta-en.webp',
-            alt: 'The Account screen in Divoox Driver with "Your zone group" at the top, with the WhatsApp icon and "Divoox Sample City, on WhatsApp".',
-            pie: 'Always under Account: "Your zone group".',
+            alt: 'The Account screen in Divoox Driver with the Your zone and support section: "Your zone group" with the WhatsApp icon and "Divoox Sample City, on WhatsApp", your Zone Manager card with Call and WhatsApp, and the Zone Managers near you.',
+            pie: 'Always under Account, in "Your zone and support".',
           },
         ],
         preguntas: [
@@ -10322,6 +10323,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Finish signing up in Divoox Driver.',
+          'Tap "Account" at the bottom right.',
           'On the welcome screen, tap "Join the group".',
           'In WhatsApp, join the group and read how to get started.',
           'To go back to the group: Account → "Your zone group".',
@@ -10690,7 +10692,7 @@ const en: SeccionDocs[] = [
           'The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate.',
           'The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.”',
           'Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help.',
-          'Under Earnings, in your wallet, “Zone Managers near you” shows the Zone Manager in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go.',
+          'Under Earnings, in your wallet, “Divoox team in your city” shows the Zone Manager and the Operations Managers in your city who serve your vehicle, with their address, hours and a button to message them on WhatsApp before you go. They are also in Account, under “Your zone and support”.',
           'If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back.',
         ],
         capturas: [
@@ -10706,7 +10708,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-cerca-en.webp',
-            alt: 'The “Zone Managers near you” card in the Divoox Driver wallet with a sample Zone Manager, their address, hours and the WhatsApp button.',
+            alt: 'The “Divoox team in your city” card in the Divoox Driver wallet with a sample Zone Manager, their address, hours and the WhatsApp button.',
             pie: 'The Zone Manager in your city, with their WhatsApp.',
           },
         ],

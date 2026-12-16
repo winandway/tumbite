@@ -8,6 +8,7 @@ import {
   type VersionesTienda,
   decidirAviso,
   enlaceTienda,
+  modoObligatorio,
   nombreApp,
   textosAvisoVersion,
 } from '@tumbite/compartido';
@@ -27,8 +28,24 @@ import { VERSION_APP } from './version';
  * que no se cierra; por debajo de la última, una tarjeta arriba que se cierra una vez por versión;
  * en el instalador directo de Android, la tarjeta de pasarse a Google Play. «Actualizar» abre la
  * ficha de la tienda. Si el servidor no contesta, no se muestra nada (nunca frena a nadie).
+ * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): la pantalla que no se cierra espera a que termine el viaje
+ * en curso (`enCurso`), y en Android «Actualizar» usa primero el flujo inmediato de Google Play
+ * (`actualizarDentro`); si Play no lo ofrece, abre la tienda como siempre.
  */
-export function AvisoVersion({ app }: { app: AppConVersion }) {
+export function AvisoVersion({
+  app,
+  enCurso,
+  actualizarDentro,
+}: {
+  app: AppConVersion;
+  /**
+   * C-ACTUALIZAR-OBLIGATORIO: ¿tiene un viaje, pedido o ruta en curso? (Driver). Con trabajo en
+   * curso, la pantalla que no se cierra espera a que termine. Sin esta función, bloquea como antes.
+   */
+  enCurso?: () => Promise<boolean>;
+  /** C-ACTUALIZAR-OBLIGATORIO: el flujo inmediato de Google Play; false si Play no lo ofrece. */
+  actualizarDentro?: () => Promise<boolean>;
+}) {
   const { idioma } = useSesion();
   const t = textosAvisoVersion(idioma);
   const nombre = nombreApp(app);
@@ -56,6 +73,46 @@ export function AvisoVersion({ app }: { app: AppConVersion }) {
     return () => s.remove();
   }, [consultar]);
 
+  const obligatorio = Boolean(
+    versiones?.minima &&
+    decidirAviso({
+      instalada: VERSION_APP.version,
+      versiones,
+      plataforma: Platform.OS,
+    })?.tipo === 'obligatorio',
+  );
+  // C-ACTUALIZAR-OBLIGATORIO: con la versión por debajo de la mínima, se pregunta cada 30 s (y al
+  // volver a la app) si sigue con trabajo en curso; sin la función, como si no lo tuviera.
+  const [ocupado, setOcupado] = useState<boolean | null>(enCurso ? null : false);
+  useEffect(() => {
+    if (!obligatorio || !enCurso) return;
+    let vivo = true;
+    const preguntar = () =>
+      void enCurso()
+        .then((x) => vivo && setOcupado(x))
+        .catch(() => undefined);
+    preguntar();
+    const cada = setInterval(preguntar, 30_000);
+    const s = AppState.addEventListener('change', (e) => e === 'active' && preguntar());
+    return () => {
+      vivo = false;
+      clearInterval(cada);
+      s.remove();
+    };
+  }, [obligatorio, enCurso]);
+  const modo = modoObligatorio(ocupado);
+  // En Android, al bloquear se abre una vez el flujo inmediato de Google Play (y otra vez al volver
+  // a la app, como pide Google si quedó a medias). Si Play no lo ofrece, queda el botón de la tienda.
+  useEffect(() => {
+    if (!obligatorio || modo !== 'bloquear' || !actualizarDentro) return;
+    void actualizarDentro().catch(() => false);
+    const s = AppState.addEventListener(
+      'change',
+      (e) => e === 'active' && void actualizarDentro().catch(() => false),
+    );
+    return () => s.remove();
+  }, [obligatorio, modo, actualizarDentro]);
+
   const aviso: Aviso = decidirAviso({
     instalada: VERSION_APP.version,
     versiones,
@@ -66,6 +123,48 @@ export function AvisoVersion({ app }: { app: AppConVersion }) {
   if (!aviso || !versiones) return null;
   const tienda = enlaceTienda(versiones, Platform.OS) ?? versiones.tienda.android;
   const abrir = () => abrirOtraApp(tienda);
+  const actualizar = () =>
+    void (actualizarDentro ? actualizarDentro().catch(() => false) : Promise.resolve(false)).then(
+      (dentro) => !dentro && abrir(),
+    );
+
+  if (aviso.tipo === 'obligatorio' && modo === 'al-terminar')
+    return (
+      <SafeAreaView
+        edges={['top']}
+        pointerEvents="box-none"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50 }}
+      >
+        <View
+          testID="aviso-version-al-terminar"
+          accessibilityRole="summary"
+          style={{
+            margin: 12,
+            padding: 14,
+            gap: 4,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: '#2a2a2a',
+            backgroundColor: '#FFFFFF',
+            shadowColor: '#000',
+            shadowOpacity: 0.12,
+            shadowRadius: 12,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 6,
+          }}
+        >
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <Icono nombre="download-outline" tamano={22} color={C.secundario} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+                {t.tituloAlTerminar(nombre)}
+              </Text>
+              <Text style={{ color: COLOR.textoSuave }}>{t.cuerpoAlTerminar}</Text>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
 
   if (aviso.tipo === 'obligatorio')
     return (
@@ -107,7 +206,7 @@ export function AvisoVersion({ app }: { app: AppConVersion }) {
           <Text style={{ fontSize: 16, color: COLOR.textoSuave, textAlign: 'center' }}>
             {t.cuerpoObligatorio}
           </Text>
-          <Boton texto={t.actualizar} alTocar={abrir} testID="aviso-version-actualizar" />
+          <Boton texto={t.actualizar} alTocar={actualizar} testID="aviso-version-actualizar" />
         </SafeAreaView>
       </Modal>
     );

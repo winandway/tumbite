@@ -1,6 +1,7 @@
 import { PORCENTAJES_GERENTE_FABRICA } from '@tumbite/compartido';
 import { leerPorcentajes } from './gerentesZona';
 import { distanciaKm } from '@tumbite/compartido';
+import { type TipoOperador, tipoDe } from './tipoOperador';
 import {
   anotarAccion,
   anotarEnAgente,
@@ -847,9 +848,12 @@ export const whatsappDe = (telefono: string | null) => {
 };
 
 /**
- * «Agentes cerca de ti» en Driver: los agentes activos de la ciudad del conductor (solo si la ciudad
- * tiene el servicio encendido), del más cercano al más lejano según la última ubicación del
- * conductor, con su WhatsApp.
+ * «Equipo Divoox de tu ciudad» en Driver (antes «Gerentes de Zona cerca de ti»): los Gerentes de Zona
+ * activos de la ciudad del conductor (solo si la ciudad tiene el servicio encendido) y, desde el 15 dic
+ * 2026 (C-EQUIPO-CIUDAD-DRIVER, Loriana en Valencia: «solo sale el WhatsApp de José»), también los
+ * Gerentes de Operaciones activos de esa ciudad que atienden su tipo de vehículo, cada uno con su
+ * WhatsApp. Del más cercano al más lejano según la última ubicación del conductor; el equipo de
+ * operaciones va después de su Gerente (no tiene local propio).
  */
 export async function agentesCerca(db: D1Database, conductorId: string) {
   const f = await db
@@ -861,26 +865,56 @@ export async function agentesCerca(db: D1Database, conductorId: string) {
   if (!f?.zona_id) return { disponible: false, agentes: [] };
   const ciudad = await ciudadAgentes(db, f.zona_id);
   if (!ciudad.activo) return { disponible: false, agentes: [] };
-  const { results } = await db
-    .prepare(
-      `SELECT a.id, a.nombre, a.direccion, a.horario, a.telefono, a.lat, a.lng FROM agentes a
-        WHERE a.zona_id = ? AND a.estado = 'activo' AND (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) AND a.bloqueado_en IS NULL
-        LIMIT 50`,
-    )
-    .bind(f.zona_id)
-    .all<{
-      id: string;
-      nombre: string;
-      direccion: string;
-      horario: string;
-      telefono: string | null;
-      lat: number | null;
-      lng: number | null;
-    }>();
+  const [gerentes, operadores, vehiculos] = await db.batch([
+    db
+      .prepare(
+        `SELECT a.id, a.nombre, a.direccion, a.horario, a.telefono, a.lat, a.lng FROM agentes a
+          WHERE a.zona_id = ? AND a.estado = 'activo' AND (a.telefono IS NOT NULL OR a.clave_hash IS NOT NULL) AND a.bloqueado_en IS NULL
+          LIMIT 50`,
+      )
+      .bind(f.zona_id),
+    db
+      .prepare(
+        `SELECT o.id, o.nombre, o.telefono, COALESCE(o.vehiculo, '') AS vehiculo, a.nombre AS gerente
+           FROM gerentes_operaciones o JOIN agentes a ON a.id = o.agente_id
+          WHERE a.zona_id = ? AND a.estado = 'activo' AND a.bloqueado_en IS NULL
+            AND o.estado = 'activo' AND o.bloqueado_en IS NULL
+          LIMIT 50`,
+      )
+      .bind(f.zona_id),
+    db
+      .prepare(
+        `SELECT tipo, carroceria FROM vehiculos
+          WHERE conductor_id = ? AND estado NOT IN ('rechazado', 'retirado') LIMIT 20`,
+      )
+      .bind(conductorId),
+  ]);
+  type FilaGerente = {
+    id: string;
+    nombre: string;
+    direccion: string;
+    horario: string;
+    telefono: string | null;
+    lat: number | null;
+    lng: number | null;
+  };
+  type FilaOperador = {
+    id: string;
+    nombre: string;
+    telefono: string;
+    vehiculo: string;
+    gerente: string;
+  };
+  // El mismo reparto que la venta (C-GERENTE-POR-CIUDAD): quien no tiene vehículo motorizado le toca a todos.
+  const tipos = ((vehiculos?.results ?? []) as { tipo: string; carroceria: string | null }[])
+    .map(tipoDe)
+    .filter(Boolean);
+  const leToca = (v: string) => !v || tipos.length === 0 || tipos.includes(v as TipoOperador);
   const yo = f.lat != null && f.lng != null ? { lat: Number(f.lat), lng: Number(f.lng) } : null;
-  const agentes = results
+  const agentes = ((gerentes?.results ?? []) as FilaGerente[])
     .map((a) => ({
       nombre: a.nombre,
+      papel: 'gerente' as const,
       direccion: a.direccion,
       horario: a.horario,
       whatsapp: whatsappDe(a.telefono),
@@ -896,5 +930,20 @@ export async function agentesCerca(db: D1Database, conductorId: string) {
         (x.distanciaKm ?? Number.POSITIVE_INFINITY) - (y.distanciaKm ?? Number.POSITIVE_INFINITY) ||
         x.nombre.localeCompare(y.nombre),
     );
-  return { disponible: agentes.length > 0, agentes };
+  const equipo = ((operadores?.results ?? []) as FilaOperador[])
+    .filter((o) => leToca(o.vehiculo) && whatsappDe(o.telefono))
+    .map((o) => ({
+      nombre: o.nombre,
+      papel: 'operaciones' as const,
+      vehiculo: (o.vehiculo || null) as TipoOperador | null,
+      direccion: '',
+      horario: '',
+      whatsapp: whatsappDe(o.telefono),
+      lat: null,
+      lng: null,
+      distanciaKm: null,
+    }))
+    .sort((x, y) => x.nombre.localeCompare(y.nombre));
+  const todos = [...agentes, ...equipo];
+  return { disponible: todos.length > 0, agentes: todos };
 }

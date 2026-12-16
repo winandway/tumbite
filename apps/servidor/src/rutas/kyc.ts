@@ -82,6 +82,7 @@ import {
   filaSinEnviar,
   juntarSinEnviar,
   leerEstadoBandeja,
+  leerOrdenBandeja,
   ACCION_CORRIGE_ROBOT,
   ROBOT_ID,
   leerRevision,
@@ -654,12 +655,14 @@ kyc.get('/admin/kyc', async (c) => {
   const zona = c.req.query('zona') ?? '';
   const filtros = {
     estado: leerEstadoBandeja(c.req.query('estado')),
-    orden: c.req.query('orden') === 'cerca' ? ('cerca' as const) : ('llegada' as const),
+    orden: leerOrdenBandeja(c.req.query('orden')),
     zona: /^[A-Za-z0-9_-]{1,40}$/.test(zona) ? zona : '',
     cuentas: c.req.query('cuentas'),
     q: c.req.query('q') ?? '',
     tipo: leerTipoBandeja(c.req.query('tipo')),
     revision: leerRevision(c.req.query('revision')),
+    // C-KYC-ZONA: la bandeja de la ciudad (el puente la pide siempre así).
+    trasRobot: c.req.query('trasRobot') === '1',
     // C-PERMISOS-FINOS: las verificaciones de las personas de su alcance (también los totales).
     alcance: alcanceObjetoSql(accesoDe(c), 'persona', 'k.usuario_id'),
     // C-CIUDADES-MUNICIPIOS: dónde vive (estado; ciudad y municipio del catálogo de ciudades).

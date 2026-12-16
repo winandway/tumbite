@@ -1,0 +1,12 @@
+## C-LLAMADO-SOLO-LOS-CERCANOS · el llamado de Camila mira solo a los 40 desconectados más cercanos, nunca a toda la ciudad (16 dic 2026, Gerencia, base saturada) — todos los países · servidor
+
+- **Qué se rompió:** a las 19:27 UTC del 16 dic, la vuelta de despacho del reloj leyó 24.766 filas; sin viajes que repartir lee unas 600. Coincidió con el encendido de «Orden del reparto» y Gerencia lo apagó, pero el turno no era la causa. Lo mismo pasó de 16:53 a 17:03 (de 8.500 a 16.000 filas por vuelta), con el orden apagado.
+- **Causa real:** un viaje de Moto en Guayana se quedó sin a quién ofrecerse. Con eso, el despacho corre el llamado de Camila a los conductores desconectados (`llamarConductoresCerca`, C-SIN-CONDUCTORES-CERCA). Esa tanda preguntaba si el reparto tomaría a TODOS los desconectados de la ciudad (la vista del reparto sin «conectado», decenas de lecturas por conductor), solo para quedarse con los 5 más cercanos. En Guayana son cientos de conductores, y la tanda se repite cada minuto por cada viaje sin a quién ofrecerse.
+- **Qué se hizo (`apps/servidor/src/sinConductoresCerca.ts`):**
+  - Primero, una consulta barata (por índice) trae los `CERCANOS_POR_LLAMADO` (40) desconectados de esa ciudad más cerca de la recogida que se pueden llamar ahora: cuenta real, sin baja, sin llamado por este viaje ni en los últimos 30 minutos.
+  - Solo sobre esos 40 se corre la vista del reparto (`sqlAptos(…, 'de_la_zona')` con `json_each`). De ellos se llama a los 5 más cercanos, como antes.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/sinConductoresCerca.test.ts`. Con unos 600 desconectados en la ciudad, «la tanda solo mira si el reparto tomaría a los 40 desconectados más cercanos» espía la consulta de la vista. Con el archivo anterior falla («la vista del reparto corre sobre toda la ciudad»). Las pruebas de siempre del llamado siguen verdes: de 5 en 5 por cercanía, nunca dos veces en 30 minutos y la regla de saldo. En producción, solo con SELECT: el campo `pesadas.operaciones` de `tareas_programadas` de cada vuelta del reloj.
+- **Qué NO tocar:**
+  - Las condiciones baratas (ciudad, cuenta real, bajas y llamados recientes) van en la primera consulta, para que los 40 lugares no se gasten en quien nunca se va a llamar.
+  - La vista del reparto nunca vuelve a correr sobre toda la ciudad.
+  - Si en una ciudad los 40 más cercanos no son aptos, esa tanda no llama a nadie más lejos. Es el precio de no leer miles de filas por minuto; si hace falta, se sube `CERCANOS_POR_LLAMADO`, nunca se quita.

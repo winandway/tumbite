@@ -1,0 +1,878 @@
+{
+  "artifacts": [],
+  "captures": [],
+  "environments": [
+    {
+      "architecture": "unknown",
+      "id": "Chromium@159.0.8154.59",
+      "isolation": "process",
+      "platform": "unknown"
+    }
+  ],
+  "providers": [
+    {
+      "id": "rea-playwright-browser-scenario",
+      "name": "REA Playwright browser scenario capture provider",
+      "version": "1"
+    }
+  ],
+  "records": [
+    {
+      "analysis_profile": null,
+      "authority": "controlled-replay",
+      "confidence": "observed",
+      "environment": {
+        "architecture": "unknown",
+        "id": "Chromium@159.0.8154.59",
+        "isolation": "process",
+        "platform": "unknown"
+      },
+      "evidence_id": "ev_cd39487ee4f85d80503b9384a815a2e1a9d8854d82a5b7f1e2d20e1fa6a9c2bb",
+      "evidence_links": [],
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+        "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+        "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+        "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+        "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+        "Storage values are hashed only after declared-secret redaction.",
+        "Browser host platform and architecture were not observed."
+      ],
+      "locations": [],
+      "normalized_result": {
+        "browser": {
+          "cleanup": "terminated-owned-process",
+          "mode": "launch",
+          "process_ownership": "provider-owned",
+          "product": "Chromium",
+          "version": "159.0.8154.59"
+        },
+        "completeness": {
+          "equality_eligible": true,
+          "missing_sections": [],
+          "status": "complete",
+          "truncated_sections": []
+        },
+        "duration_ms": 9871,
+        "events": { "dropped": 0, "items": [], "retained": 0 },
+        "limitations": [
+          "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+          "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+          "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+          "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+          "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+          "Storage values are hashed only after declared-secret redaction."
+        ],
+        "scenario": {
+          "action_count": 5,
+          "event_families": [],
+          "network_content": {
+            "header_values": false,
+            "request_body": false,
+            "response_body": false
+          },
+          "secret_references": [],
+          "start_origin": "https://web.didiglobal.com"
+        },
+        "steps": [
+          {
+            "action": "goto_start",
+            "after_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 11661,
+                  "sha256": "1d1d8216ee4baa8f2fbeaef508854850c7fbae747b152c4609342dd652ca6a19",
+                  "text": "- document:\n  - navigation:\n    - link \"DiDi Logo\":\n      - /url: /mx/\n      - img \"DiDi Logo\"\n    - list:\n      - listitem:\n        - link \"menu-drv DiDi Conductor\":\n          - /url: /mx/conductor/\n          - img \"menu-drv\"\n          - text: DiDi Conductor\n      - listitem:\n        - link \"menu-pax DiDi Pasajero\":\n          - /url: /mx/pasajero/\n          - img \"menu-pax\"\n          - text: DiDi Pasajero\n      - listitem:\n        - link \"menu-financial-service Servicios Financieros\":\n          - /url: /mx/servicios-financieros/\n          - img \"menu-financial-service\"\n          - text: Servicios Financieros\n      - listitem:\n        - link \"menu-food DiDi Food\":\n          - /url: /mx/food/\n          - img \"menu-food\"\n          - text: DiDi Food\n      - listitem:\n        - link \"menu-delivery-box DiDi Entrega\":\n          - /url: /mx/entrega/\n          - img \"menu-delivery-box\"\n          - text: DiDi Entrega\n      - listitem:\n        - link \"menu-help Sobre DiDi\":\n          - /url: /mx/nosotros/\n          - img \"menu-help\"\n          - text: Sobre DiDi\n    - button \"Regístrate en DiDi Conductor\":\n      - link \"Regístrate en DiDi Conductor\":\n        - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-dvr-mx?location_country=MX&country=MX&lang=es-MX&channel=14&pid=website_direct&af_adset_id=null&af_ad_id=null&af_c_id=null&af_channel=null&c=refpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&campaign=landingpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&utm_medium=&utm_source=&utm_campaign=refpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&utm_term=null&source=null&campaign_id=refpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&ad_group_id=null&creative_id=null&target_id=null&keyword=null&matchtype=null&devicemodel=null&adposition=null&placement=null&clientType=14&is_from_marketing=1&af_web_dp=https%3A%2F%2Fweb.didiglobal.com%2Fmx%2Fstore\n    - img \"Lupa busca na 99\"\n  - navigation:\n    - list:\n      - listitem:\n        - link \"DiDi\":\n          - /url: /mx/\n          - img\n          - text: DiDi\n      - listitem:\n        - img\n        - link \"Seguridad\":\n          - /url: /mx/seguridad/\n      - listitem:\n        - img\n        - text: Pasajeros\n  - img \"Pasajero Safety Logo\"\n  - heading \"Viaja con tranquilidad\" [level=1]\n  - paragraph: En DiDi queremos demostrarte, con funciones específicas, todo lo que te ofrecemos para que viajes tranquilo.\n  - heading \"Antes del viaje\" [level=2]\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/anonimizacion-del-telefono/\n    - img \"Safety guide\"\n  - link \"1. Anonimización del Teléfono\":\n    - /url: /mx/seguridad/pasajeros/anonimizacion-del-telefono/\n    - heading \"1. Anonimización del Teléfono\" [level=4]\n  - paragraph: Encriptamos tu número de teléfono para que el conductor no tenga tus datos reales. Solo se pueden contactar por temas de servicio a través de la app.\n  - link \"Verificación de Socios Conductores\":\n    - /url: /mx/seguridad/pasajeros/verificacion-de-conductores/\n    - img \"Verificación de Socios Conductores\"\n  - link \"2. Verificación de conductores\":\n    - /url: /mx/seguridad/pasajeros/verificacion-de-conductores/\n    - heading \"2. Verificación de conductores\" [level=4]\n  - paragraph: Hacemos una validación del perfil de todos los conductores revisando más de 10 documentos. *Los requisitos pueden cambiar por ciudad.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/contactos-de-confianza/\n    - img \"Safety guide\"\n  - link \"3. Contactos de Confianza\":\n    - /url: /mx/seguridad/pasajeros/contactos-de-confianza/\n    - heading \"3. Contactos de Confianza\" [level=4]\n  - paragraph: Puedes elegir hasta 5 personas para compartirles tus viajes en tiempo real.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/informacion-del-viaje/\n    - img \"Safety guide\"\n  - link \"4. Información del viaje\":\n    - /url: /mx/seguridad/pasajeros/informacion-del-viaje/\n    - heading \"4. Información del viaje\" [level=4]\n  - paragraph: Antes de subir al auto, la app te mostrará el nombre y la foto del conductor, los filtros seguridad que aprobó, número de viajes, tiempo en la plataforma y los datos del vehículo.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/reconocimiento-facial-a-conductores/\n    - img \"Safety guide\"\n  - link \"5. Reconocimiento facial a conductores\":\n    - /url: /mx/seguridad/pasajeros/reconocimiento-facial-a-conductores/\n    - heading \"5. Reconocimiento facial a conductores\" [level=4]\n  - paragraph: Para conectarse a su cuenta, los conductores realizan una prueba de Reconocimiento Facial para validar su identidad.\n  - heading \"Durante el viaje\" [level=2]\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/compartir-viaje/\n    - img \"Safety guide\"\n  - link \"6. Compartir Viaje\":\n    - /url: /mx/seguridad/pasajeros/compartir-viaje/\n    - heading \"6. Compartir Viaje\" [level=4]\n  - paragraph: Cuando viajas en DiDi puedes compartir tu ubicación en tiempo real y los datos del viaje. Tu familiar o amigo recibirá la información de tu ubicación durante el viaje\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/inteligencia-artificial/\n    - img \"Safety guide\"\n  - link \"7. Inteligencia Artificial\":\n    - /url: /mx/seguridad/pasajeros/inteligencia-artificial/\n    - heading \"7. Inteligencia Artificial\" [level=4]\n  - paragraph: Usamos AI para cuidarte durante tus viajes. Por ejemplo, Pitia es un modelo que analiza hora, lugar y otras variables para asignar solo a conductores más experimentados.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/camaras-de-seguridad/\n    - img \"Safety guide\"\n  - link \"8. Cámaras de Seguridad\":\n    - /url: /mx/seguridad/pasajeros/camaras-de-seguridad/\n    - heading \"8. Cámaras de Seguridad\" [level=4]\n  - paragraph: Instalamos cámaras en más de 900 vehículos en Guadalajara y 2,000 en Ciudad de México.\n  - link:\n    - /url: /mx/seguridad/pasajeros/alianza-c5/\n  - link \"9. Alianza C5\":\n    - /url: /mx/seguridad/pasajeros/alianza-c5/\n    - heading \"9. Alianza C5\" [level=4]\n  - paragraph: Los viajes realizados a través de DiDi están conectados a los C4 y C5 estatales para ofrecer mayor rapidez en respuesta a situaciones de riesgo* *Disponible actualmente en 16 Estados\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/boton-de-emergencia/\n    - img \"Safety guide\"\n  - link \"10. Botón de Emergencia\":\n    - /url: /mx/seguridad/pasajeros/boton-de-emergencia/\n    - heading \"10. Botón de Emergencia\" [level=4]\n  - paragraph: Cuando presiones el botón de 911, te redirigiremos directamente con la policía.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/grabacion-de-audio-manual-o-automatica/\n    - img \"Safety guide\"\n  - link \"11. Grabación de Audio Manual o automática\":\n    - /url: /mx/seguridad/pasajeros/grabacion-de-audio-manual-o-automatica/\n    - heading \"11. Grabación de Audio Manual o automática\" [level=4]\n  - paragraph: En cada viaje tienes la opción de grabar el audio de tu viaje, o también puedes activar la grabación automática para que todos tus viajes se graben sin excepción.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/monitoreo-de-viaje/\n    - img \"Safety guide\"\n  - link \"12. Monitoreo de Viaje\":\n    - /url: /mx/seguridad/pasajeros/monitoreo-de-viaje/\n    - heading \"12. Monitoreo de Viaje\" [level=4]\n  - paragraph: Monitoreamos tu viaje en tiempo real. Si haces una parada o desvío inusual, te enviamos un mensaje para preguntarte si estás bien.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/cobertura-adicional/\n    - img \"Safety guide\"\n  - link \"13. Cobertura Adicional\":\n    - /url: /mx/seguridad/pasajeros/cobertura-adicional/\n    - heading \"13. Cobertura Adicional\" [level=4]\n  - paragraph: Con DiDi cuentas con Cobertura Adicional a la del vehículo para cada viaje; es una cobertura de responsabilidad civil que incluye gastos médicos por siniestro.\n  - heading \"Al finalizar el viaje\" [level=2]\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/califica-a-tu-conductor/\n    - img \"Safety guide\"\n  - link \"14. Califica a tu Conductor\":\n    - /url: /mx/seguridad/pasajeros/califica-a-tu-conductor/\n    - heading \"14. Califica a tu Conductor\" [level=4]\n  - paragraph: Califica a tu conductor después de cada viaje. Si tuviste una mala experiencia, puedes seleccionar “No volver a viajar con este conductor” y reportar cualquier conducta inapropiada. También puedes calificar con 5 estrellas si el servicio te gustó mucho.\n  - link \"Bloquear Socio Conductor\":\n    - /url: /mx/seguridad/pasajeros/bloquear-a-conductor/\n    - img \"Bloquear Socio Conductor\"\n  - link \"15. Bloquear a conductor\":\n    - /url: /mx/seguridad/pasajeros/bloquear-a-conductor/\n    - heading \"15. Bloquear a conductor\" [level=4]\n  - paragraph: Si tuviste una mala experiencia, puedes seleccionar “No volver a viajar con este conductor” y reportar cualquier conducta inapropiada.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/soporte-24-7/\n    - img \"Safety guide\"\n  - link \"16. Soporte 24/7\":\n    - /url: /mx/seguridad/pasajeros/soporte-24-7/\n    - heading \"16. Soporte 24/7\" [level=4]\n  - paragraph: Contamos con atención 24/7 en nuestro chat en vivo.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/recuperacion-de-objetos-olvidados/\n    - img \"Safety guide\"\n  - link \"17. Recuperación de Objetos Olvidados\":\n    - /url: /mx/seguridad/pasajeros/recuperacion-de-objetos-olvidados/\n    - heading \"17. Recuperación de Objetos Olvidados\" [level=4]\n  - paragraph: ¿Olvidaste algo en el vehículo? Con DiDi puedes contactar directamente al conductor para acordar la devolución.\n  - contentinfo:\n    - link \"Socio Conductor\":\n      - /url: /mx/conductor/\n    - link \"Pasajero\":\n      - /url: /mx/pasajero/\n    - link \"Guías\":\n      - /url: /mx/guias/\n    - link \"Artículos\":\n      - /url: /mx/articulos/\n    - link \"Legal\":\n      - /url: /mx/legal/\n    - link \"Carreras\":\n      - /url: https://careers.didiglobal.com/\n    - link \"Newsroom\":\n      - /url: /mx/newsroom/\n    - link \"Aeropuerto\":\n      - /url: /mx/aeropuerto/\n    - img \"DiDi\"\n    - link \"Argentina\":\n      - /url: /ar/\n    - text: •\n    - link \"Australia\":\n      - /url: /au/\n    - text: •\n    - link \"Brasil\":\n      - /url: https://99app.com/\n    - text: •\n    - link \"Chile\":\n      - /url: /cl/\n    - text: •\n    - link \"Colombia\":\n      - /url: /co/\n    - text: •\n    - link \"Costa Rica\":\n      - /url: /cr/\n    - text: •\n    - link \"DiDi Global\":\n      - /url: https://www.didiglobal.com/\n    - text: •\n    - link \"Ecuador\":\n      - /url: /ec/\n    - text: •\n    - link \"Egipto\":\n      - /url: /eg/\n    - text: •\n    - link \"Japón\":\n      - /url: https://didimobility.co.jp/\n    - text: •\n    - link \"México\":\n      - /url: /mx/\n    - text: •\n    - link \"Nueva Zelanda\":\n      - /url: /nz/\n    - text: •\n    - link \"Panamá\":\n      - /url: /pa/\n    - text: •\n    - link \"Perú\":\n      - /url: /pe/\n    - text: •\n    - link \"República Dominicana\":\n      - /url: /do/\n    - link \"Logo Stores\":\n      - /url: https://oia.didiglobal.com/dlp/e5n5Q1?area=MX&webEventId=d4ab4021-d542-4ad8-9835-a0f9f36c8439&_ad_param=\n      - img \"Logo Stores\"\n  - img \"Fechar menu\"\n  - heading \"Utilizamos cookies\" [level=3]\n  - paragraph:\n    - text: Utilizamos cookies para mejorar tu experiencia de navegación. Al aceptar, estás de acuerdo con la\n    - link \"Política de Privacidad de DiDi.\":\n      - /url: https://privacycenter.didiglobal.com/MX/privacy-notice/3082aa8cef656b9d78eb1812255b7f39?id=13\n  - button \"Aceptar\":\n    - paragraph: Aceptar\n  - button \"Rechazar\":\n    - paragraph: Rechazar\n  - alert"
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://web.didiglobal.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": null,
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "about:blank"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 1218,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "scenario_start",
+            "step_index": 0
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 11661,
+                  "sha256": "1d1d8216ee4baa8f2fbeaef508854850c7fbae747b152c4609342dd652ca6a19",
+                  "text": "- document:\n  - navigation:\n    - link \"DiDi Logo\":\n      - /url: /mx/\n      - img \"DiDi Logo\"\n    - list:\n      - listitem:\n        - link \"menu-drv DiDi Conductor\":\n          - /url: /mx/conductor/\n          - img \"menu-drv\"\n          - text: DiDi Conductor\n      - listitem:\n        - link \"menu-pax DiDi Pasajero\":\n          - /url: /mx/pasajero/\n          - img \"menu-pax\"\n          - text: DiDi Pasajero\n      - listitem:\n        - link \"menu-financial-service Servicios Financieros\":\n          - /url: /mx/servicios-financieros/\n          - img \"menu-financial-service\"\n          - text: Servicios Financieros\n      - listitem:\n        - link \"menu-food DiDi Food\":\n          - /url: /mx/food/\n          - img \"menu-food\"\n          - text: DiDi Food\n      - listitem:\n        - link \"menu-delivery-box DiDi Entrega\":\n          - /url: /mx/entrega/\n          - img \"menu-delivery-box\"\n          - text: DiDi Entrega\n      - listitem:\n        - link \"menu-help Sobre DiDi\":\n          - /url: /mx/nosotros/\n          - img \"menu-help\"\n          - text: Sobre DiDi\n    - button \"Regístrate en DiDi Conductor\":\n      - link \"Regístrate en DiDi Conductor\":\n        - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-dvr-mx?location_country=MX&country=MX&lang=es-MX&channel=14&pid=website_direct&af_adset_id=null&af_ad_id=null&af_c_id=null&af_channel=null&c=refpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&campaign=landingpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&utm_medium=&utm_source=&utm_campaign=refpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&utm_term=null&source=null&campaign_id=refpage_%2Fmx%2Fseguridad%2Fpasajeros%2F&ad_group_id=null&creative_id=null&target_id=null&keyword=null&matchtype=null&devicemodel=null&adposition=null&placement=null&clientType=14&is_from_marketing=1&af_web_dp=https%3A%2F%2Fweb.didiglobal.com%2Fmx%2Fstore\n    - img \"Lupa busca na 99\"\n  - navigation:\n    - list:\n      - listitem:\n        - link \"DiDi\":\n          - /url: /mx/\n          - img\n          - text: DiDi\n      - listitem:\n        - img\n        - link \"Seguridad\":\n          - /url: /mx/seguridad/\n      - listitem:\n        - img\n        - text: Pasajeros\n  - img \"Pasajero Safety Logo\"\n  - heading \"Viaja con tranquilidad\" [level=1]\n  - paragraph: En DiDi queremos demostrarte, con funciones específicas, todo lo que te ofrecemos para que viajes tranquilo.\n  - heading \"Antes del viaje\" [level=2]\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/anonimizacion-del-telefono/\n    - img \"Safety guide\"\n  - link \"1. Anonimización del Teléfono\":\n    - /url: /mx/seguridad/pasajeros/anonimizacion-del-telefono/\n    - heading \"1. Anonimización del Teléfono\" [level=4]\n  - paragraph: Encriptamos tu número de teléfono para que el conductor no tenga tus datos reales. Solo se pueden contactar por temas de servicio a través de la app.\n  - link \"Verificación de Socios Conductores\":\n    - /url: /mx/seguridad/pasajeros/verificacion-de-conductores/\n    - img \"Verificación de Socios Conductores\"\n  - link \"2. Verificación de conductores\":\n    - /url: /mx/seguridad/pasajeros/verificacion-de-conductores/\n    - heading \"2. Verificación de conductores\" [level=4]\n  - paragraph: Hacemos una validación del perfil de todos los conductores revisando más de 10 documentos. *Los requisitos pueden cambiar por ciudad.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/contactos-de-confianza/\n    - img \"Safety guide\"\n  - link \"3. Contactos de Confianza\":\n    - /url: /mx/seguridad/pasajeros/contactos-de-confianza/\n    - heading \"3. Contactos de Confianza\" [level=4]\n  - paragraph: Puedes elegir hasta 5 personas para compartirles tus viajes en tiempo real.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/informacion-del-viaje/\n    - img \"Safety guide\"\n  - link \"4. Información del viaje\":\n    - /url: /mx/seguridad/pasajeros/informacion-del-viaje/\n    - heading \"4. Información del viaje\" [level=4]\n  - paragraph: Antes de subir al auto, la app te mostrará el nombre y la foto del conductor, los filtros seguridad que aprobó, número de viajes, tiempo en la plataforma y los datos del vehículo.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/reconocimiento-facial-a-conductores/\n    - img \"Safety guide\"\n  - link \"5. Reconocimiento facial a conductores\":\n    - /url: /mx/seguridad/pasajeros/reconocimiento-facial-a-conductores/\n    - heading \"5. Reconocimiento facial a conductores\" [level=4]\n  - paragraph: Para conectarse a su cuenta, los conductores realizan una prueba de Reconocimiento Facial para validar su identidad.\n  - heading \"Durante el viaje\" [level=2]\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/compartir-viaje/\n    - img \"Safety guide\"\n  - link \"6. Compartir Viaje\":\n    - /url: /mx/seguridad/pasajeros/compartir-viaje/\n    - heading \"6. Compartir Viaje\" [level=4]\n  - paragraph: Cuando viajas en DiDi puedes compartir tu ubicación en tiempo real y los datos del viaje. Tu familiar o amigo recibirá la información de tu ubicación durante el viaje\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/inteligencia-artificial/\n    - img \"Safety guide\"\n  - link \"7. Inteligencia Artificial\":\n    - /url: /mx/seguridad/pasajeros/inteligencia-artificial/\n    - heading \"7. Inteligencia Artificial\" [level=4]\n  - paragraph: Usamos AI para cuidarte durante tus viajes. Por ejemplo, Pitia es un modelo que analiza hora, lugar y otras variables para asignar solo a conductores más experimentados.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/camaras-de-seguridad/\n    - img \"Safety guide\"\n  - link \"8. Cámaras de Seguridad\":\n    - /url: /mx/seguridad/pasajeros/camaras-de-seguridad/\n    - heading \"8. Cámaras de Seguridad\" [level=4]\n  - paragraph: Instalamos cámaras en más de 900 vehículos en Guadalajara y 2,000 en Ciudad de México.\n  - link:\n    - /url: /mx/seguridad/pasajeros/alianza-c5/\n  - link \"9. Alianza C5\":\n    - /url: /mx/seguridad/pasajeros/alianza-c5/\n    - heading \"9. Alianza C5\" [level=4]\n  - paragraph: Los viajes realizados a través de DiDi están conectados a los C4 y C5 estatales para ofrecer mayor rapidez en respuesta a situaciones de riesgo* *Disponible actualmente en 16 Estados\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/boton-de-emergencia/\n    - img \"Safety guide\"\n  - link \"10. Botón de Emergencia\":\n    - /url: /mx/seguridad/pasajeros/boton-de-emergencia/\n    - heading \"10. Botón de Emergencia\" [level=4]\n  - paragraph: Cuando presiones el botón de 911, te redirigiremos directamente con la policía.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/grabacion-de-audio-manual-o-automatica/\n    - img \"Safety guide\"\n  - link \"11. Grabación de Audio Manual o automática\":\n    - /url: /mx/seguridad/pasajeros/grabacion-de-audio-manual-o-automatica/\n    - heading \"11. Grabación de Audio Manual o automática\" [level=4]\n  - paragraph: En cada viaje tienes la opción de grabar el audio de tu viaje, o también puedes activar la grabación automática para que todos tus viajes se graben sin excepción.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/monitoreo-de-viaje/\n    - img \"Safety guide\"\n  - link \"12. Monitoreo de Viaje\":\n    - /url: /mx/seguridad/pasajeros/monitoreo-de-viaje/\n    - heading \"12. Monitoreo de Viaje\" [level=4]\n  - paragraph: Monitoreamos tu viaje en tiempo real. Si haces una parada o desvío inusual, te enviamos un mensaje para preguntarte si estás bien.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/cobertura-adicional/\n    - img \"Safety guide\"\n  - link \"13. Cobertura Adicional\":\n    - /url: /mx/seguridad/pasajeros/cobertura-adicional/\n    - heading \"13. Cobertura Adicional\" [level=4]\n  - paragraph: Con DiDi cuentas con Cobertura Adicional a la del vehículo para cada viaje; es una cobertura de responsabilidad civil que incluye gastos médicos por siniestro.\n  - heading \"Al finalizar el viaje\" [level=2]\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/califica-a-tu-conductor/\n    - img \"Safety guide\"\n  - link \"14. Califica a tu Conductor\":\n    - /url: /mx/seguridad/pasajeros/califica-a-tu-conductor/\n    - heading \"14. Califica a tu Conductor\" [level=4]\n  - paragraph: Califica a tu conductor después de cada viaje. Si tuviste una mala experiencia, puedes seleccionar “No volver a viajar con este conductor” y reportar cualquier conducta inapropiada. También puedes calificar con 5 estrellas si el servicio te gustó mucho.\n  - link \"Bloquear Socio Conductor\":\n    - /url: /mx/seguridad/pasajeros/bloquear-a-conductor/\n    - img \"Bloquear Socio Conductor\"\n  - link \"15. Bloquear a conductor\":\n    - /url: /mx/seguridad/pasajeros/bloquear-a-conductor/\n    - heading \"15. Bloquear a conductor\" [level=4]\n  - paragraph: Si tuviste una mala experiencia, puedes seleccionar “No volver a viajar con este conductor” y reportar cualquier conducta inapropiada.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/soporte-24-7/\n    - img \"Safety guide\"\n  - link \"16. Soporte 24/7\":\n    - /url: /mx/seguridad/pasajeros/soporte-24-7/\n    - heading \"16. Soporte 24/7\" [level=4]\n  - paragraph: Contamos con atención 24/7 en nuestro chat en vivo.\n  - link \"Safety guide\":\n    - /url: /mx/seguridad/pasajeros/recuperacion-de-objetos-olvidados/\n    - img \"Safety guide\"\n  - link \"17. Recuperación de Objetos Olvidados\":\n    - /url: /mx/seguridad/pasajeros/recuperacion-de-objetos-olvidados/\n    - heading \"17. Recuperación de Objetos Olvidados\" [level=4]\n  - paragraph: ¿Olvidaste algo en el vehículo? Con DiDi puedes contactar directamente al conductor para acordar la devolución.\n  - contentinfo:\n    - link \"Socio Conductor\":\n      - /url: /mx/conductor/\n    - link \"Pasajero\":\n      - /url: /mx/pasajero/\n    - link \"Guías\":\n      - /url: /mx/guias/\n    - link \"Artículos\":\n      - /url: /mx/articulos/\n    - link \"Legal\":\n      - /url: /mx/legal/\n    - link \"Carreras\":\n      - /url: https://careers.didiglobal.com/\n    - link \"Newsroom\":\n      - /url: /mx/newsroom/\n    - link \"Aeropuerto\":\n      - /url: /mx/aeropuerto/\n    - img \"DiDi\"\n    - link \"Argentina\":\n      - /url: /ar/\n    - text: •\n    - link \"Australia\":\n      - /url: /au/\n    - text: •\n    - link \"Brasil\":\n      - /url: https://99app.com/\n    - text: •\n    - link \"Chile\":\n      - /url: /cl/\n    - text: •\n    - link \"Colombia\":\n      - /url: /co/\n    - text: •\n    - link \"Costa Rica\":\n      - /url: /cr/\n    - text: •\n    - link \"DiDi Global\":\n      - /url: https://www.didiglobal.com/\n    - text: •\n    - link \"Ecuador\":\n      - /url: /ec/\n    - text: •\n    - link \"Egipto\":\n      - /url: /eg/\n    - text: •\n    - link \"Japón\":\n      - /url: https://didimobility.co.jp/\n    - text: •\n    - link \"México\":\n      - /url: /mx/\n    - text: •\n    - link \"Nueva Zelanda\":\n      - /url: /nz/\n    - text: •\n    - link \"Panamá\":\n      - /url: /pa/\n    - text: •\n    - link \"Perú\":\n      - /url: /pe/\n    - text: •\n    - link \"República Dominicana\":\n      - /url: /do/\n    - link \"Logo Stores\":\n      - /url: https://oia.didiglobal.com/dlp/e5n5Q1?area=MX&webEventId=d4ab4021-d542-4ad8-9835-a0f9f36c8439&_ad_param=\n      - img \"Logo Stores\"\n  - img \"Fechar menu\"\n  - heading \"Utilizamos cookies\" [level=3]\n  - paragraph:\n    - text: Utilizamos cookies para mejorar tu experiencia de navegación. Al aceptar, estás de acuerdo con la\n    - link \"Política de Privacidad de DiDi.\":\n      - /url: https://privacycenter.didiglobal.com/MX/privacy-notice/3082aa8cef656b9d78eb1812255b7f39?id=13\n  - button \"Aceptar\":\n    - paragraph: Aceptar\n  - button \"Rechazar\":\n    - paragraph: Rechazar\n  - alert"
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://web.didiglobal.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2508,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "espera",
+            "step_index": 1
+          },
+          {
+            "action": "goto",
+            "after_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/pasajeros/seguridad"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 9529,
+                  "sha256": "05a9ef8a59c01f82f2f611fe74267576ed0c7cf5c112b93f3a55ee4c994d6ce2",
+                  "text": "- document:\n  - link \"Saltar al contenido principal\":\n    - /url: \"#main-content\"\n  - banner:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - navigation \"Navegación principal\":\n      - list:\n        - listitem:\n          - button \"Conductores\"\n        - listitem:\n          - button \"Empresas\"\n        - listitem:\n          - button \"Pasajeros\"\n        - listitem:\n          - button \"Ads\"\n        - listitem:\n          - button \"Nosotros\"\n        - listitem:\n          - button \"Ayuda\"\n    - navigation \"Acciones de cuenta\":\n      - list:\n        - listitem:\n          - button \"Inicia sesión\"\n        - listitem:\n          - button \"Regístrate\"\n        - listitem:\n          - button \"ES, Idioma y país\": ES\n  - main:\n    - navigation \"Pasajeros\":\n      - paragraph: Pasajeros\n      - list:\n        - listitem:\n          - link \"Inicio\":\n            - /url: /es/pasajeros\n        - listitem:\n          - link \"Envíos\":\n            - /url: /es/pasajeros/envios\n        - listitem:\n          - link \"Motos\":\n            - /url: /es/pasajeros/motos-electricas\n        - listitem:\n          - link \"Voltio\":\n            - /url: /es/pasajeros/voltio\n        - listitem:\n          - link \"Accesibilidad\":\n            - /url: /es/pasajeros/accesibilidad\n        - listitem:\n          - link \"Seguridad\":\n            - /url: /es/pasajeros/seguridad\n    - heading \"Tu seguridad, nuestro compromiso\" [level=1]\n    - paragraph: Queremos ser tu alternativa de movilidad segura. Por eso, tu tranquilidad está en el centro de todo lo que hacemos. ¿Quieres saber qué hacemos para velar por la seguridad de todas las personas con las que compartimos viaje?\n    - article:\n      - heading \"Tecnología que cuida de ti\" [level=2]\n      - paragraph: \"Nuestra app cuenta con las herramientas perfectas para llevarte donde quieras, y siempre con seguridad:\"\n      - heading \"Geolocalización\" [level=3]\n      - text: Todos los trayectos son geolocalizados y mostramos la identidad de cada usuario conductor. Para que te sientas más seguro\n      - heading \"Persona de confianza\" [level=3]\n      - text: Puedes seleccionar un contacto para que reciba tu ubicación de manera automática cada vez que te subas a un Cabify\n      - heading \"Botón de seguridad\" [level=3]\n      - text: Con nuestro botón de seguridad puedes ponerte en contacto con nosotros, llamar a emergencias o compartir tu viaje. ¡Estamos contigo en todo momento!\n      - heading \"Comunicación 24/7\" [level=3]\n      - text: Estamos aquí para lo que necesites. Si tienes algún problema, contacta con nosotros a través de la app.\n      - heading \"Compartir viaje\" [level=3]\n      - text: Puedes compartir tu trayecto en tiempo real con quien quieras para que sepa en todo momento dónde te encuentras.\n      - heading \"Seguridad de datos\" [level=3]\n      - text: Trabajamos para mantener tus datos personales seguros. Desde tus métodos de pago hasta tu número de teléfono en caso de que tengas que ponerte en contacto con tu conductor.\n      - heading \"PIN de verificación\" [level=3]\n      - text: Un código de 4 números para confirmar que te estás subiendo al vehículo correcto. Puedes usarlo siempre o cuando quieras un extra de seguridad.\n    - article:\n      - 'img \"Mapa de la app de Cabify durante un viaje: el vehículo avanza por la ruta marcada y, arriba a la derecha, está el botón de seguridad, con forma de escudo.\"'\n    - article:\n      - heading \"Seguimos sumando\" [level=2]\n      - heading \"Cabify Envíos\" [level=3]\n      - text: La categoría perfecta para enviar o recibir pequeños objetos con seguridad. Encuéntrala en nuestra aplicación.\n      - heading \"Pago a tu medida\" [level=3]\n      - text: \"Elige el método de pago que mejor se acomode a tus necesidades: electrónico o efectivo.\"\n      - heading \"Mejoramos nuestra app\" [level=3]\n      - text: Con nuevas funcionalidades para que, por ejemplo, valores la seguridad después de un viaje.\n    - article:\n      - heading \"Profesionales al volante\" [level=2]\n      - paragraph: Velamos por los socios conductores para que ellos también te cuiden. Contamos con procesos de formación exigentes para que viajes con confianza, y les ofrecemos herramientas de seguridad en su app para que todo vaya sobre ruedas mientras te llevan.\n      - link \"Seguridad para conductores\":\n        - /url: /es/conductores/seguridad\n    - article:\n      - heading \"Las empresas también viajan seguras\" [level=2]\n      - paragraph: ¿Buscas un transporte corporativo que te ofrezca seguridad, ahorro y control? Pasa, te estábamos esperando.\n      - link \"Seguridad para empresas\":\n        - /url: /es/empresas/seguridad\n    - article:\n      - paragraph: Seguridad Cabify\n      - heading \"Cuidar de ti y de nuestras ciudades es nuestra prioridad\" [level=2]\n  - contentinfo:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - link \"Consíguelo en el App Store\":\n      - /url: https://apps.apple.com/es/app/id476087442\n      - img \"Consíguelo en el App Store\"\n    - link \"Disponible en Google Play\":\n      - /url: https://play.google.com/store/apps/details?id=com.cabify.rider&hl=es\n      - img \"Disponible en Google Play\"\n    - text: Conductores\n    - list:\n      - listitem:\n        - link \"Conductores\":\n          - /url: /es/conductores\n      - listitem:\n        - link \"Conductores Taxi\":\n          - /url: /es/conductores/taxi\n      - listitem:\n        - link \"Cabify para flotas\":\n          - /url: /es/flotas\n    - text: Empresas\n    - list:\n      - listitem:\n        - link \"Cabify para empresas\":\n          - /url: /es/empresas\n      - listitem:\n        - link \"Soluciones\":\n          - /url: /es/empresas/soluciones\n      - listitem:\n        - link \"Plataforma\":\n          - /url: /es/empresas/plataforma\n      - listitem:\n        - link \"Recursos\":\n          - /url: /es/empresas/recursos\n    - text: Pasajeros\n    - list:\n      - listitem:\n        - link \"Viaja en Cabify\":\n          - /url: /es/pasajeros\n      - listitem:\n        - link \"Viaja en Moto\":\n          - /url: /es/pasajeros/motos-electricas\n      - listitem:\n        - link \"Envíos\":\n          - /url: /es/pasajeros/envios\n      - listitem:\n        - link \"Tarifas\":\n          - /url: /es/tarifas\n    - text: Ads\n    - list:\n      - listitem:\n        - link \"Cabify Ads\":\n          - /url: /es/ads\n      - listitem:\n        - link \"Online\":\n          - /url: /es/ads/online\n      - listitem:\n        - link \"Offline\":\n          - /url: /es/ads/offline\n    - text: Centros de ayuda\n    - list:\n      - listitem:\n        - link \"Pasajeros\":\n          - /url: https://help.cabify.com/\n      - listitem:\n        - link \"Empresas\":\n          - /url: https://cabifyempresas.zendesk.com/hc/es\n      - listitem:\n        - link \"Flotas\":\n          - /url: https://cabifypartners.zendesk.com/hc/es\n      - listitem:\n        - link \"Conductores\":\n          - /url: https://cabifydriver.zendesk.com/hc/es\n    - text: Nosotros\n    - list:\n      - listitem:\n        - link \"Sobre nosotros\":\n          - /url: /es/sobre-nosotros\n      - listitem:\n        - link \"Portal de Marca\":\n          - /url: https://brand.cabify.com\n      - listitem:\n        - link \"Neutros en carbono\":\n          - /url: /es/neutros-en-carbono\n      - listitem:\n        - link \"Sostenibilidad\":\n          - /url: /es/sostenibilidad\n      - listitem:\n        - link \"Seguridad\":\n          - /url: /es/seguridad\n      - listitem:\n        - link \"Accesibilidad\":\n          - /url: /es/pasajeros/accesibilidad\n      - listitem:\n        - link \"Únete al equipo\":\n          - /url: https://cabify.careers/es/\n      - listitem:\n        - link \"Prensa\":\n          - /url: /es/prensa\n      - listitem:\n        - link \"Blog\":\n          - /url: /es/blog/\n    - text: Legal\n    - list:\n      - listitem:\n        - link \"Términos y condiciones\":\n          - /url: /es/legal\n      - listitem:\n        - link \"Privacidad\":\n          - /url: /es/legal/politica-de-privacidad\n      - listitem:\n        - link \"Políticas de cookies\":\n          - /url: /es/legal/politica-de-cookies\n      - listitem:\n        - link \"Declaración de accesibilidad\":\n          - /url: /es/legal/accesibilidad/declaracion\n      - listitem:\n        - link \"Compliance & Sistema interno de información\":\n          - /url: /es/sobre-nosotros/transparencia-360\n    - combobox \"Selecciona tu país o idioma. Al elegir una opción se abrirá esa versión del sitio.\"\n    - link \"Facebook\":\n      - /url: https://www.facebook.com/cabifyEs\n    - link \"X\":\n      - /url: https://twitter.com/cabify_espana\n    - link \"Instagram\":\n      - /url: https://www.instagram.com/cabify_espana\n    - link \"Tiktok\":\n      - /url: https://www.tiktok.com/@cabify_espana\n    - link \"Linkedin\":\n      - /url: https://www.linkedin.com/company/cabify\n    - paragraph: © 2026 Cabify España, S.L.\n  - dialog \"Hay cookies y cookies\":\n    - heading \"Hay cookies y cookies\" [level=2]\n    - paragraph:\n      - text: En nuestra web utilizamos cookies propias y de terceros para fines analíticos y personalización de anuncios. Y como hay cookies y cookies, puedes aceptarlas todas pulsando el botón “Aceptar todas”; rechazarlas todas (menos las necesarias) pulsando el botón “Rechazar” o detallar cuáles nos dejas o no usar pulsando el botón “Configurar”.\n      - link \"Pulsa aquí\":\n        - /url: /es/legal/politica-de-cookies\n      - text: para más información.\n    - button \"Rechazar\"\n    - button \"Configurar\"\n    - button \"Aceptar todas\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://cabify.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://cabify.com/es/pasajeros/seguridad"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 380,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "cabify",
+            "step_index": 2
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/pasajeros/seguridad"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 9529,
+                  "sha256": "05a9ef8a59c01f82f2f611fe74267576ed0c7cf5c112b93f3a55ee4c994d6ce2",
+                  "text": "- document:\n  - link \"Saltar al contenido principal\":\n    - /url: \"#main-content\"\n  - banner:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - navigation \"Navegación principal\":\n      - list:\n        - listitem:\n          - button \"Conductores\"\n        - listitem:\n          - button \"Empresas\"\n        - listitem:\n          - button \"Pasajeros\"\n        - listitem:\n          - button \"Ads\"\n        - listitem:\n          - button \"Nosotros\"\n        - listitem:\n          - button \"Ayuda\"\n    - navigation \"Acciones de cuenta\":\n      - list:\n        - listitem:\n          - button \"Inicia sesión\"\n        - listitem:\n          - button \"Regístrate\"\n        - listitem:\n          - button \"ES, Idioma y país\": ES\n  - main:\n    - navigation \"Pasajeros\":\n      - paragraph: Pasajeros\n      - list:\n        - listitem:\n          - link \"Inicio\":\n            - /url: /es/pasajeros\n        - listitem:\n          - link \"Envíos\":\n            - /url: /es/pasajeros/envios\n        - listitem:\n          - link \"Motos\":\n            - /url: /es/pasajeros/motos-electricas\n        - listitem:\n          - link \"Voltio\":\n            - /url: /es/pasajeros/voltio\n        - listitem:\n          - link \"Accesibilidad\":\n            - /url: /es/pasajeros/accesibilidad\n        - listitem:\n          - link \"Seguridad\":\n            - /url: /es/pasajeros/seguridad\n    - heading \"Tu seguridad, nuestro compromiso\" [level=1]\n    - paragraph: Queremos ser tu alternativa de movilidad segura. Por eso, tu tranquilidad está en el centro de todo lo que hacemos. ¿Quieres saber qué hacemos para velar por la seguridad de todas las personas con las que compartimos viaje?\n    - article:\n      - heading \"Tecnología que cuida de ti\" [level=2]\n      - paragraph: \"Nuestra app cuenta con las herramientas perfectas para llevarte donde quieras, y siempre con seguridad:\"\n      - heading \"Geolocalización\" [level=3]\n      - text: Todos los trayectos son geolocalizados y mostramos la identidad de cada usuario conductor. Para que te sientas más seguro\n      - heading \"Persona de confianza\" [level=3]\n      - text: Puedes seleccionar un contacto para que reciba tu ubicación de manera automática cada vez que te subas a un Cabify\n      - heading \"Botón de seguridad\" [level=3]\n      - text: Con nuestro botón de seguridad puedes ponerte en contacto con nosotros, llamar a emergencias o compartir tu viaje. ¡Estamos contigo en todo momento!\n      - heading \"Comunicación 24/7\" [level=3]\n      - text: Estamos aquí para lo que necesites. Si tienes algún problema, contacta con nosotros a través de la app.\n      - heading \"Compartir viaje\" [level=3]\n      - text: Puedes compartir tu trayecto en tiempo real con quien quieras para que sepa en todo momento dónde te encuentras.\n      - heading \"Seguridad de datos\" [level=3]\n      - text: Trabajamos para mantener tus datos personales seguros. Desde tus métodos de pago hasta tu número de teléfono en caso de que tengas que ponerte en contacto con tu conductor.\n      - heading \"PIN de verificación\" [level=3]\n      - text: Un código de 4 números para confirmar que te estás subiendo al vehículo correcto. Puedes usarlo siempre o cuando quieras un extra de seguridad.\n    - article:\n      - 'img \"Mapa de la app de Cabify durante un viaje: el vehículo avanza por la ruta marcada y, arriba a la derecha, está el botón de seguridad, con forma de escudo.\"'\n    - article:\n      - heading \"Seguimos sumando\" [level=2]\n      - heading \"Cabify Envíos\" [level=3]\n      - text: La categoría perfecta para enviar o recibir pequeños objetos con seguridad. Encuéntrala en nuestra aplicación.\n      - heading \"Pago a tu medida\" [level=3]\n      - text: \"Elige el método de pago que mejor se acomode a tus necesidades: electrónico o efectivo.\"\n      - heading \"Mejoramos nuestra app\" [level=3]\n      - text: Con nuevas funcionalidades para que, por ejemplo, valores la seguridad después de un viaje.\n    - article:\n      - heading \"Profesionales al volante\" [level=2]\n      - paragraph: Velamos por los socios conductores para que ellos también te cuiden. Contamos con procesos de formación exigentes para que viajes con confianza, y les ofrecemos herramientas de seguridad en su app para que todo vaya sobre ruedas mientras te llevan.\n      - link \"Seguridad para conductores\":\n        - /url: /es/conductores/seguridad\n    - article:\n      - heading \"Las empresas también viajan seguras\" [level=2]\n      - paragraph: ¿Buscas un transporte corporativo que te ofrezca seguridad, ahorro y control? Pasa, te estábamos esperando.\n      - link \"Seguridad para empresas\":\n        - /url: /es/empresas/seguridad\n    - article:\n      - paragraph: Seguridad Cabify\n      - heading \"Cuidar de ti y de nuestras ciudades es nuestra prioridad\" [level=2]\n  - contentinfo:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - link \"Consíguelo en el App Store\":\n      - /url: https://apps.apple.com/es/app/id476087442\n      - img \"Consíguelo en el App Store\"\n    - link \"Disponible en Google Play\":\n      - /url: https://play.google.com/store/apps/details?id=com.cabify.rider&hl=es\n      - img \"Disponible en Google Play\"\n    - text: Conductores\n    - list:\n      - listitem:\n        - link \"Conductores\":\n          - /url: /es/conductores\n      - listitem:\n        - link \"Conductores Taxi\":\n          - /url: /es/conductores/taxi\n      - listitem:\n        - link \"Cabify para flotas\":\n          - /url: /es/flotas\n    - text: Empresas\n    - list:\n      - listitem:\n        - link \"Cabify para empresas\":\n          - /url: /es/empresas\n      - listitem:\n        - link \"Soluciones\":\n          - /url: /es/empresas/soluciones\n      - listitem:\n        - link \"Plataforma\":\n          - /url: /es/empresas/plataforma\n      - listitem:\n        - link \"Recursos\":\n          - /url: /es/empresas/recursos\n    - text: Pasajeros\n    - list:\n      - listitem:\n        - link \"Viaja en Cabify\":\n          - /url: /es/pasajeros\n      - listitem:\n        - link \"Viaja en Moto\":\n          - /url: /es/pasajeros/motos-electricas\n      - listitem:\n        - link \"Envíos\":\n          - /url: /es/pasajeros/envios\n      - listitem:\n        - link \"Tarifas\":\n          - /url: /es/tarifas\n    - text: Ads\n    - list:\n      - listitem:\n        - link \"Cabify Ads\":\n          - /url: /es/ads\n      - listitem:\n        - link \"Online\":\n          - /url: /es/ads/online\n      - listitem:\n        - link \"Offline\":\n          - /url: /es/ads/offline\n    - text: Centros de ayuda\n    - list:\n      - listitem:\n        - link \"Pasajeros\":\n          - /url: https://help.cabify.com/\n      - listitem:\n        - link \"Empresas\":\n          - /url: https://cabifyempresas.zendesk.com/hc/es\n      - listitem:\n        - link \"Flotas\":\n          - /url: https://cabifypartners.zendesk.com/hc/es\n      - listitem:\n        - link \"Conductores\":\n          - /url: https://cabifydriver.zendesk.com/hc/es\n    - text: Nosotros\n    - list:\n      - listitem:\n        - link \"Sobre nosotros\":\n          - /url: /es/sobre-nosotros\n      - listitem:\n        - link \"Portal de Marca\":\n          - /url: https://brand.cabify.com\n      - listitem:\n        - link \"Neutros en carbono\":\n          - /url: /es/neutros-en-carbono\n      - listitem:\n        - link \"Sostenibilidad\":\n          - /url: /es/sostenibilidad\n      - listitem:\n        - link \"Seguridad\":\n          - /url: /es/seguridad\n      - listitem:\n        - link \"Accesibilidad\":\n          - /url: /es/pasajeros/accesibilidad\n      - listitem:\n        - link \"Únete al equipo\":\n          - /url: https://cabify.careers/es/\n      - listitem:\n        - link \"Prensa\":\n          - /url: /es/prensa\n      - listitem:\n        - link \"Blog\":\n          - /url: /es/blog/\n    - text: Legal\n    - list:\n      - listitem:\n        - link \"Términos y condiciones\":\n          - /url: /es/legal\n      - listitem:\n        - link \"Privacidad\":\n          - /url: /es/legal/politica-de-privacidad\n      - listitem:\n        - link \"Políticas de cookies\":\n          - /url: /es/legal/politica-de-cookies\n      - listitem:\n        - link \"Declaración de accesibilidad\":\n          - /url: /es/legal/accesibilidad/declaracion\n      - listitem:\n        - link \"Compliance & Sistema interno de información\":\n          - /url: /es/sobre-nosotros/transparencia-360\n    - combobox \"Selecciona tu país o idioma. Al elegir una opción se abrirá esa versión del sitio.\"\n    - link \"Facebook\":\n      - /url: https://www.facebook.com/cabifyEs\n    - link \"X\":\n      - /url: https://twitter.com/cabify_espana\n    - link \"Instagram\":\n      - /url: https://www.instagram.com/cabify_espana\n    - link \"Tiktok\":\n      - /url: https://www.tiktok.com/@cabify_espana\n    - link \"Linkedin\":\n      - /url: https://www.linkedin.com/company/cabify\n    - paragraph: © 2026 Cabify España, S.L.\n  - dialog \"Hay cookies y cookies\":\n    - heading \"Hay cookies y cookies\" [level=2]\n    - paragraph:\n      - text: En nuestra web utilizamos cookies propias y de terceros para fines analíticos y personalización de anuncios. Y como hay cookies y cookies, puedes aceptarlas todas pulsando el botón “Aceptar todas”; rechazarlas todas (menos las necesarias) pulsando el botón “Rechazar” o detallar cuáles nos dejas o no usar pulsando el botón “Configurar”.\n      - link \"Pulsa aquí\":\n        - /url: /es/legal/politica-de-cookies\n      - text: para más información.\n    - button \"Rechazar\"\n    - button \"Configurar\"\n    - button \"Aceptar todas\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://cabify.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://cabify.com/es/pasajeros/seguridad"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/pasajeros/seguridad"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2517,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "espera2",
+            "step_index": 3
+          },
+          {
+            "action": "goto",
+            "after_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/safety/ridecheck/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 9145,
+                  "sha256": "92bc2405bd3c3b292746930965ff964f53c186d72a557e0cd985a9f28d8172d9",
+                  "text": "- document:\n  - link \"Skip to main content\":\n    - /url: \"#main\"\n  - navigation:\n    - link \"Uber homepage\":\n      - /url: https://www.uber.com/\n      - text: Uber\n    - list:\n      - listitem:\n        - link \"Ride — Request a ride\":\n          - /url: https://m.uber.com/looking\n          - text: Ride\n      - listitem:\n        - link \"Earn\":\n          - /url: https://drivers.uber.com/\n      - listitem:\n        - link \"Travel\":\n          - /url: https://www.uber.com/us/en/city-hub/\n      - listitem:\n        - link \"Business\":\n          - /url: https://www.uber.com/us/en/business/\n      - listitem:\n        - link \"Uber Eats\":\n          - /url: https://www.ubereats.com/\n      - listitem:\n        - button \"About\"\n    - list:\n      - listitem:\n        - button \"EN - Change language\": EN\n      - listitem:\n        - link \"Help\":\n          - /url: https://help.uber.com/\n      - listitem:\n        - link \"Log in\":\n          - /url: https://m.uber.com/login-redirect/\n      - listitem:\n        - link \"Sign up to ride, drive, and get delivery\":\n          - /url: https://m.uber.com/login-redirect/\n          - text: Sign up\n  - main:\n    - heading \"Signals got crossed, and we can’t find your page\" [level=1]\n    - paragraph: Let’s get you where you want to go. Please check your URL or select one of the destinations below.\n    - 'link \"Button: go back to home page\"':\n      - /url: https://www.uber.com/\n      - text: Go to Uber’s homepage\n    - img \"Illustration of a traffic light\"\n    - heading \"Popular rider pages\" [level=3]\n    - paragraph:\n      - link \"Request a ride\":\n        - /url: https://m.uber.com/looking\n    - paragraph:\n      - link \"Schedule a ride\":\n        - /url: https://m.uber.com/go/reserve\n    - paragraph:\n      - link \"Ride overview\":\n        - /url: https://www.uber.com/us/en/ride/\n    - paragraph:\n      - link \"Ride receipts\":\n        - /url: https://help.uber.com/h/b6c5098a-e696-44d4-b2c3-18f3ec0a6c12\n    - heading \"Popular driver pages\" [level=3]\n    - paragraph:\n      - link \"Get started\":\n        - /url: https://drivers.uber.com\n    - paragraph:\n      - link \"Driving overview\":\n        - /url: https://www.uber.com/us/en/drive/\n    - paragraph:\n      - link \"Driving requirements\":\n        - /url: https://www.uber.com/us/en/drive/requirements/\n    - paragraph:\n      - link \"Contact support\":\n        - /url: https://help.uber.com/driving-and-delivering\n    - heading \"Popular delivery pages\" [level=3]\n    - paragraph:\n      - link \"Order delivery\":\n        - /url: https://www.ubereats.com\n    - paragraph:\n      - link \"Add your restaurant\":\n        - /url: https://merchants.ubereats.com/us/en/s/signup/\n    - paragraph:\n      - link \"Sign up to deliver\":\n        - /url: https://drivers.uber.com\n    - heading \"More helpful links\" [level=3]\n    - paragraph:\n      - link \"Uber One\":\n        - /url: https://www.uber.com/us/en/u/uber-one/\n    - paragraph:\n      - link \"Uber for Business\":\n        - /url: https://www.uber.com/us/en/business/\n    - paragraph:\n      - link \"Help Center\":\n        - /url: https://help.uber.com\n    - heading \"It’s easier in the apps\" [level=2]\n    - link \"Download the Uber app Scan to download\":\n      - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-homepage-block&mvid=[marketing-visitor-id]\n      - heading \"Download the Uber app\" [level=3]\n      - paragraph: Scan to download\n    - link \"Download the Driver app Scan to download\":\n      - /url: https://earn.sng.link/A3ir4p/mf0l?_dl=uberdriver%3A%2F%2F&_smtype=3&pcn=uber-com-homepage-block&mvid=[marketing-visitor-id]\n      - heading \"Download the Driver app\" [level=3]\n      - paragraph: Scan to download\n  - contentinfo:\n    - link \"Uber\":\n      - /url: https://www.uber.com/\n    - link \"Visit Help Center\":\n      - /url: https://help.uber.com/\n      - paragraph: Visit Help Center\n    - link \"Do not sell or share my personal information\":\n      - /url: https://privacy.uber.com/privacy/us\n      - paragraph: Do not sell or share my personal information\n    - link \"Google Data Policy\":\n      - /url: https://www.uber.com/google-disclosure/\n      - paragraph: Google Data Policy\n    - heading \"Company\" [level=2]\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/us/en/about/\n          - paragraph: About us\n      - listitem:\n        - link \"Our offerings, apps, and products\":\n          - /url: https://www.uber.com/us/en/about/uber-offerings/\n          - paragraph: Our offerings\n      - listitem:\n        - link \"Newsroom\":\n          - /url: https://www.uber.com/us/en/newsroom/\n          - paragraph: Newsroom\n      - listitem:\n        - link \"Investors\":\n          - /url: https://investor.uber.com/\n          - paragraph: Investors\n      - listitem:\n        - link \"Blog\":\n          - /url: https://www.uber.com/us/en/blog/\n          - paragraph: Blog\n      - listitem:\n        - link \"Careers\":\n          - /url: https://jobs.uber.com/en/\n          - paragraph: Careers\n      - listitem:\n        - link \"Uber One\":\n          - /url: https://www.uber.com/us/en/uber-one/\n          - paragraph: Uber One\n    - heading \"Products\" [level=2]\n    - list:\n      - listitem:\n        - link \"Ride with Uber\":\n          - /url: https://www.uber.com/us/en/ride/\n          - paragraph: Ride\n      - listitem:\n        - link \"Drive\":\n          - /url: https://www.uber.com/us/en/drive/\n          - paragraph: Drive\n      - listitem:\n        - link \"Deliver\":\n          - /url: https://www.uber.com/us/en/deliver/\n          - paragraph: Deliver\n      - listitem:\n        - link \"Eat\":\n          - /url: https://www.ubereats.com/\n          - paragraph: Eat\n      - listitem:\n        - link \"Uber for Business\":\n          - /url: https://www.uber.com/us/en/business/\n          - paragraph: Uber for Business\n      - listitem:\n        - link \"Uber Freight\":\n          - /url: https://www.uberfreight.com/\n          - paragraph: Uber Freight\n      - listitem:\n        - link \"Gift cards to redeem and buy\":\n          - /url: https://www.uber.com/us/en/gift-cards/\n          - paragraph: Gift cards\n      - listitem:\n        - link \"Uber Health\":\n          - /url: https://www.uberhealth.com/\n          - paragraph: Uber Health\n      - listitem:\n        - link \"Uber Advertising\":\n          - /url: https://www.uber.com/us/en/advertising/\n          - paragraph: Uber Advertising\n      - listitem:\n        - link \"Merchants\":\n          - /url: https://merchants.ubereats.com/\n          - paragraph: Merchants\n    - heading \"Global citizenship\" [level=2]\n    - list:\n      - listitem:\n        - link \"Safety\":\n          - /url: https://www.uber.com/us/en/safety/\n          - paragraph: Safety\n      - listitem:\n        - link \"Sustainability\":\n          - /url: https://www.uber.com/us/en/about/sustainability/\n          - paragraph: Sustainability\n    - heading \"Travel\" [level=2]\n    - list:\n      - listitem:\n        - link \"Reserve\":\n          - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2Freserve&_smtype=3&_forward_params=1&_fallback_redirect=http%3A%2F%2Fm.uber.com%2Freserve&pcn=ubercom-footer&mvid=[marketing-visitor-id]\n          - paragraph: Reserve\n      - listitem:\n        - link \"Airports\":\n          - /url: https://www.uber.com/us/en/airports/\n          - paragraph: Airports\n      - listitem:\n        - link \"Hotels\":\n          - /url: https://www.uber.com/us/en/hotels/\n          - paragraph: Hotels\n      - listitem:\n        - link \"Cities\":\n          - /url: https://www.uber.com/us/en/r/cities/\n          - paragraph: Cities\n    - list:\n      - listitem:\n        - link \"linkedin\":\n          - /url: https://www.linkedin.com/company/1815218\n          - img \"linkedin\"\n      - listitem:\n        - link \"youtube\":\n          - /url: https://www.youtube.com/channel/UCgnxoUwDmmyzeigmmcf0hZA\n          - img \"youtube\"\n      - listitem:\n        - link \"instagram\":\n          - /url: https://instagram.com/uber/\n          - img \"instagram\"\n      - listitem:\n        - link \"twitter\":\n          - /url: https://twitter.com/uber\n          - img \"twitter\"\n    - list:\n      - listitem:\n        - 'button \"Current language: English\"': English\n      - listitem:\n        - 'button \"Seeing information for this city: Detroit\"': Detroit\n    - link \"Download the Uber app on Google Play\":\n      - /url: https://rides.sng.link/Bw5zn/vz1k?_dl=uber%3A%2F%2F&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - link \"Download the Uber app on the App Store\":\n      - /url: https://rides.sng.link/Cw5zn/564k?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - paragraph: © 2026 Uber Technologies Inc.\n    - list:\n      - listitem:\n        - link \"Privacy\":\n          - /url: https://www.uber.com/legal/document/?name=privacy-notice\n          - paragraph: Privacy\n      - listitem:\n        - link \"Accessibility\":\n          - /url: https://www.uber.com/us/en/about/accessibility/\n          - paragraph: Accessibility\n      - listitem:\n        - link \"Terms and Conditions\":\n          - /url: https://www.uber.com/legal/document/?name=general-terms-of-use\n          - paragraph: Terms"
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://www.uber.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://www.uber.com/us/en/safety/ridecheck/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/pasajeros/seguridad"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 619,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "uber",
+            "step_index": 4
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/safety/ridecheck/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 9597,
+                  "sha256": "288a72512e1849ec75d6b698a81174424d0487d6b72d5d35d509064a51abf982",
+                  "text": "- document:\n  - link \"Skip to main content\":\n    - /url: \"#main\"\n  - navigation:\n    - link \"Uber homepage\":\n      - /url: https://www.uber.com/\n      - text: Uber\n    - list:\n      - listitem:\n        - link \"Ride — Request a ride\":\n          - /url: https://m.uber.com/looking\n          - text: Ride\n      - listitem:\n        - link \"Earn\":\n          - /url: https://drivers.uber.com/\n      - listitem:\n        - link \"Travel\":\n          - /url: https://www.uber.com/us/en/city-hub/\n      - listitem:\n        - link \"Business\":\n          - /url: https://www.uber.com/us/en/business/\n      - listitem:\n        - link \"Uber Eats\":\n          - /url: https://www.ubereats.com/\n      - listitem:\n        - button \"About\"\n    - list:\n      - listitem:\n        - button \"EN - Change language\": EN\n      - listitem:\n        - link \"Help\":\n          - /url: https://help.uber.com/\n      - listitem:\n        - link \"Log in\":\n          - /url: https://m.uber.com/login-redirect/\n      - listitem:\n        - link \"Sign up to ride, drive, and get delivery\":\n          - /url: https://m.uber.com/login-redirect/\n          - text: Sign up\n  - main:\n    - heading \"Signals got crossed, and we can’t find your page\" [level=1]\n    - paragraph: Let’s get you where you want to go. Please check your URL or select one of the destinations below.\n    - 'link \"Button: go back to home page\"':\n      - /url: https://www.uber.com/\n      - text: Go to Uber’s homepage\n    - img \"Illustration of a traffic light\"\n    - heading \"Popular rider pages\" [level=3]\n    - paragraph:\n      - link \"Request a ride\":\n        - /url: https://m.uber.com/looking\n    - paragraph:\n      - link \"Schedule a ride\":\n        - /url: https://m.uber.com/go/reserve\n    - paragraph:\n      - link \"Ride overview\":\n        - /url: https://www.uber.com/us/en/ride/\n    - paragraph:\n      - link \"Ride receipts\":\n        - /url: https://help.uber.com/h/b6c5098a-e696-44d4-b2c3-18f3ec0a6c12\n    - heading \"Popular driver pages\" [level=3]\n    - paragraph:\n      - link \"Get started\":\n        - /url: https://drivers.uber.com\n    - paragraph:\n      - link \"Driving overview\":\n        - /url: https://www.uber.com/us/en/drive/\n    - paragraph:\n      - link \"Driving requirements\":\n        - /url: https://www.uber.com/us/en/drive/requirements/\n    - paragraph:\n      - link \"Contact support\":\n        - /url: https://help.uber.com/driving-and-delivering\n    - heading \"Popular delivery pages\" [level=3]\n    - paragraph:\n      - link \"Order delivery\":\n        - /url: https://www.ubereats.com\n    - paragraph:\n      - link \"Add your restaurant\":\n        - /url: https://merchants.ubereats.com/us/en/s/signup/\n    - paragraph:\n      - link \"Sign up to deliver\":\n        - /url: https://drivers.uber.com\n    - heading \"More helpful links\" [level=3]\n    - paragraph:\n      - link \"Uber One\":\n        - /url: https://www.uber.com/us/en/u/uber-one/\n    - paragraph:\n      - link \"Uber for Business\":\n        - /url: https://www.uber.com/us/en/business/\n    - paragraph:\n      - link \"Help Center\":\n        - /url: https://help.uber.com\n    - heading \"It’s easier in the apps\" [level=2]\n    - link \"Download the Uber app Scan to download\":\n      - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-homepage-block&mvid=[marketing-visitor-id]\n      - heading \"Download the Uber app\" [level=3]\n      - paragraph: Scan to download\n    - link \"Download the Driver app Scan to download\":\n      - /url: https://earn.sng.link/A3ir4p/mf0l?_dl=uberdriver%3A%2F%2F&_smtype=3&pcn=uber-com-homepage-block&mvid=[marketing-visitor-id]\n      - heading \"Download the Driver app\" [level=3]\n      - paragraph: Scan to download\n  - contentinfo:\n    - link \"Uber\":\n      - /url: https://www.uber.com/\n    - link \"Visit Help Center\":\n      - /url: https://help.uber.com/\n      - paragraph: Visit Help Center\n    - link \"Do not sell or share my personal information\":\n      - /url: https://privacy.uber.com/privacy/us\n      - paragraph: Do not sell or share my personal information\n    - link \"Google Data Policy\":\n      - /url: https://www.uber.com/google-disclosure/\n      - paragraph: Google Data Policy\n    - heading \"Company\" [level=2]\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/us/en/about/\n          - paragraph: About us\n      - listitem:\n        - link \"Our offerings, apps, and products\":\n          - /url: https://www.uber.com/us/en/about/uber-offerings/\n          - paragraph: Our offerings\n      - listitem:\n        - link \"Newsroom\":\n          - /url: https://www.uber.com/us/en/newsroom/\n          - paragraph: Newsroom\n      - listitem:\n        - link \"Investors\":\n          - /url: https://investor.uber.com/\n          - paragraph: Investors\n      - listitem:\n        - link \"Blog\":\n          - /url: https://www.uber.com/us/en/blog/\n          - paragraph: Blog\n      - listitem:\n        - link \"Careers\":\n          - /url: https://jobs.uber.com/en/\n          - paragraph: Careers\n      - listitem:\n        - link \"Uber One\":\n          - /url: https://www.uber.com/us/en/uber-one/\n          - paragraph: Uber One\n    - heading \"Products\" [level=2]\n    - list:\n      - listitem:\n        - link \"Ride with Uber\":\n          - /url: https://www.uber.com/us/en/ride/\n          - paragraph: Ride\n      - listitem:\n        - link \"Drive\":\n          - /url: https://www.uber.com/us/en/drive/\n          - paragraph: Drive\n      - listitem:\n        - link \"Deliver\":\n          - /url: https://www.uber.com/us/en/deliver/\n          - paragraph: Deliver\n      - listitem:\n        - link \"Eat\":\n          - /url: https://www.ubereats.com/\n          - paragraph: Eat\n      - listitem:\n        - link \"Uber for Business\":\n          - /url: https://www.uber.com/us/en/business/\n          - paragraph: Uber for Business\n      - listitem:\n        - link \"Uber Freight\":\n          - /url: https://www.uberfreight.com/\n          - paragraph: Uber Freight\n      - listitem:\n        - link \"Gift cards to redeem and buy\":\n          - /url: https://www.uber.com/us/en/gift-cards/\n          - paragraph: Gift cards\n      - listitem:\n        - link \"Uber Health\":\n          - /url: https://www.uberhealth.com/\n          - paragraph: Uber Health\n      - listitem:\n        - link \"Uber Advertising\":\n          - /url: https://www.uber.com/us/en/advertising/\n          - paragraph: Uber Advertising\n      - listitem:\n        - link \"Merchants\":\n          - /url: https://merchants.ubereats.com/\n          - paragraph: Merchants\n    - heading \"Global citizenship\" [level=2]\n    - list:\n      - listitem:\n        - link \"Safety\":\n          - /url: https://www.uber.com/us/en/safety/\n          - paragraph: Safety\n      - listitem:\n        - link \"Sustainability\":\n          - /url: https://www.uber.com/us/en/about/sustainability/\n          - paragraph: Sustainability\n    - heading \"Travel\" [level=2]\n    - list:\n      - listitem:\n        - link \"Reserve\":\n          - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2Freserve&_smtype=3&_forward_params=1&_fallback_redirect=http%3A%2F%2Fm.uber.com%2Freserve&pcn=ubercom-footer&mvid=[marketing-visitor-id]\n          - paragraph: Reserve\n      - listitem:\n        - link \"Airports\":\n          - /url: https://www.uber.com/us/en/airports/\n          - paragraph: Airports\n      - listitem:\n        - link \"Hotels\":\n          - /url: https://www.uber.com/us/en/hotels/\n          - paragraph: Hotels\n      - listitem:\n        - link \"Cities\":\n          - /url: https://www.uber.com/us/en/r/cities/\n          - paragraph: Cities\n    - list:\n      - listitem:\n        - link \"linkedin\":\n          - /url: https://www.linkedin.com/company/1815218\n          - img \"linkedin\"\n      - listitem:\n        - link \"youtube\":\n          - /url: https://www.youtube.com/channel/UCgnxoUwDmmyzeigmmcf0hZA\n          - img \"youtube\"\n      - listitem:\n        - link \"instagram\":\n          - /url: https://instagram.com/uber/\n          - img \"instagram\"\n      - listitem:\n        - link \"twitter\":\n          - /url: https://twitter.com/uber\n          - img \"twitter\"\n    - list:\n      - listitem:\n        - 'button \"Current language: English\"': English\n      - listitem:\n        - 'button \"Seeing information for this city: Detroit\"': Detroit\n    - link \"Download the Uber app on Google Play\":\n      - /url: https://rides.sng.link/Bw5zn/vz1k?_dl=uber%3A%2F%2F&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - link \"Download the Uber app on the App Store\":\n      - /url: https://rides.sng.link/Cw5zn/564k?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - paragraph: © 2026 Uber Technologies Inc.\n    - list:\n      - listitem:\n        - link \"Privacy\":\n          - /url: https://www.uber.com/legal/document/?name=privacy-notice\n          - paragraph: Privacy\n      - listitem:\n        - link \"Accessibility\":\n          - /url: https://www.uber.com/us/en/about/accessibility/\n          - paragraph: Accessibility\n      - listitem:\n        - link \"Terms and Conditions\":\n          - /url: https://www.uber.com/legal/document/?name=general-terms-of-use\n          - paragraph: Terms\n  - dialog:\n    - paragraph:\n      - text: This website uses third party cookies to serve you relevant ads and provide personalization by remembering your location. You may opt out from these cookies by selecting the \"Opt out\" button below. If you have an Uber account, you may opt out of the \"sale\" or \"sharing\" of your data\n      - link \"here\":\n        - /url: https://privacy.uber.com/us\n      - text: .\n    - button \"Opt out\"\n    - button \"Got it\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://www.uber.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://www.uber.com/us/en/safety/ridecheck/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/safety/ridecheck/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2515,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "espera3",
+            "step_index": 5
+          }
+        ]
+      },
+      "operation": "capture_browser_scenario",
+      "parameters": {
+        "actions": [
+          { "action": "wait_for_timeout", "duration_ms": 2500, "step_id": "espera" },
+          {
+            "action": "goto",
+            "destination": { "query": [], "url": "https://cabify.com/es/pasajeros/seguridad" },
+            "step_id": "cabify",
+            "timeout_ms": 20000,
+            "wait_until": "domcontentloaded"
+          },
+          { "action": "wait_for_timeout", "duration_ms": 2500, "step_id": "espera2" },
+          {
+            "action": "goto",
+            "destination": { "query": [], "url": "https://www.uber.com/us/en/safety/ridecheck/" },
+            "step_id": "uber",
+            "timeout_ms": 20000,
+            "wait_until": "domcontentloaded"
+          },
+          { "action": "wait_for_timeout", "duration_ms": 2500, "step_id": "espera3" }
+        ],
+        "browser": {
+          "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          "headless": true,
+          "mode": "launch"
+        },
+        "capture": {
+          "after_each_step": ["accessibility", "url"],
+          "at_end": ["url"],
+          "events": [],
+          "network": { "header_values": false, "request_body": false, "response_body": false }
+        },
+        "environment": {
+          "color_scheme": "light",
+          "locale": "en-US",
+          "reduced_motion": "reduce",
+          "service_workers": "block",
+          "timezone": "UTC",
+          "viewport": { "device_scale_factor": 1, "height": 720, "width": 1280 }
+        },
+        "scenario_sha256": "2f672f8fa757273230d6036b86913ee997b67c3b15108acf8da897c39c862cbf",
+        "secrets": [],
+        "start_url": { "query": [], "url": "https://web.didiglobal.com/mx/seguridad/pasajeros/" },
+        "storage": { "cookies": [], "local_storage": [], "session_storage": [] }
+      },
+      "predicate_type": "rea.browser-scenario-capture",
+      "provider": {
+        "id": "rea-playwright-browser-scenario",
+        "name": "REA Playwright browser scenario capture provider",
+        "version": "1"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": null
+    },
+    {
+      "analysis_profile": null,
+      "authority": "controlled-replay",
+      "confidence": "observed",
+      "environment": {
+        "architecture": "unknown",
+        "id": "Chromium@159.0.8154.59",
+        "isolation": "process",
+        "platform": "unknown"
+      },
+      "evidence_id": "ev_d36371afcd4c0b7e72b6953e05ccbfe122506caa3ca663ea9d6a003415a2c0a9",
+      "evidence_links": [],
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+        "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+        "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+        "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+        "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+        "Storage values are hashed only after declared-secret redaction.",
+        "Browser host platform and architecture were not observed."
+      ],
+      "locations": [],
+      "normalized_result": {
+        "browser": {
+          "cleanup": "terminated-owned-process",
+          "mode": "launch",
+          "process_ownership": "provider-owned",
+          "product": "Chromium",
+          "version": "159.0.8154.59"
+        },
+        "completeness": {
+          "equality_eligible": true,
+          "missing_sections": [],
+          "status": "complete",
+          "truncated_sections": []
+        },
+        "duration_ms": 11306,
+        "events": { "dropped": 0, "items": [], "retained": 0 },
+        "limitations": [
+          "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+          "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+          "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+          "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+          "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+          "Storage values are hashed only after declared-secret redaction."
+        ],
+        "scenario": {
+          "action_count": 5,
+          "event_families": [],
+          "network_content": {
+            "header_values": false,
+            "request_body": false,
+            "response_body": false
+          },
+          "secret_references": [],
+          "start_origin": "https://www.uber.com"
+        },
+        "steps": [
+          {
+            "action": "goto_start",
+            "after_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/ride/safety/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 18047,
+                  "sha256": "45e7a4e5f081834c037a67d80f49d1e4a7517f7a2c26829d3e36e691cd44b334",
+                  "text": "- document:\n  - link \"Skip to main content\":\n    - /url: \"#main\"\n  - navigation:\n    - link \"Uber homepage\":\n      - /url: https://www.uber.com/\n      - text: Uber\n    - list:\n      - listitem:\n        - link \"Ride — Request a ride\":\n          - /url: https://m.uber.com/looking\n          - text: Ride\n      - listitem:\n        - link \"Earn\":\n          - /url: https://drivers.uber.com/\n      - listitem:\n        - link \"Travel\":\n          - /url: https://www.uber.com/us/en/city-hub/\n      - listitem:\n        - link \"Business\":\n          - /url: https://www.uber.com/us/en/business/\n      - listitem:\n        - link \"Uber Eats\":\n          - /url: https://www.ubereats.com/\n      - listitem:\n        - button \"About\"\n    - list:\n      - listitem:\n        - button \"EN - Change language\": EN\n      - listitem:\n        - link \"Help\":\n          - /url: https://help.uber.com/\n      - listitem:\n        - link \"Log in\":\n          - /url: https://m.uber.com/login-redirect/\n      - listitem:\n        - link \"Sign up to ride, drive, and get delivery\":\n          - /url: https://m.uber.com/login-redirect/\n          - text: Sign up\n  - navigation:\n    - list:\n      - listitem:\n        - button \"Ride\"\n    - list:\n      - listitem:\n        - link \"Request a ride\":\n          - /url: https://m.uber.com/looking\n      - listitem:\n        - link \"reserve a ride\":\n          - /url: https://m.uber.com/reserve\n          - text: Reserve a ride\n      - listitem:\n        - link \"see prices\":\n          - /url: https://m.uber.com/looking\n          - text: See prices\n      - listitem:\n        - link \"explore ride options\":\n          - /url: https://www.uber.com/us/en/ride/ride-options/\n          - text: Explore ride options\n      - listitem:\n        - link \"airport rides\":\n          - /url: https://www.uber.com/us/en/airports/\n          - text: Airport rides\n  - main:\n    - heading \"Ride with confidence\" [level=1]\n    - paragraph: The Uber platform was built with safety in mind. Through incident prevention tools, insurance coverage, and technology that keeps you connected, we’re dedicated to helping you move safely and focus on what matters most.¹\n    - img \"new-rider-safety\"\n    - heading \"Emergency help if you need it\" [level=1]\n    - paragraph: If you ever need urgent help when riding with the Uber app, you can contact 911 using the in-app Emergency Button in the Safety Toolkit.\n    - paragraph: The app will show your live location, vehicle information, and license plate number, which you can quickly share with the emergency dispatcher so they can send help faster. And in a growing number of US cities, this information is automatically provided to the dispatcher.\n    - iframe\n    - heading \"Designing a safer ride\" [level=2]\n    - heading \"Driver screenings\" [level=3]:\n      - link \"Driver screenings\":\n        - /url: https://www.uber.com/us/en/ride/safety/driver-screening/\n    - paragraph: Before anyone can drive with Uber in the US, they must complete a background check.² Current drivers continue to be vetted at least every year.³\n    - link \"Learn more about driver screenings\":\n      - /url: https://www.uber.com/us/en/ride/safety/driver-screening/\n      - text: Learn more\n    - heading \"Features to help keep you safe\" [level=3]\n    - paragraph: On every trip, you can tap a button for safety tools and get help whenever you need it.\n    - heading \"Community Guidelines\" [level=3]:\n      - link \"Community Guidelines\":\n        - /url: https://www.uber.com/us/en/safety/uber-community-guidelines/\n    - paragraph: Our guidelines ask you to treat others with respect, follow the law, and keep one another safe. Anyone who doesn’t follow them may lose access to our apps.\n    - link \"Learn more\":\n      - /url: https://www.uber.com/us/en/safety/uber-community-guidelines/\n    - heading \"Your number stays private in the app\" [level=2]\n    - paragraph: Your phone number is private—and it should stay that way. We use technology to keep your number private, so drivers will not see your phone number when you call through the app.\n    - img \"Woman checking phone\"\n    - heading \"Your safety drives us\" [level=2]\n    - paragraph: Safety features are designed into the app. So you get home after a night out. So you can tell your loved ones where you are. And so there’s help if something unexpected happens.¹\n    - img \"Safety Shield\"\n    - heading \"Emergency assistance button\" [level=3]\n    - paragraph: You can use the in-app Emergency Button to call 911 to get help if you need it. The app displays your location and trip details, so you can quickly share them with the 911 dispatcher. In select US cities, this information is automatically shared with emergency services when you call.\n    - heading \"24/7 incident support\" [level=3]\n    - paragraph: Our customer support team is specially trained to respond to urgent safety issues.\n    - heading \"Share My Trip\" [level=3]\n    - paragraph: Set up your Trusted Contacts and create reminders to share your trip status with friends and family in real time.\n    - heading \"Safety Toolkit\" [level=3]\n    - paragraph: Access the Uber app’s safety features all in one place whenever you’ve requested a ride with Uber.\n    - heading \"2-way ratings\" [level=3]\n    - paragraph: Your feedback matters. Low-rated trips are logged, and users may be removed.\n    - heading \"GPS tracking\" [level=3]\n    - paragraph: All rides on the Uber platform are tracked by GPS.\n    - heading \"Phone number anonymization\" [level=3]\n    - paragraph: The app makes phone numbers anonymous, so your personal information stays private.\n    - heading \"RideCheck\" [level=3]\n    - paragraph: Using sensors and GPS data, RideCheck can help detect if a trip goes unusually off-course or a possible crash has occurred. If the app notices such events, we’ll check in on you and offer resources to get help.\n    - heading \"On-Trip Reporting\" [level=3]\n    - paragraph: If you feel unsafe while on a trip, you can immediately and discreetly report it to Uber. A member of our Safety team will reach out for support shortly after the trip.\n    - heading \"Contact safety agent\" [level=3]\n    - paragraph: You can connect with an ADT Safety Agent via phone call or text on every trip. Just tap the safety shield icon and select Contact safety agent.\n    - heading \"Bike Lane Alerts\" [level=3]\n    - paragraph: The app will notify you of any bicycle lanes before exiting your ride.\n    - heading \"Emergency Contacts\" [level=3]\n    - paragraph: Create an emergency contact list within the Uber app. In the case of a serious incident, if support is unable to reach you, they will reach out to the Emergency Contact.\n    - heading \"Anonymous communications\" [level=3]\n    - paragraph: You can call or text the driver through the app from their device with phone number anonymization technology to communicate essential trip details without sharing personal information.\n    - heading \"Audio Recording\" [level=3]\n    - paragraph: If you feel uncomfortable, you can record the audio of the trip within the app. Just tap the blue shield to open your Safety Center and access the Record Audio option.\n    - heading \"Verify Your Ride\" [level=3]\n    - paragraph: An optional feature to receive a 4-digit PIN to provide to your driver verbally to help ensure that you're entering the correct vehicle. The driver can only start the ride in the app with the correct PIN.\n    - heading \"Advanced Privacy\" [level=3]\n    - paragraph: Gain greater control over your data by visiting Uber’s Privacy Center to understand and manage your data and adjust privacy settings.\n    - heading \"Seat Belt Reminders\" [level=3]\n    - paragraph: The app provides helpful reminders to buckle up at the start of a trip.\n    - heading \"Dashcams\" [level=3]\n    - paragraph: Drivers can install and register an inward- and outward-facing dashcam; riders will be notified that the trip will be recorded.\n    - heading \"Real-time identification\" [level=3]\n    - paragraph: People who drive with Uber are periodically asked to take a selfie, which we match against their on-file identification to help ensure that the right driver is behind the wheel.\n    - heading \"Strengthening our community\" [level=2]\n    - paragraph: Our Community Guidelines were established to keep Uber enjoyable and inclusive for everyone. Any person who doesn’t follow the guidelines can be removed from the platform.\n    - link \"Review Community Guidelines\":\n      - /url: https://www.uber.com/legal/community-guidelines/us-en/\n    - heading \"Safer journeys for everyone\" [level=2]\n    - paragraph: Our commitment to safety goes beyond the app. We partner with leading organizations to help make roads safer and our cities stronger.\n    - heading \"Listening to a Safety Advisory Board\" [level=3]\n    - paragraph: Uber develops new processes and features with the help of leading experts from the fields of safety and security, women’s safety, civil rights, and road safety.\n    - heading \"Partnering with public safety officials\" [level=3]\n    - paragraph: Uber has an investigative team of former law enforcement professionals who offer immediate assistance to public safety officials in active cases.\n    - heading \"Supporting disaster-relief efforts\" [level=3]\n    - paragraph: Our team works with government officials and organizations like the Red Cross to support relief efforts on the ground.\n    - heading \"Helping to prevent impaired driving\" [level=3]:\n      - link \"Helping to prevent impaired driving\":\n        - /url: https://medium.com/uber-under-the-hood/additional-research-shows-ubers-role-in-reducing-drunk-driving-nationwide-a423a3a65f1d\n    - paragraph: We team up with organizations like Mothers Against Drunk Driving (MADD) to educate the public on the dangers of driving while impaired.\n    - link \"Learn more about preventing impaired driving\":\n      - /url: https://medium.com/uber-under-the-hood/additional-research-shows-ubers-role-in-reducing-drunk-driving-nationwide-a423a3a65f1d\n      - text: Learn more\n    - img \"domestic violence safety logos\"\n    - heading \"Helping to end gender-based violence\" [level=3]\n    - paragraph: In collaboration with advocacy groups like NO MORE, we support awareness and prevention campaigns to help end sexual assault and harassment.\n    - heading \"More about safety\" [level=2]\n    - heading \"Driver safety\" [level=3]:\n      - link \"Driver safety\":\n        - /url: https://www.uber.com/us/en/drive/safety/\n    - paragraph: Drive when and where you want with confidence.\n    - link \"Learn more about driver safety\":\n      - /url: https://www.uber.com/us/en/drive/safety/\n      - text: Learn more\n    - heading \"Our commitment to safety\" [level=3]:\n      - link \"Our commitment to safety\":\n        - /url: https://www.uber.com/us/en/safety/\n    - paragraph: You deserve to be able to move and earn safely.\n    - link \"Learn about our commitment to safety\":\n      - /url: https://www.uber.com/us/en/safety/\n      - text: Read more\n    - paragraph: ¹Certain features vary by region and may be unavailable.\n    - paragraph: ²Depending on applicable regulations, laws, and practices in the city where you want to drive, this background check may include your entire adult history, beginning at the age of 18.\n    - paragraph: ³Annual driving history reruns do not apply in NYC.\n    - paragraph:\n      - text: ⁴Uber maintains commercial auto insurance in case of a covered accident, including at least $1 million in liability insurance on behalf of drivers once a ride is accepted. The insurance coverages and limits maintained by Uber, including uninsured/underinsured (\"UM/UIM\"), vary by state and have changed over time. Uber maintains UM/UIM for rideshare in states where it is required by law. Uber does not maintain UM/UIM for rideshare in every state. View more details on insurance currently maintained by Uber in your state for ridesharing by accessing Certificates of Insurance\n      - link \"here\":\n        - /url: https://www.uber.com/us/en/drive/insurance/\n      - text: . The rideshare insurance discussed here does not apply to commercially insured livery drivers.\n  - contentinfo:\n    - link \"Uber\":\n      - /url: https://www.uber.com/\n    - link \"Visit Help Center\":\n      - /url: https://help.uber.com/\n      - paragraph: Visit Help Center\n    - link \"Do not sell or share my personal information\":\n      - /url: https://privacy.uber.com/privacy/us\n      - paragraph: Do not sell or share my personal information\n    - link \"Google Data Policy\":\n      - /url: https://www.uber.com/google-disclosure/\n      - paragraph: Google Data Policy\n    - heading \"Company\" [level=2]\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/us/en/about/\n          - paragraph: About us\n      - listitem:\n        - link \"Our offerings, apps, and products\":\n          - /url: https://www.uber.com/us/en/about/uber-offerings/\n          - paragraph: Our offerings\n      - listitem:\n        - link \"Newsroom\":\n          - /url: https://www.uber.com/us/en/newsroom/\n          - paragraph: Newsroom\n      - listitem:\n        - link \"Investors\":\n          - /url: https://investor.uber.com/\n          - paragraph: Investors\n      - listitem:\n        - link \"Blog\":\n          - /url: https://www.uber.com/us/en/blog/\n          - paragraph: Blog\n      - listitem:\n        - link \"Careers\":\n          - /url: https://jobs.uber.com/en/\n          - paragraph: Careers\n      - listitem:\n        - link \"Uber One\":\n          - /url: https://www.uber.com/us/en/uber-one/\n          - paragraph: Uber One\n    - heading \"Products\" [level=2]\n    - list:\n      - listitem:\n        - link \"Ride with Uber\":\n          - /url: https://www.uber.com/us/en/ride/\n          - paragraph: Ride\n      - listitem:\n        - link \"Drive\":\n          - /url: https://www.uber.com/us/en/drive/\n          - paragraph: Drive\n      - listitem:\n        - link \"Deliver\":\n          - /url: https://www.uber.com/us/en/deliver/\n          - paragraph: Deliver\n      - listitem:\n        - link \"Eat\":\n          - /url: https://www.ubereats.com/\n          - paragraph: Eat\n      - listitem:\n        - link \"Uber for Business\":\n          - /url: https://www.uber.com/us/en/business/\n          - paragraph: Uber for Business\n      - listitem:\n        - link \"Uber Freight\":\n          - /url: https://www.uberfreight.com/\n          - paragraph: Uber Freight\n      - listitem:\n        - link \"Gift cards to redeem and buy\":\n          - /url: https://www.uber.com/us/en/gift-cards/\n          - paragraph: Gift cards\n      - listitem:\n        - link \"Uber Health\":\n          - /url: https://www.uberhealth.com/\n          - paragraph: Uber Health\n      - listitem:\n        - link \"Uber Advertising\":\n          - /url: https://www.uber.com/us/en/advertising/\n          - paragraph: Uber Advertising\n      - listitem:\n        - link \"Merchants\":\n          - /url: https://merchants.ubereats.com/\n          - paragraph: Merchants\n    - heading \"Global citizenship\" [level=2]\n    - list:\n      - listitem:\n        - link \"Safety\":\n          - /url: https://www.uber.com/us/en/safety/\n          - paragraph: Safety\n      - listitem:\n        - link \"Sustainability\":\n          - /url: https://www.uber.com/us/en/about/sustainability/\n          - paragraph: Sustainability\n    - heading \"Travel\" [level=2]\n    - list:\n      - listitem:\n        - link \"Reserve\":\n          - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2Freserve&_smtype=3&_forward_params=1&_fallback_redirect=http%3A%2F%2Fm.uber.com%2Freserve&pcn=ubercom-footer&mvid=[marketing-visitor-id]\n          - paragraph: Reserve\n      - listitem:\n        - link \"Airports\":\n          - /url: https://www.uber.com/us/en/airports/\n          - paragraph: Airports\n      - listitem:\n        - link \"Hotels\":\n          - /url: https://www.uber.com/us/en/hotels/\n          - paragraph: Hotels\n      - listitem:\n        - link \"Cities\":\n          - /url: https://www.uber.com/us/en/r/cities/\n          - paragraph: Cities\n    - list:\n      - listitem:\n        - link \"linkedin\":\n          - /url: https://www.linkedin.com/company/1815218\n          - img \"linkedin\"\n      - listitem:\n        - link \"youtube\":\n          - /url: https://www.youtube.com/channel/UCgnxoUwDmmyzeigmmcf0hZA\n          - img \"youtube\"\n      - listitem:\n        - link \"instagram\":\n          - /url: https://instagram.com/uber/\n          - img \"instagram\"\n      - listitem:\n        - link \"twitter\":\n          - /url: https://twitter.com/uber\n          - img \"twitter\"\n    - list:\n      - listitem:\n        - 'button \"Current language: English\"': English\n      - listitem:\n        - 'button \"Seeing information for this city: Detroit\"': Detroit\n    - link \"Download the Uber app on Google Play\":\n      - /url: https://rides.sng.link/Bw5zn/vz1k?_dl=uber%3A%2F%2F&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - link \"Download the Uber app on the App Store\":\n      - /url: https://rides.sng.link/Cw5zn/564k?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - paragraph: © 2026 Uber Technologies Inc.\n    - list:\n      - listitem:\n        - link \"Privacy\":\n          - /url: https://www.uber.com/legal/document/?name=privacy-notice\n          - paragraph: Privacy\n      - listitem:\n        - link \"Accessibility\":\n          - /url: https://www.uber.com/us/en/about/accessibility/\n          - paragraph: Accessibility\n      - listitem:\n        - link \"Terms and Conditions\":\n          - /url: https://www.uber.com/legal/document/?name=general-terms-of-use\n          - paragraph: Terms\n  - dialog:\n    - paragraph:\n      - text: This website uses third party cookies to serve you relevant ads and provide personalization by remembering your location. You may opt out from these cookies by selecting the \"Opt out\" button below. If you have an Uber account, you may opt out of the \"sale\" or \"sharing\" of your data\n      - link \"here\":\n        - /url: https://privacy.uber.com/us\n      - text: .\n    - button \"Opt out\"\n    - button \"Got it\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://www.uber.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://www.uber.com/us/en/ride/safety/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": null,
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "about:blank"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2636,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "scenario_start",
+            "step_index": 0
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/ride/safety/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 18047,
+                  "sha256": "45e7a4e5f081834c037a67d80f49d1e4a7517f7a2c26829d3e36e691cd44b334",
+                  "text": "- document:\n  - link \"Skip to main content\":\n    - /url: \"#main\"\n  - navigation:\n    - link \"Uber homepage\":\n      - /url: https://www.uber.com/\n      - text: Uber\n    - list:\n      - listitem:\n        - link \"Ride — Request a ride\":\n          - /url: https://m.uber.com/looking\n          - text: Ride\n      - listitem:\n        - link \"Earn\":\n          - /url: https://drivers.uber.com/\n      - listitem:\n        - link \"Travel\":\n          - /url: https://www.uber.com/us/en/city-hub/\n      - listitem:\n        - link \"Business\":\n          - /url: https://www.uber.com/us/en/business/\n      - listitem:\n        - link \"Uber Eats\":\n          - /url: https://www.ubereats.com/\n      - listitem:\n        - button \"About\"\n    - list:\n      - listitem:\n        - button \"EN - Change language\": EN\n      - listitem:\n        - link \"Help\":\n          - /url: https://help.uber.com/\n      - listitem:\n        - link \"Log in\":\n          - /url: https://m.uber.com/login-redirect/\n      - listitem:\n        - link \"Sign up to ride, drive, and get delivery\":\n          - /url: https://m.uber.com/login-redirect/\n          - text: Sign up\n  - navigation:\n    - list:\n      - listitem:\n        - button \"Ride\"\n    - list:\n      - listitem:\n        - link \"Request a ride\":\n          - /url: https://m.uber.com/looking\n      - listitem:\n        - link \"reserve a ride\":\n          - /url: https://m.uber.com/reserve\n          - text: Reserve a ride\n      - listitem:\n        - link \"see prices\":\n          - /url: https://m.uber.com/looking\n          - text: See prices\n      - listitem:\n        - link \"explore ride options\":\n          - /url: https://www.uber.com/us/en/ride/ride-options/\n          - text: Explore ride options\n      - listitem:\n        - link \"airport rides\":\n          - /url: https://www.uber.com/us/en/airports/\n          - text: Airport rides\n  - main:\n    - heading \"Ride with confidence\" [level=1]\n    - paragraph: The Uber platform was built with safety in mind. Through incident prevention tools, insurance coverage, and technology that keeps you connected, we’re dedicated to helping you move safely and focus on what matters most.¹\n    - img \"new-rider-safety\"\n    - heading \"Emergency help if you need it\" [level=1]\n    - paragraph: If you ever need urgent help when riding with the Uber app, you can contact 911 using the in-app Emergency Button in the Safety Toolkit.\n    - paragraph: The app will show your live location, vehicle information, and license plate number, which you can quickly share with the emergency dispatcher so they can send help faster. And in a growing number of US cities, this information is automatically provided to the dispatcher.\n    - iframe\n    - heading \"Designing a safer ride\" [level=2]\n    - heading \"Driver screenings\" [level=3]:\n      - link \"Driver screenings\":\n        - /url: https://www.uber.com/us/en/ride/safety/driver-screening/\n    - paragraph: Before anyone can drive with Uber in the US, they must complete a background check.² Current drivers continue to be vetted at least every year.³\n    - link \"Learn more about driver screenings\":\n      - /url: https://www.uber.com/us/en/ride/safety/driver-screening/\n      - text: Learn more\n    - heading \"Features to help keep you safe\" [level=3]\n    - paragraph: On every trip, you can tap a button for safety tools and get help whenever you need it.\n    - heading \"Community Guidelines\" [level=3]:\n      - link \"Community Guidelines\":\n        - /url: https://www.uber.com/us/en/safety/uber-community-guidelines/\n    - paragraph: Our guidelines ask you to treat others with respect, follow the law, and keep one another safe. Anyone who doesn’t follow them may lose access to our apps.\n    - link \"Learn more\":\n      - /url: https://www.uber.com/us/en/safety/uber-community-guidelines/\n    - heading \"Your number stays private in the app\" [level=2]\n    - paragraph: Your phone number is private—and it should stay that way. We use technology to keep your number private, so drivers will not see your phone number when you call through the app.\n    - img \"Woman checking phone\"\n    - heading \"Your safety drives us\" [level=2]\n    - paragraph: Safety features are designed into the app. So you get home after a night out. So you can tell your loved ones where you are. And so there’s help if something unexpected happens.¹\n    - img \"Safety Shield\"\n    - heading \"Emergency assistance button\" [level=3]\n    - paragraph: You can use the in-app Emergency Button to call 911 to get help if you need it. The app displays your location and trip details, so you can quickly share them with the 911 dispatcher. In select US cities, this information is automatically shared with emergency services when you call.\n    - heading \"24/7 incident support\" [level=3]\n    - paragraph: Our customer support team is specially trained to respond to urgent safety issues.\n    - heading \"Share My Trip\" [level=3]\n    - paragraph: Set up your Trusted Contacts and create reminders to share your trip status with friends and family in real time.\n    - heading \"Safety Toolkit\" [level=3]\n    - paragraph: Access the Uber app’s safety features all in one place whenever you’ve requested a ride with Uber.\n    - heading \"2-way ratings\" [level=3]\n    - paragraph: Your feedback matters. Low-rated trips are logged, and users may be removed.\n    - heading \"GPS tracking\" [level=3]\n    - paragraph: All rides on the Uber platform are tracked by GPS.\n    - heading \"Phone number anonymization\" [level=3]\n    - paragraph: The app makes phone numbers anonymous, so your personal information stays private.\n    - heading \"RideCheck\" [level=3]\n    - paragraph: Using sensors and GPS data, RideCheck can help detect if a trip goes unusually off-course or a possible crash has occurred. If the app notices such events, we’ll check in on you and offer resources to get help.\n    - heading \"On-Trip Reporting\" [level=3]\n    - paragraph: If you feel unsafe while on a trip, you can immediately and discreetly report it to Uber. A member of our Safety team will reach out for support shortly after the trip.\n    - heading \"Contact safety agent\" [level=3]\n    - paragraph: You can connect with an ADT Safety Agent via phone call or text on every trip. Just tap the safety shield icon and select Contact safety agent.\n    - heading \"Bike Lane Alerts\" [level=3]\n    - paragraph: The app will notify you of any bicycle lanes before exiting your ride.\n    - heading \"Emergency Contacts\" [level=3]\n    - paragraph: Create an emergency contact list within the Uber app. In the case of a serious incident, if support is unable to reach you, they will reach out to the Emergency Contact.\n    - heading \"Anonymous communications\" [level=3]\n    - paragraph: You can call or text the driver through the app from their device with phone number anonymization technology to communicate essential trip details without sharing personal information.\n    - heading \"Audio Recording\" [level=3]\n    - paragraph: If you feel uncomfortable, you can record the audio of the trip within the app. Just tap the blue shield to open your Safety Center and access the Record Audio option.\n    - heading \"Verify Your Ride\" [level=3]\n    - paragraph: An optional feature to receive a 4-digit PIN to provide to your driver verbally to help ensure that you're entering the correct vehicle. The driver can only start the ride in the app with the correct PIN.\n    - heading \"Advanced Privacy\" [level=3]\n    - paragraph: Gain greater control over your data by visiting Uber’s Privacy Center to understand and manage your data and adjust privacy settings.\n    - heading \"Seat Belt Reminders\" [level=3]\n    - paragraph: The app provides helpful reminders to buckle up at the start of a trip.\n    - heading \"Dashcams\" [level=3]\n    - paragraph: Drivers can install and register an inward- and outward-facing dashcam; riders will be notified that the trip will be recorded.\n    - heading \"Real-time identification\" [level=3]\n    - paragraph: People who drive with Uber are periodically asked to take a selfie, which we match against their on-file identification to help ensure that the right driver is behind the wheel.\n    - heading \"Strengthening our community\" [level=2]\n    - paragraph: Our Community Guidelines were established to keep Uber enjoyable and inclusive for everyone. Any person who doesn’t follow the guidelines can be removed from the platform.\n    - link \"Review Community Guidelines\":\n      - /url: https://www.uber.com/legal/community-guidelines/us-en/\n    - heading \"Safer journeys for everyone\" [level=2]\n    - paragraph: Our commitment to safety goes beyond the app. We partner with leading organizations to help make roads safer and our cities stronger.\n    - heading \"Listening to a Safety Advisory Board\" [level=3]\n    - paragraph: Uber develops new processes and features with the help of leading experts from the fields of safety and security, women’s safety, civil rights, and road safety.\n    - heading \"Partnering with public safety officials\" [level=3]\n    - paragraph: Uber has an investigative team of former law enforcement professionals who offer immediate assistance to public safety officials in active cases.\n    - heading \"Supporting disaster-relief efforts\" [level=3]\n    - paragraph: Our team works with government officials and organizations like the Red Cross to support relief efforts on the ground.\n    - heading \"Helping to prevent impaired driving\" [level=3]:\n      - link \"Helping to prevent impaired driving\":\n        - /url: https://medium.com/uber-under-the-hood/additional-research-shows-ubers-role-in-reducing-drunk-driving-nationwide-a423a3a65f1d\n    - paragraph: We team up with organizations like Mothers Against Drunk Driving (MADD) to educate the public on the dangers of driving while impaired.\n    - link \"Learn more about preventing impaired driving\":\n      - /url: https://medium.com/uber-under-the-hood/additional-research-shows-ubers-role-in-reducing-drunk-driving-nationwide-a423a3a65f1d\n      - text: Learn more\n    - img \"domestic violence safety logos\"\n    - heading \"Helping to end gender-based violence\" [level=3]\n    - paragraph: In collaboration with advocacy groups like NO MORE, we support awareness and prevention campaigns to help end sexual assault and harassment.\n    - heading \"More about safety\" [level=2]\n    - heading \"Driver safety\" [level=3]:\n      - link \"Driver safety\":\n        - /url: https://www.uber.com/us/en/drive/safety/\n    - paragraph: Drive when and where you want with confidence.\n    - link \"Learn more about driver safety\":\n      - /url: https://www.uber.com/us/en/drive/safety/\n      - text: Learn more\n    - heading \"Our commitment to safety\" [level=3]:\n      - link \"Our commitment to safety\":\n        - /url: https://www.uber.com/us/en/safety/\n    - paragraph: You deserve to be able to move and earn safely.\n    - link \"Learn about our commitment to safety\":\n      - /url: https://www.uber.com/us/en/safety/\n      - text: Read more\n    - paragraph: ¹Certain features vary by region and may be unavailable.\n    - paragraph: ²Depending on applicable regulations, laws, and practices in the city where you want to drive, this background check may include your entire adult history, beginning at the age of 18.\n    - paragraph: ³Annual driving history reruns do not apply in NYC.\n    - paragraph:\n      - text: ⁴Uber maintains commercial auto insurance in case of a covered accident, including at least $1 million in liability insurance on behalf of drivers once a ride is accepted. The insurance coverages and limits maintained by Uber, including uninsured/underinsured (\"UM/UIM\"), vary by state and have changed over time. Uber maintains UM/UIM for rideshare in states where it is required by law. Uber does not maintain UM/UIM for rideshare in every state. View more details on insurance currently maintained by Uber in your state for ridesharing by accessing Certificates of Insurance\n      - link \"here\":\n        - /url: https://www.uber.com/us/en/drive/insurance/\n      - text: . The rideshare insurance discussed here does not apply to commercially insured livery drivers.\n  - contentinfo:\n    - link \"Uber\":\n      - /url: https://www.uber.com/\n    - link \"Visit Help Center\":\n      - /url: https://help.uber.com/\n      - paragraph: Visit Help Center\n    - link \"Do not sell or share my personal information\":\n      - /url: https://privacy.uber.com/privacy/us\n      - paragraph: Do not sell or share my personal information\n    - link \"Google Data Policy\":\n      - /url: https://www.uber.com/google-disclosure/\n      - paragraph: Google Data Policy\n    - heading \"Company\" [level=2]\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/us/en/about/\n          - paragraph: About us\n      - listitem:\n        - link \"Our offerings, apps, and products\":\n          - /url: https://www.uber.com/us/en/about/uber-offerings/\n          - paragraph: Our offerings\n      - listitem:\n        - link \"Newsroom\":\n          - /url: https://www.uber.com/us/en/newsroom/\n          - paragraph: Newsroom\n      - listitem:\n        - link \"Investors\":\n          - /url: https://investor.uber.com/\n          - paragraph: Investors\n      - listitem:\n        - link \"Blog\":\n          - /url: https://www.uber.com/us/en/blog/\n          - paragraph: Blog\n      - listitem:\n        - link \"Careers\":\n          - /url: https://jobs.uber.com/en/\n          - paragraph: Careers\n      - listitem:\n        - link \"Uber One\":\n          - /url: https://www.uber.com/us/en/uber-one/\n          - paragraph: Uber One\n    - heading \"Products\" [level=2]\n    - list:\n      - listitem:\n        - link \"Ride with Uber\":\n          - /url: https://www.uber.com/us/en/ride/\n          - paragraph: Ride\n      - listitem:\n        - link \"Drive\":\n          - /url: https://www.uber.com/us/en/drive/\n          - paragraph: Drive\n      - listitem:\n        - link \"Deliver\":\n          - /url: https://www.uber.com/us/en/deliver/\n          - paragraph: Deliver\n      - listitem:\n        - link \"Eat\":\n          - /url: https://www.ubereats.com/\n          - paragraph: Eat\n      - listitem:\n        - link \"Uber for Business\":\n          - /url: https://www.uber.com/us/en/business/\n          - paragraph: Uber for Business\n      - listitem:\n        - link \"Uber Freight\":\n          - /url: https://www.uberfreight.com/\n          - paragraph: Uber Freight\n      - listitem:\n        - link \"Gift cards to redeem and buy\":\n          - /url: https://www.uber.com/us/en/gift-cards/\n          - paragraph: Gift cards\n      - listitem:\n        - link \"Uber Health\":\n          - /url: https://www.uberhealth.com/\n          - paragraph: Uber Health\n      - listitem:\n        - link \"Uber Advertising\":\n          - /url: https://www.uber.com/us/en/advertising/\n          - paragraph: Uber Advertising\n      - listitem:\n        - link \"Merchants\":\n          - /url: https://merchants.ubereats.com/\n          - paragraph: Merchants\n    - heading \"Global citizenship\" [level=2]\n    - list:\n      - listitem:\n        - link \"Safety\":\n          - /url: https://www.uber.com/us/en/safety/\n          - paragraph: Safety\n      - listitem:\n        - link \"Sustainability\":\n          - /url: https://www.uber.com/us/en/about/sustainability/\n          - paragraph: Sustainability\n    - heading \"Travel\" [level=2]\n    - list:\n      - listitem:\n        - link \"Reserve\":\n          - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2Freserve&_smtype=3&_forward_params=1&_fallback_redirect=http%3A%2F%2Fm.uber.com%2Freserve&pcn=ubercom-footer&mvid=[marketing-visitor-id]\n          - paragraph: Reserve\n      - listitem:\n        - link \"Airports\":\n          - /url: https://www.uber.com/us/en/airports/\n          - paragraph: Airports\n      - listitem:\n        - link \"Hotels\":\n          - /url: https://www.uber.com/us/en/hotels/\n          - paragraph: Hotels\n      - listitem:\n        - link \"Cities\":\n          - /url: https://www.uber.com/us/en/r/cities/\n          - paragraph: Cities\n    - list:\n      - listitem:\n        - link \"linkedin\":\n          - /url: https://www.linkedin.com/company/1815218\n          - img \"linkedin\"\n      - listitem:\n        - link \"youtube\":\n          - /url: https://www.youtube.com/channel/UCgnxoUwDmmyzeigmmcf0hZA\n          - img \"youtube\"\n      - listitem:\n        - link \"instagram\":\n          - /url: https://instagram.com/uber/\n          - img \"instagram\"\n      - listitem:\n        - link \"twitter\":\n          - /url: https://twitter.com/uber\n          - img \"twitter\"\n    - list:\n      - listitem:\n        - 'button \"Current language: English\"': English\n      - listitem:\n        - 'button \"Seeing information for this city: Detroit\"': Detroit\n    - link \"Download the Uber app on Google Play\":\n      - /url: https://rides.sng.link/Bw5zn/vz1k?_dl=uber%3A%2F%2F&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - link \"Download the Uber app on the App Store\":\n      - /url: https://rides.sng.link/Cw5zn/564k?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - paragraph: © 2026 Uber Technologies Inc.\n    - list:\n      - listitem:\n        - link \"Privacy\":\n          - /url: https://www.uber.com/legal/document/?name=privacy-notice\n          - paragraph: Privacy\n      - listitem:\n        - link \"Accessibility\":\n          - /url: https://www.uber.com/us/en/about/accessibility/\n          - paragraph: Accessibility\n      - listitem:\n        - link \"Terms and Conditions\":\n          - /url: https://www.uber.com/legal/document/?name=general-terms-of-use\n          - paragraph: Terms\n  - dialog:\n    - paragraph:\n      - text: This website uses third party cookies to serve you relevant ads and provide personalization by remembering your location. You may opt out from these cookies by selecting the \"Opt out\" button below. If you have an Uber account, you may opt out of the \"sale\" or \"sharing\" of your data\n      - link \"here\":\n        - /url: https://privacy.uber.com/us\n      - text: .\n    - button \"Opt out\"\n    - button \"Got it\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://www.uber.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://www.uber.com/us/en/ride/safety/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/ride/safety/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2524,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "espera",
+            "step_index": 1
+          },
+          {
+            "action": "goto",
+            "after_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 3996,
+                  "sha256": "285288af67700646eccafb58e8f167f042f51a5e01943aadd3803ff3ae1ac9ca",
+                  "text": "- document:\n  - navigation:\n    - link \"DiDi Logo\":\n      - /url: /mx/\n      - img \"DiDi Logo\"\n    - list:\n      - listitem:\n        - link \"menu-drv DiDi Conductor\":\n          - /url: /mx/conductor/\n          - img \"menu-drv\"\n          - text: DiDi Conductor\n      - listitem:\n        - link \"menu-pax DiDi Pasajero\":\n          - /url: /mx/pasajero/\n          - img \"menu-pax\"\n          - text: DiDi Pasajero\n      - listitem:\n        - link \"menu-financial-service Servicios Financieros\":\n          - /url: /mx/servicios-financieros/\n          - img \"menu-financial-service\"\n          - text: Servicios Financieros\n      - listitem:\n        - link \"menu-food DiDi Food\":\n          - /url: /mx/food/\n          - img \"menu-food\"\n          - text: DiDi Food\n      - listitem:\n        - link \"menu-delivery-box DiDi Entrega\":\n          - /url: /mx/entrega/\n          - img \"menu-delivery-box\"\n          - text: DiDi Entrega\n      - listitem:\n        - link \"menu-help Sobre DiDi\":\n          - /url: /mx/nosotros/\n          - img \"menu-help\"\n          - text: Sobre DiDi\n    - button \"Regístrate en DiDi Conductor\":\n      - link \"Regístrate en DiDi Conductor\":\n        - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-dvr-mx\n    - img \"Lupa busca na 99\"\n  - navigation:\n    - list:\n      - listitem:\n        - link \"DiDi\":\n          - /url: /mx/\n          - img\n          - text: DiDi\n      - listitem:\n        - img\n        - text: Seguridad\n  - heading \"En DiDi tu seguridad es nuestra prioridad\" [level=1]\n  - paragraph: Revisa todas las funciones de seguridad que tiene nuestra app, antes, durante y después de cada viaje.\n  - button \"Descarga DiDi\":\n    - link \"Descarga DiDi\":\n      - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-pax-mx-t\n  - button \"Regístrate en DiDi Conductor\":\n    - link \"Regístrate en DiDi Conductor\":\n      - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-dvr-mx\n  - img \"Seguridad para conductores\"\n  - heading \"Seguridad para conductores\" [level=2]\n  - paragraph: Conoce más sobre las funciones de seguridad para conductores en DiDi\n  - button \"Conoce más\":\n    - link \"Conoce más\":\n      - /url: /mx/seguridad/conductores/\n  - img \"Seguridad para pasajeros\"\n  - heading \"Seguridad para pasajeros\" [level=2]\n  - paragraph: Conoce más sobre las funciones de seguridad para pasajeros en DiDi\n  - button \"Conoce más\":\n    - link \"Conoce más\":\n      - /url: /mx/seguridad/pasajeros/\n  - contentinfo:\n    - link \"Socio Conductor\":\n      - /url: /mx/conductor/\n    - link \"Pasajero\":\n      - /url: /mx/pasajero/\n    - link \"Guías\":\n      - /url: /mx/guias/\n    - link \"Artículos\":\n      - /url: /mx/articulos/\n    - link \"Legal\":\n      - /url: /mx/legal/\n    - link \"Carreras\":\n      - /url: https://careers.didiglobal.com/\n    - link \"Newsroom\":\n      - /url: /mx/newsroom/\n    - link \"Aeropuerto\":\n      - /url: /mx/aeropuerto/\n    - img \"DiDi\"\n    - link \"Argentina\":\n      - /url: /ar/\n    - text: •\n    - link \"Australia\":\n      - /url: /au/\n    - text: •\n    - link \"Brasil\":\n      - /url: https://99app.com/\n    - text: •\n    - link \"Chile\":\n      - /url: /cl/\n    - text: •\n    - link \"Colombia\":\n      - /url: /co/\n    - text: •\n    - link \"Costa Rica\":\n      - /url: /cr/\n    - text: •\n    - link \"DiDi Global\":\n      - /url: https://www.didiglobal.com/\n    - text: •\n    - link \"Ecuador\":\n      - /url: /ec/\n    - text: •\n    - link \"Egipto\":\n      - /url: /eg/\n    - text: •\n    - link \"Japón\":\n      - /url: https://didimobility.co.jp/\n    - text: •\n    - link \"México\":\n      - /url: /mx/\n    - text: •\n    - link \"Nueva Zelanda\":\n      - /url: /nz/\n    - text: •\n    - link \"Panamá\":\n      - /url: /pa/\n    - text: •\n    - link \"Perú\":\n      - /url: /pe/\n    - text: •\n    - link \"República Dominicana\":\n      - /url: /do/\n    - link \"Logo Stores\":\n      - /url: https://global-rides-passenger.onelink.me/xNlo/globalhomepage\n      - img \"Logo Stores\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://web.didiglobal.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://web.didiglobal.com/mx/seguridad/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/us/en/ride/safety/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 510,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "didi",
+            "step_index": 2
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 6646,
+                  "sha256": "03fdc26322e561c80e2aa89f4800c5f992dfb8787484d8d240a012d32a53412f",
+                  "text": "- document:\n  - navigation:\n    - link \"DiDi Logo\":\n      - /url: /mx/\n      - img \"DiDi Logo\"\n    - list:\n      - listitem:\n        - link \"menu-drv DiDi Conductor\":\n          - /url: /mx/conductor/\n          - img \"menu-drv\"\n          - text: DiDi Conductor\n      - listitem:\n        - link \"menu-pax DiDi Pasajero\":\n          - /url: /mx/pasajero/\n          - img \"menu-pax\"\n          - text: DiDi Pasajero\n      - listitem:\n        - link \"menu-financial-service Servicios Financieros\":\n          - /url: /mx/servicios-financieros/\n          - img \"menu-financial-service\"\n          - text: Servicios Financieros\n      - listitem:\n        - link \"menu-food DiDi Food\":\n          - /url: /mx/food/\n          - img \"menu-food\"\n          - text: DiDi Food\n      - listitem:\n        - link \"menu-delivery-box DiDi Entrega\":\n          - /url: /mx/entrega/\n          - img \"menu-delivery-box\"\n          - text: DiDi Entrega\n      - listitem:\n        - link \"menu-help Sobre DiDi\":\n          - /url: /mx/nosotros/\n          - img \"menu-help\"\n          - text: Sobre DiDi\n    - button \"Regístrate en DiDi Conductor\":\n      - link \"Regístrate en DiDi Conductor\":\n        - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-dvr-mx?location_country=MX&country=MX&lang=es-MX&channel=14&pid=website_direct&af_adset_id=null&af_ad_id=null&af_c_id=null&af_channel=null&c=refpage_%2Fmx%2Fseguridad%2F&campaign=landingpage_%2Fmx%2Fseguridad%2F&utm_medium=&utm_source=&utm_campaign=refpage_%2Fmx%2Fseguridad%2F&utm_term=null&source=null&campaign_id=refpage_%2Fmx%2Fseguridad%2F&ad_group_id=null&creative_id=null&target_id=null&keyword=null&matchtype=null&devicemodel=null&adposition=null&placement=null&clientType=14&is_from_marketing=1&af_web_dp=https%3A%2F%2Fweb.didiglobal.com%2Fmx%2Fstore\n    - img \"Lupa busca na 99\"\n  - navigation:\n    - list:\n      - listitem:\n        - link \"DiDi\":\n          - /url: /mx/\n          - img\n          - text: DiDi\n      - listitem:\n        - img\n        - text: Seguridad\n  - heading \"En DiDi tu seguridad es nuestra prioridad\" [level=1]\n  - paragraph: Revisa todas las funciones de seguridad que tiene nuestra app, antes, durante y después de cada viaje.\n  - button \"Descarga DiDi\":\n    - link \"Descarga DiDi\":\n      - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-pax-mx-t?location_country=MX&country=MX&lang=es-MX&channel=14&pid=website_direct&af_adset_id=null&af_ad_id=null&af_c_id=null&af_channel=null&c=refpage_%2Fmx%2Fseguridad%2F&campaign=landingpage_%2Fmx%2Fseguridad%2F&utm_medium=&utm_source=&utm_campaign=refpage_%2Fmx%2Fseguridad%2F&utm_term=null&source=null&campaign_id=refpage_%2Fmx%2Fseguridad%2F&ad_group_id=null&creative_id=null&target_id=null&keyword=null&matchtype=null&devicemodel=null&adposition=null&placement=null&clientType=14&is_from_marketing=1&af_web_dp=https%3A%2F%2Fweb.didiglobal.com%2Fmx%2Fstore\n  - button \"Regístrate en DiDi Conductor\":\n    - link \"Regístrate en DiDi Conductor\":\n      - /url: https://page.didiglobal.com/global/silver-bullet-online/didi-dvr-mx?location_country=MX&country=MX&lang=es-MX&channel=14&pid=website_direct&af_adset_id=null&af_ad_id=null&af_c_id=null&af_channel=null&c=refpage_%2Fmx%2Fseguridad%2F&campaign=landingpage_%2Fmx%2Fseguridad%2F&utm_medium=&utm_source=&utm_campaign=refpage_%2Fmx%2Fseguridad%2F&utm_term=null&source=null&campaign_id=refpage_%2Fmx%2Fseguridad%2F&ad_group_id=null&creative_id=null&target_id=null&keyword=null&matchtype=null&devicemodel=null&adposition=null&placement=null&clientType=14&is_from_marketing=1&af_web_dp=https%3A%2F%2Fweb.didiglobal.com%2Fmx%2Fstore\n  - img \"Seguridad para conductores\"\n  - heading \"Seguridad para conductores\" [level=2]\n  - paragraph: Conoce más sobre las funciones de seguridad para conductores en DiDi\n  - button \"Conoce más\":\n    - link \"Conoce más\":\n      - /url: /mx/seguridad/conductores/\n  - img \"Seguridad para pasajeros\"\n  - heading \"Seguridad para pasajeros\" [level=2]\n  - paragraph: Conoce más sobre las funciones de seguridad para pasajeros en DiDi\n  - button \"Conoce más\":\n    - link \"Conoce más\":\n      - /url: /mx/seguridad/pasajeros/\n  - contentinfo:\n    - link \"Socio Conductor\":\n      - /url: /mx/conductor/\n    - link \"Pasajero\":\n      - /url: /mx/pasajero/\n    - link \"Guías\":\n      - /url: /mx/guias/\n    - link \"Artículos\":\n      - /url: /mx/articulos/\n    - link \"Legal\":\n      - /url: /mx/legal/\n    - link \"Carreras\":\n      - /url: https://careers.didiglobal.com/\n    - link \"Newsroom\":\n      - /url: /mx/newsroom/\n    - link \"Aeropuerto\":\n      - /url: /mx/aeropuerto/\n    - img \"DiDi\"\n    - link \"Argentina\":\n      - /url: /ar/\n    - text: •\n    - link \"Australia\":\n      - /url: /au/\n    - text: •\n    - link \"Brasil\":\n      - /url: https://99app.com/\n    - text: •\n    - link \"Chile\":\n      - /url: /cl/\n    - text: •\n    - link \"Colombia\":\n      - /url: /co/\n    - text: •\n    - link \"Costa Rica\":\n      - /url: /cr/\n    - text: •\n    - link \"DiDi Global\":\n      - /url: https://www.didiglobal.com/\n    - text: •\n    - link \"Ecuador\":\n      - /url: /ec/\n    - text: •\n    - link \"Egipto\":\n      - /url: /eg/\n    - text: •\n    - link \"Japón\":\n      - /url: https://didimobility.co.jp/\n    - text: •\n    - link \"México\":\n      - /url: /mx/\n    - text: •\n    - link \"Nueva Zelanda\":\n      - /url: /nz/\n    - text: •\n    - link \"Panamá\":\n      - /url: /pa/\n    - text: •\n    - link \"Perú\":\n      - /url: /pe/\n    - text: •\n    - link \"República Dominicana\":\n      - /url: /do/\n    - link \"Logo Stores\":\n      - /url: https://global-rides-passenger.onelink.me/xNlo?location_country=MX&country=MX&lang=es-MX&channel=14&pid=website_direct&af_adset_id=null&af_ad_id=null&af_c_id=null&af_channel=null&c=refpage_%2Fmx%2Fseguridad%2F&campaign=landingpage_%2Fmx%2Fseguridad%2F&utm_medium=&utm_source=&utm_campaign=refpage_%2Fmx%2Fseguridad%2F&utm_term=null&source=null&campaign_id=refpage_%2Fmx%2Fseguridad%2F&ad_group_id=null&creative_id=null&target_id=null&keyword=null&matchtype=null&devicemodel=null&adposition=null&placement=null&clientType=14&is_from_marketing=1&af_web_dp=https%3A%2F%2Fweb.didiglobal.com%2Fmx%2Fstore\n      - img \"Logo Stores\"\n  - img \"Fechar menu\"\n  - heading \"Utilizamos cookies\" [level=3]\n  - paragraph:\n    - text: Utilizamos cookies para mejorar tu experiencia de navegación. Al aceptar, estás de acuerdo con la\n    - link \"Política de Privacidad de DiDi.\":\n      - /url: https://privacycenter.didiglobal.com/MX/privacy-notice/3082aa8cef656b9d78eb1812255b7f39?id=13\n  - button \"Aceptar\":\n    - paragraph: Aceptar\n  - button \"Rechazar\":\n    - paragraph: Rechazar\n  - alert"
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://web.didiglobal.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://web.didiglobal.com/mx/seguridad/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2510,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "espera2",
+            "step_index": 3
+          },
+          {
+            "action": "goto",
+            "after_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/seguridad"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 7507,
+                  "sha256": "e642f7c0d6c498363fbe6a9434356d146abd97b0c13e9599a30644ef7f621e8b",
+                  "text": "- document:\n  - link \"Saltar al contenido principal\":\n    - /url: \"#main-content\"\n  - banner:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - navigation \"Navegación principal\":\n      - list:\n        - listitem:\n          - button \"Conductores\"\n        - listitem:\n          - button \"Empresas\"\n        - listitem:\n          - button \"Pasajeros\"\n        - listitem:\n          - button \"Ads\"\n        - listitem:\n          - button \"Nosotros\"\n        - listitem:\n          - button \"Ayuda\"\n    - navigation \"Acciones de cuenta\":\n      - list:\n        - listitem:\n          - button \"Inicia sesión\"\n        - listitem:\n          - button \"Regístrate\"\n        - listitem:\n          - button \"ES, Idioma y país\": ES\n  - main:\n    - heading \"Seguridad Cabify. Compromiso sea cual sea tu viaje.\" [level=1]\n    - paragraph: La seguridad de quienes viajan o conducen con Cabify es nuestra prioridad. Conoce cómo hacemos más seguro nuestro servicio.\n    - article:\n      - paragraph: A esto llamamos seguridad\n      - heading \"Un viaje seguro, en todos los sentidos\" [level=2]\n      - heading \"Seguridad física\" [level=3]\n      - text: Velamos por la integridad de pasajeros y socios conductores ante cualquier imprevisto.\n      - heading \"Seguridad de datos\" [level=3]\n      - text: En un mundo cada vez más informatizado, es importante saber que todos los datos están bien protegidos.\n    - article:\n      - heading \"Seguridad para pasajeros\" [level=2]\n      - paragraph: Porque sabemos que la seguridad es la base de un buen viaje.\n      - link \"Más sobre seguridad para pasajeros\":\n        - /url: /es/pasajeros/seguridad\n    - article:\n      - heading \"Seguridad para conductores\" [level=2]\n      - paragraph: Soluciones para socios conductores que quieren ganar sin preocupaciones.\n      - link \"Más sobre seguridad para conductores\":\n        - /url: /es/conductores/seguridad\n    - article:\n      - heading \"Seguridad para empresas\" [level=2]\n      - paragraph: Llevamos a tu negocio por el mejor camino cuidando de la seguridad de todos.\n      - link \"Más sobre seguridad para empresas\":\n        - /url: /es/empresas/seguridad\n    - article:\n      - paragraph: Seguridad y mucho más\n      - heading \"Descarga la app\" [level=2]\n      - link \"Consíguelo en el App Store\":\n        - /url: https://app.adjust.com/ox0i313?redirect=https://itunes.apple.com/es/app/cabify-tu-chofer-privado/id476087442?mt=8\n        - img \"Consíguelo en el App Store\"\n      - link \"Disponible en Google Play\":\n        - /url: https://app.adjust.com/ox0i313?redirect=https://play.google.com/store/apps/details?id=com.cabify.rider\n        - img \"Disponible en Google Play\"\n  - contentinfo:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - link \"Consíguelo en el App Store\":\n      - /url: https://app.adjust.com/ox0i313?redirect=https://itunes.apple.com/es/app/cabify-tu-chofer-privado/id476087442?mt=8\n      - img \"Consíguelo en el App Store\"\n    - link \"Disponible en Google Play\":\n      - /url: https://app.adjust.com/ox0i313?redirect=https://play.google.com/store/apps/details?id=com.cabify.rider\n      - img \"Disponible en Google Play\"\n    - text: Conductores\n    - list:\n      - listitem:\n        - link \"Conductores\":\n          - /url: /es/conductores\n      - listitem:\n        - link \"Conductores Taxi\":\n          - /url: /es/conductores/taxi\n      - listitem:\n        - link \"Cabify para flotas\":\n          - /url: /es/flotas\n    - text: Empresas\n    - list:\n      - listitem:\n        - link \"Cabify para empresas\":\n          - /url: /es/empresas\n      - listitem:\n        - link \"Soluciones\":\n          - /url: /es/empresas/soluciones\n      - listitem:\n        - link \"Plataforma\":\n          - /url: /es/empresas/plataforma\n      - listitem:\n        - link \"Recursos\":\n          - /url: /es/empresas/recursos\n    - text: Pasajeros\n    - list:\n      - listitem:\n        - link \"Viaja en Cabify\":\n          - /url: /es/pasajeros\n      - listitem:\n        - link \"Viaja en Moto\":\n          - /url: /es/pasajeros/motos-electricas\n      - listitem:\n        - link \"Envíos\":\n          - /url: /es/pasajeros/envios\n      - listitem:\n        - link \"Tarifas\":\n          - /url: /es/tarifas\n    - text: Ads\n    - list:\n      - listitem:\n        - link \"Cabify Ads\":\n          - /url: /es/ads\n      - listitem:\n        - link \"Online\":\n          - /url: /es/ads/online\n      - listitem:\n        - link \"Offline\":\n          - /url: /es/ads/offline\n    - text: Centros de ayuda\n    - list:\n      - listitem:\n        - link \"Pasajeros\":\n          - /url: https://help.cabify.com/\n      - listitem:\n        - link \"Empresas\":\n          - /url: https://cabifyempresas.zendesk.com/hc/es\n      - listitem:\n        - link \"Flotas\":\n          - /url: https://cabifypartners.zendesk.com/hc/es\n      - listitem:\n        - link \"Conductores\":\n          - /url: https://cabifydriver.zendesk.com/hc/es\n    - text: Nosotros\n    - list:\n      - listitem:\n        - link \"Sobre nosotros\":\n          - /url: /es/sobre-nosotros\n      - listitem:\n        - link \"Portal de Marca\":\n          - /url: https://brand.cabify.com\n      - listitem:\n        - link \"Neutros en carbono\":\n          - /url: /es/neutros-en-carbono\n      - listitem:\n        - link \"Sostenibilidad\":\n          - /url: /es/sostenibilidad\n      - listitem:\n        - link \"Seguridad\":\n          - /url: /es/seguridad\n      - listitem:\n        - link \"Accesibilidad\":\n          - /url: /es/pasajeros/accesibilidad\n      - listitem:\n        - link \"Únete al equipo\":\n          - /url: https://cabify.careers/es/\n      - listitem:\n        - link \"Prensa\":\n          - /url: /es/prensa\n      - listitem:\n        - link \"Blog\":\n          - /url: /es/blog/\n    - text: Legal\n    - list:\n      - listitem:\n        - link \"Términos y condiciones\":\n          - /url: /es/legal\n      - listitem:\n        - link \"Privacidad\":\n          - /url: /es/legal/politica-de-privacidad\n      - listitem:\n        - link \"Políticas de cookies\":\n          - /url: /es/legal/politica-de-cookies\n      - listitem:\n        - link \"Declaración de accesibilidad\":\n          - /url: /es/legal/accesibilidad/declaracion\n      - listitem:\n        - link \"Compliance & Sistema interno de información\":\n          - /url: /es/sobre-nosotros/transparencia-360\n    - combobox \"Selecciona tu país o idioma. Al elegir una opción se abrirá esa versión del sitio.\"\n    - link \"Facebook\":\n      - /url: https://www.facebook.com/cabifyEs\n    - link \"X\":\n      - /url: https://twitter.com/cabify_espana\n    - link \"Instagram\":\n      - /url: https://www.instagram.com/cabify_espana\n    - link \"Tiktok\":\n      - /url: https://www.tiktok.com/@cabify_espana\n    - link \"Linkedin\":\n      - /url: https://www.linkedin.com/company/cabify\n    - paragraph: © 2026 Cabify España, S.L.\n  - dialog \"Hay cookies y cookies\":\n    - heading \"Hay cookies y cookies\" [level=2]\n    - paragraph:\n      - text: En nuestra web utilizamos cookies propias y de terceros para fines analíticos y personalización de anuncios. Y como hay cookies y cookies, puedes aceptarlas todas pulsando el botón “Aceptar todas”; rechazarlas todas (menos las necesarias) pulsando el botón “Rechazar” o detallar cuáles nos dejas o no usar pulsando el botón “Configurar”.\n      - link \"Pulsa aquí\":\n        - /url: /es/legal/politica-de-cookies\n      - text: para más información.\n    - button \"Rechazar\"\n    - button \"Configurar\"\n    - button \"Aceptar todas\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://cabify.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://cabify.com/es/seguridad"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://web.didiglobal.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://web.didiglobal.com/mx/seguridad/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 482,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "cabify",
+            "step_index": 4
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/seguridad"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 7507,
+                  "sha256": "e642f7c0d6c498363fbe6a9434356d146abd97b0c13e9599a30644ef7f621e8b",
+                  "text": "- document:\n  - link \"Saltar al contenido principal\":\n    - /url: \"#main-content\"\n  - banner:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - navigation \"Navegación principal\":\n      - list:\n        - listitem:\n          - button \"Conductores\"\n        - listitem:\n          - button \"Empresas\"\n        - listitem:\n          - button \"Pasajeros\"\n        - listitem:\n          - button \"Ads\"\n        - listitem:\n          - button \"Nosotros\"\n        - listitem:\n          - button \"Ayuda\"\n    - navigation \"Acciones de cuenta\":\n      - list:\n        - listitem:\n          - button \"Inicia sesión\"\n        - listitem:\n          - button \"Regístrate\"\n        - listitem:\n          - button \"ES, Idioma y país\": ES\n  - main:\n    - heading \"Seguridad Cabify. Compromiso sea cual sea tu viaje.\" [level=1]\n    - paragraph: La seguridad de quienes viajan o conducen con Cabify es nuestra prioridad. Conoce cómo hacemos más seguro nuestro servicio.\n    - article:\n      - paragraph: A esto llamamos seguridad\n      - heading \"Un viaje seguro, en todos los sentidos\" [level=2]\n      - heading \"Seguridad física\" [level=3]\n      - text: Velamos por la integridad de pasajeros y socios conductores ante cualquier imprevisto.\n      - heading \"Seguridad de datos\" [level=3]\n      - text: En un mundo cada vez más informatizado, es importante saber que todos los datos están bien protegidos.\n    - article:\n      - heading \"Seguridad para pasajeros\" [level=2]\n      - paragraph: Porque sabemos que la seguridad es la base de un buen viaje.\n      - link \"Más sobre seguridad para pasajeros\":\n        - /url: /es/pasajeros/seguridad\n    - article:\n      - heading \"Seguridad para conductores\" [level=2]\n      - paragraph: Soluciones para socios conductores que quieren ganar sin preocupaciones.\n      - link \"Más sobre seguridad para conductores\":\n        - /url: /es/conductores/seguridad\n    - article:\n      - heading \"Seguridad para empresas\" [level=2]\n      - paragraph: Llevamos a tu negocio por el mejor camino cuidando de la seguridad de todos.\n      - link \"Más sobre seguridad para empresas\":\n        - /url: /es/empresas/seguridad\n    - article:\n      - paragraph: Seguridad y mucho más\n      - heading \"Descarga la app\" [level=2]\n      - link \"Consíguelo en el App Store\":\n        - /url: https://app.adjust.com/ox0i313?redirect=https://itunes.apple.com/es/app/cabify-tu-chofer-privado/id476087442?mt=8\n        - img \"Consíguelo en el App Store\"\n      - link \"Disponible en Google Play\":\n        - /url: https://app.adjust.com/ox0i313?redirect=https://play.google.com/store/apps/details?id=com.cabify.rider\n        - img \"Disponible en Google Play\"\n  - contentinfo:\n    - link \"Logo de Cabify\":\n      - /url: /es\n      - img \"Logo de Cabify\"\n    - link \"Consíguelo en el App Store\":\n      - /url: https://app.adjust.com/ox0i313?redirect=https://itunes.apple.com/es/app/cabify-tu-chofer-privado/id476087442?mt=8\n      - img \"Consíguelo en el App Store\"\n    - link \"Disponible en Google Play\":\n      - /url: https://app.adjust.com/ox0i313?redirect=https://play.google.com/store/apps/details?id=com.cabify.rider\n      - img \"Disponible en Google Play\"\n    - text: Conductores\n    - list:\n      - listitem:\n        - link \"Conductores\":\n          - /url: /es/conductores\n      - listitem:\n        - link \"Conductores Taxi\":\n          - /url: /es/conductores/taxi\n      - listitem:\n        - link \"Cabify para flotas\":\n          - /url: /es/flotas\n    - text: Empresas\n    - list:\n      - listitem:\n        - link \"Cabify para empresas\":\n          - /url: /es/empresas\n      - listitem:\n        - link \"Soluciones\":\n          - /url: /es/empresas/soluciones\n      - listitem:\n        - link \"Plataforma\":\n          - /url: /es/empresas/plataforma\n      - listitem:\n        - link \"Recursos\":\n          - /url: /es/empresas/recursos\n    - text: Pasajeros\n    - list:\n      - listitem:\n        - link \"Viaja en Cabify\":\n          - /url: /es/pasajeros\n      - listitem:\n        - link \"Viaja en Moto\":\n          - /url: /es/pasajeros/motos-electricas\n      - listitem:\n        - link \"Envíos\":\n          - /url: /es/pasajeros/envios\n      - listitem:\n        - link \"Tarifas\":\n          - /url: /es/tarifas\n    - text: Ads\n    - list:\n      - listitem:\n        - link \"Cabify Ads\":\n          - /url: /es/ads\n      - listitem:\n        - link \"Online\":\n          - /url: /es/ads/online\n      - listitem:\n        - link \"Offline\":\n          - /url: /es/ads/offline\n    - text: Centros de ayuda\n    - list:\n      - listitem:\n        - link \"Pasajeros\":\n          - /url: https://help.cabify.com/\n      - listitem:\n        - link \"Empresas\":\n          - /url: https://cabifyempresas.zendesk.com/hc/es\n      - listitem:\n        - link \"Flotas\":\n          - /url: https://cabifypartners.zendesk.com/hc/es\n      - listitem:\n        - link \"Conductores\":\n          - /url: https://cabifydriver.zendesk.com/hc/es\n    - text: Nosotros\n    - list:\n      - listitem:\n        - link \"Sobre nosotros\":\n          - /url: /es/sobre-nosotros\n      - listitem:\n        - link \"Portal de Marca\":\n          - /url: https://brand.cabify.com\n      - listitem:\n        - link \"Neutros en carbono\":\n          - /url: /es/neutros-en-carbono\n      - listitem:\n        - link \"Sostenibilidad\":\n          - /url: /es/sostenibilidad\n      - listitem:\n        - link \"Seguridad\":\n          - /url: /es/seguridad\n      - listitem:\n        - link \"Accesibilidad\":\n          - /url: /es/pasajeros/accesibilidad\n      - listitem:\n        - link \"Únete al equipo\":\n          - /url: https://cabify.careers/es/\n      - listitem:\n        - link \"Prensa\":\n          - /url: /es/prensa\n      - listitem:\n        - link \"Blog\":\n          - /url: /es/blog/\n    - text: Legal\n    - list:\n      - listitem:\n        - link \"Términos y condiciones\":\n          - /url: /es/legal\n      - listitem:\n        - link \"Privacidad\":\n          - /url: /es/legal/politica-de-privacidad\n      - listitem:\n        - link \"Políticas de cookies\":\n          - /url: /es/legal/politica-de-cookies\n      - listitem:\n        - link \"Declaración de accesibilidad\":\n          - /url: /es/legal/accesibilidad/declaracion\n      - listitem:\n        - link \"Compliance & Sistema interno de información\":\n          - /url: /es/sobre-nosotros/transparencia-360\n    - combobox \"Selecciona tu país o idioma. Al elegir una opción se abrirá esa versión del sitio.\"\n    - link \"Facebook\":\n      - /url: https://www.facebook.com/cabifyEs\n    - link \"X\":\n      - /url: https://twitter.com/cabify_espana\n    - link \"Instagram\":\n      - /url: https://www.instagram.com/cabify_espana\n    - link \"Tiktok\":\n      - /url: https://www.tiktok.com/@cabify_espana\n    - link \"Linkedin\":\n      - /url: https://www.linkedin.com/company/cabify\n    - paragraph: © 2026 Cabify España, S.L.\n  - dialog \"Hay cookies y cookies\":\n    - heading \"Hay cookies y cookies\" [level=2]\n    - paragraph:\n      - text: En nuestra web utilizamos cookies propias y de terceros para fines analíticos y personalización de anuncios. Y como hay cookies y cookies, puedes aceptarlas todas pulsando el botón “Aceptar todas”; rechazarlas todas (menos las necesarias) pulsando el botón “Rechazar” o detallar cuáles nos dejas o no usar pulsando el botón “Configurar”.\n      - link \"Pulsa aquí\":\n        - /url: /es/legal/politica-de-cookies\n      - text: para más información.\n    - button \"Rechazar\"\n    - button \"Configurar\"\n    - button \"Aceptar todas\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://cabify.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://cabify.com/es/seguridad"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://cabify.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://cabify.com/es/seguridad"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2513,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "espera3",
+            "step_index": 5
+          }
+        ]
+      },
+      "operation": "capture_browser_scenario",
+      "parameters": {
+        "actions": [
+          { "action": "wait_for_timeout", "duration_ms": 2500, "step_id": "espera" },
+          {
+            "action": "goto",
+            "destination": { "query": [], "url": "https://web.didiglobal.com/mx/seguridad/" },
+            "step_id": "didi",
+            "timeout_ms": 20000,
+            "wait_until": "domcontentloaded"
+          },
+          { "action": "wait_for_timeout", "duration_ms": 2500, "step_id": "espera2" },
+          {
+            "action": "goto",
+            "destination": { "query": [], "url": "https://cabify.com/es/seguridad" },
+            "step_id": "cabify",
+            "timeout_ms": 20000,
+            "wait_until": "domcontentloaded"
+          },
+          { "action": "wait_for_timeout", "duration_ms": 2500, "step_id": "espera3" }
+        ],
+        "browser": {
+          "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          "headless": true,
+          "mode": "launch"
+        },
+        "capture": {
+          "after_each_step": ["accessibility", "url"],
+          "at_end": ["url"],
+          "events": [],
+          "network": { "header_values": false, "request_body": false, "response_body": false }
+        },
+        "environment": {
+          "color_scheme": "light",
+          "locale": "en-US",
+          "reduced_motion": "reduce",
+          "service_workers": "block",
+          "timezone": "UTC",
+          "viewport": { "device_scale_factor": 1, "height": 720, "width": 1280 }
+        },
+        "scenario_sha256": "e6ebc90bad37d056232a42348b9d6d74203f70b28130ed899afe04be82c52a52",
+        "secrets": [],
+        "start_url": { "query": [], "url": "https://www.uber.com/us/en/ride/safety/" },
+        "storage": { "cookies": [], "local_storage": [], "session_storage": [] }
+      },
+      "predicate_type": "rea.browser-scenario-capture",
+      "provider": {
+        "id": "rea-playwright-browser-scenario",
+        "name": "REA Playwright browser scenario capture provider",
+        "version": "1"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": null
+    }
+  ],
+  "scenarios": [
+    {
+      "authority": "controlled-replay",
+      "evidence_id": "ev_cd39487ee4f85d80503b9384a815a2e1a9d8854d82a5b7f1e2d20e1fa6a9c2bb",
+      "operation": "capture_browser_scenario"
+    },
+    {
+      "authority": "controlled-replay",
+      "evidence_id": "ev_d36371afcd4c0b7e72b6953e05ccbfe122506caa3ca663ea9d6a003415a2c0a9",
+      "operation": "capture_browser_scenario"
+    }
+  ],
+  "unknowns": []
+}

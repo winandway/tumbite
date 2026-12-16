@@ -1,5 +1,6 @@
 import { SEGUNDOS_OFERTA_OPERACION, segundosOfertaOperacion } from './tiempoOferta';
 import { guardarTickets } from './recibosAvisos';
+import { conductoresConAppVieja } from './appVieja';
 import { poderParaComision } from './creditoConductor';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
@@ -900,6 +901,8 @@ export async function repartirOperaciones(
     }>();
   buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   let ofrecidas = 0;
+  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega ningún viaje nuevo.
+  const appVieja = await conductoresConAppVieja(db, env ?? {});
   const yaOfrecidos = new Set<string>();
   // C-MODERACION: un viaje nunca se le ofrece a un conductor que el pasajero bloqueó (ni a uno que
   // bloqueó al pasajero). Una consulta por vuelta.
@@ -926,7 +929,7 @@ export async function repartirOperaciones(
       );
     // C-CONDUCTOR-CONFIANZA: primero, y solo a él, el conductor de confianza del cliente.
     const confianza =
-      op.conductor_preferido_id && confianzaInvitada
+      op.conductor_preferido_id && confianzaInvitada && !appVieja.has(op.conductor_preferido_id)
         ? await turnoDeConfianza(env, db, op, bloqueadas, yaOfrecidos, hacer)
         : 'libre';
     if (confianza === 'ofrecida') {
@@ -1031,6 +1034,7 @@ export async function repartirOperaciones(
     };
     const aptos = candidatos.filter((c) => {
       if (yaOfrecidos.has(c.conductorId)) return false;
+      if (appVieja.has(c.conductorId)) return false;
       if (conMenores && !conMenores.has(c.vehiculoId)) return false;
       if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return false;
       if (vehiculos && op.tamano) {

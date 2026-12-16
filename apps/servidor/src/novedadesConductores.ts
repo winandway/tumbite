@@ -3,10 +3,14 @@
 // (`node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`). Las reglas del texto están en
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
+import novedad_2026_12_16_whatsapp_en_cuenta from './novedades/novedad-2026-12-16-whatsapp-en-cuenta';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
+import novedad_2026_12_16_panico_pregunta from './novedades/novedad-2026-12-16-panico-pregunta';
+import novedad_2026_12_16_actualizar_dentro from './novedades/novedad-2026-12-16-actualizar-dentro';
 import novedad_2026_12_15_ubicacion_todo_el_tiempo from './novedades/novedad-2026-12-15-ubicacion-todo-el-tiempo';
 import novedad_2026_12_15_sin_foto_al_conectar from './novedades/novedad-2026-12-15-sin-foto-al-conectar';
 import novedad_2026_12_15_gerente_de_zona from './novedades/novedad-2026-12-15-gerente-de-zona';
+import novedad_2026_12_15_equipo_de_tu_ciudad from './novedades/novedad-2026-12-15-equipo-de-tu-ciudad';
 import novedad_2026_12_15_contacto_atencion from './novedades/novedad-2026-12-15-contacto-atencion';
 import novedad_2026_12_15_atras_no_rechaza from './novedades/novedad-2026-12-15-atras-no-rechaza';
 import novedad_2026_12_14_licencia_reverso from './novedades/novedad-2026-12-14-licencia-reverso';
@@ -18,10 +22,14 @@ export type { NovedadConductores } from './novedades/tipo';
 
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
+  novedad_2026_12_16_whatsapp_en_cuenta,
   novedad_2026_12_16_un_solo_telefono,
+  novedad_2026_12_16_panico_pregunta,
+  novedad_2026_12_16_actualizar_dentro,
   novedad_2026_12_15_ubicacion_todo_el_tiempo,
   novedad_2026_12_15_sin_foto_al_conectar,
   novedad_2026_12_15_gerente_de_zona,
+  novedad_2026_12_15_equipo_de_tu_ciudad,
   novedad_2026_12_15_contacto_atencion,
   novedad_2026_12_15_atras_no_rechaza,
   novedad_2026_12_14_licencia_reverso,

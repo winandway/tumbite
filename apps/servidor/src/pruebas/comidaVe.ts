@@ -34,12 +34,16 @@ export const TARIFAS_COMIDA_VE_CLASICAS: ConfigDinero = {
   impuestoPb: 0,
 };
 
-export async function escenarioVe(host = 'staging.tumbite.com') {
+export async function escenarioVe(
+  host = 'staging.tumbite.com',
+  /** C-PREGUNTA-CORTA: para contar las llamadas a la base (ver `mundo`). */
+  envolver?: (db: D1Database) => D1Database,
+) {
   vi.stubGlobal(
     'fetch',
     async () => new Response(JSON.stringify({ id: 'x', status: 'succeeded' }), { status: 200 }),
   );
-  const m = mundo({ STRIPE_SECRET_KEY: 'sk_test_x' }, { host });
+  const m = mundo({ STRIPE_SECRET_KEY: 'sk_test_x' }, { host, envolver });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   // C-REGALOS-TOPE-ZONA: el superadmin del escenario es el dueño (firma encender los regalos).
   await m.hacerDueno(admin.id);

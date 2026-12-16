@@ -69,7 +69,11 @@ export const TEXTOS_ESTADO = {
     ayuda: '¿Necesitas ayuda con un pedido o un viaje?',
     soporte: 'Escríbele a soporte',
     termina: 'Termina',
-    verTodas: 'Ver todas las actualizaciones ({n})',
+    verAnteriores: 'Ver las {n} actualizaciones anteriores',
+    verAnterior: 'Ver la actualización anterior',
+    ocultarAnteriores: 'Ocultar las anteriores',
+    encoger: 'Encoger',
+    abrir: 'Abrir',
     hastaAhora: 'hasta ahora',
     disponible: 'disponible',
     sinDatosTodavia: 'Sin datos todavía',
@@ -120,7 +124,11 @@ export const TEXTOS_ESTADO = {
     ayuda: 'Need help with an order or a ride?',
     soporte: 'Contact support',
     termina: 'Ends',
-    verTodas: 'See all updates ({n})',
+    verAnteriores: 'See the {n} earlier updates',
+    verAnterior: 'See the earlier update',
+    ocultarAnteriores: 'Hide earlier updates',
+    encoger: 'Collapse',
+    abrir: 'Expand',
     hastaAhora: 'so far',
     disponible: 'uptime',
     sinDatosTodavia: 'No data yet',
@@ -253,18 +261,25 @@ function Franja({ e, idioma }: { e: EstadoPublico; idioma: Idioma }) {
 const nombreComponente = (c: ComponenteEstado, idioma: Idioma) =>
   idioma === 'en' ? NOMBRES_COMPONENTES[c].en : NOMBRES_COMPONENTES[c].es;
 
-function Incidente({
-  i,
-  idioma,
-  abierto,
-}: {
-  i: IncidentePublico;
-  idioma: Idioma;
-  abierto: boolean;
-}) {
+/** C-ESTADO-NACE-ABIERTO: cuántas actualizaciones se ven de entrada (las más nuevas). */
+export const ACTUALIZACIONES_A_LA_VISTA = 3;
+
+/**
+ * C-ESTADO-NACE-ABIERTO (16 dic 2026, Richard por Gerencia: «no hay una indicación para darle
+ * clic… Nace abierto y el cliente es el que lo encoge… Unas flechas para cerrarlo»). Cada tarjeta de
+ * incidente nace ABIERTA, con «Afecta a», la duración y las tres actualizaciones más nuevas a la
+ * vista; las más viejas, detrás de un botón claro «Ver las N anteriores». La flecha a la derecha del
+ * título encoge y vuelve a abrir la tarjeta (gira al cerrar), con teclado y lector de pantalla
+ * (aria-expanded). Antes nacía cerrada y nadie sabía que se abría.
+ */
+function Incidente({ i, idioma }: { i: IncidentePublico; idioma: Idioma }) {
   const t = enIdioma(TEXTOS_ESTADO, idioma);
+  const [abierta, setAbierta] = useState(true);
+  const [todas, setTodas] = useState(false);
+  const idCuerpo = useId();
   const fin = i.fin ?? null;
-  const [primera, ...resto] = i.actualizaciones;
+  const vista = i.actualizaciones.slice(0, ACTUALIZACIONES_A_LA_VISTA);
+  const anteriores = i.actualizaciones.slice(ACTUALIZACIONES_A_LA_VISTA);
   const paso = (a: (typeof i.actualizaciones)[number]) => (
     <li key={`${a.en}-${a.estado}`}>
       <strong>{enIdioma(NOMBRES_ESTADO_INCIDENTE[a.estado], idioma)}</strong>
@@ -272,58 +287,82 @@ function Incidente({
       <Hora iso={a.en} idioma={idioma} />
     </li>
   );
-  const contenido = (
-    <>
-      <p className="est-afecta">
-        {t.afecta}: {i.componentes.map((c) => nombreComponente(c, idioma)).join(', ')}
-        {fin ? (
-          <>
-            {' · '}
-            {t.duracion}: {duracionLegible(Date.parse(fin) - Date.parse(i.inicio))}
-          </>
-        ) : null}
-        {i.tipo === 'mantenimiento' && i.finPrevisto && !fin ? (
-          <>
-            {' · '}
-            {t.termina}: {horaLocal(i.finPrevisto, idioma)}
-          </>
-        ) : null}
-      </p>
-      {/* C-ESTADO-PAGINA-CORTA (16 dic 2026, Richard): arriba solo la actualización más nueva; las
-          demás, plegadas en «Ver todas», la más nueva primero (como los grandes). */}
-      <ol className="est-actualizaciones">{primera ? paso(primera) : null}</ol>
-      {resto.length ? (
-        <details className="est-todas">
-          <summary>{t.verTodas.replace('{n}', String(i.actualizaciones.length))}</summary>
-          <ol className="est-actualizaciones">{resto.map(paso)}</ol>
-        </details>
-      ) : null}
-    </>
-  );
   const titulo = idioma === 'en' ? i.tituloEn : i.tituloEs;
   const cerrado = i.estado === 'resuelto' || i.estado === 'completado';
   return (
     <article
       id={`incidente-${i.id}`}
-      className={`est-incidente est-g-${cerrado ? 'cerrado' : i.gravedad}`}
+      className={`est-incidente est-g-${cerrado ? 'cerrado' : i.gravedad}${abierta ? '' : ' est-encogida'}`}
     >
-      {abierto ? (
-        <>
-          <h3>{titulo}</h3>
-          {contenido}
-        </>
-      ) : (
-        <details>
-          <summary>
-            <span className="est-titulo-incidente">{titulo}</span>
-            <span className="est-chip-estado">
-              {enIdioma(NOMBRES_ESTADO_INCIDENTE[i.estado], idioma)}
-            </span>
-            <Hora iso={i.inicio} idioma={idioma} />
-          </summary>
-          {contenido}
-        </details>
-      )}
+      <div className="est-inc-cabeza">
+        <div className="est-inc-datos">
+          <h3 className="est-titulo-incidente">{titulo}</h3>
+          {/* En los activos el paso ya se lee en la actualización de arriba; en los anteriores, el chip. */}
+          {cerrado ? (
+            <>
+              <span className="est-chip-estado">
+                {enIdioma(NOMBRES_ESTADO_INCIDENTE[i.estado], idioma)}
+              </span>
+              <Hora iso={i.inicio} idioma={idioma} />
+            </>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="est-flecha"
+          aria-expanded={abierta}
+          aria-controls={idCuerpo}
+          aria-label={`${abierta ? t.encoger : t.abrir}: ${titulo}`}
+          onClick={() => setAbierta((a) => !a)}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              d="M6 9l6 6 6-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <div id={idCuerpo} className="est-inc-cuerpo" hidden={!abierta}>
+        <p className="est-afecta">
+          {t.afecta}: {i.componentes.map((c) => nombreComponente(c, idioma)).join(', ')}
+          {fin ? (
+            <>
+              {' · '}
+              {t.duracion}: {duracionLegible(Date.parse(fin) - Date.parse(i.inicio))}
+            </>
+          ) : null}
+          {i.tipo === 'mantenimiento' && i.finPrevisto && !fin ? (
+            <>
+              {' · '}
+              {t.termina}: {horaLocal(i.finPrevisto, idioma)}
+            </>
+          ) : null}
+        </p>
+        {/* La más nueva primero (como los grandes). */}
+        <ol className="est-actualizaciones">
+          {vista.map(paso)}
+          {todas ? anteriores.map(paso) : null}
+        </ol>
+        {anteriores.length ? (
+          <button
+            type="button"
+            className="est-ver-anteriores"
+            aria-expanded={todas}
+            onClick={() => setTodas((v) => !v)}
+          >
+            {todas
+              ? t.ocultarAnteriores
+              : anteriores.length === 1
+                ? t.verAnterior
+                : t.verAnteriores.replace('{n}', String(anteriores.length))}
+          </button>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -546,7 +585,7 @@ export function Estado({ idioma }: { idioma: Idioma }) {
             <section className="est-seccion">
               <h2>{t.enCurso}</h2>
               {e.activos.map((i) => (
-                <Incidente key={i.id} i={i} idioma={idioma} abierto />
+                <Incidente key={i.id} i={i} idioma={idioma} />
               ))}
             </section>
           ) : null}
@@ -633,7 +672,7 @@ export function Estado({ idioma }: { idioma: Idioma }) {
                 <div key={dia} className="est-dia">
                   <h3 className="est-dia-titulo">{dia}</h3>
                   {lista.map((i) => (
-                    <Incidente key={i.id} i={i} idioma={idioma} abierto={false} />
+                    <Incidente key={i.id} i={i} idioma={idioma} />
                   ))}
                 </div>
               ))
