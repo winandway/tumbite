@@ -213,7 +213,9 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     // La barra de hoy de Pagos queda roja; la de Driver, verde.
     const pagos = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'pagos');
     expect(pagos.dias.at(-1).nivel).toBe('caida');
-    expect(pagos.disponibilidad).toBeLessThan(100);
+    // Nunca «100 %»: o hay porcentaje con la caída, o (menos de 24 h observadas) no hay porcentaje.
+    expect(pagos.disponibilidad).not.toBe(100);
+    expect(pagos.medidoDesde).toBe(new Date().toISOString().slice(0, 10));
     const driver = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'driver');
     expect(driver.dias.at(-1).nivel).toBe('operativo');
   });
@@ -269,6 +271,24 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(disponibilidad).toBe(Math.round((1 - (2 + 0.9 + 12) / 3580) * 10_000) / 100);
     // Ningún día medido: sin disponibilidad (no se inventa un 100 %).
     expect(diasDe('web', [], ahora).disponibilidad).toBeNull();
+    expect(diasDe('web', [], ahora, porDia).medidoDesde).toBe('2026-12-18');
+  });
+
+  it('C-ESTADO-DISPONIBILIDAD-MEDIDA: con menos de 24 horas medidas no hay porcentaje, solo «desde cuándo»', () => {
+    const ahora = Date.parse('2026-12-16T12:00:00Z');
+    // Medio día medido, todo bien: no se puede presumir «100 %» de 90 días.
+    const poco = new Map([['2026-12-16', { web: [480, 0, 0] as [number, number, number] }]]);
+    const r = diasDe('web', [], ahora, poco);
+    expect(r.disponibilidad).toBeNull();
+    expect(r.medidoDesde).toBe('2026-12-16');
+    // Con 24 horas medidas ya hay porcentaje, calculado solo sobre ellas.
+    const dia = new Map([
+      ['2026-12-15', { web: [1000, 0, 0] as [number, number, number] }],
+      ['2026-12-16', { web: [440, 0, 0] as [number, number, number] }],
+    ]);
+    const s = diasDe('web', [], ahora, dia);
+    expect(s.disponibilidad).toBe(100);
+    expect(s.medidoDesde).toBe('2026-12-15');
   });
 });
 
