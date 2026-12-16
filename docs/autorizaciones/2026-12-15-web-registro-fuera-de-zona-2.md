@@ -4,6 +4,7 @@ Módulo: web
 Tipo: normal
 Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
 Cita: «cada rama que ya está en camino y toca módulos congelados (la página de estado toca la web; el registro fuera de zona toca la web y el superadmin) necesita su papel en docs/autorizaciones citando a Richard»
+Autor: sesión del registro fuera de zona (rama fase-registro-fuera-de-zona)
 Commit:
 
 ## Qué se cambia

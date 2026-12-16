@@ -4,6 +4,7 @@ Módulo: camila
 Tipo: normal
 Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
 Cita: «Docs públicos bilingües con capturas para el formulario»
+Autor: sesión del registro fuera de zona (rama fase-registro-fuera-de-zona)
 Commit:
 
 ## Qué se cambia
