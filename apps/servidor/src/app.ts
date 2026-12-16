@@ -278,6 +278,7 @@ import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
 
 import { candadoVistaPrevia } from './vistaPrevia';
+import { geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -304,6 +305,10 @@ app.use('*', async (c, next) => {
   }
 });
 app.use('*', cabecerasSeguridad);
+// C-GEOBLOQUEO-SANCIONES (16 dic 2026, Stripe): desde Cuba, Irán, Corea del Norte, Siria, Crimea,
+// Donetsk y Luhansk, Divoox no se usa ni se paga: la web responde «no disponible en tu región» y la API
+// 451. Va antes de todo lo demás (registro, entrar, pedidos, viajes, pagos). Ver geobloqueo.ts.
+app.use('*', geobloqueo);
 // C-AVISOS-WEB: el trabajo que no hace falta para responder (los avisos web) va con waitUntil.
 app.use('/datos/*', async (c, next) => {
   let ctx: { waitUntil: (p: Promise<unknown>) => void } | null;
@@ -1328,6 +1333,7 @@ app.notFound(async (c) => {
   return respuesta;
 });
 
+app.route('/datos', geobloqueoRutas);
 app.route('/datos/cuentas', cuentas);
 // C-RASTRO: antes de las fichas del superadmin (rutas más específicas primero).
 // C-WHATSAPP-ENTREGA: el aviso de estados de Meta (firmado; sin sesión).

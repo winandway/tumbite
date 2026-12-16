@@ -6778,6 +6778,27 @@ CREATE TABLE IF NOT EXISTS kyc_auto_decisiones (
 CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_dia ON kyc_auto_decisiones(que, creado_en);
 CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_conductor ON kyc_auto_decisiones(conductor_id, que);
 
+-- C-LECTURA-PAPELES (16 dic 2026, decisión de Gerencia): la lectura automática de lo que el conductor sube
+-- por «Tus papeles» (la licencia y el seguro) y del título del vehículo (con su dueño), hecha en la vuelta
+-- del robot. Tabla aparte: no toca las fotos del asistente (verificacion_fotos) ni su flujo.
+-- doc_id = el id de conductor_documentos o de vehiculo_documentos.
+CREATE TABLE IF NOT EXISTS lecturas_papeles (
+  doc_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('licencia', 'seguro', 'registro')),
+  color TEXT NOT NULL DEFAULT 'sin_ia' CHECK (color IN ('verde', 'amarillo', 'rojo', 'sin_ia')),
+  clase TEXT NOT NULL DEFAULT '',
+  confianza INTEGER,
+  legible INTEGER,
+  -- La lectura entera (fecha de vencimiento, número, nombre) como la dejó la IA.
+  json TEXT NOT NULL DEFAULT '',
+  -- Solo en el título: el dueño que dice el documento, tal como se lee.
+  titular TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS lecturas_papeles_conductor ON lecturas_papeles(conductor_id);
+
 -- C-KYC-AUTO: el aviso de que la licencia o el seguro están por vencer (30 y 7 días antes). Uno solo
 -- por documento y por plazo. Sin REFERENCES a propósito.
 CREATE TABLE IF NOT EXISTS avisos_vencimiento (

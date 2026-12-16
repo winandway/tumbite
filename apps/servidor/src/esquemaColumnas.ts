@@ -4425,6 +4425,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "detalle",
     "creado_en"
   ],
+  "lecturas_papeles": [
+    "doc_id",
+    "conductor_id",
+    "tipo",
+    "color",
+    "clase",
+    "confianza",
+    "legible",
+    "json",
+    "titular",
+    "motivo",
+    "creado_en"
+  ],
   "avisos_vencimiento": [
     "documento_id",
     "dias",

@@ -271,7 +271,7 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
     expect(await s.menu()).toBe(0);
   });
 
-  it('«más cerca de activarse» pone primero a quien le falta menos; por llegada, lo más nuevo arriba', async () => {
+  it('«más cerca de activarse» pone primero a quien le falta menos; por defecto, quien más espera arriba (C-VERIFICACION-MAS-VIEJA-PRIMERO)', async () => {
     const s = await escenario();
     const otro = await s.m.cuenta('repartidor', 'Conductor sin moto');
     // Envió su identidad DESPUÉS de que la moto del primero llegara a revisión.
@@ -285,8 +285,13 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
       '/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=cerca',
     );
     expect(r.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
-    const llegada = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
-    expect(llegada.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([otro.id, s.rep.id]);
+    const espera = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    expect(espera.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
+    const nuevo = await s.equipo(
+      'GET',
+      '/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=nuevo',
+    );
+    expect(nuevo.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([otro.id, s.rep.id]);
   });
 });
 

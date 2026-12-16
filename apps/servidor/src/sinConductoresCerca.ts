@@ -41,6 +41,11 @@ export const SEGUNDOS_ENTRE_TANDAS = 60;
 export const MINUTOS_TOPE_CONDUCTOR = 30;
 export const HORAS_AVISAME = 2;
 export const SEGUNDOS_SIN_OFERTA = 60;
+/**
+ * C-LLAMADO-SOLO-LOS-CERCANOS: a cuántos desconectados, los más cercanos a la recogida, se les mira si el
+ * reparto los tomaría (cada uno cuesta decenas de lecturas). De ellos se llama a los `POR_TANDA` mejores.
+ */
+export const CERCANOS_POR_LLAMADO = 40;
 /** C-INSTALADOR-VIEJO: el instalador directo de Driver sin número de tienda dice «0.1.0». */
 const MINIMO_TIENDA = [0, 1, 1] as const;
 
@@ -279,13 +284,41 @@ export async function llamarConductoresCerca(
     .first<{ tanda: number | null; reciente: number | null }>();
   if (Number(estado?.reciente ?? 0) === 1) return 0;
   const tanda = Number(estado?.tanda ?? 0) + 1;
-  // Solo los conductores de esa ciudad (por su fila o por su cuenta, las dos por índice), y de ellos
-  // los que el reparto tomaría con solo conectarse (la vista del reparto sin «conectado»).
+  // C-LLAMADO-SOLO-LOS-CERCANOS (16 dic 2026, base saturada): primero, barato, los `CERCANOS_POR_LLAMADO`
+  // desconectados de esa ciudad (por su fila o por su cuenta, las dos por índice) más cerca de la
+  // recogida que se pueden llamar ahora. Solo a ellos se les pregunta si el reparto los tomaría con
+  // solo conectarse (la vista del reparto sin «conectado»), que cuesta decenas de lecturas por
+  // conductor: antes se preguntaba por TODOS los de la ciudad, y en Guayana una tanda leía unas
+  // 24.000 filas, una vez por minuto por cada viaje sin a quién ofrecerse.
+  const { results: cerca } = await db
+    .prepare(
+      `SELECT d.usuario_id AS id FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id
+        WHERE d.usuario_id IN (SELECT usuario_id FROM repartidores WHERE zona_id = ?1 AND conectado = 0
+                               UNION SELECT id FROM usuarios WHERE rol = 'repartidor' AND zona_id = ?1)
+          AND ${zonaRealSql('d', 'u')} = ?1
+          AND d.conectado = 0 AND d.lat IS NOT NULL AND d.lng IS NOT NULL
+          AND ${CUENTA_REAL('u')}
+          AND NOT EXISTS (SELECT 1 FROM llamados_bajas b WHERE b.usuario_id = d.usuario_id)
+          AND NOT EXISTS (SELECT 1 FROM llamados_cliente_cerca l WHERE l.conductor_id = d.usuario_id
+                AND (l.operacion_id = ?2 OR l.creado_en > datetime('now', ?3)))
+          AND NOT EXISTS (SELECT 1 FROM llamados_conectarse c WHERE c.conductor_id = d.usuario_id
+                AND c.creado_en > datetime('now', ?3))
+        ORDER BY (d.lat - ?4) * (d.lat - ?4) + (d.lng - ?5) * (d.lng - ?5), d.usuario_id
+        LIMIT ?6`,
+    )
+    .bind(
+      op.zonaId,
+      op.id,
+      `-${MINUTOS_TOPE_CONDUCTOR} minutes`,
+      op.lat,
+      op.lng,
+      CERCANOS_POR_LLAMADO,
+    )
+    .all<{ id: string }>();
+  if (!cerca.length) return 0;
   const { results } = await db
     .prepare(
-      `WITH de_la_zona(id) AS MATERIALIZED (
-         SELECT usuario_id FROM repartidores WHERE zona_id = ?1 AND conectado = 0
-         UNION SELECT id FROM usuarios WHERE rol = 'repartidor' AND zona_id = ?1)
+      `WITH de_la_zona(id) AS MATERIALIZED (SELECT value FROM json_each(?5))
        SELECT DISTINCT a.conductor_id, d.lat, d.lng,
               (SELECT k.version FROM rastro_cuenta k WHERE k.usuario_id = a.conductor_id
                   AND k.app = 'repartidor' ORDER BY k.creado_en DESC, k.id DESC LIMIT 1) AS version,
@@ -304,7 +337,13 @@ export async function llamarConductoresCerca(
                 AND c.creado_en > datetime('now', ?4))
         LIMIT 200`,
     )
-    .bind(op.zonaId, op.servicioId, op.id, `-${MINUTOS_TOPE_CONDUCTOR} minutes`)
+    .bind(
+      op.zonaId,
+      op.servicioId,
+      op.id,
+      `-${MINUTOS_TOPE_CONDUCTOR} minutes`,
+      JSON.stringify(cerca.map((c) => c.id)),
+    )
     .all<{
       conductor_id: string;
       lat: number;

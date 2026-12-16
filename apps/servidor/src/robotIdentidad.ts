@@ -9,6 +9,7 @@ import {
   planAuto,
 } from './kycAutoRegla';
 import { type DocKyc, type FichaKyc, fichaKyc } from './kycSimple';
+import { leerPapelesPendientes } from './lecturaPapeles';
 import { notificar } from './notificaciones';
 import { pedirDeNuevo } from './rutas/activacion';
 import { decidirPapelConductor } from './rutas/conductorPapeles';
@@ -178,14 +179,19 @@ export async function asegurarCuentaRobot(db: D1Database): Promise<void> {
     .run();
 }
 
-/** Conductores a los que el robot les aprobó algo desde hace `horas` (cuenta contra los topes). */
+/**
+ * Conductores DISTINTOS cuya identidad aprobó el robot desde hace `horas` (cuenta contra los topes).
+ *
+ * C-TOPE-ROBOT-POR-CONDUCTOR (16 dic 2026): antes contaba cada fila de decisiones, y la foto del
+ * frente, la placa, la licencia o el seguro de alguien YA verificado gastaban el tope como si fueran
+ * otro conductor. El 16 dic, a las 16:44, diez filas eran siete personas: el tope de diez por hora se
+ * llenó y la identidad de Isaías Villanueva, toda en verde, se quedó esperando. El tope es de
+ * conductores aprobados solos (identidades): los papeles de quien ya está verificado no lo gastan.
+ */
+export const SQL_TOPE_ROBOT = `SELECT COUNT(DISTINCT conductor_id) AS n FROM kyc_auto_decisiones
+  WHERE que = 'aprobo' AND creado_en > datetime('now', ?) AND (',' || detalle || ',') LIKE '%,cedula,%'`;
 async function aprobadosDesde(db: D1Database, horas: number): Promise<number> {
-  const f = await db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM kyc_auto_decisiones WHERE que = 'aprobo' AND creado_en > datetime('now', ?)`,
-    )
-    .bind(`-${horas} hours`)
-    .first<{ n: number }>();
+  const f = await db.prepare(SQL_TOPE_ROBOT).bind(`-${horas} hours`).first<{ n: number }>();
   return Number(f?.n ?? 0);
 }
 
@@ -244,9 +250,10 @@ export function entradaDeFicha(
   return {
     ...x,
     documentos: ficha.documentos.map((d) => ({
-      clave: d.clave,
+      // C-LECTURA-PAPELES: la licencia del otro vehículo la decide el robot con su propia clave.
+      clave: esOtraLicencia(d) ? 'licencia_otra' : d.clave,
       estado: d.estado,
-      opcional: d.opcional,
+      opcional: esOtraLicencia(d) ? false : d.opcional,
       decidible: Boolean(d.accion && DECIDIBLE.has(d.accion.tipo)),
       ia: d.ia
         ? {
@@ -259,9 +266,15 @@ export function entradaDeFicha(
         : null,
       fotos: d.lecturas ?? [],
       placa: d.placa ?? null,
+      titular: d.titular?.coincide ?? null,
+      placaTitulo: d.placaTitulo ?? null,
     })),
   };
 }
+
+/** La licencia del otro vehículo: opcional, en revisión y con su fila de papel. */
+const esOtraLicencia = (d: Pick<DocKyc, 'clave' | 'opcional' | 'accion'>) =>
+  d.clave === 'licencia' && d.opcional && d.accion?.tipo === 'papel';
 
 /** Mayúsculas y sin puntos, guiones ni espacios: «V-12.345.678» y «v12345678» son la misma cédula. */
 export const normalizarCedula = (n: string | null | undefined): string =>
@@ -363,8 +376,9 @@ async function decidirDocumento(
 
 /**
  * Una vuelta del robot (al instante para una persona, o cada hora para todas las pendientes). Nunca
- * lanza: lo que falla con una persona se anota y sigue con la siguiente. NUNCA llama a la IA: decide
- * con lo guardado. Sin lectura de la IA (o con la IA caída) todo queda para el equipo.
+ * lanza: lo que falla con una persona se anota y sigue con la siguiente. Decide con lo guardado; la
+ * única lectura de la IA que hace es la de los papeles que nadie leyó (C-LECTURA-PAPELES), con el tope
+ * de gasto de siempre. Sin lectura de la IA (o con la IA caída) todo queda para el equipo.
  */
 export async function correrRobotIdentidad(
   env: Env,
@@ -379,6 +393,9 @@ export async function correrRobotIdentidad(
   const q = consultaPagina(
     {
       estado: 'por_revisar',
+      // El robot sigue mirando primero lo último que llegó: lo viejo que quedó en «Por revisar» ya lo
+      // miró y espera a una persona (C-VERIFICACION-MAS-VIEJA-PRIMERO cambia solo lo que ve el equipo).
+      orden: 'nuevo',
       tipo: 'conductores',
       zona: '',
       // Reales y de prueba: la cuenta de prueba pasa por el mismo camino (no gasta nada real).
@@ -399,6 +416,13 @@ export async function correrRobotIdentidad(
     .slice(0, CONDUCTORES_POR_VUELTA);
   const ids = filas.map((f) => f.id);
   const [cruces, conMarca] = await Promise.all([crucesDePagina(db, ids), marcados(db, ids)]);
+  // C-LECTURA-PAPELES: antes de decidir, se leen los papeles de «Tus papeles» y el título que nadie
+  // leyó (de estos mismos conductores, como mucho diez por vuelta, con el tope de gasto de siempre).
+  await leerPapelesPendientes(
+    env,
+    db,
+    ids.filter((id) => !conMarca.has(id)),
+  ).catch((e: unknown) => console.error('robot de identidad: lectura de papeles', String(e)));
   const res: ResultadoRobot = { ...nada, revisadas: filas.length, tope: quedan <= 0 };
   if (ids.some((id) => !conMarca.has(id))) await asegurarCuentaRobot(db);
   for (const id of ids) {
@@ -408,7 +432,10 @@ export async function correrRobotIdentidad(
         cruces: (cruces.get(id) ?? []).length,
         conVehiculo: cfg.vehiculo,
       });
-      const docDe = (c: ClaveAuto) => ficha.documentos.find((d) => d.clave === c && !d.opcional);
+      const docDe = (c: ClaveAuto) =>
+        c === 'licencia_otra'
+          ? ficha.documentos.find(esOtraLicencia)
+          : ficha.documentos.find((d) => d.clave === c && !d.opcional);
       // 1. La foto mala se le pide otra vez, con su motivo en palabras simples y en su idioma.
       if (cfg.pedirFotos && plan.pedir.length) {
         const idioma = await idiomaDe(db, id);
@@ -417,6 +444,8 @@ export async function correrRobotIdentidad(
         // C-AVISO-IA). Es el mismo «Pedir de nuevo» del equipo: la foto queda en «repetir», con su
         // plazo, y el conductor sigue como estaba.
         for (const p of plan.pedir) {
+          // La otra licencia nunca se pide sola (fotoMala no la devuelve): solo por si acaso.
+          if (p.clave === 'licencia_otra') continue;
           const doc = docDe(p.clave);
           if (!doc?.accion || !DECIDIBLE.has(doc.accion.tipo)) continue;
           // eslint-disable-next-line security/detect-object-injection -- motivo e idioma son uniones cerradas (MotivoPedir, 'es' | 'en')
@@ -434,7 +463,10 @@ export async function correrRobotIdentidad(
       }
       // 2. Lo claro se aprueba: primero la identidad (con ella aprobada, su vehículo se aprueba solo).
       if (!plan.aprobar.length) continue;
-      if (quedan <= 0) {
+      // C-TOPE-ROBOT-POR-CONDUCTOR: solo una identidad nueva gasta el tope; los papeles y las fotos
+      // del vehículo de quien ya está verificado se deciden aunque el tope esté lleno.
+      const gastaTope = plan.aprobar.some((a) => esIdentidad(a.clave));
+      if (gastaTope && quedan <= 0) {
         res.tope = true;
         continue;
       }
@@ -461,7 +493,7 @@ export async function correrRobotIdentidad(
       }
       if (!hechas.length) continue;
       await anotar(db, id, 'aprobo', '', hechas.join(','));
-      quedan -= 1;
+      if (identidad) quedan -= 1;
       res.aprobadas.push(id);
       if (identidad)
         await avisarAprobada(env, db, id).catch((e: unknown) =>

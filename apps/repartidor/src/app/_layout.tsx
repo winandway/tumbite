@@ -13,6 +13,7 @@ import {
   PantallaPermisos,
   SesionProvider,
   AvisoVersion,
+  RegionNoDisponible,
   SobreLosBotones,
   useSesion,
   PantallaConFallo,
@@ -131,6 +132,8 @@ export default function Raiz() {
             <Stack screenOptions={{ headerShown: false }} />
             {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
             <AvisoVersionDriver />
+            {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
+            <RegionNoDisponible />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
             <HojaFoto />
             <Permisos />

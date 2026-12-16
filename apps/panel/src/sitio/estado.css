@@ -145,25 +145,68 @@
   color: #666b73;
   font-size: 0.86rem;
 }
-.est-incidente details summary {
-  cursor: pointer;
+/* C-ESTADO-NACE-ABIERTO: la cabeza de la tarjeta, con la flecha a la derecha que la encoge. */
+.est-inc-cabeza {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.est-inc-datos {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 6px 12px;
-  list-style: none;
 }
-.est-incidente details summary::-webkit-details-marker {
-  display: none;
+.est-incidente .est-inc-cabeza h3 {
+  margin: 0;
 }
-.est-incidente details[open] summary {
-  margin-bottom: 10px;
+.est-inc-cuerpo {
+  margin-top: 10px;
+}
+.est-flecha {
+  flex: none;
+  margin-top: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d0d0d0;
+  border-radius: 999px;
+  background: #fff;
+  color: #101010;
+  cursor: pointer;
+}
+.est-flecha:hover {
+  background: #f3f3f3;
+}
+.est-flecha:focus-visible,
+.est-ver-anteriores:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 2px;
+}
+.est-flecha svg {
+  transition: transform 0.2s ease;
+  transform: rotate(180deg);
+}
+.est-encogida .est-flecha svg {
+  transform: rotate(0deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .est-flecha svg {
+    transition: none;
+  }
 }
 .est-titulo-incidente {
   font:
     600 1rem Poppins,
     sans-serif;
   flex: 1 1 260px;
+}
+.est-g-cerrado .est-titulo-incidente {
+  color: #101010;
 }
 .est-chip-estado {
   font-size: 0.8rem;
@@ -327,20 +370,20 @@
   }
 }
 
-/* C-ESTADO-PAGINA-CORTA: «Ver todas las actualizaciones (N)». */
-.est-todas {
-  margin-top: 4px;
-}
-.est-todas > summary {
-  cursor: pointer;
-  font-weight: 600;
+/* C-ESTADO-NACE-ABIERTO: «Ver las N anteriores», un botón claro (no un enlace escondido). */
+.est-ver-anteriores {
+  margin-top: 6px;
+  padding: 8px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  background: #fff;
   color: #101010;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 6px 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
-.est-todas[open] > summary {
-  margin-bottom: 4px;
+.est-ver-anteriores:hover {
+  background: #f3f3f3;
 }
 
 /* C-ESTADO-MEDIDO: la hora de la última medición y la leyenda de colores. */

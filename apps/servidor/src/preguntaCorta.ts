@@ -17,6 +17,7 @@ import {
   leerToken,
   rolDeSesion,
 } from './sesion';
+import { conSeparador, pegarEnArbol } from './sqlEnArbol';
 import { ErrorDatos, leerCuerpo } from './validar';
 
 /**
@@ -111,30 +112,64 @@ const INTERRUPTOR = `(SELECT valor FROM config WHERE clave = '${CLAVE_PREGUNTA_C
 /** Segundos desde la última ubicación del repartidor o conductor `d`. */
 const HACE = `CAST((julianday('now') - julianday(d.ubicacion_en)) * 86400 AS INTEGER) AS rep_hace`;
 
+/** El pago de la comida de un pedido: estado, devolución y sus fechas, separados por «/». */
+const PAGO_COMIDA = pegarEnArbol(
+  conSeparador(
+    [
+      'pc.estado',
+      'pc.devolucion_estado',
+      "IFNULL(pc.reportado_en, '')",
+      "IFNULL(pc.no_llego_en, '')",
+      "IFNULL(pc.corregido_en, '')",
+      "IFNULL(pc.corregido_restaurante_en, '')",
+    ],
+    "'/'",
+  ),
+);
+
 /**
  * Lo que puede cambiar de un pedido en curso y se ve en alguna app: sus columnas que cambian después
  * de creado y lo que cuelga de él (ajuste, cancelación, fotos, hitos, avisos, ubicación autorizada,
  * bono, pago de la comida y recarga). Cualquier cambio de esto cambia el sello en la siguiente
  * pregunta. Lo que no esté aquí lo trae igual la carga completa de cada minuto.
+ *
+ * C-LIMITE-PROFUNDIDAD: las piezas van pegadas en árbol (`pegarEnArbol`). Pegadas en fila eran
+ * cincuenta niveles y, dentro de la subconsulta de cada app, pasaban del límite de cien de D1: en
+ * producción la pregunta fallaba siempre. El texto que sale es el mismo, así que el sello también.
  */
-const HUELLA_PEDIDO = `p.id || ':' || p.estado || ':' || IFNULL(p.repartidor_id, '') || ':' || IFNULL(p.cobro_estado, '')
-  || ':' || IFNULL(p.metodo_pago, '') || ':' || IFNULL(p.monto_recibido, '') || ':' || IFNULL(p.lat, '') || ','
-  || IFNULL(p.lng, '') || ':' || IFNULL(p.direccion, '') || ':' || IFNULL(p.apto, '') || ':' || IFNULL(p.notas, '')
-  || ':' || IFNULL(p.para_nombre, '') || ':' || IFNULL(p.tiempo_prep_min, '') || ':' || IFNULL(p.propina, '')
-  || ':' || IFNULL(p.ganancia, '') || ':' || IFNULL(p.programado_para, '') || ':' || IFNULL(p.lineas_json, '')
-  || ':' || IFNULL((SELECT a.estado || '/' || IFNULL(a.plato_id, '') FROM ajustes_pedido a WHERE a.pedido_id = p.id), '')
-  || ':' || IFNULL((SELECT sc.estado FROM solicitudes_cancelacion sc WHERE sc.pedido_id = p.id
-                    ORDER BY sc.creado_en DESC LIMIT 1), '')
-  || ':' || (SELECT COUNT(*) FROM evidencias e WHERE e.pedido_id = p.id)
-  || ':' || (SELECT COUNT(*) FROM hitos_pedido h WHERE h.pedido_id = p.id)
-  || ':' || (SELECT COUNT(*) FROM avisos_pedido v WHERE v.pedido_id = p.id)
-  || ':' || IFNULL((SELECT CASE WHEN x.autorizado_en IS NULL THEN 'pedida' ELSE 'autorizada' END
-                    FROM excepciones_ubicacion x WHERE x.pedido_id = p.id), '')
-  || ':' || IFNULL((SELECT b.centavos FROM bonos_pedido b WHERE b.pedido_id = p.id), '')
-  || ':' || IFNULL((SELECT pc.estado || '/' || pc.devolucion_estado || '/' || IFNULL(pc.reportado_en, '') || '/'
-                    || IFNULL(pc.no_llego_en, '') || '/' || IFNULL(pc.corregido_en, '') || '/'
-                    || IFNULL(pc.corregido_restaurante_en, '') FROM pagos_comida pc WHERE pc.pedido_id = p.id), '')
-  || ':' || IFNULL((SELECT rp.etapa FROM recargas_pedido rp WHERE rp.pedido_id = p.id), '')`;
+export const PARTES_HUELLA_PEDIDO: readonly string[] = conSeparador(
+  [
+    'p.id',
+    'p.estado',
+    "IFNULL(p.repartidor_id, '')",
+    "IFNULL(p.cobro_estado, '')",
+    "IFNULL(p.metodo_pago, '')",
+    "IFNULL(p.monto_recibido, '')",
+    pegarEnArbol(["IFNULL(p.lat, '')", "','", "IFNULL(p.lng, '')"]),
+    "IFNULL(p.direccion, '')",
+    "IFNULL(p.apto, '')",
+    "IFNULL(p.notas, '')",
+    "IFNULL(p.para_nombre, '')",
+    "IFNULL(p.tiempo_prep_min, '')",
+    "IFNULL(p.propina, '')",
+    "IFNULL(p.ganancia, '')",
+    "IFNULL(p.programado_para, '')",
+    "IFNULL(p.lineas_json, '')",
+    "IFNULL((SELECT a.estado || '/' || IFNULL(a.plato_id, '') FROM ajustes_pedido a WHERE a.pedido_id = p.id), '')",
+    `IFNULL((SELECT sc.estado FROM solicitudes_cancelacion sc WHERE sc.pedido_id = p.id
+              ORDER BY sc.creado_en DESC LIMIT 1), '')`,
+    '(SELECT COUNT(*) FROM evidencias e WHERE e.pedido_id = p.id)',
+    '(SELECT COUNT(*) FROM hitos_pedido h WHERE h.pedido_id = p.id)',
+    '(SELECT COUNT(*) FROM avisos_pedido v WHERE v.pedido_id = p.id)',
+    `IFNULL((SELECT CASE WHEN x.autorizado_en IS NULL THEN 'pedida' ELSE 'autorizada' END
+              FROM excepciones_ubicacion x WHERE x.pedido_id = p.id), '')`,
+    "IFNULL((SELECT b.centavos FROM bonos_pedido b WHERE b.pedido_id = p.id), '')",
+    `IFNULL((SELECT ${PAGO_COMIDA} FROM pagos_comida pc WHERE pc.pedido_id = p.id), '')`,
+    "IFNULL((SELECT rp.etapa FROM recargas_pedido rp WHERE rp.pedido_id = p.id), '')",
+  ],
+  "':'",
+);
+const HUELLA_PEDIDO = pegarEnArbol(PARTES_HUELLA_PEDIDO);
 
 /** Los estados de una ruta de Flex que se ven en el inicio de Driver (como `RUTA_FLEX_ACTIVA`). */
 const RUTA_FLEX_EN_INICIO = "('ofrecida', 'asignada', 'aceptada', 'en_carga', 'en_curso')";
@@ -191,6 +226,14 @@ SELECT ${INTERRUPTOR}, yo.negocio, (o.cliente_id = yo.u) AS mio, o.zona_id AS zo
   d.lat AS rep_lat, d.lng AS rep_lng, ${HACE}
 FROM yo JOIN operaciones o ON o.id = ?2 JOIN viajes v ON v.operacion_id = o.id
 LEFT JOIN repartidores d ON d.usuario_id = o.conductor_id`;
+
+/** C-LIMITE-PROFUNDIDAD: las cuatro consultas, para comprobar que cada una cabe en el límite de D1. */
+export const CONSULTAS_PREGUNTA_CORTA = {
+  driver: SQL_DRIVER,
+  restaurante: SQL_RESTAURANTE,
+  pedido: SQL_PEDIDO,
+  viaje: SQL_VIAJE,
+} as const;
 
 const esquemaConsulta = z
   .object({

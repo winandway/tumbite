@@ -1,3 +1,4 @@
+import { exigirDireccionPermitida } from '../geobloqueo';
 import {
   LIMITES_REGLA_ESPERA,
   type PuntosEsperaDelViaje,
@@ -744,6 +745,10 @@ export async function cotizarParaCliente(
   // completa para el conductor.
   const paradas: PuntoViaje[] = idaVuelta ? [d.destino] : d.paradas;
   const destino: PuntoViaje = idaVuelta ? d.origen : d.destino;
+  // C-GEOBLOQUEO-SANCIONES: ni la recogida, ni el destino, ni una parada en un lugar bloqueado.
+  exigirDireccionPermitida(d.origen, 'origen');
+  exigirDireccionPermitida(d.destino, 'destino');
+  for (const p of paradas) exigirDireccionPermitida(p, 'paradas');
   // C-VIAJE-PARADAS: paradas intermedias (máximo del país, todas en el mismo país).
   await exigirParadasValidas(env, db, d.servicio, zona, paradas);
   // C-RUTA-POR-CALLES: distancia y tiempo reales por calles (Google Routes, sin tráfico); si no se
