@@ -419,6 +419,8 @@ export type NuevoIncidente = {
   textoEs: string;
   textoEn: string;
   creadoPor: string;
+  /** C-ESTADO-HORA-ACTUALIZACION: hora de la primera actualización (si no, ahora). */
+  en?: string | null;
 };
 
 /** Crea el incidente con su primera actualización. Devuelve su id (o null si la clave ya existía). */
@@ -444,40 +446,65 @@ export async function crearIncidente(db: D1Database, n: NuevoIncidente): Promise
         n.gravedad,
         n.estado,
         aSql(n.inicio),
-        cerrado ? aSql(new Date().toISOString()) : null,
+        cerrado ? aSql(n.en ?? new Date().toISOString()) : null,
         n.finPrevisto ? aSql(n.finPrevisto) : null,
         n.creadoPor,
       ),
     db
       .prepare(
-        `INSERT INTO estado_actualizaciones (id, incidente_id, estado, texto_es, texto_en, creado_por)
-         SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM estado_incidentes WHERE id = ?)`,
+        `INSERT INTO estado_actualizaciones (id, incidente_id, estado, texto_es, texto_en, creado_por, creado_en)
+         SELECT ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now'))
+         WHERE EXISTS (SELECT 1 FROM estado_incidentes WHERE id = ?)`,
       )
-      .bind(nuevoId(), id, n.estado, n.textoEs, n.textoEn, n.creadoPor, id),
+      .bind(
+        nuevoId(),
+        id,
+        n.estado,
+        n.textoEs,
+        n.textoEn,
+        n.creadoPor,
+        n.en ? aSql(n.en) : null,
+        id,
+      ),
   ]);
   olvidarCacheEstado(db);
   return r[0]?.meta.changes ? id : null;
 }
 
-/** Publica una actualización («qué estamos haciendo ahora»); si cierra, el incidente toma su fin. */
+/**
+ * Publica una actualización («qué estamos haciendo ahora»). C-ESTADO-HORA-ACTUALIZACION: puede llevar la
+ * hora en que pasó (`en`), aunque se cargue después y en otro orden. El paso del incidente queda SIEMPRE
+ * en el de su actualización más nueva; si esa cierra, el fin es su hora (o el `fin` dado).
+ */
 export async function actualizarIncidente(
   db: D1Database,
   id: string,
-  a: { estado: EstadoIncidente; textoEs: string; textoEn: string; creadoPor: string; fin?: string },
+  a: {
+    estado: EstadoIncidente;
+    textoEs: string;
+    textoEn: string;
+    creadoPor: string;
+    fin?: string;
+    en?: string;
+  },
 ): Promise<void> {
-  const cerrado = esEstadoCerrado(a.estado);
+  const ultima = `(SELECT u.%s FROM estado_actualizaciones u WHERE u.incidente_id = estado_incidentes.id
+                    ORDER BY u.creado_en DESC, u.rowid DESC LIMIT 1)`;
   await db.batch([
     db
       .prepare(
-        `UPDATE estado_incidentes SET estado = ?, fin = CASE WHEN ? THEN COALESCE(?, datetime('now')) ELSE NULL END,
-           actualizado_en = datetime('now') WHERE id = ?`,
+        `INSERT INTO estado_actualizaciones (id, incidente_id, estado, texto_es, texto_en, creado_por, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
       )
-      .bind(a.estado, cerrado ? 1 : 0, a.fin ? aSql(a.fin) : null, id),
+      .bind(nuevoId(), id, a.estado, a.textoEs, a.textoEn, a.creadoPor, a.en ? aSql(a.en) : null),
     db
       .prepare(
-        'INSERT INTO estado_actualizaciones (id, incidente_id, estado, texto_es, texto_en, creado_por) VALUES (?, ?, ?, ?, ?, ?)',
+        `UPDATE estado_incidentes SET estado = ${ultima.replace('%s', 'estado')},
+           fin = CASE WHEN ${ultima.replace('%s', 'estado')} IN ('resuelto', 'completado')
+                 THEN COALESCE(?, ${ultima.replace('%s', 'creado_en')}) ELSE NULL END,
+           actualizado_en = datetime('now') WHERE id = ?`,
       )
-      .bind(nuevoId(), id, a.estado, a.textoEs, a.textoEn, a.creadoPor),
+      .bind(a.fin ? aSql(a.fin) : null, id),
   ]);
   olvidarCacheEstado(db);
 }

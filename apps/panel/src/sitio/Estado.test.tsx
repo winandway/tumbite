@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {
   COMPONENTES_ESTADO,
   type EstadoPublico,
@@ -172,5 +173,37 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     expect(todo).not.toMatch(
       /\b(beta|piloto|pilot|startup|pronto|soon|superadmin|cloudflare|yadominios|stripe|d1|sql)\b/i,
     );
+  });
+
+  it('C-ESTADO-PAGINA-CORTA: arriba la actualización más nueva; las demás en «Ver todas (N)», la más nueva primero', async () => {
+    const pasos = ['resuelto', 'vigilando', 'identificado', 'investigando'] as const;
+    const actualizaciones = Array.from({ length: 11 }, (_, k) => ({
+      estado: pasos[Math.min(k, 3)]!,
+      textoEs: `Paso número ${11 - k} del incidente.`,
+      textoEn: `Incident step number ${11 - k}.`,
+      en: new Date(Date.UTC(2026, 11, 16, 2, 0) - k * 15 * 60_000).toISOString(),
+    }));
+    const abierto = incidente({ estado: 'vigilando', actualizaciones: actualizaciones.slice(1) });
+    servidor(estado({ general: 'caida', desde: abierto.inicio, activos: [abierto] }));
+    render(<Estado idioma="es" />);
+    expect(await screen.findByText('Paso número 10 del incidente.')).toBeVisible();
+    // Las viejas no ocupan la página: van plegadas.
+    expect(screen.getByText('Paso número 1 del incidente.')).not.toBeVisible();
+    const ver = screen.getByText('Ver todas las actualizaciones (10)');
+    await userEvent.click(ver);
+    expect(screen.getByText('Paso número 1 del incidente.')).toBeVisible();
+    const textos = [
+      ...document.querySelectorAll('.est-actualizaciones > li > span:first-of-type'),
+    ].map((n) => n.textContent);
+    expect(textos[0]).toBe('Paso número 10 del incidente.');
+    expect(textos.at(-1)).toBe('Paso número 1 del incidente.');
+  });
+
+  it('C-ESTADO-PAGINA-CORTA: con una sola actualización no hay «Ver todas»', async () => {
+    const abierto = incidente();
+    servidor(estado({ general: 'caida', desde: abierto.inicio, activos: [abierto] }));
+    render(<Estado idioma="en" />);
+    expect(await screen.findByText('High demand on the database after an update.')).toBeVisible();
+    expect(screen.queryByText(/See all updates/)).toBeNull();
   });
 });
