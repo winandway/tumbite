@@ -701,7 +701,8 @@ export function DatosTresDriver({ datos }: { datos: { valor: string; nombre: str
 export function RutaDriver({
   puntos,
 }: {
-  puntos: { etiqueta: string; lugar: string; testID?: string }[];
+  /** `detalle`: una línea gris debajo del lugar (la dirección del restaurante, por ejemplo). */
+  puntos: { etiqueta: string; lugar: string; detalle?: string; testID?: string }[];
 }) {
   return (
     <View testID="ruta-driver">
@@ -738,6 +739,11 @@ export function RutaDriver({
               >
                 {p.lugar}
               </Text>
+              {p.detalle ? (
+                <Text style={{ fontSize: 12.5, color: DK.gris }} numberOfLines={2}>
+                  {p.detalle}
+                </Text>
+              ) : null}
             </View>
           </View>
         );
