@@ -374,6 +374,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/postulaciones-gerente/demanda': 'config.ver',
   'GET /admin/postulaciones-gerente/:id': 'config.ver',
   'PUT /admin/postulaciones-gerente/:id': 'config.editar',
+  // C-CANDIDATO-ESCRIBIRLE: escribirle al candidato desde su ficha (WhatsApp oficial o correo).
+  'POST /admin/postulaciones-gerente/:id/mensajes': 'config.editar',
   // ─── Comercios
   'GET /admin/restaurantes': 'restaurantes.ver',
   'GET /admin/restaurantes/:id': 'restaurantes.ver',
@@ -1178,6 +1180,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/postulaciones-gerente/demanda': CENTRAL,
   'GET /admin/postulaciones-gerente/:id': CENTRAL,
   'PUT /admin/postulaciones-gerente/:id': CENTRAL,
+  'POST /admin/postulaciones-gerente/:id/mensajes': CENTRAL,
   'GET /admin/restaurantes': CONSULTA,
   'GET /admin/restaurantes/:id': ficha('restaurante'),
   'GET /admin/restaurantes/:id/mensajes': ficha('restaurante'),

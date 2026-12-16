@@ -16,6 +16,9 @@ import { DOCS } from './docs/guias';
  */
 const RAIZ = join(__dirname, '..', '..', '..', '..');
 
+const PLAN =
+  'Arranco con los grupos de conductores que ya conozco y con diez comercios de mi zona. El primer mes hago publicidad en redes y en la calle, con uniformes para el equipo, y un evento de lanzamiento en la plaza.';
+
 async function llenar(idioma: 'es' | 'en') {
   const es = idioma === 'es';
   const t = (es_: string, en_: string) => (es ? es_ : en_);
@@ -34,97 +37,90 @@ async function llenar(idioma: 'es' | 'en') {
   await userEvent.type(screen.getByLabelText(t('Correo', 'Email')), 'andrea@negocio.co');
   await userEvent.selectOptions(screen.getByLabelText(t('País', 'Country')), 'Venezuela');
   await userEvent.type(screen.getByLabelText(t('Ciudad o zona', 'City or area')), 'Zona centro');
-  // Sí o no dentro de su pregunta (cada pregunta es un grupo con su título).
-  const elegir = async (pregunta: string, si: boolean) =>
+  // Cada pregunta de opciones es un grupo con su título y sus botones.
+  const elegir = async (pregunta: string, opcion: string) =>
     userEvent.click(
-      within(screen.getByRole('group', { name: pregunta })).getByRole('radio', {
-        name: si ? t('Sí', 'Yes') : 'No',
-      }),
+      within(screen.getByRole('group', { name: pregunta })).getByRole('radio', { name: opcion }),
     );
-  const opcion = async (pregunta: string, valor: string) =>
-    userEvent.selectOptions(screen.getByLabelText(pregunta), valor);
-  // C-CANDIDATO-CAPITAL: el perfil de emprendedor.
-  await opcion(
-    t('¿Vives en esa ciudad? ¿Desde hace cuánto?', 'Do you live in that city? For how long?'),
-    'mas_5',
-  );
-  await opcion(t('¿A qué te dedicas hoy?', 'What do you do today?'), 'negocio_propio');
-  await userEvent.type(
-    screen.getByLabelText(t('En una línea, qué haces', 'In one line, what you do')),
-    'Comercio',
-  );
-  await opcion(
-    t('¿Has dirigido un equipo? ¿De cuántas personas?', 'Have you led a team? How many people?'),
-    '6_20',
-  );
+  // C-CANDIDATO-CAPITAL v2: las preguntas de la página «antes y después» que aprobó Richard.
   await elegir(
     t(
-      '¿Tienes o has tenido un negocio propio?',
-      'Do you have, or have you had, your own business?',
+      '¿Cuál ha sido tu negocio o cargo más importante?',
+      'What has been your most important business or role?',
     ),
-    true,
-  );
-  await userEvent.type(screen.getByLabelText(t('¿Cuál?', 'Which one?')), 'Tienda de repuestos');
-  await opcion(
-    t(
-      '¿Conoces comercios o restaurantes que se sumarían?',
-      'Do you know businesses or restaurants that would join?',
-    ),
-    '6_20',
+    t('Dueño de negocio con empleados', 'Business owner with employees'),
   );
   await elegir(
-    t(
-      '¿Tienes local, oficina o un punto donde atender a tu equipo?',
-      'Do you have a shop, an office or a place to serve your team?',
-    ),
-    true,
+    t('¿Cuántas personas tenías a cargo?', 'How many people did you manage?'),
+    t('11 a 50', '11 to 50'),
   );
-  await userEvent.type(
-    screen.getByLabelText(t('Dirección del local u oficina', 'Address of your shop or office')),
-    'Avenida principal, local 4',
+  await elegir(
+    t('¿Cuántos años lo llevaste?', 'For how many years?'),
+    t('Más de 3', 'More than 3'),
   );
-  await elegir(t('¿Tienes vehículo propio?', 'Do you have your own vehicle?'), false);
-  await opcion(
-    t(
-      '¿Con cuánto capital cuentas para el lanzamiento?',
-      'How much capital do you have for the launch?',
-    ),
-    '3000_5000',
-  );
-  await opcion(t('¿De dónde saldría?', 'Where would it come from?'), 'propio');
-  await opcion(t('¿Cuándo podrías empezar?', 'When could you start?'), 'un_mes');
-  await userEvent.type(
+  await userEvent.selectOptions(
     screen.getByLabelText(
       t(
-        'Tu experiencia dirigiendo gente o un negocio',
-        'Your experience leading people or a business',
+        '¿Con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad?',
+        'How much do you think it takes to launch a delivery app in your city?',
       ),
     ),
-    'Dirijo un equipo de seis vendedores.',
+    '25000',
   );
+  await elegir(
+    t('¿Has pagado publicidad para un negocio?', 'Have you paid for advertising for a business?'),
+    t('Las dos', 'Both'),
+  );
+  await elegir(
+    t('¿Cuánto llegaste a invertir en un mes?', 'How much did you invest in one month, at most?'),
+    t('300 a 1.000 USD', 'US$300 to US$1,000'),
+  );
+  await elegir(
+    t(
+      '¿A cuántos conductores podrías sumar el primer mes?',
+      'How many drivers could you bring in the first month?',
+    ),
+    t('20 a 100', '20 to 100'),
+  );
+  await elegir(
+    t('¿Y cuántos comercios o restaurantes?', 'And how many businesses or restaurants?'),
+    t('10 a 30', '10 to 30'),
+  );
+  await elegir(
+    t(
+      '¿Diriges o conoces a algún dueño de línea de taxi o moto?',
+      'Do you run, or know the owner of, a taxi or motorcycle-taxi line?',
+    ),
+    t('Conozco a varios', 'I know several'),
+  );
+  await elegir(
+    t(
+      '¿Tienes empresa registrada (RIF jurídico o similar)?',
+      'Do you have a registered company (EIN or similar)?',
+    ),
+    t('Sí', 'Yes'),
+  );
+  await elegir(
+    t('¿Tienes local u oficina en la ciudad?', 'Do you have a shop or office in the city?'),
+    t('Sí, propio o alquilado', 'Yes, owned or rented'),
+  );
+  await elegir(t('¿Cuándo podrías lanzar?', 'When could you launch?'), t('Este mes', 'This month'));
   await userEvent.selectOptions(
     screen.getByLabelText(t('Horas al día que puedes dedicarle', 'Hours a day you can dedicate')),
     '5-6',
   );
+  await userEvent.selectOptions(
+    screen.getByLabelText(t('¿A qué hora es mejor llamarte?', 'What time is best to call you?')),
+    'tarde',
+  );
   await userEvent.type(
     screen.getByLabelText(
       t(
-        '¿Cómo conseguirías conductores, negocios y clientes?',
-        'How would you bring in drivers, businesses and customers?',
+        'En pocas líneas: ¿cómo harías que tu ciudad conozca Divoox en los primeros tres meses?',
+        'In a few lines: how would you make your city know Divoox in the first three months?',
       ),
     ),
-    'Reuniones en mi local y redes.',
-  );
-  await elegir(
-    t(
-      '¿Conoces líneas de taxi o mototaxi en tu zona?',
-      'Do you know any taxi or moto-taxi lines in your area?',
-    ),
-    false,
-  );
-  await userEvent.type(
-    screen.getByLabelText(t('¿Por qué quieres el cargo?', 'Why do you want the role?')),
-    'Quiero crecer con Divoox.',
+    PLAN,
   );
 }
 
@@ -182,6 +178,20 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     }
   });
 
+  it('quien nunca pagó publicidad no ve «cuánto invertiste en un mes»', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+    render(<FormGerente idioma="es" />);
+    const grupo = screen.getByRole('group', { name: '¿Has pagado publicidad para un negocio?' });
+    await userEvent.click(within(grupo).getByRole('radio', { name: 'Sí, en redes sociales' }));
+    expect(
+      screen.getByRole('group', { name: '¿Cuánto llegaste a invertir en un mes?' }),
+    ).toBeTruthy();
+    await userEvent.click(within(grupo).getByRole('radio', { name: 'Nunca' }));
+    expect(
+      screen.queryByRole('group', { name: '¿Cuánto llegaste a invertir en un mes?' }),
+    ).toBeNull();
+  });
+
   it('revisa cada casilla en su idioma y no envía nada con errores', async () => {
     const envios: unknown[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
@@ -192,7 +202,8 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     // C-CANDIDATO-CAPITAL: arriba dice qué es el cargo y qué prepara, sin monto fijo.
     const encabezado = screen.getByTestId('gerentes-encabezado');
     expect(encabezado).toHaveTextContent('Lleva Divoox a tu ciudad.');
-    expect(encabezado).toHaveTextContent('capital de lanzamiento propio');
+    expect(encabezado).toHaveTextContent('con su propio capital');
+    expect(encabezado).toHaveTextContent('El monto exacto sale de un estudio que hacemos juntos');
     expect(encabezado.textContent).not.toMatch(/\d|gratis|franquicia/i);
     await userEvent.type(screen.getByLabelText('Ciudad o zona'), 'Maracaibo');
     expect(encabezado).toHaveTextContent('Buscamos al Gerente de Zona de Maracaibo');
@@ -203,11 +214,16 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     expect(screen.getByLabelText('Nombre y apellido')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText(/código de tu país/)).toBeInTheDocument();
     expect(screen.getByText(/Acepta los términos/)).toBeInTheDocument();
-    // C-CANDIDATO-CAPITAL: sin la casilla del capital tampoco se envía.
+    // C-CANDIDATO-CAPITAL: sin la casilla del capital ni el plan de 200 caracteres no se envía.
     expect(screen.getByText('Marca esta casilla para enviar tu postulación.')).toBeInTheDocument();
+    expect(screen.getByText('Cuéntanos tu plan en al menos 200 caracteres.')).toBeInTheDocument();
     expect(
-      screen.getByLabelText('¿Con cuánto capital cuentas para el lanzamiento?'),
+      screen.getByLabelText(
+        '¿Con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad?',
+      ),
     ).toHaveAttribute('aria-invalid', 'true');
+    // Lo que se quitó: nunca se le pregunta cuánto capital tiene ni de dónde sale.
+    expect(document.body.textContent).not.toMatch(/con cuánto capital cuentas|de dónde saldría/i);
     expect(envios).toEqual([]);
   });
 
@@ -228,24 +244,25 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     expect(envios[0]).toMatchObject({
       nombre: 'Andrea Rojas',
       celular: '+58 412 0000000',
-      tieneLocal: 'si',
-      localDireccion: 'Avenida principal, local 4',
       horas: '5-6',
-      conoceLineas: 'no',
+      horario: 'tarde',
       acepta: true,
       idioma: 'en',
-      // C-CANDIDATO-CAPITAL
-      residencia: 'mas_5',
-      ocupacion: 'negocio_propio',
-      equipo: '6_20',
-      negocio: 'si',
-      negocioCual: 'Tienda de repuestos',
-      comercios: '6_20',
-      punto: 'si',
-      vehiculo: 'no',
-      capital: '3000_5000',
-      origenCapital: 'propio',
-      inicio: 'un_mes',
+      // C-CANDIDATO-CAPITAL v2
+      cargo: 'dueno_empleados',
+      aCargo: '11_50',
+      anios: 'mas_3',
+      estimado: '25000',
+      publicidad: 'ambas',
+      publicidadMes: '300_1000',
+      conductores: '20_100',
+      comercios: '10_30',
+      lineas: 'conozco',
+      empresa: 'si',
+      local: 'si',
+      instagram: '',
+      lanzar: 'este_mes',
+      plan: PLAN,
       aceptaCapital: true,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('We received your application');

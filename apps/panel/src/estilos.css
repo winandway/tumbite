@@ -8940,7 +8940,17 @@ body.modo-tableta .cabecera {
 }
 .form-gerente .gerentes-sino > div {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+/* C-CANDIDATO-CAPITAL v2: la opción elegida se ve marcada (borde negro, fondo gris muy suave). */
+.form-gerente .gerentes-opcion:has(input:checked) {
+  border-color: #101010;
+  background: #f4f4f5;
+}
+/* El plan ya llegó a su mínimo: verde (lo que salió bien). */
+.form-gerente .gerentes-plan-listo {
+  color: #0d7a3a;
 }
 .form-gerente .gerentes-opcion {
   display: inline-flex;
@@ -8971,6 +8981,102 @@ body.modo-tableta .cabecera {
   gap: 6px;
   margin-left: 10px;
   vertical-align: middle;
+}
+/* C-CANDIDATO-CAPITAL v2: el estimado del candidato arriba de su ficha, con la nota para la entrevista. */
+.candidato-estimado {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 12px 0 18px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.candidato-estimado p {
+  margin: 0;
+}
+.candidato-estimado-pregunta {
+  color: #666b73;
+  font-size: 0.9rem;
+}
+.candidato-estimado-monto {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 2px 0 8px !important;
+}
+.candidato-estimado-nota {
+  font-weight: 600;
+  margin-bottom: 10px !important;
+}
+.candidato-estimado small {
+  display: block;
+  color: #666b73;
+  margin-top: 8px;
+}
+/* C-CANDIDATO-ESCRIBIRLE: la conversación con el candidato dentro de su ficha. */
+.candidato-escribirle {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 18px 0;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.candidato-escribirle h2 {
+  margin-top: 0;
+}
+.candidato-escribirle > small {
+  display: block;
+  color: #666b73;
+  margin: 6px 0 10px;
+}
+.candidato-hilo {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.candidato-hilo li {
+  max-width: 80%;
+  border: 1px solid #d7d8db;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.candidato-hilo li p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.candidato-hilo li small {
+  color: #666b73;
+}
+.candidato-hilo-sale {
+  align-self: flex-end;
+  background: #f4f4f5;
+}
+.candidato-hilo-entra {
+  align-self: flex-start;
+  background: #fff;
+}
+.candidato-hilo-vacio {
+  color: #666b73;
+}
+.candidato-mas {
+  display: inline-block;
+}
+.candidato-mas summary {
+  cursor: pointer;
+  color: #666b73;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.candidato-mas small {
+  display: block;
+  color: #666b73;
+  margin-top: 6px;
+  max-width: 320px;
 }
 /* C-CANDIDATO-CAPITAL: qué es el cargo y qué prepara para el lanzamiento, arriba del formulario. */
 .form-gerente .gerentes-encabezado {

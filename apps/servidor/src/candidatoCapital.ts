@@ -1,73 +1,115 @@
 import { z } from 'zod';
 import {
-  CAPITAL_CANDIDATO,
-  COMERCIOS_CANDIDATO,
-  EQUIPO_CANDIDATO,
-  INICIO_CANDIDATO,
-  OCUPACION_CANDIDATO,
-  ORIGEN_CAPITAL,
-  RESIDENCIA_CANDIDATO,
+  CUENTA_MONTO,
+  PLAN_MAXIMO,
+  PLAN_MINIMO,
+  VALORES_PERFIL,
+  nivelPrioridad,
+  prioridadCandidato,
   textoPerfil,
   textosPerfilCandidato,
+  type CuentaMonto,
   type Idioma,
   type PerfilCandidato,
+  type PreguntaPerfil,
 } from '@tumbite/compartido';
 import type { Env } from './env';
 import { enviarCorreo } from './correo';
 
 /**
- * C-CANDIDATO-CAPITAL (16 dic 2026, orden de Richard por Gerencia) — todos los países · servidor.
+ * C-CANDIDATO-CAPITAL v2 (16 dic 2026, aprobado por Richard por Gerencia) — todos los países · servidor.
  *
- * El perfil de emprendedor del candidato a Gerente de Zona (si vive en su ciudad, a qué se dedica, su
- * equipo, su negocio, los comercios que conoce, su punto de atención, su vehículo, su capital de
- * lanzamiento, de dónde saldría y cuándo empieza) y los correos automáticos que le llegan: al llegar
- * su postulación, al pasar a «Entrevista» y al pasar a «Descartado». Cada correo sale una sola vez
- * por postulación (la llave de `postulaciones_gerente_correos`) y queda anotado en su ficha.
+ * El perfil de emprendedor del candidato a Gerente de Zona, tal como está en la página «antes y
+ * después» que Richard aprobó: su negocio o cargo más importante, cuántas personas tuvo a cargo y
+ * cuántos años; su estimado de lo que cuesta lanzar una app de reparto en su ciudad; si ha pagado
+ * publicidad y cuánto llegó a invertir en un mes; a cuántos conductores y comercios sumaría el primer
+ * mes y si dirige o conoce dueños de línea (solo se invitan a su equipo); su empresa, su local y su
+ * Instagram (opcional); cuándo podría lanzar y su plan de los tres primeros meses (obligatorio, mínimo
+ * 200 caracteres). Con eso el sistema calcula la marca de prioridad que solo ve el equipo.
  *
- * REGLA (no se publica): el dinero NUNCA se le paga a Divoox. Divoox no cobra cuota de entrada; el
- * capital es del Gerente y lo invierte en su propia operación. Ningún correo pide un pago.
+ * Los correos automáticos que le llegan: al llegar su postulación, al pasar a «Entrevista» y al pasar
+ * a «Descartado». Cada uno sale una sola vez por postulación y queda anotado en su ficha.
+ *
+ * REGLAS (no se publican): el formulario NUNCA pregunta cuánto dinero tiene ni de dónde sale (eso se
+ * conversa en la entrevista). El dinero NUNCA se le paga a Divoox; Divoox no cobra cuota de entrada.
+ * El capital es del Gerente y lo invierte en su propia operación. Ningún correo pide un pago.
  */
+
+const PREGUNTAS: readonly PreguntaPerfil[] = [
+  'cargo',
+  'aCargo',
+  'anios',
+  'estimado',
+  'publicidad',
+  'publicidadMes',
+  'conductores',
+  'comercios',
+  'lineas',
+  'empresa',
+  'local',
+  'lanzar',
+];
 
 /** Las casillas del perfil, planas (como las manda el formulario). Todas opcionales aquí. */
 export function camposPerfil(idioma: Idioma) {
   const en = idioma === 'en';
-  const opcion = <T extends readonly [string, ...string[]]>(valores: T) =>
-    z.enum(valores, { error: en ? 'Choose an option.' : 'Elige una opción.' }).optional();
-  const siNo = z.enum(['si', 'no'], { error: en ? 'Choose yes or no.' : 'Elige sí o no.' });
+  const valores = new Map(VALORES_PERFIL_MAPA);
+  const opcion = (k: PreguntaPerfil, vacio = false) =>
+    z
+      .string()
+      .refine((v) => (vacio && v === '') || (valores.get(k)?.has(v) ?? false), {
+        error: en ? 'Choose an option.' : 'Elige una opción.',
+      })
+      .optional();
   return {
-    residencia: opcion(RESIDENCIA_CANDIDATO),
-    ocupacion: opcion(OCUPACION_CANDIDATO),
-    equipo: opcion(EQUIPO_CANDIDATO),
-    negocio: siNo.optional(),
-    negocioCual: z.string().trim().max(300).default(''),
-    comercios: opcion(COMERCIOS_CANDIDATO),
-    punto: siNo.optional(),
-    vehiculo: siNo.optional(),
-    capital: opcion(CAPITAL_CANDIDATO),
-    origenCapital: opcion(ORIGEN_CAPITAL),
-    inicio: opcion(INICIO_CANDIDATO),
+    cargo: opcion('cargo'),
+    aCargo: opcion('aCargo'),
+    anios: opcion('anios'),
+    estimado: opcion('estimado'),
+    publicidad: opcion('publicidad'),
+    // Vacío cuando nunca pagó publicidad.
+    publicidadMes: opcion('publicidadMes', true),
+    conductores: opcion('conductores'),
+    comercios: opcion('comercios'),
+    lineas: opcion('lineas'),
+    empresa: opcion('empresa'),
+    local: opcion('local'),
+    instagram: z.string().trim().max(200).default(''),
+    lanzar: opcion('lanzar'),
+    plan: z
+      .string()
+      .trim()
+      .max(PLAN_MAXIMO, {
+        error: en ? `Up to ${PLAN_MAXIMO} characters.` : `Hasta ${PLAN_MAXIMO} caracteres.`,
+      })
+      .optional(),
     aceptaCapital: z.boolean().optional(),
   };
 }
 
-const OBLIGATORIAS = [
-  'residencia',
-  'ocupacion',
-  'equipo',
-  'negocio',
-  'comercios',
-  'punto',
-  'vehiculo',
-  'capital',
-  'origenCapital',
-  'inicio',
-] as const;
+const VALORES_PERFIL_MAPA: [PreguntaPerfil, Set<string>][] = PREGUNTAS.map((k) => [
+  k,
+  new Set(new Map(Object.entries(VALORES_PERFIL)).get(k) ?? []),
+]);
+
+/** Las que siempre van (publicidadMes solo si pagó publicidad; Instagram es opcional). */
+const OBLIGATORIAS = PREGUNTAS.filter((k) => k !== 'publicidadMes');
 
 type Plano = { [K in keyof ReturnType<typeof camposPerfil>]?: unknown };
 
+/** ¿Trae alguna respuesta del perfil? (las versiones viejas de las apps no traen ninguna) */
+export function traePerfil(d: Plano): boolean {
+  const v = new Map(Object.entries(d));
+  return (
+    OBLIGATORIAS.some((k) => v.get(k) !== undefined) ||
+    d.plan !== undefined ||
+    d.aceptaCapital !== undefined
+  );
+}
+
 /**
- * Con `exigir`, todas las preguntas del perfil son obligatorias y la casilla del capital tiene que ir
- * marcada (la web, que se publica al instante). Sin `exigir`, una app vieja que no las manda sigue
+ * Con `exigir`, todas las preguntas del perfil son obligatorias, el plan lleva al menos 200 caracteres
+ * y la casilla del capital tiene que ir marcada. Sin `exigir`, una app vieja que no las manda sigue
  * pudiendo enviar; si manda una, se exigen todas.
  */
 export function revisarPerfil(
@@ -76,10 +118,10 @@ export function revisarPerfil(
   idioma: Idioma,
   exigir: boolean,
 ): void {
-  const v = new Map(Object.entries(d));
-  const alguna = OBLIGATORIAS.some((k) => v.get(k) !== undefined) || d.aceptaCapital !== undefined;
-  if (!exigir && !alguna) return;
+  if (!exigir && !traePerfil(d)) return;
   const en = idioma === 'en';
+  const t = textosPerfilCandidato(idioma);
+  const v = new Map(Object.entries(d));
   for (const k of OBLIGATORIAS)
     if (v.get(k) === undefined)
       ctx.addIssue({
@@ -87,64 +129,103 @@ export function revisarPerfil(
         path: [k],
         message: en ? 'Choose an option.' : 'Elige una opción.',
       });
-  if (d.negocio === 'si' && !String(d.negocioCual ?? '').trim())
+  if (d.publicidad !== undefined && d.publicidad !== 'nunca' && !d.publicidadMes)
     ctx.addIssue({
       code: 'custom',
-      path: ['negocioCual'],
-      message: en ? 'Tell us which business.' : 'Cuéntanos cuál negocio.',
+      path: ['publicidadMes'],
+      message: en ? 'Choose an option.' : 'Elige una opción.',
     });
+  if (String(d.plan ?? '').trim().length < PLAN_MINIMO)
+    ctx.addIssue({ code: 'custom', path: ['plan'], message: t.planFalta });
   if (d.aceptaCapital !== true)
-    ctx.addIssue({
-      code: 'custom',
-      path: ['aceptaCapital'],
-      message: textosPerfilCandidato(idioma).aceptaCapitalFalta,
-    });
+    ctx.addIssue({ code: 'custom', path: ['aceptaCapital'], message: t.aceptaCapitalFalta });
 }
 
 /** El perfil completo, o null si la postulación no lo trae (app vieja o Camila). */
 export function perfilDe(d: Plano): PerfilCandidato | null {
   const v = new Map(Object.entries(d));
   if (OBLIGATORIAS.some((k) => v.get(k) === undefined) || d.aceptaCapital !== true) return null;
+  const plan = String(d.plan ?? '').trim();
+  if (plan.length < PLAN_MINIMO) return null;
+  const s = (k: string) => String(v.get(k) ?? '');
   return {
-    residencia: d.residencia as PerfilCandidato['residencia'],
-    ocupacion: d.ocupacion as PerfilCandidato['ocupacion'],
-    equipo: d.equipo as PerfilCandidato['equipo'],
-    negocio: d.negocio as 'si' | 'no',
-    negocioCual: d.negocio === 'si' ? String(d.negocioCual ?? '').trim() : '',
-    comercios: d.comercios as PerfilCandidato['comercios'],
-    punto: d.punto as 'si' | 'no',
-    vehiculo: d.vehiculo as 'si' | 'no',
-    capital: d.capital as PerfilCandidato['capital'],
-    origenCapital: d.origenCapital as PerfilCandidato['origenCapital'],
-    inicio: d.inicio as PerfilCandidato['inicio'],
+    cargo: s('cargo') as PerfilCandidato['cargo'],
+    aCargo: s('aCargo') as PerfilCandidato['aCargo'],
+    anios: s('anios') as PerfilCandidato['anios'],
+    estimado: s('estimado') as PerfilCandidato['estimado'],
+    publicidad: s('publicidad') as PerfilCandidato['publicidad'],
+    publicidadMes:
+      d.publicidad === 'nunca' ? '' : (s('publicidadMes') as PerfilCandidato['publicidadMes']),
+    conductores: s('conductores') as PerfilCandidato['conductores'],
+    comercios: s('comercios') as PerfilCandidato['comercios'],
+    lineas: s('lineas') as PerfilCandidato['lineas'],
+    empresa: s('empresa') as PerfilCandidato['empresa'],
+    local: s('local') as PerfilCandidato['local'],
+    instagram: s('instagram').trim(),
+    lanzar: s('lanzar') as PerfilCandidato['lanzar'],
+    plan,
     aceptaCapital: true,
   };
 }
 
-/** Lo que se guarda del perfil: tres columnas que el panel ordena y lo demás en JSON. */
+/** Lo que se guarda: el estimado y la prioridad en columnas (el panel ordena por ellas); lo demás en JSON. */
 export function columnasPerfil(p: PerfilCandidato | null) {
-  if (!p) return { capital: '', origen: '', inicio: '', json: '' };
-  const { capital, origenCapital, inicio, ...resto } = p;
-  return { capital, origen: origenCapital, inicio, json: JSON.stringify(resto) };
+  if (!p) return { estimado: '', prioridad: 0, json: '' };
+  return { estimado: p.estimado, prioridad: prioridadCandidato(p), json: JSON.stringify(p) };
+}
+
+/** El perfil guardado en la ficha (null si no hay o está ilegible). */
+export function perfilGuardado(texto: string | null | undefined): PerfilCandidato | null {
+  if (!texto) return null;
+  try {
+    const v: unknown = JSON.parse(texto);
+    if (!v || typeof v !== 'object') return null;
+    return perfilDe(v as Plano);
+  } catch {
+    // Un perfil ilegible se muestra como «sin perfil»: el resto de la ficha sigue.
+    return null;
+  }
+}
+
+/** La prioridad de nuevo, con lo que el equipo anotó después de la entrevista. */
+export function prioridadDeFicha(perfilJson: string | null | undefined, cuentaMonto: string) {
+  const p = perfilGuardado(perfilJson);
+  const cm: CuentaMonto | '' = CUENTA_MONTO.find((x) => x === cuentaMonto) ?? '';
+  const puntos = prioridadCandidato(p, cm);
+  return { puntos, nivel: nivelPrioridad(puntos, Boolean(p)) };
+}
+
+/** Su experiencia en una línea (va en la columna de siempre, para las listas y la búsqueda). */
+export function experienciaDe(p: PerfilCandidato): string {
+  const es = (k: PreguntaPerfil, v: string) => textoPerfil(k, v, 'es');
+  return `${es('cargo', p.cargo)} · ${es('aCargo', p.aCargo)} a cargo · ${es('anios', p.anios)} años`;
 }
 
 /** Las líneas del perfil para el correo al equipo (en español). */
 export function lineasPerfil(p: PerfilCandidato | null): string[] {
   if (!p) return ['Perfil de emprendedor: no lo trae (versión anterior del formulario).'];
-  const es = (k: Parameters<typeof textoPerfil>[0], v: string) => textoPerfil(k, v, 'es');
-  const si = (v: string) => (v === 'si' ? 'Sí' : 'No');
+  const es = (k: PreguntaPerfil, v: string) => textoPerfil(k, v, 'es');
+  const t = textosPerfilCandidato('es');
+  const puntos = prioridadCandidato(p);
   return [
-    `¿Vive en esa ciudad?: ${es('residencia', p.residencia)}`,
-    `A qué se dedica: ${es('ocupacion', p.ocupacion)}`,
-    `¿Ha dirigido un equipo?: ${es('equipo', p.equipo)}`,
-    `¿Negocio propio?: ${si(p.negocio)}${p.negocioCual ? ` · ${p.negocioCual}` : ''}`,
-    `Comercios que se sumarían: ${es('comercios', p.comercios)}`,
-    `¿Local, oficina o punto de atención?: ${si(p.punto)}`,
-    `¿Vehículo propio?: ${si(p.vehiculo)}`,
-    `Capital para el lanzamiento: ${es('capital', p.capital)}`,
-    `De dónde saldría: ${es('origenCapital', p.origenCapital)}`,
-    `Cuándo podría empezar: ${es('inicio', p.inicio)}`,
+    `Prioridad (la calcula el sistema, el candidato no la ve): ${puntos} de 100`,
+    `${t.cargo} ${es('cargo', p.cargo)}`,
+    `${t.aCargo} ${es('aCargo', p.aCargo)}`,
+    `${t.anios} ${es('anios', p.anios)}`,
+    `${t.estimado} ${es('estimado', p.estimado)}`,
+    `${t.publicidad} ${es('publicidad', p.publicidad)}${p.publicidadMes ? ` · en un mes: ${es('publicidadMes', p.publicidadMes)}` : ''}`,
+    `${t.conductores} ${es('conductores', p.conductores)}`,
+    `${t.comercios} ${es('comercios', p.comercios)}`,
+    `${t.lineas} ${es('lineas', p.lineas)}`,
+    `${t.empresa} ${es('empresa', p.empresa)}`,
+    `${t.local} ${es('local', p.local)}`,
+    `Instagram o página: ${p.instagram || '—'}`,
+    `${t.lanzar} ${es('lanzar', p.lanzar)}`,
+    '',
+    `Su plan para los tres primeros meses:\n${p.plan}`,
+    '',
     'Marcó: «el capital de lanzamiento es mío y lo invierto en mi propia operación».',
+    'En la entrevista: pregúntale si cuenta con ese monto para el lanzamiento.',
   ];
 }
 

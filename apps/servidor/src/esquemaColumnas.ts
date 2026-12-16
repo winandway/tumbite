@@ -4817,6 +4817,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "resultado",
     "enviado_en"
   ],
+  "postulaciones_gerente_mensajes": [
+    "id",
+    "postulacion_id",
+    "canal",
+    "direccion",
+    "texto",
+    "para",
+    "hilo",
+    "autor_id",
+    "autor_nombre",
+    "resultado",
+    "motivo",
+    "referencia",
+    "creado_en"
+  ],
   "llamados_conectarse": [
     "id",
     "conductor_id",

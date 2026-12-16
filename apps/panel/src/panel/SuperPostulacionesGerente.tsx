@@ -11,8 +11,13 @@ import {
   enIdioma,
   textoDe,
   textoPerfil,
+  textoPlantillaEscribirle,
   textosPerfilCandidato,
   useBorrador,
+  PLANTILLAS_ESCRIBIRLE,
+  type NivelPrioridad,
+  type PerfilCandidato,
+  type PreguntaPerfil,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
@@ -56,17 +61,38 @@ type Postulacion = {
   areas?: string[];
   inversion?: string;
   horarioLlamada?: string;
-  // C-CANDIDATO-CAPITAL: el perfil de emprendedor y los correos automáticos que le llegaron.
-  capital?: string;
-  origenCapital?: string;
-  inicio?: string;
-  perfil?: Record<string, string> | null;
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor, la prioridad (solo la ve el equipo), lo que se
+  // anotó después de la entrevista y los correos automáticos que le llegaron.
+  estimado?: string;
+  cuentaMonto?: string;
+  prioridad?: number;
+  nivelPrioridad?: NivelPrioridad;
+  perfil?: PerfilCandidato | null;
+  // C-CANDIDATO-ESCRIBIRLE: la conversación de la ficha y por dónde se le puede escribir.
+  mensajes?: Mensaje[];
+  canales?: {
+    whatsapp: boolean;
+    whatsappOficial: boolean;
+    ventanaAbierta: boolean;
+    correo: boolean;
+  };
   correos?: {
     tipo: 'recibida' | 'entrevista' | 'descartada';
     para: string;
     resultado: string;
     enviadoEn: string;
   }[];
+};
+
+type Mensaje = {
+  id: string;
+  canal: 'whatsapp' | 'correo';
+  direccion: 'salida' | 'entrada';
+  texto: string;
+  autorNombre: string;
+  resultado: 'enviado' | 'plantilla' | 'fallo' | 'recibido';
+  motivo: string;
+  creadoEn: string;
 };
 
 type Demanda = {
@@ -132,10 +158,63 @@ const T = {
       inversion: 'Publicidad local',
       horario: 'Mejor horario para llamarlo',
     },
-    ordenEspera: 'Más tiempo esperando',
+    ordenEspera: 'Prioridad y más tiempo esperando',
     ordenNuevo: 'Lo más reciente',
     orden: 'Orden',
-    capitalCorto: 'Capital',
+    prioridad: {
+      alta: 'Prioridad alta',
+      media: 'Prioridad media',
+      baja: 'Prioridad baja',
+      sin_perfil: 'Sin perfil',
+    } as Record<string, string>,
+    estimadoCorto: 'Estimado',
+    notaEntrevista: 'En la entrevista: pregúntale si cuenta con ese monto para el lanzamiento.',
+    cuentaMonto: 'Cuenta con el monto',
+    cuentaMontoOpciones: { si: 'Sí', parte: 'En parte', no: 'No' } as Record<string, string>,
+    prioridadAyuda: (n: number) =>
+      `Prioridad ${n} de 100. La calcula el sistema con su experiencia dirigiendo gente, la publicidad que ha pagado, su red, su estimado y su plan; «Cuenta con el monto» suma. El candidato no la ve.`,
+    alMes: 'al mes',
+    escribirle: 'Escribirle',
+    escribirleTexto:
+      'Le escribes desde Divoox: por el WhatsApp oficial o por el correo de Divoox. Su respuesta llega aquí y a la campana.',
+    hiloVacio: 'Todavía no le has escrito.',
+    equipo: 'Gerencia de Divoox',
+    canalTitulo: 'Canal',
+    canal: { whatsapp: 'WhatsApp de Divoox', correo: 'Correo de Divoox' } as Record<string, string>,
+    resultado: {
+      enviado: 'enviado',
+      plantilla: 'enviado con la plantilla oficial',
+      fallo: 'no salió',
+      recibido: 'recibido',
+    } as Record<string, string>,
+    ventanaAbierta: 'Respondió en las últimas 24 horas: sale como mensaje normal.',
+    ventanaCerrada:
+      'Sale con la plantilla oficial de Divoox (Meta pide plantilla fuera de las 24 horas). Lleva tu mensaje dentro.',
+    porCorreo: 'Sale desde el correo de Divoox. Si responde, su respuesta llega aquí.',
+    plantillas: 'Plantillas',
+    plantilla: {
+      entrevista: 'Invitar a entrevista',
+      gerente_ciudad: 'Proponer trabajar con el Gerente de la ciudad',
+      informacion: 'Pedir más información',
+    } as Record<string, string>,
+    mensaje: 'Mensaje (lo puedes editar)',
+    enviarWhatsapp: 'Enviar por WhatsApp',
+    enviarCorreo: 'Enviar por correo',
+    enviando: 'Enviando…',
+    enviado: 'Enviado. Queda en la conversación.',
+    enviadoPlantilla: 'Enviado con la plantilla oficial. Queda en la conversación.',
+    mas: 'Más',
+    whatsappPersonal: 'Abrir su WhatsApp desde tu teléfono',
+    whatsappPersonalAyuda:
+      'Úsalo solo si hace falta: ese mensaje sale de tu número y no queda en la ficha.',
+    motivos: {
+      plantilla_no_aprobada:
+        'La plantilla oficial de WhatsApp todavía no está aprobada por Meta. Escríbele por correo mientras tanto.',
+      sin_whatsapp: 'El WhatsApp oficial no está conectado en este sitio. Escríbele por correo.',
+      sin_celular: 'No dejó un celular válido. Escríbele por correo.',
+      sin_correo: 'No dejó correo. Escríbele por WhatsApp.',
+    } as Record<string, string>,
+    motivoOtro: (m: string) => `No salió (${m}). Intenta otra vez o usa el otro canal.`,
     sinPerfil: 'Sin perfil de emprendedor (llegó con el formulario anterior).',
     perfilTitulo: 'Perfil de emprendedor',
     correosTitulo: 'Correos al candidato',
@@ -221,10 +300,63 @@ const T = {
       inversion: 'Local advertising',
       horario: 'Best time to call',
     },
-    ordenEspera: 'Waiting longest',
+    ordenEspera: 'Priority, then waiting longest',
     ordenNuevo: 'Most recent',
     orden: 'Order',
-    capitalCorto: 'Capital',
+    prioridad: {
+      alta: 'High priority',
+      media: 'Medium priority',
+      baja: 'Low priority',
+      sin_perfil: 'No profile',
+    } as Record<string, string>,
+    estimadoCorto: 'Estimate',
+    notaEntrevista: 'In the interview: ask whether they have that amount for the launch.',
+    cuentaMonto: 'Has the amount',
+    cuentaMontoOpciones: { si: 'Yes', parte: 'Partly', no: 'No' } as Record<string, string>,
+    prioridadAyuda: (n: number) =>
+      `Priority ${n} out of 100. The system calculates it from their experience leading people, the advertising they’ve paid for, their network, their estimate and their plan; “Has the amount” adds to it. The candidate doesn’t see it.`,
+    alMes: 'a month',
+    escribirle: 'Message them',
+    escribirleTexto:
+      'You write from Divoox: on the official WhatsApp or from the Divoox email. Their reply arrives here and in the bell.',
+    hiloVacio: 'You haven’t written to them yet.',
+    equipo: 'Divoox Management',
+    canalTitulo: 'Channel',
+    canal: { whatsapp: 'Divoox WhatsApp', correo: 'Divoox email' } as Record<string, string>,
+    resultado: {
+      enviado: 'sent',
+      plantilla: 'sent with the official template',
+      fallo: 'didn’t go out',
+      recibido: 'received',
+    } as Record<string, string>,
+    ventanaAbierta: 'They replied in the last 24 hours: it goes out as a regular message.',
+    ventanaCerrada:
+      'It goes out with the official Divoox template (Meta requires one after 24 hours). Your message goes inside it.',
+    porCorreo: 'It goes out from the Divoox email. If they reply, it arrives here.',
+    plantillas: 'Templates',
+    plantilla: {
+      entrevista: 'Invite to an interview',
+      gerente_ciudad: 'Suggest joining the city’s Zone Manager',
+      informacion: 'Ask for more information',
+    } as Record<string, string>,
+    mensaje: 'Message (you can edit it)',
+    enviarWhatsapp: 'Send on WhatsApp',
+    enviarCorreo: 'Send by email',
+    enviando: 'Sending…',
+    enviado: 'Sent. It stays in the conversation.',
+    enviadoPlantilla: 'Sent with the official template. It stays in the conversation.',
+    mas: 'More',
+    whatsappPersonal: 'Open their WhatsApp from your phone',
+    whatsappPersonalAyuda:
+      'Only if needed: that message goes out from your number and isn’t saved in the file.',
+    motivos: {
+      plantilla_no_aprobada:
+        'The official WhatsApp template isn’t approved by Meta yet. Email them in the meantime.',
+      sin_whatsapp: 'The official WhatsApp isn’t connected on this site. Email them.',
+      sin_celular: 'They didn’t leave a valid mobile number. Email them.',
+      sin_correo: 'They didn’t leave an email. Message them on WhatsApp.',
+    } as Record<string, string>,
+    motivoOtro: (m: string) => `Didn’t go out (${m}). Try again or use the other channel.`,
     sinPerfil: 'No entrepreneur profile (sent with the previous form).',
     perfilTitulo: 'Entrepreneur profile',
     correosTitulo: 'Emails to the candidate',
@@ -311,7 +443,8 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
   const [pais, setPais] = useState(busqueda.get('pais') ?? '');
   const [zona, setZona] = useState(busqueda.get('zona') ?? '');
   const [filtro, setFiltro] = useState({ pais, zona });
-  // C-CANDIDATO-CAPITAL: por defecto arriba va quien lleva más tiempo esperando.
+  // C-CANDIDATO-CAPITAL: por defecto arriba va la prioridad más alta y, entre iguales, quien lleva
+  // más tiempo esperando.
   const [orden, setOrden] = useState(busqueda.get('orden') === 'nuevo' ? 'nuevo' : 'espera');
   const [lista, setLista] = useState<Postulacion[] | null>(null);
   const [error, setError] = useState('');
@@ -450,19 +583,19 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
                     <Insignia tono={tonoDe(p.estado)}>{estadoDe(p.estado, idioma)}</Insignia>{' '}
                     {p.esPrueba ? <span className="insignia">{t.prueba}</span> : null}{' '}
                     <strong>{p.nombre}</strong> · {p.zona}, {p.pais}
-                    {p.capital ? (
-                      <span className="candidato-etiquetas" data-testid="candidato-etiquetas">
+                    <span className="candidato-etiquetas" data-testid="candidato-etiquetas">
+                      <MarcaPrioridad p={p} idioma={idioma} />
+                      {p.estimado ? (
                         <span className="insignia">
-                          {t.capitalCorto}: {textoPerfil('capital', p.capital, idioma)}
-                        </span>{' '}
-                        <span className="insignia">
-                          {textoPerfil('origenCapital', p.origenCapital ?? '', idioma)}
-                        </span>{' '}
-                        <span className="insignia">
-                          {textoPerfil('inicio', p.inicio ?? '', idioma)}
+                          {t.estimadoCorto}: {textoPerfil('estimado', p.estimado, idioma)}
                         </span>
-                      </span>
-                    ) : null}
+                      ) : null}
+                      {p.perfil ? (
+                        <span className="insignia">
+                          {textoPerfil('lanzar', p.perfil.lanzar, idioma)}
+                        </span>
+                      ) : null}
+                    </span>
                     <small>
                       {fecha(p.creadoEn, idioma)} ·{' '}
                       {p.origen === 'registro' ? t.desdeRegistro : t.desdeWeb}
@@ -564,6 +697,23 @@ function DemandaPorZona({
   );
 }
 
+/** C-CANDIDATO-CAPITAL: la marca de prioridad (solo la ve el equipo). Alta verde, media ámbar. */
+const TONO_PRIORIDAD: Record<NivelPrioridad, Tono> = {
+  alta: 'hecho',
+  media: 'pendiente',
+  baja: 'apagado',
+  sin_perfil: 'apagado',
+};
+function MarcaPrioridad({ p, idioma }: { p: Postulacion; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const nivel = p.nivelPrioridad ?? 'sin_perfil';
+  return (
+    <Insignia tono={new Map(Object.entries(TONO_PRIORIDAD)).get(nivel) ?? 'apagado'}>
+      {nombreDe(t.prioridad, nivel)}
+    </Insignia>
+  );
+}
+
 function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; id: string }) {
   const t = enIdioma(T, idioma);
   const [p, setP] = useState<Postulacion | null>(null);
@@ -587,7 +737,9 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, [id, baseNota]);
 
-  async function guardar(cambio: Partial<{ estado: string; esPrueba: boolean; nota: string }>) {
+  async function guardar(
+    cambio: Partial<{ estado: string; esPrueba: boolean; nota: string; cuentaMonto: string }>,
+  ) {
     // C-CANDIDATO-CAPITAL: «Entrevista» y «Descartado» le mandan un correo a la persona (una sola
     // vez). Se confirma antes, para que un toque sin querer no le escriba.
     const ya = new Set((p?.correos ?? []).map((x) => x.tipo));
@@ -646,60 +798,100 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
     );
   const c = t.campos;
   const deRegistro = p.origen === 'registro';
+  const pf = p.perfil ?? null;
+  const pt = textosPerfilCandidato(idioma);
+  const de = (k: PreguntaPerfil, v: string) => textoPerfil(k, v, idioma);
   const filas: [string, string][] = [
     [c.origen, deRegistro ? t.desdeRegistro : t.desdeWeb],
     ...(deRegistro ? [] : ([[c.documento, p.documento]] as [string, string][])),
     [c.celular, p.celular || '—'],
     [c.correo, p.correo || '—'],
     [c.zona, `${p.zona}, ${p.pais}`],
-    ...(deRegistro
+    // Lo que contestaba la app anterior (sin perfil de emprendedor).
+    ...(!pf && deRegistro
       ? ([
           [c.areas, (p.areas ?? []).map((a) => textoDe(TEXTO_AREA, a, idioma)).join(', ')],
           [c.inversion, textoDe(TEXTO_INVERSION, p.inversion ?? '', idioma)],
-          [c.horario, textoDe(TEXTO_HORARIO, p.horarioLlamada ?? '', idioma)],
         ] as [string, string][])
-      : ([
+      : []),
+    ...(!pf && !deRegistro
+      ? ([
           [c.local, p.tieneLocal ? `${t.si} · ${p.localDireccion}` : t.no],
           [c.dedicacion, p.dedicacion],
-        ] as [string, string][])),
+          [
+            c.lineas,
+            p.conoceLineas ? `${t.si}${p.lineasDetalle ? ` · ${p.lineasDetalle}` : ''}` : t.no,
+          ],
+          [c.redes, p.redes || '—'],
+        ] as [string, string][])
+      : []),
     [c.horas, nombreDe(t.horas, p.horas)],
-    [c.lineas, p.conoceLineas ? `${t.si}${p.lineasDetalle ? ` · ${p.lineasDetalle}` : ''}` : t.no],
-    ...(deRegistro ? [] : ([[c.redes, p.redes || '—']] as [string, string][])),
+    ...(p.horarioLlamada
+      ? ([[c.horario, textoDe(TEXTO_HORARIO, p.horarioLlamada, idioma)]] as [string, string][])
+      : []),
     [c.idioma, p.idioma === 'en' ? t.ingles : t.espanol],
     [c.recibida, fecha(p.creadoEn, idioma)],
   ];
-  const pt = textosPerfilCandidato(idioma);
-  const pf = p.perfil ?? null;
-  const siNo = (x: string | undefined) => (x === 'si' ? t.si : t.no);
   const perfilFilas: [string, string][] = pf
     ? [
-        [pt.capital, textoPerfil('capital', p.capital ?? '', idioma)],
-        [pt.origenCapital, textoPerfil('origenCapital', p.origenCapital ?? '', idioma)],
-        [pt.inicio, textoPerfil('inicio', p.inicio ?? '', idioma)],
-        [pt.residencia, textoPerfil('residencia', pf.residencia ?? '', idioma)],
-        [pt.ocupacion, textoPerfil('ocupacion', pf.ocupacion ?? '', idioma)],
-        [pt.equipo, textoPerfil('equipo', pf.equipo ?? '', idioma)],
-        [pt.negocio, `${siNo(pf.negocio)}${pf.negocioCual ? ` · ${pf.negocioCual}` : ''}`],
-        [pt.comercios, textoPerfil('comercios', pf.comercios ?? '', idioma)],
-        [pt.punto, siNo(pf.punto)],
-        [pt.vehiculo, siNo(pf.vehiculo)],
+        [pt.cargo, de('cargo', pf.cargo)],
+        [pt.aCargo, de('aCargo', pf.aCargo)],
+        [pt.anios, de('anios', pf.anios)],
+        [
+          pt.publicidad,
+          `${de('publicidad', pf.publicidad)}${pf.publicidadMes ? ` · ${de('publicidadMes', pf.publicidadMes)} ${t.alMes}` : ''}`,
+        ],
+        [pt.conductores, de('conductores', pf.conductores)],
+        [pt.comercios, de('comercios', pf.comercios)],
+        [pt.lineas, de('lineas', pf.lineas)],
+        [pt.empresa, de('empresa', pf.empresa)],
+        [pt.local, de('local', pf.local)],
+        [pt.instagram, pf.instagram || '—'],
+        [pt.lanzar, de('lanzar', pf.lanzar)],
       ]
     : [];
   const largos: [string, string][] = (
-    [
-      [c.experiencia, deRegistro ? '' : p.experiencia],
-      [c.comoConsigue, p.comoConsigue],
-      [c.porque, p.porque],
-    ] as [string, string][]
-  ).filter(([, v]) => v);
+    pf
+      ? [[pt.plan, pf.plan]]
+      : [
+          [c.experiencia, deRegistro ? '' : p.experiencia],
+          [c.comoConsigue, p.comoConsigue],
+          [c.porque, p.porque],
+        ]
+  ).filter(([, v]) => v) as [string, string][];
   return (
     <section className="super ficha-postulacion" data-testid="ficha-postulacion">
       {volver}
       <h1>
         {p.nombre} <Insignia tono={tonoDe(p.estado)}>{estadoDe(p.estado, idioma)}</Insignia>{' '}
+        <MarcaPrioridad p={p} idioma={idioma} />{' '}
         {p.esPrueba ? <span className="insignia">{t.prueba}</span> : null}
         <AyudaAqui guia="zone-manager-applications" idioma={idioma} />
       </h1>
+      {pf ? (
+        <div className="candidato-estimado" data-testid="candidato-estimado">
+          <p className="candidato-estimado-pregunta">{pt.estimado}</p>
+          <p className="candidato-estimado-monto">{de('estimado', pf.estimado)}</p>
+          <p className="candidato-estimado-nota">{t.notaEntrevista}</p>
+          <div className="fila-botones" role="group" aria-label={t.cuentaMonto}>
+            <span>{t.cuentaMonto}:</span>
+            {(['si', 'parte', 'no'] as const).map((x) => (
+              <button
+                key={x}
+                type="button"
+                className={p.cuentaMonto === x ? 'boton' : 'boton secundario'}
+                aria-pressed={p.cuentaMonto === x}
+                disabled={ocupado}
+                data-testid={`cuenta-monto-${x}`}
+                onClick={() => void guardar({ cuentaMonto: p.cuentaMonto === x ? '' : x })}
+              >
+                {nombreDe(t.cuentaMontoOpciones, x)}
+              </button>
+            ))}
+          </div>
+          <small>{t.prioridadAyuda(p.prioridad ?? 0)}</small>
+        </div>
+      ) : null}
       <dl className="ficha-datos">
         {filas.map(([k, v]) => (
           <div key={k}>
@@ -727,6 +919,7 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
           <p>{v}</p>
         </div>
       ))}
+      <Escribirle p={p} idioma={idioma} alCambiar={setP} />
       <h2>{t.correosTitulo}</h2>
       {(p.correos ?? []).length ? (
         <ul className="ficha-correos" data-testid="ficha-correos">
@@ -793,4 +986,186 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
       ) : null}
     </section>
   );
+}
+
+/**
+ * C-CANDIDATO-ESCRIBIRLE: la conversación con el candidato, dentro de su ficha y desde Divoox (el
+ * WhatsApp oficial o el correo de Divoox). Nunca el número personal de nadie del equipo: el botón que
+ * abre un WhatsApp personal queda escondido en «Más». Las plantillas rápidas se pueden editar.
+ */
+function Escribirle({
+  p,
+  idioma,
+  alCambiar,
+}: {
+  p: Postulacion;
+  idioma: Idioma;
+  alCambiar: (p: Postulacion) => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const canales = p.canales ?? {
+    whatsapp: false,
+    whatsappOficial: false,
+    ventanaAbierta: false,
+    correo: false,
+  };
+  const [canal, setCanal] = useState<'whatsapp' | 'correo'>(
+    canales.whatsapp ? 'whatsapp' : 'correo',
+  );
+  // El borrador del mensaje no se pierde al salir de la ficha (reglas-formularios).
+  const b = useBorrador({
+    formulario: `super-postulacion-gerente-mensaje-${p.id}`,
+    inicial: { texto: '' },
+    almacen: almacenNavegador,
+  });
+  const texto = b.valores.texto;
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const idiomaCandidato: Idioma = p.idioma === 'en' ? 'en' : 'es';
+  const puede = canal === 'whatsapp' ? canales.whatsapp : canales.correo;
+
+  async function mandar() {
+    setOcupado(true);
+    setError('');
+    setAviso('');
+    try {
+      const r = await pedir<{ mensaje: Mensaje; mensajes: Mensaje[] }>(
+        'POST',
+        `/datos/admin/postulaciones-gerente/${p.id}/mensajes`,
+        { canal, texto },
+      );
+      alCambiar({ ...p, mensajes: r.mensajes });
+      if (r.mensaje.resultado === 'fallo') setError(motivoDe(r.mensaje.motivo, idioma));
+      else {
+        await b.limpiar();
+        setAviso(r.mensaje.resultado === 'plantilla' ? t.enviadoPlantilla : t.enviado);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const mensajes = p.mensajes ?? [];
+  const digitos = p.celular.replace(/\D/g, '');
+  return (
+    <div className="candidato-escribirle" data-testid="candidato-escribirle">
+      <h2>{t.escribirle}</h2>
+      <p>{t.escribirleTexto}</p>
+      {mensajes.length ? (
+        <ol className="candidato-hilo" data-testid="candidato-hilo">
+          {mensajes.map((m) => (
+            <li
+              key={m.id}
+              className={m.direccion === 'entrada' ? 'candidato-hilo-entra' : 'candidato-hilo-sale'}
+            >
+              <small>
+                {m.direccion === 'entrada' ? p.nombre : m.autorNombre || t.equipo} ·{' '}
+                {nombreDe(t.canal, m.canal)} · {fecha(m.creadoEn, idioma)}
+                {m.direccion === 'salida' ? ` · ${nombreDe(t.resultado, m.resultado)}` : ''}
+              </small>
+              <p>{m.texto}</p>
+              {m.resultado === 'fallo' ? (
+                <small className="error-campo">{motivoDe(m.motivo, idioma)}</small>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="candidato-hilo-vacio">{t.hiloVacio}</p>
+      )}
+      <div className="super-filtros" role="tablist" aria-label={t.canalTitulo}>
+        {(['whatsapp', 'correo'] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            role="tab"
+            aria-selected={canal === x}
+            className={canal === x ? 'activa' : undefined}
+            disabled={x === 'whatsapp' ? !canales.whatsapp : !canales.correo}
+            onClick={() => setCanal(x)}
+          >
+            {nombreDe(t.canal, x)}
+          </button>
+        ))}
+      </div>
+      <small>
+        {canal === 'whatsapp'
+          ? canales.ventanaAbierta
+            ? t.ventanaAbierta
+            : t.ventanaCerrada
+          : t.porCorreo}
+      </small>
+      <div className="fila-botones" aria-label={t.plantillas}>
+        <span>{t.plantillas}:</span>
+        {PLANTILLAS_ESCRIBIRLE.map((x) => (
+          <button
+            key={x}
+            type="button"
+            className="boton secundario"
+            data-testid={`plantilla-${x}`}
+            onClick={() =>
+              b.setValores({
+                texto: textoPlantillaEscribirle(x, p.nombre, p.zona, idiomaCandidato),
+              })
+            }
+          >
+            {nombreDe(t.plantilla, x)}
+          </button>
+        ))}
+      </div>
+      <div className="campo">
+        <label htmlFor={`mensaje-${p.id}`}>{t.mensaje}</label>
+        <textarea
+          id={`mensaje-${p.id}`}
+          rows={4}
+          maxLength={2000}
+          value={texto}
+          onChange={(e) => b.setValores({ texto: e.target.value })}
+        />
+      </div>
+      <div className="fila-botones">
+        <button
+          type="button"
+          className="boton"
+          disabled={ocupado || !puede || texto.trim().length < 2}
+          onClick={() => void mandar()}
+        >
+          {ocupado ? t.enviando : canal === 'whatsapp' ? t.enviarWhatsapp : t.enviarCorreo}
+        </button>
+        {digitos ? (
+          <details className="candidato-mas">
+            <summary>{t.mas}</summary>
+            <a
+              href={`https://wa.me/${digitos}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="boton secundario"
+            >
+              {t.whatsappPersonal}
+            </a>
+            <small>{t.whatsappPersonalAyuda}</small>
+          </details>
+        ) : null}
+      </div>
+      {aviso ? (
+        <p className="ok" role="status">
+          {aviso}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Por qué no salió un mensaje, dicho para el equipo (nunca en silencio). */
+function motivoDe(motivo: string, idioma: Idioma) {
+  const t = enIdioma(T, idioma);
+  return new Map(Object.entries(t.motivos)).get(motivo) ?? t.motivoOtro(motivo);
 }

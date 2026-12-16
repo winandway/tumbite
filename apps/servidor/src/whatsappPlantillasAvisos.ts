@@ -123,10 +123,36 @@ export const AVISO = {
   // C-RESPUESTA-FUERA-DE-VENTANA (13 dic 2026): la respuesta del equipo cuando la persona escribió por
   // WhatsApp hace más de 24 horas (Meta no deja mandar texto libre fuera de esa ventana).
   respuestaSoporte: 'divoox_respuesta_soporte',
+  // C-CANDIDATO-ESCRIBIRLE (16 dic 2026): el primer mensaje del equipo a un candidato a Gerente de Zona
+  // cuando no hay una conversación abierta en las últimas 24 horas. Lleva el mensaje del equipo.
+  candidatoGerente: 'divoox_candidato_gerente',
 } as const;
 export type NombreAviso = (typeof AVISO)[keyof typeof AVISO];
 
 const PARES: readonly Par[] = [
+  // ───────── C-CANDIDATO-ESCRIBIRLE: la Gerencia le escribe sobre su postulación de Gerente de Zona.
+  par(
+    AVISO.candidatoGerente,
+    'soporte',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe la Gerencia de Divoox sobre tu postulación como Gerente de Zona de {{2}}: {{3}} Responde a este mensaje y seguimos la conversación por aquí.',
+      ejemplos: [
+        'María',
+        'Maracay',
+        'Revisamos tu postulación y queremos conversar contigo. ¿Qué dos o tres horarios te quedan bien esta semana?',
+      ],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is Divoox Management about your Zone Manager application for {{2}}: {{3}} Reply to this message and we’ll continue the conversation here.',
+      ejemplos: [
+        'Maria',
+        'Novi',
+        'We reviewed your application and we’d like to talk with you. What two or three times this week work for you?',
+      ],
+    },
+  ),
   // ───────── Soporte (C-RESPUESTA-FUERA-DE-VENTANA): contesta lo que la persona nos preguntó.
   par(
     AVISO.respuestaSoporte,

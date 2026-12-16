@@ -1659,17 +1659,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo llevo Divoox a mi ciudad?",
    "¿Cómo me postulo para Gerente de Zona?",
    "¿Qué pasa si mi ciudad todavía no tiene Divoox?",
-   "¿Tengo que invertir un monto exacto en publicidad?",
+   "¿Le pago algo a Divoox por llevarla a mi ciudad?",
    "¿Cuánto capital necesito para llevar Divoox a mi ciudad?",
    "¿Cuándo me llaman?"
   ],
   "pasos": [
    "Crea tu cuenta en Divoox con tu ciudad.",
    "En el inicio, toca «Puedes ser el Gerente de Zona →».",
-   "Llena el formulario corto y toca «Enviar».",
-   "Espera la llamada del equipo de Divoox en el horario que elegiste."
+   "Responde con un toque y escribe tu plan de al menos 200 caracteres.",
+   "Toca «Enviar».",
+   "Espera el mensaje o la llamada del equipo de Divoox."
   ],
-  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Arriba del formulario te contamos qué es el cargo y qué prepara el Gerente de Zona para el lanzamiento: los uniformes de su equipo, la publicidad local y su punto de atención, con un capital de lanzamiento propio que depende del tamaño de la ciudad. Antes de arrancar hacemos juntos un estudio de tu ciudad y te damos el monto estimado. Toca «Puedes ser el Gerente de Zona →» y llena el formulario: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si vives en esa ciudad, a qué te dedicas, si has dirigido un equipo, si tienes negocio propio, cuántos comercios conoces, si tienes local y vehículo, con cuánto capital cuentas para el lanzamiento, de dónde saldría, cuándo podrías empezar y el mejor horario para llamarte. Al final marcas que entiendes que el capital es tuyo. Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver. Al enviarlo, si dejaste tu correo te llega «Recibimos tu postul…"
+  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Arriba del formulario te contamos qué es el cargo: el Gerente de Zona lanza Divoox en su ciudad con su propio capital, para uniformes y chaquetas de su equipo, publicidad en redes y en la calle, eventos y su punto de atención. El capital depende del tamaño de la ciudad, y el monto exacto sale de un estudio que hacemos juntos antes de arrancar. Nunca se le paga nada a Divoox. Toca «Puedes ser el Gerente de Zona →» y llena el formulario, casi todo con un toque: tu nombre, tu celular o tu correo, tu país y tu ciudad; tu negocio o cargo más importante, cuántas personas tenías a cargo y por cuántos años; con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad; si has pagado publicidad y cuánto en un mes; a cuántos conductores y comercios podrías sumar; si diriges o conoces una línea de taxi o moto; si tienes empresa registrada y local; tu Instagram si quieres; cuándo podrías lanzar, tus horas al día y el mejor horario para llamarte. Al final escribes tu plan para los primeros tres meses, con al…"
  },
  {
   "idioma": "es",
@@ -5278,17 +5279,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I bring Divoox to my city?",
    "How do I apply to be a Zone Manager?",
    "What happens if Divoox is not in my city yet?",
-   "Do I have to invest an exact amount in advertising?",
+   "Do I pay Divoox anything to bring it to my city?",
    "How much capital do I need to bring Divoox to my city?",
    "When will you call me?"
   ],
   "pasos": [
    "Create your Divoox account with your city.",
    "On the home screen, tap “You can be the Zone Manager →”.",
-   "Fill out the short form and tap “Send”.",
-   "Wait for the Divoox team to call you at the time you chose."
+   "Answer with a tap and write your plan of at least 200 characters.",
+   "Tap “Send”.",
+   "Wait for the Divoox team’s message or call."
   ],
-  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. At the top of the form we explain the role and what the Zone Manager prepares for the launch: their team’s uniforms, local advertising and their service point, with launch capital of their own that depends on the size of the city. Before starting, we study your city together and give you the estimated amount. Tap “You can be the Zone Manager →” and fill out the form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you live in that city, what you do, whether you have led a team, whether you have your own business, how many businesses you know, whether you have a shop and a vehicle, how much capital you have for the launch, where it would come from, when you could start, and the best time to call you. At the end you check that you understand the capital is yours. What you type is saved automatically: if you close the app halfway, it is there when you come back. Once you send it, if you left…"
+  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. At the top of the form we explain the role: the Zone Manager launches Divoox in their city with their own capital, for their team’s uniforms and jackets, advertising on social media and on the street, events and their service point. The capital depends on the size of the city, and the exact amount comes from a study we do together before starting. Nothing is ever paid to Divoox. Tap “You can be the Zone Manager →” and fill out the form, almost all of it with a tap: your name, your mobile number or email, your country and city; your most important business or role, how many people you managed and for how many years; how much you think it takes to launch a delivery app in your city; whether you have paid for advertising and how much in a month; how many drivers and businesses you could bring; whether you run or know a taxi or motorcycle-taxi line; whether you have a registered company and a shop; your Instagram if you like; when you could launch, your hours a day and the best time to call you. At the end you write…"
  },
  {
   "idioma": "en",

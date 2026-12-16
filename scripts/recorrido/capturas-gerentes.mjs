@@ -107,12 +107,8 @@ const L = {
       celular: '+58 412 0000000',
       correo: 'andrea.postulacion@ejemplo.com',
       zona: 'Tu ciudad',
-      localDireccion: 'Avenida principal, local 1',
-      dedicacion: 'Tengo una tienda de repuestos para motos.',
-      negocioCual: 'Tienda de repuestos para motos',
-      experiencia: 'Dirijo un equipo de seis vendedores desde hace cinco años.',
-      comoConsigue: 'Reuniones en mi local, alianzas con comercios y publicidad en mis redes.',
-      porque: 'Quiero crecer con una empresa de tecnología en mi zona.',
+      instagram: '@repuestos.ejemplo',
+      plan: 'Arranco con los grupos de conductores que ya conozco y con diez comercios de mi zona. El primer mes hago publicidad en redes y en la calle, con uniformes para el equipo y un evento de lanzamiento en el centro.',
     },
     pais: 'Venezuela',
     si: 'Sí',
@@ -128,13 +124,8 @@ const L = {
       celular: '+1 248 555 0100',
       correo: 'andrea.application@example.com',
       zona: 'Your city',
-      localDireccion: 'Main Street, Suite 1',
-      dedicacion: 'I own a motorbike parts store.',
-      negocioCual: 'Motorbike parts store',
-      experiencia: 'I have led a team of six salespeople for five years.',
-      comoConsigue:
-        'Meetings at my store, partnerships with local shops and ads on my social media.',
-      porque: 'I want to grow with a technology company in my area.',
+      instagram: '@sampleparts',
+      plan: 'I start with the driver groups I already know and ten restaurants in my area. In the first month I run ads on social media and on the street, with uniforms for the team and a launch event downtown.',
     },
     pais: 'United States',
     si: 'Yes',
@@ -211,41 +202,50 @@ try {
     webpDocs(png, `web-gerentes-pagina-${idioma}`);
 
     const f = p.locator('form.form-gerente');
-    // Las preguntas de sí o no, en orden: negocio propio, local o punto, vehículo, líneas de taxi.
-    const sino = (n, valor) =>
-      f.locator('fieldset.gerentes-sino').nth(n).getByRole('radio', { name: valor }).check();
-    await sino(0, T.si);
-    await sino(1, T.si);
+    // C-CANDIDATO-CAPITAL v2: cada pregunta de opciones es un grupo de botones con su testid.
+    const elegir = (campo, valor) =>
+      f.getByTestId(`gerente-${campo}`).locator(`input[value="${valor}"]`).check();
     for (const [campo, valor] of Object.entries(T.datos))
       await f.locator(`[name="${campo}"]`).fill(valor);
     await f.locator('select[name="pais"]').selectOption(T.pais);
-    // C-CANDIDATO-CAPITAL: el perfil de emprendedor y el capital de lanzamiento.
     for (const [campo, valor] of [
-      ['residencia', 'mas_5'],
-      ['ocupacion', 'negocio_propio'],
-      ['equipo', '6_20'],
-      ['comercios', '6_20'],
-      ['horas', '5-6'],
-      ['capital', '3000_5000'],
-      ['origenCapital', 'propio'],
-      ['inicio', 'un_mes'],
+      ['cargo', 'dueno_empleados'],
+      ['aCargo', '11_50'],
+      ['anios', 'mas_3'],
+      ['publicidad', 'ambas'],
+      ['publicidadMes', '300_1000'],
+      ['conductores', '20_100'],
+      ['comercios', '10_30'],
+      ['lineas', 'conozco'],
+      ['empresa', 'si'],
+      ['local', 'si'],
+      ['lanzar', 'este_mes'],
     ])
-      await f.locator(`select[name="${campo}"]`).selectOption(valor);
-    await sino(2, T.no);
-    await sino(3, T.no);
+      await elegir(campo, valor);
+    await f.locator('select[name="estimado"]').selectOption('25000');
+    await f.locator('select[name="horas"]').selectOption('5-6');
+    await f.locator('select[name="horario"]').selectOption('tarde');
     for (const casilla of await f.getByRole('checkbox').all()) await casilla.check();
-    await f.locator('[name="nombre"]').scrollIntoViewIfNeeded();
     await f.getByTestId('gerentes-encabezado').scrollIntoViewIfNeeded();
     png = join(ORIGINALES, `web-gerentes-formulario-${idioma}.png`);
     await p.screenshot({ path: png });
     webpDocs(png, `web-gerentes-formulario-${idioma}`);
-    await f.locator('select[name="capital"]').scrollIntoViewIfNeeded();
+    // La parte del lanzamiento y la publicidad: el estimado y lo que ha pagado.
     await p.evaluate(() =>
-      document.querySelector('select[name="capital"]')?.scrollIntoView({ block: 'center' }),
+      document
+        .querySelector('[data-testid="gerente-estimado"]')
+        ?.scrollIntoView({ block: 'start' }),
     );
     png = join(ORIGINALES, `web-gerentes-capital-${idioma}.png`);
     await p.screenshot({ path: png });
     webpDocs(png, `web-gerentes-capital-${idioma}`);
+    // El plan de al menos 200 caracteres y la casilla del capital.
+    await p.evaluate(() =>
+      document.querySelector('[data-testid="gerente-plan"]')?.scrollIntoView({ block: 'center' }),
+    );
+    png = join(ORIGINALES, `web-gerentes-plan-${idioma}.png`);
+    await p.screenshot({ path: png });
+    webpDocs(png, `web-gerentes-plan-${idioma}`);
 
     await f.getByRole('button', { name: T.enviar }).click();
     await p.locator('.ld-form-listo').waitFor({ timeout: 30_000 });

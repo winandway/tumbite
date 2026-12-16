@@ -7348,6 +7348,37 @@ CREATE TABLE IF NOT EXISTS postulaciones_gerente_correos (
   enviado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (postulacion_id, tipo)
 );
+-- C-CANDIDATO-ESCRIBIRLE (16 dic 2026, pedido de Richard por Gerencia): la conversación de la ficha de
+-- un candidato a Gerente de Zona. El equipo le escribe por el WhatsApp oficial de Divoox (con su
+-- plantilla fuera de la ventana de 24 h) o por el correo de Divoox, y la respuesta del candidato vuelve
+-- aquí, con fecha. `para`: su celular (E.164) o su correo, para reconocer la respuesta. `hilo`: la
+-- clave de la dirección de respuesta del correo. `referencia`: el id del mensaje de Meta o del correo
+-- (una respuesta repetida no entra dos veces).
+CREATE TABLE IF NOT EXISTS postulaciones_gerente_mensajes (
+  id TEXT PRIMARY KEY,
+  postulacion_id TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('whatsapp', 'correo')),
+  direccion TEXT NOT NULL CHECK (direccion IN ('salida', 'entrada')),
+  texto TEXT NOT NULL,
+  para TEXT NOT NULL DEFAULT '',
+  hilo TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  autor_nombre TEXT NOT NULL DEFAULT '',
+  resultado TEXT NOT NULL CHECK (resultado IN ('enviado', 'plantilla', 'fallo', 'recibido')),
+  motivo TEXT NOT NULL DEFAULT '',
+  referencia TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_ficha
+  ON postulaciones_gerente_mensajes(postulacion_id, creado_en);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_para
+  ON postulaciones_gerente_mensajes(canal, para, creado_en);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_hilo
+  ON postulaciones_gerente_mensajes(hilo) WHERE hilo <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_ref
+  ON postulaciones_gerente_mensajes(canal, referencia) WHERE referencia IS NOT NULL;
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_entradas
+  ON postulaciones_gerente_mensajes(direccion, creado_en);
 
 -- 0.5b-2 (30 nov 2026): el llamado a conectarse cuando la ciudad está en rojo. Una fila por llamado
 -- (los topes por persona se cuentan aquí) y `conectado_en` si se conectó por el aviso.

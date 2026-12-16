@@ -34,6 +34,7 @@ const TEXTOS = {
     pedido: 'Pedido nuevo',
     incidencia: 'Incidencia en una entrega',
     estado: 'Página de estado',
+    candidato: 'Un candidato a Gerente de Zona respondió',
     otro: 'Aviso',
   },
   en: {
@@ -54,6 +55,7 @@ const TEXTOS = {
     pedido: 'New order',
     incidencia: 'Delivery issue',
     estado: 'Status page',
+    candidato: 'A Zone Manager candidate replied',
     otro: 'Notification',
   },
 };
@@ -75,6 +77,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     // C-CAMBIAR-FOTO-PERFIL: las dos fotos están arriba en Verificaciones.
     case 'foto':
       return `${raiz}/verifications`;
+    // C-CANDIDATO-ESCRIBIRLE: la respuesta está en la conversación de su ficha.
+    case 'candidato':
+      return `${raiz}/zone-manager-applications/${id}`;
     case 'restaurante':
       return `${raiz}/restaurants/${id}`;
     case 'linea':
