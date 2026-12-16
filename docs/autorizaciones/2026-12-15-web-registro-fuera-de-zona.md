@@ -2,8 +2,8 @@
 
 Módulo: web
 Tipo: normal
-Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
-Cita: «cada rama que ya está en camino y toca módulos congelados (la página de estado toca la web; el registro fuera de zona toca la web y el superadmin) necesita su papel en docs/autorizaciones citando a Richard»
+Aprobó: Richard (por Gerencia, 15 dic 2026)
+Cita: «de ahora en adelante, esa parte la vamos a poner más amigable… hacemos un formulario que pregunte su nombre, su dato, la ciudad… para saber el perfil de ese usuario»
 Rama: fase-registro-fuera-de-zona (sesión bases-por-estado; sin commits todavía al escribir este papel)
 
 ## Qué se cambia
@@ -12,7 +12,7 @@ Los cambios de la web pública para el registro de personas fuera de una zona ab
 
 ## Por qué
 
-Pedido de Richard por Gerencia del 15 de diciembre, en curso en la sesión bases-por-estado: que quien se registra fuera de una zona abierta tenga su camino. La sesión de la rama completa aquí el motivo con el dato real antes de subir.
+Richard pidió el 15 de diciembre que el registro de quien está fuera de una zona abierta sea más amigable: un formulario con su nombre, su dato y su ciudad, para conocer el perfil de esa persona. La sesión de la rama agrega aquí el dato real (cuántos se quedaron sin poder registrarse) antes de subir.
 
 ## Riesgo y consecuencias
 

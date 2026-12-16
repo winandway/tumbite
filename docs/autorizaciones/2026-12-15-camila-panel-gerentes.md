@@ -3,7 +3,7 @@
 Módulo: camila
 Tipo: normal
 Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
-Cita: «cada rama que ya está en camino y toca módulos congelados (la página de estado toca la web; el registro fuera de zona toca la web y el superadmin) necesita su papel en docs/autorizaciones citando a Richard»
+Cita: «responder las preguntas de Loriana y arreglar lo que vio» (pedido de Richard, en palabras de Gerencia)
 Rama: claude/fase-panel-gerentes-operaciones-982dec (commit 6dd7ab0f67)
 
 ## Qué se cambia

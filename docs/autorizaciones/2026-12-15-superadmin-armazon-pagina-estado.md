@@ -2,8 +2,8 @@
 
 Módulo: superadmin-armazon
 Tipo: normal
-Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
-Cita: «cada rama que ya está en camino y toca módulos congelados (la página de estado toca la web; el registro fuera de zona toca la web y el superadmin) necesita su papel en docs/autorizaciones citando a Richard»
+Aprobó: Richard (por Gerencia, 15 dic 2026)
+Cita: «Necesitamos una página web que se llame ejemplo divoox.com/salud… mostrar en qué estado estamos… Como las grandes, necesitamos publicar eso urgente»
 Rama: fase-pagina-estado (commits 058db40cd5 y 9861726f5d)
 
 ## Qué se cambia
