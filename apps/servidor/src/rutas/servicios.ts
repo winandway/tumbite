@@ -621,36 +621,43 @@ export async function estadoDelConductor(
 }> {
   // La fila de repartidores nace la primera vez que usa la app; antes, su zona es la de su cuenta
   // (y si no tiene, la misma de fábrica que usa la tabla de repartidores).
-  const rep = await db
-    .prepare(
-      `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
-         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
-    )
-    .bind(conductorId)
-    .first<{ zona_id: string; vehiculo_activo_id: string | null }>();
-  const vehiculo = rep?.vehiculo_activo_id
-    ? await db
-        .prepare(
-          'SELECT id, tipo, estado, categoria, anio, plazas, carroceria FROM vehiculos WHERE id = ? AND conductor_id = ?',
-        )
-        .bind(rep.vehiculo_activo_id, conductorId)
-        .first<{
-          id: string;
-          tipo: string;
-          estado: string;
-          categoria: string;
-          anio: number | null;
-          plazas: number | null;
-          carroceria: string | null;
-        }>()
-    : null;
-  // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
-  const leida = await graciaDe(db, conductorId);
-  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
-  const vale = (v: { estado: string } | null) =>
-    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
-  const [lista, habs, prefs, compat, faltan] = await Promise.all([
-    catalogo(db, rep?.zona_id ?? null),
+  // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez (con la base del panel de
+  // servicios, `agrupador.ts`, sale en pocas tandas). El vehículo activo se lee unido a su ficha.
+  const edadesDe = serviciosQuePidenEdad(db).then(async (piden) => ({
+    piden,
+    edades: piden.length
+      ? await edadPorServicio(db, conductorId, piden)
+      : new Map<string, { falta: string | null }>(),
+  }));
+  // Si lo de abajo falla primero, este error no queda suelto (se espera más abajo).
+  edadesDe.catch(() => undefined);
+  const [rep, vehiculo, leida, prueba, habs, prefs, compat] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+      )
+      .bind(conductorId)
+      .first<{ zona_id: string; vehiculo_activo_id: string | null }>(),
+    db
+      .prepare(
+        `SELECT v.id, v.tipo, v.estado, v.categoria, v.anio, v.plazas, v.carroceria
+           FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id AND v.conductor_id = r.usuario_id
+          WHERE r.usuario_id = ?`,
+      )
+      .bind(conductorId)
+      .first<{
+        id: string;
+        tipo: string;
+        estado: string;
+        categoria: string;
+        anio: number | null;
+        plazas: number | null;
+        carroceria: string | null;
+      }>(),
+    // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
+    graciaDe(db, conductorId),
+    esCuentaPrueba(db, conductorId),
     db
       .prepare('SELECT servicio_id, estado, vence_en FROM habilitaciones WHERE conductor_id = ?')
       .bind(conductorId)
@@ -662,6 +669,13 @@ export async function estadoDelConductor(
     db
       .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
       .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+  ]);
+  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
+  const vale = (v: { estado: string } | null) =>
+    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
+  const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
+    catalogo(db, rep?.zona_id ?? null),
+    edadesDe,
     db
       .prepare(
         `SELECT sr.servicio_id, sr.requisito FROM servicio_requisitos sr
@@ -693,10 +707,6 @@ export async function estadoDelConductor(
   ]);
   // C-EDAD-POR-PAIS: la edad de CADA servicio se mira con la fecha guardada y la edad de su país (no con
   // el requisito suelto, que es uno para todos): falta si no hay fecha o no llega a la de ese servicio.
-  const pidenEdad = await serviciosQuePidenEdad(db);
-  const edades = pidenEdad.length
-    ? await edadPorServicio(db, conductorId, pidenEdad)
-    : new Map<string, { falta: string | null }>();
   const faltanConEdad = [
     ...faltan.results.filter((f) => f.requisito !== REQUISITO_EDAD),
     ...pidenEdad
@@ -706,7 +716,6 @@ export async function estadoDelConductor(
   const hab = new Map(habs.results.map((h) => [h.servicio_id, h]));
   const pref = new Map(prefs.results.map((p) => [p.servicio_id, p.activa === 1]));
   const ahora = ahoraSql();
-  const prueba = await esCuentaPrueba(db, conductorId);
   const serviciosConductor = lista.map((s) =>
     evaluarServicio({
       s,

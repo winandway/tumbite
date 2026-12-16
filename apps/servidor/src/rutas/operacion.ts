@@ -24,6 +24,7 @@ import { TAREA_SIN_RESPONDER } from '../sinResponder';
 import { TAREA_CORREOS_PERDIDOS, contarPerdidos, reenviarPerdidos } from '../correosPerdidos';
 import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
+import { agrupador } from '../agrupador';
 import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '../llegadaEstimada';
 import { avisarAutorizacionesPorVencer } from '../autorizacionVencida';
 import { flotasActivas } from './flota';
@@ -1477,6 +1478,25 @@ operacion.get('/restaurante/tablero', async (c) => {
 export async function miFicha(c: Ctx) {
   const u = exigir(c, 'repartidor');
   const db = base(c);
+  // C-MENOS-LLAMADAS: la ficha y el país de su zona, en una sola llamada. Las dos altas (la fila y el ID
+  // de su país) solo corren si de verdad falta algo; antes corrían en cada pregunta sin escribir nada.
+  const [filas, zonas] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT * FROM repartidores WHERE usuario_id = ?').bind(u.id),
+    db
+      .prepare(
+        `SELECT z.pais FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+           JOIN zonas z ON z.id = ${ZONA_REAL_SQL} WHERE u.id = ?`,
+      )
+      .bind(u.id),
+  ]);
+  const ya = filas?.results[0];
+  const pais = zonas?.results[0]?.pais;
+  const codigo = ya?.codigo == null ? null : String(ya.codigo);
+  if (
+    ya &&
+    (pais == null || (codigo && codigo.slice(0, 2).toUpperCase() === String(pais).toUpperCase()))
+  )
+    return { u, db, ficha: ya };
   await db.prepare(ALTA_REPARTIDOR).bind(u.id).run();
   // Cada repartidor tiene su ID de su país y ciudad reales (VE-ELV-000003) en cuanto se sabe su ciudad.
   await asegurarCodigoRepartidor(db, u.id);
@@ -1631,17 +1651,49 @@ operacion.put('/admin/ganar-por-tiempo', async (c) => {
 });
 
 operacion.get('/repartidor/estado', async (c) => {
-  const { u, db, ficha } = await miFicha(c);
-  const bloqueFlex = await bloqueFlexDe(db, u.id);
-  const activo = await entregaActiva(db, u.id);
-  // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada (lo normal) ninguna foto pendiente se muestra.
-  const selfiePendiente = await db
-    .prepare(
-      `SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(await fotoAlConectarEncendida(db, u.id))}`,
-    )
-    .bind(u.id)
-    .first<{ clave: string }>();
-  const terminos = await terminosPorAceptar(db, u.id);
+  const { u, db: suelta, ficha } = await miFicha(c);
+  // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez y sale en un solo lote
+  // (`agrupador.ts`, solo lecturas). Los hitos van con la base suelta: guardan su memoria de un minuto.
+  const db = agrupador(suelta);
+  const [
+    bloqueFlex,
+    activo,
+    selfiePendiente,
+    terminos,
+    lidera,
+    porTiempo,
+    reputacion,
+    enOperacion,
+    telefono,
+    desconexion,
+  ] = await Promise.all([
+    bloqueFlexDe(db, u.id),
+    entregaActiva(db, u.id),
+    // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada (lo normal) ninguna foto pendiente se muestra.
+    fotoAlConectarEncendida(db, u.id).then((si) =>
+      si
+        ? db
+            .prepare(
+              `SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(si)}`,
+            )
+            .bind(u.id)
+            .first<{ clave: string }>()
+        : null,
+    ),
+    terminosPorAceptar(db, u.id),
+    db
+      .prepare('SELECT 1 AS si FROM equipos WHERE lider_id = ? AND activo = 1 LIMIT 1')
+      .bind(u.id)
+      .first(),
+    leerPorTiempo(db),
+    reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id),
+    db
+      .prepare("SELECT tipo FROM conductor_ocupacion WHERE conductor_id = ? AND tipo = 'operacion'")
+      .bind(u.id)
+      .first<{ tipo: 'operacion' }>(),
+    telefonoPorVerificar(c.env, db, u.id),
+    Number(ficha.conectado) === 1 ? null : desconexionAjena(db, u.id),
+  ]);
   // Días sin conectarse (desde su última ubicación), solo si son DIAS_PARA_VERIFICAR_AL_VOLVER o más.
   const ultima = ficha.ubicacion_en ? Date.parse(`${String(ficha.ubicacion_en)}Z`) : NaN;
   const dias = Number.isFinite(ultima) ? Math.floor((Date.now() - ultima) / 86_400_000) : 0;
@@ -1669,24 +1721,19 @@ operacion.get('/repartidor/estado', async (c) => {
       Number(ficha.conectado) !== 1 && dias >= DIAS_PARA_VERIFICAR_AL_VOLVER ? dias : null,
     selfieControlPendiente: Boolean(selfiePendiente),
     // C-TELEFONO-VUELTA: los últimos 4 del teléfono que hay que confirmar por SMS (o null).
-    telefonoPorVerificar: await telefonoPorVerificar(c.env, db, u.id),
+    telefonoPorVerificar: telefono,
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
     // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
     // el botón para volver). Conectado no se lee nada.
-    desconexion: Number(ficha.conectado) === 1 ? null : await desconexionAjena(db, u.id),
+    desconexion,
     // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi no encontraban su equipo): si es Gerente (lidera
     // un equipo activo), Driver le pone «Mi equipo» arriba en Cuenta y una tarjeta en Inicio. Solo lee.
-    lideraEquipo: Boolean(
-      await db
-        .prepare('SELECT 1 AS si FROM equipos WHERE lider_id = ? AND activo = 1 LIMIT 1')
-        .bind(u.id)
-        .first(),
-    ),
+    lideraEquipo: Boolean(lidera),
     // C-GANAR-POR-TIEMPO: si está encendido, el repartidor elige cómo cobrar.
-    ganarPorTiempo: await (async () => {
-      const t = await leerPorTiempo(db);
+    ganarPorTiempo: (() => {
+      const t = porTiempo;
       return {
         activo: t.centavosHora > 0,
         centavosHora: t.centavosHora,
@@ -1703,11 +1750,9 @@ operacion.get('/repartidor/estado', async (c) => {
     tipo: ficha.tipo,
     puntos: Number(ficha.puntos),
     // C-PUNTOS-POR-COMISION: el nivel por puntos y el premio del siguiente hito (tabla de configuración).
-    nivel: nivelDe(Number(ficha.puntos), await hitosConfig(db)),
+    nivel: nivelDe(Number(ficha.puntos), await hitosConfig(suelta)),
     // C-REWARDS-PILOTO: el nivel de reputación, solo si Rewards está activo para este repartidor.
-    reputacion:
-      (await reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id)) ??
-      undefined,
+    reputacion: reputacion ?? undefined,
     // C-REVISOR-SIN-TRATO-ESPECIAL: sin entrega real, null para todos (ya no hay entrega de práctica).
     activo: activo
       ? {
@@ -1760,16 +1805,7 @@ operacion.get('/repartidor/estado', async (c) => {
     // comida (C-FLEX-OCUPACION); la app lo dice en vez de «Buscando pedidos cerca de ti…».
     // C-FLEX-EXCLUSIVO: el bloque de Flex en curso; la app cambia entera al modo bloque.
     bloqueFlex,
-    ocupadoEn: bloqueFlex
-      ? 'ruta_flex'
-      : ((
-          await db
-            .prepare(
-              "SELECT tipo FROM conductor_ocupacion WHERE conductor_id = ? AND tipo = 'operacion'",
-            )
-            .bind(u.id)
-            .first<{ tipo: 'operacion' }>()
-        )?.tipo ?? null),
+    ocupadoEn: bloqueFlex ? 'ruta_flex' : (enOperacion?.tipo ?? null),
   });
 });
 
@@ -2949,21 +2985,36 @@ function conDatosRestaurante(f: FilaPedido) {
 
 operacion.get('/repartidor/ofertas', async (c) => {
   const { u, db, ficha } = await miFicha(c);
-  // C-TURNO-REPARTO: si está libre y conectado, los pedidos de su ciudad más cercanos a él van primero.
-  await repartirOfertas(db, c.env, {
-    cerca:
-      Number(ficha.conectado) === 1 && ficha.zona_id && ficha.lat != null && ficha.lng != null
-        ? { zona: String(ficha.zona_id), lat: Number(ficha.lat), lng: Number(ficha.lng) }
-        : null,
-  });
-  const { results } = await db
+  const misOfertas = db
     .prepare(
       `SELECT p.*, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, r.tipo_comercio AS restaurante_tipo, o.creada_en AS oferta_en
       FROM ofertas o JOIN pedidos p ON p.id = o.pedido_id JOIN restaurantes r ON r.id = p.restaurante_id
       WHERE o.repartidor_id = ? AND o.estado = 'ofrecida' AND p.repartidor_id IS NULL`,
     )
-    .bind(u.id)
-    .all<FilaPedido>();
+    .bind(u.id);
+  // C-MENOS-LLAMADAS: en un solo viaje a la base, «¿hay algo que vencer o repartir?» y sus ofertas. El
+  // reparto corre solo si hay algo: son las mismas dos condiciones con las que repartirOfertas actúa (una
+  // oferta vencida o un pedido sin repartidor); sin ninguna, no haría nada. Si repartió, se vuelve a leer.
+  const [trabajo, mias] = await db.batch([
+    db
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM ofertas WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?))
+             OR EXISTS (SELECT 1 FROM pedidos p WHERE ${PEDIDO_SIN_REPARTIDOR}) AS hay`,
+      )
+      .bind(`-${SEGUNDOS_OFERTA} seconds`),
+    misOfertas,
+  ]);
+  let results = (mias?.results ?? []) as FilaPedido[];
+  if (Number((trabajo?.results[0] as { hay?: number } | undefined)?.hay) === 1) {
+    // C-TURNO-REPARTO: si está libre y conectado, los pedidos de su ciudad más cercanos a él van primero.
+    await repartirOfertas(db, c.env, {
+      cerca:
+        Number(ficha.conectado) === 1 && ficha.zona_id && ficha.lat != null && ficha.lng != null
+          ? { zona: String(ficha.zona_id), lat: Number(ficha.lat), lng: Number(ficha.lng) }
+          : null,
+    });
+    results = (await misOfertas.all<FilaPedido>()).results;
+  }
   // Como en DoorDash y Uber: la oferta trae el viaje completo (hasta el local y hasta la casa),
   // los minutos estimados y cuántos artículos lleva, para decidir en 45 segundos con todo a la vista.
   const yo =
