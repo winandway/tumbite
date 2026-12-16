@@ -866,6 +866,10 @@ export function ViajeActivo({
     : viaje.estado === 'en_curso'
       ? rotuloDelPunto(tOferta.rotuloLlevar, viaje.destino_sector)
       : rotuloDelPunto(tOferta.rotuloRecoger, viaje.origen_sector);
+  // Con la zona en grande, la calle va debajo, más pequeña.
+  const estiloDireccion = zonaDelPaso
+    ? { fontSize: 13, color: '#666B73' }
+    : { fontWeight: '800' as const, color: C.secundario };
   const punto = parada
     ? { lat: parada.lat, lng: parada.lng }
     : viaje.estado === 'en_curso'
@@ -1204,15 +1208,7 @@ export function ViajeActivo({
               {zonaDelPaso}
             </Text>
           ) : null}
-          <Text
-            style={
-              zonaDelPaso
-                ? { fontSize: 13, color: '#666B73' }
-                : { fontWeight: '800', color: C.secundario }
-            }
-          >
-            {direccion}
-          </Text>
+          <Text style={estiloDireccion}>{direccion}</Text>
         </View>
         {/* C-FOTOS-PUBLICAS: si el punto al que va es un lugar propio medido, sus fotos aprobadas. */}
         <AsiSeVeElLugar punto={{ lat: punto.lat, lng: punto.lng }} idioma={idioma} />
