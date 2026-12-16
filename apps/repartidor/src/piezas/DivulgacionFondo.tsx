@@ -28,6 +28,7 @@ export function DivulgacionFondo() {
     <Modal
       visible={pedido !== null}
       animationType="slide"
+      presentationStyle="pageSheet"
       onRequestClose={() => responder(false)}
       testID="divulgacion-fondo"
     >
