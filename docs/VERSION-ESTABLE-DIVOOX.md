@@ -114,6 +114,20 @@ nunca se queda sin destino. No queda como pendiente de Richard.
   producción. Ahí se restaura la copia de la base de pruebas siguiendo la guía de restauración, se
   cuadran el dinero y los viajes contra el original y se mide cuánto tarda todo. Se hace cuando la
   versión estable haya entrado a la rama principal. Sin ese ensayo hecho y medido no se declara la 1.0.
+  - **Hecho el 16 de diciembre de 2026, en verde** (guion `scripts/estable/ensayo-recuperacion.mjs`,
+    candado C-ENSAYO-RECUPERACION). La plataforma no deja bajar los archivos de la copia del sitio de
+    pruebas (solo listarlos) y su base no se toca, así que la copia salió de la misma vista previa,
+    sembrada por los guiones de siempre: 495 tablas, 3.952 filas, 38 saldos del libro de dinero, 24
+    viajes y 39 pedidos. Se respaldó con el código de producción, se borraron a propósito el libro de
+    dinero y los viajes (42 números distintos), y se restauró con el código de emergencia. Después:
+    cero diferencias tabla por tabla, el dinero cuadrado por cuenta, bolsillo y moneda, los viajes y
+    pedidos por estado iguales, todos los candados de la base de vuelta, cero llaves rotas y la salud
+    en verde. Tiempos: el respaldo, 131 segundos; la restauración, 76 segundos; del daño a la
+    conciliación completa, 105 segundos.
+  - **Hallazgo:** el respaldo tarda unos dos minutos aunque haya pocas filas, porque escribe un
+    archivo por cada una de las casi quinientas tablas. Crece con el número de tablas, no con los
+    datos. No frena la 1.0, pero se vigila: si el respaldo diario de producción empieza a fallar por
+    tiempo, la pieza «respaldo» de la salud lo dice (C-RESPALDO-REAL).
 - **Manifiesto de la versión.** Ese día se marca la versión con la etiqueta `divoox-estable-1.0`, y la
   etiqueta guarda el sistema entero, no solo el código: el commit, la versión del servidor publicada, la
   versión de Driver, del cliente y de Merchant en cada tienda, los servicios externos de Cloudflare, el
