@@ -67,4 +67,6 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
   ],
   ['La hora de inicio va antes que la de fin.', 'The start time goes before the end time.'],
   ['Escribe el mensaje o elige una plantilla.', 'Write the message or pick a template.'],
+  // C-CANDIDATO-ESCRIBIRLE: el equipo le escribe a un candidato desde su ficha.
+  ['Escribe el mensaje.', 'Write the message.'],
 ];
