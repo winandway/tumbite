@@ -157,6 +157,7 @@ import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
+import { ponerAppPuente, puenteKycZona } from './rutas/puenteKycZona';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
@@ -1459,6 +1460,9 @@ app.route('/datos', programaReferidos);
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
 app.route('/datos', permisosGerenteRutas);
+// C-KYC-ZONA: la bandeja de Verificaciones del superadmin, recortada a la ciudad del gerente.
+app.route('/datos', puenteKycZona);
+ponerAppPuente(app);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
 app.route('/datos', creditoConductor);

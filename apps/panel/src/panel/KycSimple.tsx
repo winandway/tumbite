@@ -9,6 +9,7 @@ import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
 import { FotoGrande, type ResumenCara, T_VERIFICACIONES, deTabla } from './KycPiezas';
 import { avisarDecision } from './sonarEvento';
+import { useModoKycZona } from './puenteAdmin';
 import './kycSimple.css';
 
 /**
@@ -1075,6 +1076,8 @@ function TarjetaDoc({
   pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
 }) {
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
+  // C-KYC-ZONA: leer la placa con la IA es del superadmin (cuesta y no hace falta para decidir).
+  const zona = useModoKycZona();
   const [pidiendo, setPidiendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [bloquear, setBloquear] = useState(false);
@@ -1234,7 +1237,7 @@ function TarjetaDoc({
               ? 'La placa todavía no se ha leído en esta foto.'
               : 'The plate has not been read in this photo yet.'}
           </span>
-          {d.accion?.tipo === 'vehiculo_doc' ? (
+          {d.accion?.tipo === 'vehiculo_doc' && !zona ? (
             <>
               {' '}
               <button

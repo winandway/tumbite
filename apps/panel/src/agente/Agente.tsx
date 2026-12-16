@@ -45,6 +45,8 @@ import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
+import { VerificacionesZona, TEXTOS_VERIFICACIONES_ZONA } from './VerificacionesZona';
+import './verificacionesZona.css';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import { MiPerfil, TarjetaPerfil } from './Perfil';
 import { textosPerfil } from './textosPerfil';
@@ -681,6 +683,7 @@ function Dentro({
     | 'ayuda'
     | 'recargas'
     | 'billetera'
+    | 'kyc'
   >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
@@ -718,8 +721,13 @@ function Dentro({
   const tre = enIdioma(TEXTOS_RECARGAS, idioma);
   // C-AVISOS-GENERALES: «Avisos» a los conductores de su ciudad, solo con su permiso encendido.
   const veAvisos = yo.permisos?.['avisos.conductores'] === true;
+  // C-KYC-ZONA: «Verificaciones» de su ciudad (la bandeja del superadmin, después del robot), con su permiso.
+  const veKyc = yo.permisos?.['kyc.revisar'] === true;
   const pestanas = [
     ['inicio', t.inicio, House],
+    ...(veKyc
+      ? ([['kyc', enIdioma(TEXTOS_VERIFICACIONES_ZONA, idioma).pestana, ShieldCheck]] as const)
+      : []),
     ['recargas', tre.pestana, Smartphone],
     // C-BILLETERA-GANANCIAS: «Mi billetera», solo del Gerente de Zona (nunca de su equipo).
     ...(!op && equipo.vista?.esGerente
@@ -926,6 +934,8 @@ function Dentro({
           fallo={soporte.fallo}
           releer={soporte.releer}
         />
+      ) : vista === 'kyc' && veKyc ? (
+        <VerificacionesZona idioma={idioma} />
       ) : vista === 'recargas' ? (
         <Recargas
           idioma={idioma}

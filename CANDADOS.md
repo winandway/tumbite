@@ -12453,3 +12453,22 @@ pantalla.
 - **Lo que se queda a propósito:** la cocina «Comida cubana» / Cuban food (`/food/cuban`, un tipo de restaurante), los platos («Cubano») y el nombre «Cuba» en `paisesNombres.ts`, que solo sirve para mostrar nombres de países.
 - **Cómo comprobar:** `apps/panel/src/sitio/sinJurisdiccionesRestringidas.test.ts` (cobertura, ciudades y direcciones del mapa) y `apps/servidor/src/sinJurisdiccionesRestringidas.test.ts` (410 en cada variante). Vistas en ROJO reintroduciendo Cuba en `PAISES` y apagando el 410: fallan 3.
 - **Qué NO tocar:** no volver a agregar ninguno de esos países o ciudades a la cobertura, aunque sea como «pronto»; no quitar el 410; no abrir servicio, cobro ni registro en ellos. Antes de abrir un país nuevo se cruza con esta lista.
+
+## C-KYC-ZONA · los Gerentes revisan la verificación de los conductores de su ciudad (15 dic 2026) — todos los países · servidor y panel del gerente
+
+- **Qué pasó:** en Valencia, Loriana Ortega y Fernando Bustillo (Gerentes de Operaciones) tenían que mandar cada verificación al superadmin; Richard ordenó darles la de su ciudad.
+- **Qué se hizo:** permiso `kyc.revisar` (nace cerrado, delegable, con auditoría). El puente `rutas/puenteKycZona.ts` atiende `/datos/agent/admin/*`: lista cerrada de 21 rutas de verificación, solo repartidores, alcance de UNA zona, la bandeja solo con lo que el robot ya miró (`MINUTOS_ROBOT_PRIMERO` = 10) y sin caché. Las decisiones quedan firmadas por la cuenta de sistema `gerencia-gz-<id>` / `gerencia-op-<id>` (rol admin, apagada, sin clave), porque el disparador de identidad exige un admin. En el panel, `puenteAdmin.ts` reescribe las llamadas y `ModoKycZona` esconde lo que es solo del superadmin (saldo, liberar foto, dar plazo, leer la placa, abrir zona).
+- **Cómo comprobar:** `puenteKycZona.test.ts` (seis pruebas; vistas en ROJO quitando el filtro del robot y el alcance de zona).
+- **Qué NO tocar:** la lista cerrada de rutas; que la cuenta de sistema nazca apagada; el filtro del robot primero.
+
+## C-SOPORTE-RESUELTO-QUEDA · un chat resuelto no vuelve a pendientes si la persona solo dice «gracias» antes (15 dic 2026) — todos los países · servidor
+
+- **Qué pasó:** en Soporte del Gerente quedaban como pendientes cuatro chats ya resueltos (Franklin Moreno, daniel donatone y otros): «resolver» no dejaba marca si no había caso abierto, y el último mensaje era de la persona.
+- **Qué se hizo:** resolver deja un caso marcador ya cerrado; las tres bandejas (Gerente, superadmin y `/gerente/camila/hilos`) usan `PERSONA_HABLO_SIN_RESOLVER_SQL`: solo vuelve si la persona escribe DESPUÉS de lo resuelto. Índice `camila_casos_persona_estado`.
+- **Cómo comprobar:** `soporteGerente.test.ts` (visto en ROJO antes del arreglo).
+
+## C-EQUIPO-CIUDAD-DRIVER · «Equipo Divoox de tu ciudad» en la billetera de Driver (15 dic 2026) — todos los países · servidor y Driver
+
+- **Qué pasó:** «Gerentes de Zona cerca de ti» solo mostraba a José; los conductores de Valencia no veían a Loriana ni a Fernando.
+- **Qué se hizo:** `agentesCerca` suma a los Gerentes de Operaciones activos de la ciudad que atienden su tipo de vehículo (mismo reparto que la venta: sin vehículo motorizado le toca a todos), con su WhatsApp y su `papel`. Driver dice el cargo de cada uno. Textos de Docs, Camila y la ayuda interna al día.
+- **Cómo comprobar:** `agentesCaja.test.ts` (C-EQUIPO-CIUDAD-DRIVER) y `agentesCerca.test.ts` de Driver.
