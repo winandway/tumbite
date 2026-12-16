@@ -4,7 +4,7 @@ import { nuevoId } from './cripto';
 import { enviarCorreo } from './correo';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
-import { quienesPuedenTrabajar, veredictoTrabajo } from './puedeTrabajar';
+import { veredictoTrabajo, veredictosTrabajo } from './puedeTrabajar';
 import {
   DIAS_SIN_CONECTARSE,
   HORAS_VIAJE_TRABADO,
@@ -83,7 +83,11 @@ export async function detectarTrabadas(
   db: D1Database,
   aptosDados?: readonly string[],
 ): Promise<Trabada[]> {
-  const aptos = aptosDados ?? (JSON.parse(await quienesPuedenTrabajar(db)) as string[]);
+  // C-RELOJ-LIVIANO (15 dic 2026, base saturada): la regla única de «puede trabajar» es lo caro (unas
+  // 300 filas por conductor en producción, 137.000 por vuelta con 458 aprobados). Primero se miran los
+  // datos baratos de TODOS los aprobados (por índice) y la regla se pide solo para los que tienen algún
+  // motivo; el resultado es el mismo: la lista es «puede trabajar» Y «tiene motivo».
+  const aptos = aptosDados ?? (await aprobadosConductores(db));
   const salida: Trabada[] = [];
   // C-TRABADAS-AUTO: la racha se cuenta con el umbral del panel.
   const umbral = (await leerAjustesTrabadas(db)).ofertasSeguidas;
@@ -162,7 +166,28 @@ export async function detectarTrabadas(
         salida.push({ ...base, motivo: 'sin_conectarse', desde: f.ubicacion_en });
     }
   }
-  return salida;
+  if (aptosDados) return salida;
+  // Solo los que tienen algún motivo pasan por la regla única (el viaje trabado no la necesita).
+  const conMotivo = [
+    ...new Set(salida.filter((t) => t.motivo !== 'viaje_trabado').map((t) => t.conductorId)),
+  ];
+  const pueden = new Set(
+    [...(await veredictosTrabajo(db, conMotivo)).entries()]
+      .filter(([, v]) => v.servicios.length)
+      .map(([id]) => id),
+  );
+  return salida.filter((t) => t.motivo === 'viaje_trabado' || pueden.has(t.conductorId));
+}
+
+/** Los conductores con la identidad aprobada (la misma base de `quienesPuedenTrabajar`). */
+async function aprobadosConductores(db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT k.usuario_id AS id FROM kyc k JOIN usuarios u ON u.id = k.usuario_id
+        WHERE k.estado = 'aprobado' AND u.rol = 'repartidor'`,
+    )
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
 }
 
 const dia = (d = new Date()) => d.toISOString().slice(0, 10);

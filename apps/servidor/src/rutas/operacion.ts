@@ -106,6 +106,7 @@ import {
   tomarMinuto,
   turnoDe,
   turnoPrevioDe,
+  yaEsSuMinuto,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -3829,7 +3830,11 @@ export async function correrRelojUnaVez(
   // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
   // después de la media hora a las del final de la lista.
   const periodicas = todasPeriodicas
-    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)))
+    // C-RELOJ-ESCALONADO: cada pesada en su minuto, no todas en la primera vuelta de la hora.
+    .filter(
+      (t) =>
+        lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana),
+    )
     .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
     .sort(
       (a, b) =>
@@ -3984,6 +3989,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'cuentas_trabadas',
     critica: false,
     cada: 'hora',
+    minuto: 20, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 500,
     correr: async (env, db) => {
       const { revisarCuentasTrabadas } = await import('../cuentasTrabadas');
@@ -4219,6 +4225,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'regalos_al_80',
     critica: false,
     cada: 'hora',
+    minuto: 30, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 20,
     correr: async (_env, db) => {
       await avisarRegalosAl80(db);
@@ -4239,6 +4246,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'canario_bono_conductor',
     critica: false,
     cada: 'hora',
+    minuto: 40, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 60,
     correr: async (env, db) => {
       await canarioBonoPendiente(db, env);
