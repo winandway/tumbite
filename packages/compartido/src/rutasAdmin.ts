@@ -723,6 +723,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/pregunta-corta': 'config.editar',
   'GET /admin/interruptores-repartidor': 'config.ver',
   'PUT /admin/interruptores-repartidor': 'config.editar',
+  // C-LLAMADA-APP: en qué países está la llamada por internet de app a app.
+  'GET /admin/llamada-app': 'config.ver',
+  'PUT /admin/llamada-app': 'config.editar',
   // C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país.
   'GET /admin/edades-pais': 'config.ver',
   'PUT /admin/edades-pais': 'config.editar',
@@ -1475,6 +1478,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/interruptores-repartidor': CONFIG,
   'PUT /admin/interruptores-repartidor': CONFIG,
+  'GET /admin/llamada-app': CONFIG,
+  'PUT /admin/llamada-app': CONFIG,
   'GET /admin/edades-pais': CONFIG,
   'PUT /admin/edades-pais': CONFIG,
   'GET /admin/telefono-codigo': CONFIG,

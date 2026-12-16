@@ -623,6 +623,16 @@ export const MENSAJES_EN = new Map<string, string>([
     'La llamada no está disponible en este viaje. Escríbele por el chat del viaje.',
     'Calling isn’t available on this ride. Send a message in the ride chat.',
   ],
+  // C-LLAMADA-APP: la llamada por internet de app a app.
+  [
+    'La llamada por la app no está disponible en este viaje. Escríbele por el chat del viaje.',
+    'In-app calling isn’t available for this ride. Message them through the ride chat.',
+  ],
+  ['Esa llamada no existe.', 'That call doesn’t exist.'],
+  [
+    'Esa llamada ya terminó. Puedes llamar tú desde el viaje.',
+    'That call has ended. You can call from the ride.',
+  ],
   [
     'La otra persona no tiene celular registrado. Escríbele por el chat del viaje.',
     'The other person has no phone number on file. Send a message in the ride chat.',
