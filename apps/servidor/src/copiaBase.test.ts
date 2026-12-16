@@ -15,6 +15,7 @@ import {
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { crearAlmacenPruebas } from './pruebas/r2';
+import { HORAS_PICO_UTC, esHoraPico } from './reloj';
 import { restaurarDesdeRespaldo } from './respaldo';
 import { TAREAS_RELOJ } from './rutas/operacion';
 
@@ -164,9 +165,14 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     ).toEqual({ saltada: 'hora_pico' });
     expect(await escrituras(m.DB)).toBe(antes);
     expect([...r2.datos.keys()].some((k) => k.startsWith('respaldos/2026-12-17/'))).toBe(false);
-    // A las 15:00 UTC ya no es hora pico: la empieza.
+    // Al terminar la primera ventana de hora pico ya no lo es: la empieza. La hora sale de la misma
+    // constante del reloj (la ventana se movió el 16 dic, de 11–15 a 11–18 UTC, C-RELOJ-HORA-PICO).
+    const primera = HORAS_PICO_UTC[0];
+    if (!primera) throw new Error('El reloj no tiene ninguna ventana de hora pico.');
+    const finPico = `2026-12-17T${String(primera[1]).padStart(2, '0')}:00:00Z`;
+    expect(esHoraPico(finPico)).toBe(false);
     const r = await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB, {
-      ahora: en('2026-12-17T15:00:00Z'),
+      ahora: en(finPico),
       presupuesto: { ms: 60_000, filas: Number.POSITIVE_INFINITY },
     });
     expect(r).toMatchObject({ terminada: { dia: '2026-12-17', origen: 'reloj' } });
