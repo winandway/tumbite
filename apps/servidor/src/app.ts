@@ -156,6 +156,7 @@ import { fotoAlConectarRutas } from './rutas/fotoAlConectar';
 import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
+import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
@@ -1456,6 +1457,8 @@ app.route('/datos', saldoClientes);
 // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (conductor y panel).
 app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
+// C-SOCIO-FLOTA: el Socio de Flota, su código y «Mi flota».
+app.route('/datos', socioFlota);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.

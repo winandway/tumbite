@@ -635,7 +635,11 @@ export async function borrarCuenta(
       'pedidos_linea',
       // C-MIS-COMERCIOS: su lugar en «Mis comercios» de un Gerente.
       'comercios_equipo',
+      // C-SOCIO-FLOTA: su lugar en la flota de un Socio de Flota.
+      'flota_socio',
     ].map((t) => db.prepare(`DELETE FROM ${t} WHERE usuario_id = ?`).bind(u.id)),
+    // C-SOCIO-FLOTA: si era Socio de Flota, su flota queda sin cuenta (el código y su gente siguen).
+    db.prepare('UPDATE socios_flota SET usuario_id = NULL WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM ajustes_seguridad WHERE cliente_id = ?').bind(u.id),
     // C-CLIENTES-GERENTE-OFICIAL: el vínculo cliente ↔ Gerente oficial, sea quien sea el que se va.
     db

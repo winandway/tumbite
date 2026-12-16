@@ -3529,6 +3529,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "equipo_id",
     "creado_en"
   ],
+  "socios_flota": [
+    "id",
+    "nombre",
+    "zona_id",
+    "codigo",
+    "usuario_id",
+    "activo",
+    "creado_por",
+    "creado_en"
+  ],
+  "flota_socio": [
+    "usuario_id",
+    "socio_id",
+    "creado_en"
+  ],
   "lineas": [
     "equipo_id",
     "tipo",

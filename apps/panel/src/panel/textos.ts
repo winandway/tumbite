@@ -49,6 +49,9 @@ const es = {
   tabuladorZonaAyuda: 'Los precios fijos de tu ciudad, guardados en Divoox.',
   datosEquipo: 'Datos para mi equipo',
   datosEquipoAyuda: 'Tu WhatsApp, el grupo del equipo, dónde vendes saldo y cómo te pagan.',
+  // C-SOCIO-FLOTA
+  miFlota: 'Mi flota',
+  miFlotaAyuda: 'Los conductores que entraron con tu código, su vehículo y su estado.',
   configuracionAyuda: 'Tu nombre, tu contraseña y tu cuenta.',
   volverSuperadmin: 'Volver al superadmin',
   menuRest: {
@@ -181,6 +184,8 @@ const en: T = {
   tabuladorZonaAyuda: 'Fixed prices in your city, saved in Divoox.',
   datosEquipo: 'Details for my team',
   datosEquipoAyuda: 'Your WhatsApp, the team group, where you sell balance and how you get paid.',
+  miFlota: 'My fleet',
+  miFlotaAyuda: 'The drivers who joined with your code, their vehicle and their status.',
   configuracionAyuda: 'Your name, your password and your account.',
   volverSuperadmin: 'Back to superadmin',
   menuRest: {

@@ -399,6 +399,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/equipos': 'dinero.ver',
   'POST /admin/equipos': 'dinero.configurar',
   'GET /admin/equipos/:id': 'dinero.ver',
+  // C-SOCIO-FLOTA: los Socios de Flota (su código, su enlace y su QR), como los equipos.
+  'GET /admin/socios-flota': 'dinero.ver',
+  'POST /admin/socios-flota': 'dinero.configurar',
+  'PUT /admin/socios-flota/:id': 'dinero.configurar',
   // C-LINEAS-TAXI: líneas de taxi y mototaxi, sus solicitudes y mover conductores entre líneas.
   'GET /admin/lineas': 'dinero.ver',
   'POST /admin/lineas': 'dinero.configurar',
@@ -1173,6 +1177,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/equipos': DINERO,
   'POST /admin/equipos': DINERO,
   'GET /admin/equipos/:id': DINERO,
+  'GET /admin/socios-flota': DINERO,
+  'POST /admin/socios-flota': DINERO,
+  'PUT /admin/socios-flota/:id': DINERO,
   'GET /admin/lineas': DINERO,
   'POST /admin/lineas': DINERO,
   'POST /admin/lineas/mover': DINERO,
