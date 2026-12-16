@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-object-injection -- las claves son componentes, niveles, gravedades y estados de las listas cerradas de la página de estado (validadas con zod en el servidor) */
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, TriangleAlert, Wrench } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleHelp, TriangleAlert, Wrench } from 'lucide-react';
 import {
   type ComponenteEstado,
   type DiaEstado,
@@ -37,7 +37,13 @@ export const TEXTOS_ESTADO = {
       degradado: 'Rendimiento degradado en algunos servicios',
       caida: 'Incidente en curso',
       mantenimiento: 'Mantenimiento en curso',
+      sin_datos: 'Estado desconocido: sin datos recientes',
     } satisfies Record<NivelEstado, string>,
+    comprobado: 'Última comprobación',
+    hace: 'hace {t}',
+    sinComprobar: 'Todavía no hay comprobaciones',
+    leyenda: 'Operativo · Degradado · Interrupción · Mantenimiento · Sin datos',
+    cobertura: 'medido {m} de {d} min',
     desde: 'Desde el',
     lleva: 'Lleva',
     tuHora: 'tu hora',
@@ -49,7 +55,7 @@ export const TEXTOS_ESTADO = {
     hoy: 'Hoy',
     disponibilidad: 'disponible',
     sinRegistros: 'Sin registros',
-    sinIncidentes: 'Sin incidentes',
+    sinIncidentes: 'Sin problemas medidos',
     historial: 'Incidentes anteriores',
     historialVacio: 'No hubo incidentes en los últimos 90 días.',
     duracion: 'Duración',
@@ -73,7 +79,13 @@ export const TEXTOS_ESTADO = {
       degradado: 'Degraded performance in some services',
       caida: 'Incident in progress',
       mantenimiento: 'Maintenance in progress',
+      sin_datos: 'Status unknown: no recent data',
     } satisfies Record<NivelEstado, string>,
+    comprobado: 'Last checked',
+    hace: '{t} ago',
+    sinComprobar: 'No checks yet',
+    leyenda: 'Operational · Degraded · Outage · Maintenance · No data',
+    cobertura: 'measured {m} of {d} min',
     desde: 'Since',
     lleva: 'Ongoing for',
     tuHora: 'your time',
@@ -85,7 +97,7 @@ export const TEXTOS_ESTADO = {
     hoy: 'Today',
     disponibilidad: 'uptime',
     sinRegistros: 'No data',
-    sinIncidentes: 'No incidents',
+    sinIncidentes: 'No measured issues',
     historial: 'Past incidents',
     historialVacio: 'No incidents in the last 90 days.',
     duracion: 'Duration',
@@ -146,6 +158,28 @@ function Contador({ desde, idioma }: { desde: string; idioma: Idioma }) {
   );
 }
 
+/**
+ * C-ESTADO-MEDIDO: la hora de la última medición, a la vista («hace 40 s»), con su hora local y UTC.
+ * Corre sola cada segundo; si la medición se queda vieja, la franja ya dice «Sin datos».
+ */
+function Comprobado({ iso, idioma }: { iso: string | null; idioma: Idioma }) {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setAhora(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const t = enIdioma(TEXTOS_ESTADO, idioma);
+  if (!iso) return <p className="est-franja-sub est-comprobado">{t.sinComprobar}</p>;
+  return (
+    <p className="est-franja-sub est-comprobado">
+      {t.comprobado}: {t.hace.replace('{t}', duracionLegible(Math.max(0, ahora - Date.parse(iso))))}{' '}
+      <span className="est-utc">
+        ({horaLocal(iso, idioma)} · {horaUtc(iso, idioma)})
+      </span>
+    </p>
+  );
+}
+
 function Franja({ e, idioma }: { e: EstadoPublico; idioma: Idioma }) {
   const t = enIdioma(TEXTOS_ESTADO, idioma);
   const principal = e.activos.find((i) => i.tipo === 'incidente') ?? e.activos[0];
@@ -164,6 +198,8 @@ function Franja({ e, idioma }: { e: EstadoPublico; idioma: Idioma }) {
           <Wrench size={36} />
         ) : e.general === 'degradado' ? (
           <TriangleAlert size={36} />
+        ) : e.general === 'sin_datos' ? (
+          <CircleHelp size={36} />
         ) : (
           <CircleAlert size={36} />
         )}
@@ -173,6 +209,7 @@ function Franja({ e, idioma }: { e: EstadoPublico; idioma: Idioma }) {
         {e.general !== 'operativo' && principal ? (
           <p className="est-franja-sub">{t.franja[e.general]}</p>
         ) : null}
+        <Comprobado iso={e.comprobado} idioma={idioma} />
         {e.desde ? (
           <>
             <p className="est-franja-sub">
@@ -265,8 +302,11 @@ function etiquetaDia(d: DiaEstado, idioma: Idioma) {
   const t = enIdioma(TEXTOS_ESTADO, idioma);
   const fecha = fechaDia(d.fecha, idioma);
   if (d.nivel === 'sin_datos') return `${fecha}: ${t.sinRegistros}`;
-  if (d.nivel === 'operativo') return `${fecha}: ${t.sinIncidentes}`;
-  return `${fecha}: ${enIdioma(NOMBRES_NIVEL[d.nivel], idioma)} · ${d.minutos} min`;
+  const cobertura = d.medidos
+    ? ` · ${t.cobertura.replace('{m}', String(d.medidos)).replace('{d}', '1440')}`
+    : '';
+  if (d.nivel === 'operativo') return `${fecha}: ${t.sinIncidentes}${cobertura}`;
+  return `${fecha}: ${enIdioma(NOMBRES_NIVEL[d.nivel], idioma)} · ${d.minutos} min${cobertura}`;
 }
 
 function Barras({ dias, idioma }: { dias: DiaEstado[]; idioma: Idioma }) {
@@ -306,9 +346,23 @@ function porDia(lista: IncidentePublico[], idioma: Idioma) {
   return [...grupos.entries()];
 }
 
+/** El estado que el servidor puso dentro de la página al servirla (null si no vino). */
+export function estadoInicial(): EstadoPublico | null {
+  if (typeof document === 'undefined') return null;
+  const nodo = document.getElementById('estado-inicial');
+  if (!nodo?.textContent) return null;
+  try {
+    const v = JSON.parse(nodo.textContent) as EstadoPublico;
+    return Array.isArray(v.componentes) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Estado({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(TEXTOS_ESTADO, idioma);
-  const [e, setE] = useState<EstadoPublico | null>(null);
+  // C-ESTADO-MEDIDO: la página llega con el estado dentro (lo pone el servidor): nunca «Cargando…».
+  const [e, setE] = useState<EstadoPublico | null>(estadoInicial);
   const [falla, setFalla] = useState(false);
   // «Reintentar» sube la vuelta y la página se vuelve a leer.
   const [vuelta, setVuelta] = useState(0);
@@ -422,6 +476,16 @@ export function Estado({ idioma }: { idioma: Idioma }) {
                   </div>
                 </li>
               ))}
+            </ul>
+            <ul className="est-leyenda" aria-label={t.leyenda}>
+              {(['operativo', 'degradado', 'caida', 'mantenimiento', 'sin_datos'] as const).map(
+                (n) => (
+                  <li key={n}>
+                    <i className={`est-b-${n}`} aria-hidden="true" />
+                    {enIdioma(NOMBRES_NIVEL[n], idioma)}
+                  </li>
+                ),
+              )}
             </ul>
           </section>
 

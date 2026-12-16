@@ -5267,5 +5267,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "texto_en",
     "creado_por",
     "creado_en"
+  ],
+  "estado_dias": [
+    "fecha",
+    "datos",
+    "actualizado_en"
   ]
 };

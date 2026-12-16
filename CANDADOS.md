@@ -2,6 +2,21 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-ESTADO-MEDIDO · la página de estado SE MIDE, no se declara (16 dic 2026, Richard por Gerencia) — todos los países · servidor, web pública, superadmin y reloj de Cloudflare
+
+- **Qué pasaba:** Richard: «no puede decir que todo está bien cuando todo no está bien… si algo está saturado, está saturado». La página tenía seis servicios, salía en verde si no había ráfagas de errores (aunque nada se hubiera medido), no decía cuándo se comprobó y quien la abría sin JavaScript se quedaba en «Cargando el estado…».
+- **Qué se hizo:** (matriz y umbrales: `docs/CENTRO-TRANSPARENCIA-MATRIZ.md`)
+  - Diez servicios (`COMPONENTES_ESTADO`): App Divoox, Driver, Merchant, Flex, pedidos y asignación, pagos y billetera, GPS y seguimiento, notificaciones, web y API, base de datos.
+  - `medir()` (`apps/servidor/src/estadoPublico.ts`) cada minuto en la tarea `estado_publico` del reloj: errores por servicio, base ocupada (UN error = base en amarillo), ofertas vencidas (despacho), conductores sin ubicación (GPS), SMS y avisos de oferta que no salen, avisos de pago atascados, entregas de Flex atrasadas y las sondas externas. Umbrales en `UMBRALES_MEDICION`. Siete lecturas en un solo viaje, todas por índice o por la cola de identificadores (prueba con EXPLAIN: ninguna recorre una tabla entera).
+  - Tabla nueva `estado_dias` (una fila por día). Se escribe solo si cambia un nivel o una vez por hora (como la conciliación: C-RELOJ-OCIOSO-SIN-ESCRITURAS sigue en verde); los minutos de en medio se cuentan con los niveles de antes.
+  - «Sin datos» (nivel nuevo `sin_datos`): si la última comprobación tiene más de 4 minutos, o nunca se midió. La última comprobación es la marca de cada minuto del reloj (`reloj_marca`, ya existía) si llegó dentro de la hora de la última medición guardada.
+  - Barras de 90 días con los minutos medidos; un día sin medición ni incidente es gris. La disponibilidad cuenta solo minutos observados.
+  - La página llega con sus datos: `conEstadoInicial` pone el estado dentro de `/status` y `/es/status` al servirla (`<script id="estado-inicial">`) y cambia «Cargando…» por el resumen. Misma caché de 45 s.
+  - Sondas externas en el Worker `tumbite-reloj-produccion` (`apps/tiempo-real/src/relojProduccion.ts`): GET a la portada, a /status y a /datos/version; el resultado viaja en la cabecera `x-sondas` de la vuelta. Solo leen: ninguna crea pedidos, cobros ni mensajes (prueba).
+  - Superadmin «Estado público»: los números de cada medición (solo el equipo los ve).
+- **Cómo comprobar (vistas en ROJO):** `npx vitest run apps/servidor/src/estadoPublico.test.ts -t C-ESTADO-MEDIDO` (sin medición = «Sin datos»; un error de base ocupada pinta la base; con la base caída nunca verde), `npx vitest run apps/panel/src/sitio/Estado.test.tsx -t C-ESTADO-MEDIDO` (llega con datos; última comprobación) y `npx vitest run apps/tiempo-real/src/relojProduccion.test.ts` (sondas solo GET).
+- **Qué NO tocar:** no volver a pintar verde sin medición; no publicar los números de la medición; no escribir la medición cada minuto sin cambios; no poner sondas que escriban; no crear status.divoox.com sin el sí de Richard (propuesta en la matriz, punto 8).
+
 ## C-ESTADO-HORA-ACTUALIZACION y C-ESTADO-PAGINA-CORTA · cada actualización con su hora real y la página corta (16 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y web pública
 
 - **Qué faltaba:** para contar el incidente del 15 dic de punta a punta (diez o más pasos) había que cargarlo después, y cada actualización quedaba con la hora de la carga. Y con muchas actualizaciones la página se volvía larga.
