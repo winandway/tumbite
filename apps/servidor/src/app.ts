@@ -140,6 +140,7 @@ import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
+import { saludCapacidad } from './medidorBases';
 import { contadorDesconexiones } from './historialConexion';
 import { contadorRecargas } from './recargasPagoMovil';
 import { versionMinimaApp } from './versionApp';
@@ -257,6 +258,7 @@ import { comunicacionesRutas } from './rutas/comunicaciones';
 import { gastosRutas } from './rutas/gastos';
 import { campanaRutas } from './rutas/campana';
 import { clientesNuevosRutas } from './rutas/clientesNuevos';
+import { medidorRutas } from './rutas/medidor';
 import { verificarCelularAdmin } from './rutas/verificarCelularAdmin';
 import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
@@ -917,6 +919,13 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
+  // C-MEDIDOR-BASES: lo que decidió el medidor en su última vuelta (rojo desde el 70 % de un tope;
+  // avisa al equipo sin tumbar el sitio). Una sola lectura: aquí no se vuelve a medir.
+  if (c.env.DB)
+    piezas.capacidad = await saludCapacidad(c.env.DB).catch((e: unknown) => {
+      console.error('salud: capacidad', e);
+      return 'error' as const;
+    });
   let fechaRespaldo: string | null = null;
   if (!c.env.BUCKET) piezas.respaldo = 'pendiente';
   else {
@@ -929,11 +938,14 @@ app.get('/datos/salud', async (c) => {
   const algunError = Object.entries(piezas).some(
     ([k, v]) => v === 'error' && !PIEZAS_DE_OPERACION.has(k),
   );
-  // F11: un correo al equipo cuando una pieza pasa a rojo y otro cuando se recupera.
+  // F11: un correo al equipo cuando una pieza pasa a rojo y otro cuando se recupera. La capacidad no:
+  // la decide y la avisa el medidor en su vuelta (C-MEDIDOR-BASES); aquí solo se muestra, sin escribir.
   if (c.env.DB)
-    await alertarCanario(c.env, c.env.DB, piezas).catch((e: unknown) =>
-      console.error('salud: alertas del canario', e),
-    );
+    await alertarCanario(
+      c.env,
+      c.env.DB,
+      Object.fromEntries(Object.entries(piezas).filter(([k]) => k !== 'capacidad')),
+    ).catch((e: unknown) => console.error('salud: alertas del canario', e));
   return c.json(
     {
       servicio: MARCA.nombre,
@@ -1313,6 +1325,8 @@ app.route('/datos', gastosRutas);
 // C-CAMPANA-PANEL: cómo va la campaña (registros con su origen, aprobados, primer viaje).
 app.route('/datos', campanaRutas);
 app.route('/datos', clientesNuevosRutas);
+// C-MEDIDOR-BASES: la capacidad de cada base (Resumen) y sus topes (Configuración).
+app.route('/datos', medidorRutas);
 // C-CODIGO-LLEGA: el enlace para confirmar el celular (a una persona o en tanda lenta).
 app.route('/datos', verificarCelularAdmin);
 app.route('/datos', historialDineroRutas);

@@ -4410,6 +4410,26 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-MEDIDOR-BASES (fase cero F0-4): lo que pesa cada base, cada minuto, y el aviso al equipo al 70 %
+  // de un tope. Un lote por base, todo por índice; escribe solo cuando una cifra de la hora sube (una
+  // fila por base y por hora). No es de fondo: tiene que medir justo cuando la base está ocupada.
+  {
+    nombre: 'medidor_bases',
+    critica: false,
+    escriturasEsperadas: 20,
+    correr: async (env, db) => (await import('../medidorBases')).vueltaMedidor(env, db),
+  },
+  // C-MEDIDOR-BASES: las cuentas de cada base, una vez por hora y de fondo (contarlas lee la tabla
+  // entera). A las 03 UTC borra además la historia de más de 90 días (24 filas por base).
+  {
+    nombre: 'medidor_cuentas',
+    critica: false,
+    cada: 'hora',
+    minuto: 10, // C-RELOJ-ESCALONADO
+    fondo: true,
+    escriturasEsperadas: 250,
+    correr: async (env, db) => (await import('../medidorBases')).cuentasMedidor(env, db),
+  },
   // C-PAGINA-ESTADO: la página pública de estado. Cierra el mantenimiento de una publicación cuando ya
   // corre la versión nueva, y abre o calma el incidente automático ante una ráfaga de errores. Sin nada
   // abierto y sin ráfagas: dos lecturas y cero escrituras.

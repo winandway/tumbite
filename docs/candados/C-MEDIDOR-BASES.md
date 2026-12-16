@@ -1,0 +1,21 @@
+## C-MEDIDOR-BASES · cada minuto se mide cuánto pesa cada base y el equipo recibe un aviso al 70 % de un tope (16 dic 2026, Gerencia por orden de Richard, fase cero F0-4) — todos los países · servidor y panel
+
+- **Qué faltaba:** ningún número decía cuánto pesa cada base frente a lo que aguanta. El equipo se enteraba tarde, cuando la base ya iba ocupada.
+- **Causa real:** no había medidor. La salud del sitio solo decía si cada pieza respondía, no cuánta carga llevaba.
+- **Qué se hizo:**
+  - Una tarea del reloj, `medidor_bases`, cada minuto (no es crítica ni de fondo: tiene que medir justo cuando la base está ocupada). Mide la base central y la de cada estado encendido (`basesAMedir`) en UN lote por base, todo por índice: conductores en línea (interruptor encendido y ubicación de los últimos 5 minutos, por el índice parcial de conectados), conectados en las últimas 2 horas, viajes y pedidos creados en la última hora, rechazos por base ocupada del último minuto y tamaño (`meta.size_after` de D1).
+  - Otra tarea, `medidor_cuentas`, una vez por hora, de fondo y en su minuto (C-RELOJ-ESCALONADO): cuenta las cuentas de cada base (lee la tabla entera, por eso no va cada minuto) y las deja en la fila de la hora; la vuelta de cada minuto avisa con las últimas contadas. En la hora de las 03 UTC borra la historia de más de 90 días.
+  - La historia va en la base central, tabla `medidor_bases` (una fila por hora y base con lo más alto de esa hora, 90 días). Escribe solo cuando una cifra sube: una vuelta igual a la anterior no escribe nada.
+  - El aviso usa el canario de siempre (`alertas_canario`, pieza `capacidad`): un correo con la base, la cifra y el porcentaje, y un SMS, al llegar al 70 % de un tope; otro al bajar todo del 60 %. Entre el 60 y el 70 % no cambia nada, para no avisar en cada vaivén.
+  - Los topes viven en `config` (`medidor_topes`) y los pone el equipo en Configuración → «Topes del medidor» (`PUT /datos/admin/medidor/topes`, con auditoría `medidor.topes`). En el código solo el tamaño trae un tope por defecto; los demás nacen vacíos: se cuentan y no avisan hasta que el equipo los pone.
+  - El Resumen muestra «Capacidad de las bases» (`GET /datos/admin/medidor`): mide en vivo cada minuto mientras está abierto, sin escribir. La salud (`/datos/salud`) trae la pieza `capacidad` como pieza de operación: avisa sin tumbar `ok`.
+  - Guía de la ayuda interna `capacity-meter`, con su guion de capturas `scripts/recorrido/capturas-medidor-bases.mjs`.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/medidorBases.test.ts apps/panel/src/panel/MedidorBases.test.tsx`. Con `AVISO_DESDE` en 0,9 fallan cuatro de las ocho pruebas del servidor (el aviso no sale a tiempo). Las pruebas fuerzan una cifra sobre el tope y exigen un solo correo, la fila de la hora, cero escrituras en una vuelta igual, la calma al 60 %, las cuentas fuera de la vuelta de cada minuto, la limpieza solo a las 03 UTC, que mirar la salud no escriba la pieza y los planes de consulta sin recorrer tablas enteras.
+- **Vuelta atrás:** quitar las tareas `medidor_bases` y `medidor_cuentas` de la lista del reloj. Nada depende de ellas; la tabla y la pieza de la salud se quedan quietas.
+- **Qué NO tocar:**
+  - Los topes de conductores, viajes y cuentas no se escriben en el código ni en documentos del repositorio: van en Configuración.
+  - Mirar el Resumen no escribe en la base: solo el reloj guarda la historia.
+  - La historia no se guarda en la base que se mide: una base llena no tiene que guardar su propia medición.
+  - El aviso sale por `alertarCanario` desde el medidor (uno por cambio de estado) y no en cada vuelta; no se quita la calma del 60 %. La salud muestra la pieza `capacidad` pero no la pasa al canario: mirar no escribe.
+  - Las cuentas se cuentan en su tarea de cada hora, de fondo, y no en la de cada minuto: contar todas las cuentas cada minuto pesa más que lo que mide.
+  - El alcance de `GET /admin/medidor` es de clase `configuracion` (solo números, como la página de estado): con la clase `empresa` se le quitaría «monitoreo.ver» entero a quien vigila con ciudades limitadas.

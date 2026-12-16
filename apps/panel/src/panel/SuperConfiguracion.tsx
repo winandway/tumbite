@@ -26,6 +26,7 @@ import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 import { AjustesVerificarCelular } from './VerificarCelularPanel';
 import { TabuladorSectores } from './TabuladorSectores';
 import { DivooxOnePanel } from './DivooxOnePanel';
+import { TopesMedidor } from './MedidorBases';
 
 const T = {
   es: {
@@ -197,6 +198,8 @@ export function SuperConfiguracion({
       ) : null}
       {/* C-DIVOOX-ONE: pedir el viaje hablando, encendido por ciudad, con su gasto y su medición. */}
       {base && puedeVer('config.ver') ? <DivooxOnePanel idioma={idioma} /> : null}
+      {/* C-MEDIDOR-BASES: desde qué cifra se avisa al equipo (al 70 % de cada tope de cada base). */}
+      {base && puedeVer('config.ver') ? <TopesMedidor idioma={idioma} /> : null}
       {/* C-TABULADOR-SECTORES: el tabulador de cada ciudad (sectores, moto y carro, importar y calibrar). */}
       {base && puedeVer('viajes.ver') ? <TabuladorSectores idioma={idioma} /> : null}
       {/* C-MENU-POR-USO: el límite por moneda del control dual es configuración (antes en «Para aprobar»). */}

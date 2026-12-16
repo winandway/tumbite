@@ -41,6 +41,7 @@ import { permisosGerentes } from './permisosGerentes';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
+import { medidorBasesAyuda } from './medidorBases';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4584,6 +4585,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(comisionesCiudad),
         // C-DIVOOX-ONE: encenderlo por ciudad, el gasto del día contra el tope y la medición.
         de(divooxOneAyuda),
+        // C-MEDIDOR-BASES: la capacidad de cada base (Resumen) y los topes del medidor (Configuración).
+        de(medidorBasesAyuda),
         ...tomar(['time-zone-clock', 'add-team-members-permissions']),
         de(banners),
         de(cuentasPrueba),

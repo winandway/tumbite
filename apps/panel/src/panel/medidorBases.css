@@ -1,0 +1,57 @@
+/* C-MEDIDOR-BASES: cada base con sus cifras contra su tope (Resumen) y los topes (Configuración). */
+.medidor-base {
+  border: 1px solid var(--pd-borde, #e2e5ea);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+.medidor-base h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.medidor-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 16px;
+}
+.medidor-cifra p {
+  margin: 2px 0;
+}
+.medidor-cifra-titulo {
+  font-size: 0.85rem;
+  color: var(--pd-gris, #666b73);
+}
+.medidor-cifra-valor strong {
+  font-size: 1.25rem;
+}
+.medidor-cifra-estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.medidor-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pd-borde, #e2e5ea);
+  overflow: hidden;
+  margin: 6px 0 4px;
+}
+.medidor-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+/* El verde es «bien» (regla de Richard); el ámbar, cerca del tope; el rojo, sobre el tope. */
+.medidor-barra-exito > span {
+  background: var(--pd-exito, #0d7a3a);
+}
+.medidor-barra-espera > span {
+  background: var(--pd-espera, #8a5a00);
+}
+.medidor-barra-problema > span {
+  background: var(--pd-problema, #c20a1a);
+}
+.medidor-topes .campo input {
+  max-width: 220px;
+}

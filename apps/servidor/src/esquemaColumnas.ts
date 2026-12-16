@@ -5279,5 +5279,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "fecha",
     "datos",
     "actualizado_en"
+  ],
+  "medidor_bases": [
+    "base",
+    "hora",
+    "conductores",
+    "viajes_hora",
+    "cuentas",
+    "tamano_mb",
+    "rechazos"
   ]
 };

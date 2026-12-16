@@ -198,6 +198,8 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'avisosGenerales',
   // C-PANICO-SIEMPRE-CON-DESTINO: sin nadie del equipo que reciba un pánico, rojo y aviso; el sitio sigue.
   'panicoDestino',
+  // C-MEDIDOR-BASES: una base al 70 % de un tope avisa al equipo; no es una caída del sitio.
+  'capacidad',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */

@@ -62,7 +62,7 @@ export const MINUTOS_SIN_ESTADO_PUBLICO: readonly number[] = [20, 30, 40];
 export const estadoPublicoToca = (ahora: Date = new Date()) =>
   !MINUTOS_SIN_ESTADO_PUBLICO.includes(ahora.getUTCMinutes());
 
-const SATURACION =
+export const SATURACION =
   /overloaded|too many requests|database is locked|D1_ERROR|storage operation exceeded|Network connection lost|exceeded its CPU/i;
 
 /** A qué componente público pertenece una ruta del servidor (solo para contar; nunca se publica). */

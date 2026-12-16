@@ -40,6 +40,8 @@ import { AlertasCaja } from './CajaGerente';
 import { AyudaAqui } from './AyudaAqui';
 import { SugerenciaCorreo } from './SugerenciaCorreo';
 import { AvisosZonaCentral } from './AvisosZonaCentral';
+import { CapacidadBases } from './MedidorBases';
+import { usePermisos } from './permisosPanel';
 
 /** Punto 28: el canario de /datos/salud dentro del panel (antes solo se veía por la API). */
 function SaludPiezas() {
@@ -469,6 +471,7 @@ type Resumen = {
 /** Resumen del superadmin: franquicias, lo que produce cada una, motos y ciudades libres. */
 export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
+  const { puedeVer } = usePermisos();
   // C-RESUMEN-RAPIDO: se dibuja al instante con los últimos números de esta pestaña (o esqueletos
   // grises) y cada parte se llena cuando llega; nunca una página en blanco.
   const [r, setR] = useState<Resumen | null>(() => guardado<Resumen>('/datos/admin/resumen'));
@@ -568,6 +571,8 @@ export function SuperResumen({ base, idioma }: { base: string; idioma: Idioma })
       <AlertasCaja idioma={idioma} />
       {/* C-AVISOS-ZONA-LOCALES: solo lo que la zona no pudo resolver, en una tarjeta. */}
       <AvisosZonaCentral idioma={idioma} base={base} />
+      {/* C-MEDIDOR-BASES: cuánto pesa cada base contra su tope; avisa al equipo al 70 %. */}
+      {puedeVer('monitoreo.ver') ? <CapacidadBases idioma={idioma} base={base} /> : null}
       {/* C-CARGAR-SALDO-GERENTE: la tarea de dinero del día, a un toque desde el Resumen. */}
       <div className="fila-botones">
         <Enlace a={enlaceCargarSaldo(base)} className="boton">

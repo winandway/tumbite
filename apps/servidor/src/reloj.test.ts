@@ -924,6 +924,9 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'codigos_cola',
       'verificar_celular',
       'dinamica',
+      // C-MEDIDOR-BASES: un lote por base, todo por índice (las cuentas van aparte, de fondo, por hora).
+      // Tiene que medir justo cuando la base está ocupada: en el fondo se aplazaría en ese momento.
+      'medidor_bases',
       // C-AVISOS-GENERALES: sin aviso vivo es una lectura; un aviso programado sale a su hora.
       'avisos_generales',
       'recibos_avisos',
