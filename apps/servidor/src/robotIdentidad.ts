@@ -178,14 +178,19 @@ export async function asegurarCuentaRobot(db: D1Database): Promise<void> {
     .run();
 }
 
-/** Conductores a los que el robot les aprobó algo desde hace `horas` (cuenta contra los topes). */
+/**
+ * Conductores DISTINTOS cuya identidad aprobó el robot desde hace `horas` (cuenta contra los topes).
+ *
+ * C-TOPE-ROBOT-POR-CONDUCTOR (16 dic 2026): antes contaba cada fila de decisiones, y la foto del
+ * frente, la placa, la licencia o el seguro de alguien YA verificado gastaban el tope como si fueran
+ * otro conductor. El 16 dic, a las 16:44, diez filas eran siete personas: el tope de diez por hora se
+ * llenó y la identidad de Isaías Villanueva, toda en verde, se quedó esperando. El tope es de
+ * conductores aprobados solos (identidades): los papeles de quien ya está verificado no lo gastan.
+ */
+export const SQL_TOPE_ROBOT = `SELECT COUNT(DISTINCT conductor_id) AS n FROM kyc_auto_decisiones
+  WHERE que = 'aprobo' AND creado_en > datetime('now', ?) AND (',' || detalle || ',') LIKE '%,cedula,%'`;
 async function aprobadosDesde(db: D1Database, horas: number): Promise<number> {
-  const f = await db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM kyc_auto_decisiones WHERE que = 'aprobo' AND creado_en > datetime('now', ?)`,
-    )
-    .bind(`-${horas} hours`)
-    .first<{ n: number }>();
+  const f = await db.prepare(SQL_TOPE_ROBOT).bind(`-${horas} hours`).first<{ n: number }>();
   return Number(f?.n ?? 0);
 }
 
@@ -379,6 +384,9 @@ export async function correrRobotIdentidad(
   const q = consultaPagina(
     {
       estado: 'por_revisar',
+      // El robot sigue mirando primero lo último que llegó: lo viejo que quedó en «Por revisar» ya lo
+      // miró y espera a una persona (C-VERIFICACION-MAS-VIEJA-PRIMERO cambia solo lo que ve el equipo).
+      orden: 'nuevo',
       tipo: 'conductores',
       zona: '',
       // Reales y de prueba: la cuenta de prueba pasa por el mismo camino (no gasta nada real).
@@ -434,7 +442,10 @@ export async function correrRobotIdentidad(
       }
       // 2. Lo claro se aprueba: primero la identidad (con ella aprobada, su vehículo se aprueba solo).
       if (!plan.aprobar.length) continue;
-      if (quedan <= 0) {
+      // C-TOPE-ROBOT-POR-CONDUCTOR: solo una identidad nueva gasta el tope; los papeles y las fotos
+      // del vehículo de quien ya está verificado se deciden aunque el tope esté lleno.
+      const gastaTope = plan.aprobar.some((a) => esIdentidad(a.clave));
+      if (gastaTope && quedan <= 0) {
         res.tope = true;
         continue;
       }
@@ -461,7 +472,7 @@ export async function correrRobotIdentidad(
       }
       if (!hechas.length) continue;
       await anotar(db, id, 'aprobo', '', hechas.join(','));
-      quedan -= 1;
+      if (identidad) quedan -= 1;
       res.aprobadas.push(id);
       if (identidad)
         await avisarAprobada(env, db, id).catch((e: unknown) =>

@@ -35,7 +35,8 @@ import {
  * C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard: «cuando yo le dé a ese filtro, todo el tiempo voy a andar
  * allí… muy confuso») — todos los países. Cada persona está en UNA sola pestaña, según su estado real:
  * - «por_revisar»: tiene algo subido y sin revisar (su identidad, su vehículo o un papel), venga de
- *   donde venga. Es la cola de trabajo: lo más nuevo arriba.
+ *   donde venga. Es la cola de trabajo: quien lleva más tiempo esperando, arriba
+ *   (C-VERIFICACION-MAS-VIEJA-PRIMERO).
  * - «pueden_trabajar»: nada por revisar y la regla única (`quienesPuedenTrabajar`) dice que puede.
  * - «no_pueden»: nada por revisar, identidad aprobada, y todavía no puede (le falta algo suyo).
  * - «rechazado» y «sin_enviar», como antes, sin quien tenga algo por revisar.
@@ -230,10 +231,21 @@ export function condicionBusqueda(
   return { sql: `(${partes.join(' OR ')})`, valores };
 }
 
+export const ORDENES_BANDEJA = ['espera', 'nuevo', 'cerca'] as const;
+export type OrdenBandeja = (typeof ORDENES_BANDEJA)[number];
+/** El orden pedido; lo desconocido (o el viejo «llegada», guardado en una preferencia) cae en «espera». */
+export const leerOrdenBandeja = (v: string | undefined | null): OrdenBandeja =>
+  v === 'nuevo' || v === 'cerca' ? v : 'espera';
+
 export type FiltrosBandeja = {
   estado: EstadoBandeja;
-  /** C-VERIFICACION-UNICA: «cerca» = primero quien está más cerca de activarse (solo Pendientes). */
-  orden?: 'llegada' | 'cerca';
+  /**
+   * Solo en «Por revisar». C-VERIFICACION-MAS-VIEJA-PRIMERO (16 dic 2026, Richard: «el de 14 horas
+   * debe de estar de primero… y el de hace una hora debe estar de último en la fila»): «espera» (por
+   * defecto) = quien lleva más tiempo esperando arriba; «nuevo» = lo último que llegó arriba;
+   * «cerca» = primero quien está más cerca de activarse (C-VERIFICACION-UNICA).
+   */
+  orden?: OrdenBandeja;
   zona: string;
   cuentas: string | undefined;
   q: string;
@@ -418,7 +430,8 @@ const LEJANIA_SQL = `((k.estado != 'aprobado')
 export function consultaPagina(f: FiltrosBandeja, despues: string) {
   const comun = condicionesBandeja(f);
   const estado = f.estado === 'sin_enviar' ? 'por_revisar' : f.estado;
-  // «Por revisar» es la cola: lo más nuevo arriba, por la fecha de lo último que subió.
+  // «Por revisar» es la cola, por la fecha de lo último que subió (la misma de «Espera hace 14 h»):
+  // por defecto quien lleva más tiempo esperando arriba (C-VERIFICACION-MAS-VIEJA-PRIMERO).
   const revisar = estado === 'por_revisar';
   const donde = [CONDICION_PESTANA.get(estado) ?? POR_REVISAR_SQL(), ...comun.sql];
   const valores: unknown[] = [
@@ -427,15 +440,20 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
   ];
   // «Más cerca de activarse» ordena de otra forma: una sola página, sin cursor.
   const cerca = revisar && f.orden === 'cerca';
+  // Las demás pestañas siguen con lo más reciente arriba (lo último que se decidió).
+  const antiguo = revisar && !cerca && leerOrdenBandeja(f.orden) === 'espera';
   const cursor = cerca ? null : leerCursor(despues);
   const fecha = revisar ? `COALESCE(${ULTIMA_SUBIDA_SQL('k.usuario_id')}, '')` : FECHA_ORDEN;
   if (cursor) {
-    donde.push(`(${fecha} < ? OR (${fecha} = ? AND k.usuario_id < ?))`);
+    const c = antiguo ? '>' : '<';
+    donde.push(`(${fecha} ${c} ? OR (${fecha} = ? AND k.usuario_id ${c} ?))`);
     valores.push(cursor.fecha, cursor.fecha, cursor.id);
   }
   const orden = cerca
     ? `${LEJANIA_SQL}, k.enviado_en, k.usuario_id`
-    : `${fecha} DESC, k.usuario_id DESC`;
+    : antiguo
+      ? `${fecha} ASC, k.usuario_id ASC`
+      : `${fecha} DESC, k.usuario_id DESC`;
   const sql = `SELECT k.usuario_id AS id, k.estado, k.doc_tipo AS docTipo, k.enviado_en AS enviado,
       k.revisado_en AS revisado, k.motivo, k.local_distancia_m AS distancia, k.proxima_revision AS proxima,
       k.revisado_por = '${ROBOT_ID}' AS por_robot,

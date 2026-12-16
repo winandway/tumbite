@@ -208,7 +208,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       estado: 'por_revisar',
       zona: '',
       cuentas: 'reales',
-      orden: 'llegada',
+      orden: 'espera',
       lista: 'en_revision',
       revision: '',
     },
@@ -216,7 +216,12 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     // revisión automática en «Todas»: un filtro olvidado escondería gente por revisar.
     { alEntrar: ['zona', 'revision'] },
   );
-  const orden = pref.valores.orden === 'cerca' ? 'cerca' : 'llegada';
+  // C-VERIFICACION-MAS-VIEJA-PRIMERO: por defecto, quien lleva más tiempo esperando arriba. Una
+  // preferencia vieja («llegada», que era lo más nuevo arriba) cae también en «espera».
+  const orden =
+    pref.valores.orden === 'cerca' || pref.valores.orden === 'nuevo'
+      ? pref.valores.orden
+      : 'espera';
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [aprobando, setAprobando] = useState(false);
   const [avisoVerde, setAvisoVerde] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -294,7 +299,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const parametros = useCallback(
     (despues?: string) => {
       const p = new URLSearchParams({ estado, cuentas, tipo });
-      if (estado === 'por_revisar' && orden === 'cerca') p.set('orden', 'cerca');
+      if (estado === 'por_revisar' && orden !== 'espera') p.set('orden', orden);
       if (revision) p.set('revision', revision);
       ponerLugar(p);
       if (grupo) p.set('vehiculo', grupo);
@@ -478,7 +483,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     cuentas !== 'reales',
     revision,
     grupo,
-    pestana === 'por_revisar' && orden === 'cerca',
+    pestana === 'por_revisar' && orden !== 'espera',
   ].filter(Boolean).length;
   const detallePestana =
     pestana === 'sin_enviar'
@@ -599,8 +604,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
               aria-label={t.orden}
               data-testid="orden-bandeja"
             >
-              <option value="llegada">
-                {t.orden}: {t.ordenLlegada}
+              <option value="espera">
+                {t.orden}: {t.ordenEspera}
+              </option>
+              <option value="nuevo">
+                {t.orden}: {t.ordenNuevo}
               </option>
               <option value="cerca">
                 {t.orden}: {t.ordenCerca}

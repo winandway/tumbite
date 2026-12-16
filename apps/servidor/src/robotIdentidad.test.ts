@@ -182,6 +182,37 @@ describe('C-ROBOT-IDENTIDAD', () => {
     expect(estados).toEqual(['aprobado', 'pendiente']);
   });
 
+  // C-TOPE-ROBOT-POR-CONDUCTOR (16 dic 2026, caso de Isaías Villanueva): las fotos del vehículo y los
+  // papeles de quien YA está verificado no gastan el tope de identidades.
+  it('el tope cuenta identidades de conductores distintos, no cada papel aprobado', async () => {
+    const e = await escenario();
+    const nuevo = await e.conductor('Identidad Nueva');
+    await e.equipo('PUT', '/datos/admin/robot-identidad', {
+      activo: false,
+      topeHora: 1,
+      muestraDia: 5,
+    });
+    // En la última hora el robot aprobó dos papeles de otra persona ya verificada.
+    for (const detalle of ['foto_frente,foto_placa', 'licencia'])
+      await e.m.DB.prepare(
+        "INSERT INTO kyc_auto_decisiones (id, conductor_id, que, clave, detalle) VALUES (?, 'ya-verificado', 'aprobo', '', ?)",
+      )
+        .bind(crypto.randomUUID(), detalle)
+        .run();
+    await e.m.DB.prepare(
+      `UPDATE config SET valor = '{"activo":true,"topeHora":1,"muestraDia":5}' WHERE clave = 'robot_identidad'`,
+    ).run();
+    const r = await correrRobotIdentidad({ DB: e.m.DB, ...e.m.extra } as unknown as Env, e.m.DB);
+    expect(r.tope).toBe(false);
+    expect(r.aprobadas).toEqual([nuevo.id]);
+    expect((await e.kyc(nuevo.id))?.estado).toBe('aprobado');
+    // Y esa identidad sí gasta el tope de una por hora: la siguiente espera.
+    const otra = await e.conductor('Identidad Siguiente');
+    const r2 = await correrRobotIdentidad({ DB: e.m.DB, ...e.m.extra } as unknown as Env, e.m.DB);
+    expect(r2.tope).toBe(true);
+    expect((await e.kyc(otra.id))?.estado).toBe('pendiente');
+  });
+
   it('al instante: solo mira a la persona que acaba de enviar', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Uno');
