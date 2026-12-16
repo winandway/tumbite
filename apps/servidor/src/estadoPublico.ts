@@ -49,6 +49,13 @@ export const CACHE_ESTADO_MS = 45_000;
 export const MINUTOS_MANTENIMIENTO_PUBLICACION = 15;
 /** Una publicación que terminó en menos de esto no queda en el historial público (es rutina). */
 export const MINUTOS_PUBLICACION_EN_HISTORIAL = 10;
+/**
+ * C-PAGINA-ESTADO-MINUTOS (16 dic 2026, Gerencia): la vuelta de la página de estado no corre en los
+ * minutos 20, 30 ni 40 de cada hora (UTC): ahí van las tareas pesadas del reloj de C-BASE-SATURADA.
+ */
+export const MINUTOS_SIN_ESTADO_PUBLICO: readonly number[] = [20, 30, 40];
+export const estadoPublicoToca = (ahora: Date = new Date()) =>
+  !MINUTOS_SIN_ESTADO_PUBLICO.includes(ahora.getUTCMinutes());
 
 const SATURACION =
   /overloaded|too many requests|database is locked|D1_ERROR|storage operation exceeded|Network connection lost|exceeded its CPU/i;

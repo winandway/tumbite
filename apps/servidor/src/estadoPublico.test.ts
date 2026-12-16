@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import {
   UMBRAL_COMPONENTE,
@@ -6,6 +6,7 @@ import {
   calcularEstadoPublico,
   componenteDeRuta,
   diasDe,
+  estadoPublicoToca,
   olvidarCacheEstado,
   palabraProhibida,
   vueltaEstadoPublico,
@@ -439,5 +440,30 @@ describe('C-PAGINA-ESTADO: el mantenimiento de una publicación', () => {
     expect(
       await m.DB.prepare('SELECT COUNT(*) AS n FROM estado_incidentes').first<{ n: number }>(),
     ).toEqual({ n: 0 });
+  });
+});
+
+describe('C-PAGINA-ESTADO-MINUTOS: no corre en los minutos de las tareas de la base saturada', () => {
+  it('salta los minutos 20, 30 y 40 (UTC) y corre en los demás', () => {
+    const en = (m: number) => new Date(Date.UTC(2026, 11, 16, 1, m, 5));
+    for (const m of [20, 30, 40]) expect(estadoPublicoToca(en(m))).toBe(false);
+    for (const m of [0, 19, 21, 29, 31, 39, 41, 59]) expect(estadoPublicoToca(en(m))).toBe(true);
+  });
+
+  it('la tarea del reloj no toca la base en un minuto reservado', async () => {
+    const { TAREAS_RELOJ } = await import('./rutas/operacion');
+    const tarea = TAREAS_RELOJ.find((t) => t.nombre === 'estado_publico');
+    expect(tarea?.fondo).toBe(true);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 16, 1, 30, 0)));
+    const base = new Proxy({} as D1Database, {
+      get: () => {
+        throw new Error('tocó la base en un minuto reservado');
+      },
+    });
+    await expect(tarea!.correr({} as never, base)).resolves.toEqual({
+      saltada: 'minuto_reservado',
+    });
+    vi.useRealTimers();
   });
 });

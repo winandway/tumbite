@@ -4379,7 +4379,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     fondo: true,
     escriturasEsperadas: 4,
     correr: async (_env, db) => {
-      const { vueltaEstadoPublico } = await import('../estadoPublico');
+      const { estadoPublicoToca, vueltaEstadoPublico } = await import('../estadoPublico');
+      // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
+      if (!estadoPublicoToca()) return { saltada: 'minuto_reservado' };
       return vueltaEstadoPublico(db);
     },
   },
