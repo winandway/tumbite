@@ -1,13 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { debePedirBateria } from './bateriaLogica';
+import {
+  AHORA_NO_BATERIA_MS,
+  INICIO_AUTOMATICO,
+  TEXTOS_BATERIA,
+  debePedirBateria,
+  marcaDelTelefono,
+  textoBotonInicio,
+} from './bateriaLogica';
 
 /**
  * C-BATERIA-AL-CONECTAR (6 dic 2026, Gerencia; Guayana): con el ahorro de batería encendido,
  * Android corta la ubicación de Driver con la pantalla apagada y el conductor queda «conectado
  * fantasma». Al conectarse (no en el alta) se le pide dejar Driver sin restricción, como Uber y
- * DoorDash. «Ahora no» vuelve al día siguiente.
+ * DoorDash. C-BATERIA-POR-MARCA (15 dic 2026): «Ahora no» solo calla una hora (antes, un día) y los
+ * pasos son los de la marca del teléfono. Rojo comprobado: con la regla de un día y sin marcas, fallan.
  */
 const AHORA = Date.parse('2026-12-07T12:00:00Z');
 
@@ -28,13 +36,14 @@ describe('C-BATERIA-AL-CONECTAR', () => {
       debePedirBateria({ plataforma: 'web', optimizada: true, ahoraNoEn: null, ahora: AHORA }),
     ).toBe(false);
   });
-  it('«Ahora no» calla el pedido un día', () => {
-    const hace = (h: number) => String(AHORA - h * 3_600_000);
+  it('«Ahora no» calla el pedido solo una hora: si sigue bajo el ahorro, se vuelve a pedir', () => {
+    const hace = (min: number) => String(AHORA - min * 60_000);
+    expect(AHORA_NO_BATERIA_MS).toBe(3_600_000);
     expect(
       debePedirBateria({
         plataforma: 'android',
         optimizada: true,
-        ahoraNoEn: hace(3),
+        ahoraNoEn: hace(30),
         ahora: AHORA,
       }),
     ).toBe(false);
@@ -42,10 +51,48 @@ describe('C-BATERIA-AL-CONECTAR', () => {
       debePedirBateria({
         plataforma: 'android',
         optimizada: true,
-        ahoraNoEn: hace(25),
+        ahoraNoEn: hace(61),
         ahora: AHORA,
       }),
     ).toBe(true);
+  });
+  it('reconoce la marca del teléfono (Redmi y POCO son Xiaomi; Honor, Huawei)', () => {
+    expect(marcaDelTelefono('Xiaomi', 'Redmi')).toBe('xiaomi');
+    expect(marcaDelTelefono('Xiaomi', 'POCO')).toBe('xiaomi');
+    expect(marcaDelTelefono('samsung', 'samsung')).toBe('samsung');
+    expect(marcaDelTelefono('TECNO MOBILE LIMITED', 'TECNO')).toBe('tecno');
+    expect(marcaDelTelefono('INFINIX MOBILITY LIMITED', 'Infinix')).toBe('infinix');
+    expect(marcaDelTelefono('HUAWEI', 'HONOR')).toBe('huawei');
+    expect(marcaDelTelefono('motorola', 'motorola')).toBe('motorola');
+    expect(marcaDelTelefono('Google', 'google')).toBe('otra');
+    expect(marcaDelTelefono(null, null)).toBe('otra');
+  });
+  it('cada marca trae sus pasos en los dos idiomas, y el botón de inicio automático donde existe', () => {
+    for (const marca of [
+      'xiaomi',
+      'samsung',
+      'tecno',
+      'infinix',
+      'huawei',
+      'motorola',
+      'otra',
+    ] as const) {
+      expect(TEXTOS_BATERIA.es.pasos[marca].length).toBeGreaterThan(0);
+      expect(TEXTOS_BATERIA.en.pasos[marca]).toHaveLength(TEXTOS_BATERIA.es.pasos[marca].length);
+    }
+    for (const marca of ['xiaomi', 'tecno', 'infinix', 'huawei'] as const) {
+      expect(INICIO_AUTOMATICO[marca].length).toBeGreaterThan(0);
+      expect(textoBotonInicio(marca, 'es')).toBe('Inicio automático');
+    }
+    expect(textoBotonInicio('samsung', 'en')).toBe('Samsung battery');
+    expect(textoBotonInicio('motorola', 'es')).toBeNull();
+  });
+  it('al volver de los ajustes se comprueba sola y, si falta, la hoja vuelve con «Todavía falta»', () => {
+    const hoja = readFileSync(join(__dirname, 'PedirBateria.tsx'), 'utf8');
+    expect(hoja).toMatch(/if \(e !== 'active' \|\| !fueAAjustes\.current\) return;/);
+    expect(hoja).toMatch(/setFalta\(opt\);\s*setVer\(opt\);/);
+    expect(hoja).toMatch(/APPLICATION_DETAILS_SETTINGS/);
+    expect(hoja).toMatch(/marcaDelTelefono\(Device\.manufacturer, Device\.brand\)/);
   });
   it('se revisa al conectarse (general y por servicio), nunca en el alta', () => {
     const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');

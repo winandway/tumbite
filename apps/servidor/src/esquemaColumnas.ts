@@ -42,7 +42,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "visto_en",
     "app",
     "version",
-    "aviso_version"
+    "aviso_version",
+    "fabricante",
+    "modelo"
   ],
   "versiones_app": [
     "app",

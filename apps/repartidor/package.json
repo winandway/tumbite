@@ -1,7 +1,7 @@
 {
   "name": "@tumbite/repartidor",
   "version": "0.1.0",
-  "main": "expo-router/entry",
+  "main": "./index.ts",
   "dependencies": {
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo-google-fonts/poppins": "^0.4.1",

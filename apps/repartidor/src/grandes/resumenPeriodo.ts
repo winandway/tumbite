@@ -1,4 +1,4 @@
-import { type Idioma, contar } from '@tumbite/compartido';
+import { type Idioma, contar, diaDelTelefono } from '@tumbite/compartido';
 
 /**
  * C-GANANCIAS-COHERENTES (18 nov 2026, tercera auditoría de tiendas): la tarjeta «Total de hoy» de
@@ -162,10 +162,10 @@ export function cobrosDelPeriodo(
   inicioSemana.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
   inicioSemana.setHours(0, 0, 0, 0);
   const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-  const hoy = ahora.toLocaleDateString('en-CA');
+  const hoy = diaDelTelefono(ahora);
   return cobros.filter((c) =>
     periodo === 'hoy'
-      ? fechaDe(c).toLocaleDateString('en-CA') === hoy
+      ? diaDelTelefono(fechaDe(c)) === hoy
       : periodo === 'semana'
         ? fechaDe(c) >= inicioSemana
         : fechaDe(c) >= inicioMes,

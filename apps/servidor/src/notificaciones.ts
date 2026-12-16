@@ -274,6 +274,52 @@ export async function enviarALosTelefonos(
   }
 }
 
+/**
+ * C-DESPERTAR-SIN-SENAL: aviso SILENCIOSO de datos (sin título ni texto, prioridad alta) que despierta
+ * a la app sin mostrarse: Expo lo manda como mensaje de datos de Firebase y Driver corre su tarea de
+ * fondo. No se guarda en la campana ni escribe nada en la base (presupuesto de escrituras): un fallo
+ * solo queda en el registro. Devuelve cuántos tomó Expo.
+ */
+export async function despertarTelefonos(
+  env: Env,
+  tokens: string[],
+  datos: Record<string, string>,
+  vigenciaSegundos: number,
+): Promise<number> {
+  if (!tokens.length) return 0;
+  const cuerpo = tokens.map((to) => ({
+    to,
+    data: datos,
+    priority: 'high',
+    _contentAvailable: true,
+    ttl: vigenciaSegundos,
+  }));
+  // Expo acepta como mucho 100 avisos por pedido: tandas de 100, todas a la vez (cada una con su
+  // tope de 10 s), para no comerle el turno al reloj de cada minuto.
+  const tandas: (typeof cuerpo)[] = [];
+  for (let i = 0; i < cuerpo.length; i += EXPO_POR_PEDIDO)
+    tandas.push(cuerpo.slice(i, i + EXPO_POR_PEDIDO));
+  const enviados = await Promise.all(
+    tandas.map(async (tanda) => {
+      try {
+        const res = await mandarAExpo(env, tanda);
+        if (!res.data) {
+          console.error('despertar: Expo respondió', res.status);
+          return 0;
+        }
+        return res.data.filter((d) => d.status === 'ok').length;
+      } catch (e) {
+        console.error('despertar: no se pudo hablar con Expo', e);
+        return 0;
+      }
+    }),
+  );
+  return enviados.reduce((a, b) => a + b, 0);
+}
+
+/** Tope de mensajes por pedido a Expo (su documentación: 100). */
+export const EXPO_POR_PEDIDO = 100;
+
 const RECIBOS = 'https://exp.host/--/api/v2/push/getReceipts';
 
 export type Recibo = { status: string; message?: string; details?: { error?: string } };

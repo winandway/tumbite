@@ -29,6 +29,28 @@ export type NovedadConductores = {
 
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   {
+    clave: 'novedad-2026-12-15-atras-no-rechaza',
+    desde: 'El botón atrás ya no rechaza (15 dic 2026)',
+    tituloEs: 'El botón «atrás» ya no rechaza tus ofertas',
+    cuerpoEs:
+      'Cuando te llega un viaje, el botón «atrás» del teléfono ya no lo rechaza. La oferta se queda en pantalla hasta que toques «Aceptar» o «Rechazar», o hasta que se acabe el tiempo. Actualiza Divoox Driver para tenerlo.',
+    tituloEn: 'The “back” button no longer declines your offers',
+    cuerpoEn:
+      'When a trip comes in, your phone’s “back” button no longer declines it. The offer stays on screen until you tap “Accept” or “Decline,” or until time runs out. Update Divoox Driver to get it.',
+    boton: 'actualizar',
+  },
+  {
+    clave: 'novedad-2026-12-15-ubicacion-todo-el-tiempo',
+    desde: 'Driver ya no se desconecta solo (15 dic 2026)',
+    tituloEs: 'Actualiza Divoox Driver y elige «Permitir todo el tiempo»',
+    cuerpoEs:
+      'Con la versión nueva, Divoox Driver sigue enviando tu ubicación aunque cierres la app o apagues la pantalla, y vuelve sola si tu teléfono la cierra. Actualiza Divoox Driver, toca «Conectarme» y, cuando te lo pida, elige «Permitir todo el tiempo». Después sigue los pasos de batería de tu teléfono que te muestra la app.',
+    tituloEn: 'Update Divoox Driver and choose “Allow all the time”',
+    cuerpoEn:
+      'With the new version, Divoox Driver keeps sending your location even if you close the app or turn off the screen, and comes back on its own if your phone closes it. Update Divoox Driver, tap “Go online,” and when asked, choose “Allow all the time.” Then follow the battery steps for your phone that the app shows you.',
+    boton: 'actualizar',
+  },
+  {
     clave: 'novedad-2026-12-15-sin-foto-al-conectar',
     desde: 'Sin foto al conectarse (15 dic 2026)',
     tituloEs: 'Ya no te pedimos foto para conectarte',
