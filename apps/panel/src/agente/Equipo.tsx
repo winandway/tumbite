@@ -112,6 +112,8 @@ export const TEXTOS_EQUIPO = {
     sinEquipo:
       'Tu equipo aparece aquí en cuanto Divoox te nombra Gerente de Zona. Escríbenos si ya lo eres y no lo ves.',
     error: 'No pudimos cargar tu equipo. Revisa tu internet.',
+    reintentando:
+      'No pudimos actualizar ahora. Te mostramos lo último que vimos y reintentamos solos.',
     mensajeUnete:
       'Trabaja conmigo en Divoox con tu moto o tu carro. Baja la app, regístrate y elige tu ciudad: https://divoox.com/download',
   },
@@ -149,6 +151,8 @@ export const TEXTOS_EQUIPO = {
     sinEquipo:
       'Your team shows up here as soon as Divoox names you Zone Manager. Write to us if you already are and don’t see it.',
     error: 'We couldn’t load your team. Check your internet.',
+    reintentando:
+      'We couldn’t refresh just now. Showing the latest we saw while we retry on our own.',
     mensajeUnete:
       'Work with me on Divoox with your motorcycle or car. Get the app, sign up and choose your city: https://divoox.com/download',
   },
@@ -160,9 +164,27 @@ export const TEXTOS_EQUIPO = {
  */
 export const MS_REFRESCO_EQUIPO = 60_000;
 
+/**
+ * C-EN-VIVO-NO-SE-ESCONDE (15 dic 2026, Loriana en Valencia: «En vivo aparece y desaparece»): la última
+ * vista buena se guarda en la sesión del navegador. Si una lectura falla (red, base ocupada), la
+ * pestaña NO se esconde ni se vacía: se queda la última vista y un aviso de «reintentando».
+ */
+export const CLAVE_VISTA_EQUIPO = 'divoox-gerente-equipo';
+const claveVista = (zona: string | null | undefined) =>
+  `${CLAVE_VISTA_EQUIPO}:${zona ?? 'principal'}`;
+
+function vistaGuardada(zona?: string | null): VistaEquipo | null {
+  try {
+    const crudo = window.sessionStorage.getItem(claveVista(zona));
+    return crudo ? (JSON.parse(crudo) as VistaEquipo) : null;
+  } catch {
+    return null; // un navegador sin almacenamiento empieza sin vista guardada (nada se rompe)
+  }
+}
+
 /** Lee el equipo y lo refresca cada minuto mientras la pestaña está a la vista (nunca oculta). */
-export function useEquipo() {
-  const [vista, setVista] = useState<VistaEquipo | null>(null);
+export function useEquipo(zona?: string | null) {
+  const [vista, setVista] = useState<VistaEquipo | null>(() => vistaGuardada(zona));
   const [fallo, setFallo] = useState(false);
   const leer = useCallback(
     () =>
@@ -175,10 +197,20 @@ export function useEquipo() {
       ),
     [],
   );
-  const aplicar = useCallback((x: Awaited<ReturnType<typeof leer>>) => {
-    if (x.ok) setVista(x.r);
-    setFallo(!x.ok);
-  }, []);
+  const aplicar = useCallback(
+    (x: Awaited<ReturnType<typeof leer>>) => {
+      if (x.ok) {
+        setVista(x.r);
+        try {
+          window.sessionStorage.setItem(claveVista(zona), JSON.stringify(x.r));
+        } catch (e) {
+          console.warn('gerente: no se pudo guardar la vista del equipo', e);
+        }
+      }
+      setFallo(!x.ok);
+    },
+    [zona],
+  );
   useEffect(() => {
     let vivo = true;
     const traer = () => leer().then((x) => vivo && aplicar(x));
@@ -289,6 +321,11 @@ export function MiEquipo({
       </p>
     );
   const { contadores: c, personas } = vista.equipo;
+  const reintentando = fallo ? (
+    <p className="agente-aviso" role="status" data-testid="gerente-reintentando">
+      {t.reintentando}
+    </p>
+  ) : null;
   const texto = busca.trim().toLowerCase();
   const lista = personas
     .filter((p) =>
@@ -312,6 +349,7 @@ export function MiEquipo({
   }
   return (
     <section className="gerente-equipo" data-testid="gerente-equipo">
+      {reintentando}
       <div className="agente-tarjetas">
         <div className="agente-tarjeta">
           <span>

@@ -694,7 +694,7 @@ function Dentro({
     setVista('verificar');
   };
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
-  const equipo = useEquipo();
+  const equipo = useEquipo(yo.zona);
   // C-PALANCA-KYC: sin el permiso no hay «Registrar conductor» ni «Verificación».
   const puedeKyc = equipo.vista?.puedeKyc !== false;
   const te = enIdioma(TEXTOS_EQUIPO, idioma);
