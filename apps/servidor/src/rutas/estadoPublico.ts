@@ -7,6 +7,7 @@ import {
   GRAVEDADES_INCIDENTE,
   LARGO_ESTADO,
   esEstadoCerrado,
+  type EstadoIncidente,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
@@ -80,13 +81,27 @@ const esquemaNuevo = z.object({
   finPrevisto: fecha.optional(),
   textoEs: texto(LARGO_ESTADO.texto),
   textoEn: texto(LARGO_ESTADO.texto),
+  /** C-ESTADO-HORA-ACTUALIZACION: hora de la primera actualización (si no, ahora). */
+  en: fecha.optional(),
 });
 
 const esquemaActualizacion = z.object({
   estado: z.enum(estados),
   textoEs: texto(LARGO_ESTADO.texto),
   textoEn: texto(LARGO_ESTADO.texto),
+  /** C-ESTADO-HORA-ACTUALIZACION: la hora en que pasó (si no, ahora). */
+  en: fecha.optional(),
 });
+
+/** Un minuto de gracia por relojes un poco adelantados; nunca una hora futura ni antes del inicio. */
+function exigirHora(en: string | undefined, inicio: string) {
+  if (!en) return;
+  const t = Date.parse(en);
+  if (t > Date.now() + 60_000)
+    throw new ErrorDatos('La hora de la actualización no puede ser futura.', 'en');
+  if (t < Date.parse(inicio) - 60_000)
+    throw new ErrorDatos('La hora de la actualización no puede ser antes del inicio.', 'en');
+}
 
 const esquemaCorregir = z.object({
   tituloEs: texto(LARGO_ESTADO.titulo),
@@ -158,6 +173,8 @@ estadoPublicoRutas.post('/admin/estado-publico', limiteIntentos(30, 60_000), asy
   exigirTextoPublico(d.tituloEs, d.tituloEn, d.textoEs, d.textoEn);
   if (d.tipo === 'mantenimiento' && !d.finPrevisto)
     throw new ErrorDatos('Un mantenimiento lleva la hora en que termina.', 'finPrevisto');
+  const inicio = d.inicio ? new Date(d.inicio).toISOString() : new Date().toISOString();
+  exigirHora(d.en, inicio);
   const id = await crearIncidente(base(c), {
     tipo: d.tipo,
     origen: 'equipo',
@@ -166,8 +183,9 @@ estadoPublicoRutas.post('/admin/estado-publico', limiteIntentos(30, 60_000), asy
     componentes: d.componentes,
     gravedad: d.gravedad,
     estado: d.estado,
-    inicio: d.inicio ? new Date(d.inicio).toISOString() : new Date().toISOString(),
+    inicio,
     finPrevisto: d.finPrevisto ? new Date(d.finPrevisto).toISOString() : null,
+    en: d.en ? new Date(d.en).toISOString() : null,
     textoEs: d.textoEs,
     textoEn: d.textoEn,
     creadoPor: yo.id,
@@ -177,9 +195,9 @@ estadoPublicoRutas.post('/admin/estado-publico', limiteIntentos(30, 60_000), asy
 
 async function leerTipo(db: D1Database, id: string) {
   const f = await db
-    .prepare('SELECT tipo, estado FROM estado_incidentes WHERE id = ?')
+    .prepare('SELECT tipo, estado, inicio FROM estado_incidentes WHERE id = ?')
     .bind(id)
-    .first<{ tipo: 'incidente' | 'mantenimiento'; estado: string }>();
+    .first<{ tipo: 'incidente' | 'mantenimiento'; estado: string; inicio: string }>();
   if (!f) throw new ErrorDatos('Ese incidente no existe.', undefined, 404);
   return f;
 }
@@ -195,8 +213,16 @@ estadoPublicoRutas.post(
     if (!estadoValidoPara(f.tipo, d.estado))
       throw new ErrorDatos('Ese paso no corresponde a este tipo.', 'estado');
     exigirTextoPublico(d.textoEs, d.textoEn);
-    await actualizarIncidente(db, c.req.param('id'), { ...d, creadoPor: yo.id });
-    return c.json({ ok: true, cerrado: esEstadoCerrado(d.estado) });
+    exigirHora(d.en, aIso(f.inicio));
+    await actualizarIncidente(db, c.req.param('id'), {
+      estado: d.estado,
+      textoEs: d.textoEs,
+      textoEn: d.textoEn,
+      creadoPor: yo.id,
+      ...(d.en ? { en: new Date(d.en).toISOString() } : {}),
+    });
+    const ahora = await leerTipo(db, c.req.param('id'));
+    return c.json({ ok: true, cerrado: esEstadoCerrado(ahora.estado as EstadoIncidente) });
   },
 );
 

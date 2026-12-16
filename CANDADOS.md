@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-ESTADO-HORA-ACTUALIZACION y C-ESTADO-PAGINA-CORTA · cada actualización con su hora real y la página corta (16 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y web pública
+
+- **Qué faltaba:** para contar el incidente del 15 dic de punta a punta (diez o más pasos) había que cargarlo después, y cada actualización quedaba con la hora de la carga. Y con muchas actualizaciones la página se volvía larga.
+- **Qué se hizo:** (1) `POST /datos/admin/estado-publico` y `/:id/actualizacion` aceptan `en` (la hora en que pasó): nunca futura (un minuto de gracia) ni antes del inicio. `actualizarIncidente` deja el paso del incidente SIEMPRE en el de su actualización más nueva y, si esa cierra, el fin es su hora: cargarlas fuera de orden no reabre ni cierra por error. En «Estado público», cada formulario tiene «Hora de esta actualización» con su hora UTC al lado. (2) En la página pública se ve solo la actualización más nueva; las demás van plegadas en «Ver todas las actualizaciones (N)», la más nueva primero.
+- **Cómo comprobar (vistas en ROJO):** `npx vitest run apps/servidor/src/estadoPublico.test.ts -t C-ESTADO-HORA` (tres pruebas, rojas antes del cambio) y `npx vitest run apps/panel/src/sitio/Estado.test.tsx -t C-ESTADO-PAGINA-CORTA` (roja antes del cambio).
+- **Qué NO tocar:** no volver a poner el paso del incidente con la última actualización CARGADA (es la más NUEVA por hora); no aceptar horas futuras; no desplegar todas las actualizaciones de entrada.
+
 ## C-PAGINA-ESTADO · la página pública de estado (divoox.com/status y /es/estado): franja verde, amarilla, roja o gris, incidentes del equipo con sus actualizaciones, detección automática, mantenimiento de cada publicación y barras de 90 días (15 dic 2026, Richard por Gerencia, tras la saturación de la base de 21:27 a 21:42 UTC) — todos los países · servidor, web pública, superadmin y flujo de publicación
 
 - **Qué faltaba:** el 15 dic la base se saturó y fallaron el panel y las apps de conductores; el público no tenía dónde ver qué pasaba. Los grandes (githubstatus.com, cloudflarestatus.com, doordashstatus.com, todos con Atlassian Statuspage) muestran una página de estado. Ficha REA con evidencia: `docs/investigaciones-rea/2026-12-15-pagina-de-estado.md`.

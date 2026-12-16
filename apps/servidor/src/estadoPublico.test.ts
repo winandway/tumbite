@@ -467,3 +467,109 @@ describe('C-PAGINA-ESTADO-MINUTOS: no corre en los minutos de las tareas de la b
     vi.useRealTimers();
   });
 });
+
+/**
+ * C-ESTADO-HORA-ACTUALIZACION (16 dic 2026, Richard por Gerencia): cada actualización se publica con
+ * la hora en que pasó (como los grandes cuentan un incidente de punta a punta), aunque se cargue
+ * después y en otro orden. El paso del incidente es SIEMPRE el de su actualización más nueva; si esa
+ * cierra, el fin es su hora. Nunca una hora futura ni anterior al inicio.
+ */
+describe('C-ESTADO-HORA-ACTUALIZACION: cada actualización con su hora real', () => {
+  const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  const seg = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+
+  it('cargadas después y fuera de orden: el paso es el de la más nueva y el fin, su hora', async () => {
+    const m = mundo();
+    const token = await equipo(m);
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/estado-publico',
+      nuevo({ inicio: hace(300), en: hace(292) }),
+      token,
+    );
+    expect(r.estado).toBe(200);
+    const id = r.datos.id as string;
+    const publicar = (estado: string, en: string) =>
+      m.llamar(
+        'POST',
+        `/datos/admin/estado-publico/${id}/actualizacion`,
+        { estado, en, textoEs: `Paso ${estado}.`, textoEn: `Step ${estado}.` },
+        token,
+      );
+    expect((await publicar('identificado', hace(240))).estado).toBe(200);
+    expect((await publicar('resuelto', hace(60))).estado).toBe(200);
+    // Una más vieja cargada al final no cambia el paso ni reabre el incidente.
+    expect((await publicar('vigilando', hace(120))).estado).toBe(200);
+
+    const pub = await m.llamar('GET', '/datos/estado-publico');
+    expect(pub.datos.general).toBe('operativo');
+    expect(pub.datos.activos).toHaveLength(0);
+    const h = pub.datos.historial[0];
+    expect(h.estado).toBe('resuelto');
+    expect(seg(h.fin)).toBe(seg(hace(60)));
+    expect(h.actualizaciones.map((a: { estado: string }) => a.estado)).toEqual([
+      'resuelto',
+      'vigilando',
+      'identificado',
+      'investigando',
+    ]);
+    expect(seg(h.actualizaciones[3].en)).toBe(seg(hace(292)));
+    expect(seg(h.actualizaciones[1].en)).toBe(seg(hace(120)));
+  });
+
+  it('una actualización vieja después de una abierta deja el incidente abierto (no lo cierra)', async () => {
+    const m = mundo();
+    const token = await equipo(m);
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/estado-publico',
+      nuevo({ inicio: hace(90) }),
+      token,
+    );
+    const id = r.datos.id as string;
+    await m.llamar(
+      'POST',
+      `/datos/admin/estado-publico/${id}/actualizacion`,
+      { estado: 'resuelto', en: hace(80), textoEs: 'Paso viejo.', textoEn: 'Old step.' },
+      token,
+    );
+    const pub = await m.llamar('GET', '/datos/estado-publico');
+    expect(pub.datos.activos).toHaveLength(1);
+    expect(pub.datos.activos[0].estado).toBe('investigando');
+  });
+
+  it('nunca una hora futura ni anterior al inicio', async () => {
+    const m = mundo();
+    const token = await equipo(m);
+    const r = await m.llamar(
+      'POST',
+      '/datos/admin/estado-publico',
+      nuevo({ inicio: hace(30) }),
+      token,
+    );
+    const id = r.datos.id as string;
+    const futura = await m.llamar(
+      'POST',
+      `/datos/admin/estado-publico/${id}/actualizacion`,
+      { estado: 'identificado', en: hace(-30), textoEs: 'Paso futuro.', textoEn: 'Future step.' },
+      token,
+    );
+    expect(futura.estado).toBe(400);
+    expect(futura.datos.campo).toBe('en');
+    const antes = await m.llamar(
+      'POST',
+      `/datos/admin/estado-publico/${id}/actualizacion`,
+      { estado: 'identificado', en: hace(60), textoEs: 'Paso de antes.', textoEn: 'Earlier step.' },
+      token,
+    );
+    expect(antes.estado).toBe(400);
+    expect(antes.datos.campo).toBe('en');
+    const alCrear = await m.llamar(
+      'POST',
+      '/datos/admin/estado-publico',
+      nuevo({ inicio: hace(30), en: hace(40) }),
+      token,
+    );
+    expect(alCrear.estado).toBe(400);
+  });
+});

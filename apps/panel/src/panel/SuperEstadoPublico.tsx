@@ -105,6 +105,7 @@ const T = {
     cancelar: 'Cancelar',
     guardar: 'Guardar',
     fin: 'Terminó (tu hora)',
+    horaPaso: 'Hora de esta actualización (tu hora; vacía = ahora)',
     origen: {
       equipo: 'Del equipo',
       automatico: 'Abierto por el sistema',
@@ -170,6 +171,7 @@ const T = {
     cancelar: 'Cancel',
     guardar: 'Save',
     fin: 'Ended (your time)',
+    horaPaso: 'Time of this update (your time; empty = now)',
     origen: {
       equipo: 'By the team',
       automatico: 'Opened by the system',
@@ -214,6 +216,7 @@ type Formulario = {
   estado: EstadoIncidente;
   inicio: string;
   finPrevisto: string;
+  hora: string;
   textoEs: string;
   textoEn: string;
 };
@@ -226,9 +229,41 @@ const VACIO: Formulario = {
   estado: 'investigando',
   inicio: '',
   finPrevisto: '',
+  hora: '',
   textoEs: '',
   textoEn: '',
 };
+
+/**
+ * C-ESTADO-HORA-ACTUALIZACION: la hora en que pasó cada actualización (vacía = ahora), con su hora UTC al
+ * lado para copiar sin errores una línea de tiempo escrita en UTC.
+ */
+function HoraPaso({
+  etiqueta,
+  valor,
+  idioma,
+  alCambiar,
+}: {
+  etiqueta: string;
+  valor: string;
+  idioma: Idioma;
+  alCambiar: (v: string) => void;
+}) {
+  return (
+    <label className="campo">
+      <span>
+        {etiqueta}
+        {valor ? <small className="ep-cuenta"> = {horaUtc(deCasilla(valor), idioma)}</small> : null}
+      </span>
+      <input
+        type="datetime-local"
+        value={valor}
+        max={aCasilla(new Date().toISOString())}
+        onChange={(e) => alCambiar(e.target.value)}
+      />
+    </label>
+  );
+}
 
 const pasosDe = (tipo: Tipo) => (tipo === 'incidente' ? ESTADOS_INCIDENTE : ESTADOS_MANTENIMIENTO);
 
@@ -280,6 +315,7 @@ function Actualizar({
   const [estado, setEstado] = useState<EstadoIncidente>(siguiente);
   const [textoEs, setTextoEs] = useState('');
   const [textoEn, setTextoEn] = useState('');
+  const [hora, setHora] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const plantilla = t.plantilla[estado];
@@ -294,10 +330,12 @@ function Actualizar({
           estado,
           textoEs,
           textoEn,
+          ...(hora ? { en: deCasilla(hora) } : {}),
         })
           .then(() => {
             setTextoEs('');
             setTextoEn('');
+            setHora('');
             alListo(t.publicado);
           })
           .catch((x: unknown) => setError(x instanceof ErrorApi ? x.message : String(x)))
@@ -314,6 +352,7 @@ function Actualizar({
           ))}
         </select>
       </label>
+      <HoraPaso etiqueta={t.horaPaso} valor={hora} idioma={idioma} alCambiar={setHora} />
       {plantilla ? (
         <button
           type="button"
@@ -628,6 +667,7 @@ export function SuperEstadoPublico({ idioma }: { idioma: Idioma }) {
               estado: v.estado,
               ...(v.inicio ? { inicio: deCasilla(v.inicio) } : {}),
               ...(v.finPrevisto ? { finPrevisto: deCasilla(v.finPrevisto) } : {}),
+              ...(v.hora ? { en: deCasilla(v.hora) } : {}),
               textoEs: v.textoEs,
               textoEn: v.textoEn,
             })
@@ -725,6 +765,12 @@ export function SuperEstadoPublico({ idioma }: { idioma: Idioma }) {
               onChange={(e) => cambiar('inicio', e.target.value)}
             />
           </label>
+          <HoraPaso
+            etiqueta={t.horaPaso}
+            valor={v.hora}
+            idioma={idioma}
+            alCambiar={(x) => cambiar('hora', x)}
+          />
           {v.tipo === 'mantenimiento' ? (
             <label className="campo">
               <span>{t.finPrevisto}</span>

@@ -247,6 +247,11 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Un mantenimiento lleva la hora en que termina.', 'A maintenance needs the time it ends.'],
   ['Ese incidente no existe.', 'That incident does not exist.'],
   ['El fin no puede ser antes del inicio.', 'The end cannot be before the start.'],
+  ['La hora de la actualización no puede ser futura.', 'The update time cannot be in the future.'],
+  [
+    'La hora de la actualización no puede ser antes del inicio.',
+    'The update time cannot be before the start.',
+  ],
   [
     'Ese regalo pasa el máximo permitido de Divoox por persona.',
     'That gift is over the maximum Divoox allows per person.',
