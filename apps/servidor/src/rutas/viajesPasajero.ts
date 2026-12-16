@@ -2779,6 +2779,8 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
  * Pieza «viajes» de /datos/salud (M7, conciliación): ningún viaje cerrado hace más de 10 minutos
  * puede seguir con comisión apartada (se cobró o se devolvió), y ninguna deuda puede quedar
  * «cobrada» sin el viaje que la cobró. Si algo queda colgado, se ve en rojo.
+ * C-RESERVA-POR-VUELTA: también si lo apartado volvió al saldo de quien SÍ terminó el viaje (ahí la
+ * suma da cero y no se notaba). Solo los del último día: el aviso no se queda encendido para siempre.
  */
 export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
   const f = await db
@@ -2789,7 +2791,7 @@ export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
          (SELECT COUNT(*) FROM (
             SELECT r.op, r.cuenta_id FROM (
               SELECT substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) AS op,
-                     l.cuenta_id, l.monto
+                     l.cuenta_id, l.monto, substr(l.referencia, -18) = ':cobrada:reservado' AS cobrada
                 FROM libro l
                -- C-LECTURAS-SALUD: rango sobre la referencia (va por el índice único que ya
                -- existe); el LIKE recorría el libro entero en cada llamada al canario.
@@ -2798,7 +2800,12 @@ export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
             JOIN operaciones o ON o.id = r.op
            WHERE o.estado_general IN ('terminada', 'cancelada', 'sin_conductor')
              AND o.actualizado_en < datetime('now', '-10 minutes')
-           GROUP BY r.op, r.cuenta_id HAVING SUM(r.monto) != 0)) AS colgadas,
+           GROUP BY r.op, r.cuenta_id
+          HAVING SUM(r.monto) != 0
+              OR (MAX(r.cobrada) = 0 AND o.estado_general = 'terminada' AND o.conductor_id = r.cuenta_id
+                  AND o.actualizado_en >= datetime('now', '-1 day')
+                  AND EXISTS (SELECT 1 FROM viajes v
+                               WHERE v.operacion_id = r.op AND v.estado = 'terminado')))) AS colgadas,
          (SELECT COUNT(*) FROM deudas_pasajero WHERE estado = 'cobrada' AND cobrada_en IS NULL) AS huerfanas,
          -- C-COMISION-MONEDA: una tarifa activa en una moneda que la comisión del país no cubre.
          (SELECT COUNT(*) FROM tarifas_viaje t JOIN zonas z ON z.id = t.zona_id

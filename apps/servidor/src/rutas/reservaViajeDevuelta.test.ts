@@ -7,7 +7,7 @@ import {
   leerCorteReservas,
 } from '../finanzas/conductor';
 import { reservarComision } from '../internacional/libro';
-import { cambiarEstadoViaje, liberarViaje } from '../operaciones';
+import { aceptarOperacion, cambiarEstadoViaje, liberarViaje } from '../operaciones';
 import { repararReservasColgadas } from '../reservasColgadas';
 import { soltarPedido } from './operacion';
 
@@ -396,6 +396,152 @@ describe('C-RESERVA-VIAJE-DEVUELTA: la reparación del reloj y su fecha de corte
     expect(await bolsillo(e, rep.id, 'reservado')).toBe(0);
     expect(await bolsillo(e, rep.id, 'prepago')).toBe(0);
     expect((await repararReservasColgadas(e.m.DB)).comida).toBe(0);
+  });
+
+  it('C-RESERVA-POR-VUELTA: lo apartado de un viaje que él terminó se cobra, no se devuelve', async () => {
+    const e = await listo();
+    await marcarCorte(e, '-1 hour');
+    const cond = await conductorDeMoto(e.m, ORIGEN);
+    await recargar(e, cond.id, 10_000);
+    const id = await pedir(e);
+    const { vehiculo } = (await e.m.DB.prepare(
+      'SELECT vehiculo_id AS vehiculo FROM ofertas_operacion WHERE operacion_id = ?',
+    )
+      .bind(id)
+      .first<{ vehiculo: string }>())!;
+    // Se queda con el viaje sin pasar por la ruta que aparta (la reserva se pone abajo, con su hora).
+    const tomado = await aceptarOperacion(e.m.DB, {
+      operacionId: id,
+      conductorId: cond.id,
+      vehiculoId: vehiculo,
+      clave: 'acepta',
+    });
+    expect(tomado.resultado).toBe('tomada');
+    expect(await cond.paso(id, 'llegue')).toBe(200);
+    const { pin } = (await e.m.DB.prepare(
+      'SELECT pin_recogida AS pin FROM viajes WHERE operacion_id = ?',
+    )
+      .bind(id)
+      .first<{ pin: string }>())!;
+    expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+    expect(await cond.paso(id, 'terminar', { fueraDestino: 'confirmado' })).toBe(200);
+    await apartadaHace(e, id, cond.id, 20); // «terminar» se cortó antes de cobrarla
+    expect((await repararReservasColgadas(e.m.DB)).cobradas).toBe(0); // recién terminado: se espera
+    await e.m.DB.prepare(
+      "UPDATE operaciones SET actualizado_en = datetime('now', '-15 minutes') WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({ viajes: 0, cobradas: 1 });
+    expect(await bolsillo(e, cond.id, 'reservado')).toBe(0);
+    expect(await bolsillo(e, cond.id, 'prepago')).toBe(10_000 - 69);
+    expect(await bolsillo(e, 'tumbite', 'comisiones')).toBe(69);
+    expect((await repararReservasColgadas(e.m.DB)).cobradas).toBe(0);
+  });
+
+  it('C-RESERVA-POR-VUELTA: lo ya cerrado, por mucho que sea, no tapa lo que quedó colgado', async () => {
+    const e = await listo();
+    await marcarCorte(e, '-3 hours');
+    const dueno = await e.m.cuenta('restaurante', 'Dueño Prueba');
+    const rep = await e.m.cuenta('repartidor', 'Repartidor Uno');
+    const otro = await e.m.cuenta('repartidor', 'Repartidor Dos');
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, lat, lng, zona_id) VALUES ('rest-c', ?, 'Restaurante de prueba', 25.77, -80.19, ?)",
+    )
+      .bind(dueno.id, ZONA)
+      .run();
+    // Trescientos viajes y sesenta pedidos ya cobrados, más viejos que los dos que quedaron colgados.
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+       INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng, aceptado_en, pagado_en)
+       SELECT 'ped' || i, ?1, 'rest-c', ?2, CASE i WHEN 0 THEN 'aceptado' ELSE 'entregado' END, '[]', 1000, 200, 100, 0, 100, 1400, 150, 850, 400, 0, 0, 'basico', 'Dirección de prueba', 25.77, -80.19, datetime('now'), datetime('now') FROM n`,
+    )
+      .bind(e.cliente.id, otro.id)
+      .run();
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300),
+            pata(m, viaje, comida) AS (VALUES (1, 'reservado', 'reserva'), (-1, 'cobrada:reservado', 'comision'))
+       INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, creado_en)
+       SELECT 'v' || i || viaje, 'cond-x', 'reservado', 'US', 'USD', m, 'prueba', NULL,
+              'reserva_viaje:viejo' || i || ':cond-x:' || viaje, datetime('now', '-90 minutes') FROM n, pata
+        UNION ALL
+       SELECT 'c' || i || comida, 'cond-x', 'reservado', 'US', 'USD', m, 'prueba', 'ped' || i,
+              comida || ':ped' || i || ':cond-x:reservado', datetime('now', '-60 minutes') FROM n, pata WHERE i <= 60`,
+    ).run();
+    // Colgados: un viaje cancelado y un pedido que pasó a otro repartidor.
+    const id = await pedir(e);
+    await apartadaHace(e, id, 'cond-colgado', 20);
+    await cancelarHace(e, id, 15);
+    await e.m.DB.prepare(
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, creado_en)
+       VALUES ('colgada-c', ?1, 'reservado', 'US', 'USD', 120, 'reserva_comision', 'ped0', 'reserva:ped0:' || ?1 || ':reservado', datetime('now', '-20 minutes'))`,
+    )
+      .bind(rep.id)
+      .run();
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({ viajes: 1, comida: 1 });
+    expect(await bolsillo(e, 'cond-colgado', 'reservado')).toBe(0);
+    expect(await bolsillo(e, rep.id, 'reservado')).toBe(0);
+  });
+
+  it('C-RESERVA-POR-VUELTA: lo que sigue en curso, por mucho que sea, no tapa lo que quedó colgado', async () => {
+    const e = await listo();
+    await marcarCorte(e, '-3 hours');
+    const dueno = await e.m.cuenta('restaurante', 'Dueño Prueba');
+    const rep = await e.m.cuenta('repartidor', 'Repartidor Uno');
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, lat, lng, zona_id) VALUES ('rest-c', ?, 'Restaurante de prueba', 25.77, -80.19, ?)",
+    )
+      .bind(dueno.id, ZONA)
+      .run();
+    // Sesenta pedidos que el repartidor todavía lleva, cada uno con su comisión apartada, más viejos
+    // que el viaje que quedó colgado.
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+       INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng, aceptado_en, pagado_en)
+       SELECT 'ped' || i, ?1, 'rest-c', ?2, 'aceptado', '[]', 1000, 200, 100, 0, 100, 1400, 150, 850, 400, 0, 0, 'basico', 'Dirección de prueba', 25.77, -80.19, datetime('now'), datetime('now') FROM n`,
+    )
+      .bind(e.cliente.id, rep.id)
+      .run();
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+       INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, creado_en)
+       SELECT 'c' || i, ?1, 'reservado', 'US', 'USD', 120, 'reserva_comision', 'ped' || i,
+              'reserva:ped' || i || ':' || ?1 || ':reservado', datetime('now', '-60 minutes') FROM n`,
+    )
+      .bind(rep.id)
+      .run();
+    // Y un viaje que un conductor todavía hace, con su comisión apartada hace una hora.
+    const cond = await conductorDeMoto(e.m, ORIGEN);
+    await recargar(e, cond.id, 10_000);
+    const enCurso = await pedir(e);
+    const { vehiculo } = (await e.m.DB.prepare(
+      'SELECT vehiculo_id AS vehiculo FROM ofertas_operacion WHERE operacion_id = ?',
+    )
+      .bind(enCurso)
+      .first<{ vehiculo: string }>())!;
+    const tomado = await aceptarOperacion(e.m.DB, {
+      operacionId: enCurso,
+      conductorId: cond.id,
+      vehiculoId: vehiculo,
+      clave: 'acepta',
+    });
+    expect(tomado.resultado).toBe('tomada');
+    await apartadaHace(e, enCurso, cond.id, 60);
+    // Colgado: el viaje cancelado de otro pasajero.
+    const otro = await e.m.cuenta('cliente', 'Cliente Dos');
+    const id = await pedir(e, otro.token);
+    expect(id).not.toBe(enCurso);
+    await apartadaHace(e, id, 'cond-colgado', 20);
+    await cancelarHace(e, id, 15);
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({
+      viajes: 1,
+      comida: 0,
+      cobradas: 0,
+    });
+    expect(await bolsillo(e, 'cond-colgado', 'reservado')).toBe(0);
+    // Lo que siguen haciendo no se toca: ni el viaje en curso ni los pedidos.
+    expect(await bolsillo(e, cond.id, 'reservado')).toBe(69);
+    expect(await bolsillo(e, rep.id, 'reservado')).toBe(60 * 120);
   });
 
   it('el corte nunca es anterior al piso del código, y mirar la lista no escribe nada', async () => {
