@@ -760,6 +760,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAS-PEDIDOS](docs/candados/C-MAS-PEDIDOS.md) · C-MAS-PEDIDOS (2 nov 2026) — todos los países
 - [C-MAS-RESTAURANTE](docs/candados/C-MAS-RESTAURANTE.md) · C-MAS-RESTAURANTE (30 oct 2026) — todos los países
 - [C-MEDICION-DEVEX](docs/candados/C-MEDICION-DEVEX.md) · C-MEDICION-DEVEX · cuánto tarda un cambio de punta a punta, sin escribir en ninguna base (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto g) — todos los países · repositorio y nube
+- [C-MENOS-LLAMADAS](docs/candados/C-MENOS-LLAMADAS.md) · C-MENOS-LLAMADAS · lo que Driver pregunta solo en cada vuelta va a la base en lotes, con las mismas respuestas (16 dic 2026, Gerencia por orden de Richard, fase cero F0-5) — todos los países · servidor
 - [C-MENSAJES-ACCESO](docs/candados/C-MENSAJES-ACCESO.md) · C-MENSAJES-ACCESO, C-LIMITES-SIN-ESCUDO, C-INTENTOS-ACCESO y C-SIN-EXITO-FALSO · Crear cuenta y entrar dicen qué pasó, y el equipo ve cada intento (24 nov 2026, Richard, URGENTE) — todos los países · el texto sale por servidor; los botones nuevos y el pase de un solo uso necesitan app nueva (cliente, Driver, Restaurants)
 - [C-MENU-HORARIO](docs/candados/C-MENU-HORARIO.md) · C-MENU-HORARIO (30 oct 2026) — todos los países
 - [C-MENU-PLANILLA](docs/candados/C-MENU-PLANILLA.md) · C-MENU-PLANILLA (30 oct 2026) — todos los países
@@ -1259,6 +1260,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TREN-VERDE-ANTES-DE-MAIN](docs/candados/C-TREN-VERDE-ANTES-DE-MAIN.md) · C-TREN-VERDE-ANTES-DE-MAIN — el tren de publicación solo sube a main con su verify de la nube en verde (7 dic 2026, Gerencia) — todos los países
 - [C-TROZOS-UNA-VEZ](docs/candados/C-TROZOS-UNA-VEZ.md) · C-TROZOS-UNA-VEZ · El pie y la barra de Docs viajan una vez; el servidor arma la página idéntica (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web y servidor
 - [C-TUMBITE-REDIRIGE](docs/candados/C-TUMBITE-REDIRIGE.md) · C-TUMBITE-REDIRIGE · tumbite.com sale de Google y toda página lleva a divoox.com con 301 (27 nov 2026) — todos los países
+- [C-TURNO-REPARTO](docs/candados/C-TURNO-REPARTO.md) · C-TURNO-REPARTO · cada espera tiene su turno en el reparto: la que dispara la vuelta va primero, el conductor libre recibe lo que tiene al lado y la fila se recorre entera (16 dic 2026, orden de Gerencia) — todos los países · servidor (viajes, envíos, Carga y comida)
 - [C-TURNOS-HORARIO](docs/candados/C-TURNOS-HORARIO.md) · C-TURNOS-HORARIO (29 oct 2026) — todos los países
 - [C-TURNOS-REPARTIDOR](docs/candados/C-TURNOS-REPARTIDOR.md) · C-TURNOS-REPARTIDOR (29 oct 2026) — todos los países
 - [C-TURNSTILE-APPS](docs/candados/C-TURNSTILE-APPS.md) · C-TURNSTILE-APPS: el escudo anti-robots viaja desde la web y las tres apps (F5, 18 oct 2026)

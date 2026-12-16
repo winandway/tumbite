@@ -1657,7 +1657,7 @@ pedidos.post('/stripe/aviso', async (c) => {
           // el pasajero lo está viendo en la app y su próximo aviso es «Tu conductor aceptó».
         }))
       )
-        await repartirOperaciones(c.env, db).catch((e: unknown) =>
+        await repartirOperaciones(c.env, db, undefined, { primero: [op] }).catch((e: unknown) =>
           console.error('viajes: despacho al autorizar', e),
         );
     }

@@ -1534,7 +1534,8 @@ viajesPasajero.post('/viajes', async (c) => {
     return c.json({ viaje: { id: op }, pago }, 201);
   }
   // Se busca conductor de una vez, sin esperar la vuelta del reloj (M3 afina el despacho).
-  await repartirOperaciones(c.env, db).catch((e: unknown) =>
+  // C-TURNO-REPARTO: el viaje que se acaba de pedir va primero.
+  await repartirOperaciones(c.env, db, undefined, { primero: [op] }).catch((e: unknown) =>
     console.error('viajes: despacho al pedir', e),
   );
   return c.json({ viaje: { id: op } }, 201);
@@ -2149,7 +2150,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
       .bind(f.id)
       .first();
     if (!abierta) {
-      await repartirOperaciones(c.env, db).catch((e: unknown) =>
+      // C-TURNO-REPARTO: el viaje del pasajero que está mirando va primero.
+      await repartirOperaciones(c.env, db, undefined, { primero: [f.id] }).catch((e: unknown) =>
         console.error('viajes: despacho al consultar', e),
       );
       f = await viajeDelCliente(db, u.id, null, tipo);
@@ -2525,7 +2527,7 @@ viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
       conductorId: conductor.conductor_id,
     });
   }
-  await repartirOperaciones(c.env, db).catch((e: unknown) =>
+  await repartirOperaciones(c.env, db, undefined, { primero: [id] }).catch((e: unknown) =>
     console.error('viajes: despacho al pedir otro conductor', e),
   );
   return c.json({ ok: true });
