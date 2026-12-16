@@ -64,7 +64,8 @@ export async function direccionCandidato(
   env: Pick<Env, 'GERENTE_SECRETO' | 'SITIO_URL'>,
   id: string,
 ) {
-  if (dominioCorreo(env) !== DOMINIO_CORREO) return null;
+  // Sin el secreto la clave se podría calcular con el id: entonces no se ofrece responder por correo.
+  if (dominioCorreo(env) !== DOMINIO_CORREO || !env.GERENTE_SECRETO) return null;
   return `support+g${await claveHiloCandidato(env, id)}@${DOMINIO_CORREO}`;
 }
 
@@ -335,6 +336,7 @@ export async function recibirWhatsappCandidato(
       `SELECT m.postulacion_id AS id, p.nombre FROM postulaciones_gerente_mensajes m
          JOIN postulaciones_gerente p ON p.id = m.postulacion_id
         WHERE m.canal = 'whatsapp' AND m.para = ? AND m.direccion = 'salida'
+          AND m.resultado IN ('enviado', 'plantilla')
           AND m.creado_en > datetime('now', '-${DIAS_CONVERSACION} days')
         ORDER BY m.creado_en DESC LIMIT 1`,
     )
@@ -356,6 +358,7 @@ export async function recibirCorreoCandidato(
   db: D1Database,
   d: { de: string; nombre: string; para?: string; texto: string; messageId: string },
 ): Promise<boolean> {
+  if (!env.GERENTE_SECRETO) return false;
   const marca = /\+g([0-9a-f]{20})@/i.exec(d.para ?? '');
   if (!marca?.[1]) return false;
   const clave = marca[1].toLowerCase();

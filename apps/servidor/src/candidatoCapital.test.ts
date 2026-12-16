@@ -11,7 +11,7 @@ import {
 import type { Env } from './env';
 import { usarTransporteCorreo } from './correo';
 import { correoCandidato } from './candidatoCapital';
-import { claveHiloCandidato } from './candidatoMensajes';
+import { claveHiloCandidato, recibirWhatsappCandidato } from './candidatoMensajes';
 import { recibirCorreo } from './camila/correoEntrante';
 import { guardarEstadoPlantilla } from './whatsappFalta';
 import { AVISO, plantillaAviso } from './whatsappPlantillasAvisos';
@@ -433,6 +433,7 @@ const META = {
   META_APP_SECRET: 'secreto-de-la-app-de-prueba',
   DEEPSEEK_API_KEY: undefined,
   WHATSAPP_HUELLA_SECRETO: 'huella-de-prueba-'.repeat(3),
+  GERENTE_SECRETO: 'secreto-de-gerente-de-prueba-'.repeat(2),
 };
 type SalidaMeta = { para: string; tipo: string; texto: string; plantilla: string };
 function simularMeta() {
@@ -490,7 +491,7 @@ describe('«Escribirle» desde la ficha del candidato (C-CANDIDATO-ESCRIBIRLE)',
   }
 
   it('sin plantilla aprobada no sale nada por WhatsApp, pero queda en el hilo con el motivo', async () => {
-    const { escribir, salidas } = await escenario();
+    const { m, escribir, salidas } = await escenario();
     const r = await escribir('whatsapp', 'Hola, Andrea. Queremos conversar contigo.');
     expect(r.estado).toBe(201);
     expect(salidas).toHaveLength(0);
@@ -501,6 +502,8 @@ describe('«Escribirle» desde la ficha del candidato (C-CANDIDATO-ESCRIBIRLE)',
       motivo: 'plantilla_no_aprobada',
       autorNombre: 'Richard Equipo',
     });
+    // Un envío que no salió no abre conversación: lo que escriba ese número sigue yendo a Camila.
+    expect(await recibirWhatsappCandidato(m.DB, '+584120000000', 'Hola', 'wamid.x1')).toBe(false);
   });
 
   it('fuera de las 24 h sale con la plantilla oficial; su respuesta vuelve a la ficha y no a Camila', async () => {
