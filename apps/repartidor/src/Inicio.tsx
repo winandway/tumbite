@@ -216,6 +216,7 @@ import {
 } from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
+import { RITMO_INICIAL, ritmoDelServidor, tocaCarrilLento } from './sondeoRitmo';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
 import {
   guardarViajeLocal,
@@ -397,6 +398,9 @@ const miles = (n: number, idioma: string) => {
 };
 
 type Estado = {
+  /** C-SONDEO-DEL-SERVIDOR: cada cuánto preguntar (rápido: estado y ofertas; lento: panel, billetera y Flex). */
+  sondeoMs?: number;
+  sondeoLentoMs?: number;
   conectado: boolean;
   /** C-SENAL-NO-DESCONECTA: lo desconectó el sistema (motivo real). Un servidor viejo no lo manda. */
   desconexion?: DesconexionAjena | null;
@@ -1217,65 +1221,84 @@ export function Inicio() {
   }, [api]);
 
   const recargarPanel = servicios.cargar;
-  const cargar = useCallback(async () => {
-    // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (cada 5 s y tras
-    // conectar, aceptar o terminar algo).
-    void recargarPanel();
-    try {
-      // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
-      api
-        .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
-        .then((r) => setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null))
-        .catch(() => undefined);
-      const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
-      setEstado(s);
-      // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
-      // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
-      if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
-      if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
-      else setConectadoDesde(null);
-      if (s.conectado && !s.activo)
-        setOfertas(
-          (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
+  // C-SONDEO-DEL-SERVIDOR (16 dic 2026, base saturada): el servidor dice el ritmo. El carril rápido
+  // (estado, ofertas, viaje en curso) va cada `sondeoMs` (5 s); el lento (panel de servicios,
+  // billetera, ruta de Flex) cada `sondeoLentoMs` (30 s). Cualquier otra llamada a `cargar()` (tras
+  // conectar, aceptar, terminar, un aviso o volver a la app) trae todo en el acto.
+  const [ritmo, setRitmo] = useState(RITMO_INICIAL);
+  const lentoHasta = useRef(0);
+  const cargar = useCallback(
+    async (completa: unknown = true) => {
+      const lento = tocaCarrilLento(completa, Date.now(), lentoHasta.current);
+      // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (en el carril lento y
+      // tras conectar, aceptar o terminar algo).
+      if (lento) void recargarPanel();
+      try {
+        // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
+        if (lento)
+          api
+            .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
+            .then((r) =>
+              setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null),
+            )
+            .catch(() => undefined);
+        const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+        setEstado(s);
+        setRitmo((r) => ritmoDelServidor(r, s));
+        // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
+        // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
+        if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
+        if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
+        else setConectadoDesde(null);
+        if (s.conectado && !s.activo)
+          setOfertas(
+            (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
+          );
+        else setOfertas([]);
+        // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
+        const v = await api
+          .pedir<{
+            operacion: ViajeConductor | null;
+            perdido?: ViajePerdido | null;
+          }>('GET', '/datos/conductor/operaciones/actual')
+          .catch((x: unknown) => {
+            // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
+            // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
+            if (x instanceof ErrorApi && x.sinConexion) throw x;
+            return { operacion: null, perdido: null };
+          });
+        servidorRespondio.current = true;
+        void guardarViajeLocal(v.operacion);
+        setViajeActivo(v.operacion);
+        // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
+        // estaba se queda hasta «Entendido».
+        setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+        // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
+        // cierre del anterior.
+        setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
+        setOfertasViaje(
+          s.conectado && !s.activo && !v.operacion
+            ? (
+                await api
+                  .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
+                  .catch(() => ({ ofertas: [] }))
+              ).ofertas
+            : [],
         );
-      else setOfertas([]);
-      // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
-      const v = await api
-        .pedir<{
-          operacion: ViajeConductor | null;
-          perdido?: ViajePerdido | null;
-        }>('GET', '/datos/conductor/operaciones/actual')
-        .catch((x: unknown) => {
-          // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
-          // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
-          if (x instanceof ErrorApi && x.sinConexion) throw x;
-          return { operacion: null, perdido: null };
-        });
-      servidorRespondio.current = true;
-      void guardarViajeLocal(v.operacion);
-      setViajeActivo(v.operacion);
-      // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
-      // estaba se queda hasta «Entendido».
-      setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
-      // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
-      // cierre del anterior.
-      setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-      setOfertasViaje(
-        s.conectado && !s.activo && !v.operacion
-          ? (
-              await api
-                .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
-                .catch(() => ({ ofertas: [] }))
-            ).ofertas
-          : [],
-      );
-      setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
-      setErrorCarga('');
-    } catch (x) {
-      setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
-      return false;
-    }
-  }, [api, recargarPanel]);
+        if (lento) {
+          setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+          lentoHasta.current = Date.now() + (s.sondeoLentoMs ?? 30_000);
+        }
+        setErrorCarga('');
+      } catch (x) {
+        setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
+        return false;
+      }
+    },
+    [api, recargarPanel],
+  );
+  // El sondeo pide solo el carril rápido (el lento entra cuando le toca).
+  const sondear = useCallback(() => cargar(false), [cargar]);
 
   // C-VIAJE-SIN-SENAL: cuando la fila guardada sale, se relee el estado; si el servidor devolvió un
   // paso, se le dice al conductor con las palabras del servidor (una vez).
@@ -1294,7 +1317,7 @@ export function Inicio() {
   // C-SESION-TERMINADA: el estado cada 5 s; si falla, cada vez más espaciado (antes cada 5 s pasara
   // lo que pasara, también con la sesión vencida).
   // Estado y ofertas no pueden llegar tarde: con fallos, como mucho cada 20 s.
-  useSondeo(cargar, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  useSondeo(sondear, ritmo.rapido, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());

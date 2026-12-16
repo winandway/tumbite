@@ -1,4 +1,5 @@
 import { revisarCamisaAprobadas } from '../fotoCamisa';
+import { ritmoSondeo } from '../sondeoDriver';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
@@ -1717,6 +1718,9 @@ operacion.get('/repartidor/estado', async (c) => {
       ? await enManoDePedido(db, activo, enManoActivo)
       : null;
   return c.json({
+    // C-SONDEO-DEL-SERVIDOR: cada cuánto pregunta Driver (rápido: estado y ofertas; lento: panel,
+    // billetera y Flex). Lo decide el servidor; la app nueva lo respeta.
+    ...(await ritmoSondeo(suelta)),
     terminosPorAceptar: terminos,
     vuelveTrasDias:
       Number(ficha.conectado) !== 1 && dias >= DIAS_PARA_VERIFICAR_AL_VOLVER ? dias : null,

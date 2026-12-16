@@ -1199,6 +1199,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SOCIO-FLOTA](docs/candados/C-SOCIO-FLOTA.md) · C-SOCIO-FLOTA · el código del Socio de Flota: su flota Y el Gerente de su ciudad, a la vez (16 dic 2026) — todos los países (arranca en Venezuela) · servidor, superadmin, web y panel
 - [C-SOLO-EFECTIVO](docs/candados/C-SOLO-EFECTIVO.md) · C-SOLO-EFECTIVO · Franja «Solo recibes carreras en efectivo» en Driver (Richard, conductor real de Tucaní, 23 nov 2026) — países con pago a celular (Venezuela, Perú)
 - [C-SOLO-LO-TERMINADO](docs/candados/C-SOLO-LO-TERMINADO.md) · C-SOLO-LO-TERMINADO y C-LOGO-PORTADA (3 nov 2026, Richard). Todos los países.
+- [C-SONDEO-DEL-SERVIDOR](docs/candados/C-SONDEO-DEL-SERVIDOR.md) · C-SONDEO-DEL-SERVIDOR · el servidor dice a Driver cada cuánto preguntar, y lo que cambia poco va en un carril lento (16 dic 2026, Gerencia, emergencia por base saturada) — todos los países · servidor y Driver
 - [C-SOPORTE-GERENTE](docs/candados/C-SOPORTE-GERENTE.md) · C-SOPORTE-GERENTE · la bandeja de soporte del gerente y las franjas de lo automático (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del gerente
 - [C-SOPORTE-UN-BUZON](docs/candados/C-SOPORTE-UN-BUZON.md) · C-SOPORTE-UN-BUZON — el correo de soporte de cada app (1 nov 2026, orden de Richard, todos los países)
 - [C-SQL-LOCAL-OCUPADA](docs/candados/C-SQL-LOCAL-OCUPADA.md) · C-SQL-LOCAL-OCUPADA (3 nov 2026). Todos los países.
