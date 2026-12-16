@@ -37,10 +37,13 @@ respaldo.post('/respaldo', async (c) => {
   // El reloj de GitHub no corre a horario fijo (a veces pasa horas sin correr): lo pide en cada
   // vuelta con ?siHaceFalta=1 y aquí se hace solo si hoy todavía no hay uno.
   const hoy = new Date().toISOString().slice(0, 10);
-  if (c.req.query('siHaceFalta') && (await fechaUltimoRespaldo(c.env.BUCKET)) === hoy)
+  // C-BASE-POR-PAIS (fase 2): cada celda guarda su copia aparte (la entrada llama esta ruta una vez
+  // por base): la central en `respaldos/`, cada estado en `respaldos-celdas/<CELDA>/`.
+  const prefijo = prefijoRespaldo(c.env.CELDA);
+  if (c.req.query('siHaceFalta') && (await fechaUltimoRespaldo(c.env.BUCKET, prefijo)) === hoy)
     return c.json({ ok: true, omitido: true, ultimo: hoy });
   try {
-    const r = await respaldarBase(base(c), c.env.BUCKET);
+    const r = await respaldarBase(base(c), c.env.BUCKET, prefijo);
     ultimoRespaldo = { cuando: new Date().toISOString(), ...r };
     ultimoErrorRespaldo = null;
     return c.json({ ok: true, ...ultimoRespaldo });
@@ -56,13 +59,24 @@ respaldo.post('/respaldo', async (c) => {
  * El canario lee esto y no una variable en memoria (que se pierde en cada reinicio y decía
  * «ok» sin que hubiera ni un respaldo). Candado C-RESPALDO-REAL.
  */
-export async function fechaUltimoRespaldo(almacen: R2Bucket): Promise<string | null> {
+/** Dónde guarda su copia cada base: la central en `respaldos`, cada celda en `respaldos-celdas/<CELDA>`. */
+export function prefijoRespaldo(celda: string | null | undefined): string {
+  return celda && /^[A-Z]{2}$|^[A-Z]{2}-[A-Z]{3}$/.test(celda)
+    ? `respaldos-celdas/${celda}`
+    : 'respaldos';
+}
+
+export async function fechaUltimoRespaldo(
+  almacen: R2Bucket,
+  prefijo = 'respaldos',
+): Promise<string | null> {
   let ultima: string | null = null;
   let cursor: string | undefined;
+  const nivel = prefijo.split('/').length;
   do {
-    const lista = await almacen.list({ prefix: 'respaldos/', cursor });
+    const lista = await almacen.list({ prefix: `${prefijo}/`, cursor });
     for (const o of lista.objects) {
-      const dia = o.key.split('/')[1] ?? '';
+      const dia = o.key.split('/').at(nivel) ?? '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(dia) && (!ultima || dia > ultima)) ultima = dia;
     }
     cursor = lista.truncated ? lista.cursor : undefined;
@@ -76,7 +90,7 @@ export function estadoRespaldo(ultima: string | null, ahora = new Date()): 'ok' 
   return ultima && ultima >= ayer ? 'ok' : 'atrasado';
 }
 
-export async function respaldarBase(db: D1Database, almacen: R2Bucket) {
+export async function respaldarBase(db: D1Database, almacen: R2Bucket, prefijo = 'respaldos') {
   const dia = new Date().toISOString().slice(0, 10);
   const { results: tablas } = await db
     .prepare(
@@ -88,7 +102,7 @@ export async function respaldarBase(db: D1Database, almacen: R2Bucket) {
   for (const { name } of tablas) {
     if (NO_SE_RESPALDAN.has(name) || !/^[a-z_]+$/.test(name)) continue;
     const { results } = await db.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>();
-    await almacen.put(`respaldos/${dia}/${name}.json`, JSON.stringify(results), {
+    await almacen.put(`${prefijo}/${dia}/${name}.json`, JSON.stringify(results), {
       httpMetadata: { contentType: 'application/json' },
     });
     filas += results.length;
@@ -97,11 +111,12 @@ export async function respaldarBase(db: D1Database, almacen: R2Bucket) {
   // Se borra lo más viejo que 30 días.
   const limite = new Date(Date.now() - DIAS_QUE_SE_GUARDAN * 86_400_000).toISOString().slice(0, 10);
   let cursor: string | undefined;
+  const nivel = prefijo.split('/').length;
   do {
-    const lista = await almacen.list({ prefix: 'respaldos/', cursor });
+    const lista = await almacen.list({ prefix: `${prefijo}/`, cursor });
     const viejos = lista.objects
       .map((o) => o.key)
-      .filter((k) => (k.split('/')[1] ?? '9999') < limite);
+      .filter((k) => (k.split('/').at(nivel) ?? '9999') < limite);
     if (viejos.length) await almacen.delete(viejos);
     cursor = lista.truncated ? lista.cursor : undefined;
   } while (cursor);
@@ -120,14 +135,24 @@ const HOSTS_PRUEBAS = new Set([
  * de pruebas (doble cerrojo: host de pruebas + secreto del reloj): es la prueba de que los respaldos
  * sirven. En producción nunca; si hiciera falta, se hace a mano con la copia y el equipo delante.
  */
-export async function restaurarDesdeRespaldo(db: D1Database, almacen: R2Bucket, dia: string) {
-  const lista = await almacen.list({ prefix: `respaldos/${dia}/` });
+export async function restaurarDesdeRespaldo(
+  db: D1Database,
+  almacen: R2Bucket,
+  dia: string,
+  prefijo = 'respaldos',
+) {
+  const lista = await almacen.list({ prefix: `${prefijo}/${dia}/` });
+  const nivel = prefijo.split('/').length + 1;
   const borrados: D1PreparedStatement[] = [];
   const insertados: D1PreparedStatement[] = [];
   let tablas = 0;
   let filas = 0;
   for (const o of lista.objects) {
-    const tabla = o.key.split('/')[2]?.replace(/\.json$/, '') ?? '';
+    const tabla =
+      o.key
+        .split('/')
+        .at(nivel)
+        ?.replace(/\.json$/, '') ?? '';
     if (!/^[a-z_]+$/.test(tabla) || NO_SE_RESPALDAN.has(tabla)) continue;
     const obj = await almacen.get(o.key);
     if (!obj) continue;
@@ -189,6 +214,6 @@ respaldo.post('/respaldo/restaurar', async (c) => {
   if (!c.env.BUCKET) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
   const dia = String(c.req.query('dia') ?? '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return c.json({ error: 'Falta el día (AAAA-MM-DD).' }, 400);
-  const r = await restaurarDesdeRespaldo(base(c), c.env.BUCKET, dia);
+  const r = await restaurarDesdeRespaldo(base(c), c.env.BUCKET, dia, prefijoRespaldo(c.env.CELDA));
   return c.json({ ok: true, ...r });
 });

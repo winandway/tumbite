@@ -46,6 +46,7 @@ import {
 } from '../edadYDocumento';
 import { graciaDe } from '../plazoPapeles';
 import { exigirNegocioCompleto } from '../negocioVerificacion';
+import { baseCentral } from '../celdas';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { enviarCorreo } from '../correo';
@@ -1650,7 +1651,7 @@ export async function decidirKyc(
   if (d.estado === 'aprobado' && u.rol === 'repartidor') await exigirEdadRepartidor(db, id, leida);
   // C-ZONA-SE-ABRE-SOLA: al aprobar a un repartidor, si su ciudad no tiene zona, se crea y se enciende.
   if (d.estado === 'aprobado' && u.rol === 'repartidor')
-    await abrirZonasDeConductores(db).catch((e: unknown) =>
+    await abrirZonasDeConductores(db, baseCentral(env) ?? db).catch((e: unknown) =>
       console.error('zonas automáticas:', e instanceof Error ? e.message : e),
     );
   // C-MERCHANT-POR-FOTO (29 nov 2026): un negocio solo se aprueba con su zona y con CADA foto aprobada

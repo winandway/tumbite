@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { sha256 } from './cripto';
 import { ErrorDatos } from './validar';
 import { type AccesoEnSesion, accesoGuardado, esDueno, leerAccesoInterno } from './accesoInterno';
+import { baseDeSesion, esMirada } from './celdas';
 
 export const COOKIE_SESION = 'tumbite_sesion';
 export const DIAS_SESION = 30;
@@ -71,10 +72,14 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
 ) => {
   c.set('usuario', null);
   const token = leerToken(c);
-  if (token && c.env.DB) {
+  // C-BASE-POR-PAIS (fase 2): la sesión se lee en la base de SU celda (la de su token), aunque los
+  // datos de la petición vengan de otra (la mirada del equipo).
+  const db = baseDeSesion(c.env);
+  if (token && db) {
     const sesionId = await sha256(token);
-    const fila = await c.env.DB.prepare(
-      `SELECT u.id, u.nombre, u.correo, u.rol, u.idioma, s.permisos_json, s.segundo_factor_en,
+    const fila = await db
+      .prepare(
+        `SELECT u.id, u.nombre, u.correo, u.rol, u.idioma, s.permisos_json, s.segundo_factor_en,
               s.papel, s.actua_como,
               (SELECT p.estado FROM usuario_papeles p
                 WHERE p.usuario_id = u.id AND p.papel = COALESCE(s.papel, u.rol)) AS estado_papel,
@@ -85,7 +90,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
          AND (s.expira_en > datetime('now')
               OR (u.rol != 'admin' AND s.expira_en > datetime('now', ?4)
                   AND datetime(s.creada_en, ?3) > datetime('now')))`,
-    )
+      )
       .bind(
         sesionId,
         `+${DIAS_RENUEVA_SI_QUEDAN} days`,
@@ -121,10 +126,11 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
       // C-SESION-SE-RENUEVA: una escritura al día como mucho (la condición se repite en el UPDATE
       // para que dos peticiones a la vez no escriban dos veces). El equipo interno no se renueva.
       if (renovar && usuario.rol !== 'admin') {
-        const r = await c.env.DB.prepare(
-          `UPDATE sesiones SET expira_en = MIN(datetime('now', ?2), datetime(creada_en, ?3))
+        const r = await db
+          .prepare(
+            `UPDATE sesiones SET expira_en = MIN(datetime('now', ?2), datetime(creada_en, ?3))
             WHERE id = ?1 AND expira_en < datetime('now', ?4) AND expira_en < datetime(creada_en, ?3)`,
-        )
+          )
           .bind(
             sesionId,
             `+${DIAS_SESION} days`,
@@ -144,11 +150,12 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
         // (cuenta de negocio aparte, con su ficha, su dinero y su equipo). Si el negocio ya no está
         // activo o ya no es suyo, la sesión sigue siendo de la persona.
         const negocio = actua_como
-          ? await c.env.DB.prepare(
-              `SELECT n.id, n.nombre, n.correo, n.rol, n.idioma FROM duenos_negocio d
+          ? await db
+              .prepare(
+                `SELECT n.id, n.nombre, n.correo, n.rol, n.idioma FROM duenos_negocio d
                  JOIN usuarios n ON n.id = d.negocio_id
                 WHERE d.negocio_id = ? AND d.persona_id = ? AND n.activo = 1 AND n.rol = 'restaurante'`,
-            )
+              )
               .bind(actua_como, usuario.id)
               .first<Usuario>()
           : null;
@@ -167,30 +174,76 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
         // Si cambió la lista de dueños del sitio (ADMIN_CORREOS), se recalcula (sin leer la base).
         if (interno && interno.dueno !== esDueno(c.env, usuario.correo)) interno = null;
         if (!interno) {
-          interno = await leerAccesoInterno(c.env.DB, c.env, usuario);
+          interno = await leerAccesoInterno(db, c.env, usuario);
           if (interno.estado === 'activo')
-            await c.env.DB.batch([
-              c.env.DB.prepare('UPDATE sesiones SET permisos_json = ? WHERE id = ?').bind(
-                JSON.stringify(interno),
-                sesionId,
-              ),
+            await db.batch([
+              db
+                .prepare('UPDATE sesiones SET permisos_json = ? WHERE id = ?')
+                .bind(JSON.stringify(interno), sesionId),
               // La última entrada al panel, una vez por sesión (no por petición).
-              c.env.DB.prepare(
-                `INSERT INTO equipo_cuentas (usuario_id, ultima_entrada_en) VALUES (?, datetime('now'))
+              db
+                .prepare(
+                  `INSERT INTO equipo_cuentas (usuario_id, ultima_entrada_en) VALUES (?, datetime('now'))
                  ON CONFLICT(usuario_id) DO UPDATE SET ultima_entrada_en = excluded.ultima_entrada_en`,
-              ).bind(usuario.id),
+                )
+                .bind(usuario.id),
             ]);
         }
         // Suspendida, retirada o vencida: la sesión no sirve (y se cierra).
         if (interno.estado !== 'activo')
-          await c.env.DB.prepare('DELETE FROM sesiones WHERE id = ?').bind(sesionId).run();
+          await db.prepare('DELETE FROM sesiones WHERE id = ?').bind(sesionId).run();
         else
           c.set('usuario', { ...usuario, interno, segundoFactorEn: segundo_factor_en, sesionId });
       }
     }
   }
+  // C-BASE-POR-PAIS (fase 2): la mirada a otra celda es solo del equipo interno y de los Gerentes de
+  // una zona de esa celda. Cualquier otra petición que la pida (o sin sesión válida): 403, sin leer
+  // ni escribir nada en la base que pidió.
+  if (esMirada(c.env)) {
+    const u = c.get('usuario');
+    if (!u || !(await puedeMirar(c.env, u)))
+      return c.json({ error: 'No tienes acceso a esa región.' }, 403);
+    await reflejarEnCelda(c.env.DB, u);
+  }
   await next();
 };
+
+/** ¿Puede esta sesión mirar la celda de la petición? El equipo, siempre; un Gerente, la de sus zonas. */
+async function puedeMirar(env: Env, u: UsuarioSesion): Promise<boolean> {
+  if (u.rol === 'admin') return u.interno?.estado === 'activo';
+  if (!env.DB) return false;
+  const fila = await env.DB.prepare(
+    `SELECT 1 AS si FROM gerentes_zona WHERE usuario_id = ? AND fin_en IS NULL LIMIT 1`,
+  )
+    .bind(u.persona?.id ?? u.id)
+    .first<{ si: number }>()
+    .catch(() => null);
+  return Boolean(fila);
+}
+
+/**
+ * La fila de la persona que mira, en la base que mira (una sola vez por proceso): lo que haga allí
+ * (aprobar unos papeles, firmar un ticket) lleva su id con su llave foránea. Es un REFLEJO: sin clave
+ * con la que entrar (`!reflejo`), y el directorio no lo anota (la cuenta sigue viviendo en su celda).
+ */
+const REFLEJADOS = new WeakMap<D1Database, Set<string>>();
+export const CLAVE_REFLEJO = '!reflejo';
+async function reflejarEnCelda(db: D1Database | undefined, u: UsuarioSesion): Promise<void> {
+  if (!db) return;
+  const ya = REFLEJADOS.get(db) ?? new Set<string>();
+  REFLEJADOS.set(db, ya);
+  const quien = u.persona ? { ...u.persona, rol: u.rol, idioma: u.idioma } : u;
+  if (ya.has(quien.id)) return;
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO usuarios (id, correo, nombre, rol, idioma, clave_hash, activo)
+       VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    )
+    .bind(quien.id, quien.correo, quien.nombre, quien.rol, quien.idioma ?? 'es', CLAVE_REFLEJO)
+    .run();
+  ya.add(quien.id);
+}
 
 /** C-SESION-TERMINADA: el mensaje (y la marca) de una sesión que ya no sirve. */
 export const SESION_TERMINADA = 'Tu sesión terminó. Vuelve a entrar.';

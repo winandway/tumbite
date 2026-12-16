@@ -1,5 +1,6 @@
 import type { Env } from './env';
 import { correosEquipo, smsEquipo } from './avisosEquipo';
+import { baseCentral } from './celdas';
 import { type Idioma, notificar } from './notificaciones';
 import { zonaPara } from './rutas/zonas';
 import { avisarLinea } from './lineas';
@@ -133,7 +134,8 @@ export async function destinosPanico(
     };
   }
   const correos = await correosEquipo(env, 'sistema');
-  const { results } = await db
+  // C-BASE-POR-PAIS: el equipo central vive en la central, aunque el pánico nazca en un estado.
+  const { results } = await (baseCentral(env) ?? db)
     .prepare(
       `SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1
          AND LOWER(correo) IN (SELECT value FROM json_each(?)) LIMIT 20`,
@@ -257,8 +259,11 @@ export async function avisarResponsableZona(env: Env, db: D1Database, p: Panico)
         return 0;
       });
   }
+  // C-BASE-POR-PAIS: el aviso al celular del equipo central sale de la central (allí están sus
+  // aparatos); el del responsable de la zona, de la base de la zona.
+  const dbAviso = d.central ? (baseCentral(env) ?? db) : db;
   for (const u of d.usuarios) {
-    const r = await notificar(env, db, u, (i) => avisoPanico(p, d.zona, i)).catch(() => ({
+    const r = await notificar(env, dbAviso, u, (i) => avisoPanico(p, d.zona, i)).catch(() => ({
       enviados: 0,
     }));
     enviados += r.enviados;
@@ -349,8 +354,9 @@ export async function insistirPanicos(env: Env, db: D1Database): Promise<number>
           ? ((await zonaPara(db, a.lat, a.lng, false))?.id ?? null)
           : null),
     );
+    const dbAviso = d.central ? (baseCentral(env) ?? db) : db;
     for (const u of d.usuarios) {
-      await notificar(env, db, u, (i) => {
+      await notificar(env, dbAviso, u, (i) => {
         const aviso = avisoPanico(p, d.zona, i);
         return {
           ...aviso,

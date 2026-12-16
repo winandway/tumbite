@@ -89,6 +89,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   cocina_ocupada: 'sin_persona',
   conciliaciones: 'sin_persona',
   config: 'sin_persona',
+  // C-BASE-POR-PAIS fase 3: qué filas de una base son reflejo de otra (nombre de tabla y número interno).
+  filas_reflejo: 'sin_persona',
   contadores: 'sin_persona',
   correo_fallos: 'sin_persona',
   // C-CORREO-CUPO: contadores por tipo y día, sin direcciones.

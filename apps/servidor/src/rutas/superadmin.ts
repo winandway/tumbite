@@ -1,3 +1,4 @@
+import { refrescarDirectorio } from '../celdas';
 import { etiquetarDesconexion } from '../historialConexion';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { SQL_SIN_VERIFICAR } from '../verificarCelularEnlace';
@@ -1676,6 +1677,8 @@ superadmin.post('/admin/usuarios/:id/correo', async (c) => {
       .bind(d.correo, id)
       .run();
     if (!r.meta.changes) throw new ErrorDatos(CORREO_YA_CONFIRMADO, undefined, 409);
+    // C-BASE-POR-PAIS: el directorio central sigue al correo corregido (el equipo mira su celda).
+    await refrescarDirectorio(c.env, id);
   } catch (e) {
     // Carrera: otra cuenta tomó ese correo entre la revisión y el cambio (índice único del correo).
     if (e instanceof Error && /UNIQUE constraint failed: usuarios\.correo/.test(e.message))

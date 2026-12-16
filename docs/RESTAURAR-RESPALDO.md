@@ -12,6 +12,13 @@ seguridad. Está escrito para que otra persona del equipo, u otra IA sin memoria
   al restaurar, todo el mundo tiene que volver a entrar.
 - **Dónde:** en el almacén de archivos del mismo sitio, en `respaldos/AAAA-MM-DD/<tabla>.json`.
   Se guardan los últimos 30 días.
+- **Bases por estado (15 dic 2026, C-BASE-POR-PAIS):** cada estado encendido tiene su propio
+  respaldo diario en `respaldos-celdas/<celda>/AAAA-MM-DD/<tabla>.json` (la central sigue en
+  `respaldos/`), y `/datos/salud` → `celdas` dice el último de cada uno. Antes de mudar un estado,
+  el guion de la mudanza copia las dos bases en `respaldos-mudanza/<celda>-<hora>/central/` y
+  `…/celda/`. Para devolver un estado a la central no se restaura un respaldo: se usa la vuelta
+  atrás del guion (`node scripts/celdas/mudar-estado.mjs <sitio> <celda> vuelta`), que copia también
+  lo que pasó en el estado después de mudarlo.
 - **Cómo se vigila:** la pieza `respaldo` de `/datos/salud` dice `ok` si hay copia de hoy o de
   ayer, y `atrasado` si no. Mira el almacén de verdad, no una variable (candado C-RESPALDO-REAL).
 

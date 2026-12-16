@@ -1,4 +1,5 @@
 import { crearApi } from '@tumbite/compartido';
+import { crearCeldasPanel } from './celdasPanel';
 
 /** El panel vive en el mismo sitio que el servidor: la sesión viaja en una cookie segura. */
 export const api = crearApi({
@@ -6,6 +7,8 @@ export const api = crearApi({
   // El idioma que se está viendo: en las páginas públicas lo decide la dirección (/es o no).
   idioma: () => (document.documentElement.lang === 'es' ? 'es' : 'en'),
   pase: () => (window as unknown as { tumbitePase?: string }).tumbitePase,
+  // C-BASE-POR-PAIS fase 3: el equipo ve todos los estados y cada cambio va a la base de su fila.
+  celdas: crearCeldasPanel(),
 });
 
 export async function pedir<T>(

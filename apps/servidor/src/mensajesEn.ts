@@ -2346,6 +2346,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Usa el formato AAAA-MM-DD.', 'Use the format YYYY-MM-DD.'],
   ['Ya existe una cuenta con ese correo.', 'An account with that email already exists.'],
+  // C-BASE-POR-PAIS fase 2: alguien que no es del equipo intenta mirar otro estado.
+  ['No tienes acceso a esa región.', "You don't have access to that region."],
   // C-CORREGIR-CORREO (20 nov 2026): corregir el correo desde el superadmin.
   ['Esa cuenta no existe o está suspendida.', 'That account doesn’t exist or is suspended.'],
   ['Esa cuenta ya tiene ese correo.', 'That account already has that email.'],

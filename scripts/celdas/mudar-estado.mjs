@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+/* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: el archivo del secreto vive en una carpeta fija de la Mac; los sitios y celdas son listas fijas */
+// C-BASE-POR-PAIS fase 3 (15 dic 2026) — Venezuela. Conduce la mudanza de UN estado a su base, paso a
+// paso, por la ruta interna del sitio (/datos/interno/mudanza, con MUDANZA_SECRETO). Nada de esto
+// toca datos sin pasar antes por el respaldo y por la verificación fila por fila.
+//
+// Uso (desde la raíz del repo):
+//   node scripts/celdas/mudar-estado.mjs <pruebas|produccion> <VE-CAR|VE-ARA|VE-BOL|VE-MER> ensayo
+//       Respaldo de las dos bases, plan, copia en caliente y verificación. No enciende nada.
+//   node scripts/celdas/mudar-estado.mjs <sitio> <celda> encender
+//       Copia y verifica otra vez, anota el directorio, enciende el estado en CELDAS_ENCENDIDAS,
+//       republica, espera a verlo en /datos/salud, copia lo de última hora, cierra las sesiones de
+//       las cuentas mudadas y las quita de la central (lo que otra fila nombra queda como reflejo).
+//   node scripts/celdas/mudar-estado.mjs <sitio> <celda> vuelta
+//       La vuelta atrás: copia todo el estado de regreso a la central, verifica, borra su directorio
+//       y apaga el estado en la variable.
+//   node scripts/celdas/mudar-estado.mjs <sitio> <celda> estado
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+const SITIOS = {
+  pruebas: {
+    nombre: 'tumbite-pruebas',
+    host: 'https://staging.tumbite.com',
+    llavero: 'yadominios-llave-ia-tumbite-pruebas',
+  },
+  produccion: {
+    nombre: 'tumbite',
+    host: 'https://divoox.com',
+    llavero: 'yadominios-llave-ia-tumbite',
+  },
+};
+const CELDAS = ['VE-CAR', 'VE-ARA', 'VE-BOL', 'VE-MER'];
+const API = 'https://yapanel.yadominios.com/api/sitio/v1';
+
+const [quien, celda, orden] = process.argv.slice(2);
+const sitio = SITIOS[quien];
+if (
+  !sitio ||
+  !CELDAS.includes(celda) ||
+  !['ensayo', 'encender', 'vuelta', 'estado'].includes(orden)
+) {
+  console.error(
+    'Uso: node scripts/celdas/mudar-estado.mjs <pruebas|produccion> <VE-CAR|VE-ARA|VE-BOL|VE-MER> <ensayo|encender|vuelta|estado>',
+  );
+  process.exit(2);
+}
+
+const llavero = (s) => {
+  for (const op of ['-s', '-a'])
+    try {
+      return execFileSync('security', ['find-generic-password', op, s, '-w'], {
+        encoding: 'utf8',
+      }).trim();
+    } catch {
+      /* se prueba la otra forma */
+    }
+  return '';
+};
+const LLAVE = llavero(sitio.llavero);
+if (!LLAVE) throw new Error(`Falta la llave del sitio ${sitio.nombre} en el llavero.`);
+
+async function api(herramienta, cuerpo = {}) {
+  const r = await fetch(`${API}/${herramienta}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${LLAVE}`, 'content-type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  });
+  const d = await r.json();
+  if (!d.ok) throw new Error(`${herramienta}: ${JSON.stringify(d.error ?? d)}`);
+  return d.resultado;
+}
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const hora = () => new Date().toISOString().slice(11, 19);
+const decir = (t) => console.log(`[${hora()}] ${t}`);
+
+// La cuenta es parte del proyecto: la llave tiene que ser del sitio que se nombró.
+const estado = await api('estado_del_sitio');
+if (estado?.nombre !== sitio.nombre)
+  throw new Error(`PARADA: la llave es de «${estado?.nombre}», no de «${sitio.nombre}».`);
+
+async function variables() {
+  const lista = await api('listar_variables');
+  return new Map(lista.map((v) => [v.clave, v.valor]));
+}
+
+/** Republica y espera hasta que /datos/salud muestre la lista de estados encendidos que se pidió. */
+async function republicarYEsperar(quiere) {
+  await api('republicar');
+  decir(`republicado; espero a ver encendidos: «${quiere.join(',') || 'ninguno'}»`);
+  for (let i = 0; i < 60; i++) {
+    await espera(15_000);
+    const s = await fetch(`${sitio.host}/datos/salud`)
+      .then((r) => r.json())
+      .catch(() => null);
+    const hay = (s?.celdas?.celdas ?? []).map((x) => x.celda).sort();
+    if (JSON.stringify(hay) === JSON.stringify([...quiere].sort())) {
+      decir('el sitio ya corre con esa lista');
+      return s;
+    }
+  }
+  throw new Error('El sitio no mostró la lista nueva en quince minutos.');
+}
+
+// El secreto de la ruta: se crea una vez, se guarda fuera del repo y nunca se imprime.
+const archivo = join(homedir(), '.config', 'tumbite', `mudanza-secreto-${sitio.nombre}`);
+if (!existsSync(archivo)) {
+  mkdirSync(join(homedir(), '.config', 'tumbite'), { recursive: true, mode: 0o700 });
+  writeFileSync(archivo, randomBytes(32).toString('hex'), { mode: 0o600 });
+  chmodSync(archivo, 0o600);
+}
+const SECRETO = readFileSync(archivo, 'utf8').trim();
+const vars = await variables();
+if (!vars.has('MUDANZA_SECRETO')) {
+  await api('guardar_variable', { clave: 'MUDANZA_SECRETO', valor: SECRETO, secreto: true });
+  decir('secreto de la mudanza cargado en el sitio');
+  await api('republicar');
+  await espera(90_000);
+}
+
+async function paso(nombre, sentido) {
+  for (let vuelta = 0; vuelta < 400; vuelta++) {
+    const r = await fetch(`${sitio.host}/datos/interno/mudanza`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-mudanza-secreto': SECRETO },
+      body: JSON.stringify({ celda, sentido, paso: nombre }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      // La base ocupada se reintenta; cualquier otra cosa para todo.
+      if (r.status === 503 || /overloaded|busy/i.test(JSON.stringify(d))) {
+        await espera(5_000);
+        continue;
+      }
+      throw new Error(`paso ${nombre} (${sentido}): ${r.status} ${JSON.stringify(d)}`);
+    }
+    if (nombre === 'respaldo' || nombre === 'estado' || d.avance?.hecho) return d;
+  }
+  throw new Error(`El paso ${nombre} no terminó.`);
+}
+
+function revisar(v, etapa) {
+  const malas = Object.entries(v.avance.diferencias ?? {});
+  if (malas.length || v.avance.saldosIguales !== true) {
+    console.error(JSON.stringify(v.avance.diferencias, null, 2));
+    throw new Error(
+      `PARADA en ${etapa}: ${malas.length} tablas con diferencias; saldos iguales: ${v.avance.saldosIguales}. No se sigue.`,
+    );
+  }
+  decir(`${etapa}: todas las filas iguales y los saldos del libro iguales`);
+}
+
+const resumen = (p) => {
+  const c = p.avance.cuentas;
+  decir(
+    `plan: ${p.plan.cuentas} cuentas, ${c.viajes ?? 0} viajes, ${c.operaciones ?? 0} operaciones, ${c.pedidos ?? 0} pedidos, ` +
+      `${(c.libro ?? 0) + (c.movimientos ?? 0) + (c.saldo_cliente_movimientos ?? 0)} movimientos de dinero, ${Object.keys(c).length} tablas`,
+  );
+  if (Object.keys(p.plan.sinDueno).length)
+    decir(`filas sin dueño (se quedan en la central): ${JSON.stringify(p.plan.sinDueno)}`);
+};
+
+if (orden === 'estado') {
+  console.log(JSON.stringify(await paso('estado', 'ida'), null, 2));
+} else if (orden === 'ensayo') {
+  const r = await paso('respaldo', 'ida');
+  decir(`respaldo de las dos bases en ${r.respaldo}`);
+  resumen(await paso('plan', 'ida'));
+  await paso('copiar', 'ida');
+  revisar(await paso('verificar', 'ida'), 'ensayo');
+} else if (orden === 'encender') {
+  const r = await paso('respaldo', 'ida');
+  decir(`respaldo de las dos bases en ${r.respaldo}`);
+  resumen(await paso('plan', 'ida'));
+  await paso('copiar', 'ida');
+  revisar(await paso('verificar', 'ida'), 'copia en caliente');
+  await paso('directorio', 'ida');
+  const ahora = (await variables()).get('CELDAS_ENCENDIDAS') ?? '';
+  const lista = [
+    ...new Set([
+      ...ahora
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+      celda,
+    ]),
+  ];
+  await api('guardar_variable', {
+    clave: 'CELDAS_ENCENDIDAS',
+    valor: lista.join(','),
+    secreto: false,
+  });
+  await republicarYEsperar(lista);
+  // Lo que pasó en la central mientras se publicaba también se muda.
+  resumen(await paso('plan', 'ida'));
+  await paso('copiar', 'ida');
+  revisar(await paso('verificar', 'ida'), 'copia final');
+  await paso('directorio', 'ida');
+  await paso('sesiones', 'ida');
+  await paso('quitar', 'ida');
+  decir(`${celda} encendido y mudado. Vigilar /datos/salud y errores_servidor treinta minutos.`);
+} else if (orden === 'vuelta') {
+  const r = await paso('respaldo', 'vuelta');
+  decir(`respaldo de las dos bases en ${r.respaldo}`);
+  resumen(await paso('plan', 'vuelta'));
+  await paso('copiar', 'vuelta');
+  revisar(await paso('verificar', 'vuelta'), 'vuelta');
+  await paso('directorio', 'vuelta');
+  const ahora = (await variables()).get('CELDAS_ENCENDIDAS') ?? '';
+  const lista = ahora
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x && x !== celda);
+  await api('guardar_variable', {
+    clave: 'CELDAS_ENCENDIDAS',
+    valor: lista.join(','),
+    secreto: false,
+  });
+  await republicarYEsperar(lista);
+  decir(`${celda} apagado: todo volvió a la central.`);
+}

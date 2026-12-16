@@ -51,15 +51,40 @@ export function celdaDelToken(token: string | null | undefined): Celda | null {
 }
 
 /** El prefijo que lleva una sesión nueva abierta en una celda («vemer.»), o nada en la central. */
-export function prefijoDeSesion(env: Pick<Env, 'CELDA'>): string {
-  return env.CELDA && tieneCelda(env.CELDA) ? `${prefijoDeCelda(env.CELDA)}.` : '';
+export function prefijoDeSesion(env: Pick<Env, 'CELDA' | 'CELDA_SESION'>): string {
+  const celda = env.CELDA_SESION ?? env.CELDA;
+  return celda && tieneCelda(celda) ? `${prefijoDeCelda(celda)}.` : '';
 }
 
 /**
- * Zonas cuyo id no trae su estado (las de antes de la regla «VE-<EST>-<CIUDAD>»). Agua Blanca
- * (Portuguesa) y Caja Seca (Zulia) no están: viven en la central hasta que su estado tenga base.
+ * Zonas cuyo id no trae su estado (las de antes de la regla «VE-<EST>-<CIUDAD>»), según su estado en
+ * `zonas.region` (producción, 15 dic 2026). Caja Seca y San Carlos del Zulia (Zulia), Umuquena
+ * (Táchira) y las demás sin base de su estado viven en la central.
  */
-const ZONA_SIN_ESTADO_EN_EL_ID = new Map<string, Celda>([['VE-NUEVABOLIVIA', 'VE-MER']]);
+const ZONA_SIN_ESTADO_EN_EL_ID = new Map<string, Celda>([
+  // Mérida (estado L en `zonas.region`).
+  ['VE-NUEVABOLIVIA', 'VE-MER'],
+  ['VE-MERIDA', 'VE-MER'],
+  ['VE-GUACHIZON', 'VE-MER'],
+  ['VE-AGUABLANCA', 'VE-MER'],
+  // Carabobo (estado G): Guacara, Bejuma, Mariara y Miranda.
+  ['VE-GUACARA', 'VE-CAR'],
+  ['VE-BEJUMA', 'VE-CAR'],
+  ['VE-MARIARA', 'VE-CAR'],
+  ['VE-MIRANDA', 'VE-CAR'],
+]);
+
+/**
+ * El estado (código ISO de Venezuela, como en `zonas.region`) de cada celda venezolana. Las zonas
+ * nuevas guardan a veces el código largo («CAR», «MER»): también cuenta. El canario de salud compara
+ * cada zona de la base con `celdaDeZona` y avisa si alguna quedó fuera de su estado.
+ */
+export const REGION_DE_CELDA: Readonly<Record<Exclude<Celda, 'US'>, readonly string[]>> = {
+  'VE-MER': ['L', 'MER'],
+  'VE-BOL': ['F', 'BOL'],
+  'VE-ARA': ['D', 'ARA'],
+  'VE-CAR': ['G', 'CAR'],
+};
 
 /** La celda de una zona: zona → estado → base. Sin celda (o desconocida): null, la central. */
 export function celdaDeZona(zonaId: string | null | undefined): Celda | null {
@@ -85,14 +110,20 @@ function tokenDe(req: Request): string | null {
 
 const SUBDOMINIO_PAIS = /^([a-z]{2})\.(?:divoox\.com|tumbite\.com)$/;
 
+/** Valor de la cabecera de celda para que el equipo mire TODOS los estados a la vez (solo lecturas). */
+export const TODAS = 'TODAS';
+/** Valor de la cabecera de celda para mirar la central (la celda heredada). */
+export const CENTRAL = 'CENTRAL';
+
 /**
- * La celda de la petición. CON sesión, manda el token y nada más: un token sin prefijo vive en la
- * central (así el superadmin nunca cae en la base de un estado por una cabecera). SIN sesión:
- * subdominio del país → zona de la petición → cabecera de pruebas (solo fuera de producción).
+ * A dónde va una petición. La sesión vive en la base de su token (su celda de origen); los datos, en
+ * la base que pide la mirada del equipo, o en la misma de la sesión. `todas`: una lectura del equipo
+ * que recorre la central y cada celda encendida y junta las respuestas.
  */
-export function celdaDeLaPeticion(req: Request): Celda | null {
-  const token = tokenDe(req);
-  if (token) return celdaDelToken(token);
+export type Destino = { sesion: Celda | null; datos: Celda | null; todas: boolean };
+
+/** Sin sesión: subdominio del país → zona de la petición → cabecera de pruebas (fuera de producción). */
+function celdaSinSesion(req: Request): Celda | null {
   const url = new URL(req.url);
   const host = url.host.toLowerCase().split(':')[0] ?? '';
   const sub = SUBDOMINIO_PAIS.exec(host)?.[1]?.toUpperCase();
@@ -107,6 +138,32 @@ export function celdaDeLaPeticion(req: Request): Celda | null {
   return null;
 }
 
+/**
+ * El destino de la petición. CON sesión, el token dice dónde vive la sesión y nada más la cambia: la
+ * zona de la petición se ignora (el superadmin nunca cae en un estado por una zona). La cabecera de
+ * celda, con sesión, es la MIRADA del equipo: pide los datos de otra celda (o de todas). La app la
+ * acepta solo si la sesión es del equipo interno o de un Gerente de una zona de esa celda; a
+ * cualquier otra cuenta le responde 403 (sesion.ts, `exigirMirada`).
+ */
+export function destinoDeLaPeticion(req: Request): Destino {
+  const token = tokenDe(req);
+  if (!token) {
+    const celda = celdaSinSesion(req);
+    return { sesion: celda, datos: celda, todas: false };
+  }
+  const sesion = celdaDelToken(token);
+  const mirada = req.headers.get(CABECERA_CELDA)?.trim().toUpperCase() ?? '';
+  if (mirada === TODAS) return { sesion, datos: sesion, todas: req.method === 'GET' };
+  if (mirada === CENTRAL) return { sesion, datos: null, todas: false };
+  if (tieneCelda(mirada)) return { sesion, datos: mirada, todas: false };
+  return { sesion, datos: sesion, todas: false };
+}
+
+/** La celda de los datos de la petición (la que atiende). */
+export function celdaDeLaPeticion(req: Request): Celda | null {
+  return destinoDeLaPeticion(req).datos;
+}
+
 export function celdasEncendidas(env: Pick<Env, 'CELDAS_ENCENDIDAS'>): Set<string> {
   return new Set(
     (env.CELDAS_ENCENDIDAS ?? '')
@@ -114,6 +171,12 @@ export function celdasEncendidas(env: Pick<Env, 'CELDAS_ENCENDIDAS'>): Set<strin
       .map((p) => p.trim().toUpperCase())
       .filter(Boolean),
   );
+}
+
+/** Las celdas encendidas, en el orden fijo de CELDAS. */
+export function listaEncendidas(env: Pick<Env, 'CELDAS_ENCENDIDAS'>): Celda[] {
+  const on = celdasEncendidas(env);
+  return LISTA_CELDAS.filter((c) => on.has(c));
 }
 
 /** La base conectada de una celda (una línea por celda). */
@@ -137,62 +200,155 @@ export function baseCentral(env: Pick<Env, 'DB' | 'DB_CENTRAL'>): D1Database | u
   return env.DB_CENTRAL ?? env.DB;
 }
 
+/** La base donde vive la sesión de la petición (la de su token). */
+export function baseDeSesion(env: Pick<Env, 'DB' | 'DB_SESION'>): D1Database | undefined {
+  return env.DB_SESION ?? env.DB;
+}
+
+/** ¿La petición mira una celda que no es la de su sesión? (la mirada del equipo). */
+export function esMirada(env: Pick<Env, 'CELDA' | 'CELDA_SESION'>): boolean {
+  return (env.CELDA ?? null) !== (env.CELDA_SESION ?? null);
+}
+
 export type Eleccion = { env: Env } | { error: string };
 
-/** El env de una celda. Nunca cambia el env original (lo comparten todas las peticiones). */
-export function envDeCelda(env: Env, celda: Celda | null): Eleccion {
-  if (!celda || !celdasEncendidas(env).has(celda)) return { env };
-  const base = baseDeCelda(env, celda);
-  if (!base) return { error: `la base de ${celda} (${NOMBRE_BASE.get(celda)}) no está conectada` };
+/**
+ * El env de un destino. Nunca cambia el env original (lo comparten todas las peticiones). Con las dos
+ * celdas apagadas (o en la central), el env de siempre: producción idéntica a hoy.
+ */
+export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos'>): Eleccion {
+  const on = celdasEncendidas(env);
+  const datos = d.datos && on.has(d.datos) ? d.datos : null;
+  const sesion = d.sesion && on.has(d.sesion) ? d.sesion : null;
+  if (!datos && !sesion) return { env };
+  const baseDatos = datos ? baseDeCelda(env, datos) : env.DB;
+  if (datos && !baseDatos)
+    return { error: `la base de ${datos} (${NOMBRE_BASE.get(datos)}) no está conectada` };
+  const baseSesion = sesion ? baseDeCelda(env, sesion) : env.DB;
+  if (sesion && !baseSesion)
+    return { error: `la base de ${sesion} (${NOMBRE_BASE.get(sesion)}) no está conectada` };
   return {
     env: {
       ...env,
-      DB: base,
+      DB: baseDatos,
       DB_CENTRAL: env.DB,
-      CELDA: celda,
+      DB_SESION: baseSesion,
+      CELDA: datos ?? undefined,
+      CELDA_SESION: sesion ?? undefined,
       // C-VISTA-PREVIA-RAMA: en la vista previa, cada celda tiene su base con su propia marca.
-      ...(env.VISTA_PREVIA_BASE
-        ? { VISTA_PREVIA_BASE: `${env.VISTA_PREVIA_BASE}-${prefijoDeCelda(celda)}` }
+      ...(env.VISTA_PREVIA_BASE && datos
+        ? { VISTA_PREVIA_BASE: `${env.VISTA_PREVIA_BASE}-${prefijoDeCelda(datos)}` }
         : {}),
     },
   };
 }
 
-/** La base de la petición, por lo que trae (token, subdominio, zona o cabecera de pruebas). */
-export function elegirCelda(req: Request, env: Env): Eleccion {
-  return envDeCelda(env, celdaDeLaPeticion(req));
+/** El env de una celda (la sesión y los datos en la misma). */
+export function envDeCelda(env: Env, celda: Celda | null): Eleccion {
+  return envDeDestino(env, { sesion: celda, datos: celda });
 }
 
-/** Rutas de entrar SIN sesión: la cuenta puede vivir en cualquier celda; lo dice el directorio. */
-const RUTAS_ENTRAR = new Set([
+/** La base de la petición, por lo que trae (token, mirada, subdominio, zona o cabecera de pruebas). */
+export function elegirCelda(req: Request, env: Env): Eleccion {
+  return envDeDestino(env, destinoDeLaPeticion(req));
+}
+
+/**
+ * Rutas SIN sesión que nombran una cuenta por su correo o su celular: entrar y recuperar la clave. La
+ * cuenta puede vivir en cualquier celda; lo dice el directorio central.
+ */
+const RUTAS_POR_DIRECTORIO = new Set([
   '/datos/cuentas/entrar',
   '/datos/cuentas/entrar/codigo',
   '/datos/cuentas/entrar/verificar',
+  '/datos/cuentas/recuperar',
+  '/datos/cuentas/recuperar/codigo',
+  '/datos/cuentas/recuperar/verificar',
+  '/datos/cuentas/recuperar/nueva',
+  '/datos/cuentas/olvide',
+  '/datos/cuentas/restablecer',
 ]);
 
 /**
- * Directorio central: en qué celda vive cada cuenta. Se escribe una vez al crearla en una celda;
- * una cuenta sin fila vive en la central (todas las de antes de las celdas).
+ * Directorio central: en qué celda vive cada cuenta, con su correo y su celular de hoy. Se escribe al
+ * crearla en una celda y cada vez que cambia su correo o su celular; una cuenta sin fila vive en la
+ * central (todas las de antes de las celdas).
  */
 export async function anotarEnDirectorio(
-  env: Pick<Env, 'DB' | 'DB_CENTRAL' | 'CELDA'>,
+  env: Pick<Env, 'DB' | 'DB_CENTRAL' | 'CELDA' | 'CELDA_SESION'>,
   cuenta: { id: string; correo: string; telefono?: string | null },
 ): Promise<void> {
   const central = baseCentral(env);
-  if (!env.CELDA || !central) return;
+  const celda = env.CELDA_SESION ?? env.CELDA;
+  if (!celda || !central) return;
   await central
     .prepare(
       `INSERT INTO directorio_cuentas (usuario_id, celda, correo, telefono) VALUES (?, ?, ?, ?)
        ON CONFLICT(usuario_id) DO UPDATE SET celda = excluded.celda, correo = excluded.correo,
          telefono = excluded.telefono`,
     )
-    .bind(cuenta.id, env.CELDA, cuenta.correo, cuenta.telefono ?? null)
+    .bind(cuenta.id, celda, cuenta.correo, cuenta.telefono ?? null)
     .run();
+}
+
+/**
+ * Pone al día el directorio cuando una cuenta de una celda cambia su correo o su celular (si no, al
+ * volver a entrar con el dato nuevo, el directorio no la encontraría). Lee la fila en la base de los
+ * DATOS de la petición: sirve igual cuando la persona cambia lo suyo y cuando el equipo lo corrige
+ * mirando su celda. En la central no hace nada (sus cuentas no tienen fila en el directorio).
+ */
+export async function refrescarDirectorio(
+  env: Pick<Env, 'DB' | 'DB_CENTRAL' | 'CELDA'>,
+  usuarioId: string,
+): Promise<void> {
+  const celda = env.CELDA;
+  if (!celda || !env.DB) return;
+  const u = await env.DB.prepare('SELECT id, correo, telefono FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ id: string; correo: string; telefono: string | null }>();
+  if (u) await anotarEnDirectorio({ ...env, CELDA_SESION: celda }, u);
+}
+
+/**
+ * ¿Ese correo o ese celular ya tienen cuenta en OTRA base? El índice único de cada base no ve las
+ * demás: sin esto, una persona de la central podía abrir una segunda cuenta en un estado. Busca en el
+ * directorio (las cuentas de las celdas) y en la central (las de antes). Sin celdas, no lee nada.
+ */
+export async function tomadoEnOtraBase(
+  env: Pick<Env, 'DB' | 'DB_CENTRAL' | 'CELDA' | 'CELDA_SESION' | 'CELDAS_ENCENDIDAS'>,
+  dato: { correo?: string | null; telefono?: string | null },
+): Promise<boolean> {
+  const central = baseCentral(env);
+  if (!central || !celdasEncendidas(env).size) return false;
+  const correo = dato.correo?.trim() ?? '';
+  const telefono = dato.telefono?.trim() ?? '';
+  if (!correo && !telefono) return false;
+  const aqui = env.CELDA_SESION ?? env.CELDA ?? null;
+  const enDirectorio = await central
+    .prepare(
+      `SELECT 1 AS si FROM directorio_cuentas
+        WHERE ((? <> '' AND correo = ? COLLATE NOCASE) OR (? <> '' AND telefono = ?))
+          AND celda IS NOT ? LIMIT 1`,
+    )
+    .bind(correo, correo, telefono, telefono, aqui)
+    .first<{ si: number }>();
+  if (enDirectorio) return true;
+  // La central misma: solo si la petición NO está en ella (allí ya lo mira su índice único).
+  if (!aqui || central === env.DB) return false;
+  const enCentral = await central
+    .prepare(
+      `SELECT 1 AS si FROM usuarios
+        WHERE clave_hash <> '!reflejo'
+          AND ((? <> '' AND correo = ? COLLATE NOCASE) OR (? <> '' AND telefono = ?)) LIMIT 1`,
+    )
+    .bind(correo, correo, telefono, telefono)
+    .first<{ si: number }>();
+  return Boolean(enCentral);
 }
 
 async function celdaDelDirectorio(req: Request, env: Env): Promise<Celda | null> {
   if (req.method !== 'POST' || tokenDe(req)) return null;
-  if (!RUTAS_ENTRAR.has(new URL(req.url).pathname)) return null;
+  if (!RUTAS_POR_DIRECTORIO.has(new URL(req.url).pathname)) return null;
   const cuerpo = (await req
     .clone()
     .json()
@@ -210,6 +366,26 @@ async function celdaDelDirectorio(req: Request, env: Env): Promise<Celda | null>
   return fila && tieneCelda(fila.celda) ? fila.celda : null;
 }
 
+/**
+ * El lote de ubicaciones del Worker de tiempo real trae su zona en el cuerpo: va a la celda de esa
+ * zona (los conductores de Carabobo están en la base de Carabobo).
+ */
+const RUTA_LOTE_UBICACIONES = '/datos/interno/ubicaciones/lote';
+async function celdaDelLote(req: Request): Promise<Celda | null> {
+  if (req.method !== 'POST' || new URL(req.url).pathname !== RUTA_LOTE_UBICACIONES) return null;
+  const cuerpo = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as { zona?: unknown } | null;
+  return typeof cuerpo?.zona === 'string' ? celdaDeZona(cuerpo.zona) : null;
+}
+
+/**
+ * Las rutas del reloj (sin sesión, con su secreto o su firma): corren en la central y, después, en
+ * cada celda encendida, cada una sobre SU base (sus ofertas, sus cobros, sus avisos, su respaldo).
+ */
+export const RUTAS_DEL_RELOJ = new Set(['/datos/reloj', '/datos/interno/reloj', '/datos/respaldo']);
+
 type AppFetch = {
   fetch: (req: Request, env: Env, ctx: ExecutionContext) => Response | Promise<Response>;
 };
@@ -217,15 +393,155 @@ type AppFetch = {
 const noDisponible = () =>
   Response.json({ error: 'El servicio no está disponible en este momento.' }, { status: 503 });
 
+/** Las claves numéricas que se SUMAN al juntar las celdas (cuentas de cosas); las demás, la primera. */
+const SE_SUMA = /(^n$|total|cantidad|pendientes|conteo|cuantos|cuantas|^num|count|_n$)/i;
+
+const esObjeto = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Marca cada objeto de cada lista con la celda de donde salió (`_celda`), a cualquier profundidad. */
+function etiquetar(v: unknown, celda: string): unknown {
+  if (Array.isArray(v))
+    return v.map((x) => (esObjeto(x) ? { ...etiquetarObjeto(x, celda), _celda: celda } : x));
+  if (esObjeto(v)) return etiquetarObjeto(v, celda);
+  return v;
+}
+function etiquetarObjeto(o: Record<string, unknown>, celda: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, etiquetar(x, celda)]));
+}
+
+function llaveDe(x: unknown): string | null {
+  if (!esObjeto(x)) return null;
+  const id = x.id;
+  return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
+}
+
+function unirDos(a: unknown, b: unknown, clave: string): unknown {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    // Una misma fila en dos bases (la copia que la central conserva tras mudar un estado): manda la
+    // de la celda, que es la viva.
+    const fuera = new Set(b.map(llaveDe).filter((k): k is string => k !== null));
+    return [...a.filter((x) => !fuera.has(llaveDe(x) ?? '\u0000')), ...b];
+  }
+  if (esObjeto(a) && esObjeto(b)) {
+    const r = new Map(Object.entries(a));
+    for (const [k, v] of Object.entries(b)) r.set(k, r.has(k) ? unirDos(r.get(k), v, k) : v);
+    return Object.fromEntries(r);
+  }
+  if (typeof a === 'number' && typeof b === 'number') return SE_SUMA.test(clave) ? a + b : a;
+  return a ?? b;
+}
+
+/**
+ * Junta las respuestas JSON de varias celdas en una: las listas se unen (cada objeto con su `_celda`,
+ * para que el panel sepa a qué celda mandar lo que haga con él), los conteos se suman y lo demás queda
+ * como en la primera (la central).
+ */
+export function unirRespuestas(partes: { celda: string; cuerpo: unknown }[]): unknown {
+  let r: unknown = undefined;
+  for (const p of partes) {
+    const marcado = etiquetar(p.cuerpo, p.celda);
+    r = r === undefined ? marcado : unirDos(r, marcado, '');
+  }
+  return r;
+}
+
+/** Las lecturas del equipo que juntan todas las celdas. Solo su panel: nunca las apps. */
+const RUTAS_QUE_SE_JUNTAN = /^\/datos\/(admin|gerente|lider|equipo|operaciones|superadmin)\b/;
+
+async function juntarCeldas(
+  app: AppFetch,
+  req: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  sesion: Celda | null,
+): Promise<Response> {
+  const lista: (Celda | null)[] = [
+    null,
+    ...listaEncendidas(env).filter((c) => baseDeCelda(env, c)),
+  ];
+  const respuestas = await Promise.all(
+    lista.map(async (celda) => {
+      const r = envDeDestino(env, { sesion, datos: celda });
+      if ('error' in r) return { celda, res: noDisponible() };
+      return { celda, res: await app.fetch(req.clone(), r.env, ctx) };
+    }),
+  );
+  const casa = respuestas.find((x) => x.celda === sesion) ?? respuestas[0]!;
+  // Un error en cualquier celda (sesión vencida, permiso) se devuelve tal cual: nunca media vista.
+  const mala = respuestas.find((x) => !x.res.ok);
+  if (mala) return mala.res;
+  if (!/json/.test(casa.res.headers.get('content-type') ?? '')) return casa.res;
+  const partes = await Promise.all(
+    respuestas.map(async (x) => ({ celda: x.celda ?? CENTRAL, cuerpo: await x.res.json() })),
+  );
+  const cabeceras = new Headers(casa.res.headers);
+  cabeceras.delete('content-length');
+  cabeceras.set('x-divoox-celdas', lista.map((c) => c ?? CENTRAL).join(','));
+  return new Response(JSON.stringify(unirRespuestas(partes)), { status: 200, headers: cabeceras });
+}
+
+async function relojEnCadaCelda(
+  app: AppFetch,
+  req: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  const copias = listaEncendidas(env).map((c) => ({ c, req: req.clone() }));
+  const central = await app.fetch(req, env, ctx);
+  const resultados = await Promise.all(
+    copias.map(async ({ c, req: r }) => {
+      const e = envDeCelda(env, c);
+      if ('error' in e) {
+        console.error(`celdas: reloj de ${c}: ${e.error}`);
+        return `${c}:sin-base`;
+      }
+      try {
+        // Lo global (catálogos y configuración por zona) llega al estado antes de su vuelta del reloj.
+        let replica = '';
+        if (new URL(r.url).pathname !== '/datos/respaldo' && env.DB)
+          // Se carga aquí: la réplica arrastra el esquema y la entrada tiene que seguir liviana.
+          replica = await import('./replicaGlobal')
+            .then(({ replicarGlobales }) => replicarGlobales(env.DB!, e.env.DB!))
+            .then(
+              () => '',
+              (err: unknown) => {
+                console.error(`celdas: réplica de ${c}:`, err);
+                return '+replica-error';
+              },
+            );
+        const res = await app.fetch(r, e.env, ctx);
+        return `${c}:${res.status}${replica}`;
+      } catch (err) {
+        console.error(`celdas: reloj de ${c}:`, err);
+        return `${c}:error`;
+      }
+    }),
+  );
+  if (!resultados.length) return central;
+  const cabeceras = new Headers(central.headers);
+  cabeceras.set('x-divoox-celdas', resultados.join(','));
+  return new Response(central.body, { status: central.status, headers: cabeceras });
+}
+
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
 export function crearEntrada(app: AppFetch) {
   return {
     async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-      let celda = celdaDeLaPeticion(req);
-      // Entrar sin sesión: solo con alguna celda encendida se consulta el directorio (apagadas, cero
-      // lecturas de más: producción idéntica a hoy).
-      if (!celda && celdasEncendidas(env).size) celda = await celdaDelDirectorio(req, env);
-      const r = envDeCelda(env, celda);
+      const encendidas = celdasEncendidas(env).size > 0;
+      // Apagadas: cero trabajo de más, producción idéntica a hoy.
+      if (!encendidas) return app.fetch(req, env, ctx);
+      const ruta = new URL(req.url).pathname;
+      const destino = destinoDeLaPeticion(req);
+      if (!tokenDe(req)) {
+        if (req.method === 'POST' && RUTAS_DEL_RELOJ.has(ruta))
+          return relojEnCadaCelda(app, req, env, ctx);
+        const otra = (await celdaDelLote(req)) ?? (await celdaDelDirectorio(req, env));
+        if (otra) destino.sesion = destino.datos = otra;
+      } else if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta)) {
+        return juntarCeldas(app, req, env, ctx, destino.sesion);
+      }
+      const r = envDeDestino(env, destino);
       if ('error' in r) {
         console.error(`celdas: ${r.error}; no se atiende`);
         return noDisponible();

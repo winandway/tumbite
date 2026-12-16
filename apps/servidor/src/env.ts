@@ -119,6 +119,11 @@ export const esquemaEnv = z.object({
     .optional(),
   /** Secreto del reloj externo (GitHub Actions llama a /datos/reloj con él cada 5 min). */
   RELOJ_SECRETO: z.string().min(24).optional(),
+  /**
+   * C-BASE-POR-PAIS fase 3: secreto de la ruta de mudanza de un estado (/datos/interno/mudanza). Sin él,
+   * la ruta no existe para nadie. Solo lo tiene el guion de la Mac que conduce la mudanza.
+   */
+  MUDANZA_SECRETO: z.string().min(32).optional(),
   // Cuentas de prueba para los revisores de Apple y Google (correos separados por coma): prueban
   // desde otra ciudad, así que no se les exige estar a 200 m. La foto sí se les pide igual.
   CORREOS_REVISOR: z.string().optional(),
@@ -342,6 +347,12 @@ export interface Env extends Variables {
    * panel). Sin valor, la petición la atiende la base principal.
    */
   CELDA?: string;
+  /**
+   * C-BASE-POR-PAIS (fase 2): la base y la celda donde vive la SESIÓN de la petición (la de su token).
+   * Iguales a DB y CELDA salvo en la mirada del equipo (el superadmin o un Gerente que mira otra celda).
+   */
+  DB_SESION?: D1Database;
+  CELDA_SESION?: string;
   /**
    * C-AVISOS-WEB: el waitUntil del contexto de ejecución de la petición (lo pone app.ts). Con él,
    * el trabajo que no hace falta para responder (los avisos web) va después de la respuesta.

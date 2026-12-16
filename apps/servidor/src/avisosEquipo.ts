@@ -1,5 +1,6 @@
 import type { Env } from './env';
 import { enviarSms } from './sms';
+import { baseCentral } from './celdas';
 
 /**
  * C-AVISOS-EQUIPO (29 oct 2026): a quién del equipo le llega cada tipo de aviso por correo.
@@ -20,14 +21,18 @@ const lista = (v: string | undefined) =>
 
 export async function correosEquipo(env: Env, tipo: TipoAvisoEquipo): Promise<string[]> {
   const base = lista(env.ADMIN_CORREOS);
-  if (!env.DB) return base;
+  // C-BASE-POR-PAIS (fase 2): el equipo vive en la central; un aviso que nace en un estado (su reloj,
+  // su pánico) lo busca allí, nunca en la base del estado (donde no hay nadie del equipo).
+  const central = baseCentral(env);
+  if (!central) return base;
   let prefs: { correo: string; activo: number }[];
   try {
     prefs = (
-      await env.DB.prepare(
-        `SELECT LOWER(u.correo) AS correo, a.activo FROM avisos_equipo a JOIN usuarios u ON u.id = a.usuario_id
+      await central
+        .prepare(
+          `SELECT LOWER(u.correo) AS correo, a.activo FROM avisos_equipo a JOIN usuarios u ON u.id = a.usuario_id
           WHERE a.tipo = ? AND u.rol = 'admin' AND u.activo = 1`,
-      )
+        )
         .bind(tipo)
         .all<{ correo: string; activo: number }>()
     ).results;
@@ -58,21 +63,23 @@ export async function smsEquipo(
    */
   tipoSms: string = `equipo_${tipo}`,
 ): Promise<number> {
-  if (!env.DB) return 0;
+  const central = baseCentral(env);
+  if (!central) return 0;
   const correos = await correosEquipo(env, tipo);
   if (!correos.length) return 0;
-  const { results } = await env.DB.prepare(
-    `SELECT id, telefono FROM usuarios
+  const { results } = await central
+    .prepare(
+      `SELECT id, telefono FROM usuarios
       WHERE rol = 'admin' AND activo = 1 AND telefono IS NOT NULL AND telefono <> ''
         AND LOWER(correo) IN (SELECT value FROM json_each(?))`,
-  )
+    )
     .bind(JSON.stringify(correos))
     .all<{ id: string; telefono: string }>()
     .catch(() => ({ results: [] as { id: string; telefono: string }[] }));
   let enviados = 0;
   for (const f of results)
     if (
-      await enviarSms(env, env.DB, {
+      await enviarSms(env, central, {
         usuarioId: f.id,
         pedidoId: null,
         tipo: tipoSms,

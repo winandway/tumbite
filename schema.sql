@@ -184,6 +184,15 @@ CREATE TABLE IF NOT EXISTS directorio_cuentas (
 );
 CREATE INDEX IF NOT EXISTS directorio_cuentas_correo ON directorio_cuentas(correo);
 CREATE INDEX IF NOT EXISTS directorio_cuentas_telefono ON directorio_cuentas(telefono) WHERE telefono IS NOT NULL;
+-- C-BASE-POR-PAIS fase 3 (15 dic 2026): filas de OTRA base que viven aquí solo para que las llaves
+-- foráneas cuadren (el conductor de otro estado de un viaje de aquí, la cuenta que se mudó y que una
+-- fila de aquí aún nombra). Nunca se muestran como propias; la mudanza de vuelta no las copia.
+CREATE TABLE IF NOT EXISTS filas_reflejo (
+  tabla TEXT NOT NULL,
+  llave TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (tabla, llave)
+);
 -- C-PUENTE-PANEL (2 nov 2026): código de un solo uso para abrir el panel dentro de la app con la sesión.
 CREATE TABLE IF NOT EXISTS puentes_sesion (
   id TEXT PRIMARY KEY,
