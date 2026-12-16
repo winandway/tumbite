@@ -2390,3 +2390,11 @@ small.agente-op-perfil.completo {
   margin: 0.3rem 0 1rem;
   padding-left: 1.1rem;
 }
+.alertas-panico-confirmar input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #c9ccd1;
+  border-radius: 8px;
+  font: inherit;
+}

@@ -214,6 +214,49 @@ async function capturas(idioma, ancho) {
   }
 
   const d = datosDeEjemplo(en, true);
+  // C-PANICO-ALERTAS-ZONA: tiene el permiso y todavía no activó sus alertas; nadie de la ciudad las tiene.
+  const alertas = {
+    tienePermiso: true,
+    activo: false,
+    correo: en ? 'manager@example.com' : 'gerente@ejemplo.com',
+    celular: true,
+    zonaCubierta: false,
+    equipo: [
+      { tipo: 'gerente', nombre: d.me.nombre, activo: false },
+      {
+        tipo: 'operaciones',
+        nombre: en ? 'Operations Sample' : 'Operaciones De Ejemplo',
+        activo: false,
+      },
+    ],
+    panicos: { abiertos: d.casos.length, enRojo: 1, ultimo: null },
+  };
+  const avisos = [
+    {
+      nombre: en ? 'Operations Sample' : 'Operaciones De Ejemplo',
+      canal: 'panel',
+      estado: 'enviado',
+      motivo: null,
+    },
+    {
+      nombre: en ? 'Operations Sample' : 'Operaciones De Ejemplo',
+      canal: 'whatsapp',
+      estado: 'omitido',
+      motivo: 'plantilla_no_aprobada',
+    },
+    {
+      nombre: en ? 'Operations Sample' : 'Operaciones De Ejemplo',
+      canal: 'sms',
+      estado: 'entregado',
+      motivo: null,
+    },
+    {
+      nombre: en ? 'Operations Sample' : 'Operaciones De Ejemplo',
+      canal: 'correo',
+      estado: 'enviado',
+      motivo: null,
+    },
+  ];
   const { ctx, p } = await pagina(idioma, ancho);
   await p.route(
     (u) => u.pathname.startsWith('/datos/'),
@@ -222,7 +265,14 @@ async function capturas(idioma, ancho) {
       if (ruta === '/datos/agent/me') return responder(r, { agente: d.me });
       if (ruta === '/datos/agent/team') return responder(r, d.team);
       if (ruta === '/datos/agent/zone-tasks') return responder(r, d.tareas);
-      if (ruta === '/datos/agent/panic') return responder(r, { casos: d.casos });
+      if (ruta === '/datos/agent/panic/alerts') {
+        if (r.request().method() === 'PUT') return responder(r, { ok: true, activo: true });
+        return responder(r, alertas);
+      }
+      if (ruta === '/datos/agent/panic')
+        return responder(r, {
+          casos: d.casos.map((c, i) => (i === 0 ? { ...c, avisos: JSON.stringify(avisos) } : c)),
+        });
       if (/^\/datos\/agent\/panic\/[^/]+\/chat$/.test(ruta)) {
         if (r.request().method() === 'POST') return responder(r, { ok: true });
         return responder(r, { mensajes: d.mensajes });
@@ -231,10 +281,29 @@ async function capturas(idioma, ancho) {
     },
   );
   await p.goto(`${PANEL}${en ? '/manager' : '/es/gerente'}`, { waitUntil: 'networkidle' });
+  // 0) Al entrar: el aviso de que nadie de la ciudad recibe las alertas y el interruptor.
+  const aviso = p.getByTestId('aviso-alertas-panico');
+  await aviso.waitFor();
+  afirmar(
+    (await aviso.textContent()).includes(en ? 'Nobody on your team' : 'Nadie de tu equipo'),
+    `${idioma}: al entrar, el aviso de que nadie de la ciudad recibe las alertas`,
+  );
+  await sinDesborde(p, 'aviso de alertas');
+  await guardar(await aviso.screenshot(), 'alertas-aviso', idioma, ancho);
   await p
-    .getByRole('button', { name: en ? 'Panic' : 'Pánico', exact: true })
+    .getByRole('button', { name: en ? /^Panic/ : /^Pánico/ })
     .first()
     .click();
+  const interruptor = p.getByTestId('alertas-panico');
+  await interruptor.waitFor();
+  await interruptor
+    .getByRole('button', { name: en ? 'Turn on my alerts' : 'Activar mis alertas' })
+    .click();
+  afirmar(
+    (await interruptor.textContent()).includes(en ? 'I agree to get' : 'Acepto recibir'),
+    `${idioma}: encender pide confirmar`,
+  );
+  await guardar(await interruptor.screenshot(), 'alertas-confirmar', idioma, ancho);
   const lista = p.getByTestId('panico-zona');
   await lista.waitFor();
   const rojo = p.getByTestId('caso-panico-panico-0');
@@ -252,6 +321,14 @@ async function capturas(idioma, ancho) {
   // 1) La guía de arriba y el primer caso, en rojo, con el chat abierto.
   await guardar(await lista.screenshot(), 'lista', idioma, ancho);
   await guardar(await rojo.screenshot(), 'rojo', idioma, ancho);
+  // C-PANICO-ALERTAS-ZONA: «A quién se avisó», abierto.
+  const avisados = rojo.getByTestId('caso-panico-avisos');
+  await avisados.locator('summary').click();
+  afirmar(
+    (await avisados.textContent()).includes(en ? 'Who was alerted' : 'A quién se avisó'),
+    `${idioma}: el caso dice a quién se avisó`,
+  );
+  await guardar(await avisados.screenshot(), 'avisados', idioma, ancho);
   // 2) El caso verde: dijo que fue sin querer, con ese cierre ya elegido.
   const verde = p.getByTestId('caso-panico-panico-1');
   afirmar(
