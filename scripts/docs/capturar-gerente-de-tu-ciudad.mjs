@@ -108,6 +108,12 @@ for (const idioma of ['es', 'en']) {
   await page.getByTestId('candidato-correo').fill(en ? 'megan@example.com' : 'mariana@ejemplo.com');
   await page.getByTestId('candidato-areas-ventas').click();
   await page.getByTestId('candidato-areas-equipos').click();
+  // C-CANDIDATO-CAPITAL: arriba, qué es el cargo y qué prepara para el lanzamiento.
+  await page.evaluate(() =>
+    document
+      .querySelector('[data-testid="candidato-encabezado"]')
+      ?.scrollIntoView({ block: 'start' }),
+  );
   await quieta();
   await page.screenshot({ path: join(salida, `lleva-divoox-formulario-${idioma}.png`) });
   await page.getByTestId('candidato-conoce-si').click();
