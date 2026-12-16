@@ -20,7 +20,7 @@ import {
   aSql,
   calcularEstadoPublico,
   crearIncidente,
-  detectar,
+  leerMediciones,
   estadoPublicoConCache,
   leerIncidentes,
   olvidarCacheEstado,
@@ -132,14 +132,16 @@ estadoPublicoRutas.get('/admin/estado-publico', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   // El equipo ve el estado recién calculado (sin caché) y la detección con sus números.
-  const [publico, deteccion, guardado] = await Promise.all([
+  // C-ESTADO-MEDIDO: lo que se midió en la última vuelta, con sus números (solo para el equipo).
+  const [publico, mediciones, guardado] = await Promise.all([
     calcularEstadoPublico(db),
-    detectar(db),
+    leerMediciones(db).catch(() => ({ ultima: null })),
     leerIncidentes(db),
   ]);
+  const ultima = mediciones.ultima;
   return c.json({
     publico,
-    deteccion,
+    medicion: ultima ? { en: ultima.en, niveles: ultima.niveles, detalle: ultima.detalle } : null,
     incidentes: guardado.incidentes.map((i) => ({
       id: i.id,
       tipo: i.tipo,

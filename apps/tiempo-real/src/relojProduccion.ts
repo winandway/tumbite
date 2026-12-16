@@ -19,18 +19,59 @@ export type EntornoRelojProduccion = {
 
 export const RUTA_RELOJ_GITHUB = '/datos/reloj';
 
+/**
+ * C-ESTADO-MEDIDO (16 dic 2026, Richard por Gerencia): las sondas externas de la página de estado
+ * corren AQUÍ, en otra infraestructura, no en el servidor que vigilan. Solo leen páginas públicas
+ * (GET): nunca crean pedidos, cobros ni mensajes. El resultado viaja con la vuelta del reloj
+ * (cabecera `x-sondas`); si producción no contesta, ese minuto queda sin medición = «Sin datos».
+ */
+export const SONDAS = [
+  { nombre: 'portada', ruta: '/' },
+  { nombre: 'estado', ruta: '/status' },
+  { nombre: 'api', ruta: '/datos/version' },
+] as const;
+export type ResultadoSonda = { nombre: string; http: number; ms: number };
+
+export async function correrSondas(
+  backend: string,
+  hacer: typeof fetch = (...a) => fetch(...a),
+  reloj: () => number = () => Date.now(),
+): Promise<ResultadoSonda[]> {
+  return Promise.all(
+    SONDAS.map(async (s) => {
+      const t0 = reloj();
+      try {
+        const r = await hacer(new URL(s.ruta, backend).toString(), {
+          method: 'GET',
+          headers: { 'user-agent': 'divoox-status-probe' },
+          redirect: 'manual',
+          signal: AbortSignal.timeout(8_000),
+        });
+        // El cuerpo no se usa: se cancela para no gastar.
+        await r.body?.cancel().catch(() => undefined);
+        return { nombre: s.nombre, http: r.status, ms: reloj() - t0 };
+      } catch {
+        return { nombre: s.nombre, http: 0, ms: reloj() - t0 };
+      }
+    }),
+  );
+}
+
 export async function tocarRelojProduccion(
   env: EntornoRelojProduccion,
   hacer: typeof fetch = (...a) => fetch(...a),
   intentos = 3,
+  sondas: ResultadoSonda[] = [],
 ): Promise<{ ok: boolean; estado: number; intentos: number }> {
   if (!env.RELOJ_SECRETO) return { ok: false, estado: 0, intentos: 0 };
+  const cabeceras: Record<string, string> = { 'x-reloj-secreto': env.RELOJ_SECRETO };
+  if (sondas.length) cabeceras['x-sondas'] = JSON.stringify(sondas);
   let estado = 0;
   for (let i = 1; i <= intentos; i++) {
     try {
       const r = await hacer(new URL(RUTA_RELOJ_GITHUB, env.BACKEND_URL).toString(), {
         method: 'POST',
-        headers: { 'x-reloj-secreto': env.RELOJ_SECRETO },
+        headers: cabeceras,
         signal: AbortSignal.timeout(25_000),
       });
       estado = r.status;
@@ -51,11 +92,14 @@ export default {
     ctx: ExecutionContext,
   ) {
     ctx.waitUntil(
-      tocarRelojProduccion(env).then((r) => {
-        // Nunca en silencio: queda en el registro del Worker (observability) y el canario de
-        // producción lo ve por su lado (pieza «reloj»).
-        if (!r.ok) console.error('reloj de producción: la vuelta no se pudo correr', r);
-      }),
+      correrSondas(env.BACKEND_URL)
+        .catch(() => [] as ResultadoSonda[])
+        .then((sondas) => tocarRelojProduccion(env, undefined, 3, sondas))
+        .then((r) => {
+          // Nunca en silencio: queda en el registro del Worker (observability) y el canario de
+          // producción lo ve por su lado (pieza «reloj»).
+          if (!r.ok) console.error('reloj de producción: la vuelta no se pudo correr', r);
+        }),
     );
   },
   async fetch(): Promise<Response> {

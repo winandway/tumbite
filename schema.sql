@@ -8139,6 +8139,15 @@ CREATE TABLE IF NOT EXISTS estado_actualizaciones (
 CREATE INDEX IF NOT EXISTS idx_estado_actualizaciones_incidente
   ON estado_actualizaciones (incidente_id, creado_en);
 
+-- C-ESTADO-MEDIDO (16 dic 2026, Richard: «el estado se mide, no se declara»): una fila por día con los
+-- minutos medidos, degradados y caídos de cada servicio y la última medición (JSON). La vuelta del
+-- reloj la reescribe una vez por minuto (UNA escritura); la página pública solo la lee (90 filas).
+CREATE TABLE IF NOT EXISTS estado_dias (
+  fecha TEXT PRIMARY KEY,
+  datos TEXT NOT NULL DEFAULT '{}',
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene

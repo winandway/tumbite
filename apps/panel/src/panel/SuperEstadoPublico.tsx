@@ -15,6 +15,7 @@ import {
   type EstadoIncidente,
   type EstadoPublico,
   type GravedadIncidente,
+  type NivelEstado,
   type Idioma,
   almacenNavegador,
   duracionLegible,
@@ -60,7 +61,12 @@ type Incidente = {
 };
 type Datos = {
   publico: EstadoPublico;
-  deteccion: { sinDatos: boolean; cuentas: Record<ComponenteEstado | 'saturacion', number> };
+  /** C-ESTADO-MEDIDO: la última medición con sus números (solo para el equipo). */
+  medicion: {
+    en: string;
+    niveles: Record<ComponenteEstado, NivelEstado>;
+    detalle: Record<ComponenteEstado, string>;
+  } | null;
   incidentes: Incidente[];
 };
 
@@ -72,10 +78,9 @@ const T = {
     ahora: 'Así se ve ahora',
     abrirEn: 'Abrir en inglés',
     abrirEs: 'Abrir en español',
-    deteccion: 'Lo que detecta el sistema (últimos 5 minutos)',
-    errores: 'errores',
-    saturacion: 'Base ocupada',
-    sinDatos: 'No se pudo leer la detección: la página dice «rendimiento degradado».',
+    deteccion: 'Lo que mide el sistema cada minuto',
+    sinDatos: 'Todavía no hay mediciones: la página dice «Sin datos».',
+    medido: 'Medido',
     nuevo: 'Nuevo incidente o mantenimiento',
     tipo: 'Tipo',
     tipos: { incidente: 'Incidente', mantenimiento: 'Mantenimiento programado' },
@@ -138,10 +143,9 @@ const T = {
     ahora: 'What it looks like now',
     abrirEn: 'Open in English',
     abrirEs: 'Open in Spanish',
-    deteccion: 'What the system detects (last 5 minutes)',
-    errores: 'errors',
-    saturacion: 'Database busy',
-    sinDatos: 'Detection could not be read: the page says “degraded performance”.',
+    deteccion: 'What the system measures every minute',
+    sinDatos: 'No measurements yet: the page says “No data”.',
+    medido: 'Measured',
     nuevo: 'New incident or maintenance',
     tipo: 'Type',
     tipos: { incidente: 'Incident', mantenimiento: 'Scheduled maintenance' },
@@ -624,7 +628,14 @@ export function SuperEstadoPublico({ idioma }: { idioma: Idioma }) {
             </a>
           </p>
           <h2>{t.deteccion}</h2>
-          {datos.deteccion.sinDatos ? <p className="error-general">{t.sinDatos}</p> : null}
+          {datos.medicion ? (
+            <p className="ep-medido">
+              {t.medido}: {horaLocal(datos.medicion.en, idioma)} ·{' '}
+              {horaUtc(datos.medicion.en, idioma)}
+            </p>
+          ) : (
+            <p className="error-general">{t.sinDatos}</p>
+          )}
           <ul className="ep-deteccion">
             {datos.publico.componentes.map((c) => (
               <li key={c.clave}>
@@ -633,19 +644,15 @@ export function SuperEstadoPublico({ idioma }: { idioma: Idioma }) {
                     { es: NOMBRES_COMPONENTES[c.clave].es, en: NOMBRES_COMPONENTES[c.clave].en },
                     idioma,
                   )}
+                  {datos.medicion?.detalle[c.clave] ? (
+                    <small className="ep-detalle">{datos.medicion.detalle[c.clave]}</small>
+                  ) : null}
                 </span>
                 <span className={`ep-n est-n-${c.nivel}`}>
-                  {enIdioma(NOMBRES_NIVEL[c.nivel], idioma)} · {datos.deteccion.cuentas[c.clave]}{' '}
-                  {t.errores}
+                  {enIdioma(NOMBRES_NIVEL[c.nivel], idioma)}
                 </span>
               </li>
             ))}
-            <li>
-              <span>{t.saturacion}</span>
-              <span className="ep-n">
-                {datos.deteccion.cuentas.saturacion} {t.errores}
-              </span>
-            </li>
           </ul>
         </div>
       ) : null}

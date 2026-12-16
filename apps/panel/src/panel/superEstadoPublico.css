@@ -120,3 +120,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* C-ESTADO-MEDIDO: qué se midió en cada servicio (números internos, solo para el equipo). */
+.ep-detalle {
+  display: block;
+  color: #666b73;
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+.ep-medido {
+  margin: 0 0 8px;
+  color: #444;
+  font-size: 0.9rem;
+}
