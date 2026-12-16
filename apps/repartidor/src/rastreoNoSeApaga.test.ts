@@ -206,6 +206,14 @@ describe('C-TAREA-DEFINIDA-AL-ARRANCAR: las tareas existen aunque no haya pantal
     // Definidas en el nivel del módulo, nunca dentro de un componente o una función.
     expect(fondo).toMatch(/^TaskManager\.defineTask\(TAREA_UBICACION,/m);
   });
+
+  it('expo-location se compila desde su código (si no, el parche no entra en el APK)', () => {
+    // Visto en el emulador (15 dic): Expo trae expo-location YA COMPILADA (local-maven-repo) y Gradle
+    // usaba esa copia: el APK salía sin el parche y Android decía «Foreground location task cannot be
+    // started while the app is in the background!» al revivir. buildFromSource obliga al código fuente.
+    const pkg = JSON.parse(leer('apps/repartidor/package.json'));
+    expect(pkg.expo?.autolinking?.android?.buildFromSource).toContain('expo-location');
+  });
 });
 
 describe('C-RASTREO-NO-SE-APAGA: vuelve solo al encender, al actualizar y con el pulso', () => {
