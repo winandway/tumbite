@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 // Divoox Moto · M10: viaje de Moto de PUNTA A PUNTA en el SITIO DE PRUEBAS, por la API, como lo
 // hacen las apps. La herramienta interna del sitio (doble cerrojo: dominio de pruebas + secreto del
 // reloj) arma un pasajero y un conductor temporales («zz-mt-…») y al final los borra.
@@ -125,7 +126,7 @@ try {
     'calificar al pasajero',
   );
   casos.push('los dos lados calificaron');
-  const salud = await pedir('GET', '/datos/salud');
+  const salud = { d: saludDelGuion(await pedir('GET', '/datos/salud')) };
   exigir(salud.d.piezas?.servicios === 'ok', `salud servicios: ${salud.d.piezas?.servicios}`);
   exigir(salud.d.piezas?.viajes === 'ok', `salud viajes: ${salud.d.piezas?.viajes}`);
   casos.push('la salud de servicios y viajes sigue en verde');

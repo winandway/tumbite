@@ -1,0 +1,7 @@
+## C-CANARIO-PEDIDO-AL-CONDUCTOR · un bloqueo a propósito por un pedido de reemplazo no pone el canario en rojo (15 dic 2026) — todos los países · servidor
+
+- **Qué pasó:** `aprobadosNoElegibles` quedó en error desde las 00:03 UTC del 15 dic. Era un solo conductor real de Ciudad Guayana (VE-PUE-000095), con el vehículo aprobado y bloqueado a propósito por el equipo (pedido de reemplazo de la foto del frente del vehículo, «bloquear hasta que lo mande»). El canario lo contaba como un aprobado que el reparto ignora por error.
+- **Causa:** el canario solo distinguía lo que toca al conductor para empezar (`LE_TOCA_AL_CONDUCTOR`); un bloqueo por pedido de reemplazo vigente caía en el motivo `bloqueado` y ponía rojo la salud y el aviso, aunque el equipo lo hizo a propósito y espera por el conductor.
+- **Qué se hizo:** `PEDIDO_AL_CONDUCTOR` en `aprobadosNoElegibles.ts`: un bloqueo vigente `pedido_reemplazo:*` de menos de `DIAS_PEDIDO_AL_CONDUCTOR` (14) días no cuenta. Pasados los 14 días sin que el conductor mande lo pedido vuelve a salir (nadie lo atendió); cualquier otro bloqueo (fraude, manual) sigue saliendo.
+- **Cómo comprobar:** `aprobadosNoElegibles.test.ts` («C-CANARIO-PEDIDO-AL-CONDUCTOR»), visto en ROJO con el código viejo.
+- **Qué NO tocar:** el bloqueo en sí (lo levanta solo al subir lo pedido o el equipo desde la ficha); no se esconden otros motivos de bloqueo ni los pedidos de más de 14 días.

@@ -1,0 +1,6 @@
+## C-QUEJA-GUIADA: comentario en la calificación y queja guiada con reembolso parcial (punto 16, 18 oct 2026)
+
+- **Qué faltaba:** la calificación no pedía comentario; la queja era un texto libre sin motivo ni platos; no existía reembolso parcial por faltante.
+- **Qué se hizo:** la app manda `comentario` al calificar (campo opcional). `POST /datos/quejas` acepta `motivo` (faltó algo, pedido incorrecto, frío o dañado, tarde, repartidor, otro) y `platoIds`; con «faltó algo» calcula la **propuesta** (valor de esos platos) y la deja en el ticket; si el superadmin encendió `quejas.reembolsoAuto` (Dinero → Quejas con artículo faltante, con tope), devuelve ya ese monto con `devolverParcial` (lo absorbe Tumbite, actor «sistema»). La devolución vive en `apps/servidor/src/devoluciones.ts` (también la usa el superadmin). `ReportarProblema` (las tres apps) muestra motivos y, con un pedido, los platos para marcar; informa si se devolvió o si queda en revisión.
+- **Pruebas:** `apps/servidor/src/quejasGuiadas.test.ts` (3).
+- **Decisión de Richard:** encender el reembolso automático y su tope (hoy apagado, tope 15 dólares de fábrica). **Qué NO tocar:** nunca se devuelve sin pedido entregado y cobrado; el tope manda.

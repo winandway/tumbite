@@ -1,0 +1,6 @@
+## C-TIENDAS-VITRINA · El cliente ve y compra en las tiendas cercanas (28 oct 2026)
+
+- **País:** todos. Encendido SOLO en el sitio de pruebas (`SERVICIOS_EN_PRUEBA` en `apps/servidor/src/esquema.ts`: mercado, farmacia, licores, mas); en producción las rutas responden 404 «muy pronto» hasta que Richard diga en qué país abre.
+- **Cómo funciona:** `GET /datos/tiendas?servicio&lat&lng` (aprobadas, de la zona y del área activa, con productos a la venta; abiertas y más cercanas primero, con el mismo «abierto ahora» de los restaurantes: horario, cierres y señal), `GET /datos/tiendas/:id` (ficha y pasillos), `GET /datos/tiendas/:id/productos` (de 50 en 50, buscador y pasillo) y `GET /datos/tiendas-buscar` (un producto en todas las tiendas cercanas). Solo se ve lo disponible hoy (`DISPONIBLE_HOY`: activo, o agotado «por hoy» que ya venció) y nunca lo que pide receta. App: `apps/cliente/src/app/stores.tsx` y `store/[id].tsx`, abiertas desde el botón «Ver tiendas cerca» del servicio.
+- **Lista de activación:** en una tienda, «platos vendibles» cuenta sus productos con precio (si no, una tienda no podía abrir nunca).
+- **Prueba:** `apps/servidor/src/rutas/tiendasVitrina.test.ts`, rojo comprobado poniendo `DISPONIBLE_HOY` en verdadero (un agotado salía a la venta).

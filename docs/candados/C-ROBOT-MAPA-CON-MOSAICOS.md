@@ -1,0 +1,6 @@
+## C-ROBOT-MAPA-CON-MOSAICOS · Ningún robot da por buena una pantalla con el mapa liso (18 nov 2026) — todos los países
+
+- **Qué pasaba:** capturas del robot con el mapa gris o beige sin calles (mosaicos sin cargar) pasaban como buenas.
+- **La herramienta:** `node scripts/robot/mapa-con-mosaicos.mjs <captura.png> <x>,<y>,<ancho>,<alto>` parte la zona del mapa en 8 × 8 casillas y cuenta cuántas tienen detalle (desviación de luminosidad ≥ 6). Con menos del 70 % sale con 1 y dice en palabras «El mapa está liso o gris…»; con mosaicos sale con 0. Sin zona o con la zona mal escrita sale con 2 (nunca un «bien» a ciegas). Medido: el punto exacto liso da 44-47 % (solo el aviso, el pin y el botón tienen detalle); con calles, 86-94 %.
+- **REGLA para todo robot de capturas (cliente, Driver, restaurante, web; Android, iPhone y emulador en modo oscuro):** en CADA pantalla con mapa se corre esta herramienta con la zona del mapa, y si sale distinto de cero la vuelta del robot falla y no se entregan esas capturas. Si un botón o aviso tapa mucho mapa, la zona se elige donde se vea el mapa.
+- **Prueba:** `packages/compartido/src/candadoRobotMapa.test.ts` con dos muestras reales recortadas sin nombres de ciudad (`scripts/robot/muestras/mapa-liso.png` y `mapa-con-mosaicos.png`).

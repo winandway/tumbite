@@ -1,0 +1,5 @@
+## C-MEDICION-DEVEX · cuánto tarda un cambio de punta a punta, sin escribir en ninguna base (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto g) — todos los países · repositorio y nube
+
+- **Qué se hizo:** los ganchos centrales anotan commit, empuje (inicio y fin) y la unión en `<carpeta común de git>/divoox-devex/eventos.jsonl` (solo en la Mac). `node scripts/devex/eventos.mjs informe --dias 7` suma las corridas de GitHub (verify por rama, publicar y su paso «Semáforo de producción», que confirma que divoox.com sirve la versión) y la actividad de main, y da p50, p90 y p95 de cada tramo: gancho del commit, gancho del empuje, empuje a verify verde, verify verde a main, main a publicado, publicado a versión confirmada y commit a versión.
+- **Cómo comprobar (vista en ROJO):** `npx vitest run --coverage=false scripts/devex/herramientas.test.mjs`. En rojo: contando el verify de la propia main, el tramo «verify verde a main» daba negativo.
+- **Qué NO tocar:** nada de esto escribe en la base de producción ni en la de pruebas; un evento nunca hace fallar un gancho.

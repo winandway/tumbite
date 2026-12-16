@@ -1,0 +1,6 @@
+## C-FICHA-VEHICULO-SIEMPRE · El vehículo del conductor se ve en su ficha de Verificaciones en cualquier estado (27 nov 2026, Richard: «la barra dice vehículo registrado con su placa y no encuentro la moto») — todos los países · servidor y panel
+
+- **Qué fallaba:** la ficha pedía solo los vehículos «en revisión» y «registrado sin enviar». Una moto ya aprobada (o suspendida, rechazada, vencida) no salía en ningún lado de la ficha.
+- **Qué se hizo:** `GET /datos/admin/vehiculos?estado=todos&conductor=<id>` (solo con conductor; sin él sigue la cola de revisión). `RevisionConductor` muestra los demás vehículos con `FilaMoto`, que ahora dice su estado, muestra las fotos ahí mismo y ofrece solo los botones que la base deja (en revisión: aprobar o rechazar; aprobado: aprobar papeles pendientes y suspender con motivo; suspendido: volver a aprobar; rechazado o vencido: espera el reenvío del conductor).
+- **Prueba (rojo comprobado):** `apps/servidor/src/fichaConductor.test.ts` (C-FICHA-VEHICULO-SIEMPRE) y `apps/panel/src/panel/RevisionConductor.test.tsx` («la moto ya aprobada se ve en la ficha»).
+- **Qué NO tocar:** no volver a filtrar la ficha por estado; «todos» nunca abre la cola entera sin conductor.
