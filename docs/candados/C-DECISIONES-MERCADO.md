@@ -1,0 +1,10 @@
+## C-DECISIONES-MERCADO · Retiro mínimo, tope del reembolso automático y comida de un pedido listo cancelado (13 nov 2026) — todos los países
+
+- **Qué se decidió y por qué:** ficha `docs/investigaciones-rea/2026-11-13-decisiones-mercado.md`. Valores en una sola pieza, `packages/compartido/src/decisionesMercado.ts`.
+- **Retiro mínimo:** 10 dólares (antes 1). Lo exige `POST /datos/billetera/retirar` (400, campo `montoCentavos`, texto es/en) y la Billetera del panel lo dice debajo del monto y no pide un retiro menor. Los retiros siguen apagados como siempre.
+- **Tope del reembolso automático:** techo del mercado por país (EE. UU. 15 dólares, Colombia 30.000 pesos, Venezuela 5 dólares); la queja guiada devuelve sola solo si cabe en el menor entre el tope de soporte y este techo. País sin cifra: nunca solo. El interruptor sigue apagado.
+- **Pedido listo cancelado:** `repartoCancelacionListo` (regla de DoorDash) se calcula al aprobar, va en la respuesta (`reparto`) y en la bitácora. El dinero que se mueve sigue siendo el reembolso completo al cliente.
+- **Pruebas:** `decisionesMercado.test.ts`, `retiros.test.ts` (mínimo), `quejasGuiadas.test.ts` (techo), `cancelaciones.test.ts` (reparto), `BilleteraRetiro.test.tsx`; comprobadas en rojo. Se ajustaron montos de `retiros.test.ts` y `pedidos.test.ts` que retiraban menos de 10 dólares.
+- **No tocar:** no subir el techo del reembolso automático sin la autorización de Richard; no hacer que el reparto mueva dinero sin su orden.
+- Candado: `apps/servidor/src/rutaPorCalles.test.ts` (Google simulado, ninguna prueba le pega). Comprobado en rojo el 13 nov 2026: sin conectar la pieza a la cotización fallan 12 de 13; agregando `departureTime` al cuerpo falla la prueba de «solo lo básico».
+- NO tocar: no activar tráfico (`TRAFFIC_AWARE`, `departureTime`, `trafficModel`), no pedir más campos en la máscara, no cambiar `DRIVE` por otro modo sin revisar el precio de Google, no guardar rutas de Google en una tabla de caché y no dibujar la ruta de Google sobre un mapa que no sea de Google. Las apps no cambian: ya muestran km y minutos de la cotización.

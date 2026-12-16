@@ -1,0 +1,23 @@
+## C-CORREO-CUPO y C-AVISOS-DICE-LA-CAUSA — el cupo diario de correo se cuida por prioridad y la salud dice por qué fallan los avisos (11 dic 2026, Gerencia por orden de Richard) — todos los países · servidor y panel
+
+- **Qué se rompía:** el 11 dic el día llegó a 853 de los 1000 correos del plan, sobre todo por las altas de conductores: 357 confirmaciones de correo, 76 «Ya puedes trabajar», 47 de identidad verificada, 39 de cuenta de cobro cambiada y 32 de documentos verificados. Con una promoción de 500 clientes en camino, el cupo se iba a acabar, y desde ahí no salía nada, tampoco el enlace para confirmar la cuenta. No había cuenta por tipo de correo, así que no se sabía quién gastaba el cupo. Aparte, la pieza «avisosCelular» de la salud se ponía roja sin decir el motivo, porque lo guardaba solo en la memoria de una instancia.
+- **Cupo real (documentación del servicio de correo de YaDominios Cloud):** 1000 al día en el plan Cosmos (el más alto). El contador vuelve a cero a las 00:00 UTC. Con «correos extra» autorizados en el panel del sitio, el excedente cuesta 1 US$ por cada 1000; sin eso, el envío se pausa hasta el día siguiente (responde 429 con `limite_alcanzado`). Autorizarlo es decisión de Richard.
+- **Qué se hizo:**
+  - `correo_cuentas` cuenta una fila por día y tipo (enviados, aplazados, omitidos), más la fila `_proveedor` con lo que dice el servicio (enviados del día y cupo). El tipo sale de `tipo` o del comienzo del asunto, sin nombres, números ni direcciones (`tipoDeCorreo`). Las cuentas se borran a los 60 días.
+  - Con el día sobre el 80 % (`CUPO_SOLO_INDISPENSABLES`), solo salen los `prioridad: 'indispensable'`: confirmar el correo, el código para recuperar, la contraseña cambiada, el segundo factor, el código de Camila, las respuestas de Camila, el ticket recibido y su respuesta, la cuenta de cobro cambiada, las emergencias y las alertas del canario.
+  - Los «normal» (el valor por defecto) van a `correos_aplazados` y salen solos con el reloj «correos_aplazados» (cada hora, de a 100, solo con el día bajo el 50 %). A los 3 días se dan por vencidos y quedan contados.
+  - Los «momento» (tienda sin señal, cuentas trabadas, tope de Google) se omiten y quedan contados.
+  - Un 429 del servicio hace lo mismo con lo no indispensable. Lo indispensable queda como fallo del sistema (canario en rojo).
+  - La salud pública muestra solo los totales del día (`correo.hoy`). El detalle por tipo es del equipo: `GET /datos/admin/correo/cuentas` (permiso config.ver).
+  - El historial de la persona dice «Sale mañana (cupo del día)» o «No salió (cupo del día)».
+  - El borrado de cuenta quita sus aplazados.
+  - `detalles.avisosCelular` de la salud dice el motivo del último fallo, sin la llave del teléfono, y de qué lado está el problema (credencial, llave de Expo, límite, red o proveedor).
+- **Cómo comprobar:** `apps/servidor/src/correoCupo.test.ts` (8 pruebas). Rojo comprobado:
+  - Sin la regla del 80 %, fallan 2.
+  - Sin la marca indispensable de la confirmación, falla 1.
+  - En producción: `/datos/salud` → `correo.hoy`; y en el panel, `GET /datos/admin/correo/cuentas`.
+- **Arreglo del 12 dic:** al juntar esta rama con la de Camila, el reloj de Camila mandaba su «Nueva respuesta» sin la marca de indispensable, y se contaba como «nueva respuesta». Con el día sobre el 80 %, la respuesta habría esperado a mañana. Ahora va marcada. La prueba «toda respuesta a un ticket sale como indispensable» revisa cada envío con «Nueva respuesta» de todo el servidor; se comprobó en rojo quitando la marca.
+- **Qué NO tocar:**
+  - No marcar como indispensable un correo informativo: eso vuelve a dejar sin cupo a la confirmación.
+  - Un correo nuevo que la persona necesita para entrar o proteger su cuenta lleva `prioridad: 'indispensable'` con su `tipo`, y se agrega a la lista de la prueba.
+  - Nunca se reintenta en bucle un 429: quema el cupo y no arregla nada.

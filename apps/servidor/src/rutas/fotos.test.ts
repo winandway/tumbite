@@ -270,6 +270,31 @@ describe('NXT-7 · C-FOTOS-LIVIANAS: tres tamaños en WebP', () => {
     expect((await ver('/docs/monitoreo-algo-es.webp')).status).toBe(410);
   });
 
+  // C-VISTA-PREVIA-CAPTURAS (16 dic 2026): en la vista previa (Cloudflare, el servidor atiende primero)
+  // la captura que SÍ está en el paquete respondía 404 porque esta ruta solo miraba el almacén: la lupa
+  // de Docs no abría nada y el recorrido quedaba en rojo. Si el almacén no la tiene, se sirve la del
+  // paquete; si tampoco está ahí, 404.
+  it('si el almacén no tiene la captura, sirve la del paquete (vista previa)', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    const ASSETS = {
+      fetch: async (req: Request | string) => {
+        const ruta = new URL(typeof req === 'string' ? req : req.url).pathname;
+        return ruta === '/docs/flex-billetera-es.webp'
+          ? new Response(WEBP, { headers: { 'content-type': 'image/webp' } })
+          : new Response('Not found', { status: 404 });
+      },
+    } as unknown as Fetcher;
+    const ver = (url: string, method = 'GET') =>
+      app.request(url, { method }, { DB: m.DB, BUCKET: r2.bucket, ASSETS });
+    const ok = await ver('/docs/flex-billetera-es.webp');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/webp');
+    expect((await ver('/docs/flex-billetera-es.webp', 'HEAD')).status).toBe(200);
+    expect((await ver('/docs/no-existe.webp')).status).toBe(404);
+    expect((await ver('/docs/monitoreo-algo-es.webp')).status).toBe(410);
+  });
+
   // C-PAQUETE-DIETA (21 nov 2026): las presentaciones en PDF salen del almacén, en su dirección de siempre.
   it('sirve la presentación en PDF desde el almacén en /docs/presentaciones, y nada con nombres raros', async () => {
     const r2 = crearAlmacenPruebas();

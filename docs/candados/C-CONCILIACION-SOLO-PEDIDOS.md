@@ -1,0 +1,9 @@
+## C-CONCILIACION-SOLO-PEDIDOS · La conciliación diaria cuenta solo lo de los pedidos y se recalcula sola (15 nov 2026) — todos los países
+
+- **Qué se rompió y cómo se veía:** al publicar la fase 2 de Carro, el semáforo frenó la publicación a producción porque la salud del sitio de pruebas respondía 503 con `dinero: error`. La conciliación del 14 nov decía que a los repartidores se les abonó de más: 719,47 contra 662,90 dólares.
+- **La causa real (no era de Carro fase 2):** desde el 14 nov los guiones hacen viajes de Carro con tarjeta de prueba. Lo que gana el conductor por ese viaje y su propina entra a su billetera como movimientos «entrega» y «propina» SIN pedido. La conciliación diaria (`conciliar` en `apps/servidor/src/conciliacion.ts`) sumaba todos los movimientos «entrega» y «propina» del día y los comparaba con lo esperado de los pedidos: los 56,57 dólares de más eran exactamente los de los viajes (48,57 de viajes y 8,00 de propinas).
+- **Arreglo:** la suma de «entrega» y «propina» de la conciliación de pedidos cuenta solo los movimientos con pedido. Además, `conciliarAyer` vuelve a calcular un día que no cuadró, que nadie excusó y que lleva más de una hora en rojo (como mucho una vez por hora; el correo de aviso sale solo la primera vez): si lo que lo descuadró se corrige, el rojo se limpia solo.
+- **Prueba:** `apps/servidor/src/conciliacionSoloPedidos.test.ts` (2). Rojo comprobado: sumando otra vez todo, falla la primera; sin el reintento, falla la segunda.
+- **Cómo se comprueba:** `/datos/salud` del sitio de pruebas con `dinero: ok`; en la tabla `conciliaciones`, el día con `cuadraRepartidores: sí`.
+- **Lo que quedaba abierto (cerrado el 16 nov 2026 por C-CONCILIACION-VIAJES, más abajo):** el dinero de los viajes con tarjeta no tenía su propia conciliación diaria.
+- **No tocar:** no volver a sumar movimientos sin pedido en la conciliación de pedidos.
