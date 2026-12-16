@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { pedir } from './api';
+import './miFlotaSocio.css';
 
 /**
  * C-FLOTA-REGIMEN (16 dic 2026, Richard por Gerencia: «cuando él nos pase la lista de los nombres,
@@ -51,6 +52,12 @@ const T = {
     porEquipo: (a: string | null) => (a ? `agregado por ${a}` : 'agregado por el equipo'),
     quitadoPor: (a: string | null) => (a ? `quitado por ${a}` : 'quitado por el equipo'),
     sinHistorial: 'Sin movimientos todavía.',
+    cuentas: {
+      al_dia: 'Al día',
+      cerca_del_tope: 'Cerca del tope',
+      tope: 'Llegó al tope',
+      pausado: 'En pausa hasta pagar',
+    } as Record<string, string>,
   },
   en: {
     titulo: 'Add drivers',
@@ -89,6 +96,12 @@ const T = {
     porEquipo: (a: string | null) => (a ? `added by ${a}` : 'added by the team'),
     quitadoPor: (a: string | null) => (a ? `removed by ${a}` : 'removed by the team'),
     sinHistorial: 'No activity yet.',
+    cuentas: {
+      al_dia: 'Up to date',
+      cerca_del_tope: 'Near the limit',
+      tope: 'Reached the limit',
+      pausado: 'Paused until paid',
+    } as Record<string, string>,
   },
 };
 
@@ -119,6 +132,11 @@ type Movimiento = {
   promoBorrado: number;
   saldoPropio: number;
   moneda: string | null;
+};
+const CLASE_CUENTA: Record<string, string> = {
+  cerca_del_tope: 'insignia insignia-pendiente',
+  tope: 'insignia insignia-rechazado',
+  pausado: 'insignia insignia-rechazado',
 };
 type Linea = { texto: string; candidatos: Candidato[] | null };
 
@@ -351,14 +369,34 @@ export function FlotaAgregar({
                   </td>
                   <td>{m.desde.slice(0, 10)}</td>
                   <td>
-                    {m.cuenta
-                      ? `${t.viajes(m.cuenta.viajes)} · ${formatearMonto(m.cuenta.generado, m.cuenta.moneda, i)}`
-                      : '—'}
+                    {m.cuenta ? (
+                      <>
+                        {t.viajes(m.cuenta.viajes)} ·{' '}
+                        <span className="mi-flota-verde">
+                          {formatearMonto(m.cuenta.generado, m.cuenta.moneda, i)}
+                        </span>
+                      </>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td>
-                    {m.cuenta
-                      ? `${formatearMonto(m.cuenta.deuda, m.cuenta.moneda, i)} / ${formatearMonto(m.cuenta.tope, m.cuenta.moneda, i)}`
-                      : '—'}
+                    {m.cuenta ? (
+                      <>
+                        <span className={m.cuenta.deuda > 0 ? 'mi-flota-rojo' : undefined}>
+                          {formatearMonto(m.cuenta.deuda, m.cuenta.moneda, i)}
+                        </span>{' '}
+                        / {formatearMonto(m.cuenta.tope, m.cuenta.moneda, i)}{' '}
+                        {m.cuenta.estado !== 'al_dia' ? (
+                          <span className={CLASE_CUENTA[m.cuenta.estado] ?? 'insignia'}>
+                            {new Map(Object.entries(t.cuentas)).get(m.cuenta.estado) ??
+                              m.cuenta.estado}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td>
                     <MenuTresPuntos
