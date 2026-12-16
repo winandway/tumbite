@@ -57,6 +57,20 @@ describe('C-CANDIDATO-GERENTE · invitación a ser Gerente de Zona en la web', (
     expect(screen.queryByTestId('invitacion-gerente')).toBeNull();
   });
 
+  it('C-INVITACION-SIN-EMPUJAR: al volver a entrar, la invitación no tapa el panel de la persona', async () => {
+    // Rojo comprobado: con la invitación a pantalla completa, un restaurante no llegaba a «Mis
+    // repartidores» hasta tocar «Ahora no» (recorrido de las novedades del 10 nov).
+    window.localStorage.clear();
+    servidor();
+    render(
+      <PuertaCiudad activa negocio idioma="en">
+        <p>My panel</p>
+      </PuertaCiudad>,
+    );
+    expect(await screen.findByTestId('invitacion-gerente')).toBeTruthy();
+    expect(screen.getByText('My panel')).toBeTruthy();
+  });
+
   it('en español enlaza a la página en español', async () => {
     window.localStorage.clear();
     servidor();

@@ -120,7 +120,8 @@ type Estado =
   | { paso: 'pedir' }
   | { paso: 'sugerir' }
   | { paso: 'espera'; lugar: string; invitacion?: InvitacionGerente | null }
-  | { paso: 'invitar'; invitacion: InvitacionGerente };
+  | { paso: 'invitar'; invitacion: InvitacionGerente }
+  | { paso: 'franja'; invitacion: InvitacionGerente };
 
 export function PuertaCiudad({
   activa,
@@ -158,8 +159,10 @@ export function PuertaCiudad({
         // Tiene zona pero no su lugar: se sugiere, sin bloquear (C-CIUDADES-MUNICIPIOS). Solo si el
         // servidor lo dice de verdad (lugar null y zona puesta); una respuesta sin esos datos no cuenta.
         else if (r.lugar === null && r.zona && !omitida(cuenta)) setEstado({ paso: 'sugerir' });
+        // C-INVITACION-SIN-EMPUJAR: al volver a entrar, la invitación es una franja arriba de su
+        // pantalla, nunca una pantalla que la tapa (un restaurante no llegaba a «Mis repartidores»).
         else if (r.invitarGerente && !invitacionCerrada(cuenta))
-          setEstado({ paso: 'invitar', invitacion: r.invitarGerente });
+          setEstado({ paso: 'franja', invitacion: r.invitarGerente });
         else setEstado({ paso: 'libre' });
       })
       .catch((e: unknown) => {
@@ -194,6 +197,36 @@ export function PuertaCiudad({
 
   if (estado.paso === 'libre') return <>{children}</>;
   if (estado.paso === 'leyendo') return null;
+  if (estado.paso === 'franja') {
+    const m = mensajeInvitacionGerente(estado.invitacion, idioma);
+    return (
+      <>
+        <div className="aviso tarjeta-celular" data-testid="invitacion-gerente" role="status">
+          <strong>{m.titulo}</strong> <span>{m.texto}</span> <strong>{m.pregunta}</strong>{' '}
+          <a
+            className="boton chico"
+            href={`${enIdiomaDireccion(PAGINAS.zoneManagers, idioma)}?zona=${encodeURIComponent(estado.invitacion.zona)}`}
+            onClick={() => cerrarInvitacion(cuenta)}
+            data-testid="invitacion-gerente-abrir"
+          >
+            {m.boton}
+          </a>{' '}
+          <button
+            type="button"
+            className="boton terciario chico"
+            onClick={() => {
+              cerrarInvitacion(cuenta);
+              setEstado({ paso: 'libre' });
+            }}
+            data-testid="invitacion-gerente-ahora-no"
+          >
+            {t.ahoraNo}
+          </button>
+        </div>
+        {children}
+      </>
+    );
+  }
   if (estado.paso === 'invitar') {
     const m = mensajeInvitacionGerente(estado.invitacion, idioma);
     const cerrar = () => {

@@ -502,8 +502,6 @@ export function Inicio() {
                 />
                 {/* C-REGISTRO-TODO-EL-PAIS: si en su ciudad todavía no hay servicio, se dice una vez. */}
                 <AvisoLugarCuenta rol="cliente" estilo={{ marginTop: 12 }} />
-                {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. */}
-                <TarjetaInvitacionGerente estilo={{ marginTop: 12 }} />
                 {/* C-AVISOS-PARA-TODOS: sin avisos no se entera de su pedido ni de su viaje. */}
                 <AvisoActivarAvisos app="cliente" estilo={{ marginTop: 12 }} />
                 <View style={{ marginTop: 12 }}>
@@ -596,26 +594,34 @@ export function Inicio() {
             )
           }
           ListFooterComponent={
-            hayMas ? (
-              <View style={[ancho, { paddingHorizontal: 16, paddingTop: 22 }]}>
-                <Pressable
-                  onPress={verMas}
-                  accessibilityRole="button"
-                  style={{
-                    alignItems: 'center',
-                    paddingVertical: 12,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: '#E3E5E8',
-                    backgroundColor: '#fff',
-                  }}
-                >
-                  <Text style={{ fontWeight: '700', color: C.secundario }}>
-                    {textosInicio(idioma).verMas}
-                  </Text>
-                </Pressable>
+            <>
+              {hayMas ? (
+                <View style={[ancho, { paddingHorizontal: 16, paddingTop: 22 }]}>
+                  <Pressable
+                    onPress={verMas}
+                    accessibilityRole="button"
+                    style={{
+                      alignItems: 'center',
+                      paddingVertical: 12,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: '#E3E5E8',
+                      backgroundColor: '#fff',
+                    }}
+                  >
+                    <Text style={{ fontWeight: '700', color: C.secundario }}>
+                      {textosInicio(idioma).verMas}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. Va al pie:
+                llega un momento después (lee su ciudad) y arriba empujaba el buscador, los servicios y
+                los restaurantes justo cuando la persona tocaba (C-INVITACION-SIN-EMPUJAR). */}
+              <View style={[ancho, { paddingHorizontal: 16 }]}>
+                <TarjetaInvitacionGerente estilo={{ marginTop: 22 }} />
               </View>
-            ) : null
+            </>
           }
         />
       </View>

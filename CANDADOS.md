@@ -674,6 +674,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-INSTALACION-PROPIA](docs/candados/C-INSTALACION-PROPIA.md) · C-INSTALACION-PROPIA · cada copia activa tiene sus propios paquetes (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto d) — todos los países · repositorio
 - [C-INSTALADOR-VIEJO](docs/candados/C-INSTALADOR-VIEJO.md) · C-INSTALADOR-VIEJO: el instalador directo viejo de Driver pasa a Google Play en dos pasos (6 dic 2026, decisión de Gerencia, apertura de Guayana) — todos los países
 - [C-INTENTOS](docs/candados/C-INTENTOS.md) · C-INTENTOS: tope del PIN de entrega y límite de entrada persistente (F19, 18 oct 2026)
+- [C-INVITACION-SIN-EMPUJAR](docs/candados/C-INVITACION-SIN-EMPUJAR.md) · C-INVITACION-SIN-EMPUJAR · la invitación a ser Gerente de Zona nunca empuja lo que la persona está tocando (16 dic 2026, rama del registro fuera de zona, encargo de Gerencia) — todos los países · Driver, la app de clientes y el panel web
 - [C-INVITAR-LIDER-UN-PASO](docs/candados/C-INVITAR-LIDER-UN-PASO.md) · C-INVITAR-LIDER-UN-PASO: el líder sin cuenta queda invitado en un solo paso, con correo automático y su enlace personal (21 nov 2026, pedido de Gerencia tras el primer líder de El Vigía) — todos los países
 - [C-IOS-SIN-PLAY](docs/candados/C-IOS-SIN-PLAY.md) · C-IOS-SIN-PLAY (6 dic 2026, auditoría del reenvío a Apple) — todos los países
 - [C-IOS-TEXTOS-PERMISO](docs/candados/C-IOS-TEXTOS-PERMISO.md) · C-IOS-TEXTOS-PERMISO (30 oct 2026) — EE. UU. (App Store)

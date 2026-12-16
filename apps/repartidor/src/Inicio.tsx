@@ -4679,8 +4679,6 @@ export function Inicio() {
       />
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
-      {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. */}
-      <TarjetaInvitacionGerente estilo={{ marginTop: 12 }} />
       <QueTeFalta
         api={api}
         idioma={idioma}
@@ -4824,6 +4822,10 @@ export function Inicio() {
       {!estado?.activo ? (
         <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />
       ) : null}
+      {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. Va DEBAJO de
+          lo que el conductor usa para trabajar: llega un momento después (lee su ciudad) y arriba
+          empujaba el deslizador de conectarse justo cuando lo tocaba (C-INVITACION-SIN-EMPUJAR). */}
+      {!estado?.activo ? <TarjetaInvitacionGerente /> : null}
       {mensajesResto}
     </>
   );
