@@ -59,13 +59,15 @@ export type AnuncioInterno = {
 export const ANUNCIOS_INTERNOS: readonly AnuncioInterno[] = [
   {
     // C-ANUNCIO-FLOTA-PESADA (cambio de Richard por Gerencia, 9 dic): los camiones van YA, sin fecha.
-    // El tope de una vez al día y el apagado el 15 de enero de 2027 se mantienen.
+    // APAGADO por orden de Richard (16 dic 2026, C-ANUNCIOS-CON-TOPE): «una página profesional no
+    // puede tener el mismo banner mostrándose cada rato». Ya no sale en ningún país ni zona horaria.
+    // El registro con el camión preelegido (/driver/camion) se queda.
     id: 'flota-pesada-2027',
     publico: ['conductores', 'clientes'],
     paises: 'todos',
     ciudades: 'todas',
     desde: '2026-12-09',
-    hasta: '2027-01-15',
+    hasta: '2026-12-15',
     cadaDias: 1,
     foto: 'camion-mudanza',
     enlace: '/driver/camion',
