@@ -78,9 +78,11 @@ const FECHA_RESTAURANTES = {
 // proveedor externo de inteligencia artificial (sección 2).
 // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026, auditor de tiendas): la foto de la carta en Merchant y la
 // traducción automática al inglés de los platos del menú.
+// C-PRIVACIDAD-MODELO-TELEFONO (16 dic 2026, auditor de tiendas): las apps mandan la marca y el modelo
+// del teléfono para medir fallas de conexión y funcionamiento (sección 2).
 const FECHA_PRIVACIDAD = {
-  es: 'Actualizado: 14 de diciembre de 2026',
-  en: 'Last updated: December 14, 2026',
+  es: 'Actualizado: 16 de diciembre de 2026',
+  en: 'Last updated: December 16, 2026',
 };
 // C-BORRAR-CUENTA-PAPELES: /delete-account cambió el 25 nov 2026 (papeles y dueño de restaurante).
 const FECHA_BORRAR = {
@@ -147,7 +149,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Selfie con casco y selfies de control (conductores): en las ciudades que lo exigen, el conductor de Divoox Moto se toma una selfie con el casco puesto antes de conectarse; vale 12 horas. También podemos pedirte una selfie al azar para confirmar que eres tú quien maneja. Una persona del equipo puede revisarlas; no creamos plantillas biométricas. Se guardan en un almacén privado y se borran cuando borras tu cuenta.',
           'Ubicación: solo con tu permiso. Ver la sección 4.',
           'Pagos con tarjeta: los procesa Stripe. Nunca recibimos ni guardamos el número completo de tu tarjeta ni el código de seguridad. Solo recibimos de Stripe un identificador del pago, la marca y los últimos cuatro números de la tarjeta. Los pagos a restaurantes y repartidores en Estados Unidos van por Stripe Connect, donde los datos bancarios se escriben en la pantalla de Stripe.',
-          'Datos técnicos: el identificador del teléfono y su idioma para enviarte avisos en tu idioma (si los permites); la app que usas y su versión, si entras desde Android, iPhone o un navegador, y la fecha de cada acceso. Usamos tu dirección IP para la seguridad de tu cuenta y para frenar abusos, y con ella calculamos el país y la ciudad aproximados desde donde te registras y entras, que guardamos con cada acceso.',
+          'Datos técnicos: el identificador del teléfono y su idioma para enviarte avisos en tu idioma (si los permites); la app que usas y su versión, la marca y el modelo de tu teléfono (para encontrar y corregir fallas de conexión y funcionamiento), si entras desde Android, iPhone o un navegador, y la fecha de cada acceso. Usamos tu dirección IP para la seguridad de tu cuenta y para frenar abusos, y con ella calculamos el país y la ciudad aproximados desde donde te registras y entras, que guardamos con cada acceso.',
           'Avance de tu registro: anotamos qué pasos del registro completaste y cuándo, para ayudarte a terminarlo y para mejorar el proceso. Antes de que crees tu cuenta solo contamos cuántas personas llegan a cada pantalla del registro, sin identificar a nadie.',
           'Lista de espera: si te anotas en divoox.com, tu nombre, correo, ciudad y, si lo das, tu teléfono.',
         ],
@@ -302,7 +304,7 @@ export const PRIVACIDAD: Record<Idioma, DocumentoLegal> = {
           'Helmet selfie and identity check selfies (drivers): in cities that require it, Divoox Motodrivers take a selfie with their helmet on before going online; it’s valid for 12 hours. We may also ask for a selfie at random to confirm it’s you driving. A person on our team may review them; we don’t create biometric templates. They’re stored privately and deleted when you delete your account.',
           'Location: only with your permission. See section 4.',
           'Card payments: processed by Stripe. We never receive or store your full card number or security code. Stripe only sends us a payment ID, the card brand, and its last four digits. Payouts to restaurants and drivers in the United States go through Stripe Connect, where bank details are entered on Stripe’s screen.',
-          'Technical information: your device token and its language, to send you notifications in your language (if you allow them); the app you use and its version, whether you sign in from Android, iPhone or a browser, and the time of each sign-in. We use your IP address to protect your account and prevent abuse, and to estimate the approximate country and city you sign up and sign in from, which we store with each sign-in.',
+          'Technical information: your device token and its language, to send you notifications in your language (if you allow them); the app you use and its version, your phone’s make and model (to find and fix connection and performance problems), whether you sign in from Android, iPhone or a browser, and the time of each sign-in. We use your IP address to protect your account and prevent abuse, and to estimate the approximate country and city you sign up and sign in from, which we store with each sign-in.',
           'Sign-up progress: we record which sign-up steps you completed and when, to help you finish and to improve the process. Before you create an account we only count how many people reach each sign-up screen, without identifying anyone.',
           'Waitlist: if you sign up on divoox.com, your name, email, city, and, if you share it, your phone number.',
         ],
