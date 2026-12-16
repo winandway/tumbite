@@ -89,6 +89,23 @@ describe('C-SOCIO-FLOTA: el código del Socio de Flota', () => {
     expect(ref).toBeNull();
   });
 
+  it('se crea solo con nombre y ciudad: el código, el enlace y la página /join funcionan sin cuenta (Gerencia, 16 dic)', async () => {
+    const { m, crearSocio, registrar } = await escenario();
+    const s = await crearSocio('Socio Ejemplo');
+    const fila = await m.DB.prepare('SELECT usuario_id FROM socios_flota WHERE id = ?')
+      .bind(s.id)
+      .first<{ usuario_id: string | null }>();
+    expect(fila?.usuario_id).toBeNull();
+    const pub = await m.llamar('GET', `/datos/publico/invitacion/${s.codigo}`);
+    expect(pub.estado).toBe(200);
+    // Sus conductores ya entran a la flota; la cuenta se une después y los ve a todos.
+    const id = await registrar('Pedro Pick', 'pedro.pick@ejemplo.com', '+584145550301', s.codigo);
+    const flota = await m.DB.prepare('SELECT socio_id FROM flota_socio WHERE usuario_id = ?')
+      .bind(id)
+      .first<{ socio_id: string }>();
+    expect(flota?.socio_id).toBe(s.id);
+  });
+
   it('con la cuenta ya hecha, escribir el código en Driver también lo deja en la flota', async () => {
     const { m, crearSocio } = await escenario();
     const s = await crearSocio('Socio Ejemplo');
