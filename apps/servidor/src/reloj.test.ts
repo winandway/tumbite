@@ -47,6 +47,21 @@ async function vueltaReal(m: Mundo, ventana: string, tareas: readonly TareaReloj
 }
 
 describe('reloj · cada tarea aislada', () => {
+  it('C-RELOJ-FILAS-PRIMERO: con muchas tareas, el resultado cortado a 2.000 caracteres conserva las filas leídas', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    const muchas = Array.from({ length: 120 }, (_, i) =>
+      contadora(`tarea_con_nombre_largo_numero_${i}`, cuenta),
+    );
+    await vueltaReal(m, '2026-10-16T10:00', [...muchas, fallona('manager')]);
+    const fila = await m.DB.prepare(
+      "SELECT resultado FROM tareas_programadas WHERE clave = 'reloj:2026-10-16T10:00'",
+    ).first<{ resultado: string }>();
+    expect(fila?.resultado.length).toBe(2000);
+    expect(fila?.resultado).toMatch(/"filas":\{"leidas":\d+,"escritas":\d+\}/);
+  });
+
   it('una tarea que falla no frena a las demás y cada resultado queda guardado', async () => {
     const m = mundo();
     await m.cuenta('cliente');

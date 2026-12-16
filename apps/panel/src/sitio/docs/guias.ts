@@ -3850,7 +3850,7 @@ const es: SeccionDocs[] = [
           'El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día.',
           'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones».',
           'Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda.',
-          'En Ganancias, en tu billetera, «Gerentes de Zona cerca de ti» te muestra al Gerente de Zona de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
+          'En Ganancias, en tu billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
           'Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano.',
         ],
         capturas: [
@@ -3866,7 +3866,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-cerca-es.webp',
-            alt: 'Tarjeta «Gerentes de Zona cerca de ti» en la billetera de Divoox Driver con un Gerente de Zona de ejemplo, su dirección, su horario y el botón de WhatsApp.',
+            alt: 'Tarjeta «Equipo Divoox de tu ciudad» en la billetera de Divoox Driver con un Gerente de Zona de ejemplo, su dirección, su horario y el botón de WhatsApp.',
             pie: 'El Gerente de Zona de tu ciudad, con su WhatsApp.',
           },
         ],
@@ -10655,7 +10655,7 @@ const en: SeccionDocs[] = [
           'The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate.',
           'The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.”',
           'Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help.',
-          'Under Earnings, in your wallet, “Zone Managers near you” shows the Zone Manager in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go. They are also in Account, under “Your zone and support”.',
+          'Under Earnings, in your wallet, “Divoox team in your city” shows the Zone Manager and the Operations Managers in your city who serve your vehicle, with their address, hours and a button to message them on WhatsApp before you go. They are also in Account, under “Your zone and support”.',
           'If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back.',
         ],
         capturas: [
@@ -10671,7 +10671,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-cerca-en.webp',
-            alt: 'The “Zone Managers near you” card in the Divoox Driver wallet with a sample Zone Manager, their address, hours and the WhatsApp button.',
+            alt: 'The “Divoox team in your city” card in the Divoox Driver wallet with a sample Zone Manager, their address, hours and the WhatsApp button.',
             pie: 'The Zone Manager in your city, with their WhatsApp.',
           },
         ],

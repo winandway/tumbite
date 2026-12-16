@@ -18,10 +18,10 @@ import {
 describe('C-RELOJ-HORA-PICO', () => {
   const cadaMinuto = TAREAS_RELOJ.filter((t) => !t.cada && !t.fondo);
 
-  it('la hora pico es 11:00-15:00 y 21:00-01:00 UTC', () => {
-    for (const h of ['11', '12', '14', '21', '23', '00'])
+  it('la hora pico es 11:00-18:00 y 21:00-01:00 UTC (hasta las 18 desde la tormenta de las 16:10 del 16 dic)', () => {
+    for (const h of ['11', '12', '14', '15', '16', '17', '21', '23', '00'])
       expect(esHoraPico(`2026-12-16T${h}:30`)).toBe(true);
-    for (const h of ['01', '06', '10', '15', '20'])
+    for (const h of ['01', '06', '10', '18', '20'])
       expect(esHoraPico(`2026-12-16T${h}:30`)).toBe(false);
   });
 
@@ -55,6 +55,9 @@ describe('C-RELOJ-HORA-PICO', () => {
     expect(porVuelta.reduce((a, b) => a + b, 0)).toBe(espaciables.length);
     // Ninguna vuelta carga más de la mitad (antes: todas en cada vuelta).
     expect(Math.max(...porVuelta)).toBeLessThanOrEqual(Math.ceil(espaciables.length / 2));
+    // Ninguna cae en un minuto múltiplo de cinco (el de las horarias escalonadas y la media hora).
+    for (const m of ['00', '20', '30', '40'])
+      expect(espaciables.filter((t) => cadaMinutoLeToca(t, `2026-12-16T12:${m}`))).toEqual([]);
     // Fuera de la hora pico, todas en cada vuelta, como siempre.
     expect(espaciables.every((t) => cadaMinutoLeToca(t, '2026-12-16T07:13'))).toBe(true);
   });

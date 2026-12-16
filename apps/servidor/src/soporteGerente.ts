@@ -42,7 +42,17 @@ const COLUMNAS_ESPERA = `
   (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'persona') AS ultimo_persona,
   (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'equipo') AS ultimo_equipo,
   (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor <> 'persona') AS ultima_respuesta,
-  (SELECT MIN(k.creado_en) FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto') AS caso_desde`;
+  (SELECT MIN(k.creado_en) FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto') AS caso_desde,
+  (SELECT MAX(k.cerrado_en) FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'cerrado') AS ultimo_resuelto`;
+
+/**
+ * C-SOPORTE-RESUELTO-QUEDA (15 dic 2026, Loriana en Valencia: cuatro chats marcados «Resuelto» seguían
+ * pendientes): que la persona hablara de último solo pide a alguien del equipo si escribió DESPUÉS de
+ * la última vez que se resolvió su conversación. Un «Gracias» o una respuesta automática anteriores al
+ * «Resuelto» ya no la devuelven a la bandeja. La misma regla en SQL, para los WHERE de las bandejas.
+ */
+export const PERSONA_HABLO_SIN_RESOLVER_SQL = (x: string) =>
+  `(${x}.ultimo_autor = 'persona' AND COALESCE(${x}.ultimo_persona, '') > COALESCE(${x}.ultimo_resuelto, ''))`;
 
 type FilaEspera = {
   ultimo_autor: string | null;
@@ -50,6 +60,8 @@ type FilaEspera = {
   ultimo_equipo: string | null;
   ultima_respuesta: string | null;
   caso_desde: string | null;
+  /** La última vez que se resolvió la conversación (cierre de su último caso). */
+  ultimo_resuelto?: string | null;
   /** El primer mensaje de la persona después de la última respuesta del equipo. */
   tras_equipo: string | null;
   /** El primer mensaje de la persona después de la última respuesta de cualquiera. */
@@ -74,7 +86,8 @@ export function esperaDe(f: FilaEspera & { caso_abierto: boolean }): {
   desde: string | null;
 } {
   const esperando =
-    f.ultimo_autor === 'persona' ||
+    (f.ultimo_autor === 'persona' &&
+      String(f.ultimo_persona ?? '') > String(f.ultimo_resuelto ?? '')) ||
     (f.caso_abierto &&
       Boolean(f.ultimo_persona) &&
       String(f.ultimo_persona) > String(f.ultimo_equipo ?? ''));
@@ -136,7 +149,7 @@ export async function bandejaGerente(
            ${COLUMNAS_ESPERA}
          FROM camila_personas p
         WHERE p.mensajes > 0 AND ${ZONA_PERSONA_SQL} IN (${marcas})
-       ) x WHERE x.caso_abierto = 1 OR x.ultimo_autor = 'persona'
+       ) x WHERE x.caso_abierto = 1 OR ${PERSONA_HABLO_SIN_RESOLVER_SQL('x')}
        ORDER BY x.actualizado_en DESC LIMIT ${TOPE_BANDEJA_GERENTE}`,
     )
     .bind(...zonas.map((z) => z.id))
@@ -292,7 +305,16 @@ export async function resolverGerente(
   personaId: string,
 ) {
   const p = await personaDeSusCiudades(db, a, personaId);
-  const [cierre] = await db.batch([
+  const [, cierre] = await db.batch([
+    // C-SOPORTE-RESUELTO-QUEDA: sin caso abierto, «Resuelto» igual deja su huella (un caso ya cerrado),
+    // para que lo que la persona escribió antes no la devuelva a la bandeja.
+    db
+      .prepare(
+        `INSERT INTO camila_casos (id, persona_id, resumen, motivo, estado, cerrado_en, cerrado_por)
+         SELECT ?1, ?2, 'Resuelto por el equipo', 'resuelto', 'cerrado', datetime('now'), ?3
+          WHERE NOT EXISTS (SELECT 1 FROM camila_casos WHERE persona_id = ?2 AND estado = 'abierto')`,
+      )
+      .bind(`resuelto-${crypto.randomUUID()}`, p.id, firmaInterna(a)),
     db
       .prepare(
         "UPDATE camila_casos SET estado = 'cerrado', cerrado_en = datetime('now'), cerrado_por = ? WHERE persona_id = ? AND estado = 'abierto'",

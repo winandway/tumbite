@@ -72,14 +72,15 @@ export function yaEsSuMinuto(
 
 /**
  * C-RELOJ-HORA-PICO (16 dic 2026, emergencia, orden de Gerencia): en la hora pico de Venezuela
- * (11:00 a 15:00 y 21:00 a 01:00 UTC) la base se llena con el sondeo de los conductores, y la vuelta
+ * (11:00 a 18:00 y 21:00 a 01:00 UTC; la primera iba hasta las 15 y se amplió a las 18 tras la
+ * tormenta de 54 «overloaded» de 16:10 a 16:24 UTC, con 58 conductores) la base se llena con el sondeo de los conductores, y la vuelta
  * del reloj de cada minuto es lo que la desborda. En esas horas, las tareas de cada minuto que NO
  * son de dinero ni de despacho corren cada cinco minutos, y cada una en su propio minuto (no todas
  * juntas): así cada vuelta carga una quinta parte de ellas. Las críticas (dinero) y las de
  * `CADA_MINUTO_SIEMPRE` (despacho, pánico, señal del conductor) siguen cada minuto, sin cambio.
  */
 export const HORAS_PICO_UTC: readonly (readonly [number, number])[] = [
-  [11, 15],
+  [11, 18],
   [21, 25],
 ];
 export const MINUTOS_EN_HORA_PICO = 5;
@@ -101,11 +102,15 @@ export function esHoraPico(ventana: string): boolean {
   return HORAS_PICO_UTC.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b));
 }
 
-/** El minuto propio de cada tarea dentro de los cinco (fijo por su nombre). */
+/**
+ * El minuto propio de cada tarea dentro de los cinco (fijo por su nombre), del 1 al 4: nunca el 0,
+ * porque los minutos múltiplos de cinco (0, 20, 30 y 40) ya cargan las horarias escalonadas y las de
+ * media hora de dinero; el 16 dic a las 14:30 coincidieron y la base dio 8 «overloaded».
+ */
 export function minutoPropio(nombre: string): number {
   let n = 0;
   for (const c of nombre) n = (n * 31 + c.charCodeAt(0)) % 1_000_003;
-  return n % MINUTOS_EN_HORA_PICO;
+  return (n % (MINUTOS_EN_HORA_PICO - 1)) + 1;
 }
 
 /** C-RELOJ-HORA-PICO: ¿esta tarea de cada minuto corre en esta vuelta? */
