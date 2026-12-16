@@ -436,23 +436,23 @@ export async function correoUnaVez(
   // La entrevista queda en el hilo de la ficha ANTES de salir: así su respuesta siempre se reconoce,
   // aunque la base falle después del envío. Si el correo no sale, la fila pasa a «fallo».
   const enHilo = responder ? nuevoId() : null;
-  if (enHilo)
-    await db
-      .prepare(
-        `INSERT INTO postulaciones_gerente_mensajes
-           (id, postulacion_id, canal, direccion, texto, para, hilo, autor_id, autor_nombre, resultado)
-         VALUES (?, ?, 'correo', 'salida', ?, ?, ?, NULL, ?, 'enviado')`,
-      )
-      .bind(
-        enHilo,
-        postulacionId,
-        c.texto,
-        para,
-        await claveHiloCandidato(env, postulacionId),
-        idioma === 'en' ? 'Divoox Management' : 'Gerencia de Divoox',
-      )
-      .run();
   try {
+    if (enHilo)
+      await db
+        .prepare(
+          `INSERT INTO postulaciones_gerente_mensajes
+             (id, postulacion_id, canal, direccion, texto, para, hilo, autor_id, autor_nombre, resultado)
+           VALUES (?, ?, 'correo', 'salida', ?, ?, ?, NULL, ?, 'enviado')`,
+        )
+        .bind(
+          enHilo,
+          postulacionId,
+          c.texto,
+          para,
+          await claveHiloCandidato(env, postulacionId),
+          idioma === 'en' ? 'Divoox Management' : 'Gerencia de Divoox',
+        )
+        .run();
     const r = await enviarCorreo(env, {
       de: 'hola',
       para,
