@@ -31,6 +31,8 @@ export async function recordar<T>(
   clave: string,
   leer: () => Promise<T>,
   ms = MS_MEMORIA_CORTA,
+  /** Solo se guarda la respuesta que cumple esto (p. ej. el «sí»: un «no» se vuelve a leer siempre). */
+  guardarSi: (v: T) => boolean = () => true,
 ): Promise<T> {
   if (!(forzada ?? !enPruebas())) return leer();
   const ahora = Date.now();
@@ -40,8 +42,13 @@ export async function recordar<T>(
   const valor = leer();
   memoria.set(clave, { hasta: ahora + ms, valor });
   // Una lectura que falla no se guarda: la siguiente petición vuelve a intentar.
-  valor.catch(() => {
-    if (memoria.get(clave)?.valor === valor) memoria.delete(clave);
-  });
+  valor.then(
+    (v) => {
+      if (!guardarSi(v) && memoria.get(clave)?.valor === valor) memoria.delete(clave);
+    },
+    () => {
+      if (memoria.get(clave)?.valor === valor) memoria.delete(clave);
+    },
+  );
   return valor;
 }

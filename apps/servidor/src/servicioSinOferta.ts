@@ -15,17 +15,22 @@ export const MENSAJE_SIN_RESTAURANTES =
 
 /** ¿Hay algún restaurante aprobado en la zona del conductor? (una lectura por índice). */
 export async function hayRestaurantesDelConductor(db: D1Database, conductorId: string) {
-  // C-DRIVER-LIVIANO: de la memoria corta (un restaurante aprobado aparece en menos de un minuto).
-  return recordar(`hay_restaurantes:${conductorId}`, async () =>
-    Boolean(
-      await db
-        .prepare(
-          `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
+  // C-DRIVER-LIVIANO: el «sí» sale de la memoria corta; el «no» se lee siempre, para que el primer
+  // restaurante aprobado de la zona deje conectarse a Comida en el acto (nunca un minuto después).
+  return recordar(
+    `hay_restaurantes:${conductorId}`,
+    async () =>
+      Boolean(
+        await db
+          .prepare(
+            `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
           WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado' LIMIT 1`,
-        )
-        .bind(conductorId)
-        .first(),
-    ),
+          )
+          .bind(conductorId)
+          .first(),
+      ),
+    undefined,
+    (hay) => hay,
   );
 }
 

@@ -77,3 +77,16 @@ describe('C-DRIVER-LIVIANO', () => {
     expect(rep.id).not.toBe(nuevo.id);
   });
 });
+
+describe('C-DRIVER-LIVIANO · memoria corta', () => {
+  it('un «no» no se guarda: la siguiente pregunta vuelve a leer', async () => {
+    const { recordar } = await import('./memoriaCorta');
+    forzarMemoriaCorta(true);
+    let lecturas = 0;
+    const leer = async () => ++lecturas > 1;
+    expect(await recordar('prueba:no', leer, undefined, (v) => v)).toBe(false);
+    expect(await recordar('prueba:no', leer, undefined, (v) => v)).toBe(true);
+    expect(await recordar('prueba:no', leer, undefined, (v) => v)).toBe(true);
+    expect(lecturas).toBe(2);
+  });
+});
