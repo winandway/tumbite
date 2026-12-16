@@ -305,7 +305,11 @@ export function FormularioCandidato({
             <Boton texto={t.cerrar} alTocar={alEnviar} exito testID="candidato-listo-cerrar" />
           </View>
         ) : (
-          <ScrollView contentContainerStyle={e.contenido} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={e.contenido}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
             <Text style={e.titulo} accessibilityRole="header">
               {t.titulo}
             </Text>

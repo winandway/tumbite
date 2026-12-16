@@ -5,6 +5,8 @@
 // de ejemplo» con datos de Venezuela en español y «Sample City» con datos de Estados Unidos en inglés
 // (regla de capturas por idioma). Celular de 375 px a 2x.
 // Uso: node scripts/docs/capturar-gerente-de-tu-ciudad.mjs <url> <carpeta-de-salida>
+// Las WebP de esta guía viven en docs/capturas-almacen/ (C-CAPTURAS-ALMACEN, fuera del paquete por
+// C-PAQUETE-DIETA) y se suben con scripts/docs/subir-capturas-almacen.mjs antes de publicar.
 import { chromium } from '@playwright/test';
 import { join } from 'node:path';
 

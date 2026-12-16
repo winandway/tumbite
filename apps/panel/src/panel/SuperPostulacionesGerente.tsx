@@ -7,8 +7,10 @@ import {
   TEXTO_INVERSION,
   type EstadoPostulacionGerente,
   type Idioma,
+  almacenNavegador,
   enIdioma,
   textoDe,
+  useBorrador,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
@@ -483,17 +485,24 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
   const t = enIdioma(T, idioma);
   const [p, setP] = useState<Postulacion | null>(null);
   const [error, setError] = useState('');
-  const [nota, setNota] = useState('');
+  // C-BORRADOR-TODOS: la nota interna a medio escribir no se pierde al salir de la ficha.
+  const b = useBorrador({
+    formulario: `super-postulacion-gerente-nota-${id}`,
+    inicial: { nota: '' },
+    almacen: almacenNavegador,
+  });
+  const nota = b.valores.nota;
+  const { cargar: cargarNota, cargarBase: baseNota } = b;
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
     pedir<{ postulacion: Postulacion }>('GET', `/datos/admin/postulaciones-gerente/${id}`)
       .then((r) => {
         setP(r.postulacion);
-        setNota(r.postulacion.nota);
+        baseNota({ nota: r.postulacion.nota });
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [id]);
+  }, [id, baseNota]);
 
   async function guardar(cambio: Partial<{ estado: string; esPrueba: boolean; nota: string }>) {
     setOcupado(true);
@@ -506,6 +515,8 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
         cambio,
       );
       setP(r.postulacion);
+      // La nota quedó guardada en el servidor: el borrador se borra.
+      if (cambio.nota !== undefined) cargarNota({ nota: r.postulacion.nota });
       setAviso(cambio.estado === 'aprobada' ? t.aprobarAviso : t.guardado);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -607,7 +618,7 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
           id="nota-postulacion"
           rows={3}
           value={nota}
-          onChange={(e) => setNota(e.target.value)}
+          onChange={(e) => b.setValores({ nota: e.target.value })}
         />
       </div>
       <div className="fila-botones">
