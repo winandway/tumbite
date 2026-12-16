@@ -21,6 +21,7 @@ import { RegalosPorZona } from './RegalosPorZona';
 import { MetasBono } from './MetasBono';
 import { VersionesApps } from './VersionesApps';
 import { AnunciosInternosConfig } from './AnunciosInternosConfig';
+import { RepartoTurnos } from './RepartoTurnos';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 import { AjustesVerificarCelular } from './VerificarCelularPanel';
@@ -222,6 +223,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <VersionesApps idioma={idioma} /> : null}
       {/* C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios emergentes de la web y las apps. */}
       {base && puedeVer('config.ver') ? <AnunciosInternosConfig idioma={idioma} /> : null}
+      {/* C-TURNO-REPARTO: el orden del reparto (viajes y comida), con su interruptor. */}
+      {base && puedeVer('config.ver') ? <RepartoTurnos idioma={idioma} /> : null}
       {/* C-CODIGO-LLEGA: el interruptor del envío a todos (apagado de fábrica) y sus topes. */}
       {base && puedeVer('marketing.ver') ? <AjustesVerificarCelular idioma={idioma} /> : null}
       <section className="tarjeta-form configuracion-horario" aria-labelledby="horario-titulo">

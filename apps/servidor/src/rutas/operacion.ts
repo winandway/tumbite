@@ -115,6 +115,13 @@ import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
 import {
+  CLAVE_REPARTO_TURNOS,
+  type EnEspera,
+  type Turno,
+  elegirTurno,
+  modoDeReparto,
+} from '../turnoReparto';
+import {
   SERVICIOS_AL_MOMENTO,
   encenderTodosSiNinguno,
   estadoDelConductor,
@@ -2524,7 +2531,39 @@ async function agrupablesPara(db: D1Database, pedidoId: string): Promise<Libre[]
   );
 }
 
-export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> {
+/**
+ * Un pedido que busca repartidor: aceptado o listo, sin repartidor, sin recogida en el local, ya en su
+ * hora (C-PEDIDO-PROGRAMADO: uno para más tarde se ofrece desde 45 minutos antes de su franja) y sin
+ * una oferta abierta.
+ */
+const PEDIDO_SIN_REPARTIDOR = `p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)
+      AND (p.programado_para IS NULL OR p.programado_para <= datetime('now', '+45 minutes'))
+      AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = p.id AND o.estado = 'ofrecida')`;
+
+/**
+ * C-TURNO-REPARTO: qué pedidos mira esta vuelta (los más cercanos al repartidor libre que pregunta, por
+ * turnos entre ciudades y una ventana que avanza sola). Dentro de cada ciudad, por orden de pago.
+ */
+export async function pedidosDeLaVuelta(db: D1Database, turno: Turno = {}): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.zona_id AS zona, p.pagado_en AS desde, r.lat, r.lng,
+              (SELECT valor FROM config WHERE clave = ?) AS turnos
+         FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+        WHERE ${PEDIDO_SIN_REPARTIDOR}`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS)
+    .all<EnEspera & { turnos: string | null }>();
+  return elegirTurno(results, { ...turno, modo: modoDeReparto(results[0]?.turnos) });
+}
+
+export async function repartirOfertas(
+  db: D1Database,
+  env?: Env,
+  /** C-TURNO-REPARTO: el repartidor libre que pregunta (los pedidos cerca de él van primero). */
+  turno: Turno = {},
+): Promise<void> {
   const { results: vencieron } = await db
     .prepare(
       `UPDATE ofertas SET estado = 'vencida' WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?) RETURNING repartidor_id`,
@@ -2538,6 +2577,8 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       db,
       vencieron.map((v) => v.repartidor_id),
     ).catch((e: unknown) => console.error('sin respuesta: desconectar (comida)', String(e)));
+  // C-TURNO-REPARTO: solo los que le tocan a esta vuelta, en su orden.
+  const tocan = await pedidosDeLaVuelta(db, turno);
   const { results: pendientes } = await db
     .prepare(
       `SELECT p.id, p.zona_id, p.pago_repartidor, p.moneda, p.estado, p.aceptado_en, p.tiempo_prep_min, r.lat, r.lng, r.geohash,
@@ -2546,12 +2587,9 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
         CAST((julianday(p.programado_para) - julianday('now')) * 1440 AS INTEGER) AS min_franja,
         EXISTS (SELECT 1 FROM recargas_pedido rp WHERE rp.pedido_id = p.id) AS recarga
       FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
-      WHERE p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL
-      AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)
-      -- C-PEDIDO-PROGRAMADO: uno para más tarde se ofrece desde 45 minutos antes de su franja.
-      AND (p.programado_para IS NULL OR p.programado_para <= datetime('now', '+45 minutes'))
-      AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = p.id AND o.estado = 'ofrecida') ORDER BY p.pagado_en LIMIT 20`,
+      WHERE ${PEDIDO_SIN_REPARTIDOR} AND p.id IN (SELECT value FROM json_each(?))`,
     )
+    .bind(JSON.stringify(tocan))
     .all<{
       id: string;
       zona_id: string;
@@ -2576,6 +2614,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       recarga: number;
     }>();
   if (!pendientes.length) return;
+  pendientes.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   // C-MODERACION: el pedido de un cliente nunca se le ofrece a un repartidor que él bloqueó (ni a
   // uno que lo bloqueó a él). Una consulta por vuelta.
   const bloqueadas = await parejasBloqueadas(
@@ -2910,7 +2949,13 @@ function conDatosRestaurante(f: FilaPedido) {
 
 operacion.get('/repartidor/ofertas', async (c) => {
   const { u, db, ficha } = await miFicha(c);
-  await repartirOfertas(db, c.env);
+  // C-TURNO-REPARTO: si está libre y conectado, los pedidos de su ciudad más cercanos a él van primero.
+  await repartirOfertas(db, c.env, {
+    cerca:
+      Number(ficha.conectado) === 1 && ficha.zona_id && ficha.lat != null && ficha.lng != null
+        ? { zona: String(ficha.zona_id), lat: Number(ficha.lat), lng: Number(ficha.lng) }
+        : null,
+  });
   const { results } = await db
     .prepare(
       `SELECT p.*, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, r.tipo_comercio AS restaurante_tipo, o.creada_en AS oferta_en

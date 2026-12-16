@@ -1250,6 +1250,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TREN-VERDE-ANTES-DE-MAIN](docs/candados/C-TREN-VERDE-ANTES-DE-MAIN.md) · C-TREN-VERDE-ANTES-DE-MAIN — el tren de publicación solo sube a main con su verify de la nube en verde (7 dic 2026, Gerencia) — todos los países
 - [C-TROZOS-UNA-VEZ](docs/candados/C-TROZOS-UNA-VEZ.md) · C-TROZOS-UNA-VEZ · El pie y la barra de Docs viajan una vez; el servidor arma la página idéntica (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web y servidor
 - [C-TUMBITE-REDIRIGE](docs/candados/C-TUMBITE-REDIRIGE.md) · C-TUMBITE-REDIRIGE · tumbite.com sale de Google y toda página lleva a divoox.com con 301 (27 nov 2026) — todos los países
+- [C-TURNO-REPARTO](docs/candados/C-TURNO-REPARTO.md) · C-TURNO-REPARTO · cada espera tiene su turno en el reparto: la que dispara la vuelta va primero, el conductor libre recibe lo que tiene al lado y la fila se recorre entera (16 dic 2026, orden de Gerencia) — todos los países · servidor (viajes, envíos, Carga y comida)
 - [C-TURNOS-HORARIO](docs/candados/C-TURNOS-HORARIO.md) · C-TURNOS-HORARIO (29 oct 2026) — todos los países
 - [C-TURNOS-REPARTIDOR](docs/candados/C-TURNOS-REPARTIDOR.md) · C-TURNOS-REPARTIDOR (29 oct 2026) — todos los países
 - [C-TURNSTILE-APPS](docs/candados/C-TURNSTILE-APPS.md) · C-TURNSTILE-APPS: el escudo anti-robots viaja desde la web y las tres apps (F5, 18 oct 2026)

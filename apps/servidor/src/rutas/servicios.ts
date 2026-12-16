@@ -116,6 +116,7 @@ import {
   seguroEnPlazo,
 } from '../plazoPapeles';
 import { anotarDecisionHumana } from './verificacionConductor';
+import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
 export const servicios = new Hono<{ Bindings: Env; Variables: Variables }>();
 type Db = D1Database;
 
@@ -2072,6 +2073,49 @@ servicios.put('/admin/despacho-catalogo/:zona', async (c) => {
     { activo },
   );
   return c.json({ zonaId: zona, activo });
+});
+
+/**
+ * C-TURNO-REPARTO (F0-2, 16 dic 2026): el interruptor del orden del reparto, viajes y comida.
+ * Encendido (sin valor guardado también): por turnos entre ciudades y cercanía. Apagado: por orden
+ * de llegada, como antes. Cada vuelta lo lee en su misma consulta: vale en la siguiente.
+ */
+servicios.get('/admin/reparto-turnos', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare('SELECT valor, actualizado_en FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string; actualizado_en: string | null }>();
+  return c.json({
+    encendido: modoDeReparto(f?.valor) === 'turnos',
+    actualizadoEn: f?.actualizado_en ?? null,
+  });
+});
+
+servicios.put('/admin/reparto-turnos', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string }>();
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?, ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS, encendido ? '1' : '0')
+    .run();
+  await auditar(
+    db,
+    admin.id,
+    'reparto_turnos.cambiar',
+    `config:${CLAVE_REPARTO_TURNOS}`,
+    { encendido: modoDeReparto(antes?.valor) === 'turnos' },
+    { encendido },
+  );
+  return c.json({ encendido });
 });
 
 servicios.get('/admin/vehiculos', async (c) => {

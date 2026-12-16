@@ -240,9 +240,12 @@ const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? 
 
 async function moverDespachoSiToca(c: Ctx, conductorId: string) {
   const db = base(c);
+  // C-TURNO-REPARTO: si hay un viaje que puede recibir, va primero en la vuelta, y la vuelta suma los
+  // de su ciudad más cercanos a él (la cercanía se calcula en memoria: aquí basta uno, como antes).
   const hay = await db
     .prepare(
-      `SELECT 1 FROM conductores_elegibles e JOIN operaciones o
+      `SELECT o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng
+         FROM conductores_elegibles e JOIN operaciones o
            ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
         WHERE e.conductor_id = ?1 AND o.estado_general = 'buscando'
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
@@ -252,15 +255,25 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
         LIMIT 1`,
     )
     .bind(conductorId)
-    .first()
+    .first<{
+      id: string;
+      zona: string;
+      servicio: string;
+      lat: number | null;
+      lng: number | null;
+    }>()
     .catch((e: unknown) => {
       console.error('viajes: ¿mover el despacho?', e);
       return null;
     });
   if (hay)
-    await repartirOperaciones(c.env, db).catch((e: unknown) =>
-      console.error('viajes: despacho al sondear el conductor', e),
-    );
+    await repartirOperaciones(c.env, db, undefined, {
+      primero: [hay.id],
+      cerca:
+        hay.lat != null && hay.lng != null
+          ? { zona: hay.zona, servicio: hay.servicio, lat: Number(hay.lat), lng: Number(hay.lng) }
+          : null,
+    }).catch((e: unknown) => console.error('viajes: despacho al sondear el conductor', e));
 }
 
 /** El precio del viaje para el conductor: el de la cotización sin la tarifa de servicio de Divoox. */
@@ -829,8 +842,8 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
     .bind(c.req.param('id'), u.id)
     .run();
   // M3: si lo rechaza, el viaje pasa al siguiente conductor de una vez (no espera al reloj).
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
-    console.error('viajes: despacho al rechazar', e),
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [c.req.param('id')] }).catch(
+    (e: unknown) => console.error('viajes: despacho al rechazar', e),
   );
   return c.json({ ok: true });
 });
@@ -873,7 +886,7 @@ viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
     }
     throw new ErrorDatos('Este viaje ya no se puede soltar.', undefined, 409);
   }
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [id] }).catch((e: unknown) =>
     console.error('viajes: despacho al soltar', e),
   );
   return c.json({ ok: true });

@@ -41,6 +41,13 @@ import { notificar } from './notificaciones';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
 import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
+import {
+  CLAVE_REPARTO_TURNOS,
+  type EnEspera,
+  type Turno,
+  elegirTurno,
+  modoDeReparto,
+} from './turnoReparto';
 
 /**
  * Fase 3 · Exclusividad y asignación (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md; V1.2 §3 y §5).
@@ -737,10 +744,32 @@ export function avisoOfertaOperacion(
   };
 }
 
+/**
+ * C-TURNO-REPARTO: qué viajes en espera mira esta vuelta (los que la dispararon, por turnos entre
+ * ciudades y una ventana que avanza sola). Solo lee el índice de los que buscan, con su punto de
+ * recogida para la cercanía, y el interruptor en la misma consulta (cero llamadas de más).
+ */
+export async function viajesDeLaVuelta(db: D1Database, turno: Turno = {}): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT o.id, o.zona_id AS zona, o.servicio_id AS servicio, o.creado_en AS desde,
+              v.origen_lat AS lat, v.origen_lng AS lng,
+              (SELECT valor FROM config WHERE clave = ?1) AS turnos
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.estado_general = 'buscando'
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS)
+    .all<EnEspera & { turnos: string | null }>();
+  return elegirTurno(results, { ...turno, modo: modoDeReparto(results[0]?.turnos) });
+}
+
 export async function repartirOperaciones(
   env: Env | undefined,
   db: D1Database,
   hacer: typeof fetch = fetch,
+  /** C-TURNO-REPARTO: los viajes que dispararon esta vuelta van primero. */
+  turno: Turno = {},
 ) {
   const { results: vencieron } = await db
     .prepare(
@@ -832,6 +861,8 @@ export async function repartirOperaciones(
       await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
         console.error('viajes: anular cobro sin pago', v.id, e),
       );
+  // C-TURNO-REPARTO: solo los que le tocan a esta vuelta, en su orden.
+  const tocan = await viajesDeLaVuelta(db, turno);
   const { results: buscando } = await db
     .prepare(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
@@ -842,10 +873,10 @@ export async function repartirOperaciones(
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN zonas z ON z.id = o.zona_id
-        WHERE o.estado_general = 'buscando'
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')
-        ORDER BY o.creado_en LIMIT 20`,
+        WHERE o.id IN (SELECT value FROM json_each(?1)) AND o.estado_general = 'buscando'
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')`,
     )
+    .bind(JSON.stringify(tocan))
     .all<{
       id: string;
       servicio_id: string;
@@ -867,6 +898,7 @@ export async function repartirOperaciones(
       menor_nombre: string | null;
       invitada: number;
     }>();
+  buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   let ofrecidas = 0;
   const yaOfrecidos = new Set<string>();
   // C-MODERACION: un viaje nunca se le ofrece a un conductor que el pasajero bloqueó (ni a uno que
