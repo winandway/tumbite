@@ -960,6 +960,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PRESUPUESTO-VUELTA-PRUEBAS](docs/candados/C-PRESUPUESTO-VUELTA-PRUEBAS.md) · C-PRESUPUESTO-VUELTA-PRUEBAS (12 nov 2026, orden de Gerencia) — todos los países
 - [C-PRIVACIDAD-EVENTOS-DRIVER](docs/candados/C-PRIVACIDAD-EVENTOS-DRIVER.md) · C-PRIVACIDAD-EVENTOS-DRIVER — la política dice que Driver manda eventos de uso (24 nov 2026) — todos los países
 - [C-PRIVACIDAD-INTENTOS](docs/candados/C-PRIVACIDAD-INTENTOS.md) · C-PRIVACIDAD-INTENTOS — la política dice que se guardan los intentos fallidos de entrar y de crear cuenta (24 nov 2026) — todos los países
+- [C-PRIVACIDAD-MODELO-TELEFONO](docs/candados/C-PRIVACIDAD-MODELO-TELEFONO.md) · C-PRIVACIDAD-MODELO-TELEFONO · la política dice la marca y el modelo del teléfono que mandan las apps (16 dic 2026, auditor de tiendas) — todos los países · web
 - [C-PRIVACIDAD-REGALO-LINEAS](docs/candados/C-PRIVACIDAD-REGALO-LINEAS.md) · C-PRIVACIDAD-REGALO-LINEAS (19 nov 2026) — todos los países
 - [C-PRIVACIDAD-REGRESO](docs/candados/C-PRIVACIDAD-REGRESO.md) · C-PRIVACIDAD-REGRESO · La política nombra la ciudad base y «Voy de regreso» (auditor de tiendas, 25 nov 2026) — todos los países · web
 - [C-PROGRESO-CUENTAS](docs/candados/C-PROGRESO-CUENTAS.md) · C-PROGRESO-CUENTAS · Las cuentas de prueba están en la página de progreso, solo con la clave del equipo (14 nov 2026, pedido de Richard) — todos los países
