@@ -1,0 +1,5 @@
+## C-VIAJE-DESTINO en los guiones · las vistas previas de todas las ramas fallaban al terminar los viajes (6 dic 2026) — todos los países
+
+- **Qué pasó.** Desde a7ec85283b (la carrera se empieza en la recogida y se termina a 100 m del destino), los cinco guiones de viajes de la vista previa (`scripts/staging/probar-moto`, `probar-moto-venezuela`, `probar-regalo-viaje-real`, `probar-moto-peru`, `probar-carro`) terminaban sin mover al conductor: 409 «Todavía no estás en el destino» y la vista previa de TODAS las ramas en rojo.
+- **Qué se hizo.** Ruta interna `POST /datos/interno/diagnostico/ubicar` (`rutas/diagnostico.ts`; solo en los sitios de pruebas y con el secreto del reloj, como toda ruta de diagnóstico): pone al conductor del viaje en la recogida («llegue», «iniciar») o en el destino («terminar»). Cada guion la llama antes de esos pasos (`scripts/staging/ubicarEnElPaso.mjs`), como la prueba del servidor. `diagnosticoMoto.test.ts` la usa.
+- **Qué NO tocar.** No relajar la regla del destino en el servidor para que pase un guion: el guion se mueve, la regla se queda.

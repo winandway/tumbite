@@ -1,0 +1,6 @@
+## C-FRANJA-LECTURA-FRESCA — la comprobación de la franja «PRUEBAS» nunca lee una pantalla vieja (27 nov 2026) — todos los países
+
+- **Qué pasaba:** `scripts/tiendas/comprobar-franja.sh`, la compuerta que corre antes de cada subida a Google Play (C-FRANJA-SOLO-EN-PRUEBAS), leía la pantalla con `uiautomator dump` y, si fallaba, leía igual el archivo de la lectura ANTERIOR. Android no logra leer una pantalla con una animación que nunca para (pasa con el brillo de «Desliza para cerrar» de Flex): el guion podía aprobar la pantalla de entrar de otra app o de una versión anterior. Visto el 27 nov al revisar «el botón de terminar la ruta no hace nada»: el botón funcionaba (comprobado con video en dos rutas); era la lectura vieja.
+- **Arreglo:** antes de cada lectura se borra el archivo y solo cuenta la lectura del paquete que se revisa.
+- **Prueba en ROJO:** con un `adb` que hace fallar la lectura y un archivo viejo con «Contraseña» en el teléfono, el guion anterior dijo «BIEN» y el nuevo dice «NO: no se llegó a la pantalla de entrar». Con el teléfono normal, el nuevo aprueba Driver 0.1.80 y Divoox 0.1.67.
+- **Qué NO tocar:** no volver a leer `/sdcard/franja.xml` sin borrarlo antes, ni a dar por buena una lectura de otro paquete. Para mirar una pantalla animada a mano, grabar con `adb shell screenrecord`, no leer el árbol.

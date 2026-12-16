@@ -1,0 +1,11 @@
+## C-GRUPO-SOLO-CONDUCTORES · el grupo de WhatsApp de la zona es de conductores y gerentes: nunca llega a un cliente (14 dic 2026, emergencia por orden de Richard) — todos los países · servidor, app Divoox y su web, panel, Docs, ayuda interna y Camila
+
+- **Qué se rompió:** los clientes entraban a los grupos de WhatsApp de conductores y gerentes (Valencia, El Vigía, Puerto Ordaz y San Félix). Desde el commit 923eee09a4 (9 dic, C-BIENVENIDA-GRUPO-ZONA), la app Divoox de clientes y su web mostraban la bienvenida con «Entrar al grupo» y la fila «Grupo de tu zona», y la guía de Docs decía que los clientes nuevos lo veían.
+- **Medido (solo lectura, 14 dic ~16:00 UTC):** 29 clientes cerraron la bienvenida (con «Entrar al grupo» o «Ahora no»; no queda registro de cuál): 17 en Puerto Ordaz y San Félix, 8 en Valencia y 4 en El Vigía. Había 378 clientes de los últimos 30 días en zonas con grupo; la fila «Grupo de tu zona» de la cuenta no deja registro.
+- **Qué se hizo:**
+  - Servidor (`apps/servidor/src/grupoZona.ts`): `GET /datos/cuentas/grupo-zona` da el enlace solo a una sesión de conductor (`rolSesion` `repartidor`) y nunca a una petición de la app o web de clientes (`x-tumbite-app: cliente/…`), aunque la cuenta sea la misma. Las apps de clientes ya instaladas dejan de mostrarlo sin esperar a la tienda.
+  - Columna nueva `zona_grupo_whatsapp.publico` (`'conductores'` por defecto, en `COLUMNAS` de `esquema.ts`): hoy todos los grupos son de conductores. Un grupo de clientes sería otra fila aparte, que hoy no existe.
+  - App Divoox y su web: sin `BienvenidaGrupoZona` ni `FilaGrupoZona` (va en la próxima compilación de clientes).
+  - Docs: se quitó la guía de clientes «Grupo de tu zona» (es y en) con sus capturas; las del Gerente dicen que es un grupo de conductores. También se corrigieron la ayuda interna, el panel del Gerente, la ficha de la zona y Camila (`docsPublicos.ts` regenerado).
+- **Pruebas (vistas en ROJO):** el bloque «C-GRUPO-SOLO-CONDUCTORES» de `apps/servidor/src/grupoZona.test.ts` y `apps/cliente/src/grupoSoloConductores.test.ts` (recorre la app de clientes).
+- **Qué NO tocar:** no volver a agregar `'cliente'` a `ROLES_BIENVENIDA`; no mostrar el grupo en la app de clientes. Un grupo de clientes se hace con su propio enlace y su propio público, nunca reutilizando el de la zona.

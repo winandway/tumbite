@@ -1,0 +1,4 @@
+## C-ENVIO-TAMANO · El paquete dice su tamaño y solo se ofrece a quien lo puede llevar (14 nov 2026) — todos los países
+
+- **Qué es:** como Uber Connect y DoorDash Package Pickup [DOC: sus ayudas públicas piden que el paquete quepa en el vehículo, con tope de peso]: sobre (1 kg), pequeño (5 kg), mediano (15 kg: carro o moto con cajón), grande (30 kg: solo carro). `TAMANOS_PAQUETE`, `PAQUETE_MAX_KG` y `vehiculoLlevaPaquete` en compartido; `esquemaPaqueteEnvio.tamano` (por defecto pequeño); `envios_persona.tamano` y `vehiculos.con_cajon` por COLUMNAS; `POST /datos/conductor/vehiculos` acepta `conCajon` (solo moto). `repartirOperaciones` lee el tamaño con el envío y, si es mediano o grande, mira el vehículo activo de cada candidato. App del cliente: elegir tamaño con su peso (libras en inglés) y qué vehículos lo llevan. Driver: «Mi moto tiene cajón o baúl» al registrar la moto.
+- **Prueba:** `rutas/envios.test.ts` («C-ENVIO-TAMANO», en rojo quitando el filtro).

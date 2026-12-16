@@ -1,0 +1,7 @@
+## C-RETIRO-SOLO-GANANCIAS · solo se retiran las ganancias de las carreras (7 dic 2026, Richard: «el bono de cinco dólares y el saldo promocional NUNCA se retiran… son para que los gaste en la app») — todos los países
+
+- **Qué se hizo.** Pieza única `apps/servidor/src/retirable.ts` (`sqlRetirable`): lo que sale de Divoox es la suma de `movimientos` ya cobrados menos los premios de Rewards (referencia `premio:`). El bono de bienvenida y el saldo promocional viven en el saldo prepago (`cargas_saldo_conductor`, `libro`) y nunca entran. Lo que el cliente pagó con su regalo (concepto `regalo`) sí se retira. La usan los tres caminos de salida: retiro por pago móvil, cobro con clave en la oficina del Gerente (`agentes.ts`) y retiro por Stripe (`retiros.ts`).
+- **«Pasar a mi saldo»** (los regalos de pasajeros al saldo para comisiones) ya existía; ahora además comprueba, en la misma sentencia, que lo pasado sigue en sus ganancias: dos toques a la vez, o un retiro al mismo tiempo, no usan dos veces el mismo dinero.
+- **Driver.** El retiro dice «En proceso» mientras espera; «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave que ya existía (también «En proceso» hasta cobrarlo).
+- **Cómo comprobar.** `retirosPagoMovil.test.ts` («el bono, el saldo promocional y los premios no salen» y «tampoco en el cobro en la oficina»), en rojo si se quita la resta de los premios de `retirable.ts`.
+- **Qué NO tocar.** Ningún camino de retiro con su propia suma de ganancias: todos pasan por `sqlRetirable`.
