@@ -18,35 +18,39 @@ const salida = (cwd, ...a) => (spawnSync('git', a, { cwd, encoding: 'utf8' }).st
  * Decide si una copia se puede limpiar, con su motivo. Pura: la prueba la recorre.
  * `c`: { principal, actual, sucia, enMain, empujadaIgual, existe }
  */
-export function clasificar(c) {
+export function clasificar(c, minDias = 1) {
   if (!c.existe)
     return { limpiable: true, motivo: 'la carpeta ya no existe (falta «git worktree prune»)' };
   if (c.principal) return { limpiable: false, motivo: 'es la carpeta principal' };
   if (c.actual) return { limpiable: false, motivo: 'es la copia de esta sesión' };
   if (c.sucia) return { limpiable: false, motivo: 'tiene cambios sin commit o archivos nuevos' };
+  if (c.diasQuieta !== null && c.diasQuieta !== undefined && c.diasQuieta < minDias)
+    return { limpiable: false, motivo: 'tuvo un commit o cambio de rama hace menos de un día' };
   if (c.enMain) return { limpiable: true, motivo: 'su punta ya está en origin/main' };
   if (c.empujadaIgual) return { limpiable: true, motivo: 'su punta está empujada igual a su rama' };
   return { limpiable: false, motivo: 'tiene commits que no están en origin/main ni empujados' };
 }
 
-export function revisar(cwd) {
+export function revisar(cwd, { minDias = 1 } = {}) {
   const actual = salida(cwd, 'rev-parse', '--show-toplevel');
   const lista = copias(cwd);
   return lista.map((c, i) => {
     const base = { ...c, principal: i === 0, actual: c.ruta === actual };
-    if (!c.existe) return { ...base, ...clasificar(base) };
-    const sucia = salida(c.ruta, 'status', '--porcelain', '--untracked-files=normal') !== '';
+    if (!c.existe) return { ...base, ...clasificar(base, minDias) };
+    // El último commit o cambio de rama queda en logs/HEAD («git status» no lo toca; el índice sí).
+    const gitdir = salida(c.ruta, 'rev-parse', '--absolute-git-dir');
+    const marca = [join(gitdir, 'logs', 'HEAD'), join(gitdir, 'HEAD')].find((f) => existsSync(f));
+    const diasQuieta = marca ? Math.floor((Date.now() - statSync(marca).mtimeMs) / 864e5) : null;
+    const sucia =
+      salida(c.ruta, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=normal') !==
+      '';
     const enMain = !!c.cabeza && ok(cwd, 'merge-base', '--is-ancestor', c.cabeza, 'origin/main');
     const remoto = c.rama ? salida(cwd, 'rev-parse', '--verify', '-q', `origin/${c.rama}`) : '';
     const empujadaIgual =
       !!remoto && !!c.cabeza && ok(cwd, 'merge-base', '--is-ancestor', c.cabeza, remoto);
     const paquetes = existsSync(join(c.ruta, 'node_modules'));
-    const indice = join(salida(c.ruta, 'rev-parse', '--absolute-git-dir'), 'index');
-    const diasQuieta = existsSync(indice)
-      ? Math.floor((Date.now() - statSync(indice).mtimeMs) / 864e5)
-      : null;
     const r = { ...base, sucia, enMain, empujadaIgual, paquetes, diasQuieta };
-    return { ...r, ...clasificar(r) };
+    return { ...r, ...clasificar(r, minDias) };
   });
 }
 

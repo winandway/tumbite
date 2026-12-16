@@ -60,6 +60,9 @@ describe('C-COPIAS-LIMPIEZA-EN-SECO: solo se listan copias sin nada propio', () 
     expect(clasificar({ ...b, enMain: true }).limpiable).toBe(true);
     expect(clasificar({ ...b, empujadaIgual: true }).limpiable).toBe(true);
     expect(clasificar({ ...b }).limpiable).toBe(false);
+    // Una copia con movimiento reciente puede ser de una sesión que sigue trabajando: se queda.
+    expect(clasificar({ ...b, enMain: true, diasQuieta: 0 }).limpiable).toBe(false);
+    expect(clasificar({ ...b, enMain: true, diasQuieta: 3 }).limpiable).toBe(true);
   });
   it('en un repositorio de prueba: lista la copia ya fusionada y deja la que tiene trabajo propio', () => {
     const remoto = join(tmp, 'remoto.git');
@@ -80,7 +83,7 @@ describe('C-COPIAS-LIMPIEZA-EN-SECO: solo se listan copias sin nada propio', () 
     g(p, 'worktree', 'add', '-q', '-b', 'sucia', join(tmp, 'sucia'), 'main');
     writeFileSync(join(tmp, 'sucia', 'nuevo.txt'), 'sin commit\n');
     g(p, 'fetch', '-q', 'origin');
-    const lista = revisar(p);
+    const lista = revisar(p, { minDias: 0 });
     const por = Object.fromEntries(lista.map((c) => [c.rama, c.limpiable]));
     expect(por).toMatchObject({ main: false, fusionada: true, propia: false, sucia: false });
     expect(informe(lista)).toContain('No se borró nada');
