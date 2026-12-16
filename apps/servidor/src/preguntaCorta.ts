@@ -110,9 +110,37 @@ const INTERRUPTOR = `(SELECT valor FROM config WHERE clave = '${CLAVE_PREGUNTA_C
 /** Segundos desde la última ubicación del repartidor o conductor `d`. */
 const HACE = `CAST((julianday('now') - julianday(d.ubicacion_en)) * 86400 AS INTEGER) AS rep_hace`;
 
+/**
+ * Lo que puede cambiar de un pedido en curso y se ve en alguna app: sus columnas que cambian después
+ * de creado y lo que cuelga de él (ajuste, cancelación, fotos, hitos, avisos, ubicación autorizada,
+ * bono, pago de la comida y recarga). Cualquier cambio de esto cambia el sello en la siguiente
+ * pregunta. Lo que no esté aquí lo trae igual la carga completa de cada minuto.
+ */
+const HUELLA_PEDIDO = `p.id || ':' || p.estado || ':' || IFNULL(p.repartidor_id, '') || ':' || IFNULL(p.cobro_estado, '')
+  || ':' || IFNULL(p.metodo_pago, '') || ':' || IFNULL(p.monto_recibido, '') || ':' || IFNULL(p.lat, '') || ','
+  || IFNULL(p.lng, '') || ':' || IFNULL(p.direccion, '') || ':' || IFNULL(p.apto, '') || ':' || IFNULL(p.notas, '')
+  || ':' || IFNULL(p.para_nombre, '') || ':' || IFNULL(p.tiempo_prep_min, '') || ':' || IFNULL(p.propina, '')
+  || ':' || IFNULL(p.ganancia, '') || ':' || IFNULL(p.programado_para, '') || ':' || IFNULL(p.lineas_json, '')
+  || ':' || IFNULL((SELECT a.estado || '/' || IFNULL(a.plato_id, '') FROM ajustes_pedido a WHERE a.pedido_id = p.id), '')
+  || ':' || IFNULL((SELECT sc.estado FROM solicitudes_cancelacion sc WHERE sc.pedido_id = p.id
+                    ORDER BY sc.creado_en DESC LIMIT 1), '')
+  || ':' || (SELECT COUNT(*) FROM evidencias e WHERE e.pedido_id = p.id)
+  || ':' || (SELECT COUNT(*) FROM hitos_pedido h WHERE h.pedido_id = p.id)
+  || ':' || (SELECT COUNT(*) FROM avisos_pedido v WHERE v.pedido_id = p.id)
+  || ':' || IFNULL((SELECT CASE WHEN x.autorizado_en IS NULL THEN 'pedida' ELSE 'autorizada' END
+                    FROM excepciones_ubicacion x WHERE x.pedido_id = p.id), '')
+  || ':' || IFNULL((SELECT b.centavos FROM bonos_pedido b WHERE b.pedido_id = p.id), '')
+  || ':' || IFNULL((SELECT pc.estado || '/' || pc.devolucion_estado || '/' || IFNULL(pc.reportado_en, '') || '/'
+                    || IFNULL(pc.no_llego_en, '') || '/' || IFNULL(pc.corregido_en, '') || '/'
+                    || IFNULL(pc.corregido_restaurante_en, '') FROM pagos_comida pc WHERE pc.pedido_id = p.id), '')
+  || ':' || IFNULL((SELECT rp.etapa FROM recargas_pedido rp WHERE rp.pedido_id = p.id), '')`;
+
+/** Los estados de una ruta de Flex que se ven en el inicio de Driver (como `RUTA_FLEX_ACTIVA`). */
+const RUTA_FLEX_EN_INICIO = "('ofrecida', 'asignada', 'aceptada', 'en_carga', 'en_curso')";
+
 const SQL_DRIVER = `${YO}
 SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
-  (SELECT group_concat(p.id || ':' || p.estado, ',') FROM pedidos p
+  (SELECT group_concat(${HUELLA_PEDIDO}, ',') FROM pedidos p
     WHERE p.repartidor_id = yo.u AND p.estado IN ('aceptado','listo','en_camino')) AS mis_pedidos,
   (SELECT group_concat(o.pedido_id || ':' || o.creada_en, ',') FROM ofertas o JOIN pedidos p ON p.id = o.pedido_id
     WHERE o.repartidor_id = yo.u AND o.estado = 'ofrecida' AND p.repartidor_id IS NULL) AS mis_ofertas,
@@ -123,6 +151,8 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
   (SELECT group_concat(f.operacion_id || ':' || f.expira_en, ',') FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
     WHERE f.conductor_id = yo.u AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')
       AND o.estado_general = 'buscando') AS mis_ofertas_viaje,
+  (SELECT group_concat(x.id || ':' || x.estado, ',') FROM rutas_flex x
+    WHERE x.conductor_id = yo.u AND x.estado IN ${RUTA_FLEX_EN_INICIO}) AS mis_rutas_flex,
   ${SQL_HAY_COMIDA_POR_REPARTIR} AS hay_comida,
   (${viajePorMoverSql(
     'yo.u',
@@ -131,28 +161,20 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
 FROM yo LEFT JOIN repartidores r ON r.usuario_id = yo.u`;
 
 const SQL_RESTAURANTE = `${YO},
-mio AS (SELECT r.id, r.zona_id FROM restaurantes r, yo
+mio AS (SELECT r.id, r.zona_id, r.abierto, r.estado FROM restaurantes r, yo
          WHERE r.dueno_id = yo.u OR r.id IN (SELECT restaurante_id FROM miembros_restaurante WHERE usuario_id = yo.u)
          LIMIT 1)
 SELECT ${INTERRUPTOR}, yo.negocio, mio.id AS restaurante, mio.zona_id AS zona,
-  (SELECT group_concat(p.id || ':' || p.estado || ':' || IFNULL(p.repartidor_id, '') || ':'
-            || IFNULL((SELECT a.estado FROM ajustes_pedido a WHERE a.pedido_id = p.id), '') || ':'
-            || IFNULL((SELECT sc.estado FROM solicitudes_cancelacion sc WHERE sc.pedido_id = p.id
-                        ORDER BY sc.creado_en DESC LIMIT 1), '') || ':'
-            || (SELECT COUNT(*) FROM evidencias e WHERE e.pedido_id = p.id) || ':'
-            || (SELECT COUNT(*) FROM hitos_pedido h WHERE h.pedido_id = p.id), ',')
-     FROM pedidos p
-    WHERE p.restaurante_id = mio.id AND p.estado IN ('pagado','aceptado','listo','en_camino')) AS pedidos
+  mio.abierto || ':' || mio.estado AS local,
+  (SELECT group_concat(${HUELLA_PEDIDO}, ',') FROM pedidos p
+    WHERE p.restaurante_id = mio.id AND p.estado IN ('pagado','aceptado','listo','en_camino')) AS pedidos,
+  (SELECT group_concat(t.id || ':' || t.estado, ',') FROM pedidos_prueba t
+    WHERE t.restaurante_id = mio.id AND t.estado IN ('pagado','aceptado','listo')) AS pruebas
 FROM yo LEFT JOIN mio ON 1 = 1`;
 
 const SQL_PEDIDO = `${YO}
 SELECT ${INTERRUPTOR}, yo.negocio, (p.cliente_id = yo.u) AS mio, COALESCE(p.zona_id, r.zona_id) AS zona,
-  p.estado, p.repartidor_id, p.cobro_estado,
-  IFNULL((SELECT a.estado FROM ajustes_pedido a WHERE a.pedido_id = p.id), '') AS ajuste,
-  IFNULL((SELECT sc.estado FROM solicitudes_cancelacion sc WHERE sc.pedido_id = p.id
-           ORDER BY sc.creado_en DESC LIMIT 1), '') AS cancelacion,
-  (SELECT COUNT(*) FROM evidencias e WHERE e.pedido_id = p.id) AS evidencias,
-  (SELECT COUNT(*) FROM hitos_pedido h WHERE h.pedido_id = p.id) AS hitos,
+  p.estado, ${HUELLA_PEDIDO} AS huella,
   (SELECT COUNT(*) FROM historial_estados x WHERE x.pedido_id = p.id) AS pasos,
   d.lat AS rep_lat, d.lng AS rep_lng, ${HACE}
 FROM yo JOIN pedidos p ON p.id = ?2 JOIN restaurantes r ON r.id = p.restaurante_id
@@ -190,19 +212,18 @@ function consultaDe(db: D1Database, sesionId: string, app: AppPreguntaCorta, id?
 /** Lo que cambia el sello de cada app (la ubicación del repartidor va aparte). */
 function partesDe(app: AppPreguntaCorta, esPedido: boolean, f: Fila): unknown[] {
   if (app === 'driver')
-    return [f.conectado, f.zona, f.mis_pedidos, f.mis_ofertas, f.mi_viaje, f.mis_ofertas_viaje];
-  if (app === 'restaurante' || app === 'panel') return [f.restaurante, f.pedidos];
-  if (esPedido)
     return [
-      f.estado,
-      f.repartidor_id,
-      f.cobro_estado,
-      f.ajuste,
-      f.cancelacion,
-      f.evidencias,
-      f.hitos,
-      f.pasos,
+      f.conectado,
+      f.zona,
+      f.mis_pedidos,
+      f.mis_ofertas,
+      f.mi_viaje,
+      f.mis_ofertas_viaje,
+      f.mis_rutas_flex,
     ];
+  if (app === 'restaurante' || app === 'panel')
+    return [f.restaurante, f.local, f.pedidos, f.pruebas];
+  if (esPedido) return [f.huella, f.pasos];
   return [f.version, f.estado_general, f.estado, f.conductor_id, f.chat];
 }
 

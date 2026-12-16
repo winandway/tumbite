@@ -3,6 +3,7 @@ import { cerrarSesionesDeConductor } from './sesion';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { mundoPago } from './pruebas/pagoComidaVe';
+import { medidorDeLecturas, sembrarVolumen } from './pruebas/lecturas';
 
 /**
  * C-PREGUNTA-CORTA (16 dic 2026, fase cero, cambio seis) — todos los países · servidor.
@@ -16,6 +17,13 @@ afterEach(() => vi.unstubAllGlobals());
 /** Tope de la pregunta corta: una llamada con dos consultas (la sesión y lo de la app). */
 const TOPE_LLAMADAS = 1;
 const TOPE_CONSULTAS = 2;
+/** Filas que lee una pregunta con miles de pedidos de otras personas guardados (solo bajan). */
+const TOPE_FILAS = new Map([
+  ['driver', 130],
+  ['restaurante', 80],
+  ['panel', 80],
+  ['cliente', 30],
+]);
 
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Punto de recogida' };
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Destino del viaje' };
@@ -298,6 +306,111 @@ describe('C-PREGUNTA-CORTA · lo nuevo sale en la siguiente pregunta', () => {
     const ajeno = await preguntar(m, otro.token, `app=cliente&pedido=${id}`);
     expect(ajeno.estado).toBe(404);
   }, 120_000);
+});
+
+describe('C-PREGUNTA-CORTA · lo que cambia en un pedido en curso o en una ruta Flex también se ve', () => {
+  it('cambiarle la dirección a un pedido en curso cambia el sello del repartidor, del local y del cliente', async () => {
+    const { p, m, admin } = await comida();
+    for (const app of ['driver', 'restaurante', 'cliente']) await encender(m, admin, app, 'todas');
+    const { id, rep } = await p.hastaPorPagar();
+    const consultas = [
+      [rep.token, 'app=driver'],
+      [p.r.dueno.token, 'app=restaurante'],
+      [p.e.cliente.token, `app=cliente&pedido=${id}`],
+    ] as const;
+    const antes = [];
+    for (const [token, consulta] of consultas) antes.push((await sello(m, token, consulta)).sello);
+    await m.DB.prepare('UPDATE pedidos SET direccion = ?, lat = lat + 0.001 WHERE id = ?')
+      .bind('Otra dirección de ejemplo', id)
+      .run();
+    for (const [i, [token, consulta]] of consultas.entries())
+      expect((await sello(m, token, consulta)).sello, consulta).not.toBe(antes[i]);
+  }, 120_000);
+
+  it('Driver: una ruta de Flex que le ofrecen cambia su sello', async () => {
+    const { m, admin } = await miami();
+    await encender(m, admin.token, 'driver', 'todas');
+    const cond = await conductorDeMoto(m, ORIGEN, MIAMI, 'carro');
+    const s1 = (await sello(m, cond.token, 'app=driver')).sello;
+    await m.DB.prepare(
+      "INSERT INTO empresas (id, nombre, pais, moneda, dueno_id) VALUES ('emp-prueba', 'Empresa de ejemplo', 'US', 'USD', ?)",
+    )
+      .bind(admin.id)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO rutas_flex (id, empresa_id, conductor_id, estado, modalidad) VALUES ('ruta-prueba', 'emp-prueba', ?, 'ofrecida', 'oferta')",
+    )
+      .bind(cond.id)
+      .run();
+    expect((await sello(m, cond.token, 'app=driver')).sello).not.toBe(s1);
+  }, 120_000);
+
+  it('restaurante: cerrar el local cambia su sello', async () => {
+    const { p, m, admin } = await comida();
+    await encender(m, admin, 'restaurante', 'todas');
+    const s1 = (await sello(m, p.r.dueno.token, 'app=restaurante')).sello;
+    await m.DB.prepare('UPDATE restaurantes SET abierto = 1 - abierto WHERE id = ?')
+      .bind(p.r.rid)
+      .run();
+    expect((await sello(m, p.r.dueno.token, 'app=restaurante')).sello).not.toBe(s1);
+  }, 120_000);
+});
+
+describe('C-PREGUNTA-CORTA · con miles de pedidos guardados, la pregunta no recorre la historia', () => {
+  it('cada app lee pocas filas y ninguna consulta recorre una tabla grande', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+    let medidor!: ReturnType<typeof medidorDeLecturas>;
+    const m = mundo(
+      { STRIPE_SECRET_KEY: 'sk_test_x' },
+      { host: 'staging.tumbite.com', envolver: (db) => (medidor = medidorDeLecturas(db)).db },
+    );
+    await sembrarVolumen(m.DB);
+    await m.llamar('GET', '/datos/version');
+    const admin = await m.cuenta('admin', 'Soporte de ejemplo');
+    await m.hacerDueno(admin.id);
+    for (const app of ['driver', 'restaurante', 'panel', 'cliente'])
+      await encender(m, admin.token, app, 'todas');
+    const rep = await m.cuenta('repartidor', 'Repartidor de ejemplo');
+    const dueno = await m.cuenta('restaurante', 'Local de ejemplo');
+    const cliente = await m.cuenta('cliente', 'Cliente de ejemplo');
+    // Un pedido en camino de cada uno, entre los miles guardados de los demás.
+    await m.DB.prepare("UPDATE pedidos SET repartidor_id = ? WHERE id = 'vol-p-17'")
+      .bind(rep.id)
+      .run();
+    await m.DB.prepare("UPDATE restaurantes SET dueno_id = ? WHERE id = 'vol-r-8'")
+      .bind(dueno.id)
+      .run();
+    await m.DB.prepare("UPDATE pedidos SET cliente_id = ? WHERE id = 'vol-p-7'")
+      .bind(cliente.id)
+      .run();
+    const consultas = [
+      [rep.token, 'app=driver'],
+      [dueno.token, 'app=restaurante'],
+      [dueno.token, 'app=panel'],
+      [cliente.token, 'app=cliente&pedido=vol-p-7'],
+    ] as const;
+    for (const [token, consulta] of consultas) await sello(m, token, consulta);
+    for (const [token, consulta] of consultas) {
+      const x = await medidor.medir(() => preguntar(m, token, consulta));
+      expect(x.resultado.estado, consulta).toBe(200);
+      // Con MEDIR_LECTURAS=1 (y --silent=false) deja las filas de cada app en la salida.
+      if (process.env.MEDIR_LECTURAS)
+        console.warn(
+          consulta,
+          x.total,
+          JSON.stringify(x.lecturas.map((l) => [l.filas, l.escaneos])),
+        );
+      // Recorrer lo que arma la propia consulta (el local de la persona, «mio») no lee ninguna tabla.
+      const recorridos = x.lecturas.flatMap((l) =>
+        l.escaneos.filter((e) => !/ \(0\)$/.test(e)).map((e) => `${e}: ${l.sql}`),
+      );
+      expect(recorridos, consulta).toEqual([]);
+      expect(
+        x.total,
+        `${consulta}: ${x.lecturas.map((l) => `${l.filas} ${l.sql}`).join('\n')}`,
+      ).toBeLessThanOrEqual(TOPE_FILAS.get(/^app=(\w+)/.exec(consulta)![1]!)!);
+    }
+  }, 180_000);
 });
 
 describe('C-PREGUNTA-CORTA · el interruptor por app y por ciudad', () => {
