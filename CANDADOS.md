@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-PANICO-SIEMPRE-CON-DESTINO · el botón de pánico nunca queda sin nadie que lo reciba (15 dic 2026, Gerencia por orden de Richard: «el botón de pánico nunca puede quedar sin destino») — todos los países · servidor
+
+- **Cómo estaba:** en una zona sin responsable con teléfono, el pánico ya iba al equipo central (C-PANICO-CENTRAL): SMS al equipo, aviso al celular con el canal de pánico y la franja roja «PÁNICO sin atender» del panel. Pero el aviso al celular solo buscaba las cuentas de la lista de avisos de «sistema»; si esa lista quedaba sin ninguna cuenta activa, el aviso no le llegaba a nadie.
+- **Qué se hizo:** `equipoCentralPanico` (`panicoZona.ts`) busca a quien recibe los avisos de «sistema» y, si no hay ninguna cuenta activa ahí, cae en cualquier cuenta activa del equipo (no de prueba). La salud suma la pieza `panicoDestino` (`app.ts`, `saludPanicoDestino`): «ok» si hay a quién avisar, «error» si a nadie. Es pieza de operación (`PIEZAS_DE_OPERACION`): se ve en rojo y avisa sin tumbar el sitio. Reemplaza al viejo chequeo de «pánico por zona».
+- **Cómo comprobar (vistas en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/panicoZona.test.ts -t "SIEMPRE-CON-DESTINO"`. Sin el arreglo fallan las dos.
+- **Qué NO tocar:** nunca dejar el pánico sin destino ni quitar la pieza `panicoDestino`. No vuelve el aviso de «zona sin responsable» (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
+
 ## C-CANDIDATO-GERENTE · quien se registra en una ciudad sin servicio o sin Gerente recibe las gracias y la invitación a ser Gerente de Zona (15 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, panel, web, app Divoox y Divoox Driver
 
 - **Qué se pidió:** nunca decirle a quien se registra que «no hay servicio» o «no hay gerente» de forma seca. Darle las gracias, guardar su cuenta con su ciudad (ya lo hacía C-REGISTRO-TODO-EL-PAIS) e invitarlo a ser el Gerente de Zona con un formulario corto. En el superadmin, «Candidatos a Gerente de Zona» con estados, notas, filtro por país y ciudad, contador que baja al atender, y «Demanda por zona».

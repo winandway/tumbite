@@ -131,24 +131,53 @@ export async function destinosPanico(
       central: false,
     };
   }
-  const correos = await correosEquipo(env, 'sistema');
-  const { results } = await db
-    .prepare(
-      `SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1
-         AND LOWER(correo) IN (SELECT value FROM json_each(?)) LIMIT 20`,
-    )
-    .bind(JSON.stringify(correos))
-    .all<{ id: string }>()
-    .catch((e: unknown) => {
-      console.error('pánico: no se pudo buscar al equipo central', String(e));
-      return { results: [] as { id: string }[] };
-    });
   return {
     zona: z?.nombre ?? null,
     telefono: null,
-    usuarios: results.map((u) => u.id),
+    usuarios: await equipoCentralPanico(env, db),
     central: true,
   };
+}
+
+/**
+ * C-PANICO-SIEMPRE-CON-DESTINO (15 dic 2026, Gerencia por orden de Richard) — todos los países. El
+ * botón de pánico nunca queda sin destino: va a quien recibe los avisos de «sistema»; si esa lista no
+ * tiene ninguna cuenta activa, va a cualquier cuenta activa del equipo de Divoox (soporte central).
+ */
+export async function equipoCentralPanico(env: Env, db: D1Database): Promise<string[]> {
+  const correos = await correosEquipo(env, 'sistema');
+  const leer = (sql: string, ...v: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...v)
+      .all<{ id: string }>()
+      .then((r) => r.results.map((u) => u.id))
+      .catch((e: unknown) => {
+        console.error('pánico: no se pudo buscar al equipo central', String(e));
+        return [] as string[];
+      });
+  const deSistema = await leer(
+    `SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1
+       AND LOWER(correo) IN (SELECT value FROM json_each(?)) LIMIT 20`,
+    JSON.stringify(correos),
+  );
+  if (deSistema.length) return deSistema;
+  return leer(
+    "SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1 AND es_prueba = 0 ORDER BY creado_en LIMIT 20",
+  );
+}
+
+/**
+ * Pieza de la salud: «ok» si un pánico sin responsable tiene a quién llegar; «error» si a nadie. Con la
+ * caída a cualquier cuenta activa del equipo, basta con que exista una: una sola fila (C-LECTURAS-SALUD).
+ */
+export async function saludPanicoDestino(_env: Env, db: D1Database): Promise<'ok' | 'error'> {
+  const f = await db
+    .prepare(
+      "SELECT 1 AS hay FROM usuarios WHERE rol = 'admin' AND activo = 1 AND es_prueba = 0 LIMIT 1",
+    )
+    .first<{ hay: number }>();
+  return f ? 'ok' : 'error';
 }
 
 export const enlaceMapa = (lat?: number | null, lng?: number | null) =>

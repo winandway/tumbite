@@ -224,6 +224,7 @@ import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
+import { saludPanicoDestino } from './panicoZona';
 import {
   DOMINIO_CORREO,
   correoConfigurado,
@@ -722,6 +723,12 @@ app.get('/datos/salud', async (c) => {
     });
   // C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): ya no hay pieza `panicoZonas`;
   // una zona sin responsable de pánico no pone la salud en rojo (su pánico va al equipo central).
+  // C-PANICO-SIEMPRE-CON-DESTINO: el pánico de una zona sin responsable siempre tiene a quién llegar.
+  if (c.env.DB)
+    piezas.panicoDestino = await saludPanicoDestino(c.env, c.env.DB).catch((e: unknown) => {
+      console.error('salud: destino del pánico', e);
+      return 'error' as const;
+    });
   // C-COMIDA-VENEZUELA: ciudad con Comida encendida fuera de EE. UU. en otra moneda que su país.
   if (c.env.DB)
     piezas.comidaPaises = await saludComidaPaises(c.env.DB).catch((e: unknown) => {

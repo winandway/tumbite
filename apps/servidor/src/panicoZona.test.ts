@@ -351,6 +351,37 @@ describe('C-PANICO-CENTRAL · el pánico de un viaje también va por SMS al equi
   });
 });
 
+describe('C-PANICO-SIEMPRE-CON-DESTINO · el botón de pánico nunca queda sin nadie que lo reciba', () => {
+  it('la salud dice «panicoDestino: ok» con el equipo central listo, y «error» si no hay nadie', async () => {
+    capturarTodo();
+    const m = mundo(TWILIO, { host: 'staging.tumbite.com' });
+    const admin = await equipoConTelefono(m);
+    const bien = await m.llamar('GET', '/datos/salud');
+    expect(bien.datos.piezas.panicoDestino).toBe('ok');
+    await m.DB.prepare('UPDATE usuarios SET activo = 0 WHERE rol = ?').bind('admin').run();
+    expect(admin.id).toBeTruthy();
+    const mal = await m.llamar('GET', '/datos/salud');
+    expect(mal.datos.piezas.panicoDestino).toBe('error');
+    // Es un aviso de operación: no tumba el sitio.
+    const { PIEZAS_DE_OPERACION } = await import('./aprobadosNoElegibles');
+    expect(PIEZAS_DE_OPERACION.has('panicoDestino')).toBe(true);
+  });
+
+  it('sin nadie en la lista de avisos del sistema, el pánico va a cualquier cuenta activa del equipo', async () => {
+    capturarTodo();
+    const m = mundo(TWILIO, { host: 'staging.tumbite.com' });
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    await m.DB.prepare("UPDATE usuarios SET correo = 'otra@ejemplo.com' WHERE id = ?")
+      .bind(admin.id)
+      .run();
+    const { destinosPanico } = await import('./panicoZona');
+    const env = { DB: m.DB, ADMIN_CORREOS: 'nadie@ejemplo.com' } as unknown as Env;
+    const d = await destinosPanico(env, m.DB, null);
+    expect(d.central).toBe(true);
+    expect(d.usuarios).toContain(admin.id);
+  });
+});
+
 describe('C-PANICO-INSISTE · el pánico insiste hasta que alguien lo abre o lo atiende', () => {
   it('se repite a los 2, 4 y 6 minutos, nunca más, y para al abrirlo', async () => {
     const { expo } = capturarTodo();
