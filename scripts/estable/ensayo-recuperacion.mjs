@@ -61,6 +61,23 @@ export function diferencias(antes, despues, { enVivo = new Set() } = {}) {
  */
 export const TABLAS_EN_VIVO = new Set(['avisos_stripe']);
 
+/**
+ * C-COPIA-A-SU-HORA (16 dic 2026): filas que la copia escribe de sí misma mientras corre (su turno y
+ * su avance, `respaldo_copia`) y la marca de la vuelta (`respaldo_vuelta`). Nacen o cambian DURANTE
+ * el ensayo (en una base nueva, «antes» no las tiene y «después» sí): no son datos que la vuelta
+ * tenga que devolver, así que la huella no las cuenta.
+ */
+const FILAS_DE_LA_COPIA = {
+  config: "clave NOT IN ('respaldo_copia', 'respaldo_vuelta')",
+};
+
+/** La consulta que cuenta las filas de una tabla para la huella («t» y «n»). */
+export function contarFilas(tabla) {
+  if (!/^[a-z_0-9]+$/.test(tabla)) throw new Error(`Tabla no válida: ${tabla}`);
+  const filtro = FILAS_DE_LA_COPIA[tabla];
+  return `SELECT '${tabla}' AS t, COUNT(*) AS n FROM "${tabla}"${filtro ? ` WHERE ${filtro}` : ''}`;
+}
+
 /** Las tablas de relleno y su parte del total (--relleno). Nombres sin dígitos, como los de la base. */
 export const TABLAS_RELLENO = [
   ['zz_relleno_uno', 0.5],
@@ -129,10 +146,7 @@ function huella(base) {
   // Cincuenta consultas por llamada (D1 no admite muchas uniones en un SELECT): filas de cada tabla.
   for (let i = 0; i < tablas.length; i += 50) {
     const tanda = tablas.slice(i, i + 50);
-    const r = sql(
-      base,
-      tanda.map((t) => `SELECT '${t}' AS t, COUNT(*) AS n FROM "${t}"`).join('; '),
-    );
+    const r = sql(base, tanda.map(contarFilas).join('; '));
     for (const f of r) filas[f.t] = f.n;
   }
   const dinero = aMapa(

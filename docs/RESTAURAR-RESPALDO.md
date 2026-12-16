@@ -30,8 +30,8 @@ seguridad. Está escrito para que otra persona del equipo, u otra IA sin memoria
   terminó hace menos de 25 horas y `error` si es más vieja (rojo y aviso al equipo, sin tumbar el
   sitio). `atrasado` es solo un almacén que nunca tuvo una copia. Mira el almacén de verdad, no una
   variable (candado C-RESPALDO-REAL).
-- **Cuánto tarda:** copiar de una vez, unos 33 segundos, y restaurar, unos 40, con unas 150.000
-  filas (medido en una vista previa, sección 3).
+- **Cuánto tarda:** copiar de una vez, entre 30 y 34 segundos, y restaurar, entre 36 y 44, con unas
+  150.000 filas (medido en una vista previa, sección 3).
 
 ## 2. La prueba automática (en cada corrida, sin tocar nada real)
 
@@ -94,6 +94,18 @@ seguidos, los dos en verde:
   diferencias.
 - El segundo ensayo copió enseguida después de la vuelta del primero: la vuelta suelta el turno de
   copia que viaja dentro de la copia.
+
+**Otra vez, después de los arreglos de la revisión (16 dic 2026, tarde).** En una vista previa nueva,
+con la vuelta que lleva su marca en la base y su aserto en cada lote, tres ensayos seguidos con unas
+150.000 filas inventadas:
+
+- Copiar: entre 30 y 33 segundos.
+- Restaurar: entre 36 y 38 segundos, en 5 llamadas, cero llaves rotas.
+- Del daño a la conciliación: entre 71 y 74 segundos.
+- El segundo y el tercero, en verde y con cero diferencias, copiaron en su propia carpeta con la hora
+  (la del día ya tenía su copia completa) y el ensayo restauró esa carpeta. El primero marcó una sola
+  diferencia, la fila de `config` con el estado de la propia copia, que nace durante el ensayo: la
+  huella ya no la cuenta (C-ENSAYO-RECUPERACION).
 
 El tiempo crece con las filas: si la base crece mucho, se vuelve a medir con `--relleno <filas>`. En
 producción la vuelta es a mano (sección 4) y a esto se suma bajar los archivos y subirlos por la API

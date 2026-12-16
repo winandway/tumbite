@@ -1,5 +1,12 @@
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { TABLAS_EN_VIVO, TABLAS_RELLENO, diferencias, sqlRelleno } from './ensayo-recuperacion.mjs';
+import {
+  TABLAS_EN_VIVO,
+  TABLAS_RELLENO,
+  contarFilas,
+  diferencias,
+  sqlRelleno,
+} from './ensayo-recuperacion.mjs';
 
 // C-ENSAYO-RECUPERACION: la conciliación del ensayo ve cualquier número que no volvió igual.
 describe('C-ENSAYO-RECUPERACION · conciliación antes y después', () => {
@@ -63,5 +70,34 @@ describe('C-VUELTA-POR-PARTES · tráfico en vivo durante el ensayo', () => {
     despues.filas.avisos_stripe = 50;
     despues.filas.libro = 5;
     expect(diferencias(antes, despues, { enVivo: TABLAS_EN_VIVO })).toHaveLength(2);
+  });
+});
+
+// C-COPIA-A-SU-HORA (16 dic 2026): la copia escribe en `config` su propio turno y su avance
+// (`respaldo_copia`), y la vuelta su marca (`respaldo_vuelta`). Nacen o cambian DURANTE el ensayo:
+// en una base nueva, «antes» no los tiene y «después» sí. No son datos que la vuelta deba devolver.
+describe('C-COPIA-A-SU-HORA · la huella no cuenta las filas que la copia escribe de sí misma', () => {
+  const base = () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE config (clave TEXT PRIMARY KEY, valor TEXT)');
+    db.exec('CREATE TABLE usuarios (id INTEGER PRIMARY KEY)');
+    db.exec("INSERT INTO config VALUES ('tasa', '1'), ('comision', '15')");
+    db.exec('INSERT INTO usuarios VALUES (1), (2), (3)');
+    return db;
+  };
+  const contar = (db, tabla) => db.prepare(contarFilas(tabla)).get();
+
+  it('el turno de la copia y la marca de la vuelta no cambian la cuenta de config', () => {
+    const db = base();
+    expect(contar(db, 'config')).toEqual({ t: 'config', n: 2 });
+    db.exec(`INSERT INTO config VALUES ('respaldo_copia', '{}'), ('respaldo_vuelta', '{}')`);
+    expect(contar(db, 'config')).toEqual({ t: 'config', n: 2 });
+    // Cualquier otra fila de config sí cuenta: una perdida o una de más es una diferencia.
+    db.exec("INSERT INTO config VALUES ('otra', 'x')");
+    expect(contar(db, 'config').n).toBe(3);
+  });
+
+  it('las demás tablas se cuentan enteras', () => {
+    expect(contar(base(), 'usuarios')).toEqual({ t: 'usuarios', n: 3 });
   });
 });
