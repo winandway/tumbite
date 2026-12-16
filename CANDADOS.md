@@ -801,6 +801,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OFERTA-SIN-COBRO](docs/candados/C-OFERTA-SIN-COBRO.md) · C-OFERTA-SIN-COBRO (19 nov 2026) — todos los países
 - [C-OFERTA-SUENA-EN-BUCLE](docs/candados/C-OFERTA-SUENA-EN-BUCLE.md) · C-OFERTA-SUENA-EN-BUCLE · La oferta suena fuerte y en bucle hasta responder (Richard, 18 nov 2026) — todos los países
 - [C-OFERTA-SUENA](docs/candados/C-OFERTA-SUENA.md) · C-OFERTA-SUENA: la oferta al repartidor suena en la web (8 nov 2026, Richard) — todos los países
+- [C-OFERTA-VENCIDA-SE-CIERRA--2](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA--2.md) · C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países · Driver)
 - [C-OFERTA-VENCIDA-SE-CIERRA](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA.md) · C-OFERTA-VENCIDA-SE-CIERRA, C-GANANCIAS-CARRERAS (regalo), «Enviado», Mi equipo, C-CAMBIAR-VEHICULO y C-CERRAR-DESLIZANDO · Cuarta vuelta del robot de Android (18 nov 2026) — todos los países
 - [C-OFERTAS-SIN-RESPUESTA](docs/candados/C-OFERTAS-SIN-RESPUESTA.md) · C-OFERTAS-SIN-RESPUESTA · tres ofertas seguidas sin respuesta desconectan al conductor y le avisan (8 dic 2026, emergencia de Richard con un conductor de Carro en Guayana) — todos los países · servidor
 - [C-OLVIDE-ALGO-UNA-VEZ](docs/candados/C-OLVIDE-ALGO-UNA-VEZ.md) · C-OLVIDE-ALGO-UNA-VEZ · «Olvidé algo» no duplica tickets y el conductor ve un texto limpio (14 nov 2026) — todos los países
@@ -1132,6 +1133,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SERVICIOS-DEL-VEHICULO](docs/candados/C-SERVICIOS-DEL-VEHICULO.md) · C-SERVICIOS-DEL-VEHICULO y C-SERVICIO-SIN-OFERTA (lado del cliente) · Envíos se enciende solo con el vehículo aprobado y no se le ofrece al cliente donde nadie lo toma (23 nov 2026, Richard probando en Tucaní) — todos los países
 - [C-SERVICIOS-RECORRIDO-LOCAL](docs/candados/C-SERVICIOS-RECORRIDO-LOCAL.md) · C-SERVICIOS-RECORRIDO-LOCAL (SIG-8, 3 nov 2026). Todos los países.
 - [C-SESION-APP](docs/candados/C-SESION-APP.md) · C-SESION-APP y C-ENSAYO-CALLE — ensayo general de la prueba en la calle, en local (12 oct 2026)
+- [C-SESION-OTRO-TELEFONO](docs/candados/C-SESION-OTRO-TELEFONO.md) · C-SESION-OTRO-TELEFONO · el teléfono que queda fuera de sesión dice por qué (16 dic 2026, Gerencia: «un conductor que queda fuera de sesión es otra forma de desconexión») — todos los países · las tres apps, servidor
 - [C-SESION-REINTENTA-SOLA](docs/candados/C-SESION-REINTENTA-SOLA.md) · C-SESION-REINTENTA-SOLA: la app reintenta sola cuando no puede confirmar la sesión (23 oct 2026)
 - [C-SESION-REINTENTA](docs/candados/C-SESION-REINTENTA.md) · C-SESION-REINTENTA: un corte puntual no deja la app en «No pudimos confirmar tu sesión» (19 oct 2026)
 - [C-SESION-SE-RENUEVA](docs/candados/C-SESION-SE-RENUEVA.md) · C-SESION-SE-RENUEVA: la sesión no vence mientras se usa (18 nov 2026) — todos los países
@@ -1345,21 +1347,3 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026](docs/candados/sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026.md) · Revisión de las pantallas en inglés (13 oct 2026)
 - [sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no](docs/candados/sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no.md) · Revisión para la prueba en la calle con tres celulares (11 nov 2026) — todos los países
 - [sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c](docs/candados/sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c.md) · Sexto dictamen del auditor (21 nov 2026): capturas del chat y cuenta 2 de revisión — todos los países
-
-## C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países · Driver)
-
-- **Qué se rompió:** en el sitio de pruebas, un pedido de comida en Novi pasó más de quince minutos sin que el único conductor conectado viera ninguna oferta. El servidor sí se la ofrecía cada dos minutos.
-- **Causa real:** el teléfono guardaba como vencido el PEDIDO entero (clave `comida@<pedido>`). Si el conductor dejaba pasar la primera oferta, la reoferta del mismo pedido nunca se mostraba durante toda la sesión. En los viajes ya se había resuelto con `claveOferta` (viaje y vencimiento); en comida faltaba.
-- **Qué se hizo:** `claveOfertaComida` (pedido y hora de la oferta) y `ofertaComidaParaMostrar` en `apps/repartidor/src/viajes/ofertaTiempo.ts`; el inicio la usa para elegir la tarjeta, como `key` (cuenta atrás y alarma desde cero) y al vencer.
-- **Pruebas:** `ofertaComidaReoferta.test.ts` (comprobada en rojo) y `ofertaVencida.test.ts` al día.
-- **Qué NO tocar:** la clave de una oferta de comida nunca vuelve a ser solo el pedido.
-
-## C-SESION-OTRO-TELEFONO · el teléfono que queda fuera de sesión dice por qué (16 dic 2026, Gerencia: «un conductor que queda fuera de sesión es otra forma de desconexión») — todos los países · las tres apps, servidor
-
-- **Qué pasaba:** en el emulador, Driver amaneció en «Entrar» sin explicación. La llave guardada sobrevive al cierre forzado y al reinicio (comprobado), así que fue el servidor: por C-REPARTIDOR-UN-TELEFONO, entrar con la misma cuenta en otro teléfono BORRA las sesiones de conductor anteriores, sin dejar rastro. Con la app cerrada, al abrirla la sesión salía «inválida» y se mostraba «Entrar» sin ningún aviso (el aviso «Tu sesión terminó» solo salía si pasaba con la app abierta). Tampoco había forma de medir cuántas veces le pasa a un conductor real.
-- **Medido en producción (solo lecturas, 16 dic):** 118 de 756 conductores con sesión volvieron a entrar en los últimos 7 días; no se puede saber cuántos a la fuerza porque el motivo no se guardaba. Desde este cambio, `sesiones_cerradas` lo cuenta.
-- **Qué se hizo:** `cerrarSesionesDeConductor` (servidor) guarda la huella y el motivo `otro_telefono` de cada sesión que cierra (30 días, la limpia el mismo turno que borra las sesiones vencidas). Un 401 con una llave cerrada así lleva `motivo: 'otro_telefono'`. La app guarda el motivo tanto en el 401 durante el uso como al abrir (`confirmarSesion` → `invalida` con motivo) y la pantalla de entrar dice «Entraste con tu cuenta en otro teléfono…» (`textoSesionTerminada`). Al abrir con una sesión rechazada ahora también sale «Tu sesión terminó».
-- **Pruebas (en ROJO quitando cada pieza):** `rutas/cuentas.test.ts` (C-REPARTIDOR-UN-TELEFONO: el viejo recibe el motivo; quien salió solo, no), `compartido/confirmarSesion.test.ts`, `movil/sesionOtroTelefono.test.ts`.
-- **Cómo comprobar:** entrar con la misma cuenta de conductor en dos teléfonos; al abrir el primero dice que entraste en otro. En producción: `SELECT COUNT(*) FROM sesiones_cerradas WHERE cerrada_en > datetime('now','-7 days')`.
-- **C-ALTA-CONGELADA:** el texto de «sesión terminada» salió de `Acceso.tsx` a `textoSesionTerminada` (compartido); los dos textos de siempre no cambian y solo se suma el del otro teléfono. Foto de textos actualizada con el visto bueno escrito de Gerencia (16 dic 2026: «la salida de sesión entra en la misma versión de Driver, con su candado»). El candado sigue a los textos a su sitio nuevo: `altaCongelada.test.ts` fija también las cuatro salidas de `textoSesionTerminada` (los dos de siempre y los del otro teléfono, en español e inglés); la foto quedó con más líneas, no con menos. Comprobado en rojo cambiando una letra.
-- **Qué NO tocar:** no volver a borrar sesiones de conductor con un DELETE suelto: pasa por `cerrarSesionesDeConductor`. No quitar la regla de un solo teléfono (es la de Richard del 8 nov).
