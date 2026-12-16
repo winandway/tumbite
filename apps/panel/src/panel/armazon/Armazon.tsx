@@ -268,6 +268,7 @@ export function Armazon({
   nombreMenu,
   buscador,
   ayuda,
+  accesos,
   children,
 }: {
   grupos: GrupoMenu[];
@@ -290,6 +291,8 @@ export function Armazon({
    * superadmin (vive bajo su dirección secreta): el «?» junto a la campana. Los demás paneles no.
    */
   ayuda?: string;
+  /** C-VOLUMEN-ALARMA: accesos rápidos de la barra de arriba (el ícono de la alarma del superadmin). */
+  accesos?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const sesion = useContext(SesionArmazon);
@@ -446,6 +449,7 @@ export function Armazon({
                 <CircleHelp size={20} aria-hidden="true" />
               </a>
             ) : null}
+            {accesos}
             <Campana campana={campana ?? { avisos: [] }} idioma={idioma} />
             <SelectorIdioma idioma={idioma} cambiar={sesion.cambiar} />
             <Cuenta sesion={sesion} logistica={logistica} />

@@ -24,6 +24,7 @@ export * from './calculadora';
 export * from './llegada';
 export * from './latidoUbicacion';
 export * from './rastreoConductor';
+export * from './diaDelTelefono';
 export * from './colaPuntosGps';
 export * from './decisionesMercado';
 export * from './huellaPedido';
@@ -204,3 +205,5 @@ export * from './permisosGerente';
 export * from './divooxOne';
 export * from './billeteraGerente';
 export * from './tutoriales';
+// C-PAGINA-ESTADO: la página pública de estado (componentes, niveles e incidentes).
+export * from './estadoPublico';

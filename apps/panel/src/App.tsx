@@ -18,6 +18,7 @@ import { Seguimiento } from './sitio/Seguimiento';
 import { ConfirmarUbicacion } from './sitio/ConfirmarUbicacion';
 import { Flex } from './sitio/Flex';
 import { Descargas } from './sitio/Descargas';
+import { Estado } from './sitio/Estado';
 import { Invitacion } from './sitio/Invitacion';
 import { RegistraLinea } from './sitio/RegistraLinea';
 import { UneteAlEquipoDeZona } from './sitio/UneteAlEquipoDeZona';
@@ -240,6 +241,13 @@ export function App() {
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
         <Descargas idioma={idioma} />
+      </Sitio>
+    );
+  // C-PAGINA-ESTADO: la página pública de estado (/status y /es/status; /es/estado lleva aquí).
+  if (ruta === '/status')
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <Estado idioma={idioma} />
       </Sitio>
     );
   if (ruta === '/flex')

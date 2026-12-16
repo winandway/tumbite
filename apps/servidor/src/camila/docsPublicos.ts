@@ -2553,25 +2553,6 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
-  "ruta": "drivers/drive-register-truck",
-  "titulo": "Registrar tu camión para mudanzas y fletes",
-  "resumen": "Registra ya tu camión o tu pick-up de carga en Divoox Driver para hacer mudanzas y fletes.",
-  "preguntas": [
-   "¿Cómo registro mi camión en Divoox?",
-   "¿Cómo pido un camión para una mudanza?",
-   "¿Puedo registrar una pick-up de carga?",
-   "¿Cómo cierro el aviso del camión?"
-  ],
-  "pasos": [
-   "Toca «Registrar mi camión» en el aviso, o en Divoox Driver entra a «Cuenta» y a tu vehículo para registrar uno nuevo.",
-   "Revisa el tipo: camión de mudanza ya viene elegido; cámbialo si el tuyo es otro.",
-   "Escribe la marca, el modelo, el año, el color y la placa.",
-   "Sube los papeles y las fotos, y envíalos a revisión."
-  ],
-  "cuerpo": "Divoox Carga hace mudanzas y fletes con precio fijo en las ciudades donde está activa; allí el aviso dice además que ya puedes pedir camiones. Los pedidos los reciben los conductores con pick-up, van o camión registrados y aprobados. Al abrir Divoox Driver, la app Divoox o la web ves el aviso «¿Tienes un camión o una camioneta de carga?» una vez al día. Se cierra con un toque. Su botón «Registrar mi camión» abre el registro del vehículo con el camión de mudanza ya elegido. Si el tuyo es otro, eliges pick-up de cabina sencilla, pick-up doble cabina, camión 350 de estacas o camión cerrado. Escribes la marca, el modelo, el año, el color y la placa, y subes los papeles y las fotos. Nuestro equipo los revisa y tu vehículo queda listo para recibir pedidos de Carga."
- },
- {
-  "idioma": "es",
   "ruta": "drivers/drive-covered-trike",
   "titulo": "Registrar tu motocarro",
   "resumen": "Si trabajas con una moto de tres ruedas cerrada, con techo, elige «Motocarro» al agregar tu vehículo: recibes viajes de Motocarro con pasajeros, pedidos de Motocarga y envíos.",
@@ -2715,6 +2696,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si un día no puedes, toca «No puedo» en ese viaje."
   ],
   "cuerpo": "Cuando un cliente te elige como su conductor de confianza, te llega un aviso. Desde ese momento, cuando pide y estás conectado y cerca, su viaje te llega primero a ti, solo a ti, durante 1 minuto. El aviso del celular y la oferta lo dicen en grande, con su nombre: «Cliente fijo: Marta». La oferta sale y suena en cualquier pantalla de la app, también si estás mirando tu agenda o tus ganancias. Si el cliente arma un viaje fijo contigo (por ejemplo, la escuela de lunes a viernes), lo ves en «Clientes fijos»: la agenda de los próximos 7 días con la hora, de dónde a dónde y la forma de pago. 30 minutos antes de cada viaje te llega un aviso: conéctate para recibirlo primero. Si un día no puedes, toca «No puedo» en ese viaje: el cliente recibe un aviso y el viaje pasa a otro conductor. Si ya no vas a hacer ese viaje fijo, usa «Dejar este viaje fijo». Viajes de menores: la oferta dice «Recoges a un menor» con su nombre. Pídele su PIN de 4 números para empezar el viaje. Para recibirlos, activa «Acepto llevar menores» en tu vehículo. Cada viaje se cobra y se registra como siempre en la app. Así queda tu historial, tus calificaciones y la protección de Divoox."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/fleet-partner",
+  "titulo": "Socio de Flota: tu código QR y tu flota",
+  "resumen": "Como Socio de Flota tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Mi flota».",
+  "preguntas": [
+   "¿Qué es un Socio de Flota?",
+   "¿Cómo inscribo conductores en mi flota?",
+   "¿Dónde veo a los conductores de mi flota?",
+   "¿Mis conductores también son del Gerente de Zona?"
+  ],
+  "pasos": [
+   "Pide al equipo de Divoox tu código de Socio de Flota.",
+   "Entra a divoox.com/panel con tu cuenta de Divoox y toca «Mi flota».",
+   "Toca «Descargar mi QR para imprimir» o copia tu enlace.",
+   "Comparte el QR o el enlace con los conductores que quieras sumar.",
+   "Cuando se registren, los ves en «Mi flota» con su vehículo y su estado."
+  ],
+  "cuerpo": "Divoox te entrega tu código, tu enlace y tu código QR listo para imprimir. Puedes ponerlo en tu local, en tus vehículos o mandarlo por WhatsApp. Quien abre tu enlace o escanea tu QR ve que entra a tu flota y crea su cuenta de conductor con tu código ya puesto. También puede escribirlo en Divoox Driver, en «Código de invitación». Sirve cualquier vehículo: moto, moto de carga, motocarro, carro, camioneta o camión. No hay un número máximo de conductores. Cada conductor de tu flota también forma parte del equipo del Gerente de Zona de su ciudad, que lo atiende en el día a día. Las dos cosas pasan a la vez. En «Mi flota», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora. La verificación de cada conductor la hace el equipo de Divoox. Tú solo ves cómo avanza."
  },
  {
   "idioma": "es",
@@ -6168,25 +6169,6 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
-  "ruta": "drivers/drive-register-truck",
-  "titulo": "Register your truck for moves and freight",
-  "resumen": "Register your truck or cargo pickup in Divoox Driver today for moves and freight.",
-  "preguntas": [
-   "How do I register my truck with Divoox?",
-   "How do I request a truck for a move?",
-   "Can I register a cargo pickup?",
-   "How do I close the truck notice?"
-  ],
-  "pasos": [
-   "Tap “Register my truck” on the notice, or in Divoox Driver open “Account” and your vehicle to register a new one.",
-   "Check the type: Moving truck comes selected; change it if yours is different.",
-   "Enter the make, model, year, color, and license plate.",
-   "Upload the documents and photos, and send them for review."
-  ],
-  "cuerpo": "Divoox Cargo handles moves and freight at a fixed price in the cities where it is available; there, the notice also says you can request trucks. Drivers with an approved pickup, van, or truck get the requests. When you open Divoox Driver, the Divoox app, or the website, you see the “Do you have a truck or a cargo pickup?” notice once a day. One tap closes it. Its “Register my truck” button opens vehicle signup with Moving truck already selected. If yours is different, choose single-cab pickup, crew-cab pickup, stake-bed truck, or box truck. Enter the make, model, year, color, and license plate, then upload the documents and photos. Our team reviews them, and your vehicle is ready to get Cargo requests."
- },
- {
-  "idioma": "en",
   "ruta": "drivers/drive-covered-trike",
   "titulo": "Register a covered trike",
   "resumen": "If you ride an enclosed three-wheel motorcycle with a roof, choose “Covered trike” when you add your vehicle, in the countries where it is offered: you get Covered trike rides, Cargo trike jobs and deliveries.",
@@ -6330,6 +6312,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If you can’t make it one day, tap “Can’t make it” on that ride."
   ],
   "cuerpo": "When a rider chooses you as their trusted driver, you get a notification. From then on, when they request and you’re online and nearby, their ride reaches you first, and only you, for 1 minute. The notification and the request say it in large type, with their name: “Regular rider: Emily.” The request shows up and rings on any screen of the app, even while you’re checking your schedule or your earnings. If the rider sets up a regular ride with you (for example, school Monday to Friday), you see it in “Regular riders”: your schedule for the next 7 days with the time, where from and where to, and the payment method. 30 minutes before each ride you get a reminder: go online to receive it first. If you can’t make it one day, tap “Can’t make it” on that ride: the rider gets a notification and the ride goes to another driver. If you’ll no longer do that regular ride, use “Leave this regular ride.” Rides for minors: the request says “You’re picking up a minor” with their name. Ask for their 4-digit PIN to start the ride. To receive them, turn on “I accept minors” for your vehicle. Every ride is paid and recorded in the app as usual. That keeps your history, your ratings, and Divoox protection."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/fleet-partner",
+  "titulo": "Fleet Partner: your QR code and your fleet",
+  "resumen": "As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “My fleet.”",
+  "preguntas": [
+   "What is a Fleet Partner?",
+   "How do I sign up drivers for my fleet?",
+   "Where do I see the drivers in my fleet?",
+   "Are my drivers also part of the Zone Manager team?"
+  ],
+  "pasos": [
+   "Ask the Divoox team for your Fleet Partner code.",
+   "Go to divoox.com/panel with your Divoox account and tap “My fleet.”",
+   "Tap “Download my QR to print” or copy your link.",
+   "Share the QR or the link with the drivers you want to bring on.",
+   "When they sign up, you see them in “My fleet” with their vehicle and status."
+  ],
+  "cuerpo": "Divoox gives you your code, your link and a print-ready QR code. Put it up at your shop, on your vehicles, or send it by text message. Anyone who opens your link or scans your QR sees they are joining your fleet and creates a driver account with your code already filled in. They can also type it in Divoox Driver under “Invitation code.” Any vehicle works: motorcycle, cargo motorcycle, motorcycle with cart, car, pickup or truck. There is no maximum number of drivers. Every driver in your fleet is also part of their city’s Zone Manager team, who supports them day to day. Both happen at the same time. In “My fleet,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now. The Divoox team verifies each driver. You simply see how it’s going."
  },
  {
   "idioma": "en",

@@ -1,0 +1,27 @@
+## C-REVISOR-SIN-TRATO-ESPECIAL · ninguna regla cambia lo que ve o puede hacer una cuenta de revisión de las tiendas (11 dic 2026, plan de Apple aprobado por Richard, por Gerencia) — todos los países · servidor
+
+- **Qué se rompió:** Apple rechazó Divoox Merchant dos veces con la guía 5.6 (23 nov y 11 dic) y el cliente una vez (1 dic). Plan: «PLAN-APPLE-REVISION-2026-12-11», en la carpeta de Entregas de Divoox (apple-revision-2026-12-11).
+- **Causa real:** el servidor trataba distinto a las cuentas de revisión de Apple y Google. Declararlo en las notas no bastó: un comportamiento que solo existe para el revisor es, para Apple, función escondida (2.3.1, 2.5.19) y un modo de demostración sin su permiso (2.1(a)).
+- **Regla:** al revisor se le muestra lo mismo que a cualquier usuario de su ubicación. Ninguna respuesta del servidor depende de la tabla `revisores`, de la variable `CORREOS_REVISOR` ni de la marca `revision_sin_senal` para decidir lo que una cuenta VE o PUEDE HACER.
+- **Qué se quitó:**
+  1. `esRevisor` (operación del Driver): la cuenta de revisión ya acepta los términos nuevos, confirma su celular por código, espera su ciudad y recibe la selfie de control como cualquiera.
+  2. La entrega de práctica (`entregaPractica.ts`, sus rutas y sus ofertas): solo la recibía el Driver de revisión. Se quitó para todos. «Enviar un pedido de prueba» del comercio sigue igual para todos.
+  3. El comercio de revisión visible solo para revisores y visitantes sin sesión (`veRestauranteDeRevision`): ahora no sale en el listado ni en la búsqueda para NADIE y su pedido se rechaza antes de cobrar para TODOS.
+  4. La excepción de la pausa sin señal del comercio de revisión (`pausa.ts`, `rutas/catalogo.ts`, `rutas/pedidos.ts`): se pausa y sale cerrado como cualquier comercio.
+  5. La exclusión del regalo de bienvenida y de la promoción de carreras por ser revisor (`CUENTA_RECIBE_REGALO_SQL` en `regaloTodas.ts`, usada también por `promoCarreras.ts`).
+  6. La lista de espera que nunca dejaba pasar a una cuenta de revisión (`lugarEspera.ts`).
+  7. El retiro por pago móvil que la cuenta de revisión podía pedir sin Gerente en su zona (`retirosPagoMovil.ts`).
+  8. El alta del superadmin (`POST /admin/revisores`) que dejaba al Driver con identidad y antecedentes aprobados, vehículo inventado y código propio, y sembraba un restaurante aprobado. Ahora la cuenta nace como la de cualquier registro.
+  9. El piloto y la marca de cuenta de prueba ya no le abren nada a una cuenta de revisión (`esParticipante` en `rutas/piloto.ts`, `esCuentaPrueba` en `rutas/cuentaPrueba.ts`): tres cuentas de revisión estaban en la lista del piloto y veían «Envíos» en Novi y Miami. La regla es igual en iPhone, Android y web: nada se decide por aparato.
+- **Qué se queda, y por qué (exclusiones internas que la cuenta no ve):**
+  - Dinero: el comercio de revisión no se vende a nadie (`revisionAislada.ts`, C-REVISION-NO-COBRA): ningún cliente paga un pedido que ninguna cocina prepara. Es la misma regla para todas las cuentas.
+  - Dinero: el retiro de una cuenta de revisión se aparta y no se paga de verdad (C-RETIRO-REVISION-APARTADO). En su pantalla dice «En proceso», igual que a cualquiera mientras nadie le paga.
+  - Métricas del equipo: clientes nuevos (`CUENTA_REAL_SQL`, solo para contar), aprobados sin viajes (`aprobadosNoElegibles.ts`), viajes sin oferta (`sinConductoresCerca.ts`), personas que esperan su ciudad (`rutas/lugarCuenta.ts`).
+  - Panel interno: alta y rotación de clave de las cuentas (`rutas/superadmin.ts`).
+  - Reparaciones de datos de una sola vez, ya corridas (`reparacion*.ts`).
+  - Zona `VE-ZZ-REVIEW`: fuera del canario de pánico y de los envíos masivos de WhatsApp (son reglas de zona, no de cuenta).
+- **Commit:** rama `fase-apple-sin-trato-revisor`, «fix(tiendas): ninguna regla trata distinto a la cuenta de revisión».
+- **Cómo comprobar:** `apps/servidor/src/revisorSinTratoEspecial.test.ts`. Comprobada en ROJO el 11 dic reintroduciendo tres reglas (selfie de control saltada, comercio abierto sin señal, listado distinto sin sesión): fallaron seis pruebas. También `revisionNoCobra.test.ts` (1a, 1b, 7b), `rutas/revisores.test.ts` y `retirosPagoMovil.test.ts`.
+- **Qué NO tocar:** la lista `PERMITIDOS` de la prueba es cerrada: un archivo nuevo que nombre `revisores`, `CORREOS_REVISOR` o `revision_sin_senal` solo entra si es una exclusión interna que la cuenta no ve, con su porqué escrito ahí. No volver a crear `esRevisor`, la entrega de práctica ni un comercio visible solo para revisores. Nada se decide por aparato (iPhone, Android o web): el auditor de tiendas lo marcó como otro riesgo 5.6; lo único legítimo por aparato son los enlaces a otra tienda. Una función que el revisor necesite probar se abre para todos o se describe en las notas con los pasos de un usuario real.
+- **Pendiente fuera del código (datos de producción, lo decide la sesión de Apple con Richard):** las cuatro cuentas de revisión se llaman «Soporte…» y usan correo nuestro, así que las reglas de cuenta interna las siguen apartando; tres están en la lista del piloto (ven Envíos en Novi y Miami); la cuenta vieja del Driver conserva su aprobación sembrada; «Divoox Review Kitchen» y «Divoox Review Market» siguen aprobados en Novi.
+- **Reemplaza a:** C-REVISION-AISLADA, C-REVISION-SIN-SENAL, C-ENTREGA-PRACTICA y C-PRACTICA-SIN-ATAJOS (quedan abajo como historia; ya no rigen). C-REVISORES sigue para la creación atómica y las claves, sin las aprobaciones.

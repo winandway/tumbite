@@ -408,6 +408,35 @@ describe('C-AVISOS-GENERALES: avisos a todos los conductores', () => {
     );
   });
 
+  it('C-NOVEDAD-RETIRADA: un borrador del tren que sale del catálogo se descarta solo; lo ya enviado no se toca', async () => {
+    // 16 dic 2026: la novedad «ofertas en 15 segundos» quedó como borrador en producción y el tiempo
+    // volvió a 30 por orden de Richard. Quitarla del catálogo tiene que impedir que salga.
+    const m = mundo();
+    const vieja = {
+      clave: 'novedad-prueba-retirada',
+      desde: 'Prueba',
+      tituloEs: 'Novedad que se retira',
+      cuerpoEs: 'Una novedad de prueba que luego sale del catálogo.',
+      tituloEn: 'Retired update',
+      cuerpoEn: 'A test update that later leaves the catalog.',
+    };
+    const enviada = { ...vieja, clave: 'novedad-prueba-ya-enviada' };
+    await sembrarNovedades(m.DB, [...NOVEDADES_CONDUCTORES, vieja, enviada]);
+    await m.DB.prepare("UPDATE avisos_generales SET estado = 'enviado' WHERE clave_origen = ?")
+      .bind(enviada.clave)
+      .run();
+    await sembrarNovedades(m.DB, NOVEDADES_CONDUCTORES);
+    const estado = async (clave: string) =>
+      (
+        await m.DB.prepare('SELECT estado FROM avisos_generales WHERE clave_origen = ?')
+          .bind(clave)
+          .first<{ estado: string }>()
+      )?.estado;
+    expect(await estado(vieja.clave)).toBe('descartado');
+    expect(await estado(enviada.clave)).toBe('enviado');
+    expect(await estado(NOVEDADES_CONDUCTORES[0]!.clave)).toBe('borrador');
+  });
+
   it('cada novedad del catálogo pasa la misma revisión del panel y su clave es única', () => {
     const claves = new Set<string>();
     for (const n of NOVEDADES_CONDUCTORES) {

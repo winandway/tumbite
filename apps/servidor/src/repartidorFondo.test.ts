@@ -15,10 +15,12 @@ describe('GPS en segundo plano del repartidor (C-GPS-FONDO)', () => {
       };
     };
     expect(app.expo.ios.infoPlist.UIBackgroundModes).toEqual(['location']);
-    // Android (27 oct 2026): sin el permiso «todo el tiempo» (Google Play pide un video para
-    // aprobarlo); el servicio en primer plano con notificación basta con la app abierta primero.
-    expect(app.expo.android.permissions).not.toContain('ACCESS_BACKGROUND_LOCATION');
-    expect(app.expo.android.blockedPermissions).toContain(
+    // Android: desde el 15 dic 2026 (C-RASTREO-NO-SE-APAGA) SÍ lleva «todo el tiempo», con la
+    // divulgación destacada antes del permiso y la declaración y el video de Google Play. Reemplaza
+    // la regla del 27 oct («sin el permiso de fondo»), que dejaba al conductor desconectado al
+    // apagar la pantalla.
+    expect(app.expo.android.permissions).toContain('ACCESS_BACKGROUND_LOCATION');
+    expect(app.expo.android.blockedPermissions).not.toContain(
       'android.permission.ACCESS_BACKGROUND_LOCATION',
     );
     expect(app.expo.android.permissions).toEqual(
@@ -28,13 +30,16 @@ describe('GPS en segundo plano del repartidor (C-GPS-FONDO)', () => {
       string,
       Record<string, unknown>,
     ];
-    expect(loc[1].isAndroidBackgroundLocationEnabled).toBe(false);
+    expect(loc[1].isAndroidBackgroundLocationEnabled).toBe(true);
     expect(loc[1].isAndroidForegroundServiceEnabled).toBe(true);
     const tarea = leer('apps/repartidor/src/ubicacionFondo.ts');
     expect(tarea).toContain('TaskManager.defineTask(TAREA_UBICACION');
     expect(tarea).toContain('startLocationUpdatesAsync');
-    // Solo iPhone pide el permiso de fondo; en Android pedirlo sin tenerlo en el manifiesto revienta.
+    // iPhone pide el permiso de fondo al encender; Android solo tras la divulgación (C-RASTREO-NO-SE-APAGA).
     expect(tarea).toContain("if (Platform.OS === 'ios') {");
+    expect(tarea).toContain(
+      "if (accion === 'pedir') await Location.requestBackgroundPermissionsAsync()",
+    );
     expect(tarea).toContain('foregroundService: {');
     expect(tarea).toContain('/datos/repartidor/ubicacion');
     // Sin sesión o con la sesión vencida, el servicio se apaga solo (no queda encendido tras salir).

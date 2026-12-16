@@ -157,8 +157,10 @@ export async function equipoCentralPanico(env: Env, db: D1Database): Promise<str
         return [] as string[];
       });
   const deSistema = await leer(
-    `SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1
-       AND LOWER(correo) IN (SELECT value FROM json_each(?)) LIMIT 20`,
+    // C-AVISOS-EQUIPO-LECTURAS: cada cuenta por su correo (índice único, sin mayúsculas), no
+    // recorriendo a todos los administradores.
+    `SELECT u.id FROM json_each(?) j CROSS JOIN usuarios u ON u.correo = j.value
+       WHERE u.rol = 'admin' AND u.activo = 1 LIMIT 20`,
     JSON.stringify(correos),
   );
   if (deSistema.length) return deSistema;

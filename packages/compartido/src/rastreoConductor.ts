@@ -203,3 +203,136 @@ export function colaUbicacion() {
 export function necesitaExplicacionPrevia(p: { granted: boolean; canAskAgain: boolean }): boolean {
   return !p.granted && p.canAskAgain;
 }
+
+/**
+ * C-RASTREO-NO-SE-APAGA (15 dic 2026, orden de Richard: «vamos a cumplir las leyes de Google, lo que
+ * pida») — todos los países · Driver Android. Desde Android 14, sin «Permitir todo el tiempo»
+ * (ACCESS_BACKGROUND_LOCATION) ningún arreglo puede volver a levantar el servicio de ubicación con la
+ * app detrás (ficha docs/investigaciones-rea/2026-12-15-desconexiones-conductor.md). Se pide como
+ * exige Google Play: primero una pantalla propia («divulgación destacada») que dice qué se recoge,
+ * para qué y cuándo, y solo si el conductor toca «Continuar», el permiso del sistema.
+ *
+ * Se muestra en Android, con la ubicación «mientras se usa» ya dada y sin la de fondo, al conectarse,
+ * y como mucho una vez cada DIVULGACION_CADA_MS (si dice «Ahora no», vuelve en la próxima conexión
+ * pasada esa hora; nunca en bucle).
+ */
+export const DIVULGACION_CADA_MS = 60 * 60_000;
+
+export function necesitaDivulgacionFondo(p: {
+  plataforma: string;
+  primerPlano: boolean;
+  fondo: { granted: boolean };
+  ultimaVezEn: number | null;
+  ahora: number;
+}): boolean {
+  if (p.plataforma !== 'android' || !p.primerPlano || p.fondo.granted) return false;
+  return p.ultimaVezEn === null || p.ahora - p.ultimaVezEn >= DIVULGACION_CADA_MS;
+}
+
+/**
+ * Tras «Continuar»: el cuadro del sistema si Android todavía deja pedirlo; si ya lo negó dos veces
+ * (Android no vuelve a mostrarlo), la pantalla de permisos de Driver en los ajustes.
+ */
+export function accionPermisoFondo(fondo: { canAskAgain: boolean }): 'pedir' | 'ajustes' {
+  return fondo.canAskAgain ? 'pedir' : 'ajustes';
+}
+
+/**
+ * C-RASTREO-NO-SE-APAGA: con la app detrás (aviso del servidor sin señal) se vuelve a armar el
+ * servicio SOLO en Android, con el conductor en línea, con sesión y con «Permitir todo el tiempo»:
+ * sin ese permiso Android 14 no deja crear el servicio desde atrás y quedaría mudo
+ * (C-SERVICIO-SE-REARMA sigue igual para la app delante).
+ */
+export function debeRearmarDesdeFondo(p: {
+  plataforma: string;
+  modo: ModoRastreo;
+  conSesion: boolean;
+  permisoFondo: boolean;
+}): boolean {
+  return p.plataforma === 'android' && p.modo !== 'apagado' && p.conSesion && p.permisoFondo;
+}
+
+/** El aviso silencioso del servidor que despierta a Driver (C-DESPERTAR-SIN-SENAL). */
+export const TIPO_DESPERTAR_UBICACION = 'rearmar_ubicacion';
+
+/**
+ * ¿El aviso que llegó a la tarea de fondo es el de «despertar»? Android entrega los datos de Expo en
+ * `data.dataString` (texto JSON) o sueltos según la versión; se aceptan las dos formas.
+ */
+export function esAvisoDespertar(payload: unknown): boolean {
+  const datos = (payload as { data?: Record<string, unknown> } | null)?.data;
+  if (!datos || typeof datos !== 'object') return false;
+  if (datos.tipo === TIPO_DESPERTAR_UBICACION) return true;
+  for (const texto of [datos.dataString, datos.body]) {
+    if (typeof texto !== 'string') continue;
+    try {
+      const j = JSON.parse(texto) as { tipo?: unknown };
+      if (j?.tipo === TIPO_DESPERTAR_UBICACION) return true;
+    } catch {
+      // no era JSON
+    }
+  }
+  return false;
+}
+
+/**
+ * La divulgación destacada que pide Google Play para ACCESS_BACKGROUND_LOCATION: dice qué se recoge
+ * (la ubicación), para qué (ofertas cercanas, ruta, que te vean en el mapa) y cuándo (en línea o con
+ * un trabajo en curso, también con la app cerrada o sin usarse), con la frase que exige la política.
+ */
+export const TEXTOS_DIVULGACION_FONDO = {
+  es: {
+    titulo: 'Divoox Driver usa tu ubicación con la app cerrada',
+    frase:
+      'Divoox Driver recopila datos de tu ubicación para enviarte ofertas de viajes y entregas cercanas, mostrar tu ruta y que el pasajero o el cliente vea por dónde vas, incluso cuando la app está cerrada o no se está usando.',
+    puntos: [
+      { titulo: 'Qué', texto: 'Tu ubicación precisa (GPS).' },
+      {
+        titulo: 'Cuándo',
+        texto:
+          'Solo mientras estás conectado o tienes un viaje, pedido o ruta en curso. Al desconectarte, deja de recogerse.',
+      },
+      {
+        titulo: 'Para qué',
+        texto:
+          'Para que te lleguen ofertas cerca de ti, para seguir tu viaje en el mapa del pasajero o del cliente y para la seguridad de cada viaje.',
+      },
+      {
+        titulo: 'Cómo lo sabes',
+        texto: 'Mientras se usa verás siempre el aviso fijo «Divoox Driver» en tu barra de avisos.',
+      },
+    ],
+    instruccion: 'En la pantalla que sigue, elige «Permitir todo el tiempo».',
+    instruccionAjustes:
+      'En la pantalla que sigue, toca «Permisos», luego «Ubicación» y elige «Permitir todo el tiempo».',
+    seguir: 'Continuar',
+    ahoraNo: 'Ahora no',
+  },
+  en: {
+    titulo: 'Divoox Driver uses your location when the app is closed',
+    frase:
+      'Divoox Driver collects location data to send you nearby trip and delivery offers, show your route, and let riders and customers see where you are, even when the app is closed or not in use.',
+    puntos: [
+      { titulo: 'What', texto: 'Your precise (GPS) location.' },
+      {
+        titulo: 'When',
+        texto:
+          'Only while you are online or have a trip, order, or route in progress. When you go offline, it stops.',
+      },
+      {
+        titulo: 'Why',
+        texto:
+          'So you get offers near you, so riders and customers can follow your trip on their map, and for the safety of every trip.',
+      },
+      {
+        titulo: 'How you know',
+        texto: 'While it is in use you will always see the ongoing “Divoox Driver” notification.',
+      },
+    ],
+    instruccion: 'On the next screen, choose “Allow all the time.”',
+    instruccionAjustes:
+      'On the next screen, tap “Permissions,” then “Location,” and choose “Allow all the time.”',
+    seguir: 'Continue',
+    ahoraNo: 'Not now',
+  },
+} as const;

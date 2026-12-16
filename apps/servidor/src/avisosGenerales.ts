@@ -687,7 +687,8 @@ export const huellaNovedades = (lista: readonly NovedadConductores[] = NOVEDADES
 /**
  * Lo corre el reloj: deja como BORRADOR cada novedad del tren que todavía no esté. Una lectura por
  * vuelta (la huella guardada); escribe solo cuando el catálogo cambió. Nunca manda nada, y lo que
- * Gerencia descartó no vuelve (la clave ya existe).
+ * Gerencia descartó no vuelve (la clave ya existe). El borrador de una novedad que salió del
+ * catálogo queda descartado (C-NOVEDAD-RETIRADA).
  */
 export async function sembrarNovedades(
   db: D1Database,
@@ -724,6 +725,15 @@ export async function sembrarNovedades(
            ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
       )
       .bind(CLAVE_NOVEDADES, huella),
+    // C-NOVEDAD-RETIRADA: el borrador de una novedad que salió del catálogo (el cambio se revirtió)
+    // se descarta, para que nadie lo mande por error. Lo enviado o programado no se toca.
+    db
+      .prepare(
+        `UPDATE avisos_generales SET estado = 'descartado'
+          WHERE origen = 'tren' AND estado = 'borrador'
+            AND clave_origen NOT IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(JSON.stringify(lista.map((n) => n.clave))),
   ]);
   return r.slice(0, lista.length).reduce((n, x) => n + Number(x.meta?.changes ?? 0), 0);
 }

@@ -1,0 +1,6 @@
+## C-GERENTE-DESDE-CLIENTE · «Hacer Gerente de Zona» también en la ficha de cliente (9 dic 2026, emergencia: José en Valencia) — todos los países · panel
+
+- **Qué pasó.** José, el Gerente oficial de Valencia, tiene cuenta de cliente (no es conductor). El botón «Hacer Gerente de Zona» solo estaba en las fichas de Verificaciones y de Repartidores, así que no había cómo nombrarlo desde el superadmin. El servidor (`POST /datos/admin/gerentes-zona`) ya aceptaba cualquier cuenta activa.
+- **Qué se hizo.** La ficha de cliente (`SuperCliente` en `apps/panel/src/panel/SuperFichas.tsx`) lleva la misma pieza `HacerGerente`: misma ruta, mismo permiso y misma auditoría. Al nombrarlo nace su panel (C-GERENTE-CON-PANEL) y entra con su celular, el código por WhatsApp y su PIN. Los textos que dicen dónde se nombra suman «en Clientes».
+- **Cómo comprobar.** `apps/panel/src/panel/gerentesZona.test.tsx` («está en la ficha de cliente y en la de repartidor»; en ROJO sin el botón) y `apps/servidor/src/gerenteConPanel.test.ts` (C-GERENTE-DESDE-CLIENTE: un cliente nombrado tiene panel, auditoría y recibe el código).
+- **Qué NO tocar.** No hacer una ruta aparte para clientes: es la misma pieza y la misma ruta. No exigirle vehículo ni papeles de conductor a un Gerente.

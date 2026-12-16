@@ -1,0 +1,6 @@
+## C-AVISOS-IDIOMA · Cada aviso llega en el idioma de cada teléfono (16 nov 2026, todos los países)
+
+- Qué se rompió: a Richard los avisos le llegaban en inglés en su iPhone aunque usa la app en español. Causa: el aviso se armaba con el idioma de la CUENTA (el del registro); el idioma elegido antes de entrar nunca llegaba al servidor.
+- Arreglo: `dispositivos.idioma` y `suscripciones_web.idioma` (llegan por `COLUMNAS`). El teléfono lo guarda al registrarse, del cuerpo o de la cabecera `x-idioma` que las apps ya publicadas mandan en cada petición (por eso se arregla sin versión nueva). `PUT /datos/cuentas/idioma` y el perfil lo pasan a todos sus aparatos. `notificar()` recibe una función del idioma `(i) => …` y arma el aviso para cada aparato: su idioma, si no el de la cuenta, si no inglés. Los avisos que estaban solo en español (flota sin repartidor, cancelación resuelta) o en los dos a la vez (objeto olvidado) quedaron traducidos.
+- Candado: `apps/servidor/src/avisosIdioma.test.ts` recorre TODO el servidor y se pone en rojo si un `notificar(` manda un texto fijo (comprobado en rojo con catorce avisos el 16 nov 2026), más el caso de Richard de punta a punta. El panel web manda su idioma a la cuenta al cambiarlo.
+- No tocar: el orden aparato → cuenta → inglés en `idiomaAviso`.

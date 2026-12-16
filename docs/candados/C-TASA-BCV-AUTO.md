@@ -1,0 +1,8 @@
+## C-TASA-BCV-AUTO (14 nov 2026) — Venezuela
+
+- **Qué se hizo:** `tomarTasaBcv` en `apps/servidor/src/rutas/tasasReferencia.ts` lee la portada del Banco Central (comprobado el 13 nov 2026 desde esta computadora con el certificado válido; desde un Worker no se ha probado) con `leerTasaBcv` (la misma pieza de Flex) y guarda `tasas_cambio` con fuente «bcv» y **su fecha valor**. Si se aparta más del 20 % de la última, se guarda como «bcv-retenida» (nadie la lee) y el canario `tasaBcv` se pone en rojo. Una lectura y una escritura, sin reintentos.
+- **Prioridad (`tasaVigente`):** la del equipo escrita hoy; si no, la «bcv» con fecha valor de hoy o de los últimos 5 días; si no, la del equipo de las últimas 48 horas; si no (desde C-TASA-MODOS), la «bcv» con fecha valor futura más cercana, hasta 4 días. Y respeta el modo del país (C-TASA-MODOS).
+- **Reloj:** `TAREA_TASA_BCV` (no crítica, `escriturasEsperadas: 1`) está en `TAREAS_RELOJ`; corre a las 14:00 UTC y, solo si no hubo lectura, a las 20:00 UTC. 60 vueltas que cruzan las 14:00 escriben solo esa fila de más. Dentro de vitest nunca sale a internet.
+- **Devaluación real (revisión):** si la misma tasa nueva (dentro del 2 %) se lee dos días seguidos, se acepta aunque salte más del límite; mientras tanto manda la del equipo. El primer día sin oficial anterior se compara con la última del equipo. Límite configurable con `TASA_BCV_SALTO_PCT` (por defecto 20).
+- **Efecto en Flex:** Flex busca la fila «bcv» con fecha = hoy; con la tarea encendida la encuentra y no sale a leer. La retenida no le llega. En fines de semana (sin fecha valor ese día) Flex sigue leyendo por su cuenta como antes.
+- **Pruebas:** `apps/servidor/src/rutas/tasaBcvAutomatica.test.ts` (sin red).

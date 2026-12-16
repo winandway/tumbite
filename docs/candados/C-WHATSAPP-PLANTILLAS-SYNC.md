@@ -1,0 +1,7 @@
+## C-WHATSAPP-PLANTILLAS-SYNC — el estado de las plantillas de WhatsApp se lee de Meta, no solo de su aviso (29 nov 2026, orden de Richard por Gerencia) — todos los países
+
+- **Qué se rompió.** Ruben Mendoza (El Vigía) quedó activado el 28 nov y no le llegó el WhatsApp «Tu cuenta fue activada». En Meta, `divoox_driver_activado` (es y en_US) y `divoox_driver_te_falta` estaban APROBADAS y de UTILIDAD; en la base seguían PENDING.
+- **Causa real.** El estado de cada plantilla solo entraba por el aviso de Meta (webhook `message_template_status_update`). Ese aviso no llegó al aprobarse, y nada más lo preguntaba: el servidor creía que la plantilla no servía y no mandaba nada.
+- **Qué se hizo.** `sincronizarPlantillasMeta` (en `whatsappFalta.ts`) lee de Meta, en UNA consulta, todas las plantillas de la cuenta de WhatsApp Business (`WABA_DIVOOX`, o la variable `META_WHATSAPP_WABA_ID`) y guarda el estado y la categoría de las nuestras; solo escribe si algo cambió. Corre en la tarea del reloj `plantillas_whatsapp` (cada hora), al abrir el panel de WhatsApp si alguna no está lista, y con `POST /admin/camila/whatsapp/plantillas/sincronizar`. Después, `activadosSinWhatsapp` (en `activacion.ts`) le manda su WhatsApp a quien se activó en los últimos 7 días y se quedó sin él (hasta 10 por vuelta, mismos candados de consentimiento, país y tope).
+- **Candado.** `whatsappPlantillasSync.test.ts`. Rojo: no guardar lo que dice Meta → fallan tres.
+- **Qué NO tocar.** No volver a depender solo del aviso de Meta. No suponer UTILIDAD: la categoría es la que dice Meta.

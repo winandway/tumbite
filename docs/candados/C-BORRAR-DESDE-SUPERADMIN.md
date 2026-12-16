@@ -1,0 +1,6 @@
+## C-BORRAR-DESDE-SUPERADMIN (4 nov 2026, Gerencia con autorización de Richard). Todos los países.
+
+- **Qué faltaba:** una cuenta creada con un correo equivocado (go+cliente2@gmail.com, del video para Apple) solo se podía borrar entrando con ella: el único camino era DELETE /datos/cuentas/yo, con su sesión. Soporte no tenía cómo, y borrar a mano en la base está prohibido.
+- **Arreglo:** el borrado vive en UNA pieza, `borrarCuenta` (apps/servidor/src/borrarCuenta.ts), que usan la app (`cuentas.delete('/yo')`) y el superadmin (`POST /datos/admin/usuarios/:id/borrar`, solo admin, pide `confirmar: BORRAR|DELETE` y un motivo). Deja en `auditoria_admin` quién la borró y cuándo (`accion = 'cuenta_borrada'`, con el rol, la fecha de alta, el motivo y el correo recortado). No borra las cuentas de revisión de las tiendas (revisor.*@windoce.com) ni una con un pedido en curso (409). En el panel, ficha del cliente o del repartidor: los tres puntos → «Borrar la cuenta», escribir BORRAR y el motivo (apps/panel/src/panel/SuperFichas.tsx).
+- **Prueba (comprobada en rojo el 4 nov, 5 de 5):** apps/servidor/src/rutas/borrarCuentaAdmin.test.ts.
+- **Qué NO tocar:** nadie más escribe las instrucciones del borrado; toda forma nueva de borrar una cuenta llama a `borrarCuenta`.

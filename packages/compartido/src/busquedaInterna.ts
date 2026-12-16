@@ -284,6 +284,8 @@ export const CLAVES_PREFERENCIAS = [
   // C-VERIFICACIONES-EN-VIVO: «si»/«no»: el sonido del panel y el aviso al teléfono o la computadora («aparato»).
   'sonido',
   'aparato',
+  // C-VOLUMEN-ALARMA: el volumen de las alarmas del panel, «0» a «100».
+  'volumen',
   // C-ZONA-MUNICIPIO: la clave del municipio («alberto-adriani»), nunca el nombre con espacios.
   'municipio',
   // C-VERIFICACIONES-VEHICULOS: la lista de la pestaña «Vehículos» («en_revision» o «registrado»).

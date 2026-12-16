@@ -85,6 +85,7 @@ import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
+import { reservasColgadasRutas } from './rutas/reservasColgadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -132,6 +133,7 @@ import { marketing } from './rutas/marketing';
 import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales';
 import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
+import { estadoPublicoRutas, responderEstadoPublico } from './rutas/estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
@@ -155,6 +157,7 @@ import { fotoAlConectarRutas } from './rutas/fotoAlConectar';
 import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
+import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
@@ -217,6 +220,7 @@ import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
+import { anunciosInternosRutas } from './rutas/anunciosInternos';
 import { lugares } from './rutas/lugares';
 import { agua } from './rutas/agua';
 import { tiendas } from './rutas/tiendas';
@@ -437,6 +441,9 @@ app.use('/datos/*', (c, next) =>
     ? next()
     : limiteGeneral(c, next),
 );
+// C-PAGINA-ESTADO: lo que lee la página pública de estado. Antes del esquema, la sesión y las compuertas
+// de versión: sin sesión, con caché de 45 s y nunca escribe (si la base está ocupada, igual responde).
+app.get('/datos/estado-publico', (c) => responderEstadoPublico(c));
 app.use('/datos/cuentas/entrar', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/registro', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/recuperar', limiteIntentosPersistente(5, 60_000));
@@ -1051,6 +1058,8 @@ const RUTAS_PUBLICAS = new Set([
   '/flex',
   '/track',
   '/download',
+  // C-PAGINA-ESTADO: la página pública de estado (sus datos van aparte, con su propia caché).
+  '/status',
 ]);
 const esRutaPublica = (rutaConIdioma: string) => {
   // /es/... es la misma página pública en español (el inglés va sin prefijo).
@@ -1344,6 +1353,8 @@ app.route('/datos', marketing);
 // C-AVISOS-GENERALES: «Avisos a conductores» (equipo y Gerente de Zona) y abrir un aviso en Driver.
 app.route('/datos', rutasAvisosGenerales);
 // C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
+// C-PAGINA-ESTADO: «Estado público» del superadmin y el aviso de mantenimiento de una publicación.
+app.route('/datos', estadoPublicoRutas);
 app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
@@ -1391,6 +1402,8 @@ app.route('/datos', seguridadViaje);
 app.route('/datos', ajustesViaje);
 // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
 app.route('/datos', versionesApp);
+// C-ANUNCIOS-CON-TOPE: qué anuncios internos siguen vivos, su alcance y su interruptor.
+app.route('/datos', anunciosInternosRutas);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
 // C-AGUA-RECARGA (9 dic 2026): agua en botellón (modo del comercio y las paradas de la recarga).
@@ -1429,6 +1442,7 @@ app.route('/datos', enVivo);
 app.route('/datos', operacionCiudad);
 // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
 app.route('/datos', cuentasTrabadasRutas);
+app.route('/datos', reservasColgadasRutas);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);
@@ -1454,6 +1468,8 @@ app.route('/datos', saldoClientes);
 // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (conductor y panel).
 app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
+// C-SOCIO-FLOTA: el Socio de Flota, su código y «Mi flota».
+app.route('/datos', socioFlota);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.

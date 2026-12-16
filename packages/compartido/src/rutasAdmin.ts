@@ -58,6 +58,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/marketing/prueba': 'marketing.enviar',
   'POST /admin/marketing/enviar': 'marketing.enviar',
   // C-AVISOS-GENERALES: «Avisos a conductores» (mismos permisos que Marketing: ver, escribir, enviar).
+  // C-PAGINA-ESTADO: «Estado público» (verlo es monitoreo; publicar, corregir y borrar es configuración).
+  'GET /admin/estado-publico': 'monitoreo.ver',
+  'POST /admin/estado-publico': 'config.editar',
+  'POST /admin/estado-publico/:id/actualizacion': 'config.editar',
+  'PUT /admin/estado-publico/:id': 'config.editar',
+  'DELETE /admin/estado-publico/:id': 'config.editar',
   'GET /admin/avisos-conductores': 'marketing.ver',
   'GET /admin/avisos-conductores/alcance': 'marketing.ver',
   'POST /admin/avisos-conductores': 'marketing.editar',
@@ -156,6 +162,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
   'GET /admin/versiones-app': 'config.ver',
   'PUT /admin/versiones-app': 'config.editar',
+  // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
+  'GET /admin/anuncios-internos': 'config.ver',
+  'PUT /admin/anuncios-internos/:id': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -211,6 +220,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/repartidores/:id/actividad': 'repartidores.ver',
   'GET /admin/repartidores/:id/dinero': 'repartidores.ver',
   'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': 'dinero.aprobar',
+  // C-RESERVA-VIAJE-DEVUELTA: las comisiones colgadas de antes del arreglo (ver y devolver una por
+  // una, con el sí de Richard). Dinero de conductores: lo aprueba quien aprueba dinero.
+  'GET /admin/reservas-colgadas': 'dinero.ver',
+  'POST /admin/reservas-colgadas/devolver': 'dinero.aprobar',
   'GET /admin/repartidores/:id/mensajes': 'repartidores.ver',
   'PATCH /admin/repartidores/:id': 'repartidores.editar',
   'GET /admin/vehiculos': 'repartidores.ver',
@@ -398,6 +411,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/equipos': 'dinero.ver',
   'POST /admin/equipos': 'dinero.configurar',
   'GET /admin/equipos/:id': 'dinero.ver',
+  // C-SOCIO-FLOTA: los Socios de Flota (su código, su enlace y su QR), como los equipos.
+  'GET /admin/socios-flota': 'dinero.ver',
+  'POST /admin/socios-flota': 'dinero.configurar',
+  'PUT /admin/socios-flota/:id': 'dinero.configurar',
   // C-LINEAS-TAXI: líneas de taxi y mototaxi, sus solicitudes y mover conductores entre líneas.
   'GET /admin/lineas': 'dinero.ver',
   'POST /admin/lineas': 'dinero.configurar',
@@ -863,6 +880,15 @@ const MARKETING = sinCiudad(
   'empresa',
   'Los avisos al celular llegan a personas de todas las ciudades: se mandan desde la empresa.',
 );
+const ESTADO_PUBLICO = sinCiudad(
+  'empresa',
+  'La página pública de estado es de toda la empresa: sin datos de personas ni de una ciudad.',
+);
+// Mirarla no da datos de personas ni de una ciudad: la ve cualquiera que vigile (también con ciudades).
+const ESTADO_PUBLICO_VER = sinCiudad(
+  'configuracion',
+  'Solo muestra lo mismo que la página pública y cuántos errores hubo por componente: sin personas.',
+);
 const PROPIO_DINERO = sinCiudad(
   'propio',
   'Sin dinero.ver ni dinero.aprobar (que solo valen con alcance total) solo ve lo que pidió esa persona.',
@@ -892,6 +918,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'DELETE /admin/marketing/plantillas/:id': MARKETING,
   'POST /admin/marketing/prueba': MARKETING,
   'POST /admin/marketing/enviar': MARKETING,
+  'GET /admin/estado-publico': ESTADO_PUBLICO_VER,
+  'POST /admin/estado-publico': ESTADO_PUBLICO,
+  'POST /admin/estado-publico/:id/actualizacion': ESTADO_PUBLICO,
+  'PUT /admin/estado-publico/:id': ESTADO_PUBLICO,
+  'DELETE /admin/estado-publico/:id': ESTADO_PUBLICO,
   'GET /admin/avisos-conductores': MARKETING,
   'GET /admin/avisos-conductores/alcance': MARKETING,
   'POST /admin/avisos-conductores': MARKETING,
@@ -924,6 +955,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,
   'PUT /admin/versiones-app': CONFIG,
+  'GET /admin/anuncios-internos': CONFIG,
+  'PUT /admin/anuncios-internos/:id': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,
@@ -1017,6 +1050,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/repartidores/:id/actividad': ficha('repartidor'),
   'GET /admin/repartidores/:id/dinero': ficha('repartidor'),
   'POST /admin/conductores-ciudad/:id/devolver-a-ganancias': DINERO,
+  'GET /admin/reservas-colgadas': DINERO,
+  'POST /admin/reservas-colgadas/devolver': DINERO,
   'GET /admin/repartidores/:id/mensajes': ficha('repartidor'),
   'PATCH /admin/repartidores/:id': ficha('repartidor'),
   'GET /admin/vehiculos': CONSULTA,
@@ -1172,6 +1207,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/equipos': DINERO,
   'POST /admin/equipos': DINERO,
   'GET /admin/equipos/:id': DINERO,
+  'GET /admin/socios-flota': DINERO,
+  'POST /admin/socios-flota': DINERO,
+  'PUT /admin/socios-flota/:id': DINERO,
   'GET /admin/lineas': DINERO,
   'POST /admin/lineas': DINERO,
   'POST /admin/lineas/mover': DINERO,

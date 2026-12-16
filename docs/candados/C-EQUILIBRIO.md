@@ -1,0 +1,7 @@
+## C-EQUILIBRIO: ningún pedido deja pérdida a Tumbite (13 oct 2026)
+
+- **Qué pasaba:** con envío desde 2,99 y servicio mínimo de 0,99, el pedido normal de la prueba (18,50 de comida, plan Inicial) dejaba a Tumbite en −0,69 después del cobro de Stripe (2,9 % + 30 centavos), porque Tumbite completa el pago mínimo de 5 dólares del repartidor. 307 combinaciones de pedido quedaban en pérdida.
+- **Arreglo (decidido por Richard: punto de equilibrio y competir):** envío desde 3,99 y servicio con mínimo de 1,99 en `CONFIG_DINERO_INICIAL`. Comisiones al restaurante y pago al repartidor sin cambios. Producción se actualiza sola al arrancar con `preciosDeFabrica` en `apps/servidor/src/esquema.ts`, que solo cambia la configuración guardada si era exactamente la de fábrica anterior (`CONFIG_DINERO_ANTERIOR`).
+- **Candados:** `packages/compartido/src/equilibrio.test.ts` (recorre pedidos de 10 a 150 dólares, distancias, propinas y planes, más el regalo que cubre todo el plato; en rojo comprobado: 307 pérdidas con los precios viejos) y la prueba de la actualización segura en `esquema.test.ts` (en rojo comprobado).
+- **Números, competencia y fuentes:** `docs/MODELO-DE-DINERO.md`. Guía pública nueva «Tumbite comparado con otras apps» (sección «Cómo cuidamos cada pedido»), solo con datos de las páginas oficiales de DoorDash y Uber Eats y la fecha de consulta.
+- **No tocar:** si alguien baja el envío o el servicio desde el superadmin, el candado no lo ve (vigila la fábrica); antes de bajar precios se corre la cuenta de `docs/MODELO-DE-DINERO.md`.
