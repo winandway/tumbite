@@ -22,7 +22,8 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'recorrido');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: van al almacén, fuera del paquete del sitio (C-PAQUETE-DIETA).
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 const ENTREGA = process.env.ENTREGA ?? '';
 
 const secreto = { 'x-reloj-secreto': SECRETO };
