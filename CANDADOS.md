@@ -1175,7 +1175,9 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SOPORTE-GERENTE](docs/candados/C-SOPORTE-GERENTE.md) · C-SOPORTE-GERENTE · la bandeja de soporte del gerente y las franjas de lo automático (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del gerente
 - [C-SOPORTE-UN-BUZON](docs/candados/C-SOPORTE-UN-BUZON.md) · C-SOPORTE-UN-BUZON — el correo de soporte de cada app (1 nov 2026, orden de Richard, todos los países)
 - [C-SQL-LOCAL-OCUPADA](docs/candados/C-SQL-LOCAL-OCUPADA.md) · C-SQL-LOCAL-OCUPADA (3 nov 2026). Todos los países.
+- [C-STRIPE-AVISO-EN-VUELTA](docs/candados/C-STRIPE-AVISO-EN-VUELTA.md) · C-STRIPE-AVISO-EN-VUELTA · nunca se borra el aviso de Stripe de una vista previa que sigue probando (16 dic 2026, sesión DevEx por orden de Gerencia: medir la vista previa en rojo) — todos los países · vistas previas por rama
 - [C-STRIPE-AVISO-PRINCIPAL](docs/candados/C-STRIPE-AVISO-PRINCIPAL.md) · C-STRIPE-AVISO-PRINCIPAL · El aviso principal es el que recibe los pagos
+- [C-STRIPE-AVISO-YA-BORRADO](docs/candados/C-STRIPE-AVISO-YA-BORRADO.md) · C-STRIPE-AVISO-YA-BORRADO · borrar un aviso de Stripe que otra vista previa ya borró cuenta como hecho (16 dic 2026, sesión DevEx por orden de Gerencia: medir la vista previa en rojo) — todos los países · vistas previas por rama
 - [C-STRIPE-AVISOS-PODA](docs/candados/C-STRIPE-AVISOS-PODA.md) · C-STRIPE-AVISOS-PODA · Los avisos de Stripe de prueba de las vistas previas se borran solos, con alarma antes del tope (1 dic 2026, Gerencia; segunda vez que frena) — herramientas de prueba
 - [C-STRIPE-AVISOS-POR-ANTIGUEDAD](docs/candados/C-STRIPE-AVISOS-POR-ANTIGUEDAD.md) · C-STRIPE-AVISOS-POR-ANTIGUEDAD (6 dic 2026) — todos los países (solo vistas previas, Stripe de prueba)
 - [C-STRIPE-AVISOS](docs/candados/C-STRIPE-AVISOS.md) · C-STRIPE-AVISOS: los avisos de Stripe se consultan y se crean desde el servidor (19 oct 2026)
