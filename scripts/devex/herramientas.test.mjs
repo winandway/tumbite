@@ -32,6 +32,19 @@ describe('C-ESTADO-MAC: semáforo de memoria', () => {
     ].join('\n');
     expect(contarProcesos(ps)).toMatchObject({ sesiones: 2, mcp: 1 });
   });
+  it('C-TOPE-SESIONES (16 dic): una sesión de la app son DOS procesos (lanzador y real) y cuenta como una', () => {
+    const bin =
+      '/Users/x/Library/Application Support/Claude/claude-code/2.1/claude.app/Contents/MacOS/claude';
+    const ps = [
+      `0 ${bin} --model=claude-opus-5-5 --session-id=aaa --thinking-display`,
+      `214016 ${bin} --model=claude-opus-5-5 --session-id=aaa --thinking-display`,
+      `0 ${bin} --model=claude-sonnet-5-5 --resume=bbb --allowedTools=x`,
+      `209920 ${bin} --model=claude-sonnet-5-5 --resume=bbb --allowedTools=x`,
+      '51200 claude --resume',
+    ].join('\n');
+    // Antes contaba 5: dieciséis «sesiones» en la Mac cuando eran ocho.
+    expect(contarProcesos(ps)).toMatchObject({ sesiones: 3, sesionesMb: 464 });
+  });
   it('rojo con presión crítica o poca memoria; amarillo con muchas sesiones; nunca dice que caben si es rojo', () => {
     expect(semaforo({ presion: 4, librePct: 50, swapUsadoPct: 10, sesiones: 1 }, 6)).toMatchObject({
       color: 'rojo',
