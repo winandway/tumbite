@@ -5,6 +5,7 @@ import { mundo } from './pruebas/ayuda';
 import { acreditarBienvenida } from './saldoRegalos';
 import { bonoBienvenidaDe, cargarSaldoConductor } from './saldoConductores';
 import { canarioBonoPendiente } from './canarioRegalos';
+import { barraActivacion, listosParaTrabajar } from './activacion';
 
 /**
  * C-BONO-CONDUCTOR-CANDADO (8 dic 2026, Richard: «los $5 de los conductores… eso es sagrado, eso no
@@ -269,5 +270,31 @@ describe('C-BONO-CONDUCTOR-CANARIO', () => {
     const c = await s.comoCliente('Conductor Sin Moto');
     await s.pasaAConductor(c);
     expect(await canarioBonoPendiente(s.m.DB)).toEqual([]);
+  });
+
+  // C-CANARIO-BONO-SIN-BARRA (16 dic 2026): el canario ya no arma la barra entera; su «listo» y su
+  // «listo sin saldo» tienen que ser EXACTAMENTE los de la barra, conductor por conductor.
+  it('el «listo» del canario, para varios a la vez, es el mismo de la barra de cada uno', async () => {
+    const s = await escenario();
+    const listo = await s.comoCliente('Conductor Listo');
+    const vid = await s.pasaAConductor(listo);
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "UPDATE vehiculo_documentos SET estado = 'aprobado', vence_en = '2030-01-01' WHERE vehiculo_id = ?",
+      ).bind(vid),
+      s.m.DB.prepare("UPDATE vehiculos SET estado = 'aprobado' WHERE id = ?").bind(vid),
+    ]);
+    const { activarVehiculoAprobadoSolo } = await import('./rutas/servicios');
+    await activarVehiculoAprobadoSolo(s.m.DB, listo.id, vid);
+    const sinMoto = await s.comoCliente('Conductor Sin Moto');
+    await s.pasaAConductor(sinMoto);
+    const ids = [listo.id, sinMoto.id, 'no-existe'];
+    const juntos = await listosParaTrabajar(s.m.DB, ids);
+    for (const id of ids) {
+      const b = await barraActivacion(s.m.DB, id);
+      expect(juntos.get(id)).toEqual({ listo: b.listo, listoSinSaldo: b.listoSinSaldo });
+    }
+    expect(juntos.get(listo.id)?.listo || juntos.get(listo.id)?.listoSinSaldo).toBe(true);
+    expect(juntos.get(sinMoto.id)).toEqual({ listo: false, listoSinSaldo: false });
   });
 });
