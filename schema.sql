@@ -3245,6 +3245,12 @@ CREATE TABLE IF NOT EXISTS ofertas_operacion (
   respondida_en TEXT,
   -- C-TIEMPOS-OPERACION (15 nov 2026): km del conductor a la recogida al ofrecérselo (mismo INSERT).
   km REAL,
+  -- C-OFERTAS-GUAYANA (15 dic 2026): de dónde salió el candidato ('tiempo_real' = app abierta, 'base' =
+  -- conectado con ubicación fresca), si el aviso salió al celular ('enviado', 'sin_telefono', 'no_enviado')
+  -- y cuándo la app la trajo para mostrarla. El recibo de entrega va en avisos_recibos. También en COLUMNAS.
+  fuente TEXT,
+  aviso_estado TEXT,
+  vista_en TEXT,
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado);
