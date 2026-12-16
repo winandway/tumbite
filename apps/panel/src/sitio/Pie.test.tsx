@@ -113,6 +113,8 @@ describe('pie de página y páginas por lugar', () => {
       '/brand',
       // C-DESCARGAS (4 nov 2026): la zona de descarga de las tres apps.
       '/download',
+      // C-PAGINA-ESTADO (15 dic 2026): la página pública de estado.
+      '/status',
       '/docs',
       '/panel',
       '/app/',

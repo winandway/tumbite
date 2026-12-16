@@ -3,6 +3,7 @@ import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
 import {
   SEGUNDOS_OFERTA_COMIDA,
+  type EstadoOferta,
   leerEstadoOfertaOperacion,
   leerEstadoOfertaPedido,
   textoNoDisponible,
@@ -41,6 +42,8 @@ import {
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
+  devolverReservasSinViaje,
+  horaDelEvento,
   reservaDeViaje,
   reservarComisionViaje,
 } from '../finanzas/conductor';
@@ -322,15 +325,18 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id').slice(0, 80);
   const comida = c.req.query('tipo') === 'oferta_pedido';
-  const estado = comida
+  const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
+  // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta solo sirve para el texto; la respuesta no cambia.
+  const { segundos: duro, ...estado } = leido;
   if (estado.disponible) return c.json(estado);
   const texto = textoNoDisponible(
     estado.motivo,
     idiomaDeLaPeticion((n) => c.req.header(n)),
     {
-      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : SEGUNDOS_OFERTA_OPERACION,
+      // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
+      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : (duro ?? SEGUNDOS_OFERTA_OPERACION),
       comida,
     },
   );
@@ -345,7 +351,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   await moverDespachoSiToca(c, u.id);
   const { results } = await base(c)
     .prepare(
-      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id,
+      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
@@ -374,6 +380,16 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
     )
     .bind(u.id)
     .all<Record<string, unknown>>();
+  // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
+  // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
+  if (results.some((f) => f.vista_en == null))
+    await base(c)
+      .prepare(
+        "UPDATE ofertas_operacion SET vista_en = datetime('now') WHERE conductor_id = ? AND estado = 'ofrecida' AND vista_en IS NULL",
+      )
+      .bind(u.id)
+      .run()
+      .catch((e: unknown) => console.error('ofertas: no se pudo marcar como vista', e));
   // C-BS-EN-MANO: la tasa fijada de cada viaje ofrecido; la del día se lee UNA vez por país y por
   // petición, solo para los que todavía no tienen la suya.
   const delDia = new Map<string, Promise<TasaFijada | null>>();
@@ -789,6 +805,16 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * «No se presentó»: la comisión apartada vuelve al conductor, el regalo al cupón y el Saldo Divoox
+ * entero al pasajero (C-SALDO-CLIENTE: el cargo, si lo hay, va como deuda como hoy). Idempotente.
+ */
+async function devolverApartadosNoShow(db: D1Database, id: string, conductorId: string) {
+  await devolverReservaViaje(db, id, conductorId, 'no_se_presento');
+  await liberarRegalo(db, id, 'no_se_presento');
+  await liberarSaldoViaje(db, id, 'no_se_presento');
+}
+
 viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
@@ -796,19 +822,25 @@ viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
   const { motivo } = await leerCuerpo(c, z.object({ motivo: z.string().max(200).default('') }));
   const ok = await liberarViaje(base(c), { operacionId: id, conductorId: u.id, motivo, clave });
   if (ok) {
-    // C-AVISOS-VIAJE: «Tu conductor canceló, buscamos otro».
-    await avisarPasoViaje(c.env, base(c), id, 'liberado');
+    // C-RESERVA-VIAJE-DEVUELTA: lo apartado vuelve ANTES del aviso (un aviso lento o fallido ya no
+    // deja la comisión apartada en un viaje que no es suyo).
     await devolverReservaViaje(base(c), id, u.id, 'soltado');
     await soltarRegaloConductor(base(c), id, u.id);
     await soltarSaldoConductor(base(c), id, u.id);
+    // C-AVISOS-VIAJE: «Tu conductor canceló, buscamos otro».
+    await avisarPasoViaje(c.env, base(c), id, 'liberado');
   }
   if (!ok) {
     // Reintento de una liberación que ya se hizo: la misma respuesta.
-    const hecho = await base(c)
-      .prepare('SELECT 1 FROM eventos_operacion WHERE idempotencia = ?')
-      .bind(clave)
-      .first();
-    if (hecho) return c.json({ ok: true });
+    const hora = await horaDelEvento(base(c), clave);
+    if (hora) {
+      // C-RESERVA-VIAJE-DEVUELTA: si el primer intento se cortó antes de devolver, se termina aquí
+      // (solo reservas de antes de soltarlo; la del conductor que lo tomó después no se toca).
+      await devolverReservasSinViaje(base(c), id, 'soltado', hora);
+      await soltarRegaloConductor(base(c), id, u.id);
+      await soltarSaldoConductor(base(c), id, u.id);
+      return c.json({ ok: true });
+    }
     throw new ErrorDatos('Este viaje ya no se puede soltar.', undefined, 409);
   }
   await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
@@ -1226,6 +1258,10 @@ viajes.post(
             : {}),
         });
       }
+      // C-RESERVA-VIAJE-DEVUELTA: «no se presentó» repetido termina las devoluciones que el primer
+      // intento pudo dejar a medias (idempotentes: nada vuelve dos veces).
+      if (op.estado === paso.hacia && nombre === 'no-se-presento')
+        await devolverApartadosNoShow(db, id, u.id);
       if (op.estado === paso.hacia) return c.json({ ok: true, estado: op.estado }); // reintento
       throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
     }
@@ -1408,12 +1444,7 @@ viajes.post(
         partes: cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano),
       });
     }
-    if (nombre === 'no-se-presento') {
-      await devolverReservaViaje(db, id, u.id, 'no_se_presento');
-      await liberarRegalo(db, id, 'no_se_presento');
-      // C-SALDO-CLIENTE: el saldo apartado vuelve entero (el cargo, si lo hay, va como deuda como hoy).
-      await liberarSaldoViaje(db, id, 'no_se_presento');
-    }
+    if (nombre === 'no-se-presento') await devolverApartadosNoShow(db, id, u.id);
     // M2: el pasajero que no se presentó debe el cargo de la tarifa copiada; en efectivo queda como
     // deuda para su próximo viaje (una sola por viaje).
     // C-VIAJE-TARJETA: con tarjeta, el cargo se cobra de la autorización en vez de quedar como deuda.

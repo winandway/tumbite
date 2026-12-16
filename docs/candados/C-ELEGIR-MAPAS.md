@@ -1,0 +1,6 @@
+## C-ELEGIR-MAPAS: «Cómo llegar» deja elegir la app de mapas también en comida y en viajes (10 nov 2026, pedido de Richard, punto D2) — todos los países
+
+- **Qué pasaba:** en comida, «Cómo llegar» abría Apple Maps en el iPhone y Google Maps en Android, sin preguntar y sin Waze. En Flex ya se podía elegir (C-FLEX-MAPAS, como Amazon Flex). Había tres copias de la misma lógica (comida, viajes y Flex).
+- **Qué se hizo:** `packages/compartido/src/mapas.ts` (`appsDeMapa`: Google Maps y Waze; en el iPhone además Apple Maps, primero) y la pieza única `apps/repartidor/src/comoLlegar.ts`, que muestra la ventanita nativa «Elige la app de mapas». La usan comida (`Inicio.tsx`: al restaurante, al cliente y en pedidos agrupados), viajes (`ViajeActivo.tsx`) y Flex (`MiRuta.tsx`). En la web abre Google Maps (no hay otra app que elegir).
+- **Prueba:** `packages/compartido/src/mapas.test.ts`: las apps por plataforma, la navegación por dirección escrita y el candado que revisa que ninguna pantalla de `apps/repartidor/src` arme por su cuenta un enlace de Apple Maps, Google Maps o Waze (comprobado en rojo el 10 nov con un archivo de más).
+- **Qué NO tocar:** no volver a escribir enlaces de mapas dentro de una pantalla: todo pasa por `comoLlegar`. El cambio entra a los celulares con la próxima compilación de Driver (ninguna compilación sin permiso de Gerencia).

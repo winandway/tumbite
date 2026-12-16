@@ -57,7 +57,8 @@ import {
   exigirPagoLocal,
   registrarPerdidaComida,
 } from '../internacional/pagoLocal';
-import { liberarReserva } from '../internacional/libro';
+import { reservaVigente, sentenciasLiberarSiSoltado } from '../internacional/libro';
+import { LOTE_RESERVAS_COLGADAS, repararReservasColgadas } from '../reservasColgadas';
 import {
   ESCRITURAS_VIGILANTE_PAGO_COMIDA,
   alAceptarRestaurante,
@@ -106,6 +107,7 @@ import {
   tomarMinuto,
   turnoDe,
   turnoPrevioDe,
+  yaEsSuMinuto,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -381,6 +383,9 @@ export async function soltarPedido(
   repartidorId: string,
   motivo = '',
 ): Promise<boolean> {
+  // Fase 2 + C-RESERVA-VIAJE-DEVUELTA: la comisión apartada vuelve al prepago EN EL MISMO LOTE que lo
+  // quita del pedido (solo si de verdad dejó de ser suyo). Un corte ya no la deja apartada.
+  const reserva = await reservaVigente(db, pedidoId, repartidorId);
   const hechos = await db.batch([
     // Para su tasa de finalización (C-REPARTIDOR-GRANDES): aceptó y no entregó.
     db
@@ -411,9 +416,12 @@ export async function soltarPedido(
     db
       .prepare("DELETE FROM avisos_pedido WHERE pedido_id = ? AND aviso = 'rest_llega_5'")
       .bind(pedidoId),
+    ...sentenciasLiberarSiSoltado(
+      db,
+      { pedidoId, repartidorId, ...reserva },
+      `soltado:${motivo}`.slice(0, 80),
+    ),
   ]);
-  // Fase 2: la comisión apartada para este pedido vuelve al prepago del repartidor.
-  await liberarReserva(db, pedidoId, repartidorId, `soltado:${motivo}`.slice(0, 80));
   // Si ya había pagado la comida en el local (solo lo permite soporte), esa compra queda como
   // pérdida pendiente de decisión y el siguiente repartidor registra su propio pago.
   if (await registrarPerdidaComida(db, pedidoId, `soltado: ${motivo}`.slice(0, 80)))
@@ -563,7 +571,7 @@ async function guardarMuestra(
   repartidorId: string,
   d: { lat: number; lng: number; precision?: number | null },
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-): Promise<{ muestras: Muestra[]; salto: boolean }> {
+): Promise<{ muestras: Muestra[]; salto: boolean; libre?: boolean }> {
   const nuevaYa: Muestra = {
     lat: d.lat,
     lng: d.lng,
@@ -575,6 +583,7 @@ async function guardarMuestra(
     return {
       muestras: anterior ? [nuevaYa, anterior] : [nuevaYa],
       salto: saltoImposible(anterior, nuevaYa),
+      libre: true,
     };
   }
   const leer = async () => {
@@ -2151,16 +2160,28 @@ export async function conectarRepartidor(
  */
 export const MOVIDO_MIN_M = 25;
 export const REFRESCO_POSICION_S = 60;
+/** C-GPS-TEMBLOR-SIN-ESCRIBIR: tope del umbral por precisión (Gerencia, 15 dic 2026). */
+export const TEMBLOR_MAX_M = 100;
 
 export function hayQueReescribirPosicion(
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-  d: { lat: number; lng: number },
+  d: { lat: number; lng: number; precision?: number | null },
   ahora = Date.now(),
+  /**
+   * C-GPS-TEMBLOR-SIN-ESCRIBIR (15 dic 2026): sin pedido ni viaje, un salto menor que la precisión que
+   * reporta el celular es temblor del GPS, no movimiento. Con trabajo activo no se usa (todo igual).
+   */
+  libre = false,
 ): boolean {
   if (ficha.lat == null || ficha.lng == null || !ficha.ubicacion_en) return true;
   const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
+  // El piso de 60 s no cambia: la hora de señal (ubicacion_en) sigue al día igual que hoy.
   if (!Number.isFinite(en) || ahora - en >= REFRESCO_POSICION_S * 1000) return true;
-  return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= MOVIDO_MIN_M;
+  // Nunca más de TEMBLOR_MAX_M: un celular que dice 2 km de precisión no congela en el mapa a quien se mueve.
+  const umbral = libre
+    ? Math.min(TEMBLOR_MAX_M, Math.max(MOVIDO_MIN_M, Number(d.precision) || 0))
+    : MOVIDO_MIN_M;
+  return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= umbral;
 }
 
 /**
@@ -2315,7 +2336,7 @@ async function recibirUbicacion(
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
   if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
-  const { muestras, salto } = await guardarMuestra(db, u.id, d, ficha);
+  const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
     const activo = await db
@@ -2328,7 +2349,7 @@ async function recibirUbicacion(
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
     return { ok: true, salto: true };
   }
-  if (hayQueReescribirPosicion(ficha, d)) {
+  if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
     const aqui = await cobertura(db, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
@@ -3829,7 +3850,11 @@ export async function correrRelojUnaVez(
   // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
   // después de la media hora a las del final de la lista.
   const periodicas = todasPeriodicas
-    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)))
+    // C-RELOJ-ESCALONADO: cada pesada en su minuto, no todas en la primera vuelta de la hora.
+    .filter(
+      (t) =>
+        lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana),
+    )
     .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
     .sort(
       (a, b) =>
@@ -3984,6 +4009,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'cuentas_trabadas',
     critica: false,
     cada: 'hora',
+    minuto: 20, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 500,
     correr: async (env, db) => {
       const { revisarCuentasTrabadas } = await import('../cuentasTrabadas');
@@ -4038,6 +4064,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       const { revisarComerciosPendientes } = await import('../revisorComercios');
       await revisarComerciosPendientes(env, db);
     },
+  },
+  // C-RESERVA-VIAJE-DEVUELTA: la comisión que quedó apartada en un viaje o pedido que ya no es del
+  // conductor (una petición cortada entre cambiar el estado y devolver) vuelve sola a los 10 minutos.
+  // Solo lo apartado desde que este arreglo corre en producción; lo anterior espera a Richard.
+  {
+    nombre: 'reservas_colgadas',
+    critica: true,
+    cada: 'media_hora',
+    escriturasEsperadas: LOTE_RESERVAS_COLGADAS * 4,
+    correr: (_env, db) => repararReservasColgadas(db),
   },
   {
     nombre: 'pedidos_reemplazo_vencidos',
@@ -4219,6 +4255,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'regalos_al_80',
     critica: false,
     cada: 'hora',
+    minuto: 30, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 20,
     correr: async (_env, db) => {
       await avisarRegalosAl80(db);
@@ -4239,6 +4276,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'canario_bono_conductor',
     critica: false,
     cada: 'hora',
+    minuto: 40, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 60,
     correr: async (env, db) => {
       await canarioBonoPendiente(db, env);
@@ -4369,6 +4407,22 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-PAGINA-ESTADO: la página pública de estado. Cierra el mantenimiento de una publicación cuando ya
+  // corre la versión nueva, y abre o calma el incidente automático ante una ráfaga de errores. Sin nada
+  // abierto y sin ráfagas: dos lecturas y cero escrituras.
+  {
+    nombre: 'estado_publico',
+    critica: false,
+    // C-RELOJ-FONDO: sin apuro; corre después de las urgentes y nunca les come el turno.
+    fondo: true,
+    escriturasEsperadas: 4,
+    correr: async (_env, db) => {
+      const { estadoPublicoToca, vueltaEstadoPublico } = await import('../estadoPublico');
+      // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
+      if (!estadoPublicoToca()) return { saltada: 'minuto_reservado' };
+      return vueltaEstadoPublico(db);
+    },
+  },
   // C-AVISOS-GENERALES: los avisos a conductores que salen (programados y por tandas de 300, con sus
   // reintentos) y las novedades de cada tren como borrador. Sin avisos vivos: dos lecturas y cero
   // escrituras; con un aviso saliendo, una fila por conductor atendido.
@@ -4398,6 +4452,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     escriturasEsperadas: 600,
     correr: (env, db) => desconectarSinUbicacion(env, db),
+  },
+  // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
+  // lectura por el índice parcial de los conectados; no escribe nada.
+  {
+    nombre: 'despertar_sin_senal',
+    critica: false,
+    escriturasEsperadas: 0,
+    correr: async (env, db) => {
+      const { despertarSinSenal } = await import('../despertarSinSenal');
+      await despertarSinSenal(env, db);
+    },
   },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).

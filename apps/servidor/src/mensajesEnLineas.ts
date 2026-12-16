@@ -6,6 +6,15 @@ import { MENSAJE_EQUIPO_DE_ZONA } from '@tumbite/compartido';
 export const MENSAJES_EN_LINEAS: [string, string][] = [
   // C-MODELO-GERENTE-ZONA
   [MENSAJE_EQUIPO_DE_ZONA.es, MENSAJE_EQUIPO_DE_ZONA.en],
+  // C-SOCIO-FLOTA
+  ['Esta cuenta no tiene una flota.', 'This account doesn’t have a fleet.'],
+  ['No pudimos crear el código. Intenta de nuevo.', 'We couldn’t create the code. Try again.'],
+  ['Ese Socio de Flota ya no existe.', 'That Fleet Partner no longer exists.'],
+  [
+    'No encontramos esa cuenta. Tiene que estar registrada en Divoox con ese correo o celular.',
+    'We couldn’t find that account. It must be registered in Divoox with that email or cell phone.',
+  ],
+  ['Ya estás en la flota de otro socio.', 'You’re already in another partner’s fleet.'],
   [
     'Ese líder ya tiene otra invitación pendiente. Anúlala antes.',
     'That leader already has another pending invitation. Cancel it first.',

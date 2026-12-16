@@ -56,7 +56,11 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   -- C-AVISO-ACTUALIZAR: la versión instalada (de la cabecera de la app) y la última versión de la que ya
   -- se le avisó a este teléfono (un aviso por versión). También en COLUMNAS.
   version TEXT,
-  aviso_version TEXT
+  aviso_version TEXT,
+  -- C-RASTREO-NO-SE-APAGA (15 dic 2026): marca y modelo del teléfono (de la app), para medir las
+  -- desconexiones por fabricante (Xiaomi, Samsung, Tecno…). También en COLUMNAS.
+  fabricante TEXT,
+  modelo TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
 
@@ -69,6 +73,26 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   actualizado_por TEXT REFERENCES usuarios(id),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en
+-- anunciosInternos.ts). «apagado» es el interruptor de Configuración; «alcanzados», cuántas personas
+-- distintas lo vieron (al llegar a su meta se apaga solo).
+CREATE TABLE IF NOT EXISTS anuncios_estado (
+  id TEXT PRIMARY KEY,
+  apagado INTEGER NOT NULL DEFAULT 0,
+  alcanzados INTEGER NOT NULL DEFAULT 0,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-ANUNCIOS-CON-TOPE: una fila por persona y anuncio, solo la primera vez que lo ve. «persona» es un
+-- número al azar de su celular o navegador, nunca un nombre ni una cuenta.
+CREATE TABLE IF NOT EXISTS anuncios_alcance (
+  anuncio_id TEXT NOT NULL,
+  persona TEXT NOT NULL,
+  visto_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (anuncio_id, persona)
+) WITHOUT ROWID;
 
 -- C-AVISOS-PARA-TODOS (6 dic 2026): el permiso de avisos de cada cuenta en cada app del celular
 -- (concedido, negado o sin preguntar). La app lo manda solo cuando cambia; el servidor no reescribe
@@ -3245,6 +3269,12 @@ CREATE TABLE IF NOT EXISTS ofertas_operacion (
   respondida_en TEXT,
   -- C-TIEMPOS-OPERACION (15 nov 2026): km del conductor a la recogida al ofrecérselo (mismo INSERT).
   km REAL,
+  -- C-OFERTAS-GUAYANA (15 dic 2026): de dónde salió el candidato ('tiempo_real' = app abierta, 'base' =
+  -- conectado con ubicación fresca), si el aviso salió al celular ('enviado', 'sin_telefono', 'no_enviado')
+  -- y cuándo la app la trajo para mostrarla. El recibo de entrega va en avisos_recibos. También en COLUMNAS.
+  fuente TEXT,
+  aviso_estado TEXT,
+  vista_en TEXT,
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado);
@@ -3322,6 +3352,9 @@ CREATE TABLE IF NOT EXISTS libro (
 CREATE INDEX IF NOT EXISTS libro_cuenta ON libro(cuenta_id, bolsillo, pais, moneda);
 CREATE INDEX IF NOT EXISTS libro_pedido ON libro(pedido_id);
 CREATE UNIQUE INDEX IF NOT EXISTS libro_referencia_unica ON libro(referencia) WHERE referencia IS NOT NULL;
+-- C-RESERVA-VIAJE-DEVUELTA (16 dic 2026): la reparación del reloj busca lo apartado por fecha (desde el
+-- corte y de más de 10 minutos), sin recorrer todas las reservas de viajes y comida en cada vuelta.
+CREATE INDEX IF NOT EXISTS libro_reservado_fecha ON libro(creado_en) WHERE bolsillo = 'reservado';
 -- C-LECTURAS-SALUD: solo el dinero «directo» (cobro en mano): excedentes y comida sin entregar.
 CREATE INDEX IF NOT EXISTS libro_directo ON libro(concepto, pedido_id) WHERE bolsillo = 'directo';
 -- C-PUNTOS-QUIEN-PAGA: la puesta al día de los puntos entra solo por las tarifas de servicio de viaje.
@@ -5290,6 +5323,9 @@ CREATE TABLE IF NOT EXISTS cargas_saldo_conductor (
 CREATE INDEX IF NOT EXISTS cargas_saldo_conductor_quien ON cargas_saldo_conductor(conductor_id, creado_en);
 -- Un solo regalo de arranque por conductor, para siempre.
 CREATE UNIQUE INDEX IF NOT EXISTS cargas_saldo_regalo_nuevo ON cargas_saldo_conductor(conductor_id) WHERE tipo = 'regalo_nuevo';
+-- C-RELOJ-LIVIANO (15 dic 2026): lo regalado en cada ciudad (total y últimas 24 h) se lee por aquí, sin
+-- recorrer todos los regalos por cada ciudad (el aviso del 80 % leía unas 100.000 filas por hora).
+CREATE INDEX IF NOT EXISTS cargas_saldo_regalo_zona ON cargas_saldo_conductor(zona_id, creado_en) WHERE tipo = 'regalo_nuevo';
 -- C-CREDITO-CONDUCTOR (8 dic 2026, Richard): hasta cuánto puede quedar en negativo el saldo prepago de
 -- un conductor de la ciudad para pagar la COMISIÓN de una carrera. Sin fila: el límite de fábrica
 -- (10 USD donde el saldo va en dólares; 0 en otra moneda). 0 apaga el crédito en la ciudad.
@@ -5444,6 +5480,28 @@ CREATE TABLE IF NOT EXISTS miembros_equipo (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS miembros_equipo_equipo ON miembros_equipo(equipo_id, creado_en);
+-- C-SOCIO-FLOTA (16 dic 2026, orden escrita de Richard): el Socio de Flota tiene su código, su enlace /join y
+-- su QR. Quien se registra con ese código queda en SU flota (flota_socio) Y sigue en el equipo del Gerente de
+-- Zona de su ciudad (miembros_equipo, por la ciudad): no se le quita nada al Gerente. No es una línea con jefe:
+-- el socio solo MIRA su flota (no aprueba verificaciones ni saca a nadie). Sin tope de conductores.
+CREATE TABLE IF NOT EXISTS socios_flota (
+  id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  codigo TEXT NOT NULL UNIQUE,
+  -- Su cuenta de Divoox (para entrar a «Mi flota»); vacía hasta que el equipo la une.
+  usuario_id TEXT,
+  activo INTEGER NOT NULL DEFAULT 1,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS socios_flota_usuario ON socios_flota(usuario_id);
+CREATE TABLE IF NOT EXISTS flota_socio (
+  usuario_id TEXT PRIMARY KEY,
+  socio_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flota_socio_socio ON flota_socio(socio_id, creado_en);
 -- C-LINEAS-TAXI (19 nov 2026): una LÍNEA de taxi o mototaxi es un equipo con líder (equipos) más estos datos.
 -- Separada de los referidos: entrar a una línea no da premios. Un conductor, una sola línea (miembros_equipo).
 CREATE TABLE IF NOT EXISTS lineas (
@@ -8034,6 +8092,44 @@ CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_pendientes
 CREATE INDEX IF NOT EXISTS idx_avisos_generales_destinos_usuario
   ON avisos_generales_destinos (usuario_id, enviado_en);
 
+-- C-PAGINA-ESTADO (15 dic 2026, Richard por Gerencia): la página pública de estado
+-- (https://divoox.com/status y /es/estado). Los incidentes y mantenimientos que escribe el equipo desde
+-- «Estado público», los que abre una publicación de la plataforma y los que abre el reloj ante una
+-- ráfaga de errores. Todo su texto es público (español e inglés); nada interno.
+CREATE TABLE IF NOT EXISTS estado_incidentes (
+  id TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL DEFAULT 'incidente' CHECK (tipo IN ('incidente', 'mantenimiento')),
+  origen TEXT NOT NULL DEFAULT 'equipo' CHECK (origen IN ('equipo', 'automatico', 'publicacion')),
+  clave TEXT UNIQUE,
+  titulo_es TEXT NOT NULL,
+  titulo_en TEXT NOT NULL,
+  componentes TEXT NOT NULL DEFAULT '[]',
+  gravedad TEXT NOT NULL DEFAULT 'menor' CHECK (gravedad IN ('menor', 'mayor', 'critica')),
+  estado TEXT NOT NULL DEFAULT 'investigando'
+    CHECK (estado IN ('investigando', 'identificado', 'vigilando', 'resuelto', 'programado', 'en_curso', 'completado')),
+  inicio TEXT NOT NULL,
+  fin TEXT,
+  fin_previsto TEXT,
+  creado_por TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_estado_incidentes_inicio ON estado_incidentes (inicio);
+CREATE INDEX IF NOT EXISTS idx_estado_incidentes_estado ON estado_incidentes (estado);
+
+-- Cada actualización publicada («qué estamos haciendo ahora»), con su hora.
+CREATE TABLE IF NOT EXISTS estado_actualizaciones (
+  id TEXT PRIMARY KEY,
+  incidente_id TEXT NOT NULL,
+  estado TEXT NOT NULL,
+  texto_es TEXT NOT NULL,
+  texto_en TEXT NOT NULL,
+  creado_por TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_estado_actualizaciones_incidente
+  ON estado_actualizaciones (incidente_id, creado_en);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
@@ -8060,4 +8156,3 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
-

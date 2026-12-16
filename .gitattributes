@@ -1,0 +1,5 @@
+# C-CANDADOS-UN-ARCHIVO y C-NOVEDADES-UN-ARCHIVO: índices GENERADOS que git une solo, sin choque.
+# El controlador lo configura `node scripts/devex/ganchos.mjs instalar` (C-GANCHOS-CENTRALES); sin él,
+# git usa la unión de texto de siempre y el gancho del commit regenera el índice.
+CANDADOS.md merge=candados
+apps/servidor/src/novedadesConductores.ts merge=novedades

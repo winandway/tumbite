@@ -104,3 +104,22 @@ describe('C-OFERTA-NO-DISPONIBLE · el toque de un aviso de oferta (8 dic 2026, 
     expect(inicio).toMatch(/Alert\.alert\(r\.titulo/);
   });
 });
+
+/**
+ * C-DESPERTAR-SIN-SENAL (15 dic 2026): el aviso silencioso con el que el servidor despierta a Driver
+ * nunca se muestra ni suena, ni con la app abierta. Rojo comprobado: sin la regla, sale arriba y suena.
+ */
+describe('C-DESPERTAR-SIN-SENAL: el aviso que despierta a Driver es silencioso', () => {
+  it('ni arriba, ni en la lista, ni con sonido, delante o detrás', () => {
+    for (const alFrente of [true, false])
+      expect(comoMostrarEnPrimerPlano({ tipo: 'rearmar_ubicacion' }, alFrente)).toEqual({
+        esOferta: false,
+        comportamiento: {
+          shouldShowBanner: false,
+          shouldShowList: false,
+          shouldPlaySound: false,
+          shouldSetBadge: false,
+        },
+      });
+  });
+});

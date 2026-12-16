@@ -1,0 +1,64 @@
+# Mediciones en el emulador telefono_pruebas (Android 36), 15 dic 2026, hora del emulador EST
+# Driver de pruebas (mismo código de rastreo que 0.1.103, expo-location 57.0.22) frente a Traccar Client 7.9
+# entregas = 'Handling job' de expo-task-manager; procesadas = 'Finished task'; envios Traccar = POST recibidos en el receptor local
+F0 fondo con boton de inicio (repeticion) | 120s | Driver: proceso vivo, frente si, tareas 2 | Traccar: proceso vivo, frente si, envios 5
+Base Driver al frente | 120s | Driver: proceso vivo, frente si, entregas 13, procesadas 13 | Traccar: proceso vivo, frente si, envios 7
+F0 fondo boton de inicio | 180s | Driver: proceso vivo, frente si, entregas 79, procesadas 0 | Traccar: proceso vivo, frente si, envios 8
+F0b tras cuelgue y reinicio solo, sin abrir la app | 120s | Driver: proceso vivo, frente si, entregas 50, procesadas 0 | Traccar: proceso vivo, frente si, envios 6
+F0c fondo tras reabrir | 180s | Driver: proceso vivo, frente si, entregas 12, procesadas 12 | Traccar: proceso vivo, frente si, envios 12
+F1 Doze forzado sin cargador | 180s | Driver: proceso vivo, frente si, entregas 12, procesadas 12 | Traccar: proceso vivo, frente si, envios 12
+F2 cubeta restringida | 180s | Driver: proceso vivo, frente si, entregas 12, procesadas 12 | Traccar: proceso vivo, frente si, envios 12
+F2b bateria restringida por el usuario (sin correr en segundo plano) | 180s | Driver: proceso vivo, frente no, entregas 0, procesadas 0 | Traccar: proceso vivo, frente no, envios 0
+F2c tras quitar la restriccion, sin abrir | 120s | Driver: proceso vivo, frente no, entregas 0, procesadas 0 | Traccar: proceso vivo, frente no, envios 0
+F2d tras abrir cada app una vez | 120s | Driver: proceso vivo, frente si, entregas 8, procesadas 8 | Traccar: proceso vivo, frente no, envios 0
+F3 quitada de recientes | 150s | Driver: proceso vivo, frente si, entregas 11, procesadas 11 | Traccar: proceso vivo, frente si, envios 10
+F3b Driver quitada de recientes | 150s | Driver: proceso vivo, frente si, entregas 10, procesadas 10 | Traccar: proceso vivo, frente si, envios 10
+F4 proceso matado (am crash) | 180s | Driver: proceso vivo, frente si, entregas 90, procesadas 0 | Traccar: proceso vivo, frente si, envios 6
+F5 previo, Driver reabierta | 60s | Driver: proceso vivo, frente si, entregas 30, procesadas 30 | Traccar: proceso vivo, frente si, envios 2
+F5 tras reiniciar el telefono, sin abrir las apps | 180s | Driver: proceso vivo, frente no, entregas 0, procesadas 0 | Traccar: proceso vivo, frente si, envios 12
+
+## Líneas clave del registro (adb logcat), sin datos personales
+12-15 19:00:37.533   656   689 I ActivityManager: Start proc 3179:com.windoce.tumbite.driver/u0a305 for broadcast {com.windoce.tumbite.driver/expo.modules.taskManager.TaskBroadcastReceiver}
+12-15 19:00:37.793  3179  3179 W LocationTaskConsumer: Foreground location task cannot be started while the app is in the background!
+12-15 19:00:38.126   656   689 I ActivityManager: Start proc 3280:org.traccar.client/u0a215 for broadcast {org.traccar.client/org.traccar.client.AutostartReceiver}
+----- pid 6987 at 2026-12-15 18:19:03.911669844-0500 -----
+"mqt_v_js" prio=5 tid=28 Runnable
+  | group="main" sCount=0 ucsCount=0 flags=0 obj=0x20a33b8 self=0xb400006e2d58feb0
+  | sysTid=7019 nice=-4 cgrp=foreground sched=0/0 handle=0x6d1491e500
+  | state=R schedstat=( 71496945969 104606558825 38611 ) utm=5690 stm=1458 core=3 HZ=100
+  | stack=0x6d1481b000-0x6d1481d000 stackSize=1037KB
+  | held mutexes= "mutator lock"(shared held)
+  at java.util.LinkedHashMap$LinkedHashIterator.nextNode(LinkedHashMap.java:1059)
+  at java.util.LinkedHashMap$LinkedKeyIterator.next(LinkedHashMap.java:1084)
+  at android.icu.impl.locale.LocaleDistance.isParadigmLSR(LocaleDistance.java:545)
+  at android.icu.util.LocaleMatcher.<init>(LocaleMatcher.java:694)
+  at android.icu.util.LocaleMatcher.<init>(unavailable:0)
+  at android.icu.util.LocaleMatcher$Builder.build(LocaleMatcher.java:581)
+  at android.icu.util.ULocale.acceptLanguage(ULocale.java:2521)
+  at com.facebook.hermes.intl.LocaleMatcher.bestFitBestAvailableLocale(LocaleMatcher.java:123)
+  at com.facebook.hermes.intl.LocaleMatcher.bestFitMatch(LocaleMatcher.java:139)
+  at com.facebook.hermes.intl.LocaleResolver.resolveLocale(LocaleResolver.java:39)
+  at com.facebook.hermes.intl.DateTimeFormat.initializeDateTimeFormat(DateTimeFormat.java:246)
+  at com.facebook.hermes.intl.DateTimeFormat.<init>(DateTimeFormat.java:438)
+  at com.facebook.jni.NativeRunnable.run(Native method)
+12-15 19:00:25.493   456   456 I Zygote  : Process 986 exited due to signal 9 (Killed)
+12-15 19:00:33.025   456   456 I Zygote  : Process 1479 exited due to signal 9 (Killed)
+
+## Del informe del emulador (bugreport) antes del reinicio
+12-15 18:19:58.454  1000   662  8054 E ActivityManager: ANR in com.windoce.tumbite.driver
+12-15 18:19:58.454  1000   662  8054 E ActivityManager: Reason: No response to onStartJob
+12-15 18:22:35.704  1000   662   707 I ActivityManager: Killing 6987:com.windoce.tumbite.driver/u0a305 (adj 50): user request after error
+12-15 18:22:36.240  1000   662  2908 W ActivityManager: Scheduling restart of crashed service com.windoce.tumbite.driver/expo.modules.location.services.LocationTaskService in 1432746ms for start-requested
+12-15 18:22:36.240  1000   662  2908 W ActivityManager: Scheduling restart of crashed service com.windoce.tumbite.driver/expo.modules.taskManager.TaskJobService in 1000ms for connection
+12-15 18:22:36.265  root   454   454 I Zygote  : Process 6987 exited due to signal 9 (Killed)
+12-15 18:22:38.243 10305  8568  8568 W LocationTaskConsumer: Foreground location task cannot be started while the app is in the background!
+12-15 18:22:39.303 10305  8568  8600 W ReactNativeJS: No task registered for key expo-task-manager
+
+## Prueba F4 (am crash a las dos apps, 18:54), copiado de adb logcat en ese momento
+ActivityManager: Scheduling restart of crashed service com.windoce.tumbite.driver/expo.modules.location.services.LocationTaskService in 5730984ms for start-requested
+ActivityManager: Scheduling restart of crashed service org.traccar.client/.TrackingService in 1000ms for start-requested
+LocationTaskConsumer: Foreground location task cannot be started while the app is in the background!
+12-15 18:54:50.690 12366 12402 W ReactNativeJS: No task registered for key expo-task-manager
+
+## CPU (top) con la pantalla de inicio de Driver conectada: 34.6 %, 51.8 %, 100 %, 92.3 % (memoria 238 a 325 MB); en el fondo: 0 %
+## Servidor de pruebas (lectura pública del recorrido compartido) a las 00:03:51 UTC: conectado=True, ubicacionEn=2026-12-15 23:58:51 (justo antes del reinicio): cinco minutos sin ubicación y sigue «conectado».

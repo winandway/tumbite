@@ -3,9 +3,30 @@
 Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
 Las reglas globales de Richard aplican; estas se suman.
 
+## CÓMO SE TRABAJA SIN CUELLO DE BOTELLA (REGLA PRINCIPAL, Gerencia por orden de Richard, 16 dic 2026)
+
+> La orden de Richard: terminar la emergencia, parar y matar el cuello de botella de raíz, con la solución en el repositorio y no en la memoria de una sesión (alterna dos cuentas de Claude). Plan: contrapropuesta de Gerencia al plan CI/CD, fase 1.
+
+- **Ganchos centrales (C-GANCHOS-CENTRALES).** Todas las copias usan UNA carpeta de ganchos con ruta absoluta en la carpeta común de git, generada desde origin/main: el commit solo pasa formato y secretos de lo preparado; el empuje, el pre-push ligero. Se pone al día y se repara sola en cada gancho. Si algo falla: `node scripts/devex/ganchos.mjs instalar`; para ver el estado de todas: `… inventario`. Nunca `--no-verify` ni `HUSKY=0`, y nunca se edita la carpeta central a mano.
+- **Un archivo por candado y por novedad (C-CANDADOS-UN-ARCHIVO, C-NOVEDADES-UN-ARCHIVO).** Candado nuevo: `node scripts/devex/candados.mjs nuevo C-NOMBRE`. Novedad nueva: `node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`. CANDADOS.md y `novedadesConductores.ts` son índices generados: nunca se editan a mano y git los une solo.
+- **Unir una rama vieja.** Si choca en CANDADOS.md o en `novedadesConductores.ts`: `node scripts/devex/candados.mjs resolver` y `node scripts/devex/novedades.mjs resolver`; con los ganchos centrales instalados lo hace solo la unión.
+- **Cada copia con su instalación (C-INSTALACION-PROPIA).** `node scripts/devex/instalar.mjs` (npm ci con la caché compartida, unos 15 s). Ninguna copia usa los paquetes de la carpeta principal.
+- **La Mac al empezar (C-ARRANQUE-SESION, C-ESTADO-MAC).** Cada sesión corre sola `scripts/devex/arranque.mjs`: repara los ganchos, avisa si falta la instalación y da el semáforo de memoria. En amarillo o rojo no se abren sesiones ni compuertas pesadas. Nunca se cierran procesos ajenos.
+- **Copias que sobran (C-COPIAS-LIMPIEZA-EN-SECO).** `node scripts/devex/copias.mjs inventario --salida <archivo>` lista las que se podrían limpiar. No borra: borrar es orden de Gerencia.
+- **Medir (C-MEDICION-DEVEX).** `node scripts/devex/eventos.mjs informe --dias 7`: p50, p90 y p95 de cada tramo, del commit a la versión confirmada en producción. No escribe en ninguna base.
+- **Las pruebas de verdad corren en la nube** (verify por commit). En la Mac no se corren baterías completas. Ninguna prueba se borra ni se salta para poner algo en verde.
+
+## NINGÚN ANUNCIO EMERGENTE SIN TOPE (REGLA PRINCIPAL, Richard, 16 dic 2026)
+
+> Sus palabras: _«molesta mucho… una página profesional no puede tener el mismo banner mostrándose cada rato. Eso es inaudito… Registra un camión cuando ese no es el fuerte… lo que buscamos son restaurantes… si hay un toggle, desconéctalo, que no salga más desde el servidor»_.
+
+- Todo anuncio emergente o banner que salga encima (web, Driver, la app Divoox, Merchant) lleva SIEMPRE: tope por persona (dos veces como mucho, nunca dos días seguidos; si lo cierra o toca el botón, no vuelve), meta de alcance (personas distintas; al llegar se apaga solo), interruptor en el servidor (Configuración → «Anuncios emergentes», lo apaga al instante sin compilar) y fecha de fin.
+- Vive en una sola pieza (`packages/compartido/src/anunciosInternos.ts` y `/datos/anuncios-internos`). Mirar no escribe en la base: solo la primera vez de cada persona, una fila.
+- Lo que buscamos ahora son restaurantes: nada de camiones sin orden escrita de Richard. Candado C-ANUNCIOS-CON-TOPE.
+
 ## CADA NOVEDAD PARA LOS CONDUCTORES DEJA SU AVISO LISTO (REGLA, Richard por Gerencia, 13 dic 2026)
 
-- Si una rama cambia algo que el conductor tiene que saber (una función nueva, un arreglo, un paso distinto en Driver), agrega en el mismo cambio su entrada a `NOVEDADES_CONDUCTORES` (`apps/servidor/src/novedadesConductores.ts`), en español y en inglés, con su botón y su país si aplica. Al llegar a producción aparece como borrador en «Avisos a conductores» para que Gerencia lo revise y lo mande; nunca sale solo. Candado C-AVISOS-GENERALES.
+- Si una rama cambia algo que el conductor tiene que saber (una función nueva, un arreglo, un paso distinto en Driver), agrega en el mismo cambio su novedad: un archivo nuevo en `apps/servidor/src/novedades/` (`node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`), en español y en inglés, con su botón y su país si aplica. El índice `NOVEDADES_CONDUCTORES` se genera solo (C-NOVEDADES-UN-ARCHIVO). Al llegar a producción aparece como borrador en «Avisos a conductores» para que Gerencia lo revise y lo mande; nunca sale solo. Candado C-AVISOS-GENERALES.
 
 ## UN SOLO GERENTE DE ZONA, SIN LÍNEAS CON JEFE (REGLA PRINCIPAL, Richard, 30 nov 2026)
 
@@ -228,7 +249,7 @@ INVESTIGACIÓN → EVIDENCIA [REA] / [OBS] / [DOC] → DIAGRAMA → COMPARACIÓN
 - `docs/PANTALLAS-Y-PLAN.md` — mapa de pantallas y los 10 pasos de la Fase 1.
 - `docs/ROADMAP-DIVOOX.md` — EL PLAN MAESTRO desde el 29 oct: estado de cada servicio y las siete etapas en orden. La fila (`FILA.md`) lo sigue. (`docs/ROADMAP.md` queda como historia.)
 - `PENDIENTES.md` — la fila; los 👤 dependen de Richard.
-- `CANDADOS.md` — lo que funciona y no se toca.
+- `CANDADOS.md` — índice GENERADO de lo que funciona y no se toca; cada candado vive en `docs/candados/<ID>.md` (`node scripts/devex/candados.mjs leer <palabra>`; uno nuevo con `… nuevo C-NOMBRE`). Nunca se escribe dentro de CANDADOS.md.
 - `VERIFICAR-PAGOS.md` — estado del circuito de pagos. Se lee ANTES de decir nada sobre cobros.
 - `docs/RESTAURAR-RESPALDO.md` — cómo se restaura la base desde una copia (pruebas y, a mano, producción).
 - `docs/CONTRATO-YADOMINIOS.md` — cómo se publica.

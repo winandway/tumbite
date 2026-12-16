@@ -1,0 +1,133 @@
+import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
+
+/**
+ * C-PAGINA-ESTADO (15 dic 2026) — todos los países. «Estado público» del superadmin: lo que ve el
+ * público en divoox.com/status, la detección automática, y cómo se publica un incidente con sus
+ * actualizaciones. Ayuda INTERNA (no va a Docs públicos). Capturas: scripts/docs/capturas-estado-publico.mjs.
+ */
+const cap = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
+  archivo: `estado-publico-${nombre}-${idioma}.webp`,
+  alt,
+  pie,
+});
+
+export const estadoPublico: Record<IdiomaAyuda, GuiaAyuda> = {
+  es: {
+    id: 'public-status',
+    titulo: 'Estado público (la página de estado)',
+    resumen:
+      'Aquí se maneja lo que el público ve en divoox.com/status: la franja verde, amarilla o roja, los incidentes con cada actualización, el mantenimiento programado y el historial de 90 días.',
+    explicacion: [
+      'Dónde está: en el menú, en Operación, «Estado público». Lo ve quien tiene permiso de monitoreo; publicar, corregir y borrar pide permiso de configuración.',
+      'La franja: verde cuando todo funciona; amarilla cuando un servicio va lento o con errores; roja cuando hay un incidente en curso, con la hora en que empezó y un contador que corre solo; gris durante un mantenimiento. La página pública se actualiza sola cada minuto.',
+      'Lo automático: el sistema mira los errores de los últimos cinco minutos. Si un servicio pasa de 25 errores lo pinta amarillo y si pasa de 100, rojo; si la base de datos está ocupada, pinta todos. Cuando algo cae en rojo y nadie abrió un incidente, el sistema abre uno solo («Abierto por el sistema»), lo pasa a «Vigilando» tras 10 minutos sin errores y lo resuelve tras 30. Si el equipo escribe una actualización, el sistema ya no lo toca: lo cierra el equipo.',
+      'Cada publicación de la plataforma abre un «Mantenimiento: actualización de la plataforma» corto, que se cierra solo cuando la versión nueva ya está en línea (o a los 15 minutos). Si duró menos de 10 minutos, no queda en el historial público.',
+      'Cómo se escribe: en español y en inglés, en palabras simples, como si se lo explicaras a un cliente. Nunca nombres de proveedores, tablas, rutas ni personas del equipo: el servidor rechaza esas palabras. El botón «Textos de ejemplo» llena un texto para cada paso.',
+      'Los pasos de un incidente son los de las grandes páginas de estado: Investigando, Identificado, Vigilando y Resuelto. Al marcar «Resuelto», la franja vuelve a verde y el incidente pasa al historial con su duración. Un mantenimiento va de Programado a En curso (empieza solo a su hora) y a Completado.',
+      'Corregir y borrar: en el menú de tres puntos de cada incidente. «Corregir título y horas» sirve para poner la hora real de inicio o de fin. «Borrar» quita de la página algo publicado por error.',
+    ],
+    capturas: [
+      cap(
+        'ahora',
+        'es',
+        'La parte de arriba de «Estado público»: cómo se ve ahora la franja y lo que detecta el sistema por servicio.',
+        'Arriba, cómo se ve ahora la página y lo que detecta el sistema.',
+      ),
+      cap(
+        'nuevo',
+        'es',
+        'El formulario «Nuevo incidente o mantenimiento» con los títulos, los servicios afectados, la gravedad y los textos.',
+        'Se escribe en los dos idiomas y se elige qué servicios afecta.',
+      ),
+      cap(
+        'en-curso',
+        'es',
+        'Un incidente en curso con sus actualizaciones y el formulario para publicar la siguiente.',
+        'Cada actualización dice qué estamos haciendo ahora.',
+      ),
+      cap(
+        'celular',
+        'es',
+        'La pantalla «Estado público» abierta en un celular.',
+        'También se usa desde el celular.',
+      ),
+    ],
+    preguntas: [
+      '¿Cómo pongo la franja roja en la página de estado?',
+      '¿Cómo publico una actualización de un incidente?',
+      '¿Cómo marco un incidente como resuelto?',
+      '¿Cómo anuncio un mantenimiento programado?',
+      '¿Por qué la página dice «rendimiento degradado» si nadie escribió nada?',
+      '¿Cómo corrijo la hora de inicio de un incidente?',
+    ],
+    pasos: [
+      'Abre «Estado público» en el menú, en Operación.',
+      'En «Nuevo incidente o mantenimiento», elige el tipo y escribe el título en español y en inglés.',
+      'Marca los servicios afectados y la gravedad (menor pinta amarillo; mayor o crítica, rojo).',
+      'Escribe qué pasa y qué estamos haciendo (o toca «Textos de ejemplo») y toca «Publicar en la página».',
+      'Cada vez que haya novedades, elige el paso siguiente en la tarjeta del incidente y toca «Publicar actualización».',
+      'Si cargas un incidente después, pon en «Hora de esta actualización» la hora en que pasó cada paso (al lado ves su hora UTC). Puedes cargarlos en cualquier orden: el incidente queda en el paso de la actualización más nueva.',
+      'Cuando todo funcione, elige «Resuelto» y publícalo: la franja vuelve a verde.',
+    ],
+    nota: 'La página pública está en divoox.com/status (inglés) y divoox.com/es/estado (español).',
+  },
+  en: {
+    id: 'public-status',
+    titulo: 'Public status (the status page)',
+    resumen:
+      'This is where you manage what the public sees at divoox.com/status: the green, yellow or red banner, incidents with each update, scheduled maintenance and the 90-day history.',
+    explicacion: [
+      'Where it is: in the menu, under Operations, “Public status”. Anyone with monitoring permission can see it; publishing, fixing and deleting need settings permission.',
+      'The banner: green when everything works; yellow when a service is slow or has errors; red when there is an incident in progress, with its start time and a counter that runs on its own; gray during maintenance. The public page refreshes by itself every minute.',
+      'Automatic detection: the system looks at errors from the last five minutes. Over 25 errors in a service turns it yellow and over 100 turns it red; if the database is busy, it affects every service. When something turns red and nobody opened an incident, the system opens one (“Opened by the system”), moves it to “Monitoring” after 10 minutes without errors and resolves it after 30. Once the team posts an update, the system leaves it alone: the team closes it.',
+      'Every platform release opens a short “Maintenance: platform update”, which closes by itself when the new version is live (or after 15 minutes). If it lasted under 10 minutes, it does not stay in the public history.',
+      'How to write: in Spanish and English, in plain words, as if you were explaining it to a customer. Never provider names, tables, routes or team members: the server rejects those words. The “Sample texts” button fills in a text for each step.',
+      'Incident steps are the ones used by the big status pages: Investigating, Identified, Monitoring and Resolved. When you mark it “Resolved”, the banner turns green again and the incident moves to the history with its duration. Maintenance goes from Scheduled to In progress (it starts by itself on time) and Completed.',
+      'Fix and delete: in the three-dot menu of each incident. “Fix title and times” sets the real start or end time. “Delete” removes something published by mistake.',
+    ],
+    capturas: [
+      cap(
+        'ahora',
+        'en',
+        'The top of “Public status”: what the banner looks like now and what the system detects per service.',
+        'At the top, what the page looks like now and what the system detects.',
+      ),
+      cap(
+        'nuevo',
+        'en',
+        'The “New incident or maintenance” form with the titles, affected services, severity and texts.',
+        'Write it in both languages and choose which services it affects.',
+      ),
+      cap(
+        'en-curso',
+        'en',
+        'An ongoing incident with its updates and the form to publish the next one.',
+        'Each update says what we are doing right now.',
+      ),
+      cap(
+        'celular',
+        'en',
+        'The “Public status” screen open on a phone.',
+        'It also works from your phone.',
+      ),
+    ],
+    preguntas: [
+      'How do I turn the status page banner red?',
+      'How do I post an incident update?',
+      'How do I mark an incident as resolved?',
+      'How do I announce scheduled maintenance?',
+      'Why does the page say “degraded performance” if nobody wrote anything?',
+      'How do I fix the start time of an incident?',
+    ],
+    pasos: [
+      'Open “Public status” in the menu, under Operations.',
+      'In “New incident or maintenance”, choose the type and write the title in Spanish and English.',
+      'Check the affected services and the severity (minor shows yellow; major or critical, red).',
+      'Write what is happening and what we are doing (or tap “Sample texts”) and tap “Publish on the page”.',
+      'Every time there is news, choose the next step on the incident card and tap “Publish update”.',
+      'If you load an incident afterwards, set “Time of this update” to when each step happened (its UTC time shows next to it). Any order works: the incident takes the step of its newest update.',
+      'When everything works, choose “Resolved” and publish it: the banner turns green again.',
+    ],
+    nota: 'The public page is at divoox.com/status (English) and divoox.com/es/estado (Spanish).',
+  },
+};

@@ -42,7 +42,25 @@ export type TareaReloj = {
    * a las demás (lo que pasó el 13 dic con la relectura de fotos del tren 17).
    */
   fondo?: boolean;
+  /**
+   * C-RELOJ-ESCALONADO (15 dic 2026, base saturada): desde qué minuto de su turno puede correr una
+   * periódica (0 a 45). Las horarias pesadas iban todas en la primera vuelta de la hora y juntas
+   * pasaban de 400.000 filas en un minuto; con su minuto propio, cada una corre en una vuelta distinta.
+   * Sin esto, desde el minuto 0. Si el reloj se salta ese minuto, corre en la vuelta siguiente.
+   */
+  minuto?: number;
 };
+
+/** C-RELOJ-ESCALONADO: ¿ya llegó el minuto de su turno? (`ventana` = «AAAA-MM-DDTHH:MM»). */
+export function yaEsSuMinuto(
+  t: { cada?: 'hora' | 'media_hora'; minuto?: number },
+  ventana: string,
+): boolean {
+  const desde = t.minuto ?? 0;
+  if (!desde) return true;
+  const m = Number(ventana.slice(14, 16));
+  return (t.cada === 'media_hora' ? m % 30 : m) >= desde;
+}
 
 export type ResultadoTarea = {
   nombre: string;

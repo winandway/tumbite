@@ -3,6 +3,8 @@
  * abierta. La usa `useAvisosPrimerPlano` (avisosPrimerPlano.ts).
  */
 
+import { TIPO_DESPERTAR_UBICACION } from '@tumbite/compartido';
+
 /** Los tipos de oferta que tienen hoja con alarma propia en Driver. */
 export const OFERTAS_CON_HOJA = new Set(['oferta_operacion', 'oferta_pedido']);
 
@@ -45,6 +47,17 @@ export function comoMostrarEnPrimerPlano(
   comportamiento: ComportamientoAviso;
 } {
   const tipo = typeof datos?.tipo === 'string' ? datos.tipo : '';
+  // C-DESPERTAR-SIN-SENAL: el aviso silencioso que despierta a Driver nunca se muestra ni suena.
+  if (tipo === TIPO_DESPERTAR_UBICACION)
+    return {
+      esOferta: false,
+      comportamiento: {
+        shouldShowBanner: false,
+        shouldShowList: false,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      },
+    };
   const esOferta = OFERTAS_CON_HOJA.has(tipo);
   const callado = esOferta && alFrente;
   return {

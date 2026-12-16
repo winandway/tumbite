@@ -97,3 +97,35 @@ describe('C-REFERIDOS-CLIENTES-CONDUCTOR · el enlace del conductor para sus pas
     expect(screen.getByText('Get Divoox Driver')).toBeTruthy();
   });
 });
+
+/**
+ * C-SOCIO-FLOTA (16 dic 2026): el enlace de un Socio de Flota es para manejar, con cualquier vehículo;
+ * lleva a la cuenta de conductor con el código ya puesto, nunca a la app de pedir.
+ */
+describe('C-SOCIO-FLOTA · la página del código de un Socio de Flota', () => {
+  const socio = {
+    codigo: 'EJEMPLO04',
+    nombre: 'Luis',
+    equipo: null,
+    ciudad: 'Ciudad Ejemplo',
+    flota: true,
+  };
+  it('dice que entras a su flota y lleva a la cuenta de conductor', async () => {
+    servir(socio);
+    render(<Invitacion idioma="es" codigo="EJEMPLO04" />);
+    expect((await screen.findByTestId('invitacion-flota')).textContent).toContain(
+      'Entras a la flota de Luis, Socio de Flota de Divoox en Ciudad Ejemplo',
+    );
+    expect(screen.getByTestId('invitacion-web').getAttribute('href')).toBe(
+      '/driver/?equipo=EJEMPLO04',
+    );
+    expect(screen.queryByText('Bajar Divoox')).toBeNull();
+  });
+  it('en inglés', async () => {
+    servir(socio);
+    render(<Invitacion idioma="en" codigo="EJEMPLO04" />);
+    expect((await screen.findByTestId('invitacion-flota')).textContent).toContain(
+      'You join the fleet of Luis, Divoox Fleet Partner',
+    );
+  });
+});

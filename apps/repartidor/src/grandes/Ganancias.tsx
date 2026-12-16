@@ -7,6 +7,7 @@ import {
   planillaGanancias,
   textoLocal,
   contar,
+  diaDelTelefono,
 } from '@tumbite/compartido';
 import { C, e, FilaMonto, Text } from '@tumbite/movil';
 import { textosGrandes } from './textos';
@@ -41,7 +42,7 @@ type Datos = {
   }[];
 };
 
-const fechaIso = (d: Date) => d.toLocaleDateString('en-CA');
+const fechaIso = diaDelTelefono;
 
 /** Pestaña Earnings de Dasher: desglose base + bonos + propinas por periodo y por pedido. */
 export function Ganancias({

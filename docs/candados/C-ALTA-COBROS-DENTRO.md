@@ -1,0 +1,23 @@
+## C-ALTA-COBROS-DENTRO — alta de cobros dentro de Divoox (SIG-5, 3 nov 2026) — EE. UU.
+
+- **Qué era:** el restaurante y el repartidor salían de Divoox a la página de Stripe para conectar su banco.
+- **Cómo funciona ahora:**
+  - `POST /datos/billetera/sesion` (apps/servidor/src/rutas/dinero.ts) crea la sesión de Stripe Connect (`/v1/account_sessions` con `account_onboarding` y `external_account_collection`) sobre la misma cuenta Express de siempre (`cuentaDeCobros`, una sola por persona).
+  - El panel (`apps/panel/src/panel/AltaCobros.tsx`) muestra el componente con los colores de Divoox y lo carga solo cuando hace falta.
+  - Driver abre «Beneficios» del panel dentro de la app, con el puente de sesión (`abrirPanel` a `/panel/earnings`). La app del restaurante ya lo hacía.
+- **Respaldo:** sin llave publicable (respuesta 422) o si el componente no carga, se abre la página de Stripe (`/billetera/conectar`).
+- **Política de seguridad:** permite `https://connect-js.stripe.com` en `script-src` y `frame-src` (apps/servidor/src/seguridad.ts y app.test.ts).
+- **Paquetes:** `@stripe/connect-js` 3.4.6 y `@stripe/react-connect-js` 3.4.4, versiones fijas.
+- **Pruebas:** apps/servidor/src/rutas/billeteraAlta.test.ts y apps/panel/src/panel/AltaCobros.test.tsx, las dos en rojo sin el arreglo.
+- **No tocar:**
+  - los datos bancarios nunca pasan por nuestro servidor;
+  - no quitar el respaldo a la página de Stripe.
+- **Lo que se rompió el 3 nov (SIG-5b, main sin publicar unas tres horas):**
+  - Síntoma: el recorrido fallaba en «la cuenta del banco del repartidor quedó creada» (e2e/recorrido/recorrido.spec.ts).
+  - Causa 1: el panel no tiene menú para el repartidor y caía en «solo para el equipo» antes de llegar a `/panel/earnings`.
+  - Causa 2: en la web, `abrirPanel` (packages/movil/src/PaginaEnApp.tsx) se saltaba el puente de sesión.
+  - Arreglo, en b06a4d008:
+    - rama propia para el repartidor en `PanelApp.tsx`;
+    - el puente también en la web;
+    - el recorrido toca «Conectar mi cuenta bancaria» dentro de «Beneficios».
+  - Prueba: la tercera de AltaCobros.test.tsx, en rojo sin el arreglo.

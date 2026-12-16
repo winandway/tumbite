@@ -1,0 +1,9 @@
+## C-FOTOS-DEEPSEEK y C-AVISO-QUE-SE-VIO (10 dic 2026, decisión de Richard) — todos los países · servidor y Driver
+
+- **Qué se rompió.** Gemini sin saldo (402): ninguna foto se leía. Richard decidió no pagarlo más: todo pasa a DeepSeek V4.1 Flash.
+- **Qué se hizo.** `verificacionIa.ts` (cédula, licencia, seguro, placa, vehículo, cara) y el catálogo usan `deepseek-flash` sin razonamiento. Mismos umbrales y topes. Si falla o se niega, la foto queda «sin IA» y la revisa una persona.
+- **La cara, con la regla de siempre** (Richard, 11 dic: «tiene que estar en las caras… si falla, soy yo el que la va a dirigir»): verde con «misma» y confianza alta; el robot de identidad sigue encendido. **Dudas medidas** con caras creadas por IA: dio por la misma persona a la mitad de las parejas que se parecen como hermanos (8 de 16 intentos, confianza 85 o más), y las instrucciones más duras o el razonamiento no lo mejoran; a personas claramente distintas las rechaza y a la misma persona la reconoce siempre. Documentos: clase, nombre, número y fechas 100 %; placas 3 de 4 (confundió O con 0).
+- **Permiso.** Aviso `aviso-2026-12-10`: dice que el proveedor puede guardar fotos y mensajes en China. La app manda qué versión mostró; un «sí» a un texto anterior no vale para mandar fotos. La app ya publicada no ve el aviso en bucle: sus fotos las revisa una persona.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/plazoPapeles.test.ts apps/servidor/src/avisoIaUnico.test.ts`.
+- **Qué NO tocar.** No apagar la revisión de caras ni cambiar sus umbrales sin orden de Richard. No volver a Gemini sin orden de Richard.
+- **Deuda anotada.** DeepSeek pide en sus términos no enviarle datos biométricos ni sensibles. Richard lo sabe y asumió el envío; si el proveedor corta el servicio, todo queda en revisión a mano.

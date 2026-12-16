@@ -92,6 +92,9 @@ for (const [, nombre, idioma] of guias.matchAll(/capCorreo\(\s*'([a-z0-9-]+)',\s
 // C-PERFIL-PERU: las de «Perú: abrir una ciudad» (capPeru).
 for (const [, nombre, idioma] of guias.matchAll(/capPeru\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
   archivos.add(`peru-${nombre}-${idioma}.webp`);
+// C-VOLUMEN-ALARMA: las de «Volumen de la alarma» (capVolumen).
+for (const [, nombre, idioma] of guias.matchAll(/capVolumen\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
+  archivos.add(`alarma-volumen-${nombre}-${idioma}.webp`);
 for (const [, archivo] of guias.matchAll(/archivo: '([a-z0-9-]+\.webp)'/g)) archivos.add(archivo);
 // Las que se nombran con el idioma dentro (archivo: `algo-${idioma}.webp`): las dos, sin tener que
 // sumar una regla por cada guía nueva (el 23 nov 2026 la de «Comida: quién paga qué» se quedó sin subir).

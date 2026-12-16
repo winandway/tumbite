@@ -12,6 +12,7 @@ import { GUIA_CARGA } from './carga';
 import { GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from './cargaRefrigerada';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
+import { GUIAS_SOCIO_FLOTA, SOCIO_FLOTA_PUBLICADA } from './socioFlota';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
 import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
@@ -13656,6 +13657,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   // C-LINEAS-TAXI: «Registra tu línea» y «Tu línea en Divoox Driver», con capturas reales (ver lineas.ts).
   const lin = idioma === 'es' ? GUIAS_LINEAS.es : GUIAS_LINEAS.en;
   const lineasDocs = LINEAS_PUBLICADA ? [lin.registro, lin.conductor] : [];
+  // C-SOCIO-FLOTA: el Socio de Flota, su código QR y «Mi flota», con capturas reales.
+  const socioFlotaDocs = SOCIO_FLOTA_PUBLICADA
+    ? [idioma === 'es' ? GUIAS_SOCIO_FLOTA.es : GUIAS_SOCIO_FLOTA.en]
+    : [];
   // C-PERFIL-PERU: pagar y cobrar con Yape o Plin, recargar con tarjeta y los papeles de Perú (ver peru.ts).
   const pe = idioma === 'es' ? GUIAS_PERU.es : GUIAS_PERU.en;
   const peruPasajero = PERU_PUBLICADA ? [pe.pagar] : [];
@@ -13794,6 +13799,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           aguinaldo.conductor,
           ...fijosConductor,
           ...lineasDocs,
+          ...socioFlotaDocs,
           ...peruConductor,
           ...de(s.id),
         ],
