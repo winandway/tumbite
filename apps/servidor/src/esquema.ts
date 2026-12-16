@@ -661,6 +661,13 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['postulaciones_gerente', 'areas', "TEXT NOT NULL DEFAULT ''"],
   ['postulaciones_gerente', 'inversion', "TEXT NOT NULL DEFAULT ''"],
   ['postulaciones_gerente', 'horario_llamada', "TEXT NOT NULL DEFAULT ''"],
+  // C-CANDIDATO-CAPITAL (16 dic 2026, todos los países): el perfil de emprendedor del candidato. El
+  // capital, su origen y cuándo empieza van en columnas propias (el panel los muestra y ordena); lo
+  // demás del perfil, en `perfil_json`. Vacío = postulación de antes o app vieja.
+  ['postulaciones_gerente', 'capital', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'capital_origen', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'inicio', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'perfil_json', "TEXT NOT NULL DEFAULT ''"],
   // C-SALDO-CLIENTE (25 nov 2026, Venezuela): cuánto del viaje cubre el Saldo Divoox del pasajero
   // (apartado al pedir, ajustado al terminar, 0 si el viaje no se hizo). Todas las pantallas lo leen.
   ['viajes', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],

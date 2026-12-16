@@ -49,6 +49,19 @@ const POSTULACION = {
   porque: 'Quiero crecer con una empresa de tecnología en mi ciudad.',
   acepta: true,
   idioma: 'es',
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor, obligatorio en la web.
+  residencia: 'mas_5',
+  ocupacion: 'negocio_propio',
+  equipo: '6_20',
+  negocio: 'si',
+  negocioCual: 'Tienda de repuestos',
+  comercios: '6_20',
+  punto: 'si',
+  vehiculo: 'no',
+  capital: '3000_5000',
+  origenCapital: 'propio',
+  inicio: 'un_mes',
+  aceptaCapital: true,
 };
 
 describe('postulaciones de Gerente de Zona (C-POSTULACION-GERENTE)', () => {

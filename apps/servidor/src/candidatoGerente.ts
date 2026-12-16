@@ -21,6 +21,13 @@ import { nuevoId } from './cripto';
 import { enviarCorreo, esCorreoDePrueba } from './correo';
 import { rutaSuperadmin } from './superadmin';
 import { nombreVisible } from './invitacionGerente';
+import {
+  camposPerfil,
+  columnasPerfil,
+  correoUnaVez,
+  lineasPerfil,
+  revisarPerfil,
+} from './candidatoCapital';
 
 /**
  * C-CANDIDATO-GERENTE (15 dic 2026, orden de Richard por Gerencia; todos los países). Quien se
@@ -71,8 +78,12 @@ export function esquemaCandidato(idioma: Idioma) {
         error: en ? 'Choose a time.' : 'Elige un horario.',
       }),
       idioma: z.enum(['es', 'en']).default('es'),
+      // C-CANDIDATO-CAPITAL: el perfil de emprendedor. Opcional aquí porque las versiones de las apps
+      // que ya están en las tiendas no lo mandan; si llega una pregunta, se exigen todas.
+      ...camposPerfil(idioma),
     })
     .superRefine((d, ctx) => {
+      revisarPerfil(d, ctx, idioma, false);
       if (!d.celular && !d.correo) {
         ctx.addIssue({
           code: 'custom',
@@ -122,6 +133,8 @@ export function correoEquipoCandidato(d: CandidatoGerenteEnvio, enlace: string, 
     '',
     `Por qué le interesa:\n${d.porque}`,
     '',
+    ...lineasPerfil(d.perfil ?? null),
+    '',
     `Verlo en el panel: ${enlace}`,
   ]
     .filter((l, i) => i > 0 || l)
@@ -146,12 +159,14 @@ export async function guardarCandidato(
 ): Promise<string> {
   const id = nuevoId();
   const prueba = esPruebaCuenta || (d.correo ? esCorreoDePrueba(d.correo) : false);
+  const perfil = columnasPerfil(d.perfil ?? null);
   await db
     .prepare(
       `INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona,
            experiencia, horas, conoce_lineas, lineas_detalle, porque, idioma, es_prueba,
-           origen, cuenta_id, areas, inversion, horario_llamada)
-         VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registro', ?, ?, ?, ?)`,
+           origen, cuenta_id, areas, inversion, horario_llamada, capital, capital_origen, inicio,
+           perfil_json)
+         VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registro', ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -171,6 +186,10 @@ export async function guardarCandidato(
       d.areas.join(','),
       d.inversion,
       d.horario,
+      perfil.capital,
+      perfil.origen,
+      perfil.inicio,
+      perfil.json,
     )
     .run();
   const ruta = await rutaSuperadmin(env);
@@ -184,6 +203,8 @@ export async function guardarCandidato(
       asunto: `${prueba ? '[PRUEBA] ' : ''}Candidato a Gerente de Zona · ${d.nombre} · ${d.zona}, ${d.pais}`,
       texto: correoEquipoCandidato(d, enlace, prueba),
     }).catch((e: unknown) => console.warn('candidato gerente: correo al equipo', e));
+  // C-CANDIDATO-CAPITAL: «Recibimos tu postulación» (si dejó correo), una sola vez y anotado.
+  await correoUnaVez(env, db, id, 'recibida');
   return id;
 }
 

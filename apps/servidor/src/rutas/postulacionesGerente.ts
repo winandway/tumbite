@@ -20,6 +20,16 @@ import { rutaSuperadmin } from '../superadmin';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { sitioPublico } from './programaReferidos';
 import { demandaPorZona, esquemaCandidato, guardarCandidato } from '../candidatoGerente';
+import {
+  camposPerfil,
+  columnasPerfil,
+  correoDeEstado,
+  correoUnaVez,
+  correosDe,
+  lineasPerfil,
+  perfilDe,
+  revisarPerfil,
+} from '../candidatoCapital';
 
 /**
  * C-POSTULACION-GERENTE (30 nov 2026, orden de Richard por Gerencia): «Postúlate como Gerente de
@@ -46,8 +56,12 @@ const texto = (min: number, max: number, es: string, en: string, idioma: Idioma)
       error: idioma === 'en' ? `Up to ${max} characters.` : `Hasta ${max} caracteres.`,
     });
 
-/** El esquema completo, en el idioma de la página (los avisos salen debajo de cada casilla). */
-export function esquemaPostulacion(idioma: Idioma) {
+/**
+ * El esquema completo, en el idioma de la página (los avisos salen debajo de cada casilla). Con
+ * `exigirPerfil` (la web), el perfil de emprendedor es obligatorio (C-CANDIDATO-CAPITAL); Camila lo
+ * llena sin él.
+ */
+export function esquemaPostulacion(idioma: Idioma, exigirPerfil = false) {
   const en = idioma === 'en';
   const siNo = z.enum(['si', 'no'], { error: en ? 'Choose yes or no.' : 'Elige sí o no.' });
   return z
@@ -110,6 +124,7 @@ export function esquemaPostulacion(idioma: Idioma) {
           : 'Acepta los términos y que te contactemos para enviar tu postulación.',
       }),
       idioma: z.enum(['es', 'en']).default('es'),
+      ...camposPerfil(idioma),
     })
     .superRefine((d, ctx) => {
       if (d.tieneLocal === 'si' && d.localDireccion.length < 6)
@@ -120,6 +135,7 @@ export function esquemaPostulacion(idioma: Idioma) {
             ? 'Enter the address of your shop or office.'
             : 'Escribe la dirección de tu local u oficina.',
         });
+      revisarPerfil(d, ctx, idioma, exigirPerfil);
     });
 }
 
@@ -156,7 +172,23 @@ type FilaPostulacion = {
   areas?: string | null;
   inversion?: string | null;
   horario_llamada?: string | null;
+  // C-CANDIDATO-CAPITAL
+  capital?: string | null;
+  capital_origen?: string | null;
+  inicio?: string | null;
+  perfil_json?: string | null;
 };
+
+function leerPerfil(texto: string | null | undefined): Record<string, unknown> | null {
+  if (!texto) return null;
+  try {
+    const v: unknown = JSON.parse(texto);
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
+  } catch {
+    // Un perfil ilegible se muestra como «sin perfil»: el resto de la ficha sigue.
+    return null;
+  }
+}
 
 const HORAS_TEXTO: Record<string, [string, string]> = {
   '1-2': ['1 a 2 horas al día', '1 to 2 hours a day'],
@@ -200,6 +232,10 @@ function aJson(f: FilaPostulacion) {
     areas: (f.areas ?? '').split(',').filter(Boolean),
     inversion: f.inversion ?? '',
     horarioLlamada: f.horario_llamada ?? '',
+    capital: f.capital ?? '',
+    origenCapital: f.capital_origen ?? '',
+    inicio: f.inicio ?? '',
+    perfil: leerPerfil(f.perfil_json),
   };
 }
 
@@ -227,43 +263,13 @@ export function correoEquipo(d: PostulacionGerente, enlace: string, prueba: bool
     '',
     `Por qué quiere el cargo:\n${d.porque}`,
     '',
+    ...lineasPerfil(perfilDe(d)),
+    '',
     `Revisarla en el panel: ${enlace}`,
     'Aprobar la postulación NO nombra a nadie: el cargo se da en Personas → «Equipos de zona».',
   ]
     .filter((l, i) => i > 0 || l)
     .join('\n');
-}
-
-/** El correo de confirmación a la persona, cálido y profesional, en su idioma. */
-export function correoPostulante(nombre: string, idioma: Idioma) {
-  const primero = nombre.split(' ')[0] ?? nombre;
-  return idioma === 'en'
-    ? {
-        asunto: 'We received your Zone Manager application',
-        texto: [
-          `Hi ${primero},`,
-          '',
-          'Thank you for applying to be a Divoox Zone Manager. We received your application and our management team will review it carefully.',
-          'If your profile is a fit for your area, we will contact you by phone or email to set up a conversation and walk you through how the role works and how you earn.',
-          'There is nothing else you need to do for now. If you would like to add something, just reply to this email.',
-          '',
-          'Welcome to the conversation,',
-          'Divoox Management',
-        ].join('\n'),
-      }
-    : {
-        asunto: 'Recibimos tu postulación como Gerente de Zona',
-        texto: [
-          `Hola, ${primero}:`,
-          '',
-          'Gracias por postularte como Gerente de Zona de Divoox. Recibimos tu postulación y nuestra Gerencia la va a revisar con atención.',
-          'Si tu perfil encaja con tu zona, te contactamos por teléfono o por correo para conversar y contarte cómo funciona el cargo y cómo se gana.',
-          'Por ahora no tienes que hacer nada más. Si quieres agregar algo, responde este correo.',
-          '',
-          'Un saludo,',
-          'Gerencia de Divoox',
-        ].join('\n'),
-      };
 }
 
 function adminsDe(env: Env): string[] {
@@ -286,12 +292,13 @@ export async function guardarPostulacionGerente(
 ): Promise<string> {
   const id = nuevoId();
   const prueba = esCorreoDePrueba(d.correo);
+  const perfil = columnasPerfil(perfilDe(d));
   await db
     .prepare(
       `INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona,
            tiene_local, local_direccion, dedicacion, experiencia, horas, como_consigue, conoce_lineas,
-           lineas_detalle, redes, porque, idioma, es_prueba)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           lineas_detalle, redes, porque, idioma, es_prueba, capital, capital_origen, inicio, perfil_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -313,6 +320,10 @@ export async function guardarPostulacionGerente(
       d.porque,
       d.idioma,
       prueba ? 1 : 0,
+      perfil.capital,
+      perfil.origen,
+      perfil.inicio,
+      perfil.json,
     )
     .run();
   const ruta = await rutaSuperadmin(env);
@@ -327,14 +338,8 @@ export async function guardarPostulacionGerente(
       asunto: `${prueba ? '[PRUEBA] ' : ''}Postulación de Gerente de Zona · ${d.nombre} · ${d.zona}, ${d.pais}`,
       texto: correoEquipo(d, enlace, prueba),
     }).catch((e: unknown) => console.warn('postulación gerente: correo al equipo', e));
-  const confirmacion = correoPostulante(d.nombre, d.idioma);
-  await enviarCorreo(env, {
-    de: 'hola',
-    para: d.correo,
-    idioma: d.idioma,
-    asunto: confirmacion.asunto,
-    texto: confirmacion.texto,
-  }).catch((e: unknown) => console.warn('postulación gerente: confirmación', e));
+  // C-CANDIDATO-CAPITAL: «Recibimos tu postulación», una sola vez y anotado en su ficha.
+  await correoUnaVez(env, db, id, 'recibida');
   return id;
 }
 
@@ -361,7 +366,8 @@ postulacionesGerente.post(
       .json()
       .catch(() => ({}))) as { idioma?: unknown };
     const idioma: Idioma = crudo.idioma === 'en' ? 'en' : 'es';
-    const d = await leerCuerpo(c, esquemaPostulacion(idioma));
+    // C-CANDIDATO-CAPITAL: en la web el perfil de emprendedor es obligatorio.
+    const d = await leerCuerpo(c, esquemaPostulacion(idioma, true));
     await guardarPostulacionGerente(c.env, base(c), d, sitioPublico(c));
     return c.json({ ok: true }, 201);
   },
@@ -389,7 +395,15 @@ postulacionesGerente.post(
       .prepare('SELECT es_prueba FROM usuarios WHERE id = ?')
       .bind(u.id)
       .first<{ es_prueba: number | null }>();
-    const id = await guardarCandidato(c.env, db, d, u.id, sitioPublico(c), cuenta?.es_prueba === 1);
+    const perfil = perfilDe(d);
+    const id = await guardarCandidato(
+      c.env,
+      db,
+      { ...d, ...(perfil ? { perfil } : {}) },
+      u.id,
+      sitioPublico(c),
+      cuenta?.es_prueba === 1,
+    );
     return c.json({ ok: true, id }, 201);
   },
 );
@@ -419,10 +433,19 @@ postulacionesGerente.get('/admin/postulaciones-gerente', async (c) => {
     donde.push('instr(lower(zona), ?) > 0');
     valores.push(zona);
   }
+  // C-CANDIDATO-CAPITAL (16 dic 2026, Richard las revisa una por una): por defecto arriba va quien
+  // lleva más tiempo esperando una respuesta (Nuevo, Llamado, Entrevista); lo ya resuelto (Aprobado,
+  // Descartado) va al final, lo último resuelto primero. «nuevo» pone lo más reciente arriba.
+  const orden =
+    c.req.query('orden') === 'nuevo'
+      ? 'creado_en DESC'
+      : `CASE WHEN estado IN ('aprobada', 'rechazada') THEN 1 ELSE 0 END,
+         CASE WHEN estado IN ('aprobada', 'rechazada') THEN '' ELSE creado_en END ASC,
+         actualizado_en DESC`;
   const { results } = await base(c)
     .prepare(
       `SELECT * FROM postulaciones_gerente ${donde.length ? `WHERE ${donde.join(' AND ')}` : ''}
-       ORDER BY creado_en DESC LIMIT 300`,
+       ORDER BY ${orden} LIMIT 300`,
     )
     .bind(...valores)
     .all<FilaPostulacion>();
@@ -442,7 +465,7 @@ postulacionesGerente.get('/admin/postulaciones-gerente/:id', async (c) => {
     .bind(c.req.param('id'))
     .first<FilaPostulacion>();
   if (!f) throw new ErrorDatos('Esa postulación no existe.', undefined, 404);
-  return c.json({ postulacion: aJson(f) });
+  return c.json({ postulacion: { ...aJson(f), correos: await correosDe(base(c), f.id) } });
 });
 
 postulacionesGerente.put('/admin/postulaciones-gerente/:id', async (c) => {
@@ -457,9 +480,9 @@ postulacionesGerente.put('/admin/postulaciones-gerente/:id', async (c) => {
   );
   const db = base(c);
   const f = await db
-    .prepare('SELECT id FROM postulaciones_gerente WHERE id = ?')
+    .prepare('SELECT id, estado FROM postulaciones_gerente WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<{ id: string }>();
+    .first<{ id: string; estado: string }>();
   if (!f) throw new ErrorDatos('Esa postulación no existe.', undefined, 404);
   await db
     .prepare(
@@ -479,9 +502,14 @@ postulacionesGerente.put('/admin/postulaciones-gerente/:id', async (c) => {
       f.id,
     )
     .run();
+  // C-CANDIDATO-CAPITAL: al pasar a «Entrevista» o a «Descartado» le llega su correo, una sola vez.
+  const tipo = d.estado && d.estado !== f.estado ? correoDeEstado(d.estado) : null;
+  if (tipo) await correoUnaVez(c.env, db, f.id, tipo);
   const nueva = await db
     .prepare('SELECT * FROM postulaciones_gerente WHERE id = ?')
     .bind(f.id)
     .first<FilaPostulacion>();
-  return c.json({ postulacion: nueva ? aJson(nueva) : null });
+  return c.json({
+    postulacion: nueva ? { ...aJson(nueva), correos: await correosDe(db, f.id) } : null,
+  });
 });

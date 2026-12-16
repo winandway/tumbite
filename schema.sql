@@ -7338,6 +7338,16 @@ CREATE TABLE IF NOT EXISTS postulaciones_gerente (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS postulaciones_gerente_estado ON postulaciones_gerente(estado, creado_en);
+-- C-CANDIDATO-CAPITAL (16 dic 2026): los correos automáticos al candidato (al llegar, «Entrevista»,
+-- «Descartado»). Uno de cada tipo por postulación, nunca dos (la llave lo asegura), y queda en su ficha.
+CREATE TABLE IF NOT EXISTS postulaciones_gerente_correos (
+  postulacion_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('recibida', 'entrevista', 'descartada')),
+  para TEXT NOT NULL DEFAULT '',
+  resultado TEXT NOT NULL DEFAULT 'enviado' CHECK (resultado IN ('enviado', 'sin_correo', 'fallo')),
+  enviado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (postulacion_id, tipo)
+);
 
 -- 0.5b-2 (30 nov 2026): el llamado a conectarse cuando la ciudad está en rojo. Una fila por llamado
 -- (los topes por persona se cuentan aquí) y `conectado_en` si se conectó por el aviso.

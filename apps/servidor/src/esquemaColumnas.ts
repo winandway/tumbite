@@ -4810,6 +4810,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "postulaciones_gerente_correos": [
+    "postulacion_id",
+    "tipo",
+    "para",
+    "resultado",
+    "enviado_en"
+  ],
   "llamados_conectarse": [
     "id",
     "conductor_id",

@@ -673,6 +673,14 @@ export async function borrarCuenta(
           OR (?2 <> '' AND lider_telefono = ?2) OR (?3 <> '' AND lider_telefono = ?3)`,
       )
       .bind(u.id, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
+    // C-CANDIDATO-CAPITAL: el registro de los correos de su postulación (antes de borrarla).
+    db
+      .prepare(
+        `DELETE FROM postulaciones_gerente_correos WHERE postulacion_id IN (
+           SELECT id FROM postulaciones_gerente
+            WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3))`,
+      )
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
     // C-POSTULACION-GERENTE: su postulación de Gerente de Zona (por su correo o su celular).
     db
       .prepare(

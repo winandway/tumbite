@@ -154,4 +154,168 @@ export type CandidatoGerenteEnvio = {
   porque: string;
   horario: HorarioCandidato;
   idioma: Idioma;
+  /** C-CANDIDATO-CAPITAL: el perfil de emprendedor (las versiones viejas de las apps no lo mandan). */
+  perfil?: PerfilCandidato;
 };
+
+// ─────────── C-CANDIDATO-CAPITAL (16 dic 2026, orden de Richard por Gerencia) ───────────
+//
+// El perfil de emprendedor del candidato: si vive en su ciudad, a qué se dedica, si ha dirigido un
+// equipo, si tiene negocio, cuántos comercios conoce, si tiene un punto de atención y vehículo, con
+// cuánto capital de lanzamiento cuenta, de dónde saldría y cuándo podría empezar. Todo en rangos.
+// REGLA (no se publica): el dinero NUNCA se le paga a Divoox y Divoox no cobra cuota de entrada. El
+// capital es del Gerente y lo invierte en su propia operación. Ningún texto dice «gratis» ni
+// «franquicia» ni pone un monto fijo.
+
+export const RESIDENCIA_CANDIDATO = ['no_vivo', 'menos_1', '1_5', 'mas_5'] as const;
+export const OCUPACION_CANDIDATO = ['empleado', 'negocio_propio', 'independiente', 'otro'] as const;
+export const EQUIPO_CANDIDATO = ['nunca', '1_5', '6_20', '21_50', 'mas_50'] as const;
+export const COMERCIOS_CANDIDATO = ['ninguno', '1_5', '6_20', 'mas_20'] as const;
+export const CAPITAL_CANDIDATO = [
+  'menos_1000',
+  '1000_3000',
+  '3000_5000',
+  '5000_10000',
+  'mas_10000',
+] as const;
+export const ORIGEN_CAPITAL = ['propio', 'socio', 'prestamo', 'no_tengo'] as const;
+export const INICIO_CANDIDATO = ['ya', 'un_mes', 'tres_meses'] as const;
+
+export type CapitalCandidato = (typeof CAPITAL_CANDIDATO)[number];
+export type OrigenCapital = (typeof ORIGEN_CAPITAL)[number];
+export type InicioCandidato = (typeof INICIO_CANDIDATO)[number];
+
+/** Lo que agrega el perfil de emprendedor (lo mandan la web y las apps). */
+export type PerfilCandidato = {
+  residencia: (typeof RESIDENCIA_CANDIDATO)[number];
+  ocupacion: (typeof OCUPACION_CANDIDATO)[number];
+  equipo: (typeof EQUIPO_CANDIDATO)[number];
+  negocio: 'si' | 'no';
+  negocioCual: string;
+  comercios: (typeof COMERCIOS_CANDIDATO)[number];
+  punto: 'si' | 'no';
+  vehiculo: 'si' | 'no';
+  capital: CapitalCandidato;
+  origenCapital: OrigenCapital;
+  inicio: InicioCandidato;
+  aceptaCapital: boolean;
+};
+
+/** Las opciones de cada pregunta del perfil, con su texto en los dos idiomas. */
+export const OPCIONES_PERFIL: {
+  residencia: Record<PerfilCandidato['residencia'], Par>;
+  ocupacion: Record<PerfilCandidato['ocupacion'], Par>;
+  equipo: Record<PerfilCandidato['equipo'], Par>;
+  comercios: Record<PerfilCandidato['comercios'], Par>;
+  capital: Record<CapitalCandidato, Par>;
+  origenCapital: Record<OrigenCapital, Par>;
+  inicio: Record<InicioCandidato, Par>;
+} = {
+  residencia: {
+    no_vivo: { es: 'No vivo en esa ciudad', en: 'I don’t live in that city' },
+    menos_1: { es: 'Sí, desde hace menos de un año', en: 'Yes, for less than a year' },
+    '1_5': { es: 'Sí, desde hace 1 a 5 años', en: 'Yes, for 1 to 5 years' },
+    mas_5: { es: 'Sí, desde hace más de 5 años', en: 'Yes, for more than 5 years' },
+  },
+  ocupacion: {
+    empleado: { es: 'Empleado', en: 'Employee' },
+    negocio_propio: { es: 'Negocio propio', en: 'My own business' },
+    independiente: { es: 'Independiente', en: 'Self-employed' },
+    otro: { es: 'Otro', en: 'Other' },
+  },
+  equipo: {
+    nunca: { es: 'No he dirigido un equipo', en: 'I haven’t led a team' },
+    '1_5': { es: 'Sí, de 1 a 5 personas', en: 'Yes, 1 to 5 people' },
+    '6_20': { es: 'Sí, de 6 a 20 personas', en: 'Yes, 6 to 20 people' },
+    '21_50': { es: 'Sí, de 21 a 50 personas', en: 'Yes, 21 to 50 people' },
+    mas_50: { es: 'Sí, de más de 50 personas', en: 'Yes, more than 50 people' },
+  },
+  comercios: {
+    ninguno: { es: 'Todavía ninguno', en: 'None yet' },
+    '1_5': { es: 'De 1 a 5', en: '1 to 5' },
+    '6_20': { es: 'De 6 a 20', en: '6 to 20' },
+    mas_20: { es: 'Más de 20', en: 'More than 20' },
+  },
+  capital: {
+    menos_1000: { es: 'Menos de 1.000 US$', en: 'Less than US$1,000' },
+    '1000_3000': { es: '1.000 a 3.000 US$', en: 'US$1,000 to US$3,000' },
+    '3000_5000': { es: '3.000 a 5.000 US$', en: 'US$3,000 to US$5,000' },
+    '5000_10000': { es: '5.000 a 10.000 US$', en: 'US$5,000 to US$10,000' },
+    mas_10000: { es: 'Más de 10.000 US$', en: 'More than US$10,000' },
+  },
+  origenCapital: {
+    propio: { es: 'Propio', en: 'My own' },
+    socio: { es: 'Con un socio', en: 'With a partner' },
+    prestamo: { es: 'Con un préstamo', en: 'With a loan' },
+    no_tengo: { es: 'Todavía no lo tengo', en: 'I don’t have it yet' },
+  },
+  inicio: {
+    ya: { es: 'Ya', en: 'Right away' },
+    un_mes: { es: 'En un mes', en: 'In a month' },
+    tres_meses: { es: 'En tres meses', en: 'In three months' },
+  },
+};
+
+/** El encabezado del formulario: qué es el cargo y qué prepara para el lanzamiento. */
+export function encabezadoCandidato(ciudad: string, idioma: Idioma): [string, string] {
+  const c = ciudad.trim();
+  if (idioma === 'en')
+    return [
+      `Bring Divoox to your city. We’re looking for the Zone Manager for ${c || 'your city'}: the person who builds and leads the team of drivers, businesses and customers in their city, and earns from everything their team moves. It’s a role for entrepreneurs.`,
+      'What the Zone Manager prepares for the launch: their team’s uniforms (shirts and, where it’s cold, jackets), local advertising (social media, flyers, events) and their service point. This takes launch capital of their own, which depends on the size of the city. Before starting, we study your city together and give you the estimated amount.',
+    ];
+  return [
+    `Lleva Divoox a tu ciudad. Buscamos al Gerente de Zona de ${c || 'tu ciudad'}: la persona que arma y dirige el equipo de conductores, comercios y clientes de su ciudad, y gana con todo lo que su equipo mueve. Es un cargo para emprendedores.`,
+    'Qué prepara el Gerente de Zona para el lanzamiento: los uniformes de su equipo (camisas y, donde hace frío, chaquetas), la publicidad local (redes sociales, volantes, eventos) y su punto de atención. Para eso hace falta un capital de lanzamiento propio, que depende del tamaño de la ciudad. Antes de arrancar hacemos juntos un estudio de tu ciudad y te damos el monto estimado.',
+  ];
+}
+
+/** Las preguntas del perfil de emprendedor, en el idioma pedido. */
+export function textosPerfilCandidato(idioma: Idioma) {
+  const en = idioma === 'en';
+  return {
+    residencia: en
+      ? 'Do you live in that city? For how long?'
+      : '¿Vives en esa ciudad? ¿Desde hace cuánto?',
+    ocupacion: en ? 'What do you do today?' : '¿A qué te dedicas hoy?',
+    equipo: en
+      ? 'Have you led a team? How many people?'
+      : '¿Has dirigido un equipo? ¿De cuántas personas?',
+    negocio: en
+      ? 'Do you have, or have you had, your own business?'
+      : '¿Tienes o has tenido un negocio propio?',
+    negocioCual: en ? 'Which one?' : '¿Cuál?',
+    comercios: en
+      ? 'Do you know businesses or restaurants that would join?'
+      : '¿Conoces comercios o restaurantes que se sumarían?',
+    punto: en
+      ? 'Do you have a shop, an office or a place to serve your team?'
+      : '¿Tienes local, oficina o un punto donde atender a tu equipo?',
+    vehiculo: en ? 'Do you have your own vehicle?' : '¿Tienes vehículo propio?',
+    capital: en
+      ? 'How much capital do you have for the launch?'
+      : '¿Con cuánto capital cuentas para el lanzamiento?',
+    capitalAyuda: en
+      ? 'In US dollars, in every country.'
+      : 'En dólares, en todos los países (también en Venezuela).',
+    origenCapital: en ? 'Where would it come from?' : '¿De dónde saldría?',
+    inicio: en ? 'When could you start?' : '¿Cuándo podrías empezar?',
+    aceptaCapital: en
+      ? 'I understand the launch capital is mine and I invest it in my own operation in my city.'
+      : 'Entiendo que el capital de lanzamiento es mío y lo invierto en mi propia operación en mi ciudad.',
+    aceptaCapitalFalta: en
+      ? 'Check this box to send your application.'
+      : 'Marca esta casilla para enviar tu postulación.',
+    elegir: en ? 'Choose an option' : 'Elige una opción',
+  };
+}
+
+/** El texto de una opción del perfil (el valor tal cual si no está). */
+export function textoPerfil(
+  pregunta: keyof typeof OPCIONES_PERFIL,
+  valor: string,
+  idioma: Idioma,
+): string {
+  // eslint-disable-next-line security/detect-object-injection -- pregunta es una unión cerrada de claves fijas
+  return textoDe(OPCIONES_PERFIL[pregunta] as Record<string, Par>, valor, idioma);
+}
