@@ -1,4 +1,5 @@
 name: reloj
+# Ensayo de la cola (16 dic 2026): una rama que cambia un flujo de GitHub sale como «cola-a-mano».
 # El reloj externo de Tumbite. YaDominios Cloud no tiene tareas programadas, así que GitHub
 # llama cada 5 minutos a /datos/reloj (producción y pruebas) con el secreto RELOJ_SECRETO,
 # y una vez al día (08:00 UTC = 3 am Miami) pide la copia de seguridad de la base.
