@@ -433,6 +433,25 @@ export async function correoUnaVez(
   // C-CANDIDATO-ESCRIBIRLE: la entrevista pide responder; su respuesta va a la conversación de la ficha.
   const responder = tipo === 'entrevista' ? await direccionCandidato(env, postulacionId) : null;
   const c = correoCandidato(tipo, f.nombre, f.zona, idioma, responder);
+  // La entrevista queda en el hilo de la ficha ANTES de salir: así su respuesta siempre se reconoce,
+  // aunque la base falle después del envío. Si el correo no sale, la fila pasa a «fallo».
+  const enHilo = responder ? nuevoId() : null;
+  if (enHilo)
+    await db
+      .prepare(
+        `INSERT INTO postulaciones_gerente_mensajes
+           (id, postulacion_id, canal, direccion, texto, para, hilo, autor_id, autor_nombre, resultado)
+         VALUES (?, ?, 'correo', 'salida', ?, ?, ?, NULL, ?, 'enviado')`,
+      )
+      .bind(
+        enHilo,
+        postulacionId,
+        c.texto,
+        para,
+        await claveHiloCandidato(env, postulacionId),
+        idioma === 'en' ? 'Divoox Management' : 'Gerencia de Divoox',
+      )
+      .run();
   try {
     const r = await enviarCorreo(env, {
       de: 'hola',
@@ -444,31 +463,25 @@ export async function correoUnaVez(
       html: c.html,
     });
     if (!r.ok) throw new Error('el correo no salió');
-    if (responder)
-      await db
-        .prepare(
-          `INSERT INTO postulaciones_gerente_mensajes
-             (id, postulacion_id, canal, direccion, texto, para, hilo, autor_id, autor_nombre, resultado)
-           VALUES (?, ?, 'correo', 'salida', ?, ?, ?, NULL, ?, 'enviado')`,
-        )
-        .bind(
-          nuevoId(),
-          postulacionId,
-          c.texto,
-          para,
-          await claveHiloCandidato(env, postulacionId),
-          idioma === 'en' ? 'Divoox Management' : 'Gerencia de Divoox',
-        )
-        .run();
     return 'enviado';
   } catch (e) {
     console.warn('candidato gerente: correo', tipo, String(e));
-    await db
-      .prepare(
-        "UPDATE postulaciones_gerente_correos SET resultado = 'fallo' WHERE postulacion_id = ? AND tipo = ?",
-      )
-      .bind(postulacionId, tipo)
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE postulaciones_gerente_correos SET resultado = 'fallo' WHERE postulacion_id = ? AND tipo = ?",
+        )
+        .bind(postulacionId, tipo),
+      ...(enHilo
+        ? [
+            db
+              .prepare(
+                "UPDATE postulaciones_gerente_mensajes SET resultado = 'fallo', motivo = ? WHERE id = ?",
+              )
+              .bind(String(e).slice(0, 200), enHilo),
+          ]
+        : []),
+    ]);
     return 'fallo';
   }
 }

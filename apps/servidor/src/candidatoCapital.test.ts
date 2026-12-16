@@ -703,6 +703,28 @@ describe('«Escribirle» desde la ficha del candidato (C-CANDIDATO-ESCRIBIRLE)',
     ).toMatchObject({ direccion: 'entrada', texto: expect.stringContaining('jueves a las 3') });
   });
 
+  it('si el correo de entrevista no sale, su fila del hilo queda en «fallo», nunca como enviada', async () => {
+    const { m, admin, id } = await escenario();
+    usarTransporteCorreo(async () => new Response('caído', { status: 500 }));
+    await m.llamar(
+      'PUT',
+      `/datos/admin/postulaciones-gerente/${id}`,
+      { estado: 'entrevista' },
+      admin.token,
+    );
+    const ficha = await m.llamar(
+      'GET',
+      `/datos/admin/postulaciones-gerente/${id}`,
+      undefined,
+      admin.token,
+    );
+    const salida = (
+      ficha.datos.postulacion.mensajes as { direccion: string; resultado: string }[]
+    ).filter((x) => x.direccion === 'salida');
+    expect(salida).toHaveLength(1);
+    expect(salida[0]?.resultado).toBe('fallo');
+  });
+
   it('el correo de recibido y el de descartado llevan su título y la firma ordenada', () => {
     for (const idioma of ['es', 'en'] as const) {
       const recibida = correoCandidato('recibida', 'Andrea Rojas', 'Maracaibo', idioma);
