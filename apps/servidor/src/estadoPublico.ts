@@ -6,6 +6,7 @@ import {
   NIVEL_DE_GRAVEDAD,
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
+  MINUTOS_PARA_DISPONIBILIDAD,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -658,7 +659,7 @@ export function diasDe(
   incidentes: IncidentePublico[],
   ahora: number,
   porDia: Map<string, DiaGuardado['m']> = new Map(),
-): { dias: DiaEstado[]; disponibilidad: number | null } {
+): { dias: DiaEstado[]; disponibilidad: number | null; medidoDesde: string | null } {
   const hoy = Date.UTC(
     new Date(ahora).getUTCFullYear(),
     new Date(ahora).getUTCMonth(),
@@ -670,6 +671,7 @@ export function diasDe(
   const dias: DiaEstado[] = [];
   let observados = 0;
   let perdidos = 0;
+  let medidoDesde: string | null = null;
   for (let k = DIAS_HISTORIAL_ESTADO - 1; k >= 0; k--) {
     const ini = hoy - k * DIA_MS;
     const finDia = Math.min(ini + DIA_MS, ahora);
@@ -691,6 +693,7 @@ export function diasDe(
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
+    if (!medidoDesde && (medidos > 0 || minutosIncidente > 0)) medidoDesde = fecha;
     if (medidos > 0) {
       observados += medidos;
       perdidos += Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
@@ -706,9 +709,12 @@ export function diasDe(
       medidos,
     });
   }
+  // C-ESTADO-DISPONIBILIDAD-MEDIDA: sin 24 horas observadas no hay porcentaje (sería presumir).
   const disponibilidad =
-    observados > 0 ? Math.max(0, Math.round((1 - perdidos / observados) * 10_000) / 100) : null;
-  return { dias, disponibilidad };
+    observados >= MINUTOS_PARA_DISPONIBILIDAD
+      ? Math.max(0, Math.round((1 - perdidos / observados) * 10_000) / 100)
+      : null;
+  return { dias, disponibilidad, medidoDesde };
 }
 
 /** Arma el estado público con lo guardado y la última medición. Sin escribir nada. */
