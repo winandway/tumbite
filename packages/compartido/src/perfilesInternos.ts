@@ -47,6 +47,8 @@ const FINANZAS = [
   'liquidaciones',
   'libro',
   'conciliacion',
+  // C-RESERVA-VIAJE-DEVUELTA: devolver una comisión colgada de antes del arreglo es de finanzas.
+  'reservas-colgadas',
   'abonos-fallidos',
   'cuentas-cobro',
   'config-dinero',

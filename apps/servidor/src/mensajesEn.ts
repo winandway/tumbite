@@ -1700,6 +1700,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'This covers the whole company: someone with full access does it.',
   ],
   [
+    'Ese viaje no tiene comisión colgada de ese conductor.',
+    'That trip has no stuck commission for that driver.',
+  ],
+  [
     'Ya le mandamos un WhatsApp hace menos de 24 horas. Confirma para mandarlo igual.',
     'We already sent them a WhatsApp message less than 24 hours ago. Confirm to send it anyway.',
   ],

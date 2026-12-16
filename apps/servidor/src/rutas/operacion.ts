@@ -57,7 +57,8 @@ import {
   exigirPagoLocal,
   registrarPerdidaComida,
 } from '../internacional/pagoLocal';
-import { liberarReserva } from '../internacional/libro';
+import { reservaVigente, sentenciasLiberarSiSoltado } from '../internacional/libro';
+import { LOTE_RESERVAS_COLGADAS, repararReservasColgadas } from '../reservasColgadas';
 import {
   ESCRITURAS_VIGILANTE_PAGO_COMIDA,
   alAceptarRestaurante,
@@ -382,6 +383,9 @@ export async function soltarPedido(
   repartidorId: string,
   motivo = '',
 ): Promise<boolean> {
+  // Fase 2 + C-RESERVA-VIAJE-DEVUELTA: la comisión apartada vuelve al prepago EN EL MISMO LOTE que lo
+  // quita del pedido (solo si de verdad dejó de ser suyo). Un corte ya no la deja apartada.
+  const reserva = await reservaVigente(db, pedidoId, repartidorId);
   const hechos = await db.batch([
     // Para su tasa de finalización (C-REPARTIDOR-GRANDES): aceptó y no entregó.
     db
@@ -412,9 +416,12 @@ export async function soltarPedido(
     db
       .prepare("DELETE FROM avisos_pedido WHERE pedido_id = ? AND aviso = 'rest_llega_5'")
       .bind(pedidoId),
+    ...sentenciasLiberarSiSoltado(
+      db,
+      { pedidoId, repartidorId, ...reserva },
+      `soltado:${motivo}`.slice(0, 80),
+    ),
   ]);
-  // Fase 2: la comisión apartada para este pedido vuelve al prepago del repartidor.
-  await liberarReserva(db, pedidoId, repartidorId, `soltado:${motivo}`.slice(0, 80));
   // Si ya había pagado la comida en el local (solo lo permite soporte), esa compra queda como
   // pérdida pendiente de decisión y el siguiente repartidor registra su propio pago.
   if (await registrarPerdidaComida(db, pedidoId, `soltado: ${motivo}`.slice(0, 80)))
@@ -4057,6 +4064,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       const { revisarComerciosPendientes } = await import('../revisorComercios');
       await revisarComerciosPendientes(env, db);
     },
+  },
+  // C-RESERVA-VIAJE-DEVUELTA: la comisión que quedó apartada en un viaje o pedido que ya no es del
+  // conductor (una petición cortada entre cambiar el estado y devolver) vuelve sola a los 10 minutos.
+  // Solo lo apartado desde que este arreglo corre en producción; lo anterior espera a Richard.
+  {
+    nombre: 'reservas_colgadas',
+    critica: true,
+    cada: 'media_hora',
+    escriturasEsperadas: LOTE_RESERVAS_COLGADAS * 4,
+    correr: (_env, db) => repararReservasColgadas(db),
   },
   {
     nombre: 'pedidos_reemplazo_vencidos',

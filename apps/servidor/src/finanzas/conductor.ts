@@ -415,6 +415,125 @@ export async function devolverReservasViaje(db: D1Database, operacionId: string,
   for (const f of results) await devolverReservaViaje(db, operacionId, f.cuenta_id, motivo);
 }
 
+/**
+ * C-RESERVA-VIAJE-DEVUELTA (16 dic 2026, aprobado por Gerencia; dinero de conductores) — todos los
+ * países. Cancelar, soltar, pedir otro conductor o cerrar por soporte cambian PRIMERO el estado del
+ * viaje y DESPUÉS devuelven lo apartado. Si la petición se corta en medio (la base saturada del 15
+ * dic), el viaje queda cerrado y la comisión apartada se queda ahí: el 15 dic, 0,69 USD de un
+ * conductor de El Vigía. El estado va primero a propósito: devolver antes y que el cambio de estado
+ * falle (el viaje siguió) dejaría al conductor sin comisión apartada en un viaje que sí hace.
+ *
+ * Esta reparación devuelve, con la misma devolución idempotente de siempre, lo que un conductor
+ * tiene apartado de un viaje que ya no es suyo (cerrado sin hacerse, o tomado por otro, o de vuelta a
+ * buscar) y lleva más de 10 minutos así. Un viaje terminado por ese mismo conductor nunca se toca:
+ * ahí la reserva se cobra.
+ *
+ * SOLO las reservas creadas desde que el arreglo corre en producción (`corteReservasColgadas`): lo anterior (los 0,69 USD del 15
+ * dic) espera la decisión de Richard y se devuelve a mano con la ruta de admin, nunca sola.
+ */
+export const CORTE_RESERVAS_REPARABLES = '2026-12-16 00:00:00'; // piso: nunca antes
+/** Minutos que una reserva puede quedar colgada antes de repararla (los mismos del canario). */
+export const MINUTOS_RESERVA_COLGADA = 10;
+
+/**
+ * Lo que un conductor tiene apartado de un viaje que ya no es suyo: cancelado, sin conductor, el
+ * pasajero no se presentó, o el viaje lo tiene otro (o nadie). Por el índice único de la referencia
+ * (como el canario), nunca el libro entero.
+ * - `operacionId`: solo ese viaje (el reintento de una ruta termina lo que el primer intento dejó).
+ * - `antesDe`: solo reservas creadas hasta ese momento (la de un conductor que acepta después no se toca).
+ * - `desde` + `minutos`: la reparación del reloj (reservas desde el corte y de más de 10 minutos).
+ */
+export async function reservasSinViaje(
+  db: D1Database,
+  o: {
+    operacionId?: string;
+    antesDe?: string | null;
+    desde?: string | null;
+    minutos?: number;
+    limite?: number;
+  } = {},
+): Promise<{ operacionId: string; conductorId: string; monto: number }[]> {
+  const desdeRef = o.operacionId ? `reserva_viaje:${o.operacionId}:` : 'reserva_viaje:';
+  const hastaRef = o.operacionId ? `reserva_viaje:${o.operacionId};` : 'reserva_viaje;';
+  const { results } = await db
+    .prepare(
+      `SELECT r.op AS operacionId, r.cuenta_id AS conductorId, SUM(r.monto) AS monto FROM (
+         SELECT substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) AS op,
+                l.cuenta_id, l.monto, l.creado_en
+           FROM libro l
+          WHERE l.referencia >= ?1 AND l.referencia < ?2 AND l.bolsillo = 'reservado') r
+       JOIN operaciones o ON o.id = r.op
+       JOIN viajes v ON v.operacion_id = r.op
+      WHERE (o.estado_general IN ('cancelada', 'sin_conductor') OR v.estado = 'no_show'
+             OR o.conductor_id IS NULL OR o.conductor_id <> r.cuenta_id)
+        AND (?3 IS NULL OR o.actualizado_en < datetime('now', ?3))
+      GROUP BY r.op, r.cuenta_id
+     HAVING SUM(r.monto) > 0
+        AND (?3 IS NULL OR MIN(r.creado_en) < datetime('now', ?3))
+        AND (?4 IS NULL OR MIN(r.creado_en) >= ?4)
+        AND (?5 IS NULL OR MIN(r.creado_en) <= ?5)
+      LIMIT ?6`,
+    )
+    .bind(
+      desdeRef,
+      hastaRef,
+      o.minutos == null ? null : `-${o.minutos} minutes`,
+      o.desde ?? null,
+      o.antesDe ?? null,
+      o.limite ?? 50,
+    )
+    .all<{ operacionId: string; conductorId: string; monto: number }>();
+  return results.map((f) => ({ ...f, monto: Number(f.monto) }));
+}
+
+/** Cuándo pasó el cambio de estado de esa clave (el reintento solo toca reservas de antes). */
+export async function horaDelEvento(db: D1Database, clave: string): Promise<string | null> {
+  const f = await db
+    .prepare('SELECT creado_en FROM eventos_operacion WHERE idempotencia = ?')
+    .bind(clave)
+    .first<{ creado_en: string }>();
+  return f?.creado_en ?? null;
+}
+
+/** Devuelve lo apartado de ese viaje por quien ya no lo tiene. Idempotente. Cuántas devolvió. */
+export async function devolverReservasSinViaje(
+  db: D1Database,
+  operacionId: string,
+  motivo: string,
+  antesDe: string | null = null,
+): Promise<number> {
+  let n = 0;
+  for (const r of await reservasSinViaje(db, { operacionId, antesDe }))
+    if ((await devolverReservaViaje(db, operacionId, r.conductorId, motivo)) > 0) n++;
+  return n;
+}
+
+/** Clave de `config` con el momento de la primera vuelta de la reparación (= el arreglo ya publicado). */
+export const CLAVE_CORTE_RESERVAS = 'corte_reservas_colgadas';
+
+/**
+ * Desde cuándo repara: la primera vuelta del reloj con este arreglo publicado deja su hora en
+ * `config` (una sola vez) y nunca antes de `CORTE_RESERVAS_REPARABLES`. Así lo de antes de publicar
+ * (los 0,69 USD del 15 dic) jamás se devuelve solo.
+ */
+export async function corteReservasColgadas(db: D1Database): Promise<string> {
+  await db
+    .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, datetime('now'))")
+    .bind(CLAVE_CORTE_RESERVAS)
+    .run();
+  return leerCorteReservas(db);
+}
+
+/** El corte, solo leyendo (nada escribe por mirar). Sin marca todavía: ahora (nada se reparó aún). */
+export async function leerCorteReservas(db: D1Database): Promise<string> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_CORTE_RESERVAS)
+    .first<{ valor: string }>();
+  const marcado = f?.valor ?? new Date().toISOString().slice(0, 19).replace('T', ' ');
+  return marcado > CORTE_RESERVAS_REPARABLES ? marcado : CORTE_RESERVAS_REPARABLES;
+}
+
 /** Lo apartado se vuelve comisión de Divoox: el viaje se hizo. Idempotente. */
 export async function cobrarReservaViaje(
   db: D1Database,
