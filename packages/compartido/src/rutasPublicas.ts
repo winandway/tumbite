@@ -20,6 +20,8 @@ export const PAGINAS = {
   flex: '/flex',
   download: '/download',
   track: '/track',
+  // C-PAGINA-ESTADO: la página pública de estado.
+  status: '/status',
   forgotPassword: '/forgot-password',
   confirmEmail: '/confirm-email',
   resetPassword: '/reset-password',
@@ -52,6 +54,8 @@ const PAGINAS_VIEJAS = new Map<string, string>([
   // en español (la dirección corta /apps, que no es de ningún idioma, va en RUTAS_RETIRADAS).
   ['/descargar', PAGINAS.download],
   ['/descargas', PAGINAS.download],
+  // C-PAGINA-ESTADO: la dirección que se dice en español (divoox.com/es/estado) lleva al estado.
+  ['/estado', PAGINAS.status],
 ]);
 
 /** Partes de dirección que antes iban en español: países, comidas y Docs. */

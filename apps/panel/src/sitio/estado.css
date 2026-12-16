@@ -1,0 +1,320 @@
+/* C-PAGINA-ESTADO: la página pública de estado. Colores de Divoox: verde solo para lo que funciona,
+   rojo solo para un incidente, amarillo para rendimiento degradado y gris para mantenimiento.
+   Tarjetas con borde fino gris oscuro, sin franjas de color al costado (diseño sin plantilla de IA). */
+.estado-pagina {
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  flex: 1;
+}
+.estado-pagina h1 {
+  font-family: Poppins, sans-serif;
+  font-size: 2rem;
+  margin: 8px 0 4px;
+}
+.estado-pagina h2 {
+  font-family: Poppins, sans-serif;
+}
+.est-intro {
+  color: #444;
+  margin: 0 0 24px;
+}
+.est-cargando {
+  color: #666b73;
+}
+.est-franja {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  border-radius: 12px;
+  padding: 22px 24px;
+  margin: 0 0 28px;
+  color: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+}
+.est-franja h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.25;
+}
+.est-franja-sub {
+  margin: 6px 0 0;
+  opacity: 0.95;
+}
+.est-franja .est-utc {
+  opacity: 0.9;
+}
+/* La hora dentro de la franja va del color de la franja, nunca gris sobre rojo. */
+.est-franja .est-hora {
+  color: inherit;
+  font-size: inherit;
+}
+.est-franja-icono {
+  flex: none;
+  line-height: 0;
+  padding-top: 2px;
+}
+.est-operativo {
+  background: #0d7a3a;
+}
+.est-degradado {
+  background: #f2b705;
+  color: #101010;
+}
+.est-caida {
+  background: #c20a1a;
+}
+.est-mantenimiento {
+  background: #4a4f57;
+}
+.est-sin {
+  background: #f6f6f6;
+  color: #101010;
+  border: 1px solid #2a2a2a;
+}
+.est-contador {
+  margin: 10px 0 0;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.est-reintentar {
+  margin-top: 12px;
+  font:
+    600 0.95rem Poppins,
+    sans-serif;
+  border: 1px solid #101010;
+  background: #101010;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.est-seccion {
+  margin: 0 0 32px;
+}
+.est-seccion > h2 {
+  font-size: 1.2rem;
+  margin: 0 0 12px;
+}
+.est-incidente {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin: 0 0 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 5%);
+}
+.est-incidente h3 {
+  margin: 0 0 4px;
+  font-family: Poppins, sans-serif;
+  font-size: 1.05rem;
+}
+.est-g-mayor h3,
+.est-g-critica h3 {
+  color: #c20a1a;
+}
+.est-g-menor h3 {
+  color: #7a5b00;
+}
+.est-afecta {
+  color: #555;
+  font-size: 0.92rem;
+  margin: 0 0 10px;
+}
+.est-actualizaciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.est-actualizaciones li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid #e6e6e6;
+}
+.est-actualizaciones li:first-child {
+  border-top: 0;
+}
+.est-hora {
+  color: #666b73;
+  font-size: 0.86rem;
+}
+.est-incidente details summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  list-style: none;
+}
+.est-incidente details summary::-webkit-details-marker {
+  display: none;
+}
+.est-incidente details[open] summary {
+  margin-bottom: 10px;
+}
+.est-titulo-incidente {
+  font:
+    600 1rem Poppins,
+    sans-serif;
+  flex: 1 1 260px;
+}
+.est-chip-estado {
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: #e8f4ec;
+  color: #0d7a3a;
+}
+.est-componentes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.est-componente {
+  padding: 16px 18px;
+  border-top: 1px solid #e6e6e6;
+}
+.est-componente:first-child {
+  border-top: 0;
+}
+.est-componente-cabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.est-componente h3 {
+  margin: 0;
+  font-family: Poppins, sans-serif;
+  font-size: 1rem;
+}
+.est-componente-cabeza p {
+  margin: 2px 0 0;
+  color: #666b73;
+  font-size: 0.88rem;
+}
+.est-nivel {
+  flex: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.est-n-operativo {
+  color: #0d7a3a;
+}
+.est-n-degradado {
+  color: #7a5b00;
+}
+.est-n-caida {
+  color: #c20a1a;
+}
+.est-n-mantenimiento {
+  color: #4a4f57;
+}
+.est-barras-caja {
+  margin-top: 12px;
+}
+.est-barras {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+}
+.est-barra {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.est-barra:focus-visible {
+  outline: 2px solid #101010;
+  outline-offset: 1px;
+}
+.est-b-operativo {
+  background: #0d7a3a;
+}
+.est-b-degradado {
+  background: #f2b705;
+}
+.est-b-caida {
+  background: #c20a1a;
+}
+.est-b-mantenimiento {
+  background: #4a4f57;
+}
+.est-b-sin_datos {
+  background: #d9dadd;
+}
+.est-barra-detalle {
+  margin: 6px 0 0;
+  min-height: 1.2em;
+  font-size: 0.85rem;
+  color: #444;
+}
+.est-barras-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #666b73;
+  margin-top: 2px;
+}
+.est-solo-angosto {
+  display: none;
+}
+.est-dia {
+  margin: 0 0 16px;
+}
+.est-dia-titulo {
+  font:
+    600 0.95rem Poppins,
+    sans-serif;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e6e6e6;
+}
+.est-vacio,
+.est-nota {
+  color: #555;
+  font-size: 0.9rem;
+}
+.est-nota a {
+  color: #101010;
+  font-weight: 600;
+}
+@media (width <= 600px) {
+  .estado-pagina h1 {
+    font-size: 1.6rem;
+  }
+  .est-franja {
+    padding: 18px 16px;
+    gap: 12px;
+  }
+  .est-franja h2 {
+    font-size: 1.2rem;
+  }
+  .est-barras {
+    gap: 2px;
+    height: 30px;
+  }
+  .est-barra:nth-child(-n + 60) {
+    display: none;
+  }
+  .est-solo-ancho {
+    display: none;
+  }
+  .est-solo-angosto {
+    display: inline;
+  }
+  .est-componente-cabeza {
+    flex-direction: column;
+    gap: 4px;
+  }
+}

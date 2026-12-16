@@ -508,29 +508,22 @@ describe('C-COLA-DE-INTEGRACION: las ramas entran solas a main, y solo en verde'
   });
 });
 
-describe('C-COMMIT-CARRIL-LIGERO: el commit no espera detrás de una verificación completa', () => {
+// C-COMMIT-SIN-PRUEBAS-LOCALES (15 dic 2026, orden de Richard): el commit solo revisa formato y secretos
+// de lo que se guarda. Las pruebas corren completas en la nube con cada empuje (C-MAIN-SOLO-VERDE).
+// Reemplaza a C-COMMIT-CARRIL-LIGERO: un arreglo de emergencia esperó más de 75 min en la fila local.
+describe('C-COMMIT-SIN-PRUEBAS-LOCALES: el commit solo revisa formato y secretos', () => {
   const gancho = leer('.husky/pre-commit');
-  const orden = gancho.split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+  const orden = gancho.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
 
-  it('usa el carril ligero, el mismo candado del empuje', () => {
-    const empuje = leer('.husky/pre-push')
-      .split('\n')
-      .filter((l) => l.includes('DIVOOX_COMPUERTA_CANDADO=') && !l.trim().startsWith('#'));
-    const candado = /DIVOOX_COMPUERTA_CANDADO="([^"]+)"/;
-    expect(orden).toHaveLength(1);
-    expect(orden[0]).toMatch(candado);
-    expect(empuje).toHaveLength(1);
-    expect(candado.exec(orden[0])[1]).toBe(candado.exec(empuje[0])[1]);
+  it('corre lint-staged y gitleaks sobre lo preparado, y nada más', () => {
+    expect(orden).toEqual([
+      'npx lint-staged',
+      'gitleaks git --pre-commit --staged --no-banner --redact',
+    ]);
   });
 
-  it('sigue pasando por la fila y corre la compuerta del commit completa', () => {
-    expect(orden[0]).toContain(
-      'node scripts/verify/en-fila.mjs sh scripts/verify/compuerta-commit.sh',
-    );
-    const pasos = leer('scripts/verify/compuerta-commit.sh');
-    expect(pasos).toContain('npx lint-staged');
-    expect(pasos).toContain('gitleaks git --pre-commit --staged');
-    expect(pasos).toContain('npx vitest run --changed');
+  it('no corre pruebas ni espera en la fila de la máquina, y no se salta', () => {
+    expect(orden.join('\n')).not.toMatch(/vitest|en-fila|compuerta-commit/);
     expect(gancho).not.toMatch(/--no-verify|HUSKY=0/);
   });
 });
