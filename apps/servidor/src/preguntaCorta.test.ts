@@ -2,10 +2,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cerrarSesionesDeConductor } from './sesion';
+import { CONSULTAS_PREGUNTA_CORTA, PARTES_HUELLA_PEDIDO } from './preguntaCorta';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { mundoPago } from './pruebas/pagoComidaVe';
 import { medidorDeLecturas, sembrarVolumen } from './pruebas/lecturas';
+import { pegarEnArbol } from './sqlEnArbol';
 
 /**
  * C-PREGUNTA-CORTA (16 dic 2026, fase cero, cambio seis) — todos los países · servidor.
@@ -631,4 +633,37 @@ describe('C-PREGUNTA-CORTA · encendida, las apps de hoy siguen igual', () => {
     recorrer(raiz);
     expect(quienes).toEqual(['preguntaCorta.ts']);
   });
+});
+
+describe('C-LIMITE-PROFUNDIDAD · cada consulta de la pregunta corta cabe en los cien niveles de D1', () => {
+  // En producción, la de Driver y la del restaurante (app y panel web) pedían 119 niveles y fallaban
+  // en cada pregunta; la base de pruebas aceptaba mil y no lo veía. Con la huella en árbol: 58 y 40.
+  it('las cuatro consultas se preparan en la base con el límite de D1, sin datos', async () => {
+    const m = mundo();
+    await m.llamar('GET', '/datos/version'); // arma el esquema completo, con sus vistas
+    for (const [app, sql] of Object.entries(CONSULTAS_PREGUNTA_CORTA)) {
+      const st = m.DB.prepare(sql);
+      const lectura =
+        app === 'pedido' || app === 'viaje' ? st.bind('sesion', 'id') : st.bind('sesion');
+      await expect(lectura.all(), app).resolves.toBeTruthy();
+    }
+  });
+
+  it('la huella del pedido pegada en árbol da el mismo texto que pegada en fila (el sello no cambia)', async () => {
+    const { p, m } = await comida();
+    const id = (await p.pedir()).datos.pedidoId as string;
+    await m.DB.prepare(
+      "UPDATE pedidos SET notas = 'Sin cebolla', apto = '4B', propina = 150 WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+    const f = await m.DB.prepare(
+      `SELECT ${PARTES_HUELLA_PEDIDO.join(' || ')} AS fila, ${pegarEnArbol(PARTES_HUELLA_PEDIDO)} AS arbol
+         FROM pedidos p WHERE p.id = ?`,
+    )
+      .bind(id)
+      .first<{ fila: string | null; arbol: string | null }>();
+    expect(f?.arbol).toContain(':Sin cebolla:');
+    expect(f?.arbol).toBe(f?.fila);
+  }, 120_000);
 });
