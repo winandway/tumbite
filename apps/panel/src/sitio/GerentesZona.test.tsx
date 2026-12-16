@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { direccionNueva, enIdiomaDireccion } from '@tumbite/compartido';
+import { direccionNueva, enIdiomaDireccion, presentacionDivoox } from '@tumbite/compartido';
 import { App } from '../App';
 import { FormGerente } from './GerentesZona';
 import { DOCS } from './docs/guias';
@@ -143,8 +143,12 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(titulo);
       const main = screen.getByRole('main');
       expect(main).toHaveTextContent(gana);
-      // Cómo gana se conversa con la Gerencia: ningún número, ni «startup», «beta» o «estamos empezando».
-      expect(main.textContent).not.toMatch(
+      // Cómo gana se conversa con la Gerencia: ningún número, ni «beta» o «estamos empezando».
+      // C-STARTUP-DONDE-HACE-FALTA (16 dic 2026, Richard): «startup» solo en la frase aprobada de
+      // presentación, con orgullo; fuera de ella sigue prohibida.
+      const idiomaPagina = ruta.startsWith('/es') ? 'es' : 'en';
+      expect(main.textContent).toContain(presentacionDivoox(idiomaPagina));
+      expect(String(main.textContent).split(presentacionDivoox(idiomaPagina)).join('')).not.toMatch(
         /\d+\s*%|\bstartup\b|\bbeta\b|estamos empezando|próximamente/i,
       );
       // MODELO-GERENTE-DE-ZONA (30 nov): un empresario que invierte; nunca «gratis» ni «sin costo».

@@ -4,6 +4,7 @@ import {
   OPCIONES_PERFIL,
   PLANTILLAS_ESCRIBIRLE,
   encabezadoCandidato,
+  presentacionDivoox,
   prioridadCandidato,
   textoPlantillaEscribirle,
   textosPerfilCandidato,
@@ -126,6 +127,14 @@ describe('candidato a Gerente de Zona: perfil, prioridad y correos (C-CANDIDATO-
       expect(todo).not.toMatch(/con cuánto capital cuentas|de dónde sale|podrías mostrarlo/i);
       expect(todo).not.toMatch(/how much capital do you have|where does it come from/i);
       expect(todo).not.toMatch(/estudios|education/i);
+      // C-STARTUP-DONDE-HACE-FALTA: se presenta como startup de EE. UU. en pleno lanzamiento, con
+      // orgullo; nunca «beta», «estamos empezando» ni capital semilla.
+      expect(todo).not.toMatch(/\bbeta\b|estamos empezando|capital semilla|seed/i);
+      for (const t of ['recibida', 'entrevista'] as const)
+        expect(correoCandidato(t, 'Andrea Rojas', 'Maracaibo', idioma).texto).toContain(
+          presentacionDivoox(idioma),
+        );
+      expect(encabezadoCandidato('Maracaibo', idioma)[0]).toContain(presentacionDivoox(idioma));
     }
     const [uno, dos] = encabezadoCandidato('Maracaibo', 'es');
     expect(uno).toContain('Buscamos al Gerente de Zona de Maracaibo');

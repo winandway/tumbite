@@ -343,15 +343,26 @@ export function opcionesPerfil(pregunta: PreguntaPerfil): readonly string[] {
 }
 
 /** El texto de arriba del formulario: qué es el cargo y qué prepara con su propio capital. */
+/**
+ * C-STARTUP-DONDE-HACE-FALTA (16 dic 2026, Richard): cómo se presenta Divoox ante candidatos, socios
+ * y Gerentes de Zona. Sin «beta» ni capital semilla. Solo en esos textos, nunca en las pantallas de
+ * uso diario ni en lo legal.
+ */
+export function presentacionDivoox(idioma: Idioma): string {
+  return idioma === 'en'
+    ? 'Divoox is a US delivery and logistics technology startup, in the middle of its launch.'
+    : 'Divoox es una startup de tecnología de delivery y logística de Estados Unidos, en pleno lanzamiento.';
+}
+
 export function encabezadoCandidato(ciudad: string, idioma: Idioma): [string, string] {
   const c = ciudad.trim();
   if (idioma === 'en')
     return [
-      `Bring Divoox to your city. We’re looking for the Zone Manager for ${c || 'your city'}: the person who builds and leads the team of drivers, businesses and customers in their city, and earns from everything their team moves. It’s a role for entrepreneurs.`,
+      `${presentacionDivoox('en')} Bring Divoox to your city. We’re looking for the Zone Manager for ${c || 'your city'}: the person who builds and leads the team of drivers, businesses and customers in their city, and earns from everything their team moves. It’s a role for entrepreneurs.`,
       'The Zone Manager launches Divoox in their city with their own capital: uniforms and jackets for their team, advertising on social media and on the street, events and their service point. The capital depends on the size of the city: in a large city it is higher and in a small one it is lower. The exact amount comes from a study we do together before starting.',
     ];
   return [
-    `Lleva Divoox a tu ciudad. Buscamos al Gerente de Zona de ${c || 'tu ciudad'}: la persona que arma y dirige el equipo de conductores, comercios y clientes de su ciudad, y gana con todo lo que su equipo mueve. Es un cargo para emprendedores.`,
+    `${presentacionDivoox('es')} Lleva Divoox a tu ciudad. Buscamos al Gerente de Zona de ${c || 'tu ciudad'}: la persona que arma y dirige el equipo de conductores, comercios y clientes de su ciudad, y gana con todo lo que su equipo mueve. Es un cargo para emprendedores.`,
     'El Gerente de Zona lanza Divoox en su ciudad con su propio capital: uniformes y chaquetas para su equipo, publicidad en redes y en la calle, eventos y su punto de atención. El capital depende del tamaño de la ciudad: en una ciudad grande es mayor y en una pequeña es menor. El monto exacto sale de un estudio que hacemos juntos antes de arrancar.',
   ];
 }
