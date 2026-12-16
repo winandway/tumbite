@@ -18,6 +18,8 @@ const leer = (...p: string[]) => readFileSync(join(__dirname, '..', '..', '..', 
 // C-ANUNCIO-INTERNO: una sola pieza decide qué anuncio interno sale, a quién, dónde y cada cuánto.
 const flota = ANUNCIOS_INTERNOS.find((a) => a.id === 'flota-pesada-2027')!;
 const nada = () => null;
+/** El anuncio con sus fechas originales, solo para probar las reglas de la pieza. */
+const L = [{ ...flota, hasta: '2027-01-15' }];
 
 describe('C-ANUNCIO-INTERNO: la pieza única de anuncios internos', () => {
   it('existe el anuncio de flota pesada para conductores y clientes, en todos los países', () => {
@@ -28,8 +30,19 @@ describe('C-ANUNCIO-INTERNO: la pieza única de anuncios internos', () => {
     expect(flota.cadaDias).toBe(1);
   });
 
-  it('sale el 9 de diciembre y el 14 de enero; el 15 de enero se apaga solo', () => {
+  it('C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el anuncio del camión está apagado desde el 15 de diciembre', () => {
     const ver = (hoy: string) => anuncioParaMostrar({ publico: 'clientes', hoy, visto: nada });
+    const verDriver = (hoy: string) =>
+      anuncioParaMostrar({ publico: 'conductores', hoy, visto: nada });
+    for (const hoy of ['2026-12-15', '2026-12-16', '2026-12-20', '2027-01-14']) {
+      expect(ver(hoy), hoy).toBeNull();
+      expect(verDriver(hoy), hoy).toBeNull();
+    }
+  });
+
+  it('sale el 9 de diciembre y el 14 de enero; el 15 de enero se apaga solo', () => {
+    const ver = (hoy: string) =>
+      anuncioParaMostrar({ publico: 'clientes', hoy, visto: nada, lista: L });
     expect(ver('2026-12-09')?.id).toBe('flota-pesada-2027');
     expect(ver('2027-01-14')?.id).toBe('flota-pesada-2027');
     expect(ver('2027-01-15')).toBeNull();
@@ -41,10 +54,11 @@ describe('C-ANUNCIO-INTERNO: la pieza única de anuncios internos', () => {
     const llave = llaveAnuncioVisto('flota-pesada-2027');
     const vistoHoy = (k: string) => (k === llave ? '2026-12-20' : null);
     expect(
-      anuncioParaMostrar({ publico: 'conductores', hoy: '2026-12-20', visto: vistoHoy }),
+      anuncioParaMostrar({ publico: 'conductores', hoy: '2026-12-20', visto: vistoHoy, lista: L }),
     ).toBeNull();
     expect(
-      anuncioParaMostrar({ publico: 'conductores', hoy: '2026-12-21', visto: vistoHoy })?.id,
+      anuncioParaMostrar({ publico: 'conductores', hoy: '2026-12-21', visto: vistoHoy, lista: L })
+        ?.id,
     ).toBe('flota-pesada-2027');
   });
 
@@ -56,7 +70,7 @@ describe('C-ANUNCIO-INTERNO: la pieza única de anuncios internos', () => {
 
   it('un anuncio con países o ciudades solo sale donde toca', () => {
     const local = {
-      ...flota,
+      ...L[0]!,
       id: 'solo-valencia',
       paises: ['VE'] as const,
       ciudades: ['valencia'] as const,
