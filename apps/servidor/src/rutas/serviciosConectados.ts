@@ -17,6 +17,7 @@ import { MENSAJE_EN_BLOQUE_FLEX, bloqueFlexDe, conectarRepartidor, miFicha } fro
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { queTeFalta } from '../queTeFalta';
 import { agrupador } from '../agrupador';
+import { MS_MEMORIA_CONDUCTOR, claveDeConductor, recordar } from '../memoriaCorta';
 import { MENSAJE_SIN_RESTAURANTES, hayRestaurantesDelConductor } from '../servicioSinOferta';
 
 /**
@@ -98,7 +99,14 @@ async function panelDe(suelta: Db, conductorId: string, ingles: boolean, version
   // C-MENOS-LLAMADAS: Driver lo pide solo en cada vuelta; sus lecturas salen juntas en pocas tandas.
   const db = agrupador(suelta);
   const [estado, ficha, bloque, lleva, conRestaurantes] = await Promise.all([
-    estadoDelConductor(db, conductorId, ingles, version),
+    // C-DRIVER-MEMORIA-POR-CONDUCTOR: lo pesado (sus servicios, requisitos, vehículos y habilitaciones,
+    // unas 10 consultas) sale de la memoria corta 30 s y se olvida con cualquier escritura suya
+    // (app.ts). Lo que cambia desde afuera (conectado, lo que lleva, el bloque de Flex) se lee siempre.
+    recordar(
+      claveDeConductor(conductorId, `servicios|${ingles ? 'en' : 'es'}|${version}`),
+      () => estadoDelConductor(db, conductorId, ingles, version),
+      MS_MEMORIA_CONDUCTOR,
+    ),
     db
       .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
       .bind(conductorId)
