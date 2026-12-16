@@ -266,7 +266,8 @@ import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
-import { estadoRespaldo, fechaUltimoRespaldo, respaldo, ultimoErrorRespaldo } from './respaldo';
+import { respaldo, ultimoErrorRespaldo } from './respaldo';
+import { type CopiaHecha, estadoCopia, ultimaCopiaCompleta } from './copiaBase';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -923,11 +924,17 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
-  let fechaRespaldo: string | null = null;
+  // C-COPIA-A-SU-HORA: la última copia COMPLETA del almacén (no una variable, C-RESPALDO-REAL). Más
+  // de 25 horas sin una es rojo y avisa al equipo; no tumba el sitio (pieza de operación).
+  let copia: CopiaHecha | null = null;
   if (!c.env.BUCKET) piezas.respaldo = 'pendiente';
   else {
-    fechaRespaldo = await fechaUltimoRespaldo(c.env.BUCKET).catch(() => null);
-    piezas.respaldo = ultimoErrorRespaldo ? 'error' : estadoRespaldo(fechaRespaldo);
+    const leida = await ultimaCopiaCompleta(c.env.BUCKET).catch((e: unknown) => {
+      console.error('salud: copia de la base', e);
+      return undefined;
+    });
+    copia = leida ?? null;
+    piezas.respaldo = ultimoErrorRespaldo || leida === undefined ? 'error' : estadoCopia(copia);
   }
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por
@@ -974,7 +981,8 @@ app.get('/datos/salud', async (c) => {
             return null;
           })
         : null,
-      ultimoRespaldo: fechaRespaldo,
+      ultimoRespaldo: copia?.dia ?? null,
+      respaldoTerminado: copia?.terminada ?? null,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {

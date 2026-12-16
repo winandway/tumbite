@@ -5,15 +5,23 @@ seguridad. Está escrito para que otra persona del equipo, u otra IA sin memoria
 
 ## 1. Qué se respalda y dónde queda
 
-- **Cuándo:** una vez al día. El reloj de GitHub (`.github/workflows/reloj.yml`) llama a
-  `POST /datos/respaldo?siHaceFalta=1` en producción y en pruebas. El servidor solo copia si ese
-  día todavía no hay copia.
+- **Cuándo (C-COPIA-A-SU-HORA, 16 dic 2026):** una vez al día, a las 08:00 UTC en punto. La empieza
+  el reloj de cada minuto (la tarea de fondo `copia_base`) y avanza por partes, unos segundos cada
+  minuto, hasta terminar. El reloj de GitHub (`.github/workflows/reloj.yml`) sigue llamando a
+  `POST /datos/respaldo?siHaceFalta=1` en cada vuelta, de respaldo: sigue la copia que va en curso o
+  la hace si desde las 08:00 UTC todavía no hay una completa. El interruptor está en Configuración →
+  «Copia de la base»: apagado, queda solo GitHub, como antes.
 - **Qué:** todas las tablas, cada una en un archivo JSON. Las sesiones no se copian, a propósito:
   al restaurar, todo el mundo tiene que volver a entrar.
-- **Dónde:** en el almacén de archivos del mismo sitio, en `respaldos/AAAA-MM-DD/<tabla>.json`.
-  Se guardan los últimos 30 días.
-- **Cómo se vigila:** la pieza `respaldo` de `/datos/salud` dice `ok` si hay copia de hoy o de
-  ayer, y `atrasado` si no. Mira el almacén de verdad, no una variable (candado C-RESPALDO-REAL).
+- **Dónde:** en el almacén de archivos del mismo sitio, en `respaldos/AAAA-MM-DD/<tabla>.json`. Una
+  tabla grande va en partes: `<tabla>.json`, `<tabla>.p2.json`, `<tabla>.p3.json`… Cada carpeta lleva
+  su marca `_copia.json`: `en_curso` mientras se copia y `completa` (con su hora de inicio y de fin)
+  al terminar. **Solo se restaura una carpeta con la marca `completa`**; una carpeta vieja sin marca
+  es de antes de este cambio. Se guardan los últimos 30 días.
+- **Cómo se vigila:** la pieza `respaldo` de `/datos/salud` dice `ok` si la última copia completa
+  terminó hace menos de 25 horas y `error` si es más vieja (rojo y aviso al equipo, sin tumbar el
+  sitio). `atrasado` es solo un almacén que nunca tuvo una copia. Mira el almacén de verdad, no una
+  variable (candado C-RESPALDO-REAL).
 
 ## 2. La prueba automática (en cada corrida, sin tocar nada real)
 
@@ -59,6 +67,8 @@ borraría pedidos y dinero reales. Si alguna vez hiciera falta:
 2. Hacer una copia nueva de cómo está la base ahora, aunque esté dañada. Se lanza desde GitHub
    Actions → «reloj» → «Run workflow» con «respaldo» marcado. Así se puede volver atrás.
 3. Bajar del almacén los JSON del día elegido, con la API de YaDominios Cloud y el token del sitio.
+   Solo un día cuya marca `_copia.json` diga `completa`; una tabla en partes se junta en orden
+   (`<tabla>.json`, `.p2`, `.p3`…), como hace `restaurarDesdeRespaldo`.
 4. Ensayar primero en el sitio de pruebas, con el paso 3 de arriba y esos mismos archivos.
 5. Con el ensayo en verde, cargar las tablas en producción por la API de consultas de YaDominios
    (`POST https://yapanel.yadominios.com/api/hosting/db/query`), tabla por tabla, en el mismo orden

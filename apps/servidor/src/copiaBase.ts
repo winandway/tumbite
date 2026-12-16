@@ -1,0 +1,642 @@
+/**
+ * C-COPIA-A-SU-HORA (16 dic 2026, fase cero F0-9, autorizada por Richard) — todos los países · servidor.
+ *
+ * La copia de seguridad de la base, a su hora y por partes.
+ *
+ * - **A su hora.** La empieza el reloj de cada minuto (el de Cloudflare) a las 08:00 UTC en punto, la
+ *   misma hora que pedía GitHub, cuyo reloj se atrasa horas y a veces no corre. GitHub sigue de
+ *   respaldo: pide la copia en cada vuelta y el servidor solo la hace si desde las 08:00 no empezó
+ *   ninguna completa.
+ * - **Por partes.** Cada vuelta del reloj copia unos segundos y unas cuantas filas y guarda por dónde
+ *   va; la siguiente sigue desde ahí. Así nunca llega al corte de los 25 segundos del reloj ni al
+ *   presupuesto de filas de su vuelta (C-PRESUPUESTO-FILAS). Las tablas chicas van juntas en una
+ *   sola llamada a la base; una tabla grande va en partes (`tabla.json`, `tabla.p2.json`, …) y la
+ *   restauración las junta.
+ * - **Marca de copia completa.** Cada carpeta del día lleva `_copia.json`: «en_curso» mientras se
+ *   copia y «completa», con la hora de inicio y la de fin, al terminar. La salud solo cuenta las
+ *   completas: una copia cortada a la mitad ya no pasa por buena.
+ * - **Un solo copiador a la vez.** El turno vive en `config` (`respaldo_copia`) y vence solo.
+ * - **Interruptor.** `respaldo_por_reloj` = '0' apaga la copia del reloj: queda solo GitHub, como antes.
+ */
+import type { Env } from './env';
+import { esHoraPico } from './reloj';
+
+/** La hora de la copia (UTC): la misma de antes (`reloj.yml`, `0 8 * * *`), ahora en punto. */
+export const HORA_COPIA_UTC = 8;
+/** Puerta de salida de la fase cero: menos de 25 horas entre una copia completa y la siguiente. */
+export const HORAS_MAXIMAS_ENTRE_COPIAS = 25;
+/** Una copia empezada hace más que esto se da por abandonada y se empieza otra. */
+const HORAS_PARA_ABANDONAR = 6;
+export const DIAS_QUE_SE_GUARDAN = 30;
+
+export const CLAVE_COPIA = 'respaldo_copia';
+export const CLAVE_COPIA_RELOJ = 'respaldo_por_reloj';
+export const MARCA_COPIA = '_copia.json';
+/** Las sesiones no se respaldan: son tokens vivos y volverían a servir si alguien leyera el archivo. */
+export const NO_SE_RESPALDAN = new Set(['sesiones']);
+
+/** Lo que hace el reloj en una vuelta: unos segundos y unas filas; lo demás, en la siguiente. */
+export const PRESUPUESTO_VUELTA_COPIA = { ms: 7_000, filas: 60_000 };
+/** Lo que hace GitHub o una copia a pedido en una sola llamada (sin el corte del reloj). */
+export const PRESUPUESTO_LLAMADA_COPIA = { ms: 10 * 60_000, filas: Number.POSITIVE_INFINITY };
+
+/** Cuántas tablas van juntas en una llamada a la base, y hasta cuántas filas cuenta como chica. */
+export const TABLAS_POR_TANDA = 60;
+export const FILAS_TABLA_CHICA = 200;
+/** Filas de cada parte de una tabla grande. */
+export const FILAS_POR_PARTE = 10_000;
+const SUBIDAS_A_LA_VEZ = 6;
+
+/** La columna con la que se pagina por rowid; se quita antes de guardar. */
+const COLUMNA_FILA = '__fila_de_la_copia';
+const NOMBRE_TABLA = /^[a-z][a-z_]*$/;
+/** La fila sin la columna de paginar, y el rowid que traía (sin acceso por nombre variable). */
+const sinColumnaFila = (f: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(f).filter(([k]) => k !== COLUMNA_FILA));
+const rowidDe = (f: Record<string, unknown> | undefined) =>
+  f ? Number(new Map(Object.entries(f)).get(COLUMNA_FILA)) : Number.NaN;
+const NOMBRE_DIA = /^\d{4}-\d{2}-\d{2}$/;
+const JSON_META = { httpMetadata: { contentType: 'application/json' } };
+
+export type OrigenCopia = 'reloj' | 'github' | 'a_pedido';
+
+export type CopiaHecha = {
+  dia: string;
+  empezada: string;
+  terminada: string;
+  tablas: number | null;
+  filas: number | null;
+  origen: string | null;
+};
+
+type Avance = {
+  dia: string;
+  empezada: string;
+  origen: OrigenCopia;
+  /** La tabla que sigue (en orden de nombre); vacío = desde la primera. */
+  siguiente: string;
+  /** Si `siguiente` es grande y va por partes: el último rowid copiado y la parte que sigue. */
+  enPartes: boolean;
+  desde: number;
+  parte: number;
+  /** Las tablas grandes ya copiadas y cuántas partes tiene cada una. */
+  partes: Record<string, number>;
+  tablas: number;
+  filas: number;
+};
+
+type EstadoCopia = { avance?: Avance; ultima?: CopiaHecha; dueno?: string; hasta?: string };
+
+type Marca = {
+  estado: 'en_curso' | 'completa';
+  empezada: string;
+  terminada?: string;
+  tablas?: number;
+  filas?: number;
+  origen?: string;
+};
+
+type Limites = { ms: number; filas: number };
+export type OpcionesCopia = {
+  tablasPorTanda?: number;
+  filasTablaChica?: number;
+  filasPorParte?: number;
+  ahora?: () => Date;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Cuándo toca y cómo está (sin escribir nada)
+
+/** La última hora de copia (08:00 UTC) que ya pasó. */
+export function ultimaHoraDeCopia(ahora: Date): number {
+  const hoy = Date.UTC(
+    ahora.getUTCFullYear(),
+    ahora.getUTCMonth(),
+    ahora.getUTCDate(),
+    HORA_COPIA_UTC,
+  );
+  return ahora.getTime() >= hoy ? hoy : hoy - 86_400_000;
+}
+
+/** ¿Hace falta una copia? Sí, si ninguna completa empezó desde la última hora de copia. */
+export function copiaPendiente(ultima: Pick<CopiaHecha, 'empezada'> | null, ahora: Date): boolean {
+  if (!ultima) return true;
+  const empezada = Date.parse(ultima.empezada);
+  return !Number.isFinite(empezada) || empezada < ultimaHoraDeCopia(ahora);
+}
+
+/**
+ * La pieza «respaldo» de la salud: «ok» si la última copia completa terminó hace menos de 25 horas,
+ * «error» (rojo, avisa al equipo) si es más vieja, «atrasado» si el almacén nunca tuvo una.
+ */
+export function estadoCopia(
+  ultima: Pick<CopiaHecha, 'terminada'> | null,
+  ahora = new Date(),
+): 'ok' | 'atrasado' | 'error' {
+  if (!ultima) return 'atrasado';
+  const edad = ahora.getTime() - Date.parse(ultima.terminada);
+  return edad < HORAS_MAXIMAS_ENTRE_COPIAS * 3_600_000 ? 'ok' : 'error';
+}
+
+/** Los días con carpeta de copia, del más nuevo al más viejo. */
+async function diasConCopia(almacen: R2Bucket): Promise<string[]> {
+  const dias = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const lista = await almacen.list({ prefix: 'respaldos/', delimiter: '/', cursor });
+    const claves = [...(lista.delimitedPrefixes ?? []), ...lista.objects.map((o) => o.key)];
+    for (const k of claves) {
+      const dia = k.split('/')[1] ?? '';
+      if (NOMBRE_DIA.test(dia)) dias.add(dia);
+    }
+    cursor = lista.truncated ? lista.cursor : undefined;
+  } while (cursor);
+  return [...dias].sort().reverse();
+}
+
+async function leerMarca(almacen: R2Bucket, dia: string): Promise<Marca | 'rota' | null> {
+  const o = await almacen.get(`respaldos/${dia}/${MARCA_COPIA}`);
+  if (!o) return null;
+  try {
+    return JSON.parse(await new Response(o.body).text()) as Marca;
+  } catch (e) {
+    // Nunca en silencio: una marca ilegible no cuenta como copia completa.
+    console.error('copia: marca ilegible', dia, e);
+    return 'rota';
+  }
+}
+
+/**
+ * Una carpeta de antes de C-COPIA-A-SU-HORA (sin marca): cuenta como hecha, con la hora de sus
+ * archivos y nunca más tarde que el final de su día.
+ */
+async function copiaDeAntes(almacen: R2Bucket, dia: string): Promise<CopiaHecha | null> {
+  let primera = Number.POSITIVE_INFINITY;
+  let ultima = Number.NEGATIVE_INFINITY;
+  let archivos = 0;
+  let cursor: string | undefined;
+  do {
+    const lista = await almacen.list({ prefix: `respaldos/${dia}/`, cursor });
+    for (const o of lista.objects) {
+      archivos++;
+      const t = o.uploaded instanceof Date ? o.uploaded.getTime() : Number.NaN;
+      if (Number.isFinite(t)) {
+        primera = Math.min(primera, t);
+        ultima = Math.max(ultima, t);
+      }
+    }
+    cursor = lista.truncated ? lista.cursor : undefined;
+  } while (cursor);
+  if (!archivos) return null;
+  const inicioDia = Date.parse(`${dia}T00:00:00.000Z`);
+  const finDia = Date.parse(`${dia}T23:59:59.999Z`);
+  const fin = Number.isFinite(ultima) ? Math.min(ultima, finDia) : finDia;
+  const inicio = Number.isFinite(primera) ? Math.max(Math.min(primera, fin), inicioDia) : inicioDia;
+  return {
+    dia,
+    empezada: new Date(inicio).toISOString(),
+    terminada: new Date(fin).toISOString(),
+    tablas: null,
+    filas: null,
+    origen: null,
+  };
+}
+
+/**
+ * La última copia COMPLETA que hay de verdad en el almacén (C-RESPALDO-REAL), o null. Una carpeta
+ * con su copia en curso, cortada o con la marca ilegible no cuenta: se mira la anterior.
+ */
+export async function ultimaCopiaCompleta(almacen: R2Bucket): Promise<CopiaHecha | null> {
+  for (const dia of await diasConCopia(almacen)) {
+    const marca = await leerMarca(almacen, dia);
+    if (marca === null) {
+      const antes = await copiaDeAntes(almacen, dia);
+      if (antes) return antes;
+      continue;
+    }
+    if (marca === 'rota' || marca.estado !== 'completa' || !marca.terminada) continue;
+    return {
+      dia,
+      empezada: marca.empezada,
+      terminada: marca.terminada,
+      tablas: marca.tablas ?? null,
+      filas: marca.filas ?? null,
+      origen: marca.origen ?? null,
+    };
+  }
+  return null;
+}
+
+async function leerEstado(db: D1Database): Promise<EstadoCopia> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_COPIA)
+    .first<{ valor: string }>();
+  if (!f?.valor) return {};
+  try {
+    return JSON.parse(f.valor) as EstadoCopia;
+  } catch (e) {
+    console.error('copia: estado ilegible', e);
+    return {};
+  }
+}
+
+/** Lo que se muestra en Configuración: la última copia completa, la que va en curso y el interruptor. */
+export async function resumenCopia(
+  db: D1Database,
+  almacen: R2Bucket | undefined,
+  ahora = new Date(),
+) {
+  const [estado, interruptor] = await Promise.all([
+    leerEstado(db),
+    db
+      .prepare('SELECT valor FROM config WHERE clave = ?')
+      .bind(CLAVE_COPIA_RELOJ)
+      .first<{ valor: string }>(),
+  ]);
+  const ultima = almacen ? await ultimaCopiaCompleta(almacen) : null;
+  const a = estado.avance;
+  return {
+    porReloj: interruptor?.valor !== '0',
+    horaUtc: HORA_COPIA_UTC,
+    horasMaximas: HORAS_MAXIMAS_ENTRE_COPIAS,
+    estado: almacen ? estadoCopia(ultima, ahora) : ('pendiente' as const),
+    ultima,
+    enCurso: a
+      ? { dia: a.dia, empezada: a.empezada, origen: a.origen, tablas: a.tablas, filas: a.filas }
+      : null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// El turno (un solo copiador a la vez)
+
+async function tomarTurno(db: D1Database, dueno: string, hasta: string, ahora: string) {
+  const [, tomar] = await db.batch([
+    db.prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, '{}')").bind(CLAVE_COPIA),
+    db
+      .prepare(
+        `UPDATE config SET
+           valor = json_set(CASE WHEN json_valid(valor) THEN valor ELSE '{}' END, '$.dueno', ?2, '$.hasta', ?3),
+           actualizado_en = datetime('now')
+         WHERE clave = ?1 AND (CASE WHEN json_valid(valor)
+           THEN coalesce(json_extract(valor, '$.hasta') < ?4, 1) OR json_extract(valor, '$.dueno') = ?2
+           ELSE 1 END)`,
+      )
+      .bind(CLAVE_COPIA, dueno, hasta, ahora),
+  ]);
+  return Number(tomar?.meta?.changes ?? 0) === 1;
+}
+
+/** Guarda el estado solo si el turno sigue siendo de este copiador. */
+async function guardarEstado(db: D1Database, dueno: string, estado: EstadoCopia) {
+  const r = await db
+    .prepare(
+      `UPDATE config SET valor = ?2, actualizado_en = datetime('now')
+       WHERE clave = ?1 AND json_valid(valor) AND json_extract(valor, '$.dueno') = ?3`,
+    )
+    .bind(CLAVE_COPIA, JSON.stringify(estado), dueno)
+    .run();
+  if (Number(r.meta?.changes ?? 0) !== 1) throw new Error('copia: se perdió el turno');
+}
+
+async function soltarTurno(db: D1Database, dueno: string) {
+  await db
+    .prepare(
+      `UPDATE config SET valor = json_remove(valor, '$.dueno', '$.hasta'), actualizado_en = datetime('now')
+       WHERE clave = ?1 AND json_valid(valor) AND json_extract(valor, '$.dueno') = ?2`,
+    )
+    .bind(CLAVE_COPIA, dueno)
+    .run();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Copiar
+
+type Tabla = { nombre: string; sinRowid: boolean };
+
+async function listarTablas(db: D1Database): Promise<Tabla[]> {
+  const { results } = await db
+    .prepare(
+      "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name",
+    )
+    .all<{ name: string; sql: string | null }>();
+  return results
+    .filter((t) => NOMBRE_TABLA.test(t.name) && !NO_SE_RESPALDAN.has(t.name))
+    .map((t) => ({ nombre: t.name, sinRowid: /WITHOUT\s+ROWID/i.test(t.sql ?? '') }));
+}
+
+const claveParte = (dia: string, tabla: string, parte: number) =>
+  `respaldos/${dia}/${tabla}${parte > 1 ? `.p${parte}` : ''}.json`;
+
+async function escribirMarca(almacen: R2Bucket, dia: string, marca: Marca) {
+  await almacen.put(`respaldos/${dia}/${MARCA_COPIA}`, JSON.stringify(marca), JSON_META);
+}
+
+/** Todas las claves de una carpeta del almacén (por páginas). */
+async function clavesDe(almacen: R2Bucket, prefijo: string): Promise<string[]> {
+  const claves: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const lista = await almacen.list({ prefix: prefijo, cursor });
+    claves.push(...lista.objects.map((o) => o.key));
+    cursor = lista.truncated ? lista.cursor : undefined;
+  } while (cursor);
+  return claves;
+}
+
+async function borrar(almacen: R2Bucket, claves: string[]) {
+  for (let i = 0; i < claves.length; i += 1000) await almacen.delete(claves.slice(i, i + 1000));
+}
+
+async function enParalelo(trabajos: (() => Promise<unknown>)[], aLaVez: number) {
+  let i = 0;
+  const uno = async () => {
+    while (i < trabajos.length) {
+      const t = trabajos[i++];
+      if (t) await t();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(aLaVez, trabajos.length) }, uno));
+}
+
+const leidasDe = (r: D1Result<unknown>, filas: number) => {
+  const n = Number((r.meta as { rows_read?: number } | undefined)?.rows_read);
+  return Number.isFinite(n) ? n : filas;
+};
+
+type Paso = { avance: Avance; leidas: number; terminada: boolean };
+
+/** Un paso: un grupo de tablas chicas en una sola llamada, o una parte de una tabla grande. */
+async function unPaso(
+  db: D1Database,
+  almacen: R2Bucket,
+  a: Avance,
+  tablas: Tabla[],
+  o: Required<Omit<OpcionesCopia, 'ahora'>>,
+): Promise<Paso> {
+  const i = tablas.findIndex((t) => t.nombre >= a.siguiente);
+  const t = i >= 0 ? tablas.at(i) : undefined;
+  if (!t) return { avance: a, leidas: 0, terminada: true };
+
+  if (a.enPartes && a.siguiente === t.nombre && !t.sinRowid) {
+    const r = await db
+      .prepare(
+        `SELECT rowid AS "${COLUMNA_FILA}", * FROM "${t.nombre}" WHERE rowid > ? ORDER BY rowid LIMIT ?`,
+      )
+      .bind(a.desde, o.filasPorParte)
+      .all<Record<string, unknown>>();
+    const filas = r.results.map(sinColumnaFila);
+    const ultimo = r.results.length ? rowidDe(r.results.at(-1)) : a.desde;
+    const escribe = filas.length > 0 || a.parte === 1;
+    if (escribe)
+      await almacen.put(claveParte(a.dia, t.nombre, a.parte), JSON.stringify(filas), JSON_META);
+    const leidas = leidasDe(r, filas.length);
+    if (filas.length < o.filasPorParte) {
+      const siguiente = tablas[i + 1]?.nombre ?? '￿';
+      return {
+        avance: {
+          ...a,
+          siguiente,
+          enPartes: false,
+          desde: 0,
+          parte: 1,
+          partes: Object.fromEntries([
+            ...Object.entries(a.partes),
+            [t.nombre, escribe ? a.parte : a.parte - 1],
+          ]),
+          tablas: a.tablas + 1,
+          filas: a.filas + filas.length,
+        },
+        leidas,
+        terminada: false,
+      };
+    }
+    return {
+      avance: { ...a, desde: ultimo, parte: a.parte + 1, filas: a.filas + filas.length },
+      leidas,
+      terminada: false,
+    };
+  }
+
+  // Un grupo de tablas, en orden, en una sola llamada. Cada una trae una fila de más para saber si
+  // es grande: la primera grande corta el grupo y va por partes en el paso siguiente.
+  const grupo = tablas.slice(i, i + o.tablasPorTanda);
+  const resultados = await db.batch<Record<string, unknown>>(
+    grupo.map((g) =>
+      g.sinRowid
+        ? db.prepare(`SELECT * FROM "${g.nombre}"`)
+        : db.prepare(
+            `SELECT rowid AS "${COLUMNA_FILA}", * FROM "${g.nombre}" ORDER BY rowid LIMIT ${o.filasTablaChica + 1}`,
+          ),
+    ),
+  );
+  let leidas = 0;
+  const listas: { tabla: string; filas: Record<string, unknown>[] }[] = [];
+  let grande: string | null = null;
+  for (const [k, g] of grupo.entries()) {
+    const r = resultados.at(k);
+    const crudas = r?.results ?? [];
+    leidas += r ? leidasDe(r, crudas.length) : 0;
+    if (!g.sinRowid && crudas.length > o.filasTablaChica) {
+      grande = g.nombre;
+      break;
+    }
+    listas.push({ tabla: g.nombre, filas: g.sinRowid ? crudas : crudas.map(sinColumnaFila) });
+  }
+  await enParalelo(
+    listas.map(
+      ({ tabla, filas }) =>
+        () =>
+          almacen.put(claveParte(a.dia, tabla, 1), JSON.stringify(filas), JSON_META),
+    ),
+    SUBIDAS_A_LA_VEZ,
+  );
+  const siguiente = grande ?? tablas[i + listas.length]?.nombre ?? '￿';
+  return {
+    avance: {
+      ...a,
+      siguiente,
+      enPartes: grande !== null,
+      desde: 0,
+      parte: 1,
+      tablas: a.tablas + listas.length,
+      filas: a.filas + listas.reduce((s, l) => s + l.filas.length, 0),
+    },
+    leidas,
+    terminada: false,
+  };
+}
+
+/** Al terminar: fuera las partes que sobran de un intento cortado, la marca «completa» y lo viejo. */
+async function terminar(almacen: R2Bucket, a: Avance, ahora: Date): Promise<CopiaHecha> {
+  const sobran = (await clavesDe(almacen, `respaldos/${a.dia}/`)).filter((k) => {
+    const m = /\/([a-z_]+)\.p(\d+)\.json$/.exec(k);
+    if (!m) return false;
+    const tope = new Map(Object.entries(a.partes)).get(m[1] ?? '') ?? 1;
+    return Number(m[2]) > tope;
+  });
+  await borrar(almacen, sobran);
+  const hecha: CopiaHecha = {
+    dia: a.dia,
+    empezada: a.empezada,
+    terminada: ahora.toISOString(),
+    tablas: a.tablas,
+    filas: a.filas,
+    origen: a.origen,
+  };
+  await escribirMarca(almacen, a.dia, {
+    estado: 'completa',
+    empezada: hecha.empezada,
+    terminada: hecha.terminada,
+    tablas: a.tablas,
+    filas: a.filas,
+    origen: a.origen,
+  });
+  // Se borra lo más viejo que 30 días (carpeta por carpeta).
+  const limite = new Date(ahora.getTime() - DIAS_QUE_SE_GUARDAN * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  for (const dia of await diasConCopia(almacen))
+    if (dia < limite) await borrar(almacen, await clavesDe(almacen, `respaldos/${dia}/`));
+  return hecha;
+}
+
+async function avanceVigente(almacen: R2Bucket, a: Avance | undefined, ahora: Date) {
+  if (!a?.dia || !a.empezada) return false;
+  if (ahora.getTime() - Date.parse(a.empezada) > HORAS_PARA_ABANDONAR * 3_600_000) return false;
+  // La carpeta tiene que seguir siendo de ESTA copia (una base restaurada trae un estado viejo).
+  const marca = await leerMarca(almacen, a.dia);
+  return (
+    marca !== null &&
+    marca !== 'rota' &&
+    marca.estado === 'en_curso' &&
+    marca.empezada === a.empezada
+  );
+}
+
+export type ModoCopia = 'reloj' | 'si_hace_falta' | 'nueva';
+export type ResultadoCopia =
+  | { saltada: 'apagada' | 'sin_primera_copia' | 'hecha' | 'hora_pico' }
+  | { ocupada: true }
+  | { terminada: CopiaHecha }
+  | { avanza: { dia: string; tablas: number; filas: number } };
+
+/**
+ * Avanza la copia con un presupuesto de tiempo y de filas. `reloj` y `si_hace_falta` siguen la que
+ * va en curso o empiezan una si hace falta (el reloj nunca empieza la primera de un almacén vacío);
+ * `nueva` empieza una desde cero aunque hoy ya haya otra.
+ */
+export async function avanzarCopia(
+  db: D1Database,
+  almacen: R2Bucket,
+  modo: ModoCopia,
+  limites: Limites,
+  opciones: OpcionesCopia = {},
+): Promise<ResultadoCopia> {
+  const ahora = opciones.ahora ?? (() => new Date());
+  const o = {
+    tablasPorTanda: opciones.tablasPorTanda ?? TABLAS_POR_TANDA,
+    filasTablaChica: opciones.filasTablaChica ?? FILAS_TABLA_CHICA,
+    filasPorParte: opciones.filasPorParte ?? FILAS_POR_PARTE,
+  };
+  const inicio = Date.now();
+  const tope = inicio + limites.ms;
+
+  // El reloj nunca EMPIEZA una copia en hora pico de Venezuela (C-RELOJ-HORA-PICO): a su hora (las
+  // 08:00 UTC) no lo es; si por algo se atrasó, espera a que pase (GitHub sí la hace, como antes).
+  const enHoraPico = () => modo === 'reloj' && esHoraPico(ahora().toISOString().slice(0, 16));
+
+  // Primero sin escribir nada: casi todos los minutos no hay nada que hacer.
+  const previo = await leerEstado(db);
+  if (modo !== 'nueva' && !previo.avance) {
+    const ultima = previo.ultima ?? (await ultimaCopiaCompleta(almacen));
+    if (modo === 'reloj' && !ultima) return { saltada: 'sin_primera_copia' };
+    if (!copiaPendiente(ultima, ahora())) return { saltada: 'hecha' };
+    if (enHoraPico()) return { saltada: 'hora_pico' };
+  }
+
+  const dueno = crypto.randomUUID();
+  const hasta = new Date(tope + 60_000).toISOString();
+  if (!(await tomarTurno(db, dueno, hasta, ahora().toISOString()))) return { ocupada: true };
+  try {
+    // Con el turno, se vuelve a mirar: otro copiador pudo terminar mientras tanto.
+    const estado = await leerEstado(db);
+    let avance =
+      modo !== 'nueva' && (await avanceVigente(almacen, estado.avance, ahora()))
+        ? estado.avance
+        : undefined;
+    if (!avance) {
+      if (modo !== 'nueva') {
+        const ultima = estado.ultima ?? (await ultimaCopiaCompleta(almacen));
+        if (modo === 'reloj' && !ultima) return { saltada: 'sin_primera_copia' };
+        if (!copiaPendiente(ultima, ahora())) {
+          if (estado.avance)
+            await guardarEstado(db, dueno, { ultima: ultima ?? undefined, dueno, hasta });
+          return { saltada: 'hecha' };
+        }
+        if (enHoraPico()) return { saltada: 'hora_pico' };
+      }
+      const cuando = ahora();
+      const dia = cuando.toISOString().slice(0, 10);
+      // La carpeta del día queda solo con esta copia (otra de hoy se rehace entera).
+      await borrar(almacen, await clavesDe(almacen, `respaldos/${dia}/`));
+      avance = {
+        dia,
+        empezada: cuando.toISOString(),
+        origen: modo === 'reloj' ? 'reloj' : modo === 'nueva' ? 'a_pedido' : 'github',
+        siguiente: '',
+        enPartes: false,
+        desde: 0,
+        parte: 1,
+        partes: {},
+        tablas: 0,
+        filas: 0,
+      };
+      await escribirMarca(almacen, dia, {
+        estado: 'en_curso',
+        empezada: avance.empezada,
+        origen: avance.origen,
+      });
+      await guardarEstado(db, dueno, { ultima: estado.ultima, avance, dueno, hasta });
+    }
+
+    const tablas = await listarTablas(db);
+    let leidas = 0;
+    while (Date.now() < tope && leidas < limites.filas) {
+      const paso: Paso = await unPaso(db, almacen, avance, tablas, o);
+      leidas += paso.leidas;
+      avance = paso.avance;
+      if (paso.terminada) {
+        const hecha = await terminar(almacen, avance, ahora());
+        await guardarEstado(db, dueno, { ultima: hecha, dueno, hasta });
+        return { terminada: hecha };
+      }
+      await guardarEstado(db, dueno, { ultima: estado.ultima, avance, dueno, hasta });
+    }
+    return { avanza: { dia: avance.dia, tablas: avance.tablas, filas: avance.filas } };
+  } finally {
+    await soltarTurno(db, dueno);
+  }
+}
+
+/** La tarea del reloj de cada minuto (fondo): sigue la copia en curso o la empieza a su hora. */
+export async function copiaDelReloj(
+  env: Env,
+  db: D1Database,
+  opciones: OpcionesCopia & { presupuesto?: Limites } = {},
+) {
+  if (!env.BUCKET) return { saltada: 'sin_almacen' as const };
+  const interruptor = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_COPIA_RELOJ)
+    .first<{ valor: string }>();
+  if (interruptor?.valor === '0') return { saltada: 'apagada' as const };
+  return avanzarCopia(
+    db,
+    env.BUCKET,
+    'reloj',
+    opciones.presupuesto ?? PRESUPUESTO_VUELTA_COPIA,
+    opciones,
+  );
+}

@@ -13,6 +13,7 @@ import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { MENSAJES_EN_COPIA_BASE } from './mensajesEnCopiaBase';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -566,6 +567,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'That request was already decided or changed. Reload the page.',
   ],
   ...MENSAJES_EN_AGUA,
+  ...MENSAJES_EN_COPIA_BASE,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',

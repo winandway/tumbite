@@ -1,22 +1,35 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
+import {
+  CLAVE_COPIA_RELOJ,
+  MARCA_COPIA,
+  NO_SE_RESPALDAN,
+  PRESUPUESTO_LLAMADA_COPIA,
+  avanzarCopia,
+  resumenCopia,
+} from './copiaBase';
 import { esHostDePruebasInternas } from './vistaPrevia';
 import type { Env } from './env';
-import { type Variables, base } from './sesion';
-import { ErrorDatos } from './validar';
+import { type Variables, base, exigir } from './sesion';
+import { ErrorDatos, leerCuerpo } from './validar';
 
 /**
  * Copia de seguridad diaria de la base: cada tabla se vuelca a JSON en el almacén del sitio
- * (`respaldos/AAAA-MM-DD/<tabla>.json`). El reloj de GitHub la pide una vez al día.
- * Se guardan los últimos 30 días; lo más viejo se borra. El canario dice cuándo fue el último.
+ * (`respaldos/AAAA-MM-DD/<tabla>.json`; una tabla grande, en partes `<tabla>.p2.json`, …) con la
+ * marca `_copia.json`. Desde C-COPIA-A-SU-HORA la hace el reloj de cada minuto a las 08:00 UTC, por
+ * partes (copiaBase.ts); GitHub la pide en cada vuelta de respaldo. Se guardan los últimos 30 días.
  */
 export const respaldo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-export const DIAS_QUE_SE_GUARDAN = 30;
-/** Las sesiones no se respaldan: son tokens vivos y volverían a servir si alguien leyera el archivo. */
-const NO_SE_RESPALDAN = new Set(['sesiones']);
+export { DIAS_QUE_SE_GUARDAN } from './copiaBase';
 
 export let ultimoRespaldo: { cuando: string; tablas: number; filas: number } | null = null;
 export let ultimoErrorRespaldo: { cuando: string; motivo: string } | null = null;
+
+/** Lo anota la copia del reloj: un fallo se ve en la salud como el de una copia pedida por GitHub. */
+export function anotarResultadoCopia(error: unknown | null) {
+  ultimoErrorRespaldo = error ? { cuando: new Date().toISOString(), motivo: String(error) } : null;
+}
 
 async function igualesSeguro(a: string, b: string): Promise<boolean> {
   const h = async (x: string) =>
@@ -34,14 +47,35 @@ respaldo.post('/respaldo', async (c) => {
     ultimoErrorRespaldo = { cuando: new Date().toISOString(), motivo: 'Sin almacén (BUCKET).' };
     throw new ErrorDatos('El almacén no está disponible.', undefined, 503);
   }
-  // El reloj de GitHub no corre a horario fijo (a veces pasa horas sin correr): lo pide en cada
-  // vuelta con ?siHaceFalta=1 y aquí se hace solo si hoy todavía no hay uno.
-  const hoy = new Date().toISOString().slice(0, 10);
-  if (c.req.query('siHaceFalta') && (await fechaUltimoRespaldo(c.env.BUCKET)) === hoy)
-    return c.json({ ok: true, omitido: true, ultimo: hoy });
+  // C-COPIA-A-SU-HORA: con ?siHaceFalta=1 (el reloj de GitHub, en cada vuelta) sigue la copia que va
+  // en curso o la hace si desde las 08:00 UTC no empezó ninguna completa. Sin él (a pedido, antes de
+  // publicar): una copia nueva y entera, aunque hoy ya haya otra.
+  const siHaceFalta = Boolean(c.req.query('siHaceFalta'));
   try {
-    const r = await respaldarBase(base(c), c.env.BUCKET);
-    ultimoRespaldo = { cuando: new Date().toISOString(), ...r };
+    const r = await avanzarCopia(
+      base(c),
+      c.env.BUCKET,
+      siHaceFalta ? 'si_hace_falta' : 'nueva',
+      PRESUPUESTO_LLAMADA_COPIA,
+    );
+    if ('saltada' in r) return c.json({ ok: true, omitido: true });
+    if ('ocupada' in r) {
+      if (siHaceFalta) return c.json({ ok: true, omitido: true, enCurso: true });
+      return c.json(
+        {
+          ok: false,
+          enCurso: true,
+          error: 'Ya hay una copia en curso. Pídela otra vez en un minuto.',
+        },
+        409,
+      );
+    }
+    if ('avanza' in r) return c.json({ ok: true, enCurso: true, ...r.avanza });
+    ultimoRespaldo = {
+      cuando: r.terminada.terminada,
+      tablas: r.terminada.tablas ?? 0,
+      filas: r.terminada.filas ?? 0,
+    };
     ultimoErrorRespaldo = null;
     return c.json({ ok: true, ...ultimoRespaldo });
   } catch (e) {
@@ -51,62 +85,51 @@ respaldo.post('/respaldo', async (c) => {
   }
 });
 
-/**
- * Fecha (AAAA-MM-DD) del respaldo más nuevo que hay de verdad en el almacén, o null.
- * El canario lee esto y no una variable en memoria (que se pierde en cada reinicio y decía
- * «ok» sin que hubiera ni un respaldo). Candado C-RESPALDO-REAL.
- */
-export async function fechaUltimoRespaldo(almacen: R2Bucket): Promise<string | null> {
-  let ultima: string | null = null;
-  let cursor: string | undefined;
-  do {
-    const lista = await almacen.list({ prefix: 'respaldos/', cursor });
-    for (const o of lista.objects) {
-      const dia = o.key.split('/')[1] ?? '';
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dia) && (!ultima || dia > ultima)) ultima = dia;
-    }
-    cursor = lista.truncated ? lista.cursor : undefined;
-  } while (cursor);
-  return ultima;
-}
-
-/** 'ok' si hay respaldo de hoy o de ayer; 'atrasado' si no (visible en /datos/salud). */
-export function estadoRespaldo(ultima: string | null, ahora = new Date()): 'ok' | 'atrasado' {
-  const ayer = new Date(ahora.getTime() - 86_400_000).toISOString().slice(0, 10);
-  return ultima && ultima >= ayer ? 'ok' : 'atrasado';
-}
-
+/** Una copia completa ahora mismo, en una sola llamada (la usan las pruebas de restaurar). */
 export async function respaldarBase(db: D1Database, almacen: R2Bucket) {
-  const dia = new Date().toISOString().slice(0, 10);
-  const { results: tablas } = await db
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name",
-    )
-    .all<{ name: string }>();
-  let filas = 0;
-  let n = 0;
-  for (const { name } of tablas) {
-    if (NO_SE_RESPALDAN.has(name) || !/^[a-z_]+$/.test(name)) continue;
-    const { results } = await db.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>();
-    await almacen.put(`respaldos/${dia}/${name}.json`, JSON.stringify(results), {
-      httpMetadata: { contentType: 'application/json' },
-    });
-    filas += results.length;
-    n++;
-  }
-  // Se borra lo más viejo que 30 días.
-  const limite = new Date(Date.now() - DIAS_QUE_SE_GUARDAN * 86_400_000).toISOString().slice(0, 10);
-  let cursor: string | undefined;
-  do {
-    const lista = await almacen.list({ prefix: 'respaldos/', cursor });
-    const viejos = lista.objects
-      .map((o) => o.key)
-      .filter((k) => (k.split('/')[1] ?? '9999') < limite);
-    if (viejos.length) await almacen.delete(viejos);
-    cursor = lista.truncated ? lista.cursor : undefined;
-  } while (cursor);
-  return { tablas: n, filas };
+  const r = await avanzarCopia(db, almacen, 'nueva', PRESUPUESTO_LLAMADA_COPIA);
+  if (!('terminada' in r)) throw new Error(`respaldo: la copia no terminó (${JSON.stringify(r)})`);
+  return { tablas: r.terminada.tablas ?? 0, filas: r.terminada.filas ?? 0 };
 }
+
+// ---------------------------------------------------------------- el interruptor (Configuración)
+
+respaldo.get('/admin/copia-base', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await resumenCopia(base(c), c.env.BUCKET));
+});
+
+respaldo.put('/admin/copia-base', async (c) => {
+  const admin = exigir(c, 'admin');
+  const { porReloj } = await leerCuerpo(c, z.object({ porReloj: z.boolean() }));
+  const db = base(c);
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_COPIA_RELOJ)
+    .first<{ valor: string }>();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_COPIA_RELOJ, porReloj ? '1' : '0'),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        admin.id,
+        'copia_base.cambiar',
+        `config:${CLAVE_COPIA_RELOJ}`,
+        JSON.stringify({ porReloj: antes?.valor !== '0' }),
+        JSON.stringify({ porReloj }),
+      ),
+  ]);
+  return c.json(await resumenCopia(db, c.env.BUCKET));
+});
+
+// ---------------------------------------------------------------- restaurar (solo pruebas)
 
 const HOSTS_PRUEBAS = new Set([
   'staging.tumbite.com',
@@ -115,24 +138,58 @@ const HOSTS_PRUEBAS = new Set([
   '127.0.0.1',
 ]);
 
+/** `tabla.json` es la parte 1; `tabla.p2.json`, la 2; la marca `_copia.json` no es una tabla. */
+const ARCHIVO_TABLA = /^([a-z][a-z_]*)\.json$/;
+const ARCHIVO_PARTE = /^([a-z][a-z_]*)\.p([0-9]+)\.json$/;
+function tablaYParte(archivo: string): { tabla: string; parte: number } | null {
+  const entera = ARCHIVO_TABLA.exec(archivo);
+  if (entera?.[1]) return { tabla: entera[1], parte: 1 };
+  const parte = ARCHIVO_PARTE.exec(archivo);
+  return parte?.[1] ? { tabla: parte[1], parte: Number(parte[2]) } : null;
+}
+
 /**
  * Restaurar un respaldo (punto 28): vuelve a dejar cada tabla como estaba ese día. SOLO en el sitio
  * de pruebas (doble cerrojo: host de pruebas + secreto del reloj): es la prueba de que los respaldos
  * sirven. En producción nunca; si hiciera falta, se hace a mano con la copia y el equipo delante.
+ * Una tabla grande viene en partes: se juntan en orden (C-COPIA-A-SU-HORA).
  */
 export async function restaurarDesdeRespaldo(db: D1Database, almacen: R2Bucket, dia: string) {
-  const lista = await almacen.list({ prefix: `respaldos/${dia}/` });
+  // Una copia a medias (en curso o cortada) nunca se restaura: dejaría la base mezclada.
+  const marca = await almacen.get(`respaldos/${dia}/${MARCA_COPIA}`);
+  if (marca) {
+    const m = JSON.parse(await new Response(marca.body).text()) as { estado?: string };
+    if (m.estado !== 'completa') throw new ErrorDatos('Esa copia no está completa.', 'dia', 409);
+  }
+  const partesPorTabla = new Map<string, { parte: number; clave: string }[]>();
+  let cursor: string | undefined;
+  do {
+    const lista = await almacen.list({ prefix: `respaldos/${dia}/`, cursor });
+    for (const o of lista.objects) {
+      const archivo = o.key.split('/')[2] ?? '';
+      if (archivo === MARCA_COPIA) continue;
+      const tp = tablaYParte(archivo);
+      if (!tp || NO_SE_RESPALDAN.has(tp.tabla)) continue;
+      const delaTabla = partesPorTabla.get(tp.tabla) ?? [];
+      delaTabla.push({ parte: tp.parte, clave: o.key });
+      partesPorTabla.set(tp.tabla, delaTabla);
+    }
+    cursor = lista.truncated ? lista.cursor : undefined;
+  } while (cursor);
+
   const borrados: D1PreparedStatement[] = [];
   const insertados: D1PreparedStatement[] = [];
   let tablas = 0;
   let filas = 0;
-  for (const o of lista.objects) {
-    const tabla = o.key.split('/')[2]?.replace(/\.json$/, '') ?? '';
-    if (!/^[a-z_]+$/.test(tabla) || NO_SE_RESPALDAN.has(tabla)) continue;
-    const obj = await almacen.get(o.key);
-    if (!obj) continue;
-    // `body` es un stream tanto en R2 real como en el almacén de pruebas.
-    const datos = JSON.parse(await new Response(obj.body).text()) as Record<string, unknown>[];
+  for (const [tabla, partes] of partesPorTabla) {
+    const datos: Record<string, unknown>[] = [];
+    for (const p of partes.sort((a, b) => a.parte - b.parte)) {
+      const obj = await almacen.get(p.clave);
+      // Nunca a medias: una parte que falta frena la restauración entera.
+      if (!obj) throw new Error(`respaldo: falta ${p.clave}`);
+      // `body` es un stream tanto en R2 real como en el almacén de pruebas.
+      datos.push(...(JSON.parse(await new Response(obj.body).text()) as Record<string, unknown>[]));
+    }
     const existe = await db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
       .bind(tabla)
