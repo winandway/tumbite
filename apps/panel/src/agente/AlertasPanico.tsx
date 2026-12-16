@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { SugerenciaCorreo } from '../panel/SugerenciaCorreo';
 import { pedir } from './zonaPanel';
 
 /**
@@ -156,6 +157,7 @@ export function InterruptorAlertas({
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
             />
+            <SugerenciaCorreo correo={correo} idioma={idioma} aceptar={setCorreo} />
           </label>
           <p>{t.confirmar}</p>
           <div className="alertas-panico-botones">
