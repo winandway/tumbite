@@ -1,0 +1,122 @@
+/* C-PAGINA-ESTADO: «Estado público» del superadmin. Bordes finos gris oscuro, sin franjas de color. */
+.ep-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ep-ahora {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0 0 20px;
+  background: #fff;
+}
+.ep-ahora h2 {
+  font-size: 1rem;
+  margin: 14px 0 8px;
+}
+.ep-franja {
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #fff;
+}
+.ep-franja.est-degradado {
+  color: #101010;
+}
+.ep-enlaces {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0 0;
+}
+.ep-deteccion {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ep-deteccion li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid #ececec;
+}
+.ep-n {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ep-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ep-componentes {
+  border: 1px solid #d8d8d8;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 6px;
+}
+.ep-cuenta {
+  color: #666b73;
+  font-weight: 400;
+}
+.ep-plantilla {
+  justify-self: start;
+}
+.ep-incidente {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 0 0 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 5%);
+}
+.ep-incidente h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.ep-incidente-cabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ep-actualizaciones {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.ep-actualizaciones li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid #ececec;
+  font-size: 0.92rem;
+}
+.ep-paso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.ep-paso small {
+  color: #666b73;
+}
+.ep-actualizar {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #d8d8d8;
+}
+.ep-botones {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+@media (width <= 900px) {
+  .ep-rejilla {
+    grid-template-columns: 1fr;
+  }
+}

@@ -143,6 +143,8 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   marketing: 'marketing.ver',
   // C-AVISOS-GENERALES: los avisos a conductores (mismos permisos que Marketing).
   'driver-notices': 'marketing.ver',
+  // C-PAGINA-ESTADO: verla es monitoreo; publicar pide config.editar (lo frena el servidor).
+  'public-status': 'monitoreo.ver',
   rides: 'viajes.ver',
   moto: 'viajes.ver',
   rewards: 'config.ver',

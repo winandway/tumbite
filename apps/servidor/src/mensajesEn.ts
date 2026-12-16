@@ -242,6 +242,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'This city is not taking drivers yet: it needs its panic contact (Zones).',
   ],
   ['Ese cupo no existe.', 'That quota does not exist.'],
+  // C-PAGINA-ESTADO: la pantalla «Estado público» del superadmin.
+  ['Ese paso no corresponde a este tipo.', 'That step does not apply to this type.'],
+  ['Un mantenimiento lleva la hora en que termina.', 'A maintenance needs the time it ends.'],
+  ['Ese incidente no existe.', 'That incident does not exist.'],
+  ['El fin no puede ser antes del inicio.', 'The end cannot be before the start.'],
   [
     'Ese regalo pasa el máximo permitido de Divoox por persona.',
     'That gift is over the maximum Divoox allows per person.',
