@@ -24,4 +24,13 @@ describe('las ganancias de Driver van en verde', () => {
     expect(f).toContain("estiloMonto={{ color: C.exito, fontWeight: fuerte ? '900' : '700' }}");
     expect(f).toMatch(/color: C\.exito \}\} testID="ganancia-pedido"/);
   });
+  it('la píldora de lo ganado hoy, arriba del mapa, en verde sobre verde suave', () => {
+    const f = readFileSync(
+      join(import.meta.dirname, '..', '..', '..', 'packages', 'movil', 'src', 'driverKit.tsx'),
+      'utf8',
+    );
+    const pildora = f.slice(f.indexOf('export function PildoraGanancias('));
+    expect(pildora.slice(0, 1500)).toContain('backgroundColor: COLOR.exitoSuave');
+    expect(pildora.slice(0, 1500)).toContain('color: COLOR.exito }}>{monto}');
+  });
 });
