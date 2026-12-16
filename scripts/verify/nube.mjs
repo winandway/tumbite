@@ -41,6 +41,12 @@ function principal([accion = 'estado', ramaDada]) {
         'name,status,conclusion,headSha,event,createdAt,url,databaseId',
       ]),
     );
+  if (accion === 'pantallas') {
+    // C-VERIFY-PANTALLAS-EN-TRENES: la rama suelta que toca pantallas las corre antes de su tren.
+    sh('gh', ['workflow', 'run', 'verify.yml', '--ref', rama, '-f', 'pantallas=true']);
+    console.log(`Verify con pantallas pedido en la nube para ${rama} (${sha.slice(0, 10)}).`);
+    return 0;
+  }
   if (accion === 'pedir') {
     sh('gh', ['workflow', 'run', 'verify.yml', '--ref', rama]);
     console.log(`Verificación completa pedida en la nube para ${rama} (${sha.slice(0, 10)}).`);
@@ -61,7 +67,8 @@ function principal([accion = 'estado', ramaDada]) {
       });
     corridas = leer();
   }
-  const v = veredictoTren(corridas, sha);
+  // El verde de la rama (con o sin pantallas); para subir a main manda el tren.
+  const v = veredictoTren(corridas, sha, { soloCompletas: false });
   const c = corridaDe(corridas, sha);
   console.log(
     v.ok

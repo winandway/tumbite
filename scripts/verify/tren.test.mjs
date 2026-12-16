@@ -14,6 +14,7 @@ const corrida = (o) => ({
   status: 'completed',
   conclusion: 'success',
   headSha: SHA,
+  headBranch: 'fase-tren-16dic',
   ...o,
 });
 

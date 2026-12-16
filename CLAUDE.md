@@ -366,5 +366,6 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 
 - Una sola sesión sube a main a la vez: se pide turno a Gerencia y se sube en un solo empuje. Las subidas simultáneas se cancelan la verificación unas a otras y frenan a todos.
 - Antes de subir a main, la rama tiene que pasar su verificación COMPLETA en la nube (pruebas de la rama o vista previa), no solo las pruebas de los archivos tocados: hay candados que recorren todo el esquema, todas las rutas y todos los textos.
+- **Ajuste del 16 dic 2026 (Gerencia, C-VERIFY-PANTALLAS-EN-TRENES):** la rama pasa la compuerta entera menos las pantallas (recorrido y candado visual). Las pantallas corren SIEMPRE en el tren o en la cola antes de main, y nada entra a main sin `verify-listo`. Si una rama toca pantallas, las pide antes de su tren con «[pantallas]» en el commit o con `node scripts/verify/nube.mjs pantallas <rama>`. Motivo: el 16 dic la fila de máquinas de GitHub pasó 230 de 529 minutos en el techo de 40 trabajos; con este cambio, unos 3. Si más de uno de cada cinco trenes sale rojo por pantallas (medidor `scripts/devex/trenes-rojos.mjs`), se vuelve atrás.
 - Nunca se salta la compuerta local (--no-verify). Si main está en rojo por otra sesión, se espera su arreglo.
 - La referencia visual nueva entra en el MISMO cambio que el diseño.
