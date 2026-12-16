@@ -14,7 +14,8 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { limiteIntentos } from '../seguridad';
 import {
-  abrirMantenimientoPublicacion,
+  registrarPublicacion,
+  leerPublicaciones,
   actualizarIncidente,
   aIso,
   aSql,
@@ -31,8 +32,9 @@ import { verificarOidcGithub } from '../oidcGithub';
 /**
  * C-PAGINA-ESTADO (15 dic 2026) — todos los países.
  * - `GET /datos/estado-publico`: lo que lee la página pública (sin sesión, con caché; nunca escribe).
- * - `POST /datos/estado-publico/publicacion`: la publicación de la plataforma abre su mantenimiento
- *   corto (firmada con el token OIDC de GitHub, sin secretos).
+ * - `POST /datos/estado-publico/publicacion`: la publicación de la plataforma queda en el registro
+ *   INTERNO (firmada con el token OIDC de GitHub, sin secretos). C-ESTADO-SIN-DESPLIEGUES: ya no abre
+ *   ninguna entrada pública.
  * - `/datos/admin/estado-publico…`: la pantalla «Estado público» del superadmin (crear, actualizar,
  *   corregir y borrar incidentes y mantenimientos).
  */
@@ -56,8 +58,8 @@ estadoPublicoRutas.post('/estado-publico/publicacion', limiteIntentos(10, 60_000
     c,
     z.object({ version: z.string().regex(/^[0-9a-f]{7,40}$/) }),
   );
-  const id = await abrirMantenimientoPublicacion(base(c), version);
-  return c.json({ ok: true, nuevo: Boolean(id) });
+  const nuevo = await registrarPublicacion(base(c), version);
+  return c.json({ ok: true, nuevo });
 });
 
 // ─────────────────────────────── Superadmin
@@ -133,15 +135,17 @@ estadoPublicoRutas.get('/admin/estado-publico', async (c) => {
   const db = base(c);
   // El equipo ve el estado recién calculado (sin caché) y la detección con sus números.
   // C-ESTADO-MEDIDO: lo que se midió en la última vuelta, con sus números (solo para el equipo).
-  const [publico, mediciones, guardado] = await Promise.all([
+  const [publico, mediciones, guardado, publicaciones] = await Promise.all([
     calcularEstadoPublico(db),
     leerMediciones(db).catch(() => ({ ultima: null })),
     leerIncidentes(db),
+    leerPublicaciones(db),
   ]);
   const ultima = mediciones.ultima;
   return c.json({
     publico,
     medicion: ultima ? { en: ultima.en, niveles: ultima.niveles, detalle: ultima.detalle } : null,
+    publicaciones,
     incidentes: guardado.incidentes.map((i) => ({
       id: i.id,
       tipo: i.tipo,
