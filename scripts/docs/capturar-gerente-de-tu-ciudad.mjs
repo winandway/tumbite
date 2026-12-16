@@ -144,7 +144,7 @@ for (const idioma of ['es', 'en']) {
     .getByTestId('candidato-plan')
     .fill(
       en
-        ? 'I start with the driver groups I already know and ten restaurants in my area. In the first month I run ads on social media and on the street, with uniforms for the team and a launch event downtown.'
+        ? 'I start with the driver groups I already know and ten restaurants in my area. In the first month I run ads on social media and on the street, with uniforms for the team and a launch event downtown. After that I add the supermarkets.'
         : 'Arranco con los grupos de conductores que ya conozco y con diez comercios de mi zona. El primer mes hago publicidad en redes y en la calle, con uniformes para el equipo y un evento de lanzamiento en el centro.',
     );
   await page.getByTestId('candidato-aceptaCapital').click();

@@ -272,6 +272,21 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     expect(await screen.findByRole('status')).toHaveTextContent('We received your application');
   });
 
+  it('en celular cada opción guarda su círculo pequeño y el texto entero a su lado', () => {
+    // Caso real (16 dic 2026): el estilo general de las casillas estiraba el círculo y «1 a 10» salía
+    // en tres renglones. La regla propia de la opción va DESPUÉS de la general y fija su ancho.
+    const css = readFileSync(join(__dirname, '..', 'estilos.css'), 'utf8');
+    const propia = css.indexOf(".form-gerente .gerentes-opcion input[type='radio'] {");
+    expect(propia).toBeGreaterThan(-1);
+    const regla = css.slice(propia, css.indexOf('}', propia));
+    expect(regla).toMatch(/flex:\s*none/);
+    expect(regla).toMatch(/width:\s*18px/);
+    // Y las casillas dobles (País y Ciudad, Cédula y Celular) se apilan en celular.
+    expect(css).toMatch(
+      /@media \(max-width: 480px\)[^@]*\.form-gerente \.ld-dos \{\s*grid-template-columns: 1fr;/,
+    );
+  });
+
   it('lo escrito vuelve al recargar (borrador) y un error del servidor no lo borra', async () => {
     vi.stubGlobal('fetch', async (url: string) =>
       String(url).includes('/gerentes/postulaciones')

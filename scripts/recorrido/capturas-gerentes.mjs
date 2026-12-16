@@ -125,7 +125,7 @@ const L = {
       correo: 'andrea.application@example.com',
       zona: 'Your city',
       instagram: '@sampleparts',
-      plan: 'I start with the driver groups I already know and ten restaurants in my area. In the first month I run ads on social media and on the street, with uniforms for the team and a launch event downtown.',
+      plan: 'I start with the driver groups I already know and ten restaurants in my area. In the first month I run ads on social media and on the street, with uniforms for the team and a launch event downtown. After that I add the supermarkets.',
     },
     pais: 'United States',
     si: 'Yes',

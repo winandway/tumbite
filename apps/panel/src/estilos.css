@@ -8962,6 +8962,25 @@ body.modo-tableta .cabecera {
   border-radius: 10px;
   cursor: pointer;
 }
+/* C-CANDIDATO-CAPITAL: el círculo de cada opción conserva su tamaño; el estilo general de las casillas
+   del sitio lo estiraba a todo el ancho y en celular partía «1 a 10» en tres renglones. */
+.form-gerente .gerentes-opcion input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 480px) {
+  .form-gerente .gerentes-opcion {
+    padding: 0 12px;
+  }
+  /* En celular, País, Cédula y Celular van uno debajo del otro: lado a lado se cortaban. */
+  .form-gerente .ld-dos {
+    grid-template-columns: 1fr;
+  }
+}
 .form-gerente .gerentes-acepta label {
   display: flex;
   gap: 10px;
