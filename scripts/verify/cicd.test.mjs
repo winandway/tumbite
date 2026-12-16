@@ -307,6 +307,7 @@ describe('C-MAIN-SOLO-VERDE: «verify-listo» y la protección de main', () => {
     compuerta: 'success',
     visual: 'success',
     recorrido: 'success',
+    congelados: 'success',
   };
 
   it('verde solo si todo lo que tenía que correr pasó', () => {
@@ -357,9 +358,39 @@ describe('C-MAIN-SOLO-VERDE: «verify-listo» y la protección de main', () => {
     ).toEqual(['compuerta: failure']);
   });
 
+  // C-MODULOS-CONGELADOS (15 dic 2026): el candado de los módulos congelados corre aunque el cambio
+  // sea solo de documentos (descongelar es tocar un documento) y nunca se salta sin motivo.
+  it('el candado de módulos congelados tiene que pasar, también en un cambio de solo documentos', () => {
+    expect(veredicto({ ...todo, congelados: 'failure' })).toEqual(['módulos congelados: failure']);
+    expect(veredicto({ ...todo, congelados: 'skipped' })).toEqual(['módulos congelados: skipped']);
+    expect(
+      veredicto({
+        ...todo,
+        ligero: 'true',
+        visual: 'skipped',
+        recorrido: 'skipped',
+        congelados: 'skipped',
+      }),
+    ).toEqual(['módulos congelados: skipped']);
+    expect(
+      veredicto({
+        ...todo,
+        ya: 'true',
+        compuerta: 'skipped',
+        visual: 'skipped',
+        recorrido: 'skipped',
+        congelados: 'skipped',
+      }),
+    ).toEqual([]);
+    expect(verify).toMatch(
+      /modulos-congelados:\n\s+needs: previo\n\s+if: \$\{\{ needs\.previo\.outputs\.ya != 'true' \}\}/,
+    );
+    expect(verify).toContain('node scripts/verify/modulosCongelados.mjs');
+  });
+
   it('el flujo termina en «verify-listo», que espera a todos y corre siempre', () => {
     expect(verify).toMatch(
-      /verify-listo:\n\s+needs: \[previo, compuerta, candado-visual, recorrido\]\n\s+if: \$\{\{ always\(\) \}\}/,
+      /verify-listo:\n\s+needs: \[previo, compuerta, candado-visual, recorrido, modulos-congelados\]\n\s+if: \$\{\{ always\(\) \}\}/,
     );
     expect(verify).toContain('run: node scripts/verify/listo.mjs');
   });

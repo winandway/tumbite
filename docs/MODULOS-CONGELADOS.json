@@ -1,0 +1,115 @@
+{
+  "candado": "C-MODULOS-CONGELADOS",
+  "regla": "Un módulo de esta lista no se toca sin una autorización escrita en docs/autorizaciones/AAAA-MM-DD-<modulo>.md (plantilla: docs/autorizaciones/PLANTILLA.md). Lo revisa scripts/verify/modulosCongelados.mjs en cada verificación de la nube. Emergencia: «[emergencia: motivo]» en el commit, y su autorización escrita dentro de 24 horas.",
+  "actualizado": "2026-12-15",
+  "fuente": "docs/VERSION-ESTABLE-DIVOOX.md",
+  "modulos": [
+    {
+      "id": "billetera",
+      "nombre": "Billetera y comisiones (saldo prepago, comisiones por ciudad, retiros, conciliación)",
+      "estado": "VERDE",
+      "congeladoDesde": "2026-12-15",
+      "evidencia": "El canario de salud no marca fallos de saldo, comisiones ni cobros en la semana; de los 985 errores del 15 dic ninguno es de dinero (todos son de la base saturada).",
+      "rutas": [
+        "apps/servidor/src/finanzas/**",
+        "apps/servidor/src/billetera*.ts",
+        "apps/servidor/src/comision*.ts",
+        "apps/servidor/src/conciliacion*.ts",
+        "apps/servidor/src/liquidaciones*.ts",
+        "apps/servidor/src/retiros*.ts",
+        "apps/servidor/src/saldo*.ts",
+        "apps/servidor/src/esquemaSaldoCliente.ts",
+        "apps/servidor/src/rutas/retiros*.ts",
+        "apps/servidor/src/rutas/saldo*.ts"
+      ],
+      "candados": [
+        "C-FIN-BILLETERA",
+        "C-SALDO-CONDUCTOR",
+        "C-SALDO-LOTES",
+        "C-SALDO-PREPAGO-GERENTE",
+        "C-BILLETERA-GANANCIAS",
+        "C-DOS-CAJAS-VISIBLES",
+        "C-CONCILIACION-ATOMICA",
+        "C-COMISIONES-POR-CIUDAD"
+      ],
+      "pruebas": [
+        "apps/servidor/src/finanzas/finanzas.test.ts",
+        "apps/servidor/src/finanzas/controlDual.test.ts",
+        "apps/servidor/src/saldoLotesCandado.test.ts",
+        "apps/servidor/src/saldoPrepagoGerente.test.ts",
+        "apps/servidor/src/comisionesCiudad.test.ts",
+        "apps/servidor/src/conciliacionViajes.test.ts",
+        "apps/servidor/src/retirosPagoMovil.test.ts",
+        "apps/servidor/src/rutas/saldoConductores.test.ts"
+      ]
+    },
+    {
+      "id": "camila",
+      "nombre": "Camila y soporte (chat, correo, tickets)",
+      "estado": "VERDE",
+      "congeladoDesde": "2026-12-15",
+      "evidencia": "Ochenta y siete conversaciones atendidas el 15 dic; los únicos fallos fueron de la base saturada, no de Camila.",
+      "rutas": [
+        "apps/servidor/src/camila/**",
+        "apps/servidor/src/mensajesEnCamila*.ts",
+        "apps/panel/src/panel/SuperCamila*.tsx",
+        "apps/panel/src/panel/ticketCuenta*.tsx"
+      ],
+      "candados": [
+        "C-CAMILA",
+        "C-CAMILA-SIN-AVISO",
+        "C-CAMILA-DEEPSEEK",
+        "C-CAMILA-CONTESTA-TODO",
+        "C-CAMILA-FORMATO",
+        "C-TICKETS"
+      ],
+      "pruebas": [
+        "apps/servidor/src/camila/camila.test.ts",
+        "apps/servidor/src/camila/examenAceptacion.test.ts",
+        "apps/servidor/src/camila/correoEntrante.test.ts",
+        "apps/servidor/src/camila/formatoChat.test.ts",
+        "apps/panel/src/panel/SuperCamila.test.tsx"
+      ]
+    },
+    {
+      "id": "superadmin-armazon",
+      "nombre": "Panel superadmin: armazón (menú por uso, campana, piezas comunes)",
+      "estado": "VERDE",
+      "congeladoDesde": "2026-12-15",
+      "evidencia": "Ningún error propio del armazón en el registro de la semana: los 985 errores del 15 dic son de la base saturada.",
+      "rutas": ["apps/panel/src/panel/armazon/**"],
+      "candados": ["C-PANEL-ARMAZON", "C-MENU-POR-USO", "C-CAMPANA-SE-VACIA"],
+      "pruebas": [
+        "apps/panel/src/panel/armazon/Armazon.test.tsx",
+        "apps/panel/src/panel/armazon/menuPorUso.test.ts",
+        "apps/panel/src/panel/armazon/campana.test.tsx",
+        "apps/panel/src/panel/armazon/candado.test.tsx"
+      ]
+    },
+    {
+      "id": "web",
+      "nombre": "La web pública (portada, páginas, pie, buscador de Docs); las guías de Docs siguen libres",
+      "estado": "VERDE",
+      "congeladoDesde": "2026-12-15",
+      "evidencia": "La portada respondió 200 también durante la saturación de la base del 15 dic.",
+      "rutas": ["apps/panel/src/sitio/**"],
+      "excluir": ["apps/panel/src/sitio/docs/**/*.{ts,json}"],
+      "candados": [
+        "C-SOLO-LO-TERMINADO",
+        "C-TEXTOS-PUBLICOS",
+        "C-SIN-STARTUP",
+        "C-PIE",
+        "C-PRERENDER",
+        "C-ACCESIBILIDAD-WEB",
+        "C-DIRECCION-SUGERENCIAS",
+        "C-SIN-JURISDICCIONES-RESTRINGIDAS"
+      ],
+      "pruebas": [
+        "apps/panel/src/sitio/Landing.test.tsx",
+        "apps/panel/src/sitio/Pie.test.tsx",
+        "apps/panel/src/sitio/textosPublicos.test.ts",
+        "apps/panel/src/sitio/docs/Docs.test.tsx"
+      ]
+    }
+  ]
+}
