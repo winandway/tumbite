@@ -108,6 +108,7 @@ import {
   turnoDe,
   turnoPrevioDe,
   yaEsSuMinuto,
+  cadaMinutoLeToca,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -3911,7 +3912,7 @@ export async function correrRelojUnaVez(
   ventana: string,
   origen: 'github' | 'externo',
   /** Solo para las pruebas: otra lista de tareas y otro nombre (la salud solo mira «reloj»). */
-  prueba?: { tareas: readonly TareaReloj[]; tarea: string },
+  prueba?: { tareas: readonly TareaReloj[]; tarea: string; horaPico?: boolean },
 ) {
   const tarea = prueba?.tarea ?? 'reloj';
   const clave = `${tarea}:${ventana}`;
@@ -3927,6 +3928,8 @@ export async function correrRelojUnaVez(
   // que no corrieron en su turno (hora o media hora). Lo que no cabe queda para la vuelta siguiente.
   const inicio = Date.now();
   const lista = prueba?.tareas ?? TAREAS_RELOJ;
+  // Las vueltas de prueba solo espacian si la prueba lo pide (sus horas son de antes de la regla).
+  const espaciar = !prueba || prueba.horaPico === true;
   const marcas = await leerMarcasPeriodicas(db, tarea);
   const todasPeriodicas = lista.filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } =>
     Boolean(t.cada),
@@ -3965,7 +3968,8 @@ export async function correrRelojUnaVez(
   // periódicas, se comía el tiempo de la vuelta y dejó 18 horarias sin correr (13 dic 2026).
   let quedoPeriodica = false;
   const tareas: TareaReloj[] = [
-    ...lista.filter((t) => !t.cada && !t.fondo),
+    // C-RELOJ-HORA-PICO: en hora pico, las que no son de dinero ni despacho, cada cinco minutos.
+    ...lista.filter((t) => !t.cada && !t.fondo && (!espaciar || cadaMinutoLeToca(t, ventana))),
     ...periodicas.map((t) => {
       const turno = turnoDe(t.cada, ventana);
       return {
