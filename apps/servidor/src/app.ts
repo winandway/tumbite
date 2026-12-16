@@ -56,6 +56,7 @@ import {
   limiteIntentosPersistente,
 } from './seguridad';
 import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
+import { olvidarConductor } from './memoriaCorta';
 import { ErrorDatos } from './validar';
 import {
   asegurarEsquema,
@@ -113,7 +114,8 @@ import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
 import { diagnostico } from './rutas/diagnostico';
 import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
-import { saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { olvidarCatalogos, saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
 import { avisameServicio } from './rutas/avisameServicio';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
@@ -165,6 +167,7 @@ import { programaReferidos } from './rutas/programaReferidos';
 import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
+import { ponerAppPuente, puenteKycZona } from './rutas/puenteKycZona';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
@@ -332,9 +335,13 @@ app.use('/datos/*', async (c, next) => {
 app.use('/datos/*', presupuestoVueltaPruebas);
 // C-PENDIENTES-SOLO-NUEVOS: después de cualquier decisión del equipo (aprobar, rechazar, cargar), la
 // lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
+// C-PREGUNTA-CORTA: igual con la lista de servicios que se muestra (un minuto de memoria).
 app.use('/datos/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET') olvidarQuienesPuedenTrabajar();
+  if (c.req.method !== 'GET') {
+    olvidarQuienesPuedenTrabajar();
+    olvidarCatalogos();
+  }
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {
@@ -523,7 +530,21 @@ app.use('/datos/*', async (c, next) => {
   if (c.env.DB) await repararCuentasDePaisUnaVez(c.env, c.env.DB);
   await next();
 });
+// C-PREGUNTA-CORTA (F0-6): «¿hay algo nuevo para mí?» lee la sesión en su mismo lote, así toda la
+// pregunta es una sola llamada a la base. Va antes de cargar la sesión (la lee ella, con las mismas
+// reglas); el esquema y las compuertas de versión ya pasaron.
+app.get('/datos/pregunta-corta', (c) => responderPreguntaCorta(c));
 app.use('/datos/*', cargarSesion);
+// C-DRIVER-MEMORIA-POR-CONDUCTOR: cualquier escritura de una persona olvida lo suyo de la memoria corta
+// (el panel de servicios del conductor), así lo que acaba de hacer se ve en el acto.
+app.use('/datos/*', async (c, next) => {
+  await next();
+  if (c.req.method === 'GET' || c.req.method === 'HEAD') return;
+  // La ubicación llega cada pocos segundos y no cambia el panel: si lo olvidara, no ahorraría nada.
+  if (/^\/datos\/repartidor\/ubicacion(es)?$/.test(new URL(c.req.url).pathname)) return;
+  const u = c.get('usuario');
+  if (u) olvidarConductor(u.id);
+});
 // C-SESION-TERMINADA: las llaves vencidas no martillan las rutas del conductor (versión vieja de Driver).
 const frenoConductor = frenoLlaveVencida();
 app.use('/datos/repartidor/*', frenoConductor);
@@ -1362,6 +1383,8 @@ app.route('/datos', ciudadPruebas);
 // C-CIUDAD-JUEGO: los robots de la ciudad de pruebas le hablan a esta misma app por dentro.
 fijarAppCiudad(app);
 app.route('/datos', servicios);
+// C-PREGUNTA-CORTA: el interruptor por app y por ciudad (Configuración).
+app.route('/datos', preguntaCortaRutas);
 app.route('/datos', avisameServicio);
 // C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (sin datos personales).
 app.route('/datos', docsBusquedas);
@@ -1508,6 +1531,9 @@ app.route('/datos', socioFlota);
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
 app.route('/datos', permisosGerenteRutas);
+// C-KYC-ZONA: la bandeja de Verificaciones del superadmin, recortada a la ciudad del gerente.
+app.route('/datos', puenteKycZona);
+ponerAppPuente(app);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
 app.route('/datos', creditoConductor);

@@ -13,6 +13,7 @@ import { numeroDeTicket } from './tickets';
 import { correoEntrante } from './camila';
 import { personaPorId } from '../camila/memoria';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
+import { PERSONA_HABLO_SIN_RESOLVER_SQL } from '../soporteGerente';
 
 /**
  * C-GERENTE-TICKETS (1 nov 2026, pedido de Richard por la sesión de su correo): la puerta con la
@@ -251,10 +252,12 @@ gerente.get('/gerente/camila/hilos', async (c) => {
       `SELECT * FROM (
          SELECT p.id, p.nombre, p.idioma, p.canal_ultimo, p.zona_id, p.usuario_id, p.actualizado_en,
            (SELECT m.autor FROM camila_mensajes m WHERE m.persona_id = p.id ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 1) AS ultimo_autor,
+           (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'persona') AS ultimo_persona,
+           (SELECT MAX(k.cerrado_en) FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'cerrado') AS ultimo_resuelto,
            (SELECT k.id FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS caso,
            (SELECT k.motivo FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto' ORDER BY k.creado_en DESC LIMIT 1) AS motivo
          FROM camila_personas p WHERE p.mensajes > 0
-       ) WHERE caso IS NOT NULL OR ultimo_autor = 'persona'
+       ) h WHERE caso IS NOT NULL OR ${PERSONA_HABLO_SIN_RESOLVER_SQL('h')}
        ORDER BY actualizado_en DESC LIMIT 100`,
     )
     .all<Record<string, unknown> & { id: string }>();

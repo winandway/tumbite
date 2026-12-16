@@ -721,6 +721,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-TURNO-REPARTO: el orden del reparto (viajes y comida).
   'GET /admin/reparto-turnos': 'config.ver',
   'PUT /admin/reparto-turnos': 'config.editar',
+  // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
+  'GET /admin/pregunta-corta': 'config.ver',
+  'PUT /admin/pregunta-corta': 'config.editar',
   'GET /admin/interruptores-repartidor': 'config.ver',
   'PUT /admin/interruptores-repartidor': 'config.editar',
   // C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país.
@@ -1473,6 +1476,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/despacho-catalogo/:zona': CONFIG,
   'GET /admin/reparto-turnos': CONFIG,
   'PUT /admin/reparto-turnos': CONFIG,
+  'GET /admin/pregunta-corta': CONFIG,
+  'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/interruptores-repartidor': CONFIG,
   'PUT /admin/interruptores-repartidor': CONFIG,
   'GET /admin/edades-pais': CONFIG,

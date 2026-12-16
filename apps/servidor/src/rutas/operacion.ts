@@ -2579,6 +2579,15 @@ const PEDIDO_SIN_REPARTIDOR = `p.estado IN ('aceptado','listo') AND p.repartidor
       AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = p.id AND o.estado = 'ofrecida')`;
 
 /**
+ * C-MENOS-LLAMADAS y C-PREGUNTA-CORTA: «¿hay algo que vencer o repartir?». Son las dos condiciones con
+ * las que repartirOfertas actúa (una oferta vencida o un pedido sin repartidor); sin ninguna, no haría
+ * nada. La usan el atajo de las ofertas de comida y la pregunta corta: si cambia cuándo reparte, cambia
+ * aquí, en un solo lugar.
+ */
+export const SQL_HAY_COMIDA_POR_REPARTIR = `(EXISTS (SELECT 1 FROM ofertas WHERE estado = 'ofrecida' AND creada_en < datetime('now', '-${SEGUNDOS_OFERTA} seconds'))
+             OR EXISTS (SELECT 1 FROM pedidos p WHERE ${PEDIDO_SIN_REPARTIDOR}))`;
+
+/**
  * C-TURNO-REPARTO: qué pedidos mira esta vuelta (los más cercanos al repartidor libre que pregunta, por
  * turnos entre ciudades y una ventana que avanza sola). Dentro de cada ciudad, por orden de pago.
  */
@@ -2994,15 +3003,10 @@ operacion.get('/repartidor/ofertas', async (c) => {
     )
     .bind(u.id);
   // C-MENOS-LLAMADAS: en un solo viaje a la base, «¿hay algo que vencer o repartir?» y sus ofertas. El
-  // reparto corre solo si hay algo: son las mismas dos condiciones con las que repartirOfertas actúa (una
-  // oferta vencida o un pedido sin repartidor); sin ninguna, no haría nada. Si repartió, se vuelve a leer.
+  // reparto corre solo si hay algo (SQL_HAY_COMIDA_POR_REPARTIR); sin nada, no haría nada. Si repartió,
+  // se vuelve a leer.
   const [trabajo, mias] = await db.batch([
-    db
-      .prepare(
-        `SELECT EXISTS (SELECT 1 FROM ofertas WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?))
-             OR EXISTS (SELECT 1 FROM pedidos p WHERE ${PEDIDO_SIN_REPARTIDOR}) AS hay`,
-      )
-      .bind(`-${SEGUNDOS_OFERTA} seconds`),
+    db.prepare(`SELECT ${SQL_HAY_COMIDA_POR_REPARTIR} AS hay`),
     misOfertas,
   ]);
   let results = (mias?.results ?? []) as FilaPedido[];

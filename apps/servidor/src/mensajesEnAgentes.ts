@@ -517,4 +517,14 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   ['Esa recarga no existe.', 'That top-up does not exist.'],
   ['Elige a un Gerente activo de esa ciudad.', 'Choose an active Manager in that city.'],
   ['Primero guarda el ajuste de esa ciudad.', 'Save that city’s settings first.'],
+  // C-KYC-ZONA (15 dic 2026): las verificaciones de la ciudad del Gerente.
+  [
+    'Esto no es parte de las verificaciones de tu ciudad.',
+    'This is not part of your city’s verifications.',
+  ],
+  [
+    'No encontramos esa verificación en tu ciudad.',
+    'We couldn’t find that verification in your city.',
+  ],
+  ['El servidor todavía está arrancando.', 'The server is still starting. Try again in a moment.'],
 ];

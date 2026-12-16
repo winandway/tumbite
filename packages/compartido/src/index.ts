@@ -133,6 +133,7 @@ export * from './tasaReferencia';
 export * from './regaloDivoox';
 export * from './saldoDivoox';
 export * from './sondeo';
+export * from './preguntaCorta';
 export * from './plural';
 export * from './comidaVenezuela';
 export * from './viajesProgramados';

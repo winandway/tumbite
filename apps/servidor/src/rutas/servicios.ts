@@ -61,6 +61,7 @@ import {
 } from '../edadYDocumento';
 import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { baseReal } from '../agrupador';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
 import { cumpleSeguro } from '../seguroUnico';
@@ -237,6 +238,35 @@ export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[
     .bind(zonaId ?? '', zonaId ?? '', zonaId ?? '', zonaId ?? '')
     .all<Servicio>();
   return results;
+}
+
+/**
+ * C-PREGUNTA-CORTA (F0-6, 16 dic 2026): la lista de servicios de una ciudad se guarda un minuto por base,
+ * solo donde se MUESTRA (el panel de servicios de Driver y el inicio del cliente, que se piden solos).
+ * El despacho, las cotizaciones y las altas leen siempre la base (`catalogo`). Un cambio del equipo
+ * la olvida en el acto (`olvidarCatalogos`, después de cada escritura en /datos/admin); en los demás
+ * servidores vale como mucho un minuto.
+ */
+const MEMORIA_CATALOGO = new WeakMap<D1Database, Map<string, { en: number; filas: Servicio[] }>>();
+const MS_CATALOGO = 60_000;
+let vueltaCatalogo = 0;
+export const olvidarCatalogos = () => {
+  vueltaCatalogo += 1;
+};
+
+export async function catalogoGuardado(db: Db, zonaId: string | null): Promise<Servicio[]> {
+  const real = baseReal(db);
+  const clave = `${vueltaCatalogo}:${zonaId ?? ''}`;
+  const porZona =
+    MEMORIA_CATALOGO.get(real) ?? new Map<string, { en: number; filas: Servicio[] }>();
+  const guardado = porZona.get(clave);
+  if (guardado && Date.now() - guardado.en < MS_CATALOGO) return guardado.filas;
+  const filas = await catalogo(db, zonaId);
+  // Solo la vuelta vigente: las claves de una vuelta ya olvidada no se guardan más.
+  for (const k of porZona.keys()) if (!k.startsWith(`${vueltaCatalogo}:`)) porZona.delete(k);
+  porZona.set(clave, { en: Date.now(), filas });
+  MEMORIA_CATALOGO.set(real, porZona);
+  return filas;
 }
 
 /** Estado efectivo de un servicio en una zona, sin mirar la versión de la app. */
@@ -465,7 +495,8 @@ servicios.get('/servicios', async (c) => {
   const ahora = ahoraSql();
   const participante = u ? await esParticipante(db, u.id) : false;
   const prueba = u ? await esCuentaPrueba(db, u.id) : false;
-  const filas = await catalogo(db, zona?.id ?? null);
+  // C-PREGUNTA-CORTA: el inicio del cliente muestra la lista; un minuto de memoria por ciudad.
+  const filas = await catalogoGuardado(db, zona?.id ?? null);
   const sinQuien = await sinQuienLoTome(db, zona?.id ?? null, filas, ahora);
   const lista = filas.map((s) => {
     let estado: string = estadoEfectivo(s, ahora, participante, prueba);
@@ -607,8 +638,12 @@ export async function estadoDelConductor(
   conductorId: string,
   ingles: boolean,
   versionDriver: number,
-  /** C-PLAZO-PAPELES: `sinPlazo` = la regla entera, como si su plazo ya hubiera vencido. */
-  op: { sinPlazo?: boolean } = {},
+  /**
+   * C-PLAZO-PAPELES: `sinPlazo` = la regla entera, como si su plazo ya hubiera vencido.
+   * C-PREGUNTA-CORTA: `memoriaCatalogo` = la lista de servicios de su ciudad con un minuto de memoria
+   * (solo el panel que Driver pide solo; lo que decide algo lee la base).
+   */
+  op: { sinPlazo?: boolean; memoriaCatalogo?: boolean } = {},
 ): Promise<{
   vehiculoActivo: {
     id: string;
@@ -680,7 +715,9 @@ export async function estadoDelConductor(
   // El catálogo de la zona se lee siempre: el equipo abre o pausa un servicio y el conductor lo ve
   // (y se conecta) en el acto.
   const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
-    catalogo(db, rep?.zona_id ?? null),
+    op.memoriaCatalogo
+      ? catalogoGuardado(db, rep?.zona_id ?? null)
+      : catalogo(db, rep?.zona_id ?? null),
     edadesDe,
     db
       .prepare(

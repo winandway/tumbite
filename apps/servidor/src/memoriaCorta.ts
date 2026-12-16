@@ -51,3 +51,18 @@ export async function recordar<T>(
   );
   return valor;
 }
+
+/**
+ * C-DRIVER-MEMORIA-POR-CONDUCTOR (16 dic 2026, emergencia por base saturada, orden de Gerencia): la
+ * clave de lo que es de UN conductor. Lleva su id para poder olvidarlo cuando él escribe algo.
+ */
+export const claveDeConductor = (conductorId: string, que: string) => `u:${conductorId}|${que}`;
+
+/** Olvida todo lo guardado de ese conductor (cualquier escritura suya: conectar, aceptar, cambiar). */
+export function olvidarConductor(conductorId: string) {
+  const prefijo = `u:${conductorId}|`;
+  for (const k of memoria.keys()) if (k.startsWith(prefijo)) memoria.delete(k);
+}
+
+/** Cuánto dura lo de un conductor: el sondeo del Driver es cada 5 s, así pregunta 1 de cada 6. */
+export const MS_MEMORIA_CONDUCTOR = 30_000;

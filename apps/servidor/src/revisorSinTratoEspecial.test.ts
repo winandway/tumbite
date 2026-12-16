@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RESTAURANTE_BASE, encenderFotoAlConectar, mundo } from './pruebas/ayuda';
+import { olvidarCatalogos } from './rutas/servicios';
 
 /**
  * C-REVISOR-SIN-TRATO-ESPECIAL (11 dic 2026, plan de Apple aprobado por Richard; guía 5.6) — todos
@@ -242,6 +243,9 @@ describe('C-REVISOR-SIN-TRATO-ESPECIAL: ni el piloto ni la marca de prueba le ab
       .run();
     for (const id of [participante.id, revisor.id])
       await m.DB.prepare('INSERT INTO piloto_participantes (usuario_id) VALUES (?)').bind(id).run();
+    // C-PREGUNTA-CORTA: la lista de servicios que se muestra se guarda un minuto; el servidor la
+    // olvida después de cada cambio del equipo en /datos/admin. Aquí el cambio va directo a la base.
+    olvidarCatalogos();
     // El piloto sigue vivo para un participante de verdad (si no, la comparación no probaría nada).
     expect(await abiertos(m, participante.token)).toContain('farmacia');
     expect(await abiertos(m, revisor.token)).toEqual(await abiertos(m, normal.token));
