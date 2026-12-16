@@ -127,6 +127,20 @@ Patrón común: el conductor se conecta con la app delante (el servicio arranca)
 - **D. Doze y App Standby no son el problema** mientras el servicio esté en primer plano (F1, F2). **El ahorro de batería «Restringido» del fabricante mata a cualquiera** (F2b): por eso la hoja de batería por marca (cambio 3) importa tanto como el código.
 - **E. La recuperación al abrir la app funciona** (F0c, F2d): C-SERVICIO-SE-REARMA hace su trabajo. Lo que falta es todo lo que pasa sin que el conductor abra la app.
 
+### 2.4 Pasada en verde con Driver 0.1.110 (15 dic 2026, 20:40 hora del emulador)
+
+Compilación de la sesión del arreglo (commits 7d86d8b12d y 83ec5fe45a): entrada propia de Driver que define la tarea antes de Expo Router (0a), formateadores reutilizados y animación nativa (0b), y expo-location compilada desde el código (`buildFromSource`). Hallazgo de esa sesión: Expo trae expo-location precompilada y Gradle usaba esa copia, así que el parche no entraba en el APK. Por eso seguía saliendo «Foreground location task cannot be started while the app is in the background!».
+
+Mismo emulador, mismo guion (`medir.sh`), GPS moviéndose en El Vigía, batería con restricciones normales (sin exención), cuenta demo conectada. [REA ejecución, registro del emulador]
+
+| Prueba (3 min)                      | Antes (0.1.103)                                  | Ahora (0.1.110)                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F0, al fondo con el botón de inicio | 79 entregas, 0 procesadas; ANR a los 40 s        | **13 entregas, 13 procesadas**; proceso vivo y en primer plano; sin ANR; 0 advertencias viejas                                                                                                                                                                                                                            |
+| F4, matar el proceso                | 90 entregas, 0 procesadas; revivir en 95 minutos | **88 entregas, 89 procesadas.** Matado a las 20:42:58; el proceso volvió a las 20:42:59 y procesó la primera ubicación a las 20:43:02 (4 segundos). Android todavía programa el reinicio del servicio a 18 minutos, pero no hace falta: el proceso vuelve antes y pone el servicio en primer plano. 0 advertencias viejas |
+| F5, reiniciar sin abrir la app      | 0 y 0, sin primer plano                          | **77 entregas, 76 procesadas**, en primer plano con su aviso fijo; 0 advertencias viejas                                                                                                                                                                                                                                  |
+
+Lo que esta pasada no midió: Traccar (su registro de envíos no corría, por eso marca 0) y la CPU (la midió la sesión del arreglo: hilo de JavaScript 53 cs en 60 s, antes 308, sin tirones).
+
 ## 3. Cómo lo resuelven los grandes y el código abierto
 
 Las citas son cortas y textuales del extracto público; las URL completas van al final (sección 7). Ninguna app de terceros se descompiló ni se abrió con REA: los grandes se estudian solo por su documentación y sus páginas públicas (límite legal del proyecto).
@@ -252,7 +266,7 @@ El puente de React Native es MIT, pero **el motor nativo es privativo** y exige 
 
 **Falta (para la sesión del arreglo):**
 
-- Repetir F0, F4 y F5 con la compilación que traiga 0a, 0b, 1 y 2: son las pruebas en verde. Guion: `medir.sh` de esta pasada (cuenta entregas y procesadas en el registro y envíos de Traccar; queda en las notas compartidas de Gerencia).
+- ~~Repetir F0, F4 y F5 con la compilación nueva~~: hecho con Driver 0.1.110, todo en verde (sección 2.4). Guion: `medir.sh` de esta pasada (cuenta entregas y procesadas en el registro y envíos de Traccar; queda en las notas compartidas de Gerencia).
 - Perfilador de Hermes para la línea exacta del hallazgo A.
 - Apuntar `REA_JADX_MCP_JAR` en la configuración de REA (cambio de herramienta, con el sí de Gerencia) para que `inspect_android_class` y `trace_android_references` dejen evidencia con REA y no solo con jadx.
 - Pedir a dos conductores de Valencia o El Vigía con Xiaomi y Tecno una captura de los ajustes de batería de Driver (lo coordina el Gerente de Zona) mientras llega el dato de marca del punto 7.
