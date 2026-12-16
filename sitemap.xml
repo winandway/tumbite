@@ -231,7 +231,6 @@
   <url><loc>https://divoox.com/docs/drivers/drive-suv-van-truck</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-refrigerated-truck</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-water-refill</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://divoox.com/docs/drivers/drive-register-truck</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-covered-trike</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-cargo-trike</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/drive-destination-changed</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
@@ -240,6 +239,7 @@
   <url><loc>https://divoox.com/docs/drivers/driver-service-fee</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/founding-driver-aguinaldo</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/regular-riders</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/docs/drivers/fleet-partner</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/online-for-several-services</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/add-a-service</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/docs/drivers/driver-cash-mobile-payment-venezuela</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
@@ -630,7 +630,6 @@
   <url><loc>https://divoox.com/es/docs/drivers/drive-suv-van-truck</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-refrigerated-truck</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-water-refill</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://divoox.com/es/docs/drivers/drive-register-truck</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-covered-trike</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-cargo-trike</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/drive-destination-changed</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
@@ -639,6 +638,7 @@
   <url><loc>https://divoox.com/es/docs/drivers/driver-service-fee</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/founding-driver-aguinaldo</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/regular-riders</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://divoox.com/es/docs/drivers/fleet-partner</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/online-for-several-services</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/add-a-service</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
   <url><loc>https://divoox.com/es/docs/drivers/driver-cash-mobile-payment-venezuela</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
