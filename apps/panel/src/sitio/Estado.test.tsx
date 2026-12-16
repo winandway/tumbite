@@ -55,6 +55,7 @@ function estado(e: Partial<EstadoPublico>): EstadoPublico {
       nivel: 'operativo',
       dias: dias(),
       disponibilidad: 100,
+      medidoDesde: '2026-12-01',
     })),
     activos: [],
     mantenimientos: [],
@@ -241,5 +242,24 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     } finally {
       nodo.remove();
     }
+  });
+
+  it('C-ESTADO-DISPONIBILIDAD-MEDIDA: el porcentaje dice desde cuándo se mide', async () => {
+    servidor(estado({}));
+    render(<Estado idioma="es" />);
+    expect(await screen.findAllByText('100 % · medido desde el 1 dic')).toHaveLength(10);
+  });
+
+  it('C-ESTADO-DISPONIBILIDAD-MEDIDA: sin 24 horas medidas, «Midiendo desde…» y ningún porcentaje', async () => {
+    const e = estado({});
+    e.componentes = e.componentes.map((c) => ({
+      ...c,
+      disponibilidad: null,
+      medidoDesde: '2026-12-16',
+    }));
+    servidor(e);
+    render(<Estado idioma="en" />);
+    expect(await screen.findAllByText('Measuring since Dec 16')).toHaveLength(10);
+    expect(screen.queryByText(/%/)).toBeNull();
   });
 });

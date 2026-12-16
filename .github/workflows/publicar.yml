@@ -23,7 +23,7 @@ concurrency:
 
 permissions:
   contents: write
-  # C-PAGINA-ESTADO: el token OIDC firma el aviso de mantenimiento de la página de estado (sin secretos).
+  # C-PAGINA-ESTADO: el token OIDC firma el registro interno de la publicación en «Estado público» (sin secretos).
   id-token: write
 
 jobs:
@@ -154,10 +154,11 @@ jobs:
         run: bash scripts/semaforo.sh "${{ vars.URL_PRUEBAS }}" "${VERSION:0:7}" yapanel-pruebas
         timeout-minutes: 50
 
-      # C-PAGINA-ESTADO: la página pública de estado avisa «Actualización de la plataforma» mientras se
-      # publica; el reloj la cierra sola cuando la versión nueva ya responde. Firmado con el token OIDC
-      # de GitHub (el servidor exige este repositorio y la rama main). Nunca frena la publicación.
-      - name: Página de estado — aviso de mantenimiento corto
+      # C-ESTADO-SIN-DESPLIEGUES (16 dic 2026): la publicación queda SOLO en el registro interno de
+      # «Estado público» (lo ve el equipo); ya no abre ninguna entrada en la página pública, como
+      # GitHub, Stripe y Uber. Firmado con el token OIDC de GitHub (el servidor exige este repositorio
+      # y la rama main). Nunca frena la publicación.
+      - name: Página de estado — registro interno de la publicación
         continue-on-error: true
         timeout-minutes: 2
         run: |
@@ -165,7 +166,7 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=divoox-estado" | jq -r .value)
           curl -fsS -m 20 -X POST https://divoox.com/datos/estado-publico/publicacion \
             -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-            -d "{\"version\":\"${VERSION:0:7}\"}" || echo "aviso de mantenimiento no abierto"
+            -d "{\"version\":\"${VERSION:0:7}\"}" || echo "publicación no registrada"
 
       # C-SEMAFORO-COMPARA-ANTES (16 dic 2026): la salud de producción ANTES de publicar, para que el
       # semáforo de después solo falle por un rojo NUEVO (los que ya estaban salen como aviso). Solo lee.

@@ -1,12 +1,13 @@
 import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
 
 /**
- * C-POSTULACION-GERENTE (30 nov 2026, orden de Richard por Gerencia) — todos los países. Cómo revisar
- * en el panel las postulaciones que llegan desde divoox.com/zone-managers. Solo ayuda interna: nunca
- * va a las Docs públicas.
+ * C-POSTULACION-GERENTE (30 nov 2026) y C-CANDIDATO-GERENTE (15 dic 2026, orden de Richard por
+ * Gerencia) — todos los países. Cómo atender en el panel a los candidatos a Gerente de Zona: los que se
+ * postulan en divoox.com/zone-managers y los que se registran en una ciudad sin servicio o sin Gerente.
+ * Solo ayuda interna: nunca va a las Docs públicas.
  */
 const cap = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
-  archivo: `postulaciones-gerente-${nombre}-${idioma}.webp`,
+  archivo: `candidatos-gerente-${nombre}-${idioma}.webp`,
   alt,
   pie,
 });
@@ -14,84 +15,102 @@ const cap = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): Cap
 export const postulacionesGerente: Record<IdiomaAyuda, GuiaAyuda> = {
   es: {
     id: 'zone-manager-applications',
-    titulo: 'Revisar las postulaciones de Gerente de Zona',
+    titulo: 'Candidatos a Gerente de Zona y demanda por zona',
     resumen:
-      'Quien se postula como Gerente de Zona en divoox.com aparece en Personas → «Postulaciones de Gerente de Zona». Ahí lees su ficha completa, la pasas por sus estados y la marcas como prueba si no es real.',
+      'En Personas → «Candidatos a Gerente de Zona» llegan quienes quieren ser Gerente de Zona: los que se postulan en divoox.com y los que se registran en una ciudad sin servicio o sin Gerente. Al lado, «Demanda por zona» dice dónde se registra gente y todavía no hay Gerente.',
     explicacion: [
-      'Cada postulación nueva suma uno al número del menú y te llega un correo con todos sus datos y el enlace a su ficha. Las marcadas como prueba no cuentan en el número.',
-      'La lista se abre en «Nueva». Arriba cambias a «En revisión», «Aprobada», «Rechazada» o «Todas».',
-      'La ficha muestra la cédula o RIF, el celular, el correo, la zona, si tiene local y su dirección, a qué se dedica, las horas al día, si conoce líneas de taxi o mototaxi, sus redes, y sus tres respuestas largas: experiencia, cómo conseguiría gente y por qué quiere el cargo. El celular y el correo salen enmascarados si tu acceso no incluye ver datos de contacto.',
-      'Pásala a «En revisión» cuando la estés conversando; el número del menú baja. «Aprobada» o «Rechazada» la cierran. La nota interna sirve para dejar lo que se habló.',
-      'Aprobar NO nombra a nadie Gerente de Zona. El cargo lo da Richard, o quien él autorice, en su ficha de Verificaciones o de Repartidores → «Hacer Gerente de Zona», eligiendo la zona; ahí se crea su equipo con su código y su QR. Una zona puede tener varios Gerentes de Zona.',
-      'Si la postulación la hizo el equipo para probar, toca «Marcar como prueba»: deja de contar en el número y queda marcada en la lista.',
+      'Cuando alguien se registra (app de clientes, Driver o la web) en una ciudad donde Divoox no abre, o que no tiene Gerente de Zona, ve las gracias y la invitación «Puedes ser el Gerente de Zona». Si llena el formulario corto, llega aquí con «Desde el registro». Los que se postulan en la página de Gerentes de Zona llegan con «Desde la web».',
+      'Cada candidato nuevo suma uno al número del menú y te llega un correo con sus datos y el enlace a su ficha. Los marcados como prueba no cuentan.',
+      'Arriba filtras por país y por ciudad o zona, y por estado: «Nuevo», «Llamado», «Entrevista», «Aprobado», «Descartado» o «Todos».',
+      'La ficha del que llegó desde el registro trae su celular o correo, su ciudad, su experiencia, si conoce conductores o grupos de taxi o moto, las horas que puede dedicarle, cuánto invertiría en publicidad local (por rangos), por qué le interesa y el mejor horario para llamarlo. La del que llegó desde la web trae además su cédula o RIF, su local y sus redes.',
+      'Llámalo en el horario que pidió y pásalo a «Llamado»: el número del menú baja. Después «Entrevista», y al final «Aprobado» o «Descartado». La nota interna guarda lo que se habló.',
+      '«Demanda por zona» cuenta, por ciudad, cuántas personas se registraron (clientes, conductores y negocios) donde no hay servicio o no hay Gerente, y cuántos candidatos hay ahí. Arriba sale la ciudad con más gente: es donde más conviene buscar Gerente primero. «Ver candidatos» abre la lista de esa ciudad.',
+      'Aprobar NO nombra a nadie Gerente de Zona. El cargo lo da Richard, o quien él autorice, en su ficha de Verificaciones, Repartidores o Clientes → «Hacer Gerente de Zona», eligiendo la zona.',
+      'A los que ya están registrados no se les manda nada desde aquí: un aviso por correo o SMS a muchas personas lo decide Gerencia aparte.',
     ],
     capturas: [
       cap(
         'lista',
         'es',
-        'La lista Postulaciones de Gerente de Zona con los filtros Nueva, En revisión, Aprobada, Rechazada y Todas, y una postulación nueva.',
-        'La lista abre en «Nueva»: lo que espera una respuesta.',
+        'La lista Candidatos a Gerente de Zona con los filtros de país y ciudad, los estados Nuevo, Llamado, Entrevista, Aprobado, Descartado y Todos, y tres candidatos que llegaron desde el registro.',
+        'La lista con sus filtros. Los datos de la imagen son de ejemplo.',
       ),
       cap(
         'ficha',
         'es',
-        'La ficha de una postulación con sus datos, sus respuestas, los botones para cambiar el estado, la nota interna y Marcar como prueba.',
+        'La ficha de un candidato que llegó desde el registro: celular, ciudad, experiencia, publicidad local, mejor horario para llamarlo, horas al día, si conoce conductores y por qué quiere el cargo, con los botones para cambiar el estado.',
         'La ficha completa, con los estados y la nota interna.',
+      ),
+      cap(
+        'demanda',
+        'es',
+        'Demanda por zona: una tabla con la ciudad, la situación, las personas registradas, clientes, conductores, negocios y los candidatos de cada ciudad, con Ver candidatos.',
+        'Dónde se registra gente sin Gerente, de más a menos.',
       ),
     ],
     preguntas: [
-      '¿Dónde veo quién se postuló como Gerente de Zona?',
-      '¿Aprobar una postulación nombra al Gerente de Zona?',
-      '¿Cómo saco del número una postulación de prueba?',
+      '¿Dónde veo quién quiere ser Gerente de Zona?',
+      '¿Qué ciudades tienen más gente registrada sin servicio?',
+      '¿Aprobar a un candidato lo nombra Gerente de Zona?',
+      '¿Cómo saco del número un candidato de prueba?',
     ],
     pasos: [
-      'Abre Personas → «Postulaciones de Gerente de Zona».',
-      'Toca una postulación nueva y lee su ficha completa.',
-      'Pásala a «En revisión» y contacta a la persona por teléfono o WhatsApp.',
-      'Cuando decidas, márcala «Aprobada» o «Rechazada» y deja la nota de lo que se habló.',
-      'Para darle el cargo, ve a «Equipos de zona» y crea el equipo de un Gerente de Zona con su celular o correo.',
+      'Abre Personas → «Candidatos a Gerente de Zona».',
+      'Mira «Demanda por zona» para saber qué ciudad va primero.',
+      'Abre un candidato nuevo y llámalo en el horario que pidió.',
+      'Pásalo a «Llamado», luego a «Entrevista», y deja la nota de lo que se habló.',
+      'Cuando decidas, márcalo «Aprobado» o «Descartado». Para darle el cargo, usa «Hacer Gerente de Zona» en su ficha.',
     ],
-    nota: 'Los porcentajes y las condiciones del cargo se conversan con la persona: no se escriben en la web ni en la postulación.',
+    nota: 'Los porcentajes y las condiciones del cargo se conversan con la persona: no se escriben en la web ni en el formulario.',
   },
   en: {
     id: 'zone-manager-applications',
-    titulo: 'Reviewing Zone Manager applications',
+    titulo: 'Zone Manager candidates and demand by area',
     resumen:
-      'Anyone who applies to be a Zone Manager on divoox.com shows up in People → “Zone Manager applications.” There you read their full file, move it through its statuses and mark it as a test if it isn’t real.',
+      'People → “Zone Manager candidates” collects everyone who wants to be a Zone Manager: those who apply on divoox.com and those who sign up in a city without service or without a Zone Manager. Next to it, “Demand by area” shows where people are signing up and there is no Zone Manager yet.',
     explicacion: [
-      'Every new application adds one to the menu number and you get an email with all its details and the link to its file. Applications marked as tests don’t count in the number.',
-      'The list opens on “New.” At the top you switch to “Under review,” “Approved,” “Rejected” or “All.”',
-      'The file shows the national ID or tax ID, mobile number, email, area, whether they have a shop and its address, what they do today, hours a day, whether they know taxi or moto-taxi lines, their social media, and their three long answers: experience, how they would bring people in and why they want the role. The mobile number and email are masked if your access doesn’t include contact details.',
-      'Move it to “Under review” while you talk to them; the menu number goes down. “Approved” or “Rejected” close it. The internal note keeps what was discussed.',
-      'Approving does NOT appoint anyone as Zone Manager. Richard, or someone he authorizes, gives the role in their file under Verifications or Drivers → “Make Zone Manager,” choosing the zone; that creates their team with its code and QR. A zone can have several Zone Managers.',
-      'If the team sent the application as a test, tap “Mark as test”: it stops counting in the number and is labeled in the list.',
+      'When someone signs up (customer app, Driver or the web) in a city where Divoox has not opened, or that has no Zone Manager, they see a thank-you and the invitation “You can be the Zone Manager.” If they fill out the short form, they show up here as “From sign-up.” Those who apply on the Zone Managers page show up as “From the website.”',
+      'Every new candidate adds one to the menu number and you get an email with their details and the link to their file. Candidates marked as tests don’t count.',
+      'At the top you filter by country and by city or area, and by status: “New,” “Called,” “Interview,” “Approved,” “Dismissed” or “All.”',
+      'The file of someone who came from sign-up has their mobile number or email, city, experience, whether they know drivers or taxi or motorcycle groups, the hours they can dedicate, how much they would invest in local advertising (by ranges), why they are interested and the best time to call them. Someone who came from the website also has their ID or tax ID, their shop and their social media.',
+      'Call them at the time they asked for and move them to “Called”: the menu number goes down. Then “Interview,” and finally “Approved” or “Dismissed.” The internal note keeps what was discussed.',
+      '“Demand by area” counts, per city, how many people signed up (customers, drivers and businesses) where there is no service or no Zone Manager, and how many candidates there are. The city with the most people comes first: that is where to look for a Zone Manager first. “See candidates” opens that city’s list.',
+      'Approving does NOT appoint anyone as Zone Manager. Richard, or someone he authorizes, gives the role in their file under Verifications, Drivers or Customers → “Make Zone Manager,” choosing the zone.',
+      'Nothing is sent from here to people who already signed up: an email or text to many people is decided separately by Management.',
     ],
     capturas: [
       cap(
         'lista',
         'en',
-        'The Zone Manager applications list with the New, Under review, Approved, Rejected and All filters, and one new application.',
-        'The list opens on “New”: what is waiting for an answer.',
+        'The Zone Manager candidates list with the country and city filters, the New, Called, Interview, Approved, Dismissed and All statuses, and three candidates who came from sign-up.',
+        'The list with its filters. The data in the image is sample data.',
       ),
       cap(
         'ficha',
         'en',
-        'An application file with its details, answers, the buttons to change the status, the internal note and Mark as test.',
+        'The file of a candidate who came from sign-up: mobile number, city, experience, local advertising, best time to call, hours a day, whether they know drivers and why they want the role, with the buttons to change the status.',
         'The full file, with the statuses and the internal note.',
+      ),
+      cap(
+        'demanda',
+        'en',
+        'Demand by area: a table with the city, status, people signed up, customers, drivers, businesses and candidates in each city, with See candidates.',
+        'Where people sign up without a Zone Manager, from most to least.',
       ),
     ],
     preguntas: [
-      'Where do I see who applied to be a Zone Manager?',
-      'Does approving an application appoint the Zone Manager?',
-      'How do I take a test application out of the count?',
+      'Where do I see who wants to be a Zone Manager?',
+      'Which cities have the most people signed up without service?',
+      'Does approving a candidate appoint the Zone Manager?',
+      'How do I take a test candidate out of the count?',
     ],
     pasos: [
-      'Open People → “Zone Manager applications.”',
-      'Tap a new application and read its full file.',
-      'Move it to “Under review” and contact the person by phone or WhatsApp.',
-      'When you decide, mark it “Approved” or “Rejected” and leave a note of what was discussed.',
-      'To give them the role, go to “Zone teams” and create a Zone Manager’s team with their mobile number or email.',
+      'Open People → “Zone Manager candidates.”',
+      'Check “Demand by area” to see which city goes first.',
+      'Open a new candidate and call them at the time they asked for.',
+      'Move them to “Called,” then “Interview,” and leave a note of what was discussed.',
+      'When you decide, mark them “Approved” or “Dismissed.” To give them the role, use “Make Zone Manager” in their file.',
     ],
-    nota: 'The role’s percentages and terms are discussed with the person: they are never written on the website or in the application.',
+    nota: 'The role’s percentages and terms are discussed with the person: they are never written on the website or in the form.',
   },
 };

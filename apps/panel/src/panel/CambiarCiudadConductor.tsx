@@ -63,8 +63,7 @@ const T = {
 
 type Destinos = {
   actual: { zonaId: string; pais: string };
-  /** C-PANICO-ANTES-DE-ACTIVAR: si la ciudad no tiene responsable de pánico con teléfono. */
-  ciudades: { id: string; nombre: string; pais: string; sinResponsablePanico?: boolean }[];
+  ciudades: { id: string; nombre: string; pais: string }[];
 };
 
 export function CambiarCiudadConductor({
@@ -198,11 +197,6 @@ export function CambiarCiudadConductor({
           <p>
             <strong>{t.confirmar(destino?.nombre ?? '')}</strong>
           </p>
-          {destino?.sinResponsablePanico ? (
-            <p className="error" role="alert" data-testid="cambiar-ciudad-sin-panico">
-              {tp.sinResponsableCiudad(destino.nombre)} {tp.siSigues}
-            </p>
-          ) : null}
           {otroPais && destinos && destino ? (
             <>
               <p className="pista">{t.pais(destinos.actual.pais, destino.pais)}</p>

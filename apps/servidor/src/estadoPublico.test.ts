@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COMPONENTES_ESTADO } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import {
   UMBRAL_COMPONENTE,
@@ -6,6 +7,7 @@ import {
   calcularEstadoPublico,
   componenteDeRuta,
   conEstadoInicial,
+  crearIncidente,
   diasDe,
   estadoPublicoToca,
   guardarMedicion,
@@ -213,7 +215,9 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     // La barra de hoy de Pagos queda roja; la de Driver, verde.
     const pagos = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'pagos');
     expect(pagos.dias.at(-1).nivel).toBe('caida');
-    expect(pagos.disponibilidad).toBeLessThan(100);
+    // Nunca «100 %»: o hay porcentaje con la caída, o (menos de 24 h observadas) no hay porcentaje.
+    expect(pagos.disponibilidad).not.toBe(100);
+    expect(pagos.medidoDesde).toBe(new Date().toISOString().slice(0, 10));
     const driver = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'driver');
     expect(driver.dias.at(-1).nivel).toBe('operativo');
   });
@@ -269,6 +273,24 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(disponibilidad).toBe(Math.round((1 - (2 + 0.9 + 12) / 3580) * 10_000) / 100);
     // Ningún día medido: sin disponibilidad (no se inventa un 100 %).
     expect(diasDe('web', [], ahora).disponibilidad).toBeNull();
+    expect(diasDe('web', [], ahora, porDia).medidoDesde).toBe('2026-12-18');
+  });
+
+  it('C-ESTADO-DISPONIBILIDAD-MEDIDA: con menos de 24 horas medidas no hay porcentaje, solo «desde cuándo»', () => {
+    const ahora = Date.parse('2026-12-16T12:00:00Z');
+    // Medio día medido, todo bien: no se puede presumir «100 %» de 90 días.
+    const poco = new Map([['2026-12-16', { web: [480, 0, 0] as [number, number, number] }]]);
+    const r = diasDe('web', [], ahora, poco);
+    expect(r.disponibilidad).toBeNull();
+    expect(r.medidoDesde).toBe('2026-12-16');
+    // Con 24 horas medidas ya hay porcentaje, calculado solo sobre ellas.
+    const dia = new Map([
+      ['2026-12-15', { web: [1000, 0, 0] as [number, number, number] }],
+      ['2026-12-16', { web: [440, 0, 0] as [number, number, number] }],
+    ]);
+    const s = diasDe('web', [], ahora, dia);
+    expect(s.disponibilidad).toBe(100);
+    expect(s.medidoDesde).toBe('2026-12-15');
   });
 });
 
@@ -447,43 +469,58 @@ describe('C-PAGINA-ESTADO: el mantenimiento de una publicación', () => {
     ...extra,
   });
 
-  it('firmada desde main abre el mantenimiento una vez y el reloj lo cierra al llegar la versión', async () => {
+  it('C-ESTADO-SIN-DESPLIEGUES: una publicación firmada queda solo en el registro interno, nunca en la página pública', async () => {
     const m = mundo();
-    await equipo(m);
+    const adm = await equipo(m);
     const token = await firmar(claims());
-    const r = await m.llamar(
-      'POST',
-      '/datos/estado-publico/publicacion',
-      { version: 'abc1234' },
-      undefined,
-      {
+    const publicar = (version: string) =>
+      m.llamar('POST', '/datos/estado-publico/publicacion', { version }, undefined, {
         authorization: `Bearer ${token}`,
-      },
-    );
+      });
+    const r = await publicar('abc1234');
     expect(r.estado).toBe(200);
     expect(r.datos.nuevo).toBe(true);
-    const otra = await m.llamar(
-      'POST',
-      '/datos/estado-publico/publicacion',
-      { version: 'abc1234' },
-      undefined,
-      {
-        authorization: `Bearer ${token}`,
-      },
-    );
-    expect(otra.datos.nuevo).toBe(false);
+    expect((await publicar('abc1234')).datos.nuevo).toBe(false);
+    expect((await publicar('def5678')).datos.nuevo).toBe(true);
+    // Ninguna entrada pública: ni mantenimiento en curso ni historial.
+    expect(
+      await m.DB.prepare('SELECT COUNT(*) AS n FROM estado_incidentes').first<{ n: number }>(),
+    ).toEqual({ n: 0 });
     olvidarCacheEstado(m.DB);
-    expect((await calcularEstadoPublico(m.DB)).general).toBe('mantenimiento');
-    // Todavía corre la versión vieja: sigue abierto.
-    expect((await vueltaEstadoPublico(m.DB, Date.now(), 'fff0000')).cambios).toEqual([]);
-    // Llega la nueva: se completa, y como fue rápida no queda en el historial público.
+    const e = await calcularEstadoPublico(m.DB);
+    expect(e.general).not.toBe('mantenimiento');
+    expect(e.mantenimientos).toHaveLength(0);
+    expect(e.historial).toHaveLength(0);
+    // El equipo la ve en «Estado público», la más nueva primero.
+    const panel = await m.llamar('GET', '/datos/admin/estado-publico', undefined, adm);
+    expect(panel.datos.publicaciones.map((p: { version: string }) => p.version)).toEqual([
+      'def5678',
+      'abc1234',
+    ]);
+  });
+
+  it('C-ESTADO-SIN-DESPLIEGUES: un mantenimiento de publicación que ya estaba abierto lo sigue cerrando el reloj', async () => {
+    const m = mundo();
+    await equipo(m);
+    // Como las que abría la publicación antes de este cambio (las que ya existen se quedan como están).
+    await crearIncidente(m.DB, {
+      tipo: 'mantenimiento',
+      origen: 'publicacion',
+      clave: 'publicacion:abc1234',
+      tituloEs: 'Actualización de la plataforma',
+      tituloEn: 'Platform update',
+      componentes: [...COMPONENTES_ESTADO],
+      gravedad: 'menor',
+      estado: 'en_curso',
+      inicio: new Date().toISOString(),
+      finPrevisto: new Date(Date.now() + 15 * 60_000).toISOString(),
+      textoEs: 'Estamos publicando una actualización.',
+      textoEn: 'We are rolling out an update.',
+      creadoPor: '',
+    });
     expect((await vueltaEstadoPublico(m.DB, Date.now(), 'abc1234')).cambios[0]).toContain(
       'publicacion completada',
     );
-    olvidarCacheEstado(m.DB);
-    const e = await calcularEstadoPublico(m.DB);
-    expect(e.general).toBe('operativo');
-    expect(e.historial).toHaveLength(0);
   });
 
   it('sin firma, con otra rama o con otro repositorio: no existe', async () => {

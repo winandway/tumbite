@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto as conductorDeEjemplo } from './pruebas/conductorMoto';
-import { olvidarSaludPanico, saludPanicoZonas } from './panicoZona';
 import { abrirZonasDeConductores } from './zonasAutomaticas';
 import { alSaberseLaCiudad } from './ciudadConductor';
 import type { Env } from './env';
 
 /**
- * C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026, Gerencia) — todos los países. El 6 dic VE-AGUABLANCA,
- * VE-CAJASECA y VE-NUEVABOLIVIA se abrieron con conductores y sin responsable de pánico: la salud dio
- * 503 y frenó toda publicación. El aviso tiene que llegar ANTES: encender una ciudad con conductores
- * reales sin responsable se frena pidiendo el teléfono; aprobar, cambiar de ciudad o abrir una ciudad
- * sola nunca frena al conductor. Desde el 11 dic (C-PANICO-SIN-COPIA) la zona ya NO hereda el número
- * de otra ciudad: nadie pone el teléfono de una persona sin su permiso; el pánico va al equipo central.
+ * C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard: «quitar del panel todo aviso o
+ * alerta de pánico sin responsable… no lo quiere ver más») — todos los países. Retira el freno de
+ * C-PANICO-ANTES-DE-ACTIVAR (6 dic): encender una ciudad con conductores reales y sin responsable de
+ * pánico, o borrarle el teléfono, ya NO se rechaza ni pide el celular; la respuesta no trae ninguna
+ * marca de «sin responsable» y la salud no se pone en rojo. El pánico real de esa zona sigue llegando
+ * al equipo central (C-PANICO-CENTRAL, probado en panicoZona.test.ts). Sigue C-PANICO-SIN-COPIA: la
+ * zona no hereda el número de otra ciudad.
  */
 const ZONA = 'US-FL-MIAMI';
 const CERCA = 'US-FL-FTLAUD';
@@ -34,9 +34,13 @@ async function preparar() {
   vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  /** La salud del sitio: nunca trae una pieza por zonas sin responsable de pánico. */
   const salud = async () => {
-    olvidarSaludPanico();
-    return saludPanicoZonas(m.DB);
+    const s = await m.llamar('GET', '/datos/salud');
+    return {
+      pieza: (s.datos.piezas as Record<string, unknown>).panicoZonas,
+      detalle: (s.datos.detalles as Record<string, unknown> | undefined)?.panicoZonas,
+    };
   };
   return { m, admin, salud };
 }
@@ -62,33 +66,19 @@ const zona = (m: ReturnType<typeof mundo>, id = ZONA) =>
       responsable_heredado_de: string;
     }>();
 
-describe('C-PANICO-ANTES-DE-ACTIVAR · encender una ciudad', () => {
-  it('con conductores reales y sin responsable, no se enciende: pide el teléfono (y con él, sí)', async () => {
+describe('C-SIN-AVISO-PANICO-SIN-RESPONSABLE · encender una ciudad no se frena', () => {
+  it('con conductores reales y sin responsable, se enciende sin pedir el teléfono ni avisar', async () => {
     const { m, admin, salud } = await preparar();
     await m.DB.prepare('UPDATE zonas SET activa = 0 WHERE id = ?').bind(ZONA).run();
     await conductorReal(m);
     const r = await m.llamar('PATCH', `/datos/admin/zonas/${ZONA}`, { activa: true }, admin.token);
-    expect(r.estado).toBe(409);
-    expect(r.datos.campo).toBe('responsableTelefono');
-    expect(r.datos.error).toBe(
-      'This zone has no panic contact: add one before activating drivers.',
-    );
-    expect((await zona(m))?.activa).toBe(0);
-    expect(await salud()).toBe('ok');
-    // Con el teléfono en el mismo pedido, se enciende y la salud sigue en verde.
-    const ok = await m.llamar(
-      'PATCH',
-      `/datos/admin/zonas/${ZONA}`,
-      { activa: true, responsableNombre: 'Responsable Zona', responsableTelefono: TELEFONO },
-      admin.token,
-    );
-    expect(ok.estado).toBe(200);
-    expect(ok.datos.sinResponsablePanico).toBe(false);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos).not.toHaveProperty('sinResponsablePanico');
     expect((await zona(m))?.activa).toBe(1);
-    expect(await salud()).toBe('ok');
+    expect(await salud()).toEqual({ pieza: undefined, detalle: undefined });
   });
 
-  it('con conductores reales, borrarle el teléfono a la zona encendida también se frena', async () => {
+  it('con conductores reales, borrarle el teléfono a la zona encendida tampoco se frena', async () => {
     const { m, admin, salud } = await preparar();
     await m.llamar(
       'PATCH',
@@ -103,12 +93,13 @@ describe('C-PANICO-ANTES-DE-ACTIVAR · encender una ciudad', () => {
       { responsableTelefono: '' },
       admin.token,
     );
-    expect(r.estado).toBe(409);
-    expect((await zona(m))?.responsable_telefono).toBe('+13055550100');
-    expect(await salud()).toBe('ok');
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos).not.toHaveProperty('sinResponsablePanico');
+    expect((await zona(m))?.responsable_telefono).toBe('');
+    expect(await salud()).toEqual({ pieza: undefined, detalle: undefined });
   });
 
-  it('el alta y edición de Ciudades tampoco la enciende con conductores sin responsable', async () => {
+  it('el alta y edición de Ciudades la enciende con conductores aunque no tenga responsable', async () => {
     const { m, admin } = await preparar();
     await m.DB.prepare('UPDATE zonas SET activa = 0 WHERE id = ?').bind(ZONA).run();
     await conductorReal(m);
@@ -127,21 +118,13 @@ describe('C-PANICO-ANTES-DE-ACTIVAR · encender una ciudad', () => {
       },
       admin.token,
     );
-    expect(r.estado).toBe(409);
-    expect(r.datos.campo).toBe('responsableTelefono');
-    expect((await zona(m))?.activa).toBe(0);
-  });
-
-  it('sin conductores reales todavía, se enciende y la respuesta avisa que falta el responsable', async () => {
-    const { m, admin } = await preparar();
-    await m.DB.prepare('UPDATE zonas SET activa = 0 WHERE id = ?').bind(ZONA).run();
-    const r = await m.llamar('PATCH', `/datos/admin/zonas/${ZONA}`, { activa: true }, admin.token);
-    expect(r.estado).toBe(200);
-    expect(r.datos.sinResponsablePanico).toBe(true);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos).not.toHaveProperty('sinResponsablePanico');
+    expect((await zona(m))?.activa).toBe(1);
   });
 });
 
-describe('C-PANICO-ANTES-DE-ACTIVAR y C-PANICO-SIN-COPIA · al conductor nunca se le frena y nadie recibe un número ajeno', () => {
+describe('C-PANICO-SIN-COPIA · al conductor nunca se le frena y nadie recibe un número ajeno', () => {
   it('aprobar su vehículo en una zona sin responsable: queda aprobado y la zona NO recibe el número de otra ciudad', async () => {
     const { m, admin, salud } = await preparar();
     await zonaCercanaConResponsable(m);
@@ -149,14 +132,6 @@ describe('C-PANICO-ANTES-DE-ACTIVAR y C-PANICO-SIN-COPIA · al conductor nunca s
     await m.DB.prepare("UPDATE vehiculos SET estado = 'suspendido' WHERE conductor_id = ?")
       .bind(c.id)
       .run();
-    // Antes de aprobarlo, la ficha ya avisa que su zona no tiene responsable.
-    const antes = await m.llamar(
-      'GET',
-      `/datos/admin/conductores/${c.id}/panico-zona`,
-      undefined,
-      admin.token,
-    );
-    expect(antes.datos).toMatchObject({ zona: { id: ZONA }, sinResponsable: true });
     const v = await m.DB.prepare('SELECT id FROM vehiculos WHERE conductor_id = ?')
       .bind(c.id)
       .first<{ id: string }>();
@@ -167,26 +142,21 @@ describe('C-PANICO-ANTES-DE-ACTIVAR y C-PANICO-SIN-COPIA · al conductor nunca s
       admin.token,
     );
     expect(r.estado).toBe(200);
-    // Sin copia: su pánico va al equipo central; la salud lo marca hasta que el equipo ponga el suyo.
+    // Sin copia: su pánico va al equipo central, sin aviso en la salud ni en el panel.
     expect(await zona(m)).toMatchObject({ responsable_telefono: '', responsable_heredado_de: '' });
-    expect(await salud()).toBe('error');
-    const despues = await m.llamar(
+    expect(await salud()).toEqual({ pieza: undefined, detalle: undefined });
+    const seg = await m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, admin.token);
+    expect(seg.datos.zonasResponsableHeredado).toEqual([]);
+    expect(seg.datos).not.toHaveProperty('zonasSinResponsable');
+    // La ficha del conductor ya no tiene aviso de pánico de su zona.
+    const ficha = await m.llamar(
       'GET',
       `/datos/admin/conductores/${c.id}/panico-zona`,
       undefined,
       admin.token,
     );
-    expect(despues.datos).toMatchObject({ sinResponsable: true, heredadoDe: '' });
-    const seg = await m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, admin.token);
-    expect(seg.datos.zonasResponsableHeredado).toEqual([]);
-    // Con el número de la zona (puesto por el equipo, con permiso de su dueño), la salud vuelve.
-    await m.llamar(
-      'PATCH',
-      `/datos/admin/zonas/${ZONA}`,
-      { responsableTelefono: TELEFONO },
-      admin.token,
-    );
-    expect(await salud()).toBe('ok');
+    expect(ficha.estado).not.toBe(200);
+    expect(ficha.datos).not.toHaveProperty('sinResponsable');
   });
 
   it('cuando su ciudad se vuelve real (registro, ubicación, elegirla o conectarse), la zona no copia nada', async () => {
@@ -195,7 +165,7 @@ describe('C-PANICO-ANTES-DE-ACTIVAR y C-PANICO-SIN-COPIA · al conductor nunca s
     const c = await conductorReal(m);
     await alSaberseLaCiudad({} as Env, m.DB, c.id);
     expect(await zona(m)).toMatchObject({ responsable_telefono: '', responsable_heredado_de: '' });
-    expect(await salud()).toBe('error');
+    expect(await salud()).toEqual({ pieza: undefined, detalle: undefined });
   });
 
   it('el equipo lo cambia de ciudad a una sin responsable: se cambia igual y no se copia ningún número', async () => {
@@ -214,10 +184,11 @@ describe('C-PANICO-ANTES-DE-ACTIVAR y C-PANICO-SIN-COPIA · al conductor nunca s
       undefined,
       admin.token,
     );
-    const homestead = (
-      destinos.datos.ciudades as { id: string; sinResponsablePanico: boolean }[]
-    ).find((z) => z.id === 'US-FL-HOMEST');
-    expect(homestead?.sinResponsablePanico).toBe(true);
+    const homestead = (destinos.datos.ciudades as Record<string, unknown>[]).find(
+      (z) => z.id === 'US-FL-HOMEST',
+    );
+    expect(homestead).toBeTruthy();
+    expect(homestead).not.toHaveProperty('sinResponsablePanico');
     const r = await m.llamar(
       'PUT',
       `/datos/admin/conductores/${c.id}/ciudad`,

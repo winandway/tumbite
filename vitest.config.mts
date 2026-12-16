@@ -88,6 +88,8 @@ export default defineConfig({
           include: [
             'scripts/marca/**/*.test.mjs',
             'scripts/verify/**/*.test.mjs',
+            // C-MANIFIESTO-ESTABLE: el manifiesto de la versión estable.
+            'scripts/estable/**/*.test.mjs',
             // C-ALARMA-ESCRITURAS: la alarma diaria de escrituras de la base.
             'scripts/vigilancia/**/*.test.mjs',
             'scripts/tiendas/**/*.test.mjs',

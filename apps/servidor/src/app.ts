@@ -91,7 +91,6 @@ import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
 import { pedidoCompartido } from './rutas/pedidoCompartido';
 import { seguridadRepartidor } from './rutas/seguridadRepartidor';
-import { detallePanicoZonas, saludPanicoZonas } from './panicoZona';
 import { apiPos } from './rutas/apiPos';
 import { gerente } from './rutas/gerente';
 import { tickets } from './rutas/tickets';
@@ -230,6 +229,7 @@ import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
+import { saludPanicoDestino } from './panicoZona';
 import {
   DOMINIO_CORREO,
   correoConfigurado,
@@ -729,10 +729,12 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: tabulador de El Vigía', e);
       return 'error' as const;
     });
-  // C-PANICO-CENTRAL: una zona activa sin responsable de pánico con teléfono, en rojo.
+  // C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): ya no hay pieza `panicoZonas`;
+  // una zona sin responsable de pánico no pone la salud en rojo (su pánico va al equipo central).
+  // C-PANICO-SIEMPRE-CON-DESTINO: el pánico de una zona sin responsable siempre tiene a quién llegar.
   if (c.env.DB)
-    piezas.panicoZonas = await saludPanicoZonas(c.env.DB).catch((e: unknown) => {
-      console.error('salud: responsables de pánico', e);
+    piezas.panicoDestino = await saludPanicoDestino(c.env, c.env.DB).catch((e: unknown) => {
+      console.error('salud: destino del pánico', e);
       return 'error' as const;
     });
   // C-COMIDA-VENEZUELA: ciudad con Comida encendida fuera de EE. UU. en otra moneda que su país.
@@ -984,10 +986,6 @@ app.get('/datos/salud', async (c) => {
         // C-SIN-LECTURA-CON-MOTIVO: cuántas fotos de las últimas 24 horas se leyeron y por qué no las demás.
         ...(detalleVerificacionIa && Object.keys(detalleVerificacionIa.sinLectura24h).length
           ? { verificacion_ia: detalleVerificacionIa }
-          : {}),
-        // C-SEMAFORO-ESPERA-DUENO: qué zonas esperan a su dueño y cuáles están rotas de verdad.
-        ...(piezas.panicoZonas !== 'ok' && detallePanicoZonas
-          ? { panicoZonas: detallePanicoZonas }
           : {}),
         // C-AVISOS-DICE-LA-CAUSA (11 dic 2026): el motivo del último aviso al celular que falló, sin
         // las llaves de los teléfonos. Antes la pieza se ponía roja sin decir por qué.
