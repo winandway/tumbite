@@ -16,6 +16,7 @@ import {
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
+import { patronLike } from '../limitesD1';
 
 /**
  * C-RASTRO (22 nov 2026, Richard) — todos los países. Las rutas del rastro de actividad: el paso del
@@ -208,7 +209,12 @@ rastroRutas.get('/admin/accesos', async (c) => {
   const total = alcance.sql === '';
   const filtroApp = app ? ' AND app = ?' : '';
   const filtroCorreo = correo ? ' AND correo LIKE ?' : '';
-  const valores = [desde, hasta, ...(app ? [app] : []), ...(correo ? [`%${correo}%`] : [])];
+  const valores = [
+    desde,
+    hasta,
+    ...(app ? [app] : []),
+    ...(correo ? [patronLike(correo, 'contiene', { escapar: false })] : []),
+  ];
   const fallos = total
     ? (
         await db

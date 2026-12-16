@@ -28,6 +28,7 @@ import {
 import { notificar } from './notificaciones';
 import { anotarGpsFoto, guardarFoto } from './fotoLimpia';
 import { MAX_FOTO_BYTES, tipoReal } from './rutas/fotos';
+import { patronLike } from './limitesD1';
 
 /**
  * C-ESTOY-AQUI (27 nov 2026, Gerencia con luz verde de Richard) — todas las ciudades, con El Vigía
@@ -279,7 +280,7 @@ medicionesLugares.get('/admin/mediciones/candidatos', async (c) => {
   const q = z
     .object({ zona: z.string().trim().min(2).max(40), q: z.string().trim().max(60).default('') })
     .parse(c.req.query());
-  const like = `%${q.q.replace(/[%_]/g, '')}%`;
+  const like = patronLike(q.q.replace(/[%_]/g, ''), 'contiene', { escapar: false });
   const { results } = await base(c)
     .prepare(
       `SELECT id, nombre, correo, zona_id FROM usuarios
