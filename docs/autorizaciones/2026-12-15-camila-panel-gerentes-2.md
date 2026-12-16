@@ -2,6 +2,7 @@
 
 Módulo: camila
 Tipo: normal
+Autor: sesión «Panel de gerentes como el superadmin» (rama claude/fase-panel-gerentes-operaciones-982dec)
 Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
 Cita: «cada rama que ya está en camino y toca módulos congelados (la página de estado toca la web; el registro fuera de zona toca la web y el superadmin) necesita su papel en docs/autorizaciones citando a Richard»
 Rama: claude/fase-panel-gerentes-operaciones-982dec (commit 6e38e4d119; copia para el tren, original en fase-version-estable cbc9b047c1)
