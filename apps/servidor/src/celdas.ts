@@ -1,4 +1,5 @@
 import { entornoDeHost } from '@tumbite/compartido';
+import { conReintentoOcupada } from './baseOcupada';
 import type { Env } from './env';
 import { COOKIE_SESION } from './sesion';
 
@@ -217,6 +218,20 @@ type AppFetch = {
 const noDisponible = () =>
   Response.json({ error: 'El servicio no está disponible en este momento.' }, { status: 503 });
 
+/** C-BASE-OCUPADA: el env con cada base envuelta (siempre la misma envoltura por base). */
+export function conBasesConReintento(env: Env): Env {
+  return {
+    ...env,
+    DB: conReintentoOcupada(env.DB),
+    DB_CENTRAL: conReintentoOcupada(env.DB_CENTRAL),
+    DB_US: conReintentoOcupada(env.DB_US),
+    DB_VE_MERIDA: conReintentoOcupada(env.DB_VE_MERIDA),
+    DB_VE_BOLIVAR: conReintentoOcupada(env.DB_VE_BOLIVAR),
+    DB_VE_ARAGUA: conReintentoOcupada(env.DB_VE_ARAGUA),
+    DB_VE_CARABOBO: conReintentoOcupada(env.DB_VE_CARABOBO),
+  };
+}
+
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
 export function crearEntrada(app: AppFetch) {
   return {
@@ -230,7 +245,8 @@ export function crearEntrada(app: AppFetch) {
         console.error(`celdas: ${r.error}; no se atiende`);
         return noDisponible();
       }
-      return app.fetch(req, r.env, ctx);
+      // C-BASE-OCUPADA: toda base de la petición repite UNA vez la lectura que choca con la saturación.
+      return app.fetch(req, conBasesConReintento(r.env), ctx);
     },
   };
 }

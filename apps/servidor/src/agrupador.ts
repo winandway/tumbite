@@ -12,6 +12,8 @@
  * `raw` va directo, sin juntar.
  */
 
+import { esBaseOcupada } from './baseOcupada';
+
 /** La sentencia real de cada una envuelta (para pasarla tal cual a `db.batch`). */
 const REAL = new WeakMap<object, D1PreparedStatement>();
 
@@ -37,7 +39,14 @@ export function agrupador(db: D1Database): D1Database {
       try {
         const res = await db.batch(parte.map((p) => p.st));
         parte.forEach((p, j) => p.ok(res.at(j)!));
-      } catch {
+      } catch (e) {
+        // C-BASE-OCUPADA: con la base saturada NO se repite cada lectura suelta y a la vez (eso
+        // mandaba doscientas consultas juntas a una base que ya no daba abasto y tumbaba a todos).
+        // Todas devuelven el mismo error; la base ya repitió la tanda una vez (baseOcupada.ts).
+        if (esBaseOcupada(e)) {
+          parte.forEach((p) => p.mal(e));
+          continue;
+        }
         // Una sola mala no tumba a las demás: cada una vuelve sola y se lleva su propio error.
         await Promise.all(
           parte.map((p) =>
