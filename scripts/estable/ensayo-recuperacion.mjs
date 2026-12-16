@@ -53,12 +53,18 @@ function wrangler(args) {
   const env = { ...process.env };
   if (!env.CLOUDFLARE_API_TOKEN) env.HOME = join(homedir(), '.tumbite-cloudflare');
   env.CLOUDFLARE_ACCOUNT_ID = CUENTA;
-  return execFileSync('npx', ['--yes', 'wrangler', ...args], {
-    encoding: 'utf8',
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  try {
+    return execFileSync('npx', ['--yes', 'wrangler', ...args], {
+      encoding: 'utf8',
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch (e) {
+    // El motivo real (lo que dijo la base), no la orden entera.
+    const motivo = `${e.stdout ?? ''}\n${e.stderr ?? ''}`.trim().split('\n').slice(-14).join('\n');
+    throw new Error(`wrangler ${args.slice(0, 3).join(' ')} falló: ${motivo}`, { cause: e });
+  }
 }
 
 function sql(base, comando) {
@@ -85,12 +91,12 @@ function huella(base) {
     .map((f) => f.name)
     .filter((t) => /^[a-z_0-9]+$/.test(t) && !NO_SE_RESPALDAN.has(t));
   const filas = {};
-  // Una sola consulta por tanda (cientos de tablas): cuántas filas tiene cada una.
-  for (let i = 0; i < tablas.length; i += 100) {
-    const tanda = tablas.slice(i, i + 100);
+  // Cincuenta consultas por llamada (D1 no admite muchas uniones en un SELECT): filas de cada tabla.
+  for (let i = 0; i < tablas.length; i += 50) {
+    const tanda = tablas.slice(i, i + 50);
     const r = sql(
       base,
-      tanda.map((t) => `SELECT '${t}' AS t, COUNT(*) AS n FROM "${t}"`).join(' UNION ALL '),
+      tanda.map((t) => `SELECT '${t}' AS t, COUNT(*) AS n FROM "${t}"`).join('; '),
     );
     for (const f of r) filas[f.t] = f.n;
   }
@@ -112,7 +118,13 @@ function huella(base) {
     (f) => f.estado,
     (f) => f.n,
   );
-  return { filas, dinero, viajes, pedidos };
+  // Los candados de la base (disparadores) también tienen que volver todos, con su mismo SQL.
+  const disparadores = aMapa(
+    sql(base, "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL"),
+    (f) => f.name,
+    (f) => f.sql.length,
+  );
+  return { filas, dinero, viajes, pedidos, disparadores };
 }
 
 async function llamar(url, ruta, secreto) {
@@ -156,9 +168,24 @@ async function principal() {
   const dia = new Date().toISOString().slice(0, 10);
 
   const inicioCaida = Date.now();
-  await medir('daño a propósito', () =>
-    sql(base, 'PRAGMA defer_foreign_keys = ON; DELETE FROM libro; DELETE FROM viajes;'),
-  );
+  await medir('daño a propósito', () => {
+    // El libro es inmutable (sus candados no dejan borrar movimientos): una pérdida real no pasa por
+    // ellos. Se quitan solo para el daño y se vuelven a crear con su mismo SQL en la misma llamada.
+    const candados = sql(
+      base,
+      "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('libro', 'viajes') AND sql IS NOT NULL",
+    );
+    return sql(
+      base,
+      [
+        'PRAGMA defer_foreign_keys = ON',
+        ...candados.map((d) => `DROP TRIGGER IF EXISTS "${d.name}"`),
+        'DELETE FROM libro',
+        'DELETE FROM viajes',
+        ...candados.map((d) => d.sql),
+      ].join('; '),
+    );
+  });
   const danada = huella(base);
   const perdidas = diferencias(antes, danada).length;
   console.log(`daño: ${perdidas} números distintos de los de antes (tiene que ser más de cero)`);
