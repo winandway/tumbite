@@ -11,3 +11,10 @@
   - El carril rápido nunca pasa de 15 s, porque una oferta no puede llegar tarde.
   - El lento nunca va más seguido que el rápido.
   - Las acciones del conductor siempre recargan todo.
+
+### C-SONDEO-UNA-LLAMADA (misma emergencia, orden de Gerencia: de 5-7 llamadas cada 5 s a unas 2)
+
+- `GET /datos/conductor/sondeo` (`apps/servidor/src/app.ts`) junta en UNA llamada el estado, las ofertas de comida, el viaje en curso y las ofertas de viaje. Cada parte es la misma ruta de siempre, con su sesión y sus candados, y las reglas son las que usaba la app: ofertas solo si está conectado y libre, y ofertas de viaje solo sin viaje en curso. Un estado que no es 200 sale tal cual (sesión terminada).
+- Driver (`traerVueltaRapida` en `apps/repartidor/src/sondeoRitmo.ts`) la usa en el carril rápido. Con un servidor que no la tiene (404) vuelve a las cuatro llamadas de antes.
+- Medido en `apps/repartidor/src/sondeoRitmo.test.ts`: un conductor conectado y libre pasa de unas 72 llamadas por minuto a 18 (unas 1,5 cada 5 s). Con la ruta vieja, la misma prueba da 55: es el rojo.
+- **Qué NO tocar:** las ofertas de comida que fallan siguen haciendo fallar la vuelta, como antes: el sondeo espacia y no se pierde una oferta en silencio. El viaje en curso sin conexión no desaparece (C-VIAJE-SIN-SENAL).

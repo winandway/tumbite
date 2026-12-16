@@ -216,7 +216,7 @@ import {
 } from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
-import { RITMO_INICIAL, ritmoDelServidor, tocaCarrilLento } from './sondeoRitmo';
+import { RITMO_INICIAL, ritmoDelServidor, tocaCarrilLento, traerVueltaRapida } from './sondeoRitmo';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
 import {
   guardarViajeLocal,
@@ -1242,31 +1242,28 @@ export function Inicio() {
               setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null),
             )
             .catch(() => undefined);
-        const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+        // C-SONDEO-UNA-LLAMADA: estado, ofertas, viaje en curso y ofertas de viaje en una llamada.
+        const r = await traerVueltaRapida<
+          Estado,
+          Pedido,
+          ViajeConductor,
+          OfertaViaje,
+          ViajePerdido
+        >(
+          (metodo, ruta) => api.pedir(metodo, ruta),
+          (x) => x instanceof ErrorApi && x.sinConexion,
+        );
+        const s = r.estado;
         setEstado(s);
-        setRitmo((r) => ritmoDelServidor(r, s));
+        setRitmo((antes) => ritmoDelServidor(antes, s));
         // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
         // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
         if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
         if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
         else setConectadoDesde(null);
-        if (s.conectado && !s.activo)
-          setOfertas(
-            (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
-          );
-        else setOfertas([]);
+        setOfertas(r.ofertas);
         // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
-        const v = await api
-          .pedir<{
-            operacion: ViajeConductor | null;
-            perdido?: ViajePerdido | null;
-          }>('GET', '/datos/conductor/operaciones/actual')
-          .catch((x: unknown) => {
-            // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
-            // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
-            if (x instanceof ErrorApi && x.sinConexion) throw x;
-            return { operacion: null, perdido: null };
-          });
+        const v = r.actual;
         servidorRespondio.current = true;
         void guardarViajeLocal(v.operacion);
         setViajeActivo(v.operacion);
@@ -1276,15 +1273,7 @@ export function Inicio() {
         // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
         // cierre del anterior.
         setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-        setOfertasViaje(
-          s.conectado && !s.activo && !v.operacion
-            ? (
-                await api
-                  .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
-                  .catch(() => ({ ofertas: [] }))
-              ).ofertas
-            : [],
-        );
+        setOfertasViaje(r.ofertasViaje);
         if (lento) {
           setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
           lentoHasta.current = Date.now() + (s.sondeoLentoMs ?? 30_000);

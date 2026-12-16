@@ -1533,6 +1533,45 @@ app.route('/datos', excepcionesConciliacion);
 app.route('/datos', rewardsSombra);
 app.route('/datos', puntosAdmin);
 
+// C-SONDEO-UNA-LLAMADA (16 dic 2026, emergencia por base saturada, Gerencia): el carril rápido de
+// Driver en UNA llamada. Junta estado, ofertas de comida, viaje en curso y ofertas de viaje con las
+// mismas reglas que usaba la app (cada parte es la misma ruta de siempre, con su sesión y sus
+// candados). Un estado que no es 200 (sesión terminada, sin conexión con la base) sale tal cual.
+app.get('/datos/conductor/sondeo', async (c) => {
+  const ctx = (() => {
+    try {
+      return c.executionCtx;
+    } catch {
+      return undefined;
+    }
+  })();
+  const pedir = async (ruta: string) =>
+    app.request(
+      new URL(`/datos${ruta}`, c.req.url).toString(),
+      { headers: c.req.raw.headers },
+      c.env,
+      ctx,
+    );
+  const estado = await pedir('/repartidor/estado');
+  if (estado.status !== 200) return estado;
+  const e = (await estado.json()) as { conectado?: boolean; activo?: unknown };
+  const libre = Boolean(e.conectado) && !e.activo;
+  const parte = async <T>(ruta: string, siFalla: T): Promise<T> => {
+    const r = await pedir(ruta).catch(() => null);
+    return r && r.status === 200 ? ((await r.json()) as T) : siFalla;
+  };
+  const [ofertas, actual] = await Promise.all([
+    libre ? parte<{ ofertas: unknown[] } | null>('/repartidor/ofertas', null) : { ofertas: [] },
+    parte<{ operacion: unknown; perdido?: unknown } | null>('/conductor/operaciones/actual', null),
+  ]);
+  const ofertasViaje =
+    libre && actual && !actual.operacion
+      ? await parte('/conductor/operaciones/ofertas', { ofertas: [] })
+      : { ofertas: [] };
+  c.header('cache-control', 'private, no-store');
+  return c.json({ estado: e, ofertas, actual, ofertasViaje });
+});
+
 app.onError(async (err, c) => {
   // Cada mensaje sale en el idioma de quien pidió (el inglés es el principal).
   const idioma = idiomaDeLaPeticion((n) => c.req.header(n));

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { RITMO_INICIAL, ritmoDelServidor, tocaCarrilLento } from './sondeoRitmo';
+import {
+  type Pedir,
+  RITMO_INICIAL,
+  olvidarServidorViejo,
+  ritmoDelServidor,
+  tocaCarrilLento,
+  traerVueltaRapida,
+} from './sondeoRitmo';
 
 describe('C-SONDEO-DEL-SERVIDOR · el ritmo de Driver', () => {
   it('respeta lo que manda el servidor, con topes', () => {
@@ -21,5 +28,47 @@ describe('C-SONDEO-DEL-SERVIDOR · el ritmo de Driver', () => {
     expect(tocaCarrilLento(false, 30000, 30000)).toBe(true);
     expect(tocaCarrilLento(true, 1000, 30000)).toBe(true);
     expect(tocaCarrilLento(undefined, 1000, 30000)).toBe(true);
+  });
+});
+
+describe('C-SONDEO-UNA-LLAMADA · llamadas por minuto de un conductor conectado y libre', () => {
+  // Un minuto de Driver: el sondeo cada 5 s (carril rápido) y el carril lento (panel de servicios,
+  // ruta de Flex y billetera: 3 llamadas) cuando le toca.
+  async function unMinuto(conRutaJunta: boolean) {
+    olvidarServidorViejo();
+    const llamadas: string[] = [];
+    const pedir = (async (_m: 'GET', ruta: string) => {
+      llamadas.push(ruta);
+      if (ruta === '/datos/conductor/sondeo') {
+        if (!conRutaJunta) throw Object.assign(new Error('no existe'), { estado: 404 });
+        return {
+          estado: { conectado: true, activo: null },
+          ofertas: { ofertas: [] },
+          actual: { operacion: null },
+          ofertasViaje: { ofertas: [] },
+        };
+      }
+      if (ruta === '/datos/repartidor/estado') return { conectado: true, activo: null };
+      if (ruta === '/datos/conductor/operaciones/actual') return { operacion: null };
+      return { ofertas: [] };
+    }) as Pedir;
+    let lentoHasta = 0;
+    for (let t = 0; t < 60_000; t += RITMO_INICIAL.rapido) {
+      if (tocaCarrilLento(false, t, lentoHasta)) {
+        llamadas.push('panel', 'flex', 'billetera');
+        lentoHasta = t + RITMO_INICIAL.lento;
+      }
+      await traerVueltaRapida(pedir, () => false);
+    }
+    return llamadas.length;
+  }
+
+  it('baja de unas 72 llamadas por minuto (6 cada 5 s) a 18, unas 1,5 cada 5 s', async () => {
+    expect(await unMinuto(true)).toBe(18);
+  });
+
+  it('con un servidor viejo (sin la ruta junta) sigue funcionando como antes', async () => {
+    // 1 intento de la ruta junta + 12 vueltas de 4 llamadas + 2 del carril lento de 3.
+    expect(await unMinuto(false)).toBe(1 + 12 * 4 + 6);
   });
 });

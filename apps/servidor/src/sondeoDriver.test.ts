@@ -27,3 +27,22 @@ describe('C-SONDEO-DEL-SERVIDOR', () => {
     expect(ritmoDesde('no es json')).toEqual({ sondeoMs: 5000, sondeoLentoMs: 30000 });
   });
 });
+
+describe('C-SONDEO-UNA-LLAMADA', () => {
+  it('una sola llamada trae estado, ofertas, viaje en curso y ofertas de viaje', async () => {
+    const m = mundo();
+    const rep = await m.cuenta('repartidor');
+    const r = await m.llamar('GET', '/datos/conductor/sondeo', undefined, rep.token);
+    expect(r.estado).toBe(200);
+    expect(Object.keys(r.datos).sort()).toEqual(['actual', 'estado', 'ofertas', 'ofertasViaje']);
+    expect(r.datos.estado.sondeoMs).toBe(SONDEO_RAPIDO_MS);
+    expect(r.datos.actual).toEqual(expect.objectContaining({ operacion: null }));
+    expect(r.datos.ofertas).toEqual({ ofertas: [] });
+  });
+
+  it('sin sesión responde lo mismo que el estado (401), para que Driver cierre como siempre', async () => {
+    const m = mundo();
+    const r = await m.llamar('GET', '/datos/conductor/sondeo');
+    expect(r.estado).toBe(401);
+  });
+});
