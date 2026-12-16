@@ -10,6 +10,8 @@ import {
   almacenNavegador,
   enIdioma,
   textoDe,
+  textoPerfil,
+  textosPerfilCandidato,
   useBorrador,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
@@ -54,6 +56,17 @@ type Postulacion = {
   areas?: string[];
   inversion?: string;
   horarioLlamada?: string;
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor y los correos automáticos que le llegaron.
+  capital?: string;
+  origenCapital?: string;
+  inicio?: string;
+  perfil?: Record<string, string> | null;
+  correos?: {
+    tipo: 'recibida' | 'entrevista' | 'descartada';
+    para: string;
+    resultado: string;
+    enviadoEn: string;
+  }[];
 };
 
 type Demanda = {
@@ -119,6 +132,26 @@ const T = {
       inversion: 'Publicidad local',
       horario: 'Mejor horario para llamarlo',
     },
+    ordenEspera: 'Más tiempo esperando',
+    ordenNuevo: 'Lo más reciente',
+    orden: 'Orden',
+    capitalCorto: 'Capital',
+    sinPerfil: 'Sin perfil de emprendedor (llegó con el formulario anterior).',
+    perfilTitulo: 'Perfil de emprendedor',
+    correosTitulo: 'Correos al candidato',
+    correosVacio: 'Todavía no se le envió ningún correo.',
+    correoTipo: {
+      recibida: 'Recibimos tu postulación',
+      entrevista: 'Invitación a la entrevista',
+      descartada: 'Gracias por tu interés (descartado)',
+    } as Record<string, string>,
+    correoResultado: {
+      enviado: 'enviado',
+      sin_correo: 'no dejó correo: llámalo',
+      fallo: 'no salió: escríbele a mano',
+    } as Record<string, string>,
+    confirmarCorreo: (estado: string, correo: string) =>
+      `Al pasar a «${estado}» le llega un correo a ${correo}. ¿Seguimos?`,
     horas: {
       '1-2': '1 a 2 horas',
       '3-4': '3 a 4 horas',
@@ -188,6 +221,26 @@ const T = {
       inversion: 'Local advertising',
       horario: 'Best time to call',
     },
+    ordenEspera: 'Waiting longest',
+    ordenNuevo: 'Most recent',
+    orden: 'Order',
+    capitalCorto: 'Capital',
+    sinPerfil: 'No entrepreneur profile (sent with the previous form).',
+    perfilTitulo: 'Entrepreneur profile',
+    correosTitulo: 'Emails to the candidate',
+    correosVacio: 'No email has been sent yet.',
+    correoTipo: {
+      recibida: 'We received your application',
+      entrevista: 'Interview invitation',
+      descartada: 'Thank you for your interest (declined)',
+    } as Record<string, string>,
+    correoResultado: {
+      enviado: 'sent',
+      sin_correo: 'no email left: call them',
+      fallo: 'didn’t go out: write to them by hand',
+    } as Record<string, string>,
+    confirmarCorreo: (estado: string, correo: string) =>
+      `Moving to “${estado}” sends an email to ${correo}. Continue?`,
     horas: {
       '1-2': '1 to 2 hours',
       '3-4': '3 to 4 hours',
@@ -258,6 +311,8 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
   const [pais, setPais] = useState(busqueda.get('pais') ?? '');
   const [zona, setZona] = useState(busqueda.get('zona') ?? '');
   const [filtro, setFiltro] = useState({ pais, zona });
+  // C-CANDIDATO-CAPITAL: por defecto arriba va quien lleva más tiempo esperando.
+  const [orden, setOrden] = useState(busqueda.get('orden') === 'nuevo' ? 'nuevo' : 'espera');
   const [lista, setLista] = useState<Postulacion[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -267,6 +322,7 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
     if (estado) q.set('estado', estado);
     if (filtro.pais) q.set('pais', filtro.pais);
     if (filtro.zona) q.set('zona', filtro.zona);
+    if (orden === 'nuevo') q.set('orden', 'nuevo');
     const cola = q.toString();
     pedir<{ postulaciones: Postulacion[] }>(
       'GET',
@@ -277,7 +333,7 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
     return () => {
       vivo = false;
     };
-  }, [estado, filtro, vista]);
+  }, [estado, filtro, vista, orden]);
   return (
     <section className="super">
       <h1>
@@ -332,6 +388,20 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
             <button type="submit" className="boton">
               {t.filtrar}
             </button>
+            <label>
+              {t.orden}{' '}
+              <select
+                value={orden}
+                data-testid="orden-candidatos"
+                onChange={(e) => {
+                  setLista(null);
+                  setOrden(e.target.value);
+                }}
+              >
+                <option value="espera">{t.ordenEspera}</option>
+                <option value="nuevo">{t.ordenNuevo}</option>
+              </select>
+            </label>
             {filtro.pais || filtro.zona ? (
               <button
                 type="button"
@@ -380,6 +450,19 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
                     <Insignia tono={tonoDe(p.estado)}>{estadoDe(p.estado, idioma)}</Insignia>{' '}
                     {p.esPrueba ? <span className="insignia">{t.prueba}</span> : null}{' '}
                     <strong>{p.nombre}</strong> · {p.zona}, {p.pais}
+                    {p.capital ? (
+                      <span className="candidato-etiquetas" data-testid="candidato-etiquetas">
+                        <span className="insignia">
+                          {t.capitalCorto}: {textoPerfil('capital', p.capital, idioma)}
+                        </span>{' '}
+                        <span className="insignia">
+                          {textoPerfil('origenCapital', p.origenCapital ?? '', idioma)}
+                        </span>{' '}
+                        <span className="insignia">
+                          {textoPerfil('inicio', p.inicio ?? '', idioma)}
+                        </span>
+                      </span>
+                    ) : null}
                     <small>
                       {fecha(p.creadoEn, idioma)} ·{' '}
                       {p.origen === 'registro' ? t.desdeRegistro : t.desdeWeb}
@@ -505,6 +588,22 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
   }, [id, baseNota]);
 
   async function guardar(cambio: Partial<{ estado: string; esPrueba: boolean; nota: string }>) {
+    // C-CANDIDATO-CAPITAL: «Entrevista» y «Descartado» le mandan un correo a la persona (una sola
+    // vez). Se confirma antes, para que un toque sin querer no le escriba.
+    const ya = new Set((p?.correos ?? []).map((x) => x.tipo));
+    const tipo =
+      cambio.estado === 'entrevista'
+        ? 'entrevista'
+        : cambio.estado === 'rechazada'
+          ? 'descartada'
+          : null;
+    if (
+      tipo &&
+      !ya.has(tipo) &&
+      p?.correo &&
+      !window.confirm(t.confirmarCorreo(estadoDe(cambio.estado ?? '', idioma), p.correo))
+    )
+      return;
     setOcupado(true);
     setAviso('');
     setError('');
@@ -569,6 +668,23 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
     [c.idioma, p.idioma === 'en' ? t.ingles : t.espanol],
     [c.recibida, fecha(p.creadoEn, idioma)],
   ];
+  const pt = textosPerfilCandidato(idioma);
+  const pf = p.perfil ?? null;
+  const siNo = (x: string | undefined) => (x === 'si' ? t.si : t.no);
+  const perfilFilas: [string, string][] = pf
+    ? [
+        [pt.capital, textoPerfil('capital', p.capital ?? '', idioma)],
+        [pt.origenCapital, textoPerfil('origenCapital', p.origenCapital ?? '', idioma)],
+        [pt.inicio, textoPerfil('inicio', p.inicio ?? '', idioma)],
+        [pt.residencia, textoPerfil('residencia', pf.residencia ?? '', idioma)],
+        [pt.ocupacion, textoPerfil('ocupacion', pf.ocupacion ?? '', idioma)],
+        [pt.equipo, textoPerfil('equipo', pf.equipo ?? '', idioma)],
+        [pt.negocio, `${siNo(pf.negocio)}${pf.negocioCual ? ` · ${pf.negocioCual}` : ''}`],
+        [pt.comercios, textoPerfil('comercios', pf.comercios ?? '', idioma)],
+        [pt.punto, siNo(pf.punto)],
+        [pt.vehiculo, siNo(pf.vehiculo)],
+      ]
+    : [];
   const largos: [string, string][] = (
     [
       [c.experiencia, deRegistro ? '' : p.experiencia],
@@ -592,12 +708,38 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
           </div>
         ))}
       </dl>
+      <h2>{t.perfilTitulo}</h2>
+      {pf ? (
+        <dl className="ficha-datos" data-testid="ficha-perfil">
+          {perfilFilas.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>{t.sinPerfil}</p>
+      )}
       {largos.map(([k, v]) => (
         <div key={k} className="ficha-postulacion-texto">
           <h2>{k}</h2>
           <p>{v}</p>
         </div>
       ))}
+      <h2>{t.correosTitulo}</h2>
+      {(p.correos ?? []).length ? (
+        <ul className="ficha-correos" data-testid="ficha-correos">
+          {(p.correos ?? []).map((x) => (
+            <li key={x.tipo}>
+              <strong>{nombreDe(t.correoTipo, x.tipo)}</strong> ·{' '}
+              {nombreDe(t.correoResultado, x.resultado)} · {fecha(x.enviadoEn, idioma)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{t.correosVacio}</p>
+      )}
       <div className="fila-botones">
         <span>{t.cambiarA}:</span>
         {ESTADOS_POSTULACION_GERENTE.filter((e) => e !== p.estado).map((e) => (
