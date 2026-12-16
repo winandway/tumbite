@@ -1,22 +1,33 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
+import {
+  almacenDeCopias,
+  anotarErrorCopia,
+  esCarpetaDeCopia,
+  CLAVE_COPIA_RELOJ,
+  PRESUPUESTO_LLAMADA_COPIA,
+  avanzarCopia,
+  resumenCopia,
+} from './copiaBase';
 import { esHostDePruebasInternas } from './vistaPrevia';
+import { avanzarVuelta } from './vueltaCopia';
 import type { Env } from './env';
-import { type Variables, base } from './sesion';
-import { ErrorDatos } from './validar';
+import { type Variables, base, exigir } from './sesion';
+import { ErrorDatos, leerCuerpo } from './validar';
 
 /**
  * Copia de seguridad diaria de la base: cada tabla se vuelca a JSON en el almacén del sitio
- * (`respaldos/AAAA-MM-DD/<tabla>.json`). El reloj de GitHub la pide una vez al día.
- * Se guardan los últimos 30 días; lo más viejo se borra. El canario dice cuándo fue el último.
+ * (`respaldos/AAAA-MM-DD/<tabla>.json`; una tabla grande, en partes `<tabla>.p2.json`, …) con la
+ * marca `_copia.json`. Una copia a pedido en un día que ya tiene la suya va a
+ * `respaldos/AAAA-MM-DD-HHMMSS/`: nunca se borra una copia buena antes de tener otra. Desde C-COPIA-A-SU-HORA la hace el reloj de cada minuto a las 08:00 UTC, por
+ * partes (copiaBase.ts); GitHub la pide en cada vuelta de respaldo. Se guardan los últimos 30 días.
  */
 export const respaldo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-export const DIAS_QUE_SE_GUARDAN = 30;
-/** Las sesiones no se respaldan: son tokens vivos y volverían a servir si alguien leyera el archivo. */
-const NO_SE_RESPALDAN = new Set(['sesiones']);
+export { DIAS_QUE_SE_GUARDAN } from './copiaBase';
+export { restaurarDesdeRespaldo } from './vueltaCopia';
 
 export let ultimoRespaldo: { cuando: string; tablas: number; filas: number } | null = null;
-export let ultimoErrorRespaldo: { cuando: string; motivo: string } | null = null;
 
 async function igualesSeguro(a: string, b: string): Promise<boolean> {
   const h = async (x: string) =>
@@ -30,83 +41,107 @@ respaldo.post('/respaldo', async (c) => {
   const dado = c.req.header('x-reloj-secreto') ?? '';
   if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
-  if (!c.env.BUCKET) {
-    ultimoErrorRespaldo = { cuando: new Date().toISOString(), motivo: 'Sin almacén (BUCKET).' };
-    throw new ErrorDatos('El almacén no está disponible.', undefined, 503);
-  }
-  // El reloj de GitHub no corre a horario fijo (a veces pasa horas sin correr): lo pide en cada
-  // vuelta con ?siHaceFalta=1 y aquí se hace solo si hoy todavía no hay uno.
-  const hoy = new Date().toISOString().slice(0, 10);
-  if (c.req.query('siHaceFalta') && (await fechaUltimoRespaldo(c.env.BUCKET)) === hoy)
-    return c.json({ ok: true, omitido: true, ultimo: hoy });
+  const almacen = almacenDeCopias(c.env);
+  // Sin almacén la salud ya lo muestra («pendiente»): no hay copia que anotar.
+  if (!almacen) throw new ErrorDatos('El almacén no está disponible.', undefined, 503);
+  // C-COPIA-A-SU-HORA: con ?siHaceFalta=1 (el reloj de GitHub, en cada vuelta) sigue la copia que va
+  // en curso o la hace si desde las 08:00 UTC no empezó ninguna completa. Sin él (a pedido, antes de
+  // publicar): una copia nueva y entera, aunque hoy ya haya otra.
+  const siHaceFalta = Boolean(c.req.query('siHaceFalta'));
   try {
-    const r = await respaldarBase(base(c), c.env.BUCKET);
-    ultimoRespaldo = { cuando: new Date().toISOString(), ...r };
-    ultimoErrorRespaldo = null;
-    return c.json({ ok: true, ...ultimoRespaldo });
+    const r = await avanzarCopia(
+      base(c),
+      almacen,
+      siHaceFalta ? 'si_hace_falta' : 'nueva',
+      PRESUPUESTO_LLAMADA_COPIA,
+    );
+    if ('saltada' in r) {
+      // C-VUELTA-POR-PARTES: mientras se restaura la base no se copia. A pedido, se dice claro.
+      if (r.saltada === 'restaurando' && !siHaceFalta)
+        return c.json(
+          {
+            ok: false,
+            restaurando: true,
+            error: 'Se está restaurando la base. Pide la copia cuando termine.',
+          },
+          409,
+        );
+      return c.json({ ok: true, omitido: true });
+    }
+    if ('ocupada' in r) {
+      if (siHaceFalta) return c.json({ ok: true, omitido: true, enCurso: true });
+      return c.json(
+        {
+          ok: false,
+          enCurso: true,
+          error: 'Ya hay una copia en curso. Pídela otra vez en un minuto.',
+        },
+        409,
+      );
+    }
+    if ('avanza' in r) return c.json({ ok: true, enCurso: true, ...r.avanza });
+    ultimoRespaldo = {
+      cuando: r.terminada.terminada,
+      tablas: r.terminada.tablas ?? 0,
+      filas: r.terminada.filas ?? 0,
+    };
+    // La carpeta de la copia: el día, o el día y la hora si hoy ya había una (para restaurarla).
+    return c.json({ ok: true, dia: r.terminada.dia, ...ultimoRespaldo });
   } catch (e) {
-    ultimoErrorRespaldo = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('respaldo:', e);
+    // En la base, para que la salud lo vea igual desde cualquier instancia (lo borra el paso bueno).
+    await anotarErrorCopia(base(c), e).catch((x: unknown) =>
+      console.error('respaldo: no se pudo anotar el fallo', x),
+    );
     throw new ErrorDatos('No se pudo hacer la copia de seguridad.', undefined, 503);
   }
 });
 
-/**
- * Fecha (AAAA-MM-DD) del respaldo más nuevo que hay de verdad en el almacén, o null.
- * El canario lee esto y no una variable en memoria (que se pierde en cada reinicio y decía
- * «ok» sin que hubiera ni un respaldo). Candado C-RESPALDO-REAL.
- */
-export async function fechaUltimoRespaldo(almacen: R2Bucket): Promise<string | null> {
-  let ultima: string | null = null;
-  let cursor: string | undefined;
-  do {
-    const lista = await almacen.list({ prefix: 'respaldos/', cursor });
-    for (const o of lista.objects) {
-      const dia = o.key.split('/')[1] ?? '';
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dia) && (!ultima || dia > ultima)) ultima = dia;
-    }
-    cursor = lista.truncated ? lista.cursor : undefined;
-  } while (cursor);
-  return ultima;
-}
-
-/** 'ok' si hay respaldo de hoy o de ayer; 'atrasado' si no (visible en /datos/salud). */
-export function estadoRespaldo(ultima: string | null, ahora = new Date()): 'ok' | 'atrasado' {
-  const ayer = new Date(ahora.getTime() - 86_400_000).toISOString().slice(0, 10);
-  return ultima && ultima >= ayer ? 'ok' : 'atrasado';
-}
-
+/** Una copia completa ahora mismo, en una sola llamada (la usan las pruebas de restaurar). */
 export async function respaldarBase(db: D1Database, almacen: R2Bucket) {
-  const dia = new Date().toISOString().slice(0, 10);
-  const { results: tablas } = await db
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name",
-    )
-    .all<{ name: string }>();
-  let filas = 0;
-  let n = 0;
-  for (const { name } of tablas) {
-    if (NO_SE_RESPALDAN.has(name) || !/^[a-z_]+$/.test(name)) continue;
-    const { results } = await db.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>();
-    await almacen.put(`respaldos/${dia}/${name}.json`, JSON.stringify(results), {
-      httpMetadata: { contentType: 'application/json' },
-    });
-    filas += results.length;
-    n++;
-  }
-  // Se borra lo más viejo que 30 días.
-  const limite = new Date(Date.now() - DIAS_QUE_SE_GUARDAN * 86_400_000).toISOString().slice(0, 10);
-  let cursor: string | undefined;
-  do {
-    const lista = await almacen.list({ prefix: 'respaldos/', cursor });
-    const viejos = lista.objects
-      .map((o) => o.key)
-      .filter((k) => (k.split('/')[1] ?? '9999') < limite);
-    if (viejos.length) await almacen.delete(viejos);
-    cursor = lista.truncated ? lista.cursor : undefined;
-  } while (cursor);
-  return { tablas: n, filas };
+  const r = await avanzarCopia(db, almacen, 'nueva', PRESUPUESTO_LLAMADA_COPIA);
+  if (!('terminada' in r)) throw new Error(`respaldo: la copia no terminó (${JSON.stringify(r)})`);
+  return { tablas: r.terminada.tablas ?? 0, filas: r.terminada.filas ?? 0 };
 }
+
+// ---------------------------------------------------------------- el interruptor (Configuración)
+
+respaldo.get('/admin/copia-base', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await resumenCopia(base(c), almacenDeCopias(c.env)));
+});
+
+respaldo.put('/admin/copia-base', async (c) => {
+  const admin = exigir(c, 'admin');
+  const { porReloj } = await leerCuerpo(c, z.object({ porReloj: z.boolean() }));
+  const db = base(c);
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_COPIA_RELOJ)
+    .first<{ valor: string }>();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_COPIA_RELOJ, porReloj ? '1' : '0'),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        admin.id,
+        'copia_base.cambiar',
+        `config:${CLAVE_COPIA_RELOJ}`,
+        JSON.stringify({ porReloj: antes?.valor !== '0' }),
+        JSON.stringify({ porReloj }),
+      ),
+  ]);
+  return c.json(await resumenCopia(db, almacenDeCopias(c.env)));
+});
+
+// ---------------------------------------------------------------- restaurar (solo pruebas)
 
 const HOSTS_PRUEBAS = new Set([
   'staging.tumbite.com',
@@ -115,70 +150,6 @@ const HOSTS_PRUEBAS = new Set([
   '127.0.0.1',
 ]);
 
-/**
- * Restaurar un respaldo (punto 28): vuelve a dejar cada tabla como estaba ese día. SOLO en el sitio
- * de pruebas (doble cerrojo: host de pruebas + secreto del reloj): es la prueba de que los respaldos
- * sirven. En producción nunca; si hiciera falta, se hace a mano con la copia y el equipo delante.
- */
-export async function restaurarDesdeRespaldo(db: D1Database, almacen: R2Bucket, dia: string) {
-  const lista = await almacen.list({ prefix: `respaldos/${dia}/` });
-  const borrados: D1PreparedStatement[] = [];
-  const insertados: D1PreparedStatement[] = [];
-  let tablas = 0;
-  let filas = 0;
-  for (const o of lista.objects) {
-    const tabla = o.key.split('/')[2]?.replace(/\.json$/, '') ?? '';
-    if (!/^[a-z_]+$/.test(tabla) || NO_SE_RESPALDAN.has(tabla)) continue;
-    const obj = await almacen.get(o.key);
-    if (!obj) continue;
-    // `body` es un stream tanto en R2 real como en el almacén de pruebas.
-    const datos = JSON.parse(await new Response(obj.body).text()) as Record<string, unknown>[];
-    const existe = await db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
-      .bind(tabla)
-      .first();
-    if (!existe) continue;
-    borrados.push(db.prepare(`DELETE FROM "${tabla}"`));
-    if (datos.length) {
-      const columnas = Object.keys(datos[0]!).filter((k) => /^[a-z_0-9]+$/.test(k));
-      const sql = `INSERT INTO "${tabla}" (${columnas.map((k) => `"${k}"`).join(',')}) VALUES (${columnas.map(() => '?').join(',')})`;
-      for (const f of datos)
-        insertados.push(
-          db.prepare(sql).bind(...columnas.map((k) => new Map(Object.entries(f)).get(k) ?? null)),
-        );
-    }
-    tablas++;
-    filas += datos.length;
-  }
-  if (!tablas) return { tablas, filas };
-  // Los disparadores de negocio (transiciones de pedidos, servicios) no aplican a una copia fiel:
-  // se quitan durante la carga y se vuelven a crear con su mismo SQL al terminar.
-  const { results: disparadores } = await db
-    .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL")
-    .all<{ name: string; sql: string }>();
-  // Las llaves foráneas se revisan al final: primero se vacían todas las tablas y después se
-  // vuelven a llenar, en una sola transacción (D1 difiere las comprobaciones; en local se apagan).
-  await db
-    .prepare('PRAGMA foreign_keys = OFF')
-    .run()
-    .catch(() => undefined);
-  try {
-    await db.batch([
-      db.prepare('PRAGMA defer_foreign_keys = ON'),
-      ...disparadores.map((d) => db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`)),
-      ...borrados,
-      ...insertados,
-      ...disparadores.map((d) => db.prepare(d.sql)),
-    ]);
-  } finally {
-    await db
-      .prepare('PRAGMA foreign_keys = ON')
-      .run()
-      .catch(() => undefined);
-  }
-  return { tablas, filas };
-}
-
 respaldo.post('/respaldo/restaurar', async (c) => {
   const host = new URL(c.req.url).hostname;
   if (!esHostDePruebasInternas(HOSTS_PRUEBAS, host))
@@ -186,9 +157,15 @@ respaldo.post('/respaldo/restaurar', async (c) => {
   const secreto = c.env.RELOJ_SECRETO;
   if (!secreto || c.req.header('x-reloj-secreto') !== secreto)
     return c.json({ error: 'no autorizado' }, 401);
-  if (!c.env.BUCKET) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
+  const almacen = almacenDeCopias(c.env);
+  if (!almacen) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
   const dia = String(c.req.query('dia') ?? '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return c.json({ error: 'Falta el día (AAAA-MM-DD).' }, 400);
-  const r = await restaurarDesdeRespaldo(base(c), c.env.BUCKET, dia);
+  // La carpeta de la copia: el día, o el día y la hora (una copia a pedido en un día que ya tenía).
+  if (!esCarpetaDeCopia(dia))
+    return c.json({ error: 'Falta la copia (AAAA-MM-DD o AAAA-MM-DD-HHMMSS).' }, 400);
+  // C-VUELTA-POR-PARTES: un paso por llamada; quien la pide repite mientras diga «enCurso».
+  const r = await avanzarVuelta(base(c), almacen, dia, {
+    desdeCero: c.req.query('desdeCero') === '1',
+  });
   return c.json({ ok: true, ...r });
 });

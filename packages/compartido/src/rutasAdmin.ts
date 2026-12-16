@@ -169,6 +169,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
+  // C-COPIA-A-SU-HORA: la copia diaria de la base (la última, la que va en curso y el interruptor).
+  'GET /admin/copia-base': 'config.ver',
+  'PUT /admin/copia-base': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -967,6 +970,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/versiones-app': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
+  'GET /admin/copia-base': CONFIG,
+  'PUT /admin/copia-base': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,

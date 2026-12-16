@@ -20,6 +20,7 @@ import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
 import { anunciosInternosAyuda } from './anunciosInternos';
+import { copiaBaseAyuda } from './copiaBase';
 import { avisosConductores } from './avisosConductores';
 import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
@@ -4600,6 +4601,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(versionesApps),
         // C-ANUNCIOS-CON-TOPE: el interruptor, los topes y el alcance de los anuncios emergentes.
         de(anunciosInternosAyuda),
+        // C-COPIA-A-SU-HORA: la copia diaria de la base, a su hora, con su interruptor.
+        de(copiaBaseAyuda),
         // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
         de(repartoTurnosAyuda),
         // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.

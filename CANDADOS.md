@@ -311,6 +311,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONTROL-DUAL--3](docs/candados/C-CONTROL-DUAL--3.md) · C-CONTROL-DUAL · apartado atómico (SIG-4y, 3 nov 2026). Todos los países.
 - [C-CONTROL-DUAL--4](docs/candados/C-CONTROL-DUAL--4.md) · C-CONTROL-DUAL · conciliación de diagnóstico, arreglos de la revisión (NXT-2x, 3 nov 2026). Todos los países.
 - [C-CONTROL-DUAL](docs/candados/C-CONTROL-DUAL.md) · C-CONTROL-DUAL (SIG-4, 2 nov 2026). Todos los países.
+- [C-COPIA-A-SU-HORA](docs/candados/C-COPIA-A-SU-HORA.md) · C-COPIA-A-SU-HORA · la copia de la base, a las 08:00 UTC en punto, completa y vigilada por horas (16 dic 2026, fase cero F0-9, Richard por Gerencia) — todos los países · servidor, reloj y panel
 - [C-COPIAS-LIMPIEZA-EN-SECO](docs/candados/C-COPIAS-LIMPIEZA-EN-SECO.md) · C-COPIAS-LIMPIEZA-EN-SECO · inventario de copias que se podrían limpiar, sin borrar nada (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto b) — todos los países · Mac del equipo
 - [C-CORREGIR-AL-ROBOT](docs/candados/C-CORREGIR-AL-ROBOT.md) · C-CORREGIR-AL-ROBOT y C-REVISION-AUTOMATICA-A-LA-VISTA (11 dic 2026, pedido de Richard) — todos los países · superadmin
 - [C-CORREGIR-CORREO](docs/candados/C-CORREGIR-CORREO.md) · C-CORREGIR-CORREO — soporte corrige el correo de una cuenta y reenvía la confirmación (20 nov 2026) — todos los países
@@ -1363,6 +1364,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VISUAL-DATOS-FIJOS](docs/candados/C-VISUAL-DATOS-FIJOS.md) · C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 - [C-VOLUMEN-ALARMA](docs/candados/C-VOLUMEN-ALARMA.md) · C-VOLUMEN-ALARMA · un volumen y un interruptor para TODAS las alarmas del panel (14 dic 2026, orden de Richard por Gerencia) — todos los países · panel
 - [C-VOLVER-AL-ORIGEN](docs/candados/C-VOLVER-AL-ORIGEN.md) · C-VOLVER-AL-ORIGEN y C-MIS-PEDIDOS-MINIATURA — la flecha vuelve a donde se estaba y «Mis pedidos» con miniatura y colores (1 nov 2026, todos los países)
+- [C-VUELTA-POR-PARTES](docs/candados/C-VUELTA-POR-PARTES.md) · C-VUELTA-POR-PARTES · la vuelta de una copia de la base va por pasos acotados y nunca pierde los disparadores (16 dic 2026, fase cero F0-9, Richard por Gerencia) — todos los países · servidor
 - [C-VUELTA-VERIFICA](docs/candados/C-VUELTA-VERIFICA.md) · C-VUELTA-VERIFICA (31 oct 2026) — todos los países
 - [C-WALLET-SALDO](docs/candados/C-WALLET-SALDO.md) · C-WALLET-SALDO · El cliente ve sus 5 $ de bienvenida en Wallet (30 nov 2026, prueba real de los 5 $ por la app) — todos los países · app del cliente
 - [C-WEB-1](docs/candados/C-WEB-1.md) · C-WEB-1 · Las páginas internas no redirigen a la portada
