@@ -9,6 +9,7 @@
   - **«Tu año»:** `ResumenAnual` recibe `millas` según el país del conductor (`usaMillas(paisDelCodigoZona(zona))`). Fuera de Estados Unidos muestra kilómetros y no da el consejo de impuestos. Lo ganado va en `C.exito`.
   - **Oferta de viaje:** la ruta (de dónde a dónde) va arriba del mapa en `OfertaViaje.tsx`.
 - **Cómo comprobar:** `scripts/tiendas/paqueteCompleto.test.mjs`, `apps/repartidor/src/grandes/resumenAnualPorPais.test.ts` y `apps/repartidor/src/viajes/viajeLargo.test.ts`. Las tres se vieron en rojo con el fallo puesto de vuelta.
+- **Segundo lugar con el mismo fallo (mismo día):** `publicar-google-play.mjs`, con `CAPTURAS=`, mandaba a «Español» todo idioma que empezaba con «es». Ahora usa `IDIOMAS_PLAY`. Además, `FICHA_TEXTOS=1` pone los textos de la ficha en la MISMA edición que la versión.
 - **Qué NO tocar:**
   - No volver a mapear es-US a «Español».
   - No poner la ruta debajo del mapa.
