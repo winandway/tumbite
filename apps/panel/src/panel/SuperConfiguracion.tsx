@@ -21,6 +21,7 @@ import { RegalosPorZona } from './RegalosPorZona';
 import { MetasBono } from './MetasBono';
 import { VersionesApps } from './VersionesApps';
 import { AnunciosInternosConfig } from './AnunciosInternosConfig';
+import { SmsRespaldoViaje } from './SmsRespaldoViaje';
 import { PreguntaCorta } from './PreguntaCorta';
 import { RepartoTurnos } from './RepartoTurnos';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
@@ -224,6 +225,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <VersionesApps idioma={idioma} /> : null}
       {/* C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios emergentes de la web y las apps. */}
       {base && puedeVer('config.ver') ? <AnunciosInternosConfig idioma={idioma} /> : null}
+      {/* C-SMS-RESPALDO-VIAJE: el SMS al pasajero que no tiene avisos (interruptor y lo de hoy). */}
+      {base && puedeVer('config.ver') ? <SmsRespaldoViaje idioma={idioma} /> : null}
       {/* C-TURNO-REPARTO: el orden del reparto (viajes y comida), con su interruptor. */}
       {base && puedeVer('config.ver') ? <RepartoTurnos idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}

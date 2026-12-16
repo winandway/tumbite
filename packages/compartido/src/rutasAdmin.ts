@@ -721,6 +721,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
   'GET /admin/pregunta-corta': 'config.ver',
   'PUT /admin/pregunta-corta': 'config.editar',
+  // C-SMS-RESPALDO-VIAJE: el SMS de respaldo al pasajero sin avisos (interruptor y lo enviado hoy).
+  'GET /admin/sms-respaldo-viaje': 'config.ver',
+  'PUT /admin/sms-respaldo-viaje': 'config.editar',
   'GET /admin/interruptores-repartidor': 'config.ver',
   'PUT /admin/interruptores-repartidor': 'config.editar',
   // C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país.
@@ -1473,6 +1476,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/reparto-turnos': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,
   'PUT /admin/pregunta-corta': CONFIG,
+  'GET /admin/sms-respaldo-viaje': CONFIG,
+  'PUT /admin/sms-respaldo-viaje': CONFIG,
   'GET /admin/interruptores-repartidor': CONFIG,
   'PUT /admin/interruptores-repartidor': CONFIG,
   'GET /admin/edades-pais': CONFIG,

@@ -2498,6 +2498,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado_viaje",
     "creado_en"
   ],
+  "sms_respaldo_viaje": [
+    "operacion_id",
+    "motivo",
+    "usuario_id",
+    "enviado",
+    "creado_en"
+  ],
   "inicios_viaje": [
     "operacion_id",
     "lat",

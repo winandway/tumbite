@@ -116,6 +116,7 @@ import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
 import { olvidarCatalogos, saludServicios, saludTarifas, servicios } from './rutas/servicios';
 import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
+import { smsRespaldoRutas } from './smsRespaldoViaje';
 import { avisameServicio } from './rutas/avisameServicio';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
@@ -1367,6 +1368,8 @@ fijarAppCiudad(app);
 app.route('/datos', servicios);
 // C-PREGUNTA-CORTA: el interruptor por app y por ciudad (Configuración).
 app.route('/datos', preguntaCortaRutas);
+// C-SMS-RESPALDO-VIAJE: el interruptor del SMS de respaldo del viaje (Configuración).
+app.route('/datos', smsRespaldoRutas);
 app.route('/datos', avisameServicio);
 // C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (sin datos personales).
 app.route('/datos', docsBusquedas);
