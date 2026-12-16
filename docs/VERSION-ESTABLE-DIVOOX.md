@@ -40,6 +40,9 @@ base pase sus tres días. La web tiene las dos en verde.
 4. **La web pública.** La portada respondió también durante la saturación del 15 de diciembre. Docs queda
    libre (sus guías, sus capturas y la copia que usa Camila), porque cada función nueva lleva su guía.
 
+**Sumado el 16 de diciembre:** la copia y restauración de la base. El ensayo de recuperación salió en
+verde y hay copia del día.
+
 ### Amarillo: funcionan, pero todavía no se congelan
 
 5. **Verificación de conductores (KYC).** El robot aprobó doscientos cuatro conductores en la semana y
@@ -137,6 +140,33 @@ nunca se queda sin destino. No queda como pendiente de Richard.
   crítico se cayó, se dice y vuelve a la lista de estabilización.
 - Desde entonces nada nuevo entra sin pasar por el candado: papel escrito, con sus consecuencias.
 
+## Tablero de la 1.0
+
+Puesto al día el 16 de diciembre de 2026. **El reloj de las setenta y dos horas está en cero**: ese día
+todavía entraron arreglos críticos y la base volvió a saturarse. Lo mueve el dueño de cada módulo, con la
+prueba en la mano. Carta: [Dueños de módulo](DUENOS-DE-MODULO.md).
+
+| Módulo crítico   | Color    | Qué falta para darlo por verde                                                        |
+| ---------------- | -------- | ------------------------------------------------------------------------------------- |
+| `base`           | ROJO     | Tres días con cero errores de base saturada, incluido el reloj.                       |
+| `app-driver`     | ROJO     | Medir la versión nueva tres días: menos de cinco de cada cien conductores caídos.     |
+| `despacho`       | ROJO     | Menos de una de cada cinco ofertas vencida y ningún viaje sin conductor cerca.        |
+| `viajes`         | AMARILLO | Menos de un tercio de viajes cancelados por esperar. Depende de los tres de arriba.   |
+| `verificaciones` | AMARILLO | Subir el arreglo de la comparación de caras y medir tres días.                        |
+| `registro`       | AMARILLO | Corregir las pantallas donde más se equivoca la gente.                                |
+| `avisos`         | AMARILLO | Resolver el tope diario de WhatsApp y la pieza «atrasada» de la salud.                |
+| `billetera`      | VERDE    | La parte de operación espera a la base. Hay seis revisiones de saldo sin contestar.   |
+| `camila`         | VERDE    | La parte de operación espera a la base. Una prueba suya sale roja al azar en la nube. |
+
+Además, para declarar la 1.0:
+
+- **Tráfico mínimo** en las mismas setenta y dos horas (está en «La regla de la versión estable»). Falta
+  medirlo.
+- **Ensayo de recuperación:** hecho el 16 de diciembre, en verde.
+- **Etiqueta** `divoox-estable-1.0` con su manifiesto: falta.
+- **Candado en bloqueo:** a más tardar el 18 de diciembre.
+- Comida y recargas por pago móvil no entran en la 1.0 hasta que tengan uso real.
+
 ## Cómo funciona el candado
 
 - **Empieza avisando, no frenando (modo auditoría).** Durante los primeros días la verificación de la
@@ -165,9 +195,9 @@ nunca se queda sin destino. No queda como pendiente de Richard.
   módulo hasta que se escriba. El resto de Divoox sigue publicándose.
 - Quitar algo de la lista (descongelarlo) es de riesgo alto. Agregar algo nuevo no pide nada.
 - **Los dueños son puestos, no personas.** Divoox tiene una sola persona, Richard, y las sesiones de
-  inteligencia artificial. El tesorero cuida la billetera; el revisor de calidad cuida Camila, el
-  armazón del panel y la web, con el jefe de operaciones y el diseñador de suplentes; el candado mismo
-  es de Gerencia. Richard solo aprueba lo de riesgo alto.
+  inteligencia artificial. Desde el 16 de diciembre todos los módulos, verdes o no, tienen dueño y
+  suplente, y su trabajo es decir que no: [Dueños de módulo](DUENOS-DE-MODULO.md). Richard solo aprueba
+  lo de riesgo alto.
 - Para medir cuánto va a pedir esto: en la última semana hubo doscientos noventa y seis cambios. Ochenta
   y siete tocaron un módulo congelado o algo de lo que depende. Cuarenta y dos habrían sido de riesgo
   alto, cuarenta y cuatro de riesgo medio y uno de riesgo bajo.
