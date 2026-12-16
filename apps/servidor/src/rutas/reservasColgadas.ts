@@ -28,7 +28,26 @@ function exigirAlcanceTotal(c: Parameters<typeof accesoDe>[0]) {
 reservasColgadasRutas.get('/admin/reservas-colgadas', async (c) => {
   exigir(c, 'admin');
   exigirAlcanceTotal(c);
-  return c.json({ reservas: await reservasColgadasAnteriores(base(c)) });
+  const db = base(c);
+  const lista = await reservasColgadasAnteriores(db);
+  if (!lista.length) return c.json({ reservas: [] });
+  // Nombre y moneda de cada una, en UN lote (pantalla de soporte: «Saldo de conductores»).
+  const extra = await db.batch(
+    lista.flatMap((r) => [
+      db.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(r.conductorId),
+      db
+        .prepare('SELECT moneda FROM libro WHERE referencia = ?')
+        .bind(`reserva_viaje:${r.operacionId}:${r.conductorId}:reservado`),
+    ]),
+  );
+  return c.json({
+    reservas: lista.map((r, i) => ({
+      ...r,
+      nombre:
+        (extra[i * 2]?.results[0] as { nombre?: string } | undefined)?.nombre ?? r.conductorId,
+      moneda: (extra[i * 2 + 1]?.results[0] as { moneda?: string } | undefined)?.moneda ?? 'USD',
+    })),
+  });
 });
 
 reservasColgadasRutas.post('/admin/reservas-colgadas/devolver', async (c) => {
