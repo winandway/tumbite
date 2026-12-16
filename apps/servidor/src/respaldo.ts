@@ -201,10 +201,12 @@ export async function restaurarDesdeRespaldo(db: D1Database, almacen: R2Bucket, 
     if (datos.length) {
       const columnas = Object.keys(datos[0]!).filter((k) => /^[a-z_0-9]+$/.test(k));
       const sql = `INSERT INTO "${tabla}" (${columnas.map((k) => `"${k}"`).join(',')}) VALUES (${columnas.map(() => '?').join(',')})`;
-      for (const f of datos)
-        insertados.push(
-          db.prepare(sql).bind(...columnas.map((k) => new Map(Object.entries(f)).get(k) ?? null)),
-        );
+      // Un Map por fila (no uno por columna): con volumen real, armarlo por columna multiplicaba el
+      // trabajo por el número de columnas.
+      for (const f of datos) {
+        const valores = new Map(Object.entries(f));
+        insertados.push(db.prepare(sql).bind(...columnas.map((k) => valores.get(k) ?? null)));
+      }
     }
     tablas++;
     filas += datos.length;

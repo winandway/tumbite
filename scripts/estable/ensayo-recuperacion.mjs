@@ -14,6 +14,10 @@
 //
 // Uso (después de `node scripts/vista-previa/vista-previa.mjs abrir <rama>`, que imprime url y reloj):
 //   RELOJ_SECRETO=<reloj> node scripts/estable/ensayo-recuperacion.mjs <rama> [--salida archivo.json]
+//     [--relleno <filas>]
+// C-COPIA-A-SU-HORA (16 dic 2026): con --relleno, antes de la huella llena tres tablas aparte
+// (zz_relleno_*) con esa cantidad de filas INVENTADAS, para medir la copia y la restauración con
+// volumen; el daño también las vacía. Solo en la base de la vista previa (nunca datos reales).
 // Sin token de Cloudflare usa la sesión aparte HOME=~/.tumbite-cloudflare (la cuenta de Divoox).
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: el archivo de salida lo elige quien lo corre y las claves son nombres de tablas y saldos leídos de la propia base de la vista previa */
 import { execFileSync } from 'node:child_process';
@@ -42,6 +46,24 @@ export function diferencias(antes, despues) {
         );
   }
   return fuera;
+}
+
+/** Las tablas de relleno y su parte del total (--relleno). Nombres sin dígitos, como los de la base. */
+export const TABLAS_RELLENO = [
+  ['zz_relleno_uno', 0.5],
+  ['zz_relleno_dos', 0.35],
+  ['zz_relleno_tres', 0.15],
+];
+
+/** El SQL que crea una tabla de relleno con `filas` filas inventadas (texto al azar, sin datos reales). */
+export function sqlRelleno(tabla, filas) {
+  if (!/^zz_relleno_[a-z]+$/.test(tabla)) throw new Error(`Tabla de relleno no válida: ${tabla}`);
+  const n = Math.max(0, Math.floor(Number(filas)));
+  return [
+    `CREATE TABLE IF NOT EXISTS "${tabla}" (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, detalle TEXT NOT NULL, monto INTEGER NOT NULL, creado TEXT NOT NULL)`,
+    `DELETE FROM "${tabla}"`,
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${n}) INSERT INTO "${tabla}" (id, nombre, detalle, monto, creado) SELECT i, 'Ejemplo ' || i, hex(randomblob(60)), abs(random() % 100000), datetime('now', '-' || (i % 720) || ' hours') FROM n`,
+  ].join('; ');
 }
 
 /** Las filas de wrangler («[{ results }]») a un objeto clave → valor. */
@@ -159,6 +181,13 @@ async function principal() {
     return r;
   };
 
+  const iRelleno = process.argv.indexOf('--relleno');
+  const relleno = iRelleno > 0 ? Number(process.argv[iRelleno + 1]) : 0;
+  if (relleno > 0)
+    await medir('relleno inventado', () => {
+      for (const [tabla, parte] of TABLAS_RELLENO)
+        sql(base, sqlRelleno(tabla, Math.round(relleno * parte)));
+    });
   const antes = await medir('huella antes', () => huella(base));
   const totalFilas = Object.values(antes.filas).reduce((s, n) => s + n, 0);
   console.log(
@@ -182,6 +211,7 @@ async function principal() {
         ...candados.map((d) => `DROP TRIGGER IF EXISTS "${d.name}"`),
         'DELETE FROM libro',
         'DELETE FROM viajes',
+        ...(relleno > 0 ? TABLAS_RELLENO.map(([t]) => `DELETE FROM "${t}"`) : []),
         ...candados.map((d) => d.sql),
       ].join('; '),
     );
