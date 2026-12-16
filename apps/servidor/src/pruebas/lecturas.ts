@@ -5,9 +5,12 @@
  * La base de pruebas (SQLite en memoria) no informa cuántas filas lee una consulta, como sí lo hace
  * D1. Esto lo estima de la forma que más pesa en la factura: cada consulta que corre durante la
  * medición se mira con EXPLAIN QUERY PLAN, y cada recorrido COMPLETO de una tabla («SCAN tabla»)
- * suma todas las filas de esa tabla. Las búsquedas por índice («SEARCH») cuentan una fila: leen
- * las que piden, que es lo correcto. Con una base con volumen (`sembrarVolumen`), una consulta
+ * suma todas las filas de esa tabla. Las búsquedas por índice («SEARCH») cuentan las filas que en
+ * promedio trae ese índice (`porBusqueda`). Con una base con volumen (`sembrarVolumen`), una consulta
  * sin índice salta a miles de filas y la prueba se pone en rojo.
+ *
+ * Ojo: solo ve las tablas que tienen volumen. `sembrarVolumen` NO trae viajes (`operaciones`,
+ * `viajes`): lo que cuestan los viajes guardados lo vigila `escalaSondeo.test.ts`.
  */
 
 type Sentencia = {
@@ -355,7 +358,10 @@ export function medidorDeLecturas(db: D1Database) {
       }
       const tabla = nombres.get(m[1]!.toLowerCase());
       if (!tabla) continue; // una subconsulta o una tabla temporal
-      const n = sumar(await tamano(tabla));
+      // C-SONDEO-PRESUPUESTO: un recorrido por un índice PARCIAL lee solo las filas que ese índice
+      // guarda (los viajes «buscando»), no la tabla entera.
+      const deIndice = / USING (?:COVERING )?INDEX (\w+)/.exec(detail)?.[1];
+      const n = sumar(deIndice ? await porBusqueda(tabla, deIndice, '') : await tamano(tabla));
       escaneos.push(`${tabla} (${n})`);
     }
     return { filas, escaneos };
