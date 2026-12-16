@@ -1,0 +1,5 @@
+## C-FLEX-ACTIVIDAD (30 oct 2026) — todos los países
+
+- **Qué se rompió:** en el panel de Divoox Flex la actividad reciente mostraba códigos internos («empresa.crear»), los permisos de las claves de la API salían como códigos sin explicar, y las horas salían en formato de la base y en hora universal («2026-10-30 12:23:05»).
+- **Arreglo:** `packages/compartido/src/flexTextos.ts`: `textoAccionFlex` (frase en los dos idiomas para cada acción que anota el servidor; si aparece una nueva sin frase, «Cambio en la empresa», nunca el código), `textoPermisoClave` (nombre claro, con el código al lado para quien programa) y `fechaHoraLocal` (hora local y en el idioma). Aplicado en actividad, claves, billetera (movimientos, recargas, comisiones, comprobantes), envíos, trazabilidad e importaciones. El comprobante sigue diciendo UTC a propósito.
+- **Candado:** `apps/servidor/src/flex/flexTextos.test.ts` recorre el código del servidor y exige frase para cada `sentenciaAuditoria` (una acción nueva sin frase pone la prueba en rojo).

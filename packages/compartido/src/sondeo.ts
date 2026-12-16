@@ -147,11 +147,13 @@ export function crearSondeo(op: OpcionesSondeo): Sondeo {
  * C-SESION-TERMINADA: varias peticiones pueden recibir el 401 a la vez (estado, ofertas, panel…);
  * la sesión se cierra UNA sola vez por llave. Devuelve la función que la API llama en cada 401.
  */
-export function cierreUnico(cerrar: (tokenUsado: string) => void): (tokenUsado: string) => void {
+export function cierreUnico<R extends unknown[]>(
+  cerrar: (tokenUsado: string, ...resto: R) => void,
+): (tokenUsado: string, ...resto: R) => void {
   const cerradas = new Set<string>();
-  return (tokenUsado) => {
+  return (tokenUsado, ...resto) => {
     if (cerradas.has(tokenUsado)) return;
     cerradas.add(tokenUsado);
-    cerrar(tokenUsado);
+    cerrar(tokenUsado, ...resto);
   };
 }

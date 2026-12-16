@@ -357,27 +357,34 @@ function PuntoEstado({ vivo }: { vivo: boolean }) {
   );
 }
 
-/** La línea verde que barre mientras busca ofertas. */
+/**
+ * La línea verde que barre mientras busca ofertas. C-SIN-FORMATEADOR-POR-SEGUNDO (15 dic 2026): se
+ * mueve con el motor nativo (desplazamiento, no `left`); antes corría en el hilo de JavaScript 60
+ * veces por segundo todo el tiempo que el conductor estaba conectado (REA lo midió en el emulador).
+ */
 function BarraBuscando() {
   const reducir = useReducirMovimiento();
   const [x] = useState(() => new Animated.Value(0));
+  const [ancho, setAncho] = useState(0);
   useEffect(() => {
-    if (reducir) return;
+    if (reducir || !ancho) return;
     const bucle = Animated.loop(
       Animated.timing(x, {
         toValue: 1,
         duration: 1400,
         easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
+        useNativeDriver: true,
       }),
     );
     bucle.start();
     return () => bucle.stop();
-  }, [reducir, x]);
+  }, [reducir, ancho, x]);
+  const barra = ancho * 0.35;
   return (
     <View
       testID="driver-buscando"
       accessibilityElementsHidden
+      onLayout={(ev) => setAncho(Math.round(ev.nativeEvent.layout.width))}
       style={{ height: 3, borderRadius: 3, backgroundColor: DK.verdeSuave, overflow: 'hidden' }}
     >
       <Animated.View
@@ -385,12 +392,15 @@ function BarraBuscando() {
           position: 'absolute',
           top: 0,
           bottom: 0,
-          width: '35%',
+          left: 0,
+          width: reducir || !ancho ? '35%' : barra,
           borderRadius: 3,
           backgroundColor: DK.verde,
-          left: reducir
-            ? '32%'
-            : x.interpolate({ inputRange: [0, 1], outputRange: ['-35%', '100%'] }),
+          transform: [
+            reducir || !ancho
+              ? { translateX: ancho * 0.32 }
+              : { translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-barra, ancho] }) },
+          ],
         }}
       />
     </View>

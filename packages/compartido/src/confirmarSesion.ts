@@ -1,5 +1,6 @@
 import type { Usuario } from './esquemas';
-import { ErrorApi } from './api';
+import { ErrorApi, type MotivoCierre, motivoCierre } from './api';
+import type { Idioma } from './idiomas';
 
 /**
  * C-SESION-CON-LIMITE (hito 1 del cliente; docs/incidencias/2026-10-16-pantalla-de-carga.md).
@@ -13,7 +14,7 @@ import { ErrorApi } from './api';
  */
 export type Confirmacion =
   | { estado: 'valida'; usuario: Usuario }
-  | { estado: 'invalida' }
+  | { estado: 'invalida'; motivo?: MotivoCierre }
   | { estado: 'sin_confirmar'; motivo: 'tiempo' | 'red' | 'servidor' };
 
 export const LIMITE_SESION_MS = 8000;
@@ -34,8 +35,11 @@ export function confirmarSesion(
       },
       (e: unknown) => {
         clearTimeout(reloj);
-        if (e instanceof ErrorApi && (e.estado === 401 || e.estado === 403))
-          return resolver({ estado: 'invalida' });
+        if (e instanceof ErrorApi && (e.estado === 401 || e.estado === 403)) {
+          // C-SESION-OTRO-TELEFONO: si el servidor dijo por qué la cerró, se conserva el motivo.
+          const motivo = motivoCierre(e.datos);
+          return resolver(motivo ? { estado: 'invalida', motivo } : { estado: 'invalida' });
+        }
         if (e instanceof ErrorApi && e.estado >= 500)
           return resolver({ estado: 'sin_confirmar', motivo: 'servidor' });
         if (e instanceof ErrorApi && e.estado > 0)
@@ -65,4 +69,19 @@ export async function confirmarSesionConReintentos(
     r = await confirmarSesion(yo, limiteMs);
   }
   return r;
+}
+
+/**
+ * C-SESION-TERMINADA + C-SESION-OTRO-TELEFONO (16 dic 2026): lo que dice la pantalla de entrar cuando
+ * la sesión se cerró sin que la persona saliera. Si fue porque entró en otro teléfono, se dice eso
+ * (como Uber y DoorDash), para que el conductor sepa que no fue un fallo y dónde sigue conectado.
+ */
+export function textoSesionTerminada(idioma: Idioma, motivo: MotivoCierre | null): string {
+  if (motivo === 'otro_telefono')
+    return idioma === 'en'
+      ? 'You signed in on another phone, so you were signed out here. Your account only works on one phone at a time. Sign in again to use it on this one.'
+      : 'Entraste con tu cuenta en otro teléfono y aquí se cerró la sesión. Tu cuenta funciona en un solo teléfono a la vez. Vuelve a entrar para usarla en este.';
+  return idioma === 'en'
+    ? 'Your session ended. Sign in again to continue.'
+    : 'Tu sesión terminó. Vuelve a entrar para seguir.';
 }

@@ -1,0 +1,8 @@
+## C-GPS-LIBRE-SIN-MUESTRAS · el conductor sin trabajo no guarda muestras del GPS (9 dic 2026, escala) — todos los países
+
+- **Qué pasó.** El 8 dic la base de producción escribió 78.416 filas. De ellas, 20.688 fueron altas en `ubicaciones_recientes` y 7.402 su borrado: casi todo el GPS de conductores conectados SIN pedido ni viaje (C-ESCRITURAS-GPS todavía guardaba una muestra por minuto «para revisar el salto imposible»).
+- **Qué se hizo.** `guardarMuestra` (`apps/servidor/src/rutas/operacion.ts`), sin trabajo activo, ya no escribe ni lee `ubicaciones_recientes`: el salto imposible se compara contra la ficha del conductor (`anteriorDeLaFicha`: su última `lat`, `lng` y `ubicacion_en`, si tiene 2 minutos o menos), que ya está al día. Con trabajo activo todo sigue igual (C-GPS-MUESTRA-FILTRADA). Se quitaron `MUESTRA_LIBRE_S` y `hayQueGuardarMuestraLibre`.
+- **Cuánto baja.** Un conductor libre con el latido de Driver (una lectura cada 2 minutos) escribía 30 muestras por hora más su borrado; ahora 0. La ficha sigue con como mucho 30 escrituras ligeras por hora.
+- **No cambia.** El aviso «¿Sigues conectado?» y la desconexión sin señal (C-AVISO-ANTES-DE-DESCONECTAR) leen `ubicacion_en` de la ficha; las 3 ofertas sin respuesta (C-OFERTAS-SIN-RESPUESTA) no usan muestras.
+- **Candado.** `apps/servidor/src/escriturasGps.test.ts`, prueba «C-GPS-LIBRE-SIN-MUESTRAS»: una hora de lecturas cada 2 minutos espera 0 muestras y como mucho 30 escrituras de la ficha (rojo comprobado con el código anterior: 30 muestras).
+- **Qué NO tocar.** No volver a guardar muestras del conductor libre; si hace falta comparar el salto, se compara con la ficha.

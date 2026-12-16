@@ -1,0 +1,6 @@
+## C-REGALO-ESPERA · «Te falta» dice primero lo que frena al conductor y que su regalo lo espera (30 nov 2026, prueba real de los 5 $) — todos los países · servidor y Driver
+
+- **Qué se rompió.** Conductor nuevo en Puerto Ordaz con identidad aprobada y su moto registrada sin enviar: Driver mostraba solo «Recarga saldo para la comisión» (una cosa a la vez). Lo que de verdad lo frenaba, enviar su moto a revisión, salía al final de la lista y nunca se veía. Y se le pedía pagar lo que el regalo de arranque de su ciudad le iba a cubrir al quedar listo.
+- **Qué se hizo.** `queTeFalta`: lo subido sin enviar (vehículo y papeles, C-PAPEL-DICE-LA-VERDAD) va ANTES del dinero. En `sin_saldo`, si su ciudad le regala el arranque (`regaloConductorPorDar`, mismas reglas que `darRegaloConductorNuevo`, solo lee), va `regalo` y `moneda`; Driver dice «Tu regalo de 5 US$ te espera… Te lo cargamos al saldo apenas tu cuenta quede lista», sin botón de recargar.
+- **Candado.** `regaloEspera.test.ts` (rojo: el orden viejo → falla) y `queTeFaltaLogica.test.ts`, «C-REGALO-ESPERA».
+- **Qué NO tocar.** No volver a poner el saldo antes que los papeles sin enviar; no pedir recargar a quien tiene el regalo esperándolo.

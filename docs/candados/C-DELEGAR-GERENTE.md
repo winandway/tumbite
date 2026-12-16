@@ -1,0 +1,6 @@
+## C-DELEGAR-GERENTE · el Gerente de Zona da herramientas a su equipo (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
+
+- **Qué es:** un solo panel con accesos distintos. En «Operaciones» → «Herramientas de tu equipo», el Gerente de Zona enciende o apaga a cada Gerente de Operaciones suyo, una por una, solo `PERMISOS_DELEGABLES` (kyc, registros.ver, soporte.ver) y solo las que él tiene encendidas. Lo de dinero y `registros.contacto` no se delegan nunca. Divoox puede bloquearle una herramienta («Puede pasarla a su equipo» en Permisos de gerentes): fila `bloqueo:<clave>` del gerente en `permisos_gerente`. Lo ya dado sigue igual; se apaga a mano.
+- **Piezas:** `apps/servidor/src/delegacionGerente.ts`, rutas `GET/PUT /agent/team-permissions[/:operador]` y `PUT /admin/permisos-gerentes/bloqueo` (permiso `dinero.configurar`). Cada cambio pasa por `ponerPermisoGerente` o la palanca de KYC y queda en la bitácora con el usuario del gerente.
+- **Prueba en rojo:** `apps/servidor/src/delegacionGerente.test.ts` (vista en rojo quitando el «solo lo suyo» y el bloqueo), `apps/panel/src/agente/herramientasEquipo.test.tsx`, y el caso nuevo de `SuperPermisosGerentes.test.tsx`.
+- **Qué NO tocar:** no sumar a `delegable` nada de dinero ni de datos de contacto; no dejar que el gerente de operaciones reparta; no encender permisos por código ni SQL.

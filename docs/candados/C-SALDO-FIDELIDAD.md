@@ -1,0 +1,7 @@
+## C-SALDO-FIDELIDAD · Cada N viajes reales, M de Saldo Divoox (26 nov 2026) — todos los países, por ciudad; NACE APAGADA · servidor y panel (Configuración)
+
+- **Qué es:** regla por ciudad (tipo `fidelidad`): cada N viajes, M; presupuesto del MES y regalos por persona al mes; vigencia. Mismo bloque de Configuración.
+- **Cómo funciona:** al terminar un viaje (`rutas/viajes.ts`, después de los referidos) `contarViajeFidelidad` lee la regla de la ciudad por su llave única (sin regla encendida no lee nada más), mide si el viaje fue real (`medirViajeReal`, el mismo del regalo; lo dudoso no cuenta), lo cuenta UNA vez (`saldo_fidelidad_viajes`, número del viaje en esa regla por el índice de regla y cliente: no recorre tablas) y en cada múltiplo de N acredita M en la MISMA sentencia que comprueba el presupuesto del mes y el tope por persona al mes. Nunca frena el cierre del viaje.
+- **Sin presupuesto o con el tope por persona alcanzado:** no se acredita y queda la alerta `saldo_fidelidad_sin_presupuesto` (como la bienvenida); nada se pierde en silencio.
+- **Pruebas (vistas en rojo):** `saldoLotes.test.ts` (apagada no cuenta; un viaje no real no cuenta; premio al llegar a N; contar el mismo viaje otra vez no cuenta; el tope por persona al mes frena el siguiente premio).
+- **Qué NO tocar:** no encenderla en ninguna base (espera la decisión de Richard); no contar viajes que no son reales.

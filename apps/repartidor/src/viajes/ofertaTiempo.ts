@@ -30,3 +30,21 @@ export function ofertaParaMostrar<T extends { operacionId: string; expiraEn: str
 ): T | null {
   return ofertas.find((o) => !vencidasAqui.has(claveOferta(o))) ?? null;
 }
+
+/**
+ * C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países): la oferta de comida es la
+ * MISMA solo si es el mismo pedido y la misma hora de oferta. La reoferta del mismo pedido trae otra
+ * `ofertaEn`: es otra tarjeta, con su cuenta atrás y su sonido. Antes la clave era solo el pedido y
+ * la reoferta nunca salía en el teléfono.
+ */
+export function claveOfertaComida(o: { id: string; ofertaEn?: string }): string {
+  return `comida@${o.id}@${o.ofertaEn ?? ''}`;
+}
+
+/** La primera oferta de comida que todavía se puede mostrar (fuera las vencidas en este teléfono). */
+export function ofertaComidaParaMostrar<T extends { id: string; ofertaEn?: string }>(
+  ofertas: readonly T[],
+  vencidasAqui: ReadonlySet<string>,
+): T | null {
+  return ofertas.find((o) => !vencidasAqui.has(claveOfertaComida(o))) ?? null;
+}

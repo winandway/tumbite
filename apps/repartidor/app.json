@@ -41,11 +41,12 @@
         "ACCESS_FINE_LOCATION",
         "CAMERA",
         "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "FOREGROUND_SERVICE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "RECEIVE_BOOT_COMPLETED"
       ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -74,7 +75,7 @@
           "locationAlwaysPermission": "Divoox Driver uses your location while you are online and during each trip or delivery, even with the screen off, to send you nearby offers and show riders and customers where you are.",
           "locationAlwaysAndWhenInUsePermission": "Divoox Driver uses your location while you are online and during each trip or delivery, even with the screen off, to send you nearby offers and show riders and customers where you are.",
           "motionUsagePermission": "Divoox may use your phone’s motion sensors to turn the map toward the direction you are driving and keep directions accurate.",
-          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
       ],
@@ -118,6 +119,7 @@
       ],
       "../../plugins/escenas-ios",
       "../../plugins/pantalla-vertical-opcional",
+      "../../plugins/rastreo-fondo-android",
       "../../plugins/meta-sdk-android",
       "../../plugins/firma-ios-local",
       [

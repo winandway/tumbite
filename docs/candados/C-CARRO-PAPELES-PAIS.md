@@ -1,0 +1,5 @@
+## C-CARRO-PAPELES-PAIS · Pulido del 14 nov (noche): el papel de licencia de Carro y su mensaje — Venezuela y EE. UU.
+
+- **Qué se vio:** al tomar capturas, Driver decía «Ya recibes viajes de Carro» con la licencia y la revisión del vehículo «Sin subir». El estado SÍ sale del servidor (`preferencia` ya exige `puedeActivar`: habilitación aprobada, vehículo compatible y sin requisitos faltantes); lo que pasó es que el guion de capturas subió la licencia con `tipo=licencia` (no existe: el papel es `licencia_conducir`), el servidor la rechazó con un mensaje vago y el guion aprobó los requisitos a mano sin los papeles, y además no subía la `inspeccion` del carro.
+- **Arreglo:** `POST /datos/conductor/papeles` (`rutas/conductorPapeles.ts`) con un tipo inválido responde 400 diciendo los tipos válidos (`licencia_conducir` para Carro, `licencia_moto`, `antecedentes_penales`); `scripts/recorrido/capturas-carro.mjs` sube `licencia_conducir` y la `inspeccion`.
+- **Prueba:** `rutas/carroVenezuela.test.ts` (el tipo «licencia» da 400 con el nombre correcto).

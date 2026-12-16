@@ -1,0 +1,4 @@
+## C-REGALO-ARRANQUE-LOTE · Dar el regalo de arranque a varios conductores (30 nov 2026, roadmap 0.45) — todos los países · servidor y panel
+
+- **Qué es.** `POST /admin/regalo-arranque/lote` (permiso `dinero.reembolsar`): por cada conductor marcado en Verificaciones, `darRegaloConductorNuevo(…, { manual: true })`: una vez en la vida y dentro del presupuesto de su ciudad, también para cuentas de antes del encendido y sin esperar el tope del día. Responde por persona (`dado`, `ya_lo_tenia`, `sin_regalo_en_su_ciudad`, `no_es_conductor`) y deja una fila en `auditoria_admin` con quien lo dio. En la bandeja todo conductor tiene su casilla; «Aprobar en verde» sigue contando solo lo que está en verde.
+- **Candado.** `regaloArranqueLote.test.ts` (rojo: sin el modo «a mano» → falla) y `SuperKyc.test.tsx`, «C-REGALO-ARRANQUE-LOTE».

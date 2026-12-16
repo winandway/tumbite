@@ -1,0 +1,17 @@
+## C-NUNCA-EN-BLANCO y C-PUNTO-EXACTO (16 nov 2026) — todos los países
+
+**Qué se rompió:** en el iPhone de Richard (TestFlight), al elegir «Av. Don Pepe Rojas» en «¿A dónde te lo llevamos?» y tocar «Ahora no» en la hoja de las fotos de la puerta, la app quedó en una hoja blanca sin salida.
+**Causa real:** la hoja de las fotos se abría como OTRA ventana (Modal pageSheet) encima de la hoja de la dirección, y al cerrarla se cerraban las dos en el mismo instante (`cerrarFotos` ponía las dos en invisible). El iPhone no puede retirar una ventana mientras retira la de encima: la de abajo queda vacía y sin botones.
+**Qué se hizo:**
+
+- `ElegirDireccion.tsx` va por pasos dentro de UNA sola ventana: buscar → punto exacto → fotos (`HojaFotosPuerta enLinea`). Nunca una ventana encima de otra.
+- Pieza `packages/movil/src/Hoja.tsx`: el `Modal` de las tres apps con su atrapador de errores (pantalla «Algo falló…» con «Volver» que cierra la ventana) y aviso al registro de errores. Ninguna pantalla importa `Modal` de react-native.
+- `registrarAtrapaFallos(app)` en cada `_layout.tsx`: todo error (también los de botones y promesas) llega a `/datos/app/error`.
+- Punto exacto: `apps/cliente/src/PuntoExacto.tsx` (pin fijo en el centro, «Estoy aquí», «Punto de referencia», «Casa o apartamento», «Confirmar este punto»), lógica en `packages/compartido/src/puntoExacto.ts`. Lo usan la hoja de dirección, el carrito y Moto/Carro/Envíos (punto de encuentro y destino). La referencia se guarda en `direcciones_cliente.referencia` y `pedidos.referencia`, y se pega a la dirección que leen repartidor, conductor y restaurante («· Ref.: …», `direccionConReferencia`), igual que el apartamento.
+  **Candados:** `packages/movil/src/candadoNuncaEnBlanco.test.ts` (rojo comprobado: Modal suelto, sin atrapador global, fotos como ventana encima), `packages/compartido/src/puntoExacto.test.ts`, `pedidos.test.ts` «punto exacto y punto de referencia» (rojo comprobado quitando `direccionConReferencia`), `carritoDireccion.test.ts`.
+  **Cómo se comprueba:** en el iPhone, «Entregar en» → escribir una avenida → elegirla → se abre el mapa con el pin fijo → «Confirmar este punto» → «Ahora no» en las fotos: la hoja se cierra y vuelve el inicio.
+  **Qué NO tocar:** no volver a abrir una hoja encima de otra; no importar `Modal` de react-native; no quitar la referencia del texto de la dirección del pedido.
+
+- **Segunda parte (16 nov, noche):** «Mis paquetes» (el destinatario de Divoox Flex marca su casa y cada envío) usa `PuntoExacto` tipo `envio` en una sola hoja; la página pública «Confirma dónde recibes tu paquete» y el panel de envíos usan `ElegirPunto` con pin fijo (`PinFijoWeb`): el mapa avisa al soltarlo (`alMoverCentro` en `MapaGoogleBajoDemanda`, `dragstart` + `moveend` en Leaflet) y abrir el mapa NO marca nada. «Estoy aquí» es el botón grande de arriba y «Punto exacto marcado» sale en verde. La app lee la calle al abrir con «Estoy aquí» y en EE. UU. y Canadá escribe el número antes de la calle («43407 Grand River Ave»).
+  **Candados:** `packages/compartido/src/candadoPuntoExactoPantallas.test.ts` (rojo comprobado: ninguna pantalla con `ElegirEnMapa`, la web con pin fijo y sin «tocar el mapa»), pruebas de arrastre en `ElegirPunto.test.tsx` y `MapaGoogleBajoDemanda.test.tsx`, y la del orden de EE. UU. en `puntoExacto.test.ts` (rojo comprobado).
+  **Qué NO tocar:** el pin web vive encima de las capas de Leaflet (`zIndex` 650): bajarlo lo esconde debajo de los mosaicos.

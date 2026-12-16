@@ -1,3 +1,7 @@
+// C-TAREA-DEFINIDA-AL-ARRANCAR (15 dic 2026): PRIMERA línea. Cuando Android revive a Driver sin
+// pantalla (tras matarlo o al reiniciar), ningún componente se monta: si las tareas de ubicación no
+// se definen al cargar el código, las ubicaciones llegan y nadie las procesa («No task registered»).
+import '../ubicacionFondo';
 import { type ErrorBoundaryProps, Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
@@ -18,6 +22,7 @@ import {
   fijarMedidorMeta,
 } from '@tumbite/movil';
 import { MetaEventos } from '@tumbite/meta-eventos';
+import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -127,6 +132,8 @@ export default function Raiz() {
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
             <HojaFoto />
             <Permisos />
+            {/* C-RASTREO-NO-SE-APAGA: la divulgación de Google antes de «Permitir todo el tiempo». */}
+            <DivulgacionFondo />
           </SobreLosBotones>
         </SesionProvider>
       </TemaApp>

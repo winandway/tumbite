@@ -167,6 +167,13 @@ jobs:
             -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d "{\"version\":\"${VERSION:0:7}\"}" || echo "aviso de mantenimiento no abierto"
 
+      # C-SEMAFORO-COMPARA-ANTES (16 dic 2026): la salud de producción ANTES de publicar, para que el
+      # semáforo de después solo falle por un rojo NUEVO (los que ya estaban salen como aviso). Solo lee.
+      - name: Salud de producción ANTES de publicar (solo lectura)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/verify/saludComparada.mjs leer https://divoox.com "$RUNNER_TEMP/salud-antes.json"
+
       - name: Publicar en producción (rama yapanel-build)
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -177,10 +184,12 @@ jobs:
           full_commit_message: 'deploy: ${{ env.VERSION }}'
           publish_dir: ./out-produccion
 
-      # Después de publicar: producción tiene que servir ESTA versión y su salud (con la pieza
-      # «entorno») responder 200. Si no, queda en rojo para actuar de inmediato.
+      # Después de publicar: producción tiene que servir ESTA versión, con la base, el esquema y el
+      # entorno bien, y sin ninguna pieza que haya pasado a rojo (C-SEMAFORO-COMPARA-ANTES: compara con
+      # la salud de antes; los rojos viejos salen como aviso). Si no, queda en rojo para actuar ya.
       - name: Semáforo de producción (solo lectura)
         env:
+          SALUD_ANTES: ${{ runner.temp }}/salud-antes.json
           YAD_LLAVE_SITIO: ${{ secrets.YAD_LLAVE_PRODUCCION }}
         run: bash scripts/semaforo.sh "https://divoox.com" "${VERSION:0:7}" yapanel-build
         timeout-minutes: 50

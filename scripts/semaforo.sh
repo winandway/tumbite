@@ -21,6 +21,12 @@ for i in $(seq 1 $INTENTOS); do
     # La página y el servidor no cambian a la vez (20 nov 2026): la página ya decía la versión nueva y
     # el servidor contestó cinco segundos después con el código anterior, y un guion falló por eso.
     # Se espera a que el servidor diga la misma versión tres veces seguidas (hasta cinco minutos).
+    # C-SEMAFORO-COMPARA-ANTES (16 dic 2026): en producción se compara con la salud de ANTES de publicar.
+    # Solo falla un rojo NUEVO, o la base, el esquema, el entorno o la versión; los viejos son aviso.
+    if [ -n "${SALUD_ANTES:-}" ]; then
+      node scripts/verify/saludComparada.mjs comparar "$SALUD_ANTES" "$URL" "$VERSION" || exit 1
+      seguidas=3
+    else
     seguidas=0
     for j in $(seq 1 60); do
       # C-SEMAFORO-RELOJ (26 nov 2026): el reloj del sitio de pruebas solo lo mueven los guiones. Una
@@ -57,9 +63,13 @@ for i in $(seq 1 $INTENTOS); do
       echo "::error::La página sirve $VERSION pero el servidor no la confirmó tres veces seguidas en cinco minutos."
       exit 1
     fi
+    fi
     echo "El servidor confirma $VERSION."
     ok=1
-    for r in / /es /es/how-it-works /how-it-works /llms.txt /panel /app/ /driver/ /privacy /terms /restaurant-terms /driver-terms /delete-account /support /datos/salud /sitemap.xml; do
+    RUTAS="/ /es /es/how-it-works /how-it-works /llms.txt /panel /app/ /driver/ /privacy /terms /restaurant-terms /driver-terms /delete-account /support /sitemap.xml"
+    # Con la comparación, la salud ya se juzgó arriba (puede dar 503 por rojos viejos).
+    [ -n "${SALUD_ANTES:-}" ] || RUTAS="$RUTAS /datos/salud"
+    for r in $RUTAS; do
       code=$(curl -s -o /dev/null -w '%{http_code}' "$URL$r")
       echo "  $r → $code"
       [ "$code" = "200" ] || ok=0

@@ -1,0 +1,6 @@
+## C-DESPACHO-CATALOGO · arreglos de la revisión (NXT-6y, 3 nov 2026). Todos los países.
+
+- **Qué se rompía (lo encontró el revisor):** (1) con un bloqueo GENERAL (`conductor_bloqueos.servicio_id` NULL) y Envíos habilitado se conectaba igual (`estadoDelConductor` no lee bloqueos); (2) el aviso de Comida no le llegaba a nadie: la app Driver ignoraba `sinComida` y el servidor mandaba un código sin texto; (3) faltaba candado del saldo del cobro directo con el interruptor encendido.
+- **Qué se hizo:** `frenoAlConectar` (`apps/servidor/src/despachoCatalogo.ts`) cuenta como «otro servicio» solo el que `motivoServicio` da por `habilitado` (bloqueos incluidos). `/repartidor/conectar` devuelve además `avisoComida`, el texto de `errorSinComida` en el idioma de la petición; la app Driver (`apps/repartidor/src/Inicio.tsx`, `alternar`) lo muestra con `setAviso` sin bloquear.
+- **Pruebas (cada una comprobada en rojo el 3 nov):** `despachoCatalogo.test.ts` («bloqueo GENERAL…», «…en su idioma» con es y en, «la app del Driver muestra el aviso…») e `internacional.test.ts` («NXT-6y · … el saldo del cobro directo sigue mandando»: cae si se quita `saldo` de las llamadas a `filtrarPorCatalogo`).
+- **Qué NO tocar:** no contar un servicio como disponible sin pasar por `motivoServicio`; no mandar el motivo sin su texto.

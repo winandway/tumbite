@@ -644,6 +644,10 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
   ['dispositivos', 'version', 'TEXT'],
   ['dispositivos', 'aviso_version', 'TEXT'],
+  // C-RASTREO-NO-SE-APAGA (15 dic 2026): marca y modelo del teléfono, para medir las desconexiones
+  // por fabricante. Sin valor (apps viejas), todo sigue igual.
+  ['dispositivos', 'fabricante', 'TEXT'],
+  ['dispositivos', 'modelo', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1

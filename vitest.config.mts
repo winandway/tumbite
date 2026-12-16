@@ -91,6 +91,8 @@ export default defineConfig({
             // C-ALARMA-ESCRITURAS: la alarma diaria de escrituras de la base.
             'scripts/vigilancia/**/*.test.mjs',
             'scripts/tiendas/**/*.test.mjs',
+            // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas de la sesión DevEx.
+            'scripts/devex/**/*.test.mjs',
           ],
           environment: 'node',
         },

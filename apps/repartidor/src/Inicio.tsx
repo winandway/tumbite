@@ -102,6 +102,8 @@ import {
   APP_STORE,
   playDeApp,
   type DestinoBotonAviso,
+  diaDelTelefono,
+  diaDelTelefonoDeServidor,
 } from '@tumbite/compartido';
 import { BilleteraRepartidor, type DatosBilletera } from './Billetera';
 import { Turnos } from './grandes/Turnos';
@@ -206,7 +208,12 @@ type RutaFlexInicio = {
 };
 const RUTA_FLEX_ACTIVA = ['ofrecida', 'asignada', 'aceptada', 'en_carga', 'en_curso'];
 import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
-import { claveOferta, ofertaParaMostrar } from './viajes/ofertaTiempo';
+import {
+  claveOferta,
+  claveOfertaComida,
+  ofertaComidaParaMostrar,
+  ofertaParaMostrar,
+} from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
@@ -1324,7 +1331,8 @@ export function Inicio() {
     setVencidasAqui((v) => (v.has(clave) ? v : new Set([...v, clave].slice(-50))));
   const ofertaViaje = ofertaParaMostrar(ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
-  const ofertaComida = ofertas.find((o) => !vencidasAqui.has(`comida@${o.id}`)) ?? null;
+  // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
+  const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
 
@@ -2475,9 +2483,13 @@ export function Inicio() {
   );
 
   // ───────── Diseño nuevo (14 oct 2026): datos reales de hoy, tiempo conectado en esta sesión ─────────
-  const hoyLocal = new Date().toLocaleDateString('en-CA');
-  const deHoy = (billetera?.movimientos ?? []).filter(
-    (m) => new Date(`${m.fecha.replace(' ', 'T')}Z`).toLocaleDateString('en-CA') === hoyLocal,
+  // C-SIN-FORMATEADOR-POR-SEGUNDO: este bloque corre cada segundo (contador de tiempo conectado);
+  // el día se saca sin Intl y la lista de hoy solo se recalcula si cambian la billetera o el día.
+  const hoyLocal = diaDelTelefono(new Date(tic));
+  const deHoy = useMemo(
+    () =>
+      (billetera?.movimientos ?? []).filter((m) => diaDelTelefonoDeServidor(m.fecha) === hoyLocal),
+    [billetera?.movimientos, hoyLocal],
   );
   // C-GANANCIAS-CARRERAS y C-GANANCIAS-EN-MANO: billetera y cobrado en mano, cada moneda aparte.
   const hoyConEnMano = resumenConEnMano(deHoy, cobrosDelPeriodo(cobrosEnMano, 'hoy', new Date()));
@@ -2541,12 +2553,12 @@ export function Inicio() {
       ) : null}
       {ofertaComida ? (
         <Oferta
-          key={ofertaComida.id}
+          key={claveOfertaComida(ofertaComida)}
           oferta={ofertaComida}
           idioma={idioma}
           alAceptar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`)}
           alRechazar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
-          alVencer={() => vencer(`comida@${ofertaComida.id}`)}
+          alVencer={() => vencer(claveOfertaComida(ofertaComida))}
         />
       ) : null}
     </>
@@ -2608,6 +2620,9 @@ export function Inicio() {
           visible={bateria.ver && !hojaSinAvisos.abierta}
           idioma={idioma}
           alCerrar={bateria.cerrar}
+          falta={bateria.falta}
+          alIrAAjustes={bateria.alIrAAjustes}
+          alListo={bateria.comprobar}
         />
         <View style={{ flex: 1 }}>
           {sinScroll ? (
@@ -2759,7 +2774,7 @@ export function Inicio() {
     const fechaDe = (m: { fecha: string }) => new Date(`${m.fecha.replace(' ', 'T')}Z`);
     const enPeriodo = movs.filter((m) =>
       periodo === 'hoy'
-        ? fechaDe(m).toLocaleDateString('en-CA') === hoyLocal
+        ? diaDelTelefono(fechaDe(m)) === hoyLocal
         : periodo === 'semana'
           ? fechaDe(m) >= inicioSemana
           : fechaDe(m) >= inicioMes,

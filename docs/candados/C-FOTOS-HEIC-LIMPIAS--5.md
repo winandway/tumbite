@@ -1,0 +1,5 @@
+## C-FOTOS-HEIC-LIMPIAS · candados que faltaban (NXT-4w, 3 nov 2026). Todos los países.
+
+- **Qué faltaba (lo encontró el revisor):** (1) la verificación de identidad del panel no tenía prueba: volver a `accept="image/*"` o al `String(x)` del navegador dejaba todo en verde; (2) la prueba de las galerías no exigía calidad menor que 1 (en Android, con calidad 1 expo-image-picker copia el HEIC crudo).
+- **Qué se hizo:** `apps/panel/src/panel/VerificacionPanel.test.tsx` (es y en: la entrada acepta solo JPEG, PNG y WebP; un archivo que el navegador no abre y un `.HEIC` dan el aviso claro, nunca el texto del navegador, y no se sube nada). `apps/servidor/src/heicApps.test.ts` exige `quality: 0.x` en cada `launchImageLibraryAsync` (las que pasan por `selectorDeCapturas` lo toman de `elegirCapturas.ts`, que también se revisa).
+- **Comprobado en rojo el 3 nov:** con `accept="image/*"` caen las 2 del panel; con `String(x)` caen las 2; con `quality: 1` en la queja del cliente, en el plato del restaurante o en el selector de capturas, cae la de las galerías.

@@ -1,0 +1,5 @@
+## C-FORMA-PAGO-TEXTO · La forma de pago se lee en palabras, nunca la clave interna (14 nov 2026) — todos los países
+
+- **Qué se rompió:** el pedido del cliente mostraba «pago_movil · Banco de Venezuela» (la clave del tipo de cuenta pintada tal cual), el panel de la ciudad de pruebas decía «Efectivo» para un pago móvil o una transferencia, y el reporte CSV llevaba «efectivo»/«transferencia_repartidor» crudos.
+- **Arreglo:** una sola pieza, `nombreFormaPago(clave, idioma)` en `packages/compartido/src/formaDePago.ts` (tarjeta, efectivo, efectivo en dólares, pago móvil, transferencia, cuenta bancaria, Nequi, Daviplata, Zelle, saldo, otro; una clave nueva sale legible, sin guiones bajos). La usan el pedido del cliente, `SuperCiudad.tsx` y `reporteCiudad.ts`.
+- **Candado:** `packages/compartido/src/formaDePago.test.ts` revisa los dos idiomas y recorre las fuentes de las tres apps, el panel y `packages/movil`: falla si alguna pinta `{…metodoPago}`, `{…metodo_pago}` o `{…cuentaCobro.tipo}` sin traducir (rojo comprobado con la pantalla del pedido).

@@ -88,6 +88,7 @@ import {
   type Variables,
   SESION_TERMINADA,
   base,
+  cerrarSesionesDeConductor,
   exigir,
   leerToken,
   usuarioPublico,
@@ -217,6 +218,16 @@ const esquemaDispositivo = z.object({
     .array(z.string().max(40))
     .max(12)
     .transform((l) => l.filter((x) => CAPACIDADES_AVISOS.includes(x)))
+    .optional(),
+  // C-RASTREO-NO-SE-APAGA (15 dic 2026): marca y modelo del teléfono (expo-device), para medir las
+  // desconexiones por fabricante. Texto corto; lo demás se recorta.
+  fabricante: z
+    .string()
+    .transform((x) => x.trim().slice(0, 40))
+    .optional(),
+  modelo: z
+    .string()
+    .transform((x) => x.trim().slice(0, 60))
     .optional(),
 });
 
@@ -877,12 +888,7 @@ cuentas.post('/entrar', async (c) => {
   // mismas ofertas. Restaurantes y empresas sí pueden tener varias pantallas abiertas.
   // C-CUENTA-UNICA: solo las sesiones de conductor; la app de clientes de la misma persona sigue.
   if (rolSesion === 'repartidor') {
-    await db
-      .prepare(
-        "DELETE FROM sesiones WHERE usuario_id = ? AND (papel IS NULL OR papel = 'repartidor')",
-      )
-      .bind(fila.id)
-      .run();
+    await cerrarSesionesDeConductor(db, fila.id);
     // C-LINEA-SE-UNE-SOLA: la línea que lo espera se une también al entrar.
     await unirLineaQueEspera(db, fila.id).catch((e: unknown) =>
       console.error('entrar: línea del líder invitado', e),
@@ -975,12 +981,14 @@ cuentas.post('/dispositivo', async (c) => {
   // C-AVISO-ACTUALIZAR: la versión instalada, para avisar solo a los teléfonos que van atrás.
   const leida = leerCabeceraApp(c.req.header('x-tumbite-app'));
   const version = leida ? leida.version.join('.') : null;
+  const fabricante = d.fabricante || null;
+  const modelo = d.modelo || null;
   // C-ESCRITURAS-GPS (presupuesto de escrituras): la app registra su token cada vez que se abre.
   // Si nada cambió, no se reescribe la fila con su índice; solo la hora de la visita, y como mucho
   // cada VISITA_DISPOSITIVO_MIN minutos (la usa «En vivo» para contar apps abiertas en 15 minutos).
   const previo = await db
     .prepare(
-      `SELECT usuario_id, activo, plataforma, idioma, capacidades, app, version,
+      `SELECT usuario_id, activo, plataforma, idioma, capacidades, app, version, fabricante, modelo,
          visto_en >= datetime('now', '-${VISITA_DISPOSITIVO_MIN} minutes') AS reciente
        FROM dispositivos WHERE token = ?`,
     )
@@ -995,6 +1003,8 @@ cuentas.post('/dispositivo', async (c) => {
       capacidades,
       app,
       version,
+      fabricante,
+      modelo,
     })
   ) {
     if (!previo.reciente)
@@ -1007,15 +1017,17 @@ cuentas.post('/dispositivo', async (c) => {
   }
   const r = await db
     .prepare(
-      `INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, capacidades, app, version) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, capacidades, app, version, fabricante, modelo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(token) DO UPDATE SET usuario_id = excluded.usuario_id, plataforma = excluded.plataforma, activo = 1, visto_en = datetime('now'),
          idioma = COALESCE(excluded.idioma, dispositivos.idioma),
          capacidades = COALESCE(excluded.capacidades, dispositivos.capacidades),
          app = COALESCE(excluded.app, dispositivos.app),
-         version = COALESCE(excluded.version, dispositivos.version)
+         version = COALESCE(excluded.version, dispositivos.version),
+         fabricante = COALESCE(excluded.fabricante, dispositivos.fabricante),
+         modelo = COALESCE(excluded.modelo, dispositivos.modelo)
        WHERE dispositivos.usuario_id = excluded.usuario_id OR dispositivos.activo = 0`,
     )
-    .bind(d.token, u.id, d.plataforma, idioma, capacidades, app, version)
+    .bind(d.token, u.id, d.plataforma, idioma, capacidades, app, version, fabricante, modelo)
     .run();
   if (!r.meta.changes)
     throw new ErrorDatos(
@@ -1045,6 +1057,8 @@ type DispositivoGuardado = {
   capacidades: string | null;
   app: string | null;
   version?: string | null;
+  fabricante?: string | null;
+  modelo?: string | null;
   reciente: number;
 };
 
@@ -1058,6 +1072,8 @@ export function dispositivoSinCambios(
     capacidades: string | null;
     app: string | null;
     version?: string | null;
+    fabricante?: string | null;
+    modelo?: string | null;
   },
 ): boolean {
   const igual = (n: string | null, v: string | null) => n == null || n === v;
@@ -1068,7 +1084,9 @@ export function dispositivoSinCambios(
     igual(nuevo.idioma, previo.idioma) &&
     igual(nuevo.capacidades, previo.capacidades) &&
     igual(nuevo.app, previo.app) &&
-    igual(nuevo.version ?? null, previo.version ?? null)
+    igual(nuevo.version ?? null, previo.version ?? null) &&
+    igual(nuevo.fabricante ?? null, previo.fabricante ?? null) &&
+    igual(nuevo.modelo ?? null, previo.modelo ?? null)
   );
 }
 
@@ -1472,12 +1490,7 @@ cuentas.post('/entrar/verificar', async (c) => {
     ]);
   const rolSesion: Usuario['rol'] = fila.rol;
   if (rolSesion === 'repartidor') {
-    await db
-      .prepare(
-        "DELETE FROM sesiones WHERE usuario_id = ? AND (papel IS NULL OR papel = 'repartidor')",
-      )
-      .bind(fila.id)
-      .run();
+    await cerrarSesionesDeConductor(db, fila.id);
     await unirLineaQueEspera(db, fila.id).catch((e: unknown) =>
       console.error('entrar con celular: equipo del líder', e),
     );

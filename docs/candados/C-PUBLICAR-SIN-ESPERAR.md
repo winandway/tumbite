@@ -1,0 +1,6 @@
+## C-PUBLICAR-SIN-ESPERAR · Producción no se queda atrás por cambios seguidos en main (27 nov 2026, emergencia de Tucaní) — todos los países
+
+- **Qué pasó:** producción se quedó en 81788de durante horas. Cada versión verificada se saltaba («main ya va en …, que se publica al terminar su verificación») porque llegaba otro cambio antes de que la verificación de 50 minutos terminara. El arreglo del registro de conductores esperó por eso.
+- **Qué se hizo (`.github/workflows/publicar.yml`, paso «revisar»):** se lee el commit que sirve producción (`/datos/version`) y se compara con la versión verificada. Si esta trae todo lo de producción y más (compare `ahead`), se publica aunque main vaya adelante. Nunca una en rojo: solo corre con la verificación en verde o, a mano, con la última verde. Nunca una más vieja que la que ya sirve producción (`behind`/`identical` no publica). Sin poder leer producción, la regla de antes: solo la punta.
+- **Cómo se comprueba:** `npx vitest run apps/servidor/src/publicarSeRecupera.test.ts`. Visto en ROJO con el flujo anterior.
+- **Qué NO tocar:** no volver a exigir que la versión sea la punta de main; no quitar la comparación con producción (sin ella, una verificación vieja que termina tarde bajaría producción).

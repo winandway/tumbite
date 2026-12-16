@@ -135,6 +135,7 @@ import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales
 import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
 import { estadoPublicoRutas, responderEstadoPublico } from './rutas/estadoPublico';
+import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
@@ -1296,6 +1297,9 @@ app.notFound(async (c) => {
   if (res.ok) respuesta = conAbrirEnApp(respuesta, c.req.path, c.req.url);
   // C-META-MEDICION: el guion de medición (y el píxel de Meta, si está su ID) en cada página pública.
   if (res.ok) respuesta = conMedicion(respuesta, c.req.path, c.env);
+  // C-ESTADO-MEDIDO: la página de estado llega con sus datos (nunca se queda en «Cargando…»).
+  if (res.ok && esPaginaEstado(c.req.path))
+    respuesta = await conEstadoInicial(respuesta, c.req.path, c.env.DB);
   return respuesta;
 });
 
@@ -1527,6 +1531,8 @@ app.onError(async (err, c) => {
           error: enIdiomaDePeticion(err.message, idioma),
           campo: err.campo,
           codigo: 'sesion_terminada',
+          // C-SESION-OTRO-TELEFONO: por qué terminó, si el servidor la cerró (p. ej. 'otro_telefono').
+          ...(c.get('cierre') ? { motivo: c.get('cierre') } : {}),
         },
         401,
       );

@@ -1,12 +1,16 @@
-import { Alert, AppState, Platform } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { URL_SERVIDOR, leerTokenGuardado } from '@tumbite/movil';
 import {
+  accionPermisoFondo,
   colaPuntos,
+  debeRearmarDesdeFondo,
   debeRearmarServicio,
+  esAvisoDespertar,
+  necesitaDivulgacionFondo,
   esViajeNoEsTuyo,
   cuerpoUbicacion,
   esperaSondeo,
@@ -18,6 +22,7 @@ import {
   tocaMandarSegunModo,
   type ModoRastreo,
 } from '@tumbite/compartido';
+import { pedirDivulgacion } from './divulgacionFondo';
 
 /**
  * GPS con la pantalla apagada (auditoría final, punto 23; C-GPS-FONDO y C-GPS-PANTALLA-APAGADA,
@@ -26,10 +31,12 @@ import {
  * Google Maps. Android lo muestra como servicio en primer plano (notificación fija); iOS pide el
  * permiso «Siempre». Sin permiso, sigue funcionando solo con la app abierta, como antes.
  *
- * Android (27 oct 2026): la app NO pide el permiso «todo el tiempo» (ACCESS_BACKGROUND_LOCATION),
- * que Google Play solo aprueba con un video. No hace falta: un servicio en primer plano de tipo
- * ubicación, iniciado con la app abierta y el permiso «mientras se usa la app», sigue recibiendo
- * la posición con la pantalla apagada (Android 10+; así lo documenta expo-location).
+ * Android (15 dic 2026, C-RASTREO-NO-SE-APAGA, orden de Richard): la app SÍ pide «Permitir todo el
+ * tiempo» (ACCESS_BACKGROUND_LOCATION), con la divulgación de Google antes del cuadro del sistema.
+ * Sin él (lo que se decidió el 27 oct), cuando Android o el fabricante matan el proceso el servicio
+ * no puede volver con la app detrás (Android 14) y el conductor queda «conectado» sin enviar nada.
+ * Con él, el servicio vuelve solo: parche de expo-location, pulso de 15 minutos y arranque al
+ * encender (plugins/rastreo-fondo-android.js) y el aviso silencioso del servidor (abajo).
  */
 export const TAREA_UBICACION = 'tumbite-ubicacion-fondo';
 
@@ -259,12 +266,86 @@ function esperarDelante(f: () => void) {
   });
 }
 
+/**
+ * Las opciones del servicio, una sola pieza para la app delante y el despertar desde atrás.
+ * C-RASTREO-NO-SE-APAGA: SIEMPRE con `foregroundService` (la notificación fija) y nunca con
+ * `killServiceOnDestroy`: el servicio sigue aunque el conductor quite Driver de las recientes.
+ */
+function opcionesRastreo(textos: { titulo: string; cuerpo: string }): Location.LocationTaskOptions {
+  return {
+    accuracy: Location.Accuracy.High,
+    // C-LATIDO-UBICACION: en Android la lectura llega por tiempo aunque no se mueva (con 30 m
+    // exigía moverse); iOS no usa el tiempo, sigue con 30 m y el latido lo da la app abierta.
+    distanceInterval: Platform.OS === 'android' ? 0 : 30,
+    timeInterval: 15_000,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: {
+      notificationTitle: textos.titulo,
+      notificationBody: textos.cuerpo,
+      notificationColor: '#F20D20',
+    },
+  };
+}
+
+/** C-RASTREO-NO-SE-APAGA: la última vez que se mostró la divulgación (en este proceso). */
+let ultimaDivulgacion: number | null = null;
+
+/** Espera a que la app vuelva a estar delante (tras los ajustes del sistema), con tope. */
+function cuandoActiva(topeMs = 120_000) {
+  if (AppState.currentState === 'active') return Promise.resolve();
+  return new Promise<void>((listo) => {
+    const t = setTimeout(fin, topeMs);
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') fin();
+    });
+    function fin() {
+      clearTimeout(t);
+      sub.remove();
+      listo();
+    }
+  });
+}
+
+/**
+ * C-RASTREO-NO-SE-APAGA (Android): «Permitir todo el tiempo», como exige Google Play. Primero la
+ * pantalla propia de divulgación; solo con «Continuar», el cuadro del sistema (Android 11+ lleva a
+ * la pantalla de permisos de Driver) o, si Android ya no deja pedirlo, los ajustes de la app. Si dice
+ * «Ahora no», Driver sigue funcionando como antes (solo con la app abierta o el servicio vivo).
+ */
+async function pedirUbicacionTodoElTiempo(): Promise<void> {
+  const fondo = await Location.getBackgroundPermissionsAsync();
+  if (
+    !necesitaDivulgacionFondo({
+      plataforma: Platform.OS,
+      primerPlano: true,
+      fondo,
+      ultimaVezEn: ultimaDivulgacion,
+      ahora: Date.now(),
+    })
+  )
+    return;
+  ultimaDivulgacion = Date.now();
+  const accion = accionPermisoFondo(fondo);
+  if (!(await pedirDivulgacion(accion))) return;
+  if (accion === 'pedir') await Location.requestBackgroundPermissionsAsync().catch(() => null);
+  else await Linking.openSettings().catch(() => undefined);
+  await cuandoActiva();
+}
+
+/** Los textos de la notificación fija, guardados para volver a armar el servicio desde atrás. */
+const LLAVE_TEXTOS = 'divoox.rastreo-textos';
+
 export async function iniciarUbicacionFondo(textos: {
   titulo: string;
   cuerpo: string;
   explicacion?: { titulo: string; cuerpo: string; seguir: string; ahoraNo: string };
 }): Promise<boolean> {
   try {
+    void AsyncStorage.setItem(
+      LLAVE_TEXTOS,
+      JSON.stringify({ titulo: textos.titulo, cuerpo: textos.cuerpo }),
+    ).catch(() => undefined);
     const actual = await Location.getForegroundPermissionsAsync();
     if (textos.explicacion && necesitaExplicacionPrevia(actual)) {
       if (!(await explicar(textos.explicacion))) return false;
@@ -275,6 +356,8 @@ export async function iniciarUbicacionFondo(textos: {
       const fondo = await Location.requestBackgroundPermissionsAsync();
       if (fondo.status !== 'granted') return false;
     }
+    // C-RASTREO-NO-SE-APAGA: al conectarse (la llamada con explicación), «Permitir todo el tiempo».
+    if (Platform.OS === 'android' && textos.explicacion) await pedirUbicacionTodoElTiempo();
     if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION)) {
       const rearmar = debeRearmarServicio({
         plataforma: Platform.OS,
@@ -298,20 +381,7 @@ export async function iniciarUbicacionFondo(textos: {
       // hace nada (la librería solo actualiza opciones): se apaga y se arma de nuevo, con la app delante.
       await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
     }
-    await Location.startLocationUpdatesAsync(TAREA_UBICACION, {
-      accuracy: Location.Accuracy.High,
-      // C-LATIDO-UBICACION: en Android la lectura llega por tiempo aunque no se mueva (con 30 m
-      // exigía moverse); iOS no usa el tiempo, sigue con 30 m y el latido lo da la app abierta.
-      distanceInterval: Platform.OS === 'android' ? 0 : 30,
-      timeInterval: 15_000,
-      pausesUpdatesAutomatically: false,
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: textos.titulo,
-        notificationBody: textos.cuerpo,
-        notificationColor: '#F20D20',
-      },
-    });
+    await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
     armadaEnEsteProceso = true;
     ultimaLecturaTarea = Date.now();
     return true;
@@ -328,4 +398,60 @@ export async function detenerUbicacionFondo(): Promise<void> {
   } catch {
     // ya estaba detenida
   }
+}
+
+/**
+ * C-DESPERTAR-SIN-SENAL (15 dic 2026): el servidor manda un aviso silencioso (sin texto, prioridad
+ * alta) a los 5 minutos sin ubicación de un conductor en línea. Android despierta a Driver sin abrir
+ * la pantalla (es una de las excepciones de Android 12 para levantar un servicio en primer plano) y
+ * aquí se vuelve a armar el servicio con su notificación y se manda la posición en el momento.
+ * Solo con «Permitir todo el tiempo»: sin él Android 14 no deja y no se toca nada.
+ */
+export const TAREA_DESPERTAR = 'divoox-despertar-rastreo';
+
+export async function rearmarDesdeFondo(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  const [modo, token, guardados, fondo] = await Promise.all([
+    modoAlArrancar(),
+    leerTokenGuardado(),
+    AsyncStorage.getItem(LLAVE_TEXTOS).catch(() => null),
+    Location.getBackgroundPermissionsAsync().catch(() => ({ granted: false })),
+  ]);
+  if (
+    !debeRearmarDesdeFondo({
+      plataforma: Platform.OS,
+      modo,
+      conSesion: Boolean(token),
+      permisoFondo: fondo.granted,
+    })
+  )
+    return false;
+  let textos = { titulo: 'Divoox Driver', cuerpo: '' };
+  try {
+    if (guardados) textos = JSON.parse(guardados) as typeof textos;
+  } catch {
+    // guardado roto: la notificación sale con el nombre de la app
+  }
+  try {
+    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))
+      await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
+    await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
+    armadaEnEsteProceso = true;
+    ultimaLecturaTarea = Date.now();
+  } catch (e) {
+    console.warn('despertar: no se pudo rearmar el servicio', e);
+  }
+  // La posición YA, sin esperar la primera lectura del servicio.
+  const p = await Location.getLastKnownPositionAsync().catch(() => null);
+  if (p) await enviarUbicacionConCola(cuerpoUbicacion(marcarRecibida(p)), modo, true);
+  return true;
+}
+
+if (Platform.OS === 'android') {
+  TaskManager.defineTask(TAREA_DESPERTAR, async ({ data }) => {
+    if (esAvisoDespertar(data)) await rearmarDesdeFondo();
+  });
+  void Notifications.registerTaskAsync(TAREA_DESPERTAR).catch((e: unknown) =>
+    console.warn('despertar: no se pudo registrar la tarea', e),
+  );
 }
