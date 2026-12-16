@@ -159,7 +159,7 @@ const WEB = {
     },
   ],
 };
-const probar = (texto, fecha = '2026-12-19') =>
+const probar = (texto, fecha = '2026-12-19', fechaMs = 0) =>
   revisar({
     modulos: WEB,
     commits: [
@@ -168,7 +168,7 @@ const probar = (texto, fecha = '2026-12-19') =>
         mensaje: 'chore: firma\n\nRevisado-por: revisor-calidad\nCambio: aaa1111',
         archivos: ['docs/autorizaciones/firma.md'],
       },
-      { sha: 'aaa1111', mensaje: 'feat: titular', archivos: ['web/portada.tsx'] },
+      { sha: 'aaa1111', mensaje: 'feat: titular', archivos: ['web/portada.tsx'], fechaMs },
     ],
     autorizaciones: [{ archivo: `docs/autorizaciones/${fecha}-web.md`, texto }],
   }).join(' ');
@@ -214,6 +214,11 @@ describe('C-DUENOS-DE-MODULO: el dueño contesta antes de que se toque lo congel
     expect(probar(papel({ contesta: vacia }))).toContain('Respuesta del dueño');
   });
 
+  it('fechar el papel hacia atrás no libra un cambio hecho desde el 18', () => {
+    const r = probar(papel(), '2026-12-15', Date.parse('2026-12-19T12:00:00Z'));
+    expect(r).toContain('Respuesta del dueño');
+  });
+
   it('un campo vacío no toma la línea siguiente como respuesta', () => {
     const sinAutor = papel().replace('Autor: sesión portada', 'Autor:');
     expect(validarAutorizacion(sinAutor).faltan.join(' ')).toContain('Autor');
@@ -229,11 +234,15 @@ describe('C-DUENOS-DE-MODULO: en bloqueo, una deuda ajena no frena a los demás'
   const correr = (archivoDelCambio) => {
     const dir = mkdtempSync(join(tmpdir(), 'duenos-'));
     try {
+      // Dentro de un gancho, GIT_DIR y compañía apuntan al repositorio real: aquí no se heredan.
+      const limpio = Object.fromEntries(
+        Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')),
+      );
       const git = (args, env = {}) =>
         execFileSync('git', args, {
           cwd: dir,
           encoding: 'utf8',
-          env: { ...process.env, ...env },
+          env: { ...limpio, ...env },
           stdio: ['ignore', 'pipe', 'pipe'],
         }).trim();
       const guardar = (ruta, texto, mensaje, fecha) => {
@@ -246,8 +255,6 @@ describe('C-DUENOS-DE-MODULO: en bloqueo, una deuda ajena no frena a los demás'
             'user.name=p',
             '-c',
             'user.email=p@ejemplo.com',
-            '-c',
-            'core.hooksPath=/dev/null',
             '-c',
             'commit.gpgsign=false',
             'commit',
@@ -273,7 +280,7 @@ describe('C-DUENOS-DE-MODULO: en bloqueo, una deuda ajena no frena a los demás'
         execFileSync(
           process.execPath,
           [join(raiz, 'scripts/verify/modulosCongelados.mjs'), desde, 'HEAD'],
-          { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+          { cwd: dir, encoding: 'utf8', env: limpio, stdio: ['ignore', 'pipe', 'pipe'] },
         );
         return 0;
       } catch (e) {

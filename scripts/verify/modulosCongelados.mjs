@@ -141,8 +141,11 @@ function seccion(texto, titulo) {
  * La respuesta del dueño en un papel normal desde RESPUESTA_DESDE. Devuelve lo que está mal, o null.
  * `def`: el módulo de la lista (dueño y suplente).
  */
-export function revisarRespuestaDueno(papel, def) {
-  if (papel.tipo !== 'normal' || papel.fecha < RESPUESTA_DESDE) return null;
+export function revisarRespuestaDueno(papel, def, cambiadoMs = 0) {
+  if (papel.tipo !== 'normal') return null;
+  // Fechar el papel hacia atrás no lo libra: también cuenta el día del cambio (hora de Michigan).
+  const cambioNuevo = cambiadoMs >= Date.parse(`${RESPUESTA_DESDE}T00:00:00-05:00`);
+  if (papel.fecha < RESPUESTA_DESDE && !cambioNuevo) return null;
   const respuesta = seccion(papel.texto, SECCION_DUENO);
   const gana = campo(respuesta, 'Qué gana');
   const rompe = campo(respuesta, 'Qué puede romper');
@@ -162,7 +165,8 @@ export function revisarRespuestaDueno(papel, def) {
   if (puede === 'no') return null;
   const frase = `autorizo romper el congelamiento de ${papel.modulo}`;
   const cita = campo(papel.texto, 'Cita').toLowerCase();
-  if (/^Richard\b/.test(campo(papel.texto, 'Ordenó')) && cita.includes(`${frase}»`)) return null;
+  const dicha = new RegExp(`${frase}(?![a-z0-9-])`).test(cita);
+  if (/^Richard\b/.test(campo(papel.texto, 'Ordenó')) && dicha) return null;
   return (
     `${papel.archivo}: el dueño dice que puede esperar: va a docs/DESPUES-DE-LA-1.0.md. ` +
     `Solo pasa si Richard escribe «${frase}».`
@@ -324,7 +328,13 @@ export function revisar({
       );
       continue;
     }
-    const sinRespuesta = papeles.map((p) => revisarRespuestaDueno(p, def)).filter(Boolean);
+    const cambiadoMs = Math.max(
+      0,
+      ...commits.filter((c) => shas.includes(c.sha)).map((c) => c.fechaMs ?? 0),
+    );
+    const sinRespuesta = papeles
+      .map((p) => revisarRespuestaDueno(p, def, cambiadoMs))
+      .filter(Boolean);
     if (sinRespuesta.length) {
       errores.push(...sinRespuesta);
       continue;
