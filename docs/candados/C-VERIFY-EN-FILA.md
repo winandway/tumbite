@@ -1,0 +1,7 @@
+## C-VERIFY-EN-FILA — un solo verify del pre-push a la vez en toda la máquina (30 nov 2026, Gerencia) — herramientas
+
+- **Qué se rompió:** ocho sesiones de Divoox empujaban a la vez y cada pre-push corría `npm run verify` completo en paralelo. La Mac llegó a carga 113 y los pre-push fallaban por tiempo o se quedaban esperando.
+- **Qué se hizo, sin aflojar el guardián:** `.husky/pre-push` corre `node scripts/verify/verify-en-fila.mjs`, que hace el MISMO `npm run verify` completo, pero en fila. El candado es la carpeta `~/.cache/divoox-verify.lock` (mkdir es atómico), compartida por todos los worktrees, con el dueño adentro (proceso, carpeta y hora). Quien llega después espera y dice «esperando turno de verify, va <carpeta> (proceso N, hace X min)». El candado se suelta al terminar, falle o no, y al cortar el proceso; si el dueño murió sin soltarlo, el siguiente lo limpia solo (`scripts/verify/fila.mjs`). En ese verify local las pruebas usan la mitad de los núcleos (`DIVOOX_VERIFY_LOCAL` en `vitest.config.mts`); en la nube, todos.
+- **Prueba (rojo comprobado dejando pasar a dos):** `scripts/verify/fila.test.mjs`. Comprobado a mano con un proceso vivo dueño del candado: el guion espera con su mensaje.
+- **Cómo destrabar a mano (solo si hiciera falta):** borrar la carpeta `~/.cache/divoox-verify.lock` cuando no haya ningún verify corriendo.
+- **Qué NO tocar:** no volver a correr el verify del pre-push sin la fila; no recortar lo que corre el verify.

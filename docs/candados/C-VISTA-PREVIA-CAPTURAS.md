@@ -1,0 +1,7 @@
+## C-VISTA-PREVIA-CAPTURAS · las capturas de Docs que están en el paquete se ven también en la vista previa (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto e) — todos los países · servidor y vistas previas
+
+- **Qué se rompió:** en la vista previa de cada rama la prueba de la lupa de Docs (e2e/recorrido/docsLupaBuscador.spec.ts) caía en computadora y celular («element(s) not found» en la imagen del visor). Comprobado en la vista previa viva: la captura liviana de la billetera respondía 404 aunque está en el paquete; la nítida también (404).
+- **Causa real:** la ruta /docs/<nombre>.webp (C-CAPTURAS-ALMACEN) solo miraba el almacén y respondía 404 si no estaba ahí. En YaDominios la plataforma entrega primero el paquete y el servidor nunca ve esas direcciones; en la vista previa de Cloudflare el servidor atiende primero (run_worker_first) y la captura del paquete nunca llegaba. Sin liviana, la lupa no tenía a qué volver cuando falta la nítida.
+- **Qué se hizo:** si el almacén no tiene la captura, la ruta sigue al servidor de archivos del paquete (que da 404 si tampoco está). Nada cambia en producción. La prueba no se tocó: sigue exigiendo la imagen de la billetera.
+- **Cómo comprobar (vista en ROJO):** `npx vitest run --coverage=false src/rutas/fotos.test.ts` dentro de apps/servidor: «si el almacén no tiene la captura, sirve la del paquete» daba 404 antes del arreglo.
+- **Qué NO tocar:** no volver a responder 404 directo en esa ruta; no subir las nítidas al paquete (C-DOCS-LUPA); no aflojar la prueba de la lupa.

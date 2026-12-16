@@ -1,0 +1,6 @@
+## C-SUPER-OPERACION: soporte cancela con devolución, quita al repartidor, busca cerrados y suspende cuentas (18 oct 2026)
+
+- **Qué faltaba (auditoría final, punto 26):** desde el superadmin no se podía cancelar ni devolver, ni reasignar el repartidor, ni buscar pedidos ya cerrados, ni suspender cuentas.
+- **Qué se hizo:** `POST /datos/admin/pedidos/:id/cancelar` (motivo obligatorio → `cancelarConReembolso`, evento `cancelado_por_soporte`), `POST …/soltar-repartidor` (→ `soltarPedido`, el pedido vuelve a la fila; evento `repartidor_quitado_por_soporte`), `GET /datos/admin/pedidos?cerrados=1&q=` (entregados y cancelados, por número, cliente o restaurante), `PATCH /datos/admin/usuarios/:id` (`activo` + motivo: mata sesiones y desconecta al repartidor; las fichas devuelven `activo`). Panel: botones en la ficha del pedido (`SuperPedido.tsx`), buscador y casilla «cerrados» en la lista, `BotonSuspender` en las fichas de cliente y repartidor.
+- **Pruebas:** `apps/servidor/src/superadminOperacion.test.ts` (4), `apps/panel/src/panel/SuperPedido.test.tsx`.
+- **Qué NO tocar:** cancelar pasa SIEMPRE por `cancelarConReembolso` (anulación o reembolso verificados con Stripe); una cuenta admin no se suspende desde aquí.

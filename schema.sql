@@ -196,6 +196,15 @@ CREATE TABLE IF NOT EXISTS sesiones (
   actua_como TEXT
 );
 CREATE INDEX IF NOT EXISTS sesiones_usuario ON sesiones(usuario_id);
+-- C-SESION-OTRO-TELEFONO (16 dic 2026): por qué se cerró una sesión que la persona no cerró (hoy, el
+-- conductor que entró en otro teléfono). Solo la huella de la sesión y el motivo, sin la persona; se
+-- guarda 30 días para que el teléfono viejo diga por qué quedó fuera y para medir cuántos pasa.
+CREATE TABLE IF NOT EXISTS sesiones_cerradas (
+  id TEXT PRIMARY KEY,
+  motivo TEXT NOT NULL,
+  cerrada_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS sesiones_cerradas_en ON sesiones_cerradas(cerrada_en);
 -- C-BASE-POR-PAIS (9 dic 2026): directorio CENTRAL de cuentas. Solo se llena en la base central: en qué
 -- celda (estado o país) vive cada cuenta creada en una celda, para entrar sin sesión con su correo o
 -- su celular. Sin llave a usuarios: la cuenta vive en la base de su celda. Sin fila = vive en la central.
@@ -3352,6 +3361,9 @@ CREATE TABLE IF NOT EXISTS libro (
 CREATE INDEX IF NOT EXISTS libro_cuenta ON libro(cuenta_id, bolsillo, pais, moneda);
 CREATE INDEX IF NOT EXISTS libro_pedido ON libro(pedido_id);
 CREATE UNIQUE INDEX IF NOT EXISTS libro_referencia_unica ON libro(referencia) WHERE referencia IS NOT NULL;
+-- C-RESERVA-VIAJE-DEVUELTA (16 dic 2026): la reparación del reloj busca lo apartado por fecha (desde el
+-- corte y de más de 10 minutos), sin recorrer todas las reservas de viajes y comida en cada vuelta.
+CREATE INDEX IF NOT EXISTS libro_reservado_fecha ON libro(creado_en) WHERE bolsillo = 'reservado';
 -- C-LECTURAS-SALUD: solo el dinero «directo» (cobro en mano): excedentes y comida sin entregar.
 CREATE INDEX IF NOT EXISTS libro_directo ON libro(concepto, pedido_id) WHERE bolsillo = 'directo';
 -- C-PUNTOS-QUIEN-PAGA: la puesta al día de los puntos entra solo por las tarifas de servicio de viaje.
@@ -8126,6 +8138,15 @@ CREATE TABLE IF NOT EXISTS estado_actualizaciones (
 );
 CREATE INDEX IF NOT EXISTS idx_estado_actualizaciones_incidente
   ON estado_actualizaciones (incidente_id, creado_en);
+
+-- C-ESTADO-MEDIDO (16 dic 2026, Richard: «el estado se mide, no se declara»): una fila por día con los
+-- minutos medidos, degradados y caídos de cada servicio y la última medición (JSON). La vuelta del
+-- reloj la reescribe una vez por minuto (UNA escritura); la página pública solo la lee (90 filas).
+CREATE TABLE IF NOT EXISTS estado_dias (
+  fecha TEXT PRIMARY KEY,
+  datos TEXT NOT NULL DEFAULT '{}',
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

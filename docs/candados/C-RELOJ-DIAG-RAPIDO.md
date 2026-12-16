@@ -1,0 +1,3 @@
+## C-RELOJ-DIAG-RAPIDO — la prueba del «reloj seguro» dura milisegundos, sin subir topes (6 dic 2026)
+
+**Qué se rompió.** Main quedó en rojo en c5294325d3: la prueba del diagnóstico del reloj esperaba de verdad la vuelta lenta de 3 s y pasó el tope de 5 s de la nube. **Qué se hizo.** Las esperas del diagnóstico salen de `esperasDiagnostico.espera` (`apps/servidor/src/rutas/diagnostico.ts`); en la nube siguen siendo reales, en la prueba automática se inyecta una espera de 0 ms y se exige que el caso dure menos de 1,5 s. Comprobado en rojo: con la espera real tarda 3,3 s y falla. **Qué NO tocar.** No se tapan pruebas lentas subiendo el tiempo límite (orden de Gerencia, 6 dic).

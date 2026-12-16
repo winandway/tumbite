@@ -213,8 +213,6 @@ exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerenci
 
 exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerencia > los textos de packages/movil/src/Acceso.tsx siguen iguales 1`] = `
 [
-  "Your session ended. Sign in again to continue.",
-  "Tu sesión terminó. Vuelve a entrar para seguir.",
   " with this email",
   " con este correo",
   "¿Cómo te llamas?",
@@ -239,5 +237,14 @@ exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerenci
   "At least 8 characters. Tap the eye to see it.",
   "Last step",
   "If a friend invited you, enter their code. Then you’ll review your details.",
+]
+`;
+
+exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerencia > los textos de «sesión terminada» de Acceso siguen iguales 1`] = `
+[
+  "Tu sesión terminó. Vuelve a entrar para seguir.",
+  "Your session ended. Sign in again to continue.",
+  "Entraste con tu cuenta en otro teléfono y aquí se cerró la sesión. Tu cuenta funciona en un solo teléfono a la vez. Vuelve a entrar para usarla en este.",
+  "You signed in on another phone, so you were signed out here. Your account only works on one phone at a time. Sign in again to use it on this one.",
 ]
 `;

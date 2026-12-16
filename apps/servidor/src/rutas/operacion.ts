@@ -3769,6 +3769,9 @@ operacion.post('/reloj', async (c) => {
   if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
   if (relojEnPausa(c.req.url)) return c.json({ ok: true, pausado: true });
+  // C-ESTADO-MEDIDO: el reloj de producción (desde fuera) trae lo que vieron sus sondas de la web.
+  const sondas = c.req.header('x-sondas');
+  if (sondas) (await import('../estadoPublico')).recibirSondas(sondas);
   // Comparte el candado por minuto con el reloj nuevo (/datos/interno/reloj): si los dos llegan
   // en el mismo minuto, las tareas corren una sola vez (C-RELOJ-UNA-VEZ).
   return c.json(
@@ -4415,7 +4418,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     // C-RELOJ-FONDO: sin apuro; corre después de las urgentes y nunca les come el turno.
     fondo: true,
-    escriturasEsperadas: 4,
+    // C-ESTADO-MEDIDO: + 1 la medición del minuto (una fila por día, reescrita).
+    escriturasEsperadas: 5,
     correr: async (_env, db) => {
       const { estadoPublicoToca, vueltaEstadoPublico } = await import('../estadoPublico');
       // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
@@ -4625,7 +4629,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
           "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', '-8 days') LIMIT 500)",
         )
         .run();
-      return Number(r.meta.changes ?? 0);
+      // C-SESION-OTRO-TELEFONO: el motivo de una sesión cerrada se guarda 30 días.
+      const m = await db
+        .prepare(
+          "DELETE FROM sesiones_cerradas WHERE rowid IN (SELECT rowid FROM sesiones_cerradas WHERE cerrada_en < datetime('now', '-30 days') LIMIT 500)",
+        )
+        .run();
+      return Number(r.meta.changes ?? 0) + Number(m.meta.changes ?? 0);
     },
   },
   // Retención de fotos (30 días). Puede esperar: no es crítica.

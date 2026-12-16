@@ -14,11 +14,12 @@ import { Estado, TEXTOS_ESTADO } from './Estado';
  * rojo dice desde cuándo y su contador corre solo; el historial muestra la duración; las barras
  * tienen su día; y los textos de la página no dicen nada interno ni de empresa pequeña.
  */
-const dias = (nivel: NivelEstado | 'sin_datos' = 'operativo') =>
+const dias = (nivel: NivelEstado = 'operativo') =>
   Array.from({ length: 90 }, (_, k) => ({
     fecha: new Date(Date.UTC(2026, 8, 17 + k)).toISOString().slice(0, 10),
     nivel,
     minutos: 0,
+    medidos: nivel === 'sin_datos' ? 0 : 1440,
   }));
 
 const incidente = (extra: Partial<IncidentePublico> = {}): IncidentePublico => ({
@@ -47,6 +48,7 @@ function estado(e: Partial<EstadoPublico>): EstadoPublico {
   return {
     generado: '2026-12-15T21:45:00.000Z',
     general: 'operativo',
+    comprobado: '2026-12-15T21:44:30.000Z',
     desde: null,
     componentes: COMPONENTES_ESTADO.map((clave) => ({
       clave,
@@ -79,7 +81,7 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     expect(await screen.findByText('Todos los sistemas funcionan')).toBeInTheDocument();
     expect(franja()?.className).toContain('est-operativo');
     expect(screen.queryByText(/Lleva/)).toBeNull();
-    expect(screen.getAllByText('Funciona')).toHaveLength(6);
+    expect(screen.getAllByText('Funciona', { selector: '.est-nivel' })).toHaveLength(10);
   });
 
   it('amarillo: rendimiento degradado', async () => {
@@ -99,7 +101,7 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     ).not.toHaveLength(0);
     expect(franja()?.className).toContain('est-caida');
     expect(screen.getByText('Incidente en curso')).toBeInTheDocument();
-    expect(screen.getByText(/UTC/, { selector: '.est-franja .est-utc' })).toBeInTheDocument();
+    expect(screen.getByText(/UTC/, { selector: '.est-franja time .est-utc' })).toBeInTheDocument();
     const contador = () => document.querySelector('.est-contador strong')?.textContent ?? '';
     const antes = contador();
     expect(antes).toMatch(/^5 min/);
@@ -205,5 +207,39 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     render(<Estado idioma="en" />);
     expect(await screen.findByText('High demand on the database after an update.')).toBeVisible();
     expect(screen.queryByText(/See all updates/)).toBeNull();
+  });
+
+  it('C-ESTADO-MEDIDO: sin datos recientes la franja es gris y lo dice; nunca «todo funciona»', async () => {
+    const e = estado({ general: 'sin_datos' });
+    e.componentes = e.componentes.map((c) => ({ ...c, nivel: 'sin_datos' }));
+    servidor(e);
+    render(<Estado idioma="es" />);
+    expect(await screen.findByText('Estado desconocido: sin datos recientes')).toBeInTheDocument();
+    expect(franja()?.className).toContain('est-sin_datos');
+    expect(screen.queryByText('Todos los sistemas funcionan')).toBeNull();
+    expect(screen.getAllByText('Sin datos').length).toBeGreaterThan(0);
+  });
+
+  it('C-ESTADO-MEDIDO: la última comprobación se ve con su hora', async () => {
+    servidor(estado({}));
+    render(<Estado idioma="en" />);
+    expect(await screen.findByText(/Last checked: .* ago/)).toBeInTheDocument();
+  });
+
+  it('C-ESTADO-MEDIDO: llega con los datos dentro de la página: se ven sin esperar a la red', () => {
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+    const nodo = document.createElement('script');
+    nodo.id = 'estado-inicial';
+    nodo.type = 'application/json';
+    nodo.textContent = JSON.stringify(estado({}));
+    document.body.appendChild(nodo);
+    try {
+      render(<Estado idioma="es" />);
+      // Sin «Cargando…»: el primer dibujo ya trae la franja.
+      expect(screen.getByText('Todos los sistemas funcionan')).toBeInTheDocument();
+      expect(screen.queryByText(/Cargando/)).toBeNull();
+    } finally {
+      nodo.remove();
+    }
   });
 });

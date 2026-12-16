@@ -8,14 +8,22 @@
  * Nada de aquí nombra tablas, proveedores ni piezas internas: todo es texto público.
  */
 
-/** Los componentes públicos, en el orden en que se muestran. */
+/**
+ * Los componentes públicos, en el orden en que se muestran. C-ESTADO-MEDIDO (16 dic 2026, Richard):
+ * toda la infraestructura que toca a la gente, cada uno con su medición real (apps/servidor/src/
+ * estadoPublico.ts, `medir`). Los incidentes viejos guardan claves de esta misma lista.
+ */
 export const COMPONENTES_ESTADO = [
   'clientes',
   'driver',
   'restaurantes',
+  'flex',
+  'despacho',
   'pagos',
-  'web',
+  'gps',
   'notificaciones',
+  'web',
+  'base',
 ] as const;
 export type ComponenteEstado = (typeof COMPONENTES_ESTADO)[number];
 
@@ -23,8 +31,8 @@ export const NOMBRES_COMPONENTES: Readonly<
   Record<ComponenteEstado, { es: string; en: string; detalleEs: string; detalleEn: string }>
 > = {
   clientes: {
-    es: 'App de clientes',
-    en: 'Customer app',
+    es: 'App Divoox',
+    en: 'Divoox app',
     detalleEs: 'Pedidos de comida, viajes y envíos desde la app Divoox.',
     detalleEn: 'Food orders, rides and deliveries from the Divoox app.',
   },
@@ -35,22 +43,34 @@ export const NOMBRES_COMPONENTES: Readonly<
     detalleEn: 'The app for drivers and couriers.',
   },
   restaurantes: {
-    es: 'Restaurantes (Merchant)',
-    en: 'Restaurants (Merchant)',
+    es: 'Divoox Merchant',
+    en: 'Divoox Merchant',
     detalleEs: 'La app y el panel de los comercios.',
     detalleEn: 'The app and dashboard for merchants.',
   },
+  flex: {
+    es: 'Divoox Flex',
+    en: 'Divoox Flex',
+    detalleEs: 'Logística de paquetes para empresas y sus integraciones.',
+    detalleEn: 'Package logistics for businesses and their integrations.',
+  },
+  despacho: {
+    es: 'Pedidos y asignación',
+    en: 'Orders and dispatch',
+    detalleEs: 'Que cada pedido y cada viaje le llegue a un conductor.',
+    detalleEn: 'Getting every order and ride to a driver.',
+  },
   pagos: {
-    es: 'Pagos',
-    en: 'Payments',
+    es: 'Pagos y billetera',
+    en: 'Payments and wallet',
     detalleEs: 'Cobros con tarjeta, saldo y pagos a conductores.',
     detalleEn: 'Card payments, balance and driver payouts.',
   },
-  web: {
-    es: 'Web y paneles',
-    en: 'Website and dashboards',
-    detalleEs: 'divoox.com, Docs y los paneles en el navegador.',
-    detalleEn: 'divoox.com, Docs and the dashboards in your browser.',
+  gps: {
+    es: 'GPS y seguimiento',
+    en: 'GPS and tracking',
+    detalleEs: 'La ubicación de los conductores y el seguimiento en el mapa.',
+    detalleEn: 'Driver locations and live tracking on the map.',
   },
   notificaciones: {
     es: 'Notificaciones',
@@ -58,14 +78,36 @@ export const NOMBRES_COMPONENTES: Readonly<
     detalleEs: 'Avisos al celular, correos y mensajes de texto.',
     detalleEn: 'Push notifications, emails and text messages.',
   },
+  web: {
+    es: 'Web y API',
+    en: 'Website and API',
+    detalleEs: 'divoox.com, los paneles en el navegador y la API.',
+    detalleEn: 'divoox.com, the dashboards in your browser and the API.',
+  },
+  base: {
+    es: 'Base de datos',
+    en: 'Database',
+    detalleEs: 'Donde se guardan pedidos, cuentas y pagos; todo lo demás depende de ella.',
+    detalleEn: 'Where orders, accounts and payments are stored; everything else depends on it.',
+  },
 };
 
-/** El estado de un componente ahora (de mejor a peor; «mantenimiento» va aparte). */
-export const NIVELES_ESTADO = ['operativo', 'mantenimiento', 'degradado', 'caida'] as const;
+/**
+ * El estado de un componente ahora, de mejor a peor. C-ESTADO-MEDIDO: «sin_datos» = la medición
+ * falta o está vieja; nunca se pinta de verde lo que no se midió.
+ */
+export const NIVELES_ESTADO = [
+  'operativo',
+  'sin_datos',
+  'mantenimiento',
+  'degradado',
+  'caida',
+] as const;
 export type NivelEstado = (typeof NIVELES_ESTADO)[number];
 
 export const NOMBRES_NIVEL: Readonly<Record<NivelEstado, { es: string; en: string }>> = {
   operativo: { es: 'Funciona', en: 'Operational' },
+  sin_datos: { es: 'Sin datos', en: 'No data' },
   mantenimiento: { es: 'En mantenimiento', en: 'Under maintenance' },
   degradado: { es: 'Rendimiento degradado', en: 'Degraded performance' },
   caida: { es: 'Interrupción', en: 'Outage' },
@@ -117,13 +159,17 @@ export const LARGO_ESTADO = { titulo: 140, texto: 1500 } as const;
 export const DIAS_HISTORIAL_ESTADO = 90;
 
 /**
- * Desde este día hay registro (el primer incidente es el del 15 dic 2026). Los días anteriores salen
- * en gris «Sin registros»: no se pinta de verde lo que no se midió (empresa grande no es inventar).
+ * C-ESTADO-MEDIDO: la medición más reciente vale este tiempo. Más vieja (o ausente) = «Sin datos».
+ * Cuatro minutos: la vuelta corre cada minuto y salta los minutos 20, 30 y 40 (C-PAGINA-ESTADO-MINUTOS).
  */
-export const PRIMER_DIA_ESTADO = '2026-12-15';
+export const MS_MEDICION_VIGENTE = 4 * 60_000;
 
-/** Un día en la barra de un componente. */
-export type DiaEstado = { fecha: string; nivel: NivelEstado | 'sin_datos'; minutos: number };
+/**
+ * Un día en la barra de un componente. `minutos`: minutos con problema (medidos o de un incidente);
+ * `medidos`: minutos que de verdad se midieron ese día (la cobertura). Sin medición ni incidente =
+ * «sin_datos» (C-ESTADO-MEDIDO: el historial nunca se fabrica).
+ */
+export type DiaEstado = { fecha: string; nivel: NivelEstado; minutos: number; medidos: number };
 
 export type ActualizacionPublica = {
   estado: EstadoIncidente;
@@ -150,6 +196,8 @@ export type IncidentePublico = {
 export type EstadoPublico = {
   generado: string;
   general: NivelEstado;
+  /** C-ESTADO-MEDIDO: la hora de la última medición (null si nunca se midió). */
+  comprobado: string | null;
   /** Desde cuándo dura el problema actual (null si todo funciona). */
   desde: string | null;
   componentes: {

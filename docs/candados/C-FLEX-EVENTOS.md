@@ -1,0 +1,5 @@
+## C-FLEX-EVENTOS · La bandeja de eventos la escribe la base (Fase 3, 27 oct 2026)
+
+- Qué: `flex_eventos` se llena con disparadores de `esquemaFlex.ts` (`flex_eventos_custodia` sobre `paquete_eventos`, `flex_eventos_ruta_asignada` y `flex_eventos_ruta_estado` sobre `rutas_flex`, `flex_eventos_incidencia` sobre `flex_incidencias`), en la MISMA transacción que el cambio. Repetir una petición no repite la custodia (idempotencia) y por eso tampoco el evento. Sin datos del destinatario.
+- Ojo: `registrado_centro` solo es `package.returned` si el evento anterior del paquete era `en_devolucion` (el alta en el centro no cuenta). Las tablas nuevas vienen de `schema.sql`, que corre ANTES del servidor en cada publicación; en local hay que aplicarlo a mano (`npx wrangler d1 execute tumbite-local --local --file ../../schema.sql` desde `apps/servidor`) o los disparadores fallan con «no such table».
+- Candado: `flex/flexFase3.test.ts` («la base deja un evento…», «volver al centro…»), comprobado en rojo quitando el disparador.

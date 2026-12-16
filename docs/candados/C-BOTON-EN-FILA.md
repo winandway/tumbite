@@ -1,0 +1,8 @@
+## C-BOTON-EN-FILA: un botón al lado de una casilla nunca parte su palabra (15 nov 2026, Richard lo vio en Driver para iPhone) — todos los países
+
+- **Qué se veía:** en Driver, pedido aceptado, bloque de recogida: el botón «Verificar» al lado de «O escribe el número del pedido» salía en dos renglones, «Verifica» y «r».
+- **Causa:** el botón vivía en una caja de 120 de ancho fijo; con el relleno quedaban 88 para la palabra y en el iPhone no cabía. El mismo patrón estaba en «Enviar» del chat del pedido (110 de ancho), que usan las tres apps.
+- **Arreglo:** `Boton` tiene la opción `enFila` (`packages/movil/src/ui.tsx`): una sola línea, el ancho que pida la palabra, no se encoge; la casilla de al lado es la que cede. Se quitaron las dos cajas de ancho fijo. Aguanta el inglés y la letra grande del sistema.
+- **Candado:** `apps/servidor/src/botonEnFila.test.ts`, comprobado en rojo con el código anterior: revisa las tres apps y la pieza común y falla si un `Boton` vuelve a una caja de ancho fijo. En la web del panel los botones no parten palabras (no llevan corte de palabra).
+- **No era la causa de no poder cerrar la recogida:** el botón funcionaba aunque se viera mal.
+- **16 nov 2026, «Enviar» del chat se salía de la tarjeta en el teléfono:** la casilla tenía `flex: 1` sin `minWidth: 0` y pedía su ancho natural. Ahora toda casilla con botón al lado va en la pieza común `FilaConBoton` con `CASILLA_EN_FILA` (`packages/movil/src/ui.tsx`), en el chat (las tres apps) y en «Verificar» del Driver. El candado se endureció: la búsqueda anterior se cortaba en la flecha `=>` y no miraba ningún botón; ahora exige al menos dos y falla si una casilla de texto con botón en fila no usa la pieza (rojo comprobado quitando `CASILLA_EN_FILA` del chat).

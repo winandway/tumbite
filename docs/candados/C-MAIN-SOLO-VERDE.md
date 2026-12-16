@@ -1,0 +1,6 @@
+## C-MAIN-SOLO-VERDE · La protección de main, escrita y lista (12 dic 2026, plan CI/CD) — todos los países · GitHub
+
+- **Qué se hizo.** `verify` termina en el trabajo `verify-listo` (`scripts/verify/listo.mjs`): verde solo si todo lo que tenía que correr corrió y pasó; un trabajo saltado sin motivo, cancelado o en rojo lo deja en rojo. La regla de rama `main-solo-verde` (`.github/reglas/main-solo-verde.json`) exige `verify-listo` (de GitHub Actions) sobre el commit que entra, prohíbe borrar o reescribir main y no tiene excepciones. `node scripts/verify/proteger-main.mjs ver|encender --lo-confirmo-trenes|apagar|ensayo <rama>`.
+- **Estado.** ESCRITA, NO ENCENDIDA. Se enciende cuando la sesión de trenes confirma que no hay tren ni arreglo a medio subir; la decisión es de Gerencia.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-MAIN-SOLO-VERDE»). En ROJO si un «skipped» pasa por bueno o si la regla admite a alguien que se la salte.
+- **Qué NO tocar.** No agregar `bypass_actors` (todas las sesiones usan la misma cuenta: una excepción sería no tener protección). No exigir otro nombre que `verify-listo`. Con la regla encendida, una emergencia también va por la nube: rama → verify → `tren.mjs subir` o la cola.

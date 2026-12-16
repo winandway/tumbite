@@ -1,0 +1,5 @@
+## C-FOTO-DICE-LA-VERDAD · La ficha enseña la foto real o dice «aprobado sin foto» (Richard, 25 nov 2026) — todos los países · servidor y panel
+
+- **Qué se rompía:** «Licencia: Aprobado» con las fotos «Todavía no la tomó» y el registro «Foto de la licencia: hecho». Lo verdadero: la licencia llegó por «Tus papeles» (`conductor_documentos`), no por el asistente de fotos, y la tarjeta solo miraba `verificacion_fotos`.
+- **Qué se hizo:** `GET /datos/admin/verificacion/:id` (`rutas/verificacionConductor.ts`) agrega a cada paso sin foto del asistente `otraFoto` (verificación de identidad, «Tus papeles» o papeles del vehículo, por sus rutas privadas del equipo), `enUnaFoto` (reverso de la licencia que llegó en una sola foto) y `aprobadoSinFoto`. La tarjeta (`SuperPapeles.tsx`) enseña esa foto con su origen o «Aprobado sin foto guardada: pídesela de nuevo» con «Pedir de nuevo». Nunca «Aprobado» con «Todavía no la tomó».
+- **Cómo se comprueba:** `apps/servidor/src/fotoDiceLaVerdad.test.ts` y el bloque de papeles de `VerificacionesVehiculos.test.tsx`. **Vistos en ROJO** sin el arreglo.

@@ -5,8 +5,14 @@ import {
   UMBRAL_SATURACION,
   calcularEstadoPublico,
   componenteDeRuta,
+  conEstadoInicial,
   diasDe,
   estadoPublicoToca,
+  guardarMedicion,
+  jsonEnScript,
+  medir,
+  olvidarSondas,
+  recibirSondas,
   olvidarCacheEstado,
   palabraProhibida,
   vueltaEstadoPublico,
@@ -29,6 +35,12 @@ async function errores(m: M, n: number, ruta: string, mensaje = 'fallo de prueba
     )
       .bind(ruta, mensaje)
       .run();
+}
+
+/** C-ESTADO-MEDIDO: la página solo sabe lo que se midió; así corre la medición de un minuto. */
+async function medida(m: M, ahora = Date.now()) {
+  await guardarMedicion(m.DB, await medir(m.DB, ahora));
+  olvidarCacheEstado(m.DB);
 }
 
 async function equipo(m: M) {
@@ -59,11 +71,32 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(componenteDeRuta('/datos/avisos')).toBe('notificaciones');
     expect(componenteDeRuta('/datos/viajes/cotizar')).toBe('clientes');
     expect(componenteDeRuta('/datos/admin/resumen')).toBe('web');
+    expect(componenteDeRuta('/datos/v1/flex/envios')).toBe('flex');
+    expect(componenteDeRuta('/datos/repartidor/ubicacion')).toBe('gps');
+    expect(componenteDeRuta('/datos/repartidor/ofertas/:id/aceptar')).toBe('despacho');
+  });
+
+  it('C-ESTADO-MEDIDO: sin medición dice «Sin datos», nunca verde; medido y sano, verde', async () => {
+    const m = mundo();
+    await equipo(m);
+    let e = await calcularEstadoPublico(m.DB);
+    expect(e.general).toBe('sin_datos');
+    expect(e.comprobado).toBeNull();
+    expect(e.componentes.every((c) => c.nivel === 'sin_datos')).toBe(true);
+    await medida(m);
+    e = await calcularEstadoPublico(m.DB);
+    expect(e.general).toBe('operativo');
+    expect(e.comprobado).not.toBeNull();
+    // La medición vieja (más de 4 minutos) vuelve a «Sin datos».
+    const vieja = await calcularEstadoPublico(m.DB, Date.now() + 5 * 60_000);
+    expect(vieja.general).toBe('sin_datos');
+    expect(vieja.comprobado).toBe(e.comprobado);
   });
 
   it('verde sin nada; amarillo y rojo por ráfagas; la base ocupada pinta todo', async () => {
     const m = mundo();
     await equipo(m);
+    await medida(m);
     let e = await calcularEstadoPublico(m.DB);
     expect(e.general).toBe('operativo');
     expect(e.desde).toBeNull();
@@ -71,12 +104,17 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       'clientes',
       'driver',
       'restaurantes',
+      'flex',
+      'despacho',
       'pagos',
-      'web',
+      'gps',
       'notificaciones',
+      'web',
+      'base',
     ]);
 
     await errores(m, UMBRAL_COMPONENTE.degradado, '/datos/repartidor/estado');
+    await medida(m);
     e = await calcularEstadoPublico(m.DB);
     expect(e.general).toBe('degradado');
     expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('degradado');
@@ -84,6 +122,7 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(e.desde).not.toBeNull();
 
     await errores(m, UMBRAL_COMPONENTE.caida, '/datos/repartidor/estado');
+    await medida(m);
     e = await calcularEstadoPublico(m.DB);
     expect(e.general).toBe('caida');
     expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('caida');
@@ -91,8 +130,20 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     const m2 = mundo();
     await equipo(m2);
     await errores(m2, UMBRAL_SATURACION.degradado, '/datos/admin/resumen', 'D1 DB is overloaded');
+    await medida(m2);
     e = await calcularEstadoPublico(m2.DB);
     expect(e.componentes.every((c) => c.nivel === 'degradado')).toBe(true);
+  });
+
+  it('C-ESTADO-MEDIDO: «si algo está saturado, está saturado»: un solo error de base ocupada pinta la base', async () => {
+    const m = mundo();
+    await equipo(m);
+    await errores(m, 1, '/datos/admin/resumen', 'D1 DB is overloaded');
+    await medida(m);
+    const e = await calcularEstadoPublico(m.DB);
+    expect(e.componentes.find((c) => c.clave === 'base')?.nivel).toBe('degradado');
+    expect(e.general).toBe('degradado');
+    expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('operativo');
   });
 
   it('si la base no responde, no dice que todo funciona', async () => {
@@ -108,7 +159,10 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       },
     });
     const e = await calcularEstadoPublico(rota);
-    expect(e.general).toBe('degradado');
+    expect(e.general).toBe('sin_datos');
+    // Y la medición con la base caída pinta la base en rojo (nunca verde).
+    const med = await medir(rota);
+    expect(med.niveles.base).toBe('caida');
   });
 
   it('un incidente del equipo pone la franja en rojo con su hora y al resolverlo vuelve a verde', async () => {
@@ -118,6 +172,7 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     const r = await m.llamar('POST', '/datos/admin/estado-publico', nuevo({ inicio }), token);
     expect(r.estado).toBe(200);
     const id = r.datos.id as string;
+    await medida(m);
 
     let pub = await m.llamar('GET', '/datos/estado-publico');
     expect(pub.estado).toBe(200);
@@ -182,6 +237,7 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       }),
       token,
     );
+    await medida(m);
     let pub = await m.llamar('GET', '/datos/estado-publico');
     expect(pub.datos.general).toBe('operativo');
     expect(pub.datos.mantenimientos).toHaveLength(1);
@@ -193,12 +249,26 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(pub.estado).toBe(200);
   });
 
-  it('las barras: gris antes del primer día con registro, nunca verde inventado', () => {
-    const { dias } = diasDe('web', [], Date.parse('2026-12-20T12:00:00Z'));
+  it('C-ESTADO-MEDIDO: las barras salen de lo medido; sin medición ni incidente, gris', () => {
+    const ahora = Date.parse('2026-12-20T12:00:00Z');
+    const porDia = new Map([
+      ['2026-12-18', { web: [1440, 0, 0] as [number, number, number] }],
+      ['2026-12-19', { web: [1440, 3, 2] as [number, number, number] }],
+      ['2026-12-20', { web: [700, 0, 12] as [number, number, number] }],
+    ]);
+    const { dias, disponibilidad } = diasDe('web', [], ahora, porDia);
     expect(dias).toHaveLength(90);
-    expect(dias.find((d) => d.fecha === '2026-12-14')?.nivel).toBe('sin_datos');
-    expect(dias.find((d) => d.fecha === '2026-12-15')?.nivel).toBe('operativo');
+    expect(dias.find((d) => d.fecha === '2026-12-17')?.nivel).toBe('sin_datos');
+    expect(dias.find((d) => d.fecha === '2026-12-18')?.nivel).toBe('operativo');
+    // Cinco minutos con problema pintan el día.
+    expect(dias.find((d) => d.fecha === '2026-12-19')?.nivel).toBe('degradado');
+    expect(dias.find((d) => d.fecha === '2026-12-20')?.nivel).toBe('caida');
+    expect(dias.find((d) => d.fecha === '2026-12-20')?.medidos).toBe(700);
     expect(dias.at(-1)?.fecha).toBe('2026-12-20');
+    // Solo los minutos observados cuentan: 3580 medidos, 14 perdidos y 3 × 0,3.
+    expect(disponibilidad).toBe(Math.round((1 - (2 + 0.9 + 12) / 3580) * 10_000) / 100);
+    // Ningún día medido: sin disponibilidad (no se inventa un 100 %).
+    expect(diasDe('web', [], ahora).disponibilidad).toBeNull();
   });
 });
 
@@ -500,6 +570,7 @@ describe('C-ESTADO-HORA-ACTUALIZACION: cada actualización con su hora real', ()
     expect((await publicar('resuelto', hace(60))).estado).toBe(200);
     // Una más vieja cargada al final no cambia el paso ni reabre el incidente.
     expect((await publicar('vigilando', hace(120))).estado).toBe(200);
+    await medida(m);
 
     const pub = await m.llamar('GET', '/datos/estado-publico');
     expect(pub.datos.general).toBe('operativo');
@@ -571,5 +642,244 @@ describe('C-ESTADO-HORA-ACTUALIZACION: cada actualización con su hora real', ()
       token,
     );
     expect(alCrear.estado).toBe(400);
+  });
+});
+
+/**
+ * C-ESTADO-MEDIDO (16 dic 2026, Richard por Gerencia: «el estado se mide, no se declara»). Cada
+ * servicio sale de su señal real con su umbral escrito (UMBRALES_MEDICION; docs/
+ * CENTRO-TRANSPARENCIA-MATRIZ.md); las lecturas no recorren tablas enteras; las sondas externas
+ * pintan la web; y la página llega con sus datos dentro.
+ */
+describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
+  afterEach(() => olvidarSondas());
+  const sql = (m: M, q: string, ...v: unknown[]) =>
+    m.DB.prepare(q)
+      .bind(...v)
+      .run();
+
+  it('ofertas vencidas → despacho; conductores sin ubicación → GPS; mensajes que no salen → notificaciones', async () => {
+    const m = mundo();
+    await equipo(m);
+    await sql(m, 'PRAGMA foreign_keys = OFF');
+    for (let i = 0; i < 12; i++)
+      await sql(
+        m,
+        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en, aviso_estado)
+         VALUES (?, 'c', 'v', ?, datetime('now'), datetime('now', '-2 minutes'), ?)`,
+        `op${i}`,
+        i < 6 ? 'vencida' : 'aceptada',
+        i < 5 ? 'no_enviado' : 'enviado',
+      );
+    for (let i = 0; i < 6; i++)
+      await sql(
+        m,
+        `INSERT INTO repartidores (usuario_id, conectado, ubicacion_en) VALUES (?, 1, datetime('now', ?))`,
+        `r${i}`,
+        i < 4 ? '-20 minutes' : '-1 minutes',
+      );
+    for (let i = 0; i < 6; i++)
+      await sql(
+        m,
+        `INSERT INTO sms_enviados (id, usuario_id, tipo, estado) VALUES (?, 'u', 'codigo', ?)`,
+        `s${i}`,
+        i < 2 ? 'fallido' : 'enviado',
+      );
+    const med = await medir(m.DB);
+    expect(med.niveles.despacho).toBe('degradado'); // 6 de 12 vencidas (50 %)
+    expect(med.niveles.gps).toBe('degradado'); // 4 de 6 sin ubicación
+    expect(med.niveles.notificaciones).toBe('degradado'); // 2 de 6 SMS y 5 de 12 avisos
+    expect(med.niveles.pagos).toBe('operativo');
+    expect(med.detalle.despacho).toContain('6 de 12 ofertas vencidas');
+    await guardarMedicion(m.DB, med);
+    olvidarCacheEstado(m.DB);
+    // El público ve el nivel, nunca los números.
+    const pub = await m.llamar('GET', '/datos/estado-publico');
+    expect(pub.datos.general).toBe('degradado');
+    expect(JSON.stringify(pub.datos)).not.toContain('ofertas vencidas');
+  });
+
+  it('pagos atascados y entregas de Flex atrasadas suben su servicio', async () => {
+    const m = mundo();
+    await equipo(m);
+    await sql(m, 'PRAGMA foreign_keys = OFF');
+    for (let i = 0; i < 5; i++)
+      await sql(
+        m,
+        `INSERT INTO avisos_stripe (id, tipo, estado, recibido_en) VALUES (?, 'payment_intent.succeeded', 'procesando', datetime('now', '-9 minutes'))`,
+        `ev${i}`,
+      );
+    for (let i = 0; i < 20; i++)
+      await sql(
+        m,
+        `INSERT INTO flex_webhook_entregas (webhook_id, empresa_id, evento_id, estado, proximo_en)
+         VALUES ('w', 'e', ?, 'pendiente', datetime('now', '-30 minutes'))`,
+        `f${i}`,
+      );
+    const med = await medir(m.DB);
+    expect(med.niveles.pagos).toBe('caida');
+    expect(med.niveles.flex).toBe('degradado');
+  });
+
+  it('las sondas externas pintan la web: lenta = amarillo, dos sin respuesta = rojo; sin sondas no se inventan', async () => {
+    const m = mundo();
+    await equipo(m);
+    expect((await medir(m.DB)).detalle.web).toContain('sin sondas externas');
+    recibirSondas(
+      JSON.stringify([
+        { nombre: 'portada', http: 200, ms: 6000 },
+        { nombre: 'api', http: 200, ms: 90 },
+      ]),
+    );
+    expect((await medir(m.DB)).niveles.web).toBe('degradado');
+    recibirSondas(
+      JSON.stringify([
+        { nombre: 'portada', http: 0, ms: 8000 },
+        { nombre: 'estado', http: 503, ms: 40 },
+        { nombre: 'api', http: 200, ms: 90 },
+      ]),
+    );
+    expect((await medir(m.DB)).niveles.web).toBe('caida');
+    // Sondas viejas (más de 90 s) no cuentan.
+    expect((await medir(m.DB, Date.now() + 120_000)).niveles.web).toBe('operativo');
+    // Basura en la cabecera: se ignora.
+    expect(recibirSondas('{"nombre":"<script>"}')).toBe(0);
+    expect(recibirSondas(JSON.stringify([{ nombre: 'X Y', http: 1, ms: 1 }]))).toBe(0);
+  });
+
+  it('el reloj manda sus sondas en la vuelta y quedan en la medición', async () => {
+    const m = mundo({ RELOJ_SECRETO: 's'.repeat(48) });
+    await equipo(m);
+    const r = await m.llamar('POST', '/datos/reloj', undefined, undefined, {
+      'x-reloj-secreto': 's'.repeat(48),
+      'x-sondas': JSON.stringify([
+        { nombre: 'portada', http: 0, ms: 8000 },
+        { nombre: 'api', http: 0, ms: 8000 },
+      ]),
+    });
+    expect(r.estado).toBe(200);
+    expect((await medir(m.DB)).niveles.web).toBe('caida');
+  });
+
+  it('ninguna lectura de la medición recorre una tabla entera (la base no se carga por medir)', async () => {
+    const vistas: string[] = [];
+    let envuelta: D1Database | undefined;
+    const m = mundo(
+      {},
+      {
+        envolver: (db) =>
+          (envuelta = new Proxy(db, {
+            get(t, p) {
+              if (p === 'prepare')
+                return (q: string) => {
+                  vistas.push(q);
+                  return t.prepare(q);
+                };
+              const v = Reflect.get(t, p) as unknown;
+              return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+            },
+          })),
+      },
+    );
+    await equipo(m);
+    vistas.length = 0;
+    await medir(envuelta!);
+    expect(vistas.length).toBeGreaterThanOrEqual(8);
+    for (const q of vistas) {
+      const plan = (
+        await m.DB.prepare(`EXPLAIN QUERY PLAN ${q.replace(/\?/g, "'-5 minutes'")}`).all<{
+          detail: string;
+        }>()
+      ).results.map((x) => x.detail);
+      const enteras = plan.filter((d) => /^SCAN \w+$/.test(d.trim()));
+      expect(enteras, `${q}\n${plan.join('\n')}`).toEqual([]);
+    }
+  });
+
+  it('la página /status llega con el estado dentro y sin «Cargando…»; el JSON no puede cerrar el script', async () => {
+    const m = mundo();
+    await equipo(m);
+    await medida(m);
+    const html = new Response(
+      '<html><body><main><p class="est-cargando" role="status">Loading status…</p></main></body></html>',
+      { headers: { 'content-type': 'text/html' } },
+    );
+    // Un reescritor mínimo (las pruebas no corren en Workers): cambia el párrafo y agrega al <body>.
+    class Reescritor {
+      private cambios: ((t: string) => string)[] = [];
+      on(sel: string, h: { element: (e: unknown) => void }) {
+        h.element({
+          setInnerContent: (x: string) =>
+            this.cambios.push((t) =>
+              sel === 'p.est-cargando'
+                ? t.replace(/(<p class="est-cargando"[^>]*>)[^<]*/, `$1${x}`)
+                : t,
+            ),
+          append: (x: string) =>
+            this.cambios.push((t) => (sel === 'body' ? t.replace('</body>', `${x}</body>`) : t)),
+        });
+        return this;
+      }
+      transform(r: Response) {
+        const cambios = this.cambios;
+        const cuerpo = new ReadableStream({
+          async start(c) {
+            c.enqueue(new TextEncoder().encode(cambios.reduce((a, f) => f(a), await r.text())));
+            c.close();
+          },
+        });
+        return new Response(cuerpo, { headers: new Headers(r.headers) });
+      }
+    }
+    vi.stubGlobal('HTMLRewriter', Reescritor);
+    try {
+      const r = await conEstadoInicial(html, '/status', m.DB);
+      const t = await r.text();
+      expect(t).toContain('<script id="estado-inicial" type="application/json">{');
+      expect(t).toContain('All systems operational');
+      expect(t).toContain('Last checked');
+      expect(t).not.toContain('Loading status');
+      expect(r.headers.get('cache-control')).toContain('s-maxage=45');
+      // Otra página no se toca.
+      const otra = new Response('<html><body></body></html>', {
+        headers: { 'content-type': 'text/html' },
+      });
+      expect(await (await conEstadoInicial(otra, '/privacy', m.DB)).text()).not.toContain(
+        'estado-inicial',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(jsonEnScript({ x: '</script><script>alert(1)</script>' })).not.toContain('</script>');
+  });
+
+  it('guarda solo si cambia o una vez por hora; los minutos de en medio se cuentan; la comprobación es la vuelta del reloj', async () => {
+    const m = mundo();
+    await equipo(m);
+    const base = Date.parse(new Date().toISOString().slice(0, 13) + ':00:00Z');
+    const en = (min: number) => base + min * 60_000;
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(1)))).toBe(true); // la primera
+    for (const min of [2, 3, 4])
+      expect(await guardarMedicion(m.DB, await medir(m.DB, en(min)))).toBe(false);
+    // Cambia: escribe, y cuenta los minutos 2, 3 y 4 con los niveles de antes.
+    await errores(m, UMBRAL_COMPONENTE.caida, '/datos/repartidor/estado');
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(5)))).toBe(true);
+    const fila = await m.DB.prepare('SELECT datos FROM estado_dias').first<{ datos: string }>();
+    const dia = JSON.parse(fila!.datos) as { m: Record<string, [number, number, number]> };
+    expect(dia.m.driver).toEqual([5, 0, 1]);
+    // La vuelta del reloj de las :09 deja su marca: la comprobación es esa, y los minutos 6 a 9 cuentan.
+    const ventana = new Date(en(9)).toISOString().slice(0, 16);
+    await m.DB.prepare("INSERT INTO config (clave, valor) VALUES ('reloj_marca', ?)")
+      .bind(`${ventana}e`)
+      .run();
+    olvidarCacheEstado(m.DB);
+    const e = await calcularEstadoPublico(m.DB, en(9) + 20_000);
+    expect(e.comprobado).toBe(new Date(en(9)).toISOString());
+    expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('caida');
+    const hoy = e.componentes.find((c) => c.clave === 'driver')?.dias.at(-1);
+    expect(hoy?.medidos).toBe(9);
+    // Una hora después sin cambios: escribe una vez (el latido de la hora).
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(61)))).toBe(true);
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(62)))).toBe(false);
   });
 });

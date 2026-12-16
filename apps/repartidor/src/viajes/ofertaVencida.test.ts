@@ -25,7 +25,7 @@ describe('la oferta vencida se cierra y la reoferta es otra tarjeta', () => {
   it('las dos tarjetas se montan por oferta y avisan al llegar a 0 s', () => {
     const inicio = leer('Inicio.tsx');
     expect(inicio).toMatch(/key=\{claveOferta\(ofertaViaje\)\}/);
-    expect(inicio).toMatch(/<Oferta\s+key=\{ofertaComida\.id\}/);
+    expect(inicio).toMatch(/<Oferta\s+key=\{claveOfertaComida\(ofertaComida\)\}/);
     expect(inicio).toMatch(/alVencer=/);
     expect(leer('viajes/OfertaViaje.tsx')).toMatch(/if \(quedan === 0\) alVencer\(\)/);
     expect(leer('grandes/Oferta.tsx')).toMatch(/if \(quedan === 0\) alVencer\?\.\(\)/);
@@ -37,7 +37,7 @@ describe('la oferta vencida se cierra y la reoferta es otra tarjeta', () => {
       /const quedan = Math\.max\(0, Math\.ceil\(\(vence - ahora\) \/ 1000\)\)/,
     );
     const inicio = leer('Inicio.tsx');
-    expect(inicio).toMatch(/ofertas\.find\(\(o\) => !vencidasAqui\.has\(`comida@\$\{o\.id\}`\)\)/);
+    expect(inicio).toMatch(/ofertaComidaParaMostrar\(ofertas, vencidasAqui\)/);
     expect(inicio).toMatch(/useEffect\(\(\) => \(\) => pararAlarmaOferta\('sesion'\), \[\]\)/);
   });
   it('al volver la app al frente, el inicio pregunta ya (no espera la vuelta del sondeo)', () => {

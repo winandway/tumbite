@@ -1,0 +1,6 @@
+## C-RESTAURACION-SIEMPRE: la restauración se prueba en cada corrida, con datos fijos (20 oct 2026)
+
+- **Qué estaba mal:** la prueba de restauración (C-RESTAURACION-AISLADA) solo corría si existía la base del recorrido local; en CI y en una computadora nueva se saltaba y `npm run verify` quedaba en verde sin haber restaurado nada.
+- **Qué se hizo:** `restauracionAislada.test.ts` tiene ahora dos partes. **Completa (siempre corre):** arma por la API un restaurante, un cliente, un repartidor y dos pedidos entregados con su dinero, respalda con el código de producción, restaura en otra base y exige mismas filas por tabla, ninguna llave rota, el mismo libro, la misma billetera por persona, la salud en ok y que el cliente entre y vea sus pedidos (`pruebas/restauracion.ts`). **Parcial (con la base del recorrido):** si no hay corrida, se salta con el texto «NO EJECUTADA», nunca en silencio.
+- **Comprobada en rojo:** quitando una tabla del respaldo, falla con «movimientos: 6 → 0».
+- **Lo que sigue sin probar:** la restauración sobre la base real de staging (espera autorización: sobrescribe datos) y los archivos del almacén (no se respaldan hoy; ver `docs/RECUPERACION-COMPLETA-2026-10-20.md`).

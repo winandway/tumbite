@@ -138,6 +138,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "papel",
     "actua_como"
   ],
+  "sesiones_cerradas": [
+    "id",
+    "motivo",
+    "cerrada_en"
+  ],
   "directorio_cuentas": [
     "usuario_id",
     "celda",
@@ -5269,5 +5274,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "texto_en",
     "creado_por",
     "creado_en"
+  ],
+  "estado_dias": [
+    "fecha",
+    "datos",
+    "actualizado_en"
   ]
 };

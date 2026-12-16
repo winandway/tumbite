@@ -1,0 +1,6 @@
+## C-DESLIZAR-RECIBE-EL-TOQUE — el recorrido desliza solo cuando el pulgar recibe el toque y espera la respuesta real (27 nov 2026) — todos los países
+
+- **Qué pasaba:** en la verificación de main, el paso «desconectar al conductor después de rechazar una oferta» caía a veces (en 3f9de33, tres veces seguidas; antes, de vez en cuando en 72d3c05, y se relanzaba). El rastro mostró que el deslizador no estaba ocupado ni desactivado, pero el gesto nunca mandó nada al servidor: justo después de cerrar la oferta, en las máquinas de GitHub algo tapaba el pulgar y el arrastre caía encima de otra cosa. En la Mac pasaba siempre.
+- **Arreglo (en la prueba, `e2e/recorrido/deslizar.ts`):** antes de arrastrar, `pulgar.click({ trial: true })` exige que el pulgar sea el que recibe el toque (espera a que nada lo tape y, si algo lo tapa para siempre, el error dice qué). `dejarConectado` espera la respuesta REAL de `POST /datos/repartidor/conectar` (no un tiempo fijo), exige que sea correcta y reintenta si el gesto no mandó nada.
+- **Cómo se comprueba:** el recorrido completo (es) pasa en la Mac con el arreglo; la verificación de main vuelve a verde.
+- **Qué NO tocar:** no volver a deslizar sin la prueba de ensayo ni a dar por hecho el cambio sin la respuesta del servidor; no «arreglarlo» relanzando hasta que pase.

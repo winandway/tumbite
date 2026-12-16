@@ -1,0 +1,5 @@
+## C-FLEX-NAVEGAR-RUTA · «Navegar la ruta» con varias paradas en Google Maps (Flex Fase 7, 13 nov 2026) — todos los países
+
+- **Qué es:** en «Mi ruta» del conductor (vista de mapa), además de «Iniciar navegación» (siguiente parada, en la app de mapas que elija: Google, Waze o Apple Maps, como antes), el botón «Navegar la ruta» abre Google Maps con las próximas paradas en orden. Pieza única `enlaceRutaGoogle` en `packages/compartido/src/flexNavegacion.ts`; botón en `apps/repartidor/src/flex/MiRuta.tsx`.
+- **Límite:** el enlace universal de Google (Maps URLs) admite 9 intermedios en la app o en la computadora (3 en el navegador del celular): un tramo lleva como mucho 10 paradas (9 + destino) y la pantalla dice «toca de nuevo para el siguiente tramo». Sin origen (Google parte del celular). Coordenadas con 6 decimales; sin coordenadas, la dirección. Waze y Apple Maps no admiten varias paradas en su enlace.
+- **Pruebas:** `packages/compartido/src/flexNavegacion.test.ts` (orden, 9 intermedias + destino y lo que queda, una sola parada, dirección, vacío).

@@ -1,0 +1,7 @@
+## C-CAMBIAR-FOTO-PERFIL · El conductor cambia su foto de perfil, con revisión (10 dic 2026, Richard) — todos los países
+
+- **Qué pidió:** hay conductores que se tomaron la selfie sin camisa. La toman otra vez con la cámara y el equipo ve la vieja y la nueva; si es otra persona, no se acepta.
+- **Cómo funciona:** Driver (`CambiarFotoPerfil.tsx`, en la verificación y en «Mi perfil») sube a `POST /datos/kyc/foto-perfil/cambio`; queda en `cambios_foto` como pendiente (índice único: una a la vez). No toca `kyc`: sigue la vieja y sigue trabajando. En Verificaciones (`CambiosFoto.tsx`) se decide en `POST /datos/admin/kyc/:id/cambio-foto`: aprobar exige la miniatura WebP (la hace el navegador) y cambia `selfie` y `selfie_miniatura` en el mismo lote; rechazar exige motivo, que llega al conductor. La anterior queda en el almacén y en `clave_anterior`. Se audita (`foto_perfil_aprobada` / `foto_perfil_rechazada`), sale en la campana del equipo y suma al número de Verificaciones. «Liberar foto» cierra la pendiente.
+- **Quién revisa:** solo el equipo (superadmin con `kyc.decidir`). El Gerente de Zona no revisa verificaciones hoy, así que tampoco esto.
+- **Prueba:** `apps/servidor/src/rutas/cambioFotoPerfil.test.ts`, `apps/repartidor/src/cambiarFoto.test.ts` y `apps/panel/src/panel/CambiosFoto.test.tsx` (en rojo antes de construirlo).
+- **No tocar:** la foto nueva SOLO por cámara; nunca cambiar `kyc` antes de aprobar; nunca borrar la foto anterior al aprobar.

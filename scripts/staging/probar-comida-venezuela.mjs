@@ -25,6 +25,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(URL_PRUEBAS);
@@ -637,7 +638,7 @@ try {
   exigir((await saldoRest()) === restFin, 'el saldo del restaurante cambió al cancelar');
   casos.push('comisión otra vez en 0 %; el pedido cancelado no le tocó el saldo a nadie');
 
-  const salud = ok(await pedir('GET', '/datos/salud'), 'salud');
+  const salud = saludDelGuion(await pedir('GET', '/datos/salud'));
   exigir(
     salud.piezas?.comidaPaises === 'ok',
     `salud comida por país: ${salud.piezas?.comidaPaises}`,

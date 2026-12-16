@@ -68,6 +68,11 @@
 .est-mantenimiento {
   background: #4a4f57;
 }
+.est-sin_datos {
+  background: #e9eaec;
+  color: #101010;
+  border: 1px solid #2a2a2a;
+}
 .est-sin {
   background: #f6f6f6;
   color: #101010;
@@ -217,6 +222,9 @@
 .est-n-mantenimiento {
   color: #4a4f57;
 }
+.est-n-sin_datos {
+  color: #666b73;
+}
 .est-barras-caja {
   margin-top: 12px;
 }
@@ -333,4 +341,31 @@
 }
 .est-todas[open] > summary {
   margin-bottom: 4px;
+}
+
+/* C-ESTADO-MEDIDO: la hora de la última medición y la leyenda de colores. */
+.est-comprobado {
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+.est-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: #444;
+}
+.est-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.est-leyenda i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
 }

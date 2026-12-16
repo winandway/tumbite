@@ -1,0 +1,5 @@
+## C-BONO-TOPE-DIARIO · el bono de bienvenida frena por el tope del día, no por un total (2 dic 2026, Richard: «póngale $300 por día… nosotros prometemos una cosa en un anuncio y luego no la cumplimos») — todos los países
+
+- **Qué se hizo.** Con el sí escrito de Richard en el chat («Sí, apruebo», 2 dic 2026), en producción: tope diario de 300 USD (30 000 centavos) por ciudad en el bono de clientes y de conductores; presupuesto de clientes al techo del código (10 000 USD); el regalo para todas las cuentas subió de 125 a 160 USD para entregar ya a las 7 cuentas que habían quedado sin bono (6 clientes de Ciudad Guayana y 1 conductor), comprobado: una sola vez cada una. Todo en `auditoria_admin` (`regalo_tope_300`, `regalo_todas`).
+- **En el código.** El techo del presupuesto del regalo de arranque de conductores pasa de 300 USD a 10 000 USD por ciudad (40 000 soles), igual que el de clientes: el freno es el tope del día.
+- **Candado.** `bonoUnaVez.test.ts`, «C-BONO-TOPE-DIARIO» (rojo comprobado con el techo viejo).
