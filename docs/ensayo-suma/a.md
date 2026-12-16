@@ -1,1 +1,1 @@
-# Ensayo de la cola: suma A, versión nueva empujada mientras estaba en la cola
+# Ensayo de la cola: suma A, tercera versión, empujada mientras su candidata se verificaba
