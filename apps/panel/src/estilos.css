@@ -8964,6 +8964,14 @@ body.modo-tableta .cabecera {
   margin-top: 2px;
   flex: none;
 }
+/* C-CANDIDATO-CAPITAL: capital, origen e inicio de cada candidato en la lista del superadmin. */
+.candidato-etiquetas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
 /* C-CANDIDATO-CAPITAL: qué es el cargo y qué prepara para el lanzamiento, arriba del formulario. */
 .form-gerente .gerentes-encabezado {
   border: 1px solid #2a2a2a;
