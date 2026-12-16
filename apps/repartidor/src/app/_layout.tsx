@@ -3,6 +3,7 @@
 // se definen al cargar el código, las ubicaciones llegan y nadie las procesa («No task registered»).
 import '../ubicacionFondo';
 import { type ErrorBoundaryProps, Stack, router } from 'expo-router';
+import { useCallback } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -23,6 +24,7 @@ import {
   fijarMedidorMeta,
 } from '@tumbite/movil';
 import { MetaEventos } from '@tumbite/meta-eventos';
+import { ActualizarPlay } from '@tumbite/actualizar-play';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
@@ -129,7 +131,7 @@ export default function Raiz() {
           <SobreLosBotones>
             <Stack screenOptions={{ headerShown: false }} />
             {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
-            <AvisoVersion app="repartidor" />
+            <AvisoVersionDriver />
             {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
             <RegionNoDisponible />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
@@ -142,4 +144,22 @@ export default function Raiz() {
       </TemaApp>
     </SafeAreaProvider>
   );
+}
+
+/**
+ * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): con la versión por debajo de la mínima, la pantalla que no
+ * se cierra espera a que termine el viaje, pedido o ruta en curso, y en Android «Actualizar» abre el
+ * flujo inmediato de Google Play (si Play no lo ofrece, la ficha de la tienda).
+ */
+function AvisoVersionDriver() {
+  const { api, usuario } = useSesion();
+  const enCurso = useCallback(
+    async () => (usuario ? (await api.trabajoEnCurso()).enCurso : false),
+    [api, usuario],
+  );
+  const actualizarDentro = useCallback(
+    async () => (ActualizarPlay ? ActualizarPlay.inmediato() : false),
+    [],
+  );
+  return <AvisoVersion app="repartidor" enCurso={enCurso} actualizarDentro={actualizarDentro} />;
 }
