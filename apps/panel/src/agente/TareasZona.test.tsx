@@ -21,7 +21,7 @@ vi.mock('./zonaPanel', () => ({
   }),
 }));
 
-const { TareasZona } = await import('./TareasZona');
+const { TareasZona, TEXTOS_TAREAS_ZONA } = await import('./TareasZona');
 const ZONA = { id: 'VE-EJ', nombre: 'Ciudad Ejemplo' };
 
 afterEach(() => {
@@ -34,13 +34,15 @@ describe('C-AVISOS-ZONA-LOCALES · panel del Gerente', () => {
     respuesta = {
       zona: ZONA,
       plazoHoras: 24,
-      tareas: [{ tipo: 'panico_sin_responsable', horas: 3 }],
+      tareas: [{ tipo: 'panico_copiado', horas: 3 }],
       reporte: null,
       contactoPanico: null,
       miNumeroFinal: '0011',
     };
     render(<TareasZona idioma="es" />);
-    expect(await screen.findByText(/Ciudad Ejemplo no tiene contacto de pánico/)).toBeTruthy();
+    expect(
+      await screen.findByText(/El contacto de pánico de Ciudad Ejemplo es el de otra ciudad/),
+    ).toBeTruthy();
     expect(screen.getByText(/termina en 0011/)).toBeTruthy();
     await userEvent.click(screen.getByTestId('tarea-zona-ser-yo'));
     expect(screen.getByRole('alert').textContent).toBe('Marca la casilla para aceptar.');
@@ -60,15 +62,32 @@ describe('C-AVISOS-ZONA-LOCALES · panel del Gerente', () => {
       zona: ZONA,
       plazoHoras: 24,
       tareas: [],
-      reporte: [{ tipo: 'panico_sin_responsable', horas: 2, aCargo: ['Ana E.', 'Luis G.'] }],
+      reporte: [{ tipo: 'panico_copiado', horas: 2, aCargo: ['Ana E.', 'Luis G.'] }],
       contactoPanico: null,
       miNumeroFinal: '0022',
     };
     render(<TareasZona idioma="en" />);
     const r = await screen.findByTestId('reporte-zona');
-    expect(r.textContent).toContain('Panic contact missing');
+    expect(r.textContent).toContain('Panic contact is from another city');
     expect(r.textContent).toContain('Assigned to: Ana E., Luis G.');
     expect(r.textContent).not.toContain('..');
+  });
+
+  it('C-SIN-AVISO-PANICO-SIN-RESPONSABLE: «falta el contacto de pánico» no se muestra nunca', async () => {
+    respuesta = {
+      zona: ZONA,
+      plazoHoras: 24,
+      tareas: [{ tipo: 'panico_sin_responsable', horas: 30 }],
+      reporte: [{ tipo: 'panico_sin_responsable', horas: 30, aCargo: ['Ana E.'] }],
+      contactoPanico: null,
+      miNumeroFinal: '0011',
+    };
+    const { container } = render(<TareasZona idioma="es" />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('tareas-zona')).toBeNull();
+    expect(container.textContent).not.toMatch(/contacto de pánico/i);
+    expect(Object.keys(TEXTOS_TAREAS_ZONA.es.que)).not.toContain('panico_sin_responsable');
+    expect(Object.keys(TEXTOS_TAREAS_ZONA.en.corto)).not.toContain('panico_sin_responsable');
   });
 
   it('verificaciones: cada conductor con lo que le falta y su botón «Completar», que abre su verificación', async () => {

@@ -99,7 +99,6 @@ import {
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { exigirResponsableAlActivar, zonaSinTelefonoPanico } from '../panicoZona';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
 import { pinParaViajeNuevo } from './ajustesViaje';
@@ -480,8 +479,8 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
   // Antes de tocar nada: la compuerta del servicio y la comisión en la moneda de la ciudad.
   await exigirPuedeEncender(c, d.servicio, pais);
   await exigirComisionEnMoneda(db, d.servicio, { pais, moneda });
-  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se abre.
-  await exigirResponsableAlActivar(db, d.zona.id);
+  // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
+  // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
   // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
   // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
@@ -554,8 +553,6 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       zona: { id: d.zona.id, pais, moneda },
       tarifa: fila ? tarifaPublica(fila) : null,
       estado,
-      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico (todavía sin conductores).
-      sinResponsablePanico: await zonaSinTelefonoPanico(db, d.zona.id),
     },
     201,
   );

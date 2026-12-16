@@ -1652,6 +1652,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/become-zone-manager-your-city",
+  "titulo": "Lleva Divoox a tu ciudad: sé su Gerente de Zona",
+  "resumen": "Si te registras en una ciudad donde Divoox todavía no abre, o que no tiene Gerente de Zona, te damos las gracias y te invitamos a ser su Gerente de Zona. Llenas un formulario corto y el equipo de Divoox te llama.",
+  "preguntas": [
+   "¿Cómo llevo Divoox a mi ciudad?",
+   "¿Cómo me postulo para Gerente de Zona?",
+   "¿Qué pasa si mi ciudad todavía no tiene Divoox?",
+   "¿Tengo que invertir un monto exacto en publicidad?",
+   "¿Cuándo me llaman?"
+  ],
+  "pasos": [
+   "Crea tu cuenta en Divoox con tu ciudad.",
+   "En el inicio, toca «Puedes ser el Gerente de Zona →».",
+   "Llena el formulario corto y toca «Enviar».",
+   "Espera la llamada del equipo de Divoox en el horario que elegiste."
+  ],
+  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Toca «Puedes ser el Gerente de Zona →» y llena el formulario corto: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si invertirías en publicidad local y el mejor horario para llamarte. Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver. Al enviarlo, el equipo de Divoox lo revisa y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir. En la web pasa lo mismo: al entrar a tu cuenta ves la invitación, y el botón abre el formulario de Gerente de Zona con tu ciudad ya escrita."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/zone-group",
   "titulo": "Grupo de tu zona: la bienvenida al registrarte en Divoox Driver",
   "resumen": "Al terminar tu registro en Divoox Driver, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Grupo de tu zona».",
@@ -5247,6 +5267,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "To top up, go to their sales point and pay them in person."
   ],
   "cuerpo": "Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → \"My team and invitations\", at the top, always. For your first days, your Manager's card also shows at the top of Home, with Call and WhatsApp one tap away. \"See all in My team\" opens the rest. \"Join the team WhatsApp group\" takes you to the group for drivers in your city. Only drivers in the Manager's city see that button: if you move to another city, you still see your Manager, but not the group. \"Where to buy balance\" shows your Manager's address or landmark, their hours and the \"Directions\" button, which opens your maps app. You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly. If your city does not have a Zone Manager yet, you see Divoox Support: \"Message Support\", the help guides and \"Top up balance\" in the app with the payment methods of your country. You never get an empty card. The first time, Divoox Driver asks whether your Zone Manager can see where you are. Tap “Allow” or “Not now”. If you allow it, they see you on their map only while you are online and not on a trip, so they can send you ride requests from their customers. Nothing is shared while you are offline. You can change it any time under “My team” with “My Zone Manager sees my location”. If you say no, you keep working as usual. As on any team, your Zone Manager sees your name, phone, vehicle with its plate, and whether you are online or o…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/become-zone-manager-your-city",
+  "titulo": "Bring Divoox to your city: become its Zone Manager",
+  "resumen": "If you sign up in a city where Divoox has not opened yet, or that has no Zone Manager, we thank you and invite you to be its Zone Manager. You fill out a short form and the Divoox team calls you.",
+  "preguntas": [
+   "How do I bring Divoox to my city?",
+   "How do I apply to be a Zone Manager?",
+   "What happens if Divoox is not in my city yet?",
+   "Do I have to invest an exact amount in advertising?",
+   "When will you call me?"
+  ],
+  "pasos": [
+   "Create your Divoox account with your city.",
+   "On the home screen, tap “You can be the Zone Manager →”.",
+   "Fill out the short form and tap “Send”.",
+   "Wait for the Divoox team to call you at the time you chose."
+  ],
+  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. Tap “You can be the Zone Manager →” and fill out the short form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you would invest in local advertising, and the best time to call you. What you type is saved automatically: if you close the app halfway, it is there when you come back. Once you send it, the Divoox team reviews it and calls you at the time you chose. “Not now” closes the invitation and it does not come back. The same happens on the web: when you open your account you see the invitation, and the button opens the Zone Manager form with your city already filled in."
  },
  {
   "idioma": "en",

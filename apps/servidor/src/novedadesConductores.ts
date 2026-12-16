@@ -6,6 +6,7 @@ import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
 import novedad_2026_12_15_ubicacion_todo_el_tiempo from './novedades/novedad-2026-12-15-ubicacion-todo-el-tiempo';
 import novedad_2026_12_15_sin_foto_al_conectar from './novedades/novedad-2026-12-15-sin-foto-al-conectar';
+import novedad_2026_12_15_gerente_de_zona from './novedades/novedad-2026-12-15-gerente-de-zona';
 import novedad_2026_12_15_contacto_atencion from './novedades/novedad-2026-12-15-contacto-atencion';
 import novedad_2026_12_15_atras_no_rechaza from './novedades/novedad-2026-12-15-atras-no-rechaza';
 import novedad_2026_12_14_licencia_reverso from './novedades/novedad-2026-12-14-licencia-reverso';
@@ -20,6 +21,7 @@ export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_16_un_solo_telefono,
   novedad_2026_12_15_ubicacion_todo_el_tiempo,
   novedad_2026_12_15_sin_foto_al_conectar,
+  novedad_2026_12_15_gerente_de_zona,
   novedad_2026_12_15_contacto_atencion,
   novedad_2026_12_15_atras_no_rechaza,
   novedad_2026_12_14_licencia_reverso,

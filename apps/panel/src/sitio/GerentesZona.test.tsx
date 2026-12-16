@@ -191,3 +191,19 @@ describe('C-POSTULACION-GERENTE: página y formulario de Gerente de Zona', () =>
     expect(screen.getByLabelText('Nombre y apellido')).toHaveValue('Andrea Rojas');
   });
 });
+
+describe('C-CANDIDATO-GERENTE · la invitación del registro trae su ciudad al formulario', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+    window.localStorage.clear();
+  });
+
+  it('con ?zona=Novi la casilla «Ciudad o zona» llega llena', async () => {
+    window.localStorage.clear();
+    window.history.replaceState(null, '', '/zone-managers?zona=Novi');
+    render(<FormGerente idioma="en" />);
+    await waitFor(() =>
+      expect((screen.getByLabelText('City or area') as HTMLInputElement).value).toBe('Novi'),
+    );
+  });
+});

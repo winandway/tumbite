@@ -276,6 +276,7 @@ import {
   SegmentadoDriver,
   AvisoLugarCuenta,
   AvisoActivarAvisos,
+  TarjetaInvitacionGerente,
   HojaAvisosApagados,
   useHojaSinAvisos,
   useAvisoActivarVisible,
@@ -4840,6 +4841,10 @@ export function Inicio() {
       {!estado?.activo ? (
         <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />
       ) : null}
+      {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. Va DEBAJO de
+          lo que el conductor usa para trabajar: llega un momento después (lee su ciudad) y arriba
+          empujaba el deslizador de conectarse justo cuando lo tocaba (C-INVITACION-SIN-EMPUJAR). */}
+      {!estado?.activo ? <TarjetaInvitacionGerente /> : null}
       {mensajesResto}
     </>
   );
