@@ -20,6 +20,10 @@ const dias = (nivel: NivelEstado = 'operativo') =>
     nivel,
     minutos: 0,
     medidos: nivel === 'sin_datos' ? 0 : 1440,
+    disponibilidad: nivel === 'sin_datos' ? null : 100,
+    degradados: 0,
+    caidos: 0,
+    incidentes: [] as string[],
   }));
 
 const incidente = (extra: Partial<IncidentePublico> = {}): IncidentePublico => ({
@@ -162,6 +166,57 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     expect(barras).toHaveLength(90);
     expect(barras[0]?.className).toContain('est-b-sin_datos');
     expect(barras[0]?.getAttribute('aria-label')).toMatch(/No data/);
+  });
+
+  it('C-ESTADO-VENTANITA-DIA: al pasar el mouse sale la ventanita con el día, su % y el detalle', async () => {
+    const e = estado({
+      historial: [incidente({ id: 'inc-9', estado: 'resuelto', fin: '2026-12-15T21:42:00.000Z' })],
+    });
+    const d = e.componentes[0]!.dias;
+    d[88] = {
+      ...d[88]!,
+      nivel: 'degradado',
+      disponibilidad: 99.12,
+      degradados: 30,
+      caidos: 4,
+      incidentes: ['inc-9'],
+    };
+    d[10] = { ...d[10]!, nivel: 'sin_datos', disponibilidad: null, medidos: 0 };
+    servidor(e);
+    render(<Estado idioma="en" />);
+    await screen.findByText('All systems operational');
+    const barras = document.querySelectorAll<HTMLButtonElement>(
+      '.est-componente:first-child .est-barra',
+    );
+    expect(barras[88]?.className).toContain('est-b-degradado');
+    await userEvent.hover(barras[88]!);
+    const v = screen.getByRole('tooltip');
+    expect(v.querySelector('strong')?.textContent).toBe('99.12 %');
+    expect(v.textContent).toMatch(/4 min of outage/);
+    expect(v.textContent).toMatch(/30 min with errors or slow responses/);
+    const enlace = v.querySelector('a');
+    expect(enlace?.getAttribute('href')).toBe('#incidente-inc-9');
+    expect(document.getElementById('incidente-inc-9')).not.toBeNull();
+    // Un día sin medición: «No data yet», nunca un porcentaje.
+    await userEvent.hover(barras[10]!);
+    const v2 = screen.getByRole('tooltip');
+    expect(v2.textContent).toMatch(/No data yet/);
+    expect(v2.textContent).not.toMatch(/%/);
+  });
+
+  it('C-ESTADO-VENTANITA-DIA: en el celular se abre al tocar y se cierra con «Cerrar»', async () => {
+    servidor(estado({}));
+    render(<Estado idioma="es" />);
+    await screen.findByText('Todos los sistemas funcionan');
+    const barra = document.querySelectorAll<HTMLButtonElement>(
+      '.est-componente:first-child .est-barra',
+    )[80]!;
+    await userEvent.click(barra);
+    const v = screen.getByRole('tooltip');
+    expect(v.textContent).toMatch(/100 % disponible/);
+    expect(v.textContent).toMatch(/Sin fallas medidas/);
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('si no carga, lo dice y deja reintentar (nunca dice que todo funciona)', async () => {

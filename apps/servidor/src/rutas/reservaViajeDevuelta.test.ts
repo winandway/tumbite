@@ -307,7 +307,14 @@ describe('C-RESERVA-VIAJE-DEVUELTA: la reparación del reloj y su fecha de corte
       e.admin.token,
     );
     expect(lista.datos.reservas).toEqual([
-      { operacionId: id, conductorId: 'cond-antes', monto: 69 },
+      // Con nombre (o su id si la cuenta no está) y moneda: la pantalla de soporte los muestra.
+      {
+        operacionId: id,
+        conductorId: 'cond-antes',
+        monto: 69,
+        nombre: 'cond-antes',
+        moneda: 'USD',
+      },
     ]);
     const d = await e.m.llamar(
       'POST',

@@ -32,6 +32,7 @@ import { verificarOidcGithub } from '../oidcGithub';
 /**
  * C-PAGINA-ESTADO (15 dic 2026) — todos los países.
  * - `GET /datos/estado-publico`: lo que lee la página pública (sin sesión, con caché; nunca escribe).
+ * - `GET /datos/estado-publico/resumen`: el punto del pie (C-ESTADO-PIE-EN-VIVO), de la misma caché.
  * - `POST /datos/estado-publico/publicacion`: la publicación de la plataforma queda en el registro
  *   INTERNO (firmada con el token OIDC de GitHub, sin secretos). C-ESTADO-SIN-DESPLIEGUES: ya no abre
  *   ninguna entrada pública.
@@ -45,6 +46,19 @@ type C = Context<{ Bindings: Env; Variables: Variables }>;
 export async function responderEstadoPublico(c: C) {
   const datos = await estadoPublicoConCache(base(c));
   return c.json(datos, 200, {
+    'Cache-Control': 'public, max-age=30, s-maxage=45',
+    'X-Robots-Tag': 'noindex',
+  });
+}
+
+/**
+ * C-ESTADO-PIE-EN-VIVO (16 dic 2026, Gerencia): el punto del pie de todas las páginas públicas, como
+ * Stripe o Atlassian. Solo el color general y la última comprobación (unos pocos bytes), de la MISMA
+ * caché de 45 s que la página: mirar no escribe ni vuelve a leer la base.
+ */
+export async function responderResumenEstado(c: C) {
+  const { general, comprobado } = await estadoPublicoConCache(base(c));
+  return c.json({ general, comprobado }, 200, {
     'Cache-Control': 'public, max-age=30, s-maxage=45',
     'X-Robots-Tag': 'noindex',
   });
