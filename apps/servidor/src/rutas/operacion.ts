@@ -3894,7 +3894,9 @@ export async function correrRelojUnaVez(
           // con el mismo margen que las periódicas (12 s); ya hecho el de la hora, solo si sobra
           // tiempo (8 s). Antes siempre eran 8 s: con vueltas de más de 8 s se aplazaba hora tras hora.
           const hora = turnoDe('hora', ventana);
-          const limite = marcas[t.nombre] === hora ? TIEMPO_FONDO_MS : TIEMPO_PERIODICAS_MS;
+          // C-ESTADO-MEDICION-10-MIN: el que decide solo si le toca tiene siempre el margen de 12 s.
+          const limite =
+            marcas[t.nombre] === hora && !t.turnoPropio ? TIEMPO_FONDO_MS : TIEMPO_PERIODICAS_MS;
           if (quedoPeriodica || Date.now() - inicio > limite) return { aplazada: true };
           // Una escritura por hora como mucho: la primera vez que corre en esa hora.
           if (marcas[t.nombre] !== hora) await marcarPeriodica(db, tarea, t.nombre, hora);
@@ -4418,12 +4420,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     // C-RELOJ-FONDO: sin apuro; corre después de las urgentes y nunca les come el turno.
     fondo: true,
-    // C-ESTADO-MEDIDO: + 1 la medición del minuto (una fila por día, reescrita).
+    // C-ESTADO-MEDICION-10-MIN (16 dic 2026): mide cada 10 minutos. Antes, como fondo, tenía un solo
+    // turno por hora en un minuto suelto y la página quedó 75 minutos en gris («sin datos»).
+    turnoPropio: true,
+    // C-ESTADO-MEDIDO: + 1 la medición (una fila por día, reescrita).
     escriturasEsperadas: 5,
     correr: async (_env, db) => {
-      const { estadoPublicoToca, vueltaEstadoPublico } = await import('../estadoPublico');
+      const { estadoPublicoToca, medicionLeToca, vueltaEstadoPublico } =
+        await import('../estadoPublico');
       // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
       if (!estadoPublicoToca()) return { saltada: 'minuto_reservado' };
+      // Una sola fila (la del día): si la última medición tiene menos de 10 minutos, no hace nada más.
+      if (!(await medicionLeToca(db))) return { saltada: 'medida_reciente' };
       return vueltaEstadoPublico(db);
     },
   },

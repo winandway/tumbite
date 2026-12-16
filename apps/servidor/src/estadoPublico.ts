@@ -2,11 +2,13 @@
 import {
   COMPONENTES_ESTADO,
   DIAS_HISTORIAL_ESTADO,
+  MINUTOS_ENTRE_MEDICIONES,
   MS_MEDICION_VIGENTE,
   NIVEL_DE_GRAVEDAD,
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
   MINUTOS_PARA_DISPONIBILIDAD,
+  nivelDeDisponibilidad,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -410,9 +412,6 @@ export async function medir(db: D1Database, ahora = Date.now()): Promise<Medicio
   return { en: new Date(ahora).toISOString(), niveles, detalle };
 }
 
-/** Cuántos minutos de problema hacen falta para pintar el día de amarillo o rojo. */
-export const MINUTOS_PARA_PINTAR_DIA = 5;
-
 /** El día guardado: minutos medidos, degradados y caídos por servicio, y la última medición. */
 type DiaGuardado = {
   m: Partial<Record<ComponenteEstado, [number, number, number]>>;
@@ -428,8 +427,11 @@ const leerDia = (json: string | null | undefined): DiaGuardado => {
   }
 };
 
-/** Un hueco más largo que esto entre dos mediciones guardadas no se da por medido. */
-const MINUTOS_HUECO_MEDIDO = 65;
+/**
+ * Un hueco más largo que esto entre dos mediciones guardadas no se da por medido (el mismo plazo
+ * después del cual la página pasa a gris: C-ESTADO-MEDICION-10-MIN).
+ */
+const MINUTOS_HUECO_MEDIDO = MS_MEDICION_VIGENTE / 60_000;
 const minutoDe = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
 const mismosNiveles = (a: Medicion, b: Medicion) =>
   COMPONENTES_ESTADO.every((c) => a.niveles[c] === b.niveles[c]);
@@ -447,10 +449,24 @@ function sumarMinutos(m: DiaGuardado['m'], niveles: Medicion['niveles'], n: numb
 }
 
 /**
- * Guarda la medición, como la conciliación de billeteras (C-RELOJ-OCIOSO-SIN-ESCRITURAS): UNA
- * escritura solo si algo cambió de nivel, o una vez por hora; un minuto sin cambios no escribe. Los
- * minutos entre dos guardadas tenían los niveles de la anterior (si hubieran cambiado, se habría
- * guardado), y así se cuentan. Devuelve si escribió.
+ * C-ESTADO-MEDICION-10-MIN: ¿toca medir? Una sola lectura (la fila más reciente): sí si no hay
+ * medición o la última tiene 10 minutos o más. Si falla la lectura, mide (mejor medir de más).
+ */
+export async function medicionLeToca(db: D1Database, ahora = Date.now()): Promise<boolean> {
+  const fila = await db
+    .prepare('SELECT datos FROM estado_dias ORDER BY fecha DESC LIMIT 1')
+    .first<{ datos: string }>()
+    .catch(() => null);
+  const u = leerDia(fila?.datos).u;
+  if (!u) return true;
+  return Math.floor(ahora / 60_000) - minutoDe(u.en) >= MINUTOS_ENTRE_MEDICIONES;
+}
+
+/**
+ * Guarda la medición (C-RELOJ-OCIOSO-SIN-ESCRITURAS): una escritura por medición, y se mide cada
+ * 10 minutos (C-ESTADO-MEDICION-10-MIN), así que son seis por hora como mucho. Cada medición vale
+ * por los minutos hasta la siguiente, como un monitor que comprueba cada pocos minutos; un hueco de
+ * más de 30 minutos no se da por medido. Devuelve si escribió.
  */
 export async function guardarMedicion(db: D1Database, med: Medicion): Promise<boolean> {
   const fecha = med.en.slice(0, 10);
@@ -462,8 +478,9 @@ export async function guardarMedicion(db: D1Database, med: Medicion): Promise<bo
   const u = previo.u;
   const hueco = u ? minutoDe(med.en) - minutoDe(u.en) : Infinity;
   const seguido = hueco >= 0 && hueco <= MINUTOS_HUECO_MEDIDO;
-  const cambio =
-    !u || !seguido || !mismosNiveles(u, med) || u.en.slice(0, 13) !== med.en.slice(0, 13);
+  // C-ESTADO-MEDICION-10-MIN: cada medición (una cada 10 minutos) queda guardada; dos en el mismo
+  // minuto, solo si cambió algo.
+  const cambio = !u || !seguido || !mismosNiveles(u, med) || hueco >= MINUTOS_ENTRE_MEDICIONES;
   if (!cambio) return false;
   const mal = (m: Medicion) => COMPONENTES_ESTADO.some((c) => m.niveles[c] !== 'operativo');
   med.desde = mal(med) ? (u && seguido && mal(u) ? (u.desde ?? u.en) : med.en) : null;
@@ -491,46 +508,28 @@ export async function guardarMedicion(db: D1Database, med: Medicion): Promise<bo
 
 /**
  * Los días medidos de los últimos 90, la medición guardada más reciente y la hora de la última
- * comprobación: la última vuelta del reloj (su marca de cada minuto, que ya existe) si llegó después
- * de la guardada y dentro de su hora; si no, la de la guardada. Los minutos entre la guardada y la
- * última vuelta se cuentan aquí, en memoria (mirar no escribe).
+ * comprobación, que es la de esa medición (C-ESTADO-MEDICION-10-MIN: se guarda cada una, así que la
+ * hora es real; antes se tomaba la marca del reloj, que corre aunque la medición no corra).
  */
 export async function leerMediciones(db: D1Database): Promise<{
   porDia: Map<string, DiaGuardado['m']>;
   ultima: Medicion | null;
   comprobado: string | null;
 }> {
-  const [dias, marca] = await db.batch([
-    db.prepare(
+  const dias = await db
+    .prepare(
       `SELECT fecha, datos FROM estado_dias WHERE fecha >= date('now', '-${DIAS_HISTORIAL_ESTADO} days')
        ORDER BY fecha`,
-    ),
-    db.prepare("SELECT valor FROM config WHERE clave = 'reloj_marca'"),
-  ]);
+    )
+    .all<{ fecha: string; datos: string }>();
   const porDia = new Map<string, DiaGuardado['m']>();
   let ultima: Medicion | null = null;
-  for (const f of (dias?.results ?? []) as { fecha: string; datos: string }[]) {
+  for (const f of dias.results ?? []) {
     const d = leerDia(f.datos);
     porDia.set(f.fecha, d.m);
     if (d.u && (!ultima || d.u.en > ultima.en)) ultima = d.u;
   }
-  if (!ultima) return { porDia, ultima, comprobado: null };
-  const vuelta = String((marca?.results?.[0] as { valor?: string } | undefined)?.valor ?? '')
-    .split(' ')
-    .map((x) => x.slice(0, 16))
-    .filter((x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x))
-    .sort()
-    .at(-1);
-  const enVuelta = vuelta ? `${vuelta}:00.000Z` : null;
-  const hueco = enVuelta ? minutoDe(enVuelta) - minutoDe(ultima.en) : -1;
-  if (!enVuelta || hueco <= 0 || hueco > MINUTOS_HUECO_MEDIDO)
-    return { porDia, ultima, comprobado: ultima.en };
-  const hoy = enVuelta.slice(0, 10);
-  const m = { ...(porDia.get(hoy) ?? {}) };
-  const desdeMinuto = Math.max(minutoDe(ultima.en) + 1, minutoDe(`${hoy}T00:00:00Z`));
-  sumarMinutos(m, ultima.niveles, minutoDe(enVuelta) + 1 - desdeMinuto);
-  porDia.set(hoy, m);
-  return { porDia, ultima, comprobado: enVuelta };
+  return { porDia, ultima, comprobado: ultima?.en ?? null };
 }
 
 // ─────────────────────────────── Incidentes guardados
@@ -677,36 +676,51 @@ export function diasDe(
     const finDia = Math.min(ini + DIA_MS, ahora);
     const fecha = new Date(ini).toISOString().slice(0, 10);
     const [medidos, degradados, caidos] = porDia.get(fecha)?.[componente] ?? [0, 0, 0];
-    let nivel: NivelEstado = medidos > 0 ? 'operativo' : 'sin_datos';
-    if (caidos >= MINUTOS_PARA_PINTAR_DIA) nivel = 'caida';
-    else if (caidos + degradados >= MINUTOS_PARA_PINTAR_DIA) nivel = 'degradado';
+    let nivelIncidente: NivelEstado | null = null;
     let minutosIncidente = 0;
     let perdidoIncidente = 0;
+    const incidentesDia: string[] = [];
     for (const i of propios) {
       const a = Math.max(Date.parse(i.inicio), ini);
       const b = Math.min(i.fin ? Date.parse(i.fin) : ahora, finDia);
       if (b <= a) continue;
       const n = NIVEL_DE_GRAVEDAD[i.gravedad];
-      nivel = nivel === 'sin_datos' ? n : peorNivel(nivel, n);
+      nivelIncidente = nivelIncidente ? peorNivel(nivelIncidente, n) : n;
+      incidentesDia.push(i.id);
       const m = (b - a) / 60_000;
       minutosIncidente += m;
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
     if (!medidoDesde && (medidos > 0 || minutosIncidente > 0)) medidoDesde = fecha;
+    // C-ESTADO-VENTANITA-DIA: lo observado y lo perdido de ESE día.
+    let obsDia = 0;
+    let perdDia = 0;
     if (medidos > 0) {
-      observados += medidos;
-      perdidos += Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
+      obsDia = medidos;
+      perdDia = Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
     } else if (minutosIncidente > 0) {
       // Sin medición ese día, pero el equipo registró el incidente: se observa el día entero.
-      observados += Math.max(0, (finDia - ini) / 60_000);
-      perdidos += perdidoIncidente;
+      obsDia = Math.max(0, (finDia - ini) / 60_000);
+      perdDia = Math.min(obsDia, perdidoIncidente);
     }
+    observados += obsDia;
+    perdidos += perdDia;
+    const dispDia =
+      obsDia > 0 ? Math.max(0, Math.floor((1 - perdDia / obsDia) * 10_000) / 100) : null;
+    // El color, por el rango de su disponibilidad; un incidente publicado ese día nunca queda en verde.
+    let nivel: NivelEstado = dispDia === null ? 'sin_datos' : nivelDeDisponibilidad(dispDia);
+    if (nivelIncidente)
+      nivel = nivel === 'sin_datos' ? nivelIncidente : peorNivel(nivel, nivelIncidente);
     dias.push({
       fecha,
       nivel,
       minutos: Math.round(Math.max(minutosIncidente, caidos + degradados)),
       medidos,
+      disponibilidad: dispDia,
+      degradados,
+      caidos,
+      incidentes: incidentesDia,
     });
   }
   // C-ESTADO-DISPONIBILIDAD-MEDIDA: sin 24 horas observadas no hay porcentaje (sería presumir).

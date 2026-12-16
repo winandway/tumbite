@@ -869,6 +869,40 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     vi.restoreAllMocks();
   });
 
+  it('C-ESTADO-MEDICION-10-MIN: el reloj le da turno cada vuelta aunque la vuelta pase de 8 s (no una vez por hora)', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    let reloj = Date.parse('2026-12-16T10:05:05Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => reloj);
+    const lento: TareaReloj = {
+      nombre: 'minuto_lento',
+      critica: false,
+      correr: async () => {
+        reloj += 9_000;
+      },
+    };
+    let corridas = 0;
+    const medicion: TareaReloj = {
+      nombre: 'medicion',
+      critica: false,
+      fondo: true,
+      turnoPropio: true,
+      correr: async () => {
+        corridas++;
+      },
+    };
+    await m.DB.prepare("INSERT INTO config (clave, valor) VALUES ('reloj_periodicas', ?)")
+      .bind(JSON.stringify({ medicion: '2026-12-16T10' }))
+      .run();
+    // Ya tuvo su turno de la hora y la vuelta tarda 9 s: un fondo común espera a las 11.
+    for (const minuto of ['10:06', '10:07']) {
+      reloj = Date.parse(`2026-12-16T${minuto}:05Z`);
+      await vueltaReal(m, `2026-12-16T${minuto}`, [lento, medicion]);
+    }
+    expect(corridas).toBe(2);
+    vi.restoreAllMocks();
+  });
+
   it('C-RELOJ-PESADAS: la vuelta anota primero las tareas lentas o que leen mucho (14 dic 2026)', async () => {
     const { correrReloj, pesadasDeLaVuelta } = await import('./rutas/operacion');
     expect(

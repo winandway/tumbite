@@ -369,3 +369,88 @@
   height: 12px;
   border-radius: 2px;
 }
+
+/* C-ESTADO-VENTANITA-DIA: la ventanita oscura de cada día (como status.claude.com). */
+.est-barras-caja {
+  position: relative;
+}
+.est-barra-activa {
+  opacity: 0.75;
+}
+.est-ventanita {
+  position: absolute;
+  top: 44px;
+  z-index: 5;
+  width: max-content;
+  max-width: min(300px, 90vw);
+  transform: translateX(-50%);
+  background: #101010;
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.est-ventanita[data-lado='izq'] {
+  transform: translateX(-12px);
+}
+.est-ventanita[data-lado='der'] {
+  transform: translateX(calc(-100% + 12px));
+}
+.est-ventanita p {
+  margin: 0;
+}
+.est-v-fecha {
+  color: #d9dadd;
+}
+.est-v-pct {
+  margin-top: 4px !important;
+}
+.est-v-pct strong {
+  font-size: 1rem;
+}
+.est-v-operativo strong {
+  color: #3fd07a;
+}
+.est-v-degradado strong {
+  color: #f2b705;
+}
+.est-v-caida strong {
+  color: #ff5a64;
+}
+.est-v-sin {
+  margin-top: 4px !important;
+  color: #b9bbc0;
+  font-weight: 600;
+}
+.est-v-detalle {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.est-v-detalle li + li {
+  margin-top: 2px;
+}
+.est-v-detalle a {
+  color: #fff;
+  text-decoration: underline;
+}
+.est-v-cobertura {
+  color: #b9bbc0;
+}
+.est-v-cerrar {
+  margin-top: 8px;
+  background: transparent;
+  border: 1px solid #4a4f57;
+  color: #fff;
+  border-radius: 6px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .est-ventanita {
+    top: 38px;
+  }
+}

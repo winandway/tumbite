@@ -133,7 +133,11 @@ import { marketing } from './rutas/marketing';
 import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales';
 import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
-import { estadoPublicoRutas, responderEstadoPublico } from './rutas/estadoPublico';
+import {
+  estadoPublicoRutas,
+  responderEstadoPublico,
+  responderResumenEstado,
+} from './rutas/estadoPublico';
 import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
@@ -445,6 +449,8 @@ app.use('/datos/*', (c, next) =>
 // C-PAGINA-ESTADO: lo que lee la página pública de estado. Antes del esquema, la sesión y las compuertas
 // de versión: sin sesión, con caché de 45 s y nunca escribe (si la base está ocupada, igual responde).
 app.get('/datos/estado-publico', (c) => responderEstadoPublico(c));
+// C-ESTADO-PIE-EN-VIVO: el punto del pie de todas las páginas públicas (misma caché, unos bytes).
+app.get('/datos/estado-publico/resumen', (c) => responderResumenEstado(c));
 app.use('/datos/cuentas/entrar', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/registro', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/recuperar', limiteIntentosPersistente(5, 60_000));

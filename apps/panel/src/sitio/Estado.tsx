@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-object-injection -- las claves son componentes, niveles, gravedades y estados de las listas cerradas de la página de estado (validadas con zod en el servidor) */
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, CircleHelp, TriangleAlert, Wrench } from 'lucide-react';
 import {
   type ComponenteEstado,
@@ -70,6 +70,14 @@ export const TEXTOS_ESTADO = {
     soporte: 'Escríbele a soporte',
     termina: 'Termina',
     verTodas: 'Ver todas las actualizaciones ({n})',
+    hastaAhora: 'hasta ahora',
+    disponible: 'disponible',
+    sinDatosTodavia: 'Sin datos todavía',
+    sinFallas: 'Sin fallas medidas',
+    minDegradado: '{n} min con errores o lentitud',
+    minCaido: '{n} min de interrupción',
+    medidoMin: 'Medido {m} de 1440 min',
+    cerrar: 'Cerrar',
   },
   en: {
     titulo: 'Divoox Status',
@@ -113,6 +121,14 @@ export const TEXTOS_ESTADO = {
     soporte: 'Contact support',
     termina: 'Ends',
     verTodas: 'See all updates ({n})',
+    hastaAhora: 'so far',
+    disponible: 'uptime',
+    sinDatosTodavia: 'No data yet',
+    sinFallas: 'No measured issues',
+    minDegradado: '{n} min with errors or slow responses',
+    minCaido: '{n} min of outage',
+    medidoMin: 'Measured {m} of 1440 min',
+    cerrar: 'Close',
   },
 };
 
@@ -287,7 +303,10 @@ function Incidente({
   const titulo = idioma === 'en' ? i.tituloEn : i.tituloEs;
   const cerrado = i.estado === 'resuelto' || i.estado === 'completado';
   return (
-    <article className={`est-incidente est-g-${cerrado ? 'cerrado' : i.gravedad}`}>
+    <article
+      id={`incidente-${i.id}`}
+      className={`est-incidente est-g-${cerrado ? 'cerrado' : i.gravedad}`}
+    >
       {abierto ? (
         <>
           <h3>{titulo}</h3>
@@ -309,39 +328,137 @@ function Incidente({
   );
 }
 
-function etiquetaDia(d: DiaEstado, idioma: Idioma) {
+/** C-ESTADO-VENTANITA-DIA: el porcentaje de un día, con dos decimales (100 se escribe «100»). */
+const porcentajeDia = (p: number) => (p >= 100 ? '100' : p.toFixed(2));
+
+function etiquetaDia(d: DiaEstado, idioma: Idioma, hoy: boolean) {
   const t = enIdioma(TEXTOS_ESTADO, idioma);
-  const fecha = fechaDia(d.fecha, idioma);
-  if (d.nivel === 'sin_datos') return `${fecha}: ${t.sinRegistros}`;
-  const cobertura = d.medidos
-    ? ` · ${t.cobertura.replace('{m}', String(d.medidos)).replace('{d}', '1440')}`
-    : '';
-  if (d.nivel === 'operativo') return `${fecha}: ${t.sinIncidentes}${cobertura}`;
-  return `${fecha}: ${enIdioma(NOMBRES_NIVEL[d.nivel], idioma)} · ${d.minutos} min${cobertura}`;
+  const fecha = `${fechaDia(d.fecha, idioma)}${hoy ? ` (${t.hastaAhora})` : ''}`;
+  if (d.disponibilidad === null) return `${fecha}: ${t.sinDatosTodavia}`;
+  return `${fecha}: ${porcentajeDia(d.disponibilidad)} % ${t.disponible}`;
 }
 
-function Barras({ dias, idioma }: { dias: DiaEstado[]; idioma: Idioma }) {
-  const [elegido, setElegido] = useState<number | null>(null);
+/**
+ * C-ESTADO-VENTANITA-DIA (16 dic 2026, Richard por Gerencia, como status.claude.com [REA]): al pasar
+ * el mouse por una barra (o al tocarla en el celular) sale una ventanita oscura con la fecha, la
+ * disponibilidad medida de ese día en negrita y el detalle: minutos con errores o lentitud, minutos
+ * de interrupción y los incidentes de ese día con su enlace. Sin medición: «Sin datos todavía», nunca
+ * un porcentaje. Todo sale de lo que ya vino del servidor: mirar no escribe nada.
+ */
+function Barras({
+  dias,
+  idioma,
+  incidentes,
+}: {
+  dias: DiaEstado[];
+  idioma: Idioma;
+  incidentes: Map<string, IncidentePublico>;
+}) {
+  const t = enIdioma(TEXTOS_ESTADO, idioma);
+  const [abierto, setAbierto] = useState<{ k: number; x: number; fijo: boolean } | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto?.fijo) return;
+    const fuera = (ev: PointerEvent) => {
+      if (caja.current && !caja.current.contains(ev.target as Node)) setAbierto(null);
+    };
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setAbierto(null);
+    };
+    document.addEventListener('pointerdown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('pointerdown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [abierto?.fijo]);
+  const abrir = (k: number, boton: HTMLElement, fijo: boolean) => {
+    const c = caja.current?.getBoundingClientRect();
+    const b = boton.getBoundingClientRect();
+    const x = c && c.width ? (b.left + b.width / 2 - c.left) / c.width : k / dias.length;
+    setAbierto({ k, x, fijo });
+  };
+  const d = abierto ? dias[abierto.k] : undefined;
+  const ultimo = dias.length - 1;
+  const idVentana = useId();
   return (
-    <div className="est-barras-caja">
+    <div
+      className="est-barras-caja"
+      ref={caja}
+      onMouseLeave={() => setAbierto((a) => (a?.fijo ? a : null))}
+    >
       <div className="est-barras" role="list">
-        {dias.map((d, k) => (
+        {dias.map((dia, k) => (
           <button
             type="button"
             role="listitem"
-            key={d.fecha}
-            className={`est-barra est-b-${d.nivel}`}
-            title={etiquetaDia(d, idioma)}
-            aria-label={etiquetaDia(d, idioma)}
-            onMouseEnter={() => setElegido(k)}
-            onFocus={() => setElegido(k)}
-            onClick={() => setElegido(k)}
+            key={dia.fecha}
+            className={`est-barra est-b-${dia.nivel}${abierto?.k === k ? ' est-barra-activa' : ''}`}
+            aria-label={etiquetaDia(dia, idioma, k === ultimo)}
+            aria-describedby={abierto?.k === k ? idVentana : undefined}
+            onMouseEnter={(ev) => {
+              if (!abierto?.fijo) abrir(k, ev.currentTarget, false);
+            }}
+            onFocus={(ev) => {
+              if (!abierto?.fijo) abrir(k, ev.currentTarget, false);
+            }}
+            onClick={(ev) => {
+              if (abierto?.fijo && abierto.k === k) setAbierto(null);
+              else abrir(k, ev.currentTarget, true);
+            }}
           />
         ))}
       </div>
-      <p className="est-barra-detalle" aria-live="polite">
-        {elegido !== null && dias[elegido] ? etiquetaDia(dias[elegido], idioma) : ' '}
-      </p>
+      {d && abierto ? (
+        <div
+          id={idVentana}
+          role="tooltip"
+          className="est-ventanita"
+          style={{ left: `${Math.min(Math.max(abierto.x * 100, 0), 100)}%` }}
+          data-lado={abierto.x < 0.25 ? 'izq' : abierto.x > 0.75 ? 'der' : 'centro'}
+        >
+          <p className="est-v-fecha">
+            {fechaDia(d.fecha, idioma)}
+            {abierto.k === ultimo ? ` · ${t.hastaAhora}` : ''}
+          </p>
+          {d.disponibilidad === null ? (
+            <p className="est-v-sin">{t.sinDatosTodavia}</p>
+          ) : (
+            <>
+              <p className={`est-v-pct est-v-${d.nivel}`}>
+                <strong>{porcentajeDia(d.disponibilidad)} %</strong> {t.disponible}
+              </p>
+              <ul className="est-v-detalle">
+                {d.caidos > 0 ? <li>{t.minCaido.replace('{n}', String(d.caidos))}</li> : null}
+                {d.degradados > 0 ? (
+                  <li>{t.minDegradado.replace('{n}', String(d.degradados))}</li>
+                ) : null}
+                {d.caidos === 0 && d.degradados === 0 && !d.incidentes.length ? (
+                  <li>{t.sinFallas}</li>
+                ) : null}
+                {d.incidentes.map((id) => {
+                  const i = incidentes.get(id);
+                  return i ? (
+                    <li key={id}>
+                      <a href={`#incidente-${id}`}>{idioma === 'en' ? i.tituloEn : i.tituloEs}</a>
+                    </li>
+                  ) : null;
+                })}
+                {d.medidos > 0 && d.medidos < 1440 && abierto.k !== ultimo ? (
+                  <li className="est-v-cobertura">
+                    {t.medidoMin.replace('{m}', String(d.medidos))}
+                  </li>
+                ) : null}
+              </ul>
+            </>
+          )}
+          {abierto.fijo ? (
+            <button type="button" className="est-v-cerrar" onClick={() => setAbierto(null)}>
+              {t.cerrar}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -375,6 +492,10 @@ export function Estado({ idioma }: { idioma: Idioma }) {
   // C-ESTADO-MEDIDO: la página llega con el estado dentro (lo pone el servidor): nunca «Cargando…».
   const [e, setE] = useState<EstadoPublico | null>(estadoInicial);
   const [falla, setFalla] = useState(false);
+  // C-ESTADO-VENTANITA-DIA: los incidentes por id, para enlazarlos desde la ventanita de cada día.
+  const porId = new Map(
+    [...(e?.activos ?? []), ...(e?.historial ?? [])].map((i) => [i.id, i] as const),
+  );
   // «Reintentar» sube la vuelta y la página se vuelve a leer.
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
@@ -473,7 +594,7 @@ export function Estado({ idioma }: { idioma: Idioma }) {
                       {enIdioma(NOMBRES_NIVEL[c.nivel], idioma)}
                     </span>
                   </div>
-                  <Barras dias={c.dias} idioma={idioma} />
+                  <Barras dias={c.dias} idioma={idioma} incidentes={porId} />
                   <div className="est-barras-pie">
                     {/* En el celular, como los grandes, se ven los últimos 30 días. */}
                     <span className="est-solo-ancho">{t.hace90}</span>
