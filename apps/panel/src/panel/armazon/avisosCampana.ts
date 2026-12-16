@@ -33,6 +33,7 @@ const TEXTOS = {
     caja: 'Caja de un Gerente de Zona: falta fondo',
     pedido: 'Pedido nuevo',
     incidencia: 'Incidencia en una entrega',
+    estado: 'Página de estado',
     otro: 'Aviso',
   },
   en: {
@@ -52,6 +53,7 @@ const TEXTOS = {
     caja: 'Zone Manager cash: fund running out',
     pedido: 'New order',
     incidencia: 'Delivery issue',
+    estado: 'Status page',
     otro: 'Notification',
   },
 };
@@ -98,6 +100,9 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
     // C-CAJA-SIN-NEGATIVO: falta fondo, fondo bajo o fondo en otra moneda; en Saldo de Gerentes.
     case 'caja':
       return `${raiz}/agents`;
+    // C-ESTADO-AVISA-EQUIPO: la página de estado en amarillo o rojo, en «Estado público».
+    case 'estado':
+      return `${raiz}/public-status`;
     default:
       return raiz;
   }
