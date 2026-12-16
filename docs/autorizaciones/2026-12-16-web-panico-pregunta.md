@@ -34,3 +34,5 @@ Qué se cambia: en un pánico nuevo se avisa a cada persona de la ciudad con pan
 Riesgo: nunca se usa el número de nadie sin que esa persona lo acepte; el equipo central sigue recibiendo todo pánico como antes; los toques repetidos no repiten avisos. Gasto acotado: SMS con el tope por persona y diario de siempre, WhatsApp de utilidad.
 
 Cómo se vuelve atrás: cada persona apaga su interruptor al instante; quitar panico.zona desde «Permisos de gerentes» corta los avisos a esa persona; revertir los tres commits deja las dos tablas nuevas sin uso.
+
+Aprobado-por: Gerencia (sesión Gerencia de relevo, 16 dic 2026; orden de Richard citada en el papel)
