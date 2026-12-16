@@ -1,0 +1,7 @@
+## C-FICHAS-SIN-ASISTENTE-VIRTUAL · las fichas de las tiendas nunca presentan a soporte como una máquina (16 dic 2026, Gerencia) — todos los países · fichas de Google Play y App Store de las tres apps
+
+- **Qué se rompió:** el 16 dic, las cuatro fichas publicadas de Divoox Driver en Google Play (en-US, es-419, es-ES y es-US) seguían diciendo «our virtual assistant» y «nuestra asistente virtual». Eso choca con C-CAMILA-SIN-AVISO.
+- **Causa real:** el texto viejo se subió antes de la regla del 18 nov. El JSON del repositorio ya estaba corregido, pero la ficha publicada no se volvió a enviar, y nada impedía que una edición futura metiera otra vez la frase.
+- **Qué se hizo:** Gerencia corrigió la ficha en la consola, en la misma tanda que la 0.1.115. La prueba `apps/servidor/src/fichasSinAsistenteVirtual.test.ts` revisa todos los archivos de fichas: `fichas-google-play.json`, `ficha-apple-cliente-viajes.json`, `fichas-app-store.mjs`, `fichaApple.mjs` y `ficha-por-app.mjs`. Falla si alguno dice «asistente virtual», «virtual assistant», «inteligencia artificial», «chatbot» o «bot».
+- **Cómo comprobar (vista en ROJO antes del arreglo):** se puso en `fichas-google-play.json` la frase vieja «our virtual assistant or a person on the team answers» y la prueba falló (1 de 6). Al restaurar el archivo, quedó en verde (6 de 6).
+- **Qué NO tocar:** no se quita ningún archivo de la lista ni se afloja la expresión. Un archivo de fichas nuevo se agrega a `FICHAS`. Los textos legales (la política de privacidad) sí explican cómo se procesan los mensajes, y no son fichas.
