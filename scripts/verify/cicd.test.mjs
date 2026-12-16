@@ -598,10 +598,13 @@ describe('C-VERIFY-PANTALLAS-EN-TRENES: las pruebas de pantalla corren en main, 
   it('verify.yml dice lo mismo que esRamaCompleta en las pantallas, el veredicto y su nombre', () => {
     const condicion =
       "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/fase-tren-') || startsWith(github.ref, 'refs/heads/cola/'))";
-    // candado visual, recorrido, nombre del veredicto y COMPLETO: las cuatro con la misma condición.
-    expect(verify.split(condicion).length - 1).toBe(4);
+    // El nombre del veredicto depende SOLO de la rama: pedir pantallas no convierte una rama suelta
+    // en «verify-listo». Candado visual, recorrido y COMPLETO: la rama completa o las pantallas pedidas.
     expect(verify).toContain(`name: \${{ ${condicion} && 'verify-listo' || 'verify-rama' }}`);
-    expect(verify).toContain(`COMPLETO: \${{ ${condicion} }}`);
+    const pedidas = `(${condicion.slice(1, -1)} || inputs.pantallas == true || contains(github.event.head_commit.message, '[pantallas]'))`;
+    expect(verify.split(`&& ${pedidas} }}`).length - 1).toBe(2);
+    expect(verify).toContain(`COMPLETO: \${{ ${pedidas} }}`);
+    expect(verify.split(condicion).length - 1).toBe(1);
     const prefijos = [...condicion.matchAll(/refs\/heads\/([\w/-]+)'/g)].map((m) => m[1]);
     expect(prefijos).toEqual(['main', 'fase-tren-', 'cola/']);
     for (const p of prefijos) expect(esRamaCompleta(p === 'main' ? p : `${p}x`)).toBe(true);
@@ -656,5 +659,18 @@ describe('C-VERIFY-PANTALLAS-EN-TRENES: las pruebas de pantalla corren en main, 
     expect(leer('scripts/verify/tren.mjs')).toContain(
       "'name,status,conclusion,headSha,event,headBranch'",
     );
+  });
+
+  it('EN ROJO: una rama suelta puede pedir sus pantallas y saber si su rama está verde', () => {
+    const disparo = verify.slice(
+      verify.indexOf('workflow_dispatch:'),
+      verify.indexOf('\nconcurrency:'),
+    );
+    expect(disparo).toContain('inputs:');
+    expect(disparo).toContain('pantallas:');
+    expect(disparo).toContain('type: boolean');
+    const nube = leer('scripts/verify/nube.mjs');
+    expect(nube).toContain("'-f', 'pantallas=true'");
+    expect(nube).toContain('veredictoTren(corridas, sha, { soloCompletas: false })');
   });
 });
