@@ -1,3 +1,4 @@
+import { CORREOS_SOPORTE } from './correosSoporte';
 import { CODIGOS_RESTRINGIDOS } from './jurisdiccionesRestringidas';
 
 /**
@@ -178,14 +179,14 @@ export const TEXTOS_REGION_NO_DISPONIBLE = {
     cuerpo:
       'Por las leyes de sanciones de Estados Unidos, Divoox no ofrece sus servicios ni acepta pagos en Cuba, Irán, Corea del Norte, Siria ni en las regiones de Crimea, Donetsk y Luhansk.',
     error: 'Divoox no está disponible en tu región.',
-    ayuda: '¿Crees que es un error? Escríbenos a support@divoox.com.',
+    ayuda: `¿Crees que es un error? Escríbenos a ${CORREOS_SOPORTE.divoox}.`,
   },
   en: {
     titulo: 'Divoox is not available in your region',
     cuerpo:
       'Under U.S. sanctions laws, Divoox does not offer its services or accept payments in Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk and Luhansk regions.',
     error: 'Divoox is not available in your region.',
-    ayuda: 'Think this is a mistake? Write to us at support@divoox.com.',
+    ayuda: `Think this is a mistake? Write to us at ${CORREOS_SOPORTE.divoox}.`,
   },
 } as const;
 

@@ -1,5 +1,6 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import {
+  CORREOS_SOPORTE,
   CABECERA_PAIS_SIMULADO,
   CODIGO_REGION_NO_DISPONIBLE,
   COOKIE_PAIS_SIMULADO,
@@ -122,7 +123,7 @@ main{max-width:520px;padding:40px 24px;text-align:center}
 h1{font-size:24px;line-height:1.3;margin:0 0 12px}p{font-size:16px;line-height:1.55;color:#4a4f57;margin:0 0 12px}
 .ayuda{font-size:14px;color:#666B73;margin-top:20px}.ayuda a{color:#C20A1A}
 .codigo{font-size:12px;color:#666B73;margin-top:16px;letter-spacing:.5px}
-</style></head><body><main data-testid="region-no-disponible"><p class="marca">Divoo<span>x</span></p><div class="tarjeta"><h1>${escapar(t.titulo)}</h1><p>${escapar(t.cuerpo)}</p><p class="ayuda">${escapar(t.ayuda).replace('support@divoox.com', '<a href="mailto:support@divoox.com">support@divoox.com</a>')}</p><p class="codigo">HTTP 451</p></div></main></body></html>`;
+</style></head><body><main data-testid="region-no-disponible"><p class="marca">Divoo<span>x</span></p><div class="tarjeta"><h1>${escapar(t.titulo)}</h1><p>${escapar(t.cuerpo)}</p><p class="ayuda">${escapar(t.ayuda).replace(CORREOS_SOPORTE.divoox, `<a href="mailto:${CORREOS_SOPORTE.divoox}">${CORREOS_SOPORTE.divoox}</a>`)}</p><p class="codigo">HTTP 451</p></div></main></body></html>`;
 }
 
 function idiomaDe(c: Context): 'es' | 'en' {
