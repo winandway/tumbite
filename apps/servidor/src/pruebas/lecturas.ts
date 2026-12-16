@@ -118,11 +118,10 @@ export async function sembrarCatalogo(db: D1Database, historia = 100_000): Promi
     `INSERT INTO calificaciones (pedido_id, estrellas_restaurante, estrellas_repartidor, comentario)
        SELECT id, CASE WHEN CAST(substr(id, 7) AS INTEGER) % 9 = 0 THEN NULL ELSE 1 + CAST(substr(id, 7) AS INTEGER) % 5 END,
          5, '' FROM pedidos WHERE id >= 'vol-h-' AND id < 'vol-h.' AND CAST(substr(id, 7) AS INTEGER) % 3 = 0`,
+    // C-LIMITES-D1: los siete días salen de una lista, no de una unión de siete partes (D1 acepta cinco).
     `${serie(v.restaurantes)} INSERT INTO horarios_restaurante (restaurante_id, dia, abre, cierra)
-       SELECT 'vol-r-' || i, d.dia, '08:00', '15:00' FROM n, (SELECT 0 AS dia UNION ALL SELECT 1 UNION ALL SELECT 2
-         UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) d
-       UNION ALL SELECT 'vol-r-' || i, d.dia, '18:00', '02:00' FROM n, (SELECT 0 AS dia UNION ALL SELECT 1
-         UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) d
+       SELECT 'vol-r-' || i, d.dia, '08:00', '15:00' FROM n, (SELECT value AS dia FROM json_each('[0,1,2,3,4,5,6]')) d
+       UNION ALL SELECT 'vol-r-' || i, d.dia, '18:00', '02:00' FROM n, (SELECT value AS dia FROM json_each('[0,1,2,3,4,5,6]')) d
          WHERE i % 2 = 0`,
     `${serie(60)} INSERT INTO cierres_restaurante (id, restaurante_id, fecha)
        SELECT 'vol-ci-' || i, 'vol-r-' || (i * 7), date('now', '+' || (i % 5) || ' days') FROM n`,

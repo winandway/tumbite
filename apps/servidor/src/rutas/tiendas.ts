@@ -36,6 +36,7 @@ import { exigirFotoPropia } from '../fotoPropia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirMiRestaurante } from './catalogo';
 import { modoAguaDe } from '../agua';
+import { patronLike } from '../limitesD1';
 
 /**
  * Tiendas · Fase 1: el catálogo (C-TIENDAS-CATALOGO). Todos los países. El comercio elige su tipo
@@ -130,7 +131,7 @@ tiendas.get('/mi-restaurante/productos', async (c) => {
     donde.push(
       "(p.nombre_es LIKE ? ESCAPE '\\' OR p.nombre_en LIKE ? ESCAPE '\\' OR p.marca LIKE ? ESCAPE '\\' OR p.sku = ? OR p.codigo_barras = ?)",
     );
-    const patron = `%${q.q.replace(/[\\%_]/g, (x) => `\\${x}`)}%`;
+    const patron = patronLike(q.q, 'contiene');
     valores.push(patron, patron, patron, q.q, q.q);
   }
   if (q.categoria) {
@@ -620,7 +621,7 @@ tiendas.get('/tiendas/:id/productos', async (c) => {
   const donde = ['p.comercio_id = ?', DISPONIBLE_HOY, "p.restriccion <> 'prescription'"];
   const valores: unknown[] = [t.id];
   if (q.q) {
-    const patron = `%${q.q.replace(/[\\%_]/g, (x) => `\\${x}`)}%`;
+    const patron = patronLike(q.q, 'contiene');
     donde.push(
       "(p.nombre_es LIKE ? ESCAPE '\\' OR p.nombre_en LIKE ? ESCAPE '\\' OR p.marca LIKE ? ESCAPE '\\' OR p.codigo_barras = ?)",
     );
@@ -661,7 +662,7 @@ tiendas.get('/tiendas-buscar', async (c) => {
   const db = base(c);
   const zona = await zonaPara(db, q.lat, q.lng);
   if (!zona) return c.json({ resultados: [] });
-  const patron = `%${q.q.replace(/[\\%_]/g, (x) => `\\${x}`)}%`;
+  const patron = patronLike(q.q, 'contiene');
   const { results } = await db
     .prepare(
       `SELECT p.*, o.precio, o.precio_oferta, r.nombre AS tienda, r.lat AS tlat, r.lng AS tlng, r.abierto

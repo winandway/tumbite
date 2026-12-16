@@ -148,6 +148,7 @@ import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { pasaTurnstile } from '../turnstile';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { textoParaLike } from '../limitesD1';
 
 /**
  * C-AGENTE-DIVOOX (18 nov 2026): las rutas del Agente Divoox.
@@ -1684,7 +1685,10 @@ agentes.get('/admin/agentes/cuentas', async (c) => {
         WHERE u.activo = 1 AND (lower(u.correo) = ?1 ${digitos.length >= 7 ? "OR u.telefono_canonico LIKE '%' || ?2" : ''})
         LIMIT 8`,
     )
-    .bind(...(digitos.length >= 7 ? [q, digitos] : [q]))
+    // C-LIMITES-D1: el final buscado, a la medida de los 50 bytes de D1 (un número largo respondía 500).
+    .bind(
+      ...(digitos.length >= 7 ? [q, textoParaLike(digitos, 'termina', { escapar: false })] : [q]),
+    )
     .all<Record<string, string | null>>();
   return c.json({
     cuentas: results.map((r) => ({

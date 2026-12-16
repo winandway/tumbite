@@ -65,6 +65,7 @@ import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import { esDeRevision } from '../revisionAislada';
 import { traducirDespues } from '../traduccionMenu';
+import { patronLike } from '../limitesD1';
 
 export const catalogo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -1333,7 +1334,7 @@ catalogo.get('/admin/restaurantes', async (c) => {
   }
   if (q) {
     filtros.push('r.nombre LIKE ?');
-    valores.push(`${q}%`);
+    valores.push(patronLike(q, 'empieza', { escapar: false }));
   }
   // C-PERMISOS-FINOS: solo los comercios de la zona y los servicios de quien mira, en la consulta.
   const alc = alcanceObjetoSql(accesoDe(c), 'restaurante', 'r.id');

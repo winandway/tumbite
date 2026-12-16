@@ -33,6 +33,7 @@ import {
   nuevoIdFlex,
   sentenciaAuditoria,
 } from './autorizacion';
+import { patronLike } from '../limitesD1';
 
 /**
  * Divoox Flex · envíos, paquetes, eventos de custodia y etiquetas. Un envío = un destino con
@@ -470,7 +471,7 @@ flexEnvios.get('/empresas/:id/envios', async (c) => {
     condiciones.push(
       '(e.referencia_externa LIKE ? OR e.destinatario_nombre LIKE ? OR e.direccion LIKE ?)',
     );
-    const like = `%${q.q}%`;
+    const like = patronLike(q.q, 'contiene', { escapar: false });
     valores.push(like, like, like);
   }
   const { results } = await db
@@ -522,7 +523,7 @@ flexEnvios.get('/empresas/:id/paquetes', async (c) => {
     condiciones.push(
       '(p.codigo_seguimiento LIKE ? OR p.codigo_etiqueta LIKE ? OR e.referencia_externa LIKE ? OR e.destinatario_nombre LIKE ?)',
     );
-    const like = `%${q.q}%`;
+    const like = patronLike(q.q, 'contiene', { escapar: false });
     valores.push(like, like, like, like);
   }
   if (q.centro) {
