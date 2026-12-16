@@ -30,3 +30,6 @@ Si sale mal: a un conductor de la flota se le podría borrar algo que era suyo (
 ## Cómo se vuelve atrás
 
 Apagar el interruptor levanta todas las pausas del corte al instante. Para quitar el crédito de la flota y la exclusión del regalo: revertir el commit y publicar por el tren. Los asientos `paso_flota` quedan en el libro como historial; si hiciera falta devolver un regalo borrado, se carga a mano con la doble firma de siempre.
+
+Aprobado-por: Gerencia (sesión Gerencia de relevo, 16 dic 2026; orden de Richard en el chat de Gerencia, citada en el papel)
+Cambio: 5f788ea9a8
