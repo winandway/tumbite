@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 // El Agente Divoox de punta a punta (C-AGENTE-DIVOOX, 18 nov 2026) — todos los países con prepago.
 // Recorre el circuito por la API, como las pantallas:
 //   el equipo enciende la ciudad de pruebas y anota el fondo → el agente entra en dos pasos →
@@ -356,7 +357,7 @@ try {
     `conciliación: fondo ${fin.fondo}, deuda 0, pagado ${fin.pagado}, vendido ${fin.vendido}`,
   );
 
-  const salud = (await pedir('GET', '/datos/salud')).d;
+  const salud = saludDelGuion(await pedir('GET', '/datos/salud'));
   exigir(salud.piezas?.agentes === 'ok', `salud agentes: ${salud.piezas?.agentes}`);
   casos.push('la salud de agentes está en verde');
 

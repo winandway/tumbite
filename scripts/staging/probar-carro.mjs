@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 // Divoox Carro de punta a punta (C-CARRO-GUION, 14 nov 2026) — Venezuela y EE. UU. Hermano de
 // probar-moto-venezuela.mjs: pide por la API, como las apps y el panel,
@@ -659,7 +660,7 @@ try {
     }
   }
 
-  const salud = (await pedir('GET', '/datos/salud')).d;
+  const salud = saludDelGuion(await pedir('GET', '/datos/salud'));
   exigir(salud.piezas?.viajes === 'ok', `salud viajes: ${salud.piezas?.viajes}`);
   casos.push('la salud de viajes sigue en verde');
 } finally {

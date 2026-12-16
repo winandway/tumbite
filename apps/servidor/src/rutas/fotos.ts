@@ -168,6 +168,9 @@ media.get('/media/docs-grande/:archivo', async (c) => {
  * y se sirven en su dirección de siempre, /docs/<nombre>.webp: la plataforma entrega primero lo que
  * está en el paquete y, si no está ahí, llega aquí. Las sube `scripts/docs/subir-capturas-almacen.mjs`
  * desde docs/capturas-almacen/. Solo lee.
+ * C-VISTA-PREVIA-CAPTURAS (16 dic 2026): si el almacén no la tiene, sigue al servidor de archivos del
+ * paquete. En la vista previa (Cloudflare, el servidor atiende primero) devolvía 404 a capturas que SÍ
+ * estaban en el paquete y la lupa de Docs no abría nada.
  */
 const CAPTURA_ALMACEN = /^[a-z0-9-]{1,100}\.webp$/;
 
@@ -185,13 +188,14 @@ media.on(['GET', 'HEAD'], '/docs/:archivo', async (c, siguiente) => {
   });
   if (c.req.method === 'HEAD') {
     const dato = await almacen(c.env).head(clave);
-    if (!dato) return c.text('No encontrado', 404);
+    // C-VISTA-PREVIA-CAPTURAS: si no está en el almacén, la del paquete (sigue al servidor de archivos).
+    if (!dato) return siguiente();
     if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
     headers.set('etag', dato.httpEtag);
     return new Response(null, { headers });
   }
   const obj = await almacen(c.env).get(clave);
-  if (!obj) return c.text('No encontrado', 404);
+  if (!obj) return siguiente();
   headers.set('etag', obj.httpEtag);
   return new Response(obj.body, { headers });
 });
@@ -217,7 +221,8 @@ media.on(['GET', 'HEAD'], '/docs/presentaciones/:archivo', async (c) => {
   });
   if (c.req.method === 'HEAD') {
     const dato = await almacen(c.env).head(clave);
-    if (!dato) return c.text('No encontrado', 404);
+    // C-VISTA-PREVIA-CAPTURAS: si no está en el almacén, la del paquete (sigue al servidor de archivos).
+    if (!dato) return siguiente();
     if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
     headers.set('etag', dato.httpEtag);
     return new Response(null, { headers });
@@ -259,7 +264,8 @@ media.on(['GET', 'HEAD'], '/media/marca/:archivo', async (c) => {
   });
   if (c.req.method === 'HEAD') {
     const dato = await almacen(c.env).head(clave);
-    if (!dato) return c.text('No encontrado', 404);
+    // C-VISTA-PREVIA-CAPTURAS: si no está en el almacén, la del paquete (sigue al servidor de archivos).
+    if (!dato) return siguiente();
     if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
     headers.set('etag', dato.httpEtag);
     return new Response(null, { headers });
