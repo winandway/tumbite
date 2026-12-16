@@ -6,6 +6,7 @@ import {
   fijarPantallaCarga,
   SesionProvider,
   AvisoVersion,
+  RegionNoDisponible,
   AnuncioInterno,
   SobreLosBotones,
   PantallaConFallo,
@@ -83,6 +84,8 @@ export default function Raiz() {
             <Stack screenOptions={{ headerShown: false }} />
             {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
             <AvisoVersion app="cliente" />
+            {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
+            <RegionNoDisponible />
             {/* C-ANUNCIO-INTERNO: el anuncio del día; su botón abre Driver (o su web) en el registro. */}
             <AnuncioInterno publico="clientes" />
             {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}

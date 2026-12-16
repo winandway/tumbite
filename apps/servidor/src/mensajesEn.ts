@@ -3431,6 +3431,16 @@ export const MENSAJES_EN = new Map<string, string>([
     "That number doesn't look like a valid phone number.",
   ],
   ['Elige tu banco de la lista.', 'Pick your bank from the list.'],
+  // C-GEOBLOQUEO-SANCIONES
+  [
+    'Divoox no ofrece servicios ni acepta pagos con dirección en Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk ni Luhansk.',
+    'Divoox does not offer services or accept payments for addresses in Cuba, Iran, North Korea, Syria, Crimea, Donetsk or Luhansk.',
+  ],
+  [
+    'País no válido. Usa dos letras, como CU o US.',
+    'Invalid country. Use two letters, like CU or US.',
+  ],
+  ['Divoox no está disponible en tu región.', 'Divoox is not available in your region.'],
   [
     'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
     'Enter the ID or RIF with its letter, for example V-12345678.',

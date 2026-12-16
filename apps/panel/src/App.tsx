@@ -1,4 +1,11 @@
-import { LINEAS_CON_JEFE_ACTIVAS, enIdioma, esPanelGerente } from '@tumbite/compartido';
+import {
+  LINEAS_CON_JEFE_ACTIVAS,
+  textosRegionNoDisponible,
+  enIdioma,
+  escucharRegionNoDisponible,
+  esPanelGerente,
+  regionNoDisponible,
+} from '@tumbite/compartido';
 import { CentroMarca } from './sitio/CentroMarca';
 import { GerentesZona } from './sitio/GerentesZona';
 import { Olvide, Restablecer } from './panel/Restablecer';
@@ -25,7 +32,7 @@ import { UneteAlEquipoDeZona } from './sitio/UneteAlEquipoDeZona';
 import { PaginaLugar } from './sitio/Lugar';
 import { ir, useRuta } from './ruta';
 import { conIdioma, enEspanol, sinIdioma } from './rutaIdioma';
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useIdioma } from './usarIdioma';
 import { idiomaElegido } from './idioma';
 import { Landing } from './sitio/Landing';
@@ -68,6 +75,38 @@ const LEGALES = new Map([
   ['/delete-account', BORRAR_CUENTA],
   ['/support', SOPORTE],
 ]);
+
+/** C-GEOBLOQUEO-SANCIONES (16 dic 2026, Stripe): la misma pantalla que da el servidor, dentro de la web. */
+function RegionNoDisponibleWeb({ idioma }: { idioma: 'es' | 'en' }) {
+  const t = textosRegionNoDisponible(idioma);
+  return (
+    <main
+      data-testid="region-no-disponible"
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 520,
+          textAlign: 'center',
+          border: '1px solid #2a2a2a',
+          borderRadius: 16,
+          padding: '32px 24px',
+          boxShadow: '0 6px 24px rgba(0,0,0,.08)',
+        }}
+      >
+        <h1 style={{ fontSize: 24, margin: '0 0 12px' }}>{t.titulo}</h1>
+        <p style={{ fontSize: 16, color: '#4a4f57' }}>{t.cuerpo}</p>
+        <p style={{ fontSize: 14, color: '#666B73' }}>{t.ayuda}</p>
+      </div>
+    </main>
+  );
+}
 
 export function App() {
   const rutaReal = useRuta();
@@ -114,6 +153,11 @@ export function App() {
     window.history.replaceState(null, '', destino + window.location.search + window.location.hash);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, [publica, espanol, ruta]);
+  const [bloqueadaPorRegion, setBloqueadaPorRegion] = useState(regionNoDisponible());
+  useEffect(
+    () => escucharRegionNoDisponible(() => setBloqueadaPorRegion(regionNoDisponible())),
+    [],
+  );
   const cambiar = (nuevo: typeof idioma) => {
     guardarIdioma(nuevo);
     if (ruta.startsWith('/panel')) return;
@@ -122,6 +166,8 @@ export function App() {
     if (destino !== rutaReal) ir(destino);
   };
 
+  // C-GEOBLOQUEO-SANCIONES: si el servidor dijo «no disponible en tu región» (451), todo queda tapado.
+  if (bloqueadaPorRegion) return <RegionNoDisponibleWeb idioma={idioma} />;
   if (ruta.startsWith('/panel'))
     return (
       <Suspense fallback={<div className="cargando" role="status" aria-busy="true" />}>
