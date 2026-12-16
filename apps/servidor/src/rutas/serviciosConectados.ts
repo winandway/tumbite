@@ -99,7 +99,14 @@ async function panelDe(suelta: Db, conductorId: string, ingles: boolean, version
   // C-MENOS-LLAMADAS: Driver lo pide solo en cada vuelta; sus lecturas salen juntas en pocas tandas.
   const db = agrupador(suelta);
   const [estado, ficha, bloque, lleva, conRestaurantes] = await Promise.all([
-    estadoDelConductor(db, conductorId, ingles, version),
+    // C-DRIVER-MEMORIA-POR-CONDUCTOR: lo pesado (sus servicios, requisitos, vehículos y habilitaciones,
+    // unas 10 consultas) sale de la memoria corta 30 s y se olvida con cualquier escritura suya
+    // (app.ts). Lo que cambia desde afuera (conectado, lo que lleva, el bloque de Flex) se lee siempre.
+    recordar(
+      claveDeConductor(conductorId, `servicios|${ingles ? 'en' : 'es'}|${version}`),
+      () => estadoDelConductor(db, conductorId, ingles, version),
+      MS_MEMORIA_CONDUCTOR,
+    ),
     db
       .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
       .bind(conductorId)
@@ -171,17 +178,7 @@ serviciosConectados.get('/conductor/que-te-falta', async (c) => {
 serviciosConectados.get('/conductor/panel-servicios', async (c) => {
   const u = exigir(c, 'repartidor');
   c.header('cache-control', 'private, no-store');
-  // C-DRIVER-MEMORIA-POR-CONDUCTOR: el panel de cada conductor sale de la memoria corta 30 s (el Driver
-  // lo pide cada 5 s); cualquier escritura del conductor lo olvida (app.ts), así lo suyo se ve en el acto.
-  const ingles = idiomaIngles(c);
-  const version = versionDriver(c);
-  return c.json(
-    await recordar(
-      claveDeConductor(u.id, `panel|${ingles ? 'en' : 'es'}|${version ?? ''}`),
-      () => panelDe(base(c), u.id, ingles, version),
-      MS_MEMORIA_CONDUCTOR,
-    ),
-  );
+  return c.json(await panelDe(base(c), u.id, idiomaIngles(c), versionDriver(c)));
 });
 
 /**
