@@ -98,7 +98,8 @@ async function panelDe(suelta: Db, conductorId: string, ingles: boolean, version
   // C-MENOS-LLAMADAS: Driver lo pide solo en cada vuelta; sus lecturas salen juntas en pocas tandas.
   const db = agrupador(suelta);
   const [estado, ficha, bloque, lleva, conRestaurantes] = await Promise.all([
-    estadoDelConductor(db, conductorId, ingles, version),
+    // C-PREGUNTA-CORTA: lo muestra el panel que Driver pide solo; la lista de servicios, con memoria.
+    estadoDelConductor(db, conductorId, ingles, version, { memoriaCatalogo: true }),
     db
       .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
       .bind(conductorId)
