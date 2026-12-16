@@ -254,6 +254,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CODIGO-LLEGA](docs/candados/C-CODIGO-LLEGA.md) · C-CODIGO-LLEGA · «Verificar por WhatsApp», un número una cuenta, la pantalla del celular en la web, el error real del SMS y el enlace del equipo (6 dic 2026, urgente de Richard por Gerencia) — todos los países · servidor, panel, Divoox y Driver (las apps necesitan compilación nueva)
 - [C-CODIGOS-TOPE-CRECE](docs/candados/C-CODIGOS-TOPE-CRECE.md) · C-CODIGOS-TOPE-CRECE, C-CODIGOS-COLA y C-CODIGOS-AVISO · el tope de códigos ya no deja cuentas sin confirmar el celular (12 dic 2026, emergencia por orden de Gerencia) — todos los países · servidor y canario
 - [C-COLA-DE-INTEGRACION](docs/candados/C-COLA-DE-INTEGRACION.md) · C-COLA-DE-INTEGRACION · Las ramas entran solas a main, y solo en verde (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+- [C-COLA-ENSAYO-16DIC](docs/candados/C-COLA-ENSAYO-16DIC.md) · C-COLA-ENSAYO-16DIC · la cola no da por integrada una rama que recibió un empuje nuevo, ni confunde un rechazo de la regla con «el destino se movió» (16 dic 2026, ensayo de la fase 2) — todos los países · cola de integración
 - [C-COLA-ERROR-PASAJERO](docs/candados/C-COLA-ERROR-PASAJERO.md) · C-COLA-ERROR-PASAJERO · Un error pasajero del servidor no bota una entrega (28 oct 2026)
 - [C-COLOR-LOGISTICA](docs/candados/C-COLOR-LOGISTICA.md) · C-COLOR-LOGISTICA (30 oct 2026) — todos los países
 - [C-COLORES-DRIVER](docs/candados/C-COLORES-DRIVER.md) · C-COLORES-DRIVER (30 oct 2026) — todos los países

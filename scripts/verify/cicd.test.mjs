@@ -20,6 +20,8 @@ import {
   SOLO,
   despues,
   destinoPermitido,
+  motivoRechazo,
+  candidatasViejas,
   elegir,
   tocaFlujos,
 } from './cola.mjs';
@@ -482,6 +484,49 @@ describe('C-COLA-DE-INTEGRACION: las ramas entran solas a main, y solo en verde'
     const rojoSola = despues({ ...d, verde: false, tren: [pr(1)] });
     expect(rojoSola[0].poner).toEqual([ROJO]);
     expect(rojoSola[0].quitar).toContain(ETIQUETA);
+  });
+
+  it('ensayo 16 dic: si la rama recibió un empuje nuevo mientras estaba en la cola, entra la versión verificada y la nueva sigue en la cola', () => {
+    const d = { destino: 'main', sha: 'abcdef1234567', enlace: 'https://x' };
+    const [movida, quieta] = despues({
+      ...d,
+      verde: true,
+      tren: [pr(1, { shaActual: 'otro1' }), pr(2, { shaActual: 'sha2' })],
+    });
+    expect(movida.quitar).not.toContain(ETIQUETA);
+    expect(movida.quitar).toContain(SOLO);
+    expect(movida.aviso).toContain('otro1');
+    expect(quieta.quitar).toEqual([ETIQUETA, SOLO]);
+  });
+
+  it('ensayo 16 dic: una vuelta cortada a mitad deja su candidata; la siguiente vuelta la borra (solo las de su destino)', () => {
+    const refs = [
+      'refs/heads/cola/cola-ensayo-d16b-111',
+      'refs/heads/cola/cola-ensayo-d16b-222',
+      'refs/heads/cola/main-333',
+      'refs/heads/fase-algo',
+    ];
+    expect(candidatasViejas(refs, 'cola-ensayo/d16b')).toEqual([
+      'cola/cola-ensayo-d16b-111',
+      'cola/cola-ensayo-d16b-222',
+    ]);
+    expect(candidatasViejas(refs, 'main')).toEqual(['cola/main-333']);
+    expect(candidatasViejas([], 'main')).toEqual([]);
+  });
+
+  it('ensayo 16 dic: un empuje rechazado por la regla de la rama no se confunde con «el destino se movió»', () => {
+    expect(
+      motivoRechazo(
+        'remote: error: GH013: Repository rule violations found for refs/heads/main.\n ! [remote rejected] x -> main (push declined due to repository rule violations)',
+      ),
+    ).toBe('regla');
+    expect(
+      motivoRechazo(
+        ' ! [rejected]        x -> main (fetch first)\nerror: failed to push some refs',
+      ),
+    ).toBe('movido');
+    expect(motivoRechazo(' ! [rejected] x -> main (non-fast-forward)')).toBe('movido');
+    expect(motivoRechazo('fatal: unable to access')).toBe('otro');
   });
 
   it('a main solo empuja con el permiso de Gerencia; lo demás, solo ramas de ensayo', () => {
