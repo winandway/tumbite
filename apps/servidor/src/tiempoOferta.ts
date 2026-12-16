@@ -1,37 +1,33 @@
 /**
- * C-OFERTA-15-SEGUNDOS (15 dic 2026, emergencia en Ciudad Guayana; decidido por Gerencia según el
- * estándar del mercado) — todos los países, solo servidor. Cuánto dura la oferta de un viaje o envío
- * antes de pasar al siguiente conductor, en UNA sola pieza por servicio y país.
+ * C-OFERTA-30-SEGUNDOS (16 dic 2026, emergencia por orden de Richard) — todos los países, solo
+ * servidor. Cuánto dura la oferta de un viaje o envío antes de pasar al siguiente conductor, en UNA
+ * sola pieza por servicio y país.
  *
- * Por qué 15 segundos en Moto y Carro: Uber y DiDi ofrecen el viaje a un conductor a la vez, el más
- * cercano, con una ventana corta (unos 15 segundos [INF], fuentes públicas en
- * docs/investigaciones-rea/2026-12-15-desconexiones-conductor.md). Con 30 segundos, un pasajero que
- * cancela al minuto o a los tres solo alcanzaba a dos o cuatro conductores (Guayana, 15 dic: 16
- * viajes de Carro, cancelados entre 5 y 323 segundos). Driver no cuenta el tiempo por su lado: usa
- * los segundos que le da el servidor (C-OFERTA-TIEMPO-REAL), así que no hace falta otra versión.
+ * Moto y Carro duran 30 segundos, como todo lo demás. El 15 dic se bajaron a 15 segundos diciendo
+ * que era el estándar de Uber y DiDi: eso era [INF], una inferencia, no un dato verificado. El dato
+ * real de producción lo desmintió: de 190 ofertas ACEPTADAS en 14 días con 30 segundos, solo 130
+ * (68 %) se aceptaron dentro de los 15 segundos; el promedio fue 13,2 s y 31 tardaron más de 20 s.
+ * Con 15 segundos se perdía una de cada tres aceptaciones: la gente no alcanza a sacar el teléfono
+ * del bolsillo. Richard lo revirtió el 16 dic.
  *
- * Envíos, Carga y lo demás siguen con 30 segundos: el conductor lee la carga, el tamaño y el
- * destino antes de aceptar.
+ * NO se cambia este tiempo otra vez sin el estudio con REA (duración de la oferta en las apps
+ * grandes con fuentes [DOC]/[OBS] más nuestra distribución real de tiempos de aceptación por
+ * servicio y ciudad, en docs/investigaciones-rea/) y sin el visto bueno de Gerencia.
  *
- * Las tres ofertas vencidas seguidas que desconectan (C-OFERTAS-SIN-RESPUESTA) se quedan en 3: la
- * regla cuenta ofertas, no segundos, igual que Uber, que desconecta a quien deja pasar varias
- * solicitudes seguidas (C-OFERTAS-SIN-RESPUESTA). Con 15 segundos, tres vencidas son 45 segundos de silencio en tres viajes
- * distintos, y eso sigue siendo la señal de un teléfono que no suena. El número se puede cambiar en
- * el panel (C-TRABADAS-AUTO) si la práctica muestra lo contrario.
+ * Driver no cuenta el tiempo por su lado: usa los segundos que le da el servidor
+ * (C-OFERTA-TIEMPO-REAL). Las tres ofertas vencidas seguidas que desconectan
+ * (C-OFERTAS-SIN-RESPUESTA) siguen en 3 y se pueden cambiar en el panel (C-TRABADAS-AUTO).
  */
 
 /** Lo de siempre: la oferta de un viaje o envío sin ajuste propio. */
 export const SEGUNDOS_OFERTA_OPERACION = 30;
 
 /** Por servicio (todos los países). Lo que no está aquí dura SEGUNDOS_OFERTA_OPERACION. */
-const POR_SERVICIO: ReadonlyMap<string, number> = new Map([
-  ['moto', 15],
-  ['carro', 15],
-]);
+const POR_SERVICIO: ReadonlyMap<string, number> = new Map();
 
 /**
  * Por país y servicio, si un país necesita otro tiempo (clave «PAÍS:servicio», p. ej. «VE:moto»).
- * Hoy ninguno: todos siguen el estándar del mercado.
+ * Hoy ninguno.
  */
 const POR_PAIS: ReadonlyMap<string, number> = new Map();
 

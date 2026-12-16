@@ -61,7 +61,7 @@ export type ResultadoAceptar =
 
 /**
  * Segundos que dura una oferta de operación sin ajuste propio. El tiempo de cada servicio y país sale
- * de tiempoOferta.ts (C-OFERTA-15-SEGUNDOS): Moto y Carro, 15.
+ * de tiempoOferta.ts (C-OFERTA-30-SEGUNDOS): Moto y Carro, 15.
  */
 export { SEGUNDOS_OFERTA_OPERACION };
 /**
@@ -699,7 +699,7 @@ export function avisoOfertaOperacion(
   moneda: string,
   km: number,
   operacionId = '',
-  /** C-OFERTA-15-SEGUNDOS: lo que dura ESTA oferta (tiempoOferta.ts). */
+  /** C-OFERTA-30-SEGUNDOS: lo que dura ESTA oferta (tiempoOferta.ts). */
   segundos: number = SEGUNDOS_OFERTA_OPERACION,
 ) {
   const en = idioma === 'en';
@@ -1035,7 +1035,7 @@ export async function repartirOperaciones(
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }
-    // C-OFERTA-15-SEGUNDOS: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
+    // C-OFERTA-30-SEGUNDOS: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
     const segundos = segundosOfertaOperacion(op.servicio_id, op.pais);
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
