@@ -474,6 +474,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FICHA-CABECERA](docs/candados/C-FICHA-CABECERA.md) · C-FICHA-CABECERA — la ficha de verificación con cabecera fija, correo y teléfono a la vista y documentos en cuadros (1 dic 2026, orden directa de Richard por Gerencia) — todos los países
 - [C-FICHA-CIUDAD-REAL](docs/candados/C-FICHA-CIUDAD-REAL.md) · C-FICHA-CIUDAD-REAL · la ficha del cliente dice su ciudad real, nunca una raya (3 dic 2026, Gerencia) — todos los países
 - [C-FICHA-CLIENTE-SALDO](docs/candados/C-FICHA-CLIENTE-SALDO.md) · C-FICHA-CLIENTE-SALDO y C-HISTORIAL-DINERO · la ficha del cliente con su saldo, y el historial de dinero de cada persona y de todos (2 dic 2026, Richard por Gerencia: «números reales y métricas para inversionistas») — todos los países
+- [C-FICHA-ES-US-PROPIA](docs/candados/C-FICHA-ES-US-PROPIA.md) · C-FICHA-ES-US-PROPIA, C-RESUMEN-ANUAL-POR-PAIS y C-OFERTA-RUTA-A-LA-VISTA (16 dic 2026, auditor de tiendas)
 - [C-FICHA-ESTADOS-CON-COLOR](docs/candados/C-FICHA-ESTADOS-CON-COLOR.md) · C-FICHA-ESTADOS-CON-COLOR · Verde lo hecho, rojo lo del equipo, gris lo del conductor (Richard, 25 nov 2026) — todos los países · panel
 - [C-FICHA-FALTA](docs/candados/C-FICHA-FALTA.md) · C-FICHA-FALTA · «Mi equipo» del Gerente de Zona: cuatro contadores, «Pueden trabajar» y «Le falta a mi equipo» con la ficha única de lo que falta (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
 - [C-FICHA-GERENTE-LIMPIA](docs/candados/C-FICHA-GERENTE-LIMPIA.md) · C-FICHA-GERENTE-LIMPIA (8 dic 2026) — todos los países
@@ -599,6 +600,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FRANJA-SOLO-EN-PRUEBAS](docs/candados/C-FRANJA-SOLO-EN-PRUEBAS.md) · C-FRANJA-SOLO-EN-PRUEBAS (18 nov 2026) — todos los países
 - [C-FRANQUICIA-CORREO-CONFIRMADO](docs/candados/C-FRANQUICIA-CORREO-CONFIRMADO.md) · C-FRANQUICIA-CORREO-CONFIRMADO · El acceso por correo exige el correo confirmado (27 oct 2026)
 - [C-FUENTES-UNA-VEZ](docs/candados/C-FUENTES-UNA-VEZ.md) · C-FUENTES-UNA-VEZ · Las fuentes de las apps web viajan una sola vez (12 dic 2026, dieta del paquete, orden de Gerencia) — todos los países · web
+- [C-GANANCIA-EN-VERDE](docs/candados/C-GANANCIA-EN-VERDE.md) · C-GANANCIA-EN-VERDE en Driver (16 dic 2026, todos los países · Driver)
 - [C-GANANCIAS-EN-MANO](docs/candados/C-GANANCIAS-EN-MANO.md) · C-GANANCIAS-EN-MANO — el total del conductor suma lo cobrado en mano (19 nov 2026) — Venezuela y Perú
 - [C-GANAR-POR-TIEMPO](docs/candados/C-GANAR-POR-TIEMPO.md) · C-GANAR-POR-TIEMPO — el repartidor elige cobrar por oferta o por tiempo (R-T1, 1 nov 2026, todos los países)
 - [C-GANCHO-CAE-COMPLETO](docs/candados/C-GANCHO-CAE-COMPLETO.md) · C-GANCHO-CAE-COMPLETO · El empuje de una rama vieja no muere sin el guion ligero (12 dic 2026, orden de Gerencia) — todos los países · herramientas
@@ -619,6 +621,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-GERENTE-OPERACIONES](docs/candados/C-GERENTE-OPERACIONES.md) · C-GERENTE-OPERACIONES · el Gerente de Operaciones trabaja con todas las herramientas y nunca ve el dinero del Gerente de Zona (8 dic 2026, orden de Richard) — todos los países · servidor, panel del Gerente, superadmin y Docs
 - [C-GERENTE-POR-CIUDAD](docs/candados/C-GERENTE-POR-CIUDAD.md) · C-GERENTE-POR-CIUDAD · El Gerente de Zona lo decide la ciudad, sin código (11 dic 2026, orden de Richard por Gerencia) — todos los países · necesita compilar las apps
 - [C-GERENTE-POR-VIAJE](docs/candados/C-GERENTE-POR-VIAJE.md) · C-GERENTE-POR-VIAJE · la parte del Gerente de Zona guardada viaje por viaje, cuadrando al centavo con la semana (2 dic 2026, Richard por Gerencia) — todos los países
+- [C-GERENTE-SIN-SALDO-EN-EEUU](docs/candados/C-GERENTE-SIN-SALDO-EN-EEUU.md) · C-GERENTE-SIN-SALDO-EN-EEUU (16 dic 2026, Estados Unidos · Driver)
 - [C-GERENTE-TICKETS](docs/candados/C-GERENTE-TICKETS.md) · C-GERENTE-TICKETS y C-AYUDA-EN-LA-APP — el gerente de correo contesta los casos y las apps los muestran (1 nov 2026, pedido de Richard, todos los países)
 - [C-GERENTE-VE-CON-PERMISO](docs/candados/C-GERENTE-VE-CON-PERMISO.md) · C-GERENTE-VE-CON-PERMISO (7 dic 2026) — todos los países
 - [C-GERENTE-ZONA](docs/candados/C-GERENTE-ZONA.md) · C-GERENTE-ZONA · Gerentes de Zona: «Hacer Gerente de Zona», su sección del panel, el chulito azul y sus ganancias (30 nov 2026, roadmap 0.42 y 1c, orden de Richard por Gerencia) — todos los países · base, servidor, panel y Driver
@@ -796,6 +799,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OCHO-ICONOS-SIEMPRE](docs/candados/C-OCHO-ICONOS-SIEMPRE.md) · C-OCHO-ICONOS-SIEMPRE · El inicio del cliente pinta siempre los ocho servicios (Richard, 18 nov 2026) — todos los países
 - [C-OCUPADO-VISIBLE](docs/candados/C-OCUPADO-VISIBLE.md) · C-OCUPADO-VISIBLE (BRF-1, 2 nov 2026). Todos los países.
 - [C-OFERTA-30-SEGUNDOS](docs/candados/C-OFERTA-30-SEGUNDOS.md) · C-OFERTA-30-SEGUNDOS y C-NOVEDAD-RETIRADA · la oferta de Moto y Carro vuelve a 30 segundos y el borrador de los 15 segundos no sale (16 dic 2026, emergencia por orden de Richard vía Gerencia) — todos los países · servidor
+- [C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR](docs/candados/C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR.md) · C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR (16 dic 2026, auditor de tiendas)
 - [C-OFERTA-COMPLETA](docs/candados/C-OFERTA-COMPLETA.md) · C-OFERTA-COMPLETA · El conductor ve lo que gana antes de aceptar, y el viaje no espera al reloj (28 oct 2026)
 - [C-OFERTA-EN-CUALQUIER-PANTALLA](docs/candados/C-OFERTA-EN-CUALQUIER-PANTALLA.md) · C-OFERTA-EN-CUALQUIER-PANTALLA y C-AVISOS-PRIMER-PLANO · La oferta se ve y suena en cualquier pantalla, y ningún aviso se descarta con la app abierta (primera carrera real, 24 nov 2026) — todos los países · necesita app nueva (Driver y clientes)
 - [C-OFERTA-NO-DISPONIBLE](docs/candados/C-OFERTA-NO-DISPONIBLE.md) · C-OFERTA-NO-DISPONIBLE · un aviso de oferta vencida o tomada nunca lleva a una pantalla vacía (8 dic 2026, emergencia en Guayana) — todos los países y servicios (Moto, Carro, Envíos, Carga y comida) · servidor y Driver
@@ -1349,48 +1353,3 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026](docs/candados/sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026.md) · Revisión de las pantallas en inglés (13 oct 2026)
 - [sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no](docs/candados/sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no.md) · Revisión para la prueba en la calle con tres celulares (11 nov 2026) — todos los países
 - [sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c](docs/candados/sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c.md) · Sexto dictamen del auditor (21 nov 2026): capturas del chat y cuenta 2 de revisión — todos los países
-
-## C-GANANCIA-EN-VERDE en Driver (16 dic 2026, todos los países · Driver)
-
-- **Qué se rompió:** en «Ganancias» de Driver, el total del periodo, el desglose (base, propinas, total) y lo ganado en cada pedido salían en negro. La regla de Richard del 15 dic dice que toda ganancia va en verde, sobre una tarjeta verde suave. El auditor de tiendas lo vio en las capturas.
-- **Qué se hizo:** también la píldora «$X today» de arriba del mapa (`PildoraGanancias`, `packages/movil/src/driverKit.tsx`) pasó de negra a verde sobre verde suave. Y la tarjeta del total con fondo `COLOR.exitoSuave` y borde `COLOR.exitoBorde`, y las cifras en `C.exito`, en `Inicio.tsx` y `grandes/Ganancias.tsx`.
-- **Prueba:** `apps/repartidor/src/gananciaEnVerde.test.ts`, comprobada en rojo con el color viejo.
-- **Qué NO tocar:** ninguna cifra de ganancia de Driver vuelve a negro ni a rojo.
-
-## C-GERENTE-SIN-SALDO-EN-EEUU (16 dic 2026, Estados Unidos · Driver)
-
-- **Qué se rompió:** a un conductor de Estados Unidos, la tarjeta «Your Zone Manager» del inicio le decía «Helps you get started and sells you balance». Allá no hay saldo prepago: el conductor cobra por Stripe Connect. El auditor de tiendas marcó NO APTAS las capturas de Novi por eso.
-- **Causa real:** el subtítulo era un texto fijo, igual en todos los países.
-- **Qué se hizo:** `vendeSaldoEn(pais)` en `apps/repartidor/src/grandes/gerenteSaldo.ts`. En Estados Unidos la tarjeta dice «Helps you get started and runs your team» / «Te ayuda a empezar y organiza tu equipo». En los demás países sigue igual.
-- **Prueba:** `gerenteSinSaldoEeuu.test.ts`, comprobada en rojo con el fallo puesto.
-- **Qué NO tocar:** ningún texto de Driver promete saldo prepago a un conductor de Estados Unidos.
-
-## C-PAGINA-ESTADO-MINUTOS · la página de estado no corre en los minutos de la base saturada (16 dic 2026) — todos los países · servidor
-<!-- archivo: C-PAGINA-ESTADO-MINUTOS.md -->
-
-- **Qué pasó:** la tarea del reloj `estado_publico` (C-PAGINA-ESTADO) corría cada minuto. Gerencia reservó los minutos 20, 30 y 40 de cada hora para las tareas pesadas de la parte dos de C-BASE-SATURADA.
-- **Qué se hizo:** `estadoPublicoToca()` en `apps/servidor/src/estadoPublico.ts` (lista `MINUTOS_SIN_ESTADO_PUBLICO`); en esos minutos la tarea devuelve `{ saltada: 'minuto_reservado' }` sin tocar la base. Sigue con `fondo: true` y lee solo cinco minutos de `errores_servidor` (diez solo para calmar un incidente automático abierto).
-- **Cómo comprobar:** `apps/servidor/src/estadoPublico.test.ts`, bloque C-PAGINA-ESTADO-MINUTOS (visto en ROJO quitando el salto: falla «no toca la base en un minuto reservado»).
-- **Qué NO tocar:** los minutos reservados mientras existan las tareas de la parte dos de la base saturada; si esas se mueven, se mueve esta lista con ellas.
-
-## C-FICHA-ES-US-PROPIA, C-RESUMEN-ANUAL-POR-PAIS y C-OFERTA-RUTA-A-LA-VISTA (16 dic 2026, auditor de tiendas)
-
-- **Qué se rompió:**
-  - **Ficha es-US:** el subidor de imágenes de Google Play mandaba la carpeta «Español» también a la ficha en español de Estados Unidos (es-US). Con eso, un conductor o un cliente de Estados Unidos veía bolívares, efectivo y saldo prepago.
-  - **«Tu año» en Driver:** le decía «registro de millas» a un conductor de Venezuela, y lo ganado de cada mes iba en gris.
-  - **Oferta de viaje con cobro en efectivo:** el botón «Aceptar» tapaba la dirección de recogida.
-- **Qué se hizo:**
-  - **Ficha es-US:** `scripts/tiendas/idiomasPlay.mjs` le da su propia carpeta de capturas, «Español EE. UU.», y comparte el gráfico destacado con el español. Si esa carpeta falta, no se sube nada; nunca se usan las capturas de Latinoamérica.
-  - **«Tu año»:** `ResumenAnual` recibe `millas` según el país del conductor (`usaMillas(paisDelCodigoZona(zona))`). Fuera de Estados Unidos muestra kilómetros y no da el consejo de impuestos. Lo ganado va en `C.exito`.
-  - **Oferta de viaje:** la ruta (de dónde a dónde) va arriba del mapa en `OfertaViaje.tsx`.
-- **Cómo comprobar:** `scripts/tiendas/paqueteCompleto.test.mjs`, `apps/repartidor/src/grandes/resumenAnualPorPais.test.ts` y `apps/repartidor/src/viajes/viajeLargo.test.ts`. Las tres se vieron en rojo con el fallo puesto de vuelta.
-- **Qué NO tocar:**
-  - No volver a mapear es-US a «Español».
-  - No poner la ruta debajo del mapa.
-
-## C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR (16 dic 2026, auditor de tiendas)
-
-- **Qué se rompió:** en la oferta de comida, la dirección del restaurante salía suelta debajo de «Entregar en». Se podía leer como si fuera la dirección de entrega.
-- **Qué se hizo:** `RutaDriver` acepta `detalle`, una línea gris debajo del lugar. La oferta de comida (`grandes/Oferta.tsx`) pone ahí la dirección del restaurante, bajo «Recoger en».
-- **Cómo comprobar:** `apps/repartidor/src/grandes/ofertaDireccionRestaurante.test.ts`. Se vio en rojo con el código anterior.
-- **Qué NO tocar:** no volver a poner la dirección del restaurante después de la ruta.
