@@ -213,8 +213,6 @@ exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerenci
 
 exports[`C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerencia > los textos de packages/movil/src/Acceso.tsx siguen iguales 1`] = `
 [
-  "Your session ended. Sign in again to continue.",
-  "Tu sesión terminó. Vuelve a entrar para seguir.",
   " with this email",
   " con este correo",
   "¿Cómo te llamas?",
