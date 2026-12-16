@@ -6,3 +6,5 @@
 - **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/panel/src/sitio/EstadoPie.test.tsx apps/servidor/src/estadoPublico.test.ts -t "PIE-EN-VIVO|mirar la página"` (seis fallan sin el punto).
 - **Qué NO tocar:** el pie no pide la página entera ni consulta en bucle; nunca verde sin respuesta.
 - **16 dic, en vivo:** en computadora el texto se partía en dos renglones dentro de la fila del pie; ahora va en uno (`white-space: nowrap`), con su prueba en rojo.
+
+- **16 dic 2026, aire con los derechos:** en computadora el texto del punto salía pegado al de derechos («lentosreservados»). `.pie-estado` lleva 24 px de margen a la derecha; prueba en `EstadoPie.test.tsx` (en rojo con el margen en cero).
