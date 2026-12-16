@@ -25,6 +25,16 @@ Reemplaza la regla «un solo código por zona».
 - Conductores, dueños de motos y jefes de líneas que quieran trabajar quedan EN EL EQUIPO DEL GERENTE por su ciudad.
 - Palabras: «equipo», «Gerente de Zona», «únete al equipo de …». Nunca «línea» como algo que Divoox le da a alguien.
 
+## Excepción: el Socio de Flota (Richard, 16 dic 2026)
+
+> Sus palabras: «Lo que necesitamos para él urgente es el código QR, para que ya todas las personas que él inscriba vayan apareciéndole a él en su equipo… le vamos a dejar libre que registre todos los que él quiera… moto carga, moto, de todo».
+
+- El Socio de Flota es la ÚNICA excepción a «la ciudad es el código»: tiene su código personal, su enlace /join y su QR, que crea el superadmin (persona y ciudad).
+- Quien se registra con ese código, con cualquier vehículo y sin tope, queda marcado en la flota del socio Y sigue siendo del Gerente de Zona y del Gerente de Operaciones de su ciudad, igual que sin código. No se le quita nada al Gerente.
+- El socio solo MIRA su flota («Mi flota»: vehículo y estado de cada conductor). No aprueba verificaciones, no saca a nadie, no ve conductores ajenos y no es un dueño de línea: `LINEAS_CON_JEFE_ACTIVAS` sigue apagada.
+- Lo que gana el socio y el crédito semanal son la fase 2 y esperan su orden.
+- Candado C-SOCIO-FLOTA.
+
 ## Cómo se presenta lo que invierte el Gerente (Richard, 30 nov 2026)
 
 - El Gerente de Zona es empresario: invierte su tiempo y sus propios recursos en su operación

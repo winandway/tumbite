@@ -54,6 +54,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   llamadas_viaje: 'historial',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.
   versiones_app: 'equipo',
+  // C-ANUNCIOS-CON-TOPE: el interruptor y el contador de cada anuncio, y el alcance por un número al
+  // azar del navegador o del celular (nunca una cuenta ni un nombre).
+  anuncios_estado: 'equipo',
+  anuncios_alcance: 'sin_persona',
   // Configuración, catálogo, contadores o registros técnicos
   agentes_ciudad: 'sin_persona',
   ajustes_viaje_zona: 'sin_persona',

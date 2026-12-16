@@ -6,6 +6,7 @@ import { ErrorDatos } from './validar';
 import { paisDeZona } from './internacional/paises';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { miCodigo } from './referidos';
+import { socioDeCodigo } from './socioFlota';
 
 /**
  * C-REFERIDOS-EQUIPOS (17 nov 2026, piloto de El Vigía y Tucaní) — todos los países. Como los
@@ -519,6 +520,22 @@ export async function codigoPara(
   escrito: string,
   campo = 'codigo',
 ) {
+  // C-SOCIO-FLOTA: el código de un Socio de Flota vale para conductores (de cualquier vehículo); en la
+  // app de clientes se explica igual que el de un equipo.
+  const socio = await socioDeCodigo(db, escrito);
+  if (socio) {
+    if (rol === 'cliente') throw new ErrorDatos(MENSAJE_CODIGO_EQUIPO_EN_CLIENTES, campo, 409);
+    return {
+      codigo: socio.codigo,
+      invitadorId: socio.usuarioId ?? '',
+      equipoId: null as string | null,
+      equipo: null as string | null,
+      nombre: socio.nombre.split(' ')[0] ?? '',
+      ciudad: socio.ciudad,
+      zonaId: socio.zonaId as string | null,
+      rol: 'repartidor',
+    };
+  }
   const c = await resolverCodigo(db, escrito);
   if (!c) throw new ErrorDatos('Ese código no existe.', campo, 404);
   if (rol === 'repartidor' && c.rol !== 'repartidor')

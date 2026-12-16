@@ -178,6 +178,42 @@ export async function reservaVigente(db: D1Database, pedidoId: string, repartido
   return { monto: Number(f?.monto ?? 0), pais: f?.pais ?? 'US', moneda: f?.moneda ?? 'USD' };
 }
 
+/**
+ * C-RESERVA-VIAJE-DEVUELTA (comida): las dos patas de la liberación como sentencias, para ir en el
+ * MISMO lote que suelta el pedido. Cada una entra solo si el pedido ya NO es de ese repartidor
+ * (así, si el pedido siguió suyo —ya lo recogió—, no se libera nada). Antes la liberación iba
+ * después del lote: un corte en medio dejaba la comisión apartada en un pedido que ya no era suyo.
+ * Las referencias son las mismas de `liberarReserva`: nunca se libera dos veces.
+ */
+export function sentenciasLiberarSiSoltado(
+  db: D1Database,
+  r: { pedidoId: string; repartidorId: string; monto: number; pais: string; moneda: string },
+  motivo: string,
+) {
+  if (r.monto <= 0) return [];
+  const ref = `liberacion:${r.pedidoId}:${r.repartidorId}`;
+  entero(r.monto);
+  const pata = (bolsillo: string, monto: number) =>
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+          WHERE NOT EXISTS (SELECT 1 FROM pedidos WHERE id = ?8 AND repartidor_id = ?2)`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        r.repartidorId,
+        bolsillo,
+        r.pais,
+        r.moneda,
+        monto,
+        `liberacion:${motivo}`,
+        r.pedidoId,
+        `${ref}:${bolsillo}`,
+      );
+  return [pata('reservado', -r.monto), pata('prepago', r.monto)];
+}
+
 /** Devuelve la reserva al prepago (pedido cancelado, soltado o sin cobro). Idempotente. */
 export async function liberarReserva(
   db: D1Database,

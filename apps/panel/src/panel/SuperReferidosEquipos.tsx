@@ -11,6 +11,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { AyudaAqui } from './AyudaAqui';
+import { SuperSociosFlota } from './SuperSociosFlota';
 import { pedir } from './api';
 
 /**
@@ -314,6 +315,9 @@ export function SuperReferidosEquipos({ idioma }: { idioma: Idioma }) {
         </div>
       )}
       {abierto ? <FichaEquipo id={abierto} t={t} sitio={sitio} /> : null}
+
+      {/* C-SOCIO-FLOTA: los Socios de Flota, con su código y su QR. */}
+      <SuperSociosFlota idioma={idioma} zonas={zonas} />
 
       <h3>{t.alertas}</h3>
       {alertas.length === 0 ? (

@@ -51,6 +51,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "anuncios_estado": [
+    "id",
+    "apagado",
+    "alcanzados",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "anuncios_alcance": [
+    "anuncio_id",
+    "persona",
+    "visto_en"
+  ],
   "avisos_permiso": [
     "usuario_id",
     "app",
@@ -3530,6 +3542,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   "miembros_equipo": [
     "usuario_id",
     "equipo_id",
+    "creado_en"
+  ],
+  "socios_flota": [
+    "id",
+    "nombre",
+    "zona_id",
+    "codigo",
+    "usuario_id",
+    "activo",
+    "creado_por",
+    "creado_en"
+  ],
+  "flota_socio": [
+    "usuario_id",
+    "socio_id",
     "creado_en"
   ],
   "lineas": [

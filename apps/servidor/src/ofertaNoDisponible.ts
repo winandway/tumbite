@@ -124,7 +124,7 @@ export async function leerEstadoOfertaOperacion(
     .bind(operacionId, conductorId)
     .first<FilaOferta & { segundos: number | null }>();
   const estado = estadoOferta(fila ?? null, conductorId);
-  // C-OFERTA-15-SEGUNDOS: cuánto duró ESTA oferta, para decir «Pasaron los N segundos».
+  // C-OFERTA-30-SEGUNDOS: cuánto duró ESTA oferta, para decir «Pasaron los N segundos».
   return !estado.disponible && fila?.segundos
     ? { ...estado, segundos: Number(fila.segundos) }
     : estado;
@@ -189,7 +189,7 @@ export function marcarOfertasEnCampana<T extends AvisoCampana>(
     const fila =
       (typeof id === 'string' ? lista.find((o) => o.id === id) : undefined) ??
       lista.find((o) => Math.abs(aMs(o.creada_en) - t) <= SEGUNDOS_PARA_EMPAREJAR * 1000);
-    // C-OFERTA-15-SEGUNDOS: si se encontró la oferta, lo que duró ella misma (Moto y Carro, 15).
+    // C-OFERTA-30-SEGUNDOS: si se encontró la oferta, lo que duró ella misma (Moto y Carro, 15).
     const propia =
       fila && !comida && fila.expira_en
         ? Math.round((aMs(fila.expira_en) - aMs(fila.creada_en)) / 1000)

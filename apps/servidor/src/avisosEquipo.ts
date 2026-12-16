@@ -18,16 +18,35 @@ const lista = (v: string | undefined) =>
     .map((x) => x.trim().toLowerCase())
     .filter(Boolean);
 
+/**
+ * C-AVISOS-EQUIPO-LECTURAS (15 dic 2026): las preferencias de un tipo de aviso se leen EMPEZANDO por
+ * `avisos_equipo` (unas pocas filas: quien cambió algo) y luego la cuenta de cada una por su clave.
+ * Con `JOIN`, SQLite empezaba por TODOS los administradores activos (el índice de rol) y buscaba la
+ * preferencia de cada uno: 3.734 filas por aviso con la base de volumen. Lo destapó el vigilante de
+ * la tasa del Banco Central, que corre a las 12 y a las 21 UTC: en esas dos horas el candado de
+ * lecturas (C-LECTURAS-VUELTA-RUTAS, ruta f2) salía rojo en todas las ramas. `CROSS JOIN` fija el orden.
+ */
+const SQL_PREFERENCIAS_AVISO = `SELECT LOWER(u.correo) AS correo, a.activo
+   FROM avisos_equipo a CROSS JOIN usuarios u ON u.id = a.usuario_id
+  WHERE a.tipo = ? AND u.rol = 'admin' AND u.activo = 1`;
+
+/**
+ * C-AVISOS-EQUIPO-LECTURAS (15 dic 2026): el teléfono de cada destinatario se busca POR SU CORREO
+ * (índice único de `usuarios.correo`, que ya compara sin mayúsculas), empezando por la lista de
+ * correos. Antes, `LOWER(correo) IN (…)` no podía usar ese índice y SQLite recorría a todos los
+ * administradores activos para cada SMS del equipo.
+ */
+const SQL_TELEFONOS_EQUIPO = `SELECT u.id, u.telefono
+   FROM json_each(?) j CROSS JOIN usuarios u ON u.correo = j.value
+  WHERE u.rol = 'admin' AND u.activo = 1 AND u.telefono IS NOT NULL AND u.telefono <> ''`;
+
 export async function correosEquipo(env: Env, tipo: TipoAvisoEquipo): Promise<string[]> {
   const base = lista(env.ADMIN_CORREOS);
   if (!env.DB) return base;
   let prefs: { correo: string; activo: number }[];
   try {
     prefs = (
-      await env.DB.prepare(
-        `SELECT LOWER(u.correo) AS correo, a.activo FROM avisos_equipo a JOIN usuarios u ON u.id = a.usuario_id
-          WHERE a.tipo = ? AND u.rol = 'admin' AND u.activo = 1`,
-      )
+      await env.DB.prepare(SQL_PREFERENCIAS_AVISO)
         .bind(tipo)
         .all<{ correo: string; activo: number }>()
     ).results;
@@ -61,11 +80,7 @@ export async function smsEquipo(
   if (!env.DB) return 0;
   const correos = await correosEquipo(env, tipo);
   if (!correos.length) return 0;
-  const { results } = await env.DB.prepare(
-    `SELECT id, telefono FROM usuarios
-      WHERE rol = 'admin' AND activo = 1 AND telefono IS NOT NULL AND telefono <> ''
-        AND LOWER(correo) IN (SELECT value FROM json_each(?))`,
-  )
+  const { results } = await env.DB.prepare(SQL_TELEFONOS_EQUIPO)
     .bind(JSON.stringify(correos))
     .all<{ id: string; telefono: string }>()
     .catch(() => ({ results: [] as { id: string; telefono: string }[] }));

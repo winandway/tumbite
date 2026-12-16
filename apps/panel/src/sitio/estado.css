@@ -318,3 +318,19 @@
     gap: 4px;
   }
 }
+
+/* C-ESTADO-PAGINA-CORTA: «Ver todas las actualizaciones (N)». */
+.est-todas {
+  margin-top: 4px;
+}
+.est-todas > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #101010;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 6px 0;
+}
+.est-todas[open] > summary {
+  margin-bottom: 4px;
+}

@@ -18,8 +18,9 @@ import { revisarRecibosAvisos } from './recibosAvisos';
  * 1. C-CANDIDATOS-JUNTOS: con el tiempo real viendo a alguien, el despacho dejaba fuera a los
  *    conectados con la app en el fondo (ubicación fresca en la base). Ahora se juntan las dos listas
  *    por cercanía y la oferta guarda de dónde salió el candidato (`fuente`).
- * 2. C-OFERTA-15-SEGUNDOS: la oferta de Moto y Carro dura 15 segundos, como Uber y DiDi; el tiempo
- *    vive en una sola pieza por servicio y país (tiempoOferta.ts).
+ * 2. C-OFERTA-30-SEGUNDOS: la oferta de Moto y Carro dura 30 segundos (los 15 del 15 dic se
+ *    revirtieron el 16 dic por orden de Richard); el tiempo vive en una sola pieza por servicio y
+ *    país (tiempoOferta.ts).
  * 3. C-OFERTA-ENTREGA: cada oferta guarda si su aviso salió al celular (`aviso_estado`), su recibo
  *    de entrega de Expo (avisos_recibos) y cuándo la app la mostró (`vista_en`).
  */
@@ -164,32 +165,35 @@ describe('C-CANDIDATOS-JUNTOS · el despacho no deja fuera a quien tiene la app 
   });
 });
 
-describe('C-OFERTA-15-SEGUNDOS · Moto y Carro, como Uber y DiDi', () => {
-  it('el tiempo sale de una sola pieza por servicio (y país): 15 s en Moto y Carro, 30 s en lo demás', () => {
-    expect(segundosOfertaOperacion('moto', 'VE')).toBe(15);
-    expect(segundosOfertaOperacion('carro', 'US')).toBe(15);
-    expect(segundosOfertaOperacion('carro', null)).toBe(15);
+describe('C-OFERTA-30-SEGUNDOS · Moto y Carro duran 30 s (16 dic 2026, orden de Richard)', () => {
+  // En producción, de 190 ofertas aceptadas en 14 días con 30 s, solo el 68 % se aceptó dentro de
+  // los 15 s (promedio 13,2 s; 31 tardaron más de 20 s): con 15 s se perdía una de cada tres.
+  it('moto y carro duran 30 s; el tiempo sale de una sola pieza por servicio (y país)', () => {
+    expect(segundosOfertaOperacion('moto', 'VE')).toBe(30);
+    expect(segundosOfertaOperacion('carro', 'US')).toBe(30);
+    expect(segundosOfertaOperacion('carro', null)).toBe(30);
+    expect(segundosOfertaOperacion('moto', 'VE')).toBe(SEGUNDOS_OFERTA_OPERACION);
     expect(segundosOfertaOperacion('envios', 'VE')).toBe(SEGUNDOS_OFERTA_OPERACION);
     expect(segundosOfertaOperacion('carga', 'US')).toBe(SEGUNDOS_OFERTA_OPERACION);
     expect(segundosOfertaOperacion('desconocido', 'US')).toBe(SEGUNDOS_OFERTA_OPERACION);
   });
 
-  it('la oferta de Carro dura 15 s y su aviso lo dice y caduca a los 15 s', async () => {
+  it('la oferta de Carro dura 30 s y su aviso lo dice y caduca a los 30 s', async () => {
     const { repartirDeCero, oferta } = await escenario();
     await repartirDeCero();
-    expect((await oferta())?.dura).toBe(15);
-    const aviso = avisoOfertaOperacion('es', 'carro', 1000, 'USD', 1.2, 'op-1', 15);
-    expect(aviso.cuerpo).toContain('Tienes 15 segundos');
-    expect(aviso.vigenciaSegundos).toBe(15);
-    expect(avisoOfertaOperacion('en', 'carro', 1000, 'USD', 1.2, 'op-1', 15).cuerpo).toContain(
-      'You have 15 seconds',
+    expect((await oferta())?.dura).toBe(30);
+    const aviso = avisoOfertaOperacion('es', 'carro', 1000, 'USD', 1.2, 'op-1', 30);
+    expect(aviso.cuerpo).toContain('Tienes 30 segundos');
+    expect(aviso.vigenciaSegundos).toBe(30);
+    expect(avisoOfertaOperacion('en', 'carro', 1000, 'USD', 1.2, 'op-1', 30).cuerpo).toContain(
+      'You have 30 seconds',
     );
   });
 
-  it('la de Moto también dura 15 s', async () => {
+  it('la de Moto también dura 30 s', async () => {
     const { repartirDeCero, oferta } = await escenario('moto');
     await repartirDeCero();
-    expect((await oferta())?.dura).toBe(15);
+    expect((await oferta())?.dura).toBe(30);
   });
 });
 

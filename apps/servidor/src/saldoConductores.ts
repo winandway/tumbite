@@ -227,8 +227,12 @@ const DE_LA_CIUDAD = `lower(c.motivo) IN (${[
   .map((m) => `'${m.toLowerCase()}'`)
   .join(', ')})`;
 /** Lo gastado de la bolsa de la ciudad `zona` (las cuentas de prueba no la gastan). */
+// C-RELOJ-LIVIANO (15 dic 2026): entra por el índice `cargas_saldo_regalo_zona` (zona y fecha, solo los
+// regalos de arranque) y mira si la cuenta es de prueba por su llave. Antes recorría todos los
+// regalos y la lista de cuentas de prueba por cada ciudad: unas 100.000 filas por vuelta del aviso
+// del 80 %. Mismo resultado: `conductor_id` nunca es NULL.
 const dadoEn = (zona: string, extra = '') =>
-  `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = ${zona} AND ${DE_LA_CIUDAD} AND c.conductor_id NOT IN (SELECT u.id FROM usuarios u WHERE u.es_prueba = 1)${extra})`;
+  `(SELECT COALESCE(SUM(c.monto), 0) FROM cargas_saldo_conductor c WHERE c.tipo = 'regalo_nuevo' AND c.zona_id = ${zona} AND ${DE_LA_CIUDAD} AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = c.conductor_id AND u.es_prueba = 1)${extra})`;
 const SQL_DADO = dadoEn('g.zona_id');
 /** C-REGALO-CONDUCTOR-TOPE-VENCE: lo regalado en la ciudad en las últimas 24 horas. */
 const SQL_DADO_24H = dadoEn('g.zona_id', " AND c.creado_en > datetime('now', '-1 day')");

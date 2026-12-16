@@ -62,6 +62,7 @@ export const TEXTOS_ESTADO = {
     ayuda: '¿Necesitas ayuda con un pedido o un viaje?',
     soporte: 'Escríbele a soporte',
     termina: 'Termina',
+    verTodas: 'Ver todas las actualizaciones ({n})',
   },
   en: {
     titulo: 'Divoox Status',
@@ -97,6 +98,7 @@ export const TEXTOS_ESTADO = {
     ayuda: 'Need help with an order or a ride?',
     soporte: 'Contact support',
     termina: 'Ends',
+    verTodas: 'See all updates ({n})',
   },
 };
 
@@ -198,6 +200,14 @@ function Incidente({
 }) {
   const t = enIdioma(TEXTOS_ESTADO, idioma);
   const fin = i.fin ?? null;
+  const [primera, ...resto] = i.actualizaciones;
+  const paso = (a: (typeof i.actualizaciones)[number]) => (
+    <li key={`${a.en}-${a.estado}`}>
+      <strong>{enIdioma(NOMBRES_ESTADO_INCIDENTE[a.estado], idioma)}</strong>
+      <span>{idioma === 'en' ? a.textoEn : a.textoEs}</span>
+      <Hora iso={a.en} idioma={idioma} />
+    </li>
+  );
   const contenido = (
     <>
       <p className="est-afecta">
@@ -215,15 +225,15 @@ function Incidente({
           </>
         ) : null}
       </p>
-      <ol className="est-actualizaciones">
-        {i.actualizaciones.map((a) => (
-          <li key={`${a.en}-${a.estado}`}>
-            <strong>{enIdioma(NOMBRES_ESTADO_INCIDENTE[a.estado], idioma)}</strong>
-            <span>{idioma === 'en' ? a.textoEn : a.textoEs}</span>
-            <Hora iso={a.en} idioma={idioma} />
-          </li>
-        ))}
-      </ol>
+      {/* C-ESTADO-PAGINA-CORTA (16 dic 2026, Richard): arriba solo la actualización más nueva; las
+          demás, plegadas en «Ver todas», la más nueva primero (como los grandes). */}
+      <ol className="est-actualizaciones">{primera ? paso(primera) : null}</ol>
+      {resto.length ? (
+        <details className="est-todas">
+          <summary>{t.verTodas.replace('{n}', String(i.actualizaciones.length))}</summary>
+          <ol className="est-actualizaciones">{resto.map(paso)}</ol>
+        </details>
+      ) : null}
     </>
   );
   const titulo = idioma === 'en' ? i.tituloEn : i.tituloEs;

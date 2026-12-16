@@ -286,7 +286,7 @@ Diagnóstico solo con lectura (SELECT en producción y código de main), pedido 
 Arreglos del servidor (rama `fase-guayana-ofertas`, todos los países):
 
 1. **C-CANDIDATOS-JUNTOS**: el despacho junta a los del tiempo real con los conectados con ubicación fresca en la base, todos por cercanía, y la oferta guarda su `fuente`.
-2. **C-OFERTA-15-SEGUNDOS**: Moto y Carro, 15 segundos; Envíos, Carga y lo demás, 30. Una sola pieza por servicio y país (`tiempoOferta.ts`). Las 3 vencidas seguidas que desconectan se quedan en 3: la regla cuenta ofertas, no segundos, y el número se cambia en el panel.
+2. **C-OFERTA-15-SEGUNDOS** (REVERTIDO el 16 dic por orden de Richard: los 15 s eran [INF] y el dato real mostró que con 15 s se perdía una de cada tres aceptaciones; ver C-OFERTA-30-SEGUNDOS): Moto y Carro, 15 segundos; Envíos, Carga y lo demás, 30. Una sola pieza por servicio y país (`tiempoOferta.ts`). Las 3 vencidas seguidas que desconectan se quedan en 3: la regla cuenta ofertas, no segundos, y el número se cambia en el panel.
 3. **C-OFERTA-ENTREGA**: la oferta guarda si el aviso salió (`aviso_estado`: enviado, sin teléfono o no enviado) y cuándo la app la mostró (`vista_en`). El recibo de entrega de Expo va a `avisos_recibos` y el reloj lo confirma a los 15 minutos.
 
 Fuera de esta rama: el botón Atrás que rechaza es de Driver (lo hace la sesión del arreglo de Driver), y el aviso al equipo de Guayana sobre conectar carros lo decide Gerencia.
