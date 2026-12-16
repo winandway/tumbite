@@ -208,7 +208,12 @@ type RutaFlexInicio = {
 };
 const RUTA_FLEX_ACTIVA = ['ofrecida', 'asignada', 'aceptada', 'en_carga', 'en_curso'];
 import { type OfertaViaje, OfertaViajeModal } from './viajes/OfertaViaje';
-import { claveOferta, ofertaParaMostrar } from './viajes/ofertaTiempo';
+import {
+  claveOferta,
+  claveOfertaComida,
+  ofertaComidaParaMostrar,
+  ofertaParaMostrar,
+} from './viajes/ofertaTiempo';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
@@ -1326,7 +1331,8 @@ export function Inicio() {
     setVencidasAqui((v) => (v.has(clave) ? v : new Set([...v, clave].slice(-50))));
   const ofertaViaje = ofertaParaMostrar(ofertasViaje, vencidasAqui);
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
-  const ofertaComida = ofertas.find((o) => !vencidasAqui.has(`comida@${o.id}`)) ?? null;
+  // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
+  const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
 
@@ -2547,12 +2553,12 @@ export function Inicio() {
       ) : null}
       {ofertaComida ? (
         <Oferta
-          key={ofertaComida.id}
+          key={claveOfertaComida(ofertaComida)}
           oferta={ofertaComida}
           idioma={idioma}
           alAceptar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`)}
           alRechazar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
-          alVencer={() => vencer(`comida@${ofertaComida.id}`)}
+          alVencer={() => vencer(claveOfertaComida(ofertaComida))}
         />
       ) : null}
     </>

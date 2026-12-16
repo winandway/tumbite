@@ -196,6 +196,15 @@ CREATE TABLE IF NOT EXISTS sesiones (
   actua_como TEXT
 );
 CREATE INDEX IF NOT EXISTS sesiones_usuario ON sesiones(usuario_id);
+-- C-SESION-OTRO-TELEFONO (16 dic 2026): por qué se cerró una sesión que la persona no cerró (hoy, el
+-- conductor que entró en otro teléfono). Solo la huella de la sesión y el motivo, sin la persona; se
+-- guarda 30 días para que el teléfono viejo diga por qué quedó fuera y para medir cuántos pasa.
+CREATE TABLE IF NOT EXISTS sesiones_cerradas (
+  id TEXT PRIMARY KEY,
+  motivo TEXT NOT NULL,
+  cerrada_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS sesiones_cerradas_en ON sesiones_cerradas(cerrada_en);
 -- C-BASE-POR-PAIS (9 dic 2026): directorio CENTRAL de cuentas. Solo se llena en la base central: en qué
 -- celda (estado o país) vive cada cuenta creada en una celda, para entrar sin sesión con su correo o
 -- su celular. Sin llave a usuarios: la cuenta vive en la base de su celda. Sin fila = vive en la central.

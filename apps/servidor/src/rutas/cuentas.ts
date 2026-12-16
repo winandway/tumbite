@@ -88,6 +88,7 @@ import {
   type Variables,
   SESION_TERMINADA,
   base,
+  cerrarSesionesDeConductor,
   exigir,
   leerToken,
   usuarioPublico,
@@ -887,12 +888,7 @@ cuentas.post('/entrar', async (c) => {
   // mismas ofertas. Restaurantes y empresas sí pueden tener varias pantallas abiertas.
   // C-CUENTA-UNICA: solo las sesiones de conductor; la app de clientes de la misma persona sigue.
   if (rolSesion === 'repartidor') {
-    await db
-      .prepare(
-        "DELETE FROM sesiones WHERE usuario_id = ? AND (papel IS NULL OR papel = 'repartidor')",
-      )
-      .bind(fila.id)
-      .run();
+    await cerrarSesionesDeConductor(db, fila.id);
     // C-LINEA-SE-UNE-SOLA: la línea que lo espera se une también al entrar.
     await unirLineaQueEspera(db, fila.id).catch((e: unknown) =>
       console.error('entrar: línea del líder invitado', e),
@@ -1494,12 +1490,7 @@ cuentas.post('/entrar/verificar', async (c) => {
     ]);
   const rolSesion: Usuario['rol'] = fila.rol;
   if (rolSesion === 'repartidor') {
-    await db
-      .prepare(
-        "DELETE FROM sesiones WHERE usuario_id = ? AND (papel IS NULL OR papel = 'repartidor')",
-      )
-      .bind(fila.id)
-      .run();
+    await cerrarSesionesDeConductor(db, fila.id);
     await unirLineaQueEspera(db, fila.id).catch((e: unknown) =>
       console.error('entrar con celular: equipo del líder', e),
     );

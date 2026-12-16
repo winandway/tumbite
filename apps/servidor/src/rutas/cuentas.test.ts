@@ -73,8 +73,16 @@ describe('cuentas', () => {
     });
     const tel1 = await entrar('rep@correo.com');
     const tel2 = await entrar('rep@correo.com');
-    expect((await llamar('/datos/cuentas/yo', undefined, tel1)).res.status).toBe(401);
+    const viejo = await llamar('/datos/cuentas/yo', undefined, tel1);
+    expect(viejo.res.status).toBe(401);
+    // C-SESION-OTRO-TELEFONO (16 dic 2026): el teléfono viejo sabe POR QUÉ quedó fuera (antes solo
+    // veía «Entrar», sin explicación), y la sesión que salió sola no lleva ese motivo.
+    expect(viejo.datos).toMatchObject({ codigo: 'sesion_terminada', motivo: 'otro_telefono' });
     expect((await llamar('/datos/cuentas/yo', undefined, tel2)).res.status).toBe(200);
+    await llamar('/datos/cuentas/salir', {}, tel2);
+    const salio = await llamar('/datos/cuentas/yo', undefined, tel2);
+    expect(salio.res.status).toBe(401);
+    expect(salio.datos.motivo).toBeUndefined();
     await llamar('/datos/cuentas/registro', nueva);
     const c1 = await entrar('ana@correo.com');
     const c2 = await entrar('ana@correo.com');

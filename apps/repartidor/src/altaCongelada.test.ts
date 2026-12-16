@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { textoSesionTerminada } from '@tumbite/compartido';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -31,6 +32,17 @@ describe('C-ALTA-CONGELADA: el alta de conductor no cambia sin permiso de Gerenc
       expect(textosVisibles(readFileSync(join(RAIZ, archivo), 'utf8'))).toMatchSnapshot();
     });
   }
+  // C-SESION-OTRO-TELEFONO (16 dic 2026, visto bueno de Gerencia): el aviso de «sesión terminada» de
+  // la pantalla de entrar pasó a `textoSesionTerminada` (compartido). El candado lo sigue a su sitio:
+  // los dos textos de siempre y el del otro teléfono, en los dos idiomas.
+  it('los textos de «sesión terminada» de Acceso siguen iguales', () => {
+    expect([
+      textoSesionTerminada('es', null),
+      textoSesionTerminada('en', null),
+      textoSesionTerminada('es', 'otro_telefono'),
+      textoSesionTerminada('en', 'otro_telefono'),
+    ]).toMatchSnapshot();
+  });
   it('«Tu moto» pide las casillas en el mismo orden: marca, modelo, año, color, placa', () => {
     const f = readFileSync(join(RAIZ, 'apps/repartidor/src/viajes/AltaPasajeros.tsx'), 'utf8');
     const orden = [...f.matchAll(/casilla\('(\w+)'/g)].map((m) => m[1]);

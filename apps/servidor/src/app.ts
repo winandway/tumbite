@@ -1527,6 +1527,8 @@ app.onError(async (err, c) => {
           error: enIdiomaDePeticion(err.message, idioma),
           campo: err.campo,
           codigo: 'sesion_terminada',
+          // C-SESION-OTRO-TELEFONO: por qué terminó, si el servidor la cerró (p. ej. 'otro_telefono').
+          ...(c.get('cierre') ? { motivo: c.get('cierre') } : {}),
         },
         401,
       );
