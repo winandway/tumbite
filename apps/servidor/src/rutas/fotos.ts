@@ -221,8 +221,7 @@ media.on(['GET', 'HEAD'], '/docs/presentaciones/:archivo', async (c) => {
   });
   if (c.req.method === 'HEAD') {
     const dato = await almacen(c.env).head(clave);
-    // C-VISTA-PREVIA-CAPTURAS: si no está en el almacén, la del paquete (sigue al servidor de archivos).
-    if (!dato) return siguiente();
+    if (!dato) return c.text('No encontrado', 404);
     if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
     headers.set('etag', dato.httpEtag);
     return new Response(null, { headers });
@@ -264,8 +263,7 @@ media.on(['GET', 'HEAD'], '/media/marca/:archivo', async (c) => {
   });
   if (c.req.method === 'HEAD') {
     const dato = await almacen(c.env).head(clave);
-    // C-VISTA-PREVIA-CAPTURAS: si no está en el almacén, la del paquete (sigue al servidor de archivos).
-    if (!dato) return siguiente();
+    if (!dato) return c.text('No encontrado', 404);
     if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
     headers.set('etag', dato.httpEtag);
     return new Response(null, { headers });
