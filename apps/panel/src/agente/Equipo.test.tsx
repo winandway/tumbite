@@ -149,3 +149,41 @@ describe('C-PANEL-GERENTE · «En vivo» y «Mi equipo»', () => {
     expect(screen.getByRole('button', { name: 'Missing something' })).toBeTruthy();
   });
 });
+
+describe('C-EN-VIVO-NO-SE-ESCONDE: si una lectura falla, «En vivo» se queda con lo último', () => {
+  it('con la vista anterior y una lectura fallida: muestra el equipo y avisa que reintenta', () => {
+    render(<MiEquipo idioma="es" vista={VISTA} fallo />);
+    expect(screen.getByTestId('gerente-equipo')).toBeTruthy();
+    expect(screen.getByTestId('gerente-reintentando').textContent).toContain('reintentamos');
+    expect(screen.getByText('Ana Conectada')).toBeTruthy();
+  });
+
+  it('useEquipo: una lectura buena se guarda y la siguiente que falla no borra la vista', async () => {
+    const { renderHook, waitFor, act } = await import('@testing-library/react');
+    const { useEquipo, CLAVE_VISTA_EQUIPO } = await import('./Equipo');
+    window.sessionStorage.clear();
+    let falla = false;
+    vi.stubGlobal('fetch', async () =>
+      falla
+        ? new Response(JSON.stringify({ error: 'La base está ocupada.' }), { status: 503 })
+        : new Response(JSON.stringify(VISTA)),
+    );
+    const h = renderHook(() => useEquipo());
+    await waitFor(() => expect(h.result.current.vista?.esGerente).toBe(true));
+    expect(window.sessionStorage.getItem(`${CLAVE_VISTA_EQUIPO}:principal`)).toContain('EJEMPLO01');
+    falla = true;
+    await act(async () => {
+      await h.result.current.recargar();
+    });
+    expect(h.result.current.fallo).toBe(true);
+    expect(h.result.current.vista?.esGerente).toBe(true);
+    h.unmount();
+    // Al volver a entrar con la base caída, arranca con la última vista guardada (la pestaña no se esconde).
+    const otra = renderHook(() => useEquipo());
+    expect(otra.result.current.vista?.esGerente).toBe(true);
+    await waitFor(() => expect(otra.result.current.fallo).toBe(true));
+    expect(otra.result.current.vista?.esGerente).toBe(true);
+    otra.unmount();
+    window.sessionStorage.clear();
+  });
+});
