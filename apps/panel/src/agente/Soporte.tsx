@@ -58,7 +58,7 @@ const T = {
     pestana: 'Soporte',
     titulo: 'Soporte de tu ciudad',
     franja:
-      'Camila, nuestra asistente con inteligencia artificial, responde sola lo que puede. Aquí te quedan solo los casos que necesitan a una persona.',
+      'Camila, del equipo de soporte, responde lo que puede resolver. Aquí te quedan solo los casos que necesitan a alguien de tu ciudad.',
     sube: (h: number) =>
       `Si una persona lleva más de ${h} horas esperando tu respuesta, el caso pasa también al equipo de Divoox.`,
     cargando: 'Cargando las conversaciones…',
@@ -100,7 +100,7 @@ const T = {
     pestana: 'Support',
     titulo: 'Support in your city',
     franja:
-      'Camila, our AI assistant, answers on her own whatever she can. Here you only get the cases that need a person.',
+      'Camila, from the Support Team, answers whatever she can solve. Here you only get the cases that need someone from your city.',
     sube: (h: number) =>
       `If someone waits more than ${h} hours for your reply, the case also goes to the Divoox team.`,
     cargando: 'Loading conversations…',

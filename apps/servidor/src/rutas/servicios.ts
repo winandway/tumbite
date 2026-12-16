@@ -1,4 +1,5 @@
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
@@ -701,13 +702,18 @@ export async function estadoDelConductor(
       .prepare('SELECT servicio_id, activa FROM preferencias_servicio WHERE conductor_id = ?')
       .bind(conductorId)
       .all<{ servicio_id: string; activa: number }>(),
-    db
-      .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
-      .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    // C-DRIVER-LIVIANO: los vehículos de cada servicio (tabla de configuración), de la memoria corta.
+    recordar('servicio_vehiculos', () =>
+      db
+        .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
+        .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    ),
   ]);
   const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
   const vale = (v: { estado: string } | null) =>
     Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
+  // El catálogo de la zona se lee siempre: el equipo abre o pausa un servicio y el conductor lo ve
+  // (y se conecta) en el acto.
   const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
     op.memoriaCatalogo
       ? catalogoGuardado(db, rep?.zona_id ?? null)

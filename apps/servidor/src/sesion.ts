@@ -1,3 +1,4 @@
+import { sesionPuente } from './puenteSesion';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { Rol, Usuario } from '@tumbite/compartido';
 import type { Env } from './env';
@@ -131,6 +132,12 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
   next,
 ) => {
   c.set('usuario', null);
+  // C-KYC-ZONA: la petición que armó el puente del panel de la ciudad ya trae su sesión.
+  const puente = sesionPuente(c.req.raw);
+  if (puente) {
+    c.set('usuario', puente);
+    return next();
+  }
   const token = leerToken(c);
   if (token && c.env.DB) {
     const sesionId = await sha256(token);

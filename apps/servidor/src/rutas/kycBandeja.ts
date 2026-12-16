@@ -248,6 +248,12 @@ export type FiltrosBandeja = {
   /** C-REVISION-AUTOMATICA-A-LA-VISTA: «aprobo» = lo que aprobó sola; «dudas» = lo que marcó. */
   revision?: RevisionAutomatica;
   /**
+   * C-KYC-ZONA: la revisión automática va primero. Con esto, solo sale quien envió hace más de
+   * MINUTOS_ROBOT_PRIMERO (el robot ya lo miró al llegar y no pudo aprobarlo solo). La usa la bandeja
+   * de los gerentes de la ciudad.
+   */
+  trasRobot?: boolean;
+  /**
    * C-KYC-UN-SOLO-LUGAR: quiénes pueden trabajar (lista en JSON de `quienesPuedenTrabajar`, la regla
    * única de la ficha). Sin ella, nadie cuenta como «puede trabajar».
    */
@@ -268,6 +274,8 @@ export type FiltrosBandeja = {
 
 /** La cuenta de sistema del robot de verificación y la marca de que alguien le corrigió una persona. */
 export const ROBOT_ID = 'robot-verificacion';
+/** C-KYC-ZONA: lo que tiene el robot para mirar un envío antes de que le llegue a la ciudad. */
+export const MINUTOS_ROBOT_PRIMERO = 10;
 export const ACCION_CORRIGE_ROBOT = 'kyc.corrige_robot';
 
 export type RevisionAutomatica = 'aprobo' | 'dudas' | '';
@@ -320,6 +328,13 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
   }
   // «Sin enviar» sale de las cuentas: ahí la revisión automática todavía no decidió nada.
   if (f.revision) sql.push(persona === 'k.usuario_id' ? REVISION_SQL[f.revision] : '0');
+  // C-KYC-ZONA: lo que el robot todavía puede aprobar solo no le llega a la ciudad (ni lo sin enviar).
+  if (f.trasRobot)
+    sql.push(
+      persona === 'k.usuario_id'
+        ? `(k.enviado_en IS NULL OR k.enviado_en < datetime('now', '-${MINUTOS_ROBOT_PRIMERO} minutes'))`
+        : '0',
+    );
   if (f.alcance.sql) {
     sql.push(f.alcance.sql.replace(/^ AND /, ''));
     valores.push(...f.alcance.valores);

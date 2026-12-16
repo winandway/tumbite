@@ -108,6 +108,7 @@ import {
   turnoDe,
   turnoPrevioDe,
   yaEsSuMinuto,
+  cadaMinutoLeToca,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -3915,7 +3916,7 @@ export async function correrRelojUnaVez(
   ventana: string,
   origen: 'github' | 'externo',
   /** Solo para las pruebas: otra lista de tareas y otro nombre (la salud solo mira «reloj»). */
-  prueba?: { tareas: readonly TareaReloj[]; tarea: string },
+  prueba?: { tareas: readonly TareaReloj[]; tarea: string; horaPico?: boolean },
 ) {
   const tarea = prueba?.tarea ?? 'reloj';
   const clave = `${tarea}:${ventana}`;
@@ -3931,6 +3932,8 @@ export async function correrRelojUnaVez(
   // que no corrieron en su turno (hora o media hora). Lo que no cabe queda para la vuelta siguiente.
   const inicio = Date.now();
   const lista = prueba?.tareas ?? TAREAS_RELOJ;
+  // Las vueltas de prueba solo espacian si la prueba lo pide (sus horas son de antes de la regla).
+  const espaciar = !prueba || prueba.horaPico === true;
   const marcas = await leerMarcasPeriodicas(db, tarea);
   const todasPeriodicas = lista.filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } =>
     Boolean(t.cada),
@@ -3969,7 +3972,8 @@ export async function correrRelojUnaVez(
   // periódicas, se comía el tiempo de la vuelta y dejó 18 horarias sin correr (13 dic 2026).
   let quedoPeriodica = false;
   const tareas: TareaReloj[] = [
-    ...lista.filter((t) => !t.cada && !t.fondo),
+    // C-RELOJ-HORA-PICO: en hora pico, las que no son de dinero ni despacho, cada cinco minutos.
+    ...lista.filter((t) => !t.cada && !t.fondo && (!espaciar || cadaMinutoLeToca(t, ventana))),
     ...periodicas.map((t) => {
       const turno = turnoDe(t.cada, ventana);
       return {
@@ -4221,6 +4225,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'camila_tickets_atrasados',
     critica: false,
     cada: 'media_hora',
+    minuto: 7, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
     correr: async (env, db) => {
       await camilaTicketsAtrasados(env, db);
@@ -4446,6 +4451,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'rezagados',
     critica: false,
     cada: 'media_hora',
+    minuto: 13, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 960,
     correr: (env, db) => correrRezagados(env, db),
   },
@@ -4522,16 +4528,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     // C-ESTADO-MEDICION-10-MIN (16 dic 2026): mide cada 10 minutos. Antes, como fondo, tenía un solo
     // turno por hora en un minuto suelto y la página quedó 75 minutos en gris («sin datos»).
     turnoPropio: true,
-    // C-ESTADO-MEDIDO: + 1 la medición (una fila por día, reescrita).
-    escriturasEsperadas: 5,
-    correr: async (_env, db) => {
+    // C-ESTADO-MEDIDO: + 1 la medición (una fila por día, reescrita); C-ESTADO-AVISA-EQUIPO: + 1 la
+    // campana y los SMS, solo cuando el estado cambia.
+    escriturasEsperadas: 10,
+    correr: async (env, db) => {
       const { estadoPublicoToca, medicionLeToca, vueltaEstadoPublico } =
         await import('../estadoPublico');
       // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
       if (!estadoPublicoToca()) return { saltada: 'minuto_reservado' };
       // Una sola fila (la del día): si la última medición tiene menos de 10 minutos, no hace nada más.
       if (!(await medicionLeToca(db))) return { saltada: 'medida_reciente' };
-      return vueltaEstadoPublico(db);
+      // C-ESTADO-AVISA-EQUIPO: con el entorno, avisa al equipo al entrar en amarillo o rojo.
+      return vueltaEstadoPublico(db, Date.now(), undefined, env);
     },
   },
   // C-AVISOS-GENERALES: los avisos a conductores que salen (programados y por tandas de 300, con sus
@@ -4635,6 +4643,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'puntos',
     critica: false,
     cada: 'media_hora',
+    minuto: 19, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 25 * 4,
     correr: (_env, db) => ponerAlDiaPuntos(db),
   },
@@ -4834,6 +4843,11 @@ export async function correrReloj(
   const resumen = {
     // Va PRIMERO: la fila de tareas_programadas se corta a 2.000 caracteres y esto tiene que quedar.
     pesadas: pesadasDeLaVuelta(vuelta.tareas, leidasDe),
+    // C-RELOJ-OCIOSO-SIN-ESCRITURAS: lo que leyeron y escribieron las tareas en esta vuelta. Queda
+    // en tareas_programadas.resultado (la misma fila que ya se actualiza: no cuesta una escritura).
+    // C-RELOJ-FILAS-PRIMERO: va antes de la lista de tareas, que pasa de los 2.000 caracteres y la
+    // cortaba (16 dic 2026: desde las 16:00 UTC el dato se perdía y no se podía medir la vuelta).
+    filas: { leidas: contada.cuenta.leidas, escritas: contada.cuenta.escritas },
     manager: de('manager')?.datos ?? null,
     sinRepartidor: (de('sin_repartidor')?.datos as number | undefined) ?? 0,
     conciliacion: de('conciliacion')?.datos ?? null,
@@ -4842,9 +4856,6 @@ export async function correrReloj(
     conciliacionRetiros: de('conciliacion_retiros')?.datos ?? null,
     operaciones: de('operaciones')?.datos ?? null,
     tareas: Object.fromEntries(vuelta.tareas.map((t) => [t.nombre, t.ok ? 'ok' : 'error'])),
-    // C-RELOJ-OCIOSO-SIN-ESCRITURAS: lo que leyeron y escribieron las tareas en esta vuelta. Queda
-    // en tareas_programadas.resultado (la misma fila que ya se actualiza: no cuesta una escritura).
-    filas: { leidas: contada.cuenta.leidas, escritas: contada.cuenta.escritas },
     cuando: new Date().toISOString(),
   };
   return { vuelta, resumen };

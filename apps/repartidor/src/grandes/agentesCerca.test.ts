@@ -35,3 +35,19 @@ describe('Agentes cerca de ti en Divoox Driver', () => {
     expect(s).toMatch(/Hi, I am a Divoox driver/);
   });
 });
+
+/**
+ * C-EQUIPO-CIUDAD-DRIVER (15 dic 2026, Loriana en Valencia: «solo sale el WhatsApp de José»): la tarjeta
+ * se llama «Equipo Divoox de tu ciudad» y dice quién es cada uno (Gerente de Zona o de Operaciones).
+ */
+describe('Equipo Divoox de tu ciudad', () => {
+  const s = readFileSync(join(import.meta.dirname, 'AgentesCerca.tsx'), 'utf8');
+  it('el título nuevo en los dos idiomas y el cargo de cada persona', () => {
+    expect(s).toContain("titulo: 'Equipo Divoox de tu ciudad'");
+    expect(s).toContain("titulo: 'Divoox team in your city'");
+    expect(s).not.toMatch(/Gerentes de Zona cerca de ti|Zone Managers near you/);
+    expect(s).toContain("operaciones: 'Gerente de Operaciones'");
+    expect(s).toContain("operaciones: 'Operations Manager'");
+    expect(s).toMatch(/testID=\{`agente-cerca-papel-\$\{i\}`\}/);
+  });
+});

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { App } from '../App';
@@ -60,5 +62,18 @@ describe('C-ESTADO-PIE-EN-VIVO', () => {
     expect(enlace.className).toContain('pie-estado-sin_datos');
     expect(enlace.textContent).toBe('System status');
     expect(pie).not.toHaveTextContent('All systems operational');
+  });
+
+  it('en computadora el texto del punto va en un solo renglón (no se parte en la fila del pie)', () => {
+    const css = readFileSync(join(__dirname, '../estilos.css'), 'utf8');
+    const bloque = css.match(/\n\.pie-estado \{[^}]*\}/)?.[0] ?? '';
+    expect(bloque).toMatch(/white-space:\s*nowrap/);
+  });
+
+  it('en computadora deja aire con el texto de derechos de su derecha (no sale pegado)', () => {
+    const css = readFileSync(join(__dirname, '../estilos.css'), 'utf8');
+    const bloque = css.match(/\n\.pie-estado \{[^}]*\}/)?.[0] ?? '';
+    const margen = bloque.match(/margin:\s*(\S+)\s+(\d+)px/);
+    expect(Number(margen?.[2] ?? 0)).toBeGreaterThanOrEqual(16);
   });
 });

@@ -47,6 +47,21 @@ async function vueltaReal(m: Mundo, ventana: string, tareas: readonly TareaReloj
 }
 
 describe('reloj · cada tarea aislada', () => {
+  it('C-RELOJ-FILAS-PRIMERO: con muchas tareas, el resultado cortado a 2.000 caracteres conserva las filas leídas', async () => {
+    const m = mundo();
+    await m.cuenta('cliente');
+    const cuenta = new Map<string, number>();
+    const muchas = Array.from({ length: 120 }, (_, i) =>
+      contadora(`tarea_con_nombre_largo_numero_${i}`, cuenta),
+    );
+    await vueltaReal(m, '2026-10-16T10:00', [...muchas, fallona('manager')]);
+    const fila = await m.DB.prepare(
+      "SELECT resultado FROM tareas_programadas WHERE clave = 'reloj:2026-10-16T10:00'",
+    ).first<{ resultado: string }>();
+    expect(fila?.resultado.length).toBe(2000);
+    expect(fila?.resultado).toMatch(/"filas":\{"leidas":\d+,"escritas":\d+\}/);
+  });
+
   it('una tarea que falla no frena a las demás y cada resultado queda guardado', async () => {
     const m = mundo();
     await m.cuenta('cliente');
@@ -428,7 +443,10 @@ describe('C-RELOJ-OCIOSO-SIN-ESCRITURAS', () => {
     await m.cuenta('cliente');
     const env = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion' } as never;
     // La primera vuelta puede dejar el estado inicial (por ejemplo, la primera conciliación).
-    await correrRelojUnaVez(env, m.DB, '2026-11-13T12:10', 'externo');
+    // C-RELOJ-HORA-PICO: a las 12 UTC las que pueden esperar corren cada cinco minutos, cada una
+    // en su minuto; el estado inicial lo dejan las cinco primeras vueltas.
+    for (const v of ['05', '06', '07', '08', '09', '10'])
+      await correrRelojUnaVez(env, m.DB, `2026-11-13T12:${v}`, 'externo');
     for (const v of ['2026-11-13T12:11', '2026-11-13T12:12', '2026-11-13T12:13']) {
       const r = await correrRelojUnaVez(env, m.DB, v, 'externo');
       expect('filas' in r && r.filas).toEqual({ leidas: expect.any(Number), escritas: 0 });
@@ -477,7 +495,11 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
     await m.cuenta('cliente');
     const env = { ...(m.extra as object), ENTORNO_RELOJ: 'produccion' } as never;
     // La primera vuelta puede dejar el estado inicial (la primera conciliación, la del día).
-    await correrRelojUnaVez(env, m.DB, '2026-11-13T11:59', 'externo');
+    // C-RELOJ-HORA-PICO: en hora pico cada tarea que puede esperar tiene su minuto entre cinco; el
+    // estado inicial lo dejan las diez vueltas anteriores (dos turnos de cada una: lo que deja una lo
+    // limpia otra en su minuto).
+    for (const v of ['50', '51', '52', '53', '54', '55', '56', '57', '58', '59'])
+      await correrRelojUnaVez(env, m.DB, `2026-11-13T11:${v}`, 'externo');
     const antes = await totalCambios(m);
     const filasAntes = await filasVuelta(m);
     for (let i = 0; i < 60; i++) {
@@ -498,8 +520,12 @@ describe('LECT-3 · el registro del reloj escribe una fila fija por minuto', () 
       2 * TAREAS_RELOJ.filter((t) => t.cada === 'media_hora').length +
       // C-RELOJ-FONDO: y la marca de la hora de cada trabajo de fondo (una por hora).
       TAREAS_RELOJ.filter((t) => !t.cada && t.fondo).length;
+    // C-RELOJ-HORA-PICO: «esperas_pedidas» (horaria) borra a las 12:00 las dos esperas que la
+    // reparación de Valencia y Maracay dejó en su minuto de la vuelta previa (con cada minuto, las
+    // dejaba en la primera vuelta y caían antes). Son dos filas del mundo de prueba, una vez.
+    const esperasDeLaPrueba = 2;
     expect(escritas, `escribió ${escritas} filas en 60 vueltas`).toBeLessThanOrEqual(
-      61 + periodicas,
+      61 + periodicas + esperasDeLaPrueba,
     );
     expect((await filasVuelta(m)) - filasAntes).toBe(1); // el latido de las 12
     const n = await m.DB.prepare('SELECT COUNT(*) AS n FROM reloj_tareas').first<{ n: number }>();
