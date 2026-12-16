@@ -17,6 +17,9 @@ describe('C-PANICO-PANEL', () => {
     expect(debeSonar({ cantidad: 1, ultimo: 't1' }, null)).toBe(true);
     expect(debeSonar({ cantidad: 1, ultimo: 't1' }, 't1')).toBe(false);
     expect(debeSonar({ cantidad: 2, ultimo: 't2' }, 't1')).toBe(true);
+    // C-PANICO-PREGUNTA: silenciado, vuelve a sonar si el mismo caso sube a rojo («Llamar ya»).
+    expect(debeSonar({ cantidad: 1, ultimo: 't1', enRojo: 1 }, 't1')).toBe(true);
+    expect(debeSonar({ cantidad: 1, ultimo: 't1', enRojo: 1 }, 't1|1')).toBe(false);
   });
 
   it('franja roja con el enlace a atender, sirena en bucle y «Silenciar» la calla', async () => {

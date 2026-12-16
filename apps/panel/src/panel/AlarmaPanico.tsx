@@ -13,11 +13,18 @@ import './alarmaPanico.css';
  * - «Silenciar» calla la sirena hasta que llegue un pánico NUEVO; la franja sigue roja hasta que se
  *   atiende en «Viajes» (o se abre el aviso en la app, en el del repartidor).
  */
-export type EstadoPanico = { cantidad: number; ultimo: string | null };
+export type EstadoPanico = { cantidad: number; ultimo: string | null; enRojo?: number };
 
-/** Suena si hay pánicos abiertos y el último no es el que ya se silenció. */
+/**
+ * Lo que «Silenciar» calla: el último pánico Y cuántos están en rojo. C-PANICO-PREGUNTA: si un caso
+ * sube a rojo (pidió ayuda o no contestó en 2 minutos), vuelve a sonar aunque se hubiera silenciado.
+ */
+export const claveSilencio = (e: EstadoPanico | null) =>
+  !e?.ultimo ? null : e.enRojo ? `${e.ultimo}|${e.enRojo}` : e.ultimo;
+
+/** Suena si hay pánicos abiertos y lo que hay no es lo que ya se silenció. */
 export const debeSonar = (e: EstadoPanico | null, silenciado: string | null) =>
-  Boolean(e && e.cantidad > 0 && e.ultimo && e.ultimo !== silenciado);
+  Boolean(e && e.cantidad > 0 && e.ultimo && claveSilencio(e) !== silenciado);
 
 const TEXTOS = {
   es: {
@@ -25,6 +32,10 @@ const TEXTOS = {
       n === 1
         ? 'PÁNICO sin atender: alguien pide ayuda'
         : `PÁNICO sin atender: ${n} personas piden ayuda`,
+    rojo: (n: number) =>
+      n === 1
+        ? 'LLAMAR YA: un pánico pidió ayuda o no contestó en 2 minutos'
+        : `LLAMAR YA: ${n} pánicos pidieron ayuda o no contestaron en 2 minutos`,
     ver: 'Ver y atender',
     silenciar: 'Silenciar',
     titulo: '‼ PÁNICO',
@@ -33,6 +44,10 @@ const TEXTOS = {
   en: {
     franja: (n: number) =>
       n === 1 ? 'Unanswered PANIC: someone needs help' : `Unanswered PANIC: ${n} people need help`,
+    rojo: (n: number) =>
+      n === 1
+        ? 'CALL NOW: a panic alert asked for help or did not answer in 2 minutes'
+        : `CALL NOW: ${n} panic alerts asked for help or did not answer in 2 minutes`,
     ver: 'View and respond',
     silenciar: 'Mute',
     titulo: '‼ PANIC',
@@ -54,7 +69,7 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
     const leer = () =>
       void pedir<EstadoPanico>('GET', '/datos/admin/panico/sin-atender')
         .then((r) => {
-          if (vivo) setEstado({ cantidad: r.cantidad, ultimo: r.ultimo });
+          if (vivo) setEstado({ cantidad: r.cantidad, ultimo: r.ultimo, enRojo: r.enRojo ?? 0 });
         })
         .catch((e: unknown) => console.warn('pánico del panel: no se pudo leer', e));
     leer();
@@ -113,7 +128,7 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
   if (!estado || estado.cantidad <= 0) return null;
   return (
     <div className="alarma-panico" role="alert" data-testid="alarma-panico">
-      <strong>{t.franja(estado.cantidad)}</strong>
+      <strong>{estado.enRojo ? t.rojo(estado.enRojo) : t.franja(estado.cantidad)}</strong>
       <a className="boton" href={`${base}/rides`}>
         {t.ver}
       </a>
@@ -121,7 +136,7 @@ export function AlarmaPanico({ idioma, base }: { idioma: 'es' | 'en'; base: stri
         <button
           type="button"
           className="boton secundario"
-          onClick={() => setSilenciado(estado.ultimo)}
+          onClick={() => setSilenciado(claveSilencio(estado))}
         >
           {t.silenciar}
         </button>
