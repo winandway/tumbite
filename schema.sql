@@ -5511,6 +5511,36 @@ CREATE TABLE IF NOT EXISTS flota_socio (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS flota_socio_socio ON flota_socio(socio_id, creado_en);
+-- C-FLOTA-REGIMEN (16 dic 2026, Richard por Gerencia): cada alta y baja de la flota, con quién la hizo, cuándo,
+-- por dónde (su código o el superadmin) y lo que pasó con su saldo al entrar (el regalo que se puso en cero y
+-- lo suyo, que queda a su favor). Nunca se borra: es el historial.
+CREATE TABLE IF NOT EXISTS flota_altas (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  socio_id TEXT NOT NULL,
+  accion TEXT NOT NULL CHECK (accion IN ('alta', 'baja')),
+  via TEXT NOT NULL CHECK (via IN ('codigo', 'admin')),
+  autor_id TEXT,
+  promo_borrado INTEGER NOT NULL DEFAULT 0,
+  saldo_propio INTEGER NOT NULL DEFAULT 0,
+  moneda TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flota_altas_socio ON flota_altas(socio_id, creado_en);
+CREATE INDEX IF NOT EXISTS flota_altas_usuario ON flota_altas(usuario_id, creado_en);
+-- C-FLOTA-REGIMEN: el recordatorio del miércoles y el corte del jueves, UNA fila por conductor y semana (con el
+-- interruptor flota_cobro_semanal encendido). Un «corte» con deuda pausa al conductor hasta que lo que entre como
+-- pago desde ese momento la cubra. La semana es el viernes que la abre (hora de Venezuela).
+CREATE TABLE IF NOT EXISTS flota_cortes (
+  id TEXT PRIMARY KEY,
+  semana TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('recordatorio', 'corte')),
+  conductor_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto >= 0),
+  moneda TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS flota_cortes_una_vez ON flota_cortes(conductor_id, semana, tipo);
 -- C-LINEAS-TAXI (19 nov 2026): una LÍNEA de taxi o mototaxi es un equipo con líder (equipos) más estos datos.
 -- Separada de los referidos: entrar a una línea no da premios. Un conductor, una sola línea (miembros_equipo).
 CREATE TABLE IF NOT EXISTS lineas (

@@ -38,7 +38,9 @@ export type BonoBienvenida =
         // C-FIN-BONO-12DIC: cuenta creada desde el 12 dic 2026 (00:00 de Venezuela), o de antes con el
         // plazo para reclamarlo ya vencido.
         | 'bono_terminado'
-        | 'plazo_vencido';
+        | 'plazo_vencido'
+        // C-FLOTA-REGIMEN: está en la flota de un Socio de Flota (trabaja sin recargar).
+        | 'en_flota';
       monto?: number;
       moneda?: string;
     };
@@ -153,6 +155,9 @@ export function partesBono(
     plazo_vencido: en
       ? 'The welcome gift has ended and the deadline to claim it has passed.'
       : 'El regalo de bienvenida ya terminó y venció el plazo para reclamarlo.',
+    en_flota: en
+      ? 'They are part of a Fleet Partner’s fleet: they work without topping up and pay each week.'
+      : 'Está en la flota de un Socio de Flota: trabaja sin recargar y paga cada semana.',
   }[b.motivo];
   const cabeza =
     b.motivo === 'presupuesto_agotado'
@@ -163,13 +168,17 @@ export function partesBono(
         ? en
           ? `${titulo}: received as a customer`
           : `${titulo}: recibido como cliente`
-        : b.motivo === 'bono_terminado' || b.motivo === 'plazo_vencido'
+        : b.motivo === 'en_flota'
           ? en
-            ? `${titulo}: ended`
-            : `${titulo}: terminado`
-          : en
-            ? `${titulo}: not included`
-            : `${titulo}: no le toca`;
+            ? `${titulo}: in a fleet`
+            : `${titulo}: en una flota`
+          : b.motivo === 'bono_terminado' || b.motivo === 'plazo_vencido'
+            ? en
+              ? `${titulo}: ended`
+              : `${titulo}: terminado`
+            : en
+              ? `${titulo}: not included`
+              : `${titulo}: no le toca`;
   return { tono: 'apagado', cabeza, detalle };
 }
 

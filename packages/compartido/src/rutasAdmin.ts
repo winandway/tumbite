@@ -415,6 +415,14 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/socios-flota': 'dinero.ver',
   'POST /admin/socios-flota': 'dinero.configurar',
   'PUT /admin/socios-flota/:id': 'dinero.configurar',
+  // C-FLOTA-REGIMEN: buscar y ver los conductores de una flota (lectura); agregarlos o quitarlos
+  // cambia su forma de cobro (dinero); el interruptor del cobro semanal también.
+  'GET /admin/socios-flota/:id/buscar': 'dinero.ver',
+  'GET /admin/socios-flota/:id/conductores': 'dinero.ver',
+  'POST /admin/socios-flota/:id/conductores': 'dinero.configurar',
+  'DELETE /admin/socios-flota/:id/conductores/:usuario': 'dinero.configurar',
+  'GET /admin/flota-cobro-semanal': 'dinero.ver',
+  'PUT /admin/flota-cobro-semanal': 'dinero.configurar',
   // C-LINEAS-TAXI: líneas de taxi y mototaxi, sus solicitudes y mover conductores entre líneas.
   'GET /admin/lineas': 'dinero.ver',
   'POST /admin/lineas': 'dinero.configurar',
@@ -1216,6 +1224,12 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/socios-flota': DINERO,
   'POST /admin/socios-flota': DINERO,
   'PUT /admin/socios-flota/:id': DINERO,
+  'GET /admin/socios-flota/:id/buscar': DINERO,
+  'GET /admin/socios-flota/:id/conductores': DINERO,
+  'POST /admin/socios-flota/:id/conductores': DINERO,
+  'DELETE /admin/socios-flota/:id/conductores/:usuario': DINERO,
+  'GET /admin/flota-cobro-semanal': DINERO,
+  'PUT /admin/flota-cobro-semanal': DINERO,
   'GET /admin/lineas': DINERO,
   'POST /admin/lineas': DINERO,
   'POST /admin/lineas/mover': DINERO,

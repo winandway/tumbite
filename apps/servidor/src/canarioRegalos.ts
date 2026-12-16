@@ -152,6 +152,8 @@ export async function canarioBonoPendiente(
           AND COALESCE(k.revisado_en, k.enviado_en) <= datetime('now', '-1 hour')
           AND u.rol = 'repartidor' AND u.activo = 1 AND COALESCE(u.es_prueba, 0) = 0
           AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = u.id AND c.tipo = 'regalo_nuevo')
+          -- C-FLOTA-REGIMEN: en una flota el regalo no le toca (no es un bono atascado).
+          AND NOT EXISTS (SELECT 1 FROM flota_socio f WHERE f.usuario_id = u.id)
         LIMIT 60`,
     )
     .all<{ id: string; nombre: string }>();

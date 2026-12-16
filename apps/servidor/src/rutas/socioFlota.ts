@@ -2,7 +2,18 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
-import { crearSocioFlota, listarSocios, miFlota, unirCuentaSocio } from '../socioFlota';
+import { accesoDe } from '../accesoInterno';
+import { CLAVE_COBRO_SEMANAL, cobroSemanalEncendido } from '../flotaRegimen';
+import {
+  agregarAFlota,
+  buscarParaFlota,
+  crearSocioFlota,
+  historialFlota,
+  listarSocios,
+  miFlota,
+  sacarDeFlota,
+  unirCuentaSocio,
+} from '../socioFlota';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { sitioPublico } from './programaReferidos';
 
@@ -50,4 +61,104 @@ socioFlota.get('/socio-flota/mi-flota', async (c) => {
   if (!vista) throw new ErrorDatos('Esta cuenta no tiene una flota.', undefined, 404);
   c.header('cache-control', 'no-store');
   return c.json(vista);
+});
+
+// ───────────────────────── C-FLOTA-REGIMEN: agregar conductores ya registrados, quitar e historial
+
+/** Buscar por nombre, celular, cédula o placa (la lista que pasa el socio se busca línea por línea). */
+socioFlota.get('/admin/socios-flota/:id/buscar', async (c) => {
+  const u = exigir(c, 'admin');
+  const q = (c.req.query('q') ?? '').slice(0, 80);
+  c.header('cache-control', 'no-store');
+  return c.json({ conductores: await buscarParaFlota(base(c), u, q, accesoDe(c)) });
+});
+
+/** Los conductores de la flota (con su semana) y el historial de altas y bajas. */
+socioFlota.get('/admin/socios-flota/:id/conductores', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const s = await db
+    .prepare('SELECT usuario_id FROM socios_flota WHERE id = ?')
+    .bind(c.req.param('id'))
+    .first<{ usuario_id: string | null }>();
+  if (!s) throw new ErrorDatos('Ese Socio de Flota ya no existe.', undefined, 404);
+  const { results } = await db
+    .prepare(
+      `SELECT u.id, u.nombre, f.creado_en AS desde FROM flota_socio f JOIN usuarios u ON u.id = f.usuario_id
+        WHERE f.socio_id = ? ORDER BY f.creado_en DESC LIMIT 500`,
+    )
+    .bind(c.req.param('id'))
+    .all<{ id: string; nombre: string; desde: string }>();
+  const { cuentasDeSemana } = await import('../flotaRegimen');
+  const cuentas = await cuentasDeSemana(
+    db,
+    results.map((r) => r.id),
+  );
+  c.header('cache-control', 'no-store');
+  return c.json({
+    conductores: results.map((r) => ({ ...r, cuenta: cuentas.get(r.id) ?? null })),
+    historial: await historialFlota(db, c.req.param('id')),
+  });
+});
+
+socioFlota.post('/admin/socios-flota/:id/conductores', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ usuarioId: z.string().min(1).max(64) }));
+  const r = await agregarAFlota(c.env, base(c), {
+    socioId: c.req.param('id'),
+    usuarioId: d.usuarioId,
+    autorId: u.id,
+  });
+  return c.json({ ok: true, ...r }, 201);
+});
+
+socioFlota.delete('/admin/socios-flota/:id/conductores/:usuario', async (c) => {
+  const u = exigir(c, 'admin');
+  await sacarDeFlota(base(c), {
+    socioId: c.req.param('id'),
+    usuarioId: c.req.param('usuario'),
+    autorId: u.id,
+  });
+  return c.json({ ok: true });
+});
+
+/** El interruptor del cobro semanal de las flotas (Configuración). Apagado de fábrica. */
+socioFlota.get('/admin/flota-cobro-semanal', async (c) => {
+  exigir(c, 'admin');
+  const db = base(c);
+  const f = await db
+    .prepare('SELECT actualizado_en FROM config WHERE clave = ?')
+    .bind(CLAVE_COBRO_SEMANAL)
+    .first<{ actualizado_en: string }>();
+  return c.json({
+    encendido: await cobroSemanalEncendido(db),
+    actualizadoEn: f?.actualizado_en ?? null,
+  });
+});
+
+socioFlota.put('/admin/flota-cobro-semanal', async (c) => {
+  const u = exigir(c, 'admin');
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const db = base(c);
+  const antes = await cobroSemanalEncendido(db);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+      )
+      .bind(CLAVE_COBRO_SEMANAL, encendido ? '1' : '0'),
+    db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        u.id,
+        'flota_cobro_semanal.cambiar',
+        `config:${CLAVE_COBRO_SEMANAL}`,
+        JSON.stringify(antes),
+        JSON.stringify(encendido),
+      ),
+  ]);
+  return c.json({ encendido });
 });
