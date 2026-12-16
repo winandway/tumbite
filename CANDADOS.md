@@ -39,6 +39,14 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Pruebas:** `ofertaComidaReoferta.test.ts` (comprobada en rojo) y `ofertaVencida.test.ts` al día.
 - **Qué NO tocar:** la clave de una oferta de comida nunca vuelve a ser solo el pedido.
 
+## C-GERENTE-SIN-SALDO-EN-EEUU (16 dic 2026, Estados Unidos · Driver)
+
+- **Qué se rompió:** a un conductor de Estados Unidos, la tarjeta «Your Zone Manager» del inicio le decía «Helps you get started and sells you balance». Allá no hay saldo prepago: el conductor cobra por Stripe Connect. El auditor de tiendas marcó NO APTAS las capturas de Novi por eso.
+- **Causa real:** el subtítulo era un texto fijo, igual en todos los países.
+- **Qué se hizo:** `vendeSaldoEn(pais)` en `apps/repartidor/src/grandes/gerenteSaldo.ts`. En Estados Unidos la tarjeta dice «Helps you get started and runs your team» / «Te ayuda a empezar y organiza tu equipo». En los demás países sigue igual.
+- **Prueba:** `gerenteSinSaldoEeuu.test.ts`, comprobada en rojo con el fallo puesto.
+- **Qué NO tocar:** ningún texto de Driver promete saldo prepago a un conductor de Estados Unidos.
+
 ## C-SESION-OTRO-TELEFONO · el teléfono que queda fuera de sesión dice por qué (16 dic 2026, Gerencia: «un conductor que queda fuera de sesión es otra forma de desconexión») — todos los países · las tres apps, servidor
 
 - **Qué pasaba:** en el emulador, Driver amaneció en «Entrar» sin explicación. La llave guardada sobrevive al cierre forzado y al reinicio (comprobado), así que fue el servidor: por C-REPARTIDOR-UN-TELEFONO, entrar con la misma cuenta en otro teléfono BORRA las sesiones de conductor anteriores, sin dejar rastro. Con la app cerrada, al abrirla la sesión salía «inválida» y se mostraba «Entrar» sin ningún aviso (el aviso «Tu sesión terminó» solo salía si pasaba con la app abierta). Tampoco había forma de medir cuántas veces le pasa a un conductor real.
