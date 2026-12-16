@@ -111,6 +111,14 @@ export function esSesionTerminada(
   );
 }
 
+/** C-BASE-OCUPADA: el código con que el servidor dice «la base está ocupada» (503). */
+export const CODIGO_BASE_OCUPADA = 'base_ocupada';
+export function esBaseOcupadaRespuesta(estado: number, datos: unknown): boolean {
+  return estado === 503 && (datos as { codigo?: unknown } | null)?.codigo === CODIGO_BASE_OCUPADA;
+}
+/** Espera antes de repetir una lectura con la base ocupada: entre 1 y 4 segundos, al azar. */
+export const esperaBaseOcupada = (azar = Math.random()) => 1000 + Math.floor(azar * 3000);
+
 /** Cliente del servidor de Divoox. Lo usan las tres apps y el panel. */
 export function crearApi(op: OpcionesApi) {
   const hacer = op.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
@@ -188,8 +196,20 @@ export function crearApi(op: OpcionesApi) {
         0,
       );
     }
-    const datos: unknown = await res.json().catch(() => null);
+    let datos: unknown = await res.json().catch(() => null);
     if (reloj) clearTimeout(reloj);
+    // C-BASE-OCUPADA: la base del servidor saturada es cosa de segundos. Una lectura se repite UNA vez,
+    // con una espera al azar (cada teléfono a su hora: nunca todos juntos contra la misma base).
+    if (metodo === 'GET' && esBaseOcupadaRespuesta(res.status, datos) && !extra?.senal?.aborted) {
+      await new Promise((r) => setTimeout(r, esperaBaseOcupada()));
+      try {
+        ({ r: res, reloj } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
+        datos = await res.json().catch(() => null);
+        if (reloj) clearTimeout(reloj);
+      } catch {
+        // Sin respuesta al repetir: queda el aviso de la base ocupada que ya llegó.
+      }
+    }
     // Hubo respuesta: si venía de un rato sin red, los sondeos que esperaban preguntan ya.
     avisarRed(true);
     if (!res.ok) {
