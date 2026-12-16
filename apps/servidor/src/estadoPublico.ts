@@ -21,6 +21,7 @@ import {
   peorNivel,
 } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
+import type { Env } from './env';
 import { VERSION_SERVIDOR } from './version';
 
 /**
@@ -234,6 +235,11 @@ export type Medicion = {
   niveles: Record<ComponenteEstado, NivelEstado>;
   /** Solo para el superadmin: qué se midió, en números (nunca sale al público). */
   detalle: Record<ComponenteEstado, string>;
+  /**
+   * C-ESTADO-AVISA-EQUIPO: el nivel del que ya se avisó al equipo (amarillo o rojo), o null. Viaja
+   * dentro de la medición guardada: comparar no escribe ninguna fila más.
+   */
+  aviso?: 'degradado' | 'caida' | null;
 };
 
 const proporcion = (parte: number, total: number) => (total > 0 ? parte / total : 0);
@@ -469,6 +475,67 @@ export async function medicionLeToca(db: D1Database, ahora = Date.now()): Promis
  * más de 30 minutos no se da por medido. Devuelve si escribió.
  */
 export async function guardarMedicion(db: D1Database, med: Medicion): Promise<boolean> {
+  return (await guardarMedicionConAviso(db, med)).escribio;
+}
+
+/**
+ * C-ESTADO-AVISA-EQUIPO: lo que cambió para el equipo con esta medición. Entra en amarillo con dos
+ * mediciones seguidas en amarillo; en rojo con una sola; vuelve cuando el estado general es verde.
+ * Un aviso al entrar y otro al volver, nunca uno por medición.
+ */
+export type TransicionEstado = {
+  tipo: 'entra' | 'vuelve';
+  nivel: 'degradado' | 'caida';
+  /** Desde cuándo dura el problema (la primera medición no verde seguida). */
+  desde: string;
+  en: string;
+  /** Los servicios que no están en verde, con lo que se midió (solo para el equipo). */
+  culpables: { componente: ComponenteEstado; nivel: NivelEstado; detalle: string }[];
+};
+
+/** El estado general de una medición: el peor de los servicios medidos (sin «sin datos»). */
+export function generalDeMedicion(m: Medicion): NivelEstado {
+  const medidos: NivelEstado[] = COMPONENTES_ESTADO.map((c) => m.niveles[c]).filter(
+    (n) => n !== 'sin_datos',
+  );
+  return medidos.reduce<NivelEstado>((a, b) => peorNivel(a, b), medidos[0] ?? 'sin_datos');
+}
+
+/** Decide el aviso con la medición anterior (si es seguida) y la de ahora. Pura: no lee ni escribe. */
+export function decidirAviso(
+  previa: Medicion | undefined,
+  seguida: boolean,
+  med: Medicion,
+): { aviso: 'degradado' | 'caida' | null; transicion: TransicionEstado | null } {
+  const yaAvisado = previa?.aviso ?? null;
+  const ahora = generalDeMedicion(med);
+  const antes = previa && seguida ? generalDeMedicion(previa) : null;
+  const culpables = COMPONENTES_ESTADO.filter(
+    (c) => med.niveles[c] === 'degradado' || med.niveles[c] === 'caida',
+  ).map((c) => ({ componente: c, nivel: med.niveles[c], detalle: med.detalle[c] ?? '' }));
+  const t = (tipo: 'entra' | 'vuelve', nivel: 'degradado' | 'caida'): TransicionEstado => ({
+    tipo,
+    nivel,
+    desde: med.desde ?? previa?.desde ?? med.en,
+    en: med.en,
+    culpables,
+  });
+  if (ahora === 'caida' && yaAvisado !== 'caida')
+    return { aviso: 'caida', transicion: t('entra', 'caida') };
+  if (ahora === 'degradado' && antes === 'degradado' && !yaAvisado)
+    return { aviso: 'degradado', transicion: t('entra', 'degradado') };
+  if (ahora === 'operativo' && yaAvisado)
+    return {
+      aviso: null,
+      transicion: { ...t('vuelve', yaAvisado), desde: previa?.desde ?? med.en },
+    };
+  return { aviso: yaAvisado, transicion: null };
+}
+
+export async function guardarMedicionConAviso(
+  db: D1Database,
+  med: Medicion,
+): Promise<{ escribio: boolean; transicion: TransicionEstado | null }> {
   const fecha = med.en.slice(0, 10);
   // La fila más reciente: la de hoy, o la de ayer para seguir el «desde» pasada la medianoche.
   const fila = await db
@@ -481,9 +548,11 @@ export async function guardarMedicion(db: D1Database, med: Medicion): Promise<bo
   // C-ESTADO-MEDICION-10-MIN: cada medición (una cada 10 minutos) queda guardada; dos en el mismo
   // minuto, solo si cambió algo.
   const cambio = !u || !seguido || !mismosNiveles(u, med) || hueco >= MINUTOS_ENTRE_MEDICIONES;
-  if (!cambio) return false;
+  if (!cambio) return { escribio: false, transicion: null };
   const mal = (m: Medicion) => COMPONENTES_ESTADO.some((c) => m.niveles[c] !== 'operativo');
   med.desde = mal(med) ? (u && seguido && mal(u) ? (u.desde ?? u.en) : med.en) : null;
+  const { aviso, transicion } = decidirAviso(u, seguido, med);
+  med.aviso = aviso;
   const dia: DiaGuardado = fila?.fecha === fecha ? previo : { m: {} };
   if (u && seguido && hueco > 0) {
     // Los minutos de en medio (de hoy) con los niveles de antes, y este con los de ahora.
@@ -503,7 +572,7 @@ export async function guardarMedicion(db: D1Database, med: Medicion): Promise<bo
     )
     .bind(fecha, JSON.stringify(dia))
     .run();
-  return true;
+  return { escribio: true, transicion };
 }
 
 /**
@@ -1096,6 +1165,8 @@ export async function vueltaEstadoPublico(
   db: D1Database,
   ahora = Date.now(),
   version = VERSION_SERVIDOR.commit,
+  /** C-ESTADO-AVISA-EQUIPO: con el entorno, el equipo se entera al entrar en amarillo o rojo. */
+  env?: Env,
 ): Promise<{ abiertos: number; cambios: string[] }> {
   const cambios: string[] = [];
   const abiertos = (
@@ -1139,9 +1210,16 @@ export async function vueltaEstadoPublico(
   const automatico = incidentesAbiertos.find((a) => a.origen === 'automatico' && !a.del_equipo);
   // C-ESTADO-MEDIDO: la medición del minuto queda guardada (una escritura) para la página y las barras.
   const med = await medir(db, ahora);
-  await guardarMedicion(db, med).catch((e: unknown) => {
+  const guardada = await guardarMedicionConAviso(db, med).catch((e: unknown) => {
     console.error('estado público: no se pudo guardar la medición', e);
+    return null;
   });
+  // C-ESTADO-AVISA-EQUIPO: solo al entrar en amarillo o rojo y al volver a verde.
+  if (guardada?.transicion && env) {
+    const { avisarEstadoEquipo } = await import('./estadoAvisos');
+    await avisarEstadoEquipo(env, db, guardada.transicion);
+    cambios.push(`aviso al equipo: ${guardada.transicion.tipo} ${guardada.transicion.nivel}`);
+  }
   const det = { sinDatos: false, desde: med.desde ?? med.en };
   const caidos = COMPONENTES_ESTADO.filter((c) => med.niveles[c] === 'caida');
 

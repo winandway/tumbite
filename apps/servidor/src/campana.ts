@@ -130,7 +130,8 @@ export type AvisoSuper = {
     | 'tabulador'
     | 'regalo'
     | 'foto'
-    | 'caja';
+    | 'caja'
+    | 'estado';
   id: string;
   /** Un dato corto para reconocerlo (el asunto, el nombre). */
   titulo: string;
@@ -282,6 +283,19 @@ export async function avisosSuperadmin(
       [],
     ],
   ];
+  // C-ESTADO-AVISA-EQUIPO: la página de estado entró en amarillo o rojo, o volvió a verde. Sale de una
+  // sola fila de configuración (`estado_avisos`), que se escribe solo cuando el estado cambia.
+  partes.push([
+    `SELECT 'estado' AS tipo, json_extract(j.value, '$.id') AS id,
+      json_extract(j.value, '$.titulo') AS titulo,
+      replace(substr(json_extract(j.value, '$.en'), 1, 19), 'T', ' ') AS en,
+      json_extract(j.value, '$.resuelto') AS resuelto
+     FROM config c, json_each(c.valor) j
+     WHERE c.clave = 'estado_avisos' AND json_valid(c.valor)
+       AND replace(substr(json_extract(j.value, '$.en'), 1, 19), 'T', ' ') >= ${desde}
+     LIMIT ${POR_TIPO}`,
+    [],
+  ]);
   // C-CAMBIAR-FOTO-PERFIL: un conductor pidió cambiar su foto de perfil.
   partes.push([
     `SELECT 'foto' AS tipo, k.usuario_id AS id, COALESCE(u.nombre, '') AS titulo,

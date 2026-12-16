@@ -180,6 +180,7 @@ export const TAREA_AVISO_VERSION = {
   nombre: 'aviso_version',
   critica: false,
   cada: 'media_hora' as const,
+  minuto: 26, // C-RELOJ-MEDIA-HORA-ESCALONADA
   // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una.
   escriturasEsperadas: LOTE_AVISO_VERSION * APPS_CON_VERSION.length,
   correr: (env: Env, db: D1Database) => avisarVersionNueva(env, db),

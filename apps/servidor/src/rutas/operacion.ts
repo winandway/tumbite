@@ -4221,6 +4221,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'camila_tickets_atrasados',
     critica: false,
     cada: 'media_hora',
+    minuto: 7, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
     correr: async (env, db) => {
       await camilaTicketsAtrasados(env, db);
@@ -4446,6 +4447,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'rezagados',
     critica: false,
     cada: 'media_hora',
+    minuto: 13, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 960,
     correr: (env, db) => correrRezagados(env, db),
   },
@@ -4522,16 +4524,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     // C-ESTADO-MEDICION-10-MIN (16 dic 2026): mide cada 10 minutos. Antes, como fondo, tenía un solo
     // turno por hora en un minuto suelto y la página quedó 75 minutos en gris («sin datos»).
     turnoPropio: true,
-    // C-ESTADO-MEDIDO: + 1 la medición (una fila por día, reescrita).
-    escriturasEsperadas: 5,
-    correr: async (_env, db) => {
+    // C-ESTADO-MEDIDO: + 1 la medición (una fila por día, reescrita); C-ESTADO-AVISA-EQUIPO: + 1 la
+    // campana y los SMS, solo cuando el estado cambia.
+    escriturasEsperadas: 10,
+    correr: async (env, db) => {
       const { estadoPublicoToca, medicionLeToca, vueltaEstadoPublico } =
         await import('../estadoPublico');
       // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
       if (!estadoPublicoToca()) return { saltada: 'minuto_reservado' };
       // Una sola fila (la del día): si la última medición tiene menos de 10 minutos, no hace nada más.
       if (!(await medicionLeToca(db))) return { saltada: 'medida_reciente' };
-      return vueltaEstadoPublico(db);
+      // C-ESTADO-AVISA-EQUIPO: con el entorno, avisa al equipo al entrar en amarillo o rojo.
+      return vueltaEstadoPublico(db, Date.now(), undefined, env);
     },
   },
   // C-AVISOS-GENERALES: los avisos a conductores que salen (programados y por tandas de 300, con sus
@@ -4635,6 +4639,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'puntos',
     critica: false,
     cada: 'media_hora',
+    minuto: 19, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 25 * 4,
     correr: (_env, db) => ponerAlDiaPuntos(db),
   },

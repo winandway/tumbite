@@ -55,6 +55,9 @@ describe('C-RELOJ-HORA-PICO', () => {
     expect(porVuelta.reduce((a, b) => a + b, 0)).toBe(espaciables.length);
     // Ninguna vuelta carga más de la mitad (antes: todas en cada vuelta).
     expect(Math.max(...porVuelta)).toBeLessThanOrEqual(Math.ceil(espaciables.length / 2));
+    // Ninguna cae en un minuto múltiplo de cinco (el de las horarias escalonadas y la media hora).
+    for (const m of ['00', '20', '30', '40'])
+      expect(espaciables.filter((t) => cadaMinutoLeToca(t, `2026-12-16T12:${m}`))).toEqual([]);
     // Fuera de la hora pico, todas en cada vuelta, como siempre.
     expect(espaciables.every((t) => cadaMinutoLeToca(t, '2026-12-16T07:13'))).toBe(true);
   });
