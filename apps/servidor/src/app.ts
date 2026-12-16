@@ -220,6 +220,7 @@ import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
+import { anunciosInternosRutas } from './rutas/anunciosInternos';
 import { lugares } from './rutas/lugares';
 import { agua } from './rutas/agua';
 import { tiendas } from './rutas/tiendas';
@@ -1402,6 +1403,8 @@ app.route('/datos', seguridadViaje);
 app.route('/datos', ajustesViaje);
 // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
 app.route('/datos', versionesApp);
+// C-ANUNCIOS-CON-TOPE: qué anuncios internos siguen vivos, su alcance y su interruptor.
+app.route('/datos', anunciosInternosRutas);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
 // C-AGUA-RECARGA (9 dic 2026): agua en botellón (modo del comercio y las paradas de la recarga).

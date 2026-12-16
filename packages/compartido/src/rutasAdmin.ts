@@ -162,6 +162,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
   'GET /admin/versiones-app': 'config.ver',
   'PUT /admin/versiones-app': 'config.editar',
+  // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
+  'GET /admin/anuncios-internos': 'config.ver',
+  'PUT /admin/anuncios-internos/:id': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -949,6 +952,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/viajes/ajustes': CONFIG,
   'GET /admin/versiones-app': CONFIG,
   'PUT /admin/versiones-app': CONFIG,
+  'GET /admin/anuncios-internos': CONFIG,
+  'PUT /admin/anuncios-internos/:id': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,

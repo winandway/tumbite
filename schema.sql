@@ -70,6 +70,26 @@ CREATE TABLE IF NOT EXISTS versiones_app (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-ANUNCIOS-CON-TOPE (16 dic 2026, Richard): el estado de cada anuncio interno (el catálogo vive en
+-- anunciosInternos.ts). «apagado» es el interruptor de Configuración; «alcanzados», cuántas personas
+-- distintas lo vieron (al llegar a su meta se apaga solo).
+CREATE TABLE IF NOT EXISTS anuncios_estado (
+  id TEXT PRIMARY KEY,
+  apagado INTEGER NOT NULL DEFAULT 0,
+  alcanzados INTEGER NOT NULL DEFAULT 0,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-ANUNCIOS-CON-TOPE: una fila por persona y anuncio, solo la primera vez que lo ve. «persona» es un
+-- número al azar de su celular o navegador, nunca un nombre ni una cuenta.
+CREATE TABLE IF NOT EXISTS anuncios_alcance (
+  anuncio_id TEXT NOT NULL,
+  persona TEXT NOT NULL,
+  visto_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (anuncio_id, persona)
+) WITHOUT ROWID;
+
 -- C-AVISOS-PARA-TODOS (6 dic 2026): el permiso de avisos de cada cuenta en cada app del celular
 -- (concedido, negado o sin preguntar). La app lo manda solo cuando cambia; el servidor no reescribe
 -- la fila si llega igual. Sirve para saber quién no recibe avisos y por qué (sin token ≠ sin permiso).

@@ -163,7 +163,8 @@ function unirse(
           ? '4. Send it for review. We let you know in the app when it is approved.'
           : '4. Envíalo a revisión. Te avisamos en la app cuando esté aprobado.',
         '',
-        enlaceDeGuia('drivers/drive-register-truck', idioma),
+        // C-ANUNCIOS-CON-TOPE: la guía del aviso del camión salió de Docs (16 dic); el registro sigue.
+        enlaceDeGuia('drivers/get-started', idioma),
       ].join('\n');
     case 'comercio':
       return [

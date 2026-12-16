@@ -215,6 +215,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['El archivo tiene que ser una lista de ciudades.', 'The file must be a list of cities.'],
   // C-AVISO-ACTUALIZAR
   ['Esa app no existe.', 'That app does not exist.'],
+  // C-ANUNCIOS-CON-TOPE: un anuncio emergente que no está en el catálogo.
+  ['Ese anuncio no existe.', 'That announcement does not exist.'],
   [
     'Pon primero la última versión aprobada en la tienda.',
     'First enter the latest version approved in the store.',
