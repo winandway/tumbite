@@ -193,6 +193,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(en).toMatch(
       /Emergencies \(passengers, drivers and couriers\).*Zone Manager and their Operations Managers.*email and phone number.*pickup and drop-off addresses.*conversation with support/,
     );
+    expect(es).toMatch(/ya sea que toques tú el botón de emergencia o tu conductor/);
+    expect(en).toMatch(/whether you or your driver tap the emergency button/);
     // Cada «nunca ve» del Gerente lleva su excepción: sin ella, la política y el panel se contradicen.
     for (const idioma of ['es', 'en'] as const) {
       const nunca = PRIVACIDAD[idioma].secciones
