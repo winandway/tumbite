@@ -1,0 +1,177 @@
+/* global document, window */
+// C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard por Gerencia): capturas del inicio y de Cuenta de Divoox
+// Driver con todo lo de WhatsApp (grupo de la zona con su bienvenida, quien atiende y los Agentes
+// Divoox cerca). Sirve para el antes (contra el sitio de pruebas con main) y el después (contra la
+// vista previa de la rama). Datos neutros fijados aquí: en español, El Vigía; en inglés, Novi,
+// Michigan (C-CAPTURAS-POR-IDIOMA). Celular de 375 px a 2x.
+// Uso: node scripts/docs/capturar-whatsapp-en-cuenta.mjs <url> <carpeta-de-salida>
+import { chromium } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const [base, salida] = process.argv.slice(2);
+if (!base || !salida) {
+  console.error('Uso: node scripts/docs/capturar-whatsapp-en-cuenta.mjs <url> <carpeta>');
+  process.exit(2);
+}
+if (/(^|\.)divoox\.com|tumbite\.com/.test(new URL(base).host) && !/staging/.test(base))
+  throw new Error('Solo contra un sitio de pruebas o una vista previa, nunca producción.');
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- carpeta que da quien lo corre
+mkdirSync(salida, { recursive: true });
+
+const ciudad = (en) => (en ? 'Novi' : 'El Vigía');
+const gerente = (en) => ({
+  tipo: 'gerente',
+  nuevo: true,
+  gerente: {
+    nombre: en ? 'Megan Ross' : 'Mariana Rojas',
+    cargo: 'zona',
+    iniciales: 'MR',
+    esUsted: false,
+    conductores: 48,
+    pais: en ? 'US' : 'VE',
+    telefono: en ? '(248) 555-0100' : '0412-000-0000',
+    telefonoUrl: 'tel:+10000000000',
+    whatsappUrl: 'https://wa.me/10000000000',
+    grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+    venta: null,
+    pagoMovil: null,
+    formasPago: [],
+  },
+});
+const grupo = (en, bienvenida) => ({
+  zona: { id: 'XX-EJEMPLO', ciudad: ciudad(en) },
+  grupoUrl: 'https://chat.whatsapp.com/EJEMPLO00000000000000',
+  bienvenida,
+});
+const agentes = (en) => ({
+  disponible: true,
+  agentes: [
+    {
+      nombre: en ? 'Novi Center' : 'Punto Centro',
+      direccion: en ? '120 Main Street, Novi' : 'Avenida Principal 120, El Vigía',
+      horario: en ? 'Mon to Sat, 8:00 AM to 6:00 PM' : 'Lunes a sábado, 8:00 a. m. a 6:00 p. m.',
+      whatsapp: 'https://wa.me/10000000000',
+      distanciaKm: 1.2,
+    },
+  ],
+});
+
+const pedir = (ruta, token, cuerpo, metodo = 'POST') =>
+  fetch(`${base}${ruta}`, {
+    method: metodo,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+
+const LUGAR = {
+  pais: 'US',
+  estado: 'FL',
+  municipio: 'Miami-Dade',
+  ciudad: 'Miami',
+  lugarId: 'gn:4164138',
+  lat: 25.7743,
+  lng: -80.1937,
+};
+
+async function cuenta(idioma) {
+  const en = idioma === 'en';
+  const r = await pedir('/datos/cuentas/registro', null, {
+    nombre: en ? 'Chris Miller' : 'Carlos Pérez',
+    correo: `captura.wa.${Date.now().toString(36)}${idioma}@recorrido.test`,
+    clave: `Clave-${Math.random().toString(36).slice(2)}9`,
+    rol: 'repartidor',
+    idioma,
+  });
+  const d = await r.json();
+  if (!d.token) throw new Error(`registro: ${JSON.stringify(d).slice(0, 200)}`);
+  await pedir('/datos/conductor/ciudad', d.token, { zonaId: 'US-FL-MIAMI' }, 'PUT');
+  await pedir('/datos/conductor/aviso-ia', d.token, {
+    acepto: true,
+    plataforma: 'web',
+    desde: 'aviso',
+  });
+  await pedir('/datos/cuentas/lugar', d.token, { lugar: LUGAR }, 'PUT');
+  return d;
+}
+
+const navegador = await chromium.launch();
+const tomar = async (d, idioma) => {
+  const en = idioma === 'en';
+  const ctx = await navegador.newContext({
+    viewport: { width: 375, height: 812 },
+    deviceScaleFactor: 2,
+  });
+  await ctx.addCookies([
+    { name: 'tumbite_sesion', value: d.token, domain: new URL(base).hostname, path: '/' },
+  ]);
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-16T20:00:00Z'));
+  await page.addInitScript(
+    ([i, t, id]) => {
+      localStorage.setItem('tumbite.idioma', i);
+      localStorage.setItem('tumbite.sesion', t);
+      localStorage.setItem(`divoox.permisos.${id}`, '1');
+    },
+    [idioma, d.token, d.usuario.id],
+  );
+  await page.route('**/datos/repartidor/mi-gerente', (x) => x.fulfill({ json: gerente(en) }));
+  await page.route('**/datos/repartidor/agentes-cerca', (x) => x.fulfill({ json: agentes(en) }));
+  await page.route('**/datos/cuentas/grupo-zona/vista', (x) => x.fulfill({ json: { ok: true } }));
+  return { ctx, page };
+};
+const quieta = async (page) => {
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+};
+const foto = (page, nombre) => page.screenshot({ path: join(salida, `${nombre}.png`) });
+
+try {
+  for (const idioma of ['es', 'en']) {
+    const en = idioma === 'en';
+    const d = await cuenta(idioma);
+    // 1. El inicio de un conductor recién registrado (con la bienvenida pendiente).
+    {
+      const { ctx, page } = await tomar(d, idioma);
+      await page.route('**/datos/cuentas/grupo-zona', (x) => x.fulfill({ json: grupo(en, true) }));
+      await page.goto(`${base}/driver`);
+      await page.getByTestId('inicio-driver').waitFor({ state: 'visible', timeout: 90_000 });
+      await quieta(page);
+      await page.waitForTimeout(1500);
+      await foto(page, `inicio-${idioma}`);
+      // Lo de arriba del inicio (sin la hoja, si la hubo).
+      const ahoraNo = page.getByTestId('bienvenida-grupo-ahora-no');
+      if (await ahoraNo.isVisible().catch(() => false)) await ahoraNo.click();
+      await page.waitForTimeout(600);
+      await foto(page, `inicio-sin-hoja-${idioma}`);
+      // 2. Cuenta: la bienvenida (si sale aquí) y el bloque «Tu zona y soporte».
+      await page.getByRole('tab', { name: en ? /Account/ : /Cuenta/ }).click({ timeout: 60_000 });
+      await page.getByTestId('cuenta-driver').waitFor({ state: 'visible', timeout: 60_000 });
+      await quieta(page);
+      const hoja = page.getByTestId('bienvenida-grupo-hoja');
+      if (await hoja.isVisible().catch(() => false)) {
+        await foto(page, `cuenta-bienvenida-${idioma}`);
+        await page.getByTestId('bienvenida-grupo-ahora-no').click();
+        await page.waitForTimeout(600);
+      }
+      await foto(page, `cuenta-${idioma}`);
+      const bloque = page.getByTestId('cuenta-zona-soporte');
+      if (await bloque.isVisible().catch(() => false)) {
+        await page.evaluate(() => {
+          const el = document.querySelector('[data-testid="cuenta-zona-soporte"]');
+          if (el) window.scrollBy(0, el.getBoundingClientRect().top - 70);
+        });
+        await page.waitForTimeout(500);
+        await foto(page, `cuenta-zona-soporte-${idioma}`);
+      }
+      await ctx.close();
+    }
+  }
+} finally {
+  await navegador.close();
+}
+console.log(`Capturas en ${salida}`);

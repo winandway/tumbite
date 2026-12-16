@@ -175,19 +175,20 @@ for (const idioma of ['es', 'en']) {
     await quieta(page);
   };
 
-  // 1. El inicio del conductor nuevo: la tarjeta arriba.
+  // 1. C-WHATSAPP-EN-CUENTA (16 dic 2026): la tarjeta de su Gerente en Cuenta › «Tu zona y soporte».
   {
     const { ctx, page } = await tomar(375, 812);
-    await page.route('**/datos/repartidor/mi-gerente', (x) =>
-      x.fulfill({ json: gerente(en, { nuevo: true }) }),
-    );
-    await ir(page, '/driver', 'inicio-tu-gerente');
+    await page.route('**/datos/repartidor/mi-gerente', (x) => x.fulfill({ json: gerente(en) }));
+    await ir(page, '/driver', 'inicio-driver');
+    await page.getByRole('tab', { name: en ? /Account/ : /Cuenta/ }).click({ timeout: 60_000 });
+    await page.getByTestId('cuenta-tu-gerente').waitFor({ state: 'visible', timeout: 60_000 });
+    await quieta(page);
     await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="inicio-tu-gerente"]');
-      if (el) window.scrollBy(0, el.getBoundingClientRect().top - 90);
+      const el = document.querySelector('[data-testid="cuenta-zona-soporte"]');
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - 70);
     });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: join(salida, `tu-gerente-inicio-${idioma}.png`) });
+    await page.screenshot({ path: join(salida, `tu-gerente-cuenta-${idioma}.png`) });
     await ctx.close();
   }
   // 2 y 3. Mi equipo: arriba el Gerente, el grupo y dónde comprar; más abajo, cómo pagarle (con «Copiar»).

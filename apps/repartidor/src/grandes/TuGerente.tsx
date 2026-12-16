@@ -13,8 +13,9 @@ import { RecargaPagoMovil } from './RecargaPagoMovil';
  * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia: «Tu Gerente de Zona», borrador aprobado tal
  * cual) — todos los países; el pago móvil, solo en Venezuela.
  *
- * El conductor ve a SU Gerente de Zona: arriba en el inicio los primeros días (`TarjetaGerenteInicio`)
- * y siempre en Perfil › Mi equipo (`TuGerente`), con Llamar, WhatsApp, «Unirme al grupo de WhatsApp
+ * El conductor ve a SU Gerente de Zona: en Cuenta, en el bloque «Tu zona y soporte»
+ * (`TarjetaGerenteCuenta`; hasta el 16 dic 2026 iba arriba del inicio los primeros días, C-WHATSAPP-EN-CUENTA)
+ * y siempre en Cuenta › Mi equipo (`TuGerente`), con Llamar, WhatsApp, «Unirme al grupo de WhatsApp
  * del equipo», «Dónde comprar saldo» con su mapa y el pago móvil con «Copiar» por dato. El grupo solo
  * llega si el conductor es de la zona del Gerente (lo decide el servidor). Sin Gerente: Soporte Divoox,
  * nunca una tarjeta vacía.
@@ -269,8 +270,13 @@ function Cabecera({
   );
 }
 
-/** La tarjeta de arriba del inicio para el conductor nuevo. Nada si no es nuevo o es el Gerente. */
-export function TarjetaGerenteInicio({
+/**
+ * C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard por Gerencia: «quiero quitar de la pantalla principal…
+ * eso se iba para cuenta»): la tarjeta de quien lo atiende, con Llamar y WhatsApp, en el bloque «Tu
+ * zona y soporte» de Cuenta. Se ve siempre (antes, arriba del inicio, solo los primeros 14 días). Nada
+ * si es el propio Gerente o si lo atiende Soporte Divoox (su ayuda sigue en «Ayuda» y en «Mi equipo»).
+ */
+export function TarjetaGerenteCuenta({
   datos,
   idioma,
   alVerTodo,
@@ -281,15 +287,15 @@ export function TarjetaGerenteInicio({
 }) {
   const t = enIdioma(TEXTOS_TU_GERENTE, idioma);
   const g = datos?.gerente;
-  if (!datos?.nuevo || datos.tipo !== 'gerente' || !g || g.esUsted) return null;
+  if (datos?.tipo !== 'gerente' || !g || g.esUsted) return null;
   return (
-    <View style={{ gap: 8 }} testID="inicio-tu-gerente">
+    <View style={{ gap: 8 }} testID="cuenta-tu-gerente">
       <Cabecera
         g={g}
         idioma={idioma}
         subtitulo={vendeSaldoEn(g.pais) ? t.teAyuda : t.teAyudaSinSaldo}
       />
-      <Pressable onPress={alVerTodo} accessibilityRole="button" testID="inicio-tu-gerente-ver">
+      <Pressable onPress={alVerTodo} accessibilityRole="button" testID="cuenta-tu-gerente-ver">
         <Text style={{ color: PETROLEO, fontWeight: '700', textAlign: 'center', padding: 6 }}>
           {t.verTodo} ›
         </Text>

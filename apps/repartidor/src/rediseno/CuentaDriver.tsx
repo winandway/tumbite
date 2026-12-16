@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { type Idioma } from '@tumbite/compartido';
 import {
@@ -8,11 +9,8 @@ import {
   ListaDriver,
   PerfilCabeceraDriver,
   SelectorIdioma,
-  textosDelGrupo,
   TarjetaRegalo,
-  abrirGrupoZona,
   Text,
-  useGrupoZona,
   useRegaloCuenta,
   useSesion,
 } from '@tumbite/movil';
@@ -121,6 +119,7 @@ export function CuentaDriver({
   puntosPorMedir = null,
   gerente = false,
   invitaClientes = false,
+  zonaYSoporte = null,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -140,21 +139,16 @@ export function CuentaDriver({
   gerente?: boolean;
   /** C-REFERIDOS-CLIENTES-CONDUCTOR: el programa está encendido en su ciudad. */
   invitaClientes?: boolean;
+  /**
+   * C-WHATSAPP-EN-CUENTA (16 dic 2026): el bloque «Tu zona y soporte» (`ZonaYSoporteDriver`), con el
+   * grupo de su zona, quien lo atiende y los agentes cerca. Lo arma el inicio, que tiene la sesión.
+   */
+  zonaYSoporte?: ReactNode;
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
   // C-REGALO-TODAS: la tarjeta regalo también en Cuenta (Richard, 1 dic 2026).
   const regalo = useRegaloCuenta();
-  const grupoZona = useGrupoZona();
-  // C-GRUPO-SOPORTE-ZONA: con nombre del grupo, la fila dice ese nombre y «Únete para recibir ayuda…».
-  const tz =
-    grupoZona.datos?.zona != null
-      ? textosDelGrupo(
-          { ...grupoZona.datos, ciudad: grupoZona.datos.zona.ciudad },
-          idioma,
-          'repartidor',
-        )
-      : null;
   const datos = [
     ...(puntaje ? [{ fuerte: puntaje }] : []),
     ...(nivel ? [{ fuerte: nivel, texto: '' }] : []),
@@ -164,20 +158,6 @@ export function CuentaDriver({
       <PerfilCabeceraDriver nombre={nombre} datos={datos} />
       <AnchoDriver estilo={{ paddingHorizontal: 16, paddingTop: 14, gap: 12, paddingBottom: 24 }}>
         <TarjetaRegalo regalo={regalo} quien="conductor" />
-        {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona, siempre a mano y arriba. */}
-        {grupoZona.datos?.grupoUrl && tz ? (
-          <ListaDriver testID="cuenta-lista-grupo-zona">
-            <FilaDriver
-              primera
-              icono="logo-whatsapp"
-              colorIcono="#25D366"
-              titulo={tz.fila}
-              detalle={tz.filaDetalle}
-              alTocar={() => abrirGrupoZona(grupoZona.datos?.grupoUrl ?? '')}
-              testID="ir-grupo-zona"
-            />
-          </ListaDriver>
-        ) : null}
         {gerente ? (
           <ListaDriver testID="cuenta-lista-gerente">
             <FilaDriver
@@ -190,6 +170,10 @@ export function CuentaDriver({
             />
           </ListaDriver>
         ) : null}
+        {/* C-WHATSAPP-EN-CUENTA: todo lo de WhatsApp (el grupo de la zona, quien lo atiende y los
+            agentes cerca) vive aquí, arriba, y no en el inicio. Para el Gerente, «Mi equipo» sigue
+            primero (C-MI-EQUIPO-A-LA-VISTA). El bloque lo arma el inicio, que tiene la sesión. */}
+        {zonaYSoporte}
         <ListaDriver testID="cuenta-lista-trabajo">
           <FilaDriver
             primera
