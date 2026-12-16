@@ -1224,6 +1224,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TELEFONO-SIN-CANAL](docs/candados/C-TELEFONO-SIN-CANAL.md) · C-TELEFONO-SIN-CANAL y la política de privacidad del código (23 nov 2026, auditor de tiendas) — todos los países
 - [C-TELEFONO-VUELTA](docs/candados/C-TELEFONO-VUELTA.md) · C-TELEFONO-VUELTA — el repartidor confirma su teléfono por SMS al volver (1 nov 2026, D8, todos los países donde sale el SMS)
 - [C-TERMINOS-ACTUALIZADOS](docs/candados/C-TERMINOS-ACTUALIZADOS.md) · C-TERMINOS-ACTUALIZADOS (31 oct 2026) — todos los países
+- [C-TERRITORIOS-VE](docs/candados/C-TERRITORIOS-VE.md) · C-TERRITORIOS-VE · veinticinco territorios de Venezuela, cada uno con su base, elegida por el estado OFICIAL de la zona (16 dic 2026, plan territorial V4.1 aprobado por Richard, por Gerencia) — Venezuela · servidor, panel y guiones
 - [C-TEXTO-ENTERO](docs/candados/C-TEXTO-ENTERO.md) · C-TEXTO-ENTERO y C-FOTO-QUE-CORRESPONDE · Textos cortados y fotos ajenas en el inicio del cliente (auditor de tiendas, 18 nov 2026) — todos los países
 - [C-TEXTOS-POR-SERVICIO](docs/candados/C-TEXTOS-POR-SERVICIO.md) · C-TEXTOS-POR-SERVICIO (30 oct 2026) — todos los países
 - [C-TEXTOS-PUBLICOS](docs/candados/C-TEXTOS-PUBLICOS.md) · C-TEXTOS-PUBLICOS · Web y Docs sin «Tumbite», sin «muy pronto» y sin Miami como lanzamiento (13 nov 2026, orden de Richard) — todos los países

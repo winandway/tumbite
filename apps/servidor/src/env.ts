@@ -336,10 +336,32 @@ export interface Env extends Variables {
   DB?: D1Database;
   /** C-BASE-POR-PAIS: las celdas (bases aparte del sitio, con ese nombre en el panel). */
   DB_US?: D1Database;
-  DB_VE_MERIDA?: D1Database;
-  DB_VE_BOLIVAR?: D1Database;
+  /** C-TERRITORIOS-VE: una base por cada uno de los 25 territorios de Venezuela (territorios.ts). */
+  DB_VE_DISTRITO_CAPITAL?: D1Database;
+  DB_VE_ANZOATEGUI?: D1Database;
+  DB_VE_APURE?: D1Database;
   DB_VE_ARAGUA?: D1Database;
+  DB_VE_BARINAS?: D1Database;
+  DB_VE_BOLIVAR?: D1Database;
   DB_VE_CARABOBO?: D1Database;
+  DB_VE_COJEDES?: D1Database;
+  DB_VE_FALCON?: D1Database;
+  DB_VE_GUARICO?: D1Database;
+  DB_VE_LARA?: D1Database;
+  DB_VE_MERIDA?: D1Database;
+  DB_VE_MIRANDA?: D1Database;
+  DB_VE_MONAGAS?: D1Database;
+  DB_VE_NUEVA_ESPARTA?: D1Database;
+  DB_VE_PORTUGUESA?: D1Database;
+  DB_VE_SUCRE?: D1Database;
+  DB_VE_TACHIRA?: D1Database;
+  DB_VE_TRUJILLO?: D1Database;
+  DB_VE_YARACUY?: D1Database;
+  DB_VE_ZULIA?: D1Database;
+  DB_VE_DEPENDENCIAS_FEDERALES?: D1Database;
+  DB_VE_LA_GUAIRA?: D1Database;
+  DB_VE_DELTA_AMACURO?: D1Database;
+  DB_VE_AMAZONAS?: D1Database;
   /** C-BASE-POR-PAIS: la base central cuando la petición la atiende una celda (lo pone celdas.ts). */
   DB_CENTRAL?: D1Database;
   /**

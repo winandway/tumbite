@@ -1,5 +1,6 @@
 import { entornoDeHost } from '@tumbite/compartido';
 import { conReintentoOcupada } from './baseOcupada';
+import { TERRITORIOS_VE, type TerritorioVE, territorioDeRegion } from './territorios';
 import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
 import type { Env } from './env';
 import { COOKIE_SESION } from './sesion';
@@ -19,13 +20,15 @@ import { COOKIE_SESION } from './sesion';
  * base conectada: 503, nunca la base de otra celda.
  */
 
-/** Celda → nombre de su base en el sitio (YaDominios Cloud: MAYÚSCULAS, letras, números y guion bajo). */
+/**
+ * Celda → nombre de su base en el sitio (YaDominios Cloud: MAYÚSCULAS, letras, números y guion bajo).
+ * C-TERRITORIOS-VE (16 dic 2026): los 25 territorios de Venezuela (`territorios.ts`) y EE. UU.
+ */
 export const CELDAS = {
   US: 'DB_US',
-  'VE-MER': 'DB_VE_MERIDA',
-  'VE-BOL': 'DB_VE_BOLIVAR',
-  'VE-ARA': 'DB_VE_ARAGUA',
-  'VE-CAR': 'DB_VE_CARABOBO',
+  ...(Object.fromEntries(TERRITORIOS_VE.map((t) => [t.celda, t.base])) as {
+    [T in TerritorioVE as T['celda']]: T['base'];
+  }),
 } as const;
 export type Celda = keyof typeof CELDAS;
 export const LISTA_CELDAS = Object.keys(CELDAS) as Celda[];
@@ -63,8 +66,8 @@ export function prefijoDeSesion(env: Pick<Env, 'CELDA' | 'CELDA_SESION'>): strin
 
 /**
  * Zonas cuyo id no trae su estado (las de antes de la regla «VE-<EST>-<CIUDAD>»), según su estado en
- * `zonas.region` (producción, 15 dic 2026). Caja Seca y San Carlos del Zulia (Zulia), Umuquena
- * (Táchira) y las demás sin base de su estado viven en la central.
+ * `zonas.region` (producción, 15 dic 2026). Solo sirve mientras la zona no tenga su `region` escrita:
+ * el catálogo normalizado (scripts/celdas/normalizar-catalogo.mjs) manda.
  */
 const ZONA_SIN_ESTADO_EN_EL_ID = new Map<string, Celda>([
   // Mérida (estado L en `zonas.region`).
@@ -72,7 +75,7 @@ const ZONA_SIN_ESTADO_EN_EL_ID = new Map<string, Celda>([
   ['VE-MERIDA', 'VE-MER'],
   ['VE-GUACHIZON', 'VE-MER'],
   ['VE-AGUABLANCA', 'VE-MER'],
-  // Carabobo (estado G): Guacara, Bejuma, Mariara y Miranda.
+  // Carabobo (estado G): Guacara, Bejuma, Mariara y Miranda (el MUNICIPIO de Carabobo, no el estado).
   ['VE-GUACARA', 'VE-CAR'],
   ['VE-BEJUMA', 'VE-CAR'],
   ['VE-MARIARA', 'VE-CAR'],
@@ -80,26 +83,56 @@ const ZONA_SIN_ESTADO_EN_EL_ID = new Map<string, Celda>([
 ]);
 
 /**
- * El estado (código ISO de Venezuela, como en `zonas.region`) de cada celda venezolana. Las zonas
- * nuevas guardan a veces el código largo («CAR», «MER»): también cuenta. El canario de salud compara
- * cada zona de la base con `celdaDeZona` y avisa si alguna quedó fuera de su estado.
+ * La celda de una zona: zona → estado → base. C-TERRITORIOS-VE: manda el estado OFICIAL guardado en
+ * `zonas.region` (letra ISO o código largo), nunca el nombre. Sin `region` escrita, la regla vieja
+ * del id («VE-CAR-…») o la lista fija. Sin celda: null, la central. Las zonas de EE. UU., «US».
  */
-export const REGION_DE_CELDA: Readonly<Record<Exclude<Celda, 'US'>, readonly string[]>> = {
-  'VE-MER': ['L', 'MER'],
-  'VE-BOL': ['F', 'BOL'],
-  'VE-ARA': ['D', 'ARA'],
-  'VE-CAR': ['G', 'CAR'],
-};
-
-/** La celda de una zona: zona → estado → base. Sin celda (o desconocida): null, la central. */
-export function celdaDeZona(zonaId: string | null | undefined): Celda | null {
+export function celdaDeZona(
+  zonaId: string | null | undefined,
+  region?: string | null,
+): Celda | null {
   const id = (zonaId ?? '').trim().toUpperCase();
+  if (id.startsWith('US-')) return 'US';
+  if (region && id.startsWith('VE')) {
+    const t = territorioDeRegion(region);
+    if (t) return t.celda;
+  }
   const fija = ZONA_SIN_ESTADO_EN_EL_ID.get(id);
   if (fija) return fija;
-  if (id.startsWith('US-')) return 'US';
   const estado = /^VE-([A-Z]{3})-/.exec(id)?.[1];
   const celda = estado ? `VE-${estado}` : '';
   return tieneCelda(celda) ? celda : null;
+}
+
+/** C-TERRITORIOS-VE: zona → estado de todo el catálogo de la central, con memoria de 5 minutos. */
+let catalogo: { mapa: Map<string, string | null>; hasta: number } | null = null;
+export function olvidarCatalogoZonas(): void {
+  catalogo = null;
+}
+export async function celdaDeZonaConCatalogo(
+  env: Pick<Env, 'DB'>,
+  zonaId: string | null | undefined,
+): Promise<Celda | null> {
+  const id = (zonaId ?? '').trim();
+  if (!id) return null;
+  if (!catalogo || catalogo.hasta < Date.now()) {
+    let filas: { id: string; region: string | null }[] | null = null;
+    try {
+      if (env.DB)
+        filas = (
+          await env.DB.prepare('SELECT id, region FROM zonas').all<{
+            id: string;
+            region: string | null;
+          }>()
+        ).results;
+    } catch (e) {
+      // Sin catálogo se sigue con la regla del id: nunca se frena una petición por esto.
+      console.error('celdas: no se pudo leer el catálogo de zonas', e);
+    }
+    if (filas)
+      catalogo = { mapa: new Map(filas.map((f) => [f.id, f.region])), hasta: Date.now() + 300_000 };
+  }
+  return celdaDeZona(id, catalogo?.mapa.get(id) ?? null);
 }
 
 function tokenDe(req: Request): string | null {
@@ -194,20 +227,10 @@ export function listaEncendidas(env: Pick<Env, 'CELDAS_ENCENDIDAS'>): Celda[] {
   return LISTA_CELDAS.filter((c) => on.has(c));
 }
 
-/** La base conectada de una celda (una línea por celda). */
+/** La base conectada de una celda (la de su nombre en `CELDAS`). */
 export function baseDeCelda(env: Env, celda: Celda): D1Database | undefined {
-  switch (celda) {
-    case 'US':
-      return env.DB_US;
-    case 'VE-MER':
-      return env.DB_VE_MERIDA;
-    case 'VE-BOL':
-      return env.DB_VE_BOLIVAR;
-    case 'VE-ARA':
-      return env.DB_VE_ARAGUA;
-    case 'VE-CAR':
-      return env.DB_VE_CARABOBO;
-  }
+  const nombre = NOMBRE_BASE.get(celda);
+  return nombre ? (Reflect.get(env, nombre) as D1Database | undefined) : undefined;
 }
 
 /** La base central (directorio, equipo, configuración global), esté o no la petición en una celda. */
@@ -411,17 +434,17 @@ export async function celdaDelRegistro(req: Request, env: Env): Promise<Celda | 
     console.error('celdas: no se pudo saber la zona del registro; nace en la central', e);
     return null;
   });
-  const celda = celdaDeZona(zona);
+  const celda = await celdaDeZonaConCatalogo(env, zona);
   return celda && celdasEncendidas(env).has(celda) ? celda : null;
 }
 
-async function celdaDelLote(req: Request): Promise<Celda | null> {
+async function celdaDelLote(req: Request, env: Env): Promise<Celda | null> {
   if (req.method !== 'POST' || new URL(req.url).pathname !== RUTA_LOTE_UBICACIONES) return null;
   const cuerpo = (await req
     .clone()
     .json()
     .catch(() => null)) as { zona?: unknown } | null;
-  return typeof cuerpo?.zona === 'string' ? celdaDeZona(cuerpo.zona) : null;
+  return typeof cuerpo?.zona === 'string' ? celdaDeZonaConCatalogo(env, cuerpo.zona) : null;
 }
 
 /**
@@ -576,16 +599,16 @@ async function relojEnCadaCelda(
 
 /** C-BASE-OCUPADA: el env con cada base envuelta (siempre la misma envoltura por base). */
 export function conBasesConReintento(env: Env): Env {
-  return {
+  const r: Env = {
     ...env,
     DB: conReintentoOcupada(env.DB),
     DB_CENTRAL: conReintentoOcupada(env.DB_CENTRAL),
-    DB_US: conReintentoOcupada(env.DB_US),
-    DB_VE_MERIDA: conReintentoOcupada(env.DB_VE_MERIDA),
-    DB_VE_BOLIVAR: conReintentoOcupada(env.DB_VE_BOLIVAR),
-    DB_VE_ARAGUA: conReintentoOcupada(env.DB_VE_ARAGUA),
-    DB_VE_CARABOBO: conReintentoOcupada(env.DB_VE_CARABOBO),
   };
+  for (const nombre of NOMBRE_BASE.values()) {
+    const db = Reflect.get(env, nombre) as D1Database | undefined;
+    if (db) Reflect.set(r, nombre, conReintentoOcupada(db));
+  }
+  return r;
 }
 
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
@@ -601,8 +624,13 @@ export function crearEntrada(app: AppFetch) {
       if (!tokenDe(req)) {
         if (req.method === 'POST' && RUTAS_DEL_RELOJ.has(ruta))
           return relojEnCadaCelda(app, req, env, ctx);
+        // C-TERRITORIOS-VE: la zona de la cabecera (solo para leer) se ubica con el estado oficial del
+        // catálogo, no con su nombre.
+        const zonaCabecera = req.headers.get(CABECERA_ZONA);
+        if (destino.datos && destino.datos !== 'US' && zonaCabecera)
+          destino.sesion = destino.datos = await celdaDeZonaConCatalogo(env, zonaCabecera);
         const otra =
-          (await celdaDelLote(req)) ??
+          (await celdaDelLote(req, env)) ??
           (await celdaDelDirectorio(req, env)) ??
           (destino.datos ? null : await celdaDelRegistro(req, env));
         if (otra) destino.sesion = destino.datos = otra;

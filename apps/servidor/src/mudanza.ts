@@ -294,6 +294,10 @@ export async function planDeMudanza(
 
   // El equipo (administradores y cuentas del equipo interno) vive SIEMPRE en la central.
   const delEquipo = new Set((filas.get('equipo_cuentas') ?? []).map((f) => String(f.usuario_id)));
+  // C-TERRITORIOS-VE: el estado OFICIAL de cada zona (`zonas.region`) decide su base, nunca el nombre.
+  const regionDeZona = new Map(
+    (filas.get('zonas') ?? []).map((f) => [String(f.id), (f.region as string | null) ?? null]),
+  );
   // Paso 0: lo que decide sin mirar a nadie.
   for (const n of orden) {
     const t = tablas.get(n)!;
@@ -318,7 +322,10 @@ export async function planDeMudanza(
       }
       const zona = n === 'zonas' ? f.id : f.zona_id;
       if (zona !== null && zona !== undefined && String(zona) !== '')
-        d.set(k, celdaDeZona(String(zona)) === celda ? 'aqui' : 'fuera');
+        d.set(
+          k,
+          celdaDeZona(String(zona), regionDeZona.get(String(zona))) === celda ? 'aqui' : 'fuera',
+        );
     }
   }
   if (sentido === 'vuelta') {

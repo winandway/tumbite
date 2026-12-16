@@ -558,3 +558,11 @@ nueva: el servidor no debe confiar en la celda que manda el cliente.
 
 Auditoría completa y propuesta de diseño (celdas opacas por capacidad, asignadas por el directorio
 central): `2026-12-15-celdas-auditoria-y-adr.md`.
+
+## 10. DESCONGELADO: una base por estado (16 dic 2026, orden de Richard)
+
+Richard, en la sesión de plan-escala: «La base de datos debe ser por estado… uno falla, quedan otros trabajando… el mismo
+plan, pero por estado… Lo que quiero es dividir las celdas. Entonces, trabajemos en eso.» La celda opaca por capacidad del
+ADR del 15 dic queda descartada: celda = estado. Los dos errores de la sección 9 quedan arreglados: el prefijo de la sesión
+admite números (`[a-z0-9]{2,8}`) y la base de una cuenta nueva la decide el servidor (C-CELDA-LA-DECIDE-EL-SERVIDOR). Se
+sumó el interruptor por estado (C-PAUSA-POR-ESTADO). Plan completo: `2026-12-16-adr-bases-por-estado.md`.

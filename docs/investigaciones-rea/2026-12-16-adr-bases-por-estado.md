@@ -13,6 +13,34 @@
 > Etiquetas: [MEDIDO] por nosotros en vista previa o local · [REA] evidencia REA con hash · [DOC] documentación pública ·
 > [OBS] observación pública · [INF] inferencia · [NV] no verificable hoy.
 
+## 00. MANDA SOBRE TODO LO DE ABAJO: plan territorial V4.1 aprobado (16 dic 2026, tarde)
+
+Aprobación escrita de Richard, por Gerencia (`2026-12-16-aprobacion-plan-territorial.md` en las notas compartidas). Cambia
+tres cosas de este documento:
+
+1. **Veinticinco territorios desde el principio:** los 23 estados, el Distrito Capital y las Dependencias Federales, cada
+   uno con su base, listos para recibir registros aunque no tengan actividad. Más la central. No existe una base compartida
+   para «el resto». Lista única: `apps/servidor/src/territorios.ts` (C-TERRITORIOS-VE).
+2. **Se empieza por MÉRIDA**, no por Bolívar. Después va el orden técnico: Bolívar, Aragua, los estados sin movimiento,
+   y Carabobo al final. Cada uno con su vigilancia, su vuelta atrás y el «sí» de Gerencia, que se lo lleva a Richard.
+3. **El catálogo se normaliza antes de migrar:** cada zona con su letra oficial en `zonas.region`. Guion:
+   `scripts/celdas/normalizar-catalogo.mjs`. En producción hay 15 por corregir y cero sin resolver. Se aplica con el
+   «sí» de Gerencia.
+
+Lo que se queda igual:
+
+- La cuenta, la sesión, la billetera y el libro van en la base del estado (aprobado por Gerencia el 16 dic).
+- En la central quedan el directorio, el equipo, Camila, la configuración y los avisos de Stripe.
+- La celda la decide el servidor.
+- La fase cero y el tiempo real siguen.
+- Las pruebas de aceptación A1 a A7 de la V4.1 se escriben como pruebas automáticas. La A2 ya está: la caída inducida
+  de Carabobo mientras Mérida registra, en `territorios.test.ts`.
+
+**Crear las bases:** la API del sitio no tiene una herramienta para crearlas, y la documentación no da el tope de bases
+por plan (los dos sitios están en Cosmos). Gerencia pide a YaDominios las herramientas `crear_base` y `listar_bases`
+y la cifra del plan. Si no se puede, el paso más corto para Richard es crear solo DB_VE_MERIDA en el sitio de pruebas,
+que es la primera oleada.
+
 ## 0. En una línea
 
 Una base por cada estado con movimiento (Bolívar, Mérida, Carabobo y Aragua), y la central con lo que es de todo el país y

@@ -33,7 +33,34 @@ const SITIOS = {
     llavero: 'yadominios-llave-ia-tumbite',
   },
 };
-const CELDAS = ['VE-CAR', 'VE-ARA', 'VE-BOL', 'VE-MER'];
+// C-TERRITORIOS-VE: los 25 territorios (los mismos de apps/servidor/src/territorios.ts).
+const CELDAS = [
+  'VE-DCA',
+  'VE-ANZ',
+  'VE-APU',
+  'VE-ARA',
+  'VE-BAR',
+  'VE-BOL',
+  'VE-CAR',
+  'VE-COJ',
+  'VE-FAL',
+  'VE-GUA',
+  'VE-LAR',
+  'VE-MER',
+  'VE-MIR',
+  'VE-MON',
+  'VE-NES',
+  'VE-POR',
+  'VE-SUC',
+  'VE-TAC',
+  'VE-TRU',
+  'VE-YAR',
+  'VE-ZUL',
+  'VE-DFE',
+  'VE-LGU',
+  'VE-DEL',
+  'VE-AMA',
+];
 const API = 'https://yapanel.yadominios.com/api/sitio/v1';
 
 const [quien, celda, orden] = process.argv.slice(2);
@@ -44,7 +71,7 @@ if (
   !['ensayo', 'encender', 'vuelta', 'estado'].includes(orden)
 ) {
   console.error(
-    'Uso: node scripts/celdas/mudar-estado.mjs <pruebas|produccion> <VE-CAR|VE-ARA|VE-BOL|VE-MER> <ensayo|encender|vuelta|estado>',
+    'Uso: node scripts/celdas/mudar-estado.mjs <pruebas|produccion> <VE-MER|VE-CAR|…> <ensayo|encender|vuelta|estado>',
   );
   process.exit(2);
 }

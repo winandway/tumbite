@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { exigirPermiso } from '../accesoInterno';
+import { TERRITORIOS_VE } from '../territorios';
 import { CELDAS, type Celda, LISTA_CELDAS, baseCentral, celdasEncendidas } from '../celdas';
 import type { Env } from '../env';
 import { CLAVE_PAUSA, leerLista, olvidarPausa } from '../pausaEstados';
@@ -18,10 +19,7 @@ export const pausaEstadosRutas = new Hono<{ Bindings: Env; Variables: Variables 
 /** El nombre de cada celda para el equipo (el estado, no el código). */
 export const NOMBRE_CELDA: ReadonlyMap<Celda, string> = new Map<Celda, string>([
   ['US', 'Estados Unidos'],
-  ['VE-MER', 'Mérida'],
-  ['VE-BOL', 'Bolívar'],
-  ['VE-ARA', 'Aragua'],
-  ['VE-CAR', 'Carabobo'],
+  ...TERRITORIOS_VE.map((t) => [t.celda, t.nombre] as [Celda, string]),
 ]);
 
 async function leer(db: D1Database) {

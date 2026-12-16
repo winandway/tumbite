@@ -178,7 +178,9 @@ describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, 
   } as Env;
 
   it('cada estado tiene su base con el nombre que va en el panel', () => {
-    expect(CELDAS).toEqual({
+    // C-TERRITORIOS-VE: EE. UU. y los 25 territorios de Venezuela (territorios.test.ts los recorre).
+    expect(Object.keys(CELDAS)).toHaveLength(26);
+    expect(CELDAS).toMatchObject({
       US: 'DB_US',
       'VE-MER': 'DB_VE_MERIDA',
       'VE-BOL': 'DB_VE_BOLIVAR',
@@ -206,7 +208,8 @@ describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, 
     expect(celdaDeZona('VE-MERIDA')).toBe('VE-MER');
     for (const z of ['VE-GUACARA', 'VE-BEJUMA', 'VE-MARIARA', 'VE-MIRANDA'])
       expect(celdaDeZona(z)).toBe('VE-CAR');
-    // Sin base todavía (Zulia, Táchira) o de revisión: la central.
+    // Sin su estado oficial a la mano (Zulia, Táchira) o de revisión: la central. Con `zonas.region`,
+    // su territorio (C-TERRITORIOS-VE, territorios.test.ts).
     expect(celdaDeZona('VE-CAJASECA')).toBeNull();
     expect(celdaDeZona('VE-UMUQUENA')).toBeNull();
     expect(celdaDeZona('VE-ZZ-REVIEW')).toBeNull();

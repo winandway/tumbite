@@ -315,7 +315,7 @@ async function abrir() {
 
   // 1) y 2) La base aparte (una sola vez por rama; --reiniciar la rehace vacía), su esquema y su marca.
   const { base, nueva } = prepararBase(nombre);
-  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si, también la base de cada celda (EE. UU. y cuatro estados).
+  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si (las 26) o una lista («VE-MER,VE-CAR»), también la base de cada celda.
   const celdas = Object.fromEntries(
     celdasEncendidas(process.env.VISTA_PREVIA_CELDAS).map((pais) => [
       pais,

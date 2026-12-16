@@ -52,14 +52,15 @@ export async function saludDeCeldas(
           db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table'"),
           db.prepare("SELECT count(*) AS n FROM usuarios WHERE clave_hash <> '!reflejo'"),
           db.prepare(
-            `SELECT zona_id AS id, count(*) AS n FROM usuarios
-              WHERE clave_hash <> '!reflejo' AND zona_id IS NOT NULL GROUP BY zona_id LIMIT 500`,
+            `SELECT u.zona_id AS id, z.region AS region, count(*) AS n FROM usuarios u
+               LEFT JOIN zonas z ON z.id = u.zona_id
+              WHERE u.clave_hash <> '!reflejo' AND u.zona_id IS NOT NULL GROUP BY u.zona_id LIMIT 500`,
           ),
         ]);
         const ultimo = env.BUCKET
           ? await fechaUltimoRespaldo(env.BUCKET, prefijoRespaldo(celda)).catch(() => null)
           : null;
-        const zonas = (z?.results ?? []) as { id: string; n: number }[];
+        const zonas = (z?.results ?? []) as { id: string; region: string | null; n: number }[];
         return {
           celda,
           responde: true,
@@ -68,7 +69,7 @@ export async function saludDeCeldas(
           ultimoRespaldo: ultimo,
           respaldo: env.BUCKET ? estadoRespaldo(ultimo) : 'pendiente',
           cuentasDeOtroEstado: zonas
-            .filter((x) => celdaDeZona(x.id) !== celda)
+            .filter((x) => celdaDeZona(x.id, x.region) !== celda)
             .reduce((s, x) => s + Number(x.n), 0),
         };
       } catch (e) {
