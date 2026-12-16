@@ -50,7 +50,12 @@ afterEach(() => vi.unstubAllGlobals());
 // +2 (23 nov 2026, C-CORREO-REBOTES-CANARIO): la pieza «correoRebotes» cuenta los enlaces de confirmación
 // de 24 h por el índice nuevo `confirmaciones_creada` (en la misma lectura del correo) y suma su fila del
 // estado del canario. Medido contra la base: dos lecturas más; nada más cambió.
-const TOPE_CANARIO = 1375;
+// +256 (16 dic 2026, C-RESERVA-SIN-VENTANA): la pieza nueva «reservasColgadas» suma lo apartado desde
+// el corte por el índice parcial `libro_reservado_fecha` (sin estadísticas, una cuarta parte de ese
+// índice: 250 filas con la base de esta prueba), más sus búsquedas por llave y su fila del estado del
+// canario. En producción lee solo lo apartado desde el corte, nunca más de 30 días. Medido contra la
+// base: 256 lecturas más; nada más cambió.
+const TOPE_CANARIO = 1631;
 const esEsquema = (l: Lectura) => l.escaneos.some((e) => e.startsWith('sqlite_master'));
 
 const culpables = (l: Lectura[]) =>

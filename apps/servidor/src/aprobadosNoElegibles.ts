@@ -198,6 +198,9 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'avisosGenerales',
   // C-PANICO-SIEMPRE-CON-DESTINO: sin nadie del equipo que reciba un pánico, rojo y aviso; el sitio sigue.
   'panicoDestino',
+  // C-RESERVA-SIN-VENTANA: una comisión que la reparación del reloj no arregló en una hora es un aviso
+  // de dinero para el equipo, no una caída: no frena la publicación ni la vista previa.
+  'reservasColgadas',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */

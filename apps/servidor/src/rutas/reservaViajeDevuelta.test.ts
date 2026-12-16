@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PIEZAS_DE_OPERACION } from '../aprobadosNoElegibles';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import {
@@ -564,5 +565,182 @@ describe('C-RESERVA-VIAJE-DEVUELTA: la reparación del reloj y su fecha de corte
       .run();
     expect(await leerCorteReservas(e.m.DB)).toBe(CORTE_RESERVAS_REPARABLES);
     expect(CORTE_RESERVAS_REPARABLES > '2026-12-15 16:04:23').toBe(true); // la del 15 dic, fuera
+  });
+
+  /** Un pedido de comida que pasó a otro repartidor, con la comisión del primero apartada hace `minutos`. */
+  async function pedidoAjenoHace(e: E, minutos: number) {
+    const dueno = await e.m.cuenta('restaurante', 'Dueño Prueba');
+    const rep = await e.m.cuenta('repartidor', 'Repartidor Uno');
+    const otro = await e.m.cuenta('repartidor', 'Repartidor Dos');
+    const rest = `rest-${crypto.randomUUID().slice(0, 8)}`;
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, lat, lng, zona_id) VALUES (?, ?, 'Restaurante de prueba', 25.77, -80.19, ?)",
+    )
+      .bind(rest, dueno.id, ZONA)
+      .run();
+    const ped = `ped-${crypto.randomUUID().slice(0, 8)}`;
+    await e.m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng, aceptado_en, pagado_en)
+       VALUES (?, ?, ?, ?, 'aceptado', '[]', 1000, 200, 100, 0, 100, 1400, 150, 850, 400, 0, 0, 'basico', 'Dirección de prueba', 25.77, -80.19, datetime('now'), datetime('now'))`,
+    )
+      .bind(ped, e.cliente.id, rest, otro.id)
+      .run();
+    for (const [b, mo] of [
+      ['prepago', -120],
+      ['reservado', 120],
+    ] as const)
+      await e.m.DB.prepare(
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, creado_en)
+         VALUES (?, ?, ?, 'US', 'USD', ?, 'reserva_comision', ?, ?, datetime('now', ?))`,
+      )
+        .bind(
+          crypto.randomUUID(),
+          rep.id,
+          b,
+          mo,
+          ped,
+          `reserva:${ped}:${rep.id}:${b}`,
+          `-${minutos} minutes`,
+        )
+        .run();
+    return rep;
+  }
+
+  /** Un viaje que su conductor terminó por la app, sin comisión apartada (se pone abajo, con su hora). */
+  async function terminadoPor(e: E, token = e.cliente.token) {
+    const cond = await conductorDeMoto(e.m, ORIGEN);
+    await recargar(e, cond.id, 10_000);
+    const id = await pedir(e, token);
+    const { vehiculo } = (await e.m.DB.prepare(
+      'SELECT vehiculo_id AS vehiculo FROM ofertas_operacion WHERE operacion_id = ?',
+    )
+      .bind(id)
+      .first<{ vehiculo: string }>())!;
+    const tomado = await aceptarOperacion(e.m.DB, {
+      operacionId: id,
+      conductorId: cond.id,
+      vehiculoId: vehiculo,
+      clave: `acepta-${id}`,
+    });
+    expect(tomado.resultado).toBe('tomada');
+    expect(await cond.paso(id, 'llegue')).toBe(200);
+    const { pin } = (await e.m.DB.prepare(
+      'SELECT pin_recogida AS pin FROM viajes WHERE operacion_id = ?',
+    )
+      .bind(id)
+      .first<{ pin: string }>())!;
+    expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+    expect(await cond.paso(id, 'terminar', { fueraDestino: 'confirmado' })).toBe(200);
+    return { cond, id };
+  }
+  const actualizadoHace = (e: E, id: string, minutos: number) =>
+    e.m.DB.prepare("UPDATE operaciones SET actualizado_en = datetime('now', ?) WHERE id = ?")
+      .bind(`-${minutos} minutes`, id)
+      .run();
+  const salud = async (e: E) => (await e.m.llamar('GET', '/datos/salud')).datos;
+
+  it('C-RESERVA-SIN-VENTANA: lo colgado viejo se arregla aunque después haya cientos de reservas más nuevas', async () => {
+    const e = await listo();
+    await marcarCorte(e, '-3 hours');
+    // Colgados VIEJOS: un viaje cancelado y un pedido que pasó a otro repartidor, de hace dos horas.
+    const id = await pedir(e);
+    await apartadaHace(e, id, 'cond-viejo', 120);
+    await cancelarHace(e, id, 110);
+    const rep = await pedidoAjenoHace(e, 120);
+    // Después, trescientos viajes ya cobrados: seiscientas filas de lo apartado, todas más nuevas.
+    await e.m.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300),
+            pata(m, viaje) AS (VALUES (1, 'reservado'), (-1, 'cobrada:reservado'))
+       INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en)
+       SELECT 'v' || i || viaje, 'cond-x', 'reservado', 'US', 'USD', m, 'prueba',
+              'reserva_viaje:nuevo' || i || ':cond-x:' || viaje, datetime('now', '-30 minutes') FROM n, pata`,
+    ).run();
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({ viajes: 1, comida: 1 });
+    expect(await bolsillo(e, 'cond-viejo', 'reservado')).toBe(0);
+    expect(await bolsillo(e, rep.id, 'reservado')).toBe(0);
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({ viajes: 0, comida: 0 });
+  });
+
+  it('C-RESERVA-SIN-VENTANA: la salud avisa lo que lleva más de una hora sin arreglarse, sin tumbar el sitio', async () => {
+    const e = await listo();
+    await marcarCorte(e, '-3 hours');
+    expect(PIEZAS_DE_OPERACION.has('reservasColgadas')).toBe(true);
+    // Lo que la reparación todavía tiene tiempo de arreglar no se ve en rojo: un viaje recién
+    // cancelado y uno que su conductor terminó hace 5 minutos con la comisión de hace dos horas.
+    const reciente = await pedir(e);
+    await apartadaHace(e, reciente, 'cond-reciente', 20);
+    await cancelarHace(e, reciente, 15);
+    const otro = await e.m.cuenta('cliente', 'Cliente Dos');
+    const { cond, id } = await terminadoPor(e, otro.token);
+    await apartadaHace(e, id, cond.id, 120);
+    await actualizadoHace(e, id, 5);
+    expect((await salud(e)).piezas.reservasColgadas).toBe('ok');
+    // Ni lo que un conductor sigue haciendo, por vieja que sea su reserva.
+    const tercero = await e.m.cuenta('cliente', 'Cliente Tres');
+    const cond2 = await conductorDeMoto(e.m, ORIGEN);
+    await recargar(e, cond2.id, 10_000);
+    const enCurso = await pedir(e, tercero.token);
+    const { vehiculo } = (await e.m.DB.prepare(
+      'SELECT vehiculo_id AS vehiculo FROM ofertas_operacion WHERE operacion_id = ?',
+    )
+      .bind(enCurso)
+      .first<{ vehiculo: string }>())!;
+    expect(
+      (
+        await aceptarOperacion(e.m.DB, {
+          operacionId: enCurso,
+          conductorId: cond2.id,
+          vehiculoId: vehiculo,
+          clave: 'acepta-en-curso',
+        })
+      ).resultado,
+    ).toBe('tomada');
+    await apartadaHace(e, enCurso, cond2.id, 120);
+    expect((await salud(e)).piezas.reservasColgadas).toBe('ok');
+    // Terminó hace más de una hora y nadie la cobró: rojo. La pieza es de operación: el sitio sigue.
+    await actualizadoHace(e, id, 70);
+    expect((await salud(e)).piezas.reservasColgadas).toBe('error');
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({ viajes: 1, cobradas: 1 });
+    expect((await salud(e)).piezas.reservasColgadas).toBe('ok');
+    // Un viaje cancelado y un pedido ajeno de hace dos horas que la reparación no alcanzó: rojo
+    // hasta que se arreglan.
+    const cuarto = await e.m.cuenta('cliente', 'Cliente Cuatro');
+    const viejo = await pedir(e, cuarto.token);
+    await apartadaHace(e, viejo, 'cond-viejo', 120);
+    await cancelarHace(e, viejo, 110);
+    expect((await salud(e)).piezas.reservasColgadas).toBe('error');
+    await repararReservasColgadas(e.m.DB);
+    expect((await salud(e)).piezas.reservasColgadas).toBe('ok');
+    await pedidoAjenoHace(e, 120);
+    expect((await salud(e)).piezas.reservasColgadas).toBe('error');
+    expect(await repararReservasColgadas(e.m.DB)).toMatchObject({ comida: 1 });
+    expect((await salud(e)).piezas.reservasColgadas).toBe('ok');
+  });
+
+  it('un viaje que su conductor terminó sin su comisión cobrada no pasa callado (pieza «viajes»)', async () => {
+    // Lo que deja «aceptar» cuando el viaje ya es suyo y no alcanza para volver a apartar: otra
+    // petición suya devolvió lo apartado y nada se cobra al terminar (viajes.ts, «comision-al-aceptar»).
+    const e = await listo();
+    await marcarCorte(e, '-3 hours');
+    const { cond, id } = await terminadoPor(e);
+    await actualizadoHace(e, id, 15);
+    expect((await salud(e)).piezas.viajes).toBe('ok');
+    await apartadaHace(e, id, cond.id, 40);
+    for (const [b, mo] of [
+      ['reservado', -69],
+      ['prepago', 69],
+    ] as const)
+      await e.m.DB.prepare(
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, creado_en)
+         VALUES (?, ?, ?, 'US', 'USD', ?, 'reserva_viaje:car', ?, datetime('now', '-35 minutes'))`,
+      )
+        .bind(crypto.randomUUID(), cond.id, b, mo, `reserva_viaje:${id}:${cond.id}:devuelta:${b}`)
+        .run();
+    expect(await bolsillo(e, cond.id, 'reservado')).toBe(0);
+    expect(await bolsillo(e, 'tumbite', 'comisiones')).toBe(0);
+    const s = await salud(e);
+    expect(s.piezas.viajes).toBe('error');
+    // Nada sigue apartado: la reparación no tiene qué arreglar y su pieza sigue en verde.
+    expect(s.piezas.reservasColgadas).toBe('ok');
   });
 });
