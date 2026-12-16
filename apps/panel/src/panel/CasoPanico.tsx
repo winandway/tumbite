@@ -50,6 +50,7 @@ const T = {
     sinMensajes: 'Todavía no hay mensajes.',
     pregunta: 'Pregunta lista',
     elegir: 'Elige una pregunta…',
+    elegirCierre: 'Elige qué pasó…',
     escribir: 'O escribe tu mensaje',
     enviar: 'Enviar',
     canal:
@@ -88,6 +89,7 @@ const T = {
     sinMensajes: 'No messages yet.',
     pregunta: 'Ready question',
     elegir: 'Pick a question…',
+    elegirCierre: 'Pick what happened…',
     escribir: 'Or write your message',
     enviar: 'Send',
     canal:
@@ -270,7 +272,7 @@ export function CasoPanico({
         {llamadas.map((x) =>
           x.tel ? (
             <a key={x.quien} className="boton" href={`tel:${x.tel.replace(/[^\d+]/g, '')}`}>
-              {t.llamar(x.quien)} · {x.nombre} · {x.tel}
+              {t.llamar(x.quien)} · {x.nombre}
             </a>
           ) : (
             <span key={x.quien} className="boton secundario" aria-disabled="true">
@@ -376,7 +378,7 @@ export function CasoPanico({
         <label className="campo">
           <span>{t.cierre}</span>
           <select value={cierre} onChange={(x) => setCierre(x.target.value)}>
-            <option value="">{t.elegir}</option>
+            <option value="">{t.elegirCierre}</option>
             {CIERRES_PANICO.map((c) => (
               <option
                 key={c.clave}

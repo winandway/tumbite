@@ -94,6 +94,9 @@
 }
 .agente-pestanas {
   display: flex;
+  /* C-PANICO-PREGUNTA: con todos los permisos encendidos las pestañas no caben en una fila: bajan
+     al renglón de abajo en vez de salirse de la pantalla. */
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 16px;
   border-bottom: 1px solid #d6d6d6;
