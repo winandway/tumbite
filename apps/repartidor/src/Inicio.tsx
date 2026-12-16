@@ -139,6 +139,7 @@ import {
 import { accionDelPedido } from './piezas/accionFijaLogica';
 import { BotonRedondo } from './piezas/BotonRedondo';
 import { CuentaDriver } from './rediseno/CuentaDriver';
+import { ZonaYSoporteDriver } from './rediseno/ZonaYSoporte';
 import { tituloDeVista } from './rediseno/titulos';
 import { Mapa } from './piezas/Mapa';
 import type { ZonaDemanda } from './piezas/mapaWeb';
@@ -156,7 +157,7 @@ import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
 import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
-import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
+import { TuGerente, useMiGerente } from './grandes/TuGerente';
 import {
   InterruptorUbicacionLider,
   PreguntaUbicacionLider,
@@ -285,7 +286,6 @@ import {
   useAvisoActivarVisible,
   useHojaLugar,
   BienvenidaGrupoZona,
-  useGrupoZona,
   leerTokenGuardado,
   abrirOtraApp,
 } from '@tumbite/movil';
@@ -1112,9 +1112,6 @@ export function Inicio() {
   const miGerente = useMiGerente(api);
   // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
   const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
-  // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona (la bienvenida sale una vez; la fila, siempre).
-  const grupoZona = useGrupoZona();
-  const bienvenidaGrupoPendiente = Boolean(grupoZona.datos?.bienvenida && grupoZona.datos.grupoUrl);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -2697,12 +2694,13 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
-          {/* C-BIENVENIDA-GRUPO-ZONA: al terminar el registro, una sola vez, el grupo de su zona. Va antes
-            que la pregunta de la ubicación (una hoja a la vez). */}
+          {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
+            C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
+            iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}
           <BienvenidaGrupoZona
             rol="repartidor"
             visible={
-              vista === 'inicio' &&
+              vista === 'cuenta' &&
               !estado?.activo &&
               !viajeActivo &&
               !ofertaViaje &&
@@ -2722,8 +2720,7 @@ export function Inicio() {
               !ofertaViaje &&
               !ofertaComida &&
               !hojaSinAvisos.abierta &&
-              !bateria.ver &&
-              !bienvenidaGrupoPendiente
+              !bateria.ver
             }
           />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
@@ -3475,6 +3472,14 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        zonaYSoporte={
+          <ZonaYSoporteDriver
+            api={api}
+            idioma={idioma}
+            miGerente={miGerente}
+            alVerEquipo={() => setVista('miEquipo')}
+          />
+        }
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);
@@ -4727,15 +4732,8 @@ export function Inicio() {
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}
-      {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
-      <TarjetaGerenteInicio
-        datos={miGerente}
-        idioma={idioma}
-        alVerTodo={() => {
-          setUltimaPestana('cuenta');
-          setVista('miEquipo');
-        }}
-      />
+      {/* C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard): la tarjeta de quien lo atiende ya no va aquí
+          (antes, los primeros días): está en Cuenta › «Tu zona y soporte». */}
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
       <QueTeFalta
