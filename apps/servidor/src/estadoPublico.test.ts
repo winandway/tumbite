@@ -18,6 +18,7 @@ import {
   olvidarCacheEstado,
   palabraProhibida,
   vueltaEstadoPublico,
+  medicionLeToca,
 } from './estadoPublico';
 import { AUDIENCIA_ESTADO, REPOSITORIO_DIVOOX, usarLlavesOidc } from './oidcGithub';
 
@@ -89,8 +90,12 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     e = await calcularEstadoPublico(m.DB);
     expect(e.general).toBe('operativo');
     expect(e.comprobado).not.toBeNull();
-    // La medición vieja (más de 4 minutos) vuelve a «Sin datos».
-    const vieja = await calcularEstadoPublico(m.DB, Date.now() + 5 * 60_000);
+    // C-ESTADO-MEDICION-10-MIN: se mide cada 10 minutos; a los 25 sigue vigente y pasados los 30
+    // vuelve a «Sin datos».
+    olvidarCacheEstado(m.DB);
+    expect((await calcularEstadoPublico(m.DB, Date.now() + 25 * 60_000)).general).toBe('operativo');
+    olvidarCacheEstado(m.DB);
+    const vieja = await calcularEstadoPublico(m.DB, Date.now() + 31 * 60_000);
     expect(vieja.general).toBe('sin_datos');
     expect(vieja.comprobado).toBe(e.comprobado);
   });
@@ -930,33 +935,49 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
     expect(jsonEnScript({ x: '</script><script>alert(1)</script>' })).not.toContain('</script>');
   });
 
-  it('guarda solo si cambia o una vez por hora; los minutos de en medio se cuentan; la comprobación es la vuelta del reloj', async () => {
+  it('C-ESTADO-MEDICION-10-MIN: guarda cada medición (cada 10 min) o un cambio; los minutos de en medio cuentan; la comprobación es la medición', async () => {
     const m = mundo();
     await equipo(m);
     const base = Date.parse(new Date().toISOString().slice(0, 13) + ':00:00Z');
     const en = (min: number) => base + min * 60_000;
-    expect(await guardarMedicion(m.DB, await medir(m.DB, en(1)))).toBe(true); // la primera
-    for (const min of [2, 3, 4])
-      expect(await guardarMedicion(m.DB, await medir(m.DB, en(min)))).toBe(false);
-    // Cambia: escribe, y cuenta los minutos 2, 3 y 4 con los niveles de antes.
+    expect(await medicionLeToca(m.DB, en(1))).toBe(true); // sin medición, toca
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(1)))).toBe(true);
+    // Hasta los 10 minutos no toca medir (una sola lectura) y, si se mide igual, no escribe.
+    expect(await medicionLeToca(m.DB, en(10) + 59_000)).toBe(false);
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(3)))).toBe(false);
+    // Un cambio se guarda aunque no hayan pasado 10 minutos, y cuenta los minutos 2 a 4 como antes.
     await errores(m, UMBRAL_COMPONENTE.caida, '/datos/repartidor/estado');
     expect(await guardarMedicion(m.DB, await medir(m.DB, en(5)))).toBe(true);
     const fila = await m.DB.prepare('SELECT datos FROM estado_dias').first<{ datos: string }>();
     const dia = JSON.parse(fila!.datos) as { m: Record<string, [number, number, number]> };
     expect(dia.m.driver).toEqual([5, 0, 1]);
-    // La vuelta del reloj de las :09 deja su marca: la comprobación es esa, y los minutos 6 a 9 cuentan.
-    const ventana = new Date(en(9)).toISOString().slice(0, 16);
-    await m.DB.prepare("INSERT INTO config (clave, valor) VALUES ('reloj_marca', ?)")
-      .bind(`${ventana}e`)
-      .run();
+    // A los 10 minutos de la última toca otra vez y se guarda: la comprobación es esa medición, real.
+    expect(await medicionLeToca(m.DB, en(15))).toBe(true);
+    expect(await guardarMedicion(m.DB, await medir(m.DB, en(15)))).toBe(true);
     olvidarCacheEstado(m.DB);
-    const e = await calcularEstadoPublico(m.DB, en(9) + 20_000);
-    expect(e.comprobado).toBe(new Date(en(9)).toISOString());
-    expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('caida');
-    const hoy = e.componentes.find((c) => c.clave === 'driver')?.dias.at(-1);
-    expect(hoy?.medidos).toBe(9);
-    // Una hora después sin cambios: escribe una vez (el latido de la hora).
-    expect(await guardarMedicion(m.DB, await medir(m.DB, en(61)))).toBe(true);
-    expect(await guardarMedicion(m.DB, await medir(m.DB, en(62)))).toBe(false);
+    const e = await calcularEstadoPublico(m.DB, en(15) + 20_000);
+    expect(e.comprobado).toBe(new Date(en(15)).toISOString());
+    expect(e.componentes.find((c) => c.clave === 'driver')?.dias.at(-1)?.medidos).toBe(15);
+  });
+
+  it('C-ESTADO-MEDICION-10-MIN: un hueco de 75 minutos (el del 16 dic) pinta gris, y uno de 40 no se da por medido', async () => {
+    // El 16 dic se guardó a las 10:00 y la siguiente a las 11:15: con «una por hora a minuto suelto»
+    // la página quedó 75 minutos en «Sin datos» aunque todo funcionaba.
+    const m = mundo();
+    await equipo(m);
+    const base = Date.parse(new Date().toISOString().slice(0, 13) + ':00:00Z');
+    const en = (min: number) => base + min * 60_000;
+    await guardarMedicion(m.DB, await medir(m.DB, en(0)));
+    // Con la medición cada 10 minutos, a los 20 sigue verde.
+    olvidarCacheEstado(m.DB);
+    expect((await calcularEstadoPublico(m.DB, en(20))).general).toBe('operativo');
+    // Sin medir 31 minutos: gris (nunca verde sin medición reciente).
+    olvidarCacheEstado(m.DB);
+    expect((await calcularEstadoPublico(m.DB, en(31))).general).toBe('sin_datos');
+    // Un hueco de 40 minutos no se cuenta como medido: solo suma el minuto de la nueva.
+    await guardarMedicion(m.DB, await medir(m.DB, en(40)));
+    const fila = await m.DB.prepare('SELECT datos FROM estado_dias').first<{ datos: string }>();
+    const dia = JSON.parse(fila!.datos) as { m: Record<string, [number, number, number]> };
+    expect(dia.m.web?.[0]).toBe(2);
   });
 });

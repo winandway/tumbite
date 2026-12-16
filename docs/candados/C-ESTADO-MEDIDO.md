@@ -12,3 +12,4 @@
   - Superadmin «Estado público»: los números de cada medición (solo el equipo los ve).
 - **Cómo comprobar (vistas en ROJO):** `npx vitest run apps/servidor/src/estadoPublico.test.ts -t C-ESTADO-MEDIDO` (sin medición = «Sin datos»; un error de base ocupada pinta la base; con la base caída nunca verde), `npx vitest run apps/panel/src/sitio/Estado.test.tsx -t C-ESTADO-MEDIDO` (llega con datos; última comprobación) y `npx vitest run apps/tiempo-real/src/relojProduccion.test.ts` (sondas solo GET).
 - **Qué NO tocar:** no volver a pintar verde sin medición; no publicar los números de la medición; no escribir la medición cada minuto sin cambios; no poner sondas que escriban; no crear status.divoox.com sin el sí de Richard (propuesta en la matriz, punto 8).
+- **Cambio del 16 dic (C-ESTADO-MEDICION-10-MIN):** ahora se mide cada 10 minutos, la caducidad es de 30 y la última comprobación es la hora de la medición, no la marca del reloj.

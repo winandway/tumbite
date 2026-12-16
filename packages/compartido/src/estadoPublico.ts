@@ -165,7 +165,12 @@ export const DIAS_HISTORIAL_ESTADO = 90;
 /** C-ESTADO-DISPONIBILIDAD-MEDIDA: minutos observados que hacen falta para dar un porcentaje. */
 export const MINUTOS_PARA_DISPONIBILIDAD = 24 * 60;
 
-export const MS_MEDICION_VIGENTE = 4 * 60_000;
+/**
+ * C-ESTADO-MEDICION-10-MIN (16 dic 2026, Gerencia): se mide cada 10 minutos; la página pasa a gris
+ * («sin datos») recién cuando la última medición tiene más de 30 (tres seguidas sin poder medir).
+ */
+export const MINUTOS_ENTRE_MEDICIONES = 10;
+export const MS_MEDICION_VIGENTE = 30 * 60_000;
 
 /**
  * Un día en la barra de un componente. `minutos`: minutos con problema (medidos o de un incidente);

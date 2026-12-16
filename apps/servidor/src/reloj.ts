@@ -43,6 +43,14 @@ export type TareaReloj = {
    */
   fondo?: boolean;
   /**
+   * C-ESTADO-MEDICION-10-MIN (16 dic 2026, Gerencia): un trabajo de fondo que decide SOLO, con una
+   * lectura barata, si le toca (la página de estado mide cada 10 minutos). Sigue al final de la vuelta
+   * y nunca empieza si una periódica se quedó sin turno, pero tiene siempre el margen de las
+   * periódicas (12 s), no solo una vez por hora: si se queda afuera (vuelta lenta o presupuesto de
+   * filas), lo reintenta la vuelta siguiente, no la hora siguiente.
+   */
+  turnoPropio?: boolean;
+  /**
    * C-RELOJ-ESCALONADO (15 dic 2026, base saturada): desde qué minuto de su turno puede correr una
    * periódica (0 a 45). Las horarias pesadas iban todas en la primera vuelta de la hora y juntas
    * pasaban de 400.000 filas en un minuto; con su minuto propio, cada una corre en una vuelta distinta.
