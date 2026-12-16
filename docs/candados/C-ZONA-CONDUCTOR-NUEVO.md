@@ -1,0 +1,6 @@
+## C-ZONA-CONDUCTOR-NUEVO · El conductor nuevo de El Vigía quedaba en Miami (robot, 18 nov 2026) — todos los países
+
+- **Qué pasaba:** `repartidores.zona_id` nace con `DEFAULT 'US-FL-MIAMI'`. Un conductor registrado en El Vigía (con el código de un equipo de El Vigía, o sin código) quedaba en Miami hasta su primera conexión con GPS: veía los servicios de Miami, no los de su ciudad. En producción, una cuenta del piloto creada el 18 nov (teléfono venezolano) está así.
+- **Qué se hizo:** (1) quien entra con un código de invitación queda en la ciudad de esa invitación (`vincularConductor`, si no tiene ubicación real ni ciudad elegida); (2) toda fila nueva de repartidor nace con la ciudad de la cuenta (`ALTA_REPARTIDOR`, `zonaConductor.ts`); (3) al abrir Driver, la ubicación del mapa fija la ciudad una vez (`POST /datos/conductor/zona-por-ubicacion`, solo dentro de una zona y solo si la ciudad no salió de una ubicación real ni de su elección). Conectarse con GPS la sigue corrigiendo como antes.
+- **Cómo se comprueba:** `zonaConductor.test.ts`, `rutas/programaReferidos.test.ts` («queda en la ciudad del equipo»), `apps/repartidor/src/zonaPorUbicacion.test.ts` (vistas en rojo).
+- **Qué NO tocar:** no volver a `INSERT OR IGNORE INTO repartidores (usuario_id)` sin la zona de la cuenta; no cambiar la ciudad por ubicación a quien ya la eligió o ya se ubicó.

@@ -1,0 +1,7 @@
+## C-MARCADOR-ANDROID · Marcadores con vista propia que no se pintaban en Android (18 nov 2026) — todos los países
+
+- **Qué se vio:** en el seguimiento del viaje en Android, el conductor salía como un círculo blanco y encima una píldora NEGRA vacía; en el inicio de Driver, el marcador propio también era un círculo blanco. En iPhone se veía bien.
+- **Causa real:** en Android (mapa de Google) un marcador con vista propia se pinta como una foto de esa vista. Con `tracksViewChanges={false}` desde el primer cuadro la foto se tomaba antes de que se dibujaran el texto (píldora vacía) o el isotipo (círculo blanco). El mapa de Apple dibuja la vista en vivo, por eso iPhone no fallaba.
+- **Arreglo:** pieza única `useCapturaMarcador` en `packages/movil/src/mapaDivoox.tsx`: deja la foto viva 1,2 s al aparecer o cuando cambia su clave, y otra vez 400 ms cuando el isotipo avisa que su imagen cargó (`MarcaIsotipo alCargar`); después la congela (no repinta cada segundo). Usada en `apps/cliente/src/MapaEntrega.tsx`, `apps/repartidor/src/piezas/Mapa.tsx` y `apps/repartidor/src/flex/MapaRuta.tsx`.
+- **Prueba (en rojo antes):** `packages/movil/src/candadoMarcadoresAndroid.test.ts`: ningún marcador con vista propia lleva `tracksViewChanges={false}`; todos usan `vista.seguir`, y el isotipo avisa al cargar.
+- **Solo en un teléfono Android real o el emulador:** que se vean el isotipo y el número del rótulo (lo comprueba el robot de capturas).

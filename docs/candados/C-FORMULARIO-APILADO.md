@@ -1,0 +1,5 @@
+## C-FORMULARIO-APILADO · Pulido del panel visto en las capturas (14 nov 2026) — todos los países
+
+- **Qué se vio:** «Abrir un servicio en una ciudad» (panel del equipo) salía en 1440 de ancho con las casillas sin estilo, en línea con sus etiquetas; el aviso decía «Comida quedó abierto»; en la ruta de Flex «Llegada estimada» numeraba dos veces («1. 1. RUTA-…»); en la página de rastreo el botón flotante «¿Preguntas?» tapaba el final del historial.
+- **Arreglo:** clase `formulario-apilado` en `estilos.css` (etiqueta arriba, casilla a lo ancho, como `.campo`), puesta en el formulario de `SuperMoto.tsx`; el aviso dice «Se abrió <servicio> en <ciudad>»; `PantallasRutas.tsx` pasa a `RecorridoCalles` el nombre de la parada sin el número (la lista `<ol>` ya numera); `.seguimiento` deja 96 px abajo para el botón flotante.
+- **Pruebas:** `e2e/recorrido/formularioApilado.spec.ts` (1440 y 375: cada casilla debajo de su etiqueta, dentro del formulario, sin salirse de lado; rojo comprobado quitando la clase), `flex/RecorridoCalles.test.tsx` (sin `p.orden` en los nombres) y `SuperMoto.test.tsx` (texto del aviso).

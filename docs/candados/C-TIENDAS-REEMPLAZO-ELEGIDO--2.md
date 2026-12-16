@@ -1,0 +1,6 @@
+## C-TIENDAS-REEMPLAZO-ELEGIDO · arreglos de la revisión (ETP-4x, 3 nov 2026). Todos los países.
+
+- **Qué se rompía (lo encontró el revisor):** (1) al aplicar el reemplazo, `calcularSinPlato` (`rutas/pedidos.ts`) dejaba la línea con «Elegir uno» y el reemplazo apuntando a sí misma; si la tienda marcaba que también faltaba, `/restaurante/pedidos/:id/falta` la «reemplazaba» por sí misma: no se devolvía nada y se cobraba un producto que no iba. (2) «Pedir otra vez» de ese pedido daba la línea por perdida (reemplazo igual al producto). (3) Con el reemplazo elegido agotado, también tiraba el producto original aunque sí había.
+- **Qué se hizo:** la línea reemplazada queda sin `reemplazo` y con «reembolsar» (cualquier reemplazo, también «uno parecido»); `/falta` nunca propone el mismo producto que falta (también para pedidos viejos con el reemplazo apuntando a sí mismo). `GET /pedidos/:id/repetir` prueba primero con el reemplazo elegido y, si no se puede, trae el producto con la opción de siempre.
+- **Prueba (comprobada en rojo el 3 nov con el código de ETP-4):** `rutas/tiendasVitrina.test.ts`, «ETP-4x: si el reemplazo ya aplicado también falta, se devuelve; y «Pedir otra vez» trae lo que sí hay».
+- **Qué NO tocar:** una línea ya reemplazada no vuelve a tener reemplazo; un faltante sobre ella siempre devuelve.

@@ -1,0 +1,5 @@
+## C-CIUDAD-NACE-CON-REGALOS · Toda ciudad nueva nace con los tres regalos de 5 $ (30 nov 2026, roadmap 0.46b, orden de Richard por Gerencia) — ciudades en dólares · servidor
+
+- **Qué es.** `regalosCiudadNueva.ts` (`encenderRegalosDeFabrica`): al CREAR una ciudad (panel `PUT /admin/zonas`, abrir viajes `POST /admin/viajes/ciudades` y abrir comida) nacen encendidos la bienvenida del cliente (`saldo_reglas_regalo`, 5 $, 300 $ de presupuesto, tope 50 $ al día, 30 días), el regalo del conductor (`regalo_conductor_nuevo`, igual) y el del negocio (`regalo_comercio_nuevo`, 5 $, 100 $, tope 25 $). Solo `INSERT OR IGNORE`: lo que el equipo ya configuró o apagó nunca se toca, y editar una ciudad que existía no enciende nada. Una ciudad en otra moneda nace sin regalos (500 centavos no son 5 $ ahí).
+- **Pruebas.** Las ciudades de las pruebas nacen SIN regalos (`REGALOS_CIUDAD_NUEVA: '0'` en `pruebas/ayuda.ts`, como `SELFIE_CONTROL_SIEMPRE`); cada prueba los enciende.
+- **Candado.** `regalosCiudadNueva.test.ts`. Rojo: quitar la llamada al crear → fallan dos.

@@ -1,0 +1,6 @@
+## C-MOTODRIVER — al que maneja una moto se le dice «Motodriver» y al de carro, «Autodriver» (30 nov 2026, orden de Richard por Gerencia, roadmap 1e) — todos los países
+
+- **Qué se rompió:** en Docs, en la web, en un aviso de la app de clientes y en mensajes del panel se le decía «mototaxista» y «taxista» al conductor. Los conductores de moto se ofenden con esa palabra.
+- **Qué se hizo:** en todo lo visible (apps, web, panel, Camila, Docs y guías) se dice «Motodriver» y «Autodriver», en español y en inglés («Moto drivers» y «taxi driver» también se cambiaron). Camila tiene la instrucción de usar solo esos nombres, y entiende las palabras nuevas cuando la persona las escribe. Los comentarios del código también se cambiaron.
+- **Prueba (rojo comprobado devolviendo la pregunta vieja de la guía de Carro):** `C-MOTODRIVER` en `apps/panel/src/sitio/textosPublicos.test.ts`. Revisa todo el código de las apps, el servidor y las piezas comunes, fuera de los comentarios.
+- **Qué NO tocar:** solo pueden decir la palabra vieja los tres reconocedores de lo que ESCRIBE la persona: `sinonimos.ts` del buscador de Docs, y `papeles.ts` y `herramientas.ts` de Camila. Ahí sirve para entenderla, nunca para decirla. «Mototaxi» como nombre del servicio no entra en esta regla.

@@ -58,6 +58,9 @@ export default tseslint.config(
       'scripts/aceptacion/*.mjs',
       // C-CANDADO-VISUAL-PRIVADO: cifra y descifra las referencias de e2e/visual (rutas desde la raíz).
       'scripts/candado-visual/*.mjs',
+      // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas DevEx leen y escriben dentro del
+      // repositorio, de la carpeta común de git y de sus copias (rutas armadas por git, no del usuario).
+      'scripts/devex/*.mjs',
     ],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },

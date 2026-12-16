@@ -1,0 +1,7 @@
+## C-BORRADOR-ELECCION-SOLA · Una elección de una lista, sola, no es un borrador (Gerencia en vivo, 26 nov 2026) — todos los países · compartido y panel
+
+- **Qué se rompió y cómo se veía:** con la versión del 25 nov ya publicada, «Cambiar ciudad» de la ficha del conductor seguía diciendo «Recuperamos lo que estabas escribiendo» en una pestaña nueva donde nadie escribió nada.
+- **Causa real:** mirado en el navegador real, el borrador guardado traía la ciudad elegida en la lista y el motivo vacío (guardado ya con la marca nueva de campos). Para la pieza eso era un cambio de verdad, así que lo devolvía con su aviso. Para la persona, haber tocado una lista no es «lo que estaba escribiendo».
+- **Qué se hizo:** la pieza única (`useBorrador`, `packages/compartido/src/borrador.ts`) acepta `noBastan`: campos que por sí solos no hacen borrador. Si solo cambiaron esos, no se guarda, lo ya guardado se borra al leer y no se avisa; si además hay algo escrito, vuelven junto con el texto. «Cambiar ciudad» declara `noBastan: ['zonaId']`.
+- **Cómo se comprueba:** `packages/compartido/src/borradorSinAvisoVacio.test.tsx`, bloque C-BORRADOR-ELECCION-SOLA (comprobado en rojo: sin el arreglo fallan dos pruebas). En vivo: abrir la ficha de un conductor, tres puntos, «Cambiar ciudad», elegir una ciudad, cerrar y volver a abrir: sin aviso y con la lista en «Elige una ciudad».
+- **Qué NO tocar:** un formulario nuevo con una lista y un texto obligatorio declara su lista en `noBastan`; no se resuelve borrando el borrador a mano en cada pantalla.
