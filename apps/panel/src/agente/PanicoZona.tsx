@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { CasoPanico, type CasoPanicoDatos } from '../panel/CasoPanico';
+import { EquipoAlertas, type EstadoAlertas, InterruptorAlertas } from './AlertasPanico';
 import { pedir } from './zonaPanel';
 
 /**
@@ -43,7 +44,18 @@ export const TEXTOS_PANICO_ZONA = {
   },
 };
 
-export function PanicoZona({ idioma }: { idioma: Idioma }) {
+export function PanicoZona({
+  idioma,
+  alertas = null,
+  alCambiarAlertas = () => undefined,
+  esGerenteDeZona = false,
+}: {
+  idioma: Idioma;
+  /** C-PANICO-ALERTAS-ZONA: su interruptor de alertas (y, al Gerente de Zona, quién las recibe). */
+  alertas?: EstadoAlertas | null;
+  alCambiarAlertas?: () => void;
+  esGerenteDeZona?: boolean;
+}) {
   const t = enIdioma(TEXTOS_PANICO_ZONA, idioma);
   const [casos, setCasos] = useState<CasoPanicoDatos[] | null>(null);
   const [falla, setFalla] = useState('');
@@ -78,6 +90,12 @@ export function PanicoZona({ idioma }: { idioma: Idioma }) {
   return (
     <section className="tarjeta-form" data-testid="panico-zona">
       <h2>{t.titulo}</h2>
+      {alertas ? (
+        <>
+          <InterruptorAlertas idioma={idioma} estado={alertas} alCambiar={alCambiarAlertas} />
+          {esGerenteDeZona ? <EquipoAlertas idioma={idioma} estado={alertas} /> : null}
+        </>
+      ) : null}
       <p>{t.ayuda}</p>
       <ol>
         {t.pasos.map((p) => (

@@ -140,6 +140,7 @@ describe('C-ENLACE-BANDEJA: el aviso abre la bandeja que toca', () => {
   it('solo las vistas permitidas', () => {
     expect(vistaDeEnlace('?vista=soporte')).toBe('soporte');
     expect(vistaDeEnlace('?vista=recargas')).toBe('recargas');
+    expect(vistaDeEnlace('?vista=panico&panico=abc')).toBe('panico');
     expect(vistaDeEnlace('?vista=pagar')).toBe('inicio');
     expect(vistaDeEnlace('')).toBe('inicio');
   });

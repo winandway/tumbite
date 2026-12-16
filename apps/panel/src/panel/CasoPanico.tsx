@@ -64,6 +64,26 @@ const T = {
     cerrar: 'Cerrar el caso',
     soloSiDijoBien: 'Solo si la persona tocó «Fue sin querer».',
     verFicha: 'Ver el viaje',
+    avisados: 'A quién se avisó',
+    canales: { whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Correo', panel: 'Su panel' } as Record<
+      string,
+      string
+    >,
+    estados: {
+      enviado: 'enviado',
+      entregado: 'le llegó',
+      leido: 'lo leyó',
+      fallido: 'no salió',
+      omitido: 'no se mandó',
+    } as Record<string, string>,
+    motivos: {
+      plantilla_no_aprobada: 'la plantilla espera la aprobación de Meta',
+      sin_celular: 'no tiene celular',
+      sin_correo: 'no tiene correo',
+      tope_persona: 'esta persona ya pasó el tope de SMS de pánico',
+      apagado: 'WhatsApp apagado',
+      sin_meta: 'WhatsApp sin conectar',
+    } as Record<string, string>,
   },
   en: {
     rojo: 'CALL NOW',
@@ -103,8 +123,44 @@ const T = {
     cerrar: 'Close the case',
     soloSiDijoBien: 'Only if the person tapped “It was an accident”.',
     verFicha: 'See the ride',
+    avisados: 'Who was alerted',
+    canales: { whatsapp: 'WhatsApp', sms: 'SMS', correo: 'Email', panel: 'Their panel' } as Record<
+      string,
+      string
+    >,
+    estados: {
+      enviado: 'sent',
+      entregado: 'delivered',
+      leido: 'read',
+      fallido: 'failed',
+      omitido: 'not sent',
+    } as Record<string, string>,
+    motivos: {
+      plantilla_no_aprobada: 'the template is waiting for Meta’s approval',
+      sin_celular: 'no phone on file',
+      sin_correo: 'no email on file',
+      tope_persona: 'this person already hit the panic SMS limit',
+      apagado: 'WhatsApp is off',
+      sin_meta: 'WhatsApp not connected',
+    } as Record<string, string>,
   },
 };
+
+const de = (m: Record<string, string>, k: string) => new Map(Object.entries(m)).get(k);
+
+type AvisoPanico = { nombre: string; canal: string; estado: string; motivo: string | null };
+
+/** C-PANICO-ALERTAS-ZONA: la lista de avisos llega como texto JSON en la misma lectura del caso. */
+export function avisosDelCaso(v: unknown): AvisoPanico[] {
+  if (Array.isArray(v)) return v as AvisoPanico[];
+  if (typeof v !== 'string' || !v) return [];
+  try {
+    const l = JSON.parse(v) as unknown;
+    return Array.isArray(l) ? (l as AvisoPanico[]).filter((x) => x && x.canal) : [];
+  } catch {
+    return [];
+  }
+}
 
 const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
 const txt = (v: unknown) => (v == null ? '' : String(v));
@@ -137,6 +193,7 @@ export function CasoPanico({
     escalada_en: caso.escalada_en == null ? null : txt(caso.escalada_en),
   });
   const toques = Number(caso.toques ?? 1);
+  const avisos = avisosDelCaso(caso.avisos);
   const [chatAbierto, setChatAbierto] = useState(color === 'rojo');
   const [mensajes, setMensajes] = useState<Mensaje[] | null>(null);
   const [borrador, setBorrador] = useState('');
@@ -267,6 +324,25 @@ export function CasoPanico({
         <strong>{t.quien(txt(caso.rol))}</strong>: {txt(caso.nombre)}
         {enlaceViaje ? <> · {enlaceViaje}</> : null}
       </p>
+
+      {avisos.length ? (
+        <details className="caso-panico-avisos" data-testid="caso-panico-avisos">
+          <summary>
+            {t.avisados} ({new Set(avisos.map((a) => a.nombre)).size})
+          </summary>
+          <ul>
+            {avisos.map((a, i) => (
+              <li key={`${a.nombre}-${a.canal}-${String(i)}`}>
+                <strong>{a.nombre}</strong> · {de(t.canales, a.canal) ?? a.canal}:{' '}
+                <span className={a.estado === 'fallido' ? 'caso-panico-aviso-mal' : undefined}>
+                  {de(t.estados, a.estado) ?? a.estado}
+                </span>
+                {a.motivo && de(t.motivos, a.motivo) ? ` (${de(t.motivos, a.motivo) ?? ''})` : ''}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
       <div className="caso-panico-llamar">
         {llamadas.map((x) =>

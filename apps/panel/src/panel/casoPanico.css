@@ -102,3 +102,21 @@
 .caso-panico-cierre .campo {
   flex: 1 1 220px;
 }
+
+/* C-PANICO-ALERTAS-ZONA: a quién se avisó, por qué canal y si llegó. */
+.caso-panico-avisos {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+.caso-panico-avisos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.caso-panico-avisos ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+.caso-panico-aviso-mal {
+  color: #c20a1a;
+  font-weight: 600;
+}

@@ -183,7 +183,10 @@ export const SQL_CASOS_PANICO = `
          o.cliente_id, cli.nombre AS cliente_nombre, cli.telefono AS cliente_telefono,
          o.conductor_id, con.nombre AS conductor_nombre, con.telefono AS conductor_telefono,
          d.lat AS conductor_lat, d.lng AS conductor_lng, d.ubicacion_en AS conductor_ubicacion_en,
-         v.origen_lat, v.origen_lng, v.origen_direccion, v.destino_lat, v.destino_lng, v.destino_direccion
+         v.origen_lat, v.origen_lng, v.origen_direccion, v.destino_lat, v.destino_lng, v.destino_direccion,
+         -- C-PANICO-ALERTAS-ZONA: a quién se avisó, por qué canal y si llegó (en la misma lectura).
+         (SELECT json_group_array(json_object('nombre', pa.nombre, 'canal', pa.canal, 'estado', pa.estado, 'motivo', pa.motivo))
+            FROM panico_avisos pa WHERE pa.emergencia_id = e.id) AS avisos
     FROM emergencias_viaje e
     JOIN usuarios u ON u.id = e.actor_id
     JOIN operaciones o ON o.id = e.operacion_id

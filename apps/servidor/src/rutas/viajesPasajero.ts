@@ -21,6 +21,7 @@ import {
   responderPanico,
   sumarToque,
 } from '../panicoCaso';
+import { avisarAlertasZona } from '../panicoAlertasZona';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { UMBRALES_VIAJE_REAL } from '../viajeReal';
@@ -2625,6 +2626,20 @@ export async function registrarEmergencia(
   await avisarResponsableZona(c.env, db, panico).catch((e: unknown) =>
     console.error('viajes: pánico al responsable de la zona', e),
   );
+  // C-PANICO-ALERTAS-ZONA: WhatsApp, SMS y correo a quien atiende los pánicos de la ciudad (permiso y
+  // consentimiento propio). En segundo plano: la app marca a emergencias sin esperarlo.
+  const alertas = avisarAlertasZona(c.env, db, {
+    emergenciaId: panicoId,
+    zonaId: f?.zona_id ?? null,
+    actorId: p.actorId,
+    nombre: p.quien ?? f?.nombre ?? '',
+    rol: p.rol,
+  }).catch((e: unknown) => console.error('viajes: alertas de pánico de la zona', e));
+  try {
+    c.executionCtx.waitUntil(alertas);
+  } catch {
+    await alertas;
+  }
   return { numero: numeroEmergencia(f?.pais), panicoId, toques: 1 };
 }
 

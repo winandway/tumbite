@@ -4144,6 +4144,37 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   cierre TEXT
 );
 CREATE INDEX IF NOT EXISTS emergencias_viaje_abiertas ON emergencias_viaje(atendida_en, creado_en);
+
+-- C-PANICO-ALERTAS-ZONA (16 dic 2026, Richard por Gerencia): las alertas de pánico de la ciudad van a
+-- quien tiene el permiso panico.zona Y las aceptó él mismo desde su panel (nunca un número sin permiso
+-- de su dueño). Una fila por persona: el Gerente de Zona ('gerente', id del agente) o su Gerente de
+-- Operaciones ('operaciones', id de gerentes_operaciones). El correo es opcional (el de Operaciones
+-- no tiene otro). Mirar no escribe: solo el interruptor.
+CREATE TABLE IF NOT EXISTS panico_alertas_zona (
+  sujeto_tipo TEXT NOT NULL CHECK (sujeto_tipo IN ('gerente', 'operaciones')),
+  sujeto_id TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 0 CHECK (activo IN (0, 1)),
+  correo TEXT,
+  aceptado_en TEXT,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (sujeto_tipo, sujeto_id)
+);
+-- A quién se avisó de cada pánico, por qué canal y si llegó (lo ve la tarjeta del caso). El estado
+-- del WhatsApp lo sube el aviso de entrega de Meta (enviado → entregado → leído, o fallido).
+CREATE TABLE IF NOT EXISTS panico_avisos (
+  id TEXT PRIMARY KEY,
+  emergencia_id TEXT NOT NULL,
+  sujeto_tipo TEXT NOT NULL,
+  sujeto_id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('whatsapp', 'sms', 'correo', 'panel')),
+  estado TEXT NOT NULL CHECK (estado IN ('enviado', 'entregado', 'leido', 'fallido', 'omitido')),
+  motivo TEXT,
+  referencia TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS panico_avisos_emergencia ON panico_avisos(emergencia_id);
+CREATE INDEX IF NOT EXISTS panico_avisos_referencia ON panico_avisos(referencia);
 CREATE TABLE IF NOT EXISTS viajes_compartidos (
   huella TEXT PRIMARY KEY,
   operacion_id TEXT NOT NULL REFERENCES operaciones(id),

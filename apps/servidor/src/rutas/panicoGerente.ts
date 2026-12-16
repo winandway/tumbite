@@ -5,15 +5,17 @@
  * Todo detrás del permiso `panico.zona`, que nace apagado.
  */
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { PERMISO_PANICO_ZONA } from '@tumbite/compartido';
 import { smsEquipo } from '../avisosEquipo';
 import { asegurarCuentaSistemaGerente } from '../cuentaSistemaGerente';
 import type { Env } from '../env';
 import { casoDeZona, casosDeZona, cerrarPanico, chatPanico, escribirPanico } from '../panicoCaso';
-import { exigirPermisoGerente } from '../permisosGerente';
+import { alertaDe, contarPanicosZona, equipoAlertasZona, ponerAlerta } from '../panicoAlertasZona';
+import { exigirPermisoGerente, tienePermisoGerente } from '../permisosGerente';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base } from '../sesion';
-import { leerCuerpo } from '../validar';
+import { ErrorDatos, leerCuerpo } from '../validar';
 import { exigirAgente } from './agentes';
 import { cuerpoCierrePanico, cuerpoMensajePanico } from './viajesPasajero';
 
@@ -62,4 +64,61 @@ panicoGerente.post('/agent/panic/:id/close', limiteIntentos(30, 60_000), async (
       `Divoox: ${a.nombre} (${caso.zona ?? 'su ciudad'}) cerró un pánico como «problema con el conductor o el pasajero». Viaje ${caso.operacion_id}. Revisa la ficha del viaje.`,
     ).catch((e: unknown) => console.error('pánico: aviso del reporte del Gerente', e));
   return c.json({ ok: true });
+});
+
+/**
+ * C-PANICO-ALERTAS-ZONA: el interruptor «Recibir alertas de pánico de mi zona» de cada persona y el
+ * aviso de su panel. Una lectura al entrar; escribe solo cuando la persona mueve el interruptor.
+ */
+const sujetoDe = (a: Awaited<ReturnType<typeof exigirAgente>>) =>
+  a.operador
+    ? { tipo: 'operaciones' as const, id: a.operador.id }
+    : { tipo: 'gerente' as const, id: a.id };
+
+panicoGerente.get('/agent/panic/alerts', async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const [permiso, mia, equipo, abiertos] = await Promise.all([
+    tienePermisoGerente(db, a, PERMISO_PANICO_ZONA),
+    alertaDe(db, sujetoDe(a)),
+    equipoAlertasZona(db, a.zona_id),
+    contarPanicosZona(db, a.zona_id),
+  ]);
+  return c.json({
+    tienePermiso: permiso.activo,
+    activo: Number(mia?.activo ?? 0) === 1,
+    correo: mia?.correo ?? (a.operador ? null : a.correo),
+    celular: Boolean(a.operador ? a.operador.telefono : a.telefono),
+    /** ¿Alguien de la ciudad recibe hoy las alertas? (si no, el Gerente de Zona lo ve en su panel). */
+    zonaCubierta: equipo.some((x) => x.activo),
+    // Solo el Gerente de Zona ve a su equipo (elige a quién le pasa el permiso en «Equipo»).
+    equipo: a.operador ? [] : equipo.map(({ tipo, nombre, activo }) => ({ tipo, nombre, activo })),
+    // La campana del panel: pánicos abiertos de su ciudad (solo con el permiso).
+    panicos: permiso.activo ? abiertos : null,
+  });
+});
+
+const cuerpoAlerta = z.object({
+  activo: z.boolean(),
+  /** Al encenderla, la persona confirma que acepta recibirlas en su celular y su correo. */
+  confirmo: z.literal(true).optional(),
+  correo: z.email().max(200).nullable().optional(),
+});
+
+panicoGerente.put('/agent/panic/alerts', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, cuerpoAlerta);
+  if (d.activo) {
+    await exigirPermisoGerente(db, a, PERMISO_PANICO_ZONA);
+    if (d.confirmo !== true)
+      throw new ErrorDatos(
+        'Confirma que aceptas recibir las alertas en tu celular y tu correo.',
+        undefined,
+        400,
+      );
+  }
+  const correo = d.correo === undefined ? (a.operador ? null : a.correo) : d.correo;
+  await ponerAlerta(db, sujetoDe(a), d.activo, correo);
+  return c.json({ ok: true, activo: d.activo });
 });

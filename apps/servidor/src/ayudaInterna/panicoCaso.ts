@@ -27,6 +27,8 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Si la misma persona toca el botón varias veces en el mismo viaje en 5 minutos, es UN solo caso que dice «Tocó 2 veces». Si tocan el pasajero y el conductor, son dos casos.',
       'Dónde lo ves: el superadmin, en Viajes, arriba. El Gerente de Zona, en la pestaña «Pánico» de su panel, solo con los viajes de su ciudad, si le encienden «Atender los pánicos de su ciudad» en Permisos de gerentes (y él puede pasárselo a su equipo).',
       'El chat sale por el canal oficial de Divoox: la persona nunca ve tu número personal.',
+      'Las alertas al equipo de la ciudad: a cada persona con «Atender los pánicos de su ciudad» que encendió ella misma «Recibir alertas de pánico de mi zona» en su panel le llega cada pánico nuevo por WhatsApp, SMS y correo, con el nombre, si es pasajero o conductor, la hora y el enlace al caso. Nadie las recibe sin activarlas él mismo. Mientras nadie de la ciudad las tenga activas, el Gerente de Zona lo ve al entrar a su panel. El equipo central de Divoox las recibe siempre.',
+      'En cada caso, «A quién se avisó» dice a quién le llegó la alerta, por qué canal y si salió, le llegó o la leyó.',
     ],
     capturas: [
       cap(
@@ -61,6 +63,7 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       '¿Cómo cierro un pánico?',
       '¿Por qué dice «Tocó 2 veces»?',
       '¿Cómo le doy al Gerente de Zona los pánicos de su ciudad?',
+      '¿Quién recibe las alertas de pánico de la ciudad?',
     ],
     pasos: [
       'Mira el color. Rojo: toca «Llamar al pasajero» o «Llamar al conductor» ya.',
@@ -83,6 +86,8 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'If the same person presses the button several times on the same ride within 5 minutes, it is ONE case that says “Pressed 2 times”. If the rider and the driver both press, those are two cases.',
       'Where you see it: the super admin, at the top of Rides. The Zone Manager, in the “Panic” tab of their panel, only with rides in their city, if “Handle panic alerts in their city” is turned on in Manager permissions (and they can pass it to their team).',
       'The chat goes through the official Divoox channel: the person never sees your personal number.',
+      'Alerts to the city team: every person with “Handle panic alerts in their city” who turned on “Get panic alerts for my area” in their own panel gets every new panic alert by WhatsApp, text message and email, with the name, whether they are the rider or the driver, the time and the link to the case. Nobody gets them without turning them on themselves. While nobody in the city has them on, the Zone Manager sees it when they open their panel. The central Divoox team always gets them.',
+      'On each case, “Who was alerted” shows who got the alert, through which channel and whether it was sent, delivered or read.',
     ],
     capturas: [
       cap(
@@ -117,6 +122,7 @@ export const panicoCasoAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'How do I close a panic alert?',
       'Why does it say “Pressed 2 times”?',
       'How do I give a Zone Manager the panic alerts of their city?',
+      'Who gets the panic alerts of the city?',
     ],
     pasos: [
       'Look at the color. Red: tap “Call the rider” or “Call the driver” right away.',
