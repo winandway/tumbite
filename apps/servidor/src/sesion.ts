@@ -69,6 +69,63 @@ export function base(c: Ctx): D1Database {
   return c.env.DB;
 }
 
+/** La fila de una sesión que sirve: la persona, su papel y si toca renovarla. */
+export type FilaSesion = Usuario & {
+  permisos_json: string | null;
+  segundo_factor_en: string | null;
+  renovar: number | null;
+  papel: string | null;
+  actua_como: string | null;
+  estado_papel: string | null;
+};
+
+/**
+ * La lectura de la sesión (una consulta). C-PREGUNTA-CORTA: la pregunta corta la manda en el mismo lote
+ * que su propia consulta, así toda la pregunta es una sola llamada a la base; las dos leen igual.
+ */
+export function consultaSesion(db: D1Database, sesionId: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `SELECT u.id, u.nombre, u.correo, u.rol, u.idioma, s.permisos_json, s.segundo_factor_en,
+              s.papel, s.actua_como,
+              (SELECT p.estado FROM usuario_papeles p
+                WHERE p.usuario_id = u.id AND p.papel = COALESCE(s.papel, u.rol)) AS estado_papel,
+              (s.expira_en < datetime('now', ?2)
+                AND s.expira_en < datetime(s.creada_en, ?3)) AS renovar
+         FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+       WHERE s.id = ?1 AND u.activo = 1
+         AND (s.expira_en > datetime('now')
+              OR (u.rol != 'admin' AND s.expira_en > datetime('now', ?4)
+                  AND datetime(s.creada_en, ?3) > datetime('now')))`,
+    )
+    .bind(
+      sesionId,
+      `+${DIAS_RENUEVA_SI_QUEDAN} days`,
+      `+${DIAS_TOPE_SESION} days`,
+      `-${DIAS_RESCATE_SESION} days`,
+    );
+}
+
+/**
+ * El papel con que actúa una sesión, o null si ya no sirve. C-CUENTA-UNICA-SUSPENSION: la sesión de un
+ * papel suspendido (el conductor con papeles vencidos) ya no sirve; las de sus otros papeles siguen.
+ * C-CUENTA-UNICA: la sesión abierta en la app de clientes ve a la persona como cliente aunque su papel
+ * principal sea el de conductor (y al revés). Solo con el papel activo; si no, el de siempre.
+ */
+export function rolDeSesion(
+  fila: Pick<FilaSesion, 'rol' | 'papel' | 'estado_papel'>,
+): Usuario['rol'] | null {
+  if (fila.estado_papel === 'suspendido') return null;
+  if (
+    fila.papel &&
+    fila.papel !== fila.rol &&
+    fila.rol !== 'admin' &&
+    fila.estado_papel === 'activo'
+  )
+    return fila.papel as Usuario['rol'];
+  return fila.rol;
+}
+
 /** Carga la persona de la sesión (si hay). No bloquea: eso lo hace exigir(). */
 export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> = async (
   c,
@@ -84,35 +141,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
   const token = leerToken(c);
   if (token && c.env.DB) {
     const sesionId = await sha256(token);
-    const fila = await c.env.DB.prepare(
-      `SELECT u.id, u.nombre, u.correo, u.rol, u.idioma, s.permisos_json, s.segundo_factor_en,
-              s.papel, s.actua_como,
-              (SELECT p.estado FROM usuario_papeles p
-                WHERE p.usuario_id = u.id AND p.papel = COALESCE(s.papel, u.rol)) AS estado_papel,
-              (s.expira_en < datetime('now', ?2)
-                AND s.expira_en < datetime(s.creada_en, ?3)) AS renovar
-         FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
-       WHERE s.id = ?1 AND u.activo = 1
-         AND (s.expira_en > datetime('now')
-              OR (u.rol != 'admin' AND s.expira_en > datetime('now', ?4)
-                  AND datetime(s.creada_en, ?3) > datetime('now')))`,
-    )
-      .bind(
-        sesionId,
-        `+${DIAS_RENUEVA_SI_QUEDAN} days`,
-        `+${DIAS_TOPE_SESION} days`,
-        `-${DIAS_RESCATE_SESION} days`,
-      )
-      .first<
-        Usuario & {
-          permisos_json: string | null;
-          segundo_factor_en: string | null;
-          renovar: number | null;
-          papel: string | null;
-          actua_como: string | null;
-          estado_papel: string | null;
-        }
-      >();
+    const fila = await consultaSesion(c.env.DB, sesionId).first<FilaSesion>();
     // C-SESION-OTRO-TELEFONO: la llave ya no abre ninguna sesión. Si el servidor la cerró (el conductor
     // entró en otro teléfono), se dice el motivo en el 401 para que la app lo explique. Solo se lee
     // aquí, con una llave que ya no sirve: no cuesta nada a las peticiones normales.
@@ -123,9 +152,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
         .catch(() => null);
       if (cerrada) c.set('cierre', cerrada.motivo);
     }
-    // C-CUENTA-UNICA-SUSPENSION: la sesión de un papel suspendido (el conductor con papeles vencidos)
-    // ya no sirve; las de sus otros papeles (la app de clientes) siguen.
-    if (fila && fila.estado_papel !== 'suspendido') {
+    if (fila) {
       const {
         permisos_json,
         segundo_factor_en,
@@ -135,10 +162,10 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
         estado_papel,
         ...usuario
       } = fila;
-      // C-CUENTA-UNICA: la sesión abierta en la app de clientes ve a la persona como cliente aunque su
-      // papel principal sea el de conductor (y al revés). Solo con el papel activo; si no, el de siempre.
-      if (papel && papel !== usuario.rol && usuario.rol !== 'admin' && estado_papel === 'activo')
-        usuario.rol = papel as Usuario['rol'];
+      // C-CUENTA-UNICA-SUSPENSION y C-CUENTA-UNICA: el papel con que actúa (rolDeSesion).
+      const rol = rolDeSesion({ rol: usuario.rol, papel, estado_papel });
+      if (!rol) return next();
+      usuario.rol = rol;
       // C-SESION-SE-RENUEVA: una escritura al día como mucho (la condición se repite en el UPDATE
       // para que dos peticiones a la vez no escriban dos veces). El equipo interno no se renueva.
       if (renovar && usuario.rol !== 'admin') {

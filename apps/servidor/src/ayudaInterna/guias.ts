@@ -42,6 +42,7 @@ import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
+import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4598,6 +4599,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(anunciosInternosAyuda),
         // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
         de(repartoTurnosAyuda),
+        // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
+        de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
         de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.

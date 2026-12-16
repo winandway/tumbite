@@ -102,9 +102,11 @@ async function panelDe(suelta: Db, conductorId: string, ingles: boolean, version
     // C-DRIVER-MEMORIA-POR-CONDUCTOR: lo pesado (sus servicios, requisitos, vehículos y habilitaciones,
     // unas 10 consultas) sale de la memoria corta 30 s y se olvida con cualquier escritura suya
     // (app.ts). Lo que cambia desde afuera (conectado, lo que lleva, el bloque de Flex) se lee siempre.
+    // C-PREGUNTA-CORTA: cuando toca leerlo, la lista de servicios de su ciudad sale de su memoria de un
+    // minuto (compartida por la ciudad). La pregunta corta no mira este panel: la app lo pide completo.
     recordar(
       claveDeConductor(conductorId, `servicios|${ingles ? 'en' : 'es'}|${version}`),
-      () => estadoDelConductor(db, conductorId, ingles, version),
+      () => estadoDelConductor(db, conductorId, ingles, version, { memoriaCatalogo: true }),
       MS_MEMORIA_CONDUCTOR,
     ),
     db

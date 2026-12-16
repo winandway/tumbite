@@ -9,6 +9,8 @@ import {
   llaveBorrador,
   nombreMotocarga,
   nombreMotocarro,
+  type RespuestaPreguntaCorta,
+  crearPreguntaCorta,
 } from '@tumbite/compartido';
 import { TEXTOS_MOVIL, almacenTelefono, useSesion, useSondeo } from '@tumbite/movil';
 import { rellenoDeEsteViaje } from '../viajes/mismaRuta';
@@ -82,6 +84,27 @@ function PantallaMoto() {
   const [vueltaPedir, setVueltaPedir] = useState(0);
   const lista = useRef<ScrollView>(null);
 
+  // C-PREGUNTA-CORTA (F0-8, 16 dic 2026): con un viaje abierto, cada vuelta pregunta primero «¿hay
+  // algo nuevo en mi viaje?» (una llamada a la base; también mueve el despacho, como antes). El viaje
+  // entero se carga cuando algo cambió y cada minuto; con el conductor asignado, su punto en el mapa
+  // se mueve con cada pregunta. Con la pregunta apagada en el servidor (Configuración → «Pregunta
+  // corta de las apps» → App Divoox), la vuelta es la de siempre, sin actualizar la app.
+  const [preguntaCorta] = useState(() => crearPreguntaCorta());
+  const preguntarViaje = useCallback(async () => {
+    const r = await api.pedir<RespuestaPreguntaCorta>(
+      'GET',
+      `/datos/pregunta-corta?app=cliente&viaje=${encodeURIComponent(viajeIdRef.current ?? '')}`,
+    );
+    const u = r.activa ? r.ubicacion : null;
+    if (u)
+      setViaje((v) =>
+        v?.conductor
+          ? { ...v, conductor: { ...v.conductor, ubicacion: { lat: u.lat, lng: u.lng } } }
+          : v,
+      );
+    return r;
+  }, [api]);
+
   const cargar = useCallback(async () => {
     const viajeId = viajeIdRef.current;
     try {
@@ -94,6 +117,8 @@ function PantallaMoto() {
         setViaje(r.viaje);
         setPaquete(r.paquete ?? null);
         setAlerta(r.alerta ?? null);
+        // Una carga hecha por una acción cuenta como la última.
+        preguntaCorta.cargado('todo');
         return;
       }
       const r = await api.pedir<{
@@ -112,11 +137,12 @@ function PantallaMoto() {
       setAlerta(r.alerta ?? null);
       setDeuda(r.deudaPendiente);
       if (r.viaje) setViajeId(r.viaje.id);
+      preguntaCorta.cargado('todo');
     } catch (e) {
       console.warn('moto: no se pudo cargar el viaje', e);
       return false;
     }
-  }, [api, servicio]);
+  }, [api, servicio, preguntaCorta]);
 
   // Al abrir, una vez. Mientras el viaje no termina, cada 4 segundos (también mueve el despacho);
   // si falla, cada vez más espaciado.
@@ -136,8 +162,10 @@ function PantallaMoto() {
       primeraVez.current = false;
       return cargar();
     }
-    return viajeId && !terminado.current ? cargar() : true;
-  }, [cargar, viajeId]);
+    return viajeId && !terminado.current
+      ? preguntaCorta.vuelta({ preguntar: preguntarViaje, cargar })
+      : true;
+  }, [cargar, viajeId, preguntaCorta, preguntarViaje]);
   // El viaje no puede llegar tarde (el conductor llegó): con fallos, como mucho cada 20 s.
   useSondeo(vuelta, 4_000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
   // C-REGALO-VIAJE-REAL: en un viaje con regalo en curso, la app manda dónde está el pasajero.

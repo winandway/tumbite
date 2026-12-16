@@ -114,7 +114,8 @@ import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
 import { diagnostico } from './rutas/diagnostico';
 import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
-import { saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { olvidarCatalogos, saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
 import { avisameServicio } from './rutas/avisameServicio';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
@@ -327,9 +328,13 @@ app.use('/datos/*', async (c, next) => {
 app.use('/datos/*', presupuestoVueltaPruebas);
 // C-PENDIENTES-SOLO-NUEVOS: después de cualquier decisión del equipo (aprobar, rechazar, cargar), la
 // lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
+// C-PREGUNTA-CORTA: igual con la lista de servicios que se muestra (un minuto de memoria).
 app.use('/datos/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET') olvidarQuienesPuedenTrabajar();
+  if (c.req.method !== 'GET') {
+    olvidarQuienesPuedenTrabajar();
+    olvidarCatalogos();
+  }
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {
@@ -518,6 +523,10 @@ app.use('/datos/*', async (c, next) => {
   if (c.env.DB) await repararCuentasDePaisUnaVez(c.env, c.env.DB);
   await next();
 });
+// C-PREGUNTA-CORTA (F0-6): «¿hay algo nuevo para mí?» lee la sesión en su mismo lote, así toda la
+// pregunta es una sola llamada a la base. Va antes de cargar la sesión (la lee ella, con las mismas
+// reglas); el esquema y las compuertas de versión ya pasaron.
+app.get('/datos/pregunta-corta', (c) => responderPreguntaCorta(c));
 app.use('/datos/*', cargarSesion);
 // C-DRIVER-MEMORIA-POR-CONDUCTOR: cualquier escritura de una persona olvida lo suyo de la memoria corta
 // (el panel de servicios del conductor), así lo que acaba de hacer se ve en el acto.
@@ -1350,6 +1359,8 @@ app.route('/datos', ciudadPruebas);
 // C-CIUDAD-JUEGO: los robots de la ciudad de pruebas le hablan a esta misma app por dentro.
 fijarAppCiudad(app);
 app.route('/datos', servicios);
+// C-PREGUNTA-CORTA: el interruptor por app y por ciudad (Configuración).
+app.route('/datos', preguntaCortaRutas);
 app.route('/datos', avisameServicio);
 // C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (sin datos personales).
 app.route('/datos', docsBusquedas);
