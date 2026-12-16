@@ -8,7 +8,8 @@
 //      dinero sumado por cuenta, bolsillo y moneda, y los viajes y pedidos por estado.
 //   2. Respaldo con el mismo código de producción: POST /datos/respaldo.
 //   3. Daño a propósito: se borra el libro de dinero y los viajes (como una pérdida de datos real).
-//   4. Restauración con el mismo código: POST /datos/respaldo/restaurar?dia=<hoy>.
+//   4. Restauración con el mismo código: POST /datos/respaldo/restaurar?dia=<hoy>&desdeCero=1, y otra
+//      vez mientras responda «enCurso» (C-VUELTA-POR-PARTES: la vuelta va por pasos).
 //   5. Huella DESPUÉS y conciliación: cada número tiene que ser idéntico al de antes.
 //   6. Salud del servidor (/datos/salud) y llaves foráneas sin romper.
 //
@@ -22,6 +23,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local: el archivo de salida lo elige quien lo corre y las claves son nombres de tablas y saldos leídos de la propia base de la vista previa */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { request } from 'node:https';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -149,14 +151,33 @@ function huella(base) {
   return { filas, dinero, viajes, pedidos, disparadores };
 }
 
+/**
+ * POST sin tiempo máximo de espera: con volumen, la copia o la vuelta pueden tardar más de los cinco
+ * minutos que fetch espera la respuesta, y cortarla dejaría la medición sin número.
+ */
+function postSinTope(direccion, secreto) {
+  return new Promise((listo, fallo) => {
+    const r = request(
+      direccion,
+      { method: 'POST', headers: { 'x-reloj-secreto': secreto, 'content-length': '0' } },
+      (res) => {
+        let cuerpo = '';
+        res.setEncoding('utf8');
+        res.on('data', (d) => (cuerpo += d));
+        res.on('end', () => listo({ status: res.statusCode ?? 0, cuerpo }));
+        res.on('error', fallo);
+      },
+    );
+    r.on('error', fallo);
+    r.end();
+  });
+}
+
 async function llamar(url, ruta, secreto) {
   const t = Date.now();
-  const r = await fetch(`${url}${ruta}`, {
-    method: 'POST',
-    headers: { 'x-reloj-secreto': secreto },
-  });
-  const cuerpo = await r.text();
-  if (!r.ok) throw new Error(`${ruta} respondió ${r.status}: ${cuerpo.slice(0, 300)}`);
+  const { status, cuerpo } = await postSinTope(`${url}${ruta}`, secreto);
+  if (status < 200 || status > 299)
+    throw new Error(`${ruta} respondió ${status}: ${cuerpo.slice(0, 300)}`);
   return { ms: Date.now() - t, respuesta: JSON.parse(cuerpo) };
 }
 
@@ -221,8 +242,21 @@ async function principal() {
   console.log(`daño: ${perdidas} números distintos de los de antes (tiene que ser más de cero)`);
   if (!perdidas) throw new Error('El daño no cambió nada: el ensayo no probaría la restauración.');
 
-  const restaurada = await medir('restauración', () =>
-    llamar(url, `/datos/respaldo/restaurar?dia=${dia}`, secreto),
+  // C-VUELTA-POR-PARTES: la vuelta va por pasos; se pide desde cero y se repite mientras diga
+  // «enCurso». Se cuentan las llamadas.
+  let llamadasVuelta = 0;
+  const restaurada = await medir('restauración', async () => {
+    let r = await llamar(url, `/datos/respaldo/restaurar?dia=${dia}&desdeCero=1`, secreto);
+    llamadasVuelta++;
+    while (r.respuesta.enCurso) {
+      if (llamadasVuelta >= 500) throw new Error('La vuelta no terminó en 500 llamadas.');
+      r = await llamar(url, `/datos/respaldo/restaurar?dia=${dia}`, secreto);
+      llamadasVuelta++;
+    }
+    return r;
+  });
+  console.log(
+    `vuelta: ${llamadasVuelta} llamadas, ${restaurada.respuesta.filas} filas, llaves rotas: ${restaurada.respuesta.llavesRotas}`,
   );
   const despues = await medir('huella después', () => huella(base));
   const llaves = sql(base, 'PRAGMA foreign_key_check');
@@ -236,6 +270,7 @@ async function principal() {
     dia,
     respaldo: respaldo.respuesta,
     restauracion: restaurada.respuesta,
+    llamadasVuelta,
     tablas: Object.keys(antes.filas).length,
     filas: totalFilas,
     saldosLibro: Object.keys(antes.dinero).length,

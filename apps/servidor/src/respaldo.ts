@@ -3,13 +3,12 @@ import { z } from 'zod';
 import {
   almacenDeCopias,
   CLAVE_COPIA_RELOJ,
-  MARCA_COPIA,
-  NO_SE_RESPALDAN,
   PRESUPUESTO_LLAMADA_COPIA,
   avanzarCopia,
   resumenCopia,
 } from './copiaBase';
 import { esHostDePruebasInternas } from './vistaPrevia';
+import { avanzarVuelta } from './vueltaCopia';
 import type { Env } from './env';
 import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
@@ -23,6 +22,7 @@ import { ErrorDatos, leerCuerpo } from './validar';
 export const respaldo = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 export { DIAS_QUE_SE_GUARDAN } from './copiaBase';
+export { restaurarDesdeRespaldo } from './vueltaCopia';
 
 export let ultimoRespaldo: { cuando: string; tablas: number; filas: number } | null = null;
 export let ultimoErrorRespaldo: { cuando: string; motivo: string } | null = null;
@@ -140,106 +140,6 @@ const HOSTS_PRUEBAS = new Set([
   '127.0.0.1',
 ]);
 
-/** `tabla.json` es la parte 1; `tabla.p2.json`, la 2; la marca `_copia.json` no es una tabla. */
-const ARCHIVO_TABLA = /^([a-z][a-z_]*)\.json$/;
-const ARCHIVO_PARTE = /^([a-z][a-z_]*)\.p([0-9]+)\.json$/;
-function tablaYParte(archivo: string): { tabla: string; parte: number } | null {
-  const entera = ARCHIVO_TABLA.exec(archivo);
-  if (entera?.[1]) return { tabla: entera[1], parte: 1 };
-  const parte = ARCHIVO_PARTE.exec(archivo);
-  return parte?.[1] ? { tabla: parte[1], parte: Number(parte[2]) } : null;
-}
-
-/**
- * Restaurar un respaldo (punto 28): vuelve a dejar cada tabla como estaba ese día. SOLO en el sitio
- * de pruebas (doble cerrojo: host de pruebas + secreto del reloj): es la prueba de que los respaldos
- * sirven. En producción nunca; si hiciera falta, se hace a mano con la copia y el equipo delante.
- * Una tabla grande viene en partes: se juntan en orden (C-COPIA-A-SU-HORA).
- */
-export async function restaurarDesdeRespaldo(db: D1Database, almacen: R2Bucket, dia: string) {
-  // Una copia a medias (en curso o cortada) nunca se restaura: dejaría la base mezclada.
-  const marca = await almacen.get(`respaldos/${dia}/${MARCA_COPIA}`);
-  if (marca) {
-    const m = JSON.parse(await new Response(marca.body).text()) as { estado?: string };
-    if (m.estado !== 'completa') throw new ErrorDatos('Esa copia no está completa.', 'dia', 409);
-  }
-  const partesPorTabla = new Map<string, { parte: number; clave: string }[]>();
-  let cursor: string | undefined;
-  do {
-    const lista = await almacen.list({ prefix: `respaldos/${dia}/`, cursor });
-    for (const o of lista.objects) {
-      const archivo = o.key.split('/')[2] ?? '';
-      if (archivo === MARCA_COPIA) continue;
-      const tp = tablaYParte(archivo);
-      if (!tp || NO_SE_RESPALDAN.has(tp.tabla)) continue;
-      const delaTabla = partesPorTabla.get(tp.tabla) ?? [];
-      delaTabla.push({ parte: tp.parte, clave: o.key });
-      partesPorTabla.set(tp.tabla, delaTabla);
-    }
-    cursor = lista.truncated ? lista.cursor : undefined;
-  } while (cursor);
-
-  const borrados: D1PreparedStatement[] = [];
-  const insertados: D1PreparedStatement[] = [];
-  let tablas = 0;
-  let filas = 0;
-  for (const [tabla, partes] of partesPorTabla) {
-    const datos: Record<string, unknown>[] = [];
-    for (const p of partes.sort((a, b) => a.parte - b.parte)) {
-      const obj = await almacen.get(p.clave);
-      // Nunca a medias: una parte que falta frena la restauración entera.
-      if (!obj) throw new Error(`respaldo: falta ${p.clave}`);
-      // `body` es un stream tanto en R2 real como en el almacén de pruebas.
-      datos.push(...(JSON.parse(await new Response(obj.body).text()) as Record<string, unknown>[]));
-    }
-    const existe = await db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
-      .bind(tabla)
-      .first();
-    if (!existe) continue;
-    borrados.push(db.prepare(`DELETE FROM "${tabla}"`));
-    if (datos.length) {
-      const columnas = Object.keys(datos[0]!).filter((k) => /^[a-z_0-9]+$/.test(k));
-      const sql = `INSERT INTO "${tabla}" (${columnas.map((k) => `"${k}"`).join(',')}) VALUES (${columnas.map(() => '?').join(',')})`;
-      // Un Map por fila (no uno por columna): con volumen real, armarlo por columna multiplicaba el
-      // trabajo por el número de columnas.
-      for (const f of datos) {
-        const valores = new Map(Object.entries(f));
-        insertados.push(db.prepare(sql).bind(...columnas.map((k) => valores.get(k) ?? null)));
-      }
-    }
-    tablas++;
-    filas += datos.length;
-  }
-  if (!tablas) return { tablas, filas };
-  // Los disparadores de negocio (transiciones de pedidos, servicios) no aplican a una copia fiel:
-  // se quitan durante la carga y se vuelven a crear con su mismo SQL al terminar.
-  const { results: disparadores } = await db
-    .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL")
-    .all<{ name: string; sql: string }>();
-  // Las llaves foráneas se revisan al final: primero se vacían todas las tablas y después se
-  // vuelven a llenar, en una sola transacción (D1 difiere las comprobaciones; en local se apagan).
-  await db
-    .prepare('PRAGMA foreign_keys = OFF')
-    .run()
-    .catch(() => undefined);
-  try {
-    await db.batch([
-      db.prepare('PRAGMA defer_foreign_keys = ON'),
-      ...disparadores.map((d) => db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`)),
-      ...borrados,
-      ...insertados,
-      ...disparadores.map((d) => db.prepare(d.sql)),
-    ]);
-  } finally {
-    await db
-      .prepare('PRAGMA foreign_keys = ON')
-      .run()
-      .catch(() => undefined);
-  }
-  return { tablas, filas };
-}
-
 respaldo.post('/respaldo/restaurar', async (c) => {
   const host = new URL(c.req.url).hostname;
   if (!esHostDePruebasInternas(HOSTS_PRUEBAS, host))
@@ -251,6 +151,9 @@ respaldo.post('/respaldo/restaurar', async (c) => {
   if (!almacen) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
   const dia = String(c.req.query('dia') ?? '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return c.json({ error: 'Falta el día (AAAA-MM-DD).' }, 400);
-  const r = await restaurarDesdeRespaldo(base(c), almacen, dia);
+  // C-VUELTA-POR-PARTES: un paso por llamada; quien la pide repite mientras diga «enCurso».
+  const r = await avanzarVuelta(base(c), almacen, dia, {
+    desdeCero: c.req.query('desdeCero') === '1',
+  });
   return c.json({ ok: true, ...r });
 });

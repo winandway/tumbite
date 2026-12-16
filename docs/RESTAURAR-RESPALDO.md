@@ -52,9 +52,18 @@ de pruebas. Necesita el visto bueno de Richard (fila 4.1 de
 1. Mirar qué días hay: el canario `https://staging.tumbite.com/datos/salud` dice el último.
 2. Lanzar la restauración desde GitHub o la terminal, con el secreto `RELOJ_SECRETO`, que está en
    los secretos del repositorio:
-   `POST https://staging.tumbite.com/datos/respaldo/restaurar?dia=AAAA-MM-DD` con la cabecera
-   `x-reloj-secreto`.
-3. La respuesta dice cuántas tablas y filas volvieron: `{ ok: true, tablas, filas }`.
+   `POST https://staging.tumbite.com/datos/respaldo/restaurar?dia=AAAA-MM-DD&desdeCero=1` con la
+   cabecera `x-reloj-secreto`.
+   **Va por pasos (C-VUELTA-POR-PARTES):** cada llamada carga un trozo acotado y responde
+   `{ ok: true, enCurso: true, hechos, de }` mientras falte. Se vuelve a llamar (sin `desdeCero`)
+   hasta que responda `terminada`. El guion `scripts/estable/ensayo-recuperacion.mjs` ya lo hace solo.
+   Mientras dura, el reloj de pruebas debería estar parado: la base está a medio cargar y sin
+   disparadores. Si una llamada falla a mitad, se arregla la causa y se vuelve a pedir con
+   `desdeCero=1`: vacía otra vez y no pierde los disparadores.
+3. La última respuesta dice cuántas tablas y filas volvieron y cuántas llaves quedaron rotas:
+   `{ ok: true, terminada: true, tablas, filas, llavesRotas }`. `llavesRotas` mayor que cero quiere
+   decir que la copia (hecha por partes) trajo filas de un hijo sin su padre: se revisan con
+   `PRAGMA foreign_key_check` antes de dar la base por buena.
 4. Comprobar: `/datos/salud` en verde, `/datos/version` responde, entrar con una cuenta demo
    (`docs/CUENTAS-DE-PRUEBA.md`) y ver sus pedidos. Correr `npm run recorrido` contra pruebas.
 
@@ -71,8 +80,13 @@ borraría pedidos y dinero reales. Si alguna vez hiciera falta:
    (`<tabla>.json`, `.p2`, `.p3`…), como hace `restaurarDesdeRespaldo`.
 4. Ensayar primero en el sitio de pruebas, con el paso 3 de arriba y esos mismos archivos.
 5. Con el ensayo en verde, cargar las tablas en producción por la API de consultas de YaDominios
-   (`POST https://yapanel.yadominios.com/api/hosting/db/query`), tabla por tabla, en el mismo orden
-   que usa `restaurarDesdeRespaldo`: llaves foráneas diferidas, disparadores quitados y recreados.
+   (`POST https://yapanel.yadominios.com/api/hosting/db/query`), con el mismo método de
+   `apps/servidor/src/vueltaCopia.ts` (C-VUELTA-POR-PARTES): primero quitar los disparadores
+   (guardando su SQL) y vaciar las tablas de la copia; después, lote por lote, cada llamada con
+   `PRAGMA defer_foreign_keys = ON`, los INSERT de varias filas y `PRAGMA defer_foreign_keys = OFF`
+   (la API corre varias sentencias en una sola transacción); al final, volver a crear los
+   disparadores y contar las llaves rotas con `SELECT COUNT(*) FROM pragma_foreign_key_check`.
+   Nunca todo en una sola llamada: con el volumen real no cabe.
 6. Comprobar: `/datos/salud`, la conciliación del día, `scripts/produccion/verificar-publicacion.mjs`
    y una compra de prueba en pruebas, nunca en producción.
 7. Anotar en `CANDADOS.md` qué pasó, qué día se restauró y por qué.
