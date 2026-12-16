@@ -32,6 +32,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-PAGINA-ESTADO: la página pública de estado (texto público y quién del equipo lo publicó).
   estado_incidentes: 'equipo',
   estado_actualizaciones: 'equipo',
+  // C-ESTADO-MEDIDO: los minutos medidos de cada servicio por día; números, sin personas.
+  estado_dias: 'sin_persona',
   // C-AVISOS-GENERALES: el aviso que escribió y mandó el equipo (sin la persona que lo recibió; esa
   // fila, `avisos_generales_destinos`, se borra con la cuenta).
   avisos_generales: 'equipo',
