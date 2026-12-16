@@ -368,10 +368,13 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
                         </td>
                         <td>
                           <span className={c.cuenta.deuda > 0 ? 'mi-flota-rojo' : undefined}>
-                            {t.deTope(
-                              formatearMonto(c.cuenta.deuda, c.cuenta.moneda, i),
-                              formatearMonto(c.cuenta.tope, c.cuenta.moneda, i),
-                            )}
+                            {/* Sin tope en esa moneda, solo lo que debe (nunca «0,00 de 0,00»). */}
+                            {c.cuenta.tope > 0
+                              ? t.deTope(
+                                  formatearMonto(c.cuenta.deuda, c.cuenta.moneda, i),
+                                  formatearMonto(c.cuenta.tope, c.cuenta.moneda, i),
+                                )
+                              : formatearMonto(c.cuenta.deuda, c.cuenta.moneda, i)}
                           </span>{' '}
                           <span className={CLASE_CUENTA[c.cuenta.estado]}>
                             {de(t.cuentas, c.cuenta.estado)}

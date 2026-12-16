@@ -406,7 +406,10 @@ export function FlotaAgregar({
                         <span className={m.cuenta.deuda > 0 ? 'mi-flota-rojo' : undefined}>
                           {formatearMonto(m.cuenta.deuda, m.cuenta.moneda, i)}
                         </span>{' '}
-                        / {formatearMonto(m.cuenta.tope, m.cuenta.moneda, i)}{' '}
+                        {/* Sin tope en esa moneda, solo lo que debe. */}
+                        {m.cuenta.tope > 0
+                          ? `/ ${formatearMonto(m.cuenta.tope, m.cuenta.moneda, i)} `
+                          : null}
                         {m.cuenta.estado !== 'al_dia' ? (
                           <span className={CLASE_CUENTA[m.cuenta.estado] ?? 'insignia'}>
                             {new Map(Object.entries(t.cuentas)).get(m.cuenta.estado) ??

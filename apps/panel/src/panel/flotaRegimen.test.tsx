@@ -274,6 +274,22 @@ describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
     for (const b of screen.queryAllByRole('button'))
       expect(b.textContent ?? '').not.toMatch(/confirm|aprob|approve|pag[oó]/i);
   });
+  it('en una moneda sin tope muestra solo lo que debe, nunca «0,00 de 0,00»', async () => {
+    servidor({
+      'GET /datos/socio-flota/mi-flota': () => ({
+        ...VISTA,
+        conductores: VISTA.conductores.map((c) => ({
+          ...c,
+          cuenta: c.cuenta
+            ? { ...c.cuenta, moneda: 'VES', tope: 0, deuda: 0, estado: 'al_dia' }
+            : null,
+        })),
+      }),
+    });
+    render(<MiFlotaSocio idioma="es" />);
+    const tabla = await screen.findByTestId('mi-flota-tabla');
+    expect(tabla.textContent).not.toMatch(/0,00 de /);
+  });
   it('se llama «Fleet Partner» en español y en inglés', async () => {
     servidor({ 'GET /datos/socio-flota/mi-flota': () => VISTA });
     const { unmount } = render(<MiFlotaSocio idioma="es" />);
