@@ -1,3 +1,5 @@
+import { SEGUNDOS_OFERTA_OPERACION, segundosOfertaOperacion } from './tiempoOferta';
+import { guardarTickets } from './recibosAvisos';
 import { poderParaComision } from './creditoConductor';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
@@ -57,8 +59,11 @@ export type ResultadoAceptar =
   | { resultado: 'tomada' | 'ya_es_tuya'; operacionId: string; version: number }
   | { resultado: 'otro_conductor' | 'no_disponible' | 'ocupado' };
 
-/** Segundos que dura una oferta de operación antes de pasar al siguiente conductor. */
-export const SEGUNDOS_OFERTA_OPERACION = 30;
+/**
+ * Segundos que dura una oferta de operación sin ajuste propio. El tiempo de cada servicio y país sale
+ * de tiempoOferta.ts (C-OFERTA-15-SEGUNDOS): Moto y Carro, 15.
+ */
+export { SEGUNDOS_OFERTA_OPERACION };
 /**
  * C-REOFERTA-VENCIDA (18 nov 2026, todos los países): quien dejó VENCER la oferta de un viaje (no la
  * vio: app en segundo plano, sin señal) vuelve a recibirla pasado este respiro, después de los que
@@ -246,6 +251,11 @@ type Candidato = {
   lng: number;
   /** C-REOFERTA-VENCIDA: ya tuvo (y dejó vencer) esta oferta; va después de los que no la vieron. */
   visto?: boolean;
+  /**
+   * C-CANDIDATOS-JUNTOS: de dónde salió. 'tiempo_real' = lo vio el canal en vivo (app abierta);
+   * 'base' = conectado con ubicación fresca en la base (app en el fondo, o sin tiempo real).
+   */
+  fuente?: 'tiempo_real' | 'base';
 };
 
 /**
@@ -341,39 +351,32 @@ export async function candidatosParaOperacion(
   if (!porId.size) return { candidatos: [], fuente: 'base' };
 
   const cercanos = env ? await candidatosCercanos(env, op.zonaId, op.lat, op.lng, 50, hacer) : null;
-  if (cercanos) {
-    const lista = cercanos
-      .filter((c) => porId.has(c.c) && c.km <= KM_MAXIMO_OFERTA)
-      .map((c) => {
-        const f = porId.get(c.c)!;
-        return {
-          conductorId: c.c,
-          vehiculoId: f.vehiculo_id,
-          km: c.km,
-          puntos: f.puntos,
-          lat: Number(f.lat),
-          lng: Number(f.lng),
-          visto: f.visto === 1,
-        };
-      })
-      // C-REOFERTA-VENCIDA: primero quien no la vio (el orden por cercanía se mantiene dentro).
-      .sort((a, b) => Number(a.visto) - Number(b.visto));
-    // El tiempo real solo ve a quien tiene la app abierta; si no ve a nadie elegible, respaldo.
-    if (lista.length) return { candidatos: lista, fuente: 'tiempo_real' };
-  }
-  const lista = results
-    .map((r) => ({
-      conductorId: r.conductor_id,
-      vehiculoId: r.vehiculo_id,
-      km: distanciaKm({ lat: r.lat, lng: r.lng }, { lat: op.lat, lng: op.lng }),
-      puntos: r.puntos,
-      lat: Number(r.lat),
-      lng: Number(r.lng),
-      visto: r.visto === 1,
-    }))
+  // C-CANDIDATOS-JUNTOS (15 dic 2026, Guayana; todos los países): el tiempo real solo ve a quien tiene
+  // la app ABIERTA. Antes, si veía a alguien, la lista salía solo de ahí y quedaban fuera los
+  // conectados con la app en el fondo (ubicación fresca en la base): en Guayana un viaje iba siempre
+  // al único con la app abierta. Ahora se juntan: el km del tiempo real (más fresco) para quien lo
+  // ve, el de la base para los demás, y todos por cercanía.
+  const enVivo = new Map(
+    (cercanos ?? []).filter((c) => porId.has(c.c)).map((c) => [c.c, c.km] as const),
+  );
+  const lista: Candidato[] = results
+    .map((r) => {
+      const km = enVivo.get(r.conductor_id);
+      return {
+        conductorId: r.conductor_id,
+        vehiculoId: r.vehiculo_id,
+        km: km ?? distanciaKm({ lat: r.lat, lng: r.lng }, { lat: op.lat, lng: op.lng }),
+        puntos: r.puntos,
+        lat: Number(r.lat),
+        lng: Number(r.lng),
+        visto: r.visto === 1,
+        fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
+      };
+    })
     .filter((c) => c.km <= KM_MAXIMO_OFERTA)
+    // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, por cercanía y luego por puntos.
     .sort((a, b) => Number(a.visto) - Number(b.visto) || a.km - b.km || b.puntos - a.puntos);
-  return { candidatos: lista, fuente: 'base' };
+  return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
 }
 
 /**
@@ -696,6 +699,8 @@ export function avisoOfertaOperacion(
   moneda: string,
   km: number,
   operacionId = '',
+  /** C-OFERTA-15-SEGUNDOS: lo que dura ESTA oferta (tiempoOferta.ts). */
+  segundos: number = SEGUNDOS_OFERTA_OPERACION,
 ) {
   const en = idioma === 'en';
   const pago = formatearMonto(Math.round(ganancia), moneda, en ? 'en' : 'es');
@@ -706,13 +711,13 @@ export function avisoOfertaOperacion(
       ? `${envio ? 'New delivery' : 'New ride'}: ${pago}`
       : `${envio ? 'Envío nuevo' : 'Viaje nuevo'}: ${pago}`,
     cuerpo: en
-      ? `${distancia ? `${distancia} km from you. ` : ''}You have ${SEGUNDOS_OFERTA_OPERACION} seconds to accept it in the app.`
-      : `${distancia ? `A ${distancia} km de ti. ` : ''}Tienes ${SEGUNDOS_OFERTA_OPERACION} segundos para aceptarlo en la app.`,
+      ? `${distancia ? `${distancia} km from you. ` : ''}You have ${segundos} seconds to accept it in the app.`
+      : `${distancia ? `A ${distancia} km de ti. ` : ''}Tienes ${segundos} segundos para aceptarlo en la app.`,
     sonido: 'oferta.wav',
     oferta: true,
     // C-OFERTA-NO-DISPONIBLE (8 dic 2026, Guayana): el aviso lleva su viaje, para que la campana y el
     // toque digan si sigue disponible, y dura lo que la oferta: si llega tarde, no se entrega.
-    vigenciaSegundos: SEGUNDOS_OFERTA_OPERACION,
+    vigenciaSegundos: segundos,
     datos: (operacionId
       ? { tipo: 'oferta_operacion', operacionId }
       : { tipo: 'oferta_operacion' }) as Record<string, string>,
@@ -1030,12 +1035,14 @@ export async function repartirOperaciones(
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }
+    // C-OFERTA-15-SEGUNDOS: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
+    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais);
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
     const r = await db
       .prepare(
-        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, ganancia_centavos, km)
-         SELECT ?1, ?2, ?3, 'ofrecida', datetime('now', ?4), ?5, ?6
+        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, ganancia_centavos, km, fuente)
+         SELECT ?1, ?2, ?3, 'ofrecida', datetime('now', ?4), ?5, ?6, ?7
           WHERE NOT EXISTS (SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?2)
             AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE conductor_id = ?2 AND estado = 'ofrecida')
             AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?1 AND estado_general = 'buscando')
@@ -1044,6 +1051,8 @@ export async function repartirOperaciones(
            estado = 'ofrecida', vehiculo_id = excluded.vehiculo_id, expira_en = excluded.expira_en,
            ganancia_centavos = excluded.ganancia_centavos, km = excluded.km,
            creada_en = datetime('now'), respondida_en = NULL,
+           -- C-OFERTAS-GUAYANA: la vuelta es otra oferta: su fuente, su aviso y su «vista» de cero.
+           fuente = excluded.fuente, aviso_estado = NULL, vista_en = NULL,
            intentos = ofertas_operacion.intentos + 1
          WHERE ofertas_operacion.estado = 'vencida'
            AND ofertas_operacion.expira_en <= datetime('now', '-${SEGUNDOS_RESPIRO_REOFERTA} seconds')
@@ -1054,10 +1063,11 @@ export async function repartirOperaciones(
         op.id,
         elegido.conductorId,
         elegido.vehiculoId,
-        `+${SEGUNDOS_OFERTA_OPERACION} seconds`,
+        `+${segundos} seconds`,
         Math.max(0, ganancia),
         // C-TIEMPOS-OPERACION: km a la recogida, en el mismo INSERT (la llegada prevista del conductor).
         Number.isFinite(elegido.km) ? elegido.km : null,
+        elegido.fuente ?? fuente,
       )
       .all<{ intentos: number }>();
     const intentos = r.results[0]?.intentos;
@@ -1082,18 +1092,62 @@ export async function repartirOperaciones(
     // real puede no estar. Sin esto el conductor no se enteraba y la oferta vencía en silencio.
     // C-REOFERTA-TOPE: al celular, solo la primera oferta y la primera vuelta.
     if (env && Number(intentos) <= AVISOS_POR_CONDUCTOR)
-      await notificar(env, db, { id: elegido.conductorId, app: 'repartidor' }, (i) =>
-        avisoOfertaOperacion(
-          i,
-          op.servicio_id,
-          Math.max(0, ganancia),
-          op.moneda ?? 'USD',
-          elegido.km,
-          op.id,
-        ),
-      ).catch((x: unknown) => console.error('operaciones: aviso de la oferta', x));
+      await avisarOferta(env, db, {
+        operacionId: op.id,
+        conductorId: elegido.conductorId,
+        intentos: Number(intentos),
+        aviso: (i) =>
+          avisoOfertaOperacion(
+            i,
+            op.servicio_id,
+            Math.max(0, ganancia),
+            op.moneda ?? 'USD',
+            elegido.km,
+            op.id,
+            segundos,
+          ),
+      });
   }
   return { ofrecidas };
+}
+
+/**
+ * C-OFERTA-ENTREGA (15 dic 2026, Guayana: «no repicaban» y no había cómo saberlo) — todos los países.
+ * Manda el aviso de la oferta al celular y deja escrito en la oferta si salió ('enviado'), si el
+ * conductor no tiene teléfono registrado ('sin_telefono') o si Expo no lo tomó ('no_enviado'). El
+ * ticket de cada teléfono va a avisos_recibos (aviso «oferta:<viaje>:<conductor>:<vuelta>») y el reloj
+ * pide su recibo de entrega como el de los avisos masivos (C-RECIBOS-AVISOS). Nunca lanza: la oferta
+ * ya está hecha y no se deshace por un aviso.
+ */
+async function avisarOferta(
+  env: Env,
+  db: D1Database,
+  a: {
+    operacionId: string;
+    conductorId: string;
+    intentos: number;
+    /** El aviso en el idioma de cada teléfono (C-AVISOS-IDIOMA). */
+    aviso: (idioma: string) => ReturnType<typeof avisoOfertaOperacion>;
+  },
+) {
+  try {
+    const r = await notificar(env, db, { id: a.conductorId, app: 'repartidor' }, (i) => a.aviso(i));
+    const estado =
+      r.tickets.length || r.enviados ? 'enviado' : r.telefonos ? 'no_enviado' : 'sin_telefono';
+    await db
+      .prepare(
+        "UPDATE ofertas_operacion SET aviso_estado = ? WHERE operacion_id = ? AND conductor_id = ? AND estado = 'ofrecida'",
+      )
+      .bind(estado, a.operacionId, a.conductorId)
+      .run();
+    await guardarTickets(
+      db,
+      `oferta:${a.operacionId}:${a.conductorId}:${a.intentos}`,
+      r.tickets.map((t) => ({ ...t, usuarioId: a.conductorId })),
+    );
+  } catch (x) {
+    console.error('operaciones: aviso de la oferta', x);
+  }
 }
 
 /** Los disparadores que sostienen la exclusividad (esquemaFase3.ts). Si falta uno, la salud lo dice. */

@@ -1,6 +1,7 @@
 import {
   Activity,
   RadioTower,
+  Gauge,
   UserX,
   BellRing,
   Flag,
@@ -151,6 +152,8 @@ export const ICONOS_MENU = {
   // C-PALANCAS-GERENTE: qué ve cada gerente en su panel.
   'manager-permissions': ToggleRight,
   'driver-notices': Send,
+  // C-PAGINA-ESTADO: la página pública de estado.
+  'public-status': Gauge,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -365,6 +368,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'rides',
       'moderation',
       'signup-reminders',
+      // C-PAGINA-ESTADO (15 dic 2026, Richard por Gerencia): lo que ve el público en divoox.com/status.
+      // Va en Operación: en un incidente se usa varias veces por hora (cada actualización).
+      'public-status',
     ],
   ],
   // C-REGISTRO-TODO-EL-PAIS: «Ciudades por abrir» es un dato para decidir dónde abrir, sin número.

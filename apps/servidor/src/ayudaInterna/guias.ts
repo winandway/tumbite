@@ -20,6 +20,7 @@ import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
 import { avisosConductores } from './avisosConductores';
+import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
@@ -4446,6 +4447,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(semaforo),
         ...tomar(['read-order-ride-file']),
         de(rastroActividad),
+        // C-PAGINA-ESTADO: lo que ve el público en divoox.com/status.
+        de(estadoPublico),
       ],
     },
     {

@@ -58,6 +58,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/marketing/prueba': 'marketing.enviar',
   'POST /admin/marketing/enviar': 'marketing.enviar',
   // C-AVISOS-GENERALES: «Avisos a conductores» (mismos permisos que Marketing: ver, escribir, enviar).
+  // C-PAGINA-ESTADO: «Estado público» (verlo es monitoreo; publicar, corregir y borrar es configuración).
+  'GET /admin/estado-publico': 'monitoreo.ver',
+  'POST /admin/estado-publico': 'config.editar',
+  'POST /admin/estado-publico/:id/actualizacion': 'config.editar',
+  'PUT /admin/estado-publico/:id': 'config.editar',
+  'DELETE /admin/estado-publico/:id': 'config.editar',
   'GET /admin/avisos-conductores': 'marketing.ver',
   'GET /admin/avisos-conductores/alcance': 'marketing.ver',
   'POST /admin/avisos-conductores': 'marketing.editar',
@@ -868,6 +874,15 @@ const MARKETING = sinCiudad(
   'empresa',
   'Los avisos al celular llegan a personas de todas las ciudades: se mandan desde la empresa.',
 );
+const ESTADO_PUBLICO = sinCiudad(
+  'empresa',
+  'La página pública de estado es de toda la empresa: sin datos de personas ni de una ciudad.',
+);
+// Mirarla no da datos de personas ni de una ciudad: la ve cualquiera que vigile (también con ciudades).
+const ESTADO_PUBLICO_VER = sinCiudad(
+  'configuracion',
+  'Solo muestra lo mismo que la página pública y cuántos errores hubo por componente: sin personas.',
+);
 const PROPIO_DINERO = sinCiudad(
   'propio',
   'Sin dinero.ver ni dinero.aprobar (que solo valen con alcance total) solo ve lo que pidió esa persona.',
@@ -897,6 +912,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'DELETE /admin/marketing/plantillas/:id': MARKETING,
   'POST /admin/marketing/prueba': MARKETING,
   'POST /admin/marketing/enviar': MARKETING,
+  'GET /admin/estado-publico': ESTADO_PUBLICO_VER,
+  'POST /admin/estado-publico': ESTADO_PUBLICO,
+  'POST /admin/estado-publico/:id/actualizacion': ESTADO_PUBLICO,
+  'PUT /admin/estado-publico/:id': ESTADO_PUBLICO,
+  'DELETE /admin/estado-publico/:id': ESTADO_PUBLICO,
   'GET /admin/avisos-conductores': MARKETING,
   'GET /admin/avisos-conductores/alcance': MARKETING,
   'POST /admin/avisos-conductores': MARKETING,

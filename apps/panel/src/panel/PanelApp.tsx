@@ -108,6 +108,7 @@ import { SuperPostulacionesGerente } from './SuperPostulacionesGerente';
 import { SuperCampana } from './SuperCampana';
 import { Marketing } from './Marketing';
 import { AvisosConductores } from './AvisosConductores';
+import { SuperEstadoPublico } from './SuperEstadoPublico';
 import { SuperCamila } from './SuperCamila';
 import { SuperRezagados } from './SuperRezagados';
 import { SuperInformes } from './SuperInformes';
@@ -285,6 +286,8 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   if (sub === '/cities-catalog') return <CiudadesMunicipios base={base} idioma={idioma} />;
   if (sub === '/marketing') return <Marketing idioma={idioma} />;
   if (sub === '/driver-notices') return <AvisosConductores idioma={idioma} />;
+  // C-PAGINA-ESTADO: lo que ve el público en divoox.com/status.
+  if (sub === '/public-status') return <SuperEstadoPublico idioma={idioma} />;
   if (sub === '/flexfinance') return <SuperFinanzas base={base} idioma={idioma} empresaId={null} />;
   if (sub === '/drivers') return <SuperRepartidores base={base} idioma={idioma} />;
   if (sub === '/customers') return <SuperClientes base={base} idioma={idioma} />;

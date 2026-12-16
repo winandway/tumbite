@@ -3,6 +3,7 @@ import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
 import {
   SEGUNDOS_OFERTA_COMIDA,
+  type EstadoOferta,
   leerEstadoOfertaOperacion,
   leerEstadoOfertaPedido,
   textoNoDisponible,
@@ -322,15 +323,18 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id').slice(0, 80);
   const comida = c.req.query('tipo') === 'oferta_pedido';
-  const estado = comida
+  const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
+  // C-OFERTA-15-SEGUNDOS: lo que duró ESTA oferta solo sirve para el texto; la respuesta no cambia.
+  const { segundos: duro, ...estado } = leido;
   if (estado.disponible) return c.json(estado);
   const texto = textoNoDisponible(
     estado.motivo,
     idiomaDeLaPeticion((n) => c.req.header(n)),
     {
-      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : SEGUNDOS_OFERTA_OPERACION,
+      // C-OFERTA-15-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
+      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : (duro ?? SEGUNDOS_OFERTA_OPERACION),
       comida,
     },
   );
@@ -345,7 +349,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   await moverDespachoSiToca(c, u.id);
   const { results } = await base(c)
     .prepare(
-      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id,
+      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
@@ -374,6 +378,16 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
     )
     .bind(u.id)
     .all<Record<string, unknown>>();
+  // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
+  // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
+  if (results.some((f) => f.vista_en == null))
+    await base(c)
+      .prepare(
+        "UPDATE ofertas_operacion SET vista_en = datetime('now') WHERE conductor_id = ? AND estado = 'ofrecida' AND vista_en IS NULL",
+      )
+      .bind(u.id)
+      .run()
+      .catch((e: unknown) => console.error('ofertas: no se pudo marcar como vista', e));
   // C-BS-EN-MANO: la tasa fijada de cada viaje ofrecido; la del día se lee UNA vez por país y por
   // petición, solo para los que todavía no tienen la suya.
   const delDia = new Map<string, Promise<TasaFijada | null>>();

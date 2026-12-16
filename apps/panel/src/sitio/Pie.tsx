@@ -45,6 +45,8 @@ export function Pie({
             </a>
           ) : null}
           <Enlace a="/support">{t.soporte}</Enlace>
+          {/* C-PAGINA-ESTADO: el estado de la plataforma, como los grandes. */}
+          <Enlace a="/status">{idioma === 'en' ? 'System status' : 'Estado del sistema'}</Enlace>
           <Enlace a="/how-it-works">{t.sobre}</Enlace>
           {/* C-CENTRO-MARCA: logotipos, colores y paquetes de publicidad para descargar. */}
           <Enlace a="/brand">{idioma === 'en' ? 'Brand center' : 'Centro de marca'}</Enlace>
