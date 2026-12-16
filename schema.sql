@@ -56,7 +56,11 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   -- C-AVISO-ACTUALIZAR: la versión instalada (de la cabecera de la app) y la última versión de la que ya
   -- se le avisó a este teléfono (un aviso por versión). También en COLUMNAS.
   version TEXT,
-  aviso_version TEXT
+  aviso_version TEXT,
+  -- C-RASTREO-NO-SE-APAGA (15 dic 2026): marca y modelo del teléfono (de la app), para medir las
+  -- desconexiones por fabricante (Xiaomi, Samsung, Tecno…). También en COLUMNAS.
+  fabricante TEXT,
+  modelo TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
 
