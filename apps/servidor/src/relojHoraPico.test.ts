@@ -18,10 +18,10 @@ import {
 describe('C-RELOJ-HORA-PICO', () => {
   const cadaMinuto = TAREAS_RELOJ.filter((t) => !t.cada && !t.fondo);
 
-  it('la hora pico es 11:00-15:00 y 21:00-01:00 UTC', () => {
-    for (const h of ['11', '12', '14', '21', '23', '00'])
+  it('la hora pico es 11:00-18:00 y 21:00-01:00 UTC (hasta las 18 desde la tormenta de las 16:10 del 16 dic)', () => {
+    for (const h of ['11', '12', '14', '15', '16', '17', '21', '23', '00'])
       expect(esHoraPico(`2026-12-16T${h}:30`)).toBe(true);
-    for (const h of ['01', '06', '10', '15', '20'])
+    for (const h of ['01', '06', '10', '18', '20'])
       expect(esHoraPico(`2026-12-16T${h}:30`)).toBe(false);
   });
 
