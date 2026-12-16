@@ -22,6 +22,8 @@ seguridad. Está escrito para que otra persona del equipo, u otra IA sin memoria
   terminó hace menos de 25 horas y `error` si es más vieja (rojo y aviso al equipo, sin tumbar el
   sitio). `atrasado` es solo un almacén que nunca tuvo una copia. Mira el almacén de verdad, no una
   variable (candado C-RESPALDO-REAL).
+- **Cuánto tarda:** copiar de una vez, unos 33 segundos, y restaurar, unos 40, con unas 150.000
+  filas (medido en una vista previa, sección 3).
 
 ## 2. La prueba automática (en cada corrida, sin tocar nada real)
 
@@ -67,6 +69,22 @@ de pruebas. Necesita el visto bueno de Richard (fila 4.1 de
 4. Comprobar: `/datos/salud` en verde, `/datos/version` responde, entrar con una cuenta demo
    (`docs/CUENTAS-DE-PRUEBA.md`) y ver sus pedidos. Correr `npm run recorrido` contra pruebas.
 
+**Cuánto tarda (medido el 16 dic 2026, fase cero F0-9, C-VUELTA-POR-PARTES).** Con
+`scripts/estable/ensayo-recuperacion.mjs <rama> --relleno 150000` en una vista previa propia (498
+tablas y unas 150.000 filas, casi todas inventadas por el ensayo; ningún dato real), dos ensayos
+seguidos, los dos en verde:
+
+- Copiar de una vez (`POST /datos/respaldo`): entre 32 y 34 segundos.
+- Restaurar (la vuelta por pasos): entre 38 y 44 segundos, en 5 llamadas, cero llaves rotas.
+- Del daño a la conciliación comprobada número por número: entre 73 y 80 segundos, cero
+  diferencias.
+- El segundo ensayo copió enseguida después de la vuelta del primero: la vuelta suelta el turno de
+  copia que viaja dentro de la copia.
+
+El tiempo crece con las filas: si la base crece mucho, se vuelve a medir con `--relleno <filas>`. En
+producción la vuelta es a mano (sección 4) y a esto se suma bajar los archivos y subirlos por la API
+de YaDominios: ese tramo no está medido.
+
 ## 4. Producción: a mano, con el equipo delante
 
 En producción **no hay botón ni ruta de restaurar, por diseño**: una restauración equivocada
@@ -89,7 +107,8 @@ borraría pedidos y dinero reales. Si alguna vez hiciera falta:
    Nunca todo en una sola llamada: con volumen no cabe.
 6. Comprobar: `/datos/salud`, la conciliación del día, `scripts/produccion/verificar-publicacion.mjs`
    y una compra de prueba en pruebas, nunca en producción.
-7. Anotar en `CANDADOS.md` qué pasó, qué día se restauró y por qué.
+7. Anotar qué pasó, qué día se restauró y por qué en un candado nuevo
+   (`node scripts/devex/candados.mjs nuevo C-NOMBRE`): `CANDADOS.md` es un índice generado.
 
 ## 5. Qué no tocar
 
