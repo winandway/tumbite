@@ -124,7 +124,8 @@ function autorizacionesValidas(autorizaciones) {
       errores.push(`${a.archivo}: autorización incompleta, le falta: ${v.faltan.join(', ')}.`);
       continue;
     }
-    if (nombre[2] !== v.modulo) {
+    // AAAA-MM-DD-<modulo>.md o AAAA-MM-DD-<modulo>-<apellido>.md (dos papeles del mismo módulo el mismo día).
+    if (nombre[2] !== v.modulo && !nombre[2].startsWith(`${v.modulo}-`)) {
       errores.push(
         `${a.archivo}: el nombre dice «${nombre[2]}» y adentro dice «Módulo: ${v.modulo}».`,
       );

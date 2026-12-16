@@ -1,7 +1,7 @@
 # Autorización para tocar un módulo congelado
 
 <!--
-Copia este archivo a docs/autorizaciones/AAAA-MM-DD-<modulo>.md (el <modulo> es el id de
+Copia este archivo a docs/autorizaciones/AAAA-MM-DD-<modulo>.md (o AAAA-MM-DD-<modulo>-<apellido>.md si hay dos el mismo día) (el <modulo> es el id de
 docs/MODULOS-CONGELADOS.json: billetera, camila, superadmin-armazon, web…) y llénalo entero.
 Va en el MISMO cambio que toca el módulo. Sin él, la verificación de la nube no deja pasar.
 Cada sección necesita al menos una frase real. Lo que va entre estos comentarios no cuenta.

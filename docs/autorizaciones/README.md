@@ -4,7 +4,7 @@ Richard, 15 dic 2026: «ver qué funciona hoy a la perfección… meterle candad
 tocarlo se tiene que decir que va a tener consecuencias».
 
 - La lista de módulos congelados está en `docs/MODULOS-CONGELADOS.json`.
-- Tocar una de sus rutas pide, en el mismo cambio, un archivo `AAAA-MM-DD-<modulo>.md` copiado de
+- Tocar una de sus rutas pide, en el mismo cambio, un archivo `AAAA-MM-DD-<modulo>.md (o AAAA-MM-DD-<modulo>-<apellido>.md si hay dos el mismo día)` copiado de
   `PLANTILLA.md`: qué se cambia, por qué, riesgo y consecuencias, cómo se vuelve atrás, quién aprobó
   (Richard o Gerencia) y su cita.
 - Quitar un módulo o una ruta de la lista también pide su autorización. Agregar uno no.

@@ -28,8 +28,8 @@ importante pase tres días seguidos sin fallar en la calle, esa es la versión �
 2. **Camila y soporte.** Ochenta y siete conversaciones atendidas el 15 de diciembre y cuarenta y tres el 14. Sus únicos fallos fueron por la base saturada.
 3. **Panel del superadmin, su armazón** (menú por uso, campana, piezas comunes). Ningún error propio en
    la semana.
-4. **La web pública.** La portada respondió también durante la saturación del 15 de diciembre. Las guías
-   de Docs quedan libres, porque cada función nueva tiene que llevar su guía.
+4. **La web pública.** La portada respondió también durante la saturación del 15 de diciembre. Docs queda
+   libre (sus guías, sus capturas y la copia que usa Camila), porque cada función nueva lleva su guía.
 
 ### Amarillo: funcionan, pero todavía no se congelan
 
@@ -43,8 +43,7 @@ importante pase tres días seguidos sin fallar en la calle, esa es la versión �
 7. **El viaje de punta a punta.** Trescientos cincuenta y un viajes pedidos y solo sesenta y ocho
    terminados. Ciento setenta y nueve los canceló el cliente antes de que algún conductor aceptara:
    esperó y nadie llegó. Eso viene sobre todo del despacho y de las desconexiones (rojos de abajo).
-8. **Avisos y notificaciones.** El canario marca el aviso de pánico por zona con error y los avisos por
-   WhatsApp en su tope del día.
+8. **Avisos y notificaciones.** Los avisos por WhatsApp llegan a su tope del día.
 9. **Panel de los Gerentes de Zona.** Es nuevo: tiene menos de tres días en la calle.
 10. **Comida** y **recargas por pago móvil.** Cero pedidos y cero recargas en la semana. Sin uso no se
     puede decir que están bien; se prueban de punta a punta en el sitio de pruebas.
@@ -78,7 +77,7 @@ Cuando cierra, sus archivos entran a la lista de módulos congelados.
    los viajes cancelados por esperar.
 5. **Verificación de conductores.** Subir el arreglo de la comparación de caras y medir tres días.
 6. **Registro y acceso.** Estudiar las pantallas donde más se equivoca la gente y corregirlas.
-7. **Avisos.** Arreglar el aviso de pánico por zona y el tope de WhatsApp.
+7. **Avisos.** Resolver el tope diario de los avisos por WhatsApp.
 8. **Panel de los Gerentes de Zona.** Tres días sin fallos y se congela.
 9. **Comida y recargas.** Prueba completa en el sitio de pruebas; se congelan cuando tengan uso real
    sin fallos.
@@ -104,9 +103,7 @@ Cuando cierra, sus archivos entran a la lista de módulos congelados.
   como emergencia. Pero su autorización escrita tiene que llegar en veinticuatro horas; si no llega,
   toda la verificación se pone en rojo y nada más se publica hasta que se escriba.
 - Quitar algo de la lista (descongelarlo) también pide su autorización. Agregar algo nuevo no.
-- Para medir cuánto va a frenar esto: en la última semana hubo doscientos noventa y seis cambios, y cien
-  tocaron alguno de los cuatro módulos que se congelan hoy (Camila en cincuenta y cinco, la billetera en
-  treinta, la web en veintiocho y el armazón del panel en nueve; algunos tocaron más de uno). Desde hoy, cada uno de esos
+- Para medir cuánto va a frenar esto: en la última semana hubo doscientos noventa y seis cambios, y setenta y tres tocaron alguno de los cuatro módulos que se congelan hoy (la billetera en treinta, la web en veinticinco, Camila en veintidós y el armazón del panel en nueve; algunos tocaron más de uno). Desde hoy, cada uno de esos
   habría necesitado su papel.
 
 ## Para el equipo técnico

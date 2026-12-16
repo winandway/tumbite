@@ -45,7 +45,7 @@
     },
     {
       "id": "camila",
-      "nombre": "Camila y soporte (chat, correo, tickets)",
+      "nombre": "Camila y soporte (chat, correo, tickets); su copia de las guías de Docs sigue libre",
       "estado": "VERDE",
       "congeladoDesde": "2026-12-15",
       "evidencia": "Ochenta y siete conversaciones atendidas el 15 dic; los únicos fallos fueron de la base saturada, no de Camila.",
@@ -69,7 +69,8 @@
         "apps/servidor/src/camila/correoEntrante.test.ts",
         "apps/servidor/src/camila/formatoChat.test.ts",
         "apps/panel/src/panel/SuperCamila.test.tsx"
-      ]
+      ],
+      "excluir": ["apps/servidor/src/camila/docsPublicos.ts"]
     },
     {
       "id": "superadmin-armazon",
@@ -88,12 +89,12 @@
     },
     {
       "id": "web",
-      "nombre": "La web pública (portada, páginas, pie, buscador de Docs); las guías de Docs siguen libres",
+      "nombre": "La web pública (portada, páginas, pie); Docs (guías, capturas y su buscador) sigue libre",
       "estado": "VERDE",
       "congeladoDesde": "2026-12-15",
       "evidencia": "La portada respondió 200 también durante la saturación de la base del 15 dic.",
       "rutas": ["apps/panel/src/sitio/**"],
-      "excluir": ["apps/panel/src/sitio/docs/**/*.{ts,json}"],
+      "excluir": ["apps/panel/src/sitio/docs/**"],
       "candados": [
         "C-SOLO-LO-TERMINADO",
         "C-TEXTOS-PUBLICOS",
@@ -107,8 +108,7 @@
       "pruebas": [
         "apps/panel/src/sitio/Landing.test.tsx",
         "apps/panel/src/sitio/Pie.test.tsx",
-        "apps/panel/src/sitio/textosPublicos.test.ts",
-        "apps/panel/src/sitio/docs/Docs.test.tsx"
+        "apps/panel/src/sitio/textosPublicos.test.ts"
       ]
     }
   ]

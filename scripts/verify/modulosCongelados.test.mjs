@@ -163,6 +163,26 @@ describe('C-MODULOS-CONGELADOS: revisar un cambio', () => {
     expect(errores.length).toBeGreaterThan(0);
   });
 
+  it('dos papeles del mismo módulo el mismo día se distinguen con un apellido en el nombre', () => {
+    const errores = revisar({
+      modulos: MODULOS,
+      commits: [commit('aaa111', ['apps/servidor/src/retiros.ts'])],
+      autorizaciones: [
+        { archivo: 'docs/autorizaciones/2026-12-15-billetera-reloj-liviano.md', texto: buena() },
+      ],
+    });
+    expect(errores).toEqual([]);
+    // El apellido no puede hacerse pasar por otro módulo.
+    const otro = revisar({
+      modulos: MODULOS,
+      commits: [commit('aaa111', ['apps/servidor/src/retiros.ts'])],
+      autorizaciones: [
+        { archivo: 'docs/autorizaciones/2026-12-15-billeteraxx.md', texto: buena() },
+      ],
+    });
+    expect(otro.length).toBeGreaterThan(0);
+  });
+
   it('una emergencia marcada en el commit pasa', () => {
     const errores = revisar({
       modulos: MODULOS,
