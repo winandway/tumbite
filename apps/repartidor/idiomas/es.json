@@ -3,6 +3,7 @@
     "NSLocationWhenInUseUsageDescription": "Divoox usa tu ubicación para ofrecerte pedidos cercanos y mostrarte la ruta al restaurante y al cliente.",
     "NSCameraUsageDescription": "Divoox usa la cámara para la foto del pedido al recogerlo y al entregarlo, y para la foto de tu documento y de tu cara cuando verificas tu identidad.",
     "NSLocationAlwaysAndWhenInUseUsageDescription": "Divoox Driver usa tu ubicación mientras estás conectado y durante cada viaje o entrega, aunque la pantalla esté apagada, para enviarte ofertas cercanas y mostrarles a los pasajeros y clientes dónde estás.",
-    "NSLocationAlwaysUsageDescription": "Divoox Driver usa tu ubicación mientras estás conectado y durante cada viaje o entrega, aunque la pantalla esté apagada, para enviarte ofertas cercanas y mostrarles a los pasajeros y clientes dónde estás."
+    "NSLocationAlwaysUsageDescription": "Divoox Driver usa tu ubicación mientras estás conectado y durante cada viaje o entrega, aunque la pantalla esté apagada, para enviarte ofertas cercanas y mostrarles a los pasajeros y clientes dónde estás.",
+    "NSMicrophoneUsageDescription": "Divoox Driver usa el micrófono solo durante una llamada por la app con tu pasajero o cliente, para que hablen sin compartir números de teléfono."
   }
 }

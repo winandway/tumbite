@@ -82,6 +82,8 @@ import { AvisoRecogidaCambiada } from './AvisoRecogidaCambiada';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { textoOfertaConfianza } from './agendaFijos';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
@@ -170,6 +172,8 @@ export type ViajeConductor = {
   /** C-MOVER-RECOGIDA: el último cambio de recogida del pasajero y si hay «Llamar» (número oculto). */
   recogida_cambiada?: RecogidaCambiada | null;
   llamada_oculta?: boolean;
+  /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
+  llamada_app?: LlamadaAppDelViaje;
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
@@ -945,8 +949,21 @@ export function ViajeActivo({
         {viaje.estado === 'asignado' ? (
           <AvisoRecogidaCambiada cambio={viaje.recogida_cambiada} idioma={idioma} />
         ) : null}
-        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto; la llamada queda en el viaje. */}
-        {viaje.llamada_oculta ? (
+        {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
+            también la entrante. Va siempre montada para que la llamada del pasajero suene. */}
+        <LlamadaPorApp
+          viajeId={viaje.id}
+          llamada={viaje.llamada_app}
+          soy="conductor"
+          // La llamada va a la cuenta del viaje: en un viaje para otra persona, a quien lo pidió.
+          nombreOtro={
+            ((viaje.paraOtro ? viaje.pide_nombre : viaje.pasajero) ?? '').split(' ')[0] || null
+          }
+          idioma={idioma}
+          alCambiar={alCambiar}
+        />
+        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto donde no hay llamada por la app. */}
+        {viaje.llamada_oculta && !viaje.llamada_app?.disponible ? (
           <View style={{ gap: 4 }}>
             <Boton
               texto={t.llamarPasajero}

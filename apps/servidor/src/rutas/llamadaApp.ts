@@ -404,8 +404,11 @@ llamadaApp.post('/viajes/:id/llamada-app/:llamada/terminar', async (c) => {
 llamadaApp.get('/admin/llamada-app', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  const [paises, dia] = await Promise.all([
+  const [paises, conCiudades, dia] = await Promise.all([
     paisesLlamadaApp(db),
+    db
+      .prepare('SELECT DISTINCT pais FROM zonas WHERE pais IS NOT NULL ORDER BY pais')
+      .all<{ pais: string }>(),
     db
       .prepare(
         `SELECT COUNT(*) AS llamadas,
@@ -417,6 +420,8 @@ llamadaApp.get('/admin/llamada-app', async (c) => {
   ]);
   return c.json({
     paises,
+    // Los países donde Divoox tiene ciudades: las casillas de Configuración.
+    paisesConCiudades: conCiudades.results.map((f) => f.pais),
     configurada: livekitConfigurado(c.env),
     llamadas24h: Number(dia?.llamadas ?? 0),
     contestadas24h: Number(dia?.contestadas ?? 0),

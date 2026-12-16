@@ -296,6 +296,7 @@ describe('C-LLAMADA-APP', () => {
     // Configuración: nace con Venezuela; el conductor no puede cambiarla.
     const antes = await e.m.llamar('GET', '/datos/admin/llamada-app', undefined, e.admin.token);
     expect(antes.datos).toMatchObject({ paises: ['VE'], configurada: true });
+    expect(antes.datos.paisesConCiudades).toContain('US');
     expect(
       (await e.m.llamar('PUT', '/datos/admin/llamada-app', { paises: ['US'] }, e.cond.token))
         .estado,
