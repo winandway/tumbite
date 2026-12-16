@@ -669,7 +669,8 @@ for (const idioma of ['en', 'es'] as const) {
      * prueba buscaba el menú hasta agotar sus 10 minutos (verify 49778602333). Ahora comprueba que la
      * tienda abrió y, si el toque se perdió, toca otra vez, como haría una persona.
      */
-    const entrarATienda = async (platoDeLaTienda: string) => {
+    // Sin plato (pagar lo que ya está en el carrito), basta con que la dirección sea la de la tienda.
+    const entrarATienda = async (platoDeLaTienda?: string) => {
       const tarjeta = cli
         .getByTestId('portada-cliente')
         .getByRole('button', { name: restaurante, exact: true })
@@ -679,7 +680,8 @@ for (const idioma of ['en', 'es'] as const) {
         .filter({ visible: true });
       await expect(async () => {
         if (!cli.url().includes('/restaurant/')) await tarjeta.click({ timeout: 15_000 });
-        await expect(plato).toBeVisible({ timeout: 10_000 });
+        if (platoDeLaTienda) await expect(plato).toBeVisible({ timeout: 10_000 });
+        else await expect(cli).toHaveURL(/\/restaurant\//, { timeout: 10_000 });
       }).toPass({ timeout: 90_000, intervals: [1_000] });
     };
     cli.on('pageerror', (e) => console.error('app del cliente:', e.message));

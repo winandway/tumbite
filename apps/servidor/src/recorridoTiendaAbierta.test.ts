@@ -24,7 +24,11 @@ describe('C-RECORRIDO-TIENDA-ABIERTA', () => {
   it('la ayuda comprueba que el menú abrió y vuelve a tocar solo si sigue en el inicio', () => {
     const ayuda = spec.slice(spec.indexOf('const entrarATienda'), spec.indexOf('}).toPass(') + 60);
     expect(ayuda).toContain("if (!cli.url().includes('/restaurant/'))");
-    expect(ayuda).toContain('await expect(plato).toBeVisible({ timeout: 10_000 })');
+    expect(ayuda).toContain(
+      'if (platoDeLaTienda) await expect(plato).toBeVisible({ timeout: 10_000 })',
+    );
+    // Un pago sin plato nuevo (pedirYPagar([])) no busca «Agregar undefined»: mira la dirección.
+    expect(ayuda).toContain('else await expect(cli).toHaveURL(/\\/restaurant\\//');
     expect(ayuda).toContain('toPass({ timeout: 90_000');
   });
 });
