@@ -211,11 +211,18 @@ async function armar(idioma, admin) {
       `INSERT INTO repartidor_datos (usuario_id, placa) VALUES ('${id}', '${placa}')
        ON CONFLICT(usuario_id) DO UPDATE SET placa = excluded.placa`,
     );
+    // Cada conductor con su carro de muestra (la placa de su ficha) y aprobado, menos la segunda
+    // persona con nombre repetido, que todavía espera su verificación.
     await sql(
-      `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_en)
-       VALUES ('${id}', 'carro', 'aprobada', datetime('now'))
-       ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET estado = 'aprobada'`,
-    ).catch(() => null);
+      `INSERT INTO vehiculos (id, conductor_id, tipo, carroceria, marca, modelo, color, placa, placa_estado, estado)
+       VALUES ('zz-vr-${idioma}-${i}-${marca}', '${id}', 'carro', 'auto', 'Marca', 'Modelo', 'Blanco', '${placa}', 'ZZ', 'registrado')`,
+    );
+    if (i !== 2)
+      await sql(
+        `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por, aprobado_en)
+         VALUES ('${id}', 'comida', 'aprobada', NULL, datetime('now'))
+         ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET estado = 'aprobada'`,
+      );
     if (regalo) await libro(id, P.pais, regalo, 'carga_regalo_nuevo');
     if (propio) await libro(id, P.pais, propio, 'recarga_agente');
     if (enFlota === 'otro')

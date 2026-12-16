@@ -261,12 +261,14 @@ export function MiFlotaSocio({ idioma }: { idioma: Idioma }) {
             <TarjetaMetrica
               icono="earnings"
               tono="exito"
+              dinero="ganancia"
               etiqueta={t.generado}
               valor={formatearMonto(vista.resumen.generado ?? 0, moneda, i)}
             />
             <TarjetaMetrica
               icono="money"
               tono="problema"
+              dinero="gasto"
               etiqueta={t.deuda}
               valor={formatearMonto(vista.resumen.deuda ?? 0, moneda, i)}
             />

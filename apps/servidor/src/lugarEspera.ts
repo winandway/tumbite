@@ -249,7 +249,7 @@ export async function respuestaLugar(
     enEspera,
     lugarEscrito: lugar ? lugarEscrito(lugar) : null,
     falta: Boolean(l) && !lugar && !conZona,
-    invitarGerente: await invitacionGerente(db, { enEspera, zona, lugar }),
+    invitarGerente: await invitacionGerente(db, { enEspera, zona, lugar, usuarioId }),
   };
 }
 

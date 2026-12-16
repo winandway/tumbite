@@ -226,6 +226,13 @@ describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
     expect(tabla.textContent).toContain('Llegó al tope');
     expect(tabla.textContent).toMatch(/50[.,]00/);
     expect(screen.getByTestId('mi-flota-semana').textContent).toContain('jueves 17 dic');
+    // Regla global: lo generado (ganancia) en verde sobre fondo verde; lo que deben, en rojo.
+    expect(screen.getByText('Generado esta semana').closest('li')?.className).toContain(
+      'pd-metrica-ganancia',
+    );
+    expect(screen.getByText('Deben esta semana').closest('li')?.className).toContain(
+      'pd-metrica-gasto',
+    );
     // Sin el cobro semanal encendido no se promete ningún 3 %.
     expect(screen.queryByText(/3 %/)).toBeNull();
   });

@@ -921,6 +921,20 @@
   line-height: 1.15;
   overflow-wrap: break-word;
 }
+/* Regla global (Richard, 15 dic 2026): ganancia en verde sobre fondo verde suave; gasto o deuda en rojo. */
+.pd-contenido .pd-metrica.pd-metrica-ganancia,
+.pd-contenido .pd-metrica-ganancia .pd-metrica-enlace {
+  background: var(--pd-exito-suave);
+}
+.pd-contenido .pd-metrica-ganancia {
+  border-color: #bfe5cd;
+}
+.pd-metrica-ganancia .pd-metrica-valor {
+  color: var(--pd-exito);
+}
+.pd-metrica-gasto .pd-metrica-valor {
+  color: var(--pd-problema);
+}
 .pd-metrica-valor.pd-metrica-valor-texto {
   font-size: 1.05rem;
   line-height: 1.3;
