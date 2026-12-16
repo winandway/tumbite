@@ -17,6 +17,9 @@ const T = {
     // C-EQUIPO-GERENTE-DIRECTO: al equipo del Gerente de Zona se entra directo.
     gerente: (n: string, c: string | null) =>
       `Te unes al equipo de ${n}, Gerente de Zona de Divoox${c ? ` en ${c}` : ''}. Entras directo, sin esperar a que nadie te acepte.`,
+    // C-SOCIO-FLOTA: el enlace de un Socio de Flota.
+    flota: (n: string, c: string | null) =>
+      `Entras a la flota de ${n}, Socio de Flota de Divoox${c ? ` en ${c}` : ''}. Sirve cualquier vehículo: moto, moto de carga, carro o camión.`,
     pasos: 'Cómo entrar',
     paso1: 'Baja la app. Si vas a manejar, baja Divoox Driver; si vas a pedir, baja Divoox.',
     paso1Equipo:
@@ -43,6 +46,8 @@ const T = {
       `You’ll ask to join the “${e}” line${c ? ` in ${c}` : ''}. Its leader accepts you with one tap.`,
     gerente: (n: string, c: string | null) =>
       `You join the team of ${n}, Divoox Zone Manager${c ? ` in ${c}` : ''}. You’re in right away, with no one needing to accept you.`,
+    flota: (n: string, c: string | null) =>
+      `You join the fleet of ${n}, Divoox Fleet Partner${c ? ` in ${c}` : ''}. Any vehicle works: motorcycle, cargo motorcycle, car or truck.`,
     pasos: 'How to join',
     paso1: 'Get the app. If you’ll drive, get Divoox Driver; if you’ll order, get Divoox.',
     paso1Equipo:
@@ -69,6 +74,8 @@ type Invitacion = {
   ciudad: string | null;
   linea?: boolean;
   gerente?: boolean;
+  /** C-SOCIO-FLOTA: el código de un Socio de Flota (es para manejar, como el de un equipo). */
+  flota?: boolean;
   /** Código personal de un conductor (sin equipo): con `?para=cliente`, la página habla al pasajero. */
   deConductor?: boolean;
 };
@@ -144,7 +151,11 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
               ? t.clienteDe(comoNombre(inv.nombre))
               : t.de(comoNombre(inv.nombre))}
           </p>
-          {inv.equipo ? (
+          {inv.flota ? (
+            <p style={{ fontSize: 18 }} data-testid="invitacion-flota">
+              {t.flota(comoNombre(inv.nombre), inv.ciudad)}
+            </p>
+          ) : inv.equipo ? (
             <p style={{ fontSize: 18 }} data-testid="invitacion-equipo">
               {inv.gerente
                 ? t.gerente(comoNombre(inv.nombre), inv.ciudad)
@@ -154,7 +165,11 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
           <h2>{t.pasos}</h2>
           <ol>
             <li>
-              {inv.equipo ? t.paso1Equipo : cliente && inv.deConductor ? t.clientePaso1 : t.paso1}
+              {inv.equipo || inv.flota
+                ? t.paso1Equipo
+                : cliente && inv.deConductor
+                  ? t.clientePaso1
+                  : t.paso1}
             </li>
             <li>
               {t.paso2}
@@ -170,7 +185,7 @@ export function Invitacion({ idioma, codigo }: { idioma: Idioma; codigo: string 
           {/* C-EQUIPO-JOIN-WEB (29 nov 2026): el código de un equipo es para manejar. Con el botón
               de la app de pedir, la gente del líder se registraba como cliente y su código se perdía.
               Ahora: crear la cuenta de conductor en la web (con el código ya puesto) o bajar Driver. */}
-          {inv.equipo ? (
+          {inv.equipo || inv.flota ? (
             <div className="fila-botones">
               <a
                 className="boton"

@@ -5473,6 +5473,28 @@ CREATE TABLE IF NOT EXISTS miembros_equipo (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS miembros_equipo_equipo ON miembros_equipo(equipo_id, creado_en);
+-- C-SOCIO-FLOTA (16 dic 2026, orden escrita de Richard): el Socio de Flota tiene su código, su enlace /join y
+-- su QR. Quien se registra con ese código queda en SU flota (flota_socio) Y sigue en el equipo del Gerente de
+-- Zona de su ciudad (miembros_equipo, por la ciudad): no se le quita nada al Gerente. No es una línea con jefe:
+-- el socio solo MIRA su flota (no aprueba verificaciones ni saca a nadie). Sin tope de conductores.
+CREATE TABLE IF NOT EXISTS socios_flota (
+  id TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  codigo TEXT NOT NULL UNIQUE,
+  -- Su cuenta de Divoox (para entrar a «Mi flota»); vacía hasta que el equipo la une.
+  usuario_id TEXT,
+  activo INTEGER NOT NULL DEFAULT 1,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS socios_flota_usuario ON socios_flota(usuario_id);
+CREATE TABLE IF NOT EXISTS flota_socio (
+  usuario_id TEXT PRIMARY KEY,
+  socio_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flota_socio_socio ON flota_socio(socio_id, creado_en);
 -- C-LINEAS-TAXI (19 nov 2026): una LÍNEA de taxi o mototaxi es un equipo con líder (equipos) más estos datos.
 -- Separada de los referidos: entrar a una línea no da premios. Un conductor, una sola línea (miembros_equipo).
 CREATE TABLE IF NOT EXISTS lineas (

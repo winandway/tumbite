@@ -82,6 +82,8 @@ const FINANZAS = [
   'lineas-invitaciones',
   // C-GERENTE-ZONA: los Gerentes de Zona, sus porcentajes y sus liquidaciones, como los equipos.
   'gerentes-zona',
+  // C-SOCIO-FLOTA: los Socios de Flota (su código y su QR), como los equipos.
+  'socios-flota',
   // C-CONTRATO-FIRMA: los contratos de los Gerentes de Zona (su aporte y sus ganancias), como ellos.
   'contratos',
   'comercios-equipo',

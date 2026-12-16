@@ -100,6 +100,7 @@ import { SuperSaldoClientes } from './SuperSaldoClientes';
 import { SuperAgentes } from './SuperAgentes';
 import { SuperRetirosPagoMovil } from './SuperRetirosPagoMovil';
 import { SuperReferidosEquipos } from './SuperReferidosEquipos';
+import { MiFlotaSocio } from './MiFlotaSocio';
 import { SuperGerentesZona } from './SuperGerentesZona';
 import { SuperContratos } from './SuperContratos';
 import { SuperPermisosGerentes } from './SuperPermisosGerentes';
@@ -380,6 +381,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const [miFranquicia, setMiFranquicia] = useState<string | null>(null);
   // C-TABULADOR-SERVIDOR: el Gerente de Zona ve «Tabulador de mi zona» (solo si es Gerente hoy).
   const [esGerenteZona, setEsGerenteZona] = useState(false);
+  // C-SOCIO-FLOTA: el Socio de Flota ve «Mi flota» (solo si su cuenta está unida a una flota).
+  const [esSocioFlota, setEsSocioFlota] = useState(false);
   useEffect(() => {
     if (!usuario) return;
     fijarDueno(usuario.id);
@@ -400,6 +403,10 @@ export function PanelApp({ ruta }: { ruta: string }) {
         void pedir<{ zonas: unknown[] }>('GET', '/datos/gerente-zona/tabulador')
           .then((r) => setEsGerenteZona(r.zonas.length > 0))
           .catch(() => setEsGerenteZona(false));
+      if (usuario.rol !== 'restaurante')
+        void pedir<{ socio: unknown }>('GET', '/datos/socio-flota/mi-flota')
+          .then((r) => setEsSocioFlota(Boolean(r.socio)))
+          .catch(() => setEsSocioFlota(false));
     }
   }, [usuario]);
   // C-FLOTA-PROPIA / C-SOLO-LO-TERMINADO: «Mis repartidores» solo aparece donde ya se puede usar.
@@ -452,7 +459,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
       ? filtrarMenu(gruposAdmin(t, idioma, raizAdmin, ruta, !enProduccion()), permisos.puedeVer)
       : esRestaurante
         ? gruposRestaurante(t, idioma, ruta, flotaDisponible, tipoComercio)
-        : gruposCuenta(t, idioma, ruta, miFranquicia, esGerenteZona);
+        : gruposCuenta(t, idioma, ruta, miFranquicia, esGerenteZona, esSocioFlota);
 
   // C-CAMPANA-SE-VACIA: la campana (lo que llegó y si ya lo vio, guardado por cuenta en el servidor).
   const [campanaCruda, setCampanaCruda] = useState<AvisoServidor[]>([]);
@@ -638,6 +645,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   if (ruta === '/panel/settings') contenido = configuracion;
   else if (!esAdmin && !esRestaurante && ruta === '/panel/zone-prices')
     contenido = <TabuladorGerente idioma={idioma} />;
+  else if (!esAdmin && !esRestaurante && esSocioFlota && ruta === '/panel/fleet')
+    contenido = <MiFlotaSocio idioma={idioma} />;
   else if (!esAdmin && !esRestaurante && ruta === '/panel/team-details')
     contenido = <DatosEquipoGerente idioma={idioma} nombre={usuario.nombre} />;
   else if (usuario.rol === 'repartidor' && ruta === '/panel/top-up')
@@ -666,6 +675,15 @@ export function PanelApp({ ruta }: { ruta: string }) {
               valor=""
               detalle={t.miFranquiciaAyuda}
               a={miFranquicia}
+            />
+          ) : null}
+          {esSocioFlota ? (
+            <TarjetaMetrica
+              icono="myfleet"
+              etiqueta={t.miFlota}
+              valor=""
+              detalle={t.miFlotaAyuda}
+              a="/panel/fleet"
             />
           ) : null}
           {esGerenteZona ? (

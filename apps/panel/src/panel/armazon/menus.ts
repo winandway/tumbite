@@ -89,6 +89,8 @@ export const ICONOS_MENU = {
   customers: Users,
   // C-GERENTE-CONTACTO: «Datos para mi equipo» del Gerente de Zona.
   myteam: Users,
+  // C-SOCIO-FLOTA: «Mi flota» del Socio de Flota.
+  myfleet: Bike,
   restaurants: Store,
   money: Wallet,
   flexfinance: Landmark,
@@ -503,6 +505,8 @@ export function gruposCuenta(
   miFranquicia: string | null,
   /** C-TABULADOR-SERVIDOR: la persona es Gerente de Zona hoy. */
   esGerenteZona = false,
+  /** C-SOCIO-FLOTA: la persona es Socio de Flota. */
+  esSocioFlota = false,
 ): GrupoMenu[] {
   const items: ItemMenu[] = [
     { clave: 'inicio', texto: t.menuRest.inicio, a: '/panel', activo: ruta === '/panel' },
@@ -520,6 +524,13 @@ export function gruposCuenta(
       texto: t.datosEquipo,
       a: '/panel/team-details',
       activo: ruta === '/panel/team-details',
+    });
+  if (esSocioFlota)
+    items.push({
+      clave: 'myfleet',
+      texto: t.miFlota,
+      a: '/panel/fleet',
+      activo: ruta === '/panel/fleet',
     });
   if (miFranquicia)
     items.push({ clave: 'franchise', texto: t.miFranquicia, a: miFranquicia, activo: false });
