@@ -349,6 +349,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DESCARGAS](docs/candados/C-DESCARGAS.md) · C-DESCARGAS (4 nov 2026, Richard). Todos los países.
 - [C-DESCUENTOS-RECALCULO](docs/candados/C-DESCUENTOS-RECALCULO.md) · C-DESCUENTOS-RECALCULO (2 nov 2026, BRE-5c) — EE. UU.
 - [C-DESFILE-FLOTA](docs/candados/C-DESFILE-FLOTA.md) · C-DESFILE-FLOTA y C-MENU-MOVIL (4 nov 2026, Richard: «está genial, envíalo a producción»). Todos los países.
+- [C-DESLIZAR-NO-OCUPADO](docs/candados/C-DESLIZAR-NO-OCUPADO.md) · C-DESLIZAR-NO-OCUPADO · un deslizador ocupado lo dice, y las pruebas esperan a que se libere (16 dic 2026, Gerencia por orden de Richard) — todos los países · Driver (app) y recorrido
 - [C-DESLIZAR-RECIBE-EL-TOQUE](docs/candados/C-DESLIZAR-RECIBE-EL-TOQUE.md) · C-DESLIZAR-RECIBE-EL-TOQUE — el recorrido desliza solo cuando el pulgar recibe el toque y espera la respuesta real (27 nov 2026) — todos los países
 - [C-DESLIZAR-SIEMPRE](docs/candados/C-DESLIZAR-SIEMPRE.md) · C-DESLIZAR-SIEMPRE: en el sitio de pruebas la foto sola nunca cierra la entrega (16 nov 2026, pedido 407F de Richard) — todos los países
 - [C-DESLIZAR-TEXTO-ENTERO](docs/candados/C-DESLIZAR-TEXTO-ENTERO.md) · C-DESLIZAR-TEXTO-ENTERO (19 nov 2026) — todos los países

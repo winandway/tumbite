@@ -13,7 +13,13 @@ import {
 import { Icono, Text } from './diseno';
 import { letraQueCabe } from './letraQueCabe';
 import { faseDe, useReducirMovimiento, useRelojBucle } from './movimiento';
-import { MOVIMIENTO, altoTarjetaServicio, cruzaUmbral, debeConfirmar } from './serviciosLogica';
+import {
+  MOVIMIENTO,
+  altoTarjetaServicio,
+  cruzaUmbral,
+  debeConfirmar,
+  identidadDeslizador,
+} from './serviciosLogica';
 import { COLOR, FUENTE, RADIO } from './tokens';
 
 /**
@@ -70,35 +76,45 @@ type Comun = {
   testID?: string;
 };
 
-export function Deslizador(
-  props: Comun &
-    (
-      | {
-          variante: 'tarjeta';
-          /** Lo que va dentro del pulgar (el ícono del servicio). */
-          pulgar: ReactNode;
-          /** El contenido de la tarjeta; `arrastrando` cambia el texto a «Suelta para desconectar». */
-          contenido: (arrastrando: boolean) => ReactNode;
-          /** Pregunta de confirmación para el lector de pantalla. */
-          confirmar: { pregunta: string; si: string; no: string };
-          fondo: string;
-          borde: string;
-          /** Barrido verde abajo y su desfase (índice de la tarjeta). */
-          barrido?: { indice: number };
-          /** C-CONECTAR-DESLIZANDO: «desconectar» (por defecto) o «conectar». */
-          sentido?: 'desconectar' | 'conectar';
-        }
-      | {
-          variante: 'accion';
-          texto: string;
-          /** «exito» (verde): conectarse. «neutro» (negro): desconectarse. */
-          tono?: 'marca' | 'logistica' | 'exito' | 'neutro';
-          ocupado?: boolean;
-          /** Con lector de pantalla, antes de hacerlo se pregunta (conectar y desconectar). */
-          confirmar?: { pregunta: string; si: string; no: string };
-        }
-    ),
-) {
+type PropsDeslizador = Comun &
+  (
+    | {
+        variante: 'tarjeta';
+        /** Lo que va dentro del pulgar (el ícono del servicio). */
+        pulgar: ReactNode;
+        /** El contenido de la tarjeta; `arrastrando` cambia el texto a «Suelta para desconectar». */
+        contenido: (arrastrando: boolean) => ReactNode;
+        /** Pregunta de confirmación para el lector de pantalla. */
+        confirmar: { pregunta: string; si: string; no: string };
+        fondo: string;
+        borde: string;
+        /** Barrido verde abajo y su desfase (índice de la tarjeta). */
+        barrido?: { indice: number };
+        /** C-CONECTAR-DESLIZANDO: «desconectar» (por defecto) o «conectar». */
+        sentido?: 'desconectar' | 'conectar';
+      }
+    | {
+        variante: 'accion';
+        texto: string;
+        /** «exito» (verde): conectarse. «neutro» (negro): desconectarse. */
+        tono?: 'marca' | 'logistica' | 'exito' | 'neutro';
+        ocupado?: boolean;
+        /** Con lector de pantalla, antes de hacerlo se pregunta (conectar y desconectar). */
+        confirmar?: { pregunta: string; si: string; no: string };
+      }
+  );
+
+/**
+ * C-DESLIZAR-NO-OCUPADO: el deslizador queda ocupado hasta que termina su acción, que a veces incluye
+ * recargar todo el inicio. La pantalla ya mostraba el estado nuevo (la tarjeta conectada) y el conductor
+ * deslizaba sobre un deslizador que seguía ocupado con lo ANTERIOR: el gesto se perdía sin aviso. Cuando
+ * cambia lo que hace, nace de nuevo, libre; el viejo termina solo (ya no toca nada al desmontarse).
+ */
+export function Deslizador(props: PropsDeslizador) {
+  return <DeslizadorUno key={identidadDeslizador(props)} {...props} />;
+}
+
+function DeslizadorUno(props: PropsDeslizador) {
   const habilitado = props.habilitado !== false;
   const { fontScale } = useWindowDimensions();
   const alto = altoTarjetaServicio(fontScale, ALTO_TARJETA);
@@ -106,6 +122,10 @@ export function Deslizador(
   // Y mientras espera la red tras confirmar (las dos variantes): nunca dos desconexiones seguidas.
   const [esperando, setEsperando] = useState(false);
   const activo = habilitado && !esperando && !(props.variante === 'accion' && props.ocupado);
+  // C-DESLIZAR-NO-OCUPADO (16 dic 2026): mientras espera, el gesto no hace nada; se dice («ocupado»)
+  // para el lector de pantalla y para las pruebas. La tarjeta ya se ve conectada antes de que termine
+  // de cargar el resto del inicio, y un deslizamiento en ese rato se perdía sin aviso.
+  const ocupado = esperando || (props.variante === 'accion' && Boolean(props.ocupado));
   const [ancho, setAncho] = useState(0);
   const [arrastrando, setArrastrando] = useState(false);
   const [x] = useState(() => new Animated.Value(0));
@@ -213,6 +233,8 @@ export function Deslizador(
         onLayout={medir}
         accessible
         accessibilityRole="adjustable"
+        aria-busy={ocupado}
+        aria-disabled={!activo}
         accessibilityLabel={props.accionLector}
         accessibilityActions={[{ name: props.sentido ?? 'desconectar', label: props.accionLector }]}
         onAccessibilityAction={(ev) => {
@@ -326,7 +348,8 @@ export function Deslizador(
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={props.texto}
-      accessibilityState={{ disabled: !habilitado, busy: Boolean(props.ocupado) }}
+      aria-busy={ocupado}
+      aria-disabled={!habilitado}
       accessibilityActions={[{ name: 'activate', label: props.accionLector }]}
       onAccessibilityAction={(ev) => {
         if (ev.nativeEvent.actionName !== 'activate' || !activo) return;
