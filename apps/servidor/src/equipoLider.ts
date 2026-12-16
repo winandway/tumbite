@@ -1,6 +1,7 @@
 import { type ComercioEquipo, comerciosDelEquipo } from './comerciosEquipo';
 import { barraActivacion } from './activacion';
 import { agrupador } from './agrupador';
+import { esBaseOcupada } from './baseOcupada';
 import { type ClientesDelGerente, clientesDelGerente } from './clientesGerente';
 import { gerenteDeLaZona } from './ciudadDeSuGerente';
 import type { Env } from './env';
@@ -163,16 +164,46 @@ export async function equipoDelLider(
   if (!e) return null;
   // C-EQUIPO-SIN-N-MAS-1: la vista del equipo se guarda un minuto (por equipo, en la memoria del
   // servidor; mirar no escribe en la base). El panel del Gerente, el mapa y Driver la piden seguido.
-  const guardada = guardadas(db).get(e.id);
+  let guardada = guardadas(db).get(e.id);
   if (guardada && guardada.hasta > Date.now()) return guardada.vista;
-  const vista = await armarVista(db, liderId, e, env);
-  guardadas(db).set(e.id, { hasta: Date.now() + MS_VISTA_GUARDADA, vista });
-  return vista;
+  // C-BASE-OCUPADA: la vista también se comparte entre las copias del servidor (cada una tenía su
+  // propia memoria y la volvía a armar: miles de lecturas por copia y por minuto).
+  const compartida = await leerCompartida(e.id);
+  if (compartida && (!guardada || compartida.armada > guardada.armada)) {
+    guardada = {
+      hasta: compartida.armada + MS_VISTA_GUARDADA,
+      vista: compartida.vista,
+      armada: compartida.armada,
+    };
+    guardadas(db).set(e.id, guardada);
+    if (guardada.hasta > Date.now()) return guardada.vista;
+  }
+  // C-BASE-OCUPADA (15 dic 2026): la vista de un equipo grande son miles de lecturas. Si la base está
+  // saturada, se entrega la última vista (hasta diez minutos) en vez de un error: nunca se vuelve a
+  // cargar a una base que ya no da abasto. (Nada de una promesa compartida entre peticiones: lo prohíbe
+  // C-SIN-PROMESA-COMPARTIDA; lo compartido entre peticiones y copias es el caché de abajo.)
+  try {
+    const vista = await armarVista(db, liderId, e, env);
+    const armada = Date.now();
+    guardadas(db).set(e.id, { hasta: armada + MS_VISTA_GUARDADA, vista, armada });
+    await guardarCompartida(e.id, vista, armada);
+    return vista;
+  } catch (err) {
+    if (guardada && esBaseOcupada(err) && Date.now() - guardada.armada < MS_VISTA_VIEJA_SIRVE)
+      return guardada.vista;
+    throw err;
+  }
 }
+
+/** C-BASE-OCUPADA: hasta cuándo sirve la última vista si la base está saturada. */
+export const MS_VISTA_VIEJA_SIRVE = 10 * 60_000;
 
 /** C-EQUIPO-SIN-N-MAS-1: cuánto se guarda la vista de un equipo. */
 export const MS_VISTA_GUARDADA = 60_000;
-const memoria = new WeakMap<D1Database, Map<string, { hasta: number; vista: VistaEquipoLider }>>();
+const memoria = new WeakMap<
+  D1Database,
+  Map<string, { hasta: number; vista: VistaEquipoLider; armada: number }>
+>();
 function guardadas(db: D1Database) {
   let m = memoria.get(db);
   if (!m) memoria.set(db, (m = new Map()));
@@ -185,6 +216,57 @@ function guardadas(db: D1Database) {
  */
 export function olvidarVistaEquipo(db: D1Database, equipoId: string) {
   memoria.get(db)?.delete(equipoId);
+  void borrarCompartida(equipoId);
+}
+
+/**
+ * C-BASE-OCUPADA: el caché compartido de la plataforma (el mismo de todas las copias del servidor en
+ * un centro de datos). Es interno: la dirección inventada nunca sale a internet. Sin caché (pruebas,
+ * Node) o si falla, se sigue como antes con la memoria de cada copia.
+ */
+type CacheCompartido = {
+  match(k: string): Promise<Response | undefined>;
+  put(k: string, r: Response): Promise<void>;
+  delete(k: string): Promise<boolean>;
+};
+const cacheCompartido = () =>
+  (globalThis as { caches?: { default?: CacheCompartido } }).caches?.default ?? null;
+const llaveCompartida = (equipoId: string) =>
+  `https://vista-equipo.divoox.interno/v1/${encodeURIComponent(equipoId)}`;
+async function leerCompartida(
+  equipoId: string,
+): Promise<{ vista: VistaEquipoLider; armada: number } | null> {
+  try {
+    const r = await cacheCompartido()?.match(llaveCompartida(equipoId));
+    if (!r) return null;
+    const d = (await r.json()) as { vista?: VistaEquipoLider; armada?: number };
+    return d.vista && typeof d.armada === 'number' ? { vista: d.vista, armada: d.armada } : null;
+  } catch {
+    return null;
+  }
+}
+async function guardarCompartida(equipoId: string, vista: VistaEquipoLider, armada: number) {
+  try {
+    await cacheCompartido()?.put(
+      llaveCompartida(equipoId),
+      new Response(JSON.stringify({ vista, armada }), {
+        headers: {
+          'content-type': 'application/json',
+          // Dura lo que sirve la vista vieja con la base saturada; «fresca» lo decide `armada`.
+          'cache-control': `max-age=${MS_VISTA_VIEJA_SIRVE / 1000}`,
+        },
+      }),
+    );
+  } catch (e) {
+    console.warn('equipo: no se pudo compartir la vista', String(e));
+  }
+}
+async function borrarCompartida(equipoId: string) {
+  try {
+    await cacheCompartido()?.delete(llaveCompartida(equipoId));
+  } catch {
+    // Sin caché compartido no hay nada que borrar.
+  }
 }
 
 /** Olvida todas las vistas guardadas de una base (lo usan las pruebas). */
