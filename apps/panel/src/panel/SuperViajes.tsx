@@ -16,8 +16,7 @@ import { InterruptoresViaje } from './InterruptoresViaje';
 import { RegresoAjustes } from './RegresoAjustes';
 import { DinamicaCiudad, vecesDe } from './DinamicaCiudad';
 import { Enlace } from '../Enlace';
-import { Hora } from './horario';
-import { MarcaVerificado } from './MarcaVerificado';
+import { CasoPanico, type CasoPanicoDatos } from './CasoPanico';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
 import { SubirListaPrecios } from './SubirListaPrecios';
@@ -41,10 +40,6 @@ const T = {
       'Aquí llegan las emergencias de los viajes de Moto, Carro, Envíos y Carga, y se ven las tarifas de cada ciudad.',
     emergencias: 'Emergencias abiertas',
     sinEmergencias: 'No hay emergencias abiertas.',
-    pasajero: 'Pasajero',
-    conductor: 'Conductor',
-    atender: 'Marcar atendida',
-    nota: 'Qué se hizo',
     viajes: 'Viajes',
     // C-MONITOREO-SERVICIOS (15 nov 2026): los viajes se vigilan en «Pedidos en curso».
     enMonitoreo:
@@ -131,10 +126,6 @@ const T = {
       'Emergencies from Moto, Car, Delivery and Cargo jobs arrive here, along with the fares for each city.',
     emergencias: 'Open emergencies',
     sinEmergencias: 'No open emergencies.',
-    pasajero: 'Rider',
-    conductor: 'Driver',
-    atender: 'Mark as handled',
-    nota: 'What was done',
     viajes: 'Rides',
     // C-MONITOREO-SERVICIOS (Nov 15, 2026): rides are monitored in “Live orders”.
     enMonitoreo:
@@ -332,7 +323,6 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
   const tp = enIdioma(T_PANICO, idioma);
   const [falla, setFalla] = useState('');
   const [aviso, setAviso] = useState('');
-  const [notas, setNotas] = useState<Map<string, string>>(() => new Map());
   const b = useBorrador({
     formulario: 'tarifa-moto',
     inicial: {
@@ -393,18 +383,6 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
     const r = setInterval(cargar, 15_000);
     return () => clearInterval(r);
   }, [cargar]);
-
-  async function atender(id: string) {
-    setFalla('');
-    try {
-      await api.pedir('POST', `/datos/admin/viajes/emergencias/${id}/atender`, {
-        nota: notas.get(id) ?? '',
-      });
-      cargar();
-    } catch (x) {
-      setFalla(x instanceof ErrorApi ? x.message : String(x));
-    }
-  }
 
   /** C-TARIFA-PRECARGADA: la tarifa activa guardada de esa ciudad y servicio. */
   const guardadaDe = (zona: string, servicio: string) =>
@@ -538,59 +516,23 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       {!datos?.emergencias.length ? (
         <p>{t.sinEmergencias}</p>
       ) : (
-        <ul className="tarjetas">
-          {datos.emergencias.map((e) => {
-            const id = String(e.id);
-            return (
-              <li key={id}>
-                <strong>{e.rol === 'pasajero' ? t.pasajero : t.conductor}</strong>:{' '}
-                {String(e.nombre)} · {String(e.correo)}
-                <MarcaVerificado
-                  tipo="correo"
-                  verificado={e.correoConfirmado == null ? null : Number(e.correoConfirmado) === 1}
-                  idioma={idioma}
-                />{' '}
-                {e.telefono ? (
-                  <>
-                    {`· ${String(e.telefono)}`}
-                    <MarcaVerificado
-                      tipo="celular"
-                      verificado={
-                        e.telefonoVerificado == null ? null : Number(e.telefonoVerificado) === 1
-                      }
-                      idioma={idioma}
-                    />
-                  </>
-                ) : null}{' '}
-                · <Hora fecha={String(e.creado_en)} idioma={idioma} /> ·{' '}
+        <div className="casos-panico">
+          {datos.emergencias.map((e) => (
+            // C-PANICO-PREGUNTA: cada emergencia es un caso (su respuesta, el mapa, el chat y el cierre).
+            <CasoPanico
+              key={String(e.id)}
+              caso={e as CasoPanicoDatos}
+              idioma={idioma}
+              pedir={api.pedir}
+              rutaChat={`/datos/admin/viajes/emergencias/${String(e.id)}/chat`}
+              rutaCerrar={`/datos/admin/viajes/emergencias/${String(e.id)}/atender`}
+              enlaceViaje={
                 <Enlace a={`${base}/rides/${String(e.operacion_id)}`}>{t.verFicha}</Enlace>
-                {e.lat != null ? (
-                  <>
-                    {' '}
-                    ·{' '}
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${String(e.lat)},${String(e.lng)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Mapa
-                    </a>
-                  </>
-                ) : null}
-                <label className="campo">
-                  <span>{t.nota}</span>
-                  <input
-                    value={notas.get(id) ?? ''}
-                    onChange={(x) => setNotas((n) => new Map(n).set(id, x.target.value))}
-                  />
-                </label>
-                <button type="button" className="boton" onClick={() => void atender(id)}>
-                  {t.atender}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+              }
+              alCerrar={cargar}
+            />
+          ))}
+        </div>
       )}
 
       <h2>{t.viajes}</h2>

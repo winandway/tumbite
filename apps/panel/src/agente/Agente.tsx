@@ -11,6 +11,7 @@ import {
   Printer,
   ScanLine,
   ShieldCheck,
+  Siren,
   Smartphone,
   UserPlus,
   Users,
@@ -46,6 +47,7 @@ import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } f
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { VerificacionesZona, TEXTOS_VERIFICACIONES_ZONA } from './VerificacionesZona';
+import { PanicoZona, TEXTOS_PANICO_ZONA } from './PanicoZona';
 import './verificacionesZona.css';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import { MiPerfil, TarjetaPerfil } from './Perfil';
@@ -684,6 +686,7 @@ function Dentro({
     | 'recargas'
     | 'billetera'
     | 'kyc'
+    | 'panico'
   >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
@@ -723,8 +726,13 @@ function Dentro({
   const veAvisos = yo.permisos?.['avisos.conductores'] === true;
   // C-KYC-ZONA: «Verificaciones» de su ciudad (la bandeja del superadmin, después del robot), con su permiso.
   const veKyc = yo.permisos?.['kyc.revisar'] === true;
+  // C-PANICO-PREGUNTA: «Pánico» de su ciudad, arriba (lo más urgente), solo con su permiso.
+  const vePanico = yo.permisos?.['panico.zona'] === true;
   const pestanas = [
     ['inicio', t.inicio, House],
+    ...(vePanico
+      ? ([['panico', enIdioma(TEXTOS_PANICO_ZONA, idioma).pestana, Siren]] as const)
+      : []),
     ...(veKyc
       ? ([['kyc', enIdioma(TEXTOS_VERIFICACIONES_ZONA, idioma).pestana, ShieldCheck]] as const)
       : []),
@@ -934,6 +942,8 @@ function Dentro({
           fallo={soporte.fallo}
           releer={soporte.releer}
         />
+      ) : vista === 'panico' && vePanico ? (
+        <PanicoZona idioma={idioma} />
       ) : vista === 'kyc' && veKyc ? (
         <VerificacionesZona idioma={idioma} />
       ) : vista === 'recargas' ? (

@@ -1,0 +1,414 @@
+import { useEffect, useState } from 'react';
+import {
+  CIERRES_PANICO,
+  ErrorApi,
+  type Idioma,
+  PREGUNTAS_PANICO,
+  colorCasoPanico,
+  enIdioma,
+} from '@tumbite/compartido';
+import { Hora } from './horario';
+import { MapaFicha, type PuntoFicha } from './FichaPiezas';
+import './casoPanico.css';
+
+/**
+ * C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia: «la gente toca los botones de pánico y uno no
+ * sabe qué preguntar… si yo no sé, menos van a saber los gerentes de zona») — todos los países.
+ * La tarjeta del caso de pánico, la MISMA para el superadmin y para el Gerente de Zona: el color
+ * (ámbar esperando, verde «fue sin querer», rojo «necesita ayuda» o sin respuesta en 2 minutos),
+ * cuántas veces tocó, el mapa con el punto del pánico, el conductor y el recorrido, los botones de
+ * llamar, el chat por el canal oficial de Divoox con las preguntas listas, y el cierre con opciones.
+ */
+export type CasoPanicoDatos = Record<string, unknown> & { id: unknown; operacion_id: unknown };
+
+type Pedir = <R>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown) => Promise<R>;
+
+type Mensaje = { id: string; autor: string; texto: string; fecha: string };
+
+const T = {
+  es: {
+    rojo: 'LLAMAR YA',
+    rojoAyuda: 'Pidió ayuda',
+    rojoSinRespuesta: 'No contestó en 2 minutos',
+    verde: 'Dijo que fue sin querer',
+    ambar: 'Esperando su respuesta',
+    toques: (n: number) => `Tocó ${n} veces`,
+    pasajero: 'Pasajero',
+    conductor: 'Conductor',
+    quien: (rol: string) => `Lo tocó el ${rol === 'pasajero' ? 'pasajero' : 'conductor'}`,
+    llamar: (quien: string) => `Llamar al ${quien.toLowerCase()}`,
+    sinTelefono: 'sin celular',
+    mapa: 'Dónde está',
+    puntoPanico: 'Donde tocó el botón',
+    conductorAhora: 'El conductor ahora',
+    recogida: 'Recogida',
+    destino: 'Destino',
+    abrirMapa: 'Abrir en Google Maps',
+    chat: 'Chat con la persona',
+    abrirChat: 'Escribirle',
+    cerrarChat: 'Ocultar el chat',
+    sinMensajes: 'Todavía no hay mensajes.',
+    pregunta: 'Pregunta lista',
+    elegir: 'Elige una pregunta…',
+    escribir: 'O escribe tu mensaje',
+    enviar: 'Enviar',
+    canal:
+      'Sale por el canal oficial de Divoox (la app, WhatsApp o SMS). La persona nunca ve tu número.',
+    equipo: 'Equipo',
+    persona: 'Persona',
+    cierre: 'Cómo se resolvió',
+    nota: 'Nota',
+    notaOpcional: 'Nota (opcional)',
+    notaFalta: 'Escribe qué pasó para cerrar como «Otro».',
+    cerrar: 'Cerrar el caso',
+    soloSiDijoBien: 'Solo si la persona tocó «Fue sin querer».',
+    verFicha: 'Ver el viaje',
+  },
+  en: {
+    rojo: 'CALL NOW',
+    rojoAyuda: 'Asked for help',
+    rojoSinRespuesta: 'No answer in 2 minutes',
+    verde: 'Said it was an accident',
+    ambar: 'Waiting for their answer',
+    toques: (n: number) => `Pressed ${n} times`,
+    pasajero: 'Rider',
+    conductor: 'Driver',
+    quien: (rol: string) => `Pressed by the ${rol === 'pasajero' ? 'rider' : 'driver'}`,
+    llamar: (quien: string) => `Call the ${quien.toLowerCase()}`,
+    sinTelefono: 'no phone',
+    mapa: 'Where they are',
+    puntoPanico: 'Where they pressed the button',
+    conductorAhora: 'The driver now',
+    recogida: 'Pickup',
+    destino: 'Drop-off',
+    abrirMapa: 'Open in Google Maps',
+    chat: 'Chat with the person',
+    abrirChat: 'Message them',
+    cerrarChat: 'Hide the chat',
+    sinMensajes: 'No messages yet.',
+    pregunta: 'Ready question',
+    elegir: 'Pick a question…',
+    escribir: 'Or write your message',
+    enviar: 'Send',
+    canal:
+      'It goes through the official Divoox channel (the app, WhatsApp or SMS). They never see your number.',
+    equipo: 'Team',
+    persona: 'Person',
+    cierre: 'How it was resolved',
+    nota: 'Note',
+    notaOpcional: 'Note (optional)',
+    notaFalta: 'Write what happened to close it as “Other”.',
+    cerrar: 'Close the case',
+    soloSiDijoBien: 'Only if the person tapped “It was an accident”.',
+    verFicha: 'See the ride',
+  },
+};
+
+const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
+const txt = (v: unknown) => (v == null ? '' : String(v));
+
+export function CasoPanico({
+  caso,
+  idioma,
+  pedir,
+  rutaChat,
+  rutaCerrar,
+  enlaceViaje,
+  alCerrar,
+}: {
+  caso: CasoPanicoDatos;
+  idioma: Idioma;
+  pedir: Pedir;
+  /** Dónde se lee y se escribe el chat de este caso (superadmin o Gerente). */
+  rutaChat: string;
+  /** Dónde se cierra (superadmin: «atender»; Gerente: «close»). */
+  rutaCerrar: string;
+  /** Un enlace a la ficha del viaje (solo el superadmin la tiene). */
+  enlaceViaje?: React.ReactNode;
+  alCerrar: () => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const id = txt(caso.id);
+  const respuesta = caso.respuesta == null ? null : txt(caso.respuesta);
+  const color = colorCasoPanico({
+    respuesta,
+    escalada_en: caso.escalada_en == null ? null : txt(caso.escalada_en),
+  });
+  const toques = Number(caso.toques ?? 1);
+  const [chatAbierto, setChatAbierto] = useState(color === 'rojo');
+  const [mensajes, setMensajes] = useState<Mensaje[] | null>(null);
+  const [borrador, setBorrador] = useState('');
+  const [cierre, setCierre] = useState(respuesta === 'bien' ? 'sin_querer' : '');
+  const [nota, setNota] = useState('');
+  const [falla, setFalla] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  const [vueltaChat, setVueltaChat] = useState(0);
+  const leerChat = () => setVueltaChat((n) => n + 1);
+
+  // El chat se lee al abrirlo y, mientras está abierto y la pestaña a la vista, cada 15 segundos
+  // (es una persona mirando un caso abierto; cerrado, no lee nada).
+  useEffect(() => {
+    if (!chatAbierto) return;
+    let vivo = true;
+    pedir<{ mensajes: Mensaje[] }>('GET', rutaChat)
+      .then((r) => {
+        if (vivo) setMensajes(r.mensajes);
+      })
+      .catch((x: unknown) => {
+        if (vivo) setFalla(x instanceof ErrorApi ? x.message : String(x));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [chatAbierto, pedir, rutaChat, vueltaChat]);
+
+  useEffect(() => {
+    if (!chatAbierto) return;
+    const r = setInterval(() => {
+      if (document.visibilityState === 'visible') setVueltaChat((n) => n + 1);
+    }, 15_000);
+    return () => clearInterval(r);
+  }, [chatAbierto]);
+
+  async function enviar(texto: string) {
+    const limpio = texto.trim();
+    if (!limpio) return;
+    setFalla('');
+    setOcupado(true);
+    try {
+      await pedir('POST', rutaChat, { texto: limpio });
+      setBorrador('');
+      leerChat();
+    } catch (x) {
+      setFalla(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const opcion = CIERRES_PANICO.find((c) => c.clave === cierre);
+  const faltaNota = Boolean(opcion?.notaObligatoria) && nota.trim().length < 3;
+
+  async function cerrar() {
+    if (!opcion) return;
+    if (faltaNota) {
+      setFalla(t.notaFalta);
+      return;
+    }
+    setFalla('');
+    setOcupado(true);
+    try {
+      await pedir('POST', rutaCerrar, { cierre, nota: nota.trim() || undefined });
+      alCerrar();
+    } catch (x) {
+      setFalla(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  // El mapa: el punto del pánico, el conductor en vivo y la recogida y el destino del viaje.
+  const puntos: (PuntoFicha & { isotipo?: boolean })[] = [];
+  const lat = num(caso.lat);
+  const lng = num(caso.lng);
+  if (lat != null && lng != null)
+    puntos.push({ id: 'panico', lat, lng, color: '#F20D20', etiqueta: t.puntoPanico });
+  const cLat = num(caso.conductor_lat);
+  const cLng = num(caso.conductor_lng);
+  if (cLat != null && cLng != null)
+    puntos.push({
+      id: 'conductor',
+      lat: cLat,
+      lng: cLng,
+      color: '#101010',
+      etiqueta: t.conductorAhora,
+      isotipo: true,
+    });
+  const oLat = num(caso.origen_lat);
+  const oLng = num(caso.origen_lng);
+  if (oLat != null && oLng != null)
+    puntos.push({ id: 'recogida', lat: oLat, lng: oLng, color: '#101010', etiqueta: t.recogida });
+  const dLat = num(caso.destino_lat);
+  const dLng = num(caso.destino_lng);
+  if (dLat != null && dLng != null)
+    puntos.push({ id: 'destino', lat: dLat, lng: dLng, color: '#666B73', etiqueta: t.destino });
+
+  const llamadas = [
+    { quien: t.pasajero, nombre: txt(caso.cliente_nombre), tel: txt(caso.cliente_telefono) },
+    { quien: t.conductor, nombre: txt(caso.conductor_nombre), tel: txt(caso.conductor_telefono) },
+  ].filter((x) => x.nombre);
+
+  const estado =
+    color === 'rojo'
+      ? `${t.rojo} · ${respuesta === 'ayuda' ? t.rojoAyuda : t.rojoSinRespuesta}`
+      : color === 'verde'
+        ? t.verde
+        : t.ambar;
+
+  return (
+    <article className={`caso-panico caso-panico-${color}`} data-testid={`caso-panico-${id}`}>
+      <header className="caso-panico-cabeza">
+        <span
+          className={`insignia ${color === 'rojo' ? 'insignia-rechazado' : color === 'verde' ? 'insignia-aprobado' : 'insignia-pendiente'}`}
+          role={color === 'rojo' ? 'alert' : 'status'}
+        >
+          {estado}
+        </span>
+        {toques > 1 ? <span className="insignia">{t.toques(toques)}</span> : null}
+        <span className="caso-panico-hora">
+          <Hora fecha={txt(caso.creado_en)} idioma={idioma} />
+          {caso.zona ? ` · ${txt(caso.zona)}` : ''}
+        </span>
+      </header>
+      <p className="caso-panico-quien">
+        <strong>{t.quien(txt(caso.rol))}</strong>: {txt(caso.nombre)}
+        {enlaceViaje ? <> · {enlaceViaje}</> : null}
+      </p>
+
+      <div className="caso-panico-llamar">
+        {llamadas.map((x) =>
+          x.tel ? (
+            <a key={x.quien} className="boton" href={`tel:${x.tel.replace(/[^\d+]/g, '')}`}>
+              {t.llamar(x.quien)} · {x.nombre} · {x.tel}
+            </a>
+          ) : (
+            <span key={x.quien} className="boton secundario" aria-disabled="true">
+              {t.llamar(x.quien)} · {x.nombre} ({t.sinTelefono})
+            </span>
+          ),
+        )}
+      </div>
+
+      {puntos.length ? (
+        <div className="caso-panico-mapa">
+          <MapaFicha
+            puntos={puntos}
+            idioma={idioma}
+            etiqueta={t.mapa}
+            leyenda={puntos.map((p) => ({
+              texto: p.etiqueta,
+              color: p.color,
+              isotipo: p.isotipo,
+            }))}
+          />
+          {lat != null && lng != null ? (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.abrirMapa}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      <section className="caso-panico-chat">
+        <button
+          type="button"
+          className="boton secundario"
+          onClick={() => setChatAbierto((v) => !v)}
+        >
+          {chatAbierto ? t.cerrarChat : t.abrirChat}
+        </button>
+        {chatAbierto ? (
+          <>
+            <h4>{t.chat}</h4>
+            <ul className="caso-panico-mensajes">
+              {mensajes?.length ? (
+                mensajes.map((m) => (
+                  <li key={m.id} className={m.autor === 'persona' ? 'de-persona' : 'de-equipo'}>
+                    <span className="caso-panico-autor">
+                      {m.autor === 'persona' ? t.persona : t.equipo} ·{' '}
+                      <Hora fecha={m.fecha} idioma={idioma} />
+                    </span>
+                    <span>{m.texto}</span>
+                  </li>
+                ))
+              ) : (
+                <li className="caso-panico-vacio">{t.sinMensajes}</li>
+              )}
+            </ul>
+            <label className="campo">
+              <span>{t.pregunta}</span>
+              <select
+                value=""
+                disabled={ocupado}
+                onChange={(x) => {
+                  const p = PREGUNTAS_PANICO[Number(x.target.value)];
+                  if (p) void enviar(enIdioma(p, idioma));
+                }}
+              >
+                <option value="">{t.elegir}</option>
+                {PREGUNTAS_PANICO.map((p, i) => (
+                  <option key={p.es} value={i}>
+                    {enIdioma(p, idioma)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <form
+              className="caso-panico-escribir"
+              onSubmit={(x) => {
+                x.preventDefault();
+                void enviar(borrador);
+              }}
+            >
+              <label className="campo">
+                <span>{t.escribir}</span>
+                <input
+                  value={borrador}
+                  maxLength={1000}
+                  onChange={(x) => setBorrador(x.target.value)}
+                />
+              </label>
+              <button type="submit" className="boton" disabled={ocupado || !borrador.trim()}>
+                {t.enviar}
+              </button>
+            </form>
+            <p className="caso-panico-canal">{t.canal}</p>
+          </>
+        ) : null}
+      </section>
+
+      <section className="caso-panico-cierre">
+        <label className="campo">
+          <span>{t.cierre}</span>
+          <select value={cierre} onChange={(x) => setCierre(x.target.value)}>
+            <option value="">{t.elegir}</option>
+            {CIERRES_PANICO.map((c) => (
+              <option
+                key={c.clave}
+                value={c.clave}
+                disabled={Boolean(c.soloSiDijoBien) && respuesta !== 'bien'}
+                title={c.soloSiDijoBien && respuesta !== 'bien' ? t.soloSiDijoBien : undefined}
+              >
+                {enIdioma(c.nombre, idioma)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {opcion ? (
+          <label className="campo">
+            <span>{opcion.notaObligatoria ? t.nota : t.notaOpcional}</span>
+            <input value={nota} maxLength={500} onChange={(x) => setNota(x.target.value)} />
+          </label>
+        ) : null}
+        <button
+          type="button"
+          className="boton"
+          disabled={!opcion || ocupado || faltaNota}
+          onClick={() => void cerrar()}
+        >
+          {t.cerrar}
+        </button>
+      </section>
+      {falla ? (
+        <p className="error-general" role="alert">
+          {falla}
+        </p>
+      ) : null}
+    </article>
+  );
+}
