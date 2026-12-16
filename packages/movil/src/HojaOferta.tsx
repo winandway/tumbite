@@ -23,16 +23,22 @@ import { Modal } from './Hoja';
  */
 const ALTO_MINIMO_MEDIO = 120;
 
+/**
+ * C-ATRAS-NO-RECHAZA (15 dic 2026, Guayana): el botón atrás de Android NO rechaza la oferta (antes la
+ * rechazaba sin que el conductor lo supiera y se perdían viajes). Como el mercado, mientras la oferta
+ * está viva atrás no hace nada: se acepta o se rechaza con su botón, o vence sola.
+ */
+const atrasNoHaceNada = () => {
+  // A propósito vacío: la oferta sigue en pantalla.
+};
+
 export function HojaOferta({
   testID,
-  alCerrar,
   arriba,
   abajo,
   children,
 }: {
   testID: string;
-  /** El botón «atrás» de Android: rechaza la oferta. */
-  alCerrar: () => void;
   arriba: ReactNode;
   abajo: ReactNode;
   children?: ReactNode;
@@ -44,7 +50,7 @@ export function HojaOferta({
       animationType="slide"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={alCerrar}
+      onRequestClose={atrasNoHaceNada}
     >
       <SafeAreaProvider>
         <Contenido testID={testID} arriba={arriba} abajo={abajo}>

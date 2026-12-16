@@ -4453,6 +4453,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 600,
     correr: (env, db) => desconectarSinUbicacion(env, db),
   },
+  // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
+  // lectura por el índice parcial de los conectados; no escribe nada.
+  {
+    nombre: 'despertar_sin_senal',
+    critica: false,
+    escriturasEsperadas: 0,
+    correr: async (env, db) => {
+      const { despertarSinSenal } = await import('../despertarSinSenal');
+      await despertarSinSenal(env, db);
+    },
+  },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
   // 0.5b-3: los bonos por meta de quien la cumplió entran solos a su saldo. Una lectura por meta

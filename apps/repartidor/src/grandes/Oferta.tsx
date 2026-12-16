@@ -116,7 +116,6 @@ export function Oferta({
     // a la vista; el medio se desplaza si no cabe. Nunca encima de la barra de estado.
     <HojaOferta
       testID="oferta-completa"
-      alCerrar={rechazar}
       arriba={
         <>
           {/* C-REDISENO-DRIVER: la etiqueta de Comida, el reloj y la barra que se vacía. */}

@@ -25,6 +25,7 @@
     "verify": "node scripts/verify/en-fila.mjs npm run verify:completo",
     "verify:completo": "npm run typecheck && npm run lint && npm run test && npm run build && npm run audit",
     "prepare": "husky",
+    "postinstall": "node scripts/parches/aplicar.cjs",
     "audit:apps": "npm audit --omit=dev -w @tumbite/cliente -w @tumbite/repartidor -w @tumbite/restaurante || true",
     "recorrido": "node scripts/recorrido/preparar.mjs && playwright test -c playwright.recorrido.config.ts",
     "visual": "node scripts/recorrido/preparar.mjs && playwright test -c playwright.visual.config.ts",
