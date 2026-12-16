@@ -730,6 +730,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LUPA-DOCUMENTOS](docs/candados/C-LUPA-DOCUMENTOS.md) · C-LUPA-DOCUMENTOS y C-CALIDAD-DOCUMENTOS · El documento se lee entero (1 dic 2026, Richard con una póliza de seguro que no se podía leer) — todos los países
 - [C-MAIN-SOLO-VERDE](docs/candados/C-MAIN-SOLO-VERDE.md) · C-MAIN-SOLO-VERDE · La protección de main, escrita y lista (12 dic 2026, plan CI/CD) — todos los países · GitHub
 - [C-MANAGER-1](docs/candados/C-MANAGER-1.md) · C-MANAGER-1: ningún pedido pagado se queda olvidado (12 oct 2026, noche)
+- [C-MANIFIESTO-ESTABLE](docs/candados/C-MANIFIESTO-ESTABLE.md) · C-MANIFIESTO-ESTABLE · la etiqueta de la versión estable guarda el sistema entero, sin secretos (15 dic 2026, contrapropuesta aceptada por Gerencia) — todos los países · repositorio
 - [C-MAPA-DEMANDA](docs/candados/C-MAPA-DEMANDA.md) · C-MAPA-DEMANDA (29 oct 2026) — todos los países
 - [C-MAPA-EN-LA-SUBIDA](docs/candados/C-MAPA-EN-LA-SUBIDA.md) · C-MAPA-EN-LA-SUBIDA — ningún paquete con mapa sube a Google Play sin su llave (6 dic 2026, auditor de tiendas) — todos los países
 - [C-MAPA-GOOGLE-WEB-DRIVER](docs/candados/C-MAPA-GOOGLE-WEB-DRIVER.md) · C-MAPA-GOOGLE-WEB-DRIVER · Los mapas web de Divoox Driver usan la pieza de Google cuando hay puntos de Places y llave (Flex Fase 7, 13 nov 2026) — todos los países
@@ -774,6 +775,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MODERACION](docs/candados/C-MODERACION.md) · C-MODERACION · Reportar, bloquear, filtro de palabras y bandeja del equipo (16 nov 2026, todos los países)
 - [C-MODO-DESTINO](docs/candados/C-MODO-DESTINO.md) · C-MODO-DESTINO (2 nov 2026, BRE-6) — todos los países
 - [C-MODO-TABLETA](docs/candados/C-MODO-TABLETA.md) · C-MODO-TABLETA (29 oct 2026) — todos los países
+- [C-MODULOS-CONGELADOS](docs/candados/C-MODULOS-CONGELADOS.md) · C-MODULOS-CONGELADOS · lo que funciona hoy queda con candado: tocarlo pide un papel escrito con sus consecuencias y, según el riesgo, la firma de otro (15 dic 2026, orden de Richard por Gerencia; versión 1.1 el mismo día con la contrapropuesta aceptada por Gerencia) — todos los países · repositorio y verificación de la nube
 - [C-MONEDA-LOCAL](docs/candados/C-MONEDA-LOCAL.md) · C-MONEDA-LOCAL: formato de montos por moneda (19 oct 2026)
 - [C-MONEDA-RECORRIDO](docs/candados/C-MONEDA-RECORRIDO.md) · C-MONEDA-RECORRIDO: la moneda del pedido de punta a punta (19 oct 2026)
 - [C-MONITOREO-SERVICIOS](docs/candados/C-MONITOREO-SERVICIOS.md) · C-MONITOREO-SERVICIOS: «Pedidos en curso» separa comida, tiendas, viajes en auto, en moto y envíos (15 nov 2026, pedido de Richard) — todos los países
