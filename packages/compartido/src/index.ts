@@ -203,3 +203,5 @@ export * from './permisosGerente';
 export * from './divooxOne';
 export * from './billeteraGerente';
 export * from './tutoriales';
+// C-PAGINA-ESTADO: la página pública de estado (componentes, niveles e incidentes).
+export * from './estadoPublico';

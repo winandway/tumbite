@@ -4369,6 +4369,20 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-PAGINA-ESTADO: la página pública de estado. Cierra el mantenimiento de una publicación cuando ya
+  // corre la versión nueva, y abre o calma el incidente automático ante una ráfaga de errores. Sin nada
+  // abierto y sin ráfagas: dos lecturas y cero escrituras.
+  {
+    nombre: 'estado_publico',
+    critica: false,
+    // C-RELOJ-FONDO: sin apuro; corre después de las urgentes y nunca les come el turno.
+    fondo: true,
+    escriturasEsperadas: 4,
+    correr: async (_env, db) => {
+      const { vueltaEstadoPublico } = await import('../estadoPublico');
+      return vueltaEstadoPublico(db);
+    },
+  },
   // C-AVISOS-GENERALES: los avisos a conductores que salen (programados y por tandas de 300, con sus
   // reintentos) y las novedades de cada tren como borrador. Sin avisos vivos: dos lecturas y cero
   // escrituras; con un aviso saliendo, una fila por conductor atendido.

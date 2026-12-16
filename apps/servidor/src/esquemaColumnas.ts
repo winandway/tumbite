@@ -5211,5 +5211,31 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "error",
     "enviado_en",
     "abierto_en"
+  ],
+  "estado_incidentes": [
+    "id",
+    "tipo",
+    "origen",
+    "clave",
+    "titulo_es",
+    "titulo_en",
+    "componentes",
+    "gravedad",
+    "estado",
+    "inicio",
+    "fin",
+    "fin_previsto",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "estado_actualizaciones": [
+    "id",
+    "incidente_id",
+    "estado",
+    "texto_es",
+    "texto_en",
+    "creado_por",
+    "creado_en"
   ]
 };

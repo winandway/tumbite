@@ -23,6 +23,8 @@ concurrency:
 
 permissions:
   contents: write
+  # C-PAGINA-ESTADO: el token OIDC firma el aviso de mantenimiento de la página de estado (sin secretos).
+  id-token: write
 
 jobs:
   # C-PUBLICAR-VERSION-EXACTA (29 oct 2026): con dos cambios seguidos, la publicación del primero
@@ -151,6 +153,19 @@ jobs:
           YAD_LLAVE_SITIO: ${{ secrets.YAD_LLAVE_PRUEBAS }}
         run: bash scripts/semaforo.sh "${{ vars.URL_PRUEBAS }}" "${VERSION:0:7}" yapanel-pruebas
         timeout-minutes: 50
+
+      # C-PAGINA-ESTADO: la página pública de estado avisa «Actualización de la plataforma» mientras se
+      # publica; el reloj la cierra sola cuando la versión nueva ya responde. Firmado con el token OIDC
+      # de GitHub (el servidor exige este repositorio y la rama main). Nunca frena la publicación.
+      - name: Página de estado — aviso de mantenimiento corto
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          TOKEN=$(curl -fsS -m 20 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=divoox-estado" | jq -r .value)
+          curl -fsS -m 20 -X POST https://divoox.com/datos/estado-publico/publicacion \
+            -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"version\":\"${VERSION:0:7}\"}" || echo "aviso de mantenimiento no abierto"
 
       - name: Publicar en producción (rama yapanel-build)
         uses: peaceiris/actions-gh-pages@v4
