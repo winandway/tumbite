@@ -2,7 +2,9 @@
 
 Módulo: superadmin-armazon
 Tipo: normal
-Aprobó: Richard (por Gerencia, 15 dic 2026)
+Autor: sesión «Página pública de estado de Divoox» (rama fase-pagina-estado)
+Redactó: sesión «versión estable», por encargo de Gerencia
+Ordenó: Richard (por Gerencia, 15 dic 2026)
 Cita: «Necesitamos una página web que se llame ejemplo divoox.com/salud… mostrar en qué estado estamos… Como las grandes, necesitamos publicar eso urgente»
 Rama: fase-pagina-estado (commits 058db40cd5 y 9861726f5d)
 

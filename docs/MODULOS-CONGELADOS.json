@@ -1,6 +1,10 @@
 {
   "candado": "C-MODULOS-CONGELADOS",
-  "regla": "Un módulo de esta lista no se toca sin una autorización escrita en docs/autorizaciones/AAAA-MM-DD-<modulo>.md (plantilla: docs/autorizaciones/PLANTILLA.md). Lo revisa scripts/verify/modulosCongelados.mjs en cada verificación de la nube. Emergencia: «[emergencia: motivo]» en el commit, y su autorización escrita dentro de 24 horas.",
+  "version": "1.1",
+  "regla": "Un módulo de esta lista no se toca sin su papel en docs/autorizaciones/AAAA-MM-DD-<modulo>[-<apellido>].md (plantilla: docs/autorizaciones/PLANTILLA.md). Riesgo bajo (textos marcados): nada. Medio: papel y «Revisado-por: <dueño|suplente>» en un commit aparte. Alto: papel y «Aprobado-por: Gerencia|Richard» en un commit aparte. Las dependencias (librerías, tablas, configuración, permisos) cuentan como el módulo. Emergencia: «[emergencia: motivo]» pasa siempre; sin papel en 24 horas se frenan solo los cambios ordinarios de ese módulo. Lo revisa scripts/verify/modulosCongelados.mjs.",
+  "modo": "auditoria",
+  "modoDesde": "2026-12-15",
+  "pasoABloqueo": "Cuando trenes reales confirmen que una emergencia pasa sin freno; a más tardar el 18 dic 2026. Lo cambia Gerencia (endurecer no pide papel).",
   "actualizado": "2026-12-15",
   "fuente": "docs/VERSION-ESTABLE-DIVOOX.md",
   "modulos": [
@@ -8,6 +12,12 @@
       "id": "billetera",
       "nombre": "Billetera y comisiones (saldo prepago, comisiones por ciudad, retiros, conciliación)",
       "estado": "VERDE",
+      "riesgo": "alto",
+      "dueño": "tesorero",
+      "suplente": "revisor-calidad",
+      "funcional": "verde",
+      "operacional": "pendiente",
+      "motivoOperacional": "Depende de la base: el 15 dic recibió errores de saturación igual que todo lo demás.",
       "congeladoDesde": "2026-12-15",
       "evidencia": "El canario de salud no marca fallos de saldo, comisiones ni cobros en la semana; de los 985 errores del 15 dic ninguno es de dinero (todos son de la base saturada).",
       "rutas": [
@@ -22,6 +32,53 @@
         "apps/servidor/src/rutas/retiros*.ts",
         "apps/servidor/src/rutas/saldo*.ts"
       ],
+      "dependencias": {
+        "rutas": [
+          "packages/compartido/src/dinero.ts",
+          "packages/compartido/src/comisionesCiudad.ts",
+          "packages/compartido/src/comisionRestaurante.ts",
+          "apps/servidor/src/internacional/libro.ts",
+          "apps/servidor/src/retirable.ts",
+          "apps/servidor/src/stripe.ts",
+          "apps/servidor/src/reembolsoStripe.ts",
+          "apps/servidor/src/creditoConductor.ts",
+          "apps/servidor/src/fundador.ts",
+          "apps/servidor/src/cajaGerente.ts",
+          "apps/servidor/src/fondoBsGerente.ts",
+          "apps/servidor/src/agentesCaja.ts",
+          "apps/servidor/src/topeRegalosZona.ts",
+          "apps/servidor/src/regalosDivoox.ts",
+          "apps/servidor/src/esquemaRetirosPagoMovil.ts",
+          "apps/servidor/src/rutas/dinero.ts",
+          "apps/servidor/src/accesoInterno.ts"
+        ],
+        "tablas": [
+          "saldo_*",
+          "libro",
+          "usos_saldo_divoox",
+          "recargas_empresa",
+          "cargas_saldo_conductor",
+          "liquidaciones",
+          "politicas_financieras",
+          "movimientos",
+          "retiros",
+          "retiros_pago_movil",
+          "aprobaciones_dinero",
+          "empresa_finanzas",
+          "flex_cobros_ruta",
+          "agente_libro",
+          "regalo_conductor_nuevo",
+          "cobros",
+          "comprobantes",
+          "quien_paga_viajes",
+          "conciliaciones",
+          "finanzas_auditoria",
+          "dinero_manual",
+          "politicas_cancelacion",
+          "ventas_saldo_agente*",
+          "pagos_regalo_conductor"
+        ]
+      },
       "candados": [
         "C-FIN-BILLETERA",
         "C-SALDO-CONDUCTOR",
@@ -47,6 +104,12 @@
       "id": "camila",
       "nombre": "Camila y soporte (chat, correo, tickets); su copia de las guías de Docs sigue libre",
       "estado": "VERDE",
+      "riesgo": "medio",
+      "dueño": "revisor-calidad",
+      "suplente": "jefe-operaciones",
+      "funcional": "verde",
+      "operacional": "pendiente",
+      "motivoOperacional": "Depende de la base: el 14 y el 15 dic sus fallos fueron de saturación.",
       "congeladoDesde": "2026-12-15",
       "evidencia": "Ochenta y siete conversaciones atendidas el 15 dic; los únicos fallos fueron de la base saturada, no de Camila.",
       "rutas": [
@@ -55,6 +118,16 @@
         "apps/panel/src/panel/SuperCamila*.tsx",
         "apps/panel/src/panel/ticketCuenta*.tsx"
       ],
+      "excluir": ["apps/servidor/src/camila/docsPublicos.ts"],
+      "dependencias": {
+        "rutas": [
+          "apps/servidor/src/rutas/camilaFallos.ts",
+          "apps/servidor/src/adjuntosTicket.ts",
+          "apps/servidor/src/correo.ts",
+          "apps/servidor/src/accesoInterno.ts"
+        ],
+        "tablas": ["camila_*", "tickets", "ticket_mensajes", "verificacion_permiso_ia"]
+      },
       "candados": [
         "C-CAMILA",
         "C-CAMILA-SIN-AVISO",
@@ -69,16 +142,34 @@
         "apps/servidor/src/camila/correoEntrante.test.ts",
         "apps/servidor/src/camila/formatoChat.test.ts",
         "apps/panel/src/panel/SuperCamila.test.tsx"
-      ],
-      "excluir": ["apps/servidor/src/camila/docsPublicos.ts"]
+      ]
     },
     {
       "id": "superadmin-armazon",
       "nombre": "Panel superadmin: armazón (menú por uso, campana, piezas comunes)",
       "estado": "VERDE",
+      "riesgo": "medio",
+      "dueño": "revisor-calidad",
+      "suplente": "disenador",
+      "funcional": "verde",
+      "operacional": "pendiente",
+      "motivoOperacional": "El 15 dic el panel dio error con la base saturada; el arreglo (C-BASE-OCUPADA) espera su tren.",
       "congeladoDesde": "2026-12-15",
       "evidencia": "Ningún error propio del armazón en el registro de la semana: los 985 errores del 15 dic son de la base saturada.",
       "rutas": ["apps/panel/src/panel/armazon/**"],
+      "bajo": ["apps/panel/src/panel/textos.ts"],
+      "dependencias": {
+        "rutas": [
+          "apps/panel/src/Enlace.tsx",
+          "apps/panel/src/ruta.ts",
+          "apps/panel/src/SelectorIdioma.tsx",
+          "apps/panel/src/VersionPublicada.tsx",
+          "apps/panel/src/panel/AyudaAqui.tsx",
+          "apps/panel/src/panel/textos.ts",
+          "apps/panel/src/panel/api.ts"
+        ],
+        "tablas": []
+      },
       "candados": ["C-PANEL-ARMAZON", "C-MENU-POR-USO", "C-CAMPANA-SE-VACIA"],
       "pruebas": [
         "apps/panel/src/panel/armazon/Armazon.test.tsx",
@@ -91,10 +182,31 @@
       "id": "web",
       "nombre": "La web pública (portada, páginas, pie); Docs (guías, capturas y su buscador) sigue libre",
       "estado": "VERDE",
+      "riesgo": "medio",
+      "dueño": "revisor-calidad",
+      "suplente": "disenador",
+      "funcional": "verde",
+      "operacional": "verde",
+      "motivoOperacional": "La portada respondió 200 también durante la saturación del 15 dic.",
       "congeladoDesde": "2026-12-15",
       "evidencia": "La portada respondió 200 también durante la saturación de la base del 15 dic.",
       "rutas": ["apps/panel/src/sitio/**"],
       "excluir": ["apps/panel/src/sitio/docs/**"],
+      "bajo": ["apps/panel/src/sitio/textos.ts"],
+      "dependencias": {
+        "rutas": [
+          "apps/panel/src/Enlace.tsx",
+          "apps/panel/src/ruta.ts",
+          "apps/panel/src/SelectorIdioma.tsx",
+          "apps/panel/src/VersionPublicada.tsx",
+          "apps/panel/src/panel/api.ts",
+          "apps/panel/src/panel/Turnstile.tsx",
+          "apps/panel/src/panel/CampoClave.tsx",
+          "apps/panel/src/panel/SugerenciaCorreo.tsx",
+          "apps/panel/index.html"
+        ],
+        "tablas": []
+      },
       "candados": [
         "C-SOLO-LO-TERMINADO",
         "C-TEXTOS-PUBLICOS",
@@ -110,6 +222,31 @@
         "apps/panel/src/sitio/Pie.test.tsx",
         "apps/panel/src/sitio/textosPublicos.test.ts"
       ]
+    },
+    {
+      "id": "candado",
+      "nombre": "El propio candado: la regla, su prueba y su lugar en la verificación de la nube",
+      "estado": "VERDE",
+      "riesgo": "alto",
+      "dueño": "Gerencia",
+      "suplente": "jefe-operaciones",
+      "funcional": "verde",
+      "operacional": "verde",
+      "motivoOperacional": "No depende de la base: corre en la verificación de la nube.",
+      "congeladoDesde": "2026-12-15",
+      "evidencia": "Veinte y tantos casos en su prueba, vistos en rojo; contrastado con las ramas en camino del 15 dic.",
+      "rutas": [
+        "scripts/verify/modulosCongelados.mjs",
+        "scripts/verify/modulosCongelados.test.mjs",
+        "scripts/verify/listo.mjs",
+        ".github/workflows/verify.yml"
+      ],
+      "dependencias": {
+        "rutas": ["scripts/verify/previo.mjs"],
+        "tablas": []
+      },
+      "candados": ["C-MODULOS-CONGELADOS", "C-MAIN-SOLO-VERDE"],
+      "pruebas": ["scripts/verify/modulosCongelados.test.mjs", "scripts/verify/cicd.test.mjs"]
     }
   ]
 }

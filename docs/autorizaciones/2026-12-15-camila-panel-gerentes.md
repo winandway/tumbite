@@ -2,7 +2,9 @@
 
 Módulo: camila
 Tipo: normal
-Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
+Autor: sesión «Panel de gerentes como el superadmin» (rama claude/fase-panel-gerentes-operaciones-982dec)
+Redactó: sesión «versión estable», por encargo de Gerencia
+Ordenó: Gerencia (por orden de Richard, 15 dic 2026)
 Cita: «responder las preguntas de Loriana y arreglar lo que vio» (pedido de Richard, en palabras de Gerencia)
 Rama: claude/fase-panel-gerentes-operaciones-982dec (commit 6dd7ab0f67)
 

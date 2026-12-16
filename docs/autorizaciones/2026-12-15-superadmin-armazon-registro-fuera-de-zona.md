@@ -2,7 +2,9 @@
 
 Módulo: superadmin-armazon
 Tipo: normal
-Aprobó: Gerencia (por orden de Richard, 15 dic 2026)
+Autor: sesión «Bases por estado» (rama fase-registro-fuera-de-zona)
+Redactó: sesión «versión estable», por encargo de Gerencia
+Ordenó: Gerencia (por orden de Richard, 15 dic 2026)
 Cita: «el pánico por zona sin responsable se QUITA del panel y no se vuelve a mencionar»
 Rama: fase-registro-fuera-de-zona (sesión bases-por-estado; sin commits todavía al escribir este papel)
 

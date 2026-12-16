@@ -2,7 +2,9 @@
 
 Módulo: billetera
 Tipo: normal
-Aprobó: Richard (por Gerencia, 15 dic 2026)
+Autor: sesión de la rama fase-reloj-liviano
+Redactó: sesión «versión estable», por encargo de Gerencia
+Ordenó: Richard (por Gerencia, 15 dic 2026)
 Cita: «solucionar la base desde el servidor de raíz»
 Rama: fase-reloj-liviano (commit d0df7421c6)
 

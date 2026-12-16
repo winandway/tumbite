@@ -2,7 +2,9 @@
 
 Módulo: web
 Tipo: normal
-Aprobó: Richard (por Gerencia, 15 dic 2026)
+Autor: sesión «Bases por estado» (rama fase-registro-fuera-de-zona)
+Redactó: sesión «versión estable», por encargo de Gerencia
+Ordenó: Richard (por Gerencia, 15 dic 2026)
 Cita: «de ahora en adelante, esa parte la vamos a poner más amigable… hacemos un formulario que pregunte su nombre, su dato, la ciudad… para saber el perfil de ese usuario»
 Rama: fase-registro-fuera-de-zona (sesión bases-por-estado; sin commits todavía al escribir este papel)
 
