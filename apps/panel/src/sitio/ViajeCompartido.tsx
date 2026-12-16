@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  type Idioma,
+  PANICO_ESCALA_MS,
+  TEXTOS_PREGUNTA_PANICO,
+  enIdioma,
+} from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { Enlace } from '../Enlace';
 
@@ -141,6 +147,28 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
   const [viaje, setViaje] = useState<Compartido | null>(null);
   const [falla, setFalla] = useState('');
   const [avisado, setAvisado] = useState(false);
+  // C-PANICO-PREGUNTA: el caso abierto, para preguntar «¿Estás bien?» (y qué contestó).
+  const [panico, setPanico] = useState<string | null>(null);
+  const [contesto, setContesto] = useState<'bien' | 'ayuda' | null>(null);
+  const [fallaRespuesta, setFallaRespuesta] = useState(false);
+  const tp = enIdioma(TEXTOS_PREGUNTA_PANICO, idioma);
+  const contestar = (respuesta: 'bien' | 'ayuda' | 'sin_respuesta') =>
+    panico
+      ? api.pedir('POST', `/datos/publico/viaje/${codigo}/emergencia/${panico}/respuesta`, {
+          respuesta,
+        })
+      : Promise.resolve();
+  // A los 2 minutos sin respuesta, la página avisa sola (una vez) y el caso sube a rojo.
+  useEffect(() => {
+    if (!panico || contesto) return;
+    const reloj = setTimeout(() => {
+      void contestar('sin_respuesta').catch((x: unknown) =>
+        console.warn('pánico: aviso de sin respuesta', x),
+      );
+    }, PANICO_ESCALA_MS);
+    return () => clearTimeout(reloj);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el reloj nace una vez por caso
+  }, [panico, contesto]);
   // C-VIAJE-TERCERO: el pánico del enlace llega al equipo como el de la app; después, la llamada.
   const seguridad = () => {
     const ubicar = () =>
@@ -154,15 +182,16 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
       });
     void ubicar()
       .then((u) =>
-        api.pedir<{ numero?: string }>(
+        api.pedir<{ numero?: string; panicoId?: string }>(
           'POST',
           `/datos/publico/viaje/${codigo}/emergencia`,
           u ? { lat: u.lat, lng: u.lng } : {},
         ),
       )
-      .catch(() => ({ numero: '911' }))
+      .catch((): { numero?: string; panicoId?: string } => ({ numero: '911' }))
       .then((r) => {
         setAvisado(true);
+        if (r.panicoId) setPanico(r.panicoId);
         window.location.href = `tel:${r.numero ?? '911'}`;
       });
   };
@@ -288,6 +317,36 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
           <p className="ticket-estado" role={avisado ? 'status' : undefined}>
             {avisado ? t.seguridadListo : t.seguridadAyuda}
           </p>
+          {panico && !contesto ? (
+            <div className="tarjeta-form" data-testid="compartido-pregunta-panico">
+              <strong>{tp.titulo}</strong>
+              <p>{tp.cuerpo}</p>
+              {(['ayuda', 'bien'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={r === 'ayuda' ? 'boton boton-peligro' : 'boton'}
+                  onClick={() => {
+                    setFallaRespuesta(false);
+                    void contestar(r)
+                      .then(() => setContesto(r))
+                      .catch(() => setFallaRespuesta(true));
+                  }}
+                >
+                  {r === 'ayuda' ? tp.ayuda : tp.bien}
+                </button>
+              ))}
+              {fallaRespuesta ? (
+                <p className="error-general" role="alert">
+                  {tp.error}
+                </p>
+              ) : null}
+            </div>
+          ) : contesto ? (
+            <p className="ticket-estado" role="status">
+              {contesto === 'bien' ? tp.gracias : tp.enCamino}
+            </p>
+          ) : null}
         </section>
       ) : null}
       <p className="ticket-estado">{t.actualizado}</p>

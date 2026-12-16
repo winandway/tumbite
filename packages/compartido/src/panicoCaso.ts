@@ -41,7 +41,7 @@ export const TEXTOS_PREGUNTA_PANICO = {
     cerrar: 'Close',
     error: 'We couldn’t send your answer. Please try again.',
   },
-} as const satisfies Record<Idioma, Record<string, string>>;
+} satisfies Record<Idioma, Record<string, string>>;
 
 /** Lo que le llega a la persona por su canal oficial si no contestó en la app (2 minutos). */
 export const MENSAJE_PANICO_SIN_RESPUESTA: Record<Idioma, string> = {
