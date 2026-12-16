@@ -11,7 +11,7 @@ import {
 import { _azarSondeo, crearSondeo } from './sondeo';
 
 /**
- * C-PREGUNTA-CORTA (F0-7, 16 dic 2026): la vuelta del sondeo de las apps con la pregunta corta, con
+ * C-PREGUNTA-CORTA (F0-7 y F0-8, 16 dic 2026): la vuelta del sondeo de las apps con la pregunta corta, con
  * relojes de mentira. Cada 5 s va solo la pregunta; lo crítico cada minuto o cuando hay algo nuevo;
  * todo lo demás cada cinco minutos. Apagada, desconocida o fallando, la vuelta es la de siempre.
  */
@@ -113,6 +113,35 @@ describe('C-PREGUNTA-CORTA · encendida: cada 5 s solo la pregunta', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(op.s.cargas.critico).toBe(1);
     sondeo.detener();
+  });
+
+  it('las funciones pueden llegar en cada vuelta (una pantalla de React) y la pieza sigue igual', async () => {
+    const op = servidor();
+    // Sin funciones al crearla: cada vuelta trae las suyas, nuevas cada vez.
+    const p = crearPreguntaCorta();
+    await expect(p.vuelta()).rejects.toThrow(/faltan la pregunta y la carga/);
+    const sondeo = crearSondeo({
+      fn: () => p.vuelta({ preguntar: () => op.preguntar(), cargar: (a) => op.cargar(a) }),
+      cadaMs: CADA_MS,
+      topeMs: 20_000,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    sondeo.detener();
+    // Lo mismo que con las funciones al crearla: el sello y los tiempos viven en la pieza.
+    expect(op.s.preguntas).toBe(121);
+    expect(op.s.cargas.todo).toBe(3);
+    expect(op.s.cargas.critico).toBe(8);
+  });
+
+  it('un sondeo de 4 s con el servidor en 5 s pregunta en cada vuelta', async () => {
+    const op = servidor();
+    const p = crearPreguntaCorta({ preguntar: op.preguntar, cargar: op.cargar });
+    const sondeo = crearSondeo({ fn: p.vuelta, cadaMs: 4_000 });
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(40_000);
+    sondeo.detener();
+    expect(op.s.preguntas).toBe(11);
   });
 
   it('si el servidor pide preguntar cada 10 s, pregunta una vuelta sí y otra no', async () => {

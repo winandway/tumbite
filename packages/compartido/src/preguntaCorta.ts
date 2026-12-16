@@ -21,14 +21,22 @@ export type RespuestaPreguntaCorta = {
   /** Cada cuánto se carga lo crítico aunque el sello no cambie. */
   completoCadaMs: number;
   /** Solo el cliente: dónde va el repartidor o el conductor, si ya va en camino. */
-  ubicacion?: { lat: number; lng: number; hace: number | null } | null;
+  ubicacion?: { lat: number; lng: number; haceSegundos: number | null } | null;
 };
 
-export type OpcionesPreguntaCorta = {
+/** Las dos funciones de la pantalla: la pregunta y su carga. */
+export type ConexionPreguntaCorta = {
   /** Hace la pregunta corta; lanza `ErrorApi` si falla. */
   preguntar: () => Promise<RespuestaPreguntaCorta>;
   /** La carga de la pantalla. Falla si lanza o devuelve `false` (como la vuelta de un sondeo). */
   cargar: (alcance: AlcanceCarga) => Promise<unknown> | unknown;
+};
+
+/**
+ * Las funciones van al crearla o en cada vuelta. En una pantalla de React van en cada vuelta, desde
+ * un `useCallback`: así no se leen refs mientras se pinta y la pieza guarda lo suyo entre vueltas.
+ */
+export type OpcionesPreguntaCorta = Partial<ConexionPreguntaCorta> & {
   /** Cada cuánto se carga todo aunque el sello no cambie (por defecto, cinco minutos). */
   todoCadaMs?: number;
   /** Solo las pruebas: un reloj de mentira. */
@@ -41,8 +49,10 @@ export const TODO_CADA_MS = 5 * 60_000;
 export const REVISAR_INTERRUPTOR_MS = 60_000;
 /** Si el servidor no conoce la pregunta o no la acepta, diez minutos con la vuelta de siempre. */
 export const SIN_PREGUNTA_MS = 10 * 60_000;
-/** Margen para no saltarse una pregunta por unos milisegundos de diferencia entre vueltas. */
+/** Margen para no saltarse una carga por unos milisegundos de diferencia entre vueltas. */
 const MARGEN_MS = 500;
+/** Qué parte del paso del servidor tiene que haber pasado para volver a preguntar. */
+const PASO_MINIMO = 0.75;
 /** Lo que se espera del servidor si no dice otra cosa. */
 const COMPLETO_POR_DEFECTO_MS = 60_000;
 
@@ -50,15 +60,18 @@ const COMPLETO_POR_DEFECTO_MS = 60_000;
 const NO_LA_CONOCE = new Set([400, 403, 404, 405]);
 
 export type PreguntaCorta = {
-  /** La vuelta del sondeo (cada 5 s). Devuelve `false` si falló, para que el sondeo espere más. */
-  vuelta: () => Promise<boolean>;
+  /**
+   * La vuelta del sondeo (cada 5 s), con las funciones de la pantalla o, sin ellas, con las de
+   * `crearPreguntaCorta`. Devuelve `false` si falló, para que el sondeo espere más.
+   */
+  vuelta: (con?: ConexionPreguntaCorta) => Promise<boolean>;
   /** Una carga hecha por otro lado (una acción, un aviso, volver al frente): cuenta como la última. */
   cargado: (alcance: AlcanceCarga) => void;
   /** Si la vuelta va con la pregunta corta o como antes (pruebas y diagnóstico). */
   modo: () => 'pregunta' | 'como_antes';
 };
 
-export function crearPreguntaCorta(op: OpcionesPreguntaCorta): PreguntaCorta {
+export function crearPreguntaCorta(op: OpcionesPreguntaCorta = {}): PreguntaCorta {
   const ahora = op.ahora ?? (() => Date.now());
   const todoCadaMs = op.todoCadaMs ?? TODO_CADA_MS;
   /** Hasta cuándo va la vuelta de siempre (pregunta apagada, desconocida o fallando). */
@@ -76,27 +89,32 @@ export function crearPreguntaCorta(op: OpcionesPreguntaCorta): PreguntaCorta {
     ultimoCritico = t;
     if (alcance === 'todo') ultimoTodo = t;
   };
-  const cargar = async (alcance: AlcanceCarga): Promise<boolean> => {
-    if ((await op.cargar(alcance)) === false) return false;
-    marcar(alcance);
-    return true;
-  };
-  /** Vuelve a la vuelta de siempre por un rato y carga todo ahora, como antes. */
-  const comoAntes = (ms: number) => {
-    comoAntesHasta = ahora() + ms;
-    sello = null;
-    return cargar('todo');
-  };
+  const vuelta = async (con?: ConexionPreguntaCorta): Promise<boolean> => {
+    const preguntar = con?.preguntar ?? op.preguntar;
+    const cargarPantalla = con?.cargar ?? op.cargar;
+    if (!preguntar || !cargarPantalla)
+      throw new Error('pregunta corta: faltan la pregunta y la carga de la pantalla');
+    const cargar = async (alcance: AlcanceCarga): Promise<boolean> => {
+      if ((await cargarPantalla(alcance)) === false) return false;
+      marcar(alcance);
+      return true;
+    };
+    /** Vuelve a la vuelta de siempre por un rato y carga todo ahora, como antes. */
+    const comoAntes = (ms: number) => {
+      comoAntesHasta = ahora() + ms;
+      sello = null;
+      return cargar('todo');
+    };
 
-  const vuelta = async (): Promise<boolean> => {
     const t = ahora();
     if (t < comoAntesHasta) return cargar('todo');
-    // El paso que pide el servidor: si quiere menos preguntas, esta vuelta no pregunta.
-    if (t - ultimaPregunta < cadaMs - MARGEN_MS) return true;
+    // El paso que pide el servidor: si quiere bastante menos preguntas que las vueltas del sondeo,
+    // esta vuelta no pregunta (un sondeo de 4 s con el servidor en 5 s sigue preguntando en cada una).
+    if (t - ultimaPregunta < cadaMs * PASO_MINIMO) return true;
     ultimaPregunta = t;
     let r: RespuestaPreguntaCorta;
     try {
-      r = await op.preguntar();
+      r = await preguntar();
     } catch (e) {
       const estado = e instanceof ErrorApi ? e.estado : -1;
       // Sin red, con la sesión cerrada o con el servidor pidiendo calma (base ocupada, demasiadas

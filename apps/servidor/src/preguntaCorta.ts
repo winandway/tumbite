@@ -1,3 +1,4 @@
+import { PAUSA_SIN_SENAL_MINUTOS } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { sha256 } from './cripto';
@@ -169,7 +170,8 @@ SELECT ${INTERRUPTOR}, yo.negocio, mio.id AS restaurante, mio.zona_id AS zona,
   (SELECT group_concat(${HUELLA_PEDIDO}, ',') FROM pedidos p
     WHERE p.restaurante_id = mio.id AND p.estado IN ('pagado','aceptado','listo','en_camino')) AS pedidos,
   (SELECT group_concat(t.id || ':' || t.estado, ',') FROM pedidos_prueba t
-    WHERE t.restaurante_id = mio.id AND t.estado IN ('pagado','aceptado','listo')) AS pruebas
+    WHERE t.restaurante_id = mio.id AND t.estado IN ('pagado','aceptado','listo')) AS pruebas,
+  (SELECT valor FROM config WHERE clave = 'pausa_sin_senal_minutos') AS pausa_min
 FROM yo LEFT JOIN mio ON 1 = 1`;
 
 const SQL_PEDIDO = `${YO}
@@ -227,6 +229,17 @@ function partesDe(app: AppPreguntaCorta, esPedido: boolean, f: Fila): unknown[] 
   return [f.version, f.estado_general, f.estado, f.conductor_id, f.chat];
 }
 
+/**
+ * El local anota su señal con la carga de cada minuto (la pregunta no escribe). Si el equipo bajó
+ * los minutos sin señal que lo pausan, esa carga va más seguido: siempre dos veces dentro del plazo.
+ */
+function completoDe(app: AppPreguntaCorta, f: Fila): number {
+  if (app !== 'restaurante' && app !== 'panel') return COMPLETO_CADA_MS;
+  const n = f.pausa_min == null ? PAUSA_SIN_SENAL_MINUTOS : Number(f.pausa_min);
+  if (!Number.isFinite(n) || n <= 0) return COMPLETO_CADA_MS;
+  return Math.max(CADA_MS, Math.min(COMPLETO_CADA_MS, (n * 60_000) / 2));
+}
+
 const huella = async (partes: unknown[]) =>
   (await sha256(partes.map((x) => (x == null ? '' : String(x))).join('|'))).slice(0, 16);
 
@@ -265,7 +278,7 @@ export async function responderPreguntaCorta(c: Ctx) {
   if (app === 'cliente' && (!f || Number(f.mio) !== 1))
     throw new ErrorDatos(pedido ? 'Ese pedido no existe.' : 'Ese viaje no existe.', undefined, 404);
   const fila = f ?? {};
-  const respuesta = { cadaMs: CADA_MS, completoCadaMs: COMPLETO_CADA_MS };
+  const respuesta = { cadaMs: CADA_MS, completoCadaMs: completoDe(app, f ?? {}) };
   if (!activaPara(leerInterruptor(fila.interruptor as string | null), app, fila.zona))
     return c.json({ activa: false, sello: null, ...respuesta });
 

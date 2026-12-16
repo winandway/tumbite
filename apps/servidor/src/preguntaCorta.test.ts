@@ -356,6 +356,50 @@ describe('C-PREGUNTA-CORTA · lo que cambia en un pedido en curso o en una ruta 
   }, 120_000);
 });
 
+describe('C-PREGUNTA-CORTA · el local ve llegar al repartidor y no pierde su señal (F0-8)', () => {
+  it('el repartidor que llega a cinco minutos del local cambia su sello; moverse lejos, no', async () => {
+    const { p, m, admin } = await comida();
+    await encender(m, admin, 'restaurante', 'todas');
+    await encender(m, admin, 'panel', 'todas');
+    const { id, rep } = await p.hastaPorPagar();
+    const local = await m.DB.prepare('SELECT lat, lng FROM restaurantes WHERE id = ?')
+      .bind(p.r.rid)
+      .first<{ lat: number; lng: number }>();
+    // Por la ruta de ubicación de Driver, como en la calle (una hora entre lectura y lectura).
+    const ir = async (dLat: number) => {
+      await m.envejecerGps(id, 3600);
+      const r = await m.ubicar(rep.token, {
+        lat: Number(local!.lat) + dLat,
+        lng: Number(local!.lng),
+      });
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    };
+    await ir(0.3);
+    const lejos = (await sello(m, p.r.dueno.token, 'app=restaurante')).sello;
+    await ir(0.25);
+    expect((await sello(m, p.r.dueno.token, 'app=restaurante')).sello).toBe(lejos);
+    // A un kilómetro: «llega en pocos minutos» (la alarma corta de la tableta).
+    await ir(0.01);
+    const cerca = (await sello(m, p.r.dueno.token, 'app=restaurante')).sello;
+    expect(cerca).not.toBe(lejos);
+    expect((await sello(m, p.r.dueno.token, 'app=panel')).sello).toBe(cerca);
+  }, 120_000);
+
+  it('la carga completa del local va dos veces dentro del plazo que lo pausa sin señal', async () => {
+    const { p, m, admin } = await comida();
+    await encender(m, admin, 'restaurante', 'todas');
+    expect((await sello(m, p.r.dueno.token, 'app=restaurante')).completoCadaMs).toBe(60_000);
+    await m.DB.prepare(
+      "INSERT INTO config (clave, valor) VALUES ('pausa_sin_senal_minutos', '1') ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+    ).run();
+    expect((await sello(m, p.r.dueno.token, 'app=restaurante')).completoCadaMs).toBe(30_000);
+    // Driver no depende de esa señal.
+    await encender(m, admin, 'driver', 'todas');
+    const rep = await p.conductor();
+    expect((await sello(m, rep.token, 'app=driver')).completoCadaMs).toBe(60_000);
+  }, 120_000);
+});
+
 describe('C-PREGUNTA-CORTA · con miles de pedidos guardados, la pregunta no recorre la historia', () => {
   it('cada app lee pocas filas y ninguna consulta recorre una tabla grande', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
