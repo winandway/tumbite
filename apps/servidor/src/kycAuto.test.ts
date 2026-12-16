@@ -5,6 +5,7 @@ import { mundo } from './pruebas/ayuda';
 import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
 import { type DocAuto, type EntradaAuto, fechaReal, planAuto } from './kycAutoRegla';
+import { leerPapelesPendientes, papelesPorLeer } from './lecturaPapeles';
 import {
   CONFIG_ROBOT_DEFECTO,
   ROBOT_ID,
@@ -12,6 +13,7 @@ import {
   encendidoPara,
   normalizarCedula,
   normalizarConfigRobot,
+  planDeConductor,
 } from './robotIdentidad';
 
 /**
@@ -540,5 +542,189 @@ describe('C-KYC-AUTO: con el servidor entero', () => {
     });
     expect(r.datos.zonas.some((z: { id: string }) => z.id === CCS.id)).toBe(true);
     expect(['ok', 'tope', 'atrasado', 'error']).toContain(r.datos.ia);
+  });
+});
+
+// ───────────── C-LECTURA-PAPELES: el título del vehículo y lo de «Tus papeles» ─────────────
+
+/**
+ * C-LECTURA-PAPELES (16 dic 2026, decisión de Gerencia dentro de la orden de Richard): el robot decide
+ * el título del vehículo (placa igual a la escrita y a la de la foto, dueño = conductor) y la licencia
+ * subida por «Tus papeles» con la misma regla de la licencia del asistente.
+ */
+const titulo = (x: Partial<DocAuto> = {}) =>
+  doc('registro', {
+    ia: { color: 'verde', clase: 'registro', numero: null, vence: null, confianza: 92 },
+    fotos: [foto('registro')],
+    titular: 'si',
+    placaTitulo: { escrita: true, foto: true },
+    ...x,
+  });
+
+describe('C-LECTURA-PAPELES: la regla del título y de la otra licencia', () => {
+  const conIdentidad = (d: DocAuto[]) =>
+    planAuto(entrada([cedula({ estado: 'aprobado' }), cara({ estado: 'aprobado' }), ...d]));
+
+  it('el título claro, con la placa igual a la escrita y a la de la foto y el dueño = conductor, se aprueba solo', () => {
+    const p = conIdentidad([titulo()]);
+    expect(claves(p.aprobar)).toEqual(['registro']);
+    expect(p.motivos).toEqual([]);
+  });
+
+  it('dueño distinto: NO se aprueba solo, va a una persona con la marca «dueno_distinto»', () => {
+    const p = conIdentidad([titulo({ titular: 'no' })]);
+    expect(p.aprobar).toEqual([]);
+    expect(p.motivos).toEqual([{ clave: 'registro', motivo: 'dueno_distinto' }]);
+  });
+
+  it('sin dueño leído, o la placa distinta de la escrita o de la foto: a una persona', () => {
+    expect(conIdentidad([titulo({ titular: 'sin_titular' })]).motivos).toEqual([
+      { clave: 'registro', motivo: 'sin_titular' },
+    ]);
+    for (const placaTitulo of [
+      { escrita: false, foto: true },
+      { escrita: true, foto: false },
+      null,
+    ]) {
+      const p = conIdentidad([titulo({ placaTitulo })]);
+      expect(p.aprobar).toEqual([]);
+      expect(p.motivos).toEqual([{ clave: 'registro', motivo: 'placa' }]);
+    }
+  });
+
+  it('el título que no se lee se pide otra vez; con confianza baja lo mira una persona', () => {
+    const p = conIdentidad([
+      titulo({ fotos: [foto('registro', { color: 'rojo', legible: false })] }),
+    ]);
+    expect(p.pedir).toEqual([{ clave: 'registro', motivo: 'ilegible' }]);
+    const baja = conIdentidad([titulo({ fotos: [foto('registro', { confianza: 60 })] })]);
+    expect(baja.aprobar).toEqual([]);
+    expect(baja.motivos).toEqual([{ clave: 'registro', motivo: 'no_verde' }]);
+  });
+
+  it('sin lectura del título nunca lo aprueba', () => {
+    const p = conIdentidad([titulo({ ia: null, fotos: [] })]);
+    expect(p.aprobar).toEqual([]);
+    expect(p.motivos).toEqual([{ clave: 'registro', motivo: 'sin_lectura' }]);
+  });
+
+  it('con las fotos del vehículo apagadas, el título tampoco se toca', () => {
+    const p = planAuto(
+      entrada([cedula({ estado: 'aprobado' }), cara({ estado: 'aprobado' }), titulo()], {
+        conVehiculo: false,
+      }),
+    );
+    expect(p.aprobar).toEqual([]);
+  });
+
+  it('la otra licencia (subida por «Tus papeles») vigente y en verde se aprueba con su fecha; vencida, a una persona; nunca se pide sola', () => {
+    const otra = (vence: string, x: Partial<DocAuto> = {}) =>
+      doc('licencia_otra', {
+        ia: { color: 'verde', clase: null, numero: null, vence, confianza: 93 },
+        fotos: [foto('licencia_frente')],
+        ...x,
+      });
+    const p = conIdentidad([otra('2029-04-08')]);
+    expect(p.aprobar).toEqual([{ clave: 'licencia_otra', venceEn: '2029-04-08' }]);
+    expect(conIdentidad([otra('2026-01-01')]).motivos).toEqual([
+      { clave: 'licencia_otra', motivo: 'vencido' },
+    ]);
+    const borrosa = conIdentidad([
+      otra('2029-04-08', { fotos: [foto('licencia_frente', { color: 'rojo', legible: false })] }),
+    ]);
+    expect(borrosa.pedir).toEqual([]);
+    expect(borrosa.aprobar).toEqual([]);
+  });
+});
+
+describe('C-LECTURA-PAPELES: con el servidor entero (el caso de Gustavo Torres)', () => {
+  const licenciaPorPapeles = async (m: Awaited<ReturnType<typeof escenario>>['m'], id: string) => {
+    await m.DB.prepare(
+      `INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado)
+       VALUES (?, ?, 'licencia_moto', ?, 'pendiente')`,
+    )
+      .bind(`lic-${id}`, id, `conductores/${id}/lic.jpg`)
+      .run();
+    return `lic-${id}`;
+  };
+
+  it('la licencia subida por «Tus papeles» queda por leer y, leída clara y vigente, el robot la aprueba', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Papeles');
+    expect((await e.config()).datos.aprobadas).toBe(1);
+    const lic = await licenciaPorPapeles(e.m, a.id);
+    expect((await papelesPorLeer(e.m.DB, [a.id])).map((p) => p.id)).toEqual([lic]);
+    await e.m.DB.prepare(
+      `INSERT INTO lecturas_papeles (doc_id, conductor_id, tipo, color, clase, confianza, legible, json)
+       VALUES (?, ?, 'licencia', 'verde', 'licencia', 94, 1, ?)`,
+    )
+      .bind(lic, a.id, JSON.stringify({ vence: '2029-04-08', legible: true }))
+      .run();
+    expect(await papelesPorLeer(e.m.DB, [a.id])).toEqual([]);
+    // Sin moto ni carro, la licencia de su tipo tiene su tarjeta en la ficha (antes no aparecía).
+    const { ficha } = await planDeConductor(e.env, e.m.DB, a.id, { cruces: 0, conVehiculo: true });
+    expect(ficha.documentos.find((d) => d.clave === 'licencia')).toMatchObject({
+      tipoLicencia: 'licencia_moto',
+      estado: 'revision',
+      accion: { tipo: 'papel', id: lic },
+    });
+    await e.config();
+    const f = await e.m.DB.prepare(
+      'SELECT estado, revisado_por, vence_en FROM conductor_documentos WHERE id = ?',
+    )
+      .bind(lic)
+      .first<{ estado: string; revisado_por: string; vence_en: string }>();
+    expect(f).toEqual({ estado: 'aprobado', revisado_por: ROBOT_ID, vence_en: '2029-04-08' });
+  });
+
+  it('sin lectura, o con la lectura en amarillo, la licencia se queda para una persona', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor Papeles Duda');
+    await e.config();
+    const lic = await licenciaPorPapeles(e.m, a.id);
+    await e.config();
+    const estado = async () =>
+      (
+        await e.m.DB.prepare('SELECT estado FROM conductor_documentos WHERE id = ?')
+          .bind(lic)
+          .first<{ estado: string }>()
+      )?.estado;
+    expect(await estado()).toBe('pendiente');
+    // La vuelta del robot ya la miró (aquí sin archivo de verdad): queda anotada y no se repite.
+    expect(await papelesPorLeer(e.m.DB, [a.id])).toEqual([]);
+    await e.m.DB.prepare(
+      `INSERT OR REPLACE INTO lecturas_papeles (doc_id, conductor_id, tipo, color, clase, confianza, legible, json)
+       VALUES (?, ?, 'licencia', 'amarillo', 'licencia', 70, 1, ?)`,
+    )
+      .bind(lic, a.id, JSON.stringify({ vence: '2029-04-08' }))
+      .run();
+    await e.config();
+    expect(await estado()).toBe('pendiente');
+  });
+
+  it('un PDF no pasa por la IA: queda anotado para una persona y no se vuelve a intentar', async () => {
+    const e = await escenario();
+    const a = await e.conductor('Conductor PDF');
+    const lic = await licenciaPorPapeles(e.m, a.id);
+    let llamadas = 0;
+    const env = {
+      ...e.env,
+      BUCKET: {
+        get: () => {
+          llamadas += 1;
+          return Promise.resolve({
+            httpMetadata: { contentType: 'application/pdf' },
+            arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)),
+          });
+        },
+      },
+    } as unknown as Env;
+    expect(await leerPapelesPendientes(env, e.m.DB, [a.id])).toEqual({ leidos: 0, tope: false });
+    const fila = await e.m.DB.prepare('SELECT color, motivo FROM lecturas_papeles WHERE doc_id = ?')
+      .bind(lic)
+      .first<{ color: string; motivo: string }>();
+    expect(fila).toEqual({ color: 'sin_ia', motivo: 'pdf' });
+    await leerPapelesPendientes(env, e.m.DB, [a.id]);
+    expect(llamadas).toBe(1);
   });
 });

@@ -713,6 +713,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-KYC-UN-SOLO-LUGAR](docs/candados/C-KYC-UN-SOLO-LUGAR.md) · C-KYC-UN-SOLO-LUGAR · en Verificaciones cada persona está en UN solo lugar, según su estado real (6 dic 2026, Richard vía Gerencia: «en "Aprobados" hay gente que no puede trabajar… muy confuso») — todos los países · servidor y panel del superadmin
 - [C-KYC-ZONA](docs/candados/C-KYC-ZONA.md) · C-KYC-ZONA · los Gerentes revisan la verificación de los conductores de su ciudad (15 dic 2026) — todos los países · servidor y panel del gerente
 - [C-LAMINA-PLAY-COLOR-APP](docs/candados/C-LAMINA-PLAY-COLOR-APP.md) · C-LAMINA-PLAY-COLOR-APP (26 nov 2026) — todos los países
+- [C-LECTURA-PAPELES](docs/candados/C-LECTURA-PAPELES.md) · C-LECTURA-PAPELES · el robot decide el título del vehículo y lee lo de «Tus papeles» (16 dic 2026, decisión de Gerencia dentro de la orden de Richard) — todos los países · servidor y panel
 - [C-LECTURA-REINTENTO](docs/candados/C-LECTURA-REINTENTO.md) · C-LECTURA-REINTENTO (30 oct 2026) — todos los países
 - [C-LECTURA-SIN-CASILLA](docs/candados/C-LECTURA-SIN-CASILLA.md) · C-LECTURA-SIN-CASILLA · La lectura automática de los documentos de verificación ya no depende de la casilla del aviso (12 dic 2026, decisión de negocio de Richard por Gerencia) — todos los países · servidor, panel, política y términos
 - [C-LECTURA-TOLERANTE](docs/candados/C-LECTURA-TOLERANTE.md) · C-LECTURA-TOLERANTE y borrador con campos que crecen (revisor, 25 nov 2026) — todos los países · servidor y compartido
@@ -1263,6 +1264,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TIENDAS-REEMPLAZO-ELEGIDO](docs/candados/C-TIENDAS-REEMPLAZO-ELEGIDO.md) · C-TIENDAS-REEMPLAZO-ELEGIDO (ETP-4, 3 nov 2026). Todos los países (Tiendas sigue solo en el sitio de pruebas).
 - [C-TIENDAS-REEMPLAZOS](docs/candados/C-TIENDAS-REEMPLAZOS.md) · C-TIENDAS-REEMPLAZOS (29 oct 2026) — todos los países
 - [C-TIENDAS-VITRINA](docs/candados/C-TIENDAS-VITRINA.md) · C-TIENDAS-VITRINA · El cliente ve y compra en las tiendas cercanas (28 oct 2026)
+- [C-TOPE-ROBOT-POR-CONDUCTOR](docs/candados/C-TOPE-ROBOT-POR-CONDUCTOR.md) · C-TOPE-ROBOT-POR-CONDUCTOR · el tope del robot cuenta identidades de conductores distintos, no cada papel (16 dic 2026, caso de Isaías Villanueva) — todos los países · servidor
 - [C-TOPE-VUELTA-8000](docs/candados/C-TOPE-VUELTA-8000.md) · C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países
 - [C-TOPES-PAIS](docs/candados/C-TOPES-PAIS.md) · C-TOPES-PAIS: topes por país y moneda; un país incompleto no se enciende (19 oct 2026)
 - [C-TOPES-SALDO-MONEDA](docs/candados/C-TOPES-SALDO-MONEDA.md) · C-TOPES-SALDO-MONEDA — los topes de la carga de saldo a mano van en la moneda del país (19 nov 2026) — Perú
@@ -1298,6 +1300,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VENTA-MOTIVO](docs/candados/C-VENTA-MOTIVO.md) · C-VENTA-MOTIVO · cada rechazo de una venta de saldo dice por qué (13 dic 2026, Gerencia) — todos los países · servidor y panel del gerente
 - [C-VER-VIDEO](docs/candados/C-VER-VIDEO.md) · C-VER-VIDEO: «Ver video», la pieza reutilizable de videos cortos de ayuda (21 nov 2026, pedido de Richard) — todos los países
 - [C-VERIFICACION-IA-RESPONDE](docs/candados/C-VERIFICACION-IA-RESPONDE.md) · C-VERIFICACION-IA-RESPONDE y C-AJUSTES-PAIS-PROPIO: la comprobación de fotos contesta de verdad, y Ajustes guarda cada país en su país (20 nov 2026) — todos los países
+- [C-VERIFICACION-MAS-VIEJA-PRIMERO](docs/candados/C-VERIFICACION-MAS-VIEJA-PRIMERO.md) · C-VERIFICACION-MAS-VIEJA-PRIMERO · en «Por revisar», quien lleva más tiempo esperando va arriba (16 dic 2026, Richard por Gerencia: «el de 14 horas debe de estar de primero… y el de hace una hora debe estar de último en la fila») — todos los países · servidor y panel
 - [C-VERIFICACION-UNICA](docs/candados/C-VERIFICACION-UNICA.md) · C-VERIFICACION-UNICA y C-BARRA-ACTIVACION · Todo lo de un conductor se decide en Verificaciones, con su barra de activación (Richard, conductor real de Tucaní, 23 nov 2026) — todos los países
 - [C-VERIFICACIONES-BANDEJA](docs/candados/C-VERIFICACIONES-BANDEJA.md) · C-VERIFICACIONES-BANDEJA: Verificaciones del superadmin rehecha, la lista arriba y las reglas aparte (22 nov 2026, Gerencia) — todos los países
 - [C-VERIFICACIONES-EN-VIVO](docs/candados/C-VERIFICACIONES-EN-VIVO.md) · C-VERIFICACIONES-EN-VIVO · Verificaciones se actualiza sola, suena una vez por verificación nueva y avisa al equipo por correo y al aparato (Richard, 23 nov 2026) — todos los países

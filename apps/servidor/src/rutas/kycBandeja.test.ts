@@ -164,14 +164,26 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     return { m, admin, jose, ana };
   }
 
-  it('cada pestaña trae lo suyo, «Por revisar» con lo más nuevo arriba, y los totales por pestaña', async () => {
+  it('cada pestaña trae lo suyo, «Por revisar» con quien más espera arriba, y los totales por pestaña', async () => {
     const { m, admin } = await preparar();
     const r = await bandeja(m, admin.token);
     expect(r.estado).toBe(200);
-    // C-KYC-UN-SOLO-LUGAR: «Por revisar» es la cola de trabajo, lo más nuevo arriba.
+    // C-VERIFICACION-MAS-VIEJA-PRIMERO: «Por revisar» es la cola de trabajo, quien lleva más tiempo
+    // esperando arriba (José llegó antes que Ana).
     expect(r.datos.solicitudes.map((s: { nombre: string }) => s.nombre)).toEqual([
+      'José Pérez',
+      'Ana Ruiz',
+    ]);
+    // El selector «Orden» deja ver lo más nuevo primero; un enlace viejo («llegada») cae en la espera.
+    const enOrden = (x: { datos: { solicitudes: { nombre: string }[] } }) =>
+      x.datos.solicitudes.map((s) => s.nombre);
+    expect(enOrden(await bandeja(m, admin.token, 'orden=nuevo'))).toEqual([
       'Ana Ruiz',
       'José Pérez',
+    ]);
+    expect(enOrden(await bandeja(m, admin.token, 'orden=llegada'))).toEqual([
+      'José Pérez',
+      'Ana Ruiz',
     ]);
     // Marta tiene la identidad aprobada y no tiene vehículo: no puede trabajar todavía.
     expect(r.datos.totales).toEqual({

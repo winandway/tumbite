@@ -30,7 +30,7 @@ export const T_VERIFICACIONES = {
     // C-KYC-UN-SOLO-LUGAR: cada persona en una sola pestaña, según su estado real.
     porRevisar: 'Por revisar',
     porRevisarDetalle:
-      'Todo lo que alguien subió y nadie ha revisado, lo más nuevo arriba. Al revisarlo todo, la persona sale sola de aquí y pasa a su lugar.',
+      'Todo lo que alguien subió y nadie ha revisado. Arriba va quien lleva más tiempo esperando y abajo lo que acaba de llegar. Al revisarlo todo, la persona sale sola de aquí y pasa a su lugar.',
     puedenTrabajar: 'Pueden trabajar',
     puedenTrabajarDetalle:
       'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
@@ -116,7 +116,9 @@ export const T_VERIFICACIONES = {
     soloGrupo: (grupo: string) =>
       `Viendo solo a quienes tienen ${grupo.toLowerCase()} con vehículo aprobado.`,
     quitarGrupo: 'Quitar filtro',
-    ordenLlegada: 'Por llegada',
+    // C-VERIFICACION-MAS-VIEJA-PRIMERO: la primera opción es la de por defecto.
+    ordenEspera: 'Más tiempo esperando',
+    ordenNuevo: 'Lo más nuevo primero',
     ordenCerca: 'Más cerca de activarse',
     elegir: (n: string) => `Elegir a ${n}`,
     // C-REGALO-ARRANQUE-LOTE: el regalo de arranque a varios conductores marcados.
@@ -242,7 +244,7 @@ export const T_VERIFICACIONES = {
     } as Record<string, string>,
     porRevisar: 'To review',
     porRevisarDetalle:
-      'Everything someone uploaded that nobody has reviewed yet, newest first. Once everything is reviewed, the person leaves this tab and moves to where they belong.',
+      'Everything someone uploaded that nobody has reviewed yet. Whoever has waited longest is at the top, and what just arrived is at the bottom. Once everything is reviewed, the person leaves this tab and moves to where they belong.',
     puedenTrabajar: 'Can work',
     puedenTrabajarDetalle:
       'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
@@ -325,7 +327,8 @@ export const T_VERIFICACIONES = {
     soloGrupo: (grupo: string) =>
       `Showing only people with an approved vehicle in ${grupo.toLowerCase()}.`,
     quitarGrupo: 'Remove filter',
-    ordenLlegada: 'By arrival',
+    ordenEspera: 'Waiting longest',
+    ordenNuevo: 'Newest first',
     ordenCerca: 'Closest to activation',
     elegir: (n: string) => `Select ${n}`,
     darRegalo: (n: number) =>

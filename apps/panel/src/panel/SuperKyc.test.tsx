@@ -196,7 +196,17 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     ]);
     // Ya no existen «Pendientes», «Le falta algo» ni «Aprobadas».
     expect(screen.queryByRole('tab', { name: /Le falta algo|Aprobadas|Pendientes/ })).toBeNull();
-    expect(screen.getByText(/lo más nuevo arriba/)).toBeInTheDocument();
+    // C-VERIFICACION-MAS-VIEJA-PRIMERO: quien lleva más tiempo esperando arriba, y el orden arranca así.
+    expect(screen.getByText(/Arriba va quien lleva más tiempo esperando/)).toBeInTheDocument();
+    const orden = screen.getByTestId('orden-bandeja') as HTMLSelectElement;
+    expect(orden.value).toBe('espera');
+    expect(orden.options[0]?.textContent).toBe('Orden: Más tiempo esperando');
+    // La pregunta al servidor no lleva orden: el servidor ya ordena así por defecto.
+    expect(
+      llamadas.some(
+        (l) => l.url.includes('/datos/admin/kyc?estado=por_revisar') && !l.url.includes('orden='),
+      ),
+    ).toBe(true);
     await userEvent.click(screen.getByRole('tab', { name: 'No pueden trabajar todavía (2)' }));
     await waitFor(() =>
       expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=no_pueden'))).toBe(true),
