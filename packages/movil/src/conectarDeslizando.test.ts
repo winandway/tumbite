@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { altoTarjetaServicio, debeConfirmar } from './serviciosLogica';
+import { altoTarjetaServicio, debeConfirmar, identidadDeslizador } from './serviciosLogica';
 
 /**
  * C-CONECTAR-DESLIZANDO (Richard, 18 nov 2026; todos los países). En Driver, conectarse es deslizar
@@ -150,6 +150,23 @@ describe('C-DESLIZAR-NO-OCUPADO: un deslizador ocupado lo dice, y las pruebas es
     const s = leer('packages/movil/src/Deslizador.tsx');
     expect(s).toMatch(/const ocupado = esperando \|\|/);
     expect(s.match(/aria-busy=\{ocupado\}/g)).toHaveLength(2);
+  });
+  it('cuando la tarjeta pasa de «conectar» a «desconectar» es OTRO deslizador (nace libre); si solo cambia el texto, es el mismo', () => {
+    const conectar = identidadDeslizador({
+      variante: 'tarjeta',
+      testID: 'servicio-comida',
+      sentido: 'conectar',
+    });
+    const desconectar = identidadDeslizador({ variante: 'tarjeta', testID: 'servicio-comida' });
+    expect(conectar).not.toBe(desconectar);
+    expect(identidadDeslizador({ variante: 'accion', testID: 'conectarme' })).not.toBe(
+      identidadDeslizador({ variante: 'accion', testID: 'desconectarme' }),
+    );
+    expect(identidadDeslizador({ variante: 'accion', testID: 'viaje-llegue' })).toBe(
+      identidadDeslizador({ variante: 'accion', testID: 'viaje-llegue' }),
+    );
+    const s = leer('packages/movil/src/Deslizador.tsx');
+    expect(s).toMatch(/<DeslizadorUno key=\{identidadDeslizador\(props\)\}/);
   });
   it('la ayuda de deslizar de las pruebas espera a que el deslizador no esté ocupado', () => {
     const s = leer('e2e/recorrido/deslizar.ts');
