@@ -56,6 +56,28 @@ que es la primera oleada.
 **Regla del viaje (C-VIAJE-EN-SU-ESTADO):** el viaje y el pedido viven en el estado donde empiezan. Mientras no
 exista el modo visitante, una cuenta que pide en otro estado encendido recibe un aviso claro.
 
+## 02. Foto de las quince zonas antes de corregir su estado (producción, 2026-12-16 12:06 UTC, solo lectura)
+
+Para volver atrás: escribir de nuevo este `region` en cada zona (la auditoría del equipo guarda lo mismo).
+
+| Zona                 | Nombre                                    | Estado escrito hoy |
+| -------------------- | ----------------------------------------- | ------------------ |
+| VE-ARA-MARACAY       | Maracay                                   | «ARA»              |
+| VE-BOL-CAICARA       | Caicara del Orinoco                       | «»                 |
+| VE-BOL-CIUDADBOLIVAR | Ciudad Bolívar                            | «»                 |
+| VE-BOL-CIUDADPIAR    | Angostura (Ciudad Piar y La Paragua)      | «»                 |
+| VE-BOL-ELCALLAO      | El Callao                                 | «»                 |
+| VE-BOL-ELPALMAR      | El Palmar                                 | «»                 |
+| VE-BOL-GUASIPATI     | Guasipati                                 | «»                 |
+| VE-BOL-GUAYANA       | Puerto Ordaz y San Félix (Ciudad Guayana) | «»                 |
+| VE-BOL-MARIPA        | Maripa                                    | «»                 |
+| VE-BOL-SANTAELENA    | Santa Elena de Uairén                     | «»                 |
+| VE-BOL-TUMEREMO      | Tumeremo                                  | «»                 |
+| VE-BOL-UPATA         | Upata                                     | «»                 |
+| VE-CAR-VALENCIA      | Valencia                                  | «CAR»              |
+| VE-MER-ELVIGIA       | El Vigía                                  | «MER»              |
+| VE-MER-TUCANI        | Tucaní                                    | «MER»              |
+
 ## 0. En una línea
 
 Una base por cada estado con movimiento (Bolívar, Mérida, Carabobo y Aragua), y la central con lo que es de todo el país y
