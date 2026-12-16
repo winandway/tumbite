@@ -7,3 +7,5 @@
 - **Qué NO tocar:** no se saca de `CADA_MINUTO_SIEMPRE` nada de despacho, pánico ni señal del conductor, y nada crítico se espacia (C-SENAL-NO-DESCONECTA, C-APP-NO-APAGA-EL-RASTREO, C-AVISO-ANTES-DE-DESCONECTAR siguen intactos). Ninguna tarea de dinero cambia de ritmo. Esto es un alivio: la raíz es F0-5 (menos llamadas del Driver por vuelta).
 
 - **Ampliación (16 dic 2026, 16:30 UTC, condición dada por Gerencia):** con la ventana hasta las 15, a las 16:10-16:24 UTC hubo 54 «overloaded» con 58 conductores (hora del almuerzo en Venezuela). La primera ventana va ahora de 11:00 a 18:00 UTC. La prueba de las horas pico lo exige.
+
+- **Todo el día (16 dic, 17:25 UTC, Gerencia):** para que a las 18:00 no vuelva la tormenta de las 16:10, la ventana es todo el día (`[[0, 24]]`). Lo que puede esperar corre cada 5 minutos a cualquier hora. Se vuelve a la ventana de antes solo cuando la app nueva de Driver (C-SONDEO-UNA-LLAMADA) esté en manos de los conductores y se mida. Prueba en `relojHoraPico.test.ts` (con la ventana anterior falla a las 01:00, 06:00, 10:00, 18:00 y 20:00).

@@ -18,11 +18,10 @@ import {
 describe('C-RELOJ-HORA-PICO', () => {
   const cadaMinuto = TAREAS_RELOJ.filter((t) => !t.cada && !t.fondo);
 
-  it('la hora pico es 11:00-18:00 y 21:00-01:00 UTC (hasta las 18 desde la tormenta de las 16:10 del 16 dic)', () => {
-    for (const h of ['11', '12', '14', '15', '16', '17', '21', '23', '00'])
-      expect(esHoraPico(`2026-12-16T${h}:30`)).toBe(true);
-    for (const h of ['01', '06', '10', '18', '20'])
-      expect(esHoraPico(`2026-12-16T${h}:30`)).toBe(false);
+  it('la hora pico es todo el día (desde el 16 dic, hasta medir la app nueva de Driver)', () => {
+    for (let h = 0; h < 24; h++)
+      for (const m of ['00', '30', '59'])
+        expect(esHoraPico(`2026-12-16T${String(h).padStart(2, '0')}:${m}`)).toBe(true);
   });
 
   it('lo de dinero y despacho corre en cada vuelta de la hora pico', () => {
@@ -58,8 +57,8 @@ describe('C-RELOJ-HORA-PICO', () => {
     // Ninguna cae en un minuto múltiplo de cinco (el de las horarias escalonadas y la media hora).
     for (const m of ['00', '20', '30', '40'])
       expect(espaciables.filter((t) => cadaMinutoLeToca(t, `2026-12-16T12:${m}`))).toEqual([]);
-    // Fuera de la hora pico, todas en cada vuelta, como siempre.
-    expect(espaciables.every((t) => cadaMinutoLeToca(t, '2026-12-16T07:13'))).toBe(true);
+    // Con la hora pico todo el día, también a las 07:13 corre solo la que le toca.
+    expect(espaciables.every((t) => cadaMinutoLeToca(t, '2026-12-16T07:13'))).toBe(false);
   });
 
   it('la vuelta real de la hora pico no corre la que no es su minuto', async () => {

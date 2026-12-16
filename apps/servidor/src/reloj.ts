@@ -79,10 +79,10 @@ export function yaEsSuMinuto(
  * juntas): así cada vuelta carga una quinta parte de ellas. Las críticas (dinero) y las de
  * `CADA_MINUTO_SIEMPRE` (despacho, pánico, señal del conductor) siguen cada minuto, sin cambio.
  */
-export const HORAS_PICO_UTC: readonly (readonly [number, number])[] = [
-  [11, 18],
-  [21, 25],
-];
+// Todo el día desde las 17:25 UTC del 16 dic (Gerencia): hasta que la app nueva de Driver
+// (C-SONDEO-UNA-LLAMADA) esté en manos de los conductores y se mida. Volver a [11,18] y [21,25] solo
+// con esa medición.
+export const HORAS_PICO_UTC: readonly (readonly [number, number])[] = [[0, 24]];
 export const MINUTOS_EN_HORA_PICO = 5;
 export const CADA_MINUTO_SIEMPRE: ReadonlySet<string> = new Set([
   'ofertas',

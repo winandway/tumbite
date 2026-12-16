@@ -90,3 +90,48 @@ describe('C-DRIVER-LIVIANO · memoria corta', () => {
     expect(lecturas).toBe(2);
   });
 });
+
+describe('C-DRIVER-MEMORIA-POR-CONDUCTOR', () => {
+  it('lo pesado del panel de servicios se lee de la base 1 vez cada 30 s por conductor, y se relee en el acto si él escribe', async () => {
+    const { m, medidor, rep } = await escenario();
+    forzarMemoriaCorta(true);
+    const consultas = async () =>
+      (
+        await medidor.medir(async () => {
+          const x = await m.llamar('GET', '/datos/conductor/panel-servicios', undefined, rep.token);
+          expect(x.estado).toBe(200);
+        })
+      ).lecturas.filter((l) => !/FROM sesiones|usuario_papeles/.test(l.sql)).length;
+    expect(await consultas()).toBeGreaterThan(5);
+    // Los siguientes sondeos (cada 5 s en la app) solo leen lo que cambia desde afuera (conectado, lo
+    // que lleva, el bloque de Flex): pocas consultas, nunca las de sus servicios.
+    for (let i = 0; i < 5; i++) expect(await consultas()).toBeLessThanOrEqual(5);
+    // Su ubicación (cada pocos segundos) no lo olvida: si no, no se ahorraría nada.
+    await m.llamar('POST', '/datos/repartidor/ubicacion', { lat: 25.771, lng: -80.191 }, rep.token);
+    expect(await consultas()).toBeLessThanOrEqual(5);
+    // Cualquier otra escritura suya lo olvida: el siguiente se lee de nuevo.
+    await m.llamar(
+      'POST',
+      '/datos/conductor/zona-por-ubicacion',
+      { lat: 25.771, lng: -80.191 },
+      rep.token,
+    );
+    expect(await consultas()).toBeGreaterThan(5);
+  });
+
+  it('lo que cambia desde afuera (lo que lleva) se ve en el acto, aunque lo pesado esté en memoria', async () => {
+    const { m, rep } = await escenario();
+    forzarMemoriaCorta(true);
+    const panel = async () =>
+      (await m.llamar('GET', '/datos/conductor/panel-servicios', undefined, rep.token)).datos as {
+        lleva: unknown;
+      };
+    expect((await panel()).lleva).toBeNull();
+    await m.DB.prepare(
+      "INSERT INTO conductor_ocupacion (conductor_id, tipo, pedidos) VALUES (?, 'comida', 1)",
+    )
+      .bind(rep.id)
+      .run();
+    expect((await panel()).lleva).not.toBeNull();
+  });
+});
