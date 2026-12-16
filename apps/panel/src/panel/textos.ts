@@ -107,8 +107,8 @@ const es = {
     'manager-permissions': 'Permisos de gerentes',
     'driver-notices': 'Avisos a conductores',
     'public-status': 'Estado público',
-    // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
-    'zone-manager-applications': 'Postulaciones de Gerente de Zona',
+    // C-POSTULACION-GERENTE / C-CANDIDATO-GERENTE: los candidatos (la web y el registro fuera de zona).
+    'zone-manager-applications': 'Candidatos a Gerente de Zona',
     approvals: 'Para aprobar',
     rides: 'Viajes · Emergencias y tarifas',
     // C-MENU-POR-USO: abre y cierra países y servicios; nunca aprueba conductores ni motos.
@@ -238,7 +238,7 @@ const en: T = {
     'manager-permissions': 'Manager permissions',
     'driver-notices': 'Driver notices',
     'public-status': 'Public status',
-    'zone-manager-applications': 'Zone Manager applications',
+    'zone-manager-applications': 'Zone Manager candidates',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',
     moto: 'Countries and services',

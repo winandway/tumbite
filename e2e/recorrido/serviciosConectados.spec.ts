@@ -127,6 +127,12 @@ for (const idioma of ['es', 'en'] as const)
     );
     sqlLocalTexto(`INSERT INTO kyc (usuario_id, estado, doc_tipo, doc_frente, selfie, enviado_en, revisado_en, revisado_por, proxima_revision)
       VALUES ('${c}', 'aprobado', 'licencia', 'kyc/doc', 'kyc/selfie', datetime('now','-3 days'), datetime('now','-2 days'), '${admin.id}', date('now','+1 year'))`);
+    // C-DESLIZAR-NO-OCUPADO (16 dic 2026): la placa de las capturas es fija y es única en la base. Si la
+    // prueba corre otra vez sobre la misma base, la moto de la vuelta anterior suelta su placa (nunca se
+    // borra nada ajeno: solo las motos de esta prueba).
+    sqlLocalTexto(
+      `UPDATE vehiculos SET placa = placa || '-' || substr(id, -6) WHERE placa = '${P.placa}' AND id LIKE 'veh-sc-%'`,
+    );
     sqlLocalTexto(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
       VALUES ('${v}', '${c}', 'moto', 'Honda', 'PCX 160', 'Blanco', '${P.placa}', '${P.estado}', 2024, 1, 'aprobado')`);
     for (const [tipo, estado, motivo] of [
@@ -194,6 +200,13 @@ for (const idioma of ['es', 'en'] as const)
       },
       [cond.token, c, idioma],
     );
+    // C-DESLIZAR-NO-OCUPADO: la billetera llega tarde a propósito, como en las máquinas lentas de
+    // GitHub. Así el rato en que la tarjeta ya se ve conectada y el deslizador sigue ocupado dura
+    // siempre, y la prueba tiene que esperar a que se libere en vez de tener suerte.
+    await ctx.route('**/datos/billetera', async (r) => {
+      await new Promise((listo) => setTimeout(listo, 2_000));
+      await r.continue();
+    });
     const p = await ctx.newPage();
     const foto = async (nombre: string, completa = false) => {
       if (process.env.CAPTURAS === '1')

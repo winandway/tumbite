@@ -53,7 +53,8 @@ export const TEXTOS_ESTADO = {
     hace90: `Hace ${DIAS_HISTORIAL_ESTADO} días`,
     hace30: 'Hace 30 días',
     hoy: 'Hoy',
-    disponibilidad: 'disponible',
+    medidoDesde: '{p} % · medido desde el {f}',
+    midiendoDesde: 'Midiendo desde el {f}',
     sinRegistros: 'Sin registros',
     sinIncidentes: 'Sin problemas medidos',
     historial: 'Incidentes anteriores',
@@ -95,7 +96,8 @@ export const TEXTOS_ESTADO = {
     hace90: `${DIAS_HISTORIAL_ESTADO} days ago`,
     hace30: '30 days ago',
     hoy: 'Today',
-    disponibilidad: 'uptime',
+    medidoDesde: '{p} % uptime · measured since {f}',
+    midiendoDesde: 'Measuring since {f}',
     sinRegistros: 'No data',
     sinIncidentes: 'No measured issues',
     historial: 'Past incidents',
@@ -117,6 +119,15 @@ export const TEXTOS_ESTADO = {
 const local = (idioma: Idioma) => (idioma === 'en' ? 'en-US' : 'es');
 
 /** «Dec 15, 2026, 4:27 PM» en la zona del visitante. */
+/** «16 dic» / «Dec 16» de una fecha «AAAA-MM-DD» (día UTC, como las barras). */
+export const diaCorto = (fecha: string, idioma: Idioma) =>
+  new Intl.DateTimeFormat(local(idioma), { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .format(new Date(`${fecha}T12:00:00Z`))
+    .replace('.', '');
+
+/** 100 % se escribe «100»; lo demás con dos decimales, como Statuspage («99.98»). */
+const porcentaje = (p: number) => (p >= 100 ? '100' : p.toFixed(2));
+
 export const horaLocal = (iso: string, idioma: Idioma) =>
   new Intl.DateTimeFormat(local(idioma), { dateStyle: 'medium', timeStyle: 'short' }).format(
     new Date(iso),
@@ -467,9 +478,14 @@ export function Estado({ idioma }: { idioma: Idioma }) {
                     {/* En el celular, como los grandes, se ven los últimos 30 días. */}
                     <span className="est-solo-ancho">{t.hace90}</span>
                     <span className="est-solo-angosto">{t.hace30}</span>
-                    {c.disponibilidad !== null ? (
-                      <span>
-                        {c.disponibilidad.toFixed(2)} % {t.disponibilidad}
+                    {/* C-ESTADO-DISPONIBILIDAD-MEDIDA: el porcentaje solo sobre lo medido y diciendo desde cuándo. */}
+                    {c.medidoDesde ? (
+                      <span className="est-medido-desde">
+                        {c.disponibilidad !== null
+                          ? t.medidoDesde
+                              .replace('{p}', porcentaje(c.disponibilidad))
+                              .replace('{f}', diaCorto(c.medidoDesde, idioma))
+                          : t.midiendoDesde.replace('{f}', diaCorto(c.medidoDesde, idioma))}
                       </span>
                     ) : null}
                     <span>{t.hoy}</span>

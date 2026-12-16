@@ -229,11 +229,12 @@ export async function altaConductor(
     .bind(d.zonaId)
     .first<{ id: string; pais: string; nombre: string }>();
   if (!zona || !enAlcance(zona)) throw new ErrorDatos('No encontramos esa ciudad.', 'zonaId', 404);
-  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: tampoco desde el panel entra un conductor a una zona sin su
-  // contacto de pánico (donde se exige). Se dice antes de escribir nada.
+  // C-ZONA-SIN-PANICO-SIN-CONDUCTORES: tampoco desde el panel entra un conductor a una zona que todavía
+  // no recibe conductores. Se dice antes de escribir nada, sin hablar del contacto de pánico
+  // (C-SIN-AVISO-PANICO-SIN-RESPONSABLE, 15 dic 2026).
   if (!(await zonaRecibeConductores(db, zona.id)))
     throw new ErrorDatos(
-      'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
+      'Esta ciudad todavía no recibe conductores. Escribe al equipo de Divoox para abrirla.',
       'zonaId',
       409,
       'zona_sin_conductores',

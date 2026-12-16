@@ -162,6 +162,9 @@ export const DIAS_HISTORIAL_ESTADO = 90;
  * C-ESTADO-MEDIDO: la medición más reciente vale este tiempo. Más vieja (o ausente) = «Sin datos».
  * Cuatro minutos: la vuelta corre cada minuto y salta los minutos 20, 30 y 40 (C-PAGINA-ESTADO-MINUTOS).
  */
+/** C-ESTADO-DISPONIBILIDAD-MEDIDA: minutos observados que hacen falta para dar un porcentaje. */
+export const MINUTOS_PARA_DISPONIBILIDAD = 24 * 60;
+
 export const MS_MEDICION_VIGENTE = 4 * 60_000;
 
 /**
@@ -204,7 +207,13 @@ export type EstadoPublico = {
     clave: ComponenteEstado;
     nivel: NivelEstado;
     dias: DiaEstado[];
+    /**
+     * C-ESTADO-DISPONIBILIDAD-MEDIDA: el porcentaje sale SOLO de los minutos observados, y es null
+     * mientras haya menos de 24 horas observadas (la página dice «Midiendo desde…»).
+     */
     disponibilidad: number | null;
+    /** Primer día con algo observado (medición o incidente registrado), «AAAA-MM-DD»; null si ninguno. */
+    medidoDesde: string | null;
   }[];
   activos: IncidentePublico[];
   mantenimientos: IncidentePublico[];

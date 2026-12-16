@@ -6,6 +6,7 @@ import {
   NIVEL_DE_GRAVEDAD,
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
+  MINUTOS_PARA_DISPONIBILIDAD,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -658,7 +659,7 @@ export function diasDe(
   incidentes: IncidentePublico[],
   ahora: number,
   porDia: Map<string, DiaGuardado['m']> = new Map(),
-): { dias: DiaEstado[]; disponibilidad: number | null } {
+): { dias: DiaEstado[]; disponibilidad: number | null; medidoDesde: string | null } {
   const hoy = Date.UTC(
     new Date(ahora).getUTCFullYear(),
     new Date(ahora).getUTCMonth(),
@@ -670,6 +671,7 @@ export function diasDe(
   const dias: DiaEstado[] = [];
   let observados = 0;
   let perdidos = 0;
+  let medidoDesde: string | null = null;
   for (let k = DIAS_HISTORIAL_ESTADO - 1; k >= 0; k--) {
     const ini = hoy - k * DIA_MS;
     const finDia = Math.min(ini + DIA_MS, ahora);
@@ -691,6 +693,7 @@ export function diasDe(
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
+    if (!medidoDesde && (medidos > 0 || minutosIncidente > 0)) medidoDesde = fecha;
     if (medidos > 0) {
       observados += medidos;
       perdidos += Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
@@ -706,9 +709,12 @@ export function diasDe(
       medidos,
     });
   }
+  // C-ESTADO-DISPONIBILIDAD-MEDIDA: sin 24 horas observadas no hay porcentaje (sería presumir).
   const disponibilidad =
-    observados > 0 ? Math.max(0, Math.round((1 - perdidos / observados) * 10_000) / 100) : null;
-  return { dias, disponibilidad };
+    observados >= MINUTOS_PARA_DISPONIBILIDAD
+      ? Math.max(0, Math.round((1 - perdidos / observados) * 10_000) / 100)
+      : null;
+  return { dias, disponibilidad, medidoDesde };
 }
 
 /** Arma el estado público con lo guardado y la última medición. Sin escribir nada. */
@@ -1012,27 +1018,57 @@ const TEXTOS_AUTO = {
   publicacionListaEn: 'The update is complete. Everything is working normally.',
 } as const;
 
-/** Lo abre una publicación (GitHub, firmado): un mantenimiento corto que el reloj cierra solo. */
-export async function abrirMantenimientoPublicacion(
+/** C-ESTADO-SIN-DESPLIEGUES: cuántas publicaciones guarda el registro interno. */
+export const PUBLICACIONES_EN_REGISTRO = 30;
+const CLAVE_PUBLICACIONES = 'estado_publicaciones';
+
+/**
+ * C-ESTADO-SIN-DESPLIEGUES (16 dic 2026, Gerencia, como GitHub, Stripe y Uber): una publicación ya NO
+ * abre una entrada pública. Publicamos muchas veces al día y una página llena de «actualizaciones»
+ * tapa los incidentes reales. La publicación queda SOLO en el registro interno (una fila de config,
+ * las últimas 30), que ve el equipo en «Estado público». El mantenimiento público es solo el que el
+ * equipo programa a mano, con inicio y fin. Devuelve si la versión es nueva en el registro.
+ */
+export async function registrarPublicacion(
   db: D1Database,
   version: string,
   ahora = Date.now(),
-): Promise<string | null> {
-  return crearIncidente(db, {
-    tipo: 'mantenimiento',
-    origen: 'publicacion',
-    clave: `publicacion:${version}`,
-    tituloEs: TEXTOS_AUTO.publicacionTituloEs,
-    tituloEn: TEXTOS_AUTO.publicacionTituloEn,
-    componentes: [...COMPONENTES_ESTADO],
-    gravedad: 'menor',
-    estado: 'en_curso',
-    inicio: new Date(ahora).toISOString(),
-    finPrevisto: new Date(ahora + MINUTOS_MANTENIMIENTO_PUBLICACION * 60_000).toISOString(),
-    textoEs: TEXTOS_AUTO.publicacionEs,
-    textoEn: TEXTOS_AUTO.publicacionEn,
-    creadoPor: '',
-  });
+): Promise<boolean> {
+  const previas = await leerPublicaciones(db);
+  if (previas.some((p) => p.version === version)) return false;
+  const lista = [{ version, en: new Date(ahora).toISOString() }, ...previas].slice(
+    0,
+    PUBLICACIONES_EN_REGISTRO,
+  );
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?1, ?2)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(CLAVE_PUBLICACIONES, JSON.stringify(lista))
+    .run();
+  return true;
+}
+
+/** Las últimas publicaciones (la más nueva primero), solo para el equipo. */
+export async function leerPublicaciones(
+  db: D1Database,
+): Promise<{ version: string; en: string }[]> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_PUBLICACIONES)
+    .first<{ valor: string }>();
+  try {
+    const v = JSON.parse(f?.valor ?? '[]') as unknown;
+    return Array.isArray(v)
+      ? v.filter(
+          (x): x is { version: string; en: string } =>
+            typeof x?.version === 'string' && typeof x?.en === 'string',
+        )
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 /**

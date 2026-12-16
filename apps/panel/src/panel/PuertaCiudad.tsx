@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   type Idioma,
+  type InvitacionGerente,
   type LugarCuenta,
   type RespuestaLugarCuenta,
   ErrorApi,
@@ -9,6 +10,9 @@ import {
   faltaCiudad,
   leerLugarCuenta,
   lugarEscrito,
+  mensajeInvitacionGerente,
+  PAGINAS,
+  enIdiomaDireccion,
   useBorrador,
 } from '@tumbite/compartido';
 import { SesionArmazon } from './armazon/Armazon';
@@ -43,6 +47,27 @@ function omitir(cuenta: string) {
     // Sin almacenamiento: la sugerencia vuelve la próxima vez; no bloquea nada.
   }
 }
+/**
+ * C-CANDIDATO-GERENTE (15 dic 2026) — todos los países. Su ciudad no tiene servicio o no tiene Gerente
+ * de Zona: se le dan las gracias y se le invita a ser el Gerente de Zona (nunca «no hay servicio» ni
+ * «no hay gerente»). «Ahora no» la guarda en esta computadora y no vuelve.
+ */
+const LLAVE_INVITACION = (cuenta: string) => `divoox.invitacion-gerente.${cuenta}`;
+function invitacionCerrada(cuenta: string): boolean {
+  try {
+    return window.localStorage.getItem(LLAVE_INVITACION(cuenta)) === '1';
+  } catch {
+    return false;
+  }
+}
+function cerrarInvitacion(cuenta: string) {
+  try {
+    window.localStorage.setItem(LLAVE_INVITACION(cuenta), '1');
+  } catch {
+    // Sin almacenamiento: la invitación vuelve la próxima vez; no bloquea nada.
+  }
+}
+
 const T = {
   es: {
     titulo: '¿En qué ciudad estás?',
@@ -94,7 +119,9 @@ type Estado =
   | { paso: 'libre' }
   | { paso: 'pedir' }
   | { paso: 'sugerir' }
-  | { paso: 'espera'; lugar: string };
+  | { paso: 'espera'; lugar: string; invitacion?: InvitacionGerente | null }
+  | { paso: 'invitar'; invitacion: InvitacionGerente }
+  | { paso: 'franja'; invitacion: InvitacionGerente };
 
 export function PuertaCiudad({
   activa,
@@ -132,6 +159,10 @@ export function PuertaCiudad({
         // Tiene zona pero no su lugar: se sugiere, sin bloquear (C-CIUDADES-MUNICIPIOS). Solo si el
         // servidor lo dice de verdad (lugar null y zona puesta); una respuesta sin esos datos no cuenta.
         else if (r.lugar === null && r.zona && !omitida(cuenta)) setEstado({ paso: 'sugerir' });
+        // C-INVITACION-SIN-EMPUJAR: al volver a entrar, la invitación es una franja arriba de su
+        // pantalla, nunca una pantalla que la tapa (un restaurante no llegaba a «Mis repartidores»).
+        else if (r.invitarGerente && !invitacionCerrada(cuenta))
+          setEstado({ paso: 'franja', invitacion: r.invitarGerente });
         else setEstado({ paso: 'libre' });
       })
       .catch((e: unknown) => {
@@ -153,7 +184,9 @@ export function PuertaCiudad({
     try {
       const r = await pedir<RespuestaLugarCuenta>('PUT', '/datos/cuentas/lugar', { lugar });
       await b.limpiar();
-      if (r.enEspera) setEstado({ paso: 'espera', lugar: lugarEscrito(r.lugar ?? lugar) });
+      if (r.invitarGerente && !invitacionCerrada(cuenta))
+        setEstado({ paso: 'invitar', invitacion: r.invitarGerente });
+      else if (r.enEspera) setEstado({ paso: 'espera', lugar: lugarEscrito(r.lugar ?? lugar) });
       else setEstado({ paso: 'libre' });
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -164,6 +197,70 @@ export function PuertaCiudad({
 
   if (estado.paso === 'libre') return <>{children}</>;
   if (estado.paso === 'leyendo') return null;
+  if (estado.paso === 'franja') {
+    const m = mensajeInvitacionGerente(estado.invitacion, idioma);
+    return (
+      <>
+        <div className="aviso tarjeta-celular" data-testid="invitacion-gerente" role="status">
+          <strong>{m.titulo}</strong> <span>{m.texto}</span> <strong>{m.pregunta}</strong>{' '}
+          <a
+            className="boton chico"
+            href={`${enIdiomaDireccion(PAGINAS.zoneManagers, idioma)}?zona=${encodeURIComponent(estado.invitacion.zona)}`}
+            onClick={() => cerrarInvitacion(cuenta)}
+            data-testid="invitacion-gerente-abrir"
+          >
+            {m.boton}
+          </a>{' '}
+          <button
+            type="button"
+            className="boton terciario chico"
+            onClick={() => {
+              cerrarInvitacion(cuenta);
+              setEstado({ paso: 'libre' });
+            }}
+            data-testid="invitacion-gerente-ahora-no"
+          >
+            {t.ahoraNo}
+          </button>
+        </div>
+        {children}
+      </>
+    );
+  }
+  if (estado.paso === 'invitar') {
+    const m = mensajeInvitacionGerente(estado.invitacion, idioma);
+    const cerrar = () => {
+      cerrarInvitacion(cuenta);
+      setEstado({ paso: 'libre' });
+    };
+    return (
+      <section className="super puerta-ciudad" data-testid="invitacion-gerente">
+        <div className="tarjeta-form">
+          <h1>{m.titulo}</h1>
+          <p>{m.texto}</p>
+          <p>
+            <strong>{m.pregunta}</strong>
+          </p>
+          <a
+            className="boton"
+            href={`${enIdiomaDireccion(PAGINAS.zoneManagers, idioma)}?zona=${encodeURIComponent(estado.invitacion.zona)}`}
+            onClick={() => cerrarInvitacion(cuenta)}
+            data-testid="invitacion-gerente-abrir"
+          >
+            {m.boton}
+          </a>
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={cerrar}
+            data-testid="invitacion-gerente-ahora-no"
+          >
+            {t.ahoraNo}
+          </button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="super puerta-ciudad" data-testid="puerta-ciudad">
       <form

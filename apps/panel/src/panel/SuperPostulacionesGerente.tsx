@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
   ESTADOS_POSTULACION_GERENTE,
+  TEXTO_AREA,
+  TEXTO_ESTADO_POSTULACION,
+  TEXTO_HORARIO,
+  TEXTO_INVERSION,
   type EstadoPostulacionGerente,
   type Idioma,
+  almacenNavegador,
   enIdioma,
+  textoDe,
+  useBorrador,
 } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { AyudaAqui } from './AyudaAqui';
@@ -12,9 +19,13 @@ import type { Tono } from './diseno/estados';
 import { pedir } from './api';
 
 /**
- * C-POSTULACION-GERENTE (30 nov 2026): «Postulaciones de Gerente de Zona» en el superadmin. La lista
- * con sus cuatro estados (nueva, en revisión, aprobada, rechazada), la ficha completa y «Marcar como
- * prueba». Aprobar NO nombra a nadie: el cargo se da desde la ficha de la persona («Hacer Gerente de Zona»).
+ * C-POSTULACION-GERENTE (30 nov 2026): la lista de candidatos a Gerente de Zona en el superadmin, la
+ * ficha completa y «Marcar como prueba». Aprobar NO nombra a nadie: el cargo se da desde la ficha de la
+ * persona («Hacer Gerente de Zona»).
+ *
+ * C-CANDIDATO-GERENTE (15 dic 2026): «Candidatos a Gerente de Zona». Llegan de la web y del registro en
+ * una ciudad sin servicio o sin Gerente. Camino: nuevo → llamado → entrevista → aprobado o descartado.
+ * Filtro por país y ciudad, y la pestaña «Demanda por zona» (dónde se registra gente sin Gerente).
  */
 type Postulacion = {
   id: string;
@@ -39,23 +50,54 @@ type Postulacion = {
   esPrueba: boolean;
   nota: string;
   creadoEn: string;
+  origen?: 'web' | 'registro';
+  areas?: string[];
+  inversion?: string;
+  horarioLlamada?: string;
+};
+
+type Demanda = {
+  motivo: 'sin_servicio' | 'sin_gerente';
+  pais: string;
+  estado: string | null;
+  ciudad: string;
+  personas: number;
+  clientes: number;
+  conductores: number;
+  negocios: number;
+  candidatos: number;
 };
 
 const T = {
   es: {
-    titulo: 'Postulaciones de Gerente de Zona',
+    titulo: 'Candidatos a Gerente de Zona',
     texto:
-      'Las personas que se postularon desde divoox.com. Aprobar una postulación no nombra a nadie: el cargo se da desde su ficha en Verificaciones, en Repartidores o en Clientes, con «Hacer Gerente de Zona».',
-    estados: {
-      nueva: 'Nueva',
-      en_revision: 'En revisión',
-      aprobada: 'Aprobada',
-      rechazada: 'Rechazada',
-    } as Record<string, string>,
-    todas: 'Todas',
-    vacio: 'No hay postulaciones aquí.',
+      'Las personas que quieren ser Gerente de Zona: las que se postularon en divoox.com y las que se registraron en una ciudad sin servicio o sin Gerente. Aprobar no nombra a nadie: el cargo se da desde su ficha en Verificaciones, en Repartidores o en Clientes, con «Hacer Gerente de Zona».',
+    todas: 'Todos',
+    vacio: 'No hay candidatos aquí.',
     prueba: 'Prueba',
-    volver: '← Postulaciones de Gerente de Zona',
+    volver: '← Candidatos a Gerente de Zona',
+    vistaCandidatos: 'Candidatos',
+    vistaDemanda: 'Demanda por zona',
+    filtroPais: 'País',
+    filtroZona: 'Ciudad o zona',
+    filtrar: 'Filtrar',
+    limpiar: 'Limpiar',
+    desdeRegistro: 'Desde el registro',
+    desdeWeb: 'Desde la web',
+    demandaTexto:
+      'Cuántas personas se registraron en cada ciudad sin servicio o sin Gerente de Zona, y cuántos candidatos hay ahí. Arriba, donde más conviene buscar Gerente primero. Sin cuentas de prueba.',
+    demandaVacia: 'Todavía nadie se registró en una ciudad sin servicio o sin Gerente.',
+    colCiudad: 'Ciudad',
+    colMotivo: 'Situación',
+    colPersonas: 'Personas',
+    colClientes: 'Clientes',
+    colConductores: 'Conductores',
+    colNegocios: 'Negocios',
+    colCandidatos: 'Candidatos',
+    sinServicio: 'Sin servicio todavía',
+    sinGerente: 'Con servicio, sin Gerente',
+    verCandidatos: 'Ver candidatos',
     noExiste: 'Esa postulación no existe.',
     campos: {
       documento: 'Cédula o RIF',
@@ -67,11 +109,15 @@ const T = {
       experiencia: 'Experiencia dirigiendo gente o un negocio',
       horas: 'Horas al día',
       comoConsigue: 'Cómo conseguiría conductores, negocios y clientes',
-      lineas: '¿Conoce líneas de taxi o mototaxi?',
+      lineas: '¿Conoce conductores o líneas de taxi o moto?',
       redes: 'Redes o página de su negocio',
       porque: 'Por qué quiere el cargo',
       recibida: 'Recibida',
       idioma: 'Idioma de la página',
+      origen: 'De dónde llegó',
+      areas: 'Experiencia',
+      inversion: 'Publicidad local',
+      horario: 'Mejor horario para llamarlo',
     },
     horas: {
       '1-2': '1 a 2 horas',
@@ -93,19 +139,34 @@ const T = {
     ingles: 'Inglés',
   },
   en: {
-    titulo: 'Zone Manager applications',
+    titulo: 'Zone Manager candidates',
     texto:
-      'People who applied from divoox.com. Approving an application doesn’t appoint anyone: the role is given from their file in Verifications, Drivers or Customers, with “Make Zone Manager.”',
-    estados: {
-      nueva: 'New',
-      en_revision: 'Under review',
-      aprobada: 'Approved',
-      rechazada: 'Rejected',
-    } as Record<string, string>,
+      'People who want to be a Zone Manager: those who applied on divoox.com and those who signed up in a city without service or without a Zone Manager. Approving doesn’t appoint anyone: the role is given from their file in Verifications, Drivers or Customers, with “Make Zone Manager.”',
     todas: 'All',
-    vacio: 'No applications here.',
+    vacio: 'No candidates here.',
     prueba: 'Test',
-    volver: '← Zone Manager applications',
+    volver: '← Zone Manager candidates',
+    vistaCandidatos: 'Candidates',
+    vistaDemanda: 'Demand by area',
+    filtroPais: 'Country',
+    filtroZona: 'City or area',
+    filtrar: 'Filter',
+    limpiar: 'Clear',
+    desdeRegistro: 'From sign-up',
+    desdeWeb: 'From the website',
+    demandaTexto:
+      'How many people signed up in each city without service or without a Zone Manager, and how many candidates there are. Top rows are where to look for a Zone Manager first. Test accounts excluded.',
+    demandaVacia: 'Nobody has signed up in a city without service or without a Zone Manager yet.',
+    colCiudad: 'City',
+    colMotivo: 'Status',
+    colPersonas: 'People',
+    colClientes: 'Customers',
+    colConductores: 'Drivers',
+    colNegocios: 'Businesses',
+    colCandidatos: 'Candidates',
+    sinServicio: 'No service yet',
+    sinGerente: 'Service, no Zone Manager',
+    verCandidatos: 'See candidates',
     noExiste: 'That application doesn’t exist.',
     campos: {
       documento: 'National ID or tax ID',
@@ -117,11 +178,15 @@ const T = {
       experiencia: 'Experience leading people or a business',
       horas: 'Hours a day',
       comoConsigue: 'How they would bring in drivers, businesses and customers',
-      lineas: 'Knows taxi or moto-taxi lines?',
+      lineas: 'Knows drivers or taxi or motorcycle groups?',
       redes: 'Social media or website',
       porque: 'Why they want the role',
       recibida: 'Received',
       idioma: 'Page language',
+      origen: 'Came from',
+      areas: 'Experience',
+      inversion: 'Local advertising',
+      horario: 'Best time to call',
     },
     horas: {
       '1-2': '1 to 2 hours',
@@ -170,6 +235,7 @@ export function SuperPostulacionesGerente({
 const TONO: Record<EstadoPostulacionGerente, Tono> = {
   nueva: 'pendiente',
   en_revision: 'pendiente',
+  entrevista: 'pendiente',
   aprobada: 'hecho',
   rechazada: 'problema',
 };
@@ -179,24 +245,39 @@ const tonoDe = (e: EstadoPostulacionGerente) => new Map(Object.entries(TONO)).ge
 const nombreDe = (tabla: Record<string, string>, clave: string) =>
   new Map(Object.entries(tabla)).get(clave) ?? clave;
 
+/** El nombre de un estado en el idioma del panel (Nuevo, Llamado, Entrevista, Aprobado, Descartado). */
+const estadoDe = (e: string, idioma: Idioma) => textoDe(TEXTO_ESTADO_POSTULACION, e, idioma);
+
 function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const inicial = new URLSearchParams(window.location.search).get('estado') ?? 'nueva';
-  const [estado, setEstado] = useState(inicial);
+  const busqueda = new URLSearchParams(window.location.search);
+  const [vista, setVista] = useState(
+    busqueda.get('vista') === 'demanda' ? 'demanda' : 'candidatos',
+  );
+  const [estado, setEstado] = useState(busqueda.get('estado') ?? 'nueva');
+  const [pais, setPais] = useState(busqueda.get('pais') ?? '');
+  const [zona, setZona] = useState(busqueda.get('zona') ?? '');
+  const [filtro, setFiltro] = useState({ pais, zona });
   const [lista, setLista] = useState<Postulacion[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
+    if (vista !== 'candidatos') return;
     let vivo = true;
+    const q = new URLSearchParams();
+    if (estado) q.set('estado', estado);
+    if (filtro.pais) q.set('pais', filtro.pais);
+    if (filtro.zona) q.set('zona', filtro.zona);
+    const cola = q.toString();
     pedir<{ postulaciones: Postulacion[] }>(
       'GET',
-      `/datos/admin/postulaciones-gerente${estado ? `?estado=${estado}` : ''}`,
+      `/datos/admin/postulaciones-gerente${cola ? `?${cola}` : ''}`,
     )
       .then((r) => vivo && setLista(r.postulaciones))
       .catch((e: unknown) => vivo && setError(e instanceof Error ? e.message : String(e)));
     return () => {
       vivo = false;
     };
-  }, [estado]);
+  }, [estado, filtro, vista]);
   return (
     <section className="super">
       <h1>
@@ -205,47 +286,198 @@ function ListaPostulaciones({ base, idioma }: { base: string; idioma: Idioma }) 
       </h1>
       <p>{t.texto}</p>
       <div className="super-filtros" role="tablist">
-        {[...ESTADOS_POSTULACION_GERENTE, ''].map((v) => (
+        {(['candidatos', 'demanda'] as const).map((v) => (
           <button
-            key={v || 'todas'}
+            key={v}
             type="button"
             role="tab"
-            aria-selected={estado === v}
-            className={estado === v ? 'activa' : undefined}
-            onClick={() => {
-              setLista(null);
-              setEstado(v);
-            }}
+            aria-selected={vista === v}
+            className={vista === v ? 'activa' : undefined}
+            onClick={() => setVista(v)}
           >
-            {v ? nombreDe(t.estados, v) : t.todas}
+            {v === 'candidatos' ? t.vistaCandidatos : t.vistaDemanda}
           </button>
         ))}
       </div>
-      {error ? (
-        <p className="error-general" role="alert">
-          {error}
-        </p>
-      ) : lista === null ? (
-        <p role="status">…</p>
-      ) : lista.length === 0 ? (
-        <p>{t.vacio}</p>
+      {vista === 'demanda' ? (
+        <DemandaPorZona
+          idioma={idioma}
+          verCiudad={(c, p) => {
+            setPais(p);
+            setZona(c);
+            setFiltro({ pais: p, zona: c });
+            setEstado('');
+            setLista(null);
+            setVista('candidatos');
+          }}
+        />
       ) : (
-        <ul className="super-bandeja" data-testid="postulaciones-gerente">
-          {lista.map((p) => (
-            <li key={p.id}>
-              <Enlace a={`${base}/zone-manager-applications/${p.id}`}>
-                <Insignia tono={tonoDe(p.estado)}>{nombreDe(t.estados, p.estado)}</Insignia>{' '}
-                {p.esPrueba ? <span className="insignia">{t.prueba}</span> : null}{' '}
-                <strong>{p.nombre}</strong> · {p.zona}, {p.pais}
-                <small>
-                  {fecha(p.creadoEn, idioma)} · {p.dedicacion.slice(0, 100)}
-                </small>
-              </Enlace>
-            </li>
-          ))}
-        </ul>
+        <>
+          <form
+            className="fila-botones"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setLista(null);
+              setFiltro({ pais: pais.trim(), zona: zona.trim() });
+            }}
+          >
+            <label>
+              {t.filtroPais}{' '}
+              <input value={pais} onChange={(e) => setPais(e.target.value)} maxLength={80} />
+            </label>
+            <label>
+              {t.filtroZona}{' '}
+              <input value={zona} onChange={(e) => setZona(e.target.value)} maxLength={120} />
+            </label>
+            <button type="submit" className="boton">
+              {t.filtrar}
+            </button>
+            {filtro.pais || filtro.zona ? (
+              <button
+                type="button"
+                className="boton secundario"
+                onClick={() => {
+                  setPais('');
+                  setZona('');
+                  setLista(null);
+                  setFiltro({ pais: '', zona: '' });
+                }}
+              >
+                {t.limpiar}
+              </button>
+            ) : null}
+          </form>
+          <div className="super-filtros" role="tablist">
+            {[...ESTADOS_POSTULACION_GERENTE, ''].map((v) => (
+              <button
+                key={v || 'todas'}
+                type="button"
+                role="tab"
+                aria-selected={estado === v}
+                className={estado === v ? 'activa' : undefined}
+                onClick={() => {
+                  setLista(null);
+                  setEstado(v);
+                }}
+              >
+                {v ? estadoDe(v, idioma) : t.todas}
+              </button>
+            ))}
+          </div>
+          {error ? (
+            <p className="error-general" role="alert">
+              {error}
+            </p>
+          ) : lista === null ? (
+            <p role="status">…</p>
+          ) : lista.length === 0 ? (
+            <p>{t.vacio}</p>
+          ) : (
+            <ul className="super-bandeja" data-testid="postulaciones-gerente">
+              {lista.map((p) => (
+                <li key={p.id}>
+                  <Enlace a={`${base}/zone-manager-applications/${p.id}`}>
+                    <Insignia tono={tonoDe(p.estado)}>{estadoDe(p.estado, idioma)}</Insignia>{' '}
+                    {p.esPrueba ? <span className="insignia">{t.prueba}</span> : null}{' '}
+                    <strong>{p.nombre}</strong> · {p.zona}, {p.pais}
+                    <small>
+                      {fecha(p.creadoEn, idioma)} ·{' '}
+                      {p.origen === 'registro' ? t.desdeRegistro : t.desdeWeb}
+                      {p.dedicacion ? ` · ${p.dedicacion.slice(0, 100)}` : ''}
+                    </small>
+                  </Enlace>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+/** C-CANDIDATO-GERENTE: dónde se registra gente sin servicio o sin Gerente, de más a menos. */
+function DemandaPorZona({
+  idioma,
+  verCiudad,
+}: {
+  idioma: Idioma;
+  verCiudad: (ciudad: string, pais: string) => void;
+}) {
+  const t = enIdioma(T, idioma);
+  const [zonas, setZonas] = useState<Demanda[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ zonas: Demanda[] }>('GET', '/datos/admin/postulaciones-gerente/demanda')
+      .then((r) => vivo && setZonas(r.zonas))
+      .catch((e: unknown) => vivo && setError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (error)
+    return (
+      <p className="error-general" role="alert">
+        {error}
+      </p>
+    );
+  if (!zonas) return <p role="status">…</p>;
+  return (
+    <>
+      <p>{t.demandaTexto}</p>
+      {zonas.length === 0 ? (
+        <p>{t.demandaVacia}</p>
+      ) : (
+        <table className="tabla" data-testid="demanda-por-zona">
+          <thead>
+            <tr>
+              <th>{t.colCiudad}</th>
+              <th>{t.colMotivo}</th>
+              <th>{t.colPersonas}</th>
+              <th>{t.colClientes}</th>
+              <th>{t.colConductores}</th>
+              <th>{t.colNegocios}</th>
+              <th>{t.colCandidatos}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {zonas.map((z) => (
+              <tr key={`${z.motivo}-${z.pais}-${z.estado ?? ''}-${z.ciudad}`}>
+                <td>
+                  <strong>{z.ciudad}</strong>
+                  <small style={{ display: 'block' }}>
+                    {[z.estado, z.pais].filter(Boolean).join(', ')}
+                  </small>
+                </td>
+                <td>
+                  <Insignia tono={z.motivo === 'sin_servicio' ? 'apagado' : 'pendiente'}>
+                    {z.motivo === 'sin_servicio' ? t.sinServicio : t.sinGerente}
+                  </Insignia>
+                </td>
+                <td>{z.personas}</td>
+                <td>{z.clientes}</td>
+                <td>{z.conductores}</td>
+                <td>{z.negocios}</td>
+                <td>
+                  {z.candidatos > 0 ? (
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      onClick={() => verCiudad(z.ciudad, z.pais)}
+                    >
+                      {z.candidatos} · {t.verCandidatos}
+                    </button>
+                  ) : (
+                    0
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
   );
 }
 
@@ -253,17 +485,24 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
   const t = enIdioma(T, idioma);
   const [p, setP] = useState<Postulacion | null>(null);
   const [error, setError] = useState('');
-  const [nota, setNota] = useState('');
+  // C-BORRADOR-TODOS: la nota interna a medio escribir no se pierde al salir de la ficha.
+  const b = useBorrador({
+    formulario: `super-postulacion-gerente-nota-${id}`,
+    inicial: { nota: '' },
+    almacen: almacenNavegador,
+  });
+  const nota = b.valores.nota;
+  const { cargar: cargarNota, cargarBase: baseNota } = b;
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
     pedir<{ postulacion: Postulacion }>('GET', `/datos/admin/postulaciones-gerente/${id}`)
       .then((r) => {
         setP(r.postulacion);
-        setNota(r.postulacion.nota);
+        baseNota({ nota: r.postulacion.nota });
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [id]);
+  }, [id, baseNota]);
 
   async function guardar(cambio: Partial<{ estado: string; esPrueba: boolean; nota: string }>) {
     setOcupado(true);
@@ -276,6 +515,8 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
         cambio,
       );
       setP(r.postulacion);
+      // La nota quedó guardada en el servidor: el borrador se borra.
+      if (cambio.nota !== undefined) cargarNota({ nota: r.postulacion.nota });
       setAviso(cambio.estado === 'aprobada' ? t.aprobarAviso : t.guardado);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -305,29 +546,41 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
       </section>
     );
   const c = t.campos;
+  const deRegistro = p.origen === 'registro';
   const filas: [string, string][] = [
-    [c.documento, p.documento],
-    [c.celular, p.celular],
-    [c.correo, p.correo],
+    [c.origen, deRegistro ? t.desdeRegistro : t.desdeWeb],
+    ...(deRegistro ? [] : ([[c.documento, p.documento]] as [string, string][])),
+    [c.celular, p.celular || '—'],
+    [c.correo, p.correo || '—'],
     [c.zona, `${p.zona}, ${p.pais}`],
-    [c.local, p.tieneLocal ? `${t.si} · ${p.localDireccion}` : t.no],
-    [c.dedicacion, p.dedicacion],
+    ...(deRegistro
+      ? ([
+          [c.areas, (p.areas ?? []).map((a) => textoDe(TEXTO_AREA, a, idioma)).join(', ')],
+          [c.inversion, textoDe(TEXTO_INVERSION, p.inversion ?? '', idioma)],
+          [c.horario, textoDe(TEXTO_HORARIO, p.horarioLlamada ?? '', idioma)],
+        ] as [string, string][])
+      : ([
+          [c.local, p.tieneLocal ? `${t.si} · ${p.localDireccion}` : t.no],
+          [c.dedicacion, p.dedicacion],
+        ] as [string, string][])),
     [c.horas, nombreDe(t.horas, p.horas)],
     [c.lineas, p.conoceLineas ? `${t.si}${p.lineasDetalle ? ` · ${p.lineasDetalle}` : ''}` : t.no],
-    [c.redes, p.redes || '—'],
+    ...(deRegistro ? [] : ([[c.redes, p.redes || '—']] as [string, string][])),
     [c.idioma, p.idioma === 'en' ? t.ingles : t.espanol],
     [c.recibida, fecha(p.creadoEn, idioma)],
   ];
-  const largos: [string, string][] = [
-    [c.experiencia, p.experiencia],
-    [c.comoConsigue, p.comoConsigue],
-    [c.porque, p.porque],
-  ];
+  const largos: [string, string][] = (
+    [
+      [c.experiencia, deRegistro ? '' : p.experiencia],
+      [c.comoConsigue, p.comoConsigue],
+      [c.porque, p.porque],
+    ] as [string, string][]
+  ).filter(([, v]) => v);
   return (
     <section className="super ficha-postulacion" data-testid="ficha-postulacion">
       {volver}
       <h1>
-        {p.nombre} <Insignia tono={tonoDe(p.estado)}>{nombreDe(t.estados, p.estado)}</Insignia>{' '}
+        {p.nombre} <Insignia tono={tonoDe(p.estado)}>{estadoDe(p.estado, idioma)}</Insignia>{' '}
         {p.esPrueba ? <span className="insignia">{t.prueba}</span> : null}
         <AyudaAqui guia="zone-manager-applications" idioma={idioma} />
       </h1>
@@ -355,7 +608,7 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
             disabled={ocupado}
             onClick={() => void guardar({ estado: e })}
           >
-            {nombreDe(t.estados, e)}
+            {estadoDe(e, idioma)}
           </button>
         ))}
       </div>
@@ -365,7 +618,7 @@ function FichaPostulacion({ base, idioma, id }: { base: string; idioma: Idioma; 
           id="nota-postulacion"
           rows={3}
           value={nota}
-          onChange={(e) => setNota(e.target.value)}
+          onChange={(e) => b.setValores({ nota: e.target.value })}
         />
       </div>
       <div className="fila-botones">

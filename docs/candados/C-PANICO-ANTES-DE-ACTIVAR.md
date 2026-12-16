@@ -1,5 +1,7 @@
 ## C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 
+- **RETIRADO (15 dic 2026, orden de Richard: «quitar del panel todo aviso o alerta de pánico sin responsable… no lo quiere ver más»):** ya no hay aviso ni freno; encender una zona o activar conductores sin responsable no se rechaza ni pide el celular. Lo que vale hoy está en C-SIN-AVISO-PANICO-SIN-RESPONSABLE. La prueba `panicoAntesDeActivar.test.ts` pasó a `sinAvisoPanicoSinResponsable.test.ts`. Lo de abajo queda como historia.
+
 - **Qué pasaba:** VE-AGUABLANCA, VE-CAJASECA y VE-NUEVABOLIVIA se abrieron (la última, sola, por C-ZONA-SE-ABRE-SOLA) con conductores reales y sin `responsable_telefono`. La pieza `panicoZonas` de la salud se puso en rojo, la salud dio 503 y el semáforo de publicar frenó TODA subida a producción. Se arregló a mano copiando el teléfono de VE-MER-ELVIGIA. El aviso solo llegaba después, en la salud y en Viajes.
 - **Causa real:** ningún camino que deja conductores reales en una zona (encenderla, abrir un servicio en la ciudad, aprobar el vehículo, cambiar de ciudad, que el conductor elija su ciudad, que la ciudad se abra sola) miraba si la zona tenía responsable.
 - **Criterio:** se frena la CONFIGURACIÓN, nunca a un conductor.

@@ -57,4 +57,24 @@ describe('AvisosZonaCentral', () => {
     );
     expect(screen.queryByTestId('avisos-zona-comercios')).toBeNull();
   });
+
+  it('C-SIN-AVISO-PANICO-SIN-RESPONSABLE: «sin contacto de pánico» nunca sale en el Resumen', async () => {
+    respuesta = {
+      escalados: [
+        {
+          zonaId: 'VE-EJ',
+          zonaNombre: 'Ciudad Ejemplo',
+          tipo: 'panico_sin_responsable',
+          horas: 30,
+          motivo: 'sin_atender',
+        },
+      ],
+      enManosLocales: 0,
+      plazoHoras: 24,
+    };
+    const { container } = render(<AvisosZonaCentral idioma="es" />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('avisos-zona-central')).toBeNull();
+    expect(container.textContent).toBe('');
+  });
 });

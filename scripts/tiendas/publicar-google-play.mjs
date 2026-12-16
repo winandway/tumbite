@@ -4,12 +4,16 @@
 // CAPTURAS=<carpeta>/Google Play (30 nov 2026): sube también las capturas de celular y tableta de la
 // ficha EN LA MISMA edición, para que Google revise la versión y la ficha juntas (dos envíos seguidos
 // cancelarían el primero, C-PLAY-NO-CANCELAR). Carpeta con English/ y Español/, cada una con
-// Celular/ y Tableta/ (las que arma scripts/marca/fichas-tiendas.mjs).
+// Celular/ y Tableta/ (las que arma scripts/marca/fichas-tiendas.mjs). C-FICHA-ES-US-PROPIA: es-US
+// toma «Español EE. UU.»; si falta, no se sube nada (nunca las capturas de Latinoamérica).
+// FICHA_TEXTOS=1 (16 dic 2026): pone también el nombre, las descripciones y el contacto de
+// fichas-google-play.json en la MISMA edición (mismo envío a revisión que la versión).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { anotarVersionSubida } from './alarma-apps-sin-subir.mjs';
 import { googlePlay } from './google-play.mjs';
+import { IDIOMAS_PLAY } from './idiomasPlay.mjs';
 import { exigirSinFranja } from './sin-franja.mjs';
 
 const [paquete, aab, nombre] = process.argv.slice(2);
@@ -55,6 +59,25 @@ await editar(async (id) => {
   console.log(
     `${process.env.YA_SUBIDA ? 'ya estaba subida' : 'subido'}: versión ${subido.versionCode}`,
   );
+  if (process.env.FICHA_TEXTOS === '1') {
+    const todas = JSON.parse(readFileSync(new URL('./fichas-google-play.json', import.meta.url)));
+    const { contacto, ...porIdioma } = new Map(Object.entries(todas)).get(paquete) ?? {};
+    if (!Object.keys(porIdioma).length) throw new Error(`${paquete}: sin textos de ficha`);
+    if (contacto) await pedir(`/edits/${id}/details`, { metodo: 'PATCH', json: contacto });
+    const hay = ((await pedir(`/edits/${id}/listings`, { metodo: 'GET' })).listings ?? []).map(
+      (l) => l.language,
+    );
+    for (const [idioma, ficha] of Object.entries(porIdioma))
+      for (const i of idioma === 'es-419'
+        ? ['es-419', ...['es-ES', 'es-US'].filter((x) => hay.includes(x))]
+        : [idioma]) {
+        await pedir(`/edits/${id}/listings/${i}`, {
+          metodo: 'PUT',
+          json: { language: i, ...ficha },
+        });
+        console.log(`${i} textos de la ficha`);
+      }
+  }
   if (process.env.CAPTURAS) {
     const pngs = (dir) =>
       existsSync(dir)
@@ -65,8 +88,7 @@ await editar(async (id) => {
         : [];
     const fichas = (await pedir(`/edits/${id}/listings`, { metodo: 'GET' })).listings ?? [];
     for (const { language } of fichas) {
-      const idioma =
-        language === 'en-US' ? 'English' : language.startsWith('es') ? 'Español' : null;
+      const idioma = IDIOMAS_PLAY.get(language)?.capturas;
       if (!idioma) continue;
       const celular = pngs(join(process.env.CAPTURAS, idioma, 'Celular'));
       const tableta = pngs(join(process.env.CAPTURAS, idioma, 'Tableta'));

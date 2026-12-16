@@ -100,4 +100,6 @@ export type RespuestaSesion = {
   usuario: Usuario;
   /** C-META-MEDICION: el id del evento de registro que el servidor mandó a Meta (solo en la web). */
   metaEventId?: string;
+  /** C-CANDIDATO-GERENTE: al registrarse en una ciudad sin servicio o sin Gerente de Zona. */
+  invitarGerente?: import('./candidatoGerente').InvitacionGerente | null;
 };

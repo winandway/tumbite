@@ -654,6 +654,13 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // mientras su ciudad no tiene una zona abierta (lista de espera de su ciudad); vuelve a 0 cuando
   // recibe su zona. Sin valor, todo sigue como hoy (cuentas viejas: la app se lo pide).
   ...LUGAR_COLUMNAS,
+  // C-CANDIDATO-GERENTE (15 dic 2026, todos los países): el formulario corto de quien se registra en
+  // una ciudad sin servicio o sin Gerente de Zona entra a la MISMA lista que la postulación de la web.
+  ['postulaciones_gerente', 'origen', "TEXT NOT NULL DEFAULT 'web'"],
+  ['postulaciones_gerente', 'cuenta_id', 'TEXT'],
+  ['postulaciones_gerente', 'areas', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'inversion', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'horario_llamada', "TEXT NOT NULL DEFAULT ''"],
   // C-SALDO-CLIENTE (25 nov 2026, Venezuela): cuánto del viaje cubre el Saldo Divoox del pasajero
   // (apartado al pedir, ajustado al terminar, 0 si el viaje no se hizo). Todas las pantallas lo leen.
   ['viajes', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],

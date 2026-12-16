@@ -424,6 +424,16 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
   });
   const v = b.valores;
   const id = useId();
+  // C-CANDIDATO-GERENTE (15 dic 2026): quien llega desde la invitación del registro trae su ciudad en
+  // el enlace (?zona=Novi): se pone sola, sin pisar lo que ya escribió.
+  const cambiarValor = b.cambiar;
+  const zonaEscrita = v.zona;
+  useEffect(() => {
+    const zona = new URLSearchParams(window.location.search).get('zona')?.trim().slice(0, 120);
+    if (zona && !zonaEscrita) cambiarValor('zona', zona);
+    // Solo al abrir la página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [turnstileSitio, setTurnstileSitio] = useState('');
   const [estado, setEstado] = useState<'libre' | 'enviando' | 'listo'>('libre');
   const [errores, setErrores] = useState<Partial<Record<Campo, string>>>({});

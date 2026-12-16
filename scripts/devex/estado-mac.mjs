@@ -37,6 +37,10 @@ export function leerSwap(texto) {
 export function contarProcesos(ps) {
   let sesiones = 0;
   let sesionesMb = 0;
+  // C-TOPE-SESIONES (16 dic 2026): la app abre cada sesión con DOS procesos del mismo binario (un
+  // lanzador casi vacío y el real), con el mismo «--session-id» o «--resume». Se cuenta una vez por
+  // identificador; antes salían 16 «sesiones» cuando eran 8 y el tope se juzgaba con el doble.
+  const vistas = new Set();
   let mcp = 0;
   let mcpMb = 0;
   for (const linea of String(ps).split('\n')) {
@@ -51,8 +55,11 @@ export function contarProcesos(ps) {
       /\/MacOS\/claude(\s|$)/.test(cmd) ||
       (cmd.split(' ')[0] ?? '').split('/').pop() === 'claude'
     ) {
-      sesiones++;
       sesionesMb += Number(rss) / 1024;
+      const id = cmd.match(/--(?:session-id|resume)[= ]([\w-]+)/)?.[1];
+      if (id && vistas.has(id)) continue;
+      if (id) vistas.add(id);
+      sesiones++;
     } else if (/mcp/i.test(cmd)) {
       mcp++;
       mcpMb += Number(rss) / 1024;
