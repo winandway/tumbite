@@ -1,5 +1,6 @@
 import { type Celda, celdaDeZona } from './celdas';
 import { asegurarEsquema } from './esquema';
+import { copiarEsquemaDeLaCentral } from './esquemaCelda';
 import { replicarGlobales } from './replicaGlobal';
 
 /**
@@ -712,9 +713,13 @@ export async function pasoDeMudanza(
   sentido: Sentido,
   paso: Paso,
 ): Promise<Avance> {
-  // Las dos bases con su esquema al día (una celda recién creada solo trae el de schema.sql).
+  // Las dos bases con su esquema al día. Una base de estado recién creada llega VACÍA (la plataforma
+  // corre schema.sql solo en la principal): primero recibe la estructura exacta de la central
+  // (C-ESQUEMA-POR-BASE) y después las columnas que falten.
   await asegurarEsquema(bases.central, null, 'DB');
+  await copiarEsquemaDeLaCentral(bases.central, bases.celda, ['table']);
   await asegurarEsquema(bases.celda, null, celda);
+  await copiarEsquemaDeLaCentral(bases.central, bases.celda, ['index', 'trigger']);
   const origen = sentido === 'ida' ? bases.central : bases.celda;
   const destino = sentido === 'ida' ? bases.celda : bases.central;
   const previo = await leerAvance(almacen, celda, sentido);
