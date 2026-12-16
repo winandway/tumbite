@@ -1,0 +1,68 @@
+# C-RIESGO-ALTO-CODEOWNERS (16 dic 2026, fase 2 de la contrapropuesta de Gerencia, orden de Richard).
+# Solo las rutas de RIESGO ALTO piden la aprobación de Richard: dinero, seguridad, flujos de GitHub y
+# migraciones o esquema de la base. Todo lo demás entra por la cola con su verify en verde, sin esperar a
+# nadie. GitHub usa la ÚLTIMA regla que coincide; aquí todas tienen el mismo dueño.
+
+# --- Flujos de GitHub, reglas de la rama y este mismo archivo
+/.github/ @winandway
+
+# --- Migraciones y esquema de la base
+/schema.sql @winandway
+/apps/servidor/src/migraciones/ @winandway
+/apps/servidor/src/esquema* @winandway
+/apps/servidor/src/borradoEsquema.ts @winandway
+/packages/compartido/src/esquemas.ts @winandway
+/apps/servidor/wrangler.jsonc @winandway
+/apps/tiempo-real/wrangler*.jsonc @winandway
+
+# --- Dinero
+/apps/servidor/src/finanzas/ @winandway
+/apps/servidor/src/internacional/ @winandway
+/apps/servidor/src/flex/cobros.ts @winandway
+/apps/servidor/src/flex/retiro.ts @winandway
+/apps/servidor/src/flex/recargasLocales.ts @winandway
+/apps/servidor/src/**/*dinero* @winandway
+/apps/servidor/src/**/*Dinero* @winandway
+/apps/servidor/src/**/*saldo* @winandway
+/apps/servidor/src/**/*Saldo* @winandway
+/apps/servidor/src/**/*retiro* @winandway
+/apps/servidor/src/**/*Retiro* @winandway
+/apps/servidor/src/**/*pago* @winandway
+/apps/servidor/src/**/*Pago* @winandway
+/apps/servidor/src/**/*cobro* @winandway
+/apps/servidor/src/**/*Cobro* @winandway
+/apps/servidor/src/**/*stripe* @winandway
+/apps/servidor/src/**/*Stripe* @winandway
+/apps/servidor/src/**/*billetera* @winandway
+/apps/servidor/src/**/*Billetera* @winandway
+/apps/servidor/src/**/*comision* @winandway
+/apps/servidor/src/**/*Comision* @winandway
+/apps/servidor/src/**/*conciliacion* @winandway
+/apps/servidor/src/**/*Conciliacion* @winandway
+/apps/servidor/src/**/*liquidacion* @winandway
+/apps/servidor/src/**/*reembolso* @winandway
+/apps/servidor/src/**/*recarga* @winandway
+/apps/servidor/src/**/*Recarga* @winandway
+/packages/compartido/src/dinero.ts @winandway
+/packages/compartido/src/*saldo* @winandway
+/packages/compartido/src/*Saldo* @winandway
+/packages/compartido/src/*comision* @winandway
+/packages/compartido/src/*Cobro* @winandway
+/packages/compartido/src/*Pago* @winandway
+/packages/compartido/src/billetera* @winandway
+/packages/compartido/src/formaDePago.ts @winandway
+
+# --- Seguridad: sesiones, permisos, verificación humana, secretos y compuertas
+/apps/servidor/src/seguridad.ts @winandway
+/apps/servidor/src/sesion.ts @winandway
+/apps/servidor/src/turnstile.ts @winandway
+/apps/servidor/src/**/*permiso* @winandway
+/apps/servidor/src/**/*Permiso* @winandway
+/packages/compartido/src/*permiso* @winandway
+/packages/compartido/src/*Permiso* @winandway
+/packages/compartido/src/confirmarSesion.ts @winandway
+/.gitleaks.toml @winandway
+/.husky/ @winandway
+/scripts/verify/ @winandway
+/scripts/devex/gancho.mjs @winandway
+/scripts/devex/ganchos.mjs @winandway

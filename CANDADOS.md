@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-RIESGO-ALTO-CODEOWNERS · solo dinero, seguridad, flujos de GitHub y migraciones piden la aprobación de Richard (16 dic 2026, fase 2 de la contrapropuesta de Gerencia, orden de Richard) — todos los países · GitHub
+
+- **Qué se hizo:** `.github/CODEOWNERS` nombra a Richard (@winandway) como dueño de las rutas de riesgo alto: `.github/` (flujos, reglas y este archivo), esquema y migraciones de la base, configuración de los Workers, todo lo de dinero (finanzas, internacional, cobros, saldos, retiros, pagos, Stripe, billeteras, comisiones, conciliación, recargas) y seguridad (sesión, permisos, Turnstile, gitleaks, husky, compuertas de scripts/verify y los ganchos centrales). Lo demás no tiene dueño: entra por la cola con su verify en verde.
+- **Límite conocido:** GitHub no deja que el autor apruebe su propio PR; hoy las sesiones abren los PR con la cuenta de Richard. Para que la aprobación se pueda EXIGIR, los PR tienen que salir de otra identidad (una cuenta o una app de GitHub para las sesiones). Decisión de Richard.
+- **Cómo comprobar (vista en ROJO):** `npx vitest run --coverage=false scripts/verify/codeowners.test.mjs`: sin el archivo las tres pruebas fallan; cada ruta de riesgo tiene dueño y las de todos los días no.
+- **Qué NO tocar:** no agregar dueños a rutas de todos los días (frenaría la cola); no quitar rutas de dinero o seguridad.
+
 ## C-ESTADO-HORA-ACTUALIZACION y C-ESTADO-PAGINA-CORTA · cada actualización con su hora real y la página corta (16 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y web pública
 
 - **Qué faltaba:** para contar el incidente del 15 dic de punta a punta (diez o más pasos) había que cargarlo después, y cada actualización quedaba con la hora de la carga. Y con muchas actualizaciones la página se volvía larga.
