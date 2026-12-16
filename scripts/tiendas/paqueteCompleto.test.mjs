@@ -25,3 +25,20 @@ describe('C-MAPA-EN-LA-SUBIDA: ningún paquete con mapa sube sin su llave', () =
     expect(faltasDelPaquete('restaurante', conLlave(RELLENO_MAPA))).toContain('relleno');
   });
 });
+
+describe('C-FICHA-ES-US-PROPIA: la ficha en español de Estados Unidos lleva sus propias capturas', () => {
+  it('es-US nunca toma las capturas de Latinoamérica', async () => {
+    const { IDIOMAS_PLAY } = await import('./idiomasPlay.mjs');
+    expect(IDIOMAS_PLAY.get('es-US').capturas).not.toBe(IDIOMAS_PLAY.get('es-419').capturas);
+    expect(IDIOMAS_PLAY.get('es-US').capturas).not.toBe(IDIOMAS_PLAY.get('en-US').capturas);
+  });
+});
+
+describe('C-FICHA-ES-US-PROPIA también en la subida a producción', () => {
+  it('publicar-google-play.mjs reparte las capturas con IDIOMAS_PLAY, no por «empieza con es»', async () => {
+    const { readFileSync } = await import('node:fs');
+    const s = readFileSync(new URL('./publicar-google-play.mjs', import.meta.url), 'utf8');
+    expect(s).toContain('IDIOMAS_PLAY.get(language)');
+    expect(s).not.toMatch(/startsWith\('es'\)/);
+  });
+});

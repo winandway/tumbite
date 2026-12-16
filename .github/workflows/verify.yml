@@ -124,13 +124,31 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  # C-MODULOS-CONGELADOS (15 dic 2026, Richard por Gerencia: versión estable). Un módulo en VERDE
+  # (docs/MODULOS-CONGELADOS.json) no se toca sin su autorización escrita en docs/autorizaciones/. Corre
+  # también en los cambios de solo documentos: descongelar un módulo es tocar un documento.
+  modulos-congelados:
+    needs: previo
+    if: ${{ needs.previo.outputs.ya != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Ningún módulo congelado se toca sin su autorización escrita
+        run: >-
+          node scripts/verify/modulosCongelados.mjs
+          ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
+          ${{ github.sha }}
+
   # C-MAIN-SOLO-VERDE: el ÚNICO resultado que exige la protección de main. Verde solo si todo lo que
   # tenía que correr corrió y pasó (o este commit ya tenía su verify completo en verde). Un trabajo
   # saltado sin motivo, cancelado o en rojo lo deja en rojo.
   # SIEMPRE corre, también en una corrida cancelada: GitHub cuenta un trabajo saltado como bueno para
   # la protección de main, así que el veredicto nunca puede quedar saltado.
   verify-listo:
-    needs: [previo, compuerta, candado-visual, recorrido]
+    needs: [previo, compuerta, candado-visual, recorrido, modulos-congelados]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -146,4 +164,5 @@ jobs:
           COMPUERTA: ${{ needs.compuerta.result }}
           VISUAL: ${{ needs.candado-visual.result }}
           RECORRIDO: ${{ needs.recorrido.result }}
+          CONGELADOS: ${{ needs.modulos-congelados.result }}
         run: node scripts/verify/listo.mjs

@@ -298,6 +298,19 @@ describe('C-CAMILA-SIN-AVISO: Camila nunca dice por su cuenta que es una asisten
     expect(identidad).not.toContain('AVISO_PRIMER_MENSAJE');
     expect(leer('apps/servidor/src/camila/memoria.ts')).not.toMatch(/avisoIaPaises|exigeAviso/);
   });
+
+  it('las fichas de las tiendas (Google Play y App Store) no presentan a Camila como asistente virtual, IA ni bot (16 dic 2026: la ficha de Driver lo decía)', () => {
+    const raiz = join(__dirname, '..', '..', '..', '..');
+    const PROHIBIDO =
+      /asistente virtual|virtual assistant|inteligencia artificial|artificial intelligence|\bchat ?bot\b|\bbot\b|\bAI assistant\b|asistente de IA/i;
+    for (const archivo of [
+      'scripts/tiendas/fichas-google-play.json',
+      'scripts/tiendas/ficha-apple-cliente-viajes.json',
+      'scripts/tiendas/fichaApple.mjs',
+      'scripts/tiendas/fichas-app-store.mjs',
+    ])
+      expect(readFileSync(join(raiz, archivo), 'utf8'), archivo).not.toMatch(PROHIBIDO);
+  });
 });
 
 describe('C-CAMILA-TOPE: tope diario de IA en código', () => {

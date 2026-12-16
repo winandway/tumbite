@@ -1,4 +1,5 @@
 import { bonoClientesPublico } from './promocionesPanel';
+import { CODIGO_BASE_OCUPADA, MENSAJE_BASE_OCUPADA, esBaseOcupada } from './baseOcupada';
 import { bienvenidasAbiertas } from './bienvenidaZona';
 import { creditoConductor } from './rutas/creditoConductor';
 import { saludEspera } from './lugarEspera';
@@ -84,12 +85,12 @@ import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
+import { reservasColgadasRutas } from './rutas/reservasColgadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
 import { pedidoCompartido } from './rutas/pedidoCompartido';
 import { seguridadRepartidor } from './rutas/seguridadRepartidor';
-import { detallePanicoZonas, saludPanicoZonas } from './panicoZona';
 import { apiPos } from './rutas/apiPos';
 import { gerente } from './rutas/gerente';
 import { tickets } from './rutas/tickets';
@@ -132,6 +133,8 @@ import { marketing } from './rutas/marketing';
 import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales';
 import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
+import { estadoPublicoRutas, responderEstadoPublico } from './rutas/estadoPublico';
+import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
@@ -156,6 +159,7 @@ import { fotoAlConectarRutas } from './rutas/fotoAlConectar';
 import { saldoClientes } from './rutas/saldoClientes';
 import { fundador } from './rutas/fundador';
 import { programaReferidos } from './rutas/programaReferidos';
+import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
@@ -218,6 +222,8 @@ import { viajesHistorial } from './rutas/viajesHistorial';
 import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
+import { anunciosInternosRutas } from './rutas/anunciosInternos';
+import { pausaEstadosRutas } from './rutas/pausaEstados';
 import { lugares } from './rutas/lugares';
 import { agua } from './rutas/agua';
 import { tiendas } from './rutas/tiendas';
@@ -225,6 +231,7 @@ import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
 import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
+import { saludPanicoDestino } from './panicoZona';
 import {
   DOMINIO_CORREO,
   correoConfigurado,
@@ -438,6 +445,9 @@ app.use('/datos/*', (c, next) =>
     ? next()
     : limiteGeneral(c, next),
 );
+// C-PAGINA-ESTADO: lo que lee la página pública de estado. Antes del esquema, la sesión y las compuertas
+// de versión: sin sesión, con caché de 45 s y nunca escribe (si la base está ocupada, igual responde).
+app.get('/datos/estado-publico', (c) => responderEstadoPublico(c));
 app.use('/datos/cuentas/entrar', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/registro', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/recuperar', limiteIntentosPersistente(5, 60_000));
@@ -722,10 +732,12 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: tabulador de El Vigía', e);
       return 'error' as const;
     });
-  // C-PANICO-CENTRAL: una zona activa sin responsable de pánico con teléfono, en rojo.
+  // C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): ya no hay pieza `panicoZonas`;
+  // una zona sin responsable de pánico no pone la salud en rojo (su pánico va al equipo central).
+  // C-PANICO-SIEMPRE-CON-DESTINO: el pánico de una zona sin responsable siempre tiene a quién llegar.
   if (c.env.DB)
-    piezas.panicoZonas = await saludPanicoZonas(c.env.DB).catch((e: unknown) => {
-      console.error('salud: responsables de pánico', e);
+    piezas.panicoDestino = await saludPanicoDestino(c.env, c.env.DB).catch((e: unknown) => {
+      console.error('salud: destino del pánico', e);
       return 'error' as const;
     });
   // C-COMIDA-VENEZUELA: ciudad con Comida encendida fuera de EE. UU. en otra moneda que su país.
@@ -986,10 +998,6 @@ app.get('/datos/salud', async (c) => {
         ...(detalleVerificacionIa && Object.keys(detalleVerificacionIa.sinLectura24h).length
           ? { verificacion_ia: detalleVerificacionIa }
           : {}),
-        // C-SEMAFORO-ESPERA-DUENO: qué zonas esperan a su dueño y cuáles están rotas de verdad.
-        ...(piezas.panicoZonas !== 'ok' && detallePanicoZonas
-          ? { panicoZonas: detallePanicoZonas }
-          : {}),
         // C-AVISOS-DICE-LA-CAUSA (11 dic 2026): el motivo del último aviso al celular que falló, sin
         // las llaves de los teléfonos. Antes la pieza se ponía roja sin decir por qué.
         // C-AVISOS-CONTADOS: cuántos fallaron en 24 h, por código, y cuántas personas no recibieron.
@@ -1062,6 +1070,8 @@ const RUTAS_PUBLICAS = new Set([
   '/flex',
   '/track',
   '/download',
+  // C-PAGINA-ESTADO: la página pública de estado (sus datos van aparte, con su propia caché).
+  '/status',
 ]);
 const esRutaPublica = (rutaConIdioma: string) => {
   // /es/... es la misma página pública en español (el inglés va sin prefijo).
@@ -1296,6 +1306,9 @@ app.notFound(async (c) => {
   if (res.ok) respuesta = conAbrirEnApp(respuesta, c.req.path, c.req.url);
   // C-META-MEDICION: el guion de medición (y el píxel de Meta, si está su ID) en cada página pública.
   if (res.ok) respuesta = conMedicion(respuesta, c.req.path, c.env);
+  // C-ESTADO-MEDIDO: la página de estado llega con sus datos (nunca se queda en «Cargando…»).
+  if (res.ok && esPaginaEstado(c.req.path))
+    respuesta = await conEstadoInicial(respuesta, c.req.path, c.env.DB);
   return respuesta;
 });
 
@@ -1355,6 +1368,8 @@ app.route('/datos', marketing);
 // C-AVISOS-GENERALES: «Avisos a conductores» (equipo y Gerente de Zona) y abrir un aviso en Driver.
 app.route('/datos', rutasAvisosGenerales);
 // C-CONTRATO-FIRMA: los contratos de zona (página pública de firma y su sección del panel).
+// C-PAGINA-ESTADO: «Estado público» del superadmin y el aviso de mantenimiento de una publicación.
+app.route('/datos', estadoPublicoRutas);
 app.route('/datos', contratos);
 app.route('/datos', repartidorGrandes);
 // C-PERFIL-CONDUCTOR: «Así te ven los pasajeros» (el conductor) y el perfil del conductor del viaje (el pasajero).
@@ -1402,6 +1417,9 @@ app.route('/datos', seguridadViaje);
 app.route('/datos', ajustesViaje);
 // C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve.
 app.route('/datos', versionesApp);
+// C-ANUNCIOS-CON-TOPE: qué anuncios internos siguen vivos, su alcance y su interruptor.
+app.route('/datos', anunciosInternosRutas);
+app.route('/datos', pausaEstadosRutas);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
 // C-AGUA-RECARGA (9 dic 2026): agua en botellón (modo del comercio y las paradas de la recarga).
@@ -1442,6 +1460,7 @@ app.route('/datos', enVivo);
 app.route('/datos', operacionCiudad);
 // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
 app.route('/datos', cuentasTrabadasRutas);
+app.route('/datos', reservasColgadasRutas);
 // C-CAMPANA-SE-VACIA: el gesto de abrir cualquier campana («visto hasta», por cuenta).
 app.route('/datos', rutasCampana);
 app.route('/datos', turnos);
@@ -1467,6 +1486,8 @@ app.route('/datos', saldoClientes);
 // C-PROMO-CONDUCTOR-FUNDADOR: «El Aguinaldo Divoox» (conductor y panel).
 app.route('/datos', fundador);
 app.route('/datos', programaReferidos);
+// C-SOCIO-FLOTA: el Socio de Flota, su código y «Mi flota».
+app.route('/datos', socioFlota);
 // C-AGENTE-DIVOOX: el panel del agente, «Cobrar en efectivo» del conductor y Dinero → Agentes.
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
@@ -1522,6 +1543,8 @@ app.onError(async (err, c) => {
           error: enIdiomaDePeticion(err.message, idioma),
           campo: err.campo,
           codigo: 'sesion_terminada',
+          // C-SESION-OTRO-TELEFONO: por qué terminó, si el servidor la cerró (p. ej. 'otro_telefono').
+          ...(c.get('cierre') ? { motivo: c.get('cierre') } : {}),
         },
         401,
       );
@@ -1545,6 +1568,15 @@ app.onError(async (err, c) => {
       err,
       (c.get('usuario') as { id?: string } | null | undefined)?.id ?? null,
     ).catch((e: unknown) => console.error('no se pudo guardar el error', e));
+  // C-BASE-OCUPADA: la base saturada es pasajera. Se dice así (no «algo salió mal») y con 503: el
+  // panel y las apps repiten la lectura una vez, con su propia espera al azar.
+  if (esBaseOcupada(err)) {
+    c.header('retry-after', '2');
+    return c.json(
+      { error: enIdiomaDePeticion(MENSAJE_BASE_OCUPADA, idioma), codigo: CODIGO_BASE_OCUPADA },
+      503,
+    );
+  }
   return c.json(
     {
       error: enIdiomaDePeticion('Algo salió mal de nuestro lado. Ya lo estamos revisando.', idioma),

@@ -186,11 +186,8 @@ export async function aprobadosNoElegibles(
 }
 
 /** Piezas de la salud que se ven en rojo y avisan, pero no ponen el sitio en 503. */
-// C-PANICO-CENTRAL: una zona sin responsable de pánico es de operación: se ve en rojo y avisa, sin
-// tumbar la salud del sitio.
 export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'aprobadosNoElegibles',
-  'panicoZonas',
   // C-REGISTRO-TODO-EL-PAIS: un paso fallido de los que esperan su ciudad no es una caída del sitio.
   'esperaCiudades',
   // C-COMISION-VE-POR-DEFECTO: una ciudad con comercios sin comisión es un aviso de negocio, no una
@@ -199,6 +196,8 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   'comisionComercios',
   // C-AVISOS-GENERALES: un aviso a conductores atrasado o trabado se ve en rojo y avisa, sin tumbar el sitio.
   'avisosGenerales',
+  // C-PANICO-SIEMPRE-CON-DESTINO: sin nadie del equipo que reciba un pánico, rojo y aviso; el sitio sigue.
+  'panicoDestino',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */

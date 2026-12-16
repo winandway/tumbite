@@ -7,6 +7,7 @@ import {
   repartirOperaciones,
   SEGUNDOS_OFERTA_OPERACION,
 } from './operaciones';
+import { segundosOfertaOperacion } from './tiempoOferta';
 import { AVISOS } from './notificaciones';
 import { estadoOferta, marcarOfertasEnCampana, textoNoDisponible } from './ofertaNoDisponible';
 
@@ -100,7 +101,8 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
     const e = await escenario();
     const aviso = e.expo.find((x) => x.to === `ExponentPushToken[${e.imeldo.id}]`);
     expect(aviso?.data).toMatchObject({ tipo: 'oferta_operacion', operacionId: e.id });
-    expect(aviso?.ttl).toBe(SEGUNDOS_OFERTA_OPERACION);
+    // C-OFERTA-30-SEGUNDOS: la de Moto dura 30 segundos (tiempoOferta.ts).
+    expect(aviso?.ttl).toBe(segundosOfertaOperacion('moto', 'US'));
   });
 
   it('venció, la tomó otro y el pasajero canceló: su campana y el toque dicen «ya no está disponible» y por qué', async () => {
@@ -129,7 +131,8 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
       .bind(e.id)
       .run();
     await e.m.DB.prepare(
-      "UPDATE ofertas_operacion SET creada_en = datetime('now', '-2 minutes') WHERE operacion_id = ?",
+      // C-OFERTA-30-SEGUNDOS: creada 30 s antes de vencer (el texto dice lo que duró la oferta).
+      "UPDATE ofertas_operacion SET creada_en = datetime('now', '-90 seconds') WHERE operacion_id = ?",
     )
       .bind(e.id)
       .run();
@@ -183,7 +186,7 @@ describe('C-OFERTA-NO-DISPONIBLE · el caso de Guayana, de punta a punta', () =>
       noDisponible: 'vencida',
     });
     expect(String(oferta?.tipo)).toMatch(/· ya no disponible$/);
-    expect(String(oferta?.restaurante)).not.toMatch(/Tienes 30 segundos/);
+    expect(String(oferta?.restaurante)).not.toMatch(/Tienes \d+ segundos/);
   });
 });
 

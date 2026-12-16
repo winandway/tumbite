@@ -274,6 +274,52 @@ export async function enviarALosTelefonos(
   }
 }
 
+/**
+ * C-DESPERTAR-SIN-SENAL: aviso SILENCIOSO de datos (sin título ni texto, prioridad alta) que despierta
+ * a la app sin mostrarse: Expo lo manda como mensaje de datos de Firebase y Driver corre su tarea de
+ * fondo. No se guarda en la campana ni escribe nada en la base (presupuesto de escrituras): un fallo
+ * solo queda en el registro. Devuelve cuántos tomó Expo.
+ */
+export async function despertarTelefonos(
+  env: Env,
+  tokens: string[],
+  datos: Record<string, string>,
+  vigenciaSegundos: number,
+): Promise<number> {
+  if (!tokens.length) return 0;
+  const cuerpo = tokens.map((to) => ({
+    to,
+    data: datos,
+    priority: 'high',
+    _contentAvailable: true,
+    ttl: vigenciaSegundos,
+  }));
+  // Expo acepta como mucho 100 avisos por pedido: tandas de 100, todas a la vez (cada una con su
+  // tope de 10 s), para no comerle el turno al reloj de cada minuto.
+  const tandas: (typeof cuerpo)[] = [];
+  for (let i = 0; i < cuerpo.length; i += EXPO_POR_PEDIDO)
+    tandas.push(cuerpo.slice(i, i + EXPO_POR_PEDIDO));
+  const enviados = await Promise.all(
+    tandas.map(async (tanda) => {
+      try {
+        const res = await mandarAExpo(env, tanda);
+        if (!res.data) {
+          console.error('despertar: Expo respondió', res.status);
+          return 0;
+        }
+        return res.data.filter((d) => d.status === 'ok').length;
+      } catch (e) {
+        console.error('despertar: no se pudo hablar con Expo', e);
+        return 0;
+      }
+    }),
+  );
+  return enviados.reduce((a, b) => a + b, 0);
+}
+
+/** Tope de mensajes por pedido a Expo (su documentación: 100). */
+export const EXPO_POR_PEDIDO = 100;
+
 const RECIBOS = 'https://exp.host/--/api/v2/push/getReceipts';
 
 export type Recibo = { status: string; message?: string; details?: { error?: string } };
@@ -400,7 +446,8 @@ export async function notificar(
       console.error('avisos: no se pudo guardar para la campana', e);
     }),
   ]);
-  return { enviados: expo.enviados + web };
+  // C-OFERTA-ENTREGA: los tickets de Expo (para pedir el recibo de entrega) y cuántos teléfonos tenía.
+  return { enviados: expo.enviados + web, tickets: expo.tickets, telefonos: expo.telefonos };
 }
 
 async function notificarExpo(
@@ -424,7 +471,12 @@ async function notificarExpo(
       capacidades: string | null;
       idioma_cuenta: string | null;
     }>();
-  if (!results.length) return { enviados: 0 };
+  const nada = {
+    enviados: 0,
+    tickets: [] as { token: string; id: string }[],
+    telefonos: results.length,
+  };
+  if (!results.length) return nada;
   const mensajes = results.map((d) => {
     const aviso = enIdioma(idiomaAviso(d.idioma, d.idioma_cuenta));
     const capacidades = (d.capacidades ?? '').split(',');
@@ -460,7 +512,7 @@ async function notificarExpo(
       };
       console.error('avisos:', ultimoErrorAviso.motivo);
       await contar(db, res.codigo ?? `http_${res.status}`, mensajes.length, usuarioId);
-      return { enviados: 0 };
+      return nada;
     }
     // Un teléfono que ya no existe (app borrada) se apaga para no insistir.
     await Promise.all(
@@ -485,12 +537,16 @@ async function notificarExpo(
     // C-AVISOS-CONTADOS: la persona cuenta como «sin aviso» solo si no le llegó a ningún teléfono.
     for (const [codigo, n] of contarPorCodigo(fallos.map((d) => d.details?.error ?? 'error')))
       await contar(db, codigo, n, enviados ? null : usuarioId);
-    return { enviados };
+    const tickets = r.data.flatMap((d, i) => {
+      const token = mensajes.at(i)?.to;
+      return d.status === 'ok' && d.id && token ? [{ token, id: d.id }] : [];
+    });
+    return { enviados, tickets, telefonos: results.length };
   } catch (e) {
     ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('avisos: no se pudo hablar con Expo', e);
     await contar(db, 'red', mensajes.length, usuarioId);
-    return { enviados: 0 };
+    return nada;
   }
 }
 

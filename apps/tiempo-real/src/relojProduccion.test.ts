@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RUTA_RELOJ_GITHUB, tocarRelojProduccion } from './relojProduccion';
+import { RUTA_RELOJ_GITHUB, SONDAS, correrSondas, tocarRelojProduccion } from './relojProduccion';
 
 describe('C-RELOJ-PRODUCCION-CLOUDFLARE', () => {
   const env = { BACKEND_URL: 'https://prod.ejemplo.com', RELOJ_SECRETO: 'r'.repeat(48) };
@@ -53,5 +53,42 @@ describe('C-RELOJ-PRODUCCION-CLOUDFLARE', () => {
     expect(c).toMatch(/"BACKEND_URL": "https:\/\/divoox\.com"/);
     expect(c).toMatch(/"crons": \["\* \* \* \* \*"\]/);
     expect(c).not.toMatch(/RELOJ_SECRETO"\s*:/);
+  });
+
+  it('C-ESTADO-MEDIDO: las sondas solo LEEN páginas públicas (GET), miden y viajan con la vuelta', async () => {
+    const vistas: { url: string; metodo?: string }[] = [];
+    let t = 1000;
+    const r = await correrSondas(
+      'https://prod.ejemplo.com',
+      async (u, init) => {
+        vistas.push({ url: String(u), metodo: init?.method });
+        t += 120;
+        if (String(u).endsWith('/status')) return new Response('', { status: 503 });
+        if (String(u).endsWith('/datos/version')) throw new Error('sin red');
+        return new Response('<html>', { status: 200 });
+      },
+      () => t,
+    );
+    // Ninguna sonda escribe: solo GET, y solo páginas públicas (nada de pedidos, cobros ni mensajes).
+    expect(vistas.every((v) => v.metodo === 'GET')).toBe(true);
+    for (const s of SONDAS) expect(s.ruta).not.toMatch(/pedido|cobro|pago|aviso|sms|reloj/);
+    expect(r.map((x) => [x.nombre, x.http])).toEqual([
+      ['portada', 200],
+      ['estado', 503],
+      ['api', 0],
+    ]);
+    expect(r.every((x) => x.ms >= 0)).toBe(true);
+
+    const cabeceras: (string | null)[] = [];
+    await tocarRelojProduccion(
+      env,
+      async (_u, init) => {
+        cabeceras.push(new Headers(init?.headers).get('x-sondas'));
+        return new Response('{}', { status: 200 });
+      },
+      3,
+      r,
+    );
+    expect(JSON.parse(cabeceras[0] ?? 'null')).toEqual(r);
   });
 });

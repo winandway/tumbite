@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { medidorDeLecturas } from '../pruebas/lecturas';
+import { segundosOfertaOperacion } from '../tiempoOferta';
 
 /**
  * C-REOFERTA-VENCIDA y C-OFERTA-AVISO (18 nov 2026, todos los países). Lo que encontró el robot de
@@ -84,8 +85,10 @@ describe('C-REOFERTA-VENCIDA: con el reloj parado y un solo conductor en la ciud
     const o = await ofertas(e, a.token);
     expect(o).toHaveLength(1);
     expect(o[0]?.operacionId).toBe(op);
-    expect(o[0]?.segundosRestantes).toBeGreaterThanOrEqual(28);
-    expect(o[0]?.segundosRestantes).toBeLessThanOrEqual(30);
+    // C-OFERTA-30-SEGUNDOS: la vuelta dura lo de Moto, desde cero.
+    const dura = segundosOfertaOperacion('moto', 'US');
+    expect(o[0]?.segundosRestantes).toBeGreaterThanOrEqual(dura - 2);
+    expect(o[0]?.segundosRestantes).toBeLessThanOrEqual(dura);
     // Y la puede aceptar.
     expect(await a.paso(op, 'aceptar')).toBe(200);
   });

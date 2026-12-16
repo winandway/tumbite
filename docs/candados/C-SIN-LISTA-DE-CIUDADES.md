@@ -1,0 +1,9 @@
+## C-SIN-LISTA-DE-CIUDADES — ninguna app ni la web enumera dónde funciona Divoox (19 nov 2026, orden de Richard, «sagrada») — todos los países
+
+- **Qué se veía:** en «Crear cuenta» de las tres apps y del panel web: «Divoox ya funciona en: … ¿Tu ciudad no está? Crea tu cuenta igual…». En la portada, el buscador contestaba «Hoy ya funciona en: …», había una sección «Dónde estamos» con el mapa de ciudades y el lema podía decir «Ya estamos en …». En la app de clientes, fuera de zona: «Ya estamos en: …» y «Próximas aperturas: …».
+- **La regla:** una app profesional es universal y no dice dónde está; esa información se da por otro lado. Al que su zona no tiene servicio se le dice, por SU ubicación, «todavía no llegamos a tu zona» y se le ofrece «Avísame cuando llegue». Camila sí puede contestarlo cuando se lo preguntan, y el correo de aviso al llegar a una ciudad se queda.
+- **Arreglo:** se quitaron `DondeFunciona` (apps) y `DondeFuncionaWeb` (panel), la frase del buscador, la sección del mapa y el lema con ciudad de la portada, y las dos líneas de la app de clientes. Docs y lo que lee Camila ya no prometen la lista.
+- **No tocar:** no volver a pintar `fraseDisponibilidad`, `ciudadesActivas` ni ninguna lista de ciudades o países de servicio en pantallas públicas. La ruta `/datos/disponibilidad` sigue existiendo para Camila y el equipo; ninguna pantalla la lee.
+- **Prueba (vista en rojo):** `packages/compartido/src/candadoSinListaDeCiudades.test.ts`.
+- **Punto abierto que decide Richard:** el pie del sitio y las páginas por país y por ciudad (`/country/…`, `/city/…`) también nombran lugares; quitarlas cambia direcciones ya publicadas y el mapa del sitio.
+- **Decidido el 25 nov 2026 (orden de Richard):** la WEB PÚBLICA sí tiene páginas de ciudad y la página del país las enlaza (C-CIUDAD-ABIERTA-SIN-PRONTO). Esta regla sigue intacta para las APPS (las tres apps, el registro y la portada), y su prueba no cambia.

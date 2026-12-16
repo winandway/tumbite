@@ -1,6 +1,7 @@
 import {
   Activity,
   RadioTower,
+  Gauge,
   UserX,
   BellRing,
   Flag,
@@ -88,6 +89,8 @@ export const ICONOS_MENU = {
   customers: Users,
   // C-GERENTE-CONTACTO: «Datos para mi equipo» del Gerente de Zona.
   myteam: Users,
+  // C-SOCIO-FLOTA: «Mi flota» del Socio de Flota.
+  myfleet: Bike,
   restaurants: Store,
   money: Wallet,
   flexfinance: Landmark,
@@ -149,6 +152,8 @@ export const ICONOS_MENU = {
   // C-PALANCAS-GERENTE: qué ve cada gerente en su panel.
   'manager-permissions': ToggleRight,
   'driver-notices': Send,
+  // C-PAGINA-ESTADO: la página pública de estado.
+  'public-status': Gauge,
   // Restaurante
   restaurant: Store,
   company: Building2,
@@ -363,6 +368,9 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'rides',
       'moderation',
       'signup-reminders',
+      // C-PAGINA-ESTADO (15 dic 2026, Richard por Gerencia): lo que ve el público en divoox.com/status.
+      // Va en Operación: en un incidente se usa varias veces por hora (cada actualización).
+      'public-status',
     ],
   ],
   // C-REGISTRO-TODO-EL-PAIS: «Ciudades por abrir» es un dato para decidir dónde abrir, sin número.
@@ -497,6 +505,8 @@ export function gruposCuenta(
   miFranquicia: string | null,
   /** C-TABULADOR-SERVIDOR: la persona es Gerente de Zona hoy. */
   esGerenteZona = false,
+  /** C-SOCIO-FLOTA: la persona es Socio de Flota. */
+  esSocioFlota = false,
 ): GrupoMenu[] {
   const items: ItemMenu[] = [
     { clave: 'inicio', texto: t.menuRest.inicio, a: '/panel', activo: ruta === '/panel' },
@@ -514,6 +524,13 @@ export function gruposCuenta(
       texto: t.datosEquipo,
       a: '/panel/team-details',
       activo: ruta === '/panel/team-details',
+    });
+  if (esSocioFlota)
+    items.push({
+      clave: 'myfleet',
+      texto: t.miFlota,
+      a: '/panel/fleet',
+      activo: ruta === '/panel/fleet',
     });
   if (miFranquicia)
     items.push({ clave: 'franchise', texto: t.miFranquicia, a: miFranquicia, activo: false });

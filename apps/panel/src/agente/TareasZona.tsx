@@ -10,8 +10,9 @@ import { pedir } from './zonaPanel';
  * Operaciones (o al Gerente de Zona si no tiene), con su botón; el reporte al Gerente de Zona. El
  * contacto de pánico se pone con el número PROPIO y una casilla de consentimiento: nadie pone el de otro.
  */
+// C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): ya no existe la tarea «falta el
+// contacto de pánico»; una tarea de un tipo que este panel no conoce no se muestra.
 type Tipo =
-  | 'panico_sin_responsable'
   | 'panico_copiado'
   | 'verificacion_por_completar'
   | 'comercio_por_aprobar'
@@ -49,8 +50,6 @@ export const TEXTOS_TAREAS_ZONA = {
     kycAutomatico:
       'La revisión de documentos es automática. Aquí te quedan solo los casos que el sistema no pudo aprobar solo.',
     que: {
-      panico_sin_responsable: (zona: string) =>
-        `${zona} no tiene contacto de pánico. Si un conductor o un pasajero toca el botón de pánico, nadie de la zona recibe el aviso.`,
       panico_copiado: (zona: string) =>
         `El contacto de pánico de ${zona} es el de otra ciudad. Pon a alguien de aquí.`,
       verificacion_por_completar: () =>
@@ -66,7 +65,6 @@ export const TEXTOS_TAREAS_ZONA = {
         `Carga el grupo de comercios de ${zona}. Solo lo ven los comercios, en Divoox Merchant y en su panel. Pega aquí el enlace de invitación de ese grupo.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
-      panico_sin_responsable: 'Falta el contacto de pánico',
       panico_copiado: 'El contacto de pánico es de otra ciudad',
       verificacion_por_completar: 'Conductores nuevos sin completar su verificación',
       comercio_por_aprobar: 'Negocios nuevos esperando su aprobación',
@@ -131,8 +129,6 @@ export const TEXTOS_TAREAS_ZONA = {
     kycAutomatico:
       'Document review is automatic. Here you only get the cases the system could not approve on its own.',
     que: {
-      panico_sin_responsable: (zona: string) =>
-        `${zona} has no panic contact. If a driver or a rider taps the panic button, no one in the zone gets the alert.`,
       panico_copiado: (zona: string) =>
         `${zona}’s panic contact is from another city. Set someone from here.`,
       verificacion_por_completar: () =>
@@ -147,7 +143,6 @@ export const TEXTOS_TAREAS_ZONA = {
         `Add the Merchants group for ${zona}. Only merchants see it, in Divoox Merchant and in their panel. Paste that group’s invite link here.`,
     } satisfies Record<Tipo, (zona: string) => string>,
     corto: {
-      panico_sin_responsable: 'Panic contact missing',
       panico_copiado: 'Panic contact is from another city',
       verificacion_por_completar: 'New drivers with an unfinished verification',
       comercio_por_aprobar: 'New businesses waiting for approval',
@@ -241,7 +236,11 @@ export function TareasZona({
   // Una respuesta sin la forma esperada (otra versión del servidor) no rompe el inicio.
   if (!d?.zona || !Array.isArray(d.tareas)) return null;
   const zona = d.zona.nombre;
-  const reporte = Array.isArray(d.reporte) ? d.reporte : [];
+  // C-SIN-AVISO-PANICO-SIN-RESPONSABLE: solo los tipos que este panel conoce (un servidor viejo que
+  // todavía mande «panico_sin_responsable» no lo vuelve a mostrar).
+  const conocido = (x: { tipo: string }) => Object.hasOwn(t.que, x.tipo);
+  const tareas = d.tareas.filter(conocido);
+  const reporte = (Array.isArray(d.reporte) ? d.reporte : []).filter(conocido);
   const mandar = async (
     metodo: 'POST' | 'DELETE',
     ruta: string,
@@ -270,7 +269,7 @@ export function TareasZona({
       metodo === 'POST' ? { acepto: true } : undefined,
     );
   };
-  const hayAlgo = d.tareas.length > 0 || reporte.length > 0 || d.contactoPanico?.esMio;
+  const hayAlgo = tareas.length > 0 || reporte.length > 0 || d.contactoPanico?.esMio;
   if (!hayAlgo) return null;
   const plazoDe = (x: { plazoHoras?: number }) => x.plazoHoras ?? d.plazoHoras;
   const panico = (x: TareasDeZona['tareas'][number]) =>
@@ -418,7 +417,7 @@ export function TareasZona({
         <ShieldAlert size={20} aria-hidden="true" />
         {t.titulo(zona)}
       </h2>
-      {d.tareas.map((x) => (
+      {tareas.map((x) => (
         <div key={x.tipo} className="tarea-zona" data-testid={`tarea-zona-${x.tipo}`}>
           <p>
             <strong>{t.que[x.tipo](zona)}</strong>

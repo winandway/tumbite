@@ -10,7 +10,6 @@ import {
   BotonDriver,
   C,
   CuentaAtrasDriver,
-  DK,
   DatosTresDriver,
   EtiquetaServicioDriver,
   HojaOferta,
@@ -116,7 +115,6 @@ export function Oferta({
     // a la vista; el medio se desplaza si no cabe. Nunca encima de la barra de estado.
     <HojaOferta
       testID="oferta-completa"
-      alCerrar={rechazar}
       arriba={
         <>
           {/* C-REDISENO-DRIVER: la etiqueta de Comida, el reloj y la barra que se vacía. */}
@@ -241,13 +239,13 @@ export function Oferta({
                 ? ` · ${t.listoEn} ${oferta.minutosParaListo} min`
                 : ` · ${t.listoYa}`
             }`,
+            // C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR (16 dic 2026, auditor de tiendas): la dirección del
+            // restaurante va bajo «Recoger en», no suelta debajo de la entrega.
+            detalle: oferta.restaurante.direccion,
           },
           { etiqueta: t.entregar, lugar: oferta.direccion },
         ]}
       />
-      <Text style={{ color: DK.gris, fontSize: 12.5 }} numberOfLines={2}>
-        {oferta.restaurante.direccion}
-      </Text>
       {n ? (
         <LineaInfoDriver
           icono="bag-handle-outline"

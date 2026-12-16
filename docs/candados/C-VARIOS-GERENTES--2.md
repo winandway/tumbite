@@ -1,0 +1,5 @@
+## C-VARIOS-GERENTES · Una zona puede tener varios Gerentes de Zona (30 nov 2026, orden de Richard por Gerencia: «El Vigía tiene DOS Gerentes de Zona») — todos los países · servidor y base
+
+- Qué cambió: antes la base no dejaba dos Gerentes activos en una zona (índice único `gerentes_zona_zona_activa`). Richard nombró dos en El Vigía. Ahora cada zona puede tener varios, cada uno con su equipo y su código; cada uno vende saldo desde SU cuenta y gana el 10 % de lo que ÉL vende (en su caja, una sola vez) y el 15 % de SU equipo directo. Una persona sigue sin poder tener dos cargos activos.
+- Base: el índice único se quitó de `schema.sql` y en producción se borró aparte con `DROP INDEX IF EXISTS gerentes_zona_zona_activa` (no se vuelve a crear: en su lugar va `gerentes_zona_zona`, no único). NUNCA volver a ponerlo: con dos Gerentes en una zona, crearlo rompería la publicación.
+- Pruebas: `gerentesZona.test.ts` (dos en la misma zona entran; una persona no tiene dos cargos) y `agentesCaja.test.ts` «C-VARIOS-GERENTES» (los dos venden, cada uno con su 10 %), vistas en ROJO con el código de antes.

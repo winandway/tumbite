@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BellOff, BellRing, Settings, Smartphone } from 'lucide-react';
+import { BellOff, BellRing, Settings, Smartphone, Volume2, VolumeX } from 'lucide-react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { activarAvisosWeb } from '@tumbite/compartido/src/avisosWeb';
 import { api, pedir } from './api';
@@ -11,11 +11,18 @@ import {
   type Entorno,
   type EstadoAlarma,
   type NombreEvento,
+  ALARMA_PANEL,
   crearSonador,
   entornoNavegador,
 } from './sonarEvento';
 import './alarmaInsistente.css';
 import { usePreferencias } from './usePreferencias';
+import {
+  aVolumen,
+  fijarAjustesAlarma,
+  reiniciarAjustesAlarma,
+  VOLUMEN_DE_FABRICA,
+} from './volumenAlarma';
 import { AyudaAqui } from './AyudaAqui';
 import { T_VERIFICACIONES, queSubio } from './KycPiezas';
 import { ir } from '../ruta';
@@ -111,6 +118,9 @@ const T = {
     sonido: 'Sonido de avisos',
     ajustes: 'Ajustes de avisos y de verificaciones',
     sonidoSi: 'Sonido encendido',
+    volumen: 'Volumen de la alarma',
+    probar: 'Probar sonido',
+    accesoAlarma: 'Alarma: sonido y volumen',
     sonidoNo: 'Sonido silenciado',
     fuera: 'Avisarme también fuera del panel',
     fueraSi: 'Avisos en este aparato: encendidos',
@@ -136,6 +146,9 @@ const T = {
     sonido: 'Notification sound',
     ajustes: 'Alert and verification settings',
     sonidoSi: 'Sound on',
+    volumen: 'Alarm volume',
+    probar: 'Test sound',
+    accesoAlarma: 'Alarm: sound and volume',
     sonidoNo: 'Sound muted',
     fuera: 'Also notify me outside the dashboard',
     fueraSi: 'Notifications on this device: on',
@@ -149,6 +162,9 @@ const T = {
 type Contexto = {
   silenciado: boolean;
   cambiarSonido: (encendido: boolean) => void;
+  /** C-VOLUMEN-ALARMA: 0 a 100, por cuenta. */
+  volumen: number;
+  cambiarVolumen: (volumen: number) => void;
   fuera: boolean;
   cambiarFuera: (encendido: boolean) => Promise<string>;
 };
@@ -175,8 +191,19 @@ export function ProveedorAvisosEnVivo({
   const t = enIdioma(T, idioma);
   const usuario = useContext(SesionArmazon).usuario;
   // C-VERIFICACIONES-EN-VIVO: el silencio y el aviso fuera del panel, por cuenta en el servidor.
-  const pref = usePreferencias('avisos', { sonido: 'si', aparato: 'no' });
+  const pref = usePreferencias('avisos', {
+    sonido: 'si',
+    aparato: 'no',
+    volumen: String(VOLUMEN_DE_FABRICA),
+  });
   const silenciado = pref.valores.sonido === 'no';
+  const volumen = aVolumen(pref.valores.volumen);
+  // C-VOLUMEN-ALARMA: el volumen y el interruptor van a la pieza única que leen TODAS las alarmas.
+  useEffect(() => {
+    if (!activo) return;
+    fijarAjustesAlarma({ volumen, silenciado });
+    return () => reiniciarAjustesAlarma();
+  }, [activo, volumen, silenciado]);
   const silencio = useRef(silenciado);
   const textos = useRef(t);
   const idiomaActual = useRef(idioma);
@@ -309,6 +336,8 @@ export function ProveedorAvisosEnVivo({
     () => ({
       silenciado,
       cambiarSonido: (encendido) => pref.cambiar('sonido', encendido ? 'si' : 'no'),
+      volumen,
+      cambiarVolumen: (v) => pref.cambiar('volumen', String(aVolumen(String(Math.round(v))))),
       fuera: pref.valores.aparato === 'si',
       cambiarFuera: async (encendido) => {
         if (!encendido) {
@@ -328,7 +357,7 @@ export function ProveedorAvisosEnVivo({
             : textos.current.bloqueado;
       },
     }),
-    [silenciado, pref, usuario],
+    [silenciado, volumen, pref, usuario],
   );
   return (
     <AvisosEnVivo.Provider value={valor}>
@@ -378,6 +407,122 @@ export function ProveedorAvisosEnVivo({
 }
 
 /** Los dos interruptores, en Verificaciones: el sonido y el aviso fuera del panel. */
+/**
+ * C-VOLUMEN-ALARMA: el interruptor, la barra de volumen (0 a 100 %) y «Probar sonido». Una sola pieza
+ * para Configuración y para el acceso rápido de la barra de arriba.
+ */
+export function VolumenAlarma({
+  idioma,
+  conInterruptor = true,
+}: {
+  idioma: Idioma;
+  /** En Configuración el interruptor ya está arriba (ControlesAvisos): aquí solo barra y prueba. */
+  conInterruptor?: boolean;
+}) {
+  const t = enIdioma(T, idioma);
+  const c = useContext(AvisosEnVivo);
+  if (!c) return null;
+  return (
+    <div className="volumen-alarma" data-testid="volumen-alarma">
+      {conInterruptor ? (
+        <button
+          type="button"
+          className="boton secundario chico"
+          aria-pressed={!c.silenciado}
+          aria-label={t.sonido}
+          data-testid="alarma-interruptor"
+          onClick={() => c.cambiarSonido(c.silenciado)}
+        >
+          {c.silenciado ? (
+            <BellOff size={16} aria-hidden="true" />
+          ) : (
+            <BellRing size={16} aria-hidden="true" />
+          )}{' '}
+          {c.silenciado ? t.sonidoNo : t.sonidoSi}
+        </button>
+      ) : null}
+      <label className="volumen-alarma-barra">
+        <span>{t.volumen}</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={c.volumen}
+          aria-label={t.volumen}
+          aria-valuetext={`${c.volumen} %`}
+          data-testid="alarma-volumen"
+          onChange={(e) => c.cambiarVolumen(Number(e.target.value))}
+        />
+        <output data-testid="alarma-volumen-valor">{c.volumen} %</output>
+      </label>
+      <button
+        type="button"
+        className="boton secundario chico"
+        data-testid="alarma-probar"
+        onClick={() => {
+          // La prueba suena aunque el interruptor esté apagado: es para oír el volumen.
+          entornoNavegador().sonarUnaVez(ALARMA_PANEL, () => undefined);
+        }}
+      >
+        <Volume2 size={16} aria-hidden="true" /> {t.probar}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * C-VOLUMEN-ALARMA: el ícono de la alarma en la barra de arriba del superadmin. Al tocarlo se abre el
+ * interruptor y la barra de volumen, sin ir a Configuración (Richard lo usa de noche).
+ */
+export function AccesoAlarma({ idioma }: { idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  const c = useContext(AvisosEnVivo);
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => {
+      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAbierto(false);
+    };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [abierto]);
+  if (!c) return null;
+  return (
+    <div className="acceso-alarma" ref={caja} data-testid="acceso-alarma">
+      <button
+        type="button"
+        className="pd-icono-boton"
+        aria-haspopup="true"
+        aria-expanded={abierto}
+        aria-label={t.accesoAlarma}
+        title={t.accesoAlarma}
+        data-testid="acceso-alarma-boton"
+        onClick={() => setAbierto((a) => !a)}
+      >
+        {c.silenciado || c.volumen === 0 ? (
+          <VolumeX size={20} aria-hidden="true" />
+        ) : (
+          <Volume2 size={20} aria-hidden="true" />
+        )}
+      </button>
+      {abierto ? (
+        <div className="acceso-alarma-menu" role="group" aria-label={t.accesoAlarma}>
+          <VolumenAlarma idioma={idioma} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function ControlesAvisos({
   idioma,
   enTuerca = false,

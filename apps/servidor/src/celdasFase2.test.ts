@@ -278,3 +278,80 @@ describe('C-BASE-POR-PAIS fase 2: el directorio al día', { timeout: 30_000 }, (
     expect(await contar(m.DB_VE_CARABOBO, ana.correo)).toBe(0);
   });
 });
+
+/**
+ * C-PAUSA-POR-ESTADO (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando»). El
+ * interruptor de Configuración pausa UN estado en segundos, sin publicar: sus apps reciben el aviso
+ * amable y su reloj no corre; los demás estados y el equipo siguen igual.
+ * Comprobado en ROJO: sin la pausa en la entrada, Carabobo seguía atendiendo y su reloj corría.
+ */
+describe('C-PAUSA-POR-ESTADO: el interruptor de cada estado', { timeout: 30_000 }, () => {
+  it('pausar Carabobo: sus apps reciben el aviso, Aragua sigue, el equipo lo ve y su reloj no corre', async () => {
+    const { olvidarPausa } = await import('./pausaEstados');
+    olvidarPausa();
+    const m = mundoCeldas();
+    const jefe = await m.admin();
+    const valencia = await m.cuenta('VE-CAR-VALENCIA');
+    const maracay = await m.cuenta('VE-ARA-MARACAY');
+    const lista = await m.llamar('GET', '/datos/admin/estados-pausa', undefined, jefe.token);
+    expect(lista.estado, JSON.stringify(lista.datos)).toBe(200);
+    expect(lista.datos.estados).toEqual([
+      { id: 'VE-ARA', celda: 'VE-ARA', nombre: 'Aragua', pausa: false },
+      { id: 'VE-CAR', celda: 'VE-CAR', nombre: 'Carabobo', pausa: false },
+    ]);
+    // La vista de todos los estados (la que pide el panel) da la misma lista, sin repetir.
+    const todas = await m.llamar('GET', '/datos/admin/estados-pausa', undefined, jefe.token, {
+      [CABECERA_CELDA]: TODAS,
+    });
+    expect(todas.estado, JSON.stringify(todas.datos)).toBe(200);
+    expect(todas.datos.estados.map((e: { celda: string }) => e.celda)).toEqual([
+      'VE-ARA',
+      'VE-CAR',
+    ]);
+    // Una cuenta que no es del equipo no puede pausar nada.
+    const ajena = await m.llamar(
+      'PUT',
+      '/datos/admin/estados-pausa/VE-CAR',
+      { pausa: true },
+      maracay.token,
+    );
+    expect(ajena.estado).toBe(403);
+    const p = await m.llamar(
+      'PUT',
+      '/datos/admin/estados-pausa/VE-CAR',
+      { pausa: true },
+      jefe.token,
+    );
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+
+    const enPausa = await m.llamar('GET', '/datos/cuentas/yo', undefined, valencia.token);
+    expect(enPausa.estado).toBe(503);
+    expect(enPausa.datos.codigo).toBe('estado_en_pausa');
+    expect(enPausa.datos.error).toContain('mantenimiento');
+    // La salud sigue respondiendo en el estado en pausa.
+    expect((await m.llamar('GET', '/datos/salud', undefined, valencia.token)).estado).not.toBe(503);
+    // Aragua no se entera.
+    expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, maracay.token)).estado).toBe(200);
+    // El equipo (sesión en la central) sigue mirando Carabobo para arreglarlo.
+    const vista = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, jefe.token, {
+      [CABECERA_CELDA]: 'VE-CAR',
+    });
+    expect(vista.estado).toBe(200);
+    // El reloj de Carabobo no corre; el de Aragua sí.
+    const r = await m.llamar(
+      'POST',
+      '/datos/reloj',
+      undefined,
+      undefined,
+      { 'x-reloj-secreto': m.env.RELOJ_SECRETO! },
+      'http://localhost:8787',
+    );
+    expect(r.res.headers.get('x-divoox-celdas')).toBe('VE-ARA:200,VE-CAR:pausa');
+
+    // Reanudar: vuelve a atender.
+    await m.llamar('PUT', '/datos/admin/estados-pausa/VE-CAR', { pausa: false }, jefe.token);
+    expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, valencia.token)).estado).toBe(
+      200,
+    );
+  });
+});

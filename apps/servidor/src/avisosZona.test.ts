@@ -95,6 +95,14 @@ async function escenario({ conOperaciones = true, grupo = true } = {}) {
   return { m, a, op };
 }
 
+/** Una zona con un contacto de pánico copiado de otra ciudad (de antes de C-PANICO-SIN-COPIA). */
+const copiado = (m: Mundo, zona: string) =>
+  m.DB.prepare(
+    "UPDATE zonas SET responsable_nombre = 'Copiado', responsable_telefono = '+584121112233', responsable_heredado_de = ? WHERE id = ?",
+  )
+    .bind(OTRA, zona)
+    .run();
+
 const telefonoZona = async (m: Mundo, id: string) =>
   m.DB.prepare(
     'SELECT responsable_telefono AS t, responsable_por AS por, responsable_aceptado_en AS en FROM zonas WHERE id = ?',
@@ -103,30 +111,41 @@ const telefonoZona = async (m: Mundo, id: string) =>
     .first<{ t: string; por: string; en: string | null }>();
 
 describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al superadmin', () => {
-  it('pánico sin responsable: tarea al Gerente de Operaciones, reporte al Gerente de Zona, nada al superadmin', async () => {
+  it('C-SIN-AVISO-PANICO-SIN-RESPONSABLE: una zona sin contacto de pánico no da tarea, reporte ni aviso', async () => {
     const { m, a, op } = await escenario();
     const deOp = await m.como(op, 'GET', 'zone-tasks');
     expect(deOp.estado, JSON.stringify(deOp.datos)).toBe(200);
-    expect(deOp.datos.tareas.map((t: { tipo: string }) => t.tipo)).toEqual([
-      'panico_sin_responsable',
-    ]);
+    expect(deOp.datos.tareas).toEqual([]);
     expect(deOp.datos.reporte).toEqual([]);
     const deGerente = await m.como(a.cookie, 'GET', 'zone-tasks');
     expect(deGerente.datos.tareas).toEqual([]);
-    expect(deGerente.datos.reporte).toEqual([
-      { tipo: 'panico_sin_responsable', horas: 0, plazoHoras: 24, aCargo: ['Ana E.'] },
-    ]);
+    expect(deGerente.datos.reporte).toEqual([]);
     const central = await m.admin('GET', 'avisos-zona');
     expect(central.estado, JSON.stringify(central.datos)).toBe(200);
     expect(central.datos.escalados).toEqual([]);
-    expect(central.datos.enManosLocales).toBe(1);
+    expect(central.datos.enManosLocales).toBe(0);
+    expect(await sincronizarAvisosZona(m.DB)).toEqual({ nuevos: 0, resueltos: 0 });
+    expect(JSON.stringify(central.datos)).not.toContain('panico_sin_responsable');
+  });
+
+  it('un contacto copiado de otra ciudad: tarea al Gerente de Operaciones, reporte al Gerente de Zona', async () => {
+    const { m, a, op } = await escenario();
+    await copiado(m, EL_VIGIA.id);
+    const deOp = await m.como(op, 'GET', 'zone-tasks');
+    expect(deOp.datos.tareas.map((t: { tipo: string }) => t.tipo)).toEqual(['panico_copiado']);
+    const deGerente = await m.como(a.cookie, 'GET', 'zone-tasks');
+    expect(deGerente.datos.reporte).toEqual([
+      { tipo: 'panico_copiado', horas: 0, plazoHoras: 24, aCargo: ['Ana E.'] },
+    ]);
+    expect((await m.admin('GET', 'avisos-zona')).datos.enManosLocales).toBe(1);
   });
 
   it('el Gerente de Operaciones se pone como contacto con su casilla y su propio número; puede quitarse', async () => {
     const { m, op } = await escenario();
+    await copiado(m, EL_VIGIA.id);
     const sin = await m.como(op, 'POST', 'zone-tasks/panic-contact', { acepto: false });
     expect(sin.estado).toBe(400);
-    expect((await telefonoZona(m, EL_VIGIA.id))?.t ?? '').toBe('');
+    expect((await telefonoZona(m, EL_VIGIA.id))?.t ?? '').toBe('+584121112233');
     const si = await m.como(op, 'POST', 'zone-tasks/panic-contact', { acepto: true });
     expect(si.estado, JSON.stringify(si.datos)).toBe(200);
     expect(si.datos.tareas).toEqual([]);
@@ -153,19 +172,21 @@ describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al super
 
   it('sin Gerentes de Operaciones, la tarea es del Gerente de Zona', async () => {
     const { m, a } = await escenario({ conOperaciones: false });
+    await copiado(m, EL_VIGIA.id);
     const g = await m.como(a.cookie, 'GET', 'zone-tasks');
-    expect(g.datos.tareas.map((t: { tipo: string }) => t.tipo)).toEqual(['panico_sin_responsable']);
+    expect(g.datos.tareas.map((t: { tipo: string }) => t.tipo)).toEqual(['panico_copiado']);
     expect(g.datos.reporte).toEqual([]);
   });
 
   it('a las 24 horas sin atender sube al superadmin, una sola tarjeta resumida', async () => {
     const { m } = await escenario();
+    await copiado(m, EL_VIGIA.id);
     expect(await sincronizarAvisosZona(m.DB)).toEqual({ nuevos: 1, resueltos: 0 });
     expect(await sincronizarAvisosZona(m.DB)).toEqual({ nuevos: 0, resueltos: 0 });
     await m.DB.prepare("UPDATE avisos_zona SET desde = datetime('now', '-25 hours')").run();
     const c = await avisosParaCentral(m.DB);
     expect(c.escalados).toMatchObject([
-      { zonaId: EL_VIGIA.id, tipo: 'panico_sin_responsable', motivo: 'sin_atender' },
+      { zonaId: EL_VIGIA.id, tipo: 'panico_copiado', motivo: 'sin_atender' },
     ]);
     expect(c.escalados[0]!.horas).toBeGreaterThanOrEqual(24);
   });
@@ -182,15 +203,12 @@ describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al super
     const deOtra = c.escalados.filter((e) => e.zonaId === OTRA).map((e) => [e.tipo, e.motivo]);
     expect(deOtra).toEqual([
       ['zona_sin_gerente', 'solo_central'],
-      ['panico_sin_responsable', 'sin_gerente_local'],
       ['grupo_sin_cargar', 'sin_gerente_local'],
       ['grupo_clientes_sin_cargar', 'sin_gerente_local'],
       ['grupo_comercios_sin_cargar', 'sin_gerente_local'],
     ]);
     await sincronizarAvisosZona(m.DB);
-    await m.DB.prepare("UPDATE zonas SET responsable_telefono = '+584121112233' WHERE id = ?")
-      .bind(OTRA)
-      .run();
+    await conGruposPublico(m, OTRA, ['clientes']);
     expect((await sincronizarAvisosZona(m.DB)).resueltos).toBe(1);
   });
 

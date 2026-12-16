@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { conReintentoOcupada } from './baseOcupada';
 import { app } from './app';
 import {
   CABECERA_CELDA,
@@ -266,7 +267,9 @@ describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, 
       encendido,
       ejecucion,
     );
-    expect(vistas).toEqual([{ db: DB, celda: undefined }]);
+    // C-BASE-OCUPADA: la app recibe la misma base, envuelta con el reintento único (siempre la misma).
+    expect(vistas).toEqual([{ db: conReintentoOcupada(DB), celda: undefined }]);
+    expect(vistas[0]?.db).toBe(conReintentoOcupada(DB));
   });
 });
 
@@ -444,6 +447,8 @@ describe('C-BASE-POR-PAIS: con el servidor real y dos bases', () => {
       ejecucion,
     );
     expect(preparar).not.toHaveBeenCalled();
-    expect(vistas).toEqual([{ db: DB, celda: undefined }]);
+    // C-BASE-OCUPADA: la app recibe la misma base, envuelta con el reintento único (siempre la misma).
+    expect(vistas).toEqual([{ db: conReintentoOcupada(DB), celda: undefined }]);
+    expect(vistas[0]?.db).toBe(conReintentoOcupada(DB));
   });
 });

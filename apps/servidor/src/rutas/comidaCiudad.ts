@@ -10,7 +10,6 @@ import type { Env } from '../env';
 import { entornoDe } from '../entorno';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { exigirResponsableAlActivar, zonaSinTelefonoPanico } from '../panicoZona';
 import { anotarCambioDinero, esquemaTarifasPais } from './dinero';
 import { encenderServicioEnZona } from './servicios';
 import {
@@ -96,8 +95,8 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
   if (!topes) throw new ErrorDatos('Escribe los topes de comida de este país.', 'topes', 422);
   // Antes de escribir nada: la comisión de comida tiene que cubrir la moneda de la ciudad.
   await exigirComidaEnMoneda(db, { pais, moneda });
-  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se abre.
-  await exigirResponsableAlActivar(db, d.zona.id);
+  // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
+  // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
   // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
   // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
@@ -155,8 +154,6 @@ comidaCiudad.post('/admin/comida/ciudades', async (c) => {
       zona: { id: d.zona.id, pais, moneda },
       config,
       estado,
-      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico (todavía sin conductores).
-      sinResponsablePanico: await zonaSinTelefonoPanico(db, d.zona.id),
     },
     201,
   );

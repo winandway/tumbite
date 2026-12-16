@@ -1,0 +1,5 @@
+## C-GANAR-POR-TIEMPO — el repartidor elige cobrar por oferta o por tiempo (R-T1, 1 nov 2026, todos los países)
+
+- **Por qué:** «Earn by Time» de DoorDash (REA ev_a50085e6…, página pública de pago de Dasher): mínimo garantizado por hora activa, desde que acepta hasta que entrega; propinas y promociones aparte.
+- **Qué hay:** `apps/servidor/src/ganarPorTiempo.ts` (config `ganar_por_tiempo` {centavosHora, centavosMilla}; APAGADO en cero). Columna `repartidores.modo_pago`; `PUT /repartidor/modo-pago` (409 si está apagado); `GET /repartidor/estado` trae `ganarPorTiempo`. Al aceptar se anota `pagos_por_tiempo` con la tarifa vigente; al entregar, lo que falte para el garantizado se suma al bono del pedido (`bonos_pedido`, motivo `por_tiempo`), el mismo camino que la liquidación y la conciliación ya cuentan. Superadmin → Rewards → «Ganar por tiempo». Driver: `piezas/ModoPago.tsx`, solo encendido y sin cambiar conectado. Docs «earn-by-time».
+- **Pruebas:** `operacion.test.ts` → «C-GANAR-POR-TIEMPO» (comprobada en rojo), `SuperGanarPorTiempo.test.tsx`, `ganarPorTiempoApp.test.ts`.

@@ -1,0 +1,5 @@
+## C-IA-TODA-FOTO: con el permiso del conductor, toda foto de documento o cara pasa por la IA (21 nov 2026, caso del primer líder de El Vigía) — todos los países
+
+- **Causa real:** sus fotos (frente, reverso y cara, 21:09 UTC) entraron por la verificación vieja de Driver (`POST /datos/kyc/foto/:pieza`), la de Estados Unidos, porque su cuenta estaba mal puesta en Miami (C-PAIS-DE-LA-CUENTA); esa ruta no llamaba a la IA, y además él nunca contestó el permiso de IA. Por eso «Hoy: 0 consultas». El equipo aprobó su identidad a mano a las 22:18.
+- **Qué se hizo:** `revisarFotoKycConIa` (`rutas/verificacionConductor.ts`), llamada desde `/kyc/foto` para conductores: con el «sí» del permiso de IA, el documento y la cara se comprueban igual que en el asistente y quedan en `verificacion_fotos` (lo que la ficha muestra de cada foto). Sin el «sí», no sale nada hacia la IA. Un fallo de la IA no frena la subida (queda en el registro de errores).
+- **Cómo se comprueba:** `apps/servidor/src/iaTodaFoto.test.ts` (vista en ROJO con el código anterior): con permiso, la foto por la ruta vieja llega a la IA y a la ficha; sin permiso (sin contestar o «no»), no.

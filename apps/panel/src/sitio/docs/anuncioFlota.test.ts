@@ -48,16 +48,17 @@ describe('C-ANUNCIO-FLOTA-PESADA: la guía pública', () => {
     expect(JSON.stringify(GUIA_ANUNCIO_FLOTA)).not.toMatch(/15 de enero|January 15/);
   });
 
-  it('se publica en Docs si y solo si sus capturas existen', () => {
-    const existen = (['es', 'en'] as const).every((i) =>
-      (GUIA_ANUNCIO_FLOTA[i].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
-    );
-    expect(ANUNCIO_FLOTA_PUBLICADA, 'cambia ANUNCIO_FLOTA_PUBLICADA al tomar las capturas').toBe(
-      existen,
-    );
+  it('C-ANUNCIOS-CON-TOPE (Richard, 16 dic 2026): el aviso del camión se apagó y su guía ya no está en Docs', () => {
+    expect(ANUNCIO_FLOTA_PUBLICADA).toBe(false);
     for (const idioma of ['es', 'en'] as const) {
       const ids = DOCS[idioma].flatMap((s) => s.guias.map((g) => g.id));
-      expect(ids.includes('drive-register-truck')).toBe(ANUNCIO_FLOTA_PUBLICADA);
+      expect(ids).not.toContain('drive-register-truck');
     }
+  });
+
+  it('sus capturas reales siguen guardadas por si vuelve (ninguna guía sin capturas)', () => {
+    for (const i of ['es', 'en'] as const)
+      for (const c of GUIA_ANUNCIO_FLOTA[i].capturas ?? [])
+        expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
   });
 });

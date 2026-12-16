@@ -1,0 +1,6 @@
+## C-FLEX-ESQUEMA · Divoox Flex, Fase 1: diecinueve tablas nuevas, ninguna existente tocada (27 oct 2026)
+
+- Qué: bloque «DIVOOX FLEX · FASE 1» en `schema.sql` (antes del bloque de la Fase 3): `empresas`, `empresa_miembros`, `empresa_invitaciones`, `empresa_centros`, `empresa_conductores`, `empresa_claves`, `empresa_auditoria`, `envios`, `paquetes`, `transiciones_paquete`, `paquete_eventos`, `idempotencia_flex`, `importaciones`, `importacion_filas`, `lotes`, `lote_paquetes`, `rutas_flex`, `ruta_paradas`, `ruta_asignaciones`. Disparadores de una sola sentencia (como los de `retiros`): `paquetes_transicion_valida`, `paquete_eventos_inmutable_*`, `empresa_auditoria_inmutable_*`.
+- Por qué va antes de la Fase 3: `fase3.test.ts` exige que desde «FASE 3 · EXCLUSIVIDAD» hasta el final no haya `TRIGGER` ni `BEGIN`.
+- Candados: `esquemaCompleto.test.ts` (la lista de columnas regenerada con `node scripts/generar-columnas.mjs`), `flex.test.ts` (los disparadores rechazan saltos de estado y borrados de eventos).
+- No tocar: `conductor_ocupacion`, `operaciones`, `pedidos`, el dinero. La Fase 2 agregará `tipo = 'ruta_flex'` a la ocupación por migración aparte. Diseño: `docs/AUDITORIA-DIVOOX-FLEX-2026.md`; resultados: `docs/DIVOOX-FLEX-FASE-1-RESULTADOS.md`.

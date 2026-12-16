@@ -12,6 +12,7 @@ import { GUIA_CARGA } from './carga';
 import { GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from './cargaRefrigerada';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
+import { GUIAS_SOCIO_FLOTA, SOCIO_FLOTA_PUBLICADA } from './socioFlota';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
 import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
@@ -3399,6 +3400,56 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'become-zone-manager-your-city',
+        titulo: 'Lleva Divoox a tu ciudad: sé su Gerente de Zona',
+        resumen:
+          'Si te registras en una ciudad donde Divoox todavía no abre, o que no tiene Gerente de Zona, te damos las gracias y te invitamos a ser su Gerente de Zona. Llenas un formulario corto y el equipo de Divoox te llama.',
+        explicacion: [
+          'Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox.',
+          'Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí.',
+          'En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí.',
+          'Toca «Puedes ser el Gerente de Zona →» y llena el formulario corto: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si invertirías en publicidad local y el mejor horario para llamarte.',
+          'Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver.',
+          'Al enviarlo, el equipo de Divoox lo revisa y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir.',
+          'En la web pasa lo mismo: al entrar a tu cuenta ves la invitación, y el botón abre el formulario de Gerente de Zona con tu ciudad ya escrita.',
+        ],
+        capturas: [
+          {
+            src: '/docs/lleva-divoox-invitacion-es.webp',
+            alt: 'Inicio de la app Divoox con la tarjeta ¡Gracias por registrarte!, el texto Eres de los primeros en Ciudad de ejemplo, la pregunta ¿Quieres traer Divoox a Ciudad de ejemplo?, el botón Puedes ser el Gerente de Zona y el enlace Ahora no.',
+            pie: 'La invitación en el inicio de la app. Los datos de la imagen son de ejemplo.',
+          },
+          {
+            src: '/docs/lleva-divoox-formulario-es.webp',
+            alt: 'El formulario Sé el Gerente de Zona de Ciudad de ejemplo, con el nombre, el celular, el correo, el país, la ciudad y la experiencia elegida.',
+            pie: 'El formulario corto, con tu nombre y tu ciudad ya escritos.',
+          },
+          {
+            src: '/docs/lleva-divoox-formulario-2-es.webp',
+            alt: 'La segunda parte del formulario: si conoces conductores, el tiempo que puedes dedicarle, la publicidad local, por qué te interesa y el mejor horario para llamarte.',
+            pie: 'Eliges con un toque; la publicidad va por rangos, sin montos exactos.',
+          },
+          {
+            src: '/docs/lleva-divoox-listo-es.webp',
+            alt: 'La confirmación del formulario enviado, con el botón Cerrar.',
+            pie: 'Listo: nuestra Gerencia te llama para conversar sobre tu ciudad.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo llevo Divoox a mi ciudad?',
+          '¿Cómo me postulo para Gerente de Zona?',
+          '¿Qué pasa si mi ciudad todavía no tiene Divoox?',
+          '¿Tengo que invertir un monto exacto en publicidad?',
+          '¿Cuándo me llaman?',
+        ],
+        pasos: [
+          'Crea tu cuenta en Divoox con tu ciudad.',
+          'En el inicio, toca «Puedes ser el Gerente de Zona →».',
+          'Llena el formulario corto y toca «Enviar».',
+          'Espera la llamada del equipo de Divoox en el horario que elegiste.',
+        ],
+      },
+      {
         id: 'zone-group',
         titulo: 'Grupo de tu zona: la bienvenida al registrarte en Divoox Driver',
         resumen:
@@ -5647,19 +5698,19 @@ const es: SeccionDocs[] = [
         id: 'zone-panic-contact',
         titulo: 'Gerente de Zona y de Operaciones: el contacto de pánico de tu zona',
         resumen:
-          'Cuando tu zona no tiene contacto de pánico, la tarea te sale arriba de tu panel. Con un toque, y marcando que aceptas, tu celular pasa a recibir las emergencias de tu zona.',
+          'Cuando el contacto de pánico de tu zona es el de otra ciudad, la tarea te sale arriba de tu panel. Con un toque, y marcando que aceptas, tu celular pasa a recibir las emergencias de tu zona.',
         explicacion: [
-          'Cada zona necesita una persona de la ciudad que reciba las emergencias: si un conductor o un pasajero toca el botón de pánico, a esa persona le llega un SMS y una llamada para que pueda llegar en minutos.',
-          'Si tu zona no la tiene, arriba de tu Inicio sale «Tareas de tu ciudad» con lo que falta. La tarea es de los Gerentes de Operaciones de la zona; si la zona no tiene Gerentes de Operaciones, es del Gerente de Zona.',
+          'Cada zona puede tener una persona de la ciudad que reciba las emergencias: si un conductor o un pasajero toca el botón de pánico, a esa persona le llega un SMS y una llamada para que pueda llegar en minutos. Mientras tanto, cada emergencia le llega siempre al equipo central de Divoox.',
+          'Si el contacto de tu zona es de otra ciudad, arriba de tu Inicio sale «Tareas de tu ciudad» para poner a alguien de aquí. La tarea es de los Gerentes de Operaciones de la zona; si la zona no tiene Gerentes de Operaciones, es del Gerente de Zona.',
           'Para tomarla, marca la casilla «Acepto recibir en mi celular los avisos de pánico de mi zona» y toca «Ser yo el contacto de pánico». Se usa el celular de tu perfil, el que termina en los números que ves en la casilla. Nadie puede poner el número de otra persona: cada uno acepta por sí mismo.',
-          'El Gerente de Zona ve un reporte con lo que falta y quién lo tiene. Si en 24 horas nadie de la zona lo resuelve, le llega al equipo central de Divoox.',
+          'Si en 24 horas nadie de la zona lo resuelve, le llega al equipo central de Divoox.',
           'Si dejas de poder atenderlo, toca «Dejar de ser el contacto». Solo quien se puso puede quitarse.',
           'Cada gerente ve y toca solo su zona.',
         ],
         capturas: [
           {
             src: '/docs/gerente-tarea-panico-es.webp',
-            alt: 'La tarjeta «Tareas de» la ciudad arriba del Inicio del panel, con el aviso de que falta el contacto de pánico, la casilla para aceptar y el botón «Ser yo el contacto de pánico».',
+            alt: 'La tarjeta «Tareas de» la ciudad arriba del Inicio del panel, con el aviso de que el contacto de pánico es el de otra ciudad, la casilla para aceptar y el botón «Ser yo el contacto de pánico».',
             pie: 'La tarea sale arriba de tu Inicio.',
           },
           {
@@ -5667,16 +5718,11 @@ const es: SeccionDocs[] = [
             alt: 'La misma tarjeta después de aceptar: dice que eres el contacto de pánico de tu zona y ofrece «Dejar de ser el contacto».',
             pie: 'Listo: las emergencias de tu zona te llegan a ti.',
           },
-          {
-            src: '/docs/gerente-reporte-zona-es.webp',
-            alt: 'El reporte de la zona en el panel del Gerente de Zona: falta el contacto de pánico y quién de su equipo lo tiene.',
-            pie: 'El Gerente de Zona ve qué falta y quién lo tiene.',
-          },
         ],
         preguntas: [
           '¿Cómo pongo el contacto de pánico de mi zona?',
           '¿Quién recibe las emergencias de mi ciudad?',
-          '¿Qué pasa si nadie toma la tarea?',
+          '¿Qué pasa si el contacto de mi zona es de otra ciudad?',
           '¿Cómo dejo de ser el contacto de pánico?',
         ],
         pasos: [
@@ -10158,6 +10204,56 @@ const en: SeccionDocs[] = [
         ],
       },
       {
+        id: 'become-zone-manager-your-city',
+        titulo: 'Bring Divoox to your city: become its Zone Manager',
+        resumen:
+          'If you sign up in a city where Divoox has not opened yet, or that has no Zone Manager, we thank you and invite you to be its Zone Manager. You fill out a short form and the Divoox team calls you.',
+        explicacion: [
+          'Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team.',
+          'When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there.',
+          'On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there.',
+          'Tap “You can be the Zone Manager →” and fill out the short form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you would invest in local advertising, and the best time to call you.',
+          'What you type is saved automatically: if you close the app halfway, it is there when you come back.',
+          'Once you send it, the Divoox team reviews it and calls you at the time you chose. “Not now” closes the invitation and it does not come back.',
+          'The same happens on the web: when you open your account you see the invitation, and the button opens the Zone Manager form with your city already filled in.',
+        ],
+        capturas: [
+          {
+            src: '/docs/lleva-divoox-invitacion-en.webp',
+            alt: 'Divoox app home screen with the card Thanks for signing up!, the text You are one of the first in Sample City, the question Want to bring Divoox to Sample City?, the You can be the Zone Manager button and the Not now link.',
+            pie: 'The invitation on the app home screen. The data in the image is sample data.',
+          },
+          {
+            src: '/docs/lleva-divoox-formulario-en.webp',
+            alt: 'The Be the Zone Manager for Sample City form, with name, mobile number, email, country, city and the chosen experience.',
+            pie: 'The short form, with your name and city already filled in.',
+          },
+          {
+            src: '/docs/lleva-divoox-formulario-2-en.webp',
+            alt: 'The second part of the form: whether you know drivers, the time you can dedicate, local advertising, why you are interested and the best time to call you.',
+            pie: 'You choose with a tap; advertising goes by ranges, with no exact amounts.',
+          },
+          {
+            src: '/docs/lleva-divoox-listo-en.webp',
+            alt: 'The confirmation that the form was sent, with the Close button.',
+            pie: 'Done: our management team will call you to talk about your city.',
+          },
+        ],
+        preguntas: [
+          'How do I bring Divoox to my city?',
+          'How do I apply to be a Zone Manager?',
+          'What happens if Divoox is not in my city yet?',
+          'Do I have to invest an exact amount in advertising?',
+          'When will you call me?',
+        ],
+        pasos: [
+          'Create your Divoox account with your city.',
+          'On the home screen, tap “You can be the Zone Manager →”.',
+          'Fill out the short form and tap “Send”.',
+          'Wait for the Divoox team to call you at the time you chose.',
+        ],
+      },
+      {
         id: 'zone-group',
         titulo: 'Your zone group: the welcome when you sign up for Divoox Driver',
         resumen:
@@ -12403,19 +12499,19 @@ const en: SeccionDocs[] = [
         id: 'zone-panic-contact',
         titulo: 'Zone and Operations Managers: your zone’s panic contact',
         resumen:
-          'When your zone has no panic contact, the task shows up at the top of your panel. With one tap, after checking that you agree, your phone starts receiving your zone’s emergencies.',
+          'When your zone’s panic contact is from another city, the task shows up at the top of your panel. With one tap, after checking that you agree, your phone starts receiving your zone’s emergencies.',
         explicacion: [
-          'Every zone needs someone in the city who receives emergencies: if a driver or a rider taps the panic button, that person gets a text and a call so they can get there in minutes.',
-          'If your zone doesn’t have one, “Tasks” for your city shows up at the top of your Home with what’s missing. The task belongs to the zone’s Operations Managers; if the zone has none, it belongs to the Zone Manager.',
+          'Each zone can have someone in the city who receives emergencies: if a driver or a rider taps the panic button, that person gets a text and a call so they can get there in minutes. Every emergency always reaches the Divoox central team as well.',
+          'If your zone’s contact is from another city, “Tasks” for your city shows up at the top of your Home so you can set someone from here. The task belongs to the zone’s Operations Managers; if the zone has none, it belongs to the Zone Manager.',
           'To take it, check “I agree to receive my zone’s panic alerts on my phone” and tap “Make me the panic contact.” It uses the phone number in your profile, the one ending in the digits shown next to the checkbox. No one can add someone else’s number: each person agrees for themselves.',
-          'The Zone Manager sees a report with what’s missing and who has it. If no one in the zone solves it within 24 hours, it goes to the Divoox central team.',
+          'If no one in the zone solves it within 24 hours, it goes to the Divoox central team.',
           'If you can no longer respond, tap “Stop being the contact.” Only the person who added themselves can remove themselves.',
           'Each manager only sees and changes their own zone.',
         ],
         capturas: [
           {
             src: '/docs/gerente-tarea-panico-en.webp',
-            alt: 'The city “Tasks” card at the top of the panel Home, with the missing panic contact alert, the checkbox to agree and the “Make me the panic contact” button.',
+            alt: 'The city “Tasks” card at the top of the panel Home, with the alert that the panic contact is from another city, the checkbox to agree and the “Make me the panic contact” button.',
             pie: 'The task shows up at the top of your Home.',
           },
           {
@@ -12423,16 +12519,11 @@ const en: SeccionDocs[] = [
             alt: 'The same card after agreeing: it says you are your zone’s panic contact and offers “Stop being the contact.”',
             pie: 'Done: your zone’s emergencies come to you.',
           },
-          {
-            src: '/docs/gerente-reporte-zona-en.webp',
-            alt: 'The zone report in the Zone Manager’s panel: the missing panic contact and who on their team has it.',
-            pie: 'The Zone Manager sees what’s missing and who has it.',
-          },
         ],
         preguntas: [
           'How do I set my zone’s panic contact?',
           'Who receives my city’s emergencies?',
-          'What happens if no one takes the task?',
+          'What if my zone’s contact is from another city?',
           'How do I stop being the panic contact?',
         ],
         pasos: [
@@ -13656,6 +13747,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   // C-LINEAS-TAXI: «Registra tu línea» y «Tu línea en Divoox Driver», con capturas reales (ver lineas.ts).
   const lin = idioma === 'es' ? GUIAS_LINEAS.es : GUIAS_LINEAS.en;
   const lineasDocs = LINEAS_PUBLICADA ? [lin.registro, lin.conductor] : [];
+  // C-SOCIO-FLOTA: el Socio de Flota, su código QR y «Mi flota», con capturas reales.
+  const socioFlotaDocs = SOCIO_FLOTA_PUBLICADA
+    ? [idioma === 'es' ? GUIAS_SOCIO_FLOTA.es : GUIAS_SOCIO_FLOTA.en]
+    : [];
   // C-PERFIL-PERU: pagar y cobrar con Yape o Plin, recargar con tarjeta y los papeles de Perú (ver peru.ts).
   const pe = idioma === 'es' ? GUIAS_PERU.es : GUIAS_PERU.en;
   const peruPasajero = PERU_PUBLICADA ? [pe.pagar] : [];
@@ -13794,6 +13889,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           aguinaldo.conductor,
           ...fijosConductor,
           ...lineasDocs,
+          ...socioFlotaDocs,
           ...peruConductor,
           ...de(s.id),
         ],

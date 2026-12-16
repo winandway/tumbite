@@ -1,0 +1,4 @@
+## C-FIN-POLITICAS · Ninguna tarifa en el código; nunca retroactiva (Fase 4 de Flex, 27 oct 2026)
+
+- Qué: la capa común `packages/compartido/src/finanzas.ts` (`elegirPolitica`, `calcularComision`, `tarifaUnitaria`, `desgloseServicioLogistico`) y la tabla `politicas_financieras`. Gana la más específica (empresa > ciudad > país > todos), después la prioridad. Sin política, no se cobra nada. El prepago de conductores no rige sin `revision_legal_aprobada`. Disparadores (`esquemaFlex.ts`): `politicas_financieras_inmutables`, `politicas_financieras_cierre_adelante`, `politicas_financieras_sin_borrar`.
+- Candados: `finanzas.test.ts` (compartido, 11 pruebas) y `apps/servidor/src/finanzas/finanzas.test.ts` («las políticas no se editan ni se cierran hacia atrás», «la tarifa queda congelada»), comprobado en rojo quitando el control de fecha.

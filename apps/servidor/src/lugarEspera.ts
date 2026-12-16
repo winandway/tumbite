@@ -1,4 +1,5 @@
 import {
+  type InvitacionGerente,
   type LugarCuenta,
   leerLugarCuenta,
   lugarEnSuEstado,
@@ -11,6 +12,7 @@ import { mensajeDeCamila } from './camila/cerebro';
 import { personaDeUsuario } from './camila/memoria';
 import { alSaberseLaCiudad, asignarCiudadElegida } from './ciudadConductor';
 import { zonaRealDe } from './cuentaPais';
+import { invitacionGerente } from './invitacionGerente';
 import type { Env } from './env';
 import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
@@ -193,6 +195,11 @@ export type RespuestaLugar = {
    * dónde vive al entrar y no la dejan pasar sin elegirlo.
    */
   falta: boolean;
+  /**
+   * C-CANDIDATO-GERENTE (15 dic 2026): su ciudad no tiene servicio o no tiene Gerente de Zona. La app y
+   * la web le dan las gracias y la invitan a ser el Gerente de Zona (nunca «no hay servicio»).
+   */
+  invitarGerente: InvitacionGerente | null;
 };
 
 /**
@@ -235,12 +242,14 @@ export async function respuestaLugar(
         .bind(usuarioId)
         .first(),
     );
+  const enEspera = Boolean(lugar) && !zona;
   return {
     lugar,
     zona,
-    enEspera: Boolean(lugar) && !zona,
+    enEspera,
     lugarEscrito: lugar ? lugarEscrito(lugar) : null,
     falta: Boolean(l) && !lugar && !conZona,
+    invitarGerente: await invitacionGerente(db, { enEspera, zona, lugar }),
   };
 }
 

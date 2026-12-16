@@ -91,13 +91,14 @@ import { bienvenidaPendiente, bienvenidaPorConfirmar } from '../saldoRegalos';
 import {
   comisionConductor,
   devolverReservaViaje,
+  devolverReservasSinViaje,
   devolverReservasViaje,
   exigirComisionEnMoneda,
+  horaDelEvento,
 } from '../finanzas/conductor';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { exigirResponsableAlActivar, zonaSinTelefonoPanico } from '../panicoZona';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
 import { pinParaViajeNuevo } from './ajustesViaje';
@@ -478,8 +479,8 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
   // Antes de tocar nada: la compuerta del servicio y la comisión en la moneda de la ciudad.
   await exigirPuedeEncender(c, d.servicio, pais);
   await exigirComisionEnMoneda(db, d.servicio, { pais, moneda });
-  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se abre.
-  await exigirResponsableAlActivar(db, d.zona.id);
+  // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): abrir el servicio en una
+  // ciudad sin responsable de pánico ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
   const existia = await db.prepare('SELECT 1 FROM zonas WHERE id = ?').bind(d.zona.id).first();
   // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
   // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
@@ -552,8 +553,6 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
       zona: { id: d.zona.id, pais, moneda },
       tarifa: fila ? tarifaPublica(fila) : null,
       estado,
-      // C-PANICO-ANTES-DE-ACTIVAR: abierta sin responsable de pánico (todavía sin conductores).
-      sinResponsablePanico: await zonaSinTelefonoPanico(db, d.zona.id),
     },
     201,
   );
@@ -2325,6 +2324,17 @@ viajesPasajero.post('/viajes/:id/mi-ubicacion', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * Lo apartado de un viaje cancelado vuelve a su dueño: la comisión al conductor (C-RESERVA-VIAJE-
+ * DEVUELTA), el regalo al cupón (C-CUPON-DIVOOX) y el Saldo Divoox al pasajero (C-SALDO-CLIENTE).
+ * Todo idempotente: el reintento lo vuelve a llamar sin devolver dos veces.
+ */
+async function devolverApartadosViaje(db: D1Database, id: string, motivo: string) {
+  await devolverReservasViaje(db, id, motivo);
+  await liberarRegalo(db, id, motivo);
+  await liberarSaldoViaje(db, id, motivo);
+}
+
 viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
@@ -2332,7 +2342,12 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
   const clave = claveDe(c, 'cancelar-cliente', id);
   const f = await viajeDelCliente(db, u.id, id);
   if (!f) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  if (f.estado === 'cancelado') return c.json({ ok: true, cargo: 0 }); // reintento
+  if (f.estado === 'cancelado') {
+    // C-RESERVA-VIAJE-DEVUELTA: el reintento termina lo que el primer intento dejó a medias (si se
+    // cortó entre cancelar y devolver, la comisión del conductor se quedaba apartada). Idempotente.
+    await devolverApartadosViaje(db, id, 'cancelado_por_pasajero');
+    return c.json({ ok: true, cargo: 0 });
+  }
   // C-CANCELACION-JUSTA: el cargo se calcula con el recorrido del conductor (su GPS) en el servidor.
   const cargo =
     cancelacionDe(f)?.cargo ?? (['pago_pendiente', 'buscando'].includes(f.estado) ? 0 : null);
@@ -2366,11 +2381,7 @@ viajesPasajero.post('/viajes/:id/cancelar', async (c) => {
           pago: pago > 0 && f.moneda ? { monto: pago, moneda: f.moneda } : null,
         })
       : Promise.resolve();
-  await devolverReservasViaje(db, id, 'cancelado_por_pasajero');
-  // C-CUPON-DIVOOX: el regalo apartado vuelve al presupuesto del cupón.
-  await liberarRegalo(db, id, 'cancelado_por_pasajero');
-  // C-SALDO-CLIENTE: el Saldo Divoox apartado vuelve entero a su cuenta.
-  await liberarSaldoViaje(db, id, 'cancelado_por_pasajero');
+  await devolverApartadosViaje(db, id, 'cancelado_por_pasajero');
   if (revision) {
     if (f.moneda) {
       await cargoARevision(db, id, { motivo: 'cancelacion', monto: cargo, moneda: f.moneda });
@@ -2472,7 +2483,17 @@ viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
     .prepare('SELECT 1 FROM eventos_operacion WHERE idempotencia = ?')
     .bind(clave)
     .first();
-  if (hecho) return c.json({ ok: true });
+  if (hecho) {
+    // C-RESERVA-VIAJE-DEVUELTA: si el primer intento se cortó antes de devolver, el conductor que
+    // soltó recupera lo apartado (solo reservas de antes del cambio: el conductor nuevo no se toca).
+    await devolverReservasSinViaje(
+      db,
+      id,
+      MOTIVO_CLIENTE_PIDIO_OTRO,
+      await horaDelEvento(db, clave),
+    );
+    return c.json({ ok: true });
+  }
   if (f.estado !== 'asignado' && f.estado !== 'conductor_llego')
     throw new ErrorDatos(
       f.estado === 'en_curso'
@@ -2496,12 +2517,13 @@ viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
   });
   if (!ok) throw new ErrorDatos('El viaje cambió. Actualiza la pantalla.', undefined, 409);
   if (conductor?.conductor_id) {
+    // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo). C-RESERVA-VIAJE-DEVUELTA:
+    // ANTES del aviso, para que un aviso lento o fallido no deje la comisión apartada.
+    await devolverReservaViaje(db, id, conductor.conductor_id, MOTIVO_CLIENTE_PIDIO_OTRO);
     // C-AVISOS-VIAJE: el conductor sabe al instante que ya no es suya (pantalla roja en su app).
     await avisarPasoViaje(c.env, db, id, 'otro_conductor_pedido', {
       conductorId: conductor.conductor_id,
     });
-    // M7: lo que había apartado vuelve a su prepago (el viaje no lo hizo).
-    await devolverReservaViaje(db, id, conductor.conductor_id, MOTIVO_CLIENTE_PIDIO_OTRO);
   }
   await repartirOperaciones(c.env, db).catch((e: unknown) =>
     console.error('viajes: despacho al pedir otro conductor', e),

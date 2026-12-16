@@ -9,33 +9,38 @@ import {
   formatearMonto,
 } from '@tumbite/compartido';
 import { Boton, C, e, Text } from '@tumbite/movil';
+import { textosResumenAnual } from './resumenAnualTextos';
 
 const T = {
   es: {
     titulo: 'Tu año',
-    ayuda:
-      'Entregas, distancia y lo que ganaste por mes. La distancia es una estimación: del restaurante a la dirección del cliente, en línea recta. Para tus impuestos, lleva también tu propio registro de millas.',
     entrega: 'entrega',
     entregas: 'entregas',
-    millas: 'millas',
     compartir: 'Compartir para mi contador (CSV)',
     sin: 'Todavía no hay entregas este año.',
   },
   en: {
     titulo: 'Your year',
-    ayuda:
-      'Deliveries, distance and what you earned each month. The distance is an estimate: from the restaurant to the customer’s address, in a straight line. For taxes, keep your own mileage log too.',
     entrega: 'delivery',
     entregas: 'deliveries',
-    millas: 'miles',
     compartir: 'Share with my accountant (CSV)',
     sin: 'No deliveries this year yet.',
   },
 };
 
 /** C-RESUMEN-ANUAL: el resumen del año, como el de Dasher, con el CSV para el contador. */
-export function ResumenAnual({ api, idioma }: { api: Api; idioma: Idioma }) {
+export function ResumenAnual({
+  api,
+  idioma,
+  millas,
+}: {
+  api: Api;
+  idioma: Idioma;
+  /** C-RESUMEN-ANUAL-POR-PAIS: lo decide el país del conductor (usaMillas). */
+  millas: boolean;
+}) {
   const t = enIdioma(T, idioma);
+  const u = textosResumenAnual(idioma, millas);
   const [d, setD] = useState<{
     anio: number;
     meses: MesResumen[];
@@ -63,7 +68,7 @@ export function ResumenAnual({ api, idioma }: { api: Api; idioma: Idioma }) {
       <Text style={{ fontWeight: '800', fontSize: 17 }}>
         {t.titulo} {d.anio}
       </Text>
-      <Text style={{ color: '#666B73', marginVertical: 6 }}>{t.ayuda}</Text>
+      <Text style={{ color: '#666B73', marginVertical: 6 }}>{u.ayuda}</Text>
       {d.meses.length === 0 ? <Text style={{ color: '#666B73' }}>{t.sin}</Text> : null}
       {d.meses.map((m) => (
         <View
@@ -79,9 +84,11 @@ export function ResumenAnual({ api, idioma }: { api: Api; idioma: Idioma }) {
             {mesNombre(m.mes)}
           </Text>
           <Text style={{ color: '#666B73' }}>
-            {m.entregas} {m.entregas === 1 ? t.entrega : t.entregas} · {m.millas} {t.millas}
+            {m.entregas} {m.entregas === 1 ? t.entrega : t.entregas} · {millas ? m.millas : m.km}{' '}
+            {u.unidad}
           </Text>
-          <Text style={{ fontWeight: '700', color: C.secundario }}>
+          {/* C-GANANCIA-EN-VERDE: lo ganado, en verde. */}
+          <Text style={{ fontWeight: '700', color: C.exito }}>
             {m.ganado.map((g) => formatearMonto(g.total, g.moneda, idioma)).join(' · ')}
           </Text>
         </View>

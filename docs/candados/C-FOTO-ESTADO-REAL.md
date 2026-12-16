@@ -1,0 +1,7 @@
+## C-FOTO-ESTADO-REAL — cada etiqueta de foto en Verificaciones dice su estado real, nunca «a mano» (29 nov 2026, orden de Richard por Gerencia, caso Villa Recarga) — conductores y negocios
+
+- **Qué se rompió.** En Verificaciones → Divoox Merchant → Aprobadas, la tarjeta de Villa Recarga decía en gris «Documento (frente): a mano», «Reverso: a mano», «Cara: a mano» y «Local: a mano», con las cuatro fotos aprobadas dentro de la ficha. A los conductores aprobados sin comprobación automática les pasaba lo mismo.
+- **Causa real.** La etiqueta solo mostraba la comprobación automática de la foto; cuando no había, decía «a mano» aunque una persona ya hubiera decidido. El arreglo del mismo día (C-MERCHANT-POR-FOTO) cubría solo a los negocios, y la ficha seguía con la regla vieja.
+- **Qué se hizo.** Una sola pieza, `comprobacionReal` (`rutas/kycBandeja.ts`), para la lista y la ficha, conductores y negocios: la foto obligatoria que no llegó, ámbar «falta»; lo decidido con su botón (`kyc_piezas`); lo decidido de la verificación entera, verde «Aprobada» o rojo «Rechazada»; si sigue pendiente, la comprobación automática, y sin ella ámbar «por revisar».
+- **Candados.** `fotoEstadoReal.test.ts`. Rojo comprobado quitando la regla de la verificación aprobada.
+- **Qué NO tocar.** No volver a mostrar «a mano» en una etiqueta. La comprobación automática nunca aprueba: solo se ve mientras la foto espera a una persona.

@@ -1,11 +1,3 @@
-import {
-  MENSAJE_SIN_RESPONSABLE_PANICO,
-  exigirResponsableAlActivar,
-  olvidarSaludPanico,
-  zonaSinTelefonoPanico,
-  zonaTieneConductoresReales,
-} from '../panicoZona';
-import { telefonoE164 } from '../sms';
 import { leerConfigPais, paisIncompleto } from '../internacional/paises';
 import { asignarMunicipio, municipioParaMostrar } from '../municipioDeZona';
 import { claveMunicipio, resolverMunicipio } from '@tumbite/compartido/src/pais/territorio';
@@ -178,8 +170,9 @@ zonas.put('/admin/zonas', async (c) => {
         409,
       );
   }
-  // C-PANICO-ANTES-DE-ACTIVAR: con conductores reales y sin responsable de pánico, no se enciende.
-  if (d.activa) await exigirResponsableAlActivar(base(c), d.id);
+  // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): encender una zona sin
+  // responsable de pánico ya no se frena ni se pide su celular. El pánico de esa zona va al equipo
+  // central (C-PANICO-CENTRAL). Candado C-SIN-AVISO-PANICO-SIN-RESPONSABLE.
   // C-REABRIR-CIUDAD (7 dic 2026): primero se crea si no existe y DESPUÉS se actualiza aparte. Con un
   // «insertar o actualizar» en una sola orden, el «ignorar duplicados» del disparador zonas_catalogo_activa
   // queda anulado y volver a activar una ciudad apagada reventaba (choque en servicios_zona).
@@ -230,9 +223,7 @@ zonas.put('/admin/zonas', async (c) => {
       .run();
   if (!existia) await encenderRegalosDeFabrica(c.env, base(c), d.id, yo.id);
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), d.id) : null;
-  // C-PANICO-ANTES-DE-ACTIVAR: encendida sin responsable (todavía sin conductores): el panel lo pide.
-  const sinResponsablePanico = d.activa ? await zonaSinTelefonoPanico(base(c), d.id) : false;
-  return c.json({ ok: true, espera, sinResponsablePanico });
+  return c.json({ ok: true, espera });
 });
 
 zonas.patch('/admin/zonas/:id', async (c) => {
@@ -284,18 +275,8 @@ zonas.patch('/admin/zonas/:id', async (c) => {
       throw new ErrorDatos('Ese municipio no existe en el país de la zona.', 'municipioPcode', 422);
   }
   const elegido = d.municipio === undefined ? null : resolverMunicipio(zonaPais?.pais, d.municipio);
-  // C-PANICO-ANTES-DE-ACTIVAR: encenderla o borrarle el teléfono, si ya tiene conductores reales y
-  // quedaría sin responsable de pánico, se frena con el pedido del teléfono (la salud no se rompe).
-  const quedaActiva = d.activa ?? Number(zonaPais?.activa ?? 0) === 1;
-  const quedaSinTelefono = !telefonoE164(telefono ?? zonaPais?.responsable_telefono);
-  if (
-    zonaPais &&
-    quedaActiva &&
-    quedaSinTelefono &&
-    (d.activa === true || telefono === '') &&
-    (await zonaTieneConductoresReales(base(c), c.req.param('id')))
-  )
-    throw new ErrorDatos(MENSAJE_SIN_RESPONSABLE_PANICO, 'responsableTelefono', 409);
+  // C-PANICO-ANTES-DE-ACTIVAR retirado (15 dic 2026, orden de Richard): encenderla o borrarle el
+  // teléfono ya no se frena (C-SIN-AVISO-PANICO-SIN-RESPONSABLE).
   const r = await base(c)
     .prepare(
       `UPDATE zonas SET activa = COALESCE(?, activa), foto_puerta_obligatoria = COALESCE(?, foto_puerta_obligatoria),
@@ -316,10 +297,8 @@ zonas.patch('/admin/zonas/:id', async (c) => {
     )
     .run();
   if (!r.meta.changes) throw new ErrorDatos('Esa zona no existe.', undefined, 404);
-  // C-PANICO-CENTRAL: el canario de responsables se vuelve a mirar con el cambio.
-  olvidarSaludPanico();
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), c.req.param('id')) : null;
-  return c.json({ ok: true, espera, sinResponsablePanico: quedaActiva && quedaSinTelefono });
+  return c.json({ ok: true, espera });
 });
 
 // ───────────────────────── Cobertura pública (C-TERRITORIO) ─────────────────────────

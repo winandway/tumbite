@@ -1,0 +1,7 @@
+## C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
+
+- **Qué se rompió:** José Guerrero tocó «Pasar a mi saldo» creyendo que retiraba ($1.53 hoy y $4.58 el 7 dic). Su dinero pasó al saldo para comisiones y su Gerente no tenía nada que pagarle. El botón era verde, como una acción de cobrar, y movía el dinero al primer toque.
+- **Qué se hizo:** pieza `apps/repartidor/src/billetera/pasarASaldo.ts`. El botón ahora dice «Pasar a mi saldo para comisiones» (en inglés, «Move to my balance for commissions»), va en estilo secundario y pide confirmación: «ese dinero queda para pagar las comisiones de tus carreras y ya no se puede retirar… usa «Retirar»». Si dice que no, no se llama al servidor.
+- **Séptimo tren (11 dic 2026):** main ya había cambiado ese bloque por la pieza `pasarASaldo/PasarASaldo.tsx` (C-GANANCIAS-A-SALDO, en Inicio, Ganancias y Billetera). El arreglo se pasó a esa pieza: el botón dice «Pasar a mi saldo para comisiones», va en estilo secundario (no verde) y, antes de confirmar el monto, la nota `pasar-saldo-nota` dice que ese dinero ya no se retira.
+- **Cómo se comprueba (vista en ROJO antes):** `npx vitest run apps/repartidor/src/billetera/pasarASaldo.test.ts`.
+- **Qué NO tocar:** no volver a ponerlo en verde ni quitar la confirmación. El saldo que José ya pasó no se toca: devolverlo a ganancias lo decide Richard.

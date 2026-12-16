@@ -2,6 +2,7 @@ import { avisarRed } from './sondeo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
 import type { HitoDesdeApp } from './rastro';
 import type { LugarCuenta } from './lugarCuenta';
+import type { CandidatoGerenteEnvio, InvitacionGerente } from './candidatoGerente';
 
 /** C-BIENVENIDA-GRUPO-ZONA: lo que responde `GET /datos/cuentas/grupo-zona`. */
 export type RespuestaGrupoZona = {
@@ -28,6 +29,11 @@ export type RespuestaLugarCuenta = {
    * se la deja pasar sin elegirla. Un servidor viejo no la manda: entonces cuenta `lugar === null`.
    */
   falta?: boolean;
+  /**
+   * C-CANDIDATO-GERENTE: su ciudad no tiene servicio o no tiene Gerente de Zona: se le dan las gracias
+   * y se la invita a ser el Gerente de Zona. Un servidor viejo no la manda.
+   */
+  invitarGerente?: InvitacionGerente | null;
 };
 
 /** C-SIN-CIUDAD-NO-EXISTE: ¿a esta cuenta le falta su ciudad? (con la regla de un servidor viejo). */
@@ -70,7 +76,7 @@ export type OpcionesApi = {
    * en otro lado). La app corta sus sondeos y lleva a entrar. Se llama en cada 401; quien la recibe
    * se encarga de actuar una sola vez.
    */
-  alSesionTerminada?: (tokenUsado: string) => void;
+  alSesionTerminada?: (tokenUsado: string, motivo?: MotivoCierre) => void;
   /**
    * C-BASE-POR-PAIS fase 3: solo el panel. Decide la cabecera de celda de cada petición (las lecturas
    * del equipo piden todos los estados; un cambio va a la base de la fila que se está tocando) y
@@ -81,6 +87,16 @@ export type OpcionesApi = {
     recordar: (ruta: string, datos: unknown) => void;
   };
 };
+
+/**
+ * C-SESION-OTRO-TELEFONO (16 dic 2026): por qué el servidor cerró la sesión sin que la persona saliera.
+ * Hoy solo 'otro_telefono' (el conductor entró con su cuenta en otro teléfono).
+ */
+export type MotivoCierre = 'otro_telefono';
+export function motivoCierre(datos: unknown): MotivoCierre | undefined {
+  const m = (datos as { motivo?: unknown } | null)?.motivo;
+  return m === 'otro_telefono' ? m : undefined;
+}
 
 /** Una respuesta que tarda más que esto se corta y se cuenta como «sin conexión». */
 export const TIEMPO_PEDIDO_MS = 30_000;
@@ -119,6 +135,14 @@ export function esSesionTerminada(
     res.status === 401 && typeof d.error === 'string' && MENSAJES_SESION_TERMINADA.has(d.error)
   );
 }
+
+/** C-BASE-OCUPADA: el código con que el servidor dice «la base está ocupada» (503). */
+export const CODIGO_BASE_OCUPADA = 'base_ocupada';
+export function esBaseOcupadaRespuesta(estado: number, datos: unknown): boolean {
+  return estado === 503 && (datos as { codigo?: unknown } | null)?.codigo === CODIGO_BASE_OCUPADA;
+}
+/** Espera antes de repetir una lectura con la base ocupada: entre 1 y 4 segundos, al azar. */
+export const esperaBaseOcupada = (azar = Math.random()) => 1000 + Math.floor(azar * 3000);
 
 /** Cliente del servidor de Divoox. Lo usan las tres apps y el panel. */
 export function crearApi(op: OpcionesApi) {
@@ -199,12 +223,25 @@ export function crearApi(op: OpcionesApi) {
         0,
       );
     }
-    const datos: unknown = await res.json().catch(() => null);
+    let datos: unknown = await res.json().catch(() => null);
     if (reloj) clearTimeout(reloj);
+    // C-BASE-OCUPADA: la base del servidor saturada es cosa de segundos. Una lectura se repite UNA vez,
+    // con una espera al azar (cada teléfono a su hora: nunca todos juntos contra la misma base).
+    if (metodo === 'GET' && esBaseOcupadaRespuesta(res.status, datos) && !extra?.senal?.aborted) {
+      await new Promise((r) => setTimeout(r, esperaBaseOcupada()));
+      try {
+        ({ r: res, reloj } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
+        datos = await res.json().catch(() => null);
+        if (reloj) clearTimeout(reloj);
+      } catch {
+        // Sin respuesta al repetir: queda el aviso de la base ocupada que ya llegó.
+      }
+    }
     // Hubo respuesta: si venía de un rato sin red, los sondeos que esperaban preguntan ya.
     avisarRed(true);
     if (!res.ok) {
-      if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
+      if (token && esSesionTerminada(res, datos))
+        op.alSesionTerminada?.(token, motivoCierre(datos));
       const d = (datos ?? {}) as { error?: string; campo?: string };
       throw new ErrorApi(
         d.error ??
@@ -256,7 +293,7 @@ export function crearApi(op: OpcionesApi) {
     }
     const datos = (await res.json().catch(() => null)) as
       (T & { error?: string; campo?: string }) | null;
-    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
+    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token, motivoCierre(datos));
     if (!res.ok)
       throw new ErrorApi(
         datos?.error ??
@@ -356,7 +393,7 @@ export function crearApi(op: OpcionesApi) {
     avisarRed(true);
     // C-FOTO-ENTREGA-IPHONE: si el servidor dijo que sí, la foto subió (algunas rutas no devuelven
     // su dirección); antes eso salía como «No se pudo subir la foto.» con la foto ya guardada.
-    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
+    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token, motivoCierre(datos));
     if (!res.ok)
       throw new ErrorApi(
         datos?.error ??
@@ -433,6 +470,9 @@ export function crearApi(op: OpcionesApi) {
     /** C-REGISTRO-TODO-EL-PAIS: cambia dónde vive. Nunca responde «no disponible». */
     cambiarLugarCuenta: (lugar: LugarCuenta) =>
       pedir<RespuestaLugarCuenta>('PUT', '/datos/cuentas/lugar', { lugar }),
+    /** C-CANDIDATO-GERENTE: el formulario corto «Sé el Gerente de Zona de {zona}». */
+    candidatoGerente: (d: CandidatoGerenteEnvio) =>
+      pedir<{ ok: true; id: string }>('POST', '/datos/cuentas/candidato-gerente', d),
     /** C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona y si toca la bienvenida (una vez). */
     grupoZona: () => pedir<RespuestaGrupoZona>('GET', '/datos/cuentas/grupo-zona'),
     /** C-BIENVENIDA-GRUPO-ZONA: ya vio la bienvenida; no vuelve a salir en ningún aparato. */

@@ -1,0 +1,8 @@
+## C-RECARGA-TARJETA-MINIMO y C-RECARGA-TARJETA-ALOJADA — recargar el saldo con tarjeta, con mínimo propio y en la página del procesador (19 nov 2026) — Perú; el mínimo sirve a cualquier país
+
+- **Qué es:** `recargaStripeMin` por país (`internacional/paises.ts`, casilla «Recarga mínima con tarjeta» en Dinero): el procesador cobra una cuota fija por cobro que se come una recarga chica (10 soles pierden cerca del 16 %; 30 soles, cerca del 9 %). Propuesto para Perú: 30 soles; la cifra la fija Richard.
+- **Alojada:** `POST /datos/repartidor/recargas/stripe` con `alojada: true` crea una página de pago del procesador y devuelve su dirección; Driver la abre DENTRO de la app (`abrirPagina`, C-PAGINA-EN-APP) y vuelve a `/top-up/done` o `/top-up/canceled`. El saldo se acredita SOLO con el aviso firmado `payment_intent.succeeded`, una vez (referencia única). Pedir la página no acredita nada.
+- **Perú no está en Connect:** el procesador no paga a bancos de Perú por autoservicio. En Perú el conductor cobra en mano; Divoox no le paga por el procesador.
+- **Se enciende** con `recargasStripeActivas` del país, y solo si la comisión del prepago está aprobada. En producción está APAGADA.
+- **Cómo se comprueba:** `motoPeru.test.ts` (bloque de la recarga), `apps/repartidor/src/cobros/logica.test.ts`, y el guion de Ica: en el sitio de pruebas cobra 30 soles con la tarjeta de prueba, espera el aviso y ve el saldo; pide la página alojada y comprueba que es del procesador y que no acredita.
+- **Qué NO tocar:** no acreditar al volver de la página (solo con el aviso); no bajar el mínimo sin mirar cuánto se queda el procesador; no agregar Perú a `connectPaises`.

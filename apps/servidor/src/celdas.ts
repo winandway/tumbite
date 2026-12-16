@@ -1,4 +1,6 @@
 import { entornoDeHost } from '@tumbite/compartido';
+import { conReintentoOcupada } from './baseOcupada';
+import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
 import type { Env } from './env';
 import { COOKIE_SESION } from './sesion';
 
@@ -44,9 +46,12 @@ export function prefijoDeCelda(celda: Celda): string {
 }
 const CELDA_DE_PREFIJO = new Map(LISTA_CELDAS.map((c) => [prefijoDeCelda(c), c]));
 
-/** La celda que lleva un token de sesión («vemer.XXXX» → VE-MER). Los tokens viejos no llevan punto. */
+/**
+ * La celda que lleva un token de sesión («vemer.XXXX» → VE-MER). Los tokens viejos no llevan punto. El
+ * prefijo admite números (`vecar2`): un estado lleno se parte dentro del mismo estado.
+ */
 export function celdaDelToken(token: string | null | undefined): Celda | null {
-  const m = /^([a-z]{2,5})\.[A-Za-z0-9_-]+$/.exec(token ?? '');
+  const m = /^([a-z0-9]{2,8})\.[A-Za-z0-9_-]+$/.exec(token ?? '');
   return (m?.[1] && CELDA_DE_PREFIJO.get(m[1])) || null;
 }
 
@@ -122,16 +127,26 @@ export const CENTRAL = 'CENTRAL';
  */
 export type Destino = { sesion: Celda | null; datos: Celda | null; todas: boolean };
 
-/** Sin sesión: subdominio del país → zona de la petición → cabecera de pruebas (fuera de producción). */
+/**
+ * Sin sesión: subdominio del país; la zona de la cabecera solo para LEER (mirar los comercios de una
+ * ciudad); y en pruebas, la computadora y las vistas previas, también la celda a mano.
+ * C-CELDA-LA-DECIDE-EL-SERVIDOR (16 dic 2026): en producción ninguna cabecera del teléfono elige dónde
+ * se ESCRIBE; la base de una cuenta nueva la decide el servidor con la zona que él valida
+ * (`celdaDelRegistro`).
+ */
 function celdaSinSesion(req: Request): Celda | null {
   const url = new URL(req.url);
   const host = url.host.toLowerCase().split(':')[0] ?? '';
   const sub = SUBDOMINIO_PAIS.exec(host)?.[1]?.toUpperCase();
   if (sub && tieneCelda(sub)) return sub;
-  const deZona = celdaDeZona(req.headers.get(CABECERA_ZONA));
-  if (deZona) return deZona;
   const entorno = entornoDeHost(url.host);
-  if (entorno === 'pruebas' || entorno === 'local') {
+  const deAMano = entorno === 'pruebas' || entorno === 'local';
+  // Mirar los comercios de una ciudad (solo lectura) sí puede ir a su estado; escribir, nunca.
+  if (deAMano || req.method === 'GET' || req.method === 'HEAD') {
+    const deZona = celdaDeZona(req.headers.get(CABECERA_ZONA));
+    if (deZona) return deZona;
+  }
+  if (deAMano) {
     const cabecera = req.headers.get(CABECERA_CELDA)?.trim().toUpperCase() ?? '';
     if (tieneCelda(cabecera)) return cabecera;
   }
@@ -371,6 +386,35 @@ async function celdaDelDirectorio(req: Request, env: Env): Promise<Celda | null>
  * zona (los conductores de Carabobo están en la base de Carabobo).
  */
 const RUTA_LOTE_UBICACIONES = '/datos/interno/ubicaciones/lote';
+/** La ruta que crea una cuenta: su base la decide el servidor, con la zona del registro. */
+export const RUTA_REGISTRO = '/datos/cuentas/registro';
+
+/**
+ * C-CELDA-LA-DECIDE-EL-SERVIDOR: la celda donde nace una cuenta. La zona la calcula la MISMA pieza que
+ * usa el registro (`zonaDelRegistro`: el lugar que dijo la persona, validado con el territorio, o la
+ * ubicación de la red), leyendo las zonas en la central. Sin zona, o con su estado apagado: la central.
+ */
+export async function celdaDelRegistro(req: Request, env: Env): Promise<Celda | null> {
+  if (req.method !== 'POST' || new URL(req.url).pathname !== RUTA_REGISTRO || !env.DB) return null;
+  const cuerpo = await req
+    .clone()
+    .json()
+    .catch(() => null);
+  // Se carga aquí: el registro arrastra el territorio y la entrada tiene que seguir liviana.
+  const { zonaDelCuerpoDeRegistro } = await import('./zonaDelRegistro');
+  const zona = await zonaDelCuerpoDeRegistro(
+    env.DB,
+    cuerpo,
+    (req as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
+    entornoDeHost(new URL(req.url).host) === 'produccion',
+  ).catch((e: unknown) => {
+    console.error('celdas: no se pudo saber la zona del registro; nace en la central', e);
+    return null;
+  });
+  const celda = celdaDeZona(zona);
+  return celda && celdasEncendidas(env).has(celda) ? celda : null;
+}
+
 async function celdaDelLote(req: Request): Promise<Celda | null> {
   if (req.method !== 'POST' || new URL(req.url).pathname !== RUTA_LOTE_UBICACIONES) return null;
   const cuerpo = (await req
@@ -464,7 +508,7 @@ async function juntarCeldas(
     lista.map(async (celda) => {
       const r = envDeDestino(env, { sesion, datos: celda });
       if ('error' in r) return { celda, res: noDisponible() };
-      return { celda, res: await app.fetch(req.clone(), r.env, ctx) };
+      return { celda, res: await app.fetch(req.clone(), conBasesConReintento(r.env), ctx) };
     }),
   );
   const casa = respuestas.find((x) => x.celda === sesion) ?? respuestas[0]!;
@@ -487,7 +531,12 @@ async function relojEnCadaCelda(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response> {
-  const copias = listaEncendidas(env).map((c) => ({ c, req: req.clone() }));
+  // C-PAUSA-POR-ESTADO: un estado en pausa no corre su reloj (nada se cobra ni se reparte a medias).
+  const pausa = await celdasEnPausa(env);
+  const enPausa = listaEncendidas(env).filter((c) => pausa.has(c));
+  const copias = listaEncendidas(env)
+    .filter((c) => !pausa.has(c))
+    .map((c) => ({ c, req: req.clone() }));
   const central = await app.fetch(req, env, ctx);
   const resultados = await Promise.all(
     copias.map(async ({ c, req: r }) => {
@@ -510,7 +559,7 @@ async function relojEnCadaCelda(
                 return '+replica-error';
               },
             );
-        const res = await app.fetch(r, e.env, ctx);
+        const res = await app.fetch(r, conBasesConReintento(e.env), ctx);
         return `${c}:${res.status}${replica}`;
       } catch (err) {
         console.error(`celdas: reloj de ${c}:`, err);
@@ -518,10 +567,25 @@ async function relojEnCadaCelda(
       }
     }),
   );
-  if (!resultados.length) return central;
+  const todos = [...resultados, ...enPausa.map((c) => `${c}:pausa`)];
+  if (!todos.length) return central;
   const cabeceras = new Headers(central.headers);
-  cabeceras.set('x-divoox-celdas', resultados.join(','));
+  cabeceras.set('x-divoox-celdas', todos.join(','));
   return new Response(central.body, { status: central.status, headers: cabeceras });
+}
+
+/** C-BASE-OCUPADA: el env con cada base envuelta (siempre la misma envoltura por base). */
+export function conBasesConReintento(env: Env): Env {
+  return {
+    ...env,
+    DB: conReintentoOcupada(env.DB),
+    DB_CENTRAL: conReintentoOcupada(env.DB_CENTRAL),
+    DB_US: conReintentoOcupada(env.DB_US),
+    DB_VE_MERIDA: conReintentoOcupada(env.DB_VE_MERIDA),
+    DB_VE_BOLIVAR: conReintentoOcupada(env.DB_VE_BOLIVAR),
+    DB_VE_ARAGUA: conReintentoOcupada(env.DB_VE_ARAGUA),
+    DB_VE_CARABOBO: conReintentoOcupada(env.DB_VE_CARABOBO),
+  };
 }
 
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
@@ -530,23 +594,33 @@ export function crearEntrada(app: AppFetch) {
     async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
       const encendidas = celdasEncendidas(env).size > 0;
       // Apagadas: cero trabajo de más, producción idéntica a hoy.
-      if (!encendidas) return app.fetch(req, env, ctx);
+      // C-BASE-OCUPADA: también apagadas, cada base con su reintento único.
+      if (!encendidas) return app.fetch(req, conBasesConReintento(env), ctx);
       const ruta = new URL(req.url).pathname;
       const destino = destinoDeLaPeticion(req);
       if (!tokenDe(req)) {
         if (req.method === 'POST' && RUTAS_DEL_RELOJ.has(ruta))
           return relojEnCadaCelda(app, req, env, ctx);
-        const otra = (await celdaDelLote(req)) ?? (await celdaDelDirectorio(req, env));
+        const otra =
+          (await celdaDelLote(req)) ??
+          (await celdaDelDirectorio(req, env)) ??
+          (destino.datos ? null : await celdaDelRegistro(req, env));
         if (otra) destino.sesion = destino.datos = otra;
       } else if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta)) {
         return juntarCeldas(app, req, env, ctx, destino.sesion);
       }
+      // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
+      // sesión en la central) sigue mirándolo para arreglarlo.
+      const suEstado = destino.sesion ?? (tokenDe(req) ? null : destino.datos);
+      if (suEstado && !rutaSiempreAbierta(ruta) && (await celdasEnPausa(env)).has(suEstado))
+        return respuestaEnPausa(req);
       const r = envDeDestino(env, destino);
       if ('error' in r) {
         console.error(`celdas: ${r.error}; no se atiende`);
         return noDisponible();
       }
-      return app.fetch(req, r.env, ctx);
+      // C-BASE-OCUPADA: toda base de la petición repite UNA vez la lectura que choca con la saturación.
+      return app.fetch(req, conBasesConReintento(r.env), ctx);
     },
   };
 }

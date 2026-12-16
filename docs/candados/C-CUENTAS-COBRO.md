@@ -1,0 +1,5 @@
+## C-CUENTAS-COBRO: cuentas del repartidor para las transferencias del cliente (B.5, 18 oct 2026)
+
+- **Qué se construyó:** `internacional/cuentasCobro.ts` + rutas `GET/POST /datos/repartidor/cuentas-cobro`, `POST …/:id/desactivar`, `PATCH /datos/admin/cuentas-cobro/:id`, `POST /datos/pedidos/:id/disputa-cobro`. El alta exige la contraseña, desactiva la anterior, deja historial con autor, avisa por correo y entra en vigor a las 24 h (el equipo puede confirmarla antes; «confirmada» nunca significa «verificada por el banco»). El seguimiento del pedido por transferencia muestra al cliente del pedido (solo a él) el nombre del beneficiario y la cuenta vigente. El cobro lo confirma el repartidor (`cobro_confirmado_por = 'repartidor'`); el cliente puede disputarlo (ticket de queja ligado al pedido).
+- **Pruebas:** `apps/servidor/src/cuentasCobro.test.ts` (2).
+- **Qué NO tocar:** nunca se piden credenciales de banca ni se lee el banco del repartidor; sin contraseña no hay cambio; la espera de 24 h solo la salta el equipo.

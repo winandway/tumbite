@@ -173,7 +173,6 @@ export function OfertaViajeModal({
     // a la vista; el medio se desplaza si no cabe. Nunca encima de la barra de estado.
     <HojaOferta
       testID="oferta-viaje"
-      alCerrar={rechazar}
       arriba={
         <>
           {rotulo ? (
@@ -492,6 +491,25 @@ export function OfertaViajeModal({
           </Text>
         </View>
       ) : null}
+      {/* C-OFERTA-RUTA-A-LA-VISTA (16 dic 2026, auditor de tiendas): de dónde a dónde, arriba del
+          mapa, como DoorDash y Uber: con el cobro en efectivo debajo del monto, el botón la tapaba. */}
+      <View testID="oferta-viaje-paradas-y-ruta">
+        {oferta.paradas?.length ? (
+          // C-VIAJE-PARADAS: por dónde para el viaje antes del destino.
+          <View testID="oferta-viaje-paradas" style={{ marginBottom: 4 }}>
+            <Text style={{ color: DK.gris, fontSize: 12 }}>
+              {textos.oferta.conParadas(oferta.paradas.length)}
+            </Text>
+          </View>
+        ) : null}
+        <RutaDriver
+          puntos={[
+            { etiqueta: t.recoger, lugar: oferta.origen },
+            ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
+            { etiqueta: t.llevar, lugar: oferta.destino },
+          ]}
+        />
+      </View>
       {oferta.origenPunto && oferta.destinoPunto ? (
         // C-MAPA-VIAJE-DRIVER: como las apps de conductores, el recorrido a la vista antes de
         // aceptar (pequeño: lo que gana sigue siendo lo primero).
@@ -527,23 +545,6 @@ export function OfertaViajeModal({
             : []),
         ]}
       />
-      <View testID="oferta-viaje-paradas-y-ruta">
-        {oferta.paradas?.length ? (
-          // C-VIAJE-PARADAS: por dónde para el viaje antes del destino.
-          <View testID="oferta-viaje-paradas" style={{ marginBottom: 4 }}>
-            <Text style={{ color: DK.gris, fontSize: 12 }}>
-              {textos.oferta.conParadas(oferta.paradas.length)}
-            </Text>
-          </View>
-        ) : null}
-        <RutaDriver
-          puntos={[
-            { etiqueta: t.recoger, lugar: oferta.origen },
-            ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
-            { etiqueta: t.llevar, lugar: oferta.destino },
-          ]}
-        />
-      </View>
       {oferta.metodoPago === 'tarjeta' ? (
         <LineaInfoDriver
           icono="card-outline"

@@ -58,6 +58,9 @@ export default tseslint.config(
       'scripts/aceptacion/*.mjs',
       // C-CANDADO-VISUAL-PRIVADO: cifra y descifra las referencias de e2e/visual (rutas desde la raíz).
       'scripts/candado-visual/*.mjs',
+      // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas DevEx leen y escriben dentro del
+      // repositorio, de la carpeta común de git y de sus copias (rutas armadas por git, no del usuario).
+      'scripts/devex/*.mjs',
     ],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },
@@ -66,6 +69,16 @@ export default tseslint.config(
     files: ['plugins/**/*.js'],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    // C-RASTREO-NO-SE-APAGA: el parche propio de expo-location (postinstall y plugin de Driver) y el
+    // plugin que escribe los archivos Kotlin: rutas armadas desde la raíz del repositorio.
+    files: ['scripts/parches/*.cjs', 'plugins/rastreo-fondo-android.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'security/detect-non-literal-fs-filename': 'off',
+    },
   },
   {
     files: ['**/*.{ts,tsx}'],

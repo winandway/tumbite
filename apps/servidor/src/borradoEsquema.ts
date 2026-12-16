@@ -29,6 +29,13 @@ export const MOTIVOS_CONSERVAR = {
 export type MotivoConservar = keyof typeof MOTIVOS_CONSERVAR;
 
 export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
+  // C-SESION-OTRO-TELEFONO: huella de una sesión cerrada y su motivo, sin persona (30 días).
+  sesiones_cerradas: 'sin_persona',
+  // C-PAGINA-ESTADO: la página pública de estado (texto público y quién del equipo lo publicó).
+  estado_incidentes: 'equipo',
+  estado_actualizaciones: 'equipo',
+  // C-ESTADO-MEDIDO: los minutos medidos de cada servicio por día; números, sin personas.
+  estado_dias: 'sin_persona',
   // C-AVISOS-GENERALES: el aviso que escribió y mandó el equipo (sin la persona que lo recibió; esa
   // fila, `avisos_generales_destinos`, se borra con la cuenta).
   avisos_generales: 'equipo',
@@ -51,6 +58,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   llamadas_viaje: 'historial',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.
   versiones_app: 'equipo',
+  // C-ANUNCIOS-CON-TOPE: el interruptor y el contador de cada anuncio, y el alcance por un número al
+  // azar del navegador o del celular (nunca una cuenta ni un nombre).
+  anuncios_estado: 'equipo',
+  anuncios_alcance: 'sin_persona',
   // Configuración, catálogo, contadores o registros técnicos
   agentes_ciudad: 'sin_persona',
   ajustes_viaje_zona: 'sin_persona',
