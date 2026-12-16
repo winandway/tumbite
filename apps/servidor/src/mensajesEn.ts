@@ -219,6 +219,12 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Ese anuncio no existe.', 'That announcement does not exist.'],
   // C-PAUSA-POR-ESTADO: el interruptor de cada estado.
   ['Ese estado no existe.', 'That state does not exist.'],
+  ['Esas zonas ya tienen su estado oficial.', 'Those zones already have their official state.'],
+  // C-VIAJE-EN-SU-ESTADO: el viaje y el pedido viven en el estado donde empiezan.
+  [
+    'Esa dirección está en otro estado. Por ahora los viajes y pedidos se piden en el estado de tu cuenta.',
+    'That address is in another state. For now, rides and orders are requested in the state of your account.',
+  ],
   ['La configuración no está disponible.', 'Settings are not available.'],
   [
     'Pon primero la última versión aprobada en la tienda.',

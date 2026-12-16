@@ -207,3 +207,4 @@ export * from './billeteraGerente';
 export * from './tutoriales';
 // C-PAGINA-ESTADO: la página pública de estado (componentes, niveles e incidentes).
 export * from './estadoPublico';
+export * from './pais/territoriosVE';

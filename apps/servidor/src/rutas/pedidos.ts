@@ -1,4 +1,5 @@
 import { comisionDelComercio, momentoDelPedido } from '../comisionComercio';
+import { exigirOperacionEnSuEstado } from '../celdas';
 import { avisarPasoComida } from '../avisosComida';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { recobroDesdeAviso } from '../autorizacionVencida';
@@ -831,6 +832,8 @@ pedidos.post('/pedidos', async (c) => {
     .bind(d.restauranteId)
     .first<Record<string, unknown>>();
   if (!rest) throw new ErrorDatos('Este restaurante no está disponible.', undefined, 404);
+  // C-VIAJE-EN-SU-ESTADO: el pedido vive en el estado del local, donde empieza.
+  await exigirOperacionEnSuEstado(c.env, String(rest.zona_id ?? ''));
   const [restConHorario] = await conHorarios(db, [rest]);
   // C-PEDIDO-PROGRAMADO: un pedido para más tarde no necesita al local abierto AHORA, sino en su
   // franja; el restaurante lo recibe 45 minutos antes (el Manager y los repartidores esperan).

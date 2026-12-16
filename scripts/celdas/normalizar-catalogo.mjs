@@ -6,14 +6,14 @@
 // (código largo «CAR» → «G») o del estado que trae el id de la zona («VE-BOL-UPATA» → «F»). Una zona
 // sin ninguna de las dos queda en la lista «sin resolver» para que la resuelva una persona.
 //
-// Uso (desde la raíz del repo):
-//   node scripts/celdas/normalizar-catalogo.mjs <pruebas|produccion>            solo mira y propone
-//   node scripts/celdas/normalizar-catalogo.mjs <pruebas|produccion> --aplicar  escribe lo propuesto
-// En producción, --aplicar exige el «sí» de Gerencia (dato real). Cada UPDATE solo cambia la fila si
-// su `region` sigue igual a lo leído; si alguien la cambió entretanto, no se toca.
+// Uso (desde la raíz del repo), SOLO LECTURA:
+//   node scripts/celdas/normalizar-catalogo.mjs <pruebas|produccion>
+// La escritura NUNCA va por SQL suelto (orden de Gerencia, 16 dic): va por la ruta de administración
+// de zonas (`/datos/admin/zonas/estados-oficiales`, botón en el panel de Zonas), que guarda la foto de
+// antes en la auditoría y solo cambia la fila si su `region` sigue igual a lo leído.
 import { execFileSync } from 'node:child_process';
 
-import { TERRITORIOS_VE, territorioDeRegion } from '../../apps/servidor/src/territorios.ts';
+import { planEstadosOficiales } from '../../packages/compartido/src/pais/territoriosVE.ts';
 
 const SITIOS = {
   pruebas: { nombre: 'tumbite-pruebas', llavero: 'yadominios-llave-ia-tumbite-pruebas' },
@@ -21,47 +21,14 @@ const SITIOS = {
 };
 const API = 'https://yapanel.yadominios.com/api/sitio/v1';
 
-/** La letra oficial que le toca a una zona, y de dónde salió. Sin evidencia: null. */
-export function estadoDeZona(zona) {
-  const id = String(zona.id ?? '').toUpperCase();
-  if (!id.startsWith('VE-')) return null;
-  const porRegion = territorioDeRegion(zona.region);
-  if (porRegion) return { iso: porRegion.iso, fuente: 'region' };
-  const delId = /^VE-([A-Z]{3})-/.exec(id)?.[1];
-  const porId = delId ? TERRITORIOS_VE.find((t) => t.celda === `VE-${delId}`) : undefined;
-  return porId ? { iso: porId.iso, fuente: 'id' } : null;
-}
-
-/** Lo que hay que cambiar en el catálogo, y lo que no se puede resolver sin una persona. */
-export function planCatalogo(zonas) {
-  const cambios = [];
-  const sinResolver = [];
-  for (const z of zonas) {
-    if (!String(z.id).toUpperCase().startsWith('VE-')) continue;
-    const e = estadoDeZona(z);
-    if (!e) {
-      if (Number(z.activa) === 1) sinResolver.push(z);
-      continue;
-    }
-    if ((z.region ?? '') !== e.iso)
-      cambios.push({
-        id: z.id,
-        nombre: z.nombre,
-        antes: z.region ?? '',
-        despues: e.iso,
-        fuente: e.fuente,
-      });
-  }
-  return { cambios, sinResolver };
-}
+/** El plan es la misma pieza que usa el servidor (C-TERRITORIOS-VE). */
+export const planCatalogo = planEstadosOficiales;
 
 async function main() {
   const [quien, opcion] = process.argv.slice(2);
   const sitio = SITIOS[quien];
-  if (!sitio || (opcion && opcion !== '--aplicar')) {
-    console.error(
-      'Uso: node scripts/celdas/normalizar-catalogo.mjs <pruebas|produccion> [--aplicar]',
-    );
+  if (!sitio || opcion) {
+    console.error('Uso: node scripts/celdas/normalizar-catalogo.mjs <pruebas|produccion>');
     process.exit(2);
   }
   const llave = execFileSync(
@@ -100,16 +67,10 @@ async function main() {
     );
     for (const z of sinResolver) console.log(`  ${z.id} (${z.nombre})`);
   }
-  if (opcion !== '--aplicar' || !cambios.length) return;
-  let hechos = 0;
-  for (const c of cambios) {
-    const r = await api('consultar_base', {
-      sql: "UPDATE zonas SET region = ? WHERE id = ? AND coalesce(region, '') = ?",
-      params: [c.despues, c.id, c.antes],
-    });
-    hechos += Number(r?.rowsWritten ?? r?.meta?.changes ?? 0) > 0 ? 1 : 0;
-  }
-  console.log(`Aplicado: ${hechos} de ${cambios.length}.`);
+  if (cambios.length)
+    console.log(
+      'Para escribirlo: panel → Zonas → «Estado oficial de las zonas» (ruta /datos/admin/zonas/estados-oficiales), con el «sí» de Gerencia en producción.',
+    );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

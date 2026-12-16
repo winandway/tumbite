@@ -1301,6 +1301,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VIAJE-DESTINO--2](docs/candados/C-VIAJE-DESTINO--2.md) · C-VIAJE-DESTINO en los guiones · las vistas previas de todas las ramas fallaban al terminar los viajes (6 dic 2026) — todos los países
 - [C-VIAJE-DESTINO-TOLERANTE](docs/candados/C-VIAJE-DESTINO-TOLERANTE.md) · C-VIAJE-DESTINO-TOLERANTE · «Terminar» lejos del destino ya no da error: pregunta, termina y deja el viaje para revisión (6 dic 2026, decisión de Gerencia) — todos los países
 - [C-VIAJE-DESTINO](docs/candados/C-VIAJE-DESTINO.md) · C-VIAJE-DESTINO · La carrera se termina a 100 m del destino y se empieza en la recogida (5 dic 2026, orden de Richard) — todos los países · servidor y Driver
+- [C-VIAJE-EN-SU-ESTADO](docs/candados/C-VIAJE-EN-SU-ESTADO.md) · C-VIAJE-EN-SU-ESTADO · el viaje y el pedido viven en el estado donde EMPIEZAN (16 dic 2026, plan territorial V4.1 aprobado por Richard, por Gerencia) — Venezuela · servidor
 - [C-VIAJE-LARGO-A-LA-VISTA](docs/candados/C-VIAJE-LARGO-A-LA-VISTA.md) · C-VIAJE-LARGO-A-LA-VISTA · La oferta avisa en grande un viaje largo y a dónde va (25 nov 2026) — todos los países · app Driver
 - [C-VIAJE-PASOS-REALES](docs/candados/C-VIAJE-PASOS-REALES.md) · C-VIAJE-PASOS-REALES · El conductor no cobra sin haber ido (28 oct 2026, encontrado con REA)
 - [C-VIAJE-PEDIR-CANCELAR](docs/candados/C-VIAJE-PEDIR-CANCELAR.md) · C-VIAJE-PEDIR-CANCELAR · Pedir con cotización de un solo uso y cancelar con la regla del mercado (28 oct 2026)

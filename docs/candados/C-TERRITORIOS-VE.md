@@ -3,15 +3,20 @@
 - **Qué se rompió:** el código de celdas conocía solo cuatro estados (Mérida, Bolívar, Aragua y Carabobo). Elegía la base por el prefijo del id de la zona («VE-CAR-…»). Pero el catálogo de producción tenía el estado escrito de tres maneras: la letra oficial («G»), el código largo («CAR») y nada (los once pueblos de Bolívar). Con una zona como «VE-MIRANDA», que es un municipio de Carabobo, asignar por nombre manda gente de Carabobo a la base de Miranda.
 - **Causa real:** no existía una lista única de territorios con su código oficial. Cada pieza (servidor, guion de vista previa, guion de mudanza, interruptor del panel) tenía su propia lista de cuatro.
 - **Qué se hizo:**
-  - Una sola pieza, `apps/servidor/src/territorios.ts`, con los veinticinco: veintitrés estados, Distrito Capital y Dependencias Federales. Cada uno lleva su letra ISO 3166-2:VE, su celda («VE-MER»), su base («DB_VE_MERIDA») y los códigos largos que algunas zonas todavía guardan.
+  - Una sola pieza, `packages/compartido/src/pais/territoriosVE.ts` (el servidor la reexporta en `territorios.ts`), con los veinticinco: veintitrés estados, Distrito Capital y Dependencias Federales. Cada uno lleva su letra ISO 3166-2:VE, su celda («VE-MER»), su base («DB_VE_MERIDA») y los códigos largos que algunas zonas todavía guardan.
   - `CELDAS`, el entorno (`env.ts`), los guiones de vista previa y de mudanza, y los nombres del interruptor por estado salen de esa lista.
   - `celdaDeZona(id, region)`: manda `zonas.region`, que es el estado oficial. Sin `region`, se usa la regla vieja del id o la lista fija.
   - En la entrada, el registro, el lote de ubicaciones y la cabecera de lectura usan el catálogo de la central (`celdaDeZonaConCatalogo`, cinco minutos en memoria). Si el catálogo no responde, se sigue con la regla del id y nunca se frena la petición.
   - La mudanza y la salud también leen `region`.
-  - Guion `scripts/celdas/normalizar-catalogo.mjs`: escribe la letra oficial en cada zona, a partir de su `region` o del estado que trae su id. Nunca adivina: lo que no tiene evidencia queda en la lista «sin resolver». Sin opciones solo mira; con `--aplicar` escribe, con un UPDATE condicionado a la región leída. En producción, `--aplicar` exige el «sí» de Gerencia.
+  - **La escritura del catálogo va por la ruta de administración, nunca por SQL suelto** (orden de Gerencia, 16 dic).
+    - `GET /datos/admin/zonas/estados-oficiales` muestra el plan.
+    - `POST /datos/admin/zonas/estados-oficiales {ids}` escribe solo las zonas pedidas, y solo si su `region` sigue igual a lo leído. Deja la foto de antes y después en `auditoria_admin` (`zonas.estado_oficial`).
+    - El botón está en el panel, en Zonas → «Estado oficial de las ciudades».
+    - El plan es una pieza del paquete compartido (`planEstadosOficiales`). El guion `scripts/celdas/normalizar-catalogo.mjs` solo mira.
   - Estado el 16 dic:
-    - En producción hay 33 zonas venezolanas. 15 están por corregir: 11 de Bolívar más Maracay, Valencia, El Vigía y Tucaní. Ninguna queda sin resolver. Todavía no se aplicó.
-    - En pruebas ya se aplicó a El Vigía.
+    - En producción hay 33 zonas venezolanas. 15 están por corregir: 11 de Bolívar más Maracay, Valencia, El Vigía y Tucaní. Ninguna queda sin resolver. Se corrige con la ruta cuando llegue a producción.
+    - En pruebas, El Vigía se corrigió antes de esta regla, con el guion viejo por SQL.
+  - Las sugerencias de municipio del panel leen la letra oficial («L» → Mérida).
   - La vista previa acepta `VISTA_PREVIA_CELDAS=si` (las 26 bases) o una lista corta («VE-MER,VE-CAR»), para no crear 26 bases por rama.
 - **Cómo comprobar (vista en ROJO antes del arreglo):**
   - `npx vitest run src/territorios.test.ts` (en `apps/servidor`). Cubre:
@@ -22,7 +27,7 @@
   - En ROJO: con `celdaDeZona` ignorando `region`, la segunda prueba falla.
 - **Qué NO tocar:**
   - La llave es la letra OFICIAL, nunca el nombre de la zona.
-  - No se agrega un territorio en otro lugar que no sea `territorios.ts`.
+  - No se agrega un territorio en otro lugar que no sea `territoriosVE.ts`.
   - No se cambia el nombre de una base ya creada en el panel: la base se llama así en YaDominios.
   - El guion del catálogo no adivina estados: una zona sin evidencia la resuelve una persona.
   - Antes de crear una base o encender un estado en producción se pide el «sí» de Gerencia, estado por estado, empezando por Mérida.

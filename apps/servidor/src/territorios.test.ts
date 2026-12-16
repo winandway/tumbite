@@ -3,8 +3,16 @@ import type { LugarCuenta } from '@tumbite/compartido';
 // @ts-expect-error -- guion local en JavaScript, sin tipos
 import { planCatalogo } from '../../../scripts/celdas/normalizar-catalogo.mjs';
 import { app } from './app';
-import { CELDAS, celdaDeZona, celdaDelToken, crearEntrada, olvidarCatalogoZonas } from './celdas';
+import {
+  CELDAS,
+  celdaDeZona,
+  celdaDelToken,
+  crearEntrada,
+  exigirOperacionEnSuEstado,
+  olvidarCatalogoZonas,
+} from './celdas';
 import type { Env } from './env';
+import { mundo } from './pruebas/ayuda';
 import { crearBasePruebas } from './pruebas/d1';
 import { TERRITORIOS_VE, territorioDeRegion } from './territorios';
 
@@ -189,5 +197,100 @@ describe('C-TERRITORIOS-VE: la caída de un estado no tumba a los demás (A2)', 
     expect(salud.status).toBe(503);
     expect(cuerpo).toMatch(/"celda":"VE-CAR","responde":false/);
     expect(cuerpo).toMatch(/"celda":"VE-MER","responde":true/);
+  });
+});
+
+/** Gerencia, 16 dic: la escritura del catálogo va por la ruta de administración, nunca por SQL suelto. */
+describe('C-TERRITORIOS-VE: la ruta del estado oficial de las zonas', () => {
+  it('muestra el plan, escribe solo lo pedido, deja la foto en la auditoría y no repite', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    const repartidor = await m.cuenta('repartidor', 'Persona Ejemplo');
+    const zona = (id: string, region: string) =>
+      m.DB.prepare(
+        `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma)
+         VALUES (?, ?, 'VE', 'USD', 'America/Caracas', 10.2, -68, 20, 1, ?, 'es')`,
+      )
+        .bind(id, id, region)
+        .run();
+    await zona('VE-BOL-UPATA', '');
+    await zona('VE-MER-ELVIGIA', 'MER');
+    await zona('VE-MIRANDA', 'G');
+    await zona('VE-SINESTADO', '');
+    const ruta = '/datos/admin/zonas/estados-oficiales';
+
+    expect((await m.llamar('GET', ruta, undefined, repartidor.token)).estado).toBe(403);
+    const plan = await m.llamar('GET', ruta, undefined, admin.token);
+    expect(plan.estado).toBe(200);
+    expect(plan.datos.cambios.map((x: { id: string }) => x.id).sort()).toEqual([
+      'VE-BOL-UPATA',
+      'VE-MER-ELVIGIA',
+    ]);
+    expect(plan.datos.sinResolver.map((x: { id: string }) => x.id)).toEqual(['VE-SINESTADO']);
+
+    // Solo lo pedido: El Vigía queda como estaba.
+    const r = await m.llamar('POST', ruta, { ids: ['VE-BOL-UPATA', 'VE-MIRANDA'] }, admin.token);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.aplicados).toEqual([{ id: 'VE-BOL-UPATA', antes: '', despues: 'F' }]);
+    const region = async (id: string) =>
+      (
+        await m.DB.prepare('SELECT region FROM zonas WHERE id = ?')
+          .bind(id)
+          .first<{ region: string }>()
+      )?.region;
+    expect(await region('VE-BOL-UPATA')).toBe('F');
+    expect(await region('VE-MER-ELVIGIA')).toBe('MER');
+    expect(await region('VE-MIRANDA')).toBe('G');
+    const foto = await m.DB.prepare(
+      "SELECT objeto, antes_json, despues_json FROM auditoria_admin WHERE accion = 'zonas.estado_oficial'",
+    ).all<{ objeto: string; antes_json: string; despues_json: string }>();
+    expect(foto.results).toEqual([
+      {
+        objeto: 'zona:VE-BOL-UPATA',
+        antes_json: JSON.stringify({ region: '' }),
+        despues_json: JSON.stringify({ region: 'F', fuente: 'id' }),
+      },
+    ]);
+    // Repetir no escribe dos veces.
+    expect((await m.llamar('POST', ruta, { ids: ['VE-BOL-UPATA'] }, admin.token)).estado).toBe(409);
+  });
+});
+
+/**
+ * C-VIAJE-EN-SU-ESTADO: el viaje vive en el estado donde EMPIEZA. Mientras no haya modo visitante, una
+ * cuenta de Carabobo que pide en Maracay recibe un aviso claro en vez de un viaje que ningún conductor
+ * de Aragua vería. Comprobado en ROJO: sin el candado, el viaje de Maracay pasa.
+ */
+describe('C-VIAJE-EN-SU-ESTADO: el viaje y el pedido, en el estado donde empiezan', () => {
+  const env = (celda: string | undefined, encendidas: string) =>
+    ({ DB: crearBasePruebas(), CELDA: celda, CELDAS_ENCENDIDAS: encendidas }) as Env;
+
+  it('con todos los estados apagados no cambia nada', async () => {
+    await expect(
+      exigirOperacionEnSuEstado(env(undefined, ''), 'VE-ARA-MARACAY'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('en su estado pasa; en otro estado encendido, aviso claro', async () => {
+    const carabobo = env('VE-CAR', 'VE-CAR,VE-ARA');
+    await expect(exigirOperacionEnSuEstado(carabobo, 'VE-CAR-VALENCIA')).resolves.toBeUndefined();
+    await expect(exigirOperacionEnSuEstado(carabobo, 'VE-ARA-MARACAY')).rejects.toThrow(
+      'Esa dirección está en otro estado.',
+    );
+  });
+
+  it('entre la central y un estado encendido también se avisa; entre dos apagados, no', async () => {
+    // Cuenta de un estado todavía en la central que pide en Mérida (encendido).
+    await expect(
+      exigirOperacionEnSuEstado(env(undefined, 'VE-MER'), 'VE-MER-ELVIGIA'),
+    ).rejects.toThrow('otro estado');
+    // Cuenta de Mérida que pide en Zulia (todavía en la central).
+    await expect(
+      exigirOperacionEnSuEstado(env('VE-MER', 'VE-MER'), 'VE-ZUL-MARACAIBO'),
+    ).rejects.toThrow('otro estado');
+    // Lara y Zulia, los dos en la central: como hoy.
+    await expect(
+      exigirOperacionEnSuEstado(env(undefined, 'VE-MER'), 'VE-ZUL-MARACAIBO'),
+    ).resolves.toBeUndefined();
   });
 });

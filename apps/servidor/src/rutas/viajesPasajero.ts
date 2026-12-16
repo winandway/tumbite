@@ -76,6 +76,7 @@ import {
   textoPanico,
 } from '../panicoZona';
 import { smsEquipo } from '../avisosEquipo';
+import { exigirOperacionEnSuEstado } from '../celdas';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { cambiarEstadoViaje, hayConductorQueRecibe, repartirOperaciones } from '../operaciones';
@@ -701,6 +702,8 @@ export async function cotizarParaCliente(
 ) {
   const zona = await zonaPara(db, d.origen.lat, d.origen.lng);
   if (!zona) throw new ErrorDatos('Todavía no llegamos a esa dirección.', 'origen', 409);
+  // C-VIAJE-EN-SU-ESTADO: el viaje vive en el estado donde empieza.
+  await exigirOperacionEnSuEstado(env, zona.id);
   // C-DESTINO-EN-EL-PAIS: la recogida en una ciudad abierta; el destino, en el mismo país.
   if ((await estadoServicioEnZona(db, d.servicio, zona.id, clienteId)) !== 'disponible')
     throw new ErrorDatos('Este servicio todavía no está disponible en tu ciudad.', 'servicio', 409);
@@ -1225,6 +1228,7 @@ viajesPasajero.post('/viajes', async (c) => {
     }>();
   if (!cot) throw new ErrorDatos('Esa cotización no existe.', 'cotizacionId', 404);
   if (cot.usada_en && cot.operacion_id) return c.json({ viaje: { id: cot.operacion_id } });
+  await exigirOperacionEnSuEstado(c.env, cot.zona_id);
   if (!cot.vigente)
     throw new ErrorDatos('El precio venció. Vuelve a cotizar el viaje.', 'cotizacionId', 409);
   const paisViaje = await db

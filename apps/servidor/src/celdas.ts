@@ -1,5 +1,6 @@
 import { entornoDeHost } from '@tumbite/compartido';
 import { conReintentoOcupada } from './baseOcupada';
+import { ErrorDatos } from './validar';
 import { TERRITORIOS_VE, type TerritorioVE, territorioDeRegion } from './territorios';
 import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
 import type { Env } from './env';
@@ -102,6 +103,28 @@ export function celdaDeZona(
   const estado = /^VE-([A-Z]{3})-/.exec(id)?.[1];
   const celda = estado ? `VE-${estado}` : '';
   return tieneCelda(celda) ? celda : null;
+}
+
+/**
+ * C-VIAJE-EN-SU-ESTADO (16 dic 2026, plan territorial V4.1: «pedidos y viajes se guardan en el
+ * territorio donde empieza la operación») — Venezuela. Un viaje o un pedido vive en la base del
+ * estado donde EMPIEZA, que es donde están sus conductores. Mientras no exista el modo visitante, la
+ * petición la atiende la base de la cuenta: si la operación empieza en otro estado (con alguno de los
+ * dos encendido), se dice con un aviso claro en vez de dejar un viaje que ningún conductor vería.
+ * Con todos los estados apagados no cambia nada.
+ */
+export async function exigirOperacionEnSuEstado(env: Env, zonaId: string): Promise<void> {
+  const encendidas = celdasEncendidas(env);
+  if (!encendidas.size) return;
+  const deLaZona = await celdaDeZonaConCatalogo(env, zonaId);
+  const destino = deLaZona && encendidas.has(deLaZona) ? deLaZona : null;
+  const atiende = env.CELDA && encendidas.has(env.CELDA as Celda) ? env.CELDA : null;
+  if (destino === atiende) return;
+  throw new ErrorDatos(
+    'Esa dirección está en otro estado. Por ahora los viajes y pedidos se piden en el estado de tu cuenta.',
+    'fuera_de_su_estado',
+    409,
+  );
 }
 
 /** C-TERRITORIOS-VE: zona → estado de todo el catálogo de la central, con memoria de 5 minutos. */
