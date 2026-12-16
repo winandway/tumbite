@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  almacenDeCopias,
   CLAVE_COPIA_RELOJ,
   MARCA_COPIA,
   NO_SE_RESPALDAN,
@@ -43,7 +44,8 @@ respaldo.post('/respaldo', async (c) => {
   const dado = c.req.header('x-reloj-secreto') ?? '';
   if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
-  if (!c.env.BUCKET) {
+  const almacen = almacenDeCopias(c.env);
+  if (!almacen) {
     ultimoErrorRespaldo = { cuando: new Date().toISOString(), motivo: 'Sin almacén (BUCKET).' };
     throw new ErrorDatos('El almacén no está disponible.', undefined, 503);
   }
@@ -54,7 +56,7 @@ respaldo.post('/respaldo', async (c) => {
   try {
     const r = await avanzarCopia(
       base(c),
-      c.env.BUCKET,
+      almacen,
       siHaceFalta ? 'si_hace_falta' : 'nueva',
       PRESUPUESTO_LLAMADA_COPIA,
     );
@@ -96,7 +98,7 @@ export async function respaldarBase(db: D1Database, almacen: R2Bucket) {
 
 respaldo.get('/admin/copia-base', async (c) => {
   exigir(c, 'admin');
-  return c.json(await resumenCopia(base(c), c.env.BUCKET));
+  return c.json(await resumenCopia(base(c), almacenDeCopias(c.env)));
 });
 
 respaldo.put('/admin/copia-base', async (c) => {
@@ -126,7 +128,7 @@ respaldo.put('/admin/copia-base', async (c) => {
         JSON.stringify({ porReloj }),
       ),
   ]);
-  return c.json(await resumenCopia(db, c.env.BUCKET));
+  return c.json(await resumenCopia(db, almacenDeCopias(c.env)));
 });
 
 // ---------------------------------------------------------------- restaurar (solo pruebas)
@@ -243,9 +245,10 @@ respaldo.post('/respaldo/restaurar', async (c) => {
   const secreto = c.env.RELOJ_SECRETO;
   if (!secreto || c.req.header('x-reloj-secreto') !== secreto)
     return c.json({ error: 'no autorizado' }, 401);
-  if (!c.env.BUCKET) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
+  const almacen = almacenDeCopias(c.env);
+  if (!almacen) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
   const dia = String(c.req.query('dia') ?? '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return c.json({ error: 'Falta el día (AAAA-MM-DD).' }, 400);
-  const r = await restaurarDesdeRespaldo(base(c), c.env.BUCKET, dia);
+  const r = await restaurarDesdeRespaldo(base(c), almacen, dia);
   return c.json({ ok: true, ...r });
 });

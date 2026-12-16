@@ -105,6 +105,40 @@ export type OpcionesCopia = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// El almacén de las copias
+
+/**
+ * El almacén donde viven las copias de ESTE sitio. Las vistas previas comparten un mismo almacén
+ * (C-VISTA-PREVIA-RAMA): cada una guarda las suyas bajo su propio nombre, para que una copia de una
+ * nunca borre ni se mezcle con la de otra. Producción y el sitio de pruebas usan el suyo tal cual.
+ */
+export function almacenDeCopias(
+  env: Pick<Env, 'BUCKET' | 'VISTA_PREVIA_BASE'>,
+): R2Bucket | undefined {
+  const b = env.BUCKET;
+  const vista = env.VISTA_PREVIA_BASE;
+  if (!b || !vista) return b;
+  const pre = `vistas-previas/${vista}/`;
+  const quitar = (k: string) => (k.startsWith(pre) ? k.slice(pre.length) : k);
+  const vistaDelAlmacen = {
+    put: (k: string, v: string, o?: R2PutOptions) => b.put(pre + k, v, o),
+    get: (k: string) => b.get(pre + k),
+    head: (k: string) => b.head(pre + k),
+    delete: (k: string | string[]) => b.delete(Array.isArray(k) ? k.map((x) => pre + x) : pre + k),
+    list: async (o?: R2ListOptions) => {
+      const r = await b.list({ ...o, prefix: pre + (o?.prefix ?? '') });
+      return {
+        ...r,
+        // Solo lo que usa la copia: la clave (sin el nombre de la vista previa) y la hora de subida.
+        objects: r.objects.map((x) => ({ key: quitar(x.key), uploaded: x.uploaded, size: x.size })),
+        delimitedPrefixes: (r.delimitedPrefixes ?? []).map(quitar),
+      };
+    },
+  };
+  return vistaDelAlmacen as unknown as R2Bucket;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Cuándo toca y cómo está (sin escribir nada)
 
 /** La última hora de copia (08:00 UTC) que ya pasó. */
@@ -620,13 +654,20 @@ export async function avanzarCopia(
   }
 }
 
-/** La tarea del reloj de cada minuto (fondo): sigue la copia en curso o la empieza a su hora. */
+/**
+ * La tarea del reloj de cada minuto (fondo): sigue la copia en curso o la empieza a su hora. Solo en
+ * producción: las vistas previas comparten un mismo almacén (una copia de una borraría la de otra) y
+ * el sitio de pruebas tiene su reloj en pausa; ahí la copia la sigue pidiendo GitHub, como antes.
+ */
 export async function copiaDelReloj(
   env: Env,
   db: D1Database,
   opciones: OpcionesCopia & { presupuesto?: Limites } = {},
 ) {
-  if (!env.BUCKET) return { saltada: 'sin_almacen' as const };
+  const entorno = (env as Env & { ENTORNO_RELOJ?: string | null }).ENTORNO_RELOJ;
+  if (entorno !== 'produccion') return { saltada: 'fuera_de_produccion' as const };
+  const almacen = almacenDeCopias(env);
+  if (!almacen) return { saltada: 'sin_almacen' as const };
   const interruptor = await db
     .prepare('SELECT valor FROM config WHERE clave = ?')
     .bind(CLAVE_COPIA_RELOJ)
@@ -634,7 +675,7 @@ export async function copiaDelReloj(
   if (interruptor?.valor === '0') return { saltada: 'apagada' as const };
   return avanzarCopia(
     db,
-    env.BUCKET,
+    almacen,
     'reloj',
     opciones.presupuesto ?? PRESUPUESTO_VUELTA_COPIA,
     opciones,

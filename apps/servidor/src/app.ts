@@ -267,7 +267,7 @@ import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
 import { respaldo, ultimoErrorRespaldo } from './respaldo';
-import { type CopiaHecha, estadoCopia, ultimaCopiaCompleta } from './copiaBase';
+import { type CopiaHecha, almacenDeCopias, estadoCopia, ultimaCopiaCompleta } from './copiaBase';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -927,9 +927,10 @@ app.get('/datos/salud', async (c) => {
   // C-COPIA-A-SU-HORA: la última copia COMPLETA del almacén (no una variable, C-RESPALDO-REAL). Más
   // de 25 horas sin una es rojo y avisa al equipo; no tumba el sitio (pieza de operación).
   let copia: CopiaHecha | null = null;
-  if (!c.env.BUCKET) piezas.respaldo = 'pendiente';
+  const almacenCopias = almacenDeCopias(c.env);
+  if (!almacenCopias) piezas.respaldo = 'pendiente';
   else {
-    const leida = await ultimaCopiaCompleta(c.env.BUCKET).catch((e: unknown) => {
+    const leida = await ultimaCopiaCompleta(almacenCopias).catch((e: unknown) => {
       console.error('salud: copia de la base', e);
       return undefined;
     });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { app } from './app';
 import {
+  almacenDeCopias,
   CLAVE_COPIA,
   HORAS_MAXIMAS_ENTRE_COPIAS,
   avanzarCopia,
@@ -113,7 +114,7 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     const m = mundo({ BUCKET: r2.bucket });
     await m.cuenta('cliente', 'Ana Copia');
     await r2.bucket.put('respaldos/2026-12-16/usuarios.json', '[]'); // la copia de ayer
-    const env = { BUCKET: r2.bucket } as Env;
+    const env = { BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env;
     const chico = { tablasPorTanda: 40, presupuesto: { ms: 60_000, filas: 1 } };
 
     // 07:59: la de ayer sirve; una lectura y cero escrituras.
@@ -155,14 +156,14 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     const antes = await escrituras(m.DB);
     // 12:00 UTC = hora pico (C-RELOJ-HORA-PICO): una lectura, cero escrituras, nada en el almacén.
     expect(
-      await copiaDelReloj({ BUCKET: r2.bucket } as Env, m.DB, {
+      await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB, {
         ahora: en('2026-12-17T12:00:00Z'),
       }),
     ).toEqual({ saltada: 'hora_pico' });
     expect(await escrituras(m.DB)).toBe(antes);
     expect([...r2.datos.keys()].some((k) => k.startsWith('respaldos/2026-12-17/'))).toBe(false);
     // A las 15:00 UTC ya no es hora pico: la empieza.
-    const r = await copiaDelReloj({ BUCKET: r2.bucket } as Env, m.DB, {
+    const r = await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB, {
       ahora: en('2026-12-17T15:00:00Z'),
       presupuesto: { ms: 60_000, filas: Number.POSITIVE_INFINITY },
     });
@@ -186,7 +187,9 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     const r2 = crearAlmacenPruebas();
     const m = mundo({ BUCKET: r2.bucket });
     const antes = await escrituras(m.DB);
-    expect(await copiaDelReloj({ BUCKET: r2.bucket } as Env, m.DB)).toEqual({
+    expect(
+      await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB),
+    ).toEqual({
       saltada: 'sin_primera_copia',
     });
     expect(await escrituras(m.DB)).toBe(antes);
@@ -207,7 +210,7 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     expect(apagar.datos).toMatchObject({ porReloj: false, horaUtc: 8, horasMaximas: 25 });
     await r2.bucket.put('respaldos/2026-12-16/usuarios.json', '[]');
     expect(
-      await copiaDelReloj({ BUCKET: r2.bucket } as Env, m.DB, {
+      await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB, {
         ahora: en('2026-12-17T08:01:00Z'),
       }),
     ).toEqual({ saltada: 'apagada' });
@@ -225,6 +228,21 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     ).toBe(403);
     const ver = await m.llamar('GET', '/datos/admin/copia-base', undefined, admin.token);
     expect(ver.datos).toMatchObject({ porReloj: false, ultima: { dia: '2026-12-16' } });
+  });
+
+  it('fuera de producción (vistas previas y sitio de pruebas) el reloj nunca copia', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await r2.bucket.put('respaldos/2026-12-16/usuarios.json', '[]');
+    const antes = await escrituras(m.DB);
+    for (const entorno of ['pruebas', 'local', null])
+      expect(
+        await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: entorno } as unknown as Env, m.DB, {
+          ahora: en('2026-12-17T08:00:30Z'),
+        }),
+      ).toEqual({ saltada: 'fuera_de_produccion' });
+    expect(await escrituras(m.DB)).toBe(antes);
+    expect(r2.datos.size).toBe(1);
   });
 
   it('la tarea va en el reloj, de fondo y al final de la lista', () => {
@@ -346,12 +364,39 @@ describe('por partes, con un solo copiador a la vez (F0-9)', () => {
         }),
       )
       .run();
-    expect(await copiaDelReloj({ BUCKET: r2.bucket } as Env, m.DB)).toEqual({ saltada: 'hecha' });
+    expect(
+      await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB),
+    ).toEqual({ saltada: 'hecha' });
     expect(r2.datos.get(`respaldos/${dia}/_copia.json`)?.bytes).toEqual(marcaAntes);
     const estado = await m.DB.prepare('SELECT valor FROM config WHERE clave = ?')
       .bind(CLAVE_COPIA)
       .first<{ valor: string }>();
     expect(JSON.parse(estado?.valor ?? '{}')).not.toHaveProperty('avance');
+  });
+
+  it('dos vistas previas comparten almacén: cada una copia y restaura lo suyo, sin borrar la otra', async () => {
+    const r2 = crearAlmacenPruebas();
+    const a = mundo({ BUCKET: r2.bucket });
+    const b = mundo({ BUCKET: r2.bucket });
+    const vistaA = almacenDeCopias({ BUCKET: r2.bucket, VISTA_PREVIA_BASE: 'divoox-preview-a' });
+    const vistaB = almacenDeCopias({ BUCKET: r2.bucket, VISTA_PREVIA_BASE: 'divoox-preview-b' });
+    if (!vistaA || !vistaB) throw new Error('sin almacén');
+    const todo = { ms: 60_000, filas: Number.POSITIVE_INFINITY };
+    expect('terminada' in (await avanzarCopia(a.DB, vistaA, 'nueva', todo))).toBe(true);
+    const deA = [...r2.datos.keys()].filter((k) =>
+      k.startsWith('vistas-previas/divoox-preview-a/'),
+    );
+    expect(deA.length).toBeGreaterThan(10);
+    // La copia de B (mismo día) vacía SU carpeta del día, nunca la de A.
+    expect('terminada' in (await avanzarCopia(b.DB, vistaB, 'nueva', todo))).toBe(true);
+    for (const k of deA) expect(r2.datos.has(k)).toBe(true);
+    expect([...r2.datos.keys()].some((k) => k.startsWith('respaldos/'))).toBe(false);
+    // Cada una ve y restaura la suya.
+    const dia = new Date().toISOString().slice(0, 10);
+    expect((await ultimaCopiaCompleta(vistaA))?.dia).toBe(dia);
+    expect((await restaurarDesdeRespaldo(a.DB, vistaA, dia)).tablas).toBeGreaterThan(10);
+    // Producción y el sitio de pruebas usan su almacén tal cual.
+    expect(almacenDeCopias({ BUCKET: r2.bucket })).toBe(r2.bucket);
   });
 
   it('una copia a medias no se restaura', async () => {
