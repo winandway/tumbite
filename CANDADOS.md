@@ -2,6 +2,13 @@
 
 Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria, lo repare sola.
 
+## C-COLA-ENSAYO-16DIC · la cola no da por integrada una rama que recibió un empuje nuevo, ni confunde un rechazo de la regla con «el destino se movió» (16 dic 2026, ensayo de la fase 2) — todos los países · cola de integración
+
+- **Qué se vio en el ensayo:** (1) (visto en el código durante el ensayo; se comprueba en vivo en su caso) si una rama recibe un empuje nuevo mientras está en la cola, entra su versión verificada pero la cola le quitaba la etiqueta «cola» y decía «Integrada»: la versión nueva quedaba fuera sin que nadie lo supiera. (2) Con la regla de la rama encendida, el empuje de la candidata rebotó por la regla y la cola lo reportó como «el destino se movió» y se volvió a lanzar.
+- **Qué se hizo:** `despues()` recibe la punta ACTUAL de cada rama (`shaActual`): si cambió, entra la versión verificada y la rama sigue en la cola con un aviso que nombra las dos versiones. `motivoRechazo()` separa «regla» (GH013) de «movido»: con «regla» la cola no se relanza, marca la corrida en rojo y dice que hay que revisar la regla.
+- **Cómo comprobar (vistas en ROJO):** `npx vitest run --coverage=false scripts/verify/cicd.test.mjs -t "ensayo 16 dic"` (las dos fallan sin el arreglo).
+- **Qué NO tocar:** no volver a quitar «cola» a una rama cuya punta cambió; no relanzar la cola cuando rebota por la regla (rebotaría igual).
+
 ## C-ESTADO-HORA-ACTUALIZACION y C-ESTADO-PAGINA-CORTA · cada actualización con su hora real y la página corta (16 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y web pública
 
 - **Qué faltaba:** para contar el incidente del 15 dic de punta a punta (diez o más pasos) había que cargarlo después, y cada actualización quedaba con la hora de la carga. Y con muchas actualizaciones la página se volvía larga.

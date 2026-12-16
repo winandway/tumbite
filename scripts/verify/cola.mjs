@@ -76,12 +76,23 @@ export function elegir(prs, verde) {
  */
 export function despues({ verde, tren, destino, sha, enlace }) {
   if (verde)
-    return tren.map((p) => ({
-      numero: p.numero,
-      poner: [],
-      quitar: [ETIQUETA, SOLO],
-      aviso: `Integrada en \`${destino}\` con el commit ${sha.slice(0, 10)} (verify completo en verde sobre ese commit).`,
-    }));
+    return tren.map((p) => {
+      // Ensayo del 16 dic: la rama recibió un empuje nuevo mientras estaba en la cola. Entró la versión
+      // que se verificó; la nueva sigue en la cola (no se le quita «cola») y entra cuando esté en verde.
+      if (p.shaActual && p.shaActual !== p.sha)
+        return {
+          numero: p.numero,
+          poner: [],
+          quitar: [SOLO],
+          aviso: `Entró en \`${destino}\` su versión verificada ${p.sha.slice(0, 10)} (commit ${sha.slice(0, 10)}). La rama ya tiene una versión nueva, ${p.shaActual.slice(0, 10)}: sigue en la cola y entra cuando su verify esté verde.`,
+        };
+      return {
+        numero: p.numero,
+        poner: [],
+        quitar: [ETIQUETA, SOLO],
+        aviso: `Integrada en \`${destino}\` con el commit ${sha.slice(0, 10)} (verify completo en verde sobre ese commit).`,
+      };
+    });
   if (tren.length > 1)
     return tren.map((p) => ({
       numero: p.numero,
@@ -95,6 +106,18 @@ export function despues({ verde, tren, destino, sha, enlace }) {
     quitar: [ETIQUETA, SOLO],
     aviso: `Sola contra \`${destino}\` salió en rojo (${enlace}). Sale de la cola: se arregla en la rama y se vuelve a pedir.`,
   }));
+}
+
+/**
+ * Por qué rebotó el empuje al destino. Pura. «regla»: lo rechazó una regla de la rama (p. ej. falta
+ * «verify-listo» sobre ese commit): NO se rehace el tren, porque volvería a rebotar igual.
+ * «movido»: el destino avanzó mientras se verificaba: el tren se rehace sobre el destino nuevo.
+ */
+export function motivoRechazo(salida) {
+  const t = String(salida ?? '');
+  if (/GH013|repository rule violations/i.test(t)) return 'regla';
+  if (/\(fetch first\)|non-fast-forward|\[rejected\]/i.test(t)) return 'movido';
+  return 'otro';
 }
 
 // ───────────────────────────── de aquí para abajo: órdenes de verdad ─────────────────────────────
@@ -256,17 +279,28 @@ async function tren() {
     resultado = await verificarCandidata(candidata, sha);
   }
   let integrado = false;
+  let rechazo = null;
   if (resultado.verde) {
     // Avance rápido, nunca forzado: si el destino se movió mientras tanto, GitHub lo rechaza y el
     // tren se rehace en la próxima vuelta sobre el destino nuevo (nadie pierde su lugar).
     const p = intento('git', ['push', 'origin', `${sha}:refs/heads/${destino}`]);
     integrado = p.status === 0;
-    if (!integrado)
-      aviso(`«${destino}» se movió mientras se verificaba: el tren se rehace. ${p.stderr}`);
+    if (!integrado) {
+      rechazo = motivoRechazo(p.stderr);
+      if (rechazo === 'movido')
+        aviso(`«${destino}» se movió mientras se verificaba: el tren se rehace. ${p.stderr}`);
+      else
+        console.log(
+          `::error::La regla de «${destino}» rechazó el empuje de ${sha.slice(0, 10)} aunque su verify está en verde. El tren NO se rehace (rebotaría igual): revisar la regla. ${p.stderr}`,
+        );
+    }
   }
   if (subida) intento('git', ['push', '-q', 'origin', '--delete', candidata]);
   if (integrado) {
-    aplicar(despues({ verde: true, tren: dentro, destino, sha, enlace: resultado.enlace }));
+    // La punta de cada rama AHORA: si recibió un empuje mientras tanto, su versión nueva sigue en la cola.
+    const ahora = new Map(prsDe(destino).map((p) => [p.numero, p.sha]));
+    const conPunta = dentro.map((p) => ({ ...p, shaActual: ahora.get(p.numero) ?? p.sha }));
+    aplicar(despues({ verde: true, tren: conPunta, destino, sha, enlace: resultado.enlace }));
     // Un empuje hecho por Actions no dispara flujos: se llama a «verify» en el destino, que reconoce
     // el commit como ya verificado (segundos) y, en main, deja pasar a «publicar».
     intento('gh', ['workflow', 'run', 'verify.yml', '--ref', destino]);
@@ -275,7 +309,10 @@ async function tren() {
     aplicar(despues({ verde: false, tren: dentro, destino, sha, enlace: resultado.enlace }));
   }
   // Si queda gente esperando, otra vuelta (solo si esta avanzó en algo: nunca un bucle en seco).
-  const avanzo = integrado || !resultado.verde || fuera.length > 0 || aMano.length > 0;
+  const avanzo =
+    rechazo !== 'regla' &&
+    rechazo !== 'otro' &&
+    (integrado || !resultado.verde || fuera.length > 0 || aMano.length > 0);
   if (avanzo && elegir(prsDe(destino), verde).tren.length > 0)
     intento('gh', [
       'workflow',
@@ -286,6 +323,7 @@ async function tren() {
       '-f',
       `destino=${destino}`,
     ]);
+  if (rechazo === 'regla' || rechazo === 'otro') return 1;
   return resultado.verde || integrado ? 0 : 1;
 }
 
