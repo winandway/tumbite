@@ -1677,6 +1677,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'The other person has no mobile number on file. Message them through the order chat.',
   ],
   [
+    'La llamada no está disponible en este pedido. Escríbele por el chat del pedido.',
+    'Calling isn’t available for this order. Message them through the order chat.',
+  ],
+  [
     'No pudimos conectar la llamada. Intenta otra vez o escribe por el chat.',
     'We couldn’t connect the call. Try again or use the chat.',
   ],
