@@ -362,6 +362,42 @@ describe('C-RESERVA-VIAJE-DEVUELTA: la reparación del reloj y su fecha de corte
     ).toBe(409);
   });
 
+  it('comida: la comisión de un pedido que pasó a otro repartidor vuelve sola', async () => {
+    const e = await listo();
+    await marcarCorte(e, '-1 hour');
+    const dueno = await e.m.cuenta('restaurante', 'Dueño Prueba');
+    const rep = await e.m.cuenta('repartidor', 'Repartidor Uno');
+    const otro = await e.m.cuenta('repartidor', 'Repartidor Dos');
+    const rest = `rest-${crypto.randomUUID().slice(0, 8)}`;
+    await e.m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, lat, lng, zona_id) VALUES (?, ?, 'Restaurante de prueba', 25.77, -80.19, ?)",
+    )
+      .bind(rest, dueno.id, ZONA)
+      .run();
+    const ped = `ped-${crypto.randomUUID().slice(0, 8)}`;
+    await e.m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, repartidor_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, lat, lng, aceptado_en, pagado_en)
+       VALUES (?, ?, ?, ?, 'aceptado', '[]', 1000, 200, 100, 0, 100, 1400, 150, 850, 400, 0, 0, 'basico', 'Dirección de prueba', 25.77, -80.19, datetime('now'), datetime('now'))`,
+    )
+      .bind(ped, e.cliente.id, rest, otro.id)
+      .run();
+    for (const [b, mo] of [
+      ['prepago', -120],
+      ['reservado', 120],
+    ] as const)
+      await e.m.DB.prepare(
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, creado_en)
+         VALUES (?, ?, ?, 'US', 'USD', ?, 'reserva_comision', ?, ?, datetime('now', '-20 minutes'))`,
+      )
+        .bind(crypto.randomUUID(), rep.id, b, mo, ped, `reserva:${ped}:${rep.id}:${b}`)
+        .run();
+    const r = await repararReservasColgadas(e.m.DB);
+    expect(r.comida).toBe(1);
+    expect(await bolsillo(e, rep.id, 'reservado')).toBe(0);
+    expect(await bolsillo(e, rep.id, 'prepago')).toBe(0);
+    expect((await repararReservasColgadas(e.m.DB)).comida).toBe(0);
+  });
+
   it('el corte nunca es anterior al piso del código, y mirar la lista no escribe nada', async () => {
     const e = await listo();
     await e.m.llamar('GET', '/datos/admin/reservas-colgadas', undefined, e.admin.token);
