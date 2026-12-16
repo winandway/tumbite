@@ -144,3 +144,15 @@ describe('con lector de pantalla, todo deslizador que hace algo pregunta antes',
     );
   });
 });
+
+describe('C-DESLIZAR-NO-OCUPADO: un deslizador ocupado lo dice, y las pruebas esperan a que se libere', () => {
+  it('las dos formas del deslizador dicen «ocupado» mientras esperan (el gesto no hace nada)', () => {
+    const s = leer('packages/movil/src/Deslizador.tsx');
+    expect(s).toMatch(/const ocupado = esperando \|\|/);
+    expect(s.match(/aria-busy=\{ocupado\}/g)).toHaveLength(2);
+  });
+  it('la ayuda de deslizar de las pruebas espera a que el deslizador no esté ocupado', () => {
+    const s = leer('e2e/recorrido/deslizar.ts');
+    expect(s).toMatch(/not\.toHaveAttribute\('aria-busy', 'true'/);
+  });
+});

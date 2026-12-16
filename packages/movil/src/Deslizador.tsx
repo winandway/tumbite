@@ -106,6 +106,10 @@ export function Deslizador(
   // Y mientras espera la red tras confirmar (las dos variantes): nunca dos desconexiones seguidas.
   const [esperando, setEsperando] = useState(false);
   const activo = habilitado && !esperando && !(props.variante === 'accion' && props.ocupado);
+  // C-DESLIZAR-NO-OCUPADO (16 dic 2026): mientras espera, el gesto no hace nada; se dice («ocupado»)
+  // para el lector de pantalla y para las pruebas. La tarjeta ya se ve conectada antes de que termine
+  // de cargar el resto del inicio, y un deslizamiento en ese rato se perdía sin aviso.
+  const ocupado = esperando || (props.variante === 'accion' && Boolean(props.ocupado));
   const [ancho, setAncho] = useState(0);
   const [arrastrando, setArrastrando] = useState(false);
   const [x] = useState(() => new Animated.Value(0));
@@ -213,6 +217,8 @@ export function Deslizador(
         onLayout={medir}
         accessible
         accessibilityRole="adjustable"
+        aria-busy={ocupado}
+        aria-disabled={!activo}
         accessibilityLabel={props.accionLector}
         accessibilityActions={[{ name: props.sentido ?? 'desconectar', label: props.accionLector }]}
         onAccessibilityAction={(ev) => {
@@ -326,7 +332,8 @@ export function Deslizador(
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={props.texto}
-      accessibilityState={{ disabled: !habilitado, busy: Boolean(props.ocupado) }}
+      aria-busy={ocupado}
+      aria-disabled={!habilitado}
       accessibilityActions={[{ name: 'activate', label: props.accionLector }]}
       onAccessibilityAction={(ev) => {
         if (ev.nativeEvent.actionName !== 'activate' || !activo) return;

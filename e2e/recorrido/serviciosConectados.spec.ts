@@ -194,6 +194,13 @@ for (const idioma of ['es', 'en'] as const)
       },
       [cond.token, c, idioma],
     );
+    // C-DESLIZAR-NO-OCUPADO: la billetera llega tarde a propósito, como en las máquinas lentas de
+    // GitHub. Así el rato en que la tarjeta ya se ve conectada y el deslizador sigue ocupado dura
+    // siempre, y la prueba tiene que esperar a que se libere en vez de tener suerte.
+    await ctx.route('**/datos/billetera', async (r) => {
+      await new Promise((listo) => setTimeout(listo, 2_000));
+      await r.continue();
+    });
     const p = await ctx.newPage();
     const foto = async (nombre: string, completa = false) => {
       if (process.env.CAPTURAS === '1')
