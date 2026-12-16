@@ -461,6 +461,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ESTADO-MAC](docs/candados/C-ESTADO-MAC.md) · C-ESTADO-MAC · semáforo de memoria e intercambio de la Mac al empezar cada sesión (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto b) — todos los países · Mac del equipo
 - [C-ESTADO-MEDIDO](docs/candados/C-ESTADO-MEDIDO.md) · C-ESTADO-MEDIDO · la página de estado SE MIDE, no se declara (16 dic 2026, Richard por Gerencia) — todos los países · servidor, web pública, superadmin y reloj de Cloudflare
 - [C-ESTADO-MIEMBRO](docs/candados/C-ESTADO-MIEMBRO.md) · C-ESTADO-MIEMBRO y C-CLIENTES-GERENTE-OFICIAL · «Mi equipo» con el estado de cada miembro y los clientes del Gerente oficial (2 dic 2026, Richard por Gerencia) — todos los países · servidor, Driver (celular y web) y Docs
+- [C-ESTADO-SIN-DESPLIEGUES](docs/candados/C-ESTADO-SIN-DESPLIEGUES.md) · C-ESTADO-SIN-DESPLIEGUES · una publicación no abre ninguna entrada pública en la página de estado (16 dic 2026, Gerencia) — todos los países · servidor, superadmin y flujo de publicación
 - [C-ESTATICOS-1](docs/candados/C-ESTATICOS-1.md) · C-ESTATICOS-1 · Las páginas que no son la portada no pueden dar error 500
 - [C-ESTOY-AQUI](docs/candados/C-ESTOY-AQUI.md) · C-ESTOY-AQUI — medir los lugares propios en la calle con Driver y aprobarlos en el panel (27 nov 2026) — todas las ciudades, primer uso El Vigía (Venezuela)
 - [C-ETAPA-2](docs/candados/C-ETAPA-2.md) · C-ETAPA-2 — Mapa en vivo, pin de dirección, WhatsApp y avisos al celular (11 oct 2026)

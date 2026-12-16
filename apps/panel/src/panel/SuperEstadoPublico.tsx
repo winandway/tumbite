@@ -62,6 +62,8 @@ type Incidente = {
 type Datos = {
   publico: EstadoPublico;
   /** C-ESTADO-MEDIDO: la última medición con sus números (solo para el equipo). */
+  /** C-ESTADO-SIN-DESPLIEGUES: las publicaciones recientes; solo el equipo las ve. */
+  publicaciones?: { version: string; en: string }[];
   medicion: {
     en: string;
     niveles: Record<ComponenteEstado, NivelEstado>;
@@ -81,6 +83,7 @@ const T = {
     deteccion: 'Lo que mide el sistema cada minuto',
     sinDatos: 'Todavía no hay mediciones: la página dice «Sin datos».',
     medido: 'Medido',
+    publicaciones: 'Publicaciones recientes (solo para el equipo; no salen en la página pública)',
     nuevo: 'Nuevo incidente o mantenimiento',
     tipo: 'Tipo',
     tipos: { incidente: 'Incidente', mantenimiento: 'Mantenimiento programado' },
@@ -146,6 +149,7 @@ const T = {
     deteccion: 'What the system measures every minute',
     sinDatos: 'No measurements yet: the page says “No data”.',
     medido: 'Measured',
+    publicaciones: 'Recent releases (team only; not shown on the public page)',
     nuevo: 'New incident or maintenance',
     tipo: 'Type',
     tipos: { incidente: 'Incident', mantenimiento: 'Scheduled maintenance' },
@@ -654,6 +658,18 @@ export function SuperEstadoPublico({ idioma }: { idioma: Idioma }) {
               </li>
             ))}
           </ul>
+          {datos.publicaciones?.length ? (
+            <>
+              <h2>{t.publicaciones}</h2>
+              <ul className="ep-publicaciones">
+                {datos.publicaciones.slice(0, 10).map((p) => (
+                  <li key={p.version}>
+                    <code>{p.version}</code> · {horaLocal(p.en, idioma)} · {horaUtc(p.en, idioma)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </div>
       ) : null}
 
