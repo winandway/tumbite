@@ -94,6 +94,9 @@ import {
   type MontoEnMano as MontoEnManoTipo,
   type Referencia,
   ESPERA_MAXIMA_CRITICA_MS,
+  type AlcanceCarga,
+  type RespuestaPreguntaCorta,
+  crearPreguntaCorta,
   type VistaPagoComida,
   errorCasilla,
   tecladoDe,
@@ -1217,65 +1220,92 @@ export function Inicio() {
   }, [api]);
 
   const recargarPanel = servicios.cargar;
-  const cargar = useCallback(async () => {
-    // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (cada 5 s y tras
-    // conectar, aceptar o terminar algo).
-    void recargarPanel();
-    try {
-      // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
-      api
-        .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
-        .then((r) => setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null))
-        .catch(() => undefined);
-      const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
-      setEstado(s);
-      // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
-      // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
-      if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
-      if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
-      else setConectadoDesde(null);
-      if (s.conectado && !s.activo)
-        setOfertas(
-          (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
+  // C-PREGUNTA-CORTA (F0-7, 16 dic 2026): cada 5 s va solo la pregunta corta («¿hay algo nuevo para
+  // mí?», una llamada a la base). El estado y las ofertas, cada minuto o cuando hay algo nuevo; los
+  // servicios, la billetera y Flex, cada cinco minutos, cuando hay algo nuevo o al abrir su
+  // pantalla. Con la pregunta apagada en el servidor (Configuración → «Pregunta corta de las
+  // apps»), la vuelta es la de siempre: todo cada 5 s, sin actualizar la app.
+  const cargarUltima = useRef<((alcance: AlcanceCarga) => Promise<unknown>) | null>(null);
+  const apiUltima = useRef(api);
+  const [preguntaCorta] = useState(() =>
+    crearPreguntaCorta({
+      preguntar: () =>
+        apiUltima.current.pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=driver'),
+      cargar: (alcance) => cargarUltima.current?.(alcance) ?? false,
+    }),
+  );
+  const cargar = useCallback(
+    async (alcance: AlcanceCarga = 'todo') => {
+      const todo = alcance === 'todo';
+      // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (al cargar todo y
+      // tras conectar, aceptar o terminar algo).
+      if (todo) void recargarPanel();
+      try {
+        // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
+        if (todo)
+          api
+            .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
+            .then((r) =>
+              setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null),
+            )
+            .catch(() => undefined);
+        const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+        setEstado(s);
+        // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
+        // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
+        if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
+        if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
+        else setConectadoDesde(null);
+        if (s.conectado && !s.activo)
+          setOfertas(
+            (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
+          );
+        else setOfertas([]);
+        // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
+        const v = await api
+          .pedir<{
+            operacion: ViajeConductor | null;
+            perdido?: ViajePerdido | null;
+          }>('GET', '/datos/conductor/operaciones/actual')
+          .catch((x: unknown) => {
+            // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
+            // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
+            if (x instanceof ErrorApi && x.sinConexion) throw x;
+            return { operacion: null, perdido: null };
+          });
+        servidorRespondio.current = true;
+        void guardarViajeLocal(v.operacion);
+        setViajeActivo(v.operacion);
+        // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
+        // estaba se queda hasta «Entendido».
+        setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+        // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
+        // cierre del anterior.
+        setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
+        setOfertasViaje(
+          s.conectado && !s.activo && !v.operacion
+            ? (
+                await api
+                  .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
+                  .catch(() => ({ ofertas: [] }))
+              ).ofertas
+            : [],
         );
-      else setOfertas([]);
-      // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
-      const v = await api
-        .pedir<{
-          operacion: ViajeConductor | null;
-          perdido?: ViajePerdido | null;
-        }>('GET', '/datos/conductor/operaciones/actual')
-        .catch((x: unknown) => {
-          // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
-          // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
-          if (x instanceof ErrorApi && x.sinConexion) throw x;
-          return { operacion: null, perdido: null };
-        });
-      servidorRespondio.current = true;
-      void guardarViajeLocal(v.operacion);
-      setViajeActivo(v.operacion);
-      // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
-      // estaba se queda hasta «Entendido».
-      setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
-      // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
-      // cierre del anterior.
-      setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-      setOfertasViaje(
-        s.conectado && !s.activo && !v.operacion
-          ? (
-              await api
-                .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
-                .catch(() => ({ ofertas: [] }))
-            ).ofertas
-          : [],
-      );
-      setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
-      setErrorCarga('');
-    } catch (x) {
-      setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
-      return false;
-    }
-  }, [api, recargarPanel]);
+        if (todo) setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+        setErrorCarga('');
+        // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
+        preguntaCorta.cargado(alcance);
+      } catch (x) {
+        setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
+        return false;
+      }
+    },
+    [api, recargarPanel, preguntaCorta],
+  );
+  useEffect(() => {
+    cargarUltima.current = cargar;
+    apiUltima.current = api;
+  }, [cargar, api]);
 
   // C-VIAJE-SIN-SENAL: cuando la fila guardada sale, se relee el estado; si el servidor devolvió un
   // paso, se le dice al conductor con las palabras del servidor (una vez).
@@ -1294,7 +1324,9 @@ export function Inicio() {
   // C-SESION-TERMINADA: el estado cada 5 s; si falla, cada vez más espaciado (antes cada 5 s pasara
   // lo que pasara, también con la sesión vencida).
   // Estado y ofertas no pueden llegar tarde: con fallos, como mucho cada 20 s.
-  useSondeo(cargar, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  // C-PREGUNTA-CORTA: cada vuelta pregunta primero si hay algo nuevo (o carga todo, como antes, si
+  // el servidor la tiene apagada).
+  useSondeo(preguntaCorta.vuelta, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());
@@ -2154,6 +2186,14 @@ export function Inicio() {
   useEffect(() => {
     if (vista !== 'billetera') return;
     let vivo = true;
+    // C-PREGUNTA-CORTA: la billetera se lee al abrir su pantalla (en el sondeo va cada cinco minutos
+    // o cuando hay algo nuevo).
+    api
+      .pedir<Billetera>('GET', '/datos/billetera')
+      .then((b) => {
+        if (vivo) setBilletera(b);
+      })
+      .catch((x: unknown) => console.warn('billetera: no se pudo leer', x));
     void (async () => {
       try {
         const s = await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago');
