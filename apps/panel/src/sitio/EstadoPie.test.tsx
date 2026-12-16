@@ -69,4 +69,11 @@ describe('C-ESTADO-PIE-EN-VIVO', () => {
     const bloque = css.match(/\n\.pie-estado \{[^}]*\}/)?.[0] ?? '';
     expect(bloque).toMatch(/white-space:\s*nowrap/);
   });
+
+  it('en computadora deja aire con el texto de derechos de su derecha (no sale pegado)', () => {
+    const css = readFileSync(join(__dirname, '../estilos.css'), 'utf8');
+    const bloque = css.match(/\n\.pie-estado \{[^}]*\}/)?.[0] ?? '';
+    const margen = bloque.match(/margin:\s*(\S+)\s+(\d+)px/);
+    expect(Number(margen?.[2] ?? 0)).toBeGreaterThanOrEqual(16);
+  });
 });
