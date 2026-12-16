@@ -43,3 +43,12 @@ Todos sobre la ventana indicada; «degradado» pinta amarillo, «interrupción»
 1. (esta rama) Diez servicios, medición por minuto, «Sin datos», última comprobación, barras de 90 días con minutos medidos, página con datos desde el primer momento, sondas en el reloj. Pruebas en rojo. Vuelta atrás: revertir el commit; la tabla nueva queda sin uso.
 2. (espera el sí de Richard) status.divoox.com aparte (punto 8).
 3. P2: suscripción por correo, tablero interno de MTTA y MTTR.
+
+## Estado por región (escrito y APAGADO, 16 dic 2026, Gerencia)
+
+No se construye ahora: hoy toda la plataforma vive en una sola base, y un estado por región sería inventar una separación que no existe. Queda escrito para el día en que haya bases por región (plan de escala, fase de bases regionales).
+
+- **Interruptor:** `ESTADO_POR_REGION_ACTIVO = false` en `packages/compartido/src/estadoPublico.ts`. Solo se enciende con orden escrita de Richard y cuando cada región tenga su propia base y su propia medición.
+- **Cómo será (estándar observado):** Atlassian Statuspage agrupa los componentes por región con un selector arriba (como «US», «EU»), cada región con sus barras de 90 días; el punto del pie y la franja grande muestran el peor estado de todas las regiones. Cada región se mide por separado (mismos umbrales de arriba, sobre su base), y un incidente dice qué regiones toca.
+- **Qué se guardará:** la medición de cada minuto lleva la clave de la región; `estado_dias` pasa a tener una fila por día y región; la respuesta pública suma `regiones: [{clave, nombre, componentes}]` sin quitar la lista general.
+- **Qué NO se hace mientras esté apagado:** ninguna pantalla, selector ni texto público habla de regiones.

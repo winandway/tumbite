@@ -257,23 +257,56 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     const ahora = Date.parse('2026-12-20T12:00:00Z');
     const porDia = new Map([
       ['2026-12-18', { web: [1440, 0, 0] as [number, number, number] }],
-      ['2026-12-19', { web: [1440, 3, 2] as [number, number, number] }],
+      ['2026-12-19', { web: [1440, 30, 5] as [number, number, number] }],
       ['2026-12-20', { web: [700, 0, 12] as [number, number, number] }],
     ]);
     const { dias, disponibilidad } = diasDe('web', [], ahora, porDia);
     expect(dias).toHaveLength(90);
     expect(dias.find((d) => d.fecha === '2026-12-17')?.nivel).toBe('sin_datos');
     expect(dias.find((d) => d.fecha === '2026-12-18')?.nivel).toBe('operativo');
-    // Cinco minutos con problema pintan el día.
-    expect(dias.find((d) => d.fecha === '2026-12-19')?.nivel).toBe('degradado');
+    // C-ESTADO-VENTANITA-DIA: el color sale del rango de su disponibilidad (status.claude.com):
+    // 5 caídos + 30 × 0,3 = 14 min perdidos de 1440 → 99,02 % → amarillo; 12 de 700 → rojo.
+    const d19 = dias.find((d) => d.fecha === '2026-12-19');
+    expect(d19?.nivel).toBe('degradado');
+    expect(d19?.disponibilidad).toBe(99.02);
+    expect([d19?.degradados, d19?.caidos]).toEqual([30, 5]);
+    expect(dias.find((d) => d.fecha === '2026-12-18')?.disponibilidad).toBe(100);
+    expect(dias.find((d) => d.fecha === '2026-12-17')?.disponibilidad).toBeNull();
     expect(dias.find((d) => d.fecha === '2026-12-20')?.nivel).toBe('caida');
     expect(dias.find((d) => d.fecha === '2026-12-20')?.medidos).toBe(700);
     expect(dias.at(-1)?.fecha).toBe('2026-12-20');
-    // Solo los minutos observados cuentan: 3580 medidos, 14 perdidos y 3 × 0,3.
-    expect(disponibilidad).toBe(Math.round((1 - (2 + 0.9 + 12) / 3580) * 10_000) / 100);
+    // Solo los minutos observados cuentan: 3580 medidos, 17 caídos y 30 × 0,3.
+    expect(disponibilidad).toBe(Math.round((1 - (5 + 9 + 12) / 3580) * 10_000) / 100);
     // Ningún día medido: sin disponibilidad (no se inventa un 100 %).
     expect(diasDe('web', [], ahora).disponibilidad).toBeNull();
     expect(diasDe('web', [], ahora, porDia).medidoDesde).toBe('2026-12-18');
+  });
+
+  it('C-ESTADO-VENTANITA-DIA: un incidente publicado ese día nunca deja la barra en verde y queda enlazado', () => {
+    const ahora = Date.parse('2026-12-20T12:00:00Z');
+    const porDia = new Map([['2026-12-20', { pagos: [700, 0, 0] as [number, number, number] }]]);
+    const inc = {
+      id: 'inc-1',
+      tipo: 'incidente' as const,
+      tituloEs: 'Pagos lentos',
+      tituloEn: 'Slow payments',
+      gravedad: 'menor' as const,
+      estado: 'resuelto' as const,
+      componentes: ['pagos' as const],
+      inicio: '2026-12-20T10:00:00Z',
+      fin: '2026-12-20T10:02:00Z',
+      finPrevisto: null,
+      actualizaciones: [],
+    };
+    const hoy = diasDe('pagos', [inc], ahora, porDia).dias.at(-1);
+    expect(hoy?.incidentes).toEqual(['inc-1']);
+    expect(hoy?.nivel).not.toBe('operativo');
+    // Un día sin medición ni incidente: sin porcentaje, gris.
+    expect(diasDe('pagos', [], ahora).dias.at(-1)).toMatchObject({
+      nivel: 'sin_datos',
+      disponibilidad: null,
+      incidentes: [],
+    });
   });
 
   it('C-ESTADO-DISPONIBILIDAD-MEDIDA: con menos de 24 horas medidas no hay porcentaje, solo «desde cuándo»', () => {
@@ -327,6 +360,13 @@ describe('C-PAGINA-ESTADO: mirar no escribe y no sale nada interno', () => {
     for (let i = 0; i < 5; i++) await m.llamar('GET', '/datos/estado-publico');
     // Las cinco siguientes salen de la caché: ni una consulta más.
     expect(consultas).toEqual(primera);
+    // C-ESTADO-PIE-EN-VIVO: el punto del pie de todas las páginas lee la MISMA caché: ni una consulta.
+    const r = await m.llamar('GET', '/datos/estado-publico/resumen');
+    expect(r.estado).toBe(200);
+    expect(consultas).toEqual(primera);
+    expect(Object.keys(r.datos).sort()).toEqual(['comprobado', 'general']);
+    expect(r.datos.general).toBe(a.datos.general);
+    expect(r.res.headers.get('cache-control')).toContain('s-maxage');
   });
 
   it('la respuesta pública no lleva rutas, mensajes, quién escribió ni piezas internas', async () => {

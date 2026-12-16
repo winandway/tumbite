@@ -7,6 +7,7 @@ import {
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
   MINUTOS_PARA_DISPONIBILIDAD,
+  nivelDeDisponibilidad,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -410,9 +411,6 @@ export async function medir(db: D1Database, ahora = Date.now()): Promise<Medicio
   return { en: new Date(ahora).toISOString(), niveles, detalle };
 }
 
-/** Cuántos minutos de problema hacen falta para pintar el día de amarillo o rojo. */
-export const MINUTOS_PARA_PINTAR_DIA = 5;
-
 /** El día guardado: minutos medidos, degradados y caídos por servicio, y la última medición. */
 type DiaGuardado = {
   m: Partial<Record<ComponenteEstado, [number, number, number]>>;
@@ -677,36 +675,51 @@ export function diasDe(
     const finDia = Math.min(ini + DIA_MS, ahora);
     const fecha = new Date(ini).toISOString().slice(0, 10);
     const [medidos, degradados, caidos] = porDia.get(fecha)?.[componente] ?? [0, 0, 0];
-    let nivel: NivelEstado = medidos > 0 ? 'operativo' : 'sin_datos';
-    if (caidos >= MINUTOS_PARA_PINTAR_DIA) nivel = 'caida';
-    else if (caidos + degradados >= MINUTOS_PARA_PINTAR_DIA) nivel = 'degradado';
+    let nivelIncidente: NivelEstado | null = null;
     let minutosIncidente = 0;
     let perdidoIncidente = 0;
+    const incidentesDia: string[] = [];
     for (const i of propios) {
       const a = Math.max(Date.parse(i.inicio), ini);
       const b = Math.min(i.fin ? Date.parse(i.fin) : ahora, finDia);
       if (b <= a) continue;
       const n = NIVEL_DE_GRAVEDAD[i.gravedad];
-      nivel = nivel === 'sin_datos' ? n : peorNivel(nivel, n);
+      nivelIncidente = nivelIncidente ? peorNivel(nivelIncidente, n) : n;
+      incidentesDia.push(i.id);
       const m = (b - a) / 60_000;
       minutosIncidente += m;
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
     if (!medidoDesde && (medidos > 0 || minutosIncidente > 0)) medidoDesde = fecha;
+    // C-ESTADO-VENTANITA-DIA: lo observado y lo perdido de ESE día.
+    let obsDia = 0;
+    let perdDia = 0;
     if (medidos > 0) {
-      observados += medidos;
-      perdidos += Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
+      obsDia = medidos;
+      perdDia = Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
     } else if (minutosIncidente > 0) {
       // Sin medición ese día, pero el equipo registró el incidente: se observa el día entero.
-      observados += Math.max(0, (finDia - ini) / 60_000);
-      perdidos += perdidoIncidente;
+      obsDia = Math.max(0, (finDia - ini) / 60_000);
+      perdDia = Math.min(obsDia, perdidoIncidente);
     }
+    observados += obsDia;
+    perdidos += perdDia;
+    const dispDia =
+      obsDia > 0 ? Math.max(0, Math.floor((1 - perdDia / obsDia) * 10_000) / 100) : null;
+    // El color, por el rango de su disponibilidad; un incidente publicado ese día nunca queda en verde.
+    let nivel: NivelEstado = dispDia === null ? 'sin_datos' : nivelDeDisponibilidad(dispDia);
+    if (nivelIncidente)
+      nivel = nivel === 'sin_datos' ? nivelIncidente : peorNivel(nivel, nivelIncidente);
     dias.push({
       fecha,
       nivel,
       minutos: Math.round(Math.max(minutosIncidente, caidos + degradados)),
       medidos,
+      disponibilidad: dispDia,
+      degradados,
+      caidos,
+      incidentes: incidentesDia,
     });
   }
   // C-ESTADO-DISPONIBILIDAD-MEDIDA: sin 24 horas observadas no hay porcentaje (sería presumir).
