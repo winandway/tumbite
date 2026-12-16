@@ -34,3 +34,12 @@ describe('C-VIAJE-LARGO-A-LA-VISTA', () => {
     expect(s).toContain('avisoViajeLargo(');
   });
 });
+
+describe('C-OFERTA-RUTA-A-LA-VISTA: de dónde a dónde, antes del mapa', () => {
+  it('la ruta va arriba del mapa en la oferta de viaje', () => {
+    const s = readFileSync(join(import.meta.dirname, 'OfertaViaje.tsx'), 'utf8');
+    expect(s.indexOf('testID="oferta-viaje-paradas-y-ruta"')).toBeLessThan(
+      s.indexOf('testID="oferta-viaje-mapa"'),
+    );
+  });
+});

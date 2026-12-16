@@ -2903,7 +2903,11 @@ export function Inicio() {
               />
             ) : null}
             <Ganancias api={api} idioma={idioma} periodo={periodo} />
-            <ResumenAnual api={api} idioma={idioma} />
+            <ResumenAnual
+              api={api}
+              idioma={idioma}
+              millas={usaMillas(paisDelCodigoZona(estado?.zonaId), idioma)}
+            />
           </>
         ) : (
           <>
