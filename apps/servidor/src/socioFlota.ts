@@ -160,7 +160,7 @@ export async function unirCuentaSocio(
     .prepare('SELECT id FROM socios_flota WHERE id = ?')
     .bind(p.id)
     .first<{ id: string }>();
-  if (!socio) throw new ErrorDatos('Ese Socio de Flota ya no existe.', undefined, 404);
+  if (!socio) throw new ErrorDatos('Ese Fleet Partner ya no existe.', undefined, 404);
   const tel = telefonoCanonico(p.cuenta);
   const u = await db
     .prepare(
@@ -288,7 +288,7 @@ export async function agregarAFlota(
       usuario_id: string | null;
       ciudad: string | null;
     }>();
-  if (!socio) throw new ErrorDatos('Ese Socio de Flota ya no existe.', undefined, 404);
+  if (!socio) throw new ErrorDatos('Ese Fleet Partner ya no existe.', undefined, 404);
   const u = await db
     .prepare(
       `SELECT u.id, (SELECT s.nombre FROM flota_socio f JOIN socios_flota s ON s.id = f.socio_id

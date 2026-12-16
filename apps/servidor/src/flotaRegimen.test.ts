@@ -136,7 +136,7 @@ describe('C-FLOTA-REGIMEN: agregar a la flota desde el superadmin', () => {
       .bind(c.id)
       .first<{ titulo_es: string; cuerpo_es: string }>();
     expect(aviso?.cuerpo_es).toBe(
-      'Ahora eres parte de la flota de Socio Ejemplo. Trabajas sin recargar y pagas cada semana lo que trabajaste.',
+      'Ahora eres parte de la flota del Fleet Partner Socio Ejemplo. Trabajas sin recargar y pagas cada semana lo que trabajaste.',
     );
     expect(aviso?.cuerpo_es).not.toMatch(/\$|USD|gan/i);
   });
@@ -562,5 +562,31 @@ describe('C-FLOTA-REGIMEN: las decisiones de Richard del 16 dic 2026', () => {
       valor: 10_000,
     });
     expect(r).toMatchObject({ ok: true, monto: 1_500 });
+  });
+
+  it('los pagos los confirma el Gerente de Zona: el socio solo mira, no puede confirmar una recarga', async () => {
+    const e = await escenario();
+    const dueno = await e.m.cuenta('repartidor', 'Socio Solo Mira');
+    await e.m.DB.prepare('UPDATE socios_flota SET usuario_id = ? WHERE id = ?')
+      .bind(dueno.id, e.socio.id)
+      .run();
+    // Ni la bandeja del Gerente de Zona (su caja de agente) ni la del equipo de Divoox le abren.
+    const gerente = await e.m.llamar(
+      'POST',
+      '/datos/agent/recharges/cualquiera/approve',
+      { pin: '123456' },
+      dueno.token,
+    );
+    expect([401, 403]).toContain(gerente.estado);
+    const equipo = await e.m.llamar(
+      'POST',
+      '/datos/admin/recargas-pago-movil/cualquiera/aprobar',
+      {},
+      dueno.token,
+    );
+    expect([401, 403]).toContain(equipo.estado);
+    // Su vista de la flota es solo para mirar.
+    const r = await e.m.llamar('GET', '/datos/socio-flota/mi-flota', undefined, dueno.token);
+    expect(r.estado).toBe(200);
   });
 });

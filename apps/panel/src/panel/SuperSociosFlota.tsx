@@ -19,15 +19,15 @@ import { pedir } from './api';
  */
 const T = {
   es: {
-    titulo: 'Socios de Flota',
+    titulo: 'Fleet Partners',
     ayuda:
-      'Cada socio tiene su código y su QR. Quien se registra con ese código, con cualquier vehículo, aparece en su flota y sigue siendo del Gerente de Zona de su ciudad. El socio ve su flota en su panel; no aprueba verificaciones ni saca a nadie.',
-    crear: 'Crear un Socio de Flota',
-    nombre: 'Nombre del socio',
+      'Cada Fleet Partner tiene su código y su QR. Quien se registra con ese código, con cualquier vehículo, aparece en su flota y sigue siendo del Gerente de Zona de su ciudad. El Fleet Partner ve su flota en su panel; no aprueba verificaciones ni saca a nadie.',
+    crear: 'Crear un Fleet Partner',
+    nombre: 'Nombre del Fleet Partner',
     ciudad: 'Ciudad',
-    boton: 'Crear el socio',
-    creado: 'Socio de Flota creado.',
-    vacio: 'Todavía no hay Socios de Flota.',
+    boton: 'Crear el Fleet Partner',
+    creado: 'Fleet Partner creado.',
+    vacio: 'Todavía no hay Fleet Partners.',
     codigo: 'Código',
     conductores: 'Conductores',
     cuenta: 'Cuenta',
@@ -40,16 +40,16 @@ const T = {
     unirBoton: 'Unir la cuenta',
     agregarConductores: 'Agregar conductores',
     cerrarAgregar: 'Cerrar «Agregar conductores»',
-    unida: (n: string) => `Cuenta unida: ${n}. Ya ve «Mi flota» en su panel.`,
+    unida: (n: string) => `Cuenta unida: ${n}. Ya ve «Fleet Partner» en su panel.`,
   },
   en: {
     titulo: 'Fleet Partners',
     ayuda:
-      'Each partner has a code and a QR. Anyone who signs up with that code, with any vehicle, shows up in their fleet and still belongs to their city’s Zone Manager. The partner sees the fleet in their panel; they don’t approve verifications or remove anyone.',
+      'Each Fleet Partner has a code and a QR. Anyone who signs up with that code, with any vehicle, shows up in their fleet and still belongs to their city’s Zone Manager. The Fleet Partner sees the fleet in their panel; they don’t approve verifications or remove anyone.',
     crear: 'Create a Fleet Partner',
-    nombre: 'Partner name',
+    nombre: 'Fleet Partner name',
     ciudad: 'City',
-    boton: 'Create the partner',
+    boton: 'Create the Fleet Partner',
     creado: 'Fleet Partner created.',
     vacio: 'There are no Fleet Partners yet.',
     codigo: 'Code',
@@ -64,7 +64,7 @@ const T = {
     unirBoton: 'Link the account',
     agregarConductores: 'Add drivers',
     cerrarAgregar: 'Close “Add drivers”',
-    unida: (n: string) => `Account linked: ${n}. They now see “My fleet” in their panel.`,
+    unida: (n: string) => `Account linked: ${n}. They now see “Fleet Partner” in their panel.`,
   },
 };
 type Textos = (typeof T)['es'];

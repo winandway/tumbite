@@ -241,12 +241,12 @@ export async function pasarARegimenFlota(
 export const textoAvisoAlta = (socio: string, i: 'es' | 'en') =>
   i === 'en'
     ? {
-        titulo: `You're now part of ${socio}'s fleet`,
-        cuerpo: `You're now part of ${socio}'s fleet. You work without topping up and pay each week for what you worked.`,
+        titulo: `You're now in Fleet Partner ${socio}'s fleet`,
+        cuerpo: `You're now in the fleet of Fleet Partner ${socio}. You work without topping up and pay each week for what you worked.`,
       }
     : {
-        titulo: `Ahora eres parte de la flota de ${socio}`,
-        cuerpo: `Ahora eres parte de la flota de ${socio}. Trabajas sin recargar y pagas cada semana lo que trabajaste.`,
+        titulo: `Ahora eres parte de la flota del Fleet Partner ${socio}`,
+        cuerpo: `Ahora eres parte de la flota del Fleet Partner ${socio}. Trabajas sin recargar y pagas cada semana lo que trabajaste.`,
       };
 
 async function avisarAlta(env: Env, db: D1Database, conductorId: string, socio: string) {
@@ -607,8 +607,8 @@ async function pagarParticipaciones(env: Env | null, db: D1Database, ahora: Date
       await notificar(env, db, { id: cuenta, app: 'repartidor' }, (i) => ({
         titulo:
           i === 'en'
-            ? 'Your fleet 3% is in your balance'
-            : 'Tu 3 % de la flota ya está en tu saldo',
+            ? 'Your Fleet Partner 3% is in your balance'
+            : 'Tu 3 % de Fleet Partner ya está en tu saldo',
         cuerpo:
           i === 'en'
             ? `We added ${formatearMonto(t.monto, t.moneda, 'en')} to your Divoox balance: your 3% of what your fleet paid.`

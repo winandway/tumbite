@@ -266,6 +266,22 @@ describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
     // Sin el cobro semanal encendido no se promete ningún 3 %.
     expect(screen.queryByText(/3 %/)).toBeNull();
   });
+  it('los pagos los confirma el Gerente de Zona: el socio solo mira, sin botón para confirmar', async () => {
+    servidor({ 'GET /datos/socio-flota/mi-flota': () => VISTA });
+    render(<MiFlotaSocio idioma="es" />);
+    const semana = await screen.findByTestId('mi-flota-semana');
+    expect(semana.textContent).toContain('Los pagos los confirma el Gerente de Zona de tu ciudad');
+    for (const b of screen.queryAllByRole('button'))
+      expect(b.textContent ?? '').not.toMatch(/confirm|aprob|approve|pag[oó]/i);
+  });
+  it('se llama «Fleet Partner» en español y en inglés', async () => {
+    servidor({ 'GET /datos/socio-flota/mi-flota': () => VISTA });
+    const { unmount } = render(<MiFlotaSocio idioma="es" />);
+    expect(await screen.findByRole('heading', { name: 'Fleet Partner' })).toBeTruthy();
+    unmount();
+    render(<MiFlotaSocio idioma="en" />);
+    expect(await screen.findByRole('heading', { name: 'Fleet Partner' })).toBeTruthy();
+  });
   it('con el cobro semanal encendido muestra su 3 %', async () => {
     servidor({
       'GET /datos/socio-flota/mi-flota': () => ({

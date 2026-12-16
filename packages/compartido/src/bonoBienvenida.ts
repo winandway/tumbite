@@ -157,7 +157,7 @@ export function partesBono(
       : 'El regalo de bienvenida ya terminó y venció el plazo para reclamarlo.',
     en_flota: en
       ? 'They are part of a Fleet Partner’s fleet: they work without topping up and pay each week.'
-      : 'Está en la flota de un Socio de Flota: trabaja sin recargar y paga cada semana.',
+      : 'Está en la flota de un Fleet Partner: trabaja sin recargar y paga cada semana.',
   }[b.motivo];
   const cabeza =
     b.motivo === 'presupuesto_agotado'

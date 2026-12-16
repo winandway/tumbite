@@ -3,8 +3,8 @@ import type { Captura, Guia } from './guias';
 
 /**
  * C-SOCIO-FLOTA (16 dic 2026, orden de Richard por Gerencia) — todos los países. La guía pública
- * «Socio de Flota: tu código QR y tu flota» (sección «Repartidores»), en español e inglés: cómo se
- * comparte el código, qué pasa cuando alguien se registra con él y qué se ve en «Mi flota».
+ * «Fleet Partner: tu código QR y tu flota» (sección «Repartidores»), en español e inglés: cómo se
+ * comparte el código, qué pasa cuando alguien se registra con él y qué se ve en «Fleet Partner».
  *
  * Las capturas REALES las toma `scripts/recorrido/capturas-socio-flota.mjs` contra el servidor local del
  * recorrido, con datos neutros (C-DOCS-SIN-DATOS-REALES) y cada idioma con su pasada
@@ -26,49 +26,49 @@ const foto = (
 
 const ES: Guia = {
   id: 'fleet-partner',
-  titulo: 'Socio de Flota: tu código QR y tu flota',
+  titulo: 'Fleet Partner: tu código QR y tu flota',
   resumen:
-    'Como Socio de Flota tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Mi flota».',
+    'Como Fleet Partner de Divoox tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Fleet Partner».',
   explicacion: [
     'Divoox te entrega tu código, tu enlace y tu código QR listo para imprimir. Puedes ponerlo en tu local, en tus vehículos o mandarlo por WhatsApp.',
     'Quien abre tu enlace o escanea tu QR ve que entra a tu flota y crea su cuenta de conductor con tu código ya puesto. También puede escribirlo en Divoox Driver, en «Código de invitación».',
     'Sirve cualquier vehículo: moto, moto de carga, motocarro, carro, camioneta o camión. No hay un número máximo de conductores.',
     'Cada conductor de tu flota también forma parte del equipo del Gerente de Zona de su ciudad, que lo atiende en el día a día. Las dos cosas pasan a la vez.',
-    'En «Mi flota», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora.',
+    'En «Fleet Partner», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora.',
     'La verificación de cada conductor la hace el equipo de Divoox. Tú solo ves cómo avanza.',
   ],
   capturas: [
     foto(
       'invitacion',
       'es',
-      'La página del enlace del Socio de Flota en la web de Divoox: dice que entras a su flota, muestra el código y el botón para crear la cuenta de conductor.',
+      'La página del enlace del Fleet Partner en la web de Divoox: dice que entras a su flota, muestra el código y el botón para crear la cuenta de conductor.',
       'Quien abre tu enlace o escanea tu QR ve que entra a tu flota.',
     ),
     foto(
       'registro',
       'es',
-      'La pantalla «Crear cuenta» de Divoox Driver con el código del Socio de Flota ya puesto en «Código de invitación».',
+      'La pantalla «Crear cuenta» de Divoox Driver con el código del Fleet Partner ya puesto en «Código de invitación».',
       'Al crear su cuenta, tu código ya viene puesto.',
     ),
     foto(
       'mi-flota',
       'es',
-      'La pantalla «Mi flota» del panel de Divoox con los números de arriba, el código QR del socio y la lista de conductores con su vehículo y su estado.',
-      'En «Mi flota» ves a cada conductor, su vehículo y su estado.',
+      'La pantalla «Fleet Partner» del panel de Divoox con los números de arriba, el código QR del socio y la lista de conductores con su vehículo y su estado.',
+      'En «Fleet Partner» ves a cada conductor, su vehículo y su estado.',
     ),
   ],
   preguntas: [
-    '¿Qué es un Socio de Flota?',
+    '¿Qué es un Fleet Partner?',
     '¿Cómo inscribo conductores en mi flota?',
     '¿Dónde veo a los conductores de mi flota?',
     '¿Mis conductores también son del Gerente de Zona?',
   ],
   pasos: [
-    'Pide al equipo de Divoox tu código de Socio de Flota.',
-    'Entra a divoox.com/panel con tu cuenta de Divoox y toca «Mi flota».',
+    'Pide al equipo de Divoox tu código de Fleet Partner.',
+    'Entra a divoox.com/panel con tu cuenta de Divoox y toca «Fleet Partner».',
     'Toca «Descargar mi QR para imprimir» o copia tu enlace.',
     'Comparte el QR o el enlace con los conductores que quieras sumar.',
-    'Cuando se registren, los ves en «Mi flota» con su vehículo y su estado.',
+    'Cuando se registren, los ves en «Fleet Partner» con su vehículo y su estado.',
   ],
   nota: 'Si alguien se registró sin tu código, puede escribirlo después en Divoox Driver, en «Mi equipo e invitaciones».',
 };
@@ -77,13 +77,13 @@ const EN: Guia = {
   id: 'fleet-partner',
   titulo: 'Fleet Partner: your QR code and your fleet',
   resumen:
-    'As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “My fleet.”',
+    'As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “Fleet Partner.”',
   explicacion: [
     'Divoox gives you your code, your link and a print-ready QR code. Put it up at your shop, on your vehicles, or send it by text message.',
     'Anyone who opens your link or scans your QR sees they are joining your fleet and creates a driver account with your code already filled in. They can also type it in Divoox Driver under “Invitation code.”',
     'Any vehicle works: motorcycle, cargo motorcycle, motorcycle with cart, car, pickup or truck. There is no maximum number of drivers.',
     'Every driver in your fleet is also part of their city’s Zone Manager team, who supports them day to day. Both happen at the same time.',
-    'In “My fleet,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now.',
+    'In “Fleet Partner,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now.',
     'The Divoox team verifies each driver. You simply see how it’s going.',
   ],
   capturas: [
@@ -102,8 +102,8 @@ const EN: Guia = {
     foto(
       'mi-flota',
       'en',
-      'The “My fleet” screen in the Divoox panel with the numbers at the top, the partner’s QR code and the list of drivers with their vehicle and status.',
-      'In “My fleet” you see every driver, their vehicle and their status.',
+      'The “Fleet Partner” screen in the Divoox panel with the numbers at the top, the partner’s QR code and the list of drivers with their vehicle and status.',
+      'In “Fleet Partner” you see every driver, their vehicle and their status.',
     ),
   ],
   preguntas: [
@@ -114,10 +114,10 @@ const EN: Guia = {
   ],
   pasos: [
     'Ask the Divoox team for your Fleet Partner code.',
-    'Go to divoox.com/panel with your Divoox account and tap “My fleet.”',
+    'Go to divoox.com/panel with your Divoox account and tap “Fleet Partner.”',
     'Tap “Download my QR to print” or copy your link.',
     'Share the QR or the link with the drivers you want to bring on.',
-    'When they sign up, you see them in “My fleet” with their vehicle and status.',
+    'When they sign up, you see them in “Fleet Partner” with their vehicle and status.',
   ],
   nota: 'If someone signed up without your code, they can add it later in Divoox Driver, under “My team and invitations.”',
 };

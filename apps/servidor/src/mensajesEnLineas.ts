@@ -17,7 +17,7 @@ export const MENSAJES_EN_LINEAS: [string, string][] = [
   ['Escribe la fecha de inicio como año-mes-día.', 'Enter the start date as year-month-day.'],
   ['Ese conductor no está en esta flota.', 'That driver isn’t in this fleet.'],
   ['No pudimos crear el código. Intenta de nuevo.', 'We couldn’t create the code. Try again.'],
-  ['Ese Socio de Flota ya no existe.', 'That Fleet Partner no longer exists.'],
+  ['Ese Fleet Partner ya no existe.', 'That Fleet Partner no longer exists.'],
   [
     'No encontramos esa cuenta. Tiene que estar registrada en Divoox con ese correo o celular.',
     'We couldn’t find that account. It must be registered in Divoox with that email or cell phone.',

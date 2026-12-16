@@ -86,7 +86,7 @@ socioFlota.get('/admin/socios-flota/:id/conductores', async (c) => {
     .prepare('SELECT usuario_id FROM socios_flota WHERE id = ?')
     .bind(c.req.param('id'))
     .first<{ usuario_id: string | null }>();
-  if (!s) throw new ErrorDatos('Ese Socio de Flota ya no existe.', undefined, 404);
+  if (!s) throw new ErrorDatos('Ese Fleet Partner ya no existe.', undefined, 404);
   const { results } = await db
     .prepare(
       `SELECT u.id, u.nombre, f.creado_en AS desde FROM flota_socio f JOIN usuarios u ON u.id = f.usuario_id

@@ -523,6 +523,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FIN-REEMBOLSOS](docs/candados/C-FIN-REEMBOLSOS.md) · C-FIN-REEMBOLSOS / C-FIN-DISPUTAS · Sin saldos negativos
 - [C-FIN-RESERVAS](docs/candados/C-FIN-RESERVAS.md) · C-FIN-RESERVAS / C-FIN-COMISION · Se aparta antes de salir; cada paquete se cobra una vez
 - [C-FIRMA-EQUIPO](docs/candados/C-FIRMA-EQUIPO.md) · C-FIRMA-EQUIPO · La respuesta del equipo firma una sola vez y corta (Gerencia en vivo, 26 nov 2026) — todos los países y canales · servidor
+- [C-FLEET-PARTNER-NOMBRE](docs/candados/C-FLEET-PARTNER-NOMBRE.md) · C-FLEET-PARTNER-NOMBRE · el programa se llama «Fleet Partner» en todos los idiomas (16 dic 2026, Richard por Gerencia) — todos los países · panel, superadmin, web, Docs, servidor (avisos de Driver, novedad, mensajes) y ayuda interna
 - [C-FLEX-ACTIVIDAD](docs/candados/C-FLEX-ACTIVIDAD.md) · C-FLEX-ACTIVIDAD (30 oct 2026) — todos los países
 - [C-FLEX-API](docs/candados/C-FLEX-API.md) · C-FLEX-API · Claves de integración acotadas e idempotencia obligatoria
 - [C-FLEX-ASIGNAR-A-LA-VISTA](docs/candados/C-FLEX-ASIGNAR-A-LA-VISTA.md) · C-FLEX-ASIGNAR-A-LA-VISTA — en la página de la ruta, «Asignar» se ve de entrada (1 nov 2026, todos los países)

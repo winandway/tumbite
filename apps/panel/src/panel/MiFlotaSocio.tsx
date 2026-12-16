@@ -14,7 +14,7 @@ import { pedir } from './api';
  */
 const T = {
   es: {
-    titulo: 'Mi flota',
+    titulo: 'Fleet Partner',
     detalle: (c: string | null) =>
       `Los conductores que entraron con tu código${c ? ` en ${c}` : ''}. También son parte del equipo del Gerente de Zona de su ciudad.`,
     total: 'Conductores',
@@ -63,14 +63,14 @@ const T = {
     } as Record<string, string>,
     diaPago: (f: string) => `Día de pago: ${f}, hasta las 11:59 p. m.`,
     comoPagan:
-      'Cada conductor de tu flota trabaja sin recargar y paga cada semana lo que trabajó. Quien llega al tope deja de recibir ofertas hasta que pague.',
+      'Cada conductor de tu flota trabaja sin recargar y paga cada semana lo que trabajó. Quien llega al tope deja de recibir ofertas hasta que pague. Los pagos los confirma el Gerente de Zona de tu ciudad; aquí solo los ves.',
     tuParte: 'Tu 3 % de esta semana',
     tuParteDetalle: (g: string, p: string) => `${g} de ganancia y ${p} para publicidad.`,
     dias: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     meses: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
   },
   en: {
-    titulo: 'My fleet',
+    titulo: 'Fleet Partner',
     detalle: (c: string | null) =>
       `The drivers who joined with your code${c ? ` in ${c}` : ''}. They’re also part of their city’s Zone Manager team.`,
     total: 'Drivers',
@@ -119,7 +119,7 @@ const T = {
     } as Record<string, string>,
     diaPago: (f: string) => `Payment day: ${f}, by 11:59 p.m.`,
     comoPagan:
-      'Each driver in your fleet works without topping up and pays each week for what they worked. Anyone who reaches the limit stops getting offers until they pay.',
+      'Each driver in your fleet works without topping up and pays each week for what they worked. Anyone who reaches the limit stops getting offers until they pay. Your city’s Zone Manager confirms the payments; here you only see them.',
     tuParte: 'Your 3 % this week',
     tuParteDetalle: (g: string, p: string) => `${g} in earnings and ${p} for advertising.`,
     dias: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
