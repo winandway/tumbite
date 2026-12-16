@@ -49,7 +49,8 @@ export function revisar(cwd, { minDias = 1 } = {}) {
     const empujadaIgual =
       !!remoto && !!c.cabeza && ok(cwd, 'merge-base', '--is-ancestor', c.cabeza, remoto);
     const paquetes = existsSync(join(c.ruta, 'node_modules'));
-    const r = { ...base, sucia, enMain, empujadaIgual, paquetes, diasQuieta };
+    const instalacionPropia = existsSync(join(c.ruta, 'node_modules', '.package-lock.json'));
+    const r = { ...base, sucia, enMain, empujadaIgual, paquetes, instalacionPropia, diasQuieta };
     return { ...r, ...clasificar(r, minDias) };
   });
 }
@@ -57,6 +58,10 @@ export function revisar(cwd, { minDias = 1 } = {}) {
 export function informe(lista, fecha = new Date().toISOString().slice(0, 16).replace('T', ' ')) {
   const limpiables = lista.filter((c) => c.limpiable);
   const conPaquetes = limpiables.filter((c) => c.paquetes).length;
+  // C-INSTALACION-PROPIA: las copias en uso sin paquetes propios toman los de la carpeta principal.
+  const sinInstalar = lista.filter(
+    (c) => c.existe && !c.principal && c.diasQuieta === 0 && !c.instalacionPropia,
+  );
   const filas = (xs) =>
     xs
       .map(
@@ -73,6 +78,7 @@ origin/main o empujada igual a su rama.
 - Copias en total: ${lista.length}
 - Se podrían limpiar: ${limpiables.length} (${conPaquetes} con node_modules propio: unos ${(conPaquetes * 1.4).toFixed(0)} GB de disco)
 - Se quedan: ${lista.length - limpiables.length}
+- En uso (movimiento en el último día) SIN instalación propia: ${sinInstalar.length}${sinInstalar.length ? ` (${sinInstalar.map((c) => c.rama ?? c.ruta).join(', ')}): \`node scripts/devex/instalar.mjs\` dentro de cada una` : ''}
 
 Cómo se limpiaría una (con la orden expresa, una por una): \`git worktree remove <ruta>\` (git se niega
 si tiene cambios) y, al final, \`git worktree prune\`.
