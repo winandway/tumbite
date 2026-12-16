@@ -1,5 +1,4 @@
 import { PREFIJO_ESPERA_PEDIDA } from './esperaPedida';
-import { olvidarSaludPanico } from './panicoZona';
 import { PREFIJO_EXIGE_PANICO, claveExigePanico } from './zonaRecibeConductores';
 
 /** Marca en `config`: la reparación de Valencia y Maracay del 11 dic ya se hizo. */
@@ -46,7 +45,6 @@ export async function repararValenciaMaracay(db: D1Database): Promise<boolean> {
       .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, '1')")
       .bind(MARCA_VALENCIA_MARACAY),
   ]);
-  olvidarSaludPanico();
   console.warn('reparación: Valencia y Maracay reciben conductores, sin número de pánico copiado');
   return true;
 }
@@ -83,7 +81,6 @@ export async function borrarCopiasDePanico(db: D1Database): Promise<number> {
       .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, '1')")
       .bind(MARCA_PANICO_SIN_COPIAS),
   ]);
-  olvidarSaludPanico();
   const n = r?.meta?.changes ?? 0;
   console.warn(`reparación: ${n} zonas sin número de pánico copiado de otra ciudad`);
   return n;

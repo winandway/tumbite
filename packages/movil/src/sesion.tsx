@@ -19,6 +19,7 @@ import {
   borrarBorradoresDe,
   confirmarSesionConReintentos,
   cierreUnico,
+  type MotivoCierre,
   crearApi,
   esIdioma,
   rutaFotoTamano,
@@ -77,6 +78,8 @@ type Sesion = {
   permisosPorExplicar: boolean;
   /** C-SESION-TERMINADA: la sesión venció o la cerraron en otro lado; la pantalla de entrar lo dice. */
   sesionTerminada: boolean;
+  /** C-SESION-OTRO-TELEFONO: por qué la cerró el servidor (p. ej. entró en otro teléfono), si lo dijo. */
+  motivoCierre: MotivoCierre | null;
   aceptarPermisos: () => void;
   /**
    * C-AVISOS-PARA-TODOS: el permiso de avisos de este teléfono (concedido, negado o sin preguntar) y
@@ -136,14 +139,16 @@ export function SesionProvider({
   // llave vencida. Al quedar sin usuario, las pantallas con sondeos y la ubicación de fondo se
   // desmontan (Driver apaga su tarea al desmontar el inicio) y se ve la pantalla de entrar.
   const [sesionTerminada, setSesionTerminada] = useState(false);
+  const [motivoDeCierre, setMotivoDeCierre] = useState<MotivoCierre | null>(null);
   // La API anota con qué llave le dijeron 401; si es la llave de ahora, se sale una sola vez (una
   // respuesta vieja, de antes de volver a entrar, no cierra la sesión nueva).
   const [llaveVencida, setLlaveVencida] = useState<string | null>(null);
   // Varios 401 a la vez (estado, ofertas, panel): se cierra UNA vez por llave.
   const terminarSesion = useMemo(
     () =>
-      cierreUnico((tokenUsado: string) => {
+      cierreUnico((tokenUsado: string, motivo?: MotivoCierre) => {
         setLlaveVencida(tokenUsado);
+        setMotivoDeCierre(motivo ?? null);
         // La llave guardada se borra solo si es la que venció.
         void Promise.resolve(llavero.leer(LLAVE_TOKEN))
           .then((g) => (g === tokenUsado ? llavero.borrar(LLAVE_TOKEN) : undefined))
@@ -196,7 +201,13 @@ export function SesionProvider({
         setSinConfirmar(null);
       } else if (r.estado === 'invalida') {
         // El servidor la rechazó: se borra y se pide entrar (antes se quedaba guardada).
+        // C-SESION-OTRO-TELEFONO (16 dic 2026): y la pantalla de entrar dice por qué. Antes, si la
+        // sesión se cerraba con la app cerrada (p. ej. el conductor entró en otro teléfono), al
+        // abrirla solo se veía «Entrar», sin ninguna explicación.
+        console.warn('sesión: el servidor ya no la acepta', r.motivo ?? 'sin motivo');
         await llavero.borrar(LLAVE_TOKEN);
+        setMotivoDeCierre(r.motivo ?? null);
+        setSesionTerminada(true);
         setSinConfirmar(null);
       } else {
         console.warn('sesión: no se pudo confirmar', r.motivo);
@@ -247,6 +258,7 @@ export function SesionProvider({
 
   const alEntrar = useCallback(async (t: string, u: Usuario) => {
     setSesionTerminada(false);
+    setMotivoDeCierre(null);
     // C-AVISOS-WEB: sesión nueva = la suscripción del navegador se vuelve a mandar con ella.
     if (Platform.OS === 'web') guardarLocal(LLAVE_MARCA, null);
     setToken(t);
@@ -340,6 +352,7 @@ export function SesionProvider({
     aceptarPermisos,
     avisos,
     sesionTerminada,
+    motivoCierre: motivoDeCierre,
     borrandoCuenta,
   };
   return (

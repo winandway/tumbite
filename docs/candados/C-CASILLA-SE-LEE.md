@@ -1,0 +1,7 @@
+## C-CASILLA-SE-LEE · El texto de fondo de toda casilla se lee en cualquier Android (27 nov 2026, emergencia de Tucaní) — todos los países · necesita compilar las tres apps
+
+- **Qué pasó:** en Divoox Driver, en «Agregar un servicio → Tu moto», Richard y el responsable de Tucaní veían cinco casillas vacías, sin nombre, y el botón «Guardar mi moto». Un mototaxista no pudo terminar su alta.
+- **Causa real:** desde que se hizo la pantalla (13 nov, 70ec806bcc), el nombre de cada casilla (Marca, Modelo, Año, Color, Placa) era SOLO el texto de fondo, sin `placeholderTextColor`. Android lo pinta con el color del tema del teléfono, y en equipos con modo oscuro forzado sale casi blanco sobre blanco. No lo borró ningún commit: depende del teléfono, y en el emulador de pruebas se veía. Las fotos de la moto no se quitaron: salen después de «Guardar mi moto», en «Papeles de la moto». Veintiún casillas de las tres apps tenían el mismo fallo.
+- **Qué se hizo:** `COLOR_TEXTO_DE_FONDO` (#6B7078) en `packages/movil/src/tokens.ts`, y TODA casilla `<TextInput>` de cliente, Driver, Restaurants y la pieza común lo lleva. El nombre arriba de cada casilla de «Tu moto» lo trae C-CASILLA-CON-SU-TIPO.
+- **Cómo se comprueba:** `npx vitest run packages/movil/src/casillaSeLee.test.ts` recorre cada `<TextInput>` de las tres apps y falla si alguno no tiene `placeholderTextColor`. Visto en ROJO quitándolo de «Tu moto».
+- **Qué NO tocar:** no poner una casilla nueva sin `placeholderTextColor`. Mejor usar `Campo` de `ui.tsx`, que lleva el nombre arriba.

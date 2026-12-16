@@ -12,6 +12,7 @@ import {
   saludRegalos,
 } from '../regalosDivoox';
 import { UMBRALES_VIAJE_REAL, evaluarViajeReal } from '../viajeReal';
+import { segundosOfertaOperacion } from '../tiempoOferta';
 
 /**
  * C-CUPON-DIVOOX (17 nov 2026): regalos que paga Divoox, con presupuesto, antifraude y liquidación
@@ -261,8 +262,10 @@ describe('C-CUPON-DIVOOX: el pasajero agrega el código y paga en mano solo la d
     expect(ofertas.datos.ofertas[0].regaloDivoox).toBe(300);
     // C-OFERTA-TIEMPO-REAL: los segundos que le quedan a la oferta los cuenta el servidor (el reloj
     // del teléfono puede estar corrido y mostrarla vencida cuando sigue viva).
-    expect(ofertas.datos.ofertas[0].segundosRestantes).toBeGreaterThan(25);
-    expect(ofertas.datos.ofertas[0].segundosRestantes).toBeLessThanOrEqual(30);
+    // C-OFERTA-30-SEGUNDOS: dura lo de su servicio (tiempoOferta.ts).
+    const dura = segundosOfertaOperacion(String(ofertas.datos.ofertas[0].servicioId), 'VE');
+    expect(ofertas.datos.ofertas[0].segundosRestantes).toBeGreaterThan(dura - 5);
+    expect(ofertas.datos.ofertas[0].segundosRestantes).toBeLessThanOrEqual(dura);
     const fin = await hacerViaje(e, cond, p, id);
     expect(fin.regaloDivoox).toBe(300);
     expect(fin.cobrarEnMano).toBe(fin.totalFinal - 300);

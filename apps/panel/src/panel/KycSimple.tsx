@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AvisoPanicoConductor } from './AvisoPanico';
 import { Bike, Car, Check, X } from 'lucide-react';
 import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -990,8 +989,6 @@ export function FichaKycSimple({
   return (
     <section className="kyc-simple" data-testid="kyc-simple">
       <LuzTrabajo luz={f.luz} idioma={idioma} />
-      {/* C-PANICO-ANTES-DE-ACTIVAR: su zona sin responsable de pánico se ve ANTES de aprobarlo. */}
-      <AvisoPanicoConductor id={id} idioma={idioma} vuelta={vuelta} />
       <VehiculosFicha vehiculos={f.vehiculos} idioma={idioma} />
       {sinBono ? null : <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />}
       {aviso ? (

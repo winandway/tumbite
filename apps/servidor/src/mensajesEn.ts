@@ -215,6 +215,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['El archivo tiene que ser una lista de ciudades.', 'The file must be a list of cities.'],
   // C-AVISO-ACTUALIZAR
   ['Esa app no existe.', 'That app does not exist.'],
+  // C-ANUNCIOS-CON-TOPE: un anuncio emergente que no está en el catálogo.
+  ['Ese anuncio no existe.', 'That announcement does not exist.'],
   [
     'Pon primero la última versión aprobada en la tienda.',
     'First enter the latest version approved in the store.',
@@ -227,21 +229,27 @@ export const MENSAJES_EN = new Map<string, string>([
     'Escribe la versión con tres números, como 0.1.52.',
     'Write the version with three numbers, like 0.1.52.',
   ],
-  // C-PANICO-ANTES-DE-ACTIVAR
-  [
-    'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.',
-    'This zone has no panic contact: add one before activating drivers.',
-  ],
   // C-ZONA-SIN-PANICO-SIN-CONDUCTORES y C-CUPOS-REGALO-ZONA
   [
     'Esta ciudad todavía no recibe conductores. Te avisamos apenas abra.',
     "This city isn't taking drivers yet. We'll let you know as soon as it opens.",
   ],
+  // C-SIN-AVISO-PANICO-SIN-RESPONSABLE: el mensaje ya no habla del contacto de pánico.
   [
-    'Esta ciudad todavía no recibe conductores: falta su contacto de pánico (Zonas).',
-    'This city is not taking drivers yet: it needs its panic contact (Zones).',
+    'Esta ciudad todavía no recibe conductores. Escribe al equipo de Divoox para abrirla.',
+    "This city isn't taking drivers yet. Write to the Divoox team to open it.",
   ],
   ['Ese cupo no existe.', 'That quota does not exist.'],
+  // C-PAGINA-ESTADO: la pantalla «Estado público» del superadmin.
+  ['Ese paso no corresponde a este tipo.', 'That step does not apply to this type.'],
+  ['Un mantenimiento lleva la hora en que termina.', 'A maintenance needs the time it ends.'],
+  ['Ese incidente no existe.', 'That incident does not exist.'],
+  ['El fin no puede ser antes del inicio.', 'The end cannot be before the start.'],
+  ['La hora de la actualización no puede ser futura.', 'The update time cannot be in the future.'],
+  [
+    'La hora de la actualización no puede ser antes del inicio.',
+    'The update time cannot be before the start.',
+  ],
   [
     'Ese regalo pasa el máximo permitido de Divoox por persona.',
     'That gift is over the maximum Divoox allows per person.',
@@ -1693,6 +1701,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Esto es de toda la empresa: lo hace alguien con alcance total.',
     'This covers the whole company: someone with full access does it.',
+  ],
+  [
+    'Ese viaje no tiene comisión colgada de ese conductor.',
+    'That trip has no stuck commission for that driver.',
   ],
   [
     'Ya le mandamos un WhatsApp hace menos de 24 horas. Confirma para mandarlo igual.',

@@ -1,4 +1,5 @@
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
@@ -116,6 +117,7 @@ import {
   seguroEnPlazo,
 } from '../plazoPapeles';
 import { anotarDecisionHumana } from './verificacionConductor';
+import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
 export const servicios = new Hono<{ Bindings: Env; Variables: Variables }>();
 type Db = D1Database;
 
@@ -620,36 +622,43 @@ export async function estadoDelConductor(
 }> {
   // La fila de repartidores nace la primera vez que usa la app; antes, su zona es la de su cuenta
   // (y si no tiene, la misma de fábrica que usa la tabla de repartidores).
-  const rep = await db
-    .prepare(
-      `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
-         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
-    )
-    .bind(conductorId)
-    .first<{ zona_id: string; vehiculo_activo_id: string | null }>();
-  const vehiculo = rep?.vehiculo_activo_id
-    ? await db
-        .prepare(
-          'SELECT id, tipo, estado, categoria, anio, plazas, carroceria FROM vehiculos WHERE id = ? AND conductor_id = ?',
-        )
-        .bind(rep.vehiculo_activo_id, conductorId)
-        .first<{
-          id: string;
-          tipo: string;
-          estado: string;
-          categoria: string;
-          anio: number | null;
-          plazas: number | null;
-          carroceria: string | null;
-        }>()
-    : null;
-  // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
-  const leida = await graciaDe(db, conductorId);
-  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
-  const vale = (v: { estado: string } | null) =>
-    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
-  const [lista, habs, prefs, compat, faltan] = await Promise.all([
-    catalogo(db, rep?.zona_id ?? null),
+  // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez (con la base del panel de
+  // servicios, `agrupador.ts`, sale en pocas tandas). El vehículo activo se lee unido a su ficha.
+  const edadesDe = serviciosQuePidenEdad(db).then(async (piden) => ({
+    piden,
+    edades: piden.length
+      ? await edadPorServicio(db, conductorId, piden)
+      : new Map<string, { falta: string | null }>(),
+  }));
+  // Si lo de abajo falla primero, este error no queda suelto (se espera más abajo).
+  edadesDe.catch(() => undefined);
+  const [rep, vehiculo, leida, prueba, habs, prefs, compat] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+      )
+      .bind(conductorId)
+      .first<{ zona_id: string; vehiculo_activo_id: string | null }>(),
+    db
+      .prepare(
+        `SELECT v.id, v.tipo, v.estado, v.categoria, v.anio, v.plazas, v.carroceria
+           FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id AND v.conductor_id = r.usuario_id
+          WHERE r.usuario_id = ?`,
+      )
+      .bind(conductorId)
+      .first<{
+        id: string;
+        tipo: string;
+        estado: string;
+        categoria: string;
+        anio: number | null;
+        plazas: number | null;
+        carroceria: string | null;
+      }>(),
+    // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
+    graciaDe(db, conductorId),
+    esCuentaPrueba(db, conductorId),
     db
       .prepare('SELECT servicio_id, estado, vence_en FROM habilitaciones WHERE conductor_id = ?')
       .bind(conductorId)
@@ -658,9 +667,21 @@ export async function estadoDelConductor(
       .prepare('SELECT servicio_id, activa FROM preferencias_servicio WHERE conductor_id = ?')
       .bind(conductorId)
       .all<{ servicio_id: string; activa: number }>(),
-    db
-      .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
-      .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    // C-DRIVER-LIVIANO: los vehículos de cada servicio (tabla de configuración), de la memoria corta.
+    recordar('servicio_vehiculos', () =>
+      db
+        .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
+        .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    ),
+  ]);
+  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
+  const vale = (v: { estado: string } | null) =>
+    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
+  // El catálogo de la zona se lee siempre: el equipo abre o pausa un servicio y el conductor lo ve
+  // (y se conecta) en el acto.
+  const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
+    catalogo(db, rep?.zona_id ?? null),
+    edadesDe,
     db
       .prepare(
         `SELECT sr.servicio_id, sr.requisito FROM servicio_requisitos sr
@@ -692,10 +713,6 @@ export async function estadoDelConductor(
   ]);
   // C-EDAD-POR-PAIS: la edad de CADA servicio se mira con la fecha guardada y la edad de su país (no con
   // el requisito suelto, que es uno para todos): falta si no hay fecha o no llega a la de ese servicio.
-  const pidenEdad = await serviciosQuePidenEdad(db);
-  const edades = pidenEdad.length
-    ? await edadPorServicio(db, conductorId, pidenEdad)
-    : new Map<string, { falta: string | null }>();
   const faltanConEdad = [
     ...faltan.results.filter((f) => f.requisito !== REQUISITO_EDAD),
     ...pidenEdad
@@ -705,7 +722,6 @@ export async function estadoDelConductor(
   const hab = new Map(habs.results.map((h) => [h.servicio_id, h]));
   const pref = new Map(prefs.results.map((p) => [p.servicio_id, p.activa === 1]));
   const ahora = ahoraSql();
-  const prueba = await esCuentaPrueba(db, conductorId);
   const serviciosConductor = lista.map((s) =>
     evaluarServicio({
       s,
@@ -2072,6 +2088,49 @@ servicios.put('/admin/despacho-catalogo/:zona', async (c) => {
     { activo },
   );
   return c.json({ zonaId: zona, activo });
+});
+
+/**
+ * C-TURNO-REPARTO (F0-2, 16 dic 2026): el interruptor del orden del reparto, viajes y comida.
+ * Encendido (sin valor guardado también): por turnos entre ciudades y cercanía. Apagado: por orden
+ * de llegada, como antes. Cada vuelta lo lee en su misma consulta: vale en la siguiente.
+ */
+servicios.get('/admin/reparto-turnos', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare('SELECT valor, actualizado_en FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string; actualizado_en: string | null }>();
+  return c.json({
+    encendido: modoDeReparto(f?.valor) === 'turnos',
+    actualizadoEn: f?.actualizado_en ?? null,
+  });
+});
+
+servicios.put('/admin/reparto-turnos', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string }>();
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?, ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS, encendido ? '1' : '0')
+    .run();
+  await auditar(
+    db,
+    admin.id,
+    'reparto_turnos.cambiar',
+    `config:${CLAVE_REPARTO_TURNOS}`,
+    { encendido: modoDeReparto(antes?.valor) === 'turnos' },
+    { encendido },
+  );
+  return c.json({ encendido });
 });
 
 servicios.get('/admin/vehiculos', async (c) => {

@@ -1,0 +1,7 @@
+## C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
+
+- **Qué se rompió.** Con el regalo encendido en El Vigía, seis conductores nuevos se cargaron a mano el 10 dic segundos o minutos después de «Tu cuenta fue activada».
+- **Causa real.** Tres cosas. (1) La entrega se negaba a quien ya salía «listo» (`b.listo`), y con Comida abierta en la ciudad salía listo sin un centavo: Comida no pide saldo, Moto y Envíos sí. (2) La vuelta de cada hora tomaba las 25 cuentas sin regalo más viejas ANTES de mirar quién estaba aprobado: 27 cuentas a medio registro en El Vigía la ocupaban entera. (3) «Mi equipo» del Gerente mandaba a «Recargar saldo» a quien tenía su regalo esperándolo.
+- **Qué se hizo.** `regaloAlAprobar` (antes `regaloSiSoloFaltaSaldo`) entrega a todo el que el reparto tomaría con saldo, salga o no «listo». `regalosAtrasados` corta el lote DESPUÉS de mirar quién está aprobado. `faltanDeBarra` no pide saldo que el regalo va a cubrir mientras falte otra cosa. Mismas reglas de dinero: una vez en la vida, presupuesto, tope del día, C-FIN-BONO y C-REGALOS-TOPE-ZONA; no enciende ni sube ningún regalo.
+- **Cómo comprobar.** `apps/servidor/src/regaloAlAprobar.test.ts` (rojo comprobado en las tres causas con el código anterior).
+- **Qué NO tocar.** No volver a mirar `listo` para negar el regalo; no poner `LIMIT` antes de saber quién está aprobado; no entregar a quien todavía no envió su vehículo.

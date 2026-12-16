@@ -1,0 +1,8 @@
+## C-MAPA-LEYENDA y C-TIEMPO-HUMANO: quién es quién en el mapa en vivo, y el tiempo en la unidad que se entiende (16 nov 2026, Richard en la ficha del #B4290C) — todos los países
+
+- **Qué pasaba:** en el mapa de la tarjeta «En vivo» no se sabía qué era cada marca (al pasar el mouse salía el nombre, al tocar nada). Y la señal vieja se leía «Sin señal hace 45805 min» / «Última señal hace 45805 min», también en «Pedidos en curso».
+- **Arreglo:**
+  - `MapaFicha` (`apps/panel/src/panel/FichaPiezas.tsx`) recibe `leyenda` y la dibuja SIEMPRE debajo del mapa con el mismo dibujo de cada marca: el isotipo = «Repartidor» («Conductor» en viajes de personas), punto negro = «Restaurante» («Recogida» en viajes), punto rojo = «Cliente (destino)» («Destino»), en español e inglés («Driver», «Restaurant», «Customer (drop-off)», «Pickup», «Drop-off»). Cada marca tiene `alTocar`: tocarla escribe debajo del mapa qué es y su nombre («Restaurante: Novi Pizza Co.»). Lo arma `RastreoVivo.tsx`.
+  - `tiempoHumano` (`packages/compartido/src/llegadaEstimada.ts`): segundos, minutos, «1 h 20 min» (menos de 10 h), horas hasta 2 días y después días hacia abajo («31 días» / «31 days»). La usan `textoDetenido` (ficha y fila de «Pedidos en curso») y `textoUltimaSenal`; y `textoActualizado` del seguimiento del cliente desde una hora.
+- **Pruebas (vistas en rojo):** `apps/panel/src/panel/mapaLeyenda.test.tsx` (leyenda en es/en, tocar cada marca, «Sin señal hace 31 días»; rojo sin la leyenda y con los minutos de antes); `packages/compartido/src/llegadaEstimada.test.ts` y `seguimientoHonesto.test.ts` (unidades).
+- **No tocar:** ninguna pantalla escribe minutos sueltos para tiempos largos: se pasa por `tiempoHumano`. El mapa en vivo no va sin su leyenda.

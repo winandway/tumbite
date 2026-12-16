@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 
 /**
- * `r`: { previo, ya, ligero, compuerta, visual, recorrido } con los resultados de GitHub
+ * `r`: { previo, ya, ligero, completo, compuerta, visual, recorrido, congelados } con los resultados de GitHub
  * («success», «failure», «cancelled», «skipped»). Devuelve la lista de lo que falta (vacía = verde).
  */
 export function veredicto(r) {
@@ -19,16 +19,23 @@ export function veredicto(r) {
       ['compuerta', r.compuerta],
       ['candado visual', r.visual],
       ['recorrido', r.recorrido],
+      ['módulos congelados', r.congelados],
     ])
       if (v !== 'skipped' && v !== 'success') falta.push(`${nombre}: ${v || 'sin resultado'}`);
     return falta;
   }
   if (r.compuerta !== 'success') falta.push(`compuerta: ${r.compuerta || 'sin resultado'}`);
+  // C-MODULOS-CONGELADOS: corre también con «ligero» (descongelar es tocar un documento).
+  if (r.congelados !== 'success')
+    falta.push(`módulos congelados: ${r.congelados || 'sin resultado'}`);
   for (const [nombre, v] of [
     ['candado visual', r.visual],
     ['recorrido', r.recorrido],
   ]) {
-    const saltadoConMotivo = ligero && v === 'skipped';
+    // C-VERIFY-PANTALLAS-EN-TRENES: en una rama suelta las pantallas no corren aquí (corren en su vista
+    // previa y en el tren). Solo cuenta si el flujo dijo «completo=false»; sin dato, se exige todo.
+    const ramaSuelta = r.completo === 'false';
+    const saltadoConMotivo = (ligero || ramaSuelta) && v === 'skipped';
     if (v !== 'success' && !saltadoConMotivo) falta.push(`${nombre}: ${v || 'sin resultado'}`);
   }
   return falta;
@@ -40,9 +47,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     previo: e.PREVIO,
     ya: e.YA,
     ligero: e.LIGERO,
+    completo: e.COMPLETO,
     compuerta: e.COMPUERTA,
     visual: e.VISUAL,
     recorrido: e.RECORRIDO,
+    congelados: e.CONGELADOS,
   });
   if (falta.length) {
     console.error(`::error::verify NO está listo. Falta: ${falta.join('; ')}`);

@@ -99,6 +99,11 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],
+  // C-OFERTAS-GUAYANA (15 dic 2026, todos los países): de dónde salió el candidato de la oferta, si su
+  // aviso salió al celular y cuándo la app la mostró. Sin estas líneas la base que ya existe no las tiene.
+  ['ofertas_operacion', 'fuente', 'TEXT'],
+  ['ofertas_operacion', 'aviso_estado', 'TEXT'],
+  ['ofertas_operacion', 'vista_en', 'TEXT'],
   // Paquete E (30 nov 2026): el Agente Divoox completo. PIN (C-AGENTE-PIN), tope de ventas del día
   // (C-AGENTE-LIMITES), la cuenta desde la que se nombró (C-AGENTE-ROL), dónde atiende
   // (C-AGENTES-CERCA), cómo le pagaron la venta (C-AGENTE-CAJA), comisión sin valor
@@ -639,12 +644,23 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
   ['dispositivos', 'version', 'TEXT'],
   ['dispositivos', 'aviso_version', 'TEXT'],
+  // C-RASTREO-NO-SE-APAGA (15 dic 2026): marca y modelo del teléfono, para medir las desconexiones
+  // por fabricante. Sin valor (apps viejas), todo sigue igual.
+  ['dispositivos', 'fabricante', 'TEXT'],
+  ['dispositivos', 'modelo', 'TEXT'],
   ['puentes_sesion', 'papel', 'TEXT'],
   // C-REGISTRO-TODO-EL-PAIS (25 nov 2026; Venezuela y Estados Unidos): dónde VIVE la persona (País →
   // Estado → Ciudad del catálogo, `packages/compartido/src/lugarCuenta.ts`). `lugar_espera` = 1
   // mientras su ciudad no tiene una zona abierta (lista de espera de su ciudad); vuelve a 0 cuando
   // recibe su zona. Sin valor, todo sigue como hoy (cuentas viejas: la app se lo pide).
   ...LUGAR_COLUMNAS,
+  // C-CANDIDATO-GERENTE (15 dic 2026, todos los países): el formulario corto de quien se registra en
+  // una ciudad sin servicio o sin Gerente de Zona entra a la MISMA lista que la postulación de la web.
+  ['postulaciones_gerente', 'origen', "TEXT NOT NULL DEFAULT 'web'"],
+  ['postulaciones_gerente', 'cuenta_id', 'TEXT'],
+  ['postulaciones_gerente', 'areas', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'inversion', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'horario_llamada', "TEXT NOT NULL DEFAULT ''"],
   // C-SALDO-CLIENTE (25 nov 2026, Venezuela): cuánto del viaje cubre el Saldo Divoox del pasajero
   // (apartado al pedir, ajustado al terminar, 0 si el viaje no se hizo). Todas las pantallas lo leen.
   ['viajes', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],
@@ -744,6 +760,12 @@ const INDICES = [
   // estos dos índices recorría las tablas enteras en cada carga.
   'CREATE INDEX IF NOT EXISTS pedidos_creado ON pedidos(creado_en)',
   'CREATE INDEX IF NOT EXISTS operaciones_viaje_creado ON operaciones(tipo_operacion, creado_en)',
+  // C-ATENDER-SIN-HISTORIAL (F0-3, 16 dic 2026): atender a una persona no lee los viajes de las
+  // demás. Los viajes de una persona por tipo (pedir un viaje, los puntos por esperar) y los viajes
+  // vivos que el reparto revisa (por empezar y con el pago sin terminar): una fila más por viaje.
+  'CREATE INDEX IF NOT EXISTS operaciones_cliente_tipo ON operaciones(cliente_id, tipo_operacion, creado_en)',
+  "CREATE INDEX IF NOT EXISTS viajes_por_empezar ON viajes(asignado_en) WHERE estado IN ('asignado', 'conductor_llego')",
+  "CREATE INDEX IF NOT EXISTS viajes_pago_pendiente ON viajes(operacion_id) WHERE estado = 'pago_pendiente'",
   // C-LECTURAS-POR-PETICION (13 nov 2026): el registro buscaba el correo y el teléfono únicos
   // recorriendo TODAS las cuentas (5.600 filas con el volumen del sitio de pruebas, y crece con
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.

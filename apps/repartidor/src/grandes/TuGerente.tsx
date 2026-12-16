@@ -5,6 +5,7 @@ import { type Api, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Boton, C, Text, abrirPagina } from '@tumbite/movil';
 import { comoLlegar } from '../comoLlegar';
 import { Mapa } from '../piezas/Mapa';
+import { vendeSaldoEn } from './gerenteSaldo';
 import type { UbicacionLider } from './PermisoUbicacion';
 import { RecargaPagoMovil } from './RecargaPagoMovil';
 
@@ -56,6 +57,7 @@ export const TEXTOS_TU_GERENTE = {
     tuGerente: 'Tu Gerente de Zona',
     tuGerenteOperaciones: 'Tu Gerente de operaciones',
     teAyuda: 'Te ayuda a empezar y te vende saldo',
+    teAyudaSinSaldo: 'Te ayuda a empezar y organiza tu equipo',
     gerenteDe: (n: number) => `Gerente de Zona · ${n === 1 ? '1 conductor' : `${n} conductores`}`,
     gerenteOperacionesDe: (n: number) =>
       `Gerente de operaciones · ${n === 1 ? '1 conductor' : `${n} conductores`}`,
@@ -97,6 +99,7 @@ export const TEXTOS_TU_GERENTE = {
     tuGerente: 'Your Zone Manager',
     tuGerenteOperaciones: 'Your Operations Manager',
     teAyuda: 'Helps you get started and sells you balance',
+    teAyudaSinSaldo: 'Helps you get started and runs your team',
     gerenteDe: (n: number) => `Zone Manager · ${n === 1 ? '1 driver' : `${n} drivers`}`,
     gerenteOperacionesDe: (n: number) =>
       `Operations Manager · ${n === 1 ? '1 driver' : `${n} drivers`}`,
@@ -281,7 +284,11 @@ export function TarjetaGerenteInicio({
   if (!datos?.nuevo || datos.tipo !== 'gerente' || !g || g.esUsted) return null;
   return (
     <View style={{ gap: 8 }} testID="inicio-tu-gerente">
-      <Cabecera g={g} idioma={idioma} subtitulo={t.teAyuda} />
+      <Cabecera
+        g={g}
+        idioma={idioma}
+        subtitulo={vendeSaldoEn(g.pais) ? t.teAyuda : t.teAyudaSinSaldo}
+      />
       <Pressable onPress={alVerTodo} accessibilityRole="button" testID="inicio-tu-gerente-ver">
         <Text style={{ color: PETROLEO, fontWeight: '700', textAlign: 'center', padding: 6 }}>
           {t.verTodo} ›

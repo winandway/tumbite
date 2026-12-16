@@ -193,29 +193,55 @@ export { sentenciaLibro };
  * se cobra al terminar y se devuelve si el viaje no se hace (cancelado, soltado, sin señal, no se
  * presentó). Igual que Food en cobro directo, pero por referencia (un viaje no es un pedido, y
  * `libro.pedido_id` apunta a pedidos). Cada pata lleva su referencia única: repetir no duplica.
+ *
+ * C-RESERVA-POR-VUELTA (16 dic 2026) — todos los países: un viaje puede volver a llegarle al mismo
+ * conductor. Apartar y devolver son únicos POR VUELTA: la primera usa la referencia de siempre y,
+ * cada vez que lo apartado volvió a su saldo, empieza una vuelta nueva con su número
+ * (`…:vuelta2:reservado`, `…:vuelta2:devuelta:reservado`). El cobro y los ajustes no llevan número:
+ * un viaje se cobra una sola vez.
  */
 const refReserva = (op: string, c: string) => `reserva_viaje:${op}:${c}`;
+const refVuelta = (op: string, c: string, vuelta: number) =>
+  vuelta > 1 ? `${refReserva(op, c)}:vuelta${vuelta}` : refReserva(op, c);
 
-/** Lo que el conductor tiene apartado para ese viaje (0 si nada, o si ya se cobró o se devolvió). */
+/**
+ * Lo que el conductor tiene apartado para ese viaje (0 si nada, o si ya se cobró o se devolvió), en
+ * qué vuelta va (una más que sus devoluciones) y si en esta vuelta ya apartó. Todo por el índice
+ * único de la referencia: solo lee las filas de ese viaje y ese conductor.
+ */
 export async function reservaDeViaje(db: D1Database, operacionId: string, conductorId: string) {
   const r = refReserva(operacionId, conductorId);
   const f = await db
     .prepare(
       // C-VIAJE-PARADAS: también cuentan los ajustes por cambio de paradas (`…:ajuste:<cambio>:reservado`).
-      `SELECT COALESCE(SUM(monto), 0) AS monto, MAX(pais) AS pais, MAX(moneda) AS moneda FROM libro
-        WHERE cuenta_id = ?1 AND bolsillo = 'reservado'
-          AND (referencia IN (?2, ?3, ?4) OR substr(referencia, 1, length(?5)) = ?5)`,
+      `SELECT COALESCE(SUM(monto), 0) AS monto, MAX(pais) AS pais, MAX(moneda) AS moneda,
+              COUNT(CASE WHEN substr(referencia, -19) = ':devuelta:reservado' THEN 1 END) AS devueltas,
+              COUNT(CASE WHEN referencia = ?1 || 'reservado'
+                           OR (substr(referencia, length(?1) + 1, 6) = 'vuelta'
+                               AND substr(referencia, -19) <> ':devuelta:reservado') THEN 1 END) AS apartadas
+         FROM libro
+        WHERE referencia >= ?1 AND referencia < ?2 AND bolsillo = 'reservado'`,
     )
-    .bind(
-      conductorId,
-      `${r}:reservado`,
-      `${r}:devuelta:reservado`,
-      `${r}:cobrada:reservado`,
-      `${r}:ajuste:`,
-    )
-    .first<{ monto: number; pais: string | null; moneda: string | null }>();
-  return { monto: Number(f?.monto ?? 0), pais: f?.pais ?? 'US', moneda: f?.moneda ?? 'USD' };
+    .bind(`${r}:`, `${r};`)
+    .first<{
+      monto: number;
+      pais: string | null;
+      moneda: string | null;
+      devueltas: number;
+      apartadas: number;
+    }>();
+  const devueltas = Number(f?.devueltas ?? 0);
+  return {
+    monto: Number(f?.monto ?? 0),
+    pais: f?.pais ?? 'US',
+    moneda: f?.moneda ?? 'USD',
+    vuelta: devueltas + 1,
+    apartada: Number(f?.apartadas ?? 0) > devueltas,
+  };
 }
+
+/** Cuántas veces se intenta apartar si otra petición del mismo conductor cierra la vuelta en medio. */
+const INTENTOS_DE_APARTAR = 3;
 
 /**
  * Aparta la comisión prevista del viaje si una política de prepago rige en ese mercado. Devuelve
@@ -236,46 +262,50 @@ export async function reservarComisionViaje(
     ? { ...entera, monto: Math.max(0, entera.monto - (await puntosDeOperacion(db, p.operacionId))) }
     : null;
   if (!c || c.monto <= 0) return { ok: true, monto: 0, credito: 0 };
-  const r = refReserva(p.operacionId, p.conductorId);
-  if ((await reservaDeViaje(db, p.operacionId, p.conductorId)).monto > 0)
-    return { ok: true, monto: c.monto, credito: 0 };
-  const credito = await prepararComision(db, {
-    conductorId: p.conductorId,
-    pais: p.pais,
-    moneda: p.moneda,
-    monto: c.monto,
-  });
-  await db.batch([
-    sentenciaDescontar(db, {
-      cuentaId: p.conductorId,
-      bolsillo: 'prepago',
+  let credito = 0;
+  let intentada = 0;
+  for (let i = 0; ; i++) {
+    const v = await reservaDeViaje(db, p.operacionId, p.conductorId);
+    if (v.apartada) return { ok: true, monto: c.monto, credito };
+    // En esta misma vuelta ya se intentó y no entró: no alcanza.
+    if (v.vuelta === intentada || i === INTENTOS_DE_APARTAR)
+      return { ok: false, monto: c.monto, credito };
+    intentada = v.vuelta;
+    const r = refVuelta(p.operacionId, p.conductorId, v.vuelta);
+    credito = await prepararComision(db, {
+      conductorId: p.conductorId,
       pais: p.pais,
       moneda: p.moneda,
       monto: c.monto,
-      concepto: `reserva_viaje:${p.servicio}`,
-      referencia: `${r}:prepago`,
-      credito,
-    }),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
-         SELECT ?, ?, 'reservado', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        p.conductorId,
-        p.pais,
-        p.moneda,
-        c.monto,
-        `reserva_viaje:${p.servicio}`,
-        `${r}:reservado`,
-        `${r}:prepago`,
-      ),
-  ]);
-  const ok = Boolean(
-    await db.prepare('SELECT 1 FROM libro WHERE referencia = ?').bind(`${r}:reservado`).first(),
-  );
-  return { ok, monto: c.monto, credito };
+    });
+    await db.batch([
+      sentenciaDescontar(db, {
+        cuentaId: p.conductorId,
+        bolsillo: 'prepago',
+        pais: p.pais,
+        moneda: p.moneda,
+        monto: c.monto,
+        concepto: `reserva_viaje:${p.servicio}`,
+        referencia: `${r}:prepago`,
+        credito,
+      }),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+           SELECT ?, ?, 'reservado', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          p.conductorId,
+          p.pais,
+          p.moneda,
+          c.monto,
+          `reserva_viaje:${p.servicio}`,
+          `${r}:reservado`,
+          `${r}:prepago`,
+        ),
+    ]);
+  }
 }
 
 /**
@@ -367,7 +397,11 @@ export async function reajustarReservaViaje(
   return delta;
 }
 
-/** Devuelve al prepago lo apartado (el viaje no se hizo). Idempotente. */
+/**
+ * Devuelve al prepago lo apartado (el viaje no se hizo, o ya no es suyo). Idempotente por vuelta.
+ * C-RESERVA-POR-VUELTA: la condición va en la MISMA sentencia que escribe: si el viaje es suyo (en
+ * curso o terminado), no entra nada, llegue cuando llegue la petición. Devuelve lo que volvió.
+ */
 export async function devolverReservaViaje(
   db: D1Database,
   operacionId: string,
@@ -376,28 +410,30 @@ export async function devolverReservaViaje(
 ): Promise<number> {
   const v = await reservaDeViaje(db, operacionId, conductorId);
   if (v.monto <= 0) return 0;
-  const r = refReserva(operacionId, conductorId);
-  await db.batch([
-    sentenciaLibro(db, {
-      cuentaId: conductorId,
-      bolsillo: 'reservado',
-      pais: v.pais,
-      moneda: v.moneda,
-      monto: -v.monto,
-      concepto: `devolucion_viaje:${motivo}`,
-      referencia: `${r}:devuelta:reservado`,
-    }),
-    sentenciaLibro(db, {
-      cuentaId: conductorId,
-      bolsillo: 'prepago',
-      pais: v.pais,
-      moneda: v.moneda,
-      monto: v.monto,
-      concepto: `devolucion_viaje:${motivo}`,
-      referencia: `${r}:devuelta:prepago`,
-    }),
-  ]);
-  return v.monto;
+  const r = refVuelta(operacionId, conductorId, v.vuelta);
+  const pata = (bolsillo: 'reservado' | 'prepago', monto: number) =>
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+          WHERE NOT EXISTS (SELECT 1 FROM operaciones o JOIN viajes w ON w.operacion_id = o.id
+                             WHERE o.id = ?9 AND o.conductor_id = ?2
+                               AND o.estado_general NOT IN ('cancelada', 'sin_conductor')
+                               AND w.estado <> 'no_show')`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        conductorId,
+        bolsillo,
+        v.pais,
+        v.moneda,
+        monto,
+        `devolucion_viaje:${motivo}`,
+        `${r}:devuelta:${bolsillo}`,
+        operacionId,
+      );
+  const [salida] = await db.batch([pata('reservado', -v.monto), pata('prepago', v.monto)]);
+  return salida?.meta.changes ? v.monto : 0;
 }
 
 /** Devuelve lo apartado por CUALQUIER conductor para ese viaje (cancelado, sin conductor…). */
@@ -413,6 +449,126 @@ export async function devolverReservasViaje(db: D1Database, operacionId: string,
     .bind(`reserva_viaje:${operacionId}:`)
     .all<{ cuenta_id: string }>();
   for (const f of results) await devolverReservaViaje(db, operacionId, f.cuenta_id, motivo);
+}
+
+/**
+ * C-RESERVA-VIAJE-DEVUELTA (16 dic 2026, aprobado por Gerencia; dinero de conductores) — todos los
+ * países. Cancelar, soltar, pedir otro conductor o cerrar por soporte cambian PRIMERO el estado del
+ * viaje y DESPUÉS devuelven lo apartado. Si la petición se corta en medio (la base saturada del 15
+ * dic), el viaje queda cerrado y la comisión apartada se queda ahí: el 15 dic, 0,69 USD de un
+ * conductor de El Vigía. El estado va primero a propósito: devolver antes y que el cambio de estado
+ * falle (el viaje siguió) dejaría al conductor sin comisión apartada en un viaje que sí hace.
+ *
+ * Esta reparación devuelve, con la misma devolución idempotente de siempre, lo que un conductor
+ * tiene apartado de un viaje que ya no es suyo (cerrado sin hacerse, o tomado por otro, o de vuelta a
+ * buscar) y lleva más de 10 minutos así. Un viaje terminado por ese mismo conductor nunca se toca:
+ * ahí la reserva se cobra.
+ *
+ * SOLO las reservas creadas desde que el arreglo corre en producción (`corteReservasColgadas`): lo anterior (los 0,69 USD del 15
+ * dic) espera la decisión de Richard y se devuelve a mano con la ruta de admin, nunca sola.
+ */
+export const CORTE_RESERVAS_REPARABLES = '2026-12-16 00:00:00'; // piso: nunca antes
+/** Minutos que una reserva puede quedar colgada antes de repararla (los mismos del canario). */
+export const MINUTOS_RESERVA_COLGADA = 10;
+
+/**
+ * Lo que un conductor tiene apartado de un viaje que ya no es suyo: cancelado, sin conductor, el
+ * pasajero no se presentó, o el viaje lo tiene otro (o nadie). Por el índice único de la referencia
+ * (como el canario), nunca el libro entero.
+ * - `operacionId`: solo ese viaje (el reintento de una ruta termina lo que el primer intento dejó).
+ * - `antesDe`: solo reservas creadas hasta ese momento (la de un conductor que acepta después no se toca).
+ * - `desde` + `minutos`: la reparación del reloj (reservas desde el corte y de más de 10 minutos).
+ */
+export async function reservasSinViaje(
+  db: D1Database,
+  o: {
+    operacionId?: string;
+    antesDe?: string | null;
+    desde?: string | null;
+    minutos?: number;
+    limite?: number;
+  } = {},
+): Promise<{ operacionId: string; conductorId: string; monto: number }[]> {
+  const desdeRef = o.operacionId ? `reserva_viaje:${o.operacionId}:` : 'reserva_viaje:';
+  const hastaRef = o.operacionId ? `reserva_viaje:${o.operacionId};` : 'reserva_viaje;';
+  const { results } = await db
+    .prepare(
+      `SELECT r.op AS operacionId, r.cuenta_id AS conductorId, SUM(r.monto) AS monto FROM (
+         SELECT substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) AS op,
+                l.cuenta_id, l.monto, l.creado_en
+           FROM libro l
+          WHERE l.referencia >= ?1 AND l.referencia < ?2 AND l.bolsillo = 'reservado') r
+       JOIN operaciones o ON o.id = r.op
+       JOIN viajes v ON v.operacion_id = r.op
+      WHERE (o.estado_general IN ('cancelada', 'sin_conductor') OR v.estado = 'no_show'
+             OR o.conductor_id IS NULL OR o.conductor_id <> r.cuenta_id)
+        AND (?3 IS NULL OR o.actualizado_en < datetime('now', ?3))
+      GROUP BY r.op, r.cuenta_id
+     HAVING SUM(r.monto) > 0
+        -- C-RESERVA-POR-VUELTA: lo que sigue apartado es de su última vuelta; su hora es la que manda.
+        AND (?3 IS NULL OR MAX(CASE WHEN r.monto > 0 THEN r.creado_en END) < datetime('now', ?3))
+        AND (?4 IS NULL OR MIN(r.creado_en) >= ?4)
+        AND (?5 IS NULL OR MAX(CASE WHEN r.monto > 0 THEN r.creado_en END) <= ?5)
+      LIMIT ?6`,
+    )
+    .bind(
+      desdeRef,
+      hastaRef,
+      o.minutos == null ? null : `-${o.minutos} minutes`,
+      o.desde ?? null,
+      o.antesDe ?? null,
+      o.limite ?? 50,
+    )
+    .all<{ operacionId: string; conductorId: string; monto: number }>();
+  return results.map((f) => ({ ...f, monto: Number(f.monto) }));
+}
+
+/** Cuándo pasó el cambio de estado de esa clave (el reintento solo toca reservas de antes). */
+export async function horaDelEvento(db: D1Database, clave: string): Promise<string | null> {
+  const f = await db
+    .prepare('SELECT creado_en FROM eventos_operacion WHERE idempotencia = ?')
+    .bind(clave)
+    .first<{ creado_en: string }>();
+  return f?.creado_en ?? null;
+}
+
+/** Devuelve lo apartado de ese viaje por quien ya no lo tiene. Idempotente. Cuántas devolvió. */
+export async function devolverReservasSinViaje(
+  db: D1Database,
+  operacionId: string,
+  motivo: string,
+  antesDe: string | null = null,
+): Promise<number> {
+  let n = 0;
+  for (const r of await reservasSinViaje(db, { operacionId, antesDe }))
+    if ((await devolverReservaViaje(db, operacionId, r.conductorId, motivo)) > 0) n++;
+  return n;
+}
+
+/** Clave de `config` con el momento de la primera vuelta de la reparación (= el arreglo ya publicado). */
+export const CLAVE_CORTE_RESERVAS = 'corte_reservas_colgadas';
+
+/**
+ * Desde cuándo repara: la primera vuelta del reloj con este arreglo publicado deja su hora en
+ * `config` (una sola vez) y nunca antes de `CORTE_RESERVAS_REPARABLES`. Así lo de antes de publicar
+ * (los 0,69 USD del 15 dic) jamás se devuelve solo.
+ */
+export async function corteReservasColgadas(db: D1Database): Promise<string> {
+  await db
+    .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, datetime('now'))")
+    .bind(CLAVE_CORTE_RESERVAS)
+    .run();
+  return leerCorteReservas(db);
+}
+
+/** El corte, solo leyendo (nada escribe por mirar). Sin marca todavía: ahora (nada se reparó aún). */
+export async function leerCorteReservas(db: D1Database): Promise<string> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_CORTE_RESERVAS)
+    .first<{ valor: string }>();
+  const marcado = f?.valor ?? new Date().toISOString().slice(0, 19).replace('T', ' ');
+  return marcado > CORTE_RESERVAS_REPARABLES ? marcado : CORTE_RESERVAS_REPARABLES;
 }
 
 /** Lo apartado se vuelve comisión de Divoox: el viaje se hizo. Idempotente. */

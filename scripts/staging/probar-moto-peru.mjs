@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pedirConReintento } from './pedirConReintento.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
@@ -599,7 +600,7 @@ try {
     `viaje con Plin de ${v3.total} céntimos a un conductor con Yape: «no me llegó» abrió un caso para soporte`,
   );
 
-  const salud = ok(await pedir('GET', '/datos/salud'), 'salud');
+  const salud = saludDelGuion(await pedir('GET', '/datos/salud'));
   exigir(salud.piezas?.servicios === 'ok', `salud servicios: ${salud.piezas?.servicios}`);
   exigir(salud.piezas?.viajes === 'ok', `salud viajes: ${salud.piezas?.viajes}`);
   casos.push('la salud de servicios y viajes sigue en verde');

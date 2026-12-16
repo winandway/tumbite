@@ -217,3 +217,20 @@ export function altoTarjetaServicio(escalaLetra: number, base = 68): number {
   const escala = Math.min(Math.max(escalaLetra || 1, 1), 1.6);
   return Math.max(base, Math.ceil((20 + 17) * escala + 16));
 }
+
+/**
+ * C-DESLIZAR-NO-OCUPADO (16 dic 2026): qué hace el deslizador. Cuando cambia (la tarjeta pasa de
+ * «conectar» a «desconectar», o «Desliza al llegar» pasa a «Desliza para iniciar»), es OTRO deslizador.
+ * Pura: la prueba la recorre.
+ */
+export function identidadDeslizador(props: {
+  variante: 'tarjeta' | 'accion';
+  testID?: string;
+  sentido?: 'desconectar' | 'conectar';
+}): string {
+  return [
+    props.testID ?? '',
+    props.variante,
+    props.variante === 'tarjeta' ? (props.sentido ?? 'desconectar') : '',
+  ].join('|');
+}

@@ -1,0 +1,7 @@
+## C-GERENTE-COMPLETA-VERIFICACION · el Gerente completa la verificación de un conductor que ya existe (7 dic 2026) — todos los países
+
+- **Qué es.** En «Mi equipo», el botón «Verificación» de cada persona (`GET` y `POST /datos/agent/drivers/:id/verification`, `verificacionGerente.ts`). Muestra la identidad y el vehículo con su estado («falta», «en revisión de Divoox», «aprobado», «Divoox pidió una foto nueva») y los pedidos de foto abiertos, y deja tomar SOLO las fotos que faltan o que se pidieron de nuevo. En «Registrar conductor», un celular que ya es de un conductor ofrece «Completar su verificación» en vez de otra cuenta.
+- **Por qué así.** Un conductor que se registró solo en Driver y se quedó a medias no tenía cómo terminar con el Gerente; registrarlo de nuevo chocaba con su celular. Se usan las MISMAS piezas de Driver (`subirPiezaKyc`, `subirDocumentoVehiculo`, `registrarVehiculoDeConductor`, `cumplirPedidos`): mismas carpetas privadas, mismo envío solo a revisión y mismo cierre de pedidos.
+- **Reglas.** Solo un Gerente activo, solo conductores de SU ciudad (404 si no), con la casilla de consentimiento (422 si no) y nunca sobre una identidad ya aprobada (409). El Gerente nunca aprueba. Cada envío queda en `auditoria_admin` con su usuario (`conductor.completar_gerente`).
+- **Cómo comprobar.** `verificacionGerente.test.ts` (en rojo sin las rutas: 4 fallan) y `apps/panel/src/agente/Verificacion.test.tsx`.
+- **Qué NO tocar.** No darle al Gerente la aprobación ni permitirle ver las fotos guardadas: solo sube.

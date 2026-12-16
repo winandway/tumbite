@@ -24,17 +24,13 @@ import { TAREA_SIN_RESPONDER } from '../sinResponder';
 import { TAREA_CORREOS_PERDIDOS, contarPerdidos, reenviarPerdidos } from '../correosPerdidos';
 import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
+import { agrupador } from '../agrupador';
 import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '../llegadaEstimada';
 import { avisarAutorizacionesPorVencer } from '../autorizacionVencida';
 import { flotasActivas } from './flota';
 import { TAREA_VIAJES_PROGRAMADOS } from './viajesProgramados';
 import { TAREA_VIAJES_FIJOS } from './viajesFijos';
-import {
-  TAREA_REGALOS,
-  regaloDeOperacion,
-  soltarRegaloConductor,
-  tomarRegaloConductor,
-} from '../regalosDivoox';
+import { TAREA_REGALOS, regaloDeOperacion, tomarRegaloConductor } from '../regalosDivoox';
 import { aparatoDe } from './regalosDivoox';
 import { TAREA_REFERIDOS } from '../programaReferidos';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
@@ -57,7 +53,12 @@ import {
   exigirPagoLocal,
   registrarPerdidaComida,
 } from '../internacional/pagoLocal';
-import { liberarReserva } from '../internacional/libro';
+import {
+  liberarSiNoEsSuyo,
+  reservaVigente,
+  sentenciasLiberarSiSoltado,
+} from '../internacional/libro';
+import { LOTE_RESERVAS_COLGADAS, repararReservasColgadas } from '../reservasColgadas';
 import {
   ESCRITURAS_VIGILANTE_PAGO_COMIDA,
   alAceptarRestaurante,
@@ -106,6 +107,8 @@ import {
   tomarMinuto,
   turnoDe,
   turnoPrevioDe,
+  yaEsSuMinuto,
+  cadaMinutoLeToca,
 } from '../reloj';
 import { PRESUPUESTO_VUELTA_RELOJ, contarFilas, pasoDelTope } from '../presupuestoFilas';
 import { volverPlatosAgotados } from './catalogo';
@@ -113,6 +116,13 @@ import { correrSombra, leerAjustes, reputacionVisible } from '../rewards/sombra'
 import { acreditarPuntos, hitosConfig, ponerAlDiaPuntos } from '../puntos';
 import { DIAS_FOTO_ENTREGA, correoDeEntrega } from '../avisos';
 import { esConductorOcupado, repartirOperaciones } from '../operaciones';
+import {
+  CLAVE_REPARTO_TURNOS,
+  type EnEspera,
+  type Turno,
+  elegirTurno,
+  modoDeReparto,
+} from '../turnoReparto';
 import {
   SERVICIOS_AL_MOMENTO,
   encenderTodosSiNinguno,
@@ -381,6 +391,9 @@ export async function soltarPedido(
   repartidorId: string,
   motivo = '',
 ): Promise<boolean> {
+  // Fase 2 + C-RESERVA-VIAJE-DEVUELTA: la comisión apartada vuelve al prepago EN EL MISMO LOTE que lo
+  // quita del pedido (solo si de verdad dejó de ser suyo). Un corte ya no la deja apartada.
+  const reserva = await reservaVigente(db, pedidoId, repartidorId);
   const hechos = await db.batch([
     // Para su tasa de finalización (C-REPARTIDOR-GRANDES): aceptó y no entregó.
     db
@@ -411,9 +424,12 @@ export async function soltarPedido(
     db
       .prepare("DELETE FROM avisos_pedido WHERE pedido_id = ? AND aviso = 'rest_llega_5'")
       .bind(pedidoId),
+    ...sentenciasLiberarSiSoltado(
+      db,
+      { pedidoId, repartidorId, ...reserva },
+      `soltado:${motivo}`.slice(0, 80),
+    ),
   ]);
-  // Fase 2: la comisión apartada para este pedido vuelve al prepago del repartidor.
-  await liberarReserva(db, pedidoId, repartidorId, `soltado:${motivo}`.slice(0, 80));
   // Si ya había pagado la comida en el local (solo lo permite soporte), esa compra queda como
   // pérdida pendiente de decisión y el siguiente repartidor registra su propio pago.
   if (await registrarPerdidaComida(db, pedidoId, `soltado: ${motivo}`.slice(0, 80)))
@@ -563,7 +579,7 @@ async function guardarMuestra(
   repartidorId: string,
   d: { lat: number; lng: number; precision?: number | null },
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-): Promise<{ muestras: Muestra[]; salto: boolean }> {
+): Promise<{ muestras: Muestra[]; salto: boolean; libre?: boolean }> {
   const nuevaYa: Muestra = {
     lat: d.lat,
     lng: d.lng,
@@ -575,6 +591,7 @@ async function guardarMuestra(
     return {
       muestras: anterior ? [nuevaYa, anterior] : [nuevaYa],
       salto: saltoImposible(anterior, nuevaYa),
+      libre: true,
     };
   }
   const leer = async () => {
@@ -1462,6 +1479,25 @@ operacion.get('/restaurante/tablero', async (c) => {
 export async function miFicha(c: Ctx) {
   const u = exigir(c, 'repartidor');
   const db = base(c);
+  // C-MENOS-LLAMADAS: la ficha y el país de su zona, en una sola llamada. Las dos altas (la fila y el ID
+  // de su país) solo corren si de verdad falta algo; antes corrían en cada pregunta sin escribir nada.
+  const [filas, zonas] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT * FROM repartidores WHERE usuario_id = ?').bind(u.id),
+    db
+      .prepare(
+        `SELECT z.pais FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
+           JOIN zonas z ON z.id = ${ZONA_REAL_SQL} WHERE u.id = ?`,
+      )
+      .bind(u.id),
+  ]);
+  const ya = filas?.results[0];
+  const pais = zonas?.results[0]?.pais;
+  const codigo = ya?.codigo == null ? null : String(ya.codigo);
+  if (
+    ya &&
+    (pais == null || (codigo && codigo.slice(0, 2).toUpperCase() === String(pais).toUpperCase()))
+  )
+    return { u, db, ficha: ya };
   await db.prepare(ALTA_REPARTIDOR).bind(u.id).run();
   // Cada repartidor tiene su ID de su país y ciudad reales (VE-ELV-000003) en cuanto se sabe su ciudad.
   await asegurarCodigoRepartidor(db, u.id);
@@ -1616,17 +1652,49 @@ operacion.put('/admin/ganar-por-tiempo', async (c) => {
 });
 
 operacion.get('/repartidor/estado', async (c) => {
-  const { u, db, ficha } = await miFicha(c);
-  const bloqueFlex = await bloqueFlexDe(db, u.id);
-  const activo = await entregaActiva(db, u.id);
-  // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada (lo normal) ninguna foto pendiente se muestra.
-  const selfiePendiente = await db
-    .prepare(
-      `SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(await fotoAlConectarEncendida(db, u.id))}`,
-    )
-    .bind(u.id)
-    .first<{ clave: string }>();
-  const terminos = await terminosPorAceptar(db, u.id);
+  const { u, db: suelta, ficha } = await miFicha(c);
+  // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez y sale en un solo lote
+  // (`agrupador.ts`, solo lecturas). Los hitos van con la base suelta: guardan su memoria de un minuto.
+  const db = agrupador(suelta);
+  const [
+    bloqueFlex,
+    activo,
+    selfiePendiente,
+    terminos,
+    lidera,
+    porTiempo,
+    reputacion,
+    enOperacion,
+    telefono,
+    desconexion,
+  ] = await Promise.all([
+    bloqueFlexDe(db, u.id),
+    entregaActiva(db, u.id),
+    // C-SIN-FOTO-AL-CONECTAR: con la palanca apagada (lo normal) ninguna foto pendiente se muestra.
+    fotoAlConectarEncendida(db, u.id).then((si) =>
+      si
+        ? db
+            .prepare(
+              `SELECT clave FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(si)}`,
+            )
+            .bind(u.id)
+            .first<{ clave: string }>()
+        : null,
+    ),
+    terminosPorAceptar(db, u.id),
+    db
+      .prepare('SELECT 1 AS si FROM equipos WHERE lider_id = ? AND activo = 1 LIMIT 1')
+      .bind(u.id)
+      .first(),
+    leerPorTiempo(db),
+    reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id),
+    db
+      .prepare("SELECT tipo FROM conductor_ocupacion WHERE conductor_id = ? AND tipo = 'operacion'")
+      .bind(u.id)
+      .first<{ tipo: 'operacion' }>(),
+    telefonoPorVerificar(c.env, db, u.id),
+    Number(ficha.conectado) === 1 ? null : desconexionAjena(db, u.id),
+  ]);
   // Días sin conectarse (desde su última ubicación), solo si son DIAS_PARA_VERIFICAR_AL_VOLVER o más.
   const ultima = ficha.ubicacion_en ? Date.parse(`${String(ficha.ubicacion_en)}Z`) : NaN;
   const dias = Number.isFinite(ultima) ? Math.floor((Date.now() - ultima) / 86_400_000) : 0;
@@ -1654,24 +1722,19 @@ operacion.get('/repartidor/estado', async (c) => {
       Number(ficha.conectado) !== 1 && dias >= DIAS_PARA_VERIFICAR_AL_VOLVER ? dias : null,
     selfieControlPendiente: Boolean(selfiePendiente),
     // C-TELEFONO-VUELTA: los últimos 4 del teléfono que hay que confirmar por SMS (o null).
-    telefonoPorVerificar: await telefonoPorVerificar(c.env, db, u.id),
+    telefonoPorVerificar: telefono,
     // C-PRUEBA-DE-VIDA: ya mandó la de frente y falta la de giro (sobrevive a cerrar la app).
     selfieControlFalta: selfiePendiente ? (selfiePendiente.clave ? 'giro' : 'frente') : null,
     conectado: Number(ficha.conectado) === 1,
     // C-SENAL-NO-DESCONECTA: si lo desconectó el sistema, el motivo real (Driver lo dice grande, con
     // el botón para volver). Conectado no se lee nada.
-    desconexion: Number(ficha.conectado) === 1 ? null : await desconexionAjena(db, u.id),
+    desconexion,
     // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026, Rubén y Elensi no encontraban su equipo): si es Gerente (lidera
     // un equipo activo), Driver le pone «Mi equipo» arriba en Cuenta y una tarjeta en Inicio. Solo lee.
-    lideraEquipo: Boolean(
-      await db
-        .prepare('SELECT 1 AS si FROM equipos WHERE lider_id = ? AND activo = 1 LIMIT 1')
-        .bind(u.id)
-        .first(),
-    ),
+    lideraEquipo: Boolean(lidera),
     // C-GANAR-POR-TIEMPO: si está encendido, el repartidor elige cómo cobrar.
-    ganarPorTiempo: await (async () => {
-      const t = await leerPorTiempo(db);
+    ganarPorTiempo: (() => {
+      const t = porTiempo;
       return {
         activo: t.centavosHora > 0,
         centavosHora: t.centavosHora,
@@ -1688,11 +1751,9 @@ operacion.get('/repartidor/estado', async (c) => {
     tipo: ficha.tipo,
     puntos: Number(ficha.puntos),
     // C-PUNTOS-POR-COMISION: el nivel por puntos y el premio del siguiente hito (tabla de configuración).
-    nivel: nivelDe(Number(ficha.puntos), await hitosConfig(db)),
+    nivel: nivelDe(Number(ficha.puntos), await hitosConfig(suelta)),
     // C-REWARDS-PILOTO: el nivel de reputación, solo si Rewards está activo para este repartidor.
-    reputacion:
-      (await reputacionVisible({ ...c.env, ENTORNO_RELOJ: entornoDe(c.req.url) }, db, u.id)) ??
-      undefined,
+    reputacion: reputacion ?? undefined,
     // C-REVISOR-SIN-TRATO-ESPECIAL: sin entrega real, null para todos (ya no hay entrega de práctica).
     activo: activo
       ? {
@@ -1745,16 +1806,7 @@ operacion.get('/repartidor/estado', async (c) => {
     // comida (C-FLEX-OCUPACION); la app lo dice en vez de «Buscando pedidos cerca de ti…».
     // C-FLEX-EXCLUSIVO: el bloque de Flex en curso; la app cambia entera al modo bloque.
     bloqueFlex,
-    ocupadoEn: bloqueFlex
-      ? 'ruta_flex'
-      : ((
-          await db
-            .prepare(
-              "SELECT tipo FROM conductor_ocupacion WHERE conductor_id = ? AND tipo = 'operacion'",
-            )
-            .bind(u.id)
-            .first<{ tipo: 'operacion' }>()
-        )?.tipo ?? null),
+    ocupadoEn: bloqueFlex ? 'ruta_flex' : (enOperacion?.tipo ?? null),
   });
 });
 
@@ -2151,16 +2203,28 @@ export async function conectarRepartidor(
  */
 export const MOVIDO_MIN_M = 25;
 export const REFRESCO_POSICION_S = 60;
+/** C-GPS-TEMBLOR-SIN-ESCRIBIR: tope del umbral por precisión (Gerencia, 15 dic 2026). */
+export const TEMBLOR_MAX_M = 100;
 
 export function hayQueReescribirPosicion(
   ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
-  d: { lat: number; lng: number },
+  d: { lat: number; lng: number; precision?: number | null },
   ahora = Date.now(),
+  /**
+   * C-GPS-TEMBLOR-SIN-ESCRIBIR (15 dic 2026): sin pedido ni viaje, un salto menor que la precisión que
+   * reporta el celular es temblor del GPS, no movimiento. Con trabajo activo no se usa (todo igual).
+   */
+  libre = false,
 ): boolean {
   if (ficha.lat == null || ficha.lng == null || !ficha.ubicacion_en) return true;
   const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
+  // El piso de 60 s no cambia: la hora de señal (ubicacion_en) sigue al día igual que hoy.
   if (!Number.isFinite(en) || ahora - en >= REFRESCO_POSICION_S * 1000) return true;
-  return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= MOVIDO_MIN_M;
+  // Nunca más de TEMBLOR_MAX_M: un celular que dice 2 km de precisión no congela en el mapa a quien se mueve.
+  const umbral = libre
+    ? Math.min(TEMBLOR_MAX_M, Math.max(MOVIDO_MIN_M, Number(d.precision) || 0))
+    : MOVIDO_MIN_M;
+  return metrosEntre({ lat: Number(ficha.lat), lng: Number(ficha.lng) }, d) >= umbral;
 }
 
 /**
@@ -2315,7 +2379,7 @@ async function recibirUbicacion(
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
   if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
-  const { muestras, salto } = await guardarMuestra(db, u.id, d, ficha);
+  const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
     const activo = await db
@@ -2328,7 +2392,7 @@ async function recibirUbicacion(
       await anotarEvento(db, activo.id, 'gps_salto', `${d.lat.toFixed(4)},${d.lng.toFixed(4)}`);
     return { ok: true, salto: true };
   }
-  if (hayQueReescribirPosicion(ficha, d)) {
+  if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
     const aqui = await cobertura(db, d.lat, d.lng);
     const tramo = tramoRecorrido(ficha, d);
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
@@ -2504,7 +2568,39 @@ async function agrupablesPara(db: D1Database, pedidoId: string): Promise<Libre[]
   );
 }
 
-export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> {
+/**
+ * Un pedido que busca repartidor: aceptado o listo, sin repartidor, sin recogida en el local, ya en su
+ * hora (C-PEDIDO-PROGRAMADO: uno para más tarde se ofrece desde 45 minutos antes de su franja) y sin
+ * una oferta abierta.
+ */
+const PEDIDO_SIN_REPARTIDOR = `p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)
+      AND (p.programado_para IS NULL OR p.programado_para <= datetime('now', '+45 minutes'))
+      AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = p.id AND o.estado = 'ofrecida')`;
+
+/**
+ * C-TURNO-REPARTO: qué pedidos mira esta vuelta (los más cercanos al repartidor libre que pregunta, por
+ * turnos entre ciudades y una ventana que avanza sola). Dentro de cada ciudad, por orden de pago.
+ */
+export async function pedidosDeLaVuelta(db: D1Database, turno: Turno = {}): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.zona_id AS zona, p.pagado_en AS desde, r.lat, r.lng,
+              (SELECT valor FROM config WHERE clave = ?) AS turnos
+         FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+        WHERE ${PEDIDO_SIN_REPARTIDOR}`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS)
+    .all<EnEspera & { turnos: string | null }>();
+  return elegirTurno(results, { ...turno, modo: modoDeReparto(results[0]?.turnos) });
+}
+
+export async function repartirOfertas(
+  db: D1Database,
+  env?: Env,
+  /** C-TURNO-REPARTO: el repartidor libre que pregunta (los pedidos cerca de él van primero). */
+  turno: Turno = {},
+): Promise<void> {
   const { results: vencieron } = await db
     .prepare(
       `UPDATE ofertas SET estado = 'vencida' WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?) RETURNING repartidor_id`,
@@ -2518,6 +2614,8 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       db,
       vencieron.map((v) => v.repartidor_id),
     ).catch((e: unknown) => console.error('sin respuesta: desconectar (comida)', String(e)));
+  // C-TURNO-REPARTO: solo los que le tocan a esta vuelta, en su orden.
+  const tocan = await pedidosDeLaVuelta(db, turno);
   const { results: pendientes } = await db
     .prepare(
       `SELECT p.id, p.zona_id, p.pago_repartidor, p.moneda, p.estado, p.aceptado_en, p.tiempo_prep_min, r.lat, r.lng, r.geohash,
@@ -2526,12 +2624,9 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
         CAST((julianday(p.programado_para) - julianday('now')) * 1440 AS INTEGER) AS min_franja,
         EXISTS (SELECT 1 FROM recargas_pedido rp WHERE rp.pedido_id = p.id) AS recarga
       FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
-      WHERE p.estado IN ('aceptado','listo') AND p.repartidor_id IS NULL
-      AND NOT EXISTS (SELECT 1 FROM recogidas rc WHERE rc.pedido_id = p.id)
-      -- C-PEDIDO-PROGRAMADO: uno para más tarde se ofrece desde 45 minutos antes de su franja.
-      AND (p.programado_para IS NULL OR p.programado_para <= datetime('now', '+45 minutes'))
-      AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = p.id AND o.estado = 'ofrecida') ORDER BY p.pagado_en LIMIT 20`,
+      WHERE ${PEDIDO_SIN_REPARTIDOR} AND p.id IN (SELECT value FROM json_each(?))`,
     )
+    .bind(JSON.stringify(tocan))
     .all<{
       id: string;
       zona_id: string;
@@ -2556,6 +2651,7 @@ export async function repartirOfertas(db: D1Database, env?: Env): Promise<void> 
       recarga: number;
     }>();
   if (!pendientes.length) return;
+  pendientes.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   // C-MODERACION: el pedido de un cliente nunca se le ofrece a un repartidor que él bloqueó (ni a
   // uno que lo bloqueó a él). Una consulta por vuelta.
   const bloqueadas = await parejasBloqueadas(
@@ -2890,15 +2986,36 @@ function conDatosRestaurante(f: FilaPedido) {
 
 operacion.get('/repartidor/ofertas', async (c) => {
   const { u, db, ficha } = await miFicha(c);
-  await repartirOfertas(db, c.env);
-  const { results } = await db
+  const misOfertas = db
     .prepare(
       `SELECT p.*, ${CON_BONO}, r.nombre AS restaurante_nombre, r.direccion AS restaurante_direccion, r.lat AS rest_lat, r.lng AS rest_lng, r.telefono AS restaurante_telefono, r.tipo_comercio AS restaurante_tipo, o.creada_en AS oferta_en
       FROM ofertas o JOIN pedidos p ON p.id = o.pedido_id JOIN restaurantes r ON r.id = p.restaurante_id
       WHERE o.repartidor_id = ? AND o.estado = 'ofrecida' AND p.repartidor_id IS NULL`,
     )
-    .bind(u.id)
-    .all<FilaPedido>();
+    .bind(u.id);
+  // C-MENOS-LLAMADAS: en un solo viaje a la base, «¿hay algo que vencer o repartir?» y sus ofertas. El
+  // reparto corre solo si hay algo: son las mismas dos condiciones con las que repartirOfertas actúa (una
+  // oferta vencida o un pedido sin repartidor); sin ninguna, no haría nada. Si repartió, se vuelve a leer.
+  const [trabajo, mias] = await db.batch([
+    db
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM ofertas WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?))
+             OR EXISTS (SELECT 1 FROM pedidos p WHERE ${PEDIDO_SIN_REPARTIDOR}) AS hay`,
+      )
+      .bind(`-${SEGUNDOS_OFERTA} seconds`),
+    misOfertas,
+  ]);
+  let results = (mias?.results ?? []) as FilaPedido[];
+  if (Number((trabajo?.results[0] as { hay?: number } | undefined)?.hay) === 1) {
+    // C-TURNO-REPARTO: si está libre y conectado, los pedidos de su ciudad más cercanos a él van primero.
+    await repartirOfertas(db, c.env, {
+      cerca:
+        Number(ficha.conectado) === 1 && ficha.zona_id && ficha.lat != null && ficha.lng != null
+          ? { zona: String(ficha.zona_id), lat: Number(ficha.lat), lng: Number(ficha.lng) }
+          : null,
+    });
+    results = (await misOfertas.all<FilaPedido>()).results;
+  }
   // Como en DoorDash y Uber: la oferta trae el viaje completo (hasta el local y hasta la casa),
   // los minutos estimados y cuántos artículos lleva, para decidir en 45 segundos con todo a la vista.
   const yo =
@@ -3006,13 +3123,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   const id = c.req.param('id');
   // C-ACEPTAR-DOBLE-TOQUE: si el pedido ya es suyo (segundo toque o reintento), responde ok antes
   // de mirar la oferta, que ya quedó «aceptada».
-  const yaSuyo = await db
-    .prepare(
-      "SELECT 1 FROM pedidos WHERE id = ? AND repartidor_id = ? AND estado IN ('aceptado','listo','en_camino')",
-    )
-    .bind(id, u.id)
-    .first();
-  if (yaSuyo) return c.json({ ok: true });
+  const pedido = await db
+    .prepare('SELECT repartidor_id, estado FROM pedidos WHERE id = ?')
+    .bind(id)
+    .first<{ repartidor_id: string | null; estado: string }>();
+  if (pedido?.repartidor_id === u.id && ['aceptado', 'listo', 'en_camino'].includes(pedido.estado))
+    return c.json({ ok: true });
   const oferta = await db
     .prepare(
       "SELECT 1 FROM ofertas WHERE pedido_id = ? AND repartidor_id = ? AND estado = 'ofrecida'",
@@ -3020,6 +3136,12 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     .bind(id, u.id)
     .first();
   if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  // C-RESERVA-POR-VUELTA: si otro ya lo tomó (o dejó de estar para recoger), se le dice sin tocar su
+  // saldo ni sus ganancias.
+  if (pedido?.repartidor_id && pedido.repartidor_id !== u.id)
+    throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
+  if (!['aceptado', 'listo'].includes(String(pedido?.estado)))
+    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
   // Fase 2 · cobro directo: sin saldo para la comisión (o pasado el tope de efectivo) no se acepta.
   const directo = await puedeTomarDirecto(db, id, u.id);
   if (!directo.ok)
@@ -3046,6 +3168,10 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
     grupo = nuevoId();
   }
+  // C-RESERVA-POR-VUELTA: la comisión se aparta en el libro ANTES de tomar el pedido (como en los
+  // viajes): un pedido que ya es suyo siempre tiene su comisión apartada. Si no alcanza, 409 y nada
+  // cambió; si no se lo queda, vuelve a su saldo (y si la petición se corta, la devuelve el reloj).
+  const apartado = await reservarAlAceptar(db, id, u.id);
   // Atómico: si dos tocan a la vez, solo uno se lo lleva. Fase 3: en la MISMA sentencia se
   // exige que el repartidor siga como lo vimos arriba (sin pedido, o con el único que se agrupa)
   // y la base (conductor_ocupacion) aborta si está en una operación de otro servicio.
@@ -3053,6 +3179,7 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
   try {
     r = await tomarPedidoComida(db, id, u.id, activa ? 1 : 0);
   } catch (e) {
+    if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (esConductorOcupado(e))
       throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
     throw e;
@@ -3063,30 +3190,20 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
       .bind(id)
       .first<{ repartidor_id: string | null; estado: string }>();
     if (tomado?.repartidor_id === u.id) return c.json({ ok: true }); // doble toque: ya es tuyo
+    if (apartado) await liberarSiNoEsSuyo(db, id, u.id, 'no_tomado');
     if (tomado && !tomado.repartidor_id && ['aceptado', 'listo'].includes(tomado.estado))
       throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
     if (tomado && !tomado.repartidor_id)
       throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
     throw new ErrorDatos('Otro repartidor ya tomó este pedido.', undefined, 409);
   }
-  // La comisión se aparta en el libro; si entre la comprobación y aquí otro canje la consumió,
-  // el pedido vuelve a la fila y el repartidor recibe el aviso claro.
   // C-CUPON-DIVOOX: un pedido con regalo de Divoox no lo toma quien lo pidió (su cuenta, teléfono o
-  // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila.
+  // aparato) ni quien llegó al tope del día; el pedido vuelve a la fila (y su comisión, a su saldo).
   try {
     await tomarRegaloConductor(db, id, u.id, await aparatoDe(c));
   } catch (e) {
     // C-AVISOS-COMIDA: sin aviso — el conductor lo ve en la respuesta de su propio «aceptar».
     await soltarPedido(db, id, u.id, 'regalo de Divoox: no puede tomarlo');
-    throw e;
-  }
-  let apartado: Awaited<ReturnType<typeof reservarAlAceptar>>;
-  try {
-    apartado = await reservarAlAceptar(db, id, u.id);
-  } catch (e) {
-    // C-AVISOS-COMIDA: sin aviso — el conductor lo ve en la respuesta de su propio «aceptar».
-    await soltarPedido(db, id, u.id, 'sin saldo para la comisión');
-    await soltarRegaloConductor(db, id, u.id);
     throw e;
   }
   // C-SALDO-BAJO: si con esta comisión le queda poco saldo, se le avisa una vez.
@@ -3748,6 +3865,9 @@ operacion.post('/reloj', async (c) => {
   if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
   if (relojEnPausa(c.req.url)) return c.json({ ok: true, pausado: true });
+  // C-ESTADO-MEDIDO: el reloj de producción (desde fuera) trae lo que vieron sus sondas de la web.
+  const sondas = c.req.header('x-sondas');
+  if (sondas) (await import('../estadoPublico')).recibirSondas(sondas);
   // Comparte el candado por minuto con el reloj nuevo (/datos/interno/reloj): si los dos llegan
   // en el mismo minuto, las tareas corren una sola vez (C-RELOJ-UNA-VEZ).
   return c.json(
@@ -3792,7 +3912,7 @@ export async function correrRelojUnaVez(
   ventana: string,
   origen: 'github' | 'externo',
   /** Solo para las pruebas: otra lista de tareas y otro nombre (la salud solo mira «reloj»). */
-  prueba?: { tareas: readonly TareaReloj[]; tarea: string },
+  prueba?: { tareas: readonly TareaReloj[]; tarea: string; horaPico?: boolean },
 ) {
   const tarea = prueba?.tarea ?? 'reloj';
   const clave = `${tarea}:${ventana}`;
@@ -3808,6 +3928,8 @@ export async function correrRelojUnaVez(
   // que no corrieron en su turno (hora o media hora). Lo que no cabe queda para la vuelta siguiente.
   const inicio = Date.now();
   const lista = prueba?.tareas ?? TAREAS_RELOJ;
+  // Las vueltas de prueba solo espacian si la prueba lo pide (sus horas son de antes de la regla).
+  const espaciar = !prueba || prueba.horaPico === true;
   const marcas = await leerMarcasPeriodicas(db, tarea);
   const todasPeriodicas = lista.filter((t): t is TareaReloj & { cada: 'hora' | 'media_hora' } =>
     Boolean(t.cada),
@@ -3829,7 +3951,11 @@ export async function correrRelojUnaVez(
   // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
   // después de la media hora a las del final de la lista.
   const periodicas = todasPeriodicas
-    .filter((t) => lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)))
+    // C-RELOJ-ESCALONADO: cada pesada en su minuto, no todas en la primera vuelta de la hora.
+    .filter(
+      (t) =>
+        lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana),
+    )
     .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
     .sort(
       (a, b) =>
@@ -3842,7 +3968,8 @@ export async function correrRelojUnaVez(
   // periódicas, se comía el tiempo de la vuelta y dejó 18 horarias sin correr (13 dic 2026).
   let quedoPeriodica = false;
   const tareas: TareaReloj[] = [
-    ...lista.filter((t) => !t.cada && !t.fondo),
+    // C-RELOJ-HORA-PICO: en hora pico, las que no son de dinero ni despacho, cada cinco minutos.
+    ...lista.filter((t) => !t.cada && !t.fondo && (!espaciar || cadaMinutoLeToca(t, ventana))),
     ...periodicas.map((t) => {
       const turno = turnoDe(t.cada, ventana);
       return {
@@ -3866,7 +3993,9 @@ export async function correrRelojUnaVez(
           // con el mismo margen que las periódicas (12 s); ya hecho el de la hora, solo si sobra
           // tiempo (8 s). Antes siempre eran 8 s: con vueltas de más de 8 s se aplazaba hora tras hora.
           const hora = turnoDe('hora', ventana);
-          const limite = marcas[t.nombre] === hora ? TIEMPO_FONDO_MS : TIEMPO_PERIODICAS_MS;
+          // C-ESTADO-MEDICION-10-MIN: el que decide solo si le toca tiene siempre el margen de 12 s.
+          const limite =
+            marcas[t.nombre] === hora && !t.turnoPropio ? TIEMPO_FONDO_MS : TIEMPO_PERIODICAS_MS;
           if (quedoPeriodica || Date.now() - inicio > limite) return { aplazada: true };
           // Una escritura por hora como mucho: la primera vez que corre en esa hora.
           if (marcas[t.nombre] !== hora) await marcarPeriodica(db, tarea, t.nombre, hora);
@@ -3984,6 +4113,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'cuentas_trabadas',
     critica: false,
     cada: 'hora',
+    minuto: 20, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 500,
     correr: async (env, db) => {
       const { revisarCuentasTrabadas } = await import('../cuentasTrabadas');
@@ -4039,6 +4169,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await revisarComerciosPendientes(env, db);
     },
   },
+  // C-RESERVA-VIAJE-DEVUELTA: la comisión que quedó apartada en un viaje o pedido que ya no es del
+  // conductor (una petición cortada entre cambiar el estado y devolver) vuelve sola a los 10 minutos.
+  // Solo lo apartado desde que este arreglo corre en producción; lo anterior espera a Richard.
+  {
+    nombre: 'reservas_colgadas',
+    critica: true,
+    cada: 'media_hora',
+    escriturasEsperadas: LOTE_RESERVAS_COLGADAS * 4,
+    correr: (_env, db) => repararReservasColgadas(db),
+  },
   {
     nombre: 'pedidos_reemplazo_vencidos',
     critica: false,
@@ -4081,6 +4221,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'camila_tickets_atrasados',
     critica: false,
     cada: 'media_hora',
+    minuto: 7, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: PRESUPUESTO_TICKETS_CAMILA,
     correr: async (env, db) => {
       await camilaTicketsAtrasados(env, db);
@@ -4219,6 +4360,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'regalos_al_80',
     critica: false,
     cada: 'hora',
+    minuto: 30, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 20,
     correr: async (_env, db) => {
       await avisarRegalosAl80(db);
@@ -4239,6 +4381,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'canario_bono_conductor',
     critica: false,
     cada: 'hora',
+    minuto: 40, // C-RELOJ-ESCALONADO
     escriturasEsperadas: 60,
     correr: async (env, db) => {
       await canarioBonoPendiente(db, env);
@@ -4304,6 +4447,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'rezagados',
     critica: false,
     cada: 'media_hora',
+    minuto: 13, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 960,
     correr: (env, db) => correrRezagados(env, db),
   },
@@ -4369,6 +4513,31 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     },
   },
   { nombre: 'dinamica', critica: false, correr: (_env, db) => recalcularDinamica(db) },
+  // C-PAGINA-ESTADO: la página pública de estado. Cierra el mantenimiento de una publicación cuando ya
+  // corre la versión nueva, y abre o calma el incidente automático ante una ráfaga de errores. Sin nada
+  // abierto y sin ráfagas: dos lecturas y cero escrituras.
+  {
+    nombre: 'estado_publico',
+    critica: false,
+    // C-RELOJ-FONDO: sin apuro; corre después de las urgentes y nunca les come el turno.
+    fondo: true,
+    // C-ESTADO-MEDICION-10-MIN (16 dic 2026): mide cada 10 minutos. Antes, como fondo, tenía un solo
+    // turno por hora en un minuto suelto y la página quedó 75 minutos en gris («sin datos»).
+    turnoPropio: true,
+    // C-ESTADO-MEDIDO: + 1 la medición (una fila por día, reescrita); C-ESTADO-AVISA-EQUIPO: + 1 la
+    // campana y los SMS, solo cuando el estado cambia.
+    escriturasEsperadas: 10,
+    correr: async (env, db) => {
+      const { estadoPublicoToca, medicionLeToca, vueltaEstadoPublico } =
+        await import('../estadoPublico');
+      // C-PAGINA-ESTADO-MINUTOS: los minutos 20, 30 y 40 son de las tareas de C-BASE-SATURADA.
+      if (!estadoPublicoToca()) return { saltada: 'minuto_reservado' };
+      // Una sola fila (la del día): si la última medición tiene menos de 10 minutos, no hace nada más.
+      if (!(await medicionLeToca(db))) return { saltada: 'medida_reciente' };
+      // C-ESTADO-AVISA-EQUIPO: con el entorno, avisa al equipo al entrar en amarillo o rojo.
+      return vueltaEstadoPublico(db, Date.now(), undefined, env);
+    },
+  },
   // C-AVISOS-GENERALES: los avisos a conductores que salen (programados y por tandas de 300, con sus
   // reintentos) y las novedades de cada tren como borrador. Sin avisos vivos: dos lecturas y cero
   // escrituras; con un aviso saliendo, una fila por conductor atendido.
@@ -4398,6 +4567,18 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     escriturasEsperadas: 600,
     correr: (env, db) => desconectarSinUbicacion(env, db),
+  },
+  // C-DESPERTAR-SIN-SENAL: a los 5 minutos sin ubicación de un conductor en línea (y cada 15 hasta las
+  // dos horas), un aviso silencioso que despierta a Driver para que vuelva a levantar el rastreo. Una
+  // lectura por el índice parcial de los conectados; no escribe nada.
+  {
+    nombre: 'despertar_sin_senal',
+    critica: false,
+    escriturasEsperadas: 0,
+    correr: async (env, db) => {
+      const { despertarSinSenal } = await import('../despertarSinSenal');
+      await despertarSinSenal(env, db);
+    },
   },
   // 0.5b-2: el llamado a conectarse en las ciudades en rojo. Solo lee mientras ninguna esté en rojo;
   // escribe una fila por llamado (con topes por persona, por horario y por vuelta).
@@ -4458,6 +4639,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'puntos',
     critica: false,
     cada: 'media_hora',
+    minuto: 19, // C-RELOJ-MEDIA-HORA-ESCALONADA
     escriturasEsperadas: 25 * 4,
     correr: (_env, db) => ponerAlDiaPuntos(db),
   },
@@ -4559,7 +4741,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
           "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', '-8 days') LIMIT 500)",
         )
         .run();
-      return Number(r.meta.changes ?? 0);
+      // C-SESION-OTRO-TELEFONO: el motivo de una sesión cerrada se guarda 30 días.
+      const m = await db
+        .prepare(
+          "DELETE FROM sesiones_cerradas WHERE rowid IN (SELECT rowid FROM sesiones_cerradas WHERE cerrada_en < datetime('now', '-30 days') LIMIT 500)",
+        )
+        .run();
+      return Number(r.meta.changes ?? 0) + Number(m.meta.changes ?? 0);
     },
   },
   // Retención de fotos (30 días). Puede esperar: no es crítica.
@@ -4651,6 +4839,11 @@ export async function correrReloj(
   const resumen = {
     // Va PRIMERO: la fila de tareas_programadas se corta a 2.000 caracteres y esto tiene que quedar.
     pesadas: pesadasDeLaVuelta(vuelta.tareas, leidasDe),
+    // C-RELOJ-OCIOSO-SIN-ESCRITURAS: lo que leyeron y escribieron las tareas en esta vuelta. Queda
+    // en tareas_programadas.resultado (la misma fila que ya se actualiza: no cuesta una escritura).
+    // C-RELOJ-FILAS-PRIMERO: va antes de la lista de tareas, que pasa de los 2.000 caracteres y la
+    // cortaba (16 dic 2026: desde las 16:00 UTC el dato se perdía y no se podía medir la vuelta).
+    filas: { leidas: contada.cuenta.leidas, escritas: contada.cuenta.escritas },
     manager: de('manager')?.datos ?? null,
     sinRepartidor: (de('sin_repartidor')?.datos as number | undefined) ?? 0,
     conciliacion: de('conciliacion')?.datos ?? null,
@@ -4659,9 +4852,6 @@ export async function correrReloj(
     conciliacionRetiros: de('conciliacion_retiros')?.datos ?? null,
     operaciones: de('operaciones')?.datos ?? null,
     tareas: Object.fromEntries(vuelta.tareas.map((t) => [t.nombre, t.ok ? 'ok' : 'error'])),
-    // C-RELOJ-OCIOSO-SIN-ESCRITURAS: lo que leyeron y escribieron las tareas en esta vuelta. Queda
-    // en tareas_programadas.resultado (la misma fila que ya se actualiza: no cuesta una escritura).
-    filas: { leidas: contada.cuenta.leidas, escritas: contada.cuenta.escritas },
     cuando: new Date().toISOString(),
   };
   return { vuelta, resumen };

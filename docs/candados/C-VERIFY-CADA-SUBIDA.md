@@ -1,0 +1,7 @@
+## C-VERIFY-CADA-SUBIDA · Una subida no cancela ni deja esperando la verificación de otra (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
+
+- **Qué pasaba.** En main el grupo de concurrencia era uno solo (`verify-refs/heads/main`) con «no cancelar la que corre» (C-VERIFY-NO-SE-CANCELA). Pero GitHub deja UNA sola corrida esperando por grupo: con una verificando, la segunda subida esperaba y una tercera la cancelaba antes de empezar. Y mientras esperaba, no verificaba.
+- **Causa real.** Comportamiento documentado de `concurrency` (documentación oficial de GitHub Actions, «Control the concurrency of workflows and jobs»): por defecto, una corrida nueva reemplaza a la que estaba `pending` en el mismo grupo.
+- **Qué se hizo.** En main y en las candidatas de la cola (`cola/…`) el grupo lleva el commit (`verify-<sha>`): cada versión tiene su propio grupo, corre de inmediato y ninguna cancela ni frena a otra. En una rama de trabajo sigue la regla de siempre: un empuje nuevo de LA MISMA rama reemplaza la verificación anterior de esa rama (solo importa su última versión); ramas distintas nunca se tocan.
+- **Cómo comprobar.** `scripts/verify/cicd.test.mjs` («C-VERIFY-CADA-SUBIDA») y `apps/servidor/src/semaforoPublicacion.test.ts`. En ROJO con el grupo viejo `verify-${{ github.ref }}`.
+- **Qué NO tocar.** No volver a un grupo compartido en main. No poner `cancel-in-progress: true` fijo.

@@ -1,6 +1,7 @@
-# C-COMPUERTA-EN-FILA: la compuerta del commit corre completa y de a una (lint-staged, secretos y las
-# pruebas de lo que cambió).
-# C-COMMIT-CARRIL-LIGERO (12 dic 2026): espera en el carril ligero de la máquina, el mismo del empuje,
-# no detrás de una verificación completa de otra sesión. Un commit con la fila ocupada tardó casi
-# trece minutos; lo suyo es menos de uno. No se quita ni se acorta ningún paso.
-DIVOOX_COMPUERTA_CANDADO="$HOME/.cache/divoox-prepush-ligero.lock" node scripts/verify/en-fila.mjs sh scripts/verify/compuerta-commit.sh
+# C-COMMIT-SIN-PRUEBAS-LOCALES (15 dic 2026, orden de Richard: «las verificaciones de aquí del disco duro
+# las íbamos a eliminar»). El commit solo revisa formato y secretos de lo que se guarda: segundos, sin
+# fila. Las pruebas ya no corren en esta Mac: la batería COMPLETA corre en la nube con cada empuje
+# (flujo «verify») y main solo acepta una versión con ese verify en verde (C-MAIN-SOLO-VERDE).
+# Antes: vitest --changed en una fila única de la máquina; un arreglo de emergencia esperó más de 75 min.
+npx lint-staged
+gitleaks git --pre-commit --staged --no-banner --redact

@@ -24,6 +24,7 @@ import {
   resolverCodigo,
 } from '../programaReferidos';
 import { esEquipoDeGerente, esLinea, usarCodigoDeConductor } from '../lineas';
+import { socioDeCodigo } from '../socioFlota';
 import { equipoDelLider, pedirQueSeConecte } from '../equipoLider';
 
 /**
@@ -155,6 +156,21 @@ programaReferidos.get('/admin/equipos/:id', async (c) => {
 
 /** La página pública de una invitación: quién invita (solo el nombre) y a qué equipo. */
 programaReferidos.get('/publico/invitacion/:codigo', limiteIntentos(30, 60_000), async (c) => {
+  // C-SOCIO-FLOTA: el enlace de un Socio de Flota (solo su primer nombre y su ciudad).
+  const socio = await socioDeCodigo(base(c), c.req.param('codigo'));
+  if (socio)
+    return c.json({
+      invitacion: {
+        codigo: socio.codigo,
+        nombre: socio.nombre.split(' ')[0] ?? '',
+        deConductor: false,
+        equipo: null,
+        ciudad: socio.ciudad,
+        gerente: false,
+        linea: false,
+        flota: true,
+      },
+    });
   const r = await resolverCodigo(base(c), c.req.param('codigo'));
   if (!r) return c.json({ invitacion: null }, 404);
   // C-GERENTE-POR-CIUDAD: el enlace viejo de un Gerente solo dice que manda la ciudad (sin su nombre).

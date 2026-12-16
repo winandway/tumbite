@@ -534,6 +534,10 @@ html.en-app-ios .descargas-iphone-pasos {
   max-height: 200px;
   object-fit: contain;
 }
+/* La captura de Divoox Merchant (celular en vertical): más alta, sin estirarse. */
+.ld-anuncio-foto-restaurante img {
+  max-height: 260px;
+}
 .ld-anuncio-x {
   position: absolute;
   top: 10px;

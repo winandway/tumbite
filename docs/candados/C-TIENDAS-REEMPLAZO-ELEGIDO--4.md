@@ -1,0 +1,6 @@
+## C-TIENDAS-REEMPLAZO-ELEGIDO · «Pedir otra vez» como se pidió (LAN-5, 3 nov 2026). Todos los países (Tiendas sigue solo en el sitio de pruebas; el reemplazo propuesto también existe en restaurantes).
+
+- **Qué faltaba (notas sin bloqueo de ETP-4yr):** si no estaban ni el original ni el reemplazo, «faltan» nombraba el reemplazo que llegó y no lo que el cliente pidió; y `original` no guardaba las opciones, así que «Pedir otra vez» devolvía el plato sin sus extras.
+- **Qué se hizo:** `calcularSinPlato` (`apps/servidor/src/rutas/pedidos.ts`) guarda `original.opciones` (las de la línea pedida, si tenía); `GET /pedidos/:id/repetir` arma el original con SUS opciones (y la nota de la línea) y, si nada está, pone en «faltan» los nombres del original. El cobro y el reparto no cambian (`original` sigue fuera del cálculo).
+- **Pruebas (comprobadas en rojo el 3 nov):** `apps/servidor/src/rutas/repetirReemplazo.test.ts` (restaurante: pizza con extra queso reemplazada por calzone; vuelve al carrito con el queso; sin ninguno, «faltan» dice «Pizza»; total y pago del restaurante iguales) y el paso de «faltan» de «ETP-4y» en `rutas/tiendasVitrina.test.ts` (ahora exige «Spring water»).
+- **Qué NO tocar:** «faltan» siempre con el nombre de lo pedido; `original.opciones` nunca entra en el precio.

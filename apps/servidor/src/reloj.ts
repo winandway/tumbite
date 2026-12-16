@@ -42,7 +42,85 @@ export type TareaReloj = {
    * a las demás (lo que pasó el 13 dic con la relectura de fotos del tren 17).
    */
   fondo?: boolean;
+  /**
+   * C-ESTADO-MEDICION-10-MIN (16 dic 2026, Gerencia): un trabajo de fondo que decide SOLO, con una
+   * lectura barata, si le toca (la página de estado mide cada 10 minutos). Sigue al final de la vuelta
+   * y nunca empieza si una periódica se quedó sin turno, pero tiene siempre el margen de las
+   * periódicas (12 s), no solo una vez por hora: si se queda afuera (vuelta lenta o presupuesto de
+   * filas), lo reintenta la vuelta siguiente, no la hora siguiente.
+   */
+  turnoPropio?: boolean;
+  /**
+   * C-RELOJ-ESCALONADO (15 dic 2026, base saturada): desde qué minuto de su turno puede correr una
+   * periódica (0 a 45). Las horarias pesadas iban todas en la primera vuelta de la hora y juntas
+   * pasaban de 400.000 filas en un minuto; con su minuto propio, cada una corre en una vuelta distinta.
+   * Sin esto, desde el minuto 0. Si el reloj se salta ese minuto, corre en la vuelta siguiente.
+   */
+  minuto?: number;
 };
+
+/** C-RELOJ-ESCALONADO: ¿ya llegó el minuto de su turno? (`ventana` = «AAAA-MM-DDTHH:MM»). */
+export function yaEsSuMinuto(
+  t: { cada?: 'hora' | 'media_hora'; minuto?: number },
+  ventana: string,
+): boolean {
+  const desde = t.minuto ?? 0;
+  if (!desde) return true;
+  const m = Number(ventana.slice(14, 16));
+  return (t.cada === 'media_hora' ? m % 30 : m) >= desde;
+}
+
+/**
+ * C-RELOJ-HORA-PICO (16 dic 2026, emergencia, orden de Gerencia): en la hora pico de Venezuela
+ * (11:00 a 18:00 y 21:00 a 01:00 UTC; la primera iba hasta las 15 y se amplió a las 18 tras la
+ * tormenta de 54 «overloaded» de 16:10 a 16:24 UTC, con 58 conductores) la base se llena con el sondeo de los conductores, y la vuelta
+ * del reloj de cada minuto es lo que la desborda. En esas horas, las tareas de cada minuto que NO
+ * son de dinero ni de despacho corren cada cinco minutos, y cada una en su propio minuto (no todas
+ * juntas): así cada vuelta carga una quinta parte de ellas. Las críticas (dinero) y las de
+ * `CADA_MINUTO_SIEMPRE` (despacho, pánico, señal del conductor) siguen cada minuto, sin cambio.
+ */
+export const HORAS_PICO_UTC: readonly (readonly [number, number])[] = [
+  [11, 18],
+  [21, 25],
+];
+export const MINUTOS_EN_HORA_PICO = 5;
+export const CADA_MINUTO_SIEMPRE: ReadonlySet<string> = new Set([
+  'ofertas',
+  'sin_repartidor',
+  'panico',
+  'pago_movil_tercero',
+  'desconectar_sin_ubicacion',
+  'despertar_sin_senal',
+  'verificar_celular',
+  'fin_recarga_automatica',
+  'flex_ofertas_por_vencer',
+]);
+
+/** ¿La vuelta (`ventana` = «AAAA-MM-DDTHH:MM», UTC) cae en hora pico? */
+export function esHoraPico(ventana: string): boolean {
+  const h = Number(ventana.slice(11, 13));
+  return HORAS_PICO_UTC.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b));
+}
+
+/**
+ * El minuto propio de cada tarea dentro de los cinco (fijo por su nombre), del 1 al 4: nunca el 0,
+ * porque los minutos múltiplos de cinco (0, 20, 30 y 40) ya cargan las horarias escalonadas y las de
+ * media hora de dinero; el 16 dic a las 14:30 coincidieron y la base dio 8 «overloaded».
+ */
+export function minutoPropio(nombre: string): number {
+  let n = 0;
+  for (const c of nombre) n = (n * 31 + c.charCodeAt(0)) % 1_000_003;
+  return (n % (MINUTOS_EN_HORA_PICO - 1)) + 1;
+}
+
+/** C-RELOJ-HORA-PICO: ¿esta tarea de cada minuto corre en esta vuelta? */
+export function cadaMinutoLeToca(
+  t: { nombre: string; critica: boolean },
+  ventana: string,
+): boolean {
+  if (t.critica || CADA_MINUTO_SIEMPRE.has(t.nombre) || !esHoraPico(ventana)) return true;
+  return Number(ventana.slice(14, 16)) % MINUTOS_EN_HORA_PICO === minutoPropio(t.nombre);
+}
 
 export type ResultadoTarea = {
   nombre: string;

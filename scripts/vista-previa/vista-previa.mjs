@@ -42,6 +42,7 @@ import {
   planPodaAvisos,
   ramaEnteraEnMain,
   QUIETA_S,
+  avisoYaBorrado,
   sqlSemillaConfig,
   urlAvisoStripe,
   urlVistaPrevia,
@@ -120,15 +121,28 @@ async function stripe(sk, metodo, ruta, cuerpo) {
     body: cuerpo ? new URLSearchParams(cuerpo) : undefined,
   });
   const d = await r.json();
-  if (!r.ok) throw new Error(`Stripe (prueba) ${metodo} ${ruta}: ${d.error?.message ?? r.status}`);
+  if (!r.ok)
+    throw Object.assign(
+      new Error(`Stripe (prueba) ${metodo} ${ruta}: ${d.error?.message ?? r.status}`),
+      { estado: r.status, codigo: d.error?.code },
+    );
   return d;
+}
+
+/** C-STRIPE-AVISO-YA-BORRADO: borra un aviso; si otra vista previa ya lo borró, cuenta como hecho. */
+async function borrarAviso(sk, id) {
+  try {
+    await stripe(sk, 'DELETE', `/webhook_endpoints/${id}`);
+  } catch (e) {
+    if (!avisoYaBorrado(e.estado, e.codigo)) throw e;
+    console.log(`ya estaba borrado (otra vista previa se adelantó): ${id}`);
+  }
 }
 
 /** Borra los avisos de Stripe de prueba que apuntan a esta vista previa (solo los suyos). */
 async function borrarAvisosStripe(sk, nombre) {
   const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
-  for (const a of data.filter((x) => x.url === urlAvisoStripe(nombre)))
-    await stripe(sk, 'DELETE', `/webhook_endpoints/${a.id}`);
+  for (const a of data.filter((x) => x.url === urlAvisoStripe(nombre))) await borrarAviso(sk, a.id);
 }
 
 /**
@@ -222,7 +236,7 @@ async function podarAvisos(sk, propio = null, { ensayo = false } = {}) {
     );
     return plan;
   }
-  for (const id of plan.borrar) await stripe(sk, 'DELETE', `/webhook_endpoints/${id}`);
+  for (const id of plan.borrar) await borrarAviso(sk, id);
   console.log(
     `avisos de Stripe de prueba: ${plan.borrar.length} borrados de vistas previas cerradas; quedan ${plan.libres} lugares libres`,
   );

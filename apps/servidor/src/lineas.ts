@@ -6,6 +6,7 @@ import { sqlFiltroCuentas } from './rutas/cuentaPrueba';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { crearEquipo, resolverCodigo, vincularConductor } from './programaReferidos';
+import { entrarAFlota, socioDeCodigo } from './socioFlota';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoEmergenciaLinea } from './smsVenezuelaTextos';
 import { ErrorDatos } from './validar';
@@ -1021,6 +1022,23 @@ export async function usarCodigoDeConductor(
   usuarioId: string,
   escrito: string,
 ) {
+  // C-SOCIO-FLOTA: el código de un Socio de Flota lo deja en su flota Y con el Gerente de su ciudad.
+  const socio = await socioDeCodigo(db, escrito);
+  if (socio) {
+    await entrarAFlota(env, db, usuarioId, socio);
+    return {
+      codigo: socio.codigo,
+      invitadorId: socio.usuarioId ?? '',
+      equipoId: null as string | null,
+      equipo: null as string | null,
+      nombre: socio.nombre.split(' ')[0] ?? '',
+      ciudad: socio.ciudad,
+      zonaId: socio.zonaId as string | null,
+      rol: 'repartidor',
+      linea: null as string | null,
+      directo: false,
+    };
+  }
   const c = await resolverCodigo(db, escrito);
   // C-GERENTE-POR-CIUDAD: el código de un Gerente ya no hace nada solo: el equipo lo decide la ciudad.
   if (c && (await esCodigoDeGerente(db, c.codigo))) {

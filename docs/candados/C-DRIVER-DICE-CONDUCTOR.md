@@ -1,0 +1,9 @@
+## C-DRIVER-DICE-CONDUCTOR: en Divoox Driver se dice «conductor», no «repartidor» (22 nov 2026, Richard) — todos los países
+
+- **Qué se veía:** la pantalla de entrar decía «Para repartidores» y «Cuenta de repartidor»; los términos, «para repartidores»; el perfil, «Tu ID de repartidor»; la oferta, «pasa al siguiente repartidor»; las calificaciones, «Repartidor destacado». Driver ya lleva pasajeros en moto y en carro: la palabra dejaba fuera a casi todos.
+- **Causa:** textos de cuando la app solo repartía comida.
+- **Arreglo:** los textos visibles en español de `apps/repartidor/src` y los de la pantalla de entrar de Driver en `packages/movil/src/textos.ts` dicen «conductor». El aviso del servidor de los términos también (`rutas/operacion.ts` y su par en `mensajesEn.ts`). No se tocaron nombres internos (rutas `/datos/repartidor/…`, el rol `repartidor`, llaves). «Reparto» y «repartir» se quedan donde nombran la actividad de entregar.
+- **Candado:** `apps/repartidor/src/conductorNoRepartidor.test.ts`, visto en rojo (atrapó «Repartidor destacado» y «pasa al siguiente repartidor»): lee las cadenas con espacios del código de Driver y falla si una dice «repartidor».
+- **Dónde se ve hoy:** en Driver web (divoox.com/driver) al publicar. En las apps de las tiendas entra con la próxima compilación de Driver (no se compiló: la 0.1.68 está en revisión de Google).
+- **Docs:** la captura de «Instalar desde el navegador» se rehízo (`scripts/recorrido/capturas-driver-conductor.mjs`). La guía y la captura de «Repartidor destacado» se quedan como la app de las tiendas hasta esa compilación; entonces se cambia el título de la guía y se rehace la captura con `scripts/docs/capturas-guias-faltantes.mjs solo=driver`.
+- **No tocar:** no volver a escribir «repartidor» en un texto de Driver; el cliente y el restaurante sí dicen «repartidor» cuando hablan de quien lleva su comida.

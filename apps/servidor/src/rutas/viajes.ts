@@ -1,8 +1,10 @@
+import { agrupador } from '../agrupador';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
 import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
 import {
   SEGUNDOS_OFERTA_COMIDA,
+  type EstadoOferta,
   leerEstadoOfertaOperacion,
   leerEstadoOfertaPedido,
   textoNoDisponible,
@@ -41,6 +43,8 @@ import {
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
+  devolverReservasSinViaje,
+  horaDelEvento,
   reservaDeViaje,
   reservarComisionViaje,
 } from '../finanzas/conductor';
@@ -57,6 +61,7 @@ import {
   aceptarOperacion,
   cambiarEstadoViaje,
   liberarViaje,
+  porQueNoSeTomo,
   primerNombre,
   puedeRecibirOferta,
   repartirOperaciones,
@@ -234,11 +239,19 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
 /** C-SIN-PLUS-CODE: una dirección guardada, para mostrar al conductor. */
 const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? '');
 
-async function moverDespachoSiToca(c: Ctx, conductorId: string) {
+async function moverDespachoSiToca(
+  c: Ctx,
+  conductorId: string,
+  junta: D1Database,
+): Promise<boolean> {
   const db = base(c);
-  const hay = await db
+  // C-TURNO-REPARTO: si hay un viaje que puede recibir, va primero en la vuelta, y la vuelta suma los
+  // de su ciudad más cercanos a él (la cercanía se calcula en memoria: aquí basta uno, como antes).
+  // C-MENOS-LLAMADAS: esta pregunta viaja junta con sus ofertas (`junta`); el despacho usa la base suelta.
+  const hay = await junta
     .prepare(
-      `SELECT 1 FROM conductores_elegibles e JOIN operaciones o
+      `SELECT o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng
+         FROM conductores_elegibles e JOIN operaciones o
            ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
         WHERE e.conductor_id = ?1 AND o.estado_general = 'buscando'
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
@@ -248,15 +261,26 @@ async function moverDespachoSiToca(c: Ctx, conductorId: string) {
         LIMIT 1`,
     )
     .bind(conductorId)
-    .first()
+    .first<{
+      id: string;
+      zona: string;
+      servicio: string;
+      lat: number | null;
+      lng: number | null;
+    }>()
     .catch((e: unknown) => {
       console.error('viajes: ¿mover el despacho?', e);
       return null;
     });
   if (hay)
-    await repartirOperaciones(c.env, db).catch((e: unknown) =>
-      console.error('viajes: despacho al sondear el conductor', e),
-    );
+    await repartirOperaciones(c.env, db, undefined, {
+      primero: [hay.id],
+      cerca:
+        hay.lat != null && hay.lng != null
+          ? { zona: hay.zona, servicio: hay.servicio, lat: Number(hay.lat), lng: Number(hay.lng) }
+          : null,
+    }).catch((e: unknown) => console.error('viajes: despacho al sondear el conductor', e));
+  return Boolean(hay);
 }
 
 /** El precio del viaje para el conductor: el de la cotización sin la tarifa de servicio de Divoox. */
@@ -322,15 +346,18 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id').slice(0, 80);
   const comida = c.req.query('tipo') === 'oferta_pedido';
-  const estado = comida
+  const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
+  // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta solo sirve para el texto; la respuesta no cambia.
+  const { segundos: duro, ...estado } = leido;
   if (estado.disponible) return c.json(estado);
   const texto = textoNoDisponible(
     estado.motivo,
     idiomaDeLaPeticion((n) => c.req.header(n)),
     {
-      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : SEGUNDOS_OFERTA_OPERACION,
+      // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
+      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : (duro ?? SEGUNDOS_OFERTA_OPERACION),
       comida,
     },
   );
@@ -342,10 +369,12 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   // C-REOFERTA-VENCIDA: sin reloj (o entre vuelta y vuelta), el sondeo del conductor también mueve
   // el despacho, pero solo si es ELEGIBLE para un viaje buscando de su ciudad, sin oferta abierta, que puede
   // recibir (no lo rechazó). Una lectura con LIMIT 1; sin eso, nada más (cero escrituras de más).
-  await moverDespachoSiToca(c, u.id);
-  const { results } = await base(c)
-    .prepare(
-      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id,
+  // C-MENOS-LLAMADAS: esa pregunta y sus ofertas viajan juntas a la base (`agrupador.ts`).
+  const junta = agrupador(base(c));
+  const misOfertas = (db: D1Database) =>
+    db
+      .prepare(
+        `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
@@ -371,9 +400,25 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
          LEFT JOIN repartidores d ON d.usuario_id = f.conductor_id
         WHERE f.conductor_id = ? AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')
           AND o.estado_general = 'buscando'`,
-    )
-    .bind(u.id)
-    .all<Record<string, unknown>>();
+      )
+      .bind(u.id)
+      .all<Record<string, unknown>>();
+  // En el mismo viaje a la base: «¿hay algo que mover?» y mis ofertas. Solo si movió, se vuelven a leer.
+  const [movio, leidas] = await Promise.all([
+    moverDespachoSiToca(c, u.id, junta),
+    misOfertas(junta),
+  ]);
+  const { results } = movio ? await misOfertas(base(c)) : leidas;
+  // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
+  // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
+  if (results.some((f) => f.vista_en == null))
+    await base(c)
+      .prepare(
+        "UPDATE ofertas_operacion SET vista_en = datetime('now') WHERE conductor_id = ? AND estado = 'ofrecida' AND vista_en IS NULL",
+      )
+      .bind(u.id)
+      .run()
+      .catch((e: unknown) => console.error('ofertas: no se pudo marcar como vista', e));
   // C-BS-EN-MANO: la tasa fijada de cada viaje ofrecido; la del día se lee UNA vez por país y por
   // petición, solo para los que todavía no tienen la suya.
   const delDia = new Map<string, Promise<TasaFijada | null>>();
@@ -503,7 +548,12 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
  */
 viajes.get('/conductor/operaciones/actual', async (c) => {
   const u = exigir(c, 'repartidor');
-  const f = await base(c)
+  // C-MENOS-LLAMADAS: el viaje en curso y el que dejó de ser suyo, en la misma llamada.
+  const junta = agrupador(base(c));
+  const perdidoDe = viajePerdido(junta, u.id);
+  // Si hay viaje en curso nadie la espera: un error suyo no puede quedar suelto.
+  perdidoDe.catch(() => undefined);
+  const f = await junta
     .prepare(
       `SELECT o.id, o.servicio_id, o.version, v.estado, v.origen_direccion, v.destino_direccion,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
@@ -535,7 +585,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .first<Record<string, unknown>>();
   // C-UN-VIAJE-UN-CONDUCTOR: sin viaje en curso, si en las últimas horas uno dejó de ser suyo sin que
   // él lo soltara (el pasajero canceló o pidió otro), la app pone la pantalla roja (una vez).
-  if (!f) return c.json({ operacion: null, perdido: await viajePerdido(base(c), u.id) });
+  if (!f) return c.json({ operacion: null, perdido: await perdidoDe });
   // C-VIAJE-TERCERO: a quién recoge (la persona) y quién pidió y paga (a quien llama si hace falta).
   const paraOtro = terceroParaConductor({
     pasajero_nombre: str(f.tercero_nombre),
@@ -641,17 +691,34 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
   });
 });
 
+/** El viaje no es para este conductor: el mismo aviso antes de intentarlo o después. */
+function avisarNoSeTomo(resultado: 'ocupado' | 'otro_conductor' | 'no_disponible'): never {
+  if (resultado === 'ocupado')
+    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+  if (resultado === 'otro_conductor')
+    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
+  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+}
+
 viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
   const clave = claveDe(c, 'aceptar', id);
   const oferta = await base(c)
     .prepare(
-      'SELECT vehiculo_id FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?',
+      `SELECT vehiculo_id, (estado = 'ofrecida' AND expira_en > datetime('now')) AS vigente
+         FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?`,
     )
     .bind(id, u.id)
-    .first<{ vehiculo_id: string }>();
+    .first<{ vehiculo_id: string; vigente: number }>();
   if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  // C-RESERVA-POR-VUELTA: con la oferta ya cerrada solo sigue quien tiene el viaje (un reintento). A
+  // los demás se les dice por qué sin tocar nada: ni el regalo, ni el saldo, ni la comisión.
+  if (!oferta.vigente) {
+    const cerrada = await porQueNoSeTomo(base(c), id, u.id);
+    if (cerrada.resultado !== 'ya_es_tuya' && cerrada.resultado !== 'tomada')
+      avisarNoSeTomo(cerrada.resultado);
+  }
   // C-VIAJE-SEGURIDAD-2: con 12 horas al volante en 24, primero descansa.
   await revisarHorasAlVolante(base(c), u.id);
   // C-MOTO-CIUDAD: donde la ciudad lo pide, la selfie con el casco puesto de las últimas 12 horas.
@@ -695,8 +762,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       moneda: string | null;
       tarifa_servicio: number;
     }>();
+  let comision: Parameters<typeof reservarComisionViaje>[1] | null = null;
   if (info?.total != null && info.moneda) {
-    const reserva = await reservarComisionViaje(base(c), {
+    comision = {
       servicio: info.servicio_id === 'carro' ? 'car' : 'ride',
       pais: info.pais,
       ciudad: info.zona_id,
@@ -710,7 +778,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
         info.total - Number(info.tarifa_servicio ?? 0),
         await fundadorDeOperacion(base(c), id),
       ),
-    });
+    };
+    const reserva = await reservarComisionViaje(base(c), comision);
+    if (reserva.monto <= 0) comision = null; // Aquí no rige comisión: nada que comprobar después.
     if (!reserva.ok) {
       await soltarLoTomado();
       throw new ErrorDatos(
@@ -739,6 +809,19 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
     clave,
   });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
+    // C-RESERVA-POR-VUELTA: con el viaje ya suyo, su comisión tiene que estar apartada (otra petición
+    // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo.
+    if (comision && !(await reservaDeViaje(base(c), id, u.id)).apartada) {
+      const otra = await reservarComisionViaje(base(c), comision);
+      if (!otra.ok)
+        await guardarError(
+          base(c),
+          'POST',
+          '/viajes · comision-al-aceptar',
+          new Error(`El viaje ${id} quedó sin la comisión apartada (${otra.monto})`),
+          u.id,
+        ).catch((x: unknown) => console.error('viajes: comisión sin apartar', id, x));
+    }
     // C-VIAJES-FIJOS: el responsable del menor sabe quién va por él.
     if (r.resultado === 'tomada') await avisarResponsableMenor(c.env, base(c), id, 'aceptado');
     // C-AVISOS-VIAJE: el pasajero sabe que su conductor va por él (nombre, vehículo y placa).
@@ -767,11 +850,7 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   await devolverReservaViaje(base(c), id, u.id, 'no_aceptado');
   await soltarRegaloConductor(base(c), id, u.id);
   await soltarSaldoConductor(base(c), id, u.id);
-  if (r.resultado === 'ocupado')
-    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
-  if (r.resultado === 'otro_conductor')
-    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
-  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  return avisarNoSeTomo(r.resultado);
 });
 
 viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
@@ -783,11 +862,21 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
     .bind(c.req.param('id'), u.id)
     .run();
   // M3: si lo rechaza, el viaje pasa al siguiente conductor de una vez (no espera al reloj).
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
-    console.error('viajes: despacho al rechazar', e),
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [c.req.param('id')] }).catch(
+    (e: unknown) => console.error('viajes: despacho al rechazar', e),
   );
   return c.json({ ok: true });
 });
+
+/**
+ * «No se presentó»: la comisión apartada vuelve al conductor, el regalo al cupón y el Saldo Divoox
+ * entero al pasajero (C-SALDO-CLIENTE: el cargo, si lo hay, va como deuda como hoy). Idempotente.
+ */
+async function devolverApartadosNoShow(db: D1Database, id: string, conductorId: string) {
+  await devolverReservaViaje(db, id, conductorId, 'no_se_presento');
+  await liberarRegalo(db, id, 'no_se_presento');
+  await liberarSaldoViaje(db, id, 'no_se_presento');
+}
 
 viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
   const u = exigir(c, 'repartidor');
@@ -796,22 +885,28 @@ viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
   const { motivo } = await leerCuerpo(c, z.object({ motivo: z.string().max(200).default('') }));
   const ok = await liberarViaje(base(c), { operacionId: id, conductorId: u.id, motivo, clave });
   if (ok) {
-    // C-AVISOS-VIAJE: «Tu conductor canceló, buscamos otro».
-    await avisarPasoViaje(c.env, base(c), id, 'liberado');
+    // C-RESERVA-VIAJE-DEVUELTA: lo apartado vuelve ANTES del aviso (un aviso lento o fallido ya no
+    // deja la comisión apartada en un viaje que no es suyo).
     await devolverReservaViaje(base(c), id, u.id, 'soltado');
     await soltarRegaloConductor(base(c), id, u.id);
     await soltarSaldoConductor(base(c), id, u.id);
+    // C-AVISOS-VIAJE: «Tu conductor canceló, buscamos otro».
+    await avisarPasoViaje(c.env, base(c), id, 'liberado');
   }
   if (!ok) {
     // Reintento de una liberación que ya se hizo: la misma respuesta.
-    const hecho = await base(c)
-      .prepare('SELECT 1 FROM eventos_operacion WHERE idempotencia = ?')
-      .bind(clave)
-      .first();
-    if (hecho) return c.json({ ok: true });
+    const hora = await horaDelEvento(base(c), clave);
+    if (hora) {
+      // C-RESERVA-VIAJE-DEVUELTA: si el primer intento se cortó antes de devolver, se termina aquí
+      // (solo reservas de antes de soltarlo; la del conductor que lo tomó después no se toca).
+      await devolverReservasSinViaje(base(c), id, 'soltado', hora);
+      await soltarRegaloConductor(base(c), id, u.id);
+      await soltarSaldoConductor(base(c), id, u.id);
+      return c.json({ ok: true });
+    }
     throw new ErrorDatos('Este viaje ya no se puede soltar.', undefined, 409);
   }
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [id] }).catch((e: unknown) =>
     console.error('viajes: despacho al soltar', e),
   );
   return c.json({ ok: true });
@@ -1189,6 +1284,9 @@ viajes.post(
           .run();
       }
     }
+    // C-RESERVA-POR-VUELTA: «terminar» repetido cierra primero la cuenta del viaje (comisión apartada y
+    // total), por si el primer intento se cortó antes de cerrarla. Cerrada ya, no repite nada.
+    if (op.estado === paso.hacia && nombre === 'terminar') await cerrarCuentaViaje(c, id, u.id);
     // C-VIAJE-PARADAS: con una parada por hacer (o detenido en una) el viaje no se termina.
     if (nombre === 'terminar' && op.estado === paso.desde && (await paradaSinCerrar(db, id)))
       throw new ErrorDatos(
@@ -1226,6 +1324,10 @@ viajes.post(
             : {}),
         });
       }
+      // C-RESERVA-VIAJE-DEVUELTA: «no se presentó» repetido termina las devoluciones que el primer
+      // intento pudo dejar a medias (idempotentes: nada vuelve dos veces).
+      if (op.estado === paso.hacia && nombre === 'no-se-presento')
+        await devolverApartadosNoShow(db, id, u.id);
       if (op.estado === paso.hacia) return c.json({ ok: true, estado: op.estado }); // reintento
       throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
     }
@@ -1408,12 +1510,7 @@ viajes.post(
         partes: cobrarEnMano == null ? null : await partesDeViaje(db, id, cobrarEnMano, enMano),
       });
     }
-    if (nombre === 'no-se-presento') {
-      await devolverReservaViaje(db, id, u.id, 'no_se_presento');
-      await liberarRegalo(db, id, 'no_se_presento');
-      // C-SALDO-CLIENTE: el saldo apartado vuelve entero (el cargo, si lo hay, va como deuda como hoy).
-      await liberarSaldoViaje(db, id, 'no_se_presento');
-    }
+    if (nombre === 'no-se-presento') await devolverApartadosNoShow(db, id, u.id);
     // M2: el pasajero que no se presentó debe el cargo de la tarifa copiada; en efectivo queda como
     // deuda para su próximo viaje (una sola por viaje).
     // C-VIAJE-TARJETA: con tarjeta, el cargo se cobra de la autorización en vez de quedar como deuda.

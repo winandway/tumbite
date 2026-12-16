@@ -1,0 +1,6 @@
+## C-SIN-PROMESA-REGALO (8 dic 2026, orden de Richard) — todos los países
+
+- **Qué pasó.** Richard apagó el regalo de 5 USD el 8 dic (Soporte dejó el corte en producción a las 20:17:16 UTC). La web y Camila de producción seguían anunciándolo hasta el 12 dic porque usaban una fecha fija.
+- **Qué se hizo.** La fecha de fábrica (`FIN_BONO_BIENVENIDA` en `packages/compartido/src/finBono.ts`) es ahora el corte real; la web, Camila y los videos leen la fecha de la base y, mientras carga, usan esa. Se quitaron las plantillas de avisos «cli-regalo-5» y «cli-regalo-5-dias», las frases de Docs que prometían el regalo de bienvenida, y los términos lo cuentan como promoción terminada. Los textos que dicen «terminó el 12 dic» ahora dicen «ya terminó».
+- **Candado.** `apps/panel/src/sitio/sinPromesaRegalo.test.tsx` (portada y guías de Docs sin la promesa) y `apps/servidor/src/sinPromesaRegalo.test.ts` (Camila dice que terminó; ninguna plantilla de fábrica dice $5). Rojo comprobado con la fecha vieja y con las plantillas de vuelta.
+- **Qué NO tocar.** No volver a una fecha de fábrica futura. No anunciar otra promo en su lugar sin orden de Richard. El saldo de regalo ya entregado sigue visible para quien lo tiene (vence el 18 dic). El regalo de arranque de conductores por ciudad es otro programa y sigue.

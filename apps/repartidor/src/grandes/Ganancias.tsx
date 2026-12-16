@@ -7,6 +7,7 @@ import {
   planillaGanancias,
   textoLocal,
   contar,
+  diaDelTelefono,
 } from '@tumbite/compartido';
 import { C, e, FilaMonto, Text } from '@tumbite/movil';
 import { textosGrandes } from './textos';
@@ -41,7 +42,7 @@ type Datos = {
   }[];
 };
 
-const fechaIso = (d: Date) => d.toLocaleDateString('en-CA');
+const fechaIso = diaDelTelefono;
 
 /** Pestaña Earnings de Dasher: desglose base + bonos + propinas por periodo y por pedido. */
 export function Ganancias({
@@ -87,7 +88,8 @@ export function Ganancias({
         color: fuerte ? C.secundario : '#666B73',
         fontWeight: fuerte ? '800' : '500',
       }}
-      estiloMonto={{ color: C.secundario, fontWeight: fuerte ? '900' : '700' }}
+      // C-GANANCIA-EN-VERDE (Richard, 15 dic 2026): lo que gana, siempre en verde.
+      estiloMonto={{ color: C.exito, fontWeight: fuerte ? '900' : '700' }}
     />
   );
   return (
@@ -187,7 +189,7 @@ export function Ganancias({
                   )}
                 </Text>
               </View>
-              <Text style={{ fontWeight: '800', color: C.secundario }}>
+              <Text style={{ fontWeight: '800', color: C.exito }} testID="ganancia-pedido">
                 {formatearMonto(p.total, p.moneda ?? 'USD', idioma)}
               </Text>
             </View>

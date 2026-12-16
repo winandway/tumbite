@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -43,7 +43,6 @@ export function ResponsableZona({
   idioma,
   alGuardar,
   heredadoDe = '',
-  pedido = 0,
 }: {
   zona: { id: string; responsableNombre?: string; responsableTelefono?: string };
   cuenta: string;
@@ -51,20 +50,9 @@ export function ResponsableZona({
   alGuardar: () => Promise<unknown>;
   /** C-PANICO-ANTES-DE-ACTIVAR: el nombre de la zona de la que se copió el responsable. */
   heredadoDe?: string;
-  /**
-   * C-PANICO-ANTES-DE-ACTIVAR: sube cada vez que el servidor pide el teléfono (al activar la zona sin
-   * responsable): la casilla se muestra, se enfoca y se dice qué hacer.
-   */
-  pedido?: number;
 }) {
   const t = enIdioma(T, idioma);
   const tp = enIdioma(T_PANICO, idioma);
-  const forma = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!pedido || !forma.current) return;
-    forma.current.scrollIntoView?.({ block: 'center' });
-    forma.current.querySelector<HTMLInputElement>('input[type="tel"]')?.focus();
-  }, [pedido]);
   const b = useBorrador({
     formulario: `responsable-zona-${zona.id}`,
     cuenta,
@@ -93,7 +81,6 @@ export function ResponsableZona({
 
   return (
     <form
-      ref={forma}
       onSubmit={guardar}
       className="formulario"
       style={{ flexBasis: '100%' }}
@@ -106,11 +93,8 @@ export function ResponsableZona({
           ? `${zona.responsableNombre || '—'} · ${zona.responsableTelefono}`
           : t.nadie}
       </span>
-      {zona.responsableTelefono ? null : (
-        <p className="error-general" role="alert" data-testid={`zona-sin-panico-${zona.id}`}>
-          {tp.sinResponsable} {pedido ? tp.pideTelefono : ''}
-        </p>
-      )}
+      {/* C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): sin responsable ya no
+          sale ningún aviso en rojo; la casilla sigue para quien quiera ponerlo. */}
       {zona.responsableTelefono && heredadoDe ? (
         <p className="pista" role="status" data-testid={`zona-panico-heredado-${zona.id}`}>
           {tp.heredado(heredadoDe)}

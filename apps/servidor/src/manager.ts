@@ -166,9 +166,12 @@ export async function cancelarConReembolso(
       );
     }
   }
-  await cerrarReservasPorCancelacion(db, pedidoId).catch((e: unknown) =>
-    console.error('cancelación: cerrar reservas', e),
-  );
+  // C-RESERVA-VIAJE-DEVUELTA: si esto falla, queda en el registro de errores (nunca solo en la
+  // consola) y el reloj lo termina en su próxima pasada (reparación de reservas colgadas).
+  await cerrarReservasPorCancelacion(db, pedidoId).catch(async (e: unknown) => {
+    console.error('cancelación: cerrar reservas', e);
+    await guardarError(db, 'CANCELAR', `reservas:${pedidoId}`, e).catch(() => undefined);
+  });
   // C-PAGO-DIVIDIDO: el Saldo Divoox apartado vuelve entero al cliente (si esto falla, el reloj lo
   // devuelve en su próxima pasada: barrerSaldos).
   await liberarSaldoViaje(db, operacionDePedido(pedidoId), 'cancelado').catch((e: unknown) =>

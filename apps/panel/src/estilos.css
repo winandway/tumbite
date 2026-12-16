@@ -11011,3 +11011,42 @@ body.modo-tableta .cabecera {
   flex-basis: 100%;
   color: #666b73;
 }
+
+/* C-ESTADO-PIE-EN-VIVO: el punto del estado en el pie (verde, amarillo, rojo o gris). */
+.pie-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* En computadora va en la fila del pie: nunca partido en dos renglones. */
+  white-space: nowrap;
+  /* Y separado del texto de derechos que va a su derecha (16 dic: salía pegado, «lentosreservados»). */
+  margin: 4px 24px 10px 0;
+  color: #e6e6e6;
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.pie-estado:hover {
+  text-decoration: underline;
+}
+.pie-estado-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9a9a9a;
+  flex: none;
+}
+.pie-estado-operativo .pie-estado-punto {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+.pie-estado-degradado .pie-estado-punto {
+  background: #f2b705;
+  box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.2);
+}
+.pie-estado-caida .pie-estado-punto {
+  background: #f20d20;
+  box-shadow: 0 0 0 3px rgba(242, 13, 32, 0.25);
+}
+.pie-estado-mantenimiento .pie-estado-punto {
+  background: #666b73;
+}

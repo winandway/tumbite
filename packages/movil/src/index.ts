@@ -1,3 +1,6 @@
+// C-SIN-FORMATEADOR-POR-SEGUNDO: primero, para que todo formateador de fecha se reutilice.
+import './fechasRapidas';
+export { formateadorGuardado } from './fechasRapidas';
 export * from './almacen';
 export * from './sesion';
 export * from './fotoPrivada';
@@ -70,6 +73,7 @@ export * from './TarjetaChatViaje';
 export * from './SelectorLugar';
 export * from './ubicacionRegistro';
 export * from './LugarCuenta';
+export * from './InvitacionGerente';
 export * from './hojaLugar';
 export * from './AsiSeVeElLugar';
 export * from './RedesSociales';

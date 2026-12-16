@@ -120,7 +120,29 @@ export async function canarioRegalos(db: D1Database, o: { forzar?: boolean } = {
  * que ya podrían trabajar si tuvieran saldo (la MISMA barra del reparto). Esos son los que el sistema
  * debió pagar y no pagó: deja una alerta por conductor y día. Solo lee; escribe solo la alerta.
  */
-export async function canarioBonoPendiente(db: D1Database, env?: Env): Promise<string[]> {
+/**
+ * C-RELOJ-LIVIANO (15 dic 2026, emergencia de la base saturada): la barra de un conductor lee unas
+ * 2.800 filas en producción. Este canario la armaba para los 60 candidatos de cada hora (unas 166.000
+ * filas y 37 segundos por vuelta) aunque casi todos siguen igual hora tras hora. Ahora cada hora mira
+ * como mucho `MAX_BARRAS_CANARIO_BONO` barras: los candidatos se reparten en turnos fijos (ordenados
+ * por id) y cada hora le toca a uno; con pocos candidatos (10 o menos) se miran todos, siempre. Quien
+ * ya tiene su alerta del día no gasta su barra.
+ */
+export const MAX_BARRAS_CANARIO_BONO = 10;
+
+/** Los candidatos que le tocan a esta hora (todos cuando caben en un turno). */
+export function turnoCanarioBono<T extends { id: string }>(lista: readonly T[], hora: number): T[] {
+  const orden = [...lista].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const turnos = Math.max(1, Math.ceil(orden.length / MAX_BARRAS_CANARIO_BONO));
+  const t = ((hora % turnos) + turnos) % turnos;
+  return orden.slice(t * MAX_BARRAS_CANARIO_BONO, (t + 1) * MAX_BARRAS_CANARIO_BONO);
+}
+
+export async function canarioBonoPendiente(
+  db: D1Database,
+  env?: Env,
+  ahora: Date = new Date(),
+): Promise<string[]> {
   const { results } = await db
     .prepare(
       // Por el índice `kyc_estado` (estado, enviado_en): solo las enviadas en los últimos 30 días.
@@ -138,20 +160,30 @@ export async function canarioBonoPendiente(db: D1Database, env?: Env): Promise<s
     db,
     results.map((r) => r.id),
   );
-  const atascados: string[] = [];
-  for (const r of results) {
+  const pendientes = results.filter((r) => {
     const b = bonos.get(r.id);
-    if (b?.estado !== 'pendiente' || b.motivo === 'tope_del_dia') continue;
+    return b?.estado === 'pendiente' && b.motivo !== 'tope_del_dia';
+  });
+  if (!pendientes.length) return [];
+  // Una alerta por conductor y día: los que ya la tienen no gastan su barra (una sola lectura, por
+  // el índice de fecha de las alertas).
+  const { results: yaAvisados } = await db
+    .prepare(
+      `SELECT conductor_id FROM alertas_regalo
+        WHERE creado_en > datetime('now', '-1 day') AND tipo = 'bono_conductor_atascado'
+          AND conductor_id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(pendientes.map((r) => r.id)))
+    .all<{ conductor_id: string }>();
+  const ya = new Set(yaAvisados.map((f) => f.conductor_id));
+  const turno = turnoCanarioBono(
+    pendientes.filter((r) => !ya.has(r.id)),
+    Math.floor(ahora.getTime() / 3_600_000),
+  );
+  const atascados: string[] = [];
+  for (const r of turno) {
     const barra = await barraActivacion(db, r.id, env).catch(() => null);
     if (!barra || !(barra.listo || barra.listoSinSaldo)) continue;
-    // Una alerta por conductor y día (se mira solo para los pocos que llegan hasta aquí).
-    const ya = await db
-      .prepare(
-        "SELECT 1 FROM alertas_regalo WHERE creado_en > datetime('now', '-1 day') AND tipo = 'bono_conductor_atascado' AND conductor_id = ? LIMIT 1",
-      )
-      .bind(r.id)
-      .first();
-    if (ya) continue;
     atascados.push(r.id);
     await alerta(db, {
       tipo: 'bono_conductor_atascado',

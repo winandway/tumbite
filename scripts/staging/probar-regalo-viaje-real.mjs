@@ -13,6 +13,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { pedirConReintento } from './pedirConReintento.mjs';
 import { ubicarEnElPaso } from './ubicarEnElPaso.mjs';
+import { saludDelGuion } from './saludGuion.mjs';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
 if (
@@ -261,7 +262,7 @@ try {
   );
   exigir((await regalosEnGanancias()) === 2, 'el regalo del viaje real no entró a ganancias');
   casos.push('un viaje hecho de verdad acredita el regalo al terminar, sin revisión');
-  const salud = await pedir('GET', '/datos/salud');
+  const salud = { d: saludDelGuion(await pedir('GET', '/datos/salud')) };
   exigir(salud.d.piezas?.regalos === 'ok', `salud de regalos: ${salud.d.piezas?.regalos}`);
   casos.push('la salud de los regalos sigue en verde');
 } finally {

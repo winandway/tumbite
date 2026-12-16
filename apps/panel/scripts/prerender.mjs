@@ -48,6 +48,8 @@ try {
     '/src/sitio/docs/datosMarketing.ts',
   );
   const { PREGUNTAS_COMO_FUNCIONA } = await vite.ssrLoadModule('/src/sitio/ComoFunciona.tsx');
+  // C-ESTADO-SEO: título, descripción y datos estructurados de la página de estado.
+  const { SEO_ESTADO, datosEstado } = await vite.ssrLoadModule('/src/sitio/estadoSeo.ts');
   // C-BUSCADOR-TODO-EL-SITIO: la lista única de páginas fijas y el índice del buscador de Docs.
   const { RUTAS_FIJAS, estadoEnBuscador } = await vite.ssrLoadModule(
     '/src/sitio/docs/paginasBuscador.ts',
@@ -437,8 +439,10 @@ try {
           html.match(/<main[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ??
           '',
       );
-      const titulo =
-        ruta === '/'
+      const seoEstado = ruta === '/status' ? SEO_ESTADO[lengua === 'es' ? 'es' : 'en'] : null;
+      const titulo = seoEstado
+        ? seoEstado.titulo
+        : ruta === '/'
           ? lengua === 'en'
             ? 'Divoox · Rides, delivery and food in one app'
             : 'Divoox · Viajes, envíos y comida en una sola app'
@@ -446,6 +450,7 @@ try {
             ? h1
             : `${h1} · Divoox`;
       const descripcion = (
+        seoEstado?.descripcion ||
         parrafo ||
         (lengua === 'en' ? 'Divoox: your city, in one app.' : 'Divoox: tu ciudad, en una sola app.')
       ).slice(0, 155);
@@ -516,6 +521,9 @@ try {
               ...datosGerentes(ruta, lengua, canonica),
               ...datosMarketing(ruta, lengua, DOMINIO),
               ...datosVenezuela(ruta, lengua, canonica),
+              ...(ruta === '/status'
+                ? datosEstado(lengua === 'es' ? 'es' : 'en', canonica, DOMINIO)
+                : []),
             ]
               .map(
                 (d) =>

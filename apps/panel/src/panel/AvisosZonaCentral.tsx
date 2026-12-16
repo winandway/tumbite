@@ -9,8 +9,9 @@ import { pedir } from './api';
  * (nombrar al Gerente). Una sola tarjeta resumida, nunca un aviso por zona. Lo demás lo ve y lo resuelve
  * el equipo de cada zona en su panel.
  */
+// C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): «sin contacto de pánico» ya no
+// es un aviso; un tipo que este panel no conoce no se muestra.
 type Tipo =
-  | 'panico_sin_responsable'
   | 'panico_copiado'
   | 'zona_sin_gerente'
   | 'verificacion_por_completar'
@@ -35,7 +36,6 @@ export const TEXTOS_AVISOS_CENTRAL = {
     titulo: (n: number) =>
       n === 1 ? 'Una zona necesita al equipo central' : `${n} zonas necesitan al equipo central`,
     tipo: {
-      panico_sin_responsable: 'sin contacto de pánico',
       panico_copiado: 'contacto de pánico de otra ciudad',
       zona_sin_gerente: 'sin Gerente de Zona',
       verificacion_por_completar: 'conductores nuevos sin completar su verificación',
@@ -68,7 +68,6 @@ export const TEXTOS_AVISOS_CENTRAL = {
     titulo: (n: number) =>
       n === 1 ? 'One zone needs the central team' : `${n} zones need the central team`,
     tipo: {
-      panico_sin_responsable: 'no panic contact',
       panico_copiado: 'panic contact from another city',
       zona_sin_gerente: 'no Zone Manager',
       verificacion_por_completar: 'new drivers with an unfinished verification',
@@ -113,9 +112,12 @@ export function AvisosZonaCentral({ idioma, base = '/panel' }: { idioma: Idioma;
     };
   }, []);
   // Una respuesta sin la lista (otra versión del servidor) no rompe el Resumen: no sale nada.
-  if (!Array.isArray(d?.escalados) || !d.escalados.length) return null;
+  const escalados = Array.isArray(d?.escalados)
+    ? d.escalados.filter((e) => Object.hasOwn(t.tipo, e.tipo))
+    : [];
+  if (!d || !escalados.length) return null;
   const porZona = new Map<string, Escalado[]>();
-  for (const e of d.escalados) porZona.set(e.zonaNombre, [...(porZona.get(e.zonaNombre) ?? []), e]);
+  for (const e of escalados) porZona.set(e.zonaNombre, [...(porZona.get(e.zonaNombre) ?? []), e]);
   return (
     <div className="error-general" role="alert" data-testid="avisos-zona-central">
       <strong>{t.titulo(porZona.size)}</strong>
@@ -126,7 +128,7 @@ export function AvisosZonaCentral({ idioma, base = '/panel' }: { idioma: Idioma;
             {lista
               .map(
                 (e) =>
-                  `${e.cuantos ? t.cuantos(e.tipo, e.cuantos) : (t.tipo[e.tipo] ?? e.tipo)} (${t.motivo[e.motivo](e.horas)})`,
+                  `${e.cuantos ? t.cuantos(e.tipo, e.cuantos) : t.tipo[e.tipo]} (${t.motivo[e.motivo](e.horas)})`,
               )
               .join('; ')}
             .
@@ -138,7 +140,7 @@ export function AvisosZonaCentral({ idioma, base = '/panel' }: { idioma: Idioma;
         <a className="enlace" href={`${base}/zones`}>
           {t.ir}
         </a>
-        {d.escalados.some((e) => e.tipo === 'comercio_por_aprobar') ? (
+        {escalados.some((e) => e.tipo === 'comercio_por_aprobar') ? (
           <a className="enlace" href={`${base}/restaurants`} data-testid="avisos-zona-comercios">
             {t.irComercios}
           </a>

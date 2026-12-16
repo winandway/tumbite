@@ -30,6 +30,7 @@ import {
   type FalloCasilla,
   type PasoDeFormulario,
   codigoDeEquipo,
+  textoSesionTerminada,
 } from '@tumbite/compartido';
 import { FormularioPorPasos, type PasoVisible } from './FormularioPorPasos';
 import { alSalirTelefono, almacenTelefono } from './almacen';
@@ -80,6 +81,7 @@ const INICIAL = {
  * arriba y al final, y el gesto del sistema); la app del restaurante también crea su cuenta aquí;
  * y en las dos pantallas hay «¿Necesitas ayuda?» sin tener que iniciar sesión.
  */
+
 export function Acceso({
   rolRegistro,
   pideCumple,
@@ -107,7 +109,8 @@ export function Acceso({
   /** C-MIRAR-SIN-CUENTA: en la app del cliente, volver a mirar sin cuenta. */
   seguirMirando?: () => void;
 }) {
-  const { api, idioma, alEntrar, rolesPermitidos, cambiarIdioma, sesionTerminada } = useSesion();
+  const { api, idioma, alEntrar, rolesPermitidos, cambiarIdioma, sesionTerminada, motivoCierre } =
+    useSesion();
   const acento = useAcentoApp();
   const t = enIdioma(TEXTOS_MOVIL, idioma);
   const [modo, setModo] = useState<'entrar' | 'registro'>(modoInicial);
@@ -859,9 +862,7 @@ export function Acceso({
       {/* C-SESION-TERMINADA: si se llegó aquí porque la sesión venció, se dice una vez, sin ventana. */}
       {sesionTerminada && modo === 'entrar' ? (
         <Text testID="sesion-terminada" style={{ color: '#666B73', marginBottom: 12 }}>
-          {idioma === 'en'
-            ? 'Your session ended. Sign in again to continue.'
-            : 'Tu sesión terminó. Vuelve a entrar para seguir.'}
+          {textoSesionTerminada(idioma, motivoCierre)}
         </Text>
       ) : null}
       <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />

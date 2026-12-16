@@ -42,7 +42,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "visto_en",
     "app",
     "version",
-    "aviso_version"
+    "aviso_version",
+    "fabricante",
+    "modelo"
   ],
   "versiones_app": [
     "app",
@@ -50,6 +52,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "minima",
     "actualizado_por",
     "actualizado_en"
+  ],
+  "anuncios_estado": [
+    "id",
+    "apagado",
+    "alcanzados",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "anuncios_alcance": [
+    "anuncio_id",
+    "persona",
+    "visto_en"
   ],
   "avisos_permiso": [
     "usuario_id",
@@ -123,6 +137,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "expira_en",
     "papel",
     "actua_como"
+  ],
+  "sesiones_cerradas": [
+    "id",
+    "motivo",
+    "cerrada_en"
   ],
   "directorio_cuentas": [
     "usuario_id",
@@ -1977,7 +1996,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creada_en",
     "expira_en",
     "respondida_en",
-    "km"
+    "km",
+    "fuente",
+    "aviso_estado",
+    "vista_en"
   ],
   "eventos_operacion": [
     "id",
@@ -3527,6 +3549,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   "miembros_equipo": [
     "usuario_id",
     "equipo_id",
+    "creado_en"
+  ],
+  "socios_flota": [
+    "id",
+    "nombre",
+    "zona_id",
+    "codigo",
+    "usuario_id",
+    "activo",
+    "creado_por",
+    "creado_en"
+  ],
+  "flota_socio": [
+    "usuario_id",
+    "socio_id",
     "creado_en"
   ],
   "lineas": [
@@ -5211,5 +5248,36 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "error",
     "enviado_en",
     "abierto_en"
+  ],
+  "estado_incidentes": [
+    "id",
+    "tipo",
+    "origen",
+    "clave",
+    "titulo_es",
+    "titulo_en",
+    "componentes",
+    "gravedad",
+    "estado",
+    "inicio",
+    "fin",
+    "fin_previsto",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "estado_actualizaciones": [
+    "id",
+    "incidente_id",
+    "estado",
+    "texto_es",
+    "texto_en",
+    "creado_por",
+    "creado_en"
+  ],
+  "estado_dias": [
+    "fecha",
+    "datos",
+    "actualizado_en"
   ]
 };

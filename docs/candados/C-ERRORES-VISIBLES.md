@@ -1,0 +1,7 @@
+## C-ERRORES-VISIBLES y C-FOTO-RECOGIDA-REINTENTO: cada error no controlado queda escrito (20 oct 2026)
+
+- **Qué se rompió:** el 19 oct en staging (corrida 39327502810) la foto de recogida respondió 500 y no había forma de saber por qué: `app.onError` solo hacía `console.error` y el alojamiento no conserva la consola. Informe completo: `docs/INCIDENTE-FOTO-RECOGIDA-2026-10-19.md`. **Causa sin confirmar.**
+- **Qué se hizo:** `apps/servidor/src/errores.ts` guarda cada 500 en `errores_servidor` (método, ruta, mensaje, seis renglones de pila; máximo 1000 filas; nunca el cuerpo). Pieza `errores` en `/datos/salud` («pendiente» si hubo errores en la última hora; no tumba la salud). Ruta `GET /datos/admin/errores` (los UUID salen como `:id`). Tabla «Errores del servidor» en el resumen del superadmin. El verificador «después» exige la pieza y avisa si está en pendiente.
+- **Si guardar el error falla**, se escribe en la consola y la respuesta sigue siendo el 500 normal: nunca se tapa el error original.
+- **Pruebas:** `operacion.test.ts` «C-FOTO-RECOGIDA-REINTENTO» (inyecta la falla con un disparador después de guardar la evidencia, exige 500 + error escrito + canario pendiente, y que el reintento responda 200 sin duplicar la evidencia); comprobada en rojo quitando `guardarError`. `Superadmin.test.tsx` «C-ERRORES-VISIBLES».
+- **No tocar:** el `async` de `app.onError` ni el `catch` alrededor de `guardarError`.

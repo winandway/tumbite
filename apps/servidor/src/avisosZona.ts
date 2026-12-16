@@ -3,7 +3,7 @@ import { correoNoDePruebaSql } from './correosDePrueba';
 import { type PublicoGrupo, leerEnlaceGrupo, sentenciaGrupoPublico } from './grupoZona';
 import { puedeKyc } from './palancaKyc';
 import { SQL_COMERCIO_POR_APROBAR } from './pendientesUnicos';
-import { CONDUCTOR_REAL_EN_ZONA, ZONA_REVISION_TIENDAS, olvidarSaludPanico } from './panicoZona';
+import { CONDUCTOR_REAL_EN_ZONA, ZONA_REVISION_TIENDAS } from './panicoZona';
 import { telefonoE164 } from './sms';
 import { ErrorDatos } from './validar';
 
@@ -50,8 +50,9 @@ import { ErrorDatos } from './validar';
 /** El plazo del pánico (el primero que se hizo); cada aviso tiene el suyo en `PLAZO_HORAS`. */
 export const PLAZO_LOCAL_HORAS = 24;
 
+// C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard: «no lo quiere ver más»): ya no
+// existe el aviso «zona sin responsable de pánico». Su pánico real va al equipo central (C-PANICO-CENTRAL).
 export type TipoAvisoZona =
-  | 'panico_sin_responsable'
   | 'panico_copiado'
   | 'zona_sin_gerente'
   | 'verificacion_por_completar'
@@ -63,7 +64,6 @@ export type TipoAvisoZona =
 /** Lo que la zona necesita, en orden: primero lo que deja a alguien sin ayuda. */
 export const TIPOS_AVISO_ZONA: readonly TipoAvisoZona[] = [
   'zona_sin_gerente',
-  'panico_sin_responsable',
   'panico_copiado',
   'verificacion_por_completar',
   'comercio_por_aprobar',
@@ -74,7 +74,6 @@ export const TIPOS_AVISO_ZONA: readonly TipoAvisoZona[] = [
 
 /** Quién puede resolverlo en la zona (`central` = nadie local: sube directo). */
 export const QUIEN_RESUELVE: Record<TipoAvisoZona, 'local' | 'central'> = {
-  panico_sin_responsable: 'local',
   panico_copiado: 'local',
   verificacion_por_completar: 'local',
   comercio_por_aprobar: 'local',
@@ -87,7 +86,6 @@ export const QUIEN_RESUELVE: Record<TipoAvisoZona, 'local' | 'central'> = {
 
 /** Cuántas horas tiene la zona para resolverlo antes de que le llegue al equipo central. */
 export const PLAZO_HORAS: Record<TipoAvisoZona, number> = {
-  panico_sin_responsable: PLAZO_LOCAL_HORAS,
   panico_copiado: PLAZO_LOCAL_HORAS,
   verificacion_por_completar: 48,
   comercio_por_aprobar: 24,
@@ -155,8 +153,7 @@ async function zonasQueCuentan(db: D1Database, soloZona?: string) {
          FROM zonas z
         WHERE z.activa = 1 AND z.id <> ?1 AND (?2 IS NULL OR z.id = ?2)
           -- Primero lo barato: solo las zonas con algo pendiente pagan la búsqueda de conductores.
-          AND (length(COALESCE(z.responsable_telefono, '')) < 8
-               OR COALESCE(z.responsable_heredado_de, '') <> ''
+          AND (COALESCE(z.responsable_heredado_de, '') <> ''
                OR NOT EXISTS (SELECT 1 FROM agentes a WHERE a.zona_id = z.id AND a.estado = 'activo')
                OR NOT (${SQL_ZONA_CON_GRUPO})
                OR NOT ${SQL_ZONA_CON_GRUPO_DE('clientes')}
@@ -172,8 +169,7 @@ async function zonasQueCuentan(db: D1Database, soloZona?: string) {
 const avisosDeFila = (z: FilaZona): AvisoZona[] => {
   const tipos: TipoAvisoZona[] = [];
   if (Number(z.gerentes) === 0) tipos.push('zona_sin_gerente');
-  if (!telefonoE164(z.t)) tipos.push('panico_sin_responsable');
-  else if (z.h) tipos.push('panico_copiado');
+  if (telefonoE164(z.t) && z.h) tipos.push('panico_copiado');
   if (!Number(z.grupo)) tipos.push('grupo_sin_cargar');
   if (!Number(z.grupo_clientes)) tipos.push('grupo_clientes_sin_cargar');
   if (!Number(z.grupo_comercios)) tipos.push('grupo_comercios_sin_cargar');
@@ -689,7 +685,6 @@ export async function ponermeComoContacto(db: D1Database, a: QuienOpera, acepto:
     )
     .bind(nombreDe(a).slice(0, 80), numero, marcaDe(a), a.zona_id)
     .run();
-  olvidarSaludPanico();
 }
 
 /** Dejar de ser el contacto: solo quien se puso a sí mismo puede quitarse. */
@@ -704,5 +699,4 @@ export async function dejarDeSerContacto(db: D1Database, a: QuienOpera) {
     .run();
   if (!r.meta?.changes)
     throw new ErrorDatos('Solo puedes quitar tu propio número de contacto.', 'contacto', 403);
-  olvidarSaludPanico();
 }

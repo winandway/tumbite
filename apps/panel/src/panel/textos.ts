@@ -49,6 +49,9 @@ const es = {
   tabuladorZonaAyuda: 'Los precios fijos de tu ciudad, guardados en Divoox.',
   datosEquipo: 'Datos para mi equipo',
   datosEquipoAyuda: 'Tu WhatsApp, el grupo del equipo, dónde vendes saldo y cómo te pagan.',
+  // C-SOCIO-FLOTA
+  miFlota: 'Mi flota',
+  miFlotaAyuda: 'Los conductores que entraron con tu código, su vehículo y su estado.',
   configuracionAyuda: 'Tu nombre, tu contraseña y tu cuenta.',
   volverSuperadmin: 'Volver al superadmin',
   menuRest: {
@@ -103,8 +106,9 @@ const es = {
     contracts: 'Contratos',
     'manager-permissions': 'Permisos de gerentes',
     'driver-notices': 'Avisos a conductores',
-    // C-POSTULACION-GERENTE: las postulaciones del formulario público de Gerente de Zona.
-    'zone-manager-applications': 'Postulaciones de Gerente de Zona',
+    'public-status': 'Estado público',
+    // C-POSTULACION-GERENTE / C-CANDIDATO-GERENTE: los candidatos (la web y el registro fuera de zona).
+    'zone-manager-applications': 'Candidatos a Gerente de Zona',
     approvals: 'Para aprobar',
     rides: 'Viajes · Emergencias y tarifas',
     // C-MENU-POR-USO: abre y cierra países y servicios; nunca aprueba conductores ni motos.
@@ -181,6 +185,8 @@ const en: T = {
   tabuladorZonaAyuda: 'Fixed prices in your city, saved in Divoox.',
   datosEquipo: 'Details for my team',
   datosEquipoAyuda: 'Your WhatsApp, the team group, where you sell balance and how you get paid.',
+  miFlota: 'My fleet',
+  miFlotaAyuda: 'The drivers who joined with your code, their vehicle and their status.',
   configuracionAyuda: 'Your name, your password and your account.',
   volverSuperadmin: 'Back to superadmin',
   menuRest: {
@@ -231,7 +237,8 @@ const en: T = {
     contracts: 'Agreements',
     'manager-permissions': 'Manager permissions',
     'driver-notices': 'Driver notices',
-    'zone-manager-applications': 'Zone Manager applications',
+    'public-status': 'Public status',
+    'zone-manager-applications': 'Zone Manager candidates',
     approvals: 'Approvals',
     rides: 'Rides · Emergencies and fares',
     moto: 'Countries and services',

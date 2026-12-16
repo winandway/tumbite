@@ -1,7 +1,7 @@
 {
   "name": "@tumbite/repartidor",
   "version": "0.1.0",
-  "main": "expo-router/entry",
+  "main": "./index.ts",
   "dependencies": {
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo-google-fonts/poppins": "^0.4.1",
@@ -54,5 +54,14 @@
     "typecheck": "tsc --noEmit",
     "eas-build-post-install": "node ../../scripts/version-app.mjs"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-location"
+        ]
+      }
+    }
+  }
 }

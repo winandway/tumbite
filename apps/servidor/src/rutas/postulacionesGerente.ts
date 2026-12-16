@@ -19,6 +19,7 @@ import { pasaTurnstile } from '../turnstile';
 import { rutaSuperadmin } from '../superadmin';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { sitioPublico } from './programaReferidos';
+import { demandaPorZona, esquemaCandidato, guardarCandidato } from '../candidatoGerente';
 
 /**
  * C-POSTULACION-GERENTE (30 nov 2026, orden de Richard por Gerencia): «Postúlate como Gerente de
@@ -149,6 +150,12 @@ type FilaPostulacion = {
   revisada_por: string | null;
   creado_en: string;
   actualizado_en: string;
+  // C-CANDIDATO-GERENTE: columnas que agrega COLUMNAS (pueden faltar en una base vieja).
+  origen?: string | null;
+  cuenta_id?: string | null;
+  areas?: string | null;
+  inversion?: string | null;
+  horario_llamada?: string | null;
 };
 
 const HORAS_TEXTO: Record<string, [string, string]> = {
@@ -188,6 +195,11 @@ function aJson(f: FilaPostulacion) {
     nota: f.nota,
     creadoEn: f.creado_en,
     actualizadoEn: f.actualizado_en,
+    origen: f.origen === 'registro' ? 'registro' : 'web',
+    cuentaId: f.cuenta_id ?? null,
+    areas: (f.areas ?? '').split(',').filter(Boolean),
+    inversion: f.inversion ?? '',
+    horarioLlamada: f.horario_llamada ?? '',
   };
 }
 
@@ -355,6 +367,33 @@ postulacionesGerente.post(
   },
 );
 
+// ───────────── Con sesión: el formulario corto después de registrarse ─────────────
+
+/**
+ * C-CANDIDATO-GERENTE: quien se registró en una ciudad sin servicio o sin Gerente de Zona y tocó «Puedes
+ * ser el Gerente de Zona». Con su sesión (sin escudo de robots: ya es una cuenta), con tope por persona.
+ */
+postulacionesGerente.post(
+  '/cuentas/candidato-gerente',
+  limiteIntentosPersistente(5, 3_600_000),
+  async (c) => {
+    const u = exigir(c);
+    const crudo = (await c.req.raw
+      .clone()
+      .json()
+      .catch(() => ({}))) as { idioma?: unknown };
+    const idioma: Idioma = crudo.idioma === 'en' ? 'en' : 'es';
+    const d = await leerCuerpo(c, esquemaCandidato(idioma));
+    const db = base(c);
+    const cuenta = await db
+      .prepare('SELECT es_prueba FROM usuarios WHERE id = ?')
+      .bind(u.id)
+      .first<{ es_prueba: number | null }>();
+    const id = await guardarCandidato(c.env, db, d, u.id, sitioPublico(c), cuenta?.es_prueba === 1);
+    return c.json({ ok: true, id }, 201);
+  },
+);
+
 // ───────────── Superadmin: revisar ─────────────
 
 postulacionesGerente.get('/admin/postulaciones-gerente', async (c) => {
@@ -363,14 +402,37 @@ postulacionesGerente.get('/admin/postulaciones-gerente', async (c) => {
   const filtro = (ESTADOS_POSTULACION_GERENTE as readonly string[]).includes(estado)
     ? estado
     : null;
+  // C-CANDIDATO-GERENTE: filtro por país y por ciudad o zona (lo escrito, sin mayúsculas).
+  const pais = (c.req.query('pais') ?? '').trim().slice(0, 80);
+  const zona = (c.req.query('zona') ?? '').trim().toLowerCase().slice(0, 120);
+  const donde: string[] = [];
+  const valores: string[] = [];
+  if (filtro) {
+    donde.push('estado = ?');
+    valores.push(filtro);
+  }
+  if (pais) {
+    donde.push('lower(pais) = lower(?)');
+    valores.push(pais);
+  }
+  if (zona) {
+    donde.push('instr(lower(zona), ?) > 0');
+    valores.push(zona);
+  }
   const { results } = await base(c)
     .prepare(
-      `SELECT * FROM postulaciones_gerente ${filtro ? 'WHERE estado = ?' : ''}
+      `SELECT * FROM postulaciones_gerente ${donde.length ? `WHERE ${donde.join(' AND ')}` : ''}
        ORDER BY creado_en DESC LIMIT 300`,
     )
-    .bind(...(filtro ? [filtro] : []))
+    .bind(...valores)
     .all<FilaPostulacion>();
   return c.json({ postulaciones: results.map(aJson) });
+});
+
+/** C-CANDIDATO-GERENTE: «Demanda por zona» (antes de la ficha, para que no la tome por un id). */
+postulacionesGerente.get('/admin/postulaciones-gerente/demanda', async (c) => {
+  exigir(c, 'admin');
+  return c.json({ zonas: await demandaPorZona(base(c)) });
 });
 
 postulacionesGerente.get('/admin/postulaciones-gerente/:id', async (c) => {

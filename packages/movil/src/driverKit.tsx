@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Icono, Text, type NombreIcono } from './diseno';
 import { useReducirMovimiento } from './movimiento';
-import { FUENTE } from './tokens';
+import { COLOR, FUENTE } from './tokens';
 
 /**
  * C-REDISENO-DRIVER (24 nov 2026, borrador aprobado por Richard; todos los países). Las piezas ÚNICAS
@@ -179,8 +179,11 @@ export function PildoraGanancias({
       accessibilityRole="button"
       accessibilityLabel={`${monto} ${hoy}`}
       testID={testID}
+      // C-GANANCIA-EN-VERDE (Richard, 15 dic 2026): lo ganado hoy, en verde sobre verde suave.
       style={{
-        backgroundColor: DK.negro,
+        backgroundColor: COLOR.exitoSuave,
+        borderWidth: 1,
+        borderColor: COLOR.exitoBorde,
         borderRadius: 999,
         paddingHorizontal: 18,
         paddingVertical: 9,
@@ -195,9 +198,14 @@ export function PildoraGanancias({
         elevation: 4,
       }}
     >
-      <Text style={{ ...titulo(17), color: DK.blanco }}>{monto}</Text>
+      <Text style={{ ...titulo(17), color: COLOR.exito }}>{monto}</Text>
       <Text
-        style={{ fontFamily: FUENTE.textoMedio, fontSize: 12, color: '#C9CBCF', flexShrink: 1 }}
+        style={{
+          fontFamily: FUENTE.textoMedio,
+          fontSize: 12,
+          color: COLOR.textoSuave,
+          flexShrink: 1,
+        }}
       >
         {hoy}
       </Text>
@@ -357,27 +365,34 @@ function PuntoEstado({ vivo }: { vivo: boolean }) {
   );
 }
 
-/** La línea verde que barre mientras busca ofertas. */
+/**
+ * La línea verde que barre mientras busca ofertas. C-SIN-FORMATEADOR-POR-SEGUNDO (15 dic 2026): se
+ * mueve con el motor nativo (desplazamiento, no `left`); antes corría en el hilo de JavaScript 60
+ * veces por segundo todo el tiempo que el conductor estaba conectado (REA lo midió en el emulador).
+ */
 function BarraBuscando() {
   const reducir = useReducirMovimiento();
   const [x] = useState(() => new Animated.Value(0));
+  const [ancho, setAncho] = useState(0);
   useEffect(() => {
-    if (reducir) return;
+    if (reducir || !ancho) return;
     const bucle = Animated.loop(
       Animated.timing(x, {
         toValue: 1,
         duration: 1400,
         easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
+        useNativeDriver: true,
       }),
     );
     bucle.start();
     return () => bucle.stop();
-  }, [reducir, x]);
+  }, [reducir, ancho, x]);
+  const barra = ancho * 0.35;
   return (
     <View
       testID="driver-buscando"
       accessibilityElementsHidden
+      onLayout={(ev) => setAncho(Math.round(ev.nativeEvent.layout.width))}
       style={{ height: 3, borderRadius: 3, backgroundColor: DK.verdeSuave, overflow: 'hidden' }}
     >
       <Animated.View
@@ -385,12 +400,15 @@ function BarraBuscando() {
           position: 'absolute',
           top: 0,
           bottom: 0,
-          width: '35%',
+          left: 0,
+          width: reducir || !ancho ? '35%' : barra,
           borderRadius: 3,
           backgroundColor: DK.verde,
-          left: reducir
-            ? '32%'
-            : x.interpolate({ inputRange: [0, 1], outputRange: ['-35%', '100%'] }),
+          transform: [
+            reducir || !ancho
+              ? { translateX: ancho * 0.32 }
+              : { translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-barra, ancho] }) },
+          ],
         }}
       />
     </View>
@@ -683,7 +701,8 @@ export function DatosTresDriver({ datos }: { datos: { valor: string; nombre: str
 export function RutaDriver({
   puntos,
 }: {
-  puntos: { etiqueta: string; lugar: string; testID?: string }[];
+  /** `detalle`: una línea gris debajo del lugar (la dirección del restaurante, por ejemplo). */
+  puntos: { etiqueta: string; lugar: string; detalle?: string; testID?: string }[];
 }) {
   return (
     <View testID="ruta-driver">
@@ -720,6 +739,11 @@ export function RutaDriver({
               >
                 {p.lugar}
               </Text>
+              {p.detalle ? (
+                <Text style={{ fontSize: 12.5, color: DK.gris }} numberOfLines={2}>
+                  {p.detalle}
+                </Text>
+              ) : null}
             </View>
           </View>
         );

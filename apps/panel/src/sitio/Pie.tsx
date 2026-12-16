@@ -1,6 +1,7 @@
 import { VersionPublicada } from '../VersionPublicada';
 import { MARCA, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
+import { EstadoPie } from './EstadoPie';
 import { SiguenosPie } from './RedesSociales';
 import { BotonGooglePlay } from './Tiendas';
 import { TEXTOS_SITIO } from './textos';
@@ -45,6 +46,8 @@ export function Pie({
             </a>
           ) : null}
           <Enlace a="/support">{t.soporte}</Enlace>
+          {/* C-PAGINA-ESTADO: el estado de la plataforma, como los grandes. */}
+          <Enlace a="/status">{idioma === 'en' ? 'System status' : 'Estado del sistema'}</Enlace>
           <Enlace a="/how-it-works">{t.sobre}</Enlace>
           {/* C-CENTRO-MARCA: logotipos, colores y paquetes de publicidad para descargar. */}
           <Enlace a="/brand">{idioma === 'en' ? 'Brand center' : 'Centro de marca'}</Enlace>
@@ -102,6 +105,8 @@ export function Pie({
             {idioma === 'en' ? 'Text messages (SMS)' : 'Mensajes de texto (SMS)'}
           </Enlace>
         </nav>
+        {/* C-ESTADO-PIE-EN-VIVO: el estado real de la plataforma, en vivo, en todas las páginas. */}
+        <EstadoPie idioma={idioma} />
         <p>
           © {new Date().getFullYear()} divoox.com | {t.derechos} {t.desarrollo}{' '}
           <a href={MARCA.sitioEmpresa} target="_blank" rel="noopener noreferrer">

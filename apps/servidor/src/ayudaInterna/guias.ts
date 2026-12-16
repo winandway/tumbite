@@ -19,7 +19,9 @@ import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
+import { anunciosInternosAyuda } from './anunciosInternos';
 import { avisosConductores } from './avisosConductores';
+import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
 import { esperaCiudad } from './esperaCiudad';
 import { soporteTickets } from './soporteTickets';
@@ -40,6 +42,7 @@ import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
+import { repartoTurnosAyuda } from './repartoTurnos';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -3403,6 +3406,9 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       'Antifraude: nadie se invita a sí mismo (mismo teléfono, aparato o cuenta de cobro), las carreras entre el que invita y su invitado no cuentan y cada persona tiene su tope de premios al mes. Las alertas salen al final de la pantalla.',
       'Equipos: escribe el nombre (por ejemplo «Equipo Ejemplo»), elige la ciudad y escribe el correo o el celular con el que el líder entra a Divoox Driver. El equipo recibe un código, un enlace y un QR. Quien se registra con ese código queda en el equipo para siempre, con fecha, y también cuenta como invitado del líder.',
       'En la tabla de equipos filtras por ciudad y ves registrados, aprobados, activos en 7 días y carreras. «Ver» abre la ficha con el QR, el enlace y la lista de miembros. El líder ve los mismos números en su app, en Perfil → «Mi equipo e invitaciones».',
+      // C-SOCIO-FLOTA
+      'Socios de Flota (al final de la pantalla): escribe el nombre del socio, elige su ciudad y toca «Crear el socio». Recibe su código, su enlace y su QR («Descargar el QR para imprimir» lo baja grande, con el código debajo). Quien se registra con ese código, con cualquier vehículo y sin tope, queda en su flota Y sigue siendo del Gerente de Zona de su ciudad. No da premio de referido.',
+      'Para que el socio vea «Mi flota» en divoox.com/panel, une su cuenta: en su ficha escribe el correo o el celular con el que entra a Divoox y toca «Unir la cuenta». El socio solo mira: no aprueba verificaciones ni saca a nadie, y no ve conductores de otros. Cada alta y cada cuenta unida quedan en la auditoría.',
     ],
     capturas: [
       capRef(
@@ -3448,6 +3454,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       'Anti-fraud: nobody can invite themselves (same phone, device or payout account), trips between inviter and invitee don’t count, and each person has a monthly limit. Alerts show at the bottom of the screen.',
       'Teams: enter the name, pick the city and enter the email or cell phone the leader uses in Divoox Driver. The team gets a code, a link and a QR. Whoever signs up with that code stays on the team for good, with the date, and also counts as the leader’s invitee.',
       'In the teams table you filter by city and see signed up, approved, active in 7 days and trips. “View” opens the file with the QR, the link and the members list. The leader sees the same numbers in their app, under Profile → “My team and invitations.”',
+      'Fleet Partners (at the bottom of the screen): enter the partner’s name, pick their city and tap “Create the partner.” They get a code, a link and a QR (“Download the QR to print” saves it large, with the code underneath). Whoever signs up with that code, with any vehicle and no limit, joins their fleet AND still belongs to their city’s Zone Manager. It gives no referral reward.',
+      'So the partner sees “My fleet” at divoox.com/panel, link their account: in their file, enter the email or cell phone they use in Divoox and tap “Link the account.” The partner only views: they don’t approve verifications or remove anyone, and they don’t see other drivers. Every new partner and linked account is in the audit log.',
     ],
     capturas: [
       capRef(
@@ -4179,7 +4187,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'La campana de arriba cuenta lo que llegó y todavía no viste: al abrirla vuelve a cero. Los números del menú de la izquierda cuentan lo que espera una acción: no bajan por mirarlos, bajan cuando haces la tarea.',
     explicacion: [
-      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona activa sin responsable de pánico con teléfono sale en rojo en la salud del sitio («panicoZonas»): cárgalo en Zonas. Para que eso no pase, el panel avisa ANTES: en Zonas, cada zona sin responsable lo dice en rojo; si intentas encender una zona que ya tiene conductores sin ponerle responsable, no se enciende y te pide el celular ahí mismo (con el celular puesto, se enciende). Lo mismo al abrir un servicio en una ciudad desde Países y servicios. A un conductor nunca se le frena: si lo apruebas o lo cambias a una ciudad sin responsable (la ficha y «Cambiar ciudad» te lo avisan antes), o si una ciudad se abre sola, el pánico de esa zona le llega a todo el equipo. Nunca se copia el celular de otra ciudad: el número de una persona solo se pone con su permiso. Las zonas que todavía tienen un número copiado de antes salen en Viajes como «copiado de otra ciudad»: confírmalo con su dueño o pon el de la zona en Zonas. Una ciudad abierta por guion (como Valencia) además exige ese contacto para recibir conductores: mientras no lo tenga, quien se registra como conductor allí queda en espera de su ciudad, sin perder la cuenta; el día que se carga el contacto con un celular válido, la ciudad recibe conductores sola y los que esperaban pasan. Desde el 12 dic el contacto lo resuelve cada ciudad: a los Gerentes de Operaciones de la zona (o al Gerente de Zona si no tiene) les sale la tarea arriba de su panel y se ponen ellos mismos, con su celular y una casilla de consentimiento; el Gerente de Zona ve el reporte de quién lo tiene. A ti solo te llega, en una sola tarjeta del Resumen, lo que nadie de la zona resolvió en 24 horas, la zona que no tiene gerente local o la que necesita que nombres a su Gerente de Zona. Mientras el plazo corre, la ficha del conductor dice que lo está resolviendo su equipo local. Igual funcionan otros dos avisos de zona. Los conductores nuevos con la verificación sin completar son tarea de los Gerentes de Operaciones con el permiso de verificar (o del Gerente de Zona si solo él lo tiene): la completan en persona, y aprobar sigue siendo tuyo; a ti te llegan los que pasan de 48 horas, o todos si nadie de la zona tiene el permiso. El grupo de WhatsApp que falta en una zona con conductores es tarea del Gerente de Zona, que pega el enlace ahí mismo; a ti te llega a las 72 horas. Los negocios nuevos por aprobar de una zona le salen al Gerente de Zona, que los llama y los ayuda a completar lo que les falta; aprobarlos sigue siendo tuyo, y a ti te llegan en la tarjeta del Resumen a las 24 horas, o enseguida si la zona no tiene Gerente. Caja, retiros y fondo bajo siguen llegándote a ti.',
+      'Pánico sin atender: cuando alguien toca el botón de pánico, arriba de todo el panel sale una franja roja «PÁNICO sin atender» y suena una sirena, aunque tengas la pestaña detrás (el título de la pestaña parpadea y, si le diste permiso al navegador, sale un aviso del sistema). «Ver y atender» te lleva a Viajes; «Silenciar» calla la sirena hasta el próximo pánico, pero la franja sigue roja hasta que se marque atendido. Al responsable de la zona (o, si la zona no tiene, a todo el equipo) le llega por SMS y al celular con un sonido propio que se repite a los 2, 4 y 6 minutos hasta que alguien lo abre. Una zona sin responsable de pánico no es una alarma: su pánico le llega a todo el equipo, y el panel no la marca en rojo ni frena nada. Puedes encender la zona, abrir sus servicios, aprobar conductores o cambiarlos de ciudad sin poner responsable; si quieres ponerlo, se carga en Zonas. Nunca se copia el celular de otra ciudad: el número de una persona solo se pone con su permiso. Las zonas que todavía tienen un número copiado de antes salen en Viajes como «copiado de otra ciudad»: confírmalo con su dueño o pon el de la zona en Zonas. Una ciudad abierta por guion (como Valencia) además exige ese contacto para recibir conductores: mientras no lo tenga, quien se registra como conductor allí queda en espera de su ciudad, sin perder la cuenta; el día que se carga el contacto con un celular válido, la ciudad recibe conductores sola y los que esperaban pasan. Los Gerentes de Operaciones de la zona (o el Gerente de Zona) pueden ponerse ellos mismos como contacto, con su celular y una casilla de consentimiento. Los avisos de zona funcionan con plazo: a ti solo te llega, en una sola tarjeta del Resumen, lo que nadie de la zona resolvió a tiempo, la zona que no tiene gerente local o la que necesita que nombres a su Gerente de Zona. Los conductores nuevos con la verificación sin completar son tarea de los Gerentes de Operaciones con el permiso de verificar (o del Gerente de Zona si solo él lo tiene): la completan en persona, y aprobar sigue siendo tuyo; a ti te llegan los que pasan de 48 horas, o todos si nadie de la zona tiene el permiso. El grupo de WhatsApp que falta en una zona con conductores es tarea del Gerente de Zona, que pega el enlace ahí mismo; a ti te llega a las 72 horas. Los negocios nuevos por aprobar de una zona le salen al Gerente de Zona, que los llama y los ayuda a completar lo que les falta; aprobarlos sigue siendo tuyo, y a ti te llegan en la tarjeta del Resumen a las 24 horas, o enseguida si la zona no tiene Gerente. Caja, retiros y fondo bajo siguen llegándote a ti.',
       'La campana es para LEER. Su número cuenta solo lo que tú todavía no viste: un ticket nuevo, un caso nuevo de Camila, una verificación enviada, un restaurante o una solicitud de línea por aprobar, un movimiento de dinero por aprobar, una emergencia en un viaje, un reporte de un mensaje o reseña, o un conductor que se registró sin ciudad.',
       'Al abrir la campana, el número vuelve a cero en ese momento. Lo que ya viste queda en la lista como historial, más apagado; lo nuevo va arriba, con su punto rojo. Cada aviso dice qué pasó, hace cuánto, y si ya se resolvió (en verde). Tócalo y te lleva al lugar donde se resuelve: la ficha del ticket, la del conductor, la del restaurante, la bandeja de Camila.',
       'Lo que viste se guarda con tu cuenta, no en el navegador: si lo leíste en la computadora, tampoco te sale nuevo en el celular ni en otra computadora. Es de cada persona: lo que tú viste no se le apaga a tu compañero. La campana vuelve a contar solo cuando llega algo nuevo.',
@@ -4221,7 +4229,7 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
     resumen:
       'The bell at the top counts what came in that you haven’t seen yet: opening it clears it back to zero. The numbers in the left menu count what is waiting for action: they don’t go down by looking, they go down when you do the task.',
     explicacion: [
-      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. An active area without a panic contact with a phone shows red in site health (“panicoZonas”): add one in Areas. To keep that from happening, the panel warns you BEFORE: in Zones, every zone without a panic contact says so in red; if you try to turn on a zone that already has drivers without adding one, it stays off and asks for the cell phone right there (with the phone in, it turns on). The same goes for opening a service in a city from Countries and services. A driver is never held back: if you approve them or move them to a city without a contact (their profile and “Change city” warn you first), or a city opens on its own, that zone’s panic alerts go to the whole team. A phone number from another city is never copied: a person’s number is only added with their permission. Zones that still have a number copied from before show in Rides as “copied from another city”: confirm it with its owner or add the zone’s own in Zones. A city opened by script (like Valencia) also requires that contact to take drivers: until it has one, whoever signs up as a driver there waits for their city without losing the account; the day the contact is added with a valid phone, the city takes drivers on its own and those who were waiting move in. Since Dec 12 each city handles its own contact: the zone’s Operations Managers (or the Zone Manager if it has none) see the task at the top of their panel and add themselves, with their own phone and a consent checkbox; the Zone Manager sees a report of who has it. You only get, in a single card on the Summary, what no one in the zone solved within 24 hours, a zone with no local manager, or one that needs you to appoint its Zone Manager. While that window runs, the driver’s profile says their local team is handling it. Two other zone alerts work the same way. New drivers with an unfinished verification are a task for the Operations Managers with verification permission (or the Zone Manager if only they have it): they complete it in person, and approving is still yours; you get the ones past 48 hours, or all of them if no one in the zone has the permission. A missing WhatsApp group in a zone with drivers is a task for the Zone Manager, who pastes the link right there; you get it at 72 hours. New businesses waiting for approval in a zone show up for the Zone Manager, who calls them and helps them finish what’s missing; approving them is still yours, and you get them on the Summary card at 24 hours, or right away if the zone has no Zone Manager. Cash, withdrawals and low funds still come to you.',
+      'Unanswered panic: when someone presses the panic button, a red “Unanswered PANIC” strip appears at the very top of the panel and a siren plays, even with the tab in the background (the tab title flashes and, if you allowed it in the browser, a system notification appears). “View and respond” takes you to Rides; “Mute” silences the siren until the next panic, but the strip stays red until it is marked handled. The area’s responsible person (or, if the area has none, the whole team) gets it by SMS and on their phone with its own sound, repeated at 2, 4 and 6 minutes until someone opens it. A zone without a panic contact is not an alarm: its panic alerts go to the whole team, and the panel neither marks it red nor blocks anything. You can turn the zone on, open its services, approve drivers or move them between cities without adding a contact; if you want to add one, do it in Zones. A phone number from another city is never copied: a person’s number is only added with their permission. Zones that still have a number copied from before show in Rides as “copied from another city”: confirm it with its owner or add the zone’s own in Zones. A city opened by script (like Valencia) also requires that contact to take drivers: until it has one, whoever signs up as a driver there waits for their city without losing the account; the day the contact is added with a valid phone, the city takes drivers on its own and those who were waiting move in. The zone’s Operations Managers (or the Zone Manager) can add themselves as the contact, with their own phone and a consent checkbox. Zone alerts work with a time window: you only get, in a single card on the Summary, what no one in the zone solved in time, a zone with no local manager, or one that needs you to appoint its Zone Manager. New drivers with an unfinished verification are a task for the Operations Managers with verification permission (or the Zone Manager if only they have it): they complete it in person, and approving is still yours; you get the ones past 48 hours, or all of them if no one in the zone has the permission. A missing WhatsApp group in a zone with drivers is a task for the Zone Manager, who pastes the link right there; you get it at 72 hours. New businesses waiting for approval in a zone show up for the Zone Manager, who calls them and helps them finish what’s missing; approving them is still yours, and you get them on the Summary card at 24 hours, or right away if the zone has no Zone Manager. Cash, withdrawals and low funds still come to you.',
       'The bell is for READING. Its number only counts what you haven’t seen yet: a new ticket, a new Camila case, a verification submitted, a restaurant or a line request to approve, a money movement to approve, an emergency on a ride, a reported message or review, or a driver who signed up with no city.',
       'When you open the bell, the number goes back to zero right away. What you’ve seen stays in the list as history, dimmed; new items are on top, with a red dot. Each notification says what happened, how long ago, and whether it’s already resolved (in green). Tap it to go where it gets resolved: the ticket, the driver’s or the restaurant’s file, Camila’s inbox.',
       'What you’ve seen is saved with your account, not in the browser: if you read it on the computer, it won’t show up as new on your phone or on another computer either. It’s per person: what you saw doesn’t clear for your teammate. The bell only counts again when something new arrives.',
@@ -4259,6 +4267,14 @@ const campanaYNumeros: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// C-VOLUMEN-ALARMA (14 dic 2026, Richard): el volumen de la alarma y su acceso rápido arriba.
+const capVolumen = (
+  nombre: string,
+  idioma: IdiomaAyuda,
+  alt: string,
+  pie: string,
+): CapturaAyuda => ({ archivo: `alarma-volumen-${nombre}-${idioma}.webp`, alt, pie });
+
 // C-VERIFICACIONES-EN-VIVO (23 nov 2026, Richard): Verificaciones se actualiza sola, suena y avisa.
 const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
   es: {
@@ -4271,6 +4287,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'Cuando llega un mensaje a soporte (un caso de Camila que espera a una persona o un ticket), un documento o un vehículo por revisar, o una verificación lista, suena una alarma clara una sola vez. Arriba sale una franja negra que dice qué llegó; cuando es un documento, dice quién y qué: «Nuevo: <nombre> subió <documento>», con el botón «Revisar», que abre su ficha justo en ese documento (queda resaltado unos segundos). El título de la pestaña parpadea: los dos siguen hasta que toques «Visto», «Revisar» o cualquier parte de la pantalla. Suena aunque la pestaña esté detrás. No vuelve a sonar al recargar ni por lo que ya estaba cuando abriste el panel.',
       'Los navegadores no dejan sonar una página hasta que la tocas una vez. Si al entrar ves «Toca aquí para activar la alarma de avisos», tócala una vez y listo.',
       'El botón «Sonido encendido» silencia la alarma (y otra vez la enciende). Está en Configuración y en Soporte; en Verificaciones está dentro de la tuerca de arriba a la derecha, junto con «Avisarme también fuera del panel». Se guarda con tu cuenta: si lo silencias en una computadora, también queda silenciado en la otra. Es de cada persona: no silencia a tus compañeros.',
+      'El volumen de la alarma tiene su propia barra, de 0 a 100 %, con el botón «Probar sonido» para oírla al volumen que elegiste. La encuentras en Configuración, debajo del interruptor, y también en el ícono del altavoz de la barra de arriba, junto a la campana: al tocarlo se abre el interruptor y la barra sin salir de la pantalla donde estás (sirve de noche). El volumen se guarda con tu cuenta, igual que el interruptor, y es el mismo para todas las alarmas del panel (mensajes a soporte, documentos, verificaciones y la alarma de pedidos). Con el interruptor apagado no suena ninguna, pero el aviso de arriba y la fila resaltada se quedan. La sirena de pánico no baja con este volumen: siempre suena entera.',
       '«Avisarme también fuera del panel» le pide al navegador el permiso de avisos (solo cuando tocas el botón, nunca al abrir la página) y deja ese aparato recibiendo un aviso cada vez que una verificación queda lista, aunque el panel esté cerrado. Hazlo en tu teléfono para tenerlo en el bolsillo. En iPhone, primero agrega el panel a la pantalla de inicio.',
       'Al equipo le llega además UN correo por persona cuando queda lista para revisar (no uno por foto), con su nombre, su ciudad, cuántas esperan y el enlace directo a su ficha, que pide entrar con tu cuenta del equipo. Va a la lista del equipo para verificaciones; en «Configuración» cada persona puede sumarse o salirse.',
       'Con la pestaña a la vista y alguien trabajando, el panel pregunta cada 5 segundos; si nadie toca nada por diez minutos, cada 30; con la pestaña en segundo plano, cada minuto. Mirar no escribe nada en la base.',
@@ -4282,17 +4299,31 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
         'La pantalla Verificaciones con una fila nueva resaltada en verde en Por revisar.',
         'La verificación que acaba de entrar, resaltada, sin recargar la página.',
       ),
+      capVolumen(
+        'acceso',
+        'es',
+        'El ícono del altavoz de la barra de arriba abierto, con el interruptor, la barra de volumen al 30 % y «Probar sonido».',
+        'El acceso rápido: interruptor, volumen y prueba sin salir de la pantalla.',
+      ),
+      capVolumen(
+        'configuracion',
+        'es',
+        'La tarjeta «Alarma de avisos» de Configuración con el interruptor y, debajo, la barra de volumen.',
+        'En Configuración, la barra de volumen va debajo del interruptor.',
+      ),
     ],
     preguntas: [
       '¿Por qué suena el panel?',
       '¿Cómo silencio el aviso de verificaciones?',
       '¿Cómo apago la alarma del panel?',
+      '¿Cómo le bajo el volumen a la alarma?',
       '¿Cómo me llega un aviso al teléfono cuando hay una verificación?',
     ],
     pasos: [
       'Deja abierto el panel en Verificaciones: la lista se actualiza sola.',
       'Cuando suene, toca «Revisar» para abrir el documento que llegó, o «Visto» o la pantalla para callarla.',
       'Para silenciar la alarma, toca «Sonido encendido» en Configuración.',
+      'Para bajarle el volumen, toca el altavoz de la barra de arriba y mueve la barra; toca «Probar sonido» para oírlo.',
       'Para recibirlo en el teléfono, abre el panel en el teléfono, toca la tuerca de Verificaciones y «Avisarme también fuera del panel».',
     ],
     nota: 'La alarma es propia de Divoox. Solo cuentan las verificaciones de tu zona de trabajo en la lista; el sonido avisa de cualquier verificación nueva.',
@@ -4307,6 +4338,7 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
       'When a support message (a Camila case waiting for a person, or a ticket), a document or vehicle to review, or a verification ready to review comes in, a clear alarm rings once. A black bar at the top says what came in; for a document it says who and what: «New: <name> uploaded <document>», with a «Review» button that opens their file right at that document (highlighted for a few seconds). The tab title blinks: both stay until you tap «Seen», «Review» or anywhere on the screen. It rings even with the tab in the background. It doesn’t ring again when you refresh, or for what was already there when you opened the dashboard.',
       'Browsers don’t let a page play sound until you tap it once. If you see «Tap here to turn on the alert sound» when you open it, tap it once and you’re set.',
       'The “Sound on” button mutes the alarm (and turns it back on). It’s in Settings and Support; in Verifications it’s inside the gear at the top right, together with “Also notify me outside the dashboard.” It’s saved with your account: mute it on one computer and it stays muted on the other. It’s per person: it doesn’t mute your teammates.',
+      'The alarm has its own volume bar, from 0 to 100%, with a “Test sound” button to hear it at the volume you picked. You’ll find it in Settings, under the switch, and also on the speaker icon in the top bar, next to the bell: tap it and the switch and the bar open without leaving the screen you’re on (handy at night). The volume is saved with your account, like the switch, and it’s the same for every dashboard alarm (support messages, documents, verifications and the orders alarm). With the switch off none of them ring, but the banner at the top and the highlighted row stay. The panic siren does not follow this volume: it always rings at full.',
       '“Also notify me outside the dashboard” asks the browser for notification permission (only when you tap the button, never when the page opens) and sets that device to get an alert every time a verification is ready, even with the dashboard closed. Do it on your phone to have it in your pocket. On iPhone, add the dashboard to your Home Screen first.',
       'The team also gets ONE email per person when they’re ready to review (not one per photo), with their name, their city, how many are waiting and a direct link to their file, which asks you to sign in with your team account. It goes to the team list for verifications; in “Settings” each person can opt in or out.',
       'With the tab visible and someone working, the dashboard checks every 5 seconds; if nobody touches anything for ten minutes, every 30; with the tab in the background, every minute. Looking never writes anything to the database.',
@@ -4318,17 +4350,31 @@ const verificacionesEnVivo: Record<IdiomaAyuda, Guia> = {
         'The Verifications screen with a new row highlighted in green under To review.',
         'The verification that just came in, highlighted, without refreshing the page.',
       ),
+      capVolumen(
+        'acceso',
+        'en',
+        'The speaker icon in the top bar, opened, with the switch, the volume bar at 30% and “Test sound”.',
+        'The quick access: switch, volume and test without leaving the screen.',
+      ),
+      capVolumen(
+        'configuracion',
+        'en',
+        'The “Alert sound” card in Settings with the switch and, under it, the volume bar.',
+        'In Settings, the volume bar sits under the switch.',
+      ),
     ],
     preguntas: [
       'Why does the dashboard play a sound?',
       'How do I mute the verification alert?',
       'How do I turn off the dashboard alarm?',
+      'How do I lower the alarm volume?',
       'How do I get a phone alert when there’s a verification?',
     ],
     pasos: [
       'Keep the dashboard open on Verifications: the list updates on its own.',
       'When it rings, tap «Review» to open the document that came in, or «Seen» or the screen to stop it.',
       'To mute the alarm, tap “Sound on” in Settings.',
+      'To lower the volume, tap the speaker in the top bar and move the bar; tap “Test sound” to hear it.',
       'To get it on your phone, open the dashboard on your phone, tap the gear in Verifications and then “Also notify me outside the dashboard”.',
     ],
     nota: 'The alarm is Divoox’s own. The list only shows verifications in your work area; the sound alerts you to any new verification.',
@@ -4443,6 +4489,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(semaforo),
         ...tomar(['read-order-ride-file']),
         de(rastroActividad),
+        // C-PAGINA-ESTADO: lo que ve el público en divoox.com/status.
+        de(estadoPublico),
       ],
     },
     {
@@ -4546,6 +4594,10 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(celularAlRegistrarse),
         // C-AVISO-ACTUALIZAR: la última versión en la tienda y el aviso de actualizar.
         de(versionesApps),
+        // C-ANUNCIOS-CON-TOPE: el interruptor, los topes y el alcance de los anuncios emergentes.
+        de(anunciosInternosAyuda),
+        // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
+        de(repartoTurnosAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
         de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.

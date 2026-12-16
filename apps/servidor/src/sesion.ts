@@ -38,7 +38,11 @@ export type UsuarioSesion = Usuario & {
    */
   persona?: { id: string; nombre: string; correo: string };
 };
-export type Variables = { usuario: UsuarioSesion | null };
+/**
+ * `cierre`: C-SESION-OTRO-TELEFONO, por qué se cerró la sesión de la llave que llegó, si ya no existe
+ * y el servidor la cerró sin que la persona saliera (p. ej. 'otro_telefono').
+ */
+export type Variables = { usuario: UsuarioSesion | null; cierre?: string };
 
 /**
  * C-PERMISOS-FINOS: lo que una respuesta devuelve de la persona de la sesión, y nada más: los cinco
@@ -109,6 +113,16 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
           estado_papel: string | null;
         }
       >();
+    // C-SESION-OTRO-TELEFONO: la llave ya no abre ninguna sesión. Si el servidor la cerró (el conductor
+    // entró en otro teléfono), se dice el motivo en el 401 para que la app lo explique. Solo se lee
+    // aquí, con una llave que ya no sirve: no cuesta nada a las peticiones normales.
+    if (!fila) {
+      const cerrada = await c.env.DB.prepare('SELECT motivo FROM sesiones_cerradas WHERE id = ?')
+        .bind(sesionId)
+        .first<{ motivo: string }>()
+        .catch(() => null);
+      if (cerrada) c.set('cierre', cerrada.motivo);
+    }
     // C-CUENTA-UNICA-SUSPENSION: la sesión de un papel suspendido (el conductor con papeles vencidos)
     // ya no sirve; las de sus otros papeles (la app de clientes) siguen.
     if (fila && fila.estado_papel !== 'suspendido') {
@@ -201,6 +215,24 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
 
 /** C-SESION-TERMINADA: el mensaje (y la marca) de una sesión que ya no sirve. */
 export const SESION_TERMINADA = 'Tu sesión terminó. Vuelve a entrar.';
+
+/**
+ * C-REPARTIDOR-UN-TELEFONO + C-SESION-OTRO-TELEFONO (16 dic 2026): un conductor trabaja en UN solo
+ * teléfono; al entrar en otro se cierran sus sesiones de conductor anteriores (la de cliente sigue).
+ * Antes se borraban sin dejar rastro y el teléfono viejo quedaba en «Entrar» sin saber por qué; ahora
+ * cada sesión cerrada deja su motivo 30 días, para avisarle y para medir cuántas veces pasa.
+ */
+export async function cerrarSesionesDeConductor(db: D1Database, usuarioId: string) {
+  const deConductor = "usuario_id = ?1 AND (papel IS NULL OR papel = 'repartidor')";
+  await db.batch([
+    db
+      .prepare(
+        `INSERT OR REPLACE INTO sesiones_cerradas (id, motivo) SELECT id, 'otro_telefono' FROM sesiones WHERE ${deConductor}`,
+      )
+      .bind(usuarioId),
+    db.prepare(`DELETE FROM sesiones WHERE ${deConductor}`).bind(usuarioId),
+  ]);
+}
 
 export function exigir(c: Ctx, ...roles: Rol[]): UsuarioSesion {
   const u = c.get('usuario');

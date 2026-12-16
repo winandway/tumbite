@@ -163,7 +163,6 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
   );
   // Cada respuesta nueva arranca el aviso de cero (la clave de la pieza).
   const vueltas = useRef(0);
-  const [pidePanico, setPidePanico] = useState<{ zona: string; vez: number } | null>(null);
   // C-ZONA-MUNICIPIO: el filtro por municipio, guardado por empleado (C-FILTROS-GUARDADOS).
   const pref = usePreferencias('zonas', { municipio: '' });
   const filtro = pref.valores.municipio ?? '';
@@ -201,22 +200,10 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
       const r = await pedir<unknown>('PATCH', `/datos/admin/zonas/${z.id}`, { activa: !z.activa });
       const paso = pasoDeRespuesta(r);
       if (!z.activa && paso) setPasaron({ zona: z.id, paso, vez: (vueltas.current += 1) });
-      // C-PANICO-ANTES-DE-ACTIVAR: encendida sin responsable (todavía sin conductores): se pide ya.
-      if (
-        !z.activa &&
-        typeof r === 'object' &&
-        r !== null &&
-        (r as { sinResponsablePanico?: boolean }).sinResponsablePanico
-      )
-        setPidePanico({ zona: z.id, vez: (vueltas.current += 1) });
+      // C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard): encender una zona sin
+      // responsable de pánico ya no se frena ni pide el celular.
       await cargar();
     } catch (e) {
-      // C-PANICO-ANTES-DE-ACTIVAR: con conductores y sin responsable no se enciende: se pide el celular
-      // en la misma zona (casilla enfocada), no abajo de la página.
-      if (e instanceof ErrorApi && e.campo === 'responsableTelefono') {
-        setPidePanico({ zona: z.id, vez: (vueltas.current += 1) });
-        return;
-      }
       setError({ mensaje: e instanceof ErrorApi ? e.message : String(e) });
     }
   }
@@ -377,7 +364,6 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
                     z.responsableHeredadoDe)
                   : ''
               }
-              pedido={pidePanico?.zona === z.id ? pidePanico.vez : 0}
             />
             {/* C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de la zona (la bienvenida al registrarse). */}
             <GrupoZona zonaId={z.id} idioma={idioma} />

@@ -15,6 +15,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { LAMINAS, colorDeApp, comprobarIcono, comprobarLamina } from '../marca/lamina-play.mjs';
 import { googlePlay } from './google-play.mjs';
+import { IDIOMAS_PLAY } from './idiomasPlay.mjs';
 
 const RAIZ = join(import.meta.dirname, '..', '..');
 const APPS = {
@@ -22,12 +23,6 @@ const APPS = {
   'com.windoce.tumbite.driver': 'Divoox Driver (repartidor)',
   'com.windoce.tumbite.restaurants': 'Divoox Restaurants (restaurante)',
 };
-const IDIOMAS = new Map([
-  ['en-US', 'English'],
-  ['es-419', 'Español'],
-  ['es-ES', 'Español'],
-  ['es-US', 'Español'],
-]);
 const pngs = (dir) =>
   existsSync(dir)
     ? readdirSync(dir)
@@ -48,7 +43,7 @@ for (const [paquete, carpeta] of Object.entries(APPS)) {
   const lamina = LAMINAS.find((l) => l.paquete === paquete);
   if (!lamina) throw new Error(`${paquete}: sin lámina en lamina-play.mjs`);
   await comprobarIcono(readFileSync(join(base, 'icono-512.png')), colorDeApp(lamina.app), carpeta);
-  for (const idioma of new Set(IDIOMAS.values()))
+  for (const idioma of new Set([...IDIOMAS_PLAY.values()].map((i) => i.grafico)))
     await comprobarLamina(
       readFileSync(join(base, `grafico-destacado-${idioma}.png`)),
       colorDeApp(lamina.app),
@@ -58,13 +53,14 @@ for (const [paquete, carpeta] of Object.entries(APPS)) {
   await editar(async (id) => {
     const fichas = (await pedir(`/edits/${id}/listings`, { metodo: 'GET' })).listings ?? [];
     for (const { language } of fichas) {
-      const idioma = IDIOMAS.get(language);
+      const idioma = IDIOMAS_PLAY.get(language);
       if (!idioma) continue;
-      const tableta = pngs(join(base, idioma, 'Tableta'));
+      // C-FICHA-ES-US-PROPIA: si falta la carpeta de es-US, no se sube nada (nunca la de Latinoamérica).
+      const tableta = pngs(join(base, idioma.capturas, 'Tableta'));
       const piezas = {
         icon: [join(base, 'icono-512.png')],
-        featureGraphic: [join(base, `grafico-destacado-${idioma}.png`)],
-        phoneScreenshots: pngs(join(base, idioma, 'Celular')),
+        featureGraphic: [join(base, `grafico-destacado-${idioma.grafico}.png`)],
+        phoneScreenshots: pngs(join(base, idioma.capturas, 'Celular')),
         ...(tableta.length ? { sevenInchScreenshots: tableta, tenInchScreenshots: tableta } : {}),
       };
       for (const [tipo, archivos] of Object.entries(piezas)) {

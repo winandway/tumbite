@@ -7,7 +7,6 @@ import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoPanico } from './smsVenezuelaTextos';
 import { correoNoDePruebaSql } from './correosDePrueba';
-import { ErrorDatos } from './validar';
 
 /**
  * C-PANICO-ZONA (16 nov 2026, piloto de El Vigía y Tucaní; aplica a todos los países).
@@ -132,24 +131,55 @@ export async function destinosPanico(
       central: false,
     };
   }
-  const correos = await correosEquipo(env, 'sistema');
-  const { results } = await db
-    .prepare(
-      `SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1
-         AND LOWER(correo) IN (SELECT value FROM json_each(?)) LIMIT 20`,
-    )
-    .bind(JSON.stringify(correos))
-    .all<{ id: string }>()
-    .catch((e: unknown) => {
-      console.error('pánico: no se pudo buscar al equipo central', String(e));
-      return { results: [] as { id: string }[] };
-    });
   return {
     zona: z?.nombre ?? null,
     telefono: null,
-    usuarios: results.map((u) => u.id),
+    usuarios: await equipoCentralPanico(env, db),
     central: true,
   };
+}
+
+/**
+ * C-PANICO-SIEMPRE-CON-DESTINO (15 dic 2026, Gerencia por orden de Richard) — todos los países. El
+ * botón de pánico nunca queda sin destino: va a quien recibe los avisos de «sistema»; si esa lista no
+ * tiene ninguna cuenta activa, va a cualquier cuenta activa del equipo de Divoox (soporte central).
+ */
+export async function equipoCentralPanico(env: Env, db: D1Database): Promise<string[]> {
+  const correos = await correosEquipo(env, 'sistema');
+  const leer = (sql: string, ...v: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...v)
+      .all<{ id: string }>()
+      .then((r) => r.results.map((u) => u.id))
+      .catch((e: unknown) => {
+        console.error('pánico: no se pudo buscar al equipo central', String(e));
+        return [] as string[];
+      });
+  const deSistema = await leer(
+    // C-AVISOS-EQUIPO-LECTURAS: cada cuenta por su correo (índice único, sin mayúsculas), no
+    // recorriendo a todos los administradores.
+    `SELECT u.id FROM json_each(?) j CROSS JOIN usuarios u ON u.correo = j.value
+       WHERE u.rol = 'admin' AND u.activo = 1 LIMIT 20`,
+    JSON.stringify(correos),
+  );
+  if (deSistema.length) return deSistema;
+  return leer(
+    "SELECT id FROM usuarios WHERE rol = 'admin' AND activo = 1 AND es_prueba = 0 ORDER BY creado_en LIMIT 20",
+  );
+}
+
+/**
+ * Pieza de la salud: «ok» si un pánico sin responsable tiene a quién llegar; «error» si a nadie. Con la
+ * caída a cualquier cuenta activa del equipo, basta con que exista una: una sola fila (C-LECTURAS-SALUD).
+ */
+export async function saludPanicoDestino(_env: Env, db: D1Database): Promise<'ok' | 'error'> {
+  const f = await db
+    .prepare(
+      "SELECT 1 AS hay FROM usuarios WHERE rol = 'admin' AND activo = 1 AND es_prueba = 0 LIMIT 1",
+    )
+    .first<{ hay: number }>();
+  return f ? 'ok' : 'error';
 }
 
 export const enlaceMapa = (lat?: number | null, lng?: number | null) =>
@@ -436,19 +466,12 @@ export async function panicosSinAtender(db: D1Database) {
 }
 
 /**
- * C-PANICO-CENTRAL, el canario: una zona ACTIVA sin responsable de pánico con teléfono se ve en rojo
- * en el panel (y avisa una vez al equipo por el canario). El pánico de esa zona igual llega al equipo
- * central, pero alguien de la zona tiene que poder llegar en minutos.
- */
-
-/**
- * C-PANICO-SOLO-REALES (25 nov 2026, Gerencia) — todos los países. El canario y la tarjeta roja solo
+ * C-PANICO-SOLO-REALES (25 nov 2026, Gerencia) — todos los países. Los avisos de zona solo
  * cuentan una zona abierta que tiene al menos un conductor REAL que puede trabajar: cuenta que no es
  * de prueba (`es_prueba = 0` ni una cuenta de los guiones, correo `@prueba.invalid`), que no es nuestra (correo de windoce.com o «Soporte» en el nombre) y con
  * un vehículo aprobado o un plazo de papeles vigente. Fuera siempre la zona de revisión de las
  * tiendas (`VE-ZZ-REVIEW`, la usa el revisor de Apple). Una zona sin nadie que la recorra (Miami
- * antes del lanzamiento, Novi de pruebas) no pone la alarma en rojo; el día que llega un conductor
- * real, sí.
+ * antes del lanzamiento, Novi de pruebas) no genera avisos de zona.
  */
 export const ZONA_REVISION_TIENDAS = 'VE-ZZ-REVIEW';
 /** Hay al menos un conductor REAL que puede trabajar en la zona `z` (C-PANICO-SOLO-REALES). */
@@ -464,112 +487,18 @@ export const CONDUCTOR_REAL_EN_ZONA = `EXISTS (
                    OR EXISTS (SELECT 1 FROM plazo_papeles pp
                                WHERE pp.conductor_id = r.usuario_id AND pp.estado = 'en_plazo'
                                  AND pp.vence_en > datetime('now'))))`;
-const SQL_ZONAS_CON_CONDUCTORES_REALES = `
-  SELECT z.id, z.nombre, z.responsable_telefono AS t
-    FROM zonas z
-   WHERE z.activa = 1
-     AND z.id <> ?
-     AND ${CONDUCTOR_REAL_EN_ZONA}
-   LIMIT 500`;
-const zonasConConductoresReales = (db: D1Database) =>
-  db
-    .prepare(SQL_ZONAS_CON_CONDUCTORES_REALES)
-    .bind(ZONA_REVISION_TIENDAS)
-    .all<{ id: string; nombre: string; t: string | null }>();
-const MS_MEMORIA_SALUD = 60_000;
-let memoriaSalud: { db: D1Database; en: number; estado: 'ok' | 'espera' | 'error' } | null = null;
-/** Al cambiar el responsable de una zona, la salud se vuelve a mirar en la próxima llamada. */
-export const olvidarSaludPanico = () => {
-  memoriaSalud = null;
-};
-
 /**
- * C-SEMAFORO-ESPERA-DUENO (11 dic 2026, Gerencia) — Venezuela. Zonas cuyo responsable de pánico espera
- * el permiso de su dueño: Richard decidió (11 dic) dejar Valencia y Maracay sin teléfono hasta que
- * alguien acepte recibir esas emergencias (nunca se pone un número sin consentimiento). Se ven como
- * «espera» (aviso), no como «error» (roto). Cualquier OTRA zona sin responsable sigue en rojo. Al
- * ponerles teléfono salen solas de aquí (la pieza pasa a «ok»); quitar una de la lista la vuelve rojo.
+ * C-SIN-AVISO-PANICO-SIN-RESPONSABLE (15 dic 2026, orden de Richard: «quitar del panel todo aviso o
+ * alerta de pánico sin responsable… no lo quiere ver más») — todos los países. Se retiraron:
+ * - la pieza `panicoZonas` de /datos/salud (ya no se pone en rojo ni en «espera» por una zona sin
+ *   responsable, C-PANICO-CENTRAL en su parte de canario, y C-SEMAFORO-ESPERA-DUENO);
+ * - el freno de C-PANICO-ANTES-DE-ACTIVAR: encender una zona, abrir Moto/Carro o Comida, o borrarle el
+ *   teléfono ya no se rechaza ni pide el celular del responsable;
+ * - la lista roja de zonas sin responsable, el aviso de la ficha del conductor y la tarea de zona
+ *   `panico_sin_responsable`.
+ * Lo que NO se toca: un pánico real de una zona sin responsable con teléfono sigue llegando al equipo
+ * central (C-PANICO-CENTRAL, `avisarResponsableZona`), y el responsable se puede seguir poniendo en Zonas.
  */
-export const ZONAS_PANICO_ESPERAN_DUENO: ReadonlySet<string> = new Set([
-  'VE-CAR-VALENCIA',
-  'VE-ARA-MARACAY',
-]);
-
-/** Qué zonas tiene la última revisión de la pieza (solo ids de zona, nada de personas). */
-export let detallePanicoZonas: { sinResponsable: string[]; esperanDueno: string[] } | null = null;
-
-export async function saludPanicoZonas(db: D1Database): Promise<'ok' | 'espera' | 'error'> {
-  // El canario se llama a menudo: el resultado se guarda en memoria un minuto (sin escribir nada).
-  const ahora = Date.now();
-  if (memoriaSalud && memoriaSalud.db === db && ahora - memoriaSalud.en < MS_MEMORIA_SALUD)
-    return memoriaSalud.estado;
-  const { results } = await zonasConConductoresReales(db);
-  const sin = results.filter((z) => !telefonoE164(z.t)).map((z) => z.id);
-  const esperanDueno = sin.filter((id) => ZONAS_PANICO_ESPERAN_DUENO.has(id));
-  const sinResponsable = sin.filter((id) => !ZONAS_PANICO_ESPERAN_DUENO.has(id));
-  const estado = sinResponsable.length ? 'error' : esperanDueno.length ? 'espera' : 'ok';
-  detallePanicoZonas = sin.length ? { sinResponsable, esperanDueno } : null;
-  memoriaSalud = { db, en: ahora, estado };
-  return estado;
-}
-
-export async function zonasSinResponsable(db: D1Database) {
-  const { results } = await zonasConConductoresReales(db);
-  return results.filter((z) => !telefonoE164(z.t)).map((z) => ({ id: z.id, nombre: z.nombre }));
-}
-
-/**
- * C-PANICO-ANTES-DE-ACTIVAR (6 dic 2026, Gerencia) — todos los países. El aviso de «zona sin responsable
- * de pánico» tiene que llegar ANTES de que la salud se ponga en rojo (el 6 dic, VE-AGUABLANCA,
- * VE-CAJASECA y VE-NUEVABOLIVIA se abrieron con conductores y sin responsable: la salud dio 503 y frenó
- * toda publicación). Criterio:
- * - Se frena la CONFIGURACIÓN, nunca a un conductor. Encender una ciudad (Zonas, abrir Moto/Carro o
- *   Comida en Países y servicios) o borrarle el teléfono, cuando ya tiene conductores reales y quedaría
- *   sin responsable, se rechaza con el pedido del teléfono (409, casilla `responsableTelefono`). Sin
- *   conductores reales todavía, se enciende y el panel avisa.
- * - Aprobar un conductor, cambiarlo de ciudad, que elija su ciudad o que una ciudad se abra sola
- *   (C-ZONA-SE-ABRE-SOLA) nunca se frena. Si su zona quedó sin responsable, su pánico va al equipo
- *   central y el panel pide poner el de la zona; desde el 11 dic NO se copia el de otra ciudad
- *   (C-PANICO-SIN-COPIA: ningún número sin permiso de su dueño).
- */
-export const MENSAJE_SIN_RESPONSABLE_PANICO =
-  'Esta zona no tiene responsable de pánico: ponlo antes de activar conductores.';
-
-/** ¿Esta zona (activa o no) tiene al menos un conductor real? (la zona de las tiendas nunca cuenta) */
-export async function zonaTieneConductoresReales(db: D1Database, zonaId: string): Promise<boolean> {
-  const z = await db
-    .prepare(
-      `SELECT (${CONDUCTOR_REAL_EN_ZONA}) AS reales FROM zonas z WHERE z.id = ? AND z.id <> ?`,
-    )
-    .bind(zonaId, ZONA_REVISION_TIENDAS)
-    .first<{ reales: number }>();
-  return Number(z?.reales ?? 0) === 1;
-}
-
-/** ¿Esta zona tiene conductores reales y ningún responsable con teléfono válido? */
-export async function zonaConConductoresSinResponsable(
-  db: D1Database,
-  zonaId: string,
-): Promise<boolean> {
-  return (
-    (await zonaSinTelefonoPanico(db, zonaId)) && (await zonaTieneConductoresReales(db, zonaId))
-  );
-}
-
-/** ¿La zona no tiene responsable de pánico con teléfono válido? (para el aviso del panel) */
-export async function zonaSinTelefonoPanico(db: D1Database, zonaId: string): Promise<boolean> {
-  const z = await db
-    .prepare('SELECT responsable_telefono AS t FROM zonas WHERE id = ?')
-    .bind(zonaId)
-    .first<{ t: string | null }>();
-  return Boolean(z) && zonaId !== ZONA_REVISION_TIENDAS && !telefonoE164(z?.t);
-}
-
-/** Antes de encender una zona: con conductores reales y sin responsable, no se enciende. */
-export async function exigirResponsableAlActivar(db: D1Database, zonaId: string) {
-  if (await zonaConConductoresSinResponsable(db, zonaId))
-    throw new ErrorDatos(MENSAJE_SIN_RESPONSABLE_PANICO, 'responsableTelefono', 409);
-}
 
 export type ResponsableHeredado = { zonaId: string; deZonaId: string; deNombre: string };
 

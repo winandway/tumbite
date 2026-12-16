@@ -2,6 +2,7 @@ import { avisarRed } from './sondeo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
 import type { HitoDesdeApp } from './rastro';
 import type { LugarCuenta } from './lugarCuenta';
+import type { CandidatoGerenteEnvio, InvitacionGerente } from './candidatoGerente';
 
 /** C-BIENVENIDA-GRUPO-ZONA: lo que responde `GET /datos/cuentas/grupo-zona`. */
 export type RespuestaGrupoZona = {
@@ -28,6 +29,11 @@ export type RespuestaLugarCuenta = {
    * se la deja pasar sin elegirla. Un servidor viejo no la manda: entonces cuenta `lugar === null`.
    */
   falta?: boolean;
+  /**
+   * C-CANDIDATO-GERENTE: su ciudad no tiene servicio o no tiene Gerente de Zona: se le dan las gracias
+   * y se la invita a ser el Gerente de Zona. Un servidor viejo no la manda.
+   */
+  invitarGerente?: InvitacionGerente | null;
 };
 
 /** C-SIN-CIUDAD-NO-EXISTE: ¿a esta cuenta le falta su ciudad? (con la regla de un servidor viejo). */
@@ -70,8 +76,18 @@ export type OpcionesApi = {
    * en otro lado). La app corta sus sondeos y lleva a entrar. Se llama en cada 401; quien la recibe
    * se encarga de actuar una sola vez.
    */
-  alSesionTerminada?: (tokenUsado: string) => void;
+  alSesionTerminada?: (tokenUsado: string, motivo?: MotivoCierre) => void;
 };
+
+/**
+ * C-SESION-OTRO-TELEFONO (16 dic 2026): por qué el servidor cerró la sesión sin que la persona saliera.
+ * Hoy solo 'otro_telefono' (el conductor entró con su cuenta en otro teléfono).
+ */
+export type MotivoCierre = 'otro_telefono';
+export function motivoCierre(datos: unknown): MotivoCierre | undefined {
+  const m = (datos as { motivo?: unknown } | null)?.motivo;
+  return m === 'otro_telefono' ? m : undefined;
+}
 
 /** Una respuesta que tarda más que esto se corta y se cuenta como «sin conexión». */
 export const TIEMPO_PEDIDO_MS = 30_000;
@@ -213,7 +229,8 @@ export function crearApi(op: OpcionesApi) {
     // Hubo respuesta: si venía de un rato sin red, los sondeos que esperaban preguntan ya.
     avisarRed(true);
     if (!res.ok) {
-      if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
+      if (token && esSesionTerminada(res, datos))
+        op.alSesionTerminada?.(token, motivoCierre(datos));
       const d = (datos ?? {}) as { error?: string; campo?: string };
       throw new ErrorApi(
         d.error ??
@@ -264,7 +281,7 @@ export function crearApi(op: OpcionesApi) {
     }
     const datos = (await res.json().catch(() => null)) as
       (T & { error?: string; campo?: string }) | null;
-    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
+    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token, motivoCierre(datos));
     if (!res.ok)
       throw new ErrorApi(
         datos?.error ??
@@ -364,7 +381,7 @@ export function crearApi(op: OpcionesApi) {
     avisarRed(true);
     // C-FOTO-ENTREGA-IPHONE: si el servidor dijo que sí, la foto subió (algunas rutas no devuelven
     // su dirección); antes eso salía como «No se pudo subir la foto.» con la foto ya guardada.
-    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token);
+    if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token, motivoCierre(datos));
     if (!res.ok)
       throw new ErrorApi(
         datos?.error ??
@@ -441,6 +458,9 @@ export function crearApi(op: OpcionesApi) {
     /** C-REGISTRO-TODO-EL-PAIS: cambia dónde vive. Nunca responde «no disponible». */
     cambiarLugarCuenta: (lugar: LugarCuenta) =>
       pedir<RespuestaLugarCuenta>('PUT', '/datos/cuentas/lugar', { lugar }),
+    /** C-CANDIDATO-GERENTE: el formulario corto «Sé el Gerente de Zona de {zona}». */
+    candidatoGerente: (d: CandidatoGerenteEnvio) =>
+      pedir<{ ok: true; id: string }>('POST', '/datos/cuentas/candidato-gerente', d),
     /** C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona y si toca la bienvenida (una vez). */
     grupoZona: () => pedir<RespuestaGrupoZona>('GET', '/datos/cuentas/grupo-zona'),
     /** C-BIENVENIDA-GRUPO-ZONA: ya vio la bienvenida; no vuelve a salir en ningún aparato. */

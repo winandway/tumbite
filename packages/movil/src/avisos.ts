@@ -142,6 +142,7 @@ export function useAvisosCelular(
       if (!vivo) return;
       try {
         const Notifications = await import('expo-notifications');
+        const Device = await import('expo-device');
         const Constants = (await import('expo-constants')).default;
         const extra = Constants.expoConfig?.extra;
         // Android 13 o más: el canal tiene que existir ANTES de pedir el permiso para que salga la
@@ -197,6 +198,9 @@ export function useAvisosCelular(
           plataforma: Platform.OS,
           ...(idioma ? { idioma } : {}),
           ...(capacidades.length ? { capacidades } : {}),
+          // C-RASTREO-NO-SE-APAGA: marca y modelo, para medir las desconexiones por fabricante.
+          ...(Device.manufacturer ? { fabricante: Device.manufacturer } : {}),
+          ...(Device.modelName ? { modelo: Device.modelName } : {}),
         });
         registro.current = { exitoEn: Date.now(), firma, fallo: false, usuarioId: usuario.id };
       } catch (e) {

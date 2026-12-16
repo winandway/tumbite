@@ -1,0 +1,8 @@
+## C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
+
+- **Qué pidió:** la bienvenida de Camila al conductor nuevo termina, después de «Si te trabas en algún paso, escríbeme por aquí», con «Únete al grupo de WhatsApp del equipo de <Gerente>: <enlace>» y «Tu Gerente de Zona: <Gerente>, WhatsApp <número>». El nombre va con mayúscula inicial («Yuswaldo», nunca «YUSWALDO»).
+- **Cómo está hecho:** `alRegistrarseConductor` (apps/servidor/src/camila/bienvenida.ts) usa `gerenteParaConductor` (apps/servidor/src/gerenteContacto.ts), la MISMA pieza que «Tu Gerente de Zona» en Driver. Los datos salen de «Datos para mi equipo» de cada Gerente, nunca del código. El grupo sale solo si el conductor es de la zona del Gerente; si el Gerente no cargó el enlace, esa línea no sale. Sin Gerente, la bienvenida termina como antes. `nombrePropio` (packages/compartido/src/casillas.ts) arregla las mayúsculas.
+- **Canales:** chat de la app, correo y WhatsApp. Por WhatsApp sale como mensaje libre SOLO si el conductor nos escribió por WhatsApp en las últimas 24 horas (la ventana de Meta, la comprueba `enviarPorCanal`); fuera de la ventana no sale nada por ahí (no hay plantilla de Meta para la bienvenida del conductor).
+- **Prueba de WhatsApp:** «EN ROJO: por WhatsApp (dentro de las 24 horas) la bienvenida lleva el grupo de SU Gerente». Se comprobó en rojo quitando WhatsApp de los canales.
+- **Prueba:** `gerenteContacto.test.ts`, «EN ROJO: la bienvenida de Camila lleva el grupo y el WhatsApp de SU Gerente». Se comprobó en rojo haciendo que el Gerente se eligiera sin mirar al conductor.
+- **No tocar:** no elegir el Gerente de la bienvenida por otra consulta; siempre `gerenteParaConductor`.

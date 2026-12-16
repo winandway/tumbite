@@ -9,6 +9,10 @@ export async function deslizar(p: Page, testID: string, fraccion = 1) {
   const riel = p.getByTestId(testID).filter({ visible: true }).first();
   const pulgar = p.getByTestId(`${testID}-pulgar`).filter({ visible: true }).first();
   await expect(pulgar).toBeVisible({ timeout: 30_000 });
+  // C-DESLIZAR-NO-OCUPADO (16 dic 2026): mientras el deslizador espera lo anterior (conectar, cargar
+  // el inicio), ignora el gesto. La tarjeta ya dice «Conectado a 3» antes de que termine de cargar el
+  // resto, y en las máquinas lentas de GitHub la prueba deslizaba en ese rato y no pasaba nada.
+  await expect(riel).not.toHaveAttribute('aria-busy', 'true', { timeout: 30_000 });
   await riel.scrollIntoViewIfNeeded();
   // C-DESLIZAR-RECIBE-EL-TOQUE (27 nov 2026): el pulgar tiene que ser el que de verdad recibe el
   // toque. Justo después de cerrar una oferta, en las máquinas lentas de GitHub algo lo tapaba unos

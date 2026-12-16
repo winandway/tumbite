@@ -1,0 +1,5 @@
+## C-BARRA-VEHICULO-COHERENTE · La barra de activación y el vehículo dicen lo mismo (Richard, 25 nov 2026) — todos los países · servidor y panel
+
+- **Qué se rompía:** un conductor con su moto registrada en uso (en su plazo) y sin enviar veía «Vehículo registrado con su placa: le toca al conductor» en gris y «Vehículo aprobado» y «Vehículo en uso» en verde: un paso sin falta se daba por hecho.
+- **Causa y arreglo:** `barraActivacion` (`apps/servidor/src/activacion.ts`): «vehiculo_aprobado» es verde solo si el vehículo está `aprobado`, y «vehiculo_activo» solo si es el activo (`queTeFalta` devuelve `vehiculo.activo`). `vehiculo_sin_enviar` pasa al paso «Vehículo aprobado», le toca al conductor (registrado con placa = «registrado» en verde). El panel dice la falta en palabras («lo registró, falta enviarlo a revisión», `RevisionConductor.tsx`).
+- **Cómo se comprueba:** `apps/servidor/src/barraVehiculoCoherente.test.ts` (sin vehículo nada en verde; registrado en uso sin enviar: registrado y en uso verdes, aprobado pendiente del conductor) y la prueba de la barra en `VerificacionesVehiculos.test.tsx`. **Vistas en ROJO** con la barra vieja.
