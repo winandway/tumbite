@@ -45,6 +45,8 @@ export const PERMISO_REGISTROS_CONTACTO = 'registros.contacto';
 export const PERMISO_SOPORTE = 'soporte.ver';
 /** C-AVISOS-GENERALES: el Gerente de Zona escribe y manda avisos a los conductores de SU ciudad. */
 export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
+/** C-KYC-ZONA: revisar y decidir las verificaciones de SU ciudad (la bandeja del superadmin). */
+export const PERMISO_KYC_REVISAR = 'kyc.revisar';
 
 export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
   {
@@ -112,6 +114,22 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     },
     papeles: ['gerente'],
     construido: true,
+  },
+  // C-KYC-ZONA (15 dic 2026, Richard por Gerencia): los Gerentes revisan la verificación de su ciudad.
+  {
+    // C-KYC-ZONA: la MISMA bandeja de Verificaciones del superadministrador, recortada a su ciudad.
+    clave: PERMISO_KYC_REVISAR,
+    nombre: {
+      es: 'Revisar las verificaciones de su ciudad',
+      en: 'Review verifications in their city',
+    },
+    descripcion: {
+      es: 'Revisa y decide los documentos de los conductores de su ciudad (identidad, cara, licencia, seguro y vehículo), igual que Verificaciones de Divoox. La revisión automática va primero: le llegan solo los casos que el sistema no pudo aprobar solo. Cada decisión queda a su nombre.',
+      en: 'Reviews and decides the documents of drivers in their city (ID, face, license, insurance and vehicle), the same as Divoox Verifications. Automatic review goes first: they only get the cases the system could not approve on its own. Every decision is logged under their name.',
+    },
+    papeles: ['gerente', 'operaciones'],
+    construido: true,
+    delegable: true,
   },
   // ───── Declarados y cerrados: su pantalla no existe todavía (no se pueden encender) ─────
   {

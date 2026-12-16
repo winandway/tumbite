@@ -15,6 +15,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { EtiquetaPrueba } from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { HacerGerente } from './HacerGerente';
+import { rutaAdmin, useModoKycZona } from './puenteAdmin';
 import { api, pedir } from './api';
 import { FotoDeKyc } from './FotoDeKyc';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
@@ -364,7 +365,9 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
   const [bono, setBono] = useState<BonoBienvenida | null>(null);
   const [cargandoSaldo, setCargandoSaldo] = useState(false);
   const [avisoSaldo, setAvisoSaldo] = useState('');
-  const saldoConductor = useSaldoConductor(id, d?.persona?.rol === 'repartidor');
+  // C-KYC-ZONA: un Gerente revisando su ciudad no ve el saldo, ni nombra gerentes, ni libera fotos.
+  const zona = useModoKycZona();
+  const saldoConductor = useSaldoConductor(id, !zona && d?.persona?.rol === 'repartidor');
   const b = useBorrador({
     formulario: 'kyc-motivo',
     cuenta: id,
@@ -450,15 +453,21 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
   const idiomaPersona = p.idioma === 'en' ? 'en' : 'es';
   const motivos = idiomaPersona === 'en' ? MOTIVOS_FRECUENTES.en : MOTIVOS_FRECUENTES.es;
   const opciones =
-    d.kyc.estado === 'aprobado' && tiene.get('selfie')
+    !zona && d.kyc.estado === 'aprobado' && tiene.get('selfie')
       ? [{ texto: t.liberarFoto, peligro: true, alTocar: () => void liberarFoto() }]
       : [];
 
   return (
     <section className="super kyc-ficha">
-      <Enlace a={`${base}/verifications`} className="docs-volver">
-        {t.volver}
-      </Enlace>
+      {zona ? (
+        <button type="button" className="docs-volver enlace" onClick={zona.alVolver}>
+          {t.volver}
+        </button>
+      ) : (
+        <Enlace a={`${base}/verifications`} className="docs-volver">
+          {t.volver}
+        </Enlace>
+      )}
       {/* C-FICHA-CABECERA (1 dic 2026, Richard): arriba y FIJA al bajar, la foto redonda de la cara, el
           nombre, el código, la ciudad, el correo y el teléfono completos con copiar, y el estado. */}
       <CabeceraFicha
@@ -489,11 +498,11 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         telefono={p.telefono ?? ''}
         correoConfirmado={p.correoConfirmado}
         telefonoVerificado={p.telefonoVerificado}
-        foto={tiene.get('selfie') ? `/datos/admin/kyc/${id}/foto/selfie` : null}
+        foto={tiene.get('selfie') ? rutaAdmin(`/datos/admin/kyc/${id}/foto/selfie`) : null}
         luz={p.rol === 'repartidor' ? luz : null}
         idioma={idioma}
         debajo={
-          p.rol === 'repartidor' ? (
+          p.rol === 'repartidor' && !zona ? (
             <SaldoCabecera
               saldo={saldoConductor.saldo}
               bono={bono}
@@ -521,7 +530,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
                 {palabra(t.estados, d.kyc.estado)}
               </Insignia>
             )}
-            {ficha ? (
+            {ficha && !zona ? (
               <Enlace a={ficha} className="boton secundario chico">
                 {tv.ficha}
               </Enlace>
@@ -535,7 +544,7 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
       {/* C-KYC-SIMPLE (28 nov 2026): del conductor, arriba UNA luz y UNA lista de documentos con sus
           dos botones, del mismo cálculo que el reparto; debajo, sus servicios. Lo demás, en «Más
           detalles». Para un restaurante, la ficha de siempre. */}
-      {p.rol === 'repartidor' && cargandoSaldo ? (
+      {p.rol === 'repartidor' && cargandoSaldo && !zona ? (
         <FormSaldoCabecera
           conductor={{ id, nombre: p.nombre }}
           saldo={saldoConductor.saldo}
@@ -571,22 +580,24 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
           <RevisionConductor id={id} base={base} idioma={idioma} soloServicios />
           {/* C-FICHA-CABECERA: su equipo y el cargo, debajo de lo que se revisa (antes, el cuadro de
               «Hacer Gerente de Zona» empujaba los documentos hacia abajo). */}
-          <section className="kyc-gestion" data-testid="kyc-gestion">
-            <EquipoDelConductor id={id} idioma={idioma} />
-            <HacerGerente
-              usuarioId={id}
-              esGerente={esGerente}
-              base={base}
-              idioma={idioma}
-              alCambiar={cargar}
-            />
-          </section>
+          {zona ? null : (
+            <section className="kyc-gestion" data-testid="kyc-gestion">
+              <EquipoDelConductor id={id} idioma={idioma} />
+              <HacerGerente
+                usuarioId={id}
+                esGerente={esGerente}
+                base={base}
+                idioma={idioma}
+                alCambiar={cargar}
+              />
+            </section>
+          )}
         </>
       ) : null}
       {/* C-MERCHANT-POR-FOTO (29 nov 2026): un negocio se verifica foto por foto, con su zona.
           C-PERFIL-TIENDA (29 nov 2026): dentro del perfil de la tienda (Resumen, Productos, Pedidos,
           Documentos). */}
-      {p.rol !== 'repartidor' && p.rol !== 'restaurante' ? (
+      {p.rol !== 'repartidor' && p.rol !== 'restaurante' && !zona ? (
         <HacerGerente
           usuarioId={id}
           esGerente={esGerente}
@@ -848,14 +859,14 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
                 <figure key={c.id}>
                   {c.conFoto ? (
                     <img
-                      src={`/datos/admin/kyc/${id}/control/${c.id}`}
+                      src={rutaAdmin(`/datos/admin/kyc/${id}/control/${c.id}`)}
                       alt={t.controles}
                       loading="lazy"
                     />
                   ) : null}
                   {c.conGiro ? (
                     <img
-                      src={`/datos/admin/kyc/${id}/control/${c.id}?pose=giro`}
+                      src={rutaAdmin(`/datos/admin/kyc/${id}/control/${c.id}?pose=giro`)}
                       alt={t.giroDerecha}
                       loading="lazy"
                     />

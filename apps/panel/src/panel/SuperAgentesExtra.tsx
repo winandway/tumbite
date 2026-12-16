@@ -48,7 +48,7 @@ export const T_EXTRA = {
     ciudad: 'Ciudad donde atiende',
     direccion: 'Dirección del local',
     horario: 'Horario',
-    lat: 'Latitud (para «Gerentes de Zona cerca de ti»)',
+    lat: 'Latitud (para «Equipo Divoox de tu ciudad»)',
     lng: 'Longitud',
     nombrarBoton: 'Nombrar',
     nombrado: (n: string) => `${n} ya vende saldo como Gerente de Zona. Entra con su celular.`,
@@ -118,7 +118,7 @@ export const T_EXTRA = {
     ciudad: 'City where they serve',
     direccion: 'Store address',
     horario: 'Hours',
-    lat: 'Latitude (for “Zone Managers near you”)',
+    lat: 'Latitude (for “Divoox team in your city”)',
     lng: 'Longitude',
     nombrarBoton: 'Name',
     nombrado: (n: string) =>

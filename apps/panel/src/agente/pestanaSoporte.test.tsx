@@ -156,7 +156,7 @@ describe('C-SOPORTE-GERENTE: las franjas no nombran proveedores', () => {
       for (const x of textos) expect(x).not.toMatch(/deepseek|gemini|openai|claude|gpt|google/i);
     }
     expect(TEXTOS_SOPORTE.es.franja).toBe(
-      'Camila, nuestra asistente con inteligencia artificial, responde sola lo que puede. Aquí te quedan solo los casos que necesitan a una persona.',
+      'Camila, del equipo de soporte, responde lo que puede resolver. Aquí te quedan solo los casos que necesitan a alguien de tu ciudad.',
     );
     expect(T_VERIFICACION.es.automatico).toBe(
       'La revisión de documentos es automática. Aquí te quedan solo los casos que el sistema no pudo aprobar solo.',

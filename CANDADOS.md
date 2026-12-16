@@ -426,6 +426,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EMBUDO-TIEMPOS](docs/candados/C-EMBUDO-TIEMPOS.md) · C-EMBUDO-TIEMPOS · Cuántos empiezan, terminan y cuánto tardan (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-EMBUDO](docs/candados/C-EMBUDO.md) · C-EMBUDO (29 oct 2026) — todos los países
 - [C-EMPRESA-LEGAL](docs/candados/C-EMPRESA-LEGAL.md) · C-EMPRESA-LEGAL y C-PASE-WEB (31 oct 2026, LG1, pedido de Richard) — todos los países
+- [C-EN-VIVO-NO-SE-ESCONDE](docs/candados/C-EN-VIVO-NO-SE-ESCONDE.md) · C-EN-VIVO-NO-SE-ESCONDE · «En vivo» no desaparece cuando una lectura falla (15 dic 2026) — todos los países · panel del gerente
 - [C-EN-VIVO-ZONA](docs/candados/C-EN-VIVO-ZONA.md) · C-EN-VIVO-ZONA — el tablero en vivo por zona con semáforo (30 nov 2026, roadmap 0.5b-1, Richard vía Gerencia) — todos los países · panel
 - [C-ENLACE-CELULAR-UTILITY](docs/candados/C-ENLACE-CELULAR-UTILITY.md) · C-ENLACE-CELULAR-UTILITY · el botón «mandarle el enlace para verificar» sale con la plantilla aprobada como utilidad (7 dic 2026) — todos los países
 - [C-ENLACE-INVITACION](docs/candados/C-ENLACE-INVITACION.md) · C-ENLACE-INVITACION: el enlace de invitación de un repartidor abre su página, no la app Driver (10 nov 2026) — todos los países
@@ -450,6 +451,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENVIOS](docs/candados/C-ENVIOS.md) · C-ENVIOS (30 oct 2026) — todos los países (solo en pruebas)
 - [C-EQUILIBRIO](docs/candados/C-EQUILIBRIO.md) · C-EQUILIBRIO: ningún pedido deja pérdida a Tumbite (13 oct 2026)
 - [C-EQUIPO-APP](docs/candados/C-EQUIPO-APP.md) · C-EQUIPO-APP y C-APP-SIN-CIERRES — «Equipo» cerraba la app del restaurante (2 nov 2026) — todos los países
+- [C-EQUIPO-CIUDAD-DRIVER](docs/candados/C-EQUIPO-CIUDAD-DRIVER.md) · C-EQUIPO-CIUDAD-DRIVER · «Equipo Divoox de tu ciudad» en la billetera de Driver (15 dic 2026) — todos los países · servidor y Driver
 - [C-EQUIPO-CONTACTAR](docs/candados/C-EQUIPO-CONTACTAR.md) · C-EQUIPO-CONTACTAR · el Gerente encuentra y contacta a su gente desde «Mi equipo» (6 dic 2026, URGENTE, orden de Richard por Gerencia: a Yusbaldo lo llaman pidiendo carros y no sabe cómo contactar a su gente) — todos los países · servidor, Driver (celular y web) y Docs
 - [C-EQUIPO-GERENTE-DIRECTO](docs/candados/C-EQUIPO-GERENTE-DIRECTO.md) · C-EQUIPO-GERENTE-DIRECTO · Con el código del Gerente de Zona se entra directo a su equipo (30 nov 2026, orden de Richard por Gerencia) — todos los países · base, servidor y web
 - [C-EQUIPO-LIDER-CUENTA](docs/candados/C-EQUIPO-LIDER-CUENTA.md) · C-EQUIPO-LIDER-CUENTA, C-EQUIPO-LIDER-REYES, C-EQUIPO-LIDER-AVISO, C-EQUIPO-CODIGO-NO-SE-PIERDE y C-EQUIPO-JOIN-WEB — el líder ve a toda su gente desde que se registra (29 nov 2026, Richard vía Gerencia, punto 0.2b) — todos los países
@@ -709,6 +711,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-KYC-OCR](docs/candados/C-KYC-OCR.md) · C-KYC-OCR (29 oct 2026) — todos los países
 - [C-KYC-SIMPLE](docs/candados/C-KYC-SIMPLE.md) · C-KYC-SIMPLE — Verificaciones como un KYC: una luz «Puede trabajar» y una lista de documentos con sus dos botones (28 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-KYC-UN-SOLO-LUGAR](docs/candados/C-KYC-UN-SOLO-LUGAR.md) · C-KYC-UN-SOLO-LUGAR · en Verificaciones cada persona está en UN solo lugar, según su estado real (6 dic 2026, Richard vía Gerencia: «en "Aprobados" hay gente que no puede trabajar… muy confuso») — todos los países · servidor y panel del superadmin
+- [C-KYC-ZONA](docs/candados/C-KYC-ZONA.md) · C-KYC-ZONA · los Gerentes revisan la verificación de los conductores de su ciudad (15 dic 2026) — todos los países · servidor y panel del gerente
 - [C-LAMINA-PLAY-COLOR-APP](docs/candados/C-LAMINA-PLAY-COLOR-APP.md) · C-LAMINA-PLAY-COLOR-APP (26 nov 2026) — todos los países
 - [C-LECTURA-REINTENTO](docs/candados/C-LECTURA-REINTENTO.md) · C-LECTURA-REINTENTO (30 oct 2026) — todos los países
 - [C-LECTURA-SIN-CASILLA](docs/candados/C-LECTURA-SIN-CASILLA.md) · C-LECTURA-SIN-CASILLA · La lectura automática de los documentos de verificación ya no depende de la casilla del aviso (12 dic 2026, decisión de negocio de Richard por Gerencia) — todos los países · servidor, panel, política y términos
@@ -1200,6 +1203,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SOLO-EFECTIVO](docs/candados/C-SOLO-EFECTIVO.md) · C-SOLO-EFECTIVO · Franja «Solo recibes carreras en efectivo» en Driver (Richard, conductor real de Tucaní, 23 nov 2026) — países con pago a celular (Venezuela, Perú)
 - [C-SOLO-LO-TERMINADO](docs/candados/C-SOLO-LO-TERMINADO.md) · C-SOLO-LO-TERMINADO y C-LOGO-PORTADA (3 nov 2026, Richard). Todos los países.
 - [C-SOPORTE-GERENTE](docs/candados/C-SOPORTE-GERENTE.md) · C-SOPORTE-GERENTE · la bandeja de soporte del gerente y las franjas de lo automático (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del gerente
+- [C-SOPORTE-RESUELTO-QUEDA](docs/candados/C-SOPORTE-RESUELTO-QUEDA.md) · C-SOPORTE-RESUELTO-QUEDA · un chat resuelto no vuelve a pendientes si la persona solo dice «gracias» antes (15 dic 2026) — todos los países · servidor
 - [C-SOPORTE-UN-BUZON](docs/candados/C-SOPORTE-UN-BUZON.md) · C-SOPORTE-UN-BUZON — el correo de soporte de cada app (1 nov 2026, orden de Richard, todos los países)
 - [C-SQL-LOCAL-OCUPADA](docs/candados/C-SQL-LOCAL-OCUPADA.md) · C-SQL-LOCAL-OCUPADA (3 nov 2026). Todos los países.
 - [C-STRIPE-AVISO-EN-VUELTA](docs/candados/C-STRIPE-AVISO-EN-VUELTA.md) · C-STRIPE-AVISO-EN-VUELTA · nunca se borra el aviso de Stripe de una vista previa que sigue probando (16 dic 2026, sesión DevEx por orden de Gerencia: medir la vista previa en rojo) — todos los países · vistas previas por rama

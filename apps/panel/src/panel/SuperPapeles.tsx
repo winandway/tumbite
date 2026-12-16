@@ -17,6 +17,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
+import { rutaAdmin, useModoKycZona } from './puenteAdmin';
 import { fechaSuper } from './horario';
 import './superPapeles.css';
 
@@ -542,6 +543,8 @@ export function PapelesConductor({
   idioma: Idioma;
   completa?: boolean;
 }) {
+  // C-KYC-ZONA: dar plazo de papeles es del superadmin.
+  const zona = useModoKycZona();
   const t = enIdioma(T, idioma);
   const [v, setV] = useState<Verificacion | null>(null);
   const [error, setError] = useState('');
@@ -701,13 +704,13 @@ export function PapelesConductor({
               return (
                 <figure key={f.paso} className="papeles-foto" data-testid={`foto-${f.paso}`}>
                   <a
-                    href={`/datos/admin/verificacion/${id}/foto/${foto.id}`}
+                    href={rutaAdmin(`/datos/admin/verificacion/${id}/foto/${foto.id}`)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     <img
                       className={f.paso === 'cara' ? 'redonda' : undefined}
-                      src={`/datos/admin/verificacion/${id}/foto/${foto.id}`}
+                      src={rutaAdmin(`/datos/admin/verificacion/${id}/foto/${foto.id}`)}
                       alt={nombre}
                       loading="lazy"
                     />
@@ -763,7 +766,7 @@ export function PapelesConductor({
           ) : null}
         </>
       ) : null}
-      {v.plazo.estado === 'sin_plazo' ? (
+      {v.plazo.estado === 'sin_plazo' && !zona ? (
         <p>
           <button type="button" className="enlace" onClick={() => void darPlazo()}>
             {t.darPlazo}
