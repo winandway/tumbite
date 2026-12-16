@@ -19,6 +19,8 @@ describe('C-RELOJ-MEDIA-HORA-ESCALONADA', () => {
     for (const m of minutos) {
       expect(m).toBeGreaterThan(0);
       expect(m).toBeLessThan(30);
+      // Nunca un múltiplo de cinco: ahí van las horarias escalonadas y lo de dinero.
+      expect(m % 5).not.toBe(0);
     }
     expect(new Set(minutos).size).toBe(minutos.length);
     const ocupados = new Set(horarias.map((t) => (t.minuto ?? 0) % 30));
@@ -33,10 +35,10 @@ describe('C-RELOJ-MEDIA-HORA-ESCALONADA', () => {
   });
 
   it('una que espera su minuto no corre antes, y corre en la segunda media hora también', () => {
-    const t = { cada: 'media_hora' as const, minuto: 11 };
+    const t = { cada: 'media_hora' as const, minuto: 13 };
     expect(yaEsSuMinuto(t, '2026-12-16T14:30')).toBe(false);
-    expect(yaEsSuMinuto(t, '2026-12-16T14:41')).toBe(true);
+    expect(yaEsSuMinuto(t, '2026-12-16T14:43')).toBe(true);
     expect(yaEsSuMinuto(t, '2026-12-16T14:10')).toBe(false);
-    expect(yaEsSuMinuto(t, '2026-12-16T14:11')).toBe(true);
+    expect(yaEsSuMinuto(t, '2026-12-16T14:13')).toBe(true);
   });
 });
