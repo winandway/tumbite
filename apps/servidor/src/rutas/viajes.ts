@@ -326,14 +326,14 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
-  // C-OFERTA-15-SEGUNDOS: lo que duró ESTA oferta solo sirve para el texto; la respuesta no cambia.
+  // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta solo sirve para el texto; la respuesta no cambia.
   const { segundos: duro, ...estado } = leido;
   if (estado.disponible) return c.json(estado);
   const texto = textoNoDisponible(
     estado.motivo,
     idiomaDeLaPeticion((n) => c.req.header(n)),
     {
-      // C-OFERTA-15-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
+      // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
       segundos: comida ? SEGUNDOS_OFERTA_COMIDA : (duro ?? SEGUNDOS_OFERTA_OPERACION),
       comida,
     },
