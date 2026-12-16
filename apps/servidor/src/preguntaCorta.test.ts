@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cerrarSesionesDeConductor } from './sesion';
 import { mundo } from './pruebas/ayuda';
@@ -563,4 +565,70 @@ describe('C-PREGUNTA-CORTA · la lista de servicios que se muestra se guarda un 
     );
     expect(await leeLaLista()).toBe(true);
   }, 120_000);
+});
+
+describe('C-PREGUNTA-CORTA · encendida, las apps de hoy siguen igual', () => {
+  /** La forma de una respuesta: sus llaves y tipos en todos los niveles (los valores cambian con la hora). */
+  const forma = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(forma);
+    if (v && typeof v === 'object')
+      return Object.fromEntries(
+        Object.keys(v)
+          .sort()
+          .map((k) => [k, forma((v as Record<string, unknown>)[k])]),
+      );
+    return v === null ? null : typeof v;
+  };
+
+  it('Driver, Merchant y la app Divoox que no la preguntan reciben lo mismo con la pregunta corta encendida en todas', async () => {
+    const { p, m, admin } = await comida();
+    const { rep } = await p.hastaPorPagar();
+    const rutas: [string, string][] = [
+      ...[
+        '/datos/conductor/panel-servicios',
+        '/datos/v1/flex/conductor/rutas',
+        '/datos/repartidor/estado',
+        '/datos/repartidor/ofertas',
+        '/datos/conductor/operaciones/actual',
+        '/datos/conductor/operaciones/ofertas',
+        '/datos/billetera',
+      ].map((ruta): [string, string] => [ruta, rep.token]),
+      ['/datos/restaurante/pedidos', p.r.dueno.token],
+      ['/datos/mis-pedidos', p.e.cliente.token],
+    ];
+    const leer = async () => {
+      const vistas: unknown[] = [];
+      for (const [ruta, token] of rutas) {
+        const r = await m.llamar('GET', ruta, undefined, token);
+        vistas.push([ruta, r.estado, forma(r.datos)]);
+      }
+      return vistas;
+    };
+    await leer(); // el sondeo de siempre reparte lo que tenga pendiente antes de comparar
+    const antes = await leer();
+    for (const app of ['driver', 'restaurante', 'panel', 'cliente'])
+      await encender(m, admin, app, 'todas');
+    expect(await leer()).toEqual(antes);
+    // Y la app que sí la sabe usar la ve encendida en la pregunta siguiente.
+    expect((await sello(m, rep.token, 'app=driver')).activa).toBe(true);
+  }, 120_000);
+
+  it('solo la pregunta corta lee su interruptor: ninguna otra pieza del servidor lo mira', () => {
+    const raiz = new URL('.', import.meta.url).pathname;
+    const quienes: string[] = [];
+    const recorrer = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const ruta = join(dir, e.name);
+        if (e.isDirectory()) recorrer(ruta);
+        else if (
+          e.name.endsWith('.ts') &&
+          !e.name.endsWith('.test.ts') &&
+          /pregunta_corta|CLAVE_PREGUNTA_CORTA/.test(readFileSync(ruta, 'utf8'))
+        )
+          quienes.push(relative(raiz, ruta));
+      }
+    };
+    recorrer(raiz);
+    expect(quienes).toEqual(['preguntaCorta.ts']);
+  });
 });
