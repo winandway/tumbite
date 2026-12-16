@@ -266,8 +266,14 @@ import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
-import { respaldo, ultimoErrorRespaldo } from './respaldo';
-import { type CopiaHecha, almacenDeCopias, estadoCopia, ultimaCopiaCompleta } from './copiaBase';
+import { respaldo } from './respaldo';
+import {
+  type CopiaHecha,
+  almacenDeCopias,
+  estadoCopia,
+  falloRecienteDeCopia,
+  ultimaCopiaCompleta,
+} from './copiaBase';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -935,7 +941,16 @@ app.get('/datos/salud', async (c) => {
       return undefined;
     });
     copia = leida ?? null;
-    piezas.respaldo = ultimoErrorRespaldo || leida === undefined ? 'error' : estadoCopia(copia);
+    const estado = leida === undefined ? 'error' : estadoCopia(copia);
+    // Un fallo de la copia en la última hora, anotado en la base (igual en todas las instancias).
+    const fallo =
+      estado !== 'error' && c.env.DB
+        ? await falloRecienteDeCopia(c.env.DB).catch((e: unknown) => {
+            console.error('salud: fallo de la copia', e);
+            return null;
+          })
+        : null;
+    piezas.respaldo = fallo ? 'error' : estado;
   }
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por

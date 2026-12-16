@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { app } from './app';
 import {
   almacenDeCopias,
+  anotarErrorCopia,
   CLAVE_COPIA,
+  CLAVE_VUELTA,
   HORAS_MAXIMAS_ENTRE_COPIAS,
   avanzarCopia,
   copiaDelReloj,
@@ -430,5 +432,184 @@ describe('por partes, con un solo copiador a la vez (F0-9)', () => {
     expect(sigue.ok).toBe(true);
     expect(sigue.tablas).toBeGreaterThan(10);
     expect((await pedir()).omitido).toBe(true);
+  });
+});
+
+/**
+ * Lo que encontró la revisión independiente de F0-9 (16 dic 2026), cada punto con su prueba en rojo
+ * contra el código de antes: una copia nueva borraba la del día antes de tener la suya; las tablas
+ * sin rowid se copiaban enteras; el fallo vivía en la memoria de una instancia; y la copia podía
+ * correr encima de una restauración a medias.
+ */
+describe('nunca se borra una copia buena antes de tener otra (F0-9, revisión)', () => {
+  const TODO = { ms: 60_000, filas: Number.POSITIVE_INFINITY };
+  type Almacen = ReturnType<typeof crearAlmacenPruebas>;
+  const texto = (r2: Almacen, clave: string) =>
+    new TextDecoder().decode(r2.datos.get(clave)?.bytes);
+  const deLaCarpeta = (r2: Almacen, carpeta: string) =>
+    new Map(
+      [...r2.datos.keys()]
+        .filter((k) => k.startsWith(`respaldos/${carpeta}/`))
+        .map((k) => [k, texto(r2, k)]),
+    );
+  const contar = async (db: D1Database, tabla: string) =>
+    Number(
+      (await db.prepare(`SELECT COUNT(*) AS n FROM "${tabla}"`).first<{ n: number }>())?.n ?? 0,
+    );
+
+  it('una copia a pedido el mismo día va a su propia carpeta: la del día queda intacta', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket, RELOJ_SECRETO: SEC });
+    await m.cuenta('cliente', 'Ana Copia');
+    const primera = await avanzarCopia(m.DB, r2.bucket, 'nueva', TODO, {
+      ahora: en('2026-12-17T08:00:30Z'),
+    });
+    expect(primera).toMatchObject({ terminada: { dia: '2026-12-17' } });
+    const laDelDia = deLaCarpeta(r2, '2026-12-17');
+    expect(laDelDia.size).toBeGreaterThan(10);
+
+    const beto = await m.cuenta('cliente', 'Beto Después');
+    const segunda = await avanzarCopia(m.DB, r2.bucket, 'nueva', TODO, {
+      ahora: en('2026-12-17T10:15:42Z'),
+    });
+    expect(segunda).toMatchObject({ terminada: { dia: '2026-12-17-101542' } });
+    // La del día, archivo por archivo, como estaba.
+    expect(deLaCarpeta(r2, '2026-12-17')).toEqual(laDelDia);
+    expect(await ultimaCopiaCompleta(r2.bucket)).toMatchObject({ dia: '2026-12-17-101542' });
+
+    // La de la hora se restaura como cualquier otra, también por la ruta.
+    await m.DB.prepare("UPDATE usuarios SET nombre = 'Beto Cambiado' WHERE id = ?")
+      .bind(beto.id)
+      .run();
+    const pedir = async (extra = '') =>
+      (await (
+        await m.crudo(`/datos/respaldo/restaurar?dia=2026-12-17-101542${extra}`, {
+          method: 'POST',
+          headers: { 'x-reloj-secreto': SEC },
+        })
+      ).json()) as { ok: boolean; enCurso?: boolean; terminada?: boolean };
+    let r = await pedir('&desdeCero=1');
+    for (let i = 0; r.enCurso && i < 50; i++) r = await pedir();
+    expect(r).toMatchObject({ ok: true, terminada: true });
+    expect(
+      (
+        await m.DB.prepare('SELECT nombre FROM usuarios WHERE id = ?')
+          .bind(beto.id)
+          .first<{ nombre: string }>()
+      )?.nombre,
+    ).toBe('Beto Después');
+
+    // La ruta dice en qué carpeta quedó cada copia: el ensayo restaura esa, no la del día.
+    const pedida = (await (
+      await m.crudo('/datos/respaldo', { method: 'POST', headers: { 'x-reloj-secreto': SEC } })
+    ).json()) as { ok: boolean; dia?: string };
+    expect(pedida.ok).toBe(true);
+    expect(texto(r2, `respaldos/${pedida.dia}/_copia.json`)).toContain('"completa"');
+  });
+
+  it('el día del cambio, el reloj no borra la copia de esta madrugada (de antes, sin marca)', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    // La copia de las 03:07, hecha por GitHub antes del cambio: sin marca.
+    const subido = new Date('2026-12-17T03:07:00Z');
+    for (const t of ['usuarios', 'pedidos'])
+      r2.datos.set(`respaldos/2026-12-17/${t}.json`, {
+        bytes: new TextEncoder().encode('[]'),
+        subido,
+      });
+    const laDeAntes = deLaCarpeta(r2, '2026-12-17');
+    const env = { BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env;
+    const r = await copiaDelReloj(env, m.DB, {
+      ahora: en('2026-12-17T08:00:30Z'),
+      presupuesto: TODO,
+    });
+    expect(r).toMatchObject({ terminada: { dia: '2026-12-17-080030', origen: 'reloj' } });
+    expect(deLaCarpeta(r2, '2026-12-17')).toEqual(laDeAntes);
+  });
+
+  it('una tabla sin rowid grande también va por partes, por su llave, y vuelve entera', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await m.DB.exec(
+      'CREATE TABLE zz_sin_fila (a TEXT NOT NULL, b INTEGER NOT NULL, n TEXT, PRIMARY KEY (a, b)) WITHOUT ROWID',
+    );
+    await m.DB.exec(
+      "WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 45) INSERT INTO zz_sin_fila (a, b, n) SELECT char(97 + i % 3), i, 'fila ' || i FROM s",
+    );
+    const r = await avanzarCopia(m.DB, r2.bucket, 'nueva', TODO, {
+      filasTablaChica: 5,
+      filasPorParte: 10,
+    });
+    expect('terminada' in r).toBe(true);
+    const dia = 'terminada' in r ? r.terminada.dia : '';
+    const partes = [...r2.datos.keys()].filter((k) =>
+      (k.split('/').at(-1) ?? '').startsWith('zz_sin_fila.'),
+    );
+    expect(partes.length).toBe(5);
+    const filas = partes.flatMap((k) => JSON.parse(texto(r2, k)) as { a: string; b: number }[]);
+    expect(partes.every((k) => (JSON.parse(texto(r2, k)) as unknown[]).length <= 10)).toBe(true);
+    expect(new Set(filas.map((f) => `${f.a}:${f.b}`)).size).toBe(45);
+    expect(filas.length).toBe(45);
+
+    await m.DB.exec('DELETE FROM zz_sin_fila WHERE b > 9');
+    await restaurarDesdeRespaldo(m.DB, r2.bucket, dia);
+    expect(await contar(m.DB, 'zz_sin_fila')).toBe(45);
+  });
+
+  it('un fallo de la copia se anota en la base: la salud lo ve y el siguiente paso bueno lo borra', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await copiaHecha(r2.bucket, 2);
+    expect((await salud(m.DB, r2.bucket)).piezas.respaldo).toBe('ok');
+    await anotarErrorCopia(m.DB, new Error('el almacén no contestó'));
+    expect((await salud(m.DB, r2.bucket)).piezas.respaldo).toBe('error');
+    // Un paso bueno, aunque la copia no termine, ya lo borra.
+    const paso = await avanzarCopia(m.DB, r2.bucket, 'nueva', { ms: 60_000, filas: 1 });
+    expect('avanza' in paso).toBe(true);
+    expect((await salud(m.DB, r2.bucket)).piezas.respaldo).toBe('ok');
+    // Un fallo de hace más de una hora ya no pinta la salud (la regla de las 25 horas sigue).
+    await anotarErrorCopia(m.DB, new Error('viejo'), new Date(Date.now() - 2 * HORA));
+    expect((await salud(m.DB, r2.bucket)).piezas.respaldo).toBe('ok');
+  });
+
+  it('mientras se restaura la base nadie copia, y la vuelta no empieza con un copiador en su turno', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket, RELOJ_SECRETO: SEC });
+    await m.cuenta('cliente', 'Ana Copia');
+    const hecha = await avanzarCopia(m.DB, r2.bucket, 'nueva', TODO);
+    const dia = 'terminada' in hecha ? hecha.terminada.dia : '';
+
+    // Una vuelta a medias (su marca en la base): ni el reloj ni una copia a pedido copian.
+    await m.DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
+      .bind(
+        CLAVE_VUELTA,
+        JSON.stringify({ plan: new Date().toISOString(), dia, hechos: 3, filas: 10 }),
+      )
+      .run();
+    const antes = await escrituras(m.DB);
+    expect(await avanzarCopia(m.DB, r2.bucket, 'reloj', TODO)).toEqual({
+      saltada: 'restaurando',
+    });
+    expect(await escrituras(m.DB)).toBe(antes);
+    const pedida = await app.request(
+      '/datos/respaldo',
+      { method: 'POST', headers: { 'x-reloj-secreto': SEC } },
+      { DB: m.DB, BUCKET: r2.bucket, RELOJ_SECRETO: SEC },
+    );
+    expect(pedida.status).toBe(409);
+    await m.DB.prepare('DELETE FROM config WHERE clave = ?').bind(CLAVE_VUELTA).run();
+
+    // Un copiador con su turno: la vuelta no vacía nada.
+    await m.DB.prepare('INSERT OR REPLACE INTO config (clave, valor) VALUES (?, ?)')
+      .bind(
+        CLAVE_COPIA,
+        JSON.stringify({ dueno: 'otro', hasta: new Date(Date.now() + 60_000).toISOString() }),
+      )
+      .run();
+    const usuarios = await contar(m.DB, 'usuarios');
+    await expect(restaurarDesdeRespaldo(m.DB, r2.bucket, dia)).rejects.toThrow(
+      'Hay una copia de la base en curso',
+    );
+    expect(await contar(m.DB, 'usuarios')).toBe(usuarios);
   });
 });

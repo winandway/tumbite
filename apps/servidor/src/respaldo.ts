@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import {
   almacenDeCopias,
+  anotarErrorCopia,
+  esCarpetaDeCopia,
   CLAVE_COPIA_RELOJ,
   PRESUPUESTO_LLAMADA_COPIA,
   avanzarCopia,
@@ -16,7 +18,8 @@ import { ErrorDatos, leerCuerpo } from './validar';
 /**
  * Copia de seguridad diaria de la base: cada tabla se vuelca a JSON en el almacén del sitio
  * (`respaldos/AAAA-MM-DD/<tabla>.json`; una tabla grande, en partes `<tabla>.p2.json`, …) con la
- * marca `_copia.json`. Desde C-COPIA-A-SU-HORA la hace el reloj de cada minuto a las 08:00 UTC, por
+ * marca `_copia.json`. Una copia a pedido en un día que ya tiene la suya va a
+ * `respaldos/AAAA-MM-DD-HHMMSS/`: nunca se borra una copia buena antes de tener otra. Desde C-COPIA-A-SU-HORA la hace el reloj de cada minuto a las 08:00 UTC, por
  * partes (copiaBase.ts); GitHub la pide en cada vuelta de respaldo. Se guardan los últimos 30 días.
  */
 export const respaldo = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -25,12 +28,6 @@ export { DIAS_QUE_SE_GUARDAN } from './copiaBase';
 export { restaurarDesdeRespaldo } from './vueltaCopia';
 
 export let ultimoRespaldo: { cuando: string; tablas: number; filas: number } | null = null;
-export let ultimoErrorRespaldo: { cuando: string; motivo: string } | null = null;
-
-/** Lo anota la copia del reloj: un fallo se ve en la salud como el de una copia pedida por GitHub. */
-export function anotarResultadoCopia(error: unknown | null) {
-  ultimoErrorRespaldo = error ? { cuando: new Date().toISOString(), motivo: String(error) } : null;
-}
 
 async function igualesSeguro(a: string, b: string): Promise<boolean> {
   const h = async (x: string) =>
@@ -45,10 +42,8 @@ respaldo.post('/respaldo', async (c) => {
   if (!secreto || dado.length !== secreto.length || !(await igualesSeguro(dado, secreto)))
     throw new ErrorDatos('No encontrado.', undefined, 404);
   const almacen = almacenDeCopias(c.env);
-  if (!almacen) {
-    ultimoErrorRespaldo = { cuando: new Date().toISOString(), motivo: 'Sin almacén (BUCKET).' };
-    throw new ErrorDatos('El almacén no está disponible.', undefined, 503);
-  }
+  // Sin almacén la salud ya lo muestra («pendiente»): no hay copia que anotar.
+  if (!almacen) throw new ErrorDatos('El almacén no está disponible.', undefined, 503);
   // C-COPIA-A-SU-HORA: con ?siHaceFalta=1 (el reloj de GitHub, en cada vuelta) sigue la copia que va
   // en curso o la hace si desde las 08:00 UTC no empezó ninguna completa. Sin él (a pedido, antes de
   // publicar): una copia nueva y entera, aunque hoy ya haya otra.
@@ -60,7 +55,19 @@ respaldo.post('/respaldo', async (c) => {
       siHaceFalta ? 'si_hace_falta' : 'nueva',
       PRESUPUESTO_LLAMADA_COPIA,
     );
-    if ('saltada' in r) return c.json({ ok: true, omitido: true });
+    if ('saltada' in r) {
+      // C-VUELTA-POR-PARTES: mientras se restaura la base no se copia. A pedido, se dice claro.
+      if (r.saltada === 'restaurando' && !siHaceFalta)
+        return c.json(
+          {
+            ok: false,
+            restaurando: true,
+            error: 'Se está restaurando la base. Pide la copia cuando termine.',
+          },
+          409,
+        );
+      return c.json({ ok: true, omitido: true });
+    }
     if ('ocupada' in r) {
       if (siHaceFalta) return c.json({ ok: true, omitido: true, enCurso: true });
       return c.json(
@@ -78,11 +85,14 @@ respaldo.post('/respaldo', async (c) => {
       tablas: r.terminada.tablas ?? 0,
       filas: r.terminada.filas ?? 0,
     };
-    ultimoErrorRespaldo = null;
-    return c.json({ ok: true, ...ultimoRespaldo });
+    // La carpeta de la copia: el día, o el día y la hora si hoy ya había una (para restaurarla).
+    return c.json({ ok: true, dia: r.terminada.dia, ...ultimoRespaldo });
   } catch (e) {
-    ultimoErrorRespaldo = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('respaldo:', e);
+    // En la base, para que la salud lo vea igual desde cualquier instancia (lo borra el paso bueno).
+    await anotarErrorCopia(base(c), e).catch((x: unknown) =>
+      console.error('respaldo: no se pudo anotar el fallo', x),
+    );
     throw new ErrorDatos('No se pudo hacer la copia de seguridad.', undefined, 503);
   }
 });
@@ -150,7 +160,9 @@ respaldo.post('/respaldo/restaurar', async (c) => {
   const almacen = almacenDeCopias(c.env);
   if (!almacen) return c.json({ error: 'Sin almacén (BUCKET).' }, 503);
   const dia = String(c.req.query('dia') ?? '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return c.json({ error: 'Falta el día (AAAA-MM-DD).' }, 400);
+  // La carpeta de la copia: el día, o el día y la hora (una copia a pedido en un día que ya tenía).
+  if (!esCarpetaDeCopia(dia))
+    return c.json({ error: 'Falta la copia (AAAA-MM-DD o AAAA-MM-DD-HHMMSS).' }, 400);
   // C-VUELTA-POR-PARTES: un paso por llamada; quien la pide repite mientras diga «enCurso».
   const r = await avanzarVuelta(base(c), almacen, dia, {
     desdeCero: c.req.query('desdeCero') === '1',

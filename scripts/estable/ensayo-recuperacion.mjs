@@ -226,7 +226,9 @@ async function principal() {
     `antes: ${Object.keys(antes.filas).length} tablas, ${totalFilas} filas, ${Object.keys(antes.dinero).length} saldos del libro, ${Object.values(antes.viajes).reduce((s, n) => s + n, 0)} viajes`,
   );
   const respaldo = await medir('respaldo', () => llamar(url, '/datos/respaldo', secreto));
-  const dia = new Date().toISOString().slice(0, 10);
+  // La carpeta de ESTA copia: si hoy ya había una (otro ensayo), la nueva va a su carpeta con la hora
+  // y la del día no se toca (C-COPIA-A-SU-HORA). Restaurar la del día sería restaurar otra copia.
+  const dia = respaldo.respuesta.dia ?? new Date().toISOString().slice(0, 10);
 
   const inicioCaida = Date.now();
   await medir('daño a propósito', () => {

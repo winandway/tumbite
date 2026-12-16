@@ -15,9 +15,17 @@ seguridad. Está escrito para que otra persona del equipo, u otra IA sin memoria
   al restaurar, todo el mundo tiene que volver a entrar.
 - **Dónde:** en el almacén de archivos del mismo sitio, en `respaldos/AAAA-MM-DD/<tabla>.json`. Una
   tabla grande va en partes: `<tabla>.json`, `<tabla>.p2.json`, `<tabla>.p3.json`… Cada carpeta lleva
-  su marca `_copia.json`: `en_curso` mientras se copia y `completa` (con su hora de inicio y de fin)
-  al terminar. **Solo se restaura una carpeta con la marca `completa`**; una carpeta vieja sin marca
-  es de antes de este cambio. Se guardan los últimos 30 días.
+  su marca `_copia.json`: `en_curso` mientras se copia y `completa` (con su hora de inicio y de fin
+  y cuántos archivos dejó) al terminar. **Solo se restaura una carpeta con la marca `completa` y
+  todos sus archivos**; una carpeta vieja sin marca es de antes de este cambio. Se guardan los
+  últimos 30 días.
+- **Una copia buena nunca se borra antes de tener otra.** Si el día ya tiene su copia completa, una
+  copia nueva (a pedido, o la del reloj cuando la de la madrugada la hizo GitHub) va a su propia
+  carpeta con la hora UTC en que empezó: `respaldos/AAAA-MM-DD-HHMMSS/`. Para restaurar se usa ese
+  nombre entero en lugar del día.
+- **No es una foto de un solo instante.** «Completa» quiere decir que están todas las tablas; entre
+  la primera y la última pasan unos minutos, así que puede traer un hijo sin su padre. La vuelta lo
+  cuenta en `llavesRotas` (sección 3).
 - **Cómo se vigila:** la pieza `respaldo` de `/datos/salud` dice `ok` si la última copia completa
   terminó hace menos de 25 horas y `error` si es más vieja (rojo y aviso al equipo, sin tumbar el
   sitio). `atrasado` es solo un almacén que nunca tuvo una copia. Mira el almacén de verdad, no una
@@ -56,12 +64,18 @@ de pruebas. Necesita el visto bueno de Richard (fila 4.1 de
    los secretos del repositorio:
    `POST https://staging.tumbite.com/datos/respaldo/restaurar?dia=AAAA-MM-DD&desdeCero=1` con la
    cabecera `x-reloj-secreto`.
+   (o `dia=AAAA-MM-DD-HHMMSS`, si la copia elegida está en una carpeta con hora).
    **Va por pasos (C-VUELTA-POR-PARTES):** cada llamada carga un trozo acotado y responde
    `{ ok: true, enCurso: true, hechos, de }` mientras falte. Se vuelve a llamar (sin `desdeCero`)
-   hasta que responda `terminada`. El guion `scripts/estable/ensayo-recuperacion.mjs` ya lo hace solo.
-   Mientras dura, el reloj de pruebas debería estar parado: la base está a medio cargar y sin
-   disparadores. Si una llamada falla a mitad, se arregla la causa y se vuelve a pedir con
-   `desdeCero=1`: vacía otra vez y no pierde los disparadores.
+   hasta que responda `terminada`, de a una llamada por vez (si van dos a la vez, una responde 409 y
+   no carga nada). El guion `scripts/estable/ensayo-recuperacion.mjs` ya lo hace solo.
+   Antes de vaciar, revisa que la copia tenga todos sus archivos (si falta uno, 409 y no toca nada) y
+   que no haya un copiador en su turno (409: se espera unos minutos). Vacía TODAS las tablas, también
+   las sesiones (todos vuelven a entrar) y las que nacieron después de la copia. Mientras dura, la
+   base está a medio cargar y sin disparadores, y ninguna copia corre (la marca
+   `config.respaldo_vuelta` lo impide hasta el final; no vence sola). Si una llamada falla a mitad,
+   se arregla la causa y se vuelve a pedir con `desdeCero=1`: vacía otra vez y no pierde los
+   disparadores. Un día sin copia responde 404.
 3. La última respuesta dice cuántas tablas y filas volvieron y cuántas llaves quedaron rotas:
    `{ ok: true, terminada: true, tablas, filas, llavesRotas }`. `llavesRotas` mayor que cero quiere
    decir que la copia (hecha por partes) trajo filas de un hijo sin su padre: se revisan con
@@ -92,21 +106,27 @@ borraría pedidos y dinero reales. Si alguna vez hiciera falta:
 
 1. Parar las publicaciones: avisar al equipo y no hacer `git push` a `main`.
 2. Hacer una copia nueva de cómo está la base ahora, aunque esté dañada. Se lanza desde GitHub
-   Actions → «reloj» → «Run workflow» con «respaldo» marcado. Así se puede volver atrás.
+   Actions → «reloj» → «Run workflow» con «respaldo» marcado. Así se puede volver atrás. Si el día
+   ya tenía su copia, la nueva va a su propia carpeta con la hora: la buena del día no se toca.
+   Después, **apagar la copia del reloj** (Configuración → «Copia de la base») hasta terminar: la
+   restauración a mano no deja la marca de la vuelta, y una copia en medio copiaría la base a medio
+   cargar. Se vuelve a encender en el paso 6.
 3. Bajar del almacén los JSON del día elegido, con la API de YaDominios Cloud y el token del sitio.
    Solo un día cuya marca `_copia.json` diga `completa`; una tabla en partes se junta en orden
    (`<tabla>.json`, `.p2`, `.p3`…), como hace `restaurarDesdeRespaldo`.
 4. Ensayar primero en el sitio de pruebas, con el paso 3 de arriba y esos mismos archivos.
 5. Con el ensayo en verde, cargar las tablas en producción por la API de consultas de YaDominios
    (`POST https://yapanel.yadominios.com/api/hosting/db/query`), con el mismo método de
-   `apps/servidor/src/vueltaCopia.ts` (C-VUELTA-POR-PARTES): primero quitar los disparadores
-   (guardando su SQL) y vaciar las tablas de la copia; después, lote por lote, cada llamada con
+   `apps/servidor/src/vueltaCopia.ts` (C-VUELTA-POR-PARTES): primero contar los archivos contra la
+   marca, quitar los disparadores (guardando su SQL) y vaciar todas las tablas, también `sesiones`;
+   después, lote por lote, cada llamada con
    `PRAGMA defer_foreign_keys = ON`, los INSERT de varias filas y `PRAGMA defer_foreign_keys = OFF`
    (la API corre varias sentencias en una sola transacción); al final, volver a crear los
    disparadores y contar las llaves rotas con `SELECT COUNT(*) FROM pragma_foreign_key_check`.
    Nunca todo en una sola llamada: con volumen no cabe.
 6. Comprobar: `/datos/salud`, la conciliación del día, `scripts/produccion/verificar-publicacion.mjs`
-   y una compra de prueba en pruebas, nunca en producción.
+   y una compra de prueba en pruebas, nunca en producción. Con todo en verde, volver a encender la
+   copia del reloj.
 7. Anotar qué pasó, qué día se restauró y por qué en un candado nuevo
    (`node scripts/devex/candados.mjs nuevo C-NOMBRE`): `CANDADOS.md` es un índice generado.
 

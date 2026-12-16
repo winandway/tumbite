@@ -4814,14 +4814,15 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     // El turno, el avance de cada paso y soltar el turno.
     escriturasEsperadas: 40,
     correr: async (env, db) => {
-      const { copiaDelReloj } = await import('../copiaBase');
-      const { anotarResultadoCopia } = await import('../respaldo');
+      const { anotarErrorCopia, copiaDelReloj } = await import('../copiaBase');
       try {
-        const r = await copiaDelReloj(env, db);
-        if ('terminada' in r) anotarResultadoCopia(null);
-        return r;
+        return await copiaDelReloj(env, db);
       } catch (e) {
-        anotarResultadoCopia(e);
+        // En la base (no en la memoria de esta instancia): la salud lo ve igual desde cualquiera, y
+        // el siguiente paso que sale bien lo borra.
+        await anotarErrorCopia(db, e).catch((x: unknown) =>
+          console.error('copia_base: no se pudo anotar el fallo', x),
+        );
         throw e;
       }
     },

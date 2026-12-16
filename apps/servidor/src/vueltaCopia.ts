@@ -1,4 +1,12 @@
-import { CLAVE_COPIA, MARCA_COPIA, NO_SE_RESPALDAN } from './copiaBase';
+import {
+  CLAVE_COPIA,
+  CLAVE_VUELTA,
+  HORAS_VUELTA_VIGENTE,
+  MARCA_COPIA,
+  type MarcaVuelta,
+  NO_SE_RESPALDAN,
+  tablasQueVaciaLaVuelta,
+} from './copiaBase';
 import { ErrorDatos } from './validar';
 
 /**
@@ -8,15 +16,22 @@ import { ErrorDatos } from './validar';
  * inventadas), la vuelta de un solo lote se cortaba por el límite de recursos del worker: bajaba todas
  * las filas a la memoria y las mandaba en una sola transacción. Ahora va por pasos, y quien la pide llama
  * otra vez mientras la respuesta diga «enCurso»:
- *  1. El primero revisa la marca (solo una copia completa), arma el plan (un trozo por archivo, en
- *     orden) y lo guarda en el almacén; después quita los disparadores y vacía las tablas de la copia.
+ *  1. El primero revisa la copia (marca «completa» y TODOS sus archivos; si no, no toca nada), arma el
+ *     plan (un trozo por archivo, en orden) y lo guarda en el almacén (`vueltas/plan.json`, uno solo
+ *     por base). Después, en una sola transacción: quita los disparadores, vacía TODAS las tablas
+ *     (también las sesiones, que no se copian, y las que nacieron después de la copia) y deja en
+ *     `config` la marca de la vuelta (`respaldo_vuelta`). Si un copiador tiene el turno, no empieza.
  *  2. Cada llamada carga trozos hasta su tope de filas y de tiempo, en lotes acotados. Cada lote es una
  *     transacción con las llaves foráneas diferidas y soltadas al final (D1 no deja apagarlas, y las
- *     filas de un hijo pueden llegar antes que las de su padre). El plan se guarda después de cada lote.
- *  3. La última vuelve a crear los disparadores y cuenta las llaves rotas: una copia hecha por partes
- *     puede traer un hijo sin su padre, y eso se dice, no se esconde.
- * Si una llamada falla a mitad, se arregla la causa y se vuelve a pedir desde cero (`desdeCero`): el
- * primer paso vacía otra vez las tablas y nunca pierde los disparadores que ya se habían quitado.
+ *     filas de un hijo pueden llegar antes que las de su padre). El avance vive en la marca de la base,
+ *     en la misma transacción que las filas: si dos llamadas van a la vez, la segunda se revierte, y si
+ *     el plan del almacén se queda atrás, la base manda.
+ *  3. La última vuelve a crear los disparadores, suelta lo que la copia traía de su propio turno y
+ *     cuenta las llaves rotas: una copia hecha por partes puede traer un hijo sin su padre (no es una
+ *     foto de un solo instante), y eso se dice, no se esconde.
+ * Mientras la marca de la vuelta está (y no terminó), ninguna copia corre. Si una llamada falla a
+ * mitad, se arregla la causa y se vuelve a pedir desde cero (`desdeCero`): el primer paso vacía otra
+ * vez y nunca pierde los disparadores que ya se habían quitado (el plan es uno solo por base).
  */
 
 /** `tabla.json` es la parte 1; `tabla.p2.json`, la 2; la marca `_copia.json` no es una tabla. */
@@ -69,67 +84,118 @@ export type PasoVuelta =
 /** Archivos chicos que se bajan a la vez (mientras sumen menos de BYTES_A_LA_VEZ). */
 const BAJADAS_A_LA_VEZ = 6;
 const BYTES_A_LA_VEZ = 2_000_000;
-/** Un plan sin terminar más viejo que esto no se sigue: se empieza de cero. */
-const HORAS_PLAN_VIGENTE = 6;
+/** El plan de la vuelta: uno solo por base, para no perder nunca los disparadores ya quitados. */
+const CLAVE_PLAN = 'vueltas/plan.json';
 
-const clavePlan = (dia: string) => `vueltas/${dia}.json`;
-
-async function leerPlan(almacen: R2Bucket, dia: string): Promise<PlanVuelta | null> {
-  const obj = await almacen.get(clavePlan(dia));
+async function leerPlan(almacen: R2Bucket): Promise<PlanVuelta | null> {
+  const obj = await almacen.get(CLAVE_PLAN);
   if (!obj) return null;
   try {
     return JSON.parse(await new Response(obj.body).text()) as PlanVuelta;
   } catch (e) {
-    console.error('vuelta: el plan guardado no se puede leer; se empieza de cero', e);
-    return null;
+    // Nunca en silencio: ahí están los disparadores que una vuelta cortada quitó de la base.
+    console.error('vuelta: el plan guardado no se puede leer', e);
+    throw new ErrorDatos(
+      'El plan de la vuelta anterior no se puede leer (vueltas/plan.json): revísalo antes de restaurar.',
+      'dia',
+      409,
+    );
   }
 }
 
 async function guardarPlan(almacen: R2Bucket, plan: PlanVuelta) {
-  await almacen.put(clavePlan(plan.dia), JSON.stringify(plan), {
+  await almacen.put(CLAVE_PLAN, JSON.stringify(plan), {
     httpMetadata: { contentType: 'application/json' },
   });
 }
 
-/** Arma el plan: revisa la marca, lista los archivos y toma las columnas y disparadores de hoy. */
+/** La marca de la vuelta en la base (su avance de verdad). Ilegible = error, nunca «no hay». */
+async function leerMarcaVuelta(db: D1Database): Promise<MarcaVuelta | null> {
+  const f = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_VUELTA)
+    .first<{ valor: string }>();
+  if (!f?.valor) return null;
+  try {
+    return JSON.parse(f.valor) as MarcaVuelta;
+  } catch (e) {
+    console.error('vuelta: la marca de la base no se puede leer', e);
+    throw new ErrorDatos('La marca de la vuelta en la base no se puede leer.', 'dia', 409);
+  }
+}
+
+/**
+ * Una sentencia que no hace nada si la condición se cumple y, si no, falla (una fila con `valor`
+ * nulo): revierte el lote entero. No depende de cómo SQLite evalúe las funciones constantes.
+ */
+const aserto = (db: D1Database, condicion: string, ...valores: unknown[]) =>
+  db
+    .prepare(
+      `INSERT INTO config (clave, valor) SELECT 'aserto_de_la_vuelta', NULL WHERE NOT (${condicion})`,
+    )
+    .bind(...valores);
+
+const ES_ESTA_VUELTA = `EXISTS (SELECT 1 FROM config WHERE clave = ?1 AND json_valid(valor)
+  AND json_extract(valor, '$.plan') = ?2 AND json_extract(valor, '$.hechos') = ?3)`;
+
+/** Arma el plan: revisa la copia entera, lista los archivos y toma las columnas y disparadores de hoy. */
 async function armarPlan(
   db: D1Database,
   almacen: R2Bucket,
   dia: string,
   ahora: Date,
   disparadoresQuitados: Disparador[],
-): Promise<PlanVuelta | null> {
-  // Una copia a medias (en curso o cortada) nunca se restaura: dejaría la base mezclada.
-  const marca = await almacen.get(`respaldos/${dia}/${MARCA_COPIA}`);
-  if (marca) {
-    const m = JSON.parse(await new Response(marca.body).text()) as { estado?: string };
-    if (m.estado !== 'completa') throw new ErrorDatos('Esa copia no está completa.', 'dia', 409);
+): Promise<PlanVuelta> {
+  // Una copia a medias (en curso o cortada) o incompleta nunca se restaura: dejaría la base mezclada.
+  const objMarca = await almacen.get(`respaldos/${dia}/${MARCA_COPIA}`);
+  type MarcaDeLaCopia = { estado?: string; archivos?: number };
+  let marca: MarcaDeLaCopia | null = null;
+  if (objMarca) {
+    try {
+      marca = JSON.parse(await new Response(objMarca.body).text()) as MarcaDeLaCopia;
+    } catch (e) {
+      console.error('vuelta: la marca de la copia no se puede leer', dia, e);
+      throw new ErrorDatos('La marca de esa copia no se puede leer: no se restaura.', 'dia', 409);
+    }
+    if (marca?.estado !== 'completa')
+      throw new ErrorDatos('Esa copia no está completa.', 'dia', 409);
   }
   const porTabla = new Map<string, { parte: number; clave: string; bytes: number }[]>();
+  let archivos = 0;
   let cursor: string | undefined;
   do {
     const lista = await almacen.list({ prefix: `respaldos/${dia}/`, cursor });
     for (const o of lista.objects) {
       const tp = tablaYParte(o.key.split('/')[2] ?? '');
       if (!tp || NO_SE_RESPALDAN.has(tp.tabla)) continue;
+      archivos++;
       const deLaTabla = porTabla.get(tp.tabla) ?? [];
       deLaTabla.push({ parte: tp.parte, clave: o.key, bytes: o.size });
       porTabla.set(tp.tabla, deLaTabla);
     }
     cursor = lista.truncated ? lista.cursor : undefined;
   } while (cursor);
+  if (!archivos) throw new ErrorDatos('No hay ninguna copia con ese nombre.', 'dia', 404);
+  // La marca dice cuántos archivos dejó la copia: si falta uno (o sobra), no se vacía nada.
+  if (typeof marca?.archivos === 'number' && marca.archivos !== archivos)
+    throw new ErrorDatos(
+      `Esa copia no cuadra: tiene ${archivos} archivos y su marca dice ${marca.archivos}.`,
+      'dia',
+      409,
+    );
 
   const { results: hay } = await db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
     .all<{ name: string }>();
   const existentes = new Set(hay.map((t) => t.name));
   const tablas = [...porTabla.keys()].filter((t) => existentes.has(t)).sort();
-  if (!tablas.length) return null;
   // Las columnas de hoy, en una sola consulta: una columna que ya no existe no se intenta cargar.
   // (El nombre de la tabla ya pasó por ARCHIVO_TABLA o ARCHIVO_PARTE: solo letras y guion bajo.)
-  const columnas = await db.batch<{ name: string }>(
-    tablas.map((t) => db.prepare(`SELECT name FROM pragma_table_info('${t}')`)),
-  );
+  const columnas = tablas.length
+    ? await db.batch<{ name: string }>(
+        tablas.map((t) => db.prepare(`SELECT name FROM pragma_table_info('${t}')`)),
+      )
+    : [];
   const trozos = tablas.flatMap((tabla, i) => {
     const deHoy = (columnas.at(i)?.results ?? []).map((c) => c.name);
     return (porTabla.get(tabla) ?? [])
@@ -156,17 +222,47 @@ async function armarPlan(
   };
 }
 
-/** Quita los disparadores y vacía las tablas de la copia, en una sola transacción. */
-async function vaciar(db: D1Database, plan: PlanVuelta) {
-  const tablas = [...new Set(plan.trozos.map((t) => t.tabla))];
-  // Las llaves se sueltan al final: una tabla que no está en la copia puede apuntar a filas que
-  // vuelven en los pasos siguientes; al terminar se cuentan las que de verdad quedaron rotas.
-  await db.batch([
-    db.prepare('PRAGMA defer_foreign_keys = ON'),
-    ...plan.disparadores.map((d) => db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`)),
-    ...tablas.map((t) => db.prepare(`DELETE FROM "${t}"`)),
-    db.prepare('PRAGMA defer_foreign_keys = OFF'),
-  ]);
+/**
+ * Quita los disparadores, vacía TODAS las tablas y deja la marca de la vuelta, en una sola
+ * transacción. Nunca con un copiador en su turno: la copia mezclaría la base a medio restaurar.
+ */
+async function vaciar(db: D1Database, plan: PlanVuelta, ahora: Date) {
+  const tablas = await tablasQueVaciaLaVuelta(db);
+  const marca: MarcaVuelta = { plan: plan.empezada, dia: plan.dia, hechos: 0, filas: 0 };
+  try {
+    // Las llaves se sueltan al final: las filas vuelven en los pasos siguientes; al terminar se
+    // cuentan las que de verdad quedaron rotas.
+    await db.batch([
+      db.prepare('PRAGMA defer_foreign_keys = ON'),
+      aserto(
+        db,
+        `NOT EXISTS (SELECT 1 FROM config WHERE clave = ?1 AND json_valid(valor)
+           AND coalesce(json_extract(valor, '$.hasta') > ?2, 0))`,
+        CLAVE_COPIA,
+        ahora.toISOString(),
+      ),
+      ...plan.disparadores.map((d) => db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`)),
+      ...tablas.map((t) => db.prepare(`DELETE FROM "${t}"`)),
+      db
+        .prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
+        .bind(CLAVE_VUELTA, JSON.stringify(marca)),
+      db.prepare('PRAGMA defer_foreign_keys = OFF'),
+    ]);
+  } catch (e) {
+    const copia = await db
+      .prepare(
+        "SELECT json_extract(valor, '$.hasta') AS hasta FROM config WHERE clave = ? AND json_valid(valor)",
+      )
+      .bind(CLAVE_COPIA)
+      .first<{ hasta: string | null }>();
+    if (copia?.hasta && copia.hasta > ahora.toISOString())
+      throw new ErrorDatos(
+        'Hay una copia de la base en curso: la restauración espera a que termine. Pídela otra vez en unos minutos.',
+        'dia',
+        409,
+      );
+    throw e;
+  }
 }
 
 /** Los próximos trozos que se bajan a la vez: varios si son chicos, uno solo si es grande. */
@@ -193,8 +289,13 @@ async function bajar(almacen: R2Bucket, t: Trozo): Promise<Record<string, unknow
 function inserciones(
   db: D1Database,
   t: Trozo,
-  filas: Record<string, unknown>[],
+  todas: Record<string, unknown>[],
 ): D1PreparedStatement[] {
+  // La marca de la vuelta es de ESTA vuelta: si la copia trajera una, no se carga.
+  const filas =
+    t.tabla === 'config'
+      ? todas.filter((f) => new Map(Object.entries(f)).get('clave') !== CLAVE_VUELTA)
+      : todas;
   const primera = filas.at(0);
   if (!primera) return [];
   const deHoy = new Set(t.columnas);
@@ -218,9 +319,30 @@ function inserciones(
   return lista;
 }
 
+/** Cierra la vuelta: cuenta las llaves rotas y deja el plan «terminada». */
+async function cerrar(db: D1Database, almacen: R2Bucket, plan: PlanVuelta, ahora: Date) {
+  const rotas = await db
+    .prepare('SELECT COUNT(*) AS n FROM pragma_foreign_key_check')
+    .first<{ n: number }>();
+  plan.estado = 'terminada';
+  plan.terminada = ahora.toISOString();
+  plan.llavesRotas = Number(rotas?.n ?? 0);
+  if (plan.llavesRotas)
+    console.error(
+      `vuelta: ${plan.llavesRotas} filas con llaves rotas después de restaurar ${plan.dia}`,
+    );
+  await guardarPlan(almacen, plan);
+  return {
+    terminada: true as const,
+    tablas: plan.tablas,
+    filas: plan.filas,
+    llavesRotas: plan.llavesRotas,
+  };
+}
+
 /**
- * Un paso de la vuelta de la copia del día `dia`. Sin plan (o con uno terminado, vencido o con
- * `desdeCero`) empieza una vuelta nueva; con uno en curso, la sigue donde quedó.
+ * Un paso de la vuelta de la copia de la carpeta `dia`. Sin plan (o con uno terminado, vencido, de
+ * otra copia o con `desdeCero`) empieza una vuelta nueva; con uno en curso, la sigue donde quedó.
  */
 export async function avanzarVuelta(
   db: D1Database,
@@ -231,23 +353,43 @@ export async function avanzarVuelta(
   const lim = { ...LIMITES_VUELTA, ...opciones.limites };
   const ahora = opciones.ahora ?? (() => new Date());
   const inicio = Date.now();
-  const guardado = await leerPlan(almacen, dia);
+  const guardado = await leerPlan(almacen);
   const sigue =
     guardado?.estado === 'cargando' &&
+    guardado.dia === dia &&
     !opciones.desdeCero &&
-    ahora().getTime() - Date.parse(guardado.empezada) < HORAS_PLAN_VIGENTE * 3_600_000;
+    ahora().getTime() - Date.parse(guardado.empezada) < HORAS_VUELTA_VIGENTE * 3_600_000;
   let plan = sigue ? guardado : null;
-  if (!plan) {
+  if (plan) {
+    // La base manda: su marca se escribe en la misma transacción que cada lote.
+    const marca = await leerMarcaVuelta(db);
+    if (marca?.plan === plan.empezada) {
+      plan.vaciadas = true;
+      if (marca.hechos > plan.hechos) {
+        plan.hechos = marca.hechos;
+        plan.filas = marca.filas;
+      }
+    } else if (plan.vaciadas) {
+      // Vaciada y sin su marca: el último paso ya la cerró (borra la marca en la misma transacción
+      // que vuelve a crear los disparadores) y solo faltó anotarlo en el almacén. Si no, no se adivina.
+      if (marca || plan.hechos < plan.trozos.length)
+        throw new ErrorDatos(
+          'No se sabe en qué quedó esta restauración (empezó otra o se cortó): pídela otra vez desde cero.',
+          'dia',
+          409,
+        );
+      return cerrar(db, almacen, plan, ahora());
+    }
+  } else {
     // Si una vuelta anterior quedó a medias, sus disparadores ya no están en la base: se heredan.
     const quitados = guardado?.estado === 'cargando' ? guardado.disparadores : [];
     plan = await armarPlan(db, almacen, dia, ahora(), quitados);
-    if (!plan) return { terminada: true, tablas: 0, filas: 0, llavesRotas: 0 };
     // El plan se guarda ANTES de vaciar: si se corta aquí, la próxima llamada vuelve a vaciar con
     // la lista de disparadores que se leyó antes de quitarlos.
     await guardarPlan(almacen, plan);
   }
   if (!plan.vaciadas) {
-    await vaciar(db, plan);
+    await vaciar(db, plan, ahora());
     plan.vaciadas = true;
     await guardarPlan(almacen, plan);
   }
@@ -282,43 +424,56 @@ export async function avanzarVuelta(
       }
       if (filasLote >= lim.filasPorLote) lleno = true;
     }
-    await db.batch([
-      db.prepare('PRAGMA defer_foreign_keys = ON'),
-      ...sentencias,
-      // Se sueltan las llaves de este lote: el padre de una fila puede llegar en un lote siguiente.
-      db.prepare('PRAGMA defer_foreign_keys = OFF'),
-    ]);
+    try {
+      await db.batch([
+        db.prepare('PRAGMA defer_foreign_keys = ON'),
+        // Solo si la base sigue en este mismo punto de esta vuelta (nadie más cargó este lote).
+        aserto(db, ES_ESTA_VUELTA, CLAVE_VUELTA, plan.empezada, plan.hechos),
+        ...sentencias,
+        db
+          .prepare(
+            "UPDATE config SET valor = json_set(valor, '$.hechos', ?2, '$.filas', ?3) WHERE clave = ?1",
+          )
+          .bind(CLAVE_VUELTA, plan.hechos + trozosLote, plan.filas + filasLote),
+        // Se sueltan las llaves de este lote: el padre de una fila puede llegar en un lote siguiente.
+        db.prepare('PRAGMA defer_foreign_keys = OFF'),
+      ]);
+    } catch (e) {
+      const marca = await leerMarcaVuelta(db);
+      if (marca?.plan !== plan.empezada || marca.hechos !== plan.hechos)
+        throw new ErrorDatos(
+          'Otra llamada siguió esta restauración al mismo tiempo. Pide el paso siguiente otra vez.',
+          'dia',
+          409,
+        );
+      throw e;
+    }
     plan.hechos += trozosLote;
     plan.filas += filasLote;
     filasLlamada += filasLote;
     await guardarPlan(almacen, plan);
   }
 
-  // Los disparadores vuelven con su mismo SQL (quitar antes lo hace repetible si se corta aquí). Y la
-  // copia trae dentro su propio turno y su avance (los guardaba en `config` mientras copiaba): se
-  // sueltan, o la próxima copia quedaría frenada por un copiador que ya no existe.
+  // Los disparadores vuelven con su mismo SQL (quitar antes lo hace repetible si se corta aquí). La
+  // copia trae dentro su propio turno, su avance, su última copia y su último fallo (los guardaba en
+  // `config` mientras copiaba): se sueltan, o la próxima copia quedaría frenada por un copiador que ya
+  // no existe o contaría una copia vieja como la última (se vuelve a leer del almacén). Y se borra la
+  // marca de la vuelta: desde ahí se puede copiar otra vez.
   await db.batch([
+    aserto(db, ES_ESTA_VUELTA, CLAVE_VUELTA, plan.empezada, plan.hechos),
     ...plan.disparadores.flatMap((d) => [
       db.prepare(`DROP TRIGGER IF EXISTS "${d.name}"`),
       db.prepare(d.sql),
     ]),
     db
       .prepare(
-        `UPDATE config SET valor = json_remove(valor, '$.dueno', '$.hasta', '$.avance')
+        `UPDATE config SET valor = json_remove(valor, '$.dueno', '$.hasta', '$.avance', '$.ultima', '$.error')
           WHERE clave = ? AND json_valid(valor)`,
       )
       .bind(CLAVE_COPIA),
+    db.prepare('DELETE FROM config WHERE clave = ?').bind(CLAVE_VUELTA),
   ]);
-  const rotas = await db
-    .prepare('SELECT COUNT(*) AS n FROM pragma_foreign_key_check')
-    .first<{ n: number }>();
-  plan.estado = 'terminada';
-  plan.terminada = ahora().toISOString();
-  plan.llavesRotas = Number(rotas?.n ?? 0);
-  if (plan.llavesRotas)
-    console.error(`vuelta: ${plan.llavesRotas} filas con llaves rotas después de restaurar ${dia}`);
-  await guardarPlan(almacen, plan);
-  return { terminada: true, tablas: plan.tablas, filas: plan.filas, llavesRotas: plan.llavesRotas };
+  return cerrar(db, almacen, plan, ahora());
 }
 
 /**
