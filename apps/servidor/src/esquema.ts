@@ -758,6 +758,12 @@ const INDICES = [
   // estos dos índices recorría las tablas enteras en cada carga.
   'CREATE INDEX IF NOT EXISTS pedidos_creado ON pedidos(creado_en)',
   'CREATE INDEX IF NOT EXISTS operaciones_viaje_creado ON operaciones(tipo_operacion, creado_en)',
+  // C-ATENDER-SIN-HISTORIAL (F0-3, 16 dic 2026): atender a una persona no lee los viajes de las
+  // demás. Los viajes de una persona por tipo (pedir un viaje, los puntos por esperar) y los viajes
+  // vivos que el reparto revisa (por empezar y con el pago sin terminar): una fila más por viaje.
+  'CREATE INDEX IF NOT EXISTS operaciones_cliente_tipo ON operaciones(cliente_id, tipo_operacion, creado_en)',
+  "CREATE INDEX IF NOT EXISTS viajes_por_empezar ON viajes(asignado_en) WHERE estado IN ('asignado', 'conductor_llego')",
+  "CREATE INDEX IF NOT EXISTS viajes_pago_pendiente ON viajes(operacion_id) WHERE estado = 'pago_pendiente'",
   // C-LECTURAS-POR-PETICION (13 nov 2026): el registro buscaba el correo y el teléfono únicos
   // recorriendo TODAS las cuentas (5.600 filas con el volumen del sitio de pruebas, y crece con
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.
