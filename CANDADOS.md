@@ -1102,6 +1102,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REWARDS-PRIORIDAD](docs/candados/C-REWARDS-PRIORIDAD.md) · C-REWARDS-PRIORIDAD (30 oct 2026) — todos los países
 - [C-REZAGADOS-IA-VACIA](docs/candados/C-REZAGADOS-IA-VACIA.md) · C-REZAGADOS-IA-VACIA · una foto sin lectura de la IA ya no rompe los recordatorios de todos (12 dic 2026) — todos los países · servidor
 - [C-REZAGADOS](docs/candados/C-REZAGADOS.md) · C-REZAGADOS: Camila le escribe sola a quien se quedó a medio registro (22 nov 2026, orden de Richard por Gerencia) — todos los países, encendido por zona
+- [C-RIESGO-ALTO-CODEOWNERS](docs/candados/C-RIESGO-ALTO-CODEOWNERS.md) · C-RIESGO-ALTO-CODEOWNERS · solo dinero, seguridad, flujos de GitHub y migraciones piden la aprobación de Richard (16 dic 2026, fase 2 de la contrapropuesta de Gerencia, orden de Richard) — todos los países · GitHub
 - [C-RIESGOS-19OCT](docs/candados/C-RIESGOS-19OCT.md) · C-RIESGOS-19OCT: revisión de riesgos del 19 oct 2026 (dinero, permisos, evidencias, GPS)
 - [C-ROBOT-IDENTIDAD](docs/candados/C-ROBOT-IDENTIDAD.md) · C-ROBOT-IDENTIDAD · El robot aprueba la identidad solo cuando todo está en verde (30 nov 2026, roadmap 0.5) — todos los países · servidor y panel
 - [C-ROBOT-MAPA-CON-MOSAICOS](docs/candados/C-ROBOT-MAPA-CON-MOSAICOS.md) · C-ROBOT-MAPA-CON-MOSAICOS · Ningún robot da por buena una pantalla con el mapa liso (18 nov 2026) — todos los países
