@@ -18,3 +18,5 @@
   - Los avisos van por el permiso panico.zona de la ciudad, no por fuerza al Gerente de Zona.
   - Un caso = un aviso por persona: la unión de toques va antes de avisar.
   - El nombre de la plantilla (divoox_panico_zona) y sus cuatro variables más el botón: si cambia el texto, se crea `_v2`.
+
+- **La política de privacidad lo dice (C-PANICO-PRIVACIDAD, auditor de tiendas, 16 dic 2026):** quien da datos de una persona a los Gerentes exige que «Emergencias» de la política (es y en, apps/panel/src/sitio/legales.ts) diga quiénes los ven y cuáles, y que cada «nunca ve» del Gerente lleve su excepción. Prueba en legales.test.tsx, vista en rojo. Qué NO tocar: si la pestaña «Pánico» entrega un dato nuevo, se agrega a ese párrafo en el mismo cambio; panico.zona no se enciende a nadie mientras la política en vivo no lo diga.

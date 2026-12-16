@@ -178,11 +178,31 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.es)).not.toMatch(/Líneas de taxi y mototaxi/);
     expect(texto(PRIVACIDAD.en)).not.toMatch(/Taxi and moto-taxi lines/);
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /Emergencias.*nuestro equipo, a la persona responsable de tu zona.*mensaje de texto/,
+      /Emergencias.*nuestro equipo y la persona responsable de tu zona.*mensaje de texto/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /Emergencies.*our team, the person in charge of your zone.*text message/,
+      /Emergencies.*our team and the person in charge of your zone.*text message/,
     );
+  });
+  it('C-PANICO-PRIVACIDAD (es y en): quienes atienden los pánicos ven los datos y la conversación, también de pasajeros', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /Emergencias \(pasajeros, conductores y repartidores\).*Gerente de Zona y sus Gerentes de Operaciones.*correo y teléfono.*direcciones de origen y destino.*conversación con soporte/,
+    );
+    expect(en).toMatch(
+      /Emergencies \(passengers, drivers and couriers\).*Zone Manager and their Operations Managers.*email and phone number.*pickup and drop-off addresses.*conversation with support/,
+    );
+    expect(es).toMatch(/ya sea que toques tú el botón de emergencia o tu conductor/);
+    expect(en).toMatch(/whether you or your driver tap the emergency button/);
+    // Cada «nunca ve» del Gerente lleva su excepción: sin ella, la política y el panel se contradicen.
+    for (const idioma of ['es', 'en'] as const) {
+      const nunca = PRIVACIDAD[idioma].secciones
+        .flatMap((s) => s.parrafos)
+        .filter((x) => /Gerente|Manager/.test(x) && /[Nn]unca ve|never sees?\b/.test(x));
+      expect(nunca.length).toBeGreaterThanOrEqual(3);
+      for (const x of nunca) expect(x).toMatch(/«Emergencias»|“Emergencies”/);
+    }
   });
   it('C-EQUIPO-LIDER-REYES (es y en): qué ve el líder de un equipo y qué nunca ve', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
@@ -723,21 +743,10 @@ describe('privacidad dice la marca y el modelo del teléfono que mandan las apps
 
 /**
  * Candado C-PRIVACIDAD-EMERGENCIA-POSTULACION (16 dic 2026, auditor de tiendas, Google Play datos de
- * usuario): la política dice quién recibe la emergencia, también la del pasajero, y qué se guarda del
- * formulario de Gerente de Zona.
+ * usuario): la política dice qué se guarda del formulario de Gerente de Zona.
  */
-describe('privacidad: la emergencia y la postulación a Gerente de Zona', () => {
-  it('la emergencia incluye al pasajero y dice quién la recibe', () => {
-    expect(texto(PRIVACIDAD.es)).toContain('Emergencias (pasajeros, conductores y repartidores)');
-    expect(texto(PRIVACIDAD.es)).toContain('quienes atienden los pánicos de tu ciudad');
-    expect(texto(PRIVACIDAD.en)).toContain('Emergencies (riders, drivers and couriers)');
-    expect(texto(PRIVACIDAD.en)).toContain('handle emergency alerts in your city');
-  });
-  it('donde dice que el Gerente nunca ve algo, nombra la excepción de la emergencia', () => {
-    expect(texto(PRIVACIDAD.es)).toContain('salvo en una emergencia (ver «Emergencias»)');
-    expect(texto(PRIVACIDAD.en)).toContain('except in an emergency (see “Emergencies”)');
-  });
-  it('el formulario de Gerente de Zona está en la política', () => {
+describe('privacidad: la postulación a Gerente de Zona', () => {
+  it('el formulario de Gerente de Zona está en la política, en los dos idiomas', () => {
     expect(texto(PRIVACIDAD.es)).toContain('Postulación a Gerente de Zona (opcional)');
     expect(texto(PRIVACIDAD.en)).toContain('Zone Manager application (optional)');
   });
