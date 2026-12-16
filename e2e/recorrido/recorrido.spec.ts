@@ -663,6 +663,25 @@ for (const idioma of ['en', 'es'] as const) {
     // 5. El cliente se registra, elige, arma el carrito y paga.
     const cliCtx = await nuevoContexto('celular', CASA);
     const cli = await cliCtx.newPage();
+    /**
+     * C-RECORRIDO-TIENDA-ABIERTA (16 dic 2026): el toque en la tarjeta del restaurante, a medio segundo
+     * de abrir el inicio, se perdía mientras el inicio terminaba de cargar y redibujaba sus tarjetas. La
+     * prueba buscaba el menú hasta agotar sus 10 minutos (verify 49778602333). Ahora comprueba que la
+     * tienda abrió y, si el toque se perdió, toca otra vez, como haría una persona.
+     */
+    const entrarATienda = async (platoDeLaTienda: string) => {
+      const tarjeta = cli
+        .getByTestId('portada-cliente')
+        .getByRole('button', { name: restaurante, exact: true })
+        .last();
+      const plato = cli
+        .getByRole('button', { name: `${L.agregar} ${platoDeLaTienda}` })
+        .filter({ visible: true });
+      await expect(async () => {
+        if (!cli.url().includes('/restaurant/')) await tarjeta.click({ timeout: 15_000 });
+        await expect(plato).toBeVisible({ timeout: 10_000 });
+      }).toPass({ timeout: 90_000, intervals: [1_000] });
+    };
     cli.on('pageerror', (e) => console.error('app del cliente:', e.message));
     cli.on(
       'console',
@@ -829,11 +848,7 @@ for (const idioma of ['en', 'es'] as const) {
       if (!cli.url().includes('/restaurant/')) {
         await cli.goto('/app/');
         try {
-          await cli
-            .getByTestId('portada-cliente')
-            .getByRole('button', { name: restaurante, exact: true })
-            .last()
-            .click({ timeout: 15_000 });
+          await entrarATienda(platos[0]);
         } catch (e) {
           console.error(
             'DEPURAR inicio:',
@@ -1488,11 +1503,7 @@ for (const idioma of ['en', 'es'] as const) {
     await ponerEfectivo(true);
     try {
       await cli.goto('/app/');
-      await cli
-        .getByTestId('portada-cliente')
-        .getByRole('button', { name: restaurante, exact: true })
-        .last()
-        .click();
+      await entrarATienda(plato.limonada);
       await cli
         .getByRole('button', { name: `${L.agregar} ${plato.limonada}` })
         .filter({ visible: true })
@@ -1555,11 +1566,7 @@ for (const idioma of ['en', 'es'] as const) {
 
     // El cliente cumple años: al poner los nudos en el carrito, le aparece el regalo.
     await cli.goto('/app/');
-    await cli
-      .getByTestId('portada-cliente')
-      .getByRole('button', { name: restaurante, exact: true })
-      .last()
-      .click();
+    await entrarATienda(plato.nudos);
     await cli
       .getByRole('button', { name: `${L.agregar} ${plato.nudos}` })
       .filter({ visible: true })
@@ -1945,11 +1952,7 @@ for (const idioma of ['en', 'es'] as const) {
         ).toBe(true);
         // El cliente pide y elige «Efectivo al recibir».
         await cli.goto('/app/');
-        await cli
-          .getByTestId('portada-cliente')
-          .getByRole('button', { name: restaurante, exact: true })
-          .last()
-          .click();
+        await entrarATienda(plato.limonada);
         await cli
           .getByRole('button', { name: `${L.agregar} ${plato.limonada}` })
           .filter({ visible: true })
