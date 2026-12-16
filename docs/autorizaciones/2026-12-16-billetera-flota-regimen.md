@@ -43,3 +43,6 @@ Qué cambia además en la billetera, solo para los conductores de flota y sus so
 - Con el interruptor encendido, cada jueves el reloj suma al saldo del socio su 3 % (3 de los 15 puntos de la comisión) de los cortes que su flota ya pagó. Es el único asiento que el sistema escribe solo, una vez por corte, y solo a favor del socio. Apagar el interruptor lo frena.
 
 Riesgo: un socio cobraría un 3 % de algo que no se pagó si un pago se revirtiera después; se ve en su libro con la referencia del corte y se corrige con la doble firma de siempre. Vuelta atrás: apagar el interruptor (frena cortes, pausas y el 3 %) o revertir el commit por el tren.
+
+Aprobado-por: Gerencia (anexo; sesión Gerencia de relevo, 16 dic 2026; decisiones de Richard en el chat de Gerencia: «todo eso está bien» y la fecha de inicio «a partir del día jueves después de las 12 de la noche»)
+Cambio: 813fac4b95
