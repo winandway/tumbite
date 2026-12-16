@@ -71,12 +71,15 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
    * de Zona, socios, prensa) y siempre con la frase única `presentacionDivoox`, que vive en compartido.
    * Las pantallas de uso diario, la portada, el texto para buscadores y lo que sabe Camila de Docs no
    * escriben «startup» por su cuenta; y la frase nunca va con «beta», «estamos empezando» ni capital
-   * semilla.
+   * semilla. «Prueba piloto» SÍ se dice donde hace falta (autoridades, socios, Camila cuando preguntan
+   * quiénes somos, en los países sin filial constituida): se frena solo en el marketing público (la
+   * web) y en las pantallas de uso diario (los textos de las apps: pedir, pagar, conducir). «Beta»,
+   * «estamos empezando» y «capital semilla» se frenan siempre en todo lo público.
    */
   it('C-STARTUP-DONDE-HACE-FALTA: «startup» solo en la frase aprobada, nunca suelta en lo público', () => {
     for (const idioma of ['es', 'en'] as const)
       expect(presentacionDivoox(idioma)).not.toMatch(
-        /\bbeta\b|empezando|getting started|semilla|seed|piloto|pilot/i,
+        /\bbeta\b|empezando|getting started|semilla|seed/i,
       );
     expect(presentacionDivoox('es')).toBe(
       'Divoox es una startup de tecnología de delivery y logística de Estados Unidos, en pleno lanzamiento.',
@@ -102,6 +105,21 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
       /\bstartup\b/i.test(readFileSync(join(raiz, f), 'utf8')),
     );
     expect(conStartup).toEqual([]);
+    // Nunca en lo público: «beta», «estamos empezando», capital semilla.
+    const siempre =
+      /\bbeta\b|estamos empezando|we(?:'|’)re just getting started|capital semilla|seed (?:round|capital)/i;
+    const conSiempre = [...publicos, 'packages/compartido/src/idiomas.ts'].filter((f) =>
+      siempre.test(readFileSync(join(raiz, f), 'utf8')),
+    );
+    expect(conSiempre).toEqual([]);
+    // «Piloto» frenado solo en el marketing (la web) y en los textos de uso diario de las apps.
+    const piloto = /prueba(?:s)? piloto|plan piloto|en piloto|pilot (?:program|test|phase)/i;
+    const conPiloto = [
+      ...archivos('apps/panel/src/sitio'),
+      'apps/panel/index.html',
+      'packages/compartido/src/idiomas.ts',
+    ].filter((f) => piloto.test(readFileSync(join(raiz, f), 'utf8')));
+    expect(conPiloto).toEqual([]);
   });
   /**
    * C-MOTODRIVER (30 nov 2026, orden de Richard por Gerencia, roadmap 1e): los que trabajan en moto se
