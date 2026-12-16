@@ -400,7 +400,8 @@ export async function notificar(
       console.error('avisos: no se pudo guardar para la campana', e);
     }),
   ]);
-  return { enviados: expo.enviados + web };
+  // C-OFERTA-ENTREGA: los tickets de Expo (para pedir el recibo de entrega) y cuántos teléfonos tenía.
+  return { enviados: expo.enviados + web, tickets: expo.tickets, telefonos: expo.telefonos };
 }
 
 async function notificarExpo(
@@ -424,7 +425,12 @@ async function notificarExpo(
       capacidades: string | null;
       idioma_cuenta: string | null;
     }>();
-  if (!results.length) return { enviados: 0 };
+  const nada = {
+    enviados: 0,
+    tickets: [] as { token: string; id: string }[],
+    telefonos: results.length,
+  };
+  if (!results.length) return nada;
   const mensajes = results.map((d) => {
     const aviso = enIdioma(idiomaAviso(d.idioma, d.idioma_cuenta));
     const capacidades = (d.capacidades ?? '').split(',');
@@ -460,7 +466,7 @@ async function notificarExpo(
       };
       console.error('avisos:', ultimoErrorAviso.motivo);
       await contar(db, res.codigo ?? `http_${res.status}`, mensajes.length, usuarioId);
-      return { enviados: 0 };
+      return nada;
     }
     // Un teléfono que ya no existe (app borrada) se apaga para no insistir.
     await Promise.all(
@@ -485,12 +491,16 @@ async function notificarExpo(
     // C-AVISOS-CONTADOS: la persona cuenta como «sin aviso» solo si no le llegó a ningún teléfono.
     for (const [codigo, n] of contarPorCodigo(fallos.map((d) => d.details?.error ?? 'error')))
       await contar(db, codigo, n, enviados ? null : usuarioId);
-    return { enviados };
+    const tickets = r.data.flatMap((d, i) => {
+      const token = mensajes.at(i)?.to;
+      return d.status === 'ok' && d.id && token ? [{ token, id: d.id }] : [];
+    });
+    return { enviados, tickets, telefonos: results.length };
   } catch (e) {
     ultimoErrorAviso = { cuando: new Date().toISOString(), motivo: String(e) };
     console.error('avisos: no se pudo hablar con Expo', e);
     await contar(db, 'red', mensajes.length, usuarioId);
-    return { enviados: 0 };
+    return nada;
   }
 }
 

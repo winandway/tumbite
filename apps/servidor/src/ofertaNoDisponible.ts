@@ -113,16 +113,21 @@ export async function leerEstadoOfertaOperacion(
   db: D1Database,
   conductorId: string,
   operacionId: string,
-): Promise<EstadoOferta> {
+): Promise<EstadoOferta & { segundos?: number }> {
   const fila = await db
     .prepare(
-      `SELECT f.estado, f.expira_en, o.estado_general, o.conductor_id
+      `SELECT f.estado, f.expira_en, o.estado_general, o.conductor_id,
+              CAST(ROUND((julianday(f.expira_en) - julianday(f.creada_en)) * 86400) AS INTEGER) AS segundos
          FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
         WHERE f.operacion_id = ? AND f.conductor_id = ?`,
     )
     .bind(operacionId, conductorId)
-    .first<FilaOferta>();
-  return estadoOferta(fila ?? null, conductorId);
+    .first<FilaOferta & { segundos: number | null }>();
+  const estado = estadoOferta(fila ?? null, conductorId);
+  // C-OFERTA-15-SEGUNDOS: cuánto duró ESTA oferta, para decir «Pasaron los N segundos».
+  return !estado.disponible && fila?.segundos
+    ? { ...estado, segundos: Number(fila.segundos) }
+    : estado;
 }
 
 /** El estado de UNA oferta de comida de este repartidor (para el toque del aviso). */
@@ -184,11 +189,19 @@ export function marcarOfertasEnCampana<T extends AvisoCampana>(
     const fila =
       (typeof id === 'string' ? lista.find((o) => o.id === id) : undefined) ??
       lista.find((o) => Math.abs(aMs(o.creada_en) - t) <= SEGUNDOS_PARA_EMPAREJAR * 1000);
-    const dura = comida
-      ? segundos.comida
-      : datos.clienteFijo === '1'
-        ? segundos.clienteFijo
-        : segundos.viaje;
+    // C-OFERTA-15-SEGUNDOS: si se encontró la oferta, lo que duró ella misma (Moto y Carro, 15).
+    const propia =
+      fila && !comida && fila.expira_en
+        ? Math.round((aMs(fila.expira_en) - aMs(fila.creada_en)) / 1000)
+        : 0;
+    const dura =
+      propia > 0
+        ? propia
+        : comida
+          ? segundos.comida
+          : datos.clienteFijo === '1'
+            ? segundos.clienteFijo
+            : segundos.viaje;
     let estado: EstadoOferta;
     if (fila) estado = estadoOferta(fila, yo, ahoraMs);
     else if (ahoraMs - t > dura * 1000) estado = { disponible: false, motivo: 'vencida' };

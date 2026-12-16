@@ -1989,7 +1989,10 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creada_en",
     "expira_en",
     "respondida_en",
-    "km"
+    "km",
+    "fuente",
+    "aviso_estado",
+    "vista_en"
   ],
   "eventos_operacion": [
     "id",
