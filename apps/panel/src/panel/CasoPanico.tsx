@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  almacenNavegador,
+  useBorrador,
   CIERRES_PANICO,
   ErrorApi,
   type Idioma,
@@ -196,7 +198,15 @@ export function CasoPanico({
   const avisos = avisosDelCaso(caso.avisos);
   const [chatAbierto, setChatAbierto] = useState(color === 'rojo');
   const [mensajes, setMensajes] = useState<Mensaje[] | null>(null);
-  const [borrador, setBorrador] = useState('');
+  // Lo escrito en el chat no se pierde si se recarga la página (C-BORRADOR: cada <form> lo guarda).
+  const b = useBorrador<{ texto: string }>({
+    formulario: 'caso-panico-chat',
+    cuenta: id,
+    inicial: { texto: '' },
+    almacen: almacenNavegador,
+  });
+  const borrador = b.valores.texto;
+  const setBorrador = (x: string) => b.cambiar('texto', x);
   const [cierre, setCierre] = useState(respuesta === 'bien' ? 'sin_querer' : '');
   const [nota, setNota] = useState('');
   const [falla, setFalla] = useState('');
@@ -237,7 +247,7 @@ export function CasoPanico({
     setOcupado(true);
     try {
       await pedir('POST', rutaChat, { texto: limpio });
-      setBorrador('');
+      void b.limpiar();
       leerChat();
     } catch (x) {
       setFalla(x instanceof ErrorApi ? x.message : String(x));

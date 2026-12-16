@@ -147,8 +147,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/viajes/ajustes': 'viajes.configurar',
   'PUT /admin/viajes/dinamica/:servicio/:zona': 'viajes.configurar',
   'POST /admin/viajes/emergencias/:id/atender': 'viajes.emergencias',
-  // C-PANICO-PREGUNTA: el chat del caso de pánico (leer y escribirle a la persona por el canal oficial).
-  'GET /admin/viajes/emergencias/:id/chat': 'viajes.emergencias',
+  // C-PANICO-PREGUNTA: el chat del caso de pánico. Leerlo es de quien ve los viajes («Solo lectura» no
+  // cambia nada); escribirle a la persona por el canal oficial, de quien atiende las emergencias.
+  'GET /admin/viajes/emergencias/:id/chat': 'viajes.ver',
   'POST /admin/viajes/emergencias/:id/chat': 'viajes.emergencias',
   // C-PANICO-PANEL: cuántos pánicos hay sin atender (el panel suena con la pestaña detrás).
   'GET /admin/panico/sin-atender': 'viajes.ver',

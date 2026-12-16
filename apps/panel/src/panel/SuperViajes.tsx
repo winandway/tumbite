@@ -17,6 +17,7 @@ import { RegresoAjustes } from './RegresoAjustes';
 import { DinamicaCiudad, vecesDe } from './DinamicaCiudad';
 import { Enlace } from '../Enlace';
 import { CasoPanico, type CasoPanicoDatos } from './CasoPanico';
+import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
 import { SubirListaPrecios } from './SubirListaPrecios';
@@ -527,7 +528,30 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
               rutaChat={`/datos/admin/viajes/emergencias/${String(e.id)}/chat`}
               rutaCerrar={`/datos/admin/viajes/emergencias/${String(e.id)}/atender`}
               enlaceViaje={
-                <Enlace a={`${base}/rides/${String(e.operacion_id)}`}>{t.verFicha}</Enlace>
+                <>
+                  {/* C-CELULAR-VERIFICADO: el correo y el celular de quien tocó, con su marca. */}
+                  {e.correo ? String(e.correo) : null}
+                  <MarcaVerificado
+                    tipo="correo"
+                    verificado={
+                      e.correoConfirmado == null ? null : Number(e.correoConfirmado) === 1
+                    }
+                    idioma={idioma}
+                  />
+                  {e.telefono ? (
+                    <>
+                      {` · ${String(e.telefono)}`}
+                      <MarcaVerificado
+                        tipo="celular"
+                        verificado={
+                          e.telefonoVerificado == null ? null : Number(e.telefonoVerificado) === 1
+                        }
+                        idioma={idioma}
+                      />
+                    </>
+                  ) : null}{' '}
+                  · <Enlace a={`${base}/rides/${String(e.operacion_id)}`}>{t.verFicha}</Enlace>
+                </>
               }
               alCerrar={cargar}
             />

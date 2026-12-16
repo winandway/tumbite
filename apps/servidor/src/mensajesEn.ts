@@ -7,6 +7,7 @@ import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
+import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
@@ -548,6 +549,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
   ...MENSAJES_EN_BANNERS,
+  ...MENSAJES_EN_PANICO,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
