@@ -21,6 +21,7 @@ import {
   despues,
   destinoPermitido,
   motivoRechazo,
+  candidatasViejas,
   elegir,
   tocaFlujos,
 } from './cola.mjs';
@@ -465,6 +466,21 @@ describe('C-COLA-DE-INTEGRACION: las ramas entran solas a main, y solo en verde'
     expect(movida.quitar).toContain(SOLO);
     expect(movida.aviso).toContain('otro1');
     expect(quieta.quitar).toEqual([ETIQUETA, SOLO]);
+  });
+
+  it('ensayo 16 dic: una vuelta cortada a mitad deja su candidata; la siguiente vuelta la borra (solo las de su destino)', () => {
+    const refs = [
+      'refs/heads/cola/cola-ensayo-d16b-111',
+      'refs/heads/cola/cola-ensayo-d16b-222',
+      'refs/heads/cola/main-333',
+      'refs/heads/fase-algo',
+    ];
+    expect(candidatasViejas(refs, 'cola-ensayo/d16b')).toEqual([
+      'cola/cola-ensayo-d16b-111',
+      'cola/cola-ensayo-d16b-222',
+    ]);
+    expect(candidatasViejas(refs, 'main')).toEqual(['cola/main-333']);
+    expect(candidatasViejas([], 'main')).toEqual([]);
   });
 
   it('ensayo 16 dic: un empuje rechazado por la regla de la rama no se confunde con «el destino se movió»', () => {

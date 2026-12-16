@@ -120,6 +120,21 @@ export function motivoRechazo(salida) {
   return 'otro';
 }
 
+/** El nombre de la rama candidata de un destino (sin la vuelta). Pura. */
+export const prefijoCandidata = (destino) => `cola/${String(destino).replace(/[^a-z0-9]+/g, '-')}-`;
+
+/**
+ * Ensayo del 16 dic: una vuelta cortada a mitad (cancelada, o se cayó la máquina) deja su candidata en
+ * origin. Como corre una sola vuelta por destino a la vez, al empezar todas las de ese destino son
+ * restos: se borran. Pura: recibe las referencias de origin («refs/heads/…»).
+ */
+export function candidatasViejas(refs, destino) {
+  const prefijo = prefijoCandidata(destino);
+  return (refs ?? [])
+    .map((r) => String(r).replace(/^refs\/heads\//, ''))
+    .filter((r) => r.startsWith(prefijo) && /^\d+$/.test(r.slice(prefijo.length)));
+}
+
 // ───────────────────────────── de aquí para abajo: órdenes de verdad ─────────────────────────────
 const sh = (cmd, args, extra = {}) =>
   execFileSync(cmd, args, { encoding: 'utf8', ...extra }).trim();
@@ -240,6 +255,16 @@ async function tren() {
     return 0;
   }
   etiquetasListas();
+  const restos = candidatasViejas(
+    sh('git', ['ls-remote', '--heads', 'origin', `${prefijoCandidata(destino)}*`])
+      .split('\n')
+      .map((l) => l.split('\t')[1])
+      .filter(Boolean),
+    destino,
+  );
+  for (const r of restos) intento('git', ['push', '-q', 'origin', '--delete', r]);
+  if (restos.length)
+    aviso(`Se borraron ${restos.length} candidata(s) de vueltas cortadas: ${restos.join(', ')}`);
   const { modo, tren: elegidos } = elegir(prsDe(destino), verde);
   if (elegidos.length === 0) {
     aviso(
@@ -272,7 +297,7 @@ async function tren() {
   // Si la candidata es exactamente una versión ya verificada (una sola rama, al día con el destino),
   // no se repite el verify: es el mismo commit.
   let resultado = { verde: verde(sha), enlace: 'verify de su rama' };
-  const candidata = `cola/${destino.replace(/[^a-z0-9]+/g, '-')}-${process.env.GITHUB_RUN_ID || Date.now()}`;
+  const candidata = `${prefijoCandidata(destino)}${process.env.GITHUB_RUN_ID || Date.now()}`;
   let subida = false;
   if (!resultado.verde) {
     subida = true;
