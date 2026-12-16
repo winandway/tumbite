@@ -23,6 +23,11 @@ import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-ACTUALIZAR-OBLIGATORIO: Driver por debajo de la mínima no se conecta.
+  [
+    'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
+  ],
   // C-MERCHANT-SIN-DORMIDOS: un tipo de tienda con su servicio apagado en todas partes.
   [TEXTOS_TIPO_COMERCIO_CERRADO.es.error, TEXTOS_TIPO_COMERCIO_CERRADO.en.error],
   // C-LISTA-PRECIOS: subir la lista de precios.
