@@ -4587,7 +4587,13 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
           "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', '-8 days') LIMIT 500)",
         )
         .run();
-      return Number(r.meta.changes ?? 0);
+      // C-SESION-OTRO-TELEFONO: el motivo de una sesión cerrada se guarda 30 días.
+      const m = await db
+        .prepare(
+          "DELETE FROM sesiones_cerradas WHERE rowid IN (SELECT rowid FROM sesiones_cerradas WHERE cerrada_en < datetime('now', '-30 days') LIMIT 500)",
+        )
+        .run();
+      return Number(r.meta.changes ?? 0) + Number(m.meta.changes ?? 0);
     },
   },
   // Retención de fotos (30 días). Puede esperar: no es crítica.

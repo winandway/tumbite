@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorApi } from './api';
-import { confirmarSesion } from './confirmarSesion';
+import { confirmarSesion, textoSesionTerminada } from './confirmarSesion';
 
 /**
  * C-SESION-CON-LIMITE (hito 1 del cliente; docs/incidencias/2026-10-16-pantalla-de-carga.md): la
@@ -45,6 +45,22 @@ describe('confirmar la sesión guardada', () => {
     expect(r).toEqual({ estado: 'invalida' });
   });
 
+  // C-SESION-OTRO-TELEFONO (16 dic 2026): el conductor que entró en otro teléfono abría la app vieja y
+  // solo veía «Entrar». El motivo que manda el servidor tiene que llegar a la pantalla de entrar.
+  it('si el servidor la cerró porque entró en otro teléfono, la inválida lleva ese motivo', async () => {
+    const r = await confirmarSesion(
+      () =>
+        Promise.reject(
+          new ErrorApi('Tu sesión terminó. Vuelve a entrar.', 401, undefined, {
+            codigo: 'sesion_terminada',
+            motivo: 'otro_telefono',
+          }),
+        ),
+      8000,
+    );
+    expect(r).toEqual({ estado: 'invalida', motivo: 'otro_telefono' });
+  });
+
   it('un error cualquiera (no del servidor) cuenta como sin conexión', async () => {
     const r = await confirmarSesion(() => Promise.reject(new TypeError('fetch failed')), 8000);
     expect(r).toEqual({ estado: 'sin_confirmar', motivo: 'red' });
@@ -83,5 +99,16 @@ describe('reintentos al confirmar la sesión (C-SESION-REINTENTA)', () => {
       estado: 'sin_confirmar',
       motivo: 'red',
     });
+  });
+});
+
+describe('C-SESION-OTRO-TELEFONO: la pantalla de entrar dice por qué se cerró la sesión', () => {
+  it('si entró en otro teléfono lo dice, en los dos idiomas; si no, el aviso de siempre', () => {
+    expect(textoSesionTerminada('es', 'otro_telefono')).toMatch(/otro teléfono/);
+    expect(textoSesionTerminada('en', 'otro_telefono')).toMatch(/another phone/);
+    expect(textoSesionTerminada('es', null)).toBe(
+      'Tu sesión terminó. Vuelve a entrar para seguir.',
+    );
+    expect(textoSesionTerminada('en', null)).toBe('Your session ended. Sign in again to continue.');
   });
 });
