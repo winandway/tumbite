@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Icono, Text, type NombreIcono } from './diseno';
 import { useReducirMovimiento } from './movimiento';
-import { FUENTE } from './tokens';
+import { COLOR, FUENTE } from './tokens';
 
 /**
  * C-REDISENO-DRIVER (24 nov 2026, borrador aprobado por Richard; todos los países). Las piezas ÚNICAS
@@ -179,8 +179,11 @@ export function PildoraGanancias({
       accessibilityRole="button"
       accessibilityLabel={`${monto} ${hoy}`}
       testID={testID}
+      // C-GANANCIA-EN-VERDE (Richard, 15 dic 2026): lo ganado hoy, en verde sobre verde suave.
       style={{
-        backgroundColor: DK.negro,
+        backgroundColor: COLOR.exitoSuave,
+        borderWidth: 1,
+        borderColor: COLOR.exitoBorde,
         borderRadius: 999,
         paddingHorizontal: 18,
         paddingVertical: 9,
@@ -195,9 +198,14 @@ export function PildoraGanancias({
         elevation: 4,
       }}
     >
-      <Text style={{ ...titulo(17), color: DK.blanco }}>{monto}</Text>
+      <Text style={{ ...titulo(17), color: COLOR.exito }}>{monto}</Text>
       <Text
-        style={{ fontFamily: FUENTE.textoMedio, fontSize: 12, color: '#C9CBCF', flexShrink: 1 }}
+        style={{
+          fontFamily: FUENTE.textoMedio,
+          fontSize: 12,
+          color: COLOR.textoSuave,
+          flexShrink: 1,
+        }}
       >
         {hoy}
       </Text>
@@ -693,7 +701,8 @@ export function DatosTresDriver({ datos }: { datos: { valor: string; nombre: str
 export function RutaDriver({
   puntos,
 }: {
-  puntos: { etiqueta: string; lugar: string; testID?: string }[];
+  /** `detalle`: una línea gris debajo del lugar (la dirección del restaurante, por ejemplo). */
+  puntos: { etiqueta: string; lugar: string; detalle?: string; testID?: string }[];
 }) {
   return (
     <View testID="ruta-driver">
@@ -730,6 +739,11 @@ export function RutaDriver({
               >
                 {p.lugar}
               </Text>
+              {p.detalle ? (
+                <Text style={{ fontSize: 12.5, color: DK.gris }} numberOfLines={2}>
+                  {p.detalle}
+                </Text>
+              ) : null}
             </View>
           </View>
         );

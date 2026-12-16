@@ -1349,3 +1349,48 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026](docs/candados/sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026.md) · Revisión de las pantallas en inglés (13 oct 2026)
 - [sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no](docs/candados/sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no.md) · Revisión para la prueba en la calle con tres celulares (11 nov 2026) — todos los países
 - [sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c](docs/candados/sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c.md) · Sexto dictamen del auditor (21 nov 2026): capturas del chat y cuenta 2 de revisión — todos los países
+
+## C-GANANCIA-EN-VERDE en Driver (16 dic 2026, todos los países · Driver)
+
+- **Qué se rompió:** en «Ganancias» de Driver, el total del periodo, el desglose (base, propinas, total) y lo ganado en cada pedido salían en negro. La regla de Richard del 15 dic dice que toda ganancia va en verde, sobre una tarjeta verde suave. El auditor de tiendas lo vio en las capturas.
+- **Qué se hizo:** también la píldora «$X today» de arriba del mapa (`PildoraGanancias`, `packages/movil/src/driverKit.tsx`) pasó de negra a verde sobre verde suave. Y la tarjeta del total con fondo `COLOR.exitoSuave` y borde `COLOR.exitoBorde`, y las cifras en `C.exito`, en `Inicio.tsx` y `grandes/Ganancias.tsx`.
+- **Prueba:** `apps/repartidor/src/gananciaEnVerde.test.ts`, comprobada en rojo con el color viejo.
+- **Qué NO tocar:** ninguna cifra de ganancia de Driver vuelve a negro ni a rojo.
+
+## C-GERENTE-SIN-SALDO-EN-EEUU (16 dic 2026, Estados Unidos · Driver)
+
+- **Qué se rompió:** a un conductor de Estados Unidos, la tarjeta «Your Zone Manager» del inicio le decía «Helps you get started and sells you balance». Allá no hay saldo prepago: el conductor cobra por Stripe Connect. El auditor de tiendas marcó NO APTAS las capturas de Novi por eso.
+- **Causa real:** el subtítulo era un texto fijo, igual en todos los países.
+- **Qué se hizo:** `vendeSaldoEn(pais)` en `apps/repartidor/src/grandes/gerenteSaldo.ts`. En Estados Unidos la tarjeta dice «Helps you get started and runs your team» / «Te ayuda a empezar y organiza tu equipo». En los demás países sigue igual.
+- **Prueba:** `gerenteSinSaldoEeuu.test.ts`, comprobada en rojo con el fallo puesto.
+- **Qué NO tocar:** ningún texto de Driver promete saldo prepago a un conductor de Estados Unidos.
+
+## C-PAGINA-ESTADO-MINUTOS · la página de estado no corre en los minutos de la base saturada (16 dic 2026) — todos los países · servidor
+<!-- archivo: C-PAGINA-ESTADO-MINUTOS.md -->
+
+- **Qué pasó:** la tarea del reloj `estado_publico` (C-PAGINA-ESTADO) corría cada minuto. Gerencia reservó los minutos 20, 30 y 40 de cada hora para las tareas pesadas de la parte dos de C-BASE-SATURADA.
+- **Qué se hizo:** `estadoPublicoToca()` en `apps/servidor/src/estadoPublico.ts` (lista `MINUTOS_SIN_ESTADO_PUBLICO`); en esos minutos la tarea devuelve `{ saltada: 'minuto_reservado' }` sin tocar la base. Sigue con `fondo: true` y lee solo cinco minutos de `errores_servidor` (diez solo para calmar un incidente automático abierto).
+- **Cómo comprobar:** `apps/servidor/src/estadoPublico.test.ts`, bloque C-PAGINA-ESTADO-MINUTOS (visto en ROJO quitando el salto: falla «no toca la base en un minuto reservado»).
+- **Qué NO tocar:** los minutos reservados mientras existan las tareas de la parte dos de la base saturada; si esas se mueven, se mueve esta lista con ellas.
+
+## C-FICHA-ES-US-PROPIA, C-RESUMEN-ANUAL-POR-PAIS y C-OFERTA-RUTA-A-LA-VISTA (16 dic 2026, auditor de tiendas)
+
+- **Qué se rompió:**
+  - **Ficha es-US:** el subidor de imágenes de Google Play mandaba la carpeta «Español» también a la ficha en español de Estados Unidos (es-US). Con eso, un conductor o un cliente de Estados Unidos veía bolívares, efectivo y saldo prepago.
+  - **«Tu año» en Driver:** le decía «registro de millas» a un conductor de Venezuela, y lo ganado de cada mes iba en gris.
+  - **Oferta de viaje con cobro en efectivo:** el botón «Aceptar» tapaba la dirección de recogida.
+- **Qué se hizo:**
+  - **Ficha es-US:** `scripts/tiendas/idiomasPlay.mjs` le da su propia carpeta de capturas, «Español EE. UU.», y comparte el gráfico destacado con el español. Si esa carpeta falta, no se sube nada; nunca se usan las capturas de Latinoamérica.
+  - **«Tu año»:** `ResumenAnual` recibe `millas` según el país del conductor (`usaMillas(paisDelCodigoZona(zona))`). Fuera de Estados Unidos muestra kilómetros y no da el consejo de impuestos. Lo ganado va en `C.exito`.
+  - **Oferta de viaje:** la ruta (de dónde a dónde) va arriba del mapa en `OfertaViaje.tsx`.
+- **Cómo comprobar:** `scripts/tiendas/paqueteCompleto.test.mjs`, `apps/repartidor/src/grandes/resumenAnualPorPais.test.ts` y `apps/repartidor/src/viajes/viajeLargo.test.ts`. Las tres se vieron en rojo con el fallo puesto de vuelta.
+- **Qué NO tocar:**
+  - No volver a mapear es-US a «Español».
+  - No poner la ruta debajo del mapa.
+
+## C-OFERTA-COMIDA-DIRECCION-EN-SU-LUGAR (16 dic 2026, auditor de tiendas)
+
+- **Qué se rompió:** en la oferta de comida, la dirección del restaurante salía suelta debajo de «Entregar en». Se podía leer como si fuera la dirección de entrega.
+- **Qué se hizo:** `RutaDriver` acepta `detalle`, una línea gris debajo del lugar. La oferta de comida (`grandes/Oferta.tsx`) pone ahí la dirección del restaurante, bajo «Recoger en».
+- **Cómo comprobar:** `apps/repartidor/src/grandes/ofertaDireccionRestaurante.test.ts`. Se vio en rojo con el código anterior.
+- **Qué NO tocar:** no volver a poner la dirección del restaurante después de la ruta.

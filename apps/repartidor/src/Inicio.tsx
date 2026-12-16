@@ -287,6 +287,7 @@ import {
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
+  COLOR,
   COLOR_TEXTO_DE_FONDO,
   FilaMonto,
   Icono,
@@ -2824,7 +2825,15 @@ export function Inicio() {
                 </Pressable>
               ))}
             </View>
-            <View style={e.tarjeta}>
+            {/* C-GANANCIA-EN-VERDE (Richard, 15 dic 2026): lo que gana va en verde, sobre su tarjeta
+                verde suave, como una billetera; nunca en negro ni en rojo. */}
+            <View
+              testID="ganancias-tarjeta-total"
+              style={[
+                e.tarjeta,
+                { backgroundColor: COLOR.exitoSuave, borderColor: COLOR.exitoBorde },
+              ]}
+            >
               <Text style={{ color: '#666B73', fontWeight: '600' }}>
                 {periodo === 'hoy'
                   ? td.totalDe.hoy
@@ -2836,7 +2845,7 @@ export function Inicio() {
                 testID="ganancias-total"
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={{ fontSize: 34, fontWeight: '800', color: C.secundario }}
+                style={{ fontSize: 34, fontWeight: '800', color: C.exito }}
               >
                 {/* C-GANANCIAS-EN-MANO: billetera (dólares) y cobrado en mano, cada moneda aparte. */}
                 {partes.map((x) => formatearMonto(x.monto, x.moneda, idioma)).join(' + ')}
@@ -2894,7 +2903,11 @@ export function Inicio() {
               />
             ) : null}
             <Ganancias api={api} idioma={idioma} periodo={periodo} />
-            <ResumenAnual api={api} idioma={idioma} />
+            <ResumenAnual
+              api={api}
+              idioma={idioma}
+              millas={usaMillas(paisDelCodigoZona(estado?.zonaId), idioma)}
+            />
           </>
         ) : (
           <>
