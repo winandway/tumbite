@@ -1,12 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cierreUnico, crearSondeo, reanudarSondeos } from './sondeo';
+import {
+  MS_AZAR_AL_VOLVER_RED,
+  _azarSondeo,
+  cierreUnico,
+  conAzarSondeo,
+  crearSondeo,
+  reanudarSondeos,
+} from './sondeo';
 
 /**
  * C-SESION-TERMINADA (revisor, 18 nov): pruebas de COMPORTAMIENTO del sondeo con relojes de mentira:
  * espera creciente, vuelta a la normalidad con el primer éxito, reanudación inmediata al volver la
  * app o la red, y tope corto para lo crítico.
  */
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  // Con el azar en 1 la espera tras un fallo es la entera (como antes de C-BASE-OCUPADA).
+  _azarSondeo(() => 1);
+});
 afterEach(() => vi.useRealTimers());
 
 const cuantas = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.length;
@@ -99,7 +110,8 @@ describe('al volver la red solo despiertan los que fallaron por la red (revisor,
     const antesA = cuantas(otraCausa);
     const antesB = cuantas(sinRed);
     avisarRed(true);
-    await vi.advanceTimersByTimeAsync(0);
+    // C-BASE-OCUPADA: dentro de unos segundos al azar, no en el mismo instante.
+    await vi.advanceTimersByTimeAsync(MS_AZAR_AL_VOLVER_RED);
     expect(cuantas(sinRed)).toBe(antesB + 1);
     expect(cuantas(otraCausa)).toBe(antesA);
     a.detener();
@@ -116,6 +128,44 @@ describe('al volver la red solo despiertan los que fallaron por la red (revisor,
     await vi.advanceTimersByTimeAsync(0);
     expect(aviso).toHaveBeenCalled();
     aviso.mockRestore();
+    s.detener();
+  });
+});
+
+describe('C-BASE-OCUPADA · los teléfonos no vuelven todos juntos', () => {
+  it('la espera tras un fallo se reparte entre la mitad y la entera', () => {
+    expect(conAzarSondeo(20_000, 0)).toBe(10_000);
+    expect(conAzarSondeo(20_000, 1)).toBe(20_000);
+    expect(conAzarSondeo(20_000, 0.5)).toBe(15_000);
+  });
+  it('dos teléfonos que fallan a la vez vuelven a preguntar en momentos distintos', async () => {
+    const azares = [0, 1];
+    let i = 0;
+    _azarSondeo(() => azares[i++ % 2]!);
+    const a = vi.fn(async () => false);
+    const b = vi.fn(async () => false);
+    const sa = crearSondeo({ fn: a, cadaMs: 10_000 });
+    const sb = crearSondeo({ fn: b, cadaMs: 10_000 });
+    await vi.advanceTimersByTimeAsync(0);
+    // Uno espera 10 s (la mitad de 20 s) y el otro 20 s.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(cuantas(a) + cuantas(b)).toBe(3);
+    sa.detener();
+    sb.detener();
+  });
+  it('al volver la red, cada sondeo pregunta a su hora dentro de unos segundos', async () => {
+    const { avisarRed } = await import('./sondeo');
+    _azarSondeo(() => 0.5);
+    avisarRed(false);
+    const f = vi.fn(async () => false);
+    const s = crearSondeo({ fn: f, cadaMs: 60_000 });
+    await vi.advanceTimersByTimeAsync(0);
+    const antes = cuantas(f);
+    avisarRed(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cuantas(f)).toBe(antes);
+    await vi.advanceTimersByTimeAsync(MS_AZAR_AL_VOLVER_RED / 2);
+    expect(cuantas(f)).toBe(antes + 1);
     s.detener();
   });
 });
