@@ -39,6 +39,13 @@ Cada cosa que funciona y no debe romperse. Escrito para que otra IA, sin memoria
 - **Pruebas:** `ofertaComidaReoferta.test.ts` (comprobada en rojo) y `ofertaVencida.test.ts` al día.
 - **Qué NO tocar:** la clave de una oferta de comida nunca vuelve a ser solo el pedido.
 
+## C-GANANCIA-EN-VERDE en Driver (16 dic 2026, todos los países · Driver)
+
+- **Qué se rompió:** en «Ganancias» de Driver, el total del periodo, el desglose (base, propinas, total) y lo ganado en cada pedido salían en negro. La regla de Richard del 15 dic dice que toda ganancia va en verde, sobre una tarjeta verde suave. El auditor de tiendas lo vio en las capturas.
+- **Qué se hizo:** la tarjeta del total con fondo `COLOR.exitoSuave` y borde `COLOR.exitoBorde`, y las cifras en `C.exito`, en `Inicio.tsx` y `grandes/Ganancias.tsx`.
+- **Prueba:** `apps/repartidor/src/gananciaEnVerde.test.ts`, comprobada en rojo con el color viejo.
+- **Qué NO tocar:** ninguna cifra de ganancia de Driver vuelve a negro ni a rojo.
+
 ## C-GERENTE-SIN-SALDO-EN-EEUU (16 dic 2026, Estados Unidos · Driver)
 
 - **Qué se rompió:** a un conductor de Estados Unidos, la tarjeta «Your Zone Manager» del inicio le decía «Helps you get started and sells you balance». Allá no hay saldo prepago: el conductor cobra por Stripe Connect. El auditor de tiendas marcó NO APTAS las capturas de Novi por eso.
