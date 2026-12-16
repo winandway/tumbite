@@ -781,7 +781,9 @@ export async function avanzarCopia(
   const tope = inicio + limites.ms;
 
   // El reloj nunca EMPIEZA una copia en hora pico de Venezuela (C-RELOJ-HORA-PICO): a su hora (las
-  // 08:00 UTC) no lo es; si por algo se atrasó, espera a que pase (GitHub sí la hace, como antes).
+  // 08:00 UTC) no lo es con la ventana de siempre; si por algo se atrasó, espera a que pase (GitHub sí
+  // la hace, como antes). Mientras la hora pico cubra todo el día (emergencia del 16 dic), el reloj no
+  // la empieza nunca y la copia del día la sigue haciendo GitHub.
   const enHoraPico = () => modo === 'reloj' && esHoraPico(ahora().toISOString().slice(0, 16));
   // La última copia completa: la que dice la base y, si con esa tocaría copiar, también el almacén
   // (una base restaurada o una copia de otro camino pueden dejar la de la base atrasada).

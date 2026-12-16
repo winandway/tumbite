@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import {
   almacenDeCopias,
@@ -15,7 +15,7 @@ import {
 import type { Env } from './env';
 import { mundo } from './pruebas/ayuda';
 import { crearAlmacenPruebas } from './pruebas/r2';
-import { HORAS_PICO_UTC, esHoraPico } from './reloj';
+import { esHoraPico } from './reloj';
 import { restaurarDesdeRespaldo } from './respaldo';
 import { TAREAS_RELOJ } from './rutas/operacion';
 
@@ -24,6 +24,37 @@ import { TAREAS_RELOJ } from './rutas/operacion';
  * La copia de la base a las 08:00 UTC en punto, por partes, con su marca de copia completa; la salud
  * en rojo con una copia de más de 25 horas.
  */
+/**
+ * La hora pico con que corre cada prueba (C-RELOJ-HORA-PICO). Si una prueba no la fija, es la del reloj
+ * tal cual. Las de la copia «a su hora» fijan la suya: la ventana del reloj se mueve (el 16 dic pasó a
+ * todo el día por la emergencia de la base, hasta medir la app nueva de Driver) y la copia tiene que
+ * portarse bien con cualquiera.
+ */
+const pico = vi.hoisted(() => ({
+  ventanas: null as null | readonly (readonly [number, number])[],
+}));
+vi.mock('./reloj', async (original) => {
+  const reloj = await original<typeof import('./reloj')>();
+  return {
+    ...reloj,
+    esHoraPico: (minuto: string) => {
+      if (!pico.ventanas) return reloj.esHoraPico(minuto);
+      const h = Number(minuto.slice(11, 13));
+      return pico.ventanas.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b));
+    },
+  };
+});
+afterEach(() => {
+  pico.ventanas = null;
+});
+/** La hora pico de siempre (11:00–18:00 y 21:00–01:00 UTC): las 08:00 quedan fuera. */
+const PICO_DE_SIEMPRE = [
+  [11, 18],
+  [21, 25],
+] as const;
+/** La de la emergencia del 16 dic: todo el día. */
+const PICO_TODO_EL_DIA = [[0, 24]] as const;
+
 const SEC = 'secreto-del-reloj-de-prueba-123456';
 const HORA = 3_600_000;
 const en = (iso: string) => () => new Date(iso);
@@ -113,6 +144,7 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
   });
 
   it('el reloj la empieza a las 08:00, la sigue por partes vuelta a vuelta y deja la marca «completa»', async () => {
+    pico.ventanas = PICO_DE_SIEMPRE;
     const r2 = crearAlmacenPruebas();
     const m = mundo({ BUCKET: r2.bucket });
     await m.cuenta('cliente', 'Ana Copia');
@@ -153,6 +185,7 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
   });
 
   it('atrasada, el reloj no la empieza en hora pico de Venezuela; GitHub sí, como antes', async () => {
+    pico.ventanas = PICO_DE_SIEMPRE;
     const r2 = crearAlmacenPruebas();
     const m = mundo({ BUCKET: r2.bucket });
     await r2.bucket.put('respaldos/2026-12-16/usuarios.json', '[]'); // la de ayer
@@ -165,11 +198,8 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
     ).toEqual({ saltada: 'hora_pico' });
     expect(await escrituras(m.DB)).toBe(antes);
     expect([...r2.datos.keys()].some((k) => k.startsWith('respaldos/2026-12-17/'))).toBe(false);
-    // Al terminar la primera ventana de hora pico ya no lo es: la empieza. La hora sale de la misma
-    // constante del reloj (la ventana se movió el 16 dic, de 11–15 a 11–18 UTC, C-RELOJ-HORA-PICO).
-    const primera = HORAS_PICO_UTC[0];
-    if (!primera) throw new Error('El reloj no tiene ninguna ventana de hora pico.');
-    const finPico = `2026-12-17T${String(primera[1]).padStart(2, '0')}:00:00Z`;
+    // Al terminar la primera ventana de hora pico (las 18:00 UTC) ya no lo es: la empieza.
+    const finPico = '2026-12-17T18:00:00Z';
     expect(esHoraPico(finPico)).toBe(false);
     const r = await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB, {
       ahora: en(finPico),
@@ -189,6 +219,35 @@ describe('a su hora: 08:00 UTC en punto (F0-9)', () => {
         { ahora: en('2026-12-17T12:00:00Z') },
       ),
     ).toMatchObject({ terminada: { origen: 'github' } });
+  });
+
+  it('con la hora pico de todo el día (emergencia del 16 dic), el reloj no la empieza ni a las 08:00; GitHub sí, como antes', async () => {
+    pico.ventanas = PICO_TODO_EL_DIA;
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await r2.bucket.put('respaldos/2026-12-16/usuarios.json', '[]'); // la de ayer
+    const env = { BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env;
+    const antes = await escrituras(m.DB);
+    for (const hora of ['08:00:30', '08:30:00', '15:00:00', '23:59:00'])
+      expect(
+        await copiaDelReloj(env, m.DB, {
+          ahora: en(`2026-12-17T${hora}Z`),
+          presupuesto: { ms: 60_000, filas: Number.POSITIVE_INFINITY },
+        }),
+      ).toEqual({ saltada: 'hora_pico' });
+    // Ni una escritura en la base ni un archivo en el almacén: la base saturada no carga la copia.
+    expect(await escrituras(m.DB)).toBe(antes);
+    expect([...r2.datos.keys()].some((k) => k.startsWith('respaldos/2026-12-17'))).toBe(false);
+    // La copia del día no se pierde: la hace GitHub, que no mira la hora pico (es el respaldo de siempre).
+    expect(
+      await avanzarCopia(
+        m.DB,
+        r2.bucket,
+        'si_hace_falta',
+        { ms: 60_000, filas: Number.POSITIVE_INFINITY },
+        { ahora: en('2026-12-17T08:00:30Z') },
+      ),
+    ).toMatchObject({ terminada: { dia: '2026-12-17', origen: 'github' } });
   });
 
   it('el reloj nunca empieza la primera copia de un almacén vacío (esa la pide GitHub o el equipo)', async () => {
@@ -514,6 +573,7 @@ describe('nunca se borra una copia buena antes de tener otra (F0-9, revisión)',
   });
 
   it('el día del cambio, el reloj no borra la copia de esta madrugada (de antes, sin marca)', async () => {
+    pico.ventanas = PICO_DE_SIEMPRE;
     const r2 = crearAlmacenPruebas();
     const m = mundo({ BUCKET: r2.bucket });
     // La copia de las 03:07, hecha por GitHub antes del cambio: sin marca.
