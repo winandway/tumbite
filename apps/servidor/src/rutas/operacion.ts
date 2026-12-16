@@ -267,6 +267,7 @@ import {
 import {
   abrirPase,
   enviarSms,
+  llamadaPosibleEntre,
   llamarConNumeroOculto,
   smsConfigurado,
   telefonoE164,
@@ -5149,6 +5150,13 @@ operacion.post('/pedidos/:id/llamar', async (c) => {
   if (!otro)
     throw new ErrorDatos(
       'La otra persona no tiene celular registrado. Escríbele por el chat del pedido.',
+      undefined,
+      409,
+    );
+  // C-LLAMADA-SOLO-DONDE-HAY-VOZ: fuera de los destinos de la voz de Divoox, al chat (nunca internacional).
+  if (!llamadaPosibleEntre(c.env, yo, otro))
+    throw new ErrorDatos(
+      'La llamada no está disponible en este pedido. Escríbele por el chat del pedido.',
       undefined,
       409,
     );
