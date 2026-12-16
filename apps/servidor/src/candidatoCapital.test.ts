@@ -91,7 +91,13 @@ const APP_NUEVA = {
   ...PERFIL,
 };
 
-type Enviado = { to: { address: string }[]; subject: string; text: string; reply_to?: unknown };
+type Enviado = {
+  to: { address: string }[];
+  subject: string;
+  text: string;
+  html?: string;
+  reply_to?: { address: string };
+};
 function buzon() {
   const enviados: Enviado[] = [];
   usarTransporteCorreo(async (_url, init) => {
@@ -656,6 +662,64 @@ describe('«Escribirle» desde la ficha del candidato (C-CANDIDATO-ESCRIBIRLE)',
         (x) => `${x.canal}:${x.direccion}`,
       ),
     ).toEqual(['correo:salida', 'correo:entrada']);
+  });
+
+  it('el correo de entrevista va ordenado (título, pasos, botón) y su respuesta vuelve a la ficha', async () => {
+    const { m, admin, id, enviados } = await escenario();
+    const r = await m.llamar(
+      'PUT',
+      `/datos/admin/postulaciones-gerente/${id}`,
+      { estado: 'entrevista' },
+      admin.token,
+    );
+    expect(r.estado).toBe(200);
+    const correo = a(enviados, 'andrea@negocio-real.co').at(-1);
+    expect(correo?.subject).toBe('Conversemos sobre llevar Divoox a Maracaibo');
+    const env = { DB: m.DB, ...m.extra } as unknown as Env;
+    const clave = await claveHiloCandidato(env, id);
+    expect(correo?.reply_to?.address).toBe(`support+g${clave}@divoox.com`);
+    expect(correo?.html).toContain('Te invitamos a una entrevista');
+    expect(correo?.html).toContain('Próximos pasos');
+    expect(correo?.html).toContain(`mailto:support+g${clave}@divoox.com`);
+    expect(correo?.html).toContain('Responder con mis horarios');
+    expect(correo?.html).not.toMatch(/linear-gradient|border-left:\s*\d+px/);
+    const llega = await recibirCorreo(env, m.DB, {
+      de: 'andrea@negocio-real.co',
+      nombre: 'Andrea Rojas',
+      para: `support+g${clave}@divoox.com`,
+      asunto: 'Re: Conversemos sobre llevar Divoox a Maracaibo',
+      texto: 'Puedo el jueves a las 3 o el viernes a las 10. Mi WhatsApp es el mismo.',
+      messageId: '<horarios-1@negocio-real.co>',
+    });
+    expect(llega).toMatchObject({ atendido: true, motivo: 'candidato' });
+    const ficha = await m.llamar(
+      'GET',
+      `/datos/admin/postulaciones-gerente/${id}`,
+      undefined,
+      admin.token,
+    );
+    expect(
+      (ficha.datos.postulacion.mensajes as { direccion: string; texto: string }[]).at(-1),
+    ).toMatchObject({ direccion: 'entrada', texto: expect.stringContaining('jueves a las 3') });
+  });
+
+  it('el correo de recibido y el de descartado llevan su título y la firma ordenada', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const recibida = correoCandidato('recibida', 'Andrea Rojas', 'Maracaibo', idioma);
+      const descartada = correoCandidato('descartada', 'Andrea Rojas', 'Maracaibo', idioma);
+      expect(recibida.html).toContain(
+        idioma === 'en' ? 'We received your application' : 'Recibimos tu postulación',
+      );
+      expect(descartada.html).toContain(
+        idioma === 'en' ? 'About your application' : 'Sobre tu postulación',
+      );
+      // Sin dirección de la ficha no hay botón (no hay a dónde responder).
+      expect(correoCandidato('entrevista', 'Andrea', 'Maracaibo', idioma).html).not.toContain(
+        'mailto:',
+      );
+      for (const c of [recibida, descartada])
+        expect(c.html).toContain(idioma === 'en' ? 'Divoox Management' : 'Gerencia de Divoox');
+    }
   });
 
   it('solo el superadmin puede escribirle', async () => {

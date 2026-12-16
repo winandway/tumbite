@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { presentacionDivoox } from '@tumbite/compartido';
 import { DOCS } from './docs/guias';
 import { TEXTOS_SITIO } from './textos';
 import comoFunciona from './ComoFunciona.tsx?raw';
@@ -65,12 +66,21 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
   });
 
   /**
-   * C-SIN-STARTUP (30 nov 2026, orden de Richard por Gerencia: en la portada se leía «…DELIVERY
-   * STARTUP»). Regla de empresa grande: nada público dice «startup» (ni «beta» ni «estamos
-   * empezando»): ni la web, ni el texto para buscadores, ni lo que sabe Camila. Se exceptúa la lista
-   * de lugares (Startup es un pueblo real del estado de Washington).
+   * C-STARTUP-DONDE-HACE-FALTA (16 dic 2026, Richard; reemplaza C-SIN-STARTUP del 30 nov). Divoox dice
+   * con orgullo que es una startup de Estados Unidos, pero solo donde hace falta (candidatos, Gerentes
+   * de Zona, socios, prensa) y siempre con la frase única `presentacionDivoox`, que vive en compartido.
+   * Las pantallas de uso diario, la portada, el texto para buscadores y lo que sabe Camila de Docs no
+   * escriben «startup» por su cuenta; y la frase nunca va con «beta», «estamos empezando» ni capital
+   * semilla.
    */
-  it('C-SIN-STARTUP: la portada y todo lo público se presenta sin «startup»', () => {
+  it('C-STARTUP-DONDE-HACE-FALTA: «startup» solo en la frase aprobada, nunca suelta en lo público', () => {
+    for (const idioma of ['es', 'en'] as const)
+      expect(presentacionDivoox(idioma)).not.toMatch(
+        /\bbeta\b|empezando|getting started|semilla|seed|piloto|pilot/i,
+      );
+    expect(presentacionDivoox('es')).toBe(
+      'Divoox es una startup de tecnología de delivery y logística de Estados Unidos, en pleno lanzamiento.',
+    );
     // C-PORTADA-CAMPANA (30 nov 2026): el lema dice los servicios de hoy.
     expect(TEXTOS_SITIO.es.hero.etiqueta).toBe('Viajes, envíos y comida');
     expect(TEXTOS_SITIO.en.hero.etiqueta).toBe('Rides, delivery and food');

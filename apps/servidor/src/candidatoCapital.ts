@@ -15,7 +15,9 @@ import {
   type PreguntaPerfil,
 } from '@tumbite/compartido';
 import type { Env } from './env';
-import { enviarCorreo } from './correo';
+import { envolverCorreo, enviarCorreo, escaparCorreo } from './correo';
+import { claveHiloCandidato, direccionCandidato } from './candidatoMensajes';
+import { nuevoId } from './cripto';
 
 /**
  * C-CANDIDATO-CAPITAL v2 (16 dic 2026, aprobado por Richard por Gerencia) — todos los países · servidor.
@@ -232,89 +234,165 @@ export function lineasPerfil(p: PerfilCandidato | null): string[] {
 
 export type TipoCorreoCandidato = 'recibida' | 'entrevista' | 'descartada';
 
-/** Los correos al candidato, cálidos y de empresa grande, en su idioma. Nunca «no calificas». */
+/** Las piezas de cada correo al candidato. El texto es el que aprobó Richard (16 dic 2026). */
+type PartesCorreo = {
+  asunto: string;
+  titulo: string;
+  hola: string;
+  parrafos: string[];
+  presentacion: string;
+  pasosTitulo: string;
+  pasos: string[];
+  boton: string;
+  despedida: string;
+  firma: string;
+};
+
+function partesCorreo(
+  tipo: TipoCorreoCandidato,
+  nombre: string,
+  ciudad: string,
+  idioma: Idioma,
+): PartesCorreo {
+  const primero = nombre.trim().split(/\s+/)[0] || nombre;
+  const c = ciudad.trim();
+  const en = idioma === 'en';
+  const base = {
+    presentacion: '',
+    pasosTitulo: '',
+    pasos: [] as string[],
+    boton: '',
+    despedida: en ? 'Warm regards,' : 'Un saludo cordial,',
+    firma: en ? 'Divoox Management' : 'Gerencia de Divoox',
+    hola: en ? `Hi ${primero},` : `Hola, ${primero}:`,
+  };
+  if (en) {
+    if (tipo === 'recibida')
+      return {
+        ...base,
+        asunto: 'We received your Zone Manager application',
+        titulo: 'We received your application',
+        parrafos: [
+          'We received your application. We review each one carefully and will write to you in the coming days.',
+          `Thank you for wanting to bring Divoox to ${c}.`,
+        ],
+        presentacion: presentacionDivoox('en'),
+      };
+    if (tipo === 'entrevista')
+      return {
+        ...base,
+        asunto: `Let’s talk about bringing Divoox to ${c}`,
+        titulo: 'We’d like to invite you to an interview',
+        parrafos: [
+          `We reviewed your application to be the Zone Manager for ${c} and we’d like to talk with you.`,
+        ],
+        presentacion: presentacionDivoox('en'),
+        pasosTitulo: 'Next steps',
+        pasos: [
+          'Reply to this email with two or three times that work for you this week and the number where we can call you (WhatsApp works too), and we’ll confirm the call.',
+          'On the call we’ll walk you through the role, how you earn and how we study your city together before the launch.',
+        ],
+        boton: 'Reply with my times',
+      };
+    return {
+      ...base,
+      asunto: `Your application to bring Divoox to ${c}`,
+      titulo: 'About your application',
+      parrafos: [
+        `Thank you for your interest in bringing Divoox to ${c}. We reviewed your application carefully.`,
+        'For now we’re looking for a different profile for your city. We’ll keep your details and, if another opportunity opens up, we’ll write to you.',
+      ],
+    };
+  }
+  if (tipo === 'recibida')
+    return {
+      ...base,
+      asunto: 'Recibimos tu postulación como Gerente de Zona',
+      titulo: 'Recibimos tu postulación',
+      parrafos: [
+        'Recibimos tu postulación. Revisamos cada una con atención y te escribimos en los próximos días.',
+        `Gracias por querer llevar Divoox a ${c}.`,
+      ],
+      presentacion: presentacionDivoox('es'),
+    };
+  if (tipo === 'entrevista')
+    return {
+      ...base,
+      asunto: `Conversemos sobre llevar Divoox a ${c}`,
+      titulo: 'Te invitamos a una entrevista',
+      parrafos: [
+        `Revisamos tu postulación para ser el Gerente de Zona de ${c} y queremos conversar contigo.`,
+      ],
+      presentacion: presentacionDivoox('es'),
+      pasosTitulo: 'Próximos pasos',
+      pasos: [
+        'Responde este correo con dos o tres horarios que te queden bien esta semana y el número donde te llamamos (también sirve WhatsApp), y te confirmamos la llamada.',
+        'En la llamada te contamos cómo funciona el cargo, cómo se gana y cómo hacemos juntos el estudio de tu ciudad antes del lanzamiento.',
+      ],
+      boton: 'Responder con mis horarios',
+    };
+  return {
+    ...base,
+    asunto: `Tu postulación para llevar Divoox a ${c}`,
+    titulo: 'Sobre tu postulación',
+    parrafos: [
+      `Gracias por tu interés en llevar Divoox a ${c}. Revisamos tu postulación con atención.`,
+      'Por ahora buscamos un perfil distinto para tu ciudad. Guardamos tus datos y, si se abre otra oportunidad, te escribimos.',
+    ],
+  };
+}
+
+/**
+ * Los correos al candidato, cálidos y de empresa grande, en su idioma. Nunca «no calificas».
+ * C-CANDIDATO-CAPITAL (16 dic 2026, Richard: «el texto está bien… requiere de organizarlo un poquito
+ * más»): título arriba, párrafos cortos, en la entrevista una caja de próximos pasos con el botón rojo,
+ * y la firma ordenada, con la misma plantilla de todos los correos de Divoox (borde fino, sin franjas).
+ * `responder` es la dirección de la conversación de su ficha: con ella, el botón de la entrevista
+ * abre la respuesta y vuelve a la ficha.
+ */
 export function correoCandidato(
   tipo: TipoCorreoCandidato,
   nombre: string,
   ciudad: string,
   idioma: Idioma,
-): { asunto: string; texto: string } {
-  const primero = nombre.trim().split(/\s+/)[0] || nombre;
-  const c = ciudad.trim();
-  if (idioma === 'en') {
-    const firma = ['', 'Warm regards,', 'Divoox Management'];
-    if (tipo === 'recibida')
-      return {
-        asunto: 'We received your Zone Manager application',
-        texto: [
-          `Hi ${primero},`,
-          '',
-          'We received your application. We review each one carefully and will write to you in the coming days.',
-          `Thank you for wanting to bring Divoox to ${c}.`,
-          presentacionDivoox('en'),
-          ...firma,
-        ].join('\n'),
-      };
-    if (tipo === 'entrevista')
-      return {
-        asunto: `Let’s talk about bringing Divoox to ${c}`,
-        texto: [
-          `Hi ${primero},`,
-          '',
-          `We reviewed your application to be the Zone Manager for ${c} and we’d like to talk with you.`,
-          presentacionDivoox('en'),
-          'Reply to this email with two or three times that work for you this week and the number where we can call you (WhatsApp works too), and we’ll confirm the call.',
-          'On the call we’ll walk you through the role, how you earn and how we study your city together before the launch.',
-          ...firma,
-        ].join('\n'),
-      };
-    return {
-      asunto: `Your application to bring Divoox to ${c}`,
-      texto: [
-        `Hi ${primero},`,
-        '',
-        `Thank you for your interest in bringing Divoox to ${c}. We reviewed your application carefully.`,
-        'For now we’re looking for a different profile for your city. We’ll keep your details and, if another opportunity opens up, we’ll write to you.',
-        ...firma,
-      ].join('\n'),
-    };
-  }
-  const firma = ['', 'Un saludo cordial,', 'Gerencia de Divoox'];
-  if (tipo === 'recibida')
-    return {
-      asunto: 'Recibimos tu postulación como Gerente de Zona',
-      texto: [
-        `Hola, ${primero}:`,
-        '',
-        'Recibimos tu postulación. Revisamos cada una con atención y te escribimos en los próximos días.',
-        `Gracias por querer llevar Divoox a ${c}.`,
-        presentacionDivoox('es'),
-        ...firma,
-      ].join('\n'),
-    };
-  if (tipo === 'entrevista')
-    return {
-      asunto: `Conversemos sobre llevar Divoox a ${c}`,
-      texto: [
-        `Hola, ${primero}:`,
-        '',
-        `Revisamos tu postulación para ser el Gerente de Zona de ${c} y queremos conversar contigo.`,
-        presentacionDivoox('es'),
-        'Responde este correo con dos o tres horarios que te queden bien esta semana y el número donde te llamamos (también sirve WhatsApp), y te confirmamos la llamada.',
-        'En la llamada te contamos cómo funciona el cargo, cómo se gana y cómo hacemos juntos el estudio de tu ciudad antes del lanzamiento.',
-        ...firma,
-      ].join('\n'),
-    };
-  return {
-    asunto: `Tu postulación para llevar Divoox a ${c}`,
-    texto: [
-      `Hola, ${primero}:`,
-      '',
-      `Gracias por tu interés en llevar Divoox a ${c}. Revisamos tu postulación con atención.`,
-      'Por ahora buscamos un perfil distinto para tu ciudad. Guardamos tus datos y, si se abre otra oportunidad, te escribimos.',
-      ...firma,
-    ].join('\n'),
-  };
+  responder: string | null = null,
+): { asunto: string; texto: string; html: string } {
+  const x = partesCorreo(tipo, nombre, ciudad, idioma);
+  const texto = [
+    x.hola,
+    '',
+    ...x.parrafos,
+    ...(x.presentacion ? [x.presentacion] : []),
+    ...x.pasos,
+    '',
+    x.despedida,
+    x.firma,
+  ].join('\n');
+  const e = escaparCorreo;
+  const p = (s: string, estilo = '') =>
+    `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#101010${estilo}">${e(s)}</p>`;
+  const pasos = x.pasos.length
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:4px 0 20px;border-collapse:separate;background:#FAFAFA;border:1px solid #E6E6E6;border-radius:10px"><tr><td style="padding:16px 18px"><p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#101010;text-transform:uppercase;letter-spacing:.04em">${e(x.pasosTitulo)}</p>${x.pasos
+        .map(
+          (s, i) =>
+            `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 10px"><tr><td valign="top" style="width:28px"><span style="display:inline-block;width:22px;height:22px;border-radius:11px;background:#101010;color:#FFFFFF;font-size:13px;font-weight:700;line-height:22px;text-align:center">${i + 1}</span></td><td style="font-size:15px;line-height:1.55;color:#101010">${e(s)}</td></tr></table>`,
+        )
+        .join('')}</td></tr></table>`
+    : '';
+  const boton =
+    x.boton && responder
+      ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px"><tr><td style="background:#F20D20;border-radius:10px"><a href="mailto:${e(responder)}?subject=${encodeURIComponent(`Re: ${x.asunto}`)}" style="display:inline-block;padding:14px 28px;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${e(x.boton)}</a></td></tr></table>`
+      : '';
+  const cuerpo = [
+    `<h1 style="margin:0 0 20px;font-size:24px;line-height:1.3;color:#101010;font-weight:700">${e(x.titulo)}</h1>`,
+    p(x.hola),
+    ...x.parrafos.map((s) => p(s)),
+    x.presentacion ? p(x.presentacion, ';font-size:14px;color:#666B73') : '',
+    pasos,
+    boton,
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:8px 0 0;border-top:1px solid #ECECEC"><tr><td style="padding:18px 0 0"><p style="margin:0 0 4px;font-size:15px;color:#101010">${e(x.despedida)}</p><p style="margin:0;font-size:15px;font-weight:700;color:#101010">${e(x.firma)}</p><p style="margin:2px 0 0;font-size:13px;color:#666B73">Divoox · divoox.com</p></td></tr></table>`,
+  ].join('');
+  return { asunto: x.asunto, texto, html: envolverCorreo(cuerpo, idioma === 'en') };
 }
 
 /** El correo automático que le toca a un estado del panel (los demás estados no mandan nada). */
@@ -352,16 +430,36 @@ export async function correoUnaVez(
   if (!apartado.meta.changes) return 'ya';
   if (!para) return 'sin_correo';
   const idioma: Idioma = f.idioma === 'en' ? 'en' : 'es';
-  const c = correoCandidato(tipo, f.nombre, f.zona, idioma);
+  // C-CANDIDATO-ESCRIBIRLE: la entrevista pide responder; su respuesta va a la conversación de la ficha.
+  const responder = tipo === 'entrevista' ? await direccionCandidato(env, postulacionId) : null;
+  const c = correoCandidato(tipo, f.nombre, f.zona, idioma, responder);
   try {
     const r = await enviarCorreo(env, {
       de: 'hola',
       para,
       idioma,
+      ...(responder ? { responderA: responder } : {}),
       asunto: c.asunto,
       texto: c.texto,
+      html: c.html,
     });
     if (!r.ok) throw new Error('el correo no salió');
+    if (responder)
+      await db
+        .prepare(
+          `INSERT INTO postulaciones_gerente_mensajes
+             (id, postulacion_id, canal, direccion, texto, para, hilo, autor_id, autor_nombre, resultado)
+           VALUES (?, ?, 'correo', 'salida', ?, ?, ?, NULL, ?, 'enviado')`,
+        )
+        .bind(
+          nuevoId(),
+          postulacionId,
+          c.texto,
+          para,
+          await claveHiloCandidato(env, postulacionId),
+          idioma === 'en' ? 'Divoox Management' : 'Gerencia de Divoox',
+        )
+        .run();
     return 'enviado';
   } catch (e) {
     console.warn('candidato gerente: correo', tipo, String(e));
