@@ -3348,6 +3348,9 @@ CREATE TABLE IF NOT EXISTS libro (
 CREATE INDEX IF NOT EXISTS libro_cuenta ON libro(cuenta_id, bolsillo, pais, moneda);
 CREATE INDEX IF NOT EXISTS libro_pedido ON libro(pedido_id);
 CREATE UNIQUE INDEX IF NOT EXISTS libro_referencia_unica ON libro(referencia) WHERE referencia IS NOT NULL;
+-- C-RESERVA-VIAJE-DEVUELTA (16 dic 2026): la reparación del reloj busca lo apartado por fecha (desde el
+-- corte y de más de 10 minutos), sin recorrer todas las reservas de viajes y comida en cada vuelta.
+CREATE INDEX IF NOT EXISTS libro_reservado_fecha ON libro(creado_en) WHERE bolsillo = 'reservado';
 -- C-LECTURAS-SALUD: solo el dinero «directo» (cobro en mano): excedentes y comida sin entregar.
 CREATE INDEX IF NOT EXISTS libro_directo ON libro(concepto, pedido_id) WHERE bolsillo = 'directo';
 -- C-PUNTOS-QUIEN-PAGA: la puesta al día de los puntos entra solo por las tarifas de servicio de viaje.
