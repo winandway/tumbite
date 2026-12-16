@@ -90,3 +90,31 @@ describe('C-DRIVER-LIVIANO · memoria corta', () => {
     expect(lecturas).toBe(2);
   });
 });
+
+describe('C-DRIVER-MEMORIA-POR-CONDUCTOR', () => {
+  it('el panel de servicios se lee de la base 1 vez cada 30 s por conductor, y se relee en el acto si él escribe', async () => {
+    const { m, medidor, rep } = await escenario();
+    forzarMemoriaCorta(true);
+    const consultas = async () =>
+      (
+        await medidor.medir(async () => {
+          const x = await m.llamar('GET', '/datos/conductor/panel-servicios', undefined, rep.token);
+          expect(x.estado).toBe(200);
+        })
+      ).lecturas.filter((l) => !/FROM sesiones|usuario_papeles/.test(l.sql)).length;
+    expect(await consultas()).toBeGreaterThan(5);
+    // Los siguientes sondeos (cada 5 s en la app) no tocan la base.
+    for (let i = 0; i < 5; i++) expect(await consultas()).toBe(0);
+    // Su ubicación (cada pocos segundos) no lo olvida: si no, no se ahorraría nada.
+    await m.llamar('POST', '/datos/repartidor/ubicacion', { lat: 25.771, lng: -80.191 }, rep.token);
+    expect(await consultas()).toBe(0);
+    // Cualquier otra escritura suya lo olvida: el siguiente se lee de nuevo.
+    await m.llamar(
+      'POST',
+      '/datos/conductor/zona-por-ubicacion',
+      { lat: 25.771, lng: -80.191 },
+      rep.token,
+    );
+    expect(await consultas()).toBeGreaterThan(5);
+  });
+});

@@ -17,6 +17,7 @@ import { MENSAJE_EN_BLOQUE_FLEX, bloqueFlexDe, conectarRepartidor, miFicha } fro
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { queTeFalta } from '../queTeFalta';
 import { agrupador } from '../agrupador';
+import { MS_MEMORIA_CONDUCTOR, claveDeConductor, recordar } from '../memoriaCorta';
 import { MENSAJE_SIN_RESTAURANTES, hayRestaurantesDelConductor } from '../servicioSinOferta';
 
 /**
@@ -170,7 +171,17 @@ serviciosConectados.get('/conductor/que-te-falta', async (c) => {
 serviciosConectados.get('/conductor/panel-servicios', async (c) => {
   const u = exigir(c, 'repartidor');
   c.header('cache-control', 'private, no-store');
-  return c.json(await panelDe(base(c), u.id, idiomaIngles(c), versionDriver(c)));
+  // C-DRIVER-MEMORIA-POR-CONDUCTOR: el panel de cada conductor sale de la memoria corta 30 s (el Driver
+  // lo pide cada 5 s); cualquier escritura del conductor lo olvida (app.ts), así lo suyo se ve en el acto.
+  const ingles = idiomaIngles(c);
+  const version = versionDriver(c);
+  return c.json(
+    await recordar(
+      claveDeConductor(u.id, `panel|${ingles ? 'en' : 'es'}|${version ?? ''}`),
+      () => panelDe(base(c), u.id, ingles, version),
+      MS_MEMORIA_CONDUCTOR,
+    ),
+  );
 });
 
 /**

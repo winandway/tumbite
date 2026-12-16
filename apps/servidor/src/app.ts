@@ -56,6 +56,7 @@ import {
   limiteIntentosPersistente,
 } from './seguridad';
 import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
+import { olvidarConductor } from './memoriaCorta';
 import { ErrorDatos } from './validar';
 import {
   asegurarEsquema,
@@ -517,6 +518,16 @@ app.use('/datos/*', async (c, next) => {
   await next();
 });
 app.use('/datos/*', cargarSesion);
+// C-DRIVER-MEMORIA-POR-CONDUCTOR: cualquier escritura de una persona olvida lo suyo de la memoria corta
+// (el panel de servicios del conductor), así lo que acaba de hacer se ve en el acto.
+app.use('/datos/*', async (c, next) => {
+  await next();
+  if (c.req.method === 'GET' || c.req.method === 'HEAD') return;
+  // La ubicación llega cada pocos segundos y no cambia el panel: si lo olvidara, no ahorraría nada.
+  if (/^\/datos\/repartidor\/ubicacion(es)?$/.test(new URL(c.req.url).pathname)) return;
+  const u = c.get('usuario');
+  if (u) olvidarConductor(u.id);
+});
 // C-SESION-TERMINADA: las llaves vencidas no martillan las rutas del conductor (versión vieja de Driver).
 const frenoConductor = frenoLlaveVencida();
 app.use('/datos/repartidor/*', frenoConductor);
