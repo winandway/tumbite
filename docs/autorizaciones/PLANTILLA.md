@@ -13,6 +13,10 @@ si hay dos el mismo día). El <modulo> es el id de docs/MODULOS-CONGELADOS.json.
     Aprobado-por: Gerencia
     Cambio: <sha>
 - Nadie firma su propio papel. Un cambio hecho después de la firma necesita una firma nueva.
+- «Respuesta del dueño» (desde el 18 dic): la escribe el dueño o el suplente del módulo, nunca el
+  autor. Si contesta que sí puede esperar, el cambio no entra: se anota en
+  docs/DESPUES-DE-LA-1.0.md. Solo lo pasa Richard, con «Ordenó: Richard» y en la Cita las palabras
+  exactas «autorizo romper el congelamiento de <módulo>».
 - Emergencia: el commit lleva «[emergencia: motivo]» y pasa siempre; este papel llega dentro de
   24 horas con «Tipo: emergencia» y «Commit: <sha>». Si no llega, se frenan los cambios ordinarios
   de ese módulo (nunca otra emergencia).
@@ -41,3 +45,12 @@ Commit:
 ## Cómo se vuelve atrás
 
 <!-- El paso exacto para deshacerlo (revertir el commit, apagar una bandera) y cuánto tarda. -->
+
+## Respuesta del dueño
+
+<!-- El trabajo del dueño es decir que NO. Carta: docs/DUENOS-DE-MODULO.md -->
+
+Contesta:
+Qué gana:
+Qué puede romper:
+¿Puede esperar a la 1.0?:

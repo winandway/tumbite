@@ -17,6 +17,11 @@
 // «Tipo: emergencia» con «Commit: <sha>», solo los cambios ordinarios de ESE módulo se frenan.
 // Un módulo cuenta desde el cambio siguiente a congelarlo (se lee la lista del punto de partida).
 // Modo «auditoria»: avisa y no frena. «bloqueo»: frena. Pasar de bloqueo a auditoría es aflojar.
+// C-DUENOS-DE-MODULO (16 dic): desde los papeles del 18 dic, el dueño (o su suplente) contesta en
+// «## Respuesta del dueño» qué se gana, qué puede romperse y si puede esperar a la 1.0. Si puede
+// esperar, el cambio va a docs/DESPUES-DE-LA-1.0.md, salvo que Richard escriba en la cita
+// «autorizo romper el congelamiento de <módulo>». La deuda de emergencias de un módulo se avisa
+// siempre, pero solo frena los cambios ordinarios de ESE módulo.
 //
 // Uso en la nube: node scripts/verify/modulosCongelados.mjs <desde> <hasta>
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-non-literal-regexp, security/detect-object-injection -- rutas y patrones fijos del repositorio (la lista de módulos y la carpeta de autorizaciones), nunca de un usuario */
@@ -42,6 +47,9 @@ export const SECCIONES = [
   'Cómo se vuelve atrás',
 ];
 const MINIMO_SECCION = 20;
+/** Los papeles fechados desde este día llevan la respuesta del dueño (los anteriores no la pedían). */
+export const RESPUESTA_DESDE = '2026-12-18';
+export const SECCION_DUENO = 'Respuesta del dueño';
 const ORDEN = { bajo: 0, medio: 1, alto: 2 };
 const mayor = (a, b) => (a && ORDEN[a] >= ORDEN[b] ? a : b);
 
@@ -113,7 +121,7 @@ export function nivelesDelCommit(lista, commit) {
 }
 
 function campo(texto, nombre) {
-  const m = new RegExp(`^\\s*${nombre}:\\s*(.*)$`, 'mi').exec(texto);
+  const m = new RegExp(`^[ \\t]*${nombre}:[ \\t]*(.*)$`, 'mi').exec(texto);
   return m ? m[1].trim() : '';
 }
 
@@ -127,6 +135,38 @@ function seccion(texto, titulo) {
     .join('\n')
     .replace(/<!--[\s\S]*?-->/g, '')
     .trim();
+}
+
+/**
+ * La respuesta del dueño en un papel normal desde RESPUESTA_DESDE. Devuelve lo que está mal, o null.
+ * `def`: el módulo de la lista (dueño y suplente).
+ */
+export function revisarRespuestaDueno(papel, def) {
+  if (papel.tipo !== 'normal' || papel.fecha < RESPUESTA_DESDE) return null;
+  const respuesta = seccion(papel.texto, SECCION_DUENO);
+  const gana = campo(respuesta, 'Qué gana');
+  const rompe = campo(respuesta, 'Qué puede romper');
+  const espera = campo(respuesta, '¿Puede esperar a la 1\\.0\\?').toLowerCase();
+  const puede = /^(sí|si|no)(?![a-záéíóúñ])/.exec(espera)?.[1];
+  if (gana.length < 10 || rompe.length < 10 || !puede)
+    return (
+      `${papel.archivo}: falta «## ${SECCION_DUENO}» con «Qué gana:», «Qué puede romper:» y ` +
+      '«¿Puede esperar a la 1.0?:» (sí o no), contestadas por el dueño.'
+    );
+  const contesta = campo(respuesta, 'Contesta');
+  if (
+    ![def.dueño, def.suplente].filter(Boolean).includes(contesta) ||
+    contesta.toLowerCase() === papel.autor.toLowerCase()
+  )
+    return `${papel.archivo}: «Contesta:» tiene que ser ${def.dueño} o ${def.suplente}, y nunca el autor.`;
+  if (puede === 'no') return null;
+  const frase = `autorizo romper el congelamiento de ${papel.modulo}`;
+  const cita = campo(papel.texto, 'Cita').toLowerCase();
+  if (/^Richard\b/.test(campo(papel.texto, 'Ordenó')) && cita.includes(`${frase}»`)) return null;
+  return (
+    `${papel.archivo}: el dueño dice que puede esperar: va a docs/DESPUES-DE-LA-1.0.md. ` +
+    `Solo pasa si Richard escribe «${frase}».`
+  );
 }
 
 /** Revisa que un papel diga todo lo que Richard pidió y quién es su autor. */
@@ -199,7 +239,7 @@ function autorizacionesValidas(autorizaciones) {
       );
       continue;
     }
-    validas.push({ ...v, archivo: a.archivo });
+    validas.push({ ...v, archivo: a.archivo, fecha: nombre[1], texto: a.texto });
   }
   return { validas, errores };
 }
@@ -284,6 +324,11 @@ export function revisar({
       );
       continue;
     }
+    const sinRespuesta = papeles.map((p) => revisarRespuestaDueno(p, def)).filter(Boolean);
+    if (sinRespuesta.length) {
+      errores.push(...sinRespuesta);
+      continue;
+    }
     const autores = new Set(papeles.map((p) => p.autor.toLowerCase()));
     const permitidos =
       nivel === 'alto'
@@ -342,17 +387,22 @@ export function deudaEmergencias({ modulos, commits, autorizaciones, ahoraMs }) 
   return deuda;
 }
 
-/** Cómo termina la corrida: en auditoría avisa y sale bien; en bloqueo, frena. */
-export function salida(problemas, modo) {
-  if (!problemas.length) return { codigo: 0, lineas: [] };
+/**
+ * Cómo termina la corrida: en auditoría avisa y sale bien; en bloqueo, frena. `avisos` se muestran y
+ * nunca frenan (la deuda de emergencias: a quien la toca ya lo frena `revisar`).
+ */
+export function salida(problemas, modo, avisos = []) {
   const auditoria = modo !== 'bloqueo';
   return {
-    codigo: auditoria ? 0 : 1,
-    lineas: problemas.map((p) =>
-      auditoria
-        ? `::warning::C-MODULOS-CONGELADOS (modo auditoría, no frena): ${p}`
-        : `::error::C-MODULOS-CONGELADOS: ${p}`,
-    ),
+    codigo: auditoria || !problemas.length ? 0 : 1,
+    lineas: [
+      ...avisos.map((a) => `::warning::C-MODULOS-CONGELADOS (deuda, no frena a los demás): ${a}`),
+      ...problemas.map((p) =>
+        auditoria
+          ? `::warning::C-MODULOS-CONGELADOS (modo auditoría, no frena): ${p}`
+          : `::error::C-MODULOS-CONGELADOS: ${p}`,
+      ),
+    ],
   };
 }
 
@@ -434,7 +484,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     autorizaciones: autorizacionesDelDisco(),
     ahoraMs: Date.now(),
   });
-  const problemas = deuda.map((d) => d.texto);
+  const problemas = [];
   if (desde && !/^0+$/.test(desde)) {
     const commits = leerCommits([`${desde}..${hasta}`]);
     const cambiadas = new Set(commits.flatMap((c) => c.archivos).filter((a) => NOMBRE.test(a)));
@@ -454,7 +504,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   // El modo que manda es el del punto de partida: un cambio no se pone a sí mismo en auditoría.
   const modo = desde && !/^0+$/.test(desde) ? (jsonEn(desde).modo ?? modulos.modo) : modulos.modo;
-  const { codigo, lineas } = salida([...new Set(problemas)], modo);
+  const { codigo, lineas } = salida(
+    [...new Set(problemas)],
+    modo,
+    deuda.map((d) => d.texto),
+  );
   for (const l of lineas) console.error(l);
   if (!lineas.length)
     console.log(
