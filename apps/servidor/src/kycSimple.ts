@@ -120,6 +120,11 @@ export type DocKyc = {
   tipoLicencia?: string;
   /** Solo en `papel_vehiculo`: qué papel es y de qué vehículo (para nombrarlo en la tarjeta). */
   papel?: { tipo: string; vehiculo: string; placa: string | null };
+  /**
+   * C-FECHA-EN-CADA-DOCUMENTO (17 dic 2026, Richard): cuándo se subió (el `creado_en` de su fila) y, si
+   * reemplazó a otro, cuándo se subió el anterior. Sin fila (todavía falta) no hay fecha.
+   */
+  subido?: { en: string; anterior: string | null };
   estado: EstadoDoc;
   quien: 'conductor' | 'equipo' | null;
   /** No se pide en su país o no frena (el reverso opcional de Venezuela). */
@@ -379,9 +384,9 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     barraActivacion(db, id, env),
     estadoVerificacion(db, id),
     db
-      .prepare('SELECT estado, motivo FROM kyc WHERE usuario_id = ?')
+      .prepare('SELECT estado, motivo, enviado_en AS enviadoEn FROM kyc WHERE usuario_id = ?')
       .bind(id)
-      .first<{ estado: string; motivo: string }>(),
+      .first<{ estado: string; motivo: string; enviadoEn: string | null }>(),
     db
       .prepare('SELECT resultado, confianza, color FROM verificacion_caras WHERE conductor_id = ?')
       .bind(id)
@@ -791,6 +796,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
         motivo: '',
         accion: { tipo: 'vehiculo_doc', vehiculoId: o.vehiculoId, docId: o.id },
       });
+  await ponerFechas(db, id, docs, kyc?.enviadoEn ?? null);
   // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard): lo que el equipo pidió de nuevo se ve como «Pedido de
   // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
   // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
@@ -805,6 +811,61 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
+}
+
+/**
+ * C-FECHA-EN-CADA-DOCUMENTO: a cada tarjeta que tiene su fila le pone cuándo se subió y, si reemplazó a
+ * otro del mismo tipo, cuándo se subió el anterior. La cédula y la cara llevan la fecha en que se envió
+ * la verificación. Lee solo (tres consultas por persona).
+ */
+async function ponerFechas(
+  db: D1Database,
+  id: string,
+  docs: DocKyc[],
+  enviadoKyc: string | null,
+): Promise<void> {
+  const [veh, per] = await Promise.all([
+    db
+      .prepare(
+        `SELECT d.id, d.vehiculo_id AS dueno, d.tipo, d.estado, d.creado_en AS en
+           FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+          WHERE v.conductor_id = ?`,
+      )
+      .bind(id)
+      .all<{ id: string; dueno: string; tipo: string; estado: string; en: string }>(),
+    db
+      .prepare(
+        'SELECT id, conductor_id AS dueno, tipo, estado, creado_en AS en FROM conductor_documentos WHERE conductor_id = ?',
+      )
+      .bind(id)
+      .all<{ id: string; dueno: string; tipo: string; estado: string; en: string }>(),
+  ]);
+  type Fila = { id: string; dueno: string; tipo: string; estado: string; en: string };
+  const de = (filas: Fila[], docId: string): DocKyc['subido'] | undefined => {
+    const f = filas.find((x) => x.id === docId);
+    if (!f) return undefined;
+    const antes = filas
+      .filter(
+        (x) =>
+          x.dueno === f.dueno && x.tipo === f.tipo && x.estado === 'reemplazado' && x.en < f.en,
+      )
+      .map((x) => x.en)
+      .sort()
+      .pop();
+    return { en: f.en, anterior: antes ?? null };
+  };
+  for (const d of docs) {
+    const a = d.accion;
+    const subido =
+      a?.tipo === 'vehiculo_doc'
+        ? de(veh.results, a.docId)
+        : a?.tipo === 'papel'
+          ? de(per.results, a.id)
+          : (d.clave === 'cedula' || d.clave === 'cara') && enviadoKyc && d.fotos.length
+            ? { en: enviadoKyc, anterior: null }
+            : undefined;
+    if (subido) d.subido = subido;
+  }
 }
 
 /** C-LECTURA-PAPELES: la lectura de un papel de «Tus papeles» como la ve el equipo. Pura. */

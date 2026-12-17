@@ -5,6 +5,7 @@ import {
   anclaDoc,
   diasQuedan,
   FichaKycSimple,
+  haceDesde,
   LuzTrabajo,
   VehiculosFicha,
   type DocKyc,
@@ -263,6 +264,38 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     expect(tarjeta).toHaveAttribute('id', 'doc-doc-inspeccion-1');
     expect(screen.getByTestId('aprobar-papel_vehiculo')).toBeEnabled();
     expect(screen.getByTestId('pedir-papel_vehiculo')).toBeEnabled();
+  });
+
+  // C-FECHA-EN-CADA-DOCUMENTO (17 dic 2026, Richard): cada tarjeta dice cuándo se subió su documento.
+  it('cada tarjeta con documento dice «Subido el …· hace …» y, si reemplazó a otro, la fecha del anterior', async () => {
+    const hace2dias = new Date(Date.now() - 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+    servidor(() => ({
+      ...FICHA,
+      documentos: [
+        doc({
+          clave: 'foto_frente',
+          estado: 'revision',
+          quien: 'equipo',
+          frena: false,
+          fotos: [{ url: '/f/3' }],
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'd3' },
+          subido: { en: hace2dias, anterior: '2026-12-01 10:00:00' },
+        }),
+        doc({ clave: 'seguro' }),
+      ],
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const frente = await screen.findByTestId('doc-subido-foto_frente');
+    expect(frente).toHaveTextContent(/Subido el .* · hace 2 días/);
+    expect(frente).toHaveTextContent(/Antes: subido el /);
+    // Sin fila (todavía falta), no hay fecha que inventar.
+    expect(screen.queryByTestId('doc-subido-seguro')).toBeNull();
+    expect(haceDesde('2026-12-01 10:00:00', 'en', Date.parse('2026-12-03T10:00:00Z'))).toBe(
+      '2 days ago',
+    );
   });
 
   it('Aprobar decide con la fila del servidor; Pedir de nuevo exige motivo y le llega al conductor', async () => {

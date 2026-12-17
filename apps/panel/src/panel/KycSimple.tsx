@@ -92,6 +92,8 @@ export type DocKyc = {
   tipoLicencia?: string;
   /** C-FICHA-VE-LO-QUE-LA-COLA: solo en `papel_vehiculo`, qué papel es y de qué vehículo. */
   papel?: { tipo: string; vehiculo: string; placa: string | null };
+  /** C-FECHA-EN-CADA-DOCUMENTO: cuándo se subió y, si reemplazó a otro, cuándo se subió el anterior. */
+  subido?: { en: string; anterior: string | null };
   estado: 'aprobado' | 'revision' | 'falta' | 'pedido';
   quien: 'conductor' | 'equipo' | null;
   opcional: boolean;
@@ -408,6 +410,8 @@ export const T_KYC = {
     nombre: 'Nombre',
     numero: 'Número',
     vence: 'Vence',
+    subidoEl: (fecha: string, hace: string) => `Subido el ${fecha} · ${hace}`,
+    subidoAntes: (fecha: string) => `Antes: subido el ${fecha}`,
     vencido: 'Parece vencido',
     sinCamisa: 'Sin camisa: el pasajero ve esta foto',
     posibleSinCamisa: 'Posible sin camisa: míralo antes de aprobar',
@@ -595,6 +599,8 @@ export const T_KYC = {
     nombre: 'Name',
     numero: 'Number',
     vence: 'Expires',
+    subidoEl: (fecha: string, hace: string) => `Uploaded ${fecha} · ${hace}`,
+    subidoAntes: (fecha: string) => `Before: uploaded ${fecha}`,
     vencido: 'Looks expired',
     sinCamisa: 'No shirt: riders see this photo',
     posibleSinCamisa: 'Possibly no shirt: check before approving',
@@ -1068,6 +1074,21 @@ export function FichaKycSimple({
   );
 }
 
+/** «hace 3 min», «hace 2 días»: siempre en la unidad más grande que cabe (nunca la fecha). */
+export function haceDesde(en: string, idioma: Idioma, ahora = Date.now()): string {
+  const ms = Date.parse(`${en.replace(' ', 'T')}Z`);
+  if (Number.isNaN(ms)) return '';
+  const seg = Math.max(0, Math.round((ahora - ms) / 1000));
+  if (seg < 60) return idioma === 'en' ? 'just now' : 'ahora';
+  // «hace 2 días» (nunca «anteayer»): la cuenta exacta es lo que Richard lee.
+  const rtf = new Intl.RelativeTimeFormat(idioma === 'en' ? 'en-US' : 'es-US', {
+    numeric: 'always',
+  });
+  if (seg < 3600) return rtf.format(-Math.round(seg / 60), 'minute');
+  if (seg < 86_400) return rtf.format(-Math.round(seg / 3600), 'hour');
+  return rtf.format(-Math.floor(seg / 86_400), 'day');
+}
+
 function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null, tipoVehiculo?: string | null) {
   // C-DOS-VEHICULOS: cada papel dice de qué vehículo es.
   if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_conducir')
@@ -1168,6 +1189,18 @@ function TarjetaDoc({
           <span className="kyc-doc-quien">{palabra(t.leToca, d.quien)}</span>
         ) : null}
       </div>
+      {/* C-FECHA-EN-CADA-DOCUMENTO: cuándo se subió (y el anterior, si lo reemplazó). */}
+      {d.subido ? (
+        <p className="suave kyc-doc-subido" data-testid={`doc-subido-${d.clave}`}>
+          {t.subidoEl(
+            fechaSuper(d.subido.en, idioma, { estilo: 'fecha' }),
+            haceDesde(d.subido.en, idioma),
+          )}
+          {d.subido.anterior
+            ? ` · ${t.subidoAntes(fechaSuper(d.subido.anterior, idioma, { estilo: 'fecha' }))}`
+            : ''}
+        </p>
+      ) : null}
       {d.pedido ? (
         <p className="kyc-doc-pedido" data-testid={`doc-pedido-${d.clave}`}>
           {d.pedido.bloquea

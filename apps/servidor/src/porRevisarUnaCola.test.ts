@@ -244,3 +244,95 @@ describe('C-FICHA-VE-LO-QUE-LA-COLA: la ficha muestra todo lo que la cola cuenta
     for (const p of pend) expect(ids.has(p.id), `${p.tipo} pendiente sin tarjeta`).toBe(true);
   });
 });
+
+/**
+ * C-POR-REVISAR-UNA-COLA, la regla en palabras de Richard (17 dic 2026): «entra a Documentos por revisar
+ * todo el que suba un documento, sin importar el estado de su cuenta: rechazada, no puede trabajar
+ * todavía, sin enviar o aprobada. Sale sola en cuanto se decide su último documento pendiente.» Su
+ * ejemplo: Rene García (VE-ELV-000030) tenía la placa y la foto de su moto por revisar; al aprobarlas
+ * debe desaparecer de la lista.
+ */
+describe('C-POR-REVISAR-UNA-COLA: sin importar el estado de su cuenta', () => {
+  for (const cuenta of ['sin_enviar', 'rechazada', 'aprobada'] as const) {
+    it(`cuenta «${cuenta}»: sube la placa y la foto de su moto, entra a la cola y al decidir la última sale sola`, async () => {
+      const s = await escenario();
+      const c = await s.angel(`Rene García de ejemplo ${cuenta.replace('_', ' ')}`);
+      if (cuenta !== 'sin_enviar')
+        await s.m.DB.prepare(
+          "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, motivo, enviado_en, revisado_en) VALUES (?, ?, 'kyc/doc', 'kyc/cara', ?, datetime('now', '-3 days'), datetime('now', '-2 days'))",
+        )
+          .bind(
+            c.rep.id,
+            cuenta === 'rechazada' ? 'rechazado' : 'aprobado',
+            cuenta === 'rechazada' ? 'foto borrosa' : '',
+          )
+          .run();
+      expect((await s.cola()).solicitudes.some((x) => x.id === c.rep.id)).toBe(false);
+      expect((await c.subir('foto_placa')).estado).toBe(201);
+      expect((await c.subir('foto_frente')).estado).toBe(201);
+
+      const q = await s.cola();
+      expect(
+        q.solicitudes.some((x) => x.id === c.rep.id),
+        `cuenta ${cuenta}: debe entrar a «Documentos por revisar»`,
+      ).toBe(true);
+
+      // Aprueba lo que muestra su ficha, de uno en uno: sigue en la cola hasta decidir el último.
+      const ficha = await fichaKyc(s.m.DB, c.rep.id);
+      const porDecidir = ficha.documentos.filter(
+        (d) => d.accion?.tipo === 'vehiculo_doc' && d.estado === 'revision',
+      );
+      expect(porDecidir.length).toBe(2);
+      for (const [i, d] of porDecidir.entries()) {
+        await s.equipo(
+          'PUT',
+          `/datos/admin/vehiculos/${c.id}/documentos/${(d.accion as { docId: string }).docId}`,
+          { estado: 'aprobado' },
+        );
+        const sigue = (await s.cola()).solicitudes.some((x) => x.id === c.rep.id);
+        expect(sigue, `cuenta ${cuenta}, tras decidir ${i + 1} de 2`).toBe(
+          i < porDecidir.length - 1,
+        );
+      }
+    });
+  }
+});
+
+/**
+ * C-FECHA-EN-CADA-DOCUMENTO (17 dic 2026, Richard): cada tarjeta de la ficha dice cuándo se subió su
+ * documento (el `creado_en` de su fila) y, si reemplazó a otro, cuándo se subió el anterior; así sabe si
+ * una foto es nueva o vieja.
+ */
+describe('C-FECHA-EN-CADA-DOCUMENTO: la ficha dice cuándo se subió cada documento', () => {
+  it('el seguro, la foto del frente y la inspección traen su fecha; la que reemplazó a otra trae también la anterior', async () => {
+    const s = await escenario();
+    const c = await s.angel('Conductor con fechas');
+    expect((await c.subir('foto_frente')).estado).toBe(201);
+    // Se vuelve a subir: la primera queda «reemplazada» (con una fecha más vieja).
+    await s.m.DB.prepare(
+      "UPDATE vehiculo_documentos SET creado_en = '2026-12-01 10:00:00' WHERE vehiculo_id = ? AND tipo = 'foto_frente'",
+    )
+      .bind(c.id)
+      .run();
+    expect((await c.subir('foto_frente')).estado).toBe(201);
+    expect((await c.subir('inspeccion')).estado).toBe(201);
+    const { results } = await s.m.DB.prepare(
+      "SELECT id, tipo, estado, creado_en FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo IN ('foto_frente', 'inspeccion', 'seguro')",
+    )
+      .bind(c.id)
+      .all<{ id: string; tipo: string; estado: string; creado_en: string }>();
+    const ficha = await fichaKyc(s.m.DB, c.rep.id);
+    const de = (tipo: string) =>
+      ficha.documentos.find((d) => d.clave === tipo || d.papel?.tipo === tipo);
+
+    const frente = results.find((r) => r.tipo === 'foto_frente' && r.estado === 'pendiente')!;
+    expect(de('foto_frente')?.subido).toEqual({
+      en: frente.creado_en,
+      anterior: '2026-12-01 10:00:00',
+    });
+    const insp = results.find((r) => r.tipo === 'inspeccion')!;
+    expect(de('inspeccion')?.subido).toEqual({ en: insp.creado_en, anterior: null });
+    const seguro = results.find((r) => r.tipo === 'seguro')!;
+    expect(de('seguro')?.subido?.en).toBe(seguro.creado_en);
+  });
+});
