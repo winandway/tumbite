@@ -70,7 +70,7 @@ export const ambulanciaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
       'Even with the zone turned on, customers only see “Ambulance” if there is at least one approved, available ambulance with a phone number in that zone. With none, nothing shows: there is no empty button.',
       'How an ambulance is approved: the owner registers it in Divoox Driver as a car with the “Ambulance” body type, adds their phone and uploads the front photo, the plate, the health permit and the insurance. It enters “Documents to review” like any vehicle. An ambulance is NEVER approved automatically: a team member checks that the health permit and insurance belong to that vehicle and are current, then approves. Without both papers the database does not allow approval.',
       'An ambulance never becomes the driver’s active vehicle: registering one does not bring food orders, deliveries or rides.',
-      'What the customer sees: the owner’s first name, the vehicle, their note and the “Call” and “Send my location” buttons. The line “In a serious emergency, also call 911/171” is always on top. There are no prices: they agree by phone.',
+      'What the customer sees: the owner’s first name, the vehicle, their note and the “Call” and “Send my location” buttons. The line “In a serious emergency, also call 911” is always on top. There are no prices: they agree by phone.',
       'Requests: when the customer taps “Send my location,” the owner gets a notice with the customer’s phone and place, and the request is saved in this same card’s log (last 200). Each person can send up to five per hour.',
       'If the owner stops answering or there is a complaint, suspend the ambulance from the vehicle’s record in Verifications: it stops showing in the zone.',
     ],

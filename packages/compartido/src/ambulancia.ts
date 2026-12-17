@@ -10,7 +10,7 @@ export const SERVICIO_AMBULANCIA = 'ambulancia';
 /** Una línea fija en toda pantalla de ambulancias (nunca se quita): las emergencias graves van al número oficial. */
 export const AVISO_EMERGENCIA = {
   es: 'En emergencias graves llama también al 911/171.',
-  en: 'In a serious emergency, also call 911/171.',
+  en: 'In a serious emergency, also call 911.',
 } as const;
 
 export const TEXTOS_AMBULANCIA: Record<
