@@ -15,6 +15,7 @@ import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_SOCIO_FLOTA, SOCIO_FLOTA_PUBLICADA } from './socioFlota';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
 import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
+import { GUIAS_VIAJE_DIRECTO, VIAJE_DIRECTO_PUBLICADA } from './viajeDirecto';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
@@ -13802,6 +13803,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const vf = idioma === 'es' ? GUIAS_VIAJES_FIJOS.es : GUIAS_VIAJES_FIJOS.en;
   const fijosPasajero = VIAJES_FIJOS_PUBLICADA ? [vf.confianza, vf.fijos] : [];
   const fijosConductor = VIAJES_FIJOS_PUBLICADA ? [vf.conductor] : [];
+  // C-VIAJE-DIRECTO: pedir directo con el código del conductor (pasajero) y «Tu código» (conductor).
+  const vd = idioma === 'es' ? GUIAS_VIAJE_DIRECTO.es : GUIAS_VIAJE_DIRECTO.en;
+  const directoPasajero = VIAJE_DIRECTO_PUBLICADA ? [vd.pasajero] : [];
+  const directoConductor = VIAJE_DIRECTO_PUBLICADA ? [vd.conductor] : [];
   // C-LINEAS-TAXI: «Registra tu línea» y «Tu línea en Divoox Driver», con capturas reales (ver lineas.ts).
   const lin = idioma === 'es' ? GUIAS_LINEAS.es : GUIAS_LINEAS.en;
   const lineasDocs = LINEAS_PUBLICADA ? [lin.registro, lin.conductor] : [];
@@ -13915,6 +13920,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...precioZona,
           ...mismaRuta,
           ...fijosPasajero,
+          ...directoPasajero,
           ...peruPasajero,
           ...de(s.id),
         ],
@@ -13946,6 +13952,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...tarifaConductor,
           aguinaldo.conductor,
           ...fijosConductor,
+          ...directoConductor,
           ...lineasDocs,
           ...socioFlotaDocs,
           ...peruConductor,

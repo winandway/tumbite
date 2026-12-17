@@ -1534,5 +1534,15 @@
   "recorrido-socio-flota-mi-flota-en": [1280, 992],
   "recorrido-socio-flota-mi-flota-es": [1280, 995],
   "recorrido-socio-flota-registro-en": [540, 1099],
-  "recorrido-socio-flota-registro-es": [540, 1099]
+  "recorrido-socio-flota-registro-es": [540, 1099],
+  "recorrido-viaje-directo-pasajero-fila-es": [540, 1099],
+  "recorrido-viaje-directo-pasajero-confirmar-es": [540, 1099],
+  "recorrido-viaje-directo-pasajero-elegido-es": [540, 1099],
+  "recorrido-viaje-directo-driver-codigo-es": [540, 1099],
+  "recorrido-viaje-directo-driver-oferta-es": [540, 1099],
+  "recorrido-viaje-directo-pasajero-fila-en": [540, 1099],
+  "recorrido-viaje-directo-pasajero-confirmar-en": [540, 1099],
+  "recorrido-viaje-directo-pasajero-elegido-en": [540, 1099],
+  "recorrido-viaje-directo-driver-codigo-en": [540, 1099],
+  "recorrido-viaje-directo-driver-oferta-en": [540, 1099]
 }
