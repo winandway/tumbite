@@ -473,6 +473,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ESQUEMA-1](docs/candados/C-ESQUEMA-1.md) · C-ESQUEMA-1 · Migraciones seguras al arrancar
 - [C-ESQUEMA-SIN-ATASCO](docs/candados/C-ESQUEMA-SIN-ATASCO.md) · C-ESQUEMA-SIN-ATASCO (29 oct 2026) — todos los países
 - [C-ESTADO-AVISA-EQUIPO](docs/candados/C-ESTADO-AVISA-EQUIPO.md) · C-ESTADO-AVISA-EQUIPO · el equipo se entera cuando la página de estado se pone amarilla o roja (16 dic 2026, Richard por Gerencia) — todos los países · servidor y superadmin
+- [C-ESTADO-DESPACHO-POR-VIAJE](docs/candados/C-ESTADO-DESPACHO-POR-VIAJE.md) · C-ESTADO-DESPACHO-POR-VIAJE · el despacho cuenta viajes, no ofertas sueltas (17 dic 2026, Gerencia) — todos los países · servidor
 - [C-ESTADO-DISPONIBILIDAD-MEDIDA](docs/candados/C-ESTADO-DISPONIBILIDAD-MEDIDA.md) · C-ESTADO-DISPONIBILIDAD-MEDIDA · el porcentaje solo sobre lo medido y diciendo desde cuándo (16 dic 2026, Gerencia) — todos los países · servidor y web pública
 - [C-ESTADO-HORA-ACTUALIZACION](docs/candados/C-ESTADO-HORA-ACTUALIZACION.md) · C-ESTADO-HORA-ACTUALIZACION y C-ESTADO-PAGINA-CORTA · cada actualización con su hora real y la página corta (16 dic 2026, Richard por Gerencia) — todos los países · servidor, superadmin y web pública
 - [C-ESTADO-MAC](docs/candados/C-ESTADO-MAC.md) · C-ESTADO-MAC · semáforo de memoria e intercambio de la Mac al empezar cada sesión (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto b) — todos los países · Mac del equipo

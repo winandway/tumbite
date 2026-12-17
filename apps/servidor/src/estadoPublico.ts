@@ -292,12 +292,17 @@ async function leerSenales(db: D1Database): Promise<Lecturas> {
           AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')`,
     ),
     db.prepare(
-      `SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'vencida'), 0) AS vencidas,
-              COALESCE(SUM(aviso_estado IS NOT NULL), 0) AS avisos,
-              COALESCE(SUM(aviso_estado = 'no_enviado'), 0) AS sin_aviso
-         FROM ofertas_operacion
-        WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) - 500 FROM ofertas_operacion)
-          AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')`,
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(CASE WHEN aceptadas = 0 AND vencidas > 0 THEN 1 ELSE 0 END), 0) AS vencidas,
+              COALESCE(SUM(avisos), 0) AS avisos, COALESCE(SUM(sin_aviso), 0) AS sin_aviso
+         FROM (SELECT operacion_id, COALESCE(SUM(estado = 'aceptada'), 0) AS aceptadas,
+                      COALESCE(SUM(estado = 'vencida'), 0) AS vencidas,
+                      COALESCE(SUM(aviso_estado IS NOT NULL), 0) AS avisos,
+                      COALESCE(SUM(aviso_estado = 'no_enviado'), 0) AS sin_aviso
+                 FROM ofertas_operacion
+                WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) - 500 FROM ofertas_operacion)
+                  AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')
+                GROUP BY operacion_id)`,
     ),
     db.prepare(
       `SELECT COUNT(*) AS n FROM ofertas_operacion
@@ -380,7 +385,7 @@ export async function medir(db: D1Database, ahora = Date.now()): Promise<Medicio
     sube(
       'despacho',
       nivelPorProporcion(vencidas, total, U.despacho),
-      `${vencidas} de ${total} ofertas vencidas en 15 min (${pct(vencidas, total)})`,
+      `${vencidas} de ${total} pedidos o viajes sin conductor en 15 min (${pct(vencidas, total)})`,
     );
     sube(
       'despacho',

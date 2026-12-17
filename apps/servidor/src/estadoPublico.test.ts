@@ -812,13 +812,49 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
     expect(med.niveles.gps).toBe('degradado'); // 4 de 6 sin ubicación
     expect(med.niveles.notificaciones).toBe('degradado'); // 2 de 6 SMS y 5 de 12 avisos
     expect(med.niveles.pagos).toBe('operativo');
-    expect(med.detalle.despacho).toContain('6 de 12 ofertas vencidas');
+    expect(med.detalle.despacho).toContain('6 de 12 pedidos o viajes sin conductor');
     await guardarMedicion(m.DB, med);
     olvidarCacheEstado(m.DB);
     // El público ve el nivel, nunca los números.
     const pub = await m.llamar('GET', '/datos/estado-publico');
     expect(pub.datos.general).toBe('degradado');
-    expect(JSON.stringify(pub.datos)).not.toContain('ofertas vencidas');
+    expect(JSON.stringify(pub.datos)).not.toContain('sin conductor');
+  });
+
+  it('C-ESTADO-DESPACHO-POR-VIAJE: un solo viaje que pasa por doce conductores no es caída; muchos viajes sin conductor sí', async () => {
+    const m = mundo();
+    await equipo(m);
+    await sql(m, 'PRAGMA foreign_keys = OFF');
+    // Un viaje de Moto ofrecido a doce conductores que no responden: 12 ofertas vencidas, UN viaje.
+    for (let i = 0; i < 12; i++)
+      await sql(
+        m,
+        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en)
+         VALUES ('opuno', ?, 'v', 'vencida', datetime('now'), datetime('now', '-2 minutes'))`,
+        `c${i}`,
+      );
+    const uno = await medir(m.DB);
+    expect(uno.niveles.despacho).toBe('operativo');
+    expect(uno.detalle.despacho).toContain('1 de 1 pedidos o viajes sin conductor');
+    // Doce viajes distintos, todos sin conductor: eso sí es el despacho caído.
+    for (let i = 0; i < 12; i++)
+      await sql(
+        m,
+        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en)
+         VALUES (?, 'c', 'v', 'vencida', datetime('now'), datetime('now', '-2 minutes'))`,
+        `opx${i}`,
+      );
+    const muchos = await medir(m.DB);
+    expect(muchos.niveles.despacho).toBe('caida');
+    // Un viaje que al final aceptó el conductor doce no cuenta como sin conductor.
+    await sql(m, `DELETE FROM ofertas_operacion WHERE operacion_id LIKE 'opx%'`);
+    await sql(
+      m,
+      `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en)
+       VALUES ('opuno', 'c13', 'v', 'aceptada', datetime('now'), datetime('now', '-1 minutes'))`,
+    );
+    const aceptado = await medir(m.DB);
+    expect(aceptado.detalle.despacho).toContain('0 de 1 pedidos o viajes sin conductor');
   });
 
   it('pagos atascados y entregas de Flex atrasadas suben su servicio', async () => {
