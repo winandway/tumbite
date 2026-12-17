@@ -162,12 +162,22 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
   });
 
   it('las pestañas piden su estado y muestran cuántas hay', async () => {
-    const llamadas = bandeja([fila()], { por_revisar: 1, pueden_trabajar: 4, rechazado: 2 });
+    const llamadas = bandeja([fila()], {
+      cuentas_nuevas: 3,
+      por_revisar: 1,
+      pueden_trabajar: 4,
+      rechazado: 2,
+    });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     expect(await screen.findByRole('tab', { name: 'Pueden trabajar (4)' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Documentos por revisar (1)' })).toHaveAttribute(
+    // C-DOS-BANDEJAS: se abre en «Cuentas nuevas»; «Documentos por revisar» es la segunda, aparte.
+    expect(screen.getByRole('tab', { name: 'Cuentas nuevas (3)' })).toHaveAttribute(
       'aria-selected',
       'true',
+    );
+    expect(screen.getByRole('tab', { name: 'Documentos por revisar (1)' })).toHaveAttribute(
+      'aria-selected',
+      'false',
     );
     await userEvent.click(screen.getByRole('tab', { name: 'Rechazadas (2)' }));
     await waitFor(() =>
@@ -213,16 +223,23 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     expect(leerEstado('vehiculos')).toBe('por_revisar');
   });
 
-  it('C-KYC-UN-SOLO-LUGAR: «Por revisar» va primero; luego «Pueden trabajar» y «No pueden trabajar todavía», cada una con su explicación', async () => {
-    const llamadas = bandeja([fila()], { por_revisar: 1, pueden_trabajar: 4, no_pueden: 2 });
+  it('C-DOS-BANDEJAS: «Cuentas nuevas» va primero y «Documentos por revisar» segunda; luego «Pueden trabajar» y «No pueden trabajar todavía», cada una con su explicación', async () => {
+    const llamadas = bandeja([fila()], {
+      cuentas_nuevas: 12,
+      por_revisar: 1250,
+      pueden_trabajar: 4,
+      no_pueden: 2,
+    });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     await screen.findByRole('tab', { name: 'No pueden trabajar todavía (2)' });
     const pestanas = screen
       .getAllByRole('tab')
       .map((t) => t.textContent)
       .filter((x) => !x?.startsWith('Divoox'));
-    expect(pestanas.slice(0, 5)).toEqual([
-      'Documentos por revisar (1)',
+    // Cada bandeja con su contador EXACTO (1.250, nunca «99+»).
+    expect(pestanas.slice(0, 6)).toEqual([
+      'Cuentas nuevas (12)',
+      'Documentos por revisar (1.250)',
       'Pueden trabajar (4)',
       'No pueden trabajar todavía (2)',
       'Rechazadas',
@@ -230,17 +247,34 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     ]);
     // Ya no existen «Pendientes», «Le falta algo» ni «Aprobadas».
     expect(screen.queryByRole('tab', { name: /Le falta algo|Aprobadas|Pendientes/ })).toBeNull();
-    // C-VERIFICACION-MAS-VIEJA-PRIMERO: quien lleva más tiempo esperando arriba, y el orden arranca así.
-    expect(screen.getByText(/Arriba va quien lleva más tiempo esperando/)).toBeInTheDocument();
+    // C-DOS-BANDEJAS: lo más nuevo arriba, y el orden arranca así (el de «más tiempo esperando» se elige).
+    expect(screen.getByText(/Arriba va lo más nuevo/)).toBeInTheDocument();
     const orden = screen.getByTestId('orden-bandeja') as HTMLSelectElement;
-    expect(orden.value).toBe('espera');
-    expect(orden.options[0]?.textContent).toBe('Orden: Más tiempo esperando');
-    // La pregunta al servidor no lleva orden: el servidor ya ordena así por defecto.
+    expect(orden.value).toBe('nuevo');
+    expect(orden.options[0]?.textContent).toBe('Orden: Lo más nuevo primero');
+    expect(orden.options[1]?.textContent).toBe('Orden: Más tiempo esperando');
+    // La pregunta al servidor es la de «Cuentas nuevas» y no lleva orden: el servidor ya ordena así.
     expect(
       llamadas.some(
-        (l) => l.url.includes('/datos/admin/kyc?estado=por_revisar') && !l.url.includes('orden='),
+        (l) =>
+          l.url.includes('/datos/admin/kyc?estado=cuentas_nuevas') && !l.url.includes('orden='),
       ),
     ).toBe(true);
+    // Las dos bandejas se piden por su nombre.
+    await userEvent.click(screen.getByRole('tab', { name: 'Documentos por revisar (1.250)' }));
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=por_revisar'))).toBe(
+        true,
+      ),
+    );
+    await userEvent.selectOptions(screen.getByTestId('orden-bandeja'), 'espera');
+    await waitFor(() =>
+      expect(
+        llamadas.some(
+          (l) => l.url.includes('estado=por_revisar') && l.url.includes('orden=espera'),
+        ),
+      ).toBe(true),
+    );
     await userEvent.click(screen.getByRole('tab', { name: 'No pueden trabajar todavía (2)' }));
     await waitFor(() =>
       expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=no_pueden'))).toBe(true),
@@ -476,10 +510,11 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · la pestaña', () => {
       ...x,
     });
 
-  it('la pestaña «Sin enviar» sale con su contador y pide su estado; con 100 dice «99+»', async () => {
-    const llamadas = bandeja([fila()], { pendiente: 1, sin_enviar: 100 });
+  it('la pestaña «Sin enviar» sale con su contador EXACTO (1.250, no «99+») y pide su estado', async () => {
+    // C-CONTADOR-EXACTO (17 dic 2026, orden de Richard): antes con 100 decía «99+».
+    const llamadas = bandeja([fila()], { pendiente: 1, sin_enviar: 1250 });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
-    const pestana = await screen.findByRole('tab', { name: 'Sin enviar (99+)' });
+    const pestana = await screen.findByRole('tab', { name: 'Sin enviar (1.250)' });
     await userEvent.click(pestana);
     await waitFor(() =>
       expect(llamadas.some((l) => l.url.includes('estado=sin_enviar'))).toBe(true),

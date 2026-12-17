@@ -61,7 +61,13 @@ export type ClaveDoc =
   // C-CARGA-REFRIGERADA: los dos papeles propios del camión refrigerado.
   | 'foto_equipo_frio'
   | 'permiso_sanitario'
-  | 'registro';
+  | 'registro'
+  /**
+   * C-FICHA-VE-LO-QUE-LA-COLA (17 dic 2026): cualquier otro documento del vehículo que alguien subió y
+   * nadie ha revisado (la inspección, la foto del lado, un duplicado, el papel de un segundo vehículo).
+   * Su tipo real va en `papel`.
+   */
+  | 'papel_vehiculo';
 
 /** `revision` = le toca al equipo; `falta` y `pedido` = le toca al conductor. */
 export type EstadoDoc = 'aprobado' | 'revision' | 'falta' | 'pedido';
@@ -112,6 +118,13 @@ export type DocKyc = {
   clave: ClaveDoc;
   /** Solo en la licencia: cuál aprueba (licencia_moto o licencia_conducir). */
   tipoLicencia?: string;
+  /** Solo en `papel_vehiculo`: qué papel es y de qué vehículo (para nombrarlo en la tarjeta). */
+  papel?: { tipo: string; vehiculo: string; placa: string | null };
+  /**
+   * C-FECHA-EN-CADA-DOCUMENTO (17 dic 2026, Richard): cuándo se subió (el `creado_en` de su fila) y, si
+   * reemplazó a otro, cuándo se subió el anterior. Sin fila (todavía falta) no hay fecha.
+   */
+  subido?: { en: string; anterior: string | null };
   estado: EstadoDoc;
   quien: 'conductor' | 'equipo' | null;
   /** No se pide en su país o no frena (el reverso opcional de Venezuela). */
@@ -299,6 +312,7 @@ const FRENA: Record<ClaveDoc, readonly ClavePaso[]> = {
   foto_interior: ['vehiculo', 'vehiculo_aprobado'],
   foto_equipo_frio: ['vehiculo', 'vehiculo_aprobado'],
   permiso_sanitario: ['vehiculo', 'vehiculo_aprobado'],
+  papel_vehiculo: ['vehiculo', 'vehiculo_aprobado'],
 };
 
 /** Lo que le falta para trabajar (la luz): los pasos de la barra que de verdad lo frenan. */
@@ -370,9 +384,9 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     barraActivacion(db, id, env),
     estadoVerificacion(db, id),
     db
-      .prepare('SELECT estado, motivo FROM kyc WHERE usuario_id = ?')
+      .prepare('SELECT estado, motivo, enviado_en AS enviadoEn FROM kyc WHERE usuario_id = ?')
       .bind(id)
-      .first<{ estado: string; motivo: string }>(),
+      .first<{ estado: string; motivo: string; enviadoEn: string | null }>(),
     db
       .prepare('SELECT resultado, confianza, color FROM verificacion_caras WHERE conductor_id = ?')
       .bind(id)
@@ -741,6 +755,48 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       motivo: '',
       accion: { tipo: 'papel', id: o.id },
     });
+  // C-FICHA-VE-LO-QUE-LA-COLA (17 dic 2026, el caso de Modesto Farfán): la cola «Documentos por revisar»
+  // cuenta TODO documento de vehículo pendiente, pero la ficha solo dibujaba el seguro, el registro y las
+  // fotos del vehículo activo. La inspección del carro, la foto del lado, el segundo documento del mismo
+  // tipo o el papel del otro vehículo no tenían tarjeta: Richard aprobaba «todo» y la persona seguía
+  // saliendo. Ahora todo pendiente que no tenga ya su tarjeta sale aquí, con sus dos botones.
+  const dibujados = new Set(
+    docs.flatMap((d) => (d.accion?.tipo === 'vehiculo_doc' ? [d.accion.docId] : [])),
+  );
+  const { results: sueltos } = await db
+    .prepare(
+      `SELECT d.id, d.vehiculo_id AS vehiculoId, d.tipo, v.tipo AS vehiculo, v.placa
+         FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+        WHERE v.conductor_id = ? AND d.estado = 'pendiente' AND v.estado NOT IN ('retirado', 'suspendido')
+        ORDER BY d.creado_en`,
+    )
+    .bind(id)
+    .all<{
+      id: string;
+      vehiculoId: string;
+      tipo: string;
+      vehiculo: string;
+      placa: string | null;
+    }>();
+  for (const o of sueltos)
+    if (!dibujados.has(o.id))
+      docs.push({
+        clave: 'papel_vehiculo',
+        papel: { tipo: o.tipo, vehiculo: o.vehiculo, placa: o.placa },
+        estado: 'revision',
+        quien: 'equipo',
+        opcional: true,
+        frena: false,
+        fotos: [
+          {
+            url: `/datos/admin/vehiculos/${encodeURIComponent(o.vehiculoId)}/documentos/${encodeURIComponent(o.id)}/archivo`,
+          },
+        ],
+        ia: null,
+        motivo: '',
+        accion: { tipo: 'vehiculo_doc', vehiculoId: o.vehiculoId, docId: o.id },
+      });
+  await ponerFechas(db, id, docs, kyc?.enviadoEn ?? null);
   // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard): lo que el equipo pidió de nuevo se ve como «Pedido de
   // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
   // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
@@ -755,6 +811,61 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
+}
+
+/**
+ * C-FECHA-EN-CADA-DOCUMENTO: a cada tarjeta que tiene su fila le pone cuándo se subió y, si reemplazó a
+ * otro del mismo tipo, cuándo se subió el anterior. La cédula y la cara llevan la fecha en que se envió
+ * la verificación. Lee solo (tres consultas por persona).
+ */
+async function ponerFechas(
+  db: D1Database,
+  id: string,
+  docs: DocKyc[],
+  enviadoKyc: string | null,
+): Promise<void> {
+  const [veh, per] = await Promise.all([
+    db
+      .prepare(
+        `SELECT d.id, d.vehiculo_id AS dueno, d.tipo, d.estado, d.creado_en AS en
+           FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+          WHERE v.conductor_id = ?`,
+      )
+      .bind(id)
+      .all<{ id: string; dueno: string; tipo: string; estado: string; en: string }>(),
+    db
+      .prepare(
+        'SELECT id, conductor_id AS dueno, tipo, estado, creado_en AS en FROM conductor_documentos WHERE conductor_id = ?',
+      )
+      .bind(id)
+      .all<{ id: string; dueno: string; tipo: string; estado: string; en: string }>(),
+  ]);
+  type Fila = { id: string; dueno: string; tipo: string; estado: string; en: string };
+  const de = (filas: Fila[], docId: string): DocKyc['subido'] | undefined => {
+    const f = filas.find((x) => x.id === docId);
+    if (!f) return undefined;
+    const antes = filas
+      .filter(
+        (x) =>
+          x.dueno === f.dueno && x.tipo === f.tipo && x.estado === 'reemplazado' && x.en < f.en,
+      )
+      .map((x) => x.en)
+      .sort()
+      .pop();
+    return { en: f.en, anterior: antes ?? null };
+  };
+  for (const d of docs) {
+    const a = d.accion;
+    const subido =
+      a?.tipo === 'vehiculo_doc'
+        ? de(veh.results, a.docId)
+        : a?.tipo === 'papel'
+          ? de(per.results, a.id)
+          : (d.clave === 'cedula' || d.clave === 'cara') && enviadoKyc && d.fotos.length
+            ? { en: enviadoKyc, anterior: null }
+            : undefined;
+    if (subido) d.subido = subido;
+  }
 }
 
 /** C-LECTURA-PAPELES: la lectura de un papel de «Tus papeles» como la ve el equipo. Pura. */

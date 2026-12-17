@@ -164,30 +164,31 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     return { m, admin, jose, ana };
   }
 
-  it('cada pestaña trae lo suyo, «Por revisar» con quien más espera arriba, y los totales por pestaña', async () => {
+  it('cada pestaña trae lo suyo, las cuentas nuevas con la más nueva arriba, y los totales por pestaña', async () => {
     const { m, admin } = await preparar();
     const r = await bandeja(m, admin.token);
     expect(r.estado).toBe(200);
-    // C-VERIFICACION-MAS-VIEJA-PRIMERO: «Por revisar» es la cola de trabajo, quien lleva más tiempo
-    // esperando arriba (José llegó antes que Ana).
+    // C-DOS-BANDEJAS (17 dic 2026): «Cuentas nuevas» es la primera pestaña y trae lo MÁS NUEVO arriba
+    // (Ana llegó después que José). Antes (C-VERIFICACION-MAS-VIEJA-PRIMERO) quien más esperaba iba arriba.
     expect(r.datos.solicitudes.map((s: { nombre: string }) => s.nombre)).toEqual([
-      'José Pérez',
       'Ana Ruiz',
+      'José Pérez',
     ]);
-    // El selector «Orden» deja ver lo más nuevo primero; un enlace viejo («llegada») cae en la espera.
+    // El selector «Orden» deja ver al que más lleva esperando primero; un enlace viejo («llegada») cae en lo más nuevo.
     const enOrden = (x: { datos: { solicitudes: { nombre: string }[] } }) =>
       x.datos.solicitudes.map((s) => s.nombre);
-    expect(enOrden(await bandeja(m, admin.token, 'orden=nuevo'))).toEqual([
-      'Ana Ruiz',
+    expect(enOrden(await bandeja(m, admin.token, 'orden=espera'))).toEqual([
       'José Pérez',
+      'Ana Ruiz',
     ]);
     expect(enOrden(await bandeja(m, admin.token, 'orden=llegada'))).toEqual([
-      'José Pérez',
       'Ana Ruiz',
+      'José Pérez',
     ]);
     // Marta tiene la identidad aprobada y no tiene vehículo: no puede trabajar todavía.
     expect(r.datos.totales).toEqual({
-      por_revisar: 2,
+      cuentas_nuevas: 2,
+      por_revisar: 0,
       pueden_trabajar: 0,
       no_pueden: 1,
       rechazado: 1,
@@ -265,6 +266,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     const r = await bandeja(m, admin.token, 'q=marta');
     expect(r.datos.solicitudes).toEqual([]);
     expect(r.datos.totales).toEqual({
+      cuentas_nuevas: 0,
       por_revisar: 0,
       pueden_trabajar: 0,
       no_pueden: 1,
@@ -375,7 +377,8 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     const r = await bandeja(m, sur);
     expect(nombres(r)).toEqual(['Ana Ruiz']);
     expect(r.datos.totales).toEqual({
-      por_revisar: 1,
+      cuentas_nuevas: 1,
+      por_revisar: 0,
       pueden_trabajar: 0,
       no_pueden: 0,
       rechazado: 0,
@@ -465,7 +468,8 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect(String(fila.creado)).toMatch(/^\d{4}-\d{2}-\d{2}/);
     // El contador sale también al abrir Por revisar (lo primero que se ve).
     expect((await bandeja(m, admin.token)).datos.totales).toEqual({
-      por_revisar: 1,
+      cuentas_nuevas: 1,
+      por_revisar: 0,
       pueden_trabajar: 0,
       no_pueden: 1,
       rechazado: 0,
@@ -482,6 +486,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect(await con(`zona=${ZONA_SUR}`)).toEqual(['Dueña Cocina', 'Rosa Campos']);
     expect(await con('cuentas=prueba')).toEqual(['Luis Prueba']);
     expect((await bandeja(m, admin.token, 'q=penalver')).datos.totales).toEqual({
+      cuentas_nuevas: 0,
       por_revisar: 0,
       pueden_trabajar: 0,
       no_pueden: 0,
@@ -505,7 +510,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect(r.datos.totales.sin_enviar).toBe(2);
   });
 
-  it('pagina sin repetir ni perder a nadie y el contador se detiene en 100', async () => {
+  it('pagina sin repetir ni perder a nadie y el contador de «Sin enviar» va EXACTO (124, no «100»)', async () => {
     const { m, admin } = await preparar();
     await m.DB.prepare(
       `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 120)
@@ -520,7 +525,8 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
         admin.token,
         `estado=sin_enviar${despues ? `&despues=${encodeURIComponent(despues)}` : ''}`,
       );
-      if (vuelta === 0) expect(r.datos.totales.sin_enviar).toBe(100);
+      // C-CONTADOR-EXACTO (17 dic 2026, orden de Richard): el número exacto, no un tope de 100.
+      if (vuelta === 0) expect(r.datos.totales.sin_enviar).toBe(124);
       for (const s of r.datos.solicitudes as { id: string }[]) {
         expect(vistos.has(s.id), s.id).toBe(false);
         vistos.add(s.id);
@@ -571,6 +577,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     // La dueña todavía no tiene comercio, así que no tiene zona: la ve quien tiene alcance total.
     expect(nombres(r)).toEqual(['Rosa Campos']);
     expect(r.datos.totales).toEqual({
+      cuentas_nuevas: 0,
       por_revisar: 0,
       pueden_trabajar: 0,
       no_pueden: 0,
@@ -625,7 +632,7 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     });
     expect(escrituras, escrituras.join('\n')).toEqual([]);
     expect(conteo.cuenta.escritas - antes.escritas).toBe(0);
-    // C-VERIFICACIONES-SIN-ENVIAR: el contador de «Sin enviar» corta al juntar 100 cuentas (LIMIT).
+    // C-VERIFICACIONES-SIN-ENVIAR: el contador de «Sin enviar» va exacto y solo corta en la cota de seguridad (LIMIT 20000, C-CONTADOR-EXACTO).
     // El medidor estima con el plan y no ve ese corte (cuenta el rol entero), así que ese contador se
     // mide aparte, con lo que de verdad devuelve y con su tope escrito en la consulta.
     const esContador = (sql: string) =>
@@ -640,7 +647,7 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
           q: '',
           alcance: { sql: '', valores: [] },
         }).sql,
-      ).toMatch(/LIMIT 100\)$/);
+      ).toMatch(/LIMIT 20000\)$/);
       expect(l.escaneos.join(' '), l.sql).not.toMatch(/^usuarios \(|, usuarios \(/);
     }
     const filas = medida.lecturas

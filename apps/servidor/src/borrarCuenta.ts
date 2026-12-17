@@ -342,6 +342,8 @@ export async function borrarCuenta(
     // C-VIAJE-DIRECTO (17 dic 2026): con quién pidió directo con el código (solo sirve para los topes).
     db.prepare('DELETE FROM viajes_directos WHERE cliente_id = ?1').bind(u.id),
     db.prepare('DELETE FROM viajes_directos WHERE conductor_id = ?1').bind(u.id),
+    // C-PRUEBA-TIMBRE: las pruebas de timbre de un conductor se van con su cuenta.
+    db.prepare('DELETE FROM pruebas_timbre WHERE conductor_id = ?1').bind(u.id),
     db
       .prepare(
         `UPDATE rutinas_viaje SET estado = 'borrada', nombre = '', origen_direccion = '', destino_direccion = '',
@@ -425,10 +427,10 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),
-    // Envíos de persona a persona que mandó: qué era y quién lo recibía (nombre y teléfono).
+    // Envíos de persona a persona que mandó: qué era, quién lo recibía (nombre y teléfono) y a nombre de quién estaba la compra.
     db
       .prepare(
-        `UPDATE envios_persona SET descripcion = '', destinatario_nombre = '', destinatario_telefono = ''
+        `UPDATE envios_persona SET descripcion = '', destinatario_nombre = '', destinatario_telefono = '', a_nombre_de = ''
        WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),

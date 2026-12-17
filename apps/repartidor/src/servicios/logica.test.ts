@@ -11,6 +11,7 @@ import {
   nombreServicio,
   ordenarServicios,
   serviciosDelVehiculo,
+  textoConectadoATodo,
   textoLlevando,
   textoTrasDesconectar,
   tituloLlevando,
@@ -280,5 +281,39 @@ describe('C-CARGA: sin vehículo de carga se dice qué falta (nunca «en revisi�
     expect(f).toContain('testID="carga-sin-vehiculo"');
     expect(f).toContain("setAbierto('agregar-vehiculo')");
     expect(f).toContain('t.agregaVehiculoCarga');
+  });
+});
+
+describe('C-CONECTAR-TODO (Richard, 17 dic 2026): el aviso de «te conectaste a todo»', () => {
+  it('conectado a todo lo de su zona lo dice con sus palabras (y a los mandados los nombra aparte)', () => {
+    const todo = [
+      s('moto', 'conectado'),
+      s('comida', 'conectado'),
+      s('envios', 'conectado'),
+      s('carro', 'agregar'),
+    ];
+    expect(textoConectadoATodo(todo, 'es')).toBe(
+      'Te conectaste a todo lo que hay en tu zona: viajes en moto, comida, envíos de A a B y compras en negocios. Si no quieres alguno, desliza su tarjeta → para apagarlo.',
+    );
+    expect(textoConectadoATodo(todo, 'en')).toBe(
+      'You’re online for everything in your area: motorcycle rides, food, A-to-B deliveries and store shopping. Don’t want one? Swipe its card → to turn it off.',
+    );
+  });
+
+  it('si apagó uno a mano, no dice «todo»: dice a qué sigue conectado y que vuelve al reconectarse', () => {
+    const algo = [s('moto', 'conectado'), s('envios', 'desconectado')];
+    expect(textoConectadoATodo(algo, 'es')).toBe(
+      'Conectado a viajes en moto. Lo que apagaste vuelve a encenderse cuando te conectes de nuevo.',
+    );
+    expect(textoConectadoATodo(algo, 'en')).toContain('comes back on the next time you go online');
+  });
+
+  it('mientras lleva algo, los demás en pausa siguen contando; sin nada conectado, la pista de siempre', () => {
+    expect(textoConectadoATodo([s('comida', 'haciendo'), s('envios', 'en_pausa')], 'es')).toContain(
+      'comida, envíos de A a B y compras en negocios',
+    );
+    expect(textoConectadoATodo([s('moto', 'desconectado')], 'es')).toBe(
+      textosServicios('es').pista,
+    );
   });
 });

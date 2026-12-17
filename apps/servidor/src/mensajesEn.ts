@@ -34,6 +34,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
     'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
   ],
+  // C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo en iPhone, con su tienda.
+  [
+    'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde la App Store o TestFlight y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox Driver can no longer go online. Update it from the App Store or TestFlight and go online again. Your account and balance stay the same.',
+  ],
   // C-MERCHANT-SIN-DORMIDOS: un tipo de tienda con su servicio apagado en todas partes.
   [TEXTOS_TIPO_COMERCIO_CERRADO.es.error, TEXTOS_TIPO_COMERCIO_CERRADO.en.error],
   // C-LISTA-PRECIOS: subir la lista de precios.
@@ -1668,6 +1673,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'This version of Divoox Driver no longer works. Install the new one from Google Play (search “Divoox Driver”) to keep getting requests.',
   ],
   [
+    'Hay una versión nueva de la app. Actualízala desde la App Store o TestFlight para seguir.',
+    'There is a new version of the app. Update it from the App Store or TestFlight to continue.',
+  ],
+  [
     'Hay una versión nueva de la app. Actualízala desde la tienda para seguir.',
     'There is a new version of the app. Update it from the store to continue.',
   ],
@@ -2154,6 +2163,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Before accepting rides, take a selfie with your helmet on.',
   ],
   ['Esa ciudad no existe.', 'That city doesn’t exist.'],
+  ['Esa página ya no existe.', 'That page no longer exists.'],
   // C-TARIFAS-PUBLICAS: la página de precios de una ciudad sin precios publicados.
   ['Sin precios publicados en esa ciudad.', 'No prices posted for that city.'],
   [
@@ -2757,6 +2767,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'The route changed in the meantime. Reload it.',
   ],
   ['Falta la ubicación.', 'Location is missing.'],
+  ['Falta tu ubicación.', 'Your location is missing.'],
+  ['Ese viaje ya no es tuyo.', 'That trip is no longer yours.'],
   ['Esa parada no es de tu ruta.', 'That stop isn’t on your route.'],
   ['Algún paquete no es de esta parada.', 'A package isn’t from this stop.'],
   ['Tipo de prueba desconocido.', 'Unknown proof type.'],

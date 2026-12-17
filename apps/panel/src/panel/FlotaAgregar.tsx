@@ -30,6 +30,12 @@ const T = {
     botonBuscar: 'Buscar',
     lista: 'Pega la lista de nombres (uno por línea)',
     botonLista: 'Buscar la lista',
+    agregarTodos: (n: number) =>
+      n === 1 ? 'Agregar el encontrado a la flota' : `Agregar los ${n} encontrados a la flota`,
+    confirmarLote: (n: number, s: string) =>
+      `¿Agregar a ${n === 1 ? '1 conductor' : `${n} conductores`} a la flota de ${s}? Su saldo de regalo queda en cero y lo que cargaron con su dinero queda a su favor.`,
+    resultadoLote: (a: number, f: number) =>
+      `${a === 1 ? '1 conductor entró' : `${a} conductores entraron`} a la flota.${f ? ` ${f === 1 ? '1 no se pudo agregar' : `${f} no se pudieron agregar`}:` : ''}`,
     buscando: 'Buscando…',
     nadie: 'No encontramos a nadie. Prueba con su celular, su cédula o su placa.',
     varios: (n: number) => `Hay ${n} personas con ese nombre. Elige la correcta.`,
@@ -75,6 +81,12 @@ const T = {
     botonBuscar: 'Search',
     lista: 'Paste the list of names (one per line)',
     botonLista: 'Search the list',
+    agregarTodos: (n: number) =>
+      n === 1 ? 'Add the match to the fleet' : `Add the ${n} matches to the fleet`,
+    confirmarLote: (n: number, s: string) =>
+      `Add ${n === 1 ? '1 driver' : `${n} drivers`} to ${s}’s fleet? Their gift balance goes to zero and what they loaded with their own money stays in their favor.`,
+    resultadoLote: (a: number, f: number) =>
+      `${a === 1 ? '1 driver joined' : `${a} drivers joined`} the fleet.${f ? ` ${f === 1 ? '1 could not be added' : `${f} could not be added`}:` : ''}`,
     buscando: 'Searching…',
     nadie: 'We didn’t find anyone. Try their cell phone, ID number or plate.',
     varios: (n: number) => `There are ${n} people with that name. Pick the right one.`,
@@ -263,6 +275,47 @@ export function FlotaAgregar({
     }
   }
 
+  // C-FLEET-PARTNER-VISIBLE: de la lista pegada, quien salió UNA sola vez y todavía no está en ninguna flota.
+  const listos = [
+    ...new Map(
+      lineas.flatMap((l) =>
+        l.candidatos?.length === 1 && !l.candidatos[0]?.flota
+          ? [[l.candidatos[0]!.id, l.candidatos[0]!] as const]
+          : [],
+      ),
+    ).values(),
+  ];
+
+  async function agregarListos() {
+    if (!listos.length || !window.confirm(t.confirmarLote(listos.length, socio.nombre))) return;
+    setError('');
+    setOk('');
+    setOcupado(true);
+    try {
+      const r = await pedir<{
+        agregados: number;
+        resultados: { usuarioId: string; ok: boolean; motivo: string | null }[];
+      }>('POST', `${rutaSocio}/conductores/lote`, { usuarioIds: listos.map((c) => c.id) });
+      const dentro = new Set(r.resultados.filter((x) => x.ok).map((x) => x.usuarioId));
+      const fallas = r.resultados.filter((x) => !x.ok);
+      const nombre = new Map(listos.map((c) => [c.id, c.nombre]));
+      setOk(
+        [
+          t.resultadoLote(r.agregados, fallas.length),
+          ...fallas.map((x) => `${nombre.get(x.usuarioId) ?? x.usuarioId}: ${x.motivo ?? ''}`),
+        ].join('\n'),
+      );
+      const marcar = (x: Candidato) => (dentro.has(x.id) ? { ...x, flota: socio.nombre } : x);
+      setResultados((rs) => rs?.map(marcar) ?? null);
+      setLineas((ls) => ls.map((l) => ({ ...l, candidatos: l.candidatos?.map(marcar) ?? null })));
+      cargar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function quitar(m: Miembro) {
     if (!window.confirm(t.confirmarQuitar(m.nombre))) return;
     setError('');
@@ -307,7 +360,7 @@ export function FlotaAgregar({
         </p>
       ) : null}
       {ok ? (
-        <p className="texto-exito" role="status">
+        <p className="texto-exito" role="status" style={{ whiteSpace: 'pre-line' }}>
           {ok}
         </p>
       ) : null}
@@ -339,6 +392,17 @@ export function FlotaAgregar({
           {t.botonLista}
         </button>
       </form>
+      {listos.length ? (
+        <button
+          type="button"
+          className="boton"
+          disabled={ocupado}
+          onClick={() => void agregarListos()}
+          data-testid="flota-agregar-listos"
+        >
+          {t.agregarTodos(listos.length)}
+        </button>
+      ) : null}
       {lineas.length ? (
         <ol className="flota-lineas">
           {lineas.map((l, n) => (

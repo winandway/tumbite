@@ -13,7 +13,13 @@ import {
   estadoDelConductor,
   versionNum,
 } from './servicios';
-import { MENSAJE_EN_BLOQUE_FLEX, bloqueFlexDe, conectarRepartidor, miFicha } from './operacion';
+import {
+  MENSAJE_EN_BLOQUE_FLEX,
+  bloqueFlexDe,
+  conectarEnTodo,
+  conectarRepartidor,
+  miFicha,
+} from './operacion';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { queTeFalta } from '../queTeFalta';
 import { agrupador } from '../agrupador';
@@ -188,7 +194,7 @@ serviciosConectados.get('/conductor/panel-servicios', async (c) => {
  * las mismas puertas que el encendido general. Desconectar el último apaga el encendido general.
  */
 serviciosConectados.post('/conductor/servicios/:id/conexion', async (c) => {
-  const { u, db } = await miFicha(c);
+  const { u, db, ficha } = await miFicha(c);
   const servicioId = c.req.param('id');
   const d = await leerCuerpo(
     c,
@@ -219,16 +225,21 @@ serviciosConectados.post('/conductor/servicios/:id/conexion', async (c) => {
       throw await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req));
     });
     await db.prepare(UPSERT_PREFERENCIA).bind(u.id, servicioId, 1).run();
+    // C-CONECTAR-TODO: si con este servicio se acaba de CONECTAR (venía desconectado), entra a todos.
+    if (Number(ficha.conectado) !== 1) await conectarEnTodo(c, db, u.id, true);
     return c.json({
       ...general,
       ...(await panelDe(db, u.id, idiomaIngles(c), versionDriver(c))),
     });
   }
   await db.prepare(UPSERT_PREFERENCIA).bind(u.id, servicioId, 0).run();
+  // C-CONECTAR-TODO: Comida sin restaurantes en su zona no se dibuja, así que no cuenta como «queda».
+  const conRestaurantes = await hayRestaurantesDelConductor(db, u.id);
   const quedan = estado.servicios.some(
     (x) =>
       x.servicioId !== servicioId &&
       (SERVICIOS_AL_MOMENTO as readonly string[]).includes(x.servicioId) &&
+      (x.servicioId !== 'comida' || conRestaurantes) &&
       x.preferencia,
   );
   if (!quedan) await conectarRepartidor(c, u, db, { conectado: false, lat: null, lng: null });

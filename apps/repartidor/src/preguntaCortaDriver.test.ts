@@ -20,10 +20,10 @@ describe('C-PREGUNTA-CORTA · Driver pregunta primero si hay algo nuevo', () => 
     expect(inicio).toContain("'/datos/pregunta-corta?app=driver'");
   });
 
-  it('servicios, Flex y billetera van solo al cargar todo', () => {
+  it('servicios y Flex van al cargar todo o vivo; la billetera solo al cargar todo', () => {
     expect(desde).toBeGreaterThan(0);
-    expect(cargar).toMatch(/if \(todo\) void recargarPanel\(\)/);
-    expect(cargar).toMatch(/if \(todo\)\s+api\s+\.pedir<\{ rutas: RutaFlexInicio\[\] \}>/);
+    expect(cargar).toMatch(/if \(vivo\) void recargarPanel\(\)/);
+    expect(cargar).toMatch(/if \(vivo\)\s+api\s+\.pedir<\{ rutas: RutaFlexInicio\[\] \}>/);
     expect(cargar).toMatch(/if \(todo\) setBilletera\(/);
   });
 

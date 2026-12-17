@@ -110,6 +110,7 @@ const NOMBRE_PEDIDO: Record<ClaveDoc, { es: string; en: string }> = {
   foto_equipo_frio: { es: 'la foto del equipo de frío', en: 'the cooling unit photo' },
   permiso_sanitario: { es: 'el permiso sanitario del vehículo', en: 'the vehicle health permit' },
   registro: { es: 'el título o registro del vehículo', en: 'your vehicle registration' },
+  papel_vehiculo: { es: 'un documento de tu vehículo', en: 'a document of your vehicle' },
 };
 const PASOS_DE_PEDIDO: Partial<Record<ClaveDoc, string[]>> = {
   cedula: ['doc_frente', 'doc_reverso'],

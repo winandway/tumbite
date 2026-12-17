@@ -21,6 +21,7 @@ import {
   iconoServicio,
   nombreServicio,
   ordenarServicios,
+  textoConectadoATodo,
   textoLlevando,
   textoTrasDesconectar,
   tituloLlevando,
@@ -224,8 +225,11 @@ export function PanelServiciosInicio({
                 {t.serviciosAlMomento}
               </Text>
               {conectado ? (
-                <Text style={{ fontSize: 13, lineHeight: 18, color: COLOR.textoSuave }}>
-                  {t.pista}
+                <Text
+                  testID="servicios-pista"
+                  style={{ fontSize: 13, lineHeight: 18, color: COLOR.textoSuave }}
+                >
+                  {textoConectadoATodo(servicios, idioma)}
                 </Text>
               ) : null}
             </View>

@@ -7,6 +7,7 @@ import {
   type Idioma,
   PAPELES_PARA_EMPEZAR,
   PLAZO_DIAS_MAXIMO,
+  REQUISITOS_POR_HECHO,
   type PapelParaEmpezar,
   type PasoVerificacion,
   type PoliticaPlazoPapeles,
@@ -868,7 +869,12 @@ export function PoliticaPapelesPais({
   idioma: Idioma;
 }) {
   const t = enIdioma(T, idioma);
-  const [p, setP] = useState<PoliticaPlazoPapeles>(politica);
+  // C-CASCO-POR-HECHO: lo que se da por hecho en todos los países no se edita ni se muestra; el servidor
+  // lo suma solo a los exentos.
+  const [p, setP] = useState<PoliticaPlazoPapeles>({
+    ...politica,
+    exentos: politica.exentos.filter((x) => !REQUISITOS_POR_HECHO.includes(x)),
+  });
   const [estado, setEstado] = useState<{ ok?: string; error?: string }>({});
   const tablero = useTablero();
   const suyos = (tablero?.acierto ?? []).filter((f) => f.pais === pais);

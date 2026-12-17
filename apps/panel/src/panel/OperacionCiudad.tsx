@@ -3,6 +3,7 @@ import { type Idioma, ErrorApi, almacenNavegador, enIdioma } from '@tumbite/comp
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
 import { MapaFicha } from './FichaPiezas';
+import { PruebaTimbre } from './PruebaTimbre';
 import { usePermisos } from './permisosPanel';
 import {
   EncabezadoPagina,
@@ -408,6 +409,10 @@ export function OperacionCiudad({ idioma }: { idioma: Idioma }) {
             </select>
           </label>
         </div>
+      ) : null}
+      {/* C-PRUEBA-TIMBRE: «Probar timbre de la zona», junto a la flota de la ciudad. */}
+      {zonas && zonas.length > 0 && zona ? (
+        <PruebaTimbre key={zona} zona={zona} idioma={idioma} />
       ) : null}
       {/* Al cambiar de ciudad, lo de la anterior no se muestra mientras llega la nueva. */}
       {x && x.zona.id === zona ? (

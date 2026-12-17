@@ -9,7 +9,8 @@ import { usePermisos } from './permisosPanel';
  * C-ASIGNAR-EQUIPO-FICHA / C-ASIGNAR-EQUIPO (30 nov 2026, Richard) — todos los países. En la ficha del
  * conductor: a qué equipo pertenece y «Asignar a un equipo» (la ventana con buscador de los equipos de
  * Gerente de Zona de su ciudad). Con equipo, el menú de tres puntos lo cambia o lo saca. Sin el permiso
- * de editar conductores solo se ve el equipo. Las direcciones van con /datos (C-PANEL-DATOS): sin él,
+ * de editar conductores solo se ve el equipo. C-FLEET-PARTNER-VISIBLE (17 dic 2026): debajo, su flota
+ * («Luis Villamizar · Fleet Partner») o «Sin flota». Las direcciones van con /datos (C-PANEL-DATOS): sin él,
  * la ficha recibía la página del sitio en vez de los datos y la tarjeta nunca se veía.
  */
 const T = {
@@ -22,6 +23,9 @@ const T = {
     cambiar: 'Cambiar de equipo',
     sacar: 'Sacar del equipo',
     gerente: (n: string) => `Gerente de Zona: ${n}`,
+    flota: 'Flota',
+    deFlota: (n: string) => `${n} · Fleet Partner`,
+    sinFlota: 'Sin flota',
     sinConexion: 'No hay conexión. Revisa tu internet y vuelve a intentar.',
   },
   en: {
@@ -33,12 +37,21 @@ const T = {
     cambiar: 'Change team',
     sacar: 'Remove from team',
     gerente: (n: string) => `Zone Manager: ${n}`,
+    flota: 'Fleet',
+    deFlota: (n: string) => `${n} · Fleet Partner`,
+    sinFlota: 'No fleet',
     sinConexion: 'No connection. Check your internet and try again.',
   },
 };
 
 type Equipo = { id: string; nombre: string; lider: string };
-type Vista = { ciudad: string | null; actual: Equipo | null; opciones: Equipo[] };
+type Vista = {
+  ciudad: string | null;
+  actual: Equipo | null;
+  /** C-FLEET-PARTNER-VISIBLE: la flota del conductor (sin valor en servidores viejos). */
+  flota?: { id: string; nombre: string } | null;
+  opciones: Equipo[];
+};
 
 export function EquipoDelConductor({ id, idioma }: { id: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
@@ -79,6 +92,10 @@ export function EquipoDelConductor({ id, idioma }: { id: string; idioma: Idioma 
         <dt>{t.actual}</dt>
         <dd data-testid="ficha-equipo-actual">
           {actual ? `${actual.nombre} · ${t.gerente(actual.lider)}` : t.sinEquipo}
+        </dd>
+        <dt>{t.flota}</dt>
+        <dd data-testid="ficha-flota">
+          {v.flota?.nombre ? t.deFlota(v.flota.nombre) : t.sinFlota}
         </dd>
       </dl>
       {puede && !actual ? (

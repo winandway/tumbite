@@ -87,6 +87,7 @@ import { AsiSeVeElLugar, PreguntaPanico } from '@tumbite/movil';
 import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
 import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { textoOfertaConfianza } from './agendaFijos';
+import { useRutaMapa } from './useRutaMapa';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
 type Api = {
@@ -652,6 +653,18 @@ export function ViajeActivo({
   const pide = viaje.pide_nombre ?? '';
   const [cobre, setCobre] = useState(Boolean(viaje.efectivo_cobrado));
   const antesDeSubir = viaje.estado === 'asignado' || viaje.estado === 'conductor_llego';
+  // C-RUTA-AL-PASAJERO (17 dic 2026): la línea por las calles hasta donde va, lista al aceptar. Va
+  // antes de cualquier salida anticipada de este componente (es un gancho).
+  const paradasRuta = viaje.paradas ?? [];
+  const rutaCalles = useRutaMapa({
+    api,
+    viajeId: viaje.id,
+    estado: viaje.estado,
+    indiceParada:
+      viaje.estado === 'en_curso' ? paradasRuta.findIndex((p) => p.estado !== 'visitada') : -1,
+    hayParadas: paradasRuta.length > 0,
+    yo,
+  });
   const pagoListoTercero = !tercero
     ? true
     : tercero.cobrarEfectivo
@@ -881,6 +894,9 @@ export function ViajeActivo({
     : viaje.estado === 'en_curso'
       ? { lat: viaje.destino_lat, lng: viaje.destino_lng }
       : { lat: viaje.origen_lat, lng: viaje.origen_lng };
+  // C-RUTA-AL-PASAJERO: «de una vez»: mientras llega la ruta por las calles (o si no llega), la línea
+  // recta del conductor a donde va, no la de la recogida al destino.
+  const rutaMapa = rutaCalles ?? (yo ? [yo, punto] : null);
 
   return (
     <AnchoDriver estilo={{ padding: 16, gap: 12 }}>
@@ -1210,6 +1226,7 @@ export function ViajeActivo({
             alto={200}
             etiquetas={{ yo: t.mapaYo, restaurante: t.mapaRecogida, casa: t.mapaDestino }}
             vistaPrevia
+            ruta={rutaMapa}
           />
         </Pressable>
         <View

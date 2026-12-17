@@ -6,6 +6,10 @@ import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 export const MENSAJE_ACTUALIZAR =
   'Hay una versión nueva de la app. Actualízala desde la tienda para seguir.';
 
+/** C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo para el iPhone, que no tiene Google Play. */
+export const MENSAJE_ACTUALIZAR_IOS =
+  'Hay una versión nueva de la app. Actualízala desde la App Store o TestFlight para seguir.';
+
 /** «cliente/0.3.1» → { app: 'cliente', version: [0, 3, 1] }; cualquier otra cosa → null. */
 export function leerCabeceraApp(valor: string | undefined) {
   const m = /^(cliente|repartidor|restaurante)\/(\d+)\.(\d+)\.(\d+)/.exec(valor ?? '');
@@ -21,7 +25,11 @@ export function plataformaDeCabeceraApp(valor: string | undefined): string | nul
   return /\s(android|ios|web)\b/.exec(valor ?? '')?.[1] ?? null;
 }
 
-/** «cliente=0.2.0,repartidor=0.1.5» (o «0.2.0» para todas) → mínimo por app. */
+/**
+ * «cliente=0.2.0,repartidor=0.1.5» (o «0.2.0» para todas) → mínimo por app. C-VERSION-MINIMA-POR-PLATAFORMA:
+ * la clave puede llevar plataforma («repartidor@ios=0.1.70», «repartidor@android=0.1.115», «*@ios=…»).
+ * Sin plataforma vale para Android y para una cabecera vieja que no la dice, nunca para iOS.
+ */
 export function minimosDe(
   valor: string | undefined,
 ): Map<string, readonly [number, number, number]> {
@@ -36,6 +44,30 @@ export function minimosDe(
   return r;
 }
 
+/**
+ * C-VERSION-MINIMA-POR-PLATAFORMA (17 dic 2026, emergencia): el mínimo que rige para ESTA plataforma.
+ * - web: ninguno (siempre es la última publicada).
+ * - ios: solo el que diga «app@ios» (o «*@ios»); sin él, el iPhone no se corta nunca. Su número de tienda
+ *   (TestFlight, App Store) no se parece al de Google Play: las compilaciones de iPhone mandan «0.1.0».
+ * - android, o una cabecera vieja que no dice plataforma: «app@android», o el de siempre («app», «*»).
+ */
+export function minimoParaPlataforma(
+  minimos: ReadonlyMap<string, readonly [number, number, number]>,
+  app: string,
+  plataforma: string | null,
+): readonly [number, number, number] | null {
+  if (plataforma === 'web') return null;
+  if (plataforma === 'ios') return minimos.get(`${app}@ios`) ?? minimos.get('*@ios') ?? null;
+  return (
+    (plataforma === 'android'
+      ? (minimos.get(`${app}@android`) ?? minimos.get('*@android'))
+      : null) ??
+    minimos.get(app) ??
+    minimos.get('*') ??
+    null
+  );
+}
+
 export function esMenor(a: readonly number[], b: readonly number[]): boolean {
   const [a0 = 0, a1 = 0, a2 = 0] = a;
   const [b0 = 0, b1 = 0, b2 = 0] = b;
@@ -48,7 +80,7 @@ export function esMenor(a: readonly number[], b: readonly number[]): boolean {
  * Versión mínima de cada app (F16 de la auditoría). Las apps mandan `x-tumbite-app: cliente/0.1.0`;
  * si la variable `APP_VERSION_MINIMA` dice que esa versión ya no sirve, TODA la API responde 426
  * con un mensaje claro y la app pide actualizar. La web (sin cabecera) y las rutas públicas no se
- * tocan. Sin variable, nada cambia.
+ * tocan. Sin variable, nada cambia. El mínimo es por plataforma (`minimoParaPlataforma`).
  */
 export const versionMinimaApp: MiddlewareHandler<{
   Bindings: Env;
@@ -62,12 +94,13 @@ export const versionMinimaApp: MiddlewareHandler<{
   // C-COMPUERTA-SOLO-ANDROID: la web se arma con la versión de app.json (sin número de tienda) y
   // siempre es la última publicada: nunca se le pide «actualiza la app».
   if (plataformaDeCabeceraApp(cabecera) === 'web') return next();
-  const minimo = minimos.get(cab.app) ?? minimos.get('*');
+  // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no corta al iPhone.
+  const minimo = minimoParaPlataforma(minimos, cab.app, plataformaDeCabeceraApp(cabecera));
   if (!minimo || !esMenor(cab.version, minimo)) return next();
   return c.json(
     {
       error: enIdiomaDePeticion(
-        MENSAJE_ACTUALIZAR,
+        plataformaDeCabeceraApp(cabecera) === 'ios' ? MENSAJE_ACTUALIZAR_IOS : MENSAJE_ACTUALIZAR,
         idiomaDeLaPeticion((n) => c.req.header(n)),
       ),
       campo: 'version',

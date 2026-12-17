@@ -20,11 +20,9 @@ const base = [
   },
 ];
 
-function montar(menu: Parameters<typeof conPendientes>[1]) {
+function montar(menu: Parameters<typeof conPendientes>[1], idioma: 'es' | 'en' = 'es') {
   render(
-    <SesionArmazon.Provider
-      value={{ usuario: null, idioma: 'es', cambiar: vi.fn(), salir: vi.fn() }}
-    >
+    <SesionArmazon.Provider value={{ usuario: null, idioma, cambiar: vi.fn(), salir: vi.fn() }}>
       <Armazon grupos={conPendientes(base, menu)}>
         <p>Contenido</p>
       </Armazon>
@@ -83,9 +81,34 @@ describe('C-AVISOS-MENU', () => {
     expect(g[0]?.items[1]?.a).toBe('/x/tickets');
   });
 
-  it('más de 99 se dice «99+»', () => {
-    montar([{ clave: 'tickets', cantidad: 140, tono: 'trabajo' }]);
-    expect(screen.getByTestId('pendiente-tickets')).toHaveTextContent('99+');
+  // C-CONTADOR-EXACTO (17 dic 2026, orden de Richard): antes «más de 99 se dice 99+». Richard quiere ver
+  // el número exacto, con tres, cuatro o cinco cifras (140, 1.250), en todos los contadores del menú.
+  it('el número va exacto, con tres, cuatro o cinco cifras y su separador de miles', () => {
+    montar([
+      { clave: 'verifications', cantidad: 140, tono: 'urgente', urgentes: 3 },
+      { clave: 'rides', cantidad: 1250, tono: 'trabajo' },
+      { clave: 'tickets', cantidad: 12500, tono: 'trabajo' },
+    ]);
+    expect(screen.getByTestId('pendiente-verifications')).toHaveTextContent('140');
+    expect(screen.getByTestId('pendiente-verifications')).not.toHaveTextContent('99+');
+    expect(screen.getByTestId('pendiente-rides')).toHaveTextContent('1.250');
+    expect(screen.getByTestId('pendiente-tickets')).toHaveTextContent('12.500');
+    // Nada de «99+» en ningún contador del menú.
+    for (const clave of ['verifications', 'rides', 'tickets'])
+      expect(screen.getByTestId(`pendiente-${clave}`).textContent).not.toContain('+');
+  });
+
+  it('en inglés el separador de miles es la coma', () => {
+    montar([{ clave: 'rides', cantidad: 1250, tono: 'trabajo' }], 'en');
+    expect(screen.getByTestId('pendiente-rides')).toHaveTextContent('1,250');
+  });
+
+  it('la pastilla deja caber el número entero: no se parte ni se corta', () => {
+    const css = readFileSync(join(__dirname, 'armazon.css'), 'utf8');
+    const bloque = css.slice(css.indexOf('\n.pd-item-pendiente {'));
+    const regla = bloque.slice(0, bloque.indexOf('}'));
+    expect(regla).toMatch(/white-space:\s*nowrap/);
+    expect(regla).toMatch(/flex-shrink:\s*0/);
   });
 
   it('el punto palpita en CSS y se queda quieto para quien pide menos movimiento', () => {
