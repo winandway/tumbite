@@ -14,6 +14,7 @@ import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { MENSAJES_EN_COPIA_BASE, MENSAJES_EN_PATRONES_COPIA_BASE } from './mensajesEnCopiaBase';
 import { MENSAJES_EN_PREGUNTA_CORTA } from './mensajesEnPreguntaCorta';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
@@ -574,6 +575,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'That request was already decided or changed. Reload the page.',
   ],
   ...MENSAJES_EN_AGUA,
+  ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
@@ -624,6 +626,16 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'La llamada no está disponible en este viaje. Escríbele por el chat del viaje.',
     'Calling isn’t available on this ride. Send a message in the ride chat.',
+  ],
+  // C-LLAMADA-APP: la llamada por internet de app a app.
+  [
+    'La llamada por la app no está disponible en este viaje. Escríbele por el chat del viaje.',
+    'In-app calling isn’t available for this ride. Message them through the ride chat.',
+  ],
+  ['Esa llamada no existe.', 'That call doesn’t exist.'],
+  [
+    'Esa llamada ya terminó. Puedes llamar tú desde el viaje.',
+    'That call has ended. You can call from the ride.',
   ],
   [
     'La otra persona no tiene celular registrado. Escríbele por el chat del viaje.',
@@ -1682,6 +1694,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'La otra persona no tiene celular registrado. Escríbele por el chat del pedido.',
     'The other person has no mobile number on file. Message them through the order chat.',
+  ],
+  [
+    'La llamada no está disponible en este pedido. Escríbele por el chat del pedido.',
+    'Calling isn’t available for this order. Message them through the order chat.',
   ],
   [
     'No pudimos conectar la llamada. Intenta otra vez o escribe por el chat.',
@@ -3482,6 +3498,7 @@ const dolaresEn = (s = '') =>
     .replace(/dólar$/, 'dollar');
 
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  ...MENSAJES_EN_PATRONES_COPIA_BASE,
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,
@@ -3554,6 +3571,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   [
     /^Antes de empezar, cobra el viaje en efectivo a (.+) y toca «Cobré en efectivo»\.$/,
     (m) => `Before starting, collect the cash from ${m[1]} and tap “Cash collected”.`,
+  ],
+  // C-FLOTA-REGIMEN: agregar a la flota a quien ya está en la de otro socio.
+  [
+    /^Ya está en la flota de (.+)\. Primero hay que quitarlo de esa flota\.$/,
+    (m) => `Already in ${m[1]}’s fleet. Remove them from that fleet first.`,
   ],
   // C-INGLES-LIMITE (2 dic 2026): los errores por fila de la importación de Flex.
   [

@@ -16,6 +16,7 @@ import {
   condicionZonaLugar,
   tieneVehiculoDeGrupoSql,
 } from '../flotaVerificaciones';
+import { patronLike } from '../limitesD1';
 
 /**
  * C-VERIFICACIONES-BANDEJA (22 nov 2026, Gerencia: «está mal organizada… un arreglo serio,
@@ -176,7 +177,6 @@ export function resumenCara(
 }
 
 /** «%» y «_» se buscan tal cual (no como comodines). */
-const escaparLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /** Solo los dígitos del teléfono de la cuenta (alias `u`). */
 const TELEFONO_U =
@@ -201,8 +201,9 @@ export function condicionBusqueda(
 ): { sql: string; valores: string[] } | null {
   const texto = entrada.replace(/\s+/g, ' ').trim().slice(0, 80).replace(/^#\s*/, '');
   if (!texto) return null;
-  const plano = `%${escaparLike(textoPlano(texto))}%`;
-  const mayus = `%${escaparLike(texto.toUpperCase())}%`;
+  // C-LIMITES-D1: cada patrón a la medida de los 50 bytes de D1 (un texto largo respondía 500).
+  const plano = patronLike(textoPlano(texto), 'contiene');
+  const mayus = patronLike(texto.toUpperCase(), 'contiene');
   const partes = [
     `${sqlPlano('u.nombre')} LIKE ? ESCAPE '\\'`,
     `${sqlPlano("COALESCE(rs.nombre, '')")} LIKE ? ESCAPE '\\'`,
@@ -217,7 +218,7 @@ export function condicionBusqueda(
     plano,
     plano,
     plano,
-    `%${escaparLike(texto.toLowerCase())}%`,
+    patronLike(texto.toLowerCase(), 'contiene'),
     mayus,
     mayus,
     mayus,
@@ -226,7 +227,7 @@ export function condicionBusqueda(
   const digitos = texto.replace(/\D/g, '');
   if (digitos.length >= 3 && /^[\d\s().+-]+$/.test(texto)) {
     partes.push(`${TELEFONO_U} LIKE ?`);
-    valores.push(`%${digitos}%`);
+    valores.push(patronLike(digitos, 'contiene', { escapar: false }));
   }
   return { sql: `(${partes.join(' OR ')})`, valores };
 }

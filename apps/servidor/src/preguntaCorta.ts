@@ -181,7 +181,9 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
   (SELECT group_concat(o.pedido_id || ':' || o.creada_en, ',') FROM ofertas o JOIN pedidos p ON p.id = o.pedido_id
     WHERE o.repartidor_id = yo.u AND o.estado = 'ofrecida' AND p.repartidor_id IS NULL) AS mis_ofertas,
   (SELECT group_concat(o.id || ':' || o.version || ':' || o.estado_general || ':' || v.estado || ':'
-            || IFNULL((SELECT MAX(m.id) FROM mensajes_viaje m WHERE m.operacion_id = o.id), 0), ',')
+            || IFNULL((SELECT MAX(m.id) FROM mensajes_viaje m WHERE m.operacion_id = o.id), 0) || ':'
+            || IFNULL((SELECT l.id || l.estado FROM llamadas_viaje l WHERE l.operacion_id = o.id
+                        ORDER BY l.creado_en DESC, l.rowid DESC LIMIT 1), ''), ',')
      FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
     WHERE o.conductor_id = yo.u AND o.estado_general IN ('asignada', 'en_curso')) AS mi_viaje,
   (SELECT group_concat(f.operacion_id || ':' || f.expira_en, ',') FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
@@ -221,6 +223,8 @@ const SQL_VIAJE = `${YO}
 SELECT ${INTERRUPTOR}, yo.negocio, (o.cliente_id = yo.u) AS mio, o.zona_id AS zona,
   o.version, o.estado_general, v.estado, o.conductor_id,
   IFNULL((SELECT MAX(m.id) FROM mensajes_viaje m WHERE m.operacion_id = o.id), 0) AS chat,
+  IFNULL((SELECT l.id || l.estado FROM llamadas_viaje l WHERE l.operacion_id = o.id
+            ORDER BY l.creado_en DESC, l.rowid DESC LIMIT 1), '') AS llamada,
   (v.estado = 'buscando' AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id
      AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))) AS mover,
   d.lat AS rep_lat, d.lng AS rep_lng, ${HACE}
@@ -269,7 +273,7 @@ function partesDe(app: AppPreguntaCorta, esPedido: boolean, f: Fila): unknown[] 
   if (app === 'restaurante' || app === 'panel')
     return [f.restaurante, f.local, f.pedidos, f.pruebas];
   if (esPedido) return [f.huella, f.pasos];
-  return [f.version, f.estado_general, f.estado, f.conductor_id, f.chat];
+  return [f.version, f.estado_general, f.estado, f.conductor_id, f.chat, f.llamada];
 }
 
 /**

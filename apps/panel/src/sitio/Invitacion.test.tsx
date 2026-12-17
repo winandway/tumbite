@@ -114,7 +114,7 @@ describe('C-SOCIO-FLOTA · la página del código de un Socio de Flota', () => {
     servir(socio);
     render(<Invitacion idioma="es" codigo="EJEMPLO04" />);
     expect((await screen.findByTestId('invitacion-flota')).textContent).toContain(
-      'Entras a la flota de Luis, Socio de Flota de Divoox en Ciudad Ejemplo',
+      'Entras a la flota de Luis, Fleet Partner de Divoox en Ciudad Ejemplo',
     );
     expect(screen.getByTestId('invitacion-web').getAttribute('href')).toBe(
       '/driver/?equipo=EJEMPLO04',
@@ -125,7 +125,7 @@ describe('C-SOCIO-FLOTA · la página del código de un Socio de Flota', () => {
     servir(socio);
     render(<Invitacion idioma="en" codigo="EJEMPLO04" />);
     expect((await screen.findByTestId('invitacion-flota')).textContent).toContain(
-      'You join the fleet of Luis, Divoox Fleet Partner',
+      'You join the fleet of Luis, Fleet Partner of Divoox',
     );
   });
 });

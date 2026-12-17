@@ -388,7 +388,7 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE viajes SET origen_direccion = 'Dirección borrada', destino_direccion = 'Dirección borrada',
-         origen_lat = 0, origen_lng = 0, destino_lat = 0, destino_lng = 0 WHERE operacion_id IN (${comoPasajero})`,
+         origen_lat = 0, origen_lng = 0, destino_lat = 0, destino_lng = 0, sectores_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
     db
@@ -675,6 +675,24 @@ export async function borrarCuenta(
           OR (?2 <> '' AND lider_telefono = ?2) OR (?3 <> '' AND lider_telefono = ?3)`,
       )
       .bind(u.id, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
+    // C-CANDIDATO-CAPITAL: el registro de los correos de su postulación (antes de borrarla).
+    db
+      .prepare(
+        `DELETE FROM postulaciones_gerente_correos WHERE postulacion_id IN (
+           SELECT id FROM postulaciones_gerente
+            WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)
+               OR cuenta_id = ?4)`,
+      )
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? '', u.id),
+    // C-CANDIDATO-ESCRIBIRLE: la conversación de la ficha de su postulación (antes de borrarla).
+    db
+      .prepare(
+        `DELETE FROM postulaciones_gerente_mensajes WHERE postulacion_id IN (
+           SELECT id FROM postulaciones_gerente
+            WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)
+               OR cuenta_id = ?4)`,
+      )
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? '', u.id),
     // C-POSTULACION-GERENTE: su postulación de Gerente de Zona (por su correo o su celular).
     // C-CANDIDATO-BORRADO: y la que mandó desde su cuenta aunque escribiera otro contacto.
     db

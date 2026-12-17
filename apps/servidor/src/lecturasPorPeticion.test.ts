@@ -482,7 +482,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // Motocarga) y la marca de su semilla en `config` (+1).
       // +2 (16 dic 2026, C-SMS-RESPALDO-VIAJE): la tabla nueva `sms_respaldo_viaje` apunta a usuarios; el
       // borrado de las dos cuentas de la ruta comprueba la clave de cada una (una lectura por cuenta).
-      ['f1', 610 + 2 * objetosEsquema],
+      // +1 (16 dic 2026, C-FLOTA-REGIMEN): la fecha de inicio del cobro de las flotas
+      // (`flota_cobro_desde`) en `config`, que la ruta recorre (una fila).
+      ['f1', 611 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).

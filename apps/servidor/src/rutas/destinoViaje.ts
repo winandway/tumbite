@@ -23,6 +23,7 @@ import {
   viajeParaCambiar,
 } from './paradasViaje';
 import { tasaDeOperacion } from './tasasReferencia';
+import { sectoresEnSegundoPlano } from '../sectorPunto';
 
 /**
  * C-CAMBIAR-DESTINO (2 dic 2026, orden de Richard por Gerencia) — todos los países, Moto y Carro.
@@ -325,6 +326,8 @@ destinoViaje.post('/viajes/:id/destino', async (c) => {
     confirmar: d.confirmar,
     ...(d.totalVisto != null ? { totalVisto: d.totalVisto } : {}),
   });
+  // C-SECTOR-EN-OFERTA: el destino nuevo con su sector (Google solo si hace falta).
+  if (cambio.aplicado && !yaEra) await sectoresEnSegundoPlano(c.env, db, v.id);
   // El aviso sale una vez: no cuando se confirma otra vez el mismo destino.
   if (cambio.aplicado && !yaEra && v.conductor_id)
     await notificar(c.env, db, { id: v.conductor_id, app: 'repartidor' }, (i) => ({

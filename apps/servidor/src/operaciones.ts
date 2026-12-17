@@ -7,6 +7,7 @@ import { avisarPasoViaje } from './avisosViaje';
 import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
 import { liberarRegalo } from './regalosDivoox';
 import { conductoresParaInvitada } from './fundador';
+import { comisionFlota, conComisionFlota } from './flotaComision';
 import { liberarSaldoViaje } from './saldoCliente';
 import type { Env } from './env';
 import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
@@ -617,14 +618,20 @@ export async function turnoDeConfianza(
   const comisionEntera =
     op.total != null && op.moneda && op.pais
       ? ((
-          await comisionConductor(db, {
-            servicio: SERVICIO_FINANCIERO.get(op.servicio_id) ?? 'ride',
-            pais: op.pais,
-            ciudad: op.zona_id,
-            moneda: op.moneda,
-            // C-QUIEN-PAGA-VIAJES: la comisión, sobre el precio del viaje (sin la tarifa de servicio).
-            valor: op.total - Number(op.tarifa_servicio ?? 0),
-          }).catch(() => null)
+          await conComisionFlota(
+            db,
+            pref,
+            op.total - Number(op.tarifa_servicio ?? 0),
+            // C-FLOTA-REGIMEN: si es de una flota, lo que ve es con su 15 %.
+            await comisionConductor(db, {
+              servicio: SERVICIO_FINANCIERO.get(op.servicio_id) ?? 'ride',
+              pais: op.pais,
+              ciudad: op.zona_id,
+              moneda: op.moneda,
+              // C-QUIEN-PAGA-VIAJES: la comisión, sobre el precio del viaje (sin la tarifa de servicio).
+              valor: op.total - Number(op.tarifa_servicio ?? 0),
+            }).catch(() => null),
+          ).catch(() => null)
         )?.monto ?? 0)
       : 0;
   // C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero sale de la comisión de Divoox.
@@ -1084,6 +1091,19 @@ export async function repartirOperaciones(
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }
+    // C-FLOTA-REGIMEN: al conductor de una flota la oferta le muestra lo que gana con su 15 %.
+    const flota =
+      comisionEntera > 0 && op.total != null
+        ? await comisionFlota(
+            db,
+            elegido.conductorId,
+            op.total - Number(op.tarifa_servicio ?? 0),
+          ).catch(() => null)
+        : null;
+    const gananciaElegido =
+      flota == null || op.total == null
+        ? ganancia
+        : op.total - Math.max(0, flota - Number(op.puntos_monto ?? 0));
     // C-OFERTA-30-SEGUNDOS: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
     const segundos = segundosOfertaOperacion(op.servicio_id, op.pais);
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
@@ -1113,7 +1133,7 @@ export async function repartirOperaciones(
         elegido.conductorId,
         elegido.vehiculoId,
         `+${segundos} seconds`,
-        Math.max(0, ganancia),
+        Math.max(0, gananciaElegido),
         // C-TIEMPOS-OPERACION: km a la recogida, en el mismo INSERT (la llegada prevista del conductor).
         Number.isFinite(elegido.km) ? elegido.km : null,
         elegido.fuente ?? fuente,
@@ -1149,7 +1169,7 @@ export async function repartirOperaciones(
           avisoOfertaOperacion(
             i,
             op.servicio_id,
-            Math.max(0, ganancia),
+            Math.max(0, gananciaElegido),
             op.moneda ?? 'USD',
             elegido.km,
             op.id,

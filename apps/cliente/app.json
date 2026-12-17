@@ -149,7 +149,7 @@
         {
           "photosPermission": "Divoox uses your photos so you can attach a picture when you report a wrong or damaged item, or add a photo of your door or building entrance so your courier can find you.",
           "cameraPermission": "Divoox uses the camera to scan a package tracking label, to photograph a wrong or damaged item when you report a problem with your order, and to take a photo of your door or building entrance so your courier can find you.",
-          "microphonePermission": "Divoox uses the microphone only while you record a voice note in Divoox One, so you can request a ride by speaking."
+          "microphonePermission": "Divoox uses the microphone while you record a voice note in Divoox One, so you can request a ride by speaking, and during an in-app call with your driver."
         }
       ],
       "expo-router",
@@ -201,7 +201,7 @@
         "expo-camera",
         {
           "cameraPermission": "Divoox uses the camera to scan a package tracking label, to photograph a wrong or damaged item when you report a problem with your order, and to take a photo of your door or building entrance so your courier can find you.",
-          "microphonePermission": "Divoox uses the microphone only while you record a voice note in Divoox One, so you can request a ride by speaking."
+          "microphonePermission": "Divoox uses the microphone while you record a voice note in Divoox One, so you can request a ride by speaking, and during an in-app call with your driver."
         }
       ],
       [
@@ -228,7 +228,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Divoox uses the microphone only while you record a voice note in Divoox One, so you can request a ride by speaking.",
+          "microphonePermission": "Divoox uses the microphone while you record a voice note in Divoox One, so you can request a ride by speaking, and during an in-app call with your driver.",
           "speechRecognitionPermission": "Divoox uses Apple's speech recognition to turn your voice note into text for your ride request. Divoox does not save the audio.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
@@ -241,6 +241,24 @@
         {
           "supportsBackgroundPlayback": false,
           "supportsPictureInPicture": false
+        }
+      ],
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "android": {
+            "audioType": "communication"
+          },
+          "ios": {
+            "enableMultitaskingCameraAccess": false
+          }
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Divoox uses the camera to scan a package tracking label, to photograph a wrong or damaged item when you report a problem with your order, and to take a photo of your door or building entrance so your courier can find you.",
+          "microphonePermission": "Divoox uses the microphone while you record a voice note in Divoox One, so you can request a ride by speaking, and during an in-app call with your driver."
         }
       ]
     ],

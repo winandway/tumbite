@@ -49,6 +49,23 @@ const POSTULACION = {
   porque: 'Quiero crecer con una empresa de tecnología en mi ciudad.',
   acepta: true,
   idioma: 'es',
+  horario: 'tarde',
+  // C-CANDIDATO-CAPITAL: el perfil de emprendedor, obligatorio en la web.
+  cargo: 'dueno_empleados',
+  aCargo: '1_10',
+  anios: 'mas_3',
+  estimado: '18000',
+  publicidad: 'redes',
+  publicidadMes: 'menos_300',
+  conductores: '20_100',
+  comercios: 'menos_10',
+  lineas: 'conozco',
+  empresa: 'personal',
+  local: 'si',
+  instagram: '',
+  lanzar: '1_3',
+  plan: 'Primero reúno a los conductores que ya conozco y a los comercios de mi calle. Luego hago publicidad en redes y en la calle con el equipo uniformado, y un evento de lanzamiento con los restaurantes aliados para que toda la ciudad conozca Divoox.',
+  aceptaCapital: true,
 };
 
 describe('postulaciones de Gerente de Zona (C-POSTULACION-GERENTE)', () => {

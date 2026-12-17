@@ -22,7 +22,10 @@ import { MetasBono } from './MetasBono';
 import { VersionesApps } from './VersionesApps';
 import { AnunciosInternosConfig } from './AnunciosInternosConfig';
 import { SmsRespaldoViaje } from './SmsRespaldoViaje';
+import { CopiaBase } from './CopiaBase';
 import { PreguntaCorta } from './PreguntaCorta';
+import { LlamadaAppConfig } from './LlamadaAppConfig';
+import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
@@ -214,6 +217,8 @@ export function SuperConfiguracion({
       {base && puedeVer('dinero.ver') ? <SaldoRegalosAutomaticos idioma={idioma} /> : null}
       {/* 0.5b-3: bonos por meta para conductores, con presupuesto y cupo. */}
       {base && puedeVer('dinero.ver') ? <MetasBono idioma={idioma} /> : null}
+      {/* C-FLOTA-REGIMEN: el cobro semanal de las flotas nace apagado; solo Richard lo enciende. */}
+      {base && puedeVer('dinero.ver') ? <FlotaCobroSemanal idioma={idioma} /> : null}
       {/* C-WHATSAPP-PAIS (27 nov 2026, Richard): el interruptor de WhatsApp por país también aquí, con
           sus topes y el estado de cada plantilla (es la misma pieza de Recordatorios de registro). */}
       {base && puedeVer('tickets.configurar') ? <WhatsappFaltaAjustes idioma={idioma} /> : null}
@@ -227,10 +232,14 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <AnunciosInternosConfig idioma={idioma} /> : null}
       {/* C-SMS-RESPALDO-VIAJE: el SMS al pasajero que no tiene avisos (interruptor y lo de hoy). */}
       {base && puedeVer('config.ver') ? <SmsRespaldoViaje idioma={idioma} /> : null}
+      {/* C-COPIA-A-SU-HORA: la copia diaria de la base, a su hora, con su interruptor. */}
+      {base && puedeVer('config.ver') ? <CopiaBase idioma={idioma} /> : null}
       {/* C-TURNO-REPARTO: el orden del reparto (viajes y comida), con su interruptor. */}
       {base && puedeVer('config.ver') ? <RepartoTurnos idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}
       {base && puedeVer('config.ver') ? <PreguntaCorta idioma={idioma} /> : null}
+      {/* C-LLAMADA-APP: en qué países se llaman pasajero y conductor por la app (sin números). */}
+      {base && puedeVer('config.ver') ? <LlamadaAppConfig idioma={idioma} /> : null}
       {/* C-CODIGO-LLEGA: el interruptor del envío a todos (apagado de fábrica) y sus topes. */}
       {base && puedeVer('marketing.ver') ? <AjustesVerificarCelular idioma={idioma} /> : null}
       <section className="tarjeta-form configuracion-horario" aria-labelledby="horario-titulo">

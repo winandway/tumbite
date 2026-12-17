@@ -5,7 +5,10 @@
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_16_whatsapp_en_cuenta from './novedades/novedad-2026-12-16-whatsapp-en-cuenta';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
+import novedad_2026_12_16_sector_en_oferta from './novedades/novedad-2026-12-16-sector-en-oferta';
 import novedad_2026_12_16_panico_pregunta from './novedades/novedad-2026-12-16-panico-pregunta';
+import novedad_2026_12_16_llamada_por_la_app from './novedades/novedad-2026-12-16-llamada-por-la-app';
+import novedad_2026_12_16_flota_regimen from './novedades/novedad-2026-12-16-flota-regimen';
 import novedad_2026_12_16_actualizar_dentro from './novedades/novedad-2026-12-16-actualizar-dentro';
 import novedad_2026_12_15_ubicacion_todo_el_tiempo from './novedades/novedad-2026-12-15-ubicacion-todo-el-tiempo';
 import novedad_2026_12_15_sin_foto_al_conectar from './novedades/novedad-2026-12-15-sin-foto-al-conectar';
@@ -24,7 +27,10 @@ export type { NovedadConductores } from './novedades/tipo';
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_16_whatsapp_en_cuenta,
   novedad_2026_12_16_un_solo_telefono,
+  novedad_2026_12_16_sector_en_oferta,
   novedad_2026_12_16_panico_pregunta,
+  novedad_2026_12_16_llamada_por_la_app,
+  novedad_2026_12_16_flota_regimen,
   novedad_2026_12_16_actualizar_dentro,
   novedad_2026_12_15_ubicacion_todo_el_tiempo,
   novedad_2026_12_15_sin_foto_al_conectar,

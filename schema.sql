@@ -3831,6 +3831,18 @@ CREATE INDEX IF NOT EXISTS tabulador_cargas_zona ON tabulador_cargas(zona_id, se
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su
 -- precio. El buscador de destino los pone primero, solo en su ciudad. Nunca se borran: se apagan.
+-- C-SECTOR-EN-OFERTA (16 dic 2026): el barrio que dio Google para una celda de unos 110 m (lat y lng
+-- con tres decimales), para no pagarlo dos veces. Sin personas: solo el punto redondeado y el barrio.
+-- También cuenta las llamadas del día (tope en sectorPunto.ts).
+CREATE TABLE IF NOT EXISTS sectores_google (
+  celda TEXT PRIMARY KEY,
+  zona_id TEXT,
+  sector TEXT,
+  localidad TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS sectores_google_dia ON sectores_google(creado_en);
+
 CREATE TABLE IF NOT EXISTS lugares_propios (
   id TEXT PRIMARY KEY,
   zona_id TEXT NOT NULL,
@@ -5564,6 +5576,48 @@ CREATE TABLE IF NOT EXISTS flota_socio (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS flota_socio_socio ON flota_socio(socio_id, creado_en);
+-- C-FLOTA-REGIMEN (16 dic 2026, Richard por Gerencia): cada alta y baja de la flota, con quién la hizo, cuándo,
+-- por dónde (su código o el superadmin) y lo que pasó con su saldo al entrar (el regalo que se puso en cero y
+-- lo suyo, que queda a su favor). Nunca se borra: es el historial.
+CREATE TABLE IF NOT EXISTS flota_altas (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  socio_id TEXT NOT NULL,
+  accion TEXT NOT NULL CHECK (accion IN ('alta', 'baja')),
+  via TEXT NOT NULL CHECK (via IN ('codigo', 'admin')),
+  autor_id TEXT,
+  promo_borrado INTEGER NOT NULL DEFAULT 0,
+  saldo_propio INTEGER NOT NULL DEFAULT 0,
+  moneda TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flota_altas_socio ON flota_altas(socio_id, creado_en);
+CREATE INDEX IF NOT EXISTS flota_altas_usuario ON flota_altas(usuario_id, creado_en);
+-- C-FLOTA-REGIMEN: el recordatorio del miércoles y el corte del jueves, UNA fila por conductor y semana (con el
+-- interruptor flota_cobro_semanal encendido). Un «corte» con deuda pausa al conductor hasta que lo que entre como
+-- pago desde ese momento la cubra. La semana es el viernes que la abre (hora de Venezuela).
+-- Decisiones de Richard (16 dic 2026): el corte cuenta solo lo trabajado desde la fecha de inicio
+-- (config flota_cobro_desde) y desde que entró a la flota; «comision» es eso, «monto» lo que falta pagar
+-- (su dinero a favor paga primero). El 3 % del socio sale de «comision» cuando el corte quedó pagado, el
+-- jueves siguiente, como saldo a su favor (participacion_en = cuándo se le pagó).
+CREATE TABLE IF NOT EXISTS flota_cortes (
+  id TEXT PRIMARY KEY,
+  semana TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('recordatorio', 'corte')),
+  conductor_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto >= 0),
+  comision INTEGER NOT NULL DEFAULT 0 CHECK (comision >= 0),
+  socio_id TEXT,
+  pais TEXT,
+  moneda TEXT NOT NULL,
+  participacion_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS flota_cortes_una_vez ON flota_cortes(conductor_id, semana, tipo);
+CREATE INDEX IF NOT EXISTS flota_cortes_por_pagar ON flota_cortes(tipo, participacion_en);
+-- C-FLOTA-REGIMEN: la fecha de inicio del cobro de las flotas (UTC), editable en Configuración. De fábrica, el
+-- viernes 18 dic 2026 a las 00:00 de Venezuela (orden de Richard: lo de antes es de gracia).
+INSERT OR IGNORE INTO config (clave, valor) VALUES ('flota_cobro_desde', '2026-12-18 04:00:00');
 -- C-LINEAS-TAXI (19 nov 2026): una LÍNEA de taxi o mototaxi es un equipo con líder (equipos) más estos datos.
 -- Separada de los referidos: entrar a una línea no da premios. Un conductor, una sola línea (miembros_equipo).
 CREATE TABLE IF NOT EXISTS lineas (
@@ -7412,6 +7466,47 @@ CREATE TABLE IF NOT EXISTS postulaciones_gerente (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS postulaciones_gerente_estado ON postulaciones_gerente(estado, creado_en);
+-- C-CANDIDATO-CAPITAL (16 dic 2026): los correos automáticos al candidato (al llegar, «Entrevista»,
+-- «Descartado»). Uno de cada tipo por postulación, nunca dos (la llave lo asegura), y queda en su ficha.
+CREATE TABLE IF NOT EXISTS postulaciones_gerente_correos (
+  postulacion_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('recibida', 'entrevista', 'descartada')),
+  para TEXT NOT NULL DEFAULT '',
+  resultado TEXT NOT NULL DEFAULT 'enviado' CHECK (resultado IN ('enviado', 'sin_correo', 'fallo')),
+  enviado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (postulacion_id, tipo)
+);
+-- C-CANDIDATO-ESCRIBIRLE (16 dic 2026, pedido de Richard por Gerencia): la conversación de la ficha de
+-- un candidato a Gerente de Zona. El equipo le escribe por el WhatsApp oficial de Divoox (con su
+-- plantilla fuera de la ventana de 24 h) o por el correo de Divoox, y la respuesta del candidato vuelve
+-- aquí, con fecha. `para`: su celular (E.164) o su correo, para reconocer la respuesta. `hilo`: la
+-- clave de la dirección de respuesta del correo. `referencia`: el id del mensaje de Meta o del correo
+-- (una respuesta repetida no entra dos veces).
+CREATE TABLE IF NOT EXISTS postulaciones_gerente_mensajes (
+  id TEXT PRIMARY KEY,
+  postulacion_id TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('whatsapp', 'correo')),
+  direccion TEXT NOT NULL CHECK (direccion IN ('salida', 'entrada')),
+  texto TEXT NOT NULL,
+  para TEXT NOT NULL DEFAULT '',
+  hilo TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  autor_nombre TEXT NOT NULL DEFAULT '',
+  resultado TEXT NOT NULL CHECK (resultado IN ('enviado', 'plantilla', 'fallo', 'recibido')),
+  motivo TEXT NOT NULL DEFAULT '',
+  referencia TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_ficha
+  ON postulaciones_gerente_mensajes(postulacion_id, creado_en);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_para
+  ON postulaciones_gerente_mensajes(canal, para, creado_en);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_hilo
+  ON postulaciones_gerente_mensajes(hilo) WHERE hilo <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_ref
+  ON postulaciones_gerente_mensajes(canal, referencia) WHERE referencia IS NOT NULL;
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_entradas
+  ON postulaciones_gerente_mensajes(direccion, creado_en);
 
 -- 0.5b-2 (30 nov 2026): el llamado a conectarse cuando la ciudad está en rojo. Una fila por llamado
 -- (los topes por persona se cuentan aquí) y `conectado_en` si se conectó por el aviso.

@@ -179,6 +179,12 @@ describe('C-PROMO-GERENTE · saldo promocional del Gerente de Zona', () => {
     const despues = await m.admin('GET', 'agentes-promo');
     expect(despues.datos.alertas).toHaveLength(1);
     expect(despues.datos.alertas[0].personaId).toBe(c.id);
+    // C-LIMITES-D1: con la alerta ya escrita, la quinta entrega la busca para no repetirla. Antes la
+    // buscaba con un patrón LIKE de 75 bytes (D1 acepta 50): respondía 500 con el saldo ya entregado,
+    // y cada reintento del Gerente volvía a entregar.
+    const quinta = await dar(c.id, 100);
+    expect(quinta.estado, JSON.stringify(quinta.datos)).toBe(201);
+    expect((await m.admin('GET', 'agentes-promo')).datos.alertas).toHaveLength(1);
   });
 
   it('al cliente le llega a su Saldo Divoox como regalo', async () => {

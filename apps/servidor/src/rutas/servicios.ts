@@ -119,6 +119,7 @@ import {
 } from '../plazoPapeles';
 import { anotarDecisionHumana } from './verificacionConductor';
 import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
+import { textoParaLike } from '../limitesD1';
 export const servicios = new Hono<{ Bindings: Env; Variables: Variables }>();
 type Db = D1Database;
 
@@ -2199,6 +2200,8 @@ servicios.get('/admin/vehiculos', async (c) => {
     .parse(c.req.query('cuentas') ?? 'todas');
   const zona = (c.req.query('zona') ?? '').slice(0, 60);
   const q = textoPlano((c.req.query('q') ?? '').slice(0, 60)).replace(/^#/, '');
+  // C-LIMITES-D1: lo que va entre los «%», a la medida de los 50 bytes de D1 (60 letras respondían 500).
+  const qLike = textoParaLike(q, 'contiene', { escapar: false });
   const db = base(c);
   // C-PERMISOS-FINOS: los vehículos de los conductores de su alcance.
   const alc = alcanceObjetoSql(accesoDe(c), 'repartidor', 'v.conductor_id');
@@ -2216,10 +2219,10 @@ servicios.get('/admin/vehiculos', async (c) => {
     zona,
     zona,
     q,
-    q,
-    q,
-    q,
-    q,
+    qLike,
+    qLike,
+    qLike,
+    qLike,
     ...alc.valores,
   ];
   const [{ results }, totales] = await Promise.all([
@@ -3144,7 +3147,8 @@ servicios.get('/admin/auditoria', async (c) => {
     .prepare(
       "SELECT * FROM auditoria_admin WHERE (? = '' OR objeto LIKE ? || '%') ORDER BY id DESC LIMIT 100",
     )
-    .bind(objeto, objeto)
+    // C-LIMITES-D1: el comienzo buscado, a la medida de los 50 bytes de D1 (120 letras respondían 500).
+    .bind(objeto, textoParaLike(objeto, 'empieza', { escapar: false }))
     .all();
   return c.json({ auditoria: results });
 });

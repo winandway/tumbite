@@ -61,7 +61,9 @@ describe('copia de seguridad diaria', () => {
     expect((await salud()).piezas.respaldo).toBe('atrasado');
     expect((await salud()).ultimoRespaldo).toBeNull();
     await r2.bucket.put('respaldos/2020-01-01/usuarios.json', new Uint8Array([91, 93]));
-    expect((await salud()).piezas.respaldo).toBe('atrasado');
+    // C-COPIA-A-SU-HORA (F0-9): una copia de hace días ya no es «atrasado» (ámbar, sin aviso): es
+    // rojo y avisa al equipo. «atrasado» queda solo para un almacén que nunca tuvo una copia.
+    expect((await salud()).piezas.respaldo).toBe('error');
     const hoy = new Date().toISOString().slice(0, 10);
     await r2.bucket.put(`respaldos/${hoy}/usuarios.json`, new Uint8Array([91, 93]));
     expect(await salud()).toMatchObject({ piezas: { respaldo: 'ok' }, ultimoRespaldo: hoy });

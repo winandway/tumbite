@@ -179,62 +179,66 @@ async function capturas(idioma) {
   await ctxW.close();
 
   // ───────── «Crear cuenta» de Driver abierta desde el enlace, con el código ya puesto (celular).
-  const ctxD = await navegador.newContext({ ...devices['Pixel 7'], baseURL: URL, locale });
-  await ctxD.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
-  // Quien llega del enlace ya llenó los primeros pasos: se abre en el último, el del código. El código
-  // NO va en el borrador: lo pone el enlace (es lo que se comprueba).
-  await ctxD.addInitScript(
-    ([correo, telefono, pais]) =>
-      localStorage.setItem(
-        'tumbite.borrador.app-registro.anonimo',
-        JSON.stringify({
-          nombre: correo.startsWith('carlos') ? 'Carlos Ejemplo' : 'Michael Sample',
-          correo,
-          telefono,
-          fechaNacimiento: '',
-          sms: false,
-          invitacion: '',
-          paisTelefono: pais,
-          pasoRegistro: 'final',
-          lugar: '',
-          __campos: {
-            declarados: [
-              'nombre',
-              'correo',
-              'telefono',
-              'fechaNacimiento',
-              'clave',
-              'sms',
-              'invitacion',
-              'paisTelefono',
-              'pasoRegistro',
-              'lugar',
-            ],
-            libres: [],
-          },
-        }),
-      ),
-    [en ? 'michael@example.com' : 'carlos@ejemplo.com', P.telefono(9), P.pais],
-  );
-  const d = await ctxD.newPage();
-  await d.goto(`/driver/?equipo=${P.codigo}`);
-  const campo = d.getByTestId('registro-invitacion');
-  await campo.waitFor({ timeout: 60_000 });
-  await d.waitForFunction(
-    (c) => globalThis.document.querySelector('[data-testid="registro-invitacion"]')?.value === c,
-    P.codigo,
-    { timeout: 30_000 },
-  );
-  // El aviso de borrador recuperado sale solo porque el guion abre el último paso: no es parte de lo
-  // que ve quien llega del enlace.
-  await d
-    .getByTestId('empezar-de-nuevo')
-    .evaluate((x) => x.parentElement?.remove())
-    .catch(() => null);
-  await campo.evaluate((x) => x.scrollIntoView({ block: 'center' }));
-  await espera(900);
-  await d.screenshot({ path: archivo('registro', idioma) });
-  await ctxD.close();
+  // SIN_DRIVER=1 la salta (deja la captura que ya está) cuando la web de Driver no está armada en
+  // .recorrido/sitio: sirve para rehacer solo el enlace y el panel (C-FLEET-PARTNER-NOMBRE).
+  if (process.env.SIN_DRIVER !== '1') {
+    const ctxD = await navegador.newContext({ ...devices['Pixel 7'], baseURL: URL, locale });
+    await ctxD.addInitScript((i) => localStorage.setItem('tumbite.idioma', i), idioma);
+    // Quien llega del enlace ya llenó los primeros pasos: se abre en el último, el del código. El código
+    // NO va en el borrador: lo pone el enlace (es lo que se comprueba).
+    await ctxD.addInitScript(
+      ([correo, telefono, pais]) =>
+        localStorage.setItem(
+          'tumbite.borrador.app-registro.anonimo',
+          JSON.stringify({
+            nombre: correo.startsWith('carlos') ? 'Carlos Ejemplo' : 'Michael Sample',
+            correo,
+            telefono,
+            fechaNacimiento: '',
+            sms: false,
+            invitacion: '',
+            paisTelefono: pais,
+            pasoRegistro: 'final',
+            lugar: '',
+            __campos: {
+              declarados: [
+                'nombre',
+                'correo',
+                'telefono',
+                'fechaNacimiento',
+                'clave',
+                'sms',
+                'invitacion',
+                'paisTelefono',
+                'pasoRegistro',
+                'lugar',
+              ],
+              libres: [],
+            },
+          }),
+        ),
+      [en ? 'michael@example.com' : 'carlos@ejemplo.com', P.telefono(9), P.pais],
+    );
+    const d = await ctxD.newPage();
+    await d.goto(`/driver/?equipo=${P.codigo}`);
+    const campo = d.getByTestId('registro-invitacion');
+    await campo.waitFor({ timeout: 60_000 });
+    await d.waitForFunction(
+      (c) => globalThis.document.querySelector('[data-testid="registro-invitacion"]')?.value === c,
+      P.codigo,
+      { timeout: 30_000 },
+    );
+    // El aviso de borrador recuperado sale solo porque el guion abre el último paso: no es parte de lo
+    // que ve quien llega del enlace.
+    await d
+      .getByTestId('empezar-de-nuevo')
+      .evaluate((x) => x.parentElement?.remove())
+      .catch(() => null);
+    await campo.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+    await espera(900);
+    await d.screenshot({ path: archivo('registro', idioma) });
+    await ctxD.close();
+  }
 
   // ───────── «Mi flota» del socio en el panel (computadora).
   const ctxP = await navegador.newContext({

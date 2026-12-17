@@ -169,6 +169,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
+  // C-COPIA-A-SU-HORA: la copia diaria de la base (la última, la que va en curso y el interruptor).
+  'GET /admin/copia-base': 'config.ver',
+  'PUT /admin/copia-base': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -378,6 +381,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/postulaciones-gerente/demanda': 'config.ver',
   'GET /admin/postulaciones-gerente/:id': 'config.ver',
   'PUT /admin/postulaciones-gerente/:id': 'config.editar',
+  // C-CANDIDATO-ESCRIBIRLE: escribirle al candidato desde su ficha (WhatsApp oficial o correo).
+  'POST /admin/postulaciones-gerente/:id/mensajes': 'config.editar',
   // ─── Comercios
   'GET /admin/restaurantes': 'restaurantes.ver',
   'GET /admin/restaurantes/:id': 'restaurantes.ver',
@@ -419,6 +424,14 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/socios-flota': 'dinero.ver',
   'POST /admin/socios-flota': 'dinero.configurar',
   'PUT /admin/socios-flota/:id': 'dinero.configurar',
+  // C-FLOTA-REGIMEN: buscar y ver los conductores de una flota (lectura); agregarlos o quitarlos
+  // cambia su forma de cobro (dinero); el interruptor del cobro semanal también.
+  'GET /admin/socios-flota/:id/buscar': 'dinero.ver',
+  'GET /admin/socios-flota/:id/conductores': 'dinero.ver',
+  'POST /admin/socios-flota/:id/conductores': 'dinero.configurar',
+  'DELETE /admin/socios-flota/:id/conductores/:usuario': 'dinero.configurar',
+  'GET /admin/flota-cobro-semanal': 'dinero.ver',
+  'PUT /admin/flota-cobro-semanal': 'dinero.configurar',
   // C-LINEAS-TAXI: líneas de taxi y mototaxi, sus solicitudes y mover conductores entre líneas.
   'GET /admin/lineas': 'dinero.ver',
   'POST /admin/lineas': 'dinero.configurar',
@@ -730,6 +743,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/sms-respaldo-viaje': 'config.editar',
   'GET /admin/interruptores-repartidor': 'config.ver',
   'PUT /admin/interruptores-repartidor': 'config.editar',
+  // C-LLAMADA-APP: en qué países está la llamada por internet de app a app.
+  'GET /admin/llamada-app': 'config.ver',
+  'PUT /admin/llamada-app': 'config.editar',
   // C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país.
   'GET /admin/edades-pais': 'config.ver',
   'PUT /admin/edades-pais': 'config.editar',
@@ -970,6 +986,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/versiones-app': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
+  'GET /admin/copia-base': CONFIG,
+  'PUT /admin/copia-base': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,
@@ -1190,6 +1208,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/postulaciones-gerente/demanda': CENTRAL,
   'GET /admin/postulaciones-gerente/:id': CENTRAL,
   'PUT /admin/postulaciones-gerente/:id': CENTRAL,
+  'POST /admin/postulaciones-gerente/:id/mensajes': CENTRAL,
   'GET /admin/restaurantes': CONSULTA,
   'GET /admin/restaurantes/:id': ficha('restaurante'),
   'GET /admin/restaurantes/:id/mensajes': ficha('restaurante'),
@@ -1225,6 +1244,12 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/socios-flota': DINERO,
   'POST /admin/socios-flota': DINERO,
   'PUT /admin/socios-flota/:id': DINERO,
+  'GET /admin/socios-flota/:id/buscar': DINERO,
+  'GET /admin/socios-flota/:id/conductores': DINERO,
+  'POST /admin/socios-flota/:id/conductores': DINERO,
+  'DELETE /admin/socios-flota/:id/conductores/:usuario': DINERO,
+  'GET /admin/flota-cobro-semanal': DINERO,
+  'PUT /admin/flota-cobro-semanal': DINERO,
   'GET /admin/lineas': DINERO,
   'POST /admin/lineas': DINERO,
   'POST /admin/lineas/mover': DINERO,
@@ -1486,6 +1511,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/sms-respaldo-viaje': CONFIG,
   'GET /admin/interruptores-repartidor': CONFIG,
   'PUT /admin/interruptores-repartidor': CONFIG,
+  'GET /admin/llamada-app': CONFIG,
+  'PUT /admin/llamada-app': CONFIG,
   'GET /admin/edades-pais': CONFIG,
   'PUT /admin/edades-pais': CONFIG,
   'GET /admin/telefono-codigo': CONFIG,
