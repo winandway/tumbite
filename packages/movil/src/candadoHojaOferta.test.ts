@@ -20,27 +20,66 @@ const raiz = join(import.meta.dirname, '..', '..', '..');
 const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
 
 describe('C-HOJA-OFERTA: la hoja de la oferta nunca se monta sobre la barra de estado', () => {
-  it('la pieza respeta el área segura y desplaza solo el medio', () => {
+  // C-OFERTA-BOTON-FIJO (17 dic 2026, Richard por Gerencia): como DiDi, lo de arriba y el medio se
+  // desplazan JUNTOS y Aceptar/Rechazar quedan fijos al pie, sin encogerse. Antes lo de arriba era fijo
+  // y, con la pantalla del sistema en grande, empujaba Aceptar fuera de la pantalla (prueba de pantalla
+  // e2e/recorrido/ofertaLetraGrande.spec.ts, vista en ROJO).
+  it('la pieza respeta el área segura, desplaza arriba y medio juntos y deja el pie fijo', () => {
     const s = leer('packages/movil/src/HojaOferta.tsx');
     expect(s).toMatch(/<SafeAreaProvider/);
     expect(s).toMatch(/paddingTop: bordes\.top/);
     expect(s).toMatch(/bordes\.bottom/);
     expect(s).toMatch(/statusBarTranslucent/);
-    // Orden: arriba fijo, el medio se desplaza, abajo fijo.
+    const desplaza = s.indexOf('<ScrollView');
     const arriba = s.indexOf('>{arriba}<');
-    const medio = s.indexOf('<ScrollView');
+    const medio = s.indexOf('>{children}<');
+    const cierra = s.indexOf('</ScrollView>');
     const abajo = s.indexOf('>{abajo}<');
-    expect(arriba).toBeGreaterThan(0);
+    expect(desplaza).toBeGreaterThan(0);
+    expect(arriba).toBeGreaterThan(desplaza);
     expect(medio).toBeGreaterThan(arriba);
-    expect(abajo).toBeGreaterThan(medio);
+    expect(cierra).toBeGreaterThan(medio);
+    expect(abajo).toBeGreaterThan(cierra);
     expect(s).toMatch(/flexShrink: 1/);
+    expect(s).toMatch(/paddingTop: 10, flexShrink: 0 \}\}>\{abajo\}/);
   });
 
   // Revisor (paquete 13): lo que cobra en mano es parte del precio protagonista: va arriba, fijo,
   // junto a lo que gana; y el medio que se desplaza conserva un alto mínimo útil. En rojo antes: el
   // cobro en mano estaba en el medio y el medio no tenía alto mínimo.
-  it('el medio conserva un alto mínimo útil aunque la pantalla sea baja y la letra grande', () => {
-    expect(leer('packages/movil/src/HojaOferta.tsx')).toMatch(/minHeight: ALTO_MINIMO_MEDIO/);
+  it('el medio conserva su alto mínimo de siempre (la hoja con letra normal no cambia)', () => {
+    expect(leer('packages/movil/src/HojaOferta.tsx')).toMatch(
+      /minHeight: ALTO_MINIMO_MEDIO - RELLENO_MEDIO/,
+    );
+  });
+
+  // C-OFERTA-BOTON-FIJO: con la letra muy grande, el título y el aviso de efectivo crecen hasta 1,3.
+  it('el título y el aviso de efectivo de las dos ofertas tienen su tope de letra', () => {
+    expect(leer('packages/movil/src/HojaOferta.tsx')).toMatch(/TOPE_LETRA_OFERTA = 1\.3;/);
+    const viaje = leer('apps/repartidor/src/viajes/OfertaViaje.tsx');
+    expect(viaje).toMatch(/<EtiquetaServicioDriver\s+topeLetra=\{TOPE_LETRA_OFERTA\}/);
+    expect(viaje).toMatch(/topeEtiqueta=\{TOPE_LETRA_OFERTA\}/);
+    expect(viaje).toMatch(
+      /maxFontSizeMultiplier=\{TOPE_LETRA_OFERTA\}[\s\S]{0,120}\{t\.enEfectivo\}/,
+    );
+    const comida = leer('apps/repartidor/src/grandes/Oferta.tsx');
+    expect(comida).toMatch(/topeLetra=\{TOPE_LETRA_OFERTA\}/);
+    expect(comida).toMatch(/topeEtiqueta=\{TOPE_LETRA_OFERTA\}/);
+    expect(leer('packages/movil/src/driverKit.tsx')).toMatch(/maxFontSizeMultiplier=\{topeLetra\}/);
+    expect(leer('packages/movil/src/MontoEnMano.tsx')).toMatch(
+      /maxFontSizeMultiplier=\{topeEtiqueta\}/,
+    );
+  });
+
+  // Un tope vacío no puede dejar un texto sin límite: el `Text` común pone el suyo DESPUÉS de las props.
+  it('el Text común nunca queda sin tope de letra', () => {
+    const s = leer('packages/movil/src/diseno.tsx');
+    expect(s).toMatch(/TOPE_LETRA = 1\.6;/);
+    expect(s).toMatch(/const tope = props\.maxFontSizeMultiplier \?\? TOPE_LETRA;/);
+    const props = s.indexOf('{...props}');
+    const tope = s.indexOf('maxFontSizeMultiplier={tope}');
+    expect(props).toBeGreaterThan(0);
+    expect(tope).toBeGreaterThan(props);
   });
 
   for (const [archivo, ganancia, enMano] of [

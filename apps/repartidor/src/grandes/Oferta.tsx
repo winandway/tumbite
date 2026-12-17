@@ -18,6 +18,7 @@ import {
   RechazarDriver,
   RelojOfertaDriver,
   RutaDriver,
+  TOPE_LETRA_OFERTA,
   Text,
 } from '@tumbite/movil';
 import { textosGrandes } from './textos';
@@ -126,7 +127,7 @@ export function Oferta({
               gap: 10,
             }}
           >
-            <EtiquetaServicioDriver tipo="comida" texto={t.titulo} />
+            <EtiquetaServicioDriver tipo="comida" texto={t.titulo} topeLetra={TOPE_LETRA_OFERTA} />
             <RelojOfertaDriver quedan={quedan} segundos={t.segundos} />
           </View>
           <CuentaAtrasDriver quedan={quedan} total={total} />
@@ -164,6 +165,7 @@ export function Oferta({
                 idioma={idioma === 'en' ? 'en' : 'es'}
                 quien="conductor"
                 etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.porTransferencia}
+                topeEtiqueta={TOPE_LETRA_OFERTA}
                 color={C.exito}
                 tamano="grande"
               />
