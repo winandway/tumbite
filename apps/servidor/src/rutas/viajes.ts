@@ -26,6 +26,7 @@ import {
   tasaParaFijar,
 } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { directoAceptado } from './viajeDirecto';
 import { type MomentoMenor, avisarResponsableMenor } from './viajesFijos';
 import { revisarSelfieCasco } from './ajustesViaje';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
@@ -402,6 +403,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               json_extract(q.desglose_json, '$.idaVuelta') AS ida_vuelta,
               CASE WHEN v.conductor_preferido_id = f.conductor_id
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS cliente_nombre,
+              EXISTS (SELECT 1 FROM viajes_directos vd WHERE vd.operacion_id = o.id AND vd.conductor_id = f.conductor_id) AS directo,
               -- C-VIAJE-TERCERO: en efectivo, a quién se le cobra (quien pidió, estará en el punto).
               CASE WHEN v.pasajero_nombre IS NOT NULL
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS pide_nombre,
@@ -557,6 +559,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-CLIENTE-FIJO-ROTULO: solo en la exclusiva, el primer nombre de su cliente fijo.
         clienteNombre:
           f.conductor_preferido_id === u.id ? primerNombre(str(f.cliente_nombre)) || null : null,
+        // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código (rótulo propio).
+        directo: f.directo === 1,
         viajeFijo: f.rutina_id != null,
         menor: f.menor_nombre == null ? null : String(f.menor_nombre),
         // C-VIAJE-TERCERO: «Pasajero: Rosa (viaje para otra persona) · Pagado / Cobrar en efectivo».
@@ -874,6 +878,11 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
     }
     // C-VIAJES-FIJOS: el responsable del menor sabe quién va por él.
     if (r.resultado === 'tomada') await avisarResponsableMenor(c.env, base(c), id, 'aceptado');
+    // C-VIAJE-DIRECTO: el conductor que el pasajero eligió por su código queda de confianza.
+    if (r.resultado === 'tomada')
+      await directoAceptado(base(c), id, u.id).catch((e: unknown) =>
+        console.error('viaje directo: confianza al aceptar', id, e),
+      );
     // C-AVISOS-VIAJE: el pasajero sabe que su conductor va por él (nombre, vehículo y placa).
     if (r.resultado === 'tomada') await avisarPasoViaje(c.env, base(c), id, 'aceptado');
     // C-VIAJE-TERCERO: la persona que viaja recibe la placa, su código y el seguimiento (una vez).

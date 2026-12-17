@@ -1383,6 +1383,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/direct-ride",
+  "titulo": "Pide el viaje directo a tu conductor",
+  "resumen": "¿Ya estás con tu conductor, por ejemplo en la parada? Escribe su código o escanea su QR y el viaje le llega solo a él.",
+  "preguntas": [
+   "¿Cómo le pido el viaje al conductor que ya está conmigo?",
+   "¿Dónde está el código del conductor?",
+   "¿Qué pasa si el conductor no acepta?",
+   "¿Cuesta más pedir directo?"
+  ],
+  "pasos": [
+   "Pide al conductor su código, o escanea su QR con la cámara.",
+   "En Divoox, elige a dónde vas y revisa el precio.",
+   "Toca «¿Ya estás con tu conductor?», escribe el código y toca «Buscar».",
+   "Revisa la foto, el nombre, el vehículo y la placa, y toca «Sí, pedir a» con su nombre.",
+   "Pide el viaje como siempre: le llega solo a él."
+  ],
+  "cuerpo": "Pasa mucho en las paradas: subes al carro o a la moto y el conductor te dice que pidas el viaje por Divoox. Con el código del conductor, ese viaje le llega a él y no a otro conductor que esté cerca. Cada conductor tiene su código, que son unos pocos números (por ejemplo, 0428). Lo ve en Divoox Driver, en grande y con un QR. Si escaneas el QR con la cámara, Divoox se abre con su código ya puesto. Antes de pedir ves su foto, su primer nombre, su vehículo y su placa, para que confirmes que es la persona que tienes al lado. Nada más: su teléfono y sus datos siguen protegidos. El viaje le llega solo a él durante 1 minuto. Si no lo acepta, te avisamos y buscamos enseguida al conductor más cercano. El precio es el mismo de siempre y lo ves antes de pedir. Funciona cuando el conductor está conectado y junto a tu punto de recogida. Es para salir ya: no sirve para reservar. Cuando acepta tu viaje, queda como tu conductor de confianza para las próximas veces."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/pay-on-delivery-venezuela",
   "titulo": "Pagar tu comida en Venezuela: pago móvil al restaurante y el envío al conductor",
   "resumen": "En Venezuela pagas solo la comida, al precio de la carta, directo al restaurante por pago móvil, y el envío se lo pagas al conductor cuando te entrega. Sin tarifa de servicio ni cargo por pedido pequeño. Ves el monto exacto en bolívares.",
@@ -2699,6 +2719,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si un día no puedes, toca «No puedo» en ese viaje."
   ],
   "cuerpo": "Cuando un cliente te elige como su conductor de confianza, te llega un aviso. Desde ese momento, cuando pide y estás conectado y cerca, su viaje te llega primero a ti, solo a ti, durante 1 minuto. El aviso del celular y la oferta lo dicen en grande, con su nombre: «Cliente fijo: Marta». La oferta sale y suena en cualquier pantalla de la app, también si estás mirando tu agenda o tus ganancias. Si el cliente arma un viaje fijo contigo (por ejemplo, la escuela de lunes a viernes), lo ves en «Clientes fijos»: la agenda de los próximos 7 días con la hora, de dónde a dónde y la forma de pago. 30 minutos antes de cada viaje te llega un aviso: conéctate para recibirlo primero. Si un día no puedes, toca «No puedo» en ese viaje: el cliente recibe un aviso y el viaje pasa a otro conductor. Si ya no vas a hacer ese viaje fijo, usa «Dejar este viaje fijo». Viajes de menores: la oferta dice «Recoges a un menor» con su nombre. Pídele su PIN de 4 números para empezar el viaje. Para recibirlos, activa «Acepto llevar menores» en tu vehículo. Cada viaje se cobra y se registra como siempre en la app. Así queda tu historial, tus calificaciones y la protección de Divoox."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/rider-code",
+  "titulo": "Tu código para pasajeros",
+  "resumen": "Cuando el pasajero ya está contigo, dile tu código: pide el viaje en Divoox y te llega solo a ti.",
+  "preguntas": [
+   "¿Dónde veo mi código para pasajeros?",
+   "¿Qué pasa si no acepto un viaje directo?",
+   "¿Gano lo mismo en un viaje directo?"
+  ],
+  "pasos": [
+   "Conéctate en Divoox Driver.",
+   "Abre «Cuenta» y toca «Mi código para pasajeros».",
+   "Dile tu código al pasajero o deja que escanee tu QR.",
+   "Acepta la oferta «Viaje directo» y haz el viaje como siempre."
+  ],
+  "cuerpo": "En las paradas pasa todo el tiempo: el pasajero sube contigo y le pides que pida el viaje por Divoox. Con tu código, ese viaje te llega a ti y no a otro conductor que esté cerca. Tu código está en Divoox Driver, en «Cuenta», en «Mi código para pasajeros». Lo ves en grande, para dictarlo, y con un QR que el pasajero puede escanear con la cámara. También puedes mandarlo por WhatsApp. Cuando el pasajero lo pide con tu código, la oferta te llega solo a ti durante 1 minuto y dice en grande «Viaje directo» con su nombre. Si no la aceptas, pasa al conductor más cercano; no pierdes nada por eso. Para recibirlo tienes que estar conectado, libre y junto al punto de recogida. Cada conductor recibe unos pocos viajes directos por hora, para que nadie se salte el turno de los demás. El precio, la comisión y tu bono son los de siempre. Cobra solo el precio que marca Divoox. Cuando aceptas, quedas como conductor de confianza de ese pasajero."
  },
  {
   "idioma": "es",
@@ -5013,6 +5051,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/direct-ride",
+  "titulo": "Request the ride directly from your driver",
+  "resumen": "Already with your driver, for example at a taxi stand? Enter their code or scan their QR and the ride goes only to them.",
+  "preguntas": [
+   "How do I request a ride from the driver who’s already with me?",
+   "Where is the driver’s code?",
+   "What happens if the driver doesn’t accept?",
+   "Does a direct request cost more?"
+  ],
+  "pasos": [
+   "Ask the driver for their code, or scan their QR with your camera.",
+   "In Divoox, choose where you’re going and check the price.",
+   "Tap “Already with your driver?”, enter the code, and tap “Search.”",
+   "Check the photo, name, vehicle, and plate, and tap “Yes, request” with their name.",
+   "Request the ride as usual: it goes only to them."
+  ],
+  "cuerpo": "It happens a lot at taxi stands: you get in and the driver asks you to request the ride on Divoox. With the driver’s code, that ride goes to them, not to another driver nearby. Every driver has a code of a few numbers (for example, 0428). They see it in Divoox Driver, in large numbers and with a QR. If you scan the QR with your camera, Divoox opens with their code already filled in. Before requesting, you see their photo, first name, vehicle, and license plate, so you can confirm it’s the person next to you. Nothing else: their phone number and details stay protected. The ride goes only to them for 1 minute. If they don’t accept, we let you know and find you the nearest driver right away. The price is the usual one and you see it before you request. It works when the driver is online and right by your pickup point. It’s for leaving now: you can’t use it to book ahead. Once they accept your ride, they become your trusted driver for next time."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/pay-on-delivery-venezuela",
   "titulo": "How you pay for your food order",
   "resumen": "In the United States you pay by card in the app when you order, in US dollars, and you see every charge before you confirm.",
@@ -6318,6 +6376,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If you can’t make it one day, tap “Can’t make it” on that ride."
   ],
   "cuerpo": "When a rider chooses you as their trusted driver, you get a notification. From then on, when they request and you’re online and nearby, their ride reaches you first, and only you, for 1 minute. The notification and the request say it in large type, with their name: “Regular rider: Emily.” The request shows up and rings on any screen of the app, even while you’re checking your schedule or your earnings. If the rider sets up a regular ride with you (for example, school Monday to Friday), you see it in “Regular riders”: your schedule for the next 7 days with the time, where from and where to, and the payment method. 30 minutes before each ride you get a reminder: go online to receive it first. If you can’t make it one day, tap “Can’t make it” on that ride: the rider gets a notification and the ride goes to another driver. If you’ll no longer do that regular ride, use “Leave this regular ride.” Rides for minors: the request says “You’re picking up a minor” with their name. Ask for their 4-digit PIN to start the ride. To receive them, turn on “I accept minors” for your vehicle. Every ride is paid and recorded in the app as usual. That keeps your history, your ratings, and Divoox protection."
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/rider-code",
+  "titulo": "Your rider code",
+  "resumen": "When the rider is already with you, tell them your code: they request the ride on Divoox and it comes only to you.",
+  "preguntas": [
+   "Where do I see my rider code?",
+   "What happens if I don’t accept a direct ride?",
+   "Do I earn the same on a direct ride?"
+  ],
+  "pasos": [
+   "Go online in Divoox Driver.",
+   "Open “Account” and tap “My rider code.”",
+   "Tell the rider your code or let them scan your QR.",
+   "Accept the “Direct ride” offer and do the ride as usual."
+  ],
+  "cuerpo": "It happens all the time at taxi stands: the rider gets in and you ask them to request the ride on Divoox. With your code, that ride comes to you, not to another driver nearby. Your code is in Divoox Driver, under “Account,” in “My rider code.” You see it in large numbers, to read it out, and with a QR the rider can scan with their camera. You can also send it on WhatsApp. When the rider requests with your code, the offer comes only to you for 1 minute and says “Direct ride” in large letters with their name. If you don’t accept, it goes to the nearest driver; you don’t lose anything for that. To receive it you must be online, free, and right by the pickup point. Each driver receives a few direct rides per hour, so nobody skips the line of the other drivers. The price, the fee, and your bonus are the usual ones. Charge only the price Divoox shows. When you accept, you become that rider’s trusted driver."
  },
  {
   "idioma": "en",

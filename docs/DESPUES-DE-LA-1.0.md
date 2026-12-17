@@ -34,3 +34,5 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
 10. [ ] 16 dic · `flex` · Servicio de logística completo: pagos a conductores de la red, WhatsApp automático y
         conexión con tiendas en línea. Detalle: `FILA.md`, «Divoox Flex, Fase 7».
 11. [ ] 16 dic · `publicacion` · Simulador con las pantallas de las apps. Detalle: `FILA.md`, «SIM-5» y «SIM-6».
+12. [ ] 17 dic · `despacho` · Viaje directo por código: interruptor por ciudad y por horario, y avisar al
+        conductor que tenía el turno de la fila. Detalle: `docs/investigaciones-rea/2026-12-17-viaje-directo-por-codigo.md`, sección 5.1.

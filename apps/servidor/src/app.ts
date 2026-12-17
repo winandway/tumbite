@@ -213,6 +213,7 @@ import { lugaresPropios } from './lugaresPropios';
 import { medicionesLugares } from './medicionesLugares';
 import { viajesProgramados } from './rutas/viajesProgramados';
 import { viajesFijos } from './rutas/viajesFijos';
+import { viajeDirecto } from './rutas/viajeDirecto';
 import { chatViaje } from './rutas/chatViaje';
 import { moderacion } from './rutas/moderacion';
 import { ayudaInterna } from './rutas/ayudaInterna';
@@ -1463,6 +1464,7 @@ app.route('/datos', viajesHistorial);
 // C-VIAJE-PROGRAMADO: antes que viajesPasajero, para que /viajes/programados no caiga en /viajes/:id.
 app.route('/datos', viajesProgramados);
 app.route('/datos', viajesFijos);
+app.route('/datos', viajeDirecto);
 app.route('/datos', chatViaje);
 // C-MODERACION: reportar, bloquear y la bandeja de reportes del equipo.
 app.route('/datos', moderacion);

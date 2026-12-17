@@ -6,6 +6,7 @@ import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_17_viajes_cerca from './novedades/novedad-2026-12-17-viajes-cerca';
 import novedad_2026_12_17_oferta_boton_fijo from './novedades/novedad-2026-12-17-oferta-boton-fijo';
 import novedad_2026_12_17_madrugada_el_vigia from './novedades/novedad-2026-12-17-madrugada-el-vigia';
+import novedad_2026_12_17_codigo_pasajeros from './novedades/novedad-2026-12-17-codigo-pasajeros';
 import novedad_2026_12_16_whatsapp_en_cuenta from './novedades/novedad-2026-12-16-whatsapp-en-cuenta';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
 import novedad_2026_12_16_sector_en_oferta from './novedades/novedad-2026-12-16-sector-en-oferta';
@@ -32,6 +33,7 @@ export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_17_viajes_cerca,
   novedad_2026_12_17_oferta_boton_fijo,
   novedad_2026_12_17_madrugada_el_vigia,
+  novedad_2026_12_17_codigo_pasajeros,
   novedad_2026_12_16_whatsapp_en_cuenta,
   novedad_2026_12_16_un_solo_telefono,
   novedad_2026_12_16_sector_en_oferta,

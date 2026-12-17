@@ -23,6 +23,7 @@ export type DestinoCuenta =
   | 'clientesFijos'
   | 'miEquipo'
   | 'invitaClientes'
+  | 'miCodigo'
   | 'puntosPorMedir'
   | 'calificaciones'
   | 'asiTeVen'
@@ -44,6 +45,8 @@ const T = {
     rutaDetalle: 'Rutas de paquetes de Divoox Flex',
     turnos: 'Mis turnos',
     turnosDetalle: 'Reserva tus horas',
+    miCodigo: 'Mi código para pasajeros',
+    miCodigoDetalle: 'Tu número y tu QR: el viaje te llega directo',
     fijos: 'Clientes fijos',
     fijosDetalle: 'Quién te eligió y tus viajes fijos',
     invitaClientes: 'Invita a tus clientes',
@@ -78,6 +81,8 @@ const T = {
     rutaDetalle: 'Divoox Flex package routes',
     turnos: 'My shifts',
     turnosDetalle: 'Book your hours',
+    miCodigo: 'My rider code',
+    miCodigoDetalle: 'Your number and QR: the ride comes straight to you',
     fijos: 'Regular riders',
     fijosDetalle: 'Who picked you and your regular rides',
     invitaClientes: 'Invite your riders',
@@ -253,6 +258,14 @@ export function CuentaDriver({
             detalle={t.turnosDetalle}
             alTocar={() => alIr('turnos')}
             testID="cuenta-turnos"
+          />
+          {/* C-VIAJE-DIRECTO: el número que dicta y su QR (la fila de taxis). */}
+          <FilaDriver
+            icono="qr-code-outline"
+            titulo={t.miCodigo}
+            detalle={t.miCodigoDetalle}
+            alTocar={() => alIr('miCodigo')}
+            testID="cuenta-mi-codigo"
           />
           <FilaDriver
             icono="repeat-outline"

@@ -757,8 +757,18 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);
+    // C-CANDADO-VISUAL (17 dic 2026): la barra «Activa tu cuenta» sale cuando el servidor contesta qué
+    // le falta. Con la nube cargada esa respuesta pasó de los 10 s de `quieta` y la foto salió sin la
+    // barra (sin cambio de diseño) en dos trenes: se espera la respuesta antes de la foto.
+    const queTeFalta = page.waitForResponse(
+      (r) => r.url().includes('/datos/conductor/que-te-falta'),
+      {
+        timeout: 45_000,
+      },
+    );
     await page.goto('/driver');
     await expect(page.getByTestId('inicio-driver')).toBeVisible({ timeout: 45_000 });
+    await queTeFalta;
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-inicio.png', { mask: tapar(page) });
 
