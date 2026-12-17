@@ -25,6 +25,8 @@ export type MiGerente = {
   nuevo: boolean;
   /** C-GERENTE-VE-CON-PERMISO: quién puede verlo en el mapa y qué decidió. */
   ubicacionLider?: UbicacionLider | null;
+  /** C-FLEET-PARTNER-VISIBLE: la flota del Fleet Partner a la que pertenece (sin valor en servidores viejos). */
+  flota?: { nombre: string } | null;
   gerente: {
     nombre: string;
     /** C-CONTACTO-DE-ATENCION: el cargo de quien se muestra (sin valor en servidores viejos = Zona). */

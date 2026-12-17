@@ -10,7 +10,9 @@ const es = {
   conectadoA: (n: number) => (n === 1 ? 'Conectado a 1 servicio' : `Conectado a ${n} servicios`),
   esperando: 'Esperando la próxima oferta. Al aceptar una, los demás se pausan solos.',
   desconectadoTitulo: 'Desconectado',
-  desconectadoTexto: 'Conéctate a uno o a varios servicios a la vez. Te llegan ofertas de todos.',
+  // C-CONECTAR-TODO (Richard, 17 dic 2026): conectarse es un solo golpe, entra a todo lo de su zona.
+  desconectadoTexto:
+    'Desliza y te conectas a todo lo que hay en tu zona. Después apagas lo que no quieras.',
   conectarme: 'Conectarme',
   desconectarme: 'Desconectarme',
   // C-CONECTAR-DESLIZANDO: conectarse y desconectarse se deslizan, nunca se tocan.
@@ -27,6 +29,20 @@ const es = {
   // Lista
   serviciosAlMomento: 'Servicios al momento',
   pista: 'Desliza → para desconectar',
+  // C-CONECTAR-TODO: lo que el conductor puede recibir de cada servicio, en sus palabras.
+  quePuedes: {
+    moto: ['viajes en moto'],
+    carro: ['viajes en carro'],
+    comida: ['comida'],
+    envios: ['envíos de A a B', 'compras en negocios'],
+    carga: ['carga y mudanzas'],
+    motocarga: ['carga en motocarga'],
+    motocarro: ['viajes en motocarro'],
+  } as Record<string, string[]>,
+  conectadoATodo: (lista: string) =>
+    `Te conectaste a todo lo que hay en tu zona: ${lista}. Si no quieres alguno, desliza su tarjeta → para apagarlo.`,
+  conectadoAAlgo: (lista: string) =>
+    `Conectado a ${lista}. Lo que apagaste vuelve a encenderse cuando te conectes de nuevo.`,
   esperandoDe: {
     comida: 'Esperando pedidos',
     envios: 'Esperando envíos',
@@ -218,8 +234,9 @@ const en: typeof es = {
   conectadoA: (n: number) => (n === 1 ? 'Online for 1 service' : `Online for ${n} services`),
   esperando: 'Waiting for your next offer. When you accept one, the others pause on their own.',
   desconectadoTitulo: 'Offline',
+  // C-CONECTAR-TODO (Richard, 17 dic 2026): going online is one swipe, for everything in the area.
   desconectadoTexto:
-    'Go online for one service or several at once. You get offers from all of them.',
+    'Swipe to go online for everything in your area. Then turn off what you don’t want.',
   conectarme: 'Go online',
   desconectarme: 'Go offline',
   deslizarConectarme: 'Slide to go online',
@@ -234,6 +251,19 @@ const en: typeof es = {
   buscandoUbicacion: 'Finding your location…',
   serviciosAlMomento: 'On-demand services',
   pista: 'Swipe → to go offline',
+  quePuedes: {
+    moto: ['motorcycle rides'],
+    carro: ['car rides'],
+    comida: ['food'],
+    envios: ['A-to-B deliveries', 'store shopping'],
+    carga: ['cargo and moves'],
+    motocarga: ['cargo by motorcycle'],
+    motocarro: ['motor-rickshaw rides'],
+  } as Record<string, string[]>,
+  conectadoATodo: (lista: string) =>
+    `You’re online for everything in your area: ${lista}. Don’t want one? Swipe its card → to turn it off.`,
+  conectadoAAlgo: (lista: string) =>
+    `Online for ${lista}. What you turned off comes back on the next time you go online.`,
   esperandoDe: {
     comida: 'Waiting for orders',
     envios: 'Waiting for deliveries',

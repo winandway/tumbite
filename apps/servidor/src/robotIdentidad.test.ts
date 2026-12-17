@@ -299,12 +299,16 @@ describe('C-ROBOT-IDENTIDAD', () => {
         .map((x: { id: string }) => x.id)
         .sort();
     expect(await ids('estado=no_pueden&revision=aprobo')).toEqual([verde.id]);
-    expect(await ids('estado=por_revisar&revision=aprobo')).toEqual([]);
-    expect(await ids('estado=por_revisar&revision=dudas')).toEqual([duda.id, otraCara.id].sort());
+    // C-DOS-BANDEJAS: quien espera su identidad (con dudas) está en «Cuentas nuevas».
+    expect(await ids('estado=cuentas_nuevas&revision=aprobo')).toEqual([]);
+    expect(await ids('estado=cuentas_nuevas&revision=dudas')).toEqual(
+      [duda.id, otraCara.id].sort(),
+    );
     expect(await ids('estado=sin_enviar&revision=aprobo')).toEqual([]);
     const totales = (await e.equipo('GET', '/datos/admin/kyc?cuentas=todas&revision=aprobo')).datos
       .totales;
     expect(totales.no_pueden).toBe(1);
+    expect(totales.cuentas_nuevas).toBe(0);
     expect(totales.por_revisar).toBe(0);
   });
 });

@@ -6,7 +6,7 @@ import { sqlFiltroCuentas } from './rutas/cuentaPrueba';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { crearEquipo, resolverCodigo, vincularConductor } from './programaReferidos';
-import { entrarAFlota, socioDeCodigo } from './socioFlota';
+import { entrarAFlota, flotaDe, socioDeCodigo } from './socioFlota';
 import { enviarSms, telefonoE164 } from './sms';
 import { cortoEmergenciaLinea } from './smsVenezuelaTextos';
 import { ErrorDatos } from './validar';
@@ -1313,7 +1313,15 @@ export async function equiposParaConductor(db: D1Database, usuarioId: string) {
           .first<{ nombre: string }>()
       )?.nombre ?? null)
     : null;
-  return { zona, ciudad, actual: actual ?? null, opciones: LINEAS_CON_JEFE_ACTIVAS ? [] : results };
+  // C-FLEET-PARTNER-VISIBLE: la flota del conductor, junto a su equipo, en su ficha del panel.
+  const flota = await flotaDe(db, usuarioId);
+  return {
+    zona,
+    ciudad,
+    actual: actual ?? null,
+    flota,
+    opciones: LINEAS_CON_JEFE_ACTIVAS ? [] : results,
+  };
 }
 
 /**

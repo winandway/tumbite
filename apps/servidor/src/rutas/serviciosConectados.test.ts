@@ -96,7 +96,7 @@ describe('C-SERVICIOS-CONECTADOS · varios a la vez, pausa al llevar uno', () =>
     expect(await estadoDe('envios')).toBe('conectado');
   });
 
-  it('se desconecta UN servicio; el último apaga el encendido general; conectar uno lo vuelve a encender', async () => {
+  it('se desconecta UN servicio; el último apaga el encendido general; conectar de nuevo lo vuelve a poner en todo', async () => {
     const { m, cond, estadoDe, conexion, general } = await conComidaYEnvios();
     expect((await conexion('comida', false)).estado).toBe(200);
     expect(await estadoDe('comida')).toBe('desconectado');
@@ -117,7 +117,9 @@ describe('C-SERVICIOS-CONECTADOS · varios a la vez, pausa al llevar uno', () =>
     expect(r.estado).toBe(200);
     expect(await general()).toBe(1);
     expect(await estadoDe('envios')).toBe('conectado');
-    expect(await estadoDe('comida')).toBe('desconectado'); // lo apagado a mano sigue apagado
+    // C-CONECTAR-TODO (17 dic 2026): conectar estando todo apagado es una conexión nueva: entra a todo.
+    // (Lo apagado a mano solo vale mientras dura la conexión; ver conectarTodo.test.ts.)
+    expect(await estadoDe('comida')).toBe('conectado');
   });
 
   it('una app vieja con el encendido general conecta todos los aprobados si ninguno quedó encendido', async () => {

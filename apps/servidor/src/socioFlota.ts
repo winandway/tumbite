@@ -331,6 +331,50 @@ export async function agregarAFlota(
   };
 }
 
+/** C-FLEET-PARTNER-VISIBLE: tope de personas por carga en bloque (la lista del Fleet Partner se parte). */
+export const TOPE_LOTE_FLOTA = 100;
+
+/**
+ * C-FLEET-PARTNER-VISIBLE (17 dic 2026): la lista que pasa el Fleet Partner, cargada de una vez. Cada
+ * persona se agrega con la misma pieza de siempre (`agregarAFlota`: regalo a cero, su dinero a su favor,
+ * alta con quién y cuándo); a quien no se puede (ya está en una flota, no existe, cuenta inactiva) se le
+ * anota el motivo y los demás siguen. Uno por uno, sin paralelo: cada alta toca la billetera.
+ */
+export async function agregarLoteAFlota(
+  env: Env | null,
+  db: D1Database,
+  p: { socioId: string; usuarioIds: string[]; autorId: string },
+) {
+  const vistos = new Set<string>();
+  const resultados: { usuarioId: string; ok: boolean; motivo: string | null }[] = [];
+  for (const usuarioId of p.usuarioIds) {
+    if (vistos.has(usuarioId)) continue;
+    vistos.add(usuarioId);
+    try {
+      await agregarAFlota(env, db, { socioId: p.socioId, usuarioId, autorId: p.autorId });
+      resultados.push({ usuarioId, ok: true, motivo: null });
+    } catch (e) {
+      // Un Fleet Partner que no existe frena todo el lote; lo de una sola persona, no.
+      if (!(e instanceof ErrorDatos)) throw e;
+      if (e.estado === 404 && /Fleet Partner/.test(e.message)) throw e;
+      resultados.push({ usuarioId, ok: false, motivo: e.message });
+    }
+  }
+  return { agregados: resultados.filter((r) => r.ok).length, resultados };
+}
+
+/** C-FLEET-PARTNER-VISIBLE: la flota a la que pertenece un conductor (para Driver y para su ficha). */
+export async function flotaDe(db: D1Database, usuarioId: string) {
+  const f = await db
+    .prepare(
+      `SELECT s.id, s.nombre FROM flota_socio f JOIN socios_flota s ON s.id = f.socio_id
+        WHERE f.usuario_id = ? AND s.activo = 1`,
+    )
+    .bind(usuarioId)
+    .first<{ id: string; nombre: string }>();
+  return f ? { id: f.id, nombre: f.nombre } : null;
+}
+
 /** C-FLOTA-REGIMEN: el equipo saca a alguien de la flota (su deuda queda a su nombre). */
 export async function sacarDeFlota(
   db: D1Database,

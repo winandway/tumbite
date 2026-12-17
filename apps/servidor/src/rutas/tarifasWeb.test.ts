@@ -3,13 +3,22 @@ import { CIUDAD_EL_VIGIA as EVG } from '@tumbite/compartido';
 import { mundo } from '../pruebas/ayuda';
 import { sembrarTabuladorVigia } from '../semillaTabuladorVigia';
 import { sembrarLugaresVigia } from '../semillaLugaresVigia';
-import { olvidarCacheTarifas } from './tarifasWeb';
+import { olvidarCacheTarifas, tarifasPublicasConCache } from './tarifasWeb';
 
 /**
  * C-TARIFAS-PUBLICAS y C-CIUDAD-ABIERTA-SIN-PRONTO (25 nov 2026, encargo de Richard) — Venezuela.
  * La web dice qué ciudades tienen algo abierto y cuánto cuesta un mototaxi en El Vigía, de los MISMOS
  * datos que cobra el sistema: si cambia un precio en la base, cambia la página.
+ *
+ * C-TABULADOR-PRIVADO (17 dic 2026): la RUTA pública de precios se cerró (`tabuladorPrivado.test.ts`).
+ * Esta pieza (`tarifasPublicasConCache`) sigue siendo interna: de ella sale el precio del destino que
+ * Camila contesta. Aquí se prueba directo, sin pasar por ninguna ruta abierta.
  */
+/** Como la respuesta de antes de la ruta, para no reescribir cada comprobación. */
+async function tarifasDe(m: { DB: D1Database }, ciudad = 'el-vigia', servicio = 'moto') {
+  const datos = await tarifasPublicasConCache(m.DB, ciudad, servicio as 'moto', 'pruebas');
+  return { estado: datos ? 200 : 404, datos: datos as any };
+}
 async function elVigia({ sembrar = true } = {}) {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
@@ -81,8 +90,8 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
       .bind(EVG.id)
       .run();
     olvidarCacheTarifas();
-    expect((await m.llamar('GET', '/datos/web/tarifas/el-vigia')).estado).toBe(404);
-    expect((await m.llamar('GET', '/datos/web/tarifas/caracas')).estado).toBe(404);
+    expect((await tarifasDe(m)).estado).toBe(404);
+    expect((await tarifasDe(m, 'caracas')).estado).toBe(404);
   });
 
   it('por vía, con el precio de día y de noche que paga el pasajero, sin ids ni lo interno', async () => {
@@ -97,7 +106,7 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
       .bind(EVG.id)
       .run();
     olvidarCacheTarifas();
-    const r = await m.llamar('GET', '/datos/web/tarifas/el-vigia');
+    const r = await tarifasDe(m);
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(r.datos.moneda).toBe('USD');
     expect(r.datos.centro).toBe('El Vigía (casco urbano)');
@@ -122,7 +131,6 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
     expect(xs.map((l) => l.lugar)).not.toContain('Pedeca');
     const texto = JSON.stringify(r.datos);
     expect(texto).not.toMatch(/VE-MER|"id"|comision|conductor|umbral|C-TABULADOR|creada/i);
-    expect(r.res.headers.get('cache-control')).toMatch(/public, max-age=300/);
   });
 
   it('si cambia un precio en la base, cambia lo publicado; una ruta apagada desaparece', async () => {
@@ -139,7 +147,7 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
       .run();
     // Pasados los 5 minutos de la caché (aquí, olvidándola) la página toma el precio nuevo.
     olvidarCacheTarifas();
-    const r = await m.llamar('GET', '/datos/web/tarifas/el-vigia');
+    const r = await tarifasDe(m);
     const xs = lugares(r.datos);
     expect(xs.find((l) => l.lugar === 'La Vega I')?.ida).toEqual({ dia: 250, noche: 325 });
     expect(xs.map((l) => l.lugar)).not.toContain('Tovar');
@@ -156,7 +164,7 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
       if (/^\s*(insert|update|delete|replace)/i.test(sql)) escrituras.push(sql);
       return prep(sql);
     }) as typeof m.DB.prepare;
-    await m.llamar('GET', '/datos/web/tarifas/el-vigia');
+    await tarifasDe(m);
     await m.llamar('GET', '/datos/web/paises');
     m.DB.prepare = prep;
     expect(escrituras).toEqual([]);
@@ -166,7 +174,7 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
     expect(despues?.n).toBe(antes?.n);
   });
 
-  it('lecturas por visita: la primera lee, las siguientes no; una ciudad inexistente o un servicio que no existe no leen', async () => {
+  it('lecturas por visita: la primera lee, las siguientes no; una ciudad inexistente no lee', async () => {
     const { m } = await elVigia();
     const prep = m.DB.prepare.bind(m.DB);
     let consultas = 0;
@@ -174,25 +182,21 @@ describe('C-TARIFAS-PUBLICAS: los precios de El Vigía salen de la base', () => 
       consultas++;
       return prep(sql);
     }) as typeof m.DB.prepare;
-    const medir = async (ruta: string) => {
+    const medir = async (ciudad: string, servicio = 'moto') => {
       consultas = 0;
-      const r = await m.llamar('GET', ruta);
+      const r = await tarifasDe(m, ciudad, servicio);
       return { estado: r.estado, consultas };
     };
-    const primera = await medir('/datos/web/tarifas/el-vigia');
+    const primera = await medir('el-vigia');
     expect(primera.estado).toBe(200);
     // Zonas, abiertos (y aperturas), tarifa, rutas, política y quién paga: acotado.
     expect(primera.consultas).toBeGreaterThan(0);
     expect(primera.consultas).toBeLessThanOrEqual(12);
-    expect(await medir('/datos/web/tarifas/el-vigia')).toEqual({ estado: 200, consultas: 0 });
-    expect(await medir('/datos/web/tarifas/caracas')).toEqual({ estado: 404, consultas: 0 });
-    expect(await medir('/datos/web/tarifas/el-vigia?servicio=carro')).toEqual({
-      estado: 404,
-      consultas: 0,
-    });
+    expect(await medir('el-vigia')).toEqual({ estado: 200, consultas: 0 });
+    expect(await medir('caracas')).toEqual({ estado: 404, consultas: 0 });
     olvidarCacheTarifas();
     // En frío, una ciudad que no existe cuesta una sola lectura (la lista de zonas).
-    expect(await medir('/datos/web/tarifas/no-existe')).toEqual({ estado: 404, consultas: 1 });
+    expect(await medir('no-existe')).toEqual({ estado: 404, consultas: 1 });
     m.DB.prepare = prep;
   });
 });

@@ -115,3 +115,30 @@ describe('C-ASIGNAR-EQUIPO · la ficha del conductor', () => {
     ).toBeTruthy();
   });
 });
+
+describe('C-FLEET-PARTNER-VISIBLE · la flota en la ficha del conductor', () => {
+  it('dice «Luis Villamizar · Fleet Partner» si el conductor está en su flota', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ ...VISTA, flota: { id: 's1', nombre: 'Luis Villamizar' } }),
+      ),
+    );
+    render(conPermiso(false, <EquipoDelConductor id="c1" idioma="es" />));
+    expect((await screen.findByTestId('ficha-flota')).textContent).toBe(
+      'Luis Villamizar · Fleet Partner',
+    );
+  });
+
+  it('sin flota dice «Sin flota» (y en inglés, «No fleet»)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ ...VISTA, flota: null })),
+    );
+    const { unmount } = render(conPermiso(false, <EquipoDelConductor id="c1" idioma="es" />));
+    expect((await screen.findByTestId('ficha-flota')).textContent).toBe('Sin flota');
+    unmount();
+    render(conPermiso(false, <EquipoDelConductor id="c1" idioma="en" />));
+    expect((await screen.findByTestId('ficha-flota')).textContent).toBe('No fleet');
+  });
+});

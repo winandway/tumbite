@@ -271,6 +271,8 @@ export const CLAVES_PREFERENCIAS = [
   'zona',
   'estado',
   'orden',
+  // C-DOS-BANDEJAS: el orden de «Cuentas nuevas» y «Documentos por revisar» («nuevo», «espera», «cerca»).
+  'ordenCola',
   'asignado',
   // C-MONITOREO-SERVICIOS: la pestaña de servicio (pedidos en curso y tickets).
   'servicio',
