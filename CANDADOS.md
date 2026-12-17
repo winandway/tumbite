@@ -775,6 +775,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAPA-VERDAD](docs/candados/C-MAPA-VERDAD.md) · C-MAPA-VERDAD — el mapa de la portada no dice «Live» donde no hay restaurantes (4 nov 2026) — todos los países
 - [C-MAPA-VIAJE-DRIVER](docs/candados/C-MAPA-VIAJE-DRIVER.md) · C-MAPA-VIAJE-DRIVER y C-MAPA-PRECIO-PEDIR · Mapa en la oferta, el viaje de Driver y el precio antes de pedir (18 nov 2026) — todos los países
 - [C-MAQUINA-DE-PRUEBAS](docs/candados/C-MAQUINA-DE-PRUEBAS.md) · C-MAQUINA-DE-PRUEBAS, C-IOS-PRUEBAS-NO-A-REVISION, C-S11-CUENTA-RECIEN-CREADA y C-NAVEGADOR-SIN-APT (11 nov 2026, pedido de Richard) — EE. UU. (pagos) y todos los países (apps)
+- [C-MARCA-DE-AGUA](docs/candados/C-MARCA-DE-AGUA.md) · C-MARCA-DE-AGUA — el isotipo tenue en las pantallas que se capturan; nunca se bloquea la captura (17 dic 2026, Richard vía Gerencia) — todos los países · Divoox, Driver, web
 - [C-MARCA-DIVOOX](docs/candados/C-MARCA-DIVOOX.md) · C-MARCA-DIVOOX: el nombre visible es Divoox; lo interno sigue siendo Tumbite (22 oct 2026)
 - [C-MARCA-PUBLICA](docs/candados/C-MARCA-PUBLICA.md) · C-MARCA-PUBLICA (30 oct 2026) — todos los países
 - [C-MARCADOR-ANDROID--2](docs/candados/C-MARCADOR-ANDROID--2.md) · C-MARCADOR-ANDROID · Marcadores con vista propia que no se pintaban en Android (18 nov 2026) — todos los países

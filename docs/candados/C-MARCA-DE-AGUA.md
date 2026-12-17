@@ -1,0 +1,11 @@
+## C-MARCA-DE-AGUA — el isotipo tenue en las pantallas que se capturan; nunca se bloquea la captura (17 dic 2026, Richard vía Gerencia) — todos los países · Divoox, Driver, web
+
+- **Qué se pidió:** Richard: _«cuando se hagan esas capturas, obligar a tener gotas de agua… del logo de nosotros»_. Las capturas del viaje, el recibo y la oferta se pasan de mano en mano.
+- **Lo que se puede y lo que no:** ni Android ni iPhone dejan que una app cambie la captura que toma la persona (solo avisan que ocurrió). Bloquearla (FLAG_SECURE, `expo-screen-capture`) está PROHIBIDO: la gente comparte el viaje por seguridad. Lo estándar es dibujar siempre una marca de agua visible y tenue. Ficha: `docs/investigaciones-rea/2026-12-17-marca-de-agua-capturas.md`.
+- **Qué se hizo:**
+  - Pieza única de medidas: `packages/compartido/src/marcaDeAgua.ts` (isotipo de 36, rejilla 128 × 148 con filas corridas, opacidad 0,07; el fondo SVG de la web con los trazos oficiales).
+  - Apps: `packages/movil/src/MarcaDeAgua.tsx` (encima del contenido, sin toques, oculta a los lectores de pantalla), con el isotipo generado del vector 05 por `scripts/marca/generar-marca-agua.mjs` (`packages/movil/assets/marca/isotipo-marca-agua.png`).
+  - Pantallas: viaje en curso del cliente (`apps/cliente/src/viajes/ViajeEnCurso.tsx`), recibo del viaje (`MisViajes.tsx`), oferta del conductor (`packages/movil/src/HojaOferta.tsx`, que usan la de viajes y la de pedidos) y «Compartir mi viaje» (`apps/panel/src/sitio/ViajeCompartido.tsx`, fija sobre toda la pantalla).
+- **Pruebas (rojo comprobado: quitando la marca de la hoja de la oferta y agregando FLAG_SECURE en un archivo, caen 2 de 7):** `packages/movil/src/marcaDeAgua.test.ts` y `packages/compartido/src/marcaDeAgua.test.ts`. Capturas de referencia del candado visual: viaje del tercero en curso, enlace compartido y oferta del conductor.
+- **Cómo comprobar:** `npx vitest run packages/movil/src/marcaDeAgua.test.ts packages/compartido/src/marcaDeAgua.test.ts`. En vivo: abrir un enlace de «Compartir mi viaje» y ver el isotipo tenue repetido.
+- **Qué NO tocar:** no subir la opacidad por encima de 0,1 (tapa datos) ni inclinar o recolorear el isotipo (manual de marca); no quitarla de esas pantallas; nunca agregar FLAG_SECURE, `expo-screen-capture` ni nada que impida o ennegrezca la captura.

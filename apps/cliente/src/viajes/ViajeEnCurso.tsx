@@ -37,6 +37,7 @@ import {
   Icono,
   InicialConductor,
   LETRA,
+  MarcaDeAgua,
   PerfilConductor,
   AsiSeVeElLugar,
   PreguntaPanico,
@@ -1446,6 +1447,8 @@ export function ViajeEnCurso({
           {error}
         </Text>
       ) : null}
+      {/* C-MARCA-DE-AGUA: esta pantalla se captura y se pasa; toda captura lleva el isotipo. */}
+      <MarcaDeAgua testID="viaje-marca-de-agua" />
     </View>
   );
 }
