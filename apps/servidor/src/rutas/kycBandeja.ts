@@ -4,6 +4,7 @@ import {
   claseDePaso,
   pideReversoDocumento,
   textoPlano,
+  TOPE_CONTADOR_SIN_ENVIAR,
   type PasoVerificacion,
 } from '@tumbite/compartido';
 import { politicaDesdeConfig } from '../plazoPapeles';
@@ -577,8 +578,8 @@ export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
 
 /** Los roles que pasan por verificación. */
 export const ROLES_SIN_ENVIAR = ['repartidor', 'restaurante'] as const;
-/** El contador de «Sin enviar» se detiene aquí (se muestra «99+»): nunca cuenta una tabla entera. */
-export const TOPE_CONTADOR_SIN_ENVIAR = 100;
+// C-CONTADOR-EXACTO: el contador de «Sin enviar» va exacto; solo corta en su cota de seguridad (compartido).
+export { TOPE_CONTADOR_SIN_ENVIAR };
 
 const DESDE_SIN_ENVIAR = `FROM usuarios u LEFT JOIN kyc k ON k.usuario_id = u.id
   LEFT JOIN repartidores d ON d.usuario_id = u.id
@@ -621,7 +622,7 @@ export function consultasSinEnviar(f: Omit<FiltrosBandeja, 'estado'>, despues: s
 
 /**
  * Cuántas cuentas hay «sin enviar» con los mismos filtros, hasta el tope: la consulta corta en cuanto
- * junta 100 (por eso el panel dice «99+»). Sin búsqueda, zona ni alcance solo mira la cuenta y su
+ * junta la cota de seguridad (20.000). Sin búsqueda, zona ni alcance solo mira la cuenta y su
  * verificación (por su llave), sin las demás tablas.
  */
 export function consultaTotalSinEnviar(f: Omit<FiltrosBandeja, 'estado'>) {
