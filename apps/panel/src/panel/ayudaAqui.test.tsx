@@ -81,6 +81,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['ConductorFundador.tsx', 'divoox-aguinaldo'],
   // C-TURNO-REPARTO: la tarjeta «Orden del reparto» de Configuración.
   ['RepartoTurnos.tsx', 'dispatch-order'],
+  // C-OFERTA-SEGUNDOS-PANEL
+  ['OfertaSegundos.tsx', 'ride-offer-seconds'],
   // C-PREGUNTA-CORTA: la tarjeta «Pregunta corta de las apps» de Configuración.
   ['PreguntaCorta.tsx', 'apps-quick-check'],
 ];

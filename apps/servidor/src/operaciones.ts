@@ -1,4 +1,8 @@
-import { SEGUNDOS_OFERTA_OPERACION, segundosOfertaOperacion } from './tiempoOferta';
+import {
+  SEGUNDOS_OFERTA_OPERACION,
+  leerSegundosOferta,
+  segundosOfertaOperacion,
+} from './tiempoOferta';
 import { guardarTickets } from './recibosAvisos';
 import { conductoresConAppVieja } from './appVieja';
 import { poderParaComision } from './creditoConductor';
@@ -720,7 +724,7 @@ export function avisoOfertaOperacion(
   moneda: string,
   km: number,
   operacionId = '',
-  /** C-OFERTA-30-SEGUNDOS: lo que dura ESTA oferta (tiempoOferta.ts). */
+  /** C-OFERTA-SEGUNDOS-PANEL: lo que dura ESTA oferta (tiempoOferta.ts, Configuración). */
   segundos: number = SEGUNDOS_OFERTA_OPERACION,
 ) {
   const en = idioma === 'en';
@@ -918,6 +922,9 @@ export async function repartirOperaciones(
   const destinos = buscando.length
     ? await destinosActivos(db, true)
     : new Map<string, DestinoActivo>();
+  // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar salen de Configuración, leídos en memoria (una
+  // lectura por minuto y servidor, nunca una por oferta).
+  const segundosPanel = buscando.length ? await leerSegundosOferta(db) : undefined;
   for (const op of buscando) {
     // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca va al conductor de confianza si él no
     // está apuntado (o ya llegó a su tope del día): pasa directo al reparto entre apuntados.
@@ -1084,8 +1091,8 @@ export async function repartirOperaciones(
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }
-    // C-OFERTA-30-SEGUNDOS: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
-    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais);
+    // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
+    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais, segundosPanel);
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
     const r = await db

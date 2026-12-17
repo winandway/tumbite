@@ -8,7 +8,8 @@ import {
   candidatosParaOperacion,
   repartirOperaciones,
 } from './operaciones';
-import { segundosOfertaOperacion } from './tiempoOferta';
+import { leerSegundosOferta, olvidarSegundosOferta, segundosOfertaOperacion } from './tiempoOferta';
+import { SEGUNDOS_OFERTA_COMIDA } from './ofertaNoDisponible';
 import { revisarRecibosAvisos } from './recibosAvisos';
 
 /**
@@ -135,7 +136,7 @@ async function escenario(servicio: 'carro' | 'moto' = 'carro') {
         vista_en: string | null;
         dura: number;
       }>();
-  return { m, env, id, lejosAbierto, cercaFondo, repartirDeCero, oferta, expo };
+  return { m, env, id, admin, cliente, lejosAbierto, cercaFondo, repartirDeCero, oferta, expo };
 }
 
 describe('C-CANDIDATOS-JUNTOS · el despacho no deja fuera a quien tiene la app en el fondo', () => {
@@ -165,35 +166,148 @@ describe('C-CANDIDATOS-JUNTOS · el despacho no deja fuera a quien tiene la app 
   });
 });
 
-describe('C-OFERTA-30-SEGUNDOS · Moto y Carro duran 30 s (16 dic 2026, orden de Richard)', () => {
-  // En producción, de 190 ofertas aceptadas en 14 días con 30 s, solo el 68 % se aceptó dentro de
-  // los 15 s (promedio 13,2 s; 31 tardaron más de 20 s): con 15 s se perdía una de cada tres.
-  it('moto y carro duran 30 s; el tiempo sale de una sola pieza por servicio (y país)', () => {
-    expect(segundosOfertaOperacion('moto', 'VE')).toBe(30);
-    expect(segundosOfertaOperacion('carro', 'US')).toBe(30);
-    expect(segundosOfertaOperacion('carro', null)).toBe(30);
-    expect(segundosOfertaOperacion('moto', 'VE')).toBe(SEGUNDOS_OFERTA_OPERACION);
-    expect(segundosOfertaOperacion('envios', 'VE')).toBe(SEGUNDOS_OFERTA_OPERACION);
-    expect(segundosOfertaOperacion('carga', 'US')).toBe(SEGUNDOS_OFERTA_OPERACION);
-    expect(segundosOfertaOperacion('desconocido', 'US')).toBe(SEGUNDOS_OFERTA_OPERACION);
+describe('C-OFERTA-SEGUNDOS-PANEL · los segundos para aceptar salen de Configuración (16 dic 2026, Richard)', () => {
+  // Richard: «probar con 35 segundos… para darle más chance a la persona de decidir». Con 30 s, de 190
+  // aceptaciones en 14 días, 31 tardaron más de 20 s. De fábrica 35; el panel lo cambia de 15 a 60.
+  it('de fábrica 35 s; manda el país, luego el servicio, luego el general', () => {
+    expect(SEGUNDOS_OFERTA_OPERACION).toBe(35);
+    expect(segundosOfertaOperacion('moto', 'VE')).toBe(35);
+    expect(segundosOfertaOperacion('carro', null)).toBe(35);
+    expect(segundosOfertaOperacion('envios', 'US')).toBe(35);
+    const ajustes = {
+      general: 40,
+      ajustes: [
+        { servicio: 'carro' as const, pais: null, segundos: 50 },
+        { servicio: 'moto' as const, pais: 'VE', segundos: 20 },
+      ],
+    };
+    expect(segundosOfertaOperacion('carro', 'US', ajustes)).toBe(50);
+    expect(segundosOfertaOperacion('moto', 've', ajustes)).toBe(20);
+    expect(segundosOfertaOperacion('moto', 'US', ajustes)).toBe(40);
+    expect(segundosOfertaOperacion('envios', 'VE', ajustes)).toBe(40);
+    // La Comida no se toca.
+    expect(SEGUNDOS_OFERTA_COMIDA).toBe(45);
   });
 
-  it('la oferta de Carro dura 30 s y su aviso lo dice y caduca a los 30 s', async () => {
-    const { repartirDeCero, oferta } = await escenario();
+  it('sin ajuste, la oferta de Carro dura 35 s y su aviso lo dice', async () => {
+    const { repartirDeCero, oferta, expo } = await escenario();
     await repartirDeCero();
-    expect((await oferta())?.dura).toBe(30);
-    const aviso = avisoOfertaOperacion('es', 'carro', 1000, 'USD', 1.2, 'op-1', 30);
-    expect(aviso.cuerpo).toContain('Tienes 30 segundos');
-    expect(aviso.vigenciaSegundos).toBe(30);
-    expect(avisoOfertaOperacion('en', 'carro', 1000, 'USD', 1.2, 'op-1', 30).cuerpo).toContain(
-      'You have 30 seconds',
+    expect((await oferta())?.dura).toBe(35);
+    expect(JSON.stringify(expo)).toMatch(/35 (segundos|seconds)/);
+    const aviso = avisoOfertaOperacion('es', 'carro', 1000, 'USD', 1.2, 'op-1', 35);
+    expect(aviso.cuerpo).toContain('Tienes 35 segundos');
+    expect(aviso.vigenciaSegundos).toBe(35);
+  });
+
+  it('el superadmin lo cambia en Configuración, queda en la auditoría y vale en la siguiente oferta', async () => {
+    const { m, admin, repartirDeCero, oferta, cercaFondo, lejosAbierto } = await escenario();
+    const leer = async () =>
+      (await m.llamar('GET', '/datos/admin/oferta-segundos', undefined, admin.token)).datos;
+    expect(await leer()).toMatchObject({
+      general: 35,
+      ajustes: [],
+      min: 15,
+      max: 60,
+      deFabrica: 35,
+    });
+    const guardado = await m.llamar(
+      'PUT',
+      '/datos/admin/oferta-segundos',
+      {
+        general: 40,
+        ajustes: [
+          { servicio: 'carro', pais: 'US', segundos: 50 },
+          { servicio: 'moto', pais: null, segundos: 45 },
+        ],
+      },
+      admin.token,
     );
+    expect(guardado.estado).toBe(200);
+    const ahora = await leer();
+    expect(ahora).toMatchObject({
+      general: 40,
+      ajustes: [
+        { servicio: 'carro', pais: 'US', segundos: 50 },
+        { servicio: 'moto', pais: null, segundos: 45 },
+      ],
+      actualizadoPor: 'Soporte Divoox',
+    });
+    expect(ahora.actualizadoEn).toBeTruthy();
+    const auditoria = await m.DB.prepare(
+      "SELECT actor_id, antes_json, despues_json FROM auditoria_admin WHERE accion = 'oferta_segundos.cambiar'",
+    ).first<{ actor_id: string; antes_json: string; despues_json: string }>();
+    expect(auditoria?.actor_id).toBe(admin.id);
+    expect(JSON.parse(String(auditoria?.antes_json))).toMatchObject({ general: 35 });
+    expect(JSON.parse(String(auditoria?.despues_json))).toMatchObject({ general: 40 });
+    // La siguiente oferta de Carro en EE. UU. ya dura 50 s, y Driver recibe la duración entera.
+    await repartirDeCero();
+    const o = await oferta();
+    expect(o?.dura).toBe(50);
+    const conductor = o?.conductor_id === cercaFondo.id ? cercaFondo : lejosAbierto;
+    const lista = (
+      await m.llamar('GET', '/datos/conductor/operaciones/ofertas', undefined, conductor.token)
+    ).datos.ofertas as { segundosTotales?: number; segundosRestantes?: number }[];
+    expect(lista[0]?.segundosTotales).toBe(50);
+    expect(lista[0]?.segundosRestantes).toBeGreaterThan(40);
   });
 
-  it('la de Moto también dura 30 s', async () => {
-    const { repartirDeCero, oferta } = await escenario('moto');
+  it('fuera de 15 a 60, repetido o sin permiso, no se guarda', async () => {
+    const { m, admin, cliente } = await escenario();
+    const poner = (cuerpo: unknown, token = admin.token) =>
+      m.llamar('PUT', '/datos/admin/oferta-segundos', cuerpo, token);
+    expect((await poner({ general: 14, ajustes: [] })).estado).toBe(400);
+    expect((await poner({ general: 61, ajustes: [] })).estado).toBe(400);
+    expect(
+      (
+        await poner({
+          general: 35,
+          ajustes: [
+            { servicio: 'moto', pais: 'VE', segundos: 30 },
+            { servicio: 'moto', pais: 've', segundos: 40 },
+          ],
+        })
+      ).estado,
+    ).toBe(400);
+    expect(
+      (await poner({ general: 35, ajustes: [{ servicio: 'comida', pais: null, segundos: 30 }] }))
+        .estado,
+    ).toBe(400);
+    expect((await poner({ general: 40, ajustes: [] }, cliente.token)).estado).toBe(403);
+    const fila = await m.DB.prepare("SELECT 1 FROM config WHERE clave = 'oferta_segundos'").first();
+    expect(fila).toBeNull();
+  });
+
+  it('la lectura va en memoria: el reparto no consulta la base por cada oferta', async () => {
+    const { m } = await escenario();
+    await m.DB.prepare(
+      'INSERT INTO config (clave, valor) VALUES (\'oferta_segundos\', \'{"general":40,"ajustes":[]}\')',
+    ).run();
+    // Al pedirse el viaje ya se repartió y se guardó lo de fábrica: se olvida para empezar limpio.
+    olvidarSegundosOferta(m.DB);
+    expect((await leerSegundosOferta(m.DB)).general).toBe(40);
+    await m.DB.prepare(
+      'UPDATE config SET valor = \'{"general":55,"ajustes":[]}\' WHERE clave = \'oferta_segundos\'',
+    ).run();
+    // Dentro del minuto sigue lo leído (no hubo otra consulta); al olvidar, lo nuevo.
+    expect((await leerSegundosOferta(m.DB)).general).toBe(40);
+    olvidarSegundosOferta(m.DB);
+    expect((await leerSegundosOferta(m.DB)).general).toBe(55);
+    // Un valor ilegible no rompe el reparto: van los de fábrica.
+    await m.DB.prepare("UPDATE config SET valor = 'roto' WHERE clave = 'oferta_segundos'").run();
+    olvidarSegundosOferta(m.DB);
+    expect((await leerSegundosOferta(m.DB)).general).toBe(35);
+  });
+
+  it('la de Moto sin ajuste propio toma el general', async () => {
+    const { m, admin, repartirDeCero, oferta } = await escenario('moto');
+    await m.llamar(
+      'PUT',
+      '/datos/admin/oferta-segundos',
+      { general: 42, ajustes: [] },
+      admin.token,
+    );
     await repartirDeCero();
-    expect((await oferta())?.dura).toBe(30);
+    expect((await oferta())?.dura).toBe(42);
   });
 });
 

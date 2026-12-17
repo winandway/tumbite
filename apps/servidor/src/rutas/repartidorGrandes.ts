@@ -13,7 +13,7 @@ import {
   leerOfertasRecientes,
   marcarOfertasEnCampana,
 } from '../ofertaNoDisponible';
-import { SEGUNDOS_OFERTA_OPERACION } from '../operaciones';
+import { leerSegundosOferta } from '../tiempoOferta';
 import { type AvisoGeneralConductor, CONFIANZA } from '@tumbite/compartido';
 import { bandejaConductor } from '../avisosGenerales';
 import { idiomaDeLaPeticion } from '../mensajesEn';
@@ -576,7 +576,8 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
           u.id,
           idiomaCampana,
           {
-            viaje: SEGUNDOS_OFERTA_OPERACION,
+            // C-OFERTA-SEGUNDOS-PANEL: sin la oferta a mano, el general de Configuración.
+            viaje: (await leerSegundosOferta(db)).general,
             comida: SEGUNDOS_OFERTA_COMIDA,
             clienteFijo: CONFIANZA.segundosOfertaExclusiva,
           },

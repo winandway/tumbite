@@ -45,6 +45,7 @@ import { divooxOneAyuda } from './divooxOne';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
 import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
+import { ofertaSegundosAyuda } from './ofertaSegundos';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -4602,6 +4603,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(anunciosInternosAyuda),
         // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
         de(repartoTurnosAyuda),
+        // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
+        de(ofertaSegundosAyuda),
         // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
         de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.

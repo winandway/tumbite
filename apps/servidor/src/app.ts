@@ -230,6 +230,7 @@ import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
 import { anunciosInternosRutas } from './rutas/anunciosInternos';
+import { ofertaSegundosRutas } from './rutas/ofertaSegundos';
 import { lugares } from './rutas/lugares';
 import { agua } from './rutas/agua';
 import { tiendas } from './rutas/tiendas';
@@ -1444,6 +1445,8 @@ app.route('/datos', ajustesViaje);
 app.route('/datos', versionesApp);
 // C-ANUNCIOS-CON-TOPE: qué anuncios internos siguen vivos, su alcance y su interruptor.
 app.route('/datos', anunciosInternosRutas);
+// C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío, en Configuración.
+app.route('/datos', ofertaSegundosRutas);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);
 // C-AGUA-RECARGA (9 dic 2026): agua en botellón (modo del comercio y las paradas de la recarga).
