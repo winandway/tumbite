@@ -239,6 +239,32 @@ describe('C-KYC-SIN-BOTON: lo que le toca al equipo siempre trae Aprobar y Pedir
     expect(screen.getByTestId('doc-foto_frente')).toHaveTextContent('Foto del carro');
   });
 
+  // C-FICHA-VE-LO-QUE-LA-COLA (17 dic 2026, caso Modesto Farfán): un papel del vehículo que la cola
+  // cuenta y la ficha no dibujaba (la inspección del carro) ahora tiene su tarjeta con sus dos botones.
+  it('un papel suelto del vehículo (la inspección) dice cuál es y de qué vehículo, y trae Aprobar y Pedir de nuevo', async () => {
+    servidor(() => ({
+      ...FICHA,
+      documentos: [
+        doc({
+          clave: 'papel_vehiculo',
+          papel: { tipo: 'inspeccion', vehiculo: 'carro', placa: 'EJEMPLO01' },
+          estado: 'revision',
+          quien: 'equipo',
+          opcional: true,
+          frena: false,
+          fotos: [{ url: '/f/9' }],
+          accion: { tipo: 'vehiculo_doc', vehiculoId: 'v1', docId: 'doc-inspeccion-1' },
+        }),
+      ],
+    }));
+    render(<FichaKycSimple id={ID} idioma="es" />);
+    const tarjeta = await screen.findByTestId('doc-papel_vehiculo');
+    expect(tarjeta).toHaveTextContent('Inspección del vehículo · carro EJEMPLO01');
+    expect(tarjeta).toHaveAttribute('id', 'doc-doc-inspeccion-1');
+    expect(screen.getByTestId('aprobar-papel_vehiculo')).toBeEnabled();
+    expect(screen.getByTestId('pedir-papel_vehiculo')).toBeEnabled();
+  });
+
   it('Aprobar decide con la fila del servidor; Pedir de nuevo exige motivo y le llega al conductor', async () => {
     let aprobada = false;
     const llamadas = servidor(() => ({

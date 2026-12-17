@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS, papelVence } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
+import { fichaKyc } from './kycSimple';
 
 /**
  * C-POR-REVISAR-UNA-COLA (17 dic 2026, caso Angel Aguiar VE-VAL-000208) — todos los países.
@@ -77,7 +78,7 @@ async function escenario() {
       )?.cantidad ?? 0
     );
   };
-  return { m, equipo, angel, cola, menu };
+  return { m, e, equipo, angel, cola, menu };
 }
 
 describe('C-POR-REVISAR-UNA-COLA: el caso de Angel Aguiar', () => {
@@ -147,5 +148,91 @@ describe('C-POR-REVISAR-UNA-COLA: el caso de Angel Aguiar', () => {
       'permiso_sanitario',
     ])
       expect(papelVence(papel), papel).toBe(true);
+  });
+});
+
+/**
+ * C-FICHA-VE-LO-QUE-LA-COLA (17 dic 2026, caso Modesto Farfán VE-PUE-000066): la cola «Documentos por
+ * revisar» cuenta TODO documento de vehículo pendiente, pero la ficha solo dibujaba el seguro, el registro
+ * y las fotos del vehículo activo. Modesto tenía una INSPECCIÓN pendiente que la ficha no mostraba:
+ * Richard aprobó «todo lo que se veía» y él seguía saliendo «esperando hace 10 días». Regla: la cola y la
+ * ficha leen exactamente lo mismo; lo que cuenta la cola tiene su tarjeta con sus botones, y al decidirlo
+ * la persona sale sola.
+ */
+describe('C-FICHA-VE-LO-QUE-LA-COLA: la ficha muestra todo lo que la cola cuenta', () => {
+  it('cada tipo de documento de vehículo pendiente tiene tarjeta con su acción en la ficha, y al aprobarlos todos la persona sale de la cola', async () => {
+    const s = await escenario();
+    const c = await s.angel('Modesto Farfán de ejemplo');
+    // Todos los tipos que se pueden subir a un vehículo; el seguro y el registro ya se aprobaron antes.
+    for (const t of ['inspeccion', 'foto_lado', 'foto_interior', 'foto_frente', 'foto_placa'])
+      expect((await c.subir(t)).estado, t).toBe(201);
+    const { results: pendientes } = await s.m.DB.prepare(
+      "SELECT id, tipo FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'pendiente'",
+    )
+      .bind(c.id)
+      .all<{ id: string; tipo: string }>();
+    expect(pendientes.length).toBe(5);
+
+    // La ficha: cada pendiente que cuenta la cola tiene una tarjeta con su acción de aprobar o pedir.
+    const ficha = await fichaKyc(s.m.DB, c.rep.id);
+    const conAccion = new Set(
+      ficha.documentos.flatMap((d) => (d.accion?.tipo === 'vehiculo_doc' ? [d.accion.docId] : [])),
+    );
+    for (const p of pendientes)
+      expect(conAccion.has(p.id), `${p.tipo} pendiente sin tarjeta en la ficha`).toBe(true);
+    const inspeccion = ficha.documentos.find((d) => d.papel?.tipo === 'inspeccion');
+    expect(inspeccion?.estado).toBe('revision');
+    expect(inspeccion?.quien).toBe('equipo');
+
+    // Aprueba exactamente lo que la ficha muestra, nada más: la persona sale de la cola SOLA.
+    expect((await s.cola()).solicitudes.some((x) => x.id === c.rep.id)).toBe(true);
+    for (const d of ficha.documentos)
+      if (d.accion?.tipo === 'vehiculo_doc' && d.estado === 'revision')
+        await s.equipo('PUT', `/datos/admin/vehiculos/${c.id}/documentos/${d.accion.docId}`, {
+          estado: 'aprobado',
+          venceEn: '2030-01-01',
+        });
+    const { results: quedan } = await s.m.DB.prepare(
+      "SELECT tipo FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'pendiente'",
+    )
+      .bind(c.id)
+      .all<{ tipo: string }>();
+    expect(quedan, 'lo que la ficha no mostró y la cola sigue contando').toEqual([]);
+    expect((await s.cola()).solicitudes.some((x) => x.id === c.rep.id)).toBe(false);
+  });
+
+  it('el papel pendiente de su OTRO vehículo también tiene su tarjeta (la ficha solo dibujaba el activo)', async () => {
+    const s = await escenario();
+    const c = await s.angel('Conductor con dos vehículos');
+    const yo = (metodo: string, ruta: string, cuerpo?: unknown) =>
+      s.m.llamar(metodo, ruta, cuerpo, c.rep.token);
+    const v2 = await yo('POST', '/datos/conductor/vehiculos', {
+      tipo: 'carro',
+      marca: 'Autos Divoox',
+      modelo: 'C200',
+      anio: 2022,
+      color: 'Gris',
+      placa: `CA${String(Math.floor(Math.random() * 1e5)).padStart(5, '0')}`,
+      placaEstado: 'FL',
+    });
+    expect(v2.estado).toBe(201);
+    const id2 = v2.datos.id as string;
+    const sube = await subirA(
+      s.e,
+      `/datos/conductor/vehiculos/${id2}/documentos?tipo=inspeccion`,
+      c.rep.token,
+    );
+    expect(sube.estado).toBe(201);
+    const { results: pend } = await s.m.DB.prepare(
+      "SELECT d.id, d.tipo FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id WHERE v.conductor_id = ? AND d.estado = 'pendiente'",
+    )
+      .bind(c.rep.id)
+      .all<{ id: string; tipo: string }>();
+    expect(pend.length).toBeGreaterThanOrEqual(1);
+    const ficha = await fichaKyc(s.m.DB, c.rep.id);
+    const ids = new Set(
+      ficha.documentos.flatMap((d) => (d.accion?.tipo === 'vehiculo_doc' ? [d.accion.docId] : [])),
+    );
+    for (const p of pend) expect(ids.has(p.id), `${p.tipo} pendiente sin tarjeta`).toBe(true);
   });
 });

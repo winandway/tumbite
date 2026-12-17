@@ -76,7 +76,8 @@ export type ClaveDoc =
   | 'foto_interior'
   | 'foto_equipo_frio'
   | 'permiso_sanitario'
-  | 'registro';
+  | 'registro'
+  | 'papel_vehiculo';
 
 export type AccionDoc =
   | { tipo: 'identidad'; paso: string }
@@ -89,6 +90,8 @@ export type DocKyc = {
   clave: ClaveDoc;
   /** C-LICENCIA-CON-SU-NOMBRE: cuál licencia aprueba esta tarjeta. */
   tipoLicencia?: string;
+  /** C-FICHA-VE-LO-QUE-LA-COLA: solo en `papel_vehiculo`, qué papel es y de qué vehículo. */
+  papel?: { tipo: string; vehiculo: string; placa: string | null };
   estado: 'aprobado' | 'revision' | 'falta' | 'pedido';
   quien: 'conductor' | 'equipo' | null;
   opcional: boolean;
@@ -328,6 +331,16 @@ export const T_KYC = {
       foto_equipo_frio: 'Foto del equipo de frío',
       permiso_sanitario: 'Permiso sanitario del vehículo',
       registro: 'Título o registro',
+      // C-FICHA-VE-LO-QUE-LA-COLA: los papeles del vehículo que no tenían tarjeta propia.
+      papel_registro: 'Título o registro',
+      papel_seguro: 'Seguro',
+      papel_inspeccion: 'Inspección del vehículo',
+      papel_foto_frente: 'Foto del frente',
+      papel_foto_lado: 'Foto del lado',
+      papel_foto_placa: 'Foto de la placa',
+      papel_foto_interior: 'Foto del interior',
+      papel_de_moto: 'moto',
+      papel_de_carro: 'carro',
     } as Record<string, string>,
     estados: {
       aprobado: 'Aprobado',
@@ -505,6 +518,16 @@ export const T_KYC = {
       foto_equipo_frio: 'Cooling unit photo',
       permiso_sanitario: 'Vehicle health permit',
       registro: 'Title or registration',
+      // C-FICHA-VE-LO-QUE-LA-COLA: vehicle papers that had no card of their own.
+      papel_registro: 'Title or registration',
+      papel_seguro: 'Insurance',
+      papel_inspeccion: 'Vehicle inspection',
+      papel_foto_frente: 'Front photo',
+      papel_foto_lado: 'Side photo',
+      papel_foto_placa: 'License plate photo',
+      papel_foto_interior: 'Interior photo',
+      papel_de_moto: 'motorcycle',
+      papel_de_carro: 'car',
     } as Record<string, string>,
     estados: {
       aprobado: 'Approved',
@@ -818,8 +841,16 @@ const FOTOS_VEHICULO = new Set(['foto_frente', 'foto_placa', 'foto_interior', 'r
 export const RESALTE_DOC_MS = 6_000;
 
 /** El ancla de cada tarjeta: la licencia lleva su tipo (puede haber la de moto y la de carro). */
-export const anclaDoc = (d: { clave: string; tipoLicencia?: string }) =>
-  d.clave === 'licencia' && d.tipoLicencia ? `doc-${d.tipoLicencia}` : `doc-${d.clave}`;
+export const anclaDoc = (d: {
+  clave: string;
+  tipoLicencia?: string;
+  accion?: { tipo: string; docId?: string } | null;
+}) =>
+  d.clave === 'papel_vehiculo' && d.accion?.docId
+    ? `doc-${d.accion.docId}`
+    : d.clave === 'licencia' && d.tipoLicencia
+      ? `doc-${d.tipoLicencia}`
+      : `doc-${d.clave}`;
 
 /** La ficha: la luz grande y la lista de documentos con sus dos botones. */
 export function FichaKycSimple({
@@ -1003,7 +1034,7 @@ export function FichaKycSimple({
         <p className="kyc-pedidos-arriba" data-testid="kyc-pedidos-arriba" role="status">
           <Insignia tono="pendiente">{t.pedidosArriba}</Insignia>{' '}
           {pedidos.map((d, i) => (
-            <span key={`${d.clave}-${d.tipoLicencia ?? ''}`}>
+            <span key={`${d.clave}-${d.tipoLicencia ?? ''}-${anclaDoc(d)}`}>
               {i ? ', ' : ''}
               <a href={`#${anclaDoc(d)}`}>{tituloDoc(d, t, f.pais ?? pais, tipoVehiculo)}</a>
             </span>
@@ -1045,6 +1076,15 @@ function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null, tipoVehiculo?: stri
     const tipo = d.vehiculo?.tipo ?? 'vehiculo';
     const base = palabra(t.titulo, tipo === 'moto' || tipo === 'carro' ? tipo : 'vehiculo');
     return d.vehiculo?.placa ? `${base} · ${d.vehiculo.placa}` : base;
+  }
+  // C-FICHA-VE-LO-QUE-LA-COLA: un papel suelto del vehículo dice cuál es y de qué vehículo.
+  if (d.clave === 'papel_vehiculo' && d.papel) {
+    const base = palabra(t.titulo, `papel_${d.papel.tipo}`);
+    const de =
+      d.papel.vehiculo === 'moto' || d.papel.vehiculo === 'carro'
+        ? palabra(t.titulo, `papel_de_${d.papel.vehiculo}`)
+        : '';
+    return [base, [de, d.papel.placa].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   }
   // C-LICENCIA-CON-SU-NOMBRE: la de moto se llama así (la «licencia de conducir» es la del carro).
   if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_moto')

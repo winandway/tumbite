@@ -61,7 +61,13 @@ export type ClaveDoc =
   // C-CARGA-REFRIGERADA: los dos papeles propios del camión refrigerado.
   | 'foto_equipo_frio'
   | 'permiso_sanitario'
-  | 'registro';
+  | 'registro'
+  /**
+   * C-FICHA-VE-LO-QUE-LA-COLA (17 dic 2026): cualquier otro documento del vehículo que alguien subió y
+   * nadie ha revisado (la inspección, la foto del lado, un duplicado, el papel de un segundo vehículo).
+   * Su tipo real va en `papel`.
+   */
+  | 'papel_vehiculo';
 
 /** `revision` = le toca al equipo; `falta` y `pedido` = le toca al conductor. */
 export type EstadoDoc = 'aprobado' | 'revision' | 'falta' | 'pedido';
@@ -112,6 +118,8 @@ export type DocKyc = {
   clave: ClaveDoc;
   /** Solo en la licencia: cuál aprueba (licencia_moto o licencia_conducir). */
   tipoLicencia?: string;
+  /** Solo en `papel_vehiculo`: qué papel es y de qué vehículo (para nombrarlo en la tarjeta). */
+  papel?: { tipo: string; vehiculo: string; placa: string | null };
   estado: EstadoDoc;
   quien: 'conductor' | 'equipo' | null;
   /** No se pide en su país o no frena (el reverso opcional de Venezuela). */
@@ -299,6 +307,7 @@ const FRENA: Record<ClaveDoc, readonly ClavePaso[]> = {
   foto_interior: ['vehiculo', 'vehiculo_aprobado'],
   foto_equipo_frio: ['vehiculo', 'vehiculo_aprobado'],
   permiso_sanitario: ['vehiculo', 'vehiculo_aprobado'],
+  papel_vehiculo: ['vehiculo', 'vehiculo_aprobado'],
 };
 
 /** Lo que le falta para trabajar (la luz): los pasos de la barra que de verdad lo frenan. */
@@ -741,6 +750,47 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       motivo: '',
       accion: { tipo: 'papel', id: o.id },
     });
+  // C-FICHA-VE-LO-QUE-LA-COLA (17 dic 2026, el caso de Modesto Farfán): la cola «Documentos por revisar»
+  // cuenta TODO documento de vehículo pendiente, pero la ficha solo dibujaba el seguro, el registro y las
+  // fotos del vehículo activo. La inspección del carro, la foto del lado, el segundo documento del mismo
+  // tipo o el papel del otro vehículo no tenían tarjeta: Richard aprobaba «todo» y la persona seguía
+  // saliendo. Ahora todo pendiente que no tenga ya su tarjeta sale aquí, con sus dos botones.
+  const dibujados = new Set(
+    docs.flatMap((d) => (d.accion?.tipo === 'vehiculo_doc' ? [d.accion.docId] : [])),
+  );
+  const { results: sueltos } = await db
+    .prepare(
+      `SELECT d.id, d.vehiculo_id AS vehiculoId, d.tipo, v.tipo AS vehiculo, v.placa
+         FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+        WHERE v.conductor_id = ? AND d.estado = 'pendiente' AND v.estado NOT IN ('retirado', 'suspendido')
+        ORDER BY d.creado_en`,
+    )
+    .bind(id)
+    .all<{
+      id: string;
+      vehiculoId: string;
+      tipo: string;
+      vehiculo: string;
+      placa: string | null;
+    }>();
+  for (const o of sueltos)
+    if (!dibujados.has(o.id))
+      docs.push({
+        clave: 'papel_vehiculo',
+        papel: { tipo: o.tipo, vehiculo: o.vehiculo, placa: o.placa },
+        estado: 'revision',
+        quien: 'equipo',
+        opcional: true,
+        frena: false,
+        fotos: [
+          {
+            url: `/datos/admin/vehiculos/${encodeURIComponent(o.vehiculoId)}/documentos/${encodeURIComponent(o.id)}/archivo`,
+          },
+        ],
+        ia: null,
+        motivo: '',
+        accion: { tipo: 'vehiculo_doc', vehiculoId: o.vehiculoId, docId: o.id },
+      });
   // C-PEDIDO-A-LA-VISTA (7 dic 2026, Richard): lo que el equipo pidió de nuevo se ve como «Pedido de
   // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
   // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
