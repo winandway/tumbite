@@ -476,10 +476,11 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · la pestaña', () => {
       ...x,
     });
 
-  it('la pestaña «Sin enviar» sale con su contador y pide su estado; con 100 dice «99+»', async () => {
-    const llamadas = bandeja([fila()], { pendiente: 1, sin_enviar: 100 });
+  it('la pestaña «Sin enviar» sale con su contador EXACTO (1.250, no «99+») y pide su estado', async () => {
+    // C-CONTADOR-EXACTO (17 dic 2026, orden de Richard): antes con 100 decía «99+».
+    const llamadas = bandeja([fila()], { pendiente: 1, sin_enviar: 1250 });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
-    const pestana = await screen.findByRole('tab', { name: 'Sin enviar (99+)' });
+    const pestana = await screen.findByRole('tab', { name: 'Sin enviar (1.250)' });
     await userEvent.click(pestana);
     await waitFor(() =>
       expect(llamadas.some((l) => l.url.includes('estado=sin_enviar'))).toBe(true),

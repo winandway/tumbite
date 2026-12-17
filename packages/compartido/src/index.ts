@@ -61,6 +61,7 @@ export * from './perfilPeru';
 export * from './zonaPorPais';
 export * from './papelesPorPais';
 export * from './papelesListaPais';
+export * from './contadores';
 export * from './seguroUnico';
 export * from './plazoPapeles';
 export * from './motivosCancelacion';
