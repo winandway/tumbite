@@ -3,6 +3,7 @@ import {
   leerSegundosOferta,
   segundosOfertaOperacion,
 } from './tiempoOferta';
+import { leerRadioOferta } from './radioOferta';
 import { guardarTickets } from './recibosAvisos';
 import { conductoresConAppVieja } from './appVieja';
 import { poderParaComision } from './creditoConductor';
@@ -36,6 +37,8 @@ import {
   SERVICIO_MOTOCARRO,
   MOTOCARRO,
   esServicioDeEnvio,
+  RADIO_OFERTA_FABRICA,
+  radioDeLaOferta,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
 import { comisionConductor } from './finanzas/conductor';
@@ -122,6 +125,12 @@ const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
 export const MINUTOS_SIN_CONDUCTOR = 10;
 /** Ubicación más vieja que esto no cuenta para ofrecer. */
 export const MINUTOS_UBICACION_VIGENTE = 2;
+/**
+ * C-RADIO-OFERTA-PRECIO: el techo absoluto de cualquier oferta (y del «¿hay conductores cerca?» sin
+ * viaje). El radio de cada viaje sale de `radioDeLaOferta` (largo del viaje, servicio y país) y nunca
+ * pasa de aquí. Antes del 17 dic 2026 este era EL radio, igual para todo: un viaje de Moto de 1,58 en
+ * Valencia se ofreció hasta a 13,6 km.
+ */
 export const KM_MAXIMO_OFERTA = 15;
 
 /** El error de la base que significa «ese conductor ya está ocupado». */
@@ -294,7 +303,15 @@ type Candidato = {
 export async function candidatosParaOperacion(
   env: Env | undefined,
   db: D1Database,
-  op: { id: string; servicioId: string; zonaId: string; lat: number; lng: number },
+  op: {
+    id: string;
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    /** C-RADIO-OFERTA-PRECIO: hasta dónde se ofrece ESTE viaje ahora (sin dato, el techo absoluto). */
+    radioKm?: number;
+  },
   hacer: typeof fetch = fetch,
 ): Promise<{ candidatos: Candidato[]; fuente: 'tiempo_real' | 'base' }> {
   const { results } = await db
@@ -399,7 +416,8 @@ export async function candidatosParaOperacion(
         fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
       };
     })
-    .filter((c) => c.km <= KM_MAXIMO_OFERTA)
+    // C-RADIO-OFERTA-PRECIO: nunca más lejos que el radio de este viaje (y nunca que el techo absoluto).
+    .filter((c) => c.km <= Math.min(op.radioKm ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA))
     // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, por cercanía y luego por puntos.
     .sort((a, b) => Number(a.visto) - Number(b.visto) || a.km - b.km || b.puntos - a.puntos);
   return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
@@ -880,7 +898,12 @@ export async function repartirOperaciones(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_PUNTOS_ESPERA_MONTO} AS puntos_monto, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
               v.conductor_preferido_id, v.programado_para, v.menor_nombre,
-              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada
+              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada,
+              -- C-RADIO-OFERTA-PRECIO: el largo del viaje (de él sale su precio) y cuánto lleva buscando
+              -- (desde que empezó a buscar, también tras una liberación: la MISMA cuenta que «sin conductor»).
+              q.distancia_m,
+              (julianday('now') - julianday(COALESCE((SELECT MAX(e.creado_en) FROM eventos_operacion e
+                 WHERE e.operacion_id = o.id AND e.estado_nuevo = 'buscando'), o.creado_en))) * 1440 AS minutos_buscando
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -909,6 +932,8 @@ export async function repartirOperaciones(
       programado_para: string | null;
       menor_nombre: string | null;
       invitada: number;
+      distancia_m: number | null;
+      minutos_buscando: number | null;
     }>();
   buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   let ofrecidas = 0;
@@ -932,7 +957,17 @@ export async function repartirOperaciones(
   // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar salen de Configuración, leídos en memoria (una
   // lectura por minuto y servidor, nunca una por oferta).
   const segundosPanel = buscando.length ? await leerSegundosOferta(db) : undefined;
+  // C-RADIO-OFERTA-PRECIO: la regla del radio, de Configuración (en memoria, una lectura por minuto).
+  const radioPanel = buscando.length ? await leerRadioOferta(db) : RADIO_OFERTA_FABRICA;
   for (const op of buscando) {
+    // C-RADIO-OFERTA-PRECIO (17 dic 2026, todos los países): hasta dónde se ofrece este viaje ahora.
+    // Un viaje corto y barato no va lejos; uno largo empieza cerca y el radio crece por minuto.
+    const radio = radioDeLaOferta(radioPanel, {
+      servicio: op.servicio_id,
+      pais: op.pais,
+      kmViaje: op.distancia_m == null ? null : Number(op.distancia_m) / 1000,
+      minutosBuscando: Number(op.minutos_buscando ?? 0),
+    });
     // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca va al conductor de confianza si él no
     // está apuntado (o ya llegó a su tope del día): pasa directo al reparto entre apuntados.
     const confianzaInvitada =
@@ -960,6 +995,7 @@ export async function repartirOperaciones(
         zonaId: op.zona_id,
         lat: op.origen_lat,
         lng: op.origen_lng,
+        radioKm: radio.radioKm,
       },
       hacer,
     );
@@ -1095,6 +1131,8 @@ export async function repartirOperaciones(
         pais: op.pais,
         moneda: op.moneda,
         comision,
+        // C-RADIO-OFERTA-PRECIO: Camila tampoco llama a nadie más lejos que el tope de este viaje.
+        kmTope: radio.topeKm,
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }

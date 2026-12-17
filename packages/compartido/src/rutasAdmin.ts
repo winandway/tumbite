@@ -746,6 +746,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
   'GET /admin/oferta-segundos': 'config.ver',
   'PUT /admin/oferta-segundos': 'config.editar',
+  'GET /admin/oferta-radio': 'config.ver',
+  'PUT /admin/oferta-radio': 'config.editar',
   // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
   'GET /admin/pregunta-corta': 'config.ver',
   'PUT /admin/pregunta-corta': 'config.editar',
@@ -1531,6 +1533,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/reparto-turnos': CONFIG,
   'GET /admin/oferta-segundos': CONFIG,
   'PUT /admin/oferta-segundos': CONFIG,
+  'GET /admin/oferta-radio': CONFIG,
+  'PUT /admin/oferta-radio': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,
   'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/sms-respaldo-viaje': CONFIG,

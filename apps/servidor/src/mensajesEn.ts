@@ -2735,6 +2735,9 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa oferta ya venció.', 'That offer has expired.'],
   ['Esa ruta ya no se puede aceptar.', 'That route can no longer be accepted.'],
   ['Esa oferta ya venció o cambió.', 'That offer expired or changed.'],
+  // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida».
+  ['Un decimal como mucho.', 'One decimal place at most.'],
+  ['El radio inicial no puede pasar del techo.', 'The starting radius can’t be over the maximum.'],
   ['Ese código no es de una etiqueta de Divoox.', 'That code isn’t from a Divoox label.'],
   ['Ese paquete no es de tu ruta.', 'That package isn’t on your route.'],
   ['Ese paquete no está listo para cargarse.', 'That package isn’t ready to be loaded.'],

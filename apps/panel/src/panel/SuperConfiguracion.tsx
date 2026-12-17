@@ -28,6 +28,7 @@ import { LlamadaAppConfig } from './LlamadaAppConfig';
 import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
 import { OfertaSegundos } from './OfertaSegundos';
+import { OfertaRadio } from './OfertaRadio';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
 import { AjustesVerificarCelular } from './VerificarCelularPanel';
@@ -242,6 +243,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <RepartoTurnos idioma={idioma} /> : null}
       {/* C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío (de fábrica 35). */}
       {base && puedeVer('config.ver') ? <OfertaSegundos idioma={idioma} /> : null}
+      {/* C-RADIO-OFERTA-PRECIO: hasta qué distancia se ofrece un viaje, junto a sus segundos. */}
+      {base && puedeVer('config.ver') ? <OfertaRadio idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}
       {base && puedeVer('config.ver') ? <PreguntaCorta idioma={idioma} /> : null}
       {/* C-LLAMADA-APP: en qué países se llaman pasajero y conductor por la app (sin números). */}

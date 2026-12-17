@@ -1,4 +1,4 @@
-import { distanciaKm } from '@tumbite/compartido';
+import { distanciaKm, radioDeLaOferta } from '@tumbite/compartido';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { avisarPorWhatsapp } from './avisosWhatsapp';
 import { correoNoDePruebaSql } from './correosDePrueba';
@@ -6,6 +6,7 @@ import { zonaRealSql } from './cuentaPais';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { leerAjustesLlamado } from './llamadoConectarse';
+import { leerRadioOferta } from './radioOferta';
 import { notificar } from './notificaciones';
 import { KM_MAXIMO_OFERTA, MINUTOS_UBICACION_VIGENTE, sinSaldoPara } from './operaciones';
 import { esPlataformaDelInstaladorViejo } from './instaladorViejo';
@@ -19,7 +20,7 @@ import { AVISO, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
  * decía «Buscando conductor», sin más. Ahora:
  *
  * - El pasajero lo sabe ANTES de pedir (`disponibilidadCerca`, en la cotización): con el MISMO radio
- *   (KM_MAXIMO_OFERTA) y la MISMA frescura de ubicación (MINUTOS_UBICACION_VIGENTE) que el despacho. Si
+ *   que el despacho (C-RADIO-OFERTA-PRECIO: el tope de ese viaje) y la MISMA frescura de ubicación (MINUTOS_UBICACION_VIGENTE) que el despacho. Si
  *   del otro servicio (Moto ↔ Carro) sí hay, se le sugiere. Y puede pedir «Avísame cuando haya uno»
  *   (`guardarAvisame` y `vueltaAvisame`): un aviso por la app, UNA vez, que caduca a las 2 horas.
  * - Si pide igual y a los 60 segundos nadie recibió la oferta (`sinOfertaTodavia`), la pantalla de
@@ -60,10 +61,21 @@ const OTRO = new Map<string, 'moto' | 'carro'>([
  */
 export async function hayConductorCerca(
   db: D1Database,
-  p: { servicioId: string; zonaId: string; lat: number; lng: number },
+  p: {
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    /**
+     * C-RADIO-OFERTA-PRECIO: el tope del viaje que se cotiza (el mismo del despacho). Sin él, el techo
+     * absoluto (el «Avísame» no tiene viaje).
+     */
+    kmTope?: number;
+  },
 ): Promise<boolean> {
-  const dLat = KM_MAXIMO_OFERTA / 111;
-  const dLng = KM_MAXIMO_OFERTA / (111 * Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
+  const km = Math.min(p.kmTope ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA);
+  const dLat = km / 111;
+  const dLng = km / (111 * Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
   const { results } = await db
     .prepare(
       `SELECT e.lat, e.lng FROM conductores_elegibles e
@@ -84,8 +96,7 @@ export async function hayConductorCerca(
     .all<{ lat: number; lng: number }>();
   return results.some(
     (r) =>
-      distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, { lat: p.lat, lng: p.lng }) <=
-      KM_MAXIMO_OFERTA,
+      distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, { lat: p.lat, lng: p.lng }) <= km,
   );
 }
 
@@ -99,14 +110,35 @@ export type DisponibilidadCerca = {
 /** Lo que la cotización le dice al pasajero antes de pedir (Moto y Carro). */
 export async function disponibilidadCerca(
   db: D1Database,
-  p: { servicioId: string; zonaId: string; lat: number; lng: number },
+  p: {
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    /** C-RADIO-OFERTA-PRECIO: el país y el largo del viaje cotizado, para su tope. */
+    pais?: string | null;
+    kmViaje?: number | null;
+  },
 ): Promise<DisponibilidadCerca> {
-  const hay = await hayConductorCerca(db, p);
+  const cfg = await leerRadioOferta(db);
+  // Lo más lejos que llegará la oferta de este viaje (el radio ya crecido): con nadie dentro, no hay.
+  const tope = (servicio: string) =>
+    radioDeLaOferta(cfg, {
+      servicio,
+      pais: p.pais,
+      kmViaje: p.kmViaje,
+      minutosBuscando: 0,
+    }).topeKm;
+  const base = { servicioId: p.servicioId, zonaId: p.zonaId, lat: p.lat, lng: p.lng };
+  const hay = await hayConductorCerca(db, { ...base, kmTope: tope(p.servicioId) });
   if (hay) return { hay, otro: null };
   const otro = OTRO.get(p.servicioId) ?? null;
   return {
     hay,
-    otro: otro && (await hayConductorCerca(db, { ...p, servicioId: otro })) ? otro : null,
+    otro:
+      otro && (await hayConductorCerca(db, { ...base, servicioId: otro, kmTope: tope(otro) }))
+        ? otro
+        : null,
   };
 }
 
@@ -168,12 +200,23 @@ export async function vueltaAvisame(env: Env | undefined, db: D1Database): Promi
       lng: number;
     }>();
   let avisados = 0;
+  const cfg = results.length ? await leerRadioOferta(db) : null;
   for (const a of results) {
     const hay = await hayConductorCerca(db, {
       servicioId: a.servicio_id,
       zonaId: a.zona_id,
       lat: Number(a.lat),
       lng: Number(a.lng),
+      // C-RADIO-OFERTA-PRECIO: sin viaje todavía, el techo de su servicio en su país (lo más lejos que
+      // llegaría una oferta). El país es el prefijo de la zona («VE-…», «US-…»).
+      kmTope: cfg
+        ? radioDeLaOferta(cfg, {
+            servicio: a.servicio_id,
+            pais: a.zona_id.slice(0, 2),
+            kmViaje: null,
+            minutosBuscando: 0,
+          }).topeKm
+        : undefined,
     });
     if (!hay) continue;
     // Marcar ANTES de avisar: dos vueltas a la vez no avisan dos veces.
@@ -261,6 +304,11 @@ export type ViajeSinOferta = {
   moneda: string | null;
   /** La comisión que el despacho le pide al conductor para ofrecerle ESTE viaje (0 si no rige). */
   comision: number;
+  /**
+   * C-RADIO-OFERTA-PRECIO: lo más lejos que llegará la oferta de ESTE viaje. Camila no llama a nadie
+   * más lejos (antes no había tope: llamaba a desconectados a 12 km para un viaje corto).
+   */
+  kmTope?: number;
 };
 
 /**
@@ -371,6 +419,7 @@ export async function llamarConductoresCerca(
       km: distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, recogida),
       viejo: esVersionViejaDriver(r.version, r.plataforma),
     }))
+    .filter((c) => c.km <= Math.min(op.kmTope ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA))
     .sort((a, b) => a.km - b.km || a.id.localeCompare(b.id))
     .slice(0, POR_TANDA);
   let llamados = 0;

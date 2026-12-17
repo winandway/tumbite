@@ -49,6 +49,7 @@ import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalo
 import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
+import { ofertaRadioAyuda } from './ofertaRadio';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -4614,6 +4615,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(repartoTurnosAyuda),
         // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
         de(ofertaSegundosAyuda),
+        // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.
+        de(ofertaRadioAyuda),
         // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
         de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
