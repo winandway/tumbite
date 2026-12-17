@@ -589,6 +589,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-REGRESO-PASAJERO (25 nov 2026): la ciudad base del conductor y el tipo de la fila del modo
   // destino («destino» o «regreso») con su marca de uso contado.
   ['repartidores', 'zona_base_id', 'TEXT'],
+  // C-UBICACION-PRECISA (17 dic 2026, Gerencia, todos los países): la precisión (metros) de la última
+  // lectura del GPS del conductor; el reparto no ofrece a quien tiene la ubicación aproximada.
+  ['repartidores', 'precision_m', 'REAL'],
   ['modo_destino', 'tipo', "TEXT NOT NULL DEFAULT 'destino'"],
   ['modo_destino', 'uso_contado', 'INTEGER NOT NULL DEFAULT 0'],
   // C-CAMBIAR-DESTINO (2 dic 2026): el tipo de cambio de un viaje ('paradas' o 'destino') y, con

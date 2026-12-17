@@ -144,7 +144,12 @@ import { Hono } from 'hono';
 import { LOTE_VENCIDOS, vencerPedidos } from '../pedidosReemplazo';
 import { cobertura } from '../territorio';
 import { z } from 'zod';
-import { zNombreOpcional } from '@tumbite/compartido';
+import {
+  PRECISION_APROXIMADA_M,
+  clasePrecision,
+  rangoPrecision,
+  zNombreOpcional,
+} from '@tumbite/compartido';
 import { taparOfensivas } from '../filtroPalabras';
 import {
   bloqueo,
@@ -2213,7 +2218,7 @@ export const REFRESCO_POSICION_S = 60;
 export const TEMBLOR_MAX_M = 100;
 
 export function hayQueReescribirPosicion(
-  ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown },
+  ficha: { lat?: unknown; lng?: unknown; ubicacion_en?: unknown; precision_m?: unknown },
   d: { lat: number; lng: number; precision?: number | null },
   ahora = Date.now(),
   /**
@@ -2223,6 +2228,10 @@ export function hayQueReescribirPosicion(
   libre = false,
 ): boolean {
   if (ficha.lat == null || ficha.lng == null || !ficha.ubicacion_en) return true;
+  // C-UBICACION-PRECISA: pasar de precisa a aproximada (o al revés) se escribe ya, aunque esté quieto:
+  // de eso depende si recibe viajes.
+  if (clasePrecision(ficha.precision_m as number | null) !== clasePrecision(d.precision))
+    return true;
   const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
   // El piso de 60 s no cambia: la hora de señal (ubicacion_en) sigue al día igual que hoy.
   if (!Number.isFinite(en) || ahora - en >= REFRESCO_POSICION_S * 1000) return true;
@@ -2404,20 +2413,23 @@ async function recibirUbicacion(
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
     const area = aqui.area?.id ?? null;
     const celda = geohash(d.lat, d.lng);
+    // C-UBICACION-PRECISA: la precisión de esta lectura viaja en el mismo UPDATE (cero escrituras extra).
+    const precisionGuardada =
+      typeof d.precision === 'number' && Number.isFinite(d.precision) ? d.precision : null;
     await db.batch([
       // C-ESCRITURAS-GPS: si la zona, el área y la celda no cambian, solo se tocan la posición y la
       // hora (una fila); los índices de la ficha se reescriben solo cuando de verdad cambian.
       soloPosicion(ficha, zona, area, celda)
         ? db
             .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+              "UPDATE repartidores SET lat = ?, lng = ?, precision_m = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
             )
-            .bind(d.lat, d.lng, u.id)
+            .bind(d.lat, d.lng, precisionGuardada, u.id)
         : db
             .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, precision_m = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
             )
-            .bind(d.lat, d.lng, zona, area, celda, u.id),
+            .bind(d.lat, d.lng, zona, area, celda, precisionGuardada, u.id),
       // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
       // viaje en curso no escribe nada (cero filas).
       ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
@@ -2454,6 +2466,8 @@ type Libre = {
   destacado?: number;
   /** C-REWARDS-PRIORIDAD: nivel de reputación, solo de los participantes del piloto. */
   nivel_rep?: string | null;
+  /** C-UBICACION-PRECISA: metros de error de su última lectura (sin dato = null). */
+  precision_m?: number | null;
 };
 
 const RANGO_NIVEL = new Map([
@@ -2474,6 +2488,8 @@ export function compararLibres(
 ): number {
   const rango = (d: Libre) => (prioridadNivel ? (RANGO_NIVEL.get(d.nivel_rep ?? '') ?? 0) : 0);
   return (
+    // C-UBICACION-PRECISA: quien tiene GPS flojo va después de quien lo tiene bueno, esté donde esté.
+    rangoPrecision(a.precision_m) - rangoPrecision(b.precision_m) ||
     Math.floor(a.km * 2) - Math.floor(b.km * 2) ||
     Number(b.en_turno ?? 0) - Number(a.en_turno ?? 0) ||
     rango(b) - rango(a) ||
@@ -2508,7 +2524,7 @@ async function libresEn(
     : 'd.zona_id = ?';
   const { results } = await db
     .prepare(
-      `SELECT d.usuario_id AS id, d.lat, d.lng, d.puntos, d.destacado,
+      `SELECT d.usuario_id AS id, d.lat, d.lng, d.puntos, d.destacado, d.precision_m,
         CASE WHEN EXISTS (SELECT 1 FROM piloto_participantes pp WHERE pp.usuario_id = d.usuario_id)
           THEN (SELECT rd.nivel_con_gracia FROM reputacion_diaria rd WHERE rd.repartidor_id = d.usuario_id
                 ORDER BY rd.fecha DESC LIMIT 1) END AS nivel_rep,
@@ -2516,6 +2532,8 @@ async function libresEn(
           AND t.inicio <= datetime('now') AND t.fin > datetime('now')) AS en_turno
       FROM repartidores d
       WHERE ${donde} AND d.conectado = 1 AND d.pausado = 0 ${filtroCeldas} AND d.lat IS NOT NULL
+      -- C-UBICACION-PRECISA: con la ubicación aproximada (más de ${PRECISION_APROXIMADA_M} m de error) no recibe pedidos.
+      AND COALESCE(d.precision_m, 0) <= ${PRECISION_APROXIMADA_M}
       -- C-CONECTADO-REAL: solo quien mandó ubicación en los últimos minutos (antes 10: fantasmas).
       AND d.ubicacion_en > datetime('now','-${MINUTOS_CONECTADO_SIN_UBICACION} minutes')
       AND NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.repartidor_id = d.usuario_id AND p.estado IN ('aceptado','listo','en_camino'))

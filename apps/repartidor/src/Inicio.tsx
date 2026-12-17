@@ -31,6 +31,8 @@ import {
   fijarViajeRastreado,
   iniciarUbicacionFondo,
 } from './ubicacionFondo';
+import { textosUbicacionPrecisa } from './textosUbicacionPrecisa';
+import { ubicacionAproximada } from './ubicacionPrecisa';
 import * as ImagePicker from 'expo-image-picker';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
@@ -77,6 +79,7 @@ import {
   paisDelCodigoZona,
   textoAMonto,
   PRECISION_MAXIMA_M,
+  PRECISION_APROXIMADA_M,
   llego,
   metrosEntre,
   textoLinea,
@@ -797,6 +800,7 @@ export function Inicio() {
   const desplazado = useRef(0);
   const motivoRef = useRef<View>(null);
   const t = enIdioma(T, idioma);
+  const tup = textosUbicacionPrecisa(idioma);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [ofertas, setOfertas] = useState<Pedido[]>([]);
   // Divoox Moto (M4): la oferta de un viaje y el viaje en curso (otra operación, no un pedido).
@@ -1184,6 +1188,26 @@ export function Inicio() {
   const [aceptoTerminos, setAceptoTerminos] = useState(false);
   // Precisión del GPS en metros (la reporta el celular); se manda con cada ubicación.
   const [precision, setPrecision] = useState<number | null>(null);
+  // C-UBICACION-PRECISA: ya conectado, si el teléfono vuelve a la ubicación aproximada (o el GPS da más de
+  // PRECISION_APROXIMADA_M de error) se avisa arriba con el botón de ajustes; el servidor tampoco le ofrece.
+  const [permisoAproximado, setPermisoAproximado] = useState(false);
+  useEffect(() => {
+    // Desconectado no se muestra nada (abajo se mira `estado.conectado`): no hace falta limpiar.
+    if (!estado?.conectado) return;
+    let vivo = true;
+    const mirar = () => void ubicacionAproximada().then((a) => vivo && setPermisoAproximado(a));
+    mirar();
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') mirar();
+    });
+    return () => {
+      vivo = false;
+      sub.remove();
+    };
+  }, [estado?.conectado]);
+  const ubicacionImprecisa =
+    !!estado?.conectado &&
+    (permisoAproximado || (precision != null && precision > PRECISION_APROXIMADA_M));
   // G2: el celular dice que la ubicación es simulada (Android); no cuenta para llegar.
   const [gpsSimulado, setGpsSimulado] = useState(false);
   const [motivoGps, setMotivoGps] = useState('');
@@ -1846,6 +1870,8 @@ export function Inicio() {
         return await cargar();
       }
       if (!(await permisoUbicacion())) return motivo(t.sinUbicacion, 'ubicacion');
+      // C-UBICACION-PRECISA: con la ubicación aproximada no se conecta (Uber y DiDi igual).
+      if (await ubicacionAproximada()) return motivo(tup.texto, 'ubicacion_precisa');
       const p = await ubicacionAlConectar();
       if (!p) return motivo(t.ubicacionTarda, 'ubicacion');
       const r = await api.pedir<{ conectado: boolean; cobertura?: string; avisoComida?: string }>(
@@ -1882,6 +1908,11 @@ export function Inicio() {
     try {
       if (!(await permisoUbicacion())) {
         setMotivoConexion({ texto: t.sinUbicacion, campo: 'ubicacion', servicio: id });
+        return false;
+      }
+      // C-UBICACION-PRECISA: con la ubicación aproximada no se conecta ningún servicio.
+      if (await ubicacionAproximada()) {
+        setMotivoConexion({ texto: tup.texto, campo: 'ubicacion_precisa', servicio: id });
         return false;
       }
       const p = await ubicacionAlConectar();
@@ -4801,6 +4832,13 @@ export function Inicio() {
           alTocar={() => abrirPapeles('inicio')}
           testID="motivo-tomar-foto"
         />
+      ) : accionMotivo === 'ajustes' ? (
+        <Boton
+          texto={tup.boton}
+          icono="settings-outline"
+          alTocar={() => void Linking.openSettings()}
+          testID="motivo-abrir-ajustes"
+        />
       ) : accionMotivo === 'datos' ? (
         <Boton
           texto={idioma === 'en' ? 'Go to My info and vehicle' : 'Ir a Mis datos y vehículo'}
@@ -4814,8 +4852,34 @@ export function Inicio() {
       ) : null}
     </View>
   ) : null;
+  const avisoUbicacionPrecisa = ubicacionImprecisa ? (
+    <View
+      testID="aviso-ubicacion-precisa"
+      accessibilityRole="alert"
+      style={{
+        backgroundColor: '#FFFFFF',
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: '#E3E6EB',
+        padding: 12,
+        gap: 10,
+      }}
+    >
+      <Text style={{ color: MARCA.colores.texto, fontSize: 16, fontWeight: '700' }}>
+        {tup.titulo}
+      </Text>
+      <Text style={{ color: MARCA.colores.texto, fontSize: 15, lineHeight: 21 }}>{tup.texto}</Text>
+      <Boton
+        texto={tup.boton}
+        icono="settings-outline"
+        alTocar={() => void Linking.openSettings()}
+        testID="aviso-abrir-ajustes"
+      />
+    </View>
+  ) : null;
   const mensajesInicio = (
     <>
+      {avisoUbicacionPrecisa}
       {estado?.activo ? lineaError : null}
       {estado?.activo ? puertas() : lineaError}
       {/* C-ASISTENTE-DRIVER: «Tus papeles», con los días que le quedan. Con la cara pendiente va

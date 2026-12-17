@@ -428,8 +428,12 @@ export function conFotosLocales(
  * Qué se le ofrece junto al motivo de «no te puedes conectar»: tomar la foto de la cara, ir a «Mis
  * datos y vehículo», o la tarjeta que ya está arriba (términos, celular, foto de control).
  */
-export function accionDeMotivo(campo: string | undefined): 'cara' | 'datos' | 'arriba' | null {
+export function accionDeMotivo(
+  campo: string | undefined,
+): 'cara' | 'datos' | 'arriba' | 'ajustes' | null {
   if (campo === 'cara') return 'cara';
+  // C-UBICACION-PRECISA: con la ubicación aproximada, el botón abre los ajustes del teléfono.
+  if (campo === 'ubicacion_precisa') return 'ajustes';
   if (campo === 'kyc' || campo === 'papeles') return 'datos';
   if (
     campo === 'terminos' ||

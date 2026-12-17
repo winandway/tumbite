@@ -31,6 +31,8 @@ import {
   SERVICIO_MOTOCARRO,
   MOTOCARRO,
   esServicioDeEnvio,
+  PRECISION_APROXIMADA_M,
+  rangoPrecision,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
 import { comisionConductor } from './finanzas/conductor';
@@ -272,6 +274,8 @@ type Candidato = {
   lng: number;
   /** C-REOFERTA-VENCIDA: ya tuvo (y dejó vencer) esta oferta; va después de los que no la vieron. */
   visto?: boolean;
+  /** C-UBICACION-PRECISA: metros de error de su última lectura (sin dato = null). */
+  precisionM?: number | null;
   /**
    * C-CANDIDATOS-JUNTOS: de dónde salió. 'tiempo_real' = lo vio el canal en vivo (app abierta);
    * 'base' = conectado con ubicación fresca en la base (app en el fondo, o sin tiempo real).
@@ -295,10 +299,14 @@ export async function candidatosParaOperacion(
   const { results } = await db
     .prepare(
       `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
+              (SELECT rp.precision_m FROM repartidores rp WHERE rp.usuario_id = e.conductor_id) AS precision_m,
               EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto
          FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
+          -- C-UBICACION-PRECISA: con la ubicación aproximada (más de ${PRECISION_APROXIMADA_M} m de error) no se ofrece
+          -- ningún viaje: aparece a kilómetros de donde está. Sin dato (apps viejas) no se castiga.
+          AND COALESCE((SELECT rp.precision_m FROM repartidores rp WHERE rp.usuario_id = e.conductor_id), 0) <= ${PRECISION_APROXIMADA_M}
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
           AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')
@@ -367,6 +375,7 @@ export async function candidatosParaOperacion(
       lng: number;
       puntos: number;
       visto: number;
+      precision_m: number | null;
     }>();
   const porId = new Map(results.map((r) => [r.conductor_id, r]));
   if (!porId.size) return { candidatos: [], fuente: 'base' };
@@ -391,12 +400,20 @@ export async function candidatosParaOperacion(
         lat: Number(r.lat),
         lng: Number(r.lng),
         visto: r.visto === 1,
+        precisionM: r.precision_m,
         fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
       };
     })
     .filter((c) => c.km <= KM_MAXIMO_OFERTA)
     // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, por cercanía y luego por puntos.
-    .sort((a, b) => Number(a.visto) - Number(b.visto) || a.km - b.km || b.puntos - a.puntos);
+    // C-UBICACION-PRECISA: con GPS flojo, después de quien lo tiene bueno (aunque esté más lejos).
+    .sort(
+      (a, b) =>
+        Number(a.visto) - Number(b.visto) ||
+        rangoPrecision(a.precisionM) - rangoPrecision(b.precisionM) ||
+        a.km - b.km ||
+        b.puntos - a.puntos,
+    );
   return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
 }
 

@@ -338,7 +338,8 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "geohash",
     "pausado",
     "creado_en",
-    "zona_base_id"
+    "zona_base_id",
+    "precision_m"
   ],
   "abandonos_repartidor": [
     "pedido_id",

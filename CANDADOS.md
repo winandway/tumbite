@@ -1297,6 +1297,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TUTORIALES-VIDEO](docs/candados/C-TUTORIALES-VIDEO.md) · C-TUTORIALES-VIDEO · Banners que llevan a un video tutorial, a una pantalla o a una guía de Docs, con el reproductor dentro de la app (13 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, panel, app Divoox, Divoox Driver, Docs y ayuda interna
 - [C-TWILIO-LLAVE](docs/candados/C-TWILIO-LLAVE.md) · C-TWILIO-LLAVE (1 nov 2026) — todos los países
 - [C-UBICACION-NO-FRENA](docs/candados/C-UBICACION-NO-FRENA.md) · Los otros caminos en el recorrido y C-UBICACION-NO-FRENA (13 oct 2026)
+- [C-UBICACION-PRECISA](docs/candados/C-UBICACION-PRECISA.md) · C-UBICACION-PRECISA · un viaje nunca se ofrece con una ubicación aproximada (17 dic 2026, Gerencia) — todos los países · servidor y Driver
 - [C-UBICACION-SIN-BUCLE](docs/candados/C-UBICACION-SIN-BUCLE.md) · C-UBICACION-SIN-BUCLE, C-PERMISOS-PRIMER-PLANO, C-REGISTRO-ERRORES, C-PUNTO-SIN-MAPA, C-SIN-PLUS-CODE y C-AVISO-BORRADOR-JUSTO · Lo que encontró el robot de Android (18 nov 2026) — todos los países
 - [C-UBICACIONES-SIN-AUTOINCREMENTO](docs/candados/C-UBICACIONES-SIN-AUTOINCREMENTO.md) · C-UBICACIONES-SIN-AUTOINCREMENTO · cada punto del GPS escribe dos filas, no tres (9 dic 2026) — todos los países · servidor
 - [C-UN-SOLO-NOMBRE](docs/candados/C-UN-SOLO-NOMBRE.md) · C-UN-SOLO-NOMBRE, C-UN-GERENTE-VENDE y C-COMISION-UNA-VEZ · La venta de saldo es del Gerente de Zona (30 nov 2026, Richard por Gerencia) — todos los países · servidor, panel, Driver, guías y guiones

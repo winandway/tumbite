@@ -467,7 +467,9 @@ CREATE TABLE IF NOT EXISTS repartidores (
   -- Pausa (18 oct 2026, C-REPARTIDOR-GRANDES): conectado pero sin recibir ofertas, como en Dasher.
   pausado INTEGER NOT NULL DEFAULT 0,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
-  zona_base_id TEXT
+  zona_base_id TEXT,
+  -- C-UBICACION-PRECISA (17 dic 2026): metros de error de la última lectura del GPS (sin dato = null).
+  precision_m REAL
 );
 
 -- Pedidos que un repartidor aceptó y no entregó (soltó o se perdió), para su tasa de finalización
