@@ -3809,6 +3809,41 @@ CREATE TABLE IF NOT EXISTS rutas_precio_noche (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-TARIFA-MADRUGADA (17 dic 2026, Richard: «en el día 3 dólares y después de las 12 de la noche 5… que se
+-- actualice en tiempo real»): el precio de MADRUGADA de una ruta fija. En la madrugada de la ciudad esa
+-- ruta cobra este precio (en vez del de noche o del recargo). Se cambia en el panel, sin publicar código.
+CREATE TABLE IF NOT EXISTS rutas_precio_madrugada (
+  ruta_id TEXT PRIMARY KEY,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-TARIFA-MADRUGADA: la madrugada de una ciudad y un servicio: sus horas (de 0 a 5 por defecto) y su
+-- recargo en puntos básicos (NULL = en la madrugada cobra la noche de siempre). Fuera de la tarifa
+-- versionada a propósito: una tarifa nueva nunca la borra. Sin fila: la noche de siempre.
+CREATE TABLE IF NOT EXISTS tarifas_madrugada (
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  recargo_pb INTEGER CHECK (recargo_pb IS NULL OR recargo_pb BETWEEN 0 AND 20000),
+  desde_h INTEGER NOT NULL DEFAULT 0 CHECK (desde_h BETWEEN 0 AND 23),
+  hasta_h INTEGER NOT NULL DEFAULT 5 CHECK (hasta_h BETWEEN 0 AND 23),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
+-- C-TABULADOR-NUCLEO (17 dic 2026): con el tabulador exacto, el grupo de la hoja que es la ciudad misma
+-- («Carreras cortas» en El Vigía): sus lugares cuentan como el núcleo. Sin fila: solo el centro.
+CREATE TABLE IF NOT EXISTS tabulador_nucleo (
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  grupo TEXT NOT NULL,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
 -- C-LISTA-PRECIOS: cada lista subida y aplicada (quién, cuándo, el antes y el después de cada ruta y la
 -- tarifa de antes), para el historial y el botón de volver a la anterior. Nunca se borra.
 CREATE TABLE IF NOT EXISTS tabulador_cargas (

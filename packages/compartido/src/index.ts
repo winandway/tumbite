@@ -174,6 +174,7 @@ export * from './invitacionEnlace';
 export * from './modeloZona';
 export * from './cuentasTrabadas';
 export * from './tiempoOferta';
+export * from './radioOferta';
 export * from './gerenteZona';
 export * from './contratoZona';
 export * from './fichaFalta';

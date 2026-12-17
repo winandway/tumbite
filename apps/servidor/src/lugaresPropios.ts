@@ -4,8 +4,10 @@ import {
   distanciaKm,
   esHoraDeNoche,
   formatearMonto,
+  franjaDePrecio,
   llanoLugar,
   recargoNocheDe,
+  recargoPbDeLaHora,
 } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -60,8 +62,18 @@ export type LugarCiudad = {
   llanos: string[];
   lat: number;
   lng: number;
-  /** Precio del tabulador (unidad menor) y dónde empieza su ruta, si tiene. */
-  precio?: { monto: number; moneda: string; servicio: string; desde: Circulo | null };
+  /**
+   * Precio del tabulador (unidad menor) y dónde empieza su ruta, si tiene. C-TARIFA-MADRUGADA: con los
+   * precios propios de noche y de madrugada de la ruta (si los tiene), como la cotización.
+   */
+  precio?: {
+    monto: number;
+    moneda: string;
+    servicio: string;
+    desde: Circulo | null;
+    noche?: number;
+    madrugada?: number;
+  };
 };
 
 /**
@@ -109,6 +121,9 @@ export type FilaRutaLugar = {
   precio: number;
   revisar: number;
   grupo: string | null;
+  /** C-TARIFA-MADRUGADA: los precios propios de noche y de madrugada de la ruta (NULL = el recargo). */
+  precio_noche?: number | null;
+  precio_madrugada?: number | null;
 };
 export type FilaNoche = {
   servicio_id: string;
@@ -116,11 +131,18 @@ export type FilaNoche = {
   noche_desde_h: number | null;
   noche_hasta_h: number | null;
   redondeo: number;
+  /** C-TARIFA-MADRUGADA: la madrugada de la ciudad y el servicio (NULL = sin fila: es noche). */
+  madrugada_pb?: number | null;
+  madrugada_desde_h?: number | null;
+  madrugada_hasta_h?: number | null;
 };
 type TarifaNoche = {
   recargoNochePb?: number;
   nocheDesdeH?: number;
   nocheHastaH?: number;
+  recargoMadrugadaPb?: number;
+  madrugadaDesdeH?: number;
+  madrugadaHastaH?: number;
   redondeo: number;
 };
 export type DatosCiudad = { lista: LugarCiudad[]; noche: Map<string, TarifaNoche> };
@@ -151,6 +173,8 @@ export function armarCiudad(
             r.desde_lat == null || r.desde_lng == null || r.desde_radio_km == null
               ? null
               : { lat: r.desde_lat, lng: r.desde_lng, radioKm: r.desde_radio_km },
+          ...(r.precio_noche != null ? { noche: r.precio_noche } : {}),
+          ...(r.precio_madrugada != null ? { madrugada: r.precio_madrugada } : {}),
         }
       : undefined;
   const lista: LugarCiudad[] = [];
@@ -191,6 +215,9 @@ export function armarCiudad(
       ...(t.recargo_noche_pb ? { recargoNochePb: t.recargo_noche_pb } : {}),
       ...(t.noche_desde_h != null ? { nocheDesdeH: t.noche_desde_h } : {}),
       ...(t.noche_hasta_h != null ? { nocheHastaH: t.noche_hasta_h } : {}),
+      ...(t.madrugada_pb != null ? { recargoMadrugadaPb: t.madrugada_pb } : {}),
+      ...(t.madrugada_desde_h != null ? { madrugadaDesdeH: t.madrugada_desde_h } : {}),
+      ...(t.madrugada_hasta_h != null ? { madrugadaHastaH: t.madrugada_hasta_h } : {}),
     });
   return { lista, noche };
 }
@@ -226,15 +253,22 @@ export async function lugaresDeLaCiudad(
         .bind(zona),
       db
         .prepare(
-          `SELECT id, servicio_id, moneda, desde_lat, desde_lng, desde_radio_km, hasta_lat, hasta_lng,
-                  hasta_nombre, precio, revisar, grupo
-             FROM rutas_precio_zona WHERE zona_id = ? AND activa = 1 ORDER BY precio, hasta_nombre LIMIT 500`,
+          `SELECT r.id, r.servicio_id, r.moneda, r.desde_lat, r.desde_lng, r.desde_radio_km, r.hasta_lat,
+                  r.hasta_lng, r.hasta_nombre, r.precio, r.revisar, r.grupo,
+                  n.precio AS precio_noche, m.precio AS precio_madrugada
+             FROM rutas_precio_zona r
+             LEFT JOIN rutas_precio_noche n ON n.ruta_id = r.id
+             LEFT JOIN rutas_precio_madrugada m ON m.ruta_id = r.id
+            WHERE r.zona_id = ? AND r.activa = 1 ORDER BY r.precio, r.hasta_nombre LIMIT 500`,
         )
         .bind(zona),
       db
         .prepare(
-          `SELECT servicio_id, recargo_noche_pb, noche_desde_h, noche_hasta_h, redondeo
-             FROM tarifas_viaje WHERE zona_id = ? AND activa = 1 LIMIT 20`,
+          `SELECT t.servicio_id, t.recargo_noche_pb, t.noche_desde_h, t.noche_hasta_h, t.redondeo,
+                  m.recargo_pb AS madrugada_pb, m.desde_h AS madrugada_desde_h, m.hasta_h AS madrugada_hasta_h
+             FROM tarifas_viaje t
+             LEFT JOIN tarifas_madrugada m ON m.zona_id = t.zona_id AND m.servicio_id = t.servicio_id
+            WHERE t.zona_id = ? AND t.activa = 1 LIMIT 20`,
         )
         .bind(zona),
     ])
@@ -252,8 +286,8 @@ export async function lugaresDeLaCiudad(
 }
 
 const TEXTOS = {
-  es: { zona: 'Precio de la zona', noche: 'nocturna', moto: ' en moto' },
-  en: { zona: 'Local fixed price', noche: 'night', moto: ' by moto' },
+  es: { zona: 'Precio de la zona', noche: 'nocturna', madrugada: 'de madrugada', moto: ' en moto' },
+  en: { zona: 'Local fixed price', noche: 'night', madrugada: 'late night', moto: ' by moto' },
 } as const;
 
 /**
@@ -275,17 +309,30 @@ export function sugerenciaDeLugar(
   let monto: number | null = null;
   if (p && aplica) {
     const tarifa = noche.get(p.servicio);
-    const deNoche = Boolean(
-      tarifa?.recargoNochePb &&
-      esHoraDeNoche(
-        op.ahora ?? new Date(),
-        ciudad.zonaHoraria,
-        tarifa.nocheDesdeH,
-        tarifa.nocheHastaH,
-      ),
+    const ahora = op.ahora ?? new Date();
+    const tz = ciudad.zonaHoraria;
+    // C-TARIFA-MADRUGADA: el mismo precio que la cotización: el propio de la ruta en su franja (madrugada
+    // o noche) y si no, el recargo de la ciudad a esa hora.
+    const conMadrugada = tarifa?.recargoMadrugadaPb != null || p.madrugada != null;
+    const franja = tarifa ? franjaDePrecio(ahora, tz, tarifa, conMadrugada) : 'dia';
+    const nocheCiudad = Boolean(
+      tarifa && esHoraDeNoche(ahora, tz, tarifa.nocheDesdeH, tarifa.nocheHastaH),
     );
-    monto = deNoche && tarifa ? p.monto + recargoNocheDe(p.monto, tarifa) : p.monto;
-    detalle = `${detalle}${p.servicio === 'moto' ? t.moto : ''}: ${formatearMonto(monto, p.moneda, op.idioma)}${deNoche ? ` (${t.noche})` : ''}`;
+    const propio =
+      franja === 'madrugada' && p.madrugada != null
+        ? p.madrugada
+        : franja !== 'dia' && nocheCiudad && p.noche != null
+          ? p.noche
+          : null;
+    const recargo = tarifa
+      ? recargoNocheDe(p.monto, {
+          recargoNochePb: recargoPbDeLaHora(ahora, tz, tarifa),
+          redondeo: tarifa.redondeo,
+        })
+      : 0;
+    monto = propio != null && propio > p.monto ? propio : p.monto + recargo;
+    const marca = monto > p.monto ? (franja === 'madrugada' ? t.madrugada : t.noche) : null;
+    detalle = `${detalle}${p.servicio === 'moto' ? t.moto : ''}: ${formatearMonto(monto, p.moneda, op.idioma)}${marca ? ` (${marca})` : ''}`;
   }
   return {
     id: l.id,

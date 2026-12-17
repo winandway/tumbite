@@ -2740,6 +2740,9 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa oferta ya venció.', 'That offer has expired.'],
   ['Esa ruta ya no se puede aceptar.', 'That route can no longer be accepted.'],
   ['Esa oferta ya venció o cambió.', 'That offer expired or changed.'],
+  // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida».
+  ['Un decimal como mucho.', 'One decimal place at most.'],
+  ['El radio inicial no puede pasar del techo.', 'The starting radius can’t be over the maximum.'],
   ['Ese código no es de una etiqueta de Divoox.', 'That code isn’t from a Divoox label.'],
   ['Ese paquete no es de tu ruta.', 'That package isn’t on your route.'],
   ['Ese paquete no está listo para cargarse.', 'That package isn’t ready to be loaded.'],
@@ -3373,6 +3376,23 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'El precio de ida y vuelta no puede ser menor que el de ida.',
     'The round-trip price can’t be lower than the one-way price.',
+  ],
+  // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO (17 dic 2026).
+  [
+    'El precio de noche no puede ser menor que el de día.',
+    'The night price can’t be lower than the day price.',
+  ],
+  [
+    'El precio de madrugada no puede ser menor que el de día.',
+    'The late-night price can’t be lower than the day price.',
+  ],
+  [
+    'Ese grupo no tiene rutas encendidas en esta ciudad.',
+    'That group has no routes turned on in this city.',
+  ],
+  [
+    'La madrugada tiene que empezar y terminar a horas distintas.',
+    'Late night has to start and end at different hours.',
   ],
   [
     'Una parada tiene que estar en el mismo país del viaje.',

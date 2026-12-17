@@ -85,6 +85,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['RepartoTurnos.tsx', 'dispatch-order'],
   // C-OFERTA-SEGUNDOS-PANEL
   ['OfertaSegundos.tsx', 'ride-offer-seconds'],
+  // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida» de Configuración.
+  ['OfertaRadio.tsx', 'ride-offer-radius'],
   // C-PREGUNTA-CORTA: la tarjeta «Pregunta corta de las apps» de Configuración.
   ['PreguntaCorta.tsx', 'apps-quick-check'],
 ];

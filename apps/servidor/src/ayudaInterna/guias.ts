@@ -29,6 +29,7 @@ import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
+import { cobroCiudad } from './cobroCiudad';
 import { topeRegalos } from './topeRegalos';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
@@ -48,6 +49,7 @@ import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalo
 import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
+import { ofertaRadioAyuda } from './ofertaRadio';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -4573,6 +4575,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(lugaresCiudad),
         // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
         de(tabuladorSectores),
+        // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: la hoja tal cual, la ciudad y la madrugada (Viajes).
+        de(cobroCiudad),
         // Medir lugares en la calle con Driver (C-ESTOY-AQUI).
         de(medirLugares),
         de(comidaQuienPaga),
@@ -4611,6 +4615,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(repartoTurnosAyuda),
         // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
         de(ofertaSegundosAyuda),
+        // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.
+        de(ofertaRadioAyuda),
         // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
         de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.

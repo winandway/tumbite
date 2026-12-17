@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COMPONENTES_ESTADO } from '@tumbite/compartido';
+import { COMPONENTES_ESTADO, type IncidentePublico } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import {
   UMBRAL_COMPONENTE,
@@ -223,9 +223,9 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       'identificado',
       'investigando',
     ]);
-    // La barra de hoy de Pagos queda roja; la de Driver, verde.
+    // La barra de hoy de Pagos queda amarilla (el incidente duró segundos: no es una caída sostenida); la de Driver, verde.
     const pagos = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'pagos');
-    expect(pagos.dias.at(-1).nivel).toBe('caida');
+    expect(pagos.dias.at(-1).nivel).toBe('degradado');
     // Nunca «100 %»: o hay porcentaje con la caída, o (menos de 24 h observadas) no hay porcentaje.
     expect(pagos.disponibilidad).not.toBe(100);
     // Se mide desde el día en que EMPEZÓ el incidente (no «hoy»): entre las 00:00 y las 00:06 UTC el
@@ -278,14 +278,15 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(dias.find((d) => d.fecha === '2026-12-17')?.nivel).toBe('sin_datos');
     expect(dias.find((d) => d.fecha === '2026-12-18')?.nivel).toBe('operativo');
     // C-ESTADO-VENTANITA-DIA: el color sale del rango de su disponibilidad (status.claude.com):
-    // 5 caídos + 30 × 0,3 = 14 min perdidos de 1440 → 99,02 % → amarillo; 12 de 700 → rojo.
+    // 5 caídos + 30 × 0,3 = 14 min perdidos de 1440 → 99,02 % → amarillo; 12 caídos de 700 → amarillo
+    // también (C-ESTADO-BARRA-SOSTENIDA: el rojo pide 30 minutos de caída confirmada).
     const d19 = dias.find((d) => d.fecha === '2026-12-19');
     expect(d19?.nivel).toBe('degradado');
     expect(d19?.disponibilidad).toBe(99.02);
     expect([d19?.degradados, d19?.caidos]).toEqual([30, 5]);
     expect(dias.find((d) => d.fecha === '2026-12-18')?.disponibilidad).toBe(100);
     expect(dias.find((d) => d.fecha === '2026-12-17')?.disponibilidad).toBeNull();
-    expect(dias.find((d) => d.fecha === '2026-12-20')?.nivel).toBe('caida');
+    expect(dias.find((d) => d.fecha === '2026-12-20')?.nivel).toBe('degradado');
     expect(dias.find((d) => d.fecha === '2026-12-20')?.medidos).toBe(700);
     expect(dias.at(-1)?.fecha).toBe('2026-12-20');
     // Solo los minutos observados cuentan: 3580 medidos, 17 caídos y 30 × 0,3.
@@ -320,6 +321,42 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       disponibilidad: null,
       incidentes: [],
     });
+  });
+
+  it('C-ESTADO-BARRA-SOSTENIDA: rojo solo con una caída confirmada de 30 minutos o más en un servicio central', () => {
+    const ahora = Date.parse('2026-12-20T12:00:00Z');
+    const m = (web: [number, number, number], gps: [number, number, number]) =>
+      new Map([['2026-12-20', { web, gps }]]);
+    const dia = (c: 'web' | 'gps', porDia: ReturnType<typeof m>, incs: IncidentePublico[] = []) =>
+      diasDe(c, incs, ahora, porDia).dias.at(-1);
+    // 21 minutos de caída (el caso del 17 dic): amarillo, no rojo.
+    expect(dia('web', m([700, 0, 21], [700, 0, 0]))?.nivel).toBe('degradado');
+    // Mucha lentitud sin caída (241 minutos degradados el 16 dic): amarillo.
+    expect(dia('web', m([806, 242, 0], [700, 0, 0]))?.nivel).toBe('degradado');
+    // 30 minutos de caída confirmada en un servicio central: rojo.
+    expect(dia('web', m([700, 0, 30], [700, 0, 0]))?.nivel).toBe('caida');
+    // GPS no es un servicio central: aunque pase de 30 minutos, a lo más amarillo.
+    expect(dia('gps', m([700, 0, 0], [700, 0, 90]))?.nivel).toBe('degradado');
+    // Un incidente «mayor» corto no pinta rojo; uno de 30 minutos o más, sí.
+    const inc = (fin: string): IncidentePublico => ({
+      id: 'inc-m',
+      tipo: 'incidente',
+      tituloEs: 'Caída',
+      tituloEn: 'Outage',
+      gravedad: 'mayor',
+      estado: 'resuelto',
+      componentes: ['web'],
+      inicio: '2026-12-20T10:00:00Z',
+      fin,
+      finPrevisto: null,
+      actualizaciones: [],
+    });
+    expect(dia('web', m([700, 0, 0], [0, 0, 0]), [inc('2026-12-20T10:20:00Z')])?.nivel).toBe(
+      'degradado',
+    );
+    expect(dia('web', m([700, 0, 0], [0, 0, 0]), [inc('2026-12-20T10:45:00Z')])?.nivel).toBe(
+      'caida',
+    );
   });
 
   it('C-ESTADO-DISPONIBILIDAD-MEDIDA: con menos de 24 horas medidas no hay porcentaje, solo «desde cuándo»', () => {
@@ -812,13 +849,49 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
     expect(med.niveles.gps).toBe('degradado'); // 4 de 6 sin ubicación
     expect(med.niveles.notificaciones).toBe('degradado'); // 2 de 6 SMS y 5 de 12 avisos
     expect(med.niveles.pagos).toBe('operativo');
-    expect(med.detalle.despacho).toContain('6 de 12 ofertas vencidas');
+    expect(med.detalle.despacho).toContain('6 de 12 pedidos o viajes sin conductor');
     await guardarMedicion(m.DB, med);
     olvidarCacheEstado(m.DB);
     // El público ve el nivel, nunca los números.
     const pub = await m.llamar('GET', '/datos/estado-publico');
     expect(pub.datos.general).toBe('degradado');
-    expect(JSON.stringify(pub.datos)).not.toContain('ofertas vencidas');
+    expect(JSON.stringify(pub.datos)).not.toContain('sin conductor');
+  });
+
+  it('C-ESTADO-DESPACHO-POR-VIAJE: un solo viaje que pasa por doce conductores no es caída; muchos viajes sin conductor sí', async () => {
+    const m = mundo();
+    await equipo(m);
+    await sql(m, 'PRAGMA foreign_keys = OFF');
+    // Un viaje de Moto ofrecido a doce conductores que no responden: 12 ofertas vencidas, UN viaje.
+    for (let i = 0; i < 12; i++)
+      await sql(
+        m,
+        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en)
+         VALUES ('opuno', ?, 'v', 'vencida', datetime('now'), datetime('now', '-2 minutes'))`,
+        `c${i}`,
+      );
+    const uno = await medir(m.DB);
+    expect(uno.niveles.despacho).toBe('operativo');
+    expect(uno.detalle.despacho).toContain('1 de 1 pedidos o viajes sin conductor');
+    // Doce viajes distintos, todos sin conductor: eso sí es el despacho caído.
+    for (let i = 0; i < 12; i++)
+      await sql(
+        m,
+        `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en)
+         VALUES (?, 'c', 'v', 'vencida', datetime('now'), datetime('now', '-2 minutes'))`,
+        `opx${i}`,
+      );
+    const muchos = await medir(m.DB);
+    expect(muchos.niveles.despacho).toBe('caida');
+    // Un viaje que al final aceptó el conductor doce no cuenta como sin conductor.
+    await sql(m, `DELETE FROM ofertas_operacion WHERE operacion_id LIKE 'opx%'`);
+    await sql(
+      m,
+      `INSERT INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en, creada_en)
+       VALUES ('opuno', 'c13', 'v', 'aceptada', datetime('now'), datetime('now', '-1 minutes'))`,
+    );
+    const aceptado = await medir(m.DB);
+    expect(aceptado.detalle.despacho).toContain('0 de 1 pedidos o viajes sin conductor');
   });
 
   it('pagos atascados y entregas de Flex atrasadas suben su servicio', async () => {

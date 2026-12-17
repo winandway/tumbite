@@ -8,7 +8,8 @@ import {
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
   MINUTOS_PARA_DISPONIBILIDAD,
-  nivelDeDisponibilidad,
+  COMPONENTES_CENTRALES,
+  nivelDelDia,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -292,12 +293,17 @@ async function leerSenales(db: D1Database): Promise<Lecturas> {
           AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')`,
     ),
     db.prepare(
-      `SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'vencida'), 0) AS vencidas,
-              COALESCE(SUM(aviso_estado IS NOT NULL), 0) AS avisos,
-              COALESCE(SUM(aviso_estado = 'no_enviado'), 0) AS sin_aviso
-         FROM ofertas_operacion
-        WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) - 500 FROM ofertas_operacion)
-          AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')`,
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(CASE WHEN aceptadas = 0 AND vencidas > 0 THEN 1 ELSE 0 END), 0) AS vencidas,
+              COALESCE(SUM(avisos), 0) AS avisos, COALESCE(SUM(sin_aviso), 0) AS sin_aviso
+         FROM (SELECT operacion_id, COALESCE(SUM(estado = 'aceptada'), 0) AS aceptadas,
+                      COALESCE(SUM(estado = 'vencida'), 0) AS vencidas,
+                      COALESCE(SUM(aviso_estado IS NOT NULL), 0) AS avisos,
+                      COALESCE(SUM(aviso_estado = 'no_enviado'), 0) AS sin_aviso
+                 FROM ofertas_operacion
+                WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) - 500 FROM ofertas_operacion)
+                  AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')
+                GROUP BY operacion_id)`,
     ),
     db.prepare(
       `SELECT COUNT(*) AS n FROM ofertas_operacion
@@ -380,7 +386,7 @@ export async function medir(db: D1Database, ahora = Date.now()): Promise<Medicio
     sube(
       'despacho',
       nivelPorProporcion(vencidas, total, U.despacho),
-      `${vencidas} de ${total} ofertas vencidas en 15 min (${pct(vencidas, total)})`,
+      `${vencidas} de ${total} pedidos o viajes sin conductor en 15 min (${pct(vencidas, total)})`,
     );
     sube(
       'despacho',
@@ -772,7 +778,8 @@ export function diasDe(
     const finDia = Math.min(ini + DIA_MS, ahora);
     const fecha = new Date(ini).toISOString().slice(0, 10);
     const [medidos, degradados, caidos] = porDia.get(fecha)?.[componente] ?? [0, 0, 0];
-    let nivelIncidente: NivelEstado | null = null;
+    let hayIncidenteDia = false;
+    let minutosMayor = 0;
     let minutosIncidente = 0;
     let perdidoIncidente = 0;
     const incidentesDia: string[] = [];
@@ -781,10 +788,11 @@ export function diasDe(
       const b = Math.min(i.fin ? Date.parse(i.fin) : ahora, finDia);
       if (b <= a) continue;
       const n = NIVEL_DE_GRAVEDAD[i.gravedad];
-      nivelIncidente = nivelIncidente ? peorNivel(nivelIncidente, n) : n;
+      hayIncidenteDia = true;
       incidentesDia.push(i.id);
       const m = (b - a) / 60_000;
       minutosIncidente += m;
+      if (n === 'caida') minutosMayor += m;
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
@@ -804,10 +812,13 @@ export function diasDe(
     perdidos += perdDia;
     const dispDia =
       obsDia > 0 ? Math.max(0, Math.floor((1 - perdDia / obsDia) * 10_000) / 100) : null;
-    // El color, por el rango de su disponibilidad; un incidente publicado ese día nunca queda en verde.
-    let nivel: NivelEstado = dispDia === null ? 'sin_datos' : nivelDeDisponibilidad(dispDia);
-    if (nivelIncidente)
-      nivel = nivel === 'sin_datos' ? nivelIncidente : peorNivel(nivel, nivelIncidente);
+    // C-ESTADO-BARRA-SOSTENIDA: rojo solo con una caída confirmada y sostenida de un servicio central.
+    const nivel = nivelDelDia({
+      disponibilidad: dispDia,
+      central: COMPONENTES_CENTRALES.includes(componente),
+      minutosCaida: Math.max(caidos, minutosMayor),
+      hayIncidente: hayIncidenteDia,
+    });
     dias.push({
       fecha,
       nivel,

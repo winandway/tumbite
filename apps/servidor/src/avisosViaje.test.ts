@@ -209,7 +209,7 @@ describe('C-AVISOS-VIAJE · el pasajero recibe cada paso de su viaje', () => {
       .run();
     await repartirOperaciones(m.extra as unknown as Env, m.DB);
     expect((await avisos(cliente.id, 'sin_conductor'))[0]?.titulo_es).toBe(
-      'No encontramos conductor',
+      'No hay conductores cerca',
     );
   });
 

@@ -224,7 +224,9 @@ describe('C-SIN-CONDUCTORES-CERCA · el pasajero sabe antes de pedir', () => {
 describe('C-SIN-CONDUCTORES-CERCA · Camila llama a los desconectados más cercanos', () => {
   it('de 5 en 5 por cercanía; cada 60 segundos los 5 siguientes; para al cancelarse', async () => {
     const { m, pedir, llamados, atras, cancelar } = await escenario();
-    const kms = [9, 1, 7, 3, 11, 5, 2, 8, 4, 6, 10, 12];
+    // C-RADIO-OFERTA-PRECIO: todos dentro del tope del viaje (unos 7 km de largo, Carro): Camila no
+    // llama a nadie más lejos (lo prueba radioOferta.test.ts).
+    const kms = [4.5, 1, 3.5, 1.5, 5.5, 2.5, 1.2, 4, 2, 3, 5, 6];
     const cond = [];
     for (const km of kms) cond.push(await desconectado(m, km));
     const porKm = [...cond].sort((a, b) => a.km - b.km).map((c) => c.id);

@@ -2360,6 +2360,28 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "rutas_precio_madrugada": [
+    "ruta_id",
+    "precio",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "tarifas_madrugada": [
+    "zona_id",
+    "servicio_id",
+    "recargo_pb",
+    "desde_h",
+    "hasta_h",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "tabulador_nucleo": [
+    "zona_id",
+    "servicio_id",
+    "grupo",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "tabulador_cargas": [
     "id",
     "zona_id",

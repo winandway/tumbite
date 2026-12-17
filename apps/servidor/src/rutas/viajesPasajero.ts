@@ -47,6 +47,7 @@ import {
   cotizarViaje,
   conRecargoNoche,
   esHoraDeNoche,
+  franjaDePrecio,
   esquemaCotizarViaje,
   direccionConReferencia,
   esquemaTarifaViaje,
@@ -722,7 +723,8 @@ export async function cotizarParaCliente(
   const fila = await tarifaActiva(db, d.servicio, zona.id);
   if (!fila)
     throw new ErrorDatos('Este servicio todavía no tiene precio en tu ciudad.', 'servicio', 409);
-  const normal = filaATarifa(fila);
+  // C-TARIFA-MADRUGADA: la madrugada de la ciudad viaja dentro de la tarifa (y de su copia en la cotización).
+  const normal = { ...filaATarifa(fila), ...(await madrugadaDeCiudad(db, zona.id, d.servicio)) };
   // C-CARGA: Carga es un envío con vehículo (pick-up por defecto) y ayudantes.
   const esCarga = d.servicio === 'carga';
   // C-MOTOCARGA: Motocarga también es un envío (con su propia tarifa, sin vehículo que elegir).
@@ -839,13 +841,24 @@ export async function cotizarParaCliente(
     // C-RECARGO-NOCHE: primero el más bajo de los dos de día, después el recargo de la noche. Así de
     // noche el precio nunca pasa el de la zona por (1 + recargo).
     // C-LISTA-PRECIOS: la ruta con su precio de noche cobra ese precio de noche.
-    const conNoche = conPrecioNocheRuta(
-      deDia,
-      conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
-      categoria === 'estandar' ? rutaZona : null,
-      esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
-      vuelta,
-    );
+    // C-TARIFA-MADRUGADA: en la madrugada, el precio de madrugada de la ruta o el recargo de madrugada.
+    const rutaFranjas = categoria === 'estandar' ? rutaZona : null;
+    const conMadrugada =
+      t.recargoMadrugadaPb != null ||
+      (rutaFranjas?.precio_madrugada != null && deDia.precioZonaId === rutaFranjas.id);
+    const franja = franjaDePrecio(cuando, zona.zonaHoraria, t, conMadrugada);
+    const conNoche = {
+      ...conPrecioNocheRuta(
+        deDia,
+        conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
+        rutaFranjas,
+        franja,
+        vuelta,
+        esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
+      ),
+      ...(conMadrugada ? { franjaPrecio: franja } : {}),
+      ...(conMadrugada && t.recargoMadrugadaPb == null ? { conMadrugada: 1 } : {}),
+    };
     // C-CARGA: los ayudantes suman su monto fijo (sin recargo dinámico ni nocturno).
     if (!esCarga) return conNoche;
     const ayudantes = montoAyudantes(normal, ayudantesN);
@@ -1013,8 +1026,14 @@ export async function cotizarParaCliente(
         }
       : null,
     // C-RECARGO-NOCHE: la app dice «Tarifa nocturna (+30 %)» en una línea clara antes de pedir.
+    // C-TARIFA-MADRUGADA: `madrugada` dice que el recargo es el de la madrugada (la app de hoy sigue
+    // diciendo «Tarifa nocturna»; la nueva puede decir «Tarifa de madrugada»).
     recargoNoche: desglose.recargoNoche
-      ? { pb: desglose.recargoNochePb ?? 0, monto: desglose.recargoNoche }
+      ? {
+          pb: desglose.recargoNochePb ?? 0,
+          monto: desglose.recargoNoche,
+          ...(desglose.franjaPrecio === 'madrugada' ? { madrugada: true } : {}),
+        }
       : null,
     precioCambio: anterior != null && anterior.total !== desglose.total,
     ...(anterior != null && anterior.total !== desglose.total
@@ -1106,6 +1125,9 @@ export async function cotizarParaCliente(
           zonaId: zona.id,
           lat: d.origen.lat,
           lng: d.origen.lng,
+          // C-RADIO-OFERTA-PRECIO: el tope de ESTE viaje (sale de su largo), el mismo del despacho.
+          pais: zona.pais,
+          kmViaje: ruta.distanciaM / 1000,
         })
       : null;
   return {
@@ -1138,17 +1160,53 @@ export function exigirNocheDeLaReserva(
   ahora: Date = new Date(),
 ): void {
   const t = tarifaDeCopia(cot.tarifa_json);
-  if (!t?.recargoNochePb) return;
+  // C-TARIFA-MADRUGADA: con madrugada (de la ciudad o de la ruta) se compara la franja: día, noche o
+  // madrugada. Sin ella, como siempre: noche o día.
+  const conMadrugada = t?.recargoMadrugadaPb != null || conMadrugadaEn(cot.desglose_json);
+  if (!t || (!t.recargoNochePb && !conMadrugada)) return;
   const declarada = horaDeclarada(cot.desglose_json);
   if (!declarada) return;
   const zona = zonaHoraria ?? 'UTC';
-  const noche = (x: Date) => esHoraDeNoche(x, zona, t.nocheDesdeH, t.nocheHastaH);
+  const noche = (x: Date) => franjaDePrecio(x, zona, t, conMadrugada);
   if (noche(new Date(declarada)) !== noche(programadoPara ? new Date(programadoPara) : ahora))
     throw new ErrorDatos(
       'El precio cambia a esa hora por la tarifa nocturna. Revisa el precio antes de reservar.',
       'cotizacionId',
       409,
     );
+}
+
+/** C-TARIFA-MADRUGADA: ¿la cotización cobró con el precio de madrugada de una ruta? */
+function conMadrugadaEn(json: string | null): boolean {
+  try {
+    return (JSON.parse(json ?? '{}') as DesgloseViaje).conMadrugada === 1;
+  } catch (e) {
+    console.error('viajes: desglose dañado en la cotización', e);
+    return false;
+  }
+}
+
+/**
+ * C-TARIFA-MADRUGADA: la madrugada de la ciudad y el servicio (una fila o ninguna): sus horas y su
+ * recargo, en la forma de la tarifa. Sin fila, nada (la madrugada es noche, como siempre).
+ */
+export async function madrugadaDeCiudad(
+  db: D1Database,
+  zonaId: string,
+  servicio: string,
+): Promise<Pick<TarifaViaje, 'recargoMadrugadaPb' | 'madrugadaDesdeH' | 'madrugadaHastaH'>> {
+  const f = await db
+    .prepare(
+      'SELECT recargo_pb, desde_h, hasta_h FROM tarifas_madrugada WHERE zona_id = ? AND servicio_id = ?',
+    )
+    .bind(zonaId, servicio)
+    .first<{ recargo_pb: number | null; desde_h: number; hasta_h: number }>();
+  if (!f) return {};
+  return {
+    ...(f.recargo_pb != null ? { recargoMadrugadaPb: f.recargo_pb } : {}),
+    madrugadaDesdeH: f.desde_h,
+    madrugadaHastaH: f.hasta_h,
+  };
 }
 
 /** C-RECARGO-NOCHE: la hora reservada que declaró la cotización (null si no la declaró). */

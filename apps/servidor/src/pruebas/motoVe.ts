@@ -198,6 +198,15 @@ export async function conductorListoEn(
       },
       body: JSON.stringify(cuerpo),
     });
+    // C-RADIO-OFERTA-PRECIO: terminó en el destino; vuelve a su punto de partida, donde las pruebas
+    // piden el siguiente viaje (como el conductor real, que regresa a su zona). Sin esto, el siguiente
+    // viaje corto ya no le llega: queda fuera del radio, que depende del largo del viaje.
+    if (nombre === 'terminar' && r.ok)
+      await e.m.DB.prepare(
+        "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      )
+        .bind(ORIGEN.lat, ORIGEN.lng, rep.id)
+        .run();
     return { estado: r.status, datos: (await r.json()) as Record<string, unknown> };
   };
   return { rep, vehiculo, yo, equipo, paso };

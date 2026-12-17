@@ -111,6 +111,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona': 'viajes.configurar',
   'PUT /admin/viajes/precios-zona/:id': 'viajes.configurar',
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
+  // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: cómo cobra un servicio en una ciudad (en vivo).
+  'GET /admin/viajes/cobro-ciudad': 'viajes.ver',
+  'PUT /admin/viajes/cobro-ciudad': 'viajes.configurar',
+  'PUT /admin/viajes/grupo-sectores': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
   // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad, importar y calibrar la tarifa.
@@ -742,6 +746,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
   'GET /admin/oferta-segundos': 'config.ver',
   'PUT /admin/oferta-segundos': 'config.editar',
+  'GET /admin/oferta-radio': 'config.ver',
+  'PUT /admin/oferta-radio': 'config.editar',
   // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
   'GET /admin/pregunta-corta': 'config.ver',
   'PUT /admin/pregunta-corta': 'config.editar',
@@ -1011,6 +1017,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/viajes/precios-zona': CONFIG,
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
+  'GET /admin/viajes/cobro-ciudad': CONFIG,
+  'PUT /admin/viajes/cobro-ciudad': CONFIG,
+  'PUT /admin/viajes/grupo-sectores': CONFIG,
   'GET /admin/tabulador': CONFIG,
   // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
   'GET /admin/tabulador/sectores': CONFIG,
@@ -1524,6 +1533,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/reparto-turnos': CONFIG,
   'GET /admin/oferta-segundos': CONFIG,
   'PUT /admin/oferta-segundos': CONFIG,
+  'GET /admin/oferta-radio': CONFIG,
+  'PUT /admin/oferta-radio': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,
   'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/sms-respaldo-viaje': CONFIG,
