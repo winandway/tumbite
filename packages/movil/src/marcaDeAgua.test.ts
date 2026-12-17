@@ -54,12 +54,14 @@ describe('C-MARCA-DE-AGUA', () => {
           'grep',
           '-l',
           '-E',
-          'FLAG_SECURE|expo-screen-capture|preventScreenCapture|usePreventScreenCapture|setSecure\\(',
+          // El USO en código (no la mención en un comentario que explica que está prohibido).
+          'LayoutParams\\.FLAG_SECURE|addFlags\\(.*FLAG_SECURE|"expo-screen-capture"|from \'expo-screen-capture\'|preventScreenCaptureAsync\\(|usePreventScreenCapture\\(|setSecure\\(',
           '--',
           'apps',
           'packages',
-          ':!*.test.ts',
           ':!*.md',
+          // Esta misma prueba escribe los patrones que busca.
+          ':!packages/movil/src/marcaDeAgua.test.ts',
         ],
         { cwd: RAIZ, encoding: 'utf8' },
       );
