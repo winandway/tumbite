@@ -392,6 +392,12 @@ export const MENSAJES_EN = new Map<string, string>([
     'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.',
     'What’s left to pay is too little to split. Choose Pago Móvil or Cash.',
   ],
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): anular un cargo a un pasajero desde el panel.
+  [
+    'Escribe el motivo de la anulación (10 letras o más).',
+    'Write the reason for canceling the charge (10 letters or more).',
+  ],
+  ['No encontramos esa deuda.', 'We couldn’t find that charge.'],
   // C-GERENTE-ZONA (30 nov 2026): Gerentes de Zona, su acuerdo y sus liquidaciones.
   ['Ese Gerente de Zona ya no tiene el cargo.', 'That Zone Manager no longer holds the role.'],
   ['No encontramos ese Gerente de Zona.', 'We couldn’t find that Zone Manager.'],

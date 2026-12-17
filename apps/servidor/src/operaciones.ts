@@ -282,11 +282,22 @@ export async function cambiarEstadoViaje(
   const sinParadas = a.sinParadasPendientes
     ? ` AND NOT EXISTS (SELECT 1 FROM paradas_viaje p WHERE p.operacion_id = ?1 AND p.estado IN ('pendiente', 'en_parada'))`
     : '';
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): solo el conductor ASIGNADO de ese viaje mueve sus pasos
+  // (llegué, inicié, terminé, no se presentó) y solo el cliente DUEÑO lo cancela o pide otro. Se
+  // comprueba en la MISMA sentencia que cambia el estado, no antes: un paso viejo de quien ya soltó
+  // el viaje (guardado sin señal, reintentado tarde) no puede mover el viaje del conductor nuevo.
+  // El sistema y soporte no tienen dueño que comprobar.
+  const dueno =
+    a.actor === 'conductor'
+      ? ` AND (SELECT o.conductor_id FROM operaciones o WHERE o.id = ?1) = ?4`
+      : a.actor === 'cliente'
+        ? ` AND (SELECT o.cliente_id FROM operaciones o WHERE o.id = ?1) = ?4`
+        : '';
   const r = await db
     .prepare(
       `UPDATE viajes
           SET estado = ?2, ultimo_actor = ?3, ultimo_actor_id = ?4, ultima_clave = ?5, motivo_transicion = ?6
-        WHERE operacion_id = ?1 AND estado = ?7${sinParadas}`,
+        WHERE operacion_id = ?1 AND estado = ?7${sinParadas}${dueno}`,
     )
     .bind(
       a.operacionId,
