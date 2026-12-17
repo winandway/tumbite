@@ -14,6 +14,7 @@ import { notificar } from './notificaciones';
 import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { gerenteOficialDe } from './equipoAutomatico';
+import { flotaDe } from './socioFlota';
 import { operacionesParaElEquipo } from './gerentesOperaciones';
 import { decidirUbicacionLider, ubicacionLiderDe } from './permisoUbicacionEquipo';
 import {
@@ -541,7 +542,10 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
   const { nuevo, cargo } = g;
   // C-GERENTE-VE-CON-PERMISO: quién puede verlo en el mapa y qué decidió.
   const ubicacionLider = await ubicacionLiderDe(db, u.id);
-  if (!cargo) return c.json({ tipo: 'soporte' as const, nuevo, gerente: null, ubicacionLider });
+  // C-FLEET-PARTNER-VISIBLE: «Tu flota: …» en Cuenta. Solo el conductor la ve, nunca el pasajero.
+  const flota = await flotaDe(db, u.id).then((f) => (f ? { nombre: f.nombre } : null));
+  if (!cargo)
+    return c.json({ tipo: 'soporte' as const, nuevo, gerente: null, ubicacionLider, flota });
   const { contacto, atencion } = g;
   const { nombre, telefono, waDigitos } = atencion;
   const pm = usaPagoMovil(cargo.pais) && contacto?.pm_banco ? contacto : null;
@@ -549,6 +553,7 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
     tipo: 'gerente' as const,
     nuevo,
     ubicacionLider,
+    flota,
     gerente: {
       nombre,
       iniciales: iniciales(nombre),

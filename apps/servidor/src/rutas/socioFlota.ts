@@ -10,7 +10,9 @@ import {
   cobroSemanalEncendido,
 } from '../flotaRegimen';
 import {
+  TOPE_LOTE_FLOTA,
   agregarAFlota,
+  agregarLoteAFlota,
   buscarParaFlota,
   crearSocioFlota,
   historialFlota,
@@ -115,6 +117,30 @@ socioFlota.post('/admin/socios-flota/:id/conductores', async (c) => {
     autorId: u.id,
   });
   return c.json({ ok: true, ...r }, 201);
+});
+
+/**
+ * C-FLEET-PARTNER-VISIBLE: la lista del Fleet Partner, cargada en bloque. Llegan los conductores ya
+ * elegidos en el buscador (uno por línea); a cada uno se le da de alta como siempre y a quien no se
+ * puede se le dice por qué, sin frenar a los demás.
+ */
+socioFlota.post('/admin/socios-flota/:id/conductores/lote', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      usuarioIds: z
+        .array(z.string().min(1).max(64))
+        .min(1)
+        .max(TOPE_LOTE_FLOTA, `Son ${TOPE_LOTE_FLOTA} conductores como máximo por vez.`),
+    }),
+  );
+  const r = await agregarLoteAFlota(c.env, base(c), {
+    socioId: c.req.param('id'),
+    usuarioIds: d.usuarioIds,
+    autorId: u.id,
+  });
+  return c.json(r);
 });
 
 socioFlota.delete('/admin/socios-flota/:id/conductores/:usuario', async (c) => {

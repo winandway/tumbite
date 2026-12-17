@@ -12,11 +12,17 @@ import {
 } from '@tumbite/movil';
 import { ListaAgentesCerca, useAgentesCerca } from '../grandes/AgentesCerca';
 import { type MiGerente, TarjetaGerenteCuenta } from '../grandes/TuGerente';
-import { piezasZonaYSoporte } from './piezasZonaYSoporte';
+import { flotaDelConductor, piezasZonaYSoporte } from './piezasZonaYSoporte';
 
 const T = {
-  es: { titulo: 'Tu zona y soporte' },
-  en: { titulo: 'Your zone and support' },
+  es: {
+    titulo: 'Tu zona y soporte',
+    flota: (n: string) => `Tu flota: ${n} · Fleet Partner`,
+  },
+  en: {
+    titulo: 'Your zone and support',
+    flota: (n: string) => `Your fleet: ${n} · Fleet Partner`,
+  },
 };
 
 /**
@@ -56,7 +62,9 @@ export function ZonaYSoporteDriver({
     miGerente,
     agentes: agentes.length,
   });
-  if (!p.visible) return null;
+  // C-FLEET-PARTNER-VISIBLE: la flota va primero; con ella, el bloque se ve aunque no tenga nada más.
+  const flota = flotaDelConductor(miGerente);
+  if (!p.visible && !flota) return null;
   return (
     <View testID="cuenta-zona-soporte" style={{ gap: 10 }}>
       <Text
@@ -65,6 +73,16 @@ export function ZonaYSoporteDriver({
       >
         {t.titulo}
       </Text>
+      {flota ? (
+        <ListaDriver testID="cuenta-lista-flota">
+          <FilaDriver
+            primera
+            icono="car-sport-outline"
+            titulo={t.flota(flota)}
+            testID="cuenta-tu-flota"
+          />
+        </ListaDriver>
+      ) : null}
       {p.grupo && tz ? (
         <ListaDriver testID="cuenta-lista-grupo-zona">
           <FilaDriver

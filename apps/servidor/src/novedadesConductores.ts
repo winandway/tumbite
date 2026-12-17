@@ -4,6 +4,7 @@
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_17_viajes_cerca from './novedades/novedad-2026-12-17-viajes-cerca';
+import novedad_2026_12_17_tu_flota from './novedades/novedad-2026-12-17-tu-flota';
 import novedad_2026_12_17_oferta_boton_fijo from './novedades/novedad-2026-12-17-oferta-boton-fijo';
 import novedad_2026_12_17_madrugada_el_vigia from './novedades/novedad-2026-12-17-madrugada-el-vigia';
 import novedad_2026_12_17_driver_mapa_y_pocos_megas from './novedades/novedad-2026-12-17-driver-mapa-y-pocos-megas';
@@ -33,6 +34,7 @@ export type { NovedadConductores } from './novedades/tipo';
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_17_viajes_cerca,
+  novedad_2026_12_17_tu_flota,
   novedad_2026_12_17_oferta_boton_fijo,
   novedad_2026_12_17_madrugada_el_vigia,
   novedad_2026_12_17_driver_mapa_y_pocos_megas,

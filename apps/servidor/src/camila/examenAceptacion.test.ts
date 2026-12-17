@@ -192,7 +192,8 @@ describe('C-CAMILA-TARIFAS-DE-LA-BASE: el tabulador y la tarifa nocturna salen d
     const dia = await e.precioDe('KM 9');
     expect(r.datos.respuesta).toContain(`KM 9: ida ${formatearMonto(dia, 'USD', 'es')} de día`);
     expect(r.datos.respuesta).toContain('Tarifa nocturna: 30 % más');
-    expect(r.datos.respuesta).toContain('/es/city/el-vigia/prices');
+    // C-TABULADOR-PRIVADO: ya no manda a ninguna página con la lista de precios.
+    expect(r.datos.respuesta).not.toContain('/prices');
     // C-LUGARES-PROPIOS: los puntos de la hoja ya son reales; la prueba marca uno como dudoso.
     // La semilla de lugares (que corrige los puntos) corre antes, para que no borre la marca.
     await sembrarLugaresVigia(e.m.DB);
