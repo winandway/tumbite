@@ -480,9 +480,11 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // zona y en el resumen de servicios que la ruta lee (igual que Carga y Agua).
       // +16 (13 dic 2026, C-MOTOCARRO): un servicio más en el catálogo (Motocarro, +15 como la
       // Motocarga) y la marca de su semilla en `config` (+1).
+      // +2 (16 dic 2026, C-SMS-RESPALDO-VIAJE): la tabla nueva `sms_respaldo_viaje` apunta a usuarios; el
+      // borrado de las dos cuentas de la ruta comprueba la clave de cada una (una lectura por cuenta).
       // +1 (16 dic 2026, C-FLOTA-REGIMEN): la fecha de inicio del cobro de las flotas
       // (`flota_cobro_desde`) en `config`, que la ruta recorre (una fila).
-      ['f1', 609 + 2 * objetosEsquema],
+      ['f1', 611 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -506,7 +508,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // Divoox One (dos tablas, una lectura por cuenta y tabla, por su índice).
       // +14 (13 dic 2026, C-MOTOCARGA): un servicio más (Motocarga), lo mismo que Carga.
       // +14 (13 dic 2026, C-MOTOCARRO): un servicio más (Motocarro), lo mismo que la Motocarga.
-      ['migraciones-prueba', 3_167],
+      // +7 (16 dic 2026, C-SMS-RESPALDO-VIAJE): la tabla nueva `sms_respaldo_viaje` apunta a usuarios; el
+      // borrado de las siete cuentas de la prueba comprueba su clave (una lectura por cuenta).
+      ['migraciones-prueba', 3_174],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

@@ -2,6 +2,7 @@ import { formatearMonto } from '@tumbite/compartido';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import type { Env } from './env';
 import { type Idioma, notificar } from './notificaciones';
+import { smsDeRespaldoViaje } from './smsRespaldoViaje';
 import { tieneAvisosDriver, whatsappAlConductor } from './unViajeUnConductor';
 import { AVISO } from './whatsappPlantillasAvisos';
 
@@ -348,7 +349,7 @@ export async function avisarPasoViaje(
       ...(f.pasajero_nombre ? { tercero: primerNombre(f.pasajero_nombre) } : {}),
       ...(opciones.pago ? { pago: opciones.pago } : {}),
     };
-    await notificar(
+    const entregado = await notificar(
       env,
       db,
       { id: destino, app: paraConductor ? 'repartidor' : 'cliente' },
@@ -359,6 +360,14 @@ export async function avisarPasoViaje(
         ...(paso === 'llego' ? { canal: 'llego' as const } : {}),
       }),
     );
+    // C-SMS-RESPALDO-VIAJE: «Llegué» que no sonó en ningún teléfono del pasajero va por SMS.
+    if (paso === 'llego')
+      await smsDeRespaldoViaje(env, db, {
+        operacionId,
+        pasajeroId: destino,
+        motivo: 'llego',
+        avisosEntregados: entregado.enviados,
+      });
     // C-UN-VIAJE-UN-CONDUCTOR: al conductor que no tiene avisos de Driver en el celular, el mismo
     // aviso por WhatsApp de respaldo (nunca debe ir a una recogida que ya no es suya).
     if (paraConductor && !(await tieneAvisosDriver(db, destino))) {

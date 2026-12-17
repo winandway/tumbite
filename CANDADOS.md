@@ -1225,6 +1225,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SMS-EQUIPO](docs/candados/C-SMS-EQUIPO.md) · C-SMS-EQUIPO — lo urgente también llega al equipo por SMS (1 nov 2026, EE. UU.)
 - [C-SMS-LEGAL](docs/candados/C-SMS-LEGAL.md) · C-SMS-LEGAL — la privacidad explica los mensajes de texto (31 oct 2026, EE. UU.)
 - [C-SMS-PAISES](docs/candados/C-SMS-PAISES.md) · C-SMS-PAISES — los SMS y las llamadas automáticas solo salen a los países encendidos (31 oct 2026, EE. UU.)
+- [C-SMS-RESPALDO-VIAJE](docs/candados/C-SMS-RESPALDO-VIAJE.md) · C-SMS-RESPALDO-VIAJE · Si el conductor escribe o marca «Llegué» y el aviso no sonó en ningún teléfono del pasajero, sale un SMS con el enlace del viaje (16 dic 2026, Richard por Gerencia) — todos los países (Venezuela por SMS Masivo, EE. UU. por Twilio) · servidor y panel
 - [C-SMS-VENEZUELA](docs/candados/C-SMS-VENEZUELA.md) · C-SMS-VENEZUELA: los SMS a Venezuela salen por un proveedor local, con interruptor doble, tope diario y compuerta de textos (22 nov 2026, Gerencia) — Venezuela
 - [C-SOBRE-LOS-BOTONES](docs/candados/C-SOBRE-LOS-BOTONES.md) · C-SOBRE-LOS-BOTONES y C-ENTRAR-CON-SALIDA · Nada de la app queda debajo de los botones del teléfono, y la pantalla de entrar tiene salida (14 nov 2026, Richard probando en un Xiaomi con Android 14) — todos los países
 - [C-SOCIO-FLOTA](docs/candados/C-SOCIO-FLOTA.md) · C-SOCIO-FLOTA · el código del Socio de Flota: su flota Y el Gerente de su ciudad, a la vez (16 dic 2026) — todos los países (arranca en Venezuela) · servidor, superadmin, web y panel

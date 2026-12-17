@@ -4005,6 +4005,20 @@ CREATE TABLE IF NOT EXISTS llamadas_viaje (
 );
 CREATE INDEX IF NOT EXISTS llamadas_viaje_operacion ON llamadas_viaje(operacion_id);
 
+-- C-SMS-RESPALDO-VIAJE (16 dic 2026, Richard por Gerencia): el SMS de respaldo al pasajero que no tiene
+-- avisos activos (el conductor le escribió o marcó «Llegué» y el aviso no llegó a ningún teléfono). Una
+-- fila por viaje y motivo: la llave reserva el envío ANTES de mandarlo (nunca dos por el mismo motivo)
+-- y la cuenta por persona en 24 h es el freno diario. El texto y el resultado van en sms_enviados.
+CREATE TABLE IF NOT EXISTS sms_respaldo_viaje (
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id),
+  motivo TEXT NOT NULL CHECK (motivo IN ('mensaje', 'llego')),
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  enviado INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_id, motivo)
+);
+CREATE INDEX IF NOT EXISTS sms_respaldo_viaje_persona ON sms_respaldo_viaje(usuario_id, creado_en);
+
 -- C-PIN-MATA-MAPA (8 dic 2026, orden de Richard, todos los países): dónde empezó de verdad un viaje
 -- de pasajeros y a qué distancia del punto marcado. Con el PIN correcto del pasajero el viaje
 -- empieza a cualquier distancia (el PIN prueba que el conductor está con la persona correcta). Si
