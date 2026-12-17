@@ -38,3 +38,15 @@ export function piezasZonaYSoporte({
   const conAgentes = agentes > 0;
   return { grupo, gerente, agentes: conAgentes, visible: grupo || gerente || conAgentes };
 }
+
+/**
+ * C-FLEET-PARTNER-VISIBLE (17 dic 2026, Richard por Gerencia) — todos los países · Driver. Quien está en
+ * la flota de un Fleet Partner ve su nombre en este bloque: «Tu flota: Luis Villamizar · Fleet Partner».
+ * El nombre lo dice el servidor (`/repartidor/mi-gerente`); sin flota, sin fila. Nunca llega al pasajero.
+ */
+export const flotaDelConductor = (
+  miGerente: { flota?: { nombre: string } | null } | null | undefined,
+): string | null => {
+  const n = miGerente?.flota?.nombre?.trim();
+  return n ? n : null;
+};

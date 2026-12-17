@@ -310,3 +310,69 @@ describe('C-FLOTA-REGIMEN · el dinero de la semana en «Mi flota»', () => {
     expect(await screen.findByText(/Your 3 %/)).toBeTruthy();
   });
 });
+
+describe('C-FLEET-PARTNER-VISIBLE · la lista del Fleet Partner, cargada en bloque', () => {
+  const BETO = { ...ANA, id: 'u-beto', nombre: 'Beto Ríos', placa: 'BB222BB' };
+
+  it('con la lista pegada, un solo botón agrega a todos los que salieron una vez y no están en otra flota', async () => {
+    const llamadas = servidor({
+      'POST /conductores/lote': () => ({
+        agregados: 1,
+        resultados: [
+          { usuarioId: 'u-ana', ok: true, motivo: null },
+          { usuarioId: 'u-beto', ok: false, motivo: 'Ya está en la flota de Otro Socio.' },
+        ],
+      }),
+      'GET /buscar?q=Ana': () => ({ conductores: [ANA] }),
+      'GET /buscar?q=Beto': () => ({ conductores: [BETO] }),
+      'GET /buscar?q=Luis': () => ({ conductores: [LUIS] }),
+      'GET /buscar?q=Nadie': () => ({ conductores: [] }),
+      'GET /conductores': () => ({ conductores: [], historial: [] }),
+    });
+    vi.stubGlobal('confirm', () => true);
+    render(<FlotaAgregar idioma="es" socio={{ id: 's1', nombre: 'Luis Villamizar' }} />);
+    await userEvent.type(
+      await screen.findByLabelText('Pega la lista de nombres (uno por línea)'),
+      'Ana\nBeto\nLuis\nNadie',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar la lista' }));
+    // Espera a que termine la última línea.
+    await waitFor(() =>
+      expect(screen.getByTestId('flota-linea-3').textContent).toContain('No encontramos a nadie'),
+    );
+    // Solo Ana y Beto: Luis ya está en otra flota y «Nadie» no existe.
+    const boton = await screen.findByRole('button', {
+      name: 'Agregar los 2 encontrados a la flota',
+    });
+    await userEvent.click(boton);
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.ruta.includes('/conductores/lote'))?.cuerpo).toEqual({
+        usuarioIds: ['u-ana', 'u-beto'],
+      }),
+    );
+    const aviso = await screen.findByRole('status');
+    expect(aviso.textContent).toContain('1 conductor entró a la flota.');
+    expect(aviso.textContent).toContain('1 no se pudo agregar');
+    expect(aviso.textContent).toContain('Beto Ríos: Ya está en la flota de Otro Socio.');
+  });
+
+  it('sin nadie que agregar, el botón no aparece', async () => {
+    servidor({
+      'GET /buscar?q=Luis': () => ({ conductores: [LUIS] }),
+      'GET /conductores': () => ({ conductores: [], historial: [] }),
+    });
+    render(
+      <FlotaAgregar idioma="es" socio={{ id: 's-otro-borrador', nombre: 'Luis Villamizar' }} />,
+    );
+    await userEvent.type(
+      await screen.findByLabelText('Pega la lista de nombres (uno por línea)'),
+      'Luis',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar la lista' }));
+    await screen.findByTestId('flota-linea-0');
+    await waitFor(() =>
+      expect(screen.getByTestId('flota-linea-0').textContent).toContain('Ya está en la flota'),
+    );
+    expect(screen.queryByTestId('flota-agregar-listos')).toBeNull();
+  });
+});
