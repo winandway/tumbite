@@ -166,12 +166,20 @@ describe('C-FICHA-VE-LO-QUE-LA-COLA: la ficha muestra todo lo que la cola cuenta
     // Todos los tipos que se pueden subir a un vehículo; el seguro y el registro ya se aprobaron antes.
     for (const t of ['inspeccion', 'foto_lado', 'foto_interior', 'foto_frente', 'foto_placa'])
       expect((await c.subir(t)).estado, t).toBe(201);
+    // Los tipos que la subida normal no genera hoy pero la tabla acepta (el caso de José Rangel,
+    // VE-PUE-000091, y todo lo que la cola puede contar): también deben tener su tarjeta.
+    for (const t of ['seguro_pasajeros', 'permiso_sanitario', 'foto_equipo_frio'])
+      await s.m.DB.prepare(
+        "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES (?, ?, ?, ?, 'pendiente')",
+      )
+        .bind(`x-${t}-${c.id}`, c.id, t, `vehiculos/${c.id}/${t}`)
+        .run();
     const { results: pendientes } = await s.m.DB.prepare(
       "SELECT id, tipo FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'pendiente'",
     )
       .bind(c.id)
       .all<{ id: string; tipo: string }>();
-    expect(pendientes.length).toBe(5);
+    expect(pendientes.length).toBe(8);
 
     // La ficha: cada pendiente que cuenta la cola tiene una tarjeta con su acción de aprobar o pedir.
     const ficha = await fichaKyc(s.m.DB, c.rep.id);
