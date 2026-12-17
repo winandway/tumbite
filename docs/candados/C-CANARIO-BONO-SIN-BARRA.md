@@ -1,0 +1,11 @@
+## C-CANARIO-BONO-SIN-BARRA · el canario del bono mira «listo» sin armar la barra entera de nadie (16 dic 2026, Gerencia en la emergencia de la base saturada) — todos los países · servidor
+
+- **Qué se rompió:** la tarea `canario_bono_conductor` del reloj leía 20.160 filas y tardaba 12,7 s (vuelta de las 21:40 UTC del 16 dic). Era la tarea más pesada de esa vuelta, que sumó 25.055 filas.
+- **Causa real:** de la barra de activación el canario solo usa dos respuestas: «listo» y «listo sin saldo». Para tenerlas armaba la barra entera (`barraActivacion`) de cada uno de los 10 del turno: «qué te falta», identidad, papeles del país, vehículo y la regla única. Son unas 2.000 filas por conductor. Las dos respuestas salen solo de la regla única (`veredictoTrabajo`) y de sus servicios encendidos.
+- **Qué se hizo:** la pieza `listosDe` (en `activacion.ts`) es ahora la ÚNICA que calcula «listo» y «listo sin saldo», y la usan la barra y `listosParaTrabajar`. `listosParaTrabajar` las saca para varios conductores con dos consultas en total: `veredictosTrabajo` con la lista y sus `preferencias_servicio` por `json_each`. El canario la llama una vez por hora para los del turno. NO cambió qué comprueba el canario (candidatos, «pendiente» de `bonosDeVarios`, una alerta por día, turnos de 10). Tampoco cambió nada del cálculo ni la entrega del bono. Si la lectura falla, esa hora no avisa de nadie, igual que antes cuando fallaba la barra.
+- **Filas:** antes 20.160 filas y 12,7 s por vuelta. Después: una sola pasada de la regla única para los 10, en lugar de diez barras enteras.
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - En `canarioBonoLiviano.test.ts`, «el canario no arma la barra entera de nadie» falla con el código viejo: arma 10 barras.
+  - En `bonoConductorCandado.test.ts`, «el «listo» del canario… es el mismo de la barra de cada uno» compara las dos piezas conductor por conductor sobre una base real.
+  - En producción, `canario_bono_conductor` desaparece de `pesadas` en `tareas_programadas`, porque baja de unos 2 s.
+- **Qué NO tocar:** no volver a llamar `barraActivacion` desde el canario. No calcular «listo» o «listo sin saldo» fuera de `listosDe`: si la barra cambia su regla, el canario cambia con ella. El bono es sagrado: ver bono-conductor-candado y C-BONO-CONDUCTOR-CANARIO.

@@ -1,0 +1,11 @@
+{
+  "name": "@tumbite/actualizar-play",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C-ACTUALIZAR-OBLIGATORIO: la actualización dentro de la app con el flujo inmediato de Google Play (solo Android, Play Core app-update).",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

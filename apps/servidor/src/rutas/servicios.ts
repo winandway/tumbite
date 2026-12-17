@@ -1,4 +1,5 @@
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
@@ -60,6 +61,7 @@ import {
 } from '../edadYDocumento';
 import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { baseReal } from '../agrupador';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
 import { cumpleSeguro } from '../seguroUnico';
@@ -116,6 +118,8 @@ import {
   seguroEnPlazo,
 } from '../plazoPapeles';
 import { anotarDecisionHumana } from './verificacionConductor';
+import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
+import { textoParaLike } from '../limitesD1';
 export const servicios = new Hono<{ Bindings: Env; Variables: Variables }>();
 type Db = D1Database;
 
@@ -235,6 +239,35 @@ export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[
     .bind(zonaId ?? '', zonaId ?? '', zonaId ?? '', zonaId ?? '')
     .all<Servicio>();
   return results;
+}
+
+/**
+ * C-PREGUNTA-CORTA (F0-6, 16 dic 2026): la lista de servicios de una ciudad se guarda un minuto por base,
+ * solo donde se MUESTRA (el panel de servicios de Driver y el inicio del cliente, que se piden solos).
+ * El despacho, las cotizaciones y las altas leen siempre la base (`catalogo`). Un cambio del equipo
+ * la olvida en el acto (`olvidarCatalogos`, después de cada escritura en /datos/admin); en los demás
+ * servidores vale como mucho un minuto.
+ */
+const MEMORIA_CATALOGO = new WeakMap<D1Database, Map<string, { en: number; filas: Servicio[] }>>();
+const MS_CATALOGO = 60_000;
+let vueltaCatalogo = 0;
+export const olvidarCatalogos = () => {
+  vueltaCatalogo += 1;
+};
+
+export async function catalogoGuardado(db: Db, zonaId: string | null): Promise<Servicio[]> {
+  const real = baseReal(db);
+  const clave = `${vueltaCatalogo}:${zonaId ?? ''}`;
+  const porZona =
+    MEMORIA_CATALOGO.get(real) ?? new Map<string, { en: number; filas: Servicio[] }>();
+  const guardado = porZona.get(clave);
+  if (guardado && Date.now() - guardado.en < MS_CATALOGO) return guardado.filas;
+  const filas = await catalogo(db, zonaId);
+  // Solo la vuelta vigente: las claves de una vuelta ya olvidada no se guardan más.
+  for (const k of porZona.keys()) if (!k.startsWith(`${vueltaCatalogo}:`)) porZona.delete(k);
+  porZona.set(clave, { en: Date.now(), filas });
+  MEMORIA_CATALOGO.set(real, porZona);
+  return filas;
 }
 
 /** Estado efectivo de un servicio en una zona, sin mirar la versión de la app. */
@@ -463,7 +496,8 @@ servicios.get('/servicios', async (c) => {
   const ahora = ahoraSql();
   const participante = u ? await esParticipante(db, u.id) : false;
   const prueba = u ? await esCuentaPrueba(db, u.id) : false;
-  const filas = await catalogo(db, zona?.id ?? null);
+  // C-PREGUNTA-CORTA: el inicio del cliente muestra la lista; un minuto de memoria por ciudad.
+  const filas = await catalogoGuardado(db, zona?.id ?? null);
   const sinQuien = await sinQuienLoTome(db, zona?.id ?? null, filas, ahora);
   const lista = filas.map((s) => {
     let estado: string = estadoEfectivo(s, ahora, participante, prueba);
@@ -605,8 +639,12 @@ export async function estadoDelConductor(
   conductorId: string,
   ingles: boolean,
   versionDriver: number,
-  /** C-PLAZO-PAPELES: `sinPlazo` = la regla entera, como si su plazo ya hubiera vencido. */
-  op: { sinPlazo?: boolean } = {},
+  /**
+   * C-PLAZO-PAPELES: `sinPlazo` = la regla entera, como si su plazo ya hubiera vencido.
+   * C-PREGUNTA-CORTA: `memoriaCatalogo` = la lista de servicios de su ciudad con un minuto de memoria
+   * (solo el panel que Driver pide solo; lo que decide algo lee la base).
+   */
+  op: { sinPlazo?: boolean; memoriaCatalogo?: boolean } = {},
 ): Promise<{
   vehiculoActivo: {
     id: string;
@@ -620,36 +658,43 @@ export async function estadoDelConductor(
 }> {
   // La fila de repartidores nace la primera vez que usa la app; antes, su zona es la de su cuenta
   // (y si no tiene, la misma de fábrica que usa la tabla de repartidores).
-  const rep = await db
-    .prepare(
-      `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
-         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
-    )
-    .bind(conductorId)
-    .first<{ zona_id: string; vehiculo_activo_id: string | null }>();
-  const vehiculo = rep?.vehiculo_activo_id
-    ? await db
-        .prepare(
-          'SELECT id, tipo, estado, categoria, anio, plazas, carroceria FROM vehiculos WHERE id = ? AND conductor_id = ?',
-        )
-        .bind(rep.vehiculo_activo_id, conductorId)
-        .first<{
-          id: string;
-          tipo: string;
-          estado: string;
-          categoria: string;
-          anio: number | null;
-          plazas: number | null;
-          carroceria: string | null;
-        }>()
-    : null;
-  // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
-  const leida = await graciaDe(db, conductorId);
-  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
-  const vale = (v: { estado: string } | null) =>
-    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
-  const [lista, habs, prefs, compat, faltan] = await Promise.all([
-    catalogo(db, rep?.zona_id ?? null),
+  // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez (con la base del panel de
+  // servicios, `agrupador.ts`, sale en pocas tandas). El vehículo activo se lee unido a su ficha.
+  const edadesDe = serviciosQuePidenEdad(db).then(async (piden) => ({
+    piden,
+    edades: piden.length
+      ? await edadPorServicio(db, conductorId, piden)
+      : new Map<string, { falta: string | null }>(),
+  }));
+  // Si lo de abajo falla primero, este error no queda suelto (se espera más abajo).
+  edadesDe.catch(() => undefined);
+  const [rep, vehiculo, leida, prueba, habs, prefs, compat] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+      )
+      .bind(conductorId)
+      .first<{ zona_id: string; vehiculo_activo_id: string | null }>(),
+    db
+      .prepare(
+        `SELECT v.id, v.tipo, v.estado, v.categoria, v.anio, v.plazas, v.carroceria
+           FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id AND v.conductor_id = r.usuario_id
+          WHERE r.usuario_id = ?`,
+      )
+      .bind(conductorId)
+      .first<{
+        id: string;
+        tipo: string;
+        estado: string;
+        categoria: string;
+        anio: number | null;
+        plazas: number | null;
+        carroceria: string | null;
+      }>(),
+    // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
+    graciaDe(db, conductorId),
+    esCuentaPrueba(db, conductorId),
     db
       .prepare('SELECT servicio_id, estado, vence_en FROM habilitaciones WHERE conductor_id = ?')
       .bind(conductorId)
@@ -658,9 +703,23 @@ export async function estadoDelConductor(
       .prepare('SELECT servicio_id, activa FROM preferencias_servicio WHERE conductor_id = ?')
       .bind(conductorId)
       .all<{ servicio_id: string; activa: number }>(),
-    db
-      .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
-      .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    // C-DRIVER-LIVIANO: los vehículos de cada servicio (tabla de configuración), de la memoria corta.
+    recordar('servicio_vehiculos', () =>
+      db
+        .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
+        .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    ),
+  ]);
+  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
+  const vale = (v: { estado: string } | null) =>
+    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
+  // El catálogo de la zona se lee siempre: el equipo abre o pausa un servicio y el conductor lo ve
+  // (y se conecta) en el acto.
+  const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
+    op.memoriaCatalogo
+      ? catalogoGuardado(db, rep?.zona_id ?? null)
+      : catalogo(db, rep?.zona_id ?? null),
+    edadesDe,
     db
       .prepare(
         `SELECT sr.servicio_id, sr.requisito FROM servicio_requisitos sr
@@ -692,10 +751,6 @@ export async function estadoDelConductor(
   ]);
   // C-EDAD-POR-PAIS: la edad de CADA servicio se mira con la fecha guardada y la edad de su país (no con
   // el requisito suelto, que es uno para todos): falta si no hay fecha o no llega a la de ese servicio.
-  const pidenEdad = await serviciosQuePidenEdad(db);
-  const edades = pidenEdad.length
-    ? await edadPorServicio(db, conductorId, pidenEdad)
-    : new Map<string, { falta: string | null }>();
   const faltanConEdad = [
     ...faltan.results.filter((f) => f.requisito !== REQUISITO_EDAD),
     ...pidenEdad
@@ -705,7 +760,6 @@ export async function estadoDelConductor(
   const hab = new Map(habs.results.map((h) => [h.servicio_id, h]));
   const pref = new Map(prefs.results.map((p) => [p.servicio_id, p.activa === 1]));
   const ahora = ahoraSql();
-  const prueba = await esCuentaPrueba(db, conductorId);
   const serviciosConductor = lista.map((s) =>
     evaluarServicio({
       s,
@@ -2074,6 +2128,49 @@ servicios.put('/admin/despacho-catalogo/:zona', async (c) => {
   return c.json({ zonaId: zona, activo });
 });
 
+/**
+ * C-TURNO-REPARTO (F0-2, 16 dic 2026): el interruptor del orden del reparto, viajes y comida.
+ * Encendido (sin valor guardado también): por turnos entre ciudades y cercanía. Apagado: por orden
+ * de llegada, como antes. Cada vuelta lo lee en su misma consulta: vale en la siguiente.
+ */
+servicios.get('/admin/reparto-turnos', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare('SELECT valor, actualizado_en FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string; actualizado_en: string | null }>();
+  return c.json({
+    encendido: modoDeReparto(f?.valor) === 'turnos',
+    actualizadoEn: f?.actualizado_en ?? null,
+  });
+});
+
+servicios.put('/admin/reparto-turnos', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string }>();
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?, ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS, encendido ? '1' : '0')
+    .run();
+  await auditar(
+    db,
+    admin.id,
+    'reparto_turnos.cambiar',
+    `config:${CLAVE_REPARTO_TURNOS}`,
+    { encendido: modoDeReparto(antes?.valor) === 'turnos' },
+    { encendido },
+  );
+  return c.json({ encendido });
+});
+
 servicios.get('/admin/vehiculos', async (c) => {
   exigir(c, 'admin');
   const estadoPedido = z
@@ -2103,6 +2200,8 @@ servicios.get('/admin/vehiculos', async (c) => {
     .parse(c.req.query('cuentas') ?? 'todas');
   const zona = (c.req.query('zona') ?? '').slice(0, 60);
   const q = textoPlano((c.req.query('q') ?? '').slice(0, 60)).replace(/^#/, '');
+  // C-LIMITES-D1: lo que va entre los «%», a la medida de los 50 bytes de D1 (60 letras respondían 500).
+  const qLike = textoParaLike(q, 'contiene', { escapar: false });
   const db = base(c);
   // C-PERMISOS-FINOS: los vehículos de los conductores de su alcance.
   const alc = alcanceObjetoSql(accesoDe(c), 'repartidor', 'v.conductor_id');
@@ -2120,10 +2219,10 @@ servicios.get('/admin/vehiculos', async (c) => {
     zona,
     zona,
     q,
-    q,
-    q,
-    q,
-    q,
+    qLike,
+    qLike,
+    qLike,
+    qLike,
     ...alc.valores,
   ];
   const [{ results }, totales] = await Promise.all([
@@ -3048,7 +3147,8 @@ servicios.get('/admin/auditoria', async (c) => {
     .prepare(
       "SELECT * FROM auditoria_admin WHERE (? = '' OR objeto LIKE ? || '%') ORDER BY id DESC LIMIT 100",
     )
-    .bind(objeto, objeto)
+    // C-LIMITES-D1: el comienzo buscado, a la medida de los 50 bytes de D1 (120 letras respondían 500).
+    .bind(objeto, textoParaLike(objeto, 'empieza', { escapar: false }))
     .all();
   return c.json({ auditoria: results });
 });

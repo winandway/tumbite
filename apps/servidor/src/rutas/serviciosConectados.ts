@@ -16,6 +16,8 @@ import {
 import { MENSAJE_EN_BLOQUE_FLEX, bloqueFlexDe, conectarRepartidor, miFicha } from './operacion';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { queTeFalta } from '../queTeFalta';
+import { agrupador } from '../agrupador';
+import { MS_MEMORIA_CONDUCTOR, claveDeConductor, recordar } from '../memoriaCorta';
 import { MENSAJE_SIN_RESTAURANTES, hayRestaurantesDelConductor } from '../servicioSinOferta';
 
 /**
@@ -93,20 +95,31 @@ export function estadoTarjeta(e: {
   return e.lleva ? 'en_pausa' : 'conectado';
 }
 
-async function panelDe(db: Db, conductorId: string, ingles: boolean, version: number) {
-  const [estado, ficha, bloque, lleva] = await Promise.all([
-    estadoDelConductor(db, conductorId, ingles, version),
+async function panelDe(suelta: Db, conductorId: string, ingles: boolean, version: number) {
+  // C-MENOS-LLAMADAS: Driver lo pide solo en cada vuelta; sus lecturas salen juntas en pocas tandas.
+  const db = agrupador(suelta);
+  const [estado, ficha, bloque, lleva, conRestaurantes] = await Promise.all([
+    // C-DRIVER-MEMORIA-POR-CONDUCTOR: lo pesado (sus servicios, requisitos, vehículos y habilitaciones,
+    // unas 10 consultas) sale de la memoria corta 30 s y se olvida con cualquier escritura suya
+    // (app.ts). Lo que cambia desde afuera (conectado, lo que lleva, el bloque de Flex) se lee siempre.
+    // C-PREGUNTA-CORTA: cuando toca leerlo, la lista de servicios de su ciudad sale de su memoria de un
+    // minuto (compartida por la ciudad). La pregunta corta no mira este panel: la app lo pide completo.
+    recordar(
+      claveDeConductor(conductorId, `servicios|${ingles ? 'en' : 'es'}|${version}`),
+      () => estadoDelConductor(db, conductorId, ingles, version, { memoriaCatalogo: true }),
+      MS_MEMORIA_CONDUCTOR,
+    ),
     db
       .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
       .bind(conductorId)
       .first<{ conectado: number }>(),
     bloqueFlexDe(db, conductorId),
     queLleva(db, conductorId),
+    // Tramo 1: Comida solo se ofrece donde hay algún restaurante aprobado en su zona (un conductor real se
+    // conectó a Comida en un pueblo sin restaurantes y quedó esperando pedidos que no existen).
+    hayRestaurantesDelConductor(db, conductorId),
   ]);
   const conectadoGeneral = Number(ficha?.conectado) === 1;
-  // Tramo 1: Comida solo se ofrece donde hay algún restaurante aprobado en su zona (un conductor real se
-  // conectó a Comida en un pueblo sin restaurantes y quedó esperando pedidos que no existen).
-  const conRestaurantes = await hayRestaurantesDelConductor(db, conductorId);
   const vehiculo = estado.vehiculoActivo?.estado === 'aprobado' ? estado.vehiculoActivo.tipo : null;
   const servicios = estado.servicios
     .filter((s) => (SERVICIOS_AL_MOMENTO as readonly string[]).includes(s.servicioId))

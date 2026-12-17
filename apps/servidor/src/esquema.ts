@@ -96,6 +96,15 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia): la respuesta a «¿Estás bien?», los toques del
+  // mismo viaje en 5 minutos, la subida a rojo y el cierre con opciones. Sin estas líneas la base que ya
+  // existe no las tiene.
+  ['emergencias_viaje', 'respuesta', 'TEXT'],
+  ['emergencias_viaje', 'respondida_en', 'TEXT'],
+  ['emergencias_viaje', 'toques', 'INTEGER NOT NULL DEFAULT 1'],
+  ['emergencias_viaje', 'ultimo_toque_en', 'TEXT'],
+  ['emergencias_viaje', 'escalada_en', 'TEXT'],
+  ['emergencias_viaje', 'cierre', 'TEXT'],
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],
@@ -734,6 +743,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS restaurantes_zona_celda ON restaurantes(zona_id, geohash)',
   'CREATE INDEX IF NOT EXISTS repartidores_zona_celda ON repartidores(zona_id, conectado, geohash)',
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
+  // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
+  'CREATE INDEX IF NOT EXISTS camila_casos_persona_estado ON camila_casos(persona_id, estado, cerrado_en)',
   'CREATE INDEX IF NOT EXISTS pedidos_repartidor_estado ON pedidos(repartidor_id, estado)',
   'CREATE INDEX IF NOT EXISTS lista_espera_zona ON lista_espera(zona_id, tipo, creado_en)',
   // C-ESPERA-LUGAR-REAL: los anotados de cada ciudad del catálogo.
@@ -758,6 +769,12 @@ const INDICES = [
   // estos dos índices recorría las tablas enteras en cada carga.
   'CREATE INDEX IF NOT EXISTS pedidos_creado ON pedidos(creado_en)',
   'CREATE INDEX IF NOT EXISTS operaciones_viaje_creado ON operaciones(tipo_operacion, creado_en)',
+  // C-ATENDER-SIN-HISTORIAL (F0-3, 16 dic 2026): atender a una persona no lee los viajes de las
+  // demás. Los viajes de una persona por tipo (pedir un viaje, los puntos por esperar) y los viajes
+  // vivos que el reparto revisa (por empezar y con el pago sin terminar): una fila más por viaje.
+  'CREATE INDEX IF NOT EXISTS operaciones_cliente_tipo ON operaciones(cliente_id, tipo_operacion, creado_en)',
+  "CREATE INDEX IF NOT EXISTS viajes_por_empezar ON viajes(asignado_en) WHERE estado IN ('asignado', 'conductor_llego')",
+  "CREATE INDEX IF NOT EXISTS viajes_pago_pendiente ON viajes(operacion_id) WHERE estado = 'pago_pendiente'",
   // C-LECTURAS-POR-PETICION (13 nov 2026): el registro buscaba el correo y el teléfono únicos
   // recorriendo TODAS las cuentas (5.600 filas con el volumen del sitio de pruebas, y crece con
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.

@@ -1,5 +1,6 @@
 import { SEGUNDOS_OFERTA_OPERACION, segundosOfertaOperacion } from './tiempoOferta';
 import { guardarTickets } from './recibosAvisos';
+import { conductoresConAppVieja } from './appVieja';
 import { poderParaComision } from './creditoConductor';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
@@ -41,6 +42,13 @@ import { notificar } from './notificaciones';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
 import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
+import {
+  CLAVE_REPARTO_TURNOS,
+  type EnEspera,
+  type Turno,
+  elegirTurno,
+  modoDeReparto,
+} from './turnoReparto';
 
 /**
  * Fase 3 · Exclusividad y asignación (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md; V1.2 §3 y §5).
@@ -154,6 +162,19 @@ export async function aceptarOperacion(
     throw e;
   }
   if (fila) return { resultado: 'tomada', operacionId: fila.id, version: Number(fila.version) };
+  return porQueNoSeTomo(db, a.operacionId, a.conductorId);
+}
+
+/**
+ * Por qué ese conductor no se queda con el viaje (o si ya es suyo). Solo lee. La usan `aceptarOperacion`
+ * después de intentarlo y la ruta de aceptar antes de apartar nada, cuando la oferta ya cerró
+ * (C-RESERVA-POR-VUELTA).
+ */
+export async function porQueNoSeTomo(
+  db: D1Database,
+  operacionId: string,
+  conductorId: string,
+): Promise<ResultadoAceptar> {
   const r = await db
     .prepare(
       `SELECT CASE
@@ -162,16 +183,16 @@ export async function aceptarOperacion(
                 ELSE 'no_disponible' END AS resultado, o.version
          FROM operaciones o WHERE o.id = ?1`,
     )
-    .bind(a.operacionId, a.conductorId)
+    .bind(operacionId, conductorId)
     .first<{ resultado: 'ya_es_tuya' | 'otro_conductor' | 'no_disponible'; version: number }>();
   if (!r) return { resultado: 'no_disponible' };
   if (r.resultado === 'ya_es_tuya')
-    return { resultado: 'ya_es_tuya', operacionId: a.operacionId, version: Number(r.version) };
+    return { resultado: 'ya_es_tuya', operacionId, version: Number(r.version) };
   // Si no la tomó porque ya está ocupado con otra cosa, se le dice eso (no «otro la tomó»).
   if (r.resultado === 'no_disponible') {
     const ocupado = await db
       .prepare('SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?')
-      .bind(a.conductorId)
+      .bind(conductorId)
       .first();
     if (ocupado) return { resultado: 'ocupado' };
   }
@@ -724,10 +745,32 @@ export function avisoOfertaOperacion(
   };
 }
 
+/**
+ * C-TURNO-REPARTO: qué viajes en espera mira esta vuelta (los que la dispararon, por turnos entre
+ * ciudades y una ventana que avanza sola). Solo lee el índice de los que buscan, con su punto de
+ * recogida para la cercanía, y el interruptor en la misma consulta (cero llamadas de más).
+ */
+export async function viajesDeLaVuelta(db: D1Database, turno: Turno = {}): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT o.id, o.zona_id AS zona, o.servicio_id AS servicio, o.creado_en AS desde,
+              v.origen_lat AS lat, v.origen_lng AS lng,
+              (SELECT valor FROM config WHERE clave = ?1) AS turnos
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.estado_general = 'buscando'
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS)
+    .all<EnEspera & { turnos: string | null }>();
+  return elegirTurno(results, { ...turno, modo: modoDeReparto(results[0]?.turnos) });
+}
+
 export async function repartirOperaciones(
   env: Env | undefined,
   db: D1Database,
   hacer: typeof fetch = fetch,
+  /** C-TURNO-REPARTO: los viajes que dispararon esta vuelta van primero. */
+  turno: Turno = {},
 ) {
   const { results: vencieron } = await db
     .prepare(
@@ -819,6 +862,8 @@ export async function repartirOperaciones(
       await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
         console.error('viajes: anular cobro sin pago', v.id, e),
       );
+  // C-TURNO-REPARTO: solo los que le tocan a esta vuelta, en su orden.
+  const tocan = await viajesDeLaVuelta(db, turno);
   const { results: buscando } = await db
     .prepare(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
@@ -829,10 +874,10 @@ export async function repartirOperaciones(
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN zonas z ON z.id = o.zona_id
-        WHERE o.estado_general = 'buscando'
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')
-        ORDER BY o.creado_en LIMIT 20`,
+        WHERE o.id IN (SELECT value FROM json_each(?1)) AND o.estado_general = 'buscando'
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')`,
     )
+    .bind(JSON.stringify(tocan))
     .all<{
       id: string;
       servicio_id: string;
@@ -854,7 +899,10 @@ export async function repartirOperaciones(
       menor_nombre: string | null;
       invitada: number;
     }>();
+  buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   let ofrecidas = 0;
+  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega ningún viaje nuevo.
+  const appVieja = await conductoresConAppVieja(db, env ?? {});
   const yaOfrecidos = new Set<string>();
   // C-MODERACION: un viaje nunca se le ofrece a un conductor que el pasajero bloqueó (ni a uno que
   // bloqueó al pasajero). Una consulta por vuelta.
@@ -881,7 +929,7 @@ export async function repartirOperaciones(
       );
     // C-CONDUCTOR-CONFIANZA: primero, y solo a él, el conductor de confianza del cliente.
     const confianza =
-      op.conductor_preferido_id && confianzaInvitada
+      op.conductor_preferido_id && confianzaInvitada && !appVieja.has(op.conductor_preferido_id)
         ? await turnoDeConfianza(env, db, op, bloqueadas, yaOfrecidos, hacer)
         : 'libre';
     if (confianza === 'ofrecida') {
@@ -986,6 +1034,7 @@ export async function repartirOperaciones(
     };
     const aptos = candidatos.filter((c) => {
       if (yaOfrecidos.has(c.conductorId)) return false;
+      if (appVieja.has(c.conductorId)) return false;
       if (conMenores && !conMenores.has(c.vehiculoId)) return false;
       if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return false;
       if (vehiculos && op.tamano) {

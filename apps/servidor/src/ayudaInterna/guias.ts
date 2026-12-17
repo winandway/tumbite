@@ -20,6 +20,7 @@ import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
 import { anunciosInternosAyuda } from './anunciosInternos';
+import { copiaBaseAyuda } from './copiaBase';
 import { avisosConductores } from './avisosConductores';
 import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
@@ -38,11 +39,14 @@ import { cuentasTrabadas } from './cuentasTrabadas';
 import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
+import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { medidorBasesAyuda } from './medidorBases';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
+import { preguntaCortaAyuda } from './preguntaCorta';
+import { repartoTurnosAyuda } from './repartoTurnos';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -1996,6 +2000,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'Suspender la venta de saldo (en los tres puntos de su ficha) cierra su sesión al instante. Su fondo y su libro se conservan. La conciliación de la ficha dice cuánto dinero de Divoox tiene en la mano: su fondo sin usar más lo que cobró por saldo vendido.',
       'Todo queda escrito: cada anotación tuya en la auditoría del equipo y cada acción del Gerente en su panel (entradas, códigos vistos, pagos, ventas, fallos) en su ficha, con la hora y la dirección de red.',
       'Sin fondo no se paga (C-CAJA-SIN-NEGATIVO): el Gerente solo puede marcar pagado un retiro o un código en bolívares si su «Fondo para pagar (Bs.)» lo cubre. Si no alcanza, el retiro sigue esperando, no se resta nada y le llega «Falta fondo para pagar» a su celular; a ti te llega a la campana con su nombre y cuánto le falta. Nadie paga de su bolsillo: recárgale el fondo y él lo paga. En su ficha, «Lo que Divoox debe en su zona» dice cuántos conductores tienen algo por cobrar (lo que tienen en su billetera más los retiros que esperan), el total en dólares y en bolívares a la tasa de hoy, y la lista por conductor; al lado, «Fondo que le queda». Si el fondo no alcanza para lo que se debe, sale en rojo: es la señal para recargarle antes de que los conductores esperen.',
+      'Verificaciones de su ciudad en el panel del Gerente (C-KYC-ZONA, 15 dic 2026): el permiso «Revisar las verificaciones de su ciudad» (kyc.revisar) nace cerrado y se enciende por persona en «Permisos de los Gerentes», con su registro en la auditoría. Con él aparece la pestaña «Verificaciones»: revisa y decide la identidad, la licencia, el seguro y la cara de los conductores de SU ciudad; solo le llega lo que el robot no pudo aprobar, y la decisión queda firmada con su nombre y «Gerente de Zona» o «Gerente de Operaciones». El Gerente de Zona puede pasarle el permiso a su equipo de operaciones.',
       '«Avisarme cuando el fondo baje de (Bs.)», en la caja de su ficha: escribe el monto en bolívares y toca «Guardar». Cuando su fondo para pagar baja de ese monto, llega a la campana (una vez al día). Vacío: se usa el aviso en dólares de sus topes, pasado a bolívares con la tasa de hoy.',
       'En «Ciudades», «Editar», hay dos líneas aparte. «El efectivo se entrega en»: en qué se le entrega el efectivo al conductor que cobra con su código (Dólares, o Bolívares a la tasa del día). «Saldo para vender»: en qué vende saldo el Gerente, como siempre (en bolívares, su saldo para vender es prepago). Se pueden elegir distintas: por ejemplo, efectivo en bolívares y saldo en dólares. Si el Gerente tiene su fondo en una moneda y la ciudad entrega el efectivo en la otra, su panel se lo dice en rojo, no le deja pagar ese código y a ti te llega a la campana: corrige la ciudad o cárgale el fondo en la moneda que toca.',
     ],
@@ -2086,6 +2091,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     resumen:
       'The Zone Manager pays drivers’ earnings in cash and sells them balance. Here you turn the service on by city, name the Zone Manager to sell balance, record their float and reconcile.',
     explicacion: [
+      'City verifications in the Manager panel (C-KYC-ZONA, Dec 15, 2026): the “Review verifications in their city” permission (kyc.revisar) starts off and is turned on per person under “Manager permissions,” logged in the audit trail. With it the “Verifications” tab appears: review and decide the ID, license, insurance and face of drivers in THEIR city; they only get what the robot could not approve, and the decision is signed with their name and “Zone Manager” or “Operations Manager.” The Zone Manager can pass the permission to their operations team.',
       'ONLY that zone’s Zone Manager sells balance, from their own account. First you name them Zone Manager (under “Zone Managers”), then here, under “Name the Zone Manager to sell balance.” A zone can have more than one Zone Manager when Richard names them; each one sells balance from their own account and earns 10% of what THEY sell and 15% of their direct team.',
       'Loading balance takes one tap: the red “Load balance” button is on every row of the list, at the top of the screen (you pick the Zone Manager), at the very top of their file (there it is called “Load float”), on the Summary (“Load balance for a Zone Manager”) and in search (type “load manager balance”). They all open the same form with “I transferred float to them” already selected.',
       '“To sell balance” is a DIRECT TOP-UP: the balance is digital and Divoox issues it, so there is no transfer to prove. Enter only the amount in dollars and, if you like, a note; tap “Review” and “Confirm.” No receipt or screenshot is asked for. It reaches their panel and app instantly and stays in their history and in the audit log with who loaded it, when, how much and the note. In their cash it shows as “Direct top-up (digital balance).”',
@@ -4484,6 +4490,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Monitoreo' : 'Monitoring',
       guias: [
         ...tomar(['search-orders-rides-people', 'monitor-live-orders-rides']),
+        // C-PANICO-PREGUNTA: qué hacer con un pánico, paso a paso (superadmin y Gerente de Zona).
+        de(panicoCasoAyuda),
         de(semaforo),
         ...tomar(['read-order-ride-file']),
         de(rastroActividad),
@@ -4596,6 +4604,12 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(versionesApps),
         // C-ANUNCIOS-CON-TOPE: el interruptor, los topes y el alcance de los anuncios emergentes.
         de(anunciosInternosAyuda),
+        // C-COPIA-A-SU-HORA: la copia diaria de la base, a su hora, con su interruptor.
+        de(copiaBaseAyuda),
+        // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
+        de(repartoTurnosAyuda),
+        // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
+        de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
         de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.

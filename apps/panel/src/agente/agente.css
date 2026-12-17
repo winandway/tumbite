@@ -94,6 +94,9 @@
 }
 .agente-pestanas {
   display: flex;
+  /* C-PANICO-PREGUNTA: con todos los permisos encendidos las pestañas no caben en una fila: bajan
+     al renglón de abajo en vez de salirse de la pantalla. */
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 16px;
   border-bottom: 1px solid #d6d6d6;
@@ -2355,4 +2358,43 @@ small.agente-op-perfil.completo {
   font-family: Poppins, system-ui, sans-serif;
   font-size: 16px;
   margin: 10px 2px 0;
+}
+
+/* C-PANICO-ALERTAS-ZONA: el interruptor de alertas y el aviso de la entrada. */
+.alertas-panico,
+.aviso-alertas-panico {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin: 0 0 1rem;
+  background: #fff;
+}
+.aviso-alertas-panico {
+  border-color: #c20a1a;
+}
+.alertas-panico h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+.alertas-panico-confirmar label {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.alertas-panico-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.alertas-panico-equipo ul {
+  margin: 0.3rem 0 1rem;
+  padding-left: 1.1rem;
+}
+.alertas-panico-confirmar input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #c9ccd1;
+  border-radius: 8px;
+  font: inherit;
 }

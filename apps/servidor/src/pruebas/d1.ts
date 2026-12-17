@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
  */
 import { reiniciarEsquema } from '../esquema';
 
+import { LIMITES_D1 } from '../limitesD1';
+
 /**
  * `archivo`: abre esa base SQLite (una COPIA) en vez de una vacía; sirve para probar una
  * restauración aislada con datos reales del recorrido (restauracionAislada.test.ts).
@@ -15,6 +17,12 @@ import { reiniciarEsquema } from '../esquema';
 export function crearBasePruebas(archivo?: string): D1Database {
   reiniciarEsquema();
   const db = new DatabaseSync(archivo ?? ':memory:');
+  // C-LIMITE-PROFUNDIDAD y C-LIMITES-D1 (16 dic 2026): los topes de Cloudflare D1, medidos en
+  // producción (cien niveles por expresión, cinco partes por unión, cien columnas, 127 argumentos,
+  // patrones LIKE de 50 bytes, sentencias de 100 000 bytes). SQLite trae topes mucho más altos: con
+  // ellos la pregunta corta pasó todas las pruebas y en producción fallaba en cada llamada.
+  for (const [tope, valor] of Object.entries(LIMITES_D1))
+    db.limits[tope as keyof typeof LIMITES_D1] = valor;
   if (!archivo) {
     const schema = readFileSync(
       fileURLToPath(new URL('../../../../schema.sql', import.meta.url).href),

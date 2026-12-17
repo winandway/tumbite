@@ -82,6 +82,7 @@ type FilaApto = {
 export async function detectarTrabadas(
   db: D1Database,
   aptosDados?: readonly string[],
+  ahora: Date = new Date(),
 ): Promise<Trabada[]> {
   // C-RELOJ-LIVIANO (15 dic 2026, base saturada): la regla única de «puede trabajar» es lo caro (unas
   // 300 filas por conductor en producción, 137.000 por vuelta con 458 aprobados). Primero se miran los
@@ -171,12 +172,45 @@ export async function detectarTrabadas(
   const conMotivo = [
     ...new Set(salida.filter((t) => t.motivo !== 'viaje_trabado').map((t) => t.conductorId)),
   ];
-  const pueden = new Set(
-    [...(await veredictosTrabajo(db, conMotivo)).entries()]
+  // C-TRABADAS-POR-TANDAS (16 dic 2026, base saturada): la regla cara (unas 430 filas por conductor)
+  // se pedía cada hora para todos los que tienen motivo, aunque ya estuvieran en la lista: unas 44.000
+  // filas por vuelta, y la de las 16:23 tardó 19,8 s en plena racha de «overloaded». Ahora: el que
+  // no está en la lista abierta se revisa siempre (lo nuevo aparece en la hora); los ya listados se
+  // repasan por tandas, una sexta parte cada hora (cada uno al menos cada seis horas), y mientras no
+  // les toque siguen como estaban. Si pierde su motivo (datos baratos), sale de la lista en la hora.
+  const { results: listados } = await db
+    .prepare(
+      'SELECT DISTINCT conductor_id AS id FROM cuentas_trabadas WHERE resuelta_en IS NULL LIMIT 3000',
+    )
+    .all<{ id: string }>();
+  const yaListados = new Set(listados.map((l) => l.id));
+  const tanda = ahora.getUTCHours() % TANDAS_REGLA_TRABADAS;
+  const esperan = conMotivo.filter((id) => yaListados.has(id) && tandaDeConductor(id) !== tanda);
+  const sinEspera = new Set(esperan);
+  const pueden = new Set([
+    ...esperan,
+    ...[
+      ...(
+        await veredictosTrabajo(
+          db,
+          conMotivo.filter((id) => !sinEspera.has(id)),
+        )
+      ).entries(),
+    ]
       .filter(([, v]) => v.servicios.length)
       .map(([id]) => id),
-  );
+  ]);
   return salida.filter((t) => t.motivo === 'viaje_trabado' || pueden.has(t.conductorId));
+}
+
+/** C-TRABADAS-POR-TANDAS: en cuántas horas se repasa entera la regla de los ya listados. */
+export const TANDAS_REGLA_TRABADAS = 6;
+
+/** La tanda fija de cada conductor (por su id), de 0 a TANDAS_REGLA_TRABADAS - 1. */
+export function tandaDeConductor(id: string): number {
+  let n = 0;
+  for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 1_000_003;
+  return n % TANDAS_REGLA_TRABADAS;
 }
 
 /** Los conductores con la identidad aprobada (la misma base de `quienesPuedenTrabajar`). */

@@ -1,0 +1,22 @@
+## C-PANICO-PREGUNTA · el pánico es un caso que pregunta «¿Estás bien?» solo (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel, Gerente de Zona, Divoox, Driver y la web
+
+- **Qué se rompió:** el botón de pánico dejaba en el panel una fila con nombre y hora y una casilla vacía «Qué se hizo». Nadie sabía si fue un toque sin querer o un peligro, ni qué preguntar; cada toque repetido del mismo viaje salía como otra emergencia; el Gerente de Zona no tenía nada. Richard: «la gente toca los botones de pánico y uno no sabe qué preguntar… si yo no sé, menos van a saber los gerentes de zona».
+- **Causa real:** el pánico era un aviso suelto, sin respuesta de la persona, sin estado y sin guía de cierre. Ficha con REA: docs/investigaciones-rea/2026-12-16-panico-pregunta-automatica.md (Uber, DiDi y Cabify preguntan a la persona y escalan si no contesta).
+- **Qué se hizo:**
+  - Seis columnas en emergencias_viaje (respuesta, respondida_en, toques, ultimo_toque_en, escalada_en, cierre), en COLUMNAS y en schema.sql.
+  - Apps (Divoox, Driver) y el enlace compartido: al tocar, la ventana «Recibimos tu alerta. ¿Estás bien?» con «Fue sin querer, estoy bien» y «Necesito ayuda» queda lista ANTES de marcar a emergencias (la llamada sigue siendo lo primero). A los 2 minutos sin respuesta la app avisa sola («sin_respuesta»).
+  - Servidor (apps/servidor/src/panicoCaso.ts): dos toques de la MISMA persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces», sin repetir avisos). «Necesito ayuda» o 2 minutos sin respuesta suben el caso a rojo UNA sola vez (UPDATE condicional) con SMS al equipo «Llamar ya» y, sin respuesta, la pregunta por su canal oficial. La subida sin la app la hace la lectura que el panel ya hacía (/admin/panico/sin-atender), sin consultas nuevas por minuto.
+  - «Fue sin querer» NUNCA cierra solo: pone el caso en verde y una persona lo cierra. Cierre con opciones (CIERRES_PANICO): «sin querer» solo si la persona lo dijo (409 si no), «Otro» exige nota (400), las demás con nota opcional. Un panel viejo que manda solo la nota cierra como «Otro».
+  - Panel (apps/panel/src/panel/CasoPanico.tsx): la misma tarjeta para el superadmin y el Gerente: color, toques, llamar, mapa con el punto del pánico, el conductor y el recorrido, chat por el canal oficial con las preguntas listas (PREGUNTAS_PANICO) y el cierre. La franja de la alarma dice «LLAMAR YA» y vuelve a sonar si un caso silenciado sube a rojo.
+  - Gerente de Zona: pestaña «Pánico» con el permiso panico.zona (nace apagado, delegable a su equipo), solo los pánicos de su ciudad (404 fuera), cierre a su nombre con su cuenta de sistema; «problema» manda SMS al equipo de Divoox. Guía paso a paso en la ayuda interna.
+- **Migración (la tabla ya existe en producción):** las seis columnas nuevas de emergencias_viaje (respuesta, respondida_en, toques INTEGER NOT NULL DEFAULT 1, ultimo_toque_en, escalada_en, cierre) entran por la migración de COLUMNAS (apps/servidor/src/esquema.ts, al arrancar el servidor agrega las que faltan, una vez); en schema.sql solo van dentro del CREATE TABLE para las bases nuevas. Lista regenerada con scripts/generar-columnas.mjs (candado esquemaCompleto). Las dos tablas de C-PANICO-ALERTAS-ZONA son nuevas: CREATE TABLE IF NOT EXISTS.
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `npx vitest run --project servidor apps/servidor/src/rutas/viajesPasajero.test.ts -t PANICO` y `apps/servidor/src/rutas/panicoGerente.test.ts`. Rojo visto el 16 dic: sin la unión de toques falla «dos toques… UN caso»; sin la subida en la lectura del panel falla «sin respuesta en 2 minutos».
+  - `npx vitest run --project panel apps/panel/src/panel/CasoPanico apps/panel/src/panel/AlarmaPanico`. Rojo visto: con «sin querer» siempre habilitado falla el cierre.
+  - `npx vitest run --project movil packages/movil/src/candadoPreguntaPanico`. Rojo visto: sin abrir la ventana antes de marcar falla Driver.
+- **Qué NO tocar:**
+  - La llamada inmediata a emergencias, el correo y el SMS al equipo y la alarma del panel van PRIMERO; la pregunta se suma, nunca los reemplaza.
+  - «Fue sin querer» no cierra el caso solo.
+  - Nada de relojes del servidor ni consultas por minuto para subir a rojo: la app o la lectura del panel.
+  - El chat sale por el canal oficial de Divoox (responderComoEquipo), nunca por un número personal.
+  - La unión es por persona y viaje: el pasajero y el conductor que tocan cada uno son dos casos.

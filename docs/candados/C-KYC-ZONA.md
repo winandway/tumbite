@@ -1,0 +1,6 @@
+## C-KYC-ZONA · los Gerentes revisan la verificación de los conductores de su ciudad (15 dic 2026) — todos los países · servidor y panel del gerente
+
+- **Qué pasó:** en Valencia, Loriana Ortega y Fernando Bustillo (Gerentes de Operaciones) tenían que mandar cada verificación al superadmin; Richard ordenó darles la de su ciudad.
+- **Qué se hizo:** permiso `kyc.revisar` (nace cerrado, delegable, con auditoría). El puente `rutas/puenteKycZona.ts` atiende `/datos/agent/admin/*`: lista cerrada de 21 rutas de verificación, solo repartidores, alcance de UNA zona, la bandeja solo con lo que el robot ya miró (`MINUTOS_ROBOT_PRIMERO` = 10) y sin caché. Las decisiones quedan firmadas por la cuenta de sistema `gerencia-gz-<id>` / `gerencia-op-<id>` (rol admin, apagada, sin clave), porque el disparador de identidad exige un admin. En el panel, `puenteAdmin.ts` reescribe las llamadas y `ModoKycZona` esconde lo que es solo del superadmin (saldo, liberar foto, dar plazo, leer la placa, abrir zona).
+- **Cómo comprobar:** `puenteKycZona.test.ts` (seis pruebas; vistas en ROJO quitando el filtro del robot y el alcance de zona).
+- **Qué NO tocar:** la lista cerrada de rutas; que la cuenta de sistema nazca apagada; el filtro del robot primero.

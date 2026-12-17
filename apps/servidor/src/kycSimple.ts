@@ -9,7 +9,7 @@ import {
   sinCamisaDe,
 } from './verificacionIa';
 import { agrupador } from './agrupador';
-import { cruceDePlacas } from './placaCruzada';
+import { cruceDePlacas, normalizarPlaca } from './placaCruzada';
 import {
   type PasoVerificacion,
   claseDePaso,
@@ -23,6 +23,12 @@ import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
 import { pedidosAbiertos } from './pedidosReemplazo';
 import type { FotoAuto } from './kycAutoRegla';
+import {
+  type LecturaPapel,
+  type TitularCoincide,
+  fotoAutoDePapel,
+  lecturasDePapeles,
+} from './lecturaPapeles';
 
 /**
  * C-KYC-SIMPLE (28 nov 2026, Richard con la ficha de un conductor de Venezuela: «para saber qué falta
@@ -131,6 +137,13 @@ export type DocKyc = {
    * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
    */
   placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  /**
+   * C-LECTURA-PAPELES: en el título del vehículo, el dueño que leyó la IA y si es el mismo conductor.
+   * `no` = «dueño distinto»: lo decide el equipo (puede ser un familiar), nunca el robot.
+   */
+  titular?: { nombre: string; coincide: TitularCoincide } | null;
+  /** C-LECTURA-PAPELES: el registro, la placa leída en él contra la escrita y la de la foto de la placa. */
+  placaTitulo?: { escrita: boolean; foto: boolean } | null;
   /** El vehículo: placa, marca y lo que le falta para aprobarlo. */
   vehiculo?: {
     id: string;
@@ -353,7 +366,7 @@ export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaK
 const MOTOR = new Set(['moto', 'carro']);
 
 export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<FichaKyc> {
-  const [barra, e, kyc, cara, otras, g, camisa] = await Promise.all([
+  const [barra, e, kyc, cara, otras, g, camisa, lps] = await Promise.all([
     barraActivacion(db, id, env),
     estadoVerificacion(db, id),
     db
@@ -368,6 +381,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     graciaDe(db, id),
     // C-FOTO-CON-CAMISA: lo que vio la lectura en su foto de perfil ya aprobada.
     camisaDelPerfil(db, id),
+    // C-LECTURA-PAPELES: lo que la IA leyó de lo subido por «Tus papeles» y del título.
+    lecturasDePapeles(db, id),
   ]);
   const vId = barra.vehiculo?.id ?? e.vehiculo?.id ?? null;
   const [veh, docsV, lic] = await Promise.all([
@@ -559,19 +574,35 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       : fotosDe(pasosLic);
     // La foto del asistente se ve aunque la licencia ya haya llegado por «Tus papeles».
     for (const f of fotosDe(pasosLic)) if (!fotosLic.some((x) => x.url === f.url)) fotosLic.push(f);
+    // C-LECTURA-PAPELES: sin lectura del asistente, la de lo subido por «Tus papeles».
+    const lpLic = lic ? lps.get(lic.id) : undefined;
+    const delAsistenteLic = lecturasDe(pasosLic);
     docs.push({
-      ...docDePapel('licencia', pl?.estado, pl?.motivo ?? '', fotosLic, iaDe('licencia_frente'), {
-        fila: lic ? { tipo: 'papel', id: lic.id } : null,
-        paso: 'licencia_frente',
-        frena: pendienteEnBarra(FRENA.licencia),
-      }),
-      lecturas: lecturasDe(pasosLic),
+      ...docDePapel(
+        'licencia',
+        pl?.estado,
+        pl?.motivo ?? '',
+        fotosLic,
+        iaDe('licencia_frente') ?? (lpLic ? lecturaDocDePapel(lpLic) : null),
+        {
+          fila: lic ? { tipo: 'papel', id: lic.id } : null,
+          paso: 'licencia_frente',
+          frena: pendienteEnBarra(FRENA.licencia),
+        },
+      ),
+      lecturas: delAsistenteLic.length
+        ? delAsistenteLic
+        : lpLic
+          ? [fotoAutoDePapel(lpLic, 'licencia_frente', claseDePaso('licencia_frente'))]
+          : [],
       // C-LICENCIA-CON-SU-NOMBRE (1 dic 2026): la tarjeta dice qué licencia aprueba (la de moto no se
       // llama «licencia de conducir», que es otro papel: el del servicio Carro).
       tipoLicencia: e.tipoLicencia,
     });
     const ps = papel('seguro');
     const seg = docV.get('seguro');
+    const lpSeg = seg ? lps.get(seg.id) : undefined;
+    const delAsistenteSeg = lecturasDe(enPais('seguro'));
     const fotosSeg = seg
       ? [
           {
@@ -585,7 +616,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
         ps?.estado,
         ps?.motivo ?? seg?.motivo ?? '',
         fotosSeg,
-        iaDe('seguro'),
+        iaDe('seguro') ?? (lpSeg ? lecturaDocDePapel(lpSeg) : null),
         {
           fila: seg && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: seg.id } : null,
           paso: 'seguro',
@@ -594,7 +625,11 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
           sinDonde: !vId,
         },
       ),
-      lecturas: lecturasDe(enPais('seguro')),
+      lecturas: delAsistenteSeg.length
+        ? delAsistenteSeg
+        : lpSeg
+          ? [fotoAutoDePapel(lpSeg, 'seguro', claseDePaso('seguro'))]
+          : [],
     });
   }
 
@@ -672,6 +707,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       ia: lecturaDeVehiculo(clave, veh?.tipo ?? '', d, veh?.carroceria),
       // C-PLACA-CRUZADA: lo leído en la foto de la placa y en el registro, ya cruzado.
       placa: (d && cruces.get(d.id)) || null,
+      ...(clave === 'registro' ? datosDelTitulo(d ? lps.get(d.id) : undefined, d, docV, veh) : {}),
       motivo: d?.estado === 'rechazado' ? d.motivo : '',
       accion: d && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: d.id } : null,
     });
@@ -687,7 +723,10 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
           AND tipo IN ('licencia_moto', 'licencia_conducir') AND tipo != ?
         ORDER BY creado_en DESC LIMIT 1`,
     )
-    .bind(id, e.tipoLicencia ?? '')
+    // C-LECTURA-PAPELES (16 dic 2026, el caso de Gustavo Torres): sin moto ni carro, la licencia que
+    // subió por «Tus papeles» no tenía tarjeta (no es «la otra»: es la de su tipo) y se quedaba en «Por
+    // revisar» sin nada que decidir a la vista. Sin vehículo con motor, se muestra cualquier licencia.
+    .bind(id, conMotor ? (e.tipoLicencia ?? '') : '')
     .all<{ id: string; tipo: string }>();
   for (const o of otrasLic)
     docs.push({
@@ -698,7 +737,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       opcional: true,
       frena: false,
       fotos: [{ url: `/datos/admin/papeles-conductor/${encodeURIComponent(o.id)}/archivo` }],
-      ia: null,
+      ...lecturaDeOtraLicencia(lps.get(o.id)),
       motivo: '',
       accion: { tipo: 'papel', id: o.id },
     });
@@ -715,6 +754,56 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     documentos: barra.gerente
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
+  };
+}
+
+/** C-LECTURA-PAPELES: la lectura de un papel de «Tus papeles» como la ve el equipo. Pura. */
+export function lecturaDocDePapel(
+  l: LecturaPapel,
+  hoy = new Date().toISOString().slice(0, 10),
+): LecturaDoc {
+  return {
+    color: l.color,
+    clase: l.clase || null,
+    nombre: l.nombre,
+    numero: l.numero,
+    vence: l.vence,
+    vencido: Boolean(l.vence && l.vence <= hoy),
+    confianza: l.confianza,
+  };
+}
+
+/** C-LECTURA-PAPELES: la licencia del otro vehículo, con su lectura si ya la tiene. */
+function lecturaDeOtraLicencia(l: LecturaPapel | undefined): Pick<DocKyc, 'ia' | 'lecturas'> {
+  if (!l) return { ia: null };
+  return {
+    ia: lecturaDocDePapel(l),
+    lecturas: [fotoAutoDePapel(l, 'licencia_frente', claseDePaso('licencia_frente'))],
+  };
+}
+
+/**
+ * C-LECTURA-PAPELES: el título del vehículo con su lectura: el dueño (y si es el conductor) y si la
+ * placa leída en él es igual a la escrita y a la de la foto de la placa. Pura.
+ */
+export function datosDelTitulo(
+  l: LecturaPapel | undefined,
+  d: { id: string; placaLeida?: string | null } | undefined,
+  docV: ReadonlyMap<string, { placaLeida?: string | null }>,
+  veh: { placa: string | null } | null,
+): Partial<Pick<DocKyc, 'titular' | 'placaTitulo' | 'lecturas' | 'ia'>> {
+  if (!l || !d) return {};
+  const enTitulo = normalizarPlaca(d.placaLeida);
+  const escrita = normalizarPlaca(veh?.placa);
+  const foto = normalizarPlaca(docV.get('foto_placa')?.placaLeida);
+  return {
+    titular: { nombre: l.titular, coincide: l.coincide },
+    placaTitulo: {
+      escrita: Boolean(enTitulo && escrita && enTitulo === escrita),
+      foto: Boolean(enTitulo && foto && enTitulo === foto),
+    },
+    ia: lecturaDocDePapel(l),
+    lecturas: [fotoAutoDePapel(l, 'registro', 'registro')],
   };
 }
 

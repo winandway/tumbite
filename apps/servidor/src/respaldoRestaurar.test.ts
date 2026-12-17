@@ -41,11 +41,15 @@ describe('restaurar un respaldo (C-RESPALDO-RESTAURA)', () => {
     expect(
       (await m.DB.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n,
     ).toBe(2);
-    // Un día sin respaldo no toca nada.
+    // Un día sin respaldo no toca nada, y lo dice (antes respondía «0 tablas», como si hubiera
+    // restaurado; C-VUELTA-POR-PARTES).
     const nada = await m.crudo('/datos/respaldo/restaurar?dia=2000-01-01', {
       method: 'POST',
       headers: { 'x-reloj-secreto': secreto },
     });
-    expect(((await nada.json()) as { tablas: number }).tablas).toBe(0);
+    expect(nada.status).toBe(404);
+    expect(
+      (await m.DB.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n,
+    ).toBe(2);
   });
 });

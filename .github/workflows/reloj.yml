@@ -2,6 +2,9 @@ name: reloj
 # El reloj externo de Tumbite. YaDominios Cloud no tiene tareas programadas, así que GitHub
 # llama cada 5 minutos a /datos/reloj (producción y pruebas) con el secreto RELOJ_SECRETO,
 # y una vez al día (08:00 UTC = 3 am Miami) pide la copia de seguridad de la base.
+# C-COPIA-A-SU-HORA (16 dic 2026): la copia la empieza el propio servidor, con el reloj de cada
+# minuto, a las 08:00 UTC en punto y por partes. Estos pasos quedan de respaldo: si a esa hora no hay
+# copia completa (o el interruptor «Copia de la base» de Configuración está apagado), la hace GitHub.
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -26,7 +29,8 @@ jobs:
       #   run: |
       #     curl -fsS -X POST https://staging.tumbite.com/datos/reloj -H "x-reloj-secreto: ${{ secrets.RELOJ_SECRETO }}" || echo "::warning::El reloj de pruebas falló"
       # GitHub no corre los horarios a la hora exacta (a veces pasa horas sin correr): en cada
-      # vuelta se pide el respaldo y el servidor solo lo hace si hoy todavía no hay uno.
+      # vuelta se pide el respaldo y el servidor solo lo hace (o sigue la que va en curso) si desde
+      # las 08:00 UTC todavía no hay una copia completa (C-COPIA-A-SU-HORA).
       - name: Copia de seguridad diaria (producción)
         run: |
           curl -fsS -X POST "https://divoox.com/datos/respaldo?siHaceFalta=1" -H "x-reloj-secreto: ${{ secrets.RELOJ_SECRETO }}" || { echo "::error::La copia de seguridad falló"; exit 1; }

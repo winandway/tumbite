@@ -5,9 +5,12 @@
  * La base de pruebas (SQLite en memoria) no informa cuántas filas lee una consulta, como sí lo hace
  * D1. Esto lo estima de la forma que más pesa en la factura: cada consulta que corre durante la
  * medición se mira con EXPLAIN QUERY PLAN, y cada recorrido COMPLETO de una tabla («SCAN tabla»)
- * suma todas las filas de esa tabla. Las búsquedas por índice («SEARCH») cuentan una fila: leen
- * las que piden, que es lo correcto. Con una base con volumen (`sembrarVolumen`), una consulta
+ * suma todas las filas de esa tabla. Las búsquedas por índice («SEARCH») cuentan las filas que en
+ * promedio trae ese índice (`porBusqueda`). Con una base con volumen (`sembrarVolumen`), una consulta
  * sin índice salta a miles de filas y la prueba se pone en rojo.
+ *
+ * Ojo: solo ve las tablas que tienen volumen. `sembrarVolumen` NO trae viajes (`operaciones`,
+ * `viajes`): lo que cuestan los viajes guardados lo vigila `escalaSondeo.test.ts`.
  */
 
 type Sentencia = {
@@ -115,11 +118,10 @@ export async function sembrarCatalogo(db: D1Database, historia = 100_000): Promi
     `INSERT INTO calificaciones (pedido_id, estrellas_restaurante, estrellas_repartidor, comentario)
        SELECT id, CASE WHEN CAST(substr(id, 7) AS INTEGER) % 9 = 0 THEN NULL ELSE 1 + CAST(substr(id, 7) AS INTEGER) % 5 END,
          5, '' FROM pedidos WHERE id >= 'vol-h-' AND id < 'vol-h.' AND CAST(substr(id, 7) AS INTEGER) % 3 = 0`,
+    // C-LIMITES-D1: los siete días salen de una lista, no de una unión de siete partes (D1 acepta cinco).
     `${serie(v.restaurantes)} INSERT INTO horarios_restaurante (restaurante_id, dia, abre, cierra)
-       SELECT 'vol-r-' || i, d.dia, '08:00', '15:00' FROM n, (SELECT 0 AS dia UNION ALL SELECT 1 UNION ALL SELECT 2
-         UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) d
-       UNION ALL SELECT 'vol-r-' || i, d.dia, '18:00', '02:00' FROM n, (SELECT 0 AS dia UNION ALL SELECT 1
-         UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) d
+       SELECT 'vol-r-' || i, d.dia, '08:00', '15:00' FROM n, (SELECT value AS dia FROM json_each('[0,1,2,3,4,5,6]')) d
+       UNION ALL SELECT 'vol-r-' || i, d.dia, '18:00', '02:00' FROM n, (SELECT value AS dia FROM json_each('[0,1,2,3,4,5,6]')) d
          WHERE i % 2 = 0`,
     `${serie(60)} INSERT INTO cierres_restaurante (id, restaurante_id, fecha)
        SELECT 'vol-ci-' || i, 'vol-r-' || (i * 7), date('now', '+' || (i % 5) || ' days') FROM n`,
@@ -355,7 +357,10 @@ export function medidorDeLecturas(db: D1Database) {
       }
       const tabla = nombres.get(m[1]!.toLowerCase());
       if (!tabla) continue; // una subconsulta o una tabla temporal
-      const n = sumar(await tamano(tabla));
+      // C-SONDEO-PRESUPUESTO: un recorrido por un índice PARCIAL lee solo las filas que ese índice
+      // guarda (los viajes «buscando»), no la tabla entera.
+      const deIndice = / USING (?:COVERING )?INDEX (\w+)/.exec(detail)?.[1];
+      const n = sumar(deIndice ? await porBusqueda(tabla, deIndice, '') : await tamano(tabla));
       escaneos.push(`${tabla} (${n})`);
     }
     return { filas, escaneos };

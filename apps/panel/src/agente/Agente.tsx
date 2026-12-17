@@ -11,6 +11,7 @@ import {
   Printer,
   ScanLine,
   ShieldCheck,
+  Siren,
   Smartphone,
   UserPlus,
   Users,
@@ -45,6 +46,10 @@ import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
+import { VerificacionesZona, TEXTOS_VERIFICACIONES_ZONA } from './VerificacionesZona';
+import { AvisoAlertasPanico, TEXTOS_ALERTAS_PANICO, useAlertasPanico } from './AlertasPanico';
+import { PanicoZona, TEXTOS_PANICO_ZONA } from './PanicoZona';
+import './verificacionesZona.css';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import { MiPerfil, TarjetaPerfil } from './Perfil';
 import { textosPerfil } from './textosPerfil';
@@ -197,7 +202,8 @@ const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
  * C-ENLACE-BANDEJA (13 dic 2026): los avisos al Gerente (correo, celular) abren su panel directo en la
  * bandeja que toca: «?vista=soporte», «?vista=recargas» o «?vista=caja». Cualquier otro valor: el inicio.
  */
-export const VISTAS_DE_ENLACE = ['soporte', 'recargas', 'caja', 'registros'] as const;
+// C-PANICO-ALERTAS-ZONA: «?vista=panico» abre la pestaña «Pánico» (el enlace de la alerta).
+export const VISTAS_DE_ENLACE = ['soporte', 'recargas', 'caja', 'registros', 'panico'] as const;
 export function vistaDeEnlace(search: string): 'inicio' | (typeof VISTAS_DE_ENLACE)[number] {
   const v = new URLSearchParams(search).get('vista');
   return (VISTAS_DE_ENLACE as readonly string[]).includes(v ?? '')
@@ -681,6 +687,8 @@ function Dentro({
     | 'ayuda'
     | 'recargas'
     | 'billetera'
+    | 'kyc'
+    | 'panico'
   >(() => vistaDeEnlace(window.location.search));
   const to = textosOperaciones(idioma);
   const op = yo.operaciones ?? null;
@@ -691,7 +699,7 @@ function Dentro({
     setVista('verificar');
   };
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
-  const equipo = useEquipo();
+  const equipo = useEquipo(yo.zona);
   // C-PALANCA-KYC: sin el permiso no hay «Registrar conductor» ni «Verificación».
   const puedeKyc = equipo.vista?.puedeKyc !== false;
   const te = enIdioma(TEXTOS_EQUIPO, idioma);
@@ -718,8 +726,21 @@ function Dentro({
   const tre = enIdioma(TEXTOS_RECARGAS, idioma);
   // C-AVISOS-GENERALES: «Avisos» a los conductores de su ciudad, solo con su permiso encendido.
   const veAvisos = yo.permisos?.['avisos.conductores'] === true;
+  // C-KYC-ZONA: «Verificaciones» de su ciudad (la bandeja del superadmin, después del robot), con su permiso.
+  const veKyc = yo.permisos?.['kyc.revisar'] === true;
+  // C-PANICO-PREGUNTA: «Pánico» de su ciudad, arriba (lo más urgente), solo con su permiso.
+  const vePanico = yo.permisos?.['panico.zona'] === true;
+  // C-PANICO-ALERTAS-ZONA: su interruptor de alertas y los pánicos abiertos (una lectura al entrar).
+  const alertas = useAlertasPanico();
+  const panicosAbiertos = alertas.estado?.panicos?.abiertos ?? 0;
   const pestanas = [
     ['inicio', t.inicio, House],
+    ...(vePanico
+      ? ([['panico', enIdioma(TEXTOS_PANICO_ZONA, idioma).pestana, Siren]] as const)
+      : []),
+    ...(veKyc
+      ? ([['kyc', enIdioma(TEXTOS_VERIFICACIONES_ZONA, idioma).pestana, ShieldCheck]] as const)
+      : []),
     ['recargas', tre.pestana, Smartphone],
     // C-BILLETERA-GANANCIAS: «Mi billetera», solo del Gerente de Zona (nunca de su equipo).
     ...(!op && equipo.vista?.esGerente
@@ -770,6 +791,14 @@ function Dentro({
                 {soporte.esperando}
               </span>
             ) : null}
+            {clave === 'panico' && panicosAbiertos ? (
+              <span
+                className="agente-insignia"
+                aria-label={enIdioma(TEXTOS_ALERTAS_PANICO, idioma).abiertos(panicosAbiertos)}
+              >
+                {panicosAbiertos}
+              </span>
+            ) : null}
             {clave === 'recargas' && recargasEsperan ? (
               <span className="agente-insignia" aria-label={tre.esperan(recargasEsperan)}>
                 {recargasEsperan}
@@ -784,6 +813,15 @@ function Dentro({
           </button>
         ))}
       </nav>
+      {vista !== 'panico' && !recibo ? (
+        <AvisoAlertasPanico
+          idioma={idioma}
+          estado={alertas.estado}
+          esGerenteDeZona={!op && equipo.vista?.esGerente === true}
+          alCambiar={alertas.releer}
+          alAbrir={() => setVista('panico')}
+        />
+      ) : null}
       {recibo ? (
         <VerRecibo
           t={t}
@@ -926,6 +964,15 @@ function Dentro({
           fallo={soporte.fallo}
           releer={soporte.releer}
         />
+      ) : vista === 'panico' && vePanico ? (
+        <PanicoZona
+          idioma={idioma}
+          alertas={alertas.estado}
+          alCambiarAlertas={alertas.releer}
+          esGerenteDeZona={!op && equipo.vista?.esGerente === true}
+        />
+      ) : vista === 'kyc' && veKyc ? (
+        <VerificacionesZona idioma={idioma} />
       ) : vista === 'recargas' ? (
         <Recargas
           idioma={idioma}

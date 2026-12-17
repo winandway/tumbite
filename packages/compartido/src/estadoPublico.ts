@@ -165,14 +165,50 @@ export const DIAS_HISTORIAL_ESTADO = 90;
 /** C-ESTADO-DISPONIBILIDAD-MEDIDA: minutos observados que hacen falta para dar un porcentaje. */
 export const MINUTOS_PARA_DISPONIBILIDAD = 24 * 60;
 
-export const MS_MEDICION_VIGENTE = 4 * 60_000;
+/**
+ * C-ESTADO-MEDICION-10-MIN (16 dic 2026, Gerencia): se mide cada 10 minutos; la página pasa a gris
+ * («sin datos») recién cuando la última medición tiene más de 30 (tres seguidas sin poder medir).
+ */
+export const MINUTOS_ENTRE_MEDICIONES = 10;
+export const MS_MEDICION_VIGENTE = 30 * 60_000;
 
 /**
  * Un día en la barra de un componente. `minutos`: minutos con problema (medidos o de un incidente);
  * `medidos`: minutos que de verdad se midieron ese día (la cobertura). Sin medición ni incidente =
  * «sin_datos» (C-ESTADO-MEDIDO: el historial nunca se fabrica).
  */
-export type DiaEstado = { fecha: string; nivel: NivelEstado; minutos: number; medidos: number };
+export type DiaEstado = {
+  fecha: string;
+  nivel: NivelEstado;
+  minutos: number;
+  medidos: number;
+  /**
+   * C-ESTADO-VENTANITA-DIA: la disponibilidad de ESE día, solo sobre lo observado (null si nada se
+   * observó). El color de la barra sale de su rango, como status.claude.com [REA]: ≥ 99,5 % verde,
+   * 99 a 99,5 % amarillo, menos de 99 % rojo.
+   */
+  disponibilidad: number | null;
+  /** Minutos medidos con rendimiento degradado (errores o lentitud) y con interrupción. */
+  degradados: number;
+  caidos: number;
+  /** Los incidentes publicados que tocaron ese día (su id, para enlazarlos). */
+  incidentes: string[];
+};
+
+/**
+ * Estado por región: escrito y APAGADO (16 dic 2026, Gerencia). Hoy hay una sola base; se enciende
+ * solo con orden escrita de Richard cuando cada región tenga su base y su medición. Plan en
+ * docs/CENTRO-TRANSPARENCIA-MATRIZ.md («Estado por región»).
+ */
+export const ESTADO_POR_REGION_ACTIVO = false;
+
+/** C-ESTADO-VENTANITA-DIA: los rangos de disponibilidad de un día y su color. */
+export const RANGOS_DISPONIBILIDAD = { verde: 99.5, amarillo: 99 } as const;
+export function nivelDeDisponibilidad(p: number): NivelEstado {
+  if (p >= RANGOS_DISPONIBILIDAD.verde) return 'operativo';
+  if (p >= RANGOS_DISPONIBILIDAD.amarillo) return 'degradado';
+  return 'caida';
+}
 
 export type ActualizacionPublica = {
   estado: EstadoIncidente;

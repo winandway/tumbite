@@ -24,9 +24,14 @@ export const CUENTA_RESTAURANTE = {
  */
 export async function mundoPago(
   conCuenta = true,
-  op: { comisionEnvioPb?: number; sinReglaComercio?: boolean } = {},
+  op: {
+    comisionEnvioPb?: number;
+    sinReglaComercio?: boolean;
+    /** C-PREGUNTA-CORTA: para contar las llamadas a la base. */
+    envolver?: (db: D1Database) => D1Database;
+  } = {},
 ) {
-  const e = await escenarioVe();
+  const e = await escenarioVe(undefined, op.envolver);
   expect(
     (
       await abrirComida(

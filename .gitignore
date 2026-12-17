@@ -82,3 +82,7 @@ apps/panel/src/sitio/generado/
 
 # instaladores de Android compilados en esta Mac (no van al repositorio)
 .aab/
+
+# C-SIN-COMPILADOS-EN-GIT: salida de Gradle de los módulos nativos.
+packages/*/android/build/
+packages/*/android/.gradle/

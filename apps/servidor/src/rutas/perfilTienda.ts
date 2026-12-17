@@ -6,6 +6,7 @@ import { paisDeZona } from '../internacional/paises';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { tasaVigente } from './tasasReferencia';
+import { patronLike } from '../limitesD1';
 
 /**
  * C-PERFIL-TIENDA (29 nov 2026, Richard; caso Villa Recarga) — todos los países. El perfil de una
@@ -197,7 +198,8 @@ type FilaLista = {
   origen: string | null;
 };
 
-const comoPatron = (q: string) => `%${q.replace(/[\\%_]/g, (x) => `\\${x}`)}%`;
+/** C-LIMITES-D1: el patrón nunca pasa de los 50 bytes de D1 (un texto largo respondía 500). */
+const comoPatron = (q: string) => patronLike(q, 'contiene');
 
 perfilTienda.get('/admin/kyc/negocio/:id/productos', async (c) => {
   exigir(c, 'admin');

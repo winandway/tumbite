@@ -95,6 +95,11 @@ import {
 } from '@tumbite/compartido';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorStripe, crearStripe, firmaValida } from '../stripe';
+import {
+  exigirDireccionPermitida,
+  paisBloqueadoDelPago,
+  revertirPagoBloqueado,
+} from '../geobloqueo';
 import { guardarError } from '../errores';
 import { autorizacionViaje } from '../viajesCobro';
 import { cambiarEstadoViaje, repartirOperaciones } from '../operaciones';
@@ -931,6 +936,8 @@ pedidos.post('/pedidos', async (c) => {
     d.lng = rest.lng == null ? null : Number(rest.lng);
   } else if (d.direccion.length < 5)
     throw new ErrorDatos('Escribe la dirección de entrega.', 'direccion', 422);
+  // C-GEOBLOQUEO-SANCIONES: nada se entrega en Cuba ni en otro lugar bloqueado (texto o punto).
+  exigirDireccionPermitida({ direccion: d.direccion, lat: d.lat, lng: d.lng });
   // C-FOTO-PUERTA: el texto tal como lo escribió el cliente (sin el apartamento) es el que se
   // compara con sus direcciones guardadas para saber de cuál salió el pedido.
   const direccionEscrita = d.direccion;
@@ -1601,6 +1608,25 @@ pedidos.post('/stripe/aviso', async (c) => {
   // reintento de Stripe (mismo id de evento) sí lo aplique. Un aviso perdido es dinero sin acreditar.
   try {
     const obj = evento.data.object;
+    // C-GEOBLOQUEO-SANCIONES: un pago autorizado o cobrado con tarjeta o facturación de un lugar
+    // bloqueado (Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk, Luhansk) se anula o se devuelve
+    // y no se acredita nada: ni el pedido, ni el viaje, ni la recarga.
+    if (
+      !evento.account &&
+      (evento.type === 'payment_intent.amount_capturable_updated' ||
+        evento.type === 'payment_intent.succeeded')
+    ) {
+      const stripe = crearStripe(c.env.STRIPE_SECRET_KEY);
+      const bloqueo = stripe ? await paisBloqueadoDelPago(stripe, obj) : null;
+      if (stripe && bloqueo) {
+        await revertirPagoBloqueado(stripe, obj, bloqueo);
+        await db
+          .prepare("UPDATE avisos_stripe SET estado = 'hecho' WHERE id = ?")
+          .bind(evento.id)
+          .run();
+        return c.json({ ok: true, bloqueado: bloqueo });
+      }
+    }
     if (evento.type === 'checkout.session.completed' && obj.payment_status === 'paid') {
       const pedidoId = (obj.metadata as Record<string, string> | undefined)?.pedido_id;
       const pedido = pedidoId
@@ -1657,7 +1683,7 @@ pedidos.post('/stripe/aviso', async (c) => {
           // el pasajero lo está viendo en la app y su próximo aviso es «Tu conductor aceptó».
         }))
       )
-        await repartirOperaciones(c.env, db).catch((e: unknown) =>
+        await repartirOperaciones(c.env, db, undefined, { primero: [op] }).catch((e: unknown) =>
           console.error('viajes: despacho al autorizar', e),
         );
     }
@@ -2277,6 +2303,8 @@ pedidos.patch('/pedidos/:id/direccion', async (c) => {
   );
   // C-FOTO-PUERTA: la dirección tal como se escribió (sin el apartamento) decide de nuevo con qué
   // dirección guardada queda enlazado el pedido.
+  // C-GEOBLOQUEO-SANCIONES: cambiar la entrega a Cuba (o a otro lugar bloqueado) tampoco se puede.
+  exigirDireccionPermitida({ direccion: d.direccion, lat: d.lat, lng: d.lng });
   const direccionSinApto = d.direccion;
   // C-DIRECCION-APTO: el apartamento nuevo se suma a la dirección, como al pedir.
   if (d.apto) d.direccion = `${d.direccion} · ${d.apto.replace(/\s+/g, ' ')}`;

@@ -467,6 +467,59 @@ describe('C-AGENTES-CERCA: «Agentes cerca de ti» en Driver', () => {
   });
 });
 
+describe('C-EQUIPO-CIUDAD-DRIVER: el equipo Divoox de la ciudad en la billetera del conductor', () => {
+  it('después del Gerente de Zona, sus Gerentes de Operaciones de ese tipo de vehículo, con su WhatsApp', async () => {
+    const m = await mundo();
+    await m.ciudad();
+    const jose = await m.agente('Gerente De Ejemplo');
+    const c = await m.conductor('Conductor De Ejemplo');
+    const cerca = () => m.e.m.llamar('GET', '/datos/repartidor/agentes-cerca', undefined, c.token);
+    const ciudades = await m.como(jose.cookie, 'GET', 'operations');
+    const crear = async (nombre: string, telefono: string, vehiculo: string) => {
+      const r = await m.como(jose.cookie, 'POST', 'operations', {
+        nombre,
+        telefono,
+        zonaId: ciudades.datos.ciudades[0].id,
+        parteBp: 1_000,
+        vehiculo,
+        pin: PIN_PRUEBA,
+      });
+      expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+      return r.datos.id as string;
+    };
+    await crear('Operaciones Motos', '0414-9990051', 'moto');
+    await crear('Operaciones Camiones', '0414-9990052', 'camion');
+    await crear('Operaciones Todos', '0414-9990053', '');
+    // Sin vehículo todavía: le toca a todos (nadie se queda sin quien le atienda).
+    let r = (await cerca()).datos;
+    expect(
+      r.agentes.map((x: { nombre: string; papel: string }) => `${x.papel}:${x.nombre}`),
+    ).toEqual([
+      'gerente:Gerente De Ejemplo',
+      'operaciones:Operaciones Camiones',
+      'operaciones:Operaciones Motos',
+      'operaciones:Operaciones Todos',
+    ]);
+    expect(
+      r.agentes.every((x: { whatsapp: string | null }) =>
+        /^https:\/\/wa\.me\/\d+$/.test(String(x.whatsapp)),
+      ),
+    ).toBe(true);
+    // Con su moto registrada: solo el de motos y el que atiende a todos.
+    await m.DB.prepare(
+      "INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, anio, color, placa, estado) VALUES ('veh-moto-1', ?, 'moto', 'Motos', 'M1', 2023, 'Negro', 'AB123CD', 'aprobado')",
+    )
+      .bind(c.id)
+      .run();
+    r = (await cerca()).datos;
+    expect(r.agentes.map((x: { nombre: string }) => x.nombre)).toEqual([
+      'Gerente De Ejemplo',
+      'Operaciones Motos',
+      'Operaciones Todos',
+    ]);
+  });
+});
+
 describe('C-VARIOS-GERENTES: dos Gerentes de Zona en la misma zona venden saldo', () => {
   it('cada uno desde su cuenta, con su caja y su 10 % sobre lo que ÉL vende, una sola vez', async () => {
     const m = await mundo();

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
-import { llamarConNumeroOculto, smsConfigurado, telefonoE164 } from '../sms';
+import { llamadaPosibleEntre, llamarConNumeroOculto, smsConfigurado, telefonoE164 } from '../sms';
 import { ErrorDatos } from '../validar';
 
 /**
@@ -72,6 +72,13 @@ llamadaViaje.post('/viajes/:id/llamar', async (c) => {
   if (!otro)
     throw new ErrorDatos(
       'La otra persona no tiene celular registrado. Escríbele por el chat del viaje.',
+      undefined,
+      409,
+    );
+  // C-LLAMADA-SOLO-DONDE-HAY-VOZ: un celular fuera de los destinos de la voz de Divoox va al chat.
+  if (!llamadaPosibleEntre(c.env, yo, otro))
+    throw new ErrorDatos(
+      'La llamada no está disponible en este viaje. Escríbele por el chat del viaje.',
       undefined,
       409,
     );

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   PERMISOS_DELEGABLES,
   PERMISO_KYC,
+  PERMISO_KYC_REVISAR,
+  PERMISO_PANICO_ZONA,
   PERMISO_REGISTROS,
   PERMISO_REGISTROS_CONTACTO,
   PERMISO_SOPORTE,
@@ -57,10 +59,20 @@ const encenderAlGerente = async (e: Escenario, permiso: string, activo = true) =
 };
 
 describe('C-DELEGAR-GERENTE: qué se puede pasar al equipo', () => {
-  it('solo kyc, registros y soporte; nunca el contacto de los registros ni lo de dinero', () => {
+  // C-KYC-ZONA (15 dic 2026, Richard por Gerencia): se suma revisar las verificaciones de su ciudad.
+  // Siguen fuera el dinero y el contacto de los registros.
+  it('solo kyc, revisar verificaciones, registros, soporte y pánicos; nunca el contacto de los registros ni lo de dinero', () => {
+    // C-PANICO-PREGUNTA: los pánicos de su ciudad también los atiende su equipo de operaciones.
     expect(PERMISOS_DELEGABLES.map((p) => p.clave).sort()).toEqual(
-      [PERMISO_KYC, PERMISO_REGISTROS, PERMISO_SOPORTE].sort(),
+      [
+        PERMISO_KYC,
+        PERMISO_REGISTROS,
+        PERMISO_SOPORTE,
+        PERMISO_KYC_REVISAR,
+        PERMISO_PANICO_ZONA,
+      ].sort(),
     );
+    expect(PERMISOS_DELEGABLES.map((p) => p.clave)).not.toContain(PERMISO_REGISTROS_CONTACTO);
   });
 });
 

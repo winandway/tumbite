@@ -107,6 +107,20 @@ export function sentenciaDescontar(
     );
 }
 
+/**
+ * C-RESERVA-POR-VUELTA (16 dic 2026) — todos los países: un pedido puede volver a ofrecérsele a quien
+ * lo soltó. Apartar y liberar son únicos POR VUELTA: la primera usa la referencia de siempre y, cada
+ * vez que lo apartado volvió a su saldo, empieza una vuelta nueva con su número. El cobro y la
+ * cancelación no llevan número: un pedido se cobra una sola vez.
+ */
+const refDeVuelta = (
+  tipo: 'reserva' | 'liberacion',
+  p: { pedidoId: string; repartidorId: string; vuelta: number },
+) => `${tipo}:${p.pedidoId}:${p.repartidorId}${p.vuelta > 1 ? `:vuelta${p.vuelta}` : ''}`;
+
+/** Cuántas veces se intenta apartar si otra petición del mismo repartidor cierra la vuelta en medio. */
+const INTENTOS_DE_APARTAR = 3;
+
 /** Comisión apartada al aceptar un pedido en cobro directo: sale de `prepago` y entra en `reservado`. */
 export async function reservarComision(
   db: D1Database,
@@ -121,61 +135,80 @@ export async function reservarComision(
   },
 ): Promise<boolean> {
   if (p.monto <= 0) return true;
-  const ref = `reserva:${p.pedidoId}:${p.repartidorId}`;
-  const ya = await db
-    .prepare('SELECT 1 FROM libro WHERE referencia = ?')
-    .bind(`${ref}:reservado`)
-    .first();
-  if (ya) return true;
-  // Las dos patas van en UN lote (C-RESERVA-ATOMICA): sale de prepago y entra en reservado, o nada.
-  // La segunda solo entra si la primera existe; un reintento después de una caída vieja (prepago sin
-  // reservado) termina la reserva en vez de tomarlo como «no alcanza».
-  await db.batch([
-    // C-REGALO-CONDUCTOR-TOPE-VENCE: un regalo de arranque vencido se retira ANTES de apartar la
-    // comisión (en el mismo lote), así no se paga una comisión con un regalo que ya no vale.
-    sentenciaVencerRegaloConductor(db, p.repartidorId),
-    sentenciaDescontar(db, {
-      cuentaId: p.repartidorId,
-      bolsillo: 'prepago',
-      pais: p.pais,
-      moneda: p.moneda,
-      monto: p.monto,
-      concepto: 'reserva_comision',
-      pedidoId: p.pedidoId,
-      referencia: `${ref}:prepago`,
-      credito: p.credito,
-    }),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
-         SELECT ?, ?, 'reservado', ?, ?, ?, 'reserva_comision', ?, ?
-          WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        p.repartidorId,
-        p.pais,
-        p.moneda,
-        p.monto,
-        p.pedidoId,
-        `${ref}:reservado`,
-        `${ref}:prepago`,
-      ),
-  ]);
-  return Boolean(
-    await db.prepare('SELECT 1 FROM libro WHERE referencia = ?').bind(`${ref}:reservado`).first(),
-  );
+  let intentada = 0;
+  for (let i = 0; ; i++) {
+    const v = await reservaVigente(db, p.pedidoId, p.repartidorId);
+    if (v.apartada) return true;
+    // En esta misma vuelta ya se intentó y no entró: no alcanza.
+    if (v.vuelta === intentada || i === INTENTOS_DE_APARTAR) return false;
+    intentada = v.vuelta;
+    const ref = refDeVuelta('reserva', { ...p, vuelta: v.vuelta });
+    // Las dos patas van en UN lote (C-RESERVA-ATOMICA): sale de prepago y entra en reservado, o nada.
+    // La segunda solo entra si la primera existe; un reintento después de una caída vieja (prepago sin
+    // reservado) termina la reserva en vez de tomarlo como «no alcanza».
+    await db.batch([
+      // C-REGALO-CONDUCTOR-TOPE-VENCE: un regalo de arranque vencido se retira ANTES de apartar la
+      // comisión (en el mismo lote), así no se paga una comisión con un regalo que ya no vale.
+      sentenciaVencerRegaloConductor(db, p.repartidorId),
+      sentenciaDescontar(db, {
+        cuentaId: p.repartidorId,
+        bolsillo: 'prepago',
+        pais: p.pais,
+        moneda: p.moneda,
+        monto: p.monto,
+        concepto: 'reserva_comision',
+        pedidoId: p.pedidoId,
+        referencia: `${ref}:prepago`,
+        credito: p.credito,
+      }),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
+           SELECT ?, ?, 'reservado', ?, ?, ?, 'reserva_comision', ?, ?
+            WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          p.repartidorId,
+          p.pais,
+          p.moneda,
+          p.monto,
+          p.pedidoId,
+          `${ref}:reservado`,
+          `${ref}:prepago`,
+        ),
+    ]);
+  }
 }
 
-/** Lo que un repartidor tiene reservado para un pedido (0 si nada o si ya se cobró o liberó). */
+/**
+ * Lo que un repartidor tiene reservado para un pedido (0 si nada o si ya se cobró o liberó), en qué
+ * vuelta va (una más que sus liberaciones) y si en esta vuelta ya apartó.
+ */
 export async function reservaVigente(db: D1Database, pedidoId: string, repartidorId: string) {
   const f = await db
     .prepare(
-      "SELECT COALESCE(SUM(monto), 0) AS monto, MAX(pais) AS pais, MAX(moneda) AS moneda FROM libro WHERE pedido_id = ? AND cuenta_id = ? AND bolsillo = 'reservado'",
+      `SELECT COALESCE(SUM(monto), 0) AS monto, MAX(pais) AS pais, MAX(moneda) AS moneda,
+              COUNT(CASE WHEN substr(referencia, 1, 8) = 'reserva:' THEN 1 END) AS apartadas,
+              COUNT(CASE WHEN substr(referencia, 1, 11) = 'liberacion:' THEN 1 END) AS liberadas
+         FROM libro WHERE pedido_id = ? AND cuenta_id = ? AND bolsillo = 'reservado'`,
     )
     .bind(pedidoId, repartidorId)
-    .first<{ monto: number; pais: string | null; moneda: string | null }>();
-  return { monto: Number(f?.monto ?? 0), pais: f?.pais ?? 'US', moneda: f?.moneda ?? 'USD' };
+    .first<{
+      monto: number;
+      pais: string | null;
+      moneda: string | null;
+      apartadas: number;
+      liberadas: number;
+    }>();
+  const liberadas = Number(f?.liberadas ?? 0);
+  return {
+    monto: Number(f?.monto ?? 0),
+    pais: f?.pais ?? 'US',
+    moneda: f?.moneda ?? 'USD',
+    vuelta: liberadas + 1,
+    apartada: Number(f?.apartadas ?? 0) > liberadas,
+  };
 }
 
 /**
@@ -183,15 +216,22 @@ export async function reservaVigente(db: D1Database, pedidoId: string, repartido
  * MISMO lote que suelta el pedido. Cada una entra solo si el pedido ya NO es de ese repartidor
  * (así, si el pedido siguió suyo —ya lo recogió—, no se libera nada). Antes la liberación iba
  * después del lote: un corte en medio dejaba la comisión apartada en un pedido que ya no era suyo.
- * Las referencias son las mismas de `liberarReserva`: nunca se libera dos veces.
+ * Las referencias son las mismas de `liberarReserva`: nunca se libera dos veces la misma vuelta.
  */
 export function sentenciasLiberarSiSoltado(
   db: D1Database,
-  r: { pedidoId: string; repartidorId: string; monto: number; pais: string; moneda: string },
+  r: {
+    pedidoId: string;
+    repartidorId: string;
+    monto: number;
+    pais: string;
+    moneda: string;
+    vuelta: number;
+  },
   motivo: string,
 ) {
   if (r.monto <= 0) return [];
-  const ref = `liberacion:${r.pedidoId}:${r.repartidorId}`;
+  const ref = refDeVuelta('liberacion', r);
   entero(r.monto);
   const pata = (bolsillo: string, monto: number) =>
     db
@@ -214,6 +254,23 @@ export function sentenciasLiberarSiSoltado(
   return [pata('reservado', -r.monto), pata('prepago', r.monto)];
 }
 
+/**
+ * C-RESERVA-POR-VUELTA: devuelve lo apartado solo si el pedido no es de ese repartidor (no se lo quedó,
+ * o pasó a otro). La condición va en la misma sentencia que escribe. Devuelve lo que volvió.
+ */
+export async function liberarSiNoEsSuyo(
+  db: D1Database,
+  pedidoId: string,
+  repartidorId: string,
+  motivo: string,
+): Promise<number> {
+  const v = await reservaVigente(db, pedidoId, repartidorId);
+  const sentencias = sentenciasLiberarSiSoltado(db, { pedidoId, repartidorId, ...v }, motivo);
+  if (!sentencias.length) return 0;
+  const [salida] = await db.batch(sentencias);
+  return salida?.meta.changes ? v.monto : 0;
+}
+
 /** Devuelve la reserva al prepago (pedido cancelado, soltado o sin cobro). Idempotente. */
 export async function liberarReserva(
   db: D1Database,
@@ -223,7 +280,7 @@ export async function liberarReserva(
 ) {
   const r = await reservaVigente(db, pedidoId, repartidorId);
   if (r.monto <= 0) return 0;
-  const ref = `liberacion:${pedidoId}:${repartidorId}`;
+  const ref = refDeVuelta('liberacion', { pedidoId, repartidorId, vuelta: r.vuelta });
   await db.batch([
     sentenciaLibro(db, {
       cuentaId: repartidorId,

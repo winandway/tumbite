@@ -56,6 +56,7 @@ import {
   limiteIntentosPersistente,
 } from './seguridad';
 import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
+import { olvidarConductor } from './memoriaCorta';
 import { ErrorDatos } from './validar';
 import {
   asegurarEsquema,
@@ -113,7 +114,8 @@ import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
 import { diagnostico } from './rutas/diagnostico';
 import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
-import { saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { olvidarCatalogos, saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
 import { avisameServicio } from './rutas/avisameServicio';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
@@ -133,7 +135,11 @@ import { marketing } from './rutas/marketing';
 import { avisosGenerales as rutasAvisosGenerales } from './rutas/avisosGenerales';
 import { saludAvisosGenerales } from './avisosGenerales';
 import { contratos } from './rutas/contratos';
-import { estadoPublicoRutas, responderEstadoPublico } from './rutas/estadoPublico';
+import {
+  estadoPublicoRutas,
+  responderEstadoPublico,
+  responderResumenEstado,
+} from './rutas/estadoPublico';
 import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
@@ -162,6 +168,8 @@ import { programaReferidos } from './rutas/programaReferidos';
 import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
+import { panicoGerente } from './rutas/panicoGerente';
+import { ponerAppPuente, puenteKycZona } from './rutas/puenteKycZona';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
 import { saludAgentes } from './agentes';
@@ -264,7 +272,14 @@ import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
-import { estadoRespaldo, fechaUltimoRespaldo, respaldo, ultimoErrorRespaldo } from './respaldo';
+import { respaldo } from './respaldo';
+import {
+  type CopiaHecha,
+  almacenDeCopias,
+  estadoCopia,
+  falloRecienteDeCopia,
+  ultimaCopiaCompleta,
+} from './copiaBase';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -273,6 +288,7 @@ import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
 
 import { candadoVistaPrevia } from './vistaPrevia';
+import { geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -299,6 +315,10 @@ app.use('*', async (c, next) => {
   }
 });
 app.use('*', cabecerasSeguridad);
+// C-GEOBLOQUEO-SANCIONES (16 dic 2026, Stripe): desde Cuba, Irán, Corea del Norte, Siria, Crimea,
+// Donetsk y Luhansk, Divoox no se usa ni se paga: la web responde «no disponible en tu región» y la API
+// 451. Va antes de todo lo demás (registro, entrar, pedidos, viajes, pagos). Ver geobloqueo.ts.
+app.use('*', geobloqueo);
 // C-AVISOS-WEB: el trabajo que no hace falta para responder (los avisos web) va con waitUntil.
 app.use('/datos/*', async (c, next) => {
   let ctx: { waitUntil: (p: Promise<unknown>) => void } | null;
@@ -323,9 +343,13 @@ app.use('/datos/*', async (c, next) => {
 app.use('/datos/*', presupuestoVueltaPruebas);
 // C-PENDIENTES-SOLO-NUEVOS: después de cualquier decisión del equipo (aprobar, rechazar, cargar), la
 // lista de «ya pueden trabajar» se recalcula en la próxima mirada, sin esperar sus 20 s de memoria.
+// C-PREGUNTA-CORTA: igual con la lista de servicios que se muestra (un minuto de memoria).
 app.use('/datos/admin/*', async (c, next) => {
   await next();
-  if (c.req.method !== 'GET') olvidarQuienesPuedenTrabajar();
+  if (c.req.method !== 'GET') {
+    olvidarQuienesPuedenTrabajar();
+    olvidarCatalogos();
+  }
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
 app.use('*', async (c, next) => {
@@ -447,6 +471,8 @@ app.use('/datos/*', (c, next) =>
 // C-PAGINA-ESTADO: lo que lee la página pública de estado. Antes del esquema, la sesión y las compuertas
 // de versión: sin sesión, con caché de 45 s y nunca escribe (si la base está ocupada, igual responde).
 app.get('/datos/estado-publico', (c) => responderEstadoPublico(c));
+// C-ESTADO-PIE-EN-VIVO: el punto del pie de todas las páginas públicas (misma caché, unos bytes).
+app.get('/datos/estado-publico/resumen', (c) => responderResumenEstado(c));
 app.use('/datos/cuentas/entrar', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/registro', limiteIntentosPersistente(10, 60_000));
 app.use('/datos/cuentas/recuperar', limiteIntentosPersistente(5, 60_000));
@@ -512,7 +538,21 @@ app.use('/datos/*', async (c, next) => {
   if (c.env.DB) await repararCuentasDePaisUnaVez(c.env, c.env.DB);
   await next();
 });
+// C-PREGUNTA-CORTA (F0-6): «¿hay algo nuevo para mí?» lee la sesión en su mismo lote, así toda la
+// pregunta es una sola llamada a la base. Va antes de cargar la sesión (la lee ella, con las mismas
+// reglas); el esquema y las compuertas de versión ya pasaron.
+app.get('/datos/pregunta-corta', (c) => responderPreguntaCorta(c));
 app.use('/datos/*', cargarSesion);
+// C-DRIVER-MEMORIA-POR-CONDUCTOR: cualquier escritura de una persona olvida lo suyo de la memoria corta
+// (el panel de servicios del conductor), así lo que acaba de hacer se ve en el acto.
+app.use('/datos/*', async (c, next) => {
+  await next();
+  if (c.req.method === 'GET' || c.req.method === 'HEAD') return;
+  // La ubicación llega cada pocos segundos y no cambia el panel: si lo olvidara, no ahorraría nada.
+  if (/^\/datos\/repartidor\/ubicacion(es)?$/.test(new URL(c.req.url).pathname)) return;
+  const u = c.get('usuario');
+  if (u) olvidarConductor(u.id);
+});
 // C-SESION-TERMINADA: las llaves vencidas no martillan las rutas del conductor (versión vieja de Driver).
 const frenoConductor = frenoLlaveVencida();
 app.use('/datos/repartidor/*', frenoConductor);
@@ -926,11 +966,27 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: capacidad', e);
       return 'error' as const;
     });
-  let fechaRespaldo: string | null = null;
-  if (!c.env.BUCKET) piezas.respaldo = 'pendiente';
+  // C-COPIA-A-SU-HORA: la última copia COMPLETA del almacén (no una variable, C-RESPALDO-REAL). Más
+  // de 25 horas sin una es rojo y avisa al equipo; no tumba el sitio (pieza de operación).
+  let copia: CopiaHecha | null = null;
+  const almacenCopias = almacenDeCopias(c.env);
+  if (!almacenCopias) piezas.respaldo = 'pendiente';
   else {
-    fechaRespaldo = await fechaUltimoRespaldo(c.env.BUCKET).catch(() => null);
-    piezas.respaldo = ultimoErrorRespaldo ? 'error' : estadoRespaldo(fechaRespaldo);
+    const leida = await ultimaCopiaCompleta(almacenCopias).catch((e: unknown) => {
+      console.error('salud: copia de la base', e);
+      return undefined;
+    });
+    copia = leida ?? null;
+    const estado = leida === undefined ? 'error' : estadoCopia(copia);
+    // Un fallo de la copia en la última hora, anotado en la base (igual en todas las instancias).
+    const fallo =
+      estado !== 'error' && c.env.DB
+        ? await falloRecienteDeCopia(c.env.DB).catch((e: unknown) => {
+            console.error('salud: fallo de la copia', e);
+            return null;
+          })
+        : null;
+    piezas.respaldo = fallo ? 'error' : estado;
   }
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por
@@ -980,7 +1036,8 @@ app.get('/datos/salud', async (c) => {
             return null;
           })
         : null,
-      ultimoRespaldo: fechaRespaldo,
+      ultimoRespaldo: copia?.dia ?? null,
+      respaldoTerminado: copia?.terminada ?? null,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
@@ -1313,6 +1370,7 @@ app.notFound(async (c) => {
   return respuesta;
 });
 
+app.route('/datos', geobloqueoRutas);
 app.route('/datos/cuentas', cuentas);
 // C-RASTRO: antes de las fichas del superadmin (rutas más específicas primero).
 // C-WHATSAPP-ENTREGA: el aviso de estados de Meta (firmado; sin sesión).
@@ -1346,6 +1404,8 @@ app.route('/datos', ciudadPruebas);
 // C-CIUDAD-JUEGO: los robots de la ciudad de pruebas le hablan a esta misma app por dentro.
 fijarAppCiudad(app);
 app.route('/datos', servicios);
+// C-PREGUNTA-CORTA: el interruptor por app y por ciudad (Configuración).
+app.route('/datos', preguntaCortaRutas);
 app.route('/datos', avisameServicio);
 // C-BUSCADOR-SIN-RESULTADO: lo que se busca en Docs y no se encuentra (sin datos personales).
 app.route('/datos', docsBusquedas);
@@ -1492,6 +1552,11 @@ app.route('/datos', socioFlota);
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
 app.route('/datos', permisosGerenteRutas);
+// C-PANICO-PREGUNTA: la pestaña «Pánico» del Gerente de Zona (permiso `panico.zona`).
+app.route('/datos', panicoGerente);
+// C-KYC-ZONA: la bandeja de Verificaciones del superadmin, recortada a la ciudad del gerente.
+app.route('/datos', puenteKycZona);
+ponerAppPuente(app);
 // C-RETIRO-PAGO-MOVIL: el retiro de ganancias que paga el Gerente de Zona por pago móvil.
 app.route('/datos', retirosPagoMovil);
 app.route('/datos', creditoConductor);

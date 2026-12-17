@@ -7,12 +7,15 @@ import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
+import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { MENSAJES_EN_COPIA_BASE, MENSAJES_EN_PATRONES_COPIA_BASE } from './mensajesEnCopiaBase';
+import { MENSAJES_EN_PREGUNTA_CORTA } from './mensajesEnPreguntaCorta';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -22,6 +25,11 @@ import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-ACTUALIZAR-OBLIGATORIO: Driver por debajo de la mínima no se conecta.
+  [
+    'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
+  ],
   // C-MERCHANT-SIN-DORMIDOS: un tipo de tienda con su servicio apagado en todas partes.
   [TEXTOS_TIPO_COMERCIO_CERRADO.es.error, TEXTOS_TIPO_COMERCIO_CERRADO.en.error],
   // C-LISTA-PRECIOS: subir la lista de precios.
@@ -548,6 +556,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
   ...MENSAJES_EN_BANNERS,
+  ...MENSAJES_EN_PANICO,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
@@ -566,6 +575,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'That request was already decided or changed. Reload the page.',
   ],
   ...MENSAJES_EN_AGUA,
+  ...MENSAJES_EN_COPIA_BASE,
+  ...MENSAJES_EN_PREGUNTA_CORTA,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -1673,6 +1684,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'La otra persona no tiene celular registrado. Escríbele por el chat del pedido.',
     'The other person has no mobile number on file. Message them through the order chat.',
+  ],
+  [
+    'La llamada no está disponible en este pedido. Escríbele por el chat del pedido.',
+    'Calling isn’t available for this order. Message them through the order chat.',
   ],
   [
     'No pudimos conectar la llamada. Intenta otra vez o escribe por el chat.',
@@ -3429,6 +3444,16 @@ export const MENSAJES_EN = new Map<string, string>([
     "That number doesn't look like a valid phone number.",
   ],
   ['Elige tu banco de la lista.', 'Pick your bank from the list.'],
+  // C-GEOBLOQUEO-SANCIONES
+  [
+    'Divoox no ofrece servicios ni acepta pagos con dirección en Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk ni Luhansk.',
+    'Divoox does not offer services or accept payments for addresses in Cuba, Iran, North Korea, Syria, Crimea, Donetsk or Luhansk.',
+  ],
+  [
+    'País no válido. Usa dos letras, como CU o US.',
+    'Invalid country. Use two letters, like CU or US.',
+  ],
+  ['Divoox no está disponible en tu región.', 'Divoox is not available in your region.'],
   [
     'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
     'Enter the ID or RIF with its letter, for example V-12345678.',
@@ -3463,6 +3488,7 @@ const dolaresEn = (s = '') =>
     .replace(/dólar$/, 'dollar');
 
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  ...MENSAJES_EN_PATRONES_COPIA_BASE,
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,

@@ -91,6 +91,15 @@ export function decidirAviso(p: {
   return null;
 }
 
+/**
+ * C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): la pantalla que no se cierra nunca corta un viaje, un
+ * pedido o una ruta en curso. Con trabajo en curso, o mientras no se sabe (sin red), se avisa
+ * arriba que actualice al terminar; el servidor igual no le da nada nuevo ni lo deja conectarse.
+ */
+export function modoObligatorio(enCurso: boolean | null): 'bloquear' | 'al-terminar' {
+  return enCurso === false ? 'bloquear' : 'al-terminar';
+}
+
 /** A dónde lleva «Actualizar» en este teléfono (Google Play en Android, el App Store en iPhone). */
 export function enlaceTienda(v: VersionesTienda, plataforma: string): string | null {
   if (plataforma === 'android') return v.tienda.android;
@@ -108,6 +117,9 @@ export const TEXTOS_AVISO_VERSION = {
     tituloObligatorio: (app: string) => `Actualiza ${app} para seguir`,
     cuerpoObligatorio:
       'Esta versión ya no funciona. Toca «Actualizar», instala la nueva desde la tienda y vuelve a abrir la app. Tu cuenta y tu saldo se quedan igual.',
+    tituloAlTerminar: (app: string) => `Actualiza ${app} al terminar`,
+    cuerpoAlTerminar:
+      'Termina lo que llevas en curso. Después tendrás que actualizar para recibir viajes y pedidos nuevos.',
     tituloPlay: 'Pásate a la app de Google Play',
     cuerpoPlay:
       'Esta app se instaló sin la tienda y no recibe las actualizaciones. Desinstálala y bájala de Google Play: ahí se actualiza sola. Tu cuenta y tu saldo se quedan igual.',
@@ -122,6 +134,9 @@ export const TEXTOS_AVISO_VERSION = {
     tituloObligatorio: (app: string) => `Update ${app} to continue`,
     cuerpoObligatorio:
       'This version no longer works. Tap “Update”, install the new one from the store and open the app again. Your account and balance stay the same.',
+    tituloAlTerminar: (app: string) => `Update ${app} after this trip`,
+    cuerpoAlTerminar:
+      'Finish what you have in progress. Then you’ll need to update to get new trips and orders.',
     tituloPlay: 'Switch to the Google Play app',
     cuerpoPlay:
       'This app was installed outside the store and doesn’t get updates. Uninstall it and get it from Google Play, where it updates on its own. Your account and balance stay the same.',

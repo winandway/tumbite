@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulo .mjs sin tipos (lo usa el guion de vistas previas)
 import * as reglas from '../../../scripts/vista-previa/reglas.mjs';
@@ -28,6 +30,7 @@ const r = reglas as {
   UMBRAL_PODA_APRETADA: number;
   ramaEnteraEnMain: (salidaCherry: string) => boolean;
   QUIETA_S: number;
+  avisoYaBorrado: (estado: number, codigo?: string) => boolean;
 };
 const DIA = 86_400;
 const AHORA = 1_800_000_000;
@@ -248,5 +251,54 @@ describe('C-STRIPE-AVISOS-PODA: los avisos de Stripe de prueba de las vistas pre
       'we_divoox-preview-v2',
       'we_divoox-preview-v3',
     ]);
+  });
+});
+
+describe('C-STRIPE-AVISO-YA-BORRADO: dos vistas previas podan a la vez', () => {
+  it('borrar un aviso que otra vista previa ya borró cuenta como hecho; los demás errores no', () => {
+    expect(r.avisoYaBorrado(404, 'resource_missing')).toBe(true);
+    expect(r.avisoYaBorrado(404)).toBe(true);
+    expect(r.avisoYaBorrado(400, 'resource_missing')).toBe(true);
+    expect(r.avisoYaBorrado(401, 'api_key_expired')).toBe(false);
+    expect(r.avisoYaBorrado(500)).toBe(false);
+  });
+  it('el guion borra avisos SOLO por borrarAviso (nunca un DELETE suelto que tumbe la vista previa)', () => {
+    const s = readFileSync(
+      join(import.meta.dirname, '..', '..', '..', 'scripts', 'vista-previa', 'vista-previa.mjs'),
+      'utf8',
+    );
+    const deletes = s.match(/stripe\(sk, 'DELETE'/g) ?? [];
+    expect(deletes).toHaveLength(1);
+    expect(s).toMatch(
+      /async function borrarAviso\(sk, id\) \{\n {2}try \{\n {4}await stripe\(sk, 'DELETE'/,
+    );
+  });
+});
+
+describe('C-STRIPE-AVISO-EN-VUELTA: nunca se borra el aviso de una vista previa que sigue probando', () => {
+  it('rama recién fusionada (y borrada) con su vista previa en marcha: su aviso se queda, aunque Stripe esté apretado', () => {
+    const AHORA = 1_800_000_000;
+    const avisos: Aviso[] = [
+      // La vista previa del tren abrió hace 35 minutos y sigue probando Stripe (16 dic, 08:08 UTC).
+      {
+        id: 'we_en_vuelta',
+        url: r.urlAvisoStripe('divoox-preview-tren-16dic-semaforo'),
+        created: AHORA - 35 * 60,
+      },
+      // Una vieja de una rama ya borrada: esa sí se va.
+      {
+        id: 'we_vieja',
+        url: r.urlAvisoStripe('divoox-preview-fase-vieja'),
+        created: AHORA - 5 * 3600,
+      },
+      ...Array.from({ length: 13 }, (_, i) => ({
+        id: `we_ajeno_${i}`,
+        url: `https://otro-servicio.example/${i}`,
+        created: AHORA - 9 * 3600,
+      })),
+    ];
+    const p = r.planPodaAvisos(avisos, { vivas: [], existentes: [], ahora: AHORA });
+    expect(p.borrar).toContain('we_vieja');
+    expect(p.borrar).not.toContain('we_en_vuelta');
   });
 });

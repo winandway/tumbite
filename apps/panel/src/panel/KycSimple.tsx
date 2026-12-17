@@ -8,6 +8,7 @@ import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
 import { FotoGrande, type ResumenCara, T_VERIFICACIONES, deTabla } from './KycPiezas';
 import { avisarDecision } from './sonarEvento';
+import { useModoKycZona } from './puenteAdmin';
 import './kycSimple.css';
 
 /**
@@ -112,6 +113,8 @@ export type DocKyc = {
   pedido?: { venceEn: string; bloquea: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  /** C-LECTURA-PAPELES: en el título, el dueño leído y si es el mismo conductor. */
+  titular?: { nombre: string; coincide: 'si' | 'no' | 'sin_titular' } | null;
   vehiculo?: {
     id: string;
     tipo: string;
@@ -1072,6 +1075,8 @@ function TarjetaDoc({
   pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
 }) {
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
+  // C-KYC-ZONA: leer la placa con la IA es del superadmin (cuesta y no hace falta para decidir).
+  const zona = useModoKycZona();
   const [pidiendo, setPidiendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [bloquear, setBloquear] = useState(false);
@@ -1209,6 +1214,26 @@ function TarjetaDoc({
           ) : null}
         </div>
       ) : null}
+      {/* C-LECTURA-PAPELES: el dueño que dice el título. Si no es el conductor, lo decide el equipo. */}
+      {d.titular && d.titular.nombre ? (
+        <p className="kyc-doc-ia" data-color={d.titular.coincide === 'no' ? 'amarillo' : 'verde'}>
+          <span className="suave">
+            {idioma === 'es' ? 'Dueño en el título' : 'Owner on the title'}:
+          </span>{' '}
+          <strong data-testid="kyc-titular">{d.titular.nombre}</strong>
+          {d.titular.coincide === 'no' ? (
+            <span className="kyc-doc-motivo" data-testid="kyc-dueno-distinto">
+              {idioma === 'es'
+                ? ' · dueño distinto: puede ser un familiar, lo decides tú'
+                : ' · different owner: it may be a relative, you decide'}
+            </span>
+          ) : idioma === 'es' ? (
+            ' · es el conductor'
+          ) : (
+            ' · is the driver'
+          )}
+        </p>
+      ) : null}
       {/* C-PLACA-CRUZADA: la matrícula que leyó la IA en la foto de la placa y en el registro. */}
       {d.placa ? (
         <p className="kyc-doc-ia" data-color={d.placa.estado === 'distinta' ? 'rojo' : 'verde'}>
@@ -1231,7 +1256,7 @@ function TarjetaDoc({
               ? 'La placa todavía no se ha leído en esta foto.'
               : 'The plate has not been read in this photo yet.'}
           </span>
-          {d.accion?.tipo === 'vehiculo_doc' ? (
+          {d.accion?.tipo === 'vehiculo_doc' && !zona ? (
             <>
               {' '}
               <button

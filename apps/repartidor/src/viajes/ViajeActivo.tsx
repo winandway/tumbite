@@ -81,7 +81,7 @@ import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
 import { AvisoRecogidaCambiada } from './AvisoRecogidaCambiada';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
-import { AsiSeVeElLugar } from '@tumbite/movil';
+import { AsiSeVeElLugar, PreguntaPanico } from '@tumbite/movil';
 import { textoOfertaConfianza } from './agendaFijos';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
@@ -273,6 +273,8 @@ export function ViajeActivo({
   // carga, de la carga (mismo ciclo del envío: foto al recoger y PIN de quien recibe).
   const t = textosActivoDe(textos, viaje.servicio_id);
   const [pin, setPin] = useState('');
+  // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
+  const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
   const [cascoMarcado, setCasco] = useState(false);
   // C-MOVER-RECOGIDA: lo que respondió «Llamar al pasajero».
   const [avisoLlamada, setAvisoLlamada] = useState('');
@@ -1671,14 +1673,32 @@ export function ViajeActivo({
           texto={t.emergencia}
           alTocar={() =>
             void api
-              .pedir<{ numero: string }>(
+              .pedir<{ numero: string; panicoId?: string }>(
                 'POST',
                 `/datos/conductor/operaciones/${viaje.id}/emergencia`,
               )
-              .catch(() => ({ numero: '911' }))
-              .then((r) => Linking.openURL(`tel:${r.numero}`))
+              .catch((): { numero: string; panicoId?: string } => ({ numero: '911' }))
+              .then((r) => {
+                // La ventana queda lista ANTES de marcar: al volver de la llamada, ahí está.
+                if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
+                return Linking.openURL(`tel:${r.numero}`);
+              })
           }
         />
+        {panico ? (
+          <PreguntaPanico
+            idioma={idioma}
+            numero={panico.numero}
+            responder={(respuesta) =>
+              api.pedir(
+                'POST',
+                `/datos/conductor/operaciones/${viaje.id}/emergencia/${panico.id}/respuesta`,
+                { respuesta },
+              )
+            }
+            alCerrar={() => setPanico(null)}
+          />
+        ) : null}
         <Text style={{ color: '#6B7078', fontSize: 12 }}>{t.soporte}</Text>
       </View>
     </AnchoDriver>

@@ -597,6 +597,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
     // C-KYC-AUTO: lo que la verificación automática anotó de esta persona se va con su cuenta.
     db.prepare('DELETE FROM kyc_auto_decisiones WHERE conductor_id = ?').bind(u.id),
+    // C-LECTURA-PAPELES: lo que la IA leyó de sus papeles y del título (con el dueño) se va también.
+    db.prepare('DELETE FROM lecturas_papeles WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM avisos_vencimiento WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM permisos_ubicacion_equipo WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(u.id),
@@ -674,12 +676,14 @@ export async function borrarCuenta(
       )
       .bind(u.id, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
     // C-POSTULACION-GERENTE: su postulación de Gerente de Zona (por su correo o su celular).
+    // C-CANDIDATO-BORRADO: y la que mandó desde su cuenta aunque escribiera otro contacto.
     db
       .prepare(
         `DELETE FROM postulaciones_gerente
-       WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)`,
+       WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)
+          OR cuenta_id = ?4`,
       )
-      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? '', u.id),
     // Su vehículo: se retira y se le quitan placa, marca, modelo y color. Primero el estado (un
     // vehículo aprobado no puede quedar sin placa) y después los datos; así la placa queda libre.
     db
