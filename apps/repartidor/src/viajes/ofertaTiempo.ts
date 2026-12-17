@@ -48,3 +48,12 @@ export function ofertaComidaParaMostrar<T extends { id: string; ofertaEn?: strin
 ): T | null {
   return ofertas.find((o) => !vencidasAqui.has(claveOfertaComida(o))) ?? null;
 }
+
+/**
+ * C-OFERTA-SEGUNDOS-PANEL (16 dic 2026): lo que dura la oferta entera, para la barra que se vacía.
+ * Sale del servidor (Configuración: de 15 a 60 s); un servidor viejo no lo manda y vale lo de antes.
+ */
+export function totalDeLaOferta(o: { segundosTotales?: number; deConfianza?: boolean }): number {
+  if (o.segundosTotales && o.segundosTotales > 0) return o.segundosTotales;
+  return o.deConfianza ? 60 : 30;
+}

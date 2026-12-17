@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { venceOferta } from './ofertaTiempo';
+import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 
 /**
  * C-OFERTA-TIEMPO-REAL (revisor, 18 nov): la oferta cuenta desde que llegó con los segundos del
@@ -20,5 +20,22 @@ describe('cuándo vence la oferta en el teléfono', () => {
     expect(venceOferta({ expiraEn: '2026-11-18 10:00:30' }, 0)).toBe(
       Date.parse('2026-11-18T10:00:30Z'),
     );
+  });
+});
+
+/**
+ * C-OFERTA-SEGUNDOS-PANEL (16 dic 2026): la barra se vacía en lo que dura ESTA oferta, que ahora se
+ * cambia en Configuración (de 15 a 60 s; de fábrica 35). Con 30 fijos, una de 35 se quedaba llena
+ * los primeros cinco segundos.
+ */
+describe('lo que dura la oferta entera, para la barra', () => {
+  it('lo que manda el servidor', () => {
+    expect(totalDeLaOferta({ segundosTotales: 35 })).toBe(35);
+    expect(totalDeLaOferta({ segundosTotales: 60, deConfianza: false })).toBe(60);
+  });
+  it('un servidor viejo no lo manda: lo de antes', () => {
+    expect(totalDeLaOferta({})).toBe(30);
+    expect(totalDeLaOferta({ deConfianza: true })).toBe(60);
+    expect(totalDeLaOferta({ segundosTotales: 0 })).toBe(30);
   });
 });

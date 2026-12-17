@@ -30,7 +30,7 @@ import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
 import { useAlarmaOferta } from '../sonidoOferta';
-import { venceOferta } from './ofertaTiempo';
+import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
 import {
   DIBUJO_VEHICULO_CARGA,
@@ -51,6 +51,8 @@ export type OfertaViaje = {
   expiraEn: string;
   /** C-OFERTA-TIEMPO-REAL: los segundos que le quedan, contados por el servidor. */
   segundosRestantes?: number;
+  /** C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta entera (Configuración del panel). */
+  segundosTotales?: number;
   origen: string;
   destino: string;
   recogidaM: number | null;
@@ -172,8 +174,8 @@ export function OfertaViajeModal({
     if (quedan === 0) alVencer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quedan]);
-  // C-CONDUCTOR-CONFIANZA: la oferta exclusiva al conductor de confianza dura un minuto.
-  const total = oferta.deConfianza ? 60 : 30;
+  // C-OFERTA-SEGUNDOS-PANEL: la barra se vacía en lo que dura ESTA oferta (lo manda el servidor).
+  const total = totalDeLaOferta(oferta);
   const lineas = textoOfertaConfianza(oferta, idioma === 'en' ? 'en' : 'es');
   const rotulo = rotuloClienteFijo(oferta, idioma === 'en' ? 'en' : 'es');
   return (

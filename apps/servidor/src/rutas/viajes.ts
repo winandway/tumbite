@@ -67,8 +67,8 @@ import {
   primerNombre,
   puedeRecibirOferta,
   repartirOperaciones,
-  SEGUNDOS_OFERTA_OPERACION,
 } from '../operaciones';
+import { leerSegundosOferta } from '../tiempoOferta';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import {
   RADIO_DESTINO_VIAJE_M,
@@ -368,8 +368,10 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
     estado.motivo,
     idiomaDeLaPeticion((n) => c.req.header(n)),
     {
-      // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
-      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : (duro ?? SEGUNDOS_OFERTA_OPERACION),
+      // C-OFERTA-SEGUNDOS-PANEL: lo que duró ESTA oferta; si no se sabe, el general de Configuración.
+      segundos: comida
+        ? SEGUNDOS_OFERTA_COMIDA
+        : (duro ?? (await leerSegundosOferta(base(c))).general),
       comida,
     },
   );
@@ -388,6 +390,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       .prepare(
         `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
+              CAST(ROUND((julianday(f.expira_en) - julianday(f.creada_en)) * 86400) AS INTEGER) AS segundos_totales,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
               v.categoria, v.ayudantes, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
@@ -480,6 +483,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         expiraEn: String(f.expira_en),
         // C-OFERTA-TIEMPO-REAL: lo que le queda, contado por el servidor (no por el reloj del teléfono).
         segundosRestantes: Math.max(0, Number(f.segundos_restantes ?? 0)),
+        // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta entera (Configuración), para la barra.
+        segundosTotales: Math.max(0, Number(f.segundos_totales ?? 0)) || undefined,
         // C-SIN-PLUS-CODE: también lo guardado antes del arreglo.
         origen: paraMostrar(f.origen_direccion),
         destino: paraMostrar(f.destino_direccion),
