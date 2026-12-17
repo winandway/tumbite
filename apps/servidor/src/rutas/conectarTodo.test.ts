@@ -16,7 +16,7 @@ import { conductorDeMoto } from '../pruebas/conductorMoto';
 const GUAYANA = 'VE-BOL-GUAYANA';
 const AQUI = { lat: 8.3, lng: -62.7 };
 
-async function guayana() {
+async function guayana(opciones: { enviosHabilitado?: boolean; conductorViejo?: boolean } = {}) {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   await m.DB.prepare(
     `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
@@ -35,11 +35,12 @@ async function guayana() {
   // pero SIN preferencia de Envíos (la que nunca se encendió). Carro nunca lo pidió.
   const cond = await conductorDeMoto(m, AQUI, GUAYANA, 'moto');
   await m.DB.prepare("DELETE FROM servicio_requisitos WHERE servicio_id = 'envios'").run();
-  await m.DB.prepare(
-    "INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por, aprobado_en) VALUES (?, 'envios', 'aprobada', ?, datetime('now'))",
-  )
-    .bind(cond.id, admin.id)
-    .run();
+  if (opciones.enviosHabilitado !== false)
+    await m.DB.prepare(
+      "INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por, aprobado_en) VALUES (?, 'envios', 'aprobada', ?, datetime('now'))",
+    )
+      .bind(cond.id, admin.id)
+      .run();
   // Venezuela pide su cara y su documento para conectarse: ya los tiene.
   await m.DB.prepare(
     "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en, revisado_en) VALUES (?, 'aprobado', 'kyc/doc', 'kyc/cara', datetime('now', '-2 hours'), datetime('now'))",
@@ -49,6 +50,23 @@ async function guayana() {
   await m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
     .bind(cond.id)
     .run();
+  if (opciones.conductorViejo) {
+    // Un conductor de antes: sin plazo de papeles (ya venció) y con los papeles de Envíos al día.
+    await m.DB.prepare(
+      "INSERT INTO plazo_papeles (conductor_id, pais, empieza_en, vence_en, estado, origen) VALUES (?, 'VE', datetime('now', '-60 days'), datetime('now', '-30 days'), 'vencido', 'registro')",
+    )
+      .bind(cond.id)
+      .run();
+    for (const [veh, req] of [
+      ['', 'licencia_moto'],
+      [cond.vehiculo, 'seguro_vehiculo'],
+    ])
+      await m.DB.prepare(
+        "INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, aprobado_por) VALUES (?, ?, ?, 'aprobado', 'revision_manual', ?)",
+      )
+        .bind(cond.id, veh, req, admin.id)
+        .run();
+  }
   const cuerpo = (conectado: boolean) => ({ conectado, lat: AQUI.lat, lng: AQUI.lng });
   /** Lo que hace Driver al deslizar «Desliza para conectarte» / «Desliza para desconectarte». */
   const conectar = (conectado = true, cabeceras: Record<string, string> = {}) =>
@@ -81,7 +99,26 @@ async function guayana() {
         .bind(cond.id, id)
         .first<{ activa: number }>()
     )?.activa;
-  return { m, cond, conectar, servicio, panel, estadoDe, elegibleEn, preferencia };
+  const habilitacion = async (id: string) =>
+    (
+      await m.DB.prepare(
+        'SELECT estado FROM habilitaciones WHERE conductor_id = ? AND servicio_id = ?',
+      )
+        .bind(cond.id, id)
+        .first<{ estado: string }>()
+    )?.estado;
+  return {
+    m,
+    cond,
+    admin,
+    habilitacion,
+    conectar,
+    servicio,
+    panel,
+    estadoDe,
+    elegibleEn,
+    preferencia,
+  };
 }
 
 describe('C-CONECTAR-TODO · conectarse es un solo golpe', () => {
@@ -177,5 +214,143 @@ describe('C-CONECTAR-TODO · conectarse es un solo golpe', () => {
       .bind(cond.id)
       .all<{ actualizado_en: string }>();
     expect(marcas.results.every((f) => f.actualizado_en === '2020-01-01 00:00:00')).toBe(true);
+  });
+});
+
+describe('C-CONECTAR-TODO · Envíos no pide otra aprobación (Richard por Gerencia, 17 dic 2026)', () => {
+  it('Moto aprobada y papeles del vehículo en regla: al conectarse queda habilitado y elegible en Envíos, sin que nadie lo apruebe', async () => {
+    const { conectar, estadoDe, elegibleEn, habilitacion } = await guayana({
+      enviosHabilitado: false,
+      conductorViejo: true,
+    });
+    expect(await habilitacion('envios')).toBeUndefined();
+    expect((await conectar()).estado).toBe(200);
+    expect(await habilitacion('envios')).toBe('aprobada');
+    expect(await estadoDe('moto')).toBe('conectado');
+    expect(await estadoDe('envios')).toBe('conectado');
+    expect(await elegibleEn('envios')).toBe(true);
+  });
+
+  it('una solicitud pendiente de Envíos también se aprueba sola con el vehículo en regla', async () => {
+    const { m, cond, conectar, elegibleEn, habilitacion } = await guayana({
+      enviosHabilitado: false,
+      conductorViejo: true,
+    });
+    await m.DB.prepare(
+      "INSERT INTO habilitaciones (conductor_id, servicio_id, estado) VALUES (?, 'envios', 'pendiente')",
+    )
+      .bind(cond.id)
+      .run();
+    await conectar();
+    expect(await habilitacion('envios')).toBe('aprobada');
+    expect(await elegibleEn('envios')).toBe(true);
+  });
+
+  it('lo que el equipo rechazó o suspendió no se pasa por encima', async () => {
+    for (const negado of ['rechazada', 'suspendida'] as const) {
+      const { m, cond, conectar, elegibleEn, habilitacion } = await guayana({
+        enviosHabilitado: false,
+        conductorViejo: true,
+      });
+      await m.DB.prepare(
+        "INSERT INTO habilitaciones (conductor_id, servicio_id, estado, motivo) VALUES (?, 'envios', ?, 'Decisión del equipo')",
+      )
+        .bind(cond.id, negado)
+        .run();
+      await conectar();
+      expect(await habilitacion('envios')).toBe(negado);
+      expect(await elegibleEn('envios')).toBe(false);
+    }
+  });
+
+  it('sin el vehículo aprobado, o con un papel del vehículo sin aprobar, no se habilita', async () => {
+    const sinVehiculo = await guayana({ enviosHabilitado: false, conductorViejo: true });
+    await sinVehiculo.m.DB.prepare(
+      "UPDATE vehiculos SET estado = 'suspendido' WHERE conductor_id = ?",
+    )
+      .bind(sinVehiculo.cond.id)
+      .run();
+    await sinVehiculo.conectar();
+    expect(await sinVehiculo.habilitacion('envios')).toBeUndefined();
+
+    const sinPapel = await guayana({ enviosHabilitado: false, conductorViejo: true });
+    await sinPapel.m.DB.prepare(
+      "DELETE FROM cumplimientos WHERE vehiculo_id = ? AND requisito = 'seguro_vehiculo'",
+    )
+      .bind(sinPapel.cond.vehiculo)
+      .run();
+    await sinPapel.conectar();
+    expect(await sinPapel.habilitacion('envios')).toBeUndefined();
+    expect(await sinPapel.elegibleEn('envios')).toBe(false);
+  });
+
+  it('si Envíos pide un papel del conductor que no tiene, no se habilita', async () => {
+    const { m, cond, conectar, habilitacion, elegibleEn } = await guayana({
+      enviosHabilitado: false,
+      conductorViejo: true,
+    });
+    await m.DB.prepare(
+      "DELETE FROM cumplimientos WHERE conductor_id = ? AND requisito = 'licencia_moto'",
+    )
+      .bind(cond.id)
+      .run();
+    await conectar();
+    expect(await habilitacion('envios')).toBeUndefined();
+    expect(await elegibleEn('envios')).toBe(false);
+  });
+
+  it('un conductor de Carro tampoco necesita otra aprobación para Envíos con su carro', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' });
+    await m.DB.prepare(
+      `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+       VALUES (?, 'Ciudad Guayana', 'VE', 'USD', 'America/Caracas', ?, ?, 30, 1)`,
+    )
+      .bind(GUAYANA, AQUI.lat, AQUI.lng)
+      .run();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    for (const id of ['envios', 'carro'])
+      for (const ruta of [
+        `/datos/admin/servicios/${id}`,
+        `/datos/admin/servicios/${id}/zonas/${GUAYANA}`,
+      ])
+        await m.llamar('PUT', ruta, { estado: 'disponible' }, admin.token);
+    const cond = await conductorDeMoto(m, AQUI, GUAYANA, 'carro');
+    await m.DB.prepare("DELETE FROM servicio_requisitos WHERE servicio_id = 'envios'").run();
+    await m.DB.prepare(
+      "INSERT INTO kyc (usuario_id, estado, doc_frente, selfie, enviado_en, revisado_en) VALUES (?, 'aprobado', 'kyc/doc', 'kyc/cara', datetime('now', '-2 hours'), datetime('now'))",
+    )
+      .bind(cond.id)
+      .run();
+    await m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
+      .bind(cond.id)
+      .run();
+    // Conductor de antes: sin plazo de papeles y con su licencia y el seguro de su carro al día.
+    await m.DB.prepare(
+      "INSERT INTO plazo_papeles (conductor_id, pais, empieza_en, vence_en, estado, origen) VALUES (?, 'VE', datetime('now', '-60 days'), datetime('now', '-30 days'), 'vencido', 'registro')",
+    )
+      .bind(cond.id)
+      .run();
+    for (const [veh, req] of [
+      ['', 'licencia'],
+      [cond.vehiculo, 'seguro_vehiculo'],
+    ])
+      await m.DB.prepare(
+        "INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, aprobado_por) VALUES (?, ?, ?, 'aprobado', 'revision_manual', ?)",
+      )
+        .bind(cond.id, veh, req, admin.id)
+        .run();
+    const r = await m.llamar(
+      'POST',
+      '/datos/repartidor/conectar',
+      { conectado: true, lat: AQUI.lat, lng: AQUI.lng },
+      cond.token,
+    );
+    expect(r.estado).toBe(200);
+    const elegible = await m.DB.prepare(
+      'SELECT servicio_id FROM conductores_elegibles WHERE conductor_id = ? ORDER BY servicio_id',
+    )
+      .bind(cond.id)
+      .all<{ servicio_id: string }>();
+    expect(elegible.results.map((f) => f.servicio_id)).toEqual(['carro', 'envios']);
   });
 });

@@ -127,6 +127,7 @@ import {
 import {
   SERVICIOS_AL_MOMENTO,
   encenderTodosAlConectar,
+  habilitarConElVehiculo,
   estadoDelConductor,
   vehiculosApruebanSolos,
   versionDeApp,
@@ -1945,6 +1946,8 @@ operacion.post('/repartidor/conectar', async (c) => {
  */
 export async function conectarEnTodo(c: Ctx, db: D1Database, conductorId: string, nueva: boolean) {
   try {
+    // Envíos no pide otra aprobación: con el vehículo aprobado y sus papeles en regla se habilita solo.
+    if (nueva) await habilitarConElVehiculo(db, conductorId);
     await encenderTodosAlConectar(
       db,
       conductorId,

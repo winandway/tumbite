@@ -3374,6 +3374,62 @@ export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;
 
 /**
+ * C-CONECTAR-TODO (Richard por Gerencia, 17 dic 2026): Envíos no pide una aprobación aparte de una
+ * persona. Un conductor con Moto o Carro aprobado y los papeles de ESE vehículo en regla (la regla
+ * entera, sin el plazo de papeles) ya puede hacer Envíos con el mismo vehículo: su habilitación se
+ * aprueba sola, igual que el robot de vehículos (`aprobarVehiculoSiCumple`, con el primer admin como
+ * actor y el motivo escrito). Lo que el equipo decidió (rechazada, suspendida, vencida) no se toca; una
+ * solicitud pendiente sí se aprueba. Solo Envíos: carga, motocarga y motocarro piden su vehículo propio.
+ * Devuelve los servicios que habilitó. Se llama al CONECTARSE: no escribe si no hay nada que habilitar.
+ */
+export const SERVICIOS_SE_HABILITAN_CON_EL_VEHICULO = ['envios'] as const;
+export async function habilitarConElVehiculo(db: Db, conductorId: string): Promise<string[]> {
+  const { servicios: lista } = await estadoDelConductor(
+    db,
+    conductorId,
+    false,
+    Number.MAX_SAFE_INTEGER,
+    { sinPlazo: true },
+  );
+  const listos = lista.filter(
+    (s) =>
+      (SERVICIOS_SE_HABILITAN_CON_EL_VEHICULO as readonly string[]).includes(s.servicioId) &&
+      (s.habilitacion === 'sin_solicitar' || s.habilitacion === 'pendiente') &&
+      s.estadoServicio === 'disponible' &&
+      s.vehiculoCompatible &&
+      s.requisitosFaltantes.length === 0,
+  );
+  if (!listos.length) return [];
+  const actor = (
+    await db
+      .prepare("SELECT id FROM usuarios WHERE rol = 'admin' ORDER BY creado_en LIMIT 1")
+      .first<{ id: string }>()
+  )?.id;
+  if (!actor) return [];
+  const hechos: string[] = [];
+  for (const s of listos) {
+    try {
+      await db
+        .prepare(
+          `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, motivo, aprobado_por, aprobado_en)
+           VALUES (?1, ?2, 'aprobada', 'Aprobada sola: mismo vehículo aprobado y papeles en regla', ?3, datetime('now'))
+           ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET estado = 'aprobada',
+             motivo = excluded.motivo, aprobado_por = excluded.aprobado_por, aprobado_en = excluded.aprobado_en,
+             actualizado_en = datetime('now')
+             WHERE habilitaciones.estado = 'pendiente'`,
+        )
+        .bind(conductorId, s.servicioId, actor)
+        .run();
+      hechos.push(s.servicioId);
+    } catch (e) {
+      // La base la frena si le falta un papel del conductor que el estado no vio: se queda como estaba.
+      console.error('habilitar con el vehículo: no se pudo', conductorId, s.servicioId, e);
+    }
+  }
+  return hechos;
+}
+
+/**
  * C-CONECTAR-TODO (Richard, 17 dic 2026): «Si yo me conecto para trabajar, que me conecte a todos los
  * servicios que tenga la empresa, de un solo golpe… para desconectarse, uno por uno; para conectarse,
  * un solo golpe». Al CONECTARSE (de desconectado a conectado) el conductor entra a TODOS los servicios
