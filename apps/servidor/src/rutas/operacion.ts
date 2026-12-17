@@ -2422,12 +2422,12 @@ async function recibirUbicacion(
       soloPosicion(ficha, zona, area, celda)
         ? db
             .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, precision_m = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now'), precision_m = ? WHERE usuario_id = ?",
             )
             .bind(d.lat, d.lng, precisionGuardada, u.id)
         : db
             .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, precision_m = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now'), precision_m = ? WHERE usuario_id = ?",
             )
             .bind(d.lat, d.lng, zona, area, celda, precisionGuardada, u.id),
       // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
