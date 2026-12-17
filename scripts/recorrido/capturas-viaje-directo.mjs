@@ -12,7 +12,7 @@
 // Datos neutros: el código 0428 (VE-ELV-000428 / US-NOV-000428), José Rojas y Laura Pérez en
 // español; Mike Brown y Laura Smith en inglés.
 // Guarda las originales en docs/capturas/viaje-directo/<nombre>-<es|en>.png y su versión liviana en
-// apps/panel/public/docs/recorrido-viaje-directo-<nombre>-<es|en>.webp.
+// docs/capturas-almacen/recorrido-viaje-directo-<nombre>-<es|en>.webp (C-CAPTURAS-ALMACEN).
 // Uso: node scripts/recorrido/capturas-viaje-directo.mjs   (SOLO_IDIOMA=es|en para un solo idioma)
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -25,7 +25,9 @@ const DATOS = JSON.parse(readFileSync(join(RAIZ, '.recorrido', 'datos.json'), 'u
 const URL = DATOS.url;
 const SECRETO = DATOS.relojSecreto;
 const SALIDA = join(RAIZ, 'docs', 'capturas', 'viaje-directo');
-const DOCS = join(RAIZ, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: fuera del paquete del sitio (C-PAQUETE-DIETA); se suben al almacén con
+// scripts/docs/subir-capturas-almacen.mjs ANTES de publicar, y el servidor las sirve en /docs/.
+const DOCS = join(RAIZ, 'docs', 'capturas-almacen');
 mkdirSync(SALIDA, { recursive: true });
 
 const LUGARES = {

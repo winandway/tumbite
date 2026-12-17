@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
+import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
 import {
   CAPTURAS_VIAJE_DIRECTO,
   GUIAS_VIAJE_DIRECTO,
@@ -56,7 +57,10 @@ describe('C-VIAJE-DIRECTO: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas reales existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       CLAVES.every((k) =>
-        (GUIAS_VIAJE_DIRECTO[i][k].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (GUIAS_VIAJE_DIRECTO[i][k].capturas ?? []).every(
+          // C-CAPTURAS-ALMACEN: viven en docs/capturas-almacen/ (fuera del paquete, C-PAQUETE-DIETA).
+          (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
+        ),
       ),
     );
     expect(VIAJE_DIRECTO_PUBLICADA, 'cambia VIAJE_DIRECTO_PUBLICADA al tomar las capturas').toBe(
