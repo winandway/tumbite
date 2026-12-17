@@ -538,7 +538,7 @@ kyc.get('/admin/kyc/marca', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   // Nueve preguntas chicas en UN viaje, cada una por su índice y con su tope (una fila cada una).
-  const [p, u, rc, rr, f, vh, pp, cs, tk, co] = await db.batch<Record<string, unknown>>([
+  const [p, u, rc, rr, f, vh, pp, cs, tk, co, dv] = await db.batch<Record<string, unknown>>([
     db.prepare("SELECT COUNT(*) AS n FROM kyc WHERE estado = 'pendiente'"),
     db.prepare(
       "SELECT enviado_en AS v FROM kyc WHERE estado = 'pendiente' ORDER BY enviado_en DESC LIMIT 1",
@@ -576,6 +576,11 @@ kyc.get('/admin/kyc/marca', async (c) => {
     // (resultado, desde), dos lecturas: la tabla de comercios entera no se toca (se pide cada 5 s).
     db.prepare(
       "SELECT MAX(desde) AS v FROM revision_comercios WHERE resultado IN ('persona', 'falta')",
+    ),
+    // C-POR-REVISAR-UNA-COLA: cada documento del vehículo subido y sin revisar también suena y refresca
+    // la lista (por su índice de estado y fecha: una fila).
+    db.prepare(
+      "SELECT COUNT(*) || ':' || COALESCE(MAX(creado_en), '') AS v FROM vehiculo_documentos WHERE estado = 'pendiente'",
     ),
   ]);
   const v = (r: D1Result<Record<string, unknown>> | undefined, k = 'v') =>
@@ -617,11 +622,13 @@ kyc.get('/admin/kyc/marca', async (c) => {
     ultimaEnviada: ultima,
     eventos: {
       verificacion: ultima,
-      documento: mayor(fechaDe(v(vh)), fechaDe(v(pp))),
+      documento: mayor(fechaDe(v(vh)), fechaDe(v(pp)), fechaDe(v(dv))),
       soporte: mayor(v(cs) as string | null, v(tk) as string | null),
       comercio: v(co) as string | null,
     },
-    firma: [pendientes, ultima, v(rc), v(rr), v(f), v(vh), v(pp), v(cs), v(tk), v(co)].join('|'),
+    firma: [pendientes, ultima, v(rc), v(rr), v(f), v(vh), v(pp), v(cs), v(tk), v(co), v(dv)].join(
+      '|',
+    ),
   });
 });
 

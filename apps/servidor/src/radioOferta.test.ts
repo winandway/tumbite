@@ -116,13 +116,17 @@ async function escenario(servicio: Servicio = 'moto') {
 describe('C-RADIO-OFERTA-PRECIO · la regla (una sola pieza)', () => {
   it('el tope sale del largo del viaje, con su piso y su techo por servicio', () => {
     const cfg = RADIO_OFERTA_FABRICA;
-    // Valencia: Moto corta (unos 2 km) → nunca más allá de 3 km.
+    // Valencia: Moto corta (unos 2 km) → al empezar y en los 2 primeros minutos, nunca más allá de 3 km.
+    expect(
+      radioDeLaOferta(cfg, { servicio: 'moto', pais: 'VE', kmViaje: 2, minutosBuscando: 2 }),
+    ).toEqual({ radioKm: 3, topeKm: 3 });
+    // C-DESPACHO-POR-RONDAS: si nadie lo toma, se amplía por minuto, pero nunca más allá del techo de Moto (7 km).
     expect(
       radioDeLaOferta(cfg, { servicio: 'moto', pais: 'VE', kmViaje: 2, minutosBuscando: 9 }),
-    ).toEqual({ radioKm: 3, topeKm: 3 });
-    // Guayana: Unare → centro de Puerto Ordaz en Carro, unos 6 km → hasta 6 km, no San Félix.
+    ).toEqual({ radioKm: 7, topeKm: 7 });
+    // Guayana: Unare → centro de Puerto Ordaz en Carro, unos 6 km → hasta 6 km al empezar, no San Félix.
     expect(
-      radioDeLaOferta(cfg, { servicio: 'carro', pais: 'VE', kmViaje: 6, minutosBuscando: 30 }),
+      radioDeLaOferta(cfg, { servicio: 'carro', pais: 'VE', kmViaje: 6, minutosBuscando: 2 }),
     ).toEqual({ radioKm: 6, topeKm: 6 });
     // Un viaje largo: el radio crece por minuto hasta el techo del servicio.
     const largo = { servicio: 'moto', pais: 'VE', kmViaje: 20 };
@@ -182,7 +186,7 @@ describe('C-RADIO-OFERTA-PRECIO · el despacho', () => {
     await conductorA(13.6);
     const id = await pedir(CORTO);
     expect(await ofertas(id)).toEqual([]);
-    // Ni aunque lleve nueve minutos buscando: el tope de un viaje corto no crece.
+    // Ni aunque lleve nueve minutos buscando: 7,7 y 13,6 km pasan del techo de Moto (7 km).
     await buscandoHace(id, 9);
     await repartir();
     expect(await ofertas(id)).toEqual([]);

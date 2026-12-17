@@ -28,9 +28,9 @@ export const T_VERIFICACIONES = {
       tienda: 'Tienda',
     } as Record<string, string>,
     // C-KYC-UN-SOLO-LUGAR: cada persona en una sola pestaña, según su estado real.
-    porRevisar: 'Por revisar',
+    porRevisar: 'Documentos por revisar',
     porRevisarDetalle:
-      'Todo lo que alguien subió y nadie ha revisado. Arriba va quien lleva más tiempo esperando y abajo lo que acaba de llegar. Al revisarlo todo, la persona sale sola de aquí y pasa a su lugar.',
+      'Todo documento que alguien subió y nadie ha revisado: su identidad, su licencia o las fotos y papeles de su vehículo (también si se subieron de nuevo). Arriba va quien lleva más tiempo esperando. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
     puedenTrabajar: 'Pueden trabajar',
     puedenTrabajarDetalle:
       'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
@@ -57,6 +57,16 @@ export const T_VERIFICACIONES = {
       licencia_conducir: 'licencia de conducir',
       antecedentes_penales: 'antecedentes penales',
       certificado_medico: 'certificado médico',
+      'doc_vehiculo:foto_frente': 'la foto del frente del vehículo',
+      'doc_vehiculo:foto_placa': 'la foto de la placa',
+      'doc_vehiculo:foto_lado': 'la foto del lado del vehículo',
+      'doc_vehiculo:foto_interior': 'la foto del interior del vehículo',
+      'doc_vehiculo:foto_equipo_frio': 'la foto del equipo de frío',
+      'doc_vehiculo:registro': 'el registro del vehículo',
+      'doc_vehiculo:seguro': 'el seguro del vehículo',
+      'doc_vehiculo:seguro_pasajeros': 'el seguro del vehículo',
+      'doc_vehiculo:inspeccion': 'la inspección del vehículo',
+      'doc_vehiculo:permiso_sanitario': 'el permiso sanitario',
     } as Record<string, string>,
     otroPapel: 'un papel',
     comercioSinAprobar: 'Su comercio todavía no está aprobado',
@@ -106,10 +116,11 @@ export const T_VERIFICACIONES = {
     verMas: 'Ver más',
     // C-VERIFICACION-UNICA: un pendiente por conductor, lo que espera de él y aprobar en verde.
     porDecidir: 'Por decidir',
-    decidir: { identidad: 'Identidad', vehiculo: 'Vehículo', papeles: 'Papeles' } as Record<
-      string,
-      string
-    >,
+    decidir: {
+      identidad: 'Cédula y cara',
+      papeles: 'Licencia y papeles',
+      vehiculo: 'Vehículo y sus fotos',
+    } as Record<string, string>,
     orden: 'Orden',
     // C-VERIFICACIONES-FLOTA: la franja de filtros (en el celular se pliega) y el filtro por vehículo.
     filtros: (n: number) => (n ? `Filtros (${n})` : 'Filtros'),
@@ -242,9 +253,9 @@ export const T_VERIFICACIONES = {
       ferreteria: 'Hardware store',
       tienda: 'Store',
     } as Record<string, string>,
-    porRevisar: 'To review',
+    porRevisar: 'Documents to review',
     porRevisarDetalle:
-      'Everything someone uploaded that nobody has reviewed yet. Whoever has waited longest is at the top, and what just arrived is at the bottom. Once everything is reviewed, the person leaves this tab and moves to where they belong.',
+      'Every document someone uploaded that nobody has reviewed yet: their ID, their license, or their vehicle’s photos and papers (also when re-uploaded). Whoever has waited longest is at the top. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
     puedenTrabajar: 'Can work',
     puedenTrabajarDetalle:
       'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
@@ -270,6 +281,16 @@ export const T_VERIFICACIONES = {
       licencia_conducir: 'driver’s license',
       antecedentes_penales: 'criminal background check',
       certificado_medico: 'medical certificate',
+      'doc_vehiculo:foto_frente': 'the vehicle’s front photo',
+      'doc_vehiculo:foto_placa': 'the license plate photo',
+      'doc_vehiculo:foto_lado': 'the vehicle’s side photo',
+      'doc_vehiculo:foto_interior': 'the vehicle’s interior photo',
+      'doc_vehiculo:foto_equipo_frio': 'the cooling equipment photo',
+      'doc_vehiculo:registro': 'the vehicle registration',
+      'doc_vehiculo:seguro': 'the vehicle insurance',
+      'doc_vehiculo:seguro_pasajeros': 'the vehicle insurance',
+      'doc_vehiculo:inspeccion': 'the vehicle inspection',
+      'doc_vehiculo:permiso_sanitario': 'the health permit',
     } as Record<string, string>,
     otroPapel: 'a document',
     comercioSinAprobar: 'Their business isn’t approved yet',
@@ -318,10 +339,11 @@ export const T_VERIFICACIONES = {
     reintentar: 'Try again',
     verMas: 'Show more',
     porDecidir: 'To decide',
-    decidir: { identidad: 'Identity', vehiculo: 'Vehicle', papeles: 'Documents' } as Record<
-      string,
-      string
-    >,
+    decidir: {
+      identidad: 'ID and face',
+      papeles: 'License and documents',
+      vehiculo: 'Vehicle and its photos',
+    } as Record<string, string>,
     orden: 'Order',
     filtros: (n: number) => (n ? `Filters (${n})` : 'Filters'),
     soloGrupo: (grupo: string) =>
