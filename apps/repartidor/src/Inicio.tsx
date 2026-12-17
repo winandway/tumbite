@@ -157,6 +157,7 @@ import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
 import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
+import { MiCodigoPasajeros } from './grandes/MiCodigoPasajeros';
 import { TuGerente, useMiGerente } from './grandes/TuGerente';
 import {
   InterruptorUbicacionLider,
@@ -884,6 +885,7 @@ export function Inicio() {
     | 'clientesFijos'
     | 'miEquipo'
     | 'invitaClientes'
+    | 'miCodigo'
     | 'miLinea'
     | 'puntosPorMedir'
     | 'asiTeVen'
@@ -3225,6 +3227,9 @@ export function Inicio() {
         <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
       </View>,
     );
+  // C-VIAJE-DIRECTO: el número que dicta al pasajero que ya está con él, y su QR.
+  if (vista === 'miCodigo')
+    return lienzo('perfil', <MiCodigoPasajeros api={api} idioma={idioma} />);
   // C-REFERIDOS-CLIENTES-CONDUCTOR: su enlace y su QR para los pasajeros, y lo que lleva ganado.
   if (vista === 'invitaClientes')
     return lienzo('perfil', <InvitaClientes api={api} idioma={idioma} />);

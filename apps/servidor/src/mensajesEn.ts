@@ -16,6 +16,10 @@ import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
 import { MENSAJES_EN_COPIA_BASE, MENSAJES_EN_PATRONES_COPIA_BASE } from './mensajesEnCopiaBase';
 import { MENSAJES_EN_PREGUNTA_CORTA } from './mensajesEnPreguntaCorta';
+import {
+  MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  MENSAJES_EN_VIAJE_DIRECTO,
+} from './mensajesEnViajeDirecto';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -582,6 +586,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_AGUA,
   ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
+  ...MENSAJES_EN_VIAJE_DIRECTO,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -3504,6 +3509,7 @@ const dolaresEn = (s = '') =>
 
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
+  ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,

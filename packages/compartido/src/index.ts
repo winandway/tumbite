@@ -151,6 +151,7 @@ export * from './llegadaEstimada';
 export * from './monitoreoServicios';
 export * from './formatoHora';
 export * from './rutinas';
+export * from './viajeDirecto';
 export * from './puntoExacto';
 export * from './inicioNuevo';
 export * from './espaciosInicio';

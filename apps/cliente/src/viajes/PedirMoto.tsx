@@ -65,6 +65,7 @@ import { recogidaDebeRefrescarse, recogidaEsAutomatica } from './recogidaGps';
 import { type Punto, calleDelPunto, miUbicacion, ultimaUbicacionConocida } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
 import { AgregarCodigoRegalo, LineaRegalo, TEXTOS_REGALO } from '../RegaloDivoox';
+import { PedirDirecto } from './PedirDirecto';
 import { PedirPrimeroA } from './ConductoresConfianza';
 import { marcarRelleno, tomarRelleno } from './relleno';
 import { AvisoSinConductores } from './AvisoSinConductores';
@@ -113,7 +114,10 @@ export function PedirMoto({
   vehiculoInicial,
   extras,
   arriba,
+  conductorInicial,
 }: {
+  /** C-VIAJE-DIRECTO: el código del conductor que trajo su QR (se busca al llegar a pagar). */
+  conductorInicial?: string;
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
   extras?: ReactNode;
   /** C-DIVOOX-ONE: lo que va arriba de la ruta, debajo del dibujo del servicio (la entrada de Divoox One). */
@@ -302,6 +306,10 @@ export function PedirMoto({
   // C-METODO-PAGO-PANTALLA: la pantalla «Método de pago» (entre el precio y la solicitud) y su error.
   const [verPago, setVerPago] = useState(false);
   const [errorPago, setErrorPago] = useState('');
+  // C-VIAJE-DIRECTO: el código del conductor con quien ya está ('' = como siempre). Fuera del
+  // borrador a propósito: un código de anoche no se queda puesto para el viaje de mañana.
+  const [directo, setDirecto] = useState('');
+  const [errorDirecto, setErrorDirecto] = useState('');
   // C-VIAJE-PROGRAMADO: la reserva hecha (para el aviso verde) y la lista que se refresca.
   const [reservado, setReservado] = useState<string | null>(null);
   const [vueltaLista, setVueltaLista] = useState(0);
@@ -610,8 +618,10 @@ export function PedirMoto({
           : {}),
         ...(cuando ? { programadoPara: cuando } : {}),
         ...(paraOtro ? { paraOtro } : {}),
+        // C-VIAJE-DIRECTO: con el código de su conductor, el viaje va solo a él (nunca en reserva).
+        ...(directo && !cuando ? { directo } : {}),
         // C-CONDUCTOR-CONFIANZA: solo si la persona eligió («Pedir primero a»).
-        ...(v.confianza ? { confianza: v.confianza } : {}),
+        ...(v.confianza && !(directo && !cuando) ? { confianza: v.confianza } : {}),
         // C-CUPON-DIVOOX: el regalo que vio; si ya no está, el servidor avisa en vez de pedir a ciegas.
         ...(cotizacion.regalo && pago.metodoPago !== 'tarjeta'
           ? { regalo: cotizacion.regalo.codigo }
@@ -647,6 +657,12 @@ export function PedirMoto({
       setErrorPago(x instanceof ErrorApi ? x.message : String(x));
       // C-CONDUCTOR-CONFIANZA: si lo quitó en otra pantalla, vuelve a «que elija el servidor».
       if (x instanceof ErrorApi && x.campo === 'confianza') cambiar('confianza', '');
+      // C-VIAJE-DIRECTO: ya no se pudo directo (se alejó, se ocupó, tope): vuelve a «como siempre»
+      // y el motivo se dice junto a la fila, para que pida normal con un toque.
+      if (x instanceof ErrorApi && x.campo === 'directo') {
+        setDirecto('');
+        setErrorDirecto(x.message);
+      }
       // Si el precio venció entre medio, se trae uno nuevo.
       void cotizar();
     } finally {
@@ -1611,7 +1627,19 @@ export function PedirMoto({
           </Pressable>
         ) : null}
 
-        {ver('pagar') ? (
+        {ver('pagar') && !cuando && (servicio === 'moto' || servicio === 'carro') ? (
+          <PedirDirecto
+            cotizacionId={cotizacion?.id ?? null}
+            valor={directo}
+            cambiar={(c) => {
+              setDirecto(c);
+              setErrorDirecto('');
+            }}
+            inicial={conductorInicial}
+            error={errorDirecto}
+          />
+        ) : null}
+        {ver('pagar') && !(directo && !cuando) ? (
           <PedirPrimeroA
             servicio={servicio}
             valor={v.confianza}

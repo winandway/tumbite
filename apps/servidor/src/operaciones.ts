@@ -44,6 +44,7 @@ import { SQL_PUNTOS_ESPERA_MONTO } from './esperaPuntos';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
+import { avisarDirectoNoTomado } from './rutas/viajeDirecto';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
 import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
@@ -561,6 +562,11 @@ type OpConfianza = {
   conductor_preferido_id: string | null;
   programado_para: string | null;
   menor_nombre: string | null;
+  /**
+   * C-VIAJE-DIRECTO: 1 = pedido directo por código, el pasajero todavía no sabe que pasó a otros;
+   * 0 = directo ya avisado; null = no es directo.
+   */
+  directo?: number | null;
 };
 
 /**
@@ -578,6 +584,24 @@ export async function turnoDeConfianza(
   bloqueadas: Map<string, Set<string>>,
   yaOfrecidos: Set<string>,
   hacer: typeof fetch = fetch,
+): Promise<'ofrecida' | 'esperar' | 'libre'> {
+  const turno = await turnoExclusivo(env, db, op, bloqueadas, yaOfrecidos, hacer);
+  // C-VIAJE-DIRECTO: el conductor elegido por su código no lo tomó (o ya no estaba libre): pasa a
+  // los demás y el pasajero lo sabe, una vez.
+  if (turno === 'libre' && op.directo === 1)
+    await avisarDirectoNoTomado(env, db, op.id, op.cliente_id).catch((e: unknown) =>
+      console.error('viaje directo: aviso al pasar a otros', op.id, e),
+    );
+  return turno;
+}
+
+async function turnoExclusivo(
+  env: Env | undefined,
+  db: D1Database,
+  op: OpConfianza,
+  bloqueadas: Map<string, Set<string>>,
+  yaOfrecidos: Set<string>,
+  hacer: typeof fetch,
 ): Promise<'ofrecida' | 'esperar' | 'libre'> {
   const pref = op.conductor_preferido_id;
   if (!pref) return 'libre';
@@ -677,7 +701,12 @@ export async function turnoDeConfianza(
         {
           id: `oferta-op:${op.id}:${pref}`,
           para: { usuarios: [pref] },
-          datos: { tipo: 'oferta_operacion', operacionId: op.id, km, fuente: 'confianza' },
+          datos: {
+            tipo: 'oferta_operacion',
+            operacionId: op.id,
+            km,
+            fuente: op.directo != null ? 'directo' : 'confianza',
+          },
         },
       ],
       hacer,
@@ -691,7 +720,8 @@ export async function turnoDeConfianza(
       .catch(() => null);
     const nombre = primerNombre(cliente?.nombre);
     await notificar(env, db, { id: pref, app: 'repartidor' }, (i) => ({
-      ...avisoClienteFijo(i, nombre),
+      // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código.
+      ...(op.directo != null ? avisoViajeDirecto(i, nombre) : avisoClienteFijo(i, nombre)),
       sonido: 'oferta.wav',
       oferta: true,
       // C-OFERTA-NO-DISPONIBLE: pasado su minuto, el aviso ya no se entrega.
@@ -720,6 +750,24 @@ export function avisoClienteFijo(idioma: string, nombre: string) {
     : {
         titulo: nombre ? `Cliente fijo: ${nombre}` : 'Tu cliente fijo te pidió un viaje',
         cuerpo: 'Tienes 1 minuto para aceptarlo antes de que pase a otros conductores.',
+      };
+}
+
+/**
+ * C-VIAJE-DIRECTO (17 dic 2026, todos los países): el aviso de la oferta que el pasajero le pidió
+ * directo con su código (lo tiene al lado: la fila de taxis).
+ */
+export function avisoViajeDirecto(idioma: string, nombre: string) {
+  return idioma === 'en'
+    ? {
+        titulo: nombre ? `Direct ride: ${nombre}` : 'A rider requested you with your code',
+        cuerpo:
+          'They chose you with your code. You have 1 minute to accept before it goes to other drivers.',
+      }
+    : {
+        titulo: nombre ? `Viaje directo: ${nombre}` : 'Un pasajero te pidió con tu código',
+        cuerpo:
+          'Te eligió con tu código. Tienes 1 minuto para aceptarlo antes de que pase a otros conductores.',
       };
 }
 
@@ -880,6 +928,7 @@ export async function repartirOperaciones(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_PUNTOS_ESPERA_MONTO} AS puntos_monto, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
               v.conductor_preferido_id, v.programado_para, v.menor_nombre,
+              (SELECT d.avisado_en IS NULL FROM viajes_directos d WHERE d.operacion_id = o.id) AS directo,
               EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id
@@ -908,6 +957,7 @@ export async function repartirOperaciones(
       conductor_preferido_id: string | null;
       programado_para: string | null;
       menor_nombre: string | null;
+      directo: number | null;
       invitada: number;
     }>();
   buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));

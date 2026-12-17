@@ -3363,6 +3363,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "creado_en"
   ],
+  "viajes_directos": [
+    "operacion_id",
+    "cliente_id",
+    "conductor_id",
+    "creado_en",
+    "avisado_en"
+  ],
   "rutinas_viaje": [
     "id",
     "cliente_id",

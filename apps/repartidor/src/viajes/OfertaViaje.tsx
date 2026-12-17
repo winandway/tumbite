@@ -97,6 +97,8 @@ export type OfertaViaje = {
   paradas?: string[];
   /** C-CONDUCTOR-CONFIANZA: el cliente lo eligió de confianza (solo para él, por un minuto). */
   deConfianza?: boolean;
+  /** C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código. */
+  directo?: boolean;
   /** C-CLIENTE-FIJO-ROTULO: el primer nombre de su cliente fijo (solo en la oferta exclusiva). */
   clienteNombre?: string | null;
   /** C-VIAJES-FIJOS: sale de un viaje fijo, y el nombre del menor si lleva a uno. */

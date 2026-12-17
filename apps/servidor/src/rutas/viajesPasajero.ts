@@ -141,6 +141,7 @@ import {
 import type { DesgloseViaje } from '@tumbite/compartido';
 import { accesoDe, filtroAlcance, servicioOperacionSql, tienePermiso } from '../accesoInterno';
 import { conductorDeConfianzaParaPedir } from './viajesFijos';
+import { TEXTO_DIRECTO, anotarViajeDirecto, conductorDirectoParaPedir } from './viajeDirecto';
 import { aparatoDe } from './regalosDivoox';
 import { apartarFundador, fundadorParaCliente } from '../fundador';
 import { cortoEnvioDestinatario } from '../smsVenezuelaTextos';
@@ -1203,6 +1204,9 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-CONDUCTOR-CONFIANZA: a cuál de sus conductores de confianza se le ofrece primero
       // (sin el campo: el más cercano que está conectado; «ninguno»: a cualquiera).
       confianza: z.string().min(7).max(64).optional(),
+      // C-VIAJE-DIRECTO: el código del conductor con quien ya está (la fila de taxis): el viaje va
+      // solo a él por un minuto; si no lo toma, pasa a los demás.
+      directo: z.string().trim().min(1).max(20).optional(),
       // C-CUPON-DIVOOX: el regalo que la persona vio en la cotización (si ya no está, se le avisa).
       regalo: z.string().trim().max(30).optional(),
       // C-SALDO-CLIENTE: usar el Saldo Divoox (primero el regalo, después el saldo hasta donde
@@ -1439,12 +1443,33 @@ viajesPasajero.post('/viajes', async (c) => {
     }
     pagoMovilParte = d.pagoMovilParte;
   }
-  const conductorPreferidoId = await conductorDeConfianzaParaPedir(
-    db,
-    u.id,
-    { servicioId: cot.servicio_id, zonaId: cot.zona_id, lat: cot.origen_lat, lng: cot.origen_lng },
-    d.programadoPara && !d.confianza ? 'auto-programado' : d.confianza,
-  );
+  // C-VIAJE-DIRECTO: con el código del conductor, el viaje es para él (con sus candados); si algo no
+  // cuadra, se dice por qué y no se pide a ciegas (lo apartado vuelve).
+  let directoId: string | null = null;
+  if (d.directo) {
+    try {
+      if (d.programadoPara)
+        throw new ErrorDatos(TEXTO_DIRECTO.programado, 'directo', 422, 'directo_programado');
+      directoId = await conductorDirectoParaPedir(db, u.id, cot, d.directo);
+    } catch (e) {
+      if (regalo) await liberarRegalo(db, op, 'directo_no_valido');
+      await deshacerSaldo('directo_no_valido');
+      throw e;
+    }
+  }
+  const conductorPreferidoId =
+    directoId ??
+    (await conductorDeConfianzaParaPedir(
+      db,
+      u.id,
+      {
+        servicioId: cot.servicio_id,
+        zonaId: cot.zona_id,
+        lat: cot.origen_lat,
+        lng: cot.origen_lng,
+      },
+      d.programadoPara && !d.confianza ? 'auto-programado' : d.confianza,
+    ));
   // C-VIAJE-PROGRAMADO: con hora reservada, la cotización queda apartada (precio fijo) y el viaje
   // nace a la hora de buscar conductor (el reloj); hasta entonces se cancela gratis.
   if (d.programadoPara) {
@@ -1516,6 +1541,9 @@ viajesPasajero.post('/viajes', async (c) => {
   if (creado && !esEnvio) await fijarReglaDelViaje(db, op, cot.zona_id);
   // C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, una vez, después de responder.
   if (creado) await sectoresEnSegundoPlano(c.env, db, op);
+  // C-VIAJE-DIRECTO: queda anotado antes de repartir (el despacho lo reconoce y los topes cuentan).
+  if (creado && directoId)
+    await anotarViajeDirecto(db, { operacionId: op, clienteId: u.id, conductorId: directoId });
   if (!creado) {
     if (regalo) await liberarRegalo(db, op, 'no_creado');
     await deshacerSaldo('no_creado');

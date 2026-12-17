@@ -43,6 +43,8 @@ function PantallaMoto() {
   const params = useLocalSearchParams<{
     servicio?: string;
     viaje?: string;
+    /** C-VIAJE-DIRECTO: el código del conductor que trajo su QR. */
+    conductor?: string;
     chat?: string;
     vehiculo?: string;
   }>();
@@ -251,6 +253,11 @@ function PantallaMoto() {
           key={vueltaPedir}
           servicio={servicio}
           vehiculoInicial={vehiculoInicial}
+          conductorInicial={
+            typeof params.conductor === 'string' && /^[0-9A-Za-z-]{1,13}$/.test(params.conductor)
+              ? params.conductor
+              : undefined
+          }
           deudaPendiente={deuda}
           alPedir={(id) => setViajeId(id)}
           // C-DIVOOX-ONE: pedir hablando o escribiendo, solo Moto y Carro y donde esté encendido.
