@@ -4,9 +4,12 @@ import {
   type Idioma,
   SERVICIOS_VIAJE,
   type ServicioViaje,
+  almacenNavegador,
   enIdioma,
+  useBorrador,
 } from '@tumbite/compartido';
 import { api } from './api';
+import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 
 /**
@@ -102,7 +105,9 @@ export type Cobro = {
   noche: { recargoPb: number | null; desdeH: number; hastaH: number } | null;
 };
 
+/** Lo escrito, con la ciudad y el servicio a los que pertenece (`clave`). */
 type Formulario = {
+  clave: string;
   exacto: boolean;
   nucleo: string;
   conMadrugada: boolean;
@@ -111,7 +116,18 @@ type Formulario = {
   hasta: string;
 };
 
+const VACIO: Formulario = {
+  clave: '',
+  exacto: false,
+  nucleo: '',
+  conMadrugada: false,
+  recargo: '',
+  desde: '0',
+  hasta: '5',
+};
+
 const deCobro = (c: Cobro): Formulario => ({
+  clave: `${c.zona}|${c.servicio}`,
   exacto: c.exacto,
   nucleo: c.grupoNucleo ?? '',
   conMadrugada: c.madrugada != null,
@@ -133,16 +149,30 @@ export function CobroCiudad({
   const [zona, setZona] = useState('');
   const [servicio, setServicio] = useState<string>('moto');
   // Lo leído se guarda con su ciudad y servicio: al cambiar de ciudad no se ve el de la anterior.
-  const [leido, setLeido] = useState<{ clave: string; cobro: Cobro; f: Formulario } | null>(null);
+  const [leido, setLeido] = useState<{ clave: string; cobro: Cobro } | null>(null);
   const [falla, setFalla] = useState('');
   const [aviso, setAviso] = useState('');
+  // C-BORRADOR-TODOS: lo escrito no se pierde; vale solo para la ciudad y el servicio donde se escribió.
+  const b = useBorrador({ formulario: 'cobro-ciudad', inicial: VACIO, almacen: almacenNavegador });
+  const { cargar, cargarBase } = b;
   const clave = `${zona}|${servicio}`;
   const cobro = leido?.clave === clave ? leido.cobro : null;
-  const f = leido?.clave === clave ? leido.f : null;
+  const f = cobro && b.valores.clave === clave ? b.valores : null;
   const poner = useCallback(
-    (c: Cobro) => setLeido({ clave: `${c.zona}|${c.servicio}`, cobro: c, f: deCobro(c) }),
-    [],
+    (c: Cobro, guardado = false) => {
+      const v = deCobro(c);
+      setLeido({ clave: v.clave, cobro: c });
+      // Al leer: un borrador de esta misma ciudad se conserva (con su aviso). Al guardar: manda lo guardado.
+      if (guardado) cargar(v);
+      else cargarBase(v);
+    },
+    [cargar, cargarBase],
   );
+  // Un borrador de otra ciudad o servicio no se mezcla: vale lo guardado de la que está elegida.
+  const otraClave = cobro != null && b.valores.clave !== clave;
+  useEffect(() => {
+    if (otraClave && cobro) cargar(deCobro(cobro));
+  }, [otraClave, cobro, cargar]);
 
   useEffect(() => {
     if (!zona) return;
@@ -160,7 +190,7 @@ export function CobroCiudad({
 
   const cambiar = <K extends keyof Formulario>(k: K, v: Formulario[K]) => {
     setAviso('');
-    setLeido((o) => (o ? { ...o, f: { ...o.f, [k]: v } } : o));
+    b.cambiar(k, v);
   };
 
   async function guardar(e: React.FormEvent) {
@@ -188,7 +218,7 @@ export function CobroCiudad({
         grupoNucleo: f.nucleo || null,
         madrugada,
       });
-      if (r?.cobro) poner(r.cobro);
+      if (r?.cobro) poner(r.cobro, true);
       setAviso(t.guardado);
     } catch (x) {
       setFalla(x instanceof ErrorApi ? x.message : String(x));
@@ -252,6 +282,11 @@ export function CobroCiudad({
       {!zona ? <p>{t.elegir}</p> : null}
       {cobro && f ? (
         <form className="flex-form" onSubmit={(e) => void guardar(e)} noValidate>
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => cobro && cargar(deCobro(cobro))}
+          />
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input
               type="checkbox"

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CobroCiudad, type Cobro } from './CobroCiudad';
 import { PreciosZona, type RutaPrecio } from './PreciosZona';
@@ -136,6 +136,19 @@ describe('C-TARIFA-MADRUGADA: cómo cobra la ciudad, desde el panel', () => {
       'Las horas van de 0 a 23, sin decimales, y no pueden ser iguales.',
     );
     expect(enviado(llamadas)).toBeUndefined();
+  });
+
+  it('C-BORRADOR-TODOS: lo escrito sin guardar vuelve al abrir otra vez la misma ciudad', async () => {
+    // La prueba anterior guarda su borrador al desmontarse, después del afterEach.
+    localStorage.clear();
+    await abrir();
+    await userEvent.click(screen.getByTestId('cobro-ciudad-madrugada'));
+    await userEvent.type(screen.getByTestId('cobro-ciudad-recargo'), '40');
+    await new Promise((r) => setTimeout(r, 700));
+    cleanup();
+    await abrir();
+    await waitFor(() => expect(screen.getByTestId('cobro-ciudad-recargo')).toHaveValue('40'));
+    expect(screen.getByTestId('cobro-ciudad-madrugada')).toBeChecked();
   });
 
   it('con toda la ciudad en hoja tal cual, lo dice', async () => {
