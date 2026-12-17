@@ -275,3 +275,17 @@ export function senalDelConductor(
   const min = minutosSinUbicacion == null ? null : Math.max(0, Math.floor(minutosSinUbicacion));
   return { debil: activo && min != null && min >= MINUTOS_SENAL_DEBIL, minutos: min };
 }
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): ¿este viaje ya tuvo otro conductor que lo soltó antes del
+ * actual? (`liberaciones` sube cada vez que un conductor lo suelta.) En ese viaje el cargo de «no se
+ * presentó» no sale solo: el pasajero pudo irse con el primero, o esperar a ese en la misma puerta.
+ * Solo lee.
+ */
+export async function viajeReofrecido(db: D1Database, operacionId: string): Promise<boolean> {
+  const f = await db
+    .prepare('SELECT liberaciones FROM viajes WHERE operacion_id = ?')
+    .bind(operacionId)
+    .first<{ liberaciones: number }>();
+  return Number(f?.liberaciones ?? 0) > 0;
+}

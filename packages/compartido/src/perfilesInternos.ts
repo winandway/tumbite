@@ -69,6 +69,8 @@ const FINANZAS = [
   'conductores-ciudad',
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes.
   'saldo-clientes',
+  // C-UN-VIAJE-UN-CONDUCTOR: anular una penalización injusta y devolver el dinero (con el saldo).
+  'deudas-pasajero',
   // C-SALDO-BIENVENIDA / C-SALDO-MASIVO: los regalos automáticos del Saldo Divoox.
   'saldo-regalos',
   // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.

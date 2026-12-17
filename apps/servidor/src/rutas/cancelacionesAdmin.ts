@@ -2,7 +2,9 @@ import { Hono } from 'hono';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { leerCuerpo } from '../validar';
+import { z } from 'zod';
 import {
+  anularDeudaPasajero,
   esquemaReglasCancelacion,
   guardarReglasCancelacion,
   leerReglasCancelacion,
@@ -86,4 +88,26 @@ cancelacionesAdmin.put('/admin/cancelaciones-viaje/reglas', async (c) => {
   const u = exigir(c, 'admin');
   const reglas = await leerCuerpo(c, esquemaReglasCancelacion);
   return c.json({ reglas: await guardarReglasCancelacion(base(c), reglas, u.id) });
+});
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): anular una penalización que no le correspondía al pasajero y
+ * devolver el dinero (al conductor que la cobró en mano y, si la pagó, al pasajero). Una vez por deuda.
+ */
+cancelacionesAdmin.post('/admin/deudas-pasajero/:id/anular', async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      motivo: z.string().trim().min(10).max(300),
+      devolverAlPasajero: z.boolean().default(true),
+    }),
+  );
+  const r = await anularDeudaPasajero(c.env, base(c), {
+    deudaId: c.req.param('id'),
+    motivo: d.motivo,
+    devolverAlPasajero: d.devolverAlPasajero,
+    autorId: u.id,
+  });
+  return c.json(r);
 });

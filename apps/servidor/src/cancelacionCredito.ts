@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { formatearMonto } from '@tumbite/compartido';
+import { MONEDA_SALDO_DIVOOX, formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { CUENTA_TUMBITE } from './internacional/libro';
 import { notificar } from './notificaciones';
 import { ErrorDatos } from './validar';
-import { cobrarDeudasConSaldo } from './saldoCliente';
+import { cobrarDeudasConSaldo, cargarSaldoCliente } from './saldoCliente';
+import { nuevoId } from './cripto';
 
 /**
  * C-CANCELACION-JUSTA, ajuste de Richard (2 dic 2026): «Al conductor afectado se le paga AL INSTANTE,
@@ -205,4 +206,144 @@ export async function despuesDelCargo(
   const reglas = await leerReglasCancelacion(db);
   const { strikes } = await strikesDe(db, clienteId, reglas.borrarTrasViajes);
   return { pagadaConSaldo, strikes, avisoStrikes: strikes >= reglas.strikesParaAviso };
+}
+
+export type ResultadoAnularDeuda = {
+  deudaId: string;
+  /** La deuda ya estaba anulada: no se hizo nada de nuevo. */
+  repetida: boolean;
+  /** Lo que se le devolvió a las ganancias del conductor que la cobró en mano (centavos). */
+  devueltoAlConductor: number;
+  /** Lo que se le acreditó al pasajero en su Saldo Divoox (centavos). */
+  devueltoAlPasajero: number;
+};
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026, orden de Richard): anular una penalización (cancelación o «no se
+ * presentó») que no le correspondía al pasajero. UNA vez por deuda, con el motivo escrito y en la
+ * auditoría del equipo:
+ * - La deuda queda «perdonada» (el pasajero ya no la debe; no se suma a su próximo viaje).
+ * - Si ya se había cobrado en otro viaje, el descuento que le hicieron al conductor que la cobró en
+ *   mano se le devuelve a sus ganancias (y Divoox deshace lo que había recuperado).
+ * - Si `devolverAlPasajero`, el monto cobrado vuelve al pasajero como Saldo Divoox.
+ * Lo que Divoox le acreditó al conductor afectado cuando se canceló (su saldo para trabajar) NO se
+ * toca: el conductor hizo el camino. Nunca escribe a mano: es la ruta de administración del equipo.
+ */
+export async function anularDeudaPasajero(
+  env: Env | undefined,
+  db: D1Database,
+  p: { deudaId: string; motivo: string; devolverAlPasajero: boolean; autorId: string },
+): Promise<ResultadoAnularDeuda> {
+  const motivo = p.motivo.trim();
+  if (motivo.length < 10)
+    throw new ErrorDatos('Escribe el motivo de la anulación (10 letras o más).', 'motivo', 422);
+  const d = await db
+    .prepare(
+      `SELECT d.id, d.cliente_id, d.operacion_id, d.motivo, d.monto, d.moneda, d.estado, d.cobrada_en,
+              (SELECT z.pais FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = d.operacion_id) AS pais,
+              (SELECT m.usuario_id FROM movimientos m WHERE m.referencia = 'deuda-viaje:' || d.id || ':cobrador') AS cobrador
+         FROM deudas_pasajero d WHERE d.id = ?`,
+    )
+    .bind(p.deudaId)
+    .first<{
+      id: string;
+      cliente_id: string;
+      operacion_id: string;
+      motivo: string;
+      monto: number;
+      moneda: string;
+      estado: string;
+      cobrada_en: string | null;
+      pais: string | null;
+      cobrador: string | null;
+    }>();
+  if (!d) throw new ErrorDatos('No encontramos esa deuda.', undefined, 404);
+  if (d.estado === 'perdonada')
+    return { deudaId: d.id, repetida: true, devueltoAlConductor: 0, devueltoAlPasajero: 0 };
+  const cobradaEnViaje = d.estado === 'cobrada' && d.cobrada_en && d.cobrada_en !== 'saldo';
+  const devolverPasajero = p.devolverAlPasajero && d.estado === 'cobrada';
+  if (devolverPasajero && d.moneda !== MONEDA_SALDO_DIVOOX)
+    throw new ErrorDatos(
+      `El Saldo Divoox es en ${MONEDA_SALDO_DIVOOX}: esta deuda es en ${d.moneda}. Anúlala sin devolver y resuelve el dinero aparte.`,
+      'moneda',
+      422,
+    );
+  const ref = `deuda-viaje:${d.id}:cobrador`;
+  const pais = d.pais ?? 'VE';
+  // La deuda se perdona PRIMERO: el saldo que se acredita después no la vuelve a pagar solo.
+  const [perdonada, devolucion] = await db.batch([
+    db
+      .prepare(
+        `UPDATE deudas_pasajero SET estado = 'perdonada', resuelta_en = datetime('now')
+          WHERE id = ? AND estado IN ('pendiente', 'cobrada')`,
+      )
+      .bind(d.id),
+    // El descuento al conductor que la cobró en mano vuelve a sus ganancias, una vez.
+    db
+      .prepare(
+        `INSERT INTO movimientos (id, usuario_id, monto, concepto, referencia)
+         SELECT ?1, m.usuario_id, -m.monto, 'ajuste', ?3
+           FROM movimientos m
+          WHERE m.referencia = ?2 AND NOT EXISTS (SELECT 1 FROM movimientos x WHERE x.referencia = ?3)`,
+      )
+      .bind(nuevoId(), ref, `deuda-viaje:${d.id}:anulada`),
+    // Divoox deshace lo que había recuperado de ese conductor.
+    db
+      .prepare(
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+         SELECT ?1, ?2, 'comisiones', ?3, ?4, -l.monto, 'cancelacion_recuperada_anulada', ?6, ?7
+           FROM libro l
+          WHERE l.referencia = ?5 AND NOT EXISTS (SELECT 1 FROM libro x WHERE x.referencia = ?6)`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        CUENTA_TUMBITE,
+        pais,
+        d.moneda,
+        `${ref}:recuperada`,
+        `${ref}:recuperada:anulada`,
+        p.autorId,
+      ),
+    db
+      .prepare(
+        `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+         VALUES (?, 'deuda_pasajero_anulada', ?, ?, ?)`,
+      )
+      .bind(
+        p.autorId,
+        `deuda:${d.id}`,
+        JSON.stringify({
+          estado: d.estado,
+          motivo: d.motivo,
+          monto: d.monto,
+          moneda: d.moneda,
+          cobradaEn: d.cobrada_en,
+          cliente: d.cliente_id,
+          operacion: d.operacion_id,
+        }),
+        JSON.stringify({ estado: 'perdonada', motivo, devolverAlPasajero: devolverPasajero }),
+      ),
+  ]);
+  if (!perdonada?.meta.changes)
+    return { deudaId: d.id, repetida: true, devueltoAlConductor: 0, devueltoAlPasajero: 0 };
+  const alConductor = cobradaEnViaje && d.cobrador && devolucion?.meta.changes ? d.monto : 0;
+  let alPasajero = 0;
+  if (devolverPasajero) {
+    await cargarSaldoCliente(env, db, {
+      clienteId: d.cliente_id,
+      monto: d.monto,
+      motivo: 'recarga_regalo',
+      nota: `Devolución de un cargo que no correspondía · ${motivo}`.slice(0, 110),
+      comprobante: '',
+      autorId: p.autorId,
+      idempotencia: `anular-deuda:${d.id}`,
+    });
+    alPasajero = d.monto;
+  }
+  return {
+    deudaId: d.id,
+    repetida: false,
+    devueltoAlConductor: alConductor,
+    devueltoAlPasajero: alPasajero,
+  };
 }

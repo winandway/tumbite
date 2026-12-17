@@ -170,7 +170,7 @@ import { llamadaOcultaDisponible } from './llamadaViaje';
 import { llamadaAppDelViaje } from './llamadaApp';
 import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoRegreso } from '../modoDestino';
-import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido } from '../unViajeUnConductor';
+import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido, viajeReofrecido } from '../unViajeUnConductor';
 import {
   avisarPasajeroTercero,
   llevaEfectivo,
@@ -1682,6 +1682,20 @@ viajes.post(
         .run();
       enRevision = { distanciaM: null };
     }
+    // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026, viaje de Jhonatan en Guayana): si el viaje ya tuvo otro
+    // conductor que lo soltó, el cargo de «no se presentó» NO sale solo. El primer conductor pudo
+    // llevarse al pasajero o esperarlo en la misma puerta, y el segundo llega a un punto vacío: el
+    // pasajero no debe pagar por eso sin que una persona lo mire. El viaje se cierra y el conductor
+    // queda libre; el cargo queda en la bandeja de revisión del equipo.
+    const reofrecido =
+      nombre === 'no-se-presento' && !enRevision && (await viajeReofrecido(db, id));
+    if (reofrecido) {
+      await db
+        .prepare('INSERT OR IGNORE INTO llegadas_viaje (operacion_id, lejos) VALUES (?, 1)')
+        .bind(id)
+        .run();
+      enRevision = { distanciaM: null };
+    }
     if (nombre === 'no-se-presento' && enRevision) {
       const q = await db
         .prepare(
@@ -1699,9 +1713,11 @@ viajes.post(
           operacionId: id,
           conductorId: u.id,
           detalle: `«No se presentó» ${
-            sinPruebaDelPunto
-              ? 'marcado sin prueba de estar en el punto de recogida'
-              : 'con «Llegué» marcado lejos'
+            reofrecido
+              ? 'en un viaje que antes tuvo otro conductor (lo soltó y se le ofreció a este)'
+              : sinPruebaDelPunto
+                ? 'marcado sin prueba de estar en el punto de recogida'
+                : 'con «Llegué» marcado lejos'
           }${
             enRevision.distanciaM != null ? ` (a ${enRevision.distanciaM} m)` : ''
           }: el cargo de ${monto} ${q.moneda} (centavos) no se cobró solo; queda en revisión.`,

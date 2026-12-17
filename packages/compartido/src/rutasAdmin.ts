@@ -502,6 +502,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-HISTORIAL-DINERO: el historial completo de dinero (por persona o total) y su CSV.
   'GET /admin/historial-dinero': 'dinero.ver',
   'POST /admin/saldo-clientes/:id/cargas': 'dinero.reembolsar',
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): anular una penalización injusta y devolver el dinero.
+  'POST /admin/deudas-pasajero/:id/anular': 'dinero.reembolsar',
   'PUT /admin/saldo-clientes/topes': 'dinero.configurar',
   'POST /admin/saldo-clientes/revisiones/:op': 'dinero.conciliar',
   // C-SALDO-BIENVENIDA / C-SALDO-FIDELIDAD (Configuración) y C-SALDO-MASIVO (Saldo de clientes).
@@ -1331,6 +1333,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/saldo-clientes/:id': DINERO,
   'GET /admin/historial-dinero': DINERO,
   'POST /admin/saldo-clientes/:id/cargas': DINERO,
+  'POST /admin/deudas-pasajero/:id/anular': DINERO,
   'PUT /admin/saldo-clientes/topes': DINERO,
   'POST /admin/saldo-clientes/revisiones/:op': DINERO,
   'GET /admin/saldo-regalos/reglas': DINERO,
