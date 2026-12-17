@@ -111,6 +111,24 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "revisado_en"
   ],
+  "pruebas_timbre": [
+    "id",
+    "tanda",
+    "zona_id",
+    "servicio_id",
+    "conductor_id",
+    "creada_en",
+    "expira_en",
+    "creada_por",
+    "repeticion",
+    "aviso_estado",
+    "version_app",
+    "canal_ofertas",
+    "vista_en",
+    "respuesta",
+    "respondida_en",
+    "segundos"
+  ],
   "suscripciones_web": [
     "endpoint",
     "usuario_id",

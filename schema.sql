@@ -155,6 +155,30 @@ CREATE TABLE IF NOT EXISTS avisos_recibos (
 );
 CREATE INDEX IF NOT EXISTS avisos_recibos_pendientes ON avisos_recibos(estado, creado_en);
 CREATE INDEX IF NOT EXISTS avisos_recibos_persona ON avisos_recibos(usuario_id, aviso_id);
+-- C-PRUEBA-TIMBRE (17 dic 2026, Richard por Gerencia, El Vigía): una oferta de PRUEBA a cada conductor de
+-- una ciudad y un servicio, para verificar que el timbre le llega. NO es un viaje: no hay operación,
+-- ni oferta real, ni cobro, ni comisión, ni bono; por eso no entra al historial ni a las métricas.
+-- `id` es lo que la app ve como id del viaje («ptb_…»). Sin claves foráneas; se borra con la cuenta.
+CREATE TABLE IF NOT EXISTS pruebas_timbre (
+  id TEXT PRIMARY KEY,
+  tanda TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  expira_en TEXT NOT NULL,
+  creada_por TEXT,
+  repeticion INTEGER NOT NULL DEFAULT 0,
+  aviso_estado TEXT,
+  version_app TEXT,
+  canal_ofertas INTEGER NOT NULL DEFAULT 0,
+  vista_en TEXT,
+  respuesta TEXT CHECK (respuesta IS NULL OR respuesta IN ('aceptada', 'rechazada')),
+  respondida_en TEXT,
+  segundos INTEGER
+);
+CREATE INDEX IF NOT EXISTS pruebas_timbre_conductor ON pruebas_timbre(conductor_id, creada_en);
+CREATE INDEX IF NOT EXISTS pruebas_timbre_zona ON pruebas_timbre(zona_id, servicio_id, creada_en);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.
