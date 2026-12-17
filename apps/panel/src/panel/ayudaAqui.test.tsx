@@ -49,6 +49,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperAgentes.tsx', 'divoox-agents'],
   ['SuperMoto.tsx', 'bolivar-reference-rate'],
   ['SuperMoto.tsx', 'open-peru-city'],
+  // C-AMBULANCIA
+  ['AmbulanciaZonas.tsx', 'ambulance-service'],
   ['SuperReferidosEquipos.tsx', 'referrals-and-teams'],
   ['SuperGerentesZona.tsx', 'driver-lines'],
   ['SuperBanners.tsx', 'app-banners'],

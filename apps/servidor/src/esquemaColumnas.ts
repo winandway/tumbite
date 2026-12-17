@@ -5417,5 +5417,28 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cuentas",
     "tamano_mb",
     "rechazos"
+  ],
+  "ambulancias": [
+    "vehiculo_id",
+    "conductor_id",
+    "zona_id",
+    "telefono",
+    "nota",
+    "disponible",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "ambulancia_solicitudes": [
+    "id",
+    "vehiculo_id",
+    "conductor_id",
+    "cliente_id",
+    "zona_id",
+    "telefono",
+    "lat",
+    "lng",
+    "direccion",
+    "nota",
+    "creado_en"
   ]
 };

@@ -101,6 +101,8 @@ export function serviciosParaActivar(
    */
   carroceria?: string,
 ): string[] {
+  // C-AMBULANCIA (17 dic 2026): una ambulancia no hace repartos ni viajes: no hay servicio que encender.
+  if (tipo === 'carro' && carroceria === 'ambulancia') return [];
   // C-MOTOCARGA (13 dic 2026): la motocarga trabaja en Motocarga (además de Comida y Envíos), nunca
   // en viajes de pasajeros de Moto. Se ofrece Motocarga si todavía no la tiene.
   if (tipo === 'moto' && carroceria === MOTOCARGA) {

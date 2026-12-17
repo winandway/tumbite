@@ -748,6 +748,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/oferta-segundos': 'config.editar',
   'GET /admin/oferta-radio': 'config.ver',
   'PUT /admin/oferta-radio': 'config.editar',
+  // C-AMBULANCIA: el registro de solicitudes y el interruptor por zona.
+  'GET /admin/ambulancias': 'config.ver',
+  'PUT /admin/ambulancias/zonas/:zona': 'config.editar',
   // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
   'GET /admin/pregunta-corta': 'config.ver',
   'PUT /admin/pregunta-corta': 'config.editar',
@@ -1535,6 +1538,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/oferta-segundos': CONFIG,
   'GET /admin/oferta-radio': CONFIG,
   'PUT /admin/oferta-radio': CONFIG,
+  'GET /admin/ambulancias': CONFIG,
+  'PUT /admin/ambulancias/zonas/:zona': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,
   'PUT /admin/pregunta-corta': CONFIG,
   'GET /admin/sms-respaldo-viaje': CONFIG,

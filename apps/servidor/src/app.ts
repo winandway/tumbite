@@ -119,6 +119,7 @@ import { olvidarCatalogos, saludServicios, saludTarifas, servicios } from './rut
 import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
 import { smsRespaldoRutas } from './smsRespaldoViaje';
 import { avisameServicio } from './rutas/avisameServicio';
+import { ambulancias } from './rutas/ambulancias';
 import { docsBusquedas } from './rutas/docsBusquedas';
 import { conductorPapeles } from './rutas/conductorPapeles';
 import { activacion } from './rutas/activacion';
@@ -1420,6 +1421,7 @@ app.route('/datos', ciudadPruebas);
 // C-CIUDAD-JUEGO: los robots de la ciudad de pruebas le hablan a esta misma app por dentro.
 fijarAppCiudad(app);
 app.route('/datos', servicios);
+app.route('/datos', ambulancias);
 // C-PREGUNTA-CORTA: el interruptor por app y por ciudad (Configuración).
 app.route('/datos', preguntaCortaRutas);
 // C-SMS-RESPALDO-VIAJE: el interruptor del SMS de respaldo del viaje (Configuración).
